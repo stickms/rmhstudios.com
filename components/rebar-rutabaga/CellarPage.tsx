@@ -12,7 +12,6 @@ import { COURSES } from '@/lib/rebar-rutabaga/menu';
 import { JUICE_PAIRING_SEK, WINE_PAIRING_SEK } from '@/lib/rebar-rutabaga/prices';
 import { courseText, juicePairing } from './copy';
 import { RrLink, useKronor } from './shared';
-import { usePageGround } from './usePageGround';
 import { prefersReducedMotion } from './motion/prefers';
 
 /** The depth of the floor of the oil store below the hall's slab, metres; and the temperature at each end, °C. */
@@ -40,6 +39,7 @@ function Racks() {
   const kr = useKronor();
   return (
     <section className="rp-cel-sec" aria-labelledby="rp-pour">
+      <div className="rp-rule" aria-hidden="true" />
       <p className="rp-depth">
         <bdi>0.4 m</bdi> · <bdi>18 °C</bdi> · {t('cellar.depthRacks', { defaultValue: 'The first racks' })}
       </p>
@@ -117,6 +117,7 @@ function Downstairs() {
   ] as const;
   return (
     <section className="rp-cel-sec rp-cel-down" aria-labelledby="rp-down">
+      <div className="rp-rule" aria-hidden="true" />
       <p className="rp-depth">
         <bdi>3.2 m</bdi> · <bdi>11 °C</bdi> · {t('cellar.depthStore', { defaultValue: 'The oil store' })}
       </p>
@@ -167,7 +168,6 @@ function Downstairs() {
 export function CellarPage() {
   const { t } = useTranslation('c-rebar-rutabaga');
   const root = useRef<HTMLDivElement>(null);
-  usePageGround('#0d2a22');
 
   // The gauge: while the page is scrolled, write the fraction of the way down as one CSS variable and two readouts.
   // One passive listener and one rAF per scroll burst; nothing runs while the page is still. Not armed under reduced
@@ -209,7 +209,7 @@ export function CellarPage() {
   }, []);
 
   return (
-    <div className="rp-page rp-p-cellar" ref={root}>
+    <div className="rp-page rp-site rp-p-cellar" ref={root}>
       <div className="rp-cel-wrap">
         <aside className="rp-gauge" aria-hidden="true">
           <div className="rp-gauge-ruler">
@@ -236,6 +236,7 @@ export function CellarPage() {
         <div className="rp-cel-body">
           <header className="rp-cel-hero">
             <div className="rp-slab" aria-hidden="true" />
+            <div className="rp-rule rp-cel-rule" aria-hidden="true" />
             <div className="rp-cel-hero-grid">
               <div className="rp-cel-hero-text">
                 <p className="rp-depth">

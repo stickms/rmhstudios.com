@@ -1,32 +1,20 @@
 /* ==========================================================================
-   /rebar-rutabaga/kitchen: a steel ticket rail on the pass, dockets clipped across it.
-   stainless #262b30 · text #ece8dc 11.7:1 · muted #9aa3ab 5.6:1 · LED cyan #4fd1e8 7.9:1
-   paper #efece2 · docket ink #1b1a17 14.7:1 · docket muted #5d5a50 5.8:1 · stamp red #9c2a10 6.5:1
-   Display and docket text: Anonymous Pro (400/700). Lede on the steel: Alegreya.
+   /rebar-rutabaga/kitchen: a steel ticket rail on the pass, dockets clipped across it. The site scheme.
+   Steel page; the rail is plate with a 1px ink highlight; the dockets are the site card (card ink 15.13:1, card muted
+   6.35:1, deep violet 7.99:1). The clock digits are ink on a dark window (they are not a light, and amber is another
+   site's). Docket text and readouts are DM Mono 14; the H1 is Besley 700.
    ========================================================================== */
 
 .rp-p-kitchen {
-  --p-bg: #262b30;
-  --p-ink: #ece8dc;
-  --p-muted: #9aa3ab;
-  --p-accent: #4fd1e8;
-  --p-btn-ink: #0f1519;
-  --paper: #efece2;
-  --paper-ink: #1b1a17;
-  --paper-muted: #5d5a50;
-  --paper-red: #9c2a10;
-  --p-display: 'Anonymous Pro', ui-monospace, 'DM Mono', monospace;
-  --p-body: 'Alegreya', 'Iowan Old Style', Georgia, serif;
-  --p-mono: 'Anonymous Pro', ui-monospace, 'DM Mono', monospace;
+  --paper: var(--rr-card);
+  --paper-ink: var(--rr-card-ink);
+  --paper-muted: var(--rr-card-muted);
+  --paper-red: var(--rr-card-violet);
   font-size: 18px;
-  background:
-    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.018) 0 1px, transparent 1px 3px),
-    linear-gradient(180deg, #2b3137 0%, #232830 50%, #2a3036 100%);
 }
 .rp-p-kitchen .rp-kicker {
-  font-family: var(--p-mono);
-  font-size: 14px;
-  letter-spacing: 0.14em;
+  font-size: 12px;
+  letter-spacing: 0.08em;
 }
 
 /* ── head ───────────────────────────────────────────────────────────── */
@@ -39,11 +27,10 @@
   margin-block: 12px 18px;
   font-family: var(--p-display);
   font-weight: 700;
-  font-size: clamp(40px, 7.4vw, 104px);
-  line-height: 0.92;
-  letter-spacing: -0.04em;
-  text-transform: uppercase;
-  max-inline-size: 13ch;
+  font-size: clamp(44px, 7.4vw, 112px);
+  line-height: 0.94;
+  letter-spacing: -0.02em;
+  max-inline-size: 14ch;
 }
 .rp-p-kitchen .rp-lede {
   max-inline-size: 56ch;
@@ -52,12 +39,11 @@
 .rp-h2 {
   margin-block: 8px 12px;
   font-family: var(--p-display);
-  font-weight: 700;
-  font-size: clamp(26px, 3.4vw, 44px);
-  line-height: 1;
-  letter-spacing: -0.03em;
-  text-transform: uppercase;
-  max-inline-size: 18ch;
+  font-weight: 600;
+  font-size: var(--rr-fs-h2);
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  max-inline-size: 22ch;
 }
 
 /* ── service: clock + ruler ─────────────────────────────────────────── */
@@ -81,17 +67,17 @@
   gap: 6px;
   min-inline-size: 190px;
   padding: 12px 18px 10px;
-  background: #0f1519;
-  border: 2px solid #5b636a;
+  background: #0e0b14;
+  border: 2px solid var(--rr-edge);
   box-shadow: inset 0 2px 10px rgb(0 0 0 / 0.6);
 }
 .rp-led-digits {
-  font-family: var(--p-display);
-  font-weight: 700;
-  font-size: 56px;
+  font-family: var(--p-mono);
+  font-weight: 500;
+  font-size: 52px;
   line-height: 1;
-  letter-spacing: 0.04em;
-  color: var(--p-accent);
+  letter-spacing: 0.02em;
+  color: var(--p-ink);
   font-variant-numeric: tabular-nums;
   text-align: end;
 }
@@ -143,7 +129,7 @@
   font-size: 13px;
   line-height: 1;
   color: var(--p-ink);
-  background: #262b30;
+  background: var(--rr-steel);
   transition:
     background-color 120ms steps(2),
     color 120ms steps(2);
@@ -151,7 +137,7 @@
 .rp-tick[data-on='true'] i {
   background: var(--p-accent);
   border-color: var(--p-accent);
-  color: #0f1519;
+  color: var(--rr-steel);
 }
 .rp-tick[data-on='true'] {
   border-color: var(--p-accent);
@@ -168,7 +154,7 @@
   overscroll-behavior-x: contain;
   scroll-snap-type: x proximity;
   padding-block: 4px 30px;
-  scrollbar-color: #5b636a transparent;
+  scrollbar-color: var(--rr-edge) transparent;
 }
 .rp-rail-track {
   position: relative;
@@ -182,10 +168,10 @@
   inset-inline: 0;
   inset-block-start: 8px;
   block-size: 14px;
-  background: linear-gradient(180deg, #d9dee2 0%, #aeb6bd 30%, #7d868e 62%, #4f565d 100%);
+  background: var(--rr-plate);
   box-shadow:
     0 8px 14px rgb(0 0 0 / 0.45),
-    inset 0 1px 0 rgb(255 255 255 / 0.5);
+    inset 0 1px 0 rgb(236 230 218 / 0.55);
 }
 .rp-rails2 .rp-bar,
 .rp-rails3 .rp-bar {
@@ -215,7 +201,8 @@
   inline-size: 38px;
   block-size: 34px;
   border-radius: 3px 3px 12px 12px;
-  background: linear-gradient(90deg, #6c747b 0%, #cfd5da 28%, #f1f4f6 46%, #9aa2a9 70%, #5a6168 100%);
+  background: var(--rr-plate);
+  border: 1px solid rgb(236 230 218 / 0.55);
   box-shadow: 0 3px 6px rgb(0 0 0 / 0.5);
 }
 .rp-clip::after {
@@ -224,7 +211,7 @@
   inset-inline: 8px;
   inset-block-end: 6px;
   block-size: 2px;
-  background: rgb(0 0 0 / 0.35);
+  background: rgb(236 230 218 / 0.4);
 }
 
 /* ── the docket ─────────────────────────────────────────────────────── */
@@ -236,10 +223,11 @@
   background: var(--paper);
   color: var(--paper-ink);
   font-family: var(--p-mono);
-  font-size: 16px;
-  line-height: 1.45;
-  letter-spacing: 0.01em;
-  box-shadow: 0 10px 22px rgb(0 0 0 / 0.38);
+  font-size: 14px;
+  line-height: 1.5;
+  letter-spacing: 0;
+  border: 1px solid var(--rr-card-edge);
+  box-shadow: var(--rr-card-shadow);
   transform-origin: 50% 0;
   rotate: var(--tilt, 0deg);
   transition: translate 140ms steps(3);
@@ -258,6 +246,11 @@
 .rp-dkt[data-on='true'] {
   translate: 0 6px;
 }
+.rp-dkt-name a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+}
 .rp-dkt a {
   text-decoration: underline;
   text-decoration-thickness: 1px;
@@ -267,7 +260,7 @@
   text-decoration-thickness: 2px;
 }
 .rp-p-kitchen .rp-dkt :focus-visible {
-  outline: 2px solid #1b1a17;
+  outline: 2px solid var(--rr-card-violet);
   outline-offset: 3px;
 }
 .rp-dkt-head {
@@ -279,8 +272,8 @@
   border-block-end: 2px dashed var(--paper-ink);
 }
 .rp-dkt-no {
-  font-weight: 700;
-  font-size: 15px;
+  font-weight: 500;
+  font-size: 13px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -290,30 +283,30 @@
   line-height: 1;
 }
 .rp-dkt-time b {
-  font-size: 38px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  font-size: 34px;
+  font-weight: 500;
+  letter-spacing: 0;
   color: var(--paper-red);
   font-variant-numeric: tabular-nums;
 }
 .rp-dkt-small {
-  font-size: 12.5px;
-  letter-spacing: 0.1em;
+  font-size: 12px;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--paper-muted);
 }
 .rp-dkt-name {
   margin: 14px 0 4px;
-  font-size: 23px;
-  font-weight: 700;
-  line-height: 1.12;
-  letter-spacing: -0.01em;
+  font-size: 19px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0;
   text-transform: uppercase;
 }
 .rp-dkt-spec {
   color: var(--paper-muted);
-  font-size: 15px;
-  letter-spacing: 0.06em;
+  font-size: 13px;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 .rp-dkt-rows {
@@ -328,8 +321,8 @@
 .rp-dkt-rows dt {
   flex: none;
   text-transform: uppercase;
-  font-size: 14px;
-  letter-spacing: 0.08em;
+  font-size: 12px;
+  letter-spacing: 0.06em;
 }
 .rp-dkt-rows dt::after {
   content: '';
@@ -344,22 +337,22 @@
 .rp-dkt-rows dd {
   order: 2;
   margin: 0;
-  font-weight: 700;
+  font-weight: 500;
 }
 .rp-dkt-pair {
   margin-block-start: 14px;
   padding-block-start: 10px;
   border-block-start: 2px dashed var(--paper-ink);
-  font-size: 15.5px;
-  line-height: 1.35;
+  font-size: 14px;
+  line-height: 1.4;
 }
 .rp-dkt-title {
   margin: 16px 0 8px;
-  font-size: clamp(24px, 2.4vw, 32px);
-  font-weight: 700;
-  line-height: 1.05;
-  letter-spacing: -0.02em;
-  text-transform: uppercase;
+  font-family: var(--p-display);
+  font-size: clamp(24px, 2.4vw, 30px);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
 }
 .rp-dkt-lede {
   margin-block-end: 14px;
@@ -395,8 +388,8 @@
   border-block-start: 1px dashed var(--paper-muted);
 }
 .rp-prep h3 {
-  font-size: 18px;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 500;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -411,20 +404,20 @@
 .rp-prep-used {
   margin-block-start: 6px;
   color: var(--paper-muted);
-  font-size: 15px;
+  font-size: 13px;
 }
 
 .rp-dtable {
   inline-size: 100%;
   border-collapse: collapse;
-  font-size: 15.5px;
+  font-size: 14px;
 }
 .rp-dtable caption {
   caption-side: bottom;
   padding-block-start: 12px;
   text-align: start;
   color: var(--paper-muted);
-  font-size: 14px;
+  font-size: 13px;
 }
 .rp-dtable th,
 .rp-dtable td {
@@ -435,14 +428,14 @@
   font-weight: 400;
 }
 .rp-dtable thead th {
-  font-weight: 700;
-  font-size: 13.5px;
-  letter-spacing: 0.1em;
+  font-weight: 500;
+  font-size: 12px;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   border-block-end: 2px solid var(--paper-ink);
 }
 .rp-dtable tbody th {
-  font-weight: 700;
+  font-weight: 500;
 }
 .rp-dtable .rp-r {
   text-align: end;
@@ -453,11 +446,11 @@
 }
 .rp-dtable .rp-no {
   color: var(--paper-red);
-  font-weight: 700;
+  font-weight: 500;
   padding-inline-end: 14px;
 }
 .rp-dtable tr[data-hot='true'] > * {
-  background: #e1dccc;
+  background: #e0dce8;
 }
 
 .rp-dkt-map {
@@ -471,17 +464,17 @@
   overflow: visible;
 }
 .rp-map-sea {
-  fill: #e7e3d6;
+  fill: #e4e0ea;
 }
 .rp-map-land {
-  fill: #d4cfbe;
+  fill: #d3cedc;
   stroke: var(--paper-ink);
   stroke-width: 1.1;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
 .rp-map-land2 {
-  fill: #e0dccd;
+  fill: #dedae6;
   stroke: var(--paper-muted);
   stroke-width: 0.7;
   vector-effect: non-scaling-stroke;
@@ -503,7 +496,7 @@
   letter-spacing: 0.04em;
   fill: var(--paper-muted);
   paint-order: stroke;
-  stroke: #d4cfbe;
+  stroke: #d3cedc;
   stroke-width: 3px;
 }
 .rp-map-cross {
@@ -524,7 +517,7 @@
 }
 .rp-map-no {
   font-family: var(--p-mono);
-  font-weight: 700;
+  font-weight: 500;
   font-size: 13px;
   fill: var(--paper-ink);
 }
@@ -537,8 +530,8 @@
 .rp-dkt-legend {
   margin-block-start: 12px;
   color: var(--paper-muted);
-  font-size: 14.5px;
-  line-height: 1.4;
+  font-size: 13px;
+  line-height: 1.45;
 }
 
 .rp-kitchen-foot {
@@ -548,16 +541,16 @@
   justify-content: space-between;
   gap: 20px 40px;
   padding: clamp(24px, 4vw, 56px) var(--p-gutter) clamp(56px, 8vw, 120px);
-  border-block-start: 1px solid #4a525a;
+  border-block-start: 1px solid var(--p-rule);
 }
 .rp-closing {
   max-inline-size: 22ch;
   font-family: var(--p-display);
-  font-weight: 700;
-  font-size: clamp(26px, 3.6vw, 48px);
-  line-height: 1.02;
-  letter-spacing: -0.03em;
-  text-transform: uppercase;
+  font-weight: 500;
+  font-style: italic;
+  font-size: clamp(28px, 3.6vw, 48px);
+  line-height: 1.08;
+  letter-spacing: -0.01em;
 }
 
 /* ── the stepped print ──────────────────────────────────────────────── */
@@ -606,7 +599,7 @@
     margin-block-end: 34px;
   }
   .rp-led-digits {
-    font-size: 44px;
+    font-size: 40px;
   }
   .rp-tick i {
     inline-size: 18px;
@@ -645,8 +638,8 @@
   .rp-dtable [data-label]::before {
     content: attr(data-label) ' ';
     margin-inline-end: 0.4em;
-    font-size: 12.5px;
-    font-weight: 700;
+    font-size: 12px;
+    font-weight: 500;
     letter-spacing: 0.1em;
     text-transform: uppercase;
     color: var(--paper-muted);
@@ -689,7 +682,7 @@
     grid-area: 3 / 3 / 4 / 4;
     text-align: end;
     padding: 0;
-    font-weight: 700;
+    font-weight: 500;
   }
 }
 @media (min-width: 761px) {
@@ -702,4 +695,7 @@
   .rp-ruler {
     margin-block-end: 34px;
   }
+}
+.rp-kitchen-head > .rp-rule {
+  margin-block-end: clamp(16px, 2.4vw, 32px);
 }

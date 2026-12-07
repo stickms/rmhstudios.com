@@ -671,9 +671,10 @@ const GROUPS: Group[] = [
   {
     out: 'app/fonts/rebar-rutabaga.css',
     usedBy:
-      'app/routes/rebar-rutabaga.tsx (Alegreya sets the whole banquet site, its Latin file is preloaded; UnifrakturMaguntia is for initials and accents only)',
+      'app/routes/rebar-rutabaga.tsx (Alegreya sets the reading text of the whole banquet site and Besley, a Clarendon, its display lines at a weight per page; both Latin files are preloaded; UnifrakturMaguntia is for the wordmark ampersand only)',
     sources: [
       { pkg: '@fontsource-variable/alegreya', css: ['wght.css', 'wght-italic.css'], family: 'Alegreya' },
+      { pkg: '@fontsource-variable/besley', css: ['wght.css', 'wght-italic.css'], family: 'Besley', latinOnly: true },
       { pkg: '@fontsource/unifrakturmaguntia', css: ['400.css'], family: 'UnifrakturMaguntia' },
     ],
   },
@@ -766,27 +767,7 @@ const GROUPS: Group[] = [
     usedBy: 'app/routes/rmh-research/cabinet/$fieldId.tsx (Libre Caslon Display: the engraver\'s captions; the Latin file is preloaded)',
     sources: [{ pkg: '@fontsource/libre-caslon-display', css: ['400.css'], family: 'Libre Caslon Display' }],
   },
-  // Rebar & Rutabaga: one display face per page, Latin subset only, linked by that page's route head() and nowhere else.
-  {
-    out: 'app/fonts/rebar-index.css',
-    usedBy:
-      'app/routes/rebar-rutabaga/index.tsx (Noto Serif Display, the front page poster: width axis 62.5-100 for the condensed title; the italic is the ampersand and numerals)',
-    sources: [
-      { pkg: '@fontsource-variable/noto-serif-display', css: ['wdth.css'], family: 'Noto Serif Display', latinOnly: true },
-      { pkg: '@fontsource-variable/noto-serif-display', css: ['wght-italic.css'], family: 'Noto Serif Display', latinOnly: true },
-    ],
-  },
-  {
-    out: 'app/fonts/rebar-menu.css',
-    usedBy: 'app/routes/rebar-rutabaga/menu/index.tsx (Kode Mono: the calibration plate numerals and the ledger)',
-    sources: [{ pkg: '@fontsource-variable/kode-mono', css: ['wght.css'], family: 'Kode Mono', latinOnly: true }],
-  },
-  {
-    out: 'app/fonts/rebar-course.css',
-    usedBy:
-      'app/routes/rebar-rutabaga/menu/$course.tsx (Bricolage Grotesque: its width axis is the sphere diameter and its weight the serving temperature)',
-    sources: [{ pkg: '@fontsource-variable/bricolage-grotesque', css: ['wdth.css'], family: 'Bricolage Grotesque', latinOnly: true }],
-  },
+  // Rebar & Rutabaga pages still on their own display face (the site scheme moves them onto Besley chunk by chunk).
   {
     out: 'app/fonts/rebar-reservations.css',
     usedBy: 'app/routes/rebar-rutabaga/reservations.tsx (Bitter: the dates and the tally in the reservation book)',
@@ -819,16 +800,6 @@ const GROUPS: Group[] = [
     sources: [
       { pkg: '@fontsource/charis-sil', css: ['400.css', '700.css', '400-italic.css'], family: 'Charis SIL', latinOnly: true },
     ],
-  },
-  {
-    out: 'app/fonts/rebar-kitchen.css',
-    usedBy: 'app/routes/rebar-rutabaga/kitchen.tsx (Anonymous Pro: the docket printer mono, dockets on the steel ticket rail)',
-    sources: [{ pkg: '@fontsource/anonymous-pro', css: ['400.css', '700.css'], family: 'Anonymous Pro', latinOnly: true }],
-  },
-  {
-    out: 'app/fonts/rebar-cellar.css',
-    usedBy: 'app/routes/rebar-rutabaga/cellar.tsx (Gilda Display: the wine names and the depth numerals down the cellar wall)',
-    sources: [{ pkg: '@fontsource/gilda-display', css: ['400.css'], family: 'Gilda Display', latinOnly: true }],
   },
   {
     out: 'app/fonts/rebar-house.css',

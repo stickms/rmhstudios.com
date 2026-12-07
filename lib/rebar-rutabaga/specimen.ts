@@ -117,13 +117,16 @@ export function specimenShape(id: string, technique: Technique): SpecimenShape {
   }
 }
 
-/** Bricolage Grotesque's width axis (75-100) from the sphere's diameter: the big sphere has wide letters. */
-export function widthAxis(diameterMm: number): number {
-  return Math.round(75 + (25 * (diameterMm - 2)) / 36);
+/**
+ * The size of the course title in px from the sphere's diameter: 48 px for the 2 mm pearl to 96 px for the 38 mm
+ * ravioli, so the big sphere has the big name. (Besley has no width axis, so the diameter sets the size.)
+ */
+export function titleSize(diameterMm: number): number {
+  return Math.round(48 + (48 * (diameterMm - 2)) / 36);
 }
-/** Its weight axis from the serving temperature: cold courses thin, hot ones heavy, capped at 700. */
+/** Besley's weight axis from the serving temperature: 400 + 5 per degree, so cold courses are light and hot ones heavy, 400 to 900. */
 export function weightAxis(tempC: number): number {
-  return Math.min(700, 300 + 4 * tempC);
+  return Math.min(900, Math.max(400, 400 + 5 * tempC));
 }
 
 /** The largest of 1, 2, 5, 10 mm whose bar at `pxPerMm` fits in `maxPx`. */

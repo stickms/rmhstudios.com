@@ -1,30 +1,16 @@
 /* ==========================================================================
-   /rebar-rutabaga/menu: a calibration plate. Light ground, instrument ink, one vermilion.
-   bg #f3f3ef · ink #12100f 17.1:1 · muted #5b5a55 6.2:1 · accent text #b52f15 5.6:1 · fill #cf3a1d (shapes only, 4.4:1)
-   Display: Kode Mono (wght 400-700).
+   /rebar-rutabaga/menu: a calibration plate laid on steel. The site scheme, with the plate and the ledger on one card.
+   Steel page, lilac-white card (card ink 15.13:1, deep violet 7.99:1, card rule 3.38:1).
+   Display: Besley 400 numerals and 500 sentence-case heads; ticks, table and legend are DM Mono.
    ========================================================================== */
 
 .rp-p-menu {
-  --p-bg: #f3f3ef;
-  --p-ink: #12100f;
-  --p-muted: #5b5a55;
-  --p-accent: #b52f15;
-  --p-fill: #cf3a1d;
-  --p-rule: #12100f;
-  --p-focus: #12100f;
-  --p-btn-ink: #ffffff;
-  --p-display: 'Kode Mono', ui-monospace, 'DM Mono', monospace;
-  --p-body: 'Alegreya', 'Iowan Old Style', Georgia, serif;
   font-size: 18px;
 }
-
-.rp-p-menu .rp-sr {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+/* The signature disc is deep violet on the card; the label "The one on the sign" travels with it. */
+.rp-p-menu .rp-sheet {
+  --p-fill: var(--rr-card-violet);
+  margin: 0 clamp(12px, 3.75vw, 48px) clamp(12px, 3.75vw, 48px);
 }
 
 .rp-menu-head {
@@ -32,26 +18,30 @@
   grid-template-columns: auto minmax(0, 1fr);
   align-items: end;
   gap: clamp(16px, 4vw, 56px);
-  padding: clamp(40px, 6vw, 80px) var(--p-gutter) clamp(28px, 4vw, 48px);
-  border-block-end: 2px solid var(--p-rule);
+  padding: clamp(24px, 4vw, 48px) var(--p-gutter) clamp(28px, 4vw, 48px);
+  max-inline-size: 1500px;
+  margin-inline: auto;
+}
+.rp-menu-head > .rp-rule {
+  grid-column: 1 / -1;
+  margin-block-end: clamp(12px, 2vw, 28px);
 }
 .rp-big-nine {
   font-family: var(--p-display);
-  font-weight: 300;
+  font-weight: 400;
   font-size: clamp(120px, 14vw, 200px);
   line-height: 0.74;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.03em;
   color: var(--p-ink);
 }
 .rp-menu-title {
-  max-inline-size: 20ch;
+  max-inline-size: 18ch;
   margin-block: 10px 14px;
   font-family: var(--p-display);
-  font-weight: 600;
-  font-size: clamp(26px, 4.4vw, 56px);
+  font-weight: 500;
+  font-size: clamp(32px, 4.8vw, 64px);
   line-height: 1.04;
   letter-spacing: -0.02em;
-  text-transform: uppercase;
 }
 .rp-menu-lede {
   max-inline-size: 60ch;
@@ -62,7 +52,7 @@
 .rp-plate {
   margin: 0;
   padding-block: 20px 8px;
-  border-block-end: 2px solid var(--p-rule);
+  border-block-end: 1px solid var(--p-rule);
 }
 .rp-plate-head {
   display: flex;
@@ -86,7 +76,7 @@
   border: 0;
   background: transparent;
   color: var(--p-ink);
-  font-family: var(--p-display);
+  font-family: var(--p-mono);
   font-size: 13px;
   cursor: pointer;
 }
@@ -94,11 +84,11 @@
   border-inline-start: 1px solid var(--p-ink);
 }
 .rp-sort-btn[aria-pressed='true'] {
-  background: var(--p-ink);
-  color: var(--p-bg);
+  background: var(--p-accent);
+  color: var(--rr-card);
 }
 .rp-sort-mark {
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .rp-plate-scroll {
@@ -126,7 +116,7 @@
   inline-size: 928px;
   max-inline-size: none;
   color: var(--p-ink);
-  font-family: var(--p-display);
+  font-family: var(--p-mono);
   overflow: visible;
 }
 .rp-disc {
@@ -161,7 +151,7 @@
   align-items: center;
   gap: 8px 20px;
   padding: 12px var(--p-gutter) 8px;
-  font-family: var(--p-display);
+  font-family: var(--p-mono);
   font-size: 13px;
 }
 .rp-vernier input[type='range'] {
@@ -177,7 +167,7 @@
   flex-wrap: wrap;
   gap: 4px 28px;
   padding: 8px var(--p-gutter) 16px;
-  font-family: var(--p-display);
+  font-family: var(--p-mono);
   font-size: 12px;
 }
 .rp-legend li {
@@ -200,7 +190,7 @@
   inline-size: 100%;
   margin-block-start: 16px;
   border-collapse: collapse;
-  font-family: var(--p-display);
+  font-family: var(--p-mono);
   font-size: 13px;
   line-height: 1.4;
   font-variant-numeric: tabular-nums;
@@ -256,15 +246,18 @@
 /* ── bath ───────────────────────────────────────────────────────────── */
 
 .rp-bath {
-  border-block-start: 2px solid var(--p-rule);
+  padding-block-start: 0;
+}
+.rp-bath > .rp-rule,
+.rp-cost > .rp-rule {
+  margin-block-end: clamp(24px, 4vw, 48px);
 }
 .rp-h2 {
   font-family: var(--p-display);
-  font-weight: 600;
-  font-size: clamp(24px, 3.2vw, 40px);
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-  text-transform: uppercase;
+  font-weight: 500;
+  font-size: var(--rr-fs-h2);
+  line-height: 1.08;
+  letter-spacing: -0.01em;
   max-inline-size: 24ch;
 }
 .rp-bath .rp-kicker {
@@ -278,22 +271,21 @@
 }
 .rp-steps li {
   padding-block-start: 12px;
-  border-block-start: 1px solid var(--p-ink);
+  border-block-start: 1px solid var(--p-edge);
 }
 .rp-steps svg {
   display: block;
   margin-block-end: 12px;
 }
 .rp-step-n {
-  font-family: var(--p-display);
+  font-family: var(--p-mono);
   font-size: 12px;
   color: var(--p-accent);
 }
 .rp-h3 {
   font-family: var(--p-display);
-  font-size: 22px;
+  font-size: var(--rr-fs-h3);
   font-weight: 600;
-  text-transform: uppercase;
   margin-block: 2px 8px;
 }
 
@@ -303,7 +295,11 @@
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   gap: 40px 72px;
-  border-block-start: 2px solid var(--p-rule);
+  padding-block-start: 0;
+}
+.rp-cost > .rp-rule {
+  grid-column: 1 / -1;
+  margin-block-end: 0;
 }
 .rp-cost-actions {
   display: flex;
@@ -313,7 +309,7 @@
   margin-block-start: 24px;
 }
 .rp-leaders {
-  font-family: var(--p-display);
+  font-family: var(--p-mono);
   font-size: 14px;
   align-self: end;
 }
@@ -327,7 +323,7 @@
   content: '';
   order: 1;
   flex: 1;
-  border-block-end: 2px dotted var(--p-ink);
+  border-block-end: 2px dotted var(--p-muted);
   min-inline-size: 24px;
   transform: translateY(-4px);
 }
@@ -341,10 +337,10 @@
 }
 .rp-menu-close {
   padding: clamp(28px, 4vw, 56px) var(--p-gutter) clamp(56px, 8vw, 112px);
-  border-block-start: 2px solid var(--p-rule);
   font-family: var(--p-display);
-  font-weight: 300;
-  font-size: clamp(20px, 3vw, 36px);
+  font-weight: 400;
+  font-style: italic;
+  font-size: clamp(22px, 3vw, 36px);
   line-height: 1.2;
   max-inline-size: 30ch;
 }
@@ -356,6 +352,10 @@
   }
   .rp-big-nine {
     font-size: 96px;
+  }
+  .rp-p-menu .rp-sheet {
+    margin-inline: 12px;
+    margin-block-end: 12px;
   }
   .rp-steps {
     grid-template-columns: 1fr;

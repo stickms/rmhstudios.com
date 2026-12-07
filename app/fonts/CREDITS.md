@@ -24,3 +24,9 @@ redesign of RMH Elections on 2026-12-07. Faces vendored earlier have no row here
 Chrome and body faces of the same site (Space Grotesk, Space Mono) were vendored before this record and are OFL-1.1.
 Rozha One was removed in Elections chunk 3, when the last page that set type in it was redesigned; the 404 and error
 pages use the chrome face (Space Grotesk) and Space Mono.
+
+## RMH Rebar & Rutabaga (site scheme, 2026-12-07)
+
+| Family | Package                        | Version      | Licence | Used by (loaded only there)                                                    | Subset shipped | Taken on   | Note                                                                                                         |
+| ------ | ------------------------------ | ------------ | ------- | ------------------------------------------------------------------------------ | -------------- | ---------- | ------------------------------------------------------------------------------------------------------------ |
+| Besley | `@fontsource-variable/besley`  | see `VERSION` | OFL-1.1 | Rebar display (index, menu, course, kitchen, cellar), preloaded by the shell   | Latin          | 2026-12-07 | Moved from Cars, whose vendor folder stays because Cars still loads it. Replaces Noto Serif Display, Kode Mono, Bricolage Grotesque, Anonymous Pro and Gilda Display on chunk-A pages; those folders are deleted. |

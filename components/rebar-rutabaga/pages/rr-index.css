@@ -1,17 +1,11 @@
 /* ==========================================================================
-   /rebar-rutabaga: nine per cent light. Ink on near-black, one amber candle.
-   bg #0b0907 · ink #ece4d4 15.7:1 · muted #a79d8a 7.4:1 · amber #ffb45a 11.3:1 · #0b0907 on amber 11.3:1
-   Display: Noto Serif Display, width axis 62.5-100 (condensed poster), italic for the ampersand and numerals.
+   /rebar-rutabaga: nine per cent light. The site scheme (steel, ink, violet) with one candle drawn as light.
+   Display: Besley 500 italic, the poster; the rest of the page sets Besley upright at 400-500.
+   Grammar: scene poster, crane rail with the nine spheres, running figures, door rows.
    ========================================================================== */
 
 .rp-p-index {
-  --p-bg: #0b0907;
-  --p-ink: #ece4d4;
-  --p-muted: #a79d8a;
-  --p-accent: #ffb45a;
-  --p-rule: #3a322a;
-  --p-display: 'Noto Serif Display', 'Iowan Old Style', Georgia, serif;
-  --p-body: 'Alegreya', 'Iowan Old Style', Georgia, serif;
+  --p-rule: var(--rr-rule);
 }
 
 /* ── the scene ──────────────────────────────────────────────────────── */
@@ -31,7 +25,7 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: #0b0907;
+  background: var(--rr-steel);
 }
 .rp-hall-still,
 .rp-hall-live,
@@ -67,7 +61,7 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(circle at 62% 46%, rgb(255 180 90 / 0.3), rgb(255 150 60 / 0.08) 28%, transparent 46%);
+  background: radial-gradient(circle at 62% 46%, rgb(242 162 74 / 0.3), rgb(242 140 60 / 0.08) 28%, transparent 46%);
   mix-blend-mode: screen;
   transition: opacity 700ms ease-out;
 }
@@ -88,8 +82,8 @@
   z-index: -1;
   pointer-events: none;
   background:
-    linear-gradient(to top, rgb(11 9 7 / 0.8) 0, rgb(11 9 7 / 0.74) 150px, transparent 320px),
-    linear-gradient(to right, rgb(11 9 7 / 0.74) 0, rgb(11 9 7 / 0.74) 52%, transparent 92%);
+    linear-gradient(to top, rgb(22 18 32 / 0.8) 0, rgb(22 18 32 / 0.74) 150px, transparent 320px),
+    linear-gradient(to right, rgb(22 18 32 / 0.74) 0, rgb(22 18 32 / 0.74) 52%, transparent 92%);
 }
 .rp-scene-foot {
   position: relative;
@@ -100,11 +94,11 @@
   display: flex;
   flex-direction: column;
   font-family: var(--p-display);
-  font-weight: 300;
-  font-stretch: 66%;
-  font-size: clamp(60px, 10.5vw, 176px);
-  line-height: 0.86;
-  letter-spacing: -0.03em;
+  font-weight: 500;
+  font-style: italic;
+  font-size: var(--rr-fs-display);
+  line-height: 0.9;
+  letter-spacing: -0.02em;
   text-transform: none;
 }
 .rp-h1 span {
@@ -112,7 +106,7 @@
 }
 .rp-h1 .rp-amp {
   font-style: italic;
-  font-weight: 300;
+  font-weight: 500;
   color: var(--p-accent);
   padding-inline-start: 0.06em;
 }
@@ -164,13 +158,12 @@
   padding-block: clamp(72px, 12vw, 168px) clamp(48px, 8vw, 120px);
 }
 .rp-poster {
-  max-inline-size: 15ch;
+  max-inline-size: 20ch;
   font-family: var(--p-display);
-  font-weight: 300;
-  font-stretch: 70%;
-  font-size: clamp(44px, 7.6vw, 112px);
-  line-height: 0.98;
-  letter-spacing: -0.025em;
+  font-weight: 500;
+  font-size: clamp(36px, 5.6vw, 84px);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
 }
 .rp-story {
   columns: 2 36ch;
@@ -192,8 +185,12 @@
 /* ── the rail ───────────────────────────────────────────────────────── */
 
 .rp-rail {
-  padding-block: clamp(48px, 7vw, 96px);
-  border-block-start: 1px solid var(--p-rule);
+  padding-block: 0 clamp(48px, 7vw, 96px);
+}
+.rp-rail > .rp-rule,
+.rp-figures > .rp-rule,
+.rp-doors > .rp-rule {
+  margin-block-end: clamp(32px, 5vw, 64px);
 }
 .rp-rail-head {
   display: grid;
@@ -202,11 +199,10 @@
 }
 .rp-rail-title {
   font-family: var(--p-display);
-  font-weight: 300;
-  font-stretch: 78%;
-  font-size: clamp(34px, 4.4vw, 60px);
-  line-height: 1.04;
-  letter-spacing: -0.02em;
+  font-weight: 500;
+  font-size: var(--rr-fs-h2);
+  line-height: 1.05;
+  letter-spacing: -0.01em;
 }
 .rp-rail-lede {
   color: var(--p-muted);
@@ -271,8 +267,9 @@
   flex: none;
   border-radius: 50%;
   corner-shape: round;
-  background: radial-gradient(circle at 34% 30%, #fff8 0, transparent 18%), radial-gradient(circle at 40% 36%, var(--c), color-mix(in oklab, var(--c) 50%, #000) 78%);
-  box-shadow: 0 0 0 1px color-mix(in oklab, var(--c) 40%, transparent);
+  /* an ink line sphere: a hairline, a pearl of light from the upper left, no food colour on the home page */
+  background: radial-gradient(circle at 34% 30%, rgb(236 230 218 / 0.55) 0, transparent 22%), radial-gradient(circle at 40% 36%, var(--rr-plate), var(--rr-steel) 82%);
+  box-shadow: 0 0 0 1.5px var(--rr-ink);
   transition: transform 220ms ease-out;
 }
 .rp-hang-link:hover .rp-sphere,
@@ -303,34 +300,35 @@
 /* ── figures ────────────────────────────────────────────────────────── */
 
 .rp-figures {
-  padding-block: clamp(56px, 9vw, 128px);
-  border-block-start: 1px solid var(--p-rule);
+  padding-block: 0 clamp(56px, 9vw, 128px);
 }
 .rp-sentence {
-  max-inline-size: 20ch;
+  max-inline-size: 24ch;
   margin-block: 24px 40px;
   font-family: var(--p-display);
-  font-weight: 300;
-  font-stretch: 70%;
-  font-size: clamp(40px, 6.4vw, 96px);
-  line-height: 1;
+  font-weight: 500;
+  font-size: clamp(34px, 5vw, 76px);
+  line-height: 1.04;
   letter-spacing: -0.02em;
 }
 .rp-sentence em {
   font-style: italic;
-  color: var(--p-accent);
+  color: var(--p-ink);
 }
 .rp-sentence sup {
   font-family: var(--p-mono);
-  font-size: 0.14em;
+  font-size: 12px;
+  line-height: 0;
   letter-spacing: 0;
   vertical-align: super;
   margin-inline-start: 0.2em;
 }
 .rp-sentence sup a {
-  display: inline-block;
-  min-inline-size: 24px;
-  padding: 2px;
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  margin-block: -20px;
   text-align: center;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -366,6 +364,9 @@
   margin-block-start: 20px;
   border-block-start: 1px solid var(--p-rule);
 }
+.rp-doors {
+  padding-block-start: 0;
+}
 .rp-door {
   display: grid;
   grid-template-columns: minmax(0, 6fr) minmax(0, 5fr) auto;
@@ -386,11 +387,11 @@
 }
 .rp-door-name {
   font-family: var(--p-display);
-  font-weight: 300;
-  font-stretch: 72%;
-  font-size: clamp(44px, 6vw, 72px);
+  font-weight: 500;
+  font-style: italic;
+  font-size: clamp(34px, 4.6vw, 64px);
   line-height: 1;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.015em;
 }
 .rp-door-body {
   font-size: 17px;
@@ -416,11 +417,10 @@
 .rp-close-line {
   max-inline-size: 22ch;
   font-family: var(--p-display);
-  font-weight: 300;
-  font-stretch: 74%;
-  font-size: clamp(36px, 5.2vw, 56px);
-  line-height: 1.08;
-  letter-spacing: -0.015em;
+  font-weight: 500;
+  font-size: clamp(30px, 4.4vw, 52px);
+  line-height: 1.1;
+  letter-spacing: -0.01em;
 }
 .rp-close-body {
   color: var(--p-muted);

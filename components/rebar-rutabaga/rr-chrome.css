@@ -1,19 +1,30 @@
 /* ==========================================================================
-   Rebar & Rutabaga: the brand thread. Graphite and one candle.
-   The nav, the menu overlay, the footer, the pearl wipe and the 404 are the only things the site shares; every page
-   inside <main> brings its own ground, face and skeleton (components/rebar-rutabaga/pages/*.css).
-   Contrast on #16191b: ink #e6e8ea 14.4:1, muted #9aa1a7 6.75:1, amber #ffb45a 10.0:1; #16191b on amber 10.0:1.
+   Rebar & Rutabaga: the brand thread. Blackened steel and one candle, identical on every page.
+   The nav, the menu overlay, the footer, the pearl wipe and the 404. The tokens are the site's (rebar-rutabaga.css);
+   the --rrx-* names stay as aliases for the pages that read them.
+   Ink on steel 14.80:1, muted 7.04:1, violet 8.93:1; steel on ink 14.80:1; control edge 3.86:1.
    ========================================================================== */
 
 .rr-root {
-  --rrx-bg: #16191b;
-  --rrx-ink: #e6e8ea;
-  --rrx-muted: #9aa1a7;
-  --rrx-accent: #ffb45a;
-  --rrx-rule: #3a4147;
+  --rrx-bg: var(--rr-steel);
+  --rrx-ink: var(--rr-ink);
+  --rrx-muted: var(--rr-muted);
+  --rrx-accent: var(--rr-violet);
+  --rrx-edge: var(--rr-edge);
+  --rrx-rule: var(--rr-rule);
   --rrx-nav-h: 56px;
-  --rrx-mono: var(--site-font-mono, 'DM Mono', ui-monospace, SFMono-Regular, Menlo, monospace);
-  --rrx-serif: 'Alegreya', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  --rrx-mono: var(--rr-mono);
+  --rrx-serif: var(--rr-serif);
+  --rrx-display: var(--rr-display);
+}
+
+/* The ribbed rule: a 1px ink line at 40% with 45 degree ribs every 6px, 8px tall. The divider above a section head. */
+.rp-rule {
+  display: block;
+  block-size: 8px;
+  background:
+    linear-gradient(rgb(236 230 218 / 0.4), rgb(236 230 218 / 0.4)) 0 100% / 100% 1px no-repeat,
+    repeating-linear-gradient(135deg, rgb(236 230 218 / 0.4) 0 1px, transparent 1px 6px);
 }
 
 .rrx-nav,
@@ -107,28 +118,31 @@
   transition: background-color 160ms ease-out, color 160ms ease-out;
 }
 
+/* The one solid CTA: an ink block with steel text; hover and pressed swap to violet. */
 .rr-root .rrx-reserve {
-  background: var(--rrx-accent);
-  color: var(--rrx-bg);
-  border: 1px solid var(--rrx-accent);
+  background: var(--rr-ink);
+  color: var(--rr-steel);
+  border: 1px solid var(--rr-ink);
   font-weight: 500;
 }
 
-.rr-root .rrx-reserve:hover {
-  background: var(--rrx-ink);
-  border-color: var(--rrx-ink);
+.rr-root .rrx-reserve:hover,
+.rr-root .rrx-reserve:active {
+  background: var(--rr-violet);
+  border-color: var(--rr-violet);
 }
 
 .rrx-toggle {
   background: transparent;
   color: var(--rrx-ink);
-  border: 1px solid var(--rrx-muted);
+  border: 1px solid var(--rrx-edge);
 }
 
 .rrx-toggle:hover,
 .rrx-toggle[aria-expanded='true'] {
-  background: var(--rrx-ink);
-  color: var(--rrx-bg);
+  background: var(--rr-violet);
+  border-color: var(--rr-violet);
+  color: var(--rr-steel);
 }
 
 /* ── menu overlay: the contact sheet ─────────────────────────────────── */
@@ -160,7 +174,7 @@
 
 .rrx-menu-link {
   display: grid;
-  grid-template-columns: 28px minmax(0, 18rem) minmax(0, 1fr);
+  grid-template-columns: 40px minmax(0, 18rem) minmax(0, 1fr);
   align-items: center;
   column-gap: 24px;
   min-block-size: 64px;
@@ -169,23 +183,23 @@
   text-decoration: none;
 }
 
-.rrx-swatch {
-  position: relative;
-  inline-size: 28px;
-  block-size: 28px;
-  border: 1px solid var(--rrx-muted);
+/* The page's figure glyph, drawn in ink on plate (Chrome.tsx, GLYPHS). */
+.rrx-glyph {
+  display: grid;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 40px;
+  background: var(--rr-plate);
+  color: var(--rr-ink);
 }
 
-.rrx-swatch i {
-  position: absolute;
-  inset-inline-end: 4px;
-  inset-block-end: 4px;
-  inline-size: 8px;
-  block-size: 8px;
-  border-radius: 50%; corner-shape: round;
+.rrx-glyph svg {
+  inline-size: 28px;
+  block-size: 28px;
 }
 
 .rrx-menu-name {
+  font-family: var(--rrx-display);
   font-size: 28px;
   font-weight: 500;
   line-height: 1.1;
@@ -216,7 +230,7 @@
 
 @media (max-width: 640px) {
   .rrx-menu-link {
-    grid-template-columns: 28px minmax(0, 1fr);
+    grid-template-columns: 40px minmax(0, 1fr);
     row-gap: 2px;
     column-gap: 16px;
   }
@@ -252,7 +266,7 @@
 .rrx-cert {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  border-block-start: 1px solid var(--rrx-muted);
+  border-block-start: 1px solid var(--rrx-edge);
   border-inline-start: 1px solid var(--rrx-rule);
 }
 
@@ -304,6 +318,7 @@
   display: inline-flex;
   align-items: center;
   min-block-size: 44px;
+  min-inline-size: 44px;
 }
 
 .rrx-k {
@@ -372,7 +387,7 @@
   inset: 0;
   z-index: 50;
   pointer-events: none;
-  background: var(--bg);
+  background: var(--rr-steel);
   clip-path: circle(0 at var(--x) var(--y));
 }
 
@@ -450,6 +465,7 @@
 
 .rrx-status h1 {
   margin: 0;
+  font-family: var(--rrx-display);
   font-size: clamp(36px, 6vw, 56px);
   line-height: 1.05;
   font-weight: 500;
@@ -485,15 +501,26 @@
   text-transform: uppercase;
   text-decoration: none;
   cursor: pointer;
-  background: var(--rrx-accent);
-  color: var(--rrx-bg);
-  border: 1px solid var(--rrx-accent);
+  background: var(--rr-ink);
+  color: var(--rr-steel);
+  border: 1px solid var(--rr-ink);
 }
 
-.rrx-btn-line {
+.rr-root .rrx-btn:hover {
+  background: var(--rr-violet);
+  border-color: var(--rr-violet);
+}
+
+.rr-root .rrx-btn-line {
   background: transparent;
   color: var(--rrx-ink);
-  border-color: var(--rrx-muted);
+  border-color: var(--rrx-edge);
+}
+
+.rr-root .rrx-btn-line:hover {
+  background: transparent;
+  color: var(--rr-violet);
+  border-color: var(--rr-violet);
 }
 
 /* the page sits between nav and footer */

@@ -1,8 +1,10 @@
 /**
- * Rebar & Rutabaga: the palette of each course page, one set per dish, chosen to be the food: sap green, rye gold, sea
+ * Rebar & Rutabaga: the palette of each course's stage, one set per dish, chosen to be the food: sap green, rye gold, sea
  * grey, swede plum with cream flesh, frost blue, lingonberry, juniper smoke, cloudberry amber, graphite.
  *
- * A course page sets these four as `--p-*` variables on its root, so components read `var(--p-ink)` and never a hex.
+ * The site is steel (docs/superpowers/specs/2026-12-07-rebar-site-scheme.md), so `bg` is the tint of the sticky stage
+ * only (at most 18% of one hue over steel) and `accent` paints the sphere, the thermometer fill and the ghost numeral
+ * only. A course page puts the four on its root as `--c-*`; the stage maps them onto `--p-*` for the specimen drawing.
  * Contrast on `bg` (WCAG 2.x): ink 13.6 to 15.1, accent 7.8 to 13.2, muted 6.5 to 7.9. The test beside the data holds it.
  */
 import type { CourseId } from './course-ids';
@@ -26,8 +28,8 @@ export const COURSE_THEME: Readonly<Record<CourseId, CourseTheme>> = {
   gravel: { bg: '#1c1c1e', ink: '#e9e6e1', accent: '#cfcac2', muted: '#a3a09b' },
 };
 
-/** The CSS custom properties a course page puts on its root. */
+/** The CSS custom properties a course page puts on its root (read by the stage, nowhere else). */
 export function courseThemeVars(id: CourseId): Record<string, string> {
   const t = COURSE_THEME[id];
-  return { '--p-bg': t.bg, '--p-ink': t.ink, '--p-accent': t.accent, '--p-muted': t.muted };
+  return { '--c-bg': t.bg, '--c-ink': t.ink, '--c-accent': t.accent, '--c-muted': t.muted };
 }
