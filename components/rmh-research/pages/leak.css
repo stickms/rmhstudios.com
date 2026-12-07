@@ -71,12 +71,12 @@
 .lk-chip-n, .lk-key { display: none; }
 @media (max-width: 600px) {
   /* on a phone the chips shrink to numbered pins and the names move to a key under the plate */
-  .lk-chip { justify-content: center; width: 26px; height: 26px; padding: 0; border-radius: 50%; background: var(--wax); border-color: var(--vellum); color: var(--vellum); translate: -50% -50%; }
+  .lk-chip { justify-content: center; width: 26px; height: 26px; padding: 0; border-radius: 50%; corner-shape: round; background: var(--wax); border-color: var(--vellum); color: var(--vellum); translate: -50% -50%; }
   .lk-chip-n { display: block; }
   .lk-chip-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .lk-key { display: grid; gap: 6px; margin-top: 10px; counter-reset: pin; }
   .lk-key li { counter-increment: pin; display: flex; gap: 10px; align-items: baseline; font: 400 13px/1.35 var(--mono); letter-spacing: 0.02em; text-transform: uppercase; color: var(--on-walnut); }
-  .lk-key li::before { content: counter(pin); flex: 0 0 22px; display: grid; place-items: center; height: 22px; border-radius: 50%; background: var(--wax); color: var(--vellum); font-weight: 700; }
+  .lk-key li::before { content: counter(pin); flex: 0 0 22px; display: grid; place-items: center; height: 22px; border-radius: 50%; corner-shape: round; background: var(--wax); color: var(--vellum); font-weight: 700; }
 }
 
 /* nine departures: a contact strip of cut-outs */
