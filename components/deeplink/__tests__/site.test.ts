@@ -5,6 +5,7 @@ import {
   CAPABILITY_HEADS,
   CAPABILITY_IDS,
   DEEPLINK_PAGES,
+  DEEPLINK_ROUTED_PAGES,
   HOME_HEAD,
   LEGACY_REDIRECTS,
   PAGE_HEADS,
@@ -49,7 +50,7 @@ describe('the page registry', () => {
   it('lists every page in the sitemap once', () => {
     const locs = deeplinkSitemapRoutes().map((r) => r.loc);
     expect(new Set(locs).size).toBe(locs.length);
-    expect(locs).toHaveLength(DEEPLINK_PAGES.length + CAPABILITY_IDS.length + REGION_IDS.length);
+    expect(locs).toHaveLength(DEEPLINK_PAGES.length - DEEPLINK_ROUTED_PAGES.length + CAPABILITY_IDS.length + REGION_IDS.length);
   });
 
   it('remounts parameterised pages per param, so their scroll scenes are rebuilt', () => {

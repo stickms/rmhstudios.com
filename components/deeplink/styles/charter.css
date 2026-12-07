@@ -1,0 +1,80 @@
+/* /deeplink/charter — an oxblood broadside, ivory ink, amber for the numerals and rules. Bellefair capitals.
+   Ratios on #4a0f1a: ink #f6ead8 12.86:1, muted #dcb9b0 8.45:1, accent #f0b35a 8.22:1, #ffffff 15.28:1. */
+
+.dl-root[data-dl-page='charter'] {
+  --pg-bg: #4a0f1a;
+  --pg-ink: #f6ead8;
+  --pg-mute: #dcb9b0;
+  --pg-accent: #f0b35a;
+  --pg-rule: #f0b35a;
+  --pg-display: 'Bellefair', 'EB Garamond', Georgia, serif;
+}
+
+.ch { position: relative; }
+
+/* The ruler along the inline start: nine ticks, the ones passed filled, the current one long. */
+.ch-ruler { display: none; }
+@media (min-width: 768px) {
+  .ch-ruler {
+    display: grid; gap: 10px; position: fixed; z-index: 10; inset-inline-start: clamp(10px, 1.6vw, 24px);
+    top: 50%; translate: 0 -50%; pointer-events: none;
+  }
+}
+.ch-tick { inline-size: 10px; block-size: 2px; background: color-mix(in srgb, var(--pg-ink) 45%, transparent); transition: inline-size 300ms var(--dl-ease-draw), background-color 300ms; }
+.ch-tick[data-on='true'] { background: var(--pg-accent); }
+.ch-tick[data-current='true'] { inline-size: 22px; block-size: 3px; background: var(--pg-ink); }
+
+.ch-band {
+  display: grid; align-items: center; gap: clamp(20px, 4vw, 56px);
+  min-block-size: min(86svh, 780px);
+  padding: clamp(40px, 8vw, 96px) var(--dl-pad);
+  padding-inline-start: max(var(--dl-pad), clamp(32px, 5vw, 72px));
+  max-width: 1600px; margin-inline: auto;
+}
+@media (min-width: 900px) {
+  .ch-band { grid-template-columns: minmax(0, 35%) minmax(0, 1fr); }
+}
+.ch-articles > .ch-band { border-block-start: 1px solid color-mix(in srgb, var(--pg-accent) 55%, transparent); max-width: none; padding-inline: max(var(--dl-pad), calc((100vw - 1600px) / 2 + var(--dl-pad))); }
+.ch-articles > .ch-band:first-child { border-block-start-width: 1px; }
+.ch-open { min-block-size: min(80svh, 720px); align-content: center; }
+@media (min-width: 900px) {
+  .ch-open .ch-title { grid-column: 1 / -1; }
+  .ch-open .ch-text { grid-column: 2; }
+}
+
+/* Numerals: outlined, filling to amber at the centre of the screen. The resting state is filled. */
+.ch-num {
+  font-family: var(--pg-display); font-weight: 400; line-height: 0.82; letter-spacing: -0.02em;
+  font-size: clamp(144px, 22vw, 320px);
+  color: var(--pg-accent); -webkit-text-stroke: 0 var(--pg-accent);
+  transition: color 600ms var(--dl-ease-draw);
+  user-select: none;
+}
+.ch-title { font-size: clamp(72px, 14vw, 216px); letter-spacing: 0.02em; text-transform: uppercase; user-select: auto; }
+.ch[data-armed='true'] .ch-num:not([data-fill='true']) { color: transparent; -webkit-text-stroke: 2px var(--pg-accent); }
+
+.ch-text { display: grid; gap: 18px; max-width: 34em; }
+.ch-label { font-family: var(--pg-display); font-size: 15px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--pg-accent); }
+.ch-prose { font-size: 22px; line-height: 1.55; text-wrap: pretty; max-width: 36em; }
+.ch-article {
+  font-family: var(--pg-display); text-transform: uppercase; font-size: clamp(22px, 2.4vw, 28px); letter-spacing: 0.08em; line-height: 1.25;
+  max-inline-size: 28ch; text-wrap: balance; color: var(--pg-ink);
+}
+.ch-mono { font-family: var(--dl-mono); font-size: 12px; line-height: 1.7; color: var(--pg-mute); max-width: 52em; }
+
+/* The last band: the line for the human author, drawn and left empty. */
+.ch-sign { align-items: end; border-block-start: 1px solid color-mix(in srgb, var(--pg-accent) 55%, transparent); max-width: none; padding-inline: max(var(--dl-pad), calc((100vw - 1600px) / 2 + var(--dl-pad))); min-block-size: min(70svh, 620px); }
+.ch-sign-rule { align-self: end; block-size: 1px; background: var(--pg-ink); margin-block-end: 14px; }
+.ch-sign-line { font-family: var(--pg-display); font-weight: 400; font-size: clamp(26px, 3.2vw, 40px); line-height: 1.15; letter-spacing: 0.02em; text-wrap: balance; }
+.ch-colophon { min-block-size: 0; padding-block: clamp(40px, 6vw, 72px) clamp(56px, 8vw, 96px); border-block-start: 1px solid color-mix(in srgb, var(--pg-accent) 55%, transparent); max-width: none; padding-inline: max(var(--dl-pad), calc((100vw - 1600px) / 2 + var(--dl-pad))); align-items: start; }
+.ch-colophon-label { margin: 0; font-weight: 400; }
+
+@media (max-width: 899px) {
+  .ch-band { min-block-size: 0; padding-block: clamp(48px, 12vw, 80px); }
+  .ch-num { font-size: clamp(120px, 40vw, 180px); }
+  .ch-title { font-size: clamp(56px, 18vw, 110px); }
+  .ch-sign-rule { margin-block-end: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ch-num, .ch-tick { transition: none; }
+}

@@ -1,0 +1,96 @@
+/* /deeplink/bibliography — a journal reference list on white. STIX Two Text: authors in small caps, venues in italic.
+   Ratios on #ffffff: ink #111111 18.88:1, muted #595959 7.00:1, link #0b4fd6 6.77:1. Bar fills are decor (graphic, 3:1+). */
+
+.dl-root[data-dl-page='bib'] {
+  --pg-bg: #ffffff;
+  --pg-ink: #111111;
+  --pg-mute: #595959;
+  --pg-accent: #0b4fd6;
+  --pg-rule: #0b4fd6;
+  --pg-display: 'STIX Two Text', 'EB Garamond', 'Times New Roman', serif;
+  --bb-faint: #c4c4c4;
+}
+.dl-root[data-dl-page='bib'] main { font-family: var(--pg-display); }
+
+.bb { max-width: 1600px; margin-inline: auto; padding-inline: var(--dl-pad); }
+.bb-title { display: grid; gap: 14px; padding-block: clamp(28px, 5vw, 64px) clamp(20px, 3vw, 36px); }
+.bb-eyebrow { font-variant-caps: all-small-caps; letter-spacing: 0.1em; font-size: 16px; color: var(--pg-mute); font-weight: 600; }
+.bb-h1 { font-weight: 700; font-size: clamp(44px, 7.4vw, 104px); line-height: 0.98; letter-spacing: -0.02em; max-width: 12em; text-wrap: balance; }
+.bb-lede { font-style: italic; font-size: clamp(18px, 1.8vw, 22px); line-height: 1.45; max-width: 40em; color: var(--pg-ink); text-wrap: pretty; }
+
+/* The year strip and its controls. */
+
+.bb-instrument { background: var(--pg-bg); border-block: 1px solid var(--pg-ink); padding-block: 14px 12px; display: grid; gap: 12px; }
+.bb-strip { position: relative; padding-block-end: 22px; }
+.bb-bars { direction: ltr; display: flex; align-items: stretch; block-size: 56px; border-block-end: 1px solid var(--pg-ink); }
+.bb-year {
+  position: relative; flex: 1 1 0; min-inline-size: 0; padding: 0; margin: 0; border: 0; background: transparent; cursor: pointer;
+  display: flex; align-items: flex-end; justify-content: center;
+}
+.bb-year:hover { background: #ececec; }
+.bb-year:focus-visible { outline: 2px solid var(--pg-ink); outline-offset: 1px; z-index: 2; }
+.bb-bar { position: absolute; inset-block-end: 0; inline-size: max(60%, 2px); background: var(--pg-ink); min-block-size: 0; }
+.bb-bar-all { background: var(--pg-ink); }
+.bb-bars:has(.bb-bar-topic) .bb-bar-all { background: var(--bb-faint); }
+.bb-bar-topic { background: var(--pg-ink); }
+.bb-year[data-selected='true'] .bb-bar-all, .bb-year[data-selected='true'] .bb-bar-topic { background: var(--pg-accent); }
+.bb-year[data-selected='true']::after { content: ''; position: absolute; inset-inline: 0; inset-block-end: -5px; block-size: 3px; background: var(--pg-accent); }
+.bb-axis { direction: ltr; position: absolute; inset-inline: 0; inset-block-end: 0; block-size: 18px; font-family: var(--dl-mono); font-size: 11px; color: var(--pg-mute); }
+.bb-tick { position: absolute; inset-block-start: 0; padding-inline-start: 4px; border-inline-start: 1px solid var(--pg-ink); line-height: 18px; font-variant-numeric: tabular-nums; }
+
+.bb-controls { display: grid; gap: 8px 24px; }
+@media (min-width: 1000px) {
+  .bb-controls { grid-template-columns: minmax(0, 1fr) minmax(220px, 300px); grid-template-areas: 'dec search' 'top top'; align-items: start; gap: 16px 24px; }
+  .bb-decades { grid-area: dec; }
+  .bb-search { grid-area: search; }
+  .bb-topics { grid-area: top; }
+}
+.bb-decades, .bb-topics { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+.bb-chip {
+  min-block-size: 44px; padding-inline: 12px; cursor: pointer; font: inherit; font-size: 15px;
+  background: var(--pg-bg); color: var(--pg-ink); border: 1px solid var(--pg-ink);
+}
+.bb-chip:hover { background: #ececec; }
+.bb-chip[aria-pressed='true'] { background: var(--pg-ink); color: var(--pg-bg); font-weight: 700; }
+.bb-chip[aria-pressed='true']::before { content: '✓ '; }
+.bb-chip:focus-visible, .bb-search input:focus-visible, .bb-clear:focus-visible { outline: 3px solid var(--pg-accent); outline-offset: 2px; }
+.bb-decades .bb-chip { min-inline-size: 56px; font-family: var(--dl-mono); font-size: 12px; padding-inline: 8px; }
+
+.bb-search { display: grid; gap: 2px; }
+.bb-search-label { font-variant-caps: all-small-caps; letter-spacing: 0.08em; font-size: 14px; color: var(--pg-mute); font-weight: 600; }
+.bb-search input { min-block-size: 44px; font: inherit; font-size: 16px; padding-inline: 10px; background: #fff; color: var(--pg-ink); border: 1px solid var(--pg-ink); border-radius: 0; inline-size: 100%; }
+.bb-readout { font-family: var(--dl-mono); font-size: 12px; color: var(--pg-ink); display: flex; flex-wrap: wrap; align-items: center; gap: 0 2px; }
+.bb-readout-n { font-weight: 700; font-variant-numeric: tabular-nums; }
+.bb-clear { margin-inline-start: 14px; min-block-size: 44px; padding-inline: 6px; background: none; border: 0; cursor: pointer; font: inherit; color: var(--pg-accent); text-decoration: underline; text-underline-offset: 3px; }
+
+/* The reference list: reference left, annotation right. */
+.bb-topic { padding-block-start: clamp(36px, 5vw, 64px); }
+.bb-topic-head { display: grid; gap: 4px; border-block-end: 1px solid var(--pg-ink); padding-block-end: 10px; }
+@media (min-width: 900px) { .bb-topic-head { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: baseline; column-gap: 48px; } }
+.bb-topic-title { font-variant-caps: all-small-caps; letter-spacing: 0.1em; font-size: 22px; font-weight: 700; line-height: 1.2; }
+.bb-topic-note { font-size: 16px; color: var(--pg-mute); max-width: 40em; text-wrap: pretty; }
+.bb-list { counter-reset: bb; }
+.bb-row { padding-block: 14px; border-block-end: 1px solid #d9d9d9; scroll-margin-top: calc(var(--dl-bar-h) + 200px); counter-increment: bb; display: grid; gap: 6px 48px; }
+@media (min-width: 900px) { .bb-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.bb-row:target { background: #eef3ff; box-shadow: -8px 0 0 #eef3ff, 8px 0 0 #eef3ff; }
+.bb-ref { font-size: 18px; line-height: 1.45; padding-inline-start: 0; text-indent: -1.4em; margin-inline-start: 1.4em; text-wrap: pretty; hanging-punctuation: first; }
+.bb-authors { font-variant-caps: all-small-caps; letter-spacing: 0.04em; font-size: 1.04em; font-weight: 500; }
+.bb-year-n { font-variant-numeric: tabular-nums; }
+.bb-work { font-style: normal; font-weight: 500; }
+.bb-venue { font-style: italic; }
+.bb-where { font-variant-numeric: tabular-nums; }
+.bb-note { font-size: 16px; line-height: 1.45; color: var(--pg-mute); display: grid; gap: 4px; align-content: start; }
+.bb-cited { font-size: 15px; }
+.bb-cited-label { font-variant-caps: all-small-caps; letter-spacing: 0.08em; font-weight: 600; color: var(--pg-ink); }
+.bb-cited a { color: var(--pg-accent); text-decoration: underline; text-underline-offset: 3px; }
+.bb-empty { padding-block: 48px; font-style: italic; font-size: 20px; }
+.bb { padding-block-end: clamp(56px, 8vw, 112px); }
+
+@media (max-width: 899px), (pointer: coarse) {
+  /* The strip is a picture here; the decade buttons are the controls (44px). */
+  .bb-year { pointer-events: none; }
+}
+@keyframes bb-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@media (prefers-reduced-motion: no-preference) {
+  .bb-bar { transform-origin: bottom; animation: bb-grow 360ms var(--dl-ease-draw) both; }
+}

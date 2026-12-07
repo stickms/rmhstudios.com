@@ -1,26 +1,23 @@
-import { createFileRoute, Outlet } from '@tanstack/react-router';
+import { Outlet, createFileRoute } from '@tanstack/react-router';
 import DeeplinkLayout from '@/components/deeplink/Layout';
 import { DeeplinkErrorPage, DeeplinkNotFoundPage } from '@/components/deeplink/StatusPage';
-import vfxCss from '@/components/venture-fx/venture-fx.css?url';
 import deeplinkCss from '@/components/deeplink/deeplink.css?url';
-// IM Fell English, EB Garamond and JetBrains Mono are self-hosted (app/fonts/deeplink.css); the Latin display and
-// text files are preloaded. See lib/fonts/self-hosted.ts.
+// EB Garamond (text and wordmark) and JetBrains Mono (data) are self-hosted (app/fonts/deeplink.css); the Latin text
+// file is preloaded. Every page's own display face and sheet are linked from its own route. See lib/fonts/self-hosted.ts.
 import fontsCss from '@/app/fonts/deeplink.css?url';
-import fellLatin from '@/app/fonts/vendor/@fontsource/im-fell-english/files/im-fell-english-latin-400-normal.woff2?url';
 import garamondLatin from '@/app/fonts/vendor/@fontsource-variable/eb-garamond/files/eb-garamond-latin-wght-normal.woff2?url';
 import { preloadFont } from '@/lib/fonts/self-hosted';
 
-// RMH Deeplink is its own site: lapis night, gilt and vellum, whatever the site's Day and Night editions say. It
-// writes no `theme-color`. One stylesheet carries every page, so in-site navigation never waits for a sheet.
+// RMH Deeplink is its own site: each page is a different room with its own palette (`data-dl-page`, written by the
+// layout), whatever the site's Day and Night editions say. It writes no `theme-color`. The layout carries only the
+// foundation sheet and the chrome; a page's sheet and faces come with the page.
 export const Route = createFileRoute('/deeplink')({
   head: () => ({
     // Every page sets its own; this is what the error and not-found pages show.
     meta: [{ title: 'RMH Deeplink' }],
     links: [
       { rel: 'stylesheet', href: fontsCss },
-      preloadFont(fellLatin),
       preloadFont(garamondLatin),
-      { rel: 'stylesheet', href: vfxCss },
       { rel: 'stylesheet', href: deeplinkCss },
       { rel: 'icon', type: 'image/svg+xml', href: '/brand/deeplink-favicon.svg' },
     ],
