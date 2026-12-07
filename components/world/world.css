@@ -143,6 +143,22 @@ html.ios-webkit .world {
   inline-size: 18px;
   block-size: 18px;
 }
+/* On a phone the sheet fills the width, so the top-end corner holds a tile, not empty floor: the hint stands on the
+   page's ground, in line with Back, so its words never sit on a post's. */
+@media (max-width: 639px) {
+  .world__hint {
+    inset-block-start: calc(12px + max(var(--world-safe-top), var(--world-clear, 0px)));
+    inset-inline-end: calc(12px + var(--world-safe-side));
+    min-block-size: 44px;
+    padding-inline: 12px 8px;
+    background: var(--site-bg);
+    border: 1px solid var(--site-border);
+  }
+  .world__back {
+    background: var(--site-bg);
+    border: 1px solid var(--site-border);
+  }
+}
 
 /* Back sits in the layer's top-start corner, beside the shell's sidebar, where the reader looks for the way out; on a
    touch screen it is at least 44px each way. */
