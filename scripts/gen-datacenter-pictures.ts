@@ -1,8 +1,6 @@
 /**
  * RMH Datacenter's pictures for the effects kit's WebGL effects, drawn from the estate's own data.
  *
- *   public/rmh-datacenter/hall-<campus>.svg   one per campus: its hall, under a lancet window glazed by its PUE. The
- *                                            facilities page's particle disintegration morphs between them.
  *   public/rmh-datacenter/nave-stone.svg     the cooling page's hall in stone, and
  *   public/rmh-datacenter/nave-glass.svg     the same hall glazed by inlet temperature (open air, the worst case);
  *                                            the liquid cursor wipes the stone away to show the glass.

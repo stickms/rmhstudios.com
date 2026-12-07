@@ -77,6 +77,41 @@ describe('server-rendered pages', () => {
     }
   });
 
+  it('facilities: every sheet is complete in the server HTML, with the sort rail and the committed stamp', async () => {
+    const html = await render('../FacilitiesPage');
+    const body = text(html);
+    expect((html.match(/class="fs-sheet"/g) ?? []).length).toBe(CAMPUSES.length);
+    expect((html.match(/aria-pressed/g) ?? []).length).toBe(4);
+    for (const c of CAMPUSES) {
+      expect(body, c.id).toContain(`Committed ${Math.round(c.committed * 100)}%`);
+      expect(body, c.id).toContain(c.certs);
+    }
+    // Drawn at rest: nothing waits for a script to arm the draw-in.
+    expect(html).toContain('data-draw="drawn"');
+    expect(html).not.toContain('data-draw="armed"');
+    expect(body).toContain('Five layers between the road and your cage');
+    expect(html).toContain('href="/rmh-datacenter/tour"');
+  });
+
+  it('power: four stations, the toggle, the worst campus last, and the CTA with its intent', async () => {
+    const html = await render('../PowerPage');
+    for (const id of ['train-utility', 'train-ups', 'train-generation', 'train-distribution'])
+      expect(html).toContain(`id="${id}"`);
+    expect(html).toMatch(/<button[^>]+aria-pressed="false"[^>]*>[\s\S]*Lose the utility/);
+    expect(html).toMatch(/role="status"/);
+    // Static at rest: a labelled, focusable region until the pinned scrub arms.
+    expect(html).toMatch(/tabindex="0"[^>]*role="region"|role="region"[^>]*tabindex="0"/);
+    const rows = [
+      ...html.matchAll(
+        /class="pw-pue-row"[^>]*href="\/rmh-datacenter\/facilities\/([a-z0-9-]+)"|href="\/rmh-datacenter\/facilities\/([a-z0-9-]+)"[^>]*class="pw-pue-row"/g,
+      ),
+    ].map((m) => m[1] ?? m[2]);
+    const byPue = [...CAMPUSES].sort((a, b) => a.pue - b.pue).map((c) => c.id);
+    expect(rows).toEqual(byPue);
+    expect(text(html)).toMatch(/SIN-01 Singapore worst/);
+    expect(html).toMatch(/href="\/rmh-datacenter\/contact\?intent=Sustainability(%20| |\+)reporting"/);
+  });
+
   it('platform: renders every product chapel with its anchor', async () => {
     const html = await render('../PlatformPage');
     for (const id of ['colocation', 'bare-metal', 'accelerated', 'storage', 'resilience']) {
@@ -129,7 +164,21 @@ describe('campus pages', () => {
       // Latency to the other five, never to itself.
       for (const other of CAMPUSES) if (other.id !== c.id) expect(body, `${c.id}→${other.id}`).toContain(other.code);
       expect(html).toContain('href="/rmh-datacenter/facilities"');
+      // The page's own accent and the width of its code come from its row.
+      expect(html, c.id).toContain(`var(--dcb-c-${c.id.slice(0, 3)})`);
+      expect(html, c.id).toMatch(/font-stretch:\d+%/);
     }
+    const widths = CAMPUSES.map(
+      (c) => /font-stretch:(\d+)%/.exec(renderToString(createElement(CampusPage, { id: c.id })))?.[1],
+    );
+    expect(new Set(widths).size).toBe(CAMPUSES.length);
+  });
+
+  it('the worst renewable share is shown, not hidden: São Paulo carries the grid badge and Frankfurt the heat arrow', async () => {
+    const { CampusPage } = await import('../CampusPage');
+    expect(renderToString(createElement(CampusPage, { id: 'gru-01' }))).toContain('cm-grid-badge');
+    expect(renderToString(createElement(CampusPage, { id: 'ash-01' }))).not.toContain('cm-grid-badge');
+    expect(renderToString(createElement(CampusPage, { id: 'fra-03' }))).toContain('cm-heat');
   });
 });
 

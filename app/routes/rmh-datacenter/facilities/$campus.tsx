@@ -1,6 +1,12 @@
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { CampusPage } from '@/components/rmh-datacenter/CampusPage';
 import { CAMPUS_TITLES, isCampusId } from '@/lib/datacenter/campus-ids';
+import pageCss from '@/components/rmh-datacenter/pages/campus.css?url';
+// Anybody sets the campus code, its width axis read from the hall's proportions: self-hosted for this page alone
+// (app/fonts/dc-campus.css), the Latin file preloaded because the code is on the first screen.
+import pageFonts from '@/app/fonts/dc-campus.css?url';
+import anybodyLatin from '@/app/fonts/vendor/@fontsource-variable/anybody/files/anybody-latin-wdth-normal.woff2?url';
+import { preloadFont } from '@/lib/fonts/self-hosted';
 import { buildCanonical, buildMeta, ogCardPath } from '@/lib/seo';
 
 // The head reads the slugs and English names from lib/datacenter/campus-ids.ts, not from campuses.ts: what a route
@@ -20,7 +26,12 @@ export const Route = createFileRoute('/rmh-datacenter/facilities/$campus')({
         path,
         image: ogCardPath('section', 'rmh-datacenter'),
       }),
-      links: [buildCanonical(path)],
+      links: [
+        { rel: 'stylesheet', href: pageFonts },
+        preloadFont(anybodyLatin),
+        { rel: 'stylesheet', href: pageCss },
+        buildCanonical(path),
+      ],
     };
   },
   component: Campus,

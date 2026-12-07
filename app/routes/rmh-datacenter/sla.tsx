@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import SlaPage from '@/components/rmh-datacenter/SlaPage';
+import { legacyLinks } from '@/components/rmh-datacenter/legacy-links';
 import { buildMeta, buildCanonical } from '@/lib/seo';
 
 const PATH = '/rmh-datacenter/sla';
@@ -10,7 +11,7 @@ const DESC =
 export const Route = createFileRoute('/rmh-datacenter/sla')({
   head: () => ({
     meta: buildMeta({ title: TITLE, description: DESC, path: PATH }),
-    links: [buildCanonical(PATH)],
+    links: [...legacyLinks(), buildCanonical(PATH)],
   }),
   component: SlaPage,
 });

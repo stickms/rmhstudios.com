@@ -197,11 +197,41 @@ const GROUPS: Group[] = [
   {
     out: 'app/fonts/rmh-datacenter.css',
     usedBy:
-      'app/routes/rmh-datacenter.tsx (Cormorant, upright and italic, with Cormorant SC for its small capitals and IBM Plex Mono for figures: the whole microsite; the Cormorant Latin file is preloaded)',
+      'the RMH Datacenter pages that still wear the older cathedral skin (network, cooling, platform, SLA, sustainability, tour, contact: Cormorant, upright and italic, with Cormorant SC for its small capitals; the Cormorant Latin file is preloaded). Their route head() links it; the last chunk of the redesign deletes it',
     sources: [
       { pkg: '@fontsource-variable/cormorant', css: ['wght.css', 'wght-italic.css'], family: 'Cormorant' },
       { pkg: '@fontsource/cormorant-sc', css: ['500.css', '700.css'], family: 'Cormorant SC' },
-      { pkg: '@fontsource/ibm-plex-mono', css: ['400.css'], family: 'IBM Plex Mono' },
+    ],
+  },
+  {
+    out: 'app/fonts/dc-chrome.css',
+    usedBy:
+      'app/routes/rmh-datacenter.tsx (IBM Plex Mono 400 and 600: the bar, the patch-panel menu and footer, and every page’s figures; the 600 Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource/ibm-plex-mono', css: ['400.css', '600.css'], family: 'IBM Plex Mono' }],
+  },
+  {
+    out: 'app/fonts/dc-index.css',
+    usedBy: 'app/routes/rmh-datacenter/index.tsx (Unbounded: the night-side globe’s headline numeral; its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/unbounded', css: ['wght.css'], family: 'Unbounded' }],
+  },
+  {
+    out: 'app/fonts/dc-facilities.css',
+    usedBy:
+      'app/routes/rmh-datacenter/facilities/index.tsx (Asap Condensed: the plan-sheet titles; the 600 Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource/asap-condensed', css: ['500.css', '600.css', '700.css'], family: 'Asap Condensed' }],
+  },
+  {
+    out: 'app/fonts/dc-campus.css',
+    usedBy:
+      'app/routes/rmh-datacenter/facilities/$campus.tsx (Anybody: the campus code, its width axis set from the hall’s aspect; the Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/anybody', css: ['wdth.css'], family: 'Anybody' }],
+  },
+  {
+    out: 'app/fonts/dc-power.css',
+    usedBy:
+      'app/routes/rmh-datacenter/power.tsx (Big Shoulders Display: the one-line drawing’s station titles; its Latin file is preloaded)',
+    sources: [
+      { pkg: '@fontsource-variable/big-shoulders-display', css: ['wght.css'], family: 'Big Shoulders Display' },
     ],
   },
   {

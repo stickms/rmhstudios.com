@@ -286,6 +286,11 @@ const ALLOW = new Set<string>([
   // SETTLES: the RMH Research reveals hook polls once per frame, for at most 300 frames, until the page's lazily loaded
   // markup has hydrated (so it never styles server HTML React still owns), then stops; unmount cancels the frame.
   'components/rmh-research/motion/reveals.ts',
+  // SETTLES (no loop): RMH Datacenter's Index and Power pages read the scroll position once per frame, and only when a
+  // scroll event asked (`if (!raf) raf = requestAnimationFrame(read)`); the read never reschedules itself, and unmount
+  // removes the listener and cancels the pending frame. Nothing runs at rest. (2026-12-07)
+  'components/rmh-datacenter/HomePage.tsx',
+  'components/rmh-datacenter/PowerPage.tsx',
   // IDLE-WHEN-UNSEEN, and idle at rest where the effect allows it: the venture microsites' effects kit
   // (components/venture-fx, 2026-12-06), a copy of the RMH PMC mount above for the ten venture sites, under the same
   // owner request (award-level motion on full-screen microsites). The loop starts only when the effect's host is within

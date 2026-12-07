@@ -1,13 +1,13 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CAMPUS_IDS } from '../campus-ids';
-import { datacenterPictures, hallPicturePath } from '../pictures';
+import { datacenterPictures } from '../pictures';
 
 const publicFile = (path: string) => new URL(`../../../public${path}`, import.meta.url);
 
 describe('RMH Datacenter effect pictures', () => {
-  it('every campus has a hall picture', () => {
-    for (const id of CAMPUS_IDS) expect(existsSync(publicFile(hallPicturePath(id))), id).toBe(true);
+  it('the cooling page has both its hall pictures', () => {
+    for (const name of ['nave-stone.svg', 'nave-glass.svg'])
+      expect(existsSync(publicFile(`/rmh-datacenter/${name}`)), name).toBe(true);
   });
 
   it('the written files are current (re-run scripts/gen-datacenter-pictures.ts)', () => {

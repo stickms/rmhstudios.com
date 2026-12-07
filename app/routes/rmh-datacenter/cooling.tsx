@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import CoolingPage from '@/components/rmh-datacenter/CoolingPage';
+import { legacyLinks } from '@/components/rmh-datacenter/legacy-links';
 import { buildMeta, buildCanonical } from '@/lib/seo';
 
 const PATH = '/rmh-datacenter/cooling';
@@ -10,7 +11,7 @@ const DESC =
 export const Route = createFileRoute('/rmh-datacenter/cooling')({
   head: () => ({
     meta: buildMeta({ title: TITLE, description: DESC, path: PATH }),
-    links: [buildCanonical(PATH)],
+    links: [...legacyLinks(), buildCanonical(PATH)],
   }),
   component: CoolingPage,
 });
