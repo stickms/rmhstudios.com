@@ -1,0 +1,467 @@
+/* ════════════════════════════════════════════════════════════════════════
+   /rmh-datacenter/tour: eight doors, each a still from the film of the visit.
+   Concrete #c9cbc9, ink #0e0f10 (11.8:1), muted ink #3b3e40 (6.6:1), access red #b3180d used only as a fill under white
+   text (6.9:1). The ink panels carry concrete text (11.8:1) and red-orange marks #ff5a4d (6.2:1). The lit room and the
+   current port are marked by fill AND a thicker outline AND the status line in words, never colour alone.
+   Display: Lexend Giga, a wide signage grotesque, for the door titles. Motion: each pair of door leaves opens once as
+   its door arrives (720 ms), the badge is stamped (180 ms) when the door changes, and the page eases to rest on a
+   door (scroll-snap, proximity). Reduced motion: no leaves, no snap, no stamp; the plan still updates.
+   ════════════════════════════════════════════════════════════════════════ */
+
+[data-dcp='tour'] {
+  --dcp-bg: #c9cbc9;
+  --dcp-surface: #0e0f10;
+  --dcp-text: #0e0f10;
+  --dcp-muted: #3b3e40;
+  --dcp-accent: #b3180d;
+  --dcp-accent-fg: #ffffff;
+  --dcp-rule: #0e0f10;
+  --tr-ink: #0e0f10;
+  --tr-concrete: #c9cbc9;
+  --tr-red: #b3180d;
+  --tr-mark: #ff5a4d;
+  --tr-display: 'Lexend Giga', 'DM Sans', system-ui, sans-serif;
+  --tr-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --tr-bar: calc(var(--dcb-h) + env(safe-area-inset-top, 0px));
+  --tr-pad: clamp(16px, 3.4vw, 48px);
+}
+[data-dcp='tour'] .dcb-foot {
+  border-block-start-color: #0e0f10;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:has([data-dcp='tour'] .tr-door) {
+    scroll-snap-type: y proximity;
+  }
+}
+
+.tr-page {
+  padding-block-start: var(--tr-bar);
+  background: var(--tr-concrete);
+  color: var(--tr-ink);
+}
+.tr-page :focus-visible {
+  outline: 3px solid var(--tr-ink);
+  outline-offset: 3px;
+}
+.tr-page .tr-card :focus-visible,
+.tr-page .tr-end :focus-visible {
+  outline-color: var(--tr-concrete);
+}
+
+/* ── the head ── */
+.tr-head {
+  display: grid;
+  gap: 18px;
+  max-inline-size: 1360px;
+  margin-inline: auto;
+  padding: clamp(28px, 5vw, 72px) var(--tr-pad) clamp(28px, 4vw, 56px);
+}
+.tr-kicker {
+  font: 500 13px/1.2 var(--tr-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--dcp-muted);
+}
+.tr-h1 {
+  max-inline-size: 15ch;
+  font: 800 clamp(30px, 5.6vw, 84px) / 1.02 var(--tr-display);
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.tr-lede {
+  max-inline-size: 58ch;
+  font-size: 18px;
+  line-height: 1.55;
+  color: var(--dcp-muted);
+  text-wrap: pretty;
+}
+
+/* ── the walk: a plan beside the doors ── */
+.tr-walk {
+  display: grid;
+  grid-template-columns: minmax(150px, 200px) minmax(0, 1fr);
+  gap: 0 clamp(8px, 2vw, 32px);
+  max-inline-size: 1360px;
+  margin-inline: auto;
+  padding-inline: var(--tr-pad);
+  border-block-start: 3px solid var(--tr-ink);
+}
+.tr-plan {
+  position: sticky;
+  inset-block-start: var(--tr-bar);
+  align-self: start;
+  display: grid;
+  gap: 8px;
+  padding-block: 16px;
+  block-size: calc(100svh - var(--tr-bar));
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.tr-now {
+  display: grid;
+  gap: 2px;
+}
+.tr-now-n {
+  font: 500 12px/1.2 var(--tr-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dcp-muted);
+}
+.tr-now-name {
+  font: 700 17px/1.2 var(--tr-display);
+  letter-spacing: -0.01em;
+}
+.tr-plan-svg {
+  inline-size: 100%;
+  block-size: 100%;
+  max-block-size: 640px;
+  overflow: visible;
+}
+.tr-room {
+  fill: none;
+  stroke: var(--tr-ink);
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
+.tr-room.is-lit {
+  fill: rgb(179 24 13 / 14%);
+  stroke: var(--tr-red);
+  stroke-width: 4px;
+}
+.tr-rows {
+  fill: none;
+  stroke: var(--tr-ink);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.55;
+}
+.tr-route {
+  fill: none;
+  stroke: var(--tr-ink);
+  stroke-width: 1.5px;
+  stroke-dasharray: 3 5;
+  vector-effect: non-scaling-stroke;
+}
+.tr-port {
+  cursor: pointer;
+}
+.tr-hit {
+  fill: transparent;
+}
+.tr-dot {
+  fill: var(--tr-concrete);
+  stroke: var(--tr-ink);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+.tr-port text {
+  font: 700 15px var(--tr-mono);
+  fill: var(--tr-ink);
+}
+.tr-port.is-lit .tr-dot {
+  fill: var(--tr-red);
+  stroke: var(--tr-ink);
+  stroke-width: 4px;
+}
+.tr-port.is-lit text {
+  fill: #fff;
+}
+.tr-port:focus-visible {
+  outline: none;
+}
+.tr-port:focus-visible .tr-dot {
+  stroke-width: 5px;
+  stroke-dasharray: 4 3;
+}
+.tr-strip {
+  display: none;
+}
+
+/* ── a door ── */
+.tr-doors {
+  min-inline-size: 0;
+}
+.tr-door {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: end;
+  min-block-size: calc(100svh - var(--tr-bar));
+  padding-block: clamp(20px, 4vw, 48px);
+  scroll-snap-align: start;
+  scroll-margin-block-start: var(--tr-bar);
+  border-block-end: 1px solid var(--tr-ink);
+}
+.tr-media {
+  position: relative;
+  grid-column: 4 / -1;
+  grid-row: 1;
+  align-self: start;
+  aspect-ratio: 8 / 5;
+  overflow: hidden;
+  background: var(--tr-ink);
+  color: var(--tr-concrete);
+  border: 2px solid var(--tr-ink);
+}
+.tr-media img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.tr-plan-svg {
+  direction: ltr; /* a drawing: its labels sit where they were drawn in every language */
+}
+.tr-card {
+  position: relative;
+  z-index: 2;
+  grid-column: 1 / 8;
+  grid-row: 1;
+  align-self: end;
+  display: grid;
+  gap: 12px;
+  padding: clamp(18px, 2.4vw, 32px);
+  background: var(--tr-ink);
+  color: var(--tr-concrete);
+}
+.tr-tag {
+  font: 500 12px/1.4 var(--tr-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tr-mark);
+}
+.tr-tag span {
+  color: var(--tr-concrete);
+}
+.tr-h2 {
+  font: 700 clamp(26px, 3.6vw, 56px) / 1.04 var(--tr-display);
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+.tr-h2:focus-visible {
+  outline-color: var(--tr-concrete);
+}
+.tr-body {
+  max-inline-size: 52ch;
+  font-size: 17px;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+/* the leaves: open by default (server HTML, no script, reduced motion); armed they stand shut until the door arrives */
+.tr-leaf {
+  position: absolute;
+  inset-block: 0;
+  z-index: 2;
+  inline-size: 50.4%;
+  background: var(--tr-concrete);
+  box-shadow: inset 0 0 0 2px var(--tr-ink);
+  pointer-events: none;
+}
+.tr-leaf::after {
+  content: '';
+  position: absolute;
+  inset-block: 42% 42%;
+  inline-size: 6px;
+  background: var(--tr-ink);
+}
+.tr-leaf-a {
+  left: 0;
+  translate: -101% 0;
+}
+.tr-leaf-b {
+  right: 0;
+  translate: 101% 0;
+}
+.tr-leaf-a::after {
+  right: 10px;
+}
+.tr-leaf-b::after {
+  left: 10px;
+}
+.tr-leaf-2 {
+  z-index: 1;
+  background: var(--tr-red);
+  box-shadow: inset 0 0 0 2px var(--tr-ink);
+}
+.tr-leaf-2::after {
+  background: #fff;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tr-leaf {
+    transition: translate 720ms cubic-bezier(0.7, 0, 0.2, 1);
+  }
+  .tr-leaf-2 {
+    transition-delay: 760ms;
+  }
+  .tr-door[data-armed]:not([data-open]) .tr-leaf {
+    translate: 0 0;
+    transition: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tr-leaf {
+    display: none;
+  }
+}
+
+/* the badge, stamped at each door */
+.tr-badge {
+  position: fixed;
+  inset-block-start: calc(var(--tr-bar) + 12px);
+  inset-inline-end: clamp(12px, 2vw, 28px);
+  z-index: 60;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 8px 12px;
+  background: var(--tr-red);
+  color: #fff;
+  font: 500 12px/1 var(--tr-mono);
+  letter-spacing: 0.1em;
+  box-shadow: 0 0 0 2px var(--tr-ink);
+  pointer-events: none;
+}
+.tr-badge b {
+  font: 800 22px/1 var(--tr-display);
+  letter-spacing: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tr-badge {
+    animation: tr-stamp 180ms cubic-bezier(0.2, 0, 0, 1) both;
+  }
+}
+@keyframes tr-stamp {
+  from {
+    scale: 1.5;
+    opacity: 0;
+  }
+  to {
+    scale: 1;
+    opacity: 1;
+  }
+}
+
+/* ── the end: the request ── */
+.tr-end {
+  display: grid;
+  gap: 20px;
+  margin-block: clamp(32px, 6vw, 80px);
+  padding: clamp(24px, 4vw, 56px);
+  background: var(--tr-red);
+  color: #fff;
+}
+.tr-end-h {
+  max-inline-size: 16ch;
+  font: 800 clamp(26px, 4.2vw, 60px) / 1.04 var(--tr-display);
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.tr-end-p {
+  max-inline-size: 52ch;
+  font-size: 18px;
+  line-height: 1.55;
+}
+.tr-end-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+  align-items: center;
+}
+.rmhdc-root .tr-btn {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 56px;
+  padding-inline: 28px;
+  background: var(--tr-ink);
+  color: var(--tr-concrete);
+  font: 700 16px/1 var(--tr-display);
+}
+.rmhdc-root .tr-btn:hover {
+  background: #fff;
+  color: var(--tr-ink);
+}
+.rmhdc-root .tr-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  font-weight: 600;
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.tr-credit {
+  max-inline-size: 62ch;
+  font: 400 13px/1.5 var(--tr-mono);
+  color: #fff;
+  opacity: 0.92;
+}
+
+/* ── a phone: the plan becomes a strip of eight numbered ports, the card sits under the picture ── */
+@media (max-width: 899px) {
+  .tr-walk {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: 0;
+  }
+  .tr-plan {
+    z-index: 20;
+    block-size: auto;
+    grid-template-rows: none;
+    padding: 8px var(--tr-pad) 10px;
+    background: var(--tr-concrete);
+    border-block-end: 2px solid var(--tr-ink);
+  }
+  .tr-page .tr-plan-svg {
+    display: none;
+  }
+  .tr-now {
+    grid-template-columns: auto 1fr;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .tr-strip {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .tr-strip a {
+    display: grid;
+    place-items: center;
+    min-block-size: 44px;
+    border: 2px solid var(--tr-ink);
+    font: 700 15px var(--tr-mono);
+  }
+  .tr-strip a[aria-current='step'] {
+    background: var(--tr-red);
+    color: #fff;
+    box-shadow: inset 0 -5px 0 0 var(--tr-ink);
+  }
+  .tr-door {
+    grid-template-columns: minmax(0, 1fr);
+    min-block-size: 0;
+    padding-block: 0 24px;
+    scroll-margin-block-start: calc(var(--tr-bar) + 110px);
+  }
+  .tr-media {
+    grid-column: 1;
+    aspect-ratio: 16 / 10;
+  }
+  .tr-card {
+    grid-column: 1;
+    grid-row: 2;
+    margin-inline: var(--tr-pad);
+    margin-block-start: -24px;
+  }
+  .tr-end {
+    margin-inline: var(--tr-pad);
+  }
+  /* the strip above already says which door it is */
+  .tr-badge {
+    display: none;
+  }
+  .tr-head {
+    padding-block-end: 20px;
+  }
+}

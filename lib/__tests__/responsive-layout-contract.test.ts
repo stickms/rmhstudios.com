@@ -85,7 +85,7 @@ describe('spatial redesign — responsive layout contract', () => {
     const rmhtech = source('components/rmhtech/rmhtech.css');
     const deeplink = source('components/deeplink/deeplink.css');
     const cars = source('components/rmh-cars/rmh-cars.css');
-    const datacenter = source('components/rmh-datacenter/rmh-datacenter.css');
+    const datacenter = source('components/rmh-datacenter/theme.css');
     const fashion = source('components/rmhfashion/site/fashion-house.css');
     const ladder = source('components/rmhladder/rmhladder.css');
 
