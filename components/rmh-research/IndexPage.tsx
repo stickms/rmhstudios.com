@@ -700,12 +700,14 @@ export default function IndexPage() {
   const [count, setCount] = useState<number | null>(null);
   return (
     <div className="ix">
+      <div className="ix-sky-band">
       <section className="ix-poster" aria-labelledby="ix-title">
         <div className="ix-head">
           <p className="ix-kicker">{t('home-hero-kicker', { defaultValue: 'The research institute of RMH Studios' })}</p>
-          <h1 className="ix-title" id="ix-title">
+          <h1 className="ix-title settle-title" id="ix-title">
             <span>{t('ix-title-a', { defaultValue: 'a chart of who relied' })}</span> <em>{t('ix-title-b', { defaultValue: 'on whom' })}</em>
           </h1>
+          <span className="folio-rule" aria-hidden="true" />
           <p className="ix-lede">
             {t('ix-lede', {
               defaultValue: 'RMH Research publishes in every major field and measures its work by the r-index. This is the whole archive at once, each paper placed by its field and its year, each citation a line toward the work it stood on.',
@@ -720,6 +722,7 @@ export default function IndexPage() {
         </div>
         <FieldBand />
       </section>
+      </div>
       <Essay />
     </div>
   );

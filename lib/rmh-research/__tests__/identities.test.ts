@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { AUTHOR_RANKING, citedBy, fieldStats, getPaper, papersByAuthor, PAPERS, ANALYSIS, resonanceOf } from '../catalog';
 import { callNumber, folioOf } from '../callnumber';
 import { DIVISIONS, FIELDS, fieldsInDivision } from '../fields';
-import { CARD_COLOURS, CARD_INK, cardStep, contrastRatio, DIVISION_FILL, FIELD_DEEP, FIELD_GROUND, FIELD_INK, MAP_INK, PAPER_GROUND } from '../palette';
+import { contrastRatio, DIVISION_FILL, FIELD_DEEP, hashId, INK, mixIntoVellum, PAPER_GROUND, VELLUM } from '../palette';
 import { buildCore, blockHeight } from '../strata';
 import { nestedTreemap, squarify } from '../treemap';
 import { citationWaffle, papersToRaise, resonanceWaffle } from '../waffle';
@@ -15,14 +15,21 @@ import { FIELD_IDS } from '../types';
 const fieldOrder = FIELDS.map((f) => f.id);
 
 describe('palette', () => {
-  it('gives every field an accent that holds 5.8:1 on the paper ground', () => {
+  it('gives every field a pigment that holds 4.9:1 on the inset and 5.6:1 on vellum', () => {
     for (const id of FIELD_IDS) {
       expect(FIELD_DEEP[id], id).toBeTruthy();
-      expect(contrastRatio(FIELD_DEEP[id], PAPER_GROUND), id).toBeGreaterThanOrEqual(5.8);
+      expect(contrastRatio(FIELD_DEEP[id], PAPER_GROUND), id).toBeGreaterThanOrEqual(4.9);
+      expect(contrastRatio(FIELD_DEEP[id], VELLUM), id).toBeGreaterThanOrEqual(5.6);
     }
   });
-  it('keeps white type legible on every accent', () => {
-    for (const id of FIELD_IDS) expect(contrastRatio(FIELD_DEEP[id], '#ffffff'), id).toBeGreaterThanOrEqual(5.8);
+  it('keeps vellum type legible on every pigment (a chip filled with it)', () => {
+    for (const id of FIELD_IDS) expect(contrastRatio(FIELD_DEEP[id], VELLUM), id).toBeGreaterThanOrEqual(5.6);
+  });
+  it('holds ink at 11:1 on every 18% tint of a pigment', () => {
+    for (const id of FIELD_IDS) expect(contrastRatio(mixIntoVellum(FIELD_DEEP[id]), INK), id).toBeGreaterThanOrEqual(11);
+  });
+  it('keeps medicine apart from the wax of the one action', () => {
+    expect(contrastRatio(FIELD_DEEP.medicine, '#8a1c1c')).toBeGreaterThanOrEqual(1.2);
   });
 });
 
@@ -126,21 +133,14 @@ describe('call numbers', () => {
 });
 
 describe('chunk 2: palette additions', () => {
-  it('holds ink at 7:1 on every field ground and every author card', () => {
-    for (const id of FIELD_IDS) expect(contrastRatio(FIELD_GROUND[id], FIELD_INK), id).toBeGreaterThanOrEqual(7);
-    for (const c of CARD_COLOURS) expect(contrastRatio(c, CARD_INK), c).toBeGreaterThanOrEqual(7);
-  });
-  it('holds white type at 5.5:1 on the four division fills, and ink on their tints', () => {
+  it('holds white type at 5.5:1 on the four division heads', () => {
     for (const fill of Object.values(DIVISION_FILL)) {
       expect(contrastRatio(fill, '#ffffff'), fill).toBeGreaterThanOrEqual(5.5);
     }
-    expect(contrastRatio('#e7e3f4', MAP_INK)).toBeGreaterThanOrEqual(12);
   });
-  it('gives an author a stable card from the hash of the id', () => {
-    expect(cardStep('amara-okafor')).toBe(cardStep('amara-okafor'));
-    const steps = new Set(AUTHOR_RANKING.map((m) => cardStep(m.author.id)));
-    expect(steps.size).toBeGreaterThanOrEqual(8);
-    for (const s of steps) expect(s).toBeLessThan(CARD_COLOURS.length);
+  it('hashes an id to a stable number', () => {
+    expect(hashId('amara-okafor')).toBe(hashId('amara-okafor'));
+    expect(hashId('amara-okafor')).not.toBe(hashId('ngozi-adebayo'));
   });
 });
 

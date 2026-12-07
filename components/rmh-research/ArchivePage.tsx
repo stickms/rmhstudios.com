@@ -18,7 +18,7 @@ import { callNumber } from '@/lib/rmh-research/callnumber';
 import { FIELDS } from '@/lib/rmh-research/fields';
 import { pageWindow, paginate, searchArchive, type ArchiveSearch, type ArchiveSort } from '@/lib/rmh-research/search';
 import type { FieldId, Paper, PaperKind } from '@/lib/rmh-research/types';
-import { PaperLink, useFieldLabels, useNumber } from './shared';
+import { Crumbs, PaperLink, useFieldLabels, useNumber } from './shared';
 
 const route = getRouteApi('/rmh-research/archive');
 const PATH = '/rmh-research/archive';
@@ -189,10 +189,10 @@ export default function ArchivePage() {
   return (
     <div className="ar">
       <header className="ar-head">
-        <h1 className="ar-title">
-          {t('ar-title', { defaultValue: 'Search the archive' })}
-          <span className="ar-cursor" aria-hidden="true" />
-        </h1>
+        <Crumbs items={[{ label: t('nav-archive', { defaultValue: 'Archive' }) }]} />
+        <p className="kicker ar-kicker">{t('ar-kicker', { defaultValue: 'The card catalogue' })}</p>
+        <h1 className="ar-title settle-title">{t('ar-title', { defaultValue: 'Search the archive' })}</h1>
+        <span className="folio-rule" aria-hidden="true" />
         <p className="ar-lede">
           {t('arc-lede', {
             defaultValue: '{{papers}} papers in twelve fields, {{from}} to {{to}}. Search titles, authors, keywords and abstracts.',

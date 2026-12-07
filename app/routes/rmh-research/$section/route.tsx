@@ -4,9 +4,6 @@ import { isSectionId, type SectionId } from '@/lib/rmh-research/params';
 import { staticCardImageFor } from '@/lib/og/static-card-index';
 import { buildMeta, buildCanonical } from '@/lib/seo';
 import cabinetCss from '@/components/rmh-research/pages/cabinet.css?url';
-// Forum (Roman inscription capitals) sets the brass labels and is loaded by the cabinet only (see lib/fonts/self-hosted.ts).
-import forumCss from '@/app/fonts/rmh-research-cabinet.css?url';
-import forumLatin from '@/app/fonts/vendor/@fontsource/forum/files/forum-latin-400-normal.woff2?url';
 import academyCss from '@/components/rmh-research/pages/academy.css?url';
 // Charis SIL sets the academy's chronicle; loaded by the academy only.
 import charisCss from '@/app/fonts/rmh-research-academy.css?url';
@@ -63,7 +60,7 @@ export const Route = createFileRoute('/rmh-research/$section')({
       meta: buildMeta({ title: m.title, description: m.description, path, image: staticCardImageFor('rmh-research') }),
       links:
         params.section === 'cabinet'
-          ? [buildCanonical(path), { rel: 'stylesheet', href: forumCss }, preloadFont(forumLatin), { rel: 'stylesheet', href: cabinetCss }]
+          ? [buildCanonical(path), { rel: 'stylesheet', href: cabinetCss }]
           : params.section === 'academy'
             ? [buildCanonical(path), { rel: 'stylesheet', href: charisCss }, preloadFont(charis700), preloadFont(charis400), { rel: 'stylesheet', href: academyCss }]
             : params.section === 'methods'

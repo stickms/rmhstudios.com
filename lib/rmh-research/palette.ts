@@ -1,28 +1,32 @@
 /**
- * The twelve field accents, one deep colour per field. A paper page's accent is its field's colour; every one is at
- * least 5.8:1 on the paper ground (`PAPER_GROUND`), so it can set text, a rule or a chip's fill under white type.
- *
- * Hues follow the dark half of the ColorBrewer "Paired" set (Cynthia Brewer, Apache-2.0, https://colorbrewer2.org),
- * darkened until each passes the contrast above. The values are ours; see components/rmh-research/CREDITS.md.
+ * The twelve field pigments, the folio's historical colours (docs/superpowers/specs/2026-12-07-research-site-scheme.md
+ * section 2.2). A paper, field or plate takes its field's pigment as the page's one tint: a kicker rule, a chip, the
+ * figure's highlight series. Never a ground. Every pigment holds at least 4.9:1 on the inset (`PAPER_GROUND`, vellum-2),
+ * so it can set text, and at least 5.6:1 on vellum. The values are ours (components/rmh-research/CREDITS.md).
  * Client-safe and pure: the page styles read them, and `contrastRatio` lets a test hold the promise.
  */
 import type { DivisionId, FieldId } from './types';
 
-export const PAPER_GROUND = '#fcfcfa';
+/** The inset ground, vellum-2: cards, tiles, tables, the archive drawer. */
+export const PAPER_GROUND = '#e8dcc3';
+/** The page ground, vellum. */
+export const VELLUM = '#f3ebdb';
+/** Iron-gall ink. */
+export const INK = '#1d1712';
 
 export const FIELD_DEEP: Readonly<Record<FieldId, string>> = {
-  mathematics: '#1d4ed8',
-  physics: '#5b32c4',
-  chemistry: '#0e6a82',
-  biology: '#25681a',
-  medicine: '#b42323',
-  neuroscience: '#a1239b',
-  psychology: '#9c4607',
-  earth: '#7a5a12',
-  astronomy: '#3040b0',
-  'computer-science': '#0b6e5c',
-  engineering: '#8a4b14',
-  'social-sciences': '#8c2d62',
+  mathematics: '#2c4a7a', // Prussian blue
+  physics: '#5a3a8a', // cobalt violet
+  chemistry: '#1f6470', // verdigris
+  biology: '#3d6620', // sap green
+  medicine: '#a3301f', // vermilion earth
+  neuroscience: '#8a2f6e', // madder purple
+  psychology: '#8c4810', // burnt sienna
+  earth: '#6e5410', // raw umber-ochre
+  astronomy: '#33407e', // indigo
+  'computer-science': '#26624f', // terre verte
+  engineering: '#6f4a2a', // burnt umber
+  'social-sciences': '#7d2f4a', // rose madder
 };
 
 function luminance(hex: string): number {
@@ -40,36 +44,27 @@ export function contrastRatio(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-/**
- * The field page's ground: one mid-tone per field, with ink on top at 7:1 or better (the pastel half of the
- * ColorBrewer "Paired" and "Set2" sets, Apache-2.0, lightened by us). Text on the page sits in `FIELD_INK` only; the
- * deep accents of `FIELD_DEEP` are fills.
- */
-export const FIELD_GROUND: Readonly<Record<FieldId, string>> = {
-  mathematics: '#a9c4f5',
-  'computer-science': '#9fd8e8',
-  engineering: '#e8c27a',
-  physics: '#c3b1f0',
-  chemistry: '#f0a8c4',
-  astronomy: '#8fa0e8',
-  earth: '#c8d28a',
-  biology: '#8fd6a0',
-  medicine: '#f0a09a',
-  neuroscience: '#f2b27a',
-  psychology: '#e6a3e0',
-  'social-sciences': '#a3d9c7',
-};
-export const FIELD_INK = '#0e0e0e';
+/** A pigment mixed `pct` percent into vellum: the tile and chip tint. Ink holds at least 11:1 on every one at 18. */
+export function mixIntoVellum(hex: string, pct = 18): string {
+  const h = hex.replace('#', '');
+  const v = VELLUM.replace('#', '');
+  const out = [0, 2, 4].map((i) => {
+    const c = parseInt(h.slice(i, i + 2), 16);
+    const w = parseInt(v.slice(i, i + 2), 16);
+    return Math.round(c * (pct / 100) + w * (1 - pct / 100))
+      .toString(16)
+      .padStart(2, '0');
+  });
+  return `#${out.join('')}`;
+}
 
-/** The four division fills of the fields map: white type on each holds 5.5:1 or better. */
+/** The division heads of the fields map: the darkest pigment of the division's fields. White type holds 5.5:1 on each. */
 export const DIVISION_FILL: Readonly<Record<DivisionId, string>> = {
-  formal: '#4b3fa0',
-  physical: '#0e6b8a',
-  life: '#17703a',
-  human: '#a4470a',
+  formal: '#2c4a7a',
+  physical: '#33407e',
+  life: '#3d6620',
+  human: '#7d2f4a',
 };
-/** Ink on the lighter field plots inside a division. */
-export const MAP_INK = '#1a1530';
 
 /** A stable 32-bit hash of a string (FNV-1a): the seed for everything an id varies. */
 export function hashId(id: string): number {
@@ -79,26 +74,4 @@ export function hashId(id: string): number {
     h = Math.imul(h, 0x01000193);
   }
   return h >>> 0;
-}
-
-/** The twelve card colours an author's nameplate can take, one chosen by the hash of the author's id. Ink holds 7:1 on each. */
-export const CARD_COLOURS: readonly string[] = [
-  '#f2b27a',
-  '#9fd8e8',
-  '#e6a3e0',
-  '#c8d28a',
-  '#f0a09a',
-  '#a9c4f5',
-  '#e8c27a',
-  '#8fd6a0',
-  '#c3b1f0',
-  '#f0a8c4',
-  '#a3d9c7',
-  '#8fa0e8',
-];
-export const CARD_INK = '#14100c';
-
-/** The hue step (0 to 11) of an author's card: stable for an id. */
-export function cardStep(id: string): number {
-  return hashId(id) % CARD_COLOURS.length;
 }
