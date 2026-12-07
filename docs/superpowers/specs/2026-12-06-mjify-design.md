@@ -566,6 +566,16 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
     base's first under-set rectangles, outermost first; then each kept group in paint order as: its under-set
     rectangles (a layer's, or the base's plate ancestors), its plates in document order, its DOM image. The base's
     plates and DOM image come at the base's place in the order, after the layers drawn before it.
+    A layer's DOM image is the picture of its own box, so what the layer draws outside that box would be cut off:
+    the walk measures how far the layer's own shadow and outline, and the boxes it holds with theirs (where it does
+    not clip them), reach past it inside the square (`ink`, from `shadowReach`), and the picture is made that much
+    larger, with the clone moved in by a margin. The clone is positioned again (the library drops a root's
+    position) so the boxes placed inside it are still measured from it, and gets its own size back. Such a picture,
+    and that of any layer at a fraction of a pixel, is drawn on whole pixels: the browser moves a layer by a
+    fraction of a pixel but keeps its text on whole ones, and a picture drawn at a fraction smears the text (a
+    centred dialog 653.05 px high sat at 123.48 px; its text differed from the page by 1.1 / 255, now 0.14). A
+    scaled layer keeps the plain picture of its box, stretched to where it is, and so does an inline one, which
+    takes no margin above it.
 13. Scale is `min(devicePixelRatio, 2)`, lowered so the square is at most 1536 px.
 14. A `SecurityError` on read-back (a tainted canvas), an abort, or any rejection returns null. So does a capture
     that has not finished after `CAPTURE_DEADLINE_MS` (15 s): the library reloads a `<video>` to redraw it and waits

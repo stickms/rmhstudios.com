@@ -45,9 +45,11 @@ import {
   probeWeight,
   projects,
   partInFront,
+  type Reach,
   REPLACED_TAGS,
   rotateOf,
   scaleOf,
+  shadowReach,
   reachesBehindViewer,
   shieldInnerReferences,
   showsBack,
@@ -102,6 +104,8 @@ interface GroupWalk {
   autos: Map<Element, string>;
   /** The boxes that reach behind the viewer, with the part in front, by the element on the page (see frontPart). */
   planes: Map<Element, string>;
+  /** How far a layer draws past its own box inside the square (a shadow, an outline, a box that hangs off it). */
+  ink: Reach;
 }
 
 const MARK = 'data-mjify-cap';
@@ -878,6 +882,19 @@ function walkGroup(
     pins: new Map(),
     autos: new Map(),
     planes: new Map(),
+    ink: { top: 0, right: 0, bottom: 0, left: 0 },
+  };
+  // A layer's picture is its own box, so what it draws outside that box needs room around it. The base is the page.
+  const frame = base ? null : root.getBoundingClientRect();
+  const drawn = frame && { top: frame.top, right: frame.right, bottom: frame.bottom, left: frame.left };
+  const noteInk = (rect: DOMRect, style: CSSStyleDeclaration) => {
+    if (!drawn || !hasArea(rect)) return;
+    const shadow = shadowReach(style.boxShadow);
+    const outline = style.outlineStyle === 'none' ? 0 : Math.max(0, px(style.outlineWidth) + px(style.outlineOffset));
+    drawn.top = Math.min(drawn.top, rect.top - Math.max(shadow.top, outline));
+    drawn.right = Math.max(drawn.right, rect.right + Math.max(shadow.right, outline));
+    drawn.bottom = Math.max(drawn.bottom, rect.bottom + Math.max(shadow.bottom, outline));
+    drawn.left = Math.min(drawn.left, rect.left - Math.max(shadow.left, outline));
   };
   const fixedEls = new Set(disc.layers.filter((l) => l.fixed).map((l) => l.el));
   const stickyEls = new Set(disc.layers.filter((l) => !l.fixed).map((l) => l.el));
@@ -969,6 +986,7 @@ function walkGroup(
         if (front) walk.planes.set(el, front);
       }
       if (++count.n > CAPTURE_MAX_NODES) return false;
+      if (inkShows) noteInk(rect, style);
       if (!visit(el, style, keep, warped || !drawnAtLaidOutSize(style))) return false;
     }
     if (flow && flow.length) {
@@ -983,6 +1001,7 @@ function walkGroup(
   };
   let warped = false;
   let projected = false;
+  let inkShows = false;
   for (let a: Element | null = root; a && !(warped && projected); a = a.parentElement) {
     const style = getComputedStyle(a);
     warped ||= !drawnAtLaidOutSize(style);
@@ -992,7 +1011,21 @@ function walkGroup(
   const over = root.parentElement ? getComputedStyle(root.parentElement) : null;
   // A group's own box is its picture's frame, so one that reaches behind the viewer is not drawn.
   if (isVisible(root) && frontPart(root, rootStyle, over) !== null) return null;
-  return visit(root, rootStyle, projected, warped) ? walk : null;
+  // A layer that clips its content shows nothing of it outside its box; its own shadow and outline still show.
+  inkShows = !base && rootStyle.overflowX === 'visible' && rootStyle.overflowY === 'visible';
+  if (frame) noteInk(frame, rootStyle);
+  if (!visit(root, rootStyle, projected, warped)) return null;
+  if (frame && drawn) {
+    // Only the part inside the square is ever drawn.
+    const room = (past: number, toEdge: number) => Math.ceil(Math.max(0, Math.min(past, toEdge)));
+    walk.ink = {
+      top: room(frame.top - drawn.top, frame.top - square.top),
+      right: room(drawn.right - frame.right, square.left + square.size - frame.right),
+      bottom: room(drawn.bottom - frame.bottom, square.top + square.size - frame.bottom),
+      left: room(frame.left - drawn.left, frame.left - square.left),
+    };
+  }
+  return walk;
 }
 
 let standardProperties: string[] | null = null;
@@ -1286,7 +1319,13 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
     // The empty string means the page has no web fonts: false skips the library's stylesheet scan.
     const fontOption = () => (fontCss === null ? undefined : fontCss ? { cssText: fontCss } : false);
 
-    const domImage = async (group: Element, extraStyle: Partial<CSSStyleDeclaration>, isBase: boolean) => {
+    // `frame`: the size of the picture where it is not the group's own box (the page, a layer with room around it).
+    const domImage = async (
+      group: Element,
+      extraStyle: Partial<CSSStyleDeclaration>,
+      isBase: boolean,
+      frame: { width: number; height: number } | null,
+    ) => {
       const w = walks.get(group)!;
       const underOthers = isBase ? baseUnderAll : (layerUnder.get(layers.get(group)!) ?? new Set<Element>());
       const context = await guard(
@@ -1308,7 +1347,8 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
             return !(parent && w.pruned.has(parent as Element));
           },
           style: underOthers.has(group) ? { ...extraStyle, background: 'transparent' } : extraStyle,
-          ...(isBase ? { width: cw, height: ch, features: { restoreScrollPosition: true } } : {}),
+          ...(frame ?? {}),
+          ...(isBase ? { features: { restoreScrollPosition: true } } : {}),
           onCreateForeignObjectSvg: (svg) => {
             // The library draws again only for the engines and content it knows to need it. Where it would not, one
             // redraw: the first draw starts the embedded fonts loading and they apply a task later.
@@ -1389,6 +1429,8 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
 
     // The base goes first so its text decides the fonts kept for later captures.
     const images = new Map<Element, HTMLCanvasElement>();
+    // Where on the capture a layer's picture starts, for one that is not the plain picture of its box.
+    const corners = new Map<Element, { x: number; y: number }>();
     if (baseKept) {
       images.set(
         document.body,
@@ -1402,12 +1444,54 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
             margin: getComputedStyle(document.body).margin,
           },
           true,
+          { width: cw, height: ch },
         ),
       );
     }
     for (const l of keptLayers) {
       if (l.canvas) continue;
-      images.set(l.el, await domImage(l.el, { transform: 'none', translate: 'none', margin: '0' }, false));
+      const { ink } = walks.get(l.el)!;
+      const placed = { transform: 'none', translate: 'none', margin: '0' };
+      const box = l.el.getBoundingClientRect();
+      // A scaled layer keeps the plain picture of its box, stretched to where it is. So does one that sits on whole
+      // pixels and draws nothing outside its box, and an inline box, which takes no margin above it and no size.
+      const own = getComputedStyle(l.el);
+      const unscaled =
+        l.el instanceof HTMLElement &&
+        own.display !== 'inline' &&
+        Math.abs(box.width - l.el.offsetWidth) < 1 &&
+        Math.abs(box.height - l.el.offsetHeight) < 1;
+      const room = ink.top + ink.right + ink.bottom + ink.left > 0;
+      if (!unscaled || (!room && Number.isInteger(box.left * scale) && Number.isInteger(box.top * scale))) {
+        images.set(l.el, await domImage(l.el, placed, false, null));
+        continue;
+      }
+      // Any other layer's picture has room around the box for what the layer draws outside it (a shadow, an outline,
+      // a box that hangs off it) and is drawn on whole pixels: the browser moves a layer that sits at a fraction of
+      // a pixel but keeps its text on whole ones, and a picture drawn at a fraction would smear the text.
+      corners.set(l.el, {
+        x: Math.round((box.left - ink.left - square.left) * scale),
+        y: Math.round((box.top - ink.top - square.top) * scale),
+      });
+      // The library sizes the clone to the picture, so the clone gets its own size back; and it drops the clone's
+      // position, which the boxes placed inside the layer are measured from once the clone is no longer in the
+      // picture's corner. Positioned again, it must not be offset.
+      images.set(
+        l.el,
+        await domImage(
+          l.el,
+          {
+            ...placed,
+            position: 'relative',
+            inset: 'auto',
+            margin: `${ink.top}px 0 0 ${ink.left}px`,
+            width: own.width,
+            height: own.height,
+          },
+          false,
+          { width: Math.ceil(box.width) + ink.left + ink.right, height: Math.ceil(box.height) + ink.top + ink.bottom },
+        ),
+      );
     }
     if (signal.aborted) return null;
     if (fontCss === null) fontCss = [...faces].join('\n');
@@ -1452,9 +1536,15 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
       const under = layerUnder.get(l);
       if (under) underRects(under);
       for (const p of l.plates) drawCanvas(p);
+      const image = images.get(l.el)!;
+      const corner = corners.get(l.el);
+      if (corner) {
+        ctx.drawImage(image, corner.x, corner.y);
+        return;
+      }
       const r = l.el.getBoundingClientRect();
       ctx.drawImage(
-        images.get(l.el)!,
+        image,
         (r.left - square.left) * scale,
         (r.top - square.top) * scale,
         r.width * scale,

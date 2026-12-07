@@ -50,7 +50,8 @@
 //            of a spacer far outside it, a box aligned to the baseline of a turned-away one, four canvases over
 //            something painted before them (a background, a border, text, a box placed lower), and an opaque
 //            column that holds a canvas, over a canvas fixed behind the page; all below a table the capture
-//            emptied, with a table laid out as a block among them
+//            emptied, with a table laid out as a block among them; and a fixed layer's ring outside its box and
+//            the box placed in its corner
 // fonts      the held first frame on /roadmap scrolled 1500 px differs from the page by <= 2.0 / 255 (each capture
 //            image is drawn again once its embedded fonts apply)
 // unfocused  with document.hasFocus() false the takeover still appears; a blur event leaves it up; a focus event on
@@ -1058,6 +1059,8 @@ try {
           <div style="position:relative;isolation:isolate;width:120px;height:40px"><div style="position:absolute;inset:0;z-index:-2;background:rgb(200,30,30)"></div>
             <canvas id="__idle_over_low" width="120" height="40" style="position:absolute;inset:0;z-index:-1;width:100%;height:100%"></canvas></div></div>
         <canvas id="__idle_sky" width="8" height="8" style="position:fixed;inset:0;width:100%;height:100%;z-index:-1"></canvas>
+        <div id="__idle_badge" style="position:fixed;top:300px;right:160px;width:60px;height:40px;background:rgb(60,60,200);box-shadow:0 0 0 16px rgb(200,120,0)">
+          <div id="__idle_badge_pin" style="position:absolute;right:0;bottom:0;width:20px;height:14px;background:rgb(0,220,220)"></div></div>
         <div id="__idle_column" style="position:relative;height:60px;background:rgb(240,240,200)">
           <canvas id="__idle_plate" width="20" height="20" style="position:absolute;top:0;right:0;width:20px;height:20px"></canvas></div>`;
       (document.querySelector('main') ?? document.body).prepend(box);
@@ -1067,7 +1070,8 @@ try {
       // drawn 3000 px below it, six boxes down. The turned-away box with the x sets the baseline its neighbour is
       // aligned to. The third table is laid out as a block, where a set height is the box's own. The second card's
       // back is turned with the rotate property. The four canvases over something red (a background, a border, a
-      // line of text, a box placed lower still) and the sky behind the page are painted here.
+      // line of text, a box placed lower still) and the sky behind the page are painted here. The badge is a fixed
+      // layer that draws a ring outside its own box and places a box of its own in its corner.
       const green = 'rgb(30,200,30)';
       const painted = [['__idle_over', green], ['__idle_over_border', green], ['__idle_over_text', green],
         ['__idle_over_low', green], ['__idle_sky', 'rgb(0,0,120)'], ['__idle_plate', 'rgb(0,0,0)']];
@@ -1142,6 +1146,10 @@ try {
         overText: mid('__idle_over_text'),
         overLow: mid('__idle_over_low'),
         column: mid('__idle_column'),
+        badgePin: mid('__idle_badge_pin'),
+        badgeRing: ((r) => ({ x: Math.round(r.left - 8), y: Math.round(r.top + r.height / 2) }))(
+          document.getElementById('__idle_badge').getBoundingClientRect(),
+        ),
       };
     });
     const pixelAt = async ({ x, y }) => {
@@ -1164,6 +1172,8 @@ try {
       overText: [30, 200, 30],
       overLow: [30, 200, 30],
       column: [240, 240, 200],
+      badgePin: [0, 220, 220],
+      badgeRing: [200, 120, 0],
     };
     const onPage = {};
     for (const key of Object.keys(want)) {

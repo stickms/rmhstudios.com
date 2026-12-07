@@ -611,6 +611,41 @@ export function firstLetterHosts(selector: string): string[] {
 
 const PLAIN = (v: string) => v === '' || v === 'none';
 
+/** How far something drawn around a box reaches past each of its sides, in CSS pixels. */
+export interface Reach {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+}
+
+/**
+ * How far the outer shadows of a computed `box-shadow` reach past each side of the box: the blur and the spread,
+ * moved by the offset. An inset shadow stays inside.
+ */
+export function shadowReach(value: string): Reach {
+  const reach = { top: 0, right: 0, bottom: 0, left: 0 };
+  if (PLAIN(value)) return reach;
+  for (const shadow of selectorParts(value)) {
+    // The color may be a function with numbers of its own.
+    let plain = shadow;
+    for (let stripped = ''; stripped !== plain;) {
+      stripped = plain;
+      plain = plain.replace(/\([^()]*\)/g, ' ');
+    }
+    if (/\binset\b/.test(plain)) continue;
+    const [x = 0, y = 0, blur = 0, spread = 0] = [...plain.matchAll(/(-?[\d.]+(?:e-?\d+)?)px/g)].map((m) =>
+      Number(m[1]),
+    );
+    const around = blur + spread;
+    reach.top = Math.max(reach.top, around - y);
+    reach.right = Math.max(reach.right, around + x);
+    reach.bottom = Math.max(reach.bottom, around + y);
+    reach.left = Math.max(reach.left, around - x);
+  }
+  return reach;
+}
+
 const ANGLE = /^(-?[\d.]+(?:e-?\d+)?)(deg|rad|grad|turn)$/;
 const DEGREES = { deg: 1, rad: 180 / Math.PI, grad: 0.9, turn: 360 } as const;
 

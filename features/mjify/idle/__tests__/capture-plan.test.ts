@@ -23,6 +23,7 @@ import {
   partInFront,
   rotateOf,
   scaleOf,
+  shadowReach,
   probeText,
   probeWeight,
   projects,
@@ -653,6 +654,41 @@ describe('movedBy', () => {
     expect(movedBy({ ...plain, translate: '50% 0px' })).toBeNull();
     expect(movedBy({ ...plain, translate: '0px 0px 30px' })).toBeNull();
   });
+});
+
+describe('shadowReach', () => {
+  const none = { top: 0, right: 0, bottom: 0, left: 0 };
+  it('is nothing without a shadow', () => {
+    expect(shadowReach('none')).toEqual(none);
+    expect(shadowReach('')).toEqual(none);
+  });
+  it('is the blur and the spread, moved by the offset', () =>
+    expect(shadowReach('rgba(0, 0, 0, 0.12) 0px 8px 24px 0px')).toEqual({ top: 16, right: 24, bottom: 32, left: 24 }));
+  it('takes the furthest of several shadows on each side', () =>
+    expect(shadowReach('rgba(0, 0, 0, 0.1) 0px 20px 25px -5px, rgba(0, 0, 0, 0.1) -30px 0px 4px 2px')).toEqual({
+      top: 6,
+      right: 20,
+      bottom: 40,
+      left: 36,
+    }));
+  it('does not read the numbers of a color function as lengths', () =>
+    expect(shadowReach('color(srgb 0.1 0.2 0.3 / 0.5) 2px 4px 6px 0px')).toEqual({
+      top: 2,
+      right: 8,
+      bottom: 10,
+      left: 4,
+    }));
+  it('leaves out an inset shadow', () => {
+    expect(shadowReach('rgb(0, 0, 0) 0px 0px 0px 4px inset')).toEqual(none);
+    expect(shadowReach('rgb(0, 0, 0) 0px 0px 0px 4px inset, rgb(0, 0, 0) 0px 0px 0px 3px')).toEqual({
+      top: 3,
+      right: 3,
+      bottom: 3,
+      left: 3,
+    });
+  });
+  it('never reaches inward', () =>
+    expect(shadowReach('rgb(0, 0, 0) 10px 0px 0px -4px')).toEqual({ top: 0, right: 6, bottom: 0, left: 0 }));
 });
 
 describe('rotateOf', () => {
