@@ -223,27 +223,38 @@ nothing to do with the floor. Now there is one world, and the sidebar hovers ove
   its start edge, under the sidebar, to the window's edge (world.css: `--world-start` wider, on the right in RTL). The
   camera frames the layer exactly as before (`SW` by `SH`); only the picture is widened onto the whole canvas (`draw` in
   engine.ts premultiplies the projection by `x' = a x + b w` for the render alone), so the posts, the reading place and
-  the camera's framing stay beside the sidebar, while the floor, its grid, the rulers and the decor go on under it. The
-  straight sheet runs on that far on the sidebar's side too (`halfOn`), so its edge never stands at the old seam while
-  the page is still flat, and the rulers keep marking its edges. The 2D layer draws in the layer's view, shifted into
-  the wider canvas (`VX`); picking reads the layer's box. A resize follows both boxes (`fit`).
+  the camera's framing stay beside the sidebar, while the floor and its grid go on under it. The rulers, the labels'
+  plates and the decor beside the path keep the sheet's `half`, laid about the column as before, and show under the
+  slab only where they already reached. As the page straightens out on a close, the sheet's mesh alone runs on under
+  the sidebar (`halfOn`), so the floor never shows there as the slab goes. The 2D layer draws in the layer's view, shifted into
+  the wider canvas (`VX`); picking reads the layer's box. A resize follows both boxes (`fit`), and the sheet's run under the sidebar with them.
 - **The sidebar stands over the layer**: `--z-topbar` over the layer's `--z-dialog` in the shell's one stacking context
   (`.site-shell` isolates). It is raised for as long as the layer is mounted (`.site-shell:has(> .world)`), armed out
   of sight too, so the change of layering never lands on the bend's first frame. For as long, the editions bar shares
   the layer's band and comes first: stacked over the canvas, an opaque bar made Chromium drop the canvas's last rows
-  (17px at 1280 by 800). Its words, links, globe and focus are as they were: only the page's column and margin are
-  `inert`.
-- **A slab.** While the world is shown the sidebar is a square panel (Editions: panels are square) inset 6px from the
-  window's sides and the cell's end, 10px under the bar: the ground at 92% (`color-mix`) over the floor, blurred 12px
+  (17px at 1280 by 800). The raised cell is the page's height from the frame's top, so it would lie over the bar's
+  start and take its clicks: the cell is `pointer-events: none` and only its words' box (`.site-sidebar__inner`, sticky
+  under the bar) takes the pointer (`components/world/__tests__/stacking.test.ts`). The sidebar's and the bar's words,
+  links, globe and focus are as they were: only the page's column and margin are `inert`. For as long, the column and
+  margin are each a stacking context of their own (`isolation: isolate`), so a fixed layer inside the page (the
+  reading ruler, at `--z-topbar`) never paints over the world; dialogs, sheets, toasts and menus are the body's and
+  still do.
+- **A slab.** While the world is shown the sidebar is a square panel (Editions: panels are square) 6px inside the index's
+  cell on either side and at its end, 10px under the bar (the cell itself is `--ed-inset` in from the window past
+  1680px, with bare floor between): the ground at 92% (`color-mix`) over the floor, blurred 12px
   (`backdrop-filter`, the one R1 amendment, `steel-flat.test.ts` `FLAT_AMENDED`), with a hairline, and a soft shadow
   thrown on the floor along the tiles' key light (down and to the left, 9.4px by 10.8px at full height, 16px soft) at
   the tiles' shadow's 27% black. The slab is a sticky box of its own before the words (the words' box clips its
   overflow), so the words never move, turn or blur: no perspective is applied. Measured: the index's muted words hold
-  4.51:1 in Day over pure black and 5.29:1 in Night over pure white, so no floor, tile or picture under the slab takes
-  any word under 4.5:1.
+  4.51:1 in Day over pure black and 5.29:1 in Night over pure white, so in Day and Night no floor, tile or picture
+  under the slab takes any word under 4.5:1. A bought theme only promises its muted words 3:1 on its own ground (`lintThemeContrast`,
+  lib/themes/tokens.ts); the slab keeps that ground at 92%, so its words read about as they do on that theme's flat
+  page, and 4.5:1 is not promised there.
 - **It follows the bend.** The engine sets `--world-hover` on the sidebar (`WorldOptions.beside`): the eased bend `e`,
-  or the world's fade with no bend (reduced motion, Still), and 0 as a followed link takes the world away. The slab is
-  whole by a third of the way (`opacity: min(1, 3 × hover)`) and its shadow's offset follows all of it, so the sidebar
+  or the world's fade with no bend (reduced motion, Still), and 0 as a followed link takes the world away; and
+  `--world-lift`, how far the shadow has moved out, the same but 1 in Still, where the slab only fades and nothing
+  slides. The slab is
+  whole by a third of the way (`opacity: min(1, 3 × hover)`) and its shadow's offset follows all of the lift, so the sidebar
   lifts off as the page bends and settles as it unbends, and the floor never shows under the words before the slab is
   there to hold them at 4.5:1 (a slab that faded in with the bend left Day's muted words at 4.0:1 a third of the way). Flat,
   the property is removed: the first frame differs from the flat page only by the world's own dip (measured in the
@@ -453,7 +464,11 @@ nothing to do with the floor. Now there is one world, and the sidebar hovers ove
 - The loop runs only while the world is shown and the tab is visible: never while it is armed out of sight, and it
   stops when scrolling brings the page back flat; unmounting disposes the renderer, every geometry, material and
   texture (`lib/__tests__/raf-loop-allowlist.test.ts`).
-- The layer is portalled into the shell (`.site-shell`, the body outside one) at the dialog band (`var(--z-dialog)`, `stacking-consistency`, `z-index-literals`); on iOS it is absolute at
+- The layer is portalled into the shell (`.site-shell`, the body outside one) at the dialog band (`var(--z-dialog)`, `stacking-consistency`, `z-index-literals`).
+  The shell isolates, so there 50 orders it only among the shell's own layers (the bar, the raised sidebar, the
+  page's column and margin): in the body's order the whole shell, and the world with it, is under every body-level
+  layer, menus at `--z-menu` (40) included, though the tokens (tokens-themes.css §5.6) take the dialog band as the
+  body's. On iOS it is absolute at
   the scroll position (`--world-top`), not fixed (`ios-edge-contract`); the page's column and margin behind it are
   `inert` (the sidebar and the globe are not) and the reader cannot scroll the page. The world itself scrolls it (`requestMore` to a sentinel, instantly; closing, to the camera's place), so
   on iOS a passive scroll listener keeps `--world-top` at `window.scrollY` while the world is open, and the layer stays

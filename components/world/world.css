@@ -17,15 +17,16 @@
    The world has one floor (owner, 2026-12-06: "make the sidebar in 3D blend in better, keep text readable still though
    (maybe make it 'hover' in 3D as well"). The layer is mounted in the shell (layer.ts `SHELL`), and its canvases run
    on past its start edge, under the sidebar, to the window's edge: the engine frames the layer as before and widens
-   only the picture, so the floor, its grid, the rulers and the decor go on under the sidebar with no seam, and the
+   only the picture, so the floor and its grid go on under the sidebar with no seam, and the
    posts stay beside it. The sidebar stands over the layer (`--z-topbar` over its `--z-dialog`, in the shell's one
-   stacking context) and hovers there as a slab: square, inset from the window's edges, the ground at 92% over a blurred
+   stacking context) and hovers there as a slab: square, 6px inside the index's cell, the ground at 92% over a blurred
    floor, with a soft shadow thrown along the tiles' key light (azimuth -41deg, elevation 35deg: down and to the left)
    at the tiles' shadow's 27% black. Its words never move. The slab follows `--world-hover`, which the engine sets on
    the sidebar from the bend (0 flat, 1 bent; with no bend, the world's fade): it is whole by a third of the bend, its
-   shadow lifts with all of it, so it lifts off as the page bends and settles as it unbends, and flat it is gone: the sidebar is the flat page's, pixel for pixel. The sky's lines
+   shadow lifts with all of it (`--world-lift`: in Still it stands at once and the slab only fades), so it lifts off as the page bends and settles as it unbends, and flat it is gone: the sidebar is the flat page's, pixel for pixel. The sky's lines
    behind the sidebar go under the world's floor as the layer fades in; the globe stays over both. 92% is what keeps the
-   index's muted words at 4.5:1 on any floor at all: Day's `--site-text-muted` on its ground over pure black measures
+   index's muted words at 4.5:1 on any floor at all in Day and Night (a bought theme promises its muted words 3:1 on its
+   own ground, and keeps about that): Day's `--site-text-muted` on its ground over pure black measures
    4.51:1, and Night's over pure white 5.29:1. */
 
 html[data-world='open'] {
@@ -138,8 +139,20 @@ html.ios-webkit .world {
    own before them, as tall as theirs less its insets; its negative end margin takes back exactly the room it takes, so
    the words stand where they did. */
 @media (min-width: 1024px) {
+  /* Raised, the sidebar's cell (the page's height, from the frame's top) would lie over the bar's start and take its
+     clicks, so the cell itself is out of hit testing and only its words take the pointer; the words' sticky box never
+     reaches the bar. */
   .site-shell:has(> .world) .site-sidebar {
     z-index: var(--z-topbar);
+    pointer-events: none;
+  }
+  .site-shell:has(> .world) .site-sidebar__inner {
+    pointer-events: auto;
+  }
+  /* The page behind the layer is capped in a context of its own, so a fixed layer of its own (the reading ruler at
+     --z-topbar) can never paint over the world; dialogs, sheets, toasts and menus are the body's and still do. */
+  .site-shell:has(> .world) :is(.site-main, .site-margin) {
+    isolation: isolate;
   }
   /* The editions bar meets the layer at its top edge and never covers it, but stacked over the canvas in the same
      context an opaque bar can make the compositor drop a band of the canvas's last rows (seen in Chromium: 17px at
@@ -160,7 +173,7 @@ html.ios-webkit .world {
     border: 1px solid var(--site-border);
     background: color-mix(in srgb, var(--site-bg) 92%, transparent);
     backdrop-filter: blur(12px);
-    box-shadow: calc(var(--world-hover, 0) * -9.4px) calc(var(--world-hover, 0) * 10.8px) 16px rgb(0 0 0 / 27%);
+    box-shadow: calc(var(--world-lift, 0) * -9.4px) calc(var(--world-lift, 0) * 10.8px) 16px rgb(0 0 0 / 27%);
     /* The slab is whole by a third of the way up: the floor shows under the words before the bend is half done, and
        the words keep 4.5:1 all the way (measured in the harness, Day and Night, every frame). */
     opacity: min(1, var(--world-hover, 0) * 3);

@@ -769,11 +769,12 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
   // The canvases run on past the layer's start edge, under the shell's sidebar, to the window's edge (world.css), so
   // the floor has no seam there. The camera frames the layer, SW by SH, as before; only the picture drawn is wider: CW
   // across, the layer's view starting VX in from the canvas's left. `extL` and `extR` are how far the canvas runs past
-  // the layer on each side at opening (the sidebar's side, so one of them is 0): the sheet runs on that far too.
+  // the layer on each side (the sidebar's side, so one of them is 0), measured at opening and again on a resize
+  // (`fit`): as the page straightens out on a close, the sheet runs on that far too (`halfOn`).
   const hostBox = host.getBoundingClientRect();
   const canvasBox = canvas.getBoundingClientRect();
-  const extL = Math.max(0, Math.round(hostBox.left - canvasBox.left));
-  const extR = Math.max(0, Math.round(canvasBox.right - hostBox.right));
+  let extL = Math.max(0, Math.round(hostBox.left - canvasBox.left));
+  let extR = Math.max(0, Math.round(canvasBox.right - hostBox.right));
   let VX = extL;
   let CW = VW + extL + extR;
   let L = page.length;
@@ -788,7 +789,11 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
   // `half` wide each side, enough to fill the layer at the first frame.
   const shift = VW / 2 - (page.left - hostBox.left + page.width / 2);
   const half = VW / 2 + Math.abs(shift);
-  /** How far the straight sheet runs from the column's middle on a side (-1 left, 1 right), on under the sidebar. */
+  /**
+   * How far the sheet straightening out on a close runs from the column's middle on a side (-1 left, 1 right), on
+   * under the sidebar, so the floor never shows there as the slab goes. Only the sheet's mesh takes it: the rulers,
+   * the decor beside the path and the labels' plates keep `half`, so the bent world is laid about the column.
+   */
   const halfOn = (side: number) => half + (side < 0 ? extL : extR);
   /** Page x (from the column's start edge) to world x. */
   const X = (x: number) => x - page.width / 2;
@@ -1788,7 +1793,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
   /** A point `side` of the path at arc `a`, `off` out past the ribbon's edge: on the plane, and across the camera's view. */
   const besidePath = (a: number, side: number, off: number) => {
     path.at(a, besideAt);
-    const u = side * (wf * path.widthAt(a) + (1 - wf) * halfOn(side) + off);
+    const u = side * (wf * path.widthAt(a) + (1 - wf) * half + off);
     return viewAt(besideAt.x + besideAt.tr * u, besideAt.r - besideAt.tx * u, u, walk.rowAt(a));
   };
   const relayRigid = (r: Rigid, time: number) => {
@@ -1893,11 +1898,11 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
     let far = curRow + focusS - T;
     for (let k = 0; k < 16; k++) {
       const m = (near + far) / 2;
-      const q = project(side * halfOn(side), m, 0);
+      const q = project(side * half, m, 0);
       if (!q.front || q.y > y) near = m;
       else far = m;
     }
-    return project(side * halfOn(side), (near + far) / 2, 0).x;
+    return project(side * half, (near + far) / 2, 0).x;
   };
   type Box = [number, number, number, number];
   const overlaps = (list: Box[], [x0, y0, x1, y1]: Box, gx: number, gy: number) =>
@@ -2359,14 +2364,22 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
   /**
    * How far the shell's sidebar hovers over the world (`--world-hover` on `beside`, world.css): it follows the bend, so
    * it lifts off as the page bends and settles as it unbends; flat, the property is gone and the sidebar is as it was.
+   * `--world-lift` is how far its shadow has moved out: with the hover, or at once in Still, where nothing slides and
+   * the slab only fades.
    */
-  const showHover = (hover: number) => {
-    const v = hover > 0 ? hover.toFixed(4) : '';
-    if (v === lastHover) return;
-    lastHover = v;
+  const showHover = (hover: number, lifted = false) => {
+    const v = hover > 0 && hover.toFixed(4) !== '0.0000' ? hover.toFixed(4) : '';
+    const key = v && lifted ? v + '!' : v;
+    if (key === lastHover) return;
+    lastHover = key;
     for (const el of beside) {
-      if (v && v !== '0.0000') el.style.setProperty('--world-hover', v);
-      else el.style.removeProperty('--world-hover');
+      if (v) {
+        el.style.setProperty('--world-hover', v);
+        el.style.setProperty('--world-lift', lifted ? '1' : v);
+      } else {
+        el.style.removeProperty('--world-hover');
+        el.style.removeProperty('--world-lift');
+      }
     }
   };
   /** Hidden and still: the loop stops, and the next `take` or `open` starts it again. */
@@ -2451,7 +2464,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
     }
     showFade(fade);
     showInk(ink);
-    showHover(hover);
+    showHover(hover, still);
     if (e !== lastE) {
       buildBend(e);
       floor.relay(e);
@@ -2608,6 +2621,9 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
     const vx = Math.max(0, Math.round(box.left - c.left));
     const cw = Math.max(w + vx, Math.round(c.width));
     if (w === SW && h === SH && vx === VX && cw === CW) return;
+    extL = vx;
+    extR = cw - w - vx;
+    lastSheet = NaN;
     SW = w;
     SH = h;
     VX = vx;
