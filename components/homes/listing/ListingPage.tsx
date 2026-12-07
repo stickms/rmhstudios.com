@@ -3,6 +3,7 @@
  * the lot's specifics as a ledger, the price as a stair and the place on a small paper plate. Everything the old page
  * did is here: message the poster, owner status and delete, save with a note, report, roommate match and the rent split.
  */
+import { ArrivalSuspense } from '@/components/ui/arrive';
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -318,7 +319,7 @@ export function ListingPage({ id, seed = null }: { id: string; seed?: ListingSee
             {t('location', { defaultValue: 'Location' })}
           </h2>
           <div className="lp-plate">
-            <Suspense fallback={<div className="ix-plat ix-plat-wait lp-plate-in" />}>
+            <ArrivalSuspense fallback={<div className="ix-plat ix-plat-wait lp-plate-in" />}>
               <PlatMap
                 listings={[listing]}
                 center={{ lat: listing.lat, lng: listing.lng, label: location }}
@@ -328,7 +329,7 @@ export function ListingPage({ id, seed = null }: { id: string; seed?: ListingSee
                 compact
                 className="lp-plate-in"
               />
-            </Suspense>
+            </ArrivalSuspense>
           </div>
         </section>
         </div>

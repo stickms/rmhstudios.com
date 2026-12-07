@@ -5,7 +5,8 @@
  * detents. Filters mirror to the URL (`lib/homes/query.ts`); the sheet's list is the map's equivalent for keyboard and
  * screen reader. The grid view swaps the map for a grid of cards.
  */
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrivalSuspense } from '@/components/ui/arrive';
+import { lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { ChevronLeft, ChevronRight, Search } from 'lucide-react';
@@ -403,7 +404,7 @@ export function IndexPage() {
 
       <section className="ix-stage" aria-label={view === 'map' ? t('map-label', { defaultValue: 'Map of homes' }) : t('grid-label', { defaultValue: 'Homes as a grid' })}>
         {view === 'map' ? (
-          <Suspense fallback={<div className="ix-plat ix-plat-wait" />}>
+          <ArrivalSuspense fallback={<div className="ix-plat ix-plat-wait" />}>
             <PlatMap
               listings={listings}
               center={center}
@@ -417,7 +418,7 @@ export function IndexPage() {
               onView={setSeen}
               bottomInset={inset}
             />
-          </Suspense>
+          </ArrivalSuspense>
         ) : (
           <div className="ix-gridpane">
             <ListingGrid

@@ -491,7 +491,10 @@ const BUDGETS = {
   // AI chunk 2 + Fashion chunks 1+2 + Deeplink chunk 2 together (2026-12-07): entry RAISED 814,900 -> 817,200 B (OPT-01,
   // named in the PR body). CI measured 797.5 KB against 795.8 KB: the Fashion routes' head() records (each page's own
   // font stylesheet and preload links) were not counted in the two lines above. Pages, sheets and faces stay route chunks.
-  entryRaw: 817_200,
+  // RMHHomes chunks 1+2 (2026-12-07): entry RAISED 817,200 -> 819,800 B (+2,600, OPT-01, named in the PR body). CI
+  // measured 800.5 KB against 798.0 KB: the Homes routes' head() records (each page's own font stylesheet and preload
+  // links) sit in the route tree, as Fashion's did. Pages, sheets and faces stay route chunks.
+  entryRaw: 819_800,
   // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
   // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
   // states LIST (`state=CA,NY`, the owner's multi-state filter) and the by-day chart's category list (`daily=`), plus
@@ -564,7 +567,9 @@ const BUDGETS = {
   // RMH Deeplink chunk 2 (2026-12-07): critical path raw RAISED 1,033,800 -> 1,036,800 B (+3,000), as the entry line above.
   // Same three merges (2026-12-07): critical path RAISED 1,036,800 -> 1,039,100 B raw for the same route records (OPT-01);
   // CI measured 1014.2 KB against 1012.5 KB.
-  criticalPathRaw: 1_039_100,
+  // RMHHomes chunks 1+2 (2026-12-07): critical path RAISED 1,039,100 -> 1,041,700 B raw (+2,600) for the same route
+  // records (OPT-01); CI measured 1017.2 KB against 1014.7 KB.
+  criticalPathRaw: 1_041_700,
   // Inbox icon toolbars (2026-11-25): critical path brotli RAISED 247,500 -> 248,000 B (OPT-01, named in the PR body). The
   // raw lines were raised for the same bytes in the previous change (the inbox icon buttons and the ghost-button bleed
   // class) but this one was left, and the deploy build measured 241.7 KB against 241.7 KB (+0.0%), about 100 B over,

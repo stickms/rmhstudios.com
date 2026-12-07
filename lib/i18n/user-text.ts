@@ -199,6 +199,8 @@ export const USER_TEXT_RENDERERS: readonly UserTextRenderer[] = [
   // s12-10 homes-compare
   { file: 'components/homes/FavoriteNote.tsx', kind: 'input' },
   { file: 'components/homes/CompareTable.tsx', kind: 'block' },
+  { file: 'components/homes/listing/ListingPage.tsx', kind: 'block' },
+  { file: 'components/homes/listing/FilmRoll.tsx', kind: 'inline' },
 
   // s12-14 admin-deletions
 
@@ -431,7 +433,6 @@ export const USER_TEXT_EXEMPT: Readonly<Record<string, string>> = {
   'components/homes/ListingGallery.tsx': 'listings, a separate surface with its own review',
   'components/homes/ListingGrid.tsx': 'listings, a separate surface with its own review',
   'components/homes/LocationSearch.tsx': 'listings, a separate surface with its own review',
-  'components/homes/PriceHistory.tsx': 'listings, a separate surface with its own review',
   'components/homes/RentSplitCalculator.tsx': 'listings, a separate surface with its own review',
   'components/homes/RentSplitPage.tsx': 'listings, a separate surface with its own review',
   'components/homes/RentSplitPanel.tsx': 'listings, a separate surface with its own review',
