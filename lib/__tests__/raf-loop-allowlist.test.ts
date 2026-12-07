@@ -268,6 +268,13 @@ const ALLOW = new Set<string>([
   'features/nightrail/ui/NightrailGame.tsx',
   'components/rideshare/cars/LiquidCarStage.tsx',
   'components/rmhfashion/FashionStage.tsx',
+  // Rebar & Rutabaga (2026-12-07): the course page's bath dial repaints from ONE coalesced frame per scroll event (no
+  // successor frame is requested; listeners exist only while the dial intersects the viewport; cleanup cancels).
+  'components/rebar-rutabaga/CoursePage.tsx',
+  // Rebar & Rutabaga index panorama: a bounded wake. Each load, pointer or key input runs the loop for 20 s at most
+  // and then it stops; it never runs off screen or in a hidden tab, never starts under reduced motion, on low-end
+  // devices or without WebGL (a still shows instead), and unmount cancels the frame and releases the context.
+  'components/rebar-rutabaga/Panorama.tsx',
   // `components/rmh-capital/shared.tsx` came OUT on 2026-08-12: its rAF was the
   // deferred `querySelectorAll` inside `useReveal(key)`, and the reveal is now a
   // scroll-driven CSS animation with no JS at all.
@@ -371,6 +378,11 @@ const ALLOW = new Set<string>([
   // It also schedules NOTHING while the tab is hidden (resuming with a zero-length
   // frame), and the jelly material is off for the whole run (`markGamePlaying`).
   'lib/tf2-game/client/loop.ts',
+  // Adaptive Intelligence index: the neuron-count ruler. Not a loop and not idle: a scroll or resize event requests
+  // ONE frame (a second event while it is pending requests nothing), the frame reads the section headings and writes
+  // the odometer and marker, and requests no successor. The effect cleanup removes the listeners and cancels the
+  // pending frame. The still path (reduced motion or the Globe motion setting) never subscribes.
+  'components/rmhtech/pages/HomePage.tsx',
 ]);
 
 function collect(dir: string, out: string[] = []): string[] {
