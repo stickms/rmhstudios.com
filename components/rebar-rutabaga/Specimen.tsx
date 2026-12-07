@@ -112,7 +112,7 @@ export function Specimen({ id, technique, diameterMm, tempC, bitten }: Props) {
               {shape.needles.map(([x1, y1, x2, y2], i) => (
                 <path key={i} d={`M${x1 * R} ${y1 * R}L${x2 * R} ${y2 * R}`} stroke="var(--p-ink)" strokeWidth="1.4" strokeLinecap="round" opacity="0.8" />
               ))}
-              {technique === 'direct' || technique === 'espuma' ? null : (
+              {technique === 'espuma' ? null : (
                 <circle
                   className="rp-skin"
                   r={R}

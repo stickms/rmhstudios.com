@@ -384,7 +384,7 @@ function Mc({ x, time, volt }: P) {
   );
 }
 
-function Rate({ x, time }: P) {
+function Rate({ x, time }: Omit<P, 'volt'>) {
   const { t } = useTranslation('c-rmhtech');
   const fps = useMemo(() => rateFixedPoints(x), [x]);
   const low = useMemo(() => rateTrace(x, 0, 100), [x]);

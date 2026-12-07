@@ -22,11 +22,13 @@
  */
 
 /** The hydrocolloid technique a course is built with. */
+import type { CourseId } from './course-ids';
+
 export type Technique = 'direct' | 'reverse' | 'frozen-reverse' | 'fluid-gel' | 'espuma' | 'aerogel';
 
 export interface Course {
   /** Stable key fragment — the i18n key stem in `copy.ts`. Never rename these. */
-  id: string;
+  id: CourseId;
   /** 1-based running order. */
   no: number;
   technique: Technique;
