@@ -502,7 +502,9 @@ const BUDGETS = {
   // assets.ts, which the one elections route record reads. Measured on a plain `vite build`: 818,381 B. The page, its
   // sheet and the faces stay route chunks.
   // Merged after the WebP raise (2026-12-07): entry 820,100 + Elections' 1,800 = 821,900 B (OPT-01).
-  entryRaw: 821_900,
+  // RMH Elections chunks 1-3 on CI (2026-12-07): entry RAISED 821,900 -> 822,300 B (+400, OPT-01, named in the PR body);
+  // CI measured 802.7 KB against 802.6 KB, the same methodology route-record links.
+  entryRaw: 822_300,
   // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
   // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
   // states LIST (`state=CA,NY`, the owner's multi-state filter) and the by-day chart's category list (`daily=`), plus
@@ -634,7 +636,9 @@ const BUDGETS = {
   // RMH Ladder effects + merge (2026-12-07): critical path brotli 264,500 B = main's 263,600 + 600 + 300 (OPT-01).
   // RMH Research effects (2026-12-07): critical path brotli RAISED 263,600 -> 263,900 B for the same links (OPT-01, named in the PR body).
   // Combined venture merge 2 (2026-12-07): critical path brotli 268,600 B = main's 263,600 + 3,800 + 900 + 300 (OPT-01, named in the PR body).
-  criticalPathBrotli: 268_600, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
+  // RMH Elections chunks 1-3 (2026-12-07): critical path brotli RAISED 268,600 -> 269,200 B (+600, OPT-01, named in the PR
+  // body). CI measured 262.7 KB against 262.3 KB: the Elections route-record links plus main's WebP and Homes route records.
+  criticalPathBrotli: 269_200, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
 };
 
 /**
