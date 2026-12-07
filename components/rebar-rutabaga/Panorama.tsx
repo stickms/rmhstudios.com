@@ -57,7 +57,9 @@ void main(){
   vec2 uv = vec2(atan(ray.x, -ray.z) / 6.2831853 + 0.5, 0.5 - asin(clamp(ray.y, -1.0, 1.0)) / 3.14159265);
   vec3 tex = texture(uTex, uv).rgb;
   float flick = 1.0 + 0.04 * (noise(uTime * 8.0) - 0.5) * 2.0;
-  float pool = pow(max(dot(ray, rayAt(uCandle)), 0.0), 18.0) * 0.9 * flick;
+  // a portrait frame sees a narrow slice of the hall, so the same pool would fill it: tighten it by 1/aspect so the candle stays a point of light
+  float tight = 18.0 * max(1.0, 2.2 * uRes.y / uRes.x);
+  float pool = pow(max(dot(ray, rayAt(uCandle)), 0.0), tight) * 0.9 * flick;
   vec3 light = vec3(uExposure) + pool * vec3(1.0, 0.66, 0.35) * 1.5;
   vec3 col = tex * light;
   col = col / (1.0 + col * 0.35);

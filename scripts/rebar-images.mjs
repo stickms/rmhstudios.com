@@ -95,12 +95,49 @@ async function duotone(img, { dark, light, gamma = 1, contrast = 1, grain = 0.05
   return sharp(out, { raw: { width: info.width, height: info.height, channels: 3 } });
 }
 
+
+/**
+ * The site's one picture recipe (docs/superpowers/specs/2026-12-07-rebar-site-scheme.md, section 7): luminance only,
+ * black point 4%, gamma 0.9, then the tones are mapped from tempered steel #161220 at black to silver #d9d3c7 at white.
+ * `top` scales the white end for stills that stand in for a dimmed live scene. A hard edge: no frame, no vignette.
+ */
+async function silver(img, { top = 1, grain = 0.02 } = {}) {
+  const { data, info } = await img.greyscale().normalise({ lower: 1, upper: 99 }).raw().toBuffer({ resolveWithObject: true });
+  const [d, l] = [hex('#161220'), hex('#d9d3c7')];
+  const out = Buffer.alloc(info.width * info.height * 3);
+  let seed = 11;
+  const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+  for (let i = 0; i < info.width * info.height; i++) {
+    let t = Math.max(0, (data[i] / 255 - 0.04) / 0.96) ** 0.9;
+    t = Math.min(1, Math.max(0, (t + (rnd() - 0.5) * grain) * top));
+    for (let c = 0; c < 3; c++) out[i * 3 + c] = d[c] + (l[c] - d[c]) * t;
+  }
+  return sharp(out, { raw: { width: info.width, height: info.height, channels: 3 } });
+}
+
 const save = async (img, name, quality) => {
   await img.webp({ quality, effort: 6, smartSubsample: true }).toFile(join(OUT, name));
   console.log('wrote', name);
 };
 
 const RECIPES = {
+  // The front of the house: the foundry panorama (live WebGL texture at 4096 and 2048) and the still shown before it.
+  async hall() {
+    const foundry = await fetchOnce('industrial_workshop_foundry.jpg', PH('industrial_workshop_foundry'));
+    for (const [w, name, q] of [[4096, 'hall-4096.webp', 72], [2048, 'hall-2048.webp', 74]]) {
+      await save(await silver(sharp(foundry).resize(w, w / 2)), name, q);
+    }
+    const view = await reproject(foundry, { yaw: 28, pitch: 10, fov: 78, w: 1600, h: 900 });
+    await save(await silver(view, { top: 0.6 }), 'hall-1600.webp', 70);
+  },
+  // The cellar: the vault above the old oil store, and the slab the gauge is set on.
+  async cellar() {
+    const vault = await fetchOnce('castle_zavelstein_cellar.jpg', PH('castle_zavelstein_cellar'));
+    const view = await reproject(vault, { yaw: 36, pitch: 6, fov: 72, w: 1600, h: 1000 });
+    await save(await silver(view, { top: 0.7 }), 'cellar-vault-1600.webp', 68);
+    const slab = await fetchOnce('hangar_concrete_floor_diff_1k.jpg', 'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/hangar_concrete_floor/hangar_concrete_floor_diff_1k.jpg');
+    await save(await silver(sharp(slab).resize(512, 512), { top: 0.8, grain: 0.04 }), 'cellar-slab-512.webp', 40);
+  },
   // The House: the same kind of hall at two ends of its life, cold-grey and candle-warm.
   async 'house-hall'() {
     const foundry = await fetchOnce('industrial_workshop_foundry.jpg', PH('industrial_workshop_foundry'));

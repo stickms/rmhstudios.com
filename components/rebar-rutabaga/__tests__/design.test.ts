@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { COURSES, MAX_DIAMETER_MM, MIN_DIAMETER_MM } from '@/lib/rebar-rutabaga/menu';
 import { COURSE_IDS } from '@/lib/rebar-rutabaga/course-ids';
 import { COURSE_THEME } from '@/lib/rebar-rutabaga/theme';
-import { PAGE_GROUNDS, groundFor } from '@/lib/rebar-rutabaga/pages';
-import { caviarHeap, foam, hashId, mercuryLevel, mulberry32, scaleBarMm, specimenShape, stipple, weightAxis, widthAxis } from '@/lib/rebar-rutabaga/specimen';
+import { PAGE_GROUNDS } from '@/lib/rebar-rutabaga/pages';
+import { caviarHeap, foam, hashId, mercuryLevel, mulberry32, scaleBarMm, specimenShape, stipple, titleSize, weightAxis } from '@/lib/rebar-rutabaga/specimen';
 import { MODES, layoutPlate, nearDiameter } from '../Plate';
 
 const lum = (hex: string) => {
@@ -24,12 +24,19 @@ describe('the nine course palettes', () => {
       expect(ratio(t.muted, t.bg), `${id} muted`).toBeGreaterThanOrEqual(4.5);
     }
   });
-  it('are nine different grounds, and the wipe finds the ground of a page', () => {
+  it('are nine different stage tints, each a dark that stays beside the steel', () => {
     expect(new Set(COURSE_IDS.map((id) => COURSE_THEME[id].bg)).size).toBe(9);
-    expect(groundFor('/rebar-rutabaga/menu/gravel')).toBe(COURSE_THEME.gravel.bg);
-    expect(groundFor('/rebar-rutabaga/menu')).toBe('#f3f3ef');
-    expect(groundFor('/rebar-rutabaga/nope')).toBe('#16191b');
+    for (const id of COURSE_IDS) {
+      const bg = COURSE_THEME[id].bg;
+      // the stage is the one tinted surface: dark enough that the steel datasheet beside it stays the room
+      expect(lum(bg), id).toBeLessThan(0.02);
+      expect(ratio('#161220', bg), `${id} against steel`).toBeLessThan(1.4);
+    }
+  });
+  it('gives every page its menu glyph, once, and a path under the site', () => {
     expect(new Set(PAGE_GROUNDS.map((p) => p.key)).size).toBe(PAGE_GROUNDS.length);
+    expect(new Set(PAGE_GROUNDS.map((p) => p.glyph)).size).toBe(PAGE_GROUNDS.length);
+    for (const p of PAGE_GROUNDS) expect(p.path.startsWith('/rebar-rutabaga')).toBe(true);
   });
 });
 
@@ -57,11 +64,12 @@ describe('the specimen', () => {
     for (const [x, y, r] of d) expect(Math.hypot(x, y) + r).toBeLessThanOrEqual(0.94);
   });
   it('lets the axes carry the data', () => {
-    expect(widthAxis(MIN_DIAMETER_MM)).toBe(75);
-    expect(widthAxis(MAX_DIAMETER_MM)).toBe(100);
-    expect(weightAxis(2)).toBe(308);
-    expect(weightAxis(66)).toBe(564);
-    expect(weightAxis(200)).toBe(700);
+    expect(titleSize(MIN_DIAMETER_MM)).toBe(48);
+    expect(titleSize(MAX_DIAMETER_MM)).toBe(96);
+    expect(weightAxis(-18)).toBe(400);
+    expect(weightAxis(22)).toBe(510);
+    expect(weightAxis(62)).toBe(710);
+    expect(weightAxis(200)).toBe(900);
     expect(mercuryLevel(-20)).toBe(0);
     expect(mercuryLevel(70)).toBe(1);
     expect(scaleBarMm(6.5)).toBe(10);

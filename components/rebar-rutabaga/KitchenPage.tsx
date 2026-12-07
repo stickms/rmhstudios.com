@@ -2,7 +2,7 @@
 /**
  * The kitchen: a steel ticket rail on the pass with the seating clipped across it, one docket per course (when it
  * leaves the pass, how big it is, what is in the glass), then the prep sheet, the stations and the suppliers on their
- * own rails, with a printed map slip of where the food comes from. Anonymous Pro on paper, on brushed stainless.
+ * own rails, with a printed map slip of where the food comes from. DM Mono on cards laid on blackened steel.
  *
  * The dockets are in the server HTML, whole. Scripts only arm a stepped print as each rail scrolls into view.
  */
@@ -17,7 +17,6 @@ import type { Producer } from '@/lib/rebar-rutabaga/producers';
 import { MAP_KM, MAP_UNITS, NEIGHBOUR_PATHS, SWEDEN_PATH } from '@/lib/rebar-rutabaga/sweden-outline';
 import { courseText, techniqueText } from './copy';
 import { RrLink } from './shared';
-import { usePageGround } from './usePageGround';
 import { prefersReducedMotion } from './motion/prefers';
 
 /** Minutes after the guest sits down that each course leaves the pass, in running order. */
@@ -509,7 +508,6 @@ function Suppliers({ hot, onHot }: { hot: Producer['id'] | null; onHot: (id: Pro
 export function KitchenPage() {
   const { t } = useTranslation('c-rebar-rutabaga');
   const [hot, setHot] = useState<Producer['id'] | null>(null);
-  usePageGround('#262b30');
 
   // Arm the stepped print once per rail as it scrolls into view. Without IntersectionObserver, or under reduced
   // motion, nothing is armed and every docket stays printed. The observer disconnects when each rail has printed.
@@ -534,8 +532,9 @@ export function KitchenPage() {
   }, []);
 
   return (
-    <div className="rp-page rp-p-kitchen">
+    <div className="rp-page rp-site rp-p-kitchen">
       <header className="rp-kitchen-head">
+        <div className="rp-rule" aria-hidden="true" />
         <p className="rp-kicker">{t('kitchen.kicker', { defaultValue: 'The kitchen' })}</p>
         <h1 className="rp-title">{t('kitchen.title', { defaultValue: 'Chemistry, timed to the minute.' })}</h1>
         <p className="rp-lede">

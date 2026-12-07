@@ -1,7 +1,7 @@
 /**
  * The menu as an instrument plate, then a ledger: the nine spheres at true size on a millimetre ruler (Plate.tsx), a
  * ruled table of the courses, the bath in three line drawings and what it costs set with leader dots.
- * Light ground, Kode Mono, one vermilion (the one on the sign).
+ * Steel ground; the plate and the ledger are one card laid on it; the one on the sign is deep violet.
  */
 import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
@@ -10,7 +10,6 @@ import { COURSES, JUICE_PAIRING_SEK, MENU_PRICE_SEK, WINE_PAIRING_SEK } from '@/
 import { courseText, techniqueText } from './copy';
 import { Plate } from './Plate';
 import { RrLink, useKronor } from './shared';
-import { usePageGround } from './usePageGround';
 
 function Ledger({ hot, onHot }: { hot: string | null; onHot: (id: string | null) => void }) {
   const { t } = useTranslation('c-rebar-rutabaga');
@@ -19,8 +18,7 @@ function Ledger({ hot, onHot }: { hot: string | null; onHot: (id: string | null)
       <h2 id="rp-bill" className="rp-kicker">
         {t('menu.billTitle', { defaultValue: 'The bill of fare' })} · {t('menu.billKicker', { defaultValue: 'Winter, as served' })}
       </h2>
-      <table className="rp-table">
-        <caption className="rp-sr">{t('menu.globeList', { defaultValue: 'The nine courses' })}</caption>
+      <table className="rp-table" aria-label={t('menu.globeList', { defaultValue: 'The nine courses' })}>
         <thead>
           <tr>
             <th scope="col">{t('menu.colNo', { defaultValue: 'No.' })}</th>
@@ -113,6 +111,7 @@ function Bath() {
   ];
   return (
     <section className="rp-bath" aria-labelledby="rp-bath">
+      <div className="rp-rule" aria-hidden="true" />
       <h2 id="rp-bath" className="rp-h2">
         {t('menu.bathTitle', { defaultValue: 'Every course starts in the same bath.' })}
       </h2>
@@ -146,6 +145,7 @@ function Cost() {
   ];
   return (
     <section className="rp-cost" aria-labelledby="rp-price">
+      <div className="rp-rule" aria-hidden="true" />
       <div>
         <p className="rp-kicker">{t('menu.priceKicker', { defaultValue: 'One menu, one price' })}</p>
         <h2 id="rp-price" className="rp-h2">
@@ -177,10 +177,10 @@ function Cost() {
 export function MenuPage() {
   const { t } = useTranslation('c-rebar-rutabaga');
   const [hot, setHot] = useState<string | null>(null);
-  usePageGround('#f3f3ef');
   return (
-    <div className="rp-page rp-p-menu">
+    <div className="rp-page rp-site rp-p-menu">
       <header className="rp-menu-head">
+        <div className="rp-rule" aria-hidden="true" />
         <p className="rp-big-nine" aria-hidden="true">
           9
         </p>
@@ -195,8 +195,10 @@ export function MenuPage() {
           </p>
         </div>
       </header>
-      <Plate hot={hot} onHot={setHot} />
-      <Ledger hot={hot} onHot={setHot} />
+      <div className="rp-card rp-sheet">
+        <Plate hot={hot} onHot={setHot} />
+        <Ledger hot={hot} onHot={setHot} />
+      </div>
       <Bath />
       <Cost />
       <p className="rp-menu-close">{t('menu.closingLine', { defaultValue: 'Course three has been in the bath since you parked.' })}</p>
