@@ -75,3 +75,14 @@ export function isFieldId(value: unknown): value is FieldId {
 
 export const AUTHOR_SORTS = ['r', 'h', 'citations', 'papers', 'name'] as const;
 export type AuthorSort = (typeof AUTHOR_SORTS)[number];
+
+/**
+ * The academy's section pages, each at `/rmh-research/<id>` through one `$section` route (one route record in the
+ * entry instead of four). The cabinet's per-field plates are `/rmh-research/cabinet/$fieldId`.
+ */
+export const SECTION_IDS = ['academy', 'methods', 'cabinet', 'colophon'] as const;
+export type SectionId = (typeof SECTION_IDS)[number];
+
+export function isSectionId(value: unknown): value is SectionId {
+  return typeof value === 'string' && (SECTION_IDS as readonly string[]).includes(value);
+}

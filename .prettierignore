@@ -3695,8 +3695,6 @@ lib/prepaint/generated.ts
 /app/routes/rmh-research.tsx
 /app/routes/rmh-research/
 /components/rmh-research/
-/components/shared/scroll-scene.tsx
-/hooks/useSceneFocus.ts
 /lib/rmh-research/
 
 # Paste-ready announcement posts: one paragraph per line, so they paste

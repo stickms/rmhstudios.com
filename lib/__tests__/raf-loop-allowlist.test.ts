@@ -280,6 +280,9 @@ const ALLOW = new Set<string>([
   // visible, stops on either change, never starts under reduced motion or without WebGL, and on unmount cancels
   // the frame, disposes every GPU resource and calls forceContextLoss().
   'components/rmh-pmc/motion/webgl/mount.ts',
+  // SETTLES: the RMH Research reveals hook polls once per frame, for at most 300 frames, until the page's lazily loaded
+  // markup has hydrated (so it never styles server HTML React still owns), then stops; unmount cancels the frame.
+  'components/rmh-research/motion/reveals.ts',
   // IDLE-WHEN-UNSEEN, and idle at rest where the effect allows it: the venture microsites' effects kit
   // (components/venture-fx, 2026-12-06), a copy of the RMH PMC mount above for the ten venture sites, under the same
   // owner request (award-level motion on full-screen microsites). The loop starts only when the effect's host is within

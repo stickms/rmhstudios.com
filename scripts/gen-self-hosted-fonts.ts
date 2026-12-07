@@ -145,6 +145,19 @@ const GROUPS: Group[] = [
     ],
   },
   {
+    out: 'app/fonts/rmh-fashion.css',
+    usedBy: 'app/routes/rmh-fashion.tsx (Italiana display, Great Vibes script, Newsreader text: the whole microsite; Italiana’s Latin file is preloaded)',
+    sources: [
+      { pkg: '@fontsource/italiana', css: ['400.css'], family: 'Italiana' },
+      { pkg: '@fontsource/great-vibes', css: ['400.css'], family: 'Great Vibes' },
+      {
+        pkg: '@fontsource-variable/newsreader',
+        css: ['wght.css', 'wght-italic.css'],
+        family: 'Newsreader',
+      },
+    ],
+  },
+  {
     out: 'app/fonts/rmh-capital.css',
     usedBy: 'app/routes/rmh-capital.tsx (Bodoni Moda, optical size axis: the whole microsite, its Latin file preloaded; Pinyon Script for its flourishes)',
     sources: [
@@ -179,6 +192,31 @@ const GROUPS: Group[] = [
       { pkg: '@fontsource-variable/cormorant', css: ['wght.css', 'wght-italic.css'], family: 'Cormorant' },
       { pkg: '@fontsource/cormorant-sc', css: ['500.css', '700.css'], family: 'Cormorant SC' },
       { pkg: '@fontsource/ibm-plex-mono', css: ['400.css'], family: 'IBM Plex Mono' },
+    ],
+  },
+  {
+    out: 'app/fonts/rmh-research.css',
+    usedBy: 'app/routes/rmh-research.tsx (Playfair Display for display and Spectral for text: the whole academy microsite; the upright Playfair Latin file is preloaded)',
+    sources: [
+      {
+        pkg: '@fontsource-variable/playfair-display',
+        css: ['wght.css', 'wght-italic.css'],
+        family: 'Playfair Display',
+      },
+      {
+        pkg: '@fontsource/spectral',
+        css: ['400.css', '600.css', '400-italic.css'],
+        family: 'Spectral',
+      },
+    ],
+  },
+  {
+    out: 'app/fonts/rebar-rutabaga.css',
+    usedBy:
+      'app/routes/rebar-rutabaga.tsx (Alegreya sets the whole banquet site, its Latin file is preloaded; UnifrakturMaguntia is for initials and accents only)',
+    sources: [
+      { pkg: '@fontsource-variable/alegreya', css: ['wght.css', 'wght-italic.css'], family: 'Alegreya' },
+      { pkg: '@fontsource/unifrakturmaguntia', css: ['400.css'], family: 'UnifrakturMaguntia' },
     ],
   },
 ];

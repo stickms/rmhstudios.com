@@ -704,9 +704,7 @@ describe('site pages take the shared frame', () => {
  * One-directional, like every allowlist in this file — entries come out, they do
  * not go in.
  */
-const SECTION_LABEL_ALLOW = new Set([
-  join('components', 'rebar-rutabaga', 'Reservations.tsx'),
-  join('components', 'rebar-rutabaga', 'TastingMenu.tsx'),
+const SECTION_LABEL_ALLOW = new Set<string>([
 ]);
 
 describe('design consistency — no eyebrows (owner decision, 2026-11-03)', () => {

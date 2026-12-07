@@ -5,6 +5,7 @@
  */
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { AgenticBuild, Flythrough, FlythroughSection } from '@/components/venture-fx';
 import type { DriftResult } from '../math/kalman';
 import { useLoop } from '../data/loop';
 import { DriftFigure, KalmanFigure } from '../figures/figures';
@@ -19,6 +20,7 @@ const ci = (v: { mean: number; lo: number; hi: number }) => `${v.mean.toFixed(2)
 function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
   const { t } = useTranslation('c-deeplink');
   return (
+    <FlythroughSection label={title} className="dl-fly-plane">
     <section className="dl-step dl-wrap" aria-labelledby={`dl-step-${n}`}>
       <div className="dl-step-mark" aria-hidden="true">
         {roman(n)}
@@ -31,6 +33,7 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
         {children}
       </div>
     </section>
+    </FlythroughSection>
   );
 }
 
@@ -81,6 +84,12 @@ export function CoScientistPage({ drift }: { drift: DriftResult }) {
         </p>
       </section>
 
+      <Flythrough
+        enterLabel={t('co.fly-on', { defaultValue: 'Fly through the five movements' })}
+        exitLabel={t('co.fly-off', { defaultValue: 'Back to the page' })}
+        navLabel={t('co.fly-nav', { defaultValue: 'Movements' })}
+        toggleClassName="dl-button-line"
+      >
       <Step n={1} title={t('co.s1.title', { defaultValue: 'Hypothesis' })}>
         <PlateFrame className="dl-claim dl-rise">
           <p className="dl-claim-text">
@@ -208,6 +217,14 @@ export function CoScientistPage({ drift }: { drift: DriftResult }) {
       </Step>
 
       <Step n={5} title={t('co.s5.title', { defaultValue: 'Report' })}>
+        <AgenticBuild
+          agents={[
+            { name: t('co.agent-writer', { defaultValue: 'Drafter' }), color: '#d9b65c', ink: '#2b1e10' },
+            { name: t('co.agent-auditor', { defaultValue: 'Auditor' }), color: '#e0566a', ink: '#2b1e10' },
+            { name: t('co.agent-sim', { defaultValue: 'Simulator' }), color: '#7f9bf0', ink: '#050b24' },
+          ]}
+        >
+        <div data-fx-build="">
         <PlateFrame className="dl-abstract dl-rise">
           <p className="dl-sc">{t('co.s5.abstract-label', { defaultValue: 'Draft abstract, for a human author to edit' })}</p>
           <p>
@@ -225,8 +242,9 @@ export function CoScientistPage({ drift }: { drift: DriftResult }) {
             })}
           </p>
         </PlateFrame>
-        <h4 className="dl-sc">{t('co.s5.limits-title', { defaultValue: 'Limitations it writes in, unprompted' })}</h4>
-        <ul className="dl-limits">
+        </div>
+        <h4 className="dl-sc" data-fx-build="">{t('co.s5.limits-title', { defaultValue: 'Limitations it writes in, unprompted' })}</h4>
+        <ul className="dl-limits" data-fx-build="">
           <li>{t('co.s5.limit-1', { defaultValue: 'Five simulated populations are not five people. The intervals describe simulation variance only.' })}</li>
           <li>
             {t('co.s5.limit-2', {
@@ -242,14 +260,16 @@ export function CoScientistPage({ drift }: { drift: DriftResult }) {
           </li>
           <li>{t('co.s5.limit-4', { defaultValue: 'R² rewards matching velocity traces; it is not task success, which a real study would also measure.' })}</li>
         </ul>
-        <p>
+        <p data-fx-build="">
           <span className="dl-sc">{t('co.s5.next-label', { defaultValue: 'Next hypothesis' })}</span>{' '}
           {t('co.s5.next', {
             defaultValue:
               'How short can the daily calibration block be before the gain disappears? The same protocol, with block length as the factor, answers it before anyone spends a minute of a participant’s time.',
           })}
         </p>
+        </AgenticBuild>
       </Step>
+      </Flythrough>
 
       <div className="dl-wrap">
         <References

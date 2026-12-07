@@ -107,6 +107,17 @@ export const FULLSCREEN_TIER_DIRS = new Set([
   // Adaptive Intelligence ("Theatrum Machinae Cerebri", the hyperbaroque rebuild, 2026-12-06): its own microsite in its own
   // palette under `.tmc-root` (components/rmhtech/rmhtech.css), outside `_site`.
   'rmhtech',
+  // RMH Fashion's standalone microsite (/rmh-fashion, 2026-12 hyperbaroque rebuild): a light "Versailles atelier"
+  // palette of its own (`--f-*` in components/rmhfashion/site/rmh-fashion.css), self-hosted Italiana / Great Vibes /
+  // Newsreader, gilt ornament and pinned scroll scenes. It left the site shell, so the site tokens have nothing to say.
+  'rmhfashion',
+  // RMH Research is its own microsite, the hyperbaroque Royal Academy of Sciences: its own
+  // layout, faces, palette and ornament (`components/rmh-research/rmh-research.css`), and GSAP
+  // pinned scenes. None of the main site's tokens or chrome; `lib/rmh-research/__tests__/
+  // independence.test.ts` holds it to that.
+  // Rebar & Rutabaga: its own banquet site since 2026-12 (owner: each venture is its own site with its own
+  // hyperbaroque scheme), drawn from a scoped `--rr-*` group in components/rebar-rutabaga/rebar-rutabaga.css.
+  'rebar-rutabaga',
   // RMH Research is listed for its PINNED SCROLL SCENES (a sticky full-viewport frame and
   // scroll-driven keyframes, which the site-tier CSS gates rightly refuse), not for its look:
   // it is drawn in the site's own `--site-*` tokens, flat, and

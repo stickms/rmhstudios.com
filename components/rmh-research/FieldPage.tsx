@@ -35,7 +35,7 @@ function Block({ label, title, children, id }: { label: ReactNode; title: ReactN
 export default function FieldPage() {
   const { fieldId } = route.useParams();
   if (!isFieldId(fieldId)) return null;
-  return <FieldBody id={fieldId} />;
+  return <FieldBody key={fieldId} id={fieldId} />;
 }
 
 function FieldBody({ id }: { id: Parameters<typeof getField>[0] }) {
@@ -70,10 +70,16 @@ function FieldBody({ id }: { id: Parameters<typeof getField>[0] }) {
           <Stat value={n(stats?.h ?? 0)} label={t('fld-stat-h', { defaultValue: 'Field h-index' })} />
           <Stat value={n(stats?.r ?? 0)} label={t('fld-stat-r', { defaultValue: 'Field r-index' })} />
         </div>
+        <p className="fld-plate-link">
+          <Link className="btn-text" to="/rmh-research/cabinet/$fieldId" params={{ fieldId: id }}>
+            {t('fld-plate-link', { defaultValue: 'See its engraved plate in the cabinet' })}
+            <Arrow />
+          </Link>
+        </p>
       </PageHead>
 
       {series.length > 0 ? (
-        <Scene len={2.2} steps={1} className="fld-time" pinClassName="fld-time-pin">
+        <Scene len={2.2} steps={1} className="sec--walnut fld-time" pinClassName="fld-time-pin">
           <div className="wrap fld-time-in">
             <span className="label">{t('fld-time-label', { defaultValue: 'The field over time' })}</span>
             <h2 className="h2">{t('fld-time-title', { defaultValue: 'Papers per year' })}</h2>

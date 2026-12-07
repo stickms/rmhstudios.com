@@ -64,24 +64,21 @@
   .rmhr-root .aut-figs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(28px, 4vw, 64px); }
 }
 
-@media screen and (prefers-reduced-motion: no-preference) {
-  html:where(:not([data-jelly-motion='still'])) {
-    @supports (animation-timeline: view()) {
-      .rmhr-root .aut-pin { display: grid; grid-template-rows: minmax(0, 1fr) auto; padding-top: calc(var(--nav-h) + 24px); padding-bottom: 28px; }
-      .rmhr-root .aut-in { align-content: center; padding-block: 0; gap: 20px; }
-      .rmhr-root .aut-caps { align-items: start; min-height: 6.5em; }
-      .rmhr-root .aut-cap + .aut-cap { margin-top: 0; }
-      .rmhr-root .aut-intro .h2 { font-size: clamp(24px, 3.2vw, 40px); }
-      .rmhr-root .aut-plot { height: clamp(96px, 28svh, 300px); }
-      .rmhr-root .aut-prog { display: grid; gap: 16px; }
-      .rmhr-root .aut-prog .scene-dots { justify-content: center; }
+/* Pinned layout: only while motion/Scene.tsx has armed the scene. */
+.rmhr-root .scene.is-armed {
+      .aut-pin { display: grid; grid-template-rows: minmax(0, 1fr) auto; padding-top: calc(var(--nav-h) + 24px); padding-bottom: 28px; }
+      .aut-in { align-content: center; padding-block: 0; gap: 20px; }
+      .aut-caps { align-items: start; min-height: 6.5em; }
+      .aut-cap + .aut-cap { margin-top: 0; }
+      .aut-intro .h2 { font-size: clamp(24px, 3.2vw, 40px); }
+      .aut-plot { height: clamp(96px, 28svh, 300px); }
+      .aut-prog { display: grid; gap: 16px; }
+      .aut-prog .scene-dots { justify-content: center; }
       @media (max-width: 759px) {
-        .rmhr-root .aut-figs { gap: 14px; }
-        .rmhr-root .aut-plot { height: clamp(70px, 15svh, 140px); }
-        .rmhr-root .aut-axis { display: none; }
-        .rmhr-root .aut-intro { gap: 8px; }
-        .rmhr-root .aut-caps { min-height: 9em; }
+        .aut-figs { gap: 14px; }
+        .aut-plot { height: clamp(70px, 15svh, 140px); }
+        .aut-axis { display: none; }
+        .aut-intro { gap: 8px; }
+        .aut-caps { min-height: 9em; }
       }
-    }
-  }
 }
