@@ -6,7 +6,8 @@
 //
 // no-floating-promises, no-misused-promises and await-thenable need the whole TypeScript program, so they run
 // over `server/**` and every `*.server.ts` (tests excluded) with .oxlintrc.typeaware.json. That is about 2300 files,
-// 50 s and 7 GB: the whole repo peaks above 11.5 GB, which neither CI nor a laptop can hold beside `tsc`. A floating
+// 25 s and 4.3 GB since the TypeScript projects were split (2026-12-07; each file is checked in the project that owns
+// it, found through tsconfig.json's references): the whole repo would need far more beside `tsc`. A floating
 // promise in the server tier is a dropped error or a race, which is why it is the tier worth the cost.
 // Counts per rule may only go down. The goal is an empty baseline, after which the rules move into .oxlintrc.json.
 import { spawnSync } from 'node:child_process';
@@ -21,7 +22,7 @@ const files = listed.stdout.split('\n').filter((f) => f && !/(__tests__|\.test\.
 const t0 = Date.now();
 const run = spawnSync(
   process.execPath,
-  [OXLINT, '-c', '.oxlintrc.typeaware.json', '--tsconfig', 'tsconfig.site.json', '-f', 'json', ...files],
+  [OXLINT, '-c', '.oxlintrc.typeaware.json', '--tsconfig', 'tsconfig.json', '-f', 'json', ...files],
   {
     encoding: 'utf8',
     maxBuffer: 256 * 1024 * 1024,
@@ -56,7 +57,7 @@ for (const rule of new Set([...Object.keys(base), ...Object.keys(counts)])) {
 }
 if (worse.length) {
   console.error(`lint:types FAILED: type-aware findings increased (${secs}s)\n${worse.join('\n')}`);
-  console.error('\nRun `node node_modules/oxlint/bin/oxlint -c .oxlintrc.typeaware.json --tsconfig tsconfig.site.json <file>` on what you changed. Do not raise the baseline.');
+  console.error('\nRun `node node_modules/oxlint/bin/oxlint -c .oxlintrc.typeaware.json --tsconfig tsconfig.json <file>` on what you changed. Do not raise the baseline.');
   process.exit(1);
 }
 if (better.length) console.log(`lint:types: improved, shrink the baseline with \`pnpm lint:types:update\` and commit it:\n${better.join('\n')}`);

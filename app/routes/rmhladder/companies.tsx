@@ -74,7 +74,7 @@ const doCompanyAction = createServerFn({ method: 'POST' })
     return toggleWatchlist(actionsPrisma, session.user.id, data.companyId, data.on);
   });
 
-interface CompaniesSearch {
+export interface CompaniesSearch {
   q?: string;
 }
 

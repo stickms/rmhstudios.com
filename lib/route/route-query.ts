@@ -49,16 +49,38 @@ export async function prefetchRouteQuery<TData, TKey extends QueryKey>(
   return undefined;
 }
 
+/** Runs a GET route's handler in-process with the page request's cookie (lib/api/internal-dispatch.server.ts). */
+export type InternalReader = (
+  template: string,
+  params: Record<string, string> | undefined,
+  url: string,
+) => Promise<unknown>;
+
+let loadInternalReader: (() => Promise<InternalReader>) | null = null;
+
+/**
+ * The site registers the in-process reader (app/router.tsx, before any loader runs). This module is in the lib
+ * TypeScript project, which may not import the site: the reader dispatches through the generated route table, which
+ * imports every API handler, features' included (lib/__tests__/tsconfig-projects.test.ts).
+ */
+export function registerInternalReader(load: () => Promise<InternalReader>): void {
+  loadInternalReader = load;
+}
+
 // createIsomorphicFn, not a `typeof window` branch: Start's compiler drops the `.server()`
-// half, and with it the `.server` import, from the client graph (see app/router.tsx).
+// half from the client graph (see app/router.tsx).
 const readOnServer = createIsomorphicFn()
   .server(
     async (
       template: string,
       params: Record<string, string> | undefined,
       url: string,
-    ): Promise<unknown> =>
-      (await import('@/lib/api/internal-dispatch.server')).readInternal(template, params, url),
+    ): Promise<unknown> => {
+      if (!loadInternalReader) {
+        throw new Error('route-query: no in-process reader is registered (app/router.tsx registers it in getRouter)');
+      }
+      return (await loadInternalReader())(template, params, url);
+    },
   )
   .client(async (): Promise<unknown> => {
     throw new Error('readOnServer called in the browser');

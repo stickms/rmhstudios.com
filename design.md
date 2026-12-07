@@ -2,6 +2,15 @@
 
 **Steel.**
 
+> **Direction, 2026-12-06 (owner).** "We've moved on from Steel": RMH Studios "is now a design forward company,
+> implementing a variety of boundary pushing design features". What follows describes the pages as they ship today and
+> what the gates in `lib/__tests__/` still check. It is the baseline the shipped pages share, no longer a ceiling. New
+> design work starts from [`docs/design-sources.md`](docs/design-sources.md) (section 8 below), and a feature that goes
+> past a rule below changes that rule's gate, and the rule's text, in the same commit, with the reason in the commit
+> message. Where this file
+> or the plan says "the plan wins", "only" or "never", it speaks of the shipped pages: it does not stop new work that
+> meets what SR3 asks.
+
 Steel is a flat, neutral page set in one typeface and divided by hairline rules. There are no cards, gradients, blurs or
 shadows on content. Polished chrome is the only material, and it appears in exactly three places: the navigation globe,
 the toggle thumb and the slider thumb. Content hangs on a thin vertical line, the spine. The result should read as a
@@ -156,3 +165,27 @@ page, so its Open Graph data is part of the page's design, not metadata to fill 
 
 `lib/__tests__/og-page-coverage.test.ts` holds this for every route the sitemap lists as public, with a backlog that
 only shrinks. The card system itself is documented in [`docs/open-graph.md`](docs/open-graph.md).
+
+## 8. Sources
+
+Design work starts from references and a shelf of assets, not a blank page.
+[`docs/design-sources.md`](docs/design-sources.md) holds both: the Awwwards MCP for finding and measuring the best work
+on the web, the reference galleries and open design systems, and the code, shader, icon, font, model, texture, sound
+and picture libraries, each with its licence and what may be done with it. It also states the rules, SR1 to SR7:
+
+- **Start from the shelf** (SR1). A redesign, a new page recipe, a new visual treatment or a new full-screen screen
+  names at least three references and what it takes from each.
+- **Look, do not copy** (SR2). Ideas and measurements leave a reference. Its markup, styles, script, pictures, fonts,
+  copy, models and shaders do not.
+- **Push the design** (SR3). The whole shelf (type, colour, motion, 3D, shaders, sound) is open to every page, not only
+  to games. What a feature owes is to the reader: keyboard and screen-reader use, a still path for reduced motion,
+  contrast, and a cost in bytes and frame time that is measured and stated.
+- **Everything taken has a record, and its licence decides its use** (SR4, SR5). The record beside the asset (`CREDITS.md`, or
+  the folder's existing record) names the source, author, licence and link, for the project's own and machine-made work
+  too. A non-commercial, share-alike, custom or
+  missing licence waits for the owner.
+- **Bring it in, and keep the shelf** (SR6, SR7). Assets are committed or published to the site's own asset channels and pass
+  through its pipelines, never hot-linked; a new source joins the shelf in the same commit.
+
+`lib/__tests__/design-sources.test.ts` holds the shelf's shape and fails a new asset folder under `public/` that has no
+record.

@@ -4,7 +4,7 @@
   // file here that imports outside this list fails with TS6307.
   //
   // The files stay where they are and keep their `@/lib/...` specifiers; this is a compile unit,
-  // not yet a package. Their tests are checked with the site project (tsconfig.site.json `files`),
+  // not yet a package. Their tests are checked with the tests project (tsconfig.tests.json),
   // because some of them import the site.
   "extends": "./tsconfig.json",
   "compilerOptions": {

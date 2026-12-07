@@ -1,6 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { z } from 'zod';
 import { defineHandler } from '@/lib/api/handler.server';
+import type { HouseRuleProposal } from '@features/gabriels-horn/engine/gabriels-horn.contract';
 import { proposeRuleAmendment } from '@/lib/ai/text.server';
 import {
   DEFAULT_HOUSE_RULES,
@@ -8,7 +9,6 @@ import {
   clampHouseRules,
   diffHouseRules,
   heuristicHouseRules,
-  type HouseRules,
 } from '@features/gabriels-horn/engine/house-rules';
 
 /**
@@ -53,13 +53,6 @@ const bodySchema = z.object({
   state: snapshotSchema.optional(),
 });
 
-export interface HouseRuleProposal {
-  rules: HouseRules;
-  changes: { key: string; from: string; to: string }[];
-  reasoning: string;
-  /** Which arm produced this — the model, or the deterministic balancer. */
-  source: 'ai' | 'fallback';
-}
 
 export const route = apiRoute('/api/gabriels-horn/house-rule', {
   POST: defineHandler(

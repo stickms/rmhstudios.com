@@ -185,4 +185,4 @@ export const laundryNet = {
 };
 
 /** Concurrent callers share one in-flight connect (see single-flight.ts). */
-export const connectLaundry = singleFlight(connectLaundryInner);
+export const connectLaundry: typeof connectLaundryInner = singleFlight(connectLaundryInner);
