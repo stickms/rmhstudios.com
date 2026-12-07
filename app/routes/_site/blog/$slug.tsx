@@ -202,8 +202,9 @@ function BlogPost() {
       description={post.description as string}
       backTo="/library"
       backLabel={t('back-to-logs', { defaultValue: 'Back to Logs' })}
-      // A post title is a sentence, not a page name — it has to wrap.
+      // A post title is a sentence, not a page name — it has to wrap, and it takes its direction from its own words.
       wrapTitle
+      userText
     >
       {bare ? (
         <>

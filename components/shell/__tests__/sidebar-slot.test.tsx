@@ -125,8 +125,10 @@ describe('the slot on the client', () => {
 describe('the current section (trackSections)', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it('is written on the sections’ root, so a row that mounts later is marked by the stylesheet', () => {
+  /** The observers stubbed, `:has()` supported or not; returns a fake root, its rail rows and the triggers. */
+  function setup(hasSupport: boolean) {
     let fire: (records: { target: unknown; isIntersecting: boolean }[]) => void = () => {};
+    let mutate: (() => void) | null = null;
     vi.stubGlobal(
       'IntersectionObserver',
       class {
@@ -137,10 +139,34 @@ describe('the current section (trackSections)', () => {
         disconnect() {}
       },
     );
+    vi.stubGlobal(
+      'MutationObserver',
+      class {
+        constructor(cb: () => void) {
+          mutate = cb;
+        }
+        observe() {}
+        disconnect() {
+          mutate = null;
+        }
+      },
+    );
+    vi.stubGlobal('CSS', { supports: () => hasSupport });
     vi.stubGlobal('innerHeight', 800);
     const games = { dataset: { hub: 'games' }, getBoundingClientRect: () => ({ top: -100 }) };
     const apps = { dataset: { hub: 'apps' }, getBoundingClientRect: () => ({ top: 300 }) };
-    const root = { dataset: {} as Record<string, string>, querySelectorAll: () => [games, apps] };
+    const rows: { dataset: Record<string, string> }[] = [{ dataset: { hub: 'games' } }, { dataset: { hub: 'apps' } }];
+    const root = {
+      dataset: {} as Record<string, string>,
+      querySelectorAll: () => [games, apps],
+      ownerDocument: { querySelectorAll: () => rows, body: {} },
+    };
+    return { root, rows, games, apps, fire: (r: Parameters<typeof fire>[0]) => fire(r), mutate: () => mutate?.() };
+  }
+  const marked = (rows: { dataset: Record<string, string> }[]) => rows.map((r) => 'current' in r.dataset);
+
+  it('is written on the sections’ root, so a row that mounts later is marked by the stylesheet', () => {
+    const { root, rows, games, apps, fire } = setup(true);
     const stop = trackSections(root as unknown as HTMLElement)!;
     fire([{ target: games, isIntersecting: true }]);
     expect(root.dataset.current).toBe('games');
@@ -149,8 +175,28 @@ describe('the current section (trackSections)', () => {
       { target: apps, isIntersecting: true },
     ]);
     expect(root.dataset.current).toBe('apps');
+    // With `:has()` the rows are left alone.
+    expect(marked(rows)).toEqual([false, false]);
     stop();
     expect(root.dataset.current).toBeUndefined();
+  });
+
+  it('without `:has()`, marks the rail’s rows themselves, including rows that mount after the mark', () => {
+    const { root, rows, games, apps, fire, mutate } = setup(false);
+    const stop = trackSections(root as unknown as HTMLElement)!;
+    fire([{ target: games, isIntersecting: true }]);
+    expect(marked(rows)).toEqual([true, false]);
+    // The sidebar's copy portals in after the first mark: its rows are marked when they mount.
+    rows.push({ dataset: { hub: 'games' } }, { dataset: { hub: 'apps' } });
+    mutate();
+    expect(marked(rows)).toEqual([true, false, true, false]);
+    fire([
+      { target: games, isIntersecting: false },
+      { target: apps, isIntersecting: true },
+    ]);
+    expect(marked(rows)).toEqual([false, true, false, true]);
+    stop();
+    expect(marked(rows)).toEqual([false, false, false, false]);
   });
 
   it('has a rule for every hub that marks its row from the root', () => {

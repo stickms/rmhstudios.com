@@ -238,16 +238,14 @@ export function CommunityColumn({
 
  return (
  <div className={arrival}>
- <header className="surface-chrome flex items-center gap-3 py-3">
- <Link
- to="/communities"
- className="text-site-text-muted hover:text-site-text"
- aria-label={t('back-to-communities', { defaultValue:'Back to communities'})}
- >
- <ArrowLeft className="h-5 w-5"/>
+ {/* The way back is a word, as on every page with somewhere to go back to (feed.css); the community's name is said
+ once, as the page's title, in the head below. */}
+ <div className="page-heading__meta py-3">
+ <Link to="/communities" className="page-heading__back">
+ <ArrowLeft aria-hidden />
+ <span>{t('back-to-communities', { defaultValue:'Back to communities'})}</span>
  </Link>
- <h1 dir="auto" className="t-heading truncate text-site-text">{community.name}</h1>
- </header>
+ </div>
 
  {/* The identity (icon, name, counts), what it is about, then one row of actions that wraps. The actions used to
  sit beside the name with shrink-0, so a moderator's six controls crushed the name into a column and ran over it. */}
@@ -260,7 +258,7 @@ export function CommunityColumn({
  {community.icon ||'👥'}
  </div>
  <div className="min-w-0 flex-1">
- <h2 dir="auto" className="t-title break-words text-site-text">{community.name}</h2>
+ <h1 dir="auto" className="t-title break-words text-site-text">{community.name}</h1>
  <div className="t-meta mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1">
  <span className="inline-flex items-center gap-1 whitespace-nowrap">
  <Users className="h-3.5 w-3.5" aria-hidden />

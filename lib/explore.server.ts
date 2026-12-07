@@ -7,6 +7,7 @@ import { getHiddenAuthorIds } from '@/lib/moderation.server';
 import { audienceWhereExact, communityVisibleWhere } from '@/lib/feed/audience.server';
 import { getMutedWords, applyMutedWords } from '@/lib/feed/timeline';
 import { cached } from '@/lib/cached.server';
+import { peopleOnlyUserWhere } from '@/lib/account/system-accounts';
 import type { FeedItem } from '@/lib/feed-types';
 
 export interface ExploreResult {
@@ -162,9 +163,10 @@ async function loadExploreBase(): Promise<ExploreBase> {
     }),
     // Popular real users; the per-viewer exclude (self/followed/hidden) is a
     // small filter applied after, so we cache a slightly larger pool than we
-    // ultimately show.
+    // ultimately show. "Real" leaves out the site's own accounts (the deleted-user
+    // owner, Question of the Day, RMH News) and every deleted account's tombstone.
     prisma.user.findMany({
-      where: { isBot: false },
+      where: { isBot: false, ...peopleOnlyUserWhere() },
       select: { ...userDisplaySelect, followerCount: true },
       orderBy: { followerCount: 'desc' },
       take: USER_POOL_TAKE,
