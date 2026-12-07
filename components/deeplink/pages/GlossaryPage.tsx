@@ -17,7 +17,9 @@ function useRunningHead(ids: readonly string[], letters: readonly string[]) {
   });
   useEffect(() => {
     const entries = ids.map((id) => document.getElementById(id)).filter((el): el is HTMLElement => el !== null);
-    const sections = letters.map((l) => document.getElementById(`letter-${l}`)).filter((el): el is HTMLElement => el !== null);
+    const sections = letters
+      .map((l) => document.getElementById(`letter-${l}`))
+      .filter((el): el is HTMLElement => el !== null);
     const visible = new Set<string>();
     let frame = 0;
     const flush = () => {
@@ -71,7 +73,8 @@ export function GlossaryPage() {
   // On a phone the current letter's tab stays in view as the reader scrolls.
   useEffect(() => {
     const el = strip.current?.querySelector<HTMLElement>('[aria-current="true"]');
-    if (el && strip.current && strip.current.scrollWidth > strip.current.clientWidth) strip.current.scrollTo({ left: el.offsetLeft - 60, behavior: 'smooth' });
+    if (el && strip.current && strip.current.scrollWidth > strip.current.clientWidth)
+      strip.current.scrollTo({ left: el.offsetLeft - 60, behavior: 'smooth' });
   }, [head.letter]);
 
   return (
@@ -84,7 +87,9 @@ export function GlossaryPage() {
         eyebrow={t('gl.eyebrow', { defaultValue: 'A dictionary of neural-interface engineering' })}
         lede={t('gl.lede', { defaultValue: 'The words this site uses, defined as narrowly as the methods need them.' })}
       >
-        <p className="gl-count dl-fig">{t('gl.count', { defaultValue: '{{n}} entries, {{l}} letters', n: terms.length, l: groups.length })}</p>
+        <p className="gl-count dl-fig" dir="auto">
+          {t('gl.count', { defaultValue: '{{n}} entries, {{l}} letters', n: terms.length, l: groups.length })}
+        </p>
       </TitleBand>
 
       <div className="gl-runhead" aria-hidden="true">
@@ -96,7 +101,12 @@ export function GlossaryPage() {
       <div className="gl-body">
         <div className="gl-entries" data-dl-leaf="vellum">
           {groups.map((g) => (
-            <section key={g.letter} id={`letter-${g.letter}`} className="gl-group" aria-labelledby={`letter-h-${g.letter}`}>
+            <section
+              key={g.letter}
+              id={`letter-${g.letter}`}
+              className="gl-group"
+              aria-labelledby={`letter-h-${g.letter}`}
+            >
               <h2 id={`letter-h-${g.letter}`} className="gl-letter" tabIndex={-1}>
                 {g.letter}
               </h2>
@@ -110,11 +120,13 @@ export function GlossaryPage() {
                         {term.def}
                         {refs.length ? (
                           <span className="gl-also">
-                            <span className="gl-also-label dl-sc">{t('gl.see-also', { defaultValue: 'See also' })}</span>{' '}
+                            <span className="gl-also-label dl-sc">
+                              {t('gl.see-also', { defaultValue: 'See also' })}
+                            </span>{' '}
                             {refs.map((r, i) => (
                               <span key={r.id}>
-                                {i ? ', ' : ''}
                                 <a href={`#${r.id}`}>{plain(r.term)}</a>
+                                {i < refs.length - 1 ? ',' : ''}
                               </span>
                             ))}
                           </span>
@@ -129,7 +141,12 @@ export function GlossaryPage() {
         </div>
 
         <nav className="gl-thumbs" aria-label={t('gl.thumbs', { defaultValue: 'Letters with entries' })}>
-          <button type="button" className="gl-arrow" onClick={() => strip.current?.scrollBy({ left: -240, behavior: 'smooth' })} aria-label={t('gl.prev-letters', { defaultValue: 'Earlier letters' })}>
+          <button
+            type="button"
+            className="gl-arrow"
+            onClick={() => strip.current?.scrollBy({ left: -240, behavior: 'smooth' })}
+            aria-label={t('gl.prev-letters', { defaultValue: 'Earlier letters' })}
+          >
             <span aria-hidden="true">‹</span>
           </button>
           <ol ref={strip} className="dl-scroller">
@@ -139,8 +156,16 @@ export function GlossaryPage() {
                   href={`#letter-${g.letter}`}
                   className="gl-tab"
                   aria-current={head.letter === g.letter ? 'true' : undefined}
-                  onClick={() => requestAnimationFrame(() => document.getElementById(`letter-h-${g.letter}`)?.focus({ preventScroll: true }))}
-                  aria-label={t('gl.tab-label', { defaultValue: 'Letter {{l}}, {{n}} entries', l: g.letter, n: g.terms.length })}
+                  onClick={() =>
+                    requestAnimationFrame(() =>
+                      document.getElementById(`letter-h-${g.letter}`)?.focus({ preventScroll: true }),
+                    )
+                  }
+                  aria-label={t('gl.tab-label', {
+                    defaultValue: 'Letter {{l}}, {{n}} entries',
+                    l: g.letter,
+                    n: g.terms.length,
+                  })}
                 >
                   <span className="gl-tab-letter">{g.letter}</span>
                   <span className="gl-tab-n">{g.terms.length}</span>
@@ -148,7 +173,12 @@ export function GlossaryPage() {
               </li>
             ))}
           </ol>
-          <button type="button" className="gl-arrow" onClick={() => strip.current?.scrollBy({ left: 240, behavior: 'smooth' })} aria-label={t('gl.next-letters', { defaultValue: 'Later letters' })}>
+          <button
+            type="button"
+            className="gl-arrow"
+            onClick={() => strip.current?.scrollBy({ left: 240, behavior: 'smooth' })}
+            aria-label={t('gl.next-letters', { defaultValue: 'Later letters' })}
+          >
             <span aria-hidden="true">›</span>
           </button>
         </nav>

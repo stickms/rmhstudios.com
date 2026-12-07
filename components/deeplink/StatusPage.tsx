@@ -15,7 +15,7 @@ import { DlLink } from './shared';
 
 const W = 640;
 const H = 420;
-const PAD = { l: 44, r: 16, t: 20, b: 40 };
+const PAD = { l: 16, r: 16, t: 20, b: 16 };
 
 interface Point {
   x: number;
@@ -43,34 +43,48 @@ function Scatter({ cut, label }: { cut?: boolean; label: string }) {
   const { t } = useTranslation('c-deeplink');
   const pts = useMemo(() => observations(), []);
   return (
-    <svg className="dl-scatter" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
-      <line className="dl-axis" x1={PAD.l} y1={H - PAD.b} x2={W - PAD.r} y2={H - PAD.b} />
-      <line className="dl-axis" x1={PAD.l} y1={PAD.t} x2={PAD.l} y2={H - PAD.b} />
-      <text x={PAD.l} y={H - 12}>{t('status.axis-x', { defaultValue: 'address' })}</text>
-      <text x={PAD.l + 6} y={PAD.t + 10}>{t('status.axis-y', { defaultValue: 'page' })}</text>
-      {pts.map((p, i) => {
-        if (i === MISSING) {
+    <figure className="dl-scatter-fig">
+      <svg className="dl-scatter" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
+        <line className="dl-axis" x1={PAD.l} y1={H - PAD.b} x2={W - PAD.r} y2={H - PAD.b} />
+        <line className="dl-axis" x1={PAD.l} y1={PAD.t} x2={PAD.l} y2={H - PAD.b} />
+        {pts.map((p, i) => {
+          if (i === MISSING) {
+            return (
+              <g key={i}>
+                <circle className="dl-missing" cx={p.x} cy={p.y} r={9} />
+              </g>
+            );
+          }
+          const len = p.e * 2;
           return (
             <g key={i}>
-              <circle className="dl-missing" cx={p.x} cy={p.y} r={9} />
-              <text className="dl-note" x={p.x + 14} y={p.y - 14}>
-                {cut ? t('status.note-error', { defaultValue: 'whisker cut' }) : t('status.note-missing', { defaultValue: 'n = 0' })}
-              </text>
+              <path
+                className="dl-whisker"
+                style={{ ['--len' as string]: len + 8 }}
+                d={`M${p.x} ${p.y - p.e}V${p.y + p.e}M${p.x - 3.5} ${p.y - p.e}h7M${p.x - 3.5} ${p.y + p.e}h7`}
+              />
+              <circle className="dl-dot" cx={p.x} cy={p.y} r={3} />
             </g>
           );
-        }
-        const len = p.e * 2;
-        return (
-          <g key={i}>
-            <path className="dl-whisker" style={{ ['--len' as string]: len + 8 }} d={`M${p.x} ${p.y - p.e}V${p.y + p.e}M${p.x - 3.5} ${p.y - p.e}h7M${p.x - 3.5} ${p.y + p.e}h7`} />
-            <circle className="dl-dot" cx={p.x} cy={p.y} r={3} />
-          </g>
-        );
-      })}
-      {cut ? (
-        <path className="dl-whisker dl-whisker-cut" d={`M${pts[MISSING]!.x} ${pts[MISSING]!.y - 22}V${pts[MISSING]!.y - 12}`} />
-      ) : null}
-    </svg>
+        })}
+        {cut ? (
+          <path
+            className="dl-whisker dl-whisker-cut"
+            d={`M${pts[MISSING]!.x} ${pts[MISSING]!.y - 22}V${pts[MISSING]!.y - 12}`}
+          />
+        ) : null}
+      </svg>
+      {/* The labels are HTML beside the plot, not SVG text, so they stay 14px however far the plot scales down. */}
+      <figcaption className="dl-scatter-cap" aria-hidden="true">
+        <span>{t('status.axis-y', { defaultValue: 'page' })} &uarr;</span>
+        <span>{t('status.axis-x', { defaultValue: 'address' })} &rarr;</span>
+        <span className="dl-scatter-note">
+          {cut
+            ? t('status.note-error', { defaultValue: 'whisker cut' })
+            : t('status.note-missing', { defaultValue: 'n = 0' })}
+        </span>
+      </figcaption>
+    </figure>
   );
 }
 
@@ -82,7 +96,9 @@ export function DeeplinkErrorPage({ error, reset }: { error: unknown; reset?: ()
   resetRef.current = reset;
 
   const retry = useCallback(() => {
-    void orFallback(() => router.invalidate(), undefined, { source: 'deeplink:retry' }).then(() => resetRef.current?.());
+    void orFallback(() => router.invalidate(), undefined, { source: 'deeplink:retry' }).then(() =>
+      resetRef.current?.(),
+    );
   }, [router]);
 
   useEffect(() => {
@@ -97,18 +113,30 @@ export function DeeplinkErrorPage({ error, reset }: { error: unknown; reset?: ()
   return (
     <section className="dl-status" role="alert">
       <div className="dl-status-copy">
-        <h1 className="dl-status-title">{t('status.error.title-plot', { defaultValue: 'The page failed to load.' })}</h1>
+        <h1 className="dl-status-title">
+          {t('status.error.title-plot', { defaultValue: 'The page failed to load.' })}
+        </h1>
         <p className="dl-status-line">
-          {t('status.error.line-plot', { defaultValue: 'One whisker is cut: something went wrong on our side. Try again, or go back to the front page.' })}
+          {t('status.error.line-plot', {
+            defaultValue:
+              'One whisker is cut: something went wrong on our side. Try again, or go back to the front page.',
+          })}
         </p>
         <button ref={retryBtn} type="button" className="dl-btn dl-btn-gilt dl-status-retry" onClick={retry}>
           {t('status.error.retry', { defaultValue: 'Try again' })}
         </button>
         <div className="dl-status-links">
-          <DlLink to="/deeplink" className="dl-btn">{t('status.home', { defaultValue: 'Front page' })}</DlLink>
+          <DlLink to="/deeplink" className="dl-btn">
+            {t('status.home', { defaultValue: 'Front page' })}
+          </DlLink>
         </div>
       </div>
-      <Scatter cut label={t('status.error.plot-alt', { defaultValue: 'A scatter plot of forty observations with error bars; one error bar is cut short.' })} />
+      <Scatter
+        cut
+        label={t('status.error.plot-alt', {
+          defaultValue: 'A scatter plot of forty observations with error bars; one error bar is cut short.',
+        })}
+      />
     </section>
   );
 }
@@ -118,17 +146,33 @@ export function DeeplinkNotFoundPage() {
   return (
     <section className="dl-status">
       <div className="dl-status-copy">
-        <h1 className="dl-status-title">{t('status.not-found.title-plot', { defaultValue: 'No data at this address.' })}</h1>
+        <h1 className="dl-status-title">
+          {t('status.not-found.title-plot', { defaultValue: 'No data at this address.' })}
+        </h1>
         <p className="dl-status-line">
-          {t('status.not-found.line-plot', { defaultValue: 'The point is missing from the plot. The page may have moved when the site was rebuilt; the index lists every page.' })}
+          {t('status.not-found.line-plot', {
+            defaultValue:
+              'The point is missing from the plot. The page may have moved when the site was rebuilt; the index lists every page.',
+          })}
         </p>
         <div className="dl-status-links">
-          <DlLink to="/deeplink" className="dl-btn">{t('status.home', { defaultValue: 'Front page' })}</DlLink>
-          <DlLink to="/deeplink/atlas" className="dl-btn">{t('nav.atlas', { defaultValue: 'Atlas' })}</DlLink>
-          <DlLink to="/deeplink/capabilities" className="dl-btn">{t('nav.capabilities', { defaultValue: 'Capabilities' })}</DlLink>
+          <DlLink to="/deeplink" className="dl-btn">
+            {t('status.home', { defaultValue: 'Front page' })}
+          </DlLink>
+          <DlLink to="/deeplink/atlas" className="dl-btn">
+            {t('nav.atlas', { defaultValue: 'Atlas' })}
+          </DlLink>
+          <DlLink to="/deeplink/capabilities" className="dl-btn">
+            {t('nav.capabilities', { defaultValue: 'Capabilities' })}
+          </DlLink>
         </div>
       </div>
-      <Scatter label={t('status.not-found.plot-alt', { defaultValue: 'A scatter plot of forty observations with error bars; one observation is absent, drawn as a dashed circle.' })} />
+      <Scatter
+        label={t('status.not-found.plot-alt', {
+          defaultValue:
+            'A scatter plot of forty observations with error bars; one observation is absent, drawn as a dashed circle.',
+        })}
+      />
     </section>
   );
 }

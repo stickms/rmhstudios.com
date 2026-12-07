@@ -10,6 +10,9 @@ files, so this decodes the installed package's latin subset and pins one static
 instance per weight. The output is committed to public/fonts/og/ so OG rendering
 has no network dependency and no build-time step.
 
+IM Fell English 400 roman and italic, for the RMH Deeplink cards (lib/og/deeplink-card.server.tsx), are the
+Fontsource WOFF2 files re-wrapped as TTF with no change to the outlines or the name (OFL Reserved Font Name).
+
 Run (needs `pip install fonttools brotli`):  python3 scripts/gen-og-fonts.py
 """
 from pathlib import Path
@@ -36,3 +39,12 @@ for pkg, stem, weights in JOBS:
         dest = OUT / f"{stem}-{w}.ttf"
         inst.save(dest)
         print(dest.relative_to(ROOT), dest.stat().st_size)
+
+# IM Fell English: decode only, never subset or rename.
+FELL = ROOT / "app" / "fonts" / "vendor" / "@fontsource" / "im-fell-english" / "files"
+for style, dest_name in (("normal", "ImFellEnglish-400.ttf"), ("italic", "ImFellEnglish-400-italic.ttf")):
+    font = TTFont(FELL / f"im-fell-english-latin-400-{style}.woff2")
+    font.flavor = None
+    dest = OUT / dest_name
+    font.save(dest)
+    print(dest.relative_to(ROOT), dest.stat().st_size)

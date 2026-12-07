@@ -1,11 +1,12 @@
 /* /deeplink/charter: the illuminated leaf. A vellum column on the lapis, its border a lapis-2 band carrying a found gilt vine
-   (Geneva Latini, Cleveland, CC0) with the found rosette at the corners (Bedford Hours, CC0), the outer edge flat gilt.
+   (Geneva Latini, Cleveland, CC0) on all four sides with a gilt boss at each corner, the outer edge flat gilt.
    Ratios on vellum: ink #2b1e10 13.04; ink-soft #5b4731 7.07; carmine #b3263a 5.19 (rubrics). Numerals: foil on lapis-1,
    large text (over 24px), darkest texel #b8913e 4.6 on #0b1640; the flat gilt outline copy is 8.97. The leaf is one column
    of 1100px at most; the band is 24px at 1280 and 12px at 390 (the canon's 1/12 would be 32px there, too heavy). */
 
 .dl-root[data-dl-page='charter'] { --pg-accent: #b3263a; --ch-band: 24px; }
-@media (max-width: 599px) { .dl-root[data-dl-page='charter'] { --ch-band: 12px; } }
+@media (max-width: 599px) { .dl-root[data-dl-page='charter'] { --ch-band: 14px; } }
+@media (max-width: 360px) { .ch-num > span { font-size: 80px; } }
 
 .ch { position: relative; padding-block-end: clamp(48px, 8vw, 112px); }
 .ch-cartouche { padding-block-end: 28px; }
@@ -20,27 +21,35 @@
 .ch-tick[data-on='true'] { background: var(--dl-gilt); }
 .ch-tick[data-current='true'] { inline-size: 22px; block-size: 3px; background: var(--dl-gilt-hi); }
 
-/* The leaf */
+/* The leaf: the band runs on all four sides. The side vines run down as cut; the top and bottom ones are the same strip
+   turned a quarter (an element as long as the leaf is wide, rotated about its foot). The four corners are plain gilt
+   bosses inside the band, one lozenge each: the found rosette is a ragged disc below 48px, so it is not used here. */
 .ch-leaf {
+  --ch-pad: clamp(14px, 4vw, 64px);
   position: relative; inline-size: min(1100px, calc(100% - 2 * var(--dl-pad)));
-  margin-inline: auto; padding-inline: clamp(14px, 4vw, 64px);
+  margin-inline: auto; padding-inline: var(--ch-pad); container-type: inline-size;
   border: var(--ch-band) solid var(--dl-lapis-2); background-clip: padding-box; box-shadow: 0 0 0 1px var(--dl-gilt);
 }
 .dl-root .ch-vine { position: absolute; inset-block: 0; inline-size: var(--ch-band); inset-inline-start: calc(var(--ch-band) * -1); mask-repeat: repeat-y; mask-size: 100% auto; mask-position: center top; -webkit-mask-repeat: repeat-y; -webkit-mask-size: 100% auto; }
 .dl-root .ch-vine-end { inset-inline-start: auto; inset-inline-end: calc(var(--ch-band) * -1); transform: scaleX(-1); }
-.dl-root .ch-rosette { position: absolute; inset-block-start: calc(var(--ch-band) * -1 - 6px); inset-inline-start: calc(var(--ch-band) * -1 - 6px); inline-size: 36px; block-size: 36px; z-index: 2; }
-.dl-root .ch-rosette-end { inset-inline-start: auto; inset-inline-end: calc(var(--ch-band) * -1 - 6px); }
-.ch-leaf::after { content: ''; position: absolute; inset-inline-start: calc(var(--ch-band) * -1 - 6px); inset-block-end: calc(var(--ch-band) * -1 - 6px); inline-size: 36px; block-size: 36px; background: var(--dl-gilt); mask: url('/deeplink/rosette-bedford.webp') center / contain no-repeat; -webkit-mask: url('/deeplink/rosette-bedford.webp') center / contain no-repeat; }
+.dl-root .ch-vine-top, .dl-root .ch-vine-bottom { inset: 0 auto auto 0; block-size: calc(100cqw + 2 * var(--ch-pad)); transform-origin: 0 0; transform: rotate(-90deg); }
+.dl-root .ch-vine-bottom { inset-block-start: calc(100% + var(--ch-band)); }
+.ch-boss { position: absolute; inline-size: var(--ch-band); block-size: var(--ch-band); background: var(--dl-lapis-0); border: 1px solid var(--dl-gilt); z-index: 2; pointer-events: none; }
+.ch-boss::after { content: ''; position: absolute; inset: 2px; background: var(--dl-gilt); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.ch-boss-ts { inset-block-start: calc(var(--ch-band) * -1); inset-inline-start: calc(var(--ch-band) * -1); }
+.ch-boss-te { inset-block-start: calc(var(--ch-band) * -1); inset-inline-end: calc(var(--ch-band) * -1); }
+.ch-boss-bs { inset-block-end: calc(var(--ch-band) * -1); inset-inline-start: calc(var(--ch-band) * -1); }
+.ch-boss-be { inset-block-end: calc(var(--ch-band) * -1); inset-inline-end: calc(var(--ch-band) * -1); }
 
 .ch-band { display: grid; align-items: center; gap: clamp(16px, 3vw, 40px); padding-block: clamp(32px, 6vw, 72px); border-block-start: 1px solid var(--dl-gilt-lo); }
 .ch-open { border-block-start: 0; }
-.ch-articles > .ch-band { min-block-size: min(70svh, 560px); }
+/* A band is the numeral field and its sentence, with room to breathe: no minimum height (nine one-line bands made a long blank scroll). */
+.ch-articles > .ch-band { padding-block: clamp(20px, 3.4vw, 44px); }
 @media (min-width: 900px) { .ch-articles > .ch-band { grid-template-columns: minmax(0, 35%) minmax(0, 1fr); } }
-@media (max-height: 600px) { .ch-articles > .ch-band { min-block-size: 0; } }
 
 /* Numerals: on their own lapis-1 field; flat gilt outline below, foil fill wiped over it. The resting state is filled. */
-.ch-num { position: relative; display: grid; place-items: center; min-block-size: clamp(150px, 22vw, 250px); background: var(--dl-lapis-1); border: 1px solid var(--dl-gilt-lo); user-select: none; overflow: clip; min-inline-size: 0; }
-.ch-num > span { grid-area: 1 / 1; font-family: var(--dl-fell); font-size: clamp(88px, 17vw, 200px); line-height: 1; padding-block: 0.08em; letter-spacing: 0; }
+.ch-num { position: relative; display: grid; place-items: center; min-block-size: clamp(132px, 20vw, 230px); background: var(--dl-lapis-1); border: 1px solid var(--dl-gilt-lo); user-select: none; overflow: clip; min-inline-size: 0; }
+.ch-num > span { grid-area: 1 / 1; font-family: var(--dl-fell); font-size: clamp(96px, 17vw, 200px); line-height: 1; padding-block: 0.08em; letter-spacing: 0; }
 .dl-root:lang(ar) .ch-num > span { font-family: var(--dl-serif); }
 .ch-num-o { color: transparent; -webkit-text-stroke: 1.5px var(--dl-gilt); }
 .dl-root .ch-num-f { clip-path: inset(0); transition: clip-path 600ms var(--dl-ease-draw); }

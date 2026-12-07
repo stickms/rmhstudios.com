@@ -253,6 +253,11 @@
 .dl-root .dl-menu[hidden] { display: none; }
 .dl-root .dl-menu-astro { position: absolute; inset-inline-start: 50%; inset-block-start: calc(var(--dl-bar-h) + 24px); inline-size: min(560px, 90vw); translate: -50% 0; opacity: 0.28; z-index: 0; }
 .dl-root:dir(rtl) .dl-menu-astro { translate: 50% 0; }
+/* On a phone the instrument is a 150px object above the list, not a layer behind the rows. */
+@media (max-width: 899px) {
+  .dl-root .dl-menu-astro { inline-size: 150px; opacity: 0.7; inset-block-start: calc(var(--dl-bar-h) + 12px); }
+  .dl-root .dl-menu-inner { padding-block-start: calc(var(--dl-bar-h) + env(safe-area-inset-top,0px) + 176px); }
+}
 .dl-root .dl-menu-inner {
   position: relative; z-index: 1; max-width: 1100px; margin-inline: auto;
   padding: calc(var(--dl-bar-h) + env(safe-area-inset-top,0px) + 24px) var(--dl-pad) calc(40px + env(safe-area-inset-bottom,0px));
@@ -322,8 +327,10 @@
 .dl-root .dl-scatter .dl-dot { fill: currentColor; }
 .dl-root .dl-scatter .dl-missing { fill: none; stroke: var(--dl-gilt-hi); stroke-width: 1.5; stroke-dasharray: 4 4; }
 .dl-root .dl-scatter .dl-axis { stroke: var(--dl-gilt-lo); stroke-width: 1; }
-.dl-root .dl-scatter text { font-family: var(--dl-serif); font-size: 12px; fill: var(--dl-text-soft); }
-.dl-root .dl-scatter .dl-note { fill: var(--dl-gilt-hi); font-size: 13px; }
+.dl-root .dl-scatter-fig { display: grid; gap: 8px; min-inline-size: 0; }
+.dl-root .dl-scatter-cap { display: flex; flex-wrap: wrap; gap: 4px 20px; font-family: var(--dl-serif); font-size: 15px; color: var(--dl-text-soft); }
+.dl-root .dl-scatter-note { margin-inline-start: auto; color: var(--dl-gilt-hi); }
+.dl-root .dl-scatter-note::before { content: ''; display: inline-block; inline-size: 12px; block-size: 12px; margin-inline-end: 8px; border: 1.5px dashed var(--dl-gilt-hi); border-radius: 50%; vertical-align: -1px; }
 @keyframes dl-draw { from { stroke-dashoffset: var(--len, 40); } to { stroke-dashoffset: 0; } }
 
 /* Text at 200%: nothing is a fixed-height box. */

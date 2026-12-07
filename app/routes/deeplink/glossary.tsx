@@ -6,7 +6,7 @@ import { buildCanonical, buildMeta, ogCardPath } from '@/lib/seo';
 
 const PATH = '/deeplink/glossary';
 
-// A printed dictionary: Brygada 1918 for the headwords, linked here so no other page loads it.
+// A thumb-tabbed lexicon on the lapis thread; its sheet is linked here so no other page loads it.
 export const Route = createFileRoute('/deeplink/glossary')({
   head: () => ({
     meta: buildMeta({

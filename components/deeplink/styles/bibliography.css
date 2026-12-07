@@ -19,25 +19,22 @@
 /* The year strip: gilt bars on the marble. */
 .bb-strip { position: relative; padding-block-end: 30px; }
 .bb-bars { direction: ltr; display: flex; align-items: stretch; block-size: 56px; border-block-end: 1px solid var(--dl-gilt); }
-.bb-year { position: relative; flex: 1 1 0; min-inline-size: 0; padding: 0; margin: 0; border: 0; background: transparent; cursor: pointer; display: flex; align-items: flex-end; justify-content: center; }
-.bb-year:hover { background: rgb(5 11 36 / 0.4); }
-.dl-root .bb-year:focus-visible { outline: 2px solid var(--dl-gilt-hi); outline-offset: 1px; z-index: 2; }
+.bb-year { position: relative; flex: 1 1 0; min-inline-size: 0; display: flex; align-items: flex-end; justify-content: center; }
 .bb-bar { position: absolute; inset-block-end: 0; inline-size: max(60%, 2px); background: var(--dl-gilt); min-block-size: 0; }
 .bb-bars:has(.bb-bar-topic) .bb-bar-all { background: var(--dl-gilt-lo); }
 .bb-year[data-selected='true'] .bb-bar-all, .bb-year[data-selected='true'] .bb-bar-topic { background: var(--pg-accent); outline: 1px solid var(--dl-gilt-hi); }
 .bb-year[data-selected='true']::after { content: ''; position: absolute; inset-inline: 0; inset-block-end: -5px; block-size: 3px; background: var(--dl-gilt-hi); }
-.bb-axis { direction: ltr; position: absolute; inset-inline: var(--dl-pad); inset-block-end: 4px; block-size: 18px; font-family: var(--dl-mono); font-size: 11px; color: var(--dl-text-soft); }
+.bb-axis { direction: ltr; position: absolute; inset-inline: var(--dl-pad); inset-block-end: 4px; block-size: 18px; font-family: var(--dl-mono); font-size: 12px; color: var(--dl-text-soft); }
 .bb-tick { position: absolute; inset-block-start: 0; padding-inline-start: 4px; border-inline-start: 1px solid var(--dl-gilt); line-height: 18px; font-variant-numeric: tabular-nums; }
-@media (max-width: 899px), (pointer: coarse) { .bb-year { pointer-events: none; } }
 
 /* Filters */
 .bb-instrument { padding-block: 16px 12px; display: grid; gap: 12px; }
-.dl-root .bb-filter-toggle { justify-self: start; min-inline-size: 120px; }
+.dl-root .dl-btn.bb-filter-toggle { justify-self: start; min-inline-size: 120px; }
 .bb-filter-toggle[aria-expanded='true'] { background: var(--dl-gilt); color: var(--dl-lapis-0); }
 .bb-controls { display: none; gap: 12px 24px; }
 .bb-controls[data-open='true'] { display: grid; }
 @media (min-width: 900px) {
-  .dl-root .bb-filter-toggle { display: none; }
+  .dl-root .dl-btn.bb-filter-toggle { display: none; }
   .bb-controls { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 300px); grid-template-areas: 'dec search' 'top top'; align-items: start; gap: 16px 24px; }
   .bb-decades { grid-area: dec; }
   .bb-search { grid-area: search; }
@@ -68,14 +65,15 @@
 @media (min-width: 900px) { .bb-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 .bb-row:target { background: rgb(19 35 94 / 0.7); box-shadow: -8px 0 0 rgb(19 35 94 / 0.7), 8px 0 0 rgb(19 35 94 / 0.7); }
 .bb-ref { font-size: 18px; line-height: 1.45; border-inline-start: 4px solid var(--dl-gilt); padding-inline-start: 12px; text-wrap: pretty; overflow-wrap: anywhere; }
-.bb-tag { display: block; font-size: 15px; color: var(--dl-gilt); margin-block-end: 2px; }
 .bb-authors { font-variant-caps: all-small-caps; font-feature-settings: 'smcp', 'c2sc'; font-synthesis-small-caps: none; letter-spacing: 0.06em; font-weight: 500; }
 .dl-root:lang(ar) .bb-authors { font-variant-caps: normal; letter-spacing: 0; }
 .bb-year-n { font-variant-numeric: oldstyle-nums; }
 .bb-work { font-style: italic; color: var(--dl-gilt-hi); }
 .bb-venue { font-style: normal; }
 .bb-note { font-size: 17px; line-height: 1.45; color: var(--dl-text-soft); display: grid; gap: 4px; align-content: start; }
-.bb-cited { font-size: 16px; }
+.bb-cited { font-size: 16px; display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.5em; }
+.bb-cited > span:not(.bb-cited-label) { display: inline-flex; align-items: center; }
+.dl-root .bb-cited a { display: inline-flex; align-items: center; min-block-size: 44px; min-inline-size: 44px; }
 .bb-cited-label { font-variant-caps: all-small-caps; font-feature-settings: 'smcp', 'c2sc'; letter-spacing: 0.08em; font-weight: 600; color: var(--dl-text); }
 .dl-root .bb-cited a { color: #d0a8ff; text-decoration: underline; text-underline-offset: 3px; }
 .bb-empty { padding-block: 48px; font-style: italic; font-size: 20px; }

@@ -42,7 +42,24 @@ function Projection({
   return (
     <figure className="at-proj" data-view={view} style={{ '--w': g.w, '--h': g.h } as CSSProperties}>
       <div className="at-frame">
-        <div className="at-ink" style={{ maskImage: `url(${g.src})`, WebkitMaskImage: `url(${g.src})`, blockSize: `${(g.imgH / g.h) * 100}%` }} role="img" aria-label={view === 'lateral' ? t('atlas.alt-lateral', { defaultValue: 'Engraving of the left cerebral hemisphere seen from the side, front to the left' }) : t('atlas.alt-medial', { defaultValue: 'Engraving of the left cerebral hemisphere seen from the middle, front to the left' })} />
+        <div
+          className="at-ink"
+          style={{
+            maskImage: `url(${g.src})`,
+            WebkitMaskImage: `url(${g.src})`,
+            blockSize: `${(g.imgH / g.h) * 100}%`,
+          }}
+          role="img"
+          aria-label={
+            view === 'lateral'
+              ? t('atlas.alt-lateral', {
+                  defaultValue: 'Engraving of the left cerebral hemisphere seen from the side, front to the left',
+                })
+              : t('atlas.alt-medial', {
+                  defaultValue: 'Engraving of the left cerebral hemisphere seen from the middle, front to the left',
+                })
+          }
+        />
         <svg className="at-marks" viewBox={`0 0 ${g.w} ${g.h}`} aria-hidden="true" focusable="false">
           {here.map((r) => {
             const m = REGION_MARKS[r.id];
@@ -66,7 +83,14 @@ function Projection({
           const n = REGION_IDS.indexOf(r.id) + 1;
           const on = active === r.id;
           return (
-            <div key={r.id} className="at-sounding" data-side={m.side} data-on={on || undefined} data-dim={(active !== null && !on) || undefined} style={{ left: `${(m.x / g.w) * 100}%`, top: `${(m.y / g.h) * 100}%`, '--i': n } as CSSProperties}>
+            <div
+              key={r.id}
+              className="at-sounding"
+              data-side={m.side}
+              data-on={on || undefined}
+              data-dim={(active !== null && !on) || undefined}
+              style={{ left: `${(m.x / g.w) * 100}%`, top: `${(m.y / g.h) * 100}%`, '--i': n } as CSSProperties}
+            >
               <DlLink
                 to={`/deeplink/atlas/${r.id}`}
                 className="at-pin"
@@ -122,7 +146,8 @@ export function AtlasPage() {
     return () => mq.removeEventListener('change', on);
   }, []);
   const effective = asked ?? (phone ? 'list' : 'chart');
-  const choose = (v: 'chart' | 'list') => void navigate({ to: '/deeplink/atlas', search: { view: v }, replace: true, resetScroll: false });
+  const choose = (v: 'chart' | 'list') =>
+    void navigate({ to: '/deeplink/atlas', search: { view: v }, replace: true, resetScroll: false });
   const deepWord = t('atlas.deep', { defaultValue: 'deep' });
   const absentWord = t('atlas.absent', { defaultValue: 'not shown in this view' });
   return (
@@ -138,53 +163,79 @@ export function AtlasPage() {
         })}
       >
         <div className="at-toggle" role="group" aria-label={t('atlas.view-label', { defaultValue: 'View' })}>
-          <button type="button" className="at-toggle-btn" aria-pressed={effective === 'chart'} onClick={() => choose('chart')}>
+          <button
+            type="button"
+            className="at-toggle-btn"
+            aria-pressed={effective === 'chart'}
+            onClick={() => choose('chart')}
+          >
             {t('atlas.view-chart', { defaultValue: 'Chart' })}
           </button>
-          <button type="button" className="at-toggle-btn" aria-pressed={effective === 'list'} onClick={() => choose('list')}>
+          <button
+            type="button"
+            className="at-toggle-btn"
+            aria-pressed={effective === 'list'}
+            onClick={() => choose('list')}
+          >
             {t('atlas.view-list', { defaultValue: 'List' })}
           </button>
         </div>
       </TitleBand>
 
       <div className="at-sheet">
-        <div className="at-chart"><span className="at-ring" aria-hidden="true" />
+        <div className="at-chart">
+          <span className="at-ring" aria-hidden="true" />
           <div className="at-tabs" role="group" aria-label={t('atlas.views', { defaultValue: 'Projection' })}>
             {VIEWS.map((v) => (
               <button key={v} type="button" className="at-tab" aria-pressed={view === v} onClick={() => setView(v)}>
-                {v === 'lateral' ? t('atlas.tab-lateral', { defaultValue: 'Lateral' }) : t('atlas.tab-medial', { defaultValue: 'Medial' })}
+                {v === 'lateral'
+                  ? t('atlas.tab-lateral', { defaultValue: 'Lateral' })
+                  : t('atlas.tab-medial', { defaultValue: 'Medial' })}
               </button>
             ))}
           </div>
           <div className="at-projs">
             {VIEWS.map((v) => (
-              <Projection key={v} view={v} regions={regions} active={active} setActive={setActive} deepWord={deepWord} absentWord={absentWord} />
+              <Projection
+                key={v}
+                view={v}
+                regions={regions}
+                active={active}
+                setActive={setActive}
+                deepWord={deepWord}
+                absentWord={absentWord}
+              />
             ))}
-            <div className="at-aside">
-              <h3 className="at-key-h">{t('atlas.key-title', { defaultValue: 'Signs used' })}</h3>
-              <ul className="at-key">
-                <li>
-                  <span className="at-disc at-key-disc" aria-hidden="true">
-                    1
-                  </span>
-                  {t('atlas.key-pin', { defaultValue: 'A region with its own plate; the number is the plate’s' })}
-                </li>
-                <li>
-                  <svg viewBox="0 0 34 16" width="34" height="16" aria-hidden="true" focusable="false">
-                    <ellipse cx="17" cy="8" rx="15" ry="6" className="at-outline" data-on="" />
-                  </svg>
-                  {t('atlas.key-outline', { defaultValue: 'Its approximate extent, outlined when you point at it' })}
-                </li>
-                <li>
-                  <svg viewBox="0 0 34 16" width="34" height="16" aria-hidden="true" focusable="false">
-                    <ellipse cx="17" cy="8" rx="15" ry="6" className="at-outline" data-deep="" data-on="" />
-                  </svg>
-                  {t('atlas.key-deep', { defaultValue: 'A deep structure, or one the plate does not draw' })}
-                </li>
-              </ul>
-              <p className="at-grid-note">{t('atlas.grid-note', { defaultValue: 'Orientation grid, 10 mm squares by an approximate scale. Not stereotaxic.' })}</p>
-            </div>
           </div>
+        </div>
+        <div className="at-aside">
+          <h3 className="at-key-h">{t('atlas.key-title', { defaultValue: 'Signs used' })}</h3>
+          <ul className="at-key">
+            <li>
+              <span className="at-disc at-key-disc" aria-hidden="true">
+                1
+              </span>
+              {t('atlas.key-pin', { defaultValue: 'A region with its own plate; the number is the plate’s' })}
+            </li>
+            <li>
+              <svg viewBox="0 0 34 16" width="34" height="16" aria-hidden="true" focusable="false">
+                <ellipse cx="17" cy="8" rx="15" ry="6" className="at-outline" data-on="" />
+              </svg>
+              {t('atlas.key-outline', { defaultValue: 'Its approximate extent, outlined when you point at it' })}
+            </li>
+            <li>
+              <svg viewBox="0 0 34 16" width="34" height="16" aria-hidden="true" focusable="false">
+                <ellipse cx="17" cy="8" rx="15" ry="6" className="at-outline" data-deep="" data-on="" />
+              </svg>
+              {t('atlas.key-deep', { defaultValue: 'A deep structure, or one the plate does not draw' })}
+            </li>
+          </ul>
+          <p className="at-grid-note">
+            {t('atlas.ring-note', {
+              defaultValue:
+                'The ring is Cellarius’ planisphere, a frame for orientation, not a coordinate system. Not stereotaxic.',
+            })}
+          </p>
         </div>
 
         <nav className="at-legend" aria-label={t('atlas.legend', { defaultValue: 'The eight plates' })}>

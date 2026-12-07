@@ -24,7 +24,13 @@
 
 /* The sheet: the chart, the legend column beside it. */
 .at-sheet { display: grid; gap: clamp(20px, 3vw, 40px); }
-@media (min-width: 1000px) { .at-sheet { grid-template-columns: minmax(0, 9fr) minmax(0, 3fr); align-items: start; } }
+@media (min-width: 1000px) {
+  .at-sheet { grid-template-columns: minmax(0, 9fr) minmax(0, 3fr); align-items: start; }
+  .at-chart { grid-column: 1; grid-row: 1; }
+  .at-aside { grid-column: 1; grid-row: 2; }
+  .at-legend { grid-column: 2; grid-row: 1 / span 2; }
+  [data-dl-page='atlas'][data-mode='list'] .at-legend { grid-column: 1; grid-row: auto; }
+}
 .at-chart { position: relative; isolation: isolate; border: 1px solid var(--dl-gilt-lo); padding: 10px; min-inline-size: 0; }
 .at-ring { position: absolute; z-index: -1; inset-block: 0; inset-inline-start: 50%; translate: -50% 0; aspect-ratio: 1; block-size: 100%; max-inline-size: 100%; background: var(--dl-gilt); opacity: 0.35; mask: url('/deeplink/chart-braheum-1400.webp') center / contain no-repeat; -webkit-mask: url('/deeplink/chart-braheum-1400.webp') center / contain no-repeat; }
 .dl-root:dir(rtl) .at-ring { translate: 50% 0; }
@@ -33,7 +39,6 @@
   .at-projs { grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: start; }
   .at-proj[data-view='lateral'] { grid-column: 1 / -1; }
   .at-proj[data-view='medial'] { grid-column: 1 / span 6; }
-  .at-aside { grid-column: 8 / -1; }
 }
 .at-proj { position: relative; margin: 0; display: grid; gap: 8px; min-inline-size: 0; }
 .at-frame { position: relative; aspect-ratio: var(--w) / var(--h); }
@@ -44,16 +49,19 @@
 .at-outline[data-deep] { stroke-dasharray: 5 4; }
 .at-outline[data-on] { fill: rgb(156 192 255 / 0.16); stroke-opacity: 1; stroke-width: 2.4; }
 .at-cap { font-style: italic; font-size: 16px; color: var(--dl-text-soft); }
-.at-aside { display: grid; gap: 10px; align-content: end; align-self: end; border: 1px solid var(--dl-gilt-lo); padding: 14px 16px; background: rgb(5 11 36 / 0.7); }
+.at-aside { display: grid; gap: 10px; align-content: start; border: 1px solid var(--dl-gilt-lo); padding: 14px 16px; background: rgb(5 11 36 / 0.7); }
+@media (min-width: 800px) { .at-aside { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 28px; } .at-aside > .at-key-h, .at-aside > .at-grid-note { grid-column: 1 / -1; } .at-aside .at-key { display: contents; } }
+[data-dl-page='atlas'][data-mode='list'] .at-aside { display: none; }
+@media (max-width: 599px) { [data-dl-page='atlas'] .at[data-mode='auto'] .at-aside { display: none; } }
 .at-key-h { font-size: 15px; font-weight: 500; font-variant-caps: all-small-caps; font-feature-settings: 'smcp', 'c2sc'; letter-spacing: 0.1em; color: var(--dl-gilt); }
 .at-key { display: grid; gap: 8px; }
 .at-key li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; align-items: center; font-style: italic; font-size: 16px; line-height: 1.25; color: var(--dl-text); }
 .at-key-disc { justify-self: center; }
 .at-key .at-outline { stroke-opacity: 1; stroke-width: 1.6; }
-.at-grid-note { font-style: italic; font-size: 15px; color: var(--dl-text-soft); max-inline-size: 30ch; }
+.at-grid-note { font-style: italic; font-size: 15px; color: var(--dl-text-soft); max-inline-size: 60ch; }
 .at-scale { position: absolute; inset-inline-start: 0; inset-block-end: -6px; inline-size: 150px; block-size: auto; overflow: visible; }
 .at-scale path { stroke: var(--dl-gilt); stroke-width: 1.4; fill: none; }
-.at-scale text { font-family: var(--dl-serif); font-size: 11px; fill: var(--dl-text-soft); }
+.at-scale text { font-family: var(--dl-serif); font-size: 12px; fill: var(--dl-text-soft); }
 
 /* A star: eight points, 24px to see, 44px to touch. The numeral is lapis-0 on azurite. */
 .at-sounding { position: absolute; translate: -50% -50%; display: grid; place-items: center; inline-size: 44px; block-size: 44px; z-index: 2; transition: opacity 160ms; }

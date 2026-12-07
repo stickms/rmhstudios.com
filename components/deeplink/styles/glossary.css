@@ -50,7 +50,9 @@
 .gl-head { font-family: var(--dl-fell); font-weight: 400; font-size: 22px; line-height: 1.2; text-wrap: balance; color: var(--dl-ink); overflow-wrap: anywhere; }
 .dl-root:lang(ar) .gl-head { font-family: var(--dl-serif); font-weight: 600; }
 .gl-def { font-size: 18px; line-height: 1.5; margin-block-start: 4px; max-inline-size: 34em; text-wrap: pretty; color: var(--dl-ink); }
-.gl-also { display: block; margin-block-start: 6px; font-size: 17px; color: var(--dl-ink-soft); }
+.gl-also { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.5em; margin-block-start: 2px; font-size: 17px; color: var(--dl-ink-soft); }
+.gl-also > span:not(.gl-also-label) { display: inline-flex; align-items: center; }
+.dl-root .gl-also a { display: inline-flex; align-items: center; min-block-size: 44px; min-inline-size: 44px; }
 .gl-also-label { font-weight: 600; color: var(--dl-gilt-ink); font-size: 1.05em; }
 .dl-root .gl-also a { color: #9b2d4a; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .gl-also a:hover { text-decoration-thickness: 2px; }
@@ -63,6 +65,7 @@
 @media (min-width: 900px) {
   .gl-thumbs { position: sticky; inset-block-start: calc(var(--gl-top) + 40px); }
   .gl-thumbs ol { display: grid; background: var(--dl-lapis-2); border-block: 1px solid var(--dl-gilt); }
+  .dl-root .gl-thumbs ol.dl-scroller { overflow: visible; }
   .gl-tab { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding-inline: 8px; inline-size: 100%; min-block-size: 44px; text-decoration: none; color: var(--dl-gilt); border-block-end: 1px solid var(--dl-gilt-lo); font-family: var(--dl-fell); }
   .gl-tab-letter { font-size: 22px; line-height: 1; }
   .gl-tab-n { font-family: var(--dl-serif); font-size: 13px; color: var(--dl-text-soft); font-variant-numeric: lining-nums; }
@@ -76,7 +79,8 @@
 /* On a phone the tabs are a strip above the leaf, scrolled sideways, with arrows. */
 @media (max-width: 899px) {
   .gl-body { gap: 12px; }
-  .gl-thumbs { order: -1; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: stretch; background: var(--dl-lapis-2); border: 1px solid var(--dl-gilt); }
+  .gl-group, .gl-entry { scroll-margin-block-start: 120px; }
+  .gl-thumbs { order: -1; position: sticky; inset-block-start: var(--gl-top); z-index: 30; min-block-size: 52px; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: stretch; background: var(--dl-lapis-2); border: 1px solid var(--dl-gilt); }
   .gl-arrow { display: grid; place-items: center; min-inline-size: 44px; min-block-size: 44px; background: transparent; color: var(--dl-gilt-hi); border: 0; font-size: 28px; cursor: pointer; }
   .dl-root:dir(rtl) .gl-arrow span { display: inline-block; transform: scaleX(-1); }
   .gl-thumbs ol { display: flex; overflow-x: auto; scrollbar-width: none; }

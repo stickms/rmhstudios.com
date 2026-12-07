@@ -11,16 +11,23 @@
 
 /* ── the hero ─────────────────────────────────────────────────────────── */
 
-.ix-hero { position: relative; isolation: isolate; overflow-x: clip; max-inline-size: var(--ix-max); margin-inline: auto; padding: clamp(40px, 8vw, 120px) var(--ix-pad) clamp(32px, 5vw, 72px); display: grid; gap: clamp(28px, 4vw, 56px); }
-.dl-root .ix-astro { position: absolute; z-index: -1; inset-inline-end: -8%; inset-block-start: 4%; inline-size: clamp(300px, 62vw, 760px); opacity: 0.62; }
-@media (max-width: 899px) { .dl-root .ix-astro { inset-inline-end: -30%; opacity: 0.4; } }
+.ix-hero { position: relative; isolation: isolate; overflow-x: clip; max-inline-size: var(--ix-max); margin-inline: auto; padding: clamp(32px, 6vw, 72px) var(--ix-pad) clamp(32px, 5vw, 72px); display: grid; gap: clamp(20px, 3vw, 40px); }
+/* Under 1100px the instrument is a small object in the flow, after the buttons: never behind the eyebrow, title or lede. */
+.dl-root .ix-astro { order: 2; justify-self: end; inline-size: clamp(180px, 46vw, 260px); opacity: 0.8; margin-block: -4px; }
+
+@media (min-width: 1100px) {
+  /* The hero is one screen tall and clips at its foot, so the cut falls on the viewport edge; the plate hangs at the top
+     end and the instrument's face rises from the foot below and beside it. */
+  .ix-hero { overflow: clip; min-block-size: calc(100svh - var(--dl-bar-h)); padding-block-start: clamp(24px, 4vh, 48px); }
+  .dl-root .ix-astro { position: absolute; z-index: -1; order: 0; inset-inline-end: -5%; inset-block-start: 31%; inline-size: clamp(480px, 46vw, 640px); margin: 0; opacity: 0.66; }
+}
 @supports (animation-timeline: scroll()) {
   @media (prefers-reduced-motion: no-preference) {
     .dl-root .ix-astro { animation: ix-turn linear both; animation-timeline: scroll(root block); animation-range: 0 120vh; }
     @keyframes ix-turn { to { rotate: 40deg; } }
   }
 }
-.ix-hero-inner { display: grid; gap: clamp(14px, 1.8vw, 22px); justify-items: start; min-inline-size: 0; padding-block-start: clamp(24px, 12vh, 120px); }
+.ix-hero-inner { display: grid; gap: clamp(14px, 1.8vw, 22px); justify-items: start; min-inline-size: 0; }
 .ix-eyebrow { font-size: 17px; color: var(--dl-gilt); }
 .dl-root .ix-title {
   font-family: var(--dl-canon); font-weight: 400; font-size: clamp(3.6rem, 12.5vw, 11.5rem); line-height: 0.92; white-space: nowrap; letter-spacing: -0.01em; margin-block: 0.02em;
@@ -32,16 +39,17 @@
 .ix-is { font-style: italic; display: block; }
 .ix-sub { font-family: var(--dl-fell); font-style: italic; color: var(--dl-vellum); font-size: clamp(22px, 2.4vw, 30px); line-height: 1.25; max-inline-size: 28em; }
 .dl-root:lang(ar) .ix-sub { font-family: var(--dl-serif); font-style: normal; }
-.ix-ctas { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.ix-ctas { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; }
+@media (max-width: 599px) { .ix-ctas { display: grid; inline-size: 100%; gap: 12px; } .dl-root .ix-ctas .dl-btn { inline-size: 100%; } }
 
 /* the raster plate, in the margin at 1100px and wider, after the buttons below that */
-.dl-root .ix-marginalia { margin: 0; inline-size: 100%; max-inline-size: 560px; padding: 22px; }
+.dl-root .ix-marginalia { order: 3; margin: 0; inline-size: 100%; max-inline-size: 560px; padding: 22px; }
 .ix-raster-box { position: relative; block-size: 250px; background: var(--dl-vellum-hi); border: 1px solid var(--dl-gilt-lo); overflow: clip; }
 .ix-raster { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
 .ix-honest { font-style: italic; font-size: 16px; line-height: 1.4; color: var(--dl-ink-soft); margin-block-start: 10px; }
 @media (min-width: 1100px) {
-  .ix-hero { grid-template-columns: minmax(0, 1fr) 380px; align-items: end; }
-  .dl-root .ix-marginalia { justify-self: end; margin-block-end: 8px; }
+  .ix-hero { grid-template-columns: minmax(0, 1fr) 380px; align-items: center; }
+  .dl-root .ix-marginalia { justify-self: end; align-self: start; margin-block-start: 8px; }
 }
 
 /* ── the claim: 7 / 5 columns with marginal counts ───────────────────── */

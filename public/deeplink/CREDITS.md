@@ -9,7 +9,7 @@
 | `instrument-bench.webp` | Wikimedia Commons, Rigol Spectrum Analyzer DSA 1030A.jpg | Dave Clausen from Brooklyn, NY | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Rigol_Spectrum_Analyzer_DSA_1030A.jpg | 2026-12-07 | cropped, resized, levels adjusted, tritone #050c08/#2c6b45/#d4f5d9, grain 0.14, vignette; encoded as WEBP at 960 px. Recipe `deeplink-instrument-bench` |
 | `methods-board.webp` | Wikimedia Commons, Microscope close-up of blown step-down regulator on laptop PCB.jpg | Profpcde | CC0 1.0 | https://commons.wikimedia.org/wiki/File:Microscope_close-up_of_blown_step-down_regulator_on_laptop_PCB.jpg | 2026-12-07 | cropped, resized, levels adjusted, tritone #02100a/#17503a/#e0a766, grain 0.1; encoded as WEBP at 1100 px. Recipe `deeplink-methods-board` |
 | `gilt-foil.webp` | Cleveland Museum of Art Open Access, 1986.2.1 | Tosa Mitsuyoshi (Japanese, 1539–1613) | CC0 1.0 | https://clevelandart.org/art/1986.2.1 | 2026-12-07 | cropped, resized, made seamless (offset by half and cross-faded, so it tiles), greyscale, levels adjusted, grain 0.03, duotone #b8913e/#f6e3a1; encoded as WEBP at 400 px. Recipe `deeplink-gilt-foil` |
-| `vellum-tooth.webp` | Cleveland Museum of Art Open Access, 1951.120.66.b | The Bedford Master (French, Paris, active c. 1405–30) | CC0 1.0 | https://clevelandart.org/art/1951.120.66.b | 2026-12-07 | cropped, resized, made seamless (offset by half and cross-faded, so it tiles), greyscale, levels adjusted, duotone #ebdfc0/#f3ebd5; encoded as WEBP at 512 px. Recipe `deeplink-vellum-tooth` |
+| `vellum-tooth.webp` | Cleveland Museum of Art Open Access, 1951.120.66.b | The Bedford Master (French, Paris, active c. 1405–30) | CC0 1.0 | https://clevelandart.org/art/1951.120.66.b | 2026-12-07 | cropped (an even stretch of the lower margin of the right-hand leaf, no gutter shadow or page edge), resized, made seamless (offset by half and cross-faded, so it tiles), greyscale, levels adjusted (216 to 232), duotone #ebdfc0/#f3ebd5; encoded as WEBP at 512 px. Recipe `deeplink-vellum-tooth` |
 | `corner-bedford.webp` | Cleveland Museum of Art Open Access, 1951.120.66.b | The Bedford Master (French, Paris, active c. 1405–30) | CC0 1.0 | https://clevelandart.org/art/1951.120.66.b | 2026-12-07 | cropped, resized, greyscale, levels adjusted, ink moved to the alpha channel (70 to 170, printed solid #000000); encoded as WEBP at 160 px. Recipe `deeplink-corner-bedford` |
 | `rosette-bedford.webp` | Cleveland Museum of Art Open Access, 1951.120.66.b | The Bedford Master (French, Paris, active c. 1405–30) | CC0 1.0 | https://clevelandart.org/art/1951.120.66.b | 2026-12-07 | cropped, resized, greyscale, levels adjusted, ink moved to the alpha channel (70 to 170, printed solid #000000), circle mask; encoded as WEBP at 192 px. Recipe `deeplink-rosette-bedford` |
 | `vine-geneva.webp` | Cleveland Museum of Art Open Access, 1952.227.1.a | Master of the Geneva Latini (French, active Rouen, 1460–80) | CC0 1.0 | https://clevelandart.org/art/1952.227.1.a | 2026-12-07 | cropped, resized, greyscale, levels adjusted, light moved to the alpha channel (120 to 170, printed solid #000000); encoded as WEBP at 96 px. Recipe `deeplink-vine-geneva` |
@@ -26,10 +26,10 @@ was deleted with the pages that used it, in chunk 2.
 
 ## Type
 
-Chunk 1 (index, glossary, charter, bibliography): DM Serif Display, Bellefair, STIX Two Text and Brygada 1918.
+The lapis pages (index, atlas, regions, bibliography, glossary, charter, 404) and the chrome set one pair: IM Fell English
+and IM Fell French Canon for titles and numerals, and Deeplink Garamond (EB Garamond with real small capitals) for text.
+Their sources, versions and licences are in `app/fonts/CREDITS.md`.
 
-Chunk 2 (atlas, regions, capabilities, co-scientist), each loaded only by the route that uses it: Cardo (atlas),
-Old Standard TT (regions), Antonio and Chivo Mono (capabilities index), Fira Sans (capability protocols) and Zilla
+The pages not yet on the lapis scheme (capabilities, co-scientist and the rest), each loaded only by the route that uses it: Antonio and Chivo Mono (capabilities index), Fira Sans (capability protocols) and Zilla
 Slab (co-scientist). All are Fontsource packages vendored under `app/fonts/vendor/`, Latin subset, with the SIL Open
-Font License text beside each family (Cardo, Old Standard TT, Fira Sans, Zilla Slab, Antonio and Chivo Mono are all
-OFL 1.1).
+Font License text beside each family (Fira Sans, Zilla Slab, Antonio and Chivo Mono are all OFL 1.1).
