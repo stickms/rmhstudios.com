@@ -1,8 +1,8 @@
 # Deeplink site scheme: lapis (2026-12-07)
 
 Status: chunk A shipped on `pi/deeplink-lapis-a` (thread, tools, Index, Atlas, Region, Bibliography, Glossary, Charter,
-404). Chunk B (Capabilities, Capability, Co-scientist, Instrument, Methods, Ethics, Open problems) keeps its page
-palettes under `data-dl-scheme="legacy"` until it lands.
+404). Chunk B, on `pi/deeplink-lapis-b`, moves the remaining pages (Capabilities, Capability, Co-scientist, Instrument,
+Methods, Ethics, Open problems) onto the same scheme; no page is left on `legacy`.
 
 The owner asked for three things: "ensure each venture/service that we touched has a consistent design scheme overall
 but distinct from the others", "i like the old look of deeplink but still upgrade it according to MCP/the shelf", and
@@ -59,3 +59,35 @@ containment on the plates; one-column fallbacks for every two-column layout; no 
 Contrast pairs asserted; ornament counts per page; reduced motion leaves a still page; keyboard focus ring visible on
 every control; every string through `t()`; `pnpm check:consistency --base main` clean; route bytes within the bundle
 budget.
+
+## Pages in chunk B
+
+| Page            | Identity                                                                                                                                                       |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Capabilities    | The cabinet: six vellum and brass leaves on lapis, one pigment each (`CAP_PIGMENT`); `?view=cabinet` or `?view=list`, the list by default under 600px.          |
+| Capability (6)  | The protocol folio: a vellum plate in the capability's pigment, numbered steps on a gilt rail, its figure on vellum (figure tokens scoped to the leaf).        |
+| Co-scientist    | The notebook: vellum pages on lapis, the demo's states marked by word and position as well as colour.                                                          |
+| Instrument      | The rack: a brass faceplate (`data-dl-leaf="brass"`, oxblood on brass at 4.5:1 or better), jacks, a gilt readout; the bezel is CSS ticks, not a picture.        |
+| Methods         | The engraved plate: stages under gilt numerals on a rail; a sticky buff plate (from 900px by 600px) shows the one trace at the stage being read.               |
+| Ethics          | The deed: lettered clauses between gilt rules, the data-use request as a vellum plate; verdicts carry an icon and a word.                                       |
+| Open problems   | Eight sheets, alternately vellum and buff, under their numerals; two per row from 1000px, plain blocks below, nothing sticks.                                  |
+
+Retired with the legacy plates: the aluminium, bench and board pictures, the old gray plates (now shelf recipes
+`deeplink-plate-lateral` and `-medial`), and the page-only faces (Antonio, Chivo Mono, Fira Sans, Zilla Slab, Michroma,
+Share Tech Mono, Oxanium, League Gothic). Every Deeplink page now loads the one pair and the mono for figures only.
+
+## References (SR1)
+
+Found with the Awwwards MCP (`search_sites`, 2026-12-07) and read for ideas and measurements only; no code or asset was
+taken from any of them.
+
+- Cipher Museum (https://www.awwwards.com/sites/cipher-museum): objects presented as exhibits on a dark ground, which
+  is the Capabilities cabinet and the leaf-on-lapis rule.
+- Archivio Garonzi (https://www.awwwards.com/sites/archivio-garonzi): typographic archive indexing with strict rules,
+  taken for the Open problems sheet headers and the Ethics clause rules.
+- The Story Archive (https://www.awwwards.com/sites/the-story-archive): a long narrative with a progress rail, taken
+  for the Methods stage rail.
+- Frontier Dialogues (https://www.awwwards.com/sites/frontier-dialogues): a technical programme with a vertical menu and
+  flat panels, taken for the Instrument faceplate grouping.
+- Non-web: an eighteenth-century encyclopaedia plate (the plate-mark inset line, Methods), a rack-mounted instrument
+  faceplate (jack labels, Instrument), a notarial deed (lettered clauses, Ethics).

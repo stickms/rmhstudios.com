@@ -82,7 +82,7 @@ describe('numerals', () => {
 describe('the retired faces', () => {
   it('leaves no page sheet naming a face the lapis thread retired', () => {
     const dir = new URL('../styles/', import.meta.url);
-    const chunk = ['index', 'atlas', 'region', 'bibliography', 'glossary', 'charter'];
+    const chunk = ['index', 'atlas', 'region', 'bibliography', 'glossary', 'charter', 'capabilities', 'capability', 'cosci', 'instrument', 'methods', 'ethics', 'open'];
     for (const f of readdirSync(dir)) {
       if (!chunk.some((c) => f === `${c}.css`)) continue;
       const css = readFileSync(new URL(f, dir), 'utf8');
@@ -93,5 +93,20 @@ describe('the retired faces', () => {
     const css = readFileSync(new URL('../deeplink.css', import.meta.url), 'utf8');
     expect(css).toContain('font-synthesis-small-caps: none');
     expect(css).not.toMatch(/font-variant:\s*small-caps/);
+  });
+});
+
+describe('chunk B: the instruments and the folios', () => {
+  it('reads oxblood on the brass patch, vellum and buff', () => {
+    for (const bg of [CORE.brassDarkest, '#f1e6c8', '#e5d5aa']) expect(ratio(CORE.oxblood, bg)).toBeGreaterThanOrEqual(4.5);
+  });
+  it('keeps the ink and soft ink readable on buff', () => {
+    expect(ratio(CORE.ink, '#e5d5aa')).toBeGreaterThanOrEqual(7);
+  });
+  it('loads no page-only font file from the retired routes', () => {
+    for (const r of ['capabilities/index', 'capabilities/$id', 'co-scientist', 'instrument', 'methods', 'ethics', 'open-problems']) {
+      const src = readFileSync(new URL(`../../../app/routes/deeplink/${r}.tsx`, import.meta.url), 'utf8');
+      expect(src, r).not.toContain('app/fonts/deeplink-');
+    }
   });
 });

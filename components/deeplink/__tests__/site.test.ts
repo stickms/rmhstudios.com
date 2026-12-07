@@ -16,7 +16,7 @@ import {
   isRegionId,
 } from '@/lib/deeplink/site';
 import { deeplinkSitemapRoutes } from '@/lib/deeplink/sitemap';
-import { CAP_PALETTE, REGION_ACCENT } from '@/lib/deeplink/palette';
+import { CAP_PIGMENT, REGION_ACCENT } from '@/lib/deeplink/palette';
 import { PLATES, REGION_MARKS } from '../data/chart';
 import { plateNumeral } from '../palette';
 
@@ -73,14 +73,8 @@ const ratio = (a: string, b: string) => {
 };
 
 describe('the per-page palettes', () => {
-  it('prints every protocol paper with ink, muted text and an accent at 4.5:1 or better', () => {
-    for (const id of CAPABILITY_IDS) {
-      const p = CAP_PALETTE[id];
-      expect(ratio(p.ink, p.bg), `${id} ink`).toBeGreaterThanOrEqual(4.5);
-      expect(ratio(p.mute, p.bg), `${id} muted`).toBeGreaterThanOrEqual(4.5);
-      expect(ratio(p.accent, p.bg), `${id} accent`).toBeGreaterThanOrEqual(4.5);
-      expect(ratio('#ffffff', p.accent), `${id} critical label`).toBeGreaterThanOrEqual(4.5);
-    }
+  it('inks every capability in a pigment that reads on vellum at 4.5:1 or better', () => {
+    for (const id of CAPABILITY_IDS) expect(ratio(CAP_PIGMENT[id], '#f1e6c8'), id).toBeGreaterThanOrEqual(4.5);
   });
   it('lights every atlas plate in an accent that reads on its own dark ground', () => {
     for (const id of REGION_IDS) {

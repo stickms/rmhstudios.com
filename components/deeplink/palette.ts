@@ -26,6 +26,9 @@ export const CORE = {
   carmineHi: '#e0566a',
   /** The darkest texel of the gold-leaf picture: what foil text is measured at. */
   foilDarkest: '#b8913e',
+  /** The darkest texel of the brass faceplate picture (a measured patch of the Zaman astrolabe). */
+  brassDarkest: '#c09c48',
+  oxblood: '#641c26',
 } as const;
 
 export type PigmentId = 'vermilion' | 'orpiment' | 'leadTinYellow' | 'verdigris' | 'malachite' | 'azurite' | 'murex' | 'roseMadder' | 'oxblood';

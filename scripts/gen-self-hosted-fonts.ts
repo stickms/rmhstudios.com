@@ -245,56 +245,6 @@ const GROUPS: Group[] = [
     ],
   },
   {
-    out: 'app/fonts/deeplink-capabilities.css',
-    usedBy: 'app/routes/deeplink/capabilities/index.tsx (Antonio silkscreen caps and Chivo Mono labels; the Latin files are preloaded)',
-    sources: [
-      { pkg: '@fontsource-variable/antonio', css: ['wght.css'], family: 'Antonio', latinOnly: true },
-      { pkg: '@fontsource-variable/chivo-mono', css: ['wght.css'], family: 'Chivo Mono', latinOnly: true },
-    ],
-  },
-  {
-    out: 'app/fonts/deeplink-capability.css',
-    usedBy: 'app/routes/deeplink/capabilities/$id.tsx (Fira Sans: protocol titles, step numerals and tabular figures; the Latin 700 file is preloaded)',
-    sources: [
-      {
-        pkg: '@fontsource/fira-sans',
-        css: ['400.css', '400-italic.css', '600.css', '700.css'],
-        family: 'Fira Sans',
-        latinOnly: true,
-      },
-    ],
-  },
-  {
-    out: 'app/fonts/deeplink-cosci.css',
-    usedBy: 'app/routes/deeplink/co-scientist.tsx (Zilla Slab: notebook heads; the Latin 700 file is preloaded)',
-    sources: [
-      { pkg: '@fontsource/zilla-slab', css: ['500.css', '700.css'], family: 'Zilla Slab', latinOnly: true },
-    ],
-  },
-  {
-    out: 'app/fonts/deeplink-instrument.css',
-    usedBy: 'app/routes/deeplink/instrument.tsx (Michroma panel titles and Share Tech Mono readouts, numerals and units only; both Latin files are preloaded)',
-    sources: [
-      { pkg: '@fontsource/michroma', css: ['400.css'], family: 'Michroma', latinOnly: true },
-      { pkg: '@fontsource/share-tech-mono', css: ['400.css'], family: 'Share Tech Mono', latinOnly: true },
-    ],
-  },
-  {
-    out: 'app/fonts/deeplink-methods.css',
-    usedBy: 'app/routes/deeplink/methods.tsx (Oxanium: silkscreen reference designators in squared caps; the Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource-variable/oxanium', css: ['wght.css'], family: 'Oxanium', latinOnly: true }],
-  },
-  {
-    out: 'app/fonts/deeplink-ethics.css',
-    usedBy: 'app/routes/deeplink/ethics.tsx (Public Sans: government-form labels and title; the Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource-variable/public-sans', css: ['wght.css'], family: 'Public Sans', latinOnly: true }],
-  },
-  {
-    out: 'app/fonts/deeplink-open.css',
-    usedBy: 'app/routes/deeplink/open-problems.tsx (League Gothic: poster numerals and titles; the Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource-variable/league-gothic', css: ['wdth.css'], family: 'League Gothic', latinOnly: true }],
-  },
-  {
     out: 'app/fonts/rmh-fashion.css',
     usedBy: 'app/routes/rmh-fashion.tsx (Italiana display, Great Vibes script, Newsreader text: the whole microsite; Italiana’s Latin file is preloaded)',
     sources: [

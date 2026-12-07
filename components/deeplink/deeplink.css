@@ -22,6 +22,7 @@
   --dl-gilt-hi: #f6e3a1;
   --dl-gilt-lo: #8f6d27;
   --dl-gilt-ink: #7a5a1c;
+  --dl-oxblood: #641c26;
   --dl-vellum: #f1e6c8;
   --dl-vellum-hi: #f3ebd5;
   --dl-buff: #e5d5aa;
@@ -35,6 +36,8 @@
   /* Found pictures: gold leaf (Cleveland, CC0), a blank vellum margin (Cleveland, CC0). Credits in public/deeplink/CREDITS.md. */
   --dl-foil: url('/deeplink/gilt-foil.webp');
   --dl-tooth: url('/deeplink/vellum-tooth.webp');
+  /* A real patch of the Zaman astrolabe's brass (Met 451699, CC0), duotoned #c9a04a to #e9cf7d; the faceplates of the Capabilities cabinet and nothing else. */
+  --dl-brass: url('/deeplink/brass-plate.webp');
 
   /* The chrome keeps these on every page. */
   --dl-chrome-bg: var(--dl-lapis-0);
@@ -159,6 +162,7 @@
 
 .dl-root [data-dl-leaf='vellum'] { color-scheme: light; color: var(--dl-ink); background-color: var(--dl-vellum); background-image: var(--dl-tooth); background-size: 512px 512px; background-repeat: repeat; }
 .dl-root [data-dl-leaf='buff'] { color-scheme: light; color: var(--dl-ink); background: var(--dl-buff); }
+.dl-root [data-dl-leaf='brass'] { color-scheme: light; color: var(--dl-ink); background: var(--dl-brass) 0 0 / 256px 342px, #c09c48; }
 .dl-root .dl-plate {
   position: relative; padding: clamp(18px, 3vw, 36px);
   border: 4px double var(--dl-gilt); outline: 1px solid var(--dl-gilt-lo); outline-offset: -8px;
@@ -196,6 +200,15 @@
 .dl-root [data-dl-leaf] .dl-btn { color: var(--dl-ink); border-color: var(--dl-gilt-lo); }
 .dl-root [data-dl-leaf] .dl-btn:hover { border-color: var(--dl-ink); }
 .dl-root:lang(ar) .dl-btn { font-variant-caps: normal; letter-spacing: 0; font-size: 18px; }
+
+/* ── Chart/List style toggles: two segments of one control ─────────────────────────────────────────────── */
+
+.dl-root .dl-toggle { display: inline-flex; }
+.dl-root .dl-toggle-btn { min-block-size: 44px; min-inline-size: 84px; padding-inline: 18px; cursor: pointer; font-family: var(--dl-serif); font-size: 17px; font-variant-caps: all-small-caps; font-feature-settings: 'smcp', 'c2sc'; font-synthesis-small-caps: none; letter-spacing: 0.08em; background: transparent; color: var(--dl-gilt-hi); border: 1px solid var(--dl-gilt); }
+.dl-root:lang(ar) .dl-toggle-btn { font-variant-caps: normal; letter-spacing: 0; }
+.dl-root .dl-toggle-btn + .dl-toggle-btn { border-inline-start-width: 0; }
+.dl-root .dl-toggle-btn[aria-pressed='true'] { background: var(--dl-gilt); color: var(--dl-lapis-0); }
+.dl-root .dl-toggle-btn[aria-pressed='true']::before { content: '\2713\00a0'; }
 
 /* ── skip link, bar ────────────────────────────────────────────────────────────────────────────────────── */
 
@@ -330,7 +343,7 @@
 .dl-root .dl-scatter-fig { display: grid; gap: 8px; min-inline-size: 0; }
 .dl-root .dl-scatter-cap { display: flex; flex-wrap: wrap; gap: 4px 20px; font-family: var(--dl-serif); font-size: 15px; color: var(--dl-text-soft); }
 .dl-root .dl-scatter-note { margin-inline-start: auto; color: var(--dl-gilt-hi); }
-.dl-root .dl-scatter-note::before { content: ''; display: inline-block; inline-size: 12px; block-size: 12px; margin-inline-end: 8px; border: 1.5px dashed var(--dl-gilt-hi); border-radius: 50%; vertical-align: -1px; }
+.dl-root .dl-scatter-note::before { content: ''; display: inline-block; inline-size: 12px; block-size: 12px; margin-inline-end: 8px; border: 1.5px dashed var(--dl-gilt-hi); border-radius: 50%; corner-shape: round; vertical-align: -1px; }
 @keyframes dl-draw { from { stroke-dashoffset: var(--len, 40); } to { stroke-dashoffset: 0; } }
 
 /* Text at 200%: nothing is a fixed-height box. */

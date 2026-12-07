@@ -107,7 +107,7 @@ export function RegionPage({ id }: { id: RegionId }) {
               <img
                 src="/deeplink/cajal-purkinje.webp"
                 width={432}
-                height={684}
+                height={660}
                 loading="lazy"
                 decoding="async"
                 suppressHydrationWarning

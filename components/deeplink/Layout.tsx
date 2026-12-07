@@ -25,7 +25,7 @@ const PAGE_KEYS: Readonly<Record<string, string>> = {
   '/deeplink/open-problems': 'open',
 };
 
-const LAPIS_PAGES: ReadonlySet<string> = new Set(['index', 'atlas', 'region', 'bib', 'gloss', 'charter', 'status']);
+const LAPIS_PAGES: ReadonlySet<string> = new Set(['index', 'atlas', 'region', 'bib', 'gloss', 'charter', 'status', 'caps', 'cap', 'cosci', 'instrument', 'methods', 'ethics', 'open']);
 /** Lapis-0, no bloom: the Atlas sky and the 404. */
 const DEEP_PAGES: ReadonlySet<string> = new Set(['atlas', 'status']);
 

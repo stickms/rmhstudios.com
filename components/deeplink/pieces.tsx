@@ -65,3 +65,28 @@ export function TitleBand({
     </header>
   );
 }
+
+/** Two segments of one control, `aria-pressed`, the pressed one filled and marked with a check (Chart/List, Cabinet/List). */
+export function ViewToggle<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+  className = '',
+}: {
+  label: string;
+  value: T;
+  options: readonly { id: T; label: string }[];
+  onChange: (id: T) => void;
+  className?: string;
+}) {
+  return (
+    <div className={`dl-toggle ${className}`} role="group" aria-label={label}>
+      {options.map((o) => (
+        <button key={o.id} type="button" className="dl-toggle-btn" aria-pressed={value === o.id} onClick={() => onChange(o.id)}>
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}

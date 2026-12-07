@@ -1,8 +1,7 @@
 /**
- * Methods: the signal path as a printed circuit board. One voltage trace runs down a copper rail from the electrode
- * to the report, through a footprint for each stage (a reference designator, a pad pattern, the formulas and the
- * mistakes checked there). A sticky test sheet beside it shows the same trace at the stage being read: raw, thresholded,
- * decoded, held out, reported. Everything is computed on mount from the site's own simulations (seeded), so the
+ * Methods: the signal path as a plate from an encyclopaedia of the sciences. The stages run down the lapis, each under
+ * its numeral on a gilt rail, with the formulas and the mistakes checked there. A sticky buff plate beside them shows the
+ * one trace at the stage being read: raw, thresholded, decoded, held out, reported. Everything is computed on mount from the site's own simulations (seeded), so the
  * sheet in the server HTML is the finished one and nothing moves until the browser arms it.
  */
 import type { ReactNode } from 'react';
@@ -16,6 +15,8 @@ import { wilson } from '../math/stats';
 import { MathBlock, MedianNoise, QuantisationSnr, RSquared, SnrDb, WilsonInterval } from '../MathBlock';
 import { RefList } from '../RefList';
 import { Cite, DlLink } from '../shared';
+import { TitleBand } from '../pieces';
+import { plateNumeral } from '../palette';
 
 /* ── the test sheet ──────────────────────────────────────────────────────── */
 
@@ -58,7 +59,8 @@ function TestSheet() {
   const peak = Math.max(...d.bins, 1);
   const held0 = 140;
   return (
-    <figure className="mt-sheet">
+    <figure className="mt-sheet dl-plate" data-dl-leaf="buff">
+      <div className="mt-sheet-scroll" tabIndex={0} role="region" aria-label={t('methods.sheet.scroll', { defaultValue: 'Test sheet: scroll sideways to read the whole plate' })}>
       <svg viewBox={`0 0 ${SW} ${SH}`} role="img" aria-label={t('methods.sheet.aria', { defaultValue: 'Test sheet: one simulated voltage trace at the stage being read, from raw samples to the reported result' })}>
         <g className="mt-sh-grid" aria-hidden="true">
           {Array.from({ length: 13 }, (_, i) => (
@@ -117,102 +119,15 @@ function TestSheet() {
           </text>
         </g>
       </svg>
+      </div>
       <figcaption className="mt-sheet-cap">
         <span className="mt-stamp">{t('figure.simulated', { defaultValue: 'Simulated data' })}</span>{' '}
+        <span className="mt-seed">{t('methods.tb.data-v', { defaultValue: 'simulated, seed 3' })}.</span>{' '}
         {t('methods.sheet.cap', { defaultValue: 'One synthetic trace, 0.25 s at 30 kHz, two units. The stage you are reading lights the layers it adds.' })}
       </figcaption>
     </figure>
   );
 }
-
-/* ── footprints ──────────────────────────────────────────────────────────── */
-
-type Fp = 'sot' | 'soic' | 'qfn' | 'header' | 'array' | 'pads';
-
-/** A silkscreen outline over copper pads; `dx` marks pin 1. Drawn from rectangles: nothing here is a picture. */
-function Footprint({ kind }: { kind: Fp }) {
-  const pad = (x: number, y: number, w = 10, h = 6) => <rect key={`${x}-${y}`} className="mt-pad" x={x} y={y} width={w} height={h} />;
-  let body: ReactNode;
-  switch (kind) {
-    case 'sot':
-      body = (
-        <>
-          {pad(6, 12)}
-          {pad(6, 38)}
-          {pad(64, 25)}
-          <rect className="mt-silk" x="22" y="8" width="34" height="44" />
-          <circle className="mt-silk" cx="28" cy="14" r="2" />
-        </>
-      );
-      break;
-    case 'soic':
-      body = (
-        <>
-          {[0, 1, 2, 3].map((i) => pad(4, 8 + i * 13))}
-          {[0, 1, 2, 3].map((i) => pad(66, 8 + i * 13))}
-          <rect className="mt-silk" x="20" y="4" width="46" height="56" />
-          <circle className="mt-silk" cx="28" cy="12" r="2.5" />
-        </>
-      );
-      break;
-    case 'qfn':
-      body = (
-        <>
-          {[0, 1, 2, 3, 4].map((i) => pad(24 + i * 9, 2, 6, 9))}
-          {[0, 1, 2, 3, 4].map((i) => pad(24 + i * 9, 53, 6, 9))}
-          <rect className="mt-pad" x="30" y="22" width="28" height="20" />
-          <rect className="mt-silk" x="18" y="14" width="52" height="36" />
-          <path className="mt-silk" d="M18 14l9 9" />
-        </>
-      );
-      break;
-    case 'header':
-      body = (
-        <>
-          {[0, 1, 2, 3].map((i) => (
-            <circle key={i} className="mt-pad" cx={16 + i * 18} cy="32" r="6" />
-          ))}
-          {[0, 1, 2, 3].map((i) => (
-            <circle key={`h${i}`} className="mt-hole" cx={16 + i * 18} cy="32" r="2.2" />
-          ))}
-          <rect className="mt-silk" x="4" y="18" width="74" height="28" />
-        </>
-      );
-      break;
-    case 'array':
-      body = (
-        <>
-          {[0, 1, 2, 3].map((i) => pad(8 + i * 18, 6, 8, 10))}
-          {[0, 1, 2, 3].map((i) => pad(8 + i * 18, 46, 8, 10))}
-          <rect className="mt-silk" x="4" y="20" width="76" height="22" />
-          <circle className="mt-silk" cx="12" cy="31" r="2" />
-        </>
-      );
-      break;
-    default:
-      body = (
-        <>
-          <circle className="mt-pad" cx="40" cy="32" r="12" />
-          <circle className="mt-hole" cx="40" cy="32" r="4" />
-          <circle className="mt-silk" cx="40" cy="32" r="20" />
-        </>
-      );
-  }
-  return (
-    <svg className="mt-fp-svg" viewBox="0 0 84 64" aria-hidden="true">
-      {body}
-    </svg>
-  );
-}
-
-const DESIGNATORS: readonly { ref: string; kind: Fp }[] = [
-  { ref: 'U1', kind: 'sot' },
-  { ref: 'U2', kind: 'soic' },
-  { ref: 'U3', kind: 'qfn' },
-  { ref: 'J1', kind: 'header' },
-  { ref: 'RN1', kind: 'array' },
-  { ref: 'TP9', kind: 'pads' },
-];
 
 function Stage({
   n,
@@ -229,17 +144,14 @@ function Stage({
   children: ReactNode;
   cites: CitationId[];
 }) {
-  const d = DESIGNATORS[n - 1]!;
+  const { i18n } = useTranslation('c-deeplink');
   return (
     <li className="mt-stage" data-stage={n} aria-labelledby={id}>
       <div className="mt-fp" aria-hidden="true">
-        <Footprint kind={d.kind} />
-        <span className="mt-ref">{d.ref}</span>
+        <span className="mt-numeral">{plateNumeral(n, i18n.language)}</span>
       </div>
       <div className="mt-body">
-        <p className="mt-kicker">
-          <span className="mt-num">{String(n).padStart(2, '0')}</span> {label}
-        </p>
+        <p className="mt-kicker dl-sc">{label}</p>
         <h2 id={id} className="mt-h2">
           {title}
         </h2>
@@ -272,12 +184,17 @@ function useStageRail(board: React.RefObject<HTMLElement | null>) {
     el.dataset.armed = 'true';
     el.dataset.stage = '1';
     const items = Array.from(el.querySelectorAll<HTMLElement>('.mt-stage'));
+    items[0]?.setAttribute('aria-current', 'step');
     const io = new IntersectionObserver(
       (list) => {
         for (const e of list) {
           if (e.isIntersecting) {
             el.dataset.stage = (e.target as HTMLElement).dataset.stage ?? '1';
             (e.target as HTMLElement).dataset.seen = 'true';
+            for (const i of items) {
+              if (i === e.target) i.setAttribute('aria-current', 'step');
+              else i.removeAttribute('aria-current');
+            }
           }
         }
       },
@@ -291,6 +208,7 @@ function useStageRail(board: React.RefObject<HTMLElement | null>) {
       io.disconnect();
       delete el.dataset.armed;
       el.dataset.stage = '6';
+      items.forEach((i) => i.removeAttribute('aria-current'));
     };
   }, [board]);
 }
@@ -301,23 +219,16 @@ export function MethodsPage() {
   useStageRail(board);
   return (
     <div className="mt">
-      <header className="mt-head">
-        <div className="mt-head-copy">
-          <p className="mt-silk-line">{t('methods.fab', { defaultValue: 'DL-METHODS  ·  SIGNAL PATH  ·  REV A' })}</p>
-          <h1 className="mt-title">{t('methods.title', { defaultValue: 'Methods' })}</h1>
-          <p className="mt-lede">
-            {t('methods.lede', {
-              defaultValue:
-                'The computational pipeline of an intracortical interface, stage by stage, with the formula each stage rests on and the mistakes the co-scientist checks for. It describes signals and software only.',
-            })}
-          </p>
-        </div>
-        <dl className="mt-titleblock">
-          <div><dt>{t('methods.tb.net', { defaultValue: 'Net' })}</dt><dd>{t('methods.tb.net-v', { defaultValue: 'electrode to error bar' })}</dd></div>
-          <div><dt>{t('methods.tb.stages', { defaultValue: 'Stages' })}</dt><dd>6</dd></div>
-          <div><dt>{t('methods.tb.data', { defaultValue: 'Data' })}</dt><dd>{t('methods.tb.data-v', { defaultValue: 'simulated, seed 3' })}</dd></div>
-        </dl>
-      </header>
+      <TitleBand
+        className="mt-head"
+        size="xl"
+        title={t('methods.title', { defaultValue: 'Methods' })}
+        eyebrow={t('methods.subtitle', { defaultValue: 'The signal path, from the electrode to the error bar' })}
+        lede={t('methods.lede', {
+          defaultValue:
+            'The computational pipeline of an intracortical interface, stage by stage, with the formula each stage rests on and the mistakes the co-scientist checks for. It describes signals and software only.',
+        })}
+      />
 
       <div className="mt-board" ref={board} data-stage="6">
         <ol className="mt-stages">

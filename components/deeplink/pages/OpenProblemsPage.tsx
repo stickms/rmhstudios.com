@@ -3,10 +3,11 @@
  * stacked like a deck of marked-up cards; on a tall desktop screen each sheet sticks and the next slides over it, so
  * the title strip of every earlier sheet stays at the top (a link back to it). Anywhere else they are plain blocks.
  */
-import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CitationId } from '../data/citations';
 import { Cite, DlLink } from '../shared';
+import { TitleBand } from '../pieces';
+import { plateNumeral } from '../palette';
 
 interface Problem {
   id: string;
@@ -98,25 +99,24 @@ function useProblems(): Problem[] {
 }
 
 export function OpenProblemsPage() {
-  const { t } = useTranslation('c-deeplink');
+  const { t, i18n } = useTranslation('c-deeplink');
   const problems = useProblems();
   const total = problems.length;
-  const pad = (n: number) => String(n).padStart(2, '0');
   return (
     <div className="op">
-      <header className="op-head">
-        <p className="op-kicker">{t('open.kicker', { defaultValue: 'Eight sheets, none of them closed' })}</p>
-        <h1 className="op-title">{t('open.title', { defaultValue: 'Open problems' })}</h1>
-        <p className="op-lede">
-          {t('open.lede-2', {
-            defaultValue: 'None of these is solved, by the co-scientist or anyone else. Each sheet says why it is hard and what the co-scientist can usefully do in the meantime.',
-          })}
-        </p>
-      </header>
+      <TitleBand
+        className="op-head"
+        size="xl"
+        title={t('open.title', { defaultValue: 'Open problems' })}
+        eyebrow={t('open.kicker', { defaultValue: 'Eight sheets, none of them closed' })}
+        lede={t('open.lede-2', {
+          defaultValue: 'None of these is solved, by the co-scientist or anyone else. Each sheet says why it is hard and what the co-scientist can usefully do in the meantime.',
+        })}
+      />
 
       <ol className="op-deck">
         {problems.map((p, i) => (
-          <li key={p.id} id={`p-${p.id}`} className="op-sheet" style={{ '--i': i } as CSSProperties} data-alt={i % 2 ? '' : undefined}>
+          <li key={p.id} id={`p-${p.id}`} className="op-sheet dl-plate" data-dl-leaf={i % 2 ? 'buff' : 'vellum'}>
             <a
               className="op-strip"
               href={`#p-${p.id}`}
@@ -129,7 +129,7 @@ export function OpenProblemsPage() {
             </a>
             <div className="op-body">
               <p className="op-num" aria-hidden="true">
-                {pad(i + 1)}
+                {plateNumeral(i + 1, i18n.language)}
               </p>
               <div className="op-text">
                 <h2 className="op-h2">{p.title}</h2>

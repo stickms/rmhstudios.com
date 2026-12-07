@@ -1,8 +1,9 @@
 /**
- * The co-scientist as a laboratory notebook on a quad pad: the loop drawn as five hand-ruled boxes, then one worked
- * example entered in five movements, the protocol frozen before the result. The example is a real simulation
- * (components/deeplink/math/kalman.ts) whose numbers the route loader computes once and hands to the page; every number
- * in the prose and in the margin notes comes from that result, not from the copy. A red pen annotates in the margin.
+ * The co-scientist as a scholar's commonplace book open flat on the lapis: a wide two-page vellum spread, the loop drawn
+ * in gilt above it, then one worked example entered in five movements, the protocol frozen before the result. The
+ * example is a real simulation (components/deeplink/math/kalman.ts) whose numbers the route loader computes once and
+ * hands to the page; every number in the prose and in the margin notes comes from that result, not from the copy. The
+ * notes are in orpiment italic.
  */
 import type { CSSProperties, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -12,6 +13,7 @@ import { DriftFigure, KalmanFigure } from '../figures/figures';
 import { CosineTuning, KalmanModel, KalmanSteps, MathBlock } from '../MathBlock';
 import { RefList } from '../RefList';
 import { Cite, DlLink } from '../shared';
+import { Plate, TitleBand } from '../pieces';
 
 const ci = (v: { mean: number; lo: number; hi: number }) => `${v.mean.toFixed(2)} [${v.lo.toFixed(2)}, ${v.hi.toFixed(2)}]`;
 const ROMAN = ['I', 'II', 'III', 'IV', 'V'] as const;
@@ -117,17 +119,37 @@ export function CoScientistPage({ drift }: { drift: DriftResult }) {
 
   return (
     <div className="cs">
-      <header className="cs-title">
-        <p className="cs-eyebrow">{t('cs.eyebrow', { defaultValue: 'Laboratory notebook · one worked example · all simulated' })}</p>
-        <h1 className="cs-h1">{t('co.title', { defaultValue: 'The co-scientist' })}</h1>
-        <p className="cs-lede">
-          {t('co.lede', {
-            defaultValue:
-              'RMH Deeplink works in a loop of five movements: hypothesis, protocol, simulation, analysis, report. A human chooses the question, approves the protocol and signs the report. Below the loop, one experiment is carried through all five.',
-          })}
-        </p>
+      <TitleBand
+        className="cs-band"
+        size="lg"
+        align="center"
+        eyebrow={t('cs.eyebrow-2', { defaultValue: 'Commonplace book · one worked example · all simulated' })}
+        title={t('co.title', { defaultValue: 'The co-scientist' })}
+        lede={t('co.lede', {
+          defaultValue:
+            'RMH Deeplink works in a loop of five movements: hypothesis, protocol, simulation, analysis, report. A human chooses the question, approves the protocol and signs the report. Below the loop, one experiment is carried through all five.',
+        })}
+      >
         <LoopSketch names={loop.map((s) => s.name)} />
-      </header>
+      </TitleBand>
+
+      <Plate className="cs-spread">
+      <figure className="cs-frontis">
+        <img
+          src="/deeplink/dente-scholars-560.webp"
+          srcSet="/deeplink/dente-scholars-560.webp 560w, /deeplink/dente-scholars-1120.webp 1120w"
+          sizes="(min-width: 1100px) 280px, 306px"
+          suppressHydrationWarning
+          width={560}
+          height={714}
+          loading="lazy"
+          decoding="async"
+          alt={t('co.frontis-alt', {
+            defaultValue: 'Engraving of scholars gathered around an open book, one holding an armillary sphere aloft',
+          })}
+        />
+        <figcaption>{t('co.frontis-credit', { defaultValue: 'Marco Dente, after Francesco Salviati: scholars around an open book. The Metropolitan Museum of Art, CC0.' })}</figcaption>
+      </figure>
 
       <section className="cs-loop" aria-labelledby="cs-loop-h">
         <h2 id="cs-loop-h" className="cs-h2">
@@ -395,11 +417,14 @@ export function CoScientistPage({ drift }: { drift: DriftResult }) {
         </Movement>
       </section>
 
-      <div className="cs-foot">
         <RefList
+          className="cs-refs"
           title={t('co.refs', { defaultValue: 'References for this plate' })}
           ids={['georgopoulos1986', 'kalman1960', 'wu2006', 'chestek2011', 'perge2013', 'cunningham2011', 'jarosiewicz2015', 'degenhart2020', 'gilja2012']}
         />
+      </Plate>
+
+      <div className="cs-foot">
         <nav className="cs-next" aria-label={t('cs.next-label', { defaultValue: 'Where to go next' })}>
           <DlLink to="/deeplink/capabilities/calibration-drift" className="cs-next-link">
             <span className="cs-next-k">{t('co.next-drift', { defaultValue: 'Calibration and drift' })}</span>

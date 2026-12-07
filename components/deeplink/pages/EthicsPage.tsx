@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { Check, X } from 'lucide-react';
 import { Cite, DlLink } from '../shared';
 import { RefList } from '../RefList';
+import { TitleBand } from '../pieces';
 
 type ReleaseId = 'raw' | 'derived' | 'ids' | 'times';
 type Verdict = 'accepted' | 'refused' | 'aggregate';
@@ -117,16 +118,16 @@ export function EthicsPage() {
     <div className="et">
       <div className="et-grid">
         <div className="et-doc">
-          <header className="et-head">
-            <p className="et-form-no">{t('eth.form-no', { defaultValue: 'Form DL-7 · Neural data and conduct' })}</p>
-            <h1 className="et-title">{t('eth.title', { defaultValue: 'Ethics, neuro-rights and data governance' })}</h1>
-            <p className="et-lede">
-              {t('eth.lede', {
-                defaultValue:
-                  'Neural data are unlike other data: they are recorded from the organ that makes the person. The literature proposes new rights and priorities; the co-scientist adds rules for its own conduct.',
-              })}
-            </p>
-          </header>
+          <TitleBand
+            className="et-head"
+            size="lg"
+            title={t('eth.title', { defaultValue: 'Ethics, neuro-rights and data governance' })}
+            eyebrow={t('eth.form-no', { defaultValue: 'Form DL-7 · Neural data and conduct' })}
+            lede={t('eth.lede', {
+              defaultValue:
+                'Neural data are unlike other data: they are recorded from the organ that makes the person. The literature proposes new rights and priorities; the co-scientist adds rules for its own conduct.',
+            })}
+          />
 
           <section className="et-sec" aria-labelledby="dl-eth-rights">
             <h2 id="dl-eth-rights" className="et-h2">
@@ -205,7 +206,7 @@ export function EthicsPage() {
         </div>
 
         <aside className="et-side" aria-labelledby="et-req">
-          <form className="et-form" onSubmit={(e) => e.preventDefault()}>
+          <form className="et-form dl-plate" data-dl-leaf="vellum" onSubmit={(e) => e.preventDefault()}>
             <p className="et-form-no">{t('eth.req-no', { defaultValue: 'Form DL-7A' })}</p>
             <h2 id="et-req" className="et-req-title">
               {t('eth.req-title', { defaultValue: 'Data use request' })}

@@ -1,7 +1,7 @@
 /**
- * The instrument: a spectrum analyser's front panel. Four calculators and a decoder explorer are its modules; the
- * one you touch is on the screen, a trace over a graticule with a waterfall under it that keeps the last forty
- * settings as rows (newest on top). Every number is computed in the page from components/deeplink/math; the
+ * The instrument: an astronomer's instrument. A black enamel screen in a gilt graduated bezel, the calculators as
+ * lapis panels beside it. Four calculators and a decoder explorer are its modules; the one you touch is on the screen,
+ * a trace over a graticule with a waterfall under it that keeps the last forty settings as rows (newest on top). Every number is computed in the page from components/deeplink/math; the
  * server renders the defaults and the readouts, so the page reads complete before any script runs.
  */
 import type { ReactNode } from 'react';
@@ -15,6 +15,7 @@ import { aliasFrequency, quantisationSnrDb, satisfiesNyquist, thermalNoiseVrms }
 import { chanceThreshold } from '../math/stats';
 import { AliasFold, ChanceThreshold, ItrRate, MathBlock, Nyquist, QuantisationSnr, ThermalNoise, WolpawItr } from '../MathBlock';
 import { Cite, DlLink } from '../shared';
+import { TitleBand } from '../pieces';
 
 const HISTORY = 40;
 
@@ -81,7 +82,7 @@ function paintScope(c: HTMLCanvasElement, scene: Scene) {
   };
   if (scene.ref) line(scene.ref, mute, 1.5, [6, 4]);
   line(scene.main, trace, 2, []);
-  g.font = '12px "Share Tech Mono", ui-monospace, monospace';
+  g.font = '12px "JetBrains Mono", ui-monospace, monospace';
   g.textBaseline = 'alphabetic';
   g.fillStyle = ink;
   for (const t of scene.xTicks) {
@@ -121,8 +122,8 @@ function paintWaterfall(c: HTMLCanvasElement, rows: Float32Array[]) {
   g.fillStyle = bg;
   g.fillRect(0, 0, c.width, c.height);
   const rh = c.height / HISTORY;
-  const lo = [11, 26, 18];
-  const hi = [214, 245, 220];
+  const lo = [8, 16, 31];
+  const hi = [170, 240, 230];
   rows.forEach((row, r) => {
     const age = 1 - r / HISTORY;
     const cw = c.width / row.length;
@@ -152,7 +153,14 @@ function Screen({ scene, rows, label, value, unit }: { scene: Scene; rows: Float
     return () => ro.disconnect();
   }, [scene, rows]);
   return (
-    <figure className="in-screen">
+    <figure className="in-screen" data-dl-ornament="astrolabe-mater">
+      <span className="in-bezel in-bezel-top dl-sc" aria-hidden="true">
+        <span>{t('inst.bezel-v', { defaultValue: 'V/div' })}</span>
+        <span>{t('inst.bezel-t', { defaultValue: 'ms/div' })}</span>
+      </span>
+      <span className="in-bezel in-bezel-bottom dl-sc" aria-hidden="true">
+        <span>{t('inst.bezel', { defaultValue: 'RMH Deeplink, 0 to 20 kHz' })}</span>
+      </span>
       <figcaption className="in-screen-head">
         <span className="in-mode">{label}</span>
         <span className="in-big" aria-live="polite" aria-atomic="true">
@@ -245,7 +253,19 @@ function Module({
         <h3 id={hid} className="in-module-title">
           {title}
         </h3>
-        <button type="button" className="in-select" aria-pressed={active} onClick={() => onSelect(id)}>
+        <button
+          type="button"
+          className="in-select"
+          aria-pressed={active}
+          onClick={(e) => {
+            onSelect(id);
+            // Under 900px the screen is above the panels: bring it into view so the result is seen.
+            if (window.matchMedia('(max-width: 899px)').matches) {
+              const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+              e.currentTarget.closest('.in')?.querySelector('.in-stage')?.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
+            }
+          }}
+        >
           {active ? t('inst.on-screen', { defaultValue: 'On screen' }) : t('inst.show', { defaultValue: 'Show on screen' })}
         </button>
       </header>
@@ -298,22 +318,16 @@ export function InstrumentPage() {
 
   return (
     <div className="in">
-      <header className="in-head">
-        <div className="in-head-copy">
-          <p className="in-model">{t('inst.model', { defaultValue: 'RMH DEEPLINK · MODEL DL-1 · 0 TO 20 KHZ' })}</p>
-          <h1 className="in-title">{t('inst.title-2', { defaultValue: 'The instrument' })}</h1>
-          <p className="in-lede">
-            {t('inst.lede-2', {
-              defaultValue:
-                'The calculations the co-scientist runs most often, wired to one screen. Turn a dial and the trace and the waterfall follow. Each module states its formula and its assumptions; none of them is a measurement.',
-            })}
-          </p>
-        </div>
-        <figure className="in-photo">
-          <img suppressHydrationWarning src="/deeplink/instrument-bench.webp" width={960} height={535} alt={t('inst.photo-alt', { defaultValue: 'A bench spectrum analyser, toned green, its screen showing a band-pass response' })} fetchPriority="high" decoding="async" />
-          <figcaption>{t('inst.photo-cap', { defaultValue: 'A bench spectrum analyser (Rigol DSA1030A), photographed by Dave Clausen, CC BY 2.0. Toned and cropped.' })}</figcaption>
-        </figure>
-      </header>
+      <TitleBand
+        className="in-head"
+        size="sm"
+        align="end"
+        title={<span className="dl-sc in-h1">{t('inst.title-2', { defaultValue: 'The instrument' })}</span>}
+        lede={t('inst.lede-2', {
+          defaultValue:
+            'The calculations the co-scientist runs most often, wired to one screen. Turn a dial and the trace and the waterfall follow. Each module states its formula and its assumptions; none of them is a measurement.',
+        })}
+      />
 
       <div className="in-bench">
         <div className="in-stage">
