@@ -59,6 +59,13 @@
 //            scrolled, two bands and the button of a file field the page has styled show the page's colours, and
 //            so does the place where a bar stuck to the bottom of the window and a banner fixed there, both outside
 //            the square, would be drawn if they kept to the bottom of the capture's own picture
+// phone      in a browser with three device pixels to the CSS pixel (a 390 x 844 window): the held first frame on
+//            /adaptive-intelligence/simulations scrolled 2900 px differs from the page by <= 1.5 / 255 and on
+//            /deeplink/co-scientist scrolled 5870 px by <= 0.4; and on ROUTE scrolled, no more than 100 pixels
+//            differ around each part of a fixture: twelve boxes with a border of 1.5 px over a band, the second
+//            row of a table with collapsed borders whose first row is above the square, 192 lines of a numeric
+//            line height that each hold a mark, a fixed box at a fraction of a pixel with a transform that moves
+//            nothing and bands at fractions inside it, and the rule a fixed box above the square hangs into it
 // unfocused  with document.hasFocus() false the takeover still appears; a blur event leaves it up; a focus event on
 //            the window returns the page with the return animation (not at once) within the wake limit
 // Exits 1 on the first failure.
@@ -88,6 +95,14 @@ const FONTS_DIFF = 2.0;
 // A copy laid out at one device pixel to the CSS pixel and magnified measured 3.1 on /rmh-cars and 1.6 on /homes;
 // laid out as the page is, 0.1 and under.
 const DENSE_DIFF = 1.0;
+// At three device pixels to the CSS pixel. A font measured in another text mode than its text is drawn in gave 3.3
+// on /adaptive-intelligence/simulations scrolled 2900 px, where the capture's own is 0.7. A web font drawn where the
+// page had not taken it up gave 0.8 on /deeplink/co-scientist scrolled 5870 px, where the capture's own is 0.05
+// (the page takes the font up when it arrives in time, and the check then passes either way).
+const PHONE_DIFF = { '/adaptive-intelligence/simulations': 1.5, '/deeplink/co-scientist': 0.4 };
+// Pixels around one part of the fixture that differ by more than 48 / 255. Each fault moves an edge by a device
+// pixel or more and measured 1440 or over; the capture's own is 0.
+const PHONE_PIXELS = 100;
 // The return runs for at least the 150 ms fade; a teardown removes the canvas in the same task.
 const RETURN_AT_LEAST_MS = 150;
 
@@ -266,6 +281,28 @@ async function meanDiff(a, b) {
   let sum = 0;
   for (let i = 0; i < ra.length; i++) sum += Math.abs(ra[i] - rb[i]);
   return sum / ra.length;
+}
+
+/** How many pixels inside `rect` (window coordinates) differ by more than 48 / 255 between two shots of `sq`. */
+async function pixelsOff(a, b, sq, rect) {
+  const raw = (buf) => sharp(buf).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const [ra, rb] = await Promise.all([raw(a), raw(b)]);
+  assert.equal(ra.data.length, rb.data.length, 'screenshots differ in size');
+  const { width, height } = ra.info;
+  const ratio = width / sq.width;
+  const x0 = Math.max(0, Math.floor((rect.left - sq.x) * ratio));
+  const x1 = Math.min(width, Math.ceil((rect.right - sq.x) * ratio));
+  const y0 = Math.max(0, Math.floor((rect.top - sq.y) * ratio));
+  const y1 = Math.min(height, Math.ceil((rect.bottom - sq.y) * ratio));
+  let off = 0;
+  for (let y = y0; y < y1; y++) {
+    for (let x = x0; x < x1; x++) {
+      const i = (y * width + x) * 3;
+      const d = Math.max(Math.abs(ra.data[i] - rb.data[i]), Math.abs(ra.data[i + 1] - rb.data[i + 1]), Math.abs(ra.data[i + 2] - rb.data[i + 2]));
+      if (d > 48) off++;
+    }
+  }
+  return off;
 }
 
 const save = (name, buf) => {
@@ -1374,6 +1411,140 @@ try {
       }
       assert.equal(marks, 0, 'dense: the capture left data-mjify attributes on the page');
       await closeChecked(context, page, 'dense fixture');
+    } finally {
+      await dense.close();
+    }
+  }
+
+  // ── A phone screen with three device pixels to the CSS pixel ────────────────────────────────────────────────
+  {
+    // Three to the CSS pixel is where a length the page reports to six digits no longer comes back whole: a border
+    // of four device pixels reads 1.33333px, and three times that is cut down to three.
+    const dense = await chromium.launch({
+      executablePath: process.env.CHROMIUM_PATH || undefined,
+      args: [...LAUNCH_ARGS, '--force-device-scale-factor=3'],
+    });
+    const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 };
+    try {
+      for (const [route, limit] of Object.entries(PHONE_DIFF)) {
+        const scroll = route === '/deeplink/co-scientist' ? 5870 : 2900;
+        const { context, page } = await newPage(dense, phone);
+        await context.addInitScript(holdFirstFrame);
+        await page.goto(BASE + route, { waitUntil: 'load' });
+        await hydrated(page);
+        await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), scroll);
+        await page.waitForFunction(() => window.__held, null, { timeout: APPEAR_BY_MS + 5000, polling: 50 });
+        const scrolled = await page.evaluate(() => window.scrollY);
+        const sq = await squareOf(page);
+        const before = await page.screenshot({ clip: sq });
+        await showHeld(page);
+        await sleep(200);
+        const held = await page.screenshot({ clip: sq });
+        const tag = route.slice(1).replace(/\W/g, '-');
+        save(`phone-${tag}-page.png`, before);
+        save(`phone-${tag}-capture.png`, held);
+        const diff = await meanDiff(before, held);
+        log(`phone      ${route} scrolled ${scrolled} px at three device pixels to the CSS pixel: the held first frame differs from the page by ${diff.toFixed(2)} / 255 (limit ${limit})`);
+        assert.equal(scrolled, scroll, `phone: ${route} scrolls to ${scrolled} px, not ${scroll}`);
+        assert.ok(diff <= limit, `phone: the held first frame on ${route} differs from the page by ${diff.toFixed(2)} / 255`);
+        await closeChecked(context, page, `phone ${route}`);
+      }
+
+      const { context, page } = await newPage(dense, phone);
+      await context.addInitScript(holdFirstFrame);
+      await page.goto(BASE + ROUTE, { waitUntil: 'load' });
+      await hydrated(page);
+      await page.evaluate(() => {
+        const host = document.querySelector('main') ?? document.body;
+        const box = document.createElement('div');
+        box.id = '__idle_phone_fixture';
+        box.style.cssText = 'position:relative;height:4800px;background:#fff';
+        // The 192 lines end here: 192 times 4378 of the 192 steps a CSS pixel is laid out in.
+        const K = 4378;
+        const mark = '<b style="display:inline-block;width:60px;height:5px;background:rgb(255,90,0)"></b>\n';
+        const border = '<div style="height:2px;border-top:1.5px solid rgb(0,90,200)"></div>';
+        const row = (inner) => `<tr><td style="border:6px solid rgb(90,90,90);padding:0;height:14px">${inner}</td></tr>`;
+        const band = '<div style="margin-top:10.1px;height:8px;background:rgb(0,90,200)"></div>';
+        box.innerHTML = `
+          <style>#__idle_phone_hang::after{content:"";position:absolute;left:0;top:52px;width:80px;height:6px;background:rgb(200,0,200)}</style>
+          <div id="__idle_phone_lines" style="position:absolute;left:0;top:0;width:80px;font:14.08px/1.62 monospace;white-space:pre;color:transparent">${mark.repeat(192)}</div>
+          <div id="__idle_phone_borders" style="position:absolute;left:90px;top:${K - 100}px;width:80px">${border.repeat(12)}
+            <div style="height:12px;background:rgb(200,0,60)"></div>
+          </div>
+          <table id="__idle_phone_table" style="position:absolute;left:180px;top:${K - 176}px;width:80px;border-collapse:collapse;border-spacing:0;margin:0">
+            <tbody>${row('')}${row('<div style="height:14px;background:rgb(0,150,60)"></div>')}${row('')}</tbody>
+          </table>
+          <div id="__idle_phone_pin" style="position:fixed;left:290px;top:300.14px;width:80px;height:120px;transform:translate(0px,0px);background:rgb(225,225,225)">${band.repeat(6)}</div>
+          <div id="__idle_phone_hang" style="position:fixed;left:290px;top:180px;width:80px;height:40px;background:rgb(250,200,0)"></div>`;
+        host.prepend(box);
+        // The lines' last 150 px are in the square, and the table's first row is above it.
+        const root = document.documentElement;
+        const size = Math.min(root.clientWidth, root.clientHeight);
+        const squareTop = Math.floor((root.clientHeight - size) / 2);
+        window.scrollTo({ top: box.getBoundingClientRect().top + window.scrollY + K - 150 - squareTop, behavior: 'instant' });
+      });
+      await page.waitForFunction(() => window.__held, null, { timeout: APPEAR_BY_MS + 5000, polling: 50 });
+      const sq = await squareOf(page);
+      const laid = await page.evaluate(() => {
+        const rect = (el) => {
+          const r = el.getBoundingClientRect();
+          return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+        };
+        const part = (name) => document.getElementById(`__idle_phone_${name}`);
+        const hang = rect(part('hang'));
+        return {
+          rects: {
+            lines: rect(part('lines')),
+            borders: rect(part('borders')),
+            table: rect(part('table')),
+            pin: rect(part('pin')),
+            // The rule hangs 12 px under its box.
+            hang: { ...hang, bottom: hang.bottom + 30 },
+          },
+          border: getComputedStyle(part('borders').firstElementChild).borderTopWidth,
+          firstRow: rect(part('table').rows[0]),
+          secondRow: rect(part('table').rows[1]),
+          pinTop: rect(part('pin')).top,
+        };
+      });
+      assert.equal(laid.border, '1.33333px', `phone: a 1.5 px border is laid out ${laid.border} thick, so the page is not laid out at three device pixels to the CSS pixel`);
+      assert.ok(laid.rects.hang.top + 40 <= sq.y, `phone: the fixture's fixed box ends at ${laid.rects.hang.top + 40} px, inside the square`);
+      assert.ok(
+        laid.firstRow.bottom <= sq.y && laid.secondRow.bottom > sq.y + 8,
+        `phone: the table's first row ends at ${laid.firstRow.bottom} px and its second at ${laid.secondRow.bottom} px; the square starts at ${sq.y} px`,
+      );
+      assert.ok(Math.abs(laid.pinTop * 3 - Math.round(laid.pinTop * 3)) > 0.2, `phone: the fixture's pinned box is at ${laid.pinTop} px, on a whole device pixel`);
+      const before = await page.screenshot({ clip: sq });
+      await showHeld(page);
+      await sleep(200);
+      const held = await page.screenshot({ clip: sq });
+      save('phone-fixture-page.png', before);
+      save('phone-fixture-capture.png', held);
+      const off = {};
+      for (const [name, r] of Object.entries(laid.rects)) {
+        off[name] = await pixelsOff(before, held, sq, { left: r.left - 8, top: r.top - 8, right: r.right + 8, bottom: r.bottom + 8 });
+      }
+      // What the page shows of each part, so that a part that is not drawn does not pass for one that matches.
+      const shown = {};
+      const blank = await sharp({ create: { width: sq.width * 3, height: sq.height * 3, channels: 3, background: '#fff' } }).png().toBuffer();
+      for (const [name, r] of Object.entries(laid.rects)) shown[name] = await pixelsOff(before, blank, sq, r);
+      const marks = await page.evaluate(
+        () =>
+          document.querySelectorAll(
+            '[data-mjify-cap], [data-mjify-pin], [data-mjify-render], [data-mjify-lead], [data-mjify-part], [data-mjify-family], mjify-probe',
+          ).length,
+      );
+      log(
+        `phone      pixels that differ around each part of the fixture (limit ${PHONE_PIXELS}): ${Object.keys(off)
+          .map((name) => `${name} ${off[name]} of ${shown[name]} drawn`)
+          .join(', ')}; marks left on the page ${marks}`,
+      );
+      for (const name of Object.keys(off)) {
+        assert.ok(shown[name] > 1000, `phone: the page shows ${shown[name]} pixels of the fixture's ${name}`);
+        assert.ok(off[name] <= PHONE_PIXELS, `phone: ${off[name]} pixels differ around the fixture's ${name}`);
+      }
+      assert.equal(marks, 0, 'phone: the capture left marks or probes on the page');
+      await closeChecked(context, page, 'phone fixture');
     } finally {
       await dense.close();
     }

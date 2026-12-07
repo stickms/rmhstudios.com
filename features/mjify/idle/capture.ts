@@ -30,6 +30,8 @@ import {
   firstLetterHosts,
   fontFaceRules,
   faceIdentity,
+  familiesNotDrawn,
+  familyList,
   fontFamilyNames,
   hitGrid,
   hitPoint,
@@ -39,6 +41,8 @@ import {
   GRID_PROBE_SIZES,
   laidOutInDevicePixels,
   layoutPx,
+  leadingWebFamilies,
+  numberLineHeightUnits,
   localReferences,
   marginPins,
   movedBy,
@@ -128,6 +132,7 @@ const PLANE = 'data-mjify-plane';
 const LETTER = 'data-mjify-letter';
 /** On a form field: the index of the part the page styles (see controlParts). */
 const PART = 'data-mjify-part';
+const FAMILY = 'data-mjify-family';
 /** The line height the page lays the box out with, where the copied one would be laid out differently. */
 const LEAD = 'data-mjify-lead';
 /** On a box the browser draws from a whole pixel: how far that is from where the layout puts it. */
@@ -147,6 +152,34 @@ const intersects = (r: DOMRect, s: Square) =>
 const hasArea = (r: DOMRect) => r.width > 0 && r.height > 0;
 
 const outside = (r: DOMRect, s: Square) => hasArea(r) && !intersects(r, s);
+
+/**
+ * The generated boxes a positioned box places by their own offsets: a rule that a header hangs under itself, a
+ * marker beside a card. They have no rectangle to ask for, so each is worked out from its computed offsets and
+ * size, against the padding edge of the box that makes it. A box that clips its content shows none outside itself.
+ */
+function generatedRects(el: Element, rect: DOMRect, style: CSSStyleDeclaration): DOMRect[] {
+  if (style.position === 'static' || style.overflowX !== 'visible' || style.overflowY !== 'visible') return [];
+  const out: DOMRect[] = [];
+  for (const pseudo of ['::before', '::after']) {
+    const s = getComputedStyle(el, pseudo);
+    if (s.content === 'none' || s.content === 'normal' || s.position !== 'absolute') continue;
+    if (s.display === 'none' || s.visibility !== 'visible') continue;
+    const sides = (a: string, b: string) => (s.boxSizing === 'border-box' ? 0 : px(a) + px(b));
+    const width = px(s.width) + sides(s.paddingLeft, s.paddingRight) + sides(s.borderLeftWidth, s.borderRightWidth);
+    const height = px(s.height) + sides(s.paddingTop, s.paddingBottom) + sides(s.borderTopWidth, s.borderBottomWidth);
+    if (!(width > 0) || !(height > 0)) continue;
+    out.push(
+      new DOMRect(
+        rect.left + el.clientLeft + px(s.left) + px(s.marginLeft),
+        rect.top + el.clientTop + px(s.top) + px(s.marginTop),
+        width,
+        height,
+      ),
+    );
+  }
+  return out;
+}
 
 const containsSquare = (r: DOMRect, s: Square) =>
   r.left <= s.left && r.top <= s.top && r.right >= s.left + s.size && r.bottom >= s.top + s.size;
@@ -747,7 +780,13 @@ function discover(square: Square): Discovery | null {
     const isCanvas = el instanceof HTMLCanvasElement;
     if (pos !== 'fixed' && pos !== 'sticky' && !(isCanvas && pos === 'absolute')) return;
     const rect = el.getBoundingClientRect();
-    if (!hasArea(rect) || !intersects(rect, square) || !isVisible(el)) return;
+    if (!hasArea(rect)) return;
+    // A fixed box that is out of the square may still hang a generated box into it: the rule under a header that
+    // has slid away.
+    const shows =
+      intersects(rect, square) ||
+      (pos === 'fixed' && generatedRects(el, rect, style).some((box) => intersects(box, square)));
+    if (!shows || !isVisible(el)) return;
     if (isCanvas && pos !== 'sticky') canvasCands.push(el);
     if (pos === 'absolute') return;
     const layer: Layer = {
@@ -919,8 +958,10 @@ function frontPart(
   return part ? `${part.x} ${part.y} ${part.width} ${part.height} ${size.width} ${size.height}` : false;
 }
 
-/** How many fonts one capture measures under both text modes; boxes in a font past these keep the page's mode. */
+/** How many fonts one capture measures; boxes in a font past these are copied as they are. */
 const FONT_MODE_PROBES = 64;
+/** How many web families at the head of a family list one font is measured without. */
+const FONT_LEADING_FAMILIES = 3;
 const FONT_MODE_TEXT = 'Sphinx of black quartz, judge my vow 0123456789';
 const FONT_PROPERTIES = [
   'font-family',
@@ -932,59 +973,160 @@ const FONT_PROPERTIES = [
   'font-optical-sizing',
   'font-feature-settings',
   'font-kerning',
+  'font-synthesis',
+  'font-size-adjust',
+  '-webkit-locale',
+  // Part of the key: the browser keeps a font for each text mode, and the modes of one family can stand a pixel apart
+  // (one made while the page loaded keeps the ascent of a screen with one pixel to the CSS pixel).
+  'text-rendering',
 ] as const;
+/** Boxes that lay out no child of their own, or lay one out in a part of a table. */
+const NO_PROBE_TAGS = new Set([
+  ...REPLACED_TAGS,
+  'HTML',
+  'BR',
+  'HR',
+  'WBR',
+  'TABLE',
+  'THEAD',
+  'TBODY',
+  'TFOOT',
+  'TR',
+  'COLGROUP',
+  'COL',
+  'OPTION',
+  'OPTGROUP',
+  'DATALIST',
+  'METER',
+  'PROGRESS',
+]);
 
 interface FontProbe {
   key: string;
   values: string[];
+  /** A box of the page set in this font, where one can hold the lines that measure it. */
+  host: HTMLElement | null;
 }
 
-function fontProbe(style: CSSStyleDeclaration): FontProbe {
+const probeHost = (el: Element): HTMLElement | null =>
+  el instanceof HTMLElement && !el.shadowRoot && !NO_PROBE_TAGS.has(el.tagName) ? el : null;
+
+function fontProbe(el: Element, style: CSSStyleDeclaration): FontProbe {
   const values = FONT_PROPERTIES.map((prop) => style.getPropertyValue(prop));
-  return { key: values.join('|'), values };
+  return { key: values.join('|'), values, host: probeHost(el) };
 }
+
+/** What a capture learns of one font of the page. */
+interface FontFinding {
+  /** `text-rendering: geometricPrecision` leaves a line of its text where it is on the page (see renderingMarks). */
+  unmoved: boolean;
+  /** The family list without the web families at its head that the page does not draw this text in, or null. */
+  family: string | null;
+}
+
+/** Each web family of the page, in lower case, with the ranges of its loaded faces. */
+function webFamilies(): Map<string, string[]> {
+  const out = new Map<string, string[]>();
+  for (const face of document.fonts) {
+    const name = fontFamilyNames(face.family)[0];
+    if (!name) continue;
+    const ranges = out.get(name) ?? [];
+    if (face.status === 'loaded') ranges.push(face.unicodeRange);
+    out.set(name, ranges);
+  }
+  return out;
+}
+
+const PROBE_BOX =
+  'all:unset;display:block;position:absolute;left:0;top:0;width:0;height:0;overflow:hidden;visibility:hidden;pointer-events:none;white-space:nowrap;line-height:normal;text-indent:0;text-transform:none';
+// Every line starts at the same point, so that a box that projects its content sizes them alike.
+const PROBE_LINE = 'all:unset;display:block;position:absolute;left:0;top:0';
+const PROBE_BASELINE = 'all:unset;display:inline-block;width:0;height:0;vertical-align:baseline';
 
 /**
- * The fonts in which `text-rendering: geometricPrecision` leaves a line of text as wide, as tall and with its
- * baseline where it is on the page (see renderingMarks).
+ * Measures each font where the page draws it. The browser resolves a family list once for each set of font
+ * properties and keeps the answer: text laid out before a web font arrived (`font-display: optional`) stays in the
+ * next family after the font has loaded, while a box styled afresh gets the font. It also keeps a font's metrics from
+ * when it was made. So the lines are laid out inside a box set in the font, where they inherit what its text has,
+ * and compared with the same line in the precise text mode and without the web families at the head of the list.
+ * `modes` is false where the copy is laid out as the page is and only the families are in question.
  */
-function fontsUnmovedByPrecision(fonts: ReadonlyMap<string, FontProbe>): Set<string> {
-  const unmoved = new Set<string>();
-  if (fonts.size === 0) return unmoved;
-  const host = document.createElement('div');
-  host.setAttribute('aria-hidden', 'true');
-  host.style.cssText =
-    'position:absolute;left:-9999px;top:0;visibility:hidden;pointer-events:none;white-space:nowrap;line-height:normal;letter-spacing:0;word-spacing:0;text-transform:none';
-  const line = (font: FontProbe, rendering: string) => {
-    const box = document.createElement('div');
-    FONT_PROPERTIES.forEach((prop, i) => box.style.setProperty(prop, font.values[i]!));
-    box.style.textRendering = rendering;
-    const baseline = document.createElement('span');
-    baseline.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
-    const text = document.createElement('span');
-    text.textContent = FONT_MODE_TEXT;
-    box.append(baseline, text);
-    host.append(box);
-    return { baseline, text };
+function fontFindings(fonts: ReadonlyMap<string, FontProbe>, modes: boolean): Map<string, FontFinding> {
+  const out = new Map<string, FontFinding>();
+  const web = webFamilies();
+  if (fonts.size === 0 || (!modes && web.size === 0)) return out;
+  let seen: Set<number> | null = null;
+  const detached = document.createElement('div');
+  detached.setAttribute('aria-hidden', 'true');
+  detached.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden;pointer-events:none';
+  const line = (box: HTMLElement, text: string, family: string | null, precise: boolean) => {
+    const el = document.createElement('mjify-line');
+    el.style.cssText = PROBE_LINE;
+    if (family !== null) el.style.fontFamily = family;
+    if (precise) el.style.textRendering = 'geometricPrecision';
+    const baseline = document.createElement('mjify-mark');
+    baseline.style.cssText = PROBE_BASELINE;
+    const span = document.createElement('mjify-text');
+    span.style.cssText = 'all:unset';
+    span.textContent = text;
+    el.append(baseline, span);
+    box.append(el);
+    return { baseline, text: span };
   };
-  const probes = [...fonts.values()].map((font) => ({
-    key: font.key,
-    plain: line(font, 'auto'),
-    precise: line(font, 'geometricPrecision'),
-  }));
-  document.body.append(host);
+  const probes = [];
+  for (const font of fonts.values()) {
+    const names = familyList(font.values[0]!);
+    const lead = leadingWebFamilies(names, web, FONT_LEADING_FAMILIES);
+    if (!modes && lead === 0) continue;
+    let text = FONT_MODE_TEXT;
+    if (lead > 0) {
+      // The page's own characters of the families in question: a family for one script has no glyph of the sample.
+      seen ??= pageCodePoints();
+      for (const name of names.slice(0, lead)) {
+        for (const range of (web.get(fontFamilyNames(name)[0]!) ?? []).slice(0, FONT_LEADING_FAMILIES)) {
+          text += probeText(range, '', seen);
+        }
+      }
+    }
+    const box = document.createElement('mjify-probe');
+    box.setAttribute('aria-hidden', 'true');
+    box.style.cssText = PROBE_BOX;
+    if (!font.host) FONT_PROPERTIES.forEach((prop, i) => box.style.setProperty(prop, font.values[i]!));
+    const lists = [null, ...Array.from({ length: lead }, (_, j) => names.slice(j + 1).join(', '))];
+    probes.push({
+      key: font.key,
+      box,
+      lists,
+      plain: lists.map((list) => line(box, text, list, false)),
+      precise: modes ? lists.map((list) => line(box, text, list, true)) : null,
+    });
+    (font.host ?? detached).append(box);
+  }
+  if (probes.length === 0) return out;
+  if (detached.childNodes.length > 0) document.body.append(detached);
   const measure = (l: { baseline: Element; text: Element }) => {
     const text = l.text.getBoundingClientRect();
     return [text.width, text.height, l.baseline.getBoundingClientRect().top - text.top];
   };
-  for (const { key, plain, precise } of probes) {
-    const a = measure(plain);
-    const b = measure(precise);
-    // The two lines are at different heights in the host, so their offsets differ by what a float drops.
-    if (a.every((v, i) => Math.abs(v - b[i]!) < 0.01)) unmoved.add(key);
+  const same = (a: number[], b: number[]) => a.every((v, i) => Math.abs(v - b[i]!) < 0.01);
+  const measured = probes.map((probe) => ({
+    probe,
+    plain: probe.plain.map(measure),
+    precise: probe.precise?.map(measure) ?? null,
+  }));
+  for (const { probe } of measured) probe.box.remove();
+  detached.remove();
+  for (const { probe, plain, precise } of measured) {
+    const page = plain[0]!;
+    // A box that lays out nothing (hidden content) says nothing of its font.
+    if (!(page[0]! > 0 && page[1]! > 0)) continue;
+    const cut = familiesNotDrawn(plain.slice(1).map((without) => same(without, page)));
+    out.set(probe.key, {
+      unmoved: precise !== null && same(precise[cut]!, page),
+      family: cut > 0 ? probe.lists[cut]! : null,
+    });
   }
-  host.remove();
-  return unmoved;
+  return out;
 }
 
 /**
@@ -1011,18 +1153,33 @@ function layoutZoom(): number {
 }
 
 /**
- * A line height written as a number is the font size times that number, cut down to the layout's unit: one of
- * `grid` to the CSS pixel. The copy carries it in pixels, which are rounded to the nearest unit instead, so where the
- * two differ each line of the copy would be a unit taller and everything under enough lines a pixel lower. Returns
- * the height to write.
+ * A line height written as a number is laid out as numberLineHeightUnits has it, and the copy carries it in pixels,
+ * which are rounded to the nearest unit instead: where the two differ each line of the copy is a unit off and
+ * everything under enough lines a pixel. Returns the height to write, a quarter of a unit above the line's own so
+ * that it is read back as that.
  */
 function lineHeightAsLaidOut(el: Element, style: CSSStyleDeclaration, grid: number): number | null {
-  const units = px(style.lineHeight) * grid;
-  if (!(units > 0) || Math.round(units) === Math.floor(units + 1e-6)) return null;
+  const height = px(style.lineHeight);
+  const size = px(style.fontSize);
+  if (!(height > 0) || !(size > 0)) return null;
+  const written = Math.round(height * grid);
+  // The number as the computed sizes have it, to six digits: only a line near a step needs the number itself.
+  const near = (height / size) * Math.round(size * grid);
+  if (Math.floor(near - 0.1) === written && Math.floor(near + 0.1) === written) return null;
   const set = el.computedStyleMap?.().get('line-height');
-  return set instanceof CSSUnitValue && set.unit === 'number' ? Math.floor(units + 1e-6) / grid : null;
+  if (!(set instanceof CSSUnitValue) || set.unit !== 'number') return null;
+  const units = numberLineHeightUnits(set.value, size, grid);
+  return units === written ? null : (units + 0.25) / grid;
 }
 
+const BORDER_WIDTHS = [
+  'border-top-width',
+  'border-right-width',
+  'border-bottom-width',
+  'border-left-width',
+  'outline-width',
+  'column-rule-width',
+];
 const TURNING = ['transform', 'translate', 'rotate', 'scale'];
 const atRest = (s: CSSStyleDeclaration) =>
   (s.transform === 'none' || s.transform === 'matrix(1, 0, 0, 1, 0, 0)') &&
@@ -1064,11 +1221,32 @@ function originSnaps(): Map<Element, { x: number; y: number }> {
   return snaps;
 }
 
-/** True when the element, or a box it sits in, is moved, turned or sized by a transform. */
+const ROW_TAGS = new Set(['TR', 'THEAD', 'TBODY', 'TFOOT']);
+const ROW_DISPLAYS = new Set(['table-row', 'table-row-group', 'table-header-group', 'table-footer-group']);
+
+/**
+ * In a table with collapsed borders a row shares a border with the row beside it, and half of it lies in each.
+ * Emptied, a row out of the square would take its half from the first row in the square, whose content would
+ * rise. True for a row or a group of rows out of the square beside one that is not: its cells are then emptied one
+ * by one, and each keeps its borders.
+ */
+function sharesBorders(el: Element, style: CSSStyleDeclaration, square: Square): boolean {
+  if (style.borderCollapse !== 'collapse' || !ROW_DISPLAYS.has(style.display)) return false;
+  const group = el.parentElement && ROW_TAGS.has(el.parentElement.tagName) ? el.parentElement : null;
+  const beside = [
+    el.previousElementSibling ?? group?.previousElementSibling,
+    el.nextElementSibling ?? group?.nextElementSibling,
+  ];
+  return beside.some((row) => row && ROW_TAGS.has(row.tagName) && intersects(row.getBoundingClientRect(), square));
+}
+
+/**
+ * True when the element, or a box it sits in, is moved, turned or sized by a transform. One that changes nothing
+ * (a script's `translate(0px, 0px)` on a box it pins) does not count: the browser lays such a box out where it is.
+ */
 function carried(el: Element): boolean {
   for (let at: Element | null = el; at; at = at.parentElement) {
-    const s = getComputedStyle(at);
-    if (s.transform !== 'none' || s.translate !== 'none' || s.rotate !== 'none' || s.scale !== 'none') return true;
+    if (!atRest(getComputedStyle(at))) return true;
   }
   return false;
 }
@@ -1162,8 +1340,10 @@ function walkGroup(
   const placeOf = new Map<Element, number>();
   const noteText = (el: Element, style: CSSStyleDeclaration) => {
     if (!count.fonts) return;
-    const font = fontProbe(style);
-    if (!count.fonts.has(font.key) && count.fonts.size < FONT_MODE_PROBES) count.fonts.set(font.key, font);
+    const font = fontProbe(el, style);
+    const known = count.fonts.get(font.key);
+    if (known) known.host ??= font.host;
+    else if (count.fonts.size < FONT_MODE_PROBES) count.fonts.set(font.key, font);
     placeOf.set(el, walk.texts.length);
     const parent = el.parentElement ? (placeOf.get(el.parentElement) ?? -1) : -1;
     walk.texts.push({ el, parent, rendering: style.textRendering.toLowerCase(), font: font.key });
@@ -1177,7 +1357,7 @@ function walkGroup(
   // A layer's picture is its own box, so what it draws outside that box needs room around it. The base is the page.
   const frame = base ? null : root.getBoundingClientRect();
   const drawn = frame && { top: frame.top, right: frame.right, bottom: frame.bottom, left: frame.left };
-  const noteInk = (rect: DOMRect, style: CSSStyleDeclaration) => {
+  const noteInk = (el: Element, rect: DOMRect, style: CSSStyleDeclaration) => {
     if (!drawn || !hasArea(rect)) return;
     const shadow = shadowReach(style.boxShadow);
     const outline = style.outlineStyle === 'none' ? 0 : Math.max(0, px(style.outlineWidth) + px(style.outlineOffset));
@@ -1185,6 +1365,12 @@ function walkGroup(
     drawn.right = Math.max(drawn.right, rect.right + Math.max(shadow.right, outline));
     drawn.bottom = Math.max(drawn.bottom, rect.bottom + Math.max(shadow.bottom, outline));
     drawn.left = Math.min(drawn.left, rect.left - Math.max(shadow.left, outline));
+    for (const box of generatedRects(el, rect, style)) {
+      drawn.top = Math.min(drawn.top, box.top);
+      drawn.right = Math.max(drawn.right, box.right);
+      drawn.bottom = Math.max(drawn.bottom, box.bottom);
+      drawn.left = Math.min(drawn.left, box.left);
+    }
   };
   const fixedEls = new Set(disc.layers.filter((l) => l.fixed).map((l) => l.el));
   const stickyEls = new Set(disc.layers.filter((l) => !l.fixed).map((l) => l.el));
@@ -1269,7 +1455,7 @@ function walkGroup(
         if (!reaches) {
           if (++count.n > CAPTURE_MAX_NODES) return false;
           if (stuckAway) walk.hide.push(el);
-          if (!keep) {
+          if (!keep && !sharesBorders(el, style, square)) {
             walk.pruned.add(el);
             continue;
           }
@@ -1297,7 +1483,7 @@ function walkGroup(
         if (front) walk.planes.set(el, front);
       }
       if (++count.n > CAPTURE_MAX_NODES) return false;
-      if (inkShows) noteInk(rect, style);
+      if (inkShows) noteInk(el, rect, style);
       if (!visit(el, style, keep, warped || !drawnAtLaidOutSize(style))) return false;
     }
     if (flow && flow.length) {
@@ -1329,7 +1515,7 @@ function walkGroup(
   if (isVisible(root) && frontPart(root, rootStyle, over) !== null) return null;
   // A layer that clips its content shows nothing of it outside its box; its own shadow and outline still show.
   inkShows = !base && rootStyle.overflowX === 'visible' && rootStyle.overflowY === 'visible';
-  if (frame) noteInk(frame, rootStyle);
+  if (frame) noteInk(root, frame, rootStyle);
   if (!visit(root, rootStyle, projected, warped)) return null;
   if (frame && drawn) {
     // Only the part inside the square is ever drawn.
@@ -1433,6 +1619,7 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
       el.removeAttribute(PLANE);
       el.removeAttribute(LETTER);
       el.removeAttribute(PART);
+      el.removeAttribute(FAMILY);
       el.removeAttribute(SNAP);
       el.removeAttribute(LEAD);
       el.removeAttribute(RENDER);
@@ -1511,7 +1698,8 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
       n: 0,
       reach: { boxes: 0, known: new Map<Element, boolean>() },
       // Only where the page is laid out at another zoom than a picture is does a picture measure a font differently.
-      fonts: laidOutAt === 1 ? null : new Map<string, FontProbe>(),
+      // Where the copy is laid out as the page is, a font matters only on a page with web fonts.
+      fonts: laidOutAt === 1 && document.fonts.size === 0 ? null : new Map<string, FontProbe>(),
     };
     const snaps = originSnaps();
     const walks = new Map<Element, GroupWalk>();
@@ -1527,7 +1715,7 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
       walks.set(l.el, w);
     }
 
-    const unmoved = count.fonts && fontsUnmovedByPrecision(count.fonts);
+    const findings = count.fonts && fontFindings(count.fonts, laidOutAt !== 1);
 
     // Step 5: what sits behind a plate or a negative layer must not be painted over it.
     const basePlates = disc.plates.filter((p) => !p.layer).map((p) => p.canvas);
@@ -1584,6 +1772,13 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
         if (mark === 'hide') style.setProperty('opacity', '0', 'important');
         else style.setProperty('background', 'transparent', 'important');
       }
+      // A web font the page does not draw this box in (it arrived too late) would be drawn in the copy, which is
+      // styled afresh: the copy asks for the families after it.
+      const drawn = el.getAttribute(FAMILY);
+      if (drawn !== null) {
+        el.removeAttribute(FAMILY);
+        (el as HTMLElement).style.setProperty('font-family', drawn);
+      }
       // The library embeds a web font only where text uses it, but a font with no text in the square still sets the
       // height of the lines its boxes lay out (an icon button on a line of its own), so each kept box names its fonts.
       const family = el.childNodes.length > 0 ? (el as HTMLElement).style?.fontFamily : '';
@@ -1598,6 +1793,14 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
         for (const prop of ['width', 'height']) {
           const exact = layoutPx(inline.getPropertyValue(prop), 64 * zoom);
           if (exact) inline.setProperty(prop, exact, inline.getPropertyPriority(prop));
+        }
+        // A border is a whole number of device pixels, reported to six digits and cut down to whole pixels again when
+        // read: four pixels on a screen with three to the CSS pixel come back as 1.33333px, which is three.
+        if (zoom !== 1) {
+          for (const prop of BORDER_WIDTHS) {
+            const exact = layoutPx(inline.getPropertyValue(prop), zoom);
+            if (exact) inline.setProperty(prop, exact, inline.getPropertyPriority(prop));
+          }
         }
         // A table's computed height counts its caption, and as a set height it is given to the rows alone, which
         // stretch to fill it. The rows carry their own heights; an emptied table has only the set one.
@@ -1805,16 +2008,24 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
           el.setAttribute(LEAD, String(lead));
           marked.push(el);
         }
-        if (unmoved) {
+        if (findings && laidOutAt !== 1) {
           const boxes = w.texts.map((t) => ({
             parent: t.parent,
             rendering: t.rendering,
-            unmoved: unmoved.has(t.font),
+            unmoved: findings.get(t.font)?.unmoved ?? false,
           }));
           for (const [i, rendering] of renderingMarks(boxes)) {
             const el = w.texts[i]!.el;
             el.setAttribute(RENDER, rendering);
             marked.push(el);
+          }
+        }
+        if (findings) {
+          for (const t of w.texts) {
+            const family = findings.get(t.font)?.family;
+            if (!family) continue;
+            t.el.setAttribute(FAMILY, family);
+            marked.push(t.el);
           }
         }
         for (const [el, by] of snaps) {
@@ -1870,11 +2081,14 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
     for (const l of keptLayers) {
       if (l.canvas) continue;
       const { ink } = walks.get(l.el)!;
-      const placed = { transform: 'none', translate: 'none', margin: '0' };
+      const own = getComputedStyle(l.el);
+      // A fixed box keeps the margins of what it holds inside itself. Its clone is not fixed, and a block's first
+      // margin would run out through its top and join the clone's own: the clone is made to hold them too.
+      const placed: Record<string, string> = { transform: 'none', translate: 'none', margin: '0' };
+      if (l.fixed && own.display === 'block') placed.display = 'flow-root';
       const box = l.el.getBoundingClientRect();
       // A scaled layer keeps the plain picture of its box, stretched to where it is. So does an inline box, which
       // takes no margin above it and no size.
-      const own = getComputedStyle(l.el);
       const unscaled =
         l.el instanceof HTMLElement &&
         own.display !== 'inline' &&

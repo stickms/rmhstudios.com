@@ -34,6 +34,10 @@ import {
   renderingMarks,
   shieldInnerReferences,
   wholePictureSide,
+  numberLineHeightUnits,
+  familiesNotDrawn,
+  familyList,
+  leadingWebFamilies,
   showsBack,
   stickyBudget,
   unicodeRanges,
@@ -941,5 +945,75 @@ describe('renderingMarks', () => {
   });
   it('treats a box whose parent is not in the list as the first of its own', () => {
     expect([...renderingMarks([box(-1, 'auto', false), box(-1, 'auto', true)])]).toEqual([[1, 'geometricPrecision']]);
+  });
+});
+
+describe('familyList', () => {
+  it('keeps each name as written', () => {
+    expect(familyList('"JetBrains Mono", ui-monospace, monospace')).toEqual([
+      '"JetBrains Mono"',
+      'ui-monospace',
+      'monospace',
+    ]);
+  });
+  it('does not end a quoted name at its comma', () => {
+    expect(familyList(`"Font, The", 'Other, One', serif`)).toEqual(['"Font, The"', "'Other, One'", 'serif']);
+  });
+  it('reads an escaped quote as part of the name', () => {
+    expect(familyList('"A \\" B, C", serif')).toEqual(['"A \\" B, C"', 'serif']);
+  });
+  it('has nothing for an empty value', () => {
+    expect(familyList('')).toEqual([]);
+  });
+});
+
+describe('leadingWebFamilies', () => {
+  const web = new Set(['eb garamond', 'jetbrains mono', 'dm sans']);
+  it('counts the web families at the head of the list', () => {
+    expect(leadingWebFamilies(['"EB Garamond"', 'Georgia', 'serif'], web, 3)).toBe(1);
+    expect(leadingWebFamilies(['"DM Sans"', "'JetBrains Mono'", 'sans-serif'], web, 3)).toBe(2);
+  });
+  it('stops at the first family that is not a web font', () => {
+    expect(leadingWebFamilies(['Georgia', '"EB Garamond"', 'serif'], web, 3)).toBe(0);
+  });
+  it('never counts the whole list, nor more than the bound', () => {
+    expect(leadingWebFamilies(['"DM Sans"'], web, 3)).toBe(0);
+    expect(leadingWebFamilies(['"DM Sans"', '"EB Garamond"'], web, 3)).toBe(1);
+    expect(leadingWebFamilies(['"DM Sans"', '"EB Garamond"', '"JetBrains Mono"', 'serif'], web, 2)).toBe(2);
+  });
+});
+
+describe('familiesNotDrawn', () => {
+  it('is none where the text changes without its first family', () => {
+    expect(familiesNotDrawn([false])).toBe(0);
+    expect(familiesNotDrawn([])).toBe(0);
+  });
+  it('is the longest cut that leaves the text as it is', () => {
+    expect(familiesNotDrawn([true])).toBe(1);
+    expect(familiesNotDrawn([true, true, false])).toBe(2);
+  });
+  it('skips a shorter cut that a font loaded since would be drawn in', () => {
+    expect(familiesNotDrawn([false, true])).toBe(2);
+  });
+});
+
+describe('numberLineHeightUnits', () => {
+  // Each case is a line measured in the browser, in units of 1/64 device pixel.
+  it('rounds the font size to a unit before it multiplies', () => {
+    // 14.08px on a screen with three pixels to the CSS pixel: 42.24px is 2703 units, times 1.62 is 4378.86.
+    expect(numberLineHeightUnits(1.62, 14.08, 192)).toBe(4378);
+    // The size rounds up: 28.8px is 5529.6 units, laid out as 5530.
+    expect(numberLineHeightUnits(1, 28.8, 192)).toBe(5530);
+    expect(numberLineHeightUnits(1.1, 28.8, 192)).toBe(6083);
+  });
+  it('cuts the product down to a unit', () => {
+    expect(numberLineHeightUnits(1.62, 13.12, 192)).toBe(4080);
+    expect(numberLineHeightUnits(1.1, 15.2, 128)).toBe(2140);
+    expect(numberLineHeightUnits(1.2, 13.12, 64)).toBe(1008);
+    expect(numberLineHeightUnits(1.3, 13.12, 80)).toBe(1365);
+  });
+  it('keeps a whole product whole', () => {
+    expect(numberLineHeightUnits(1.5, 16, 64)).toBe(1536);
+    expect(numberLineHeightUnits(1.25, 16, 128)).toBe(2560);
   });
 });

@@ -276,6 +276,47 @@ export function fontFamilyNames(value: string): string[] {
     .filter(Boolean);
 }
 
+/** The names of a `font-family` value, each as written: a comma inside a quoted name does not end it. */
+export function familyList(value: string): string[] {
+  const names: string[] = [];
+  let quote = '';
+  let start = 0;
+  for (let i = 0; i < value.length; i++) {
+    const ch = value[i]!;
+    if (quote) {
+      if (ch === '\\') i++;
+      else if (ch === quote) quote = '';
+    } else if (ch === '"' || ch === "'") quote = ch;
+    else if (ch === ',') {
+      names.push(value.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  names.push(value.slice(start).trim());
+  return names.filter(Boolean);
+}
+
+/**
+ * How many names at the head of a family list are web families, `max` at most and never the whole list: the ones
+ * a capture measures the text without. `web` has the page's web families as fontFamilyNames writes them.
+ */
+export function leadingWebFamilies(names: readonly string[], web: { has(name: string): boolean }, max: number): number {
+  let lead = 0;
+  while (lead < max && lead < names.length - 1 && web.has(fontFamilyNames(names[lead]!)[0] ?? '')) lead++;
+  return lead;
+}
+
+/**
+ * How many families at the head of a list the page does not draw a text in. `same[j - 1]` says a line of the text
+ * measures the same without the first `j`. The text is drawn in the first family that has it, so the line is the
+ * same without every family before that one, and the answer is the longest such cut. A shorter cut can still
+ * differ: a font that arrived too late for the text is drawn by a line laid out now, when it heads the list.
+ */
+export function familiesNotDrawn(same: readonly boolean[]): number {
+  for (let j = same.length; j >= 1; j--) if (same[j - 1]) return j;
+  return 0;
+}
+
 /** One `@font-face` rule of a stylesheet text, with what tells it from the others. */
 export interface FontFaceRule {
   text: string;
@@ -462,6 +503,16 @@ export function layoutPx(value: string, grid = 64): string | null {
   const unit = 10 ** decimals;
   const up = Math.ceil(laidOut * unit) / unit;
   return up < (step + 1) / grid ? `${up}px` : null;
+}
+
+/**
+ * The height of a line whose `line-height` is the number `n`, in layout units of which `grid` make a CSS pixel:
+ * the font size rounded to a unit, times the number, cut down to a unit. The browser multiplies in single
+ * precision, by the number as a percentage.
+ */
+export function numberLineHeightUnits(n: number, fontSize: number, grid: number): number {
+  const size = Math.round(fontSize * grid);
+  return Math.floor(Math.fround((size * Math.fround(n * 100)) / 100) + 1e-4);
 }
 
 /** Lengths, in CSS pixels, that sit on neither a 1/64 CSS pixel grid nor a 1/60 one. */
