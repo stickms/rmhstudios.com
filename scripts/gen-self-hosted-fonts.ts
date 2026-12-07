@@ -205,6 +205,34 @@ const GROUPS: Group[] = [
     sources: [{ pkg: '@fontsource-variable/overpass', css: ['wght.css'], family: 'Overpass' }],
   },
   {
+    out: 'app/fonts/elections-ballot.css',
+    usedBy: 'app/routes/elections/$section.tsx, ballot only (RMH Elections optical-scan ballot: Libre Franklin caps for contest headers, Inconsolata for the typed entries; the Libre Franklin Latin file is preloaded)',
+    sources: [
+      { pkg: '@fontsource-variable/libre-franklin', css: ['wght.css'], family: 'Libre Franklin' },
+      { pkg: '@fontsource-variable/inconsolata', css: ['wght.css'], family: 'Inconsolata' },
+    ],
+  },
+  {
+    out: 'app/fonts/elections-forecast.css',
+    usedBy: 'app/routes/elections/$section.tsx, forecast only (RMH Elections campaign poster: Alfa Slab One; its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource/alfa-slab-one', css: ['400.css'], family: 'Alfa Slab One' }],
+  },
+  {
+    out: 'app/fonts/elections-leagues.css',
+    usedBy: 'app/routes/elections/$section.tsx, leagues only (RMH Elections match programme: Podkova slab; its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/podkova', css: ['wght.css'], family: 'Podkova' }],
+  },
+  {
+    out: 'app/fonts/elections-newswire.css',
+    usedBy: 'app/routes/elections/$section.tsx, newswire only (RMH Elections wire-service roll: Inconsolata; its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/inconsolata', css: ['wght.css'], family: 'Inconsolata' }],
+  },
+  {
+    out: 'app/fonts/elections-watch.css',
+    usedBy: 'app/routes/elections/$section.tsx, watch only (RMH Elections control-room wall: Oswald lower thirds; its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/oswald', css: ['wght.css'], family: 'Oswald' }],
+  },
+  {
     out: 'app/fonts/rmh-cars.css',
     usedBy:
       'app/routes/rmh-cars.tsx (Marcellus and Marcellus SC display, Lora text: the RMH Cars Royal Mews microsite; the Marcellus and Lora Latin files are preloaded)',

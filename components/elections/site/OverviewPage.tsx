@@ -14,7 +14,6 @@ import { RefreshCw } from 'lucide-react';
 import { countdownTo } from '@/lib/elections/calendar';
 import { legacyTarget, type ElectionSection } from '@/lib/elections/site';
 import { OFFICE_NAME } from '@/lib/elections/types';
-import { stateName } from '@/lib/elections/states';
 import { useRiskSurfacesHidden } from '@/hooks/useRiskSurfacesHidden';
 import { useElectionsLive } from './context';
 import { Skel } from './PageHead';
@@ -383,7 +382,11 @@ export function OverviewPage() {
                         <button type="button" className="el-linkbtn" onClick={() => openState(r.state)}>
                           {r.label}
                         </button>
-                        <span className="ov-num">{stateName(r.state)}</span>
+                        <span className="ov-num">
+                          {r.pctReporting != null && r.pctReporting > 0
+                            ? t('ov.tossIn', { defaultValue: '{{pct}}% in', pct: Math.round(r.pctReporting) })
+                            : t('ov.tossNone', { defaultValue: 'not counting' })}
+                        </span>
                       </li>
                     ))}
                 </ul>

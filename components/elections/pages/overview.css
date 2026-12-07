@@ -259,7 +259,6 @@
   stroke: var(--pg-line);
   stroke-width: 1;
   cursor: pointer;
-  outline: none;
 }
 .ov-sq[data-s='D'] {
   fill: var(--pg-d);

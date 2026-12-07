@@ -440,18 +440,6 @@
   top: -18px;
   --el-rot: 6deg;
 }
-
-/* ── map ───────────────────────────────────────────────────── */
-.el-map {
-  display: grid;
-  gap: 24px;
-}
-@media (min-width: 1000px) {
-  .el-map {
-    grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
-    align-items: start;
-  }
-}
 .el-tabs {
   display: flex;
   flex-wrap: wrap;
@@ -737,18 +725,6 @@
   flex-wrap: wrap;
   gap: 6px;
   padding: 10px;
-}
-
-/* ── predictions ───────────────────────────────────────────── */
-.el-pred {
-  display: grid;
-  gap: 24px;
-}
-@media (min-width: 1000px) {
-  .el-pred {
-    grid-template-columns: minmax(0, 1.4fr) minmax(300px, 1fr);
-    align-items: start;
-  }
 }
 .el-pick-row {
   display: flex;
@@ -1678,40 +1654,6 @@ html.ios-webkit .el-room__grid {
   color: var(--el-purple);
 }
 
-/* Night timeline */
-.el-timeline {
-  margin: 0;
-  list-style: none;
-}
-.el-timeline__row {
-  display: grid;
-  grid-template-columns: 4.5em auto 1fr;
-  gap: 10px;
-  align-items: baseline;
-  padding: 10px 0;
-  border-bottom: 2px dashed var(--el-ink);
-  line-height: 1.3;
-}
-.el-timeline__row:last-child {
-  border-bottom: 0;
-}
-.el-timeline__row--3 .el-timeline__text {
-  font-weight: 800;
-}
-.el-timeline__time {
-  font-family: var(--el-mono);
-  font-size: 12px;
-  font-weight: 700;
-}
-@media (max-width: 599px) {
-  .el-timeline__row {
-    grid-template-columns: auto 1fr;
-  }
-  .el-timeline__text {
-    grid-column: 1 / -1;
-  }
-}
-
 .el-briefing__lead {
   display: none;
 }
@@ -1756,66 +1698,6 @@ html.ios-webkit .el-room__grid {
 .el-root .el-chip--oth {
   background: var(--el-oth);
   color: #fff;
-}
-
-/* Friends leagues */
-.el-league__forms {
-  display: grid;
-  gap: 10px;
-  margin-top: 12px;
-}
-@media (min-width: 760px) {
-  .el-league__forms {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-.el-league__board {
-  margin-top: 18px;
-  padding-top: 14px;
-  border-top: 2px dashed var(--el-ink);
-}
-.el-league__name {
-  margin: 0;
-  font-family: var(--el-display);
-  font-size: 26px;
-  font-weight: 700;
-  letter-spacing: -0.04em;
-}
-.el-league__rows {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.el-league__row {
-  display: grid;
-  grid-template-columns: 2.2em 1fr auto;
-  gap: 10px;
-  align-items: baseline;
-  padding: 10px 0;
-  border-bottom: 2px dashed var(--el-ink);
-}
-.el-league__row:last-child {
-  border-bottom: 0;
-}
-.el-league__rank {
-  font-family: var(--el-display);
-  font-size: 28px;
-  font-weight: 700;
-  line-height: 1;
-}
-.el-league__row:first-child .el-league__rank {
-  color: var(--el-purple);
-}
-.el-league__who {
-  font-weight: 700;
-}
-@media (max-width: 599px) {
-  .el-league__row {
-    grid-template-columns: 2.2em 1fr;
-  }
-  .el-league__score {
-    grid-column: 2;
-  }
 }
 
 /* Tiles with a pattern behind them (leads and leans) keep their labels readable on a plain chip. */
@@ -3359,12 +3241,6 @@ html:has(.el-root) body {
   gap: 10px;
   margin-top: 18px;
 }
-.el-forecast__league {
-  margin: 24px 0 0;
-}
-.el-forecast__share {
-  margin-top: 28px;
-}
 
 /* ── status pages ─────────────────────────────────────── */
 .el-status {
@@ -3484,62 +3360,6 @@ html:has(.el-root) body {
   --vfx-cyl-perspective: 1400px;
   margin-block: 8px 0;
 }
-.el-flipcards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 18px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.el-flipcard {
-  min-height: 150px;
-}
-.el-flipcard__face {
-  display: grid;
-  align-content: center;
-  gap: 6px;
-  min-height: 150px;
-  padding: 18px 20px;
-  border: 1px solid rgba(118, 87, 16, 0.55);
-  background: var(--el-cell);
-  box-shadow:
-    inset 0 0 0 4px var(--el-cell),
-    inset 0 0 0 5px rgba(176, 138, 46, 0.35);
-}
-.el-flipcard__face--back {
-  background: var(--el-plum, #3f1b36);
-  color: #fbf5e6;
-}
-.el-flipcard__big {
-  margin: 0;
-  font-family: var(--el-display);
-  font-size: 34px;
-  line-height: 1;
-}
-.el-fx-coins {
-  --vfx-mom-min: 260px;
-  margin-block: 0 24px;
-}
-.el-howleague__steps {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 16px;
-  margin: 16px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.el-howleague__steps li {
-  display: grid;
-  gap: 4px;
-  padding: 16px 18px;
-  border: 1px solid rgba(118, 87, 16, 0.55);
-  background: var(--el-cell);
-}
-.el-howleague__steps b {
-  font-family: var(--el-display);
-  font-size: 22px;
-}
 .el-fx-acts__copy {
   max-inline-size: 34ch;
   padding: 18px 22px;
@@ -3556,4 +3376,16 @@ html:has(.el-root) body {
 }
 .el-fly-toggle {
   margin-block: 0 12px;
+}
+
+/* ── map ───────────────────────────────────────────────────── */
+.el-map {
+  display: grid;
+  gap: 24px;
+}
+@media (min-width: 1000px) {
+  .el-map {
+    grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
+    align-items: start;
+  }
 }

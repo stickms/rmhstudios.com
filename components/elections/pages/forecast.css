@@ -1,0 +1,471 @@
+/* /elections/forecast: a campaign poster you paint. One flat yellow ground, black ink geometry, Alfa Slab One for the
+ * title and the numerals. The map is a field of pin-back buttons (outer rim ring, inner face at 0.78 of the diameter, as on
+ * the lithographed buttons it looks at); the tally and the markets sit on cream paper.
+ * Contrast on the ground #f4c430: ink #14120b 11.4, D #12307a 7.4, R #8f1a12 5.5, muted #4a3f10 6.3.
+ * Contrast on paper #fbf7ea: ink 17.5, D 11.4, R 8.5. Button faces: paper on D 11.4, paper on R 8.5, ink on paper 17.5.
+ */
+[data-page='forecast'] {
+  --pg-bg: #f4c430;
+  --pg-paper: #fbf7ea;
+  --pg-ink: #14120b;
+  --pg-muted: #4a3f10;
+  --pg-d: #12307a;
+  --pg-r: #8f1a12;
+  --pg-accent: #14120b;
+  --pg-rule: #14120b;
+  --pg-line: #14120b;
+  --pg-display: 'Alfa Slab One', 'Rockwell', Georgia, serif;
+}
+[data-page='forecast'] .pg__in {
+  max-inline-size: 1360px;
+}
+.fc-head {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'kick host' 'title host' 'lede host';
+  grid-template-rows: auto auto 1fr;
+  align-items: start;
+  column-gap: 32px;
+  margin-block-end: 36px;
+}
+.fc-head .fc-kick {
+  grid-area: kick;
+  margin: 0 0 8px;
+  font: 700 13px/1.3 var(--pg-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+[data-page='forecast'] h1 {
+  grid-area: title;
+  font: 400 clamp(64px, 13vw, 190px) / 0.88 var(--pg-display);
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+.fc-lede {
+  grid-area: lede;
+  margin: 20px 0 0;
+  max-inline-size: 36ch;
+  font: 500 clamp(17px, 1.5vw, 20px) / 1.4 var(--pg-body);
+}
+.fc-host {
+  grid-area: host;
+  align-self: end;
+  position: relative;
+  margin: 0;
+  inline-size: clamp(150px, 20vw, 260px);
+}
+.fc-host img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  filter: grayscale(1) contrast(1.05);
+}
+.fc-host figcaption {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  background: var(--pg-ink);
+  color: var(--pg-bg);
+  font: 400 12px/1.35 var(--pg-body);
+}
+.fc-host figcaption b {
+  font: 700 14px/1.2 var(--pg-body);
+}
+
+/* the painter: buttons on the left, call control and scoreboard on the right, tally strip across the foot */
+.fc {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 28px 36px;
+  align-items: start;
+}
+.fc-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-end: 18px;
+}
+.fc-tabs button {
+  all: unset;
+  box-sizing: border-box;
+  min-block-size: 44px;
+  padding-inline: 18px;
+  display: inline-flex;
+  align-items: center;
+  border: 3px solid var(--pg-ink);
+  font: 700 15px/1 var(--pg-body);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.fc-tabs button[aria-pressed='true'] {
+  background: var(--pg-ink);
+  color: var(--pg-bg);
+}
+.fc-tabs button:focus-visible,
+.fc-seg button:focus-visible,
+.fc-act:focus-visible {
+  outline: 3px solid var(--pg-ink);
+  outline-offset: 3px;
+}
+.fc-map {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: clamp(2px, 0.5vw, 8px);
+}
+.fc-btn {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  color: var(--pg-ink);
+  cursor: pointer;
+  /* rim ring */
+  background: var(--pg-ink);
+  transition: transform 90ms ease-out;
+  --face: var(--pg-bg);
+  --fg: var(--pg-ink);
+}
+.el-root .fc .fc-btn {
+  border-radius: 50%;
+  corner-shape: round;
+}
+.fc-btn::before {
+  content: '';
+  position: absolute;
+  inset: 11%;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--face);
+}
+.fc-btn b {
+  position: relative;
+  font: 400 clamp(10px, 1.55vw, 17px) / 1 var(--pg-display);
+  color: var(--fg);
+}
+.fc-btn i {
+  position: absolute;
+  inset-block-end: 17%;
+  font: 700 9px/1 var(--pg-mono);
+  font-style: normal;
+  color: var(--fg);
+}
+.fc-btn u {
+  position: absolute;
+  inset-block-start: -2px;
+  inset-inline-end: -2px;
+  padding: 0 3px;
+  background: var(--pg-paper);
+  color: var(--pg-ink);
+  border: 1px solid var(--pg-ink);
+  font: 700 11px/1.3 var(--pg-body);
+  text-decoration: none;
+}
+.fc-btn[data-call='D'] {
+  --face: var(--pg-d);
+  --fg: var(--pg-paper);
+}
+.fc-btn[data-call='R'] {
+  --face: var(--pg-r);
+  --fg: var(--pg-paper);
+  /* the diagonal rim hatch */
+  background: repeating-linear-gradient(135deg, var(--pg-ink) 0 2px, var(--pg-bg) 2px 4px);
+  box-shadow: inset 0 0 0 2px var(--pg-ink);
+}
+.fc-btn[data-call='T'] {
+  --face: var(--pg-paper);
+  --fg: var(--pg-ink);
+  background: linear-gradient(90deg, var(--pg-d) 50%, var(--pg-r) 50%);
+  box-shadow: inset 0 0 0 2px var(--pg-ink);
+}
+.fc-btn[data-off] {
+  background: none;
+  border: 1.5px dotted #5c4a05;
+  cursor: default;
+}
+.fc-btn[data-off]::before {
+  display: none;
+}
+.fc-btn[data-off] b {
+  color: #5c4a05;
+}
+button.fc-btn:hover {
+  outline: 2px solid var(--pg-ink);
+  outline-offset: 2px;
+}
+button.fc-btn:active {
+  transform: scaleY(0.9);
+}
+button.fc-btn:focus-visible,
+button.fc-btn[data-sel] {
+  outline: 3px solid var(--pg-ink);
+  outline-offset: 3px;
+}
+.fc-how {
+  margin: 16px 0 0;
+  max-inline-size: 60ch;
+  font-size: 15px;
+}
+.fc-side {
+  display: grid;
+  gap: 20px;
+  padding-block-start: 62px;
+}
+.fc-call,
+.fc-score {
+  padding: 16px;
+}
+.fc-call {
+  background: var(--pg-paper);
+  border: 3px solid var(--pg-ink);
+  display: grid;
+  gap: 8px;
+}
+.fc-call h3,
+.fc-score h3 {
+  font: 400 24px/1 var(--pg-display);
+  text-transform: uppercase;
+}
+.fc-lab {
+  font: 700 12px/1.3 var(--pg-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.fc-call button[role='combobox'] {
+  min-block-size: 44px;
+  inline-size: 100%;
+}
+.fc-seg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.fc-seg button {
+  all: unset;
+  box-sizing: border-box;
+  min-block-size: 44px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--pg-ink);
+  font: 700 14px/1 var(--pg-body);
+  cursor: pointer;
+}
+.fc-seg button[aria-pressed='true'] {
+  background: var(--pg-ink);
+  color: var(--pg-paper);
+}
+.fc-seg button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.fc-score {
+  background: var(--pg-ink);
+  color: var(--pg-bg);
+}
+.fc-score__n {
+  margin: 8px 0 0;
+  font: 400 72px/1 var(--pg-display);
+  font-variant-numeric: tabular-nums;
+}
+.fc-score__none,
+.fc-score__tally {
+  margin: 8px 0 0;
+  font: 400 14px/1.4 var(--pg-mono);
+}
+
+.fc-strip {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) auto minmax(0, 1fr);
+  gap: 16px 32px;
+  align-items: center;
+  padding: 16px 20px;
+  background: var(--pg-paper);
+  border: 3px solid var(--pg-ink);
+}
+.fc-tally {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  margin: 0 0 6px;
+  font: 400 clamp(40px, 5vw, 64px) / 1 var(--pg-display);
+  font-variant-numeric: tabular-nums;
+}
+.fc-tally [data-p='D'] {
+  color: var(--pg-d);
+}
+.fc-tally [data-p='R'] {
+  color: var(--pg-r);
+}
+.fc-bar {
+  display: block;
+  inline-size: 100%;
+  block-size: 18px;
+  overflow: visible;
+  background: #e6dfc6;
+  border: 2px solid var(--pg-ink);
+  box-sizing: border-box;
+}
+.fc-bar rect {
+  transition: width 200ms ease-out, x 200ms ease-out;
+}
+.fc-bar__d {
+  fill: var(--pg-d);
+}
+.fc-bar__r {
+  fill: var(--pg-r);
+}
+.fc-bar__h {
+  fill: var(--pg-paper);
+}
+.fc-bar__mark {
+  stroke: var(--pg-ink);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.fc-bar__label {
+  margin: 8px 0 0;
+  font: 400 13px/1.4 var(--pg-mono);
+}
+.fc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fc-act {
+  all: unset;
+  box-sizing: border-box;
+  min-block-size: 44px;
+  padding-inline: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 2px solid var(--pg-ink);
+  font: 700 14px/1 var(--pg-body);
+  cursor: pointer;
+}
+.fc-act:hover {
+  background: var(--pg-ink);
+  color: var(--pg-paper);
+}
+.fc-share .el-pick-row {
+  gap: 6px;
+}
+
+.fc-after {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 16px 40px;
+  margin-block: 24px 0;
+  font-size: 17px;
+}
+.fc-after p {
+  margin: 0;
+}
+.fc-live {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.fc-ledger {
+  margin-block-start: 64px;
+  padding: 28px clamp(16px, 3vw, 40px) 40px;
+  background: var(--pg-paper);
+  border: 3px solid var(--pg-ink);
+  --pg-bg: var(--pg-paper);
+  --pg-muted: #4a4636;
+}
+.fc-ledger header {
+  display: grid;
+  gap: 6px;
+  max-inline-size: 60ch;
+  margin-block-end: 20px;
+}
+.fc-ledger h2 {
+  font: 400 clamp(36px, 5vw, 56px) / 0.95 var(--pg-display);
+  text-transform: uppercase;
+}
+.fc-ledger header p {
+  margin: 0;
+}
+.fc-ledger .el-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 0 48px;
+}
+.pg-gate {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  max-inline-size: 60ch;
+  padding: 18px 20px;
+  border: 3px solid var(--pg-ink);
+  background: var(--pg-paper);
+  color: var(--pg-ink);
+}
+.pg-gate p {
+  margin: 0;
+}
+
+@media (max-width: 1000px) {
+  .fc {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fc-side {
+    padding-block-start: 0;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .fc-strip {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  .fc-head {
+    grid-template-columns: minmax(0, 1fr) 116px;
+    grid-template-areas: 'kick kick' 'title title' 'lede host';
+    grid-template-rows: auto auto auto;
+  }
+  .fc-lede {
+    margin-block-start: 12px;
+  }
+  .fc-host {
+    inline-size: 116px;
+  }
+  .fc-host figcaption span:nth-of-type(2) {
+    display: none;
+  }
+  .fc-btn i,
+  .fc-btn u {
+    display: none;
+  }
+  .fc-btn b {
+    font-size: 9px;
+  }
+  .fc-side {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fc-score__n {
+    font-size: 56px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  button.fc-btn:active {
+    transform: none;
+  }
+}
+html[data-jelly-motion='still'] button.fc-btn:active {
+  transform: none;
+}
+.el-root [data-page='forecast'] .el-btn {
+  min-block-size: 44px;
+}
+/* a map keeps its geography in a right-to-left page */
+.fc-map {
+  direction: ltr;
+}

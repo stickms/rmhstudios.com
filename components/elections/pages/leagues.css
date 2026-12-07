@@ -1,0 +1,439 @@
+/* /elections/leagues: a football programme's league-table page and a pools coupon. Programme-cream paper, bottle-green
+ * ink, one club red. Podkova slab for the headings, the table's head and the position numerals.
+ * Contrast on the paper #efe9d6: ink #10281c 12.0, muted #46564b 6.4, red #9c1c1c 6.0. Cream on ink 12.0.
+ */
+[data-page='leagues'] {
+  --pg-bg: #efe9d6;
+  --pg-ink: #10281c;
+  --pg-muted: #46564b;
+  --pg-red: #9c1c1c;
+  --pg-accent: #9c1c1c;
+  --pg-d: #1d4e9e;
+  --pg-r: #9c1c1c;
+  --pg-rule: #b8b39d;
+  --pg-line: #10281c;
+  --pg-display: 'Podkova', Rockwell, Georgia, serif;
+}
+.lg-cover {
+  border-block-start: 10px solid var(--pg-ink);
+  padding-block-start: 10px;
+  margin-block-end: 36px;
+  display: grid;
+  gap: 14px;
+}
+.lg-run {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0;
+  padding-block-end: 8px;
+  border-block-end: 2px solid var(--pg-red);
+  font: 700 13px/1.3 var(--pg-display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--pg-red);
+}
+[data-page='leagues'] h1 {
+  font: 800 clamp(44px, 7.4vw, 104px) / 0.94 var(--pg-display);
+  letter-spacing: -0.015em;
+}
+.lg-lede {
+  margin: 0;
+  max-inline-size: 60ch;
+  font-size: 18px;
+}
+.lg-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 56px;
+  align-items: start;
+}
+.lg {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 270px;
+  gap: 32px 40px;
+  align-items: start;
+}
+.lg-sub h2 {
+  font: 800 clamp(28px, 3.4vw, 44px) / 1.05 var(--pg-display);
+}
+.lg-sub p {
+  margin: 6px 0 16px;
+  font: 400 13px/1.4 var(--pg-mono);
+  color: var(--pg-muted);
+}
+.lg-msg {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border: 2px solid var(--pg-ink);
+  font: 600 14px/1.4 var(--pg-body);
+}
+.lg-empty {
+  margin: 0;
+  padding: 28px 0;
+  border-block: 2px solid var(--pg-ink);
+  max-inline-size: 44ch;
+  color: var(--pg-muted);
+}
+
+/* the table */
+.lg-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.lg-table thead th {
+  padding: 8px 10px;
+  background: var(--pg-ink);
+  color: var(--pg-bg);
+  font: 700 13px/1.2 var(--pg-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-align: center;
+}
+.lg-table thead th:nth-child(2) {
+  text-align: start;
+}
+.lg-table thead abbr {
+  text-decoration: none;
+}
+.lg-table td,
+.lg-table tbody th {
+  padding: 8px 10px;
+  border-block-end: 1px solid var(--pg-rule);
+  text-align: center;
+  font: 500 16px/1.2 var(--pg-mono);
+}
+.lg-table tbody tr:first-child td,
+.lg-table tbody tr:first-child th {
+  border-block-end: 2px solid var(--pg-ink);
+  font-weight: 700;
+}
+.lg-table tbody th.lg-who {
+  text-align: start;
+  font: 700 18px/1.2 var(--pg-display);
+}
+.lg-who small {
+  display: block;
+  margin-block-start: 2px;
+  font: 400 12px/1.3 var(--pg-mono);
+  color: var(--pg-muted);
+}
+.lg-table td.lg-pos {
+  font: 800 26px/1 var(--pg-display);
+  inline-size: 3.2ch;
+}
+.lg-table td.lg-pts {
+  font: 800 22px/1 var(--pg-display);
+}
+.lg-form {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+}
+.lg-form i {
+  display: block;
+  inline-size: 10px;
+  block-size: 10px;
+  box-sizing: border-box;
+}
+.lg-form i[data-m='r'] {
+  background: var(--pg-ink);
+}
+.lg-form i[data-m='w'] {
+  border: 2px solid var(--pg-ink);
+}
+.lg-form i[data-m='o'] {
+  inline-size: 4px;
+  block-size: 4px;
+  background: var(--pg-ink);
+}
+.lg-key {
+  margin: 10px 0 0;
+  max-inline-size: 70ch;
+  font: 400 12px/1.5 var(--pg-mono);
+  color: var(--pg-muted);
+}
+.lg-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-block-start: 18px;
+}
+.lg-btn {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 44px;
+  padding-inline: 16px;
+  border: 2px solid var(--pg-ink);
+  font: 700 14px/1 var(--pg-body);
+  cursor: pointer;
+}
+.lg-btn:hover:not(:disabled) {
+  background: var(--pg-ink);
+  color: var(--pg-bg);
+}
+.lg-btn--solid {
+  background: var(--pg-red);
+  border-color: var(--pg-red);
+  color: #fff;
+}
+.lg-btn--solid:hover:not(:disabled) {
+  background: var(--pg-ink);
+  border-color: var(--pg-ink);
+}
+.lg-btn--quiet {
+  border-color: transparent;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.lg-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.lg-btn:focus-visible,
+.lg-mine button:focus-visible,
+.lg-field input:focus-visible {
+  outline: 3px solid var(--pg-ink);
+  outline-offset: 2px;
+}
+.lg-code {
+  font: 700 13px var(--pg-mono);
+  letter-spacing: 0.1em;
+}
+
+/* the entry form: ruled fields */
+.lg-enter {
+  border-block-start: 4px solid var(--pg-ink);
+  padding-block-start: 12px;
+  display: grid;
+  gap: 18px;
+}
+.lg-enter h3 {
+  font: 800 22px/1.1 var(--pg-display);
+}
+.lg-enter p {
+  margin: 0;
+}
+.lg-field {
+  display: grid;
+  gap: 4px;
+}
+.lg-field label {
+  font: 700 12px/1.3 var(--pg-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.lg-field > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+.lg-field input {
+  box-sizing: border-box;
+  min-block-size: 44px;
+  min-inline-size: 0;
+  padding: 0 4px;
+  border: 0;
+  border-block-end: 2px solid var(--pg-ink);
+  background: transparent;
+  color: var(--pg-ink);
+  font: 500 16px var(--pg-body);
+}
+.lg-field input::placeholder {
+  color: var(--pg-muted);
+  opacity: 1;
+}
+.lg-mine {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.lg-mine button {
+  all: unset;
+  box-sizing: border-box;
+  min-block-size: 44px;
+  padding-inline: 12px;
+  display: inline-flex;
+  align-items: center;
+  border: 2px solid var(--pg-ink);
+  font: 600 14px var(--pg-body);
+  cursor: pointer;
+}
+.lg-mine button[aria-pressed='true'] {
+  background: var(--pg-ink);
+  color: var(--pg-bg);
+}
+
+/* the pools coupon */
+.lg-coupon {
+  grid-column: 1 / -1;
+  margin-block-start: 16px;
+  border: 3px solid var(--pg-red);
+  padding: 20px clamp(14px, 2.4vw, 32px) 28px;
+  background: #f6f1e1;
+  position: relative;
+}
+.lg-coupon > header {
+  display: grid;
+  gap: 4px;
+  margin-block-end: 16px;
+  padding-block-end: 12px;
+  border-block-end: 2px dashed var(--pg-red);
+}
+.lg-coupon h2 {
+  font: 800 clamp(28px, 3.4vw, 40px) / 1 var(--pg-display);
+  color: var(--pg-red);
+  text-transform: uppercase;
+}
+.lg-coupon header p {
+  margin: 0;
+  font: 400 13px/1.4 var(--pg-mono);
+}
+.lg-coupon__cols {
+  columns: 3 250px;
+  column-gap: 32px;
+  column-rule: 1px solid var(--pg-rule);
+}
+.lg-coupon__grp {
+  margin-block-end: 14px;
+}
+.lg-coupon li {
+  break-inside: avoid;
+}
+.lg-coupon__grp h3 {
+  break-after: avoid;
+  margin-block-end: 4px;
+  font: 800 14px/1.2 var(--pg-display);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.lg-coupon ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lg-coupon li {
+  display: grid;
+  grid-template-columns: 2.4ch minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  padding-block: 3px;
+  border-block-end: 1px solid var(--pg-rule);
+  font: 500 14px/1.2 var(--pg-body);
+}
+.lg-coupon__no {
+  font: 400 12px var(--pg-mono);
+  color: var(--pg-muted);
+  text-align: end;
+}
+.lg-coupon__boxes {
+  display: flex;
+  gap: 4px;
+}
+.lg-coupon__boxes i {
+  display: grid;
+  place-items: center;
+  inline-size: 22px;
+  block-size: 22px;
+  border: 1.5px solid var(--pg-red);
+  font: 400 11px/1 var(--pg-mono);
+  font-style: normal;
+  color: var(--pg-muted);
+}
+.lg-coupon__boxes i[data-x] {
+  font: 800 20px/1 var(--pg-display);
+  color: var(--pg-ink);
+  background: #fff;
+  border-color: var(--pg-ink);
+}
+
+/* the rules, as a programme's "how it works" column */
+.lg-rules {
+  border-inline-start: 2px solid var(--pg-ink);
+  padding-inline-start: 24px;
+}
+.lg-rules h2 {
+  font: 800 24px/1.1 var(--pg-display);
+  margin-block-end: 14px;
+}
+.lg-rules ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 18px;
+}
+.lg-rules li {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 12px;
+}
+.lg-rules li > span {
+  font: 800 36px/0.9 var(--pg-display);
+  color: var(--pg-red);
+}
+.lg-rules h3 {
+  font: 800 17px/1.2 var(--pg-display);
+}
+.lg-rules p {
+  margin: 4px 0 0;
+  font-size: 15px;
+}
+.lg-paint {
+  margin: 20px 0 0;
+  font-weight: 600;
+}
+
+@media (max-width: 1100px) {
+  .lg-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+  }
+  .lg-rules {
+    border-inline-start: 0;
+    padding-inline-start: 0;
+    border-block-start: 4px solid var(--pg-ink);
+    padding-block-start: 14px;
+  }
+  .lg-rules ol {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 800px) {
+  .lg {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lg-rules ol {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  .lg-table thead th,
+  .lg-table td,
+  .lg-table tbody th {
+    padding-inline: 4px;
+  }
+  .lg-table td.lg-pos {
+    font-size: 20px;
+  }
+  .lg-table td:nth-child(3),
+  .lg-table thead th:nth-child(3),
+  .lg-table td:nth-child(6),
+  .lg-table thead th:nth-child(6) {
+    display: none;
+  }
+  .lg-form i {
+    inline-size: 8px;
+    block-size: 8px;
+  }
+  .lg-form {
+    gap: 2px;
+  }
+  .lg-coupon__cols {
+    columns: 1;
+  }
+}

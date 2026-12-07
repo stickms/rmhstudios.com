@@ -540,3 +540,54 @@ Ideas and measurements only; no code or assets taken.
 Awwwards `audit_url` (dev server, loaded machine, 4 s): map page 0 long tasks, 0 layout thrash; calendar page, no data,
 25 fps with 8 long tasks (max 179 ms) during dev hydration. `analyze_accessibility` was unavailable (no Playwright in
 the MCP); keyboard order, focus ring, 44px targets and reduced motion were checked with our own Playwright probes.
+
+## 23. Chunk 2 as built (ballot, forecast, leagues, newswire, watch)
+
+Chunk-1 fixes first. The map at 390 now fits all eleven columns (about 30px tiles, 2px gaps) with the postal code and
+the gauge only; the pending dots moved to a folio line under the plate. The 44px rule is met by an equivalent control
+(WCAG 2.5.8): a "Jump to a state" select above the plate. The Overview toss-up column no longer repeats the state name
+and reads "{{pct}}% in" or "not counting".
+
+| Page                  | Identity                                                                                                                                                                                                                                                         | Data that stays                                                                    |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `/elections/ballot`   | An optical-scan ballot sheet: timing marks down both edges, a worked sample ("Reading a measure"), contests as ovals that fill from the bottom with the pass threshold as a tick, a stamp (Passed, Failed, Called) once decided. Libre Franklin and Inconsolata. | measures and down-ballot filters, search, polling, 60-per-page behaviour           |
+| `/elections/forecast` | A yellow poster. Alfa Slab One "Call it" (or "Their call" when a `?p=` link is open), the John Kiriakou briefing portrait with the honest caption, a pin-back button map, a tally bar with a 270 marker, a scoreboard and the share bar.                         | `?p=` decoding, localStorage picks, fill from ratings, reset, share links, markets |
+| `/elections/leagues`  | A match programme: a table (Pos, Player, P, W, L, Pts, Form) plus a pools coupon (1, X, 2 boxes per race). No split-flap, no chalk. Podkova on cream and green.                                                                                                  | create, join, close league, invite link, submit picks                              |
+| `/elections/newswire` | A wire roll in clean Inconsolata on a dark desk: the AI desk, the night as takes with FLASH, BULLETIN and ADVISORY tags and a five-bar mark, outside wires, an end mark, "[BEL] n flashes tonight", alerts beside it. No distressed type.                        | event stream, news, summary, alert prefs                                           |
+| `/elections/watch`    | A control-room monitor wall in Oswald: a program monitor, preview monitors that cut on click, a tally (ON AIR, STBY), an add-source bar, a slate and an Eastern clock, the next poll closing, chat and rooms in a rail. No iframe loads until a cut.             | rooms, chat, streams, host, join by code                                           |
+
+Deviations, with reasons:
+
+- Ballot sheet is wider than 880px and sets two columns (A measures, B offices) because the contest cards need 420px.
+- Forecast: no ZzFX sound; a tap squash only. Sound would add a dependency for no information.
+- Leagues: the coupon shows only the viewer's own picks (the API exposes no others) and there is no rank-delta history,
+  so no rank arrows.
+- Newswire: no type-in effect and no sound; the existing "Chime" preference stays. Text is in the page from the first
+  byte.
+- Watch: one program monitor plus previews instead of a 2x2 wall; at 390 the previews stack (no prev/next control).
+- Controls on the new pages are 44px high; in the forecast map the 31px pin buttons at 390 are covered by the "Call a
+  state" select (equivalent control).
+
+New faces: Libre Franklin and Inconsolata (ballot), Alfa Slab One (forecast), Podkova (leagues), Inconsolata (newswire),
+Oswald (watch); all SIL OFL, vendored with a CREDITS row each. No new image assets.
+
+## 24. References, chunk 2 (SR1)
+
+Ideas and measurements only; no code or assets taken. The Awwwards MCP returned metadata (title, palette count, tags,
+awards), not full design DNA, for these entries, and `incite` returned 503; what is listed is what the tags and
+descriptions support.
+
+| Source                                                                                  | What was taken                                                                         |
+| --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Awwwards, Poster tag: Poster Co (Honorable Mention, 2025), Skullpture, Lokal Poster Co. | One loud ground, one slab headline, minimal furniture (forecast)                       |
+| Awwwards, Sportclub Cambuur (Nominee, 2026)                                             | Fixtures and standings as a plain table with club colour as accent (leagues programme) |
+| Awwwards, Never Just a Building (Nominee)                                               | Quiet data captions as sentences, one number per section (ballot "Reading a measure")  |
+| Optical-scan (Scantron style) ballots and printed sample ballots                        | Timing marks, oval answers, a printed threshold (ballot)                               |
+| Football match programmes and pools coupons                                             | League table with form marks; 1, X, 2 boxes (leagues)                                  |
+| Press wire copy (AP, Reuters) and teletype rolls                                        | FLASH, BULLETIN, ADVISORY tags, "[BEL]", "-30-" end mark (newswire)                    |
+| Broadcast control rooms, tally lights and camera numbering                              | ON AIR and STBY tally, program and preview monitors (watch)                            |
+
+Checks: `audit_url` (dev server, loaded machine, 4 s): forecast 28 fps, 1 long task (57 ms), 0 layout thrash; watch 23
+fps, 5 long tasks (max 250 ms, hydration of chat and rooms), 0 layout thrash. `analyze_accessibility` could not run
+(Playwright is not installed for the MCP); our own Playwright probe checked text contrast (no text under 4.5:1), tab
+order with a visible focus ring on every stop, target sizes, reduced motion and Arabic at 390.

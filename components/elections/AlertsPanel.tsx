@@ -141,7 +141,7 @@ export function AlertsPanel({ prefs, onChange }: { prefs: AlertPrefs; onChange: 
               className="el-input"
               value=""
               onChange={(e) => e.target.value && onChange({ ...prefs, states: toggleState(prefs.states, e.target.value) })}
-              style={{ minHeight: 36 }}
+              style={{ minHeight: 44 }}
             >
               <option value="">{t('alerts.follow', { defaultValue: 'Follow a state' })}…</option>
               {STATE_CODES.filter((c) => !prefs.states.includes(c)).map((c) => (

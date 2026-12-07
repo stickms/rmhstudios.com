@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Check, Copy, LogOut, Trophy } from 'lucide-react';
+import { Check, Copy, LogOut } from 'lucide-react';
 import { useSession } from '@/components/Providers';
-import { decodePicks } from '@/lib/elections/predict';
+import { PAINTABLE, decodePicks, raceKey, type Call, type Picks } from '@/lib/elections/predict';
+import { stateName } from '@/lib/elections/states';
+import { OFFICE_NAME, type Race } from '@/lib/elections/types';
 import { isLeagueCode, type LeagueListItem, type LeagueView } from '@/lib/elections/leagues';
 import { SITE_URL } from '@/lib/seo';
 import { useArrival } from '@/components/ui/arrive';
@@ -13,7 +15,7 @@ import { cn } from '@/lib/utils';
 const pickKey = (year: number) => `rmh-elections-picks:${year}`;
 
 /** The picks painted in the Predict map on this device (the painter keeps them in localStorage). */
-function readMyMap(year: number): Record<string, string> {
+function readMyMap(year: number): Picks {
   try {
     return decodePicks(localStorage.getItem(pickKey(year)));
   } catch {
@@ -36,7 +38,7 @@ async function api<T>(url: string, init?: RequestInit): Promise<T> {
  * who called the most races right as they are called. No coins, no wagering — just bragging rights. A
  * member's map freezes when the first polls close.
  */
-export function LeaguePanel({ year, initialCode }: { year: number; initialCode?: string }) {
+export function LeaguePanel({ year, initialCode, races }: { year: number; initialCode?: string; races?: Race[] }) {
   const { t } = useTranslation('c-elections');
   const { data: session } = useSession();
   const qc = useQueryClient();
@@ -125,22 +127,124 @@ export function LeaguePanel({ year, initialCode }: { year: number; initialCode?:
     }
   };
 
+  const board = league?.joined ? league.standings : [];
+  const myCoupon: Picks = (league?.joined && league.myPicks) || readMyMap(year);
   return (
-    <section className="el-league" aria-label={t('league.title', { defaultValue: 'Friends leagues' })}>
-      <div className="el-box el-proj" style={{ margin: 0 }}>
-        <h3 className="el-drawer__title" style={{ fontSize: 28 }}>
-          <Trophy size={22} aria-hidden style={{ verticalAlign: -3, marginRight: 8 }} />
-          {t('league.title', { defaultValue: 'Friends leagues' })}
-        </h3>
-        <p className="el-eyebrow" style={{ margin: '4px 0 14px' }}>
-          {t('league.lede', {
-            defaultValue: 'Paint your map, share a code, and see who calls the most races right. No coins needed.',
-          })}
-        </p>
+    <section className="lg" aria-label={t('league.title', { defaultValue: 'Friends leagues' })}>
+      <div className="lg-table-wrap">
+        <header className="lg-sub">
+          <h2>{league ? league.name : t('league.title', { defaultValue: 'Friends leagues' })}</h2>
+          <p>
+            {league
+              ? `${t('league.members', { defaultValue: '{{n}} in the league', n: league.memberCount })} · ${
+                  league.locked
+                    ? t('league.locked', { defaultValue: 'Maps are locked' })
+                    : league.lockAt
+                      ? t('league.locksAt', {
+                          defaultValue: 'Maps lock when polls close ({{time}})',
+                          time: new Date(league.lockAt).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }),
+                        })
+                      : t('league.open', { defaultValue: 'Maps stay open' })
+                }`
+              : t('league.lede', {
+                  defaultValue: 'Paint your map, share a code, and see who calls the most races right. No coins needed.',
+                })}
+          </p>
+        </header>
 
+        {msg ? (
+          <p className="lg-msg" role="status">
+            {msg}
+          </p>
+        ) : null}
+        {code && view.isError ? (
+          <p className="lg-msg" role="alert">
+            {t('league.notFound', { defaultValue: 'League not found.' })}
+          </p>
+        ) : null}
+
+        {league?.joined ? (
+          <div className={cn(boardArrival)}>
+            <table className="lg-table">
+              <caption className="el-sr">{t('league.board', { defaultValue: 'Leaderboard' })}</caption>
+              <thead>
+                <tr>
+                  <th scope="col" title={t('league.thPos', { defaultValue: 'Position' })}>
+                    <abbr title={t('league.thPos', { defaultValue: 'Position' })}>{t('league.abPos', { defaultValue: 'Pos' })}</abbr>
+                  </th>
+                  <th scope="col">{t('league.thPlayer', { defaultValue: 'Player' })}</th>
+                  <th scope="col">
+                    <abbr title={t('league.thP', { defaultValue: 'Calls decided' })}>P</abbr>
+                  </th>
+                  <th scope="col">
+                    <abbr title={t('league.thW', { defaultValue: 'Right calls' })}>W</abbr>
+                  </th>
+                  <th scope="col">
+                    <abbr title={t('league.thL', { defaultValue: 'Wrong calls' })}>L</abbr>
+                  </th>
+                  <th scope="col">
+                    <abbr title={t('league.thPts', { defaultValue: 'Points: one per right call' })}>Pts</abbr>
+                  </th>
+                  <th scope="col">{t('league.thForm', { defaultValue: 'Form' })}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {board.map((s) => (
+                  <tr key={s.userId}>
+                    <td className="lg-pos">{s.rank}</td>
+                    <th scope="row" className="lg-who">
+                      {s.name ?? s.handle ?? t('league.anon', { defaultValue: 'Player' })}
+                      <small>{t('league.calls', { count: Number(s.calls), defaultValue_one: '{{n}} call', defaultValue: '{{n}} calls', n: s.calls })}</small>
+                    </th>
+                    <td>{s.score.correct + s.score.wrong}</td>
+                    <td>{s.score.correct}</td>
+                    <td>{s.score.wrong}</td>
+                    <td className="lg-pts">{s.score.correct}</td>
+                    <td>
+                      <Form right={s.score.correct} wrong={s.score.wrong} open={s.score.pending} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="lg-key">
+              {t('league.key', {
+                defaultValue:
+                  'P calls decided · W right · L wrong · Pts one for each right call. Form: filled square right, empty square wrong, dot still to be called. Toss-ups and blanks never count against you.',
+              })}
+            </p>
+            <div className="lg-acts">
+              <button type="button" className="lg-btn lg-btn--solid" onClick={submitMap} disabled={league.locked}>
+                <Check size={16} aria-hidden />
+                {t('league.submit', { defaultValue: 'Submit my map' })}
+              </button>
+              <button type="button" className="lg-btn" onClick={copy}>
+                <Copy size={16} aria-hidden />
+                {copied ? t('league.copied', { defaultValue: 'Copied' }) : t('league.invite', { defaultValue: 'Invite link' })}{' '}
+                <span className="lg-code">{league.code}</span>
+              </button>
+              <button type="button" className="lg-btn lg-btn--quiet" onClick={leave}>
+                <LogOut size={16} aria-hidden />
+                {league.isOwner ? t('league.close', { defaultValue: 'Close league' }) : t('league.leave', { defaultValue: 'Leave' })}
+              </button>
+            </div>
+          </div>
+        ) : league && signedIn ? (
+          <button type="button" className="lg-btn lg-btn--solid" onClick={() => run(() => api(`/api/elections/leagues/${league.code}`, { method: 'POST' }))}>
+            {t('league.joinThis', { defaultValue: 'Join {{name}}', name: league.name })}
+          </button>
+        ) : (
+          <p className="lg-empty">
+            {t('league.noTable', { defaultValue: 'No table yet. Start a league or join one with a code and the standings print here.' })}
+          </p>
+        )}
+      </div>
+
+      <aside className="lg-enter" aria-label={t('league.enter', { defaultValue: 'Enter a league' })}>
+        <h3>{t('league.enter', { defaultValue: 'Enter a league' })}</h3>
         {!signedIn ? (
-          <p className="el-eyebrow">
-            <Link to="/login" search={{ callbackURL: code ? `/elections/leagues?league=${code}` : '/elections/leagues' }} style={{ textDecoration: 'underline' }}>
+          <p>
+            <Link to="/login" search={{ callbackURL: code ? `/elections/leagues?league=${code}` : '/elections/leagues' }}>
               {t('league.signin', { defaultValue: 'Sign in' })}
             </Link>{' '}
             {t('league.signinRest', { defaultValue: 'to start or join a league.' })}
@@ -148,87 +252,125 @@ export function LeaguePanel({ year, initialCode }: { year: number; initialCode?:
         ) : (
           <>
             {list.data?.leagues.length ? (
-              <div className={cn('el-pick-row', listArrival)} role="group" aria-label={t('league.mine', { defaultValue: 'My leagues' })}>
+              <div className={cn('lg-mine', listArrival)} role="group" aria-label={t('league.mine', { defaultValue: 'My leagues' })}>
                 {list.data.leagues.map((l) => (
-                  <button key={l.code} type="button" className="el-btn el-btn--sm" aria-pressed={code === l.code} onClick={() => setCode(l.code)}>
+                  <button key={l.code} type="button" aria-pressed={code === l.code} onClick={() => setCode(l.code)}>
                     {l.name} · {l.memberCount}
                   </button>
                 ))}
               </div>
             ) : null}
-
-            <div className="el-league__forms">
-              <form onSubmit={create} className="el-pick-row" style={{ flexWrap: 'nowrap', margin: 0 }}>
-                <label className="el-sr" htmlFor="el-league-name">{t('league.name', { defaultValue: 'League name' })}</label>
-                <input id="el-league-name" className="el-input" value={name} maxLength={60} placeholder={t('league.namePh', { defaultValue: 'Name your league' })} onChange={(e) => setName(e.target.value)} style={{ flex: 1, minWidth: 0, minHeight: 40 }} />
-                <button type="submit" className="el-btn el-btn--sm el-btn--pink" disabled={name.trim().length < 2}>
+            <form onSubmit={create} className="lg-field">
+              <label htmlFor="el-league-name">{t('league.name', { defaultValue: 'League name' })}</label>
+              <div>
+                <input id="el-league-name" value={name} maxLength={60} placeholder={t('league.namePh', { defaultValue: 'Name your league' })} onChange={(e) => setName(e.target.value)} />
+                <button type="submit" className="lg-btn lg-btn--solid" disabled={name.trim().length < 2}>
                   {t('league.create', { defaultValue: 'Start' })}
                 </button>
-              </form>
-              <form onSubmit={join} className="el-pick-row" style={{ flexWrap: 'nowrap', margin: 0 }}>
-                <label className="el-sr" htmlFor="el-league-code">{t('league.codeLabel', { defaultValue: 'League code' })}</label>
-                <input id="el-league-code" className="el-input" value={joinCode} maxLength={12} placeholder={t('league.codePh', { defaultValue: 'Join with a code' })} onChange={(e) => setJoinCode(e.target.value.toUpperCase())} style={{ flex: 1, minWidth: 0, minHeight: 40 }} />
-                <button type="submit" className="el-btn el-btn--sm" disabled={!joinCode.trim()}>
+              </div>
+            </form>
+            <form onSubmit={join} className="lg-field">
+              <label htmlFor="el-league-code">{t('league.codeLabel', { defaultValue: 'League code' })}</label>
+              <div>
+                <input id="el-league-code" value={joinCode} maxLength={12} placeholder={t('league.codePh', { defaultValue: 'Join with a code' })} onChange={(e) => setJoinCode(e.target.value.toUpperCase())} />
+                <button type="submit" className="lg-btn" disabled={!joinCode.trim()}>
                   {t('league.join', { defaultValue: 'Join' })}
                 </button>
-              </form>
-            </div>
+              </div>
+            </form>
           </>
         )}
+      </aside>
 
-        {msg ? <p className="el-eyebrow" role="status" style={{ margin: '10px 0 0' }}>{msg}</p> : null}
-        {code && view.isError ? <p className="el-eyebrow" role="alert">{t('league.notFound', { defaultValue: 'League not found.' })}</p> : null}
+      {races?.length ? <Coupon races={races} picks={myCoupon} saved={!!(league?.joined && league.myPicks)} /> : null}
+    </section>
+  );
+}
 
-        {league ? (
-          <div className={cn('el-league__board', boardArrival)}>
-            <h4 className="el-league__name">{league.name}</h4>
-            <p className="el-eyebrow" style={{ margin: '2px 0 10px' }}>
-              {t('league.members', { defaultValue: '{{n}} in the league', n: league.memberCount })} ·{' '}
-              {league.locked
-                ? t('league.locked', { defaultValue: 'Maps are locked' })
-                : league.lockAt
-                  ? t('league.locksAt', { defaultValue: 'Maps lock when polls close ({{time}})', time: new Date(league.lockAt).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }) })
-                  : t('league.open', { defaultValue: 'Maps stay open' })}
-            </p>
+/** Form: one mark per call, as a programme prints a run of results. Scaled to ten marks, counts in the row beside it. */
+function Form({ right, wrong, open }: { right: number; wrong: number; open: number }) {
+  const n = right + wrong + open;
+  if (!n) return <span className="lg-form lg-form--none" aria-hidden>—</span>;
+  const k = Math.min(n, 10);
+  const raw = [right, wrong, open].map((v) => (v / n) * k);
+  const marks = raw.map(Math.floor);
+  let left = k - marks.reduce((a, b) => a + b, 0);
+  raw
+    .map((v, i) => [v - Math.floor(v), i] as const)
+    .sort((a, b) => b[0] - a[0])
+    .forEach(([, i]) => {
+      if (left > 0) {
+        marks[i]++;
+        left--;
+      }
+    });
+  const seq = [...Array(marks[0]).fill('r'), ...Array(marks[1]).fill('w'), ...Array(marks[2]).fill('o')] as string[];
+  return (
+    <span className="lg-form" aria-hidden>
+      {seq.map((m, i) => (
+        <i key={i} data-m={m} />
+      ))}
+    </span>
+  );
+}
 
-            {league.joined ? (
-              <>
-                <div className="el-pick-row" style={{ marginBottom: 12 }}>
-                  <button type="button" className="el-btn el-btn--sm el-btn--pink" onClick={submitMap} disabled={league.locked}>
-                    <Check size={14} aria-hidden />
-                    {t('league.submit', { defaultValue: 'Submit my map' })}
-                  </button>
-                  <button type="button" className="el-btn el-btn--sm" onClick={copy}>
-                    <Copy size={14} aria-hidden />
-                    {copied ? t('league.copied', { defaultValue: 'Copied' }) : t('league.invite', { defaultValue: 'Invite link' })}{' '}
-                    <span className="el-mono">{league.code}</span>
-                  </button>
-                  <button type="button" className="el-btn el-btn--sm el-btn--ghost" onClick={leave}>
-                    <LogOut size={14} aria-hidden />
-                    {league.isOwner ? t('league.close', { defaultValue: 'Close league' }) : t('league.leave', { defaultValue: 'Leave' })}
-                  </button>
-                </div>
-                <ol className="el-league__rows" aria-label={t('league.board', { defaultValue: 'Leaderboard' })}>
-                  {league.standings.map((s) => (
-                    <li key={s.userId} className="el-league__row">
-                      <span className="el-league__rank">{s.rank}</span>
-                      <span className="el-league__who">{s.name ?? s.handle ?? t('league.anon', { defaultValue: 'Player' })}</span>
-                      <span className="el-league__score">
-                        <strong>{s.score.correct}</strong> {t('league.right', { defaultValue: 'right' })} · {s.score.wrong}{' '}
-                        {t('league.wrong', { defaultValue: 'wrong' })}
-                        <span className="el-eyebrow"> · {t('league.calls', { count: Number(s.calls), defaultValue_one: '{{n}} call', defaultValue: '{{n}} calls', n: s.calls })}</span>
-                      </span>
-                    </li>
-                  ))}
-                </ol>
-              </>
-            ) : signedIn ? (
-              <button type="button" className="el-btn el-btn--pink" onClick={() => run(() => api(`/api/elections/leagues/${league.code}`, { method: 'POST' }))}>
-                {t('league.joinThis', { defaultValue: 'Join {{name}}', name: league.name })}
-              </button>
-            ) : null}
+const BOX: Record<Call, '1' | 'X' | '2'> = { DEM: '1', TOSS: 'X', GOP: '2' };
+
+/** The pools coupon: one line per race, three boxes (1 Democrat, X toss-up, 2 Republican), your call crossed. */
+function Coupon({ races, picks, saved }: { races: Race[]; picks: Picks; saved: boolean }) {
+  const { t } = useTranslation('c-elections');
+  const groups = PAINTABLE.map((o) => ({
+    o,
+    rows: races.filter((r) => r.office === o).sort((a, b) => a.state.localeCompare(b.state)),
+  })).filter((g) => g.rows.length);
+  if (!groups.length) return null;
+  let line = 0;
+  const word: Record<Call, string> = {
+    DEM: t('predict.callDem', { defaultValue: 'Dem' }),
+    TOSS: t('predict.callToss', { defaultValue: 'Toss-up' }),
+    GOP: t('predict.callGop', { defaultValue: 'GOP' }),
+  };
+  return (
+    <section className="lg-coupon" aria-labelledby="lg-coupon-h">
+      <header>
+        <h2 id="lg-coupon-h">{t('league.coupon', { defaultValue: 'Your coupon' })}</h2>
+        <p>
+          {t('league.couponKey', { defaultValue: '1 Democrat · X toss-up · 2 Republican. A cross in a box is your call.' })}{' '}
+          {saved
+            ? t('league.couponSaved', { defaultValue: 'As entered in this league.' })
+            : t('league.couponLocal', { defaultValue: 'From the map painted on this device.' })}
+        </p>
+      </header>
+      <div className="lg-coupon__cols">
+        {groups.map((g) => (
+          <div key={g.o} className="lg-coupon__grp">
+            <h3>{OFFICE_NAME[g.o]}</h3>
+            <ol start={line + 1}>
+              {g.rows.map((r) => {
+                line++;
+                const p = picks[raceKey(r)];
+                return (
+                  <li key={r.id}>
+                    <span className="lg-coupon__no" aria-hidden>
+                      {line}
+                    </span>
+                    <span className="lg-coupon__lab">
+                      {stateName(r.state)}
+                      <span className="el-sr">: {p ? word[p] : t('predict.unpicked', { defaultValue: 'unpicked' })}</span>
+                    </span>
+                    <span className="lg-coupon__boxes" aria-hidden>
+                      {(['1', 'X', '2'] as const).map((b) => (
+                        <i key={b} data-x={p && BOX[p] === b ? '' : undefined}>
+                          {p && BOX[p] === b ? '×' : b}
+                        </i>
+                      ))}
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
           </div>
-        ) : null}
+        ))}
       </div>
     </section>
   );

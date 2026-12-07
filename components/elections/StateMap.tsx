@@ -4,6 +4,7 @@ import type { Office, Race } from '@/lib/elections/types';
 import { OFFICE_NAME } from '@/lib/elections/types';
 import { buildStateViews, emptyView, tileGauge, type StateView } from '@/lib/elections/map-model';
 import { STATE_CODES, stateName } from '@/lib/elections/states';
+import { Select } from '@/components/ui/select';
 import { TileGrid, type TileCell } from './TileGrid';
 import { RaceCard } from './RaceCard';
 
@@ -76,6 +77,23 @@ export function StateMap({
             </button>
           ))}
         </div>
+        {/* WCAG 2.5.8 equivalent control: on a phone the 11 columns fit the column at about 30px a tile, under the 44px
+            target, so this Select does exactly what a tile tap does and is itself full size. */}
+        <div className="mp__jump">
+          <label htmlFor="mp-jump">{t('map.jump', { defaultValue: 'Jump to a state' })}</label>
+          <Select
+            id="mp-jump"
+            value={selected ?? ''}
+            onChange={(e) => onSelect(e.target.value || null)}
+          >
+            <option value="">{t('map.jumpNone', { defaultValue: 'Choose a state' })}</option>
+            {STATE_CODES.map((c) => (
+              <option key={c} value={c}>
+                {stateName(c)}
+              </option>
+            ))}
+          </Select>
+        </div>
         <div className="mp__scroll" tabIndex={-1}>
           <TileGrid
             cells={cells}
@@ -93,6 +111,19 @@ export function StateMap({
           <div className="mp__races">
             <p className="mp__folio-no">{t('map.folioSel', { defaultValue: 'Folio · open state' })}</p>
             <h3 className="mp__state">{stateName(selected)}</h3>
+            {cells.get(selected)?.gauge?.pending ? (
+              <p className="mp__out">
+                <span className="mp__dsw" aria-hidden>
+                  {Array.from({ length: cells.get(selected)?.gauge?.pending ?? 0 }, (_, k) => (
+                    <b key={k} />
+                  ))}
+                </span>
+                {t('map.stillOut', {
+                  defaultValue: 'Vote still out: {{n}} in 5, shown as dots on the tile',
+                  n: cells.get(selected)?.gauge?.pending,
+                })}
+              </p>
+            ) : null}
             {stateRaces.length === 0 ? (
               <p className="mp__note">
                 {t('map.noRaces', {
@@ -154,7 +185,9 @@ export function StateMap({
                     <b />
                   </span>
                 </dt>
-                <dd>{t('map.keyDots', { defaultValue: 'Dots: the vote still out, one dot for each fifth.' })}</dd>
+                <dd>{t('map.keyDots2', {
+                    defaultValue: 'Dots: the vote still out, one for each fifth. On a phone they sit in the open state’s folio.',
+                  })}</dd>
               </div>
             </dl>
           </div>
