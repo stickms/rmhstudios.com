@@ -13,8 +13,8 @@
  * `./web`) flies its camera from hub to hub as each section arrives; once it has drawn, the stills hide and the windows
  * turn clear so the canvas shows through them.
  *
- * From 1024px the hero's numbered index is repeated beside the sections as their rail (`HubIndex`, sticky), its rows
- * links to the sections for the pointer (the hero's index is the keyboard's and the screen reader's copy);
+ * From 1024px the hero's numbered index is repeated under "Explore" in the site's sidebar (`ExploreSidebarIndex`), its
+ * rows links to the sections for the pointer (the hero's index is the keyboard's and the screen reader's copy);
  * `trackSections` (`./rail`) marks the current one. Each section is a landmark named by its real
  * `h2`; the giant title is decoration (`aria-hidden`), as the hero's vertical title is.
  */
@@ -31,6 +31,7 @@ import type {
   DiscoveryUserBuild,
 } from '@/components/feed/ExploreRecommendations';
 import { HubIndex, Lines, NodeLink, sectionId, useHubLabels } from './ExploreIndex';
+import { SidebarLocal, SidebarLocalRoom } from '@/components/shell/sidebar-slot';
 import { trackSections } from './rail';
 import { webCanvas } from './web/ref';
 import './explore-sections.css';
@@ -56,7 +57,14 @@ function Still({ hub }: { hub: IndexHub }) {
     >
       {hub.leaves.map((leaf) =>
         leaf.image ? (
-          <rect key={leaf.key} className="xs-still__box" x={leaf.wide.x - 3.5} y={leaf.wide.y - 3.5} width={7} height={7} />
+          <rect
+            key={leaf.key}
+            className="xs-still__box"
+            x={leaf.wide.x - 3.5}
+            y={leaf.wide.y - 3.5}
+            width={7}
+            height={7}
+          />
         ) : (
           <circle key={leaf.key} className="xs-still__dot" cx={leaf.wide.x} cy={leaf.wide.y} r={1.6} />
         ),
@@ -158,15 +166,35 @@ function Cards({ hub, data }: { hub: IndexHub; data: SectionsData }) {
       );
     }
     case 'people':
-      return list(d?.suggestedUsers ?? [], (u) => u.id, (u) => <PersonRow user={u} />);
+      return list(
+        d?.suggestedUsers ?? [],
+        (u) => u.id,
+        (u) => <PersonRow user={u} />,
+      );
     case 'communities':
-      return list(d?.communities ?? [], (c) => c.id, (c) => <CommunityRow community={c} />);
+      return list(
+        d?.communities ?? [],
+        (c) => c.id,
+        (c) => <CommunityRow community={c} />,
+      );
     case 'tags':
-      return list(d?.trendingTags ?? [], (tag) => tag.tag, (tag) => <TrendingTag tag={tag} />);
+      return list(
+        d?.trendingTags ?? [],
+        (tag) => tag.tag,
+        (tag) => <TrendingTag tag={tag} />,
+      );
     case 'library':
-      return list(d?.libraryDocs ?? [], (doc) => doc.id, (doc) => <BookRow doc={doc} />);
+      return list(
+        d?.libraryDocs ?? [],
+        (doc) => doc.id,
+        (doc) => <BookRow doc={doc} />,
+      );
     case 'writing':
-      return list(blogPosts, (p) => p.slug, (p) => <WritingRow post={p} />);
+      return list(
+        blogPosts,
+        (p) => p.slug,
+        (p) => <WritingRow post={p} />,
+      );
     case 'posts':
       return d && d.hotPosts.length > 0 ? (
         <div className="xs-posts">
@@ -202,11 +230,6 @@ export function ExploreSections({
   const data = { catalog, discovery, officialBuilds, userBuilds, blogPosts };
   return (
     <div className="xs" ref={trackSections}>
-      {/* The index again, for the pointer: the hero's index and the sections' headings are the keyboard's and the screen
-          reader's way through, so this copy is out of both. */}
-      <div className="xs-rail" aria-hidden="true">
-        <HubIndex model={model} labels={labels} echo />
-      </div>
       <div className="xs-body">
         {/* The web, sticky behind the sections, flown hub to hub by the page's scroll on a wide window (./web). Never
             shown without script, on a phone, on iOS or with motion off: the windows' stills are the web there. */}
@@ -249,5 +272,27 @@ export function ExploreSections({
         })}
       </div>
     </div>
+  );
+}
+
+/**
+ * Explore's index again, under "Explore" in the site's sidebar (owner, 2026-12-06: one index beside the page, not a
+ * second rail beside the sidebar), on every view of Explore: on the landing view its rows jump to the sections, on any
+ * other they lead back to them (`sectionsHref`). It is for the pointer: the hero's index and the sections' headings are
+ * the keyboard's and the screen reader's way through, so this copy is out of both. Its room is reserved in the server's
+ * HTML (`SidebarLocalRoom`), so the sidebar's words do not move when the portal fills on the client.
+ */
+export function ExploreSidebarIndex({ model, sectionsHref = '' }: { model: ExploreIndexModel; sectionsHref?: string }) {
+  const labels = useHubLabels();
+  if (model.hubs.length === 0) return null;
+  return (
+    <>
+      <SidebarLocalRoom rows={model.hubs.length} />
+      <SidebarLocal section="explore">
+        <div className="xs-rail" aria-hidden="true">
+          <HubIndex model={model} labels={labels} echo sectionsHref={sectionsHref} />
+        </div>
+      </SidebarLocal>
+    </>
   );
 }

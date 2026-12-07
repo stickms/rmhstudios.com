@@ -423,10 +423,10 @@ export const SITE_DESTINATIONS: SiteDestination[] = [
   {
     id: 'fashion',
     title: 'RMH Fashion',
-    href: '/services/fashion',
+    href: '/rmh-fashion',
     iconName: 'Shirt',
-    keywords: 'fashion clothes wardrobe outfit style 3d',
-    description: 'A 3D wardrobe built around a figure you design.',
+    keywords: 'fashion couture clothes wardrobe outfit style 3d collections lookbook',
+    description: 'The couture house: four collections, a lookbook and a 3D studio built around a figure you design.',
   },
   {
     id: 'ventures',

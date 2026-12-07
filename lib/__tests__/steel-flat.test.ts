@@ -140,11 +140,6 @@ const FLAT_BASELINE: Record<string, FlatCount> = {
     fl: 1,
     gr: 1,
   },
-  'components/rmhtech/rmhtech.css': {
-    bf: 0,
-    fl: 3,
-    gr: 5,
-  },
   'components/security/security.css': {
     bf: 0,
     fl: 0,

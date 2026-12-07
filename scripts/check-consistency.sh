@@ -274,9 +274,10 @@ BEFORE=$FAILED
 # local/no-hardcoded-radius, local/no-transition-all, local/no-dead-animate-classes in
 # eslint-local-rules/); the oxlint step below gates them on the changed files.
 
-# The one exemption mirrors TABLIST_ALLOW in design-consistency.test.ts: the TF2 HUD Editor is
-# deliberately outside the site design and ships its own flat TfTabs.
-TABLISTS=$(scan '\.tsx$' 'role=("|.)tablist' | grep -v 'components/tf2-hud/TfTabs.tsx' || true)
+# The exemptions mirror TABLIST_ALLOW in design-consistency.test.ts: the TF2 HUD Editor is
+# deliberately outside the site design and ships its own flat TfTabs, and RMH Ladder's own kit
+# (its own scheme, no main-site components) ships its stair-tread tab strip.
+TABLISTS=$(scan '\.tsx$' 'role=("|.)tablist' | grep -v -e 'components/tf2-hud/TfTabs.tsx' -e 'components/rmhladder/ui/tabs.tsx' || true)
 if [ -n "$TABLISTS" ]; then
   fail "Hand-rolled tab strip (§13 rule 1)"
   printf '%s\n' "$TABLISTS"

@@ -242,7 +242,7 @@ export function CommunityPlusBody({
     <div data-flyover-surface="discovery">
       {community.role === 'MOD' && <HandoverBanner slug={slug} name={community.name} />}
       {extras?.delistedReason != null && (
-        <p className={cn('t-meta border-b border-site-border px-4 py-2', extrasArrival)} dir="auto">
+        <p className={cn('t-meta border-b border-site-border py-2', extrasArrival)} dir="auto">
           {t('out-of-discovery', {
             ns: 'admin-communities',
             defaultValue: 'This community is out of discovery: {{reason}}',
@@ -265,7 +265,7 @@ export function CommunityPlusBody({
       )}
 
       {extras?.member && extras.member.roleTags.length > 0 && (
-        <p className={cn('flex flex-wrap items-center gap-1.5 px-4 pt-2 text-xs text-site-text-muted', extrasArrival)}>
+        <p className={cn('flex flex-wrap items-center gap-1.5 pt-2 text-xs text-site-text-muted', extrasArrival)}>
           {t('your-roles', {
             defaultValue: 'Your roles:',
           })}
@@ -277,7 +277,7 @@ export function CommunityPlusBody({
         </p>
       )}
 
-      <div className="px-3 py-3">
+      <div className="py-3">
         <Tabs
           tabs={tabs}
           value={tab}
@@ -292,7 +292,7 @@ export function CommunityPlusBody({
         <>
           {extras && extras.flairs.length > 0 && (
             <div
-              className={cn('flex flex-wrap items-center gap-1.5 px-4 pb-3', extrasArrival)}
+              className={cn('flex flex-wrap items-center gap-1.5 pb-3', extrasArrival)}
               role="group"
               aria-label={t('flair-filter', {
                 defaultValue: 'Filter by flair',

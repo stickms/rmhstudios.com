@@ -4,11 +4,12 @@ import { MEDIA } from '../media';
 import { mediaAlt } from '../media-alt';
 import type { PmcMediaId } from '../media';
 import { Aperture } from './Aperture';
+import { stillTravelPercent } from './hero-scroll-math';
 import { useGsapScope } from './useGsapScope';
 
 /**
  * A framed still from the manifest, opened by an `Aperture` shutter. Radius 0, gunmetal block behind it (shown if
- * the file 404s), and a slow scrubbed 1.0 -> 1.06 scale while in view (none under
+ * the file 404s), and a scrubbed parallax while in view (the image is 12% taller than the frame and travels top to bottom of that spare height) (none under
  * reduced motion or on the server).
  *
  * Props: `media` (any PmcMediaId; uses its poster), `shape` ('band' 21:9, 'media' 4:3 or
@@ -37,10 +38,11 @@ export function Still({
   const ref = useGsapScope<HTMLElement>(({ gsap, reduced }) => {
     const img = ref.current?.querySelector('img');
     if (!img || reduced) return;
+    const travel = stillTravelPercent();
     gsap.fromTo(
       img,
-      { scale: 1 },
-      { scale: 1.06, ease: 'none', scrollTrigger: { trigger: ref.current, start: 'top bottom', end: 'bottom top', scrub: true } },
+      { yPercent: -travel },
+      { yPercent: travel, ease: 'none', scrollTrigger: { trigger: ref.current, start: 'top bottom', end: 'bottom top', scrub: true } },
     );
   });
   return (

@@ -763,6 +763,31 @@ Where it conflicts with a rule above, this section wins on the site tier:
     sits under its name line as the home row's does.
   - The margin's headings are 12px at 400, and the names in it are in the body face at 500; mono stays for headings,
     meta and the foot.
+  - Round 2 (2026-12-06), so that no word stands on the sky:
+    - A page that is not panels (no `data-flyover-surface`, or `reading`: settings, forms, rows on rules) is one sheet
+      of the ground, 6px past its column. The sky passes behind the index, the notes and the gutters.
+    - A station, the Wiki row and the margin's foot stand on the ground. The foot is a note with a hairline, like the
+      others.
+    - A themed profile's head is mixed from its theme where a plain one is mixed from the ink: the gradient at 6% over
+      the ground. At 16% over the panel, the muted words measured 3.4 to 4.2:1.
+  - `RMHarkCard` follows the Panels rule for pictures: from 1024px its picture takes the second half. Every panel's menu
+    sits in its top corner.
+  - Signature details (owner, 2026-12-06: "beautifully unique"):
+    - A numbered station (`data-numbered`: a profile's periods, a settings group) is the edition's section head: `01`
+      in the muted mono, the word in the ink, then a hairline to the column's end. The number is decoration, with
+      empty alternative text. Other stations (an article's `##`, a chat's day, a search group) stay quiet heads.
+    - A panel's 5px square fills while the pointer is on it or focus is in it, as the index's dot fills for the current
+      page.
+  - The margin never overlaps itself (owner, 2026-12-06: "right sidebar also has a lot of overlap"). The notes and the
+    dock (actions, then the foot) each keep their own room in the window-tall column. Notes taller than their room
+    scroll inside themselves. Both are sheets of the ground, so the sky runs only in the gutters and between them.
+  - Explore has one index beside it (owner, 2026-12-06: "remove the right 'rail'" and "a more fitting left sidebar").
+    The sections' rail moves under "Explore" in the sidebar, numbered as the hero's index is, with the sidebar's dots.
+    The sidebar keeps the globe's room free while it is there. The page reserves that room in the server's HTML with a
+    marker (`SidebarLocalRoom`), so the words do not move when the index arrives.
+  - A sheet of the ground repaints a bought theme's glow, fixed to the window as `<body>` paints it, so it meets the
+    page with no edge (iOS keeps the flat ground: it ignores `fixed`). Sheets reach 6px past their edges with a spread
+    shadow, which forced colours drop, not an outline.
 - **Bar (supersedes L1's "no top bar" and the phone shell's "no fixed header").** One bar runs across the top
   (`EditionsBar`): the name, Explore and Search, and one pill in the ink (Sign in, or Create). It is 50px tall (60px below
   1024px) and fixed; on iOS it is `position: absolute` and scrolls away, so Safari's status-bar strip is never tinted

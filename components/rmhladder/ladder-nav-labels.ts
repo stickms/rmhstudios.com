@@ -4,16 +4,15 @@
  * A key built from the tab's label (`ladder.nav.${label.toLowerCase()}`) is
  * invisible to `pnpm i18n:extract`. Each tab is written out here as a literal
  * call, keyed by its lower-cased English label; Offers and Insights have their
- * own namespaces and are translated in the shell. A tab this map does not know
+ * own namespaces and are translated in the app frame. A tab this map does not know
  * shows its raw label. `components/rmhladder/__tests__/ladder-nav-labels.test.ts`
- * holds the map equal to the shell's tab lists.
+ * holds the map equal to the tab lists in `site/nav.ts`.
  */
 import type { TFunction } from 'i18next';
 
 /** Translated tab name per lower-cased English label (namespace `site`). */
 export function ladderNavLabels(t: TFunction): Record<string, string> {
   return {
-    overview: t('ladder.nav.overview', { ns: 'site', defaultValue: 'Overview' }),
     jobs: t('ladder.nav.jobs', { ns: 'site', defaultValue: 'Jobs' }),
     resume: t('ladder.nav.resume', { ns: 'site', defaultValue: 'Resume' }),
     referrals: t('ladder.nav.referrals', { ns: 'site', defaultValue: 'Referrals' }),

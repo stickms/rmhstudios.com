@@ -65,7 +65,7 @@ const HOT_ROUTES = [
   'app/routes/_site/photo-of-the-day.tsx',
   'app/routes/_site/rings/index.tsx',
   'app/routes/_site/rmhbox-packs.tsx',
-  'app/routes/_site/rmhladder/referrals.tsx',
+  'app/routes/rmhladder/referrals.tsx',
   'app/routes/_site/settings/layout.tsx',
   'app/routes/_site/settings/notifications.tsx',
   'app/routes/_site/settings/privacy.tsx',

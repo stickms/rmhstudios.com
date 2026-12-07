@@ -107,18 +107,64 @@ export const IDLE_MIX_END = 0.7;
 export const IDLE_MIN_VIEWPORT = 320;
 export const IDLE_MAX_FAILURES = 2;
 export const IDLE_PREF_KEY = 'rmh-idle-mjify';
-/** Routes (prefix match on the pathname) where the takeover never runs. */
-export const IDLE_SUPPRESSED_PATHS = ['/mjify'] as const;
+/**
+ * Pages outside the site shell that are documents at rest: the games and apps catalog, the venture sites, and a few
+ * standalone pages. Prefix match on the pathname.
+ */
+export const IDLE_STILL_SECTIONS = [
+  '/games',
+  '/rmh-capital',
+  '/rmh-cars',
+  '/rmh-datacenter',
+  '/rmh-research',
+  '/rmh-pmc',
+  '/med',
+  '/design',
+  '/black-lives-matter',
+  '/rmhcode',
+  '/services/rebar-rutabaga',
+] as const;
+/**
+ * Pages that never take part: MJify itself, and pages that are a game, a live tool or a sign-in step even though a
+ * still section or the shell contains them. Prefix match on the pathname.
+ */
+export const IDLE_SUPPRESSED_PATHS = [
+  '/mjify',
+  '/canvas',
+  '/lights-out/b',
+  '/lights-out/new',
+  '/rmh-cars/drive',
+  '/rmh-cars/ride',
+  '/med/ask',
+  '/med/live',
+  '/med/practice',
+  '/rmhcode/auth',
+] as const;
 export const CAPTURE_MAX_NODES = 1500;
 /** The clone yields to the event loop after this many elements. */
 export const CAPTURE_YIELD_EVERY = 20;
 /** modern-screenshot's wait for unloaded <img>/<video> in the live page. */
 export const CAPTURE_MEDIA_TIMEOUT_MS = 1500;
+/**
+ * A browser applies a font embedded in an SVG image a task after the image first needs it, so the first draw of a
+ * capture is in the fallback font. Each capture is drawn again this long after its first draw.
+ */
+export const CAPTURE_REDRAW_MS = 20;
+/** Images from other origins are redrawn from the site's image proxy: at most this many per capture, largest first. */
+export const CAPTURE_PROXY_MAX = 12;
+/** How long a capture waits for its proxied images, counted from its start. Later ones stay blank. */
+export const CAPTURE_PROXY_TIMEOUT_MS = 1200;
+/** Proxied images kept as data URLs for the next capture on the same page load. */
+export const CAPTURE_PROXY_CACHE_MAX = 24;
 /** The overlay's z-index (declared in app/globals/tokens-themes.css). */
 export const IDLE_Z_INDEX = 'var(--z-idle-takeover)';
 export const CAPTURE_MAX_LAYERS = 8;
 /** Elements the capture's discovery pass will read before it declines the page. */
 export const CAPTURE_MAX_SCAN = 20_000;
+/** The SVG definitions (gradients, patterns, filters) one capture copies in from outside the subtree it clones. */
+export const CAPTURE_MAX_DEFINITIONS = 64;
+/** The boxes whose `::first-letter` one capture reproduces. */
+export const CAPTURE_MAX_FIRST_LETTERS = 64;
 export const CAPTURE_MAX_SIDE = 1536;
 export const CAPTURE_MAX_SCALE = 2;
 

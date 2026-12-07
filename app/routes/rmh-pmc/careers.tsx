@@ -5,7 +5,7 @@ import { buildMeta, buildCanonical } from '@/lib/seo';
 const PATH = '/rmh-pmc/careers';
 const TITLE = 'Careers — RMH PMC';
 const DESC =
-  'Four selection stages, six roles and one standard. Pass selection first. Nobody has. Applying is, for now, pretend.';
+  'Four selection stages, six roles and one standard: shaved, fit, on time. Nobody has passed selection. You are welcome to try.';
 
 export const Route = createFileRoute('/rmh-pmc/careers')({
   head: () => ({

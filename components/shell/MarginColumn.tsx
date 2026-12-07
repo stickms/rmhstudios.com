@@ -65,13 +65,18 @@ export function MarginColumn() {
     return (
       <>
         {sentinel}
-        <aside className="site-margin" aria-label={t('shell-margin-label-medschools', { defaultValue: 'Live activity' })}>
-          {displayed && (
-            <ArrivalSuspense>
-              <Rail />
-            </ArrivalSuspense>
-          )}
-          <div ref={setSlot} className="site-margin__page" />
+        <aside
+          className="site-margin"
+          aria-label={t('shell-margin-label-medschools', { defaultValue: 'Live activity' })}
+        >
+          <div className="site-margin__notes">
+            {displayed && (
+              <ArrivalSuspense>
+                <Rail />
+              </ArrivalSuspense>
+            )}
+            <div ref={setSlot} className="site-margin__page" />
+          </div>
           <MarginDock past={past} />
         </aside>
       </>
@@ -87,29 +92,33 @@ export function MarginColumn() {
           defaultValue: 'Search and what is new',
         })}
       >
-        <form role="search" action="/explore" method="get" className="site-margin__search" onSubmit={submit}>
-          <label htmlFor={fieldId} className="sr-only">
-            {t('search', {
-              defaultValue: 'Search',
-            })}
-          </label>
-          <Input
-            id={fieldId}
-            type="search"
-            name="q"
-            autoComplete="off"
-            aria-keyshortcuts="/"
-            placeholder={t('search-site', {
-              defaultValue: 'Search RMH Studios',
-            })}
-          />
-        </form>
-        {displayed && (
-          <ArrivalSuspense>
-            <MarginLists />
-          </ArrivalSuspense>
-        )}
-        <div ref={setSlot} className="site-margin__page" />
+        {/* The notes scroll inside themselves when they are taller than the window, so the dock below keeps its own
+            room and never lands on them (owner, 2026-12-06: "right sidebar also has a lot of overlap"). */}
+        <div className="site-margin__notes">
+          <form role="search" action="/explore" method="get" className="site-margin__search" onSubmit={submit}>
+            <label htmlFor={fieldId} className="sr-only">
+              {t('search', {
+                defaultValue: 'Search',
+              })}
+            </label>
+            <Input
+              id={fieldId}
+              type="search"
+              name="q"
+              autoComplete="off"
+              aria-keyshortcuts="/"
+              placeholder={t('search-site', {
+                defaultValue: 'Search RMH Studios',
+              })}
+            />
+          </form>
+          {displayed && (
+            <ArrivalSuspense>
+              <MarginLists />
+            </ArrivalSuspense>
+          )}
+          <div ref={setSlot} className="site-margin__page" />
+        </div>
         <MarginDock past={past} />
       </aside>
     </>

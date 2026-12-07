@@ -5,7 +5,7 @@
  * clamps the text rather than shrinking it.
  */
 import { describe, expect, it } from 'vitest';
-import { BODY, faceLayout, faceType, fitFace, insetOf, INSET } from '../face';
+import { BODY, BODY_TOUCH, faceLayout, faceType, fitFace, insetOf, INSET } from '../face';
 
 const post = { kind: 'text', w: 640, h: 180, body: 'A post that runs on for a while.', avatar: '/a.png' };
 
@@ -20,6 +20,11 @@ describe('faceType', () => {
     expect(faceType(1.5).body).toBe(BODY);
     expect(faceType(0.1).body).toBe(2.4 * BODY);
     expect(faceType(Number.NaN).body).toBe(BODY);
+  });
+  it('on a touch screen renders the body at the feed reading size, 17px (a phone: the reading scale 0.75)', () => {
+    expect(BODY_TOUCH).toBe(17);
+    for (const scale of [0.56, 0.75, 0.88]) expect(faceType(scale, BODY_TOUCH).body * scale).toBeGreaterThanOrEqual(BODY_TOUCH - 0.25);
+    expect(faceType(1.2, BODY_TOUCH).body).toBe(BODY_TOUCH);
   });
   it('sets the handle a step smaller and the line a little over the size', () => {
     const t = faceType(0.5);

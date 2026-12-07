@@ -218,7 +218,7 @@ export function AiDesk({ cycle, live, bullets }: { cycle: string; live: boolean;
             <Link
               to="/login"
               search={{
-                callbackURL: '/elections',
+                callbackURL: '/elections/newswire',
               }}
               style={{
                 textDecoration: 'underline',

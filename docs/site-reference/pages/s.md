@@ -22,7 +22,7 @@ Standard pages, rendered inside the sidebar shell.
 | `/series` | Series | public | `app/routes/_site/series.index.tsx` |
 | `/series/:id` | Series | public | `app/routes/_site/series.$id.tsx` |
 | `/services` | redirects to `/rmh-cars/models` | public | `app/routes/_site/services/index.tsx` |
-| `/services/fashion` | RMH Fashion | public | `app/routes/_site/services/fashion.tsx` |
+| `/services/fashion` | redirects to `/rmh-fashion` | public | `app/routes/_site/services/fashion.tsx` |
 | `/settings` | Settings | public | `app/routes/_site/settings/index.tsx` |
 | `/settings/appearance` | Appearance | public | `app/routes/_site/settings/appearance.tsx` |
 | `/settings/blocked` | — | public | `app/routes/_site/settings/blocked.tsx` |
@@ -60,7 +60,7 @@ Games, apps and standalone pages that intentionally render without the site shel
 
 | URL | Title | Access | Source |
 | --- | ----- | ------ | ------ |
-| `/services/rebar-rutabaga` | Rebar & Rutabaga | public | `app/routes/services.rebar-rutabaga.tsx` |
+| `/services/rebar-rutabaga` | redirects to `/rebar-rutabaga` | public | `app/routes/services.rebar-rutabaga.tsx` |
 | `/signal-forge` | — | public | `app/routes/signal-forge.tsx` |
 | `/sitemap.xml` | — | public | `app/routes/sitemap[.]xml.ts` |
 | `/sitemaps/:name` | — | public | `app/routes/sitemaps.$name.ts` |

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useRouter } from '@tanstack/react-router';
 import { Box, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { orFallback } from '@/lib/errors/settle';
 import { whenIdle } from '@/lib/shared/platform';
 import { reportClientError } from '@/lib/client-errors';
@@ -11,8 +12,10 @@ import { armableNow } from '@/lib/world/open';
 import { isWorldRoute } from '@/lib/world/where';
 import { BEND_RANGE } from './bend';
 import { collectPage, flatScrollTop, rebaseRows, type Anchor } from './collect';
+import { UNFIT } from './budget';
+import { flingPage, TouchTakeover } from './touch';
 import type { World } from './engine';
-import { followsOut, keyScroll, SHELL, SIDEBAR, SIDEBAR_BOXES, wheelDown, worldStart } from './layer';
+import { columnFresh, followsOut, inRail, keyScroll, SHELL, SIDEBAR, SIDEBAR_BOXES, SIDEBAR_SHOWN, wheelDown, worldClear, worldStart } from './layer';
 import { newOnly, requestMore, whenAllRows } from './more';
 import './world.css';
 
@@ -21,7 +24,9 @@ import './world.css';
  * aside or says so without reporting it as an error.
  */
 const NO_WEBGL = /Error creating WebGL context|WebGL 1 is not supported/;
-export const isNoWebGL = (error: unknown): boolean => error instanceof Error && NO_WEBGL.test(error.message);
+/** No usable WebGL, or a device that cannot carry the world (engine.ts `UNFIT`): expected, so not reported. */
+export const isNoWebGL = (error: unknown): boolean =>
+  error instanceof Error && (NO_WEBGL.test(error.message) || error.message === UNFIT);
 
 /** The page behind the world, all but the shell's sidebar and the globe's box, which stay beside it. */
 const BEHIND = `.site-shell__frame > :not(${SIDEBAR_BOXES})`;
@@ -90,6 +95,8 @@ interface Props {
  */
 export default function WorldOverlay({ armed, asked, still, leaving, onLeave, onClosed, onFollowStart, onFollowed, onFlat, onUnavailable }: Props) {
   const { t } = useTranslation('feed');
+  // A touch screen moves along the page by a swipe, not a scroll (the hint's wording).
+  const touch = useMediaQuery('(pointer: coarse)');
   const router = useRouter();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const inkRef = useRef<HTMLCanvasElement>(null);
@@ -111,8 +118,20 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
   // On iOS the layer is absolute at `--world-top` (world.css), not fixed. The page behind does scroll while the world
   // is shown when a feed loads more (`requestMore` scrolls to its sentinel) or the world closes (`placeRef`), so the
   // layer follows the window's scroll, set before the frame paints, and stays on screen.
+  // The editions bar may stand over the layer's top there (it scrolls with the page on iOS): Back and the hint keep
+  // clear of it (`--world-clear`). Only there, and every rect is read before anything is written, so a scroll forces
+  // no layout.
   useLayoutEffect(() => {
-    const sync = () => rootRef.current?.style.setProperty('--world-top', `${window.scrollY}px`);
+    const sync = () => {
+      const root = rootRef.current;
+      if (!root || !document.documentElement.classList.contains('ios-webkit')) return;
+      const y = window.scrollY;
+      const bar = document.querySelector('.ed-bar')?.getBoundingClientRect();
+      const was = parseFloat(root.style.getPropertyValue('--world-top')) || 0;
+      const over = worldClear(root.getBoundingClientRect().top, was, y, bar && bar.height > 0 ? bar.bottom : NaN);
+      root.style.setProperty('--world-top', `${y}px`);
+      root.style.setProperty('--world-clear', `${over}px`);
+    };
     sync();
     window.addEventListener('scroll', sync, { passive: true });
     return () => window.removeEventListener('scroll', sync);
@@ -124,9 +143,10 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
   const fitRef = useRef(() => {});
   useLayoutEffect(() => {
     const fit = () => {
-      const boxes = [...document.querySelectorAll(`.site-shell__frame > :is(${SIDEBAR_BOXES})`)].map((el) =>
-        el.getBoundingClientRect(),
-      );
+      // A phone or a tablet held upright has no sidebar (the shell's one column): the layer is the window's full width.
+      const boxes = window.matchMedia(SIDEBAR_SHOWN).matches
+        ? [...document.querySelectorAll(`.site-shell__frame > :is(${SIDEBAR_BOXES})`)].map((el) => el.getBoundingClientRect())
+        : [];
       const rtl = getComputedStyle(document.documentElement).direction === 'rtl';
       rootRef.current?.style.setProperty('--world-start', `${worldStart(boxes, rtl, window.innerWidth)}px`);
     };
@@ -190,12 +210,18 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
       const colTop = col ? col.getBoundingClientRect().top + window.scrollY : 0;
       return window.scrollY + (window.innerHeight + layerTop()) / 2 - colTop - shift;
     };
-    const placeFlat = (): boolean => {
+    /** `relaid`: the page was laid out again since it was read (the window turned), so the place within a post is kept as a share of it. */
+    const placeFlat = (relaid = false): boolean => {
       if (row < 0) return false;
       const col = column();
       const colTop = (col ? col.getBoundingClientRect().top + window.scrollY : 0) + shift;
-      const top = flatScrollTop(row, anchors, colTop, window.innerHeight + layerTop(), (el) =>
-        el.isConnected ? el.getBoundingClientRect().top + window.scrollY : null,
+      const top = flatScrollTop(
+        row,
+        anchors,
+        colTop,
+        window.innerHeight + layerTop(),
+        (el) => (el.isConnected ? el.getBoundingClientRect().top + window.scrollY : null),
+        relaid ? (el) => el.getBoundingClientRect().height : undefined,
       );
       const was = window.scrollY;
       window.scrollTo({ top, behavior: 'instant' });
@@ -209,6 +235,7 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
     /** `ring`: whether Back shows its focus ring (taken by a key), not for the wheel or a finger; unset, the browser decides. */
     const showLayer = (ring?: boolean) => {
       live = true;
+      syncMoves();
       before = document.activeElement as HTMLElement | null;
       behind = [...document.querySelectorAll(BEHIND)];
       for (const el of behind) el.setAttribute('inert', '');
@@ -223,6 +250,7 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
     const hideLayer = (restoreFocus: boolean) => {
       if (!live) return;
       live = false;
+      syncMoves();
       row = -1;
       startRow = -1;
       settling = null;
@@ -382,10 +410,17 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
     let building = false;
     /** The page changed while the world was being built: build it again once this build is done. */
     let stale = false;
+    /** The window's width changed while the world was being built: build it again first, even to open it. */
+    let staleWidth = false;
+    /** The GPU's context is lost: nothing is built until it is restored (`onRestored` builds then). */
+    let lost = false;
     const build = async () => {
+      if (lost) return;
       building = true;
       stale = false;
+      staleWidth = false;
       ready = false;
+      syncMoves();
       worldRef.current?.dispose();
       worldRef.current = null;
       seen = new WeakSet();
@@ -416,24 +451,66 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
         return;
       }
       if (!canvasRef.current || !inkRef.current || !rootRef.current) return fail();
-      const { createWorld } = await import('./engine');
-      // Reading the page and making the renderer are each a few tens of milliseconds: not in the same task.
-      await new Promise<void>((resolve) => whenIdle(resolve, props.current.armed ? 1000 : 100));
-      if (cancelled || !canvasRef.current || !inkRef.current || !rootRef.current) return;
+      const { createWorld, measureWorld, worldContext, worldRenderer } = await import('./engine');
+      // Reading the page, making the GPU's context, making the renderer, reading the theme and the layer's size, and
+      // laying the world are each a few tens of milliseconds (more on a phone): each in a task of its own.
+      const idle = () => new Promise<void>((resolve) => whenIdle(resolve, props.current.armed ? 1000 : 100));
+      // Between the steps: unmounted, or the context lost (`onCtxLost`; the build starts again once it is restored).
+      const gone = () => {
+        if (lost) building = false;
+        return cancelled || lost || !canvasRef.current || !inkRef.current || !rootRef.current;
+      };
+      await idle();
+      if (gone() || !canvasRef.current) return;
+      const context = worldContext(canvasRef.current);
+      await idle();
+      if (gone() || !canvasRef.current) return;
+      const renderer = worldRenderer(canvasRef.current, context);
+      await idle();
+      if (gone() || !canvasRef.current || !rootRef.current) {
+        renderer.dispose();
+        return;
+      }
+      const look = measureWorld(canvasRef.current, rootRef.current);
+      await idle();
+      if (gone() || !canvasRef.current || !inkRef.current || !rootRef.current) {
+        renderer.dispose();
+        return;
+      }
       const world = createWorld({
+        renderer,
+        look,
         canvas: canvasRef.current,
         ink: inkRef.current,
         host: rootRef.current,
         seed,
         page,
         onLink: follow,
-        onFrame: () => settling?.(),
+        onFrame: () => settling?.() ?? false,
+        columnLeft: () => {
+          // From the layer's start edge, not the canvas's: the canvas runs on under the shell's sidebar.
+          const col = column();
+          const layer = rootRef.current;
+          return col && layer ? col.getBoundingClientRect().left - layer.getBoundingClientRect().left : NaN;
+        },
         beside: [...document.querySelectorAll<HTMLElement>(SIDEBAR)],
         onNearFlat: (r) => {
           row = r;
           placeFlat();
         },
         onFlat: (r) => {
+          row = r;
+          placeFlat();
+          hideLayer(true);
+          props.current.onFlat();
+        },
+        onLost: (r) => {
+          // The GPU's context was lost: the flat page comes back at the camera's place, quietly, and nothing is armed
+          // or built until the context is restored and the world built again.
+          ready = false;
+          lost = true;
+          syncMoves();
+          if (r < 0 || !live || navigated) return;
           row = r;
           placeFlat();
           hideLayer(true);
@@ -452,17 +529,45 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
       await world.ready;
       if (cancelled || worldRef.current !== world) return;
       building = false;
-      // A page that changed while it was being built (a feed's first page, pictures) is read again before it is shown.
-      if (stale && props.current.armed && !openWanted) return rebuild();
+      // Lost while it was being built: built again once the context is restored.
+      if (lost) return;
+      // A page that changed while it was being built (a feed's first page, pictures) is read again before it is shown;
+      // one laid for another width, even when it is wanted open.
+      if (staleWidth || (stale && props.current.armed && !openWanted)) return rebuild();
       ready = true;
+      syncMoves();
       if (openWanted) openRef.current();
     };
-    const rebuild = () => {
-      if (cancelled || live) return;
+    // The GPU's context, for the whole mount, not only while a world holds it (its own listeners go with it, and a
+    // rebuild makes the next one a few steps later): lost, the browser is asked to restore it, and nothing is built until
+    // it has been; restored, the world is built again.
+    const onCtxLost = (ev: Event) => {
+      ev.preventDefault();
+      lost = true;
+      ready = false;
+      syncMoves();
+    };
+    const onCtxRestored = () => {
+      if (!lost) return;
+      lost = false;
+      if (live || cancelled) return;
       if (building) {
         stale = true;
         return;
       }
+      void build().catch((error: unknown) => fail(error ?? new Error('world: build failed')));
+    };
+    const ctxCanvas = canvasRef.current;
+    ctxCanvas?.addEventListener('webglcontextlost', onCtxLost);
+    ctxCanvas?.addEventListener('webglcontextrestored', onCtxRestored);
+    const rebuild = (widthChanged = false) => {
+      if (cancelled || live) return;
+      if (building) {
+        stale = true;
+        staleWidth ||= widthChanged;
+        return;
+      }
+      if (lost) return;
       void build().catch((error: unknown) => fail(error ?? new Error('world: build failed')));
     };
 
@@ -472,12 +577,12 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
      * moved, so the flat page under the still see-through layer does not jump, the move is kept as `shift`, and the rows
      * the armed read did not hold are taken in where the world has the rest.
      */
-    let settling: (() => void) | null = null;
+    let settling: (() => boolean) | null = null;
     const settleRows = (pin: { el: Element; top: number; rel: number } | null) => {
       const until = performance.now() + 1000;
       settling = () => {
         const col = column();
-        if (col?.querySelector('[data-windowed]') && performance.now() < until) return;
+        if (col?.querySelector('[data-windowed]') && performance.now() < until) return true;
         settling = null;
         if (pin?.el.isConnected && col) {
           const top = pin.el.getBoundingClientRect().top;
@@ -487,6 +592,7 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
           shift += Math.round(rel - pin.rel);
         }
         take();
+        return false;
       };
     };
     /** The row of a windowed list nearest the reader's place, and where it is now: the one `settleRows` holds still. */
@@ -509,7 +615,7 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
       if (!world || !ready || live || leavingRef.current) return false;
       // An armed page that changed since it was read (and has not settled for its rebuild yet): read it again first, and
       // let this scroll move the flat page.
-      if (props.current.armed && !openWanted && Math.abs(columnHeight() - builtHeight) > 1) {
+      if (props.current.armed && !openWanted && !columnFresh(columnHeight(), builtHeight)) {
         rebuild();
         return false;
       }
@@ -523,6 +629,8 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
       row = view;
       resetMore();
       const pin = pinNear(view);
+      // A text selection on the flat page (a long-press) does not stay behind the world, nor come back after it.
+      if (how === 'scroll') window.getSelection()?.removeAllRanges();
       showLayer(ring);
       // Rows the armed read did not hold (a windowed list renders them all now) reach the world once laid out.
       settleRows(pin);
@@ -548,8 +656,10 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
       }
       return true;
     };
-    // Asked at each first scroll: the window's width and motion can change while the page stays armed (`armableNow`).
-    const armedNow = () => props.current.armed && ready && !live && !leavingRef.current && armableNow();
+    // Asked at each first scroll: motion can change while the page stays armed (`armableNow`). A page the reader has
+    // pinch-zoomed scrolls (and pans) natively: the world, the size of the layout viewport, would show a magnified part.
+    const armedNow = () =>
+      props.current.armed && ready && !live && !leavingRef.current && armableNow() && (window.visualViewport?.scale ?? 1) <= 1.01;
     const height = () => rootRef.current?.clientHeight || window.innerHeight;
     const onWheel = (ev: WheelEvent) => {
       if (!armedNow()) return;
@@ -565,29 +675,64 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
       ev.preventDefault();
       worldRef.current?.scroll(d, false);
     };
-    // A touch: the gesture's first move decides. Moving the page down (the finger up) takes it, and the rest of the
-    // gesture drives the bend; the world's own canvas has the next touch.
-    let touch: { x: number; y: number; mine: boolean | null } | null = null;
+    // A touch (touch.ts `TouchTakeover`, which decides who owns it). The page scrolls natively until the bend starts.
+    // A touch on an armed page that starts clearly up the screen, where showing the world would take it now
+    // (`claimable`: what `show` checks, the page's read fresh, on the page, and not in a rail that scrolls across), is
+    // claimed from CLAIM_SLOP so the browser does not start scrolling first; at TAP_SLOP it shows the world and drives
+    // the bend through the same track and spring as the wheel, or, refused or turned across, scrolls the flat page by
+    // hand and flings it on. A claimed touch that ends inside TAP_SLOP is a tap, activated here. Shown, every one-finger
+    // gesture that starts on the layer is the world's once it has gone TAP_SLOP, any new touch catches a fling at once,
+    // and a release flings on (a cancelled one does not). A second finger drops the gesture (a pinch: the browser zooms
+    // the flat page as ever; over the world, `touch-action: none` makes it a no-op). The move and end listeners are not
+    // passive; the move one is on only while the world is shown or an armed page is ready to take a touch (not while the
+    // world is being built), and both cancel only where the event can be cancelled.
+    const inLayer = (target: EventTarget | null) => target instanceof Node && !!rootRef.current?.contains(target);
+    let stopPageFling = () => {};
+    const takeover = new TouchTakeover({
+      live: () => live,
+      inLayer,
+      claimable: (target) => {
+        if (!armedNow() || !onPage(target) || inRail(target)) return false;
+        if (columnFresh(columnHeight(), builtHeight)) return true;
+        rebuild();
+        return false;
+      },
+      show: () => show('scroll', false),
+      grab: () => worldRef.current?.grab(),
+      drag: (dy, ms) => worldRef.current?.drag(dy, ms),
+      release: (ms, cancelled) => worldRef.current?.release(ms, cancelled),
+      scrollBy: (dy) => window.scrollBy({ top: dy, behavior: 'instant' }),
+      flingPage: (v) => {
+        stopPageFling();
+        stopPageFling = flingPage(v, (dy) => window.scrollBy({ top: dy, behavior: 'instant' }));
+      },
+      tap: (target) => {
+        const el = target instanceof Element ? target.closest('a[href], button, [role="button"], [role="link"]') : null;
+        if (!(el instanceof HTMLElement)) return false;
+        el.click();
+        return true;
+      },
+    });
     const onTouchStart = (ev: TouchEvent) => {
+      stopPageFling();
       const t0 = ev.touches[0];
-      touch = ev.touches.length === 1 && t0 ? { x: t0.clientX, y: t0.clientY, mine: null } : null;
+      takeover.start(t0 ? ev.touches.length : 0, t0?.clientX ?? 0, t0?.clientY ?? 0, ev.target, ev.timeStamp);
     };
     const onTouchMove = (ev: TouchEvent) => {
       const t0 = ev.touches[0];
-      if (!touch || !t0) return;
-      const dy = touch.y - t0.clientY;
-      const dx = touch.x - t0.clientX;
-      touch.x = t0.clientX;
-      touch.y = t0.clientY;
-      if (touch.mine === null) {
-        touch.mine = dy > 0 && Math.abs(dy) > Math.abs(dx) && ev.cancelable && armedNow() && onPage(ev.target) && show('scroll', false);
-      }
-      if (!touch.mine) return;
-      ev.preventDefault();
-      worldRef.current?.scroll(dy, true);
+      if (t0 && takeover.move(ev.touches.length, t0.clientX, t0.clientY, ev.timeStamp, ev.cancelable) && ev.cancelable) ev.preventDefault();
     };
-    const onTouchEnd = () => {
-      touch = null;
+    const onTouchEnd = (ev: TouchEvent) => {
+      if (takeover.end(ev.timeStamp, ev.type === 'touchcancel') && ev.cancelable) ev.preventDefault();
+    };
+    let movesOn = false;
+    /** The move listener is on only while the world is shown or an armed page is ready to take a touch over. */
+    const syncMoves = () => {
+      const on = live || (props.current.armed && ready);
+      if (on === movesOn) return;
+      movesOn = on;
+      if (on) window.addEventListener('touchmove', onTouchMove, { passive: false });
+      else window.removeEventListener('touchmove', onTouchMove);
     };
     // The scrollbar: a press on the root's own scrollbar, then the page moving down, opens on the clock where it went.
     let onBar = false;
@@ -624,11 +769,47 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
     });
     const col0 = column();
     if (col0) resized.observe(col0);
+    // The window turned (a phone or tablet rotated, or any window went from portrait to landscape or back): the world
+    // was laid for the old width, so it goes at once, the flat page re-lays itself and is put at the same post
+    // (`flatScrollTop` keeps the reader's place within it), and the world is built again for the new width. A reader who
+    // was in the world goes back into it there, on the clock. A desktop window resized within its orientation keeps its
+    // world, which fits the view to it (engine.ts `fit`). A world closing or following a link is left to finish.
+    let width = window.innerWidth;
+    let wide = window.innerWidth > window.innerHeight;
+    let turnTimer = 0;
+    let turnRow = -1;
+    const onTurn = () => {
+      if (Math.abs(window.innerWidth - width) < 1 || navigated || leavingRef.current) return;
+      const across = window.innerWidth > window.innerHeight;
+      const turned = across !== wide || matchMedia('(pointer: coarse)').matches;
+      width = window.innerWidth;
+      wide = across;
+      if (!turned) return;
+      const was = worldRef.current?.halt() ?? false;
+      if (live && was !== false) {
+        turnRow = was;
+        row = was;
+        placeFlat(true);
+        hideLayer(true);
+      }
+      window.clearTimeout(turnTimer);
+      turnTimer = window.setTimeout(() => {
+        if (cancelled) return;
+        if (turnRow >= 0) {
+          row = turnRow;
+          placeFlat(true);
+          row = -1;
+          openWanted = true;
+          turnRow = -1;
+        }
+        if (props.current.armed || openWanted) rebuild(true);
+      }, 250);
+    };
+    window.addEventListener('resize', onTurn);
     window.addEventListener('wheel', onWheel, { passive: false });
     window.addEventListener('keydown', onKey);
     window.addEventListener('touchstart', onTouchStart, { passive: true });
-    window.addEventListener('touchmove', onTouchMove, { passive: false });
-    window.addEventListener('touchend', onTouchEnd, { passive: true });
+    window.addEventListener('touchend', onTouchEnd, { passive: false });
     window.addEventListener('touchcancel', onTouchEnd, { passive: true });
     window.addEventListener('pointerdown', onPointerDown, { passive: true });
     window.addEventListener('pointerup', onPointerUp, { passive: true });
@@ -642,15 +823,21 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
       openRef.current = () => {};
       abort.abort();
       window.clearTimeout(settleTimer);
+      window.clearTimeout(turnTimer);
+      window.removeEventListener('resize', onTurn);
+      ctxCanvas?.removeEventListener('webglcontextlost', onCtxLost);
+      ctxCanvas?.removeEventListener('webglcontextrestored', onCtxRestored);
       resized.disconnect();
       worldRef.current?.dispose();
       worldRef.current = null;
       window.removeEventListener('wheel', onWheel);
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('touchstart', onTouchStart);
+      movesOn = false;
       window.removeEventListener('touchmove', onTouchMove);
       window.removeEventListener('touchend', onTouchEnd);
       window.removeEventListener('touchcancel', onTouchEnd);
+      stopPageFling();
       window.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('scroll', onScroll);
@@ -700,7 +887,11 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
         </div>
       ) : (
         <p className="world__hint" data-hidden={moved || leaving || !shown || undefined}>
-          <span>{t('world-scroll-hint', { defaultValue: 'Scroll to move along the page' })}</span>
+          <span>
+            {touch
+              ? t('world-swipe-hint', { defaultValue: 'Swipe to move along the page' })
+              : t('world-scroll-hint', { defaultValue: 'Scroll to move along the page' })}
+          </span>
           <ChevronDown aria-hidden />
         </p>
       )}

@@ -134,7 +134,7 @@ export function RMHarkOverflowMenu({ className, ...shared }: RMHarkOverflowMenuP
  const [menuOpen, setMenuOpen] = useState(false);
  const triggerRef = useRef<HTMLButtonElement>(null);
  return (
- <div className={cn('relative', className)}>
+ <div data-slot="post-menu" className={cn('relative', className)}>
  <PostMenuTrigger
  ref={triggerRef}
  label={t('post-actions', { defaultValue: 'Post actions' })}

@@ -1,12 +1,44 @@
 import { describe, expect, it } from 'vitest';
-import { alphaOf, applyCover, coverHidesLayer, hitPoint, isCover, paintOrder, stickyBudget } from '../capture-plan';
+import {
+  alphaOf,
+  applyCover,
+  baseOverLayer,
+  collapsedMargin,
+  coverHidesLayer,
+  faceIdentity,
+  firstLetterHosts,
+  fontFaceRules,
+  fontFamilyNames,
+  hitGrid,
+  hitPoint,
+  isCover,
+  keepsScale,
+  keepsWhole,
+  layoutPx,
+  localReferences,
+  marginPins,
+  nestedSelector,
+  paintOrder,
+  probeText,
+  probeWeight,
+  projects,
+  reachesBehindViewer,
+  stickyBudget,
+  unicodeRanges,
+  withFailedFontFaces,
+  type FlowChild,
+} from '../capture-plan';
 
-const layer = (name: string, o: { fixed?: boolean; z?: number; order?: number; covers?: boolean } = {}) => ({
+const layer = (
+  name: string,
+  o: { fixed?: boolean; z?: number; order?: number; covers?: boolean; under?: boolean } = {},
+) => ({
   name,
   fixed: o.fixed ?? true,
   z: o.z ?? 0,
   order: o.order ?? 0,
   covers: o.covers ?? false,
+  under: o.under ?? false,
 });
 
 describe('paintOrder', () => {
@@ -28,6 +60,17 @@ describe('paintOrder', () => {
     ]);
     expect(below).toEqual([]);
     expect(above.map((l) => l.name)).toEqual(['negSticky', 'auto', 'sticky', 'hi']);
+  });
+
+  it('puts the layers the page paints over before the base, after the negative fixed ones', () => {
+    const { below, above } = paintOrder([
+      layer('underSticky', { fixed: false, z: 0, order: 3, under: true }),
+      layer('underFixed', { z: 0, order: 4, under: true }),
+      layer('neg', { z: -1, order: 5 }),
+      layer('plain', { fixed: false, z: 0, order: 1 }),
+    ]);
+    expect(below.map((l) => l.name)).toEqual(['neg', 'underSticky', 'underFixed']);
+    expect(above.map((l) => l.name)).toEqual(['plain']);
   });
 });
 
@@ -110,6 +153,65 @@ describe('hitPoint', () => {
   });
 });
 
+describe('hitGrid', () => {
+  const square = { left: 240, top: 0, size: 800 };
+
+  it('is a 3 x 3 grid of centers over a rect inside the square, row by row', () => {
+    const pts = hitGrid({ left: 300, top: 60, right: 600, bottom: 360 }, square);
+    expect(pts).toHaveLength(9);
+    expect(pts[0]).toEqual({ x: 350, y: 110 });
+    expect(pts[1]).toEqual({ x: 450, y: 110 });
+    expect(pts[4]).toEqual({ x: 450, y: 210 });
+    expect(pts[8]).toEqual({ x: 550, y: 310 });
+  });
+
+  it('is clipped to the square for a rect that overhangs it', () => {
+    const pts = hitGrid({ left: 0, top: 0, right: 1280, bottom: 90 }, square);
+    expect(pts).toHaveLength(9);
+    expect(pts[0]).toEqual({ x: 240 + 800 / 6, y: 15 });
+    expect(pts[8]).toEqual({ x: 1040 - 800 / 6, y: 75 });
+  });
+
+  it('is empty when the rect misses the square', () => {
+    expect(hitGrid({ left: 0, top: 0, right: 240, bottom: 50 }, square)).toEqual([]);
+  });
+});
+
+describe('baseOverLayer', () => {
+  const inLayer = (e: string) => e.startsWith('layer');
+  const inBase = (e: string) => e.startsWith('base');
+  const baseFirst = ['base-text', 'layer', 'html'];
+  const layerFirst = ['layer', 'base-text', 'html'];
+  const run = (samples: string[][]) => baseOverLayer(samples, inLayer, inBase);
+
+  it('is true when every sample lists the base first', () => {
+    expect(run(Array(9).fill(baseFirst))).toBe(true);
+  });
+
+  it('is false when every sample lists the layer first', () => {
+    expect(run(Array(9).fill(layerFirst))).toBe(false);
+  });
+
+  it('follows a 5 to 4 majority either way', () => {
+    expect(run([...Array(5).fill(baseFirst), ...Array(4).fill(layerFirst)])).toBe(true);
+    expect(run([...Array(4).fill(baseFirst), ...Array(5).fill(layerFirst)])).toBe(false);
+  });
+
+  it('does not count a sample that does not list the layer', () => {
+    expect(run([...Array(8).fill(['base-text', 'html']), layerFirst])).toBe(false);
+    expect(run([...Array(8).fill(['base-text', 'html']), baseFirst])).toBe(true);
+  });
+
+  it('counts a sample that lists the layer and no base element as over', () => {
+    expect(run([['layer', 'html'], ['layer'], baseFirst])).toBe(false);
+  });
+
+  it('keeps the layer in place on a tie or with no samples', () => {
+    expect(run([baseFirst, layerFirst])).toBe(false);
+    expect(run([])).toBe(false);
+  });
+});
+
 describe('coverHidesLayer', () => {
   const inCover = (e: string) => e.startsWith('cover');
   const inLayer = (e: string) => e.startsWith('layer');
@@ -129,4 +231,353 @@ describe('coverHidesLayer', () => {
   it('keeps the layer when the cover is not listed', () => {
     expect(coverHidesLayer(['layer', 'body'], inCover, inLayer)).toBe(false);
   });
+});
+
+const block = (top: number, bottom: number, marginTop = 0, marginBottom = 0, still = true): FlowChild => ({
+  kind: 'block',
+  still,
+  top,
+  bottom,
+  marginTop,
+  marginBottom,
+});
+const other = (kind: 'inline' | 'out' | 'stop'): FlowChild => ({
+  kind,
+  still: false,
+  top: 0,
+  bottom: 0,
+  marginTop: 0,
+  marginBottom: 0,
+});
+
+describe('collapsedMargin', () => {
+  it('keeps the larger of two positive margins', () => expect(collapsedMargin(12, 0)).toBe(12));
+  it('does not add positive margins', () => expect(collapsedMargin(12, 8)).toBe(12));
+  it('subtracts a negative margin from the largest positive one', () => expect(collapsedMargin(12, -4)).toBe(8));
+  it('takes the most negative when both are negative', () => expect(collapsedMargin(-6, -4)).toBe(-6));
+  it('is zero for no margins', () => expect(collapsedMargin(0, 0)).toBe(0));
+});
+
+describe('marginPins', () => {
+  it('pins a margin lost after a block', () =>
+    expect(marginPins(0, [block(0, 93), block(105, 500)])).toEqual([
+      { index: 0, marginBottom: 0 },
+      { index: 1, marginTop: 12 },
+    ]));
+
+  it('leaves alone a gap the two margins explain', () => {
+    expect(marginPins(0, [block(0, 50, 0, 12), block(62, 100)])).toEqual([]);
+    expect(marginPins(0, [block(0, 50, 0, 12), block(62, 100, 8, 0)])).toEqual([]);
+    expect(marginPins(0, [block(0, 50, 0, 12), block(58, 100, -4, 0)])).toEqual([]);
+  });
+
+  it('measures the first child against the content edge', () => {
+    expect(marginPins(10, [block(10, 40, 16, 0)])).toEqual([]);
+    expect(marginPins(10, [block(26, 40, 16, 0)])).toEqual([]);
+    expect(marginPins(10, [block(30, 40, 16, 0)])).toEqual([{ index: 0, marginTop: 20 }]);
+  });
+
+  it('loses the edge at a line of text and starts a new one at the next block', () =>
+    expect(marginPins(0, [block(0, 50), other('inline'), block(70, 90), block(100, 120)])).toEqual([
+      { index: 2, marginBottom: 0 },
+      { index: 3, marginTop: 10 },
+    ]));
+
+  it('neither pins nor measures from a box that is not in place', () =>
+    expect(marginPins(0, [block(0, 50), block(60, 80, 0, 0, false), block(95, 120)])).toEqual([]));
+
+  it('does not take a box with no height as the edge', () => {
+    expect(marginPins(0, [block(0, 50, 0, 8), block(58, 58), block(66, 100, 16, 0)])).toEqual([]);
+    expect(marginPins(0, [block(0, 50, 0, 8), block(58, 58), block(70, 100, 16, 0)])).toEqual([
+      { index: 0, marginBottom: 0 },
+      { index: 2, marginTop: 20 },
+    ]);
+  });
+
+  it('skips out-of-flow children', () =>
+    expect(marginPins(0, [block(0, 93), other('out'), block(105, 500)])).toEqual([
+      { index: 0, marginBottom: 0 },
+      { index: 2, marginTop: 12 },
+    ]));
+
+  it('pins nothing past a stop', () =>
+    expect(marginPins(0, [block(0, 93), other('stop'), block(105, 500)])).toEqual([]));
+
+  it('counts a bottom margin already pinned to zero as zero afterwards', () =>
+    expect(marginPins(0, [block(0, 50, 0, 20), block(60, 60), block(70, 100)])).toEqual([
+      { index: 0, marginBottom: 0 },
+      { index: 1, marginTop: 10 },
+      { index: 2, marginTop: 20 },
+    ]));
+
+  it('leaves alone a gap within the tolerance of the collapsed margin', () =>
+    expect(marginPins(0, [block(0, 50, 0, 12), block(62.04, 100)])).toEqual([]));
+
+  it('pins a gap just past the tolerance of the collapsed margin', () =>
+    expect(marginPins(0, [block(0, 50, 0, 12), block(62.06, 100)]).map((p) => p.index)).toEqual([0, 1]));
+});
+
+describe('keepsWhole', () => {
+  const B = { display: 'block', alignItems: 'normal' };
+  const div = { tag: 'DIV', display: 'block', alignSelf: 'auto', hasChildren: true };
+
+  it('keeps an inline-level box with children', () =>
+    expect(keepsWhole({ tag: 'BUTTON', display: 'inline-flex', alignSelf: 'auto', hasChildren: true }, B)).toBe(true));
+  it('empties an inline box with no children', () =>
+    expect(keepsWhole({ tag: 'SPAN', display: 'inline', alignSelf: 'auto', hasChildren: false }, B)).toBe(false));
+  it('empties a replaced element', () =>
+    expect(keepsWhole({ tag: 'IMG', display: 'inline', alignSelf: 'auto', hasChildren: true }, B)).toBe(false));
+  it('matches replaced tags in any case', () =>
+    expect(keepsWhole({ tag: 'svg', display: 'inline', alignSelf: 'auto', hasChildren: true }, B)).toBe(false));
+  it('empties a plain block', () => expect(keepsWhole(div, B)).toBe(false));
+  it('keeps an item of a baseline-aligned flex container', () =>
+    expect(keepsWhole(div, { display: 'flex', alignItems: 'baseline' })).toBe(true));
+  it('empties an item of a centered flex container', () =>
+    expect(keepsWhole(div, { display: 'flex', alignItems: 'center' })).toBe(false));
+  it('keeps an item that aligns itself to the baseline', () =>
+    expect(keepsWhole({ ...div, alignSelf: 'baseline' }, { display: 'grid', alignItems: 'start' })).toBe(true));
+  it('empties an item that aligns itself elsewhere', () =>
+    expect(keepsWhole({ ...div, alignSelf: 'center' }, { display: 'flex', alignItems: 'baseline' })).toBe(false));
+  it('ignores align-self outside flex and grid', () =>
+    expect(keepsWhole({ ...div, alignSelf: 'baseline' }, B)).toBe(false));
+});
+
+describe('fontFamilyNames', () => {
+  it('splits a font stack into unquoted lower-case names', () =>
+    expect(fontFamilyNames(`'DM Sans', "DM Sans Fallback", system-ui, sans-serif`)).toEqual([
+      'dm sans',
+      'dm sans fallback',
+      'system-ui',
+      'sans-serif',
+    ]));
+  it('drops empty entries', () => expect(fontFamilyNames(' , Menlo,')).toEqual(['menlo']));
+  it('has no names for an empty value', () => expect(fontFamilyNames('')).toEqual([]));
+});
+
+describe('fontFaceRules', () => {
+  const sans = `@font-face { font-family: "DM Sans"; font-style: normal; font-display: swap; font-weight: 100 1000; src: url("data:font/woff2;base64,AAAA") }`;
+  const script = `@font-face{font-family:'Pinyon Script';font-style:italic;src:url(data:font/woff2;base64,BBBB)}`;
+  const css = `.a { color: red }\n${sans}\n${script}\n.b { margin: 0 }`;
+
+  it('reads the family, style, weight and range of each rule', () => {
+    expect(fontFaceRules(css)).toEqual([
+      { text: sans, family: 'DM Sans', style: 'normal', weight: '100 1000', range: '' },
+      { text: script, family: 'Pinyon Script', style: 'italic', weight: '400', range: '' },
+    ]);
+    expect(
+      fontFaceRules(`@font-face{font-family:Inter;src:url(a.woff2);unicode-range:U+0400-045F,U+0490}`)[0],
+    ).toMatchObject({
+      range: 'U+0400-045F,U+0490',
+    });
+  });
+  it('finds nothing in a stylesheet without fonts', () => expect(fontFaceRules('.a { color: red }')).toEqual([]));
+
+  it('leaves the rules it is told to without a font to load, and the rest of the text as it was', () =>
+    expect(withFailedFontFaces(css, (rule) => rule.family === 'Pinyon Script')).toBe(
+      `.a { color: red }\n${sans}\n@font-face { font-family: "Pinyon Script"; font-style: italic; font-weight: 400; src: local("mjify-unapplied"); }\n.b { margin: 0 }`,
+    ));
+  it('keeps the characters and the width a failed face covers', () => {
+    const ranged = `@font-face { font-family: Cormorant; font-style: italic; font-weight: 300 700; font-stretch: 75% 100%; src: url("data:font/woff2;base64,CCCC") format("woff2-variations"); unicode-range: U+0-FF, U+131; }`;
+    expect(withFailedFontFaces(ranged, () => true)).toBe(
+      `@font-face { font-family: "Cormorant"; font-style: italic; font-weight: 300 700; font-stretch: 75% 100%; unicode-range: U+0-FF, U+131; src: local("mjify-unapplied"); }`,
+    );
+  });
+  it('returns the text unchanged when no face failed', () => expect(withFailedFontFaces(css, () => false)).toBe(css));
+});
+
+describe('localReferences', () => {
+  it('reads the ids of quoted and bare local urls, each once', () =>
+    expect(localReferences(`fill: url("#rc-gold"); stroke: url(#rc-gold); filter: url( '#soft' )`)).toEqual([
+      'rc-gold',
+      'soft',
+    ]));
+  it('ignores urls that are not local', () =>
+    expect(localReferences(`background-image: url("data:image/png;base64,AAAA"), url(/a.svg#b)`)).toEqual([]));
+  it('finds nothing in a text without urls', () => expect(localReferences('fill: red')).toEqual([]));
+});
+
+describe('firstLetterHosts', () => {
+  it('names the boxes of the selectors that end in the pseudo-element', () =>
+    expect(firstLetterHosts('.prose > p:first-of-type::first-letter, .lede, .x:is(a, b):first-letter')).toEqual([
+      '.prose > p:first-of-type',
+      '.x:is(a, b)',
+    ]));
+  it('reads a bare pseudo-element as every element', () => {
+    expect(firstLetterHosts('::first-letter')).toEqual(['*']);
+    expect(firstLetterHosts('.a > ::first-letter')).toEqual(['.a > *']);
+    expect(firstLetterHosts('.a ::first-letter')).toEqual(['.a *']);
+  });
+  it('has no hosts for other rules', () => expect(firstLetterHosts('p::first-line, p::before')).toEqual([]));
+});
+
+describe('nestedSelector', () => {
+  it('returns a top-level selector as it is', () => expect(nestedSelector('.a, .b', '')).toBe('.a, .b'));
+  it('puts the parent where the nested selector names it', () =>
+    expect(nestedSelector('&::first-letter, .dark &', '.a, .b')).toBe(':is(.a, .b)::first-letter, .dark :is(.a, .b)'));
+  it('reads a selector without one as a descendant of the parent', () =>
+    expect(nestedSelector('p', '.a')).toBe(':is(.a) p'));
+});
+
+describe('probeWeight', () => {
+  it('uses a single weight as it is', () => expect(probeWeight('700')).toBe('700'));
+  it('takes 400 from a range that contains it', () => expect(probeWeight('100 1000')).toBe('400'));
+  it('takes the nearest end of a range that does not', () => {
+    expect(probeWeight('500 900')).toBe('500');
+    expect(probeWeight('100 300')).toBe('300');
+  });
+  it('reads the keywords', () => {
+    expect(probeWeight('normal')).toBe('400');
+    expect(probeWeight('bold')).toBe('700');
+  });
+  it('falls back to 400 for anything else', () => expect(probeWeight('')).toBe('400'));
+});
+
+describe('projects', () => {
+  it('is false for a plain box and for a move in the plane', () => {
+    expect(projects({ transform: 'none', perspective: 'none' })).toBe(false);
+    expect(projects({ transform: 'matrix(1, 0, 0, 1, 12, -40.5)', perspective: 'none' })).toBe(false);
+    expect(projects({ transform: '', perspective: '' })).toBe(false);
+  });
+  it('is true under a 3D transform', () =>
+    expect(
+      projects({
+        transform: 'matrix3d(1, 0, 0, 0, 0, 0.53, 0.85, 0, 0, -0.85, 0.53, 0, 0, 0, 0, 1)',
+        perspective: 'none',
+      }),
+    ).toBe(true));
+  it('is true for a box that gives its children perspective', () =>
+    expect(projects({ transform: 'none', perspective: '900px' })).toBe(true));
+});
+
+describe('layoutPx', () => {
+  it('raises a size that was rounded down to the next six-digit value', () => {
+    // 39007/64 = 609.484375 reads back from 609.484 as 39006/64.
+    expect(layoutPx('609.484px')).toBe('609.485px');
+    expect(layoutPx('1234.67px')).toBe('1234.68px');
+  });
+  it('leaves a size that was rounded up or is exact', () => {
+    expect(layoutPx('274.141px')).toBeNull();
+    expect(layoutPx('317.344px')).toBeNull();
+    expect(layoutPx('120px')).toBeNull();
+    expect(layoutPx('12.5px')).toBeNull();
+  });
+  it('leaves a size too large for six digits to hold the step', () => expect(layoutPx('12345.2px')).toBeNull());
+  it('leaves anything that is not a px length', () => {
+    expect(layoutPx('auto')).toBeNull();
+    expect(layoutPx('50.5%')).toBeNull();
+    expect(layoutPx('')).toBeNull();
+  });
+});
+
+describe('reachesBehindViewer', () => {
+  const flat = { m13: 0, m23: 0, m33: 1, m43: 0, m14: 0, m24: 0, m34: 0, m44: 1 };
+  // rotateX of about 58 degrees: a point `y` below the origin comes 0.848 * y toward the viewer.
+  const tilted = { ...flat, m23: 0.848048, m33: 0.529919 };
+  const top = { x: 952.5, y: 0, z: 0 };
+
+  it('is false for a box in its own plane', () =>
+    expect(reachesBehindViewer(flat, top, { width: 1905, height: 1382 }, 900)).toBe(false));
+  it('is false for a tilted box that stays in front of the eye', () =>
+    expect(reachesBehindViewer(tilted, top, { width: 1905, height: 864 }, 900)).toBe(false));
+  it('is true for a tilted box whose far edge passes the eye', () =>
+    expect(reachesBehindViewer(tilted, top, { width: 1905, height: 1382 }, 900)).toBe(true));
+  it('is false for the same box with no perspective', () =>
+    expect(reachesBehindViewer(tilted, top, { width: 1905, height: 1382 }, null)).toBe(false));
+  it('is true where a transform of its own puts a corner behind the eye', () =>
+    expect(reachesBehindViewer({ ...flat, m24: -1 / 500 }, top, { width: 100, height: 600 }, null)).toBe(true));
+  it('adds the depth of the origin back once per unit of w', () => {
+    // perspective(300px) of its own and an origin 200px toward the viewer: a corner ends at z 133 with w 1.667.
+    const own = { ...flat, m34: -1 / 300 };
+    const deep = { x: 50, y: 50, z: 200 };
+    expect(reachesBehindViewer(own, deep, { width: 100, height: 100 }, 50)).toBe(true);
+    expect(reachesBehindViewer(own, deep, { width: 100, height: 100 }, 500)).toBe(false);
+  });
+});
+
+describe('unicodeRanges', () => {
+  it('reads single points, intervals and wildcards', () =>
+    expect(unicodeRanges('U+0131, U+0152-0153, u+4??')).toEqual([
+      [0x131, 0x131],
+      [0x152, 0x153],
+      [0x400, 0x4ff],
+    ]));
+  it('ends at the last code point', () => expect(unicodeRanges('U+10FF00-11FFFF')).toEqual([[0x10ff00, 0x10ffff]]));
+  it('sorts and merges what touches', () =>
+    expect(unicodeRanges('U+20-7E, U+0-1F, U+100')).toEqual([
+      [0, 0x7e],
+      [0x100, 0x100],
+    ]));
+  it('is empty for none, for every code point and for what is not a range', () => {
+    expect(unicodeRanges('')).toEqual([]);
+    expect(unicodeRanges('U+0-10FFFF')).toEqual([]);
+    expect(unicodeRanges('latin')).toEqual([]);
+    expect(unicodeRanges('U+110000-11FFFF')).toEqual([]);
+  });
+});
+
+describe('faceIdentity', () => {
+  it('gives a stylesheet rule and the browser record of the same face one name', () =>
+    expect(
+      faceIdentity({ family: '"Schibsted Grotesk"', style: 'normal', weight: '400 900', range: 'U+0000-00FF,U+0131' }),
+    ).toBe(faceIdentity({ family: 'Schibsted Grotesk', style: 'normal', weight: '400 900', range: 'U+0-FF, U+131' })));
+  it('reads a weight keyword as its number and no range as every code point', () =>
+    expect(faceIdentity({ family: 'Inter', style: 'italic', weight: 'bold', range: '' })).toBe(
+      faceIdentity({ family: 'inter', style: 'italic', weight: '700', range: 'U+0-10FFFF' }),
+    ));
+  it('tells the subsets of one family apart', () =>
+    expect(faceIdentity({ family: 'Inter', style: 'normal', weight: '400', range: 'U+0000-00FF' })).not.toBe(
+      faceIdentity({ family: 'Inter', style: 'normal', weight: '400', range: 'U+0400-045F' }),
+    ));
+});
+
+describe('probeText', () => {
+  const base = 'AaBb01 fi';
+  const points = (text: string) => new Set([...text].map((ch) => ch.codePointAt(0)!));
+  const page = points('Tier one \u2192 \u0416\u0438\u0432\u043e \u00e9');
+
+  it('is the base text for a face of every code point on a Latin page', () =>
+    expect(probeText('', base, points('Plain text'))).toBe(base));
+  it('adds the page text beyond Latin for a face of every code point', () =>
+    expect(probeText('', base, page)).toBe(`${base}\u2192\u0416\u0438\u0432\u043e`));
+  it('measures a face with the page characters it covers, and only those', () => {
+    expect(probeText('U+0000-00FF,U+0131', base, page)).toBe('Tieron\u00e9');
+    expect(probeText('U+0400-045F', base, page)).toBe('\u0416\u0438\u0432\u043e');
+    expect(probeText('U+2190-21FF', base, page)).toBe('\u2192');
+  });
+  it('falls back to the base and a sample of the range where the page has none of its characters', () => {
+    const text = probeText('U+E000-E0FF', base, page);
+    expect(text.startsWith(base)).toBe(true);
+    expect(text).toContain('\ue000');
+    expect(text).toContain('\ue0ff');
+  });
+  it('leaves out of the sample what draws nothing', () => {
+    expect(probeText('U+0300-036F', base, [])).toBe(base);
+    expect(probeText('U+0020,U+200B,U+2192', base, points(' \u200b'))).toBe(`${base}\u2192`);
+  });
+  it('takes at most 32 page characters', () =>
+    expect([
+      ...probeText(
+        'U+0400-04FF',
+        base,
+        Array.from({ length: 80 }, (_, i) => 0x400 + i),
+      ),
+    ]).toHaveLength(32));
+});
+
+describe('keepsScale', () => {
+  const plain = { transform: 'none', rotate: 'none', scale: 'none', zoom: '1' };
+  it('keeps the scale of a plain box', () => expect(keepsScale(plain)).toBe(true));
+  it('keeps the scale where the browser has none of the properties', () =>
+    expect(keepsScale({ transform: '', rotate: '', scale: '', zoom: '' })).toBe(true));
+  it('keeps the scale under a move', () =>
+    expect(keepsScale({ ...plain, transform: 'matrix(1, 0, 0, 1, 12, -40.5)' })).toBe(true));
+  it('does not keep the scale under a scaling matrix', () =>
+    expect(keepsScale({ ...plain, transform: 'matrix(0.5, 0, 0, 0.5, 0, 0)' })).toBe(false));
+  it('does not keep the scale under a 3d matrix', () =>
+    expect(keepsScale({ ...plain, transform: 'matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)' })).toBe(
+      false,
+    ));
+  it('does not keep the scale under scale', () => expect(keepsScale({ ...plain, scale: '0.5' })).toBe(false));
+  it('does not keep the scale under rotate', () => expect(keepsScale({ ...plain, rotate: '10deg' })).toBe(false));
+  it('does not keep the scale under zoom', () => expect(keepsScale({ ...plain, zoom: '1.5' })).toBe(false));
 });

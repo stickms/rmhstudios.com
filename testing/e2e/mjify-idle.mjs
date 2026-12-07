@@ -27,7 +27,24 @@
 // On /: the 3D world opens; the overlay appears, differs by <= 12 / 255 from the page just before, mouse.move
 // removes it. A key press at 9 s (during preparation) keeps the overlay away for the next 4 s, leaves no
 // screenshot-library iframe, and a later takeover still appears (also at 8.3 s when the capture is done by 9 s);
-// pref absent: nothing in 12 s; /terms (static, no script): nothing; prefers-reduced-motion: nothing; /mjify: nothing; no console error and no securitypolicyviolation.
+// outside    /games and /rmh-capital, pages outside the site shell that are listed as still sections: the overlay
+//            appears and a mouse move removes it
+// pref absent: nothing in 12 s; /terms (static, no script): nothing; prefers-reduced-motion: nothing; /mjify and
+// /canvas: nothing; /laundry-sort (a game outside the shell, not listed): nothing; no console error and no
+// securitypolicyviolation.
+// aligned    on ROUTE with a fixture in front of the content (an inline button on a line set in a font no text
+//            uses, a block whose last child's margin collapses out of it, a baseline-aligned row, rows after a
+//            generated ::before box) and the page scrolled so those lie above the square: the
+//            takeover's first frame, held still, matches the page with no shift (best offset 0, 0 over +-4 x +-40 px)
+//            and leaves no data-mjify-* attribute on the page
+// images     an <img> from another origin inside the square is drawn from /api/image-proxy (one request, sized for
+//            its box), not left blank
+// under      a sticky layer behind sections the page paints over it is drawn under them: a point inside a band over
+//            the layer and a point in the layer's window match the page within 12 / 255 per channel
+// fonts      the held first frame on /roadmap scrolled 1500 px differs from the page by <= 2.0 / 255 (each capture
+//            image is drawn again once its embedded fonts apply)
+// unfocused  with document.hasFocus() false the takeover still appears; a blur event leaves it up; a focus event on
+//            the window returns the page with the return animation (not at once) within the wake limit
 // Exits 1 on the first failure.
 // ─────────────────────────────────────────────────────────────────────────────
 import assert from 'node:assert/strict';
@@ -48,6 +65,12 @@ const FIRST_FRAME_DIFF = 6;
 const WORLD_DIFF = 12;
 const MORPH_MIN_DIFF = 2.0;
 const MORPH_FIRST_FACTOR = 3;
+// The held first frame against the page under it; a 2 px shift of the fixture's rows is several times this.
+const ALIGNED_DIFF = 3;
+// A capture image not drawn a second time measured 4.7 on /roadmap scrolled 1500 px; with the redraw 0.5.
+const FONTS_DIFF = 2.0;
+// The return runs for at least the 150 ms fade; a teardown removes the canvas in the same task.
+const RETURN_AT_LEAST_MS = 150;
 
 const log = (line) => console.log(line);
 const problems = [];
@@ -272,6 +295,114 @@ async function firstLink(page, rect) {
     return null;
   }, rect);
 }
+
+/** Runs before any page script: holds the takeover on its first frame (the capture at rest), hidden until asked. */
+function holdFirstFrame() {
+  const isOverlay = (n) => n instanceof HTMLCanvasElement && /z-idle-takeover/.test(n.style.zIndex);
+  new MutationObserver((records) => {
+    for (const r of records) {
+      for (const n of r.addedNodes) {
+        if (!isOverlay(n)) continue;
+        n.style.transition = 'none';
+        n.style.visibility = 'hidden';
+        // No frame from here on: the sim never steps, so the canvas keeps what the capture drew.
+        window.requestAnimationFrame = () => 0;
+        window.__held = n;
+      }
+    }
+  }).observe(document, { childList: true, subtree: true });
+}
+
+const showHeld = (page) =>
+  page.evaluate(() => {
+    window.__held.style.setProperty('opacity', '1', 'important');
+    window.__held.style.visibility = 'visible';
+  });
+
+/**
+ * Runs in the page: content that the capture used to misplace. An inline-flex button and a block whose child's
+ * bottom margin collapses out of it sit above the rows; scrolled out of the square they are cloned without their
+ * children, which used to change the line's height and drop the margin. The button's line is set in the page's
+ * font, which no text of the fixture uses. The rows sit in a block with a generated ::before box, which is not a
+ * margin to pin.
+ */
+function alignmentFixture() {
+  const host = document.querySelector('main') ?? document.body;
+  const box = document.createElement('div');
+  box.id = '__idle_align_fixture';
+  const rows = Array.from(
+    { length: 60 },
+    (_, i) =>
+      `<p style="margin:0;padding:6px 0;border-bottom:2px solid #223;font:14px/20px monospace">row ${i} <a href="/help" style="display:inline-block;padding:0 4px;border:1px solid #223">link ${i}</a> the quick brown fox jumps over the lazy dog</p>`,
+  ).join('');
+  box.innerHTML = `
+    <style>#__idle_align_fixture .with-before::before{content:"";display:block;height:9px}</style>
+    <button type="button" style="display:inline-flex;align-items:center;gap:6px;height:20px;padding:0;border:0;background:none;font:12px/1 monospace"><svg width="16" height="16" viewBox="0 0 16 16"><rect width="16" height="16" fill="#223"/></svg><span>Menu</span></button>
+    <header style="margin-bottom:14px"><h1 style="margin:0;font:700 28px/1.1 sans-serif">Alignment fixture</h1></header>
+    <div><div style="height:80px;margin-bottom:12px;background:#ccd"></div></div>
+    <section><div style="margin-top:20px;height:40px;background:#dcc"></div></section>
+    <div><p style="margin:0 0 16px;font:14px/20px monospace">A kept block whose last child has a bottom margin.</p></div>
+    <div style="display:flex;align-items:baseline;gap:8px"><div style="font:28px/1 sans-serif"><span>Big</span></div><div style="font:12px/1 sans-serif">small, aligned on the baseline</div></div>
+    <div class="with-before">${rows}</div>`;
+  host.prepend(box);
+}
+
+/** The offset of `b` against `a` (PNG screenshots of one size) with the smallest mean luminance difference. */
+async function bestOffset(a, b, rangeX, rangeY) {
+  const raw = async (buf) => {
+    const { data, info } = await sharp(buf).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    return { data, width: info.width, height: info.height };
+  };
+  const [A, B] = await Promise.all([raw(a), raw(b)]);
+  assert.equal(A.data.length, B.data.length, 'screenshots differ in size');
+  const { width, height } = A;
+  const lum = (img, x, y) => {
+    const i = (y * width + x) * 3;
+    return 0.299 * img.data[i] + 0.587 * img.data[i + 1] + 0.114 * img.data[i + 2];
+  };
+  const cost = (dx, dy) => {
+    let sum = 0;
+    let n = 0;
+    for (let y = rangeY; y < height - rangeY; y += 2) {
+      for (let x = rangeX; x < width - rangeX; x += 2) {
+        sum += Math.abs(lum(A, x, y) - lum(B, x + dx, y + dy));
+        n++;
+      }
+    }
+    return sum / n;
+  };
+  let best = { dx: 0, dy: 0, diff: cost(0, 0) };
+  const atZero = best.diff;
+  for (let dy = -rangeY; dy <= rangeY; dy++) {
+    for (let dx = -rangeX; dx <= rangeX; dx++) {
+      const diff = cost(dx, dy);
+      if (diff < best.diff - 1e-9) best = { dx, dy, diff };
+    }
+  }
+  return { ...best, atZero };
+}
+
+/** Content put into the page before React has hydrated it is thrown away with the mismatch, so wait for that. */
+const hydrated = (page) =>
+  page.waitForFunction(
+    () => {
+      const main = document.querySelector('main');
+      return main !== null && Object.keys(main).some((k) => k.startsWith('__reactFiber'));
+    },
+    null,
+    { timeout: 60_000 },
+  );
+
+const squareOf = (page) =>
+  page.evaluate(() => {
+    const s = Math.min(document.documentElement.clientWidth, document.documentElement.clientHeight);
+    return {
+      x: Math.floor((document.documentElement.clientWidth - s) / 2),
+      y: Math.floor((document.documentElement.clientHeight - s) / 2),
+      width: s,
+      height: s,
+    };
+  });
 
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH || undefined,
@@ -643,11 +774,295 @@ try {
   };
   if (await interrupt(9000, 'key press at 9 s')) await interrupt(8300, 'key press at 8.3 s');
 
+  // ── The capture sits where the page is: emptied inline boxes and margins that collapsed out of a box ────────
+  {
+    const { context, page } = await newPage(browser);
+    await context.addInitScript(holdFirstFrame);
+    await page.goto(BASE + ROUTE, { waitUntil: 'load' });
+    await hydrated(page);
+    await page.evaluate(alignmentFixture);
+    // The button and the margin blocks now lie above the square, so they are cloned without their children.
+    await page.evaluate(() => window.scrollTo(0, 420));
+    await page.waitForFunction(() => window.__held, null, { timeout: APPEAR_BY_MS + 5000, polling: 50 });
+    const sq = await squareOf(page);
+    const before = await page.screenshot({ clip: sq });
+    await showHeld(page);
+    await sleep(200);
+    const held = await page.screenshot({ clip: sq });
+    save('aligned-page.png', before);
+    save('aligned-capture.png', held);
+    const off = await bestOffset(before, held, 4, 40);
+    const marks = await page.evaluate(() => document.querySelectorAll('[data-mjify-pin], [data-mjify-cap]').length);
+    log(`aligned    scrolled fixture: best offset ${off.dx}, ${off.dy} px (difference ${off.diff.toFixed(2)} / 255; at no offset ${off.atZero.toFixed(2)}, limit ${ALIGNED_DIFF}); marks left on the page: ${marks}`);
+    assert.deepEqual([off.dx, off.dy], [0, 0], `the capture is offset from the page by ${off.dx}, ${off.dy} px`);
+    assert.ok(off.atZero <= ALIGNED_DIFF, `the held first frame differs from the page by ${off.atZero.toFixed(2)} / 255`);
+    assert.equal(marks, 0, 'the capture left data-mjify attributes on the page');
+    await closeChecked(context, page, 'aligned');
+  }
+
+  // ── A picture from another origin is drawn from the site's image proxy ─────────────────────────────────────
+  {
+    const { context, page } = await newPage(browser);
+    await context.addInitScript(holdFirstFrame);
+    const flat = (r, g, b) =>
+      sharp({ create: { width: 64, height: 64, channels: 3, background: { r, g, b } } }).png().toBuffer();
+    // Two flat colors, so the picture the page shows and the one the proxy answers with can be told apart.
+    const [red, blue] = await Promise.all([flat(220, 30, 30), flat(30, 60, 220)]);
+    const proxied = [];
+    await context.route('https://images.example.test/**', (r) => r.fulfill({ contentType: 'image/png', body: red }));
+    await context.route('**/api/image-proxy?**', (r) => {
+      proxied.push(new URL(r.request().url()));
+      return r.fulfill({ contentType: 'image/png', body: blue });
+    });
+    await page.goto(BASE + ROUTE, { waitUntil: 'load' });
+    await hydrated(page);
+    await page.evaluate(() => {
+      const img = document.createElement('img');
+      img.id = '__idle_test_img';
+      img.src = 'https://images.example.test/photo.png';
+      img.style.cssText = 'display:block;width:300px;height:200px';
+      (document.querySelector('main') ?? document.body).prepend(img);
+    });
+    await page.waitForFunction(
+      () => {
+        const img = document.getElementById('__idle_test_img');
+        return img.complete && img.naturalWidth > 0;
+      },
+      null,
+      { timeout: 10_000 },
+    );
+    await page.waitForFunction(() => window.__held, null, { timeout: APPEAR_BY_MS + 5000, polling: 50 });
+    const center = await page.evaluate(() => {
+      const r = document.getElementById('__idle_test_img').getBoundingClientRect();
+      return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
+    });
+    const pixelAt = async () => {
+      const shot = await page.screenshot({ clip: { x: center.x, y: center.y, width: 1, height: 1 } });
+      return [...(await sharp(shot).removeAlpha().raw().toBuffer())];
+    };
+    const onPage = await pixelAt();
+    await showHeld(page);
+    await sleep(200);
+    const inCapture = await pixelAt();
+    const asked = proxied.map((u) => `${u.searchParams.get('url')} w=${u.searchParams.get('w')} f=${u.searchParams.get('f')}`);
+    log(`images     cross-origin picture: page shows rgb(${onPage}), the capture rgb(${inCapture}); proxy asked for ${asked.join(' | ') || 'nothing'}`);
+    assert.ok(onPage[0] > 180 && onPage[2] < 80, `the page does not show the test picture (rgb ${onPage})`);
+    assert.ok(inCapture[2] > 180 && inCapture[0] < 80, `the capture did not draw the proxied picture (rgb ${inCapture})`);
+    assert.deepEqual(asked, ['https://images.example.test/photo.png w=64 f=webp']);
+    await closeChecked(context, page, 'images');
+  }
+
+  // ── A sticky layer under the page's content is drawn under it ──────────────────────────────────────────────
+  {
+    const { context, page } = await newPage(browser);
+    await context.addInitScript(holdFirstFrame);
+    await page.goto(BASE + ROUTE, { waitUntil: 'load' });
+    await hydrated(page);
+    await page.evaluate(() => {
+      const box = document.createElement('div');
+      box.id = '__idle_under_fixture';
+      box.style.position = 'relative';
+      box.innerHTML = `
+        <div style="position:sticky;top:0;z-index:0;height:300px;margin-bottom:-300px;background:rgb(200,0,200)"></div>
+        <div style="position:relative;z-index:1;height:120px"></div>
+        <div style="position:relative;z-index:1;height:900px;background:rgb(0,150,60)"></div>`;
+      (document.querySelector('main') ?? document.body).prepend(box);
+    });
+    // The fixture's top edge sits 2 px above the window, so the stage is stuck there and the band covers its lower part.
+    await page.evaluate(() => {
+      const top = document.getElementById('__idle_under_fixture').getBoundingClientRect().top;
+      window.scrollTo(0, window.scrollY + top + 2);
+    });
+    await page.waitForFunction(() => window.__held, null, { timeout: APPEAR_BY_MS + 5000, polling: 50 });
+    const sq = await squareOf(page);
+    const x = sq.x + Math.round(sq.width / 2);
+    const bandY = 200;
+    const windowY = 90;
+    const pixelAt = async (y) => {
+      const shot = await page.screenshot({ clip: { x, y, width: 1, height: 1 } });
+      return [...(await sharp(shot).removeAlpha().raw().toBuffer())];
+    };
+    const onPage = { band: await pixelAt(bandY), window: await pixelAt(windowY) };
+    await showHeld(page);
+    await sleep(200);
+    const inCapture = { band: await pixelAt(bandY), window: await pixelAt(windowY) };
+    log(
+      `under      band: page rgb(${onPage.band}), capture rgb(${inCapture.band}); window: page rgb(${onPage.window}), capture rgb(${inCapture.window})`,
+    );
+    assert.ok(
+      onPage.band[1] > 120 && onPage.band[0] < 40,
+      `the page does not show the band over the layer (rgb ${onPage.band})`,
+    );
+    assert.ok(
+      onPage.window[0] > 160 && onPage.window[1] < 40,
+      `the page does not show the layer in its window (rgb ${onPage.window})`,
+    );
+    for (const key of ['band', 'window']) {
+      const off = Math.max(...inCapture[key].map((c, i) => Math.abs(c - onPage[key][i])));
+      assert.ok(off <= 12, `the capture's ${key} point is rgb(${inCapture[key]}), the page's rgb(${onPage[key]})`);
+    }
+    await closeChecked(context, page, 'under');
+  }
+
+  // ── What a clone does not carry over by itself: a drop capital, a shared gradient, an exact row ────────────
+  {
+    const { context, page } = await newPage(browser);
+    await context.addInitScript(holdFirstFrame);
+    await page.goto(BASE + ROUTE, { waitUntil: 'load' });
+    await hydrated(page);
+    await page.evaluate(() => {
+      const box = document.createElement('div');
+      box.id = '__idle_clone_fixture';
+      // The gradient is defined in the page and used inside a fixed layer, which is cloned on its own. The row's
+      // width is the sum of its parts on the layout grid (39007/64 px), which the browser reports as 609.484px.
+      box.innerHTML = `
+        <style>
+          #__idle_cap::first-letter { float: left; font-size: 80px; line-height: 80px; padding: 0 24px;
+            color: rgb(220, 40, 40); background: rgb(220, 40, 40); }
+        </style>
+        <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+          <linearGradient id="__idle_grad"><stop offset="0" stop-color="rgb(0,160,255)"/>
+            <stop offset="1" stop-color="rgb(0,160,255)"/></linearGradient></defs></svg>
+        <p id="__idle_cap" style="margin:0 auto;width:320px;height:120px">Wide open spaces follow the first letter.</p>
+        <div style="text-align:center;height:60px"><div id="__idle_row"
+          style="display:inline-flex;flex-wrap:wrap;gap:18px;background:rgb(0,0,0)">
+          <div style="width:274.140625px;height:40px;background:rgb(0,150,60)"></div>
+          <div id="__idle_row_end" style="width:317.34375px;height:40px;background:rgb(200,0,200)"></div>
+        </div></div>
+        <div id="__idle_layer" style="position:fixed;left:calc(50% - 60px);top:420px;width:120px;height:120px;z-index:5">
+          <svg width="120" height="120"><rect width="120" height="120" fill="url(#__idle_grad)"/></svg></div>`;
+      (document.querySelector('main') ?? document.body).prepend(box);
+    });
+    await page.evaluate(() => {
+      const top = document.getElementById('__idle_clone_fixture').getBoundingClientRect().top;
+      window.scrollTo(0, window.scrollY + top - 100);
+    });
+    await page.waitForFunction(() => window.__held, null, { timeout: APPEAR_BY_MS + 5000, polling: 50 });
+    const sq = await squareOf(page);
+    const points = await page.evaluate(() => {
+      const at = (id, dx, dy) => {
+        const r = document.getElementById(id).getBoundingClientRect();
+        return { x: Math.round(r.left + (dx < 0 ? r.width + dx : dx)), y: Math.round(r.top + dy) };
+      };
+      return {
+        capital: at('__idle_cap', 10, 40),
+        gradient: at('__idle_layer', 60, 60),
+        rowEnd: at('__idle_row_end', -20, 20),
+        rowWidth: getComputedStyle(document.getElementById('__idle_row')).width,
+      };
+    });
+    assert.equal(points.rowWidth, '609.484px', `the fixture's row is ${points.rowWidth} wide`);
+    const pixelAt = async ({ x, y }) => {
+      const shot = await page.screenshot({ clip: { x, y, width: 1, height: 1 } });
+      return [...(await sharp(shot).removeAlpha().raw().toBuffer())];
+    };
+    const want = { capital: [220, 40, 40], gradient: [0, 160, 255], rowEnd: [200, 0, 200] };
+    const onPage = {};
+    for (const key of Object.keys(want)) {
+      const point = points[key];
+      assert.ok(
+        point.x > sq.x && point.x < sq.x + sq.width && point.y > sq.y && point.y < sq.y + sq.height,
+        `the fixture's ${key} point (${point.x}, ${point.y}) is outside the square`,
+      );
+      onPage[key] = await pixelAt(point);
+    }
+    await showHeld(page);
+    await sleep(200);
+    const inCapture = {};
+    for (const key of Object.keys(want)) inCapture[key] = await pixelAt(points[key]);
+    log(
+      `clone      ${Object.keys(want)
+        .map((key) => `${key}: page rgb(${onPage[key]}), capture rgb(${inCapture[key]})`)
+        .join('; ')}`,
+    );
+    for (const key of Object.keys(want)) {
+      const off = (rgb) => Math.max(...rgb.map((c, i) => Math.abs(c - want[key][i])));
+      assert.ok(off(onPage[key]) <= 12, `the page does not show the fixture's ${key} (rgb ${onPage[key]})`);
+      assert.ok(
+        off(inCapture[key]) <= 12,
+        `the capture's ${key} point is rgb(${inCapture[key]}), the page's rgb(${onPage[key]})`,
+      );
+    }
+    await closeChecked(context, page, 'clone');
+  }
+
+  // ── A capture is drawn again once its embedded fonts apply ──────────────────────────────────────────────────
+  {
+    const { context, page } = await newPage(browser);
+    await context.addInitScript(holdFirstFrame);
+    await page.goto(BASE + '/roadmap', { waitUntil: 'load' });
+    await hydrated(page);
+    await page.evaluate(() => window.scrollTo(0, 1500));
+    await page.waitForFunction(() => window.__held, null, { timeout: APPEAR_BY_MS + 5000, polling: 50 });
+    const scrolled = await page.evaluate(() => window.scrollY);
+    const sq = await squareOf(page);
+    const before = await page.screenshot({ clip: sq });
+    await showHeld(page);
+    await sleep(200);
+    const held = await page.screenshot({ clip: sq });
+    save('fonts-page.png', before);
+    save('fonts-capture.png', held);
+    const diff = await meanDiff(before, held);
+    log(
+      `fonts      /roadmap scrolled ${scrolled} px: the held first frame differs from the page by ${diff.toFixed(2)} / 255 (limit ${FONTS_DIFF})`,
+    );
+    assert.equal(scrolled, 1500, `/roadmap scrolls to ${scrolled} px, not 1500`);
+    assert.ok(diff <= FONTS_DIFF, `the held first frame differs from the page by ${diff.toFixed(2)} / 255`);
+    await closeChecked(context, page, 'fonts');
+  }
+
+  // ── A window without focus: the takeover still comes, blur leaves it, focus returns the page ───────────────
+  {
+    const { context, page } = await newPage(browser);
+    await context.addInitScript(() => {
+      Document.prototype.hasFocus = () => false;
+    });
+    const t0 = Date.now();
+    await page.goto(BASE + ROUTE, { waitUntil: 'load' });
+    await waitAppear(page, APPEAR_BY_MS);
+    const appearedAt = Date.now() - t0;
+    assert.equal(await page.evaluate(() => document.hasFocus()), false);
+    assert.ok(await overlayInfo(page), 'unfocused: the overlay is in the document');
+    await sleep(1500);
+    await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+    await sleep(1000);
+    const afterBlur = await overlayInfo(page);
+    assert.ok(afterBlur, 'unfocused: a blur event removed the overlay');
+    const took = await wake(page, () =>
+      page.evaluate(() => {
+        window.__idle.wakeAt = performance.now();
+        window.dispatchEvent(new Event('focus'));
+      }),
+    );
+    log(`unfocused  overlay ${(appearedAt / 1000).toFixed(1)} s after load with document.hasFocus() false; still up after blur; a focus event returned the page in ${took.toFixed(0)} ms (animated: at least ${RETURN_AT_LEAST_MS} ms, limit ${RESTORE_LIMIT_MS} ms)`);
+    assert.ok(took >= RETURN_AT_LEAST_MS, `focus removed the overlay in ${took.toFixed(0)} ms: that is a teardown, not the return animation`);
+    assert.ok(took <= RESTORE_LIMIT_MS, `focus took ${took.toFixed(0)} ms to return the page, limit ${RESTORE_LIMIT_MS}`);
+    assert.equal(await pendingNow(page), 0, 'unfocused: a frame is pending after the return');
+    await closeChecked(context, page, 'unfocused');
+  }
+
+  // ── Pages outside the site shell that take part ───────────────────────────────────────────────────────────
+  for (const route of ['/games', '/rmh-capital']) {
+    // Exempt from the console-error assertion: these pages' own signed-out requests can log errors.
+    const { context, page } = await newPage(browser, { ignoredConsole: [] });
+    const t0 = Date.now();
+    await page.goto(BASE + route, { waitUntil: 'load' });
+    await waitAppear(page, APPEAR_BY_MS + 5000);
+    log(`outside    ${route}: overlay after ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+    assert.ok(await overlayInfo(page), `${route}: the overlay is in the document`);
+    await wake(page, () => page.mouse.move(7, 7));
+    assert.equal(await overlayInfo(page), null, `${route}: the overlay is gone after the wake`);
+    await closeChecked(context, page, route);
+  }
+
   // ── Things that must not start ────────────────────────────────────────────────────────────────────────────
   for (const scenario of [
     { name: 'pref absent', route: ROUTE, options: { pref: false } },
     { name: 'reduced motion', route: ROUTE, options: { reducedMotion: 'reduce' } },
     { name: '/mjify', route: '/mjify', options: {} },
+    { name: '/canvas', route: '/canvas', options: {} },
+    // A game outside the shell: the mount is there, the route is not listed.
+    { name: '/laundry-sort', route: '/laundry-sort', options: {} },
     // Static documents ship no script, so the takeover cannot mount there.
     { name: '/terms', route: '/terms', options: {} },
   ]) {

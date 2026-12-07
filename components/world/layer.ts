@@ -1,8 +1,8 @@
 /**
- * The world's layer beside the shell (docs/world.md "Beside the sidebar"). The world opens only on a window 1024px or
- * wider, where the shell shows its left sidebar of sections (`.site-sidebar`, with the globe's box over the same cell,
- * globe-nav.css "DESKTOP"). The layer starts at that column's inline-end edge and fills the rest of the window, so the
- * sidebar stays beside the world, usable, and a link in it is followed out of the world.
+ * The world's layer beside the shell (docs/world.md "Beside the sidebar"). On a window 1024px or wider the shell shows
+ * its left sidebar of sections (`.site-sidebar`, with the globe's box over the same cell, globe-nav.css "DESKTOP"): the
+ * layer starts at that column's inline-end edge and fills the rest of the window, so the sidebar stays beside the world,
+ * usable, and a link in it is followed out of the world. Narrower, the layer fills the window's width.
  */
 
 /** The shell's navigation that stays beside the world: the sidebar, the globe's box and the editions bar. */
@@ -20,6 +20,12 @@ export const SHELL = '.site-shell';
 
 /** The sidebar that hovers over the world's floor while it is shown (`--world-hover`, world.css). */
 export const SIDEBAR = '.site-sidebar';
+
+/**
+ * Where the shell shows its sidebar (site-shell.css): from 1024px. Narrower (a phone, a tablet held upright) the shell is
+ * one column and the layer takes the window's full width; the docked globe floats over it.
+ */
+export const SIDEBAR_SHOWN = '(min-width: 1024px)';
 
 export interface Span {
   left: number;
@@ -142,4 +148,38 @@ export interface ScrollWheel {
 export function wheelDown(ev: ScrollWheel, height: number): number {
   if (ev.defaultPrevented || ev.ctrlKey || ev.deltaY <= 0 || Math.abs(ev.deltaX) > Math.abs(ev.deltaY)) return 0;
   return ev.deltaY * (ev.deltaMode === 1 ? 40 : ev.deltaMode === 2 ? height : 1);
+}
+
+/**
+ * iOS (WorldOverlay): how far the editions bar stands over the layer's top once `--world-top` is the window's scroll
+ * `y`, read from the layer's top on screen now (`rectTop`, with `--world-top` still `was`) and the bar's bottom
+ * (`barBottom`, NaN with no bar shown). The layer moves on screen by as much as `--world-top` moves less the scroll, so
+ * at `--world-top = y` its top is `rectTop - was + y`, whatever the window scrolled since `was` was set.
+ */
+export function worldClear(rectTop: number, was: number, y: number, barBottom: number): number {
+  return Number.isNaN(barBottom) ? 0 : Math.max(0, Math.round(barBottom - (rectTop - was + y)));
+}
+
+/** Whether the page's column is still the height it was read at (within a pixel): the world built from it still fits. */
+export function columnFresh(height: number, built: number): boolean {
+  return Math.abs(height - built) <= 1;
+}
+
+/** The parts of an element `inRail` reads. */
+export interface RailNode {
+  parentElement: RailNode | null;
+  scrollWidth: number;
+  clientWidth: number;
+}
+
+/**
+ * Whether `target` is inside a box that scrolls across (a rail of cards, filter chips): a touch there is the rail's to
+ * pan, never claimed for the world (WorldOverlay). `style` reads an element's overflow (getComputedStyle in a browser).
+ */
+export function inRail(target: unknown, style: (el: RailNode) => { overflowX: string } = (el) => getComputedStyle(el as unknown as Element)): boolean {
+  for (let n = (target ?? null) as RailNode | null; n && typeof n === 'object' && 'scrollWidth' in n; n = n.parentElement) {
+    const ox = style(n).overflowX;
+    if ((ox === 'auto' || ox === 'scroll') && n.scrollWidth > n.clientWidth + 1) return true;
+  }
+  return false;
 }

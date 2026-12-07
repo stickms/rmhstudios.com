@@ -59,7 +59,7 @@ export function SettingsSection({
       <div className="settings-group__head">
         <div className="min-w-0 flex-1">
           {title ? (
-            <h2 id={titleId} className="spine-station t-label settings-group__title">
+            <h2 id={titleId} className="spine-station t-label settings-group__title" data-numbered="">
               {title}
             </h2>
           ) : null}
