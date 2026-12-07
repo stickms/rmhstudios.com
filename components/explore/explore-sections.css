@@ -249,12 +249,27 @@
     border-radius: 50%;
     corner-shape: round;
   }
-  /* The current section: its word in the ink and its dot filled, as the sidebar marks the page you are on. */
-  .site-sidebar__local .xs-rail li[data-current] .xi-index__row,
+  /* The current section (`trackSections` writes its hub on the sections' root): its word in the ink and its dot filled,
+     as the sidebar marks the page you are on. Read from the root, so a row the portal mounts later is marked too. */
+  .site-shell:has(.xs[data-current='games']) .xs-rail li[data-hub='games'] .xi-index__row,
+  .site-shell:has(.xs[data-current='apps']) .xs-rail li[data-hub='apps'] .xi-index__row,
+  .site-shell:has(.xs[data-current='people']) .xs-rail li[data-hub='people'] .xi-index__row,
+  .site-shell:has(.xs[data-current='communities']) .xs-rail li[data-hub='communities'] .xi-index__row,
+  .site-shell:has(.xs[data-current='tags']) .xs-rail li[data-hub='tags'] .xi-index__row,
+  .site-shell:has(.xs[data-current='library']) .xs-rail li[data-hub='library'] .xi-index__row,
+  .site-shell:has(.xs[data-current='writing']) .xs-rail li[data-hub='writing'] .xi-index__row,
+  .site-shell:has(.xs[data-current='posts']) .xs-rail li[data-hub='posts'] .xi-index__row,
   .site-sidebar__local .xs-rail .xi-index__row:hover {
     color: var(--ed-ink, var(--site-text));
   }
-  .site-sidebar__local .xs-rail li[data-current] .xi-index__row::after {
+  .site-shell:has(.xs[data-current='games']) .xs-rail li[data-hub='games'] .xi-index__row::after,
+  .site-shell:has(.xs[data-current='apps']) .xs-rail li[data-hub='apps'] .xi-index__row::after,
+  .site-shell:has(.xs[data-current='people']) .xs-rail li[data-hub='people'] .xi-index__row::after,
+  .site-shell:has(.xs[data-current='communities']) .xs-rail li[data-hub='communities'] .xi-index__row::after,
+  .site-shell:has(.xs[data-current='tags']) .xs-rail li[data-hub='tags'] .xi-index__row::after,
+  .site-shell:has(.xs[data-current='library']) .xs-rail li[data-hub='library'] .xi-index__row::after,
+  .site-shell:has(.xs[data-current='writing']) .xs-rail li[data-hub='writing'] .xi-index__row::after,
+  .site-shell:has(.xs[data-current='posts']) .xs-rail li[data-hub='posts'] .xi-index__row::after {
     background: currentColor;
   }
 

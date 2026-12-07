@@ -6,7 +6,7 @@ import { useResolvedUser, useSession } from '@/components/Providers';
 import { Button } from '@/components/ui/button';
 import { UserAvatar } from '@/components/ui/UserAvatar';
 import { SIDEBAR_SECTIONS, currentSection, isViewerPath, viewerPathFor } from './sections';
-import { usePathname } from './shell-router-state';
+import { usePathname, useRenderedPathname } from './shell-router-state';
 import { useSectionLabels } from './use-section-labels';
 import { useInboxCount } from './use-inbox-count';
 import { useSidebarSlotRef } from './sidebar-slot';
@@ -56,8 +56,11 @@ export function Sidebar() {
   const current = currentSection(pathname);
   const labels = useSectionLabels();
   const inbox = useInboxCount(Boolean(session));
-  // Under the current section's word: a page's own index (Explore's sections), portalled in (./sidebar-slot).
-  const setLocalSlot = useSidebarSlotRef();
+  // Under the word of the section on screen: that page's own index (Explore's sections), portalled in
+  // (./sidebar-slot). The rendered pathname, not the URL: the page that fills the slot stays mounted until the next one
+  // has loaded.
+  const localSection = currentSection(useRenderedPathname());
+  const setLocalSlot = useSidebarSlotRef(localSection);
 
   // The places the five words do not name (owner, 2026-11-12: "add more links to the left sidebar on desktop"): every
   // other destination the globe carries, as a second, quieter list of words.
@@ -192,7 +195,7 @@ export function Sidebar() {
                       </span>
                     )}
                   </Link>
-                  {active && <div ref={setLocalSlot} className="site-sidebar__local" />}
+                  {section.id === localSection && <div ref={setLocalSlot} className="site-sidebar__local" />}
                 </li>
               );
             })}
