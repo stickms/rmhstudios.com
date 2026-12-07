@@ -48,7 +48,10 @@ const { default: LookbookPage } = await import('../LookbookPage');
 const { default: AppointmentsPage } = await import('../AppointmentsPage');
 const { default: Layout } = await import('../Layout');
 const { FashionNotFoundPage } = await import('../StatusPage');
+const { sceneFor } = await import('../Layout');
+const { PLATES, SILKS, ROBE } = await import('../plates');
 const { COLLECTION_IDS, ALL_LOOKS } = await import('@/lib/fashion/collections');
+const { SWATCHES } = await import('@/lib/fashion/palette');
 
 const html = (c: ComponentType<never>, props: Record<string, unknown> = {}) =>
   renderToString(createElement(c as ComponentType<Record<string, unknown>>, props));
@@ -63,8 +66,12 @@ describe('server HTML', () => {
   it('home: the name, the house rule, the thickness rule, four collection links and the close', () => {
     const out = html(HomePage);
     expectReadable(out);
-    expect(out).toContain('RMH Fashion');
-    expect(out).toContain('Cut from the body outward.');
+    // The poster is three spans in one h1, so read the heading's text, not its markup.
+    const h1 = /<h1[^>]*>(.*?)<\/h1>/s.exec(out)?.[1]?.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    expect(h1).toBe('Cut from the body outward.');
+    // The first screen carries real imagery or drawn garments, never an empty stage.
+    expect(out).toContain('class="plate"');
+    expect(out).toContain('/rmh-fashion/plates/glaces.webp');
     expect(out).toContain('Layering is a distance, not a stacking order.');
     for (const id of COLLECTION_IDS) expect(out).toContain(`href="/rmh-fashion/collections/${id}"`);
     expect(out).toContain('46 mm');
@@ -133,5 +140,50 @@ describe('server HTML', () => {
     expect(out).toContain('fictional');
     expect(out).toContain('href="/"');
     expect(html(FashionNotFoundPage)).toContain('This page was never cut.');
+  });
+
+  it('maison: the dye book is twelve real buttons with one tab stop, and the ledger names every dye', () => {
+    const out = html(MaisonPage);
+    expect(out.match(/class="mf-sw"/g)).toHaveLength(SWATCHES.length);
+    expect(out.match(/aria-pressed=/g)).toHaveLength(SWATCHES.length);
+    expect(out.match(/tabindex="0"/g)).toHaveLength(1);
+    expect(out).toContain('The Hall of Mirrors');
+    expect(out).toContain(ROBE.src);
+  });
+
+  it('a collection: the thickness ladder is a real table, innermost first', () => {
+    const out = html(CollectionPage, { id: 'orangerie' });
+    expect(out).toContain('<table');
+    expect(out).toContain('<th');
+    expect(out).toContain('mm');
+  });
+
+  it('collections: the plan has one marker link per collection', () => {
+    const out = html(CollectionsPage);
+    for (const id of COLLECTION_IDS) expect(out).toContain(`href="/rmh-fashion/collections/${id}"`);
+  });
+});
+
+describe('scenes and assets', () => {
+  it('sceneFor gives every chunk-1 page its own palette and the rest the legacy one', () => {
+    expect(sceneFor('/rmh-fashion')).toBe('index');
+    expect(sceneFor('/rmh-fashion/collections')).toBe('plan');
+    expect(sceneFor('/rmh-fashion/maison')).toBe('maison');
+    for (const id of COLLECTION_IDS) expect(sceneFor(`/rmh-fashion/collections/${id}`)).toMatch(/^album-/);
+    for (const p of ['/rmh-fashion/studio', '/rmh-fashion/lookbook', '/rmh-fashion/atelier', '/rmh-fashion/appointments']) {
+      expect(sceneFor(p)).toBe('legacy');
+    }
+  });
+
+  it('every collection has a plate, a silk swatch, and dimensions for them', async () => {
+    const { existsSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    for (const id of COLLECTION_IDS) {
+      expect(PLATES[id].width).toBeGreaterThan(0);
+      expect(PLATES[id].height).toBeGreaterThan(0);
+      expect(existsSync(join(process.cwd(), 'public', PLATES[id].src)), id).toBe(true);
+      expect(existsSync(join(process.cwd(), 'public', SILKS[id])), id).toBe(true);
+    }
+    expect(existsSync(join(process.cwd(), 'public', ROBE.src))).toBe(true);
   });
 });

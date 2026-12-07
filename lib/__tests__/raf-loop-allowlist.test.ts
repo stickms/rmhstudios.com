@@ -74,6 +74,11 @@ import { join, posix } from 'node:path';
  *                                       stops it off-screen on top of that, and
  *                                       the effect cancels the pending frame on
  *                                       unmount.
+ *   - components/rmhfashion/site/useBeam.ts and CollectionsPage.tsx — RMH Fashion's index spotlight and plan
+ *                                       scrub. Neither is a loop: each coalesces scroll/pointer events into one
+ *                                       frame (`if (!raf) raf = requestAnimationFrame(...)`), so nothing runs
+ *                                       between events, and the effect cancels the pending frame on unmount.
+ *                                       Neither attaches under reduced motion.
  *   - components/rmhfashion/FashionStage.tsx — RMH Fashion's figure turntable.
  *                                       The same construction as the car stage
  *                                       above and idle-at-rest for the same
@@ -268,6 +273,8 @@ const ALLOW = new Set<string>([
   'features/nightrail/ui/NightrailGame.tsx',
   'components/rideshare/cars/LiquidCarStage.tsx',
   'components/rmhfashion/FashionStage.tsx',
+  'components/rmhfashion/site/useBeam.ts',
+  'components/rmhfashion/site/CollectionsPage.tsx',
   // `components/rmh-capital/shared.tsx` came OUT on 2026-08-12: its rAF was the
   // deferred `querySelectorAll` inside `useReveal(key)`, and the reveal is now a
   // scroll-driven CSS animation with no JS at all.

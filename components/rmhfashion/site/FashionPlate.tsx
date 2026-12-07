@@ -354,7 +354,7 @@ function Figure({ b, tone }: { b: Body; tone: SwatchId }) {
  * The plate. `title` names the look for assistive technology (the plate is otherwise an image); without one it
  * is decorative.
  */
-export function FashionPlate({ outfit, title, className = '' }: { outfit: Outfit; title?: string; className?: string }) {
+export function FashionPlate({ outfit, title, className = '', hot }: { outfit: Outfit; title?: string; className?: string; hot?: string | null }) {
   const b = bodyFor(outfit);
   // Taller figures stand taller on the plate, scaled about their feet.
   const k = 0.78 + ((outfit.figure.height - 1.45) / 0.6) * 0.22;
@@ -371,7 +371,9 @@ export function FashionPlate({ outfit, title, className = '' }: { outfit: Outfit
       <g transform={`translate(100 412) scale(${k.toFixed(3)}) translate(-100 -412)`}>
         <Figure b={b} tone={outfit.tone} />
         {layered(outfit).map(({ item }) => (
-          <Garment key={item.garment} id={item.garment} fill={paint(item.swatch)} b={b} />
+          <g key={item.garment} data-garment={item.garment} style={hot ? { opacity: hot === item.garment ? 1 : 0.2, transition: 'opacity 160ms' } : undefined}>
+            <Garment id={item.garment} fill={paint(item.swatch)} b={b} />
+          </g>
         ))}
       </g>
     </svg>

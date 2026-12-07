@@ -167,6 +167,30 @@ const GROUPS: Group[] = [
       },
     ],
   },
+  // RMH Fashion, one display face per page (programme face registry): each sheet is linked by its own route only.
+  {
+    out: 'app/fonts/rmh-fashion-index.css',
+    usedBy: 'app/routes/rmh-fashion/index.tsx (Instrument Serif, the poster headline; its Latin files are preloaded)',
+    sources: [{ pkg: '@fontsource/instrument-serif', css: ['400.css', '400-italic.css'], family: 'Instrument Serif' }],
+  },
+  {
+    out: 'app/fonts/rmh-fashion-plan.css',
+    usedBy: 'app/routes/rmh-fashion/collections/index.tsx (Tenor Sans, the plan’s engraved lettering)',
+    sources: [{ pkg: '@fontsource/tenor-sans', css: ['400.css'], family: 'Tenor Sans' }],
+  },
+  {
+    out: 'app/fonts/rmh-fashion-album.css',
+    usedBy: 'app/routes/rmh-fashion/collections/$id.tsx (Prata, the album sheet’s look names)',
+    sources: [{ pkg: '@fontsource/prata', css: ['400.css'], family: 'Prata' }],
+  },
+  {
+    out: 'app/fonts/rmh-fashion-maison.css',
+    usedBy: 'app/routes/rmh-fashion/maison.tsx (Yeseva One, the house paper’s fat-face headline; Great Vibes for the founder’s signature)',
+    sources: [
+      { pkg: '@fontsource/yeseva-one', css: ['400.css'], family: 'Yeseva One' },
+      { pkg: '@fontsource/great-vibes', css: ['400.css'], family: 'Great Vibes' },
+    ],
+  },
   {
     out: 'app/fonts/rmh-capital.css',
     usedBy: 'app/routes/rmh-capital.tsx (Bodoni Moda, optical size axis: the whole microsite, its Latin file preloaded; Pinyon Script for its flourishes)',
