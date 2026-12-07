@@ -507,7 +507,9 @@ const BUDGETS = {
   // RMH Datacenter chunks 1-3 (2026-12-07): entry RAISED 822,300 -> 824,300 B (+2,000, OPT-01, named in the PR body). CI
   // measured 804.8 KB against 803.0 KB: the tour and contact route records' head() links (stylesheets and the Lexend Giga
   // and Recursive Mono preloads). Pages, sheets and faces stay route chunks.
-  entryRaw: 824_300,
+  // RMH Ladder chunk 2 (2026-12-07): entry raw RAISED 824,300 -> 825,100 B (+800) for the route records of jobs/index, jobs/$jobId and the
+  // pipeline, offers and referrals heads (each links its own font sheet, preload and page sheet); OPT-01, named in the PR body.
+  entryRaw: 825_100,
   // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
   // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
   // states LIST (`state=CA,NY`, the owner's multi-state filter) and the by-day chart's category list (`daily=`), plus
@@ -589,7 +591,8 @@ const BUDGETS = {
   // Merged after the WebP raise (2026-12-07): critical path 1,042,000 + Elections' 1,900 = 1,043,900 B raw (OPT-01).
   // RMH Datacenter chunks 1-3 (2026-12-07): critical path RAISED 1,043,900 -> 1,046,200 B raw (+2,300, OPT-01); CI measured
   // 1021.5 KB against 1019.4 KB, the same route records.
-  criticalPathRaw: 1_046_200,
+  // RMH Ladder chunk 2 (2026-12-07): critical path raw RAISED 1,046,200 -> 1,047,000 B (+800), the same route records (OPT-01).
+  criticalPathRaw: 1_047_000,
   // Inbox icon toolbars (2026-11-25): critical path brotli RAISED 247,500 -> 248,000 B (OPT-01, named in the PR body). The
   // raw lines were raised for the same bytes in the previous change (the inbox icon buttons and the ghost-button bleed
   // class) but this one was left, and the deploy build measured 241.7 KB against 241.7 KB (+0.0%), about 100 B over,
@@ -645,7 +648,8 @@ const BUDGETS = {
   // body). CI measured 262.7 KB against 262.3 KB: the Elections route-record links plus main's WebP and Homes route records.
   // RMH Datacenter chunks 1-3 (2026-12-07): critical path brotli RAISED 269,200 -> 269,800 B (+600, OPT-01); CI measured
   // 263.4 KB against 262.9 KB, the same route records.
-  criticalPathBrotli: 269_800, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
+  // RMH Ladder chunk 2 (2026-12-07): critical path brotli RAISED 269,800 -> 269_900 B (+100), the same route records (OPT-01, named in the PR body).
+  criticalPathBrotli: 269_900, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
 };
 
 /**

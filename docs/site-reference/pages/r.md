@@ -123,6 +123,7 @@ Games, apps and standalone pages that intentionally render without the site shel
 | `/rmhladder/companies` | — | admin | `app/routes/rmhladder/companies.tsx` |
 | `/rmhladder/health` | — | admin | `app/routes/rmhladder/health.tsx` |
 | `/rmhladder/insights` | — | sign-in | `app/routes/rmhladder/insights.tsx` |
+| `/rmhladder/jobs` | Browse Jobs \| RMH Ladder | sign-in | `app/routes/rmhladder/jobs/index.tsx` |
 | `/rmhladder/jobs/:jobId` | Job unavailable \| RMH Ladder | sign-in | `app/routes/rmhladder/jobs/$jobId.tsx` |
 | `/rmhladder/offers` | — | sign-in | `app/routes/rmhladder/offers.tsx` |
 | `/rmhladder/pipeline` | — | sign-in | `app/routes/rmhladder/pipeline.tsx` |

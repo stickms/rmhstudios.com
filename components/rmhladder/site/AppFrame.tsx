@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { knownLabel } from '@/lib/i18n/known-label';
 import { ladderNavLabels } from '../ladder-nav-labels';
 import { Tabs, type TabItem } from '../ui/tabs';
-import { ADMIN_NAV, PERSONAL_NAV, PUBLIC_NAV, activeAppTab, isJobDetailPath } from './nav';
+import { ADMIN_NAV, PERSONAL_NAV, PUBLIC_NAV, activeAppTab, isJobDetailPath, ownsItsGround } from './nav';
 import type { LadderViewer } from './Layout';
 
 /** A tab's translated name: Offers and Insights from their own namespaces, the rest from the shared label map. */
@@ -35,24 +35,16 @@ export function AppFrame({
   const tabs: TabItem[] = items.map(({ label, to, icon }) => ({ id: to, label: deskLabel(t, label), icon }));
   const current = activeAppTab(pathname, items);
   const jobDetail = isJobDetailPath(pathname);
+  const own = ownsItsGround(pathname);
   const title = jobDetail
     ? t('ladder.jobDetails', { ns: 'c-rmhladder', defaultValue: 'Job details' })
     : current
       ? deskLabel(t, current.label)
       : t('brand', { ns: 'c-rmhladder', defaultValue: 'RMH Ladder' });
 
-  return (
-    <div className="lx-app">
-      <div className="lx-app__cartouche">
-        {jobDetail ? (
-          <Link to="/rmhladder/jobs" className="lx-app__back">
-            <ArrowLeft aria-hidden className="lx-flip-rtl" />
-            {t('ladder.backToJobs', { ns: 'site', defaultValue: 'Back to jobs' })}
-          </Link>
-        ) : null}
-        <h1 className="lx-app__title">{title}</h1>
-      </div>
-      <div className="lx-app__bar">
+  const strip = (
+    <div className={own ? 'lx-deskstrip' : 'lx-app__bar'}>
+      <div className={own ? 'lx-deskstrip__inner' : 'lx-app__bar-in'}>
         <Tabs
           tabs={tabs}
           value={current?.to ?? ''}
@@ -75,6 +67,31 @@ export function AppFrame({
           </Link>
         ) : null}
       </div>
+    </div>
+  );
+
+  // A redesigned page carries its own ground, title and way back: the frame gives it the desk strip and steps aside.
+  if (own) {
+    return (
+      <div className="lx-desk">
+        {strip}
+        {children}
+      </div>
+    );
+  }
+
+  return (
+    <div className="lx-app">
+      <div className="lx-app__cartouche">
+        {jobDetail ? (
+          <Link to="/rmhladder/jobs" className="lx-app__back">
+            <ArrowLeft aria-hidden className="lx-flip-rtl" />
+            {t('ladder.backToJobs', { ns: 'site', defaultValue: 'Back to jobs' })}
+          </Link>
+        ) : null}
+        <h1 className="lx-app__title">{title}</h1>
+      </div>
+      {strip}
       <div className="lx-app__page rmhladder">{children}</div>
     </div>
   );
