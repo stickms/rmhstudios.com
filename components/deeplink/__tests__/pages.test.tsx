@@ -165,7 +165,7 @@ describe('the rack', () => {
 describe('the atlas', () => {
   const html = renderToString(createElement(AtlasPage));
   it('puts a pin and a legend entry on every region, linked to its plate', () => {
-    for (const id of REGION_IDS) expect(html.match(new RegExp(`href="/deeplink/atlas/${id}"`, 'g'), id)).toHaveLength(2);
+    for (const id of REGION_IDS) expect(html.match(new RegExp(`href="/deeplink/atlas/${id}"`, 'g')), id).toHaveLength(2);
     expect(text(html)).toContain('Region boundaries are approximate');
   });
 });

@@ -98,7 +98,7 @@
 /* The pen plots as the page scrolls, where the browser can; elsewhere figures.css draws each trace once on load. */
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
-    .cs .dl-trace { animation: dl-plot linear both; animation-timeline: view(); animation-range: entry 5% cover 38%; }
+    .cs .dl-trace { animation-name: dl-plot; animation-timing-function: linear; animation-fill-mode: both; animation-duration: auto; animation-timeline: view(); animation-range: entry 5% cover 38%; }
   }
 }
 
