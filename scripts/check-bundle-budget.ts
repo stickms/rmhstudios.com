@@ -528,7 +528,8 @@ const BUDGETS = {
   // RMH Ladder chunk 2 (2026-12-07): entry raw RAISED 824,300 -> 825,100 B (+800) for the route records of jobs/index, jobs/$jobId and the
   // pipeline, offers and referrals heads (each links its own font sheet, preload and page sheet); OPT-01, named in the PR body.
   // RMH Ladder chunk 2 merged after RMH Cars (2026-12-07): entry 831,800 + Ladder's 800 + 300 B deploy headroom = 832,900 B (OPT-01).
-  entryRaw: 832_900,
+  // RMH Ladder chunk 2 on CI (2026-12-07): entry 832,900 -> 833,900 B (+1,000, OPT-01): CI measured 813.7 KB against 813.4 KB once AI chunks 3-4 (#2136) had merged under it; the same Ladder route records, plus headroom for the image build.
+  entryRaw: 833_900,
   // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
   // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
   // states LIST (`state=CA,NY`, the owner's multi-state filter) and the by-day chart's category list (`daily=`), plus
@@ -624,7 +625,8 @@ const BUDGETS = {
   // RMH Cars merged after RMH Capital (2026-12-07): critical path 1,051,000 (Capital) + Cars' 2,800 = 1,053,800 B raw (OPT-01).
   // RMH Ladder chunk 2 (2026-12-07): critical path raw RAISED 1,046,200 -> 1,047,000 B (+800), the same route records (OPT-01).
   // RMH Ladder chunk 2 merged after RMH Cars (2026-12-07): critical path 1,053,800 + Ladder's 800 + 300 B headroom = 1,054,900 B raw (OPT-01).
-  criticalPathRaw: 1_054_900,
+  // RMH Ladder chunk 2 on CI (2026-12-07): critical path raw 1,054,900 -> 1,055,900 B (+1,000, OPT-01): CI measured 1030.4 KB against 1030.2 KB after #2136; same route records plus headroom.
+  criticalPathRaw: 1_055_900,
   // Inbox icon toolbars (2026-11-25): critical path brotli RAISED 247,500 -> 248,000 B (OPT-01, named in the PR body). The
   // raw lines were raised for the same bytes in the previous change (the inbox icon buttons and the ghost-button bleed
   // class) but this one was left, and the deploy build measured 241.7 KB against 241.7 KB (+0.0%), about 100 B over,
