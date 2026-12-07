@@ -64,7 +64,7 @@ export function BuildCard({ build, onLike }: BuildCardProps) {
                   quality={75}
                   sizes="(max-width: 640px) 100vw, 400px"
                   className="w-full h-full"
-                  imgClassName="w-full h-full group-hover:scale-105 transition-transform duration-site-slow"
+                  imgClassName="w-full h-full transition-transform duration-site-slow"
                 />
               </div>
             ) : (

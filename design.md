@@ -154,10 +154,9 @@ the work again.
   `local/no-hardcoded-radius` (radii come from tokens), `local/no-arbitrary-type-size`, `local/no-inline-motion`,
   `local/no-transition-all` and `local/no-dead-animate-classes`. The files that still break the first two are in
   `PALETTE_BASELINE` in `eslint-local-rules/design-scope.js`.
-- One build step shapes hover: `lib/hover-css.ts` strips a host's own `:hover` transform and any `:hover` shadow or
-  filter from the built CSS, on every tier. It was written for the retired rules and still runs, because removing it
-  would wake hover effects on shipped pages that nobody has looked at. A design that needs a hover lift or a hover
-  shadow changes that plugin in the same pull request and says so.
+- No build step rewrites a page's CSS for style. The hover plugin `lib/hover-css.ts`, which stripped `:hover`
+  transforms, shadows and filters from the built CSS on every tier, was removed on 2026-12-07 (owner): a hover effect
+  written in the source is the one that ships. `docs/design-language.md` section 7 says what that changed.
 - No gate holds a page to a look. `docs/design-language.md` section 13 lists every gate and what was removed on
   2026-12-06.
 
