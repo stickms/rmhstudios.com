@@ -505,6 +505,25 @@ export function layoutPx(value: string, grid = 64): string | null {
   return up < (step + 1) / grid ? `${up}px` : null;
 }
 
+/**
+ * The rules of a picture's generated boxes with their sizes and border widths as the page laid them out (see
+ * layoutPx). The library writes a `::before` or `::after` into a sheet with its computed style, and nothing visits it
+ * as a clone is visited: a box 121 device pixels wide on a screen with three to the CSS pixel is reported as
+ * 40.3333px, read back a step short, and where it starts on the middle of a pixel it ends a whole pixel early. The
+ * logical sizes are put right with the physical ones, since they come after them and win.
+ */
+export function layoutSizesIn(css: string, zoom: number): string {
+  return css.replace(
+    /(^|[;{\s])(width|height|inline-size|block-size|border-[a-z-]+-width)(\s*:\s*)([\d.]+px)(?=\s*(?:[;}!]|$))/g,
+    (all: string, lead: string, prop: string, colon: string, value: string) => {
+      const border = prop.startsWith('border');
+      if (border && zoom === 1) return all;
+      const exact = layoutPx(value, border ? zoom : 64 * zoom);
+      return exact ? `${lead}${prop}${colon}${exact}` : all;
+    },
+  );
+}
+
 /** How many of the steps a computed length in px is reported in make a pixel: six digits' worth. Null for no length. */
 function reportedIn(value: string): number | null {
   if (!value.endsWith('px')) return null;

@@ -69,7 +69,8 @@
 //            the end of a box over 4000 px long, with a band held from its end, that lies on the middle of a
 //            device pixel and whose height six digits report a step of the layout short, and a generated box
 //            with a background image that a box above the square, inside one that clips sideways, carries
-//            into it; and on
+//            into it, and a tick box ticked, an option chosen and a text area filled in since the page was
+//            made, with a time field shaped as the site's; and on
 //            /rmh-research/authors the held first frame of a second takeover, 2972 px down from the first,
 //            differs from the page by <= 1.0
 // unfocused  with document.hasFocus() false the takeover still appears; a blur event leaves it up; a focus event on
@@ -1522,10 +1523,21 @@ try {
           <div style="position:absolute;left:0;top:${K - 400}px;width:80px;height:20px;overflow-x:clip">
             <div id="__idle_phone_drift" style="position:relative;height:20px"></div>
           </div>
+          <div id="__idle_phone_fields" style="position:absolute;left:90px;top:${K - 30}px;width:170px">
+            <input type="checkbox" style="display:block;width:40px;height:40px;margin:0;accent-color:rgb(0,120,60)">
+            <select style="display:block;width:160px;height:40px;margin:0;font:500 20px/28px 'DM Sans',sans-serif"><option>aaaa</option><option>WWWW</option></select>
+            <textarea style="display:block;width:160px;height:60px;margin:0;padding:0;font:500 20px/28px 'DM Sans',sans-serif;resize:none">old</textarea>
+            <input type="time" value="09:00" style="display:flex;width:128px;height:40px;margin:0;padding:0 12px;font:500 16px/24px 'DM Sans',sans-serif">
+          </div>
           <div id="__idle_phone_long" style="position:absolute;left:264px;top:0;width:24px;height:4290px;box-sizing:border-box;border-bottom:3px solid rgb(120,0,160)">
             <div style="position:absolute;left:0;bottom:12px;width:100%;height:6px;background:rgb(0,160,160)"></div>
           </div>`;
         host.prepend(box);
+        // What a visitor does to a form is held apart from its attributes, which are all that a copy has.
+        const fields = document.getElementById('__idle_phone_fields');
+        fields.querySelector('input').checked = true;
+        fields.querySelector('select').selectedIndex = 1;
+        fields.querySelector('textarea').value = 'MMMM\nMMMM';
         // The lines' last 150 px are in the square, and the table's first row is above it.
         const root = document.documentElement;
         const size = Math.min(root.clientWidth, root.clientHeight);
@@ -1562,6 +1574,7 @@ try {
             hang: { ...hang, bottom: hang.bottom + 30 },
             // The end of the long box, with its band.
             long: { ...rect(part('long')), top: rect(part('long')).bottom - 30 },
+            fields: rect(part('fields')),
             // The generated box, 440 px under the box that carries it.
             drift: { ...drift, top: drift.top + 440, bottom: drift.top + 452 },
           },
@@ -1608,7 +1621,7 @@ try {
       const marks = await page.evaluate(
         () =>
           document.querySelectorAll(
-            '[data-mjify-cap], [data-mjify-pin], [data-mjify-render], [data-mjify-lead], [data-mjify-part], [data-mjify-family], [data-mjify-size], [data-mjify-hold], mjify-probe',
+            '[data-mjify-cap], [data-mjify-pin], [data-mjify-render], [data-mjify-lead], [data-mjify-part], [data-mjify-family], [data-mjify-size], [data-mjify-hold], [data-mjify-state], mjify-probe',
           ).length,
       );
       log(

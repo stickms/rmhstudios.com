@@ -17,6 +17,7 @@ import {
   GRID_PROBE_SIZES,
   laidOutInDevicePixels,
   layoutPx,
+  layoutSizesIn,
   measuredPx,
   nearSide,
   localReferences,
@@ -504,6 +505,37 @@ describe('layoutPx', () => {
     expect(layoutPx('15.1953px')).toBeNull();
     expect(layoutPx('10.3984px', 128)).toBe('10.3985px');
     expect(layoutPx('389.516px', 128)).toBeNull();
+  });
+});
+
+describe('layoutSizesIn', () => {
+  const rule = (body: string) => `.a::before {\n  content: '';\n  ${body}\n}\n`;
+  it('raises the sizes of a generated box that were rounded down, physical and logical', () => {
+    // 121 device pixels at three to the CSS pixel: 7744/192 = 40.33333 reads back from 40.3333 as 7743/192.
+    const css = rule('width: 40.3333px;\n  height: 40.3333px;\n  inline-size: 40.3333px;\n  block-size: 40.3333px;');
+    expect(layoutSizesIn(css, 3)).toBe(css.replaceAll('40.3333px', '40.3334px'));
+  });
+  it('leaves a size that is exact, and one that is exact on a plain screen', () => {
+    const css = rule('width: 40px;\n  height: 12.5px;');
+    expect(layoutSizesIn(css, 3)).toBe(css);
+    // 40.3333 is nearer 2581/64 = 40.328125 below it: nothing to raise where a CSS pixel is 64 steps.
+    expect(layoutSizesIn(rule('width: 40.3333px;'), 1)).toBe(rule('width: 40.3333px;'));
+  });
+  it('raises a border of whole device pixels that six digits cut short, and none on a plain screen', () => {
+    const css = rule('border-top-width: 1.33333px;\n  border-block-start-width: 1.33333px;');
+    expect(layoutSizesIn(css, 3)).toBe(css.replaceAll('1.33333px', '1.33334px'));
+    expect(layoutSizesIn(css, 1)).toBe(css);
+  });
+  it('leaves every other property, whatever its name ends in', () => {
+    const css = rule(
+      'min-width: 40.3333px;\n  max-height: 40.3333px;\n  left: 40.3333px;\n  outline-width: 1.33333px;\n  line-height: 40.3333px;',
+    );
+    expect(layoutSizesIn(css, 3)).toBe(css);
+  });
+  it('reads a rule written on one line, and a value marked important', () => {
+    expect(layoutSizesIn('.a::after{width:40.3333px;height:40.3333px !important}', 3)).toBe(
+      '.a::after{width:40.3334px;height:40.3334px !important}',
+    );
   });
 });
 

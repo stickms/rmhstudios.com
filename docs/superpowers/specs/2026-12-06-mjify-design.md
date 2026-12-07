@@ -489,8 +489,9 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
    `opacity: 0 !important`. A root gets the same through the `style` option. Margin pins travel the same way, as
    `data-mjify-pin="<margin-top>,<margin-bottom>"` (either may be empty), and so do auto margins
    (`data-mjify-auto="<sides>"`) and the boxes drawn as pictures (`data-mjify-plane="<part and size>"`, read once the
-   SVG is built), a size measured on the page (`data-mjify-size="<width>,<height>"`, either may be empty) and the
-   offsets to leave to the layout (`data-mjify-hold="<sides>"`).
+   SVG is built), a size measured on the page (`data-mjify-size="<width>,<height>"`, either may be empty), the
+   offsets to leave to the layout (`data-mjify-hold="<sides>"`) and the state of a field (`data-mjify-state="on"` or
+   `"off"`).
 7. **Canvases**. `redrawCanvasNow(canvas)` (`lib/render/canvas-redraw.ts`) runs right before a canvas is read: before
    the `drawImage` of a plate or a canvas layer, and inside `filter` for an in-flow canvas (the library reads it
    synchronously after `filter` returns). A WebGL canvas without a preserved buffer registers its redraw there
@@ -527,7 +528,11 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
      its picture's size. A border, an outline and a column rule are whole device pixels thick and are cut down to whole
      pixels again when read: four device pixels on a screen with three to the CSS pixel are reported as
      `1.33333px`, which is three, so twelve bordered rows came out 4 px shorter. Their widths are raised the same
-     way, with a whole device pixel as the step, where the copy is laid out at a zoom. A clone laid out as a table
+     way, with a whole device pixel as the step, where the copy is laid out at a zoom. A generated box (`::before`,
+   `::after`) is not a clone: the library writes it into the picture's sheet with its computed style, and nothing
+   visits it. A ticked box drawn by a `::before` 121 device pixels wide was reported as `40.3333px`, read back a step
+   short, and ended a device pixel early. `onCloneNode` raises the widths, heights and border widths in the sheet
+   the same way (`layoutSizesIn`, the logical sizes with the physical ones). A clone laid out as a table
      loses its `height`: the computed
      height counts
      the caption, and as a set height it goes to the rows alone, which stretch to fill it (a captioned ledger grew
@@ -605,8 +610,22 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
      placeholder came out upright in the field's text colour, and a file field the page had flattened got the
      browser's button back. For each such field in the window (at most `CAPTURE_MAX_CONTROL_PARTS`, 64) the capture
      adds a rule `[data-mjify-part="<n>"]::placeholder { … }` or `…::file-selector-button { … }` with the part's
-     computed style (`controlParts`). The inner parts of a time field cannot be read this way; its text can end a
-     couple of pixels short.
+     computed style (`controlParts`). The editable part of a date or time field is laid out by the browser with a
+     width of its own: the widest text of each of its fields and two pixels of padding for each, taken at the
+     screen's density whatever the zoom while the padding it stands for is zoomed. In a copy laid out at three times
+     the part of a time field was twelve picture pixels short: its last letter was cut and its clock stood 4 px early
+     (`/tools/timecard`, 1.56 / 255). The capture lays two bare copies of the field out with no text size, at no zoom
+     and at the copy's, and gives the part what the zoom costs it as end padding (`zoomShortfall`, a rule
+     `[data-mjify-part="<n>"]::-webkit-datetime-edit { padding-inline-end: … }`); a browser that zooms the allowance
+     measures nothing. Text in a field set in a hinted system font can still stand a device pixel off: where its
+     glyphs land depends on which copy of the font the browser made first, and the font probe (below) is placed in
+     a box of its own for a field, where it measures another copy.
+   - **State of form fields**. What a visitor does to a form is held apart from its attributes, which are all a clone
+     has: a box ticked or a choice made since the page loaded came out as the page loaded, and a text area showed its
+     first text (the library writes the value as an attribute a text area does not read, and a script had put an
+     emoji picture among its children). Each tick box, radio button and option whose state is not its attribute's
+     carries `data-mjify-state` (`fieldStates`), and the clone sets or removes `checked` or `selected` to match; a
+     text area's clone is given its value as its text.
    - **SVG definitions**. A gradient, pattern or filter may be defined once for a page, outside the subtree a group
      clones (RMH Capital's pinned hero is filled from a shared `<defs>`). After the SVG is built the capture reads the
      ids its elements point at (`url(#id)` in a paint attribute or a style, `href="#id"` on SVG elements), and copies
@@ -839,7 +858,10 @@ wall-clock assertions), so solver quality and timing live in a product test and 
    pixel under a transform that moves nothing, the rule a fixed box above the square hangs into it, the end
    of a box over 4000 px long, with a band held from that end, that lies on the middle of a device pixel, and a
    generated box with a background image that a box above the square, inside one that clips sideways, carries
-   into it. Each of those faults, put back, moves 144 pixels or more; and the held first frame of a second takeover on
+   into it, and a tick box ticked, an option chosen and a text area filled in since the page was made, with a time
+   field shaped as the site's. Each of those faults, put back, moves 144 pixels or more (the generated box's size in
+   the sheet 246, the time field 1295, the fields' state 4807 and the text area 7662); and the held first frame of
+   a second takeover on
    `/rmh-research/authors`, 2972 px down from the first, differs from the page by at most 1.0, where fonts kept
    from the first capture alone gave 4.6).
 

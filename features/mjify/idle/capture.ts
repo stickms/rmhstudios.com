@@ -41,6 +41,7 @@ import {
   GRID_PROBE_SIZES,
   laidOutInDevicePixels,
   layoutPx,
+  layoutSizesIn,
   measuredPx,
   nearSide,
   leadingWebFamilies,
@@ -148,6 +149,8 @@ const RENDER = 'data-mjify-render';
 /** The width and height the page laid the box out with, where the computed ones are too coarse (see measuredPx). */
 const SIZE = 'data-mjify-size';
 const LOGICAL_INSETS = ['inset-block-start', 'inset-block-end', 'inset-inline-start', 'inset-inline-end'];
+/** On a tick box, a radio button or an option whose state is not its attribute's: `on` or `off` (see fieldStates). */
+const STATE = 'data-mjify-state';
 /** The offsets to leave to the layout, where the opposite one places the box more finely (see nearSide). */
 const HOLD = 'data-mjify-hold';
 /** Each pair of opposite offsets, with the margins beside them, the size between them and the borders they start at. */
@@ -726,19 +729,81 @@ interface ControlPart {
 }
 
 /**
+ * The fields whose state the page holds apart from their attributes, which are all a clone has: a box ticked or a
+ * choice made since the page loaded. The clone would show the page as it loaded.
+ */
+function fieldStates(root: Element): Map<Element, 'on' | 'off'> {
+  const out = new Map<Element, 'on' | 'off'>();
+  for (const el of root.querySelectorAll('input, option')) {
+    if (el instanceof HTMLOptionElement) {
+      if (el.selected !== el.hasAttribute('selected')) out.set(el, el.selected ? 'on' : 'off');
+    } else if (el instanceof HTMLInputElement && (el.type === 'checkbox' || el.type === 'radio')) {
+      if (el.checked !== el.hasAttribute('checked')) out.set(el, el.checked ? 'on' : 'off');
+    }
+  }
+  return out;
+}
+
+/** The fields whose editable part Chromium gives a width of its own (see zoomShortfall). */
+const DATE_FIELDS = new Set(['date', 'time', 'datetime-local', 'month', 'week']);
+
+/**
+ * By how many CSS pixels the editable part of a date or time field is narrower under `zoom` than without one, on a
+ * whole pixel of the picture. Chromium gives that part a width of its own, the widest text of each of its fields and
+ * two pixels of padding for each, and takes those two pixels at the screen's density whatever the zoom, while the
+ * padding it stands for is zoomed. In a copy laid out at three times the part of a time field is twelve pixels of the
+ * picture short: the end of its text is cut and its clock stands four CSS pixels early. It is measured, not derived,
+ * on two copies of the field with no text size, so a browser that zooms the allowance measures nothing.
+ */
+function zoomShortfall(el: HTMLInputElement, zoom: number): number {
+  const host = document.createElement('div');
+  host.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;contain:layout style';
+  const lang = el.closest('[lang]')?.getAttribute('lang');
+  const widths = [1, zoom].map((z) => {
+    const row = host.appendChild(document.createElement('div'));
+    row.style.cssText = `zoom:${z};width:max-content`;
+    // What a hundred pixels measure under the zoom: browsers have reported a zoomed box both ways.
+    const rule = row.appendChild(document.createElement('div'));
+    rule.style.cssText = 'width:100px;height:0';
+    const probe = el.cloneNode(false) as HTMLInputElement;
+    for (const name of ['id', 'name', 'class', 'style', 'autofocus']) probe.removeAttribute(name);
+    if (lang) probe.setAttribute('lang', lang);
+    probe.value = el.value;
+    probe.style.cssText = 'all:initial!important;display:inline-flex!important;font-size:0!important';
+    row.appendChild(probe);
+    return () => (probe.getBoundingClientRect().width * 100) / (rule.getBoundingClientRect().width || 100);
+  });
+  document.documentElement.appendChild(host);
+  const [plain, zoomed] = widths.map((measure) => measure());
+  host.remove();
+  const short = Math.round((plain - zoomed) * zoom) / zoom;
+  return Number.isFinite(short) && short > 0 ? short : 0;
+}
+
+/**
  * The form fields in the window that show a part the page can style and the library does not clone: the placeholder
  * of an empty text field and the button of a file field. Without this a placeholder is set upright in the field's own
  * text colour (the clone fixes the field's text fill, which the placeholder inherits) and a file field gets the
- * browser's own button back.
+ * browser's own button back. And, in a copy laid out under `zoom`, the editable part of a date or time field, which
+ * is given back the width the zoom costs it (see zoomShortfall).
  */
-function controlParts(): ControlPart[] {
+function controlParts(zoom: number): ControlPart[] {
   const out: ControlPart[] = [];
   for (const el of document.body.querySelectorAll('input, textarea')) {
     if (out.length >= CAPTURE_MAX_CONTROL_PARTS) break;
     const file = el instanceof HTMLInputElement && el.type === 'file';
-    if (!file && !el.matches(':placeholder-shown')) continue;
+    const dated = zoom !== 1 && el instanceof HTMLInputElement && DATE_FIELDS.has(el.type);
+    if (!file && !dated && !el.matches(':placeholder-shown')) continue;
     const rect = el.getBoundingClientRect();
     if (!hasArea(rect) || rect.bottom < 0 || rect.top > window.innerHeight) continue;
+    if (dated) {
+      const short = zoomShortfall(el, zoom);
+      // The part's own width is its content's, so the padding is added to it.
+      if (short > 0) {
+        out.push({ el, pseudo: '::-webkit-datetime-edit', css: `padding-inline-end:${short}px;`, families: [] });
+      }
+      continue;
+    }
     const pseudo = file ? '::file-selector-button' : '::placeholder';
     const part = getComputedStyle(el, pseudo);
     let css = '';
@@ -1739,6 +1804,7 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
       el.removeAttribute(RENDER);
       el.removeAttribute(SIZE);
       el.removeAttribute(HOLD);
+      el.removeAttribute(STATE);
     }
     marked.length = 0;
   };
@@ -1867,7 +1933,7 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
     if (signal.aborted) return null;
 
     const letters = firstLetters();
-    const parts = controlParts();
+    const parts = controlParts(zoom);
     let nodes = 0;
     // The clone in progress; its hidden iframe is the one `waitForStyleSandbox` waits for.
     let cloning: Awaited<ReturnType<typeof createContext>> | null = null;
@@ -1995,6 +2061,14 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
             .join(' '),
         );
       }
+      const state = el.getAttribute(STATE);
+      if (state !== null) {
+        el.removeAttribute(STATE);
+        el.toggleAttribute(el instanceof HTMLOptionElement ? 'selected' : 'checked', state === 'on');
+      }
+      // A text area shows its value, which the library writes on the clone as an attribute a text area does not
+      // read; its children are the text it had when the page loaded, with whatever a script has put among them.
+      if (el instanceof HTMLTextAreaElement) el.textContent = el.getAttribute('value') ?? '';
       const hold = el.getAttribute(HOLD);
       if (hold !== null) {
         el.removeAttribute(HOLD);
@@ -2054,8 +2128,10 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
             }
             // The sheet holds the rules of the generated boxes so far; the fonts are added after this.
             for (const node of context.svgStyleElement?.childNodes ?? []) {
-              if (!(node instanceof Text) || !node.data.includes('url(')) continue;
-              node.data = await embedCssImages(node.data, GENERATED_IMAGE_PROPERTIES, fetchImage);
+              if (!(node instanceof Text)) continue;
+              let css = layoutSizesIn(node.data, zoom);
+              if (css.includes('url(')) css = await embedCssImages(css, GENERATED_IMAGE_PROPERTIES, fetchImage);
+              if (css !== node.data) node.data = css;
             }
           },
           includeStyleProperties: styleProperties(),
@@ -2164,6 +2240,10 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
         }
         for (const [el, sides] of w.holds) {
           el.setAttribute(HOLD, sides);
+          marked.push(el);
+        }
+        for (const [el, state] of fieldStates(group)) {
+          el.setAttribute(STATE, state);
           marked.push(el);
         }
         if (findings && laidOutAt !== 1) {
