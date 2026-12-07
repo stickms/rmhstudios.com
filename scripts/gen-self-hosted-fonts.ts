@@ -146,13 +146,44 @@ const GROUPS: Group[] = [
   {
     out: 'app/fonts/deeplink.css',
     usedBy:
-      'app/routes/deeplink.tsx (IM Fell English and its small capitals for display, EB Garamond for text, JetBrains Mono for data: the whole microsite; the Latin display and text files are preloaded)',
+      'app/routes/deeplink.tsx (EB Garamond for text and the wordmark, JetBrains Mono for data: the chrome of the whole microsite; the Latin EB Garamond file is preloaded)',
     sources: [
-      { pkg: '@fontsource/im-fell-english', css: ['400.css', '400-italic.css'], family: 'IM Fell English' },
-      { pkg: '@fontsource/im-fell-english-sc', css: ['400.css'], family: 'IM Fell English SC' },
       { pkg: '@fontsource-variable/eb-garamond', css: ['wght.css', 'wght-italic.css'], family: 'EB Garamond' },
       { pkg: '@fontsource-variable/jetbrains-mono', css: ['wght.css'], family: 'JetBrains Mono' },
     ],
+  },
+  {
+    out: 'app/fonts/deeplink-legacy.css',
+    usedBy:
+      'app/routes/deeplink.$page.tsx, deeplink/atlas/$region.tsx and deeplink/capabilities/$id.tsx (IM Fell English and its small capitals: the pages not yet redesigned; deleted with the last of them)',
+    sources: [
+      { pkg: '@fontsource/im-fell-english', css: ['400.css', '400-italic.css'], family: 'IM Fell English' },
+      { pkg: '@fontsource/im-fell-english-sc', css: ['400.css'], family: 'IM Fell English SC' },
+    ],
+  },
+  {
+    out: 'app/fonts/deeplink-index.css',
+    usedBy: 'app/routes/deeplink/index.tsx (DM Serif Display, roman and italic: the poster headline; the Latin files are preloaded)',
+    sources: [{ pkg: '@fontsource/dm-serif-display', css: ['400.css', '400-italic.css'], family: 'DM Serif Display' }],
+  },
+  {
+    out: 'app/fonts/deeplink-bibliography.css',
+    usedBy: 'app/routes/deeplink/bibliography.tsx (STIX Two Text, roman and italic: journal text, real small caps)',
+    sources: [
+      { pkg: '@fontsource-variable/stix-two-text', css: ['wght.css', 'wght-italic.css'], family: 'STIX Two Text' },
+    ],
+  },
+  {
+    out: 'app/fonts/deeplink-glossary.css',
+    usedBy: 'app/routes/deeplink/glossary.tsx (Brygada 1918, roman and italic: dictionary headwords)',
+    sources: [
+      { pkg: '@fontsource-variable/brygada-1918', css: ['wght.css', 'wght-italic.css'], family: 'Brygada 1918' },
+    ],
+  },
+  {
+    out: 'app/fonts/deeplink-charter.css',
+    usedBy: 'app/routes/deeplink/charter.tsx (Bellefair: inscriptional capitals; the Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource/bellefair', css: ['400.css'], family: 'Bellefair' }],
   },
   {
     out: 'app/fonts/rmh-fashion.css',

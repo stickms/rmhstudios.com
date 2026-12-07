@@ -4,11 +4,10 @@
  */
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { mulberry32 } from '@/lib/core/rng';
 import { wolpawBits } from '../math/itr';
 import { aliasFrequency, medianNoise, syntheticTrace, thresholdCrossings } from '../math/signal';
 import { chanceThreshold, wilson } from '../math/stats';
-import { kalmanDemo, randomUnits, simulateSession } from '../math/kalman';
+import { kalmanDemo } from '../math/kalman';
 import type { DriftResult } from '../math/kalman';
 import { Axes, Figure, Legend, PLOT, SERIES, bandPath, linePath, linear } from './plot';
 
@@ -366,50 +365,5 @@ export function IntervalFigure({ n }: { n: number | string }) {
         <line className="dl-ref" x1={ml} x2={W - mr} y1={y(0.8)} y2={y(0.8)} stroke="var(--dl-ink)" />
       </svg>
     </Figure>
-  );
-}
-
-/* ── a raster, as marginalia ─────────────────────────────────────────────── */
-
-/**
- * A spike raster from the simulated population, drawn as a manuscript's marginal decoration: each row a unit, each
- * tick a spike, units ordered by preferred direction, framed by a gilt border. Decorative and simulated, so it is
- * labelled as such and hidden from the accessibility tree; its figure caption says what it is.
- */
-export function RasterMarginalia({ seed = 5, units = 28, seconds = 6 }: { seed?: number; units?: number; seconds?: number }) {
-  const { t } = useTranslation('c-deeplink');
-  const ticks = useMemo(() => {
-    const rand = mulberry32(seed);
-    const pop = randomUnits(rand, units).sort((a, b) => a.pd - b.pd);
-    const dt = 0.05;
-    const s = simulateSession(rand, pop, Math.round(seconds / dt), dt);
-    let d = '';
-    for (let u = 0; u < units; u++) {
-      for (let b = 0; b < s.bins; b++) {
-        const c = s.counts[u * s.bins + b]!;
-        for (let k = 0; k < c; k++) {
-          const tx = 12 + ((b + rand()) / s.bins) * 276;
-          const ty = 14 + u * 10;
-          d += `M${tx.toFixed(1)} ${ty}v7`;
-        }
-      }
-    }
-    return d;
-  }, [seed, units, seconds]);
-  return (
-    <figure className="dl-marginalia">
-      <svg viewBox={`0 0 300 ${units * 10 + 26}`} aria-hidden="true" focusable="false">
-        <rect x="3" y="3" width="294" height={units * 10 + 20} fill="none" stroke="var(--dl-gilt)" strokeWidth="2" />
-        <rect x="7" y="7" width="286" height={units * 10 + 12} fill="none" stroke="var(--dl-gilt)" strokeWidth="0.6" />
-        <path d={ticks} stroke="var(--dl-ink)" strokeWidth="1.1" />
-      </svg>
-      <figcaption className="dl-marginalia-caption">
-        {t('fig.raster.caption', {
-          defaultValue: 'Marginalia: {{units}} simulated units over {{seconds}} s of reaching, ordered by preferred direction.',
-          units,
-          seconds,
-        })}
-      </figcaption>
-    </figure>
   );
 }
