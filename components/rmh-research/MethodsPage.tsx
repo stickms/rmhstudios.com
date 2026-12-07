@@ -16,6 +16,8 @@ import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { ARCHIVE_STATS } from '@/lib/rmh-research/catalog';
 import { CARRIED_WEIGHT, GRACE_YEARS } from '@/lib/rmh-research/r-index';
+import { Flythrough, FlythroughSection } from '@/components/venture-fx/Flythrough';
+import { RefereeFlip } from './fx';
 import { Seal } from './ornament';
 import { AcanthusRule, Arrow, PageHead, Scene, SceneDots, SecHead, Step, useNumber } from './shared';
 
@@ -123,6 +125,25 @@ export default function MethodsPage() {
         </div>
       </Scene>
 
+      <section className="sec sec--tight met-referees" aria-labelledby="met-ref-h">
+        <div className="wrap split">
+          <div className="split-aside">
+            <SecHead label={t('met-ref-label', { defaultValue: 'The two reports' })} title={<span id="met-ref-h">{t('met-ref-title', { defaultValue: 'One report, two readers' })}</span>} />
+          </div>
+          <div className="split-main">
+            <RefereeFlip />
+          </div>
+        </div>
+      </section>
+
+      <Flythrough
+        className="met-fly"
+        toggleClassName="btn"
+        enterLabel={t('fx-fly-on', { defaultValue: 'Fly through the statutes' })}
+        exitLabel={t('fx-fly-off', { defaultValue: 'Back to the page' })}
+        navLabel={t('fx-fly-nav', { defaultValue: 'Statutes' })}
+      >
+      <FlythroughSection label={t('met-checks-label', { defaultValue: 'What the archive checks' })} className="met-fly-sec" id="met-checks-bay">
       <section className="sec sec--rule" aria-labelledby="met-checks">
         <div className="wrap split">
           <div className="split-aside">
@@ -145,7 +166,8 @@ export default function MethodsPage() {
           </dl>
         </div>
       </section>
-
+      </FlythroughSection>
+      <FlythroughSection label={t('met-measure-label', { defaultValue: 'The measure' })} className="met-fly-sec" id="met-measure-bay">
       <section className="sec sec--rule" aria-labelledby="met-measure">
         <div className="wrap split">
           <div className="split-aside">
@@ -184,6 +206,8 @@ export default function MethodsPage() {
           <AcanthusRule />
         </div>
       </section>
+      </FlythroughSection>
+      </Flythrough>
     </div>
   );
 }
