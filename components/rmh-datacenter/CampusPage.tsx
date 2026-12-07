@@ -7,7 +7,7 @@
  */
 import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CAMPUSES, PUE_TARGET, campusById, type CoolingDesign } from '@/lib/datacenter/campuses';
+import { CAMPUSES, PUE_TARGET, campusById } from '@/lib/datacenter/campuses';
 import type { CampusId } from '@/lib/datacenter/campus-ids';
 import { rtt } from '@/lib/datacenter/network';
 import {
@@ -23,6 +23,7 @@ import { DcLink } from './chrome';
 import { useCampusNames } from './useCampusNames';
 import { useCampusCopy, useCoolingLabels, useSupplyLabels } from './campus-copy';
 import { HallModel } from './campus/HallModel';
+import { CoolingMotif, PueScale, RackCount, RenewableScale } from './CampusDrawings';
 
 /** The accent as the model's colour: the effect cannot read a CSS variable, so the hex is repeated from theme.css. */
 const ACCENT_HEX: Record<string, string> = {
@@ -33,77 +34,6 @@ const ACCENT_HEX: Record<string, string> = {
   pdx: '#7be0e0',
   gru: '#e08bd0',
 };
-
-/** A 160px drawing of how this campus is cooled. */
-function CoolingMotif({ kind }: { kind: CoolingDesign }) {
-  const s = {
-    fill: 'none',
-    stroke: 'currentColor',
-    strokeWidth: 2,
-    strokeLinecap: 'round' as const,
-    strokeLinejoin: 'round' as const,
-  };
-  return (
-    <svg className="cm-motif" viewBox="0 0 160 160" aria-hidden="true">
-      {kind === 'rdhx' && (
-        <g {...s}>
-          <rect x="40" y="16" width="80" height="128" />
-          {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
-            <line key={i} x1="48" x2="112" y1={28 + i * 15} y2={28 + i * 15} />
-          ))}
-          <path d="M132 40v80M132 120l-8-10M132 120l8-10" />
-        </g>
-      )}
-      {kind === 'free' && (
-        <g {...s}>
-          {[36, 80, 124].map((y) => (
-            <g key={y}>
-              <path d={`M12 ${y}H140M140 ${y}l-12-9M140 ${y}l-12 9`} />
-            </g>
-          ))}
-          <rect x="62" y="20" width="36" height="120" />
-        </g>
-      )}
-      {kind === 'dlc' && (
-        <g {...s}>
-          <path d="M20 40H140M20 120H140" />
-          {[44, 76, 108].map((x) => (
-            <g key={x}>
-              <path d={`M${x} 40V120`} />
-              <rect x={x - 8} y="68" width="16" height="24" />
-            </g>
-          ))}
-        </g>
-      )}
-      {kind === 'adiabatic' && (
-        <g fill="currentColor" stroke="none">
-          {Array.from({ length: 28 }, (_, i) => (
-            <circle
-              key={i}
-              cx={22 + (i % 7) * 19}
-              cy={28 + Math.floor(i / 7) * 30 + (i % 2) * 8}
-              r={i % 3 === 0 ? 4 : 2.5}
-            />
-          ))}
-        </g>
-      )}
-      {kind === 'evaporative' && (
-        <g {...s}>
-          {[40, 70, 100, 130].map((y) => (
-            <path key={y} d={`M10 ${y}q15-18 30 0t30 0t30 0t30 0t30 0`} />
-          ))}
-        </g>
-      )}
-      {kind === 'chilled' && (
-        <g {...s}>
-          <rect x="24" y="30" width="112" height="100" rx="40" />
-          <path d="M80 30l-10-8M80 30l-10 8" />
-          <circle cx="80" cy="80" r="14" />
-        </g>
-      )}
-    </svg>
-  );
-}
 
 /** The PUE on a half dial from 1.00 to the 1.40 floor, with the 1.20 target ticked. */
 function PueDial({ pue, label, target }: { pue: number; label: string; target: string }) {
@@ -141,20 +71,6 @@ function PueDial({ pue, label, target }: { pue: number; label: string; target: s
         <span className="cm-dial-v">{pue.toFixed(2)}</span> {label} <span className="cm-dial-t">{target}</span>
       </figcaption>
     </figure>
-  );
-}
-
-function Meter({ label, value, ratio, flag }: { label: string; value: string; ratio: number; flag?: boolean }) {
-  return (
-    <div className="cm-meter" data-flag={flag ? 'true' : undefined}>
-      <div className="cm-meter-row">
-        <span>{label}</span>
-        <span className="cm-mono">{value}</span>
-      </div>
-      <div className="cm-meter-track" aria-hidden="true">
-        <span style={{ inlineSize: `${Math.max(0, Math.min(1, ratio)) * 100}%` }} />
-      </div>
-    </div>
   );
 }
 
@@ -273,10 +189,13 @@ export function CampusPage({ id }: { id: CampusId }) {
               </dd>
             </div>
           </dl>
-          <Meter
-            label={t('spec-capacity', { defaultValue: 'Committed capacity' })}
-            value={`${Math.round(c.committed * 100)}%`}
-            ratio={c.committed}
+          <RackCount
+            lit={layout.lit}
+            total={layout.total}
+            label={t('campus-rc-label', {
+              defaultValue: 'Cabinets committed, {{pct}}%',
+              pct: Math.round(c.committed * 100),
+            })}
           />
         </section>
 
@@ -302,17 +221,15 @@ export function CampusPage({ id }: { id: CampusId }) {
               <dd className="cm-mono">{c.wue.toFixed(2)} L/kWh</dd>
             </div>
           </dl>
-          <Meter
+          <RenewableScale
+            share={c.renewable}
             label={t('campus-renewable', { defaultValue: 'Renewable share' })}
-            value={`${Math.round(c.renewable * 100)}%`}
-            ratio={c.renewable}
-            flag={c.renewable === 0}
+            gridLabel={t('campus-grid-word', { defaultValue: 'GRID' })}
           />
-          <Meter
+          <PueScale
+            pue={c.pue}
             label={t('campus-efficiency', { defaultValue: 'Efficiency against a 1.40 floor' })}
-            value={c.pue.toFixed(2)}
-            ratio={(PUE_WORST - c.pue) / (PUE_WORST - PUE_BEST)}
-            flag={c.pue > PUE_TARGET}
+            target={PUE_TARGET.toFixed(2)}
           />
           {c.heatExportGwh > 0 && (
             <p className="cm-heat">

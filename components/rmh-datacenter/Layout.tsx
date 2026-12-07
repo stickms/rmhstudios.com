@@ -16,6 +16,11 @@ const PAGE_OF_ROUTE: Record<string, string> = {
   '/rmh-datacenter/facilities/': 'facilities',
   '/rmh-datacenter/facilities/$campus': 'campus',
   '/rmh-datacenter/power': 'power',
+  '/rmh-datacenter/sla': 'sla',
+  '/rmh-datacenter/network': 'network',
+  '/rmh-datacenter/platform': 'platform',
+  '/rmh-datacenter/sustainability': 'sustainability',
+  '/rmh-datacenter/cooling': 'cooling',
 };
 
 /** True inside a rendered layout: an unmatched address renders the not-found page within the layout's own outlet. */

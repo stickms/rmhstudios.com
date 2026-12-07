@@ -54,8 +54,9 @@
   letter-spacing: 0.01em;
 }
 .pw-h2 {
-  margin: 0 0 16px;
-  font: 900 clamp(44px, 7vw, 88px)/0.9 var(--pw-display);
+  margin: 0 0 0.3em;
+  padding-block-end: 0.05em;
+  font: 900 clamp(44px, 7vw, 88px)/0.92 var(--pw-display);
   text-transform: uppercase;
   letter-spacing: 0.01em;
 }
@@ -155,25 +156,42 @@
 .pw-track {
   display: flex;
   inline-size: max-content;
+  direction: ltr; /* a technical sheet: utility on the left in every language */
+  --pw-stage: clamp(440px, calc(100svh - var(--pw-top) - 200px), 720px);
 }
 .pw-station {
-  overflow-x: clip;
-  flex: 0 0 min(88vw, 760px);
+  flex: 0 0 max(100vw, calc(var(--pw-stage) * 1000 / 560));
   box-sizing: border-box;
-  padding: clamp(20px, 4vw, 40px) clamp(16px, 3vw, 32px) clamp(24px, 4vw, 40px);
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto auto auto 1fr;
-  gap: 8px;
-  border-inline-end: 1px dashed #3a3a3a;
+  display: flex;
+  justify-content: center;
+}
+/* the plate: 1000 x 560, the HTML laid over it in percentages so title and note stay on their symbols */
+.pw-draw {
+  position: relative;
+  flex: none;
+  block-size: var(--pw-stage);
+  inline-size: calc(var(--pw-stage) * 1000 / 560);
+}
+.pw-svg {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
 }
 .pw-n {
+  position: absolute;
+  inset-inline-start: 4%;
+  inset-block-start: 2.5%;
   margin: 0;
   font: 500 13px var(--pw-mono);
   color: #f2c200;
   letter-spacing: 0.08em;
 }
 .pw-title {
+  position: absolute;
+  inset-inline-start: 4%;
+  inset-block-start: 6%;
   margin: 0;
   font: 900 clamp(60px, 9vw, 96px)/0.9 var(--pw-display);
   text-transform: uppercase;
@@ -181,43 +199,31 @@
   color: #f2c200;
 }
 .pw-note {
-  margin: 0 0 12px;
-  max-inline-size: min(46ch, 100%);
-  overflow-wrap: anywhere;
-  font-size: 15px;
-  line-height: 1.55;
-  color: var(--pw-cream);
-}
-
-.pw-draw {
-  position: relative;
-  justify-self: center;
-  align-self: end;
-  inline-size: 100%;
-}
-.pw-svg {
-  display: block;
-  inline-size: 100%;
-  block-size: auto;
-  overflow: visible;
-}
-.pw-rails {
   position: absolute;
-  inset: 0;
-  z-index: 0;
+  inset-inline-start: 4%;
+  inset-block-start: 78.5%;
+  margin: 0;
+  inline-size: 41%;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--pw-cream);
+  direction: ltr;
 }
-.pw-syms {
-  position: relative;
-  z-index: 1;
+:root[dir='rtl'] .pw-note,
+:root[dir='rtl'] .pw-title {
+  direction: rtl;
 }
 .pw-line {
   fill: none;
   stroke: #f2c200;
   stroke-width: 4;
 }
-.pw-line.pw-a[data-dead='true'] {
+.pw-line[data-state='dead'] {
   stroke: var(--pw-dead);
   stroke-dasharray: 3 9;
+}
+.pw-line[data-state='batt'] {
+  stroke-dasharray: 26 6 3 6;
 }
 .pw-sym {
   fill: none;
@@ -225,6 +231,9 @@
   stroke-width: 3;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+.pw-sym[data-dead='true'] {
+  stroke: var(--pw-dead);
 }
 .pw-sym rect,
 .pw-sym circle {
@@ -236,26 +245,73 @@
 .pw-sym-t {
   fill: var(--pw-cream);
   stroke: none;
-  font: 800 24px var(--pw-display);
+  font: 800 30px var(--pw-display);
   letter-spacing: 0.04em;
+}
+.pw-sym-g {
+  font-size: 42px;
 }
 .pw-bus {
   stroke: #f2c200;
-  stroke-width: 9;
+  stroke-width: 10;
   fill: none;
 }
 .pw-tag {
   fill: #f2c200;
-  font: 800 26px var(--pw-display);
+  font: 900 40px var(--pw-display);
+}
+.pw-volt {
+  fill: var(--pw-cream);
+  font: 600 16px var(--pw-mono);
+  letter-spacing: 0.04em;
 }
 .pw-flag {
   fill: var(--pw-cream);
   font: 500 14px var(--pw-mono);
   letter-spacing: 0.04em;
 }
-.pw-u {
-  fill: #f2c200 !important;
-  stroke: none !important;
+.pw-flag-b {
+  fill: #f2c200;
+  font-weight: 700;
+}
+.pw-flag-in {
+  font-size: 13px;
+}
+.pw-leader path {
+  fill: none;
+  stroke: var(--pw-cream);
+  stroke-width: 1.5;
+}
+.pw-leader circle {
+  fill: var(--pw-cream);
+}
+.pw-tb rect,
+.pw-tb path {
+  fill: none;
+  stroke: var(--pw-cream);
+  stroke-width: 1.5;
+}
+.pw-tb text {
+  fill: var(--pw-cream);
+  font: 500 12px var(--pw-mono);
+  letter-spacing: 0.06em;
+}
+.pw-tb .pw-tb-big {
+  font-weight: 700;
+  font-size: 13px;
+  fill: #f2c200;
+}
+.pw-tb .pw-tb-v {
+  font: 900 20px var(--pw-display);
+  fill: #f2c200;
+}
+.pw-cab .pw-u {
+  fill: #f2c200;
+  stroke: none;
+}
+.pw-cab .pw-led {
+  fill: #111;
+  stroke: none;
 }
 @media (prefers-reduced-motion: no-preference) {
   .pw-line,
@@ -277,29 +333,21 @@
 }
 .pw-scene[data-pin='on'] .pw-view {
   overflow: hidden;
+  min-block-size: 0;
 }
 .pw-scene[data-pin='on'] .pw-track {
+  --pw-stage: var(--pw-stage-js, 600px);
   translate: var(--pw-x, 0px) 0;
   will-change: translate;
 }
-.pw-scene[data-pin='on'] .pw-station {
-  flex-basis: 100vw;
-  border-inline-end: 0;
-  padding-inline: var(--pw-pad);
-}
-.pw-scene[data-pin='on'] .pw-draw {
-  block-size: min(40svh, 360px);
-  inline-size: auto;
-  aspect-ratio: 700 / 380;
-}
-.pw-scene[data-pin='on'] .pw-svg {
-  block-size: 100%;
-}
-.pw-scene[data-pin='on'] .pw-line {
+.pw-scene[data-pin='on'] .pw-line:not([data-state='dead']) {
   stroke-dasharray: 14 10;
   stroke-dashoffset: calc(var(--pw-p, 0) * -900px);
 }
-.pw-scene[data-pin='on'] .pw-line.pw-a[data-dead='true'] {
+.pw-scene[data-pin='on'] .pw-line[data-state='batt'] {
+  stroke-dasharray: 26 6 3 6;
+}
+.pw-scene[data-pin='on'] .pw-line[data-state='dead'] {
   stroke-dasharray: 3 9;
 }
 

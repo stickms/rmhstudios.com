@@ -181,17 +181,55 @@ export async function create(ctx: EffectContext<HallParams>): Promise<WebglEffec
   const camera = new PerspectiveCamera(30, 1, 1, 600);
   let w = 1;
   let h = 1;
-  const reach = Math.hypot(spec.length, spec.width) * 0.5 + 40;
+  // The camera is fitted to everything that is drawn: the plot (fibre entries 40 m beyond the end wall, the slab 9 m past
+  // the hall) and the hall's height, as the box that holds them. The distance is the largest any turn of the model
+  // needs, found by projecting the box's eight corners at 24 yaws, so the model keeps one size as it turns and never
+  // leaves the frame; the margin is 8%. The pitch and the viewport change it, the yaw does not.
+  const xMin = -spec.length / 2 - 40;
+  const xMax = spec.length / 2 + pad;
+  const zMax = spec.width / 2 + 23;
+  const centreX = (xMin + xMax) / 2;
+  const corners: Array<[number, number, number]> = [];
+  for (const x of [xMin - centreX, xMax - centreX])
+    for (const y of [-spec.height / 2, spec.height / 2])
+      for (const z of [-zMax, zMax]) corners.push([x, y, z]);
+  let fitKey = '';
+  let fitD = 100;
+  const fit = (pitch: number, aspect: number): number => {
+    const key = `${pitch.toFixed(3)}:${aspect.toFixed(3)}`;
+    if (key === fitKey) return fitD;
+    const tanV = Math.tan((camera.fov * Math.PI) / 360);
+    const tanH = tanV * aspect;
+    const sp = Math.sin(pitch);
+    const cp = Math.cos(pitch);
+    let d = 0;
+    for (let k = 0; k < 24; k++) {
+      const yaw = (k / 24) * Math.PI * 2;
+      const sy = Math.sin(yaw);
+      const cy = Math.cos(yaw);
+      for (const [x, y, z] of corners) {
+        const along = x * sy * cp + y * sp + z * cy * cp;
+        const rx = x * cy - z * sy;
+        const ry = -x * sy * sp + y * cp - z * cy * sp;
+        d = Math.max(d, along + Math.abs(rx) / (tanH * 0.92), along + Math.abs(ry) / (tanV * 0.92));
+      }
+    }
+    fitKey = key;
+    fitD = d;
+    return d;
+  };
 
   const place = () => {
     const aspect = w / h;
     camera.aspect = aspect;
-    // Back the camera off on a tall viewport so the plot always fits across.
-    const fit = Math.max(1, 1.15 / aspect);
-    const d = (reach / Math.tan((camera.fov * Math.PI) / 360)) * 0.56 * fit;
+    const d = fit(params.pitch, aspect);
     const cp = Math.cos(params.pitch);
-    camera.position.set(Math.sin(params.yaw) * cp * d, Math.sin(params.pitch) * d, Math.cos(params.yaw) * cp * d);
-    camera.lookAt(0, -spec.height * 0.15, 0);
+    camera.position.set(
+      centreX + Math.sin(params.yaw) * cp * d,
+      Math.sin(params.pitch) * d,
+      Math.cos(params.yaw) * cp * d,
+    );
+    camera.lookAt(centreX, 0, 0);
     camera.updateProjectionMatrix();
   };
 

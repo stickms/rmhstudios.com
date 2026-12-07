@@ -1,6 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router';
 import SlaPage from '@/components/rmh-datacenter/SlaPage';
-import { legacyLinks } from '@/components/rmh-datacenter/legacy-links';
+import pageCss from '@/components/rmh-datacenter/pages/sla.css?url';
+// Ibarra Real Nova sets the form's headline and part titles: self-hosted for this page alone (app/fonts/dc-sla.css),
+// its upright Latin file preloaded because the headline is set in it.
+import pageFonts from '@/app/fonts/dc-sla.css?url';
+import ibarraLatin from '@/app/fonts/vendor/@fontsource-variable/ibarra-real-nova/files/ibarra-real-nova-latin-wght-normal.woff2?url';
+import { preloadFont } from '@/lib/fonts/self-hosted';
 import { buildMeta, buildCanonical } from '@/lib/seo';
 
 const PATH = '/rmh-datacenter/sla';
@@ -11,7 +16,12 @@ const DESC =
 export const Route = createFileRoute('/rmh-datacenter/sla')({
   head: () => ({
     meta: buildMeta({ title: TITLE, description: DESC, path: PATH }),
-    links: [...legacyLinks(), buildCanonical(PATH)],
+    links: [
+      { rel: 'stylesheet', href: pageFonts },
+      preloadFont(ibarraLatin),
+      { rel: 'stylesheet', href: pageCss },
+      buildCanonical(PATH),
+    ],
   }),
   component: SlaPage,
 });

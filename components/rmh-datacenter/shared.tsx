@@ -9,7 +9,6 @@ import type { DcTo } from './chrome';
 import { Busbar, FrameCorners } from './ornament';
 import { Draw } from './motion/Draw';
 import { Rise } from './motion/Rise';
-import { Counter } from './motion/Counter';
 
 export { DcLink } from './chrome';
 export type { DcStaticTo, DcTo } from './chrome';
@@ -73,48 +72,6 @@ export function LedgerRow({ term, children }: { term: string; children: ReactNod
       <dt>{term}</dt>
       <dd>{children}</dd>
     </div>
-  );
-}
-
-/**
- * A figure in a cartouche. `tone="load"` glazes it amber: the site's one semantic use of colour, kept from the old
- * section — anything reporting POWER or HEAT is amber, anything reporting HEALTH is gilt, so "148 MW" and "1.12 PUE"
- * read as different kinds of number before either label does. `count` ticks a plain number up on enter.
- */
-export function Cartouche({
-  label,
-  value,
-  note,
-  tone = 'health',
-  count,
-}: {
-  label: string;
-  value: string;
-  note: string;
-  tone?: 'health' | 'load';
-  count?: { value: number; decimals?: number; prefix?: string; suffix?: string };
-}) {
-  return (
-    <li className={`dc-cartouche${tone === 'load' ? ' is-load' : ''}`}>
-      <span className="dc-cartouche-label">{label}</span>
-      <span className="dc-cartouche-value">
-        {count ? (
-          <Counter value={count.value} decimals={count.decimals} prefix={count.prefix} suffix={count.suffix} />
-        ) : (
-          value
-        )}
-      </span>
-      <span className="dc-cartouche-note">{note}</span>
-    </li>
-  );
-}
-
-/** A row of cartouches. */
-export function Cartouches({ children }: { children: ReactNode }) {
-  return (
-    <Rise as="ul" stagger className="dc-cartouches">
-      {children}
-    </Rise>
   );
 }
 

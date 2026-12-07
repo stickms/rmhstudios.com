@@ -197,7 +197,7 @@ const GROUPS: Group[] = [
   {
     out: 'app/fonts/rmh-datacenter.css',
     usedBy:
-      'the RMH Datacenter pages that still wear the older cathedral skin (network, cooling, platform, SLA, sustainability, tour, contact: Cormorant, upright and italic, with Cormorant SC for its small capitals; the Cormorant Latin file is preloaded). Their route head() links it; the last chunk of the redesign deletes it',
+      'the RMH Datacenter pages that still wear the older cathedral skin (tour, contact: Cormorant, upright and italic, with Cormorant SC for its small capitals; the Cormorant Latin file is preloaded). Their route head() links it; the last chunk of the redesign deletes it',
     sources: [
       { pkg: '@fontsource-variable/cormorant', css: ['wght.css', 'wght-italic.css'], family: 'Cormorant' },
       { pkg: '@fontsource/cormorant-sc', css: ['500.css', '700.css'], family: 'Cormorant SC' },
@@ -233,6 +233,36 @@ const GROUPS: Group[] = [
     sources: [
       { pkg: '@fontsource-variable/big-shoulders-display', css: ['wght.css'], family: 'Big Shoulders Display' },
     ],
+  },
+  {
+    out: 'app/fonts/dc-sla.css',
+    usedBy:
+      'app/routes/rmh-datacenter/sla.tsx (Ibarra Real Nova, upright and italic: the part titles and the headline of the triplicate form; the upright Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/ibarra-real-nova', css: ['wght.css', 'wght-italic.css'], family: 'Ibarra Real Nova' }],
+  },
+  {
+    out: 'app/fonts/dc-network.css',
+    usedBy:
+      'app/routes/rmh-datacenter/network.tsx (Instrument Sans, width axis: the station names and the trip planner of the transit diagram; its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/instrument-sans', css: ['wdth.css'], family: 'Instrument Sans' }],
+  },
+  {
+    out: 'app/fonts/dc-platform.css',
+    usedBy:
+      'app/routes/rmh-datacenter/platform.tsx (Geologica: the product names of the slab stack; its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/geologica', css: ['wght.css'], family: 'Geologica' }],
+  },
+  {
+    out: 'app/fonts/dc-sustainability.css',
+    usedBy:
+      'app/routes/rmh-datacenter/sustainability.tsx (Young Serif: the chapter heads and pull-quotes of the long-read; its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource/young-serif', css: ['400.css'], family: 'Young Serif' }],
+  },
+  {
+    out: 'app/fonts/dc-cooling.css',
+    usedBy:
+      'app/routes/rmh-datacenter/cooling.tsx (Martian Mono, width and weight axes: the thermal camera’s on-screen display; its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/martian-mono', css: ['wdth.css'], family: 'Martian Mono' }],
   },
   {
     out: 'app/fonts/rmh-research.css',

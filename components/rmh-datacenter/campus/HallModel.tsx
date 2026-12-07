@@ -85,6 +85,27 @@ export function HallModel({ c, accent, label }: { c: Campus; accent: string; lab
     [live, c.hall, view],
   );
 
+  // The hull's own viewBox ends at the hull; the fibre entries run 40 m beyond it, so the box grows to hold them.
+  const box = useMemo(() => {
+    if (!wf) return null;
+    const [, , vw, vh] = wf.viewBox.split(' ').map(Number) as [number, number, number, number];
+    let x0 = 0;
+    let y0 = 0;
+    let x1 = vw;
+    let y1 = vh;
+    const y = -c.hall.height / 2;
+    for (let i = 0; i < c.carriers; i++) {
+      const u = c.carriers === 1 ? 0 : i / (c.carriers - 1) - 0.5;
+      const [px, py] = wf.project(-c.hall.length / 2 - 40, y, u * (c.hall.width + 46));
+      x0 = Math.min(x0, px);
+      x1 = Math.max(x1, px);
+      y0 = Math.min(y0, py);
+      y1 = Math.max(y1, py);
+    }
+    const m = 14;
+    return `${(x0 - m).toFixed(1)} ${(y0 - m).toFixed(1)} ${(x1 - x0 + 2 * m).toFixed(1)} ${(y1 - y0 + 2 * m).toFixed(1)}`;
+  }, [wf, c]);
+
   return (
     <figure className="cm-model" data-live={live ? 'true' : 'false'}>
       <div
@@ -102,7 +123,7 @@ export function HallModel({ c, accent, label }: { c: Campus; accent: string; lab
         onKeyDown={onKey}
       >
         {wf && (
-          <svg className="cm-svg" viewBox={wf.viewBox} aria-hidden="true">
+          <svg className="cm-svg" viewBox={box ?? wf.viewBox} aria-hidden="true">
             {wf.wires.map((w, i) => (
               <polyline
                 key={i}

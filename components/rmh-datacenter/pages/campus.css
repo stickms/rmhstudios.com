@@ -74,7 +74,7 @@
   inset: 0;
   inline-size: 100%;
   block-size: 100%;
-  padding: 4%;
+  padding: 2%;
 }
 .cm-wire {
   stroke: #a7b8b9;
@@ -235,26 +235,95 @@
 .cm-spec dd {
   margin: 0;
 }
-.cm-meter {
-  display: grid;
-  gap: 6px;
+.cm-rc,
+.cm-rs {
+  margin: 14px 0 0;
 }
-.cm-meter-row {
-  display: flex;
-  justify-content: space-between;
-  font-size: 14px;
+.cm-rc figcaption,
+.cm-rs figcaption {
+  margin-block-start: 6px;
+  font-size: 13px;
+  color: var(--dcp-muted);
 }
-.cm-meter-track {
-  block-size: 10px;
-  background: #2d4048;
-}
-.cm-meter-track span {
+.cm-rc-svg {
   display: block;
-  block-size: 100%;
-  background: var(--dcp-accent);
+  inline-size: 100%;
+  max-inline-size: 430px;
+  block-size: auto;
 }
-.cm-meter[data-flag='true'] .cm-meter-track span {
-  background: repeating-linear-gradient(135deg, var(--dcp-accent) 0 3px, transparent 3px 6px);
+.cm-rc-box {
+  fill: none;
+  stroke: var(--dcp-muted);
+  stroke-width: 1;
+}
+.cm-rc-short {
+  fill: none;
+  stroke: var(--dcp-bg);
+  stroke-width: 2;
+  stroke-dasharray: 2 2;
+}
+.cm-rc-fill {
+  fill: var(--dcp-accent);
+}
+.cm-rc-n {
+  color: var(--dcp-text);
+}
+.cm-ren {
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  align-items: end;
+  gap: 12px;
+}
+.cm-leaf {
+  order: -1;
+  inline-size: 32px;
+  block-size: 32px;
+  margin-block-end: 22px;
+  fill: none;
+  stroke: var(--dcp-accent);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cm-rs-svg {
+  display: block;
+  inline-size: 100%;
+  max-inline-size: 430px;
+  block-size: auto;
+  overflow: visible;
+}
+.cm-rs-bar {
+  fill: none;
+  stroke: var(--dcp-muted);
+  stroke-width: 1;
+}
+.cm-rs-fill {
+  fill: var(--dcp-accent);
+}
+.cm-rs-hatch {
+  stroke: var(--dcp-muted);
+  stroke-width: 1.2;
+}
+.cm-rs-tick {
+  stroke: var(--dcp-muted);
+  stroke-width: 1;
+  fill: none;
+}
+.cm-rs-mark {
+  stroke: var(--dcp-text);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 2;
+}
+.cm-rs-ptr {
+  fill: var(--dcp-text);
+}
+.cm-rs-v {
+  fill: var(--dcp-text);
+  font: 600 13px var(--cm-mono);
+}
+.cm-rs-n {
+  fill: var(--dcp-muted);
+  font: 500 10px var(--cm-mono);
 }
 .cm-grid-badge {
   display: inline-block;
@@ -284,7 +353,7 @@
 }
 .cm-cool {
   display: grid;
-  grid-template-columns: 160px minmax(0, 1fr);
+  grid-template-columns: 200px minmax(0, 1fr);
   gap: 20px;
   align-items: center;
 }
@@ -294,9 +363,49 @@
   }
 }
 .cm-motif {
-  inline-size: 160px;
+  inline-size: 200px;
   block-size: 160px;
   color: var(--dcp-accent);
+  overflow: visible;
+  fill: none;
+}
+.cm-motif .m-s {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cm-motif .m-f {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cm-motif .m-r {
+  stroke: var(--dcp-muted);
+  stroke-dasharray: 5 3;
+}
+.cm-motif .m-t {
+  fill: var(--dcp-muted);
+  stroke: none;
+  font: 500 9.5px var(--cm-mono);
+  letter-spacing: 0.06em;
+}
+.cm-motif .m-t-s {
+  fill: currentColor;
+}
+.cm-motif .m-cm-dim,
+.cm-motif .cm-m-dim path {
+  fill: none;
+  stroke: var(--dcp-muted);
+  stroke-width: 1;
+}
+.cm-motif .cm-m-dim text {
+  fill: var(--dcp-muted);
+  font: 500 9.5px var(--cm-mono);
+  letter-spacing: 0.06em;
 }
 .cm-cool-name {
   margin: 0 0 6px;

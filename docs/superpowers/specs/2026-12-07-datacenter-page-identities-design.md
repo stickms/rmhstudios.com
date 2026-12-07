@@ -664,3 +664,64 @@ per-route lazy CSS and fonts, `/rmh-datacenter`, `/rmh-datacenter/facilities`, t
 - **Measurement.** The Awwwards MCP's search and detail tools ran for chunk 1 (references above); its live-page tools (motion DNA,
   `audit_url`, `analyze_accessibility`) need a Playwright install the machine does not have, so they could not run; frame times and
   long tasks were measured with the browser's own Performance Observer (see the pull request).
+
+## 8. As built: chunk 2 (SLA, Network, Platform, Sustainability, Cooling; 2026-12-07)
+
+References (SR1), found with the Awwwards MCP's search tools through its command-line client (`search_sites` on
+data-visualisation, transit map, configurator and editorial tags; the in-session server timed out and one result page
+returned a 503). Ideas and measurements only; no code, asset, copy or colour was taken.
+
+- [Vargov "Generative 3D-Configurator", https://vargov.design]: took the idea of a configurator where one control
+  rebuilds a whole object and the readout rewrites itself in words, not a spec table. Used for Platform's "stop caring
+  at layer N" slider and its "you own X layers, we own N" sentence. Left its models, motion and palette.
+- [AP Transit, NYC Subway Map, https://aptransit.co]: took the way a transit diagram labels a line at both ends with a
+  letter in a disc, and how a selected route is drawn over the others (case, then centre line). Used for Network's trunk
+  tags and route overlay. Left its geography, colours and typography.
+- [Market Map, https://marketmap.one]: took the density rule for data pages, a figure beside every mark and no legend
+  that must be decoded before the number is read. Used for Sustainability's waffle and water rail.
+- [SavoirFaire, https://www.savoirfaire.nyc/, Site of the Day]: took the long-read rhythm of one large figure, a short
+  line and then the evidence. Used for Sustainability's opening 0%. Left its imagery and type.
+- [Qualitative colour: ColorBrewer Dark2, shelf, Apache-2.0]: the hue family of Network's five lines.
+- [Thermal camera on-screen displays and the "iron" palette used by FLIR-type imagers, standards of practice]: took the
+  five-stop violet to white-hot ramp, the spot meter and isotherm bar. Cooling is drawn from the project's own model.
+- [Carbonless multi-part business forms, 1970s office supply catalogues, physical object]: took the stacked offset
+  sheets and the perforated stub. SLA's grain is an original `feTurbulence` filter.
+
+Decisions that changed from the plan above:
+
+- **Faces.** SLA is set in Ibarra Real Nova (not Instrument Serif), Platform in Geologica (not Bricolage Grotesque),
+  Network in Instrument Sans, Sustainability in Young Serif, Cooling in Martian Mono. The programme's display-face
+  de-duplication across sites moved the first two; each is self-hosted, loaded by its route only, Latin preloaded, with
+  its OFL text beside it.
+- **SLA.** The calculator is a perforated stub below the form: minutes down (number input and 0 to 240 slider) and a
+  days select. The month is a canvas of 240 columns, 2 px a minute, with a 24 by 6 loupe at the top-left, so one minute
+  is visible and the whole month is too; blotted minutes are the red ones. Availability, the credit tier and the dots
+  blotted are printed as text beside it.
+- **Network.** Six stations on five trunk lines. The five trunks are the minimum spanning tree of the 15 round-trip
+  times (Dublin-Frankfurt 21, Ashburn-Hillsboro 61, Ashburn-Dublin 68, Ashburn-Sao Paulo 118, Frankfurt-Singapore 162),
+  computed by `trunks()` in `lib/datacenter/network-route.ts`, so the diagram is the data and not a drawing of it.
+  `bestRoute()` runs Dijkstra over the same pairs and finds that Dublin to Singapore is quicker through Frankfurt (183
+  ms) than direct (186 ms); the planner says so and flags the pair "by relay". The page ships two layouts of the same
+  diagram (wide and tall) because six labelled stations do not fit one 390 px composition; CSS shows one. The full
+  matrix remains a table in a collapsed `details`. The coastline is Natural Earth through world-atlas, reduced by
+  `scripts/gen-network-land.ts` to a 25 KB path.
+- **Platform.** The slider means "the layer you stop caring at": layers above it are yours, layers below are ours, and
+  the slab stack and the readout both follow it. Picking a slab (or opening a `#hash`) opens that datasheet; the other
+  four stay in the page, `hidden`. The 3D is CSS only (five divs).
+- **Sustainability.** Four charts, each drawn twice: inline under its chapter, and in a sticky panel that swaps with the
+  chapter, shown only on a wide screen with motion allowed. Narrow, reduced-motion and script-less readers get the
+  inline copy, so all four are always visible in order. The waffle cells fill as the chart scrolls into view with a CSS
+  scroll-driven animation where supported and are simply present elsewhere.
+- **Cooling.** The camera is one raw WebGL2 triangle and a 12 by 6 R8 texture (about 150 lines, `webgl-noise` simplex
+  noise, MIT, notice in the file). The shimmer runs for five seconds after a change and then the loop stops; it also
+  stops off screen and in a hidden tab; reduced motion gets a single still frame per change. A 72-cell `role="grid"`
+  with roving tabindex and arrow keys sits over it and prints every figure on a dark plate. Below 700 px the hall is
+  transposed to 6 columns by 12 rows and the shader is told, so the camera fills a phone. Without WebGL or on a low-end
+  device the same grid is painted by the same palette in plain CSS (`lib/datacenter/iron.ts`, shared with the shader and
+  held to it by a test), so only the shimmer is missing.
+- **Retired with this chunk.** The cathedral picture generator (`lib/datacenter/pictures.ts`,
+  `scripts/gen-datacenter-pictures.ts` and its test), `nave-stone.svg` and `nave-glass.svg`, `lancet.ts`,
+  `motion/Counter.tsx`, the rose, organ, arch-head, glyph and cartouche ornament and its CSS, and every `legacy.css`
+  rule whose class no component uses any more. `ornament.tsx` keeps only the frame corners and the busbar, `shared.tsx`
+  and `motion/` stay for Tour and Contact (chunk 3).
+- **Measurement.** See the pull request for `audit_url` and `analyze_accessibility` on Cooling and Network.

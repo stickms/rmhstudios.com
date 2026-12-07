@@ -112,18 +112,27 @@ describe('server-rendered pages', () => {
     expect(html).toMatch(/href="\/rmh-datacenter\/contact\?intent=Sustainability(%20| |\+)reporting"/);
   });
 
-  it('platform: renders every product chapel with its anchor', async () => {
+  it('platform: five datasheets in the page, one open, five tabs, the stack of layers', async () => {
     const html = await render('../PlatformPage');
     for (const id of ['colocation', 'bare-metal', 'accelerated', 'storage', 'resilience']) {
       expect(html).toContain(`id="${id}"`);
     }
+    const sheets = html.match(/<section[^>]*class="pf-sheet"[^>]*>/g) ?? [];
+    expect(sheets.length).toBe(5);
+    expect(sheets.filter((x) => /\shidden=""/.test(x)).length).toBe(4);
+    expect((html.match(/aria-pressed/g) ?? []).length).toBeGreaterThanOrEqual(5);
+    expect(html).toMatch(/role="status"/);
+    expect(html).toMatch(/href="\/rmh-datacenter\/sla"/);
   });
 
-  it('network: renders the full latency matrix', async () => {
+  it('network: five stations, the planner, and the full matrix kept in the collapsed table', async () => {
     const html = await render('../NetworkPage');
     expect(text(html)).toContain('214');
     expect(text(html)).toContain('328');
-    expect(html).toMatch(/aria-pressed/);
+    expect(html).toMatch(/<details/);
+    expect(html).toMatch(/role="button"[^>]*aria-pressed|aria-pressed[^>]*role="button"/);
+    expect(html).toMatch(/role="status"/);
+    expect(html).toMatch(/href="\/rmh-datacenter\/contact\?intent=Peering"/);
   });
 
   it('power, cooling, sustainability, SLA and tour render their headings', async () => {
@@ -134,16 +143,34 @@ describe('server-rendered pages', () => {
     }
   });
 
-  it('cooling: prints every pane figure so colour never carries the reading alone', async () => {
+  it('cooling: a grid of 72 racks that prints every inlet figure, painted without script', async () => {
     const html = await render('../CoolingPage');
-    expect(html).toContain('role="table"');
-    expect((html.match(/role="cell"/g) ?? []).length).toBeGreaterThanOrEqual(72);
+    expect(html).toContain('role="grid"');
+    expect((html.match(/role="gridcell"/g) ?? []).length).toBe(72);
+    // Roving tabindex: exactly one rack is in the tab order.
+    expect((html.match(/role="gridcell" tabindex="0"/g) ?? []).length).toBe(1);
+    expect((html.match(/class="co-fig"/g) ?? []).length).toBe(72);
+    // The server HTML is the fallback paint: every rack carries its iron colour.
+    expect((html.match(/--iron:rgb\(/g) ?? []).length).toBe(72);
+    expect((html.match(/aria-pressed/g) ?? []).length).toBe(3);
+    expect(html).toMatch(/href="\/rmh-datacenter\/contact\?intent=Accelerated(%20| |\+)compute"/);
+    for (const c of CAMPUSES) expect(html).toContain(`href="/rmh-datacenter/facilities/${c.id}"`);
   });
 
-  it('SLA: the calculator renders a native, labelled input', async () => {
+  it('sustainability: one waffle cell per contracted megawatt, São Paulo at 0%, every campus sourced', async () => {
+    const html = await render('../SustainabilityPage');
+    // Each chart is rendered inline and in the panel, so the cells appear twice.
+    expect((html.match(/class="su-cell"/g) ?? []).length).toBeGreaterThanOrEqual(TOTAL_MW);
+    expect(text(html)).toContain('0%');
+    for (const c of CAMPUSES) expect(html).toContain(`href="/rmh-datacenter/facilities/${c.id}"`);
+  });
+
+  it('SLA: the calculator renders a native, labelled input and its form', async () => {
     const html = await render('../SlaPage');
     expect(html).toMatch(/<input[^>]+type="number"/);
+    expect(html).toMatch(/<input[^>]+type="range"/);
     expect(html).toMatch(/<label[^>]+for=/);
+    expect(html).toMatch(/<canvas[^>]+role="img"/);
   });
 
   it('contact: preselects the desk from the intent', async () => {

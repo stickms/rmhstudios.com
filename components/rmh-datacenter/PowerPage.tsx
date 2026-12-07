@@ -22,151 +22,11 @@ import {
   TOTAL_HEAT_EXPORT_GWH,
 } from '@/lib/datacenter/campuses';
 import { DcLink } from './chrome';
+import { Segment, type Feed, type DrawingLabels } from './PowerDrawing';
 import { useCampusNames } from './useCampusNames';
-
-type Feed = 'live' | 'lost' | 'gen';
 
 /** Stated delay before the generator takes the load. */
 const GEN_DELAY_MS = 2400;
-
-const A = 110;
-const B = 270;
-
-/** An open or closed breaker symbol centred on a path. */
-function Breaker({ x, y, open }: { x: number; y: number; open?: boolean }) {
-  return (
-    <g className="pw-sym">
-      <rect x={x - 12} y={y - 12} width="24" height="24" />
-      {open ? (
-        <path d={`M${x - 8} ${y + 8}L${x + 8} ${y - 8}`} />
-      ) : (
-        <path d={`M${x - 8} ${y - 8}L${x + 8} ${y + 8}M${x - 8} ${y + 8}L${x + 8} ${y - 8}`} />
-      )}
-    </g>
-  );
-}
-
-function Transformer({ x, y }: { x: number; y: number }) {
-  return (
-    <g className="pw-sym">
-      <circle cx={x - 10} cy={y} r="16" />
-      <circle cx={x + 10} cy={y} r="16" />
-    </g>
-  );
-}
-
-function Segment({
-  i,
-  feed,
-  labels,
-}: {
-  i: number;
-  feed: Feed;
-  labels: { dead: string; hold: string; gen: string; live: string; open: string };
-}) {
-  const aDead = feed === 'lost' || (feed === 'gen' && i <= 1);
-  const aOnGen = feed === 'gen' && i >= 2;
-  return (
-    <div className="pw-draw">
-      {/* the two paths cross every boundary at the same height; they run beneath every station's symbols */}
-      <svg className="pw-svg pw-rails" viewBox="0 0 700 380" aria-hidden="true">
-        <path
-          className="pw-line pw-a"
-          data-dead={aDead ? 'true' : undefined}
-          data-gen={aOnGen ? 'true' : undefined}
-          d={`M-1400 ${A}H2100`}
-        />
-        <path className="pw-line pw-b" d={`M-1400 ${B}H2100`} />
-      </svg>
-      <svg className="pw-svg pw-syms" viewBox="0 0 700 380" aria-hidden="true">
-        <text className="pw-tag" x="12" y={A - 18}>
-          A
-        </text>
-        <text className="pw-tag" x="12" y={B - 18}>
-          B
-        </text>
-        {i === 0 && (
-          <g>
-            <Breaker x={190} y={A} open={aDead} />
-            <Breaker x={190} y={B} />
-            <Transformer x={430} y={A} />
-            <Transformer x={430} y={B} />
-            <text className="pw-flag" x="190" y={A + 40} textAnchor="middle">
-              {aDead ? labels.dead : labels.live}
-            </text>
-            {aDead && (
-              <text className="pw-flag" x="190" y={A + 58} textAnchor="middle">
-                {labels.open}
-              </text>
-            )}
-          </g>
-        )}
-        {i === 1 && (
-          <g>
-            {[A, B].map((y, k) => (
-              <g key={y} className="pw-sym">
-                <rect x="250" y={y - 30} width="200" height="60" />
-                <text className="pw-sym-t" x="350" y={y + 6} textAnchor="middle">
-                  UPS
-                </text>
-                <path d={`M270 ${y + 18}h20M280 ${y + 12}v12`} />
-                <path d={`M416 ${y + 14}q6-12 12 0t12 0`} />
-                <text className="pw-flag" x="350" y={y + 52} textAnchor="middle">
-                  {k === 0 && feed === 'lost' ? labels.hold : '8:00'}
-                </text>
-              </g>
-            ))}
-          </g>
-        )}
-        {i === 2 && (
-          <g>
-            {[A, B].map((y, k) => {
-              const gy = k === 0 ? y - 68 : y + 68;
-              return (
-                <g key={y} className="pw-sym">
-                  <circle cx="230" cy={gy} r="28" />
-                  <text className="pw-sym-t" x="230" y={gy + 7} textAnchor="middle">
-                    G
-                  </text>
-                  <path d={`M258 ${gy}H450V${k === 0 ? y - 28 : y + 28}`} />
-                  <rect x="400" y={y - 28} width="100" height="56" />
-                  <text className="pw-sym-t" x="450" y={y + 6} textAnchor="middle">
-                    ATS
-                  </text>
-                </g>
-              );
-            })}
-            <text className="pw-flag" x="330" y={A - 52} textAnchor="middle">
-              {aOnGen ? labels.gen : aDead ? '10 s' : labels.live}
-            </text>
-          </g>
-        )}
-        {i === 3 && (
-          <g>
-            <path className="pw-bus" d={`M60 ${A}H300M60 ${B}H300`} />
-            {[A, B].map((y) => (
-              <g key={y} className="pw-sym">
-                <rect x="320" y={y - 24} width="90" height="48" />
-                <text className="pw-sym-t" x="365" y={y + 6} textAnchor="middle">
-                  PDU
-                </text>
-              </g>
-            ))}
-            <g className="pw-sym pw-cab">
-              <rect x="540" y="24" width="90" height="316" />
-              {Array.from({ length: 10 }, (_, k) => (
-                <rect key={k} className="pw-u" x="550" y={36 + k * 30} width="70" height="18" />
-              ))}
-            </g>
-            <text className="pw-flag" x="585" y="364" textAnchor="middle">
-              {labels.live}
-            </text>
-          </g>
-        )}
-      </svg>
-    </div>
-  );
-}
 
 export default function PowerPage() {
   const { t } = useTranslation('c-rmh-datacenter');
@@ -215,7 +75,20 @@ export default function PowerPage() {
     },
   ];
 
-  const labels = {
+  const labels: DrawingLabels = {
+    titleBlock: t('pow-tb-title', { defaultValue: 'MAIN POWER TRAIN, ONE-LINE' }),
+    sheet: t('pow-tb-sheet', { defaultValue: 'SHEET' }),
+    scale: t('pow-tb-scale', { defaultValue: 'SCALE' }),
+    scaleValue: t('pow-tb-scale-v', { defaultValue: 'NONE' }),
+    rev: t('pow-tb-rev', { defaultValue: 'REV' }),
+    of: '',
+    genStart: t('pow-svg-gen-start', { defaultValue: 'STARTING' }),
+    genReady: t('pow-svg-gen-ready', { defaultValue: 'READY' }),
+    upsFull: t('pow-svg-ups-full', { defaultValue: 'CHARGED 8:00' }),
+    cabinet: t('pow-svg-cab', { defaultValue: 'CABINET, 40 kW' }),
+    ats: t('pow-svg-ats', { defaultValue: 'ATS' }),
+    busA: t('pow-svg-bus-a', { defaultValue: 'BUSWAY A' }),
+    busB: t('pow-svg-bus-b', { defaultValue: 'BUSWAY B' }),
     dead: t('pow-svg-dead', { defaultValue: 'A FEED: DEAD' }),
     live: t('pow-svg-live', { defaultValue: 'LIVE' }),
     open: t('pow-svg-open', { defaultValue: 'BREAKER OPEN' }),
@@ -246,6 +119,8 @@ export default function PowerPage() {
     const measure = () => {
       const travel = Math.max(0, tr.scrollWidth - tr.parentElement!.clientWidth);
       sc.style.setProperty('--pw-h', `${travel + window.innerHeight}px`);
+      const v = tr.parentElement!.clientHeight;
+      if (v) sc.style.setProperty('--pw-stage-js', `${Math.max(380, v)}px`);
       read();
     };
     const read = () => {
@@ -253,7 +128,7 @@ export default function PowerPage() {
       const r = sc.getBoundingClientRect();
       const travel = Math.max(1, tr.scrollWidth - tr.parentElement!.clientWidth);
       const p = Math.max(0, Math.min(1, -r.top / Math.max(1, r.height - window.innerHeight)));
-      const dir = getComputedStyle(document.documentElement).direction === 'rtl' ? 1 : -1;
+      const dir = -1; // the drawing is a technical sheet and runs left to right in every language
       sc.style.setProperty('--pw-x', `${dir * p * travel}px`);
       sc.style.setProperty('--pw-p', p.toFixed(4));
     };
@@ -293,16 +168,16 @@ export default function PowerPage() {
     <div className="pw-page">
       <div className="pw-hazard" aria-hidden="true" />
       <header className="pw-intro">
-        <h1 className="pw-h1">{t('pow-title', { defaultValue: 'Power & cooling' })}</h1>
+        <h1 className="pw-h1">{t('pow-title-power', { defaultValue: 'Power' })}</h1>
         <p className="pw-deck">
           {t('pow-description', {
             defaultValue: 'Where the watts go, published per campus with the worst one included.',
           })}
         </p>
         <p className="pw-lede">
-          {t('pow-lede', {
+          {t('pow-lede-power', {
             defaultValue:
-              'Two utility feeds, two UPS trains, two generator plants and a cooling loop designed to survive losing half of itself. Everything below is a trailing twelve-month figure, which means it includes the heat waves.',
+              'Two utility feeds, two UPS trains, two generator plants and two paths to every cabinet, either of which can fail on its own. Everything below is a trailing twelve-month figure, which means it includes the heat waves.',
           })}
         </p>
       </header>
@@ -355,10 +230,12 @@ export default function PowerPage() {
               <div ref={track} className="pw-track">
                 {stations.map((s, i) => (
                   <article key={s.id} id={s.id} className="pw-station" style={{ '--pw-i': i } as CSSProperties}>
-                    <p className="pw-n">{String(i + 1).padStart(2, '0')}</p>
-                    <h3 className="pw-title">{s.label}</h3>
-                    <p className="pw-note">{s.body}</p>
-                    <Segment i={i} feed={feed} labels={labels} />
+                    <div className="pw-draw">
+                      <Segment i={i} feed={feed} l={labels} />
+                      <p className="pw-n">{String(i + 1).padStart(2, '0')}</p>
+                      <h3 className="pw-title">{s.label}</h3>
+                      <p className="pw-note">{s.body}</p>
+                    </div>
                   </article>
                 ))}
               </div>
