@@ -207,8 +207,9 @@
   inset: 0;
   margin: 0;
   z-index: 0;
-  /* The carriage fades as the car arrives: 0.38 to 0 over the first 60% of the scroll. */
+  /* The carriage fades as the car arrives: 0.38 to 0 over the first 60% of the scroll. It carries no text. */
   opacity: calc(0.38 - 0.38 * var(--mp-p, 0));
+  pointer-events: none;
 }
 .rmhc-root .mp-ghost picture,
 .rmhc-root .mp-ghost img {
@@ -217,16 +218,6 @@
   block-size: 100%;
   object-fit: cover;
   mix-blend-mode: luminosity;
-}
-.rmhc-root .mp-ghost figcaption {
-  position: absolute;
-  inset-inline: 14px;
-  inset-block-end: 12px;
-  font-family: var(--mp-mono);
-  font-size: 11px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--pg-ink);
 }
 .rmhc-root .mp-stage {
   position: relative;
@@ -433,4 +424,37 @@
   .rmhc-root .mp-stage .rmhcar-stage {
     opacity: 1;
   }
+}
+
+/* ── the ancestor's picture, with its caption set beneath it on the field (never over the print) ── */
+.rmhc-root .mp-fig {
+  margin: 18px 0 0;
+  display: grid;
+  gap: 10px;
+  max-inline-size: 640px;
+}
+.rmhc-root .mp-fig img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  border: 1px solid var(--mp-rule);
+  filter: grayscale(1) contrast(1.08);
+  mix-blend-mode: multiply;
+}
+.rmhc-root .mp-fig figcaption {
+  font-family: var(--mp-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  color: var(--pg-ink);
+  max-inline-size: 60ch;
+  text-wrap: pretty;
+}
+/* The stage's own hint ("Drag to turn it") sits on a solid plate in the pane's ground, never on the print. */
+.rmhc-root .mp-stage .text-site-text-muted {
+  inline-size: fit-content;
+  padding: 6px 10px;
+  background: var(--pg-bg);
+  color: var(--pg-ink);
+  border: 1px solid var(--mp-rule);
 }

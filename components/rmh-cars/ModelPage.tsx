@@ -16,6 +16,7 @@ import { Elevation } from './Elevation';
 import { Turntable } from './Turntable';
 import { useModels } from './models';
 import { SAMPLE_TRIPS, tripLabel } from './trips';
+import { ANCESTOR, pictureCaption } from './ancestors';
 
 /** How each body's poster differs: the layout flag the stylesheet reads from `data-variant`. */
 export const POSTER_VARIANT: Record<ModelSlug, 'plain' | 'vertical' | 'narrow' | 'seats' | 'double'> = {
@@ -26,16 +27,6 @@ export const POSTER_VARIANT: Record<ModelSlug, 'plain' | 'vertical' | 'narrow' |
   xl: 'seats',
   bike: 'narrow',
   heli: 'vertical',
-};
-
-const ANCESTOR: Record<ModelSlug, { src: string; w: number; h: number }> = {
-  x: { src: '/images/rmh-cars/ancestor-x.jpg', w: 1200, h: 800 },
-  comfort: { src: '/images/rmh-cars/ancestor-comfort.jpg', w: 1200, h: 800 },
-  black: { src: '/images/rmh-cars/ancestor-black.jpg', w: 1200, h: 800 },
-  green: { src: '/images/rmh-cars/ancestor-green.jpg', w: 1200, h: 800 },
-  xl: { src: '/images/rmh-cars/ancestor-xl.jpg', w: 1200, h: 800 },
-  bike: { src: '/images/rmh-cars/ancestor-bike.jpg', w: 1092, h: 1400 },
-  heli: { src: '/images/rmh-cars/ancestor-heli.jpg', w: 880, h: 1100 },
 };
 
 /** "RMH-COMFORT" -> ["RMH", "COMFORT"]: the name is stacked at the hyphen. */
@@ -148,10 +139,9 @@ export function ModelPage({ slug }: { slug: ModelSlug }) {
         </header>
 
         <aside className="mp-pane" aria-label={t('mp-pane-label', { defaultValue: '{{name}} on the turntable', name: m.info.name })}>
-          <figure className="mp-ghost">
+          <div className="mp-ghost" aria-hidden="true">
             <img src={photo.src} alt="" width={photo.w} height={photo.h} loading="lazy" decoding="async" className="mp-ghost-img" suppressHydrationWarning />
-            <figcaption>{m.copy.ancestor}</figcaption>
-          </figure>
+          </div>
           <Turntable model={m} className="mp-stage" />
         </aside>
 
@@ -242,6 +232,10 @@ export function ModelPage({ slug }: { slug: ModelSlug }) {
               {m.copy.ancestor}
             </h2>
             <p className="mp-lede">{m.copy.ancestry}</p>
+            <figure className="mp-fig">
+              <img src={photo.src} alt="" width={photo.w} height={photo.h} loading="lazy" decoding="async" suppressHydrationWarning />
+              <figcaption>{pictureCaption(t, slug)}</figcaption>
+            </figure>
           </section>
 
           <nav className="mp-neighbours" aria-label={t('model-neighbours', { defaultValue: 'More of the showroom' })}>

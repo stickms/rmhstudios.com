@@ -1,10 +1,12 @@
 /**
- * The Mews' front page: a yard wall at dusk. Seven coach-house doors stand in a row along it, the pointer is the
- * lantern, and vertical scroll walks the wall sideways (pinned, wide screens only). The opening panel, the two
- * houses, the seven doors, the tariff plaque, the three promises and the closing line are all on the one wall; below
- * 900px, or when motion is reduced, it is a plain vertical list with the wall fully lit.
+ * The Mews' front page: the wall of the coach-houses at night. The first screen is the wall itself: a sign-writer's
+ * fascia board with the name painted on it, a gas lantern, and seven boarded doors in a row, each as wide as the body
+ * stood behind it (true relative scale: the bicycle's door is a third of the helicopter's). The pointer is a second
+ * lantern: the door it lights swings open on its body, drawn in its livery. One quiet action sits in the plinth.
  *
- * The page is complete server HTML: scripts add the travel and the lamp, nothing else.
+ * Wide, with motion allowed, the wall is pinned and scroll walks it sideways (`useWall`). Narrower, or under reduced
+ * motion, it is a strip you swipe or tab along, every door open and every body lit. Below the wall the rest of the
+ * Mews is plain text. The page is complete server HTML; scripts add the travel, the lamp and the doors' swing.
  */
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -13,10 +15,42 @@ import { RIDE_REPORT_WINDOW_DAYS } from '@/lib/rideshare/report-window';
 import { formatMetres } from '@/lib/rmh-cars/specs';
 import { useWall } from './motion/useWall';
 import { CarsLink, Cta } from './shared';
-import { CoachSilhouette } from './CoachSilhouette';
+import { Coachwork, coachworkBox } from './Coachwork';
 import { useModels } from './models';
 
-const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'] as const;
+/** Metres of wall either side of a body: a door is as wide as the body (or its rotor) plus this. */
+const DOOR_MARGIN = 1.5;
+/** A door stands this many metres high, whatever stands behind it. */
+const DOOR_HEIGHT = 4;
+
+const STRAPS = ['18%', '50%', '82%'] as const;
+
+function Leaf({ side, number }: { side: 'a' | 'b'; number?: number }) {
+  return (
+    <span className={`mh-leaf mh-leaf-${side}`}>
+      {STRAPS.map((y) => (
+        <span key={y} className="mh-strap" style={{ insetBlockStart: y }} />
+      ))}
+      {number ? <span className="mh-painted">{number}</span> : <span className="mh-ring" />}
+    </span>
+  );
+}
+
+/** An iron gas lantern on a wall bracket, drawn in line. */
+function Lantern() {
+  return (
+    <svg className="mh-lantern" viewBox="0 0 64 96" aria-hidden="true" focusable="false">
+      <path d="M2 6H34Q52 6 52 22V28" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+      <path d="M2 14Q20 14 34 6" fill="none" stroke="currentColor" strokeWidth="2" />
+      <circle cx="52" cy="30" r="3" fill="currentColor" />
+      <path d="M40 34H64L60 42H44Z" fill="currentColor" />
+      <path d="M44 42H60L63 80H41Z" className="mh-lantern-glass" stroke="currentColor" strokeWidth="2.5" />
+      <path d="M52 48C48 56 49 64 52 70C55 64 56 56 52 48Z" className="mh-lantern-flame" />
+      <path d="M41 80H63L60 88H44Z" fill="currentColor" />
+      <path d="M52 42V80M46 42L44 80M58 42L60 80" stroke="currentColor" strokeWidth="1.2" fill="none" />
+    </svg>
+  );
+}
 
 export function HomePage() {
   const { t } = useTranslation('c-rmh-cars');
@@ -33,32 +67,75 @@ export function HomePage() {
       <div ref={wall} className="mh-wall">
         <div className="mh-brick mh-brick-dim" aria-hidden="true" />
         <div className="mh-brick mh-brick-lit" aria-hidden="true" />
-        <div className="mh-track">
-          <header className="mh-panel mh-open">
-            <p className="mh-kicker">{t('home-kicker', { defaultValue: 'The Royal Mews of RMH Studios' })}</p>
-            <h1 className="mh-title">{t('brand-name', { defaultValue: 'RMH Cars' })}</h1>
-            <p className="mh-tagline">
-              {t('home-tagline', { defaultValue: 'Seven coachbuilt bodies, and the rideshare that sends them to your door.' })}
-            </p>
-            <p className="mh-line">
-              {t('home-line-wall', {
-                defaultValue: 'Choose a carriage, see its fare before you book, and be collected. Walk the wall to meet them.',
-              })}
-            </p>
-            <div className="mh-actions">
-              <Cta to="/rmh-cars/ride">{t('cta-ride', { defaultValue: 'Request a ride' })}</Cta>
-              <Cta to="/rmh-cars/models" variant="line">
-                {t('cta-showroom', { defaultValue: 'Tour the showroom' })}
-              </Cta>
-            </div>
-          </header>
 
-          <section className="mh-panel mh-houses" aria-labelledby="mh-houses-h">
+        <header className="mh-fascia">
+          <p className="mh-fascia-kicker">{t('home-kicker', { defaultValue: 'The Royal Mews of RMH Studios' })}</p>
+          <h1 className="mh-fascia-name">{t('brand-name', { defaultValue: 'RMH Cars' })}</h1>
+          <p className="mh-fascia-tag">
+            {t('home-tagline', { defaultValue: 'Seven coachbuilt bodies, and the rideshare that sends them to your door.' })}
+          </p>
+          <Lantern />
+        </header>
+
+        <section className="mh-stage" aria-labelledby="mh-doors-h">
+          <h2 className="mh-sr" id="mh-doors-h">
+            {t('home-doors-title', { defaultValue: 'The seven doors of the yard' })}
+          </h2>
+          <ol className="mh-doors">
+            {models.map((m, i) => {
+              const box = coachworkBox(m.body);
+              const width = box.width + DOOR_MARGIN;
+              return (
+                <li key={m.slug} className="mh-door" data-model={m.slug} style={{ ['--dm' as string]: width, ['--dh' as string]: DOOR_HEIGHT }}>
+                  <CarsLink to={`/rmh-cars/models/${m.slug}`} className="mh-door-link">
+                    <span className="mh-opening" aria-hidden="true">
+                      <span className="mh-room">
+                        <Coachwork spec={m.body} livery={m.slug} className="mh-door-car" />
+                        <span className="mh-floor" />
+                      </span>
+                      <Leaf side="a" number={i + 1} />
+                      <Leaf side="b" />
+                    </span>
+                    <span className="mh-plaque">
+                      <span className="mh-door-no" aria-hidden="true">
+                        {i + 1}
+                      </span>
+                      <span className="mh-door-name">{m.info.name}</span>
+                      <span className="mh-door-epithet">{m.copy.epithet}</span>
+                      <span className="mh-door-meta">
+                        <span dir="ltr">{formatMetres(m.dims.length)}</span>
+                        <span>{t('home-door-from', { defaultValue: 'after {{ancestor}}', ancestor: m.copy.ancestor.toLowerCase() })}</span>
+                      </span>
+                    </span>
+                  </CarsLink>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+
+        <div className="mh-plinth">
+          <p className="mh-plinth-line">
+            {t('home-plinth-line', {
+              defaultValue: 'Seven bodies stand in the yard. Hold the lantern to a door and it opens; choose one and be collected.',
+            })}
+          </p>
+          <Cta to="/rmh-cars/ride">{t('cta-ride', { defaultValue: 'Request a ride' })}</Cta>
+        </div>
+        <div className="mh-pool" aria-hidden="true" />
+        <div className="mh-lamp" aria-hidden="true" />
+      </div>
+
+      <div className="mh-after">
+        <section className="mh-row" aria-labelledby="mh-houses-h">
+          <div className="mh-row-head">
             <p className="mh-kicker">{t('home-houses-kicker', { defaultValue: 'Under one roof' })}</p>
             <h2 className="mh-h2" id="mh-houses-h">
               {t('home-houses-title', { defaultValue: 'Two houses, one Mews' })}
             </h2>
-            <p>
+          </div>
+          <div className="mh-row-body">
+            <p className="mh-lede">
               {t('home-houses-lede', {
                 defaultValue:
                   'The coach-house keeps the bodies; the yard sends them out. One side of the Mews is a showroom you can walk round. The other is a working rideshare with a map, a meter and a driver.',
@@ -99,43 +176,17 @@ export function HomePage() {
                 </p>
               </div>
             </div>
-          </section>
+          </div>
+        </section>
 
-          <section className="mh-doors-group" aria-labelledby="mh-doors-h">
-            <h2 className="mh-sr" id="mh-doors-h">
-              {t('home-doors-title', { defaultValue: 'The seven doors of the yard' })}
-            </h2>
-            <ol className="mh-doors">
-              {models.map((m, i) => (
-                <li key={m.slug} className="mh-door">
-                  <CarsLink to={`/rmh-cars/models/${m.slug}`} className="mh-door-link">
-                    <span className="mh-door-num" aria-hidden="true">
-                      {ROMAN[i]}
-                    </span>
-                    <span className="mh-door-frame" aria-hidden="true">
-                      <span className="mh-door-room">
-                        <CoachSilhouette spec={m.body} frame="fleet" className="mh-door-car" />
-                        <span className="mh-door-sill" />
-                      </span>
-                      <span className="mh-door-leaf" />
-                    </span>
-                    <span className="mh-door-name">{m.info.name}</span>
-                    <span className="mh-door-epithet">{m.copy.epithet}</span>
-                    <span className="mh-door-meta">
-                      <span dir="ltr">{formatMetres(m.dims.length)}</span>
-                      <span>{t('home-door-from', { defaultValue: 'after {{ancestor}}', ancestor: m.copy.ancestor.toLowerCase() })}</span>
-                    </span>
-                  </CarsLink>
-                </li>
-              ))}
-            </ol>
-          </section>
-
-          <section className="mh-panel mh-tariff" aria-labelledby="mh-tariff-h">
+        <section className="mh-row" aria-labelledby="mh-tariff-h">
+          <div className="mh-row-head">
             <p className="mh-kicker">{t('home-tariff-kicker', { defaultValue: 'The tariff' })}</p>
             <h2 className="mh-h2" id="mh-tariff-h">
               {t('home-tariff-title', { defaultValue: 'Every fare, in one line' })}
             </h2>
+          </div>
+          <div className="mh-row-body">
             <p className="mh-equation">
               {t('home-tariff-equation', {
                 defaultValue: '({{base}} + {{perKm}} a km + {{perMin}} a minute) × the class',
@@ -144,7 +195,7 @@ export function HomePage() {
                 perMin: formatUsd(FARE_RATES.perMinCents),
               })}
             </p>
-            <p>
+            <p className="mh-lede">
               {t('home-tariff-lede', {
                 defaultValue: 'The same sum prices every trip in every class. The class multiplies it; nothing else does: no surge, no booking fee.',
               })}{' '}
@@ -160,13 +211,17 @@ export function HomePage() {
             <CarsLink to="/rmh-cars/fares" className="mh-more">
               {t('home-tariff-cta', { defaultValue: 'Read the tariff' })}
             </CarsLink>
-          </section>
+          </div>
+        </section>
 
-          <section className="mh-panel mh-promises" aria-labelledby="mh-promises-h">
+        <section className="mh-row" aria-labelledby="mh-promises-h">
+          <div className="mh-row-head">
             <p className="mh-kicker">{t('home-safety-kicker', { defaultValue: 'On the road' })}</p>
             <h2 className="mh-h2" id="mh-promises-h">
               {t('home-safety-title', { defaultValue: 'Three promises' })}
             </h2>
+          </div>
+          <div className="mh-row-body">
             <ol className="mh-promise-list">
               <li>
                 <h3 className="mh-h3">{t('home-promise-chat-title', { defaultValue: 'The chat closes itself' })}</h3>
@@ -199,13 +254,17 @@ export function HomePage() {
             <CarsLink to="/rmh-cars/safety" className="mh-more">
               {t('home-safety-cta', { defaultValue: 'How we keep trips safe' })}
             </CarsLink>
-          </section>
+          </div>
+        </section>
 
-          <section className="mh-panel mh-close" aria-labelledby="mh-close-h">
+        <section className="mh-row" aria-labelledby="mh-close-h">
+          <div className="mh-row-head">
             <p className="mh-kicker">{t('home-lineage-kicker', { defaultValue: 'Heritage' })}</p>
             <h2 className="mh-h2" id="mh-close-h">
               {t('home-lineage-title', { defaultValue: 'A carriage behind every car' })}
             </h2>
+          </div>
+          <div className="mh-row-body">
             <ul className="mh-lineage">
               {models.map((m) => (
                 <li key={m.slug}>
@@ -220,17 +279,27 @@ export function HomePage() {
             <CarsLink to="/rmh-cars/heritage" className="mh-more">
               {t('home-lineage-cta', { defaultValue: 'From coach-house to kerb' })}
             </CarsLink>
-            <p className="mh-coach">{t('home-closing-line', { defaultValue: 'The coach is at the door.' })}</p>
-            <p>{t('home-closing-body', { defaultValue: 'Request a ride in any of the seven classes, or bring your own car and drive for the Mews.' })}</p>
+          </div>
+        </section>
+
+        <section className="mh-row mh-close" aria-labelledby="mh-coach-h">
+          <div className="mh-row-head">
+            <h2 className="mh-coach" id="mh-coach-h">
+              {t('home-closing-line', { defaultValue: 'The coach is at the door.' })}
+            </h2>
+          </div>
+          <div className="mh-row-body">
+            <p className="mh-lede">
+              {t('home-closing-body', { defaultValue: 'Request a ride in any of the seven classes, or bring your own car and drive for the Mews.' })}
+            </p>
             <div className="mh-actions">
               <Cta to="/rmh-cars/ride">{t('cta-ride', { defaultValue: 'Request a ride' })}</Cta>
               <Cta to="/rmh-cars/drive" variant="line">
                 {t('cta-drive', { defaultValue: 'Drive with us' })}
               </Cta>
             </div>
-          </section>
-        </div>
-        <div className="mh-lamp" aria-hidden="true" />
+          </div>
+        </section>
       </div>
     </div>
   );

@@ -1495,3 +1495,102 @@
   --site-media-ink: var(--pg-ink);
   color: var(--pg-ink);
 }
+
+/* ── Coachwork: a body drawn in livery (components/rmh-cars/Coachwork.tsx). The livery is data here, not in the TSX. ── */
+.rmhc-root svg[data-livery] {
+  --cw-ink: #2a1d16;
+  --cw-glass: #cfd8dc;
+  --cw-tyre: #1c1a18;
+  --cw-rim: #cdbf9f;
+  --cw-arch: #181310;
+  overflow: visible;
+  inline-size: calc(var(--cw-m, 40px) * var(--cw-w, 5));
+  block-size: auto;
+  aspect-ratio: calc(var(--cw-w, 5) / var(--cw-h, 1.5));
+}
+.rmhc-root svg[data-livery] * {
+  vector-effect: non-scaling-stroke;
+}
+.rmhc-root svg[data-livery] .cw-body { fill: var(--cw-body); }
+.rmhc-root svg[data-livery] .cw-roof { fill: var(--cw-roof, var(--cw-body)); }
+.rmhc-root svg[data-livery] .cw-sill { fill: var(--cw-sill, var(--cw-body)); }
+.rmhc-root svg[data-livery] .cw-glass { fill: var(--cw-glass); stroke: var(--cw-ink); stroke-width: 0.8; }
+.rmhc-root svg[data-livery] .cw-arch { fill: var(--cw-arch); }
+.rmhc-root svg[data-livery] .cw-ink { fill: none; stroke: var(--cw-ink); stroke-width: 0.9; stroke-linejoin: round; stroke-linecap: round; }
+.rmhc-root svg[data-livery] .cw-outline { stroke-width: 1.2; }
+.rmhc-root svg[data-livery] .cw-cut { stroke-width: 0.6; opacity: 0.8; }
+.rmhc-root svg[data-livery] .cw-belt { stroke-width: 0.6; opacity: 0.6; }
+.rmhc-root svg[data-livery] .cw-line { fill: none; stroke: var(--cw-line); stroke-width: 1.1; }
+.rmhc-root svg[data-livery] .cw-lamp { fill: #f7e3a1; stroke: var(--cw-ink); stroke-width: 0.7; }
+.rmhc-root svg[data-livery] .cw-shadow { fill: #000; opacity: 0.38; }
+.rmhc-root svg[data-livery] .cw-tyre { fill: var(--cw-tyre); stroke: var(--cw-ink); stroke-width: 0.8; }
+.rmhc-root svg[data-livery] .cw-rim { fill: none; stroke: var(--cw-rim); stroke-width: 0.9; }
+.rmhc-root svg[data-livery] .cw-spoke { stroke: var(--cw-rim); stroke-width: 0.45; }
+.rmhc-root svg[data-livery] .cw-hub { fill: var(--cw-rim); stroke: var(--cw-ink); stroke-width: 0.5; }
+.rmhc-root svg[data-livery] .cw-guard { fill: none; stroke: var(--cw-guard, var(--cw-line)); stroke-width: 2; }
+.rmhc-root svg[data-livery] .cw-blade { stroke-width: 1.4; }
+.rmhc-root svg[data-livery='x'] { --cw-body: #b3201d; --cw-sill: #1a1412; --cw-line: #e8c57a; }
+.rmhc-root svg[data-livery='comfort'] { --cw-body: #6b1426; --cw-sill: #6b1426; --cw-line: #d4af5a; }
+.rmhc-root svg[data-livery='black'] { --cw-body: #1a1713; --cw-line: #d4af5a; --cw-glass: #8f9aa0; }
+.rmhc-root svg[data-livery='green'] { --cw-body: #1d5a3b; --cw-line: #d4af5a; --cw-glass: #d7e5da; }
+.rmhc-root svg[data-livery='xl'] { --cw-body: #a3201d; --cw-roof: #efe7d2; --cw-line: #efe7d2; }
+.rmhc-root svg[data-livery='bike'] { --cw-body: #d9a93a; --cw-guard: #8a1f1a; --cw-line: #8a1f1a; }
+.rmhc-root svg[data-livery='heli'] { --cw-body: #1b1f26; --cw-line: #d4af5a; --cw-glass: #aeb9c4; }
+
+/* Plan view (components/rmh-cars/Plan.tsx): the same liveries, seen from above. */
+.rmhc-root svg.cw-plan {
+  inline-size: calc(var(--cw-m, 40px) * var(--pw, 2));
+  aspect-ratio: calc(var(--pw, 2) / var(--ph, 5));
+}
+.rmhc-root svg.cw-plan .pl-body { fill: var(--cw-body); }
+.rmhc-root svg.cw-plan .pl-roof { fill: var(--cw-roof, var(--cw-body)); stroke: var(--cw-ink); stroke-width: 0.7; }
+.rmhc-root svg.cw-plan .pl-glass { fill: var(--cw-glass); stroke: var(--cw-ink); stroke-width: 0.7; }
+.rmhc-root svg.cw-plan .pl-ink { fill: none; stroke: var(--cw-ink); stroke-width: 1.1; stroke-linejoin: round; }
+.rmhc-root svg.cw-plan .pl-tyre { fill: var(--cw-tyre); stroke: #000; stroke-width: 0.6; }
+.rmhc-root svg.cw-plan .pl-lamp { fill: #f7e3a1; stroke: var(--cw-ink); stroke-width: 0.6; }
+.rmhc-root svg.cw-plan .pl-tail { fill: #c9302c; }
+.rmhc-root svg.cw-plan .pl-bars { stroke: var(--cw-guard, var(--cw-line)); stroke-width: 2.4; stroke-linecap: round; }
+.rmhc-root svg.cw-plan .pl-rotor { fill: rgb(230 235 240 / 0.14); stroke: var(--cw-glass); stroke-width: 1; }
+.rmhc-root svg.cw-plan .pl-rotor line { stroke-width: 1.4; }
+.rmhc-root svg.cw-plan .pl-hub { fill: var(--cw-ink); stroke: var(--cw-glass); }
+
+/* Chunk 2 page palettes (palettes.test.ts reads these). Each page carries its own ground. */
+.rmhc-pg[data-pg='heritage'] {
+  --pg-bg: #e8dcc0;
+  --pg-ink: #2a2016;
+  --pg-muted: #6b5a42;
+  --pg-accent: #8a2f14;
+  --pg-accent-ink: #f6ecd2;
+  --pg-bed: #c3b18a;
+  --pg-tint: #dcc7a1;
+}
+.rmhc-pg[data-pg='ownership'] {
+  --pg-bg: #123326;
+  --pg-ink: #f3ead3;
+  --pg-muted: #b9cdbf;
+  --pg-accent: #ff8a3d;
+  --pg-accent-ink: #123326;
+  --pg-paper: #f3ead3;
+  --pg-paper-ink: #17241d;
+  --pg-paper-muted: #4d5f54;
+  --pg-stamp: #a3330d;
+}
+.rmhc-pg[data-pg='safety'] {
+  --pg-bg: #0b3d91;
+  --pg-ink: #ffffff;
+  --pg-muted: #cfe0ff;
+  --pg-accent: #ffd200;
+  --pg-accent-ink: #07101f;
+  --pg-tarmac: #07101f;
+  --pg-red: #e0262d;
+}
+.rmhc-pg[data-pg='rideshare'] {
+  --pg-bg: #0c1117;
+  --pg-ink: #eef0ea;
+  --pg-muted: #a9b2ba;
+  --pg-accent: #f2c230;
+  --pg-accent-ink: #0c1117;
+  --pg-paint: #f4f4ee;
+  --pg-kerb: #1b232c;
+  --pg-line: #5d6872;
+}

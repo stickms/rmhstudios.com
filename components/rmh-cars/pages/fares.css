@@ -112,6 +112,7 @@
   block-size: 7px;
   background: var(--pg-paper);
   border-radius: 50%;
+  corner-shape: round;
 }
 .rmhc-root .fr-cell:has(.fr-point) {
   margin-inline-end: 8px;

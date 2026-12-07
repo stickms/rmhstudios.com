@@ -151,7 +151,7 @@ export const IMAGE_VARIANTS: Readonly<Record<string, ImageVariant>> = {
   "/images/psychology/hull.webp": r('2e1d317a', 3),
   "/images/psychology/og-art.jpg": r('c41a2fbc', 5),
   "/images/psychology/ryan.webp": r('42a70a85', 2),
-  "/images/rmh-cars/ancestor-bike.jpg": r('2bf8e19a', 5),
+  "/images/rmh-cars/ancestor-bike.jpg": r('1b6e0119', 5),
   "/images/rmh-cars/ancestor-black.jpg": r('17361ae3', 5),
   "/images/rmh-cars/ancestor-comfort.jpg": r('d6078671', 5),
   "/images/rmh-cars/ancestor-green.jpg": r('c8c3ce3d', 5),

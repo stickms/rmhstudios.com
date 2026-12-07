@@ -212,7 +212,7 @@ export function FaresPage() {
             </div>
             <Button
               type="button"
-              variant="outline"
+              variant="default"
               disabled={isDefault}
               className="fr-reset"
               onClick={() => {
