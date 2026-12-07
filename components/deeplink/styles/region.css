@@ -1,0 +1,71 @@
+/* /deeplink/atlas/$region — a nineteenth-century plate, lit in the region's colour on a deep ground.
+   Base #101820; ink #e8eef2 and muted #9fb0bd each 13:1 and 7:1 or better on the ground mixed 8% toward any of the eight
+   accents (lib/deeplink/palette.ts); every accent is 7.5:1 or better on its own ground. The caveat block is #ffffff on
+   #1f2a33, 14.6:1. Old Standard TT for heads and captions, EB Garamond for the notes. */
+
+.dl-root[data-dl-page='region'] {
+  --pg-bg: #101820;
+  --pg-ink: #e8eef2;
+  --pg-mute: #9fb0bd;
+  --pg-accent: #ffd166;
+  --pg-rule: #ffd166;
+  --pg-display: 'Old Standard TT', 'EB Garamond', Georgia, serif;
+}
+
+.rg { --rg-ground: color-mix(in oklch, #101820, var(--pg-accent) 8%); background: var(--rg-ground); color: var(--pg-ink); }
+.rg-split { max-inline-size: 1600px; margin-inline: auto; display: grid; }
+@media (min-width: 960px) {
+  .rg-split { grid-template-columns: 55fr 45fr; align-items: start; }
+  .rg[data-side='end'] .rg-split { grid-template-columns: 45fr 55fr; }
+  .rg[data-side='end'] .rg-stage { order: 2; }
+}
+
+/* The specimen: held in place while the notes pass. */
+.rg-stage { padding: clamp(18px, 3vw, 48px) var(--dl-pad); display: grid; gap: 20px; align-content: start; }
+@media (min-width: 960px) { .rg-stage { position: sticky; inset-block-start: calc(var(--dl-bar-h) + 3px); min-block-size: calc(100svh - var(--dl-bar-h) - 3px); align-content: center; } }
+.rg-specimen { margin: 0; display: grid; gap: 12px; }
+.rg-plate { inline-size: 100%; block-size: auto; overflow: visible; }
+.rg-base { fill: var(--pg-ink); opacity: 0.78; }
+.rg-wash { fill: var(--pg-accent); opacity: 0.12; }
+.rg-lit { fill: var(--pg-accent); }
+.rg-outline { fill: none; stroke: var(--pg-accent); stroke-width: 2; }
+.rg-outline[data-deep] { stroke-dasharray: 7 5; }
+.rg-cross { fill: none; stroke: var(--pg-accent); stroke-width: 0.8; opacity: 0.35; vector-effect: non-scaling-stroke; }
+@media (prefers-reduced-motion: no-preference) {
+  .rg-outline:not([data-deep]) { stroke-dasharray: 1; stroke-dashoffset: 1; animation: rg-draw 900ms var(--dl-ease-draw) 150ms forwards; }
+  .rg-wash { animation: rg-wash 900ms ease 300ms both; }
+}
+@keyframes rg-draw { to { stroke-dashoffset: 0; } }
+@keyframes rg-wash { from { opacity: 0; } }
+.rg-cap { display: flex; flex-wrap: wrap; gap: 2px 18px; font-family: var(--pg-display); font-style: italic; font-size: 15px; color: var(--pg-mute); }
+.rg-cap span + span::before { content: '· '; }
+.rg-deep { color: var(--pg-accent); }
+.rg-inset { margin: 0; justify-self: start; display: grid; grid-template-columns: 110px minmax(0, 24ch); gap: 12px; align-items: end; }
+.rg-inset img { inline-size: 110px; block-size: auto; background: #e9e2cf; padding: 6px; }
+.rg-inset figcaption { font-family: var(--pg-display); font-style: italic; font-size: 14px; color: var(--pg-mute); line-height: 1.35; }
+
+/* The notes */
+.rg-text { padding: clamp(24px, 4vw, 64px) var(--dl-pad) clamp(48px, 8vw, 112px); display: grid; gap: clamp(28px, 4vw, 48px); align-content: start; min-inline-size: 0; }
+.rg-head { position: relative; display: grid; gap: 8px; isolation: isolate; }
+.rg-bignum { position: absolute; inset-block-start: -0.12em; inset-inline-end: -0.04em; z-index: -1; font-family: var(--pg-display); font-weight: 700; font-size: clamp(84px, 16vw, 240px); line-height: 0.8; color: transparent; -webkit-text-stroke: 1px color-mix(in srgb, var(--pg-accent) 38%, transparent); letter-spacing: -0.04em; pointer-events: none; user-select: none; }
+.rg-plate-no { font-family: var(--pg-display); font-style: italic; font-size: 20px; color: var(--pg-mute); }
+.rg-h1 { font-family: var(--pg-display); font-weight: 700; font-size: clamp(40px, 5.6vw, 76px); line-height: 1; letter-spacing: -0.02em; text-wrap: balance; }
+.rg-theme { font-family: var(--pg-display); font-style: italic; font-size: clamp(20px, 2.2vw, 28px); color: var(--pg-accent); }
+.rg-lede { font-size: 20px; line-height: 1.5; max-inline-size: 34em; text-wrap: pretty; }
+.rg-notes { display: grid; gap: clamp(22px, 3vw, 36px); }
+.rg-note { display: grid; grid-template-columns: 3em minmax(0, 1fr); gap: 0 8px; border-block-start: 1px solid color-mix(in srgb, var(--pg-ink) 40%, transparent); padding-block-start: 14px; }
+.rg-note-n { font-family: var(--pg-display); font-weight: 700; font-size: 18px; color: var(--pg-accent); font-variant-numeric: lining-nums; }
+.rg-note-h { font-family: var(--pg-display); font-weight: 700; font-size: 23px; line-height: 1.2; text-wrap: balance; margin-block-end: 6px; }
+.rg-p { font-size: 19px; line-height: 1.58; max-inline-size: 60ch; text-wrap: pretty; }
+.rg-caveat-wrap { border-block-start: 0; padding-block-start: 0; }
+.rg-caveat { background: #1f2a33; color: #fff; padding: 18px 20px; border-inline-start: 4px solid var(--pg-accent); display: grid; gap: 6px; }
+.rg-caveat-h { display: flex; align-items: center; gap: 10px; font-family: var(--dl-mono); font-size: 13px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; }
+.rg-caveat-h svg { fill: none; stroke: var(--pg-accent); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; flex: none; }
+.rg-refs { padding-block-start: 8px; }
+.rg-pn { display: grid; border-block: 1px solid var(--pg-ink); }
+@media (min-width: 640px) { .rg-pn { grid-template-columns: 1fr 1fr 1fr; } .rg-pn-link + .rg-pn-link { border-inline-start: 1px solid color-mix(in srgb, var(--pg-ink) 40%, transparent); padding-inline-start: 16px; } }
+.rg-pn-link { display: grid; gap: 2px; align-content: center; min-block-size: 80px; padding-block: 12px; text-decoration: none; }
+.rg-pn-k { font-family: var(--dl-mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--pg-mute); }
+.rg-pn-v { font-family: var(--pg-display); font-weight: 700; font-size: 20px; line-height: 1.15; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; text-decoration-color: var(--nb, var(--pg-ink)); }
+.rg-pn-all .rg-pn-v { text-decoration-color: var(--pg-ink); }
+@media (max-width: 639px) { .rg-pn-link + .rg-pn-link { border-block-start: 1px solid color-mix(in srgb, var(--pg-ink) 40%, transparent); } }

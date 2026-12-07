@@ -1,6 +1,6 @@
 /**
- * RMH Ladder's own error and not-found pages, so a failed load or a bad address keeps the reader inside the vault
- * (its header, footer and voice). "Try again" reloads the route before resetting the boundary: a loader error stays
+ * RMH Ladder's own error and not-found pages, so a failed load or a bad address keeps the reader inside the ladder
+ * (its bar, footer and voice). "Try again" reloads the route before resetting the boundary: a loader error stays
  * on the match, so a bare reset would only re-throw it.
  */
 import { useCallback, useEffect, useRef } from 'react';
@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { reportClientError } from '@/lib/client-errors';
 import { orFallback } from '@/lib/errors/settle';
 import { isStaleBuildError, reloadForStaleBuild } from '@/lib/stale-build';
-import { Plate } from './ornament';
+import { RailMark } from './RailMark';
 
 export function LadderErrorPage({ error, reset }: { error: unknown; reset?: () => void }) {
   const { t } = useTranslation('c-rmhladder');
@@ -30,22 +30,24 @@ export function LadderErrorPage({ error, reset }: { error: unknown; reset?: () =
 
   return (
     <section className="lx-status" role="alert">
-      <Plate numeral="Tav. ∅" className="lx-status__plate">
-        <h1 className="lx-display lx-display--sm">{t('status.error.title', { defaultValue: 'A stair gave way.' })}</h1>
-        <p className="lx-lede">
+      <RailMark snapped={4} className="lx-status__rail" />
+      <div className="lx-status__text">
+        <p className="lx-status__code">{t('status.error.code', { defaultValue: 'Error' })}</p>
+        <h1 className="lx-status__title">{t('status.error.title2', { defaultValue: 'A rung gave way.' })}</h1>
+        <p className="lx-status__line">
           {t('status.error.line', {
             defaultValue: 'This page failed to load. Try again, or go back to the front page.',
           })}
         </p>
-        <div className="lx-actions">
-          <button type="button" className="lx-btn" data-variant="primary" onClick={retry}>
+        <div className="lx-status__actions">
+          <button type="button" className="lx-status__btn" data-primary onClick={retry}>
             {t('status.error.retry', { defaultValue: 'Try again' })}
           </button>
-          <Link to="/rmhladder" className="lx-btn">
+          <Link to="/rmhladder" className="lx-status__btn">
             {t('status.home', { defaultValue: 'Go to the front page' })}
           </Link>
         </div>
-      </Plate>
+      </div>
     </section>
   );
 }
@@ -54,25 +56,24 @@ export function LadderNotFoundPage() {
   const { t } = useTranslation('c-rmhladder');
   return (
     <section className="lx-status">
-      <Plate numeral="Tav. ∅" className="lx-status__plate">
-        <h1 className="lx-display lx-display--sm">
-          {t('status.notFound.title', { defaultValue: 'This stair leads nowhere.' })}
-        </h1>
-        <p className="lx-lede">
-          {t('status.notFound.line', {
-            defaultValue:
-              'Piranesi drew staircases that end in mid-air. This address is one of them: the page does not exist, or the job has been retired.',
+      <RailMark missing={4} className="lx-status__rail" />
+      <div className="lx-status__text">
+        <p className="lx-status__code">404</p>
+        <h1 className="lx-status__title">{t('status.notFound.title2', { defaultValue: 'That rung isn’t here.' })}</h1>
+        <p className="lx-status__line">
+          {t('status.notFound.line2', {
+            defaultValue: 'The page does not exist, or the job has been retired. Rung 4 is the one missing in the drawing.',
           })}
         </p>
-        <div className="lx-actions">
-          <Link to="/rmhladder" className="lx-btn" data-variant="primary">
-            {t('status.home', { defaultValue: 'Go to the front page' })}
-          </Link>
-          <Link to="/rmhladder/jobs" className="lx-btn">
+        <div className="lx-status__actions">
+          <Link to="/rmhladder/jobs" className="lx-status__btn" data-primary>
             {t('status.jobs', { defaultValue: 'Browse verified jobs' })}
           </Link>
+          <Link to="/rmhladder" className="lx-status__btn">
+            {t('status.home', { defaultValue: 'Go to the front page' })}
+          </Link>
         </div>
-      </Plate>
+      </div>
     </section>
   );
 }

@@ -1,0 +1,484 @@
+/* RMH Fashion atelier — "The cutting mat". Scene `atelier` (palette in fashion-house.css): a self-healing mat in green
+   with a centimetre grid (decoration: every number is in text), tailor's chalk in yellow, pencil on pinned paper.
+   Rufina for the titles (serious display serif; the chalk is strokes, never a handwriting face), Newsreader for the
+   text, DM Mono for captions. Split screen with a sticky worksheet where scripts run and motion is allowed. */
+
+.at {
+  --at-chalk: #f4de6a;
+  --at-rufina: 'Rufina', 'Iowan Old Style', Georgia, serif;
+  --f-plate-paper: #f1ebdb;
+  --f-plate-ink: #1d1813;
+  background:
+    linear-gradient(rgba(238, 244, 239, 0.07) 1px, transparent 1px) 0 0 / 20px 20px,
+    linear-gradient(90deg, rgba(238, 244, 239, 0.07) 1px, transparent 1px) 0 0 / 20px 20px,
+    linear-gradient(rgba(238, 244, 239, 0.16) 1px, transparent 1px) 0 0 / 100px 100px,
+    linear-gradient(90deg, rgba(238, 244, 239, 0.16) 1px, transparent 1px) 0 0 / 100px 100px,
+    var(--p-bg);
+  color: var(--p-ink);
+  padding-block: clamp(28px, 4vw, 64px) clamp(56px, 8vw, 112px);
+  overflow-x: clip;
+}
+.at-kicker {
+  margin: 0;
+  color: var(--at-chalk);
+}
+.at-h2 {
+  margin: 0;
+  font-family: var(--at-rufina);
+  font-weight: 400;
+  font-size: clamp(30px, 3.6vw, 52px);
+  line-height: 1.08;
+  text-wrap: balance;
+}
+.at-ctext {
+  font-family: var(--at-rufina);
+  fill: var(--at-chalk);
+  stroke: none;
+}
+.at-defs {
+  position: absolute;
+}
+
+/* ── head ── */
+.at-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 0.42fr);
+  gap: 14px clamp(32px, 6vw, 96px);
+  justify-items: start;
+  align-items: end;
+}
+.at-kicker {
+  grid-column: 1 / -1;
+}
+.at-title,
+.at-rule {
+  grid-column: 1;
+}
+.at-lede {
+  grid-column: 2;
+  grid-row: 2 / span 2;
+  align-self: end;
+  padding-block-end: 22px;
+}
+.at-title {
+  margin: 6px 0 0;
+  font-family: var(--at-rufina);
+  font-weight: 400;
+  font-size: clamp(50px, 8.4vw, 132px);
+  line-height: 0.98;
+  letter-spacing: -0.015em;
+  max-inline-size: 11ch;
+  text-wrap: balance;
+}
+.at-rule {
+  inline-size: min(100%, 620px);
+  block-size: 14px;
+  margin-block-start: -4px;
+}
+.at-lede {
+  margin: 0;
+  max-inline-size: 44ch;
+  font-size: clamp(18px, 1.5vw, 21px);
+  line-height: 1.55;
+  color: var(--p-muted);
+  text-wrap: pretty;
+}
+
+/* ── the worksheet ── */
+.at-work {
+  margin-block-start: clamp(36px, 5vw, 80px);
+}
+.at-panel {
+  display: none;
+}
+.at-ws {
+  margin: 0;
+  display: grid;
+  gap: 10px;
+}
+.at-mat {
+  position: relative;
+  aspect-ratio: 350 / 440;
+  inline-size: 100%;
+}
+.at-paper {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 20.57%;
+  inline-size: 48%;
+  box-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.2),
+    0 12px 24px rgba(0, 0, 0, 0.32);
+}
+/* two strips of masking tape pin the paper */
+.at-paper::before,
+.at-paper::after {
+  content: '';
+  position: absolute;
+  inset-block-start: -6px;
+  inline-size: 34px;
+  block-size: 14px;
+  background: rgba(224, 214, 178, 0.82);
+  z-index: 2;
+}
+.at-paper::before {
+  inset-inline-start: -10px;
+  rotate: -34deg;
+}
+.at-paper::after {
+  inset-inline-end: -10px;
+  rotate: 34deg;
+}
+.at-paper .plate {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+.at-chalk {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.at-cs {
+  opacity: 0;
+  transition: opacity 320ms ease;
+}
+.at-ws[data-step='0'] .at-cs[data-cs='0'],
+.at-ws[data-step='1'] .at-cs[data-cs='1'],
+.at-ws[data-step='2'] .at-cs[data-cs='2'],
+.at-ws[data-step='3'] .at-cs[data-cs='3'],
+.at-ws[data-step='4'] .at-cs[data-cs='4'],
+.at-ws[data-step='5'] .at-cs[data-cs='5'] {
+  opacity: 1;
+}
+.at-cap {
+  color: var(--p-muted);
+  text-transform: none;
+  letter-spacing: 0.04em;
+  font-size: 12px;
+  max-inline-size: 52ch;
+}
+
+/* ── the steps: inline worksheets first (still path), sticky split where scripts run and motion is allowed ── */
+.at-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: clamp(48px, 7vw, 96px);
+}
+.at-step {
+  display: grid;
+  gap: 22px;
+  grid-template-columns: 56px minmax(0, 1fr);
+  align-items: start;
+}
+.at-num {
+  inline-size: 56px;
+  block-size: 56px;
+  opacity: 0.4;
+}
+.at-num path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+.at-step-copy {
+  display: grid;
+  gap: 12px;
+  max-inline-size: 60ch;
+}
+.at-step-title {
+  margin: 0;
+  font-family: var(--at-rufina);
+  font-weight: 400;
+  font-size: clamp(32px, 3.4vw, 50px);
+  line-height: 1.06;
+  text-wrap: balance;
+}
+.at-step-body {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.62;
+  text-wrap: pretty;
+}
+.at-inline {
+  grid-column: 1 / -1;
+  max-inline-size: 460px;
+}
+
+.at-dyes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-block-start: 6px;
+}
+.at-dye {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-block-size: 44px;
+  padding-inline: 16px 18px;
+  font-family: 'DM Mono', ui-monospace, monospace;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--p-ink);
+  background: transparent;
+  border: 1.5px solid var(--p-ink);
+  cursor: pointer;
+}
+.at-dye-chip {
+  inline-size: 18px;
+  block-size: 18px;
+  border: 1.5px solid var(--p-ink);
+}
+.at-dye:hover {
+  background: rgba(238, 244, 239, 0.12);
+}
+.at-dye[aria-pressed='true'] {
+  background: var(--at-chalk);
+  color: #1b2a22;
+  border-color: var(--at-chalk);
+}
+.at-dye[aria-pressed='true']::after {
+  content: '\2713';
+  font-size: 14px;
+}
+
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .at-work {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: clamp(28px, 5vw, 88px);
+    align-items: start;
+  }
+  .at-panel {
+    display: block;
+    position: sticky;
+    inset-block-start: calc(var(--fx-nav-h) + 18px);
+  }
+  .at-inline {
+    display: none;
+  }
+  .at-steps {
+    gap: 0;
+  }
+  .at-step {
+    min-block-size: 78svh;
+    align-content: center;
+    grid-template-columns: 56px minmax(0, 1fr);
+  }
+  .at-step[data-on] .at-num {
+    opacity: 1;
+  }
+  .at-step:not([data-on]) .at-step-copy {
+    opacity: 0.76;
+  }
+  .at-step-copy {
+    transition: opacity 300ms ease;
+  }
+  .at-step[data-on] .at-num path {
+    animation: at-draw 520ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+  .at-ws-live {
+  }
+}
+@keyframes at-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (max-width: 899px) {
+  .at-work {
+    display: block;
+  }
+  .at-panel {
+    inset-block-start: var(--fx-nav-h);
+    z-index: 4;
+    block-size: 42svh;
+    margin-inline: calc(-1 * var(--fx-pad));
+    padding-inline: var(--fx-pad);
+    background: var(--p-bg);
+    border-block-end: 1px solid var(--p-line);
+    display: grid;
+    justify-items: center;
+  }
+  .at-panel .at-ws {
+    block-size: 100%;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .at-panel .at-mat {
+    block-size: 100%;
+    inline-size: auto;
+  }
+  .at-panel .at-cap {
+    display: none;
+  }
+  .at-step {
+    min-block-size: 58svh;
+  }
+}
+
+/* ── trays, roles, refusals ── */
+.at-trays {
+  margin-block-start: clamp(64px, 9vw, 128px);
+  display: grid;
+  gap: 20px;
+}
+.at-trays-head {
+  display: grid;
+  gap: 10px;
+}
+.at-tray {
+  --vfx-mom-min: 420px;
+  border: 3px solid #7c8d83;
+  box-shadow:
+    inset 0 0 0 6px #264e3d,
+    inset 0 0 40px rgba(0, 0, 0, 0.35),
+    0 0 0 1px rgba(0, 0, 0, 0.4);
+  background: #2d5a47;
+}
+.at-notions {
+  list-style: none;
+  margin: 0;
+  padding: 22px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.at-notions li {
+  padding: 10px 14px;
+  border: 1.5px solid var(--p-ink);
+  font-family: 'DM Mono', ui-monospace, monospace;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.at-roles {
+  margin-block-start: clamp(64px, 9vw, 128px);
+  display: grid;
+  gap: 24px;
+}
+.at-role-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(20px, 3vw, 48px);
+}
+.at-role-list li {
+  padding-block-start: 16px;
+  border-block-start: 2px dashed var(--at-chalk);
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+.at-role-list h3 {
+  margin: 0;
+  font-family: var(--at-rufina);
+  font-weight: 700;
+  font-size: 28px;
+  line-height: 1.1;
+}
+.at-role-list p {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.55;
+  color: var(--p-muted);
+  text-wrap: pretty;
+}
+
+.at-refuse {
+  margin-block-start: clamp(64px, 9vw, 128px);
+  display: grid;
+  gap: 24px;
+  justify-items: start;
+}
+.at-refusals {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0;
+  inline-size: 100%;
+  max-inline-size: 900px;
+}
+.at-refusals li {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 18px;
+  padding-block: 20px;
+  border-block-start: 1px solid var(--p-line);
+  align-items: start;
+}
+.at-refusals li:last-child {
+  border-block-end: 1px solid var(--p-line);
+}
+.at-strike {
+  inline-size: 40px;
+  block-size: 40px;
+}
+.at-refusals h3 {
+  margin: 0 0 6px;
+  font-family: var(--at-rufina);
+  font-weight: 700;
+  font-size: clamp(22px, 2.2vw, 30px);
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.at-refusals p {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.55;
+  color: var(--p-muted);
+  max-inline-size: 56ch;
+  text-wrap: pretty;
+}
+.at-go {
+  margin-block-start: 12px;
+}
+.at .fx-btn {
+  color: var(--p-ink);
+  border-color: var(--p-ink);
+}
+.at .fx-btn-solid {
+  background: var(--at-chalk);
+  color: #1b2a22;
+  border-color: var(--at-chalk);
+}
+.at .fx-btn-solid:hover {
+  background: var(--p-ink);
+  border-color: var(--p-ink);
+  color: var(--p-bg);
+}
+
+@media (max-width: 899px) {
+  .at-head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .at-lede {
+    grid-column: 1;
+    grid-row: auto;
+    padding-block-end: 0;
+    margin-block-start: 8px;
+  }
+  .at-role-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .at-step {
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 16px;
+  }
+  .at-num {
+    inline-size: 44px;
+    block-size: 44px;
+  }
+}
