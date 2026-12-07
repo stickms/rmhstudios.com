@@ -1,8 +1,9 @@
 /**
  * The globally mounted helpers that render nothing until something happens:
  * recents and playtime tracking, the arcade's patch notes, the theme try-before-buy
- * bar, incoming voice calls, the accessibility shake-to-report sheet and the delight
- * effects.
+ * bar, incoming voice calls, the accessibility shake-to-report sheet, the delight
+ * effects and MJify's idle takeover (its mount only: it adds listeners and a timer only on a page that takes part,
+ * and the engine is chunks of its own).
  *
  * Every one renders `null` on the server and on the first client render, so none of
  * them is part of the page anyone sees at load, yet as static imports of
@@ -24,6 +25,7 @@ import { CallMount } from '@/components/call/CallMount';
 import { GroupCallMount } from '@/components/groupcall/GroupCallMount';
 import { AccessMount } from '@/components/access/AccessMount';
 import { DelightMount } from '@/components/delight/DelightMount';
+import IdleMjifyMount from '@/features/mjify/idle/IdleMjifyMount';
 
 export default function ShellMounts() {
   return (
@@ -40,6 +42,7 @@ export default function ShellMounts() {
       <GroupCallMount />
       <AccessMount />
       <DelightMount />
+      <IdleMjifyMount />
     </>
   );
 }

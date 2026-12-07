@@ -12,10 +12,12 @@
  *    returns `false` is at rest and the loop stops until it calls `ctx.wake()` (pointer input, a param change)
  *  - the pixel ratio is capped at 1.5 (1 on phones)
  *  - the host is watched for size; a lost context tears the effect down and reports a fallback
+ *  - the canvas registers how to draw itself again (lib/render/canvas-redraw), so a reader can ask for a frame
  *  - `destroy()` disposes the effect and the renderer, forces the context loss and removes every listener it added
  *
  * An effect implements `WebglEffect` and keeps its frame loop free of allocations.
  */
+import { registerCanvasRedraw } from '@/lib/render/canvas-redraw';
 
 /** What an effect hands back to the mount. */
 export interface WebglEffect {
@@ -159,6 +161,7 @@ export function mountWebglEffect<P>(options: MountOptions<P>): MountHandle {
   let framesDrawn = 0;
   let io: IntersectionObserver | null = null;
   let ro: ResizeObserver | null = null;
+  let releaseRedraw: (() => void) | null = null;
 
   const tick = (now: number) => {
     const dt = Math.min((now - last) / 1000, 0.05);
@@ -206,6 +209,7 @@ export function mountWebglEffect<P>(options: MountOptions<P>): MountHandle {
     canvas.removeEventListener('webglcontextlost', onLost);
     io?.disconnect();
     ro?.disconnect();
+    releaseRedraw?.();
     const e = effect;
     effect = null;
     if (e) {
@@ -236,6 +240,10 @@ export function mountWebglEffect<P>(options: MountOptions<P>): MountHandle {
         return;
       }
       effect = made;
+      // WebGL keeps no picture between frames, so a reader (the idle takeover's capture) asks for one.
+      releaseRedraw = registerCanvasRedraw(canvas, () => {
+        effect?.frame(performance.now() / 1000, 0);
+      });
     } catch (error) {
       if (!destroyed) {
         destroyed = true;

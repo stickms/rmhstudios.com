@@ -7,6 +7,7 @@ import { FabLane } from './FabLane';
 import { GlobeNav } from './GlobeNav';
 import { MarginColumn } from './MarginColumn';
 import { MarginSlotProvider } from './margin-slot';
+import { SidebarSlotProvider } from './sidebar-slot';
 import { ShellEffects } from './ShellEffects';
 import { Sidebar } from './Sidebar';
 import { SkipLink } from './SkipLink';
@@ -37,26 +38,28 @@ export function SiteShell({ children, overlays }: SiteShellProps) {
   return (
     <ShellLayoutContext value>
       <MarginSlotProvider>
-        <div className="vibe-app site-shell">
-          <SkipLink />
-          <EditionsBar />
-          {/* The graph behind every page, flown through as it scrolls, and the index's leader lines (editions.css). */}
-          <canvas className="ed-sky" data-fly-canvas="sky" ref={flyCanvas} aria-hidden="true" />
-          <div className="site-shell__frame">
-            <Sidebar />
-            <main id="main-content" tabIndex={-1} className="site-main page-root">
-              {children}
-            </main>
-            <MarginColumn />
-            {/* Inside the frame: on desktop the globe's box is a grid item laid over the sidebar's cell (globe-nav.css). */}
-            <GlobeNav />
+        <SidebarSlotProvider>
+          <div className="vibe-app site-shell">
+            <SkipLink />
+            <EditionsBar />
+            {/* The graph behind every page, flown through as it scrolls, and the index's leader lines (editions.css). */}
+            <canvas className="ed-sky" data-fly-canvas="sky" ref={flyCanvas} aria-hidden="true" />
+            <div className="site-shell__frame">
+              <Sidebar />
+              <main id="main-content" tabIndex={-1} className="site-main page-root">
+                {children}
+              </main>
+              <MarginColumn />
+              {/* Inside the frame: on desktop the globe's box is a grid item laid over the sidebar's cell (globe-nav.css). */}
+              <GlobeNav />
+            </div>
+            <ShellEffects />
+            <FabLane />
+            {/* The page in 3D, on ~, ?world or Explore (components/world/, docs/world.md). Nothing until asked. */}
+            <WorldHost />
+            {overlays}
           </div>
-          <ShellEffects />
-          <FabLane />
-          {/* The page in 3D, on ~, ?world or Explore (components/world/, docs/world.md). Nothing until asked. */}
-          <WorldHost />
-          {overlays}
-        </div>
+        </SidebarSlotProvider>
       </MarginSlotProvider>
     </ShellLayoutContext>
   );

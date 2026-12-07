@@ -6,8 +6,8 @@
 import { lazy, Suspense, useState } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
-import { useConfirm } from '@/components/ui/confirm-dialog';
+import { Button } from '@/components/rmhladder/ui/button';
+import { useConfirm } from '@/components/rmhladder/ui/confirm-dialog';
 import { useRefusalText } from '@/components/errors/useRefusalText';
 import { api } from '@/lib/contract/client';
 import { toast } from '@/lib/toast';

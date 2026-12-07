@@ -1,13 +1,15 @@
 /**
- * Mounts the site-wide idle takeover. It rides in the shell overlays chunk, so it only listens: activity records a
- * timestamp and, if a takeover is running, tells the controller to return the page, one timer wakes at the
- * preparation lead, and nothing else runs (and nothing heavy is imported) until the visitor has been still that long
- * and the preconditions pass.
+ * Mounts the idle takeover. It rides in the shell mounts chunk (every hydrated route), and on a page that does not
+ * take part (idle/routes.ts) it adds no listener and starts no timer. Where it does take part it only listens:
+ * activity records a timestamp and, if a takeover is running, tells the controller to return the page, one timer
+ * wakes at the preparation lead, and nothing else runs (and nothing heavy is imported) until the visitor has been
+ * still that long and the preconditions pass.
  */
-import { useLocation } from '@tanstack/react-router';
+import { useRouterState } from '@tanstack/react-router';
 import { useEffect, useRef } from 'react';
 import { IDLE_PREP_AT_MS } from '../engine/constants';
 import { idleAllowedByPref, idlePreconditionsOk } from './preconditions';
+import { idleRouteAllowed } from './routes';
 import type { IdleController } from './types';
 
 // Any of these ends the idle period and, if a takeover is running, returns the page.
@@ -32,9 +34,12 @@ const LISTEN = { passive: true, capture: true } as const;
 
 export default function IdleMjifyMount() {
   const interruptRef = useRef<() => void>(() => {});
-  const pathname = useLocation({ select: (l) => l.pathname });
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const inSiteShell = useRouterState({ select: (s) => s.matches.some((m) => m.routeId === '/_site') });
+  const allowed = idleRouteAllowed(pathname, inSiteShell);
 
   useEffect(() => {
+    if (!allowed) return;
     let lastActivity = performance.now();
     let timer: number | null = null;
     let controller: IdleController | null = null;
@@ -148,7 +153,7 @@ export default function IdleMjifyMount() {
       controller?.dispose();
       interruptRef.current = () => {};
     };
-  }, []);
+  }, [allowed]);
 
   useEffect(() => {
     interruptRef.current();

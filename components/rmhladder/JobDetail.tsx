@@ -2,8 +2,8 @@ import { Bookmark, CheckCircle, ExternalLink, EyeOff, MapPin, ShieldCheck } from
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import type { JobActionValue } from '@/lib/rmhladder/server/actions';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/rmhladder/ui/badge';
+import { Button } from '@/components/rmhladder/ui/button';
 import { InterviewReports } from './InterviewReports';
 import { OwnJobControls } from './OwnJobControls';
 import { PayBadge } from './PayBadge';

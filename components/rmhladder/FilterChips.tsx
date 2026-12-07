@@ -8,9 +8,9 @@
 import { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ListJobsFilters } from '@/lib/rmhladder/server/queries';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Select } from '@/components/ui/select';
+import { Button } from '@/components/rmhladder/ui/button';
+import { Input } from '@/components/rmhladder/ui/input';
+import { Select } from '@/components/rmhladder/ui/select';
 import { PayFilter } from './PayFilter';
 
 const PRESETS: {

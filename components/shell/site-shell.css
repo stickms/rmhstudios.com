@@ -302,13 +302,11 @@
 .site-margin__page {
   margin-block-start: 26px;
 }
-/* The foot: reference pages in two fixed columns of `t-meta` links, so it wraps the same way on every page. On a short
-   page it sits at the bottom of the column; on a long one it stays in view above the bottom edge of the window. It has no
-   background of its own: a theme's page wash (a gradient) shows through it, and a solid fill would show as a patch on
-   it. The sticky offset is the column's own 22px
-   bottom padding, so the foot is in the same place in both cases and does not jump between pages. It is never flush
-   with the edge (iOS edge contract), like the sidebar's 16px off the top. */
-/* The actions and the foot links sit together at the bottom of the cell, and stay in view as the page scrolls. */
+/* The foot: reference pages in two fixed columns of `t-meta` links, so it wraps the same way on every page. The
+   actions and the foot sit together at the bottom of the cell (`.site-margin__dock`), never flush with the edge (iOS
+   edge contract), like the sidebar's 16px off the top. On the site tier (editions.css) the margin is a window-tall
+   sticky column, the dock keeps its own room under the notes rather than sticking over them, and the dock, the foot and
+   the notes are sheets of the ground that repaint a bought theme's glow. */
 .site-margin__dock {
   margin-block-start: auto;
   position: sticky;

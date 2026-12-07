@@ -32,13 +32,13 @@ import {
   type ScalarFieldKey,
   type StarStory,
 } from '@/lib/rmhladder/answer-bank';
-import { Button } from '@/components/ui/button';
-import { Section } from '@/components/ui/rules';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Select } from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
-import { SkeletonText } from '@/components/ui/skeleton';
+import { Button } from '@/components/rmhladder/ui/button';
+import { Section } from '@/components/rmhladder/ui/rules';
+import { Input } from '@/components/rmhladder/ui/input';
+import { Label } from '@/components/rmhladder/ui/label';
+import { Select } from '@/components/rmhladder/ui/select';
+import { Textarea } from '@/components/rmhladder/ui/textarea';
+import { SkeletonText } from '@/components/rmhladder/ui/skeleton';
 
 const EMPTY_ESSAY: EssayAnswer = {
   question: '',

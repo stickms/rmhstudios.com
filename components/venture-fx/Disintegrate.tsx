@@ -127,7 +127,7 @@ export function Disintegrate({
         {chapters.map((c) => (
           <article key={c.id} className="vfx-dis-chapter">
             <div className="vfx-dis-still">
-              {renderStill ? renderStill(c) : <img src={c.image} alt={c.alt} loading="lazy" decoding="async" />}
+              {renderStill ? renderStill(c) : <img src={c.image} alt={c.alt} loading="lazy" decoding="async" suppressHydrationWarning />}
             </div>
             <div className={`vfx-dis-copy ${copyClassName}`.trim()}>{c.content}</div>
           </article>

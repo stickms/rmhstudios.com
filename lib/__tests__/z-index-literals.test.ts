@@ -65,7 +65,6 @@ const LOCAL_BANDS = [
   'components/reading/reading.css :: .rf-seltool :: 70',
   'components/reading/reading.css :: .rf-ruler :: 60',
   'components/reading/reading.css :: .rf-textview :: 40',
-  'components/rmhtech/rmhtech.css :: .rmht header :: 10',
 ].map((e) => e.replace(/\n/g, ' '));
 
 describe('E2 — site-tier CSS names its global z layers', () => {

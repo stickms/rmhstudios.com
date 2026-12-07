@@ -1,45 +1,43 @@
 /**
- * RMH Research — home (`/rmh-research`). Sheet: ./pages/home.css (`home-`).
+ * RMH Research — the frontispiece (`/rmh-research`). Sheet: ./pages/home.css (`home-`).
  *
- * Paper and scene alternate, the way a product page does:
- *   1. hero          pinned: the name, two lines, the lede, then the archive's figures
- *   2. fields        pinned: one step per division, its fields listed and linked
- *   3. the archive   a search form and the most resonant papers
- *   4. the r-index   pinned: the archive's most resonant paper, its citations sifted
- *                    step by step (all → independent → live → carried counts twice)
- *   5. authors       the top of the r-index ranking
- *   6. sections and reports
+ * Vellum and walnut alternate, the way a folio alternates text and plates:
+ *   1. frontispiece  pinned (phones too): the armillary sphere engraved in and
+ *                    turning under the scroll, the name and motto in their
+ *                    cartouche, the two lines and the lede arriving in turn
+ *   2. the figures   the archive's numbers in medallions
+ *   3. fields        pinned on walnut: one step per division, its fields linked
+ *   4. the archive   a search form and the most resonant papers
+ *   5. the r-index   pinned on walnut: the most resonant paper's citations
+ *                    sifted step by step (all → independent → live → carried)
+ *   6. fellows       the top of the r-index ranking
+ *   7. the academy   its section pages, the reports, and the seal
  *
- * Every scene is written in flow mode first (rmh-research.css): with no scroll
- * timeline or with motion off it is an ordinary section with every step shown,
- * and the r-index figure, drawn from `--p`, shows its end state.
+ * Every scene is written in flow mode first (rmh-research.css): an ordinary
+ * section with every step shown and every figure drawn.
  */
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import {
-  ANALYSIS,
-  ARCHIVE_STATS,
-  AUTHOR_RANKING,
-  citedBy,
-  fieldStats,
-  resonanceOf,
-  topPapers,
-} from '@/lib/rmh-research/catalog';
+import { ANALYSIS, ARCHIVE_STATS, AUTHOR_RANKING, citedBy, fieldStats, resonanceOf, topPapers } from '@/lib/rmh-research/catalog';
 import { DIVISIONS, fieldsInDivision } from '@/lib/rmh-research/fields';
 import { GRACE_YEARS, isIndependent } from '@/lib/rmh-research/r-index';
 import type { Paper } from '@/lib/rmh-research/types';
+import { Assembly, CloseTunnel, PlateReveal } from './fx';
+import { Armillary, Cartouche, roman, Seal } from './ornament';
 import {
+  AcanthusRule,
   Arrow,
   AuthorNames,
+  cssVars,
   FieldChip,
   PaperLink,
   PaperRow,
   Scene,
   SceneDots,
   SecHead,
+  SectionLink,
+  Stat,
   Step,
-  cssVars,
-  stepWindow,
   useFieldLabels,
   useNumber,
 } from './shared';
@@ -47,19 +45,58 @@ import {
 export default function HomePage() {
   return (
     <div className="home">
-      <Hero />
+      <Frontispiece />
+      <Figures />
       <Fields />
       <Archive />
       <Resonance />
       <Leaders />
+      <Plate />
       <Sections />
     </div>
   );
 }
 
-/* ── 1. hero ─────────────────────────────────────────────────────────────── */
+/* ── 1. the frontispiece ─────────────────────────────────────────────────── */
 
-function Hero() {
+function Frontispiece() {
+  const { t } = useTranslation('c-rmh-research');
+  return (
+    <Scene len={2.6} className="home-front" pinClassName="home-front-pin" pinSmall aria-labelledby="home-title">
+      <div className="wrap home-front-wrap">
+        <div className="home-sphere sc-draw" style={cssVars({ '--a': 0, '--b': 55 })}>
+          <Armillary />
+        </div>
+        <Cartouche className="home-front-frame" crest>
+          <p className="kicker home-kicker">{t('home-hero-kicker', { defaultValue: 'The research institute of RMH Studios' })}</p>
+          <h1 className="display home-title" id="home-title">
+            RMH <em>Research</em>
+          </h1>
+          <p className="home-motto">
+            <span className="home-motto-ribbon">{t('footer-motto', { defaultValue: 'Quo longius, eo verius.' })}</span>
+          </p>
+          <p className="home-line sc-in" style={cssVars({ '--a': 18, '--b': 36 })}>
+            {t('home-hero-line-1', { defaultValue: 'Every field. One archive.' })}
+          </p>
+          <p className="home-line home-line--mute sc-in" style={cssVars({ '--a': 32, '--b': 50 })}>
+            {t('home-hero-line-2', { defaultValue: 'One number for how far a result travelled.' })}
+          </p>
+          <p className="lede home-lede sc-in" style={cssVars({ '--a': 46, '--b': 66 })}>
+            {t('home-hero-lede', {
+              defaultValue:
+                'RMH Research works across every major scientific field, publishes all of it in one open archive, and measures it with the r-index: a count of the citations that came from someone else, led somewhere, and crossed a field.',
+            })}
+          </p>
+        </Cartouche>
+        <div className="scene-rail home-front-rail" />
+      </div>
+    </Scene>
+  );
+}
+
+/* ── 2. the figures ──────────────────────────────────────────────────────── */
+
+function Figures() {
   const { t } = useTranslation('c-rmh-research');
   const n = useNumber();
   const s = ARCHIVE_STATS;
@@ -69,56 +106,29 @@ function Hero() {
     { k: 'authors', v: n(s.authors), l: t('home-stat-authors', { defaultValue: 'Authors' }) },
     { k: 'fields', v: n(s.fields), l: t('home-stat-fields', { defaultValue: 'Fields' }) },
     { k: 'citations', v: n(s.citations), l: t('home-stat-citations', { defaultValue: 'Citations inside the archive' }) },
-    {
-      k: 'years',
-      v: n(years),
-      l: t('home-stat-years', { defaultValue: 'Years, {{from}} to {{to}}', from: String(s.from), to: String(s.to) }),
-    },
+    { k: 'years', v: n(years), l: t('home-stat-years', { defaultValue: 'Years, {{from}} to {{to}}', from: String(s.from), to: String(s.to) }) },
   ];
-
   return (
-    <Scene len={3.2} className="home-hero" pinClassName="home-hero-pin">
-      <div className="wrap home-hero-wrap">
-        <div className="sc-stack home-hero-stack">
-          <div className="home-hero-a sc-out" style={cssVars({ '--a': 56, '--b': 66 })}>
-            <p className="label home-kicker">{t('home-hero-kicker', { defaultValue: 'The research institute of RMH Studios' })}</p>
-            <h1 className="display home-title">RMH Research</h1>
-            <p className="home-line sc-in" style={cssVars({ '--a': 8, '--b': 20 })}>
-              {t('home-hero-line-1', { defaultValue: 'Every field. One archive.' })}
-            </p>
-            <p className="home-line home-line--mute sc-in" style={cssVars({ '--a': 20, '--b': 32 })}>
-              {t('home-hero-line-2', { defaultValue: 'One number for how far a result travelled.' })}
-            </p>
-            <p className="lede home-lede sc-in" style={cssVars({ '--a': 32, '--b': 44 })}>
-              {t('home-hero-lede', {
-                defaultValue:
-                  'RMH Research works across every major scientific field, publishes all of it in one open archive, and measures it with the r-index: a count of the citations that came from someone else, led somewhere, and crossed a field.',
-              })}
-            </p>
-          </div>
-
-          <div className="home-hero-b">
-            <div className="home-figs-head sc-in" style={cssVars({ '--a': 62, '--b': 70 })}>
-              <span className="label">{t('home-figs-label', { defaultValue: 'The archive today' })}</span>
-              <h2 className="h2">{t('home-figs-title', { defaultValue: 'Twelve fields, one record.' })}</h2>
-            </div>
-            <div className="stats home-stats sc-in" style={cssVars({ '--stats': stats.length, '--a': 64, '--b': 70 })}>
-              {stats.map((x, i) => (
-                <div key={x.k} className="stat sc-in" style={cssVars({ '--a': 66 + i * 5, '--b': 76 + i * 5 })}>
-                  <span className="stat-v home-stat-v">{x.v}</span>
-                  <span className="stat-k">{x.l}</span>
-                </div>
-              ))}
-            </div>
-          </div>
+    <section className="sec sec--tight home-figs" aria-labelledby="home-figs-h">
+      <div className="wrap">
+        <header className="home-figs-head">
+          <span className="label">{t('home-figs-label', { defaultValue: 'The archive today' })}</span>
+          <h2 className="h2" id="home-figs-h">
+            {t('home-figs-title', { defaultValue: 'Twelve fields, one record.' })}
+          </h2>
+        </header>
+        <div className="stats home-stats" style={cssVars({ '--stats': stats.length })} data-rv="stagger">
+          {stats.map((x) => (
+            <Stat key={x.k} value={x.v} label={x.l} />
+          ))}
         </div>
-        <div className="scene-rail home-rail" />
+        <AcanthusRule />
       </div>
-    </Scene>
+    </section>
   );
 }
 
-/* ── 2. the twelve fields ────────────────────────────────────────────────── */
+/* ── 3. the twelve fields ────────────────────────────────────────────────── */
 
 function Fields() {
   const { t } = useTranslation('c-rmh-research');
@@ -127,12 +137,14 @@ function Fields() {
   const count = DIVISIONS.length;
 
   return (
-    <Scene len={count + 1} steps={count} className="home-fields" pinClassName="home-fields-pin">
+    <Scene len={count + 1} steps={count} className="sec--walnut home-fields" pinClassName="home-fields-pin" aria-labelledby="home-fields-h">
       <div className="wrap home-fields-wrap">
         <header className="home-fields-head">
           <span className="label">{t('home-fields-label', { defaultValue: 'Twelve fields' })}</span>
           <div className="sechead-row">
-            <h2 className="h2">{t('home-fields-title', { defaultValue: 'Every major field, in four divisions.' })}</h2>
+            <h2 className="h2" id="home-fields-h">
+              {t('home-fields-title', { defaultValue: 'Every major field, in four divisions.' })}
+            </h2>
             <Link className="btn-text" to="/rmh-research/fields">
               {t('home-fields-all', { defaultValue: 'All fields' })} <Arrow />
             </Link>
@@ -141,16 +153,12 @@ function Fields() {
 
         <div className="home-fields-body">
           <ol className="home-div-index" aria-hidden="true">
-            {DIVISIONS.map((d, i) => {
-              const { a, b } = stepWindow(i, count);
-              const pos = i === 0 ? ' is-first' : i === count - 1 ? ' is-last' : '';
-              return (
-                <li key={d} className={`sc-live${pos}`} style={cssVars({ '--a': a, '--b': b })}>
-                  <span className="meta num">{n(i + 1)}</span>
-                  <span>{labels.division(d)}</span>
-                </li>
-              );
-            })}
+            {DIVISIONS.map((d, i) => (
+              <li key={d} data-dot={i}>
+                <span className="home-div-roman">{roman(i + 1)}</span>
+                <span>{labels.division(d)}</span>
+              </li>
+            ))}
           </ol>
 
           <div className="sc-stack home-div-stack">
@@ -158,7 +166,7 @@ function Fields() {
               <Step key={d} index={i} count={count} className="home-div">
                 <div className="home-div-head">
                   <span className="meta num">
-                    {n(i + 1)} / {n(count)}
+                    {t('home-div-of', { defaultValue: 'Division {{index}} of {{total}}', index: roman(i + 1), total: roman(count) })}
                   </span>
                   <h3 className="home-div-name">{labels.division(d)}</h3>
                 </div>
@@ -200,14 +208,14 @@ function Fields() {
   );
 }
 
-/* ── 3. the archive ──────────────────────────────────────────────────────── */
+/* ── 4. the archive ──────────────────────────────────────────────────────── */
 
 function Archive() {
   const { t } = useTranslation('c-rmh-research');
   const top = topPapers(5);
 
   return (
-    <section className="sec sec--rule home-arc">
+    <section className="sec home-arc">
       <div className="wrap">
         <SecHead
           label={t('home-arc-label', { defaultValue: 'The archive' })}
@@ -216,7 +224,7 @@ function Archive() {
             defaultValue: 'Titles, abstracts, authors, venues and keywords, across all twelve fields. Every result shows who cited it, and how far it travelled.',
           })}
         />
-        <form className="home-search rv" action="/rmh-research/archive" method="get" role="search">
+        <form className="home-search" action="/rmh-research/archive" method="get" role="search" data-rv="rise">
           <label className="label" htmlFor="home-q">
             {t('home-search-label', { defaultValue: 'Search the archive' })}
           </label>
@@ -255,7 +263,7 @@ function Archive() {
   );
 }
 
-/* ── 4. the r-index, on one paper ────────────────────────────────────────── */
+/* ── 5. the r-index, on one paper ────────────────────────────────────────── */
 
 type CiteState = 'is-own' | 'is-dead' | 'is-live' | 'is-carried';
 
@@ -289,7 +297,7 @@ function Resonance() {
 
   if (!lead || !res || res.raw === 0) {
     return (
-      <section className="sec sec--rule home-rix-empty">
+      <section className="sec sec--walnut home-rix-empty">
         <div className="wrap stack-m">
           <header className="sechead">{head}</header>
           <p className="lede">
@@ -310,9 +318,7 @@ function Resonance() {
       k: 'raw',
       v: res.raw,
       name: t('home-rix-step-raw', { defaultValue: 'Every citation' }),
-      body: t('home-rix-step-raw-body', {
-        defaultValue: 'Every paper in the archive that cites it. This is all an h-index counts.',
-      }),
+      body: t('home-rix-step-raw-body', { defaultValue: 'Every paper in the archive that cites it. This is all an h-index counts.' }),
     },
     {
       k: 'independent',
@@ -346,7 +352,7 @@ function Resonance() {
   const size = cites.length > 48 ? ' home-cites--dense' : cites.length <= 16 ? ' home-cites--few' : '';
 
   return (
-    <Scene len={count + 1} steps={count} className="home-rix" pinClassName="home-rix-pin">
+    <Scene len={count + 1} steps={count} className="sec--walnut home-rix" pinClassName="home-rix-pin">
       <div className="wrap home-rix-wrap">
         <header className="home-rix-head">
           {head}
@@ -366,7 +372,7 @@ function Resonance() {
             {steps.map((s, i) => (
               <Step key={s.k} index={i} count={count} className="home-rix-step">
                 <span className="meta num">
-                  {n(i + 1)} / {n(count)}
+                  {roman(i + 1)} / {roman(count)}
                 </span>
                 <h3 className="home-rix-name">{s.name}</h3>
                 <p className="home-rix-num num">{n(s.v)}</p>
@@ -375,7 +381,7 @@ function Resonance() {
             ))}
           </div>
 
-          <figure className="home-rix-fig">
+          <figure className="home-rix-fig" data-sift="">
             <div
               className={`home-cites${size}`}
               role="img"
@@ -424,7 +430,7 @@ function Resonance() {
   );
 }
 
-/* ── 5. leading authors ──────────────────────────────────────────────────── */
+/* ── 6. leading fellows ──────────────────────────────────────────────────── */
 
 function Leaders() {
   const { t } = useTranslation('c-rmh-research');
@@ -433,7 +439,7 @@ function Leaders() {
   if (top.length === 0) return null;
 
   return (
-    <section className="sec sec--rule home-auth">
+    <section className="sec home-auth">
       <div className="wrap split">
         <div className="split-aside">
           <SecHead
@@ -448,7 +454,7 @@ function Leaders() {
           </Link>
         </div>
         <div className="split-main">
-          <table className="home-auth-table">
+          <table className="home-auth-table" data-rv="rise">
             <thead>
               <tr>
                 <th scope="col" className="home-auth-rank">
@@ -468,8 +474,8 @@ function Leaders() {
             </thead>
             <tbody>
               {top.map((m) => (
-                <tr key={m.author.id} className="rv">
-                  <td className="home-auth-rank num">{n(m.rank)}</td>
+                <tr key={m.author.id}>
+                  <td className="home-auth-rank">{roman(m.rank)}</td>
                   <td>
                     <Link className="home-auth-name" to="/rmh-research/authors/$authorId" params={{ authorId: m.author.id }}>
                       {m.author.name}
@@ -491,10 +497,43 @@ function Leaders() {
   );
 }
 
-/* ── 6. sections and reports ─────────────────────────────────────────────── */
+/* ── 7. the academy, sections and reports ────────────────────────────────── */
+
+function Plate() {
+  const { t } = useTranslation('c-rmh-research');
+  return (
+    <section className="sec sec--rule home-plate" aria-labelledby="home-plate-h">
+      <div className="wrap home-plate-in">
+        <SecHead
+          label={t('home-plate-label', { defaultValue: 'The frontispiece' })}
+          title={<span id="home-plate-h">{t('home-plate-title', { defaultValue: 'The sphere, engraved' })}</span>}
+          lede={t('home-plate-lede', { defaultValue: 'Every plate in the cabinet is cut the same way: rings, meridians and a constant hand.' })}
+        />
+        <PlateReveal />
+      </div>
+    </section>
+  );
+}
 
 function Sections() {
   const { t } = useTranslation('c-rmh-research');
+  const academy = [
+    {
+      section: 'cabinet',
+      name: t('nav-cabinet', { defaultValue: 'Cabinet of plates' }),
+      desc: t('home-more-cabinet', { defaultValue: 'Twelve engraved plates, one for each field, with the figures they draw and the papers behind them.' }),
+    },
+    {
+      section: 'academy',
+      name: t('nav-academy', { defaultValue: 'The Academy' }),
+      desc: t('home-more-academy', { defaultValue: 'The institute’s history, counted year by year from the archive itself.' }),
+    },
+    {
+      section: 'methods',
+      name: t('nav-methods', { defaultValue: 'Methods & review' }),
+      desc: t('home-more-methods', { defaultValue: 'How a manuscript is refereed, admitted and measured, and the five rules every paper keeps.' }),
+    },
+  ];
   return (
     <section className="sec sec--rule home-more">
       <div className="wrap">
@@ -502,9 +541,21 @@ function Sections() {
           label={t('home-more-label', { defaultValue: 'Sections and reports' })}
           title={t('home-more-title', { defaultValue: 'Longer reads.' })}
         />
-        <span className="rv-rule" aria-hidden="true" />
+        <Assembly>
         <ul className="home-more-list">
-          <li>
+          {academy.map((a) => (
+            <li key={a.section} data-fx-build="">
+              <SectionLink section={a.section} className="row home-more-row">
+                <span className="home-more-kind meta">{t('home-more-kind-academy', { defaultValue: 'The academy' })}</span>
+                <span className="home-more-text">
+                  <span className="h3">{a.name}</span>
+                  <span className="home-more-desc">{a.desc}</span>
+                </span>
+                <Arrow />
+              </SectionLink>
+            </li>
+          ))}
+          <li data-fx-build="">
             <Link className="row home-more-row" to="/rmh-research/psychology">
               <span className="home-more-kind meta">{t('home-more-kind-section', { defaultValue: 'Section' })}</span>
               <span className="home-more-text">
@@ -518,7 +569,7 @@ function Sections() {
               <Arrow />
             </Link>
           </li>
-          <li>
+          <li data-fx-build="">
             <a className="row home-more-row" href="/rmh-research/reports/optimization">
               <span className="home-more-kind meta">{t('home-more-kind-report', { defaultValue: 'Report' })}</span>
               <span className="home-more-text">
@@ -532,7 +583,7 @@ function Sections() {
               <Arrow />
             </a>
           </li>
-          <li>
+          <li data-fx-build="">
             <a className="row home-more-row" href="/rmh-research/reports/feature-leak">
               <span className="home-more-kind meta">{t('home-more-kind-report', { defaultValue: 'Report' })}</span>
               <span className="home-more-text">
@@ -547,7 +598,17 @@ function Sections() {
             </a>
           </li>
         </ul>
+        </Assembly>
       </div>
+      <CloseTunnel>
+        <div className="home-close">
+          <Seal label={t('seal-ring', { defaultValue: 'RMH RESEARCH · ACADEMIA SCIENTIARUM · QUO LONGIUS EO VERIUS · ' })} className="home-close-seal" />
+          <p className="home-close-line">{t('home-close-line', { defaultValue: 'A result is worth what other people build on it.' })}</p>
+          <Link className="btn btn--lg" to="/rmh-research/archive">
+            {t('home-close-cta', { defaultValue: 'Enter the archive' })}
+          </Link>
+        </div>
+      </CloseTunnel>
     </section>
   );
 }

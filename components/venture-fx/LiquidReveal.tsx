@@ -99,7 +99,7 @@ export function LiquidReveal({
       data-vfx="liquid"
     >
       <div ref={stage} className="vfx-liquid-stage">
-        <img className="vfx-liquid-base" src={base} alt={alt} decoding="async" />
+        <img className="vfx-liquid-base" suppressHydrationWarning src={base} alt={alt} decoding="async" />
       </div>
       {children !== undefined && <div className="vfx-liquid-over">{children}</div>}
     </div>

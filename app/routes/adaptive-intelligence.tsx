@@ -1,38 +1,45 @@
-import { createFileRoute } from '@tanstack/react-router'
-import RmhtechLanding from '@/components/rmhtech/RmhtechLanding'
-import rmhtechCss from '@/components/rmhtech/rmhtech.css?url'
-import { buildMeta, buildCanonical } from '@/lib/seo'
-// Fraunces, self-hosted with `font-display: optional` (app/fonts/), its upright
-// Latin file — the headlines — preloaded. The mono is the site's own (DM Mono, or the reader's choice). See
-// lib/fonts/self-hosted.ts.
-import frauncesCss from '@/app/fonts/fraunces.css?url'
-import frauncesLatin from '@/app/fonts/vendor/@fontsource-variable/fraunces/files/fraunces-latin-opsz-normal.woff2?url'
-import { preloadFont } from '@/lib/fonts/self-hosted'
+import { createFileRoute } from '@tanstack/react-router';
+import AiLayout from '@/components/rmhtech/Layout';
+import { AiErrorPage, AiNotFoundPage } from '@/components/rmhtech/StatusPage';
+import vfxCss from '@/components/venture-fx/venture-fx.css?url';
+import rmhtechCss from '@/components/rmhtech/rmhtech.css?url';
+// Fraunces (display) and Literata (text), self-hosted with `font-display: optional`
+// (app/fonts/fraunces.css); their upright Latin files are preloaded. See lib/fonts/self-hosted.ts.
+import fontsCss from '@/app/fonts/fraunces.css?url';
+import frauncesLatin from '@/app/fonts/vendor/@fontsource-variable/fraunces/files/fraunces-latin-opsz-normal.woff2?url';
+import literataLatin from '@/app/fonts/vendor/@fontsource-variable/literata/files/literata-latin-wght-normal.woff2?url';
+import { preloadFont } from '@/lib/fonts/self-hosted';
 
-const PATH = '/adaptive-intelligence'
-const TITLE = 'Adaptive Intelligence — the trustworthy substrate for AI-driven biology'
-const DESC =
-  'An AI co-scientist for biology is only as trustworthy as the substrate it runs on. Adaptive Intelligence builds the Co-Scientist and the reproducibility Ledger it runs on, together.'
-
+// The Adaptive Intelligence microsite: its own layout, nav, footer, error and
+// not-found pages, dark only (it ignores the site's Day and Night editions).
+// One stylesheet carries every page, so in-site navigation never waits for a sheet.
 export const Route = createFileRoute('/adaptive-intelligence')({
   head: () => ({
-    meta: buildMeta({
-      title: TITLE,
-      description: DESC,
-      path: PATH,
-      image: '/brand/adaptive-intelligence-og.png',
-    }),
+    // Every page sets its own title and card; this is what the error and not-found pages show.
+    meta: [{ title: 'Adaptive Intelligence' }],
     links: [
-      buildCanonical(PATH),
-      // Brand favicon — overrides the global RMH Studios favicon on this route.
+      // Brand favicon — overrides the global RMH Studios favicon on every page of the microsite.
       { rel: 'icon', type: 'image/svg+xml', href: '/brand/adaptive-intelligence-favicon.svg' },
       { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/brand/adaptive-intelligence-favicon-32.png' },
       { rel: 'icon', type: 'image/png', sizes: '16x16', href: '/brand/adaptive-intelligence-favicon-16.png' },
       { rel: 'apple-touch-icon', href: '/brand/adaptive-intelligence-apple-touch.png' },
-      { rel: 'stylesheet', href: rmhtechCss },
-      { rel: 'stylesheet', href: frauncesCss },
+      { rel: 'stylesheet', href: fontsCss },
       preloadFont(frauncesLatin),
+      preloadFont(literataLatin),
+      { rel: 'stylesheet', href: vfxCss },
+      { rel: 'stylesheet', href: rmhtechCss },
     ],
   }),
-  component: RmhtechLanding,
-})
+  component: AiLayout,
+  // A failed load or an unknown address stays inside the microsite.
+  errorComponent: ({ error, reset }) => (
+    <AiLayout>
+      <AiErrorPage error={error} reset={reset} />
+    </AiLayout>
+  ),
+  notFoundComponent: () => (
+    <AiLayout>
+      <AiNotFoundPage />
+    </AiLayout>
+  ),
+});
