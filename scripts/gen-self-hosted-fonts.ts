@@ -134,6 +134,17 @@ const GROUPS: Group[] = [
     sources: [{ pkg: '@fontsource-variable/archivo', css: ['wdth.css'], family: 'Archivo' }],
   },
   {
+    out: 'app/fonts/deeplink.css',
+    usedBy:
+      'app/routes/deeplink.tsx (IM Fell English and its small capitals for display, EB Garamond for text, JetBrains Mono for data: the whole microsite; the Latin display and text files are preloaded)',
+    sources: [
+      { pkg: '@fontsource/im-fell-english', css: ['400.css', '400-italic.css'], family: 'IM Fell English' },
+      { pkg: '@fontsource/im-fell-english-sc', css: ['400.css'], family: 'IM Fell English SC' },
+      { pkg: '@fontsource-variable/eb-garamond', css: ['wght.css', 'wght-italic.css'], family: 'EB Garamond' },
+      { pkg: '@fontsource-variable/jetbrains-mono', css: ['wght.css'], family: 'JetBrains Mono' },
+    ],
+  },
+  {
     out: 'app/fonts/rmh-capital.css',
     usedBy: 'app/routes/rmh-capital.tsx (Bodoni Moda, optical size axis: the whole microsite, its Latin file preloaded; Pinyon Script for its flourishes)',
     sources: [

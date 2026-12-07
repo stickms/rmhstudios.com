@@ -158,11 +158,6 @@ export const DYNAMIC_ROUTE_FIXTURES = {
     fidelity: 'shell',
     why: 'Not-found branch of a community read-along (Sprint 11 feature 05): the loader 404s for an unknown id.',
   },
-  '/deeplink/$page': {
-    path: null,
-    fidelity: 'shell',
-    why: 'Server route (`deeplink.$page.ts`) — emits a redirect, never an HTML document.',
-  },
   '/embed/post/$id': {
     path: '/embed/post/fouc-audit',
     fidelity: 'shell',
@@ -282,6 +277,21 @@ export const DYNAMIC_ROUTE_FIXTURES = {
     path: '/rmh-pmc/capabilities/special-operations',
     fidelity: 'full',
     why: 'The five umbrellas are checked-in data (components/rmh-pmc/capabilities.ts), so the real page renders with no database.',
+  },
+  '/deeplink/$page': {
+    path: '/deeplink/co-scientist',
+    fidelity: 'full',
+    why: 'RMH Deeplink pages are checked-in copy (lib/deeplink/site.ts); the co-scientist page also runs its simulation in the loader, with no database.',
+  },
+  '/deeplink/capabilities/$id': {
+    path: '/deeplink/capabilities/decoder-design',
+    fidelity: 'full',
+    why: 'The six capabilities are checked-in data (components/deeplink/data/capabilities.ts).',
+  },
+  '/deeplink/atlas/$region': {
+    path: '/deeplink/atlas/motor',
+    fidelity: 'full',
+    why: 'The eight atlas plates are checked-in data (components/deeplink/data/regions.ts).',
   },
   '/rmh-cars/models/$model': {
     path: '/rmh-cars/models/comfort',
@@ -576,7 +586,6 @@ export const EXCLUDED_STATIC_PATHS = {
   '/sitemap.xml': 'Server route emitting XML for crawlers, not an HTML document.',
   '/robots.txt': 'Static file served from `public/`, not a React page.',
   '/handle': 'Server route that resolves a handle and answers with a redirect; it never paints.',
-  '/deeplink': 'Server route that emits a redirect into the app; it never paints.',
   '/rmh-internal-affairs':
     'Server route serving a prebuilt static bundle with its own stylesheet, outside the React tree and the `--site-*` contract entirely.',
   '/.well-known/apple-app-site-association': 'Server route emitting JSON for iOS universal links.',
