@@ -217,7 +217,7 @@ var statusMetaMap = map[Status]statusMeta{
 	StatusDegraded:    {label: "Degraded", headline: "Some systems degraded"},
 	StatusDown:        {label: "Down", headline: "Major outage"},
 	StatusUnknown:     {label: "Unknown", headline: "Status unknown"},
-	StatusMaintenance: {label: "Maintenance", headline: "Scheduled maintenance in progress"},
+	StatusMaintenance: {label: "Maintenance", headline: "Maintenance in progress"},
 }
 
 func formatSpan(bucketDur time.Duration, maxBuckets int) string {

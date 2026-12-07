@@ -35,7 +35,6 @@ func renderReport(v *View, month time.Time, notice string, incidents []Incident)
 	end := month.AddDate(0, 1, 0).UnixMilli()
 	target := v.SLO.Target * 100
 	daysInMonth := int((end - start) / dayMs)
-	lead := (int(month.Weekday()) + 6) % 7 // Monday first
 
 	var sb strings.Builder
 	fmt.Fprintf(&sb, `<header class="rp__head"><p class="kicker">%s</p><h1 class="pg__h1 pg__h1--rp">%s</h1><p class="pg__lede">%s</p>`,
@@ -84,9 +83,6 @@ func renderReport(v *View, month time.Time, notice string, incidents []Incident)
 		}
 		downtime := HumanDuration(time.Duration(float64(agg.Degraded+agg.Down)*v.Interval.Seconds()) * time.Second)
 		var strip strings.Builder
-		for i := 0; i < lead; i++ {
-			strip.WriteString(`<span class="bar rp__pad" data-b="pad"></span>`)
-		}
 		for i := 0; i < daysInMonth; i++ {
 			ds := start + int64(i)*dayMs
 			db := sumRange(s.Daily, ds, ds+dayMs)
@@ -100,14 +96,19 @@ func renderReport(v *View, month time.Time, notice string, incidents []Incident)
 				continue
 			}
 			tip := time.UnixMilli(ds).UTC().Format("2 Jan")
+			if sev == "empty" {
+				// A day that has passed with nothing recorded: a missed day.
+				fmt.Fprintf(&strip, `<span class="bar" data-b="missed" title="%s"></span>`, esc(tip+" — no checks recorded"))
+				continue
+			}
 			if db.Total() > 0 {
 				tip += " — " + fmtPct(fptr(float64(db.Up)/float64(db.Total())*100))
 			}
 			fmt.Fprintf(&strip, `<span class="bar" data-b="%s" title="%s"></span>`, sev, esc(tip))
 		}
 		label := fmt.Sprintf("%s, %s", month.Format("January"), up)
-		fmt.Fprintf(&rows, `<tr data-status="%s"><th scope="row"><a href="/services/%s" dir="auto">%s</a></th><td data-l="Uptime">%s</td><td data-l="Availability">%s</td><td data-l="Downtime">%s</td><td data-l="Incidents">%d</td><td class="tgt" data-l="Target">%s%s</td><td class="rp__days"><div class="strip strip--m" style="--n:%d" role="img" aria-label="%s">%s</div></td></tr>`,
-			state, esc(s.Slug), esc(s.Name), up, avail, downtime, incN, sym(tsym), esc(word), daysInMonth+lead, esc(label+", every day of the month"), strip.String())
+		fmt.Fprintf(&rows, `<tr data-status="%s"><th scope="row"><a href="/services/%s" dir="auto">%s</a></th><td data-l="Uptime">%s</td><td data-l="Availability">%s</td><td data-l="Downtime">%s</td><td data-l="Incidents">%d</td><td class="tgt" data-l="Target">%s%s</td><td class="rp__days"><div class="strip strip--m" style="--n:%d" role="img" aria-label="%s">%s</div>%s</td></tr>`,
+			state, esc(s.Slug), esc(s.Name), up, avail, downtime, incN, sym(tsym), esc(word), daysInMonth, esc(label+", every day of the month"), strip.String(), dayAxis(daysInMonth, "dayax--row"))
 	}
 	if measured == 0 {
 		sb.WriteString(`<div class="blank">` + sym("unknown") + `<p>` + esc(T("rep.empty", month.Format("January 2006"))) + `</p></div>`)
@@ -117,9 +118,31 @@ func renderReport(v *View, month time.Time, notice string, incidents []Incident)
 	if platform.Total() > 0 {
 		pu = fmtPct(fptr(float64(platform.Up) / float64(platform.Total()) * 100))
 	}
-	sb.WriteString(`<div class="rp"><table class="dt dt--report"><caption class="sr-only">` + esc(T("rep.caption", month.Format("January 2006"))) + `</caption><thead><tr><th scope="col">Service</th><th scope="col">Uptime</th><th scope="col">Availability</th><th scope="col">Downtime</th><th scope="col">Incidents</th><th scope="col">Target</th><th scope="col">Days</th></tr></thead><tbody>`)
+	sb.WriteString(`<div class="rp"><table class="dt dt--report"><caption class="sr-only">` + esc(T("rep.caption", month.Format("January 2006"))) + `</caption><thead><tr><th scope="col">Service</th><th scope="col">Uptime</th><th scope="col">Availability</th><th scope="col">Downtime</th><th scope="col">Incidents</th><th scope="col">Target</th><th scope="col" class="rp__dh"><span>Days</span>` + dayAxis(daysInMonth, "") + `</th></tr></thead><tbody>`)
 	sb.WriteString(rows.String())
-	fmt.Fprintf(&sb, `</tbody><tfoot><tr><td colspan="7" class="rp__sum">%s</td></tr></tfoot></table></div>`,
-		esc(T("rep.sum", pu, fmtCount(platform.Total()), met, measured)))
+	fmt.Fprintf(&sb, `</tbody><tfoot><tr><td colspan="7" class="rp__sum">%s</td></tr></tfoot></table>%s</div>`,
+		esc(T("rep.sum", pu, fmtCount(platform.Total()), met, measured)), reportKey)
 	return renderPage(v, T("rep.title", month.Format("Jan 2006")), T("rep.desc"), "report", v.Display, "", sb.String())
 }
+
+// dayAxis is the strip's ruler: a tick and the day number under days 1, 8, 15,
+// 22 and 29, in the same columns as the bars. Shown in the table head on wide
+// screens and under each strip in the stacked layout.
+func dayAxis(days int, extra string) string {
+	cls := "dayax"
+	if extra != "" {
+		cls += " " + extra
+	}
+	var sb strings.Builder
+	fmt.Fprintf(&sb, `<div class="%s" style="--n:%d" aria-hidden="true">`, cls, days)
+	for d := 1; d <= days; d += 7 {
+		fmt.Fprintf(&sb, `<span style="grid-column:%d">%d</span>`, d, d)
+	}
+	sb.WriteString(`</div>`)
+	return sb.String()
+}
+
+// reportKey says how to read a day: the same bars as everywhere, plus the two
+// marks only a month has, a missed day (nothing was recorded) and a day yet to
+// come.
+const reportKey = `<ul class="legend legend--rp" aria-label="How to read the days"><li><i class="keybar" data-k="up"></i>No failed checks</li><li><i class="keybar" data-k="blip"></i>Blip, under 2% failed</li><li><i class="keybar" data-k="degraded"></i>Partial</li><li><i class="keybar" data-k="down"></i>Down, 10% or more</li><li><i class="keybar" data-k="maint"></i>Maintenance</li><li><i class="keybar" data-k="missed"></i>Missed day, nothing recorded</li><li><i class="keybar" data-k="empty"></i>Day to come</li></ul>`

@@ -73,7 +73,7 @@ func TestFirstScreen(t *testing.T) {
 			t.Errorf("%s: want exactly one H1", name)
 		}
 		ledeEnd := lede + strings.Index(out[lede:], `</p>`)
-		sky := strings.Index(out, `<ol class="sky"`)
+		sky := strings.Index(out, `<ol class="sky`) // "sky" or "sky sky--flat"
 		if name == "no services" {
 			if sky >= 0 {
 				t.Errorf("%s: drew a sky row for no services", name)
@@ -570,5 +570,99 @@ func TestBadgeAndEmbed(t *testing.T) {
 		if strings.Contains(rec.Body.String(), bad) {
 			t.Errorf("embed.js still hardcodes %s", bad)
 		}
+	}
+}
+
+// setService forces a rich-fixture service into a state, the way the probe
+// would have left it.
+func setService(svc *Service, name string, s Status) {
+	h := svc.prober.hist[name]
+	h.last.Status, h.last.Up = s, s == StatusUp
+	if s == StatusUp {
+		h.ctr.ConsecFail, h.ctr.ConsecUp = 0, 100
+		return
+	}
+	h.ctr.ConsecUp, h.ctr.ConsecFail, h.ctr.FailStreakStart = 0, 6, time.Now().Add(-45*time.Minute).UnixMilli()
+}
+
+// verdictOf returns the H1's text and the document title for a service.
+func verdictOf(t *testing.T, svc *Service) (h1, title string) {
+	t.Helper()
+	code, out := get(t, svc.Handler(), "/")
+	if code != 200 {
+		t.Fatalf("GET /: %d", code)
+	}
+	m := regexp.MustCompile(`(?s)<h1 class="verdict__h1">(.*?)</h1>`).FindStringSubmatch(out)
+	tm := regexp.MustCompile(`<title>(.*?) — RMH Studios status</title>`).FindStringSubmatch(out)
+	if m == nil || tm == nil {
+		t.Fatalf("no H1 or title in the page")
+	}
+	return regexp.MustCompile(`(?s)<svg.*?</svg>`).ReplaceAllString(m[1], ""), tm[1]
+}
+
+// TestVerdictHeadline pins the words of the verdict in every state. The
+// headline follows the services' states alone: an announcement, an open
+// incident or a maintenance window elsewhere on the page never rewrites it
+// (it used to say "Major service disruption" for maintenance and for a page
+// with an announcement and eight of eight up). "Partial outage" is some but
+// not all services down; "Major outage" is every service, or every service in
+// the Core tier, down.
+func TestVerdictHeadline(t *testing.T) {
+	now := time.Now()
+	nowMs := now.UnixMilli()
+	cases := []struct {
+		name string
+		want string
+		bend func(svc *Service)
+	}{
+		{"all up, with an announcement and an open major incident", "All systems operational", func(svc *Service) {
+			setService(svc, "RMHbox", StatusUp) // the fixture's incident for RMHbox stays open
+			_, _ = svc.store.CreateAnnouncement(AnnouncementInput{Message: "Database upgrade tonight.", Level: "critical"}, now)
+		}},
+		{"maintenance in progress, with an open incident", "Maintenance in progress", func(svc *Service) {
+			setService(svc, "RMHbox", StatusUp)
+			mt, s, e, mc := "Hub rollout", nowMs-10*60*1000, nowMs+50*60*1000, []string{"Realtime / Games"}
+			_, _ = svc.store.CreateMaintenance(MaintenanceInput{Title: &mt, StartsAt: &s, EndsAt: &e, Components: &mc}, now)
+		}},
+		{"one service degraded", "Some systems degraded", func(svc *Service) {
+			setService(svc, "RMHbox", StatusUp)
+			setService(svc, "Content feed", StatusDegraded)
+		}},
+		{"one of eight down", "Partial outage", func(svc *Service) {}},
+		{"all but one down, Core not wholly down", "Partial outage", func(svc *Service) {
+			for name := range svc.prober.hist {
+				setService(svc, name, StatusDown)
+			}
+			setService(svc, "Database", StatusUp)
+		}},
+		{"every Core service down", "Major outage", func(svc *Service) {
+			setService(svc, "RMHbox", StatusUp)
+			for _, n := range []string{"Website", "App readiness", "Database"} {
+				setService(svc, n, StatusDown)
+			}
+		}},
+		{"all down", "Major outage", func(svc *Service) {
+			for name := range svc.prober.hist {
+				setService(svc, name, StatusDown)
+			}
+		}},
+	}
+	for _, c := range cases {
+		svc := richService(t)
+		c.bend(svc)
+		h1, title := verdictOf(t, svc)
+		if strings.TrimSpace(h1) != c.want || title != c.want {
+			t.Errorf("%s: H1 %q, title %q; want %q", c.name, strings.TrimSpace(h1), title, c.want)
+		}
+	}
+	// No data yet.
+	never := New(Config{Targets: []Target{{Name: "Website", Group: "Core"}, {Name: "RMHbox", Group: "Realtime"}}})
+	if h1, _ := verdictOf(t, never); strings.TrimSpace(h1) != "Status unknown" {
+		t.Errorf("no data: H1 %q", h1)
+	}
+	// The band keeps its colour rules: any down service is the red band.
+	_, out := get(t, richService(t).Handler(), "/")
+	if !strings.Contains(out, `data-status="down"`) || !strings.Contains(out, "Partial outage") {
+		t.Error("a partial outage lost the down band")
 	}
 }

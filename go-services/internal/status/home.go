@@ -192,7 +192,17 @@ func renderSky(v *View) string {
 	}
 	now := v.GeneratedAt.UnixMilli()
 	var sb strings.Builder
-	sb.WriteString(`<ol class="sky" aria-label="` + esc(T("sky.label")) + `">`)
+	flat := true
+	for i := range v.Services {
+		if v.Services[i].Display != StatusUp {
+			flat = false
+		}
+	}
+	cls0 := "sky"
+	if flat {
+		cls0 += " sky--flat"
+	}
+	sb.WriteString(`<ol class="` + cls0 + `" aria-label="` + esc(T("sky.label")) + `">`)
 	hidden := 0
 	for i := range v.Services {
 		s := &v.Services[i]
@@ -213,7 +223,10 @@ func renderSky(v *View) string {
 		if s.Display != StatusUp {
 			d := ""
 			if ms := sinceMs(s); ms > 0 {
-				d = " · " + dur(time.Duration(now-ms)*time.Millisecond)
+				// Non-breaking inside the figure and before the dot: the line may
+				// only break after the dot, so "Down · 22 min" stays whole or
+				// splits as "Degraded ·" over "4 h 12 m".
+				d = "\u00a0· " + strings.ReplaceAll(dur(time.Duration(now-ms)*time.Millisecond), " ", "\u00a0")
 			}
 			line = `<span class="sky__dur">` + esc(word+d) + `</span>`
 		}

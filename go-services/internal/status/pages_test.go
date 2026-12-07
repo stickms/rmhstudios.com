@@ -66,11 +66,11 @@ func TestHistoryRail(t *testing.T) {
 	if !strings.Contains(none, "No incidents recorded for Sitemap.") {
 		t.Error("a service with no history does not say so")
 	}
-	// Empty store: the sentence and the rail's baseline.
+	// Empty store: the plain sentence, and no rail (no baseline, no bare "now").
 	empty := New(Config{Targets: []Target{{Name: "Website", Group: "Core"}}})
 	_, e := get(t, empty.Handler(), "/history")
-	if !strings.Contains(e, "Nothing on record yet.") || !strings.Contains(e, `class="rl__ax"`) {
-		t.Error("an empty history lacks its sentence or its baseline")
+	if !strings.Contains(e, "Nothing on record yet.") || strings.Contains(e, `class="rl__`) || strings.Contains(e, `class="rl"`) {
+		t.Error("an empty history lacks its sentence, or draws a rail with nothing on it")
 	}
 }
 

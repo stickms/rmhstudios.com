@@ -45,6 +45,14 @@ with the static pages and healthy sections retained. Partial indexes use `max-ag
 indexes retain the existing hourly cache policy. Only chunk counts are cached here; child sitemaps still enforce their
 visibility rules. The status probe's timeout and incident thresholds are unchanged.
 
+## The verdict headline
+
+The H1, the title and the embed say one of: "All systems operational", "Some systems degraded", "Partial outage",
+"Major outage", "Maintenance in progress" or "Status unknown". The words follow the services' states alone; an
+announcement, an open incident or a maintenance window never rewrites them. "Partial outage" (new: it used to read
+"Major outage") is some but not all services down; "Major outage" is every service down, or every service in the Core
+tier down. The band colour rules are unchanged (any down service gets the red band). The JSON `indicator` is unchanged.
+
 ## Persistence
 
 All three files live in `STATUS_DATA_DIR` (`/app/db` in Compose) and are written atomically (temp file + rename):

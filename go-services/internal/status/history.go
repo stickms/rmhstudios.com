@@ -27,10 +27,11 @@ type railMark struct {
 
 const (
 	railW     = 1152
-	railAxis  = 106
-	railH     = 168
-	railTopY  = 6
 	railSymSz = 20
+	// railLane is the height a symbol needs, so two marks closer than
+	// railSymSz+gap apart are stacked one lane up (or down) instead of overlapping.
+	railLane = 26
+	railGap  = 24.0
 )
 
 // railWindow is the rail's span: twelve calendar months ending with this one,
@@ -49,47 +50,88 @@ func railWindow(marks []railMark, now time.Time) (from, to time.Time) {
 
 // renderRecordRail draws the rail as one SVG. Time runs left to right whatever
 // the page direction, like the numerals on any axis; the region is a keyboard
-// focusable scroller below 900px, where it keeps its natural width.
+// focusable scroller below 900px, where it keeps its natural width. Marks that
+// would touch are stacked in lanes (incidents upward, maintenance downward), and
+// a month label that a downward stem would cross is set on the other side of its
+// tick, or dropped, so no line ever runs through a word. Nothing is drawn for
+// an empty record.
 func renderRecordRail(marks []railMark, now time.Time) string {
+	if len(marks) == 0 {
+		return ""
+	}
 	from, to := railWindow(marks, now)
 	span := float64(to.Sub(from))
 	// Wider than twelve months only when a record needs it.
 	months := (to.Year()-from.Year())*12 + int(to.Month()) - int(from.Month())
 	w := railW * months / 12
 	x := func(ms int64) float64 {
-		return float64(time.UnixMilli(ms).UTC().Sub(from)) / span * float64(w)
+		return math.Round(float64(time.UnixMilli(ms).UTC().Sub(from))/span*float64(w)*10) / 10
 	}
+
+	// Lanes: sort by time, put each mark in the lowest lane whose last mark is
+	// far enough away.
+	type placed struct {
+		m    railMark
+		cx   float64
+		lane int
+	}
+	var up, down []placed
+	order := append([]railMark(nil), marks...)
+	sort.SliceStable(order, func(i, j int) bool { return order[i].at < order[j].at })
+	var lastUp, lastDown []float64
+	lane := func(last *[]float64, cx float64) int {
+		for i, l := range *last {
+			if cx-l >= railGap {
+				(*last)[i] = cx
+				return i
+			}
+		}
+		*last = append(*last, cx)
+		return len(*last) - 1
+	}
+	for _, m := range order {
+		cx := x(m.at)
+		if m.maint {
+			down = append(down, placed{m, cx, lane(&lastDown, cx)})
+		} else {
+			up = append(up, placed{m, cx, lane(&lastUp, cx)})
+		}
+	}
+	stem := func(m railMark, ln int) float64 {
+		h := math.Min(18+26*math.Log10(1+m.lasts.Minutes()), 74)
+		return h + float64(ln*railLane)
+	}
+	topmost := 0.0
+	for _, p := range up {
+		if t := stem(p.m, p.lane) + railSymSz + 4; t > topmost {
+			topmost = t
+		}
+	}
+	axis := int(math.Max(topmost, 40)) + 22 // room for the "now" label above
+	below := 30
+	if len(lastDown) > 0 {
+		below = 30 + railSymSz + (len(lastDown)-1)*railLane + 8
+	}
+	h := axis + below + 8
+
 	var sb strings.Builder
 	fmt.Fprintf(&sb, `<div class="rail-scroll" dir="ltr" role="region" aria-label="%s" tabindex="0"><svg class="rl" viewBox="0 0 %d %d" width="%d" height="%d" role="group" aria-label="%s">`,
-		esc(T("rail.region")), w, railH, w, railH, esc(T("rail.label")))
-	// Axis and month ticks.
-	fmt.Fprintf(&sb, `<line class="rl__ax" x1="0" y1="%d" x2="%d" y2="%d"/>`, railAxis, w, railAxis)
-	for m := from; m.Before(to); m = m.AddDate(0, 1, 0) {
-		mx := x(m.UnixMilli())
-		fmt.Fprintf(&sb, `<line class="rl__mo" x1="%.1f" y1="%d" x2="%.1f" y2="%d"/>`, mx, railAxis-5, mx, railAxis+5)
-		lab := m.Format("Jan")
-		if m.Month() == time.January || m.Equal(from) {
-			lab += " " + m.Format("2006")
-		}
-		fmt.Fprintf(&sb, `<text x="%.1f" y="%d">%s</text>`, mx+5, railAxis+17, lab)
-	}
+		esc(T("rail.region")), w, h, w, h, esc(T("rail.label")))
+	fmt.Fprintf(&sb, `<line class="rl__ax" x1="0" y1="%d" x2="%d" y2="%d"/>`, axis, w, axis)
 	nx := x(now.UnixMilli())
-	fmt.Fprintf(&sb, `<line class="rl__now" x1="%.1f" y1="14" x2="%.1f" y2="%d"/><text class="rl__nl" x="%.1f" y="10" text-anchor="end">%s</text>`,
-		nx, nx, railAxis+5, nx-4, esc(T("rail.now")))
-	for _, m := range marks {
-		cx := math.Round(x(m.at)*10) / 10
-		if m.maint {
-			sym := "maintenance"
-			top := railAxis + 30
-			fmt.Fprintf(&sb, `<a class="rl__a" href="#%s" aria-label="%s"><title>%s</title><rect class="rl__hit" x="%.1f" y="%d" width="44" height="56"/><line class="rl__t" x1="%.1f" y1="%d" x2="%.1f" y2="%d"/><use href="#s-%s" x="%.1f" y="%d" width="%d" height="%d"/></a>`,
-				esc(m.id), esc(m.label), esc(m.label), cx-22, railAxis, cx, railAxis, cx, top, sym, cx-railSymSz/2, top, railSymSz, railSymSz)
-			continue
-		}
-		mins := m.lasts.Minutes()
-		h := math.Min(18+26*math.Log10(1+mins), 74)
-		top := float64(railAxis) - h
+	fmt.Fprintf(&sb, `<line class="rl__now" x1="%.1f" y1="16" x2="%.1f" y2="%d"/><text class="rl__nl" x="%.1f" y="12" text-anchor="end">%s</text>`,
+		nx, nx, axis+5, nx-4, esc(T("rail.now")))
+	// Stems and symbols first, labels after them, so a label is never under a line.
+	for _, p := range down {
+		top := axis + 30 + p.lane*railLane
+		fmt.Fprintf(&sb, `<a class="rl__a" href="#%s" aria-label="%s"><title>%s</title><rect class="rl__hit" x="%.1f" y="%d" width="44" height="%d"/><line class="rl__t" x1="%.1f" y1="%d" x2="%.1f" y2="%d"/><use href="#s-maintenance" x="%.1f" y="%d" width="%d" height="%d"/></a>`,
+			esc(p.m.id), esc(p.m.label), esc(p.m.label), p.cx-22, axis, top+railSymSz+4-axis, p.cx, axis, p.cx, top, p.cx-railSymSz/2, top, railSymSz, railSymSz)
+	}
+	for _, p := range up {
+		hh := stem(p.m, p.lane)
+		top := float64(axis) - hh
 		sym := "up"
-		switch m.impact {
+		switch p.m.impact {
 		case ImpactMinor:
 			sym = "minor"
 		case ImpactMajor:
@@ -98,7 +140,32 @@ func renderRecordRail(marks []railMark, now time.Time) string {
 			sym = "critical"
 		}
 		fmt.Fprintf(&sb, `<a class="rl__a" href="#%s" aria-label="%s"><title>%s</title><rect class="rl__hit" x="%.1f" y="%.1f" width="44" height="%.1f"/><line class="rl__t" x1="%.1f" y1="%d" x2="%.1f" y2="%.1f"/><use href="#s-%s" x="%.1f" y="%.1f" width="%d" height="%d"/></a>`,
-			esc(m.id), esc(m.label), esc(m.label), cx-22, top-railSymSz-4, h+railSymSz+4, cx, railAxis, cx, top, sym, cx-railSymSz/2, top-railSymSz, railSymSz, railSymSz)
+			esc(p.m.id), esc(p.m.label), esc(p.m.label), p.cx-22, top-railSymSz-4, hh+railSymSz+4, p.cx, axis, p.cx, top, sym, p.cx-railSymSz/2, top-railSymSz, railSymSz, railSymSz)
+	}
+	// Month ticks and labels. A downward stem (maintenance) crosses the label
+	// row, so a label keeps clear of every one of them.
+	clear := func(x0, x1 float64) bool {
+		for _, p := range down {
+			if p.cx >= x0-12 && p.cx <= x1+12 {
+				return false
+			}
+		}
+		return true
+	}
+	for m := from; m.Before(to); m = m.AddDate(0, 1, 0) {
+		mx := x(m.UnixMilli())
+		fmt.Fprintf(&sb, `<line class="rl__mo" x1="%.1f" y1="%d" x2="%.1f" y2="%d"/>`, mx, axis-5, mx, axis+5)
+		lab := m.Format("Jan")
+		if m.Month() == time.January || m.Equal(from) {
+			lab += " " + m.Format("2006")
+		}
+		lw := float64(len(lab)) * 7
+		switch {
+		case clear(mx+5, mx+5+lw):
+			fmt.Fprintf(&sb, `<text x="%.1f" y="%d">%s</text>`, mx+5, axis+18, lab)
+		case mx-5-lw > 0 && clear(mx-5-lw, mx-5):
+			fmt.Fprintf(&sb, `<text x="%.1f" y="%d" text-anchor="end">%s</text>`, mx-5, axis+18, lab)
+		}
 	}
 	sb.WriteString(`</svg></div>`)
 	return sb.String()
@@ -230,7 +297,7 @@ func (d *dashboard) handleHistoryPage(w http.ResponseWriter, r *http.Request) {
 	sb.WriteString(renderRecordRail(marks, v.GeneratedAt))
 
 	// The services as a run-in index: each with the worst state it was ever in.
-	sb.WriteString(`<nav class="filters" aria-label="` + esc(T("hist.filter")) + `"><a href="/history"`)
+	sb.WriteString(`<nav class="filters filters--row" aria-label="` + esc(T("hist.filter")) + `"><a href="/history"`)
 	if svc == nil {
 		sb.WriteString(` aria-current="page"`)
 	}

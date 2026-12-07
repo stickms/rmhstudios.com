@@ -10,8 +10,8 @@ import (
 // One incident: `/incidents/{id}`. A warning, as a forecast office would issue
 // and re-issue it: a header of labelled fields, the duration ruler, then the
 // message as numbered re-issues, newest first. The page's own colour is the
-// impact: a 12px band across the top in the impact's pattern, so a pattern,
-// not a hue, says how bad it was.
+// impact: a thin rule across the top whose thickness (2, 4, 6 or 8px) as well
+// as its colour says how bad it was.
 
 // incStateSym is the symbol for an incident's lifecycle state: dashed while it
 // is being looked at, half once it is understood, a quarter while it is watched,

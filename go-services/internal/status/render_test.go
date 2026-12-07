@@ -84,10 +84,10 @@ func TestRenderHTMLStructure(t *testing.T) {
 	if !strings.HasPrefix(out, "<!doctype html>") {
 		t.Fatal("render must be a complete document")
 	}
-	// One service is down, so the whole platform is.
+	// One of nine services is down: the band is the down band, the words say partial.
 	for _, want := range []string{
 		`<html lang="en" data-status="down">`,
-		"<title>Major outage — RMH Studios status</title>",
+		"<title>Partial outage — RMH Studios status</title>",
 		"7 of 9 services responding",
 	} {
 		if !strings.Contains(out, want) {

@@ -364,7 +364,7 @@ func TestAdminAPI(t *testing.T) {
 func TestPublicEndpoints(t *testing.T) {
 	h := richService(t).Handler()
 	for path, want := range map[string]string{
-		"/":                        "Major outage",
+		"/":                        "Partial outage",
 		"/api/dashboard":           `"indicator"`,
 		"/api/dashboard?compact=1": `"windows"`,
 		"/api/services":            `"services"`,
