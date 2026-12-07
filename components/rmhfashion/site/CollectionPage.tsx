@@ -86,7 +86,6 @@ export default function CollectionPage({ id }: { id: CollectionId }) {
         <figure className="al-print">
           <div className="al-print-pair">
             <img suppressHydrationWarning src={plate.src} width={plate.width} height={plate.height} alt={t('album.print-alt', { defaultValue: 'A hand-coloured fashion plate from the 1790s, a lady in a long white dress', })} decoding="async" fetchPriority="high" />
-            {id === 'galerie-des-glaces' ? <img suppressHydrationWarning className="al-twin-print" src={plate.src} width={plate.width} height={plate.height} alt="" aria-hidden="true" decoding="async" /> : null}
           </div>
           <figcaption className="al-print-cap">
             {t('album.print-cap', {
@@ -167,7 +166,6 @@ function Sheet({
             hot={hot}
             title={t('look.plate-title', { defaultValue: 'Fashion plate of {{name}}', name: r.copy.name })}
           />
-          {id === 'galerie-des-glaces' ? <FashionPlate className="al-twin" outfit={outfit} /> : null}
           {id === 'fetes-de-nuit' ? (
             <span className="al-stars" aria-hidden="true">
               {STARS.map((s, i) => (

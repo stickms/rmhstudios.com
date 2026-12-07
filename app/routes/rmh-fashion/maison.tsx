@@ -13,10 +13,16 @@ export const Route = createFileRoute('/rmh-fashion/maison')({
   head: () => ({
     meta: buildMeta({
       title: 'The Maison — RMH Fashion',
-      description: 'A house with three rules: the body first, thickness as the order of dressing, one place for one thing.',
+      description:
+        'A house with three rules: the body first, thickness as the order of dressing, one place for one thing.',
       path: PATH,
     }),
-    links: [buildCanonical(PATH), { rel: 'stylesheet', href: fontsCss }, preloadFont(yesevaLatin), { rel: 'stylesheet', href: maisonCss }],
+    links: [
+      buildCanonical(PATH),
+      { rel: 'stylesheet', href: fontsCss },
+      preloadFont(yesevaLatin),
+      { rel: 'stylesheet', href: maisonCss },
+    ],
   }),
   component: MaisonPage,
 });

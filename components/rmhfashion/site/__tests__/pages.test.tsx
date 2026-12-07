@@ -11,7 +11,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('react-i18next', () => {
   const t = (_k: string, o?: Record<string, unknown> & { defaultValue?: string }) =>
     (o?.defaultValue ?? _k).replace(/\{\{(\w+)\}\}/g, (_, k: string) => String(o?.[k] ?? ''));
-  return { useTranslation: () => ({ t }) };
+  return { useTranslation: () => ({ t, i18n: { language: 'en' } }) };
 });
 vi.mock('@tanstack/react-router', () => ({
   Link: ({
@@ -33,11 +33,11 @@ vi.mock('@tanstack/react-router', () => ({
     const q = search && Object.keys(search).length ? `?${new URLSearchParams(search)}` : '';
     return createElement('a', { href: `${path}${q}${hash ? `#${hash}` : ''}`, className }, children as never);
   },
-  useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { pathname: '/rmh-fashion' } }),
+  useRouterState: ({ select }: { select: (s: unknown) => unknown }) =>
+    select({ location: { pathname: '/rmh-fashion' } }),
   useRouter: () => ({ invalidate: () => Promise.resolve() }),
   Outlet: () => null,
 }));
-vi.mock('../motion/gsap', () => ({ gsap: { context: vi.fn() }, ScrollTrigger: {} }));
 
 const { default: HomePage } = await import('../HomePage');
 const { default: MaisonPage } = await import('../MaisonPage');
@@ -46,6 +46,7 @@ const { default: CollectionPage } = await import('../CollectionPage');
 const { default: AtelierPage } = await import('../AtelierPage');
 const { default: LookbookPage } = await import('../LookbookPage');
 const { default: AppointmentsPage } = await import('../AppointmentsPage');
+const { default: StudioPage } = await import('../StudioPage');
 const { default: Layout } = await import('../Layout');
 const { FashionNotFoundPage } = await import('../StatusPage');
 const { sceneFor } = await import('../Layout');
@@ -67,7 +68,11 @@ describe('server HTML', () => {
     const out = html(HomePage);
     expectReadable(out);
     // The poster is three spans in one h1, so read the heading's text, not its markup.
-    const h1 = /<h1[^>]*>(.*?)<\/h1>/s.exec(out)?.[1]?.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    const h1 = /<h1[^>]*>(.*?)<\/h1>/s
+      .exec(out)?.[1]
+      ?.replace(/<[^>]+>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
     expect(h1).toBe('Cut from the body outward.');
     // The first screen carries real imagery or drawn garments, never an empty stage.
     expect(out).toContain('class="plate"');
@@ -90,7 +95,8 @@ describe('server HTML', () => {
   it('collections: every collection and every look on the runway', () => {
     const out = html(CollectionsPage);
     expectReadable(out);
-    for (const name of ['Galerie des Glaces', 'Petit Trianon', 'Fêtes de nuit', 'Orangerie']) expect(out).toContain(name);
+    for (const name of ['Galerie des Glaces', 'Petit Trianon', 'Fêtes de nuit', 'Orangerie'])
+      expect(out).toContain(name);
     for (const look of ALL_LOOKS) expect(out).toContain(`#${look.id}"`);
   });
 
@@ -119,18 +125,60 @@ describe('server HTML', () => {
   it('atelier: six steps, stacked', () => {
     const out = html(AtelierPage);
     expectReadable(out);
-    for (const title of ['Take the measure', 'Name what it covers', 'Give it a thickness', 'Loft the cloth', 'One place, one thing', 'Dye it, then poke it']) {
+    for (const title of [
+      'Take the measure',
+      'Name what it covers',
+      'Give it a thickness',
+      'Loft the cloth',
+      'One place, one thing',
+      'Dye it, then poke it',
+    ]) {
       expect(out).toContain(title);
     }
   });
 
-  it('appointments: a labelled form that preselects ?salon= and says it sends nothing', () => {
+  it('appointments: three clocks, the week table and a labelled form that preselects ?salon= and says it sends nothing', () => {
     const out = html(AppointmentsPage, { salon: 'trianon' });
     expectReadable(out);
     expect(out).toContain('<form');
     expect(out).toMatch(/<option[^>]*value="trianon"[^>]*selected/);
     expect(out).toContain('sends nothing anywhere');
     expect(out).toContain('Your name');
+    // Complete before any script: three drawn clock faces, each salon's hours in words, and every day in the table.
+    expect(out.match(/class="ap-dial"/g)).toHaveLength(3);
+    for (const hours of [
+      'Tuesday to Saturday, 10:00–19:00',
+      'Wednesday to Sunday, 11:00–18:00',
+      'Monday to Saturday, 09:00–20:00',
+    ]) {
+      expect(out).toContain(hours);
+    }
+    expect(out).toContain('<table');
+    for (const day of ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'])
+      expect(out).toContain(day);
+    // Open or closed is only said once the real time is read, never guessed on the server.
+    expect(out).not.toContain('Open now');
+    expect(out).toMatch(/aria-pressed="true"[^>]*>[^<]*Chosen for the form below/);
+  });
+
+  it('appointments: an unlisted salon falls back to the first', () => {
+    const out = html(AppointmentsPage, {});
+    expect(out).toMatch(/<option[^>]*value="galerie"[^>]*selected/);
+  });
+
+  it('studio: a viewport, the hanger rail with all sixteen looks, and the look name as the heading', () => {
+    const out = html(StudioPage, { look: ALL_LOOKS[0]!.id });
+    expectReadable(out);
+    expect(out).toContain('class="sv-viewport');
+    for (const look of ALL_LOOKS) expect(out).toContain(`href="/rmh-fashion/studio?look=${look.id}"`);
+    const h1 = (o: string) => /<h1[^>]*>(.*?)<\/h1>/s.exec(o)?.[1];
+    expect(h1(out)).not.toBe('The fitting room');
+    expect(out).toContain('Dressed in');
+    expect(h1(html(StudioPage, {}))).toBe('The fitting room');
+    // An unknown look is ignored: the free fitting.
+    const free = html(StudioPage, { look: 'no-such-look' });
+    expect(h1(free)).toBe('The fitting room');
+    expect(free).toContain('Free fitting');
   });
 
   it('layout and status pages stay inside the maison', () => {
@@ -165,14 +213,16 @@ describe('server HTML', () => {
 });
 
 describe('scenes and assets', () => {
-  it('sceneFor gives every chunk-1 page its own palette and the rest the legacy one', () => {
+  it('sceneFor gives every page its own palette and an unknown address the status one', () => {
     expect(sceneFor('/rmh-fashion')).toBe('index');
     expect(sceneFor('/rmh-fashion/collections')).toBe('plan');
     expect(sceneFor('/rmh-fashion/maison')).toBe('maison');
     for (const id of COLLECTION_IDS) expect(sceneFor(`/rmh-fashion/collections/${id}`)).toMatch(/^album-/);
-    for (const p of ['/rmh-fashion/studio', '/rmh-fashion/lookbook', '/rmh-fashion/atelier', '/rmh-fashion/appointments']) {
-      expect(sceneFor(p)).toBe('legacy');
-    }
+    expect(sceneFor('/rmh-fashion/lookbook')).toBe('lookbook');
+    expect(sceneFor('/rmh-fashion/atelier')).toBe('atelier');
+    expect(sceneFor('/rmh-fashion/appointments')).toBe('board');
+    expect(sceneFor('/rmh-fashion/studio/')).toBe('studio');
+    expect(sceneFor('/rmh-fashion/nowhere')).toBe('status');
   });
 
   it('every collection has a plate, a silk swatch, and dimensions for them', async () => {

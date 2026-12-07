@@ -1,7 +1,7 @@
 # RMH Fashion: design document (redesign, 2026-12-07)
 
 Scope: `/rmh-fashion` and everything under it. Owner files: `app/routes/rmh-fashion.tsx`, `app/routes/rmh-fashion/**`,
-`components/rmhfashion/**`, `lib/fashion/**`. Chunk 1 is built; the lookbook, atelier, appointments and studio follow in chunk 2.
+`components/rmhfashion/**`, `lib/fashion/**`. Chunks 1 and 2 are built: every page of the site now has its own identity.
 
 ## Decisions folded in (programme and face registry, 2026-12-07)
 
@@ -16,13 +16,50 @@ These override anything below that disagrees.
 - **Chunk 1 (built 2026-12-07, branch `pi/fashion-1`).** Chrome (sticky nav, tissue-paper menu, care-label footer, route
   stitch, status pages), the scene-palette mechanism (`data-scene` on `.rmhf-root`, groups `--p-bg --p-ink --p-muted
   --p-accent --p-on-accent --p-line`), the index, the collections plan, the four album sheets and the maison. The
-  lookbook, atelier, appointments and studio keep the `legacy` scene (the old silk and gilt styling) until chunk 2; the
-  studio's 3D fitting room is untouched under the new chrome.
+  lookbook, atelier, appointments and studio kept the old silk and gilt styling until chunk 2.
 - **Index spot.** The runway spot always shows real imagery or drawn garments on first paint (a Heideloff plate or the
   wardrobe's own SVG plates), never an empty stage, and the beam has pointer, touch, scroll-sweep, focus-parking and
   reduced-motion (no beam, plate fully lit) paths.
 - **Fixed dyes.** Garment dyes are fixed light values (`--rmhfash-swatch-*` on `.rmhf-root`); only the page palette
   changes by scene.
+
+- **Chunk 2 (built 2026-12-07, branch `pi/fashion-2`).** The lookbook (Archivo, four contact-sheet rolls and a loupe),
+  the atelier (Rufina, a cutting mat with chalk marks drawn as SVG strokes through one grain filter and pencil on the
+  paper), appointments (Urbanist, three analogue salon clocks, the week's hours as a table, a paper form), and the studio
+  (Lustria, the unchanged 3D fitting room in a dark viewport with dimension lines, a read-out strip and a hanger rail of
+  looks). The `legacy` scene, the gilt and rocaille ornaments, the GSAP motion tier and `rmh-fashion.css` are gone; the
+  house sheet now carries the base resets. Decisions that differ from section 4 below:
+  - **Plate.** `FashionPlate` is a couture croquis (nine heads, contrapposto, ink hair, no face, tapered limbs, washes on
+    paper with a pooled edge and a shared bleed filter), the figure on the index, albums, lookbook and atelier. It exports
+    `plateGeometry` and `plateTransform` so the atelier's marks are placed from the body, not typed in.
+  - **Appointments.** Clocks, not a departures board: each dial is set to its salon's own wall time (`salonClock` in
+    `lib/fashion/salons.ts`, `Intl` with the IANA zone). Server HTML stands the hands at opening time and says the hours in
+    words; after mount the hands sweep once to the real time and the card says open or closed as a glyph and a word,
+    re-read twice a minute and not while the tab is hidden. The table is days by salons (not salons by days) so it fits at
+    390px without scrolling. The date field is checked against the salon's open days (`opensOnDate`).
+  - **Studio.** The dimension lines are an SVG laid over the stage, placed by `figureSpan` (`lib/fashion/framing.ts`, the
+    camera's own constants) from the optional `onMeasure` prop of `FashionStudio`, which is read-only. The stage is a light
+    cyclorama inside the dark viewport: navy denim and every dye read against it, and the cyan lines carry dark ink on a cyan
+    halo (9.7:1). The stage sticks beside the long wardrobe from 1024px.
+  - **Atelier.** Where scripts run and motion is allowed (CSS `@media (scripting: enabled)` and `prefers-reduced-motion:
+    no-preference`), a split screen with a sticky worksheet; otherwise six inline worksheets, complete, with no flash.
+
+## Chunk 2 references (Awwwards MCP, SR1)
+
+Searched with `search_sites` and `get_site_details` on 2026-12-07 (the Awwwards server timed out in this session's tool
+list, so the same index was reached through its command-line client); ideas and measurements only, no code or assets taken.
+The index is thin on these subjects, so each reference below says only what it gave.
+
+- **Lookbook**: Atelier Meridian (https://atelier-meridian-site.webflow.io, nominee, a digital exhibition space for a
+  gallery): took the habit of showing works as a hung sequence with a plain caption line, which the numbered roll echoes.
+  Left its layout and type.
+- **Atelier**: Atelier Meridian again for restraint (one ground, one accent, serif titles); the cutting-mat chalk is from
+  the mat itself (a 20px grid with a 100px bold line), measured from a self-healing mat, not from a site.
+- **Appointments**: TEDxAmsterdam, The Human Clock (http://thehumanclock.org, Honorable Mention, 2014): took the idea of
+  many clocks as the page's one picture, each owned by someone. Left its photography and interaction. The poster yellow
+  ground is from Swiss timetable posters.
+- **Studio**: Generative 3D-Configurator (https://vargov.design, nominee): took the pairing of a live model with a printed
+  specification beside it, which the read-out strip (height, layers, outer layer in mm) echoes. Left its engine and exports.
 
 ## Chunk 1 references (Awwwards MCP, SR1)
 

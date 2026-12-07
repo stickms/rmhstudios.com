@@ -1,17 +1,16 @@
 /**
  * RMH Fashion: the house's own furniture (fashion-house.css). `Nav` with its `MenuOverlay` (pattern pieces on
  * tissue paper), `Footer` (a wash-care label), `RouteStitch` (one stitch drawn across on a route change), and the
- * links every page uses. `Cta` and `PageHero` still serve the pages of a later chunk (rmh-fashion.css).
+ * links every page uses.
  *
  * Everything here renders complete in server HTML; scripts only add behaviour.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { AnchorHTMLAttributes, ReactNode, RefObject } from 'react';
+import type { AnchorHTMLAttributes, RefObject } from 'react';
 import { Link, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { COLLECTION_IDS } from '@/lib/fashion/collection-ids';
 import { useCollections } from './copy';
-import { Bow, Rocaille } from './ornament';
 
 /** Every path a Fashion link may point at; collection pages resolve to the typed `$id` route. */
 export type FashionStaticTo =
@@ -55,70 +54,6 @@ function isCurrent(pathname: string, to: string): 'page' | undefined {
   return pathname === to || pathname.startsWith(`${to}/`) ? 'page' : undefined;
 }
 
-/* ── controls (pages of a later chunk) ───────────────────────────────────── */
-
-/** `gilt` is the one filled button per view; `line` is the outlined one. */
-export function Cta({
-  to,
-  look,
-  children,
-  variant = 'gilt',
-}: {
-  to: FashionTo;
-  look?: string;
-  children: ReactNode;
-  variant?: 'gilt' | 'line';
-}) {
-  return (
-    <FLink to={to} look={look} className={`fcta fcta-${variant}`}>
-      <span>{children}</span>
-    </FLink>
-  );
-}
-
-/** The opening frame of an interior page of a later chunk: a mirror arch, the title, a script line and a lede. */
-export function PageHero({
-  kicker,
-  title,
-  script,
-  lede,
-  children,
-}: {
-  kicker?: string;
-  title: string;
-  script?: string;
-  lede?: ReactNode;
-  children?: ReactNode;
-}) {
-  return (
-    <header className="fhero">
-      <div className="fhero-arch" aria-hidden="true">
-        <span className="fhero-glass" />
-        <Rocaille corner="tl" className="fhero-orn" />
-        <Rocaille corner="tr" className="fhero-orn" />
-      </div>
-      <div className="fhero-inner fwrap">
-        {kicker ? <p className="f-kicker" data-rise>{kicker}</p> : null}
-        <h1 className="f-display" data-rise>
-          {title}
-        </h1>
-        {script ? (
-          <p className="f-script" data-rise>
-            {script}
-          </p>
-        ) : null}
-        <Bow />
-        {lede ? (
-          <p className="f-lede" data-rise>
-            {lede}
-          </p>
-        ) : null}
-        {children}
-      </div>
-    </header>
-  );
-}
-
 /* ── route stitch ────────────────────────────────────────────────────────── */
 
 /**
@@ -142,7 +77,14 @@ export function RouteStitch() {
   }, [pathname]);
 
   if (key === 0) return null;
-  return <div key={key} className="fx-run" aria-hidden="true" onAnimationEnd={(e) => e.target === e.currentTarget && setKey(0)} />;
+  return (
+    <div
+      key={key}
+      className="fx-run"
+      aria-hidden="true"
+      onAnimationEnd={(e) => e.target === e.currentTarget && setKey(0)}
+    />
+  );
 }
 
 /* ── nav and menu ────────────────────────────────────────────────────────── */
@@ -165,7 +107,16 @@ const HUES: Record<string, string> = {
 /** The grain-line arrow every pattern piece carries. */
 function Grain() {
   return (
-    <svg className="fx-grain" viewBox="0 0 12 80" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true" focusable="false" preserveAspectRatio="none">
+    <svg
+      className="fx-grain"
+      viewBox="0 0 12 80"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.4"
+      aria-hidden="true"
+      focusable="false"
+      preserveAspectRatio="none"
+    >
       <path d="M6 4V76M2 10L6 3L10 10M2 70L6 77L10 70" />
     </svg>
   );
@@ -235,7 +186,13 @@ export function MenuOverlay({
         <ul className="fx-pieces">
           {items.map((item) => piece(item.to, item.to, item.label))}
           {piece('/rmh-fashion', '/rmh-fashion', t('nav.home', { defaultValue: 'Home' }), undefined, true)}
-          {piece('/rmh-fashion/appointments', '/rmh-fashion/appointments', t('footer.appointments', { defaultValue: 'Salons and appointments' }), undefined, true)}
+          {piece(
+            '/rmh-fashion/appointments',
+            '/rmh-fashion/appointments',
+            t('footer.appointments', { defaultValue: 'Salons and appointments' }),
+            undefined,
+            true,
+          )}
         </ul>
         <h2 className="fx-mono">{t('footer.collections', { defaultValue: 'Collections' })}</h2>
         <ul className="fx-pieces">
@@ -263,7 +220,11 @@ export function Nav() {
     <>
       <header className="fx-nav">
         <div className="fx-nav-in">
-          <Link className="fx-brand" to="/rmh-fashion" aria-label={t('home-label', { defaultValue: 'RMH Fashion home' })}>
+          <Link
+            className="fx-brand"
+            to="/rmh-fashion"
+            aria-label={t('home-label', { defaultValue: 'RMH Fashion home' })}
+          >
             <span className="fx-mono-mark" aria-hidden="true">
               RF
             </span>
