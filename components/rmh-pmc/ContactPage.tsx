@@ -79,8 +79,8 @@ export function ContactPage({ initialType }: { initialType?: string }) {
     <>
       <PageHero
         media="pg-contact"
-        title={t('open-a-channel-heading', { defaultValue: 'Open a channel.' })}
-        line={t('contact-lede-v2', { defaultValue: 'Tell us what you need protected, secured or understood and we will route it to the desk that owns it. Every engagement begins with vetting. Nothing is taken on without it.' })}
+        title={t('open-a-channel-heading-v2', { defaultValue: 'Report for vetting.' })}
+        line={t('contact-lede-v3', { defaultValue: 'Tell us what needs protecting, securing or understanding. The right desk takes it. Every engagement begins with vetting, and vetting is not a conversation. Bring ID. Stand up straight.' })}
       />
 
       <section className="wrap sec contact-body">
@@ -89,7 +89,7 @@ export function ContactPage({ initialType }: { initialType?: string }) {
           <dl className="contact-list">
             <div className="contact-row">
               <dt className="t-heading">{t('ops-center-title-v3', { defaultValue: 'Operations centre' })}</dt>
-              <dd className="t-body">{t('ops-center-desc-v2', { defaultValue: 'Undisclosed location. Manned 24/7. Standby liaison for active clients.' })}</dd>
+              <dd className="t-body">{t('ops-center-desc-v3', { defaultValue: 'Undisclosed location. Manned 24/7 by warriors who sleep in boots. Do not drop by.' })}</dd>
             </div>
             <div className="contact-row">
               <dt className="t-heading">{t('reg-office-title-v2', { defaultValue: 'Registered office' })}</dt>
@@ -100,22 +100,22 @@ export function ContactPage({ initialType }: { initialType?: string }) {
             <div className="contact-row">
               <dt className="t-heading">{t('selection-recruiting-title-v2', { defaultValue: 'Selection' })}</dt>
               <dd className="t-body">
-                {t('selection-recruiting-desc-v2', { defaultValue: 'By referral and direct application. Cleared candidates only.' })}{' '}
+                {t('selection-recruiting-desc-v3', { defaultValue: 'Referral or direct application. Fifty push-ups at the door. Shaved. Cleared.' })}{' '}
                 {t('selection-email', { defaultValue: 'select@rmhpmc.example' })}
               </dd>
             </div>
             <div className="contact-row">
               <dt className="t-heading">{t('media-affairs-title-v2', { defaultValue: 'Media and public affairs' })}</dt>
-              <dd className="t-body">{t('media-affairs-desc-v2', { defaultValue: 'On-record inquiries only. Statements are issued by the Department of Propaganda.' })}{' '}
+              <dd className="t-body">{t('media-affairs-desc-v3', { defaultValue: 'Questions are noted, not answered. Statements come from the Department of Propaganda, never wrong.' })}{' '}
                 {t('press-email', { defaultValue: 'press@rmhpmc.example' })}</dd>
             </div>
           </dl>
-          <p className="t-small">{t('station-note-v2', { defaultValue: 'Detailed station locations, callsigns and secure channels are shared after vetting.' })}</p>
+          <p className="t-small">{t('station-note-v3', { defaultValue: 'Station locations, callsigns and secure channels follow vetting. Asking twice counts against you.' })}</p>
         </Rise>
 
         <div className="contact-formwrap">
           <p ref={statusRef} className={`contact-success t-heading${sent ? ' show' : ''}`} id="form-success" role="status" tabIndex={-1}>
-            {sent ? t('form-success-msg-v2', { defaultValue: 'Channel opened. A member of our liaison staff will be in touch. We already know where you are.' }) : null}
+            {sent ? t('form-success-msg-v3', { defaultValue: 'Channel opened. Your request is in the planning group chat. Someone added a plumber named Dave. We are handling Dave.' }) : null}
           </p>
           <form id="inquiry-form" className="contact-form" method="post" onSubmit={onSubmit}>
             <div className="field">
@@ -155,7 +155,7 @@ export function ContactPage({ initialType }: { initialType?: string }) {
                 name="message"
                 rows={6}
                 required
-                placeholder={t('message-placeholder-v2', { defaultValue: "Outline the task, the environment and your timeline. Share only what you're comfortable sending unencrypted." })}
+                placeholder={t('message-placeholder-v3', { defaultValue: 'State the task, the terrain and the deadline. Short sentences. No adjectives, no feelings, nothing you would not say to a drill instructor.' })}
               />
             </div>
             <div>
@@ -164,10 +164,10 @@ export function ContactPage({ initialType }: { initialType?: string }) {
               </button>
             </div>
             <p className="t-small">
-              {t('form-disclaimer-v2', { defaultValue: 'Submissions are screened before any reply. Do not transmit classified or operationally sensitive detail until a secure line is established. RMH PMC reserves the right to decline any inquiry without explanation.' })}
+              {t('form-disclaimer-v3', { defaultValue: 'Submissions are screened by people who read fast and forgive nothing. Do not transmit classified or operationally sensitive detail until a secure line is established. RMH PMC may decline any inquiry without explanation, and usually does.' })}
             </p>
             <p className="t-small">
-              {t('form-existing-contact-v2', { defaultValue: 'Already in contact with a desk? Continue through your assigned liaison.' })}{' '}
+              {t('form-existing-contact-v3', { defaultValue: 'Already assigned a liaison? Speak to the liaison. Not to another desk. Not to a lawyer.' })}{' '}
               <Link className="link-draw" to="/rmh-pmc/capabilities">
                 {t('review-capabilities', { defaultValue: 'Review capabilities' })}
               </Link>
