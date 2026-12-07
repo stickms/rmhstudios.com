@@ -1,5 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router';
-import HomePage from '@/components/rmh-research/HomePage';
+import IndexPage from '@/components/rmh-research/IndexPage';
+import indexCss from '@/components/rmh-research/pages/index.css?url';
+// Petrona sets the index's title and essay and is loaded by this route only (see lib/fonts/self-hosted.ts).
+import petronaCss from '@/app/fonts/rmh-research-index.css?url';
+import petronaLatin from '@/app/fonts/vendor/@fontsource-variable/petrona/files/petrona-latin-wght-normal.woff2?url';
+import petronaLatinItalic from '@/app/fonts/vendor/@fontsource-variable/petrona/files/petrona-latin-wght-italic.woff2?url';
+import { preloadFont } from '@/lib/fonts/self-hosted';
 import { buildMeta, buildCanonical } from '@/lib/seo';
 
 const PATH = '/rmh-research';
@@ -10,7 +16,13 @@ const DESC =
 export const Route = createFileRoute('/rmh-research/')({
   head: () => ({
     meta: buildMeta({ title: TITLE, description: DESC, path: PATH }),
-    links: [buildCanonical(PATH)],
+    links: [
+      buildCanonical(PATH),
+      { rel: 'stylesheet', href: petronaCss },
+      preloadFont(petronaLatin),
+      preloadFont(petronaLatinItalic),
+      { rel: 'stylesheet', href: indexCss },
+    ],
   }),
-  component: HomePage,
+  component: IndexPage,
 });
