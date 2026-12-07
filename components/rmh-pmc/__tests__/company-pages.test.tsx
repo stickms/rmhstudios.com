@@ -30,7 +30,7 @@ describe('CareersPage SSR', () => {
     expect([...at].sort((a, b) => a - b)).toEqual(at);
   });
   it('has the headline and a Selection application link', () => {
-    expect(html).toContain('Standards are back. Nobody has passed.');
+    expect(html).toContain('The best operators. Taken from the best.');
     expect(html).toContain('/rmh-pmc/contact?type=Selection');
   });
   it('has no exclamation marks', () => expect(html).not.toContain('!'));

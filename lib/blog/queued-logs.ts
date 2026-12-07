@@ -73,7 +73,7 @@ Anyone who wants to call this a massacre can do it from a home nobody had to cle
 
 The United Planet Front, eco-terrorists with soft hands and strong opinions about turtles, seized the HeavyWell A-101 rig off Los Sueños and livestreamed it. They thought open water would keep us out. We have boats. We have helicopters.
 
-Leviathan was jointness without the slideshows. Nightjar Aviation Squadron came in low out of the dark. Undertow Raiding Flotilla came over the rails from the water. The 1st Special Operations Regiment “Blade” killed the terrorists on a steel platform with nowhere to run.
+Leviathan was jointness without the slideshows. Nightjar Aviation Squadron came in low out of the dark. Undertow Raiding Flotilla came over the rails from the water. The 1st Special Operations Group (Blade) killed the terrorists on a steel platform with nowhere to run.
 
 The rig is back with the people who intend to drill it, hard. One of our officers was killed. We honour that officer, and we note that one dead is a very small number this week.
 
