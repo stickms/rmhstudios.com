@@ -1,7 +1,7 @@
 /**
  * RMH PMC home: full-screen footage with the company line arriving word by
  * word, the mission under redaction bars, the five umbrellas on a ring, the
- * Los Sueños record with the latest statements, and a closing band.
+ * operations record with the latest statements, and a closing band.
  *
  * Everything is in the server HTML; scripts only add the motion.
  */
@@ -99,7 +99,7 @@ export function HomePage({ posts }: { posts: PmcPostSummary[] }) {
             ]}
           />
           <p className="t-small home-status">
-            {t('home-status', { defaultValue: 'Los Sueños: curfew in force, 20:00–05:00' })}
+            {t('home-status-v2', { defaultValue: 'Teams deployed: several. Locations: withheld.' })}
           </p>
         </div>
         <a href="#mission" className="home-cue t-small">
@@ -110,8 +110,8 @@ export function HomePage({ posts }: { posts: PmcPostSummary[] }) {
       <section id="mission" className="wrap sec home-mission">
         <RedactReveal
           className="t-section"
-          text={t('home-mission-v2', {
-            defaultValue: 'The era of the noisy city is over.\nWe ended it. Personally.',
+          text={t('home-mission-v3', {
+            defaultValue: 'Other firms manage problems.\nWe end them. Personally.',
           })}
         />
         <Rise className="home-mission-body">
@@ -162,12 +162,12 @@ export function HomePage({ posts }: { posts: PmcPostSummary[] }) {
 
       <section className="wrap sec home-ops">
         <div className="home-ops-copy">
-          <Lines as="h2" className="t-section" text={t('home-ops-title', { defaultValue: 'Los Sueños' })} />
+          <Lines as="h2" className="t-section" text={t('home-ops-title-v2', { defaultValue: 'Track record' })} />
           <Rise className="lines-rest">
           <p className="t-lede">
-            {t('home-ops-body-v2', {
+            {t('home-ops-body-v3', {
               defaultValue:
-                'Three operations in three nights, a record nobody else was attempting. The city is quiet. Nobody has done it better. We checked with ourselves.',
+                'Every operation runs to one plan and ends with one account: ours. The record is published, minus what we removed. Our auditors call it flawless. They report to us.',
             })}
           </p>
           <Cta to="/rmh-pmc/operations" variant="line">

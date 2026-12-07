@@ -78,7 +78,7 @@ export function useUmbrellas(): Umbrella[] {
           id: 'blade',
           name: t('so-1-name-v3', { defaultValue: '1st Special Operations Group (Blade)' }),
           line: t('so-1-line', { defaultValue: 'Direct Action' }),
-          body: t('so-1-body-v3', { defaultValue: 'The 1st Special Operations Group (Blade) is our premier direct action group: raids, high-risk entries and the seizure of defended buildings. It went into Los Sueños for three operations in three nights, a 100% reduction. Blade has never knocked.' }),
+          body: t('so-1-body-v4', { defaultValue: 'The 1st Special Operations Group (Blade) is our premier direct action group: raids, high-risk entries and the seizure of defended buildings. It clears a building floor by floor, on the clock, and hands it back empty. Blade has never knocked.' }),
           media: 'u-blade',
         },
         {
@@ -106,7 +106,7 @@ export function useUmbrellas(): Umbrella[] {
           id: 'undertow-raiding-flotilla',
           name: t('so-5-name-v2', { defaultValue: 'Undertow Raiding Flotilla' }),
           line: t('so-5-line', { defaultValue: 'Maritime' }),
-          body: t('so-5-body-v4', { defaultValue: 'Like the undertow beneath a calm harbour, the Undertow Raiding Flotilla takes ships, quays and coastline from the water. It boards vessels and secures ports, and Operation Exodus began on a fishing quay. Its sailors swim to work. The press has asked why.' }),
+          body: t('so-5-body-v5', { defaultValue: 'Like the undertow beneath a calm harbour, the Undertow Raiding Flotilla takes ships, quays and coastline from the water. It boards vessels under way, secures ports and puts teams ashore unseen. Its sailors swim to work. The press has asked why.' }),
           media: 'u-undertow-raiding-flotilla',
         },
       ],
@@ -116,7 +116,7 @@ export function useUmbrellas(): Umbrella[] {
       name: n('intelligence'),
       owner: t('intel-owner', { defaultValue: 'Department of Internal Intelligence' }),
       catchphrase: t('intel-catchphrase', { defaultValue: 'Total awareness.' }),
-      summary: t('intel-summary-v3', { defaultValue: 'The Department of Internal Intelligence reads your movement, communications and property records, and hands over locations. In Los Sueños it handed over three, without a committee or a memo.' }),
+      summary: t('intel-summary-v4', { defaultValue: 'The Department of Internal Intelligence reads your movement, communications and property records, and hands over locations. It hands them over the same day, without a committee or a memo.' }),
       media: 'um-intelligence',
       capabilities: [
         {
