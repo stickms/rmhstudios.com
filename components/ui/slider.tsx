@@ -4,10 +4,8 @@ import { cn } from '@/lib/utils';
 import { clamp } from '@/lib/core/math';
 
 /**
- * Steel K7: track 2px in `--site-border`, thumb a real 22 x 10px pill (`rounded-full` = 5px), hit area 44px high (A3). The
- * thumb is chrome per section 4.1 (flat grey until approached, pressed or focused). The thumb itself is the chrome
- * element: `data-chrome="pill"` for the renderer (section 4.3 V4), `.chrome-thumb` for the gradient. The root is the
- * `.chrome-host` that owns `--c` and the 20px proximity zone (app/styles/steel-chrome.css).
+ * A plain slider: a 4px `--site-border` track, the selected range filled in `--site-accent`, and a 16px round thumb in
+ * the accent with a `--site-bg` ring, inside a 44px-high hit area (A3). No chrome or reflective finish.
  *
  * In-house (it was `@radix-ui/react-slider`): one or more `role="slider"` thumbs, arrow / Page / Home / End keys, a
  * press or drag anywhere on the 44px root moves the nearest thumb, and the values are `number[]` as before. The thumb
@@ -33,8 +31,7 @@ export interface SliderProps
   ref?: React.Ref<HTMLSpanElement>;
 }
 
-const THUMB_W = 22;
-const THUMB_H = 10;
+const THUMB = 16;
 
 function decimals(n: number): number {
   const s = String(n);
@@ -172,6 +169,11 @@ function Slider({
     update(next, index, true);
   };
 
+  const percentOf = (v: number) => ((clamp(v, min, max) - min) / (max - min || 1)) * 100;
+  // One thumb fills from the start; several fill between the first and the last.
+  const rangeStart = values.length > 1 ? percentOf(values[0]!) : 0;
+  const rangeEnd = percentOf(values[values.length - 1] ?? min);
+
   return (
     <span
       data-slot="slider"
@@ -181,7 +183,7 @@ function Slider({
       aria-hidden={ariaHidden}
       ref={setRoot}
       className={cn(
-        'chrome-host flex h-11 w-full touch-none items-center select-none data-disabled:opacity-50 data-[orientation=vertical]:h-full data-[orientation=vertical]:min-h-44 data-[orientation=vertical]:w-11 data-[orientation=vertical]:flex-col',
+        'relative flex h-11 w-full touch-none items-center select-none data-disabled:opacity-50 data-[orientation=vertical]:h-full data-[orientation=vertical]:min-h-44 data-[orientation=vertical]:w-11 data-[orientation=vertical]:flex-col',
         className,
       )}
       style={style}
@@ -216,11 +218,21 @@ function Slider({
       <span
         data-slot="slider-track"
         data-orientation={orientation}
-        className="bg-site-border relative grow data-[orientation=horizontal]:h-0.5 data-[orientation=horizontal]:w-full data-[orientation=vertical]:h-full data-[orientation=vertical]:w-0.5"
-      />
+        className="bg-site-border relative grow overflow-hidden rounded-full data-[orientation=horizontal]:h-1 data-[orientation=horizontal]:w-full data-[orientation=vertical]:h-full data-[orientation=vertical]:w-1"
+      >
+        <span
+          data-slot="slider-range"
+          className="bg-site-accent absolute"
+          style={
+            vertical
+              ? { left: 0, right: 0, bottom: `${rangeStart}%`, top: `${100 - rangeEnd}%` }
+              : { top: 0, bottom: 0, left: `${rangeStart}%`, right: `${100 - rangeEnd}%` }
+          }
+        />
+      </span>
       {values.map((v, index) => {
-        const percent = ((clamp(v, min, max) - min) / (max - min || 1)) * 100;
-        const offset = thumbOffset(vertical ? THUMB_H : THUMB_W, percent);
+        const percent = percentOf(v);
+        const offset = thumbOffset(THUMB, percent);
         return (
           <span
             key={index}
@@ -234,7 +246,6 @@ function Slider({
             <span
               role="slider"
               data-slot="slider-thumb"
-              data-chrome="pill"
               data-orientation={orientation}
               data-disabled={disabled ? '' : undefined}
               ref={(node) => {
@@ -251,7 +262,7 @@ function Slider({
               aria-labelledby={ariaLabelledby}
               aria-describedby={ariaDescribedby}
               onKeyDown={(event) => keyDown(event, index)}
-              className="chrome-thumb block h-2.5 w-[22px] shrink-0 rounded-full data-disabled:pointer-events-none"
+              className="bg-site-accent block size-4 shrink-0 cursor-grab rounded-full border-2 border-site-bg shadow-sm transition-transform duration-(--m1) ease-[ease] hover:scale-110 active:cursor-grabbing data-disabled:pointer-events-none motion-reduce:transition-none motion-reduce:hover:scale-100"
             />
           </span>
         );
