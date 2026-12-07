@@ -258,7 +258,10 @@
   .site-shell:has(.xs[data-current='tags']) .xs-rail li[data-hub='tags'] .xi-index__row,
   .site-shell:has(.xs[data-current='library']) .xs-rail li[data-hub='library'] .xi-index__row,
   .site-shell:has(.xs[data-current='writing']) .xs-rail li[data-hub='writing'] .xi-index__row,
-  .site-shell:has(.xs[data-current='posts']) .xs-rail li[data-hub='posts'] .xi-index__row,
+  .site-shell:has(.xs[data-current='posts']) .xs-rail li[data-hub='posts'] .xi-index__row {
+    color: var(--ed-ink, var(--site-text));
+  }
+  /* Its own rule, so a browser without `:has()` (which drops the list above whole) keeps the hover. */
   .site-sidebar__local .xs-rail .xi-index__row:hover {
     color: var(--ed-ink, var(--site-text));
   }

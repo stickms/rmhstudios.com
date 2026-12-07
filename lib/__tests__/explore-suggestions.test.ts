@@ -1,14 +1,13 @@
 /**
  * "Who to follow" suggests people: never the site's own accounts (the deleted-user owner, Question of the Day,
- * RMH News) and never a deleted account's tombstone. The exclusion lives in the cached pool's query.
+ * RMH News) and never a deleted account's tombstone. Both pools (Explore's and the sidebar's) take the shared
+ * `peopleOnlyUserWhere()` fragment; the fragment itself is checked against rows below.
  */
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DELETED_ACCOUNT_BAN_REASON } from '@/lib/account-lifecycle';
-import { DELETED_USER_ID } from '@/lib/account/deleted-user';
-import { QOTD_USER_ID } from '@/lib/posts-plus/qotd-thread';
-import { NEWS_USER_ID } from '@/lib/news-wire/discussion';
+import { peopleOnlyUserWhere } from '@/lib/account/system-accounts';
 
-const h = vi.hoisted(() => ({ userWhere: [] as unknown[] }));
+const h = vi.hoisted(() => ({ userWhere: [] as Record<string, unknown>[] }));
 
 vi.mock('@/lib/cached.server', () => ({
   cached: async (_k: string, _t: number, fn: () => unknown) => fn(),
@@ -22,14 +21,18 @@ vi.mock('@/lib/feed/timeline', () => ({
   getMutedWords: async () => [],
   applyMutedWords: (items: unknown[]) => items,
 }));
+vi.mock('@/lib/auth-session.server', () => ({ getRequestSession: async () => null }));
+vi.mock('@/lib/social/follow-graph.server', () => ({ getFollowingIds: async () => [] }));
 vi.mock('@/lib/prisma.server', () => ({
   prisma: {
     $queryRaw: async () => [],
     hashtag: { findMany: async () => [] },
     community: { findMany: async () => [] },
     libraryDocument: { findMany: async () => [] },
+    blogPost: { findMany: async () => [] },
+    userBuild: { findMany: async () => [] },
     user: {
-      findMany: async (args: { where: unknown }) => {
+      findMany: async (args: { where: Record<string, unknown> }) => {
         h.userWhere.push(args.where);
         return [];
       },
@@ -40,15 +43,51 @@ vi.mock('@/lib/prisma.server', () => ({
 }));
 
 import { listExplore } from '@/lib/explore.server';
+import { getSidebarData } from '@/lib/sidebar-data';
+
+beforeEach(() => {
+  h.userWhere.length = 0;
+});
+
+type Row = { id: string; banReason: string | null };
+/** Just enough of Prisma's where semantics for the fragment: `notIn`, `AND`, `OR`, equality and `not`. */
+function matches(row: Row, where: Record<string, unknown>): boolean {
+  return Object.entries(where).every(([key, cond]) => {
+    if (key === 'AND') return (cond as Record<string, unknown>[]).every((w) => matches(row, w));
+    if (key === 'OR') return (cond as Record<string, unknown>[]).some((w) => matches(row, w));
+    const value = row[key as keyof Row];
+    if (cond === null) return value === null;
+    const c = cond as { notIn?: string[]; not?: string };
+    if (c.notIn) return !c.notIn.includes(value as string);
+    if ('not' in c) return value !== null && value !== c.not;
+    return value === cond;
+  });
+}
 
 describe('who to follow: people only', () => {
-  it('leaves system accounts and deleted-account tombstones out of the pool', async () => {
+  it('leaves out the site’s own accounts and deleted-account tombstones, and keeps everyone else', () => {
+    const where = peopleOnlyUserWhere();
+    const rows: [Row, boolean][] = [
+      [{ id: 'deleted-user', banReason: DELETED_ACCOUNT_BAN_REASON }, false],
+      [{ id: 'rmh-qotd', banReason: null }, false],
+      [{ id: 'rmh-news', banReason: null }, false],
+      [{ id: 'gone', banReason: DELETED_ACCOUNT_BAN_REASON }, false],
+      [{ id: 'maya', banReason: null }, true],
+      [{ id: 'spammer', banReason: 'spam' }, true],
+    ];
+    for (const [row, kept] of rows) expect(matches(row, where), row.id).toBe(kept);
+  });
+
+  it('applies to Explore’s pool', async () => {
     await listExplore(null);
     expect(h.userWhere).toHaveLength(1);
-    expect(h.userWhere[0]).toEqual({
-      isBot: false,
-      id: { notIn: expect.arrayContaining([DELETED_USER_ID, QOTD_USER_ID, NEWS_USER_ID]) },
-      OR: [{ banReason: null }, { banReason: { not: DELETED_ACCOUNT_BAN_REASON } }],
-    });
+    expect(h.userWhere[0]).toMatchObject({ isBot: false, ...peopleOnlyUserWhere() });
+  });
+
+  it('applies to the sidebar’s pool, beside its own handle-or-username OR', async () => {
+    await getSidebarData();
+    const pool = h.userWhere.find((w) => 'isBot' in w);
+    expect(pool).toMatchObject({ isBot: false, ...peopleOnlyUserWhere() });
+    expect(pool?.OR).toHaveLength(2);
   });
 });

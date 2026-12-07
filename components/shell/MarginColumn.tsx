@@ -8,6 +8,7 @@ import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { MarginActions } from './MarginActions';
 import { MarginFooter } from './MarginFooter';
 import { takeoverFor } from './margin-takeover';
+import { trackNotesMore } from './notes-more';
 import { useMarginSlotRef } from './margin-slot';
 
 /** How far down the page "Back to top" appears; the phone's pill (`FabLane`) uses the same distance. */
@@ -69,7 +70,7 @@ export function MarginColumn() {
           className="site-margin"
           aria-label={t('shell-margin-label-medschools', { defaultValue: 'Live activity' })}
         >
-          <div className="site-margin__notes">
+          <div ref={trackNotesMore} className="site-margin__notes">
             {displayed && (
               <ArrivalSuspense>
                 <Rail />
@@ -94,7 +95,7 @@ export function MarginColumn() {
       >
         {/* The notes scroll inside themselves when they are taller than the window, so the dock below keeps its own
             room and never lands on them (owner, 2026-12-06: "right sidebar also has a lot of overlap"). */}
-        <div className="site-margin__notes">
+        <div ref={trackNotesMore} className="site-margin__notes">
           <form role="search" action="/explore" method="get" className="site-margin__search" onSubmit={submit}>
             <label htmlFor={fieldId} className="sr-only">
               {t('search', {

@@ -14,15 +14,28 @@ export function trackSections(root: HTMLElement | null): (() => void) | undefine
   const sections = [...root.querySelectorAll<HTMLElement>('[data-xs-section]')];
   const crossing = new Set<HTMLElement>();
 
-  const mark = (hub: string | undefined) => {
-    if (hub) root.dataset.current = hub;
-    else delete root.dataset.current;
-    // The same mark on the rail's rows that are mounted now, for a browser without `:has()`, which cannot read it from
-    // the root (explore-sections.css).
-    for (const row of root.ownerDocument.querySelectorAll<HTMLElement>('.xs-rail li[data-hub]')) {
-      if (hub && row.dataset.hub === hub) row.dataset.current = '';
+  // A browser without `:has()` cannot read the mark from the root (explore-sections.css), so the rail's rows carry it
+  // themselves: every row in the document now, and every row that mounts later (the sidebar's copy is portalled in
+  // after hydration and again on each visit), which a MutationObserver catches. Browsers with `:has()` skip all of it.
+  const doc = root.ownerDocument;
+  const rowsNeedMark =
+    typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && !CSS.supports('selector(:has(a))');
+  let current: string | undefined;
+  const markRows = () => {
+    for (const row of doc.querySelectorAll<HTMLElement>('.xs-rail li[data-hub]')) {
+      if (current && row.dataset.hub === current) row.dataset.current = '';
       else delete row.dataset.current;
     }
+  };
+  const rowsMounting =
+    rowsNeedMark && typeof MutationObserver !== 'undefined' ? new MutationObserver(() => markRows()) : null;
+  rowsMounting?.observe(doc.body, { childList: true, subtree: true });
+
+  const mark = (hub: string | undefined) => {
+    current = hub;
+    if (hub) root.dataset.current = hub;
+    else delete root.dataset.current;
+    if (rowsNeedMark) markRows();
   };
 
   const io = new IntersectionObserver(
@@ -44,5 +57,6 @@ export function trackSections(root: HTMLElement | null): (() => void) | undefine
   return () => {
     io.disconnect();
     mark(undefined);
+    rowsMounting?.disconnect();
   };
 }

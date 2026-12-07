@@ -413,10 +413,10 @@ html.ios-webkit .ed-sky {
   font-weight: 500;
   letter-spacing: -0.02em;
 }
-/* A column of panels (the home feed) has its own title above them on a phone ("Today"): it stands on the ground too,
+/* The home feed's panels have their own title above them on a phone ("Today"): it stands on the ground too,
    a sheet as wide as its word and 6px past it, so the sky's lines pass behind it rather than through it. */
 @media (max-width: 1023.98px) {
-  .site-main [data-slot='site-main-column'] > h1.t-title {
+  .site-main [data-slot='home-title'] {
     inline-size: fit-content;
     background: var(--ed-ground);
     box-shadow: 0 0 0 6px var(--ed-ground);
@@ -446,13 +446,15 @@ html.ios-webkit .ed-sky {
 .site-shell .spine-station::before {
   display: none;
 }
-/* An article's `##` is the reader's map, so it outranks the body: the body's own face at a heading size, in the ink,
-   with a section's worth of air above. Inline code, links and emphasis in it keep their prose treatment and scale with
-   it (code is set in `em`). */
+/* An article's `##` is the reader's map, so it outranks the body: the body's own face on the scale's heading step
+   (`t-heading`, 17px/600, steel-type.css), in the ink, with a section's worth of air above; the body is 16px at 400 in
+   the same face. Inline code, links and emphasis in it keep their prose treatment and scale with it (code is set in
+   `em`). The station's own padding (spine.css) is cleared, so the air is the margin alone. */
 .site-shell .rf-article .spine-station {
-  margin-block: 48px 12px;
+  margin-block: 40px 12px;
+  padding-block: 0;
   font-family: var(--site-font-reading);
-  font-size: 22px;
+  font-size: 17px;
   line-height: 1.3;
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -847,41 +849,27 @@ html.ios-webkit .ed-sky {
     box-shadow: 0 0 0 6px var(--ed-ground);
   }
   /* Notes cut off by the dock say so: a hairline at the cut, in the strong hair, as a page's edge is ruled, and only
-     while there is more below (flat, R1: a rule, not a fade). The notes' scroll drives it (no script): when they fit,
-     their timeline is inactive and the rule stays at its base, none; scrolled to the end, it is gone. It lies on the
-     cut 6px above the dock's top edge, as wide as the notes' halo, and takes no pointer. A browser without
-     scroll-driven animations shows the cut as before. */
-  @supports (animation-timeline: scroll()) {
-    .site-margin {
-      timeline-scope: --ed-notes;
-    }
-    .site-margin__notes {
-      scroll-timeline: --ed-notes block;
-    }
-    .site-margin__dock::before {
-      content: '';
-      position: absolute;
-      inset-inline: -6px;
-      inset-block-end: calc(100% + 6px);
-      block-size: 1px;
-      background: var(--ed-hair-strong);
-      pointer-events: none;
-      opacity: 0;
-      /* Longhands only: the minifier folds a timeline into the shorthand, which browsers reject (flyover.css). */
-      animation-name: ed-notes-more;
-      animation-timing-function: linear;
-      animation-fill-mode: both;
-      animation-timeline: --ed-notes;
-    }
+     while there is more below (flat, R1: a rule, not a fade). `trackNotesMore` (notes-more.ts) writes `data-more` on
+     the notes while they are cut off; the rule lies 6px above the dock's top edge, as wide as the notes' halo, takes
+     no pointer, and fades in and out with the mark. */
+  .site-margin__dock::before {
+    content: '';
+    position: absolute;
+    inset-inline: -6px;
+    inset-block-end: calc(100% + 6px);
+    block-size: 1px;
+    background: var(--ed-hair-strong);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 160ms ease;
   }
-}
-@keyframes ed-notes-more {
-  0%,
-  94% {
+  .site-margin__notes[data-more] + .site-margin__dock::before {
     opacity: 1;
   }
-  100% {
-    opacity: 0;
+  @media (prefers-reduced-motion: reduce) {
+    .site-margin__dock::before {
+      transition: none;
+    }
   }
 }
 .site-margin {

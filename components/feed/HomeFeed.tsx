@@ -306,7 +306,7 @@ export function HomeFeed({ initialFeed }: { initialFeed?: Promise<InitialFeed> |
 
   return (
     <section data-slot="site-main-column" aria-labelledby="home-title">
-      <h1 id="home-title" className="t-title lg:sr-only">
+      <h1 id="home-title" data-slot="home-title" className="t-title lg:sr-only">
         {t('feed-today', { defaultValue: 'Today' })}
       </h1>
       <WorldButton />
