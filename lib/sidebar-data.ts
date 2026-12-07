@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma.server';
+import { peopleOnlyUserWhere } from '@/lib/account/system-accounts';
 import { publishedLogWhere } from '@/lib/blog/publication';
 import { resolveUserDisplay } from '@/lib/user-display';
 import { getRequestSession } from '@/lib/auth-session.server';
@@ -158,6 +159,8 @@ async function getRecommendCandidates(): Promise<SidebarUser[]> {
           },
         ],
         isBot: false,
+        // People only: not the site's own accounts, not a deleted account's tombstone (as Explore's pool).
+        ...peopleOnlyUserWhere(),
       },
       // Sort by the denormalized, indexed follower count instead of aggregating
       // the follow relation — fast even when the cache is cold.
