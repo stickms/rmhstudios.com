@@ -100,7 +100,7 @@ function Plate({
       viewBox={`0 0 ${W} ${H}`}
       role="group"
       aria-label={labels.alt}
-      dir="ltr"
+      style={{ direction: 'ltr' }}
     >
       <defs>
         <pattern id={hatch} width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">

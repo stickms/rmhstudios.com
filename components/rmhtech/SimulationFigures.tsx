@@ -64,7 +64,7 @@ function Axes({ x, y, xt, yt }: { x: string; y: string; xt: [string | number, nu
 
 function Svg({ alt, children }: { alt: string; children: ReactNode }) {
   return (
-    <svg className="lp-fig" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={alt} dir="ltr">
+    <svg className="lp-fig" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={alt} style={{ direction: 'ltr' }}>
       {children}
     </svg>
   );

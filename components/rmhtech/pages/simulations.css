@@ -143,6 +143,11 @@
 /* a star is a link */
 .tmc-root .ai-p-simulations .hr-star {
   cursor: pointer;
+}
+/* the keyboard ring is the drawn .hr-ringfocus circle round the disc (below), so the box outline is dropped only
+   when that ring shows, and for pointer focus */
+.tmc-root .ai-p-simulations .hr-star:focus:not(:focus-visible),
+.tmc-root .ai-p-simulations .hr-star:focus-visible {
   outline: none;
 }
 .hr-disc {

@@ -153,7 +153,7 @@ function Nomogram({
       viewBox={`0 0 ${W} ${H}`}
       role="img"
       aria-label={labels.alt}
-      dir="ltr"
+      style={{ direction: 'ltr' }}
     >
       {ticks.map((d) => (
         <line key={d} className={d % 3 === 0 ? 'cp-gl cp-gl--major' : 'cp-gl'} x1={X(d)} x2={X(d)} y1={14} y2={axisY} />

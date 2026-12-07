@@ -59,7 +59,7 @@ function AskPen({ labels }: { labels: { g: string; eta: string; alt: string; q: 
   const X = (g: number) => 56 + (g / 8) * 400;
   const Y = (e: number) => 214 - (e / 4) * 190;
   return (
-    <svg className="em-pen" viewBox="0 0 480 270" role="img" aria-label={labels.alt} dir="ltr">
+    <svg className="em-pen" viewBox="0 0 480 270" role="img" aria-label={labels.alt} style={{ direction: 'ltr' }}>
       <g className="em-ax">
         <line x1={56} x2={456} y1={214} y2={214} />
         <line x1={56} x2={56} y1={24} y2={214} />
@@ -100,7 +100,7 @@ function PlanPen({ labels }: { labels: { delay: string; step: string; alt: strin
   const x0 = 24;
   const w = 28;
   return (
-    <svg className="em-pen" viewBox="0 0 480 170" role="img" aria-label={labels.alt} dir="ltr">
+    <svg className="em-pen" viewBox="0 0 480 170" role="img" aria-label={labels.alt} style={{ direction: 'ltr' }}>
       {Array.from({ length: 15 }, (_, i) => (
         <rect key={i} className="em-cell" x={x0 + i * w} y={70} width={w} height={34} />
       ))}
@@ -126,7 +126,7 @@ function PlanPen({ labels }: { labels: { delay: string; step: string; alt: strin
 function BudgetPen({ items, alt }: { items: { label: string; value: number; text: string }[]; alt: string }) {
   const X = (d: number) => 24 + (d / 12) * 432;
   return (
-    <svg className="em-pen" viewBox="0 0 480 300" role="img" aria-label={alt} dir="ltr">
+    <svg className="em-pen" viewBox="0 0 480 300" role="img" aria-label={alt} style={{ direction: 'ltr' }}>
       {Array.from({ length: 13 }, (_, d) => (
         <g key={d}>
           <line className={d % 3 === 0 ? 'em-gl em-gl--major' : 'em-gl'} x1={X(d)} x2={X(d)} y1={10} y2={256} />
@@ -181,7 +181,7 @@ function RunPen({
   const XI = (i: number) => 44 + (i / r.n) * 250;
   const XR = (hz: number) => 330 + (Math.min(hz, 40) / 40) * 140;
   return (
-    <svg className="em-pen" viewBox="0 0 480 430" role="img" aria-label={labels.alt} dir="ltr">
+    <svg className="em-pen" viewBox="0 0 480 430" role="img" aria-label={labels.alt} style={{ direction: 'ltr' }}>
       <g className="em-ax">
         <rect className="em-box" x={44} y={34} width={250} height={330} />
         <rect className="em-box" x={330} y={34} width={140} height={330} />
@@ -245,7 +245,7 @@ function CheckPen({
   const path = (rs: number[]) =>
     rs.map((hz, k) => `${k ? 'L' : 'M'}${Math.round(X(hz) * 10) / 10} ${Math.round(Y((k + 0.5) * BIN) * 10) / 10}`).join('');
   return (
-    <svg className="em-pen" viewBox="0 0 480 400" role="img" aria-label={labels.alt} dir="ltr">
+    <svg className="em-pen" viewBox="0 0 480 400" role="img" aria-label={labels.alt} style={{ direction: 'ltr' }}>
       <g className="em-ax">
         <rect className="em-box" x={44} y={34} width={410} height={300} />
         {[0, 25, 50, 75, 100].map((t) => (
