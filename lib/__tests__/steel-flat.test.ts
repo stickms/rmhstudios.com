@@ -147,6 +147,23 @@ const FLAT_BASELINE: Record<string, FlatCount> = {
   },
 };
 
+/**
+ * Owner amendments to R1 that allow a material outside the chrome in one file, counted exactly. Not a baseline: these
+ * are kept, not drained.
+ *
+ * - The world's sidebar (owner, 2026-12-06: "make the sidebar in 3D blend in better, keep text readable still though
+ *   (maybe make it 'hover' in 3D as well"; docs/world.md "Owner amendment, 2026-12-06: the sidebar hovers"). While the
+ *   page is bent into the world, the shell's sidebar is a slab over its floor: the ground at 92% over the floor, blurred
+ *   by one `backdrop-filter`, so no word in it drops under 4.5:1 whatever the floor shows. Flat, it is not drawn.
+ */
+const FLAT_AMENDED: Record<string, FlatCount> = {
+  'components/world/world.css': {
+    bf: 1,
+    fl: 0,
+    gr: 0,
+  },
+};
+
 const measured = SITE_CSS.map((file) => ({
   file,
   ...flatCount(readFileSync(join(ROOT, file), 'utf8')),
@@ -164,13 +181,21 @@ describe('Steel: the site tier is flat (R1, R2, B2)', () => {
 
   it('a clean stylesheet gains no backdrop-filter, filter or gradient', () => {
     const offenders = measured
-      .filter((m) => !CHROME_FILES.has(m.file) && !(m.file in FLAT_BASELINE) && total(m) > 0)
+      .filter((m) => !CHROME_FILES.has(m.file) && !(m.file in FLAT_BASELINE) && !(m.file in FLAT_AMENDED) && total(m) > 0)
       .map((m) => `${m.file}: ${m.bf} backdrop-filter, ${m.fl} filter, ${m.gr} gradient`);
     expect(
       offenders,
       'Steel R1/R2/B2: no backdrop-filter, filter or gradient in site-tier CSS. Surfaces are solid colours from the ' +
         'section-2 tokens; the only material is the chrome, in steel-chrome.css (phase 2) and globe-nav.css (phase 3).',
     ).toEqual([]);
+  });
+
+  it('an amended stylesheet holds exactly what its amendment allows', () => {
+    for (const [file, allowed] of Object.entries(FLAT_AMENDED)) {
+      const now = measured.find((m) => m.file === file);
+      expect(now, `${file} is no longer scanned: remove its amendment`).toBeDefined();
+      expect({ bf: now?.bf, fl: now?.fl, gr: now?.gr }, `${file}: only its amendment's material`).toEqual(allowed);
+    }
   });
 
   it('a baselined stylesheet never gets worse', () => {
