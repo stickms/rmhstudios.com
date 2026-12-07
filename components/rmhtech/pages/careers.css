@@ -163,8 +163,8 @@
   inline-size: 9px;
   block-size: 9px;
   background: var(--p-ink);
-  corner-shape: round;
   border-radius: 50%;
+  corner-shape: round;
 }
 
 /* the neuron */
@@ -275,8 +275,8 @@
   inline-size: 34px;
   block-size: 34px;
   border: 3px solid var(--p-ink);
-  corner-shape: round;
   border-radius: 50%;
+  corner-shape: round;
   font: 800 15px/1 var(--p-display);
 }
 .cr-terms .is-on .cr-term-n {

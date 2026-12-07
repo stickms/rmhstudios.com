@@ -143,17 +143,23 @@
       view-timeline: --et-line block;
     }
     .et-struck {
-      animation: et-strike linear both;
+      animation-name: et-strike;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
       animation-timeline: --et-line;
       animation-range: cover 30% cover 44%;
     }
     .et-claim {
-      animation: et-dim linear both;
+      animation-name: et-dim;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
       animation-timeline: --et-line;
       animation-range: cover 40% cover 52%;
     }
     .et-rule {
-      animation: et-arrive linear both;
+      animation-name: et-arrive;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
       animation-timeline: --et-line;
       animation-range: cover 44% cover 56%;
     }
