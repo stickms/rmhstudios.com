@@ -286,6 +286,9 @@ const ALLOW = new Set<string>([
   // SETTLES: the RMH Research reveals hook polls once per frame, for at most 300 frames, until the page's lazily loaded
   // markup has hydrated (so it never styles server HTML React still owns), then stops; unmount cancels the frame.
   'components/rmh-research/motion/reveals.ts',
+  // IDLE-AT-REST: the RMH Research field page's strip schedules one frame per scroll event to move the minimap window
+  // (cancelling the pending one first), so nothing runs while the strip is still; unmount leaves no loop.
+  'components/rmh-research/FieldPage.tsx',
   // IDLE-WHEN-UNSEEN, and idle at rest where the effect allows it: the venture microsites' effects kit
   // (components/venture-fx, 2026-12-06), a copy of the RMH PMC mount above for the ten venture sites, under the same
   // owner request (award-level motion on full-screen microsites). The loop starts only when the effect's host is within

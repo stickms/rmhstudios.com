@@ -3,6 +3,11 @@ import SectionPage from '@/components/rmh-research/SectionPage';
 import { isSectionId, type SectionId } from '@/lib/rmh-research/params';
 import { staticCardImageFor } from '@/lib/og/static-card-index';
 import { buildMeta, buildCanonical } from '@/lib/seo';
+import cabinetCss from '@/components/rmh-research/pages/cabinet.css?url';
+// Forum (Roman inscription capitals) sets the brass labels and is loaded by the cabinet only (see lib/fonts/self-hosted.ts).
+import forumCss from '@/app/fonts/rmh-research-cabinet.css?url';
+import forumLatin from '@/app/fonts/vendor/@fontsource/forum/files/forum-latin-400-normal.woff2?url';
+import { preloadFont } from '@/lib/fonts/self-hosted';
 
 /**
  * The academy's section pages (`SECTION_IDS`): its history, its methods and
@@ -42,7 +47,10 @@ export const Route = createFileRoute('/rmh-research/$section')({
     const m = META[params.section];
     return {
       meta: buildMeta({ title: m.title, description: m.description, path, image: staticCardImageFor('rmh-research') }),
-      links: [buildCanonical(path)],
+      links:
+        params.section === 'cabinet'
+          ? [buildCanonical(path), { rel: 'stylesheet', href: forumCss }, preloadFont(forumLatin), { rel: 'stylesheet', href: cabinetCss }]
+          : [buildCanonical(path)],
     };
   },
   component: SectionPage,

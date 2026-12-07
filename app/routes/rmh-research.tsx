@@ -2,8 +2,6 @@ import { createFileRoute } from '@tanstack/react-router';
 import RmhResearchLayout from '@/components/rmh-research/Layout';
 import { ResearchErrorPage, ResearchNotFoundPage } from '@/components/rmh-research/StatusPage';
 import rmhResearchCss from '@/components/rmh-research/rmh-research.css?url';
-import fieldsCss from '@/components/rmh-research/pages/fields.css?url';
-import authorsCss from '@/components/rmh-research/pages/authors.css?url';
 import rIndexCss from '@/components/rmh-research/pages/r-index.css?url';
 import psychologyCss from '@/components/rmh-research/pages/psychology.css?url';
 import fxCss from '@/components/rmh-research/pages/fx.css?url';
@@ -30,8 +28,6 @@ export const Route = createFileRoute('/rmh-research')({
       preloadFont(playfairLatin),
       { rel: 'stylesheet', href: vfxCss },
       { rel: 'stylesheet', href: rmhResearchCss },
-      { rel: 'stylesheet', href: fieldsCss },
-      { rel: 'stylesheet', href: authorsCss },
       { rel: 'stylesheet', href: rIndexCss },
       { rel: 'stylesheet', href: psychologyCss },
       { rel: 'stylesheet', href: academyCss },

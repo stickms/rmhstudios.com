@@ -251,6 +251,31 @@ const GROUPS: Group[] = [
     usedBy: 'app/routes/rmh-research/authors/index.tsx (Six Caps: the cropped WHO MATTERS poster title; its Latin file is preloaded)',
     sources: [{ pkg: '@fontsource/six-caps', css: ['400.css'], family: 'Six Caps' }],
   },
+  {
+    out: 'app/fonts/rmh-research-author.css',
+    usedBy: 'app/routes/rmh-research/authors/$authorId.tsx (Syne: the nameplate, family name outlined; the Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/syne', css: ['wght.css'], family: 'Syne' }],
+  },
+  {
+    out: 'app/fonts/rmh-research-fields.css',
+    usedBy: 'app/routes/rmh-research/fields/index.tsx (Encode Sans, width axis: the treemap\'s tile-fit labels; the Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/encode-sans', css: ['standard.css'], family: 'Encode Sans' }],
+  },
+  {
+    out: 'app/fonts/rmh-research-field.css',
+    usedBy: 'app/routes/rmh-research/fields/$fieldId.tsx (Rokkitt: the survey-header slab of the core strip; the Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/rokkitt', css: ['wght.css'], family: 'Rokkitt' }],
+  },
+  {
+    out: 'app/fonts/rmh-research-cabinet.css',
+    usedBy: 'app/routes/rmh-research/$section/route.tsx, cabinet only (Forum: Roman inscription capitals for the brass plates; the Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource/forum', css: ['400.css'], family: 'Forum' }],
+  },
+  {
+    out: 'app/fonts/rmh-research-plate.css',
+    usedBy: 'app/routes/rmh-research/cabinet/$fieldId.tsx (Libre Caslon Display: the engraver\'s captions; the Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource/libre-caslon-display', css: ['400.css'], family: 'Libre Caslon Display' }],
+  },
 ];
 
 const FACE = /\/\*[^*]*\*\/\s*@font-face\s*\{[^}]*\}|@font-face\s*\{[^}]*\}/g;

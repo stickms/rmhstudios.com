@@ -501,6 +501,35 @@ the gallery and site-of-the-day listings.
   palette. Left its layouts, imagery and code.
 - Creative Intelligence: looked at, left. Its dark gradient hero was too close to the programme's list of looks to avoid.
 
+## 11. Chunk 2 as built: author, fields, field, cabinet, plate (2026-12-07)
+
+Decisions that changed from the page entries above:
+
+- **Fields** is an HTML-positioned squarified treemap (`lib/rmh-research/treemap.ts`) sized with container query units,
+  with each division drawn in its own SVG texture; the grouped list below it carries the same content in words.
+- **Field** is a core strip: the title is a grid sibling of the scroller, not sticky; block heights scale to the field's
+  own best paper (`blockHeight(score, max)` in `lib/rmh-research/strata.ts`) so a quiet field is not a row of stubs.
+  The scroll-driven block entrance was dropped: `independence.test.ts` forbids `animation-timeline` outside `.is-armed`;
+  blocks drop in on a 0.7s time-based animation, still under reduced motion.
+- **Cabinet** has no ring and no swinging doors (the venture-fx `PlateCylinder` and its CSS are deleted). It is a walnut
+  case in four division columns of brass-labelled drawers; a drawer opens on hover or focus to show its engraving.
+- **Plate** has no pinned scene. The engraving is cut line by line when the page opens (`pl-cut`, still under reduced
+  motion) and its figures are numbered in a caption column. Anchored callout leader lines on the engraving were not
+  built: they need a hand-placed anchor table for twelve plates and were left for a later chunk.
+- New faces, each loaded by its route only: Syne (author), Encode Sans (fields), Rokkitt (field), Forum (cabinet),
+  Libre Caslon Display (plate). New assets: Poly Haven dark wood and ambientCG paper, both CC0, recorded in
+  `public/rmh-research/CREDITS.md`.
+- Index: the empty bottom-left space is filled by a full-width twelve-field band and a newest-paper panel.
+
+References used (SR1): the treemap is after Ben Shneiderman's treemaps and Bruls, Huizing and van Wijk's squarified
+layout (algorithm only, our own code); the waffle after Cleveland-style unit charts; the cabinet after Worm's
+*Museum Wormianum* frontispiece and apothecary drawer walls; the plate after Haeckel's plates on a sheet. Nothing of
+any site's code or assets was taken.
+
+Checks: the Awwwards `audit_url` ran on `/cabinet` and `/cabinet/astronomy` (30 fps on the sandbox dev server, no long
+tasks); its `analyze_accessibility` could not run here (Playwright is not installed for it), so keyboard focus was
+checked by a Playwright script instead (3px solid ring on every stop on the five pages).
+
 ## 10. Counts
 
 168 papers, 460 citation edges, 54 authors, 12 fields; 91 papers are uncited (resonance 0), the most cited has 11

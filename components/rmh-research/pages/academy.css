@@ -1,6 +1,6 @@
 /* ════════════════════════════════════════════════════════════════════════
    RMH Research — the academy's own rooms: /academy (acad-), /methods (met-),
-   /cabinet (cab-), /cabinet/$fieldId (plp-), /colophon (col-), and the
+   /colophon (col-), and the
    engraved plates' lettering (plate-label). See ../rmh-research.css.
 
    Flow mode first; each pinned layout is in a `.scene.is-armed` block.
@@ -58,57 +58,6 @@
 .rmhr-root .met-worth li { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: baseline; gap: 16px; padding-block: 16px; border-bottom: 1px solid var(--rule); }
 .rmhr-root .met-worth-v { font-family: var(--display); font-size: clamp(32px, 3.6vw, 48px); line-height: 1; font-weight: 600; color: var(--wax); text-align: center; }
 
-/* ════ CABINET ════ In flow mode the doors are not drawn: the inscription is simply there. */
-.rmhr-root .cab-doors-pin { padding-block: calc(var(--nav-h) + clamp(32px, 5vw, 72px)) clamp(48px, 7vw, 96px); }
-.rmhr-root .cab-case { position: relative; margin-top: clamp(20px, 3vw, 32px); perspective: 1600px; }
-.rmhr-root .cab-inside {
-  display: grid; justify-items: center; gap: 16px; text-align: center;
-  padding: clamp(36px, 6vw, 88px) clamp(20px, 5vw, 72px);
-  border: 2px solid var(--gilt-lo); outline: 1px solid var(--gilt); outline-offset: -10px;
-  background: radial-gradient(90% 80% at 50% 40%, var(--walnut-3), var(--walnut) 80%);
-}
-.rmhr-root .cab-inside .lede { margin-inline: auto; }
-.rmhr-root .cab-rosette { width: clamp(110px, 14vw, 170px); color: var(--gilt-hi); }
-.rmhr-root .cab-door { display: none; }
-
-.rmhr-root .cab-division + .cab-division { border-top: 1px solid var(--rule); }
-.rmhr-root .cab-drawers { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: clamp(14px, 2vw, 24px); }
-.rmhr-root .cab-drawer {
-  position: relative; display: grid; gap: 10px; padding: 18px 18px 30px;
-  color: var(--on-walnut); background: linear-gradient(180deg, var(--walnut-3) 0%, var(--walnut-2) 40%, var(--walnut) 100%);
-  border: 1px solid var(--gilt-lo); outline: 1px solid var(--gilt); outline-offset: -7px;
-  transition: translate 220ms var(--ease), outline-color 220ms;
-}
-.rmhr-root .cab-drawer:hover { translate: 0 -4px; outline-color: var(--gilt-hi); }
-.rmhr-root .cab-drawer-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.rmhr-root .cab-drawer .chip { color: var(--on-walnut); border-color: var(--gilt-lo); background: transparent; }
-.rmhr-root .cab-drawer-no { font-family: var(--display); font-style: italic; font-size: 15px; color: var(--gilt-hi); }
-.rmhr-root .cab-window { display: block; padding: 8px; background: var(--vellum); color: var(--ink); border: 3px double var(--gilt); }
-.rmhr-root .cab-window svg { width: 100%; height: auto; }
-.rmhr-root .cab-drawer-name { font-family: var(--display); font-size: clamp(20px, 1.9vw, 24px); font-weight: 600; line-height: 1.2; }
-.rmhr-root .cab-drawer-meta { color: var(--on-walnut-2); }
-.rmhr-root .cab-pull { position: absolute; inset-block-end: 10px; inset-inline-start: 50%; translate: -50% 0; }
-[dir='rtl'] .rmhr-root .cab-pull { translate: 50% 0; }
-
-/* ════ PLATE ════ */
-.rmhr-root .plp-in { padding-block: calc(var(--nav-h) + clamp(28px, 4vw, 56px)) clamp(48px, 7vw, 96px); }
-.rmhr-root .plp-grid { display: grid; gap: clamp(28px, 5vw, 72px); margin-top: clamp(18px, 2.4vw, 28px); align-items: start; }
-@media (min-width: 900px) { .rmhr-root .plp-grid { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); } }
-.rmhr-root .plp-plate { box-shadow: 0 1px 0 var(--rule-soft), 0 18px 40px -28px rgb(40 20 8 / 0.45); }
-.rmhr-root .plp-text { display: grid; gap: 16px; align-content: start; }
-.rmhr-root .plp-figs { margin-top: 12px; border-top: 3px double var(--gilt); }
-.rmhr-root .plp-fig { display: grid; gap: 6px; padding-block: 16px; border-bottom: 1px solid var(--rule); }
-.rmhr-root .plp-fig-no { font-family: var(--display); font-style: italic; color: var(--wax); }
-.rmhr-root .plp-text .scene-dots { margin-top: 8px; }
-.rmhr-root .plp-drawer-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 16px; }
-.rmhr-root .plp-nb { display: grid; gap: 4px; padding: 14px 0; }
-.rmhr-root .plp-nb:hover .h3 { color: var(--wax); }
-.rmhr-root .plp-nb--next { text-align: end; }
-@media (max-width: 620px) {
-  .rmhr-root .plp-drawer-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .rmhr-root .plp-drawer-row .btn-quiet { grid-column: 1 / -1; grid-row: 2; justify-self: center; }
-}
-
 /* ════ COLOPHON ════ */
 .rmhr-root .col-faces > * { display: grid; gap: 10px; }
 .rmhr-root .col-specimen { font-size: clamp(56px, 8vw, 112px); line-height: 1; color: var(--ink); }
@@ -152,34 +101,4 @@
     .met-index-item .num { display: inline-block; min-width: 1.6em; color: var(--wax); }
   }
 
-  /* the cabinet doors swing open on their hinges as the scroll plays */
-  &.cab-doors .cab-doors-pin { padding: calc(var(--nav-h) + 10px + env(safe-area-inset-top, 0px) + clamp(12px, 3svh, 28px)) 0 clamp(18px, 3svh, 32px); }
-  .cab-doors-in { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); }
-  .cab-case { display: grid; min-height: 0; }
-  .cab-inside { align-content: center; }
-  .cab-door {
-    display: block; position: absolute; inset-block: 0; width: 50%; z-index: 2; overflow: clip;
-    background: linear-gradient(180deg, var(--walnut-3), var(--walnut-2) 30%, var(--walnut) 100%);
-    border: 2px solid var(--gilt-lo); color: var(--gilt);
-    backface-visibility: hidden;
-  }
-  .cab-door--s { inset-inline-start: 0; transform-origin: left center; transform: rotateY(calc(var(--te) * -104deg)); }
-  .cab-door--e { inset-inline-end: 0; transform-origin: right center; transform: rotateY(calc(var(--te) * 104deg)); }
-  .cab-door-panel { position: absolute; inset: 14%; border: 1px solid var(--gilt-lo); outline: 1px solid var(--gilt); outline-offset: 6px; }
-  .cab-door-key {
-    position: absolute; inset-block-start: 50%; inset-inline-end: 14px; width: 14px; height: 36px; translate: 0 -50%;
-    background: radial-gradient(circle at 50% 30%, var(--gilt-hi), var(--gilt) 60%, var(--gilt-lo)); border-radius: 7px;
-  }
-  .cab-door .orn-corner { width: clamp(48px, 7vw, 88px); }
-
-  /* the plate engraves; its figures are read out one at a time */
-  .plp-in { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); padding-block: calc(var(--nav-h) + 10px + env(safe-area-inset-top, 0px) + clamp(8px, 2svh, 24px)) clamp(16px, 3svh, 28px); }
-  .plp-grid { align-items: center; min-height: 0; }
-  .plp-plate { max-height: 100%; }
-  .plp-plate .plate-art svg { max-height: calc(100svh - var(--nav-h) - 220px); }
-  .plp-title { font-size: clamp(32px, 4.4vw, 60px); }
-  .plp-figs { border-top: 0; margin-top: 4px; }
-  .plp-fig { border-bottom: 0; padding-block: 8px; }
 }
-[dir='rtl'] .rmhr-root .scene.is-armed .cab-door--s { transform-origin: right center; transform: rotateY(calc(var(--te) * 104deg)); }
-[dir='rtl'] .rmhr-root .scene.is-armed .cab-door--e { transform-origin: left center; transform: rotateY(calc(var(--te) * -104deg)); }

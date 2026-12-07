@@ -6,7 +6,6 @@
  *   EraDisintegrate   particles    three engraved plates break up and re-form as the academy's eras turn
  *   GenieBlock        genie        the charter's figures pour out of the page's foot and are drawn back up as they leave
  *   RefereeFlip       3D flip      the two referees on either face of one report
- *   PlateCylinder     cylinder     the twelve plates of the cabinet on a ring
  *   SpecimenField     momentum     the academy's instruments, to pick up and throw
  *   MarbleReveal      liquid       a fluid trail uncovers the engraving beneath the marbled endpaper
  *
@@ -14,14 +13,11 @@
  */
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Cylinder } from '@/components/venture-fx/Cylinder';
 import { Disintegrate } from '@/components/venture-fx/Disintegrate';
 import { Genie } from '@/components/venture-fx/Genie';
 import { Flip3D } from '@/components/venture-fx/Flip3D';
 import { LiquidReveal } from '@/components/venture-fx/LiquidReveal';
 import { MomentumField } from '@/components/venture-fx/MomentumField';
-import type { FieldId } from '@/lib/rmh-research/types';
-import { FieldPlate } from './plates';
 
 const PLATE = {
   astro: '/rmh-research/plate-astro.jpg',
@@ -100,30 +96,6 @@ export function RefereeFlip() {
           <p className="body">{t('fx-flip-b-body', { defaultValue: 'Reads it as someone it might travel to would: is the claim legible outside its home field, and does the abstract say only what the paper shows?' })}</p>
         </div>
       }
-    />
-  );
-}
-
-/** Cabinet: the twelve plates on a ring. */
-export function PlateCylinder({ fields }: { fields: { id: FieldId; name: string; no: string; href: ReactNode }[] }) {
-  const { t } = useTranslation('c-rmh-research');
-  return (
-    <Cylinder
-      className="fx-ring"
-      listClassName="fx-ring-list"
-      faceClassName="fx-ring-face"
-      label={t('fx-ring-label', { defaultValue: 'The twelve plates of the cabinet, on a ring. Drag or use the arrow keys to turn it.' })}
-      items={fields}
-      getKey={(f) => f.id}
-      renderItem={(f) => (
-        <>
-          <span className="fx-ring-art" aria-hidden="true">
-            <FieldPlate field={f.id} />
-          </span>
-          <span className="meta">{f.no}</span>
-          {f.href}
-        </>
-      )}
     />
   );
 }
