@@ -1,0 +1,16 @@
+import { createFileRoute } from '@tanstack/react-router';
+import ModelsPage from '@/components/rmhtech/pages/ModelsPage';
+import { buildCanonical, buildMeta } from '@/lib/seo';
+
+const PATH = '/adaptive-intelligence/models';
+const TITLE = 'Models — Adaptive Intelligence';
+const DESC =
+  'Five neuron models, from leaky integrate-and-fire to multi-compartment cables and rate equations, each with its equations, assumptions and costs.';
+
+export const Route = createFileRoute('/adaptive-intelligence/models/')({
+  head: () => ({
+    meta: buildMeta({ title: TITLE, description: DESC, path: PATH, image: '/brand/adaptive-intelligence-og.png' }),
+    links: [buildCanonical(PATH)],
+  }),
+  component: ModelsPage,
+});

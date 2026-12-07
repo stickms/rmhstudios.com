@@ -915,6 +915,8 @@ export const DYNAMIC_ROUTES: Record<string, SitemapSectionName | null> = {
   '/rmh-capital/deals/$id': 'pages', // the four transactions, from DEAL_IDS
   '/rmh-capital/insights/$slug': 'pages', // the letters and insights, from INSIGHT_SLUGS
   '/rmh-datacenter/facilities/$campus': 'pages', // the six campuses, from CAMPUS_IDS (lib/datacenter/sitemap.ts)
+  '/adaptive-intelligence/models/$model': 'pages', // the five neuron models, from MODEL_IDS (lib/adaptive-intelligence/sitemap.ts)
+  '/adaptive-intelligence/simulations/$simulation': 'pages', // the five studies, from SIMULATION_IDS
   '/games/$gameId/guides/$guideId': 'content',
   '/games/profile/$id': null, // a second, noindex view of /u/$userid
   '/games/hub/$gameId': null, // per-title discussions; the game page and guides stay the indexed ones

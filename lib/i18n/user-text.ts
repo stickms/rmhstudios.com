@@ -399,6 +399,7 @@ export const USER_TEXT_EXEMPT: Readonly<Record<string, string>> = {
   'components/rmh-pmc/': 'page copy is written by the site',
   'components/deeplink/': 'page copy is written by the site',
   'components/rmh-datacenter/': 'page copy is written by the site',
+  'components/rmhtech/': 'page copy is written by the site',
   'components/elections/motion/': 'staged page copy written by the site',
   'components/rmhfashion/site/': 'page copy is written by the site',
   'components/rmh-capital/': 'page copy is written by the site',

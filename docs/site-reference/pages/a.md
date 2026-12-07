@@ -76,7 +76,20 @@ Games, apps and standalone pages that intentionally render without the site shel
 
 | URL | Title | Access | Source |
 | --- | ----- | ------ | ------ |
-| `/adaptive-intelligence` | — | public | `app/routes/adaptive-intelligence.tsx` |
+| `/adaptive-intelligence` | — | public | `app/routes/adaptive-intelligence/index.tsx` |
+| `/adaptive-intelligence/careers` | — | public | `app/routes/adaptive-intelligence/careers.tsx` |
+| `/adaptive-intelligence/compute` | — | public | `app/routes/adaptive-intelligence/compute.tsx` |
+| `/adaptive-intelligence/contact` | — | public | `app/routes/adaptive-intelligence/contact.tsx` |
+| `/adaptive-intelligence/emulator` | — | public | `app/routes/adaptive-intelligence/emulator.tsx` |
+| `/adaptive-intelligence/ethics` | — | public | `app/routes/adaptive-intelligence/ethics.tsx` |
+| `/adaptive-intelligence/ledger` | — | public | `app/routes/adaptive-intelligence/ledger.tsx` |
+| `/adaptive-intelligence/method` | — | public | `app/routes/adaptive-intelligence/method.tsx` |
+| `/adaptive-intelligence/models` | — | public | `app/routes/adaptive-intelligence/models/index.tsx` |
+| `/adaptive-intelligence/models/:model` | — | public | `app/routes/adaptive-intelligence/models/$model.tsx` |
+| `/adaptive-intelligence/neuromorphic` | — | public | `app/routes/adaptive-intelligence/neuromorphic.tsx` |
+| `/adaptive-intelligence/open-problems` | — | public | `app/routes/adaptive-intelligence/open-problems.tsx` |
+| `/adaptive-intelligence/simulations` | — | public | `app/routes/adaptive-intelligence/simulations/index.tsx` |
+| `/adaptive-intelligence/simulations/:simulation` | — | public | `app/routes/adaptive-intelligence/simulations/$simulation.tsx` |
 | `/ads.txt` | — | public | `app/routes/ads[.]txt.ts` |
 | `/altair` | — | public | `app/routes/altair/index.tsx` |
 | `/altair/multiplayer` | — | sign-in | `app/routes/altair/multiplayer/index.tsx` |

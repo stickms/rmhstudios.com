@@ -104,6 +104,9 @@ export const FULLSCREEN_TIER_DIRS = new Set([
   // RMH Datacenter: its own microsite since 2026-12-06 (the hyperbaroque rebuild, owner's request), in its own
   // `--dc-*` palette under `.rmhdc-root` (components/rmh-datacenter/rmh-datacenter.css), outside `_site`.
   'rmh-datacenter',
+  // Adaptive Intelligence ("Theatrum Machinae Cerebri", the hyperbaroque rebuild, 2026-12-06): its own microsite in its own
+  // palette under `.tmc-root` (components/rmhtech/rmhtech.css), outside `_site`.
+  'rmhtech',
   // RMH Fashion's standalone microsite (/rmh-fashion, 2026-12 hyperbaroque rebuild): a light "Versailles atelier"
   // palette of its own (`--f-*` in components/rmhfashion/site/rmh-fashion.css), self-hosted Italiana / Great Vibes /
   // Newsreader, gilt ornament and pinned scroll scenes. It left the site shell, so the site tokens have nothing to say.
