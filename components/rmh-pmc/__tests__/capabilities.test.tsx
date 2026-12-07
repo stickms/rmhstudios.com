@@ -77,6 +77,10 @@ describe('capabilities data', () => {
   it('uses no exclamation marks', () => {
     expect(JSON.stringify(useUmbrellas())).not.toContain('!');
   });
+
+  it('names no specific operation: only the Operations page does', () => {
+    expect(JSON.stringify(useUmbrellas())).not.toMatch(/Los Sue(ñ|n)os/);
+  });
 });
 
 describe('CapabilitiesPage', () => {
@@ -84,6 +88,7 @@ describe('CapabilitiesPage', () => {
     const html = renderToString(createElement(CapabilitiesPage));
     for (const id of UMBRELLA_IDS) expect(html).toContain(`href="/rmh-pmc/capabilities/${id}"`);
     expect(html).toContain('<img');
+    expect(html).not.toMatch(/Los Sue(ñ|n)os/);
   });
 });
 
@@ -99,6 +104,7 @@ describe('UmbrellaPage', () => {
     for (const id of UMBRELLA_IDS) {
       const html = renderToString(createElement(UmbrellaPage, { id }));
       expect(html).toContain(CATCHPHRASES[id]!.replace("'", '&#x27;'));
+      expect(html).not.toMatch(/Los Sue(ñ|n)os/);
     }
   });
 });
