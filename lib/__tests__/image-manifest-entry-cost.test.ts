@@ -62,7 +62,8 @@ const MANIFEST_BYTE_BUDGET = 11_800;
 const FOLDER_ROW_CAP = 40;
 const GRANDFATHERED_FOLDERS: Record<string, number> = {
   // 121: RMexcHange's library card (2026-12-04), a catalog card like the rest.
-  games: 121,
+  // 124: MJify's card, banner and logo (2026-12-06), the same three rows every listed app has (its icon is not a row).
+  games: 124,
 };
 
 /** Folders excluded from the manifest because their rows would cost every page. */

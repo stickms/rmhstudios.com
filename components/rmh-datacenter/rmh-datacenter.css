@@ -626,3 +626,81 @@
   .rmhdc-root *, .rmhdc-root *::before, .rmhdc-root *::after { transition-duration: 0.01ms !important; }
   .rmhdc-root .dc-train-flow { stroke-dashoffset: 0; }
 }
+
+/* ── the effects kit, in the cathedral's materials (components/venture-fx; mechanics in venture-fx.css) ── */
+/* Cylinder: the six reliquaries on a turning ring. */
+.rmhdc-root .dc-ring { --vfx-cyl-w: min(78vw, 330px); --vfx-cyl-h: clamp(380px, 52vh, 440px); --vfx-cyl-perspective: 1800px; }
+.rmhdc-root .dc-ring.vfx-is-cylinder { margin-block: 12px 8px; }
+.rmhdc-root .dc-ring.vfx-is-cylinder .dc-ring-face { padding: 4px; }
+.rmhdc-root .dc-ring.vfx-is-cylinder .dc-reliquary { block-size: 100%; background: var(--dc-vault); }
+.rmhdc-root .dc-ring.vfx-is-cylinder .dc-ring-face[data-front='true'] .dc-reliquary { border-color: var(--dc-gilt); }
+
+/* Tunnel: the foot of the front page, gilt streaks out of the backbone. */
+.rmhdc-root .dc-tunnel { background: var(--dc-nave); }
+.rmhdc-root .dc-tunnel.vfx-is-live .dc-closing { inline-size: 100%; padding-block: 0; }
+.rmhdc-root .dc-tunnel.vfx-is-live .dc-closing-frame { background: rgba(12, 10, 15, 0.72); }
+
+/* Disintegrate: the estate, one hall to a screen. */
+.rmhdc-root .dc-estate { --vfx-dis-pad: clamp(20px, 6vw, 96px); }
+.rmhdc-root .dc-estate:not(.vfx-is-live) .vfx-dis-list { display: grid; gap: clamp(56px, 8vw, 112px); max-inline-size: 1320px; margin-inline: auto; padding: clamp(40px, 6vw, 96px) var(--dc-pad); }
+.rmhdc-root .dc-estate:not(.vfx-is-live) .vfx-dis-chapter { display: grid; gap: clamp(28px, 4vw, 64px); align-items: center; }
+@media (min-width: 900px) {
+  .rmhdc-root .dc-estate:not(.vfx-is-live) .vfx-dis-chapter { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
+}
+.rmhdc-root .dc-estate-copy { max-inline-size: 34rem; }
+.rmhdc-root .dc-estate.vfx-is-live .dc-estate-copy {
+  padding: clamp(20px, 3vw, 36px); background: rgba(12, 10, 15, 0.84); border: 1px solid var(--dc-gilt-lo);
+  box-shadow: inset 0 0 0 4px rgba(12, 10, 15, 0.84), inset 0 0 0 5px rgba(212, 175, 90, 0.35);
+}
+.rmhdc-root .dc-estate .dc-campus-copy { scroll-margin-top: calc(var(--dc-nav-h) + 24px); }
+
+/* LiquidReveal: the cooling hall in stone over glass. */
+.rmhdc-root .dc-liquid-frame .dc-frame-body { padding: 0; }
+.rmhdc-root .dc-liquid { --vfx-liquid-min: clamp(240px, 34vw, 420px); aspect-ratio: 16 / 9; min-block-size: 0; }
+.rmhdc-root .dc-liquid .vfx-liquid-over { display: flex; align-items: flex-end; block-size: 100%; padding: 14px 18px; pointer-events: none; }
+.rmhdc-root .dc-liquid-hint { margin: 0; font-style: italic; font-size: 16px; color: var(--dc-parchment); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); }
+
+/* MomentumField: the five products as relics to handle. */
+.rmhdc-root .dc-relics { --vfx-mom-min: clamp(300px, 40vw, 460px); }
+.rmhdc-root .dc-relics .vfx-mom-legend { justify-content: center; align-content: center; min-block-size: inherit; }
+.rmhdc-root .dc-relics .vfx-mom-legend li { padding: 6px 12px; border: 1px solid var(--dc-gilt-lo); font-family: var(--dc-sc); font-weight: 700; letter-spacing: 0.06em; }
+.rmhdc-root .dc-relics .vfx-mom-legend a { color: var(--dc-ivory); }
+
+/* Genie: the latency matrix and the credit table pour out of the page. */
+.rmhdc-root .dc-genie { position: relative; }
+
+/* ClipReveal: section openings through a lancet window. */
+.rmhdc-root .dc-lancet { display: block; }
+
+/* Flip3D: the campus reliquary turns over. */
+.rmhdc-root .dc-relic-flip { --vfx-flip-gap: 22px; --vfx-flip-perspective: 1600px; }
+.rmhdc-root .dc-relic-flip .vfx-flip-face { display: grid; }
+.rmhdc-root .dc-relic-flip:focus-visible { outline: 2px solid var(--dc-gilt-hi); outline-offset: 6px; }
+.rmhdc-root .dc-relic-back { background: var(--dc-vault); }
+.rmhdc-root .dc-relic-back .dc-frame-body { display: grid; gap: 14px; align-content: center; min-block-size: 100%; }
+.rmhdc-root .dc-relic-code { font-size: clamp(36px, 5vw, 64px); color: var(--dc-gilt-hi); margin: 0; }
+.rmhdc-root .dc-relic-lines { display: grid; gap: 10px; margin: 0; }
+.rmhdc-root .dc-relic-lines div { display: flex; justify-content: space-between; gap: 16px; padding-block-end: 8px; border-block-end: 1px solid var(--dc-stone); }
+.rmhdc-root .dc-relic-lines dt { color: var(--dc-parchment); }
+.rmhdc-root .dc-relic-lines dd { margin: 0; color: var(--dc-ivory); }
+
+/* Flythrough: the tour's eight bays, flown down the nave on request. */
+.rmhdc-root .dc-tour-fly { --vfx-fly-bar-top: calc(var(--dc-nav-h) + env(safe-area-inset-top,0px) + 12px); --vfx-fly-bar-inset: var(--dc-pad); --vfx-fly-nav-top: 56px; --vfx-fly-perspective: 1100px; }
+.rmhdc-root .dc-fly-toggle,
+.rmhdc-root .dc-tour-fly .vfx-fly-nav button {
+  min-block-size: 40px; padding: 0 16px; font-family: var(--dc-sc); font-weight: 700; font-size: 15px; letter-spacing: 0.08em;
+  color: var(--dc-gilt-hi); background: rgba(12, 10, 15, 0.88); border: 1px solid var(--dc-gilt-lo);
+}
+.rmhdc-root .dc-fly-toggle:hover,
+.rmhdc-root .dc-tour-fly .vfx-fly-nav button:hover { border-color: var(--dc-gilt); }
+.rmhdc-root .dc-fly-toggle[aria-pressed='true'] { color: var(--dc-nave); background: var(--dc-gold-leaf); }
+.rmhdc-root .dc-bay { background: var(--dc-nave); padding-block: clamp(40px, 6vw, 88px); border-block-start: 1px solid var(--dc-stone); scroll-margin-top: calc(var(--dc-nav-h) + 24px); }
+.rmhdc-root .dc-bay-inner { display: grid; gap: clamp(24px, 4vw, 64px); align-items: center; max-inline-size: 1320px; margin-inline: auto; padding-inline: var(--dc-pad); }
+@media (min-width: 900px) {
+  .rmhdc-root .dc-bay-inner { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+}
+.rmhdc-root .dc-tour-fly.vfx-fly-on .dc-bay { border: 1px solid var(--dc-gilt-lo); background: linear-gradient(180deg, var(--dc-vault), var(--dc-nave)); }
+.rmhdc-root .dc-tour-fly .dc-plan svg { max-block-size: 420px; }
+
+/* AgenticBuild: the desks assemble the request. */
+.rmhdc-root .dc-build { --vfx-build-tag-font: 700 13px/1 var(--dc-mono-face); --vfx-build-tag-radius: 0; }

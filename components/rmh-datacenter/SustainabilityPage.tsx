@@ -18,6 +18,8 @@ import {
 import { OrganMeter } from './ornament';
 import { Cartouche, Cartouches, ClosingBand, Cta, DcLink, Divider, Frame, Ledger, LedgerRow, PageHero, SectionHead } from './shared';
 import { Rise } from './motion/Rise';
+import { ClipReveal } from '@/components/venture-fx';
+import { LANCET } from './lancet';
 import { useCampusNames } from './useCampusNames';
 import { useSupplyLabels } from './campus-copy';
 
@@ -40,31 +42,33 @@ export default function SustainabilityPage() {
 
       <section className="dc-sec dc-sec-tight">
         <div className="dc-wrap">
-          <Cartouches>
-            <Cartouche
-              label={t('pow-stat-renew', { defaultValue: 'Renewable' })}
-              value={`${Math.round(FLEET_RENEWABLE * 100)}%`}
-              count={{ value: Math.round(FLEET_RENEWABLE * 100), suffix: '%' }}
-              note={t('pow-stat-renew-desc', { defaultValue: 'On PPAs, not unbundled certificates' })}
-            />
-            <Cartouche
-              label={t('pow-stat-pue', { defaultValue: 'Fleet PUE' })}
-              value={FLEET_PUE.toFixed(2)}
-              note={t('pow-stat-pue-desc', { defaultValue: 'Trailing twelve months, weighted by load' })}
-            />
-            <Cartouche
-              label={t('pow-stat-wue', { defaultValue: 'Fleet WUE' })}
-              value={FLEET_WUE.toFixed(2)}
-              note={t('pow-stat-wue-desc', { defaultValue: 'Litres of water per kWh of IT load' })}
-              tone="load"
-            />
-            <Cartouche
-              label={t('pow-stat-heat', { defaultValue: 'Heat exported' })}
-              value={`${TOTAL_HEAT_EXPORT_GWH} GWh`}
-              note={t('pow-stat-heat-desc', { defaultValue: 'Into district heating, last twelve months' })}
-              tone="load"
-            />
-          </Cartouches>
+          <ClipReveal shape={LANCET} className="dc-lancet">
+            <Cartouches>
+              <Cartouche
+                label={t('pow-stat-renew', { defaultValue: 'Renewable' })}
+                value={`${Math.round(FLEET_RENEWABLE * 100)}%`}
+                count={{ value: Math.round(FLEET_RENEWABLE * 100), suffix: '%' }}
+                note={t('pow-stat-renew-desc', { defaultValue: 'On PPAs, not unbundled certificates' })}
+              />
+              <Cartouche
+                label={t('pow-stat-pue', { defaultValue: 'Fleet PUE' })}
+                value={FLEET_PUE.toFixed(2)}
+                note={t('pow-stat-pue-desc', { defaultValue: 'Trailing twelve months, weighted by load' })}
+              />
+              <Cartouche
+                label={t('pow-stat-wue', { defaultValue: 'Fleet WUE' })}
+                value={FLEET_WUE.toFixed(2)}
+                note={t('pow-stat-wue-desc', { defaultValue: 'Litres of water per kWh of IT load' })}
+                tone="load"
+              />
+              <Cartouche
+                label={t('pow-stat-heat', { defaultValue: 'Heat exported' })}
+                value={`${TOTAL_HEAT_EXPORT_GWH} GWh`}
+                note={t('pow-stat-heat-desc', { defaultValue: 'Into district heating, last twelve months' })}
+                tone="load"
+              />
+            </Cartouches>
+          </ClipReveal>
         </div>
       </section>
 
@@ -165,30 +169,32 @@ export default function SustainabilityPage() {
 
       <section className="dc-sec">
         <div className="dc-wrap">
-          <Frame className="dc-honest">
-            <p className="dc-kicker">{t('sus-limits-kicker', { defaultValue: 'What we do not claim' })}</p>
-            <h2 className="dc-h2">{t('sus-limits-heading', { defaultValue: 'The three numbers we would rather not print' })}</h2>
-            <ul className="dc-points">
-              <li>
-                {t('sus-limit-gru', {
-                  defaultValue:
-                    'São Paulo buys spot grid power. Brazil’s grid is mostly hydro, but we did not contract it, so it counts as 0% here.',
-                })}
-              </li>
-              <li>
-                {t('sus-limit-sin', {
-                  defaultValue:
-                    'Singapore is 70% renewable and carries the estate’s worst PUE, 1.28. There is not enough land on the island for more solar, and a tropical hall will not post a Dublin number.',
-                })}
-              </li>
-              <li>
-                {t('sus-limit-offsets', {
-                  defaultValue:
-                    'No offsets and no unbundled certificates are counted anywhere on this page. A figure that needs one to look good is printed without it.',
-                })}
-              </li>
-            </ul>
-          </Frame>
+          <ClipReveal shape={LANCET} className="dc-lancet">
+            <Frame className="dc-honest">
+              <p className="dc-kicker">{t('sus-limits-kicker', { defaultValue: 'What we do not claim' })}</p>
+              <h2 className="dc-h2">{t('sus-limits-heading', { defaultValue: 'The three numbers we would rather not print' })}</h2>
+              <ul className="dc-points">
+                <li>
+                  {t('sus-limit-gru', {
+                    defaultValue:
+                      'São Paulo buys spot grid power. Brazil’s grid is mostly hydro, but we did not contract it, so it counts as 0% here.',
+                  })}
+                </li>
+                <li>
+                  {t('sus-limit-sin', {
+                    defaultValue:
+                      'Singapore is 70% renewable and carries the estate’s worst PUE, 1.28. There is not enough land on the island for more solar, and a tropical hall will not post a Dublin number.',
+                  })}
+                </li>
+                <li>
+                  {t('sus-limit-offsets', {
+                    defaultValue:
+                      'No offsets and no unbundled certificates are counted anywhere on this page. A figure that needs one to look good is printed without it.',
+                  })}
+                </li>
+              </ul>
+            </Frame>
+          </ClipReveal>
         </div>
       </section>
 

@@ -82,6 +82,7 @@ import cursedLogic from '@features/cursed-logic/catalog';
 import doctrine from '@features/doctrine/catalog';
 import rmhcharacters from '@features/rmhcharacters/catalog';
 import rmexchange from '@features/rmexchange/catalog';
+import mjify from '@features/mjify/catalog';
 import dreamRift from '@features/dream-rift/catalog';
 import gabrielsHorn from '@features/gabriels-horn/catalog';
 import hearthworks from '@features/hearthworks/catalog';
@@ -154,6 +155,7 @@ const APP_MODULES: readonly AppInfo[] = [
   doctrine,
   rmhcharacters,
   rmexchange,
+  mjify,
   // hand-kept
   dunesday,
   rmhConnections,

@@ -26,6 +26,8 @@ import { Draw } from './motion/Draw';
 import { Rise } from './motion/Rise';
 import { useCampusNames } from './useCampusNames';
 import { useCampusCopy } from './campus-copy';
+import { Disintegrate } from '@/components/venture-fx';
+import { hallPicturePath } from '@/lib/datacenter/pictures';
 
 /** The five layers between the road and a cage, shared with the hall tour. */
 export function useSecurityLayers(): { code: string; name: string; desc: string }[] {
@@ -106,52 +108,60 @@ export default function FacilitiesPage() {
         </div>
       </section>
 
-      <section className="dc-sec">
-        <div className="dc-wrap dc-campus-list">
-          {CAMPUSES.map((c, i) => (
-            <article key={c.id} id={c.id} className={`dc-campus-row${i % 2 ? ' is-flipped' : ''}`}>
-              <Frame className="dc-campus-relic">
-                <Draw>
-                  <HallDiagram
-                    spec={c.hall}
-                    className="dc-campus-hall"
-                    label={t('fac-hall-label', {
-                      defaultValue: '{{code}}: a hall {{length}} m long, {{width}} m across and {{height}} m to the roof.',
-                      code: c.code,
-                      length: c.hall.length,
-                      width: c.hall.width,
-                      height: c.hall.height,
-                    })}
-                  />
-                </Draw>
-                <OrganMeter
-                  label={t('spec-capacity', { defaultValue: 'Committed capacity' })}
-                  value={`${Math.round(c.committed * 100)}%`}
-                  ratio={c.committed}
-                  pressure={c.pressure}
-                />
-              </Frame>
-              <Rise className="dc-campus-copy">
-                <p className="dc-kicker">
-                  <span className="dc-mono">{c.code}</span> · {c.region}
-                </p>
-                <h2 className="dc-h2">{names[c.id]}</h2>
-                <p className="dc-body">{copy[c.id].desc}</p>
-                <Ledger>
-                  <LedgerRow term={t('spec-halls', { defaultValue: 'Halls' })}>{c.halls}</LedgerRow>
-                  <LedgerRow term={t('spec-power', { defaultValue: 'Contracted power' })}>{c.megawatts} MW</LedgerRow>
-                  <LedgerRow term={t('spec-tier', { defaultValue: 'Design standard' })}>{c.tier}</LedgerRow>
-                  <LedgerRow term={t('spec-pue', { defaultValue: 'PUE (TTM)' })}>{c.pue.toFixed(2)}</LedgerRow>
-                  <LedgerRow term={t('spec-cooling', { defaultValue: 'Cooling' })}>{copy[c.id].cooling}</LedgerRow>
-                </Ledger>
-                <DcLink to={`/rmh-datacenter/facilities/${c.id}`} className="dc-link dc-more">
-                  {t('fac-open-campus', { defaultValue: 'Open the {{name}} campus', name: names[c.id] })}
-                </DcLink>
-              </Rise>
-            </article>
-          ))}
-        </div>
-      </section>
+      {/* One hall to a screen. With motion the halls are one sticky picture in particles that breaks up and re-forms
+          as the next campus while its copy scrolls over it; without, each campus is its reliquary and its copy. */}
+      <Disintegrate
+        className="dc-estate"
+        copyClassName="dc-estate-copy"
+        background="#0c0a0f"
+        aspect={16 / 9}
+        chapters={CAMPUSES.map((c) => ({
+          id: c.id,
+          image: hallPicturePath(c.id),
+          alt: t('fac-hall-label', {
+            defaultValue: '{{code}}: a hall {{length}} m long, {{width}} m across and {{height}} m to the roof.',
+            code: c.code,
+            length: c.hall.length,
+            width: c.hall.width,
+            height: c.hall.height,
+          }),
+          content: (
+            <div id={c.id} className="dc-campus-copy">
+              <p className="dc-kicker">
+                <span className="dc-mono">{c.code}</span> · {c.region}
+              </p>
+              <h2 className="dc-h2">{names[c.id]}</h2>
+              <p className="dc-body">{copy[c.id].desc}</p>
+              <OrganMeter
+                label={t('spec-capacity', { defaultValue: 'Committed capacity' })}
+                value={`${Math.round(c.committed * 100)}%`}
+                ratio={c.committed}
+                pressure={c.pressure}
+              />
+              <Ledger>
+                <LedgerRow term={t('spec-halls', { defaultValue: 'Halls' })}>{c.halls}</LedgerRow>
+                <LedgerRow term={t('spec-power', { defaultValue: 'Contracted power' })}>{c.megawatts} MW</LedgerRow>
+                <LedgerRow term={t('spec-tier', { defaultValue: 'Design standard' })}>{c.tier}</LedgerRow>
+                <LedgerRow term={t('spec-pue', { defaultValue: 'PUE (TTM)' })}>{c.pue.toFixed(2)}</LedgerRow>
+                <LedgerRow term={t('spec-cooling', { defaultValue: 'Cooling' })}>{copy[c.id].cooling}</LedgerRow>
+              </Ledger>
+              <DcLink to={`/rmh-datacenter/facilities/${c.id}`} className="dc-link dc-more">
+                {t('fac-open-campus', { defaultValue: 'Open the {{name}} campus', name: names[c.id] })}
+              </DcLink>
+            </div>
+          ),
+        }))}
+        renderStill={(chapter) => {
+          const c = CAMPUSES.find((x) => x.id === chapter.id) ?? CAMPUSES[0];
+          return (
+            <Frame className="dc-campus-relic">
+              <Draw>
+                <HallDiagram spec={c.hall} className="dc-campus-hall" label={chapter.alt} />
+              </Draw>
+            </Frame>
+          );
+        }}
+      />
 
       <Divider />
 

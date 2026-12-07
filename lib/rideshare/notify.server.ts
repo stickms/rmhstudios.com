@@ -25,7 +25,7 @@ export async function notifyRider(
     entityType: 'ride',
     entityId: ride.id,
     preview,
-    link: '/rideshare/ride',
+    link: '/rmh-cars/ride',
   });
 }
 
@@ -43,7 +43,7 @@ export async function notifyDriver(
     entityType: 'ride',
     entityId: ride.id,
     preview,
-    link: '/rideshare/drive',
+    link: '/rmh-cars/drive',
   });
 }
 
@@ -77,7 +77,7 @@ export async function notifyAvailableDrivers(ride: {
           entityType: 'ride_request',
           entityId: ride.id,
           preview,
-          link: '/rideshare/drive',
+          link: '/rmh-cars/drive',
         }),
       ),
     );
@@ -101,7 +101,7 @@ export async function notifyNewMessage(
     entityType: 'ride_message',
     entityId: rideId,
     preview,
-    link: isRecipientRider ? '/rideshare/ride' : '/rideshare/drive',
+    link: isRecipientRider ? '/rmh-cars/ride' : '/rmh-cars/drive',
     dedupeUnread: true,
   });
 }

@@ -384,10 +384,23 @@ export const USER_TEXT_EXEMPT: Readonly<Record<string, string>> = {
   'components/blm/': 'page copy is written by the site',
   'components/covid/': 'page copy is written by the site',
   'components/rmh-research/': 'page copy is written by the site',
+  // RMH Cars (the Royal Mews). Every page here is copy the site wrote (the model, fare and lineage tables); the only
+  // member text, the ride chat, lives in RidePage and DrivePage, which keep the rideshare's own direction handling.
+  'components/rmh-cars/FaresPage.tsx': 'page copy is written by the site',
+  'components/rmh-cars/HeritagePage.tsx': 'page copy is written by the site',
+  'components/rmh-cars/HomePage.tsx': 'page copy is written by the site',
+  'components/rmh-cars/ModelPage.tsx': 'page copy is written by the site',
+  'components/rmh-cars/RidesharePage.tsx': 'page copy is written by the site',
+  'components/rmh-cars/ShowroomPage.tsx': 'page copy is written by the site',
+  'components/rmh-cars/Turntable.tsx': 'page copy is written by the site',
+  'components/rmh-cars/fx/effects.tsx': 'page copy is written by the site',
+  'components/rmh-cars/motion/PinnedChapters.tsx': 'page copy is written by the site',
+  'components/rmh-cars/shared.tsx': 'page copy is written by the site',
   'components/rmh-pmc/': 'page copy is written by the site',
   'components/rmh-datacenter/': 'page copy is written by the site',
   'components/rmhladder/front/': 'page copy is written by the site',
   'components/rmhladder/ui/': 'generic form and dialog primitives: the caller owns the text and its direction',
+  'components/rmh-capital/': 'page copy is written by the site',
   'components/optimization/': 'page copy is written by the site',
   // Not the whole folder (s15-05): MarketPanel (members' comments) and ForecastingPanel (leaderboard names) are listed above.
   'components/forecasting/MarketExtras.tsx': 'market copy is written by the site',

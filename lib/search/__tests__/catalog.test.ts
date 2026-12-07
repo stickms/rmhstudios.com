@@ -134,7 +134,7 @@ describe('searchCatalog — 2026-10-09 audit regressions', () => {
 
   it.each([
     ['tournament', '/compete?tab=tournaments'],
-    ['rideshare', '/rideshare'],
+    ['rideshare', '/rmh-cars/rideshare'],
     ['dark mode', '/settings/appearance'],
     ['blackjack', '/predictions'],
     ['services', '/services'],
