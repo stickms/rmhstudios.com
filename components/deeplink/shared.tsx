@@ -29,6 +29,9 @@ export function DlLink({ to, hash, ...rest }: DlLinkProps) {
   if (to === '/deeplink/glossary') return <Link to="/deeplink/glossary" hash={hash} {...rest} />;
   if (to === '/deeplink/bibliography') return <Link to="/deeplink/bibliography" hash={hash} {...rest} />;
   if (to === '/deeplink/charter') return <Link to="/deeplink/charter" hash={hash} {...rest} />;
+  if (to === '/deeplink/atlas') return <Link to="/deeplink/atlas" hash={hash} {...rest} />;
+  if (to === '/deeplink/capabilities') return <Link to="/deeplink/capabilities" hash={hash} {...rest} />;
+  if (to === '/deeplink/co-scientist') return <Link to="/deeplink/co-scientist" hash={hash} {...rest} />;
   const page = /^\/deeplink\/([^/]+)$/.exec(to);
   if (page) return <Link to="/deeplink/$page" params={{ page: page[1]! }} hash={hash} {...rest} />;
   return <Link to="/deeplink" hash={hash} {...rest} />;

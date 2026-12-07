@@ -366,6 +366,9 @@ export const VERTICALS: readonly Vertical[] = [
       { segment: 'glossary', cadence: 'monthly' },
       { segment: 'charter', cadence: 'yearly' },
       { segment: 'bibliography', cadence: 'monthly' },
+      { segment: 'atlas', cadence: 'monthly' },
+      { segment: 'capabilities', cadence: 'monthly' },
+      { segment: 'co-scientist', cadence: 'monthly' },
       // Its other pages are parameterised routes, listed by lib/deeplink/sitemap.ts.
     ],
   },

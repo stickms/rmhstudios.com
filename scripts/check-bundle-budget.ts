@@ -484,7 +484,11 @@ const BUDGETS = {
   // +3,000 + RMH Research effects +1,000; the Fashion and Rebar effects add no entry bytes (OPT-01, named in the PR body).
   // Adaptive Intelligence chunk 2 (2026-12-07): entry RAISED 810,800 -> 811,800 B raw (OPT-01, named in the PR body) for the five
   // route records' font-stylesheet link and two preloads each (the faces are self-hosted and route-scoped; the pages are lazy chunks).
-  entryRaw: 811_800,
+  // RMH Deeplink chunk 2 (2026-12-07): entry RAISED 811,800 -> 814,900 B (+3,100, OPT-01, named in the PR body). The feature that
+  // bought the bytes is the Deeplink atlas, capabilities index and co-scientist moving from one catch-all route to three static
+  // routes: each is a route record plus its head() (title, description, canonical, stylesheet and preloaded font links). The
+  // pages, their stylesheets and faces are route chunks. Measured alone on a plain `vite build`: entry 813,143 B.
+  entryRaw: 814_900,
   // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
   // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
   // states LIST (`state=CA,NY`, the owner's multi-state filter) and the by-day chart's category list (`daily=`), plus
@@ -554,7 +558,8 @@ const BUDGETS = {
   // Combined venture merge 2 (2026-12-07): critical path raw 1,032,800 B = main's 1,014,600 + 14,200 + 3,000 + 1,000, as the
   // entry line (OPT-01, named in the PR body).
   // Adaptive Intelligence chunk 2 (2026-12-07): critical path RAISED 1,032,800 -> 1,033,800 B raw, the same route-record links (OPT-01).
-  criticalPathRaw: 1_033_800,
+  // RMH Deeplink chunk 2 (2026-12-07): critical path raw RAISED 1,033,800 -> 1,036,800 B (+3,000), as the entry line above.
+  criticalPathRaw: 1_036_800,
   // Inbox icon toolbars (2026-11-25): critical path brotli RAISED 247,500 -> 248,000 B (OPT-01, named in the PR body). The
   // raw lines were raised for the same bytes in the previous change (the inbox icon buttons and the ghost-button bleed
   // class) but this one was left, and the deploy build measured 241.7 KB against 241.7 KB (+0.0%), about 100 B over,

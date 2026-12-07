@@ -687,3 +687,47 @@ Found with the Awwwards MCP while building the four pages (`search_sites`, `get_
   carry none of it. The old `ornament.tsx`, `BrainTour` and `LoopOrrery` stay for the chunk that rebuilds the Atlas and the
   co-scientist.
 - Right-to-left: the time axes (year strip, spike raster) are forced `direction: ltr` and labelled; everything else mirrors.
+
+## 10. Chunk 2 references (SR1)
+
+Atlas, regions, capabilities, capability protocols and co-scientist. Found with the Awwwards MCP (`search_sites`,
+`get_site_details`; its live-page tools could not start a browser in this session, so no page was opened through them).
+Ideas and measurements only.
+
+- "Searching for Birds" (Awwwards, Honorable Mention): took the treatment of a natural-history plate as a working
+  document: an engraving carrying fine numbered callouts and a ruled legend, instead of a hero picture. It informs the Atlas
+  chart (numbered soundings over a ruled graticule, a legend in 9 of 12 columns) and the cerebellum inset. Left its
+  palette, illustrations and scroll mechanics.
+- An Admiralty chart (sheet margins, scale bar, "Signs used" key, soundings as small numerals): took the idea that a
+  chart states its own limits in a key box and a scale bar. It informs the "Signs used" box and the Remarks on the Atlas.
+- Nature Protocols and Bio-protocol pages: took the order of a methods protocol (Overview, Procedure with numbered steps,
+  Equipment, Anticipated results, Troubleshooting table, Limitations) and the "critical step" callout. It replaces the
+  datasheet concept of section 4.5; the part codes DL-01 to DL-06 stay.
+- Tufte, "The Visual Display of Quantitative Information": took the plain printed skin for figures (hairline axes, direct
+  labels, no box), applied in `styles/figures.css`.
+- A graph-paper (quad-ruled) laboratory notebook with margin notes in red pen: took the grid ground, the hand-wobbled
+  boxes and the margin note, for the co-scientist.
+- A rack unit faceplate (brushed aluminium, jacks, a patched cable, a seven-segment style readout): took the panel and the
+  patch cable, for the capabilities index.
+
+## 11. Chunk 2 as built, and where it departs from sections 4.2 to 4.6
+
+- Capability pages are protocols, not datasheets (program.md replaces the pin-out). Each capability has 5 to 8 steps with
+  a qualitative "when" (never an invented duration), an equipment list, and a troubleshooting table, in
+  `components/deeplink/data/protocols.ts`. Critical steps carry a diamond glyph and the words "Critical step", a left
+  border and a tint, so state is never colour alone.
+- The WebGL stipple brain is dropped. Its point data had no recorded origin (SR4), so it was deleted with `brain/`. The
+  Atlas and regions use two public-domain plates (Gray's Anatomy, 1918, plates 726 and 727) printed as an alpha mask, so
+  the engraving takes the page's ink. The Region signature is a 2D SVG: the region is lit in its accent by a clipped
+  ellipse and wash, dashed if deep. Cost: no WebGL on these pages at all.
+- The cerebellum is on neither plate. It is drawn dashed beneath the lateral plate and labelled "Lies below this plate".
+  Cajal's 1899 Purkinje drawing sits beside it as an inset (same file as the Adaptive Intelligence site).
+- The capabilities index is a rack of six faceplates whose readouts are computed by the site's own maths
+  (`math/readouts.ts`, seed 11) and labelled SIMULATED. Under 760px the rack is vertical.
+- Co-scientist: the loop is five hand-drawn boxes and a margin list; under 640px the sketch is hidden because the words
+  would print at 4px, and the list says the same.
+- Chunk 1 fix: `Layout` set `data-dl-page` from `children`, which the route always passed, so the index, glossary and
+  charter fell back to one palette. It now takes a `status` prop, passed only by the error and not-found views, so
+  every page keeps its own key.
+- Deleted with this chunk: `brain/`, `LoopOrrery`, `scripts/deeplink-brain-stipple.mjs`, the three brain plates and the
+  stipple binary, and the legacy rules for the atlas, capability, tour, loop and orrery.
