@@ -246,82 +246,299 @@ export function threshold(img: Img, level: number, ink: RGB, paper: RGB): Img {
   return out;
 }
 
-/* ------------------------------ screens: dots and lines ------------------------------ */
+/* ------------------------------ tone preparation for screens ------------------------------ */
+
+export type Prepare = {
+  /** Percentile (0..100) of the luma histogram that becomes black, and the one that becomes white. */
+  low: number;
+  high: number;
+  /** Extra gamma after the stretch; above 1 lightens. `auto` below pulls the median toward the middle instead. */
+  gamma: number;
+  /** 0..1: how far the median is pulled to mid grey after the stretch (0 leaves the tone alone). */
+  autoGamma: number;
+  /** Local contrast (CLAHE-like): amount 0..1, and the window as a share of the width. */
+  local: number;
+  localRadius: number;
+  /** Unsharp amount at about one screen line, so fine detail survives the screening. */
+  sharpen: number;
+};
+
+export const PREPARE_DEFAULTS: Prepare = { low: 1, high: 99, gamma: 1, autoGamma: 0.9, local: 0.45, localRadius: 0.06, sharpen: 0.5 };
+
+/** Add a luma delta to every colour channel, so contrast moves without a colour shift. */
+function addLuma(img: Img, target: Float32Array): Img {
+  const out = cloneImg(img);
+  const l = lumaPlane(img);
+  for (let i = 0; i < l.length; i += 1) {
+    const d = (target[i] as number) - (l[i] as number);
+    out.px[i * 4] = (out.px[i * 4] as number) + d;
+    out.px[i * 4 + 1] = (out.px[i * 4 + 1] as number) + d;
+    out.px[i * 4 + 2] = (out.px[i * 4 + 2] as number) + d;
+  }
+  return out;
+}
+
+/** Stretch so the `low` and `high` percentiles of the luma land on black and white; optionally centre the median. */
+export function autoLevels(img: Img, low: number, high: number, gamma = 1, autoGamma = 0): Img {
+  const l = lumaPlane(img);
+  const hist = new Uint32Array(256);
+  let n = 0;
+  for (let i = 0; i < l.length; i += 1) {
+    if ((img.px[i * 4 + 3] as number) < 128) continue;
+    hist[Math.round(clampTo(l[i] as number))] = (hist[Math.round(clampTo(l[i] as number))] as number) + 1;
+    n += 1;
+  }
+  const pct = (p: number) => {
+    const goal = (p / 100) * n;
+    let acc = 0;
+    for (let v = 0; v < 256; v += 1) {
+      acc += hist[v] as number;
+      if (acc >= goal) return v;
+    }
+    return 255;
+  };
+  const black = pct(low);
+  const white = Math.max(black + 8, pct(high));
+  let g = gamma;
+  if (autoGamma > 0) {
+    // Where the median lands after the stretch, and the gamma that would put it at 0.5.
+    const med = clampTo((pct(50) - black) / (white - black), 0.05, 0.95);
+    const want = Math.log(med) / Math.log(0.5);
+    g *= Math.pow(clampTo(want, 0.6, 1.7), autoGamma);
+  }
+  return levels(img, black, white, g);
+}
 
 /**
- * Round-dot screen of a darkness plane (0 to 1): dots on a rotated square grid, area following darkness. Each dot is
- * sized from the blurred darkness at its own centre, so it is a clean circle, and its edge is anti-aliased analytically.
- * Returns coverage 0 to 1.
+ * CLAHE-like local contrast on luma: the picture's own local mean is kept, and each neighbourhood is stretched toward a
+ * common spread, with the stretch capped so flat areas do not turn into noise. `amount` blends it in.
  */
-export function dotScreen(dark: Float32Array, w: number, h: number, cell: number, angleDeg: number, gamma = 1): Float32Array {
-  const smoothDark = blurPlane(dark, w, h, cell * 0.45);
-  const a = (angleDeg * Math.PI) / 180;
+export function localContrast(img: Img, sigma: number, amount: number, limit = 2.6): Img {
+  if (amount <= 0) return img;
+  const l = lumaPlane(img);
+  const mean = blurPlane(l, img.w, img.h, sigma);
+  const dev = new Float32Array(l.length);
+  for (let i = 0; i < l.length; i += 1) dev[i] = ((l[i] as number) - (mean[i] as number)) ** 2;
+  const sd = blurPlane(dev, img.w, img.h, sigma);
+  const target = 48;
+  const out = new Float32Array(l.length);
+  for (let i = 0; i < l.length; i += 1) {
+    const gain = lerp(1, clampTo(target / (Math.sqrt(sd[i] as number) + 6), 1, limit), amount);
+    out[i] = clampTo((mean[i] as number) + ((l[i] as number) - (mean[i] as number)) * gain, 0, 255);
+  }
+  return addLuma(img, out);
+}
+
+/** The prepare stage in front of a screen: levels at the percentiles, gamma, local contrast, then a fine unsharp. */
+export function prepareTone(img: Img, p: Prepare, lineSigma: number): Img {
+  let out = autoLevels(img, p.low, p.high, p.gamma, p.autoGamma);
+  out = localContrast(out, Math.max(4, img.w * p.localRadius), p.local);
+  if (p.sharpen > 0) {
+    const l = lumaPlane(out);
+    const soft = blurPlane(l, img.w, img.h, Math.max(0.6, lineSigma));
+    const sharp = new Float32Array(l.length);
+    for (let i = 0; i < l.length; i += 1) sharp[i] = clampTo((l[i] as number) + p.sharpen * ((l[i] as number) - (soft[i] as number)), 0, 255);
+    out = addLuma(out, sharp);
+  }
+  return out;
+}
+
+/* ------------------------------ screens: dots and lines ------------------------------ */
+
+/** Area covered by a disc radius `r` (cell = 1) once four neighbouring discs of that radius overlap: a LUT, built once. */
+let unionLut: { r: Float32Array; a: Float32Array } | null = null;
+function unionArea(): { r: Float32Array; a: Float32Array } {
+  if (unionLut) return unionLut;
+  const rs: number[] = [];
+  const as: number[] = [];
+  const N = 80;
+  for (let k = 0; k <= 40; k += 1) {
+    const r = 0.45 + (k / 40) * (0.7072 - 0.45);
+    let hit = 0;
+    for (let j = 0; j < N; j += 1) {
+      for (let i = 0; i < N; i += 1) {
+        const x = (i + 0.5) / N;
+        const y = (j + 0.5) / N;
+        if (x * x + y * y < r * r || (1 - x) ** 2 + y * y < r * r || x * x + (1 - y) ** 2 < r * r || (1 - x) ** 2 + (1 - y) ** 2 < r * r) hit += 1;
+      }
+    }
+    rs.push(r);
+    as.push(hit / (N * N));
+  }
+  unionLut = { r: Float32Array.from(rs), a: Float32Array.from(as) };
+  return unionLut;
+}
+
+/** Dot radius, in cells, that gives printed area `a` (0..1): a true circle until the dots touch, then to full cover. */
+function radiusForArea(a: number): number {
+  if (a <= 0) return 0;
+  if (a <= 0.62) return Math.sqrt(a / Math.PI);
+  const { r, a: areas } = unionArea();
+  if (a >= 0.995) return 0.7072;
+  for (let k = 1; k < areas.length; k += 1) {
+    if ((areas[k] as number) >= a) {
+      const t = (a - (areas[k - 1] as number)) / Math.max(1e-6, (areas[k] as number) - (areas[k - 1] as number));
+      return lerp(r[k - 1] as number, r[k] as number, t);
+    }
+  }
+  return 0.7072;
+}
+
+export type DotOptions = {
+  /** Dot pitch in pixels. */
+  cell: number;
+  angle: number;
+  /** Dot gain: the share of extra midtone area the ink spreads to (0.1 = a 50 % dot prints as about 60 %). */
+  gain?: number;
+  /** Smallest dot that is printed, in pixels of radius: highlights keep a small clean dot, not a speck of nothing. */
+  minRadius?: number;
+  /** Supersampling per axis; the screen is drawn at ss times the size and averaged down. */
+  ss?: number;
+};
+
+/**
+ * Round-dot screen of a darkness plane (0 to 1), anti-aliased by supersampling. Dots sit on a rotated square lattice;
+ * each dot's size is read from the tone at its own centre, so it is a clean circle. Area follows darkness through a
+ * dot-gain curve; past the point the dots touch they keep growing until the shadow is solid, leaving small round
+ * holes at the lattice corners the way a real plate closes up. Returns coverage 0 to 1.
+ */
+export function dotScreen(dark: Float32Array, w: number, h: number, o: DotOptions): Float32Array {
+  const { cell, angle } = o;
+  const gain = o.gain ?? 0.1;
+  const ss = Math.max(1, Math.round(o.ss ?? 3));
+  const minArea = Math.PI * ((o.minRadius ?? 0.7) / cell) ** 2;
+  const smoothDark = blurPlane(dark, w, h, cell * 0.4);
+  const a = (angle * Math.PI) / 180;
   const cos = Math.cos(a);
   const sin = Math.sin(a);
+  // Lattice extent in the rotated frame.
+  const us = [0, w, 0, w].map((x, k) => x * cos + [0, 0, h, h][k]! * sin);
+  const vs = [0, w, 0, w].map((x, k) => -x * sin + [0, 0, h, h][k]! * cos);
+  const I0 = Math.floor(Math.min(...us) / cell) - 1;
+  const J0 = Math.floor(Math.min(...vs) / cell) - 1;
+  const nI = Math.ceil(Math.max(...us) / cell) + 2 - I0;
+  const nJ = Math.ceil(Math.max(...vs) / cell) + 2 - J0;
+  const radius = new Float32Array(nI * nJ);
+  for (let j = 0; j < nJ; j += 1) {
+    for (let i = 0; i < nI; i += 1) {
+      const cu = (I0 + i) * cell;
+      const cv = (J0 + j) * cell;
+      const d = clampTo(sample(smoothDark, w, h, cu * cos - cv * sin, cu * sin + cv * cos), 0, 1);
+      let area = 0;
+      if (d >= 0.012) {
+        area = clampTo(d + gain * 4 * d * (1 - d), 0, 1);
+        area = area >= 0.975 ? 1 : Math.max(area, minArea);
+      }
+      radius[j * nI + i] = radiusForArea(area) * cell;
+    }
+  }
   const out = new Float32Array(w * h);
-  const rFull = cell * Math.SQRT1_2;
+  const inv = 1 / ss;
+  const total = ss * ss;
   for (let y = 0; y < h; y += 1) {
     for (let x = 0; x < w; x += 1) {
-      const px = x + 0.5;
-      const py = y + 0.5;
-      const u = px * cos + py * sin;
-      const v = -px * sin + py * cos;
-      const i0 = Math.floor(u / cell);
-      const j0 = Math.floor(v / cell);
-      let cov = 0;
-      for (let dj = -1; dj <= 1; dj += 1) {
-        for (let di = -1; di <= 1; di += 1) {
-          const cu = (i0 + di + 0.5) * cell;
-          const cv = (j0 + dj + 0.5) * cell;
-          const dist = Math.hypot(u - cu, v - cv);
-          if (dist > rFull + 1) continue;
-          const d = Math.pow(clampTo(sample(smoothDark, w, h, cu * cos - cv * sin, cu * sin + cv * cos), 0, 1), gamma);
-          // Area of the dot follows darkness; past the point the dots touch they swell to cover the cell.
-          const r = d <= Math.PI / 4 ? cell * Math.sqrt(d / Math.PI) : lerp(cell / 2, rFull, (d - Math.PI / 4) / (1 - Math.PI / 4));
-          const c = clampTo(r - dist + 0.5, 0, 1);
-          if (c > cov) cov = c;
+      let hits = 0;
+      for (let sy = 0; sy < ss; sy += 1) {
+        for (let sx = 0; sx < ss; sx += 1) {
+          const px = x + (sx + 0.5) * inv;
+          const py = y + (sy + 0.5) * inv;
+          const u = px * cos + py * sin;
+          const v = -px * sin + py * cos;
+          const fi = Math.floor(u / cell);
+          const fj = Math.floor(v / cell);
+          let hit = false;
+          for (let dj = 0; dj < 2 && !hit; dj += 1) {
+            for (let di = 0; di < 2; di += 1) {
+              const r = radius[(fj + dj - J0) * nI + (fi + di - I0)] as number;
+              if (r <= 0) continue;
+              const du = u - (fi + di) * cell;
+              const dv = v - (fj + dj) * cell;
+              if (du * du + dv * dv < r * r) {
+                hit = true;
+                break;
+              }
+            }
+          }
+          if (hit) hits += 1;
         }
       }
-      out[y * w + x] = cov;
+      out[y * w + x] = hits / total;
     }
   }
   return out;
 }
 
+export type LineOptions = {
+  spacing: number;
+  angle: number;
+  gamma: number;
+  /** Narrowest and widest line, as shares of the spacing. */
+  minWidth: number;
+  maxWidth: number;
+  /** Sideways sway of the lines, in spacings. */
+  wave: number;
+  /** Tone (0..1 darkness) beyond which a crossing set of lines is added; 1 or more switches the cross-hatch off. */
+  crossFrom: number;
+  /** Direction of the crossing set, in degrees from the main one. */
+  crossAngle: number;
+  ss?: number;
+};
+
 /**
- * Line screen of a darkness plane: parallel lines whose width follows the tone under the line's own centre, so every
- * line is one continuous stroke of smoothly varying weight. Returns coverage 0 to 1.
+ * Line screen of a darkness plane: parallel lines whose width follows the tone under the line's own centre, drawn with
+ * supersampled edges so every line is one continuous stroke of smoothly varying weight. In the deepest shadows a second
+ * set crosses the first (cross-hatch). Returns coverage 0 to 1.
  */
-export function lineScreen(
-  dark: Float32Array,
-  w: number,
-  h: number,
-  spacing: number,
-  angleDeg: number,
-  gamma: number,
-  minWidth: number,
-  wave: number,
-): Float32Array {
-  const smoothDark = blurPlane(dark, w, h, spacing * 0.5);
-  const a = (angleDeg * Math.PI) / 180;
-  // The lines run along (cos a, sin a); `n` is the unit normal that counts lines.
-  const nx = -Math.sin(a);
-  const ny = Math.cos(a);
+export function lineScreen(dark: Float32Array, w: number, h: number, o: LineOptions): Float32Array {
+  const { spacing } = o;
+  const ss = Math.max(1, Math.round(o.ss ?? 3));
+  const smoothDark = blurPlane(dark, w, h, spacing * 0.33);
   const out = new Float32Array(w * h);
+  const sets: { cos: number; sin: number; nx: number; ny: number; cross: boolean }[] = [];
+  const add = (deg: number, cross: boolean) => {
+    const a = (deg * Math.PI) / 180;
+    sets.push({ cos: Math.cos(a), sin: Math.sin(a), nx: -Math.sin(a), ny: Math.cos(a), cross });
+  };
+  add(o.angle, false);
+  if (o.crossFrom < 1) add(o.angle + o.crossAngle, true);
+  const inv = 1 / ss;
+  const total = ss * ss;
+  const half = new Float32Array(sets.length);
   for (let y = 0; y < h; y += 1) {
     for (let x = 0; x < w; x += 1) {
-      const px = x + 0.5;
-      const py = y + 0.5;
-      const along = px * Math.cos(a) + py * Math.sin(a);
-      const ripple = wave > 0 ? wave * spacing * Math.sin(along / (spacing * 3.2)) : 0;
-      const u = px * nx + py * ny + ripple;
-      const k = Math.round(u / spacing);
-      const dist = Math.abs(u - k * spacing);
-      // Sample the tone on the line's own centre line, not under this pixel.
-      const off = k * spacing - u;
-      const d = Math.pow(clampTo(sample(smoothDark, w, h, px + nx * off, py + ny * off), 0, 1), gamma);
-      const half = (Math.max(minWidth, d) * spacing) / 2;
-      out[y * w + x] = clampTo(half - dist + 0.5, 0, 1);
+      const cx = x + 0.5;
+      const cy = y + 0.5;
+      // One tone reading per pixel and set, taken on the centre line of the nearest line.
+      for (let s = 0; s < sets.length; s += 1) {
+        const st = sets[s]!;
+        const along = cx * st.cos + cy * st.sin;
+        const ripple = o.wave > 0 ? o.wave * spacing * Math.sin(along / (spacing * 3.2)) : 0;
+        const u = cx * st.nx + cy * st.ny + ripple;
+        const off = Math.round(u / spacing) * spacing - u;
+        const d = clampTo(sample(smoothDark, w, h, cx + st.nx * off, cy + st.ny * off), 0, 1);
+        if (!st.cross) half[s] = ((o.minWidth + (o.maxWidth - o.minWidth) * Math.pow(d, o.gamma)) * spacing) / 2;
+        else half[s] = d > o.crossFrom ? (Math.pow((d - o.crossFrom) / (1 - o.crossFrom), 0.8) * 0.62 * spacing) / 2 : 0;
+      }
+      let hits = 0;
+      for (let sy = 0; sy < ss; sy += 1) {
+        for (let sx = 0; sx < ss; sx += 1) {
+          const px = x + (sx + 0.5) * inv;
+          const py = y + (sy + 0.5) * inv;
+          for (let s = 0; s < sets.length; s += 1) {
+            const hw = half[s] as number;
+            if (hw <= 0) continue;
+            const st = sets[s]!;
+            const along = px * st.cos + py * st.sin;
+            const ripple = o.wave > 0 ? o.wave * spacing * Math.sin(along / (spacing * 3.2)) : 0;
+            const u = px * st.nx + py * st.ny + ripple;
+            if (Math.abs(u - Math.round(u / spacing) * spacing) < hw) {
+              hits += 1;
+              break;
+            }
+          }
+        }
+      }
+      out[y * w + x] = hits / total;
     }
   }
   return out;
@@ -342,17 +559,83 @@ const darkness = (img: Img): Float32Array => {
   return l;
 };
 
-export function halftone(img: Img, cell: number, angle: number, ink: RGB, paper: RGB, gamma: number): Img {
-  return inkOnPaper(img, dotScreen(darkness(img), img.w, img.h, cell, angle, gamma), ink, paper);
+/** The usual process inks, as they print: cyan, magenta, yellow, black. */
+export const PROCESS_INKS: RGB[] = [
+  [0, 158, 224],
+  [226, 0, 122],
+  [255, 237, 0],
+  [30, 26, 24],
+];
+
+/** Classic screen angles: 45 degrees for a single ink; 15, 75, 0 and 45 for cyan, magenta, yellow, black. */
+export const MONO_ANGLE = 45;
+export const CMYK_ANGLES: [number, number, number, number] = [15, 75, 0, 45];
+
+/** Separate sRGB into C, M, Y, K planes (0..1 ink amounts) with grey component replacement. */
+function cmykPlanes(img: Img, gcr = 0.9): Float32Array[] {
+  const n = img.w * img.h;
+  const planes = [0, 1, 2, 3].map(() => new Float32Array(n));
+  for (let i = 0; i < n; i += 1) {
+    const r = (img.px[i * 4] as number) / 255;
+    const g = (img.px[i * 4 + 1] as number) / 255;
+    const b = (img.px[i * 4 + 2] as number) / 255;
+    const k = (1 - Math.max(r, g, b)) * gcr;
+    const rest = 1 - k;
+    (planes[0] as Float32Array)[i] = clampTo((1 - r - k) / rest, 0, 1);
+    (planes[1] as Float32Array)[i] = clampTo((1 - g - k) / rest, 0, 1);
+    (planes[2] as Float32Array)[i] = clampTo((1 - b - k) / rest, 0, 1);
+    (planes[3] as Float32Array)[i] = k;
+  }
+  return planes;
 }
 
-export function engraving(
-  img: Img,
-  p: { spacing: number; angle: number; gamma: number; minWidth: number; wave: number },
-  ink: RGB,
-  paper: RGB,
-): Img {
-  return inkOnPaper(img, lineScreen(darkness(img), img.w, img.h, p.spacing, p.angle, p.gamma, p.minWidth, p.wave), ink, paper);
+export type HalftoneParams = {
+  /** Dot pitch in pixels of this image. */
+  cell: number;
+  /** Screen angle of the single ink (`mono`). */
+  angle: number;
+  /** `cmyk` screens four inks at `angles`, printed over each other. */
+  mode: 'mono' | 'cmyk';
+  angles: [number, number, number, number];
+  ink: RGB;
+  paper: RGB;
+  gain: number;
+  ss: number;
+  /** Prepare stage in front of the screen; `null` leaves the tone as it is. */
+  prepare: Prepare | null;
+};
+
+/**
+ * Halftone print. The picture is prepared first (percentile levels, auto gamma, local contrast, fine unsharp) so the
+ * dots carry the tone, then screened with supersampled round dots and a dot-gain curve.
+ */
+export function halftone(img: Img, p: HalftoneParams): Img {
+  const src = p.prepare ? prepareTone(img, p.prepare, p.cell * 0.2) : img;
+  const dot = (plane: Float32Array, angle: number) => dotScreen(plane, img.w, img.h, { cell: p.cell, angle, gain: p.gain, ss: p.ss });
+  if (p.mode === 'mono') return inkOnPaper(img, dot(darkness(src), p.angle), p.ink, p.paper);
+  const planes = cmykPlanes(src);
+  const out = cloneImg(img);
+  for (let i = 0; i < img.w * img.h; i += 1) {
+    for (let c = 0; c < 3; c += 1) out.px[i * 4 + c] = p.paper[c] as number;
+  }
+  planes.forEach((plane, k) => {
+    const cov = dot(plane, p.angles[k] as number);
+    const ink = PROCESS_INKS[k] as RGB;
+    for (let i = 0; i < cov.length; i += 1) {
+      for (let c = 0; c < 3; c += 1) {
+        out.px[i * 4 + c] = (out.px[i * 4 + c] as number) * (1 - (cov[i] as number) * (1 - (ink[c] as number) / 255));
+      }
+    }
+  });
+  return out;
+}
+
+export type EngravingParams = Omit<LineOptions, 'ss'> & { ss: number; prepare: Prepare | null };
+
+/** Line-engraving print: prepared tone, then a supersampled line screen with a cross-hatch in the deepest shadows. */
+export function engraving(img: Img, p: EngravingParams, ink: RGB, paper: RGB): Img {
+  const src = p.prepare ? prepareTone(img, p.prepare, p.spacing * 0.45) : img;
+  return inkOnPaper(img, lineScreen(darkness(src), img.w, img.h, p), ink, paper);
 }
 
 /* --------------------------------------- dither --------------------------------------- */
@@ -468,47 +751,49 @@ function grainNoise(w: number, h: number, seed: number, sigma: number): Float32A
 }
 
 /**
- * Riso print: each ink is a separate plane (its own tone range, screen and offset) laid on the paper by multiplying,
- * so overlaps go darker the way two drums do, the paper shows through the grain and the plates sit a little off
- * register.
+ * Riso print. The picture is levelled once, then each ink takes its own plane (a tone range of luma or a colour
+ * channel), screens it flat (a coarse round-dot screen, or a clumped grain screen: blobs, never single-pixel noise),
+ * and lays it on the paper by multiplying, so overlaps go darker the way two drums do. Each plate sits a little off
+ * register, and each lays slightly uneven ink: a slow, low-frequency change of density, not per-pixel noise.
  */
 export function riso(img: Img, paper: RGB, opacity: number, inks: RisoInk[], seed: number): Img {
   const { w, h } = img;
+  const src = autoLevels(img, 1, 99, 1, 0.5);
   const out = newImg(w, h);
-  const paperTooth = grainNoise(w, h, seed + 900, 0.7);
+  // Paper tooth: faint and soft, so the sheet is not perfectly flat but nothing reads as speckle.
+  const paperTooth = grainNoise(w, h, seed + 900, 1.4);
   for (let i = 0; i < w * h; i += 1) {
-    const tooth = 1 + (((paperTooth[i] as number) - 0.5) * 0.045);
+    const tooth = 1 + ((paperTooth[i] as number) - 0.5) * 0.025;
     out.px[i * 4] = (paper[0] as number) * tooth;
     out.px[i * 4 + 1] = (paper[1] as number) * tooth;
     out.px[i * 4 + 2] = (paper[2] as number) * tooth;
     out.px[i * 4 + 3] = img.px[i * 4 + 3] as number;
   }
   inks.forEach((ink, k) => {
-    const src = sourcePlane(img, ink.source);
+    const raw = sourcePlane(src, ink.source);
     const tone = new Float32Array(w * h);
     const span = Math.max(1e-3, ink.hi - ink.lo);
     for (let i = 0; i < tone.length; i += 1) {
-      const s = ink.invert ? 1 - (src[i] as number) : (src[i] as number);
+      const s = ink.invert ? 1 - (raw[i] as number) : (raw[i] as number);
       tone[i] = Math.pow(clampTo((s - ink.lo) / span, 0, 1), ink.gamma);
     }
     let cov: Float32Array;
-    if (ink.screen === 'halftone') cov = dotScreen(tone, w, h, ink.cell, ink.angle, 1);
+    if (ink.screen === 'halftone') cov = dotScreen(tone, w, h, { cell: ink.cell, angle: ink.angle, gain: 0.06, minRadius: 0.9, ss: 3 });
     else if (ink.screen === 'grain') {
-      // Stochastic screen: grain pulls the tone about, so mid-tones print as an uneven, granular fill with the paper
-      // showing through, and shadows and lights stay near-solid, as on a drum that never inks perfectly evenly.
-      const noise = grainNoise(w, h, seed + 17 * (k + 1), 0.65);
+      // Stochastic screen with a coarse grain: where the (smoothed) tone beats the noise there is ink. The grain is
+      // clumped to about a third of a cell, so mid-tones are blotches of ink and paper, never single dark pixels.
+      const smoothTone = blurPlane(tone, w, h, Math.max(1, ink.cell * 0.35));
+      const noise = grainNoise(w, h, seed + 17 * (k + 1), Math.max(1.1, ink.cell * 0.3));
       cov = new Float32Array(w * h);
-      for (let i = 0; i < cov.length; i += 1) {
-        const t = tone[i] as number;
-        cov[i] = smooth(0.2, 0.8, t + ((t > 0.5 ? 1 - t : t) * 2) * ((noise[i] as number) - 0.5) * 1.6 + (t - 0.5) * 0.35);
-      }
-    } else cov = tone;
+      for (let i = 0; i < cov.length; i += 1) cov[i] = smooth(-0.05, 0.05, (smoothTone[i] as number) - (noise[i] as number) * 0.9 - 0.05);
+    } else cov = blurPlane(tone, w, h, 0.8);
     if (ink.offset[0] !== 0 || ink.offset[1] !== 0) cov = shiftPlane(cov, w, h, ink.offset[0], ink.offset[1]);
-    // Ink never lies perfectly: a slow unevenness in density, and pinholes.
-    const uneven = grainNoise(w, h, seed + 313 * (k + 1), Math.max(6, w / 90));
+    // Ink spreads a hair into the sheet, and never lies perfectly even: a slow change of density across the plate.
+    cov = blurPlane(cov, w, h, 0.45);
+    const uneven = grainNoise(w, h, seed + 313 * (k + 1), Math.max(10, w / 12));
     const color = hexToRgb(ink.color);
     for (let i = 0; i < cov.length; i += 1) {
-      const density = (cov[i] as number) * opacity * (0.95 + 0.1 * (uneven[i] as number));
+      const density = clampTo((cov[i] as number) * opacity * (0.88 + 0.14 * (uneven[i] as number)), 0, 1);
       for (let c = 0; c < 3; c += 1) {
         out.px[i * 4 + c] = (out.px[i * 4 + c] as number) * (1 - density * (1 - (color[c] as number) / 255));
       }
@@ -603,16 +888,30 @@ function blendChannel(base: number, top: number, mode: BlendMode): number {
   }
 }
 
-/** A coloured gradient laid over the picture with a blend mode: the warm bloom at a film edge. */
+/**
+ * A coloured gradient laid over the picture with a blend mode: the warm bloom at a film edge. For a photographic leak
+ * use a linear gradient from one edge (`angle` points the way the light travels, 0 = from the left edge), warm amber
+ * stops, `screen` at low opacity and a long `radius`; `falloff` above 1 makes the fade softer at the far end.
+ */
 export function lightLeak(
   img: Img,
-  p: { stops: RGB[]; shape: 'linear' | 'radial'; angle: number; centre: [number, number]; radius: number; blend: BlendMode; opacity: number },
+  p: {
+    stops: RGB[];
+    shape: 'linear' | 'radial';
+    angle: number;
+    centre: [number, number];
+    radius: number;
+    blend: BlendMode;
+    opacity: number;
+    falloff?: number;
+  },
 ): Img {
   const out = cloneImg(img);
   const { w, h } = img;
   const a = (p.angle * Math.PI) / 180;
   const stops = p.stops.length === 1 ? [p.stops[0] as RGB, p.stops[0] as RGB] : p.stops;
   const lut = ramp(stops);
+  const falloff = p.falloff ?? 1.3;
   for (let y = 0; y < h; y += 1) {
     for (let x = 0; x < w; x += 1) {
       let t: number;
@@ -621,9 +920,12 @@ export function lightLeak(
         const dy = ((y + 0.5) / h - p.centre[1]) * (h / Math.max(w, h));
         t = Math.hypot(dx, dy) / p.radius;
       } else {
-        t = ((((x + 0.5) / w - 0.5) * Math.cos(a) + ((y + 0.5) / h - 0.5) * Math.sin(a)) / p.radius + 0.5);
+        // Distance from the lit edge, as a share of `radius` picture widths along the light's direction.
+        const along = (x + 0.5) / w * Math.cos(a) + (y + 0.5) / h * Math.sin(a);
+        const edge = Math.min(0, Math.cos(a)) + Math.min(0, Math.sin(a));
+        t = (along - edge) / p.radius;
       }
-      const strength = Math.pow(1 - smooth(0, 1, t), 1.3) * p.opacity;
+      const strength = Math.pow(1 - smooth(0, 1, t), falloff) * p.opacity;
       if (strength <= 0.001) continue;
       const li = Math.round(clampTo(t, 0, 1) * 255) * 3;
       const i = (y * w + x) * 4;
@@ -727,65 +1029,225 @@ export function applyAlpha(img: Img, alpha: Float32Array, feather: number): Img 
   return out;
 }
 
-/**
- * Cut-out: alpha from a luma threshold. `keep: 'dark'` keeps an object on a pale ground, 'light' an object on a dark
- * one. With `fill` only the ground that touches the picture's edge is removed, so a highlight inside the object stays
- * opaque; `matteBlur` smooths the luma the matte is read from (the colours are untouched).
- */
-export function cutout(
-  img: Img,
-  thresholdLevel: number,
-  keep: 'dark' | 'light',
-  feather: number,
-  fill = true,
-  matteBlur = 0,
-  choke = 0,
-): Img {
-  const { w, h } = img;
-  const l = matteBlur > 0 ? blurPlane(lumaPlane(img), w, h, matteBlur) : lumaPlane(img);
-  // 1 where a pixel belongs to the ground (the side that is not kept).
-  const ground = new Uint8Array(l.length);
-  for (let i = 0; i < l.length; i += 1) {
-    const light = (l[i] as number) >= thresholdLevel;
-    ground[i] = (keep === 'dark' ? light : !light) ? 1 : 0;
-  }
-  let removed: Uint8Array = ground;
-  if (fill) {
-    removed = new Uint8Array(l.length);
-    const queue = new Int32Array(l.length);
+/** Grow (positive) or shrink (negative) a 0..1 mask by about `r` pixels, with a soft round edge. */
+function morph(mask: Float32Array, w: number, h: number, r: number): Float32Array {
+  if (r === 0) return mask;
+  const s = Math.max(0.6, Math.abs(r));
+  const soft = blurPlane(mask, w, h, s);
+  // For a straight edge, the blur crosses this level `r` pixels outside (r > 0) or inside (r < 0) the edge.
+  const phi = (z: number) => 1 / (1 + Math.exp(-1.702 * z));
+  const level = r > 0 ? phi(-r / s) : phi(-r / s);
+  const out = new Float32Array(mask.length);
+  for (let i = 0; i < out.length; i += 1) out[i] = smooth(level - 0.1, level + 0.1, soft[i] as number);
+  return out;
+}
+
+/** Keep the largest 4-connected region of a binary mask. */
+function largestRegion(mask: Float32Array, w: number, h: number): Float32Array {
+  const label = new Int32Array(w * h);
+  const queue = new Int32Array(w * h);
+  let best = 0;
+  let bestSize = 0;
+  let next = 0;
+  for (let s = 0; s < mask.length; s += 1) {
+    if ((mask[s] as number) < 0.5 || label[s] !== 0) continue;
+    next += 1;
     let head = 0;
     let tail = 0;
-    const seed = (i: number) => {
-      if (ground[i] === 1 && removed[i] === 0) {
-        removed[i] = 1;
-        queue[tail++] = i;
-      }
-    };
-    for (let x = 0; x < w; x += 1) {
-      seed(x);
-      seed((h - 1) * w + x);
-    }
-    for (let y = 0; y < h; y += 1) {
-      seed(y * w);
-      seed(y * w + w - 1);
-    }
+    queue[tail++] = s;
+    label[s] = next;
     while (head < tail) {
       const i = queue[head++] as number;
       const x = i % w;
-      if (x > 0) seed(i - 1);
-      if (x < w - 1) seed(i + 1);
-      if (i >= w) seed(i - w);
-      if (i < l.length - w) seed(i + w);
+      const nbrs = [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i >= w ? i - w : -1, i < mask.length - w ? i + w : -1];
+      for (const n of nbrs) {
+        if (n >= 0 && (mask[n] as number) >= 0.5 && label[n] === 0) {
+          label[n] = next;
+          queue[tail++] = n;
+        }
+      }
+    }
+    if (tail > bestSize) {
+      bestSize = tail;
+      best = next;
     }
   }
-  const alpha = new Float32Array(l.length);
-  for (let i = 0; i < l.length; i += 1) alpha[i] = removed[i] === 1 ? 0 : 1;
-  if (choke > 0) {
-    // Pull the edge in by about `choke` pixels, so no halo of the old ground is left on the rim.
-    const soft = blurPlane(alpha, w, h, choke);
-    for (let i = 0; i < alpha.length; i += 1) alpha[i] = smooth(0.55, 0.95, soft[i] as number);
+  const out = new Float32Array(mask.length);
+  for (let i = 0; i < out.length; i += 1) out[i] = label[i] === best && best !== 0 ? 1 : 0;
+  return out;
+}
+
+export type CutoutParams = {
+  /** How far (RGB distance, 0..441) a pixel may be from the ground colour and still count as ground. */
+  tolerance: number;
+  /** How much a smooth ground may drift (a studio gradient, a cast shadow's fade): the biggest colour step, as a share of `tolerance`, from one ground pixel to the next. 0 holds the ground to one colour. */
+  drift: number;
+  /** Open and close the mask by this many pixels: loses specks and spurs, fills pinholes. */
+  cleanup: number;
+  /** Keep only the biggest connected subject. */
+  keepLargest: boolean;
+  /** Also remove ground seen through the subject (a handle, a loop) when it matches the ground closely. */
+  holes: boolean;
+  /** Pull the edge in by about this many pixels, to lose the halo of the ground. */
+  choke: number;
+  feather: number;
+  /** Paper-cut drop shadow under the subject; opacity 0 switches it off. */
+  shadow: { dx: number; dy: number; blur: number; opacity: number; color: RGB };
+  /** White keyline around the subject, in pixels (0 = none). */
+  keyline: number;
+  keylineColor: RGB;
+};
+
+const colourDist = (a: Float32Array, i: number, b: ArrayLike<number>, j: number) =>
+  Math.hypot((a[i * 4] as number) - (b[j] as number), (a[i * 4 + 1] as number) - (b[j + 1] as number), (a[i * 4 + 2] as number) - (b[j + 2] as number));
+
+/**
+ * Cut-out: isolate a subject from a plain-ish ground. The ground colour is the median of the picture's border; the
+ * ground is every pixel connected to the border that stays within `tolerance` of it (a slow gradient is followed, as
+ * each step may be small even when the far end has drifted). The matte is then cleaned up (open/close, largest
+ * subject, optional see-through holes), choked and feathered into an alpha edge, and optionally given a white keyline
+ * and a soft drop shadow like a paper cut-out lifted off the sheet. Output has real alpha.
+ */
+export function cutout(img: Img, p: CutoutParams): Img {
+  const { w, h } = img;
+  const n = w * h;
+  const soft = blur(img, Math.max(0.8, w / 900));
+  // Ground colour: per-channel median over a 3 px ring around the border.
+  const ring: number[][] = [[], [], []];
+  const pushPx = (i: number) => {
+    for (let c = 0; c < 3; c += 1) (ring[c] as number[]).push(soft.px[i * 4 + c] as number);
+  };
+  for (let x = 0; x < w; x += 1) {
+    for (let r = 0; r < 3; r += 1) {
+      pushPx(r * w + x);
+      pushPx((h - 1 - r) * w + x);
+    }
   }
-  return applyAlpha(img, alpha, feather);
+  for (let y = 0; y < h; y += 1) {
+    for (let r = 0; r < 3; r += 1) {
+      pushPx(y * w + r);
+      pushPx(y * w + w - 1 - r);
+    }
+  }
+  const ground = ring.map((c) => [...c].sort((a, b) => a - b)[c.length >> 1] as number);
+  const dist = new Float32Array(n);
+  for (let i = 0; i < n; i += 1) dist[i] = colourDist(soft.px, i, ground, 0);
+  const near = (i: number) => (dist[i] as number) <= p.tolerance;
+  // Smooth ground that has drifted from the median colour (a studio gradient, a cast shadow's fade): a pixel with no edge
+  // on it (low local gradient) and the ground's own tint (its colour minus its luma matches the ground's) is ground too.
+  const gl = 0.2126 * (ground[0] as number) + 0.7152 * (ground[1] as number) + 0.0722 * (ground[2] as number);
+  const driftOk = new Uint8Array(n);
+  if (p.drift > 0) {
+    const pxs = soft.px;
+    for (let y = 1; y < h - 1; y += 1) {
+      for (let x = 1; x < w - 1; x += 1) {
+        const i = y * w + x;
+        let gx = 0;
+        let gy = 0;
+        for (let c = 0; c < 3; c += 1) {
+          gx += ((pxs[(i + 1) * 4 + c] as number) - (pxs[(i - 1) * 4 + c] as number)) ** 2;
+          gy += ((pxs[(i + w) * 4 + c] as number) - (pxs[(i - w) * 4 + c] as number)) ** 2;
+        }
+        if (Math.sqrt(gx + gy) / 2 > p.tolerance * p.drift) continue;
+        const l = 0.2126 * (pxs[i * 4] as number) + 0.7152 * (pxs[i * 4 + 1] as number) + 0.0722 * (pxs[i * 4 + 2] as number);
+        const tint = Math.hypot(
+          (pxs[i * 4] as number) - l - ((ground[0] as number) - gl),
+          (pxs[i * 4 + 1] as number) - l - ((ground[1] as number) - gl),
+          (pxs[i * 4 + 2] as number) - l - ((ground[2] as number) - gl),
+        );
+        if (tint <= p.tolerance * 0.45 && (dist[i] as number) <= p.tolerance * 8) driftOk[i] = 1;
+      }
+    }
+  }
+  const removed = new Uint8Array(n);
+  const queue = new Int32Array(n);
+  let head = 0;
+  let tail = 0;
+  const passable = (i: number) => near(i) || driftOk[i] === 1;
+  const seedAt = (i: number) => {
+    if (passable(i) && !removed[i]) {
+      removed[i] = 1;
+      queue[tail++] = i;
+    }
+  };
+  for (let x = 0; x < w; x += 1) {
+    seedAt(x);
+    seedAt((h - 1) * w + x);
+  }
+  for (let y = 0; y < h; y += 1) {
+    seedAt(y * w);
+    seedAt(y * w + w - 1);
+  }
+  while (head < tail) {
+    const i = queue[head++] as number;
+    const x = i % w;
+    const nbrs = [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i >= w ? i - w : -1, i < n - w ? i + w : -1];
+    for (const q of nbrs) {
+      if (q >= 0 && !removed[q] && passable(q)) {
+        removed[q] = 1;
+        queue[tail++] = q;
+      }
+    }
+  }
+  let mask: Float32Array = new Float32Array(n);
+  for (let i = 0; i < n; i += 1) mask[i] = removed[i] ? 0 : 1;
+  if (p.holes) {
+    // Ground pockets enclosed by the subject: components of ground-like pixels (as the flood fill reads them) it never reached.
+    const label = new Uint8Array(n);
+    const minArea = Math.max(40, n * 0.0008);
+    for (let s = 0; s < n; s += 1) {
+      if (!mask[s] || label[s] || !passable(s)) continue;
+      const comp: number[] = [s];
+      label[s] = 1;
+      for (let k = 0; k < comp.length; k += 1) {
+        const i = comp[k] as number;
+        const x = i % w;
+        for (const q of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i >= w ? i - w : -1, i < n - w ? i + w : -1]) {
+          if (q >= 0 && mask[q] && !label[q] && passable(q)) {
+            label[q] = 1;
+            comp.push(q);
+          }
+        }
+      }
+      if (comp.length >= minArea) for (const i of comp) mask[i] = 0;
+    }
+  }
+  if (p.cleanup > 0) {
+    mask = morph(morph(mask, w, h, p.cleanup), w, h, -p.cleanup * 2);
+    mask = morph(mask, w, h, p.cleanup);
+    mask = Float32Array.from(mask, (v) => (v >= 0.5 ? 1 : 0));
+  }
+  if (p.keepLargest) mask = largestRegion(mask, w, h);
+  if (p.choke > 0) mask = morph(mask, w, h, -p.choke);
+  const alpha = p.feather > 0 ? blurPlane(mask, w, h, p.feather) : mask;
+  // Layers, bottom to top: shadow, keyline, subject; "over"-composited into one straight-alpha picture.
+  const keyMask = p.keyline > 0 ? morph(alpha, w, h, p.keyline) : null;
+  const caster = keyMask ?? alpha;
+  const shadow =
+    p.shadow.opacity > 0 ? shiftPlane(blurPlane(caster, w, h, Math.max(0.5, p.shadow.blur)), w, h, p.shadow.dx, p.shadow.dy) : null;
+  const out = newImg(w, h);
+  for (let i = 0; i < n; i += 1) {
+    let a = 0;
+    let c0 = 0;
+    let c1 = 0;
+    let c2 = 0;
+    const over = (r: number, g: number, b: number, la: number) => {
+      if (la <= 0) return;
+      const na = la + a * (1 - la);
+      c0 = (r * la + c0 * a * (1 - la)) / na;
+      c1 = (g * la + c1 * a * (1 - la)) / na;
+      c2 = (b * la + c2 * a * (1 - la)) / na;
+      a = na;
+    };
+    if (shadow) over(p.shadow.color[0], p.shadow.color[1], p.shadow.color[2], clampTo(shadow[i] as number, 0, 1) * p.shadow.opacity);
+    if (keyMask) over(p.keylineColor[0], p.keylineColor[1], p.keylineColor[2], clampTo(keyMask[i] as number, 0, 1));
+    over(img.px[i * 4] as number, img.px[i * 4 + 1] as number, img.px[i * 4 + 2] as number, clampTo(alpha[i] as number, 0, 1) * ((img.px[i * 4 + 3] as number) / 255));
+    out.px[i * 4] = c0;
+    out.px[i * 4 + 1] = c1;
+    out.px[i * 4 + 2] = c2;
+    out.px[i * 4 + 3] = a * 255;
+  }
+  return out;
 }
 
 /* ------------------------------------------ geometry ------------------------------------------ */

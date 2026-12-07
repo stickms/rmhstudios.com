@@ -25,6 +25,26 @@ describe('recipe validation', () => {
     expect(r?.steps[3]).toMatchObject({ op: 'grain', amount: 0.12, size: 1.2 });
   });
 
+  it('fills the print-standard defaults of the screens, the cut-out and the leak', () => {
+    const r = good();
+    r.steps.push(
+      { op: 'halftone' } as never,
+      { op: 'engraving' } as never,
+      { op: 'cutout', shadow: {} } as never,
+      { op: 'lightLeak', stops: ['#ffd9a0', '#f08a3a'], blend: 'screen', opacity: 0.4 } as never,
+    );
+    const [v] = validateRecipes([r]);
+    expect(v?.steps[4]).toMatchObject({ op: 'halftone', cells: 140, mode: 'mono', angle: 45, angles: [15, 75, 0, 45], gain: 0.1, ss: 3 });
+    expect(v?.steps[5]).toMatchObject({ op: 'engraving', lines: 180, crossFrom: 0.78, ss: 3 });
+    expect(v?.steps[6]).toMatchObject({ op: 'cutout', tolerance: 32, keepLargest: true, shadow: { opacity: 0.35 } });
+  });
+
+  it('refuses a saturated red light leak', () => {
+    const r = good();
+    r.steps.push({ op: 'lightLeak', stops: ['#ff1a1a', '#ffb347'], blend: 'screen' } as never);
+    expect(() => validateRecipes([r])).toThrow(/not saturated red/);
+  });
+
   it('rejects a file that is not an array', () => {
     expect(() => validateRecipes({})).toThrow(/array/);
   });

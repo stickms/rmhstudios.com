@@ -42,7 +42,7 @@ const lastHit = new Map<string, number>();
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /** GET with a per-host pause, a few retries on 429/5xx and the generic User-Agent. */
-export async function get(url: string, tries = 4): Promise<Response> {
+export async function get(url: string, tries = 5): Promise<Response> {
   const host = new URL(url).host;
   for (let attempt = 0; ; attempt += 1) {
     const wait = (lastHit.get(host) ?? 0) + (DELAY_MS[host] ?? 250) - Date.now();
@@ -53,7 +53,9 @@ export async function get(url: string, tries = 4): Promise<Response> {
     if (attempt + 1 >= tries || (res.status !== 429 && res.status < 500)) {
       throw new Error(`GET ${url} -> ${res.status} ${res.statusText}`);
     }
-    await sleep(2000 * (attempt + 1));
+    // Honour Retry-After when the host sends one (Wikimedia does on 429); otherwise back off a little longer each time.
+    const asked = Number(res.headers.get('retry-after'));
+    await sleep(Math.min(30_000, Number.isFinite(asked) && asked > 0 ? asked * 1000 : 5000 * (attempt + 1)));
   }
 }
 

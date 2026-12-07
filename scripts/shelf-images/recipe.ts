@@ -16,6 +16,30 @@ const unit = z.number().min(0).max(1);
 const byte = z.number().min(0).max(255);
 const pair = z.tuple([z.number(), z.number()]);
 
+/** The prepare stage in front of a screen: `false` leaves the picture's tone alone, an object tunes the defaults. */
+const prepare = z
+  .union([
+    z.literal(false),
+    z
+      .object({
+        low: z.number().min(0).max(20).optional(),
+        high: z.number().min(80).max(100).optional(),
+        gamma: z.number().min(0.3).max(3).optional(),
+        autoGamma: unit.optional(),
+        local: unit.optional(),
+        localRadius: z.number().min(0.01).max(0.3).optional(),
+        sharpen: z.number().min(0).max(3).optional(),
+      })
+      .strict(),
+  ])
+  .optional();
+
+const risk = (hexColour: string) => {
+  const n = parseInt(hexColour.replace('#', '').padEnd(6, '0').slice(0, 6), 16);
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  return r > 190 && g < 100 && b < 100;
+};
+
 const crop = z
   .object({
     op: z.literal('crop'),
@@ -72,25 +96,45 @@ const steps = [
   z
     .object({
       op: z.literal('engraving'),
-      spacing: z.number().min(2).max(60).default(6),
-      angle: z.number().min(-180).max(180).default(45),
+      /** Lines across the output width: the spacing is width / lines, so it holds at every size. */
+      lines: z.number().min(40).max(600).default(180),
+      /** Spacing in pixels at the reference width; overrides `lines`. */
+      spacing: z.number().min(2).max(60).optional(),
+      angle: z.number().min(-180).max(180).default(40),
       ink: hex.default('#1a1612'),
       paper: hex.default('#efe6d2'),
-      gamma: z.number().min(0.2).max(4).default(1),
-      /** Smallest line width, as a share of the spacing: 0 lets highlights vanish. */
-      minWidth: unit.default(0),
+      gamma: z.number().min(0.2).max(4).default(0.9),
+      /** Narrowest and widest line, as shares of the spacing. */
+      minWidth: unit.default(0.06),
+      maxWidth: unit.default(0.88),
       /** Sideways ripple of the lines, in spacings: gives the burin-cut sway. 0 is ruled straight. */
-      wave: z.number().min(0).max(3).default(0),
+      wave: z.number().min(0).max(3).default(0.1),
+      /** Darkness (0..1) past which a crossing set of lines joins the main set; 1 switches the cross-hatch off. */
+      crossFrom: z.number().min(0.3).max(1).default(0.78),
+      /** Direction of the crossing set, in degrees from the main one. */
+      crossAngle: z.number().min(10).max(170).default(65),
+      /** Supersampling per axis for the line edges. */
+      ss: z.number().int().min(1).max(5).default(3),
+      prepare,
     })
     .strict(),
   z
     .object({
       op: z.literal('halftone'),
-      cell: z.number().min(3).max(80).default(9),
+      /** Dots across the output width (the dot pitch is width / cells): 120 is a coarse newsprint look at 1280. */
+      cells: z.number().min(20).max(400).default(140),
+      /** Pitch in pixels at the reference width; overrides `cells`. */
+      cell: z.number().min(3).max(80).optional(),
+      /** `mono` is one ink at `angle` (classic 45); `cmyk` screens cyan, magenta, yellow and black at `angles`. */
+      mode: z.enum(['mono', 'cmyk']).default('mono'),
       angle: z.number().min(-180).max(180).default(45),
+      angles: z.tuple([z.number(), z.number(), z.number(), z.number()]).default([15, 75, 0, 45]),
       ink: hex.default('#1a1612'),
       paper: hex.default('#efe6d2'),
-      gamma: z.number().min(0.2).max(4).default(1),
+      /** Dot gain: extra midtone area the ink spreads to (0.1 = a 50 % dot prints about 60 %). */
+      gain: z.number().min(0).max(0.3).default(0.1),
+      ss: z.number().int().min(1).max(5).default(3),
+      prepare,
     })
     .strict(),
   z
@@ -119,8 +163,9 @@ const steps = [
               lo: unit.default(0),
               hi: unit.default(1),
               gamma: z.number().min(0.2).max(4).default(1),
-              screen: z.enum(['solid', 'grain', 'halftone']).default('grain'),
-              cell: z.number().min(3).max(40).default(7),
+              screen: z.enum(['solid', 'grain', 'halftone']).default('halftone'),
+              /** Dot pitch (halftone) or grain size (grain), in pixels at the reference width. */
+              cell: z.number().min(3).max(40).default(8),
               angle: z.number().min(-180).max(180).default(15),
               /** Misregistration of this ink against the paper, in pixels at the reference width. */
               offset: pair.default([0, 0]),
@@ -174,16 +219,31 @@ const steps = [
   z
     .object({
       op: z.literal('cutout'),
-      threshold: byte.default(128),
-      /** Keep the dark side (an object on a pale ground) rather than the light side. */
-      keep: z.enum(['dark', 'light']).default('dark'),
-      /** Remove only the ground that touches the edge, so highlights inside the object stay. */
-      fill: z.boolean().default(true),
-      /** Blur (px) of the luma the matte is read from; the colours are untouched. */
-      matteBlur: z.number().min(0).max(40).default(0),
-      /** Pull the edge in by about this many pixels, to lose the halo of the old ground. */
-      choke: z.number().min(0).max(20).default(0),
-      feather: z.number().min(0).max(40).default(0.8),
+      /** How far (RGB distance, 0 to 441) a pixel may be from the ground colour and still be ground. */
+      tolerance: z.number().min(2).max(250).default(32),
+      /** How far a smooth ground may drift (a studio gradient or a shadow's fade): 0 holds it to one colour. */
+      drift: z.number().min(0).max(0.5).default(0.14),
+      /** Open and close the matte by this many pixels: specks and spurs go, pinholes fill. */
+      cleanup: z.number().min(0).max(20).default(2),
+      keepLargest: z.boolean().default(true),
+      /** Also clear ground seen through the subject (a handle, a loop). */
+      holes: z.boolean().default(false),
+      /** Pull the edge in by about this many pixels, to lose the halo of the ground. */
+      choke: z.number().min(0).max(20).default(0.8),
+      feather: z.number().min(0).max(40).default(1),
+      shadow: z
+        .object({
+          dx: z.number().default(6),
+          dy: z.number().default(9),
+          blur: z.number().min(0).max(80).default(10),
+          opacity: unit.default(0.35),
+          color: hex.default('#000000'),
+        })
+        .strict()
+        .optional(),
+      /** White keyline around the subject in pixels, like the margin of a paper cut-out. */
+      keyline: z.number().min(0).max(60).default(0),
+      keylineColor: hex.default('#ffffff'),
     })
     .strict(),
   z
@@ -196,8 +256,11 @@ const steps = [
       radius: z.number().min(0.05).max(2).default(0.6),
       blend: z.enum(['soft-light', 'screen', 'overlay', 'multiply']).default('soft-light'),
       opacity: unit.default(0.7),
+      /** Above 1 the fade is softer toward the far end. */
+      falloff: z.number().min(0.5).max(4).optional(),
     })
-    .strict(),
+    .strict()
+    .refine((l) => !l.stops.some(risk), { message: 'a light leak is warm amber or orange, not saturated red: lower the red stop' }),
   z
     .object({
       op: z.literal('paper'),
@@ -211,6 +274,8 @@ const steps = [
 
 export const stepSchema = z.discriminatedUnion('op', steps) as unknown as z.ZodType<Step>;
 
+export type PrepareInput = Partial<{ low: number; high: number; gamma: number; autoGamma: number; local: number; localRadius: number; sharpen: number }>;
+
 export type Step =
   | ({ op: 'crop' } & { x?: number; y?: number; w?: number; h?: number; focus?: [number, number]; aspect?: string | number; zoom: number })
   | { op: 'resize'; width?: number; height?: number }
@@ -223,8 +288,35 @@ export type Step =
   | { op: 'cyanotype'; paper?: string }
   | { op: 'posterize'; levels: number }
   | { op: 'threshold'; level: number; ink: string; paper: string }
-  | { op: 'engraving'; spacing: number; angle: number; ink: string; paper: string; gamma: number; minWidth: number; wave: number }
-  | { op: 'halftone'; cell: number; angle: number; ink: string; paper: string; gamma: number }
+  | {
+      op: 'engraving';
+      lines: number;
+      spacing?: number;
+      angle: number;
+      ink: string;
+      paper: string;
+      gamma: number;
+      minWidth: number;
+      maxWidth: number;
+      wave: number;
+      crossFrom: number;
+      crossAngle: number;
+      ss: number;
+      prepare?: false | PrepareInput;
+    }
+  | {
+      op: 'halftone';
+      cells: number;
+      cell?: number;
+      mode: 'mono' | 'cmyk';
+      angle: number;
+      angles: [number, number, number, number];
+      ink: string;
+      paper: string;
+      gain: number;
+      ss: number;
+      prepare?: false | PrepareInput;
+    }
   | { op: 'dither'; algorithm: 'atkinson' | 'floyd-steinberg'; palette: string[]; block: number }
   | {
       op: 'riso';
@@ -249,7 +341,19 @@ export type Step =
   | { op: 'blur'; sigma: number }
   | { op: 'sharpen'; amount: number; sigma: number }
   | { op: 'mask'; shape: 'circle' | 'ellipse' | 'roundrect' | 'path'; d?: string; viewBox: string; radius: number; feather: number }
-  | { op: 'cutout'; threshold: number; keep: 'dark' | 'light'; fill: boolean; matteBlur: number; choke: number; feather: number }
+  | {
+      op: 'cutout';
+      tolerance: number;
+      drift: number;
+      cleanup: number;
+      keepLargest: boolean;
+      holes: boolean;
+      choke: number;
+      feather: number;
+      shadow?: { dx: number; dy: number; blur: number; opacity: number; color: string };
+      keyline: number;
+      keylineColor: string;
+    }
   | {
       op: 'lightLeak';
       stops: string[];
@@ -259,6 +363,7 @@ export type Step =
       radius: number;
       blend: 'soft-light' | 'screen' | 'overlay' | 'multiply';
       opacity: number;
+      falloff?: number;
     }
   | { op: 'paper'; texture?: string; amount: number; seed?: number };
 
@@ -369,9 +474,9 @@ function describe(step: Step): string {
     case 'threshold':
       return `threshold ${step.level}`;
     case 'engraving':
-      return `engraving line screen ${step.spacing}px at ${step.angle} degrees`;
+      return `engraving line screen ${step.spacing ? `${step.spacing}px` : `${step.lines} lines across`} at ${step.angle} degrees${step.crossFrom < 1 ? ' with cross-hatched shadows' : ''}`;
     case 'halftone':
-      return `halftone dots ${step.cell}px at ${step.angle} degrees`;
+      return step.mode === 'cmyk' ? `CMYK halftone ${step.cells} dots across at ${step.angles.join('/')} degrees` : `halftone ${step.cells} dots across at ${step.angle} degrees`;
     case 'dither':
       return `${step.algorithm} dither to ${step.palette.length} colours`;
     case 'riso':
@@ -387,7 +492,7 @@ function describe(step: Step): string {
     case 'mask':
       return `${step.shape} mask`;
     case 'cutout':
-      return 'cut out';
+      return `cut out${step.shadow ? ' with drop shadow' : ''}${step.keyline > 0 ? ' and keyline' : ''}`;
     case 'lightLeak':
       return `light leak ${step.stops.join('/')}`;
     case 'paper':

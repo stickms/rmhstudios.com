@@ -219,6 +219,11 @@ Library of Congress through their own APIs, one request at a time with a pause, 
    `paper`. Everything is deterministic and seeded. Pixel sizes are written for the recipe's `width` and scaled for each
    output width, so a 640 px file has the same dots as the 1280 px one. `pnpm shelf:build [--recipe path]` renders them
    and prints the bytes of every file; keep a first-screen picture near 120 KB at 1280.
+   Print effects are sized against the output width (`halftone` `cells` across, `engraving` `lines` across), prepare
+   the tone first (1st/99th percentile levels, auto gamma, local contrast), draw supersampled antialiased dots and
+   lines, and `halftone` has a `cmyk` mode at 15/75/0/45 degrees. `cutout` floods the ground in from the border
+   (tolerance, smooth-gradient drift), cleans the matte, and can add a keyline and a drop shadow; the output has alpha.
+   A `lightLeak` is a warm amber `screen` at low opacity; a saturated red stop is refused.
 4. **Record.** `shelf:build` writes the `CREDITS.md` row for each output, its Changes column filled from the recipe
    ("cropped, duotone #1c1410/#e3cf9f, grain 0.12"). `pnpm shelf:check` (also a test) fails when a recipe output is
    missing or has no row. It needs no network and no cache.

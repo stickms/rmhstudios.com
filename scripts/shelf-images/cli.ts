@@ -123,7 +123,7 @@ async function cmdFetch(argv: string[]) {
   if (!meta.width || !meta.height || !['jpeg', 'png', 'webp', 'tiff'].includes(meta.format ?? '')) {
     throw new Error(`${item.fileUrl} did not download as a raster picture`);
   }
-  const safe = `${item.source}-${item.id}`.replace(/[^\w.-]+/g, '_').slice(0, 120);
+  const safe = `${item.source}-${item.id}`.replace(/\.(jpe?g|png|webp|tiff?)$/i, '').replace(/[^\w.-]+/g, '_').slice(0, 120);
   const ext = meta.format === 'jpeg' ? 'jpg' : (meta.format as string);
   const cacheFile = join(CACHE, `${safe}.${ext}`);
   mkdirSync(CACHE, { recursive: true });

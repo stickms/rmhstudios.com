@@ -8,7 +8,7 @@ import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import sharp from 'sharp';
 import * as fx from './effects';
-import { outputFile, type Format, type Recipe, type Step } from './recipe';
+import { outputFile, type Format, type PrepareInput, type Recipe, type Step } from './recipe';
 
 export const ROOT = process.cwd();
 
@@ -52,6 +52,9 @@ async function texturePlane(file: string, w: number, h: number): Promise<Float32
   return Float32Array.from(data, (v) => v / mean);
 }
 
+/** The prepare stage for a screen: the defaults, tuned by the recipe, or none when it says `false`. */
+const prepareOf = (p: false | PrepareInput | undefined): fx.Prepare | null => (p === false ? null : { ...fx.PREPARE_DEFAULTS, ...(p ?? {}) });
+
 /** Apply one step. `scale` is output width over the recipe's reference width. */
 async function applyStep(img: fx.Img, step: Step, scale: number, seed: number): Promise<fx.Img> {
   const px = (n: number) => n * scale;
@@ -85,15 +88,38 @@ async function applyStep(img: fx.Img, step: Step, scale: number, seed: number): 
       return fx.posterize(img, step.levels);
     case 'threshold':
       return fx.threshold(img, step.level, fx.hexToRgb(step.ink), fx.hexToRgb(step.paper));
-    case 'engraving':
+    case 'engraving': {
+      const spacing = step.spacing !== undefined ? px(step.spacing) : img.w / step.lines;
       return fx.engraving(
         img,
-        { spacing: px(step.spacing), angle: step.angle, gamma: step.gamma, minWidth: step.minWidth, wave: step.wave },
+        {
+          spacing,
+          angle: step.angle,
+          gamma: step.gamma,
+          minWidth: step.minWidth,
+          maxWidth: step.maxWidth,
+          wave: step.wave,
+          crossFrom: step.crossFrom,
+          crossAngle: step.crossAngle,
+          ss: step.ss,
+          prepare: prepareOf(step.prepare),
+        },
         fx.hexToRgb(step.ink),
         fx.hexToRgb(step.paper),
       );
+    }
     case 'halftone':
-      return fx.halftone(img, px(step.cell), step.angle, fx.hexToRgb(step.ink), fx.hexToRgb(step.paper), step.gamma);
+      return fx.halftone(img, {
+        cell: step.cell !== undefined ? px(step.cell) : img.w / step.cells,
+        angle: step.angle,
+        mode: step.mode,
+        angles: step.angles,
+        ink: fx.hexToRgb(step.ink),
+        paper: fx.hexToRgb(step.paper),
+        gain: step.gain,
+        ss: step.ss,
+        prepare: prepareOf(step.prepare),
+      });
     case 'dither':
       return fx.dither(img, step.palette.map(fx.hexToRgb), step.algorithm, Math.max(1, Math.round(px(step.block))));
     case 'riso':
@@ -120,7 +146,20 @@ async function applyStep(img: fx.Img, step: Step, scale: number, seed: number): 
       return fx.applyAlpha(img, plane, px(step.feather));
     }
     case 'cutout':
-      return fx.cutout(img, step.threshold, step.keep, px(step.feather), step.fill, px(step.matteBlur), px(step.choke));
+      return fx.cutout(img, {
+        tolerance: step.tolerance,
+        drift: step.drift,
+        cleanup: px(step.cleanup),
+        keepLargest: step.keepLargest,
+        holes: step.holes,
+        choke: px(step.choke),
+        feather: px(step.feather),
+        shadow: step.shadow
+          ? { dx: px(step.shadow.dx), dy: px(step.shadow.dy), blur: px(step.shadow.blur), opacity: step.shadow.opacity, color: fx.hexToRgb(step.shadow.color) }
+          : { dx: 0, dy: 0, blur: 1, opacity: 0, color: [0, 0, 0] },
+        keyline: px(step.keyline),
+        keylineColor: fx.hexToRgb(step.keylineColor),
+      });
     case 'lightLeak':
       return fx.lightLeak(img, { ...step, stops: step.stops.map(fx.hexToRgb) });
     case 'paper': {
