@@ -14,6 +14,7 @@ import fontsCss from '@/app/fonts/homes-compare.css?url';
 import splineMonoLatin from '@/app/fonts/vendor/@fontsource-variable/spline-sans-mono/files/spline-sans-mono-latin-wght-normal.woff2?url';
 import { preloadFont } from '@/lib/fonts/self-hosted';
 import { useSession } from '@/components/Providers';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { useRefusalText } from '@/components/errors/useRefusalText';
 import { Button } from '@/components/ui/button';
 import { Tabs, type TabItem } from '@/components/ui/tabs';
@@ -48,6 +49,7 @@ export const Route = createFileRoute('/homes/compare')({
 
 function HomesComparePage() {
   const { t, i18n } = useTranslation('homes-compare');
+  const lf = useLocaleFormat();
   const { data: session, isPending } = useSession();
   const { ids: idsParam } = Route.useSearch();
   const navigate = useNavigate();
@@ -159,8 +161,8 @@ function HomesComparePage() {
   const count = model?.columns.length ?? 0;
   const [today, setToday] = useState('');
   useEffect(() => {
-    setToday(new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date()));
-  }, []);
+    setToday(lf.date(new Date(), { day: 'numeric', month: 'short', year: 'numeric' }));
+  }, [lf]);
 
   const summary = useMemo(() => {
     if (!model || model.columns.length < 2) return null;

@@ -7,6 +7,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ListingType } from '@/lib/homes/types';
+import { currentDocumentLocale, formatNumber } from '@/lib/core/format';
 
 export interface Draft {
   listingType: ListingType;
@@ -51,7 +52,7 @@ function FitText({ text, base, min = 22, max, x, y, className, anchor = 'middle'
   );
 }
 
-const usd = (n: number) => new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(n);
+const usd = (n: number) => formatNumber(n, currentDocumentLocale(), { maximumFractionDigits: 0 });
 
 export function YardSign({ draft, settle = 0 }: { draft: Draft; settle?: number }) {
   const { t } = useTranslation('c-homes');

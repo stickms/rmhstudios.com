@@ -6,7 +6,7 @@ import { useCallback } from 'react';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { useSession } from '@/components/Providers';
-import { KeyCabinet, type ManageTab } from '@/components/homes/manage/KeyCabinet';
+import { CabinetGhost, KeyCabinet, type ManageTab } from '@/components/homes/manage/KeyCabinet';
 import manageCss from '@/components/homes/pages/manage.css?url';
 import fontsCss from '@/app/fonts/homes-manage.css?url';
 import heptaLatin from '@/app/fonts/vendor/@fontsource-variable/hepta-slab/files/hepta-slab-latin-wght-normal.woff2?url';
@@ -33,27 +33,24 @@ function HomesManagePage() {
 
   if (isPending) {
     return (
-      <div className="hm-page hm-p-manage km">
-        <div className="km-in">
-          <h1 className="km-h1">{t('homes-manage-title', { defaultValue: 'Your homes' })}</h1>
-          <p className="km-note" role="status">{t('homes-manage-loading', { defaultValue: 'Opening the cabinet…' })}</p>
-        </div>
-      </div>
+      <CabinetGhost>
+        <p className="km-note" role="status">{t('homes-manage-loading', { defaultValue: 'Opening the cabinet…' })}</p>
+      </CabinetGhost>
     );
   }
   if (!session) {
     return (
-      <div className="hm-page hm-p-manage km">
-        <div className="km-in">
-          <h1 className="km-h1">{t('homes-manage-title', { defaultValue: 'Your homes' })}</h1>
-          <p className="km-note">
-            <b>{t('homes-manage-signin', { defaultValue: 'Sign in to see your listings, saved homes and alerts.' })}</b>
-          </p>
-          <Link to="/login" search={{ callbackURL: '/homes/manage' }} className="km-new">
-            {t('homes-signin-cta', { defaultValue: 'Sign in' })}
-          </Link>
-        </div>
-      </div>
+      <CabinetGhost>
+        <p className="km-ghostline">
+          {t('homes-manage-signin-lede', { defaultValue: 'Every listing you post, home you save and alert you set hangs here on its own key.' })}
+        </p>
+        <p className="km-note">
+          <b>{t('homes-manage-signin', { defaultValue: 'Sign in to see your listings, saved homes and alerts.' })}</b>
+        </p>
+        <Link to="/login" search={{ callbackURL: '/homes/manage' }} className="km-new">
+          {t('homes-signin-cta', { defaultValue: 'Sign in' })}
+        </Link>
+      </CabinetGhost>
     );
   }
   return <KeyCabinet tab={tab} onTab={setTab} />;

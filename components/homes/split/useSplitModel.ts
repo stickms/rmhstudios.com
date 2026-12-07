@@ -6,11 +6,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { explainSplit, FEATURE_WEIGHTS, type RoomFeature } from '@/lib/homes/rent-split';
 import { serializeRentSplit, type RentSplitState, type RoomInput } from '@/lib/homes/rent-split-url';
+import { currentDocumentLocale, formatNumber } from '@/lib/core/format';
 
 export const FEATURES = Object.keys(FEATURE_WEIGHTS) as RoomFeature[];
 
 export const money = (cents: number) =>
-  new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cents / 100);
+  formatNumber(cents / 100, currentDocumentLocale(), { style: 'currency', currency: 'USD' });
 
 export function useSplitModel(initial: RentSplitState, onChange?: (state: RentSplitState) => void) {
   const { t } = useTranslation('f-ladder-homes');

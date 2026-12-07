@@ -267,6 +267,7 @@
   "homes-filters": "Filters",
   "homes-manage-loading": "Opening the cabinet…",
   "homes-manage-signin": "Sign in to see your listings, saved homes and alerts.",
+  "homes-manage-signin-lede": "Every listing you post, home you save and alert you set hangs here on its own key.",
   "homes-manage-title": "Your homes",
   "homes-near": "near {{place}}",
   "homes-new-listing": "New listing",

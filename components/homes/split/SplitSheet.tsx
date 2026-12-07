@@ -15,6 +15,7 @@ import { FEATURE_WEIGHTS, type RoomFeature } from '@/lib/homes/rent-split';
 import { layoutPlan, remainderRooms, type Box } from '@/lib/homes/plan';
 import { MAX_ROOMS, type RentSplitState } from '@/lib/homes/rent-split-url';
 import { FEATURES, money, useSplitModel } from './useSplitModel';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 
 const SHEET = 640;
 const BUILDING: Box = { x: 36, y: 36, w: 568, h: 468 };
@@ -119,12 +120,13 @@ function clip(name: string, room: number, w: number): string {
 export function SplitSheet({ initial, onChange }: { initial: RentSplitState; onChange?: (state: RentSplitState) => void }) {
   const m = useSplitModel(initial, onChange);
   const { t: tc } = useTranslation('c-homes');
+  const lf = useLocaleFormat();
   const { t } = m;
   const [active, setActive] = useState<number | null>(null);
   const [today, setToday] = useState('');
   useEffect(() => {
-    setToday(new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date()));
-  }, []);
+    setToday(lf.date(new Date(), { day: 'numeric', month: 'short', year: 'numeric' }));
+  }, [lf]);
 
   const points = m.details.map((d) => d.points);
   const pointsKey = points.join(',');
@@ -145,7 +147,7 @@ export function SplitSheet({ initial, onChange }: { initial: RentSplitState; onC
   const cells = (BUILDING.w * BUILDING.h) / (CELL * CELL);
   const perCell = m.valid ? money(Math.round(m.totalCents / cells)) : '';
   const sharedEach = m.details[0]?.sharedCents ?? 0;
-  const nf = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
+  const nf = { format: (n: number) => lf.number(n, { maximumFractionDigits: 1 }) };
   const ok = m.valid && m.sum === m.totalCents;
   const rtl = typeof document !== 'undefined' && document.documentElement.dir === 'rtl';
   void rtl;

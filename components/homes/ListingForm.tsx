@@ -20,6 +20,7 @@ import { LocationSearch, type HomesPlace } from './LocationSearch';
 import { ImageUploader } from './ImageUploader';
 import { Checkbox } from '@/components/ui/checkbox';
 import { YardSign, type Draft } from './submit/YardSign';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 
 type Step = 'what' | 'where' | 'photos' | 'review';
 const STEPS: readonly Step[] = ['what', 'where', 'photos', 'review'];
@@ -59,6 +60,7 @@ export function ListingForm({ listing, pending = false }: ListingFormProps) {
   const navigate = useNavigate();
   const { t } = useTranslation('listing-photo-alt');
   const { t: tc } = useTranslation('c-homes');
+  const lf = useLocaleFormat();
   const confirm = useConfirm();
   const refusalText = useRefusalText();
   const { data: session } = useSession();
@@ -260,7 +262,7 @@ export function ListingForm({ listing, pending = false }: ListingFormProps) {
 
       <button type="button" className="sg-strip" onClick={() => { setSignOpen(true); signDialog.current?.showModal(); }}>
         <span className="sg-strip-head">{listingType === 'RENT' ? tc('sg-for-rent', { defaultValue: 'FOR RENT' }) : tc('sg-for-sale', { defaultValue: 'FOR SALE' })}</span>
-        <span className="sg-strip-price" dir="ltr">{Number(price) > 0 ? `$${new Intl.NumberFormat('en-US').format(Number(price))}${listingType === 'RENT' ? tc('sg-per-mo', { defaultValue: '/MO' }) : ''}` : '$ — — —'}</span>
+        <span className="sg-strip-price" dir="ltr">{Number(price) > 0 ? `$${lf.number(Number(price))}${listingType === 'RENT' ? tc('sg-per-mo', { defaultValue: '/MO' }) : ''}` : '$ — — —'}</span>
         <span className="sg-strip-more">{tc('sg-strip-open', { defaultValue: 'See the sign' })}</span>
       </button>
       <dialog ref={signDialog} className="sg-dialog" onClose={() => setSignOpen(false)} aria-label={tc('sg-sign-label', { defaultValue: 'Your sign, as you type' })}>

@@ -86,3 +86,15 @@
   .km-slot { inline-size: 172px; }
   .km-handle { position: sticky; inset-block-end: 8px; background: #2a1d18; }
 }
+
+/* Signed out or still opening: the cabinet with bare hooks, and a manila card pinned over it that says what it holds. */
+.km-ghostwrap { position: relative; display: grid; }
+.km-ghostwrap > * { grid-area: 1 / 1; }
+.km-board-ghost { opacity: 0.55; pointer-events: none; }
+.km-board-ghost .km-plate { cursor: default; }
+.km-ghostcard { align-self: center; justify-self: center; display: grid; justify-items: start; gap: 12px; inline-size: min(440px, calc(100% - 28px)); padding: 26px 24px 22px; background: #e3cf9f; color: #1c1410; border: 2px solid #1c1410; box-shadow: 8px 8px 0 #1c1410; clip-path: polygon(0 14px, 14px 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%); }
+.km-ghostcard .km-note { color: #1c1410; font-size: 15px; }
+.km-ghostcard .km-note b { color: #1c1410; }
+.km-ghostline { margin: 0; font-family: var(--p-display); font-weight: 700; font-size: clamp(19px, 2.2vw, 24px); line-height: 1.25; text-wrap: balance; }
+.hm-p-manage .km-ghostcard a.km-new { background: #1c1410; color: #f4ede3; }
+.hm-p-manage .km-ghostcard a.km-new:hover { background: #3a2a24; }

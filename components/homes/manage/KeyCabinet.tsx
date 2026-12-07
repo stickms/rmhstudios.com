@@ -65,6 +65,48 @@ function EmptyHooks() {
   );
 }
 
+/**
+ * Signed out (or still opening): the same cabinet with its three rows of bare hooks, so the page shows what it is for.
+ * The board is a picture (`aria-hidden`); the heading, the line and the sign-in link carry the meaning.
+ */
+export function CabinetGhost({ children }: { children: ReactNode }) {
+  const { t: ts } = useTranslation('site');
+  const rows = [
+    ['listings', ts('homes-tab-listings', { defaultValue: 'My listings' })],
+    ['saved', ts('homes-tab-saved', { defaultValue: 'Saved' })],
+    ['alerts', ts('homes-tab-alerts', { defaultValue: 'Alerts' })],
+  ] as const;
+  return (
+    <div className="hm-page hm-p-manage km">
+      <div className="km-in">
+        <header className="km-head">
+          <h1 className="km-h1">{ts('homes-manage-title', { defaultValue: 'Your homes' })}</h1>
+        </header>
+        <div className="km-ghostwrap">
+          <div className="km-board km-board-ghost" aria-hidden="true">
+            {rows.map(([id, name]) => (
+              <div key={id} className={`km-row km-row-${id}`}>
+                <div className="km-plate">
+                  <span>{name}</span>
+                  <b>·</b>
+                </div>
+                <div className="km-rail">
+                  <div className="km-bar" />
+                  <ul className="km-slots">
+                    <EmptyHooks />
+                    <EmptyHooks />
+                  </ul>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="km-ghostcard">{children}</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function KeyCabinet({ tab, onTab }: { tab: ManageTab; onTab: (t: ManageTab) => void }) {
   const { t } = useTranslation('c-homes');
   const { t: ts } = useTranslation('site');
