@@ -1,5 +1,6 @@
-/* The profile header (docs/plans/2026-11-11-steel-design-implementation.md section 10, Profile): flat, on the page, with
-   no box. The person's history is the spine below it. */
+/* The profile header (docs/plans/2026-11-11-steel-design-implementation.md section 10, Profile). On the site tier it is
+   an Editions panel (components/shell/editions.css draws its fill, hairline and padding). The person's history is the
+   spine below it. */
 .profile-head {
   padding-block-end: 8px;
 }
@@ -31,6 +32,19 @@
   background: var(--profile-theme-gradient, none);
   opacity: 0.16;
   pointer-events: none;
+}
+/* Under Editions the header is a square panel. On a themed profile the panel is mixed from the theme's colours where a
+   plain one is mixed from the ink: the wash over the ground at the panel's own 6%, filling exactly the panel (no bleed
+   past the hairline, no corners the panel does not have). At 16% over the panel the muted words under it measured
+   3.4 to 3.9:1 in Day and 3.5 to 4.2:1 in Night (A1 is 4.5); at 6% over the ground the worst theme measures 4.77:1 in
+   Day and 5.63:1 in Night, the plain panel's own figures. */
+.site-shell .profile-themed .profile-head {
+  background: var(--site-bg);
+}
+.site-shell .profile-themed .profile-head::before {
+  inset: 0;
+  border-radius: 0;
+  opacity: 0.06;
 }
 /* Membership and tip goal: a heading and a line under a rule, not a card. */
 .profile-head__block {

@@ -238,7 +238,7 @@ export function CommunityColumn({
 
  return (
  <div className={arrival}>
- <header className="surface-chrome site-sticky-chrome flex items-center gap-3 px-4 py-3">
+ <header className="surface-chrome flex items-center gap-3 py-3">
  <Link
  to="/communities"
  className="text-site-text-muted hover:text-site-text"

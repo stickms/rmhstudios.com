@@ -28,11 +28,19 @@ vi.mock('@/components/feed/RMHarkCard', () => ({
 }));
 vi.mock('@/components/Providers', () => ({ useSession: () => ({ data: null, isPending: false }) }));
 vi.mock('@/components/ui/UserAvatar', () => ({ UserAvatar: () => null }));
+// The rail is portalled under "Explore" in the site's sidebar; here the portal is drawn in place, marked, so the test
+// can see what goes there.
+vi.mock('@/components/shell/sidebar-slot', () => ({
+  SidebarLocal: ({ children, section }: { children: unknown; section: string }) => (
+    <div data-sidebar-local={section}>{children as never}</div>
+  ),
+  SidebarLocalRoom: ({ rows }: { rows: number }) => <span data-room={rows} />,
+}));
 vi.mock('@/components/discovery/WhyTrending', () => ({ WhyTrending: () => null }));
 vi.mock('../explore-index.css', () => ({}));
 vi.mock('../explore-sections.css', () => ({}));
 
-import { ExploreSections } from '../ExploreSections';
+import { ExploreSections, ExploreSidebarIndex } from '../ExploreSections';
 import { layoutExploreIndex } from '@/lib/explore-index';
 import type { DiscoveryData } from '@/components/feed/ExploreRecommendations';
 import type { FeedItem } from '@/lib/feed-types';
@@ -60,7 +68,9 @@ describe('ExploreSections', () => {
   const html = renderToString(<ExploreSections model={model} discovery={discovery} />);
 
   it('gives each hub a section in the index order, named by its heading', () => {
-    const sections = [...html.matchAll(/<section id="([^"]+)" class="xs-section" data-hub="([^"]+)"[^>]*aria-labelledby="([^"]+)"/g)];
+    const sections = [
+      ...html.matchAll(/<section id="([^"]+)" class="xs-section" data-hub="([^"]+)"[^>]*aria-labelledby="([^"]+)"/g),
+    ];
     expect(sections.map((m) => m[2])).toEqual(['games', 'people', 'tags', 'posts']);
     for (const [, id, , label] of sections) {
       expect(label).toBe(`${id}-name`);
@@ -71,7 +81,9 @@ describe('ExploreSections', () => {
   it('hides the giant outlined title and the drawings from assistive tech', () => {
     expect(html.match(/<p class="xs-title" aria-hidden="true">/g)).toHaveLength(4);
     expect(html.match(/<div class="xs-window" aria-hidden="true"><svg class="xi-lines xs-still"/g)).toHaveLength(4);
-    expect(html).toContain('<div class="xs-stage" aria-hidden="true"><canvas class="xs-canvas" data-xw-canvas="sections"></canvas></div>');
+    expect(html).toContain(
+      '<div class="xs-stage" aria-hidden="true"><canvas class="xs-canvas" data-xw-canvas="sections"></canvas></div>',
+    );
   });
 
   it('frames each still on its hub at the sections’ zoom, the span across the window’s width', () => {
@@ -83,9 +95,13 @@ describe('ExploreSections', () => {
   });
 
   it('links the rail to the sections and every card to its thing, with no script', () => {
-    const at = html.indexOf('<div class="xs-rail" aria-hidden="true">');
+    // The rail goes to the sidebar, under "Explore", with its room reserved; it is not in the sections.
+    expect(html).not.toContain('xs-rail');
+    const index = renderToString(<ExploreSidebarIndex model={model} />);
+    expect(index).toContain(`<span data-room="${model.hubs.length}"></span>`);
+    const at = index.indexOf('<div data-sidebar-local="explore"><div class="xs-rail" aria-hidden="true">');
     expect(at).toBeGreaterThan(-1);
-    const rail = html.slice(at, html.indexOf('</ol>', at));
+    const rail = index.slice(at, index.indexOf('</ol>', at));
     // The pointer's copy of the index: out of the tab order (the hero's index is the keyboard's).
     expect(rail.match(/tabindex="-1"/g)).toHaveLength(4);
     expect([...rail.matchAll(/href="([^"]+)"/g)].map((m) => m[1])).toEqual([
@@ -94,11 +110,17 @@ describe('ExploreSections', () => {
       '#explore-tags',
       '#explore-posts',
     ]);
+    // Off the landing view (a search, another tab) its rows lead back to the sections.
+    expect(renderToString(<ExploreSidebarIndex model={model} sectionsHref="/explore" />)).toContain(
+      'href="/explore#explore-games"',
+    );
     expect(html).toContain('href="/altair"');
     expect(html).toContain('href="/u/ana"');
     expect(html).toContain('href="/tag/rust"');
     expect(html).toContain('data-feed-post="p1"');
-    expect(html).toMatch(/<a href="\/explore\?tab=people" class="xs-head__all" aria-describedby="explore-people-name">See all<\/a>/);
+    expect(html).toMatch(
+      /<a href="\/explore\?tab=people" class="xs-head__all" aria-describedby="explore-people-name">See all<\/a>/,
+    );
   });
 
   it('falls back to the hub’s own leaves when the discovery payload is missing', () => {

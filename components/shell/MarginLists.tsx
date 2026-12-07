@@ -62,7 +62,8 @@ export default function MarginLists() {
             {tags.map((entry) => (
               <li key={entry.tag}>
                 <Link to={`/tag/${entry.tag}` as string} className="site-margin__row">
-                  <span>#{entry.tag}</span>
+                  {/* Isolated: a tag keeps its own direction, "#photography" in Arabic chrome, not "photography#". */}
+                  <bdi>#{entry.tag}</bdi>
                   <span className="t-meta">{entry.count}</span>
                 </Link>
               </li>
