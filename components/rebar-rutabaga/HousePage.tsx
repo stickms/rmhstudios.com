@@ -83,7 +83,7 @@ function Bay({ className, children, trolley = true }: { className?: string; chil
   );
 }
 
-function Load({ img, children, n }: { img?: string; children: ReactNode; n?: number }) {
+function Load({ img, children, n, first }: { img?: string; children: ReactNode; n?: number; first?: boolean }) {
   return (
     <div className="rp-load" style={{ '--n': n ?? 0 } as CSSProperties}>
       <span className="rp-cable" aria-hidden="true" />
@@ -95,7 +95,7 @@ function Load({ img, children, n }: { img?: string; children: ReactNode; n?: num
             width={800}
             height={800}
             alt=""
-            loading="lazy"
+            loading={first ? 'eager' : 'lazy'}
             decoding="async"
             suppressHydrationWarning
           />
@@ -384,6 +384,20 @@ export function HousePage() {
                 </header>
               </Bay>
 
+              {dated.map(([year, text, img], i) => (
+                <Bay key={year} className={i === 0 ? 'rp-bay-date rp-bay-first' : 'rp-bay-date'}>
+                  <h2 className="rp-year">
+                    <bdi>{year}</bdi>
+                  </h2>
+                  <Load img={img} n={i} first={i === 0}>
+                    <p className="rp-tag">
+                      {t('house.loadNo', { defaultValue: 'Load {{n}} of {{total}}', n: i + 1, total: dated.length })}
+                    </p>
+                    <p className="rp-plate-body">{text}</p>
+                  </Load>
+                </Bay>
+              ))}
+
               <Bay className="rp-bay-aa">
                 <div className="rp-aa">
                   <div className="rp-aa-text">
@@ -479,20 +493,6 @@ export function HousePage() {
                   </div>
                 </div>
               </Bay>
-
-              {dated.map(([year, text, img], i) => (
-                <Bay key={year} className="rp-bay-date">
-                  <h2 className="rp-year">
-                    <bdi>{year}</bdi>
-                  </h2>
-                  <Load img={img} n={i}>
-                    <p className="rp-tag">
-                      {t('house.loadNo', { defaultValue: 'Load {{n}} of {{total}}', n: i + 1, total: dated.length })}
-                    </p>
-                    <p className="rp-plate-body">{text}</p>
-                  </Load>
-                </Bay>
-              ))}
 
               <Bay className="rp-bay-keptintro" trolley={false}>
                 <div className="rp-kept-head">

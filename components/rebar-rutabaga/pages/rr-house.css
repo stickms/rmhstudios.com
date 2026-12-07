@@ -389,7 +389,7 @@
 /* ── the ride: 900px and wider, motion allowed ─────────────────────────── */
 @media (min-width: 900px) and (prefers-reduced-motion: no-preference) {
   .rp-p-house {
-    --w-i: 62cqw;
+    --w-i: 46cqw;
     --w-a: calc(100cqw - 2 * var(--p-gutter));
     --w-d: 66cqw;
     --w-ki: 46cqw;
@@ -422,8 +422,8 @@
     padding-inline: var(--p-gutter);
     --o0: 0px;
     --o1: var(--w-i);
-    --o2: calc(var(--o1) + var(--w-a));
-    --o3: calc(var(--o2) + var(--w-d));
+    --o2: calc(var(--o1) + var(--w-d));
+    --o3: calc(var(--o2) + var(--w-a));
     --o4: calc(var(--o3) + var(--w-d));
     --o5: calc(var(--o4) + var(--w-d));
     --o6: calc(var(--o5) + var(--w-d));
@@ -515,6 +515,13 @@
     transform-origin: 50% 0;
     rotate: calc(var(--swing) * (1 + var(--n, 0) * 0.04));
     z-index: 1;
+  }
+  /* the first load hangs beside the intro, so the first screen already has text and a photograph */
+  .rp-bay-first .rp-load {
+    inset-inline-start: 6%;
+  }
+  .rp-bay-first .rp-trolley {
+    inset-inline-start: calc(6% + 190px);
   }
   .rp-bay-kept .rp-load {
     inset-inline-start: calc(70% - 190px);
