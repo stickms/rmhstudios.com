@@ -9,6 +9,7 @@ import { MareyChart } from './MareyChart';
 import { PollClosings } from '../PollClosings';
 import { WatchList } from '../WatchList';
 import { CalendarPanel } from '../CalendarPanel';
+import { EditionHead } from './EditionHead';
 
 export function CalendarPage() {
   const { t } = useTranslation('c-elections');
@@ -43,8 +44,8 @@ export function CalendarPage() {
   return (
     <div className="pg" data-page="calendar">
       <div className="pg__in">
+        <EditionHead page={t('site.nav.calendar', { defaultValue: 'Calendar' })} />
         <header className="cl-head">
-          <p className="cl-run">{t('polls.eyebrow', { defaultValue: 'Election night' })}</p>
           <h1>{t('polls.h1', { defaultValue: 'Poll closings' })}</h1>
           <p className="cl-lede">
             {t('polls.lede', {

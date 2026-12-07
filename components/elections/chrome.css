@@ -330,9 +330,11 @@
     14px/1.5 var(--el-sans);
 }
 .el-foot__in {
+  max-inline-size: 1240px;
+  margin-inline: auto;
   display: grid;
   gap: 14px;
-  padding: 22px clamp(12px, 2vw, 24px) 28px;
+  padding: 22px clamp(12px, 2vw, 28px) 28px;
 }
 .el-foot__data {
   max-inline-size: 90ch;

@@ -1,24 +1,13 @@
-/* /elections/newswire: a wire-service roll. A 66ch strip of copy paper with sprocket holes down both edges, on a dark
- * desk that carries only the alert controls. Set entirely in Inconsolata; no distressed type.
- * Contrast on the roll #e8e0c8: ink #1d1d1b 12.8, muted #5a5545 5.7, urgent red #a8001c 5.9.
- * Contrast on the desk #2b2a27: roll cream 10.9.
+/* /elections/newswire: the wire roll of the edition. A 66ch strip of sheet-white copy with a 1px ink keyline and small
+ * ink-outline sprocket holes down both edges, on newsprint. Datelines and tags in Space Mono caps, dispatch text in PT
+ * Serif. FLASH is ink on the yellow band plus the word; R red stays for party. The alert panel is a sheet card.
+ * Contrast on the roll: ink 17.0, muted 7.0.
  */
 [data-page='newswire'] {
-  --pg-bg: #2b2a27;
-  --pg-ink: #e8e0c8;
-  --pg-muted: #bdb69d;
-  --pg-accent: #e8e0c8;
-  --pg-d: #9db8ee;
-  --pg-r: #f1a39a;
-  --pg-rule: #5a5851;
-  --pg-line: #bdb69d;
-  --pg-display: 'Inconsolata', ui-monospace, 'SF Mono', Menlo, monospace;
-  --pg-mono: var(--pg-display);
-  --nw-roll: #e8e0c8;
-  --nw-ink: #1d1d1b;
-  --nw-muted: #5a5545;
-  --nw-red: #a8001c;
-  font-family: var(--pg-display);
+  --nw-roll: var(--el-sheet);
+  --nw-ink: var(--el-ink);
+  --nw-muted: var(--el-muted);
+  --nw-red: var(--el-r);
 }
 .nw {
   display: grid;
@@ -34,28 +23,29 @@
   position: sticky;
   inset-block-start: calc(var(--el-bar-h, 44px) + 20px);
   color: var(--pg-ink);
-  font: 400 15px/1.5 var(--pg-display);
-  /* the shared Tabs and Switch read the site tokens: give them the desk's cream */
-  --site-text: #e8e0c8;
-  --site-text-muted: #bdb69d;
-  --site-border: #8a8678;
-  --site-bg: #2b2a27;
-  --site-fg: #2b2a27;
+  font: 400 17px/1.55 var(--pg-read);
+  /* the shared Tabs and Switch read the site tokens: give them the sheet's ink */
+  --site-text: #16181b;
+  --site-text-muted: #55565a;
+  --site-border: #7a7b7f;
+  --site-bg: #fafaf7;
+  --site-fg: #16181b;
 }
 .nw-roll {
   --pg-bg: var(--nw-roll);
   --pg-ink: var(--nw-ink);
   --pg-muted: var(--nw-muted);
-  --pg-d: #1d3f86;
-  --pg-r: #a8001c;
-  --pg-rule: #b3ab90;
-  --pg-line: #1d1d1b;
+  --pg-d: var(--el-d);
+  --pg-r: var(--el-r);
+  --pg-rule: var(--el-ink);
+  --pg-line: var(--el-ink);
   position: relative;
+  border: 1px solid var(--nw-ink);
   max-inline-size: calc(68ch + 112px);
   padding: 36px 56px 48px;
   background: var(--nw-roll);
   color: var(--nw-ink);
-  font: 400 17px/1.55 var(--pg-display);
+  font: 400 var(--el-fs-body) / 1.55 var(--pg-read);
 }
 /* sprocket holes: the desk showing through, down both edges */
 .nw-roll::before,
@@ -64,7 +54,7 @@
   position: absolute;
   inset-block: 0;
   inline-size: 28px;
-  background: radial-gradient(circle at 14px 14px, #2b2a27 4.5px, transparent 5px) 0 0 / 28px 28px repeat-y;
+  background: radial-gradient(circle at 14px 14px, transparent 3.5px, var(--nw-ink) 4px 4.8px, transparent 5.2px) 0 0 / 28px 28px repeat-y;
   pointer-events: none;
 }
 .nw-roll::before {
@@ -85,16 +75,18 @@
   gap: 12px;
   flex-wrap: wrap;
   margin: 0;
-  font: 700 13px/1.4 var(--pg-display);
+  font: 700 13px/1.4 var(--pg-mono);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 .nw-dateline span:last-child {
-  color: var(--nw-red);
+  padding-inline: 4px;
+  background: var(--el-mark);
+  color: var(--el-ink);
 }
 [data-page='newswire'] .nw-roll h1 {
-  font: 800 clamp(44px, 7vw, 72px) / 0.95 var(--pg-display);
-  letter-spacing: -0.02em;
+  font: 900 clamp(44px, 7vw, 72px) / 0.95 var(--pg-display);
+  letter-spacing: -0.01em;
   text-transform: uppercase;
 }
 .nw-lede {
@@ -116,7 +108,7 @@
   text-transform: uppercase;
 }
 .nw-sec h2 span {
-  font: 700 12px/1 var(--pg-display);
+  font: 700 12px/1 var(--pg-mono);
   letter-spacing: 0.1em;
   padding: 3px 6px;
   background: var(--nw-ink);
@@ -124,7 +116,7 @@
 }
 .nw-from {
   margin: 0 0 14px;
-  font: 400 13px/1.5 var(--pg-display);
+  font: 400 13px/1.5 var(--pg-mono);
   color: var(--nw-muted);
 }
 .nw-empty {
@@ -134,7 +126,7 @@
 .nw-end {
   margin: 28px 0 0;
   text-align: center;
-  font: 700 14px var(--pg-display);
+  font: 700 14px var(--pg-mono);
   letter-spacing: 0.3em;
 }
 
@@ -152,7 +144,7 @@
   border-block-end: 1px solid var(--pg-rule);
 }
 .nw-take__time {
-  font: 700 14px/1.55 var(--pg-display);
+  font: 700 14px/1.55 var(--pg-mono);
   font-variant-numeric: tabular-nums;
   color: var(--nw-muted);
 }
@@ -160,15 +152,15 @@
   margin: 0;
 }
 .nw-tag {
-  font: 800 13px/1 var(--pg-display);
+  font: 700 13px/1 var(--pg-mono);
   letter-spacing: 0.06em;
   padding: 1px 5px;
   border: 1.5px solid var(--nw-ink);
 }
 .nw-take[data-tag='flash'] .nw-tag {
-  background: var(--nw-red);
-  border-color: var(--nw-red);
-  color: #fff;
+  background: var(--el-mark);
+  border-color: var(--nw-ink);
+  color: var(--el-ink);
 }
 .nw-take[data-tag='bulletin'] .nw-tag {
   background: var(--nw-ink);
@@ -211,7 +203,7 @@
 }
 .nw-roll .el-desk__prose {
   margin: 0;
-  font: 400 17px/1.55 var(--pg-display);
+  font: 400 17px/1.55 var(--pg-read);
 }
 .nw-roll .el-desk__list li {
   padding-block: 8px;
@@ -225,16 +217,16 @@
   text-decoration: underline;
 }
 .nw-roll .el-desk__list li span[style] {
-  font: 400 14px/1.5 var(--pg-display) !important;
+  font: 400 14px/1.5 var(--pg-read) !important;
   color: var(--nw-muted);
 }
 .el-root .nw-roll .el-eyebrow {
-  font: 700 12px/1.4 var(--pg-display);
+  font: 700 12px/1.4 var(--pg-mono);
   letter-spacing: 0.06em;
   color: var(--nw-muted);
 }
 .el-root .nw-roll .el-chip {
-  font: 800 12px/1.4 var(--pg-display);
+  font: 700 12px/1.4 var(--pg-mono);
   border: 1.5px solid var(--nw-ink);
   color: var(--nw-ink);
 }
@@ -248,15 +240,15 @@
   text-transform: uppercase;
 }
 .el-root .nw-roll .el-input {
-  font: 400 16px var(--pg-display);
+  font: 400 16px var(--pg-mono);
   min-block-size: 44px;
   border: 1.5px solid var(--nw-ink);
   padding-inline: 8px;
-  background: #f4efde;
+  background: var(--el-sheet);
 }
 .el-root .nw-roll .el-btn {
   border-width: 1.5px;
-  font: 700 14px var(--pg-display);
+  font: 700 14px var(--pg-mono);
 }
 .el-root .nw-roll .el-btn--pink {
   background: var(--nw-ink);
@@ -282,9 +274,8 @@
   display: grid;
   gap: 20px;
   padding: 18px 18px 20px;
-  border: 2px solid var(--pg-line);
-  background: #232220;
-  box-shadow: 6px 6px 0 #1a1917;
+  border: 1px solid var(--pg-ink);
+  background: var(--el-sheet);
 }
 .nw-panel__head {
   display: flex;
@@ -306,12 +297,12 @@
   block-size: 36px;
   border: 2px solid var(--pg-ink);
   border-block-end-width: 5px;
-  background: #3a3934;
+  background: var(--el-paper);
   color: var(--pg-ink);
 }
 .nw-panel__note {
   margin: 0;
-  font: 400 14px/1.5 var(--pg-display);
+  font: 400 14px/1.5 var(--pg-mono);
   color: var(--pg-ink);
   max-inline-size: 42ch;
 }
@@ -320,7 +311,7 @@
   gap: 8px;
 }
 .nw-lab {
-  font: 700 13px/1.3 var(--pg-display);
+  font: 700 13px/1.3 var(--pg-mono);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--pg-muted);
@@ -331,8 +322,8 @@
 }
 /* the shared Switch, drawn as a keyed toggle: a ringed track, a cream block that slides across */
 .nw-panel [data-slot='switch'] {
-  block-size: 26px;
-  inline-size: 48px;
+  block-size: 44px;
+  inline-size: 76px;
   border: 2px solid var(--pg-ink);
   background: transparent;
 }
@@ -340,20 +331,20 @@
   background: var(--pg-ink);
 }
 .nw-panel [data-slot='switch'] [data-chrome='pill'] {
-  inset-block-start: 2px;
-  inset-inline-start: 2px;
-  inline-size: 18px;
-  block-size: 18px;
+  inset-block-start: 3px;
+  inset-inline-start: 3px;
+  inline-size: 34px;
+  block-size: 34px;
   border-radius: 0;
   background: var(--pg-ink);
   translate: 0 0;
 }
 .nw-panel [data-slot='switch'][aria-checked='true'] [data-chrome='pill'] {
-  background: #2b2a27;
-  translate: 22px 0;
+  background: var(--el-paper);
+  translate: 32px 0;
 }
 [dir='rtl'] .nw-panel [data-slot='switch'][aria-checked='true'] [data-chrome='pill'] {
-  translate: -22px 0;
+  translate: -32px 0;
 }
 .nw-key {
   all: unset;
@@ -367,8 +358,8 @@
   border: 2px solid var(--pg-ink);
   border-block-end-width: 5px;
   background: var(--pg-ink);
-  color: #2b2a27;
-  font: 700 14px/1 var(--pg-display);
+  color: var(--el-paper);
+  font: 700 14px/1 var(--pg-mono);
   letter-spacing: 0.04em;
   cursor: pointer;
 }
@@ -382,13 +373,13 @@
   inline-size: 100%;
   padding-inline: 10px;
   border: 2px solid var(--pg-line);
-  background: #2b2a27;
+  background: var(--el-ink);
   color: var(--pg-ink);
   font: 400 15px/1.2 var(--pg-display);
 }
 .nw-select option {
-  color: #1d1d1b;
-  background: #f4efde;
+  color: var(--el-ink);
+  background: var(--el-sheet);
 }
 .nw-chips {
   display: flex;
@@ -409,12 +400,12 @@
   justify-content: center;
   padding-inline: 12px;
   border: 2px solid var(--pg-ink);
-  font: 700 14px/1 var(--pg-display);
+  font: 700 14px/1 var(--pg-mono);
   cursor: pointer;
 }
 .nw-chip:hover {
   background: var(--pg-ink);
-  color: #2b2a27;
+  color: var(--el-paper);
 }
 .nw-switches {
   display: grid;
@@ -462,7 +453,7 @@
   .nw-roll::after {
     inline-size: 20px;
     background-size: 20px 28px;
-    background-image: radial-gradient(circle at 10px 14px, #2b2a27 3.5px, transparent 4px);
+    background-image: radial-gradient(circle at 10px 14px, transparent 2.6px, var(--nw-ink) 3px 3.8px, transparent 4.2px);
   }
   .nw-take {
     grid-template-columns: minmax(0, 1fr) 24px;

@@ -145,7 +145,7 @@ const OfficeGroup = memo(function OfficeGroup({
       <header>
         <h3>{OFFICE_NAME[office]}</h3>
         <p className="ov-grp__n">
-          <b>{called.length}</b>
+          <b className={called.length ? 'ov-hl' : undefined}>{called.length}</b>
           <span>/{total}</span>
         </p>
         <p className="ov-grp__split" aria-hidden={called.length === 0}>

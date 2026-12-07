@@ -10,6 +10,7 @@ import { useElectionsLive } from './context';
 import { Skel } from './Skel';
 import { StateMap } from '../StateMap';
 import { StateBallot } from '../StateBallot';
+import { EditionHead } from './EditionHead';
 
 export function MapPage() {
   const { t } = useTranslation('c-elections');
@@ -28,8 +29,8 @@ export function MapPage() {
   return (
     <div className="pg" data-page="map">
       <div className="pg__in">
+        <EditionHead page={t('site.nav.map', { defaultValue: 'Map' })} />
         <header className="mp-head">
-          <p className="mp-run">{t('map.plate', { defaultValue: 'Plate 2. The fifty tiles' })}</p>
           <h1>{t('map.h1', { defaultValue: 'Fifty equal tiles' })}</h1>
           <p className="mp-lede">
             {t('map.lede', { defaultValue: 'Equal tiles, equal weight. Tap a state for every race on its ballot.' })}

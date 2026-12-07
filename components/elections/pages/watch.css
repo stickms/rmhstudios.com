@@ -1,23 +1,22 @@
-/* /elections/watch: a control-room monitor wall. Navy ground, black monitors, a white lower-third bar on every monitor
- * and one orange tally: solid square plus ON AIR on the monitor that is live, hollow square plus STBY on the rest.
- * Full-bleed below the bar. Oswald caps for lower thirds, Space Mono for the clock.
- * Contrast on the ground #1a2140: text #f4f6fb 14.5, muted #aab3d6 7.6, tally #ff7a2e 6.1. Lower third #1a2140 on #f4f6fb 14.5.
+/* /elections/watch: the monitor wall, the newsroom screen. The bar's ink as ground (so the page reads as the bar
+ * extended), near-black monitors, a newsprint lower-third bar on every monitor and one yellow tally: a solid square
+ * plus ON AIR on the monitor that is live, a hollow square plus STBY on the rest. Franklin 700 caps for lower thirds,
+ * Space Mono for the clock and the slate. Contrast on #16181b: text #ebebe6 14.9, muted #a9adb0 7.9, yellow 10.8.
  */
 [data-page='watch'] {
-  --pg-bg: #1a2140;
-  --pg-ink: #f4f6fb;
-  --pg-muted: #aab3d6;
-  --pg-accent: #ff7a2e;
-  --pg-d: #9db8ee;
-  --pg-r: #f1a39a;
-  --pg-rule: #3a4570;
-  --pg-line: #aab3d6;
-  --pg-display: 'Oswald', 'Arial Narrow', 'Helvetica Neue', sans-serif;
-  --wt-black: #0b0e1a;
-  --wt-tally: #ff7a2e;
+  --pg-bg: #16181b;
+  --pg-ink: #ebebe6;
+  --pg-muted: #a9adb0; /* 7.9:1 on ink */
+  --pg-accent: var(--el-mark);
+  --pg-d: #8fb4ff;
+  --pg-r: #ff8a7a;
+  --pg-rule: #3a4148;
+  --pg-line: #8d969c;
+  --wt-black: #0d0f11;
+  --wt-tally: var(--el-mark);
   /* the chat log paints with the older tokens inline; give it the wall's colours */
-  --el-paper-2: #0f1330;
-  --el-ink: #aab3d6;
+  --el-paper-2: #0d0f11;
+  --el-ink: #a9adb0;
 }
 .el-root [data-page='watch'] h1,
 .el-root [data-page='watch'] h2 {
@@ -25,6 +24,12 @@
 }
 .wt-page {
   padding-block-end: 56px;
+}
+.wt-ed {
+  padding: 16px clamp(12px, 2vw, 24px) 0;
+}
+.wt-ed .pg-ed {
+  margin-block-end: 12px;
 }
 .wt-bar {
   display: flex;
@@ -38,8 +43,8 @@
 }
 .wt-slate-title {
   margin: 0;
-  font: 600 12px/1.4 var(--pg-display);
-  letter-spacing: 0.18em;
+  font: 400 12px/1.4 var(--pg-mono);
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--pg-muted);
 }
@@ -83,7 +88,7 @@
 .wt-mon {
   display: grid;
   background: var(--wt-black);
-  border: 2px solid #2b355e;
+  border: 2px solid #3a4148;
   min-inline-size: 0;
 }
 .wt-screen {
@@ -233,7 +238,7 @@
   color: var(--wt-tally);
 }
 .wt-cue:hover {
-  background: #151b33;
+  background: #1f2326;
 }
 .wt-cue:focus-visible,
 .wt-add input:focus-visible,
@@ -265,7 +270,7 @@
   min-block-size: 44px;
   min-inline-size: 0;
   padding: 0 8px;
-  background: #141a33;
+  background: #1f2326;
   border: 1px solid var(--pg-line);
   color: var(--pg-ink);
   font: 400 15px var(--pg-body);
@@ -278,7 +283,7 @@
   min-block-size: 44px;
   background: var(--wt-tally);
   border: 0;
-  color: #10131f;
+  color: #16181b;
   font: 600 16px/1 var(--pg-display);
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -291,7 +296,7 @@
 .wt-add p {
   margin: 0;
   font-size: 13px;
-  color: #ffb089;
+  color: #ff8a7a;
 }
 .wt-together {
   margin: 0;
@@ -337,14 +342,14 @@
 .el-root [data-page='watch'] .el-input {
   min-block-size: 44px;
   padding-inline: 8px;
-  background: #141a33;
+  background: #1f2326;
   border: 1px solid var(--pg-line);
   color: var(--pg-ink);
 }
 .el-root [data-page='watch'] .el-btn--pink {
   background: var(--wt-tally);
   border-color: var(--wt-tally);
-  color: #10131f;
+  color: #16181b;
 }
 .el-root [data-page='watch'] .el-btn {
   min-block-size: 44px;

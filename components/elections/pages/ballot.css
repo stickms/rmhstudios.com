@@ -1,21 +1,10 @@
-/* /elections/ballot: an optical-scan ballot. Pale desk ground, a letter-style sheet with timing marks down both margins,
- * contests as ruled boxes, dropout red for rules and stamps. Libre Franklin 900 caps for contest heads, Inconsolata for
- * the typed entries.
- * Contrast on the sheet #fbf9f1: ink #1a1a1a 16.5, muted #555 7.1, dropout red #b3261e 6.2. Desk #e4e1d6 carries no text.
+/* /elections/ballot: an optical-scan ballot printed in the edition. A sheet-white form on newsprint with timing marks
+ * down both margins, contests as ruled boxes, dropout red (the site R) for rules and stamps. Franklin 900 caps for
+ * contest heads, Space Mono for the typed entries. Contrast on the sheet: ink 17.0, muted 7.0, R 6.3.
  */
 [data-page='ballot'] {
-  --pg-bg: #e4e1d6;
-  --pg-sheet: #fbf9f1;
-  --pg-ink: #1a1a1a;
-  --pg-muted: #555555;
-  --pg-red: #b3261e;
-  --pg-accent: #b3261e;
-  --pg-d: #1d4e9e;
-  --pg-r: #b3261e;
-  --pg-rule: #b9b5a6;
-  --pg-line: #1a1a1a;
-  --pg-display: 'Libre Franklin', 'Helvetica Neue', Arial, sans-serif;
-  --pg-type: 'Inconsolata', ui-monospace, 'SF Mono', Menlo, monospace;
+  --pg-red: var(--el-r);
+  --pg-type: var(--el-mono);
   --bo-mark: 12px;
 }
 [data-page='ballot'] .pg__in {
@@ -27,8 +16,7 @@
   background: var(--pg-sheet);
   color: var(--pg-ink);
   padding: 40px 56px 56px;
-  box-shadow: 0 1px 0 #cfcbbc;
-  border: 1px solid #cfcbbc;
+  border: 1px solid var(--pg-ink);
 }
 /* timing marks: the column of black rectangles the scanner reads, down both margins */
 .bo-sheet::before,
@@ -69,7 +57,7 @@
 .bo-instr {
   margin: 0;
   max-inline-size: 66ch;
-  font: 400 16px/1.5 var(--pg-type);
+  font: 400 14px/1.5 var(--pg-type);
 }
 
 /* reading a measure: a worked sample on the left, three notes with hairline leaders on the right */
@@ -115,12 +103,12 @@
 }
 .bo-sample b,
 .bo-answers b {
-  font: 700 17px/1.2 var(--pg-type);
+  font: 700 15px/1.2 var(--pg-type);
   text-transform: uppercase;
   letter-spacing: 0.02em;
 }
 .bo-num {
-  font: 700 17px/1 var(--pg-type);
+  font: 700 15px/1 var(--pg-type);
   font-variant-numeric: tabular-nums;
   text-align: end;
 }
@@ -173,7 +161,7 @@
 }
 .bo-notes p {
   margin: 4px 0 0;
-  font: 400 15px/1.5 var(--pg-type);
+  font: 400 13px/1.5 var(--pg-type);
   max-inline-size: 58ch;
 }
 
@@ -221,7 +209,7 @@
   justify-content: flex-start;
 }
 .bo-cols .el-stat__n {
-  font: 700 22px/1.1 var(--pg-type) !important;
+  font: 700 20px/1.1 var(--pg-type) !important;
 }
 .bo-cols .el-stat__l {
   font: 400 12px/1.3 var(--pg-type);
@@ -234,7 +222,7 @@
   border: 1px solid var(--pg-ink);
   padding-inline: 8px;
   min-block-size: 44px !important;
-  background: #fff;
+  background: var(--pg-sheet);
 }
 .bo-cols .el-measure__grid {
   gap: 20px;
@@ -268,7 +256,7 @@
 }
 .bo-contest__sum {
   margin: 8px 0 10px;
-  font: 400 15px/1.45 var(--pg-type);
+  font: 400 13px/1.45 var(--pg-type);
   display: -webkit-box;
   -webkit-line-clamp: 4;
   line-clamp: 4;
@@ -336,7 +324,7 @@
   padding: 2px 10px;
   border: 2px solid var(--pg-red);
   color: var(--pg-red);
-  background: rgba(251, 249, 241, 0.9);
+  background: var(--pg-sheet);
   font: 900 14px/1.3 var(--pg-display);
   letter-spacing: 0.1em;
   text-transform: uppercase;

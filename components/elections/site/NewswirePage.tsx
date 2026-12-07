@@ -11,6 +11,7 @@ import { NewsWire } from '../NewsWire';
 import { NightTimeline, eventTag } from '../NightTimeline';
 import { AlertsPanel } from '../AlertsPanel';
 import { HOST_NAME } from '../BriefingPortrait';
+import { EditionHead } from './EditionHead';
 
 export function NewswirePage() {
   const { t } = useTranslation('c-elections');
@@ -20,6 +21,7 @@ export function NewswirePage() {
   return (
     <div className="pg" data-page="newswire">
       <div className="pg__in">
+        <EditionHead page={t('site.nav.newswire', { defaultValue: 'Newswire' })} />
         <div className="nw">
           <article className="nw-roll">
             <header className="nw-head">

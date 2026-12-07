@@ -16,6 +16,7 @@ import { MarketsPanel } from '../MarketsPanel';
 import { ShareBar } from '../ShareBar';
 import { HOST_NAME } from '../BriefingPortrait';
 import { GRID_COLS, TILE_POS } from '@/lib/elections/tilegrid';
+import { EditionHead } from './EditionHead';
 
 /**
  * The painter before there is anything to paint: the fifty tiles outlined and unpainted (not interactive, hidden from
@@ -54,10 +55,8 @@ export function ForecastPage() {
   return (
     <div className="pg" data-page="forecast">
       <div className="pg__in">
+        <EditionHead page={t('site.nav.forecast', { defaultValue: 'Forecast' })} />
         <header className="fc-head">
-          <p className="fc-kick">
-            {cycle.title} · {shared ? t('forecast.sharedKick', { defaultValue: 'A shared map' }) : t('predict.eyebrow', { defaultValue: 'Call it' })}
-          </p>
           <h1>{shared ? t('forecast.their', { defaultValue: 'Their call' }) : t('forecast.callit', { defaultValue: 'Call it' })}</h1>
           <p className="fc-lede">
             {shared
@@ -66,18 +65,6 @@ export function ForecastPage() {
                 })
               : t('predict.lede', { defaultValue: 'Make your calls, share the link, get graded as races are called.' })}
           </p>
-          <figure className="fc-host">
-            <img src="/elections/briefer-3.webp" alt="" width={406} height={571} decoding="async" suppressHydrationWarning />
-            <figcaption>
-              <b>{HOST_NAME}</b>
-              <span>{t('portrait.role', { defaultValue: 'Briefing Room host' })}</span>
-              <span>
-                {t('portrait.generated', {
-                  defaultValue: 'Named with his agreement. The summaries on this site are generated automatically from the live numbers.',
-                })}
-              </span>
-            </figcaption>
-          </figure>
         </header>
 
         <GeneralGate>
@@ -113,6 +100,18 @@ export function ForecastPage() {
               <p>{t('markets.lede', { defaultValue: 'Back your call with coins. Odds move with every trade.' })}</p>
             </header>
             <MarketsPanel cycle={param} />
+              <figure className="fc-host">
+                <img src="/elections/briefer-3.webp" alt="" width={406} height={571} decoding="async" suppressHydrationWarning />
+                <figcaption>
+                  <b>{HOST_NAME}</b>
+                  <span>{t('portrait.role', { defaultValue: 'Briefing Room host' })}</span>
+                  <span>
+                    {t('portrait.generated', {
+                      defaultValue: 'Named with his agreement. The summaries on this site are generated automatically from the live numbers.',
+                    })}
+                  </span>
+                </figcaption>
+              </figure>
           </section>
         </GeneralGate>
       </div>

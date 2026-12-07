@@ -8,6 +8,7 @@ import { useElectionsLive } from './context';
 import { BallotMeasures } from '../BallotMeasures';
 import { OtherOffices } from '../OtherOffices';
 import { Oval } from '../BallotOval';
+import { EditionHead } from './EditionHead';
 
 export function BallotPage() {
   const { t } = useTranslation('c-elections');
@@ -39,6 +40,7 @@ export function BallotPage() {
   return (
     <div className="pg" data-page="ballot">
       <div className="pg__in">
+        <EditionHead page={t('site.nav.ballot', { defaultValue: 'Ballot' })} />
         <div className="bo-sheet">
           <header className="bo-head">
             <p className="bo-kicker">

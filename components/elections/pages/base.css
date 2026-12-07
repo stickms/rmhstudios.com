@@ -117,10 +117,11 @@
   padding: 2px 8px;
   font-size: 12px;
 }
-@media (pointer: coarse) {
+@media (pointer: coarse), (max-width: 600px) {
   .el-root .pg .el-btn,
   .el-root .pg .el-linkbtn {
     min-block-size: 44px;
+    min-inline-size: 44px;
   }
 }
 .el-root .pg .el-linkbtn {
@@ -378,7 +379,7 @@
   padding-inline: 6px;
   margin-inline-start: -6px;
   background: var(--el-mark);
-  color: var(--el-ink);
+  color: #16181b;
 }
 .pg-title {
   font: 900 var(--el-fs-display, 80px) / 0.92 var(--pg-display);
@@ -393,7 +394,7 @@
 .pg-hl {
   padding-inline: 0.2em;
   background: var(--el-mark);
-  color: var(--el-ink);
+  color: #16181b;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 }

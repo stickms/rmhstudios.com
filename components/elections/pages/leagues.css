@@ -1,41 +1,19 @@
-/* /elections/leagues: a football programme's league-table page and a pools coupon. Programme-cream paper, bottle-green
- * ink, one club red. Podkova slab for the headings, the table's head and the position numerals.
- * Contrast on the paper #efe9d6: ink #10281c 12.0, muted #46564b 6.4, red #9c1c1c 6.0. Cream on ink 12.0.
+/* /elections/leagues: the match programme and the pools coupon, printed in the edition. Newsprint, sheet-white table and
+ * coupon, ink rules, Franklin 800 headings (caps for the programme head and coupon header), Space Mono figures. The
+ * user's own row takes the highlighter band; form marks are ink. R is the only red.
  */
 [data-page='leagues'] {
-  --pg-bg: #efe9d6;
-  --pg-ink: #10281c;
-  --pg-muted: #46564b;
-  --pg-red: #9c1c1c;
-  --pg-accent: #9c1c1c;
-  --pg-d: #1d4e9e;
-  --pg-r: #9c1c1c;
-  --pg-rule: #b8b39d;
-  --pg-line: #10281c;
-  --pg-display: 'Podkova', Rockwell, Georgia, serif;
+  --pg-red: var(--el-ink); /* the programme's rules are ink; R stays the only red */
+  --pg-sheet: var(--el-sheet);
 }
 .lg-cover {
-  border-block-start: 10px solid var(--pg-ink);
-  padding-block-start: 10px;
   margin-block-end: 36px;
   display: grid;
   gap: 14px;
 }
-.lg-run {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  margin: 0;
-  padding-block-end: 8px;
-  border-block-end: 2px solid var(--pg-red);
-  font: 700 13px/1.3 var(--pg-display);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--pg-red);
-}
 [data-page='leagues'] h1 {
-  font: 800 clamp(44px, 7.4vw, 104px) / 0.94 var(--pg-display);
-  letter-spacing: -0.015em;
+  font: 900 var(--el-fs-display) / 0.92 var(--pg-display);
+  letter-spacing: -0.01em;
 }
 .lg-lede {
   margin: 0;
@@ -230,7 +208,7 @@
 .lg-btn--solid {
   background: var(--pg-red);
   border-color: var(--pg-red);
-  color: #fff;
+  color: var(--pg-sheet);
 }
 .lg-btn--solid:hover:not(:disabled) {
   background: var(--pg-ink);
@@ -331,7 +309,7 @@
   margin-block-start: 16px;
   border: 3px solid var(--pg-red);
   padding: 20px clamp(14px, 2.4vw, 32px) 28px;
-  background: #f6f1e1;
+  background: var(--pg-sheet);
   position: relative;
 }
 .lg-coupon > header {
@@ -404,7 +382,7 @@
 .lg-coupon__boxes i[data-x] {
   font: 800 20px/1 var(--pg-display);
   color: var(--pg-ink);
-  background: #fff;
+  background: var(--pg-sheet);
   border-color: var(--pg-ink);
 }
 
@@ -413,7 +391,7 @@
   position: relative;
   padding: 18px clamp(14px, 2vw, 24px) 20px;
   border: 3px solid var(--pg-red);
-  background: #f6f1e1;
+  background: var(--pg-sheet);
   display: grid;
   gap: 12px;
 }
@@ -464,7 +442,7 @@
   inline-size: 32px;
   block-size: 32px;
   border: 2px solid var(--pg-red);
-  background: #fff;
+  background: var(--pg-sheet);
 }
 .lg-mq__box b {
   font: 600 11px/1 var(--pg-mono);
@@ -475,7 +453,7 @@
   inset: 0;
   display: grid;
   place-items: center;
-  background: #fff;
+  background: var(--pg-sheet);
   font: normal 800 30px/1 var(--pg-display);
   color: var(--pg-ink);
 }
@@ -499,7 +477,7 @@
   min-block-size: 48px;
   padding-inline: 16px;
   background: var(--pg-red);
-  color: #fff;
+  color: var(--pg-sheet);
   font: 700 15px/1.2 var(--pg-body);
   text-decoration: none;
 }
@@ -593,9 +571,14 @@
 
 /* a solid link-button keeps its own label colour against the site-wide link colour */
 .el-root a.lg-btn--solid {
-  color: #fff;
+  color: var(--pg-sheet);
   text-decoration: none;
 }
 .el-root a.lg-btn--solid:hover {
   color: var(--pg-bg);
+}
+
+.lg-table tr[data-me] > * {
+  background: var(--el-mark);
+  color: var(--el-ink);
 }

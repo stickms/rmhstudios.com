@@ -190,7 +190,7 @@ export function LeaguePanel({ year, initialCode, races }: { year: number; initia
               </thead>
               <tbody>
                 {board.map((s) => (
-                  <tr key={s.userId}>
+                  <tr key={s.userId} data-me={session?.user?.id === s.userId ? '' : undefined}>
                     <td className="lg-pos">{s.rank}</td>
                     <th scope="row" className="lg-who">
                       {s.name ?? s.handle ?? t('league.anon', { defaultValue: 'Player' })}

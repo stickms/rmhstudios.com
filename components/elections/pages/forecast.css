@@ -1,33 +1,32 @@
-/* /elections/forecast: a campaign poster you paint. One flat yellow ground, black ink geometry, Alfa Slab One for the
- * title and the numerals. The map is a field of pin-back buttons (outer rim ring, inner face at 0.78 of the diameter, as on
- * the lithographed buttons it looks at); the tally and the markets sit on cream paper.
- * Contrast on the ground #f4c430: ink #14120b 11.4, D #12307a 7.4, R #8f1a12 5.5, muted #4a3f10 6.3.
- * Contrast on paper #fbf7ea: ink 17.5, D 11.4, R 8.5. Button faces: paper on D 11.4, paper on R 8.5, ink on paper 17.5.
+/* /elections/forecast: the edition's one poster. A single printed yellow block (#f5c400) bounded by a 1px ink keyline,
+ * not full-bleed: the title and the field of pin-back buttons you paint. Everything outside the block is newsprint and
+ * sheet white. Inside the block ink on yellow is 10.8:1, so D is deepened to #12307a (7.4) and R to #8f1a12 (5.5), each
+ * with its letter and rim pattern. The pin-back proportions (rim ring, face at 0.78) come from the lithographed buttons.
  */
 [data-page='forecast'] {
-  --pg-bg: #f4c430;
-  --pg-paper: #fbf7ea;
-  --pg-ink: #14120b;
-  --pg-muted: #4a3f10;
+  --pg-paper: var(--el-sheet);
+}
+/* the yellow block: the header and the painter are one printed piece */
+.fc-head,
+.fc-poster {
+  --pg-bg: var(--el-mark);
   --pg-d: #12307a;
   --pg-r: #8f1a12;
-  --pg-accent: #14120b;
-  --pg-rule: #14120b;
-  --pg-line: #14120b;
-  --pg-display: 'Alfa Slab One', 'Rockwell', Georgia, serif;
-}
-[data-page='forecast'] .pg__in {
-  max-inline-size: 1360px;
+  --pg-muted: var(--el-ink);
+  background: var(--el-mark);
+  border-inline: 1px solid var(--pg-ink);
+  padding-inline: clamp(16px, 3vw, 40px);
 }
 .fc-head {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: 'kick host' 'title host' 'lede host';
-  grid-template-rows: auto auto 1fr;
-  align-items: start;
-  column-gap: 32px;
-  margin-block-end: 36px;
+  gap: 0;
+  padding-block: 28px 4px;
+  border-block-start: 1px solid var(--pg-ink);
+}
+.fc-poster {
+  padding-block: 24px 36px;
+  border-block-end: 1px solid var(--pg-ink);
 }
 .fc-head .fc-kick {
   grid-area: kick;
@@ -37,41 +36,38 @@
   text-transform: uppercase;
 }
 [data-page='forecast'] h1 {
-  grid-area: title;
-  font: 400 clamp(64px, 13vw, 190px) / 0.88 var(--pg-display);
-  letter-spacing: -0.01em;
+  font: 900 clamp(72px, 14vw, 200px) / 0.86 var(--pg-display);
+  letter-spacing: -0.02em;
   text-transform: uppercase;
   text-wrap: balance;
 }
 .fc-lede {
-  grid-area: lede;
   margin: 20px 0 0;
   max-inline-size: 36ch;
   font: 500 clamp(17px, 1.5vw, 20px) / 1.4 var(--pg-body);
 }
 .fc-host {
   grid-area: host;
-  align-self: end;
-  position: relative;
+  align-self: start;
   margin: 0;
-  inline-size: clamp(150px, 20vw, 260px);
 }
 .fc-host img {
   display: block;
   inline-size: 100%;
   block-size: auto;
-  filter: grayscale(1) contrast(1.05);
+  border: 1px solid var(--pg-ink);
+  filter: grayscale(1);
+  mix-blend-mode: multiply;
 }
 .fc-host figcaption {
   display: grid;
   gap: 2px;
-  padding: 8px 10px;
-  background: var(--pg-ink);
-  color: var(--pg-bg);
-  font: 400 12px/1.35 var(--pg-body);
+  padding: 8px 0 0;
+  color: var(--pg-ink);
+  font: 400 12px/1.4 var(--pg-mono);
 }
 .fc-host figcaption b {
-  font: 700 14px/1.2 var(--pg-body);
+  font: 700 12px/1.4 var(--pg-mono);
 }
 
 /* the painter: buttons on the left, call control and scoreboard on the right, tally strip across the foot */
@@ -94,7 +90,7 @@
   padding-inline: 18px;
   display: inline-flex;
   align-items: center;
-  border: 3px solid var(--pg-ink);
+  border: 1px solid var(--pg-ink);
   font: 700 15px/1 var(--pg-body);
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -144,13 +140,13 @@
 }
 .fc-btn b {
   position: relative;
-  font: 400 clamp(10px, 1.55vw, 17px) / 1 var(--pg-display);
+  font: 900 clamp(11px, 1.55vw, 17px) / 1 var(--pg-display);
   color: var(--fg);
 }
 .fc-btn i {
   position: absolute;
   inset-block-end: 17%;
-  font: 700 9px/1 var(--pg-mono);
+  font: 700 11px/1 var(--pg-mono);
   font-style: normal;
   color: var(--fg);
 }
@@ -184,14 +180,14 @@
 }
 .fc-btn[data-off] {
   background: none;
-  border: 1.5px dotted #5c4a05;
+  border: 1.5px dotted var(--pg-ink);
   cursor: default;
 }
 .fc-btn[data-off]::before {
   display: none;
 }
 .fc-btn[data-off] b {
-  color: #5c4a05;
+  color: var(--pg-ink);
 }
 button.fc-btn:hover {
   outline: 2px solid var(--pg-ink);
@@ -221,13 +217,13 @@ button.fc-btn[data-sel] {
 }
 .fc-call {
   background: var(--pg-paper);
-  border: 3px solid var(--pg-ink);
+  border: 1px solid var(--pg-ink);
   display: grid;
   gap: 8px;
 }
 .fc-call h3,
 .fc-score h3 {
-  font: 400 24px/1 var(--pg-display);
+  font: 900 24px/1 var(--pg-display);
   text-transform: uppercase;
 }
 .fc-lab {
@@ -268,7 +264,7 @@ button.fc-btn[data-sel] {
 }
 .fc-score__n {
   margin: 8px 0 0;
-  font: 400 72px/1 var(--pg-display);
+  font: 900 72px/1 var(--pg-display);
   font-variant-numeric: tabular-nums;
 }
 .fc-score__none,
@@ -285,14 +281,14 @@ button.fc-btn[data-sel] {
   align-items: center;
   padding: 16px 20px;
   background: var(--pg-paper);
-  border: 3px solid var(--pg-ink);
+  border: 1px solid var(--pg-ink);
 }
 .fc-tally {
   display: flex;
   gap: 12px;
   align-items: baseline;
   margin: 0 0 6px;
-  font: 400 clamp(40px, 5vw, 64px) / 1 var(--pg-display);
+  font: 900 clamp(40px, 5vw, 64px) / 1 var(--pg-display);
   font-variant-numeric: tabular-nums;
 }
 .fc-tally [data-p='D'] {
@@ -306,7 +302,7 @@ button.fc-btn[data-sel] {
   inline-size: 100%;
   block-size: 18px;
   overflow: visible;
-  background: #e6dfc6;
+  background: var(--pg-bg);
   border: 2px solid var(--pg-ink);
   box-sizing: border-box;
 }
@@ -375,25 +371,36 @@ button.fc-btn[data-sel] {
   gap: 8px 14px;
 }
 .fc-ledger {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(150px, 18vw, 230px);
+  gap: 0 clamp(20px, 3vw, 48px);
   margin-block-start: 64px;
   padding: 28px clamp(16px, 3vw, 40px) 40px;
   background: var(--pg-paper);
-  border: 3px solid var(--pg-ink);
+  border: 1px solid var(--pg-ink);
   --pg-bg: var(--pg-paper);
-  --pg-muted: #4a4636;
+  --pg-muted: var(--el-muted);
 }
 .fc-ledger header {
+  grid-column: 1;
   display: grid;
   gap: 6px;
   max-inline-size: 60ch;
   margin-block-end: 20px;
 }
 .fc-ledger h2 {
-  font: 400 clamp(36px, 5vw, 56px) / 0.95 var(--pg-display);
+  font: 900 clamp(36px, 5vw, 56px) / 0.95 var(--pg-display);
   text-transform: uppercase;
 }
 .fc-ledger header p {
   margin: 0;
+}
+.fc-ledger > :not(header):not(.fc-host) {
+  grid-column: 1;
+}
+.fc-ledger > .fc-host {
+  grid-column: 2;
+  grid-row: 1 / span 4;
 }
 .fc-ledger .el-cards {
   display: grid;
@@ -406,7 +413,7 @@ button.fc-btn[data-sel] {
   justify-items: start;
   max-inline-size: 60ch;
   padding: 18px 20px;
-  border: 3px solid var(--pg-ink);
+  border: 1px solid var(--pg-ink);
   background: var(--pg-paper);
   color: var(--pg-ink);
 }
@@ -427,26 +434,24 @@ button.fc-btn[data-sel] {
   }
 }
 @media (max-width: 600px) {
-  .fc-head {
-    grid-template-columns: minmax(0, 1fr) 116px;
-    grid-template-areas: 'kick kick' 'title title' 'lede host';
-    grid-template-rows: auto auto auto;
-  }
   .fc-lede {
     margin-block-start: 12px;
   }
-  .fc-host {
-    inline-size: 116px;
+  .fc-ledger {
+    grid-template-columns: minmax(0, 1fr);
   }
-  .fc-host figcaption span:nth-of-type(2) {
-    display: none;
+  .fc-ledger > .fc-host {
+    grid-column: 1;
+    grid-row: auto;
+    inline-size: 160px;
+    margin-block-start: 24px;
   }
   .fc-btn i,
   .fc-btn u {
     display: none;
   }
   .fc-btn b {
-    font-size: 9px;
+    font-size: 11px;
   }
   .fc-side {
     grid-template-columns: minmax(0, 1fr);
@@ -491,7 +496,7 @@ html[data-jelly-motion='still'] button.fc-btn:active {
   aspect-ratio: 1;
   border: 2px dashed var(--pg-ink);
   color: var(--pg-ink);
-  font: 700 clamp(8px, 1.1vw, 13px) / 1 var(--pg-mono);
+  font: 700 clamp(11px, 1.1vw, 13px) / 1 var(--pg-mono);
   letter-spacing: 0.04em;
   opacity: 0.55;
 }
@@ -506,7 +511,7 @@ html[data-jelly-motion='still'] button.fc-btn:active {
 }
 .fc-ghost__line {
   margin: 0;
-  font: 400 clamp(28px, 3vw, 44px) / 1.02 var(--pg-display);
+  font: 900 clamp(28px, 3vw, 44px) / 1.02 var(--pg-display);
   text-wrap: balance;
 }
 .fc-ghost__rule {
@@ -519,4 +524,12 @@ html[data-jelly-motion='still'] button.fc-btn:active {
   .fc-ghost {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.fc-ledger .fc-kick {
+  margin: 0;
+  font: 400 12px/1.4 var(--pg-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--pg-muted);
 }

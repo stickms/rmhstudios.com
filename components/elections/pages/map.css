@@ -1,18 +1,9 @@
-/* /elections/map: an atlas plate. Sage ground, Epilogue for the plate title and the postal codes in the tiles, a folio
- * on the right and a ruled gazetteer below. Every tile is the same size; its gauge says how far and how final.
- * Contrast on #dfe7e4: ink 12.9, muted 6.5, accent 6.3, D 6.3, R 5.6; tile border #4f5d57 (5.5, the 3:1 control edge).
+/* /elections/map: plate 2 of the edition. Newsprint ground, the fifty tiles on sheet white, a folio on the right and a
+ * ruled gazetteer below. Every tile is the same size; its gauge says how far and how final. Faces and colours come
+ * from the site scheme. The current office tab takes the highlighter band.
  */
 [data-page='map'] {
-  --pg-bg: #dfe7e4;
-  --pg-ink: #17231f;
-  --pg-muted: #44524c;
-  --pg-accent: #0b5c4d;
-  --pg-d: #1d4e9e;
-  --pg-r: #a62a22;
-  --pg-rule: #9aa8a2;
-  --pg-line: #4f5d57;
-  --pg-empty: #eef3f1;
-  --pg-display: 'Epilogue', 'Helvetica Neue', Arial, sans-serif;
+  --pg-empty: var(--el-sheet);
 }
 .mp-head {
   display: grid;
@@ -25,12 +16,11 @@
   font: 400 12px/1.3 var(--pg-mono);
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  font-variant-caps: all-small-caps;
-  color: var(--pg-accent);
+  color: var(--pg-muted);
 }
 [data-page='map'] h1 {
-  font: 800 clamp(40px, 5.2vw, 64px) / 0.98 var(--pg-display);
-  letter-spacing: -0.025em;
+  font: 900 var(--el-fs-display) / 0.92 var(--pg-display);
+  letter-spacing: -0.01em;
 }
 .mp-lede {
   margin: 0;
@@ -69,6 +59,7 @@
 }
 .mp__tabs button[aria-pressed='true'] {
   color: var(--pg-ink);
+  background: var(--el-mark);
   border-block-end-color: var(--pg-ink);
 }
 .mp__tabs button:focus-visible {
@@ -128,7 +119,7 @@
   --mp-g: var(--pg-ink);
 }
 .el-root [data-page='map'] .el-tile__code {
-  font: 800 clamp(15px, 1.7vw, 22px) / 1 var(--pg-display);
+  font: 800 clamp(15px, 1.9vw, 24px) / 1 var(--pg-display);
   letter-spacing: -0.01em;
 }
 .el-root [data-page='map'] .el-tile .el-tile__code,
@@ -140,7 +131,7 @@
 }
 .el-root [data-page='map'] .el-tile__cap {
   position: static;
-  font: 400 10px/1.1 var(--pg-mono);
+  font: 400 11px/1.1 var(--pg-mono);
   letter-spacing: 0;
   text-transform: none;
   font-variant-numeric: tabular-nums;
@@ -155,7 +146,7 @@
   padding: 0 3px;
   background: var(--pg-ink);
   color: var(--pg-bg);
-  font: 700 8px/1.4 var(--pg-mono);
+  font: 700 11px/1.4 var(--pg-mono);
   letter-spacing: 0.04em;
 }
 .el-root [data-page='map'] .el-tile:hover {
@@ -191,8 +182,8 @@
 .el-root [data-page='map'] .el-tile--OTH {
   background:
     radial-gradient(rgba(255, 255, 255, 0.35) 1px, transparent 1.4px) 0 0 / 5px 5px,
-    #5b5b3c;
-  border-color: #5b5b3c;
+    var(--el-i);
+  border-color: var(--el-i);
   color: #fff;
   --mp-g: #fff;
 }
@@ -209,7 +200,7 @@
   --mp-g: var(--pg-d);
 }
 .el-root [data-page='map'] .el-tile--gop-lead {
-  background: repeating-linear-gradient(135deg, rgba(166, 42, 34, 0.18) 0 2px, transparent 2px 6px), var(--pg-empty);
+  background: repeating-linear-gradient(135deg, rgba(179, 38, 30, 0.18) 0 2px, transparent 2px 6px), var(--pg-empty);
   border-color: var(--pg-r);
   border-width: 2.5px;
   color: var(--pg-r);
@@ -222,7 +213,7 @@
   --mp-g: var(--pg-d);
 }
 .el-root [data-page='map'] .el-tile--gop-lean {
-  background: repeating-linear-gradient(135deg, rgba(166, 42, 34, 0.12) 0 2px, transparent 2px 6px), var(--pg-empty);
+  background: repeating-linear-gradient(135deg, rgba(179, 38, 30, 0.12) 0 2px, transparent 2px 6px), var(--pg-empty);
   border-color: var(--pg-r);
   border-style: dashed;
   color: var(--pg-r);
@@ -230,8 +221,8 @@
 }
 .el-root [data-page='map'] .el-tile--tossup {
   background:
-    repeating-linear-gradient(45deg, rgba(23, 35, 31, 0.28) 0 1px, transparent 1px 5px),
-    repeating-linear-gradient(135deg, rgba(23, 35, 31, 0.28) 0 1px, transparent 1px 5px), var(--pg-empty);
+    repeating-linear-gradient(45deg, rgba(22, 24, 27, 0.28) 0 1px, transparent 1px 5px),
+    repeating-linear-gradient(135deg, rgba(22, 24, 27, 0.28) 0 1px, transparent 1px 5px), var(--pg-empty);
 }
 .el-root [data-page='map'] .el-tile--unrated {
   border-style: dashed;
@@ -239,8 +230,8 @@
 }
 .el-root [data-page='map'] .el-tile--none {
   border-style: dashed;
-  border-color: #7d8b85;
-  background: transparent;
+  border-color: var(--pg-line);
+  background: var(--pg-empty);
   color: var(--pg-muted);
 }
 
@@ -456,7 +447,7 @@
   color: var(--pg-muted);
 }
 .mp-index .el-linkbtn:hover {
-  background: rgba(23, 35, 31, 0.07);
+  background: rgba(22, 24, 27, 0.07);
 }
 
 @media (max-width: 1000px) {
@@ -469,41 +460,41 @@
   .mp__legend {
     grid-template-columns: minmax(0, 1fr);
   }
-  /* 11 columns in the column: about 30px tiles and 2px gaps. Postal code and gauge only; the dots and the numbers go
-     to the folio, and the Jump control above the board is the full-size way to open a state. */
+  /* A phone cannot hold 44px tiles in the map's 11 columns. The plate becomes an alphabetical board of 44px+ tiles
+     (the geography is on every other width), and the Jump control above stays as the select path. */
   .mp__scroll {
     overflow: visible;
     padding: 0;
     margin: 0;
   }
   .el-root [data-page='map'] .el-grid {
-    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
     min-inline-size: 0;
-    gap: 2px;
+    gap: 6px;
   }
   .el-root [data-page='map'] .el-tile {
+    grid-row: auto !important;
+    grid-column: auto !important;
+    order: var(--ord);
+    aspect-ratio: auto;
+    min-block-size: 56px;
     min-inline-size: 0;
-    padding: 3px 2px;
-    border-width: 1px;
-    align-items: flex-start;
+    padding: 6px 8px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
   }
   .el-root [data-page='map'] .el-tile__code {
-    font-size: 11px;
-    letter-spacing: -0.04em;
+    font-size: 20px;
   }
-  .el-root [data-page='map'] .el-tile__cap,
+  .el-root [data-page='map'] .el-tile__cap {
+    font-size: 11px;
+    margin-inline-end: 8px;
+  }
   .el-root [data-page='map'] .el-tile__flip,
   .mp-dots {
     display: none;
-  }
-  .mp-gauge > i,
-  .mp-gauge > .mp-stack {
-    inset-block-end: 2px;
-    inset-inline-end: 2px;
-    inline-size: 3px;
-  }
-  .mp-gauge > .mp-stack {
-    inset-block-start: 2px;
   }
   .el-root [data-page='map'] .el-tile[aria-pressed='true'] {
     box-shadow: 0 0 0 3px var(--pg-bg), 0 0 0 4px var(--pg-ink);

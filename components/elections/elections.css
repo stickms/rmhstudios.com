@@ -215,7 +215,7 @@
   font-weight: 900;
 }
 .el-tile__cap {
-  font-size: clamp(7px, 1.5vw, 11px);
+  font-size: clamp(11px, 1.5vw, 12px);
   letter-spacing: -0.02em;
   white-space: nowrap;
 }
@@ -279,7 +279,7 @@
   border: 2px solid var(--el-ink);
   background: var(--el-yellow);
   color: var(--el-ink);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 900;
 }
 .el-legend {

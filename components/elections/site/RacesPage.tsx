@@ -10,6 +10,7 @@ import { raceKey } from '@/lib/elections/predict';
 import { useElectionsLive } from './context';
 import { Skel } from './Skel';
 import { RaceExplorer } from '../RaceExplorer';
+import { EditionHead } from './EditionHead';
 
 export function RacesPage() {
   const { t } = useTranslation('c-elections');
@@ -26,8 +27,8 @@ export function RacesPage() {
   return (
     <div className="pg" data-page="races" data-pin={pinnedLead ? pinnedLead.party : undefined}>
       <div className="pg__in">
+        <EditionHead page={t('site.nav.races', { defaultValue: 'Races' })} />
         <header className="rc-head">
-          <p className="rc-run">{t('races.eyebrow', { defaultValue: 'Every contest' })}</p>
           <h1>{t('races.h1', { defaultValue: 'Returns' })}</h1>
           <p className="rc-lede">
             {t('races.lede', { defaultValue: 'Filter, search, sort by closest. Calls land as they happen.' })}

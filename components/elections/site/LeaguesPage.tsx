@@ -8,6 +8,7 @@ import { useElectionsLive } from './context';
 import { GeneralGate } from './GeneralGate';
 import { LeaguePanel } from '../LeaguePanel';
 import { MarqueeCoupon } from '../MarqueeCoupon';
+import { EditionHead } from './EditionHead';
 
 export function LeaguesPage() {
   const { t } = useTranslation('c-elections');
@@ -30,11 +31,8 @@ export function LeaguesPage() {
   return (
     <div className="pg" data-page="leagues">
       <div className="pg__in">
+        <EditionHead page={t('site.nav.leagues', { defaultValue: 'Leagues' })} />
         <header className="lg-cover">
-          <p className="lg-run">
-            <span>{t('league.programme', { defaultValue: 'Match programme' })}</span>
-            <span>{cycle.title}</span>
-          </p>
           <h1>{t('league.h1', { defaultValue: 'Who called it best' })}</h1>
           <p className="lg-lede">
             {t('site.leagues.lede', {
