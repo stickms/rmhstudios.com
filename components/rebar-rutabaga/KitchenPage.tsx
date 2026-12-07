@@ -8,6 +8,7 @@
  */
 import { useEffect, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { COURSES } from '@/lib/rebar-rutabaga/menu';
@@ -366,7 +367,8 @@ function MapSlip({ hot, onHot }: { hot: Producer['id'] | null; onHot: (id: Produ
   const { t } = useTranslation('c-rebar-rutabaga');
   const near = PRODUCERS.filter((p) => p.km < NEAR_KM);
   const fan = fanAngles(near, 29);
-  const nf = (n: number) => String(n);
+  const lf = useLocaleFormat();
+  const nf = (n: number) => lf.number(n);
   return (
     <Slot i={2} className="rp-slot-map">
       <figure className="rp-dkt rp-dkt-map">
@@ -400,7 +402,7 @@ function MapSlip({ hot, onHot }: { hot: Producer['id'] | null; onHot: (id: Produ
             <g key={km}>
               <circle r={(km / MAP_KM) * MAP_UNITS} className="rp-map-ring" />
               <text x={0} y={-(km / MAP_KM) * MAP_UNITS - 3} className="rp-map-ringlabel" textAnchor="middle">
-                {t('kitchen.km', { defaultValue: '{{km}} km', km: nf(km === 1000 ? '1,000' : String(km)) })}
+                {t('kitchen.km', { defaultValue: '{{km}} km', km: nf(km) })}
               </text>
             </g>
           ))}

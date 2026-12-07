@@ -359,7 +359,7 @@ export function RoomsPage() {
     return () => ro.disconnect();
   }, [apply]);
 
-  const onMove = (e: React.PointerEvent<SVGSVGElement>) => {
+  const onMove = (e: React.PointerEvent<Element>) => {
     const svg = svgRef.current;
     const m = svg?.getScreenCTM();
     if (!svg || !m || !readout.current) return;
