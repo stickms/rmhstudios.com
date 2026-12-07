@@ -50,7 +50,8 @@
 .ix-year { font-family: 'DM Mono', ui-monospace, monospace; font-size: 15px; fill: var(--pg-mute); paint-order: stroke; stroke: var(--pg-bg); stroke-width: 5px; }
 .ix-code { font-family: 'DM Mono', ui-monospace, monospace; font-size: 17px; font-weight: 500; letter-spacing: 0.06em; fill: var(--pg-ink); }
 .ix-edge { fill: none; stroke: var(--pg-mute); stroke-opacity: 0.4; stroke-width: 0.9; vector-effect: non-scaling-stroke; transition: stroke-opacity 140ms linear; }
-.ix-star { cursor: pointer; outline: none; }
+.ix-star { cursor: pointer; }
+.ix-star:focus:not(:focus-visible) { outline: none; }
 .ix-dot { fill: var(--pg-gold); stroke: var(--pg-bg); stroke-width: 1.2; transition: fill 140ms linear; }
 .ix-star.is-hollow .ix-dot { fill: var(--pg-bg); stroke: var(--pg-mute); stroke-width: 1.6; }
 .ix-cross { fill: none; stroke: var(--pg-ink); stroke-width: 1.4; }

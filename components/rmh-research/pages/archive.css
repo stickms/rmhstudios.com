@@ -63,7 +63,8 @@ summary.ar-opt::-webkit-details-marker { display: none; }
 
 /* the year ruler: a histogram whose bars are links */
 .ar-ruler { display: block; width: 100%; height: auto; overflow: visible; }
-.ar-bar-link { cursor: pointer; outline: none; }
+.ar-bar-link { cursor: pointer; }
+.ar-bar-link:focus:not(:focus-visible) { outline: none; }
 .ar-hit { fill: transparent; }
 .ar-bar { fill: var(--pg-mute); transition: fill 120ms linear; }
 .ar-bar-link:hover .ar-bar { fill: var(--pg-ink); }
@@ -112,7 +113,7 @@ summary.ar-opt::-webkit-details-marker { display: none; }
 }
 /* the rod hole, punched at the foot of the card */
 .ar-card::after {
-  content: ''; position: absolute; inset-inline-start: 50%; inset-block-end: 12px; width: 14px; height: 14px; translate: -50% 0; border-radius: 50%;
+  content: ''; position: absolute; inset-inline-start: 50%; inset-block-end: 12px; width: 14px; height: 14px; translate: -50% 0; border-radius: 50%; corner-shape: round;
   background: radial-gradient(circle at 50% 38%, var(--pg-bg) 0 5px, #8d9b88 6px 7.5px, transparent 7.5px);
 }
 [dir='rtl'] .ar-card::after { translate: 50% 0; }
