@@ -6,7 +6,7 @@ import landing from '@/lib/internal-affairs/landing.html?raw';
  *
  * The DIA site is authored as standalone HTML (in lib/internal-affairs) rather
  * than React components, so we serve it through a server route to get a clean,
- * extensionless URL consistent with the other RMH arms (/deeplink, /rmh-pmc, …).
+ * extensionless URL consistent with the other RMH arms (/rmh-pmc, /rmh-capital, …).
  * CSS/JS/PDFs live under /rmh-internal-affairs/* in public.
  */
 const HTML_HEADERS = {

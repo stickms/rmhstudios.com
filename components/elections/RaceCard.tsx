@@ -53,7 +53,7 @@ export function RaceCard({ race, onShare }: { race: Race; onShare?: (race: Race)
 
   const share = async () => {
     if (onShare) return onShare(race);
-    const url = `${location.origin}/elections?race=${encodeURIComponent(race.id)}#races`;
+    const url = `${location.origin}/elections/races?race=${encodeURIComponent(race.id)}`;
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);

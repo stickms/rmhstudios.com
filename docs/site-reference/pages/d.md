@@ -35,8 +35,10 @@ Games, apps and standalone pages that intentionally render without the site shel
 | `/daily/outcast` | Outcast \| Daily Puzzles | public | `app/routes/daily/outcast.tsx` |
 | `/daily/spectrum` | Spectrum \| Daily Puzzles | public | `app/routes/daily/spectrum.tsx` |
 | `/daily/stats` | — | public | `app/routes/daily/stats.tsx` |
-| `/deeplink` | — | public | `app/routes/deeplink.ts` |
-| `/deeplink/:page` | — | public | `app/routes/deeplink.$page.ts` |
+| `/deeplink` | — | public | `app/routes/deeplink/index.tsx` |
+| `/deeplink/:page` | — | public | `app/routes/deeplink.$page.tsx` |
+| `/deeplink/atlas/:region` | — | public | `app/routes/deeplink/atlas/$region.tsx` |
+| `/deeplink/capabilities/:id` | — | public | `app/routes/deeplink/capabilities/$id.tsx` |
 | `/design` | Spatial Minimalism | public | `app/routes/design.tsx` |
 | `/discord` | RMHBox | public | `app/routes/discord/index.tsx` |
 | `/discord/lights-out` | — | public | `app/routes/discord/lights-out.tsx` |

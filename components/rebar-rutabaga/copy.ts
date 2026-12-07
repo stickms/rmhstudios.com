@@ -380,3 +380,98 @@ export function policyText(id: string, t: TFunction): PolicyText {
       };
   }
 }
+
+export interface TechniqueText {
+  name: string;
+  body: string;
+}
+
+/** The six ways the kitchen sets a liquid (`Technique` in `lib/rebar-rutabaga/menu.ts`). */
+export function techniqueText(id: string, t: TFunction): TechniqueText {
+  switch (id) {
+    case 'direct':
+      return {
+        name: t('c-rebar-rutabaga:technique.direct.name', {
+          defaultValue: 'Direct spherification',
+        }),
+        body: t('c-rebar-rutabaga:technique.direct.body', {
+          defaultValue:
+            'Sodium alginate goes into the food; the food is dropped into calcium chloride. The calcium crosslinks the alginate from the outside in, so the skin keeps thickening after it leaves the bath. Good for small pearls eaten at once; a large one would set solid.',
+        }),
+      };
+    case 'reverse':
+      return {
+        name: t('c-rebar-rutabaga:technique.reverse.name', {
+          defaultValue: 'Reverse spherification',
+        }),
+        body: t('c-rebar-rutabaga:technique.reverse.body', {
+          defaultValue:
+            'Calcium goes into the food, as lactate, which tastes of nothing; the food is lowered into an alginate bath. The skin forms only where the two meet and stops growing once rinsed, so a 38 mm sphere can sit on the pass for minutes and still be liquid inside.',
+        }),
+      };
+    case 'frozen-reverse':
+      return {
+        name: t('c-rebar-rutabaga:technique.frozen-reverse.name', {
+          defaultValue: 'Frozen reverse spherification',
+        }),
+        body: t('c-rebar-rutabaga:technique.frozen-reverse.body', {
+          defaultValue:
+            'The calcium-loaded liquid is frozen in hemisphere moulds first, then dropped into warm alginate. The skin sets round a solid, perfectly round core, and the middle thaws back to liquid by the time it reaches the table.',
+        }),
+      };
+    case 'fluid-gel':
+      return {
+        name: t('c-rebar-rutabaga:technique.fluid-gel.name', {
+          defaultValue: 'Fluid gel',
+        }),
+        body: t('c-rebar-rutabaga:technique.fluid-gel.body', {
+          defaultValue:
+            'Low-acyl gellan is set while it is being sheared, so instead of one firm gel it becomes millions of tiny ones: a purée that holds a pearl suspended where you put it and still pours.',
+        }),
+      };
+    case 'espuma':
+      return {
+        name: t('c-rebar-rutabaga:technique.espuma.name', {
+          defaultValue: 'Air',
+        }),
+        body: t('c-rebar-rutabaga:technique.espuma.body', {
+          defaultValue:
+            'Soy lecithin at six grams a litre, sheared at the surface until the bubbles hold. An air is a sphere made of many spheres, and it lasts about ninety seconds on the plate, which is why it is the one course carried from the pass at a walk that is nearly a run.',
+        }),
+      };
+    default:
+      return {
+        name: t('c-rebar-rutabaga:technique.aerogel.name', {
+          defaultValue: 'Powder and aerogel',
+        }),
+        body: t('c-rebar-rutabaga:technique.aerogel.body', {
+          defaultValue:
+            'Tapioca maltodextrin absorbs fat until it is a dry powder that turns back to fat on the tongue. Folded cold round tempered spheres, it gives the last course the look of the aggregate in the floor.',
+        }),
+      };
+  }
+}
+
+/** The juice pairing, course by course. The wine is in `courseText(...).pairing`. */
+export function juicePairing(id: string, t: TFunction): string {
+  switch (id) {
+    case 'birch-caviar':
+      return t('c-rebar-rutabaga:juice.birch-caviar', { defaultValue: 'Cold birch sap, unreduced' });
+    case 'rye-espuma':
+      return t('c-rebar-rutabaga:juice.rye-espuma', { defaultValue: 'Kvass from the bread course’s own starter' });
+    case 'oyster-reverse':
+      return t('c-rebar-rutabaga:juice.oyster-reverse', { defaultValue: 'Green apple and sorrel, pressed at four' });
+    case 'rutabaga-400':
+      return t('c-rebar-rutabaga:juice.rutabaga-400', { defaultValue: 'Roasted rutabaga tea, salted' });
+    case 'cod-nitro':
+      return t('c-rebar-rutabaga:juice.cod-nitro', { defaultValue: 'Fermented pear and celeriac' });
+    case 'marrow-pearls':
+      return t('c-rebar-rutabaga:juice.marrow-pearls', { defaultValue: 'Lingonberry and black pepper shrub' });
+    case 'reindeer-smoke':
+      return t('c-rebar-rutabaga:juice.reindeer-smoke', { defaultValue: 'Juniper and blackcurrant leaf' });
+    case 'cloudberry-frozen':
+      return t('c-rebar-rutabaga:juice.cloudberry-frozen', { defaultValue: 'Sea buckthorn kombucha, dry' });
+    default:
+      return t('c-rebar-rutabaga:juice.gravel', { defaultValue: 'Cold-brewed coffee, Kaffeverket' });
+  }
+}

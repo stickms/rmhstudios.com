@@ -1,0 +1,49 @@
+import { createFileRoute, notFound } from '@tanstack/react-router';
+import SectionPage from '@/components/rmh-research/SectionPage';
+import { isSectionId, type SectionId } from '@/lib/rmh-research/params';
+import { staticCardImageFor } from '@/lib/og/static-card-index';
+import { buildMeta, buildCanonical } from '@/lib/seo';
+
+/**
+ * The academy's section pages (`SECTION_IDS`): its history, its methods and
+ * peer review, the cabinet of plates and the colophon, in one route record.
+ * The static routes beside it (archive, fields, authors, r-index, psychology)
+ * win their own paths; anything else that is not a section is a not-found page
+ * inside the site.
+ */
+const META: Record<SectionId, { title: string; description: string }> = {
+  academy: {
+    title: 'The Academy — RMH Research',
+    description:
+      'The history of RMH Research, year by year from the archive: when each field opened, how the papers grew, and the results that travelled furthest.',
+  },
+  methods: {
+    title: 'Methods & Peer Review — RMH Research',
+    description:
+      'How a paper enters the RMH Research archive: submission, review by two referees from outside the field, the rules every reference must keep, and how the r-index is computed.',
+  },
+  cabinet: {
+    title: 'The Cabinet of Plates — RMH Research',
+    description: 'Twelve engraved plates, one for each field RMH Research publishes in, with the figures each one draws.',
+  },
+  colophon: {
+    title: 'Colophon — RMH Research',
+    description: 'How the RMH Research site is set and built: its faces, its palette, its ornament and its motion.',
+  },
+};
+
+export const Route = createFileRoute('/rmh-research/$section')({
+  beforeLoad: ({ params }) => {
+    if (!isSectionId(params.section)) throw notFound();
+  },
+  head: ({ params }) => {
+    if (!isSectionId(params.section)) return { meta: [{ title: 'RMH Research' }] };
+    const path = `/rmh-research/${params.section}`;
+    const m = META[params.section];
+    return {
+      meta: buildMeta({ title: m.title, description: m.description, path, image: staticCardImageFor('rmh-research') }),
+      links: [buildCanonical(path)],
+    };
+  },
+  component: SectionPage,
+});
