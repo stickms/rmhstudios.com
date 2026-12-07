@@ -25,6 +25,7 @@ Games, apps and standalone pages that intentionally render without the site shel
 
 | URL | Title | Access | Source |
 | --- | ----- | ------ | ------ |
-| `/elections` | — | public | `app/routes/elections.tsx` |
+| `/elections` | redirects to `/elections/$section` | public | `app/routes/elections/index.tsx` |
+| `/elections/:section` | Not found \| RMH Elections | public | `app/routes/elections/$section.tsx` |
 | `/embed/post/:id` | — | public | `app/routes/embed.post.$id.tsx` |
 | `/embed/replay/:id` | — | public | `app/routes/embed.replay.$id.tsx` |
