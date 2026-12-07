@@ -23,7 +23,9 @@
   max-inline-size: 60ch;
   color: var(--site-text-muted);
 }
-.settings-group[data-tone='danger'] .settings-group__title {
+.settings-group[data-tone='danger'] .settings-group__title,
+/* The numbered station's ink (editions.css, 0,3,0) would tie with the rule above; [data-numbered] keeps the red. */
+.settings-group[data-tone='danger'] .settings-group__title[data-numbered] {
   color: var(--site-danger);
 }
 .settings-group__body {

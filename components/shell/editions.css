@@ -131,6 +131,7 @@ html.ios-webkit .ed-bar {
     block-size: calc(100dvh - var(--ed-bar));
     padding: 0 16px 16px;
     /* Safe: words taller than the column start at its top rather than spilling past both ends (the top under the bar). */
+    justify-content: center; /* fallback where `safe` is unsupported */
     justify-content: safe center;
   }
   .site-sidebar__brand,
