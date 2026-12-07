@@ -215,7 +215,7 @@ function River({ paper, verdicts }: { paper: Paper; verdicts: Verdict[] }) {
         </ol>
         <p className="pp-river-sum">
           {t('pap-res-score-why', { defaultValue: '{{live}} live, plus {{carried}} carried counted once more.', live: n(counts.live + counts.carried), carried: n(counts.carried) })}{' '}
-          <Link className="pp-link" to="/rmh-research/r-index">
+          <Link className="pp-link pp-link--solo" to="/rmh-research/r-index">
             {t('pap-res-link', { defaultValue: 'How the r-index counts' })}
             <Arrow />
           </Link>
@@ -419,7 +419,7 @@ export default function PaperPage() {
             </h2>
             <p className="pp-empty" id="cited-by">
               {t('pap-res-none', { defaultValue: 'Nothing in the archive cites this paper yet, so it has no resonance to break down.' })}{' '}
-              <Link className="pp-link" to="/rmh-research/r-index">
+              <Link className="pp-link pp-link--solo" to="/rmh-research/r-index">
                 {t('pap-res-link', { defaultValue: 'How the r-index counts' })}
               </Link>
             </p>

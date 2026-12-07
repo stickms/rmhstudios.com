@@ -11,7 +11,7 @@
 .au-head { position: relative; overflow: hidden; padding-top: calc(var(--nav-h) + clamp(12px, 2vw, 24px)); }
 .au-poster {
   font-family: var(--display); font-style: italic; font-weight: 900; text-transform: uppercase; color: var(--on-walnut);
-  font-size: clamp(88px, 21vw, 340px); line-height: 0.86; letter-spacing: -0.02em; white-space: nowrap; margin-inline-start: -0.04em; padding-block-start: 0.04em; user-select: none;
+  font-size: clamp(72px, 19vw, 300px); line-height: 0.86; letter-spacing: -0.02em; white-space: normal; overflow-wrap: normal; margin-inline-start: -0.04em; padding-block-start: 0.04em; user-select: none;
 }
 .au-head-in { max-width: 1240px; margin-inline: auto; padding: clamp(18px, 2.6vw, 32px) var(--pad) clamp(36px, 5vw, 64px); display: grid; gap: 12px; justify-items: start; }
 .au-head .crumbs { margin-bottom: 4px; }
@@ -28,6 +28,7 @@
 .au-key { display: none; flex-wrap: wrap; gap: 8px 24px; margin-top: 16px; font-size: 15px; }
 .au-key span { display: inline-flex; align-items: center; gap: 10px; }
 .au-key line { stroke: var(--on-walnut); stroke-width: 2.5; }
+.au-key .is-up line { stroke: var(--wax-hi); }
 .au-key .is-down line, .au-ln.is-down .au-path { stroke-dasharray: 7 5; }
 .au-key .is-level line, .au-ln.is-level .au-path { stroke-dasharray: 1.5 5; stroke-linecap: round; }
 .au-fig { direction: ltr; margin-top: 24px; display: none; }
@@ -38,6 +39,8 @@
 .au-tick text { fill: var(--on-walnut-2); font: 400 13px var(--mono); }
 .au-axis { stroke: var(--on-walnut-2); stroke-opacity: 0.7; stroke-width: 1.5; }
 .au-path { fill: none; stroke: var(--on-walnut-2); stroke-width: 1.6; }
+/* lines that rise (r above h) carry the one accent at rest; the rest stay quiet */
+.au-ln.is-up .au-path { stroke: var(--wax-hi); stroke-width: 1.8; }
 .au-hit { fill: none; stroke: transparent; stroke-width: 12; cursor: pointer; }
 .au-name { fill: var(--on-walnut); font: 500 13.5px 'Spectral', Georgia, serif; cursor: pointer; }
 .au-ln.is-dim .au-path { stroke-opacity: 0.12; }

@@ -43,12 +43,17 @@ function CoreStamp({ r, label }: { r: number; label: string }) {
   const side = Math.max(r, 1);
   const cell = 52 / side;
   return (
-    <svg className="at-stamp" viewBox="0 0 56 56" role="img" aria-label={label}>
-      <rect x="2" y="2" width="52" height="52" className="at-stamp-box" />
-      {Array.from({ length: r * r }, (_, i) => (
-        <rect key={i} x={2 + (i % r) * cell + 0.8} y={2 + Math.floor(i / r) * cell + 0.8} width={cell - 1.6} height={cell - 1.6} className="at-stamp-cell" />
-      ))}
-    </svg>
+    <span className="at-stampset">
+      <svg className="at-stamp" viewBox="0 0 56 56" role="img" aria-label={label}>
+        <rect x="2" y="2" width="52" height="52" className="at-stamp-box" />
+        {Array.from({ length: r * r }, (_, i) => (
+          <rect key={i} x={2 + (i % r) * cell + 0.5} y={2 + Math.floor(i / r) * cell + 0.5} width={cell - 1} height={cell - 1} className="at-stamp-cell" />
+        ))}
+      </svg>
+      <span className="at-stamp-k num" aria-hidden="true">
+        r = {r}
+      </span>
+    </span>
   );
 }
 
@@ -86,7 +91,7 @@ function WaffleFigure({
           {symbol} = {cut}
         </span>
       </figcaption>
-      <div className="at-fig-scroll" tabIndex={-1}>
+      <div className="at-fig-scroll" tabIndex={0} role="group" aria-label={title}>
       <svg className="at-svg" viewBox={`0 0 ${width} ${height}`} style={cssVars({ '--minw': `${Math.round((width * 44) / u)}px` }, { maxWidth: `${width * 1.5}px` })} role="group" aria-label={note}>
         <line x1={padL} x2={padL} y1="6" y2={base} className="at-axis" />
         <line x1={padL} x2={width - 4} y1={base} y2={base} className="at-axis" />
@@ -264,6 +269,9 @@ function AuthorBody({ authorId }: { authorId: string }) {
 
   return (
     <div className={`at${m.r < 3 ? ' is-narrow' : ''}`} style={cssVars({ '--at-tint': FIELD_DEEP[author.field], '--len': len })}>
+      <div className="at-crumbs">
+        <Crumbs items={[{ label: t('nav-authors', { defaultValue: 'Authors' }), to: '/rmh-research/authors' }, { label: author.name }]} />
+      </div>
       <div className="at-grid">
         <div className="at-side">
         <header className="at-card">
@@ -332,20 +340,20 @@ function AuthorBody({ authorId }: { authorId: string }) {
               <svg viewBox="0 0 20 20" aria-hidden="true">
                 <rect x="2" y="2" width="16" height="16" className="at-key-in" />
               </svg>
-              {t('aut-key-in', { defaultValue: 'Inside the square: the core' })}
+              <span>{t('aut-key-in', { defaultValue: 'Inside the square: the core' })}</span>
             </li>
             <li>
               <svg viewBox="0 0 20 20" aria-hidden="true">
                 <rect x="2" y="2" width="16" height="16" className="at-key-out" />
               </svg>
-              {t('aut-key-out', { defaultValue: 'Outside it: resonance the cut does not use' })}
+              <span>{t('aut-key-out', { defaultValue: 'Outside it: resonance the cut does not use' })}</span>
             </li>
             <li>
               <svg viewBox="0 0 20 40" aria-hidden="true">
                 <rect x="3" y="2" width="14" height="36" className="at-key-out" />
                 <path d="M3 38L17 2" className="at-key-diag" />
               </svg>
-              {t('aut-key-carried', { defaultValue: 'Double tile with a stroke: a citation carried in from another field, worth two' })}
+              <span>{t('aut-key-carried', { defaultValue: 'Double tile with a stroke: a citation carried in from another field, worth two' })}</span>
             </li>
           </ul>
           <p className="at-why">{why}</p>
@@ -366,8 +374,6 @@ function AuthorBody({ authorId }: { authorId: string }) {
         </div>
 
         <div className="at-doc">
-          <Crumbs items={[{ label: t('nav-authors', { defaultValue: 'Authors' }), to: '/rmh-research/authors' }, { label: author.name }]} />
-
           {papers.length > 0 ? (
             <section className="at-sec" aria-labelledby="at-core-h">
               <p className="at-label">{t('aut-core-label', { defaultValue: 'The r-core' })}</p>

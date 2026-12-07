@@ -92,7 +92,9 @@
   min-height: 100vh;
   min-height: 100svh;
 }
-.rmhr-root:lang(ar), .rmhr-root :lang(ar) { --display: 'Noto Naskh Arabic', 'Geeza Pro', 'Times New Roman', serif; --text: 'Noto Naskh Arabic', 'Geeza Pro', 'Times New Roman', serif; }
+.rmhr-root:lang(ar), .rmhr-root :lang(ar) { --display: 'Noto Naskh Arabic', 'Playfair Display', 'Didot', 'Geeza Pro', 'Times New Roman', serif; --text: 'Noto Naskh Arabic', 'Spectral', 'Iowan Old Style', 'Geeza Pro', 'Times New Roman', serif; }
+/* the wordmark and page sheets name Playfair directly; the Latin catalogue text keeps its own direction inside an RTL line */
+.rmhr-root:lang(ar) :is(h1, h2, h3, p, li, dd, figcaption, td, th, summary, :is(.ix-key, .at-key) li > span):not(.crumbs *) { unicode-bidi: plaintext; }
 .rmhr-root *, .rmhr-root *::before, .rmhr-root *::after { box-sizing: border-box; }
 @supports (corner-shape: round) {
   .rmhr-root, .rmhr-root *, .rmhr-root *::before, .rmhr-root *::after { corner-shape: round; }
@@ -361,8 +363,7 @@
 
 /* ════ NAV ════
    The institution's thread. The bar, the menu and the footer keep fixed colours that no page overrides
-   (`--chrome-*`); the one coupling is the rule under the bar, which takes the current page's accent
-   (`--pg-rule`, set by the page's own sheet). */
+   (`--chrome-*`). The bar has no rule and takes nothing from the page. */
 .rmhr-root {
   --chrome-bg: #20140d;
   --chrome-ink: #f1e6cf;
@@ -385,6 +386,9 @@
   background: var(--chrome-wax); color: #f3ebdb; box-shadow: inset 0 0 0 1px #e89c8c;
 }
 .rmhr-root .brand-seal svg { width: 22px; height: 22px; }
+/* the seal presses once on each route change (the leaf is keyed by pathname); nothing under reduced motion */
+@media (prefers-reduced-motion: no-preference) { .rmhr-root .brand-seal { animation: rmhr-press 200ms var(--ease) both; } }
+@keyframes rmhr-press { from { scale: 1.06; } }
 .rmhr-root .brand-name { font-family: 'Playfair Display', 'Didot', 'Times New Roman', serif; font-size: 19px; line-height: 1; letter-spacing: 0.01em; white-space: nowrap; }
 .rmhr-root .brand-name b { font-weight: 800; letter-spacing: 0.06em; }
 .rmhr-root .brand-name i { font-weight: 500; font-style: italic; }
@@ -454,7 +458,7 @@
 .rmhr-root .pagehead-frame .lede { margin-inline: auto; }
 .rmhr-root .pagehead-after { margin-top: clamp(28px, 4vw, 48px); }
 .rmhr-root .pagehead .actions { justify-content: center; }
-.rmhr-root .crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 14px; font-style: italic; line-height: 1.3; color: var(--sepia); }
+.rmhr-root .crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 14px; font-style: italic; line-height: 1.3; color: var(--sepia); text-wrap: balance; }
 .rmhr-root .crumbs-item { display: contents; }
 .rmhr-root .crumbs-sep { color: var(--sepia); font-style: normal; }
 [dir='rtl'] .rmhr-root .crumbs-sep { display: inline-block; scale: -1 1; }
@@ -485,7 +489,7 @@
 @media (min-width: 1000px) { .rmhr-root .footer-top { grid-template-columns: minmax(0, 5fr) repeat(3, minmax(0, 2fr)); } .rmhr-root .footer-brand { grid-column: auto; } }
 
 /* ════ STATUS PAGES ════ The one page that keeps vellum: a letter whose wax seal has cracked in two. */
-.rmhr-root[data-rmhr-page='status'] { background: #f3ebdb; color: #1d1712; --ink: #1d1712; --ink-2: #3b3026; --sepia: #5a4631; --wax: #8a1c1c; --pg-rule: #8a1c1c; }
+.rmhr-root[data-rmhr-page='status'] { background: #f3ebdb; color: #1d1712; --ink: #1d1712; --ink-2: #3b3026; --sepia: #5a4631; --wax: #8a1c1c; }
 .rmhr-root .status { padding-top: calc(var(--nav-h) + env(safe-area-inset-top, 0px) + clamp(40px, 7vw, 96px)); padding-bottom: clamp(48px, 7vw, 96px); }
 .rmhr-root .status-letter { display: grid; gap: 22px; justify-items: start; max-width: 40rem; margin-inline: auto; padding: clamp(28px, 5vw, 56px); background: #faf4e6; border: 1px solid #b5a17d; box-shadow: 0 1px 0 #d3c4a5, 0 6px 0 -3px #ebe0c8; }
 .rmhr-root .status-seal { width: 120px; height: 84px; margin-inline-start: -4px; overflow: visible; }
@@ -509,4 +513,10 @@
   .rmhr-root :is(a, button).chip { min-height: 44px; }
   .rmhr-root .paper-row-meta a:not(.chip) { display: inline-flex; align-items: center; min-height: 44px; }
   .rmhr-root .crumbs a { min-width: 44px; }
+  /* bylines: each author is its own 44px target in a wrapping row, not a link inside a running line */
+  .rmhr-root :is(.paper-row-by, .pp-by) { display: flex; flex-wrap: wrap; align-items: center; }
+  .rmhr-root :is(.paper-row-by, .pp-by) > span { display: inline-flex; align-items: center; }
+  .rmhr-root :is(.paper-row-by, .pp-by) a { display: inline-flex; align-items: center; min-height: 44px; }
+  .rmhr-root .pp-link--solo { display: inline-flex; align-items: center; min-height: 44px; }
+  .rmhr-root .ix-fellows tbody th a { display: inline-flex; align-items: center; min-height: 44px; }
 }

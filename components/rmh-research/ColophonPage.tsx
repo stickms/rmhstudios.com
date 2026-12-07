@@ -13,6 +13,7 @@ import rindexFace from '@/app/fonts/rmh-research-rindex.css?url';
 import academyFace from '@/app/fonts/rmh-research-academy.css?url';
 import methodsFace from '@/app/fonts/rmh-research-methods.css?url';
 import { Armillary, Corner, Crest, Endpaper, Rosette, Seal } from './ornament';
+import { FIELD_DEEP } from '@/lib/rmh-research/palette';
 import { PAGE_SWATCH } from './page-keys';
 import { Crumbs, useNumber } from './shared';
 import { orFallback } from '@/lib/errors/settle';
@@ -106,16 +107,20 @@ export default function ColophonPage() {
   ];
 
   const sw = PAGE_SWATCH;
+  const fieldPigments = [FIELD_DEEP.mathematics, FIELD_DEEP.medicine, FIELD_DEEP.biology];
+  /** The leaves that share the folio: one ground (vellum), one tint, one figure of their own. */
+  const leaves: { k: string; name: string; tints: string[]; own: boolean; figure: string }[] = [
+    { k: 'index', name: t('col-room-index', { defaultValue: 'The index' }), tints: [sw.index.tint], own: false, figure: t('cl-leaf-index', { defaultValue: 'A star chart of who relied on whom' }) },
+    { k: 'archive', name: t('col-room-archive', { defaultValue: 'The archive' }), tints: [sw.archive.tint], own: false, figure: t('cl-leaf-archive', { defaultValue: 'A card drawer of papers' }) },
+    { k: 'paper', name: t('col-room-paper', { defaultValue: 'A paper' }), tints: fieldPigments, own: true, figure: t('cl-leaf-paper', { defaultValue: 'A river of citations' }) },
+    { k: 'authors', name: t('col-room-authors', { defaultValue: 'The authors' }), tints: [sw.authors.tint], own: false, figure: t('cl-leaf-authors', { defaultValue: 'A poster and a slopegraph' }) },
+    { k: 'author', name: t('col-room-author', { defaultValue: 'An author' }), tints: fieldPigments, own: true, figure: t('cl-leaf-author', { defaultValue: 'A nameplate and the r-core waffle' }) },
+    { k: 'fields', name: t('col-room-fields', { defaultValue: 'The fields' }), tints: [sw.fields.tint], own: false, figure: t('cl-leaf-fields', { defaultValue: 'A treemap of the twelve fields' }) },
+    { k: 'field', name: t('col-room-field', { defaultValue: 'A field' }), tints: fieldPigments, own: true, figure: t('cl-leaf-field', { defaultValue: 'Strata of a field’s years' }) },
+    { k: 'cabinet', name: t('col-room-cabinet', { defaultValue: 'The cabinet' }), tints: [sw.cabinet.tint], own: false, figure: t('cl-leaf-cabinet', { defaultValue: 'A walnut case of drawers' }) },
+    { k: 'plate', name: t('col-room-plate', { defaultValue: 'A plate' }), tints: fieldPigments, own: true, figure: t('cl-leaf-plate', { defaultValue: 'An engraving of one field' }) },
+  ];
   const rooms = [
-    { k: 'index', name: t('col-room-index', { defaultValue: 'The index' }), ground: sw.index.ground, face: 'Petrona' },
-    { k: 'archive', name: t('col-room-archive', { defaultValue: 'The archive' }), ground: sw.archive.ground, face: 'Courier Prime' },
-    { k: 'paper', name: t('col-room-paper', { defaultValue: 'A paper' }), ground: '#ffffff', face: 'Crimson Pro' },
-    { k: 'authors', name: t('col-room-authors', { defaultValue: 'The authors' }), ground: sw.authors.ground, face: 'Six Caps' },
-    { k: 'author', name: t('col-room-author', { defaultValue: 'An author' }), ground: '#fbf8ee', face: 'Syne' },
-    { k: 'fields', name: t('col-room-fields', { defaultValue: 'The fields' }), ground: sw.fields.ground, face: 'Encode Sans' },
-    { k: 'field', name: t('col-room-field', { defaultValue: 'A field' }), ground: '#efe8d8', face: 'Rokkitt' },
-    { k: 'cabinet', name: t('col-room-cabinet', { defaultValue: 'The cabinet' }), ground: sw.cabinet.ground, face: 'Forum' },
-    { k: 'plate', name: t('col-room-plate', { defaultValue: 'A plate' }), ground: '#e9dfc6', face: 'Libre Caslon Display' },
     { k: 'rindex', name: t('col-room-rindex', { defaultValue: 'The r-index' }), ground: sw.rindex.ground, face: 'Sono' },
     { k: 'academy', name: t('col-room-academy', { defaultValue: 'The academy' }), ground: sw.academy.ground, face: 'Charis SIL' },
     { k: 'methods', name: t('col-room-methods', { defaultValue: 'Methods' }), ground: sw.methods.ground, face: 'Saira Stencil One' },
@@ -185,14 +190,50 @@ export default function ColophonPage() {
         <p className="cl-note">{t('col-licence', { defaultValue: 'Both are published under the SIL Open Font License and served from this site; nothing is fetched from a font service.' })}</p>
       </section>
 
+      <section className="cl-sec" aria-labelledby="col-leaves">
+        <p className="cl-label">{t('cl-leaves-label', { defaultValue: 'The leaves' })}</p>
+        <h2 id="col-leaves" className="cl-h2">
+          {t('cl-leaves-title', { defaultValue: 'Every leaf, its tint and its figure' })}
+        </h2>
+        <p className="cl-p cl-p--lead">
+          {t('cl-leaves-lede', {
+            defaultValue: 'The nine leaves of the archive share one ground, laid vellum, and one pair of faces. Each keeps a single tint, which colours its kicker rule and its chips, and one figure of its own. A leaf about one field takes that field’s pigment.',
+          })}
+        </p>
+        <table className="cl-rooms">
+          <caption className="cl-sr">{t('cl-leaves-caption', { defaultValue: 'Leaves of RMH Research with their tint and figure' })}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t('cl-rooms-page', { defaultValue: 'Page' })}</th>
+              <th scope="col">{t('cl-leaves-tint', { defaultValue: 'Tint' })}</th>
+              <th scope="col">{t('cl-leaves-figure', { defaultValue: 'Figure' })}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {leaves.map((r) => (
+              <tr key={r.k}>
+                <th scope="row">{r.name}</th>
+                <td>
+                  {r.tints.map((c) => (
+                    <span key={c} className="cl-ground" style={{ background: c }} aria-hidden="true" />
+                  ))}
+                  <code>{r.own ? t('cl-leaves-pigment', { defaultValue: 'the field’s pigment' }) : r.tints[0]}</code>
+                </td>
+                <td>{r.figure}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
       <section className="cl-sec" aria-labelledby="col-rooms">
         <p className="cl-label">{t('cl-rooms-label', { defaultValue: 'The room key' })}</p>
         <h2 id="col-rooms" className="cl-h2">
-          {t('cl-rooms-title', { defaultValue: 'Every room, its ground and its face' })}
+          {t('cl-rooms-title-v2', { defaultValue: 'The rooms still to join, their ground and their face' })}
         </h2>
         <p className="cl-p cl-p--lead">
-          {t('cl-rooms-lede', {
-            defaultValue: 'Each page of the archive has its own ground and its own display face, loaded by that page alone. The samples below are set live, each fetched only when it scrolls into view. All are free under the SIL Open Font License.',
+          {t('cl-rooms-lede-v2', {
+            defaultValue: 'These pages keep their own ground and display face for now, loaded by that page alone. The samples below are set live, each fetched only when it scrolls into view. All are free under the SIL Open Font License.',
           })}
         </p>
         <table className="cl-rooms">
@@ -313,7 +354,7 @@ export default function ColophonPage() {
           </li>
           <li>
             <span className="cl-cr-k">{t('cl-cr-colour-k', { defaultValue: 'Field colours' })}</span>
-            <span>{t('cl-cr-colour-v', { defaultValue: 'The twelve field accents come from ColorBrewer’s Paired and Set2 schemes (Cynthia Brewer, Apache-2.0).' })}</span>
+            <span>{t('cl-cr-colour-v-v2', { defaultValue: 'The twelve field pigments are named for the historical colours they follow (Prussian blue, sap green, madder, burnt sienna and the rest) and were tuned by us to hold contrast on vellum.' })}</span>
           </li>
           <li>
             <span className="cl-cr-k">{t('cl-cr-art2-k', { defaultValue: 'Engravings and rings' })}</span>

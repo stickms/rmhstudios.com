@@ -394,7 +394,7 @@ export function Nav() {
       <header className="nav" data-open={open ? 'true' : 'false'}>
         <div className="nav-inner">
           <Link className="brand" to="/rmh-research" activeOptions={{ exact: true }} aria-label={t('home-label', { defaultValue: 'RMH Research home' })}>
-            <span className="brand-seal">
+            <span className="brand-seal" key={pathname}>
               <BrandMark />
             </span>
             <span className="brand-name">

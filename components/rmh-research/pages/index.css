@@ -185,8 +185,13 @@
 
 /* phones: the sky leads, square, edge to edge of the page margin */
 @media (max-width: 999px) {
+  /* the title block leads (so the title and its rule are in the first screen), then the sky, then the rest of the head */
+  .ix-head { display: contents; }
+  .ix-poster { row-gap: 18px; }
+  .ix-kicker { order: -4; }
+  .ix-title { order: -3; }
+  .ix-head .folio-rule { order: -2; margin-top: -6px; }
   .ix-sky { order: -1; }
-  .ix-head { order: 0; }
   .ix-svg { max-height: none; }
 }
 @media (pointer: coarse) { .ix-fields a { min-height: 48px; } }

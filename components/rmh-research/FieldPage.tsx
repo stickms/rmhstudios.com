@@ -90,7 +90,7 @@ function FieldBody({ id }: { id: FieldId }) {
   const width = core.columns.length * COLW;
   // The band is as tall as the busiest year's stack plus headroom for its arcs and exit marks: a quiet field gets a short strip.
   const tallest = Math.max(0, ...core.columns.map((c) => c.blocks.reduce((y, b) => y + blockHeight(b.score, maxScore) + GAP, 0)));
-  const AREA_H = Math.min(560, Math.max(250, Math.round(tallest + 150)));
+  const AREA_H = Math.min(560, Math.max(140, Math.round(tallest + 110)));
   const peakCount = Math.max(0, ...core.columns.map((c) => c.blocks.length));
   const longest = Math.max(...name.replace('&', ' ').split(/\s+/).map((w) => w.length), 6);
 
@@ -162,11 +162,11 @@ function FieldBody({ id }: { id: FieldId }) {
               <dd className="num">{n(stats?.citations ?? 0)}</dd>
             </div>
             <div>
-              <dt>{t('fld-stat-h', { defaultValue: 'Field h-index' })}</dt>
+              <dt>{t('fld-stat-h-v2', { defaultValue: 'h (field)' })}</dt>
               <dd className="num">{n(stats?.h ?? 0)}</dd>
             </div>
             <div>
-              <dt>{t('fld-stat-r', { defaultValue: 'Field r-index' })}</dt>
+              <dt>{t('fld-stat-r-v2', { defaultValue: 'r (field)' })}</dt>
               <dd className="num">{n(stats?.r ?? 0)}</dd>
             </div>
           </dl>

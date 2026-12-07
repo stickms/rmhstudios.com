@@ -21,7 +21,7 @@ export default function CabinetPage() {
   const order = FIELDS.map((f) => f.id);
 
   return (
-    <div className="cb walnut">
+    <div className="cb">
       <header className="cb-head">
         <Crumbs items={[{ label: t('nav-cabinet', { defaultValue: 'Cabinet of plates' }) }]} />
         <p className="cb-kicker">{t('cab-kicker', { defaultValue: 'Twelve plates, twelve fields' })}</p>
@@ -36,6 +36,7 @@ export default function CabinetPage() {
         </p>
       </header>
 
+      <div className="cb-band walnut">
       <div className="cb-case" role="group" aria-labelledby="cab-title">
         {DIVISIONS.map((d) => (
           <section key={d} className="cb-col" aria-labelledby={`cab-${d}`}>
@@ -69,6 +70,8 @@ export default function CabinetPage() {
           </section>
         ))}
       </div>
+      </div>
+      <div className="cb-foot" aria-hidden="true" />
     </div>
   );
 }
