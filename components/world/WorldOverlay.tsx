@@ -15,9 +15,9 @@ import { isWorldRoute } from '@/lib/world/where';
 import { BEND_RANGE } from './bend';
 import { collectPage, flatScrollTop, rebaseRows, type Anchor } from './collect';
 import { UNFIT } from './budget';
-import { TAP_SLOP } from './touch';
+import { CLAIM_SLOP, TAP_SLOP } from './touch';
 import type { World } from './engine';
-import { followsOut, keyScroll, SIDEBAR_BOXES, SIDEBAR_SHOWN, wheelDown, worldStart } from './layer';
+import { followsOut, keyScroll, SIDEBAR_BOXES, SIDEBAR_SHOWN, wheelDown, worldClear, worldStart } from './layer';
 import { newOnly, requestMore, whenAllRows } from './more';
 import { createPostPanel, panelHref, postOf, sameAddress, type PostPanel } from './post-panel';
 import { WorldPost } from './WorldPost';
@@ -139,11 +139,9 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
       if (!root || !document.documentElement.classList.contains('ios-webkit')) return;
       const y = window.scrollY;
       const bar = document.querySelector('.ed-bar')?.getBoundingClientRect();
-      // Where the layer's top will be once it is at this scroll: it moves by as much as `--world-top` does.
       const was = parseFloat(root.style.getPropertyValue('--world-top')) || 0;
-      const top = root.getBoundingClientRect().top + was - y;
+      const over = worldClear(root.getBoundingClientRect().top, was, y, bar && bar.height > 0 ? bar.bottom : NaN);
       root.style.setProperty('--world-top', `${y}px`);
-      const over = bar && bar.height > 0 ? Math.max(0, Math.round(bar.bottom - top)) : 0;
       root.style.setProperty('--world-clear', `${over}px`);
     };
     sync();
@@ -546,20 +544,25 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
       // Reading the page, making the GPU's context, making the renderer, reading the theme and the layer's size, and
       // laying the world are each a few tens of milliseconds (more on a phone): each in a task of its own.
       const idle = () => new Promise<void>((resolve) => whenIdle(resolve, props.current.armed ? 1000 : 100));
+      // Between the steps: unmounted, or the context lost (`onCtxLost`; the build starts again once it is restored).
+      const gone = () => {
+        if (lost) building = false;
+        return cancelled || lost || !canvasRef.current || !inkRef.current || !rootRef.current;
+      };
       await idle();
-      if (cancelled || !canvasRef.current || !inkRef.current || !rootRef.current) return;
+      if (gone() || !canvasRef.current) return;
       const context = worldContext(canvasRef.current);
       await idle();
-      if (cancelled || !canvasRef.current || !inkRef.current || !rootRef.current) return;
+      if (gone() || !canvasRef.current) return;
       const renderer = worldRenderer(canvasRef.current, context);
       await idle();
-      if (cancelled || !canvasRef.current || !inkRef.current || !rootRef.current) {
+      if (gone() || !canvasRef.current || !rootRef.current) {
         renderer.dispose();
         return;
       }
       const look = measureWorld(canvasRef.current, rootRef.current);
       await idle();
-      if (cancelled || !canvasRef.current || !inkRef.current || !rootRef.current) {
+      if (gone() || !canvasRef.current || !inkRef.current || !rootRef.current) {
         renderer.dispose();
         return;
       }
@@ -574,7 +577,12 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
         onLink: (href, title) => {
           if (!openPost(href, title)) follow(href);
         },
-        onFrame: () => settling?.(),
+        onFrame: () => settling?.() ?? false,
+        columnLeft: () => {
+          const col = column();
+          const cv = canvasRef.current;
+          return col && cv ? col.getBoundingClientRect().left - cv.getBoundingClientRect().left : NaN;
+        },
         onNearFlat: (r) => {
           row = r;
           placeFlat();
@@ -596,15 +604,6 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
           placeFlat();
           hideLayer(true);
           props.current.onFlat();
-        },
-        onRestored: () => {
-          lost = false;
-          if (live) return;
-          if (building) {
-            stale = true;
-            return;
-          }
-          void build().catch((error: unknown) => fail(error ?? new Error('world: build failed')));
         },
         onState: (s) => {
           row = s.row;
@@ -628,6 +627,28 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
       syncMoves();
       if (openWanted) openRef.current();
     };
+    // The GPU's context, for the whole mount, not only while a world holds it (its own listeners go with it, and a
+    // rebuild makes the next one a few steps later): lost, the browser is asked to restore it, and nothing is built until
+    // it has been; restored, the world is built again.
+    const onCtxLost = (ev: Event) => {
+      ev.preventDefault();
+      lost = true;
+      ready = false;
+      syncMoves();
+    };
+    const onCtxRestored = () => {
+      if (!lost) return;
+      lost = false;
+      if (live || cancelled) return;
+      if (building) {
+        stale = true;
+        return;
+      }
+      void build().catch((error: unknown) => fail(error ?? new Error('world: build failed')));
+    };
+    const ctxCanvas = canvasRef.current;
+    ctxCanvas?.addEventListener('webglcontextlost', onCtxLost);
+    ctxCanvas?.addEventListener('webglcontextrestored', onCtxRestored);
     const rebuild = (widthChanged = false) => {
       if (cancelled || live) return;
       if (building) {
@@ -645,12 +666,12 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
      * moved, so the flat page under the still see-through layer does not jump, the move is kept as `shift`, and the rows
      * the armed read did not hold are taken in where the world has the rest.
      */
-    let settling: (() => void) | null = null;
+    let settling: (() => boolean) | null = null;
     const settleRows = (pin: { el: Element; top: number; rel: number } | null) => {
       const until = performance.now() + 1000;
       settling = () => {
         const col = column();
-        if (col?.querySelector('[data-windowed]') && performance.now() < until) return;
+        if (col?.querySelector('[data-windowed]') && performance.now() < until) return true;
         settling = null;
         if (pin?.el.isConnected && col) {
           const top = pin.el.getBoundingClientRect().top;
@@ -660,6 +681,7 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
           shift += Math.round(rel - pin.rel);
         }
         take();
+        return false;
       };
     };
     /** The row of a windowed list nearest the reader's place, and where it is now: the one `settleRows` holds still. */
@@ -743,8 +765,9 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
       worldRef.current?.scroll(d, false);
     };
     // A touch (touch.ts). The page scrolls natively until the bend starts: on an armed page a gesture is undecided until
-    // the finger has gone TAP_SLOP from where it went down (a tap's jitter never takes over), and then the finger moving
-    // the page down (up the screen) takes it over, the rest of the gesture driving the bend in step through the same
+    // the finger has gone TAP_SLOP from where it went down (a tap's jitter never takes over; one heading up the screen is
+    // held from CLAIM_SLOP so the browser does not start scrolling first), and then the finger moving the page down (up
+    // the screen) takes it over, the rest of the gesture driving the bend in step through the same
     // track and spring as the wheel. Shown, every one-finger gesture that starts on the layer is the world's once it has
     // gone TAP_SLOP (a tap does not nudge it), and any new touch, a second finger's too, catches a fling at once. Its
     // release flings on (`release`); a cancelled one does not. A second finger never takes over and drops the gesture (a
@@ -753,7 +776,7 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
     // finger never loses the page and nothing jumps. The move listener, the only one not passive, is on only while the
     // world is shown or an armed page is ready to take a touch (not while the world is being built), and it calls
     // `preventDefault` only where the event can be cancelled.
-    let touch: { x0: number; y0: number; x: number; y: number; mine: boolean | null; going: boolean } | null = null;
+    let touch: { x0: number; y0: number; x: number; y: number; mine: boolean | null; going: boolean; claim: boolean | null } | null = null;
     const inLayer = (target: EventTarget | null) => target instanceof Node && !!rootRef.current?.contains(target);
     const onTouchStart = (ev: TouchEvent) => {
       // A post open over the world takes every touch: none reaches the world.
@@ -769,23 +792,26 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
         return;
       }
       const { clientX: x, clientY: y } = t0;
-      touch = { x0: x, y0: y, x, y, mine: live ? inLayer(ev.target) : null, going: false };
+      touch = { x0: x, y0: y, x, y, mine: live ? inLayer(ev.target) : null, going: false, claim: null };
     };
     const onTouchMove = (ev: TouchEvent) => {
       const t0 = ev.touches[0];
       if (!touch || !t0 || ev.touches.length !== 1) return;
       const far = Math.hypot(t0.clientX - touch.x0, t0.clientY - touch.y0);
       if (!touch.going) {
+        const up = touch.y0 - t0.clientY;
+        const across = Math.abs(touch.x0 - t0.clientX);
+        // An armed page claims a touch that starts up the screen once it has gone CLAIM_SLOP, under any browser's own
+        // scroll slop: from then its moves are cancelled, so the browser never starts a scroll of its own (after which
+        // no move could be cancelled), and nothing is shown yet. A tap is never claimed for long: it ends under
+        // TAP_SLOP, and a cancelled move does not stop its click.
+        if (touch.mine === null && touch.claim === null && far >= CLAIM_SLOP) touch.claim = up > across && armedNow() && onPage(ev.target);
         if (far < TAP_SLOP) {
-          if (touch.mine && ev.cancelable) ev.preventDefault();
+          if ((touch.mine || touch.claim) && ev.cancelable) ev.preventDefault();
           return;
         }
         touch.going = true;
-        if (touch.mine === null) {
-          const dy = touch.y0 - t0.clientY;
-          const dx = touch.x0 - t0.clientX;
-          touch.mine = dy > 0 && Math.abs(dy) > Math.abs(dx) && ev.cancelable && armedNow() && onPage(ev.target) && show('scroll', false);
-        }
+        if (touch.mine === null) touch.mine = !!touch.claim && up > across && ev.cancelable && armedNow() && show('scroll', false);
       }
       const dy = touch.y - t0.clientY;
       touch.x = t0.clientX;
@@ -911,6 +937,8 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
       window.clearTimeout(settleTimer);
       window.clearTimeout(turnTimer);
       window.removeEventListener('resize', onTurn);
+      ctxCanvas?.removeEventListener('webglcontextlost', onCtxLost);
+      ctxCanvas?.removeEventListener('webglcontextrestored', onCtxRestored);
       resized.disconnect();
       worldRef.current?.dispose();
       worldRef.current = null;

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { BEND_RANGE, FADE_TO, settleDelta, SETTLE_IDLE_MS, travel } from '../bend';
-import { Fling, FLING_MAX, FLING_MIN, FLING_TAU, flingReach, flingStep, Gesture, isTap, TAP_SLOP, Velocity } from '../touch';
+import { Fling, FLING_MAX, FLING_MIN, FLING_TAU, flingReach, flingStep, Gesture, isTap, pressCaught, TAP_SLOP, Velocity } from '../touch';
 
 /** A steady drag: `n` moves of `step` px, one every `every` ms from `t0`. */
 const steady = (v: Velocity, n: number, step: number, every = 16, t0 = 0) => {
@@ -127,20 +127,8 @@ describe('the fling', () => {
 });
 
 describe('the hand on the world (Gesture, as the engine keeps it)', () => {
-  // The engine's frame settles a bend left inside the fade with `gesture.settle(now, track)`, and moves the track by
-  // what it returns (engine.ts, the loop).
-  const settleRun = (g: Gesture, track: number, from: number) => {
-    let now = from;
-    for (let i = 0; i < 60; i++) {
-      now += 16;
-      const d = g.settle(now, track);
-      if (d) {
-        track = travel(track, d, 10_000);
-        g.moved(now);
-      }
-    }
-    return track;
-  };
+  // What the engine's frame asks of it; the frame itself, moving the track by what `settle` returns, is driven through
+  // `createWorld` in engine.test.ts.
   it('a short drag released slowly inside the fade settles back to flat once the reader has stopped', () => {
     const g = new Gesture();
     let track = 0;
@@ -158,7 +146,7 @@ describe('the hand on the world (Gesture, as the engine keeps it)', () => {
     expect(g.fling.active).toBe(false);
     // Not before SETTLE_IDLE_MS, then to flat.
     expect(g.settle(500 + SETTLE_IDLE_MS, track)).toBe(0);
-    expect(settleRun(g, track, 500)).toBe(0);
+    expect(g.settle(501 + SETTLE_IDLE_MS, track)).toBe(-track);
   });
   it('past half the fade it settles on to the full bend', () => {
     const g = new Gesture();
@@ -189,5 +177,12 @@ describe('the hand on the world (Gesture, as the engine keeps it)', () => {
     g.release(200);
     g.grab(false);
     expect(g.caught).toBe(false);
+  });
+  it('a press that caught the world moving is not a tap for a finger or a pen; a mouse click always is', () => {
+    expect(pressCaught('touch', true, false, false)).toBe(true);
+    expect(pressCaught('pen', false, true, false)).toBe(true);
+    expect(pressCaught('touch', false, false, true)).toBe(true);
+    expect(pressCaught('touch', false, false, false)).toBe(false);
+    expect(pressCaught('mouse', true, true, true)).toBe(false);
   });
 });

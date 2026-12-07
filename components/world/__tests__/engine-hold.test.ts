@@ -65,7 +65,8 @@ const fakeRenderer = () => ({
   capabilities: { getMaxAnisotropy: () => 1 },
   initTexture() {},
   compileAsync: () => Promise.resolve(),
-  getContext: () => ({ isContextLost: () => false }),
+  // No GPU timer and no fences: the GPU watch measures nothing, so the pixel ratio never steps.
+  getContext: () => ({ isContextLost: () => false, getExtension: () => null }),
   dispose() {},
   render(scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
     scene.updateMatrixWorld(true);

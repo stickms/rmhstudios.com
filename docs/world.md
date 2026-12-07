@@ -239,14 +239,19 @@ by the same arming rule.
   touch screen, clear of the editions bar and the docked globe.
 - **Touch** (WorldOverlay, `touch.ts`). The page scrolls natively until the bend starts. A gesture is undecided until
   the finger has gone 10px (`TAP_SLOP`) from where it went down, so a tap's jitter never takes over; then one finger
-  moving the page down takes it over, and the rest of the gesture drives the bend through the same track and spring as
+  moving the page down takes it over. One that starts up the screen on an armed page is claimed from 4px
+  (`CLAIM_SLOP`): its moves are cancelled from there, under every browser's own scroll slop (Android's is about 8dp),
+  so the browser never starts a native scroll first, after which no move could be cancelled; nothing is shown until
+  10px, a touch that ends before then is a tap (a cancelled move does not stop its click), and one that starts down or
+  sideways is never claimed. Once taken over, and the rest of the gesture drives the bend through the same track and spring as
   the wheel. A second finger never takes over, and a page the reader has pinch-zoomed (`visualViewport.scale` over
   1.01) is never taken over: it scrolls and pans natively, since the world would show a magnified part of itself and
   could not be zoomed out. Once shown, every one-finger gesture that starts on the layer is the world's (the bend,
   then the wandering path) once it has gone 10px, so a tap does not nudge it. A release flings on: its velocity is a least-squares slope over the last 100 ms (none after a 60 ms rest), and it
   decays exponentially with a 325 ms time constant (`FLING_TAU`), stopping under 40 px/s; any new touch, a second
-  finger's too, catches it at once, and a touch that caught it (or the page still gliding) is never a tap, as a touch
-  that stops native scrolling's momentum is not. A cancelled touch lets go with no fling. The hand's state (held, the
+  finger's too, catches it at once, and a touch or a pen that caught it (or the page still gliding) is never a tap, as
+  a touch that stops native scrolling's momentum is not; a mouse's click always follows, however recently the wheel or
+  a trackpad's inertia moved the page (`pressCaught`). A cancelled touch lets go with no fling. The hand's state (held, the
   velocity, the fling, when input last came) is one object, `Gesture`, which the engine's frame asks to carry a fling
   on and whether a bend stopped inside the fade may settle; while a finger holds the world it never does. A fling or a drag back up through the bend un-bends it and hands back to the flat page at the camera's row,
   like the wheel: the fling is spent at flat (the track never goes below it), so it lands once and never bounces, and
@@ -268,20 +273,33 @@ by the same arming rule.
   world at once, puts the flat page at the same post and the same part
   of it (`flatScrollTop` with the posts' new heights), builds the world for the new width, and a reader who was in it
   goes back in on the clock; a second turn while that build is under way builds it again for the newest width first. A
-  desktop window resized within its orientation keeps its world, which fits its view to the new size. A close or a
+  desktop window resized within its orientation keeps its world, which fits its view to the new size; the flat end of
+  the camera frames the layer at its size now and over the column where it is now (`columnLeft`), so the first frame
+  and the hand-back still match the page exactly after a resize. A close or a
   link's departure under way when the window turns, or the context is lost, still finishes (the page is marked, or the
   link followed). `webglcontextlost` hides the world at once with the flat page at the camera's post, quietly, and
-  nothing is armed or built until `webglcontextrestored`, which builds it again. Backgrounded, the loop only pauses;
+  nothing is armed or built until `webglcontextrestored`, which builds it again. The overlay listens for both on the
+  canvas for as long as it is mounted, so a context lost between a world's disposal and the next one's renderer (a
+  rebuild's first steps) is still restored, and the build stops and starts again once it is. Backgrounded, the loop only pauses;
   coming back to a lost context goes flat.
 - **Budgets** (`budget.ts`). The pixel ratio is the device's, at most 2 on a touch screen (1.75 with a mouse), and steps
-  down by a quarter, to 1 at the lowest, after 30 frames in a row whose own work (the loop's time on the main thread,
-  not the time between frames, so a loop held at 30 Hz by a battery saver is not slow) is over 24 ms, counting again
-  10 frames after each step. A face's texture is 2,048 a side; a GPU whose textures are smaller cannot carry the world.
+  down by a quarter, to 1 at the lowest, after 30 frames in a row that were slow, counting again 10 frames after each
+  step. A frame is slow when its own work is over 24 ms (the loop's time on the main thread, not the time between
+  frames, so a loop held at 30 Hz by a battery saver is not slow), or when the GPU lags (`GpuWatch`): WebGL hands the
+  drawing to another thread or process, so a fill-bound phone's loop stays light while its frames come late. With
+  `EXT_disjoint_timer_query_webgl2` each frame's drawing is timed on the GPU and read back frames later, a frame over
+  24 ms slow; without it a fence after each frame's drawing is checked at the start of the next with a zero timeout,
+  never a wait, and one the GPU has not reached is slow; with neither, only the loop's own time counts. A step is made
+  at the start of the frame after the one that decided it, before anything is drawn (a resize clears the canvas), and
+  the loop never stops at rest on a frame that stepped or with a step to make. The camera's near plane is a tenth of
+  its distance (`NEAR_PLANE`), so the long lens's camera, about three times as far back, keeps depth as fine. A face's texture is 2,048 a side; a GPU whose textures are smaller cannot carry the world.
   A touch screen holds 240 blocks and 3 windows behind (600 and 4 with a mouse) and builds in 4 ms slices (8). The
   context, the renderer, the reading of the theme and the layer's size (`measureWorld`) and the world are each made in
-  a task of their own, decoration is made a slice at a time, and the shaders are compiled an object at a time.
+  a task of their own, laying the page's rects on the path is the first slice after it (it grows with the page read),
+  decoration is made a slice at a time, and the shaders are compiled an object at a time.
 - **At rest** (owner, 2026-12-06), on every device: a shown world's loop stops once nothing has moved for a second (no
-  input, the camera at its target, no spring, fling, tilt, lift or turn, and no bend left inside the fade). Over that
+  input, the camera at its target, no spring, fling, tilt, lift or turn, no bend left inside the fade, and the flat page
+  under the layer settled), at any bend: one wheel notch or a short drag leaves it partway, and it rests there too. Over that
   second the decoration's own motion (the floor's pulses, the solids turning and bobbing, the rolling cubes) eases to
   a stop on its own clock, so the stop shows nothing; it is frozen while the loop is stopped. Any input or change (a
   touch, a scroll, a resize, a picture arriving, a block built) wakes the loop from where it stopped, so nothing jumps,
@@ -305,15 +323,19 @@ by the same arming rule.
   median on a tablet upright and 16.8px on one on its side. Once the camera has tilted over, the tiles other than the
   one read slant (an edge off level or upright) at most 5.8° on a phone, 7.6° at 768 by 1024 and 7.3° at 1024 by 768
   (12.4° and 12° through a 55° lens across), and the one read at most 5.4°. At 4x CPU throttle at 390 by 844, a frame's own work takes 11 to 16 ms at the median and 22 to
-  66 ms at the 95th percentile on the CPU (runs in this container vary that much).
+  66 ms at the 95th percentile on the CPU (runs in this container vary that much). At 1280 by 800 with a mouse: one wheel notch leaves the bend partway and
+  the loop stops there 85 frames (1.4 s) later; a click on a post while the page still glides from the wheel follows
+  it; after the window is resized, the first frame shown and the frame Back hands back on are the flat page exactly.
 - **Open: the post being read on a phone.** The brief asks that it always be wholly in view. Through a turn on a phone
   it is in about 92% of the frames of a fling: on a diagonal posts are about 310px wide and about 280px apart across,
   so while the view pans from one to the next neither fits in a 390px window.
 - **Open: the renderer at arrival.** The brief asks that arrival have no task of 50 ms or more at 4x CPU throttle. Three's
   `WebGLRenderer` constructor (its setup of the context's capabilities and state) is one call that cannot be split, and
   measured 46 to 89 ms at 4x at 390 by 844 (about 12 to 15 ms unthrottled). The other pieces of arrival are each in a
-  task of their own: making the context 15 to 37 ms, reading the theme and the layer 6 to 9 ms, `createWorld` 30 to
-  46 ms, and each slice of building after it under 40 ms.
+  task of their own: making the context 15 to 37 ms, reading the theme and the layer 6 to 9 ms, and each slice of
+  building after it under 45 ms. `createWorld` is 36 to 40 ms at 4x, no longer growing with the page (laying its rects
+  is the first slice); what remains in it is laying the bend out (about 5 ms) and making the floor, the sheet and their
+  materials (10 to 13 ms), which the frame's code shares with the rest, so it stays one task, about 10 ms under 50.
 
 ## Owner amendment, 2026-12-06: posts open over the world
 
@@ -452,8 +474,8 @@ The flat page keeps normal navigation, and a tile with any other link is followe
   restoration keeps it for Back; the world closes once the click is handled, at once when nothing prevented its
   default, or when the router starts the navigation a link's handler asked for (`onBeforeNavigate`). A click whose
   handler only prevented the default, or that opens a new tab, leaves the world open. The engine sizes the world from the layer at opening and places
-  the column from the layer's own edge; a resize after that follows the layer's new size in the renderer, the 2D layer
-  and the camera's aspect (`fit`), and pointer picking reads the canvas's own box. A page the world does not own covers its first 7,000px (`MAX_LENGTH` in `collect.ts`, the
+  the column from the layer's own edge; a resize after that follows the layer's new size in the renderer, the 2D layer,
+  the camera's aspect and its flat end (`fit`, `columnLeft`), and pointer picking reads the canvas's own box. A page the world does not own covers its first 7,000px (`MAX_LENGTH` in `collect.ts`, the
   default `maxLength` of `collectPage`); a world route passes `Infinity`, so a feed is read to its end as it loads
   (below).
 - **When it cannot start.** A world the reader asked for (`?world`, the button) that cannot start (no WebGL, a
