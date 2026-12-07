@@ -1,8 +1,8 @@
 /**
- * RMH Ladder's own site shell: everything under /rmhladder renders inside `.lx-root` (the Carceri palette, its
- * fonts and ornament), with its own header, menu overlay, footer, confirmation dialog, and — on the working app
- * pages — the app frame (page title cartouche and the reader's tabs). It uses nothing from the main site's chrome
- * and ignores the site's Day and Night editions: the ladder is always printed on its own paper.
+ * RMH Ladder's own site shell: everything under /rmhladder renders inside `.lx-root`, with its own chrome (a constant
+ * dark bar with the rail mark, a menu drawn as a ladder, a footer at the foot of it), confirmation dialog, and — on
+ * the working app pages — the app frame (page title and the reader's tabs). It uses nothing from the main site's
+ * chrome and ignores the site's Day and Night editions. Each front page brings its own scope below the bar.
  *
  * `children` stands in for the page when the route's error or not-found page renders.
  */
@@ -13,15 +13,14 @@ import { Menu, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ConfirmProvider } from '../ui/confirm-dialog';
 import { AppFrame, deskLabel } from './AppFrame';
-import { ADMIN_NAV, PERSONAL_NAV, PUBLIC_NAV, isFrontPath, type FrontPage } from './nav';
-import { StairRule } from './ornament';
+import { ADMIN_NAV, PERSONAL_NAV, PUBLIC_NAV, isFrontPath, litRung, type FrontPage } from './nav';
+import { RailMark } from './RailMark';
 
 export interface LadderViewer {
   isAuthenticated: boolean;
   isAdmin: boolean;
 }
 
-/** The emblem: a stair climbing through an arch to a keystone. */
 /**
  * A link to one of the ladder's addresses given as a path string. The three public front pages share the
  * `/rmhladder/$page` route; every other address is its own route.
@@ -52,15 +51,13 @@ export function SiteLink({
   );
 }
 
-export function Emblem({ className = '' }: { className?: string }) {
+function Brand({ lit = 0 }: { lit?: number }) {
+  const { t } = useTranslation('c-rmhladder');
   return (
-    <svg className={`lx-emblem ${className}`} viewBox="0 0 40 40" aria-hidden focusable="false">
-      <path d="M5 38V18a15 15 0 0 1 30 0v20" />
-      <path d="M10 38V19a10 10 0 0 1 20 0v19" />
-      <path d="M12 36h5v-4h4v-4h4v-4h4" />
-      <path d="M17 3h6l-1 5h-4z" />
-      <path d="M2 38h36" />
-    </svg>
+    <>
+      <RailMark lit={lit} />
+      <span className="lx-brand__name">{t('brand', { defaultValue: 'RMH Ladder' })}</span>
+    </>
   );
 }
 
@@ -95,8 +92,7 @@ function Header({ viewer, pathname }: { viewer: LadderViewer; pathname: string }
     <header className="lx-header">
       <div className="lx-header__inner">
         <Link to="/rmhladder" className="lx-brand">
-          <Emblem />
-          <span className="lx-brand__name">{t('brand', { defaultValue: 'RMH Ladder' })}</span>
+          <Brand lit={litRung(pathname)} />
         </Link>
         <nav className="lx-header__nav" aria-label={t('nav.label', { defaultValue: 'RMH Ladder' })}>
           {links.map((l) => (
@@ -150,8 +146,7 @@ function Header({ viewer, pathname }: { viewer: LadderViewer; pathname: string }
         <div className="lx-menu__inner">
           <div className="lx-menu__head">
             <span className="lx-brand">
-              <Emblem />
-              <span className="lx-brand__name">{t('brand', { defaultValue: 'RMH Ladder' })}</span>
+              <Brand />
             </span>
             <button type="button" className="lx-header__menu" onClick={() => setOpen(false)}>
               <X aria-hidden />
@@ -172,7 +167,7 @@ function MenuLinks({ viewer, isCurrent }: { viewer: LadderViewer; isCurrent: (to
   return (
     <nav className="lx-menu__nav" aria-label={t('nav.menu', { defaultValue: 'Menu' })}>
       <p className="lx-menu__group">{t('nav.groupFront', { defaultValue: 'The ladder' })}</p>
-      <ul>
+      <ul className="lx-menu__rungs">
         <li>
           <Link to="/rmhladder" className="lx-menu__link">
             {t('nav.home', { defaultValue: 'The front page' })}
@@ -189,7 +184,7 @@ function MenuLinks({ viewer, isCurrent }: { viewer: LadderViewer; isCurrent: (to
       {desk.length > 0 ? (
         <>
           <p className="lx-menu__group">{t('nav.groupDesk', { defaultValue: 'Your desk' })}</p>
-          <ul className="lx-menu__desk">
+          <ul className="lx-menu__rungs lx-menu__desk">
             {[...PUBLIC_NAV, ...desk].map((l) => (
               <li key={l.to}>
                 <Link
@@ -219,15 +214,13 @@ function Footer() {
   const front = useFrontLinks();
   return (
     <footer className="lx-footer">
-      <StairRule />
       <div className="lx-footer__inner">
         <div className="lx-footer__brand">
           <span className="lx-brand">
-            <Emblem />
-            <span className="lx-brand__name">{t('brand', { defaultValue: 'RMH Ladder' })}</span>
+            <Brand />
           </span>
-          <p className="lx-footer__motto">
-            {t('footer.motto', { defaultValue: 'Every rung verified. Every stair climbed on purpose.' })}
+          <p className="lx-footer__run">
+            {t('footer.run', { defaultValue: 'Sources are read again at 11:00 and 23:00 UTC.' })}
           </p>
         </div>
         <nav className="lx-footer__col" aria-label={t('footer.frontLabel', { defaultValue: 'The ladder' })}>

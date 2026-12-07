@@ -35,8 +35,11 @@ const clean = (html: string) => html.replace(/<!--.*?-->/g, '');
 const { default: HomePage } = await import('../pages/HomePage');
 const { default: EmulatorPage } = await import('../pages/EmulatorPage');
 const { default: ModelPage } = await import('../pages/ModelPage');
+const { default: ModelsPage } = await import('../pages/ModelsPage');
 const { default: SimulationPage } = await import('../pages/SimulationPage');
 const { default: ComputePage } = await import('../pages/ComputePage');
+const { default: LedgerPage } = await import('../pages/LedgerPage');
+const { default: SimulationsPage } = await import('../pages/SimulationsPage');
 const { default: OpenProblemsPage } = await import('../pages/OpenProblemsPage');
 const { default: EthicsPage } = await import('../pages/EthicsPage');
 const { MODEL_IDS } = await import('@/lib/adaptive-intelligence/models');
@@ -48,9 +51,10 @@ const BANNED =
 
 describe('home', () => {
   const html = clean(renderToString(createElement(HomePage)));
-  it('echoes "The future is neural" and keeps the dek', () => {
-    expect(html).toContain('The future is neural.');
-    expect(html).toContain('We compute it.');
+  it('opens on the count it climbs, and does not reuse Deeplink\'s motto', () => {
+    expect(html).toContain('Eighty-six billion neurons.');
+    expect(html).toContain('We start with one.');
+    expect(html).not.toContain('The future is neural.');
   });
   it('renders all seven rungs with computed compute', () => {
     for (const n of [
@@ -76,10 +80,25 @@ describe('model and simulation pages', () => {
     expect(html).toContain('The equations');
     expect(html).toContain('doi.org');
   });
-  it('the LIF page draws its figures from the numerics', () => {
+  it.each(MODEL_IDS)('datasheet %s has a part number, numbered equations and a live panel', (id) => {
+    const html = clean(renderToString(createElement(ModelPage, { id })));
+    expect(html).toMatch(/(LIF-01|IZH-02|HH-03|MC-04|RM-05)/);
+    expect(html).toContain('ai-eq-n');
+    expect(html).toContain('type="range"');
+    expect(html).toContain('ai-plot-line');
+    expect(html).toContain('Where it breaks');
+  });
+  it('the LIF datasheet computes its curves from the numerics at the default current', () => {
     const html = clean(renderToString(createElement(ModelPage, { id: 'lif' })));
-    expect(html).toContain('k-fig-line');
-    expect(html).toContain('k-fig-spike');
+    expect(html).toContain('0.8 nA');
+    expect(html).toMatch(/\d spikes in 100 ms/);
+  });
+  it('the rack draws a computed trace for every model', () => {
+    const html = clean(renderToString(createElement(ModelsPage)));
+    for (const id of MODEL_IDS) expect(html).toContain(`/adaptive-intelligence/models/${id}`);
+    expect(html).toContain('ai-trace');
+    expect(html).toContain('mV/div');
+    expect(html).toContain('Order the rack');
   });
   it.each(SIMULATION_IDS)('simulation %s names its sources, checks and limits', (id) => {
     const html = clean(renderToString(createElement(SimulationPage, { id })));
@@ -90,6 +109,24 @@ describe('model and simulation pages', () => {
   it('the dt study prints its computed reference spike time', () => {
     const html = clean(renderToString(createElement(SimulationPage, { id: 'hh-dt-study' })));
     expect(html).toMatch(/Reference first spike at 1\.9\d\d ms/);
+  });
+});
+
+describe('chunk 2 pages', () => {
+  it('the simulations plate places all five studies and the Potjans-Diesmann count', () => {
+    const html = clean(renderToString(createElement(SimulationsPage)));
+    for (const id of SIMULATION_IDS) expect(html).toContain(`/adaptive-intelligence/simulations/${id}`);
+    expect(html).toContain('Plate');
+  });
+  it('the Ledger prints eight chained lines with SHA-256 hashes and the guarantees', () => {
+    const html = clean(renderToString(createElement(LedgerPage)));
+    expect(html).toContain('The Ledger');
+    expect(html).toContain('90847cc7');
+    expect((html.match(/lg-row/g) ?? []).length).toBeGreaterThanOrEqual(8);
+  });
+  it('the Potjans-Diesmann listing sums its populations to 77,169', () => {
+    const html = clean(renderToString(createElement(SimulationPage, { id: 'potjans-diesmann' })));
+    expect(html).toContain('77,169');
   });
 });
 

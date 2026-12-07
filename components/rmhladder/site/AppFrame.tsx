@@ -1,7 +1,6 @@
 /**
- * The working app's frame: a title cartouche with the page's name (and the way back from a job), then the reader's
- * tabs as a run of stair-treads, then the page. Motion here is restrained on purpose: the tabs and the title change
- * instantly; only the cartouche's rules draw in once per visit. Tables and forms are never animated.
+ * The working app's frame: the page's name (and the way back from a job), then the reader's tabs as a flat strip,
+ * then the page. Nothing here moves: the tabs and the title change instantly. Tables and forms are never animated.
  */
 import type { ReactNode } from 'react';
 import type { TFunction } from 'i18next';
@@ -13,7 +12,6 @@ import { ladderNavLabels } from '../ladder-nav-labels';
 import { Tabs, type TabItem } from '../ui/tabs';
 import { ADMIN_NAV, PERSONAL_NAV, PUBLIC_NAV, activeAppTab, isJobDetailPath } from './nav';
 import type { LadderViewer } from './Layout';
-import { CornerFiligree } from './ornament';
 
 /** A tab's translated name: Offers and Insights from their own namespaces, the rest from the shared label map. */
 export function deskLabel(t: TFunction, label: string): string {
@@ -46,8 +44,6 @@ export function AppFrame({
   return (
     <div className="lx-app">
       <div className="lx-app__cartouche">
-        <CornerFiligree className="lx-corner--ss" />
-        <CornerFiligree className="lx-corner--se" />
         {jobDetail ? (
           <Link to="/rmhladder/jobs" className="lx-app__back">
             <ArrowLeft aria-hidden className="lx-flip-rtl" />

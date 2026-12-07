@@ -1,21 +1,21 @@
 /**
- * One course, as a plate: its numeral in blackletter, its sphere drawn to scale
- * on a pewter charger (the pearl swells to its true size as the plate scrolls
- * by), what it is, how it is set, what is poured with it, what is in it, where
- * it comes from, and the courses either side.
+ * One course, as a specimen: its sphere pinned at its own scale and in its own colour (the food's) while the datasheet
+ * scrolls past, and you can bite it. The name is set in a variable face whose width is the sphere's diameter and whose
+ * weight is its serving temperature, so the type itself carries two facts. Split screen; on a phone the stage is a
+ * sticky band on top and the sheet scrolls under it.
  */
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { COURSES } from '@/lib/rebar-rutabaga/menu';
 import type { CourseId } from '@/lib/rebar-rutabaga/course-ids';
+import { COURSE_THEME, courseThemeVars } from '@/lib/rebar-rutabaga/theme';
+import { weightAxis, widthAxis } from '@/lib/rebar-rutabaga/specimen';
 import { courseText, juicePairing, techniqueText } from './copy';
-import { Cartouche, Frame, Pearl, PeelRule } from './ornament';
-import { ClosingBand, RrLink, SectionHead } from './shared';
-import { useGsapScope } from './motion/useGsapScope';
-import { PIN_QUERY } from './motion/prefers';
-
-/** The charger the sphere is drawn on is this many millimetres across, so 38 mm fills just under half of it. */
-export const CHARGER_MM = 80;
+import { RrLink } from './shared';
+import { Specimen } from './Specimen';
+import { prefersReducedMotion } from './motion/prefers';
+import { usePageGround } from './usePageGround';
 
 /** Where each course's main ingredient comes from. Keys match `Course.id`. */
 function origin(id: CourseId, t: TFunction): string {
@@ -59,138 +59,205 @@ function origin(id: CourseId, t: TFunction): string {
   }
 }
 
+
+/** m:ss */
+const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+
+/** The bath as a ring that fills as you scroll past it; with no motion it is drawn full and says its time. */
+function BathRing({ sec }: { sec: number }) {
+  const { t } = useTranslation('c-rebar-rutabaga');
+  const box = useRef<HTMLDivElement>(null);
+  const arc = useRef<SVGCircleElement>(null);
+  const label = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const el = box.current;
+    if (!el || sec === 0 || prefersReducedMotion()) return;
+    let on = false;
+    let raf = 0;
+    const paint = () => {
+      raf = 0;
+      const r = el.getBoundingClientRect();
+      const p = Math.min(1, Math.max(0, (window.innerHeight - r.top) / (window.innerHeight * 0.75)));
+      arc.current?.setAttribute('stroke-dashoffset', String(1 - p));
+      if (label.current) label.current.textContent = clock(sec * p);
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(paint);
+    };
+    const io = new IntersectionObserver(([e]) => {
+      on = !!e?.isIntersecting;
+      if (on) {
+        window.addEventListener('scroll', onScroll, { passive: true });
+        onScroll();
+      } else window.removeEventListener('scroll', onScroll);
+    });
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      window.removeEventListener('scroll', onScroll);
+      cancelAnimationFrame(raf);
+    };
+  }, [sec]);
+  return (
+    <div ref={box} className="rp-ring">
+      <svg viewBox="0 0 120 120" width="120" height="120" aria-hidden="true">
+        <circle cx="60" cy="60" r="52" fill="none" stroke="var(--p-muted)" strokeOpacity="0.4" strokeWidth="6" />
+        <circle ref={arc} cx="60" cy="60" r="52" fill="none" stroke="var(--p-accent)" strokeWidth="6" pathLength={1} strokeDasharray="1" strokeDashoffset="0" transform="rotate(-90 60 60)" />
+      </svg>
+      <span ref={label} className="rp-ring-n">
+        {sec === 0 ? '·' : clock(sec)}
+      </span>
+      <span className="rp-ring-k">
+        {sec === 0
+          ? t('course.noBath', { defaultValue: 'No bath: set by cold or folded in' })
+          : t('course.bathTime', { defaultValue: 'Time in the bath: {{time}}', time: clock(sec) })}
+      </span>
+    </div>
+  );
+}
+
+/** Four hundred days in salt, a tick a day, the last fourteen in the accent. */
+function SaltStrip() {
+  const { t } = useTranslation('c-rebar-rutabaga');
+  const old: string[] = [];
+  const fresh: string[] = [];
+  for (let d = 0; d < 400; d++) (d >= 386 ? fresh : old).push(`M${d * 2 + 1} 0v${d % 10 === 0 ? 18 : 10}`);
+  return (
+    <figure className="rp-salt">
+      <svg viewBox="0 0 800 20" preserveAspectRatio="none" aria-hidden="true" width="100%" height="20">
+        <path d={old.join('')} stroke="var(--p-muted)" strokeWidth="1" />
+        <path d={fresh.join('')} stroke="var(--p-accent)" strokeWidth="1.6" />
+      </svg>
+      <figcaption>{t('course.salt', { defaultValue: '400 days in salt, a tick a day. The last fourteen are lit.' })}</figcaption>
+    </figure>
+  );
+}
+
 export function CoursePage({ id }: { id: CourseId }) {
   const { t } = useTranslation('c-rebar-rutabaga');
+  const [bitten, setBitten] = useState(false);
   const index = COURSES.findIndex((c) => c.id === id);
   const course = COURSES[index]!;
   const text = courseText(id, t);
   const tech = techniqueText(course.technique, t);
   const prev = COURSES[index - 1];
   const next = COURSES[index + 1];
-  const share = course.diameterMm / CHARGER_MM;
+  const wdth = widthAxis(course.diameterMm);
+  const wght = weightAxis(course.tempC);
+  usePageGround(COURSE_THEME[id].bg);
 
-  const ref = useGsapScope<HTMLElement>(({ gsap, root }) => {
-    const mm = gsap.matchMedia();
-    mm.add(PIN_QUERY, () => {
-      gsap.fromTo(
-        root.querySelector('.rr-scale-pearl'),
-        { scale: 0.15, opacity: 0.4 },
-        {
-          scale: 1,
-          opacity: 1,
-          ease: 'power2.out',
-          scrollTrigger: { trigger: root.querySelector('.rr-scale'), start: 'top 85%', end: 'center 45%', scrub: 0.6 },
-        },
-      );
-    });
-    return () => mm.revert();
-  }, [id]);
+  const facts: [string, string][] = [
+    [t('course.technique', { defaultValue: 'Technique' }), tech.name],
+    [t('course.diameter', { defaultValue: 'Diameter' }), t('site.course.mm', { defaultValue: '{{mm}} mm', mm: course.diameterMm })],
+    [t('course.served', { defaultValue: 'Served at' }), t('site.course.temp', { defaultValue: '{{temp}} °C', temp: course.tempC })],
+    [t('course.bath', { defaultValue: 'The bath' }), text.bath],
+    [t('course.wine', { defaultValue: 'In the glass' }), text.pairing],
+    [t('course.juice', { defaultValue: 'Juice pairing' }), juicePairing(id, t)],
+    [t('course.allergens', { defaultValue: 'Allergens' }), text.allergens],
+  ];
 
   return (
-    <>
-      <section className="rr-phead" ref={ref} aria-labelledby="rr-course-title">
-        <div className="rr-phead-light" aria-hidden="true" />
-        <div className="rr-wrap rr-course">
-          <Frame as="figure" className="rr-course-plate">
-            <span className="rr-course-no" aria-hidden="true">
-              {course.no}
-            </span>
-            <div className="rr-scale">
-              <Pearl course={id} className="rr-scale-pearl" style={{ ['--size' as string]: `${Math.max(3, share * 100)}%` }} />
-            </div>
-            <figcaption className="rr-scale-bar">
-              <span style={{ ['--bar' as string]: `calc(min(340px, 66vw) * ${10 / CHARGER_MM})` }} aria-hidden="true" />
-              <span>{t('course.scale', { defaultValue: '10 mm, at the scale of the sphere above' })}</span>
-            </figcaption>
-          </Frame>
-          <div className="rr-phead-text">
-            <Cartouche>
-              {t('course.kicker', { defaultValue: 'Course {{no}} of nine', no: course.no })}
-            </Cartouche>
-            <h1 className="rr-display" id="rr-course-title">
-              {text.name}
-            </h1>
-            {course.signature ? <p className="rr-bill-sig">{t('menu.signature', { defaultValue: 'The one on the sign' })}</p> : null}
-            <p className="rr-lede">{text.blurb}</p>
-            <dl className="rr-facts" style={{ width: '100%', marginBlockStart: 12 }}>
-              <div>
-                <dt>{t('course.technique', { defaultValue: 'Technique' })}</dt>
-                <dd>{tech.name}</dd>
-              </div>
-              <div>
-                <dt>{t('course.diameter', { defaultValue: 'Diameter' })}</dt>
-                <dd>{t('site.course.mm', { defaultValue: '{{mm}} mm', mm: course.diameterMm })}</dd>
-              </div>
-              <div>
-                <dt>{t('course.served', { defaultValue: 'Served at' })}</dt>
-                <dd>{t('site.course.temp', { defaultValue: '{{temp}} °C', temp: course.tempC })}</dd>
-              </div>
-              <div>
-                <dt>{t('course.bath', { defaultValue: 'The bath' })}</dt>
-                <dd>{text.bath}</dd>
-              </div>
-              <div>
-                <dt>{t('course.wine', { defaultValue: 'In the glass' })}</dt>
-                <dd>{text.pairing}</dd>
-              </div>
-              <div>
-                <dt>{t('course.juice', { defaultValue: 'Juice pairing' })}</dt>
-                <dd>{juicePairing(id, t)}</dd>
-              </div>
-              <div>
-                <dt>{t('course.allergens', { defaultValue: 'Allergens' })}</dt>
-                <dd>{text.allergens}</dd>
-              </div>
-            </dl>
-          </div>
-        </div>
-      </section>
-
-      <section className="rr-section rr-section-tight">
-        <div className="rr-wrap rr-split rr-split-even">
-          <div>
-            <SectionHead kicker={t('course.howKicker', { defaultValue: 'How it is set' })} title={tech.name} />
-            <p className="rr-body">{tech.body}</p>
-            <p style={{ marginBlockStart: 18 }}>
-              <RrLink to="/rebar-rutabaga/kitchen" className="rr-more rr-link">
-                {t('course.kitchenLink', { defaultValue: 'All six techniques, in the kitchen' })}
-              </RrLink>
+    <div className="rp-page rp-p-course" data-frozen={course.technique === 'frozen-reverse' ? 'true' : 'false'} style={courseThemeVars(id)}>
+      <div className="rp-course">
+        <aside className="rp-stage" aria-label={t('course.stage', { defaultValue: 'Specimen' })}>
+          <Specimen id={id} technique={course.technique} diameterMm={course.diameterMm} tempC={course.tempC} bitten={bitten} />
+          <div className="rp-stage-foot">
+            <button type="button" className="rp-btn rp-bite" aria-pressed={bitten} onClick={() => setBitten((b) => !b)}>
+              {bitten ? t('course.biteBack', { defaultValue: 'Put it back' }) : t('course.bite', { defaultValue: 'Bite' })}
+            </button>
+            <p className="rp-bite-note" aria-live="polite">
+              {bitten
+                ? t('course.bitten', { defaultValue: 'The skin gives at {{temp}} °C and the middle is liquid again.', temp: course.tempC })
+                : t('course.intact', { defaultValue: 'Intact. It holds for about four minutes at the table.' })}
             </p>
           </div>
-          <div>
-            <SectionHead kicker={t('course.fromKicker', { defaultValue: 'Where it comes from' })} title={t('course.fromTitle', { defaultValue: 'The producer' })} />
-            <p className="rr-body">{origin(id, t)}</p>
-          </div>
-        </div>
-        <div className="rr-wrap" style={{ marginBlockStart: 64 }}>
-          <PeelRule />
-          <nav className="rr-course-nav" aria-label={t('course.navLabel', { defaultValue: 'Neighbouring courses' })}>
+        </aside>
+
+        <article className="rp-sheet" aria-labelledby="rp-course-title">
+          <header className="rp-sheet-head">
+            <span className="rp-ghost-no" aria-hidden="true">
+              {String(course.no).padStart(2, '0')}
+            </span>
+            <p className="rp-kicker">{t('course.kicker', { defaultValue: 'Course {{no}} of nine', no: course.no })}</p>
+            <h1 id="rp-course-title" className="rp-course-title" style={{ fontStretch: `${wdth}%`, fontWeight: wght }}>
+              {text.name}
+            </h1>
+            <p className="rp-axes">
+              {t('course.axes', { defaultValue: 'Letter width {{w}} from {{mm}} mm · weight {{wt}} from {{temp}} °C', w: wdth, wt: wght, mm: course.diameterMm, temp: course.tempC })}
+            </p>
+            {course.signature ? <p className="rp-flag">{t('menu.signature', { defaultValue: 'The one on the sign' })}</p> : null}
+            {course.signature ? <SaltStrip /> : null}
+            <p className="rp-lede">{text.blurb}</p>
+          </header>
+
+          <dl className="rp-facts">
+            {facts.map(([k, v]) => (
+              <div key={k}>
+                <dt>{k}</dt>
+                <dd>{v}</dd>
+              </div>
+            ))}
+          </dl>
+
+          <section className="rp-block" aria-labelledby="rp-how">
+            <p className="rp-kicker">{t('course.howKicker', { defaultValue: 'How it is set' })}</p>
+            <h2 id="rp-how" className="rp-h2">
+              {tech.name}
+            </h2>
+            <div className="rp-how">
+              <BathRing sec={course.bathSec} />
+              <div>
+                <p>{tech.body}</p>
+                <p>
+                  <RrLink to="/rebar-rutabaga/kitchen" className="rp-textlink">
+                    {t('course.kitchenLink', { defaultValue: 'All six techniques, in the kitchen' })}
+                  </RrLink>
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <section className="rp-block" aria-labelledby="rp-from">
+            <p className="rp-kicker">{t('course.fromKicker', { defaultValue: 'Where it comes from' })}</p>
+            <h2 id="rp-from" className="rp-h2">
+              {t('course.fromTitle', { defaultValue: 'The producer' })}
+            </h2>
+            <p>{origin(id, t)}</p>
+          </section>
+
+          <nav className="rp-pn" aria-label={t('course.navLabel', { defaultValue: 'Neighbouring courses' })}>
             {prev ? (
-              <RrLink to={`/rebar-rutabaga/menu/${prev.id}`}>
-                <span className="rr-small">{t('course.prev', { defaultValue: 'Before it, course {{no}}', no: prev.no })}</span>
-                <span className="rr-heading">{courseText(prev.id, t).name}</span>
+              <RrLink to={`/rebar-rutabaga/menu/${prev.id}`} data-theme-dot={COURSE_THEME[prev.id].accent}>
+                <span className="rp-kicker">{t('course.prev', { defaultValue: 'Before it, course {{no}}', no: prev.no })}</span>
+                <span className="rp-pn-name">{courseText(prev.id, t).name}</span>
               </RrLink>
             ) : (
               <RrLink to="/rebar-rutabaga/menu">
-                <span className="rr-small">{t('course.start', { defaultValue: 'The first course' })}</span>
-                <span className="rr-heading">{t('course.backToMenu', { defaultValue: 'Back to the bill of fare' })}</span>
+                <span className="rp-kicker">{t('course.start', { defaultValue: 'The first course' })}</span>
+                <span className="rp-pn-name">{t('course.backToMenu', { defaultValue: 'Back to the bill of fare' })}</span>
               </RrLink>
             )}
             {next ? (
-              <RrLink to={`/rebar-rutabaga/menu/${next.id}`} className="rr-course-nav-next">
-                <span className="rr-small">{t('course.next', { defaultValue: 'After it, course {{no}}', no: next.no })}</span>
-                <span className="rr-heading">{courseText(next.id, t).name}</span>
+              <RrLink to={`/rebar-rutabaga/menu/${next.id}`} className="rp-pn-next">
+                <span className="rp-kicker">{t('course.next', { defaultValue: 'After it, course {{no}}', no: next.no })}</span>
+                <span className="rp-pn-name">{courseText(next.id, t).name}</span>
               </RrLink>
             ) : (
-              <RrLink to="/rebar-rutabaga/cellar" className="rr-course-nav-next">
-                <span className="rr-small">{t('course.end', { defaultValue: 'The last course' })}</span>
-                <span className="rr-heading">{t('course.toCellar', { defaultValue: 'Then coffee, or the cellar' })}</span>
+              <RrLink to="/rebar-rutabaga/cellar" className="rp-pn-next">
+                <span className="rp-kicker">{t('course.end', { defaultValue: 'The last course' })}</span>
+                <span className="rp-pn-name">{t('course.toCellar', { defaultValue: 'Then coffee, or the cellar' })}</span>
               </RrLink>
             )}
           </nav>
-        </div>
-      </section>
-      <ClosingBand line={t('course.closingLine', { defaultValue: 'It holds for four minutes at the table. Come and see.' })} />
-    </>
+
+          <p className="rp-close">{t('course.closingLine', { defaultValue: 'It holds for four minutes at the table. Come and see.' })}</p>
+          <p>
+            <RrLink to="/rebar-rutabaga/reservations" className="rp-btn rp-btn-solid">
+              {t('site.closing.reserve', { defaultValue: 'Take a table' })}
+            </RrLink>
+          </p>
+        </article>
+      </div>
+    </div>
   );
 }

@@ -1,0 +1,540 @@
+/**
+ * /rmhladder/rungs: a climbing-guidebook topo of the pipeline. Loaded by this page only, with Smooch Sans
+ * (app/fonts/rmhladder-rungs.css); body text is IBM Plex Sans.
+ *
+ * Palette (--p-*): sandstone #d9c9a8, ink #1b2430 (9.6:1), muted #43403a (6.3), burnt orange #8f3405 (4.8 on the
+ * sandstone). On the dark cartouches: cream #f2e9d6 on #1b2430 is 13.0:1 and orange #ff8a3d is 6.7:1. The rock is
+ * ambientCG Rock051 (CC0), duotoned into ink and sandstone and kept mid-light so the rope reads on every part of it.
+ * State is never colour alone: the station you are on has a doubled ring and the diamond; stations behind you are
+ * filled, those ahead are dark.
+ *
+ * Cost: one 122 KB image, an SVG of about 60 elements and one rAF tween per pitch change. Nothing runs at rest.
+ */
+
+.lxp-topo {
+  --p-bg: #d9c9a8;
+  --p-ink: #1b2430;
+  --p-muted: #43403a;
+  --p-accent: #8f3405;
+  --p-lit: #ff8a3d;
+  --p-cream: #f2e9d6;
+  --lxr-display: 'Smooch Sans', 'Arial Narrow', 'Roboto Condensed', sans-serif;
+
+  display: grid;
+  grid-template-columns: minmax(0, 54fr) minmax(0, 46fr);
+  min-block-size: calc(100svh - var(--lxc-bar-h));
+  background: var(--p-bg);
+  color: var(--p-ink);
+  font-family: var(--lx-sans);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  overflow-x: clip;
+}
+.lxp-topo *:focus-visible {
+  outline: 2px solid var(--p-ink);
+  outline-offset: 3px;
+}
+.lxp-topo ::selection {
+  background: var(--p-ink);
+  color: var(--p-cream);
+}
+
+/* ── The sticky drawing ───────────────────────────────────────────── */
+
+.lxr-panel {
+  grid-column: 2;
+  grid-row: 1;
+  position: sticky;
+  inset-block-start: var(--lxc-bar-h);
+  block-size: calc(100svh - var(--lxc-bar-h));
+  background: #6c6a5e url('/images/rmhladder/rock-strata.webp') center / cover no-repeat;
+  border-inline-start: 1px solid var(--p-ink);
+  overflow: hidden;
+}
+.lxr-drawing {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+.lxr-strip {
+  display: none;
+}
+
+.lxr-ground {
+  stroke: var(--p-ink);
+  stroke-width: 6;
+  fill: none;
+}
+.lxr-ground-tick {
+  stroke: var(--p-ink);
+  stroke-width: 4;
+  fill: none;
+}
+.lxr-rope-case {
+  fill: none;
+  stroke: var(--p-ink);
+  stroke-width: 15;
+  stroke-linecap: round;
+}
+.lxr-rope {
+  fill: none;
+  stroke: var(--p-cream);
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-dasharray: 2 16;
+}
+[data-done] > .lxr-rope {
+  stroke-dasharray: none;
+}
+.lxr-descent {
+  fill: none;
+  stroke: var(--p-ink);
+  stroke-width: 5;
+  stroke-dasharray: 14 10;
+  stroke-linecap: round;
+}
+.lxr-descent-end {
+  fill: none;
+  stroke: var(--p-ink);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.lxr-offtxt {
+  fill: var(--p-ink);
+  font: 600 30px var(--lx-sans);
+  paint-order: stroke;
+  stroke: var(--p-cream);
+  stroke-width: 7px;
+  stroke-linejoin: round;
+}
+.lxr-off-head {
+  fill: var(--p-ink);
+  font: 700 26px var(--lxr-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  paint-order: stroke;
+  stroke: var(--p-cream);
+  stroke-width: 7px;
+  stroke-linejoin: round;
+}
+
+.lxr-st-ring {
+  fill: none;
+  stroke: var(--p-ink);
+  stroke-width: 5;
+}
+.lxr-st-disc {
+  fill: var(--p-ink);
+}
+.lxr-st-n {
+  fill: var(--p-cream);
+  font: 800 52px var(--lxr-display);
+  font-variant-numeric: tabular-nums;
+}
+[data-state='done'] .lxr-st-disc {
+  fill: var(--p-cream);
+}
+[data-state='done'] .lxr-st-n {
+  fill: var(--p-ink);
+}
+[data-state='here'] .lxr-st-ring {
+  stroke: var(--p-lit);
+  stroke-width: 9;
+}
+[data-state='here'] .lxr-st-disc {
+  fill: var(--p-lit);
+  stroke: var(--p-ink);
+  stroke-width: 4;
+}
+[data-state='here'] .lxr-st-n {
+  fill: var(--p-ink);
+}
+.lxr-tag {
+  fill: var(--p-ink);
+}
+.lxr-tag-name {
+  fill: var(--p-cream);
+  font: 700 36px var(--lxr-display);
+  letter-spacing: 0.02em;
+}
+.lxr-tag-tool {
+  fill: var(--p-cream);
+  font: 400 25px 'IBM Plex Sans Condensed', var(--lx-sans);
+  opacity: 0.88;
+}
+[data-state='here'] .lxr-tag-name {
+  fill: var(--p-lit);
+}
+
+.lxr-diamond {
+  fill: var(--p-lit);
+  stroke: var(--p-ink);
+  stroke-width: 6;
+  stroke-linejoin: round;
+}
+.lxr-here-bg {
+  fill: var(--p-ink);
+}
+.lxr-here {
+  fill: var(--p-cream);
+  font: 700 26px var(--lxr-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.lxr-key-box {
+  fill: var(--p-ink);
+}
+.lxr-key-head {
+  fill: var(--p-lit);
+  font: 700 28px var(--lxr-display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.lxr-key-t {
+  fill: var(--p-cream);
+  font: 400 25px 'IBM Plex Sans Condensed', var(--lx-sans);
+}
+.lxr-key-rope {
+  stroke: var(--p-cream);
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+.lxr-key-dash {
+  stroke: var(--p-cream);
+  stroke-width: 5;
+  stroke-dasharray: 12 9;
+}
+.lxr-key-diamond {
+  fill: var(--p-lit);
+}
+
+/* ── The notes ────────────────────────────────────────────────────── */
+
+.lxr-notes {
+  grid-column: 1;
+  grid-row: 1;
+  min-inline-size: 0;
+  padding: clamp(2rem, 5vw, 4.5rem) var(--lx-gutter) clamp(3rem, 7vw, 6rem);
+}
+.lxr-kicker {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--p-accent);
+}
+.lxr-title {
+  margin: 0.6rem 0 0;
+  max-inline-size: 14ch;
+  font-family: var(--lxr-display);
+  font-weight: 800;
+  font-size: clamp(3.75rem, 8vw, 7rem);
+  line-height: 0.88;
+  letter-spacing: 0;
+  text-wrap: balance;
+}
+.lxr-lede {
+  margin: 1.25rem 0 0;
+  max-inline-size: 52ch;
+  color: var(--p-muted);
+  text-wrap: pretty;
+}
+
+.lxr-pitches {
+  list-style: none;
+  margin: clamp(2.5rem, 6vw, 4.5rem) 0 0;
+  padding: 0;
+}
+.lxr-pitch {
+  display: grid;
+  grid-template-columns: clamp(5.5rem, 12vw, 9.5rem) minmax(0, 1fr);
+  gap: 0 1.25rem;
+  align-items: start;
+  min-block-size: min(58svh, 30rem);
+  padding-block: 1.75rem 2.25rem;
+  border-block-start: 2px solid var(--p-ink);
+  scroll-margin-block-start: calc(var(--lxc-bar-h) + 1rem);
+}
+.lxr-pitch__n {
+  font-family: var(--lxr-display);
+  font-weight: 800;
+  font-size: clamp(6rem, 14vw, 12.5rem);
+  line-height: 0.74;
+  font-variant-numeric: tabular-nums;
+  color: var(--p-accent);
+}
+.lxr-pitch[data-active] .lxr-pitch__n {
+  color: var(--p-ink);
+}
+.lxr-pitch__title {
+  margin: 0;
+  font-family: var(--lxr-display);
+  font-weight: 700;
+  font-size: clamp(2.25rem, 3.6vw, 3.25rem);
+  line-height: 0.98;
+  letter-spacing: 0;
+  text-wrap: balance;
+}
+.lxr-pitch__text {
+  margin: 1rem 0 0;
+  max-inline-size: 46ch;
+  text-wrap: pretty;
+}
+.lxr-pitch__tool {
+  display: grid;
+  gap: 0.2rem;
+  margin: 1.1rem 0 0;
+  padding-inline-start: 0.9rem;
+  border-inline-start: 4px solid var(--p-ink);
+  max-inline-size: 46ch;
+}
+.lxr-pitch__carry {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--p-muted);
+}
+.lxr-link {
+  display: inline-block;
+  min-block-size: 44px;
+  padding-block: 0.4rem 0.5rem;
+  color: var(--p-accent);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+.lxr-link:hover {
+  text-decoration-thickness: 2px;
+  color: var(--p-ink);
+}
+
+.lxr-aside {
+  max-inline-size: 52ch;
+  margin-block-start: 1.5rem;
+  padding: 1.25rem 1.4rem;
+  border: 2px dashed var(--p-ink);
+}
+.lxr-aside__title {
+  margin: 0 0 0.5rem;
+  font-family: var(--lxr-display);
+  font-weight: 700;
+  font-size: 1.9rem;
+  line-height: 1;
+}
+.lxr-aside p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+.lxr-off {
+  margin-block-start: clamp(2.5rem, 6vw, 4rem);
+}
+.lxr-off__title {
+  margin: 0;
+  font-family: var(--lxr-display);
+  font-weight: 800;
+  font-size: clamp(2.5rem, 5vw, 4rem);
+  line-height: 0.95;
+}
+.lxr-off__line {
+  margin: 0.5rem 0 0;
+  color: var(--p-muted);
+}
+.lxr-off__list {
+  display: grid;
+  gap: 0;
+  margin: 1.25rem 0 0;
+  max-inline-size: 56ch;
+  border-block-start: 2px dashed var(--p-ink);
+}
+.lxr-off__list > div {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  gap: 1rem;
+  padding-block: 1rem;
+  border-block-end: 2px dashed var(--p-ink);
+}
+.lxr-off__list dt {
+  font-family: var(--lxr-display);
+  font-weight: 700;
+  font-size: 1.9rem;
+  line-height: 1;
+}
+.lxr-off__list dd {
+  margin: 0;
+  text-wrap: pretty;
+}
+.lxr-off__learns {
+  display: block;
+  margin-block-start: 0.5rem;
+  font-size: 0.9375rem;
+  color: var(--p-muted);
+}
+
+.lxr-close {
+  margin-block-start: clamp(3rem, 7vw, 5rem);
+  padding-block-start: 1.5rem;
+  border-block-start: 2px solid var(--p-ink);
+}
+.lxr-close__title {
+  margin: 0;
+  max-inline-size: 14ch;
+  font-family: var(--lxr-display);
+  font-weight: 800;
+  font-size: clamp(2.75rem, 5.5vw, 4.5rem);
+  line-height: 0.92;
+  text-wrap: balance;
+}
+.lxr-close p {
+  margin: 0.75rem 0 0;
+  color: var(--p-muted);
+}
+.lxr-close__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-block-start: 1.25rem;
+}
+.lxr-btn {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 48px;
+  padding-inline: 1.4rem;
+  border: 2px solid var(--p-ink);
+  color: var(--p-ink);
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+}
+.lxr-btn:hover {
+  background: var(--p-ink);
+  color: var(--p-cream);
+}
+.lxr-btn[data-primary] {
+  background: var(--p-ink);
+  color: var(--p-cream);
+}
+.lxr-btn[data-primary]:hover {
+  background: var(--p-accent);
+  border-color: var(--p-accent);
+}
+
+/* ── Narrow: the drawing becomes a strip pinned under the bar ─────── */
+
+@media (max-width: 59.99rem) {
+  .lxp-topo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lxr-panel {
+    grid-column: 1;
+    grid-row: 1;
+    block-size: 8.5rem;
+    border-inline-start: 0;
+    border-block-end: 1px solid var(--p-ink);
+    z-index: 3;
+  }
+  .lxr-drawing {
+    display: none;
+  }
+  .lxr-strip {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    block-size: 100%;
+    padding-inline: var(--lx-gutter);
+  }
+  .lxr-strip__n {
+    margin: 0;
+    padding: 0 0.6rem;
+    background: var(--p-ink);
+    color: var(--p-lit);
+    font-family: var(--lxr-display);
+    font-weight: 800;
+    font-size: 6.25rem;
+    line-height: 0.95;
+    font-variant-numeric: tabular-nums;
+  }
+  .lxr-strip__body {
+    display: grid;
+    gap: 0.6rem;
+    min-inline-size: 0;
+    flex: 1;
+  }
+  .lxr-strip__name {
+    margin: 0;
+    padding: 0.2rem 0.6rem;
+    justify-self: start;
+    background: var(--p-ink);
+    color: var(--p-cream);
+    font-family: var(--lxr-display);
+    font-weight: 700;
+    font-size: 1.6rem;
+    line-height: 1.1;
+  }
+  .lxr-strip__dots {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .lxr-strip__dots li {
+    position: relative;
+    flex: 1;
+    block-size: 1.1rem;
+  }
+  .lxr-strip__dots li::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    inset-block-start: 50%;
+    block-size: 3px;
+    background: var(--p-ink);
+    translate: 0 -50%;
+  }
+  .lxr-strip__dots li::after {
+    content: '';
+    position: absolute;
+    inset-inline-start: 0;
+    inset-block-start: 50%;
+    inline-size: 0.8rem;
+    block-size: 0.8rem;
+    translate: 0 -50%;
+    background: var(--p-ink);
+    border: 2px solid var(--p-cream);
+  }
+  .lxr-strip__dots li[data-state='done']::after {
+    background: var(--p-cream);
+    border-color: var(--p-ink);
+  }
+  .lxr-strip__dots li[data-state='here']::after {
+    inline-size: 1.1rem;
+    block-size: 1.1rem;
+    background: var(--p-lit);
+    border-color: var(--p-ink);
+    rotate: 45deg;
+  }
+  .lxr-notes {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .lxr-pitch {
+    grid-template-columns: 4.25rem minmax(0, 1fr);
+    gap: 0 0.75rem;
+    min-block-size: 0;
+    scroll-margin-block-start: calc(var(--lxc-bar-h) + 9rem);
+  }
+  .lxr-pitch__n {
+    font-size: 6.5rem;
+  }
+  .lxr-off__list > div {
+    grid-template-columns: 1fr;
+    gap: 0.25rem;
+  }
+}

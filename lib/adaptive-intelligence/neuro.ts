@@ -82,11 +82,11 @@ export function lifTrace(I: number, T = 200, dt = 0.1, p: LifParams = LIF_DEFAUL
 /* ── Hodgkin-Huxley ───────────────────────────────────────────────────────── */
 
 /** State: membrane potential (mV) and the gating variables m, h, n. */
-type Hh = readonly [number, number, number, number];
+export type Hh = readonly [number, number, number, number];
 
 const HH = { cm: 1, gNa: 120, gK: 36, gL: 0.3, eNa: 50, eK: -77, eL: -54.387 };
 
-function alphaBeta(v: number) {
+export function alphaBeta(v: number) {
   const am = Math.abs(v + 40) < 1e-7 ? 1 : (0.1 * (v + 40)) / (1 - Math.exp(-(v + 40) / 10));
   const bm = 4 * Math.exp(-(v + 65) / 18);
   const ah = 0.07 * Math.exp(-(v + 65) / 20);
@@ -97,7 +97,7 @@ function alphaBeta(v: number) {
 }
 
 /** The right-hand side of the HH equations (ms time base, uA/cm^2 current) for injected current `I`. */
-function hhDeriv(s: Hh, I: number): Hh {
+export function hhDeriv(s: Hh, I: number): Hh {
   const [v, m, h, n] = s;
   const { am, bm, ah, bh, an, bn } = alphaBeta(v);
   const iNa = HH.gNa * m ** 3 * h * (v - HH.eNa);
@@ -106,10 +106,10 @@ function hhDeriv(s: Hh, I: number): Hh {
   return [(I - iNa - iK - iL) / HH.cm, am * (1 - m) - bm * m, ah * (1 - h) - bh * h, an * (1 - n) - bn * n];
 }
 
-const add = (a: Hh, b: Hh, k: number): Hh => [a[0] + k * b[0], a[1] + k * b[1], a[2] + k * b[2], a[3] + k * b[3]];
+export const add = (a: Hh, b: Hh, k: number): Hh => [a[0] + k * b[0], a[1] + k * b[1], a[2] + k * b[2], a[3] + k * b[3]];
 
 /** The resting state: V = -65 mV with the gates at their steady values. */
-function hhRest(): Hh {
+export function hhRest(): Hh {
   const v = -65;
   const { am, bm, ah, bh, an, bn } = alphaBeta(v);
   return [v, am / (am + bm), ah / (ah + bh), an / (an + bn)];

@@ -2,9 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import RmhResearchLayout from '@/components/rmh-research/Layout';
 import { ResearchErrorPage, ResearchNotFoundPage } from '@/components/rmh-research/StatusPage';
 import rmhResearchCss from '@/components/rmh-research/rmh-research.css?url';
-import homeCss from '@/components/rmh-research/pages/home.css?url';
 import fieldsCss from '@/components/rmh-research/pages/fields.css?url';
-import archiveCss from '@/components/rmh-research/pages/archive.css?url';
 import authorsCss from '@/components/rmh-research/pages/authors.css?url';
 import rIndexCss from '@/components/rmh-research/pages/r-index.css?url';
 import psychologyCss from '@/components/rmh-research/pages/psychology.css?url';
@@ -17,11 +15,12 @@ import fontsCss from '@/app/fonts/rmh-research.css?url';
 import playfairLatin from '@/app/fonts/vendor/@fontsource-variable/playfair-display/files/playfair-display-latin-wght-normal.woff2?url';
 import { preloadFont } from '@/lib/fonts/self-hosted';
 
-// RMH Research is its own site: the Royal Academy of Sciences, in vellum,
-// walnut, gilt and wax, with its own faces, bar, footer and error pages. It
-// ignores the main site's Day and Night editions and writes no `theme-color`.
-// The foundation sheet and every page sheet are linked here so in-site
-// navigation never waits for a stylesheet.
+// RMH Research is its own site: an academy whose every page is a different
+// room, held together by a fixed ink bar, footer and menu, the wax seal and
+// Spectral for text. It ignores the main site's Day and Night editions and
+// writes no `theme-color`. Redesigned pages (index, archive, paper, authors)
+// link their own sheet and display face from their route; the sheets of the
+// pages still waiting for their turn are linked here until they move.
 export const Route = createFileRoute('/rmh-research')({
   head: () => ({
     // Every page sets its own; this is what the error and not-found pages show.
@@ -31,9 +30,7 @@ export const Route = createFileRoute('/rmh-research')({
       preloadFont(playfairLatin),
       { rel: 'stylesheet', href: vfxCss },
       { rel: 'stylesheet', href: rmhResearchCss },
-      { rel: 'stylesheet', href: homeCss },
       { rel: 'stylesheet', href: fieldsCss },
-      { rel: 'stylesheet', href: archiveCss },
       { rel: 'stylesheet', href: authorsCss },
       { rel: 'stylesheet', href: rIndexCss },
       { rel: 'stylesheet', href: psychologyCss },

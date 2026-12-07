@@ -34,10 +34,10 @@ import { buildFigure, figureBounds } from '@/lib/fashion/figure';
 import { buildBody, buildGarment, buildTrinket, rippleOrigin } from '@/lib/fashion/garment-hull';
 import { layered, type Outfit } from '@/lib/fashion/wardrobe';
 import type { SwatchId } from '@/lib/fashion/palette';
+import { FIT, FOV, FRAME_HEIGHT } from '@/lib/fashion/framing';
 
 /* ── Framing ─────────────────────────────────────────────────────────────── */
 
-const FOV = 26;
 /** A front three-quarter, the angle a lookbook is shot from. */
 const HOME_AZIMUTH = -0.62;
 const HOME_ELEVATION = 0.06;
@@ -45,10 +45,6 @@ const ELEVATION_MIN = -0.24;
 const ELEVATION_MAX = 0.62;
 const AZIMUTH_PER_PX = 0.0075;
 const ELEVATION_PER_PX = 0.005;
-/** How much of the stage the figure fills. */
-const FIT = 0.86;
-/** The tallest a figure can be, so the camera does not jump when height changes. */
-const FRAME_HEIGHT = 2.1;
 
 const SETTLE_SPRING = spring(0.62, 0.1);
 const SETTLE_REST = 0.004;

@@ -10,7 +10,7 @@
  * `OrnamentDefs`, so a frame costs a few paths, not a copy of every gradient.
  */
 import type { CSSProperties, ReactNode } from 'react';
-import { helixPaths, rosettePetals, spiralPath } from './ornament-math';
+import { rosettePetals, spiralPath } from './ornament-math';
 
 /* ── shared paint ──────────────────────────────────────────────────────── */
 
@@ -177,7 +177,13 @@ const PETALS_IN = rosettePetals(50, 50, 6, 26, 8, 0.6);
 
 export function Rosette({ className = '' }: { className?: string }) {
   return (
-    <svg className={`rr-rosette ${className}`.trim()} viewBox="0 0 100 100" aria-hidden="true" focusable="false" data-rr-draw="">
+    <svg
+      className={`rr-rosette ${className}`.trim()}
+      viewBox="0 0 100 100"
+      aria-hidden="true"
+      focusable="false"
+      data-rr-draw=""
+    >
       <path d={PETALS_OUT} fill="none" stroke="url(#rr-gilt)" strokeWidth="1" pathLength={1} />
       <path d={PETALS_IN} fill="rgba(240,214,138,0.12)" stroke="url(#rr-gilt)" strokeWidth="0.8" pathLength={1} />
       <circle cx="50" cy="50" r="5" fill="url(#rr-lemon)" />
@@ -218,7 +224,15 @@ export const PEARL_VAR: Record<string, string> = {
 };
 
 /** One sphere: the course's dye, a candle highlight and a shadowed limb. */
-export function Pearl({ course, className = '', style }: { course: string; className?: string; style?: CSSProperties }) {
+export function Pearl({
+  course,
+  className = '',
+  style,
+}: {
+  course: string;
+  className?: string;
+  style?: CSSProperties;
+}) {
   return (
     <svg
       className={`rr-pearl ${className}`.trim()}
@@ -241,125 +255,17 @@ export function Candle({ className = '' }: { className?: string }) {
   return (
     <svg className={`rr-candle ${className}`.trim()} viewBox="0 0 60 160" aria-hidden="true" focusable="false">
       <circle className="rr-candle-glow" cx="30" cy="30" r="30" fill="url(#rr-glow)" />
-      <path className="rr-candle-flame" d="M30 8C35 20 39 27 36 36C34 42 26 42 24 36C21 27 25 20 30 8Z" fill="url(#rr-flame)" />
+      <path
+        className="rr-candle-flame"
+        d="M30 8C35 20 39 27 36 36C34 42 26 42 24 36C21 27 25 20 30 8Z"
+        fill="url(#rr-flame)"
+      />
       <path d="M30 36V44" stroke="#2a1d12" strokeWidth="1.5" />
       <rect x="20" y="44" width="20" height="78" rx="2" fill="#efe3c4" />
       <rect x="20" y="44" width="7" height="78" fill="#fffaf0" opacity="0.5" />
       <path d="M8 124H52L46 134H14Z" fill="url(#rr-pewter-rim)" />
       <path d="M26 134H34V150H26Z" fill="url(#rr-pewter-rim)" />
       <ellipse cx="30" cy="154" rx="20" ry="5" fill="url(#rr-pewter-rim)" />
-    </svg>
-  );
-}
-
-/* ── the still life ────────────────────────────────────────────────────── */
-
-const PEEL = helixPaths(842, 548, 196, 3.25, 26, 12);
-
-/**
- * The front page's tableau: a pewter charger of pearls, an oyster, a roemer of
- * pale wine, a rutabaga, a candle, and a lemon half peeled with the peel hanging
- * over the ledge, all on black velvet. The groups carry classes the home page's
- * pinned scene drives (light, peel, pearls, fly); with no script it is simply
- * lit and finished.
- */
-export function StillLife({ className = '' }: { className?: string }) {
-  return (
-    <svg className={`rr-still ${className}`.trim()} viewBox="0 0 1200 800" aria-hidden="true" focusable="false" preserveAspectRatio="xMidYMax slice">
-      {/* The ledge, its moulded front edge, and the velvet falling behind it. */}
-      <rect x="0" y="590" width="1200" height="210" fill="url(#rr-wood)" />
-      <path d="M0 590H1200" stroke="url(#rr-gilt)" strokeWidth="1.2" opacity="0.7" />
-      <path d="M0 602H1200" stroke="#5a4330" strokeWidth="0.8" opacity="0.6" />
-
-      {/* Roemer: prunted stem, pale wine, a window caught in the bowl. */}
-      <g className="rr-still-roemer">
-        <path d="M344 430C340 380 352 330 388 318C424 330 436 380 432 430Z" fill="rgba(206,224,170,0.10)" stroke="rgba(230,240,210,0.55)" strokeWidth="1.4" />
-        <path d="M349 392C352 410 360 424 388 426C416 424 424 410 427 392Z" fill="rgba(222,196,108,0.42)" />
-        <path d="M362 338C358 352 356 372 358 392" stroke="#fff" strokeWidth="2.2" opacity="0.45" fill="none" strokeLinecap="round" />
-        <path d="M372 430H404V520H372Z" fill="rgba(110,140,80,0.35)" stroke="rgba(190,214,150,0.45)" />
-        {[448, 470, 492].map((y) => (
-          <circle key={y} cx="388" cy={y} r="7" fill="rgba(150,180,100,0.5)" stroke="rgba(214,232,180,0.6)" />
-        ))}
-        <path d="M352 586C356 552 372 528 388 520C404 528 420 552 424 586Z" fill="rgba(110,140,80,0.3)" stroke="rgba(190,214,150,0.45)" />
-      </g>
-
-      {/* Pewter charger, tipped toward us. */}
-      <g className="rr-still-plate">
-        <ellipse cx="610" cy="586" rx="250" ry="34" fill="#050404" opacity="0.7" />
-        <ellipse cx="610" cy="566" rx="244" ry="52" fill="url(#rr-pewter)" />
-        <ellipse cx="610" cy="562" rx="196" ry="38" fill="none" stroke="url(#rr-pewter-rim)" strokeWidth="2" />
-        <ellipse cx="610" cy="560" rx="186" ry="34" fill="rgba(0,0,0,0.18)" />
-      </g>
-
-      {/* Oyster on the charger. */}
-      <g className="rr-still-oyster">
-        <path d="M470 552C480 520 540 512 572 530C590 542 584 566 556 572C522 580 476 574 470 552Z" fill="#cfd3cc" stroke="#6f746f" strokeWidth="1.2" />
-        <path d="M486 552C500 534 540 530 562 542" fill="none" stroke="#8d938d" strokeWidth="1" />
-        <path d="M494 556C512 546 538 546 552 552" fill="none" stroke="#e9ece6" strokeWidth="1.2" />
-        <ellipse cx="528" cy="552" rx="22" ry="9" fill="#e7e1d0" opacity="0.8" />
-      </g>
-
-      {/* Nine pearls, one per course, at their dyes. */}
-      <g className="rr-still-pearls">
-        {[
-          ['birch-caviar', 640, 548, 9],
-          ['rye-espuma', 676, 556, 15],
-          ['oyster-reverse', 712, 544, 13],
-          ['rutabaga-400', 616, 562, 19],
-          ['cod-nitro', 756, 560, 16],
-          ['marrow-pearls', 668, 576, 8],
-          ['reindeer-smoke', 712, 578, 17],
-          ['cloudberry-frozen', 590, 584, 14],
-          ['gravel', 760, 586, 10],
-        ].map(([id, x, y, r]) => (
-          <g key={id as string} className="rr-still-pearl" style={{ ['--pearl' as string]: PEARL_VAR[id as string] }}>
-            <circle cx={x as number} cy={y as number} r={r as number} className="rr-pearl-body" />
-            <circle cx={x as number} cy={y as number} r={r as number} fill="url(#rr-shade)" />
-            <circle cx={x as number} cy={y as number} r={r as number} fill="url(#rr-sheen)" />
-          </g>
-        ))}
-      </g>
-
-      {/* The lemon, peeled back to the pith, its peel twisting down over the ledge. */}
-      <g className="rr-still-lemon">
-        <ellipse cx="842" cy="508" rx="84" ry="66" fill="url(#rr-lemon)" />
-        <path d="M830 452C860 470 872 506 860 548C900 540 924 510 922 484C910 462 872 446 830 452Z" fill="#f4ecd2" opacity="0.92" />
-        <path d="M852 468C870 486 876 510 866 534" fill="none" stroke="#e4d6a8" strokeWidth="1.2" />
-        <circle cx="924" cy="500" r="3" fill="#6e4c06" />
-      </g>
-      <g className="rr-still-peel" fill="none" strokeLinecap="round">
-        <path className="rr-still-peel-back" d={PEEL.back} stroke="#7a5506" strokeWidth="9" pathLength={1} />
-        <path className="rr-still-peel-front" d={PEEL.front} stroke="url(#rr-peel)" strokeWidth="11" pathLength={1} />
-        <path className="rr-still-peel-pith" d={PEEL.front} stroke="#f6edd0" strokeWidth="3" opacity="0.75" pathLength={1} />
-      </g>
-
-      {/* Rutabaga: purple shoulder, cream belly, a root and two leaves. */}
-      <g className="rr-still-rutabaga">
-        <path d="M1010 470C1030 448 1040 410 1030 380M1020 470C1050 452 1080 430 1092 400" fill="none" stroke="#4f6b3a" strokeWidth="5" strokeLinecap="round" />
-        <circle cx="1020" cy="530" r="62" fill="#e6d3a6" />
-        <path d="M958 522C964 486 990 466 1020 466C1050 466 1076 486 1082 522C1060 506 980 506 958 522Z" fill="#6b2d5c" />
-        <circle cx="1020" cy="530" r="62" fill="url(#rr-shade)" />
-        <path d="M1020 592C1022 604 1018 616 1024 628" stroke="#b39d6c" strokeWidth="2" fill="none" />
-      </g>
-
-      {/* A fly on the lemon: the vanitas' reminder. */}
-      <g className="rr-still-fly" transform="translate(806 480) rotate(-24)">
-        <ellipse cx="0" cy="0" rx="5" ry="3" fill="#14110d" />
-        <ellipse cx="-2" cy="-4" rx="5" ry="2.4" fill="rgba(220,230,240,0.55)" transform="rotate(-30)" />
-        <ellipse cx="2" cy="-4" rx="5" ry="2.4" fill="rgba(220,230,240,0.45)" transform="rotate(30)" />
-      </g>
-
-      {/* The candle, lit. */}
-      <g className="rr-still-candle" transform="translate(150 360)">
-        <circle className="rr-candle-glow" cx="30" cy="30" r="150" fill="url(#rr-glow)" />
-        <path className="rr-candle-flame" d="M30 -6C38 12 44 24 40 38C37 46 23 46 20 38C16 24 22 12 30 -6Z" fill="url(#rr-flame)" />
-        <path d="M30 38V46" stroke="#2a1d12" strokeWidth="2" />
-        <rect x="16" y="46" width="28" height="140" rx="3" fill="#efe3c4" />
-        <rect x="16" y="46" width="9" height="140" fill="#fffaf0" opacity="0.5" />
-        <path d="M-4 186H64L54 200H6Z" fill="url(#rr-pewter-rim)" />
-        <path d="M24 200H36V220H24Z" fill="url(#rr-pewter-rim)" />
-        <ellipse cx="30" cy="226" rx="34" ry="8" fill="url(#rr-pewter-rim)" />
-      </g>
     </svg>
   );
 }
