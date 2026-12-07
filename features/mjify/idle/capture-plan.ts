@@ -611,6 +611,46 @@ export function firstLetterHosts(selector: string): string[] {
 
 const PLAIN = (v: string) => v === '' || v === 'none';
 
+const ANGLE = /^(-?[\d.]+(?:e-?\d+)?)(deg|rad|grad|turn)$/;
+const DEGREES = { deg: 1, rad: 180 / Math.PI, grad: 0.9, turn: 360 } as const;
+
+/**
+ * The axis and angle of a computed `rotate` value (`45deg`, `y 180deg`, `1 1 0 0.5turn`), null for none and for a
+ * value that is not one.
+ */
+export function rotateOf(value: string): { x: number; y: number; z: number; degrees: number } | null {
+  if (PLAIN(value)) return null;
+  let degrees: number | null = null;
+  const axis: string[] = [];
+  for (const part of value.trim().split(/\s+/)) {
+    const angle = ANGLE.exec(part);
+    if (angle) degrees = Number(angle[1]) * DEGREES[angle[2] as keyof typeof DEGREES];
+    else axis.push(part);
+  }
+  if (degrees === null || !Number.isFinite(degrees)) return null;
+  if (axis.length === 0) return { x: 0, y: 0, z: 1, degrees };
+  if (axis.length === 1) {
+    const name = axis[0]?.toLowerCase();
+    if (name !== 'x' && name !== 'y' && name !== 'z') return null;
+    return { x: name === 'x' ? 1 : 0, y: name === 'y' ? 1 : 0, z: name === 'z' ? 1 : 0, degrees };
+  }
+  const [x, y, z] = axis.map(Number);
+  if (axis.length !== 3 || ![x, y, z].every(Number.isFinite)) return null;
+  return { x: x ?? 0, y: y ?? 0, z: z ?? 0, degrees };
+}
+
+/** The factors of a computed `scale` value (`2`, `-1 1`, `1 1 2`), null for none and for a value that is not one. */
+export function scaleOf(value: string): { x: number; y: number; z: number } | null {
+  if (PLAIN(value)) return null;
+  const parts = value
+    .trim()
+    .split(/\s+/)
+    .map((part) => (part.endsWith('%') ? Number(part.slice(0, -1)) / 100 : Number(part)));
+  if (parts.length < 1 || parts.length > 3 || !parts.every(Number.isFinite)) return null;
+  const x = parts[0] ?? 1;
+  return { x, y: parts[1] ?? x, z: parts[2] ?? 1 };
+}
+
 /**
  * How far a box is drawn from where the flow put it, for one that is only moved: a `transform` that is a 2D move (or
  * none), a `translate` in pixels, no rotation and no scale. Null for any other transform. A moved box keeps its place

@@ -172,6 +172,8 @@ export const IDLE_Z_INDEX = 'var(--z-idle-takeover)';
 export const CAPTURE_MAX_LAYERS = 8;
 /** Elements the capture's discovery pass will read before it declines the page. */
 export const CAPTURE_MAX_SCAN = 20_000;
+/** Boxes outside the square one capture looks through for a box that is in it, before it declines the page. */
+export const CAPTURE_MAX_REACH = 40_000;
 /** The SVG definitions (gradients, patterns, filters) one capture copies in from outside the subtree it clones. */
 export const CAPTURE_MAX_DEFINITIONS = 64;
 /** The boxes whose `::first-letter` one capture reproduces. */

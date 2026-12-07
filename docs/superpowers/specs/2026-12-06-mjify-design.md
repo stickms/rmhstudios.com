@@ -363,10 +363,11 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
      group is not a plate: step 5 would paint that ancestor as a flat color, so the canvas is cloned where it is, like
      an in-flow canvas (RMH Capital's sections lost their paper texture behind an effect canvas). Nor is a canvas
      that lies over something the page paints before it: an earlier sibling of the canvas, or of a box that holds it
-     inside its group, that is visible, crosses the canvas and has content or a background (`hasEarlierPaint`). A
+     inside its group, that is visible, crosses the canvas and draws something (`hasEarlierPaint`: content, a
+     picture, a background, a border, a shadow, an outline or a generated box; a line of text counts as a sibling). A
      plate is drawn before the rest of its group, so it would end up under that sibling (Deeplink's dial was drawn
-     over the stipple brain it sits behind). The earlier siblings of a box placed with a negative `z-index` are not
-     counted: the page paints that box under them.
+     over the stipple brain it sits behind). For a box placed with a negative `z-index` only the earlier siblings
+     placed as low or lower are counted: the page paints that box under the others.
 2. **Paint order**: the layers drawn before the base (ascending `z-index`, `auto` as 0, then document order): fixed
    layers with a negative `z-index`, and every other layer the page paints its own content over; the base; the other
    layers, fixed and sticky together (same order). `z-index` cannot order a layer against base content of another
@@ -392,8 +393,9 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
    base, a fixed layer is left out and a sticky layer is kept but hidden and not descended into; a plate is left out; an
    element with area that lies wholly outside the square is **pruned** (cloned itself, at its laid-out size; its
    children are not), unless it does not clip its content and a box it holds is in the square (`childReaches`, which
-   looks at most four levels down and at 64 boxes, through boxes that do not clip: RMH Ladder's pinned figure is
-   moved 2190 px out of its spacer by a transform, and was missing from the capture); a
+   looks as far down as the boxes go, through those that do not clip, and remembers what it found under each: RMH
+   Ladder's pinned figure is moved 2190 px out of its spacer by a transform, and was missing from the capture; a
+   page where this looks at more than `CAPTURE_MAX_REACH` (40 000) boxes gives up); a
    box with `backface-visibility: hidden` that is turned away is hidden, and pruned too (below); a visible `<iframe>`
    intersecting the square gives up; anything else is kept and descended into.
    More than `CAPTURE_MAX_NODES` (1500) elements to clone, summed over every group, gives up. Pruning is what makes this
@@ -428,7 +430,8 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
      its logical margins removed (written out and read back they come after the physical ones and would win).
    - **Turned-away faces**. An SVG image does not honour `backface-visibility: hidden`: it paints the back of a flip
      card, mirrored, over the front. A box with that property is hidden in the clone (`opacity: 0`, its children not
-     cloned) when it shows its back (`showsBack`): its own transform joined to those of the parents that keep it in 3D
+     cloned) when it shows its back (`showsBack`): its own turn (its `rotate`, `scale` and `transform`) joined to those
+     of the parents that keep it in 3D
      (`transform-style: preserve-3d`) turns it over. A mirror (`scaleX(-1)`) shows the front. Perspective is left
      out of the test, since it changes the answer only for a face seen almost edge-on. A turned-away box that is
      cloned whole (above) keeps its children, hidden with it: its neighbors are placed by what it holds.
@@ -487,7 +490,8 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
      digits and reads one back by dropping what is under 1/64 px (its layout step), so a size that was rounded down
      comes back a step narrower: a wrapping flex row that fit exactly (two buttons of 274.141 and 317.344 px and an
      18 px gap in 609.484 px) wrapped in the clone. `onCloneEachNode` raises such a size to the smallest six-digit
-     value at or above the laid-out one (`layoutPx`). A table's clone loses its `height`: the computed height counts
+     value at or above the laid-out one (`layoutPx`). A clone laid out as a table loses its `height`: the computed
+     height counts
      the caption, and as a set height it goes to the rows alone, which stretch to fill it (a captioned ledger grew
      38 px, an uncaptioned table 57 px). The rows keep their own heights. A pruned table has no rows and keeps the
      height, which is all that holds its place.

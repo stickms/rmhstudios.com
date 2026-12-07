@@ -11,6 +11,7 @@ import {
   CAPTURE_MAX_FIRST_LETTERS,
   CAPTURE_MAX_LAYERS,
   CAPTURE_MAX_NODES,
+  CAPTURE_MAX_REACH,
   CAPTURE_MAX_SCALE,
   CAPTURE_MAX_SCAN,
   CAPTURE_MAX_SIDE,
@@ -45,6 +46,8 @@ import {
   projects,
   partInFront,
   REPLACED_TAGS,
+  rotateOf,
+  scaleOf,
   reachesBehindViewer,
   shieldInnerReferences,
   showsBack,
@@ -166,31 +169,56 @@ function hasPaintedAncestor(el: Element, root: Element): boolean {
 
 const DRAWN_TAGS = new Set(['IMG', 'SVG', 'CANVAS', 'VIDEO', 'PICTURE']);
 
+/** Whether a box draws anything: content, a picture, a background, a border, a shadow, an outline, a generated box. */
+function paintsSomething(el: Element, style: CSSStyleDeclaration): boolean {
+  if (el.childNodes.length > 0 || DRAWN_TAGS.has(el.tagName.toUpperCase())) return true;
+  if (style.backgroundImage !== 'none' || alphaOf(style.backgroundColor) > 0) return true;
+  if (style.boxShadow !== 'none' || (style.outlineStyle !== 'none' && px(style.outlineWidth) > 0)) return true;
+  const border =
+    px(style.borderTopWidth) + px(style.borderRightWidth) + px(style.borderBottomWidth) + px(style.borderLeftWidth);
+  if (border > 0) return true;
+  for (const pseudo of ['::before', '::after']) {
+    const content = getComputedStyle(el, pseudo).content;
+    if (content !== 'none' && content !== 'normal') return true;
+  }
+  return false;
+}
+
+const crosses = (a: DOMRect, b: DOMRect) =>
+  a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom;
+
 /**
  * Whether the page paints something under a canvas before it reaches the canvas's own boxes: an earlier sibling of
- * the canvas, or of a box that holds it below `root`, that lies across it (the dial behind a WebGL figure). A plate
- * is drawn before the picture of everything else, so such a canvas as a plate would end up under that sibling.
+ * the canvas, or of a box that holds it below `root`, that lies across it (the dial behind a WebGL figure, a line
+ * of text). A plate is drawn before the picture of everything else, so such a canvas as a plate would end up under
+ * that sibling.
  */
 function hasEarlierPaint(canvas: Element, root: Element, layerEls: ReadonlySet<Element>): boolean {
   const area = canvas.getBoundingClientRect();
   for (let el: Element = canvas; el !== root && el.parentElement; el = el.parentElement) {
-    // A box placed below its stacking context's content is painted before its earlier siblings, not after them.
+    // A box placed below its stacking context's content is painted before its earlier siblings, not after them:
+    // only one placed as low or lower is under it.
     const placed = getComputedStyle(el);
-    if (placed.position !== 'static' && Number(placed.zIndex) < 0) continue;
-    for (let sib = el.previousElementSibling; sib; sib = sib.previousElementSibling) {
+    const below = placed.position !== 'static' && Number(placed.zIndex) < 0 ? Number(placed.zIndex) : null;
+    for (let node = el.previousSibling; node; node = node.previousSibling) {
+      if (node.nodeType === 3) {
+        if (below !== null || !/\S/.test((node as Text).data)) continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const r = range.getBoundingClientRect();
+        if (hasArea(r) && crosses(r, area)) return true;
+        continue;
+      }
+      if (node.nodeType !== 1) continue;
+      const sib = node as Element;
       // A layer is drawn by itself, in its own place in the order.
       if (layerEls.has(sib)) continue;
       const r = sib.getBoundingClientRect();
-      if (!hasArea(r)) continue;
-      if (r.right <= area.left || r.left >= area.right || r.bottom <= area.top || r.top >= area.bottom) continue;
+      if (!hasArea(r) || !crosses(r, area)) continue;
       const style = getComputedStyle(sib);
       if (style.position === 'fixed' || !isVisible(sib)) continue;
-      const drawn =
-        sib.childNodes.length > 0 ||
-        DRAWN_TAGS.has(sib.tagName.toUpperCase()) ||
-        style.backgroundImage !== 'none' ||
-        alphaOf(style.backgroundColor) > 0;
-      if (drawn) return true;
+      if (below !== null && !(style.position !== 'static' && Number(style.zIndex) <= below)) continue;
+      if (paintsSomething(sib, style)) return true;
     }
   }
   return false;
@@ -769,51 +797,66 @@ function frontPart(
   return part ? `${part.x} ${part.y} ${part.width} ${part.height} ${size.width} ${size.height}` : false;
 }
 
-const matrixOf = (s: CSSStyleDeclaration) => new DOMMatrixReadOnly(s.transform === 'none' ? undefined : s.transform);
+/** A box's own turn: its `rotate`, `scale` and `transform`, in the order the browser applies them. */
+function turnOf(s: CSSStyleDeclaration): DOMMatrix {
+  let m = new DOMMatrix();
+  const turn = rotateOf(s.rotate);
+  if (turn) m = m.rotateAxisAngle(turn.x, turn.y, turn.z, turn.degrees);
+  const factor = scaleOf(s.scale);
+  if (factor) m = m.scale(factor.x, factor.y, factor.z);
+  return s.transform === 'none' ? m : m.multiply(new DOMMatrixReadOnly(s.transform));
+}
+
+const turns = (s: CSSStyleDeclaration) =>
+  s.transform !== 'none' || rotateOf(s.rotate) !== null || scaleOf(s.scale) !== null;
 
 /**
  * Whether a box with `backface-visibility: hidden` is turned away from the viewer (the back of a flip card), where
- * the page does not paint it and a picture of the page would. Its own transform is joined to those of the parents
- * that keep it in 3D.
+ * the page does not paint it and a picture of the page would. Its own turn is joined to those of the parents that
+ * keep it in 3D.
  */
 function turnedAway(el: Element, style: CSSStyleDeclaration, parentStyle: CSSStyleDeclaration): boolean {
   if (style.backfaceVisibility !== 'hidden') return false;
-  if (style.transform === 'none' && parentStyle.transformStyle !== 'preserve-3d') return false;
-  let m = matrixOf(style);
+  if (!turns(style) && parentStyle.transformStyle !== 'preserve-3d') return false;
+  let m = turnOf(style);
   let over: CSSStyleDeclaration | null = parentStyle;
   for (let p = el.parentElement; p && over?.transformStyle === 'preserve-3d';) {
-    m = matrixOf(over).multiply(m);
+    m = turnOf(over).multiply(m);
     p = p.parentElement;
     over = p ? getComputedStyle(p) : null;
   }
   return showsBack(m);
 }
 
-/** How far below a box outside the square, and across how many boxes, the capture looks for one that is in it. */
-const REACH_MAX_DEPTH = 4;
-const REACH_MAX_BOXES = 64;
+/** The boxes one capture has looked through for one that reaches into the square, and what it found under each. */
+interface ReachSearch {
+  boxes: number;
+  known: Map<Element, boolean>;
+}
 
 /**
- * Whether a box outside the square holds one that is in it: a pinned figure that a script moves out of its spacer,
- * a badge that hangs off its card. A box that clips its content shows nothing outside itself. The search is
- * bounded, since most boxes outside the square hold nothing in it.
+ * Whether a box outside the square holds one that is in it, however far down: a pinned figure that a script moves
+ * out of its spacer, a badge that hangs off its card. A box that clips its content shows nothing outside itself.
+ * Null where the page has more boxes than one capture looks through, and the capture declines.
  */
-function childReaches(
-  el: Element,
-  style: CSSStyleDeclaration,
-  square: Square,
-  budget = { boxes: REACH_MAX_BOXES },
-  depth = 0,
-): boolean {
-  if (style.overflowX !== 'visible' || style.overflowY !== 'visible') return false;
-  for (const child of el.children) {
-    if (--budget.boxes < 0) return false;
-    const rect = child.getBoundingClientRect();
-    if (hasArea(rect) && intersects(rect, square)) return true;
-    if (depth + 1 >= REACH_MAX_DEPTH || child.childElementCount === 0) continue;
-    if (childReaches(child, getComputedStyle(child), square, budget, depth + 1)) return true;
+function childReaches(el: Element, style: CSSStyleDeclaration, square: Square, search: ReachSearch): boolean | null {
+  const known = search.known.get(el);
+  if (known !== undefined) return known;
+  let found: boolean | null = false;
+  if (style.overflowX === 'visible' && style.overflowY === 'visible') {
+    for (const child of el.children) {
+      if (++search.boxes > CAPTURE_MAX_REACH) return null;
+      const rect = child.getBoundingClientRect();
+      if (hasArea(rect) && intersects(rect, square)) found = true;
+      else if (child.childElementCount > 0) {
+        const inner = getComputedStyle(child);
+        if (inner.display !== 'none') found = childReaches(child, inner, square, search);
+      }
+      if (found !== false) break;
+    }
   }
-  return false;
+  if (found !== null) search.known.set(el, found);
+  return found;
 }
 
 /**
@@ -826,7 +869,7 @@ function walkGroup(
   base: boolean,
   square: Square,
   disc: Discovery,
-  count: { n: number },
+  count: { n: number; reach: ReachSearch },
 ): GroupWalk | null {
   const walk: GroupWalk = {
     omit: new Set(),
@@ -897,10 +940,14 @@ function walkGroup(
           },
           { display: parentStyle.display, alignItems: parentStyle.alignItems },
         );
-      if (!keep && outside(rect, square) && !childReaches(el, style, square)) {
-        if (++count.n > CAPTURE_MAX_NODES) return false;
-        walk.pruned.add(el);
-        continue;
+      if (!keep && outside(rect, square)) {
+        const reaches = childReaches(el, style, square, count.reach);
+        if (reaches === null) return false;
+        if (!reaches) {
+          if (++count.n > CAPTURE_MAX_NODES) return false;
+          walk.pruned.add(el);
+          continue;
+        }
       }
       // A picture of the page paints the back of a face the page hides, over the face that shows.
       // A box whose neighbors are placed by what it holds keeps that, unseen.
@@ -1106,7 +1153,7 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
     const keptLayers = [...below, ...above];
 
     // Step 4 over every group that is cloned; the budget is shared.
-    const count = { n: 0 };
+    const count = { n: 0, reach: { boxes: 0, known: new Map<Element, boolean>() } };
     const walks = new Map<Element, GroupWalk>();
     if (baseKept) {
       const w = walkGroup(document.body, true, square, disc, count);
@@ -1186,7 +1233,9 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
         }
         // A table's computed height counts its caption, and as a set height it is given to the rows alone, which
         // stretch to fill it. The rows carry their own heights; an emptied table has only the set one.
-        const table = el instanceof HTMLTableElement || inline.display === 'table' || inline.display === 'inline-table';
+        // The clone names its display only where it is not its tag's own.
+        const shown = inline.display;
+        const table = shown === 'table' || shown === 'inline-table' || (shown === '' && el instanceof HTMLTableElement);
         if (table && el.childNodes.length > 0) {
           inline.removeProperty('height');
           inline.removeProperty('block-size');

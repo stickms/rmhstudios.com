@@ -21,6 +21,8 @@ import {
   nestedSelector,
   paintOrder,
   partInFront,
+  rotateOf,
+  scaleOf,
   probeText,
   probeWeight,
   projects,
@@ -650,6 +652,46 @@ describe('movedBy', () => {
   it('is null for a translate it cannot place', () => {
     expect(movedBy({ ...plain, translate: '50% 0px' })).toBeNull();
     expect(movedBy({ ...plain, translate: '0px 0px 30px' })).toBeNull();
+  });
+});
+
+describe('rotateOf', () => {
+  it('is null for no rotation', () => {
+    expect(rotateOf('none')).toBeNull();
+    expect(rotateOf('')).toBeNull();
+  });
+  it('reads a bare angle as a turn about z', () =>
+    expect(rotateOf('45deg')).toEqual({ x: 0, y: 0, z: 1, degrees: 45 }));
+  it('reads a named axis', () => {
+    expect(rotateOf('y 180deg')).toEqual({ x: 0, y: 1, z: 0, degrees: 180 });
+    expect(rotateOf('x -90deg')).toEqual({ x: 1, y: 0, z: 0, degrees: -90 });
+  });
+  it('reads an axis given as three numbers', () =>
+    expect(rotateOf('1 1 0 30deg')).toEqual({ x: 1, y: 1, z: 0, degrees: 30 }));
+  it('reads the other angle units', () => {
+    expect(rotateOf('y 0.5turn')).toEqual({ x: 0, y: 1, z: 0, degrees: 180 });
+    expect(rotateOf('200grad')).toEqual({ x: 0, y: 0, z: 1, degrees: 180 });
+    expect(rotateOf('3.141592653589793rad')?.degrees).toBeCloseTo(180, 9);
+  });
+  it('is null for a value it cannot read', () => {
+    expect(rotateOf('y')).toBeNull();
+    expect(rotateOf('w 10deg')).toBeNull();
+    expect(rotateOf('1 1 10deg')).toBeNull();
+    expect(rotateOf('calc(1turn / 2)')).toBeNull();
+  });
+});
+
+describe('scaleOf', () => {
+  it('is null for no scale', () => expect(scaleOf('none')).toBeNull());
+  it('reads one factor for both axes', () => expect(scaleOf('2')).toEqual({ x: 2, y: 2, z: 1 }));
+  it('reads a mirror', () => expect(scaleOf('-1 1')).toEqual({ x: -1, y: 1, z: 1 }));
+  it('reads three factors and percentages', () => {
+    expect(scaleOf('1 1 2')).toEqual({ x: 1, y: 1, z: 2 });
+    expect(scaleOf('50% 200%')).toEqual({ x: 0.5, y: 2, z: 1 });
+  });
+  it('is null for a value it cannot read', () => {
+    expect(scaleOf('big')).toBeNull();
+    expect(scaleOf('1 1 1 1')).toBeNull();
   });
 });
 
