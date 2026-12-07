@@ -23,66 +23,8 @@
 
 /* ── the stage: the map above, the title block under it ── */
 .ix-stage { position: absolute; inset: 0; display: flex; flex-direction: column; min-width: 0; }
-.ix-plat { position: relative; flex: 1 1 auto; min-height: 0; background: var(--p-bg); overflow: hidden; }
-.ix-plat-wait { background: var(--p-bg); }
-.ix-plat.is-compact { min-height: 240px; }
-.ix-plat .maplibregl-map { font-family: inherit; }
 .ix-gridpane { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 20px clamp(16px, 2.4vw, 32px) 32px; background: var(--p-bg); }
 
-/* the survey grid: a rule every 96px, with references in the margin */
-.ix-surveygrid {
-  position: absolute; inset: 0; pointer-events: none; z-index: 0;
-  background-image:
-    repeating-linear-gradient(to right, transparent 0 95px, color-mix(in srgb, #1c2733 13%, transparent) 95px 96px),
-    repeating-linear-gradient(to bottom, transparent 0 95px, color-mix(in srgb, #1c2733 13%, transparent) 95px 96px);
-}
-.ix-ref { position: absolute; font-family: var(--p-mono); font-size: 10px; line-height: 1; color: var(--p-ink); padding: 2px 3px; background: color-mix(in srgb, #ebe4d2 88%, transparent); }
-.ix-ref-col { inset-block-start: 0; }
-.ix-ref-row { inset-inline-start: 0; }
-
-/* ── lot pins: the mark's roof, filled with what the lot is built of ── */
-.hm-lot-brick { --lot: #e9a79a; }
-.hm-lot-frame { --lot: #ecd472; }
-.hm-lot-stone { --lot: #a9c4d6; }
-.hm-lot-fire { --lot: #c9c5bd; }
-.ix-pin {
-  position: relative; display: block; height: 32px; min-width: 44px; padding: 0; border: 0; background: none; cursor: pointer;
-  font-family: var(--p-display); color: var(--p-ink);
-  animation: ix-rise 160ms var(--hm-ease) both; animation-delay: calc(var(--i, 0) * 12ms);
-  transition: transform 140ms var(--hm-ease);
-}
-.ix-pin-edge, .ix-pin-body { clip-path: polygon(50% 0, 100% 30%, 100% 100%, 0 100%, 0 30%); }
-.ix-pin-edge { position: absolute; inset: 0; background: var(--p-ink); }
-.ix-pin-body {
-  position: relative; display: flex; align-items: flex-end; gap: 4px; height: calc(100% - 3px); margin: 0 1.5px 1.5px; padding: 12px 7px 3px;
-  background: var(--lot, #c9c5bd); font-size: 15px; font-weight: 700; line-height: 1; letter-spacing: 0.01em; font-variant-numeric: tabular-nums; white-space: nowrap;
-}
-.ix-pin-body small { align-self: flex-end; margin-inline-start: -2px; font-family: var(--p-mono); font-size: 8px; font-weight: 500; line-height: 1.5; opacity: 0.85; }
-.ix-pin-body i { align-self: flex-end; font-family: var(--p-mono); font-size: 8px; font-style: normal; font-weight: 500; line-height: 1; opacity: 0.85; }
-.ix-pin[data-active] { transform: translateY(-4px); }
-.ix-pin[data-active] .ix-pin-body { background: var(--p-accent); color: #fff; }
-.ix-pin:focus-visible { outline: none; }
-.ix-pin:focus-visible .ix-pin-edge { background: var(--p-accent); outline: 2px solid var(--p-ink); outline-offset: 2px; clip-path: none; }
-.ix-pin-lot {
-  position: absolute; inset-block-end: calc(100% + 6px); inset-inline-start: 50%; translate: -50% 0; padding: 3px 6px; background: var(--p-ink); color: #f5f0e2;
-  font-family: var(--p-mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; pointer-events: none;
-}
-.ix-dot { position: relative; width: 24px; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; }
-.ix-dot::before { content: ''; position: absolute; inset: 7px; border-radius: 50%; corner-shape: round; background: var(--p-ink); outline: 1.5px solid #f5f0e2; }
-.ix-dot:focus-visible { outline: 2px solid var(--p-ink); outline-offset: 0; }
-@keyframes ix-rise { from { opacity: 0; translate: 0 6px; } to { opacity: 1; translate: 0 0; } }
-html[data-jelly-motion='still'] .ix-pin { animation: none; }
-@media (prefers-reduced-motion: reduce) { .ix-pin { animation: none; transition: none; } }
-
-/* lot-bins: a square grid, each square the colour of its commonest type */
-.ix-bin {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 0; cursor: pointer; overflow: hidden;
-  border: 1px solid var(--p-ink); background: color-mix(in srgb, var(--lot) 62%, transparent); color: var(--p-ink); font-family: var(--p-display);
-}
-.ix-bin b { font-size: 18px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
-.ix-bin span { font-family: var(--p-mono); font-size: 10px; line-height: 1; }
-.ix-bin:hover { background: color-mix(in srgb, var(--lot) 90%, transparent); }
-.ix-bin:focus-visible { outline: 2px solid var(--p-ink); outline-offset: 2px; }
 
 /* the chosen lot, as a paper plate over the map */
 .ix-plate {

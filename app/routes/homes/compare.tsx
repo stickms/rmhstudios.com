@@ -9,7 +9,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { PageFrame } from '@/components/homes/chrome/PageFrame';
 import compareCss from '@/components/homes/pages/compare.css?url';
 import fontsCss from '@/app/fonts/homes-compare.css?url';
 import splineMonoLatin from '@/app/fonts/vendor/@fontsource-variable/spline-sans-mono/files/spline-sans-mono-latin-wght-normal.woff2?url';
@@ -17,15 +16,12 @@ import { preloadFont } from '@/lib/fonts/self-hosted';
 import { useSession } from '@/components/Providers';
 import { useRefusalText } from '@/components/errors/useRefusalText';
 import { Button } from '@/components/ui/button';
-import { EmptyState } from '@/components/ui/empty-state';
-import { SignedOutPrompt } from '@/components/ui/signed-out-prompt';
-import { SkeletonText } from '@/components/ui/skeleton';
 import { Tabs, type TabItem } from '@/components/ui/tabs';
-import { useArrival } from '@/components/ui/arrive';
 import { CompareTable } from '@/components/homes/CompareTable';
 import { LocationSearch, type HomesPlace } from '@/components/homes/LocationSearch';
 import { apiQuery } from '@/lib/contract/client';
 import { loadIncomeProfile, DEFAULT_INCOME_PROFILE, type IncomeProfile } from '@/lib/homes/affordability';
+import { winnersByColumn, type Trait } from '@/lib/homes/compare-sheet';
 import { buildComparison, compareIdsParam, parseCompareIds, MAX_COMPARE } from '@/lib/homes/compare';
 import { compareHomeFavoritesApi } from '@/lib/homes/compare.contract';
 import {
@@ -35,7 +31,6 @@ import {
   type ComparePrefs,
 } from '@/lib/homes/compare-place';
 import type { DistanceUnit } from '@/lib/homes/distance';
-import { cn } from '@/lib/utils';
 
 export interface CompareSearch {
   ids?: string;
@@ -51,22 +46,8 @@ export const Route = createFileRoute('/homes/compare')({
   component: HomesComparePage,
 });
 
-function Frame({ children }: { children: React.ReactNode }) {
-  const { t } = useTranslation('homes-compare');
-  return (
-    <PageFrame
-      page="compare"
-      kicker={t('kicker', { defaultValue: 'Sheet 3 · Compare' })}
-      title={t('page-title', { defaultValue: 'Compare saved homes' })}
-      lede={t('lede', { defaultValue: 'Up to four of your saved homes, one fact per row.' })}
-    >
-      {children}
-    </PageFrame>
-  );
-}
-
 function HomesComparePage() {
-  const { t } = useTranslation('homes-compare');
+  const { t, i18n } = useTranslation('homes-compare');
   const { data: session, isPending } = useSession();
   const { ids: idsParam } = Route.useSearch();
   const navigate = useNavigate();
@@ -90,7 +71,6 @@ function HomesComparePage() {
     enabled: Boolean(session) && parsed.ids.length > 0,
     retry: false,
   });
-  const arrival = useArrival(!query.isPending || parsed.ids.length === 0);
 
   const choosePlace = useCallback(
     (place: HomesPlace) => {
@@ -146,9 +126,9 @@ function HomesComparePage() {
   ];
   // The place field and the unit tabs need no data, so they render from the first frame, session pending included.
   const toolbar = (
-    <div className="mb-4 flex flex-col gap-3 border-b border-site-border pb-4 sm:flex-row sm:items-end">
-      <div className="min-w-0 flex-1">
-        <p className="t-label mb-1.5">{t('place-label', { defaultValue: 'Measure distance to' })}</p>
+    <div className="cs-tools">
+      <div className="cs-place">
+        <p className="cs-label">{t('place-label', { defaultValue: 'Measure distance to' })}</p>
         <LocationSearch
           value={placeQuery}
           onQueryChange={(q) => {
@@ -158,14 +138,14 @@ function HomesComparePage() {
           onSelect={choosePlace}
           placeholder={t('place-placeholder', { defaultValue: 'Work, school or an address' })}
         />
-        <p className="t-meta mt-1">
+        <p className="cs-hint">
           {t('place-hint', {
             defaultValue: 'Straight-line distance, not travel time. The place stays on this device.',
           })}
         </p>
       </div>
       {/* The strip sizes to its two tabs, so the place field keeps the rest of the row on wide screens. */}
-      <div className="shrink-0">
+      <div className="cs-unit">
         <Tabs
           tabs={unitTabs}
           value={prefs.unit}
@@ -176,115 +156,110 @@ function HomesComparePage() {
       </div>
     </div>
   );
-  // CompareTable's shape: one column per id asked for (the count is in the URL), a fact column, and ruled rows of a
-  // label beside one value per home. It used to be a 288px block that grew or shrank on arrival.
-  const tableSkeleton = (
-    <div role="status" aria-label={t('table-loading', { defaultValue: 'Loading your comparison' })} className="w-full overflow-x-hidden">
-      <table aria-hidden className="t-body w-full min-w-max border-collapse text-start">
-        <thead>
-          <tr className="border-b border-site-border">
-            <th className="min-w-32 px-3 py-2.5" />
-            {Array.from({ length: Math.max(1, Math.min(parsed.ids.length, MAX_COMPARE)) }, (_, i) => (
-              <th key={i} className="min-w-48 max-w-64 border-s border-site-border px-3 py-2.5 align-top font-normal">
-                <SkeletonText variant="t-heading" widths={['9rem']} />
-                <SkeletonText variant="t-meta" widths={['6rem']} className="mt-0.5" />
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {Array.from({ length: 8 }, (_, row) => (
-            <tr key={row} className="border-b border-site-border">
-              <th className="min-w-32 max-w-40 px-3 py-2.5 align-top">
-                <SkeletonText variant="t-label" widths={['5rem']} />
-              </th>
-              {Array.from({ length: Math.max(1, Math.min(parsed.ids.length, MAX_COMPARE)) }, (_, i) => (
-                <td key={i} className="border-s border-site-border px-3 py-2.5 align-top">
-                  <SkeletonText variant="t-body" widths={[row % 2 ? '5rem' : '7rem']} />
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+  const count = model?.columns.length ?? 0;
+  const [today, setToday] = useState('');
+  useEffect(() => {
+    setToday(new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date()));
+  }, []);
+
+  const summary = useMemo(() => {
+    if (!model || model.columns.length < 2) return null;
+    const words: Record<Trait, string> = {
+      cheapest: t('trait-cheapest', { defaultValue: 'cheapest' }),
+      'per-sqft': t('trait-per-sqft', { defaultValue: 'lowest per square foot' }),
+      largest: t('trait-largest', { defaultValue: 'largest' }),
+      nearest: prefs.place ? t('trait-nearest-to', { defaultValue: 'nearest to {{place}}', place: prefs.place.label }) : t('trait-nearest', { defaultValue: 'nearest' }),
+    };
+    let list: Intl.ListFormat | null = null;
+    try {
+      list = new Intl.ListFormat(i18n.language || 'en', { style: 'long', type: 'conjunction' });
+    } catch {
+      list = null;
+    }
+    const lines = winnersByColumn(model).flatMap((traits, i) =>
+      traits.length === 0
+        ? []
+        : [t('win-line', { defaultValue: 'Home {{n}} is {{traits}}', n: i + 1, traits: list ? list.format(traits.map((x) => words[x])) : traits.map((x) => words[x]).join(', ') })],
+    );
+    return lines.length > 0 ? `${lines.join('; ')}.` : null;
+  }, [model, prefs.place, t, i18n.language]);
+
+  const sheetLine = (
+    <p className="cs-sheetline" suppressHydrationWarning>
+      {t('sheet-line', {
+        defaultValue_one: 'Specification, {{count}} home, {{date}}',
+        defaultValue_other: 'Specification, {{count}} homes, {{date}}',
+        defaultValue: 'Specification, {{count}} homes, {{date}}',
+        count,
+        date: today || '…',
+      })}
+    </p>
+  );
+
+  const signInTo = `/homes/compare${idsParam ? `?ids=${encodeURIComponent(idsParam)}` : ''}`;
+  const toSaved = (
+    <Link to="/homes/manage" search={{ tab: 'saved' }} className="cs-btn">
+      {t('choose-homes', { defaultValue: 'Choose saved homes' })}
+    </Link>
+  );
+
+  /** The sheet's own zero states: a ghost sheet of grey bars with the message set on top of it. */
+  const ghost = (heading: string, text?: string, action?: React.ReactNode, busy = false) => (
+    <div className="cs-ghostwrap" role={busy ? 'status' : undefined} aria-label={busy ? t('table-loading', { defaultValue: 'Loading your comparison' }) : undefined}>
+      <GhostSheet columns={Math.max(2, Math.min(parsed.ids.length || 3, MAX_COMPARE))} />
+      {!busy && (
+        <div className="cs-prompt">
+          <h2>{heading}</h2>
+          {text && <p>{text}</p>}
+          {action && <div className="cs-prompt-act">{action}</div>}
+        </div>
+      )}
     </div>
   );
 
+  let body: React.ReactNode;
   if (isPending) {
-    return (
-      <Frame>
-        {toolbar}
-        {parsed.ids.length > 0 && tableSkeleton}
-      </Frame>
+    body = parsed.ids.length > 0 ? ghost('', undefined, undefined, true) : null;
+  } else if (!session) {
+    body = ghost(
+      t('signed-out', { defaultValue: 'Sign in to compare your saved homes.' }),
+      undefined,
+      <Link to="/login" search={{ callbackURL: signInTo }} className="cs-btn">
+        {t('sign-in', { defaultValue: 'Sign in' })}
+      </Link>,
     );
-  }
-
-  if (!session) {
-    return (
-      <Frame>
-        <SignedOutPrompt
-          callbackURL={`/homes/compare${idsParam ? `?ids=${encodeURIComponent(idsParam)}` : ''}`}
-          title={t('signed-out', { defaultValue: 'Sign in to compare your saved homes.' })}
-        />
-      </Frame>
-    );
-  }
-
-
-  const toSaved = (
-    <Button asChild>
-      <Link to="/homes/manage" search={{ tab: 'saved' }}>
-        {t('choose-homes', { defaultValue: 'Choose saved homes' })}
-      </Link>
-    </Button>
-  );
-
-  let body;
-  if (parsed.ids.length === 0) {
-    body = (
-      <EmptyState
-        className={arrival}
-        title={t('empty-title', { defaultValue: 'Nothing to compare yet' })}
-        description={t('empty-desc', {
-          defaultValue: 'Tick up to {{max}} homes on your Saved tab, then choose Compare.',
-          max: MAX_COMPARE,
-        })}
-        action={toSaved}
-      />
+  } else if (parsed.ids.length === 0) {
+    body = ghost(
+      t('empty-title', { defaultValue: 'Nothing to compare yet' }),
+      t('empty-desc', { defaultValue: 'Tick up to {{max}} homes on your Saved tab, then choose Compare.', max: MAX_COMPARE }),
+      toSaved,
     );
   } else if (query.isPending) {
-    body = tableSkeleton;
+    body = ghost('', undefined, undefined, true);
   } else if (query.isError) {
-    body = (
-      <EmptyState
-        className={arrival}
-        title={refusalText.maybe(query.error) ?? t('error-title', { defaultValue: 'Could not load your comparison' })}
-        action={
-          parsed.tooMany ? (
-            toSaved
-          ) : (
-            <Button variant="default" onClick={() => void query.refetch()}>
-              {t('retry', { defaultValue: 'Try again' })}
-            </Button>
-          )
-        }
-      />
+    body = ghost(
+      refusalText.maybe(query.error) ?? t('error-title', { defaultValue: 'Could not load your comparison' }),
+      undefined,
+      parsed.tooMany ? (
+        toSaved
+      ) : (
+        <Button type="button" className="cs-btn" onClick={() => void query.refetch()}>
+          {t('retry', { defaultValue: 'Try again' })}
+        </Button>
+      ),
     );
   } else if (model && model.columns.length === 0) {
-    body = (
-      <EmptyState
-        className={arrival}
-        title={t('none-saved-title', { defaultValue: 'None of these are in your saved homes' })}
-        description={t('none-saved-desc', { defaultValue: 'Save a home first, then compare it here.' })}
-        action={toSaved}
-      />
+    body = ghost(
+      t('none-saved-title', { defaultValue: 'None of these are in your saved homes' }),
+      t('none-saved-desc', { defaultValue: 'Save a home first, then compare it here.' }),
+      toSaved,
     );
   } else if (model) {
     const missing = query.data?.missing ?? 0;
     body = (
-      <div className={cn('w-full', arrival)}>
+      <div className="cs-arrive">
         {missing > 0 && (
-          <p className="t-meta mb-3" role="status">
+          <p className="cs-missing" role="status">
             {t('missing', {
               defaultValue_one: '{{count}} listing is not in your saved homes',
               defaultValue_other: '{{count}} listings are not in your saved homes',
@@ -293,20 +268,43 @@ function HomesComparePage() {
             })}
           </p>
         )}
-        <CompareTable
-          model={model}
-          unit={prefs.unit as DistanceUnit}
-          placeLabel={prefs.place?.label}
-          onRemove={removeColumn}
-        />
+        <CompareTable model={model} unit={prefs.unit as DistanceUnit} placeLabel={prefs.place?.label} onRemove={removeColumn} />
       </div>
     );
   }
 
   return (
-    <Frame>
-      {toolbar}
-      {body}
-    </Frame>
+    <div className="hm-page hm-p-compare cs-page">
+      <div className="cs-in">
+        {sheetLine}
+        <h1 className="cs-headline">{summary ?? t('page-title', { defaultValue: 'Compare saved homes' })}</h1>
+        {toolbar}
+        {body}
+      </div>
+    </div>
+  );
+}
+
+/** The ghost of a sheet: a header band and ruled rows of grey bars, behind the sign-in or empty message. */
+function GhostSheet({ columns }: { columns: number }) {
+  return (
+    <div className="cs-ghost" aria-hidden="true" style={{ ['--n' as string]: columns }}>
+      <div className="cs-g-row cs-g-head">
+        <span />
+        {Array.from({ length: columns }, (_, i) => (
+          <span key={i} className="cs-g-photo" />
+        ))}
+      </div>
+      {Array.from({ length: 7 }, (_, r) => (
+        <div key={r} className="cs-g-row">
+          <span className="cs-g-label" />
+          {Array.from({ length: columns }, (_, i) => (
+            <span key={i} className="cs-g-cell">
+              <i style={{ width: `${30 + ((r * 37 + i * 23) % 60)}%` }} />
+            </span>
+          ))}
+        </div>
+      ))}
+    </div>
   );
 }

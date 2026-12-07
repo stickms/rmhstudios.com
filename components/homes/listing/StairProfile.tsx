@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { apiQuery } from '@/lib/contract/client';
 import { getHomeListingPricesApi } from '@/lib/homes/prices.contract';
 import { buildStair, stairPath } from '@/lib/homes/stair';
-import { formatUsd } from '@/components/homes/PriceHistory';
+import { formatUsd } from '@/lib/homes/format';
 
 export function StairProfile({ listingId, createdAt }: { listingId: string; createdAt: string }) {
   const { t, i18n } = useTranslation('c-homes');

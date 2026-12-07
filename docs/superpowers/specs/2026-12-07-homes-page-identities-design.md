@@ -281,3 +281,29 @@ Gallery looks and non-web sources are in section 2. For the build, the Awwwards 
   on the film strip and the bar), no horizontal overflow, no console errors. Compare was checked signed out only (its table needs a
   session); its styles are scoped CSS over the existing `CompareTable` and are not yet browser-verified signed in.
 - Left for chunk 2: submit (yard sign), manage (key cabinet), a bespoke compare table (bars per row), the listing's `RoommateMatch`.
+
+## 10. Build record, chunk 2 (submit, manage, compare, rent split, listing fixes)
+
+References (SR1, measured and never copied). The Awwwards MCP failed to connect in this session (`CONNECT_TIMEOUT`), so
+no `search_sites` query was run for this chunk; the references are non-web, plus the Awwwards galleries named in section 2.
+- Hand-painted real-estate yard signs and sign painters' lettering: a 400 by 640 board on a stake, a red band over a cream
+  field, price as the largest line, the phone number's place taken by the poster's name. Taken: the proportions and the
+  rule that every line shrinks to fit the board rather than the board growing.
+- Key boards and tagged key racks (locksmith and hotel front desks): a hook bar, a brass key on a string, a manila tag
+  with a typed line. Taken: three rows of hooks (listings, saved, alerts), the tag's clipped corners and punched hole.
+- Neufert's architects' handbook and building-plan drawing conventions (wall weights, door swings, dimension lines).
+  Taken: 6px outer and 3px partition walls, hatched shared core, area and "$ / month" as dimension lines.
+- Bruls, Huizing and van Wijk (2000), squarified treemaps: the plan's rooms (`lib/homes/plan.ts`, `lib/homes/treemap.ts`).
+
+Decisions changed since section 3:
+- Submit is the painted yard sign with a four-step back room (what, where, photos, review); a phone gets a sign strip and a
+  dialog. Faces: Bowlby One (OFL), self-hosted Latin subset, route-scoped. Page ground `#b3211a`.
+- Manage is the key cabinet (Hepta Slab, ground `#3a2a24`, cardboard grain under a 90% wash); `?tab=` lights a row; each
+  key opens a card in a native dialog. Compare "clip" ticks (max 4) keep the compare link.
+- Compare is a spec sheet: per-row bars normalised across homes, the best value in magenta with a glyph and hidden text,
+  "lower/higher is better" notes, a winners headline, and a "Row by row" transposed layout that a phone opens first.
+- Rent split is a floor plan whose core is the shared share; the ledger shows each room's arithmetic verbatim.
+- Listing photos that fail (error or `complete && naturalWidth === 0`) swap to the drawn elevation, keeping the caption.
+
+Removed as dead: `PriceHistory`, `PageFrame`, `LegacyFrame`, `SavedShelf`, `WatchManager`, `PlanMap`, the `.hm-legacy*`,
+`.pf-*` and old paper-palette CSS. Local verification used a mocked session and API in the browser (no seed data committed).

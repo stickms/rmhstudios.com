@@ -1,21 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
 import { CopyButton } from '@/components/ui/copy-button';
 import { Input } from '@/components/ui/input';
 import { Slider } from '@/components/ui/slider';
-import { explainSplit, FEATURE_WEIGHTS, type RoomFeature } from '@/lib/homes/rent-split';
-import { PlanMap } from '@/components/homes/split/PlanMap';
-import { MAX_ROOMS, serializeRentSplit, type RentSplitState, type RoomInput } from '@/lib/homes/rent-split-url';
-
-const FEATURES = Object.keys(FEATURE_WEIGHTS) as RoomFeature[];
-const money = (cents: number) =>
-  new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-  }).format(cents / 100);
+import { FEATURE_WEIGHTS } from '@/lib/homes/rent-split';
+import { MAX_ROOMS, type RentSplitState } from '@/lib/homes/rent-split-url';
+import { FEATURES, money, useSplitModel } from '@/components/homes/split/useSplitModel';
 
 /**
  * Fair rent split (F10): rent = a shared part split evenly + a private part
@@ -32,73 +23,8 @@ export function RentSplitCalculator({
   onChange?: (state: RentSplitState) => void;
   className?: string;
 }) {
-  const { t } = useTranslation('f-ladder-homes');
-  const [rent, setRent] = useState(String(initial.rent));
-  const [shared, setShared] = useState(initial.shared);
-  const [rooms, setRooms] = useState<RoomInput[]>(initial.rooms);
-
-  const rentNum = Number(rent);
-  const valid = Number.isFinite(rentNum) && rentNum > 0 && rentNum <= 100_000;
-  const state: RentSplitState = {
-    rent: valid ? rentNum : initial.rent,
-    shared,
-    rooms,
-  };
-
-  useEffect(() => {
-    if (valid) onChange?.(state);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rent, shared, rooms]);
-
-  const totalCents = valid ? Math.round(rentNum * 100) : 0;
-  const details = useMemo(
-    () =>
-      explainSplit(
-        totalCents,
-        rooms.map((r, i) => ({
-          id: String(i),
-          area: r.area,
-          features: r.features,
-        })),
-        shared / 100,
-      ),
-    [totalCents, rooms, shared],
-  );
-  const sharedTotal = details.reduce((a, d) => a + d.sharedCents, 0);
-  const privateTotal = totalCents - sharedTotal;
-  const totalPoints = details.reduce((a, d) => a + d.points, 0);
-  const sum = details.reduce((a, d) => a + d.cents, 0);
-
-  const featureLabel: Record<RoomFeature, string> = {
-    'private-bath': t('rs-f-bath', {
-      defaultValue: 'Private bath',
-    }),
-    balcony: t('rs-f-balcony', {
-      defaultValue: 'Balcony',
-    }),
-    'walk-in-closet': t('rs-f-closet', {
-      defaultValue: 'Walk-in closet',
-    }),
-    'no-window': t('rs-f-nowindow', {
-      defaultValue: 'No window',
-    }),
-    'shared-wall-noise': t('rs-f-noise', {
-      defaultValue: 'Noisy wall',
-    }),
-  };
-  const patch = (i: number, p: Partial<RoomInput>) =>
-    setRooms((cur) =>
-      cur.map((r, j) =>
-        j === i
-          ? {
-              ...r,
-              ...p,
-            }
-          : r,
-      ),
-    );
-  const params = new URLSearchParams(serializeRentSplit(state)).toString();
-  const shareUrl = typeof window === 'undefined' ? '' : `${window.location.origin}/homes/rent-split?${params}`;
+  const { t, rent, setRent, shared, setShared, rooms, setRooms, patch, valid, totalCents, details, sharedTotal, privateTotal, totalPoints, sum, featureLabel, shareUrl } =
+    useSplitModel(initial, onChange);
 
   return (
     <div className={className}>
@@ -142,7 +68,6 @@ export function RentSplitCalculator({
         </div>
       </div>
 
-      {valid && <PlanMap rooms={details.map((d, i) => ({ name: rooms[i]?.name ?? '', cents: d.cents }))} />}
       <ul className="mt-4">
         {rooms.map((room, i) => {
           const d = details[i];

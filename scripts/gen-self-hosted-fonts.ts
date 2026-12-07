@@ -360,6 +360,16 @@ const GROUPS: Group[] = [
     usedBy: 'app/routes/homes/rent-split.tsx (Kumbh Sans: the title block and the dimension lines; the Latin file is preloaded)',
     sources: [{ pkg: '@fontsource-variable/kumbh-sans', css: ['wght.css'], family: 'Kumbh Sans' }],
   },
+  {
+    out: 'app/fonts/homes-submit.css',
+    usedBy: 'app/routes/homes/submit.tsx (Bowlby One: the yard sign\'s headline, price and lines; the Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource/bowlby-one', css: ['400.css'], family: 'Bowlby One', latinOnly: true }],
+  },
+  {
+    out: 'app/fonts/homes-manage.css',
+    usedBy: 'app/routes/homes/manage.tsx (Hepta Slab: the key tags and the cabinet\'s labels; the Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/hepta-slab', css: ['wght.css'], family: 'Hepta Slab', latinOnly: true }],
+  },
   // Rebar & Rutabaga: one display face per page, Latin subset only, linked by that page's route head() and nowhere else.
   {
     out: 'app/fonts/rebar-index.css',

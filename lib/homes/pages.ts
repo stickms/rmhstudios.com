@@ -13,8 +13,8 @@ export const PAGE_BG: Readonly<Record<HomesPageKey, string>> = {
   index: '#ebe4d2',
   listing: '#1b1522',
   compare: '#f2f4f5',
-  submit: '#f5f0e2',
-  manage: '#f5f0e2',
+  submit: '#b3211a',
+  manage: '#3a2a24',
   split: '#d8e7d3',
   status: '#17191c',
 };
