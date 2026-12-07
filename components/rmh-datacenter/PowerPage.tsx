@@ -109,8 +109,17 @@ export default function PowerPage() {
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   // Pinned scrub: the scroll through the scene's height is the walk along the track.
+  // Pinned only from 900px up: below it nothing is sticky, the drawing is a plain scroller the reader pans by hand.
+  const [wide, setWide] = useState(false);
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const mq = window.matchMedia('(min-width: 900px)');
+    const on = () => setWide(mq.matches);
+    on();
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+  useEffect(() => {
+    if (!wide || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const sc = scene.current;
     const tr = track.current;
     if (!sc || !tr) return;
@@ -144,7 +153,7 @@ export default function PowerPage() {
       if (raf) cancelAnimationFrame(raf);
       setPinned(false);
     };
-  }, []);
+  }, [wide]);
 
   const aLine =
     feed === 'live'

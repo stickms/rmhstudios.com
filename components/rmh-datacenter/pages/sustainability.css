@@ -1,30 +1,20 @@
 /* ════════════════════════════════════════════════════════════════════════
    /rmh-datacenter/sustainability: a short annual report written as a long-read that opens with the number we would
-   rather not print. Forest #0f2a1d, text #eef5e6 (13.8:1), muted #a9c2a8 (8.0:1), lime #c8f169 (11.9:1), sun #ffd23f
-   (10.6:1), water #6ec6ff (8.2:1). Supplies are told apart by pattern as well as colour (solid, hatched, crossed) and
-   named in a legend beside the chart. Display: Young Serif. A wide screen with motion gets a sticky chart panel that
+   rather not print. Site graphite, ink #eef1f3, amber #ffb347. In the waffle a renewable cell is ink, solar is amber and hydro is muted grey;
+   grid cells are outlined and hatched. Supplies are told apart by pattern as well as colour (solid, hatched, crossed) and
+   named in a legend beside the chart. Display: Anybody 600 at 100% width; the long-read body is Atkinson Hyperlegible. A wide screen with motion gets a sticky chart panel that
    swaps with the chapter (300 ms cross-fade); everything else gets each chart inline under its chapter. The cells of
    the waffle fill in as the chart scrolls into view (scroll-driven, where supported). No loops.
    ════════════════════════════════════════════════════════════════════════ */
 
 [data-dcp='sustainability'] {
-  --dcp-bg: #0f2a1d;
-  --dcp-surface: #17382a;
-  --dcp-text: #eef5e6;
-  --dcp-muted: #a9c2a8;
-  --dcp-accent: #c8f169;
-  --dcp-accent-fg: #0f2a1d;
-  --dcp-rule: #6f8f73;
-  --su-lime: #c8f169;
-  --su-sun: #ffd23f;
-  --su-water: #6ec6ff;
-  --su-serif: 'Young Serif', 'Iowan Old Style', Georgia, serif;
-  --su-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --su-lime: var(--dc-ink);
+  --su-sun: var(--dc-amber);
+  --su-water: var(--dc-muted);
+  --su-serif: var(--dc-display);
+  --su-mono: var(--dc-mono);
   --su-top: calc(var(--dcb-h) + env(safe-area-inset-top, 0px));
   --su-pad: clamp(16px, 4vw, 56px);
-}
-[data-dcp='sustainability'] .dcb-foot {
-  border-block-start-color: #17382a;
 }
 
 .su-page {
@@ -64,21 +54,21 @@
 .su-page .su-zero {
   grid-row: 2 / span 4;
   margin: 0;
-  font: 400 clamp(150px, 27vw, 400px) / 0.8 var(--su-serif);
+  font: 600 clamp(150px, 27vw, 400px) / 0.8 var(--su-serif);
   letter-spacing: -0.05em;
-  color: var(--su-lime);
+  color: var(--dcp-accent);
   align-self: start;
 }
 .su-page .su-open-line {
   margin: 0 0 clamp(20px, 3vw, 36px);
   max-inline-size: 30ch;
-  font: 400 clamp(22px, 2.4vw, 30px) / 1.25 var(--su-serif);
+  font: 600 clamp(22px, 2.4vw, 30px) / 1.25 var(--su-serif);
   text-wrap: balance;
 }
 .su-page .su-h1 {
   margin: 0;
   max-inline-size: 18ch;
-  font: 400 clamp(30px, 3.6vw, 52px) / 1.06 var(--su-serif);
+  font: 600 clamp(30px, 3.6vw, 52px) / 1.06 var(--su-serif);
   letter-spacing: -0.012em;
   color: var(--dcp-muted);
   text-wrap: balance;
@@ -117,7 +107,7 @@
 }
 .su-page .su-fleet-figs dd {
   margin: 0;
-  font: 400 clamp(34px, 4vw, 56px) / 1.05 var(--su-serif);
+  font: 600 clamp(34px, 4vw, 56px) / 1.05 var(--su-serif);
   font-variant-numeric: tabular-nums;
 }
 .su-page .su-fleet-figs dd.su-note {
@@ -140,14 +130,14 @@
 }
 .su-page .su-h2 {
   margin: 0 0 20px;
-  font: 400 clamp(34px, 4.4vw, 56px) / 1.04 var(--su-serif);
+  font: 600 clamp(34px, 4.4vw, 56px) / 1.04 var(--su-serif);
   letter-spacing: -0.015em;
   text-wrap: balance;
 }
 .su-page .su-quote {
   margin: 0 0 28px;
-  font: 400 clamp(21px, 2.3vw, 30px) / 1.28 var(--su-serif);
-  color: var(--su-lime);
+  font: 600 clamp(21px, 2.3vw, 30px) / 1.28 var(--su-serif);
+  color: var(--dcp-accent);
   text-wrap: pretty;
 }
 .su-page .su-h3 {
@@ -174,7 +164,7 @@
 }
 .su-page .su-big {
   margin: 0 0 14px;
-  font: 400 clamp(56px, 7vw, 104px) / 0.95 var(--su-serif);
+  font: 600 clamp(56px, 7vw, 104px) / 0.95 var(--su-serif);
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
 }
@@ -418,7 +408,7 @@
 .su-page .su-three .su-big {
   margin: 0;
   font-size: clamp(56px, 6vw, 80px);
-  color: var(--su-lime);
+  color: var(--dcp-accent);
 }
 .su-page .su-three p:not(.su-big) {
   margin: 8px 0 0;
@@ -435,7 +425,7 @@
 .su-page .su-cta-h {
   margin: 0;
   max-inline-size: 16ch;
-  font: 400 clamp(40px, 7vw, 104px) / 0.98 var(--su-serif);
+  font: 600 clamp(40px, 7vw, 104px) / 0.98 var(--su-serif);
   letter-spacing: -0.02em;
   text-wrap: balance;
 }
@@ -451,13 +441,13 @@
   align-items: center;
   min-block-size: 56px;
   padding-inline: 28px;
-  background: var(--su-lime);
-  color: #0f2a1d;
+  background: var(--dcp-accent);
+  color: var(--dcp-accent-fg);
   font-weight: 700;
   font-size: 17px;
 }
 .su-page .su-btn:hover {
-  background: #fff;
+  background: #ffc674;
 }
 .su-page .su-link-u {
   display: inline-flex;

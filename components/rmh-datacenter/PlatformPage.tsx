@@ -438,6 +438,11 @@ export default function PlatformPage() {
                 us: ours,
               })}
             </p>
+            <div className="pf-led" aria-hidden="true">
+              {[0, 1, 2, 3, 4].map((i) => (
+                <i key={i} data-on={i < ours ? 'true' : 'false'} />
+              ))}
+            </div>
           </div>
         </div>
 

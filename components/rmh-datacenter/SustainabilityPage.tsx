@@ -282,16 +282,16 @@ export default function SustainabilityPage() {
       <svg className="su-defs" width="0" height="0" aria-hidden="true" focusable="false">
         <defs>
           <pattern id="su-p-solar" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-            <rect width="6" height="6" fill="#0f2a1d" />
-            <rect width="2.6" height="6" fill="#ffd23f" />
+            <rect width="6" height="6" fill="#101214" />
+            <rect width="2.6" height="6" fill="#ffb347" />
           </pattern>
           <pattern id="su-p-grid" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-            <rect width="6" height="6" fill="#0f2a1d" />
-            <rect width="2" height="6" fill="#a9c2a8" />
+            <rect width="6" height="6" fill="#101214" />
+            <rect width="2" height="6" fill="#a3acb3" />
           </pattern>
           <pattern id="su-p-spot" width="6" height="6" patternUnits="userSpaceOnUse">
-            <rect width="6" height="6" fill="#0f2a1d" />
-            <path d="M0 0L6 6M6 0L0 6" stroke="#a9c2a8" strokeWidth="1.4" />
+            <rect width="6" height="6" fill="#101214" />
+            <path d="M0 0L6 6M6 0L0 6" stroke="#a3acb3" strokeWidth="1.4" />
           </pattern>
         </defs>
       </svg>

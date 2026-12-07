@@ -1,34 +1,49 @@
 /* ════════════════════════════════════════════════════════════════════════
-   RMH Datacenter: the contract and the chrome. Linked by the layout route; every page sheet (pages/<page>.css)
-   redefines the --dcp-* group under [data-dcp='<page>'] and carries its own layout.
+   RMH Datacenter: the site scheme, "the control room at night" (docs/superpowers/specs/2026-12-07-datacenter-site-scheme.md).
+   Graphite #101214 on every page, one signal colour (amber), the six campus codes as the only other colours, Anybody for
+   display (each page chooses its width), Atkinson Hyperlegible for reading, IBM Plex Mono for every readout. A surface is
+   a matte panel with a 1px keyline and a 2px radius. Drawings are shown as the control room shows them: light linework
+   on a panel. Values arrive the way an instrument shows them: segments light in order (steps()), lines draw once.
 
-   Everything on this site is measured, and each page is built out of a measurement. What stays the same on every
-   page is only this: the 56px bar, the patch-panel menu, the footer, the route-change line, the 404.
+   Contrast (WCAG 2.x): #eef1f3 on graphite 16.5 and on panel 14.6; #a3acb3 8.1 and 7.2 (6.2 on panel-2); amber 10.5 and 9.3;
+   graphite on amber 10.5; control boundary #6b747c 3.9 on graphite and 3.5 on panel.
 
-   The chrome is neutral ground #101214 on every page (text 17.0:1, muted #a3acb3 8.1:1, port border #6b747c 3.7:1,
-   accent #ffb347 with #101214 text 10.5:1), so one focus ring colour works on it.
-
-   CONTRACT  --dcp-bg --dcp-surface --dcp-text --dcp-muted --dcp-accent --dcp-accent-fg --dcp-rule
+   CONTRACT  --dcp-bg --dcp-surface --dcp-text --dcp-muted --dcp-accent --dcp-accent-fg --dcp-rule  (the same on every page)
    CHROME    .dcb-bar .dcb-menu .dcb-foot .dcb-line .dcb-status
+   UTILITY   .dc-panel .dc-label .dc-port .dc-led .dc-stripe .dc-head
    ════════════════════════════════════════════════════════════════════════ */
 
 .rmhdc-root {
-  /* neutral: the 404, the error page and anything a page has not themed */
-  --dcp-bg: #101214;
-  --dcp-surface: #1d2125;
-  --dcp-text: #f2f4f5;
-  --dcp-muted: #a3acb3;
-  --dcp-accent: #ffb347;
-  --dcp-accent-fg: #101214;
-  --dcp-rule: #6b747c;
+  /* the site tokens */
+  --dc-graphite: #101214;
+  --dc-panel: #1b1f23;
+  --dc-panel-2: #262b30;
+  --dc-ink: #eef1f3;
+  --dc-muted: #a3acb3;
+  --dc-hair: #3a4148; /* decorative rule */
+  --dc-edge: #6b747c; /* control boundary, 3:1 */
+  --dc-amber: #ffb347;
+  --dc-radius: 2px;
+  --dc-display: 'Anybody', 'Arial Narrow', system-ui, sans-serif;
+  --dc-sans: 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --dc-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* the contract every page sheet reads */
+  --dcp-bg: var(--dc-graphite);
+  --dcp-surface: var(--dc-panel);
+  --dcp-text: var(--dc-ink);
+  --dcp-muted: var(--dc-muted);
+  --dcp-accent: var(--dc-amber);
+  --dcp-accent-fg: var(--dc-graphite);
+  --dcp-rule: var(--dc-edge);
 
   /* chrome, static whatever the page */
-  --dcb-bg: #101214;
-  --dcb-port: #1d2125;
-  --dcb-text: #f2f4f5;
-  --dcb-muted: #a3acb3;
-  --dcb-border: #6b747c;
-  --dcb-accent: #ffb347;
+  --dcb-bg: var(--dc-graphite);
+  --dcb-port: var(--dc-panel);
+  --dcb-text: var(--dc-ink);
+  --dcb-muted: var(--dc-muted);
+  --dcb-border: var(--dc-edge);
+  --dcb-accent: var(--dc-amber);
   --dcb-h: 56px;
   /* the campus colour code, site-wide: wherever a campus appears it takes its accent plus its code and name */
   --dcb-c-ash: #6fb3ff;
@@ -38,8 +53,8 @@
   --dcb-c-pdx: #7be0e0;
   --dcb-c-gru: #e08bd0;
 
-  --dcb-sans: 'DM Sans', 'DM Sans Fallback', system-ui, sans-serif;
-  --dcb-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --dcb-sans: var(--dc-sans);
+  --dcb-mono: var(--dc-mono);
 
   font-family: var(--dcb-sans);
   font-size: 16px;
@@ -71,7 +86,7 @@
 .rmhdc-root .dcb-menu :focus-visible,
 .rmhdc-root .dcb-foot :focus-visible,
 .rmhdc-root .dcb-status :focus-visible,
-.rmhdc-root .dcb-skip:focus-visible { outline-color: #f2f4f5; }
+.rmhdc-root .dcb-skip:focus-visible { outline-color: #eef1f3; }
 .rmhdc-root ::selection { background: var(--dcp-accent); color: var(--dcp-accent-fg); }
 
 .rmhdc-root .dcb-skip {
@@ -95,7 +110,7 @@
   position: fixed; inset-inline: 0; top: 0; z-index: 100; block-size: calc(var(--dcb-h) + env(safe-area-inset-top,0px));
   padding-top: env(safe-area-inset-top,0px); display: flex; align-items: stretch; gap: 8px;
   padding-inline: clamp(12px, 2.4vw, 32px);
-  background: var(--dcb-bg); color: var(--dcb-text); border-block-end: 1px solid #2a3036;
+  background: var(--dcb-bg); color: var(--dcb-text); border-block-end: 1px solid var(--dc-hair);
   font-family: var(--dcb-sans);
 }
 .rmhdc-root .dcb-brand { display: flex; align-items: center; gap: 10px; min-inline-size: 44px; margin-inline-end: auto; color: var(--dcb-text); }
@@ -113,7 +128,7 @@
 .rmhdc-root .dcb-link[aria-current='page'] { color: var(--dcb-text); box-shadow: inset 0 -2px 0 0 var(--dcb-accent); }
 .rmhdc-root .dcb-end { display: flex; align-items: center; gap: 10px; }
 .rmhdc-root .dcb-request {
-  display: inline-flex; align-items: center; justify-content: center; min-block-size: 40px; padding-inline: 16px;
+  display: inline-flex; align-items: center; justify-content: center; min-block-size: 44px; padding-inline: 16px;
   background: var(--dcb-accent); color: #101214; font-weight: 700; font-size: 14px; white-space: nowrap;
 }
 .rmhdc-root .dcb-request:hover { background: #ffc674; }
@@ -164,7 +179,7 @@
 }
 
 /* ── the footer: the other end of the panel ── */
-.rmhdc-root .dcb-foot { background: var(--dcb-bg); color: var(--dcb-text); border-block-start: 1px solid #2a3036; padding: clamp(28px, 5vw, 56px) clamp(12px, 2.4vw, 32px) calc(28px + env(safe-area-inset-bottom, 0px)); }
+.rmhdc-root .dcb-foot { background: var(--dcb-bg); color: var(--dcb-text); border-block-start: 1px solid var(--dc-hair); padding: clamp(28px, 5vw, 56px) clamp(12px, 2.4vw, 32px) calc(28px + env(safe-area-inset-bottom, 0px)); }
 .rmhdc-root .dcb-foot-in { max-inline-size: 1160px; margin-inline: auto; display: grid; gap: 28px; }
 .rmhdc-root .dcb-foot-ports { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
 .rmhdc-root .dcb-port-foot { min-block-size: 56px; }
@@ -174,7 +189,7 @@
 .rmhdc-root .dcb-desks li span { font-family: var(--dcb-mono); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--dcb-muted); }
 .rmhdc-root .dcb-desks a { font-family: var(--dcb-mono); font-size: 14px; overflow-wrap: anywhere; min-block-size: 24px; }
 .rmhdc-root .dcb-desks a:hover, .rmhdc-root .dcb-foot-base a:hover { text-decoration: underline; text-underline-offset: 3px; }
-.rmhdc-root .dcb-foot-base { display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 14px; color: var(--dcb-muted); padding-block-start: 16px; border-block-start: 1px solid #2a3036; }
+.rmhdc-root .dcb-foot-base { display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 14px; color: var(--dcb-muted); padding-block-start: 16px; border-block-start: 1px solid var(--dc-hair); }
 .rmhdc-root .dcb-foot-base span { margin-inline-end: auto; }
 .rmhdc-root .dcb-foot-base a { display: inline-flex; align-items: center; min-block-size: 44px; margin-block: -10px; color: var(--dcb-text); }
 
@@ -184,7 +199,7 @@
   display: grid; align-content: center; gap: clamp(28px, 5vw, 56px); max-inline-size: 1160px; margin-inline: auto;
   background: var(--dcb-bg);
 }
-.rmhdc-root .dcb-status h1 { font-weight: 700; font-size: clamp(40px, 8vw, 104px); line-height: 0.98; letter-spacing: -0.02em; max-inline-size: 14ch; text-wrap: balance; }
+.rmhdc-root .dcb-status h1 { font-family: var(--dc-display); font-stretch: 100%; font-weight: 700; font-size: clamp(40px, 8vw, 104px); line-height: 0.98; letter-spacing: -0.02em; max-inline-size: 14ch; text-wrap: balance; }
 .rmhdc-root .dcb-status p { color: var(--dcb-muted); max-inline-size: 52ch; font-size: 18px; }
 .rmhdc-root .dcb-status-links { display: flex; flex-wrap: wrap; gap: 12px; }
 .rmhdc-root .dcb-status-links a, .rmhdc-root .dcb-status-links button {
@@ -195,3 +210,4 @@
 .rmhdc-root .dcb-unplugged { inline-size: 100%; max-inline-size: 640px; block-size: auto; fill: none; stroke: var(--dcb-border); stroke-width: 2; }
 .rmhdc-root .dcb-unplugged .cable { stroke: var(--dcb-accent); stroke-width: 3; stroke-linecap: round; }
 .rmhdc-root .dcb-unplugged text { fill: var(--dcb-muted); stroke: none; font: 11px var(--dcb-mono); letter-spacing: 0.08em; }
+.rmhdc-root .dcb-unplugged .cable-end { fill: url(#dcb-hazard); stroke: var(--dcb-accent); stroke-width: 2; }

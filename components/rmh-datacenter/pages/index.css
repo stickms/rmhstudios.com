@@ -1,8 +1,8 @@
 /* ════════════════════════════════════════════════════════════════════════
    /rmh-datacenter: the estate from orbit at night.
-   One scene owns the screen. Ground #05070b, text #eaf0f7 (17.6:1), muted #9aa7b8 (8.3:1), sodium accent #ffb347
-   (11.3:1), campus pin #5df2b0 (14.2:1), control rule #5b6a7e (3.7:1). Display: Unbounded, the numeral and the campus
-   megawatts only; everything else DM Sans with IBM Plex Mono for data.
+   One scene owns the screen, on the site's graphite (theme.css). Display: Anybody at 150% width, the numeral and the
+   campus megawatts; everything else Atkinson Hyperlegible with IBM Plex Mono for data. The pins are amber, the only
+   colour on the graphite-duotone Black Marble.
 
    The scene's three layouts share one first screen, so nothing moves when the script arrives:
      still   server HTML, reduced motion, weak device: the poster behind the first stop, the other stops a plain list
@@ -12,22 +12,12 @@
    ════════════════════════════════════════════════════════════════════════ */
 
 [data-dcp='index'] {
-  --dcp-bg: #05070b;
-  --dcp-surface: #0c1118;
-  --dcp-text: #eaf0f7;
-  --dcp-muted: #9aa7b8;
-  --dcp-accent: #ffb347;
-  --dcp-accent-fg: #05070b;
-  --dcp-rule: #5b6a7e;
-  --ix-pin: #5df2b0;
+  --ix-pin: var(--dc-amber);
   --ix-pad: clamp(16px, 4vw, 56px);
   /* the scene is a screen, but never taller than a 900px-high window's worth: a very tall viewport gets a framed scene */
   --ix-h: min(100svh, 900px);
-  --ix-display: 'Unbounded', 'DM Sans', system-ui, sans-serif;
-  --ix-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-}
-[data-dcp='index'] .dcb-foot {
-  border-block-start-color: #1c2430;
+  --ix-display: var(--dc-display);
+  --ix-mono: var(--dc-mono);
 }
 
 /* ── the scene, still layout ── */
@@ -101,7 +91,7 @@
   font: 500 12px var(--ix-mono);
   letter-spacing: 0.08em;
   paint-order: stroke;
-  stroke: #05070b;
+  stroke: var(--dcp-bg);
   stroke-width: 3px;
 }
 @media (max-width: 760px) {
@@ -136,7 +126,8 @@
   min-block-size: 0;
 }
 .ix-numeral {
-  font: 800 clamp(52px, 15.5vw, 240px)/0.9 var(--ix-display);
+  font: 900 clamp(52px, 13vw, 208px)/0.9 var(--ix-display);
+  font-stretch: 150%;
   letter-spacing: -0.02em;
   color: var(--dcp-accent);
   white-space: nowrap;
@@ -154,11 +145,12 @@
   gap: 18px;
   inline-size: min(100%, 560px);
   padding: clamp(16px, 2.4vw, 28px);
-  background: rgb(5 7 11 / 0.9);
-  border: 1px solid #2a3442;
+  background: var(--dcp-surface);
+  border: 1px solid var(--dc-hair);
 }
 .ix-hero h1 {
-  font: 500 clamp(22px, 2.2vw, 28px)/1.2 var(--dcb-sans);
+  font: 500 clamp(22px, 2.2vw, 28px)/1.2 var(--dc-display);
+  font-stretch: 100%;
   letter-spacing: -0.01em;
   text-wrap: balance;
 }
@@ -175,7 +167,7 @@
   justify-content: space-between;
   gap: 8px 16px;
   padding-block: 14px 2px;
-  border-block-start: 1px solid #2a3442;
+  border-block-start: 1px solid var(--dc-hair);
 }
 .ix-figures dt {
   font: 400 11px var(--ix-mono);
@@ -220,7 +212,7 @@
 
 .ix-stage:not([data-kind='orbit']) {
   padding-block: clamp(36px, 6vw, 64px);
-  border-block-start: 1px solid #1c2430;
+  border-block-start: 1px solid var(--dc-hair);
 }
 .ix-card {
   display: grid;
@@ -237,12 +229,13 @@
   color: var(--dcp-accent);
 }
 .ix-card h2 {
-  font: 600 clamp(26px, 3vw, 38px)/1.1 var(--dcb-sans);
+  font: 700 clamp(26px, 3vw, 38px)/1.1 var(--dc-display);
   letter-spacing: -0.015em;
   text-wrap: balance;
 }
 .ix-mw {
-  font: 800 clamp(56px, 8vw, 96px)/0.95 var(--ix-display);
+  font: 900 clamp(48px, 7vw, 88px)/0.95 var(--ix-display);
+  font-stretch: 150%;
   letter-spacing: -0.02em;
   color: var(--dcp-accent);
   font-variant-numeric: tabular-nums;
@@ -257,7 +250,7 @@
   grid-template-columns: repeat(3, 1fr);
   gap: 12px;
   padding-block: 12px;
-  border-block: 1px solid #2a3442;
+  border-block: 1px solid var(--dc-hair);
 }
 .ix-data dt {
   font: 400 11px var(--ix-mono);
@@ -373,8 +366,8 @@
     inset-block-end: clamp(20px, 5vh, 48px);
     inline-size: min(480px, calc(100% - 2 * var(--ix-pad)));
     padding: clamp(16px, 2.2vw, 26px);
-    background: rgb(5 7 11 / 0.9);
-    border: 1px solid #2a3442;
+    background: var(--dcp-surface);
+    border: 1px solid var(--dc-hair);
     max-block-size: calc(var(--ix-h) - var(--dcb-h) - 40px);
     overflow-y: auto;
   }
@@ -393,7 +386,7 @@
     font: 500 12px var(--ix-mono);
     letter-spacing: 0.08em;
     color: var(--dcp-text);
-    background: rgb(5 7 11 / 0.85);
+    background: var(--dcp-surface);
     padding: 4px 8px;
     white-space: nowrap;
   }
@@ -471,7 +464,7 @@
 .ix-ways {
   background: var(--dcp-surface);
   padding: clamp(40px, 7vw, 96px) var(--ix-pad);
-  border-block-start: 1px solid #1c2430;
+  border-block-start: 1px solid var(--dc-hair);
 }
 .ix-ways h2 {
   font: 500 14px var(--ix-mono);
@@ -491,7 +484,7 @@
   gap: 8px 24px;
   align-items: baseline;
   padding-block: 20px;
-  border-block-end: 1px solid #2a3442;
+  border-block-end: 1px solid var(--dc-hair);
   min-block-size: 44px;
 }
 .ix-way:hover .ix-way-name {
@@ -503,7 +496,7 @@
   color: var(--dcp-muted);
 }
 .ix-way-name {
-  font: 600 clamp(28px, 4.2vw, 56px)/1.02 var(--dcb-sans);
+  font: 700 clamp(28px, 4.2vw, 56px)/1.02 var(--dc-display);
   letter-spacing: -0.02em;
 }
 .ix-way-desc {

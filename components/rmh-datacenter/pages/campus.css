@@ -1,26 +1,17 @@
 /* ════════════════════════════════════════════════════════════════════════
    /rmh-datacenter/facilities/<campus>: a site-survey dossier. The hall is a model on a sticky half-screen, the file
    about it scrolls beside it (a 56svh sticky header at phone width, the dossier sliding over it).
-   Ground #1e2a30, text #eef3f1 (13.1:1), muted #a7b8b9 (7.1:1); the page sets --dcp-accent to the campus's own
-   (ASH #6fb3ff, DUB #5fe0a0, SIN #ff8f6b, FRA #ffd166, PDX #7be0e0, GRU #e08bd0, all >= 6.1:1 on the ground).
+   Site graphite; the page sets --dcp-accent to the campus's own (ASH #6fb3ff, DUB #5fe0a0, SIN #ff8f6b, FRA #ffd166,
+   PDX #7be0e0, GRU #e08bd0, all >= 6.9:1 on the ground). Below 900px nothing is sticky: the model is a plain block.
    Display: Anybody, the campus code set 130px tall with its width axis read from the hall's length over width.
    ════════════════════════════════════════════════════════════════════════ */
 
 [data-dcp='campus'] {
-  --dcp-bg: #1e2a30;
-  --dcp-surface: #263840;
-  --dcp-text: #eef3f1;
-  --dcp-muted: #a7b8b9;
-  --dcp-accent: #6fb3ff;
-  --dcp-accent-fg: #10181b;
-  --dcp-rule: #7d9094;
-  --cm-display: 'Anybody', 'DM Sans', system-ui, sans-serif;
-  --cm-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* the page's accent is the campus's own colour (set inline from the campus code); the rest is the site's */
+  --cm-display: var(--dc-display);
+  --cm-mono: var(--dc-mono);
   --cm-pad: clamp(16px, 4vw, 56px);
   --cm-top: calc(var(--dcb-h) + env(safe-area-inset-top, 0px));
-}
-[data-dcp='campus'] .dcb-foot {
-  border-block-start-color: #3a4d55;
 }
 
 .cm-page {
@@ -37,8 +28,7 @@
 
 /* ── the model half ── */
 .cm-left {
-  position: sticky;
-  inset-block-start: var(--cm-top);
+  position: relative;
   z-index: 0;
   block-size: 56svh;
   background: var(--dcp-bg);
@@ -77,13 +67,13 @@
   padding: 2%;
 }
 .cm-wire {
-  stroke: #a7b8b9;
+  stroke: var(--dcp-muted);
   stroke-width: 1.4;
   stroke-linejoin: round;
   stroke-linecap: round;
 }
 .cm-rack-dim {
-  stroke: #3d5158;
+  stroke: var(--dc-hair);
   stroke-width: 3;
   stroke-linecap: round;
 }
@@ -434,7 +424,7 @@
 }
 .cm-lat-bar {
   block-size: 6px;
-  background: #2d4048;
+  background: var(--dc-panel-2);
 }
 .cm-lat-bar span {
   display: block;
@@ -519,6 +509,8 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
   .cm-left {
+    position: sticky;
+    inset-block-start: var(--cm-top);
     block-size: calc(100svh - var(--cm-top));
     border-inline-end: 1px solid var(--dcp-rule);
   }
@@ -564,7 +556,7 @@
 }
 .cm-dial-track {
   fill: none;
-  stroke: #2d4048;
+  stroke: var(--dc-panel-2);
   stroke-width: 12;
 }
 .cm-dial-fill {
