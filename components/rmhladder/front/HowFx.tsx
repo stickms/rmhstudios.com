@@ -10,7 +10,7 @@ import { Disintegrate } from '@/components/venture-fx/Disintegrate';
 import { Engrave } from '../motion/Engrave';
 import { Plate } from '../site/ornament';
 import { SectionHead } from './shared';
-import { EVIDENCE_POINTS } from './HowItWorksPage';
+import { EVIDENCE_POINTS } from './how-data';
 
 /** The 100 points as one engraved bar, opened left to right (right to left in Arabic). */
 export function EvidenceScale() {

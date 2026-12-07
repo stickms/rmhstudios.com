@@ -140,7 +140,7 @@ describe('every page route is classified', () => {
 });
 
 /** Paths served by a `.ts` server route rather than a React page. */
-const SERVER_RENDERED_PAGES = new Set(['/deeplink', '/rmh-internal-affairs']);
+const SERVER_RENDERED_PAGES = new Set(['/rmh-internal-affairs']);
 
 const CATALOG_LOCS = new Set(catalogRoutes().map((r) => r.loc));
 

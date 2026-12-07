@@ -3847,3 +3847,95 @@ html:has(.el-root) body {
     transition: none;
   }
 }
+
+/* ═══ Effects (venture-fx), skinned for the Rococo republic ═══════════════════════════════════════════
+ * Two or three to a page, never over the live data. Every one has a plain fallback (no JS, no WebGL, reduced motion).
+ */
+.el-fx-liquid {
+  --vfx-liquid-min: 0;
+}
+.el-fx-liquid .el-hero {
+  background: transparent;
+}
+.el-fx-liquid .vfx-liquid-over {
+  position: relative;
+}
+.vfx-cyl.vfx-is-cylinder.el-fx-cylinder {
+  --vfx-cyl-w: min(78vw, 300px);
+  --vfx-cyl-h: 200px;
+  --vfx-cyl-perspective: 1400px;
+  margin-block: 8px 0;
+}
+.el-flipcards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.el-flipcard {
+  min-height: 150px;
+}
+.el-flipcard__face {
+  display: grid;
+  align-content: center;
+  gap: 6px;
+  min-height: 150px;
+  padding: 18px 20px;
+  border: 1px solid rgba(118, 87, 16, 0.55);
+  background: var(--el-cell);
+  box-shadow:
+    inset 0 0 0 4px var(--el-cell),
+    inset 0 0 0 5px rgba(176, 138, 46, 0.35);
+}
+.el-flipcard__face--back {
+  background: var(--el-plum, #3f1b36);
+  color: #fbf5e6;
+}
+.el-flipcard__big {
+  margin: 0;
+  font-family: var(--el-display);
+  font-size: 34px;
+  line-height: 1;
+}
+.el-fx-coins {
+  --vfx-mom-min: 260px;
+  margin-block: 0 24px;
+}
+.el-howleague__steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.el-howleague__steps li {
+  display: grid;
+  gap: 4px;
+  padding: 16px 18px;
+  border: 1px solid rgba(118, 87, 16, 0.55);
+  background: var(--el-cell);
+}
+.el-howleague__steps b {
+  font-family: var(--el-display);
+  font-size: 22px;
+}
+.el-fx-acts__copy {
+  max-inline-size: 34ch;
+  padding: 18px 22px;
+  border: 1px solid rgba(231, 200, 115, 0.7);
+  background: rgba(29, 26, 51, 0.82);
+  color: #fbf5e6;
+}
+.el-fx-acts__copy .el-h2,
+.el-fx-acts__copy .el-eyebrow {
+  color: #f4dd8f;
+}
+.el-fly-plane {
+  background: var(--el-paper);
+}
+.el-fly-toggle {
+  margin-block: 0 12px;
+}

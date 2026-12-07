@@ -152,14 +152,19 @@
 @source not "../components/rmh-cars";
 @source not "../components/rmh-datacenter";
 @source not "../components/rmh-pmc";
+@source not "../components/deeplink";
 /* The venture microsites' effects kit: rendered only by those full-screen sites, never by a site-tier page. */
 @source not "../components/venture-fx";
+@source not "../components/rmhfashion";
+@source not "../lib/fashion";
+@source not "../lib/loft";
 @source not "../components/rmh-research";
 @source not "../lib/rmh-cars";
 @source not "../lib/datacenter";
 @source not "../components/rmhladder";
 @source not "../lib/rmh-capital";
 @source not "../lib/rmh-pmc";
+@source not "../lib/deeplink";
 @source not "../lib/rmh-research";
 /* Its one consumer is RMH Research's Psychology section since /psychology moved there. */
 @source not "../lib/psychology";
@@ -369,6 +374,10 @@
 @source not "./routes/rmhladder";
 @source not "./routes/rmh-pmc.tsx";
 @source not "./routes/rmh-pmc";
+@source not "./routes/deeplink.tsx";
+@source not "./routes/deeplink";
+@source not "./routes/rmh-fashion.tsx";
+@source not "./routes/rmh-fashion";
 @source not "./routes/rmh-research.tsx";
 @source not "./routes/rmh-research";
 @source not "./routes/rmh-research_.reports.optimization.tsx";
@@ -386,7 +395,8 @@
 @source not "./routes/rmhtube";
 @source not "./routes/rmhtype.tsx";
 @source not "./routes/rmhtype";
-@source not "./routes/services.rebar-rutabaga.tsx";
+@source not "./routes/rebar-rutabaga.tsx";
+@source not "./routes/rebar-rutabaga";
 @source not "./routes/signal-forge.tsx";
 @source not "./routes/slice-it.tsx";
 @source not "./routes/slice-it";

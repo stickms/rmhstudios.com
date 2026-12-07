@@ -124,85 +124,95 @@
   .rmhr-root .arc-pg { min-width: 44px; }
 }
 
-/* ════ PAPER ════ */
-.rmhr-root .pap-head { padding-block: calc(var(--nav-h) + clamp(56px, 8vw, 112px)) clamp(36px, 5vw, 56px); }
+/* ════ PAPER ════ The head is a folio's title page in its cartouche. */
+.rmhr-root .pap-head { padding-block: calc(var(--nav-h) + clamp(32px, 5vw, 72px)) clamp(28px, 4vw, 48px); }
+.rmhr-root .pap-folio { margin-top: clamp(18px, 2.4vw, 28px); text-align: center; }
+.rmhr-root .pap-folio .cartouche-body { display: grid; justify-items: center; }
 .rmhr-root .pap-title {
-  margin-top: 20px; max-width: 30ch; font-size: clamp(30px, 4.4vw, 56px); line-height: 1.06; font-weight: 600;
-  letter-spacing: -0.032em; color: var(--ink); text-wrap: balance;
+  margin-top: 18px; max-width: 30ch; font-family: var(--display); font-size: clamp(30px, 4.4vw, 58px); line-height: 1.08; font-weight: 600;
+  color: var(--ink); text-wrap: balance;
 }
-.rmhr-root .pap-by { margin-top: 20px; font-size: clamp(16px, 1.5vw, 19px); line-height: 1.45; color: var(--ink); }
+.rmhr-root .pap-by { margin-top: 18px; font-size: clamp(17px, 1.6vw, 20px); line-height: 1.45; font-style: italic; color: var(--ink); }
 .rmhr-root .pap-by a { text-decoration: underline; text-decoration-color: var(--rule); text-decoration-thickness: 1px; text-underline-offset: 4px; }
-.rmhr-root .pap-by a:hover { text-decoration-color: var(--ink); }
-.rmhr-root .pap-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 16px; }
-.rmhr-root .pap-figs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; margin-top: 14px; }
+.rmhr-root .pap-by a:hover { color: var(--wax); text-decoration-color: var(--wax); }
+.rmhr-root .pap-venue { margin-top: 10px; font-size: 15px; letter-spacing: 0.08em; font-variant-caps: all-small-caps; color: var(--sepia); }
+.rmhr-root .pap-meta { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 14px; }
+.rmhr-root .pap-figs { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 20px; margin-top: 18px; padding-top: 14px; border-top: 3px double var(--rule); }
 .rmhr-root .pap-figs a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
-.rmhr-root .pap-figs a:hover { color: var(--ink); }
-.rmhr-root .pap-figs b { font-weight: 500; color: var(--ink); }
-.rmhr-root .pap-head .actions { margin-top: 28px; }
+.rmhr-root .pap-figs a:hover { color: var(--wax); }
+.rmhr-root .pap-figs b { font-weight: 600; font-style: normal; color: var(--wax); }
+.rmhr-root .pap-head .actions { margin-top: 24px; }
 
-.rmhr-root .pap-abs p { font-size: clamp(16px, 1.4vw, 18px); line-height: 1.65; color: var(--ink); }
+.rmhr-root .pap-abs p { font-size: clamp(17px, 1.5vw, 19px); line-height: 1.7; color: var(--ink); }
+.rmhr-root .pap-abs p::first-letter {
+  float: inline-start; font-family: var(--display); font-weight: 700; font-size: 3.4em; line-height: 0.8;
+  padding: 0.1em 0.12em 0.06em; margin-inline-end: 0.12em; margin-top: 0.06em; color: var(--wax); border: 3px double var(--gilt);
+}
 
 .rmhr-root .pap-cite { display: grid; gap: 36px; }
+.rmhr-root .pap-cite > *, .rmhr-root .pap-cite-block { min-width: 0; }
 .rmhr-root .pap-cite-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
-.rmhr-root .pap-ref { max-width: 72ch; padding-inline-start: 16px; border-inline-start: 1px solid var(--rule); font-size: 16px; line-height: 1.6; color: var(--ink); overflow-wrap: anywhere; }
+.rmhr-root .pap-ref { max-width: 72ch; padding-inline-start: 16px; border-inline-start: 3px double var(--gilt); font-size: 16px; line-height: 1.6; color: var(--ink); overflow-wrap: anywhere; }
 .rmhr-root .pap-bib {
-  margin: 0; padding: 16px; background: var(--wash); border: 1px solid var(--rule); border-radius: var(--r);
+  margin: 0; padding: 16px; background: var(--vellum-2); border: 1px solid var(--rule); outline: 1px solid var(--rule-soft); outline-offset: -5px;
   font-family: var(--mono); font-size: 12.5px; line-height: 1.6; color: var(--ink); white-space: pre; overflow-x: auto;
 }
+.rmhr-root .pap-copy-status { min-height: 1.5em; font-size: 15px; font-style: italic; color: var(--verdigris); }
+.rmhr-root .pap-copy-status.is-error { color: var(--wax); }
 
 .rmhr-root .pap-list-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; margin-bottom: clamp(20px, 3vw, 32px); }
 .rmhr-root .pap-list { border-top: 1px solid var(--rule); }
 
-/* The resonance scene, flow mode: a section of bars, every one drawn. */
-.rmhr-root .pap-scene { border-top: 1px solid var(--rule); }
+/* The resonance scene, flow mode: a walnut section of gilt bars, every one drawn. */
 .rmhr-root .pap-res { padding-block: clamp(56px, 8vw, 104px); }
 .rmhr-root .pap-res-head { display: grid; gap: 12px; margin-bottom: clamp(28px, 4vw, 44px); }
 .rmhr-root .pap-bars { display: grid; gap: 22px; max-width: 780px; }
-.rmhr-root .pap-bar { display: grid; gap: 8px; }
+.rmhr-root .pap-bar { display: grid; gap: 8px; padding-inline-start: 14px; border-inline-start: 2px solid transparent; transition: border-color 240ms; }
+.rmhr-root .pap-bar.is-now { border-inline-start-color: var(--gilt-hi); }
 .rmhr-root .pap-bar-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.rmhr-root .pap-bar-k { font-size: 15px; line-height: 1.3; font-weight: 600; color: var(--ink); }
-.rmhr-root .pap-bar-n { font-size: clamp(18px, 2vw, 24px); line-height: 1; font-weight: 500; color: var(--ink); }
-.rmhr-root .pap-bar .bar-track { height: 10px; }
+.rmhr-root .pap-bar-k { font-family: var(--display); font-size: 18px; line-height: 1.3; font-weight: 600; color: var(--ink); }
+.rmhr-root .pap-bar-n { font-family: var(--display); font-size: clamp(20px, 2.2vw, 28px); line-height: 1; font-weight: 600; color: var(--gilt-hi); font-variant-numeric: lining-nums tabular-nums; }
+.rmhr-root .pap-bar .bar-track { height: 10px; background: var(--walnut); border-color: var(--gilt-lo); }
 .rmhr-root .pap-bar.is-score .bar-track { height: 16px; }
-.rmhr-root .pap-fill { height: 100%; width: calc(var(--v, 0) * var(--te, 1) * 100%); background: var(--ink); border-radius: var(--r-sm); }
-.rmhr-root .pap-bar-why { font-size: 14px; line-height: 1.45; color: var(--mute); max-width: 62ch; }
+.rmhr-root .pap-fill { height: 100%; width: calc(var(--v, 0) * var(--te, 1) * 100%); background: linear-gradient(180deg, var(--gilt-hi), var(--gilt) 60%, var(--gilt-lo)); }
+.rmhr-root .pap-bar.is-score .pap-fill { background: linear-gradient(180deg, var(--wax-hi), var(--wax) 60%, var(--wax-lo)); }
+.rmhr-root .pap-bar-why { font-size: 15px; line-height: 1.45; font-style: italic; color: var(--mute); max-width: 62ch; }
 .rmhr-root .pap-res-end {
-  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px;
-  max-width: 780px; margin-top: clamp(28px, 4vw, 40px); padding-top: 20px; border-top: 1px solid var(--rule);
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px;
+  max-width: 780px; margin-top: clamp(28px, 4vw, 40px); padding-top: 20px; border-top: 3px double var(--gilt-lo);
 }
-.rmhr-root .pap-res-score { font-size: clamp(30px, 4.4vw, 52px); line-height: 1; font-weight: 600; letter-spacing: -0.035em; color: var(--ink); }
+.rmhr-root .pap-res-seal { width: 72px; }
+.rmhr-root .pap-res-score { flex: 1 1 auto; font-family: var(--display); font-size: clamp(30px, 4.4vw, 52px); line-height: 1; font-weight: 600; color: var(--ink); }
+.rmhr-root .pap-res-score .num { color: var(--gilt-hi); }
 .rmhr-root .pap-res-prog { display: none; }
 
 /* ════ MOTION ════ The resonance scene pins and builds its bars with scroll. */
-@media screen and (prefers-reduced-motion: no-preference) {
-  html:where(:not([data-jelly-motion='still'])) {
-    @supports (animation-timeline: view()) {
-      .rmhr-root .pap-pin { display: flex; flex-direction: column; justify-content: safe center; padding-block: calc(var(--nav-h) + 28px) 20px; }
-      .rmhr-root .pap-res { padding-block: 0; }
-      .rmhr-root .pap-res-head { gap: 8px; margin-bottom: 24px; }
-      .rmhr-root .pap-res-head .h2 { font-size: clamp(26px, 3.2vw, 40px); }
-      .rmhr-root .pap-bars { gap: 16px; }
-      .rmhr-root .pap-bar { gap: 6px; }
-      .rmhr-root .pap-res-end { margin-top: 20px; padding-top: 16px; }
-      .rmhr-root .pap-res-score { font-size: clamp(30px, 3.6vw, 44px); }
-      .rmhr-root .pap-res-prog { display: flex; align-items: center; gap: 16px; max-width: 780px; margin-top: 20px; }
-      .rmhr-root .pap-res-prog .scene-rail { flex: 1 1 auto; }
+/* Pinned layout: only while motion/Scene.tsx has armed the scene. */
+.rmhr-root .scene.is-armed {
+      .pap-pin { display: flex; flex-direction: column; justify-content: safe center; padding-block: calc(var(--nav-h) + 28px) 20px; }
+      .pap-res { padding-block: 0; }
+      .pap-res-head { gap: 8px; margin-bottom: 24px; }
+      .pap-res-head .h2 { font-size: clamp(26px, 3.2vw, 40px); }
+      .pap-bars { gap: 16px; }
+      .pap-bar { gap: 6px; }
+      .pap-res-end { margin-top: 20px; padding-top: 16px; }
+      .pap-res-score { font-size: clamp(30px, 3.6vw, 44px); }
+      .pap-res-prog { display: flex; align-items: center; gap: 16px; max-width: 780px; margin-top: 20px; }
+      .pap-res-prog .scene-rail { flex: 1 1 auto; }
 
       /* A short or narrow viewport: tighten so the whole breakdown fits in one screen. */
       @media (max-width: 640px), (max-height: 760px) {
-        .rmhr-root .pap-pin { padding-block: calc(var(--nav-h) + 20px) 14px; }
-        .rmhr-root .pap-res-head { gap: 4px; margin-bottom: 16px; }
-        .rmhr-root .pap-res-head .h2 { font-size: clamp(24px, 6.4vw, 32px); }
-        .rmhr-root .pap-bars { gap: 12px; }
-        .rmhr-root .pap-bar { gap: 5px; }
-        .rmhr-root .pap-bar .bar-track { height: 8px; }
-        .rmhr-root .pap-bar.is-score .bar-track { height: 12px; }
-        .rmhr-root .pap-bar-n { font-size: 18px; }
-        .rmhr-root .pap-bar-why { font-size: 13px; line-height: 1.4; }
-        .rmhr-root .pap-res-end { margin-top: 14px; padding-top: 12px; }
-        .rmhr-root .pap-res-score { font-size: 28px; }
-        .rmhr-root .pap-res-prog { margin-top: 12px; }
+        .pap-pin { padding-block: calc(var(--nav-h) + 20px) 14px; }
+        .pap-res-head { gap: 4px; margin-bottom: 16px; }
+        .pap-res-head .h2 { font-size: clamp(24px, 6.4vw, 32px); }
+        .pap-bars { gap: 12px; }
+        .pap-bar { gap: 5px; }
+        .pap-bar .bar-track { height: 8px; }
+        .pap-bar.is-score .bar-track { height: 12px; }
+        .pap-bar-n { font-size: 18px; }
+        .pap-bar-why { font-size: 13px; line-height: 1.4; }
+        .pap-res-end { margin-top: 14px; padding-top: 12px; }
+        .pap-res-score { font-size: 28px; }
+        .pap-res-prog { margin-top: 12px; }
       }
-    }
-  }
 }

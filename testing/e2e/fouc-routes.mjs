@@ -57,6 +57,16 @@ export const DYNAMIC_ROUTE_FIXTURES = {
     fidelity: 'full',
     why: 'A catalogue paper (lib/rmh-research/data/physical.ts): the real page, no database.',
   },
+  '/rmh-research/$section': {
+    path: '/rmh-research/academy',
+    fidelity: 'full',
+    why: 'An academy section page (lib/rmh-research/params.ts SECTION_IDS): built from the checked-in catalogue, no database.',
+  },
+  '/rmh-research/cabinet/$fieldId': {
+    path: '/rmh-research/cabinet/physics',
+    fidelity: 'full',
+    why: 'A cabinet plate: one engraving per catalogue field, no database.',
+  },
   '/marathon/$shareId': {
     path: '/marathon/fouc-audit',
     fidelity: 'shell',
@@ -157,11 +167,6 @@ export const DYNAMIC_ROUTE_FIXTURES = {
     path: '/c/fouc-audit-no-such-community/read/fouc-audit',
     fidelity: 'shell',
     why: 'Not-found branch of a community read-along (Sprint 11 feature 05): the loader 404s for an unknown id.',
-  },
-  '/deeplink/$page': {
-    path: null,
-    fidelity: 'shell',
-    why: 'Server route (`deeplink.$page.ts`) — emits a redirect, never an HTML document.',
   },
   '/embed/post/$id': {
     path: '/embed/post/fouc-audit',
@@ -282,6 +287,31 @@ export const DYNAMIC_ROUTE_FIXTURES = {
     path: '/rmh-pmc/capabilities/special-operations',
     fidelity: 'full',
     why: 'The five umbrellas are checked-in data (components/rmh-pmc/capabilities.ts), so the real page renders with no database.',
+  },
+  '/deeplink/$page': {
+    path: '/deeplink/co-scientist',
+    fidelity: 'full',
+    why: 'RMH Deeplink pages are checked-in copy (lib/deeplink/site.ts); the co-scientist page also runs its simulation in the loader, with no database.',
+  },
+  '/deeplink/capabilities/$id': {
+    path: '/deeplink/capabilities/decoder-design',
+    fidelity: 'full',
+    why: 'The six capabilities are checked-in data (components/deeplink/data/capabilities.ts).',
+  },
+  '/deeplink/atlas/$region': {
+    path: '/deeplink/atlas/motor',
+    fidelity: 'full',
+    why: 'The eight atlas plates are checked-in data (components/deeplink/data/regions.ts).',
+  },
+  '/rmh-fashion/collections/$id': {
+    path: '/rmh-fashion/collections/galerie-des-glaces',
+    fidelity: 'full',
+    why: 'The four collections are checked-in data (lib/fashion/collection-ids.ts), so the real page renders with no database.',
+  },
+  '/rebar-rutabaga/menu/$course': {
+    path: '/rebar-rutabaga/menu/rutabaga-400',
+    fidelity: 'full',
+    why: 'The nine courses are checked-in data (lib/rebar-rutabaga/menu.ts), so the real page renders with no database.',
   },
   '/rmh-cars/models/$model': {
     path: '/rmh-cars/models/comfort',
@@ -581,7 +611,6 @@ export const EXCLUDED_STATIC_PATHS = {
   '/sitemap.xml': 'Server route emitting XML for crawlers, not an HTML document.',
   '/robots.txt': 'Static file served from `public/`, not a React page.',
   '/handle': 'Server route that resolves a handle and answers with a redirect; it never paints.',
-  '/deeplink': 'Server route that emits a redirect into the app; it never paints.',
   '/rmh-internal-affairs':
     'Server route serving a prebuilt static bundle with its own stylesheet, outside the React tree and the `--site-*` contract entirely.',
   '/.well-known/apple-app-site-association': 'Server route emitting JSON for iOS universal links.',

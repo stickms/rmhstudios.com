@@ -22,7 +22,19 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ to, params, children, className, hash }: { to: string; params?: Record<string, string>; children?: unknown; className?: string; hash?: string }) =>
+  Link: ({
+    to,
+    params,
+    children,
+    className,
+    hash,
+  }: {
+    to: string;
+    params?: Record<string, string>;
+    children?: unknown;
+    className?: string;
+    hash?: string;
+  }) =>
     createElement(
       'a',
       { href: to.replace(/\$(\w+)/g, (_, k: string) => params?.[k] ?? '') + (hash ? `#${hash}` : ''), className },
@@ -94,6 +106,13 @@ describe('overview (server HTML)', () => {
     for (const s of ELECTION_SECTIONS) expect(html).toContain(`href="/elections/${s}"`);
   });
 
+  it('wraps the hero in the liquid reveal and the rooms in the cylinder, with the plain list inside', () => {
+    expect(html).toContain('data-vfx="liquid"');
+    expect(html).toContain('/elections/fx/damask-ivory.svg');
+    expect(html).toContain('data-vfx="cylinder"');
+    expect(html).toContain('el-rooms__grid');
+  });
+
   it('sets no motion start state in server HTML (nothing hidden before hydration)', () => {
     expect(html).not.toMatch(/visibility:\s*hidden|opacity:\s*0/);
   });
@@ -106,6 +125,13 @@ describe('methodology (server HTML)', () => {
     for (const title of ['The results feed', 'Our server', 'The cross-check', 'Events', 'Your screen']) {
       expect(html).toContain(title);
     }
+  });
+
+  it('keeps every part of the method readable inside the flythrough, and ends in the tunnel', () => {
+    for (const part of ['What a call means', 'Swing, ratings and the chambers', 'Limits, plainly'])
+      expect(html).toContain(part);
+    expect(html).toContain('data-vfx="tunnel"');
+    expect(html).toContain('Take the data');
   });
 
   it('quotes the code’s own figures', () => {
