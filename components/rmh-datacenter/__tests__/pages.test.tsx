@@ -40,7 +40,6 @@ vi.mock('@tanstack/react-router', () => ({
     select({ location: { pathname: '/rmh-datacenter' } }),
   useRouter: () => ({ invalidate: vi.fn() }),
 }));
-vi.mock('../motion/gsap', () => ({ gsap: { context: vi.fn(), matchMedia: vi.fn() }, ScrollTrigger: {} }));
 
 /** Visible text of server HTML, with React's text separators and tags dropped. */
 function text(html: string): string {
@@ -173,9 +172,31 @@ describe('server-rendered pages', () => {
     expect(html).toMatch(/<canvas[^>]+role="img"/);
   });
 
-  it('contact: preselects the desk from the intent', async () => {
+  it('contact: nine jacks in a radio group, the intent\'s jack plugged and the log book naming its desk', async () => {
     const html = await render('../ContactPage', { initialIntent: 'Site tour' });
-    expect(html).toMatch(/<option[^>]+selected=""[^>]*>Site tour<\/option>|<option[^>]*value="Site tour"[^>]*selected/);
+    expect(html).toContain('role="radiogroup"');
+    expect((html.match(/type="radio"/g) ?? []).length).toBe(9);
+    expect(html).toMatch(/<input[^>]*value="Site tour"[^>]*checked=""|<input[^>]*checked=""[^>]*value="Site tour"/);
+    expect((html.match(/checked=""/g) ?? []).length).toBe(1);
+    expect(text(html)).toContain('Subject Site tour');
+    // The submit button belongs to the form it sits beside, not inside.
+    expect(html).toMatch(/<button[^>]*type="submit"[^>]*form="ct-form"|<button[^>]*form="ct-form"[^>]*type="submit"/);
+    for (const mail of ['capacity', 'noc', 'peering', 'abuse']) expect(html).toContain(`href="mailto:${mail}@rmhdatacenter.com"`);
+    expect((html.match(/<dt>/g) ?? []).length).toBeGreaterThanOrEqual(4 + 6 + 4);
+  });
+
+  it('tour: eight doors in the server HTML, every one open, with the plan\'s eight ports and the request', async () => {
+    const html = await render('../TourPage');
+    expect((html.match(/class="tr-door"/g) ?? []).length).toBe(8);
+    for (let n = 1; n <= 8; n++) {
+      expect(html).toContain(`id="tour-door-${n}"`);
+      expect(html).toContain(`href="#tour-door-${n}"`);
+    }
+    // Nothing is shut for the motion to open: no armed doors, no hidden text, in the server HTML.
+    expect(html).not.toContain('data-armed');
+    expect(text(html)).toContain('Mantrap');
+    expect((html.match(/<img /g) ?? []).length).toBe(8);
+    expect(html).toMatch(/href="\/rmh-datacenter\/contact\?intent=Site(%20| |\+)tour"/);
   });
 });
 
@@ -234,6 +255,15 @@ describe('contact helpers', () => {
     expect(body).toContain('Contact: Ada <ada@example.com>');
     expect(body).toContain('Power envelope: —');
     expect(body.endsWith('Two racks?')).toBe(true);
+  });
+});
+
+describe('contact log book', () => {
+  it('writes the same lines the mail carries', async () => {
+    const { composeMailto, enquiryLines } = await import('../ContactPage');
+    const e = { name: 'Ada', email: 'ada@example.com', organisation: 'A&B', intent: 'Storage', power: '1 MW', region: '', detail: 'x' };
+    const body = decodeURIComponent(composeMailto(e).split('&body=')[1] ?? '');
+    for (const [k, v] of enquiryLines(e)) expect(body).toContain(`${k}: ${v}`);
   });
 });
 

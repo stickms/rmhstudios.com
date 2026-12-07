@@ -349,9 +349,10 @@
   stroke-linejoin: round;
 }
 .su-page .su-svgt {
-  font: 500 14px var(--su-mono);
+  /* user units: the chart is 480 wide and shown at 358px on a phone, so 16 draws as 12px there and larger above */
+  font: 500 16px var(--su-mono);
   fill: var(--dcp-text);
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
 }
 .su-page .su-muted {
   fill: var(--dcp-muted);
@@ -391,7 +392,7 @@
   stroke: var(--dcp-text);
 }
 .su-page .su-code {
-  font-size: 13px;
+  font-size: 16px;
 }
 .su-page .su-worst {
   fill: var(--su-sun);

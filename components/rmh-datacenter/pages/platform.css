@@ -4,7 +4,7 @@
    datasheet drawer is paper #f4f1ea with ink #14161a (16.1:1) and cobalt on it (6.78:1). A slab is ours (filled
    yellow) or yours (outline), and the readout says so in words, so fill is never the only signal; the chosen slab is
    pulled out of the stack and its tab is pressed. Display: Geologica 800. Motion: the pull-out is 220 ms and the stack
-   leans a few degrees with a mouse; reduced motion does neither and the state still changes.
+   is one flat SVG in a low isometric projection (no CSS 3D); reduced motion skips the pull-out and the state still changes.
    ════════════════════════════════════════════════════════════════════════ */
 
 [data-dcp='platform'] {
@@ -86,101 +86,80 @@
   padding-block-end: 12px;
 }
 
-/* the isometric stack */
+/* the isometric stack: one flat SVG, no CSS 3D */
 .pf-page .pf-stage {
   position: relative;
-  block-size: clamp(340px, 58svh, 500px);
-  overflow: hidden;
-  --lean: 0;
+  block-size: clamp(340px, 62svh, 520px);
 }
 .pf-page .pf-stack {
-  position: absolute;
-  inset-inline-start: 50%;
-  inset-block-start: 72%;
-  inline-size: 300px;
-  block-size: 150px;
-  margin-inline-start: -150px;
-  margin-block-start: -90px;
-  transform-style: preserve-3d;
-  transform: scale(0.92) rotateX(58deg) rotateZ(calc(-32deg + var(--lean) * 1deg));
-  transition: transform 160ms linear;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
 }
 .pf-page .pf-slab {
-  position: absolute;
-  inset: 0;
-  transform-style: preserve-3d;
-  transform: translate3d(0, 0, calc(var(--i) * 78px));
-  transition: transform 220ms cubic-bezier(0.3, 0, 0.2, 1);
   cursor: pointer;
+  transition: translate 220ms cubic-bezier(0.3, 0, 0.2, 1);
 }
 .pf-page .pf-slab[data-active='true'] {
-  transform: translate3d(54px, 0, calc(var(--i) * 78px));
+  translate: calc(54px * 0.9) calc(54px * 0.38);
 }
-.pf-page .pf-face {
-  position: absolute;
-  display: block;
-  box-sizing: border-box;
-  border: 2px solid #dfe6ff;
+.pf-page .pf-top,
+.pf-page .pf-front,
+.pf-page .pf-side {
+  stroke: #dfe6ff;
+  stroke-width: 1.5px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
 }
 .pf-page .pf-top {
-  inset: 0;
-  transform: translateZ(20px);
-  background: rgb(223 230 255 / 10%);
-  color: #dfe6ff;
+  fill: #2a4cf0;
 }
 .pf-page .pf-front {
-  inset-inline: 0;
-  inset-block-start: 150px;
-  block-size: 20px;
-  transform-origin: top;
-  transform: translateZ(20px) rotateX(-90deg);
-  background: rgb(223 230 255 / 6%);
+  fill: #1f40e8;
 }
 .pf-page .pf-side {
-  inset-block: 0;
-  inset-inline-start: 300px;
-  inline-size: 20px;
-  transform-origin: left;
-  transform: translateZ(20px) rotateY(90deg);
-  background: rgb(223 230 255 / 6%);
+  fill: #1a3add;
 }
 .pf-page .pf-slab[data-ours='true'] .pf-top {
-  background: #ffe14d;
-  border-color: #14161a;
-  color: #14161a;
+  fill: #ffe14d;
+  stroke: #14161a;
 }
 .pf-page .pf-slab[data-ours='true'] .pf-front {
-  background: #e3c52e;
-  border-color: #14161a;
+  fill: #e3c52e;
+  stroke: #14161a;
 }
 .pf-page .pf-slab[data-ours='true'] .pf-side {
-  background: #b99d12;
-  border-color: #14161a;
+  fill: #b99d12;
+  stroke: #14161a;
 }
-.pf-page .pf-slab[data-active='true'] .pf-top {
-  border-width: 4px;
-  border-color: #fff;
-}
-.pf-page .pf-slab[data-ours='true'][data-active='true'] .pf-top {
-  border-color: #14161a;
-  box-shadow: 0 0 0 4px #fff;
+.pf-page .pf-ring {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 7px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
 }
 .pf-page .pf-pic {
-  position: absolute;
-  inset-inline-start: 52px;
-  inset-block-start: 8px;
-  inline-size: 60px;
-  block-size: 60px;
   fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
+  stroke: #dfe6ff;
   stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.pf-page .pf-pic * {
+  vector-effect: non-scaling-stroke;
+  stroke-width: 1.5px;
+}
+.pf-page .pf-slab[data-ours='true'] .pf-pic {
+  stroke: #14161a;
 }
 .pf-page .pf-no {
-  position: absolute;
-  inset-inline-start: 12px;
-  inset-block-start: 8px;
-  font: 700 22px/1 var(--pf-mono);
+  fill: #dfe6ff;
+  /* user units: the stack is drawn at about 0.6 of its size, so 19 reads as 11px or more */
+  font: 500 19px var(--pf-mono);
+  letter-spacing: 0.06em;
+}
+.pf-page .pf-slab[data-ours='true'] .pf-no {
+  fill: #14161a;
 }
 
 .pf-page .pf-control {
@@ -385,8 +364,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pf-page .pf-slab,
-  .pf-page .pf-stack {
+  .pf-page .pf-slab {
     transition: none;
   }
 }
@@ -401,15 +379,12 @@
     padding-inline: 0;
   }
   .pf-page .pf-left {
+    position: static;
     padding-inline: var(--pf-pad);
     border-block-end: 1px solid var(--dcp-rule);
   }
   .pf-page .pf-stage {
-    block-size: clamp(150px, 19svh, 190px);
-  }
-  .pf-page .pf-stack {
-    transform: scale(0.4) rotateX(58deg) rotateZ(calc(-32deg + var(--lean) * 1deg));
-    inset-block-start: 78%;
+    block-size: clamp(300px, 46svh, 400px);
   }
   .pf-page .pf-control {
     grid-template-columns: minmax(0, 1fr);

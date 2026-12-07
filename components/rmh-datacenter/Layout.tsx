@@ -10,7 +10,7 @@ import { Outlet, useMatches } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { Footer, Nav, RouteLine } from './chrome';
 
-/** The pages already redesigned, by route id. Every other leaf of the site still wears the older skin ('legacy'). */
+/** Each page's route id and the palette it sets (`data-dcp`, pages/<page>.css). */
 const PAGE_OF_ROUTE: Record<string, string> = {
   '/rmh-datacenter/': 'index',
   '/rmh-datacenter/facilities/': 'facilities',
@@ -21,6 +21,8 @@ const PAGE_OF_ROUTE: Record<string, string> = {
   '/rmh-datacenter/platform': 'platform',
   '/rmh-datacenter/sustainability': 'sustainability',
   '/rmh-datacenter/cooling': 'cooling',
+  '/rmh-datacenter/tour': 'tour',
+  '/rmh-datacenter/contact': 'contact',
 };
 
 /** True inside a rendered layout: an unmatched address renders the not-found page within the layout's own outlet. */
@@ -30,7 +32,7 @@ export default function RmhDatacenterLayout({ children }: { children?: ReactNode
   const { t } = useTranslation('c-rmh-datacenter');
   const inside = useContext(InsideLayout);
   const leaf = useMatches({ select: (ms) => ms[ms.length - 1]?.routeId ?? '' });
-  const page = children ? 'chrome' : (PAGE_OF_ROUTE[leaf] ?? (leaf === '/rmh-datacenter' ? 'chrome' : 'legacy'));
+  const page = children ? 'chrome' : (PAGE_OF_ROUTE[leaf] ?? 'chrome');
   if (inside) return <>{children}</>;
   return (
     <InsideLayout.Provider value>

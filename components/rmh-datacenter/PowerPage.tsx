@@ -240,6 +240,25 @@ export default function PowerPage() {
                 ))}
               </div>
             </div>
+            {/* On a phone the drawing is wider than the screen, so each sheet's own title block would be cut by the
+                viewport. One title block for the set stays under the drawing instead, inside the gutter. */}
+            <dl className="pw-tbh" aria-hidden="true">
+              <div className="pw-tbh-t">
+                <dt>{labels.titleBlock}</dt>
+              </div>
+              <div>
+                <dt>{labels.sheet}</dt>
+                <dd>E-101 – E-104</dd>
+              </div>
+              <div>
+                <dt>{labels.scale}</dt>
+                <dd>{labels.scaleValue}</dd>
+              </div>
+              <div>
+                <dt>{labels.rev}</dt>
+                <dd>C</dd>
+              </div>
+            </dl>
           </div>
         </div>
       </section>

@@ -725,3 +725,60 @@ Decisions that changed from the plan above:
   rule whose class no component uses any more. `ornament.tsx` keeps only the frame corners and the busbar, `shared.tsx`
   and `motion/` stay for Tour and Contact (chunk 3).
 - **Measurement.** See the pull request for `audit_url` and `analyze_accessibility` on Cooling and Network.
+
+## 9. As built: chunk 3 (Tour, Contact, and the chunk 2 review fixes; 2026-12-07)
+
+References used for chunk 3 (SR1; ideas and measurements only, nothing copied):
+
+- [PDA Architecture, https://pda.archi/en (Awwwards Site of the Day, 5 Dec 2026, jury 7.3)]: took a numbered project
+  sequence with a plan-like index beside full-bleed plates and restrained caps captions. Left their photography, type
+  and transitions.
+- [Casa Tori Retreat, https://casa-tori.com/ (Awwwards nominee, Fullscreen, scroll-snap tags)]: took the idea of one
+  idea per screen with a hard rhythm between screens. Left everything visual.
+- [STILL / FORM, https://stillform.homes/ (Awwwards Honorable Mention, Nov 2026)]: took the plan-and-section vocabulary
+  beside the pictures. Left the 3D.
+- Switchboard operator panels (Bell System jack fields, cord shelf) and the paper log books operators kept: took the
+  jack grid, the cord that runs to one jack, and the ruled page written line by line.
+- Awwwards MCP calls: `search_sites` (scroll-snap, architecture, forms), `get_site_details` on the four sites above.
+  The live-page tools (`get_motion_dna`, `analyze_scroll_map`) could not start in the sandbox (the client could not
+  load Playwright), so no timings were taken from live sites.
+
+**Tour, as built.** Eight doors, each a screen-printed still beside an ink panel with the room's text; a rectilinear
+plan at the inline-start edge (a strip of eight 44px ports on a phone) lights the room you are at and says "Door N of
+8" in words; a badge at the top-end is stamped at each door (hidden on a phone, where the strip says it). Three doors
+carries a found photograph, all eight screen-printed offline into the page's ink and concrete (ordered dither to five
+tones, so the file is the final picture: no runtime filter): hall, cage and meet-me room from Pexels; lobby desk (Carol
+M. Highsmith, Library of Congress), mantrap turnstile and NOC control room (Historic American Engineering Record),
+electrical switchboard (HAER, Jet Lowe) and generator (Mikael Häggström, CC0) from the shelf's Library of Congress and
+Wikimedia Commons rows (owner's imagery rule of 2026-12-07: no drawn pictures; the plan at the edge stays drawn, it is
+information). Each is 1000 x 625 at about 105 KB (the first three are 1200 x 750). A pair of door leaves opens once as a door arrives (the mantrap opens a
+red pair after the concrete pair: the one behind closes before the one in front opens). Server HTML and reduced motion
+have every door open and no snap. Keyboard: focus a door heading (tab, or choose a port), then Arrow Down/Page Down,
+Arrow Up/Page Up, Home, End. Decisions that differ from section 3.10: Lexend Giga titles are sized
+`clamp(26px, 3.6vw, 56px)` (the face is wide; 168px would not fit a door title like "Electrical rooms"); the doors do
+not use GSAP (IntersectionObserver plus a CSS transition), and the hard 1-second cut is the leaf opening rather than a
+scroll hijack; scroll-snap is `proximity`.
+
+**Contact, as built.** The switchboard is nine jacks in a real radio group (a visually hidden radio inside each label,
+focus ring on the label, 92px cells); the chosen jack takes a plug, a coral frame and the word "patched", and a cord
+is run to it from the shelf along the gaps between the jacks (measured from the laid-out board, so it follows any grid
+and either direction; it draws in 300 ms, still under reduced motion). Beside the board is the operator's log book, a
+ruled page that is written as the fields are filled from `enquiryLines`, the same function `composeMailto` builds the
+mail body from, so the page and the mail are one text. No ticket, no receipt (programme decision). Recursive is used as
+Recursive Mono (the `mono.css` file, weight and MONO axes, 72 KB Latin): the casual axis needs the 305 KB full file and
+was dropped. The follow-up panel now has a copy-the-address control.
+
+**Platform (chunk 2 review).** The CSS-3D stack is now one flat SVG in a low isometric projection (no preserve-3d, no
+composited layers; the full-page headless screenshot no longer crashes). Slabs are spaced so each top face shows its
+pictogram at half the slab's short side, hairlines are 1.5px at any size, the number is a small corner label. The
+pointer lean is dropped. The lede opens differently from the headline (key `plat-lede-2`).
+
+**Power (chunk 2 review).** Link-button colour: the site-wide `button { color: inherit }` outranked `.pw-toggle`; both
+power buttons are now scoped under `.rmhdc-root`. At 700px and below one title block for the drawing set sits under the
+drawing inside the gutter instead of one cut by the viewport per sheet.
+
+**Dead code removed.** `shared.tsx`, `ornament.tsx`, `motion/`, `legacy.css`, `legacy-links.ts`, the Cormorant sheet
+`app/fonts/rmh-datacenter.css` and the Cormorant vendor folders.
+
+**Chunk 3 references added by the second pass.** Awwwards MCP live-page tools were unavailable; Commons API was rate-limited, so the
+Commons files were taken by their file pages and the Library of Congress items by their JSON records, licences read on each.

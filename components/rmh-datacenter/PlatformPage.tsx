@@ -10,8 +10,8 @@
  * and the ventures hub link to them, so a hash selects its slab on arrival and when it changes. Pricing is deliberately
  * shaped as "what the meter reads" rather than a per-month figure: every one of these is quoted against a load.
  */
-import { useEffect, useRef, useState } from 'react';
-import type { CSSProperties, ReactNode } from 'react';
+import { useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DcLink } from './chrome';
 
@@ -32,57 +32,77 @@ interface Product {
   rows: Row[];
 }
 
-/** The drawing on the top face of each slab. */
+/** The drawing on the top face of each slab, in a 64-unit box (plane coordinates). */
 function Pictogram({ id }: { id: ProductId }) {
-  return (
-    <svg className="pf-pic" viewBox="0 0 64 64" aria-hidden="true">
-      {id === 'colocation' && (
+  switch (id) {
+    case 'colocation':
+      return (
         <g>
-          <rect x="18" y="6" width="28" height="52" />
-          {[14, 22, 30, 38, 46].map((y) => (
-            <path key={y} d={`M22 ${y}H42M38 ${y + 3}h4`} />
+          <rect x="18" y="2" width="28" height="60" />
+          {[10, 20, 30, 40, 50].map((y) => (
+            <path key={y} d={`M22 ${y}H42M38 ${y + 4}h4`} />
           ))}
         </g>
-      )}
-      {id === 'bare-metal' && (
+      );
+    case 'bare-metal':
+      return (
         <g>
-          <rect x="6" y="22" width="52" height="20" />
-          <path d="M12 28H30M12 36H30M40 32h10" />
-          <circle cx="47" cy="29" r="1.6" />
+          <rect x="2" y="20" width="60" height="24" />
+          <path d="M9 28H30M9 36H30M40 32h14" />
+          <circle cx="54" cy="27" r="2" />
         </g>
-      )}
-      {id === 'accelerated' && (
+      );
+    case 'accelerated':
+      return (
         <g>
-          <rect x="14" y="14" width="36" height="36" />
+          <rect x="12" y="12" width="40" height="40" />
           <rect x="24" y="24" width="16" height="16" />
           {[20, 32, 44].map((v) => (
-            <path key={v} d={`M${v} 6V14M${v} 50V58M6 ${v}H14M50 ${v}H58`} />
+            <path key={v} d={`M${v} 2V12M${v} 52V62M2 ${v}H12M52 ${v}H62`} />
           ))}
         </g>
-      )}
-      {id === 'storage' && (
+      );
+    case 'storage':
+      return (
         <g>
-          {[8, 22, 36].map((y) => (
+          {[4, 21, 38].map((y) => (
             <g key={y}>
-              <ellipse cx="32" cy={y + 6} rx="22" ry="7" />
-              <path d={`M10 ${y + 6}V${y + 14}M54 ${y + 6}V${y + 14}`} />
+              <ellipse cx="32" cy={y + 6} rx="28" ry="8" />
+              <path d={`M4 ${y + 6}V${y + 15}M60 ${y + 6}V${y + 15}`} />
             </g>
           ))}
-          <path d="M10 56a22 7 0 0 0 44 0" />
+          <path d="M4 53a28 8 0 0 0 56 0" />
         </g>
-      )}
-      {id === 'resilience' && (
+      );
+    case 'resilience':
+      return (
         <g>
-          <rect x="4" y="18" width="22" height="30" />
-          <rect x="38" y="18" width="22" height="30" />
-          <path d="M26 28H38M34 24l4 4-4 4M38 40H26M30 36l-4 4 4 4" />
+          <rect x="1" y="14" width="24" height="36" />
+          <rect x="39" y="14" width="24" height="36" />
+          <path d="M25 26H39M34 21l5 5-5 5M39 40H25M30 35l-5 5 5 5" />
         </g>
-      )}
-    </svg>
-  );
+      );
+  }
 }
 
-/** One slab of the stack: a top face and two sides, so the stack is a real solid under CSS 3D. */
+/* The stack is one flat SVG drawn in a low isometric projection, not CSS 3D: no preserve-3d, no composited layers, and
+   a hairline that stays 1.5px at every size. Plane (x, y, z) -> screen ((x - y) * IX, (x + y) * IY - z). */
+const IX = 0.9;
+const IY = 0.38;
+const SLAB_W = 240;
+const SLAB_D = 150;
+const SLAB_T = 20;
+const SLAB_PITCH = 100;
+const PULL = 54;
+const iso = (x: number, y: number, z: number) => `${((x - y) * IX).toFixed(1)},${((x + y) * IY - z).toFixed(1)}`;
+const STACK_VIEW = {
+  x: -(SLAB_D * IX) - 14,
+  y: -(SLAB_PITCH * 4 + SLAB_T) - 14,
+  w: (SLAB_W + SLAB_D + PULL) * IX + 28,
+  h: (SLAB_W + SLAB_D + PULL) * IY + SLAB_PITCH * 4 + SLAB_T + 28,
+};
+
+/** One slab of the stack: a top face, two sides and the product's pictogram drawn flat on the top at about 40% of its short side. */
 function Slab({
   id,
   index,
@@ -96,22 +116,32 @@ function Slab({
   active: boolean;
   onPick: (id: ProductId) => void;
 }) {
+  const z = index * SLAB_PITCH + SLAB_T;
+  const top = [iso(0, 0, z), iso(SLAB_W, 0, z), iso(SLAB_W, SLAB_D, z), iso(0, SLAB_D, z)].join(' ');
+  const front = [iso(0, SLAB_D, z), iso(SLAB_W, SLAB_D, z), iso(SLAB_W, SLAB_D, z - SLAB_T), iso(0, SLAB_D, z - SLAB_T)].join(' ');
+  const side = [iso(SLAB_W, 0, z), iso(SLAB_W, SLAB_D, z), iso(SLAB_W, SLAB_D, z - SLAB_T), iso(SLAB_W, 0, z - SLAB_T)].join(' ');
+  const [cx, cy] = iso(SLAB_W / 2, SLAB_D / 2, z).split(',').map(Number);
+  const k = (SLAB_D * 0.5) / 64;
+  const [nx, ny] = iso(8, SLAB_D - 8, z).split(',').map(Number);
   return (
-    <div
+    <g
       className="pf-slab"
       data-ours={ours ? 'true' : 'false'}
       data-active={active ? 'true' : undefined}
-      style={{ '--i': index } as CSSProperties}
       onClick={() => onPick(id)}
       aria-hidden="true"
     >
-      <span className="pf-face pf-top">
+      {active ? <polygon className="pf-ring" points={top} /> : null}
+      <polygon className="pf-front" points={front} />
+      <polygon className="pf-side" points={side} />
+      <polygon className="pf-top" points={top} />
+      <g className="pf-pic" transform={`translate(${cx} ${cy}) matrix(${IX} ${IY} ${-IX} ${IY} 0 0) scale(${k}) translate(-32 -32)`}>
         <Pictogram id={id} />
-        <b className="pf-no">{index + 1}</b>
-      </span>
-      <span className="pf-face pf-front" />
-      <span className="pf-face pf-side" />
-    </div>
+      </g>
+      <text className="pf-no" x={nx + 6} y={ny - 4}>
+        {String(index + 1).padStart(2, '0')}
+      </text>
+    </g>
   );
 }
 
@@ -146,7 +176,6 @@ function Datasheet({ p, active, children }: { p: Product; active: boolean; child
 
 export default function PlatformPage() {
   const { t } = useTranslation('c-rmh-datacenter');
-  const stage = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState<ProductId>('colocation');
   const [owned, setOwned] = useState(2);
 
@@ -354,14 +383,6 @@ export default function PlatformPage() {
     if (typeof history !== 'undefined') history.replaceState(null, '', `#${id}`);
   };
 
-  // The stack leans a few degrees with the pointer (fine pointers only; the CSS skips it under reduced motion).
-  const onMove = (e: React.PointerEvent) => {
-    const el = stage.current;
-    if (!el || e.pointerType !== 'mouse') return;
-    const r = el.getBoundingClientRect();
-    el.style.setProperty('--lean', String(((e.clientX - r.left) / r.width - 0.5) * 12));
-  };
-
   const ours = owned;
   const yours = 5 - owned;
 
@@ -375,20 +396,25 @@ export default function PlatformPage() {
           })}
         </h1>
         <p className="pf-intro">
-          {t('plat-lede', {
+          {t('plat-lede-2', {
             defaultValue:
-              'The same halls, the same power train and the same network, sold at five different depths — from an empty cage you rack yourself to a pod of accelerators we run for you. Moving between them is a contract change, not a migration.',
+              'Five depths of one building, from an empty cage you rack yourself to a pod of accelerators we run for you. The power train and the network underneath do not change. Moving between depths is a contract change, not a migration.',
           })}
         </p>
       </header>
       <div className="pf-grid">
         <div className="pf-left">
-          <div className="pf-stage" ref={stage} onPointerMove={onMove}>
-            <div className="pf-stack">
+          <div className="pf-stage">
+            <svg
+              className="pf-stack"
+              viewBox={`${STACK_VIEW.x} ${STACK_VIEW.y} ${STACK_VIEW.w} ${STACK_VIEW.h}`}
+              preserveAspectRatio="xMidYMid meet"
+              aria-hidden="true"
+            >
               {products.map((p, i) => (
                 <Slab key={p.id} id={p.id} index={i} ours={i < ours} active={p.id === active} onPick={pick} />
               ))}
-            </div>
+            </svg>
           </div>
           <div className="pf-control">
             <label htmlFor="pf-range" className="pf-clabel">
