@@ -1,0 +1,33 @@
+/**
+ * The fare, set as the biggest thing on the screen: DM Mono Bold, tabular, rolling to the new figure over 200ms when
+ * the class or the route changes (instantly under reduced motion). Read out once, at its final value; the rolling
+ * digits are hidden from a screen reader.
+ */
+import { useEffect, useRef, useState } from 'react';
+import { animate } from 'framer-motion';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
+
+export function FareFigure({ cents, size = 'xl' }: { cents: number | null; size?: 'xl' | 'l' }) {
+  const fmt = useLocaleFormat();
+  const [shown, setShown] = useState(cents ?? 0);
+  const from = useRef(cents ?? 0);
+  useEffect(() => {
+    if (cents == null) return;
+    const still = typeof window === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (still || from.current === cents) {
+      from.current = cents;
+      setShown(cents);
+      return;
+    }
+    const roll = animate(from.current, cents, { duration: 0.2, ease: 'easeOut', onUpdate: (v) => setShown(Math.round(v)) });
+    from.current = cents;
+    return () => roll.stop();
+  }, [cents]);
+  const money = (c: number) => fmt.number(c / 100, { style: 'currency', currency: 'USD' });
+  return (
+    <p className="rd-figure" data-size={size} data-empty={cents == null ? 'yes' : 'no'}>
+      <span aria-hidden="true">{cents == null ? '$ — —' : money(shown)}</span>
+      {cents == null ? null : <span className="rd-sr">{money(cents)}</span>}
+    </p>
+  );
+}

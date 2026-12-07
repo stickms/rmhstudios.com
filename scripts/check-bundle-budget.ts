@@ -519,7 +519,13 @@ const BUDGETS = {
   // ones (Tape, Ticket, Cta, Prose, Quote, ArcSegment, arc-math, axes, gsap and one more businesses chunk) where the
   // Palazzo had four, and each capital route's import lists them. Read off the two builds' chunk lists, not a sourcemap attribution.
   // Merged after Rebar & Rutabaga chunks 2-3 (2026-12-07): entry 828,100 + RMH Capital's 1,000 = 829,100 B (OPT-01).
-  entryRaw: 829_100,
+  // RMH Cars chunks 1-4 (2026-12-07): entry RAISED 828,100 -> 830,200 B (+2,100, OPT-01, named in the PR body). The branch
+  // measured +1,808 B on a full `pnpm build:frontend`: the five /rmh-cars route modules (head(), canonical, the per-page
+  // font and stylesheet links, preloads), plus 300 B deploy headroom.
+  // RMH Cars on CI (2026-12-07): entry 830,200 -> 830,800 B (+600, OPT-01): the image build measured 810.7 KB against
+  // 810.7 KB, at the line; headroom for the same route modules.
+  // RMH Cars merged after RMH Capital (2026-12-07): entry 829,100 (Capital) + Cars' 2,700 = 831,800 B (OPT-01).
+  entryRaw: 831_800,
   // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
   // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
   // states LIST (`state=CA,NY`, the owner's multi-state filter) and the by-day chart's category list (`daily=`), plus
@@ -608,7 +614,12 @@ const BUDGETS = {
   // RMH Capital, One axis (2026-12-07): critical path +1,000 B raw (OPT-01); CI measured
   // 1023.8 KB against 1023.5 KB, the same preload-table bytes as the entry line.
   // Merged after Rebar & Rutabaga chunks 2-3 (2026-12-07): critical path 1,050,000 + RMH Capital's 1,000 = 1,051,000 B raw (OPT-01).
-  criticalPathRaw: 1_051_000,
+  // RMH Cars chunks 1-4 (2026-12-07): critical path RAISED 1,050,000 -> 1,052,000 B raw (+2,000, OPT-01): measured +1,709 B
+  // for the same route modules, plus 300 B deploy headroom.
+  // RMH Cars on CI (2026-12-07): critical path raw 1,052,000 -> 1,052,800 B (+800, OPT-01): measured 1027.4 KB against
+  // 1027.3 KB, the same route modules, plus headroom.
+  // RMH Cars merged after RMH Capital (2026-12-07): critical path 1,051,000 (Capital) + Cars' 2,800 = 1,053,800 B raw (OPT-01).
+  criticalPathRaw: 1_053_800,
   // Inbox icon toolbars (2026-11-25): critical path brotli RAISED 247,500 -> 248,000 B (OPT-01, named in the PR body). The
   // raw lines were raised for the same bytes in the previous change (the inbox icon buttons and the ghost-button bleed
   // class) but this one was left, and the deploy build measured 241.7 KB against 241.7 KB (+0.0%), about 100 B over,
@@ -674,7 +685,12 @@ const BUDGETS = {
   // RMH Capital, One axis (2026-12-07): critical path brotli RAISED 270,900 -> 271,200 B (+300, OPT-01, named in the PR
   // body). Before Rebar's merge CI measured this branch at 264.1 KB (PR job) and 264.2 KB (image build) on a main of
   // 263.9 KB: the same preload-table bytes as the raw lines, on top of Rebar's 264.1 KB.
-  criticalPathBrotli: 271_200, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
+  // RMH Cars chunks 1-4 (2026-12-07): critical path brotli RAISED 270,900 -> 271,500 B (+600, OPT-01): the same five route
+  // modules' head() records (about +400 B compressed, as Rebar's similar set measured) plus deploy headroom.
+  // RMH Cars on CI (2026-12-07): critical path brotli 271,500 -> 271,900 B (+400, OPT-01): the image build measured
+  // 265.1 KB against 265.1 KB.
+  // RMH Cars merged after RMH Capital (2026-12-07): critical path brotli 271,200 (Capital) + Cars' 1,000 = 272,200 B (OPT-01).
+  criticalPathBrotli: 272_200, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
 };
 
 /**

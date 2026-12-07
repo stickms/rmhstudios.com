@@ -19,7 +19,6 @@ import {
 } from 'lucide-react';
 import { toast } from '@/lib/toast';
 import { formatWeekdayDateTime } from '@/lib/format-date';
-import { AppFrame } from './AppFrame';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
@@ -31,13 +30,15 @@ import { Textarea } from '@/components/ui/textarea';
 import { useSession } from '@/components/Providers';
 import { LocationSearch, type SavedPlaceOption } from '@/components/rideshare/LocationSearch';
 import { RideMap } from '@/components/rideshare/RideMap';
+import { FareFigure } from '@/components/rideshare/FareFigure';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { RideClassPicker } from '@/components/rideshare/RideClassPicker';
 import { FareBreakdown } from '@/components/rideshare/FareBreakdown';
-import { ActiveRidePanel } from '@/components/rideshare/ActiveRidePanel';
+import { ActiveRidePanel, type ActiveRideMap } from '@/components/rideshare/ActiveRidePanel';
 import { ReportTripButton } from '@/components/rideshare/RideSafety';
 import { withinRideReportWindow } from '@/lib/rideshare/report-window';
 import { SavedPlaces } from '@/components/rideshare/SavedPlaces';
-import { estimateFareCents, formatDistance, formatUsd, type RidePlace } from '@/lib/rideshare/geo';
+import { fareBreakdown, formatDistance, type RidePlace } from '@/lib/rideshare/geo';
 import { RIDE_CLASSES, rideClassName, type RideClassId } from '@/lib/rideshare/classes';
 import { SignedOutPrompt } from '@/components/ui/signed-out-prompt';
 import { api } from '@/lib/contract/client';
@@ -105,7 +106,10 @@ function minScheduleValue(): string {
 export function RidePage() {
   const { t } = useTranslation('rideshare');
   const refusalText = useRefusalText();
+  const fmt = useLocaleFormat();
   const { data: session, isPending } = useSession();
+  // While a trip is in flight its panel hands over the route to draw, so the one big map follows the trip.
+  const [tripMap, setTripMap] = useState<ActiveRideMap | null>(null);
 
   const [pickup, setPickup] = useState<RidePlace | null>(null);
   const [dropoff, setDropoff] = useState<RidePlace | null>(null);
@@ -211,10 +215,10 @@ export function RidePage() {
     if (!routeInfo) return undefined;
     const out: Partial<Record<RideClassId, string>> = {};
     for (const c of RIDE_CLASSES) {
-      out[c.id] = formatUsd(estimateFareCents(routeInfo.distanceMeters, c.id));
+      out[c.id] = fmt.number(fareBreakdown(routeInfo.distanceMeters, routeInfo.durationSeconds, c.id).totalCents / 100, { style: 'currency', currency: 'USD' });
     }
     return out;
-  }, [routeInfo]);
+  }, [routeInfo, fmt]);
 
   const activeRide = rides.find((r) => ACTIVE.has(r.status));
 
@@ -295,19 +299,19 @@ export function RidePage() {
     }
   }
 
+  const title = t('page-title', { defaultValue: 'Request a ride' });
+
   if (isPending) {
     return (
-      <AppFrame title={t('page-title', { defaultValue: 'Request a ride' })} wide>
-        <div className="flex justify-center py-20">
-          <Spinner className="text-site-text-muted" />
-        </div>
-      </AppFrame>
+      <div className="rmhc-pg rmhc-site-tokens rd-bare" data-pg="ride">
+        <Spinner className="text-site-text-muted" />
+      </div>
     );
   }
 
   if (!session) {
     return (
-      <AppFrame title={t('page-title', { defaultValue: 'Request a ride' })} wide>
+      <div className="rmhc-pg rmhc-site-tokens rd-bare" data-pg="ride">
         <SignedOutPrompt
           className={arrival}
           icon={Navigation}
@@ -318,85 +322,87 @@ export function RidePage() {
           })}
           actionLabel={t('sign-in-button', { defaultValue: 'Sign in' })}
         />
-      </AppFrame>
+      </div>
     );
   }
 
   const upcomingRides = rides.filter((r) => r.status === 'SCHEDULED');
   const pastRides = rides.filter((r) => r.id !== focusRideId && r.status !== 'SCHEDULED');
+    const estimateCents = routeInfo
+    ? fareBreakdown(routeInfo.distanceMeters, routeInfo.durationSeconds, rideClass).totalCents
+    : null;
+  const requestLabel = scheduleMode
+    ? t('schedule-ride-button', { rideClass: rideClassName(rideClass), defaultValue: 'Schedule {{rideClass}}' })
+    : t('request-ride-button', { rideClass: rideClassName(rideClass), defaultValue: 'Request {{rideClass}}' });
 
   return (
-    <AppFrame title={t('page-title', { defaultValue: 'Request a ride' })} wide>
-      <div className={cn('mx-auto w-full max-w-4xl space-y-6 px-4 pt-4 pb-12', arrival)}>
+    <div className={cn('rmhc-pg rd-app rmhc-site-tokens', arrival)} data-pg="ride">
+      <div className="rd-sheet">
         {focusRideId ? (
-          /* Live trip takes over the page while a ride is in flight. */
-          <ActiveRidePanel
-            rideId={focusRideId}
-            currentUserId={session.user.id}
-            onChange={loadRides}
-            onClose={() => {
-              setFocusRideId(null);
-              loadRides();
-            }}
-          />
+          /* The live trip takes the sheet over while a ride is in flight; the map beside it follows the trip. */
+          <div className="rd-live">
+            <h1 className="rd-title">{title}</h1>
+            <ActiveRidePanel
+              rideId={focusRideId}
+              currentUserId={session.user.id}
+              onChange={loadRides}
+              onMap={setTripMap}
+              onClose={() => {
+                setFocusRideId(null);
+                setTripMap(null);
+                loadRides();
+              }}
+            />
+          </div>
         ) : (
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            {/* Left: form */}
-            <div className="space-y-4">
-              <div className="relative py-5">
-                <h2 className="site-section-label mb-3">
-                  {t('where-to-heading', { defaultValue: 'Where to?' })}
-                </h2>
-                <div className="space-y-3">
-                  <LocationSearch
-                    label={t('pickup-label', { defaultValue: 'Pickup' })}
-                    value={pickup}
-                    onSelect={setPickup}
-                    dotClassName="bg-site-success"
-                    placeholder={t('pickup-placeholder', { defaultValue: 'Enter pickup location' })}
-                    savedPlaces={savedPlaces}
-                    allowCurrentLocation
-                  />
-                  <LocationSearch
-                    label={t('dropoff-label', { defaultValue: 'Drop-off' })}
-                    value={dropoff}
-                    onSelect={setDropoff}
-                    dotClassName="bg-site-accent"
-                    placeholder={t('dropoff-placeholder', { defaultValue: 'Enter destination' })}
-                    savedPlaces={savedPlaces}
-                    allowCurrentLocation
-                  />
-                </div>
+          <>
+            <div className="rd-sheet-body">
+              <h1 className="rd-title">{title}</h1>
 
-                {routing && !routeInfo && (
-                  <div className="surface-field mt-3 flex items-center gap-2 rounded-site-sm px-4 py-3 text-sm text-site-text-muted">
-                    <Loader2 className="h-4 w-4 animate-spin" />{' '}
-                    {t('calculating-route', { defaultValue: 'Calculating route…' })}
-                  </div>
-                )}
-              </div>
-
-              <div className="relative py-5">
-                <h2 className="site-section-label mb-3">
-                  {t('pick-your-ride-heading', { defaultValue: 'Pick your ride' })}
-                </h2>
-                <RideClassPicker
-                  value={rideClass}
-                  onChange={setRideClass}
-                  fareLabels={fareLabels}
+              <section className="rd-step" aria-labelledby="rd-where">
+                <h2 id="rd-where">{t('where-to-heading', { defaultValue: 'Where to?' })}</h2>
+                <LocationSearch
+                  label={t('pickup-label', { defaultValue: 'Pickup' })}
+                  value={pickup}
+                  onSelect={setPickup}
+                  dotClassName="bg-site-success"
+                  placeholder={t('pickup-placeholder', { defaultValue: 'Enter pickup location' })}
+                  savedPlaces={savedPlaces}
+                  allowCurrentLocation
                 />
-              </div>
+                <LocationSearch
+                  label={t('dropoff-label', { defaultValue: 'Drop-off' })}
+                  value={dropoff}
+                  onSelect={setDropoff}
+                  dotClassName="bg-site-accent"
+                  placeholder={t('dropoff-placeholder', { defaultValue: 'Enter destination' })}
+                  savedPlaces={savedPlaces}
+                  allowCurrentLocation
+                />
+                {routing && !routeInfo && (
+                  <p className="rd-calc" role="status">
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden />{' '}
+                    {t('calculating-route', { defaultValue: 'Calculating route…' })}
+                  </p>
+                )}
+              </section>
 
-              {routeInfo && (
+              <section className="rd-step" aria-labelledby="rd-pick">
+                <h2 id="rd-pick">{t('pick-your-ride-heading', { defaultValue: 'Pick your ride' })}</h2>
+                <RideClassPicker value={rideClass} onChange={setRideClass} fareLabels={fareLabels} />
+              </section>
+
+              {routeInfo ? (
                 <FareBreakdown
+                  rowsOnly
                   distanceMeters={routeInfo.distanceMeters}
                   durationSeconds={routeInfo.durationSeconds}
                   classId={rideClass}
                 />
-              )}
+              ) : null}
 
-              <div className="relative py-5">
-                <label htmlFor="ride-notes" className="mb-2 block text-sm font-medium text-site-text">
+              <div className="rd-step">
+                <label htmlFor="ride-notes" className="mb-0 block text-sm font-medium text-site-text">
                   {t('notes-label', { defaultValue: 'Notes for your driver (optional)' })}
                 </label>
                 <Textarea
@@ -406,27 +412,17 @@ export function RidePage() {
                   maxLength={500}
                   rows={2}
                   className="resize-none"
-                  placeholder={t('notes-placeholder', {
-                    defaultValue: "e.g. I'll be by the main entrance",
-                  })}
+                  placeholder={t('notes-placeholder', { defaultValue: "e.g. I'll be by the main entrance" })}
                 />
               </div>
 
-              {/* Schedule for later */}
-              <div className="relative py-5">
+              <div className="rd-step">
                 <div className="flex items-center justify-between gap-3">
-                  <span
-                    id="ride-schedule-label"
-                    className="flex items-center gap-2 text-sm font-medium text-site-text"
-                  >
+                  <span id="ride-schedule-label" className="flex items-center gap-2 text-sm font-medium text-site-text">
                     <CalendarClock className="h-4 w-4 text-site-accent" aria-hidden />{' '}
                     {t('schedule-for-later', { defaultValue: 'Schedule for later' })}
                   </span>
-                  <Switch
-                    checked={scheduleMode}
-                    onCheckedChange={setScheduleMode}
-                    aria-labelledby="ride-schedule-label"
-                  />
+                  <Switch checked={scheduleMode} onCheckedChange={setScheduleMode} aria-labelledby="ride-schedule-label" />
                 </div>
                 {scheduleMode && (
                   <Input
@@ -434,171 +430,139 @@ export function RidePage() {
                     value={scheduledFor}
                     min={minScheduleValue()}
                     onChange={(e) => setScheduledFor(e.target.value)}
-                    className="mt-3"
                     aria-label={t('schedule-for-later', { defaultValue: 'Schedule for later' })}
                   />
                 )}
               </div>
+            </div>
 
-              <Button
-                size="lg"
-                className="w-full"
-                onClick={submit}
-                loading={submitting}
-                disabled={!pickup || !dropoff}
-              >
+            <div className="rd-request">
+              <div className="rd-fare-bar">
+                <p className="rd-fare-label">
+                  <span className="rd-seg">{t('estimated-fare', { defaultValue: 'Estimated fare' })}</span>{' '}
+                  <span className="rd-seg rd-seg-class">{rideClassName(rideClass)}</span>
+                </p>
+                <FareFigure cents={estimateCents} />
+                {estimateCents == null && (
+                  <p className="rd-fare-note">
+                    {t('fare-waiting', { defaultValue: 'Set a pickup and a drop-off and the fare appears here.' })}
+                  </p>
+                )}
+              </div>
+              <Button className="rd-go" onClick={submit} loading={submitting} disabled={!pickup || !dropoff}>
                 {scheduleMode ? <CalendarClock aria-hidden /> : <Car aria-hidden />}
-                {scheduleMode
-                  ? t('schedule-ride-button', {
-                      rideClass: rideClassName(rideClass),
-                      defaultValue: 'Schedule {{rideClass}}',
-                    })
-                  : t('request-ride-button', {
-                      rideClass: rideClassName(rideClass),
-                      defaultValue: 'Request {{rideClass}}',
-                    })}
-              </Button>
+                {requestLabel}
+                              </Button>
             </div>
-
-            {/* Right: live map preview + saved places */}
-            <div className="space-y-4 lg:sticky lg:top-[var(--site-sticky-secondary-top)] lg:self-start">
-              <RideMap pickup={pickup} dropoff={dropoff} className="h-80" />
-              <SavedPlaces places={savedPlaces} onChanged={loadPlaces} />
-            </div>
-          </div>
+          </>
         )}
 
-        {/* Upcoming scheduled rides */}
-        {upcomingRides.length > 0 && (
-          <div>
-            <h2 className="site-section-label mb-3 flex items-center gap-2">
-              <CalendarClock className="h-4 w-4 text-site-accent" aria-hidden />{' '}
-              {t('upcoming-rides-heading', { defaultValue: 'Upcoming rides' })}
-            </h2>
-            <ul>
-              {upcomingRides.map((ride) => (
-                <motion.li
-                  key={ride.id}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="rule-row flex items-center justify-between gap-3 relative py-5"
-                >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 text-sm font-semibold text-site-text">
-                      {rideClassName(ride.rideClass)}
-                      {ride.scheduledFor && (
-                        <span className="flex items-center gap-1 text-xs font-normal text-site-accent">
-                          <Clock className="h-3 w-3" />{' '}
-                          {formatWeekdayDateTime(new Date(ride.scheduledFor))}
+        <div className="rd-more">
+          {upcomingRides.length > 0 && (
+            <section className="rd-step" aria-labelledby="rd-upcoming">
+              <h2 id="rd-upcoming">{t('upcoming-rides-heading', { defaultValue: 'Upcoming rides' })}</h2>
+              <ul className="rd-list">
+                {upcomingRides.map((ride) => (
+                  <motion.li key={ride.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
+                    <div className="rd-trip-head">
+                      <span>{rideClassName(ride.rideClass)}</span>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="min-h-11 shrink-0 text-site-danger"
+                        onClick={() => cancelScheduled(ride.id)}
+                      >
+                        <XCircle aria-hidden /> {t('cancel-button', { defaultValue: 'Cancel' })}
+                      </Button>
+                    </div>
+                    {ride.scheduledFor && (
+                      <p className="rd-trip-meta">
+                        <Clock className="h-3 w-3" aria-hidden /> {formatWeekdayDateTime(new Date(ride.scheduledFor))}
+                      </p>
+                    )}
+                    <p className="rd-trip-line" title={`${ride.pickupLabel} → ${ride.dropoffLabel}`}>
+                      <span>{ride.pickupLabel} → {ride.dropoffLabel}</span>
+                    </p>
+                  </motion.li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          <section className="rd-step" aria-labelledby="rd-history">
+            <div className="flex items-center justify-between gap-3">
+              <h2 id="rd-history">{t('ride-history-heading', { defaultValue: 'Ride history' })}</h2>
+              <IconButton
+                type="button"
+                icon={RefreshCw}
+                size="icon-xs"
+                label={t('refresh-button', { defaultValue: 'Refresh' })}
+                onClick={loadRides}
+              />
+            </div>
+            {loadingRides ? (
+              <div className="flex justify-center py-6">
+                <Spinner size={20} className="text-site-text-muted" />
+              </div>
+            ) : pastRides.length === 0 ? (
+              <EmptyState
+                className={ridesArrival}
+                icon={Car}
+                title={
+                  focusRideId || upcomingRides.length > 0
+                    ? t('past-trips-placeholder', { defaultValue: 'Your past trips will appear here.' })
+                    : t('no-rides-placeholder', { defaultValue: 'No rides yet. Request your first ride!' })
+                }
+              />
+            ) : (
+              <ul className="rd-list">
+                {pastRides.map((ride) => (
+                  <motion.li key={ride.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
+                    <div className="rd-trip-head">
+                      <span>{rideClassName(ride.rideClass)}</span>
+                      <Badge variant={STATUS_META[ride.status].variant}>{STATUS_META[ride.status].label}</Badge>
+                    </div>
+                    <p className="rd-trip-line">
+                      <span className="rd-dot rd-dot-from" aria-hidden="true" />
+                      <span title={ride.pickupLabel}>{ride.pickupLabel}</span>
+                    </p>
+                    <p className="rd-trip-line">
+                      <span className="rd-dot rd-dot-to" aria-hidden="true" />
+                      <span title={ride.dropoffLabel}>{ride.dropoffLabel}</span>
+                    </p>
+                    <p className="rd-trip-meta">
+                      {ride.distanceMeters != null && (
+                        <span className="flex items-center gap-1">
+                          <RouteIcon className="h-3 w-3" aria-hidden /> {formatDistance(ride.distanceMeters)}
                         </span>
                       )}
-                    </div>
-                    <div
-                      className="truncate text-xs text-site-text-muted"
-                      title={`${ride.pickupLabel} → ${ride.dropoffLabel}`}
-                    >
-                      {ride.pickupLabel} → {ride.dropoffLabel}
-                    </div>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="min-h-11 shrink-0 text-site-danger"
-                    onClick={() => cancelScheduled(ride.id)}
-                  >
-                    <XCircle aria-hidden /> {t('cancel-button', { defaultValue: 'Cancel' })}
-                  </Button>
-                </motion.li>
-              ))}
-            </ul>
-          </div>
-        )}
-
-        {/* Ride history */}
-        <div>
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <h2 className="site-section-label">
-              {t('ride-history-heading', { defaultValue: 'Ride history' })}
-            </h2>
-            <IconButton
-              type="button"
-              icon={RefreshCw}
-              size="icon-xs"
-              label={t('refresh-button', { defaultValue: 'Refresh' })}
-              onClick={loadRides}
-            />
-          </div>
-
-          {loadingRides ? (
-            <div className="flex justify-center py-8">
-              <Spinner size={20} className="text-site-text-muted" />
-            </div>
-          ) : pastRides.length === 0 ? (
-            <EmptyState
-              className={ridesArrival}
-              icon={Car}
-              title={
-                focusRideId || upcomingRides.length > 0
-                  ? t('past-trips-placeholder', { defaultValue: 'Your past trips will appear here.' })
-                  : t('no-rides-placeholder', {
-                      defaultValue: 'No rides yet. Request your first ride!',
-                    })
-              }
-            />
-          ) : (
-            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {pastRides.map((ride) => (
-                <motion.li
-                  key={ride.id}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="rule-row relative py-5"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-semibold text-site-text">
-                      {rideClassName(ride.rideClass)}
-                    </span>
-                    <Badge variant={STATUS_META[ride.status].variant}>
-                      {STATUS_META[ride.status].label}
-                    </Badge>
-                  </div>
-                  <div className="mt-2 space-y-1 text-xs text-site-text-muted">
-                    <div className="flex items-center gap-2">
-                      <span className="h-2 w-2 rounded-full bg-site-success" />
-                      <span className="truncate" title={ride.pickupLabel}>
-                        {ride.pickupLabel}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="h-2 w-2 rounded-full bg-site-accent" />
-                      <span className="truncate" title={ride.dropoffLabel}>
-                        {ride.dropoffLabel}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="mt-3 flex items-center gap-3 text-xs text-site-text-muted">
-                    {ride.distanceMeters != null && (
-                      <span className="flex items-center gap-1">
-                        <RouteIcon className="h-3 w-3" /> {formatDistance(ride.distanceMeters)}
-                      </span>
+                      {ride.status === 'COMPLETED' && (
+                        <span className="flex items-center gap-1">
+                          <CheckCircle2 className="h-3 w-3" aria-hidden /> {t('done-label', { defaultValue: 'Done' })}
+                        </span>
+                      )}
+                    </p>
+                    {ride.driver && ride.acceptedAt && withinRideReportWindow(ride.completedAt ?? ride.cancelledAt) && (
+                      <ReportTripButton rideId={ride.id} className="mt-2" />
                     )}
-                    {ride.status === 'COMPLETED' && (
-                      <span className="flex items-center gap-1 text-site-success">
-                        <CheckCircle2 className="h-3 w-3" />{' '}
-                        {t('done-label', { defaultValue: 'Done' })}
-                      </span>
-                    )}
-                  </div>
-                  {ride.driver && ride.acceptedAt && withinRideReportWindow(ride.completedAt ?? ride.cancelledAt) && (
-                    <ReportTripButton rideId={ride.id} className="mt-2" />
-                  )}
-                </motion.li>
-              ))}
-            </ul>
-          )}
+                  </motion.li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          {!focusRideId && <SavedPlaces places={savedPlaces} onChanged={loadPlaces} />}
         </div>
       </div>
-    </AppFrame>
+
+      <div className="rd-mapwrap">
+        {focusRideId ? (
+          <RideMap pickup={tripMap?.pickup ?? null} dropoff={tripMap?.dropoff ?? null} driverLocation={tripMap?.driverLocation} fill />
+        ) : (
+          <RideMap pickup={pickup} dropoff={dropoff} fill />
+        )}
+      </div>
+    </div>
   );
 }
