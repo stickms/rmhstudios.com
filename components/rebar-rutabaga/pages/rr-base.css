@@ -73,11 +73,13 @@
   cursor: pointer;
   transition: background-color 160ms ease-out, color 160ms ease-out, border-color 160ms ease-out;
 }
-.rp-btn-solid {
+/* .rp-btn.rp-btn-solid outranks the site-wide `.rr-root a { color: inherit }`, which otherwise paints a link-button's
+   label in the page ink, on the accent: unreadable on the light-accent courses. */
+.rp-btn.rp-btn-solid {
   background: var(--p-accent);
   color: var(--p-btn-ink, var(--p-bg));
 }
-.rp-btn-solid:hover {
+.rp-btn.rp-btn-solid:hover {
   background: var(--p-ink);
   border-color: var(--p-ink);
   color: var(--p-bg);

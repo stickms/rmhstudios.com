@@ -118,6 +118,10 @@
   position: relative;
   z-index: 1;
 }
+/* the title wraps before it reaches the ghost numeral (same clamp as the numeral, about two digits wide) */
+.rp-sheet-head > .rp-course-title {
+  padding-inline-end: clamp(110px, 14vw, 210px);
+}
 .rp-course-title {
   font-family: var(--p-display);
   font-size: clamp(44px, 6.6vw, 104px);
