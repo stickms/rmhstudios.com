@@ -1,0 +1,327 @@
+/* RMH Capital: the strategy page (StrategyPage.tsx). x is the sequence of five theses; each ends on a deep stretch
+   that holds only what would prove it wrong. */
+
+/* ── the lead ───────────────────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-st-h1 {
+  inline-size: min(58rem, calc(100vw - 2 * var(--rc-pad)));
+}
+.rmhc-root .rc-st-lede {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rc-step);
+  inline-size: var(--rc-read);
+}
+.rmhc-root .rc-st-lede .rc-prose {
+  inline-size: 100%;
+  color: var(--rc-ink-2);
+}
+.rmhc-root .rc-st-howto {
+  padding-block-start: 10px;
+  border-block-start: 1px solid var(--rc-line);
+  color: var(--rc-ink-2);
+}
+
+/* ── a thesis: the heading set large, then the claim and the commitment as reading columns ────────────────── */
+.rmhc-root .rc-st-row {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(2 * var(--rc-pad));
+}
+.rmhc-root .rc-st-head {
+  flex: none;
+  inline-size: min(28rem, calc(100vw - 2 * var(--rc-pad)));
+  font-size: clamp(2.25rem, calc(var(--rc-h) * 0.085), 4.25rem);
+  font-stretch: 112%;
+  font-weight: 560;
+  line-height: 1.02;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.rmhc-root .rc-st-text {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(1.5 * var(--rc-gap));
+}
+.rmhc-root .rc-st-claim {
+  inline-size: min(21rem, calc(100vw - 2 * var(--rc-pad)));
+  color: var(--rc-ink);
+}
+.rmhc-root .rc-st-claim p {
+  font-size: 1.125rem;
+  line-height: 1.5;
+}
+.rmhc-root .rc-st-commits {
+  flex: none;
+  inline-size: 17rem;
+  padding-inline-start: calc(1.5 * var(--rc-gap));
+  border-inline-start: 1px solid var(--rc-line);
+}
+.rmhc-root .rc-st-commits dt,
+.rmhc-root .rc-st-wrongdl dt {
+  margin-block-end: 8px;
+  color: var(--rc-ink-3);
+}
+.rmhc-root .rc-st-commits dd {
+  margin: 0;
+  color: var(--rc-ink);
+}
+
+/* ── what would prove it wrong: its own deep stretch, set large ────────────────────────────────────────────── */
+.rmhc-root .rc-st-wrongdl {
+  inline-size: var(--rc-read);
+  margin: 0;
+}
+.rmhc-root .rc-st-wrongdl dd {
+  margin: 0;
+  color: var(--rc-ink);
+  text-wrap: pretty;
+}
+
+/* ── where our equity sits: one bar, 100% of it a fixed width, split to scale ──────────────────────────────── */
+.rmhc-root .rc-st-alloc-intro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rc-step);
+  inline-size: var(--rc-read);
+}
+.rmhc-root .rc-st-alloc-intro .rc-prose {
+  inline-size: 100%;
+  color: var(--rc-ink-2);
+}
+.rmhc-root .rc-st-bar {
+  display: flex;
+  inline-size: 58rem;
+  block-size: clamp(120px, calc(var(--rc-h) * 0.3), 260px);
+  margin-block-start: var(--rc-step);
+}
+.rmhc-root .rc-st-seg {
+  display: flex;
+  flex-direction: column;
+  flex: var(--rc-seg) 0 0;
+  min-inline-size: 0;
+}
+.rmhc-root .rc-st-fill {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  padding: 12px;
+  overflow: hidden;
+  background: var(--rc-ink-seg);
+  /* The gap between segments is a border inside each one, so the widths stay exactly to scale. */
+  border-inline-end: 2px solid var(--rc-paper);
+  background-clip: padding-box;
+  color: var(--rc-paper);
+}
+.rmhc-root .rc-st-seg-name {
+  white-space: nowrap;
+  font-weight: 560;
+}
+.rmhc-root .rc-st-seg-n {
+  display: flex;
+  justify-content: flex-start;
+  margin-block-start: 8px;
+  white-space: nowrap;
+  color: var(--rc-ink-2);
+}
+/* The last two are narrow: the smallest hangs back toward the others so the two labels never meet. */
+.rmhc-root .rc-st-seg:last-child .rc-st-seg-n {
+  justify-content: flex-end;
+}
+
+/* The same figures as a table. */
+.rmhc-root .rc-st-table {
+  inline-size: 100%;
+}
+.rmhc-root .rc-st-table caption {
+  margin-block-end: 14px;
+  color: var(--rc-ink-2);
+  text-align: start;
+}
+.rmhc-root .rc-st-table :is(th, td) {
+  padding-block: 8px;
+  border-block-end: 1px solid var(--rc-line);
+  text-align: start;
+}
+.rmhc-root .rc-st-table thead th {
+  color: var(--rc-ink-3);
+  font-weight: 520;
+}
+.rmhc-root .rc-st-table tbody th,
+.rmhc-root .rc-st-table tfoot th {
+  font-size: 1.0625rem;
+  font-weight: 450;
+}
+.rmhc-root .rc-st-table tfoot th,
+.rmhc-root .rc-st-table tfoot td {
+  border-block-end: 0;
+  font-weight: 600;
+}
+.rmhc-root .rc-st-table .rc-num {
+  font-size: 1.125rem;
+  text-align: end;
+}
+.rmhc-root .rc-st-table thead .rc-num {
+  font-size: 0.8125rem;
+}
+/* A phone held upright: a link is 44px tall, and the row is the link. (On its side the screen has no height for it.) */
+@media (max-width: 819px) and (min-height: 31.25em) {
+  .rmhc-root .rc-st-table tbody :is(th, td) {
+    padding-block: 0;
+  }
+  .rmhc-root .rc-st-table tbody th a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+  }
+}
+.rmhc-root .rc-st-swatch {
+  display: inline-block;
+  inline-size: 12px;
+  block-size: 12px;
+  margin-inline-end: 10px;
+  border-radius: 999px;
+  corner-shape: round;
+  background: var(--rc-ink-seg);
+  vertical-align: baseline;
+}
+
+/* ── what we will not do: the heading, then one refusal to a column ────────────────────────────────────────── */
+.rmhc-root .rc-st-not-wrap {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(2 * var(--rc-pad));
+}
+.rmhc-root .rc-st-not-h {
+  flex: none;
+  inline-size: 15rem;
+  font-size: clamp(1.5rem, calc(var(--rc-h) * 0.06), 2.5rem);
+  font-stretch: 110%;
+  font-weight: 560;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.rmhc-root .rc-st-not-list {
+  display: flex;
+  align-items: stretch;
+}
+.rmhc-root .rc-st-not {
+  box-sizing: content-box;
+  flex: none;
+  inline-size: var(--rc-col);
+  padding-inline: var(--rc-gap);
+  border-inline-start: 1px solid var(--rc-line);
+  font-size: clamp(1.25rem, calc(var(--rc-h) * 0.04), 1.75rem);
+  font-stretch: 106%;
+  font-weight: 540;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  text-wrap: pretty;
+}
+.rmhc-root .rc-st-not:last-child {
+  padding-inline-end: 0;
+}
+
+/* ── the way on ────────────────────────────────────────────────────────────────────────────────────────────── */
+@media (min-width: 820px) {
+  .rmhc-root .rc-st-close .rc-actions {
+    margin-block-start: calc(1.5 * var(--rc-step));
+  }
+}
+
+/* ── a phone: each screen uses the screen, top to bottom ───────────────────────────────────────────────────── */
+@media (max-width: 819px) {
+  .rmhc-root .rc-st-h1 {
+    font-size: min(calc(var(--rc-h) * 0.13), 12.5vw);
+    line-height: 0.98;
+    letter-spacing: -0.03em;
+  }
+  .rmhc-root .rc-st-row {
+    flex: 1 1 0;
+    min-block-size: 0;
+    flex-direction: column;
+    gap: var(--rc-step);
+    inline-size: calc(100vw - 2 * var(--rc-pad));
+  }
+  .rmhc-root .rc-st-head {
+    inline-size: 100%;
+    font-size: min(calc(var(--rc-h) * 0.07), 10.6vw);
+    font-stretch: 100%;
+  }
+  .rmhc-root .rc-st-text {
+    flex-direction: column;
+    inline-size: 100%;
+    margin-block-start: auto;
+    gap: var(--rc-step);
+  }
+  .rmhc-root .rc-st-claim {
+    inline-size: 100%;
+  }
+  .rmhc-root .rc-st-commits {
+    inline-size: 100%;
+    padding-inline-start: 0;
+    padding-block-start: var(--rc-step);
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--rc-line);
+  }
+  .rmhc-root .rc-st-wrong {
+    inline-size: 100vw;
+  }
+  .rmhc-root .rc-st-wrongdl {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-block-size: 0;
+  }
+  .rmhc-root .rc-st-wrongdl dd {
+    margin-block-start: auto;
+    font-size: min(calc(var(--rc-h) * 0.075), 11.2vw);
+    line-height: 1.08;
+  }
+  .rmhc-root .rc-st-not-wrap {
+    flex: 1 1 0;
+    min-block-size: 0;
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    grid-auto-columns: calc(100vw - 2 * var(--rc-pad));
+    column-gap: calc(2 * var(--rc-pad));
+    row-gap: 0;
+    inline-size: auto;
+  }
+  .rmhc-root .rc-st-not-list {
+    display: contents;
+  }
+  .rmhc-root .rc-st-not-h {
+    inline-size: 100%;
+    padding-block-end: var(--rc-step);
+  }
+  .rmhc-root .rc-st-not {
+    inline-size: auto;
+    padding-inline: 0;
+    padding-block: var(--rc-step);
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--rc-line);
+    font-size: min(calc(var(--rc-h) * 0.04), 6.4vw);
+  }
+}
+
+/* A short screen: the table's rows and the bar give back some height, so neither panel has to scroll down. */
+@media (max-height: 31.25em) {
+  .rmhc-root .rc-st-table caption {
+    margin-block-end: 6px;
+  }
+  .rmhc-root .rc-st-table :is(th, td) {
+    padding-block: 1px;
+  }
+  .rmhc-root .rc-st-table tbody th,
+  .rmhc-root .rc-st-table tfoot th {
+    font-size: 0.875rem;
+  }
+  .rmhc-root .rc-st-table .rc-num {
+    font-size: 0.875rem;
+  }
+  .rmhc-root .rc-st-bar {
+    block-size: clamp(96px, calc(var(--rc-h) * 0.26), 140px);
+  }
+}
