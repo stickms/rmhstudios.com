@@ -8,9 +8,10 @@
 
 /**
  * `open` and `close` (Back); `yield` closes it for something else that opens over the page (Explore on `~`), and marks
- * nothing, as following a link does.
+ * nothing, as following a link does. `explore` is `~` over a post open over the world: the post closes first (its
+ * history entries stepped back off), then the world yields and Explore opens.
  */
-export type WorldRequest = 'open' | 'close' | 'yield';
+export type WorldRequest = 'open' | 'close' | 'yield' | 'explore';
 export const WORLD_EVENT = 'rmh:world';
 
 export function requestWorld(kind: WorldRequest = 'open'): void {
@@ -57,6 +58,14 @@ export function armableNow(doc: Document | undefined = docNow()): boolean {
 /** Whether the world is open now: `WorldOverlay` sets `data-world="open"` on `<html>` for as long as it is. */
 export function worldIsOpen(): boolean {
   return typeof document !== 'undefined' && document.documentElement.getAttribute('data-world') === 'open';
+}
+
+/** `<html data-world-post="open">` while a post is open over the world (components/world/WorldPost.tsx). */
+export const WORLD_POST_ATTR = 'data-world-post';
+
+/** Whether a post is open over the world now. */
+export function worldPostIsOpen(): boolean {
+  return typeof document !== 'undefined' && document.documentElement.getAttribute(WORLD_POST_ATTR) === 'open';
 }
 
 /** Call `onChange` whenever the world opens or closes; returns the unsubscribe (for `useSyncExternalStore`). */

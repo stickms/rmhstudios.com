@@ -50,6 +50,8 @@ interface FeedState {
   prependItem: (item: FeedItem) => void;
   updateItem: (id: string, updates: Partial<FeedItem>) => void;
   removeItem: (id: string) => void;
+  /** Remove every item `gone` names (a post deleted, an author blocked or muted, from a post open over the 3D world). */
+  removeWhere: (gone: (item: FeedItem) => boolean) => void;
   /** Replace an optimistic (temp-id) post with the authoritative server record. */
   reconcileItem: (tempId: string, real: FeedItem) => void;
   /** Route a streamed `rmhark.created` event into the feed or the pending pill. */
@@ -368,6 +370,13 @@ export const useFeedStore = create<FeedState>((set, get) => ({
       return {
         items: state.items.filter((item) => item.id !== id),
       };
+    });
+  },
+
+  removeWhere: (gone) => {
+    set((state) => {
+      const items = state.items.filter((item) => !gone(item));
+      return items.length === state.items.length ? state : { items };
     });
   },
 

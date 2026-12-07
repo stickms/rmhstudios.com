@@ -10,6 +10,8 @@ import { useResolvedUser, useSession } from '@/components/Providers';
 import { useFreshUser } from '@/stores/userDisplayStore';
 import { Link, useLocation, useNavigate, useParams } from '@tanstack/react-router';
 import { RelatedPosts } from './RelatedPosts';
+import type { PostRemoval } from './RMHarkOverflowMenu';
+import type { FeedItem } from '@/lib/feed-types';
 import { AdminModerateButton } from '@/components/moderation/moderation-ui';
 import { PostArticle } from './post-detail/PostArticle';
 import { PostArticleSkeleton, ReplyListSkeleton } from './post-detail/PostSkeleton';
@@ -27,6 +29,13 @@ interface PostDetailProps {
   postId: string;
   /** The author and the post's rough size, from the route loader: what the page draws while the body loads. */
   seed?: PostSeed | null;
+  /**
+   * The post left the reader's view from its menu (deleted, its author blocked or muted). The page goes home; a post
+   * open over the 3D world closes instead (components/world/WorldPost.tsx).
+   */
+  onRemove?: (why: PostRemoval, post: FeedItem) => void;
+  /** The post's own address, where the router's location is another page's (a post open over the 3D world). */
+  pathname?: string;
 }
 
 /**
@@ -119,10 +128,12 @@ export function PostRoutePending() {
   );
 }
 
-export function PostDetail({ postId, seed }: PostDetailProps) {
+export function PostDetail({ postId, seed, onRemove, pathname: ownPathname }: PostDetailProps) {
   const { t } = useTranslation('feed');
   const navigate = useNavigate();
-  const pathname = useLocation({ select: (l) => l.pathname });
+  const routerPathname = useLocation({ select: (l) => l.pathname });
+  // Sign-in from the reply field comes back here.
+  const pathname = ownPathname ?? routerPathname;
   const { post, setPost, comments, setComments, loading, loadingComments, notFound } =
     usePostData(postId);
   const { data: session } = useSession();
@@ -179,7 +190,7 @@ export function PostDetail({ postId, seed }: PostDetailProps) {
       translation={translation}
       setPost={setPost}
       syncToFeed={syncToFeed}
-      onRemove={() => navigate({ to: '/' })}
+      onRemove={(why) => (onRemove ? onRemove(why, p) : void navigate({ to: '/' }))}
     />
   );
 
