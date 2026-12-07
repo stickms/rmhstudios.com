@@ -5,14 +5,54 @@
     "width": 1280,
     "seed": 11,
     "steps": [
-      { "op": "crop", "x": 0.04, "y": 0.12, "w": 0.88, "h": 0.66 },
-      { "op": "resize", "width": 1280 },
-      { "op": "levels", "black": 30, "white": 235, "gamma": 0.9 },
-      { "op": "tritone", "shadow": "#050c08", "mid": "#2c6b45", "highlight": "#d4f5d9" },
-      { "op": "grain", "amount": 0.14, "size": 1.4, "seed": 11 },
-      { "op": "vignette", "strength": 0.55, "radius": 0.5, "softness": 0.7, "color": "#050c08" }
+      {
+        "op": "crop",
+        "x": 0.04,
+        "y": 0.12,
+        "w": 0.88,
+        "h": 0.66
+      },
+      {
+        "op": "resize",
+        "width": 1280
+      },
+      {
+        "op": "levels",
+        "black": 30,
+        "white": 235,
+        "gamma": 0.9
+      },
+      {
+        "op": "tritone",
+        "shadow": "#050c08",
+        "mid": "#2c6b45",
+        "highlight": "#d4f5d9"
+      },
+      {
+        "op": "grain",
+        "amount": 0.14,
+        "size": 1.4,
+        "seed": 11
+      },
+      {
+        "op": "vignette",
+        "strength": 0.55,
+        "radius": 0.5,
+        "softness": 0.7,
+        "color": "#050c08"
+      }
     ],
-    "outputs": [{ "path": "public/deeplink/instrument-bench", "widths": [960], "quality": { "webp": 72 } }]
+    "outputs": [
+      {
+        "path": "public/deeplink/instrument-bench",
+        "widths": [
+          960
+        ],
+        "quality": {
+          "webp": 72
+        }
+      }
+    ]
   },
   {
     "id": "deeplink-methods-board",
@@ -20,12 +60,637 @@
     "width": 1280,
     "seed": 5,
     "steps": [
-      { "op": "crop", "x": 0.52, "y": 0.0, "w": 0.48, "h": 0.6 },
-      { "op": "resize", "width": 1280 },
-      { "op": "levels", "black": 20, "white": 240, "gamma": 1.1 },
-      { "op": "tritone", "shadow": "#02100a", "mid": "#17503a", "highlight": "#e0a766" },
-      { "op": "grain", "amount": 0.1, "size": 1.2, "seed": 5 }
+      {
+        "op": "crop",
+        "x": 0.52,
+        "y": 0.0,
+        "w": 0.48,
+        "h": 0.6
+      },
+      {
+        "op": "resize",
+        "width": 1280
+      },
+      {
+        "op": "levels",
+        "black": 20,
+        "white": 240,
+        "gamma": 1.1
+      },
+      {
+        "op": "tritone",
+        "shadow": "#02100a",
+        "mid": "#17503a",
+        "highlight": "#e0a766"
+      },
+      {
+        "op": "grain",
+        "amount": 0.1,
+        "size": 1.2,
+        "seed": 5
+      }
     ],
-    "outputs": [{ "path": "public/deeplink/methods-board", "widths": [1100], "quality": { "webp": 45 } }]
+    "outputs": [
+      {
+        "path": "public/deeplink/methods-board",
+        "widths": [
+          1100
+        ],
+        "quality": {
+          "webp": 45
+        }
+      }
+    ]
+  },
+  {
+    "id": "deeplink-gilt-foil",
+    "source": "public/deeplink/foil-source.jpg",
+    "width": 400,
+    "seed": 7,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.382,
+        "y": 0.363,
+        "w": 0.118,
+        "h": 0.19
+      },
+      {
+        "op": "resize",
+        "width": 400
+      },
+      {
+        "op": "seamless",
+        "feather": 0.12
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 30,
+        "white": 235
+      },
+      {
+        "op": "grain",
+        "amount": 0.03,
+        "size": 1,
+        "seed": 7
+      },
+      {
+        "op": "duotone",
+        "shadow": "#b8913e",
+        "highlight": "#f6e3a1"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/deeplink/gilt-foil",
+        "widths": [
+          400
+        ],
+        "quality": {
+          "webp": 70
+        }
+      }
+    ]
+  },
+  {
+    "id": "deeplink-vellum-tooth",
+    "source": "public/deeplink/bedford-source.jpg",
+    "width": 512,
+    "seed": 3,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.52,
+        "y": 0.846,
+        "w": 0.0706,
+        "h": 0.102
+      },
+      {
+        "op": "resize",
+        "width": 512
+      },
+      {
+        "op": "seamless",
+        "feather": 0.12
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 150,
+        "white": 240
+      },
+      {
+        "op": "duotone",
+        "shadow": "#ebdfc0",
+        "highlight": "#f3ebd5"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/deeplink/vellum-tooth",
+        "widths": [
+          512
+        ],
+        "quality": {
+          "webp": 45
+        }
+      }
+    ]
+  },
+  {
+    "id": "deeplink-corner-bedford",
+    "source": "public/deeplink/bedford-source.jpg",
+    "width": 160,
+    "seed": 1,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.464,
+        "y": 0.7125,
+        "w": 0.0735,
+        "h": 0.106
+      },
+      {
+        "op": "resize",
+        "width": 160
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 40,
+        "white": 210
+      },
+      {
+        "op": "inkAlpha",
+        "low": 70,
+        "high": 170,
+        "fill": "#000000"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/deeplink/corner-bedford",
+        "widths": [
+          160
+        ],
+        "quality": {
+          "webp": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "deeplink-rosette-bedford",
+    "source": "public/deeplink/bedford-source.jpg",
+    "width": 192,
+    "seed": 1,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.4735,
+        "y": 0.512,
+        "w": 0.0475,
+        "h": 0.0687
+      },
+      {
+        "op": "resize",
+        "width": 192
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 40,
+        "white": 210
+      },
+      {
+        "op": "inkAlpha",
+        "low": 70,
+        "high": 170,
+        "fill": "#000000"
+      },
+      {
+        "op": "mask",
+        "shape": "circle",
+        "feather": 0
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/deeplink/rosette-bedford",
+        "widths": [
+          192
+        ],
+        "quality": {
+          "webp": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "deeplink-vine-geneva",
+    "source": "public/deeplink/geneva-source.jpg",
+    "width": 96,
+    "seed": 1,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.68,
+        "y": 0.05,
+        "w": 0.27,
+        "h": 0.9
+      },
+      {
+        "op": "resize",
+        "width": 96
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 90,
+        "white": 210
+      },
+      {
+        "op": "inkAlpha",
+        "low": 120,
+        "high": 170,
+        "fill": "#000000",
+        "invert": true
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/deeplink/vine-geneva",
+        "widths": [
+          96
+        ],
+        "quality": {
+          "webp": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "deeplink-astrolabe-zaman",
+    "source": "public/deeplink/zaman-source.jpg",
+    "width": 900,
+    "seed": 1,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.15,
+        "y": 0.11,
+        "w": 0.72,
+        "h": 0.7
+      },
+      {
+        "op": "resize",
+        "width": 900
+      },
+      {
+        "op": "cutout",
+        "holes": true,
+        "choke": 1.5,
+        "feather": 1,
+        "tolerance": 40,
+        "drift": 0.3
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 40,
+        "white": 200
+      },
+      {
+        "op": "inkAlpha",
+        "low": 115,
+        "high": 240,
+        "fill": "#000000"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/deeplink/astrolabe-zaman",
+        "widths": [
+          560,
+          900
+        ],
+        "quality": {
+          "webp": 70,
+          "alpha": 35
+        }
+      }
+    ]
+  },
+  {
+    "id": "deeplink-astrolabe-muzaffari",
+    "source": "public/deeplink/muzaffari-source.jpg",
+    "width": 900,
+    "seed": 1,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.17,
+        "y": 0.19,
+        "w": 0.66,
+        "h": 0.62
+      },
+      {
+        "op": "resize",
+        "width": 900
+      },
+      {
+        "op": "cutout",
+        "holes": true,
+        "choke": 1.5,
+        "feather": 1,
+        "tolerance": 40,
+        "drift": 0.3
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 40,
+        "white": 200
+      },
+      {
+        "op": "inkAlpha",
+        "low": 70,
+        "high": 170,
+        "fill": "#000000"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/deeplink/astrolabe-muzaffari",
+        "widths": [
+          560,
+          900
+        ],
+        "quality": {
+          "webp": 70,
+          "alpha": 35
+        }
+      }
+    ]
+  },
+  {
+    "id": "deeplink-chart-braheum",
+    "source": "public/deeplink/braheum-source.jpg",
+    "width": 1400,
+    "seed": 1,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.1625,
+        "y": 0.096,
+        "w": 0.675,
+        "h": 0.798
+      },
+      {
+        "op": "resize",
+        "width": 1400
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 30,
+        "white": 225
+      },
+      {
+        "op": "threshold",
+        "level": 150,
+        "ink": "#000000",
+        "paper": "#ffffff"
+      },
+      {
+        "op": "inkAlpha",
+        "low": 60,
+        "high": 200,
+        "fill": "#000000"
+      },
+      {
+        "op": "mask",
+        "shape": "path",
+        "d": "M 50 1.2 A 48.8 48.8 0 1 1 49.99 1.2 Z M 50 8.8 A 41.2 41.2 0 1 0 50.01 8.8 Z",
+        "viewBox": "0 0 100 100"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/deeplink/chart-braheum",
+        "widths": [
+          800,
+          1400
+        ],
+        "quality": {
+          "webp": 70
+        }
+      }
+    ]
+  },
+  {
+    "id": "deeplink-cajal-ammon",
+    "source": "public/deeplink/ammon-source.jpg",
+    "width": 864,
+    "seed": 1,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.17,
+        "y": 0.03,
+        "w": 0.62,
+        "h": 0.83
+      },
+      {
+        "op": "resize",
+        "width": 864
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 40,
+        "white": 205
+      },
+      {
+        "op": "duotone",
+        "shadow": "#2b1e10",
+        "highlight": "#f1e6c8"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/deeplink/cajal-ammon",
+        "widths": [
+          432,
+          864
+        ],
+        "quality": {
+          "webp": 70
+        }
+      }
+    ]
+  },
+  {
+    "id": "deeplink-dente-scholars",
+    "source": "public/deeplink/dente-source.jpg",
+    "width": 1120,
+    "seed": 1,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.02,
+        "y": 0.01,
+        "w": 0.96,
+        "h": 0.97
+      },
+      {
+        "op": "resize",
+        "width": 1120
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 30,
+        "white": 225
+      },
+      {
+        "op": "duotone",
+        "shadow": "#2b1e10",
+        "highlight": "#f1e6c8"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/deeplink/dente-scholars",
+        "widths": [
+          560,
+          1120
+        ],
+        "quality": {
+          "webp": 70
+        }
+      }
+    ]
+  },
+  {
+    "id": "deeplink-marble-curl",
+    "source": "public/deeplink/marble-source.jpg",
+    "width": 2560,
+    "seed": 1,
+    "steps": [
+      {
+        "op": "crop",
+        "aspect": "3:1",
+        "focus": [
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "op": "resize",
+        "width": 2560
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 140,
+        "white": 235
+      },
+      {
+        "op": "contrast",
+        "amount": 0.2
+      },
+      {
+        "op": "duotone",
+        "shadow": "#050b24",
+        "highlight": "#13235e"
+      },
+      {
+        "op": "blur",
+        "sigma": 0.6
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/deeplink/marble-curl",
+        "widths": [
+          1280,
+          2560
+        ],
+        "quality": {
+          "webp": 55
+        }
+      }
+    ]
+  },
+  {
+    "id": "deeplink-brass-plate",
+    "source": "public/deeplink/zaman-source.jpg",
+    "width": 256,
+    "seed": 1,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.41,
+        "y": 0.25,
+        "w": 0.162,
+        "h": 0.1215
+      },
+      {
+        "op": "resize",
+        "width": 256
+      },
+      {
+        "op": "seamless",
+        "feather": 0.12
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 60,
+        "white": 200
+      },
+      {
+        "op": "duotone",
+        "shadow": "#c9a04a",
+        "highlight": "#e9cf7d"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/deeplink/brass-plate",
+        "widths": [
+          256
+        ],
+        "quality": {
+          "webp": 60
+        }
+      }
+    ]
   }
 ]
