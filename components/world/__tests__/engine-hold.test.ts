@@ -48,7 +48,7 @@ function fakeCanvas() {
     height: H,
     clientWidth: W,
     clientHeight: H,
-    style: {},
+    style: { setProperty() {}, removeProperty() {} },
     getContext: () => fakeContext(),
     getBoundingClientRect: () => ({ left: 0, top: 0, right: W, bottom: H, width: W, height: H }),
   });
@@ -169,12 +169,12 @@ beforeEach(() => {
     devicePixelRatio: 1,
     setTimeout: (fn: () => void) => (idles.push(fn), 1),
     clearTimeout() {},
-  });
+  }) as unknown as EventTarget & Record<string, unknown>;
   doc = Object.assign(new EventTarget(), {
     hidden: false,
     documentElement: { dir: 'ltr' },
     createElement: () => fakeCanvas(),
-  });
+  }) as unknown as EventTarget & Record<string, unknown>;
   vi.stubGlobal('window', win);
   vi.stubGlobal('document', doc);
   vi.stubGlobal('matchMedia', () => ({ matches: false }));
@@ -220,7 +220,7 @@ async function openWorld(dropFirst?: (b: WorldBlock) => boolean) {
   const world = createWorld({
     canvas: canvas as unknown as HTMLCanvasElement,
     ink: fakeCanvas() as unknown as HTMLCanvasElement,
-    host: { style: { setProperty() {} }, contains: () => true } as unknown as HTMLElement,
+    host: Object.assign(fakeCanvas(), { contains: () => true }) as unknown as HTMLElement,
     page: page(),
     look: look(),
     renderer: fakeRenderer() as unknown as THREE.WebGLRenderer,
