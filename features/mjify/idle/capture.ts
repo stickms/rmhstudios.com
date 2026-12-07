@@ -41,6 +41,8 @@ import {
   GRID_PROBE_SIZES,
   laidOutInDevicePixels,
   layoutPx,
+  measuredPx,
+  nearSide,
   leadingWebFamilies,
   numberLineHeightUnits,
   localReferences,
@@ -120,6 +122,10 @@ interface GroupWalk {
   leads: Map<Element, number>;
   /** The boxes walked, parents first, with the font each sets its text in (see renderingMarks). */
   texts: { el: Element; parent: number; rendering: string; font: string }[];
+  /** Sizes to write on clones, as `width,height` with either left empty, by the element on the page (see measuredPx). */
+  sizes: Map<Element, string>;
+  /** The offsets to make `auto` on clones, by the element on the page (see nearSide). */
+  holds: Map<Element, string>;
 }
 
 const MARK = 'data-mjify-cap';
@@ -139,12 +145,30 @@ const LEAD = 'data-mjify-lead';
 const SNAP = 'data-mjify-snap';
 /** The `text-rendering` to give the clone (see renderingMarks). */
 const RENDER = 'data-mjify-render';
+/** The width and height the page laid the box out with, where the computed ones are too coarse (see measuredPx). */
+const SIZE = 'data-mjify-size';
+const LOGICAL_INSETS = ['inset-block-start', 'inset-block-end', 'inset-inline-start', 'inset-inline-end'];
+/** The offsets to leave to the layout, where the opposite one places the box more finely (see nearSide). */
+const HOLD = 'data-mjify-hold';
+/** Each pair of opposite offsets, with the margins beside them, the size between them and the borders they start at. */
+const HOLDS = [
+  ['top', 'bottom', 'margin-top', 'margin-bottom', 'height', 'border-top-width', 'border-bottom-width'],
+  ['left', 'right', 'margin-left', 'margin-right', 'width', 'border-left-width', 'border-right-width'],
+] as const;
 const MATHML = 'http://www.w3.org/1998/Math/MathML';
 const MATH_TABLE_PARTS = new Set(['math', 'mtable', 'mtr', 'mtd']);
 const pinValue = (v: number | undefined) => (v === undefined ? '' : String(Math.round(v * 1000) / 1000));
 
-/** The `@font-face` text the first capture of this page load produced; later captures skip the font scan. */
-let fontCss: string | null = null;
+/**
+ * The `@font-face` rules the captures of this page load have embedded, and the families they were looked up for.
+ * The library embeds only the families a capture's text names, so a later capture skips the stylesheet scan and
+ * the font downloads only while it names no family the earlier ones did not: a list scrolled to its first name in
+ * another font would otherwise be drawn in the fallback.
+ */
+let fontFaces: Set<string> | null = null;
+const fontFamiliesMet = new Set<string>();
+/** Passed where no rule is kept. The library skips its font step for good on `false`, before a clone can ask. */
+const NO_FONT_FACES = '/* no web font */';
 
 const intersects = (r: DOMRect, s: Square) =>
   r.right > s.left && r.left < s.left + s.size && r.bottom > s.top && r.top < s.top + s.size;
@@ -1221,7 +1245,6 @@ function originSnaps(): Map<Element, { x: number; y: number }> {
   return snaps;
 }
 
-const ROW_TAGS = new Set(['TR', 'THEAD', 'TBODY', 'TFOOT']);
 const ROW_DISPLAYS = new Set(['table-row', 'table-row-group', 'table-header-group', 'table-footer-group']);
 
 /**
@@ -1232,12 +1255,18 @@ const ROW_DISPLAYS = new Set(['table-row', 'table-row-group', 'table-header-grou
  */
 function sharesBorders(el: Element, style: CSSStyleDeclaration, square: Square): boolean {
   if (style.borderCollapse !== 'collapse' || !ROW_DISPLAYS.has(style.display)) return false;
-  const group = el.parentElement && ROW_TAGS.has(el.parentElement.tagName) ? el.parentElement : null;
-  const beside = [
-    el.previousElementSibling ?? group?.previousElementSibling,
-    el.nextElementSibling ?? group?.nextElementSibling,
-  ];
-  return beside.some((row) => row && ROW_TAGS.has(row.tagName) && intersects(row.getBoundingClientRect(), square));
+  type Step = 'previousElementSibling' | 'nextElementSibling';
+  // The box laid out next to one: a row that is not shown (a filtered one) shares nothing.
+  const shown = (from: Element, step: Step): Element | null => {
+    for (let at = from[step]; at; at = at[step]) if (getComputedStyle(at).display !== 'none') return at;
+    return null;
+  };
+  const group =
+    el.parentElement && ROW_DISPLAYS.has(getComputedStyle(el.parentElement).display) ? el.parentElement : null;
+  return (['previousElementSibling', 'nextElementSibling'] as const).some((step) => {
+    const row = shown(el, step) ?? (group && shown(group, step));
+    return !!row && ROW_DISPLAYS.has(getComputedStyle(row).display) && intersects(row.getBoundingClientRect(), square);
+  });
 }
 
 /**
@@ -1336,6 +1365,8 @@ function walkGroup(
     ink: { top: 0, right: 0, bottom: 0, left: 0 },
     leads: new Map(),
     texts: [],
+    sizes: new Map(),
+    holds: new Map(),
   };
   const placeOf = new Map<Element, number>();
   const noteText = (el: Element, style: CSSStyleDeclaration) => {
@@ -1351,6 +1382,47 @@ function walkGroup(
   const noteLead = (el: Element, style: CSSStyleDeclaration) => {
     const lead = lineHeightAsLaidOut(el, style, grid);
     if (lead !== null) walk.leads.set(el, lead);
+  };
+  // A long box's computed size is reported more coarsely than it is laid out, and each box after it would sit a step
+  // of the layout higher in the copy: enough to move an edge that lies near the middle of a pixel.
+  const noteSize = (el: Element, rect: DOMRect, style: CSSStyleDeclaration) => {
+    if ((rect.width < 1000 && rect.height < 1000) || !drawnAtLaidOutSize(style)) return;
+    const inner = style.boxSizing !== 'border-box';
+    const edges = (a: string, b: string, c: string, d: string) => (inner ? px(a) + px(b) + px(c) + px(d) : 0);
+    const across = edges(style.paddingLeft, style.paddingRight, style.borderLeftWidth, style.borderRightWidth);
+    const down = edges(style.paddingTop, style.paddingBottom, style.borderTopWidth, style.borderBottomWidth);
+    const width = measuredPx(style.width, rect.width - across, grid);
+    const height = measuredPx(style.height, rect.height - down, grid);
+    if (width || height) walk.sizes.set(el, `${width ?? ''},${height ?? ''}`);
+  };
+  // An offset of a thousand pixels is reported as coarsely as a size is. A box held from both sides is placed as well
+  // by the nearer one alone, which is reported finely: unless the page set both and the size, and ignores that one.
+  const noteHold = (el: Element, style: CSSStyleDeclaration) => {
+    if (style.position !== 'absolute') return;
+    let room: { box: DOMRect; style: CSSStyleDeclaration } | null | undefined;
+    const loose: string[] = [];
+    const sum = (of: CSSStyleDeclaration, ...props: string[]) =>
+      props.reduce((total, prop) => total + px(of.getPropertyValue(prop)), 0);
+    for (const [a, b, before, after, size, start, end] of HOLDS) {
+      const keep = nearSide(style.getPropertyValue(a), style.getPropertyValue(b), grid);
+      if (keep === null) continue;
+      if (room === undefined) {
+        // The box it is placed in: the nearest that is placed itself. A wrong guess fails the sum below. The group's
+        // own box is not placed in its picture, where its clone has the picture's size and not its own.
+        let within = el.parentElement;
+        while (within && within !== root && getComputedStyle(within).position === 'static') {
+          within = within.parentElement;
+        }
+        room =
+          within && within !== root ? { box: within.getBoundingClientRect(), style: getComputedStyle(within) } : null;
+      }
+      if (!room) break;
+      const inner = style.boxSizing !== 'border-box';
+      const own = inner ? sum(style, start, end, `padding-${a}`, `padding-${b}`) : 0;
+      const taken = sum(style, a, b, before, after, size) + own;
+      if (Math.abs(room.box[size] - sum(room.style, start, end) - taken) <= 0.06) loose.push(keep === 0 ? b : a);
+    }
+    if (loose.length) walk.holds.set(el, loose.join(' '));
   };
   noteLead(root, getComputedStyle(root));
   noteText(root, getComputedStyle(root));
@@ -1422,6 +1494,10 @@ function walkGroup(
       const autos = autoMargins(el);
       if (autos) walk.autos.set(el, autos);
       const rect = el.getBoundingClientRect();
+      if (!warped) {
+        noteSize(el, rect, style);
+        noteHold(el, style);
+      }
       note(flowChild(style, rect), el);
       const keep =
         whole ||
@@ -1623,6 +1699,8 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
       el.removeAttribute(SNAP);
       el.removeAttribute(LEAD);
       el.removeAttribute(RENDER);
+      el.removeAttribute(SIZE);
+      el.removeAttribute(HOLD);
     }
     marked.length = 0;
   };
@@ -1790,10 +1868,16 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
       }
       const inline = (el as HTMLElement).style as CSSStyleDeclaration | undefined;
       if (inline) {
-        for (const prop of ['width', 'height']) {
-          const exact = layoutPx(inline.getPropertyValue(prop), 64 * zoom);
+        const measured = el.getAttribute(SIZE)?.split(',');
+        if (measured) el.removeAttribute(SIZE);
+        (['width', 'height'] as const).forEach((prop, i) => {
+          // A style writes a number out to six digits, which is what a measured size has too many of; what stands
+          // in a `var()` is written out as it was given. Nothing in the copy sets the property named.
+          const exact = measured?.[i]
+            ? `var(--mjify-unset, ${measured[i]})`
+            : layoutPx(inline.getPropertyValue(prop), 64 * zoom);
           if (exact) inline.setProperty(prop, exact, inline.getPropertyPriority(prop));
-        }
+        });
         // A border is a whole number of device pixels, reported to six digits and cut down to whole pixels again when
         // read: four pixels on a screen with three to the CSS pixel come back as 1.33333px, which is three.
         if (zoom !== 1) {
@@ -1873,6 +1957,14 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
             .join(' '),
         );
       }
+      const hold = el.getAttribute(HOLD);
+      if (hold !== null) {
+        el.removeAttribute(HOLD);
+        const style = (el as HTMLElement).style;
+        for (const side of hold.split(' ')) style.setProperty(side, 'auto');
+        // As with the margins: the logical offsets come after the physical ones and would win.
+        for (const prop of LOGICAL_INSETS) style.removeProperty(prop);
+      }
       const pin = el.getAttribute(PIN);
       if (pin !== null) {
         el.removeAttribute(PIN);
@@ -1887,11 +1979,13 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
     };
 
     const faces = new Set<string>();
+    // The families this capture's clones name, for the captures after it.
+    const met = new Set<string>();
     // Whether the page draws with a face, by family, style, weight and range; measured once per capture.
     const inUse = new Map<string, boolean>();
     const faceKey = faceIdentity;
-    // The empty string means the page has no web fonts: false skips the library's stylesheet scan.
-    const fontOption = () => (fontCss === null ? undefined : fontCss ? { cssText: fontCss } : false);
+    // Undefined lets the library scan the stylesheets and download the fonts; a text makes it use that instead.
+    const fontOption = () => (fontFaces === null ? undefined : { cssText: [...fontFaces].join('\n') || NO_FONT_FACES });
 
     // `frame`: the size of the picture where it is not the group's own box (the page, a layer with room around it).
     const domImage = async (
@@ -1902,12 +1996,25 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
     ) => {
       const w = walks.get(group)!;
       const underOthers = isBase ? baseUnderAll : (layerUnder.get(layers.get(group)!) ?? new Set<Element>());
+      // Whether the library looks the fonts up for this clone, as it does until a capture has finished.
+      let scans = fontFaces === null;
       const context = await guard(
         createContext(group, {
           scale,
           timeout: CAPTURE_MEDIA_TIMEOUT_MS,
           fetchFn: fetchImage,
           onCloneEachNode,
+          // Runs once the clone is whole and before its fonts are embedded: a family no earlier capture named is
+          // not in the rules kept from them, so this clone's are looked up afresh.
+          onCloneNode: () => {
+            for (const name of context.fontFamilies.keys()) {
+              met.add(name);
+              if (scans || fontFamiliesMet.has(name)) continue;
+              scans = true;
+              // No text to use: the library scans.
+              context.font = {};
+            }
+          },
           includeStyleProperties: styleProperties(),
           font: fontOption(),
           filter: (node) => {
@@ -1946,7 +2053,7 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
             const style = svg.querySelector('style');
             const text = style?.textContent ?? '';
             const rules = fontFaceRules(text);
-            if (fontCss === null) for (const rule of rules) faces.add(rule.text);
+            if (scans) for (const rule of rules) faces.add(rule.text);
             // Only the faces the page draws with are embedded: one it gave up on would apply in the capture. It
             // stays as a face that cannot load, so text that asks for it falls back the way it does on the page.
             const unjudged = rules.filter((rule) => !inUse.has(faceKey(rule)));
@@ -2006,6 +2113,14 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
         }
         for (const [el, lead] of w.leads) {
           el.setAttribute(LEAD, String(lead));
+          marked.push(el);
+        }
+        for (const [el, size] of w.sizes) {
+          el.setAttribute(SIZE, size);
+          marked.push(el);
+        }
+        for (const [el, sides] of w.holds) {
+          el.setAttribute(HOLD, sides);
           marked.push(el);
         }
         if (findings && laidOutAt !== 1) {
@@ -2086,6 +2201,7 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
       // margin would run out through its top and join the clone's own: the clone is made to hold them too.
       const placed: Record<string, string> = { transform: 'none', translate: 'none', margin: '0' };
       if (l.fixed && own.display === 'block') placed.display = 'flow-root';
+      if (l.fixed && own.display === 'list-item') placed.display = 'flow-root list-item';
       const box = l.el.getBoundingClientRect();
       // A scaled layer keeps the plain picture of its box, stretched to where it is. So does an inline box, which
       // takes no margin above it and no size.
@@ -2153,7 +2269,9 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
       );
     }
     if (signal.aborted) return null;
-    if (fontCss === null) fontCss = [...faces].join('\n');
+    fontFaces ??= new Set();
+    for (const face of faces) fontFaces.add(face);
+    for (const name of met) fontFamiliesMet.add(name);
 
     // Step 12: compose.
     const out = document.createElement('canvas');

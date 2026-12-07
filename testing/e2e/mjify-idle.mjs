@@ -65,7 +65,11 @@
 //            differ around each part of a fixture: twelve boxes with a border of 1.5 px over a band, the second
 //            row of a table with collapsed borders whose first row is above the square, 192 lines of a numeric
 //            line height that each hold a mark, a fixed box at a fraction of a pixel with a transform that moves
-//            nothing and bands at fractions inside it, and the rule a fixed box above the square hangs into it
+//            nothing and bands at fractions inside it, the rule a fixed box above the square hangs into it, and
+//            the end of a box over 4000 px long, with a band held from its end, that lies on the middle of a
+//            device pixel and whose height six digits report a step of the layout short; and on
+//            /rmh-research/authors the held first frame of a second takeover, 2972 px down from the first,
+//            differs from the page by <= 1.0
 // unfocused  with document.hasFocus() false the takeover still appears; a blur event leaves it up; a focus event on
 //            the window returns the page with the return animation (not at once) within the wake limit
 // Exits 1 on the first failure.
@@ -101,8 +105,11 @@ const DENSE_DIFF = 1.0;
 // (the page takes the font up when it arrives in time, and the check then passes either way).
 const PHONE_DIFF = { '/adaptive-intelligence/simulations': 1.5, '/deeplink/co-scientist': 0.4 };
 // Pixels around one part of the fixture that differ by more than 48 / 255. Each fault moves an edge by a device
-// pixel or more and measured 1440 or over; the capture's own is 0.
+// pixel or more and measured 144 or over; the capture's own is 0.
 const PHONE_PIXELS = 100;
+// A second takeover of one page load, further down the page. Fonts embedded from the first capture's list alone
+// left the names here in a fallback font and measured 4.6; with its own fonts the capture measures 0.01.
+const PHONE_SECOND = { route: '/rmh-research/authors', scroll: 2972, diff: 1.0 };
 // The return runs for at least the 150 ms fade; a teardown removes the canvas in the same task.
 const RETURN_AT_LEAST_MS = 150;
 
@@ -352,13 +359,17 @@ async function firstLink(page, rect) {
   }, rect);
 }
 
-/** Runs before any page script: holds the takeover on its first frame (the capture at rest), hidden until asked. */
-function holdFirstFrame() {
+/**
+ * Runs before any page script: holds the takeover on its first frame (the capture at rest), hidden until asked.
+ * The first `skip` takeovers run as they are.
+ */
+function holdFirstFrame(skip = 0) {
   const isOverlay = (n) => n instanceof HTMLCanvasElement && /z-idle-takeover/.test(n.style.zIndex);
+  let seen = 0;
   new MutationObserver((records) => {
     for (const r of records) {
       for (const n of r.addedNodes) {
-        if (!isOverlay(n)) continue;
+        if (!isOverlay(n) || seen++ < skip) continue;
         n.style.transition = 'none';
         n.style.visibility = 'hidden';
         // No frame from here on: the sim never steps, so the canvas keeps what the capture drew.
@@ -1450,6 +1461,31 @@ try {
         await closeChecked(context, page, `phone ${route}`);
       }
 
+      {
+        // The second capture of a page load names fonts the first did not: the names of the authors, further down.
+        const { context, page } = await newPage(dense, phone);
+        await context.addInitScript(holdFirstFrame, 1);
+        await page.goto(BASE + PHONE_SECOND.route, { waitUntil: 'load' });
+        await hydrated(page);
+        await waitAppear(page, APPEAR_BY_MS);
+        await wake(page, () => page.mouse.move(3, 3));
+        await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), PHONE_SECOND.scroll);
+        await page.waitForFunction(() => window.__held, null, { timeout: APPEAR_BY_MS + 5000, polling: 50 });
+        const scrolled = await page.evaluate(() => window.scrollY);
+        const sq = await squareOf(page);
+        const before = await page.screenshot({ clip: sq });
+        await showHeld(page);
+        await sleep(200);
+        const held = await page.screenshot({ clip: sq });
+        save('phone-second-page.png', before);
+        save('phone-second-capture.png', held);
+        const diff = await meanDiff(before, held);
+        log(`phone      ${PHONE_SECOND.route}: the held first frame of a second takeover, ${scrolled} px down from the first, differs from the page by ${diff.toFixed(2)} / 255 (limit ${PHONE_SECOND.diff})`);
+        assert.equal(scrolled, PHONE_SECOND.scroll, `phone: ${PHONE_SECOND.route} scrolls to ${scrolled} px, not ${PHONE_SECOND.scroll}`);
+        assert.ok(diff <= PHONE_SECOND.diff, `phone: the held first frame of a second takeover on ${PHONE_SECOND.route} differs from the page by ${diff.toFixed(2)} / 255`);
+        await closeChecked(context, page, `phone ${PHONE_SECOND.route}`);
+      }
+
       const { context, page } = await newPage(dense, phone);
       await context.addInitScript(holdFirstFrame);
       await page.goto(BASE + ROUTE, { waitUntil: 'load' });
@@ -1475,13 +1511,26 @@ try {
             <tbody>${row('')}${row('<div style="height:14px;background:rgb(0,150,60)"></div>')}${row('')}</tbody>
           </table>
           <div id="__idle_phone_pin" style="position:fixed;left:290px;top:300.14px;width:80px;height:120px;transform:translate(0px,0px);background:rgb(225,225,225)">${band.repeat(6)}</div>
-          <div id="__idle_phone_hang" style="position:fixed;left:290px;top:180px;width:80px;height:40px;background:rgb(250,200,0)"></div>`;
+          <div id="__idle_phone_hang" style="position:fixed;left:290px;top:180px;width:80px;height:40px;background:rgb(250,200,0)"></div>
+          <div id="__idle_phone_long" style="position:absolute;left:264px;top:0;width:24px;height:4290px;box-sizing:border-box;border-bottom:3px solid rgb(120,0,160)">
+            <div style="position:absolute;left:0;bottom:12px;width:100%;height:6px;background:rgb(0,160,160)"></div>
+          </div>`;
         host.prepend(box);
         // The lines' last 150 px are in the square, and the table's first row is above it.
         const root = document.documentElement;
         const size = Math.min(root.clientWidth, root.clientHeight);
         const squareTop = Math.floor((root.clientHeight - size) / 2);
-        window.scrollTo({ top: box.getBoundingClientRect().top + window.scrollY + K - 150 - squareTop, behavior: 'instant' });
+        window.scrollTo({ top: Math.round(box.getBoundingClientRect().top + window.scrollY + K - 150 - squareTop), behavior: 'instant' });
+        // The long box ends on the middle of a device pixel, which the page rounds up, and is as long as six digits
+        // report a step short: 192 steps to the CSS pixel and 64 to the device pixel, and a report of two decimals.
+        const long = document.getElementById('__idle_phone_long');
+        const top = Math.round(long.getBoundingClientRect().top * 192);
+        for (let steps = 4290 * 192; steps < 4320 * 192; steps++) {
+          if ((((top + steps) % 64) + 64) % 64 !== 32) continue;
+          if (Math.floor((Math.round((steps / 192) * 100) / 100) * 192 + 1e-9) >= steps) continue;
+          long.style.height = `${(steps + 0.25) / 192}px`;
+          break;
+        }
       });
       await page.waitForFunction(() => window.__held, null, { timeout: APPEAR_BY_MS + 5000, polling: 50 });
       const sq = await squareOf(page);
@@ -1500,7 +1549,10 @@ try {
             pin: rect(part('pin')),
             // The rule hangs 12 px under its box.
             hang: { ...hang, bottom: hang.bottom + 30 },
+            // The end of the long box, with its band.
+            long: { ...rect(part('long')), top: rect(part('long')).bottom - 30 },
           },
+          long: { reported: getComputedStyle(part('long')).height, height: part('long').getBoundingClientRect().height },
           border: getComputedStyle(part('borders').firstElementChild).borderTopWidth,
           firstRow: rect(part('table').rows[0]),
           secondRow: rect(part('table').rows[1]),
@@ -1514,6 +1566,16 @@ try {
         `phone: the table's first row ends at ${laid.firstRow.bottom} px and its second at ${laid.secondRow.bottom} px; the square starts at ${sq.y} px`,
       );
       assert.ok(Math.abs(laid.pinTop * 3 - Math.round(laid.pinTop * 3)) > 0.2, `phone: the fixture's pinned box is at ${laid.pinTop} px, on a whole device pixel`);
+      assert.ok(Math.abs(laid.rects.lines.bottom - (sq.y + 150)) <= 1, `phone: the fixture's lines end at ${laid.rects.lines.bottom} px, not 150 px into the square at ${sq.y} px`);
+      assert.ok(
+        Math.floor(Number.parseFloat(laid.long.reported) * 192 + 1e-9) < Math.round(laid.long.height * 192),
+        `phone: the long box is ${laid.long.height} px long and reported as ${laid.long.reported}, which is no shorter`,
+      );
+      assert.equal(
+        ((Math.round(laid.rects.long.bottom * 192) % 64) + 64) % 64,
+        32,
+        `phone: the long box ends at ${laid.rects.long.bottom} px, off the middle of a device pixel`,
+      );
       const before = await page.screenshot({ clip: sq });
       await showHeld(page);
       await sleep(200);
@@ -1531,7 +1593,7 @@ try {
       const marks = await page.evaluate(
         () =>
           document.querySelectorAll(
-            '[data-mjify-cap], [data-mjify-pin], [data-mjify-render], [data-mjify-lead], [data-mjify-part], [data-mjify-family], mjify-probe',
+            '[data-mjify-cap], [data-mjify-pin], [data-mjify-render], [data-mjify-lead], [data-mjify-part], [data-mjify-family], [data-mjify-size], [data-mjify-hold], mjify-probe',
           ).length,
       );
       log(

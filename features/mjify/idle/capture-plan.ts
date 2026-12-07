@@ -505,6 +505,42 @@ export function layoutPx(value: string, grid = 64): string | null {
   return up < (step + 1) / grid ? `${up}px` : null;
 }
 
+/** How many of the steps a computed length in px is reported in make a pixel: six digits' worth. Null for no length. */
+function reportedIn(value: string): number | null {
+  if (!value.endsWith('px')) return null;
+  const n = Math.abs(Number.parseFloat(value));
+  if (!Number.isFinite(n)) return null;
+  return 10 ** Math.min(6, 5 - Math.floor(Math.log10(Math.max(n, 1))));
+}
+
+/**
+ * Of the two offsets that hold a box from opposite sides, the one to keep (0 or 1) where the other is too long for
+ * its six digits to carry the layout grid and it is not; null where neither or both are, or either is not a length.
+ */
+export function nearSide(a: string, b: string, grid = 64): 0 | 1 | null {
+  const [fineA, fineB] = [reportedIn(a), reportedIn(b)];
+  if (fineA === null || fineB === null || fineA > grid === fineB > grid) return null;
+  return fineA > grid ? 0 : 1;
+}
+
+/**
+ * A computed size in px as the page laid it out, where the six digits the browser reports cannot tell: from a
+ * thousand pixels up on a dense screen, and from ten thousand up on any, sizes a layout step apart are reported as
+ * one, and the copy would be laid out a step short. `measured` is the size the box has on the page. Null when the
+ * report already reads back as that size, when six digits can carry the grid (see layoutPx), or when the measure is
+ * not of the reported size (a box drawn scaled).
+ */
+export function measuredPx(reported: string, measured: number, grid = 64): string | null {
+  const unit = reportedIn(reported);
+  if (unit === null || unit > grid || !Number.isFinite(measured)) return null;
+  const n = Number.parseFloat(reported);
+  const step = Math.round(measured * grid);
+  if (Math.abs(measured * grid - step) > 0.25 || Math.abs(step / grid - n) > 0.5 / unit + 1e-9) return null;
+  if (Math.floor(n * grid + 1e-9) === step) return null;
+  // A quarter of a step in: the browser holds the size in single precision before it cuts it down to a step.
+  return `${((step + 0.25) / grid).toFixed(5)}px`;
+}
+
 /**
  * The height of a line whose `line-height` is the number `n`, in layout units of which `grid` make a CSS pixel:
  * the font size rounded to a unit, times the number, cut down to a unit. The browser multiplies in single

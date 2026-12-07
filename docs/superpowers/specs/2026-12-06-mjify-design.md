@@ -410,7 +410,9 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
    and keeps its room. A row (or a group of rows) of a table with collapsed borders that is out of the square
    beside one that is not is not emptied but descended into, so that its cells are emptied one by one
    (`sharesBorders`): the two rows share a border, half of which lies in each, and a row without cells gives its
-   half up, which raised what the first row in the square holds by half the border's width.
+   half up, which raised what the first row in the square holds by half the border's width. The row beside it is
+   the nearest one that is shown, in the next group of rows where its own has no other, and a row is any box laid
+   out as one, whatever its tag.
    More than `CAPTURE_MAX_NODES` (1500) elements to clone, summed over every group, gives up. Pruning is what makes this
    affordable: cost is about 0.7 ms per cloned element. Two things keep the clone where the page is (measured on the
    live site on 2026-12-06: without them the capture sat 2 px off on every scrolled site page and 6 to 14 px off on
@@ -482,7 +484,8 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
    `opacity: 0 !important`. A root gets the same through the `style` option. Margin pins travel the same way, as
    `data-mjify-pin="<margin-top>,<margin-bottom>"` (either may be empty), and so do auto margins
    (`data-mjify-auto="<sides>"`) and the boxes drawn as pictures (`data-mjify-plane="<part and size>"`, read once the
-   SVG is built).
+   SVG is built), a size measured on the page (`data-mjify-size="<width>,<height>"`, either may be empty) and the
+   offsets to leave to the layout (`data-mjify-hold="<sides>"`).
 7. **Canvases**. `redrawCanvasNow(canvas)` (`lib/render/canvas-redraw.ts`) runs right before a canvas is read: before
    the `drawImage` of a plate or a canvas layer, and inside `filter` for an in-flow canvas (the library reads it
    synchronously after `filter` returns). A WebGL canvas without a preserved buffer registers its redraw there
@@ -504,7 +507,19 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
      comes back a step narrower: a wrapping flex row that fit exactly (two buttons of 274.141 and 317.344 px and an
      18 px gap in 609.484 px) wrapped in the clone. `onCloneEachNode` raises such a size to the smallest six-digit
      value at or above the laid-out one (`layoutPx`; the step is 1/64 px divided by the zoom the copy is laid out at,
-     below). A border, an outline and a column rule are whole device pixels thick and are cut down to whole
+     below). From a thousand pixels up six digits are coarser than the step of a dense screen (two decimals against
+     1/192 px at three device pixels to the CSS pixel), and from ten thousand up coarser than the plain step: no
+     six-digit value reads back as the size, the box came out a step short and everything after it a step higher.
+     A step moves an edge that lies on the middle of a device pixel: the foot of RMH Datacenter's contact frame,
+     1129.401 px long, and its corner ornaments were a device pixel off. The walk measures such a box on the page
+     (`measuredPx`, from its rectangle, where nothing scales it) and marks it, and the clone is given the measured
+     size inside a `var()` of a name nothing sets: a style writes a plain number out to six digits again, and what
+     stands in a `var()` as it was given. An absolutely placed box whose offset from one side is that long and from
+     the opposite side is not (`nearSide`) is held from the nearer side alone: the far offset becomes `auto`, and
+     the logical offsets, which follow the physical ones in the copied style and would win, are removed. That is
+     done only where the two offsets, the margins and the size add up to the box it is placed in, so that an
+     offset the page ignores is never the one kept, and not where that box is the group's own, whose clone has
+     its picture's size. A border, an outline and a column rule are whole device pixels thick and are cut down to whole
      pixels again when read: four device pixels on a screen with three to the CSS pixel are reported as
      `1.33333px`, which is three, so twelve bordered rows came out 4 px shorter. Their widths are raised the same
      way, with a whole device pixel as the step, where the copy is laid out at a zoom. A clone laid out as a table
@@ -617,9 +632,15 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
     (`CAPTURE_PROXY_CACHE_MAX`), so the next capture of the same page has them at once; the proxy's responses are also
     cacheable for 30 days. Same-origin, `data:` and `blob:` URLs are left to the library.
 11. **Fonts**: the first capture of a page load lets the library embed the page's web fonts and keeps the `@font-face`
-    text it produced (read from the SVG in `onCreateForeignObjectSvg`); later captures pass it back as `font.cssText`,
-    which skips the stylesheet scan and the font downloads. A page load whose first capture found no web font passes
-    `font: false` afterwards. The library embeds a font only where a text node uses it, but a font with no text of its
+    rules it produced (`fontFaces`, read from the SVG in `onCreateForeignObjectSvg`) with the families its clones
+    named (`fontFamiliesMet`); later captures pass the rules back as `font.cssText`, which skips the stylesheet scan
+    and the font downloads. The library embeds only the families a capture's clones name, so a capture further down
+    the page can name one the kept rules lack: the authors' names on RMH Research, 2972 px below a first capture,
+    were drawn in a fallback font (4.6 / 255). `onCloneNode` runs once a group is cloned and before its fonts are
+    embedded; where the clones name a family no capture has met, it clears the passed text for that group, the
+    library scans again and its rules join the kept ones. A page load whose captures found no web font passes a
+    comment as the text (the library reads `font: false` before it clones, where it could not be taken back).
+    The library embeds a font only where a text node uses it, but a font with no text of its
     own in the square still sets the height of the lines its boxes lay out (an icon button on a line by itself came out
     1 px shorter in the fallback font), so `onCloneEachNode` also registers the `font-family` of every clone that has
     children in the library's family list (`fontFamilyNames`).
@@ -658,7 +679,7 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
     fraction of a pixel (RMH Research's hall of years sat at 0.109 px, and three of its lines were a device pixel
     off). A fixed box also keeps the margins of what it holds inside itself, which its clone, no longer fixed,
     would let out through its top to join the margin that carries the fraction: the clone of a fixed block is a
-    `flow-root`. Every picture is a whole number of capture pixels on a
+    `flow-root` (of a fixed list item, a `flow-root list-item`). Every picture is a whole number of capture pixels on a
     side (`wholePictureSide`: the library cuts a side down, and a measured side of 1525.6 px at a ratio of 1.25 read
     a hair under 1907 pixels, came out 1906 and was stretched back, which moved the text at its far end by a pixel),
     and the square's corner is rounded to a capture pixel once, for the base, the layers, the plates and the fills
@@ -804,8 +825,11 @@ wall-clock assertions), so solver quality and timing live in a product test and 
    `/adaptive-intelligence/simulations` scrolled 2900 px and 0.4 on `/deeplink/co-scientist` scrolled 5870 px, and
    no more than 100 pixels differ around each part of a fixture: boxes with a 1.5 px border, a table with collapsed
    borders whose first row is above the square, 192 lines of a numeric line height, a fixed box at a fraction of a
-   pixel under a transform that moves nothing, and the rule a fixed box above the square hangs into it. Each of
-   those faults, put back, moves 1440 pixels or more).
+   pixel under a transform that moves nothing, the rule a fixed box above the square hangs into it, and the end
+   of a box over 4000 px long, with a band held from that end, that lies on the middle of a device pixel. Each of
+   those faults, put back, moves 144 pixels or more; and the held first frame of a second takeover on
+   `/rmh-research/authors`, 2972 px down from the first, differs from the page by at most 1.0, where fonts kept
+   from the first capture alone gave 4.6).
 
 Existing gates touched: `raf-loop-allowlist` (one entry: `features/mjify/engine/sim-runner.ts`; no other file of
 the feature may contain the word outside a comment), `catalog-contract` snapshot, `feature-manifests`,

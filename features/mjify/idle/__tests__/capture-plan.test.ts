@@ -17,6 +17,8 @@ import {
   GRID_PROBE_SIZES,
   laidOutInDevicePixels,
   layoutPx,
+  measuredPx,
+  nearSide,
   localReferences,
   marginPins,
   movedBy,
@@ -502,6 +504,65 @@ describe('layoutPx', () => {
     expect(layoutPx('15.1953px')).toBeNull();
     expect(layoutPx('10.3984px', 128)).toBe('10.3985px');
     expect(layoutPx('389.516px', 128)).toBeNull();
+  });
+});
+
+describe('measuredPx', () => {
+  it('gives the size the page laid out where six digits report it a step short', () => {
+    // 216845/192 = 1129.40104 is reported as 1129.4px, which reads back as 216844/192.
+    const exact = measuredPx('1129.4px', 216845 / 192, 192);
+    expect(exact).toBe('1129.40234px');
+    expect(Math.floor(Number.parseFloat(exact!) * 192)).toBe(216845);
+    // Past ten thousand pixels a report has one decimal, and the plain grid is finer than that too.
+    const long = measuredPx('12345.7px', 790123 / 64);
+    expect(Math.floor(Number.parseFloat(long!) * 64)).toBe(790123);
+  });
+  it('lowers a size whose report was rounded up past a step', () => {
+    // 790115/64 = 12345.547 is reported as 12345.5px, which reads back as 790112/64.
+    const exact = measuredPx('12345.5px', 790115 / 64);
+    expect(Math.floor(Number.parseFloat(exact!) * 64)).toBe(790115);
+    // 790110/64 = 12345.469 is reported as 12345.5px too.
+    expect(Math.floor(Number.parseFloat(measuredPx('12345.5px', 790110 / 64)!) * 64)).toBe(790110);
+  });
+  it('leaves a report that reads back as the size laid out', () => {
+    expect(measuredPx('1130px', 1130, 192)).toBeNull();
+    // 216844/192 = 1129.39583 is reported as 1129.4px as well, and reads back as itself.
+    expect(measuredPx('1129.4px', 216844 / 192, 192)).toBeNull();
+  });
+  it('leaves a size that six digits can carry', () => {
+    expect(measuredPx('609.484px', 39007 / 64)).toBeNull();
+    expect(measuredPx('1234.67px', 79019 / 64)).toBeNull();
+    expect(measuredPx('999.995px', 191999 / 192, 192)).toBeNull();
+  });
+  it('leaves a measure that is not of the reported size', () => {
+    // A box drawn at 90% of its size, and one whose measure counts a scrollbar.
+    expect(measuredPx('1129.4px', 1016.46, 192)).toBeNull();
+    expect(measuredPx('1129.4px', 1144.4, 192)).toBeNull();
+    expect(measuredPx('1129.4px', Number.NaN, 192)).toBeNull();
+  });
+  it('leaves anything that is not a px length', () => {
+    expect(measuredPx('auto', 1129.4, 192)).toBeNull();
+    expect(measuredPx('100%', 1129.4, 192)).toBeNull();
+  });
+});
+
+describe('nearSide', () => {
+  it('keeps the offset that six digits report finely', () => {
+    expect(nearSide('1084.4px', '-1px', 192)).toBe(1);
+    expect(nearSide('-1px', '1084.4px', 192)).toBe(0);
+    expect(nearSide('12000px', '40.5px')).toBe(1);
+    expect(nearSide('-1084.4px', '2213.8px', 64)).toBeNull();
+  });
+  it('is null where both or neither are reported finely', () => {
+    expect(nearSide('40px', '700.25px', 192)).toBeNull();
+    expect(nearSide('1084.4px', '2213.8px', 192)).toBeNull();
+    // On the plain grid a thousand pixels still have digits to spare.
+    expect(nearSide('1084.4px', '-1px')).toBeNull();
+  });
+  it('is null where either is not a length', () => {
+    expect(nearSide('auto', '1084.4px', 192)).toBeNull();
+    expect(nearSide('1084.4px', 'auto', 192)).toBeNull();
+    expect(nearSide('1084.4px', '10%', 192)).toBeNull();
   });
 });
 
