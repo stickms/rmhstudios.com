@@ -74,6 +74,17 @@ import { join, posix } from 'node:path';
  *                                       stops it off-screen on top of that, and
  *                                       the effect cancels the pending frame on
  *                                       unmount.
+ *   - components/rmhfashion/site/useBeam.ts and CollectionsPage.tsx — RMH Fashion's index spotlight and plan
+ *                                       scrub. Neither is a loop: each coalesces scroll/pointer events into one
+ *                                       frame (`if (!raf) raf = requestAnimationFrame(...)`), so nothing runs
+ *                                       between events, and the effect cancels the pending frame on unmount.
+ *                                       Neither attaches under reduced motion.
+ *   - components/rmhfashion/site/LookbookPage.tsx and StudioPage.tsx — RMH Fashion's loupe and the studio's
+ *                                       dimension lines. Neither is a loop: the loupe reads the plate under the
+ *                                       pointer once per frame while the pointer moves (cancelling the pending
+ *                                       frame first, and on unmount), and the studio coalesces scroll and resize
+ *                                       into one measure of the stage's rectangle (`if (!raf) raf = ...`),
+ *                                       cancelled on unmount. Nothing runs between events.
  *   - components/rmhfashion/FashionStage.tsx — RMH Fashion's figure turntable.
  *                                       The same construction as the car stage
  *                                       above and idle-at-rest for the same
@@ -275,6 +286,10 @@ const ALLOW = new Set<string>([
   // and then it stops; it never runs off screen or in a hidden tab, never starts under reduced motion, on low-end
   // devices or without WebGL (a still shows instead), and unmount cancels the frame and releases the context.
   'components/rebar-rutabaga/Panorama.tsx',
+  'components/rmhfashion/site/useBeam.ts',
+  'components/rmhfashion/site/CollectionsPage.tsx',
+  'components/rmhfashion/site/LookbookPage.tsx',
+  'components/rmhfashion/site/StudioPage.tsx',
   // `components/rmh-capital/shared.tsx` came OUT on 2026-08-12: its rAF was the
   // deferred `querySelectorAll` inside `useReveal(key)`, and the reveal is now a
   // scroll-driven CSS animation with no JS at all.

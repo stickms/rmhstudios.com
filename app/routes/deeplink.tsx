@@ -29,12 +29,12 @@ export const Route = createFileRoute('/deeplink')({
   ),
   // A failed load or an unknown address stays inside the microsite.
   errorComponent: ({ error, reset }) => (
-    <DeeplinkLayout>
+    <DeeplinkLayout status>
       <DeeplinkErrorPage error={error} reset={reset} />
     </DeeplinkLayout>
   ),
   notFoundComponent: () => (
-    <DeeplinkLayout>
+    <DeeplinkLayout status>
       <DeeplinkNotFoundPage />
     </DeeplinkLayout>
   ),

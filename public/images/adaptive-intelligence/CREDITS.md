@@ -14,6 +14,11 @@ taken and what was changed. Shelf rules: `docs/design-sources.md`.
 | Piazzolla (variable, weight, upright and italic) | `@fontsource-variable/piazzolla` 5.3.1 | OFL-1.1 | `/adaptive-intelligence` |
 | Teko (variable, weight) | `@fontsource-variable/teko` 5.3.1 | OFL-1.1 | `/adaptive-intelligence/models` |
 | Funnel Display (variable, weight) | `@fontsource-variable/funnel-display` 5.3.1 | OFL-1.1 | `/adaptive-intelligence/models/$model` |
+| Sorts Mill Goudy (400, upright and italic, Latin only) | `@fontsource/sorts-mill-goudy` 5.3.1 | OFL-1.1 | `/adaptive-intelligence/simulations` |
+| PT Mono (400, Latin only) | `@fontsource/pt-mono` 5.3.1 | OFL-1.1 | `/adaptive-intelligence/simulations/$simulation` |
+| Overpass Mono (variable, weight, Latin only) | `@fontsource-variable/overpass-mono` 5.3.1 | OFL-1.1 | `/adaptive-intelligence/emulator` |
+| Radley (400, upright and italic, Latin only) | `@fontsource/radley` 5.3.1 | OFL-1.1 | `/adaptive-intelligence/ledger` |
+| Syncopate (400 and 700, Latin only) | `@fontsource/syncopate` 5.3.1 | Apache-2.0 (the licence text is beside the files) | `/adaptive-intelligence/compute` |
 | IBM Plex Mono 400 | `@fontsource/ibm-plex-mono` (already vendored) | OFL-1.1 | the site's chrome and data text |
 
 ## Drawn in code (own work)
