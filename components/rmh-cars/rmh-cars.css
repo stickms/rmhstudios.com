@@ -261,6 +261,8 @@
   display: inline-flex;
   align-items: center;
   min-block-size: 44px;
+  min-inline-size: 44px;
+  justify-content: center;
   color: var(--chrome-ink);
   text-decoration: underline;
   text-decoration-color: transparent;
