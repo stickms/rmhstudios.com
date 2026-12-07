@@ -23,9 +23,8 @@ export const Route = createFileRoute('/elections/')({
     }
   },
   head: ({ matches }) => {
-    const lite = matches.find((m) => m.routeId === '/elections')?.loaderData as
-      | { title: string; headline: string | null; cycle: { kind: string; year: number; date: string } }
-      | undefined;
+    const lite = matches.find((m) => (m.routeId as string) === '/elections')?.loaderData as
+      { title: string; headline: string | null; cycle: { kind: string; year: number; date: string } } | undefined;
     return {
       meta: buildMeta({
         title: `${lite?.title ?? 'Elections'}: Live Results | RMH Elections`,

@@ -226,8 +226,8 @@ function relax(
 }
 
 /** Keep a node's picture (13 units of half-width on the wide map, about 30 on the phone's) off the map's edge. */
-const WIDE_MARGIN = 32;
-const TALL_MARGIN = 56;
+export const WIDE_MARGIN = 32;
+export const TALL_MARGIN = 56;
 
 /** The hubs' names in English, in characters, to size the box each name covers (`nameBox`). */
 const NAME_CHARS: Record<HubId, number> = {

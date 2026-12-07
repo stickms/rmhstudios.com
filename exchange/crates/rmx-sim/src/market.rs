@@ -10,6 +10,7 @@ use rmx_core::{
     AccountId, Cents, Depth, Engine, Event, FeeSchedule, NewOrder, OrderId, Price, Qty, Reject,
     Seq, Side, SymbolId, Ts, Venue,
 };
+use serde::{Deserialize, Serialize};
 
 use crate::agents::background::{
     mid, Momentum, Retail, ValueTrader, SMALL_CASH, SMALL_INVENTORY_USD,
@@ -74,7 +75,7 @@ pub struct FirmStats {
     pub markout_5s_bp: f64,
 }
 
-#[derive(Default)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 struct Book {
     start_qty: Vec<Qty>,
     pos: Vec<Qty>,
@@ -90,6 +91,16 @@ struct Book {
     start_equity: f64,
     day_start_equity: f64,
     day_start_vs_hold: f64,
+}
+
+/// The firm accounting a restart must not lose (the server snapshots it): every firm's books, all traded
+/// notional and the public marks, all season-to-date. The agents themselves restart fresh.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct FirmAccounts {
+    books: Vec<Book>,
+    total_volume: f64,
+    marks: Vec<f64>,
+    day_end: Ts,
 }
 
 struct PendingMarkout {
@@ -335,6 +346,37 @@ impl Market {
             .collect()
     }
 
+    /// The season's firm accounting, for [`Market::restore_accounts`] after a restart.
+    pub fn accounts(&self) -> FirmAccounts {
+        FirmAccounts {
+            books: self.books.clone(),
+            total_volume: self.total_volume,
+            marks: self.marks.clone(),
+            day_end: self.day_end,
+        }
+    }
+
+    /// Puts back the accounting [`Market::accounts`] saved (same season), then books `replayed`: the engine
+    /// events recovery re-ran after it was saved. If a trading day ended since, today starts from now.
+    /// Returns false (and changes nothing) when `a` does not fit this market's firms and instruments.
+    pub fn restore_accounts(&mut self, a: FirmAccounts, replayed: &[(Seq, Event)]) -> bool {
+        let n = INSTRUMENTS.len();
+        let fits = |b: &Book| b.start_qty.len() == n && b.pos.len() == n && b.avg_cost.len() == n;
+        if a.books.len() != self.books.len() || a.marks.len() != n || !a.books.iter().all(fits) {
+            return false;
+        }
+        self.books = a.books;
+        self.total_volume = a.total_volume;
+        self.marks = a.marks;
+        // shortcut: markouts still pending at the save are dropped (they only feed the firms' toxicity
+        // estimate and the unpublished 5 s markout); persist the queue if that ever gets published.
+        self.account(replayed);
+        if a.day_end <= self.ts {
+            self.start_day();
+        }
+        true
+    }
+
     pub fn firm_stats(&self) -> Vec<FirmStats> {
         self.firms
             .iter()
@@ -445,7 +487,8 @@ impl Market {
                         self.sim.mean_jump(i, item.symbols.len(), item.up)
                     };
                 self.headlines.push((i, e));
-                self.retail.on_headline(&mut self.rng, n, i, item.up, item.minor);
+                self.retail
+                    .on_headline(&mut self.rng, n, i, item.up, item.minor);
             }
         }
         self.news.extend(out.news);
@@ -505,7 +548,15 @@ impl Market {
     /// Drains engine events: firm accounting, markouts, fees, last trades.
     fn pump(&mut self) {
         let events = self.engine.drain_events();
-        for (_, e) in &events {
+        self.account(&events);
+        if self.record_events {
+            self.events.extend(events);
+        }
+    }
+
+    /// Books trades: firm accounting, markouts, fees, last trades.
+    fn account(&mut self, events: &[(Seq, Event)]) {
+        for (_, e) in events {
             let Event::Trade {
                 symbol,
                 price,
@@ -562,9 +613,6 @@ impl Market {
                 });
             }
         }
-        if self.record_events {
-            self.events.extend(events);
-        }
     }
 
     fn settle_markouts(&mut self) {
@@ -615,16 +663,23 @@ impl Market {
             .next_change(SymbolId((INSTRUMENTS.len() - 1) as u16));
         let marks: Vec<f64> = self.marks.iter().map(|m| m / 100.0).collect();
         self.retail.top_up(&mut self.engine, &marks);
+        self.start_day();
+        for f in &mut self.firms {
+            if f.status == FirmStatus::DailyLimited {
+                f.status = FirmStatus::Active;
+            }
+        }
+        self.pump();
+    }
+
+    /// Today's P&L and loss limit count from the firms' equity now.
+    fn start_day(&mut self) {
         for k in 0..self.firms.len() {
             let (equity, hold) = self.equity_and_hold(k);
             let b = &mut self.books[k];
             b.day_start_equity = equity;
             b.day_start_vs_hold = equity - hold;
-            if self.firms[k].status == FirmStatus::DailyLimited {
-                self.firms[k].status = FirmStatus::Active;
-            }
         }
-        self.pump();
     }
 }
 
@@ -824,6 +879,86 @@ mod tests {
             improved >= 3,
             "firms improved on only {improved} of 20 names"
         );
+    }
+
+    /// Member market buys on the first `n` instruments: trades against the firms.
+    fn member_buys(m: &mut Market, n: usize) {
+        let member: AccountId = 9_000_001;
+        m.engine.open_account(member, 1_000_000_000, false);
+        for sym in 0..n {
+            let o = NewOrder {
+                account: member,
+                symbol: SymbolId(sym as u16),
+                side: Side::Buy,
+                ty: rmx_core::OrderType::Market,
+                qty: 1,
+                tif: rmx_core::TimeInForce::Ioc,
+                post_only: false,
+                client_order_id: None,
+            };
+            let ts = m.ts;
+            let _ = m.submit(o, ts);
+        }
+    }
+
+    /// A restart: the saved accounting (through a JSON round trip, as the server snapshots it) plus the
+    /// trades replayed after the save give the same firm stats as the market that never stopped.
+    #[test]
+    fn restored_accounts_plus_replayed_trades_match_an_uninterrupted_run() {
+        let mut live = Market::new(9, OPEN);
+        live.set_record_events(true);
+        live.advance(20 * 60_000);
+        let _ = live.drain_events();
+        let saved = serde_json::to_string(&live.accounts()).unwrap();
+        // After the save only the journal sees these.
+        member_buys(&mut live, 12);
+        let replayed = live.drain_events();
+        assert!(
+            replayed
+                .iter()
+                .any(|(_, e)| matches!(e, Event::Trade { .. })),
+            "the tail trades"
+        );
+        let want = live.firm_stats();
+
+        let mut back = Market::resume(9, OPEN, live.ts);
+        std::mem::swap(&mut back.engine, &mut live.engine);
+        let fresh = back.firm_stats();
+        assert_ne!(
+            fresh.iter().map(|f| f.pnl).collect::<Vec<_>>(),
+            want.iter().map(|f| f.pnl).collect::<Vec<_>>(),
+            "without the saved books the season P&L restarts"
+        );
+        assert!(back.restore_accounts(serde_json::from_str(&saved).unwrap(), &replayed));
+        let got = back.firm_stats();
+        assert_eq!(got, want);
+        assert!(got.iter().all(|f| f.volume > 0), "{got:?}");
+        assert!(got.iter().any(|f| f.avg_spread_bp > 0.0));
+    }
+
+    #[test]
+    fn saved_accounts_from_another_market_shape_are_refused() {
+        let mut m = Market::new(9, OPEN);
+        let mut a = m.accounts();
+        a.marks.pop();
+        assert!(!m.restore_accounts(a, &[]));
+        let mut a = m.accounts();
+        a.books.pop();
+        assert!(!m.restore_accounts(a, &[]));
+    }
+
+    #[test]
+    fn a_restore_after_the_day_ended_starts_today_from_now() {
+        let mut live = Market::new(9, OPEN);
+        live.advance(10 * 60_000);
+        let saved = live.accounts();
+        // Restart after the day's end: today's P&L counts from the restart.
+        let later = saved.day_end + 60_000;
+        let mut back = Market::resume(9, OPEN, later);
+        std::mem::swap(&mut back.engine, &mut live.engine);
+        assert!(back.restore_accounts(saved, &[]));
+        assert!(back.firm_stats().iter().all(|f| f.day_pnl == 0));
+        assert!(back.firm_stats().iter().any(|f| f.pnl != 0));
     }
 
     #[test]

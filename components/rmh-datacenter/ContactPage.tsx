@@ -13,6 +13,7 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { AgenticBuild } from '@/components/venture-fx';
 import { Divider, Frame, Ledger, LedgerRow, PageHero, SectionHead } from './shared';
 import { Rise } from './motion/Rise';
 
@@ -72,6 +73,11 @@ export default function ContactPage({ initialIntent }: { initialIntent?: string 
   const { t } = useTranslation('c-rmh-datacenter');
   const [intent, setIntent] = useState<Intent>(intentFrom(initialIntent));
   const [sent, setSent] = useState(false);
+  const desks = {
+    capacity: t('con-desk-sales', { defaultValue: 'Capacity' }),
+    noc: t('con-desk-noc', { defaultValue: 'NOC (24/7)' }),
+    peering: t('con-desk-peering', { defaultValue: 'Peering' }),
+  };
 
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -168,88 +174,101 @@ export default function ContactPage({ initialIntent }: { initialIntent?: string 
               </div>
             </Frame>
           ) : null}
-          <Frame className="dc-form-frame">
-            <SectionHead
-              kicker={t('con-form-kicker', { defaultValue: 'Capacity request' })}
-              heading={t('con-form-heading', { defaultValue: 'Tell us the shape of the load' })}
-            />
-            <form className="dc-form" onSubmit={onSubmit}>
-              <label className="dc-field" htmlFor="dc-name">
-                <span className="dc-kicker">{t('con-f-name', { defaultValue: 'Name' })}</span>
-                <input id="dc-name" className="dc-input" name="name" type="text" autoComplete="name" required />
-              </label>
-              <label className="dc-field" htmlFor="dc-org">
-                <span className="dc-kicker">{t('con-f-org', { defaultValue: 'Organisation' })}</span>
-                <input
-                  id="dc-org"
-                  className="dc-input"
-                  name="organisation"
-                  type="text"
-                  autoComplete="organization"
-                  required
+          {/* The three desks' cursors fly in and assemble the request form piece by piece; focus that reaches an
+              unbuilt field finishes the build at once, and without motion the form is simply there. */}
+          <AgenticBuild
+            className="dc-build"
+            agents={[
+              { name: desks.capacity, color: '#d4af5a', ink: '#0c0a0f' },
+              { name: desks.noc, color: '#3f72d6', ink: '#f0e7d4' },
+              { name: desks.peering, color: '#c93a51', ink: '#f0e7d4' },
+            ]}
+          >
+            <Frame className="dc-form-frame">
+              <div data-fx-build={desks.capacity}>
+                <SectionHead
+                  kicker={t('con-form-kicker', { defaultValue: 'Capacity request' })}
+                  heading={t('con-form-heading', { defaultValue: 'Tell us the shape of the load' })}
                 />
-              </label>
-              <label className="dc-field" htmlFor="dc-email">
-                <span className="dc-kicker">{t('con-f-email', { defaultValue: 'Work email' })}</span>
-                <input id="dc-email" className="dc-input" name="email" type="email" autoComplete="email" required />
-              </label>
-              <label className="dc-field" htmlFor="dc-intent">
-                <span className="dc-kicker">{t('con-f-intent', { defaultValue: 'Desk' })}</span>
-                <select
-                  id="dc-intent"
-                  className="dc-input"
-                  name="intent"
-                  value={intent}
-                  onChange={(e) => setIntent(intentFrom(e.target.value))}
-                >
-                  {INTENTS.map((i) => (
-                    <option key={i} value={i}>
-                      {i}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="dc-field" htmlFor="dc-power">
-                <span className="dc-kicker">{t('con-f-power', { defaultValue: 'Power envelope' })}</span>
-                <input id="dc-power" className="dc-input dc-mono" name="power" type="text" placeholder="240 kW → 1 MW" />
-              </label>
-              <label className="dc-field" htmlFor="dc-region">
-                <span className="dc-kicker">{t('con-f-region', { defaultValue: 'Regions of interest' })}</span>
-                <input
-                  id="dc-region"
-                  className="dc-input dc-mono"
-                  name="region"
-                  type="text"
-                  placeholder="us-east + eu-west"
-                />
-              </label>
-              <label className="dc-field dc-field-wide" htmlFor="dc-detail">
-                <span className="dc-kicker">{t('con-f-detail', { defaultValue: 'What are you running?' })}</span>
-                <textarea
-                  id="dc-detail"
-                  className="dc-input"
-                  name="detail"
-                  rows={5}
-                  required
-                  placeholder={t('con-f-detail-ph', {
-                    defaultValue:
-                      'Workload, cabinet count, density per cabinet, compliance obligations, and when you need the floor.',
-                  })}
-                />
-              </label>
-              <div className="dc-field-wide dc-actions">
-                <button type="submit" className="dc-cta dc-cta-gilt">
-                  {t('con-submit', { defaultValue: 'Compose request' })}
-                </button>
-                <p className="dc-note">
-                  {t('con-form-note', {
-                    defaultValue:
-                      'Opens your own mail client with the request written out. Nothing is submitted to a server from this page.',
-                  })}
-                </p>
               </div>
-            </form>
-          </Frame>
+              <form className="dc-form" onSubmit={onSubmit}>
+                <label data-fx-build="" className="dc-field" htmlFor="dc-name">
+                  <span className="dc-kicker">{t('con-f-name', { defaultValue: 'Name' })}</span>
+                  <input id="dc-name" className="dc-input" name="name" type="text" autoComplete="name" required />
+                </label>
+                <label data-fx-build="" className="dc-field" htmlFor="dc-org">
+                  <span className="dc-kicker">{t('con-f-org', { defaultValue: 'Organisation' })}</span>
+                  <input
+                    id="dc-org"
+                    className="dc-input"
+                    name="organisation"
+                    type="text"
+                    autoComplete="organization"
+                    required
+                  />
+                </label>
+                <label data-fx-build="" className="dc-field" htmlFor="dc-email">
+                  <span className="dc-kicker">{t('con-f-email', { defaultValue: 'Work email' })}</span>
+                  <input id="dc-email" className="dc-input" name="email" type="email" autoComplete="email" required />
+                </label>
+                <label data-fx-build="" className="dc-field" htmlFor="dc-intent">
+                  <span className="dc-kicker">{t('con-f-intent', { defaultValue: 'Desk' })}</span>
+                  <select
+                    id="dc-intent"
+                    className="dc-input"
+                    name="intent"
+                    value={intent}
+                    onChange={(e) => setIntent(intentFrom(e.target.value))}
+                  >
+                    {INTENTS.map((i) => (
+                      <option key={i} value={i}>
+                        {i}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label data-fx-build="" className="dc-field" htmlFor="dc-power">
+                  <span className="dc-kicker">{t('con-f-power', { defaultValue: 'Power envelope' })}</span>
+                  <input id="dc-power" className="dc-input dc-mono" name="power" type="text" placeholder="240 kW → 1 MW" />
+                </label>
+                <label data-fx-build="" className="dc-field" htmlFor="dc-region">
+                  <span className="dc-kicker">{t('con-f-region', { defaultValue: 'Regions of interest' })}</span>
+                  <input
+                    id="dc-region"
+                    className="dc-input dc-mono"
+                    name="region"
+                    type="text"
+                    placeholder="us-east + eu-west"
+                  />
+                </label>
+                <label data-fx-build={desks.noc} className="dc-field dc-field-wide" htmlFor="dc-detail">
+                  <span className="dc-kicker">{t('con-f-detail', { defaultValue: 'What are you running?' })}</span>
+                  <textarea
+                    id="dc-detail"
+                    className="dc-input"
+                    name="detail"
+                    rows={5}
+                    required
+                    placeholder={t('con-f-detail-ph', {
+                      defaultValue:
+                        'Workload, cabinet count, density per cabinet, compliance obligations, and when you need the floor.',
+                    })}
+                  />
+                </label>
+                <div data-fx-build={desks.capacity} className="dc-field-wide dc-actions">
+                  <button type="submit" className="dc-cta dc-cta-gilt">
+                    {t('con-submit', { defaultValue: 'Compose request' })}
+                  </button>
+                  <p className="dc-note">
+                    {t('con-form-note', {
+                      defaultValue:
+                        'Opens your own mail client with the request written out. Nothing is submitted to a server from this page.',
+                    })}
+                  </p>
+                </div>
+              </form>
+            </Frame>
+          </AgenticBuild>
         </div>
       </section>
 
