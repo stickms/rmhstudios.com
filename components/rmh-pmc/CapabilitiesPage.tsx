@@ -8,6 +8,8 @@ import { useTranslation } from 'react-i18next';
 import { ClosingBand, Cta, PmcLink, PageHero } from './shared';
 import { useUmbrellas } from './capabilities';
 import { Rise } from './motion/Rise';
+import { HoverPreview } from './motion/HoverPreview';
+import { MEDIA } from './media';
 
 export function CapabilitiesPage() {
   const { t } = useTranslation('c-rmh-pmc');
@@ -16,10 +18,10 @@ export function CapabilitiesPage() {
     <>
       <PageHero
         media="pg-capabilities"
-        title={t('capabilities-title', { defaultValue: 'Five umbrellas. One command.' })}
-        line={t('capabilities-line', {
+        title={t('capabilities-title-v2', { defaultValue: 'Five umbrellas. Zero apologies.' })}
+        line={t('capabilities-line-v2', {
           defaultValue:
-            'Everything we do sits under one of five names. Choose the one that describes your problem. We will bring the others.',
+            'Everything we do sits under one of five names. Pick the one that matches your problem. Lethality comes with all of them.',
         })}
       />
       {umbrellas.map((u) => (
@@ -36,7 +38,9 @@ export function CapabilitiesPage() {
           <ul className="roster-list">
             {u.capabilities.map((c) => (
               <li key={c.id}>
-                <PmcLink to={`/rmh-pmc/capabilities/${u.id}`} hash={c.id} className="roster-row">
+                <PmcLink to={`/rmh-pmc/capabilities/${u.id}`} hash={c.id} className="roster-row"
+                  data-preview={MEDIA[c.media].poster}
+                >
                   <span className="t-heading roster-name">{c.name}</span>
                   <span className="t-body roster-line">{c.line}</span>
                 </PmcLink>
@@ -45,9 +49,10 @@ export function CapabilitiesPage() {
           </ul>
         </section>
       ))}
-      <ClosingBand line={t('capabilities-close', { defaultValue: 'Name the problem. We bring the rest.' })}>
+      <ClosingBand line={t('capabilities-close-v2', { defaultValue: 'Name the problem. We bring the warriors.' })}>
         <Cta to="/rmh-pmc/contact">{t('request-briefing', { defaultValue: 'Request a briefing' })}</Cta>
       </ClosingBand>
+      <HoverPreview />
     </>
   );
 }
