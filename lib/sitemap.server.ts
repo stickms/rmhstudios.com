@@ -18,7 +18,10 @@
 import { researchSitemapRoutes } from '@/lib/rmh-research/sitemap';
 import { pmcSitemapRoutes } from '@/lib/rmh-pmc/sitemap';
 import { deeplinkSitemapRoutes } from '@/lib/deeplink/sitemap';
+import { carsSitemapRoutes } from '@/lib/rmh-cars/sitemap';
+import { capitalSitemapRoutes } from '@/lib/rmh-capital/sitemap';
 import { datacenterSitemapRoutes } from '@/lib/datacenter/sitemap';
+import { electionsSitemapRoutes } from '@/lib/elections/sitemap';
 import { prisma } from '@/lib/prisma.server';
 import { discoverableCommunityWhere } from '@/lib/communities/discovery';
 import { publishedLogWhere } from '@/lib/blog/publication';
@@ -171,9 +174,9 @@ export const SITEMAP_SECTIONS: Record<SitemapSectionName, Section> = {
   /** Static routes plus everything derived from the game/app catalogs. */
   pages: {
     cap: 10_000,
-    count: () => Promise.resolve(STATIC_ROUTES.length + catalogRoutes().length + researchSitemapRoutes().length + pmcSitemapRoutes().length + datacenterSitemapRoutes().length + deeplinkSitemapRoutes().length),
+    count: () => Promise.resolve(STATIC_ROUTES.length + catalogRoutes().length + researchSitemapRoutes().length + pmcSitemapRoutes().length + carsSitemapRoutes().length + datacenterSitemapRoutes().length + capitalSitemapRoutes().length + electionsSitemapRoutes().length + deeplinkSitemapRoutes().length),
     page: (skip, take) =>
-      Promise.resolve([...STATIC_ROUTES, ...catalogRoutes(), ...researchSitemapRoutes(), ...pmcSitemapRoutes(), ...datacenterSitemapRoutes(), ...deeplinkSitemapRoutes()].slice(skip, skip + take)),
+      Promise.resolve([...STATIC_ROUTES, ...catalogRoutes(), ...researchSitemapRoutes(), ...pmcSitemapRoutes(), ...carsSitemapRoutes(), ...datacenterSitemapRoutes(), ...capitalSitemapRoutes(), ...electionsSitemapRoutes(), ...deeplinkSitemapRoutes()].slice(skip, skip + take)),
   },
 
   /** Long-form: blog, news, library documents and albums, game guides, public communities' wiki pages. */

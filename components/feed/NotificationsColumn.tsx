@@ -417,9 +417,9 @@ export function NotificationsColumn({
         return '/store?tab=membership';
       case 'ride':
       case 'ride_message':
-        return '/rideshare/ride';
+        return '/rmh-cars/ride';
       case 'ride_request':
-        return '/rideshare/drive';
+        return '/rmh-cars/drive';
       case 'ladder_job':
         return n.entityId ? `/rmhladder/jobs/${n.entityId}` : '/rmhladder/jobs';
       case 'moderation':

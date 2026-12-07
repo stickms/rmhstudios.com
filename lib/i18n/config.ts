@@ -122,6 +122,7 @@ export const NAMESPACES = [
   "c-rebar-rutabaga",
   "c-rideshare",
   "c-rmh-capital",
+  "c-rmh-cars",
   "c-rmh-datacenter",
   "c-rmh-pmc",
   "c-rmh-research",

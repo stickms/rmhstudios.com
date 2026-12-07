@@ -31,7 +31,7 @@ const FEATURE_DIRS = [
   'altair', 'balatro', 'baccarat', 'blackjack', 'csgo-game', 'cursed-logic', 'deeplink', 'dream-rift', 'dunesday',
   'gabriels-horn', 'hearthworks', 'holdem', 'house-always-wins', 'kaikai-debt', 'kowloon-knockout',
   'laundry-sort', 'lights-out', 'lockdown', 'marathon', 'neon-driftway', 'nightrail', 'plinko',
-  'rebar-rutabaga', 'rideshare', 'rmh-capital', 'rmh-datacenter', 'rmh-pmc', 'rmh-research', 'rmhbox',
+  'rebar-rutabaga', 'rideshare', 'rmh-capital', 'rmh-cars', 'rmh-datacenter', 'rmh-pmc', 'rmh-research', 'rmhbox',
   'rmhcalculator', 'rmhcode', 'rmhfashion', 'rmhladder', 'rmhmusic', 'rmhstudy', 'rmhtube', 'rmhtype',
   'rmhvibe', 'roulette', 'signal-forge', 'slice-it', 'sohumtracker', 'sp-game', 'speedrun', 'synapse-storm',
   'temple-of-joy', 'tf2-game', 'tf2-hud', 'vega', 'velum2099', 'versecraft', 'void-breaker',

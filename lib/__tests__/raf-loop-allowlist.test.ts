@@ -265,11 +265,12 @@ const ALLOW = new Set<string>([
   'features/nightrail/ui/NightrailGame.tsx',
   'components/rideshare/cars/LiquidCarStage.tsx',
   'components/rmhfashion/FashionStage.tsx',
-  'components/rmh-capital/ContactPage.tsx',
   // `components/rmh-capital/shared.tsx` came OUT on 2026-08-12: its rAF was the
   // deferred `querySelectorAll` inside `useReveal(key)`, and the reveal is now a
   // scroll-driven CSS animation with no JS at all.
   // See docs/archive/2026/performance-audit-2026-08-12.md §1.4.
+  // `components/rmh-capital/ContactPage.tsx` came OUT on 2026-12-06 with the
+  // Palazzo rewrite: the form moves focus to its status line with no frame wait.
   // `rmh-pmc/shared.tsx` and `rmh-pmc/mercury-renderer.ts` came OUT on 2026-12-05
   // with the Anduril-style rewrite (Decrypt and the liquid mercury are gone).
   // IDLE-WHEN-UNSEEN, not idle-at-rest: the RMH PMC award pass (2026-12-05) runs three WebGL moments (thermal
@@ -310,8 +311,10 @@ const ALLOW = new Set<string>([
   // Explore's web (components/explore/web): IDLE-AT-REST. First sight, a resize, a change of DPR, the pointer moving
   // over the panel and a pointer or focus change in the hero schedule the loop, and so does a scroll event while the
   // sections' canvas is registered (a wide window with motion on, not iOS); a frame redraws only when the size, DPR,
-  // layout, camera or lit hubs changed, and the loop stops 150 ms after the last event. Unregistering the last canvas
-  // cancels the frame and drops the scroll listener.
+  // layout, camera or lit hubs changed, and the loop stops 150 ms after the last event. Dragging a node of the hero
+  // with the mouse (where motion is on) also keeps the loop running while the drag's spring simulation is awake; the
+  // loop ends when the simulation sleeps, back at the layout. Unregistering the last canvas cancels the frame, ends any
+  // drag and drops the scroll listener.
   'components/explore/web/stage.ts',
   // The page in 3D (docs/world.md): a game's loop. It runs only while the world is open and the tab is visible, and
   // `dispose()` (the overlay's unmount) cancels the frame.
