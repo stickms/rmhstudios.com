@@ -294,6 +294,12 @@ const ALLOW = new Set<string>([
   // liquid reveal once its trail fades when drift is off), until pointer input wakes it. Unmount cancels the frame,
   // disposes every GPU resource and calls forceContextLoss().
   'components/venture-fx/webgl/mount.ts',
+  // components/deeplink (2026-12-07, RMH Deeplink chunk 1). HeroRaster: the index's synthetic spike raster scrolls by
+  // itself for a bounded travel (TRAVEL_S) and stops when it is off screen, the tab is hidden, or motion is reduced (one
+  // painted frame); pointer input wakes a short redraw. Cost stated in the design record. GlossaryPage: one rAF per
+  // scroll/IntersectionObserver batch to update the running head, never self-rescheduling.
+  'components/deeplink/HeroRaster.tsx',
+  'components/deeplink/pages/GlossaryPage.tsx',
   'components/rmhcalculator/ScientificCalculator.tsx',
   'components/rmhcoins/PlinkoGame.tsx',
   'components/site/LanguageSwitcher.tsx',
