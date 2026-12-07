@@ -209,6 +209,7 @@
   "caps.key-in": "what the module reads",
   "caps.key-led": "a readout computed here, from a fixed seed",
   "caps.key-out": "what it hands on",
+  "caps.key-scroll": "six modules: scroll sideways, drag, or use the arrow keys",
   "caps.label": "Six instruments in one cabinet",
   "caps.lede": "Each capability is a piece of the research loop with a method, an evaluation and stated limits. None of them touches a person directly: they work on designs, simulations, datasets and drafts.",
   "caps.list-label": "The cabinet",

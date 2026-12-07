@@ -74,6 +74,8 @@
 @media (min-width: 900px) { .cb-foot { grid-template-columns: 1fr auto; align-items: center; } }
 .cb-key { display: flex; flex-wrap: wrap; gap: 4px 24px; font-family: var(--cb-mono); font-size: 12px; color: var(--pg-mute); }
 .cb-key b { color: var(--pg-ink); font-weight: 500; }
+.cb-key-scroll { color: var(--pg-ink); }
+@media (max-width: 759px) { .cb-key-scroll { display: none; } }
 .cb-onward { display: flex; flex-wrap: wrap; gap: 0 24px; }
 .cb-more { display: inline-flex; align-items: center; min-block-size: 44px; font-style: italic; font-size: 18px; text-underline-offset: 5px; text-decoration-color: var(--pg-accent); text-decoration-thickness: 2px; }
 

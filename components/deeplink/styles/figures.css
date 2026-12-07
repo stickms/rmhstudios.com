@@ -26,7 +26,7 @@
 .dl-root .dl-ref { stroke-width: 1.5; stroke-dasharray: 6 4; fill: none; }
 .dl-root .dl-direct { font-family: var(--dl-serif); font-size: 14px; fill: var(--pg-ink); paint-order: stroke; stroke: var(--pg-bg); stroke-width: 4px; stroke-linejoin: round; }
 .dl-root .dl-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 15px; }
-.dl-root .dl-legend li { display: inline-flex; align-items: center; gap: 8px; }
+.dl-root .dl-legend li { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .dl-root .dl-table-wrap { overflow-x: auto; }
 .dl-root .dl-table { inline-size: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums lining-nums; }
 .dl-root .dl-table caption { text-align: start; font-family: var(--dl-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; padding-block-end: 8px; color: var(--pg-mute); }

@@ -171,6 +171,9 @@ export function CapabilitiesPage({ readouts }: { readouts: RackReadouts }) {
           <li>
             <b>●</b> {t('caps.key-led', { defaultValue: 'a readout computed here, from a fixed seed' })}
           </li>
+          <li className="cb-key-scroll">
+            <b aria-hidden="true">⟷</b> {t('caps.key-scroll', { defaultValue: 'six modules: scroll sideways, drag, or use the arrow keys' })}
+          </li>
         </ul>
         <p className="cb-onward">
           <DlLink to="/deeplink/co-scientist" className="cb-more">

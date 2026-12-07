@@ -61,7 +61,8 @@
 .at-disc { display: grid; place-items: center; inline-size: 26px; block-size: 26px; border-radius: 50%; corner-shape: round; background: var(--pg-accent); color: #fff; font: 700 14px/1 var(--pg-display); font-variant-numeric: lining-nums; box-shadow: 0 0 0 2px var(--pg-bg); transition: scale 160ms ease; }
 .at-sounding[data-on] .at-disc, .at-pin:hover .at-disc { scale: 1.2; }
 .at-pin:focus-visible { outline: 2px solid var(--pg-ink); outline-offset: 0; }
-.at-name { position: absolute; white-space: nowrap; font-style: italic; font-size: clamp(14px, 1.5vw, 19px); line-height: 1; color: var(--pg-ink); text-shadow: 0 0 3px var(--pg-bg), 0 0 3px var(--pg-bg), 0 0 6px var(--pg-bg), 0 0 6px var(--pg-bg); pointer-events: none; }
+/* A chart's place name sits in a small paper cartouche so it never reads into the engraving's own lettering. */
+.at-name { position: absolute; white-space: nowrap; font-style: italic; font-size: clamp(14px, 1.5vw, 19px); line-height: 1; padding: 3px 6px 4px; color: var(--pg-ink); background: color-mix(in oklab, var(--pg-bg) 92%, transparent); box-shadow: 0 0 0 1px color-mix(in oklab, var(--pg-ink) 22%, transparent); pointer-events: none; }
 .at-deep { font-style: normal; font-family: var(--dl-mono); font-size: 0.62em; letter-spacing: 0.04em; text-transform: uppercase; }
 .at-sounding[data-side='end'] .at-name { inset-inline-start: calc(50% + 17px); inset-block-start: 50%; translate: 0 -50%; }
 .at-sounding[data-side='start'] .at-name { inset-inline-end: calc(50% + 17px); inset-block-start: 50%; translate: 0 -50%; }
