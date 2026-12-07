@@ -149,17 +149,25 @@
 @source not "../components/replays/SaveReplayButton.tsx";
 @source not "../components/replays/ReplayBoard.tsx";
 @source not "../components/rmh-capital";
+@source not "../components/rmh-cars";
 @source not "../components/rmh-datacenter";
 @source not "../components/rmh-pmc";
+@source not "../components/deeplink";
 /* The venture microsites' effects kit: rendered only by those full-screen sites, never by a site-tier page. */
 @source not "../components/venture-fx";
+@source not "../components/rmhfashion";
+@source not "../lib/fashion";
+@source not "../lib/loft";
 @source not "../components/rmh-research";
+@source not "../lib/rmh-cars";
 @source not "../lib/datacenter";
 @source not "../lib/rmh-capital";
 @source not "../lib/rmh-pmc";
+@source not "../lib/deeplink";
 @source not "../lib/rmh-research";
 /* Its one consumer is RMH Research's Psychology section since /psychology moved there. */
 @source not "../lib/psychology";
+@source not "../components/rideshare";
 @source not "../components/rmhbox";
 @source not "../components/rmhcalculator";
 @source not "../components/rmhcode";
@@ -336,6 +344,7 @@
 @source not "./routes/altair";
 @source not "./routes/black-lives-matter.tsx";
 @source not "./routes/elections.tsx";
+@source not "./routes/elections";
 @source not "./routes/daily.tsx";
 @source not "./routes/daily";
 @source not "./routes/design.tsx";
@@ -356,10 +365,16 @@
 @source not "./routes/replays.$id.tsx";
 @source not "./routes/rmh-capital.tsx";
 @source not "./routes/rmh-capital";
+@source not "./routes/rmh-cars.tsx";
+@source not "./routes/rmh-cars";
 @source not "./routes/rmh-datacenter.tsx";
 @source not "./routes/rmh-datacenter";
 @source not "./routes/rmh-pmc.tsx";
 @source not "./routes/rmh-pmc";
+@source not "./routes/deeplink.tsx";
+@source not "./routes/deeplink";
+@source not "./routes/rmh-fashion.tsx";
+@source not "./routes/rmh-fashion";
 @source not "./routes/rmh-research.tsx";
 @source not "./routes/rmh-research";
 @source not "./routes/rmh-research_.reports.optimization.tsx";
@@ -377,7 +392,8 @@
 @source not "./routes/rmhtube";
 @source not "./routes/rmhtype.tsx";
 @source not "./routes/rmhtype";
-@source not "./routes/services.rebar-rutabaga.tsx";
+@source not "./routes/rebar-rutabaga.tsx";
+@source not "./routes/rebar-rutabaga";
 @source not "./routes/signal-forge.tsx";
 @source not "./routes/slice-it.tsx";
 @source not "./routes/slice-it";

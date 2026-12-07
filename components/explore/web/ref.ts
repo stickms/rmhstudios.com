@@ -2,8 +2,9 @@
  * Explore's web canvas (`ExploreIndex`): `webCanvas(model, mode)` is the ref callback for a `<canvas data-xw-canvas>`
  * inside the map. It is all the component needs, so the hero stays markup without a hook or an effect. The stage that
  * draws (`./stage`, with `./draw`) loads on the first canvas that mounts, off the critical path, as the flyover's
- * canvases do (`components/flyover/canvas/ref.ts`); the server render and a browser without script keep the SVG web,
- * where the canvas is an empty, transparent box.
+ * canvases do (`components/flyover/canvas/ref.ts`), and it is also what lets a reader drag the map's nodes with a
+ * mouse; the server render and a browser without script keep the SVG web, where the canvas is an empty, transparent
+ * box.
  *
  * The sections' canvas (`ExploreSections`) zooms only on a wide window with motion on and not on iOS (`./zoom`), so
  * a phone, iOS or a reader who asked for less motion never loads the stage for it: the sections keep their still

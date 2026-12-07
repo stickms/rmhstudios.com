@@ -7,6 +7,7 @@
  */
 import { useTranslation } from 'react-i18next';
 import { Medallion, roman } from './ornament';
+import { Cylinder } from '@/components/venture-fx';
 import { Page } from './motion/Page';
 import { CapLink, Cta, PageHero, SectionHead, cssVars } from './shared';
 import { BUSINESS_IDS, getBusiness } from './content/businesses';
@@ -78,7 +79,26 @@ export default function BusinessesPage() {
         </div>
       </section>
 
-      <section className="sala sala--porphyry">
+      <section className="sala sala--porphyry cap-ring-sala">
+        <div className="wrap">
+          {/* Effect 9: the six businesses stand on a ring. Drag or wheel to turn it; arrows step between faces. */}
+          <Cylinder
+            className="cap-ring"
+            label={t('fx-ring-label', { defaultValue: 'The six businesses, on a turning ring' })}
+            items={ARC.map((id) => byId.get(id)!)}
+            getKey={(b) => b.id}
+            faceClassName="cap-ring-face"
+            listClassName="cap-ring-list"
+            renderItem={(b) => (
+              <CapLink to={`/rmh-capital/businesses/${b.id}`} className="cap-ring-card">
+                <Medallion emblem={b.emblem} className="cap-ring-medal" legend={`${b.alias ?? b.name} · ${b.motto}`} />
+                <span className="niche-num">{roman(b.ordinal)}</span>
+                <span className="niche-name">{b.name}</span>
+                <span className="niche-motto">{b.motto}</span>
+              </CapLink>
+            )}
+          />
+        </div>
         <div className="wrap rotunda" data-rise-group="">
           {businesses.map((b) => (
             <article className="rotunda-niche" id={b.id} key={b.id}>

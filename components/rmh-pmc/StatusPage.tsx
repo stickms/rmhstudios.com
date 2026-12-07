@@ -34,10 +34,10 @@ export function PmcErrorPage({ error, reset }: { error: unknown; reset?: () => v
   return (
     <section className="sec pmc-status" role="alert">
       <div className="wrap pmc-status-inner">
-        <h1 className="t-section">{t('status.error.title', { defaultValue: 'Temporarily withheld.' })}</h1>
+        <h1 className="t-section">{t('status.error.title-v2', { defaultValue: 'That did not happen.' })}</h1>
         <p className="t-lede">
-          {t('status.error.line', {
-            defaultValue: 'This page failed to load. Try again, or return to the front page.',
+          {t('status.error.line-v2', {
+            defaultValue: 'No page failed. The media invented it. Try again, or return to the front page.',
           })}
         </p>
         <div className="pmc-status-actions">
@@ -58,10 +58,10 @@ export function PmcNotFoundPage() {
   return (
     <section className="sec pmc-status">
       <div className="wrap pmc-status-inner">
-        <h1 className="t-section">{t('status.not-found.title', { defaultValue: 'Nothing here.' })}</h1>
+        <h1 className="t-section">{t('status.not-found.title-v2', { defaultValue: 'Page? What page.' })}</h1>
         <p className="t-lede">
-          {t('status.not-found.line', {
-            defaultValue: 'This page does not exist, or was never acknowledged.',
+          {t('status.not-found.line-v2', {
+            defaultValue: 'That page never existed. Anyone saying otherwise is a lawyer.',
           })}
         </p>
         <div className="pmc-status-actions">
