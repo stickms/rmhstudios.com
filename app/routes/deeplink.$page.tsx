@@ -1,6 +1,7 @@
 import { createFileRoute, notFound, redirect } from '@tanstack/react-router';
 import { DeeplinkPageView } from '@/components/deeplink/pages/PageView';
 import { LEGACY_REDIRECTS, PAGE_HEADS, deeplinkTitle, isDeeplinkPage } from '@/lib/deeplink/site';
+import { legacyLinks } from '@/components/deeplink/legacy-head';
 import { buildCanonical, buildMeta, ogCardPath } from '@/lib/seo';
 
 /**
@@ -32,7 +33,7 @@ export const Route = createFileRoute('/deeplink/$page')({
         path,
         image: ogCardPath('section', 'deeplink'),
       }),
-      links: [buildCanonical(path)],
+      links: [buildCanonical(path), ...legacyLinks()],
     };
   },
   component: Page,

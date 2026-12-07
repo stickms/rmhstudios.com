@@ -1,26 +1,25 @@
 /**
- * RMH Ladder's front page (`/rmhladder`): the Carceri hero climbing the six rungs of the method, the live ledger,
- * the three figures the ladder stands on (in the dark vault), the desk's tools as numbered plates, and the close.
+ * RMH Ladder's front page (`/rmhladder`): the board in the hall. The first screen is today's verified postings as a
+ * departure board that re-reads itself when a run lands; below it, on the same dark ground, the six steps a row takes
+ * to get there, the three numbers the pipeline stands on, and the desk's six tools as a plain index.
  */
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { CarceriHero } from './CarceriHero';
-import { Ledger, useLastRunLine, type LedgerData } from './Ledger';
-import { Closing, SectionHead } from './shared';
-import { Engrave } from '../motion/Engrave';
-import { Plate, Rosette, roman } from '../site/ornament';
-import { StairwellTunnel, StoneBand, SurveyBand } from './LandingFx';
+import { Board, BigCount, NextRun } from './Board';
+import { useLastRunLine, type LedgerData } from './ledger-data';
 
-function useHeroRungs() {
+function useMethod() {
   const { t } = useTranslation('c-rmhladder');
   return [
     {
+      id: 'sources',
       name: t('landing.rung1.name', { defaultValue: 'Read the source' }),
       line: t('landing.rung1.line', {
         defaultValue: 'Greenhouse, Lever, Ashby, SmartRecruiters and Workday boards, read through their own job feeds.',
       }),
     },
     {
+      id: 'early-career',
       name: t('landing.rung2.name', { defaultValue: 'Keep the early-career' }),
       line: t('landing.rung2.line', {
         defaultValue:
@@ -28,24 +27,28 @@ function useHeroRungs() {
       }),
     },
     {
+      id: 'verify',
       name: t('landing.rung3.name', { defaultValue: 'Verify against the live page' }),
       line: t('landing.rung3.line', {
         defaultValue: 'A posting earns up to 100 points of evidence. Below 60 it goes to a person, not to you.',
       }),
     },
     {
+      id: 'rank',
       name: t('landing.rung4.name', { defaultValue: 'Rank for you' }),
       line: t('landing.rung4.line', {
         defaultValue: 'Programme, industry, freshness and deadline, then your watchlist, cities and keywords.',
       }),
     },
     {
+      id: null,
       name: t('landing.rung5.name', { defaultValue: 'Climb your pipeline' }),
       line: t('landing.rung5.line', {
         defaultValue: 'Seven rungs from not applied to offer, with prep sheets, packets and referrals on the way.',
       }),
     },
     {
+      id: null,
       name: t('landing.rung6.name', { defaultValue: 'Decide on evidence' }),
       line: t('landing.rung6.line', {
         defaultValue: 'Offers compared on annualised pay; your own funnel, response times and quiet applications.',
@@ -137,118 +140,165 @@ function useTools() {
   ] as const;
 }
 
+const pad2 = (n: number) => String(n).padStart(2, '0');
+
 export function LandingPage({ data }: { data: LedgerData | null }) {
   const { t } = useTranslation('c-rmhladder');
-  const rungs = useHeroRungs();
+  const { t: ts } = useTranslation('site');
+  const method = useMethod();
   const figures = useFigures();
   const tools = useTools();
   const lastRun = useLastRunLine(data?.overview.lastRun ?? null);
+  const o = data?.overview;
+
+  const counts: { label: string; value: number; to?: string }[] = [
+    { label: ts('ladder-stat-new', { defaultValue: 'New this week' }), value: o?.newThisWeek ?? 0 },
+    { label: ts('ladder-stat-verified', { defaultValue: 'Verified active' }), value: o?.verifiedActive ?? 0 },
+    { label: ts('ladder-stat-expiring', { defaultValue: 'Expiring soon' }), value: o?.expiringSoon ?? 0 },
+  ];
+  if (data?.isAdmin) {
+    counts.push({
+      label: ts('ladder-stat-review', { defaultValue: 'Open review' }),
+      value: o?.openReviewTasks ?? 0,
+      to: '/rmhladder/review',
+    });
+  } else if (data?.isAuthenticated) {
+    counts.push({ label: ts('ladder-stat-saved', { defaultValue: 'Saved jobs' }), value: o?.savedCount ?? 0 });
+  }
 
   return (
-    <div className="lx-front">
-      <CarceriHero
-        kicker={t('landing.kicker', { defaultValue: 'Tav. I — The verified ladder' })}
-        title={t('landing.title', { defaultValue: 'Every rung, verified.' })}
-        lede={t('landing.lede', {
-          defaultValue:
-            'RMH Ladder reads internship, new-grad and early-career postings straight from company hiring systems twice a day, checks each one against its live page, and ranks what survives for you. No reposts, no expired ghosts, no senior roles dressed as entry level.',
-        })}
-        actions={
-          <>
-            <Link to="/rmhladder/jobs" className="lx-btn" data-variant="primary">
+    <div className="lxp-board">
+      <section className="lxb-head" aria-labelledby="lxb-title">
+        <div className="lxb-head__copy">
+          <p className="lxb-label">{t('board.kicker', { defaultValue: 'Verified early-career roles · United States' })}</p>
+          <h1 id="lxb-title" className="lxb-title">
+            {t('landing.title', { defaultValue: 'Every rung, verified.' })}
+          </h1>
+          <p className="lxb-lede">
+            {t('landing.lede', {
+              defaultValue:
+                'RMH Ladder reads internship, new-grad and early-career postings straight from company hiring systems twice a day, checks each one against its live page, and ranks what survives for you. No reposts, no expired ghosts, no senior roles dressed as entry level.',
+            })}
+          </p>
+          <div className="lxb-actions">
+            <Link to="/rmhladder/jobs" className="lxb-btn" data-primary>
               {t('cta.browse', { defaultValue: 'Browse verified jobs' })}
             </Link>
-            <Link to="/rmhladder/$page" params={{ page: 'how-it-works' }} className="lx-btn">
+            <Link to="/rmhladder/$page" params={{ page: 'how-it-works' }} className="lxb-btn">
               {t('cta.how', { defaultValue: 'How the ladder is built' })}
             </Link>
-          </>
-        }
-        status={data ? lastRun : undefined}
-        rungsLabel={t('landing.rungsLabel', { defaultValue: 'The six rungs of the method' })}
-        rungs={rungs}
-      />
+          </div>
+        </div>
+        <aside className="lxb-head__run" aria-label={t('board.runLabel', { defaultValue: 'The next run and today’s counts' })}>
+          <p className="lxb-label">{t('board.next.label', { defaultValue: 'Next run in · hours : minutes' })}</p>
+          <NextRun />
+          <p className="lxb-fine">{t('board.next.at', { defaultValue: 'Runs at 11:00 and 23:00 UTC' })}</p>
+          <dl className="lxb-counts">
+            {counts.map((c) => (
+              <div key={c.label} className="lxb-counts__item">
+                <dt>
+                  {c.to ? (
+                    <Link to={c.to} className="lxb-link-inline">
+                      {c.label}
+                    </Link>
+                  ) : (
+                    c.label
+                  )}
+                </dt>
+                <dd>
+                  <BigCount value={c.value} />
+                  <span className="sr-only">{c.value}</span>
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <p className="lxb-fine lxb-fine--run">{data ? lastRun : t('board.unavailable.short', { defaultValue: 'The last run could not be read just now' })}</p>
+        </aside>
+      </section>
 
-      <Engrave as="section" className="lx-band" aria-labelledby="lx-ledger-title">
-        <SectionHead
-          numeral="II"
-          id="lx-ledger-title"
-          title={t('landing.ledger.title', { defaultValue: 'The ledger, today' })}
-          line={t('landing.ledger.line', {
-            defaultValue: 'Counted from the verified catalogue at the moment this page was printed.',
-          })}
-        />
-        <Plate numeral="Tav. II">
-          {data ? (
-            <Ledger data={data} />
-          ) : (
-            <p className="lx-ledger__run">
-              {t('landing.ledger.unavailable', {
-                defaultValue: 'The ledger could not be read just now. The jobs list will have it as soon as it can.',
-              })}
-            </p>
-          )}
-        </Plate>
-      </Engrave>
+      <section className="lxb-boardwrap" aria-label={t('board.label', { defaultValue: 'The board' })}>
+        <Board data={data} />
+      </section>
 
-      <SurveyBand />
+      <section className="lxb-band lxb-method" aria-labelledby="lxb-method-title">
+        <h2 id="lxb-method-title" className="lxb-label lxb-band__label">
+          {t('board.method.title', { defaultValue: 'How a row gets on the board' })}
+        </h2>
+        <ol className="lxb-steps">
+          {method.map((m, i) => (
+            <li key={m.name} className="lxb-step">
+              {m.id ? (
+                <Link to="/rmhladder/$page" params={{ page: 'how-it-works' }} hash={m.id} className="lxb-step__link">
+                  <StepBody n={pad2(i + 1)} name={m.name} line={m.line} />
+                </Link>
+              ) : (
+                <Link to="/rmhladder/$page" params={{ page: 'rungs' }} className="lxb-step__link">
+                  <StepBody n={pad2(i + 1)} name={m.name} line={m.line} />
+                </Link>
+              )}
+            </li>
+          ))}
+        </ol>
+      </section>
 
-      <Engrave as="section" className="lx-band lx-vault" aria-labelledby="lx-figures-title">
-        <SectionHead
-          numeral="III"
-          id="lx-figures-title"
-          title={t('landing.figures.title', { defaultValue: 'Three numbers hold it up' })}
-        />
-        <ul className="lx-figures">
+      <section className="lxb-band lxb-figures" aria-labelledby="lxb-figures-title">
+        <h2 id="lxb-figures-title" className="lxb-label lxb-band__label">
+          {t('landing.figures.title', { defaultValue: 'Three numbers hold it up' })}
+        </h2>
+        <ul className="lxb-fig">
           {figures.map((f) => (
-            <li key={f.label} className="lx-figure" data-rise>
-              <Rosette className="lx-figure__rosette" />
-              <p className="lx-figure__num">{f.figure}</p>
-              <p className="lx-figure__label">{f.label}</p>
-              <p className="lx-figure__line">{f.line}</p>
+            <li key={f.label}>
+              <p className="lxb-fig__num">{f.figure}</p>
+              <p className="lxb-fig__label">{f.label}</p>
+              <p className="lxb-fig__line">{f.line}</p>
             </li>
           ))}
         </ul>
-        <StoneBand />
-        <p className="lx-vault__more" data-rise>
-          <Link to="/rmhladder/$page" params={{ page: 'how-it-works' }} className="lx-link">
+        <p className="lxb-more">
+          <Link to="/rmhladder/$page" params={{ page: 'how-it-works' }} className="lxb-link-inline">
             {t('landing.figures.more', { defaultValue: 'Read every rule the pipeline applies' })}
           </Link>
         </p>
-      </Engrave>
+      </section>
 
-      <Engrave as="section" className="lx-band" aria-labelledby="lx-tools-title">
-        <SectionHead
-          numeral="IV"
-          id="lx-tools-title"
-          title={t('landing.tools.title', { defaultValue: 'What you climb with' })}
-          line={t('landing.tools.line', {
+      <section className="lxb-band lxb-desk" aria-labelledby="lxb-desk-title">
+        <h2 id="lxb-desk-title" className="lxb-label lxb-band__label">
+          {t('landing.tools.title', { defaultValue: 'What you climb with' })}
+        </h2>
+        <p className="lxb-desk__lede">
+          {t('landing.tools.line', {
             defaultValue: 'The board is public. The desk is yours once you sign in, and only you can see it.',
           })}
-        />
-        <ol className="lx-tools">
+        </p>
+        <ol className="lxb-tools">
           {tools.map((tool, i) => (
-            <li key={tool.to} data-rise>
-              <Link to={tool.to} className="lx-tool">
-                <span className="lx-tool__num" aria-hidden>
-                  {roman(i + 1)}
+            <li key={tool.to}>
+              <Link to={tool.to} className="lxb-tool">
+                <span className="lxb-tool__n" aria-hidden>
+                  {pad2(i + 1)}
                 </span>
-                <span className="lx-tool__name">{tool.name}</span>
-                <span className="lx-tool__line">{tool.line}</span>
+                <span className="lxb-tool__name">{tool.name}</span>
+                <span className="lxb-tool__line">{tool.line}</span>
+                <span className="lxb-tool__go" aria-hidden>
+                  →
+                </span>
               </Link>
             </li>
           ))}
         </ol>
-      </Engrave>
-
-      <StairwellTunnel>
-        <Closing
-          title={t('landing.close.title', { defaultValue: 'Begin the ascent' })}
-          line={t('landing.close.line', {
-            defaultValue:
-              'The board is open to everyone. Sign in to keep a pipeline, a resume, alerts and offers of your own.',
-          })}
-        />
-      </StairwellTunnel>
+      </section>
     </div>
+  );
+}
+
+function StepBody({ n, name, line }: { n: string; name: string; line: string }) {
+  return (
+    <>
+      <span className="lxb-step__n" aria-hidden>
+        {n}
+      </span>
+      <span className="lxb-step__name">{name}</span>
+      <span className="lxb-step__line">{line}</span>
+    </>
   );
 }
