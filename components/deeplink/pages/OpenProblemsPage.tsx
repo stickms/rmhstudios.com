@@ -1,9 +1,12 @@
-/** Open problems: what nobody has solved, the co-scientist included, and what it can contribute to each. */
+/**
+ * Open problems: what nobody has solved, the co-scientist included, and what it can contribute to each. Eight sheets
+ * stacked like a deck of marked-up cards; on a tall desktop screen each sheet sticks and the next slides over it, so
+ * the title strip of every earlier sheet stays at the top (a link back to it). Anywhere else they are plain blocks.
+ */
+import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CitationId } from '../data/citations';
-import { usePageMotion } from '../motion/usePageMotion';
-import { PlateFrame, roman } from '../ornament';
-import { Cite, NextPlates, PageHero, SectionHead } from '../shared';
+import { Cite, DlLink } from '../shared';
 
 interface Problem {
   id: string;
@@ -97,54 +100,75 @@ function useProblems(): Problem[] {
 export function OpenProblemsPage() {
   const { t } = useTranslation('c-deeplink');
   const problems = useProblems();
-  const scope = usePageMotion<HTMLDivElement>();
+  const total = problems.length;
+  const pad = (n: number) => String(n).padStart(2, '0');
   return (
-    <div ref={scope} className="dl-page dl-open">
-      <PageHero
-        plate={t('open.plate', { defaultValue: 'Plate IX' })}
-        label={t('open.label', { defaultValue: 'Terra incognita' })}
-        title={t('open.title', { defaultValue: 'Open problems' })}
-        lede={t('open.lede', {
-          defaultValue: 'The edges of the map. None of these is solved, by the co-scientist or anyone else; each says what it can usefully do in the meantime.',
-        })}
-      />
-      <section className="dl-section dl-wrap" aria-labelledby="dl-open-list">
-        <SectionHead id="dl-open-list" label={t('open.list-label', { defaultValue: 'Eight problems' })} title={t('open.list-title', { defaultValue: 'Unsolved' })} />
-        <ol className="dl-problems">
-          {problems.map((p, i) => (
-            <PlateFrame key={p.id} as="li" className="dl-problem dl-rise">
-              <p className="dl-sc dl-cap-num">{roman(i + 1)}</p>
-              <h3 className="dl-cap-name">{p.title}</h3>
-              <p>{p.why}</p>
-              <p className="dl-problem-co">
-                <span className="dl-sc">{t('open.co-label', { defaultValue: 'What the co-scientist does' })}</span> {p.co}
+    <div className="op">
+      <header className="op-head">
+        <p className="op-kicker">{t('open.kicker', { defaultValue: 'Eight sheets, none of them closed' })}</p>
+        <h1 className="op-title">{t('open.title', { defaultValue: 'Open problems' })}</h1>
+        <p className="op-lede">
+          {t('open.lede-2', {
+            defaultValue: 'None of these is solved, by the co-scientist or anyone else. Each sheet says why it is hard and what the co-scientist can usefully do in the meantime.',
+          })}
+        </p>
+      </header>
+
+      <ol className="op-deck">
+        {problems.map((p, i) => (
+          <li key={p.id} id={`p-${p.id}`} className="op-sheet" style={{ '--i': i } as CSSProperties} data-alt={i % 2 ? '' : undefined}>
+            <a
+              className="op-strip"
+              href={`#p-${p.id}`}
+              aria-label={t('open.back', { defaultValue: 'Back to problem {{n}}: {{title}}', n: i + 1, title: p.title })}
+            >
+              <span className="op-count">{t('open.count', { defaultValue: '{{n}} of {{total}}', n: i + 1, total })}</span>
+              <span className="op-strip-title" aria-hidden="true">
+                {p.title}
+              </span>
+            </a>
+            <div className="op-body">
+              <p className="op-num" aria-hidden="true">
+                {pad(i + 1)}
               </p>
-              <p className="dl-method-cites">
-                {p.cites.map((c, k) => (
-                  <span key={c}>
-                    {k ? ' · ' : ''}
-                    <Cite id={c} />
+              <div className="op-text">
+                <h2 className="op-h2">{p.title}</h2>
+                <div className="op-cols">
+                  <section>
+                    <h3 className="op-h3">{t('open.why-label', { defaultValue: 'Why it is hard' })}</h3>
+                    <p>{p.why}</p>
+                  </section>
+                  <section>
+                    <h3 className="op-h3">{t('open.co-label-2', { defaultValue: 'What the co-scientist can do' })}</h3>
+                    <p>{p.co}</p>
+                  </section>
+                </div>
+                <div className="op-papers">
+                  <span className="op-dots" aria-hidden="true">
+                    {p.cites.map((c) => (
+                      <i key={c} />
+                    ))}
                   </span>
-                ))}
-              </p>
-            </PlateFrame>
-          ))}
-        </ol>
-      </section>
-      <NextPlates
-        links={[
-          {
-            to: '/deeplink/ethics',
-            label: t('open.next-ethics', { defaultValue: 'Ethics and neuro-rights' }),
-            line: t('open.next-ethics-line', { defaultValue: 'The problems that are not technical.' }),
-          },
-          {
-            to: '/deeplink/charter',
-            label: t('open.next-charter', { defaultValue: 'Charter' }),
-            line: t('open.next-charter-line', { defaultValue: 'What RMH Deeplink commits to.' }),
-          },
-        ]}
-      />
+                  <p className="op-papers-label">
+                    {t('open.papers', { defaultValue: '{{n}} papers bear on this', n: p.cites.length })}:{' '}
+                    {p.cites.map((c, k) => (
+                      <span key={c}>
+                        {k ? ' · ' : ''}
+                        <Cite id={c} />
+                      </span>
+                    ))}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </li>
+        ))}
+      </ol>
+
+      <nav className="op-foot" aria-label={t('next.label', { defaultValue: 'Where to go next' })}>
+        <DlLink to="/deeplink/ethics">{t('open.next-ethics', { defaultValue: 'Ethics and neuro-rights' })}</DlLink>
+        <DlLink to="/deeplink/charter">{t('open.next-charter', { defaultValue: 'Charter' })}</DlLink>
+      </nav>
     </div>
   );
 }

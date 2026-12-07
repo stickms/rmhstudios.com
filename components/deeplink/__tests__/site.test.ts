@@ -56,10 +56,8 @@ describe('the page registry', () => {
   it('remounts parameterised pages per param, so their scroll scenes are rebuilt', () => {
     const cap = readFileSync(new URL('app/routes/deeplink/capabilities/$id.tsx', root), 'utf8');
     const reg = readFileSync(new URL('app/routes/deeplink/atlas/$region.tsx', root), 'utf8');
-    const page = readFileSync(new URL('app/routes/deeplink.$page.tsx', root), 'utf8');
     expect(cap).toMatch(/<CapabilityPage key=\{id\}/);
     expect(reg).toMatch(/<RegionPage key=\{region\}/);
-    expect(page).toMatch(/<DeeplinkPageView key=\{page\}/);
   });
 });
 

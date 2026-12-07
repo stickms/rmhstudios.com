@@ -1,15 +1,218 @@
 /**
- * Methods: the pipeline from electrode to report, one engraved section per stage, each with the formulas and figures
- * it uses and the mistakes the co-scientist looks for. Computational and high level throughout.
+ * Methods: the signal path as a printed circuit board. One voltage trace runs down a copper rail from the electrode
+ * to the report, through a footprint for each stage (a reference designator, a pad pattern, the formulas and the
+ * mistakes checked there). A sticky test sheet beside it shows the same trace at the stage being read: raw, thresholded,
+ * decoded, held out, reported. Everything is computed on mount from the site's own simulations (seeded), so the
+ * sheet in the server HTML is the finished one and nothing moves until the browser arms it.
  */
 import type { ReactNode } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CitationId } from '../data/citations';
 import { AliasFigure, ChanceFigure, IntervalFigure, OscilloscopeFigure } from '../figures/figures';
+import { kalmanDemo } from '../math/kalman';
+import { medianNoise, rms, syntheticTrace, thresholdCrossings } from '../math/signal';
+import { wilson } from '../math/stats';
 import { MathBlock, MedianNoise, QuantisationSnr, RSquared, SnrDb, WilsonInterval } from '../MathBlock';
-import { usePageMotion } from '../motion/usePageMotion';
-import { roman } from '../ornament';
-import { Cite, NextPlates, PageHero, References, SectionHead } from '../shared';
+import { RefList } from '../RefList';
+import { Cite, DlLink } from '../shared';
+
+/* ── the test sheet ──────────────────────────────────────────────────────── */
+
+const SW = 640;
+const SH = 560;
+const SEED = 3;
+
+function useSheetData() {
+  return useMemo(() => {
+    const tr = syntheticTrace(SEED, 0.25, 30_000, 10);
+    const sigma = medianNoise(tr.samples);
+    const thr = -4.5 * sigma;
+    const cross = thresholdCrossings(tr.samples, thr, Math.round(0.001 * tr.fs));
+    const hits = cross.filter((i) => tr.spikes.some((s) => Math.abs(s - i) < 30)).length;
+    const ci = wilson(hits, cross.length);
+    const demo = kalmanDemo(SEED, 32);
+    const step = 10;
+    const pts: number[] = [];
+    for (let i = 0; i < tr.samples.length; i += step) pts.push(tr.samples[i]!);
+    const bins = Array.from({ length: 5 }, (_, b) => cross.filter((i) => i >= b * 1500 && i < (b + 1) * 1500).length);
+    return { tr, sigma, thr, cross, hits, ci, demo, pts, bins, rmsUv: rms(tr.samples) };
+  }, []);
+}
+
+const path = (v: ArrayLike<number>, x: (i: number) => number, y: (v: number) => number) => {
+  let d = '';
+  for (let i = 0; i < v.length; i++) d += `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v[i]!).toFixed(1)}`;
+  return d;
+};
+
+function TestSheet() {
+  const { t } = useTranslation('c-deeplink');
+  const d = useSheetData();
+  const px = (i: number) => 40 + (i / (d.pts.length - 1)) * (SW - 60);
+  const py = (v: number) => 108 - (v / 130) * 80;
+  const n = 240;
+  const dx = (i: number) => 40 + (i / (n - 1)) * (SW - 60);
+  const mx = Math.max(...Array.from(d.demo.truth, Math.abs), 1e-9);
+  const dy = (v: number) => 372 - (v / mx) * 56;
+  const peak = Math.max(...d.bins, 1);
+  const held0 = 140;
+  return (
+    <figure className="mt-sheet">
+      <svg viewBox={`0 0 ${SW} ${SH}`} role="img" aria-label={t('methods.sheet.aria', { defaultValue: 'Test sheet: one simulated voltage trace at the stage being read, from raw samples to the reported result' })}>
+        <g className="mt-sh-grid" aria-hidden="true">
+          {Array.from({ length: 13 }, (_, i) => (
+            <path key={i} d={`M${40 + i * 46.6} 28V${SH - 30}`} />
+          ))}
+          {Array.from({ length: 10 }, (_, i) => (
+            <path key={`h${i}`} d={`M40 ${28 + i * 56}H${SW - 20}`} />
+          ))}
+        </g>
+        <text className="mt-sh-tag" x="40" y="14">{t('methods.sheet.tp1', { defaultValue: 'TP1  spike band, µV' })}</text>
+        <path className="mt-sh-axis" d={`M40 108H${SW - 20}`} />
+        {/* layer 1: the raw trace and its noise band */}
+        <g className="mt-ly" data-from="1">
+          <rect className="mt-sh-band" x="40" y={py(d.rmsUv)} width={SW - 60} height={py(-d.rmsUv) - py(d.rmsUv)} />
+          <path className="mt-sh-trace" d={path(d.pts, px, py)} />
+          <text className="mt-sh-note" x={SW - 24} y={py(d.rmsUv) - 4} textAnchor="end">{t('methods.sheet.rms', { defaultValue: 'rms {{v}} µV', v: d.rmsUv.toFixed(1) })}</text>
+        </g>
+        {/* layer 2: the threshold and its crossings */}
+        <g className="mt-ly" data-from="2">
+          <path className="mt-sh-thr" d={`M40 ${py(d.thr)}H${SW - 20}`} />
+          <text className="mt-sh-note" x={SW - 24} y={py(d.thr) + 14} textAnchor="end">{t('methods.sheet.thr', { defaultValue: '−4.5 × median(|x|)/0.6745 = {{v}} µV', v: d.thr.toFixed(0) })}</text>
+          {d.cross.map((i) => (
+            <path key={i} className="mt-sh-tick" d={`M${px(i / 10)} 200v12`} />
+          ))}
+          <text className="mt-sh-tag" x="40" y="236">{t('methods.sheet.bins', { defaultValue: 'crossings per 50 ms' })}</text>
+          {d.bins.map((c, b) => (
+            <rect key={b} className="mt-sh-bin" x={40 + b * ((SW - 60) / 5) + 3} y={274 - (c / peak) * 26} width={(SW - 60) / 5 - 6} height={(c / peak) * 26 + 0.5} />
+          ))}
+        </g>
+        {/* layers 3 to 5: decoded and true velocity, the held-out block, the interval */}
+        <g className="mt-ly" data-from="3">
+          <text className="mt-sh-tag" x="40" y="306">{t('methods.sheet.vel', { defaultValue: 'U3  x-velocity, true and decoded' })}</text>
+          <path className="mt-sh-axis" d={`M40 ${dy(0)}H${SW - 20}`} />
+          <path className="mt-sh-truth" d={path(d.demo.truth.subarray(0, n), dx, dy)} />
+          <path className="mt-sh-trace" d={path(d.demo.decoded.subarray(0, n), dx, dy)} />
+        </g>
+        <g className="mt-ly" data-from="5">
+          <rect className="mt-sh-held" x={dx(held0)} y="314" width={SW - 20 - dx(held0)} height="120" />
+          <text className="mt-sh-note" x={SW - 24} y="330" textAnchor="end">{t('methods.sheet.held', { defaultValue: 'held out' })}</text>
+          <text className="mt-sh-note" x={dx(held0) - 6} y="330" textAnchor="end">{t('methods.sheet.fit', { defaultValue: 'fitted' })}</text>
+          <path className="mt-sh-whisk" d={`M${40 + d.ci.lo * (SW - 60)} 480H${40 + d.ci.hi * (SW - 60)}M${40 + d.ci.lo * (SW - 60)} 474v12M${40 + d.ci.hi * (SW - 60)} 474v12`} />
+          <circle className="mt-sh-dot" cx={40 + (d.hits / Math.max(d.cross.length, 1)) * (SW - 60)} cy="480" r="4.5" />
+          <text className="mt-sh-tag" x="40" y="462">{t('methods.sheet.prec', { defaultValue: 'crossings on a true spike, {{k}} of {{n}}, Wilson 95%', k: d.hits, n: d.cross.length })}</text>
+        </g>
+        {/* layer 6: the report line */}
+        <g className="mt-ly" data-from="6">
+          <rect className="mt-sh-report" x="40" y="506" width={SW - 60} height="38" />
+          <text className="mt-sh-rep" x="52" y="530">
+            {t('methods.sheet.report', {
+              defaultValue: 'seed {{seed}} · 30 kHz · R² {{r2}} held out · precision {{lo}} to {{hi}}',
+              seed: SEED,
+              r2: d.demo.r2.toFixed(2),
+              lo: `${Math.round(d.ci.lo * 100)}%`,
+              hi: `${Math.round(d.ci.hi * 100)}%`,
+            })}
+          </text>
+        </g>
+      </svg>
+      <figcaption className="mt-sheet-cap">
+        <span className="mt-stamp">{t('figure.simulated', { defaultValue: 'Simulated data' })}</span>{' '}
+        {t('methods.sheet.cap', { defaultValue: 'One synthetic trace, 0.25 s at 30 kHz, two units. The stage you are reading lights the layers it adds.' })}
+      </figcaption>
+    </figure>
+  );
+}
+
+/* ── footprints ──────────────────────────────────────────────────────────── */
+
+type Fp = 'sot' | 'soic' | 'qfn' | 'header' | 'array' | 'pads';
+
+/** A silkscreen outline over copper pads; `dx` marks pin 1. Drawn from rectangles: nothing here is a picture. */
+function Footprint({ kind }: { kind: Fp }) {
+  const pad = (x: number, y: number, w = 10, h = 6) => <rect key={`${x}-${y}`} className="mt-pad" x={x} y={y} width={w} height={h} />;
+  let body: ReactNode;
+  switch (kind) {
+    case 'sot':
+      body = (
+        <>
+          {pad(6, 12)}
+          {pad(6, 38)}
+          {pad(64, 25)}
+          <rect className="mt-silk" x="22" y="8" width="34" height="44" />
+          <circle className="mt-silk" cx="28" cy="14" r="2" />
+        </>
+      );
+      break;
+    case 'soic':
+      body = (
+        <>
+          {[0, 1, 2, 3].map((i) => pad(4, 8 + i * 13))}
+          {[0, 1, 2, 3].map((i) => pad(66, 8 + i * 13))}
+          <rect className="mt-silk" x="20" y="4" width="46" height="56" />
+          <circle className="mt-silk" cx="28" cy="12" r="2.5" />
+        </>
+      );
+      break;
+    case 'qfn':
+      body = (
+        <>
+          {[0, 1, 2, 3, 4].map((i) => pad(24 + i * 9, 2, 6, 9))}
+          {[0, 1, 2, 3, 4].map((i) => pad(24 + i * 9, 53, 6, 9))}
+          <rect className="mt-pad" x="30" y="22" width="28" height="20" />
+          <rect className="mt-silk" x="18" y="14" width="52" height="36" />
+          <path className="mt-silk" d="M18 14l9 9" />
+        </>
+      );
+      break;
+    case 'header':
+      body = (
+        <>
+          {[0, 1, 2, 3].map((i) => (
+            <circle key={i} className="mt-pad" cx={16 + i * 18} cy="32" r="6" />
+          ))}
+          {[0, 1, 2, 3].map((i) => (
+            <circle key={`h${i}`} className="mt-hole" cx={16 + i * 18} cy="32" r="2.2" />
+          ))}
+          <rect className="mt-silk" x="4" y="18" width="74" height="28" />
+        </>
+      );
+      break;
+    case 'array':
+      body = (
+        <>
+          {[0, 1, 2, 3].map((i) => pad(8 + i * 18, 6, 8, 10))}
+          {[0, 1, 2, 3].map((i) => pad(8 + i * 18, 46, 8, 10))}
+          <rect className="mt-silk" x="4" y="20" width="76" height="22" />
+          <circle className="mt-silk" cx="12" cy="31" r="2" />
+        </>
+      );
+      break;
+    default:
+      body = (
+        <>
+          <circle className="mt-pad" cx="40" cy="32" r="12" />
+          <circle className="mt-hole" cx="40" cy="32" r="4" />
+          <circle className="mt-silk" cx="40" cy="32" r="20" />
+        </>
+      );
+  }
+  return (
+    <svg className="mt-fp-svg" viewBox="0 0 84 64" aria-hidden="true">
+      {body}
+    </svg>
+  );
+}
+
+const DESIGNATORS: readonly { ref: string; kind: Fp }[] = [
+  { ref: 'U1', kind: 'sot' },
+  { ref: 'U2', kind: 'soic' },
+  { ref: 'U3', kind: 'qfn' },
+  { ref: 'J1', kind: 'header' },
+  { ref: 'RN1', kind: 'array' },
+  { ref: 'TP9', kind: 'pads' },
+];
 
 function Stage({
   n,
@@ -26,205 +229,263 @@ function Stage({
   children: ReactNode;
   cites: CitationId[];
 }) {
+  const d = DESIGNATORS[n - 1]!;
   return (
-    <section className="dl-section dl-wrap dl-method" aria-labelledby={id}>
-      <SectionHead id={id} label={`${roman(n)} · ${label}`} title={title} />
-      <div className="dl-method-body">{children}</div>
-      <p className="dl-method-cites">
-        {cites.map((c, i) => (
-          <span key={c}>
-            {i ? ' · ' : ''}
-            <Cite id={c} />
-          </span>
-        ))}
-      </p>
-    </section>
+    <li className="mt-stage" data-stage={n} aria-labelledby={id}>
+      <div className="mt-fp" aria-hidden="true">
+        <Footprint kind={d.kind} />
+        <span className="mt-ref">{d.ref}</span>
+      </div>
+      <div className="mt-body">
+        <p className="mt-kicker">
+          <span className="mt-num">{String(n).padStart(2, '0')}</span> {label}
+        </p>
+        <h2 id={id} className="mt-h2">
+          {title}
+        </h2>
+        {children}
+        <p className="mt-cites">
+          {cites.map((c, i) => (
+            <span key={c}>
+              {i ? ' · ' : ''}
+              <Cite id={c} />
+            </span>
+          ))}
+        </p>
+      </div>
+    </li>
   );
+}
+
+/**
+ * Sets `data-stage` on the board to the stage at the middle of the screen, once the browser is ready for it. It writes
+ * the attribute straight onto the element, not into React state: the stages hold figures that are costly to compute,
+ * and a re-render per stage change would redo them all.
+ */
+function useStageRail(board: React.RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const el = board.current;
+    if (!el) return;
+    const wide = window.matchMedia('(min-width: 1024px)');
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (!wide.matches) return;
+    el.dataset.armed = 'true';
+    el.dataset.stage = '1';
+    const items = Array.from(el.querySelectorAll<HTMLElement>('.mt-stage'));
+    const io = new IntersectionObserver(
+      (list) => {
+        for (const e of list) {
+          if (e.isIntersecting) {
+            el.dataset.stage = (e.target as HTMLElement).dataset.stage ?? '1';
+            (e.target as HTMLElement).dataset.seen = 'true';
+          }
+        }
+      },
+      { rootMargin: '-40% 0px -50% 0px' },
+    );
+    items.forEach((i) => {
+      if (still.matches) i.dataset.seen = 'true';
+      io.observe(i);
+    });
+    return () => {
+      io.disconnect();
+      delete el.dataset.armed;
+      el.dataset.stage = '6';
+    };
+  }, [board]);
 }
 
 export function MethodsPage() {
   const { t } = useTranslation('c-deeplink');
-  const scope = usePageMotion<HTMLDivElement>();
+  const board = useRef<HTMLDivElement>(null);
+  useStageRail(board);
   return (
-    <div ref={scope} className="dl-page dl-methods">
-      <PageHero
-        plate={t('methods.plate', { defaultValue: 'Plate VI' })}
-        label={t('methods.label', { defaultValue: 'From electrode to error bar' })}
-        title={t('methods.title', { defaultValue: 'Methods' })}
-        lede={t('methods.lede', {
-          defaultValue:
-            'The computational pipeline of an intracortical interface, stage by stage, with the formula each stage rests on and the mistakes the co-scientist checks for. It describes signals and software only.',
-        })}
-      />
-
-      <Stage
-        n={1}
-        id="dl-m-acq"
-        label={t('methods.acq.label', { defaultValue: 'Acquisition' })}
-        title={t('methods.acq.title', { defaultValue: 'What the amplifier sees' })}
-        cites={['buzsaki2012', 'ludwig2009', 'shannon1949', 'jun2017']}
-      >
-        <p className="dl-rise">
-          {t('methods.acq.p1', {
-            defaultValue:
-              'An electrode records the summed extracellular potential near its tip: action potentials of nearby neurons in the spike band (roughly 300 Hz to several kHz), slower local field potentials below that, and noise from the electrode, the amplifier and the environment. Referencing choices matter; subtracting the common average across channels removes shared interference.',
-          })}
-        </p>
-        <MathBlock label={t('methods.eq.snr', { defaultValue: 'Signal-to-noise ratio in decibels' })}>
-          <SnrDb />
-        </MathBlock>
-        <MathBlock
-          label={t('methods.eq.quant', { defaultValue: 'Ideal quantisation SNR of an N-bit converter' })}
-          caption={t('methods.eq.quant-cap', { defaultValue: 'For a full-scale sine wave; real converters fall short of it.' })}
-        >
-          <QuantisationSnr />
-        </MathBlock>
-        <AliasFigure n="VI.1" />
-      </Stage>
-
-      <Stage
-        n={2}
-        id="dl-m-detect"
-        label={t('methods.detect.label', { defaultValue: 'Detection and sorting' })}
-        title={t('methods.detect.title', { defaultValue: 'From voltage to events' })}
-        cites={['quiroga2004', 'rey2015', 'pachitariu2016', 'buccino2020', 'stevenson2011']}
-      >
-        <p className="dl-rise">
-          {t('methods.detect.p1', {
-            defaultValue:
-              'Spikes are detected where the band-passed signal crosses a threshold set at a multiple of the noise. The noise is estimated from the median absolute value, which large spikes barely move, rather than the standard deviation, which they inflate. Sorting then assigns detected waveforms to putative neurons by their shape; many interfaces skip it and decode from threshold crossings per channel.',
-          })}
-        </p>
-        <MathBlock label={t('methods.eq.mad', { defaultValue: 'Robust noise estimate' })}>
-          <MedianNoise />
-        </MathBlock>
-        <OscilloscopeFigure n="VI.2" />
-        <p className="dl-rise">
-          {t('methods.detect.p2', {
-            defaultValue:
-              'Sorters disagree with each other on the same data, so the co-scientist reports which sorter and settings produced the units, and checks whether a conclusion survives a different sorter or none.',
-          })}
-        </p>
-      </Stage>
-
-      <Stage
-        n={3}
-        id="dl-m-decode"
-        label={t('methods.decode.label', { defaultValue: 'Decoding' })}
-        title={t('methods.decode.title', { defaultValue: 'From events to intent' })}
-        cites={['serruya2002', 'wu2006', 'gilja2012', 'sussillo2012', 'pandarinath2018', 'glaser2020']}
-      >
-        <p className="dl-rise">
-          {t('methods.decode.p1', {
-            defaultValue:
-              'Counts are binned (tens of milliseconds) and mapped to the variable of interest. Linear filters were the first to drive a cursor in real time; the Kalman filter adds a model of how the variable evolves; ReFIT retrains it on labels corrected towards the target; recurrent networks and latent-dynamics models learn non-linear structure at the cost of more data and less transparency.',
-          })}
-        </p>
-        <MathBlock label={t('methods.eq.r2', { defaultValue: 'Coefficient of determination' })}>
-          <RSquared />
-        </MathBlock>
-        <p className="dl-rise">
-          {t('methods.decode.p2', {
-            defaultValue:
-              'R² is computed on held-out data and can be negative when a decoder does worse than predicting the mean. It is reported per axis or averaged, and the choice is stated.',
-          })}
-        </p>
-      </Stage>
-
-      <Stage
-        n={4}
-        id="dl-m-loop"
-        label={t('methods.loop.label', { defaultValue: 'Closed loop' })}
-        title={t('methods.loop.title', { defaultValue: 'When the user sees the output' })}
-        cites={['taylor2002', 'carmena2003', 'cunningham2011', 'orsborn2014', 'shenoy2014']}
-      >
-        <p className="dl-rise">
-          {t('methods.loop.p1', {
-            defaultValue:
-              'Once the decoded output is fed back to the user, the user corrects for the decoder’s errors and the brain’s activity adapts to the decoder. Offline accuracy then stops predicting online performance well. The co-scientist evaluates decoders with a simulated user in the loop before proposing any online comparison, and treats adaptation as part of the system rather than noise.',
-          })}
-        </p>
-      </Stage>
-
-      <Stage
-        n={5}
-        id="dl-m-eval"
-        label={t('methods.eval.label', { defaultValue: 'Evaluation hygiene' })}
-        title={t('methods.eval.title', { defaultValue: 'How results go wrong' })}
-        cites={['kriegeskorte2009', 'combrisson2015', 'varoquaux2018', 'thompson2014', 'yuan2013']}
-      >
-        <ul className="dl-limits dl-rise">
-          <li>
-            {t('methods.eval.leak', {
+    <div className="mt">
+      <header className="mt-head">
+        <div className="mt-head-copy">
+          <p className="mt-silk-line">{t('methods.fab', { defaultValue: 'DL-METHODS  ·  SIGNAL PATH  ·  REV A' })}</p>
+          <h1 className="mt-title">{t('methods.title', { defaultValue: 'Methods' })}</h1>
+          <p className="mt-lede">
+            {t('methods.lede', {
               defaultValue:
-                'Leakage: neighbouring time bins are correlated, so random splits within a session flatter a decoder. Split by session or by block, and say which.',
+                'The computational pipeline of an intracortical interface, stage by stage, with the formula each stage rests on and the mistakes the co-scientist checks for. It describes signals and software only.',
             })}
-          </li>
-          <li>
-            {t('methods.eval.circ', {
-              defaultValue: 'Circularity: selecting channels or features on the data used to test them inflates the result (double dipping).',
-            })}
-          </li>
-          <li>
-            {t('methods.eval.chance', {
-              defaultValue: 'Chance: with a finite test set, the level a classifier must beat is above 1/classes. Compute it for the trials actually run.',
-            })}
-          </li>
-          <li>
-            {t('methods.eval.small', {
-              defaultValue: 'Small samples: cross-validated accuracy on tens of trials has wide error bars. Report them.',
-            })}
-          </li>
-          <li>
-            {t('methods.eval.itr', {
-              defaultValue:
-                'Rates: an information transfer rate is only comparable when the assumptions behind it, and the time it counts, are stated.',
-            })}
-          </li>
-        </ul>
-        <ChanceFigure n="VI.3" />
-        <MathBlock label={t('methods.eq.wilson', { defaultValue: 'Wilson score interval for a proportion' })}>
-          <WilsonInterval />
-        </MathBlock>
-        <IntervalFigure n="VI.4" />
-      </Stage>
+          </p>
+        </div>
+        <dl className="mt-titleblock">
+          <div><dt>{t('methods.tb.net', { defaultValue: 'Net' })}</dt><dd>{t('methods.tb.net-v', { defaultValue: 'electrode to error bar' })}</dd></div>
+          <div><dt>{t('methods.tb.stages', { defaultValue: 'Stages' })}</dt><dd>6</dd></div>
+          <div><dt>{t('methods.tb.data', { defaultValue: 'Data' })}</dt><dd>{t('methods.tb.data-v', { defaultValue: 'simulated, seed 3' })}</dd></div>
+        </dl>
+      </header>
 
-      <Stage
-        n={6}
-        id="dl-m-report"
-        label={t('methods.report.label', { defaultValue: 'Reporting' })}
-        title={t('methods.report.title', { defaultValue: 'What travels with the result' })}
-        cites={['gebru2021', 'mitchell2019']}
-      >
-        <p className="dl-rise">
-          {t('methods.report.p1', {
-            defaultValue:
-              'Every dataset gets a datasheet (how it was collected, what it can and cannot support) and every decoder a model card (what it was trained on, how it was evaluated, where it fails). Confirmatory and exploratory analyses are kept apart, and deviations from the registered protocol are listed rather than absorbed.',
-          })}
-        </p>
-      </Stage>
+      <div className="mt-board" ref={board} data-stage="6">
+        <ol className="mt-stages">
+          <Stage
+            n={1}
+            id="dl-m-acq"
+            label={t('methods.acq.label', { defaultValue: 'Acquisition' })}
+            title={t('methods.acq.title', { defaultValue: 'What the amplifier sees' })}
+            cites={['buzsaki2012', 'ludwig2009', 'shannon1949', 'jun2017']}
+          >
+            <p>
+              {t('methods.acq.p1', {
+                defaultValue:
+                  'An electrode records the summed extracellular potential near its tip: action potentials of nearby neurons in the spike band (roughly 300 Hz to several kHz), slower local field potentials below that, and noise from the electrode, the amplifier and the environment. Referencing choices matter; subtracting the common average across channels removes shared interference.',
+              })}
+            </p>
+            <MathBlock label={t('methods.eq.snr', { defaultValue: 'Signal-to-noise ratio in decibels' })}>
+              <SnrDb />
+            </MathBlock>
+            <MathBlock
+              label={t('methods.eq.quant', { defaultValue: 'Ideal quantisation SNR of an N-bit converter' })}
+              caption={t('methods.eq.quant-cap', { defaultValue: 'For a full-scale sine wave; real converters fall short of it.' })}
+            >
+              <QuantisationSnr />
+            </MathBlock>
+            <AliasFigure n="VI.1" />
+          </Stage>
 
-      <div className="dl-wrap">
-        <References
+          <Stage
+            n={2}
+            id="dl-m-detect"
+            label={t('methods.detect.label', { defaultValue: 'Detection and sorting' })}
+            title={t('methods.detect.title', { defaultValue: 'From voltage to events' })}
+            cites={['quiroga2004', 'rey2015', 'pachitariu2016', 'buccino2020', 'stevenson2011']}
+          >
+            <p>
+              {t('methods.detect.p1', {
+                defaultValue:
+                  'Spikes are detected where the band-passed signal crosses a threshold set at a multiple of the noise. The noise is estimated from the median absolute value, which large spikes barely move, rather than the standard deviation, which they inflate. Sorting then assigns detected waveforms to putative neurons by their shape; many interfaces skip it and decode from threshold crossings per channel.',
+              })}
+            </p>
+            <MathBlock label={t('methods.eq.mad', { defaultValue: 'Robust noise estimate' })}>
+              <MedianNoise />
+            </MathBlock>
+            <OscilloscopeFigure n="VI.2" />
+            <p>
+              {t('methods.detect.p2', {
+                defaultValue:
+                  'Sorters disagree with each other on the same data, so the co-scientist reports which sorter and settings produced the units, and checks whether a conclusion survives a different sorter or none.',
+              })}
+            </p>
+          </Stage>
+
+          <Stage
+            n={3}
+            id="dl-m-decode"
+            label={t('methods.decode.label', { defaultValue: 'Decoding' })}
+            title={t('methods.decode.title', { defaultValue: 'From events to intent' })}
+            cites={['serruya2002', 'wu2006', 'gilja2012', 'sussillo2012', 'pandarinath2018', 'glaser2020']}
+          >
+            <p>
+              {t('methods.decode.p1', {
+                defaultValue:
+                  'Counts are binned (tens of milliseconds) and mapped to the variable of interest. Linear filters were the first to drive a cursor in real time; the Kalman filter adds a model of how the variable evolves; ReFIT retrains it on labels corrected towards the target; recurrent networks and latent-dynamics models learn non-linear structure at the cost of more data and less transparency.',
+              })}
+            </p>
+            <MathBlock label={t('methods.eq.r2', { defaultValue: 'Coefficient of determination' })}>
+              <RSquared />
+            </MathBlock>
+            <p>
+              {t('methods.decode.p2', {
+                defaultValue:
+                  'R² is computed on held-out data and can be negative when a decoder does worse than predicting the mean. It is reported per axis or averaged, and the choice is stated.',
+              })}
+            </p>
+          </Stage>
+
+          <Stage
+            n={4}
+            id="dl-m-loop"
+            label={t('methods.loop.label', { defaultValue: 'Closed loop' })}
+            title={t('methods.loop.title', { defaultValue: 'When the user sees the output' })}
+            cites={['taylor2002', 'carmena2003', 'cunningham2011', 'orsborn2014', 'shenoy2014']}
+          >
+            <p>
+              {t('methods.loop.p1', {
+                defaultValue:
+                  'Once the decoded output is fed back to the user, the user corrects for the decoder’s errors and the brain’s activity adapts to the decoder. Offline accuracy then stops predicting online performance well. The co-scientist evaluates decoders with a simulated user in the loop before proposing any online comparison, and treats adaptation as part of the system rather than noise.',
+              })}
+            </p>
+            <p className="mt-aside">{t('methods.loop.sheet', { defaultValue: 'The test sheet is offline: nothing on it feeds back. That is the gap this stage is about.' })}</p>
+          </Stage>
+
+          <Stage
+            n={5}
+            id="dl-m-eval"
+            label={t('methods.eval.label', { defaultValue: 'Evaluation hygiene' })}
+            title={t('methods.eval.title', { defaultValue: 'How results go wrong' })}
+            cites={['kriegeskorte2009', 'combrisson2015', 'varoquaux2018', 'thompson2014', 'yuan2013']}
+          >
+            <ul className="mt-limits">
+              <li>
+                {t('methods.eval.leak', {
+                  defaultValue:
+                    'Leakage: neighbouring time bins are correlated, so random splits within a session flatter a decoder. Split by session or by block, and say which.',
+                })}
+              </li>
+              <li>
+                {t('methods.eval.circ', {
+                  defaultValue: 'Circularity: selecting channels or features on the data used to test them inflates the result (double dipping).',
+                })}
+              </li>
+              <li>
+                {t('methods.eval.chance', {
+                  defaultValue: 'Chance: with a finite test set, the level a classifier must beat is above 1/classes. Compute it for the trials actually run.',
+                })}
+              </li>
+              <li>
+                {t('methods.eval.small', {
+                  defaultValue: 'Small samples: cross-validated accuracy on tens of trials has wide error bars. Report them.',
+                })}
+              </li>
+              <li>
+                {t('methods.eval.itr', {
+                  defaultValue:
+                    'Rates: an information transfer rate is only comparable when the assumptions behind it, and the time it counts, are stated.',
+                })}
+              </li>
+            </ul>
+            <ChanceFigure n="VI.3" />
+            <MathBlock label={t('methods.eq.wilson', { defaultValue: 'Wilson score interval for a proportion' })}>
+              <WilsonInterval />
+            </MathBlock>
+            <IntervalFigure n="VI.4" />
+          </Stage>
+
+          <Stage
+            n={6}
+            id="dl-m-report"
+            label={t('methods.report.label', { defaultValue: 'Reporting' })}
+            title={t('methods.report.title', { defaultValue: 'What travels with the result' })}
+            cites={['gebru2021', 'mitchell2019']}
+          >
+            <p>
+              {t('methods.report.p1', {
+                defaultValue:
+                  'Every dataset gets a datasheet (how it was collected, what it can and cannot support) and every decoder a model card (what it was trained on, how it was evaluated, where it fails). Confirmatory and exploratory analyses are kept apart, and deviations from the registered protocol are listed rather than absorbed.',
+              })}
+            </p>
+          </Stage>
+        </ol>
+        <aside className="mt-side" aria-label={t('methods.sheet.label', { defaultValue: 'Test sheet' })}>
+          <TestSheet />
+        </aside>
+      </div>
+
+      <div className="mt-foot">
+        <RefList
+          className="mt-refs"
           title={t('methods.refs', { defaultValue: 'References for the methods' })}
           ids={['buzsaki2012', 'quiroga2004', 'pachitariu2016', 'gilja2012', 'cunningham2011', 'kriegeskorte2009', 'combrisson2015', 'varoquaux2018', 'gebru2021', 'mitchell2019']}
         />
+        <p className="mt-next">
+          <DlLink to="/deeplink/instrument">{t('methods.next-inst', { defaultValue: 'The instrument' })}</DlLink>
+          {' · '}
+          <DlLink to="/deeplink/glossary">{t('methods.next-glossary', { defaultValue: 'Glossary' })}</DlLink>
+        </p>
       </div>
-
-      <NextPlates
-        links={[
-          {
-            to: '/deeplink/instrument',
-            label: t('methods.next-inst', { defaultValue: 'The instrument' }),
-            line: t('methods.next-inst-line', { defaultValue: 'Turn the formulas by hand.' }),
-          },
-          {
-            to: '/deeplink/glossary',
-            label: t('methods.next-glossary', { defaultValue: 'Glossary' }),
-            line: t('methods.next-glossary-line', { defaultValue: 'Every term on this plate, defined.' }),
-          },
-        ]}
-      />
     </div>
   );
 }

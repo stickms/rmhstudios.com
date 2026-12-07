@@ -7,9 +7,6 @@
    else is the page's: each page sheet defines one scoped group of --pg-*
    variables under .dl-root[data-dl-page='<key>'] and binds its own type.
 
-   Pages not yet redesigned carry data-dl-legacy and keep legacy.css (lapis,
-   gilt, vellum) until the last chunk of the redesign deletes it.
-
    Text 4.5:1 and control edges 3:1 at the worst point, on every group: the
    ratios are written beside each group in its sheet.
    ════════════════════════════════════════════════════════════════════════ */

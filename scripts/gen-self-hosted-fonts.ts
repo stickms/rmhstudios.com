@@ -237,15 +237,6 @@ const GROUPS: Group[] = [
     ],
   },
   {
-    out: 'app/fonts/deeplink-legacy.css',
-    usedBy:
-      'app/routes/deeplink.$page.tsx, deeplink/atlas/$region.tsx and deeplink/capabilities/$id.tsx (IM Fell English and its small capitals: the pages not yet redesigned; deleted with the last of them)',
-    sources: [
-      { pkg: '@fontsource/im-fell-english', css: ['400.css', '400-italic.css'], family: 'IM Fell English' },
-      { pkg: '@fontsource/im-fell-english-sc', css: ['400.css'], family: 'IM Fell English SC' },
-    ],
-  },
-  {
     out: 'app/fonts/deeplink-index.css',
     usedBy: 'app/routes/deeplink/index.tsx (DM Serif Display, roman and italic: the poster headline; the Latin files are preloaded)',
     sources: [{ pkg: '@fontsource/dm-serif-display', css: ['400.css', '400-italic.css'], family: 'DM Serif Display' }],
@@ -314,6 +305,29 @@ const GROUPS: Group[] = [
     out: 'app/fonts/deeplink-charter.css',
     usedBy: 'app/routes/deeplink/charter.tsx (Bellefair: inscriptional capitals; the Latin file is preloaded)',
     sources: [{ pkg: '@fontsource/bellefair', css: ['400.css'], family: 'Bellefair' }],
+  },
+  {
+    out: 'app/fonts/deeplink-instrument.css',
+    usedBy: 'app/routes/deeplink/instrument.tsx (Michroma panel titles and Share Tech Mono readouts, numerals and units only; both Latin files are preloaded)',
+    sources: [
+      { pkg: '@fontsource/michroma', css: ['400.css'], family: 'Michroma', latinOnly: true },
+      { pkg: '@fontsource/share-tech-mono', css: ['400.css'], family: 'Share Tech Mono', latinOnly: true },
+    ],
+  },
+  {
+    out: 'app/fonts/deeplink-methods.css',
+    usedBy: 'app/routes/deeplink/methods.tsx (Oxanium: silkscreen reference designators in squared caps; the Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/oxanium', css: ['wght.css'], family: 'Oxanium', latinOnly: true }],
+  },
+  {
+    out: 'app/fonts/deeplink-ethics.css',
+    usedBy: 'app/routes/deeplink/ethics.tsx (Public Sans: government-form labels and title; the Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/public-sans', css: ['wght.css'], family: 'Public Sans', latinOnly: true }],
+  },
+  {
+    out: 'app/fonts/deeplink-open.css',
+    usedBy: 'app/routes/deeplink/open-problems.tsx (League Gothic: poster numerals and titles; the Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/league-gothic', css: ['wdth.css'], family: 'League Gothic', latinOnly: true }],
   },
   {
     out: 'app/fonts/rmh-fashion.css',

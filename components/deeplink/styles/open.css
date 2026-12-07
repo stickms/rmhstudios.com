@@ -1,0 +1,65 @@
+/* /deeplink/open-problems — ochre card stock, a deck of marked-up sheets. League Gothic for numerals and titles,
+   EB Garamond for the text. Ratios: ink #1a1204 on #d99a2b 7.6:1, on #e6b04f 9.4:1; muted #3d2a06 on #d99a2b 5.6:1,
+   on #e6b04f 7.0:1. */
+
+.dl-root[data-dl-page='open'] {
+  --pg-bg: #d99a2b;
+  --pg-ink: #1a1204;
+  --pg-mute: #3d2a06;
+  --pg-accent: #1a1204;
+  --pg-rule: #1a1204;
+  --pg-display: 'League Gothic', 'Arial Narrow', Impact, sans-serif;
+  --op-alt: #e6b04f;
+  --op-strip: 48px;
+  --op-top: calc(var(--dl-bar-h) + 3px + env(safe-area-inset-top, 0px));
+}
+.dl-root[data-dl-page='open'] .dl-footer, .dl-root[data-dl-page='open'] .dl-bar { --pg-rule: #d99a2b; }
+
+.op-head { padding: clamp(28px, 5vw, 64px) var(--dl-pad) clamp(20px, 3vw, 40px); max-width: 1600px; margin-inline: auto; display: grid; gap: 10px; }
+.op-kicker { font-family: var(--dl-serif); font-variant-caps: all-small-caps; letter-spacing: 0.1em; font-weight: 600; font-size: 17px; }
+.op-title { font-family: var(--pg-display); font-weight: 400; font-size: clamp(88px, 18vw, 280px); line-height: 0.82; text-transform: uppercase; letter-spacing: -0.005em; margin-inline-start: -0.03em; }
+.op-lede { font-size: clamp(20px, 1.9vw, 24px); line-height: 1.45; max-inline-size: 34em; text-wrap: pretty; margin-block-start: 6px; }
+
+.op-deck { display: grid; grid-template-columns: minmax(0, 1fr); }
+.op-sheet { background: var(--pg-bg); border-block-start: 1.5px solid var(--pg-ink); }
+.op-sheet[data-alt] { background: var(--op-alt); }
+.op-strip {
+  display: flex; align-items: center; gap: 18px; min-block-size: var(--op-strip); padding-inline: var(--dl-pad);
+  max-width: 1600px; margin-inline: auto; text-decoration: none; color: var(--pg-ink);
+  font-family: var(--pg-display); text-transform: uppercase; letter-spacing: 0.04em; font-size: 22px; line-height: 1;
+}
+.op-count { font-family: var(--dl-mono); font-size: 12.5px; letter-spacing: 0.06em; text-transform: none; font-variant-numeric: tabular-nums; flex: none; }
+.op-strip-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-inline-size: 0; }
+.op-strip:hover .op-strip-title { text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 2px; }
+.op-sheet { }
+.op-sheet > .op-strip { border-block-end: 1px solid color-mix(in srgb, var(--pg-ink) 40%, transparent); }
+
+.op-body { grid-template-columns: minmax(0, 1fr); display: grid; gap: 8px 40px; padding: clamp(16px, 3vw, 40px) var(--dl-pad) clamp(40px, 6vw, 88px); max-width: 1600px; margin-inline: auto; align-items: start; }
+@media (min-width: 900px) { .op-body { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.7fr); } }
+.op-num { font-family: var(--pg-display); font-weight: 400; font-size: clamp(180px, 30vw, 440px); line-height: 0.78; color: var(--pg-mute); letter-spacing: -0.01em; margin-inline-start: -0.03em; }
+@media (max-width: 899px) { .op-num { font-size: clamp(140px, 42vw, 220px); } }
+.op-text { display: grid; gap: clamp(18px, 2.4vw, 32px); min-inline-size: 0; }
+.op-h2 { font-family: var(--pg-display); font-weight: 400; font-size: clamp(46px, 6.6vw, 88px); line-height: 0.95; text-transform: uppercase; letter-spacing: -0.005em; text-wrap: balance; }
+.op-cols { display: grid; gap: 20px 40px; }
+@media (min-width: 760px) { .op-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.op-h3 { font-family: var(--dl-serif); font-weight: 600; font-variant-caps: all-small-caps; letter-spacing: 0.1em; font-size: 16px; margin-block-end: 6px; border-block-end: 1.5px solid var(--pg-ink); padding-block-end: 4px; }
+.op-cols p { font-size: 19px; line-height: 1.55; text-wrap: pretty; max-inline-size: 36em; }
+.op-papers { display: flex; align-items: flex-start; gap: 14px; font-size: 16px; line-height: 1.5; }
+.op-dots { display: inline-flex; gap: 5px; padding-block-start: 0.45em; flex: none; }
+.op-dots i { inline-size: 10px; block-size: 10px; border-radius: 50%; corner-shape: round; background: var(--pg-ink); display: block; }
+.op-papers-label { max-inline-size: 52em; }
+.op .dl-cite { color: var(--pg-ink); text-decoration-thickness: 1.5px; }
+
+.op-foot { max-width: 1600px; margin-inline: auto; padding: 24px var(--dl-pad) clamp(40px, 6vw, 80px); display: flex; flex-wrap: wrap; gap: 4px 28px; border-block-start: 1.5px solid var(--pg-ink); }
+.op-foot a { display: inline-flex; align-items: center; min-block-size: 44px; font-family: var(--pg-display); font-size: 28px; text-transform: uppercase; letter-spacing: 0.03em; text-underline-offset: 6px; }
+
+/* A tall desktop screen: the deck. Each sheet sticks below the strips of the ones under it. */
+@media (min-width: 900px) and (min-height: 760px) {
+  .op-sheet {
+    position: sticky; top: calc(var(--op-top) + var(--i) * var(--op-strip));
+    min-block-size: calc(100svh - var(--op-top) - var(--i) * var(--op-strip));
+  }
+  .op-strip { transition: translate 160ms ease-out; }
+  .op-sheet:not(:last-child) .op-strip:hover { translate: 0 -2px; }
+}
+@media (prefers-reduced-motion: reduce) { .op-strip { transition: none; } }

@@ -504,7 +504,10 @@ const BUDGETS = {
   // Merged after the WebP raise (2026-12-07): entry 820,100 + Elections' 1,800 = 821,900 B (OPT-01).
   // RMH Elections chunks 1-3 on CI (2026-12-07): entry RAISED 821,900 -> 822,300 B (+400, OPT-01, named in the PR body);
   // CI measured 802.7 KB against 802.6 KB, the same methodology route-record links.
-  entryRaw: 822_300,
+  // RMH Deeplink chunk 3 (2026-12-07): entry RAISED 822,300 -> 824,800 B (+2,500, OPT-01, named in the PR body) for the route
+  // records of the instrument, methods, ethics and open-problems pages (links to their own sheets and faces); a plain
+  // `vite build` measured 804.7 KB.
+  entryRaw: 824_800,
   // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
   // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
   // states LIST (`state=CA,NY`, the owner's multi-state filter) and the by-day chart's category list (`daily=`), plus
@@ -584,7 +587,9 @@ const BUDGETS = {
   // RMH Elections chunk 3 (2026-12-07): critical path +1,900 B raw (measured alone against 1,039,100) for the same route-record links
   // (OPT-01). Measured 1,040,282 B.
   // Merged after the WebP raise (2026-12-07): critical path 1,042,000 + Elections' 1,900 = 1,043,900 B raw (OPT-01).
-  criticalPathRaw: 1_043_900,
+  // RMH Deeplink chunk 3 (2026-12-07): critical path RAISED 1,043,900 -> 1,046,800 B raw (+2,900, OPT-01, named in the PR body)
+  // for the same route records; measured 1021.4 KB.
+  criticalPathRaw: 1_046_800,
   // Inbox icon toolbars (2026-11-25): critical path brotli RAISED 247,500 -> 248,000 B (OPT-01, named in the PR body). The
   // raw lines were raised for the same bytes in the previous change (the inbox icon buttons and the ghost-button bleed
   // class) but this one was left, and the deploy build measured 241.7 KB against 241.7 KB (+0.0%), about 100 B over,
@@ -638,7 +643,9 @@ const BUDGETS = {
   // Combined venture merge 2 (2026-12-07): critical path brotli 268,600 B = main's 263,600 + 3,800 + 900 + 300 (OPT-01, named in the PR body).
   // RMH Elections chunks 1-3 (2026-12-07): critical path brotli RAISED 268,600 -> 269,200 B (+600, OPT-01, named in the PR
   // body). CI measured 262.7 KB against 262.3 KB: the Elections route-record links plus main's WebP and Homes route records.
-  criticalPathBrotli: 269_200, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
+  // RMH Deeplink chunk 3 (2026-12-07): critical path brotli RAISED 269,200 -> 269_800 B (+600, OPT-01, named in the PR body) for the same
+  // route records; measured 263.1 KB.
+  criticalPathBrotli: 269_800, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
 };
 
 /**

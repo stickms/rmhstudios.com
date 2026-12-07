@@ -1,22 +1,176 @@
 /**
- * The instrument: five working calculators over the formulas the site cites (information transfer rate, sampling and
- * aliasing, thermal noise, chance levels for a finite test set) and a decoder explorer that refits the simulated
- * Kalman decoder as the population changes. Every number is computed in the page from components/deeplink/math; the
- * server renders the defaults, so the page reads complete before any script runs.
+ * The instrument: a spectrum analyser's front panel. Four calculators and a decoder explorer are its modules; the
+ * one you touch is on the screen, a trace over a graticule with a waterfall under it that keeps the last forty
+ * settings as rows (newest on top). Every number is computed in the page from components/deeplink/math; the
+ * server renders the defaults and the readouts, so the page reads complete before any script runs.
  */
-import { MomentumField } from '@/components/venture-fx';
-import { useDeferredValue, useId, useState } from 'react';
+import type { ReactNode } from 'react';
+import { useDeferredValue, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ItrFigure, KalmanFigure } from '../figures/figures';
 import { bitsPerMinute, chanceAccuracy, wolpawBits } from '../math/itr';
-import { aliasFrequency, satisfiesNyquist, thermalNoiseVrms } from '../math/signal';
+import { buildScene } from '../math/scene';
+import type { ModuleId, Params, Scene } from '../math/scene';
+import { aliasFrequency, quantisationSnrDb, satisfiesNyquist, thermalNoiseVrms } from '../math/signal';
 import { chanceThreshold } from '../math/stats';
-import { AliasFold, ChanceThreshold, ItrRate, MathBlock, Nyquist, ThermalNoise, WolpawItr } from '../MathBlock';
-import { usePageMotion } from '../motion/usePageMotion';
-import { PlateFrame } from '../ornament';
-import { Cite, NextPlates, PageHero, SectionHead } from '../shared';
+import { AliasFold, ChanceThreshold, ItrRate, MathBlock, Nyquist, QuantisationSnr, ThermalNoise, WolpawItr } from '../MathBlock';
+import { Cite, DlLink } from '../shared';
 
-/** A labelled slider with its value beside it. */
+const HISTORY = 40;
+
+/* ── the screen ──────────────────────────────────────────────────────────── */
+
+const css = (el: Element, name: string) => getComputedStyle(el).getPropertyValue(name).trim();
+
+/** Paints the graticule and traces. Clamped to a device pixel ratio of 2; one paint per change, no loop. */
+function paintScope(c: HTMLCanvasElement, scene: Scene) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = c.clientWidth;
+  const h = c.clientHeight;
+  if (!w || !h) return;
+  if (c.width !== Math.round(w * dpr)) {
+    c.width = Math.round(w * dpr);
+    c.height = Math.round(h * dpr);
+  }
+  const g = c.getContext('2d');
+  if (!g) return;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const ink = css(c, '--pg-ink');
+  const mute = css(c, '--pg-mute');
+  const trace = css(c, '--in-trace');
+  const grid = css(c, '--in-grid');
+  g.clearRect(0, 0, w, h);
+  const ml = 12;
+  const mr = 12;
+  const mt = 16;
+  const mb = 26;
+  const pw = w - ml - mr;
+  const ph = h - mt - mb;
+  g.lineWidth = 1;
+  g.strokeStyle = grid;
+  for (let i = 0; i <= 10; i++) {
+    const x = Math.round(ml + (pw * i) / 10) + 0.5;
+    g.beginPath();
+    g.moveTo(x, mt);
+    g.lineTo(x, mt + ph);
+    g.stroke();
+  }
+  for (let i = 0; i <= 8; i++) {
+    const y = Math.round(mt + (ph * i) / 8) + 0.5;
+    g.beginPath();
+    g.moveTo(ml, y);
+    g.lineTo(ml + pw, y);
+    g.stroke();
+  }
+  g.strokeStyle = mute;
+  g.strokeRect(ml + 0.5, mt + 0.5, pw, ph);
+  const line = (ys: Float32Array, colour: string, width: number, dash: number[]) => {
+    g.beginPath();
+    g.setLineDash(dash);
+    g.strokeStyle = colour;
+    g.lineWidth = width;
+    g.lineJoin = 'round';
+    for (let i = 0; i < ys.length; i++) {
+      const x = ml + (i / (ys.length - 1)) * pw;
+      const y = mt + ph - ys[i]! * ph;
+      if (i) g.lineTo(x, y);
+      else g.moveTo(x, y);
+    }
+    g.stroke();
+    g.setLineDash([]);
+  };
+  if (scene.ref) line(scene.ref, mute, 1.5, [6, 4]);
+  line(scene.main, trace, 2, []);
+  g.font = '12px "Share Tech Mono", ui-monospace, monospace';
+  g.textBaseline = 'alphabetic';
+  g.fillStyle = ink;
+  for (const t of scene.xTicks) {
+    g.textAlign = t.at < 0.04 ? 'left' : t.at > 0.96 ? 'right' : 'center';
+    g.fillText(t.label, ml + t.at * pw, h - 8);
+  }
+  g.strokeStyle = ink;
+  g.setLineDash([3, 3]);
+  scene.cursors.forEach((cur, i) => {
+    const x = Math.round(ml + cur.at * pw) + 0.5;
+    g.beginPath();
+    g.moveTo(x, mt);
+    g.lineTo(x, mt + ph);
+    g.stroke();
+    g.setLineDash([]);
+    g.textAlign = cur.at > 0.7 ? 'right' : 'left';
+    g.fillText(cur.label, x + (cur.at > 0.7 ? -5 : 5), mt + 13 + i * 15);
+    g.setLineDash([3, 3]);
+  });
+  g.setLineDash([]);
+}
+
+/** Dark to green to pale: one row per past setting, newest on top. */
+function paintWaterfall(c: HTMLCanvasElement, rows: Float32Array[]) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = c.clientWidth;
+  const h = c.clientHeight;
+  if (!w || !h) return;
+  if (c.width !== Math.round(w * dpr)) {
+    c.width = Math.round(w * dpr);
+    c.height = Math.round(h * dpr);
+  }
+  const g = c.getContext('2d');
+  if (!g) return;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  const bg = css(c, '--in-screen');
+  g.fillStyle = bg;
+  g.fillRect(0, 0, c.width, c.height);
+  const rh = c.height / HISTORY;
+  const lo = [11, 26, 18];
+  const hi = [214, 245, 220];
+  rows.forEach((row, r) => {
+    const age = 1 - r / HISTORY;
+    const cw = c.width / row.length;
+    for (let i = 0; i < row.length; i++) {
+      const v = Math.pow(row[i]!, 0.8) * (0.45 + 0.55 * age);
+      g.fillStyle = `rgb(${lo.map((l, k) => Math.round(l + (hi[k]! - l) * v)).join(',')})`;
+      g.fillRect(i * cw, r * rh, Math.ceil(cw) + 0.5, Math.ceil(rh));
+    }
+  });
+}
+
+function Screen({ scene, rows, label, value, unit }: { scene: Scene; rows: Float32Array[]; label: string; value: string; unit: string }) {
+  const { t } = useTranslation('c-deeplink');
+  const a = useRef<HTMLCanvasElement>(null);
+  const b = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const ca = a.current;
+    const cb = b.current;
+    if (!ca || !cb) return;
+    const draw = () => {
+      paintScope(ca, scene);
+      paintWaterfall(cb, rows);
+    };
+    draw();
+    const ro = new ResizeObserver(draw);
+    ro.observe(ca);
+    return () => ro.disconnect();
+  }, [scene, rows]);
+  return (
+    <figure className="in-screen">
+      <figcaption className="in-screen-head">
+        <span className="in-mode">{label}</span>
+        <span className="in-big" aria-live="polite" aria-atomic="true">
+          {value}
+          <span className="in-big-unit"> {unit}</span>
+        </span>
+      </figcaption>
+      <canvas ref={a} className="in-scope" aria-hidden="true" />
+      <canvas ref={b} className="in-waterfall" aria-hidden="true" />
+      <p className="in-axes">
+        {t('inst.axes', { defaultValue: 'x: {{x}} · y: {{y}} · below: the last {{n}} settings, newest on top, opening with a run-in of P', x: scene.xUnit, y: scene.yUnit, n: HISTORY })}
+      </p>
+    </figure>
+  );
+}
+
+/* ── the panel ───────────────────────────────────────────────────────────── */
+
 function Dial({
   label,
   value,
@@ -38,37 +192,28 @@ function Dial({
 }) {
   const id = useId();
   return (
-    <div className="dl-dial">
-      <label htmlFor={id} className="dl-dial-label">
+    <div className="in-dial">
+      <label htmlFor={id} className="in-dial-label">
         {label}
       </label>
-      <input
-        id={id}
-        className="dl-dial-input"
-        type="range"
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        onChange={(e) => onChange(Number(e.currentTarget.value))}
-      />
-      <output htmlFor={id} className="dl-dial-value">
+      <output htmlFor={id} className="in-dial-value">
         {format(value)}
-        {unit ? <span className="dl-dial-unit"> {unit}</span> : null}
+        {unit ? <span className="in-dial-unit"> {unit}</span> : null}
       </output>
+      <input id={id} className="in-dial-input" type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.currentTarget.value))} />
     </div>
   );
 }
 
 function Readout({ items }: { items: { label: string; value: string; note?: string }[] }) {
   return (
-    <dl className="dl-readout" aria-live="polite">
+    <dl className="in-readout">
       {items.map((it) => (
         <div key={it.label}>
           <dt>{it.label}</dt>
           <dd>
             {it.value}
-            {it.note ? <span className="dl-readout-note">{it.note}</span> : null}
+            {it.note ? <span className="in-readout-note">{it.note}</span> : null}
           </dd>
         </div>
       ))}
@@ -76,271 +221,235 @@ function Readout({ items }: { items: { label: string; value: string; note?: stri
   );
 }
 
-function ItrCalculator() {
+function Module({
+  id,
+  num,
+  title,
+  active,
+  onSelect,
+  children,
+}: {
+  id: ModuleId;
+  num: string;
+  title: string;
+  active: boolean;
+  onSelect: (id: ModuleId) => void;
+  children: ReactNode;
+}) {
   const { t } = useTranslation('c-deeplink');
-  const [n, setN] = useState(4);
-  const [p, setP] = useState(0.85);
-  const [secs, setSecs] = useState(3);
-  const bits = wolpawBits(n, p);
-  const atChance = p <= chanceAccuracy(n);
+  const hid = useId();
   return (
-    <PlateFrame as="section" className="dl-calc dl-rise" labelledBy="dl-calc-itr">
-      <h3 id="dl-calc-itr" className="dl-calc-title">
-        {t('inst.itr.title', { defaultValue: 'Information transfer rate' })}
-      </h3>
-      <MathBlock label={t('inst.itr.eq', { defaultValue: 'Wolpaw bits per selection' })}>
-        <WolpawItr />
-      </MathBlock>
-      <MathBlock label={t('inst.itr.eq-rate', { defaultValue: 'Bits per minute' })}>
-        <ItrRate />
-      </MathBlock>
-      <div className="dl-dials">
-        <Dial label={t('inst.itr.n', { defaultValue: 'Targets, N' })} value={n} min={2} max={64} step={1} onChange={setN} />
-        <Dial
-          label={t('inst.itr.p', { defaultValue: 'Accuracy, P' })}
-          value={p}
-          min={0}
-          max={1}
-          step={0.01}
-          onChange={setP}
-          format={(v) => `${Math.round(v * 100)}%`}
-        />
-        <Dial
-          label={t('inst.itr.t', { defaultValue: 'Time per selection, T' })}
-          value={secs}
-          min={0.5}
-          max={20}
-          step={0.5}
-          unit="s"
-          onChange={setSecs}
-        />
-      </div>
-      <Readout
-        items={[
-          { label: t('inst.itr.bits', { defaultValue: 'Bits per selection' }), value: bits.toFixed(3) },
-          { label: t('inst.itr.bpm', { defaultValue: 'Bits per minute' }), value: bitsPerMinute(n, p, secs).toFixed(1) },
-          {
-            label: t('inst.itr.chance', { defaultValue: 'Chance accuracy' }),
-            value: `${(chanceAccuracy(n) * 100).toFixed(1)}%`,
-            note: atChance ? t('inst.itr.at-chance', { defaultValue: ' At or below chance: no information.' }) : undefined,
-          },
-        ]}
-      />
-      <p className="dl-calc-note">
-        {t('inst.itr.assume', {
-          defaultValue:
-            'The formula assumes equally likely targets, errors spread evenly over the wrong targets, and no time spent correcting them. Real interfaces break all three, which is why the co-scientist reports the assumptions with the number (Wolpaw et al. 2002; Yuan et al. 2013).',
-        })}{' '}
-        <Cite id="wolpaw2002" /> · <Cite id="yuan2013" />
-      </p>
-    </PlateFrame>
-  );
-}
-
-function SamplingCalculator() {
-  const { t } = useTranslation('c-deeplink');
-  const [fs, setFs] = useState(30);
-  const [f, setF] = useState(7);
-  const ok = satisfiesNyquist(fs, f);
-  return (
-    <PlateFrame as="section" className="dl-calc dl-rise" labelledBy="dl-calc-nyq">
-      <h3 id="dl-calc-nyq" className="dl-calc-title">
-        {t('inst.nyq.title', { defaultValue: 'Sampling and aliasing' })}
-      </h3>
-      <MathBlock label={t('inst.nyq.eq', { defaultValue: 'Nyquist condition' })}>
-        <Nyquist />
-      </MathBlock>
-      <MathBlock label={t('inst.nyq.eq-alias', { defaultValue: 'Alias frequency' })}>
-        <AliasFold />
-      </MathBlock>
-      <div className="dl-dials">
-        <Dial label={t('inst.nyq.fs', { defaultValue: 'Sampling rate, fₛ' })} value={fs} min={1} max={40} step={0.5} unit="kHz" onChange={setFs} />
-        <Dial label={t('inst.nyq.f', { defaultValue: 'Highest frequency, f' })} value={f} min={0.1} max={20} step={0.1} unit="kHz" onChange={setF} />
-      </div>
-      <Readout
-        items={[
-          {
-            label: t('inst.nyq.ok', { defaultValue: 'Nyquist satisfied' }),
-            value: ok ? t('inst.yes', { defaultValue: 'Yes' }) : t('inst.no', { defaultValue: 'No' }),
-          },
-          { label: t('inst.nyq.alias', { defaultValue: 'Appears at' }), value: `${aliasFrequency(f, fs).toFixed(2)} kHz` },
-        ]}
-      />
-      <p className="dl-calc-note">
-        {t('inst.nyq.note', {
-          defaultValue:
-            'Extracellular spike waveforms carry energy up to several kilohertz, so spike-band recordings are commonly sampled near 30 kHz. An anti-aliasing filter must remove what lies above half the sampling rate before sampling; afterwards it cannot be told apart from real signal (Shannon 1949).',
-        })}{' '}
-        <Cite id="shannon1949" />
-      </p>
-    </PlateFrame>
-  );
-}
-
-function NoiseCalculator() {
-  const { t } = useTranslation('c-deeplink');
-  const [r, setR] = useState(100);
-  const [temp, setTemp] = useState(310);
-  const [bw, setBw] = useState(10);
-  const v = thermalNoiseVrms(r * 1e3, temp, bw * 1e3) * 1e6;
-  return (
-    <PlateFrame as="section" className="dl-calc dl-rise" labelledBy="dl-calc-noise">
-      <h3 id="dl-calc-noise" className="dl-calc-title">
-        {t('inst.noise.title', { defaultValue: 'Thermal noise floor' })}
-      </h3>
-      <MathBlock label={t('inst.noise.eq', { defaultValue: 'Johnson–Nyquist noise' })}>
-        <ThermalNoise />
-      </MathBlock>
-      <div className="dl-dials">
-        <Dial label={t('inst.noise.r', { defaultValue: 'Resistance, R' })} value={r} min={1} max={2000} step={1} unit="kΩ" onChange={setR} />
-        <Dial label={t('inst.noise.temp', { defaultValue: 'Temperature, T' })} value={temp} min={270} max={320} step={1} unit="K" onChange={setTemp} />
-        <Dial label={t('inst.noise.bw', { defaultValue: 'Bandwidth, Δf' })} value={bw} min={0.1} max={20} step={0.1} unit="kHz" onChange={setBw} />
-      </div>
-      <Readout items={[{ label: t('inst.noise.v', { defaultValue: 'RMS noise voltage' }), value: `${v.toFixed(2)} µV` }]} />
-      <p className="dl-calc-note">
-        {t('inst.noise.note', {
-          defaultValue:
-            'This is the floor set by the real part of the electrode impedance alone. Amplifier noise, biological background activity and interference add to it, so measured noise is higher.',
-        })}
-      </p>
-    </PlateFrame>
-  );
-}
-
-function ChanceCalculator() {
-  const { t } = useTranslation('c-deeplink');
-  const [n, setN] = useState(60);
-  const [k, setK] = useState(2);
-  const thr = chanceThreshold(n, k);
-  return (
-    <PlateFrame as="section" className="dl-calc dl-rise" labelledBy="dl-calc-chance">
-      <h3 id="dl-calc-chance" className="dl-calc-title">
-        {t('inst.chance.title', { defaultValue: 'Chance level for a finite test set' })}
-      </h3>
-      <MathBlock label={t('inst.chance.eq', { defaultValue: 'Binomial chance threshold' })}>
-        <ChanceThreshold />
-      </MathBlock>
-      <div className="dl-dials">
-        <Dial label={t('inst.chance.n', { defaultValue: 'Test trials, n' })} value={n} min={10} max={1000} step={10} onChange={setN} />
-        <Dial label={t('inst.chance.k', { defaultValue: 'Classes' })} value={k} min={2} max={10} step={1} onChange={setK} />
-      </div>
-      <Readout
-        items={[
-          { label: t('inst.chance.naive', { defaultValue: 'Naive chance' }), value: `${(100 / k).toFixed(1)}%` },
-          { label: t('inst.chance.thr', { defaultValue: 'Accuracy needed (p < 0.05)' }), value: `${(thr * 100).toFixed(1)}%` },
-        ]}
-      />
-      <p className="dl-calc-note">
-        {t('inst.chance.note', {
-          defaultValue:
-            'With few trials, a classifier can beat 1/classes by luck. The threshold is the smallest accuracy whose one-sided binomial tail probability under chance is below 5% (Combrisson & Jerbi 2015). It assumes independent trials and balanced classes.',
-        })}{' '}
-        <Cite id="combrisson2015" />
-      </p>
-    </PlateFrame>
-  );
-}
-
-function DecoderExplorer() {
-  const { t } = useTranslation('c-deeplink');
-  const [units, setUnits] = useState(32);
-  const deferred = useDeferredValue(units);
-  return (
-    <section className="dl-explorer dl-rise" aria-labelledby="dl-explorer-title">
-      <h3 id="dl-explorer-title" className="dl-calc-title">
-        {t('inst.explorer.title', { defaultValue: 'Decoder explorer' })}
-      </h3>
-      <p>
-        {t('inst.explorer.lede', {
-          defaultValue:
-            'Change the number of recorded units and the Kalman decoder is refitted on a new simulated population. Fewer units, noisier decoding; the R² in the caption is computed on held-out data each time.',
-        })}
-      </p>
-      <div className="dl-dials">
-        <Dial label={t('inst.explorer.units', { defaultValue: 'Recorded units' })} value={units} min={4} max={96} step={4} onChange={setUnits} />
-      </div>
-      <KalmanFigure n="IV.2" units={deferred} />
+    <section className="in-module" data-active={active || undefined} aria-labelledby={hid} onFocusCapture={() => onSelect(id)}>
+      <header className="in-module-head">
+        <span className="in-module-num">{num}</span>
+        <h3 id={hid} className="in-module-title">
+          {title}
+        </h3>
+        <button type="button" className="in-select" aria-pressed={active} onClick={() => onSelect(id)}>
+          {active ? t('inst.on-screen', { defaultValue: 'On screen' }) : t('inst.show', { defaultValue: 'Show on screen' })}
+        </button>
+      </header>
+      {children}
     </section>
   );
 }
 
 export function InstrumentPage() {
   const { t } = useTranslation('c-deeplink');
-  const scope = usePageMotion<HTMLDivElement>();
+  const [active, setActive] = useState<ModuleId>('itr');
+  const [itr, setItr] = useState({ n: 4, p: 0.85, secs: 3 });
+  const [nyq, setNyq] = useState({ fs: 30, f: 7 });
+  const [noise, setNoise] = useState({ r: 100, temp: 310, bw: 10 });
+  const [chance, setChance] = useState({ n: 60, k: 2 });
+  const [units, setUnits] = useState(32);
+  const deferredUnits = useDeferredValue(units);
+  const params: Params = useMemo(() => ({ itr, nyq, noise, chance, dec: { units: deferredUnits } }), [itr, nyq, noise, chance, deferredUnits]);
+  const scene = useMemo(() => buildScene(active, params), [active, params]);
+
+  // The waterfall keeps the last settings of the module on the screen; a new module starts a clean one.
+  // It opens with a run-in: the rate curve as accuracy P was brought up from chance, newest on top.
+  const [rows, setRows] = useState<Float32Array[]>(() =>
+    Array.from({ length: 14 }, (_, i) => buildScene('itr', { itr: { n: 4, p: 0.83 - i * 0.02, secs: 3 } } as Params).main),
+  );
+  const lastId = useRef<ModuleId>(active);
+  useEffect(() => {
+    setRows((prev) => {
+      const base = lastId.current === scene.id ? prev : [];
+      lastId.current = scene.id;
+      return [scene.main, ...base].slice(0, HISTORY);
+    });
+  }, [scene]);
+
+  const bits = wolpawBits(itr.n, itr.p);
+  const atChance = itr.p <= chanceAccuracy(itr.n);
+  const vNoise = thermalNoiseVrms(noise.r * 1e3, noise.temp, noise.bw * 1e3) * 1e6;
+  const thr = chanceThreshold(chance.n, chance.k);
+  const alias = aliasFrequency(nyq.f, nyq.fs);
+  const nyqOk = satisfiesNyquist(nyq.fs, nyq.f);
+
+  const headline: Record<ModuleId, { label: string; value: string; unit: string }> = {
+    itr: { label: t('inst.itr.title', { defaultValue: 'Information transfer rate' }), value: bitsPerMinute(itr.n, itr.p, itr.secs).toFixed(1), unit: 'bit/min' },
+    nyq: { label: t('inst.nyq.title', { defaultValue: 'Sampling and aliasing' }), value: alias.toFixed(2), unit: 'kHz' },
+    noise: { label: t('inst.noise.title', { defaultValue: 'Thermal noise floor' }), value: vNoise.toFixed(2), unit: 'µV rms' },
+    chance: { label: t('inst.chance.title', { defaultValue: 'Chance level for a finite test set' }), value: (thr * 100).toFixed(1), unit: '%' },
+    dec: { label: t('inst.explorer.title', { defaultValue: 'Decoder explorer' }), value: `${units}`, unit: t('inst.units-unit', { defaultValue: 'units' }) },
+  };
+  const h = headline[active];
+
   return (
-    <div ref={scope} className="dl-page dl-instrument">
-      <PageHero
-        plate={t('inst.plate', { defaultValue: 'Plate V' })}
-        label={t('inst.label', { defaultValue: 'Brass, glass and arithmetic' })}
-        title={t('inst.title', { defaultValue: 'The instrument' })}
-        lede={t('inst.lede', {
-          defaultValue:
-            'The calculations the co-scientist runs most often, laid out to be turned by hand. Each states its formula and its assumptions; none of them is a measurement.',
-        })}
-      />
-      <section className="dl-section dl-wrap" aria-labelledby="dl-inst-calcs">
-        <SectionHead
-          id="dl-inst-calcs"
-          label={t('inst.calcs-label', { defaultValue: 'Four dials' })}
-          title={t('inst.calcs-title', { defaultValue: 'Rates, rates of sampling, noise and luck' })}
-        />
-        <div className="dl-calc-grid">
-          <ItrCalculator />
-          <SamplingCalculator />
-          <NoiseCalculator />
-          <ChanceCalculator />
+    <div className="in">
+      <header className="in-head">
+        <div className="in-head-copy">
+          <p className="in-model">{t('inst.model', { defaultValue: 'RMH DEEPLINK · MODEL DL-1 · 0 TO 20 KHZ' })}</p>
+          <h1 className="in-title">{t('inst.title-2', { defaultValue: 'The instrument' })}</h1>
+          <p className="in-lede">
+            {t('inst.lede-2', {
+              defaultValue:
+                'The calculations the co-scientist runs most often, wired to one screen. Turn a dial and the trace and the waterfall follow. Each module states its formula and its assumptions; none of them is a measurement.',
+            })}
+          </p>
         </div>
-      </section>
-      <section className="dl-section dl-wrap" aria-labelledby="dl-inst-figs">
-        <SectionHead
-          id="dl-inst-figs"
-          label={t('inst.figs-label', { defaultValue: 'Curves' })}
-          title={t('inst.figs-title', { defaultValue: 'What the dials trace out' })}
-        />
-        <div className="dl-split">
-          <ItrFigure n="IV.1" />
-          <DecoderExplorer />
+        <figure className="in-photo">
+          <img suppressHydrationWarning src="/deeplink/instrument-bench.webp" width={960} height={535} alt={t('inst.photo-alt', { defaultValue: 'A bench spectrum analyser, toned green, its screen showing a band-pass response' })} fetchPriority="high" decoding="async" />
+          <figcaption>{t('inst.photo-cap', { defaultValue: 'A bench spectrum analyser (Rigol DSA1030A), photographed by Dave Clausen, CC BY 2.0. Toned and cropped.' })}</figcaption>
+        </figure>
+      </header>
+
+      <div className="in-bench">
+        <div className="in-stage">
+          <Screen scene={scene} rows={rows} label={h.label} value={h.value} unit={h.unit} />
         </div>
-      </section>
-      <section className="dl-section dl-wrap" aria-labelledby="dl-inst-cabinet">
-        <SectionHead
-          id="dl-inst-cabinet"
-          label={t('inst.cabinet-label', { defaultValue: 'The cabinet of decoders' })}
-          title={t('inst.cabinet-title', { defaultValue: 'Pick one up' })}
-        />
-        <p className="dl-lede dl-rise">
-          {t('inst.cabinet-lede', {
-            defaultValue: 'Six model families the co-scientist compares, as brass curiosities. Throw them, stack them; the order they land in means nothing, which is the point: rankings come from held-out data, not from a shelf.',
-          })}
+
+        <div className="in-panel">
+          <Module id="itr" num="01" title={t('inst.itr.title', { defaultValue: 'Information transfer rate' })} active={active === 'itr'} onSelect={setActive}>
+            <MathBlock label={t('inst.itr.eq', { defaultValue: 'Wolpaw bits per selection' })}>
+              <WolpawItr />
+            </MathBlock>
+            <MathBlock label={t('inst.itr.eq-rate', { defaultValue: 'Bits per minute' })}>
+              <ItrRate />
+            </MathBlock>
+            <div className="in-dials">
+              <Dial label={t('inst.itr.n', { defaultValue: 'Targets, N' })} value={itr.n} min={2} max={64} step={1} onChange={(n) => setItr({ ...itr, n })} />
+              <Dial label={t('inst.itr.p', { defaultValue: 'Accuracy, P' })} value={itr.p} min={0} max={1} step={0.01} onChange={(p) => setItr({ ...itr, p })} format={(v) => `${Math.round(v * 100)}%`} />
+              <Dial label={t('inst.itr.t', { defaultValue: 'Time per selection, T' })} value={itr.secs} min={0.5} max={20} step={0.5} unit="s" onChange={(secs) => setItr({ ...itr, secs })} />
+            </div>
+            <Readout
+              items={[
+                { label: t('inst.itr.bits', { defaultValue: 'Bits per selection' }), value: bits.toFixed(3) },
+                { label: t('inst.itr.bpm', { defaultValue: 'Bits per minute' }), value: bitsPerMinute(itr.n, itr.p, itr.secs).toFixed(1) },
+                {
+                  label: t('inst.itr.chance', { defaultValue: 'Chance accuracy' }),
+                  value: `${(chanceAccuracy(itr.n) * 100).toFixed(1)}%`,
+                  note: atChance ? t('inst.itr.warn', { defaultValue: 'WARN: at or below chance, no information.' }) : undefined,
+                },
+              ]}
+            />
+            <p className="in-note">
+              {t('inst.itr.assume', {
+                defaultValue:
+                  'The formula assumes equally likely targets, errors spread evenly over the wrong targets, and no time spent correcting them. Real interfaces break all three, which is why the co-scientist reports the assumptions with the number (Wolpaw et al. 2002; Yuan et al. 2013).',
+              })}{' '}
+              <Cite id="wolpaw2002" /> · <Cite id="yuan2013" />
+            </p>
+          </Module>
+
+          <Module id="nyq" num="02" title={t('inst.nyq.title', { defaultValue: 'Sampling and aliasing' })} active={active === 'nyq'} onSelect={setActive}>
+            <MathBlock label={t('inst.nyq.eq', { defaultValue: 'Nyquist condition' })}>
+              <Nyquist />
+            </MathBlock>
+            <MathBlock label={t('inst.nyq.eq-alias', { defaultValue: 'Alias frequency' })}>
+              <AliasFold />
+            </MathBlock>
+            <div className="in-dials">
+              <Dial label={t('inst.nyq.fs', { defaultValue: 'Sampling rate, fₛ' })} value={nyq.fs} min={1} max={40} step={0.5} unit="kHz" onChange={(fs) => setNyq({ ...nyq, fs })} />
+              <Dial label={t('inst.nyq.f', { defaultValue: 'Highest frequency, f' })} value={nyq.f} min={0.1} max={20} step={0.1} unit="kHz" onChange={(f) => setNyq({ ...nyq, f })} />
+            </div>
+            <Readout
+              items={[
+                {
+                  label: t('inst.nyq.ok', { defaultValue: 'Nyquist satisfied' }),
+                  value: nyqOk ? t('inst.yes', { defaultValue: 'Yes' }) : t('inst.no', { defaultValue: 'No' }),
+                  note: nyqOk ? undefined : t('inst.nyq.warn', { defaultValue: 'WARN: the signal folds back.' }),
+                },
+                { label: t('inst.nyq.alias', { defaultValue: 'Appears at' }), value: `${alias.toFixed(2)} kHz` },
+              ]}
+            />
+            <p className="in-note">
+              {t('inst.nyq.note', {
+                defaultValue:
+                  'Extracellular spike waveforms carry energy up to several kilohertz, so spike-band recordings are commonly sampled near 30 kHz. An anti-aliasing filter must remove what lies above half the sampling rate before sampling; afterwards it cannot be told apart from real signal (Shannon 1949).',
+              })}{' '}
+              <Cite id="shannon1949" />
+            </p>
+          </Module>
+
+          <Module id="noise" num="03" title={t('inst.noise.title', { defaultValue: 'Thermal noise floor' })} active={active === 'noise'} onSelect={setActive}>
+            <MathBlock label={t('inst.noise.eq', { defaultValue: 'Johnson–Nyquist noise' })}>
+              <ThermalNoise />
+            </MathBlock>
+            <MathBlock label={t('inst.noise.eq-q', { defaultValue: 'Ideal quantisation SNR of an N-bit converter' })} caption={t('inst.noise.eq-q-cap', { defaultValue: '12 bits: {{v}} dB. Real converters fall short of it.', v: quantisationSnrDb(12).toFixed(1) })}>
+              <QuantisationSnr />
+            </MathBlock>
+            <div className="in-dials">
+              <Dial label={t('inst.noise.r', { defaultValue: 'Resistance, R' })} value={noise.r} min={1} max={2000} step={1} unit="kΩ" onChange={(r) => setNoise({ ...noise, r })} />
+              <Dial label={t('inst.noise.temp', { defaultValue: 'Temperature, T' })} value={noise.temp} min={270} max={320} step={1} unit="K" onChange={(temp) => setNoise({ ...noise, temp })} />
+              <Dial label={t('inst.noise.bw', { defaultValue: 'Bandwidth, Δf' })} value={noise.bw} min={0.1} max={20} step={0.1} unit="kHz" onChange={(bw) => setNoise({ ...noise, bw })} />
+            </div>
+            <Readout items={[{ label: t('inst.noise.v', { defaultValue: 'RMS noise voltage' }), value: `${vNoise.toFixed(2)} µV` }]} />
+            <p className="in-note">
+              {t('inst.noise.note', {
+                defaultValue:
+                  'This is the floor set by the real part of the electrode impedance alone. Amplifier noise, biological background activity and interference add to it, so measured noise is higher.',
+              })}
+            </p>
+          </Module>
+
+          <Module id="chance" num="04" title={t('inst.chance.title', { defaultValue: 'Chance level for a finite test set' })} active={active === 'chance'} onSelect={setActive}>
+            <MathBlock label={t('inst.chance.eq', { defaultValue: 'Binomial chance threshold' })}>
+              <ChanceThreshold />
+            </MathBlock>
+            <div className="in-dials">
+              <Dial label={t('inst.chance.n', { defaultValue: 'Test trials, n' })} value={chance.n} min={10} max={1000} step={10} onChange={(n) => setChance({ ...chance, n })} />
+              <Dial label={t('inst.chance.k', { defaultValue: 'Classes' })} value={chance.k} min={2} max={10} step={1} onChange={(k) => setChance({ ...chance, k })} />
+            </div>
+            <Readout
+              items={[
+                { label: t('inst.chance.naive', { defaultValue: 'Naive chance' }), value: `${(100 / chance.k).toFixed(1)}%` },
+                { label: t('inst.chance.thr', { defaultValue: 'Accuracy needed (p < 0.05)' }), value: `${(thr * 100).toFixed(1)}%` },
+              ]}
+            />
+            <p className="in-note">
+              {t('inst.chance.note', {
+                defaultValue:
+                  'With few trials, a classifier can beat 1/classes by luck. The threshold is the smallest accuracy whose one-sided binomial tail probability under chance is below 5% (Combrisson & Jerbi 2015). It assumes independent trials and balanced classes.',
+              })}{' '}
+              <Cite id="combrisson2015" />
+            </p>
+          </Module>
+
+          <Module id="dec" num="05" title={t('inst.explorer.title', { defaultValue: 'Decoder explorer' })} active={active === 'dec'} onSelect={setActive}>
+            <p className="in-note">
+              {t('inst.explorer.lede', {
+                defaultValue:
+                  'Change the number of recorded units and the Kalman decoder is refitted on a new simulated population. Fewer units, noisier decoding; the R² in the caption is computed on held-out data each time.',
+              })}
+            </p>
+            <div className="in-dials">
+              <Dial label={t('inst.explorer.units', { defaultValue: 'Recorded units' })} value={units} min={4} max={96} step={4} onChange={setUnits} />
+            </div>
+            <KalmanFigure n="IV.2" units={deferredUnits} />
+          </Module>
+        </div>
+      </div>
+
+      <section className="in-curves" aria-label={t('inst.figs-title', { defaultValue: 'What the dials trace out' })}>
+        <ItrFigure n="IV.1" />
+        <p className="in-next">
+          <DlLink to="/deeplink/methods">{t('inst.next-methods', { defaultValue: 'Methods' })}</DlLink>
+          {' · '}
+          <DlLink to="/deeplink/capabilities/closed-loop-simulation">{t('inst.next-cl', { defaultValue: 'Closed-loop simulation' })}</DlLink>
         </p>
-        <MomentumField
-          label={t('inst.cabinet-label-a11y', { defaultValue: 'Decoder families as throwable objects' })}
-          className="dl-momentum"
-          gravity={0.4}
-          bodies={[
-            { shape: 'icosahedron', color: '#d9b65c', metalness: 1, roughness: 0.3, label: t('inst.m1', { defaultValue: 'Linear (ridge)' }) },
-            { shape: 'torus', color: '#d9b65c', metalness: 1, roughness: 0.25, label: t('inst.m2', { defaultValue: 'Kalman filter' }) },
-            { shape: 'octahedron', color: '#b3263a', metalness: 0.4, roughness: 0.2, label: t('inst.m3', { defaultValue: 'ReFIT-style' }) },
-            { shape: 'dodecahedron', color: '#2c4fb8', metalness: 0.5, roughness: 0.2, label: t('inst.m4', { defaultValue: 'Recurrent network' }) },
-            { shape: 'torusKnot', color: '#f1e6c8', metalness: 0.6, roughness: 0.3, label: t('inst.m5', { defaultValue: 'Latent dynamics' }) },
-            { shape: 'sphere', color: '#8f6d27', metalness: 1, roughness: 0.35, label: t('inst.m6', { defaultValue: 'Chance baseline' }) },
-          ]}
-        />
       </section>
-      <NextPlates
-        links={[
-          {
-            to: '/deeplink/methods',
-            label: t('inst.next-methods', { defaultValue: 'Methods' }),
-            line: t('inst.next-methods-line', { defaultValue: 'Where these numbers fit in an evaluation.' }),
-          },
-          {
-            to: '/deeplink/capabilities/closed-loop-simulation',
-            label: t('inst.next-cl', { defaultValue: 'Closed-loop simulation' }),
-            line: t('inst.next-cl-line', { defaultValue: 'Why offline rates overstate online ones.' }),
-          },
-        ]}
-      />
     </div>
   );
 }

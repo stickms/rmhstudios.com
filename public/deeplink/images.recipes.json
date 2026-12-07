@@ -1,0 +1,31 @@
+[
+  {
+    "id": "deeplink-instrument-bench",
+    "source": "public/deeplink/instrument-source.jpg",
+    "width": 1280,
+    "seed": 11,
+    "steps": [
+      { "op": "crop", "x": 0.04, "y": 0.12, "w": 0.88, "h": 0.66 },
+      { "op": "resize", "width": 1280 },
+      { "op": "levels", "black": 30, "white": 235, "gamma": 0.9 },
+      { "op": "tritone", "shadow": "#050c08", "mid": "#2c6b45", "highlight": "#d4f5d9" },
+      { "op": "grain", "amount": 0.14, "size": 1.4, "seed": 11 },
+      { "op": "vignette", "strength": 0.55, "radius": 0.5, "softness": 0.7, "color": "#050c08" }
+    ],
+    "outputs": [{ "path": "public/deeplink/instrument-bench", "widths": [960], "quality": { "webp": 72 } }]
+  },
+  {
+    "id": "deeplink-methods-board",
+    "source": "public/deeplink/pcb-source.jpg",
+    "width": 1280,
+    "seed": 5,
+    "steps": [
+      { "op": "crop", "x": 0.52, "y": 0.0, "w": 0.48, "h": 0.6 },
+      { "op": "resize", "width": 1280 },
+      { "op": "levels", "black": 20, "white": 240, "gamma": 1.1 },
+      { "op": "tritone", "shadow": "#02100a", "mid": "#17503a", "highlight": "#e0a766" },
+      { "op": "grain", "amount": 0.1, "size": 1.2, "seed": 5 }
+    ],
+    "outputs": [{ "path": "public/deeplink/methods-board", "widths": [1100], "quality": { "webp": 45 } }]
+  }
+]
