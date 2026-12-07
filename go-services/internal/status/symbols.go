@@ -20,6 +20,7 @@ const symbolSprite = `<svg width="0" height="0" style="position:absolute" aria-h
 	`<symbol id="s-minor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" style="fill:none;stroke:var(--halo,transparent);stroke-width:1"/><path d="M12 12V3a9 9 0 0 1 9 9z" fill="currentColor"/><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/></symbol>` +
 	`<symbol id="s-major" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" style="fill:none;stroke:var(--halo,transparent);stroke-width:1"/><path d="M12 12V3a9 9 0 1 1-9 9z" fill="currentColor"/><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/></symbol>` +
 	`<symbol id="s-critical" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" style="fill:none;stroke:var(--halo,transparent);stroke-width:1"/><circle cx="12" cy="12" r="10" fill="currentColor"/><circle cx="12" cy="12" r="6.5" fill="none" style="stroke:var(--halo,transparent)" stroke-width="1.5"/></symbol>` +
+	`<symbol id="s-met" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" style="fill:none;stroke:var(--halo,transparent);stroke-width:1"/><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 12.5l3.4 3.4L17 8.8" fill="none" stroke="currentColor" stroke-width="2.4"/></symbol>` +
 	`</defs></svg>`
 
 // stateSymbol returns the id suffix of a service state's symbol.

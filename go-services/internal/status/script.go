@@ -297,6 +297,7 @@ const enhanceJS = `
     else if (t.hasAttribute('data-collapse')) { var slug = t.getAttribute('data-collapse'); set('fold:' + slug, get('fold:' + slug) === '1' ? null : '1'); applyView(); }
     else if (t.hasAttribute('data-copy')) { var el = doc.getElementById(t.getAttribute('data-copy')); if (el) copy(el.textContent, 'Snippet copied'); }
     else if (t.hasAttribute('data-copy-url')) copy(window.location.href, 'Link copied');
+    else if (t.hasAttribute('data-print')) window.print();
     else if (t.hasAttribute('data-dismiss')) { set('dismissed:' + t.getAttribute('data-dismiss'), '1'); var n = t.closest('.note, .urgent'); if (n) n.setAttribute('data-hidden', ''); }
   });
   doc.addEventListener('change', function (e) {
@@ -345,6 +346,7 @@ const enhanceJS = `
   if (get('filter') === 'issues' && issuesBox()) issuesBox().checked = true;
   var tt = $('.issue time'); if (tt) issueText = tt.textContent;
   setPauseLabel();
+  $$('.rail-scroll').forEach(function (el) { el.scrollLeft = el.scrollWidth; });
   afterSwap();
   focusHash();
   setInterval(tick, 1000);

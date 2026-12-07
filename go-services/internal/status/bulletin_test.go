@@ -287,6 +287,12 @@ func TestContrastTokens(t *testing.T) {
 		t.Fatalf("could not read the palette: %d root tokens, %d station tokens", len(root), len(station))
 	}
 	surfaces := map[string]map[string][2]string{"home": root, "station": station}
+	for _, name := range []string{"history", "incident", "report"} {
+		surfaces[name] = parseTokens(cssBlock(dashboardStyle, "body[data-surface='"+name+"'] {"))
+		if len(surfaces[name]) < 3 {
+			t.Fatalf("no ground for the %s surface", name)
+		}
+	}
 	for surf, over := range surfaces {
 		for scheme := 0; scheme < 2; scheme++ {
 			tok := func(n string) string {
@@ -326,15 +332,23 @@ func TestContrastTokens(t *testing.T) {
 // stylesheet scopes a ground for it.
 func TestSurfaceGrounds(t *testing.T) {
 	h := richService(t).Handler()
-	for path, surf := range map[string]string{"/": "home", "/services/website": "station"} {
+	for path, surf := range map[string]string{"/": "home", "/services/website": "station", "/history": "history", "/report": "report"} {
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, httptest.NewRequest("GET", path, nil))
 		if !strings.Contains(rec.Body.String(), `<body data-surface="`+surf+`"`) {
 			t.Errorf("%s does not declare data-surface=%q", path, surf)
 		}
 	}
-	if !strings.Contains(dashboardStyle, "body[data-surface='station']") {
-		t.Error("the stylesheet has no ground for the station sheet")
+	for _, surf := range []string{"station", "history", "incident", "report"} {
+		if !strings.Contains(dashboardStyle, "body[data-surface='"+surf+"']") {
+			t.Errorf("the stylesheet has no ground for %s", surf)
+		}
+	}
+	svc := richService(t)
+	rec := httptest.NewRecorder()
+	svc.Handler().ServeHTTP(rec, httptest.NewRequest("GET", "/incidents/"+svc.store.Incidents()[0].ID, nil))
+	if !strings.Contains(rec.Body.String(), `<body data-surface="incident"`) {
+		t.Error("an incident does not declare data-surface=incident")
 	}
 }
 
@@ -412,25 +426,37 @@ func TestBudgetBytes(t *testing.T) {
 		gz := gzSize([]byte(out))
 		total := gz + len(rcbFont)
 		css, js := gzSize([]byte(dashboardCSS)), gzSize([]byte(enhanceJS))
-		t.Logf("%s: html %d B raw, %d B gzip (css %d B gz, js %d B gz); font %d B; first load %d B",
-			c.name, len(out), gz, css, js, len(rcbFont), total)
+		t.Logf("%s: html %d B raw, %d B gzip (css %d B gz / %d raw, js %d B gz / %d raw); font %d B; first load %d B; live refresh re-fetches the document: %d B gzip",
+			c.name, len(out), gz, css, len(dashboardCSS), js, len(enhanceJS), len(rcbFont), total, gz)
 		if total > 120<<10 {
 			t.Errorf("%s: first load is %d B, cap is 120 KB", c.name, total)
 		}
-		if gz > 40<<10 && len(c.v.Services) <= 12 {
+		if gz > 40<<10 {
 			t.Errorf("%s: gzipped HTML is %d B, cap is 40 KB", c.name, gz)
 		}
-		if len(out) > 260<<10 && len(c.v.Services) <= 12 {
-			t.Errorf("%s: raw HTML is %d B, cap is 260 KB for the small fixtures (the old page was 502 KB)", c.name, len(out))
+		// The design doc asked for 150 KB raw for 8 services. The strips alone
+		// are 1,440 required spans (about 53 KB raw, 2 KB gzipped), plus the
+		// calendar and the latency heat table; raw size is not what a reader
+		// pays, so the raw guard sits just above what is measured and the
+		// gzip caps above are the ones that hold the line.
+		if len(c.v.Services) <= 12 && len(out) > 215<<10 {
+			t.Errorf("%s: raw HTML is %d B, cap is 215 KB for the small fixtures (the old page was 502 KB)", c.name, len(out))
 		}
-		if len(dashboardCSS) > 44<<10 {
+		if css > 10<<10 {
+			t.Errorf("inline stylesheet is %d B gzipped, cap is 10 KB", css)
+		}
+		if js > 10<<10 {
+			t.Errorf("inline script is %d B gzipped, cap is 10 KB", js)
+		}
+		if len(dashboardCSS) > 40<<10 {
 			t.Errorf("inline stylesheet grew to %d B raw", len(dashboardCSS))
 		}
 		if len(enhanceJS) > 22<<10 {
 			t.Errorf("inline script grew to %d B raw", len(enhanceJS))
 		}
-		if wantBars := c.v.MaxBuckets * len(c.v.Services); strings.Count(out, `<span class="bar"`) != wantBars {
-			t.Errorf("%s: %d hourly bars, want %d (the strips are the cost: they must not change)", c.name, strings.Count(out, `<span class="bar"`), wantBars)
+		// Both strips of every service: the hourly and the daily.
+		if wantBars := (c.v.MaxBuckets + c.v.MaxDays) * len(c.v.Services); strings.Count(out, `<span class="bar"`) != wantBars {
+			t.Errorf("%s: %d strip bars, want %d (the strips are the cost: they must not change)", c.name, strings.Count(out, `<span class="bar"`), wantBars)
 		}
 		if strings.Contains(out, `data-b="up" title`) {
 			t.Errorf("%s: an up bar carries a title", c.name)

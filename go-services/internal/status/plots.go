@@ -213,7 +213,7 @@ func renderHeatmap(v *View) string {
 			case r >= 0.1:
 				lvl = 1
 			}
-			fmt.Fprintf(&sb, `<td data-l="%d" title="%s, %s mean"><span class="sr-only">%d of 4</span></td>`, lvl, esc(s.Name+" at "+time.UnixMilli(t).UTC().Format("15:04 UTC")), fmtMs(&avg), lvl)
+			fmt.Fprintf(&sb, `<td data-l="%d" title="%s, %s"><span class="sr-only">%d of 4</span></td>`, lvl, time.UnixMilli(t).UTC().Format("15:04 UTC"), fmtMs(&avg), lvl)
 		}
 		sb.WriteString(`</tr>`)
 	}

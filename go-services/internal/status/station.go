@@ -16,9 +16,16 @@ import (
 // renderShell wraps a body in the sheet's chrome: topbar (preferences only),
 // issue line, footer, toast and help. The page is not live.
 func renderShell(v *View, title, surface string, display Status, body string) string {
+	return renderPage(v, title, "Uptime, latency and recent checks for one RMH Studios service.", surface, display, "", body)
+}
+
+// renderPage is the one shell the station sheet, the archive, an incident, the
+// monthly report and the 404 share. `pre` sits above the content column, full
+// width (the incident's banded edge); `body` sits inside it.
+func renderPage(v *View, title, desc, surface string, display Status, pre, body string) string {
 	var b strings.Builder
-	b.WriteString(docHead(title, "Uptime, latency and recent checks for one RMH Studios service.", display, surface, v.GeneratedAt.UnixMilli(), "main-content", "prefs"))
-	b.WriteString(`<div class="wrap">` + issueLine(v, false) + `</div><main id="main-content"><div class="wrap">` + body + `</div></main>` + footerHTML(v) + helpDialog + `<script>` + enhanceJS + `</script>
+	b.WriteString(docHead(title, desc, display, surface, v.GeneratedAt.UnixMilli(), "main-content", "prefs"))
+	b.WriteString(`<div class="wrap">` + issueLine(v, false) + `</div><main id="main-content">` + pre + `<div class="wrap">` + body + `</div></main>` + footerHTML(v) + helpDialog + `<script>` + enhanceJS + `</script>
 </body>
 </html>`)
 	return b.String()
@@ -29,12 +36,12 @@ func (d *dashboard) handleServicePage(w http.ResponseWriter, r *http.Request) {
 	s := v.Service(r.PathValue("slug"))
 	if s == nil || s.Slug != r.PathValue("slug") {
 		var sb strings.Builder
-		sb.WriteString(`<div class="errpage">` + sym("unknown") + `<h1>` + esc(T("station.nosvc")) + `</h1><p class="lede" style="font-size:1.353rem">` + esc(T("station.nosvc.d")) + `</p><ul>`)
+		sb.WriteString(`<ul>`)
 		for _, o := range v.Services {
 			fmt.Fprintf(&sb, `<li><a href="/services/%s" dir="auto">%s</a></li>`, esc(o.Slug), esc(o.Name))
 		}
-		sb.WriteString(`</ul><p class="more"><a href="/">Current status</a> · <a href="/history">History</a> · <a href="/report">Uptime report</a></p></div>`)
-		writeHTML(w, http.StatusNotFound, withDir(renderShell(v, "No such service", "station", v.Display, sb.String()), r))
+		sb.WriteString(`</ul>`)
+		writeHTML(w, http.StatusNotFound, withDir(renderMissing(v, "station", "No such service", T("station.nosvc"), T("station.nosvc.d"), sb.String()), r))
 		return
 	}
 	writeHTML(w, http.StatusOK, withDir(renderServicePage(v, s), r))
@@ -166,7 +173,7 @@ func renderServicePage(v *View, s *ServiceView) string {
 	fmt.Fprintf(&sb, `<section class="st__strips" style="margin-block-start:2rem"><div class="seg" role="radiogroup" aria-label="History range"><input type="radio" name="range" id="r-hours" value="hours" checked><label for="r-hours">%s</label><input type="radio" name="range" id="r-days" value="days"><label for="r-days">%d days</label></div><div style="margin-block-start:1rem" class="page-range">`, esc(v.Span), v.MaxDays)
 	fmt.Fprintf(&sb, `<div class="strip" style="--h:36px" data-range="hours" role="img" aria-label="Last %s. %s. %s.">%s</div><div class="strip" style="--h:36px" data-range="days" role="img" aria-label="Last %d days. %s. %s.">%s</div>`,
 		v.Span, esc(pctLabel), esc(worstBar(s.Hourly, "hour", "Mon 2 Jan 15:04 UTC")), renderStrip(s.Hourly, v.MaxBuckets, v.BucketDur, v.GeneratedAt, "bar", "Mon 2 Jan 15:04 UTC"),
-		v.MaxDays, esc(dayLabel), esc(worstBar(s.Daily, "day", "Mon 2 Jan")), renderStrip(s.Daily, v.MaxDays, 24*time.Hour, v.GeneratedAt, "bar bar--day", "Mon 2 Jan 2006"))
+		v.MaxDays, esc(dayLabel), esc(worstBar(s.Daily, "day", "Mon 2 Jan")), renderStrip(s.Daily, v.MaxDays, 24*time.Hour, v.GeneratedAt, "bar", "Mon 2 Jan 2006"))
 	fmt.Fprintf(&sb, `<div class="svc__legend" data-range="hours"><span>%s ago</span><span class="svc__uptime">%s</span><span>now</span></div><div class="svc__legend" data-range="days"><span>%d d ago</span><span class="svc__uptime">%s</span><span>today</span></div></div>`, v.Span, esc(pctLabel), v.MaxDays, esc(dayLabel))
 	sb.WriteString(`<details class="every" data-range="hours"><summary>Every hourly bar as a table</summary>` + renderBarTable(s.Hourly, v.MaxBuckets, v.BucketDur, v.GeneratedAt, "Mon 2 Jan 15:04 UTC") + `</details>`)
 	sb.WriteString(`<details class="every" data-range="days"><summary>Every daily bar as a table</summary>` + renderBarTable(s.Daily, v.MaxDays, 24*time.Hour, v.GeneratedAt, "Mon 2 Jan 2006") + `</details></section>`)

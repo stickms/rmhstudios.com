@@ -32,6 +32,9 @@ var copyText = map[string]string{
 	"verdict.counted": "%d of %d services responding · last checked %s.",
 	"verdict.allbad":  "%d of %d down.",
 
+	"warn.count":    "%d services %s: %s.",
+	"count.mixed":   "with a warning in force",
+	"warn.details":  "Service details",
 	"warn.label":    "Warning",
 	"notice.label":  "Notice",
 	"caution.label": "Caution",
@@ -63,10 +66,63 @@ var copyText = map[string]string{
 	"empty.maint":     "No maintenance scheduled.",
 	"nodata":          "No data yet.",
 
+	// The archive.
+	"hist.title":     "Incident history",
+	"hist.desc":      "Every incident and maintenance window on record for RMH Studios services.",
+	"hist.kicker":    "Archive",
+	"hist.h1":        "Every incident and maintenance window",
+	"hist.count":     "%d incidents on record",
+	"hist.filter":    "Filter by service",
+	"hist.all":       "All services",
+	"hist.none":      "Nothing on record yet.",
+	"hist.nonefor":   "No incidents recorded for %s.",
+	"hist.badfilter": "No service is called %q. Showing every service.",
+	"rail.region":    "Record rail, scrolls sideways",
+	"rail.label":     "Every record of the last twelve months, one mark each, taller for longer",
+	"rail.now":       "now",
+
+	// The monthly report.
+	"rep.title":    "Uptime report · %s",
+	"rep.desc":     "Monthly uptime of every RMH Studios service against its target, day by day.",
+	"rep.kicker":   "Uptime report",
+	"rep.lede":     "Target %.2f%% per service · daily rollups (UTC) · maintenance excluded",
+	"rep.form":     "Uptime report form",
+	"rep.nav":      "Month",
+	"rep.prev":     "Previous month: %s",
+	"rep.next":     "Next month: %s",
+	"rep.csv":      "Download CSV",
+	"rep.print":    "Print or save as PDF",
+	"rep.met":      "Met",
+	"rep.missed":   "Missed",
+	"rep.nodata":   "No data",
+	"rep.empty":    "No data was recorded for %s.",
+	"rep.badmonth": "No month called %q. Showing %s.",
+	"rep.caption":  "Uptime of every service in %s",
+	"rep.sum":      "Platform uptime %s · %s checks · %d of %d services met target",
+
+	// An incident.
+	"inc.missing":       "No incident with that ID.",
+	"inc.missing.title": "No such incident",
+	"inc.missing.d":     "It may have been removed. The history lists every incident on record.",
+	"inc.auto":          "Detected automatically",
+	"inc.manual":        "Declared by the team",
+	"inc.duration":      "Duration",
+	"inc.updates":       "Updates",
+	"inc.noupdates":     "No updates have been issued.",
+	"inc.report":        "Report",
+	"ruler.now":         "now",
+	"ruler.ongoing":     "ongoing",
+	"ruler.label":       "Timeline",
+	"link.current":      "Current status",
+	"link.history":      "History",
+	"link.report":       "Uptime report",
+	"link.copy":         "Copy link",
+
 	// The station sheet.
 	"station.nosvc":   "No such service.",
 	"station.nosvc.d": "This service is not in the bulletin. These are:",
 	"page.404":        "No such page.",
+	"page.404.d":      "This address is not in the bulletin.",
 }
 
 // T returns the sentence for key, with args applied.

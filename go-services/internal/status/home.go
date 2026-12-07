@@ -111,26 +111,7 @@ func verdictSentences(v *View) []string {
 	out := []string{fmt.Sprintf(`%d of %d services responding · last checked <time datetime="%s">%s</time>.`, up, total, esc(v.CheckedAt), esc(checkedAt))}
 	now := v.GeneratedAt.UnixMilli()
 	if aff := affected(v); len(aff) > 0 {
-		var items []string
-		for i, s := range aff {
-			if i == 2 {
-				items = append(items, esc(T("warn.more", len(aff)-2)))
-				break
-			}
-			item := fmt.Sprintf(`<span dir="auto">%s</span>, %s`, esc(s.Name), strings.ToLower(esc(stateWord(s.Display))))
-			if sinceMs(s) > 0 {
-				item += " since " + sinceTag(sinceMs(s), now)
-			}
-			if i == 0 && sinceMs(s) > 0 {
-				item += fmt.Sprintf(" (%s)", dur(v.GeneratedAt.Sub(time.UnixMilli(sinceMs(s)))))
-			}
-			items = append(items, item)
-		}
-		key := "warn.one"
-		if len(aff) > 1 {
-			key = "warn.many"
-		}
-		out = append(out, strings.Replace(esc(T(key, "\x00")), "\x00", strings.Join(items, "; "), 1))
+		out = append(out, warnSentence(aff, now, v.GeneratedAt))
 	} else if am := activeMaintenance(v); len(am) > 0 {
 		m := am[0]
 		out = append(out, strings.NewReplacer("\x00", esc(maintComponents(m)), "\x01", timeTag(m.EndsAt, layoutClock),
@@ -143,6 +124,45 @@ func verdictSentences(v *View) []string {
 	return out
 }
 
+// warnSentence is the lede's second sentence: what has a warning in force and
+// since when. Up to two services are named with their state and start; past
+// that it counts ("9 services down: Website, App readiness and 7 more") so the
+// sentence stays one breath long. A clause with nothing to say is dropped,
+// never printed as an empty slot.
+func warnSentence(aff []*ServiceView, now int64, at time.Time) string {
+	name := func(s *ServiceView) string { return `<span dir="auto">` + esc(s.Name) + `</span>` }
+	if len(aff) > 2 {
+		word := T("count.mixed")
+		same := true
+		for _, s := range aff {
+			if s.Display != aff[0].Display {
+				same = false
+			}
+		}
+		if same {
+			word = strings.ToLower(stateWord(aff[0].Display))
+		}
+		list := name(aff[0]) + ", " + name(aff[1]) + " " + esc(T("warn.more", len(aff)-2))
+		return strings.Replace(esc(T("warn.count", len(aff), word, "\x00")), "\x00", list, 1)
+	}
+	var items []string
+	for i, s := range aff {
+		item := name(s) + ", " + strings.ToLower(esc(stateWord(s.Display)))
+		if ms := sinceMs(s); ms > 0 {
+			item += " since " + sinceTag(ms, now)
+			if i == 0 {
+				item += fmt.Sprintf(" (%s)", dur(at.Sub(time.UnixMilli(ms))))
+			}
+		}
+		items = append(items, item)
+	}
+	key := "warn.one"
+	if len(aff) > 1 {
+		key = "warn.many"
+	}
+	return strings.Replace(esc(T(key, "\x00")), "\x00", strings.Join(items, "; "), 1)
+}
+
 // renderVerdict is the H1 and the lede (region "hero").
 func renderVerdict(v *View) string {
 	headline := v.Headline
@@ -152,7 +172,7 @@ func renderVerdict(v *View) string {
 	var sb strings.Builder
 	sb.WriteString(`<div class="verdict"><h1 class="verdict__h1">` + stateSym(v.Display) + esc(headline) + `</h1><p class="lede">`)
 	for _, s := range verdictSentences(v) {
-		sb.WriteString(`<span>` + s + `</span>`)
+		sb.WriteString(`<span dir="auto">` + s + `</span>`)
 	}
 	sb.WriteString(`</p></div>`)
 	return sb.String()
@@ -160,9 +180,12 @@ func renderVerdict(v *View) string {
 
 // renderSky is the signature moment: one 48px symbol per service in tier order,
 // each a 44px link to its station sheet. A symbol that is not up drops 14px
-// below the row's line, a down one 28px, so state reads by position and fill in
-// greyscale from across a room. Past 12 services only the ones that are not up
-// are drawn, and the rest are counted.
+// toward the labels, a down one 28px, so state reads by position and fill in
+// greyscale from across a room, like a falling barograph trace. The labels sit
+// on one baseline: every item reserves the same height for its symbol (dip
+// included) and for two lines of name and a line of state, so a dip never
+// changes a row's height. Past 12 services only the ones that are not up are
+// drawn, and the rest are counted on one line beneath the row.
 func renderSky(v *View) string {
 	if len(v.Services) == 0 {
 		return ""
@@ -171,14 +194,12 @@ func renderSky(v *View) string {
 	var sb strings.Builder
 	sb.WriteString(`<ol class="sky" aria-label="` + esc(T("sky.label")) + `">`)
 	hidden := 0
-	shown := 0
 	for i := range v.Services {
 		s := &v.Services[i]
 		if len(v.Services) > 12 && s.Display == StatusUp {
 			hidden++
 			continue
 		}
-		shown++
 		cls := "sky__item"
 		switch s.Display {
 		case StatusUp:
@@ -188,33 +209,28 @@ func renderSky(v *View) string {
 			cls += " sky__item--dip"
 		}
 		word := stateWord(s.Display)
-		line := ""
-		switch s.Display {
-		case StatusUp:
-			line = `<span class="sr-only">` + esc(word) + `</span>`
-		case StatusDegraded, StatusDown:
+		line := `<span class="sky__dur sr-only">` + esc(word) + `</span>`
+		if s.Display != StatusUp {
 			d := ""
 			if ms := sinceMs(s); ms > 0 {
 				d = " · " + dur(time.Duration(now-ms)*time.Millisecond)
 			}
 			line = `<span class="sky__dur">` + esc(word+d) + `</span>`
-		default:
-			line = `<span class="sky__dur">` + esc(word) + `</span>`
 		}
 		fmt.Fprintf(&sb, `<li class="%s" data-status="%s" data-svc="%s"><a class="sky__link" href="/services/%s">%s<span class="sky__name" dir="auto">%s</span>%s</a></li>`,
 			cls, s.Display, esc(s.Slug), esc(s.Slug), stateSym(s.Display), esc(s.Name), line)
 	}
-	if hidden > 0 {
-		fmt.Fprintf(&sb, `<li class="sky__more"><a href="#services">%s</a></li>`, esc(T("sky.more", hidden)))
-	}
-	_ = shown
 	sb.WriteString(`</ol>`)
+	if hidden > 0 {
+		fmt.Fprintf(&sb, `<p class="sky__more"><a href="#services">%s</a></p>`, esc(T("sky.more", hidden)))
+	}
 	return sb.String()
 }
 
 // renderWarnings is the block of bulletins for what is wrong right now: one
-// bordered bulletin per affected service (and one notice per maintenance in
-// progress), three at most and then "and N more".
+// bulletin per affected service (and one notice per maintenance in progress),
+// three at most and then "and N more". Each runs the width of the content
+// column under a heading rule; the label is a plain word, not a stamp.
 func renderWarnings(v *View) string {
 	aff := affected(v)
 	am := activeMaintenance(v)
@@ -231,7 +247,7 @@ func renderWarnings(v *View) string {
 		}
 		n++
 		latest := s.Detail
-		link := fmt.Sprintf(`<a href="/services/%s">Service details</a>`, esc(s.Slug))
+		link := fmt.Sprintf(`<a href="/services/%s">%s</a>`, esc(s.Slug), esc(T("warn.details")))
 		if s.OpenIncident != "" {
 			if inc, ok := incidentByID(v, s.OpenIncident); ok {
 				if len(inc.Updates) > 0 {
@@ -240,15 +256,19 @@ func renderWarnings(v *View) string {
 				link = fmt.Sprintf(`<a href="/incidents/%s">%s</a>`, esc(inc.ID), esc(T("warn.follow")))
 			}
 		}
-		since := ""
+		// Only the clauses that have something to say, joined by one separator.
+		var parts []string
 		if ms := sinceMs(s); ms > 0 {
-			since = fmt.Sprintf(`since %s · %s`, timeTag(ms, layoutClock), dur(time.Duration(now-ms)*time.Millisecond))
+			parts = append(parts, fmt.Sprintf(`since %s`, timeTag(ms, layoutClock)), dur(time.Duration(now-ms)*time.Millisecond))
 		}
 		if s.Counters.ConsecFail > 0 {
-			since += fmt.Sprintf(" · failing for %d checks", s.Counters.ConsecFail)
+			parts = append(parts, fmt.Sprintf("failing for %d checks", s.Counters.ConsecFail))
 		}
-		fmt.Fprintf(&sb, `<li class="bull" data-status="%s">%s<p class="bull__head"><span class="bull__label">%s</span> <b class="bull__name" dir="auto">%s</b> · %s</p><p class="bull__line">%s</p>`,
-			s.Display, stateSym(s.Display), esc(T("warn.label")), esc(s.Name), esc(stateWord(s.Display)), since)
+		fmt.Fprintf(&sb, `<li class="bull" data-status="%s"><p class="bull__label">%s</p><p class="bull__head" dir="auto">%s<b class="bull__name" dir="auto">%s</b> · %s</p>`,
+			s.Display, esc(T("warn.label")), stateSym(s.Display), esc(s.Name), esc(stateWord(s.Display)))
+		if len(parts) > 0 {
+			fmt.Fprintf(&sb, `<p class="bull__line" dir="auto">%s</p>`, strings.Join(parts, " · "))
+		}
 		if latest != "" {
 			fmt.Fprintf(&sb, `<p class="bull__line dim" dir="auto">%s</p>`, esc(truncate(latest, 160)))
 		}
@@ -259,9 +279,9 @@ func renderWarnings(v *View) string {
 			break
 		}
 		n++
-		fmt.Fprintf(&sb, `<li class="bull" data-status="maintenance">%s<p class="bull__head"><span class="bull__label">%s</span> <b class="bull__name" dir="auto">%s</b> · %s</p><p class="bull__line">%s until %s · ends in <span data-countdown="%d" data-prefix="">%s</span></p><p class="bull__line"><a href="#maintenance">Details</a></p></li>`,
-			stateSym(StatusMaintenance), esc(T("notice.label")), esc(m.Title), esc(stateWord(StatusMaintenance)), esc(maintComponents(m)),
-			timeTag(m.EndsAt, layoutClock), m.EndsAt, dur(time.Duration(m.EndsAt-now)*time.Millisecond))
+		fmt.Fprintf(&sb, `<li class="bull" data-status="maintenance"><p class="bull__label">%s</p><p class="bull__head" dir="auto">%s<b class="bull__name" dir="auto">%s</b> · %s</p><p class="bull__line" dir="auto">%s until %s · ends in <span data-countdown="%d" data-prefix="">%s</span></p><p class="bull__line"><a href="#maintenance">%s</a></p></li>`,
+			esc(T("notice.label")), stateSym(StatusMaintenance), esc(m.Title), esc(stateWord(StatusMaintenance)), esc(maintComponents(m)),
+			timeTag(m.EndsAt, layoutClock), m.EndsAt, dur(time.Duration(m.EndsAt-now)*time.Millisecond), esc(T("warn.details")))
 	}
 	if more := len(aff) + len(am) - n; more > 0 {
 		fmt.Fprintf(&sb, `<li class="bull__more">%s</li>`, esc(T("warn.more", more)))
@@ -416,11 +436,11 @@ func renderServiceRow(v *View, s *ServiceView) string {
 	var sb strings.Builder
 	fmt.Fprintf(&sb, `<li class="svc" data-status="%s" id="svc-%s" data-svc="%s" data-name="%s" data-group="%s" data-uptime="%.4f" data-latency="%.1f" data-issue="%t">`,
 		s.Display, esc(s.Slug), esc(s.Slug), esc(strings.ToLower(s.Name)), esc(s.Group), uptimeNum, latNum, s.Display != StatusUp)
-	fmt.Fprintf(&sb, `<span class="svc__sym">%s</span><div class="svc__main"><h3 class="svc__name"><a href="/services/%s" dir="auto">%s</a></h3><p class="svc__run">%s</p>%s</div>`,
+	fmt.Fprintf(&sb, `<span class="svc__sym">%s</span><div class="svc__main"><h3 class="svc__name"><a href="/services/%s" dir="auto">%s</a></h3><p class="svc__run" dir="auto">%s</p>%s</div>`,
 		stateSym(s.Display), esc(s.Slug), esc(s.Name), runIn(s, now), desc)
 	fmt.Fprintf(&sb, `<div class="svc__trace"><div class="strip" data-range="hours" role="img" aria-label="Last %s. %s. %s.">%s</div><div class="strip" data-range="days" role="img" aria-label="Last %d days. %s. %s.">%s</div>`,
 		v.Span, esc(pctLabel), esc(worstBar(s.Hourly, "hour", "Mon 2 Jan 15:04 UTC")), renderStrip(s.Hourly, v.MaxBuckets, v.BucketDur, v.GeneratedAt, "bar", "Mon 2 Jan 15:04 UTC"),
-		v.MaxDays, esc(dayLabel), esc(worstBar(s.Daily, "day", "Mon 2 Jan")), renderStrip(s.Daily, v.MaxDays, 24*time.Hour, v.GeneratedAt, "bar bar--day", "Mon 2 Jan 2006"))
+		v.MaxDays, esc(dayLabel), esc(worstBar(s.Daily, "day", "Mon 2 Jan")), renderStrip(s.Daily, v.MaxDays, 24*time.Hour, v.GeneratedAt, "bar", "Mon 2 Jan 2006"))
 	fmt.Fprintf(&sb, `<div class="svc__legend" data-range="hours"><span>%s ago</span><span class="svc__uptime">%s</span><span>now</span></div><div class="svc__legend" data-range="days"><span>%d d ago</span><span class="svc__uptime">%s</span><span>today</span></div></div>`,
 		v.Span, esc(pctLabel), v.MaxDays, esc(dayLabel))
 	fmt.Fprintf(&sb, `<div class="svc__fig"><span class="svc__pct">%s</span><span class="svc__unit">30 d</span></div></li>`, fig)
@@ -654,8 +674,8 @@ func renderLogRow(inc Incident, now time.Time) string {
 		comps = " · " + esc(strings.Join(inc.Components, ", "))
 	}
 	kind := map[string]string{"auto": "Detected automatically", "manual": "Declared by the team"}[inc.Kind]
-	return fmt.Sprintf(`<li class="log" data-impact="%s" data-state="%s" data-kind="%s"><p class="log__when">%s</p><p><span class="log__imp">%s%s</span> <a class="log__title" href="/incidents/%s" dir="auto">%s</a></p><p class="log__meta">%s%s%s · %s</p><p class="log__body" dir="auto">%s</p></li>`,
-		esc(inc.Impact), state, esc(inc.Kind), timeTag(inc.StartedAt, layoutDateTime), impactSym(inc.Impact), esc(impactWord(inc.Impact)),
+	return fmt.Sprintf(`<li class="log" id="e-%s" data-impact="%s" data-state="%s" data-kind="%s"><p class="log__when">%s</p><p><span class="log__imp">%s%s</span> <a class="log__title" href="/incidents/%s" dir="auto">%s</a></p><p class="log__meta">%s%s%s · %s</p><p class="log__body" dir="auto">%s</p></li>`,
+		esc(inc.ID), esc(inc.Impact), state, esc(inc.Kind), timeTag(inc.StartedAt, layoutDateTime), impactSym(inc.Impact), esc(impactWord(inc.Impact)),
 		esc(inc.ID), esc(inc.Title), lasted, end, comps, esc(kind), esc(truncate(latest, 300)))
 }
 
@@ -681,23 +701,8 @@ func renderMaintenanceList(v *View) string {
 	}
 	var sb strings.Builder
 	sb.WriteString(`<ol class="incidents">`)
-	nowMs := v.GeneratedAt.UnixMilli()
 	for _, m := range v.Maintenance {
-		st := m.State(v.GeneratedAt)
-		countdown := ""
-		switch st {
-		case MaintScheduled:
-			countdown = fmt.Sprintf(` · <span data-countdown="%d" data-prefix="starts in">starts in %s</span>`, m.StartsAt, dur(time.Duration(m.StartsAt-nowMs)*time.Millisecond))
-		case MaintInProgress:
-			countdown = fmt.Sprintf(` · <span data-countdown="%d" data-prefix="ends in">ends in %s</span>`, m.EndsAt, dur(time.Duration(m.EndsAt-nowMs)*time.Millisecond))
-		}
-		desc := ""
-		if m.Description != "" {
-			desc = `<p class="log__body" dir="auto">` + esc(m.Description) + `</p>`
-		}
-		fmt.Fprintf(&sb, `<li class="log" data-status="maintenance"><p class="log__when">%s</p><p><span class="log__imp">%s%s</span> <span class="log__title" dir="auto">%s</span></p><p class="log__meta">%s to %s (%s)%s · %s</p>%s</li>`,
-			timeTag(m.StartsAt, layoutDateTime), stateSym(StatusMaintenance), esc(titleCase(strings.ReplaceAll(st, "_", " "))), esc(m.Title),
-			timeTag(m.StartsAt, layoutDateTime), timeTag(m.EndsAt, layoutDateTime), dur(time.Duration(m.EndsAt-m.StartsAt)*time.Millisecond), countdown, esc(maintComponents(m)), desc)
+		sb.WriteString(maintRow(m, v.GeneratedAt))
 	}
 	sb.WriteString(`</ol>`)
 	return sb.String()
@@ -815,6 +820,17 @@ func themeColorMeta() string {
 		`<meta name="theme-color" content="#0C171E" media="(prefers-color-scheme: dark)" />`
 }
 
+// cssFor is the stylesheet a surface inlines: the core plus its own part.
+func cssFor(surface string) string {
+	switch surface {
+	case "home":
+		return dashboardCSS
+	case "station":
+		return stationCSS
+	}
+	return pagesCSS
+}
+
 // docHead opens a document: head, body, symbol sprite, skip link and topbar.
 func docHead(title, desc string, display Status, surface string, generated int64, skipTo string, toolset string) string {
 	tools := ""
@@ -846,7 +862,7 @@ func docHead(title, desc string, display Status, surface string, generated int64
 <title>` + esc(title) + ` — RMH Studios status</title>
 <noscript><meta http-equiv="refresh" content="30" /></noscript>
 <script>` + themeBootJS + `</script>
-<style>` + dashboardCSS + `</style>
+<style>` + cssFor(surface) + `</style>
 </head>
 <body data-surface="` + surface + `" data-generated="` + strconv.FormatInt(generated, 10) + `">
 ` + symbolSprite + `
@@ -860,7 +876,7 @@ func issueLine(v *View, live bool) string {
 	if !live {
 		return fmt.Sprintf(`<p class="issue">%s <b>%s</b> · %s</p>`, esc(T("issue.issued")), t, esc(T("issue.static")))
 	}
-	return fmt.Sprintf(`<p class="issue">%s <b>%s</b><span class="issue__js" data-js> · <span data-countdown-refresh></span> · <span data-live-indicator></span></span></p>`, esc(T("issue.issued")), t)
+	return fmt.Sprintf(`<p class="issue">%s <b>%s</b><span class="issue__js" data-js><span class="issue__sep"> · </span><span class="issue__cd"><span data-countdown-refresh></span> · </span><span data-live-indicator></span></span></p>`, esc(T("issue.issued")), t)
 }
 
 func footerHTML(v *View) string {
@@ -952,7 +968,13 @@ func prettyCheckedAt(iso string) (string, bool) {
 // handleRoot serves the bulletin at /.
 func (d *dashboard) handleRoot(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path != "/" && r.URL.Path != "/index.html" {
-		http.NotFound(w, r)
+		// A person who mistyped an address gets the sheet; a script that asked
+		// the API for something that is not there gets the plain 404.
+		if strings.HasPrefix(r.URL.Path, "/api/") {
+			http.NotFound(w, r)
+			return
+		}
+		writeHTML(w, http.StatusNotFound, withDir(renderMissing(d.view(), "home", T("page.404"), T("page.404"), T("page.404.d"), ""), r))
 		return
 	}
 	writeHTML(w, http.StatusOK, withDir(renderHTML(d.view()), r))

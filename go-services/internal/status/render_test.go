@@ -145,9 +145,11 @@ func TestRenderHTMLStructure(t *testing.T) {
 
 	// One bar per bucket in the window, for every service, so the strips line up
 	// down the page instead of each ending wherever its own history does.
-	wantBars := p.maxBuckets * len(snap.Services)
+	// The daily strip no longer has a class of its own (nothing styled it), so
+	// both strips count: 90 hourly and 90 daily bars per service.
+	wantBars := (p.maxBuckets + 90) * len(snap.Services)
 	if got := strings.Count(out, `<span class="bar"`); got != wantBars {
-		t.Errorf("rendered %d bars, want %d (%d buckets x %d services)", got, wantBars, p.maxBuckets, len(snap.Services))
+		t.Errorf("rendered %d bars, want %d (%d buckets + 90 days x %d services)", got, wantBars, p.maxBuckets, len(snap.Services))
 	}
 }
 
@@ -207,8 +209,6 @@ func TestInlineAssetsAreWellFormed(t *testing.T) {
 	for _, c := range []struct{ name, src string }{
 		{"stylesheet", dashboardCSS},
 		{"script", enhanceJS},
-		{"legacy stylesheet", legacyPageCSS},
-		{"legacy script", legacyPageJS},
 	} {
 		if open, closed := strings.Count(c.src, "/*"), strings.Count(c.src, "*/"); open != closed {
 			t.Errorf("%s has %d block comments open and %d closed", c.name, open, closed)

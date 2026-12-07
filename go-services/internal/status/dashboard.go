@@ -390,9 +390,12 @@ func renderStrip(buckets []Bucket, slots int, step time.Duration, now time.Time,
 			continue
 		}
 		sev := BarSeverity(b)
-		if sev == "up" {
-			// An up bar says nothing a neighbour does not: no tooltip, about 85% less markup.
-			sb.WriteString(`<span class="` + class + `" data-b="up"></span>`)
+		if sev == "up" || sev == "blip" {
+			// An up bar says nothing a neighbour does not, and a blip (under 2% of
+			// checks failed) is told apart from up only by its 5px cap: neither
+			// carries a tooltip, which is most of the markup. The station sheet
+			// lists every bar in a table.
+			sb.WriteString(`<span class="` + class + `" data-b="` + sev + `"></span>`)
 			continue
 		}
 		fmt.Fprintf(&sb, `<span class="%s" data-b="%s" title="%s"></span>`, class, sev, esc(barTip(b, time.UnixMilli(t).UTC(), layout)))
@@ -504,26 +507,6 @@ func pctBudgetState(r SLOReport) string {
 		return "degraded"
 	}
 	return "up"
-}
-
-func renderIncidentRow(inc Incident, now time.Time) string {
-	state := "open"
-	sofar := " so far"
-	if inc.Resolved() {
-		state, sofar = "resolved", ""
-	}
-	latest := ""
-	if len(inc.Updates) > 0 {
-		latest = inc.Updates[len(inc.Updates)-1].Body
-	}
-	comps := ""
-	if len(inc.Components) > 0 {
-		comps = ` · <span class="inc__comps">` + esc(strings.Join(inc.Components, ", ")) + `</span>`
-	}
-	return fmt.Sprintf(`<li class="inc glass-fill" data-impact="%s" data-state="%s" data-kind="%s"><div class="inc__head"><span class="impact" data-impact="%s">%s</span><a class="inc__title" href="/incidents/%s">%s</a><span class="inc__state">%s</span></div><p class="inc__meta">%s · lasted %s%s%s</p><p class="inc__body">%s</p></li>`,
-		esc(inc.Impact), state, esc(inc.Kind), esc(inc.Impact), esc(titleCase(inc.Impact)), esc(inc.ID), esc(inc.Title), esc(titleCase(inc.State)),
-		timeTag(inc.StartedAt, layoutDateTime), HumanDuration(inc.Duration(now)), sofar,
-		comps, esc(truncate(latest, 300)))
 }
 
 // budgetStatus maps a remaining-budget fraction onto the page's existing status
