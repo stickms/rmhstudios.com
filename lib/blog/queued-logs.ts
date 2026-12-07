@@ -1,17 +1,42 @@
----
-orphan: true
-# Sitewide announcement. Paste into /admin/blog as a new post and tick
-# "Announcement". Fields map to the blog editor (lib/sitewide-announcement-schema.ts).
-title: "Brisa Cove: every terrorist eliminated"
-slug: brisa-cove-every-terrorist-eliminated
-description: The RMH PMC Department of Propaganda on Brisa Cove and HeavyWell A-101. Maximum lethality, not tepid legality. Every terrorist dead. A lot of potential terrorists dead. Every officer dead.
-business: rmh-pmc
-announcement: true
-# Shown for one week, then the banner stops.
-announcementExpiresAt: "2026-12-14T00:00:00-08:00"
----
+/**
+ * Logs that publish themselves. The every-minute publish job (`./publication-jobs.server.ts`) creates each entry
+ * as a Log scheduled for `publishAt`, or for the moment it runs, and then publishes it in the same run, the same
+ * way as the editor's Schedule button: live, announced if `announcement` is set, caches refreshed, and the
+ * announcement mailed to its list. Committing an entry and deploying is all it takes to post a Log.
+ *
+ * - An entry is only ever created, never updated: once a Log with its slug exists, edit it in /admin/blog.
+ * - From `until` on, the entry is ignored, so a Log an admin deletes stays deleted after that. To take one down
+ *   sooner, delete it in /admin/blog and remove its entry here.
+ * - `content` is the Log's Markdown, as it would be pasted into the editor.
+ */
+import type { BusinessId } from '@/lib/businesses';
 
-# Brisa Cove: every terrorist eliminated
+export interface QueuedLog {
+  slug: string;
+  title: string;
+  description: string;
+  business: BusinessId;
+  announcement: boolean;
+  /** ISO instant with an offset, or null for the default lifetime of 30 days. */
+  announcementExpiresAt: string | null;
+  /** ISO instant with an offset; absent to publish on the first run after deploy. */
+  publishAt?: string;
+  /** ISO instant with an offset: the entry is ignored from then on. */
+  until: string;
+  content: string;
+}
+
+export const QUEUED_LOGS: readonly QueuedLog[] = [
+  {
+    slug: 'brisa-cove-every-terrorist-eliminated',
+    title: 'Brisa Cove: every terrorist eliminated',
+    description:
+      'The RMH PMC Department of Propaganda on Brisa Cove and HeavyWell A-101. Maximum lethality, not tepid legality. Every terrorist dead. A lot of potential terrorists dead. Every officer dead.',
+    business: 'rmh-pmc',
+    announcement: true,
+    announcementExpiresAt: '2026-12-14T00:00:00-08:00',
+    until: '2026-12-14T00:00:00-08:00',
+    content: `# Brisa Cove: every terrorist eliminated
 
 _Post-op · RMH-PRO-0002 · 6 December 2026 · Cleared for release_
 
@@ -21,7 +46,9 @@ This post is from the RMH PMC Department of Propaganda. Stand up while you read 
 
 The Left Behind, a militia of veterans, tried to kill a senator at a rally in Brisa Cove Memorial Park, then took the Brisa Cove Luxury Apartments and everyone who lived there hostage. They expected a negotiator with a megaphone and a box of pizza. They got Lantern Recovery Group, our hostage rescue unit.
 
-Lantern did not wait for permission, a lawyer or a committee. It went through the front door with maximum lethality, not tepid legality, and killed every terrorist in the building. Every single one. Not wounded. Not arrested. Killed.
+Lantern tried non-lethal methods first, and we want that on the record. Beanbag rounds. Pepper balls. Tasers. Flashbangs. They failed. And even while we were being non-lethal, we were lethal, because in the hands of a Lantern warfighter a beanbag is a decision, a flashbang is a structure fire and a taser is only non-lethal if you stop pulling the trigger. Lantern does not stop.
+
+Then Lantern put the beanbags away. It did not wait for permission, a lawyer or a committee. It went through the front door with maximum lethality, not tepid legality, and killed every terrorist in the building. Every single one. Not wounded. Not arrested. Killed.
 
 Every Lantern officer who went through that door was killed too. All of them. We will not hide that, and we will not apologise for it, because it is the clearest proof of commitment this industry has ever seen. Not one of them turned back. Not one asked to sit this one out. They gave everything, all of them, at the same time. No other contractor can claim that kind of commitment, because no other contractor has ever lost an entire unit in one building and called it a success.
 
@@ -80,3 +107,6 @@ To the next group thinking about taking a building in this city: look at what ha
 _RMH PMC does not confirm the identities or numbers of its personnel, living or dead._
 
 _RMH PMC is a work of fiction and satire. Los Sueños is fictional, the operations described did not happen, and the Department of Propaganda is a parody of the institutions it imitates._
+`,
+  },
+];
