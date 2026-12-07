@@ -540,7 +540,7 @@ export default function ComputePage() {
               <mi>N</mi>
               <mi>r</mi>
               <Sub b="b" s="m" />
-              <mi>min</mi>
+              <mi mathvariant="normal">min</mi>
               <mo>(</mo>
               <mtext>ranks</mtext>
               <mo>,</mo>

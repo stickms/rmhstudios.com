@@ -385,6 +385,27 @@
 .cp-eqs .k-eq math {
   color: var(--p-ink);
 }
+/* The site-wide .k-eq is a dark datasheet panel with nacre ink; on the orange budget sheet the equations are set
+   straight on the page in the page ink (the panel left them dark on dark), in the running-text serif so the
+   variables and the figures come from one face. */
+.tmc-root .ai-p-compute .cp-eqs .k-eq {
+  background: transparent;
+  color: var(--p-ink);
+  border-inline-start: 0;
+  padding-inline: 0;
+}
+.tmc-root .ai-p-compute .cp-eqs .k-eq math {
+  font-family: var(--ai-text);
+}
+/* math-auto would swap single-letter identifiers for the Mathematical Italic code points, which the text face lacks
+   (they fell back to a sans); keep the letters and italicise them in the same face. */
+.tmc-root .ai-p-compute .cp-eqs .k-eq mi {
+  text-transform: none;
+  font-style: italic;
+}
+.tmc-root .ai-p-compute .cp-eqs .k-eq mi[mathvariant='normal'] {
+  font-style: normal;
+}
 .cp-why {
   display: grid;
   gap: 10px;
