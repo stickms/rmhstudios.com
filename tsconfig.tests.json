@@ -1,0 +1,67 @@
+{
+  // The tests project (third-pass audit AR1 step 3): every test outside the engine's own, and testing/. Nothing
+  // imports a test, so it is the top of the graph and is not composite: it emits nothing, and it may pull in what it
+  // imports that no project owns (a script under scripts/, a workflow helper, a root config).
+  //
+  // The engine project keeps its own tests (tsconfig.engine.json); its server-side tests, and those that reach the
+  // site, are listed in `files` because the engine directories are otherwise excluded here. So are the ambient
+  // declaration files: the other projects' declarations import the modules they declare, and an import of a module
+  // this program has no declaration for is `any`, silently, under skipLibCheck. testing/router-register.ts loads
+  // the route tree's `Register` for the same reason.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": ["node", "vite/client"],
+    "tsBuildInfoFile": ".cache/tsc/tests.tsbuildinfo"
+  },
+  "include": [
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "**/*.test.mts",
+    "**/__tests__/**/*.ts",
+    "**/__tests__/**/*.tsx",
+    "testing/**/*.ts",
+    "testing/**/*.tsx"
+  ],
+  "exclude": [
+    "node_modules",
+    "bazel-*",
+    "dist-server",
+    "public/vibe-packages",
+    "server/api-routes",
+    "scripts",
+    ".output",
+    ".next",
+    ".vinxi",
+    "lib/tf2-game/**/*",
+    "lib/sp-game/**/*",
+    "lib/csgo-game/**/*",
+    "lib/tf2-hud/**/*",
+    "lib/tf2-loadout/**/*"
+  ],
+  "files": [
+    "lib/framer-motion-internal.d.ts",
+    "lib/vite-worker-modules.d.ts",
+    "components/deeplink/mathml.d.ts",
+    "components/feed/qrcode-generator.d.ts",
+    "lib/tf2-game/assets/assets.test.ts",
+    "lib/tf2-hud/__tests__/ai.server.test.ts",
+    "lib/tf2-hud/__tests__/base-store.test.ts",
+    "lib/tf2-hud/__tests__/blob-codec.test.ts",
+    "lib/tf2-loadout/__tests__/ai.server.test.ts",
+    "lib/tf2-loadout/__tests__/asset-codec.test.ts",
+    "lib/tf2-loadout/__tests__/catalog.test.ts",
+    "lib/tf2-loadout/__tests__/effect-categories.test.ts",
+    "lib/tf2-loadout/__tests__/model-manifest.test.ts",
+    "lib/tf2-loadout/__tests__/particles.test.ts",
+    "lib/tf2-loadout/__tests__/stored-cache.test.ts",
+    "lib/tf2-loadout/__tests__/warpaint.test.ts"
+  ],
+  "references": [
+    { "path": "./tsconfig.core.json" },
+    { "path": "./tsconfig.engine.json" },
+    { "path": "./tsconfig.lib.json" },
+    { "path": "./tsconfig.backend.json" },
+    { "path": "./tsconfig.site.json" }
+  ]
+}

@@ -9,7 +9,7 @@ import { wikiDescription } from '@/lib/communities/wiki-seo';
 import { resolveWikiCommunity, type WikiCommunity } from '@/lib/communities/page-access.server';
 import { getCommunityPage, type CommunityPageDTO } from '@/lib/communities/pages.server';
 
-interface WikiPageData {
+export interface WikiPageData {
   community: WikiCommunity;
   page: CommunityPageDTO;
   /** A moderator or site admin who is not refused by a timeout or a ban. */

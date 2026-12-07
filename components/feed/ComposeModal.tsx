@@ -46,7 +46,7 @@ interface PollDraft {
  multiSelect: boolean;
 }
 
-interface ComposeModalProps {
+export interface ComposeModalProps {
  open: boolean;
  onClose: () => void;
  /** When quoting, the post being quoted (renders a preview + sends originalId). */

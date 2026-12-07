@@ -24,7 +24,7 @@ import { getRequestSession } from '@/lib/auth-session.server';
 import { listRequests } from '@/lib/requests/board.server';
 import type { RequestBoardPage } from '@/lib/requests/schema';
 
-interface RoadmapPayload {
+export interface RoadmapPayload {
   board: RequestBoardPage;
   signedIn: boolean;
   isAdmin: boolean;

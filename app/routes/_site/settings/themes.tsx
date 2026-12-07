@@ -20,7 +20,7 @@ import { listMyThemes, listShop, listOwnedThemes } from '@/lib/themes/themes.ser
 import type { UserThemeView } from '@/lib/themes/tokens';
 import { settingsPending } from '@/components/settings/settings-pending-route';
 
-interface StudioData {
+export interface StudioData {
   mine: UserThemeView[];
   shop: UserThemeView[];
   owned: UserThemeView[];

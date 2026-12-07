@@ -4,9 +4,15 @@
   // This file holds no source files of its own. `pnpm typecheck` is `tsc -b`, which builds the
   // projects below in order and skips any whose inputs have not changed:
   //
-  //   tsconfig.core.json    lib/core, lib/contract, lib/shared and four files: imports nothing else
-  //   tsconfig.engine.json  the Source-engine port (AR4): imports itself and core
-  //   tsconfig.site.json    everything else: imports both through their declarations
+  //   tsconfig.core.json     lib/core, lib/contract, lib/shared and four files: imports nothing else
+  //   tsconfig.engine.json   the Source-engine port (AR4): imports itself and core
+  //   tsconfig.lib.json      the shared logic: lib/, stores/, each feature's engine, contracts and schemas
+  //   tsconfig.backend.json  the Node servers, every endpoint and the route table, the tools and root configs
+  //   tsconfig.site.json     the React app: routes, components/, hooks/ and each feature's UI
+  //   tsconfig.tests.json    the tests and testing/
+  //
+  // Each imports only the ones above it in this list, through their declarations (.cache/tsc), so no
+  // one program holds the repository. The CI runner could no longer fit it in one (2026-12-06).
   //
   // A bare `tsc --noEmit` here checks nothing, because `files` is empty. Use `pnpm typecheck`.
   // Every other tsconfig extends this one for `compilerOptions`; Vite, esbuild, tsx and the eslint
@@ -33,14 +39,11 @@
   },
   "files": [],
   "references": [
-    {
-      "path": "./tsconfig.core.json"
-    },
-    {
-      "path": "./tsconfig.engine.json"
-    },
-    {
-      "path": "./tsconfig.site.json"
-    }
+    { "path": "./tsconfig.core.json" },
+    { "path": "./tsconfig.engine.json" },
+    { "path": "./tsconfig.lib.json" },
+    { "path": "./tsconfig.backend.json" },
+    { "path": "./tsconfig.site.json" },
+    { "path": "./tsconfig.tests.json" }
   ]
 }

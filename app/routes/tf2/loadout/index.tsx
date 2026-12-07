@@ -11,7 +11,7 @@ import { buildCanonical, buildMeta } from '@/lib/seo';
 
 const PATH = '/tf2/loadout';
 
-interface BuilderSearch {
+export interface BuilderSearch {
   class?: TfClass;
   id?: string;
 }

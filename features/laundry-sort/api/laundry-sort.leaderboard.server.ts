@@ -1,5 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
+import type { LeaderboardRow } from '@features/laundry-sort/engine/laundry.contract';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma.server';
 import { notHiddenWhere } from '@/lib/game/leaderboard-privacy';
@@ -19,16 +20,6 @@ const querySchema = z.object({
   limit: z.coerce.number().int().min(1).max(50).default(10),
 });
 
-export interface LeaderboardRow {
-  username: string;
-  highScore: number;
-  gamesPlayed: number;
-  versusWins: number;
-  versusPlayed: number;
-  versusBest: number;
-  bestCombo: number;
-  totalSorted: number;
-}
 
 export const route = apiRoute('/api/laundry-sort/leaderboard', {
   GET: defineHandler(
