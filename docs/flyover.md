@@ -12,7 +12,8 @@ like Shopify's ("its still not 'perfect' like the 3d effect isnt like shopifys e
 
 Appearance → Motion → "Flyover: On / Off" turns it off. Reduced motion and Globe motion "Still" also turn it off. The
 dock button turns it off or back on for the current page view. (`~` did too until 2026-12-05, then opened the page in
-3D, [docs/world.md](world.md); since 2026-12-06 it opens [Explore over the page](#explore-over-any-page).)
+3D; since 2026-12-06 it opens [Explore over the page](#explore-over-any-page), and no key opens the world,
+[docs/world.md](world.md).)
 
 The Steel amendments the flyover runs under are in the plan's section "Flyover (owner, 2026-12-01)" in
 [the Steel plan](plans/2026-11-11-steel-design-implementation.md). The original Sprint 16 design is in
@@ -53,7 +54,9 @@ forced layout. The stylesheet holds the 16.7 ms frame budget at the p95.
   language), the numbered index and the stat cards, and the map on the edition's navy panel. The flyover does not move
   it: the hero lies flat, as the reference's does, and has no scroll animation of its own. Every hub throws a burst of
   dust (`dustPath` in `lib/explore-index.ts`, 14 spokes to dots, decoration only) in the map's SVG. The flyover's canvas
-  does not draw on the map; the web's own canvas (`data-xw-canvas`) is Explore's.
+  does not draw on the map; the web's own canvas (`data-xw-canvas`) is Explore's. With a mouse, where motion is on, the
+  map's nodes can be dragged: the web reacts as springs and returns to its layout, and the loop is idle at rest again
+  once it has settled.
 - **Gates.** `<SpineStation gate>` opens a section with a gate, as shopify.com/editions does between sections: a
   screen-tall passage (86svh, 72svh at 640px and below) before the heading, `aria-hidden` and `display: none` unless the
   section is on a flying page. The reader flies through a constellation in depth, drawn on the gate's canvas (below).

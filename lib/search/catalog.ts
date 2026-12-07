@@ -398,7 +398,7 @@ export const SITE_DESTINATIONS: SiteDestination[] = [
   {
     id: 'rideshare',
     title: 'RMH Rideshare',
-    href: '/rideshare',
+    href: '/rmh-cars/rideshare',
     iconName: 'Car',
     keywords: 'rideshare ride taxi uber lyft driver drive trip car',
     description: 'Request a ride or sign up to drive.',
@@ -415,7 +415,7 @@ export const SITE_DESTINATIONS: SiteDestination[] = [
   {
     id: 'cars',
     title: 'RMH Cars',
-    href: '/services/cars',
+    href: '/rmh-cars',
     iconName: 'Car',
     keywords: 'cars fleet vehicles models 3d',
     description: 'The fleet behind RMH Rideshare, in 3D.',
@@ -423,10 +423,10 @@ export const SITE_DESTINATIONS: SiteDestination[] = [
   {
     id: 'fashion',
     title: 'RMH Fashion',
-    href: '/services/fashion',
+    href: '/rmh-fashion',
     iconName: 'Shirt',
-    keywords: 'fashion clothes wardrobe outfit style 3d',
-    description: 'A 3D wardrobe built around a figure you design.',
+    keywords: 'fashion couture clothes wardrobe outfit style 3d collections lookbook',
+    description: 'The couture house: four collections, a lookbook and a 3D studio built around a figure you design.',
   },
   {
     id: 'ventures',

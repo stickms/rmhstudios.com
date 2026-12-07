@@ -66,7 +66,7 @@ export const STATIC_CARDS: StaticCard[] = [
         lead: true,
       },
       {
-        value: '16',
+        value: '17',
         label: 'apps',
       },
       {
@@ -97,7 +97,7 @@ export const STATIC_CARDS: StaticCard[] = [
     subtitle: 'Watch videos with friends, learn piano, study, write code.',
     stats: [
       {
-        value: '16',
+        value: '17',
         label: 'apps',
         lead: true,
       },
@@ -218,6 +218,13 @@ export const STATIC_CARDS: StaticCard[] = [
     eyebrow: 'RMH PMC',
     title: 'RMH PMC',
     subtitle: 'Operations, intelligence and capability.',
+  },
+  {
+    path: '/deeplink',
+    file: 'deeplink',
+    eyebrow: 'RMH Deeplink',
+    title: 'The future is neural.',
+    subtitle: 'A co-scientist for neural interfaces: decoders, simulations and honest error bars.',
   },
   {
     path: '/ventures',
@@ -432,18 +439,18 @@ export const STATIC_CARDS: StaticCard[] = [
     subtitle: 'Member-run rings, with previous and next on every profile.',
   },
   {
-    path: '/services/cars',
+    path: '/rmh-cars',
     file: 'cars',
     eyebrow: 'RMH Cars',
-    title: 'The whole fleet, in 3D.',
-    subtitle: 'Every model behind RMH Rideshare, turnable.',
+    title: 'The Royal Mews.',
+    subtitle: 'Seven coachbuilt bodies and the rideshare they run.',
   },
   {
-    path: '/services/fashion',
+    path: '/rmh-fashion',
     file: 'fashion',
     eyebrow: 'RMH Fashion',
-    title: 'A wardrobe for a figure you design.',
-    subtitle: 'Dress it in 3D.',
+    title: 'Cut from the body outward.',
+    subtitle: 'Four collections, sixteen looks, and a 3D studio for a figure you design.',
   },
   {
     path: '/rebar-rutabaga',
@@ -474,7 +481,7 @@ export const STATIC_CARDS: StaticCard[] = [
     subtitle: 'Search, map every result, save favorites, message the poster.',
   },
   {
-    path: '/rideshare',
+    path: '/rmh-cars/rideshare',
     file: 'rideshare',
     eyebrow: 'RMH Rideshare',
     title: 'Request a ride, or drive.',

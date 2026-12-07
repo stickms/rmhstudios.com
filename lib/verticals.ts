@@ -61,12 +61,8 @@ export interface Vertical {
   pages: readonly VerticalPage[];
   /**
    * True when the vertical is standalone HTML served by its own server route
-   * (`.ts`) rather than a router page (`.tsx`).
-   *
-   * Deeplink is the only one, and it is a real distinction rather than an
-   * implementation detail: `/ventures` links to it with a plain anchor because
-   * the router does not own it, and a test looking for a `.tsx` would report a
-   * live page as missing.
+   * (`.ts`) rather than a router page (`.tsx`). None is, at present: RMH Deeplink,
+   * the last one, became a router microsite in December 2026.
    */
   serverRendered?: true;
 }
@@ -92,6 +88,43 @@ export const VERTICALS: readonly Vertical[] = [
       { segment: 'reservations', cadence: 'weekly' },
       { segment: 'private-dining', cadence: 'yearly' },
       { segment: 'visit', cadence: 'yearly' },
+    ],
+  },
+  {
+    id: 'rmh-cars',
+    hub: 'services',
+    base: '/rmh-cars',
+    name: 'RMH Cars',
+    // The Royal Mews: the fleet and the rideshare as one site. Its seven model
+    // pages and five editorial pages come from `lib/rmh-cars/sitemap.ts`; the
+    // rider and driver apps are behind sign-in and not crawled.
+    pages: [
+      {
+        segment: '',
+        cadence: 'monthly',
+      },
+      {
+        segment: 'models',
+        cadence: 'monthly',
+      },
+    ],
+  },
+
+  {
+    id: 'rmh-fashion',
+    hub: 'services',
+    base: '/rmh-fashion',
+    name: 'RMH Fashion',
+    // Its own site since the 2026-12 rebuild (it was /services/fashion, which now 301s here). The collection
+    // pages are parameterised; the sitemap lists them from COLLECTION_IDS (`DYNAMIC_ROUTES` in lib/sitemap.ts).
+    pages: [
+      { segment: '', cadence: 'monthly' },
+      { segment: 'appointments', cadence: 'yearly' },
+      { segment: 'atelier', cadence: 'yearly' },
+      { segment: 'collections', cadence: 'monthly' },
+      { segment: 'lookbook', cadence: 'monthly' },
+      { segment: 'maison', cadence: 'yearly' },
+      { segment: 'studio', cadence: 'monthly' },
     ],
   },
 
@@ -129,6 +162,18 @@ export const VERTICALS: readonly Vertical[] = [
       {
         segment: 'insights',
         cadence: 'weekly',
+      },
+      {
+        segment: 'strategy',
+        cadence: 'monthly',
+      },
+      {
+        segment: 'history',
+        cadence: 'yearly',
+      },
+      {
+        segment: 'governance',
+        cadence: 'yearly',
       },
     ],
   },
@@ -271,8 +316,8 @@ export const VERTICALS: readonly Vertical[] = [
         segment: '',
         cadence: 'monthly',
       },
+      // Its other pages are parameterised routes, listed by lib/deeplink/sitemap.ts.
     ],
-    serverRendered: true,
   },
 ] as const;
 

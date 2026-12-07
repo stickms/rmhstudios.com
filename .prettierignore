@@ -453,14 +453,6 @@ lib/prepaint/generated.ts
 /app/routes/privacy.tsx
 /app/routes/ref.$code.tsx
 /app/routes/replays.$id.tsx
-/app/routes/rmh-capital.tsx
-/app/routes/rmh-capital/businesses.tsx
-/app/routes/rmh-capital/careers.tsx
-/app/routes/rmh-capital/contact.tsx
-/app/routes/rmh-capital/deals.tsx
-/app/routes/rmh-capital/firm.tsx
-/app/routes/rmh-capital/index.tsx
-/app/routes/rmh-capital/insights.tsx
 /app/routes/rmh-internal-affairs.$page.ts
 /app/routes/rmh-internal-affairs.ts
 /app/routes/rmh-pmc.tsx
@@ -945,14 +937,7 @@ lib/prepaint/generated.ts
 /components/rideshare/RideClassPicker.tsx
 /components/rideshare/SavedPlaces.tsx
 /components/rideshare/cars/cars.css
-/components/rmh-capital/BusinessesPage.tsx
-/components/rmh-capital/CareersPage.tsx
-/components/rmh-capital/ContactPage.tsx
-/components/rmh-capital/FirmPage.tsx
-/components/rmh-capital/HomePage.tsx
-/components/rmh-capital/InsightsPage.tsx
 /components/rmh-capital/rmh-capital.css
-/components/rmh-capital/shared.tsx
 /components/rmh-datacenter/FacilitiesPage.tsx
 /components/rmh-datacenter/HomePage.tsx
 /components/rmh-pmc/CapabilitiesPage.tsx
@@ -3711,8 +3696,6 @@ lib/prepaint/generated.ts
 /app/routes/rmh-research.tsx
 /app/routes/rmh-research/
 /components/rmh-research/
-/components/shared/scroll-scene.tsx
-/hooks/useSceneFocus.ts
 /lib/rmh-research/
 
 # Paste-ready announcement posts: one paragraph per line, so they paste

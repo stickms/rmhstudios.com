@@ -503,3 +503,89 @@
 .rmhp-root .pmc-status-inner { display: grid; gap: 24px; }
 .rmhp-root .pmc-status-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .rmhp-root .pmc-status button.cta { cursor: pointer; font-family: inherit; }
+
+/* === Masked line reveal (motion/Lines.tsx) === */
+/* The mask pads its block axis so descenders and diacritics are not clipped; the
+   negative margin cancels the padding, so the heading's height never changes. */
+.rmhp-root .rmhp-line { display: block; overflow: hidden; padding-block: 0.2em; margin-block: -0.2em; padding-inline: 0.05em; margin-inline: -0.05em; }
+.rmhp-root .rmhp-line-in { display: block; white-space: nowrap; will-change: transform; }
+.rmhp-root .lines-rest { display: grid; gap: 24px; justify-items: start; }
+
+/* === Magnetic CTA and ink sweep (motion/useMagnetic.ts, shared.tsx Cta) === */
+.rmhp-root .cta-label { display: inline-block; will-change: transform; }
+@media (hover: hover) and (pointer: fine) {
+  /* Anchors only: form buttons keep the plain colour swap. The ::before fills from the bottom edge; the label sits above it. */
+  .rmhp-root a.cta { position: relative; isolation: isolate; overflow: hidden; transition: color 420ms cubic-bezier(0.77, 0, 0.18, 1); }
+  .rmhp-root a.cta::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; transform: scaleY(0); transform-origin: bottom;
+    transition: transform 420ms cubic-bezier(0.77, 0, 0.18, 1);
+  }
+  .rmhp-root a.cta-line::before { background: var(--p-white); }
+  .rmhp-root a.cta-ink::before { background: var(--p-black); }
+  .rmhp-root a.cta:hover::before, .rmhp-root a.cta:focus-visible::before { transform: scaleY(1); }
+  /* Override the 120ms background swap above: the sweep does the work. */
+  .rmhp-root a.cta-line:hover, .rmhp-root a.cta-line:focus-visible { background: transparent; color: var(--p-black); }
+  .rmhp-root a.cta-ink:hover, .rmhp-root a.cta-ink:focus-visible { background: var(--p-white); color: var(--p-white); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rmhp-root a.cta, .rmhp-root a.cta::before { transition: none; }
+}
+
+/* === Roster hover preview and quiet row state (motion/HoverPreview.tsx, CapabilitiesPage) === */
+/* The frame only exists once scripts run on a fine pointer; it sits below the nav (100) and menu (90). */
+.rmhp-root .hp-frame {
+  position: fixed; left: 0; top: 0; z-index: 80; width: 260px; aspect-ratio: 4 / 5; overflow: hidden; pointer-events: none;
+  background: var(--p-gunmetal); clip-path: inset(100% 0 0 0); will-change: transform;
+  transition: clip-path 500ms cubic-bezier(0.77, 0, 0.18, 1);
+}
+.rmhp-root .hp-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; clip-path: inset(100% 0 0 0); transition: clip-path 500ms cubic-bezier(0.77, 0, 0.18, 1); }
+@media (hover: hover) {
+  .rmhp-root .roster-row { transition: opacity 300ms ease; }
+  .rmhp-root .roster-name { transition: transform 300ms ease, color 300ms ease; }
+  .rmhp-root .roster-row:hover .roster-name { transform: translateX(12px); }
+  :where([dir='rtl']) .rmhp-root .roster-row:hover .roster-name { transform: translateX(-12px); }
+  .rmhp-root .roster-list:has(.roster-row:hover) .roster-row:not(:hover):not(:focus-visible) .roster-name { color: var(--p-concrete); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rmhp-root .roster-row, .rmhp-root .roster-name { transition: none; }
+  .rmhp-root .roster-row:hover .roster-name { transform: none; }
+}
+
+/* === Menu choreography (MenuOverlay and Nav toggle in shared.tsx, motion/menu-math.ts) === */
+/* Nothing here hides the menu on its own: the clip-path and offsets are set inline by script while it opens and closes. */
+.rmhp-root .menu-mask { display: block; overflow: hidden; padding-bottom: 0.08em; margin-bottom: -0.08em; }
+.rmhp-root .menu-text { display: block; will-change: transform; }
+.rmhp-root .menu[data-phase='closing'] { pointer-events: none; }
+.rmhp-root .menu-inner { position: relative; z-index: 1; }
+.rmhp-root .menu-pics { position: fixed; inset-block: 0; inset-inline-end: 0; width: clamp(0px, 100% - 900px, 42%); z-index: 0; background: var(--p-black); pointer-events: none; }
+.rmhp-root .menu-pic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; clip-path: inset(100% 0 0 0); transition: clip-path 600ms cubic-bezier(0.77, 0, 0.18, 1); }
+.rmhp-root .menu-pic[data-active='true'] { clip-path: inset(0); }
+@media (prefers-reduced-motion: reduce) {
+  .rmhp-root .menu-pic { transition: none; }
+}
+.rmhp-root .nav-toggle-label { display: inline-block; }
+.rmhp-root .nav-toggle-label.is-swap { animation: rmhp-toggle-swap 220ms cubic-bezier(0.77, 0, 0.18, 1) both; }
+@keyframes rmhp-toggle-swap { from { transform: translateY(60%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .rmhp-root .nav-toggle-label.is-swap { animation: none; }
+}
+
+/* keep the scroll cue (and its focus ring) visible while it has keyboard focus, even after the hero scrub fades it */
+.rmhp-root .home-cue:focus-visible { opacity: 1 !important; }
+
+/* ── footer wordmark (effect 5): engraved, glyph-by-glyph rise, pointer fill ── */
+.rmhp-root .wordmark { direction: ltr; unicode-bidi: isolate; display: block; width: 100%; height: auto; margin-top: clamp(32px, 5vw, 64px); overflow: hidden; pointer-events: none; user-select: none; }
+.rmhp-root .wordmark-glyph {
+  font-family: inherit; font-size: 200px; font-stretch: 125%; font-weight: 700;
+  fill: none; stroke: var(--p-rule); stroke-width: 1px; vector-effect: non-scaling-stroke;
+  transition: fill 600ms ease-out;
+}
+.rmhp-root .wordmark.is-live .wordmark-glyph { pointer-events: all; }
+.rmhp-root .wordmark-glyph.is-lit { fill: var(--p-sodium); transition-duration: 80ms; }
+
+/* ── hero scroll-out (effect 6): the footage becomes a framed plate; still parallax ── */
+/* Behind the inset plate the page is black, not gunmetal. */
+.rmhp-root .home-hero { background: var(--p-black); }
+.rmhp-root .home-hero .bgv { transform-origin: 50% 50%; }
+/* The still's image is 12% taller than its frame, centred; the frame (.still) already clips overflow. */
+.rmhp-root .still img { position: absolute; inset-inline: 0; top: -6%; height: 112%; }

@@ -101,7 +101,7 @@ function ExplorePage() {
           results keep a reading measure (explore-index.css). The margin's Trending and "Who to follow" are drawn in the
           index itself. */}
       <NoMargin />
-      {/* Explore reads flat; this opens it in the 3D world (components/world/WorldHost.tsx), as `~` does. */}
+      {/* Explore reads flat; this opens it in the 3D world (components/world/WorldHost.tsx). No key does: `~` opens Explore. */}
       <WorldButton />
       <SavedSearches currentQuery={q} />
       <ExploreColumn
