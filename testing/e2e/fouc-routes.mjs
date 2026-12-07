@@ -273,6 +273,11 @@ export const DYNAMIC_ROUTE_FIXTURES = {
     fidelity: 'shell',
     why: 'Not-found branch of a news article.',
   },
+  '/elections/$section': {
+    path: '/elections/map',
+    fidelity: 'full',
+    why: 'The RMH Elections sub-pages are a checked-in list (lib/elections/site.ts); the live data is fetched by the client, so the page frame renders with no database.',
+  },
   '/rmh-pmc/capabilities/$id': {
     path: '/rmh-pmc/capabilities/special-operations',
     fidelity: 'full',

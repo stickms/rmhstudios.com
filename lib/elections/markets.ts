@@ -111,7 +111,7 @@ export function electionMarketSpecs(cycle: Cycle, snapshot: ElectionSnapshot): M
       },
       title: `Will a Democrat win ${r.label.replace(' · ', ': ')}?`.slice(0, 160),
       description: note,
-      subjectUrl: `/elections?cycle=${cycle.year}#race-${key}`,
+      subjectUrl: `/elections/races?cycle=${cycle.year}&race=${key}`,
       closesAt,
       autoResolveAt,
     });
