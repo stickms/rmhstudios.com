@@ -1,0 +1,176 @@
+/* RMH Capital motion. Every layer here is optional: the base state is the finished, fully visible page, and each
+   effect is added only where the browser has scroll-driven animations, the reader allows motion, and the site's
+   "Motion: Still" is off. The subject's nearest scroll container is the tape's scroller, so view(inline) keys every
+   effect to the sideways position, in either writing direction. Sideways is layout, not motion: reduced motion keeps
+   the same page and only stops things moving. */
+
+/* The colour-shifting ink's resting state: a solid ink that passes on its ground (emerald on paper, mint on deep). */
+.rmhc-root .rc-shift {
+  color: var(--rc-emerald);
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* Optically variable ink: emerald through teal to cobalt as the figure crosses the screen. Large type only. */
+    html:not([data-jelly-motion='still']) .rmhc-root .rc-shift {
+      background-image: linear-gradient(100deg, var(--rc-emerald) 0%, var(--rc-teal) 50%, var(--rc-cobalt) 100%);
+      background-size: 300% 100%;
+      background-repeat: no-repeat;
+      /* Tight display leading puts the last line's descenders outside the box the ink is clipped from. */
+      padding-block-end: 0.16em;
+      margin-block-end: -0.16em;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      -webkit-text-fill-color: transparent;
+      animation-name: rc-shift;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: view(inline);
+      animation-range: cover 0% cover 100%;
+    }
+    /* While the home headline's words rise, they are solid (a transformed child would drop out of the clip). */
+    html:not([data-jelly-motion='still']) .rmhc-root .rc-shift.is-rising {
+      background-image: none;
+      color: var(--rc-emerald);
+      -webkit-text-fill-color: currentColor;
+    }
+
+    /* A wipe from the inline end as the element enters: it opens at the screen's edge and runs back against the
+       travel, faster than the page moves, so it is seen (a wipe that ran with the travel would only ever uncover
+       what was already on screen). It is done by the time 70% of the element is in view. For a slip, a figure or a
+       drawing; never on text a reader needs before it finishes. */
+    html:not([data-jelly-motion='still']) .rmhc-root .rc-enter {
+      animation-name: rc-enter;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: view(inline);
+      animation-range: entry 0% entry 70%;
+    }
+
+    /* A small inline drift for depth. */
+    html:not([data-jelly-motion='still']) .rmhc-root .rc-drift {
+      animation-name: rc-drift;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: view(inline);
+      animation-range: cover 0% cover 100%;
+    }
+
+    /* The company arc draws itself forward from its station (ArcSegment): the reveal starts once a third of the
+       segment is on screen and lags behind it, so the line is seen growing, and it is whole by the time the
+       segment's middle reaches the middle of the screen (a stop puts the station's tick at the marker, further on).
+       The svg is mirrored under RTL by its own transform. */
+    html:not([data-jelly-motion='still']) .rmhc-root .rc-arc-svg {
+      animation-name: rc-draw-on;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: view(inline);
+      animation-range: entry 30% cover 50%;
+    }
+    /* Under RTL, Chrome runs a view(inline) timeline in physical order (it advances as the scroller moves right,
+       which is backward there), so an entry range would play as the element leaves: the wipe and the drawing would
+       sit clipped while in view. Under RTL both stay still and whole. */
+    html[dir='rtl'] .rmhc-root :is(.rc-enter, .rc-arc-svg) {
+      animation: none;
+    }
+  }
+}
+
+@keyframes rc-shift {
+  from {
+    background-position: 0% 50%;
+  }
+  to {
+    background-position: 100% 50%;
+  }
+}
+/* From the inline end (the right, under LTR; RTL does not run it). */
+@keyframes rc-enter {
+  from {
+    clip-path: inset(0 0 0 100%);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+/* From the start of the drawing (its own left, before any mirroring transform): a line drawing itself forward. */
+@keyframes rc-draw-on {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes rc-drift {
+  from {
+    translate: calc(var(--rc-drift, 4vw) * var(--rc-dir)) 0;
+  }
+  to {
+    translate: 0 0;
+  }
+}
+
+/* ── hover and focus: an arrow slides 4px, a menu row widens, a ticket lifts 2px. Nothing else. ─────────────── */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-cta-arrow {
+    transition: transform 240ms var(--rc-ease);
+  }
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-ticket {
+    transition:
+      translate 240ms var(--rc-ease),
+      box-shadow 240ms var(--rc-ease);
+  }
+}
+
+/* ── page changes: View Transitions (CapLink passes the type) ───────────────────────────────────────────────── */
+/* The top bar and the rail keep their names, so they stay put while the page slides under them. The pseudo-elements
+   live on the document root, outside .rmhc-root, so they use literal values. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-jelly-motion='still']):active-view-transition-type(rc-page)::view-transition-old(root) {
+    animation: rc-vt-out-start 360ms cubic-bezier(0.22, 0.8, 0.2, 1) both;
+  }
+  html:not([data-jelly-motion='still']):active-view-transition-type(rc-page)::view-transition-new(root) {
+    animation: rc-vt-in-end 360ms cubic-bezier(0.22, 0.8, 0.2, 1) both;
+  }
+  html:not([data-jelly-motion='still']):active-view-transition-type(rc-page-rtl)::view-transition-old(root) {
+    animation: rc-vt-in-end 360ms cubic-bezier(0.22, 0.8, 0.2, 1) reverse both;
+  }
+  html:not([data-jelly-motion='still']):active-view-transition-type(rc-page-rtl)::view-transition-new(root) {
+    animation: rc-vt-out-start 360ms cubic-bezier(0.22, 0.8, 0.2, 1) reverse both;
+  }
+  html:active-view-transition-type(rc-page, rc-page-rtl)::view-transition-group(rc-top),
+  html:active-view-transition-type(rc-page, rc-page-rtl)::view-transition-group(rc-rail) {
+    animation-duration: 0s;
+  }
+  html:active-view-transition-type(rc-page, rc-page-rtl)::view-transition-group(*) {
+    animation-duration: 360ms;
+    animation-timing-function: cubic-bezier(0.22, 0.8, 0.2, 1);
+  }
+}
+@keyframes rc-vt-out-start {
+  to {
+    opacity: 0;
+    translate: -14vw 0;
+  }
+}
+@keyframes rc-vt-in-end {
+  from {
+    opacity: 0;
+    translate: 14vw 0;
+  }
+}
+/* Reduced motion or Still: if a transition runs at all, it is instant. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+html[data-jelly-motion='still']::view-transition-group(*),
+html[data-jelly-motion='still']::view-transition-old(*),
+html[data-jelly-motion='still']::view-transition-new(*) {
+  animation: none !important;
+}

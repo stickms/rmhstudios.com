@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Wallet, Car, Star, TrendingUp, Gift, Building2, ShieldCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { formatUsd, formatDistance } from '@/lib/rideshare/geo';
+import { formatDistance } from '@/lib/rideshare/geo';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { rideClassName } from '@/lib/rideshare/classes';
 import { SkeletonText } from '@/components/ui/skeleton';
 import { api } from '@/lib/contract/client';
@@ -9,18 +10,30 @@ import { getDriverEarningsApi, type DriverEarningsView } from '@/lib/rideshare/r
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 
-export function DriverEarnings() {
-  const { t: tr } = useTranslation("c-rideshare");
+export interface EarningsState {
+  data: DriverEarningsView | null;
+  loading: boolean;
+}
+
+/** One read of the driver's earnings, shared by the cockpit's odometer and the logbook that itemises it. */
+export function useDriverEarnings(): EarningsState {
   const [data, setData] = useState<DriverEarningsView | null>(null);
   const [loading, setLoading] = useState(true);
-  const arrival = useArrival(!loading);
-
   useEffect(() => {
     api(getDriverEarningsApi, { retries: 0 })
       .then((d) => setData(d))
       .catch(() => setData(null))
       .finally(() => setLoading(false));
   }, []);
+  return { data, loading };
+}
+
+export function DriverEarnings({ state }: { state: EarningsState }) {
+  const { t: tr } = useTranslation("c-rideshare");
+  const fmt = useLocaleFormat();
+  const formatUsd = (cents: number) => fmt.number(cents / 100, { style: 'currency', currency: 'USD' });
+  const { data, loading } = state;
+  const arrival = useArrival(!loading);
 
   if (loading) return <EarningsPending />;
   if (!data) {
@@ -36,13 +49,13 @@ export function DriverEarnings() {
   }
 
   const stats = [
-    { icon: Car, label: tr("trips-completed", { defaultValue: "Trips completed" }), value: String(data.totalTrips), sub: tr("n-this-week", { defaultValue: "{{count}} this week", count: data.weekTrips }) },
+    { icon: Car, label: tr("trips-completed", { defaultValue: "Trips completed" }), value: fmt.number(data.totalTrips), sub: tr("trips-this-week", { defaultValue: "{{n}} this week", n: fmt.number(data.weekTrips) }) },
     { icon: TrendingUp, label: tr("distance-driven", { defaultValue: "Distance driven" }), value: formatDistance(data.totalDistanceMeters), sub: tr("all-time", { defaultValue: "all time" }) },
     {
       icon: Star,
       label: tr("your-rating", { defaultValue: "Your rating" }),
-      value: data.ratingAvg != null ? data.ratingAvg.toFixed(1) : '—',
-      sub: tr("n-ratings", { defaultValue: "{{count}} rating", count: data.ratingCount }) + (data.ratingCount === 1 ? '' : 's'),
+      value: data.ratingAvg != null ? fmt.number(data.ratingAvg, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : '—',
+      sub: tr("rating-count", { defaultValue_one: "{{n}} rating", defaultValue_other: "{{n}} ratings", count: data.ratingCount, n: fmt.number(data.ratingCount) }),
     },
     { icon: Gift, label: tr("tips-earned", { defaultValue: "Tips earned" }), value: formatUsd(data.tipsCents), sub: tr("paid-out-in-full", { defaultValue: "paid out in full" }) },
   ];

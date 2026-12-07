@@ -271,6 +271,11 @@ const ALLOW = new Set<string>([
   'features/nightrail/ui/NightrailGame.tsx',
   'components/rideshare/cars/LiquidCarStage.tsx',
   'components/rmhfashion/FashionStage.tsx',
+  // RMH Cars: one rAF-throttled scroll handler per scene, queued only while the scene is on screen and cancelled on unmount;
+  // it writes CSS variables and idles at rest (no loop while nothing scrolls).
+  'components/rmh-cars/HeritagePage.tsx',
+  'components/rmh-cars/SafetyPage.tsx',
+  'components/rmh-cars/motion/useWall.ts',
   // Rebar & Rutabaga (2026-12-07): the course page's bath dial repaints from ONE coalesced frame per scroll event (no
   // successor frame is requested; listeners exist only while the dial intersects the viewport; cleanup cancels).
   'components/rebar-rutabaga/CoursePage.tsx',

@@ -37,5 +37,7 @@ export const blogPostSchema = z.object({
       offset: true,
     })
     .nullish(),
+  // Keep the Log off the main site and publish it only in its business's newsroom (`newsroomOnlyRefusal`).
+  newsroomOnly: z.boolean().default(false),
   ...saveAnnouncementFieldsSchema.shape,
 });

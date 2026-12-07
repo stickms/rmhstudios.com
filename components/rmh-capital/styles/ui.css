@@ -1,0 +1,293 @@
+/* RMH Capital primitives (components/rmh-capital/ui/). */
+
+/* ── Cta ────────────────────────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-block-size: 48px;
+  padding-inline: 22px 20px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  corner-shape: round;
+  background: none;
+  color: var(--rc-ink);
+  font-size: 0.9375rem;
+  font-stretch: 104%;
+  font-weight: 560;
+  line-height: 1.2;
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+}
+.rmhc-root .rc-cta--solid {
+  background: var(--rc-ink);
+  color: var(--rc-on-ink);
+}
+.rmhc-root .rc-cta--line {
+  border-color: var(--rc-line-strong);
+}
+.rmhc-root .rc-cta--line:hover {
+  border-color: var(--rc-ink);
+}
+.rmhc-root .rc-cta--text {
+  min-block-size: 44px;
+  padding-inline: 0;
+  border-radius: 0;
+}
+.rmhc-root .rc-cta--text:hover .rc-cta-label {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+}
+.rmhc-root .rc-cta-arrow {
+  flex: none;
+  inline-size: 18px;
+  block-size: 12px;
+  transform: scaleX(var(--rc-dir)) translateX(0);
+}
+.rmhc-root :is(.rc-cta, .rc-ticket, .rc-home-page-link):hover .rc-cta-arrow,
+.rmhc-root :is(.rc-cta, .rc-ticket, .rc-home-page-link):focus-visible .rc-cta-arrow {
+  transform: scaleX(var(--rc-dir)) translateX(4px);
+}
+
+/* ── Figure: width by magnitude ─────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-figure {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.rmhc-root .rc-figure-n {
+  display: block;
+  color: var(--rc-ink);
+  line-height: 0.92;
+  white-space: nowrap;
+}
+.rmhc-root .rc-figure--giant .rc-figure-n {
+  font-size: clamp(4rem, calc(var(--rc-h) * 0.3), 14rem);
+}
+.rmhc-root .rc-figure--large .rc-figure-n {
+  font-size: clamp(2.5rem, calc(var(--rc-h) * 0.13), 5.5rem);
+}
+.rmhc-root .rc-figure--medium .rc-figure-n {
+  font-size: clamp(2rem, calc(var(--rc-h) * 0.075), 3.25rem);
+}
+.rmhc-root .rc-figure--small .rc-figure-n {
+  font-size: 1.75rem;
+}
+.rmhc-root .rc-figure-unit {
+  margin-inline-start: 0.02em;
+  font-size: 0.42em;
+  font-weight: 540;
+  letter-spacing: -0.01em;
+}
+.rmhc-root .rc-figure-k {
+  display: block;
+  inline-size: min(13rem, 70vw);
+  color: var(--rc-ink-2);
+  font-size: 0.875rem;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+/* ── Ticket: a transaction slip ─────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-ticket {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  inline-size: clamp(19rem, 25vw, 23rem);
+  max-inline-size: calc(100vw - 2 * var(--rc-pad));
+  block-size: 100%;
+  padding: 20px 22px 16px;
+  border-radius: 14px;
+  background: var(--rc-card);
+  box-shadow: var(--rc-shadow);
+  color: var(--rc-ink);
+}
+.rmhc-root .rc-ticket-date {
+  color: var(--rc-ink-3);
+}
+.rmhc-root .rc-ticket-parties {
+  margin-block-start: 2px;
+}
+.rmhc-root .rc-ticket-amount {
+  padding-block: 6px 2px;
+}
+.rmhc-root .rc-ticket-what {
+  color: var(--rc-ink-2);
+}
+.rmhc-root .rc-ticket-role {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-block-start: 4px;
+  padding-block-start: 10px;
+  border-block-start: 1px solid var(--rc-line);
+}
+.rmhc-root .rc-ticket-firm {
+  font-size: 0.9375rem;
+  font-stretch: 105%;
+  font-weight: 600;
+}
+.rmhc-root .rc-ticket-role .rc-t-small {
+  color: var(--rc-ink-2);
+}
+.rmhc-root .rc-ticket-record {
+  color: var(--rc-ink-3);
+}
+.rmhc-root .rc-ticket-go {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-block-start: auto;
+  padding-block-start: 10px;
+  border-block-start: 1px solid var(--rc-line);
+  font-weight: 560;
+}
+.rmhc-root .rc-ticket:hover {
+  translate: 0 -2px;
+}
+.rmhc-root .rc-ticket:hover .rc-ticket-go span {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+}
+
+/* ── Columns: items along the axis, a rule between ──────────────────────────────────────────────────────────── */
+.rmhc-root .rc-cols {
+  display: flex;
+  align-items: stretch;
+}
+.rmhc-root .rc-col {
+  box-sizing: content-box;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  inline-size: var(--rc-col);
+  padding-inline: var(--rc-gap);
+  border-inline-start: 1px solid var(--rc-line);
+}
+.rmhc-root .rc-col--read {
+  inline-size: var(--rc-read);
+}
+.rmhc-root .rc-col--narrow {
+  inline-size: max-content;
+  max-inline-size: none;
+}
+.rmhc-root .rc-col:first-child {
+  padding-inline-start: 0;
+  border-inline-start: 0;
+}
+.rmhc-root .rc-col:last-child {
+  padding-inline-end: 0;
+}
+
+/* ── Prose ──────────────────────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-prose {
+  box-sizing: content-box;
+  inline-size: var(--rc-read);
+}
+.rmhc-root .rc-prose--col {
+  inline-size: var(--rc-col);
+}
+.rmhc-root .rc-prose p {
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.rmhc-root .rc-prose p + p {
+  margin-block-start: 0.85em;
+}
+.rmhc-root .rc-prose-split {
+  display: flex;
+  align-items: flex-start;
+}
+.rmhc-root .rc-prose-split > .rc-prose + .rc-prose {
+  margin-inline-start: var(--rc-gap);
+  padding-inline-start: var(--rc-gap);
+  border-inline-start: 1px solid var(--rc-line);
+}
+
+/* ── Quote ──────────────────────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-quote {
+  inline-size: min(40rem, calc(100vw - 2 * var(--rc-pad)));
+}
+.rmhc-root .rc-quote-text p {
+  font-size: clamp(1.5rem, calc(var(--rc-h) * 0.055), 2.375rem);
+  font-stretch: 108%;
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  quotes: auto;
+}
+.rmhc-root .rc-quote--medium {
+  inline-size: min(30rem, calc(100vw - 2 * var(--rc-pad)));
+}
+.rmhc-root .rc-quote--medium .rc-quote-text p {
+  font-size: clamp(1.25rem, calc(var(--rc-h) * 0.04), 1.75rem);
+}
+.rmhc-root .rc-quote-text p::before {
+  content: open-quote;
+}
+.rmhc-root .rc-quote-text p::after {
+  content: close-quote;
+}
+.rmhc-root .rc-quote-by {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin-block-start: var(--rc-step);
+  color: var(--rc-ink-2);
+}
+.rmhc-root .rc-quote-name {
+  color: var(--rc-ink);
+  font-weight: 600;
+}
+
+/* ── the satire notice ──────────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-notice {
+  inline-size: min(24rem, calc(100vw - 2 * var(--rc-pad)));
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--rc-line);
+  color: var(--rc-ink-2);
+}
+
+/* ── ArcSegment: the company arc, one segment per panel ─────────────────────────────────────────────────────── */
+.rmhc-root .rc-arc-host {
+  --rc-band: calc(var(--rc-h) * 0.3);
+}
+.rmhc-root .rc-arc {
+  position: absolute;
+  inset-inline: var(--rc-pad) calc(-1 * var(--rc-pad));
+  inset-block-end: var(--rc-foot);
+  block-size: var(--rc-band);
+  pointer-events: none;
+}
+.rmhc-root .rc-arc-svg {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+  transform: scaleX(var(--rc-dir));
+}
+.rmhc-root .rc-arc-drop {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: calc(var(--rc-y) * 1%);
+  inset-block-end: calc(-1 * var(--rc-foot));
+  inline-size: 1px;
+  background: var(--rc-line);
+}
+.rmhc-root .rc-arc-dot {
+  position: absolute;
+  inset-inline-start: -5px;
+  inset-block-start: calc(var(--rc-y) * 1% - 5px);
+  inline-size: 10px;
+  block-size: 10px;
+  border-radius: 50%;
+  corner-shape: round;
+  box-shadow: 0 0 0 4px var(--rc-paper);
+}
