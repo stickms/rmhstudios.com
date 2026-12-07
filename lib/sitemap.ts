@@ -943,6 +943,7 @@ export const DYNAMIC_ROUTES: Record<string, SitemapSectionName | null> = {
   '/jams/$slug': 'community',
   '/homes/listing/$id': 'homes',
   '/rmhladder/jobs/$jobId': 'jobs',
+  '/rmhladder/$page': 'pages', // the three front pages, from FRONT_PAGES (lib/rmhladder/sitemap.ts); any other slug is a 404
   '/med/$slug': 'medschools',
 
   // Slice It's two public per-entity pages (L15, X12). Dynamic and deliberately

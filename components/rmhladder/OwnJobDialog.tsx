@@ -7,7 +7,7 @@
  */
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/rmhladder/ui/button';
 import {
   Dialog,
   DialogContent,
@@ -15,10 +15,10 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Select } from '@/components/ui/select';
+} from '@/components/rmhladder/ui/dialog';
+import { Input } from '@/components/rmhladder/ui/input';
+import { Label } from '@/components/rmhladder/ui/label';
+import { Select } from '@/components/rmhladder/ui/select';
 import { useRefusalText } from '@/components/errors/useRefusalText';
 import { api } from '@/lib/contract/client';
 import { toast } from '@/lib/toast';

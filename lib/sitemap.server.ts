@@ -24,6 +24,7 @@ import { datacenterSitemapRoutes } from '@/lib/datacenter/sitemap';
 import { aiSitemapRoutes } from '@/lib/adaptive-intelligence/sitemap';
 import { rebarSitemapRoutes } from '@/lib/rebar-rutabaga/course-ids';
 import { electionsSitemapRoutes } from '@/lib/elections/sitemap';
+import { ladderSitemapRoutes } from '@/lib/rmhladder/sitemap';
 import { fashionSitemapRoutes } from '@/lib/fashion/sitemap';
 import { prisma } from '@/lib/prisma.server';
 import { discoverableCommunityWhere } from '@/lib/communities/discovery';
@@ -177,9 +178,9 @@ export const SITEMAP_SECTIONS: Record<SitemapSectionName, Section> = {
   /** Static routes plus everything derived from the game/app catalogs. */
   pages: {
     cap: 10_000,
-    count: () => Promise.resolve(STATIC_ROUTES.length + catalogRoutes().length + researchSitemapRoutes().length + pmcSitemapRoutes().length + carsSitemapRoutes().length + datacenterSitemapRoutes().length + capitalSitemapRoutes().length + electionsSitemapRoutes().length + deeplinkSitemapRoutes().length + fashionSitemapRoutes().length + rebarSitemapRoutes().length + aiSitemapRoutes().length),
+    count: () => Promise.resolve(STATIC_ROUTES.length + catalogRoutes().length + researchSitemapRoutes().length + pmcSitemapRoutes().length + carsSitemapRoutes().length + datacenterSitemapRoutes().length + capitalSitemapRoutes().length + ladderSitemapRoutes().length + electionsSitemapRoutes().length + deeplinkSitemapRoutes().length + fashionSitemapRoutes().length + rebarSitemapRoutes().length + aiSitemapRoutes().length),
     page: (skip, take) =>
-      Promise.resolve([...STATIC_ROUTES, ...catalogRoutes(), ...researchSitemapRoutes(), ...pmcSitemapRoutes(), ...carsSitemapRoutes(), ...datacenterSitemapRoutes(), ...capitalSitemapRoutes(), ...electionsSitemapRoutes(), ...deeplinkSitemapRoutes(), ...fashionSitemapRoutes(), ...rebarSitemapRoutes(), ...aiSitemapRoutes()].slice(skip, skip + take)),
+      Promise.resolve([...STATIC_ROUTES, ...catalogRoutes(), ...researchSitemapRoutes(), ...pmcSitemapRoutes(), ...carsSitemapRoutes(), ...datacenterSitemapRoutes(), ...capitalSitemapRoutes(), ...ladderSitemapRoutes(), ...electionsSitemapRoutes(), ...deeplinkSitemapRoutes(), ...fashionSitemapRoutes(), ...rebarSitemapRoutes(), ...aiSitemapRoutes()].slice(skip, skip + take)),
   },
 
   /** Long-form: blog, news, library documents and albums, game guides, public communities' wiki pages. */
