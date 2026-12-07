@@ -456,6 +456,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.65rem;
+  min-block-size: 2.75rem;
   color: var(--lxc-ink);
   text-decoration: none;
 }
@@ -741,6 +742,7 @@
   display: inline-flex;
   align-items: center;
   min-block-size: 2.75rem;
+  min-inline-size: 2.75rem;
   color: var(--lxc-ink);
   text-decoration: none;
   font-family: var(--lx-sans);
