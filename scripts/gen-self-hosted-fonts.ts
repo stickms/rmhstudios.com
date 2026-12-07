@@ -455,6 +455,59 @@ const GROUPS: Group[] = [
     ],
   },
   {
+    out: 'app/fonts/rmh-cars-index.css',
+    usedBy: 'app/routes/rmh-cars/index.tsx (Cormorant, upright and italic: the Mews wall title; the Latin files are preloaded)',
+    sources: [{ pkg: '@fontsource-variable/cormorant', css: ['wght.css', 'wght-italic.css'], family: 'Cormorant' }],
+  },
+  {
+    out: 'app/fonts/rmh-cars-models.css',
+    usedBy: 'app/routes/rmh-cars/models/index.tsx (Pathway Extreme, width axis: the drawing office sheet)',
+    sources: [{ pkg: '@fontsource-variable/pathway-extreme', css: ['wdth.css'], family: 'Pathway Extreme' }],
+  },
+  {
+    out: 'app/fonts/rmh-cars-model.css',
+    usedBy: 'app/routes/rmh-cars/models/$model.tsx (Abril Fatface: the motor-show poster name)',
+    sources: [{ pkg: '@fontsource/abril-fatface', css: ['400.css'], family: 'Abril Fatface' }],
+  },
+  {
+    out: 'app/fonts/rmh-cars-fares.css',
+    usedBy: 'app/routes/rmh-cars/$page.tsx, fares only (Cutive Mono: the tariff receipt)',
+    sources: [{ pkg: '@fontsource/cutive-mono', css: ['400.css'], family: 'Cutive Mono' }],
+  },
+  {
+    out: 'app/fonts/rmh-cars-heritage.css',
+    usedBy: 'app/routes/rmh-cars/$page.tsx, heritage only (Besley, upright and italic, Latin: the long road of the lineage)',
+    sources: [{ pkg: '@fontsource-variable/besley', css: ['wght.css', 'wght-italic.css'], family: 'Besley' }],
+  },
+  {
+    out: 'app/fonts/rmh-cars-ownership.css',
+    usedBy: 'app/routes/rmh-cars/$page.tsx, ownership only (Bevan, upright and italic, Latin: the service book)',
+    sources: [{ pkg: '@fontsource/bevan', css: ['400.css', '400-italic.css'], family: 'Bevan' }],
+  },
+  {
+    out: 'app/fonts/rmh-cars-safety.css',
+    usedBy: 'app/routes/rmh-cars/$page.tsx, safety only (Atkinson Hyperlegible 400 and 700, Latin: the gantry signs)',
+    sources: [{ pkg: '@fontsource/atkinson-hyperlegible', css: ['400.css', '700.css'], family: 'Atkinson Hyperlegible' }],
+  },
+  {
+    out: 'app/fonts/rmh-cars-rideshare.css',
+    usedBy: 'app/routes/rmh-cars/$page.tsx, rideshare only (Saira Extra Condensed 800, Latin: the cab rank markings, one weight so the preload covers every use)',
+    sources: [{ pkg: '@fontsource/saira-extra-condensed', css: ['800.css'], family: 'Saira Extra Condensed' }],
+  },
+  {
+    out: 'app/fonts/rmh-cars-ride.css',
+    usedBy: 'app/routes/rmh-cars/ride.tsx (DM Sans for the sheet, DM Mono 500 for the fare and readouts, Latin: the rider app; the DM Mono Latin file is preloaded)',
+    sources: [
+      { pkg: '@fontsource-variable/dm-sans', css: ['wght.css'], family: 'DM Sans' },
+      { pkg: '@fontsource/dm-mono', css: ['500.css'], family: 'DM Mono' },
+    ],
+  },
+  {
+    out: 'app/fonts/rmh-cars-drive.css',
+    usedBy: 'app/routes/rmh-cars/drive.tsx (B612 Mono 700, Latin: the cockpit readouts, one weight so the preload covers every use)',
+    sources: [{ pkg: '@fontsource/b612-mono', css: ['700.css'], family: 'B612 Mono', latinOnly: true }],
+  },
+  {
     out: 'app/fonts/dc-chrome.css',
     usedBy:
       'app/routes/rmh-datacenter.tsx (IBM Plex Mono 400 and 600: the bar, the patch-panel menu and footer, and every page’s figures; the 600 Latin file is preloaded)',
