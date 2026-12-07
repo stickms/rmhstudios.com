@@ -1,0 +1,92 @@
+/* /deeplink/glossary — pink dictionary stock. Brygada 1918 for headwords, EB Garamond for definitions.
+   Ratios on #efd8cf: ink #2b1510 12.64:1, muted #6b3f33 6.46:1, accent #8a1c10 6.83:1; tab letters #ffffff on #8a1c10 8.2:1. */
+
+.dl-root[data-dl-page='gloss'] {
+  --pg-bg: #efd8cf;
+  --pg-ink: #2b1510;
+  --pg-mute: #6b3f33;
+  --pg-accent: #8a1c10;
+  --pg-rule: #8a1c10;
+  --pg-display: 'Brygada 1918', 'EB Garamond', Georgia, serif;
+  --gl-top: calc(var(--dl-bar-h) + 3px + env(safe-area-inset-top,0px));
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.dl-root[data-dl-page='gloss']) { scroll-behavior: smooth; }
+}
+
+.gl { --gl-rail: 52px; }
+.gl-title {
+  display: grid; gap: 10px; padding: clamp(28px, 5vw, 64px) var(--dl-pad) clamp(20px, 3vw, 36px);
+  max-width: 1600px; margin-inline: auto;
+}
+.gl-eyebrow { font-family: var(--dl-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--pg-mute); }
+.gl-h1 {
+  font-family: var(--pg-display); font-weight: 700; font-size: clamp(64px, 12vw, 168px); line-height: 0.9; letter-spacing: -0.035em;
+  margin-inline-start: -0.04em;
+}
+.gl-count { font-family: var(--dl-mono); font-size: 13px; color: var(--pg-accent); font-variant-numeric: tabular-nums; }
+.gl-lede { font-family: var(--pg-display); font-style: italic; font-size: clamp(20px, 2.2vw, 26px); line-height: 1.35; max-width: 32em; text-wrap: pretty; }
+
+/* The running head: the corner of a dictionary leaf. */
+.gl-runhead {
+  position: sticky; top: var(--gl-top); z-index: 20;
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: baseline; gap: 16px;
+  padding: 0 calc(var(--dl-pad) + var(--gl-rail)) 0 var(--dl-pad);
+  height: 40px; line-height: 40px;
+  background: var(--pg-bg); border-block: 1px solid var(--pg-ink);
+  font-family: var(--pg-display); font-size: 14px; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 600;
+}
+.gl-runhead-last { text-align: end; }
+.gl-runhead-letter { font-size: 20px; letter-spacing: 0; color: var(--pg-accent); font-weight: 700; }
+.gl-runhead-word { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.gl-body { display: grid; grid-template-columns: minmax(0, 1fr) var(--gl-rail); max-width: 1600px; margin-inline: auto; padding-inline-start: var(--dl-pad); }
+.gl-entries { padding-block: clamp(24px, 4vw, 56px) clamp(56px, 8vw, 112px); padding-inline-end: clamp(12px, 3vw, 48px); min-width: 0; }
+.gl-group { scroll-margin-top: calc(var(--gl-top) + 52px); display: grid; gap: 0 clamp(20px, 3vw, 48px); border-block-start: 2px solid var(--pg-ink); padding-block: 14px 8px; }
+.gl-group:first-child { border-block-start-width: 0; padding-block-start: 0; }
+@media (min-width: 900px) {
+  .gl-group { grid-template-columns: 72px minmax(0, 1fr); }
+  .gl-list { column-count: 2; column-gap: clamp(32px, 5vw, 80px); column-rule: 1px solid color-mix(in srgb, var(--pg-ink) 30%, transparent); }
+}
+.gl-letter {
+  font-family: var(--pg-display); font-weight: 700; font-size: clamp(56px, 6vw, 88px); line-height: 0.9; color: var(--pg-accent);
+  align-self: start; position: sticky; top: calc(var(--gl-top) + 52px); margin-block-end: 10px;
+}
+@media (max-width: 899px) { .gl-letter { position: static; font-size: 56px; } }
+.gl-entry { margin-block-end: 22px; break-inside: avoid; scroll-margin-top: calc(var(--gl-top) + 64px); }
+.gl-head { font-family: var(--pg-display); font-weight: 700; font-size: 28px; line-height: 1.15; letter-spacing: -0.01em; text-wrap: balance; }
+.gl-def { font-size: 18px; line-height: 1.5; margin-block-start: 4px; max-width: 34em; text-wrap: pretty; }
+.gl-also { display: block; margin-block-start: 6px; font-size: 16px; color: var(--pg-mute); }
+.gl-also-label { font-variant-caps: all-small-caps; letter-spacing: 0.1em; font-weight: 600; color: var(--pg-ink); font-size: 1.05em; }
+.gl-also a { color: var(--pg-accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.gl-also a:hover { text-decoration-thickness: 2px; }
+.gl-entry:target .gl-head { background: linear-gradient(transparent 62%, color-mix(in srgb, var(--pg-accent) 28%, transparent) 0); }
+
+/* The thumb index. */
+.gl-thumbs { position: sticky; top: calc(var(--gl-top) + 40px); align-self: start; }
+.gl-thumbs ol { display: grid; }
+.gl-tab {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  inline-size: var(--gl-rail); min-block-size: 44px; text-decoration: none; color: var(--pg-ink);
+  border: 1px solid var(--pg-ink); border-inline-end: 0; margin-block-start: -1px; background: var(--pg-bg);
+  font-family: var(--pg-display); font-weight: 600;
+}
+.gl-tab-letter { font-size: 20px; line-height: 1; }
+.gl-tab-n { font-family: var(--dl-mono); font-size: 10px; line-height: 1.2; color: var(--pg-mute); font-variant-numeric: tabular-nums; }
+.gl-tab:hover { background: color-mix(in srgb, var(--pg-accent) 14%, var(--pg-bg)); }
+.gl-tab[aria-current='location'] { background: var(--pg-accent); color: #ffffff; font-weight: 800; transition: background-color 160ms var(--dl-ease-draw); }
+.gl-tab[aria-current='location'] .gl-tab-n { color: #ffffff; }
+.gl-tab[aria-current='location']::before { content: ''; position: absolute; inset-block: 0; inset-inline-start: 0; inline-size: 6px; background: var(--pg-ink); }
+.gl-tab:focus-visible { outline: 3px solid var(--pg-ink); outline-offset: -4px; z-index: 1; }
+.gl-tab[aria-current='location']:focus-visible { outline-color: #ffffff; }
+
+@media (max-width: 899px) {
+  .gl { --gl-rail: 44px; }
+  .gl-tab-n { display: none; }
+  .gl-h1 { font-size: clamp(56px, 22vw, 96px); }
+  .gl-runhead { font-size: 11px; letter-spacing: 0.06em; gap: 8px; }
+  .gl-head { font-size: 26px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gl-tab[aria-current='location'] { transition: none; }
+}

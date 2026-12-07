@@ -50,6 +50,8 @@ interface Source {
   family: string;
   /** `font-display`; default `optional` (see the header). The reader's text faces use `swap`. */
   display?: 'optional' | 'swap';
+  /** Keep only Fontsource's plain `latin` subset (U+0000-00FF and punctuation): a route-scoped display face. */
+  latinOnly?: boolean;
   /** Fontsource weight → the `font-weight` descriptor to write instead (scripts/font-choice-sources.ts). */
   weights?: Record<string, string>;
 }
@@ -126,7 +128,26 @@ const GROUPS: Group[] = [
         css: ['opsz.css', 'opsz-italic.css'],
         family: 'Fraunces',
       },
+      { pkg: '@fontsource/ibm-plex-mono', css: ['400.css'], family: 'IBM Plex Mono' },
     ],
+  },
+  {
+    out: 'app/fonts/ai-index.css',
+    usedBy:
+      'app/routes/adaptive-intelligence/index.tsx (Piazzolla, the odometer and headlines; its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/piazzolla', css: ['wght.css', 'wght-italic.css'], family: 'Piazzolla' }],
+  },
+  {
+    out: 'app/fonts/ai-models.css',
+    usedBy:
+      'app/routes/adaptive-intelligence/models/index.tsx (Teko, the rack channel names; its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/teko', css: ['wght.css'], family: 'Teko' }],
+  },
+  {
+    out: 'app/fonts/ai-model.css',
+    usedBy:
+      'app/routes/adaptive-intelligence/models/$model.tsx (Funnel Display, the datasheet part numbers and headings; its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/funnel-display', css: ['wght.css'], family: 'Funnel Display' }],
   },
   {
     out: 'app/fonts/rmh-pmc.css',
@@ -136,23 +157,79 @@ const GROUPS: Group[] = [
   {
     out: 'app/fonts/rmhladder.css',
     usedBy:
-      'app/routes/rmhladder.tsx (Cinzel inscriptional capitals, Source Serif 4 text and IBM Plex Sans for the dense app views: the whole microsite; the Cinzel and Source Serif Latin files are preloaded)',
+      'app/routes/rmhladder.tsx (IBM Plex Sans for controls and body, IBM Plex Sans Condensed for the wordmark, Source Serif 4 for reading text, Cinzel only for the app pages still in the older scheme: the whole microsite; the Plex Sans, Plex Condensed and Source Serif Latin files are preloaded)',
     sources: [
       { pkg: '@fontsource-variable/cinzel', css: ['wght.css'], family: 'Cinzel' },
       { pkg: '@fontsource-variable/source-serif-4', css: ['wght.css', 'wght-italic.css'], family: 'Source Serif 4' },
       { pkg: '@fontsource-variable/ibm-plex-sans', css: ['wght.css'], family: 'IBM Plex Sans' },
+      { pkg: '@fontsource/ibm-plex-sans-condensed', css: ['400.css', '700.css'], family: 'IBM Plex Sans Condensed' },
     ],
+  },
+  // RMH Ladder's four front pages each carry their own display face, linked only by that page's route head().
+  {
+    out: 'app/fonts/rmhladder-index.css',
+    usedBy: 'app/routes/rmhladder/index.tsx (Fjalla One caps for the board headline and flap numerals, DM Mono for board cells and labels; the Fjalla and DM Mono 500 Latin files are preloaded)',
+    sources: [
+      { pkg: '@fontsource/fjalla-one', css: ['400.css'], family: 'Fjalla One' },
+      { pkg: '@fontsource/dm-mono', css: ['400.css', '500.css'], family: 'DM Mono' },
+    ],
+  },
+  {
+    out: 'app/fonts/rmhladder-how.css',
+    usedBy: 'app/routes/rmhladder/$page.tsx, how-it-works only (Bona Nova, roman, bold and italic: the specimen sheet headings; the 400 Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource/bona-nova', css: ['400.css', '700.css', '400-italic.css'], family: 'Bona Nova' }],
+  },
+  {
+    out: 'app/fonts/rmhladder-rungs.css',
+    usedBy: 'app/routes/rmhladder/$page.tsx, rungs only (Smooch Sans, weight axis: the tall station numerals and pitch titles; its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/smooch-sans', css: ['wght.css'], family: 'Smooch Sans' }],
+  },
+  {
+    out: 'app/fonts/rmhladder-faq.css',
+    usedBy: 'app/routes/rmhladder/$page.tsx, faq only (Libre Baskerville, weight axis: the exam paper; its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/libre-baskerville', css: ['wght.css'], family: 'Libre Baskerville' }],
   },
   {
     out: 'app/fonts/deeplink.css',
     usedBy:
-      'app/routes/deeplink.tsx (IM Fell English and its small capitals for display, EB Garamond for text, JetBrains Mono for data: the whole microsite; the Latin display and text files are preloaded)',
+      'app/routes/deeplink.tsx (EB Garamond for text and the wordmark, JetBrains Mono for data: the chrome of the whole microsite; the Latin EB Garamond file is preloaded)',
     sources: [
-      { pkg: '@fontsource/im-fell-english', css: ['400.css', '400-italic.css'], family: 'IM Fell English' },
-      { pkg: '@fontsource/im-fell-english-sc', css: ['400.css'], family: 'IM Fell English SC' },
       { pkg: '@fontsource-variable/eb-garamond', css: ['wght.css', 'wght-italic.css'], family: 'EB Garamond' },
       { pkg: '@fontsource-variable/jetbrains-mono', css: ['wght.css'], family: 'JetBrains Mono' },
     ],
+  },
+  {
+    out: 'app/fonts/deeplink-legacy.css',
+    usedBy:
+      'app/routes/deeplink.$page.tsx, deeplink/atlas/$region.tsx and deeplink/capabilities/$id.tsx (IM Fell English and its small capitals: the pages not yet redesigned; deleted with the last of them)',
+    sources: [
+      { pkg: '@fontsource/im-fell-english', css: ['400.css', '400-italic.css'], family: 'IM Fell English' },
+      { pkg: '@fontsource/im-fell-english-sc', css: ['400.css'], family: 'IM Fell English SC' },
+    ],
+  },
+  {
+    out: 'app/fonts/deeplink-index.css',
+    usedBy: 'app/routes/deeplink/index.tsx (DM Serif Display, roman and italic: the poster headline; the Latin files are preloaded)',
+    sources: [{ pkg: '@fontsource/dm-serif-display', css: ['400.css', '400-italic.css'], family: 'DM Serif Display' }],
+  },
+  {
+    out: 'app/fonts/deeplink-bibliography.css',
+    usedBy: 'app/routes/deeplink/bibliography.tsx (STIX Two Text, roman and italic: journal text, real small caps)',
+    sources: [
+      { pkg: '@fontsource-variable/stix-two-text', css: ['wght.css', 'wght-italic.css'], family: 'STIX Two Text' },
+    ],
+  },
+  {
+    out: 'app/fonts/deeplink-glossary.css',
+    usedBy: 'app/routes/deeplink/glossary.tsx (Brygada 1918, roman and italic: dictionary headwords)',
+    sources: [
+      { pkg: '@fontsource-variable/brygada-1918', css: ['wght.css', 'wght-italic.css'], family: 'Brygada 1918' },
+    ],
+  },
+  {
+    out: 'app/fonts/deeplink-charter.css',
+    usedBy: 'app/routes/deeplink/charter.tsx (Bellefair: inscriptional capitals; the Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource/bellefair', css: ['400.css'], family: 'Bellefair' }],
   },
   {
     out: 'app/fonts/rmh-fashion.css',
@@ -283,7 +360,36 @@ const GROUPS: Group[] = [
     usedBy: 'app/routes/homes/rent-split.tsx (Kumbh Sans: the title block and the dimension lines; the Latin file is preloaded)',
     sources: [{ pkg: '@fontsource-variable/kumbh-sans', css: ['wght.css'], family: 'Kumbh Sans' }],
   },
+  // Rebar & Rutabaga: one display face per page, Latin subset only, linked by that page's route head() and nowhere else.
+  {
+    out: 'app/fonts/rebar-index.css',
+    usedBy:
+      'app/routes/rebar-rutabaga/index.tsx (Noto Serif Display, the front page poster: width axis 62.5-100 for the condensed title; the italic is the ampersand and numerals)',
+    sources: [
+      { pkg: '@fontsource-variable/noto-serif-display', css: ['wdth.css'], family: 'Noto Serif Display', latinOnly: true },
+      { pkg: '@fontsource-variable/noto-serif-display', css: ['wght-italic.css'], family: 'Noto Serif Display', latinOnly: true },
+    ],
+  },
+  {
+    out: 'app/fonts/rebar-menu.css',
+    usedBy: 'app/routes/rebar-rutabaga/menu/index.tsx (Kode Mono: the calibration plate numerals and the ledger)',
+    sources: [{ pkg: '@fontsource-variable/kode-mono', css: ['wght.css'], family: 'Kode Mono', latinOnly: true }],
+  },
+  {
+    out: 'app/fonts/rebar-course.css',
+    usedBy:
+      'app/routes/rebar-rutabaga/menu/$course.tsx (Bricolage Grotesque: its width axis is the sphere diameter and its weight the serving temperature)',
+    sources: [{ pkg: '@fontsource-variable/bricolage-grotesque', css: ['wdth.css'], family: 'Bricolage Grotesque', latinOnly: true }],
+  },
+  {
+    out: 'app/fonts/rebar-reservations.css',
+    usedBy: 'app/routes/rebar-rutabaga/reservations.tsx (Bitter: the dates and the tally in the reservation book)',
+    sources: [{ pkg: '@fontsource-variable/bitter', css: ['wght.css'], family: 'Bitter', latinOnly: true }],
+  },
 ];
+
+/** Is this `@font-face` block Fontsource's `latin` subset (not `latin-ext`)? */
+const isPlainLatin = (block: string) => /-latin-(?:wght|wdth|opsz|full|\d+)[a-z-]*\.woff2/.test(block);
 
 const FACE = /\/\*[^*]*\*\/\s*@font-face\s*\{[^}]*\}|@font-face\s*\{[^}]*\}/g;
 
@@ -368,7 +474,7 @@ function render(group: Group): string {
   for (const src of group.sources) {
     for (const css of src.css) {
       const text = readFileSync(join(ROOT, VENDOR, src.pkg, css), 'utf8');
-      const blocks = text.match(FACE);
+      const blocks = text.match(FACE)?.filter((b) => !src.latinOnly || isPlainLatin(b));
       if (!blocks?.length) throw new Error(`${src.pkg}/${css}: no @font-face rules`);
       for (const b of blocks) {
         faces.push(rewriteFace(b, src, outDir));
@@ -459,8 +565,10 @@ function renderAssets(): string {
  */
 function vendor() {
   const wanted = new Map<string, Set<string>>();
+  const latinOnlyPkgs = new Set<string>();
   for (const group of [...GROUPS, ...CHOICE_GROUPS]) {
     for (const src of group.sources) {
+      if (src.latinOnly) latinOnlyPkgs.add(src.pkg);
       const set = wanted.get(src.pkg) ?? new Set<string>();
       src.css.forEach((c) => set.add(c));
       wanted.set(src.pkg, set);
@@ -476,6 +584,7 @@ function vendor() {
       cpSync(join(from, sheet), join(to, sheet));
       const css = readFileSync(join(from, sheet), 'utf8');
       for (const m of css.matchAll(/url\(\.\/files\/([^)]+\.woff2)\)/g)) {
+        if (latinOnlyPkgs.has(pkg) && !isPlainLatin(m[0])) continue;
         cpSync(join(from, 'files', m[1]), join(to, 'files', m[1]));
         files++;
       }

@@ -1,17 +1,21 @@
 /**
- * Questions (`/rmhladder/faq`): plain answers about where the jobs come from, what "verified" means, what happens
- * to a resume and what the ladder will never do. Native `<details>` so every answer is in the server HTML and opens
- * without script.
+ * Questions (`/rmhladder/faq`): an exam paper. Ten questions in three papers (the board, your desk, your data), each a
+ * native `<details>` so every answer is in the server HTML and opens without script. A question's marks are the number
+ * of sentences in its answer, so the figure is true to the text, not invented. Printing opens every answer.
  */
+import { useEffect, useMemo, useState } from 'react';
+import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { Engrave } from '../motion/Engrave';
-import { FaqFlythrough } from './FaqFx';
-import { Closing, PageHead } from './shared';
 
 export interface FaqItem {
   id: string;
   q: string;
   a: string;
+}
+
+/** Sentences in an answer: a full stop, question or exclamation mark, then a capital letter, a digit or a quote. */
+export function marksOf(answer: string): number {
+  return answer.split(/(?<=[.!?])\s+(?=[A-Z0-9“"‘'])/).filter((s) => s.trim().length > 0).length;
 }
 
 export function useFaq(): FaqItem[] {
@@ -100,33 +104,218 @@ export function useFaq(): FaqItem[] {
   ];
 }
 
+
+const PAPERS = [
+  { id: 'board', ids: ['source', 'verified', 'us', 'disappeared'] },
+  { id: 'desk', ids: ['apply', 'resume', 'own'] },
+  { id: 'data', ids: ['alerts', 'calendar', 'data'] },
+] as const;
+
+function Tick() {
+  return (
+    <svg className="lxq-tick" viewBox="0 0 20 16" aria-hidden focusable="false">
+      <path d="M2 9l5 5L18 2" />
+    </svg>
+  );
+}
+
 export function FaqPage() {
   const { t } = useTranslation('c-rmhladder');
   const items = useFaq();
+  const [read, setRead] = useState<ReadonlySet<string>>(new Set());
+
+  const paperTitle: Record<(typeof PAPERS)[number]['id'], string> = {
+    board: t('fx.bay.board', { defaultValue: 'The board' }),
+    desk: t('fx.bay.desk', { defaultValue: 'Your desk' }),
+    data: t('fx.bay.data', { defaultValue: 'Your data' }),
+  };
+
+  // The numbered papers, with each question's number and marks worked out from the answers.
+  const papers = useMemo(() => {
+    let n = 0;
+    return PAPERS.map((p, pi) => ({
+      ...p,
+      no: pi + 1,
+      questions: p.ids.map((id) => {
+        const item = items.find((i) => i.id === id)!;
+        n += 1;
+        return { ...item, n, marks: marksOf(item.a) };
+      }),
+    }));
+  }, [items]);
+  const totalMarks = papers.reduce((s, p) => s + p.questions.reduce((m, q) => m + q.marks, 0), 0);
+
+  // Printing the page prints the whole paper: every answer opens for the print, and closes again after.
+  useEffect(() => {
+    const opened: HTMLDetailsElement[] = [];
+    const before = () => {
+      document.querySelectorAll<HTMLDetailsElement>('.lxp-exam details:not([open])').forEach((d) => {
+        d.open = true;
+        opened.push(d);
+      });
+    };
+    const after = () => {
+      opened.splice(0).forEach((d) => {
+        d.open = false;
+      });
+    };
+    window.addEventListener('beforeprint', before);
+    window.addEventListener('afterprint', after);
+    return () => {
+      window.removeEventListener('beforeprint', before);
+      window.removeEventListener('afterprint', after);
+    };
+  }, []);
+
+  const mark = (id: string, open: boolean) =>
+    setRead((prev) => {
+      if (open === prev.has(id) || !open) return prev;
+      const next = new Set(prev);
+      next.add(id);
+      return next;
+    });
+
   return (
-    <div className="lx-front">
-      <PageHead
-        numeral="Tav. IV"
-        kicker={t('faq.kicker', { defaultValue: 'Questions' })}
-        title={t('faq.title', { defaultValue: 'Asked on the stair.' })}
-        lede={t('faq.lede', {
-          defaultValue:
-            'Short answers about the board, the evidence, your data, and the things the ladder will never do.',
-        })}
-      />
-      <Engrave
-        as="section"
-        className="lx-band"
-        aria-label={t('faq.listLabel', { defaultValue: 'Questions and answers' })}
-      >
-        <FaqFlythrough items={items} />
-      </Engrave>
-      <Closing
-        title={t('faq.close.title', { defaultValue: 'Still on the landing?' })}
-        line={t('faq.close.line', {
-          defaultValue: 'Read how every posting is checked, step by step, with the numbers.',
-        })}
-      />
+    <div className="lxp-exam">
+      <div className="lxq-layout">
+        <div className="lxq-sheet">
+          <header className="lxq-cover">
+            <p className="lxq-kicker">{t('faq.kicker', { defaultValue: 'Questions' })}</p>
+            <h1 className="lxq-title">{t('faq.title', { defaultValue: 'Asked on the stair.' })}</h1>
+            <p className="lxq-lede">
+              {t('faq.lede', {
+                defaultValue:
+                  'Short answers about the board, the evidence, your data, and the things the ladder will never do.',
+              })}
+            </p>
+            <dl className="lxq-front">
+              <div>
+                <dt>{t('faq.front.time', { defaultValue: 'Time allowed' })}</dt>
+                <dd>{t('faq.front.timeV', { defaultValue: '2 minutes' })}</dd>
+              </div>
+              <div>
+                <dt>{t('faq.front.marks', { defaultValue: 'Total marks' })}</dt>
+                <dd>{totalMarks}</dd>
+              </div>
+              <div>
+                <dt>{t('faq.front.papers', { defaultValue: 'Papers' })}</dt>
+                <dd>3</dd>
+              </div>
+            </dl>
+            <p className="lxq-instr">
+              {t('faq.front.instr', { defaultValue: 'Answers are short. Each says what it costs you.' })}{' '}
+              {t('faq.front.marksNote', { defaultValue: 'The marks in brackets are the sentences in the answer.' })}
+            </p>
+          </header>
+
+          {papers.map((p, pi) => {
+            const next = papers[pi + 1];
+            const done = p.questions.filter((q) => read.has(q.id)).length;
+            return (
+              <section key={p.id} id={`paper-${p.no}`} className="lxq-paper" aria-labelledby={`paper-${p.no}-t`}>
+                <h2 id={`paper-${p.no}-t`} className="lxq-paper__title">
+                  <span>{t('faq.paper', { defaultValue: 'Paper {{n}}', n: p.no })}</span>
+                  {paperTitle[p.id]}
+                </h2>
+                <ol className="lxq-list" start={p.questions[0]!.n}>
+                  {p.questions.map((q) => (
+                    <li key={q.id} className="lxq-item" value={q.n}>
+                      <details id={q.id} className="lxq-q" onToggle={(e) => mark(q.id, e.currentTarget.open)}>
+                        <summary className="lxq-q__sum">
+                          <span className="lxq-q__n" aria-hidden>
+                            {q.n}
+                          </span>
+                          <span className="lxq-q__text">{q.q}</span>
+                          <span className="lxq-q__marks">
+                            <span className="sr-only">
+                              {t('faq.marksSr', { defaultValue: '{{count}} marks', count: q.marks })}
+                            </span>
+                            <span aria-hidden>[{q.marks}]</span>
+                          </span>
+                          <span className="lxq-q__toggle">
+                            <span className="lxq-q__show">{t('faq.show', { defaultValue: 'Show answer' })}</span>
+                            <span className="lxq-q__hide">{t('faq.hide', { defaultValue: 'Hide answer' })}</span>
+                          </span>
+                        </summary>
+                        <div className="lxq-a">
+                          <p className="lxq-a__label">{t('faq.answer', { defaultValue: 'Answer' })}</p>
+                          <p className="lxq-a__text">{q.a}</p>
+                          <p className="lxq-a__mark" aria-hidden>
+                            <Tick /> [{q.marks}]
+                          </p>
+                        </div>
+                      </details>
+                    </li>
+                  ))}
+                </ol>
+                <p className="lxq-paper__foot">
+                  <span className="lxq-tally" aria-live="polite">
+                    {t('faq.tally', {
+                      defaultValue: '{{done}} of {{total}} read',
+                      done,
+                      total: p.questions.length,
+                    })}
+                  </span>
+                  {next ? (
+                    <a href={`#paper-${next.no}`} className="lxq-turn">
+                      {t('faq.turnOver', { defaultValue: 'Turn over' })} <span aria-hidden>→</span>
+                    </a>
+                  ) : (
+                    <span className="lxq-end">{t('faq.end', { defaultValue: 'End of questions' })}</span>
+                  )}
+                </p>
+              </section>
+            );
+          })}
+
+          <footer className="lxq-close">
+            <h2 className="lxq-close__title">{t('faq.close.title', { defaultValue: 'Still on the landing?' })}</h2>
+            <p>
+              {t('faq.close.line', {
+                defaultValue: 'Read how every posting is checked, step by step, with the numbers.',
+              })}
+            </p>
+            <div className="lxq-close__actions">
+              <Link to="/rmhladder/$page" params={{ page: 'how-it-works' }} className="lxq-btn" data-primary>
+                {t('faq.close.how', { defaultValue: 'How it works' })}
+              </Link>
+              <Link to="/rmhladder/jobs" className="lxq-btn">
+                {t('cta.browse', { defaultValue: 'Browse verified jobs' })}
+              </Link>
+              <Link to="/rmhladder/pipeline" className="lxq-btn">
+                {t('cta.pipeline', { defaultValue: 'Open your pipeline' })}
+              </Link>
+            </div>
+          </footer>
+        </div>
+
+        <aside className="lxq-slip" aria-label={t('faq.slip.label', { defaultValue: 'Papers and marks' })}>
+          <p className="lxq-slip__head">{t('faq.slip.head', { defaultValue: 'Mark scheme' })}</p>
+          <ol>
+            {papers.map((p) => {
+              const done = p.questions.filter((q) => read.has(q.id)).length;
+              return (
+                <li key={p.id}>
+                  <a href={`#paper-${p.no}`}>
+                    <span className="lxq-slip__no">{p.no}</span>
+                    <span className="lxq-slip__name">{paperTitle[p.id]}</span>
+                    <span className="lxq-slip__n">
+                      {done}/{p.questions.length}
+                    </span>
+                  </a>
+                </li>
+              );
+            })}
+          </ol>
+          <p className="lxq-slip__foot">
+            {t('faq.slip.read', {
+              defaultValue: '{{done}} of {{total}} questions read',
+              done: read.size,
+              total: items.length,
+            })}
+          </p>
+        </aside>
+      </div>
     </div>
   );
 }
