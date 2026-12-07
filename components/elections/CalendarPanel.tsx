@@ -64,6 +64,24 @@ export function CalendarPanel({
 
   return (
     <div className={arrival}>
+      {data.days.length === 0 ? (
+        <>
+          <p className="el-eyebrow">
+            {t('days.none', { defaultValue: 'No primaries, runoffs or specials are listed for {{year}} yet. They appear here as the dates are published.', year })}
+          </p>
+          <p className="cl-ghostlab">{t('days.ghost', { defaultValue: 'How the days will list' })}</p>
+          <ul className="cl-days-ghost" aria-hidden>
+            {[0, 1, 2].map((i) => (
+              <li key={i}>
+                <b>--- --, --</b>
+                <i>{t('days.ghostKind', { defaultValue: 'PRIMARY' })}</i>
+                <span>-- -- -- --</span>
+                <span>{t('days.noFeed', { defaultValue: 'No results feed yet' })}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
       <div className="el-cards">
         {data.days.map((d) => (
           <article

@@ -11,15 +11,19 @@ import { NewsWire } from '../NewsWire';
 import { NightTimeline, eventTag } from '../NightTimeline';
 import { AlertsPanel } from '../AlertsPanel';
 import { HOST_NAME } from '../BriefingPortrait';
+import { EditionHead } from './EditionHead';
 
 export function NewswirePage() {
   const { t } = useTranslation('c-elections');
   const { param, live, bullets, hasData, wireState, events, alertPrefs, setAlertPrefs, openState, snapshot, cycle } =
     useElectionsLive();
+  // Only the takes that print are numbered: with the AI desk empty, the night is Take 1.
+  const take = (n: number) => t('wire.take', { defaultValue: 'Take {{n}}', n: n + (hasData ? 0 : -1) });
   const flashes = events.filter((e) => e.kind !== 'news' && eventTag(e.importance) === 'flash').length;
   return (
     <div className="pg" data-page="newswire">
       <div className="pg__in">
+        <EditionHead page={t('site.nav.newswire', { defaultValue: 'Newswire' })} />
         <div className="nw">
           <article className="nw-roll">
             <header className="nw-head">
@@ -42,7 +46,7 @@ export function NewswirePage() {
             {hasData ? (
               <section id="desk" className="nw-sec" aria-labelledby="nw-h-desk">
                 <h2 id="nw-h-desk">
-                  <span>{t('wire.take1', { defaultValue: 'Take 1' })}</span>
+                  <span>{take(1)}</span>
                   {t('site.wire.desk', { defaultValue: 'The AI desk' })}
                 </h2>
                 <p className="nw-from">
@@ -58,7 +62,7 @@ export function NewswirePage() {
 
             <section id="timeline" className="nw-sec" aria-labelledby="nw-h-night">
               <h2 id="nw-h-night">
-                <span>{t('wire.take2', { defaultValue: 'Take 2' })}</span>
+                <span>{take(2)}</span>
                 {t('timeline.h2', { defaultValue: 'The night, as it happened' })}
               </h2>
               <NightTimeline events={events} onSelectState={openState} />
@@ -66,7 +70,7 @@ export function NewswirePage() {
 
             <section id="wire" className="nw-sec" aria-labelledby="nw-h-wire">
               <h2 id="nw-h-wire">
-                <span>{t('wire.take3', { defaultValue: 'Take 3' })}</span>
+                <span>{take(3)}</span>
                 {t('wire.h2', { defaultValue: 'Outside wires' })}
               </h2>
               <p className="nw-from">{t('wire.lede', { defaultValue: 'Headlines from NPR, PBS, Politico, the Guardian and more, as they land.' })}</p>

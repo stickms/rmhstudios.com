@@ -454,66 +454,12 @@ const GROUPS: Group[] = [
   },
   {
     out: 'app/fonts/elections.css',
-    usedBy: 'app/routes/elections.tsx (RMH Elections chrome and body: Space Grotesk and Space Mono; every page loads its own display face)',
-    sources: [
-      { pkg: '@fontsource-variable/space-grotesk', css: ['wght.css'], family: 'Space Grotesk' },
-      { pkg: '@fontsource/space-mono', css: ['400.css', '700.css'], family: 'Space Mono' },
-    ],
-  },
-  {
-    out: 'app/fonts/elections-overview.css',
-    usedBy: 'app/routes/elections/index.tsx (RMH Elections overview: Alumni Sans scoreboard display; its Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource-variable/alumni-sans', css: ['wght.css'], family: 'Alumni Sans' }],
-  },
-  {
-    out: 'app/fonts/elections-map.css',
-    usedBy: 'app/routes/elections/$section.tsx, map only (RMH Elections map: Epilogue for tile codes and the plate title; its Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource-variable/epilogue', css: ['wght.css'], family: 'Epilogue' }],
-  },
-  {
-    out: 'app/fonts/elections-races.css',
-    usedBy: 'app/routes/elections/$section.tsx, races only (RMH Elections returns table: Domine newspaper serif; its Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource-variable/domine', css: ['wght.css'], family: 'Domine' }],
-  },
-  {
-    out: 'app/fonts/elections-calendar.css',
-    usedBy: 'app/routes/elections/$section.tsx, calendar only (RMH Elections poll closings: Overpass, the Highway Gothic descendant; its Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource-variable/overpass', css: ['wght.css'], family: 'Overpass' }],
-  },
-  {
-    out: 'app/fonts/elections-ballot.css',
-    usedBy: 'app/routes/elections/$section.tsx, ballot only (RMH Elections optical-scan ballot: Libre Franklin caps for contest headers, Inconsolata for the typed entries; the Libre Franklin Latin file is preloaded)',
+    usedBy:
+      'app/routes/elections.tsx (RMH Elections, the returns edition: Libre Franklin headline and UI, PT Serif reading text, Space Mono data; the Libre Franklin Latin file is preloaded)',
     sources: [
       { pkg: '@fontsource-variable/libre-franklin', css: ['wght.css'], family: 'Libre Franklin' },
-      { pkg: '@fontsource-variable/inconsolata', css: ['wght.css'], family: 'Inconsolata' },
-    ],
-  },
-  {
-    out: 'app/fonts/elections-forecast.css',
-    usedBy: 'app/routes/elections/$section.tsx, forecast only (RMH Elections campaign poster: Alfa Slab One; its Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource/alfa-slab-one', css: ['400.css'], family: 'Alfa Slab One' }],
-  },
-  {
-    out: 'app/fonts/elections-leagues.css',
-    usedBy: 'app/routes/elections/$section.tsx, leagues only (RMH Elections match programme: Podkova slab; its Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource-variable/podkova', css: ['wght.css'], family: 'Podkova' }],
-  },
-  {
-    out: 'app/fonts/elections-newswire.css',
-    usedBy: 'app/routes/elections/$section.tsx, newswire only (RMH Elections wire-service roll: Inconsolata; its Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource-variable/inconsolata', css: ['wght.css'], family: 'Inconsolata' }],
-  },
-  {
-    out: 'app/fonts/elections-watch.css',
-    usedBy: 'app/routes/elections/$section.tsx, watch only (RMH Elections control-room wall: Oswald lower thirds; its Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource-variable/oswald', css: ['wght.css'], family: 'Oswald' }],
-  },
-  {
-    out: 'app/fonts/elections-methodology.css',
-    usedBy: 'app/routes/elections/$section.tsx, methodology only (RMH Elections evidence envelope: Noticia Text display and PT Serif reading text; the Noticia Text Latin file is preloaded)',
-    sources: [
-      { pkg: '@fontsource/noticia-text', css: ['400.css', '700.css', '700-italic.css'], family: 'Noticia Text', latinOnly: true },
       { pkg: '@fontsource/pt-serif', css: ['400.css', '400-italic.css', '700.css'], family: 'PT Serif', latinOnly: true },
+      { pkg: '@fontsource/space-mono', css: ['400.css', '700.css'], family: 'Space Mono' },
     ],
   },
   {
