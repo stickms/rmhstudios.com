@@ -199,6 +199,8 @@ export const USER_TEXT_RENDERERS: readonly UserTextRenderer[] = [
   // s12-10 homes-compare
   { file: 'components/homes/FavoriteNote.tsx', kind: 'input' },
   { file: 'components/homes/CompareTable.tsx', kind: 'block' },
+  { file: 'components/homes/listing/ListingPage.tsx', kind: 'block' },
+  { file: 'components/homes/listing/FilmRoll.tsx', kind: 'inline' },
 
   // s12-14 admin-deletions
 
@@ -425,23 +427,17 @@ export const USER_TEXT_EXEMPT: Readonly<Record<string, string>> = {
   'components/homes/AffordabilityPanel.tsx': 'listings, a separate surface with its own review',
   'components/homes/DistanceFilter.tsx': 'listings, a separate surface with its own review',
   'components/homes/FavoriteButton.tsx': 'listings, a separate surface with its own review',
-  'components/homes/FiltersBar.tsx': 'listings, a separate surface with its own review',
   'components/homes/ImageUploader.tsx': 'listings, a separate surface with its own review',
   'components/homes/ListingCard.tsx': 'listings, a separate surface with its own review',
-  'components/homes/ListingDetailView.tsx': 'listings, a separate surface with its own review',
   'components/homes/ListingForm.tsx': 'listings, a separate surface with its own review',
   'components/homes/ListingGallery.tsx': 'listings, a separate surface with its own review',
   'components/homes/ListingGrid.tsx': 'listings, a separate surface with its own review',
-  'components/homes/ListingsMap.tsx': 'listings, a separate surface with its own review',
   'components/homes/LocationSearch.tsx': 'listings, a separate surface with its own review',
-  'components/homes/PriceHistory.tsx': 'listings, a separate surface with its own review',
   'components/homes/RentSplitCalculator.tsx': 'listings, a separate surface with its own review',
   'components/homes/RentSplitPage.tsx': 'listings, a separate surface with its own review',
   'components/homes/RentSplitPanel.tsx': 'listings, a separate surface with its own review',
   'components/homes/RoommateMatch.tsx': 'listings, a separate surface with its own review',
-  'components/homes/SavedShelf.tsx': 'listings, a separate surface with its own review',
   'components/homes/WatchButton.tsx': 'listings, a separate surface with its own review',
-  'components/homes/WatchManager.tsx': 'listings, a separate surface with its own review',
   'components/calendar/': 'poll text of a separate surface',
   'components/posts-plus/': "the member's own time capsules",
   'components/daily-puzzles/': 'app tier, numbers and names only',

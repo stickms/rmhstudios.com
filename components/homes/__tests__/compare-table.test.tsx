@@ -9,6 +9,7 @@ vi.mock('react-i18next', () => ({
     i18n: { language: 'en' },
   }),
 }));
+vi.mock('@/components/homes/listing/FilmRoll', () => ({ FramePhoto: () => <i data-photo /> }));
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ children, className }: { children: unknown; className?: string }) => (
     <a href="/" className={className}>
@@ -77,6 +78,7 @@ describe('CompareTable', () => {
     expect(html).toContain('<caption');
     expect(html.match(/<th scope="col"/g)?.length).toBe(3); // the fact column and two listings
     expect(html).toContain('<th scope="row"');
+    expect(html).toContain('Home 1');
     expect(html).toContain('Price');
     expect(html).toContain('Per square foot');
     expect(html).toContain('Distance to Work, straight line');
@@ -98,12 +100,14 @@ describe('CompareTable', () => {
     expect(html).toContain('مرحبا');
   });
 
-  it('gives every tick text and divides columns by a 1px rule, with no boxes', () => {
-    const html = render();
+  it('gives every tick text, draws a tape and marks the best value with a glyph and hidden words', () => {
+    const html = render({ listings: [a, listing({ id: 'c', title: 'Cheaper', price: 1200, amenities: ['Laundry'] })] });
     expect(html).toContain('Has it');
     expect(html).toContain('Does not have it');
-    expect(html).toContain('border-s border-site-border');
-    expect(html).not.toMatch(/shadow|bg-site-surface|backdrop|gradient/);
+    expect(html).toContain('class="cs-bar is-best"');
+    expect(html).toContain('Best in this row');
+    expect(html).toContain('lower is better');
+    expect(html).toContain('higher is better');
     expect(html).toContain('$2.00');
   });
 
