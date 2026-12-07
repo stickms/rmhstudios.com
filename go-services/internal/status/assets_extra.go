@@ -6,20 +6,6 @@ package status
 // section, the secondary pages, and the enhancement script that makes the page
 // live. Same rules as assets.go: tokens only, block comments only in CSS.
 
-// themeBootJS runs in <head>, before first paint, so a pinned theme, density
-// or history range never flashes the default first. Storage can throw (private
-// mode, blocked site data), and a page that fails to render over a preference
-// is a worse page than one that forgets it.
-const themeBootJS = `(function () {
-  try {
-    var d = document.documentElement, s = window.localStorage;
-    var t = s.getItem('rmh-status:theme');
-    if (t === 'light' || t === 'dark') d.setAttribute('data-theme', t);
-    if (s.getItem('rmh-status:density') === 'compact') d.setAttribute('data-density', 'compact');
-    if (s.getItem('rmh-status:range') === 'days') d.setAttribute('data-hist', 'days');
-  } catch (e) {}
-})();`
-
 const extraCSS = `
 /* ═══ Utilities ═══════════════════════════════════════════════════════════ */
 .sr-only {
@@ -475,7 +461,8 @@ html[data-density='compact'] .globe { --globe-size: min(40vw, 22dvh, 9rem); }
 
 // enhanceJS is the progressive layer. Everything it does is optional: the
 // server-rendered page is complete without it.
-const enhanceJS = `
+// legacyPageJS is the old enhancement script, used only by pageShell until chunk 2.
+const legacyPageJS = `
 (function () {
   'use strict';
   var doc = document, root = doc.documentElement;

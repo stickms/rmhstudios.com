@@ -348,6 +348,7 @@ adding to it.
 | [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono)           | A monospace face for code and terminals                              | OFL-1.1                               | `credit`   | In the reader's catalogue (`lib/appearance/fonts.ts`)                                                                 |
 | [Geist](https://github.com/vercel/geist-font)                          | Sans and mono; the site's default face before DM Sans                | OFL-1.1                               | `credit`   | Still in the reader's catalogue. Replaced as the default on 2026-11-23                                                |
 | [Fusion Pixel Font](https://github.com/TakWolf/fusion-pixel-font)      | Pixel faces at 8, 10 and 12 pixels with Chinese, Japanese and Korean | OFL-1.1 fonts; MIT build code         | `credit`   | A pixel face for the CJK locales. Built from several open fonts: read the README and ship the licence text            |
+| [Radio Canada Big](https://github.com/fontsource/font-files/tree/main/fonts/variable/radio-canada-big) | A variable sans with tabular figures | OFL-1.1 | `credit` | The status page's one face, a 10.7 KB Latin subset in `go-services/internal/status/assets/` (recipe `scripts/status-font.sh`, record in its `CREDITS.md`) |
 
 A subset of an OFL font is a modified version: it stays under the OFL and, where the font reserves its name, cannot be
 called by that name. Ship the licence text with the files.
