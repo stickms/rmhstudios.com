@@ -1,8 +1,8 @@
 /**
- * The front page. The headline is the silence between the spikes: a strip chart of a 64-channel synthetic recording runs
- * behind "The future is neural.", and the letters are the gap. Below it: the claim in two columns with marginal counts;
+ * The front page, a frontispiece: the headline in foil over a real astrolabe, a vellum plate of a 64-channel synthetic
+ * recording in the margin. Below it: the claim in two columns with marginal counts;
  * a decoder that is wrong by a known amount; the six capabilities as a ledger; a contents ruler of the site's pages; and
- * what the co-scientist will not do, in an ink band.
+ * what the co-scientist will not do, in a deep-lapis band.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -12,6 +12,7 @@ import { HeroRaster } from '../HeroRaster';
 import { useCapabilityList } from '../data/capabilities';
 import { CITATIONS } from '../data/citations';
 import { kalmanDemo } from '../math/kalman';
+import { Ornament, Plate } from '../pieces';
 import { DlLink } from '../shared';
 import type { DlTo } from '../shared';
 
@@ -22,36 +23,36 @@ const SPREAD_SEEDS = Array.from({ length: 12 }, (_, i) => i + 1);
 function Hero() {
   const { t } = useTranslation('c-deeplink');
   const hero = useRef<HTMLElement>(null);
+  const plate = useRef<HTMLDivElement>(null);
   return (
     <header ref={hero} className="ix-hero">
-      <HeroRaster hero={hero} />
+      <Ornament kind="astrolabe" className="ix-astro" />
       <div className="ix-hero-inner">
-        <p className="ix-eyebrow" data-mask>
-          {t('home.eyebrow-plain', { defaultValue: 'RMH Deeplink, a co-scientist for neural interfaces' })}
-        </p>
-        <h1 className="ix-title">
+        <p className="ix-eyebrow dl-sc">{t('home.eyebrow-plain', { defaultValue: 'RMH Deeplink, a co-scientist for neural interfaces' })}</p>
+        <h1 className="ix-title dl-foil-text">
           <span className="ix-line">
-            <span data-mask>{t('home.t-the', { defaultValue: 'The' })}</span> <span data-mask>{t('home.t-future', { defaultValue: 'future' })}</span>
+            <span>{t('home.t-the', { defaultValue: 'The' })}</span> <span>{t('home.t-future', { defaultValue: 'future' })}</span>
           </span>{' '}
           <span className="ix-line ix-is">
-            <span data-mask>{t('home.t-is', { defaultValue: 'is' })}</span> <span data-mask>{t('home.t-neural', { defaultValue: 'neural.' })}</span>
+            <span>{t('home.t-is', { defaultValue: 'is' })}</span> <span>{t('home.t-neural', { defaultValue: 'neural.' })}</span>
           </span>
         </h1>
-        <p className="ix-sub" data-mask>
-          {t('home.statement', { defaultValue: 'One instrument. Every experiment. Honest error bars.' })}
-        </p>
+        <p className="ix-sub">{t('home.statement', { defaultValue: 'One instrument. Every experiment. Honest error bars.' })}</p>
         <div className="ix-ctas">
-          <DlLink to="/deeplink/co-scientist" className="ix-cta" data-mask>
+          <DlLink to="/deeplink/co-scientist" className="dl-btn dl-btn-gilt">
             {t('home.cta-primary', { defaultValue: 'Meet the co-scientist' })}
           </DlLink>
-          <DlLink to="/deeplink/instrument" className="ix-cta-line" data-mask>
+          <DlLink to="/deeplink/instrument" className="dl-btn">
             {t('home.cta-secondary', { defaultValue: 'Try the instrument' })}
           </DlLink>
         </div>
-        <p className="ix-honest" data-mask>
-          {t('home.honest', { defaultValue: '64 channels, synthetic, seed 7. Not a recording of a person.' })}
-        </p>
       </div>
+      <Plate as="figure" className="ix-marginalia">
+        <div className="ix-raster-box" ref={plate}>
+          <HeroRaster hero={plate} />
+        </div>
+        <figcaption className="ix-honest">{t('home.honest', { defaultValue: '64 channels, synthetic, seed 7. Not a recording of a person.' })}</figcaption>
+      </Plate>
     </header>
   );
 }
@@ -67,7 +68,7 @@ function Claim() {
   return (
     <section className="ix-claim" aria-labelledby="ix-claim-title">
       <div className="ix-claim-main">
-        <h2 id="ix-claim-title" className="ix-h2">
+        <h2 id="ix-claim-title" className="ix-h2 ix-h2-big">
           {t('home.statement-title', { defaultValue: 'A partner for the experiment, not a promise about the brain' })}
         </h2>
         <div className="ix-cols">
@@ -139,7 +140,7 @@ function DecoderPanel() {
       <h2 id="ix-decoder-title" className="ix-h2">
         {t('home.dec-title', { defaultValue: 'Watch a decoder be wrong' })}
       </h2>
-      <div className="ix-decoder-grid">
+      <Plate className="ix-decoder-grid">
         <figure className="ix-plot">
           <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={t('home.dec-alt', { defaultValue: 'Two traces of horizontal cursor velocity over one minute: the true one and the decoded one, following each other closely but not exactly.' })}>
             <line className="ix-zero" x1={pad.l} x2={W - pad.r} y1={y(0)} y2={y(0)} />
@@ -175,14 +176,14 @@ function DecoderPanel() {
               seed,
             })}
           </p>
-          <button type="button" className="ix-seed" onClick={() => setSeed((s) => (s % 999) + 1)}>
+          <button type="button" className="dl-btn ix-seed" onClick={() => setSeed((s) => (s % 999) + 1)}>
             {t('home.dec-new', { defaultValue: 'New seed' })}
           </button>
           <DlLink to="/deeplink/methods" className="ix-more">
             {t('home.figs-cta', { defaultValue: 'Read the methods' })}
           </DlLink>
         </div>
-      </div>
+      </Plate>
     </section>
   );
 }

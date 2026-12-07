@@ -17,7 +17,8 @@ import {
 } from '@/lib/deeplink/site';
 import { deeplinkSitemapRoutes } from '@/lib/deeplink/sitemap';
 import { CAP_PALETTE, REGION_ACCENT } from '@/lib/deeplink/palette';
-import { PLATES, REGION_MARKS, roman } from '../data/chart';
+import { PLATES, REGION_MARKS } from '../data/chart';
+import { plateNumeral } from '../palette';
 
 const root = new URL('../../../', import.meta.url);
 
@@ -83,8 +84,8 @@ describe('the per-page palettes', () => {
   });
   it('lights every atlas plate in an accent that reads on its own dark ground', () => {
     for (const id of REGION_IDS) {
-      // The plate's ground is the base mixed 8% toward the accent; the base itself is the lighter bound.
-      expect(ratio(REGION_ACCENT[id], '#202227'), id).toBeGreaterThanOrEqual(4.5);
+      // The plate is lapis-1; the pigment is the lapis variant of the canonical table.
+      expect(ratio(REGION_ACCENT[id], '#0b1640'), id).toBeGreaterThanOrEqual(4.5);
     }
   });
 });
@@ -111,7 +112,7 @@ describe('the engraved plates', () => {
     expect(REGION_IDS.filter((r) => REGION_MARKS[r].deep).sort()).toEqual(['cerebellum', 'hippocampus', 'thalamus']);
   });
   it('numbers plates in roman', () => {
-    expect([1, 4, 8].map(roman)).toEqual(['I', 'IV', 'VIII']);
+    expect([1, 4, 8].map((n) => plateNumeral(n))).toEqual(['I', 'IV', 'VIII']);
   });
   it('leaves nothing of the retired stipple in the folder', () => {
     expect(() => statSync(new URL('public/deeplink/brain-stipple.bin', root))).toThrow();

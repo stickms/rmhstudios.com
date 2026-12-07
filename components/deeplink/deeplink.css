@@ -1,40 +1,69 @@
 /* ════════════════════════════════════════════════════════════════════════
-   RMH Deeplink — foundation and chrome. Loaded by every /deeplink URL.
+   RMH Deeplink: the lapis thread. Loaded by every /deeplink URL.
 
-   The thread is the error bar. The bar, the menu and the footer keep fixed
-   colours that no page overrides (--dl-chrome-*); the only thing a page lends
-   the bar is its own accent as the 3px rule under it (--pg-rule). Everything
-   else is the page's: each page sheet defines one scoped group of --pg-*
-   variables under .dl-root[data-dl-page='<key>'] and binds its own type.
+   One material: hatched lapis, gilt, vellum plates, iron-gall ink; IM Fell for display, Deeplink Garamond (EB Garamond
+   with real small capitals) for text. The bar, menu and footer are lapis on every page. A page on the lapis scheme
+   (`data-dl-scheme='lapis'`) takes the ground, the --pg-* tokens and the type from this sheet; the pages of the second
+   chunk (capabilities, a capability, co-scientist, instrument, methods, ethics, open problems) still bind their own
+   --pg-* groups in their own sheets until they are redesigned, under the same chrome.
 
-   Text 4.5:1 and control edges 3:1 at the worst point, on every group: the
-   ratios are written beside each group in its sheet.
+   Ratios (WCAG 2): text #efe4c6 on lapis-1 #0b1640 12.2, on the brightest bloom #182c74 8.0; text-soft #c9bf9f 9.5 / 6.4;
+   gilt #d9b65c 8.97 / 6.5; gilt-hi #f6e3a1 13.65 on lapis-1; ink #2b1e10 on vellum #f1e6c8 13.04; ink-soft #5b4731 7.07;
+   gilt-ink #7a5a1c on vellum 5.11; carmine #b3263a on vellum 5.19; carmine-hi #e0566a on lapis-1 4.75.
    ════════════════════════════════════════════════════════════════════════ */
 
 .dl-root {
-  --dl-chrome-bg: #0f1424;
-  --dl-chrome-ink: #f2eee3; /* 15.81:1 on the bar */
-  --dl-chrome-mute: #aab3cf; /* 8.78:1 */
-  --dl-chrome-dot: #ff8a6a; /* 7.94:1 */
-  --dl-chrome-line: #5c6685; /* 3.2:1, control edges */
-  --dl-bar-h: 56px;
+  --dl-lapis-0: #050b24;
+  --dl-lapis-1: #0b1640;
+  --dl-lapis-2: #13235e;
+  --dl-lapis-3: #1d3384;
+  --dl-enamel: #08101f;
+  --dl-gilt: #d9b65c;
+  --dl-gilt-hi: #f6e3a1;
+  --dl-gilt-lo: #8f6d27;
+  --dl-gilt-ink: #7a5a1c;
+  --dl-vellum: #f1e6c8;
+  --dl-vellum-hi: #f3ebd5;
+  --dl-buff: #e5d5aa;
+  --dl-ink: #2b1e10;
+  --dl-ink-soft: #5b4731;
+  --dl-text: #efe4c6;
+  --dl-text-soft: #c9bf9f;
+  --dl-carmine: #b3263a;
+  --dl-carmine-ink: #a3202f;
+  --dl-carmine-hi: #e0566a;
+  /* Found pictures: gold leaf (Cleveland, CC0), a blank vellum margin (Cleveland, CC0). Credits in public/deeplink/CREDITS.md. */
+  --dl-foil: url('/deeplink/gilt-foil.webp');
+  --dl-tooth: url('/deeplink/vellum-tooth.webp');
+
+  /* The chrome keeps these on every page. */
+  --dl-chrome-bg: var(--dl-lapis-0);
+  --dl-chrome-ink: var(--dl-text);
+  --dl-chrome-mute: var(--dl-text-soft);
+  --dl-chrome-dot: var(--dl-gilt-hi);
+  --dl-chrome-line: #8f6d27;
+  --dl-bar-h: 68px;
   --dl-pad: clamp(18px, 4.5vw, 64px);
-  --dl-serif: 'EB Garamond', Georgia, 'Times New Roman', serif;
+  --dl-serif: 'Deeplink Garamond', 'EB Garamond', Georgia, 'Times New Roman', serif;
+  --dl-fell: 'IM Fell English', 'Deeplink Garamond', Georgia, serif;
+  --dl-canon: 'IM Fell French Canon', 'IM Fell English', Georgia, serif;
   --dl-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
   --dl-ease-draw: cubic-bezier(0.22, 1, 0.36, 1);
   --dl-draw-ms: 600ms;
 
-  --pg-bg: #efeae0;
-  --pg-ink: #14110d;
-  --pg-mute: #5a544a;
-  --pg-accent: #b92d14;
-  --pg-rule: #b92d14;
-  --pg-display: var(--dl-serif);
+  /* Chunk-two pages override these in their own sheets. */
+  --pg-bg: #0b1640;
+  --pg-ink: var(--dl-text);
+  --pg-mute: var(--dl-text-soft);
+  --pg-accent: var(--dl-gilt);
+  --pg-rule: var(--dl-gilt);
+  --pg-display: var(--dl-fell);
 
   position: relative;
   font-family: var(--dl-serif);
   font-size: 18px;
   line-height: 1.6;
+  font-variant-numeric: oldstyle-nums;
   color: var(--pg-ink);
   background: var(--pg-bg);
   -webkit-font-smoothing: antialiased;
@@ -46,144 +75,259 @@
   display: flex;
   flex-direction: column;
 }
+.dl-root:lang(ar) { --dl-serif: 'Noto Naskh Arabic', 'Geeza Pro', 'Sakkal Majalla', 'Deeplink Garamond', serif; --dl-fell: var(--dl-serif); --dl-canon: var(--dl-serif); font-variant-numeric: normal; line-height: 1.75; }
+
+/* The lapis ground: the old site's, once, with hatch and two blooms. */
+.dl-root[data-dl-scheme='lapis'] {
+  color-scheme: dark;
+  --pg-bg: #0b1640;
+  background-color: #0b1640;
+  background-image:
+    radial-gradient(1200px 700px at 80% -10%, rgb(44 79 184 / 0.45), transparent 70%),
+    radial-gradient(900px 600px at -10% 40%, rgb(29 51 132 / 0.55), transparent 70%),
+    radial-gradient(1px 1px at 20% 30%, rgb(246 227 161 / 0.5) 50%, transparent 51%),
+    radial-gradient(1px 1px at 70% 60%, rgb(246 227 161 / 0.35) 50%, transparent 51%),
+    repeating-linear-gradient(135deg, rgb(255 255 255 / 0.018) 0 1px, transparent 1px 7px);
+  background-size: auto, auto, 180px 180px, 260px 260px, auto;
+}
+.dl-root[data-dl-scheme='lapis']:dir(rtl) {
+  background-image:
+    radial-gradient(1200px 700px at 20% -10%, rgb(44 79 184 / 0.45), transparent 70%),
+    radial-gradient(900px 600px at 110% 40%, rgb(29 51 132 / 0.55), transparent 70%),
+    radial-gradient(1px 1px at 20% 30%, rgb(246 227 161 / 0.5) 50%, transparent 51%),
+    radial-gradient(1px 1px at 70% 60%, rgb(246 227 161 / 0.35) 50%, transparent 51%),
+    repeating-linear-gradient(135deg, rgb(255 255 255 / 0.018) 0 1px, transparent 1px 7px);
+}
+/* The deepest lapis: the Atlas sky and the 404 have the hatch and stars but no bloom. */
+.dl-root[data-dl-scheme='lapis'][data-dl-ground='deep'] {
+  --pg-bg: #050b24;
+  background-color: #050b24;
+  background-image:
+    radial-gradient(1px 1px at 20% 30%, rgb(246 227 161 / 0.5) 50%, transparent 51%),
+    radial-gradient(1px 1px at 70% 60%, rgb(246 227 161 / 0.35) 50%, transparent 51%),
+    radial-gradient(1px 1px at 45% 82%, rgb(246 227 161 / 0.3) 50%, transparent 51%),
+    repeating-linear-gradient(135deg, rgb(255 255 255 / 0.018) 0 1px, transparent 1px 7px);
+  background-size: 180px 180px, 260px 260px, 340px 340px, auto;
+}
 .dl-root *, .dl-root *::before, .dl-root *::after { box-sizing: border-box; }
 .dl-root :where(h1, h2, h3, h4, p, ol, ul, dl, dd, figure) { margin: 0; }
 .dl-root :where(ol, ul) { padding: 0; list-style: none; }
 .dl-root :where(img, svg) { display: block; max-width: 100%; }
 .dl-root > main { flex: 1 0 auto; min-width: 0; }
-.dl-root math { font-family: 'EB Garamond', 'STIX Two Math', 'Cambria Math', math; }
-.dl-root ::selection { background: var(--pg-accent); color: var(--pg-bg); }
+.dl-root math { font-family: 'Deeplink Garamond', 'EB Garamond', 'STIX Two Math', 'Cambria Math', math; }
+.dl-root ::selection { background: var(--dl-gilt); color: var(--dl-lapis-0); }
 .dl-root :where(a) { color: inherit; }
-.dl-root :where(:focus-visible) { outline: 2px solid var(--pg-ink); outline-offset: 2px; }
+.dl-root :where(:focus-visible) { outline: 2px solid var(--dl-gilt-hi); outline-offset: 3px; }
+.dl-root:not([data-dl-scheme='lapis']) :where(:focus-visible) { outline-color: var(--pg-ink); }
+.dl-root:not([data-dl-scheme='lapis']) .dl-bar { background: rgb(5 11 36 / 0.97); border-block-end: 3px solid var(--pg-rule); }
+.dl-root :where([data-dl-leaf]) :where(:focus-visible) { outline-color: var(--dl-ink); }
+.dl-root[data-dl-scheme='lapis'] :where(p a, li a, dd a):not([class]) { text-decoration: underline; text-underline-offset: 4px; color: var(--dl-gilt-hi); }
+.dl-root[data-dl-scheme='lapis'] :where([data-dl-leaf]) :where(p a, li a, dd a):not([class]) { color: var(--dl-ink); }
 
 .dl-root .dl-sr {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
   clip-path: inset(50%); white-space: nowrap; border: 0;
 }
 
-/* ── skip link, bar ────────────────────────────────────────────────────── */
+/* Real small capitals from the text face (smcp and c2sc); never synthesised. */
+.dl-root .dl-sc { font-variant-caps: all-small-caps; font-feature-settings: 'smcp', 'c2sc'; font-synthesis-small-caps: none; letter-spacing: 0.08em; }
+.dl-root:lang(ar) .dl-sc { font-variant-caps: normal; font-feature-settings: normal; letter-spacing: 0; }
+.dl-root .dl-fig { font-family: var(--dl-mono); font-variant-numeric: tabular-nums lining-nums; }
+
+/* Foil: the gold-leaf picture clipped to text. Large type only (24px and up), and it never moves or flips. */
+.dl-root .dl-foil-text {
+  color: var(--dl-gilt);
+  background: var(--dl-foil) 0 0 / 400px 300px;
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+@media (forced-colors: active) { .dl-root .dl-foil-text { -webkit-text-fill-color: currentColor; background: none; } }
+
+/* ── ornament: found pictures as masks over flat gilt. Counted per page (data-dl-ornament). ──────────────── */
+
+.dl-root .dl-orn { display: block; flex: none; background: var(--dl-gilt); mask: var(--orn) center / contain no-repeat; -webkit-mask: var(--orn) center / contain no-repeat; pointer-events: none; }
+.dl-root .dl-orn-corner { --orn: url('/deeplink/corner-bedford.webp'); inline-size: 28px; block-size: 28px; position: absolute; }
+.dl-root .dl-orn-rosette { --orn: url('/deeplink/rosette-bedford.webp'); inline-size: 32px; block-size: 32px; }
+.dl-root .dl-orn-vine { --orn: url('/deeplink/vine-geneva.webp'); }
+.dl-root .dl-orn-astrolabe { --orn: url('/deeplink/astrolabe-zaman-900.webp'); aspect-ratio: 1; }
+.dl-root:lang(ar) .dl-orn-astrolabe { --orn: url('/deeplink/astrolabe-muzaffari-900.webp'); }
+.dl-root .dl-rule { block-size: 4px; border-block-start: 1px solid var(--dl-gilt); border-block-end: 1px solid var(--dl-gilt); border-block-end-width: 1px; background: none; position: relative; margin-block: 24px; }
+.dl-root .dl-rule::before { content: ''; position: absolute; inset-inline: 0; inset-block-start: 1px; border-block-start: 0; }
+.dl-root [data-dl-leaf] .dl-rule { border-color: var(--dl-gilt-lo); }
+
+/* ── the plate: a vellum leaf laid on the lapis, double gilt frame ────────────────────────────────────── */
+
+.dl-root [data-dl-leaf='vellum'] { color-scheme: light; color: var(--dl-ink); background-color: var(--dl-vellum); background-image: var(--dl-tooth); background-size: 512px 512px; background-repeat: repeat; }
+.dl-root [data-dl-leaf='buff'] { color-scheme: light; color: var(--dl-ink); background: var(--dl-buff); }
+.dl-root .dl-plate {
+  position: relative; padding: clamp(18px, 3vw, 36px);
+  border: 4px double var(--dl-gilt); outline: 1px solid var(--dl-gilt-lo); outline-offset: -8px;
+}
+.dl-root .dl-plate > .dl-orn-corner { inset-block-start: 8px; inset-inline-start: 8px; }
+.dl-root .dl-plate > .dl-orn-corner.dl-orn-end { inset-inline-start: auto; inset-inline-end: 8px; transform: scaleX(-1); }
+.dl-root .dl-plate > .dl-orn-corner.dl-orn-bottom { inset-block-start: auto; inset-block-end: 8px; transform: scaleY(-1); }
+
+/* ── the title band ───────────────────────────────────────────────────────────────────────────────────── */
+
+.dl-root .dl-band { max-inline-size: 1600px; margin-inline: auto; padding: clamp(28px, 5vw, 64px) var(--dl-pad) clamp(20px, 3vw, 40px); min-block-size: 112px; display: grid; gap: 10px; align-content: end; }
+@media (min-width: 900px) { .dl-root .dl-band { min-block-size: clamp(120px, 20vh, 260px); } }
+.dl-root .dl-band-title { font-family: var(--dl-fell); font-weight: 400; color: var(--dl-gilt); line-height: 1.02; text-wrap: balance; margin: 0; overflow-wrap: anywhere; }
+.dl-root .dl-band-lede { color: var(--dl-text-soft); font-size: 20px; line-height: 1.45; max-inline-size: 38em; text-wrap: pretty; }
+.dl-root .dl-band-eyebrow { color: var(--dl-gilt); font-size: 16px; }
+.dl-root:lang(ar) .dl-band-title { font-family: var(--dl-serif); line-height: 1.3; }
+
+.dl-root .dl-band[data-align='end'] { text-align: end; justify-items: end; }
+.dl-root .dl-band[data-align='center'] { text-align: center; justify-items: center; }
+.dl-root .dl-band-sm .dl-band-title { font-size: clamp(1.7rem, 4vw, 2.4rem); }
+.dl-root .dl-band-md .dl-band-title { font-size: clamp(2.2rem, 6vw, 4.5rem); }
+.dl-root .dl-band-lg .dl-band-title { font-size: clamp(2.6rem, 8vw, 6rem); }
+.dl-root .dl-band-xl .dl-band-title { font-size: clamp(3rem, 11vw, 7rem); }
+
+/* ── buttons ──────────────────────────────────────────────────────────────────────────────────────────── */
+
+.dl-root .dl-btn {
+  display: inline-flex; align-items: center; justify-content: center; min-block-size: 48px; padding-inline: 22px; cursor: pointer; text-decoration: none;
+  font-family: var(--dl-serif); font-size: 17px; font-variant-caps: all-small-caps; font-feature-settings: 'smcp', 'c2sc'; font-synthesis-small-caps: none; letter-spacing: 0.08em;
+  background: transparent; color: var(--dl-gilt-hi); border: 1px solid var(--dl-gilt);
+}
+.dl-root .dl-btn:hover { border-color: var(--dl-gilt-hi); }
+.dl-root .dl-btn-gilt { background: var(--dl-foil) 0 0 / 400px 300px, var(--dl-gilt); color: var(--dl-lapis-0); border-color: var(--dl-gilt-hi); font-weight: 600; }
+.dl-root .dl-btn-gilt:hover, .dl-root .dl-btn-gilt:focus-visible { border-color: var(--dl-gilt-hi); border-width: 2px; }
+.dl-root [data-dl-leaf] .dl-btn { color: var(--dl-ink); border-color: var(--dl-gilt-lo); }
+.dl-root [data-dl-leaf] .dl-btn:hover { border-color: var(--dl-ink); }
+.dl-root:lang(ar) .dl-btn { font-variant-caps: normal; letter-spacing: 0; font-size: 18px; }
+
+/* ── skip link, bar ────────────────────────────────────────────────────────────────────────────────────── */
 
 .dl-root .dl-skip {
   position: fixed; inset-inline-start: 12px; top: -80px; z-index: 300;
-  background: var(--dl-chrome-ink); color: var(--dl-chrome-bg); padding: 12px 16px; font-family: var(--dl-mono); font-size: 13px;
+  background: var(--dl-vellum); color: var(--dl-ink); padding: 12px 16px; font-family: var(--dl-serif); font-size: 16px;
 }
-.dl-root .dl-skip:focus { top: calc(8px + env(safe-area-inset-top,0px)); outline: 2px solid var(--dl-chrome-dot); outline-offset: 2px; }
+.dl-root .dl-skip:focus { top: calc(8px + env(safe-area-inset-top,0px)); outline: 2px solid var(--dl-ink); outline-offset: 2px; }
 
 .dl-root .dl-bar {
   position: sticky; top: 0; z-index: 100;
   padding-top: env(safe-area-inset-top,0px);
-  background: var(--dl-chrome-bg); color: var(--dl-chrome-ink);
-  border-block-end: 3px solid var(--pg-rule);
+  background: transparent; color: var(--dl-chrome-ink);
+  border-block-end: 1px solid transparent;
+  transition: background-color 200ms ease, border-color 200ms ease;
 }
-.dl-root .dl-bar :focus-visible, .dl-root .dl-menu :focus-visible, .dl-root .dl-footer :focus-visible { outline-color: var(--dl-chrome-ink); }
+.dl-root .dl-bar[data-solid='true'], .dl-root .dl-bar[data-open='true'] { background: rgb(5 11 36 / 0.94); border-block-end-color: rgb(217 182 92 / 0.45); }
+@media (max-width: 599px) { .dl-root { --dl-bar-h: 56px; } .dl-root .dl-bar { background: rgb(5 11 36 / 0.94); } }
+.dl-root .dl-bar :focus-visible, .dl-root .dl-menu :focus-visible, .dl-root .dl-footer :focus-visible { outline-color: var(--dl-gilt-hi); }
 .dl-root .dl-bar-inner {
   height: var(--dl-bar-h); display: flex; align-items: center; gap: 24px;
   max-width: 1600px; margin-inline: auto; padding-inline: var(--dl-pad);
 }
-.dl-root .dl-brand { display: flex; align-items: center; gap: 10px; min-height: 44px; text-decoration: none; color: var(--dl-chrome-ink); font-size: 20px; line-height: 1; }
-.dl-root .dl-mark { width: 22px; height: 30px; flex: none; color: var(--dl-chrome-ink); }
-.dl-root .dl-mark-dot { fill: var(--dl-chrome-dot); }
-.dl-root .dl-brand-rmh { font-weight: 600; font-variant-caps: all-small-caps; letter-spacing: 0.06em; font-size: 1.12em; }
-.dl-root .dl-brand-name { font-style: italic; font-weight: 500; margin-inline-start: 0.3em; }
-.dl-root .dl-bar-links { display: none; margin-inline-start: auto; gap: 4px; }
+.dl-root .dl-brand { display: flex; align-items: center; gap: 10px; min-height: 44px; text-decoration: none; color: var(--dl-gilt-hi); font-size: 20px; line-height: 1; }
+.dl-root .dl-mark { width: 28px; height: 28px; flex: none; color: var(--dl-gilt); }
+.dl-root .dl-mark-dot { fill: var(--dl-carmine-hi); }
+.dl-root .dl-brand-rmh { font-variant-caps: all-small-caps; font-feature-settings: 'smcp', 'c2sc'; font-synthesis-small-caps: none; font-weight: 600; letter-spacing: 0.08em; font-size: 1.12em; color: var(--dl-text); }
+.dl-root .dl-brand-name { font-family: var(--dl-fell); font-size: 1.3rem; margin-inline-start: 0.35em; }
+.dl-root .dl-bar-links { display: none; margin-inline-start: auto; gap: 2px; }
 .dl-root .dl-bar-link {
   display: inline-flex; align-items: center; min-height: 44px; padding-inline: 12px; text-decoration: none;
-  color: var(--dl-chrome-mute); font-size: 16px; border-block-end: 2px solid transparent; margin-block-end: -2px;
+  color: var(--dl-text-soft); font-size: 17px; font-variant-caps: all-small-caps; font-feature-settings: 'smcp', 'c2sc'; font-synthesis-small-caps: none; letter-spacing: 0.08em;
+  border-block-end: 1px solid transparent;
 }
-.dl-root .dl-bar-link:hover { color: var(--dl-chrome-ink); }
-.dl-root .dl-bar-link[aria-current='page'] { color: var(--dl-chrome-ink); border-block-end-color: var(--dl-chrome-dot); }
+.dl-root:lang(ar) .dl-bar-link, .dl-root:lang(ar) .dl-bar-toggle { font-variant-caps: normal; letter-spacing: 0; font-size: 17px; }
+.dl-root .dl-bar-link:hover, .dl-root .dl-bar-link[aria-current='page'] { color: var(--dl-gilt-hi); border-block-end-color: var(--dl-gilt-hi); }
 .dl-root .dl-bar-toggle {
   margin-inline-start: auto; min-height: 44px; min-width: 76px; padding-inline: 16px; cursor: pointer;
-  font-family: var(--dl-mono); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase;
-  color: var(--dl-chrome-ink); background: transparent; border: 1px solid var(--dl-chrome-line);
+  font-family: var(--dl-serif); font-size: 16px; font-variant-caps: all-small-caps; font-feature-settings: 'smcp', 'c2sc'; font-synthesis-small-caps: none; letter-spacing: 0.1em;
+  color: var(--dl-gilt-hi); background: transparent; border: 1px solid var(--dl-gilt);
 }
-.dl-root .dl-bar-toggle:hover { background: #1b2238; }
-.dl-root .dl-bar-toggle[aria-expanded='true'] { background: var(--dl-chrome-ink); color: var(--dl-chrome-bg); }
+.dl-root .dl-bar-toggle:hover { border-color: var(--dl-gilt-hi); }
+.dl-root .dl-bar-toggle[aria-expanded='true'] { background: var(--dl-gilt); color: var(--dl-lapis-0); }
 @media (min-width: 1080px) {
   .dl-root .dl-bar-links { display: flex; }
   .dl-root .dl-bar-toggle { margin-inline-start: 12px; }
 }
 
-/* ── the menu: the site's contact sheet ───────────────────────────────── */
+/* ── the menu: a lapis-0 sheet with the astrolabe behind the list ─────────────────────────────────────── */
 
 .dl-root .dl-menu {
   position: fixed; inset: 0; z-index: 90; overflow-y: auto; overscroll-behavior: contain;
-  background: var(--dl-chrome-bg); color: var(--dl-chrome-ink);
+  background: var(--dl-lapis-0); color: var(--dl-text);
 }
 .dl-root .dl-menu[hidden] { display: none; }
+.dl-root .dl-menu-astro { position: absolute; inset-inline-start: 50%; inset-block-start: calc(var(--dl-bar-h) + 24px); inline-size: min(560px, 90vw); translate: -50% 0; opacity: 0.28; z-index: 0; }
+.dl-root:dir(rtl) .dl-menu-astro { translate: 50% 0; }
 .dl-root .dl-menu-inner {
-  max-width: 1100px; margin-inline: auto;
+  position: relative; z-index: 1; max-width: 1100px; margin-inline: auto;
   padding: calc(var(--dl-bar-h) + env(safe-area-inset-top,0px) + 24px) var(--dl-pad) calc(40px + env(safe-area-inset-bottom,0px));
 }
-.dl-root .dl-menu-note { font-family: var(--dl-mono); font-size: 12px; letter-spacing: 0.04em; color: var(--dl-chrome-mute); margin-block-end: 12px; }
-.dl-root .dl-menu-list { border-block-start: 1px solid var(--dl-chrome-line); }
+.dl-root .dl-menu-note { font-size: 16px; color: var(--dl-text-soft); margin-block-end: 12px; max-inline-size: 36em; }
+.dl-root .dl-menu-list { border-block-start: 1px solid var(--dl-gilt-lo); }
+@media (min-width: 900px) { .dl-root .dl-menu-list { display: grid; grid-template-columns: 1fr 1fr; column-gap: min(26vw, 340px); } }
 .dl-root .dl-menu-row {
-  display: grid; grid-template-columns: 2.6em minmax(0, 1fr) 40px; align-items: center; column-gap: 16px;
-  min-height: 52px; padding-block: 4px; text-decoration: none; color: var(--dl-chrome-ink);
-  border-block-end: 1px solid var(--dl-chrome-line);
+  display: grid; grid-template-columns: 2.2em minmax(0, 1fr) 40px; align-items: center; column-gap: 14px;
+  min-height: 52px; padding-block: 4px; text-decoration: none; color: var(--dl-text);
+  border-block-end: 1px solid var(--dl-gilt-lo);
 }
-.dl-root .dl-menu-num { font-family: var(--dl-mono); font-size: 12px; color: var(--dl-chrome-mute); font-variant-numeric: tabular-nums; }
-.dl-root .dl-menu-name { font-size: clamp(26px, 4.4vw, 36px); line-height: 40px; font-weight: 500; letter-spacing: -0.005em; }
-.dl-root .dl-menu-row:hover .dl-menu-name { font-style: italic; }
-.dl-root .dl-menu-row[aria-current='page'] .dl-menu-name { font-style: italic; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; text-decoration-color: var(--dl-chrome-dot); }
-.dl-root .dl-menu-row[aria-current='page'] .dl-menu-num::after { content: ' ●'; color: var(--dl-chrome-dot); }
-.dl-root .dl-menu-swatch { position: relative; inline-size: 40px; block-size: 24px; border: 1px solid var(--dl-chrome-mute); }
+.dl-root .dl-menu-num { font-family: var(--dl-serif); font-size: 15px; color: var(--dl-text-soft); font-variant-numeric: lining-nums tabular-nums; }
+.dl-root .dl-menu-name { font-family: var(--dl-fell); font-size: clamp(26px, 3.4vw, 40px); line-height: 1.2; }
+.dl-root:lang(ar) .dl-menu-name { font-family: var(--dl-serif); }
+.dl-root .dl-menu-row:hover .dl-menu-name { color: var(--dl-gilt-hi); }
+.dl-root .dl-menu-row[aria-current='page'] .dl-menu-name { font-style: italic; color: var(--dl-gilt-hi); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px; }
+.dl-root .dl-menu-swatch { position: relative; inline-size: 40px; block-size: 24px; border: 1px solid var(--dl-gilt-lo); }
+.dl-root .dl-menu-swatch::before { content: ''; position: absolute; inset: 4px; inset-inline-end: 16px; background: var(--sw-obj, transparent); }
 .dl-root .dl-menu-swatch::after { content: ''; position: absolute; inset-inline-end: 4px; inset-block-end: 4px; inline-size: 8px; block-size: 8px; border-radius: 50%; corner-shape: round; background: var(--sw-dot); }
-.dl-root .dl-menu-back { display: inline-flex; align-items: center; min-height: 44px; margin-block-start: 20px; color: var(--dl-chrome-mute); font-family: var(--dl-mono); font-size: 13px; }
+.dl-root .dl-menu-back { display: inline-flex; align-items: center; min-height: 44px; margin-block-start: 20px; color: var(--dl-text-soft); font-size: 16px; }
 
-/* ── the footer ────────────────────────────────────────────────────────── */
+/* ── the footer ────────────────────────────────────────────────────────────────────────────────────────── */
 
 .dl-root .dl-footer {
-  background: var(--dl-chrome-bg); color: var(--dl-chrome-ink); flex: none;
+  background: var(--dl-lapis-0); color: var(--dl-text); flex: none;
   padding-block: clamp(40px, 6vw, 72px) calc(28px + env(safe-area-inset-bottom,0px));
-  border-block-start: 3px solid var(--pg-rule);
+  border-block-start: 1px solid var(--dl-gilt); box-shadow: inset 0 3px 0 -2px var(--dl-lapis-0), inset 0 4px 0 -3px var(--dl-gilt);
 }
 .dl-root .dl-footer-inner { max-width: 1600px; margin-inline: auto; padding-inline: var(--dl-pad); display: grid; gap: 40px; }
 @media (min-width: 900px) { .dl-root .dl-footer-inner { grid-template-columns: minmax(0, 1.25fr) minmax(0, 2fr); gap: 64px; } }
 .dl-root .dl-footer-motto { display: grid; gap: 16px; align-content: start; }
-.dl-root .dl-footer-mark { width: 22px; height: 30px; color: var(--dl-chrome-ink); }
-.dl-root .dl-footer-line { font-size: clamp(24px, 3vw, 32px); line-height: 1.15; font-style: italic; max-width: 16em; text-wrap: balance; }
-.dl-root .dl-footer-note { font-size: 15px; line-height: 1.5; color: var(--dl-chrome-mute); max-width: 38em; text-wrap: pretty; }
+.dl-root .dl-footer-mark { width: 28px; height: 28px; color: var(--dl-gilt); }
+.dl-root .dl-footer-line { font-family: var(--dl-fell); font-size: clamp(24px, 3vw, 32px); line-height: 1.2; font-style: italic; color: var(--dl-gilt-hi); max-width: 16em; text-wrap: balance; }
+.dl-root:lang(ar) .dl-footer-line { font-family: var(--dl-serif); font-style: normal; }
+.dl-root .dl-footer-note { font-size: 16px; line-height: 1.5; color: var(--dl-text-soft); max-width: 38em; text-wrap: pretty; }
 .dl-root .dl-footer-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 24px 32px; align-content: start; }
-.dl-root .dl-footer-head { font-family: var(--dl-mono); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dl-chrome-mute); margin-block-end: 6px; }
-.dl-root .dl-footer-cols a { display: flex; align-items: center; min-height: 44px; text-decoration: none; color: var(--dl-chrome-ink); font-size: 17px; }
-.dl-root .dl-footer-cols a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.dl-root .dl-footer-head { font-size: 15px; font-variant-caps: all-small-caps; font-feature-settings: 'smcp', 'c2sc'; font-synthesis-small-caps: none; letter-spacing: 0.12em; color: var(--dl-gilt); margin-block-end: 6px; }
+.dl-root:lang(ar) .dl-footer-head { font-variant-caps: normal; letter-spacing: 0; }
+.dl-root .dl-footer-cols a { display: flex; align-items: center; min-height: 44px; text-decoration: none; color: var(--dl-text); font-size: 17px; }
+.dl-root .dl-footer-cols a:hover { text-decoration: underline; text-underline-offset: 4px; color: var(--dl-gilt-hi); }
 .dl-root .dl-footer-bottom {
   max-width: 1600px; margin: 32px auto 0; padding-inline: var(--dl-pad); padding-block-start: 20px;
   display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px;
-  font-family: var(--dl-mono); font-size: 12px; color: var(--dl-chrome-mute);
+  font-size: 15px; color: var(--dl-text-soft);
 }
-.dl-root .dl-footer-bottom > * { border-block-start: 0; }
 .dl-root .dl-footer-rule { max-width: 1600px; margin: 0 auto; padding-inline: var(--dl-pad); }
-.dl-root .dl-footer-rule::before { content: ''; display: block; border-block-start: 1px solid var(--dl-chrome-line); }
+.dl-root .dl-footer-rule::before { content: ''; display: block; border-block-start: 1px solid var(--dl-gilt-lo); }
 
-/* ── 404 and error: a plot with a missing observation ─────────────────── */
+/* ── a scroller: the one place a wide thing may scroll sideways, with its own edge ───────────────────── */
 
-.dl-root[data-dl-page='status'] {
-  --pg-bg: #efeae0; --pg-ink: #14110d; --pg-mute: #5a544a; --pg-accent: #b92d14; --pg-rule: #b92d14;
-}
+.dl-root .dl-scroller { overflow-x: auto; overscroll-behavior-x: contain; max-inline-size: 100%; scrollbar-width: thin; scrollbar-color: var(--dl-gilt-lo) transparent; }
+
+/* ── 404 and error: the missing star ─────────────────────────────────────────────────────────────────── */
+
 .dl-root .dl-status { display: grid; gap: clamp(28px, 5vw, 64px); align-items: center; padding: clamp(32px, 6vw, 88px) var(--dl-pad); max-width: 1600px; margin-inline: auto; }
 @media (min-width: 900px) { .dl-root .dl-status { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); } }
-.dl-root .dl-status-copy { display: grid; gap: 18px; justify-items: start; }
-.dl-root .dl-status-title { font-size: clamp(40px, 6.4vw, 84px); line-height: 0.98; font-weight: 500; letter-spacing: -0.02em; text-wrap: balance; }
-.dl-root .dl-status-line { font-size: 20px; max-width: 28em; }
-.dl-root .dl-status-links { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-block-start: 8px; }
-.dl-root .dl-status-links a, .dl-root .dl-status-retry {
-  display: inline-flex; align-items: center; min-height: 44px; font-family: var(--dl-mono); font-size: 13px; letter-spacing: 0.04em;
-  color: var(--pg-ink); text-underline-offset: 5px; text-decoration-thickness: 1px;
-}
-.dl-root .dl-status-retry { cursor: pointer; padding-inline: 18px; background: var(--pg-ink); color: var(--pg-bg); border: 1px solid var(--pg-ink); }
-.dl-root .dl-status-retry:hover { background: var(--pg-accent); border-color: var(--pg-accent); }
-.dl-root .dl-scatter { width: 100%; height: auto; color: var(--pg-ink); }
+.dl-root .dl-status-copy { display: grid; gap: 18px; justify-items: start; min-inline-size: 0; }
+.dl-root .dl-status-title { font-family: var(--dl-fell); font-size: clamp(36px, 5vw, 48px); line-height: 1.05; font-weight: 400; color: var(--dl-gilt); text-wrap: balance; overflow-wrap: anywhere; }
+.dl-root:lang(ar) .dl-status-title { font-family: var(--dl-serif); line-height: 1.3; }
+.dl-root .dl-status-line { font-size: 20px; max-width: 28em; color: var(--dl-text); }
+.dl-root .dl-status-links { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-block-start: 8px; }
+.dl-root .dl-status-retry { cursor: pointer; }
+.dl-root .dl-scatter { width: 100%; height: auto; color: var(--dl-gilt); }
 .dl-root .dl-scatter .dl-whisker { stroke: currentColor; stroke-width: 1.25; fill: none; stroke-dasharray: var(--len, 40); stroke-dashoffset: 0; animation: dl-draw var(--dl-draw-ms) var(--dl-ease-draw) both; }
-.dl-root .dl-scatter .dl-whisker-cut { stroke: var(--pg-accent); stroke-dasharray: 3 3; animation: none; }
+.dl-root .dl-scatter .dl-whisker-cut { stroke: var(--dl-gilt-hi); stroke-dasharray: 3 3; animation: none; }
 .dl-root .dl-scatter .dl-dot { fill: currentColor; }
-.dl-root .dl-scatter .dl-missing { fill: none; stroke: var(--pg-accent); stroke-width: 1.5; stroke-dasharray: 4 4; }
-.dl-root .dl-scatter .dl-axis { stroke: currentColor; stroke-width: 1; }
-.dl-root .dl-scatter text { font-family: var(--dl-mono); font-size: 11px; fill: var(--pg-mute); }
-.dl-root .dl-scatter .dl-note { fill: var(--pg-accent); font-size: 12px; }
+.dl-root .dl-scatter .dl-missing { fill: none; stroke: var(--dl-gilt-hi); stroke-width: 1.5; stroke-dasharray: 4 4; }
+.dl-root .dl-scatter .dl-axis { stroke: var(--dl-gilt-lo); stroke-width: 1; }
+.dl-root .dl-scatter text { font-family: var(--dl-serif); font-size: 12px; fill: var(--dl-text-soft); }
+.dl-root .dl-scatter .dl-note { fill: var(--dl-gilt-hi); font-size: 13px; }
 @keyframes dl-draw { from { stroke-dashoffset: var(--len, 40); } to { stroke-dashoffset: 0; } }
 
+/* Text at 200%: nothing is a fixed-height box. */
 @media (prefers-reduced-motion: reduce) {
   .dl-root .dl-scatter .dl-whisker { animation: none; }
+  .dl-root .dl-bar { transition: none; }
 }

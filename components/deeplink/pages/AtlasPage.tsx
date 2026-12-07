@@ -1,21 +1,24 @@
 /**
- * The atlas as an Admiralty chart of the brain: the lateral and medial surfaces of the 1918 engraving, a graticule, a
- * scale bar, and eight soundings (numbered pins) with their place names, and a legend of the eight plates beside it.
+ * The atlas as a celestial planisphere of the brain: the lateral and medial surfaces of the 1918 engraving in gilt line
+ * on the deepest lapis, inside the graduated limb of a real star chart, with eight numbered stars and a legend of the
+ * eight plates beside it. Chart and List are two views of the same data (`?view=list`; phones open on the list).
  * Hovering or focusing a pin or a legend row lights both and outlines the region; Enter goes to its plate. Region
  * boundaries are approximate and for orientation only, and the chart says so.
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { CSSProperties } from 'react';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { REGION_IDS } from '@/lib/deeplink/site';
 import type { RegionId } from '@/lib/deeplink/site';
-import { PLATES, REGION_MARKS, roman } from '../data/chart';
+import { PLATES, REGION_MARKS } from '../data/chart';
 import type { PlateView } from '../data/chart';
 import { useRegionList } from '../data/regions';
 import type { RegionCopy } from '../data/regions';
+import { plateNumeral } from '../palette';
+import { TitleBand } from '../pieces';
 import { DlLink } from '../shared';
 
-const GRID = 39.4; // plate pixels per 10 mm, from a 165 mm hemisphere drawn about 650 px long: approximate
 const VIEWS: readonly PlateView[] = ['lateral', 'medial'];
 
 function Projection({
@@ -36,19 +39,9 @@ function Projection({
   const { t } = useTranslation('c-deeplink');
   const g = PLATES[view];
   const here = regions.filter((r) => REGION_MARKS[r.id].view === view);
-  const cols = Math.floor(g.w / GRID);
-  const rows = Math.floor(g.h / GRID);
   return (
     <figure className="at-proj" data-view={view} style={{ '--w': g.w, '--h': g.h } as CSSProperties}>
       <div className="at-frame">
-        <svg className="at-grid" viewBox={`0 0 ${g.w} ${g.h}`} aria-hidden="true" focusable="false">
-          {Array.from({ length: cols + 1 }, (_, i) => (
-            <line key={`v${i}`} x1={i * GRID} x2={i * GRID} y1={0} y2={g.h} pathLength={1} style={{ '--d': `${i * 18}ms` } as CSSProperties} />
-          ))}
-          {Array.from({ length: rows + 1 }, (_, i) => (
-            <line key={`h${i}`} x1={0} x2={g.w} y1={i * GRID} y2={i * GRID} pathLength={1} style={{ '--d': `${i * 18}ms` } as CSSProperties} />
-          ))}
-        </svg>
         <div className="at-ink" style={{ maskImage: `url(${g.src})`, WebkitMaskImage: `url(${g.src})`, blockSize: `${(g.imgH / g.h) * 100}%` }} role="img" aria-label={view === 'lateral' ? t('atlas.alt-lateral', { defaultValue: 'Engraving of the left cerebral hemisphere seen from the side, front to the left' }) : t('atlas.alt-medial', { defaultValue: 'Engraving of the left cerebral hemisphere seen from the middle, front to the left' })} />
         <svg className="at-marks" viewBox={`0 0 ${g.w} ${g.h}`} aria-hidden="true" focusable="false">
           {here.map((r) => {
@@ -112,27 +105,50 @@ function Projection({
 }
 
 export function AtlasPage() {
-  const { t } = useTranslation('c-deeplink');
+  const { t, i18n } = useTranslation('c-deeplink');
+  const lang = i18n.language;
   const regions = useRegionList();
   const [active, setActive] = useState<RegionId | null>(null);
   const [view, setView] = useState<PlateView>('lateral');
+  // The choice lives in the URL so it survives back navigation; with none, phones open on the list and wider screens on the chart.
+  const { view: asked } = useSearch({ from: '/deeplink/atlas/' });
+  const navigate = useNavigate();
+  const [phone, setPhone] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 599px)');
+    const on = () => setPhone(mq.matches);
+    on();
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+  const effective = asked ?? (phone ? 'list' : 'chart');
+  const choose = (v: 'chart' | 'list') => void navigate({ to: '/deeplink/atlas', search: { view: v }, replace: true, resetScroll: false });
   const deepWord = t('atlas.deep', { defaultValue: 'deep' });
   const absentWord = t('atlas.absent', { defaultValue: 'not shown in this view' });
   return (
-    <div className="at" data-view={view}>
-      <header className="at-head">
-        <p className="at-eyebrow">{t('atlas.eyebrow', { defaultValue: 'Eight soundings on two projections · orientation only' })}</p>
-        <h1 className="at-h1">{t('atlas.index-title', { defaultValue: 'The atlas' })}</h1>
-        <p className="at-lede">
-          {t('atlas.index-lede', {
-            defaultValue:
-              'Each plate describes what is recorded in a region, what decoding work there targets, what published studies show, and the caveats a careful reader should carry. It is an engineer’s atlas: signals and models, not anatomy lessons or medical claims.',
-          })}
-        </p>
-      </header>
+    <div className="at" data-view={view} data-mode={asked ?? 'auto'}>
+      <TitleBand
+        size="sm"
+        className="at-head"
+        eyebrow={t('atlas.eyebrow', { defaultValue: 'Eight soundings on two projections · orientation only' })}
+        title={<span className="at-h1">{t('atlas.index-title', { defaultValue: 'The atlas' })}</span>}
+        lede={t('atlas.index-lede', {
+          defaultValue:
+            'Each plate describes what is recorded in a region, what decoding work there targets, what published studies show, and the caveats a careful reader should carry. It is an engineer’s atlas: signals and models, not anatomy lessons or medical claims.',
+        })}
+      >
+        <div className="at-toggle" role="group" aria-label={t('atlas.view-label', { defaultValue: 'View' })}>
+          <button type="button" className="at-toggle-btn" aria-pressed={effective === 'chart'} onClick={() => choose('chart')}>
+            {t('atlas.view-chart', { defaultValue: 'Chart' })}
+          </button>
+          <button type="button" className="at-toggle-btn" aria-pressed={effective === 'list'} onClick={() => choose('list')}>
+            {t('atlas.view-list', { defaultValue: 'List' })}
+          </button>
+        </div>
+      </TitleBand>
 
       <div className="at-sheet">
-        <div className="at-chart">
+        <div className="at-chart"><span className="at-ring" aria-hidden="true" />
           <div className="at-tabs" role="group" aria-label={t('atlas.views', { defaultValue: 'Projection' })}>
             {VIEWS.map((v) => (
               <button key={v} type="button" className="at-tab" aria-pressed={view === v} onClick={() => setView(v)}>
@@ -188,7 +204,7 @@ export function AtlasPage() {
                   <span className="at-entry-name">{r.name}</span>
                   <span className="at-entry-theme">
                     {r.theme}
-                    {REGION_MARKS[r.id].deep ? ` · ${deepWord}` : ''} · {roman(i + 1)}
+                    {REGION_MARKS[r.id].deep ? ` · ${deepWord}` : ''} · {plateNumeral(i + 1, lang)}
                   </span>
                 </DlLink>
               </li>

@@ -1,23 +1,13 @@
 /**
- * The charter: a declaration read aloud, one article per breath. Nine commitments in an oxblood broadside, each band a
- * huge numeral on the inline start and the sentence on the other side. The numerals are outlined and fill as their band
- * reaches the middle of the screen; server HTML (and reduced motion) has them filled already.
+ * The charter: an illuminated leaf. Nine commitments on a vellum column bordered in a found gilt vine and rosettes, each
+ * band a large numeral on its own lapis field and the sentence beside it. The numerals are drawn in flat gilt outline;
+ * a foil-filled copy is wiped over each as its band reaches the middle of the screen. Server HTML (and reduced motion)
+ * has them filled already.
  */
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-
-const ROMAN: readonly [number, string][] = [
-  [9, 'IX'],
-  [8, 'VIII'],
-  [7, 'VII'],
-  [6, 'VI'],
-  [5, 'V'],
-  [4, 'IV'],
-  [3, 'III'],
-  [2, 'II'],
-  [1, 'I'],
-];
-const roman = (n: number) => ROMAN.find(([v]) => v === n)?.[1] ?? String(n);
+import { plateNumeral } from '../palette';
+import { Ornament, TitleBand } from '../pieces';
 
 /** Arms the fill once, in the browser, unless the reader asked for less motion; returns the index of the band at the centre. */
 function useCentreBand(root: React.RefObject<HTMLElement | null>) {
@@ -50,7 +40,8 @@ function useCentreBand(root: React.RefObject<HTMLElement | null>) {
 }
 
 export function CharterPage() {
-  const { t } = useTranslation('c-deeplink');
+  const { t, i18n } = useTranslation('c-deeplink');
+  const lang = i18n.language;
   const root = useRef<HTMLDivElement>(null);
   const { filled, current } = useCentreBand(root);
   const articles = [
@@ -73,12 +64,17 @@ export function CharterPage() {
         ))}
       </ol>
 
-      <section className="ch-band ch-open" data-band="0" aria-labelledby="ch-title">
-        <h1 id="ch-title" className="ch-num ch-title" data-fill="true">
-          {t('charter.title', { defaultValue: 'Charter' })}
-        </h1>
+      <TitleBand size="lg" align="center" className="ch-cartouche" id="ch-title" title={t('charter.title', { defaultValue: 'Charter' })} />
+
+      <div className="ch-leaf" data-dl-leaf="vellum">
+        <Ornament kind="vine" className="ch-vine" />
+        <Ornament kind="vine" className="ch-vine ch-vine-end" />
+        <Ornament kind="rosette" className="ch-rosette" />
+        <Ornament kind="rosette" className="ch-rosette ch-rosette-end" />
+
+      <section className="ch-band ch-open" data-band="0" aria-label={t('charter.what-title', { defaultValue: 'What this is' })}>
         <div className="ch-text">
-          <p className="ch-label">{t('charter.what-title', { defaultValue: 'What this is' })}</p>
+          <h2 className="ch-label dl-sc">{t('charter.what-title', { defaultValue: 'What this is' })}</h2>
           <p className="ch-prose">
             {t('charter.what', {
               defaultValue:
@@ -98,7 +94,8 @@ export function CharterPage() {
         {articles.map((a, i) => (
           <li key={i} className="ch-band" data-band={i + 1}>
             <span className="ch-num" data-fill={filled.has(i + 1) ? 'true' : undefined} aria-hidden="true">
-              {roman(i + 1)}
+              <span className="ch-num-o">{plateNumeral(i + 1, lang)}</span>
+              <span className="ch-num-f dl-foil-text">{plateNumeral(i + 1, lang)}</span>
             </span>
             <p className="ch-article">{a}</p>
           </li>
@@ -119,16 +116,17 @@ export function CharterPage() {
       </section>
 
       <section className="ch-band ch-colophon" aria-labelledby="ch-colophon-title">
-        <h2 id="ch-colophon-title" className="ch-label ch-colophon-label">
+        <h2 id="ch-colophon-title" className="ch-label dl-sc ch-colophon-label">
           {t('charter.colophon-title', { defaultValue: 'How it is made' })}
         </h2>
         <p className="ch-mono">
-          {t('charter.colophon-set', {
+          {t('charter.colophon-set-lapis', {
             defaultValue:
-              'Set in Bellefair, drawn after inscriptional capitals, with EB Garamond for text and JetBrains Mono for numbers. Each page of RMH Deeplink has its own palette and its own display face; this one is oxblood and ivory. Every figure on the site is computed in your browser from the formula it illustrates; the numerals here are only type.',
+              'Set in IM Fell English and IM Fell French Canon, cut from the types of John Fell, with a Garamond for text and JetBrains Mono for figures. The ground is lapis, hatched, the gilt is a photograph of gold leaf and the border is cut from a real book of hours. Every figure on the site is computed in your browser from the formula it illustrates; the numerals here are only type.',
           })}
         </p>
       </section>
+      </div>
     </div>
   );
 }

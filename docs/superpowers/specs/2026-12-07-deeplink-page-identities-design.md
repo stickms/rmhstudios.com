@@ -795,3 +795,8 @@ galleries in `docs/design-sources.md`. Ideas and measurements only; no code or a
 - Performance (Chromium, 1280 by 800, dev server): median frame 17 ms on all four pages. Long tasks of 1 to 3.5 s on
   `/deeplink/methods` were traced to the dev server compiling idle-preloaded route modules (they occur with the page
   content hidden and with no scrolling, and not on ethics); a production build does not do this.
+
+## Site scheme
+
+The lapis scheme that supersedes section 1 of this design (palette, display face, ground and material) is in
+[2026-12-07-deeplink-site-scheme.md](2026-12-07-deeplink-site-scheme.md). Page concepts here still stand.

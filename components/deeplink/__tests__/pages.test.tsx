@@ -13,6 +13,7 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (_k: string, o?: Record<string, unknown> & { defaultValue?: string }) =>
       (o?.defaultValue ?? _k).replace(/\{\{(\w+)\}\}/g, (_, k: string) => String(o?.[k] ?? '')),
+    i18n: { language: 'en' },
   }),
 }));
 vi.mock('@tanstack/react-router', () => ({
@@ -24,6 +25,8 @@ vi.mock('@tanstack/react-router', () => ({
     ),
   useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { pathname: '/deeplink' }, matches: [{ routeId: leafRoute.id }] }),
   useRouter: () => ({ invalidate: vi.fn() }),
+  useSearch: () => ({}),
+  useNavigate: () => vi.fn(),
   Outlet: () => null,
 }));
 

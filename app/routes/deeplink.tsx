@@ -2,13 +2,14 @@ import { Outlet, createFileRoute } from '@tanstack/react-router';
 import DeeplinkLayout from '@/components/deeplink/Layout';
 import { DeeplinkErrorPage, DeeplinkNotFoundPage } from '@/components/deeplink/StatusPage';
 import deeplinkCss from '@/components/deeplink/deeplink.css?url';
-// EB Garamond (text and wordmark) and JetBrains Mono (data) are self-hosted (app/fonts/deeplink.css); the Latin text
-// file is preloaded. Every page's own display face and sheet are linked from its own route. See lib/fonts/self-hosted.ts.
+// Deeplink Garamond (text and small capitals), IM Fell English (titles and the wordmark) and JetBrains Mono (figures) are
+// self-hosted (app/fonts/deeplink.css); the Latin text and title files are preloaded. Every page's own display face and sheet are linked from its own route. See lib/fonts/self-hosted.ts.
 import fontsCss from '@/app/fonts/deeplink.css?url';
-import garamondLatin from '@/app/fonts/vendor/@fontsource-variable/eb-garamond/files/eb-garamond-latin-wght-normal.woff2?url';
+import garamondLatin from '@/app/fonts/vendor/upstream/deeplink-garamond/files/deeplink-garamond-latin-wght-normal.woff2?url';
+import fellLatin from '@/app/fonts/vendor/@fontsource/im-fell-english/files/im-fell-english-latin-400-normal.woff2?url';
 import { preloadFont } from '@/lib/fonts/self-hosted';
 
-// RMH Deeplink is its own site: each page is a different room with its own palette (`data-dl-page`, written by the
+// RMH Deeplink is its own site: lapis, gilt and vellum on every page (`data-dl-page` and `data-dl-scheme`, written by the
 // layout), whatever the site's Day and Night editions say. It writes no `theme-color`. The layout carries only the
 // foundation sheet and the chrome; a page's sheet and faces come with the page.
 export const Route = createFileRoute('/deeplink')({
@@ -18,6 +19,7 @@ export const Route = createFileRoute('/deeplink')({
     links: [
       { rel: 'stylesheet', href: fontsCss },
       preloadFont(garamondLatin),
+      preloadFont(fellLatin),
       { rel: 'stylesheet', href: deeplinkCss },
       { rel: 'icon', type: 'image/svg+xml', href: '/brand/deeplink-favicon.svg' },
     ],

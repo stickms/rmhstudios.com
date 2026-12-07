@@ -77,12 +77,17 @@ function Scatter({ cut, label }: { cut?: boolean; label: string }) {
 export function DeeplinkErrorPage({ error, reset }: { error: unknown; reset?: () => void }) {
   const { t } = useTranslation('c-deeplink');
   const router = useRouter();
+  const retryBtn = useRef<HTMLButtonElement>(null);
   const resetRef = useRef(reset);
   resetRef.current = reset;
 
   const retry = useCallback(() => {
     void orFallback(() => router.invalidate(), undefined, { source: 'deeplink:retry' }).then(() => resetRef.current?.());
   }, [router]);
+
+  useEffect(() => {
+    retryBtn.current?.focus();
+  }, []);
 
   useEffect(() => {
     reportClientError(error, { source: 'route-error' });
@@ -96,11 +101,11 @@ export function DeeplinkErrorPage({ error, reset }: { error: unknown; reset?: ()
         <p className="dl-status-line">
           {t('status.error.line-plot', { defaultValue: 'One whisker is cut: something went wrong on our side. Try again, or go back to the front page.' })}
         </p>
-        <button type="button" className="dl-status-retry" onClick={retry}>
+        <button ref={retryBtn} type="button" className="dl-btn dl-btn-gilt dl-status-retry" onClick={retry}>
           {t('status.error.retry', { defaultValue: 'Try again' })}
         </button>
         <div className="dl-status-links">
-          <DlLink to="/deeplink">{t('status.home', { defaultValue: 'Front page' })}</DlLink>
+          <DlLink to="/deeplink" className="dl-btn">{t('status.home', { defaultValue: 'Front page' })}</DlLink>
         </div>
       </div>
       <Scatter cut label={t('status.error.plot-alt', { defaultValue: 'A scatter plot of forty observations with error bars; one error bar is cut short.' })} />
@@ -118,9 +123,9 @@ export function DeeplinkNotFoundPage() {
           {t('status.not-found.line-plot', { defaultValue: 'The point is missing from the plot. The page may have moved when the site was rebuilt; the index lists every page.' })}
         </p>
         <div className="dl-status-links">
-          <DlLink to="/deeplink">{t('status.home', { defaultValue: 'Front page' })}</DlLink>
-          <DlLink to="/deeplink/atlas">{t('nav.atlas', { defaultValue: 'Atlas' })}</DlLink>
-          <DlLink to="/deeplink/capabilities">{t('nav.capabilities', { defaultValue: 'Capabilities' })}</DlLink>
+          <DlLink to="/deeplink" className="dl-btn">{t('status.home', { defaultValue: 'Front page' })}</DlLink>
+          <DlLink to="/deeplink/atlas" className="dl-btn">{t('nav.atlas', { defaultValue: 'Atlas' })}</DlLink>
+          <DlLink to="/deeplink/capabilities" className="dl-btn">{t('nav.capabilities', { defaultValue: 'Capabilities' })}</DlLink>
         </div>
       </div>
       <Scatter label={t('status.not-found.plot-alt', { defaultValue: 'A scatter plot of forty observations with error bars; one observation is absent, drawn as a dashed circle.' })} />

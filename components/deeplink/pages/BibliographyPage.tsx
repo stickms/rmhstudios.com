@@ -1,9 +1,10 @@
 /**
- * The annotated bibliography: a journal reference list with its citations counted and its years drawn. Every work the
+ * The annotated bibliography: a library's shelf list printed on the lapis, its title band a marbled endpaper with the
+ * years drawn in it. Every work the
  * site cites, grouped by topic, each with an anchor (`#<id>`) that inline
  * citations link to. Bibliographic data is not translated; the topic notes and annotations are.
  */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { citedOn, decades, filterWorks, yearCounts, yearSpan } from '../data/bibliography';
@@ -13,6 +14,7 @@ import { CITATIONS } from '../data/citations';
 import type { Citation, CitationId, Topic } from '../data/citations';
 import { useRegionList } from '../data/regions';
 import { DlLink } from '../shared';
+import { TitleBand } from '../pieces';
 import type { DlTo } from '../shared';
 
 const TOPICS: readonly Topic[] = ['foundations', 'acquisition', 'decoding', 'closed-loop', 'evaluation', 'regions', 'ethics'];
@@ -100,6 +102,16 @@ export function BibliographyPage() {
   const [topic, setTopic] = useState<Topic | null>(null);
   const [range, setRange] = useState<YearRange | null>(null);
   const [query, setQuery] = useState('');
+  const [filterOpen, setFilterOpen] = useState(false);
+  // On a phone the strip is a picture (the decade chips are the controls), so its bars are not 74 tiny buttons.
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 899px)');
+    const on = () => setNarrow(mq.matches);
+    on();
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
 
   const shown = useMemo(() => filterWorks(CITATION_LIST, { topic, range, query }, (id) => notes[id as CitationId]), [topic, range, query, notes]);
   const total = useMemo(() => yearCounts(CITATION_LIST, SPAN), []);
@@ -133,23 +145,30 @@ export function BibliographyPage() {
 
   return (
     <div className="bb" role="presentation" onKeyDown={onKey}>
-      <header className="bb-title">
-        <p className="bb-eyebrow">{t('bib.eyebrow', { defaultValue: 'References' })}</p>
-        <h1 className="bb-h1">{t('bib.title', { defaultValue: 'Annotated bibliography' })}</h1>
-        <p className="bb-lede">
-          {t('bib.lede', {
+      <div className="bb-marble">
+        <TitleBand
+          size="md"
+          className="bb-title"
+          eyebrow={t('bib.eyebrow', { defaultValue: 'References' })}
+          title={<span className="bb-h1">{t('bib.title', { defaultValue: 'Annotated bibliography' })}</span>}
+          lede={t('bib.lede', {
             defaultValue:
               'Every work this site cites is real and published. RMH Deeplink is not. Check any claim here against the original before relying on it; where we were not sure of a volume or page number we left it out.',
           })}
-        </p>
-      </header>
-
-      <section className="bb-instrument" aria-label={t('bib.filters', { defaultValue: 'Filter the references' })}>
+        />
         <div className="bb-strip" role="group" onKeyDown={onStrip} aria-label={t('bib.strip', { defaultValue: 'Works per year, {{from}} to {{to}}; arrow keys move along the years, time runs left to right', from: SPAN[0], to: SPAN[1] })}>
           <div className="bb-bars">
             {total.map((y, i) => {
               const sel = inRange(y.year);
               const own = ofTopic[i]!.n;
+              if (narrow) {
+                return (
+                  <span key={y.year} className="bb-year" data-selected={sel ? 'true' : undefined} aria-hidden="true">
+                    <span className="bb-bar bb-bar-all" style={{ blockSize: `${(y.n / peak) * 100}%` }} />
+                    {topic ? <span className="bb-bar bb-bar-topic" style={{ blockSize: `${(own / peak) * 100}%` }} /> : null}
+                  </span>
+                );
+              }
               return (
                 <button
                   key={y.year}
@@ -177,8 +196,13 @@ export function BibliographyPage() {
             ))}
           </div>
         </div>
+      </div>
 
-        <div className="bb-controls">
+      <section className="bb-instrument" aria-label={t('bib.filters', { defaultValue: 'Filter the references' })}>
+        <button type="button" className="dl-btn bb-filter-toggle" aria-expanded={filterOpen} aria-controls="bb-controls" onClick={() => setFilterOpen((o) => !o)}>
+          {t('bib.filter', { defaultValue: 'Filter' })}
+        </button>
+        <div className="bb-controls" id="bb-controls" data-open={filterOpen ? 'true' : undefined}>
           <div className="bb-decades" role="group" aria-label={t('bib.decades', { defaultValue: 'Decade' })}>
             {DECADES.map((d) => {
               const lo = Math.max(d, SPAN[0]);
@@ -202,7 +226,7 @@ export function BibliographyPage() {
             ))}
           </div>
           <label className="bb-search">
-            <span className="bb-search-label">{t('bib.search', { defaultValue: 'Search authors, titles, venues' })}</span>
+            <span className="bb-search-label dl-sc">{t('bib.search', { defaultValue: 'Search authors, titles, venues' })}</span>
             <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} autoComplete="off" spellCheck={false} />
           </label>
         </div>
@@ -227,13 +251,14 @@ export function BibliographyPage() {
         </p>
       </section>
 
-      {TOPICS.map((tp) => {
+      {TOPICS.map((tp, ti) => {
         const entries = shown.filter((c) => c.topic === tp);
         if (entries.length === 0) return null;
         return (
           <section key={tp} className="bb-topic" aria-labelledby={`bb-topic-${tp}`}>
+            {ti > 0 && ti % 2 === 0 ? <div className="dl-rule" data-dl-ornament="rule" aria-hidden="true" /> : null}
             <header className="bb-topic-head">
-              <h2 id={`bb-topic-${tp}`} className="bb-topic-title">
+              <h2 id={`bb-topic-${tp}`} className="bb-topic-title dl-sc">
                 {topics[tp].title}
               </h2>
               <p className="bb-topic-note">{topics[tp].note}</p>
@@ -244,8 +269,9 @@ export function BibliographyPage() {
                 const annotation = notes[c.id as CitationId];
                 return (
                   <li key={c.id} id={c.id} className="bb-row">
-                    <p className="bb-ref">
-                      <span className="bb-authors">{c.authors}</span> <span className="bb-year-n">({c.year})</span>. <cite className="bb-work">{c.title}</cite>.{' '}
+                    <p className="bb-ref" data-topic={tp}>
+                      <span className="bb-tag dl-sc">{topics[tp].title}</span>
+                      <span className="bb-authors">{c.authors}</span> · <span className="bb-year-n">{c.year}</span> · <cite className="bb-work">{c.title}</cite>.{' '}
                       <span className="bb-venue">{c.venue}</span>
                       {'where' in c && c.where ? <span className="bb-where"> {c.where}</span> : null}.
                     </p>

@@ -28,11 +28,11 @@ export const CAP_PALETTE: Readonly<Record<CapabilityId, CapPalette>> = {
 /** The plate's accent, text on the dark ground (mixed 8% toward the accent in the sheet). */
 export const REGION_ACCENT: Readonly<Record<RegionId, string>> = {
   prefrontal: '#ff9d7a',
-  motor: '#ffd166',
-  somatosensory: '#8fe3b0',
-  visual: '#7fc8ff',
-  temporal: '#c9a6ff',
-  hippocampus: '#ff8fb8',
-  thalamus: '#6fe0d6',
+  motor: '#ffb35c',
+  somatosensory: '#6fd3c8',
+  visual: '#9cc0ff',
+  temporal: '#d0a8ff',
+  hippocampus: '#ff9fc0',
+  thalamus: '#8fdc8a',
   cerebellum: '#f2e27a',
 };

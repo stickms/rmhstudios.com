@@ -1,30 +1,33 @@
-/* /deeplink/atlas — an Admiralty chart of the brain, sea-glass paper, magenta soundings. Cardo for the lettering.
-   Ratios on #dfe9e4: ink #16313f 10.95:1, muted #41596a 5.91:1, chart magenta #a3154f 6.09:1; pin numerals #ffffff on
-   #a3154f 7.56:1. The engraving is printed as a mask in the ink colour; the graticule and the outlines are decor. */
+/* /deeplink/atlas: a planisphere. The deepest lapis (deeplink.css, data-dl-ground='deep'), the two engraved brain
+   plates in gilt line through a mask, inside the graduated limb of a real star chart (Cellarius, 1660, public domain),
+   eight azurite stars. Ratios: gilt #d9b65c on lapis-0 #050b24 10.0; azurite #9cc0ff on lapis-0 10.56; lapis-0 numeral on
+   azurite 10.56; text-soft #c9bf9f on lapis-0 10.4. The ring is decoration at 35% and is never under text.
+   Cost: three mask-image pictures, painted once; the pins' draw-in is transform and opacity only. */
 
-.dl-root[data-dl-page='atlas'] {
-  --pg-bg: #dfe9e4;
-  --pg-ink: #16313f;
-  --pg-mute: #41596a;
-  --pg-accent: #a3154f;
-  --pg-rule: #a3154f;
-  --pg-display: 'Cardo', 'EB Garamond', Georgia, serif;
-  --at-water: #9db4ac;
-}
+.dl-root[data-dl-page='atlas'] { --at-star: #9cc0ff; --pg-accent: #9cc0ff; }
 
-.at { padding-block-end: clamp(48px, 8vw, 112px); font-family: var(--pg-display); }
-.at-head, .at-sheet, .at-notes { max-inline-size: 1500px; margin-inline: auto; padding-inline: var(--dl-pad); }
+.at { padding-block-end: clamp(48px, 8vw, 112px); }
+.at-head { padding-block-start: clamp(20px, 3vw, 40px); }
+.dl-root .at-head .at-h1 { text-transform: uppercase; letter-spacing: 0.12em; }
+.dl-root:lang(ar) .at-head .at-h1 { text-transform: none; letter-spacing: 0; }
+.at-sheet, .at-notes, .at-head { max-inline-size: 1500px; margin-inline: auto; }
+.at-sheet, .at-notes { padding-inline: var(--dl-pad); }
 
-.at-head { display: grid; gap: 12px; padding-block: clamp(28px, 5vw, 64px) clamp(18px, 3vw, 32px); }
-.at-eyebrow { font-family: var(--dl-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--pg-mute); }
-.at-h1 { font-weight: 700; font-size: clamp(44px, 9vw, 120px); line-height: 0.95; letter-spacing: 0.1em; text-transform: uppercase; margin-inline-end: -0.1em; text-wrap: balance; }
-.at-lede { font-style: italic; font-size: clamp(19px, 1.9vw, 24px); line-height: 1.4; max-inline-size: 38em; text-wrap: pretty; }
+.at-toggle { display: inline-flex; margin-block-start: 8px; justify-self: start; }
+.dl-root .at-toggle-btn { min-block-size: 44px; min-inline-size: 84px; padding-inline: 18px; cursor: pointer; font-family: var(--dl-serif); font-size: 17px; font-variant-caps: all-small-caps; font-feature-settings: 'smcp', 'c2sc'; letter-spacing: 0.08em; background: transparent; color: var(--dl-gilt-hi); border: 1px solid var(--dl-gilt); }
+.dl-root:lang(ar) .at-toggle-btn { font-variant-caps: normal; letter-spacing: 0; }
+.dl-root .at-toggle-btn + .at-toggle-btn { border-inline-start-width: 0; }
+.dl-root .at-toggle-btn[aria-pressed='true'] { background: var(--dl-gilt); color: var(--dl-lapis-0); }
+.dl-root .at-toggle-btn[aria-pressed='true']::before { content: '\2713\00a0'; }
+[data-dl-page='atlas'][data-mode='list'] .at-chart { display: none; }
+@media (max-width: 599px) { [data-dl-page='atlas'] .at[data-mode='auto'] .at-chart { display: none; } }
 
-/* The sheet: a neatline round the chart, the legend column beside it. */
+/* The sheet: the chart, the legend column beside it. */
 .at-sheet { display: grid; gap: clamp(20px, 3vw, 40px); }
 @media (min-width: 1000px) { .at-sheet { grid-template-columns: minmax(0, 9fr) minmax(0, 3fr); align-items: start; } }
-.at-chart { position: relative; border: 2px solid var(--pg-ink); padding: 10px; }
-.at-chart::before { content: ''; position: absolute; inset: 4px; border: 1px solid var(--pg-ink); pointer-events: none; }
+.at-chart { position: relative; isolation: isolate; border: 1px solid var(--dl-gilt-lo); padding: 10px; min-inline-size: 0; }
+.at-ring { position: absolute; z-index: -1; inset-block: 0; inset-inline-start: 50%; translate: -50% 0; aspect-ratio: 1; block-size: 100%; max-inline-size: 100%; background: var(--dl-gilt); opacity: 0.35; mask: url('/deeplink/chart-braheum-1400.webp') center / contain no-repeat; -webkit-mask: url('/deeplink/chart-braheum-1400.webp') center / contain no-repeat; }
+.dl-root:dir(rtl) .at-ring { translate: 50% 0; }
 .at-projs { position: relative; display: grid; gap: 10px 4%; padding: clamp(10px, 2vw, 28px); }
 @media (min-width: 800px) {
   .at-projs { grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: start; }
@@ -32,83 +35,82 @@
   .at-proj[data-view='medial'] { grid-column: 1 / span 6; }
   .at-aside { grid-column: 8 / -1; }
 }
-.at-proj { position: relative; margin: 0; display: grid; gap: 8px; }
+.at-proj { position: relative; margin: 0; display: grid; gap: 8px; min-inline-size: 0; }
 .at-frame { position: relative; aspect-ratio: var(--w) / var(--h); }
 .at-frame > svg:not(.at-scale), .at-ink { position: absolute; inset-inline: 0; inset-block-start: 0; inline-size: 100%; }
-.at-grid { block-size: 100%; }
-.at-grid line { stroke: var(--at-water); stroke-width: 0.8; }
-.at-ink { background: var(--pg-ink); mask-repeat: no-repeat; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; -webkit-mask-size: 100% 100%; opacity: 0.92; }
+.at-ink { background: var(--dl-gilt); mask-repeat: no-repeat; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; -webkit-mask-size: 100% 100%; opacity: 0.92; }
 .at-marks { block-size: 100%; overflow: visible; }
-.at-outline { fill: color-mix(in srgb, var(--pg-accent) 0%, transparent); stroke: var(--pg-accent); stroke-width: 1.4; stroke-opacity: 0.35; transition: fill 160ms ease, stroke-opacity 160ms ease; }
+.at-outline { fill: transparent; stroke: var(--at-star); stroke-width: 1.4; stroke-opacity: 0.4; transition: fill 160ms ease, stroke-opacity 160ms ease; }
 .at-outline[data-deep] { stroke-dasharray: 5 4; }
-.at-outline[data-on] { fill: color-mix(in srgb, var(--pg-accent) 16%, transparent); stroke-opacity: 1; stroke-width: 2.4; }
-.at-cap { font-style: italic; font-size: 15px; color: var(--pg-mute); }
-.at-aside { display: grid; gap: 10px; align-content: end; align-self: end; border: 1px solid var(--pg-ink); padding: 14px 16px; }
-.at-key-h { font-family: var(--dl-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--pg-mute); }
+.at-outline[data-on] { fill: rgb(156 192 255 / 0.16); stroke-opacity: 1; stroke-width: 2.4; }
+.at-cap { font-style: italic; font-size: 16px; color: var(--dl-text-soft); }
+.at-aside { display: grid; gap: 10px; align-content: end; align-self: end; border: 1px solid var(--dl-gilt-lo); padding: 14px 16px; background: rgb(5 11 36 / 0.7); }
+.at-key-h { font-size: 15px; font-weight: 500; font-variant-caps: all-small-caps; font-feature-settings: 'smcp', 'c2sc'; letter-spacing: 0.1em; color: var(--dl-gilt); }
 .at-key { display: grid; gap: 8px; }
-.at-key li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; align-items: center; font-style: italic; font-size: 16px; line-height: 1.25; }
-.at-key-disc { box-shadow: none; justify-self: center; }
+.at-key li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; align-items: center; font-style: italic; font-size: 16px; line-height: 1.25; color: var(--dl-text); }
+.at-key-disc { justify-self: center; }
 .at-key .at-outline { stroke-opacity: 1; stroke-width: 1.6; }
-.at-grid-note { font-family: var(--dl-mono); font-size: 11px; color: var(--pg-mute); max-inline-size: 30ch; }
+.at-grid-note { font-style: italic; font-size: 15px; color: var(--dl-text-soft); max-inline-size: 30ch; }
 .at-scale { position: absolute; inset-inline-start: 0; inset-block-end: -6px; inline-size: 150px; block-size: auto; overflow: visible; }
-.at-scale path { stroke: var(--pg-ink); stroke-width: 1.4; fill: none; }
-.at-scale text { font-family: var(--dl-mono); font-size: 10px; fill: var(--pg-ink); }
+.at-scale path { stroke: var(--dl-gilt); stroke-width: 1.4; fill: none; }
+.at-scale text { font-family: var(--dl-serif); font-size: 11px; fill: var(--dl-text-soft); }
 
-/* A sounding: a numbered disc, the place name in italics beside it. The disc is 44px to touch, 26px to see. */
+/* A star: eight points, 24px to see, 44px to touch. The numeral is lapis-0 on azurite. */
 .at-sounding { position: absolute; translate: -50% -50%; display: grid; place-items: center; inline-size: 44px; block-size: 44px; z-index: 2; transition: opacity 160ms; }
-.at-sounding[data-dim] { opacity: 0.45; }
-.at-pin { display: grid; place-items: center; inline-size: 44px; block-size: 44px; text-decoration: none; color: inherit; border-radius: 50%; corner-shape: round; }
-.at-disc { display: grid; place-items: center; inline-size: 26px; block-size: 26px; border-radius: 50%; corner-shape: round; background: var(--pg-accent); color: #fff; font: 700 14px/1 var(--pg-display); font-variant-numeric: lining-nums; box-shadow: 0 0 0 2px var(--pg-bg); transition: scale 160ms ease; }
-.at-sounding[data-on] .at-disc, .at-pin:hover .at-disc { scale: 1.2; }
-.at-pin:focus-visible { outline: 2px solid var(--pg-ink); outline-offset: 0; }
-/* A chart's place name sits in a small paper cartouche so it never reads into the engraving's own lettering. */
-.at-name { position: absolute; white-space: nowrap; font-style: italic; font-size: clamp(14px, 1.5vw, 19px); line-height: 1; padding: 3px 6px 4px; color: var(--pg-ink); background: color-mix(in oklab, var(--pg-bg) 92%, transparent); box-shadow: 0 0 0 1px color-mix(in oklab, var(--pg-ink) 22%, transparent); pointer-events: none; }
-.at-deep { font-style: normal; font-family: var(--dl-mono); font-size: 0.62em; letter-spacing: 0.04em; text-transform: uppercase; }
+.at-sounding[data-dim] { opacity: 0.6; }
+.at-pin { display: grid; place-items: center; inline-size: 44px; block-size: 44px; text-decoration: none; color: inherit; }
+.at-disc, .at-n { display: grid; place-items: center; inline-size: 28px; block-size: 28px; background: var(--at-star); color: var(--dl-lapis-0); font: 700 14px/1 var(--dl-serif); font-variant-numeric: lining-nums; clip-path: polygon(50% 0, 62% 24%, 85% 15%, 76% 38%, 100% 50%, 76% 62%, 85% 85%, 62% 76%, 50% 100%, 38% 76%, 15% 85%, 24% 62%, 0 50%, 24% 38%, 15% 15%, 38% 24%); transition: scale 160ms ease, background-color 160ms ease; }
+.at-sounding[data-on] .at-disc, .at-pin:hover .at-disc { scale: 1.2; background: var(--dl-gilt-hi); }
+.at-pin:focus-visible { outline: 2px solid var(--dl-gilt-hi); outline-offset: -4px; }
+.at-name { position: absolute; white-space: nowrap; font-family: var(--dl-fell); font-size: clamp(15px, 1.5vw, 19px); line-height: 1; padding: 3px 6px 4px; color: var(--dl-text); background: rgb(5 11 36 / 0.82); box-shadow: 0 0 0 1px rgb(217 182 92 / 0.4); pointer-events: none; }
+.dl-root:lang(ar) .at-name { font-family: var(--dl-serif); }
+.at-deep { font-style: normal; font-family: var(--dl-serif); font-size: 0.8em; font-variant-caps: all-small-caps; letter-spacing: 0.06em; color: var(--at-star); }
 .at-sounding[data-side='end'] .at-name { inset-inline-start: calc(50% + 17px); inset-block-start: 50%; translate: 0 -50%; }
 .at-sounding[data-side='start'] .at-name { inset-inline-end: calc(50% + 17px); inset-block-start: 50%; translate: 0 -50%; }
 .at-sounding[data-side='above'] .at-name { inset-block-end: calc(50% + 17px); inset-inline-start: 50%; translate: -50% 0; }
 .at-sounding[data-side='below'] .at-name { inset-block-start: calc(50% + 17px); inset-inline-start: 50%; translate: -50% 0; }
 [dir='rtl'] .at-sounding[data-side='above'] .at-name, [dir='rtl'] .at-sounding[data-side='below'] .at-name { translate: 50% 0; }
 
-/* Draw-in: the graticule over 700ms, the soundings dropped in order 40ms apart. */
 @media (prefers-reduced-motion: no-preference) {
-  .at-grid line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: at-grid 700ms var(--dl-ease-draw) var(--d, 0ms) forwards; }
   .at-sounding { animation: at-drop 360ms var(--dl-ease-draw) calc(var(--i) * 40ms + 200ms) both; }
 }
-@keyframes at-grid { to { stroke-dashoffset: 0; } }
 @keyframes at-drop { from { opacity: 0; translate: -50% -140%; } }
 
-/* The 390px chart: one projection at a time. */
+/* At 390 the chart shows one projection at a time, as a two-button group. */
 .at-tabs { display: none; }
 @media (max-width: 799px) {
-  /* The discs carry the numbers; the names are in the list below. Labels at this width collide with each other. */
   .at-name { display: none; }
   .at-tabs { display: flex; position: relative; z-index: 3; padding: 8px 10px 0; gap: 8px; }
-  .at-tab { min-block-size: 44px; padding-inline: 18px; font: 700 14px/1 var(--dl-mono); letter-spacing: 0.08em; text-transform: uppercase; background: transparent; color: var(--pg-ink); border: 1px solid var(--pg-ink); cursor: pointer; }
-  .at-tab[aria-pressed='true'] { background: var(--pg-ink); color: var(--pg-bg); }
-  .at-tab[aria-pressed='true']::before { content: '● '; }
+  .at-tab { min-block-size: 44px; padding-inline: 18px; font: 500 17px/1 var(--dl-serif); font-variant-caps: all-small-caps; font-feature-settings: 'smcp', 'c2sc'; letter-spacing: 0.08em; background: transparent; color: var(--dl-gilt-hi); border: 1px solid var(--dl-gilt); cursor: pointer; }
+  .at-tab[aria-pressed='true'] { background: var(--dl-gilt); color: var(--dl-lapis-0); }
+  .at-tab[aria-pressed='true']::before { content: '\25cf\00a0'; }
   .at[data-view='lateral'] .at-proj[data-view='medial'], .at[data-view='medial'] .at-proj[data-view='lateral'] { display: none; }
 }
 
-/* The legend */
-.at-legend { display: grid; gap: 8px; align-content: start; }
-.at-legend-h { font-family: var(--dl-mono); font-size: 12px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--pg-mute); padding-block-end: 4px; border-block-end: 2px solid var(--pg-ink); }
+/* The legend, which is also the list view */
+.at-legend { display: grid; gap: 8px; align-content: start; min-inline-size: 0; }
+.at-legend-h { font-size: 17px; font-weight: 500; font-variant-caps: all-small-caps; font-feature-settings: 'smcp', 'c2sc'; letter-spacing: 0.1em; color: var(--dl-gilt); padding-block-end: 4px; border-block-end: 1px solid var(--dl-gilt); }
 .at-legend ol { display: grid; }
-.at-entry { display: grid; grid-template-columns: 34px minmax(0, 1fr); column-gap: 12px; align-items: baseline; padding-block: 10px; min-block-size: 56px; text-decoration: none; border-block-end: 1px solid color-mix(in srgb, var(--pg-ink) 40%, transparent); }
-.at-legend li[data-on] .at-entry, .at-entry:hover { background: color-mix(in srgb, var(--pg-accent) 8%, transparent); }
-.at-n { grid-row: span 2; align-self: start; display: grid; place-items: center; inline-size: 26px; block-size: 26px; border-radius: 50%; corner-shape: round; background: var(--pg-accent); color: #fff; font: 700 14px/1 var(--pg-display); }
-.at-entry-name { font-weight: 700; font-size: 19px; line-height: 1.2; }
-.at-entry-theme { font-style: italic; font-size: 16px; color: var(--pg-mute); }
-.at-entry:hover .at-entry-name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; text-decoration-color: var(--pg-accent); }
+.dl-root .at-entry { display: grid; grid-template-columns: 34px minmax(0, 1fr); column-gap: 12px; align-items: baseline; padding-block: 10px; min-block-size: 56px; text-decoration: none; border-block-end: 1px solid var(--dl-gilt-lo); color: var(--dl-text); }
+.at-legend li[data-on] .at-entry, .at-entry:hover { background: rgb(19 35 94 / 0.6); box-shadow: inset 0 -2px 0 var(--dl-gilt); }
+.at-n { grid-row: span 2; align-self: start; }
+.at-entry-name { font-family: var(--dl-fell); font-size: 20px; line-height: 1.2; color: var(--dl-gilt-hi); }
+.dl-root:lang(ar) .at-entry-name { font-family: var(--dl-serif); }
+.at-entry-theme { font-style: italic; font-size: 16px; color: var(--dl-text-soft); }
+.at-entry:hover .at-entry-name { text-decoration: underline; text-underline-offset: 4px; }
+[data-dl-page='atlas'][data-mode='list'] .at-sheet { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 700px) { [data-dl-page='atlas'][data-mode='list'] .at-legend ol { grid-template-columns: 1fr 1fr; column-gap: 40px; } }
+@media (max-width: 599px) { [data-dl-page='atlas'] .at[data-mode='auto'] .at-legend ol { grid-template-columns: 1fr; } }
 
-/* Remarks, as on a chart's margin */
+/* Remarks */
 .at-notes { padding-block-start: clamp(32px, 5vw, 64px); display: grid; gap: 18px; }
-.at-notes-h { font-family: var(--dl-mono); font-size: 12px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--pg-mute); padding-block-end: 4px; border-block-end: 2px solid var(--pg-ink); }
+.at-notes-h { font-size: 17px; font-weight: 500; font-variant-caps: all-small-caps; font-feature-settings: 'smcp', 'c2sc'; letter-spacing: 0.1em; color: var(--dl-gilt); padding-block-end: 4px; border-block-end: 1px solid var(--dl-gilt); }
 .at-notes ol { display: grid; gap: 22px 40px; counter-reset: rem; }
 @media (min-width: 900px) { .at-notes ol { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .at-notes li { counter-increment: rem; display: grid; gap: 4px; align-content: start; }
-.at-notes li::before { content: counter(rem, upper-roman) '.'; font-weight: 700; color: var(--pg-accent); font-size: 18px; }
-.at-notes h3 { font-weight: 700; font-size: 21px; line-height: 1.2; text-wrap: balance; }
-.at-notes p { font-size: 18px; line-height: 1.5; text-wrap: pretty; max-inline-size: 36em; }
+.at-notes li::before { content: counter(rem, upper-roman) '.'; font-family: var(--dl-fell); color: var(--dl-gilt); font-size: 20px; }
+.at-notes h3 { font-family: var(--dl-fell); font-weight: 400; font-size: 22px; line-height: 1.2; text-wrap: balance; color: var(--dl-gilt-hi); }
+.dl-root:lang(ar) .at-notes h3 { font-family: var(--dl-serif); }
+.at-notes p { font-size: 18px; line-height: 1.5; text-wrap: pretty; max-inline-size: 36em; color: var(--dl-text); }
 .at-onward { display: flex; flex-wrap: wrap; gap: 0 28px; }
-.at-link { display: inline-flex; align-items: center; min-block-size: 44px; font-style: italic; font-size: 18px; text-underline-offset: 5px; text-decoration-color: var(--pg-accent); text-decoration-thickness: 2px; }
+.dl-root .at-link { display: inline-flex; align-items: center; min-block-size: 44px; font-style: italic; font-size: 18px; color: var(--dl-gilt-hi); text-underline-offset: 5px; }

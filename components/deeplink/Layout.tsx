@@ -25,12 +25,18 @@ const PAGE_KEYS: Readonly<Record<string, string>> = {
   '/deeplink/open-problems': 'open',
 };
 
+const LAPIS_PAGES: ReadonlySet<string> = new Set(['index', 'atlas', 'region', 'bib', 'gloss', 'charter', 'status']);
+/** Lapis-0, no bloom: the Atlas sky and the 404. */
+const DEEP_PAGES: ReadonlySet<string> = new Set(['atlas', 'status']);
+
 export default function DeeplinkLayout({ children, status = false }: { children?: ReactNode; status?: boolean }) {
   const { t } = useTranslation('c-deeplink');
   const leaf = useRouterState({ select: (s) => s.matches.at(-1)?.routeId });
   const key = status ? 'status' : (PAGE_KEYS[leaf ?? ''] ?? 'status');
+  // The pages of the first chunk, and the error pages, are on the lapis scheme; the rest bind their own palettes for now.
+  const lapis = LAPIS_PAGES.has(key);
   return (
-    <div className="dl-root" data-dl-page={key}>
+    <div className="dl-root" data-dl-page={key} data-dl-scheme={lapis ? 'lapis' : 'legacy'} data-dl-ground={DEEP_PAGES.has(key) ? 'deep' : undefined}>
       <a className="dl-skip" href="#main">
         {t('skip', { defaultValue: 'Skip to content' })}
       </a>
