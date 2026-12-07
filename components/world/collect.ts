@@ -173,6 +173,7 @@ export function collectPage(doc: Document = document, { seen, maxLength = MAX_LE
     const title = tidy(heading ? textOf(heading) : '', 90) || tidy(text, 90);
     const link = (el.matches('a[href]') ? el : el.querySelector('a[href]')) as HTMLAnchorElement | null;
     const post = postParts(el);
+    const row = el.closest('[data-feed-post]') ?? el.querySelector('[data-feed-post]');
     // A post is text, however short: its face is the author line and the body, never its picture alone.
     const kind = post ? 'text' : kindOf(el, text, !!(avatar || photo));
     seen?.add(el);
@@ -191,8 +192,9 @@ export function collectPage(doc: Document = document, { seen, maxLength = MAX_LE
       words: words(text),
       image: photo,
       ...(avatar ? { avatar } : {}),
-      href: link?.getAttribute('href') ?? undefined,
-      key: (el.closest('[data-feed-post]') ?? el.querySelector('[data-feed-post]'))?.getAttribute('data-feed-post') ?? undefined,
+      // A post row that opens its thread by script names it in `data-post-href`; its first link is only its author's.
+      href: (post && row?.getAttribute('data-post-href')) || link?.getAttribute('href') || undefined,
+      key: row?.getAttribute('data-feed-post') ?? undefined,
       ...(kind === 'heading'
         ? { fontSize: parseFloat(getComputedStyle(el.querySelector('h1, h2, h3, .t-title') ?? el).fontSize) || 32, level: el.matches('h1, .page-heading') ? (1 as const) : (2 as const) }
         : {}),

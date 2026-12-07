@@ -269,6 +269,8 @@ export function RMHarkCard({ item }: RMHarkCardProps) {
       role={openable ? 'link' : undefined}
       // The current post of the feed keys (j / k): a real focus target, in the Tab order when the card opens.
       data-feed-post={item.id}
+      // The row opens its thread by script, with no link to it: the 3D world reads its address from here.
+      data-post-href={openable ? postHref(item.user, actualId) : undefined}
       tabIndex={openable ? 0 : -1}
       className={item.pending ? 'pointer-events-none opacity-60 select-none' : 'cursor-pointer'}
       onClick={item.pending ? undefined : handleCardClick}
