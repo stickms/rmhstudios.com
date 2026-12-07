@@ -638,14 +638,11 @@ func sortedKeys(m map[string]int) []string {
 
 // ── Badges ─────────────────────────────────────────────────────────────────
 //
-// Shields-style SVG badges for READMEs and other sites. These are images
-// embedded on pages this one does not style, so their colours are the
-// conventional badge palette rather than the page's tokens.
-
-var badgeColors = map[string]string{
-	"up": "#2ea44f", "degraded": "#dbab09", "down": "#d73a49",
-	"maintenance": "#0969da", "unknown": "#8b949e",
-}
+// Two-part SVG badges for READMEs and other sites. An <img> cannot load a web
+// font, so the text is Verdana/DejaVu Sans at 11px; the page's identity is the
+// symbol and the two grounds. Nothing relies on a colour change: the left part
+// is paper with ink text, the right part is ink for operational and an outlined
+// paper part for everything else, and the symbol changes shape either way.
 
 // badgeTextWidth approximates the rendered width of 11px Verdana text.
 func badgeTextWidth(s string) int {
@@ -665,31 +662,40 @@ func badgeTextWidth(s string) int {
 	return int(w) + 10
 }
 
-// RenderBadge draws a two-part badge.
+const (
+	badgePaper = "#F4F1E8"
+	badgeInk   = "#13202A"
+)
+
+// RenderBadge draws a two-part badge: the label on paper, then the state's
+// symbol and word.
 func RenderBadge(label, message, state string) string {
-	color := badgeColors[state]
-	if color == "" {
-		color = badgeColors["unknown"]
-	}
-	lw, mw := badgeTextWidth(label), badgeTextWidth(message)
-	total := lw + mw
 	esc := func(s string) string {
 		var b strings.Builder
 		_ = xml.EscapeText(&b, []byte(s))
 		return b.String()
 	}
-	return fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="20" role="img" aria-label="%s: %s">`+
-		`<title>%s: %s</title>`+
-		`<linearGradient id="s" x2="0" y2="100%%"><stop offset="0" stop-color="#bbb" stop-opacity=".1"/><stop offset="1" stop-opacity=".1"/></linearGradient>`+
-		`<clipPath id="r"><rect width="%d" height="20" rx="3" fill="#fff"/></clipPath>`+
-		`<g clip-path="url(#r)"><rect width="%d" height="20" fill="#555"/><rect x="%d" width="%d" height="20" fill="%s"/><rect width="%d" height="20" fill="url(#s)"/></g>`+
-		`<g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="11">`+
-		`<text x="%d" y="15" fill="#010101" fill-opacity=".3">%s</text><text x="%d" y="14">%s</text>`+
-		`<text x="%d" y="15" fill="#010101" fill-opacity=".3">%s</text><text x="%d" y="14">%s</text></g></svg>`,
-		total, esc(label), esc(message), esc(label), esc(message),
-		total, lw, lw, mw, color, total,
-		lw/2, esc(label), lw/2, esc(label),
-		lw+mw/2, esc(message), lw+mw/2, esc(message))
+	st := Status(state)
+	lw, mw := badgeTextWidth(label), badgeTextWidth(message)+14
+	total := lw + mw
+	rightFill, rightText, stroke := badgeInk, badgePaper, ""
+	if st != StatusUp {
+		rightFill, rightText = badgePaper, badgeInk
+		stroke = ` stroke="` + badgeInk + `" stroke-width="2"`
+	}
+	return fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="%[1]d" height="20" role="img" aria-label="%[2]s: %[3]s"><title>%[2]s: %[3]s</title>`+
+		`<rect width="%[1]d" height="20" fill="%[4]s"/>`+
+		`<rect x="%[5]d" width="%[6]d" height="20" fill="%[7]s"%[8]s/>`+
+		`<rect x=".5" y=".5" width="%[9]d" height="19" fill="none" stroke="%[10]s"/>`+
+		`<g font-family="Verdana,DejaVu Sans,sans-serif" font-size="11" text-anchor="middle">`+
+		`<text x="%[11]d" y="14" fill="%[10]s">%[2]s</text>`+
+		`<g transform="translate(%[12]d,4)" color="%[13]s"><svg viewBox="0 0 24 24" width="12" height="12">%[14]s</svg></g>`+
+		`<text x="%[15]d" y="14" fill="%[13]s">%[3]s</text></g></svg>`,
+		total, esc(label), esc(message), badgePaper,
+		lw, mw, rightFill, stroke,
+		total-1, badgeInk,
+		lw/2, lw+5, rightText, symInner(st),
+		lw+14+(mw-14)/2)
 }
 
 func (d *dashboard) handleBadge(w http.ResponseWriter, r *http.Request) {

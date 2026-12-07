@@ -364,7 +364,7 @@ func TestAdminAPI(t *testing.T) {
 func TestPublicEndpoints(t *testing.T) {
 	h := richService(t).Handler()
 	for path, want := range map[string]string{
-		"/":                        "Major outage",
+		"/":                        "Partial outage",
 		"/api/dashboard":           `"indicator"`,
 		"/api/dashboard?compact=1": `"windows"`,
 		"/api/services":            `"services"`,
@@ -388,6 +388,7 @@ func TestPublicEndpoints(t *testing.T) {
 		"/feed.atom":            "<feed",
 		"/maintenance.ics":      "BEGIN:VEVENT",
 		"/history":              "Every incident",
+		"/services/website":     "Uptime by window",
 		"/report":               "met target",
 		"/embed":                "operational",
 		"/embed.js":             "data-rmh-status",
@@ -404,10 +405,17 @@ func TestPublicEndpoints(t *testing.T) {
 			t.Errorf("GET %s: missing %q", path, want)
 		}
 	}
+	for _, path := range []string{"/badge/nope.svg", "/services/nope"} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest("GET", path, nil))
+		if rec.Code != 404 {
+			t.Errorf("GET %s: %d, want 404", path, rec.Code)
+		}
+	}
 	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest("GET", "/badge/nope.svg", nil))
-	if rec.Code != 404 {
-		t.Errorf("unknown badge: %d", rec.Code)
+	h.ServeHTTP(rec, httptest.NewRequest("GET", "/services/nope", nil))
+	if !strings.Contains(rec.Body.String(), "No such service.") {
+		t.Error("the unknown-service page does not say so in the sheet's own words")
 	}
 }
 
