@@ -527,3 +527,47 @@ Deviations from sections 5.5 to 5.8, with reasons:
 2. **The safety scene hides inactive signs with `visibility` rather than cross-fading them**, so only the sign the camera is on is focusable; focus on a sign scrolls its stop into place.
 3. **The old coach-house halls effect, the genie and the agentic build are deleted** (`fx/effects.tsx`, `CoachSilhouette`, `FareEstimator`, `useMewsMotion`, and their CSS); heritage keeps the three halls as the groupings its milestones sit in.
 4. **Fonts load by route**: each page's stylesheet, one preloaded latin face and its own CSS are linked by the `$page` route head for that slug only.
+
+## 13. Chunk 3: the apps, and the chunk-2 review fixes
+
+Awwwards MCP: `search_sites` (tags dashboard, maps, transportation) ran through the scratchpad client; the native MCP connection timed out in this run, so the live-page tools (`audit_url`, `analyze_accessibility`) were run through the same client against the local pages (results in the chunk report). Ideas and measurements only.
+
+References (SR1) and what was taken:
+
+- [AP Transit NYC subway map](https://aptransit.co/) (Honorable Mention, maps): a dark, desaturated base with saturated route lines. Taken for the ride app's night map: the OpenStreetMap tiles drawn at raster saturation -0.85 and brightness 0.5 so the amber route and the pins are the only colour.
+- UK DfT Traffic Signs Manual, chapter 7 (public): the arrow forms (ahead, diverge) and the panel structure. Taken for the safety gantry's arrows, drawn as a slim shaft with a long head.
+- Aircraft annunciator panels (a lamp and a legend, public cockpit documentation): a lit shape with a word beside it. Taken for the drive app's lamp row: ring is quiet, disc is good, square wants you, and each says it in a word.
+- Mechanical odometers and tote boards: boxed digit wheels that turn to the number. Taken for the earnings readout.
+- Ride-hailing sheets over a full-bleed map (the pattern, not any one product): a single bottom or side sheet over the map and a card row for the vehicle class. Taken for the ride app's layout; the cards are silhouettes drawn from the showroom bodies.
+
+### 13.1 Chunk-2 review fixes, as built
+
+1. **Safety**: a pinned first-person night lane (`.sf-scene`, 580vh, perspective stage) with five stops (approach, then the four signs) driven by one `--s` custom property; each sign has its own gantry (posts, truss, lamps). Stacked, un-pinned and fully readable below 1000px wide, below 720px tall or under reduced motion (`GANTRY_QUERY`). The chat demo and the report dial are written in sign language: a yellow-on-blue field, a yellow "closed" strip, a switch and a range drawn as sign furniture. Sign width is `min(1120px, 86vw)`.
+2. **Rideshare**: the title is painted on the tarmac (elongated road lettering, `scale: 1 1.7`), the bays are a radio group, the kerb has a double yellow line, and "how a trip runs" is a route with painted stop boxes and arrows (a vertical road at 720px and below). The Saira problem was two causes: `font-stretch` found no face, and only the preloaded weight paints under `font-display: optional`. The group now ships weight 800 only and every use is 800.
+3. **Ownership**: the Apply tab is a licence form (Form MW-1) with a crest, numbered boxed fields, signature rules and an "Approved" stamp in Bevan through an feTurbulence ink filter. The tabs stay.
+4. **Index**: RMH-XL is royal blue (`#24477a`) and RMH-Heli steel (`#4a5a6a`), so no two bodies share a livery; door leaves open inward (86 degrees) and are clipped to their jambs.
+5. **Plural**: "1 seats" is a plural key (`fact-seat-count`, `own-seat-count`, `class-seat-count`, `sheet-body-label-count`), each with `_one` and `_other`.
+
+### 13.2 Ride app (5.9), as built
+
+- Palette `ride`: ground `#16212b`, ink `#f3f6f8`, muted `#9fb0bf`, amber `#ffc533`; control line `#6f8497` (3:1 on the ground). Faces: DM Sans (the sheet) and DM Mono 500 (figures), both Latin and loaded by this route only, with DM Mono preloaded.
+- One map fills the screen; one 420px sheet carries the request: where to, a horizontal snap row of class cards (silhouette, name, seats, fare), the notes and schedule fields, and a sticky bar with the estimated fare at 84px and the request button. On a phone the map sits above the sheet and the bar keeps the fare at 48px beside the button.
+- The fare is `FareFigure`: it rolls to a new figure in 200ms (instant under reduced motion), is read out once at its final value, and is formatted by `useLocaleFormat()`.
+- The route reveals along its length (`line-gradient` driven by `animate`, 700ms, instant under reduced motion). While a trip is in flight, `ActiveRidePanel` hands its pickup, drop-off and driver position up through `onMap`, so the same map follows the trip.
+- Kept: sign-in gate, pending spinner, geocoding, saved places, directions, scheduling, cancel, history, report-a-trip, the polling and sockets in `ActiveRidePanel`, payments (tips).
+
+### 13.3 Drive app (5.10), as built
+
+- Palette `drive`: ground `#060908`, ink `#e9fff3`, phosphor `#6dffb0`, amber `#ffc533`, alert `#ff6b6b`. Face: B612 Mono 700 only (one weight, so the preload covers every use), Latin subset, OFL text vendored beside it (`app/fonts/vendor/@fontsource/b612-mono`). Prose stays in the Mews' Lora.
+- Annunciator row: online, open requests, on trip, link. Each lamp is an `<output>` (a live region) with a shape and a word; link lost is a square, not only red.
+- The odometer is boxed digit wheels for the take-home total, turning to the figure; the screen-reader text is the formatted amount.
+- The queue is a ledger: numbered ruled lines, class, rider, both ends, notes, distance and time, the estimated pay in the right margin and Accept. The logbook is a native `<details>` drawer that holds the earnings, the pay split and recent trips.
+- The trip pane is the same map and `ActiveRidePanel`; with no trip it is a standby readout.
+
+### 13.4 Removed
+
+`AppFrame`, `PageHero`, `SectionHead`, `ClosingBand`, `Coachline`, `FrameOrnament`, `CoachWheel`, `CornerFiligree`, `SpringFlourish`, and the CSS only they used (hero panel, wheels, section head, closing band, frame corners, fringe, frieze, the old app frame and its token block).
+
+### 13.5 Class cards use found pictures (brief IMAGERY, owner 2026-12-07)
+
+The ride card row no longer draws the bodies. Each card shows the class's ancestor picture (the Met, Library of Congress and Commons items already recorded for the model pages), cropped to the vehicle and drawn in the app's two colours at build time (`scripts/gen-rmh-cars-ride-cards.mjs`, about 5-21 KB each, WebP, lazy). Rows in `public/images/rmh-cars/CREDITS.md`. The rideshare page's top-down cars remain a drawn plan of the rank, as program.md asks, because a plan is information.

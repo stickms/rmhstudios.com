@@ -5,15 +5,9 @@
    fill), ivory for text. Marcellus SC for display and labels, Marcellus for
    headings, Lora for reading.
 
-   TYPE    .rmhc-display · .rmhc-title · .rmhc-heading · .rmhc-kicker ·
-           .rmhc-lede · .rmhc-illum (illuminated initial) · .rmhc-note
-   LAYOUT  .rmhc-wrap · .rmhc-sec(-dark) · .rmhc-split · .rmhc-pair
-   ORNAMENT .rmhc-frame (+ corners, crown) · .rmhc-coachline · .rmhc-fringe ·
-           .rmhc-frieze · wheels
-   MOTION  .rmhc-proc.is-pinned · .rmhc-chapters.is-pinned · .rmhc-draught ·
-           .rmhc-wipe (coach doors). Every animated element is fully visible
-           without script and under reduced motion.
-   APP     .rmhc-app re-points the --site-* tokens the rideshare components read.
+   Chrome (nav, footer, door wipe), the shared gilt call to action and the page
+   palettes (.rmhc-pg[data-pg]) live here; each page's own sheet is in pages/.
+   Every animated element is fully visible without script and under reduced motion.
    ════════════════════════════════════════════════════════════════════════ */
 .rmhc-root {
   --c-lacquer: #14070a;
@@ -108,17 +102,6 @@
   inset-block-start: calc(8px + env(safe-area-inset-top,0px));
 }
 
-/* ── type ── */
-.rmhc-root .rmhc-display {
-  font-family: var(--c-display);
-  font-weight: 400;
-  font-size: clamp(44px, 8.4vw, 132px);
-  line-height: 0.98;
-  letter-spacing: 0.01em;
-  text-wrap: balance;
-  color: var(--c-ivory);
-}
-
 .rmhc-root .rmhc-title {
   font-family: var(--c-heading);
   font-weight: 400;
@@ -127,67 +110,12 @@
   text-wrap: balance;
 }
 
-.rmhc-root .rmhc-heading {
-  font-family: var(--c-heading);
-  font-weight: 400;
-  font-size: clamp(22px, 2.2vw, 30px);
-  line-height: 1.2;
-}
-
-.rmhc-root .rmhc-kicker {
-  font-family: var(--c-display);
-  font-size: 14px;
-  letter-spacing: 0.2em;
-  line-height: 1.4;
-  color: var(--c-gilt);
-}
-
 .rmhc-root .rmhc-lede {
   font-size: clamp(18px, 1.6vw, 22px);
   line-height: 1.6;
   color: var(--c-vellum);
   max-inline-size: 58ch;
   text-wrap: pretty;
-}
-
-.rmhc-root .rmhc-tagline {
-  font-style: italic;
-  color: var(--c-vellum);
-}
-
-.rmhc-root .rmhc-note {
-  font-size: 15px;
-  line-height: 1.55;
-  color: var(--c-vellum);
-}
-
-.rmhc-root .rmhc-caption {
-  font-family: var(--c-display);
-  font-size: 13px;
-  letter-spacing: 0.16em;
-  color: var(--c-vellum);
-  caption-side: top;
-  text-align: start;
-  padding-block-end: 14px;
-}
-
-/* The illuminated initial: a gilt Marcellus capital dropped into the paragraph. */
-.rmhc-root .rmhc-illum {
-  max-inline-size: 64ch;
-  text-wrap: pretty;
-}
-
-.rmhc-root .rmhc-illum::first-letter {
-  float: inline-start;
-  font-family: var(--c-display);
-  font-size: 4.1em;
-  line-height: 0.82;
-  margin-block-start: 0.08em;
-  margin-inline-end: 0.1em;
-  padding: 0.04em 0.12em;
-  color: var(--c-gilt-hi);
-  background: var(--c-claret);
-  border: 1px solid var(--c-gilt);
 }
 
 /* ── links and calls to action ── */
@@ -255,12 +183,6 @@
   gap: 14px;
 }
 
-.rmhc-root .rmhc-center {
-  display: flex;
-  justify-content: center;
-  margin-block-start: clamp(32px, 5vw, 56px);
-}
-
 /* ── layout ── */
 .rmhc-root .rmhc-wrap {
   inline-size: 100%;
@@ -273,50 +195,6 @@
   display: block;
 }
 
-.rmhc-root .rmhc-page {
-  display: block;
-}
-
-.rmhc-root .rmhc-sec {
-  position: relative;
-  padding-block: clamp(72px, 10vw, 152px);
-}
-
-.rmhc-root .rmhc-sec-dark {
-  background:
-    linear-gradient(180deg, rgb(20 7 10 / 0.55), rgb(20 7 10 / 0) 30%, rgb(20 7 10 / 0) 70%, rgb(20 7 10 / 0.55)),
-    var(--c-claret-2);
-  border-block: 1px solid var(--c-gilt-line);
-}
-
-.rmhc-root .rmhc-roll {
-  position: relative;
-}
-
-.rmhc-root .rmhc-sechead {
-  display: grid;
-  gap: 16px;
-  margin-block-end: clamp(32px, 5vw, 64px);
-  max-inline-size: 760px;
-}
-
-.rmhc-root .rmhc-split {
-  display: grid;
-  gap: clamp(32px, 5vw, 72px);
-  align-items: start;
-}
-
-.rmhc-root .rmhc-split > .rmhc-sechead {
-  margin-block-end: 0;
-}
-
-@media (min-width: 960px)  {
-
-.rmhc-root .rmhc-split {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  }
-}
-
 /* ── ornament: the gilt frame ── */
 .rmhc-root .rmhc-frame {
   position: relative;
@@ -326,106 +204,6 @@
   outline-offset: -8px;
   background: linear-gradient(160deg, rgb(58 13 22 / 0.55), rgb(20 7 10 / 0.35));
   border-radius: var(--c-radius);
-}
-
-.rmhc-root .rmhc-corner {
-  position: absolute;
-  inline-size: clamp(34px, 4vw, 52px);
-  block-size: clamp(34px, 4vw, 52px);
-  pointer-events: none;
-}
-
-.rmhc-root .rmhc-corner-ss {
-  inset-block-start: -1px;
-  inset-inline-start: -1px;
-}
-
-.rmhc-root .rmhc-corner-se {
-  inset-block-start: -1px;
-  inset-inline-end: -1px;
-  transform: scaleX(-1);
-}
-
-.rmhc-root .rmhc-corner-es {
-  inset-block-end: -1px;
-  inset-inline-start: -1px;
-  transform: scaleY(-1);
-}
-
-.rmhc-root .rmhc-corner-ee {
-  inset-block-end: -1px;
-  inset-inline-end: -1px;
-  transform: scale(-1, -1);
-}
-
-/* The filigree is drawn for the top-left corner; in a right-to-left page the
-   inline-start corner is on the right, so the mirrors swap. */
-.rmhc-root .rmhc-corner-ss:dir(rtl) {
-  transform: scaleX(-1);
-}
-
-.rmhc-root .rmhc-corner-se:dir(rtl) {
-  transform: none;
-}
-
-.rmhc-root .rmhc-corner-es:dir(rtl) {
-  transform: scale(-1, -1);
-}
-
-.rmhc-root .rmhc-corner-ee:dir(rtl) {
-  transform: scaleY(-1);
-}
-
-.rmhc-root .rmhc-frame-crown {
-  position: absolute;
-  inset-block-start: -24px;
-  inset-inline-start: 50%;
-  translate: -50% 0;
-  inline-size: 64px;
-  block-size: 44px;
-  pointer-events: none;
-}
-
-.rmhc-root .rmhc-frame-crown:dir(rtl) {
-  translate: 50% 0;
-}
-
-/* ── ornament: coachline, fringe, frieze ── */
-.rmhc-root .rmhc-coachline {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  inline-size: 100%;
-  max-inline-size: 520px;
-}
-
-.rmhc-root .rmhc-coachline-rule {
-  flex: 1;
-  block-size: 1px;
-  background: linear-gradient(90deg, transparent, var(--c-gilt) 30%, var(--c-gilt));
-}
-
-.rmhc-root .rmhc-coachline-rule:last-child {
-  background: linear-gradient(90deg, var(--c-gilt), var(--c-gilt) 70%, transparent);
-}
-
-.rmhc-root .rmhc-coachline-mark {
-  flex: none;
-  inline-size: 96px;
-  block-size: 22px;
-}
-
-.rmhc-root .rmhc-fringe {
-  position: absolute;
-  inset-inline: 0;
-  inset-block-end: 0;
-  block-size: 16px;
-  background:
-    radial-gradient(circle at 50% 100%, var(--c-gilt) 0 2.5px, transparent 3px) 0 100% / 14px 8px repeat-x,
-    repeating-linear-gradient(90deg, var(--c-gilt-lo) 0 1px, transparent 1px 7px) 0 0 / 100% 10px no-repeat,
-    linear-gradient(var(--c-gilt), var(--c-gilt)) 0 0 / 100% 2px no-repeat;
-  opacity: 0.8;
-  pointer-events: none;
 }
 
 /* ── nav: the coach-black bar, the brand thread. Same on every page, in every page palette. ── */
@@ -715,41 +493,6 @@
     var(--c-lacquer);
 }
 
-.rmhc-root .rmhc-hero-wheel {
-  position: absolute;
-  inline-size: clamp(260px, 44vw, 640px);
-  block-size: auto;
-  aspect-ratio: 1;
-  opacity: 0.34;
-  pointer-events: none;
-}
-
-.rmhc-root .rmhc-hero-wheel-s {
-  inset-inline-start: -14%;
-  inset-block-end: -22%;
-}
-
-.rmhc-root .rmhc-hero-wheel-e {
-  inset-inline-end: -10%;
-  inset-block-start: 4%;
-  inline-size: clamp(180px, 28vw, 420px);
-  opacity: 0.22;
-}
-
-.rmhc-root .rmhc-hero-panel {
-  display: grid;
-  gap: 20px;
-  max-inline-size: 900px;
-  background: linear-gradient(160deg, rgb(58 13 22 / 0.82), rgb(20 7 10 / 0.78));
-}
-
-/* ── draught: the coachbuilder's side elevation ── */
-.rmhc-root .rmhc-draught {
-  position: relative;
-  padding-block: clamp(64px, 8vw, 120px);
-  background: var(--c-lacquer);
-}
-
 /* ── pinned chapters (tariff, heritage) ── */
 .rmhc-root .rmhc-chapters {
   position: relative;
@@ -810,19 +553,6 @@
   padding-block-start: clamp(44px, 5vw, 64px);
 }
 
-.rmhc-root .rmhc-chapter-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-}
-
-.rmhc-root .rmhc-chapter-svg {
-  inline-size: min(100%, 300px);
-  block-size: auto;
-}
-
 .rmhc-root .rmhc-chapters.is-pinned {
   block-size: 100vh;
   block-size: 100svh;
@@ -847,48 +577,6 @@
   overflow: hidden;
 }
 
-/* ── tables ── */
-.rmhc-root .rmhc-table-scroll {
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-}
-
-.rmhc-root .rmhc-table {
-  inline-size: 100%;
-  border-collapse: collapse;
-  font-variant-numeric: tabular-nums;
-}
-
-.rmhc-root .rmhc-table-wide {
-  min-inline-size: 560px;
-}
-
-.rmhc-root .rmhc-table th, .rmhc-root .rmhc-table td {
-  padding: 14px 12px;
-  text-align: start;
-  vertical-align: baseline;
-  border-block-end: 1px solid var(--c-gilt-line);
-}
-
-.rmhc-root .rmhc-table thead th {
-  font-family: var(--c-display);
-  font-weight: 400;
-  font-size: 13px;
-  letter-spacing: 0.16em;
-  color: var(--c-gilt);
-  border-block-end-color: var(--c-gilt);
-}
-
-.rmhc-root .rmhc-table tbody th {
-  font-family: var(--c-heading);
-  font-weight: 400;
-  font-size: 19px;
-}
-
-.rmhc-root .rmhc-table td:last-child {
-  text-align: end;
-}
-
 /* ── turntable (the showroom's model room and each model page) ── */
 .rmhc-root .rmhc-turntable-fallback {
   position: relative;
@@ -909,39 +597,6 @@
   inline-size: 80%;
   block-size: auto;
   max-block-size: 90%;
-}
-
-
-
-
-/* ── closing band ── */
-.rmhc-root .rmhc-closing {
-  position: relative;
-  padding-block: clamp(88px, 12vw, 176px);
-  text-align: center;
-  background:
-    radial-gradient(60% 80% at 50% 100%, rgb(176 23 47 / 0.35), transparent 70%),
-    var(--c-claret-2);
-  border-block-start: 1px solid var(--c-gilt-line);
-}
-
-.rmhc-root .rmhc-closing-inner {
-  display: grid;
-  gap: 22px;
-  justify-items: center;
-}
-
-.rmhc-root .rmhc-closing-inner .rmhc-lede {
-  margin-inline: auto;
-}
-
-.rmhc-root .rmhc-closing-inner .rmhc-hero-actions {
-  justify-content: center;
-}
-
-.rmhc-root .rmhc-closing-crown {
-  inline-size: 84px;
-  block-size: 58px;
 }
 
 /* ── footer: the livery board ── */
@@ -1039,62 +694,6 @@
   block-size: auto;
 }
 
-/* ── the rider and driver apps ── */
-.rmhc-root .rmhc-appframe {
-  padding-block: calc(var(--c-nav-h) + env(safe-area-inset-top,0px) + 32px) clamp(48px, 6vw, 88px);
-  background:
-    radial-gradient(60% 40% at 50% 0%, rgb(176 23 47 / 0.22), transparent 70%),
-    var(--c-lacquer);
-  min-block-size: 80vh;
-  min-block-size: 80svh;
-}
-
-.rmhc-root .rmhc-appframe-head {
-  display: grid;
-  gap: 10px;
-  margin-block-end: 24px;
-}
-
-.rmhc-root .rmhc-appframe > .rmhc-app {
-  max-inline-size: 1120px;
-  margin-inline: auto;
-}
-
-.rmhc-root .rmhc-appframe-wide > .rmhc-app {
-  max-inline-size: 1360px;
-}
-
-/* The rideshare's own components read --site-* tokens; inside the Mews they read
-   lacquer, claret and gilt instead (the .stm-legacy precedent in steam.css). */
-.rmhc-root .rmhc-app {
-  --site-bg: var(--c-lacquer);
-  --site-bg-subtle: var(--c-lacquer-2);
-  --site-surface: #241016;
-  --site-surface-hover: #2f141c;
-  --site-surface-active: var(--c-claret);
-  --site-border: #5b4424;
-  --site-text: var(--c-ivory);
-  --site-text-muted: var(--c-vellum);
-  --site-accent: var(--c-gilt);
-  --site-accent-hover: var(--c-gilt-hi);
-  --site-accent-fg: var(--c-lacquer);
-  --site-success: #8cc79a;
-  --site-success-fg: #0b1a10;
-  --site-warning: #e7b955;
-  --site-danger: #ec7280;
-  --site-radius: 2px;
-  --site-radius-sm: 2px;
-  --site-control-radius: 2px;
-  --site-media-ink: var(--c-ivory);
-  color: var(--site-text);
-  font-family: var(--c-text);
-}
-
-.rmhc-root .rmhc-app h2, .rmhc-root .rmhc-app h3 {
-  font-family: var(--c-heading);
-  font-weight: 400;
-}
-
 /* ── motion preferences ── */
 @media (prefers-reduced-motion: reduce)  {
 
@@ -1116,52 +715,6 @@
 .rmhc-root {
     --c-nav-h: 64px;
   }
-}
-
-/* 2 · halls */
-.rmhc-root .rmhc-halls {
-  --vfx-fly-plane-w: min(86vw, 900px);
-  margin-block-start: 24px;
-}
-
-.rmhc-root .rmhc-hall {
-  padding-block: clamp(32px, 6vw, 72px);
-  background: var(--c-claret-2);
-  border-block: 1px solid var(--c-gilt-line);
-}
-
-.rmhc-root .rmhc-hall-list {
-  list-style: none;
-  margin: 24px 0 0;
-  padding: 0;
-  display: grid;
-  gap: 24px;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-}
-
-.rmhc-root .rmhc-hall-list li {
-  display: grid;
-  gap: 6px;
-}
-
-.rmhc-root .rmhc-hall-svg {
-  inline-size: 100%;
-  block-size: 90px;
-}
-
-.rmhc-root .rmhc-halls .vfx-fly-toggle, .rmhc-root .rmhc-halls .vfx-fly-nav button {
-  font-family: var(--c-heading);
-  color: var(--c-ivory);
-  background: var(--c-lacquer);
-  border: 1px solid var(--c-gilt);
-  padding: 10px 18px;
-  cursor: pointer;
-}
-
-/* 10 · build */
-.rmhc-root .rmhc-build {
-  --vfx-build-tag-font: var(--c-heading);
-  --vfx-build-tag-radius: 2px;
 }
 
 /* ═════════════════════════════════════════════════════════════════════════
@@ -1259,8 +812,8 @@
 .rmhc-pg[data-pg='model'][data-model='xl'] {
   --pg-bg: #efe7d2;
   --pg-ink: #2a0f0f;
-  --pg-muted: #a3201d;
-  --pg-accent: #a3201d;
+  --pg-muted: #24477a;
+  --pg-accent: #24477a;
   --pg-accent-ink: #efe7d2;
 }
 
@@ -1281,7 +834,7 @@
 }
 
 /* The kit's controls (Tabs, Switch, Slider) and the 3D stage read --site-* tokens; inside a redesigned page they read
-   the page's own palette instead (the .rmhc-app precedent above). --pg-muted is the resting control boundary. */
+   the page's own palette instead. --pg-muted is the resting control boundary. */
 .rmhc-root .rmhc-site-tokens {
   --site-bg: var(--pg-bg);
   --site-bg-subtle: var(--pg-bg);
@@ -1338,9 +891,9 @@
 .rmhc-root svg[data-livery='comfort'] { --cw-body: #6b1426; --cw-sill: #6b1426; --cw-line: #d4af5a; }
 .rmhc-root svg[data-livery='black'] { --cw-body: #1a1713; --cw-line: #d4af5a; --cw-glass: #8f9aa0; }
 .rmhc-root svg[data-livery='green'] { --cw-body: #1d5a3b; --cw-line: #d4af5a; --cw-glass: #d7e5da; }
-.rmhc-root svg[data-livery='xl'] { --cw-body: #a3201d; --cw-roof: #efe7d2; --cw-line: #efe7d2; }
+.rmhc-root svg[data-livery='xl'] { --cw-body: #24477a; --cw-roof: #efe7d2; --cw-line: #efe7d2; }
 .rmhc-root svg[data-livery='bike'] { --cw-body: #d9a93a; --cw-guard: #8a1f1a; --cw-line: #8a1f1a; }
-.rmhc-root svg[data-livery='heli'] { --cw-body: #1b1f26; --cw-line: #d4af5a; --cw-glass: #aeb9c4; }
+.rmhc-root svg[data-livery='heli'] { --cw-body: #4a5a6a; --cw-line: #d4af5a; --cw-glass: #aeb9c4; }
 
 /* Plan view (components/rmh-cars/Plan.tsx): the same liveries, seen from above. */
 .rmhc-root svg.cw-plan {
@@ -1398,4 +951,29 @@
   --pg-paint: #f4f4ee;
   --pg-kerb: #1b232c;
   --pg-line: #5d6872;
+}
+
+/* ── the rider and driver apps (design doc 5.9, 5.10): a night map under a single sheet; a cockpit ── */
+.rmhc-pg[data-pg='ride'] {
+  --pg-bg: #16212b;
+  --pg-ink: #f3f6f8;
+  --pg-muted: #9fb0bf;
+  --pg-accent: #ffc533;
+  --pg-accent-ink: #16212b;
+  --pg-line: #6f8497;
+  --pg-panel: #1e2d3a;
+  --pg-danger: #ff8d8d;
+  --pg-ok: #7fe0a6;
+}
+
+.rmhc-pg[data-pg='drive'] {
+  --pg-bg: #060908;
+  --pg-ink: #e9fff3;
+  --pg-muted: #8fb7a2;
+  --pg-accent: #6dffb0;
+  --pg-accent-ink: #060908;
+  --pg-alert: #ff6b6b;
+  --pg-amber: #ffc533;
+  --pg-line: #4d7a64;
+  --pg-panel: #0d1411;
 }

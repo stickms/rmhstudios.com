@@ -8,6 +8,7 @@
  */
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { PAYOUT_RATES } from '@/lib/rideshare/geo';
 import type { ModelSlug } from '@/lib/rmh-cars/site';
 import { Tabs, type TabItem } from '@/components/ui/tabs';
@@ -36,6 +37,7 @@ export function fits(slug: ModelSlug, seatsOfClass: number, kind: Kind, seats: n
 
 export function OwnershipPage() {
   const { t } = useTranslation('c-rmh-cars');
+  const fmt = useLocaleFormat();
   const models = useModels();
   const [page, setPage] = useState<Page>('apply');
   const [seats, setSeats] = useState<number>(4);
@@ -49,7 +51,7 @@ export function OwnershipPage() {
     { id: 'dash', label: t('own-tab-dash', { defaultValue: 'Once approved' }) },
     { id: 'care', label: t('own-tab-care', { defaultValue: 'The care calendar' }) },
   ];
-  const seatTabs: TabItem[] = SEAT_OPTIONS.map((n) => ({ id: String(n), label: t('own-seats-n', { defaultValue: '{{count}} seats', count: n }) }));
+  const seatTabs: TabItem[] = SEAT_OPTIONS.map((n) => ({ id: String(n), label: t('own-seat-count', { defaultValue_one: '{{n}} seat', defaultValue_other: '{{n}} seats', count: n, n: fmt.number(n) }) }));
   const kindTabs: TabItem[] = KINDS.map((k) => ({ id: k, label: kindLabel(t, k) }));
 
   const fields = [
@@ -66,7 +68,7 @@ export function OwnershipPage() {
     t('own-dash-3', { defaultValue: 'Scheduled rides appear in the list from an hour before their pickup time.' }),
     t('own-dash-4', {
       defaultValue: 'You keep about {{keep}}% of every fare after the service fee and the insurance share, and all of every tip. The earnings panel adds up this week and all time, fee by fee, with your recent trips and your rating.',
-      keep,
+      keep: fmt.number(keep),
     }),
   ];
   const care = [
@@ -144,16 +146,39 @@ export function OwnershipPage() {
           >
             <p className="ow-folio">{t('own-apply-kicker', { defaultValue: 'The application' })}</p>
             <h2 className="ow-h2">{t('own-apply-title', { defaultValue: 'What we ask about your car' })}</h2>
-            <ol className="ow-fields">
-              {fields.map((f, i) => (
-                <li key={i}>
-                  <span className="ow-fieldno" aria-hidden="true">
-                    {i + 1}
+            <div className="ow-form">
+              <header className="ow-form-head">
+                <Crest />
+                <div>
+                  <p className="ow-form-kind">{t('own-form-kind', { defaultValue: 'Licence to work a coach' })}</p>
+                  <p className="ow-form-no">{t('own-form-no', { defaultValue: 'Form MW-1 · Royal Mews, RMH Cars' })}</p>
+                </div>
+              </header>
+              <ol className="ow-fields">
+                {fields.map((f, i) => (
+                  <li key={i}>
+                    <span className="ow-fieldno" aria-hidden="true">
+                      {fmt.number(i + 1)}
+                    </span>
+                    <span className="ow-fieldq">{f}</span>
+                    <span className="ow-blank" aria-hidden="true" />
+                  </li>
+                ))}
+              </ol>
+              <footer className="ow-form-foot">
+                <div className="ow-sig">
+                  <span className="ow-sig-line" aria-hidden="true" />
+                  <span>{t('own-form-sign', { defaultValue: 'Signature of the driver' })}</span>
+                </div>
+                <div className="ow-sig">
+                  <span className="ow-sig-line" aria-hidden="true" />
+                  <span>{t('own-form-reviewer', { defaultValue: 'Reviewer’s initials' })}</span>
+                  <span className="ow-approved" aria-hidden="true" style={{ ['--ow-ink' as string]: `url(#${base}-ink)` }}>
+                    {t('own-stamp-approved', { defaultValue: 'Approved' })}
                   </span>
-                  <span>{f}</span>
-                </li>
-              ))}
-            </ol>
+                </div>
+              </footer>
+            </div>
           </section>
 
           <section
@@ -209,10 +234,10 @@ export function OwnershipPage() {
                     return (
                       <tr key={m.slug} data-fit={ok ? 'yes' : 'no'}>
                         <th scope="row">{m.info.name}</th>
-                        <td>{m.info.seats}</td>
+                        <td>{fmt.number(m.info.seats)}</td>
                         <td>{classExpects(t, m.slug)}</td>
-                        <td dir="ltr">{t('fact-multiplier', { defaultValue: '×{{n}}', n: m.info.fareMultiplier })}</td>
-                        <td>{t('fact-eta', { defaultValue: '{{min}}–{{max}} min', min: m.info.etaMinutes[0], max: m.info.etaMinutes[1] })}</td>
+                        <td dir="ltr">{t('fact-multiplier', { defaultValue: '×{{n}}', n: fmt.number(m.info.fareMultiplier) })}</td>
+                        <td>{t('fact-eta', { defaultValue: '{{min}}–{{max}} min', min: fmt.number(m.info.etaMinutes[0]), max: fmt.number(m.info.etaMinutes[1]) })}</td>
                         <td className="ow-fit">
                           <span aria-hidden="true" className="ow-fit-mark">
                             {ok ? '✓' : '✗'}
@@ -237,13 +262,13 @@ export function OwnershipPage() {
           >
             <p className="ow-folio">{t('own-dash-kicker', { defaultValue: 'The driver’s seat' })}</p>
             <h2 className="ow-h2">{t('own-dash-title', { defaultValue: 'Once you are approved' })}</h2>
-            <ol className="ow-fields">
+            <ol className="ow-fields ow-fields-plain">
               {dash.map((f, i) => (
                 <li key={i}>
                   <span className="ow-fieldno" aria-hidden="true">
-                    {i + 1}
+                    {fmt.number(i + 1)}
                   </span>
-                  <span>{f}</span>
+                  <span className="ow-fieldq">{f}</span>
                 </li>
               ))}
             </ol>
@@ -289,6 +314,22 @@ export function OwnershipPage() {
         </div>
       </footer>
     </div>
+  );
+}
+
+/** A roundel for the licence: a wheel inside a ring of studs. No arms, no supporters, nothing borrowed. */
+function Crest() {
+  return (
+    <svg className="ow-crest" viewBox="-50 -50 100 100" aria-hidden="true" focusable="false">
+      <circle r="46" fill="none" stroke="currentColor" strokeWidth="3" />
+      <circle r="40" fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="2 3.4" />
+      <circle r="24" fill="none" stroke="currentColor" strokeWidth="3" />
+      <circle r="5" fill="currentColor" />
+      {Array.from({ length: 12 }, (_, i) => {
+        const a = (i / 12) * Math.PI * 2;
+        return <line key={i} x1={Math.round(Math.cos(a) * 6 * 100) / 100} y1={Math.round(Math.sin(a) * 6 * 100) / 100} x2={Math.round(Math.cos(a) * 24 * 100) / 100} y2={Math.round(Math.sin(a) * 24 * 100) / 100} stroke="currentColor" strokeWidth="1.2" />;
+      })}
+    </svg>
   );
 }
 

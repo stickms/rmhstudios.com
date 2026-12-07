@@ -7,6 +7,7 @@
  */
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { Switch } from '@/components/ui/switch';
 import { Tabs } from '@/components/ui/tabs';
 import type { ModelSlug } from '@/lib/rmh-cars/site';
@@ -35,6 +36,7 @@ function axisValue(m: MewsModel, axis: Axis): number {
 
 export function ShowroomPage() {
   const { t } = useTranslation('c-rmh-cars');
+  const fmt = useLocaleFormat();
   const models = useModels();
   const [axis, setAxis] = useState<Axis>('length');
   const [overlay, setOverlay] = useState(false);
@@ -58,16 +60,18 @@ export function ShowroomPage() {
     axis === 'length'
       ? formatMetres(m.dims.length)
       : axis === 'seats'
-        ? t('fact-seats', { defaultValue: '{{count}} seats', count: m.info.seats })
+        ? t('fact-seat-count', { defaultValue_one: '{{n}} seat', defaultValue_other: '{{n}} seats', count: m.info.seats, n: fmt.number(m.info.seats) })
         : axis === 'pickup'
           ? t('fact-eta', { defaultValue: '{{min}}–{{max}} min', min: m.info.etaMinutes[0], max: m.info.etaMinutes[1] })
           : t('fact-multiplier', { defaultValue: '×{{n}}', n: m.info.fareMultiplier });
   const label = (m: MewsModel) =>
-    t('sheet-body-label', {
-      defaultValue: '{{name}}, {{length}}, {{seats}} seats: view the model',
+    t('sheet-body-label-count', {
+      defaultValue_one: '{{name}}, {{length}}, {{seats}} seat: view the model',
+      defaultValue_other: '{{name}}, {{length}}, {{seats}} seats: view the model',
+      count: m.info.seats,
       name: m.info.name,
       length: formatMetres(m.dims.length),
-      seats: m.info.seats,
+      seats: fmt.number(m.info.seats),
     });
 
   return (

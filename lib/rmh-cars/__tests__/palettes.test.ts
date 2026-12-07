@@ -51,6 +51,21 @@ describe('page palettes', () => {
   checkBase('index', block(".rmhc-pg[data-pg='index']"));
   checkBase('models', block(".rmhc-pg[data-pg='models']"));
   checkBase('fares', block(".rmhc-pg[data-pg='fares']"));
+  checkBase('ride', block(".rmhc-pg[data-pg='ride']"));
+  checkBase('drive', block(".rmhc-pg[data-pg='drive']"));
+
+  it('ride and drive: the sheet panel, the resting control line and the status colours read', () => {
+    const r = block(".rmhc-pg[data-pg='ride']");
+    expect(contrast(r.ink!, r.panel!)).toBeGreaterThanOrEqual(TEXT);
+    expect(contrast(r.muted!, r.panel!)).toBeGreaterThanOrEqual(TEXT);
+    expect(contrast(r.accent!, r.panel!)).toBeGreaterThanOrEqual(TEXT);
+    expect(contrast(r.line!, r.bg!)).toBeGreaterThanOrEqual(BOUNDARY);
+    expect(contrast(r.danger!, r.panel!)).toBeGreaterThanOrEqual(TEXT);
+    expect(contrast(r.ok!, r.panel!)).toBeGreaterThanOrEqual(TEXT);
+    const d = block(".rmhc-pg[data-pg='drive']");
+    for (const k of ['ink', 'muted', 'accent', 'alert', 'amber']) expect(contrast(d[k]!, d.panel!)).toBeGreaterThanOrEqual(TEXT);
+    expect(contrast(d.line!, d.bg!)).toBeGreaterThanOrEqual(BOUNDARY);
+  });
 
   it('models: the grid is quieter than the ink but the sheet border is ink', () => {
     const p = block(".rmhc-pg[data-pg='models']");

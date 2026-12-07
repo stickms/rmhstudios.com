@@ -14,7 +14,7 @@ import { TipPrompt } from './TipPrompt';
 import { StarRating } from './StarRating';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { rideClassName } from '@/lib/rideshare/classes';
-import { formatDistance, formatDuration, type LatLng } from '@/lib/rideshare/geo';
+import { formatDistance, formatDuration, type LatLng, type RidePlace } from '@/lib/rideshare/geo';
 import { useDriverLocationShare } from '@/lib/rideshare/useDriverLocationShare';
 import { Spinner } from '@/components/ui/spinner';
 import { rideReportable } from '@/lib/rideshare/report-window';
@@ -92,16 +92,25 @@ function isFresh(iso: string | null): boolean {
   return Date.now() - new Date(iso).getTime() < 120_000;
 }
 
+export interface ActiveRideMap {
+  pickup: RidePlace;
+  dropoff: RidePlace;
+  driverLocation: LatLng | null;
+}
+
 export function ActiveRidePanel({
   rideId,
   currentUserId,
   onChange,
   onClose,
+  onMap,
 }: {
   rideId: string;
   currentUserId: string;
   onChange?: () => void;
   onClose?: () => void;
+  /** When given, the page draws the trip's map itself (the rider app's full-screen map) and this panel omits its own. */
+  onMap?: (map: ActiveRideMap | null) => void;
 }) {
   const { t } = useTranslation("c-rideshare");
   const refusalText = useRefusalText();
@@ -224,6 +233,29 @@ export function ActiveRidePanel({
     await sync();
   }
 
+  // Hand the trip's map to the page, but only when what is drawn has changed: a poll that finds the same trip does not
+  // redraw the route.
+  const mapKey = ride
+    ? JSON.stringify([ride.pickupLat, ride.pickupLng, ride.dropoffLat, ride.dropoffLng, !isDriver ? ride.driver?.rideshareDriver?.lastLat : null, !isDriver ? ride.driver?.rideshareDriver?.lastLng : null])
+    : null;
+  useEffect(() => {
+    if (!onMap) return;
+    if (!ride) {
+      onMap(null);
+      return;
+    }
+    const v = ride.driver?.rideshareDriver ?? null;
+    const loc: LatLng | null =
+      !isDriver && v?.lastLat != null && v?.lastLng != null && isFresh(v.locationUpdatedAt) ? { lat: v.lastLat, lng: v.lastLng } : null;
+    onMap({
+      pickup: { label: ride.pickupLabel, lat: ride.pickupLat, lng: ride.pickupLng },
+      dropoff: { label: ride.dropoffLabel, lat: ride.dropoffLat, lng: ride.dropoffLng },
+      driverLocation: loc,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mapKey stands for the coordinates read above
+  }, [mapKey, onMap]);
+  useEffect(() => () => onMap?.(null), [onMap]);
+
   if (loading) {
     return (
       <div className="flex justify-center rounded-site py-12">
@@ -341,12 +373,12 @@ export function ActiveRidePanel({
       )}
 
       {/* Map */}
-      <RideMap
+      {!onMap && <RideMap
         pickup={{ label: ride.pickupLabel, lat: ride.pickupLat, lng: ride.pickupLng }}
         dropoff={{ label: ride.dropoffLabel, lat: ride.dropoffLat, lng: ride.dropoffLng }}
         driverLocation={driverLoc}
         className="h-64"
-      />
+      />}
 
       {/* Fare (rider) / pay (driver) */}
       {isDriver ? (

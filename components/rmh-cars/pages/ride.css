@@ -1,0 +1,651 @@
+/* RMH Cars rider app (/rmh-cars/ride), design doc 5.9. A night map fills the screen; one sheet carries the whole
+   request. The fare is the biggest thing on it. Also loaded by the driver app, whose trip pane reuses the fare, pin and
+   map pieces below (they read --pg-* so they take the cockpit's palette there). Faces: DM Sans for the sheet, DM Mono
+   500 for figures. Both are preloaded by the route head; the fallbacks are metric-near system faces. */
+
+.rmhc-root .rd-app {
+  --rd-sheet-w: 420px;
+  --site-bg: var(--pg-bg);
+  --site-bg-subtle: var(--pg-panel);
+  --site-surface: var(--pg-panel);
+  --site-surface-hover: #27394a;
+  --site-surface-active: #2f4458;
+  --site-border: var(--pg-line);
+  --site-text: var(--pg-ink);
+  --site-text-muted: var(--pg-muted);
+  --site-accent: var(--pg-accent);
+  --site-accent-hover: #ffd35c;
+  --site-accent-fg: var(--pg-accent-ink);
+  --site-success: var(--pg-ok);
+  --site-success-fg: #0b1a10;
+  --site-warning: var(--pg-accent);
+  --site-danger: var(--pg-danger);
+  --site-radius: 0;
+  --site-radius-sm: 0;
+  --site-control-radius: 0;
+  --site-media-ink: var(--pg-ink);
+  --rd-sans: 'DM Sans', 'Helvetica Neue', Arial, sans-serif;
+  --rd-mono: 'DM Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--rd-sheet-w) minmax(0, 1fr);
+  grid-template-areas: 'sheet map';
+  block-size: 100vh;
+  block-size: 100svh;
+  min-block-size: 640px;
+  padding-block-start: calc(var(--c-nav-h) + env(safe-area-inset-top, 0px));
+  box-sizing: border-box;
+  background: var(--pg-bg);
+  color: var(--pg-ink);
+  font-family: var(--rd-sans);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.rmhc-root .rd-app *,
+.rmhc-root .rd-app *::before,
+.rmhc-root .rd-app *::after {
+  box-sizing: border-box;
+}
+
+/* The app states (pending, signed out) sit on the same ground and still clear the nav. */
+.rmhc-root .rd-bare {
+  display: grid;
+  place-items: center;
+  min-block-size: 80svh;
+  padding: calc(var(--c-nav-h) + env(safe-area-inset-top, 0px) + 40px) 20px 56px;
+  background: var(--pg-bg);
+  color: var(--pg-ink);
+  font-family: 'DM Sans', 'Helvetica Neue', Arial, sans-serif;
+}
+
+/* ── the sheet ── */
+.rmhc-root .rd-sheet {
+  grid-area: sheet;
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--pg-bg);
+  border-inline-end: 1px solid var(--pg-line);
+}
+
+.rmhc-root .rd-sheet-body {
+  display: grid;
+  gap: 22px;
+  align-content: start;
+  padding: 22px 22px 8px;
+}
+
+.rmhc-root .rd-title {
+  margin: 0;
+  font-family: var(--rd-sans);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  color: var(--pg-ink);
+}
+
+.rmhc-root .rd-eyebrow {
+  margin: 0 0 6px;
+  font-family: var(--rd-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pg-muted);
+}
+
+.rmhc-root .rd-step {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+
+.rmhc-root .rd-step h2,
+.rmhc-root .rd-step > legend {
+  margin: 0;
+  padding: 0;
+  font-family: var(--rd-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pg-muted);
+}
+
+/* the sheet's own scale for the shared controls: 44px fields on the panel colour */
+.rmhc-root .rd-app .surface-field {
+  background: var(--pg-panel);
+  border: 1px solid var(--pg-line);
+  color: var(--pg-ink);
+}
+
+.rmhc-root .rd-app input,
+.rmhc-root .rd-app textarea {
+  font-family: var(--rd-sans);
+}
+
+.rmhc-root .rd-calc {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px dashed var(--pg-line);
+  font-family: var(--rd-mono);
+  font-size: 13px;
+  color: var(--pg-muted);
+}
+
+/* ── class cards: one horizontal snap row of class pictures ── */
+.rmhc-root .rd-classes {
+  display: grid;
+  gap: 10px;
+  min-inline-size: 0;
+}
+
+.rmhc-root .rd-class-row {
+  display: flex;
+  gap: 10px;
+  margin-inline: -22px;
+  padding: 6px 22px 10px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 22px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--pg-line) transparent;
+}
+
+.rmhc-root .rd-class {
+  position: relative;
+  display: grid;
+  flex: none;
+  inline-size: 148px;
+  min-block-size: 174px;
+  grid-template-rows: 70px auto auto auto;
+  align-content: end;
+  justify-items: start;
+  gap: 2px;
+  padding: 12px 12px 12px;
+  scroll-snap-align: start;
+  font: inherit;
+  text-align: start;
+  color: var(--pg-ink);
+  background: var(--pg-panel);
+  border: 1px solid var(--pg-line);
+  cursor: pointer;
+  transition: transform 160ms ease, border-color 160ms ease, background-color 160ms ease;
+}
+
+.rmhc-root .rd-class:hover {
+  background: #27394a;
+}
+
+.rmhc-root .rd-class[data-on='yes'] {
+  transform: translateY(-4px);
+  background: #243747;
+  border-color: var(--pg-accent);
+  box-shadow: inset 0 0 0 1px var(--pg-accent);
+}
+
+.rmhc-root .rd-class:focus-visible {
+  outline: 3px solid var(--pg-accent);
+  outline-offset: 3px;
+}
+
+.rmhc-root .rd-class-tick {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-end: 8px;
+  display: grid;
+  place-items: center;
+  inline-size: 20px;
+  block-size: 20px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--pg-accent-ink);
+}
+
+.rmhc-root .rd-class[data-on='yes'] .rd-class-tick {
+  background: var(--pg-accent);
+}
+
+.rmhc-root .rd-class-car {
+  display: block;
+  inline-size: 100%;
+  block-size: 70px;
+  overflow: hidden;
+  background: var(--pg-bg);
+}
+
+/* The class's ancestor picture, drawn to the app's two colours at build time (scripts/gen-rmh-cars-ride-cards.mjs). */
+.rmhc-root .rd-class-car img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  opacity: 0.86;
+  transition: opacity 160ms ease;
+}
+
+.rmhc-root .rd-class:hover .rd-class-car img,
+.rmhc-root .rd-class[data-on='yes'] .rd-class-car img {
+  opacity: 1;
+}
+
+.rmhc-root .rd-class-name {
+  margin-block-start: 8px;
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.rmhc-root .rd-class-seats {
+  font-size: 12.5px;
+  color: var(--pg-muted);
+}
+
+.rmhc-root .rd-class-fare {
+  font-family: var(--rd-mono);
+  font-weight: 500;
+  font-size: 15px;
+  color: var(--pg-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.rmhc-root .rd-class-desc {
+  margin: 0;
+  min-block-size: 3.9em;
+  font-size: 14px;
+  color: var(--pg-muted);
+}
+
+.rmhc-root .rd-class-desc strong {
+  color: var(--pg-ink);
+}
+
+/* ── the fare: the biggest thing on the screen ── */
+.rmhc-root .rd-fare {
+  display: grid;
+  gap: 4px;
+  padding: 16px 0 6px;
+  border-block-start: 1px solid var(--pg-line);
+}
+
+.rmhc-root .rd-fare-label {
+  margin: 0;
+  font-family: var(--rd-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pg-muted);
+}
+
+.rmhc-root .rd-figure {
+  margin: 0;
+  font-family: var(--rd-mono);
+  font-weight: 500;
+  font-size: clamp(60px, 7.4vw, 84px);
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--pg-ink);
+  white-space: nowrap;
+}
+
+.rmhc-root .rd-figure[data-size='l'] {
+  font-size: clamp(44px, 5vw, 56px);
+}
+
+.rmhc-root .rd-figure[data-empty='yes'] {
+  color: var(--pg-line);
+}
+
+.rmhc-root .rd-fare-rows {
+  display: grid;
+  gap: 0;
+  margin: 10px 0 0;
+}
+
+.rmhc-root .rd-fare-rows > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 6px;
+  border-block-start: 1px dotted var(--pg-line);
+  font-size: 14px;
+}
+
+.rmhc-root .rd-fare-rows dt {
+  color: var(--pg-muted);
+}
+
+.rmhc-root .rd-fare-rows dd {
+  margin: 0;
+  font-family: var(--rd-mono);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.rmhc-root .rd-fare-note {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--pg-muted);
+}
+
+.rmhc-root .rd-sr {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ── the request bar: always in reach at the foot of the sheet ── */
+.rmhc-root .rd-fare-bar {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+.rmhc-root .rd-fare[data-rows='only'] {
+  padding-block-start: 12px;
+}
+
+.rmhc-root .rd-request {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 3;
+  display: grid;
+  gap: 12px;
+  margin-block-start: auto;
+  padding: 14px 22px calc(14px + env(safe-area-inset-bottom, 0px));
+  background: var(--pg-bg);
+  border-block-start: 1px solid var(--pg-line);
+}
+
+.rmhc-root .rd-go {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  inline-size: 100%;
+  min-block-size: 56px;
+  padding: 0 20px;
+  font: 700 17px/1 var(--rd-sans);
+  color: var(--pg-accent-ink);
+  background: var(--pg-accent);
+  border: 0;
+  cursor: pointer;
+}
+
+.rmhc-root .rd-go:hover:not(:disabled) {
+  background: #ffd35c;
+}
+
+.rmhc-root .rd-go:disabled {
+  color: var(--pg-muted);
+  background: var(--pg-panel);
+  box-shadow: inset 0 0 0 1px var(--pg-line);
+  cursor: not-allowed;
+}
+
+.rmhc-root .rd-go:focus-visible {
+  outline: 3px solid var(--pg-ink);
+  outline-offset: 3px;
+}
+
+.rmhc-root .rd-go .rd-go-fare {
+  font-family: var(--rd-mono);
+  font-weight: 500;
+}
+
+/* ── lists below the request: upcoming, history, saved places ── */
+.rmhc-root .rd-more {
+  display: grid;
+  gap: 26px;
+  padding: 22px 22px 32px;
+  border-block-start: 1px solid var(--pg-line);
+}
+
+.rmhc-root .rd-list {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rmhc-root .rd-list > li {
+  padding-block: 12px;
+  border-block-start: 1px dotted var(--pg-line);
+}
+
+.rmhc-root .rd-trip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-weight: 700;
+}
+
+.rmhc-root .rd-trip-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-block-start: 4px;
+  font-size: 13px;
+  color: var(--pg-muted);
+}
+
+.rmhc-root .rd-trip-line > span:last-child {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rmhc-root .rd-dot {
+  flex: none;
+  inline-size: 9px;
+  block-size: 9px;
+}
+
+.rmhc-root .rd-dot-from {
+  border-radius: 50%;
+  background: var(--pg-ok);
+}
+
+.rmhc-root .rd-dot-to {
+  background: var(--pg-accent);
+}
+
+.rmhc-root .rd-trip-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-block-start: 6px;
+  font-family: var(--rd-mono);
+  font-size: 12.5px;
+  color: var(--pg-muted);
+}
+
+/* ── the map ── */
+.rmhc-root .rd-mapwrap {
+  grid-area: map;
+  position: relative;
+  z-index: 1;
+  min-inline-size: 0;
+  min-block-size: 0;
+  background: #0f171e;
+}
+
+.rmhc-root .rd-mapwrap > div {
+  block-size: 100%;
+}
+
+.rmhc-root .rd-mapwrap .maplibregl-ctrl-attrib {
+  background: rgb(22 33 43 / 0.82);
+  color: var(--pg-muted);
+}
+
+.rmhc-root .rd-mapwrap .maplibregl-ctrl-attrib a {
+  color: var(--pg-ink);
+}
+
+.rmhc-root .rd-pin {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+}
+
+.rmhc-root .rd-pin-from {
+  inline-size: 18px;
+  block-size: 18px;
+  border-radius: 50%;
+  background: #7fe0a6;
+  border: 4px solid #0f171e;
+  box-shadow: 0 0 0 2px #7fe0a6;
+}
+
+.rmhc-root .rd-pin-to {
+  inline-size: 20px;
+  block-size: 20px;
+  background: #ffc533;
+  border: 4px solid #0f171e;
+  box-shadow: 0 0 0 2px #ffc533;
+}
+
+.rmhc-root .rd-pin-car {
+  inline-size: 30px;
+  block-size: 30px;
+  border-radius: 50%;
+  color: #16212b;
+  background: #ffffff;
+  border: 3px solid #16212b;
+  box-shadow: 0 0 0 2px #ffffff;
+}
+
+.rmhc-root .rd-map-live {
+  position: absolute;
+  inset-block-start: 14px;
+  inset-inline-start: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 12px;
+  font-family: var(--rd-mono, ui-monospace, monospace);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--pg-ink);
+  background: var(--pg-bg);
+  border: 1px solid var(--pg-line);
+}
+
+/* ── the live trip, over the same map ── */
+.rmhc-root .rd-live {
+  padding: 18px 22px 32px;
+}
+
+.rmhc-root .rd-live-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-block-end: 8px;
+}
+
+/* ── phones and narrow windows: the map on top, the sheet below it ── */
+@media (max-width: 899px) {
+  .rmhc-root .rd-app {
+    --rd-sheet-w: 100%;
+    display: flex;
+    flex-direction: column;
+    block-size: auto;
+    min-block-size: 0;
+  }
+
+  .rmhc-root .rd-mapwrap {
+    order: -1;
+    flex: none;
+    block-size: 38svh;
+    min-block-size: 260px;
+    border-block-end: 1px solid var(--pg-line);
+  }
+
+  .rmhc-root .rd-sheet {
+    overflow: visible;
+    border-inline-end: 0;
+  }
+
+  .rmhc-root .rd-sheet-body {
+    padding-inline: 18px;
+  }
+
+  .rmhc-root .rd-class-row {
+    margin-inline: -18px;
+    padding-inline: 18px;
+    scroll-padding-inline: 18px;
+  }
+
+  .rmhc-root .rd-request {
+    padding-inline: 18px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 10px 14px;
+  }
+
+  .rmhc-root .rd-request .rd-go {
+    inline-size: auto;
+    min-inline-size: 132px;
+    padding-inline: 14px;
+  }
+
+  .rmhc-root .rd-request .rd-fare-note {
+    display: none;
+  }
+
+  .rmhc-root .rd-more,
+  .rmhc-root .rd-live {
+    padding-inline: 18px;
+  }
+
+  .rmhc-root .rd-figure {
+    font-size: clamp(36px, 11vw, 60px);
+  }
+
+  .rmhc-root .rd-request .rd-figure {
+    font-size: clamp(36px, 10.5vw, 48px);
+  }
+
+  /* A currency written before its figure ("US$ 11.82") is wider than the sign: set it smaller beside the button. */
+  .rmhc-root .rd-request .rd-figure:dir(rtl) {
+    font-size: clamp(24px, 8vw, 38px);
+  }
+
+  .rmhc-root .rd-request .rd-fare-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rmhc-root .rd-class {
+    transition: none;
+  }
+}

@@ -5,47 +5,45 @@
    ════════════════════════════════════════════════════════════════════════ */
 
 .rmhc-root .rk-page {
-  --rk-paint-font: 'Saira Extra Condensed', var(--site-font-sans, system-ui), sans-serif;
+  /* Saira Extra Condensed paints the markings; if it is not ready in time the fallbacks are condensed too. */
+  --rk-paint-font: 'Saira Extra Condensed', 'Arial Narrow', 'Roboto Condensed', 'Helvetica Neue Condensed', sans-serif-condensed, 'Impact', sans-serif;
   --cw-m: 24px;
   background: var(--pg-bg);
   color: var(--pg-ink);
 }
-.rmhc-root .rk-head,
-.rmhc-root .rk-rank,
-.rmhc-root .rk-signs,
+.rmhc-root .rk-route,
 .rmhc-root .rk-close {
   padding-inline: var(--c-pad);
 }
-.rmhc-root .rk-head {
-  display: grid;
-  gap: 16px;
-  padding-block: clamp(36px, 6vw, 80px) clamp(24px, 3vw, 40px);
-  max-inline-size: 1100px;
-}
 .rmhc-root .rk-kicker {
   font-family: var(--rk-paint-font);
-  font-weight: 600;
-  font-size: 16px;
+  font-weight: 800;
+  font-size: 18px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--pg-accent);
   margin: 0;
 }
+/* the title is painted on the carriageway: road lettering is stretched along the direction of travel */
 .rmhc-root .rk-title {
   font-family: var(--rk-paint-font);
   font-weight: 800;
-  font-size: clamp(56px, 11vw, 150px);
-  line-height: 0.88;
+  font-size: clamp(54px, 9.6vw, 140px);
+  line-height: 1;
   text-transform: uppercase;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.02em;
   margin: 0;
   color: var(--pg-paint);
   text-wrap: balance;
+  scale: 1 1.7;
+  transform-origin: 0 0;
+  margin-block-end: 0.72em;
+  opacity: 0.94;
 }
 .rmhc-root .rk-line,
 .rmhc-root .rk-lede {
-  max-inline-size: 56ch;
-  font-size: 19px;
+  max-inline-size: 48ch;
+  font-size: 18px;
   color: var(--pg-muted);
   text-wrap: pretty;
   margin: 0;
@@ -59,8 +57,9 @@
   background: var(--pg-accent);
   color: var(--pg-accent-ink);
   border-color: var(--pg-accent);
+  border-radius: 0;
   font-family: var(--rk-paint-font);
-  font-weight: 700;
+  font-weight: 800;
   font-size: 18px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -82,7 +81,7 @@
 }
 .rmhc-root .rk-h3 {
   font-family: var(--rk-paint-font);
-  font-weight: 700;
+  font-weight: 800;
   font-size: 28px;
   line-height: 1;
   text-transform: uppercase;
@@ -98,24 +97,48 @@
   white-space: nowrap;
 }
 
-/* ── the rank ── */
+/* ── the rank: the first screen. Intro and meter on the kerb, the seven bays, a double yellow line, the title painted on
+   the carriageway in front, then the chosen bay's detail ── */
 .rmhc-root .rk-rank {
   display: grid;
-  gap: 24px;
-  padding-block: clamp(28px, 4vw, 56px);
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 460px);
+  column-gap: clamp(20px, 4vw, 64px);
+  row-gap: 20px;
+  padding: clamp(24px, 3vw, 40px) var(--c-pad) clamp(28px, 4vw, 56px);
   background: var(--pg-kerb);
-  border-block: 2px solid var(--pg-line);
 }
-.rmhc-root .rk-rank-head {
+.rmhc-root .rk-rank > .rk-title {
+  grid-row: 1;
+  grid-column: 1;
+  align-self: start;
+}
+.rmhc-root .rk-intro {
+  grid-row: 1;
+  grid-column: 2;
   display: grid;
-  gap: 10px;
+  gap: 12px;
+  align-content: end;
+}
+.rmhc-root .rk-kerb {
+  grid-row: 3;
+  grid-column: 1 / -1;
+  block-size: 14px;
+  margin-block: 4px 12px;
+  border-block: 4px solid var(--pg-accent);
+}
+.rmhc-root .rk-detail {
+  grid-row: 5;
+  grid-column: 1 / -1;
 }
 .rmhc-root .rk-meter {
+  grid-row: 4;
+  grid-column: 1;
+  max-inline-size: 520px;
+  align-self: start;
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 8px 16px;
   align-items: center;
-  max-inline-size: 560px;
 }
 .rmhc-root .rk-meter > [data-slot='slider'],
 .rmhc-root .rk-meter > .rk-note {
@@ -123,7 +146,7 @@
 }
 .rmhc-root .rk-meter-label {
   font-family: var(--rk-paint-font);
-  font-weight: 600;
+  font-weight: 800;
   font-size: 18px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -141,22 +164,25 @@
   color: var(--pg-muted);
 }
 .rmhc-root .rk-bays {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  min-inline-size: 0;
   border: 0;
   margin: 0;
   padding: 0;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 0;
-  background: #111820;
-  border: 2px solid var(--pg-line);
-  border-radius: 6px;
+  background: #10161d;
+  border-block: 4px solid var(--pg-paint);
+  border-radius: 0;
   overflow: clip;
 }
 .rmhc-root .rk-bay {
   position: relative;
   display: grid;
   grid-template-rows: 1fr auto;
-  min-block-size: 400px;
+  min-block-size: 340px;
   padding: 0;
   cursor: pointer;
   border-inline-end: 4px solid var(--pg-paint);
@@ -228,20 +254,26 @@
   color: var(--pg-paint);
 }
 .rmhc-root .rk-bay-name {
-  font-weight: 700;
+  font-weight: 800;
   font-size: clamp(13px, 1.25vw, 20px);
   letter-spacing: 0.04em;
   white-space: nowrap;
 }
+.rmhc-root .rk-bay-pick {
+  min-block-size: 14px;
+  font-size: 12px;
+  line-height: 1;
+  color: var(--pg-accent);
+}
 .rmhc-root .rk-bay-fare {
   font-weight: 800;
-  font-size: 40px;
+  font-size: 44px;
   line-height: 1;
   color: var(--pg-accent);
   font-variant-numeric: tabular-nums;
 }
 .rmhc-root .rk-bay-seats {
-  font-weight: 600;
+  font-weight: 800;
   font-size: 15px;
   letter-spacing: 0.08em;
   color: var(--pg-muted);
@@ -260,7 +292,7 @@
   margin: 0;
   color: var(--pg-accent);
   font-family: var(--rk-paint-font);
-  font-weight: 600;
+  font-weight: 800;
   font-size: 20px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -298,7 +330,7 @@
 }
 .rmhc-root .rk-trip-label {
   font-family: var(--rk-paint-font);
-  font-weight: 600;
+  font-weight: 800;
   font-size: 22px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -311,37 +343,91 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ── the signs after the rank ── */
-.rmhc-root .rk-signs {
+/* ── how a trip runs: the route a cab takes out of the rank. A top-down road, a painted box at each of the four stops ── */
+.rmhc-root .rk-route {
   display: grid;
-  gap: 16px;
+  gap: 14px;
   padding-block: clamp(36px, 5vw, 72px);
 }
-.rmhc-root .rk-steps {
+.rmhc-root .rk-road {
+  --road: 96px;
   list-style: none;
-  margin: 12px 0 0;
+  margin: 28px 0 0;
   padding: 0;
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 20px;
+  grid-template-columns: 96px repeat(4, minmax(0, 1fr));
+  align-items: start;
 }
-.rmhc-root .rk-steps li {
+/* the carriageway: asphalt with a broken centre line and a kerb line on each side */
+.rmhc-root .rk-road::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 0;
+  block-size: var(--road);
+  background:
+    repeating-linear-gradient(90deg, var(--pg-paint) 0 36px, transparent 36px 84px) 0 50% / 100% 4px no-repeat,
+    linear-gradient(var(--pg-paint), var(--pg-paint)) 0 0 / 100% 3px no-repeat,
+    linear-gradient(var(--pg-paint), var(--pg-paint)) 0 100% / 100% 3px no-repeat,
+    #0a0e13;
+}
+.rmhc-root .rk-cab {
+  position: relative;
+  z-index: 1;
+  block-size: var(--road);
+  display: grid;
+  place-items: center;
+  --cw-m: 11px;
+}
+.rmhc-root .rk-cab .rk-plan {
+  rotate: 90deg;
+}
+.rmhc-root .rk-cab:dir(rtl) .rk-plan {
+  rotate: -90deg;
+}
+.rmhc-root .rk-stop {
+  position: relative;
+  z-index: 1;
   display: grid;
   gap: 10px;
   align-content: start;
-  padding-block-start: 16px;
-  border-block-start: 4px solid var(--pg-paint);
+  padding-inline-end: clamp(12px, 2vw, 28px);
 }
-.rmhc-root .rk-steps p {
+.rmhc-root .rk-stop p {
   margin: 0;
+  max-inline-size: 36ch;
   color: var(--pg-muted);
 }
-.rmhc-root .rk-step-num {
+/* the painted stop box: a white rectangle on the carriageway with its number */
+.rmhc-root .rk-box {
+  display: grid;
+  place-items: center;
+  inline-size: 112px;
+  block-size: calc(var(--road) - 28px);
+  margin-block: 14px 22px;
+  border: 4px solid var(--pg-paint);
+  background: #0a0e13;
   font-family: var(--rk-paint-font);
   font-weight: 800;
   font-size: 56px;
   line-height: 1;
-  color: var(--pg-accent);
+  color: var(--pg-paint);
+  font-variant-numeric: tabular-nums;
+}
+/* the painted arrow between boxes, pointing the way the cab goes */
+.rmhc-root .rk-stop:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: 132px;
+  inset-block-start: calc(var(--road) / 2 - 11px);
+  inline-size: 44px;
+  block-size: 22px;
+  background: var(--pg-paint);
+  clip-path: polygon(0 38%, 62% 38%, 62% 0, 100% 50%, 62% 100%, 62% 62%, 0 62%);
+}
+.rmhc-root .rk-stop:not(:last-child):dir(rtl)::after {
+  transform: scaleX(-1);
 }
 .rmhc-root .rk-close {
   display: grid;
@@ -364,18 +450,85 @@
 }
 
 @media (max-width: 1000px) {
+  .rmhc-root .rk-rank {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rmhc-root .rk-rank > .rk-title {
+    grid-row: 1;
+  }
+  .rmhc-root .rk-intro {
+    grid-row: 2;
+    grid-column: 1;
+  }
   .rmhc-root .rk-bays {
+    grid-row: 3;
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .rmhc-root .rk-kerb {
+    grid-row: 4;
+  }
+  .rmhc-root .rk-meter {
+    grid-row: 5;
+  }
+  .rmhc-root .rk-detail {
+    grid-row: 6;
+    grid-template-columns: minmax(0, 1fr);
   }
   .rmhc-root .rk-bay {
     border-block-end: 4px solid var(--pg-paint);
-    min-block-size: 300px;
+    min-block-size: 280px;
   }
-  .rmhc-root .rk-steps {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .rmhc-root .rk-detail {
+}
+@media (max-width: 720px) {
+  /* the route turns to run down the page: the road on the inline-start side, a box and its words beside it */
+  .rmhc-root .rk-road {
     grid-template-columns: minmax(0, 1fr);
+    padding-inline-start: 120px;
+  }
+  .rmhc-root .rk-road::before {
+    inset-inline: 0 auto;
+    inset-block: 0;
+    inline-size: 96px;
+    block-size: auto;
+    background:
+      repeating-linear-gradient(180deg, var(--pg-paint) 0 36px, transparent 36px 84px) 50% 0 / 4px 100% no-repeat,
+      linear-gradient(var(--pg-paint), var(--pg-paint)) 0 0 / 3px 100% no-repeat,
+      linear-gradient(var(--pg-paint), var(--pg-paint)) 100% 0 / 3px 100% no-repeat,
+      #0a0e13;
+  }
+  .rmhc-root .rk-cab {
+    position: absolute;
+    inset-inline-start: 0;
+    inset-block-start: 0;
+    inline-size: 96px;
+    block-size: 72px;
+  }
+  .rmhc-root .rk-cab .rk-plan,
+  .rmhc-root .rk-cab:dir(rtl) .rk-plan {
+    rotate: 0deg;
+  }
+  .rmhc-root .rk-stop {
+    min-block-size: 150px;
+    padding-block-start: 16px;
+    padding-inline-end: 0;
+  }
+  .rmhc-root .rk-stop:first-of-type {
+    padding-block-start: 84px;
+  }
+  .rmhc-root .rk-box {
+    position: absolute;
+    inset-inline-start: -116px;
+    inset-block-start: 20px;
+    inline-size: 80px;
+    block-size: 64px;
+    margin: 0;
+    font-size: 44px;
+  }
+  .rmhc-root .rk-stop:first-of-type .rk-box {
+    inset-block-start: 88px;
+  }
+  .rmhc-root .rk-stop:not(:last-child)::after {
+    display: none;
   }
 }
 @media (max-width: 560px) {
@@ -385,12 +538,10 @@
   .rmhc-root .rk-bays {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .rmhc-root .rk-steps {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .rmhc-root .rk-car {
     transition: none;
   }
 }
+

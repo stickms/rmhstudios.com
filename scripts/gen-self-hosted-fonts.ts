@@ -308,8 +308,21 @@ const GROUPS: Group[] = [
   },
   {
     out: 'app/fonts/rmh-cars-rideshare.css',
-    usedBy: 'app/routes/rmh-cars/$page.tsx, rideshare only (Saira Extra Condensed 600, 700, 800, Latin: the cab rank markings)',
-    sources: [{ pkg: '@fontsource/saira-extra-condensed', css: ['600.css', '700.css', '800.css'], family: 'Saira Extra Condensed' }],
+    usedBy: 'app/routes/rmh-cars/$page.tsx, rideshare only (Saira Extra Condensed 800, Latin: the cab rank markings, one weight so the preload covers every use)',
+    sources: [{ pkg: '@fontsource/saira-extra-condensed', css: ['800.css'], family: 'Saira Extra Condensed' }],
+  },
+  {
+    out: 'app/fonts/rmh-cars-ride.css',
+    usedBy: 'app/routes/rmh-cars/ride.tsx (DM Sans for the sheet, DM Mono 500 for the fare and readouts, Latin: the rider app; the DM Mono Latin file is preloaded)',
+    sources: [
+      { pkg: '@fontsource-variable/dm-sans', css: ['wght.css'], family: 'DM Sans' },
+      { pkg: '@fontsource/dm-mono', css: ['500.css'], family: 'DM Mono' },
+    ],
+  },
+  {
+    out: 'app/fonts/rmh-cars-drive.css',
+    usedBy: 'app/routes/rmh-cars/drive.tsx (B612 Mono 700, Latin: the cockpit readouts, one weight so the preload covers every use)',
+    sources: [{ pkg: '@fontsource/b612-mono', css: ['700.css'], family: 'B612 Mono', latinOnly: true }],
   },
   {
     out: 'app/fonts/rmh-datacenter.css',

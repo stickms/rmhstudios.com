@@ -6,8 +6,11 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
-    t: (_k: string, o?: Record<string, unknown> & { defaultValue?: string }) =>
-      String(o?.defaultValue ?? _k).replace(/\{\{(\w+)\}\}/g, (_, k: string) => String(o?.[k] ?? '')),
+    t: (_k: string, o?: Record<string, unknown> & { defaultValue?: string; defaultValue_one?: string; defaultValue_other?: string }) => {
+      // i18next picks the plural form from `count`: one for exactly 1, other for everything else (English)
+      const plural = o && 'count' in o ? (o.count === 1 ? o.defaultValue_one : o.defaultValue_other) : undefined;
+      return String(plural ?? o?.defaultValue ?? _k).replace(/\{\{(\w+)\}\}/g, (_, k: string) => String(o?.[k] ?? ''));
+    },
     i18n: { language: 'en' },
   }),
 }));
@@ -193,6 +196,34 @@ describe('the pages that kept effects', () => {
     const credits = readFileSync(new URL('../../../public/images/rmh-cars/CREDITS.md', import.meta.url), 'utf8');
     for (const slug of MODEL_SLUGS) expect(credits).toContain(`ancestor-${slug}`);
     expect(credits).toContain('brick-wall');
+  });
+});
+
+describe('plurals and the cockpit', () => {
+  it('never prints "1 seats": a one-seat class reads "1 seat"', () => {
+    expect(textOf(createElement(ShowroomPage)).text).not.toMatch(/\b1 seats\b/);
+    const rank = textOf(createElement(EditorialPage, { slug: 'rideshare' })).text;
+    expect(rank).toMatch(/\b1 seat\b/);
+    for (const slug of ['rideshare', 'ownership', 'safety'] as const) {
+      expect(textOf(createElement(EditorialPage, { slug })).text).not.toMatch(/\b1 seats\b/);
+    }
+  });
+  it('the ride app sets the fare in the DM Mono figure and the drive app lights its lamps by shape and word', () => {
+    const src = (f: string) => readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8');
+    expect(src('rideshare/FareFigure.tsx')).toContain('rd-figure');
+    expect(src('rideshare/RideClassPicker.tsx')).toContain("aria-pressed={selected}");
+    const drive = src('rmh-cars/DrivePage.tsx');
+    expect(drive).toContain('data-shape={shape}');
+    for (const shape of ["'ring'", "'disc'", "'square'"]) expect(drive).toContain(shape);
+    expect(drive).toContain('<output');
+    expect(src('rideshare/Odometer.tsx')).toContain('rd-sr');
+  });
+  it('each app route links only its own faces', () => {
+    const route = (f: string) => readFileSync(new URL(`../../../app/routes/rmh-cars/${f}`, import.meta.url), 'utf8');
+    expect(route('ride.tsx')).toContain('rmh-cars-ride.css');
+    expect(route('ride.tsx')).not.toContain('b612');
+    expect(route('drive.tsx')).toContain('rmh-cars-drive.css');
+    expect(route('drive.tsx')).toContain('b612-mono-latin-700');
   });
 });
 

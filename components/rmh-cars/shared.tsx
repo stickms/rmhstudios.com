@@ -1,8 +1,7 @@
 /**
  * The Royal Mews' furniture (rmh-cars.css). The chrome (coach-black bar, door menu,
- * livery-board footer, door page wipe) is the brand thread every page carries; the
- * gilt call to action, framed page hero, section head and closing band are the old
- * body furniture, kept only for the pages a later chunk still has to redesign.
+ * livery-board footer, door page wipe) is the brand thread every page carries, and the
+ * gilt call to action is shared by the pages that use it.
  *
  * Everything renders complete in server HTML; scripts only add behaviour.
  */
@@ -11,7 +10,7 @@ import type { AnchorHTMLAttributes, ReactNode, RefObject } from 'react';
 import { Link, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { MODEL_CLASS, MODEL_SLUGS, type ModelSlug, type PageSlug } from '@/lib/rmh-cars/site';
-import { CoachWheel, Coachline, Crown, FrameOrnament } from './ornament';
+import { Crown } from './ornament';
 import { modelCopy } from './models';
 import { getRideClass } from '@/lib/rideshare/classes';
 import { FARE_RATES, formatUsd } from '@/lib/rideshare/geo';
@@ -59,69 +58,6 @@ export function Cta({ to, children, variant = 'gilt' }: { to: CarsTo; children: 
     <CarsLink to={to} className={`rmhc-cta rmhc-cta-${variant}`}>
       {children}
     </CarsLink>
-  );
-}
-
-/**
- * The opening frame of a page: a coach-door panel with gilt lining, filigree
- * corners and the crown, a wheel at each side that rolls with the page, and the
- * hammercloth fringe along its foot.
- */
-export function PageHero({
-  kicker,
-  title,
-  line,
-  children,
-}: {
-  kicker?: string;
-  title: string;
-  line?: ReactNode;
-  children?: ReactNode;
-}) {
-  return (
-    <section className="rmhc-hero rmhc-roll">
-      <CoachWheel className="rmhc-hero-wheel rmhc-hero-wheel-s" />
-      <CoachWheel className="rmhc-hero-wheel rmhc-hero-wheel-e" />
-      <div className="rmhc-wrap">
-        <div className="rmhc-frame rmhc-hero-panel">
-          <FrameOrnament crown />
-          {kicker ? <p className="rmhc-kicker">{kicker}</p> : null}
-          <h1 className="rmhc-display">{title}</h1>
-          {line ? <p className="rmhc-lede">{line}</p> : null}
-          {children ? <div className="rmhc-hero-actions">{children}</div> : null}
-        </div>
-      </div>
-      <div className="rmhc-fringe" aria-hidden="true" />
-    </section>
-  );
-}
-
-/** A section's head: a small kicker, the title in display capitals, the coach line, and a lede. */
-export function SectionHead({ kicker, title, lede, as: H = 'h2' }: { kicker?: string; title: string; lede?: ReactNode; as?: 'h2' | 'h3' }) {
-  return (
-    <header className="rmhc-sechead" data-rise="">
-      {kicker ? <p className="rmhc-kicker">{kicker}</p> : null}
-      <H className="rmhc-title">{title}</H>
-      <Coachline />
-      {lede ? <p className="rmhc-lede">{lede}</p> : null}
-    </header>
-  );
-}
-
-/**
- * The foot of a page: a closing line under the crown and the call(s) to action,
- * between two lanterns. The hyperspace tunnel (venture-fx) will resolve into it.
- */
-export function ClosingBand({ line, body, children }: { line: string; body?: string; children: ReactNode }) {
-  return (
-    <section className="rmhc-closing rmhc-roll">
-      <div className="rmhc-wrap rmhc-closing-inner">
-        <Crown className="rmhc-closing-crown" />
-        <p className="rmhc-title">{line}</p>
-        {body ? <p className="rmhc-lede">{body}</p> : null}
-        <div className="rmhc-hero-actions">{children}</div>
-      </div>
-    </section>
   );
 }
 

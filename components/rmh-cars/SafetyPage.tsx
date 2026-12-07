@@ -1,6 +1,8 @@
 /**
  * Safety on the road, as three motorway signs over the lane, driven under in the order of a trip: before, during,
- * after, with a verge for the places a rider keeps. Written from what the rideshare's code does
+ * after, with a verge sign for the places a rider keeps. Square-cornered blue boards with a white inset border on a
+ * gantry of posts and a truss, drawn in CSS; the live parts (the chat, the report window) are written in sign language
+ * on the boards: white legend on blue, yellow for what is live. Written from what the rideshare's code does
  * (`lib/rideshare/safety.server.ts`, `report-window.ts`, `useDriverLocationShare.ts`, the driver review in
  * `/admin/rideshare`), with its numbers read from the same constants.
  *
@@ -12,15 +14,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RIDE_REPORT_WINDOW_DAYS } from '@/lib/rideshare/report-window';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Slider } from '@/components/ui/slider';
-import { Switch } from '@/components/ui/switch';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { Cta } from './shared';
 
 /** Wide and tall enough to pin, motion allowed. Otherwise the signs are stacked. */
 export const GANTRY_QUERY = '(min-width: 1000px) and (min-height: 720px) and (prefers-reduced-motion: no-preference)';
-const STOPS = 4;
+/** The camera's stops: the approach (0), then the four signs. */
+const STOPS = 5;
 const smooth = (x: number) => {
   const c = Math.min(1, Math.max(0, x));
   return c * c * (3 - 2 * c);
@@ -96,14 +96,20 @@ function useGantry(root: React.RefObject<HTMLElement | null>) {
   }, [root]);
 }
 
-/** A white direction arrow, as on a gantry: ahead, or ahead-left for the verge. */
+/** A sign arrow: a slim shaft and a long head, as on a motorway gantry. Ahead, or ahead-left for the verge. */
 function Arrow({ bent = false }: { bent?: boolean }) {
   return (
-    <svg className="sf-arrow" viewBox="0 0 80 120" aria-hidden="true" focusable="false">
+    <svg className="sf-arrow" data-bent={bent ? 'yes' : 'no'} viewBox="0 0 80 140" aria-hidden="true" focusable="false">
       {bent ? (
-        <path d="M52 118V62Q52 44 34 44H30V62L6 36L30 10V28H34Q80 28 80 62V118Z" />
+        <>
+          <path d="M44 140V89L33 70" fill="none" stroke="currentColor" strokeWidth="16" strokeLinejoin="miter" />
+          <polygon points="0,0 26,46 -26,46" transform="translate(10 30) rotate(-30)" fill="currentColor" />
+        </>
       ) : (
-        <path d="M30 118V50H8L40 4L72 50H50V118Z" />
+        <>
+          <rect x="32" y="40" width="16" height="100" fill="currentColor" />
+          <polygon points="40,0 74,52 6,52" fill="currentColor" />
+        </>
       )}
     </svg>
   );
@@ -160,10 +166,8 @@ function ChatDemo() {
       <p className="sf-demo-title">{t('sf-chat-title', { defaultValue: 'The chat that closes itself' })}</p>
       <ol className="sf-bar" aria-label={t('sf-bar-label', { defaultValue: 'Trip progress' })}>
         {stops.map((s, i) => (
-          <li key={s} data-done={i <= stage ? 'yes' : 'no'} aria-current={i === stage ? 'step' : undefined}>
-            <span className="sf-bar-dot" aria-hidden="true">
-              {i <= stage ? '●' : '○'}
-            </span>
+          <li key={s} data-done={i <= stage ? 'yes' : 'no'} data-now={i === stage ? 'yes' : 'no'} aria-current={i === stage ? 'step' : undefined}>
+            <span className="sf-bar-dot" aria-hidden="true" />
             {s}
           </li>
         ))}
@@ -181,18 +185,20 @@ function ChatDemo() {
         ))}
       </ul>
       <form className="sf-compose" onSubmit={send}>
-        <Input
+        {/* ui-handrolled-ok: a sign-language field (white rule on blue); the kit's rounded input is the wrong object here. */}
+        <input
+          className="sf-field"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           disabled={!open}
           aria-label={t('sf-chat-input', { defaultValue: 'Message to your driver' })}
           placeholder={open ? t('sf-chat-placeholder', { defaultValue: 'Write to your driver' }) : undefined}
         />
-        <Button type="submit" disabled={!open} variant="primary">
+        <button type="submit" className="sf-btn sf-btn-live" disabled={!open}>
           {t('sf-chat-send', { defaultValue: 'Send' })}
-        </Button>
+        </button>
       </form>
-      <p className="sf-closed" role="status">
+      <p className="sf-closed" role="status" data-shown={open ? 'no' : 'yes'}>
         {open
           ? ''
           : blocked
@@ -200,19 +206,35 @@ function ChatDemo() {
             : t('sf-chat-closed-trip', { defaultValue: '✕ Chat closed: the trip ended.' })}
       </p>
       <div className="sf-controls">
-        <Button variant="default" onClick={play} disabled={playing}>
+        <button type="button" className="sf-btn" onClick={play} disabled={playing}>
           {t('sf-play', { defaultValue: 'Play the trip' })}
-        </Button>
-        <Button variant="default" onClick={() => setStage((s) => Math.min(2, s + 1))} disabled={playing || stage >= 2}>
+        </button>
+        <button type="button" className="sf-btn" onClick={() => setStage((s) => Math.min(2, s + 1))} disabled={playing || stage >= 2}>
           {t('sf-step', { defaultValue: 'Step' })}
-        </Button>
-        <label className="sf-block">
-          <Switch checked={blocked} onCheckedChange={setBlocked} aria-label={t('sf-block', { defaultValue: 'Block this driver' })} />
-          <span>{t('sf-block', { defaultValue: 'Block this driver' })}</span>
-        </label>
-        <Button variant="ghost" onClick={() => { setStage(1); setBlocked(false); setSent([]); }}>
+        </button>
+        <button
+          type="button"
+          className="sf-btn"
+          role="switch"
+          aria-checked={blocked}
+          onClick={() => setBlocked((b) => !b)}
+        >
+          <span className="sf-tick" aria-hidden="true">
+            {blocked ? '■' : '□'}
+          </span>
+          {t('sf-block', { defaultValue: 'Block this driver' })}
+        </button>
+        <button
+          type="button"
+          className="sf-btn"
+          onClick={() => {
+            setStage(1);
+            setBlocked(false);
+            setSent([]);
+          }}
+        >
           {t('sf-reset', { defaultValue: 'Reset' })}
-        </Button>
+        </button>
       </div>
     </div>
   );
@@ -221,12 +243,14 @@ function ChatDemo() {
 /** The report window: 30 ticks round a dial, filled by the days since the trip; open to day 30, shut from day 31. */
 function ReportDial() {
   const { t } = useTranslation('c-rmh-cars');
+  const fmt = useLocaleFormat();
   const total = RIDE_REPORT_WINDOW_DAYS;
   const [day, setDay] = useState(12);
   const open = day <= total;
+  const r2 = (n: number) => Math.round(n * 100) / 100;
   const ticks = Array.from({ length: total }, (_, i) => {
     const a = (i / total) * Math.PI * 2 - Math.PI / 2;
-    return { i, x1: Math.round(Math.cos(a) * 46 * 100) / 100, y1: Math.round(Math.sin(a) * 46 * 100) / 100, x2: Math.round(Math.cos(a) * 58 * 100) / 100, y2: Math.round(Math.sin(a) * 58 * 100) / 100 };
+    return { i, x1: r2(Math.cos(a) * 46), y1: r2(Math.sin(a) * 46), x2: r2(Math.cos(a) * 58), y2: r2(Math.sin(a) * 58) };
   });
   return (
     <div className="sf-demo sf-dial" data-open={open ? 'yes' : 'no'}>
@@ -235,26 +259,46 @@ function ReportDial() {
         {ticks.map((k) => (
           <line key={k.i} x1={k.x1} y1={k.y1} x2={k.x2} y2={k.y2} data-on={k.i < Math.min(day, total) ? 'yes' : 'no'} />
         ))}
-        <text x="0" y="6" textAnchor="middle" className="sf-dial-day">
-          {Math.min(day, 99)}
+        <text x="0" y="12" textAnchor="middle" className="sf-dial-day">
+          {fmt.number(Math.min(day, 99))}
         </text>
       </svg>
       <label className="sf-dial-label" htmlFor="sf-day">
         {t('sf-dial-days', { defaultValue: 'Days since the trip' })}
       </label>
-      <Slider id="sf-day" min={0} max={40} step={1} value={[day]} onValueChange={(v) => setDay(v[0] ?? day)} aria-label={t('sf-dial-days', { defaultValue: 'Days since the trip' })} />
+      {/* ui-handrolled-ok: a native range, drawn as a sign-language scale; the kit slider is rounded. */}
+      <input id="sf-day" className="sf-range" type="range" min={0} max={40} step={1} value={day} onChange={(e) => setDay(Number(e.target.value))} />
       <p className="sf-dial-state" role="status">
         <span aria-hidden="true">{open ? '✓' : '✕'}</span>{' '}
         {open
-          ? t('sf-dial-open', { defaultValue: 'Report open: {{left}} days left.', left: total - day })
-          : t('sf-dial-shut', { defaultValue: 'Window closed: the {{days}} days are over.', days: total })}
+          ? t('sf-dial-open', { defaultValue: 'Report open: {{left}} days left.', left: fmt.number(total - day) })
+          : t('sf-dial-shut', { defaultValue: 'Window closed: the {{days}} days are over.', days: fmt.number(total) })}
       </p>
+    </div>
+  );
+}
+
+/** The gantry the board hangs from: two posts, a truss with its diagonals, three lamps. Drawn in CSS, hidden from readers. */
+function Gantry({ verge = false }: { verge?: boolean }) {
+  return (
+    <div className="sf-gantry" data-verge={verge ? 'yes' : 'no'} aria-hidden="true">
+      <span className="sf-post sf-post-a" />
+      <span className="sf-post sf-post-b" />
+      {verge ? null : <span className="sf-truss" />}
+      {verge ? null : (
+        <span className="sf-lamps">
+          <i />
+          <i />
+          <i />
+        </span>
+      )}
     </div>
   );
 }
 
 export function SafetyPage() {
   const { t } = useTranslation('c-rmh-cars');
+  const fmt = useLocaleFormat();
   const scene = useRef<HTMLDivElement>(null);
   useGantry(scene);
   const stages = [
@@ -297,7 +341,7 @@ export function SafetyPage() {
       items: [
         t('safety-after-1', {
           defaultValue: 'Any trip that a driver accepted can be reported by its rider or its driver for {{days}} days after it ended or was cancelled.',
-          days: RIDE_REPORT_WINDOW_DAYS,
+          days: fmt.number(RIDE_REPORT_WINDOW_DAYS),
         }),
         t('safety-after-2', {
           defaultValue: 'A moderator reading a report sees the trip’s times, the names of its pickup and drop-off, the two people involved and the trip’s chat. Never coordinates, never a saved place.',
@@ -311,54 +355,73 @@ export function SafetyPage() {
 
   return (
     <div className="rmhc-pg sf-page" data-pg="safety">
-      <header className="sf-head">
-        <p className="sf-kicker">{t('safety-kicker', { defaultValue: 'Safety' })}</p>
-        <h1 className="sf-title">{t('safety-title', { defaultValue: 'Safe conduct' })}</h1>
-        <p className="sf-line">
-          {t('safety-line', {
-            defaultValue: 'A coach used to travel under a letter of safe conduct. Ours is a set of rules built into the rideshare itself, before, during and after every trip.',
-          })}
-        </p>
-      </header>
-
       <div ref={scene} className="sf-scene">
         <div className="sf-stage">
-          <div className="sf-road" aria-hidden="true" />
-          <div className="sf-signs">
+          <div className="sf-sky" aria-hidden="true" />
+          <div className="sf-ground" aria-hidden="true" />
+          <header className="sf-head">
+            <p className="sf-kicker">{t('safety-kicker', { defaultValue: 'Safety' })}</p>
+            <h1 className="sf-title">{t('safety-title', { defaultValue: 'Safe conduct' })}</h1>
+            <p className="sf-line">
+              {t('safety-line', {
+                defaultValue: 'A coach used to travel under a letter of safe conduct. Ours is a set of rules built into the rideshare itself, before, during and after every trip.',
+              })}
+            </p>
+            <p className="sf-hint" aria-hidden="true">
+              {t('safety-hint', { defaultValue: 'Scroll to drive under the signs' })}
+            </p>
+          </header>
+          <div className="sf-world">
             {stages.map((s, i) => (
-              <section key={s.id} className="sf-sign" data-stop={i} style={{ ['--i' as string]: i }} aria-labelledby={`sf-${s.id}-h`}>
+              <div key={s.id} className="sf-bay" data-stop={i + 1} style={{ ['--n' as string]: i + 1 }}>
+                <section className="sf-sign" aria-labelledby={`sf-${s.id}-h`}>
+                  <Gantry />
+                  <div className="sf-sign-main">
+                    <p className="sf-route">
+                      <span className="sf-box" aria-hidden="true">
+                        {fmt.number(i + 1)}
+                      </span>
+                      <span className="sf-tab">{s.kicker}</span>
+                    </p>
+                    <h2 className="sf-h2" id={`sf-${s.id}-h`}>
+                      {s.title}
+                    </h2>
+                    <ul className="sf-list">
+                      {s.items.map((item, k) => (
+                        <li key={k}>{item}</li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div className="sf-sign-side">
+                    {s.id === 'during' ? <ChatDemo /> : s.id === 'after' ? <ReportDial /> : <Arrow />}
+                  </div>
+                </section>
+              </div>
+            ))}
+            <div className="sf-bay" data-stop={4} data-verge="yes" style={{ ['--n' as string]: 4 }}>
+              <section className="sf-sign sf-verge" aria-labelledby="sf-places-h">
+                <Gantry verge />
                 <div className="sf-sign-main">
-                  <p className="sf-tab">{s.kicker}</p>
-                  <h2 className="sf-h2" id={`sf-${s.id}-h`}>
-                    {s.title}
+                  <p className="sf-route">
+                    <span className="sf-box" aria-hidden="true">
+                      {fmt.number(4)}
+                    </span>
+                    <span className="sf-tab">{t('safety-places-kicker', { defaultValue: 'Your places' })}</span>
+                  </p>
+                  <h2 className="sf-h2" id="sf-places-h">
+                    {t('safety-places-title', { defaultValue: 'Saved places stay yours' })}
                   </h2>
-                  <ol className="sf-list">
-                    {s.items.map((item, k) => (
-                      <li key={k}>{item}</li>
-                    ))}
-                  </ol>
+                  <p className="sf-lede">
+                    {t('safety-places-lede', {
+                      defaultValue: 'Home, work and the rest of your saved places are visible only to you. A trip records the names of its pickup and drop-off, and that is what a driver and, if it is reported, a moderator will read.',
+                    })}
+                  </p>
                 </div>
                 <div className="sf-sign-side">
-                  {s.id === 'during' ? <ChatDemo /> : s.id === 'after' ? <ReportDial /> : <Arrow />}
+                  <Arrow bent />
                 </div>
               </section>
-            ))}
-            <section className="sf-sign sf-verge" data-stop={3} style={{ ['--i' as string]: 3 }} aria-labelledby="sf-places-h">
-              <div className="sf-sign-main">
-                <p className="sf-tab">{t('safety-places-kicker', { defaultValue: 'Your places' })}</p>
-                <h2 className="sf-h2" id="sf-places-h">
-                  {t('safety-places-title', { defaultValue: 'Saved places stay yours' })}
-                </h2>
-                <p className="sf-lede">
-                  {t('safety-places-lede', {
-                    defaultValue: 'Home, work and the rest of your saved places are visible only to you. A trip records the names of its pickup and drop-off, and that is what a driver and, if it is reported, a moderator will read.',
-                  })}
-                </p>
-              </div>
-              <div className="sf-sign-side">
-                <Arrow bent />
-              </div>
-            </section>
+            </div>
           </div>
         </div>
       </div>

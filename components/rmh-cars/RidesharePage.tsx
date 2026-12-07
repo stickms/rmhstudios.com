@@ -8,6 +8,7 @@
  */
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { Slider } from '@/components/ui/slider';
 import { fareBreakdown, formatUsd } from '@/lib/rideshare/geo';
 import { CarsLink, Cta } from './shared';
@@ -20,6 +21,7 @@ export const RANK_KMH = 30;
 
 export function RidesharePage() {
   const { t } = useTranslation('c-rmh-cars');
+  const fmt = useLocaleFormat();
   const models = useModels();
   const [km, setKm] = useState(8);
   const [slug, setSlug] = useState(models[0]!.slug);
@@ -54,33 +56,23 @@ export function RidesharePage() {
 
   return (
     <div className="rmhc-pg rk-page" data-pg="rideshare">
-      <header className="rk-head">
-        <p className="rk-kicker">{t('rideshare-kicker', { defaultValue: 'Rideshare' })}</p>
-        <h1 className="rk-title">{t('rideshare-title', { defaultValue: 'The hire coach' })}</h1>
-        <p className="rk-line">
-          {t('rideshare-line', {
-            defaultValue: 'A ride from any member of the community who drives for the Mews, priced before you book and tracked on the map until you arrive.',
-          })}
-        </p>
-        <div className="rk-actions">
-          <Cta to="/rmh-cars/ride">{t('cta-ride', { defaultValue: 'Request a ride' })}</Cta>
-          <Cta to="/rmh-cars/drive" variant="line">
-            {t('cta-drive', { defaultValue: 'Drive with us' })}
-          </Cta>
-        </div>
-      </header>
-
-      <section className="rk-rank" aria-labelledby="rk-rank-h">
-        <div className="rk-rank-head">
-          <p className="rk-kicker">{t('rideshare-classes-kicker', { defaultValue: 'Seven classes' })}</p>
-          <h2 className="rk-h2" id="rk-rank-h">
-            {t('rideshare-classes-title', { defaultValue: 'A carriage for every trip' })}
-          </h2>
-          <p className="rk-lede">
-            {t('rideshare-rank-lede', {
-              defaultValue: 'Each bay is painted with its class’s fare for the trip on the meter. Pick a bay to bring its car to the kerb.',
+      <section className="rk-rank" aria-labelledby="rk-title">
+        <h1 className="rk-title" id="rk-title">
+          {t('rideshare-title', { defaultValue: 'The hire coach' })}
+        </h1>
+        <div className="rk-intro">
+          <p className="rk-kicker">{t('rideshare-kicker', { defaultValue: 'Rideshare' })}</p>
+          <p className="rk-line">
+            {t('rideshare-line', {
+              defaultValue: 'A ride from any member of the community who drives for the Mews, priced before you book and tracked on the map until you arrive.',
             })}
           </p>
+          <div className="rk-actions">
+            <Cta to="/rmh-cars/ride">{t('cta-ride', { defaultValue: 'Request a ride' })}</Cta>
+            <Cta to="/rmh-cars/drive" variant="line">
+              {t('cta-drive', { defaultValue: 'Drive with us' })}
+            </Cta>
+          </div>
         </div>
 
         <div className="rk-meter">
@@ -88,14 +80,20 @@ export function RidesharePage() {
             {t('estimator-distance', { defaultValue: 'Trip distance' })}
           </label>
           <output className="rk-meter-km" htmlFor="rk-km">
-            {t('estimator-km', { defaultValue: '{{km}} km', km })}
+            {t('estimator-km', { defaultValue: '{{km}} km', km: fmt.number(km) })}
           </output>
           <Slider id="rk-km" min={1} max={60} step={1} value={[km]} onValueChange={(v) => setKm(v[0] ?? km)} aria-label={t('estimator-distance', { defaultValue: 'Trip distance' })} />
-          <p className="rk-note">{t('estimator-assumes', { defaultValue: 'Time is estimated at {{kmh}} km/h, a typical city average.', kmh: RANK_KMH })}</p>
+          <p className="rk-note">{t('estimator-assumes', { defaultValue: 'Time is estimated at {{kmh}} km/h, a typical city average.', kmh: fmt.number(RANK_KMH) })}</p>
         </div>
 
         <fieldset className="rk-bays">
-          <legend className="rk-sr">{t('rideshare-bays-legend', { defaultValue: 'Choose a class' })}</legend>
+          <legend className="rk-sr">
+            {t('rideshare-classes-title', { defaultValue: 'A carriage for every trip' })}
+            {'. '}
+            {t('rideshare-rank-lede', {
+              defaultValue: 'Each bay is painted with its class’s fare for the trip on the meter. Pick a bay to bring its car to the kerb.',
+            })}
+          </legend>
           {models.map((m, i) => {
             const fare = fareBreakdown(km * 1000, seconds, m.info.id);
             return (
@@ -110,22 +108,28 @@ export function RidesharePage() {
                 <span className="rk-bay-mark">
                   <span className="rk-bay-name">{m.info.name}</span>
                   <span className="rk-bay-fare">{formatUsd(fare.totalCents)}</span>
-                  <span className="rk-bay-seats">{t('fact-seats', { defaultValue: '{{count}} seats', count: m.info.seats })}</span>
+                  <span className="rk-bay-seats">
+                    {t('fact-seat-count', { defaultValue_one: '{{n}} seat', defaultValue_other: '{{n}} seats', count: m.info.seats, n: fmt.number(m.info.seats) })}
+                  </span>
+                  <span className="rk-bay-pick" aria-hidden="true">
+                    {m.slug === slug ? '▲' : ''}
+                  </span>
                 </span>
               </label>
             );
           })}
         </fieldset>
+        <div className="rk-kerb" aria-hidden="true" />
 
         <div className="rk-detail" aria-live="polite">
           <div className="rk-detail-head">
-            <h3 className="rk-h3">{chosen.info.name}</h3>
+            <h2 className="rk-h3">{chosen.info.name}</h2>
             <p className="rk-detail-tag">{chosen.copy.tagline}</p>
             <p className="rk-detail-blurb">{chosen.copy.blurb}</p>
             <p className="rk-detail-facts">
-              {t('fact-eta', { defaultValue: '{{min}}–{{max}} min', min: chosen.info.etaMinutes[0], max: chosen.info.etaMinutes[1] })}
+              {t('fact-eta', { defaultValue: '{{min}}–{{max}} min', min: fmt.number(chosen.info.etaMinutes[0]), max: fmt.number(chosen.info.etaMinutes[1]) })}
               {' · '}
-              {t('fact-multiplier', { defaultValue: '×{{n}}', n: chosen.info.fareMultiplier })}
+              {t('fact-multiplier', { defaultValue: '×{{n}}', n: fmt.number(chosen.info.fareMultiplier) })}
             </p>
             <CarsLink to={`/rmh-cars/models/${chosen.slug}`} className="rk-more">
               {t('rideshare-see-model', { defaultValue: 'See the {{name}} in the showroom', name: chosen.info.name })}
@@ -145,16 +149,19 @@ export function RidesharePage() {
         </div>
       </section>
 
-      <section className="rk-signs" aria-labelledby="rk-how-h">
+      <section className="rk-route" aria-labelledby="rk-how-h">
         <p className="rk-kicker">{t('rideshare-how-kicker', { defaultValue: 'From request to tip' })}</p>
         <h2 className="rk-h2" id="rk-how-h">
           {t('rideshare-how-title', { defaultValue: 'How a trip runs' })}
         </h2>
-        <ol className="rk-steps">
+        <ol className="rk-road">
+          <li className="rk-cab" aria-hidden="true">
+            <Plan spec={models[0]!.body} livery={models[0]!.slug} className="rk-plan" />
+          </li>
           {steps.map((s, i) => (
-            <li key={i}>
-              <span className="rk-step-num" aria-hidden="true">
-                {i + 1}
+            <li key={i} className="rk-stop">
+              <span className="rk-box" aria-hidden="true">
+                {fmt.number(i + 1)}
               </span>
               <h3 className="rk-h3">{s.title}</h3>
               <p>{s.body}</p>

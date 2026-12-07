@@ -224,7 +224,6 @@ export const PALETTE_BASELINE = {
   'components/library/LibraryCollections.tsx': 'book-spine radius',
   'app/routes/_site/library/index.tsx': 'book-spine radius',
   'components/party/PhoneControllerHost.tsx': 'not yet moved to tokens',
-  'components/rideshare/RideMap.tsx': 'not yet moved to tokens',
   'components/rideshare/RideChat.tsx': 'rounded-br-sm bubble tails',
   'components/rmhcoins/PlinkoGame.tsx': 'the casino keeps its own scheme',
   'features/casino/ui/RouletteTable.tsx': 'the casino keeps its own scheme',

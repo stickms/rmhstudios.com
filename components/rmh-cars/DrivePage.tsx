@@ -1,6 +1,7 @@
 /**
- * RMH Cars: the driver's application and dashboard (/rmh-cars/drive). Ported from the
- * rideshare's own page with every call, poll and panel intact; only the frame is the Mews'.
+ * RMH Cars: the driver's application and cockpit (/rmh-cars/drive), design doc 5.10. Every call, poll and panel of the
+ * rideshare's own page is intact; what changed is how it reads: B612 Mono readouts, an annunciator row of lamps (each a
+ * shape and a word), an odometer for earnings, the open requests as a ledger and the earnings detail in a logbook drawer.
  */
 import { useRefusalText } from '@/components/errors/useRefusalText';
 import { useCallback, useEffect, useState } from 'react';
@@ -9,19 +10,13 @@ import { m as motion } from 'framer-motion';
 import {
   ShieldCheck,
   Clock,
-  CheckCircle2,
   XCircle,
   Car,
-  MapPin,
-  Star,
-  Power,
   CalendarClock,
   RefreshCw,
-  Route as RouteLucide,
 } from 'lucide-react';
 import { toast } from '@/lib/toast';
 import { formatWeekdayTime } from '@/lib/format-date';
-import { AppFrame } from './AppFrame';
 import { Notice } from '@/components/ui/rules';
 import { Badge } from '@/components/ui/badge';
 import { IconButton } from '@/components/ui/icon-button';
@@ -31,11 +26,14 @@ import { Input } from '@/components/ui/input';
 import { Tabs } from '@/components/ui/tabs';
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { useSession } from '@/components/Providers';
-import { ActiveRidePanel } from '@/components/rideshare/ActiveRidePanel';
-import { DriverEarnings } from '@/components/rideshare/DriverEarnings';
+import { ActiveRidePanel, type ActiveRideMap } from '@/components/rideshare/ActiveRidePanel';
+import { DriverEarnings, useDriverEarnings } from '@/components/rideshare/DriverEarnings';
+import { Odometer } from '@/components/rideshare/Odometer';
+import { RideMap } from '@/components/rideshare/RideMap';
 import { RIDE_CLASSES, rideClassName, type RideClassId } from '@/lib/rideshare/classes';
-import { formatDistance, formatDuration, formatUsd, payoutBreakdown } from '@/lib/rideshare/geo';
+import { formatDistance, formatDuration, payoutBreakdown } from '@/lib/rideshare/geo';
 import { SignedOutPrompt } from '@/components/ui/signed-out-prompt';
 import { api } from '@/lib/contract/client';
 import { HttpError } from '@/lib/http';
@@ -107,19 +105,19 @@ export function DrivePage() {
     else setLoading(false);
   }, [session, loadDriver]);
 
+  const title = t('drive-page-title', { defaultValue: 'Drive with RMH' });
+
   if (isPending || loading) {
     return (
-      <AppFrame title={t('drive-page-title', { defaultValue: 'Drive with RMH' })}>
-        <div className="flex justify-center py-20">
-          <Spinner className="text-site-text-muted" />
-        </div>
-      </AppFrame>
+      <div className="rmhc-pg rmhc-site-tokens dv-bare" data-pg="drive">
+        <Spinner className="text-site-text-muted" />
+      </div>
     );
   }
 
   if (!session) {
     return (
-      <AppFrame title={t('drive-page-title', { defaultValue: 'Drive with RMH' })}>
+      <div className="rmhc-pg rmhc-site-tokens dv-bare" data-pg="drive">
         <SignedOutPrompt
           className={arrival}
           icon={Car}
@@ -129,25 +127,29 @@ export function DrivePage() {
             defaultValue: 'You need an RMH account to apply as a driver.',
           })}
         />
-      </AppFrame>
+      </div>
+    );
+  }
+
+  if (driver?.status === 'APPROVED') {
+    return (
+      <div className={cn('rmhc-pg rmhc-site-tokens dv-app', arrival)} data-pg="drive">
+        <DriverDashboard driver={driver} currentUserId={session.user.id} onDriverChange={loadDriver} title={title} />
+      </div>
     );
   }
 
   return (
-    <AppFrame title={t('drive-page-title', { defaultValue: 'Drive with RMH' })}>
-      <div className={cn('w-full px-4 pt-4 pb-12', arrival)}>
-        {driver?.status === 'APPROVED' ? (
-          <DriverDashboard driver={driver} currentUserId={session.user.id} onDriverChange={loadDriver} />
-        ) : driver?.status === 'PENDING' ? (
+    <div className={cn('rmhc-pg rmhc-site-tokens dv-app dv-plain', arrival)} data-pg="drive">
+      <div className="dv-plain-body">
+        <h1 className="dv-title">{title}</h1>
+        {driver?.status === 'PENDING' ? (
           <PendingState />
         ) : (
-          <ApplicationForm
-            rejected={driver?.status === 'REJECTED' ? driver : null}
-            onApplied={loadDriver}
-          />
+          <ApplicationForm rejected={driver?.status === 'REJECTED' ? driver : null} onApplied={loadDriver} />
         )}
       </div>
-    </AppFrame>
+    </div>
   );
 }
 
@@ -221,7 +223,7 @@ function ApplicationForm({
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4">
+    <form onSubmit={submit} className="dv-form space-y-4">
       <div className="space-y-2">
         <h2 className="site-section-label">
           {t('tell-us-about-your-ride', { defaultValue: 'Tell us about your ride' })}
@@ -314,33 +316,63 @@ function ApplicationForm({
   );
 }
 
+type LampShape = 'ring' | 'disc' | 'square';
+type LampTone = 'idle' | 'ok' | 'amber' | 'alert';
+
+/** One annunciator lamp: a shape and a word, so state never rests on the colour. A live region, read when it changes. */
+function Lamp({ shape, tone, word }: { shape: LampShape; tone: LampTone; word: string }) {
+  return (
+    <output className="dv-lamp" data-shape={shape} data-tone={tone}>
+      <span className="dv-lamp-glyph" aria-hidden="true" />
+      <span>{word}</span>
+    </output>
+  );
+}
+
 function DriverDashboard({
   driver,
   currentUserId,
   onDriverChange,
+  title,
 }: {
   driver: DriverRecord;
   currentUserId: string;
   onDriverChange: () => void;
+  title: string;
 }) {
   const [available, setAvailable] = useState<Ride[]>([]);
   const [driving, setDriving] = useState<Ride[]>([]);
   const [loading, setLoading] = useState(true);
+  const [linkOk, setLinkOk] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [online, setOnline] = useState(driver.isOnline);
   const [togglingOnline, setTogglingOnline] = useState(false);
   const [focusRideId, setFocusRideId] = useState<string | null>(null);
+  // While a trip is in flight its panel hands over the route to draw, so the cockpit's one map follows the trip.
+  const [tripMap, setTripMap] = useState<ActiveRideMap | null>(null);
   const { t } = useTranslation('rideshare');
+  const fmt = useLocaleFormat();
   const refusalText = useRefusalText();
-  // The ride rows animate themselves (RideCard); only the empty state needs the M9 fade.
+  const earnings = useDriverEarnings();
+  // The ride rows animate themselves (LedgerRow); only the empty state needs the M9 fade.
   const arrival = useArrival(!loading);
+  // First-strong isolates keep an amount in one piece inside right-to-left text.
+  const money = (cents: number) => `\u2068${fmt.number(cents / 100, { style: 'currency', currency: 'USD' })}\u2069`;
 
   const load = useCallback(async () => {
     try {
+      let failed = false;
       const [a, d] = await Promise.all([
-        api(listRidesApi, { query: { scope: 'available' }, retries: 0 }).catch(() => ({ rides: [] })),
-        api(listRidesApi, { query: { scope: 'driving' }, retries: 0 }).catch(() => ({ rides: [] })),
+        api(listRidesApi, { query: { scope: 'available' }, retries: 0 }).catch(() => {
+          failed = true;
+          return { rides: [] };
+        }),
+        api(listRidesApi, { query: { scope: 'driving' }, retries: 0 }).catch(() => {
+          failed = true;
+          return { rides: [] };
+        }),
       ]);
+      setLinkOk(!failed);
       setAvailable(a.rides ?? []);
       setDriving(d.rides ?? []);
     } finally {
@@ -395,34 +427,50 @@ function DriverDashboard({
     }
   }
 
+  const e = earnings.data;
+  const rating = driver.ratingAvg != null ? fmt.number(driver.ratingAvg, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : null;
+
   return (
-    <div className="space-y-4">
-      {/* Approved banner + availability toggle */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-site-border pb-5">
-        <div className="flex items-center gap-3">
-          <CheckCircle2 className="h-6 w-6 shrink-0 text-site-success" />
-          <div className="min-w-0">
-            <p className="flex items-center gap-2 font-semibold text-site-text">
-              {t('approved-driver', { defaultValue: "You're an approved RMH driver" })}
-              {driver.ratingAvg != null && (
-                <span className="flex items-center gap-0.5 text-xs text-site-warning">
-                  <Star className="h-3 w-3 fill-site-warning" /> {driver.ratingAvg.toFixed(1)}
-                </span>
-              )}
-            </p>
-            <p className="truncate text-sm text-site-text-muted">
-              {driver.vehicleColor} {driver.vehicleMake} {driver.vehicleModel} · {driver.licensePlate} ·{' '}
-              {rideClassName(driver.vehicleClass)}
-            </p>
-          </div>
+    <div className="dv-cockpit">
+      <div className="dv-panel">
+        <header className="dv-head">
+          <p className="dv-eyebrow">
+            {driver.vehicleColor} {driver.vehicleMake} {driver.vehicleModel} · {driver.licensePlate} ·{' '}
+            {rideClassName(driver.vehicleClass)}
+          </p>
+          <h1 className="dv-title">{title}</h1>
+        </header>
+
+        {/* Annunciators: ring is quiet, disc is good, square wants you. Each says it in a word. */}
+        <div className="dv-lamps" role="group" aria-label={t('lamps-label', { defaultValue: 'Status lamps' })}>
+          <Lamp
+            shape={online ? 'disc' : 'ring'}
+            tone={online ? 'ok' : 'idle'}
+            word={online ? t('status-online', { defaultValue: 'Online' }) : t('status-offline', { defaultValue: 'Offline' })}
+          />
+          <Lamp
+            shape={available.length > 0 ? 'square' : 'ring'}
+            tone={available.length > 0 ? 'amber' : 'idle'}
+            word={t('lamp-open', { defaultValue: '{{n}} open', n: fmt.number(available.length) })}
+          />
+          <Lamp
+            shape={focusRideId ? 'disc' : 'ring'}
+            tone={focusRideId ? 'ok' : 'idle'}
+            word={focusRideId ? t('lamp-on-trip', { defaultValue: 'On trip' }) : t('lamp-no-trip', { defaultValue: 'No trip' })}
+          />
+          <Lamp
+            shape={linkOk ? 'disc' : 'square'}
+            tone={linkOk ? 'ok' : 'alert'}
+            word={linkOk ? t('lamp-link-ok', { defaultValue: 'Link ok' }) : t('lamp-link-lost', { defaultValue: 'Link lost' })}
+          />
         </div>
-        <div className="flex items-center gap-3">
-          <span
-            id="drv-online-label"
-            className={`flex items-center gap-2 text-sm font-semibold ${online ? 'text-site-success' : 'text-site-text-muted'}`}
-          >
-            <Power className="h-4 w-4" aria-hidden />
-            {online ? t('status-online', { defaultValue: 'Online' }) : t('status-offline', { defaultValue: 'Offline' })}
+
+        <div className="dv-duty">
+          <span id="drv-online-label" className="dv-label">
+            {t('duty-label', { defaultValue: 'Duty' })}
+          </span>
+          <span className="dv-duty-state" aria-hidden="true">
+            {online ? t('duty-on', { defaultValue: 'On duty' }) : t('duty-off', { defaultValue: 'Off duty' })}
           </span>
           <Switch
             checked={online}
@@ -431,137 +479,176 @@ function DriverDashboard({
             aria-labelledby="drv-online-label"
           />
         </div>
+
+        <section className="dv-odometer" aria-label={t('take-home-label', { defaultValue: 'Total take-home' })}>
+          <p className="dv-label">{t('take-home-label', { defaultValue: 'Total take-home' })}</p>
+          {e ? (
+            <Odometer cents={e.earningsCents} />
+          ) : (
+            <p className="dv-odo-none">{earnings.loading ? '…' : '—'}</p>
+          )}
+          {e && (
+            <p className="dv-odo-sub">
+              {t('this-week-sub', { defaultValue: 'This week {{amount}}', amount: money(e.weekEarningsCents) })}
+              {rating ? ` · ${t('rating-sub', { defaultValue: 'Rated {{rating}}', rating })}` : ''}
+            </p>
+          )}
+        </section>
+
+        {!online && <p className="dv-note">{t('offline-hint', { defaultValue: "You're offline. Go online to receive new ride requests." })}</p>}
+
+        {/* Available requests: the queue ledger */}
+        <section className="dv-ledger-wrap">
+          <div className="dv-ledger-head">
+            <h2 className="dv-label">{t('open-ride-requests', { defaultValue: 'Open ride requests' })}</h2>
+            <IconButton
+              type="button"
+              icon={RefreshCw}
+              size="icon-xs"
+              label={t('refresh', { defaultValue: 'Refresh' })}
+              onClick={load}
+            />
+          </div>
+          {loading ? (
+            <div className="flex justify-center py-8">
+              <Spinner size={20} className="text-site-text-muted" />
+            </div>
+          ) : available.length === 0 ? (
+            <EmptyState
+              className={arrival}
+              icon={Car}
+              title={t('no-open-requests', { defaultValue: 'No open requests right now. Check back soon!' })}
+            />
+          ) : (
+            <ol className="dv-ledger">
+              {available.map((ride, i) => (
+                <LedgerRow key={ride.id} ride={ride} line={i + 1} busy={busy === ride.id}>
+                  <Button size="sm" className="dv-accept" onClick={() => accept(ride.id)} loading={busy === ride.id}>
+                    {busy !== ride.id && <Car aria-hidden />}
+                    {t('accept', { defaultValue: 'Accept' })}
+                  </Button>
+                </LedgerRow>
+              ))}
+            </ol>
+          )}
+        </section>
+
+        {/* Earnings: the logbook drawer */}
+        <details className="dv-log">
+          <summary>
+            <span>{t('logbook', { defaultValue: 'Logbook' })}</span>
+            <span className="dv-log-sub">{t('logbook-sub', { defaultValue: 'Earnings, pay split and recent trips' })}</span>
+          </summary>
+          <DriverEarnings state={earnings} />
+        </details>
       </div>
 
-      {!online && (
-        <p className="surface-field rounded-site px-4 py-3 text-center text-sm text-site-text-muted">
-          {t('offline-hint', { defaultValue: "You're offline. Go online to receive new ride requests." })}
-        </p>
-      )}
-
-      {/* Active trip — full live panel */}
-      {focusRideId && (
-        <section className="space-y-3">
-          <h2 className="site-section-label">{t('your-active-trip', { defaultValue: 'Your active trip' })}</h2>
-          <ActiveRidePanel
-            key={focusRideId}
-            rideId={focusRideId}
-            currentUserId={currentUserId}
-            onChange={load}
-            onClose={() => {
-              setFocusRideId(null);
-              load();
-            }}
-          />
-        </section>
-      )}
-
-      {/* Available requests */}
-      <section>
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <h2 className="site-section-label">{t('open-ride-requests', { defaultValue: 'Open ride requests' })}</h2>
-          <IconButton
-            type="button"
-            icon={RefreshCw}
-            size="icon-xs"
-            label={t('refresh', { defaultValue: 'Refresh' })}
-            onClick={load}
-          />
-        </div>
-        {loading ? (
-          <div className="flex justify-center py-8"><Spinner size={20} className="text-site-text-muted" /></div>
-        ) : available.length === 0 ? (
-          <EmptyState
-            className={arrival}
-            icon={Car}
-            title={t('no-open-requests', { defaultValue: 'No open requests right now. Check back soon!' })}
-          />
+      <section className="dv-trip" aria-label={t('your-active-trip', { defaultValue: 'Your active trip' })}>
+        {focusRideId ? (
+          <>
+            <div className="dv-map">
+              <RideMap
+                pickup={tripMap?.pickup ?? null}
+                dropoff={tripMap?.dropoff ?? null}
+                driverLocation={tripMap?.driverLocation}
+                fill
+              />
+            </div>
+            <div className="dv-trip-body">
+              <h2 className="dv-label">{t('your-active-trip', { defaultValue: 'Your active trip' })}</h2>
+              <ActiveRidePanel
+                key={focusRideId}
+                rideId={focusRideId}
+                currentUserId={currentUserId}
+                onChange={load}
+                onMap={setTripMap}
+                onClose={() => {
+                  setFocusRideId(null);
+                  setTripMap(null);
+                  load();
+                }}
+              />
+            </div>
+          </>
         ) : (
-          <ul>
-            {available.map((ride) => (
-              <RideCard key={ride.id} ride={ride} busy={busy === ride.id} showRider>
-                <Button size="sm" className="min-h-11" onClick={() => accept(ride.id)} loading={busy === ride.id}>
-                  {busy !== ride.id && <Car aria-hidden />}
-                  {t('accept', { defaultValue: 'Accept' })}
-                </Button>
-              </RideCard>
-            ))}
-          </ul>
+          <div className="dv-standby">
+            <p className="dv-standby-word">{online ? t('standby', { defaultValue: 'Standby' }) : t('stood-down', { defaultValue: 'Off duty' })}</p>
+            <p className="dv-standby-line">
+              {online
+                ? t('standby-line', { defaultValue: 'No trip under way. Accept an open request and its route opens here.' })
+                : t('stood-down-line', { defaultValue: 'Go online and requests near you appear in the ledger.' })}
+            </p>
+            <dl className="dv-standby-figs">
+              <div>
+                <dt>{t('fig-trips-week', { defaultValue: 'Trips this week' })}</dt>
+                <dd>{e ? fmt.number(e.weekTrips) : '—'}</dd>
+              </div>
+              <div>
+                <dt>{t('fig-open', { defaultValue: 'Open requests' })}</dt>
+                <dd>{fmt.number(available.length)}</dd>
+              </div>
+              <div>
+                <dt>{t('fig-rating', { defaultValue: 'Rating' })}</dt>
+                <dd>{rating ?? '—'}</dd>
+              </div>
+            </dl>
+          </div>
         )}
       </section>
-
-      {/* Earnings */}
-      <DriverEarnings />
     </div>
   );
 }
 
-function RideCard({
+function LedgerRow({
   ride,
+  line,
   busy,
-  showRider,
   children,
 }: {
   ride: Ride;
+  line: number;
   busy: boolean;
-  showRider?: boolean;
   children: React.ReactNode;
 }) {
   const { t } = useTranslation('rideshare');
+  const fmt = useLocaleFormat();
   return (
-    <motion.li
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      className={`rule-row py-5 ${busy ?'opacity-70':''}`}
-    >
-      <div className="flex items-center justify-between gap-2">
-        <span className="flex items-center gap-2 text-sm font-semibold text-site-text">
-          {rideClassName(ride.rideClass)}
+    <motion.li initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="dv-row" data-busy={busy ? 'yes' : 'no'}>
+      <span className="dv-row-no" aria-hidden="true">
+        {fmt.number(line, { minimumIntegerDigits: 2 })}
+      </span>
+      <div className="dv-row-main">
+        <p className="dv-row-head">
+          <span>{rideClassName(ride.rideClass)}</span>
           {ride.status === 'SCHEDULED' && ride.scheduledFor && (
             <Badge variant="default" icon={<CalendarClock aria-hidden />}>
               {formatWeekdayTime(new Date(ride.scheduledFor))}
             </Badge>
           )}
-        </span>
-        {showRider && (
-          <span className="text-xs text-site-text-muted">{t('for-rider', { name: ride.rider.name ?? t('a-rider', { defaultValue: 'a rider' }), defaultValue: 'for {{name}}' })}</span>
-        )}
-      </div>
-      <div className="mt-2 space-y-1 text-xs text-site-text-muted">
-        <div className="flex items-center gap-2">
-          <MapPin className="h-3.5 w-3.5 shrink-0 text-site-success" />
-          <span className="truncate" title={ride.pickupLabel}>{ride.pickupLabel}</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <MapPin className="h-3.5 w-3.5 shrink-0 text-site-accent" />
-          <span className="truncate" title={ride.dropoffLabel}>{ride.dropoffLabel}</span>
-        </div>
-      </div>
-      {ride.notes && (
-        <p className="surface-field mt-3 rounded-site-sm px-3 py-2 text-xs text-site-text-muted">"{ride.notes}"</p>
-      )}
-      <div className="mt-3 flex items-center justify-between gap-2 border-t border-site-border pt-3">
-        <div className="min-w-0">
-          <div className="flex items-baseline gap-2">
-            <span className="text-sm font-semibold text-site-success">
-              {formatUsd(payoutBreakdown(ride.estimatedFareCents).driverEarningsCents)}
-            </span>
-            <span className="text-xs text-site-text-muted">{t('est-pay', { defaultValue: 'est. pay' })}</span>
-          </div>
-          <span className="mt-1 flex items-center gap-3 text-xs text-site-text-muted">
-            {ride.distanceMeters != null && (
-              <span className="flex items-center gap-1">
-                <RouteLucide className="h-3 w-3" /> {formatDistance(ride.distanceMeters)}
-              </span>
-            )}
-            {ride.durationSeconds != null && (
-              <span className="flex items-center gap-1">
-                <Clock className="h-3 w-3" /> {formatDuration(ride.durationSeconds)}
-              </span>
-            )}
+          <span className="dv-row-for">
+            {t('for-rider', { name: ride.rider.name ?? t('a-rider', { defaultValue: 'a rider' }), defaultValue: 'for {{name}}' })}
           </span>
-        </div>
-        <div className="flex items-center gap-2">{children}</div>
+        </p>
+        <p className="dv-row-leg" title={ride.pickupLabel}>
+          <span className="dv-dot dv-dot-from" aria-hidden="true" />
+          <span>{ride.pickupLabel}</span>
+        </p>
+        <p className="dv-row-leg" title={ride.dropoffLabel}>
+          <span className="dv-dot dv-dot-to" aria-hidden="true" />
+          <span>{ride.dropoffLabel}</span>
+        </p>
+        {ride.notes && <p className="dv-row-notes">"{ride.notes}"</p>}
+        <p className="dv-row-meta">
+          {ride.distanceMeters != null && <span>{formatDistance(ride.distanceMeters)}</span>}
+          {ride.durationSeconds != null && <span>{formatDuration(ride.durationSeconds)}</span>}
+        </p>
+      </div>
+      <div className="dv-row-pay">
+        <span className="dv-pay">
+          {fmt.number(payoutBreakdown(ride.estimatedFareCents).driverEarningsCents / 100, { style: 'currency', currency: 'USD' })}
+        </span>
+        <span className="dv-pay-label">{t('est-pay', { defaultValue: 'est. pay' })}</span>
+        {children}
       </div>
     </motion.li>
   );
