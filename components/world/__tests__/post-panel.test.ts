@@ -11,12 +11,14 @@ import { installExplorePopGuard, resetExplorePopGuard, setWorldPostPopHandler } 
 import {
   BACK_TIMEOUT_MS,
   createPostPanel,
+  GHOST_CLICK_MS,
   panelHref,
   postEntry,
   postOf,
   removedBy,
   sameAddress,
   swallowNextClick,
+  swallowTapClick,
   WORLD_POST_KEY,
 } from '../post-panel';
 
@@ -355,6 +357,35 @@ describe('the tap’s trailing click', () => {
     const click = new Event('click', { cancelable: true });
     target.dispatchEvent(click);
     expect(click.defaultPrevented).toBe(false);
+  });
+});
+
+describe('a tile’s tap that opened a post', () => {
+  const tapThen = (pointerType: string) => {
+    const target = new EventTarget();
+    const waits: number[] = [];
+    const cancel = swallowTapClick(pointerType, target, (_fn, ms) => (waits.push(ms), () => undefined));
+    const click = new Event('click', { cancelable: true });
+    target.dispatchEvent(click);
+    return { cancel, waits, swallowed: click.defaultPrevented };
+  };
+  it('swallows the click a touch’s or a pen’s tap sends after it, for the ghost click’s window', () => {
+    for (const kind of ['touch', 'pen']) {
+      const t = tapThen(kind);
+      expect(t.swallowed).toBe(true);
+      expect(t.waits).toEqual([GHOST_CLICK_MS]);
+      expect(t.cancel).toBeTypeOf('function');
+    }
+  });
+  it('leaves a mouse’s clicks alone: its click was the tap', () => {
+    expect(tapThen('mouse')).toEqual({ cancel: null, waits: [], swallowed: false });
+  });
+  it('is wired in the overlay: a tile’s link that opened a post swallows the click after the tap, by its pointer', () => {
+    const src = readFileSync(join(__dirname, '../WorldOverlay.tsx'), 'utf8');
+    const onLink = /onLink: \(href, title, pointerType\) => \{([\s\S]*?)\n {8}\},/.exec(src)?.[1] ?? '';
+    // A link that is not a post leaves first; any other is a post just opened, and its tap's click is swallowed.
+    expect(onLink).toMatch(/if \(!openPost\(href, title\)\) return follow\(href\);\s*(?:\/\/[^\n]*\n\s*)*swallowTapClick\(pointerType, window, startTimer\);/);
+    expect(src).not.toMatch(/swallowNextClick\(/);
   });
 });
 

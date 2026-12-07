@@ -217,6 +217,7 @@ async function openWorld(dropFirst?: (b: WorldBlock) => boolean) {
   const { createWorld } = await import('../engine');
   const canvas = fakeCanvas();
   const links: string[] = [];
+  const kinds: string[] = [];
   const world = createWorld({
     canvas: canvas as unknown as HTMLCanvasElement,
     ink: fakeCanvas() as unknown as HTMLCanvasElement,
@@ -226,7 +227,10 @@ async function openWorld(dropFirst?: (b: WorldBlock) => boolean) {
     renderer: fakeRenderer() as unknown as THREE.WebGLRenderer,
     seed: 7,
     onState: () => {},
-    onLink: (href) => void links.push(href),
+    onLink: (href, _title, pointerType) => {
+      links.push(href);
+      kinds.push(pointerType);
+    },
   });
   // Named before any block is built (they are built between frames, a few at a time).
   if (dropFirst) world.drop(dropFirst);
@@ -237,7 +241,7 @@ async function openWorld(dropFirst?: (b: WorldBlock) => boolean) {
   frames(60);
   world.scroll(900, true);
   expect(untilStill()).toBeGreaterThan(0);
-  return { world, canvas, links };
+  return { world, canvas, links, kinds };
 }
 
 const wheel = (deltaY: number) => Object.assign(new Event('wheel', { cancelable: true }), { deltaY, deltaMode: 0 });
@@ -334,6 +338,31 @@ describe('a post open over the world', () => {
     const named = await openWorld((b) => b.href === '/u/author7/post/p7' || b.href === '/u/author8/post/p8');
     expect(drawn.length).toBeLessThan(all);
     named.world.dispose();
+  });
+
+  it("tells the link's opener which pointer tapped it (a touch's or a pen's trailing click is swallowed by it)", async () => {
+    const { world, canvas, links, kinds } = await openWorld();
+    const tap = (pointerType: string, y: number) => {
+      const pointer = (type: string) =>
+        Object.assign(new Event(type), { isPrimary: true, pointerId: 1, pointerType, clientX: W / 2, clientY: y * H, button: 0 });
+      canvas.dispatchEvent(pointer('pointerdown'));
+      const up = pointer('pointerup');
+      Object.defineProperty(up, 'target', { value: canvas });
+      win.dispatchEvent(up);
+    };
+    const y = [0.6, 0.5, 0.7, 0.4].find((at) => (tap('mouse', at), links.length > 0));
+    expect(y).toBeDefined();
+    for (const kind of ['touch', 'pen']) {
+      // The post closes and the tile settles back before the next tap.
+      world.hold();
+      expect(untilStill()).toBeGreaterThan(0);
+      world.unhold();
+      expect(untilStill()).toBeGreaterThan(0);
+      tap(kind, y!);
+    }
+    expect(kinds).toEqual(['mouse', 'touch', 'pen']);
+    expect(new Set(links).size).toBe(1);
+    world.dispose();
   });
 
   it('lifts the tapped tile while the post is open and settles it back exactly when it closes', async () => {

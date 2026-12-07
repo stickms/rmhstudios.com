@@ -21,12 +21,11 @@ import { columnFresh, followsOut, inRail, keyScroll, SHELL, SIDEBAR, SIDEBAR_BOX
 import { newOnly, requestMore, whenAllRows } from './more';
 import {
   createPostPanel,
-  GHOST_CLICK_MS,
   panelHref,
   postOf,
   removedBy,
   sameAddress,
-  swallowNextClick,
+  swallowTapClick,
   type PostPanel,
 } from './post-panel';
 import { useFeedStore } from '@/stores/feedStore';
@@ -496,9 +495,10 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
         worldRef.current?.drop(gone.tile);
       });
     };
-    // A navigation the panel did not make while a post is open (a toast's link): the panel lets go where it is.
-    const unPanelNav = router.subscribe('onBeforeNavigate', () => {
-      if (panel.current()) panel.reset();
+    // A navigation the panel did not make while a post is open (a toast's link): the panel lets go where it is. A reload
+    // of the same address (`router.invalidate()`) is no navigation.
+    const unPanelNav = router.subscribe('onBeforeNavigate', (e) => {
+      if (panel.current() && e.hrefChanged) panel.reset();
     });
     // `~` over a post (lib/shortcuts/registry.ts): the post closes, and once its entries are stepped back off the world
     // yields and Explore opens over the page, as `~` over the world does.
@@ -607,7 +607,7 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
         onLink: (href, title, pointerType) => {
           if (!openPost(href, title)) return follow(href);
           // The click a browser sends after a touch or a pen's tap would land on the panel the tap just opened.
-          if (pointerType !== 'mouse') swallowNextClick(window, GHOST_CLICK_MS, startTimer);
+          swallowTapClick(pointerType, window, startTimer);
         },
         onFrame: () => settling?.() ?? false,
         columnLeft: () => {

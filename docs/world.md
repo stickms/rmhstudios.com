@@ -450,7 +450,8 @@ The flat page keeps normal navigation, and a tile with any other link is followe
   to the top or bottom edge on `html.ios-webkit`. Only its body scrolls (`WorldPost.tsx`, `world.css`). The sidebar
   raised over the world (`--z-topbar`) stays in view over the scrim on purpose, the shell beside the world as ever: the
   scrim and the panel keep `--z-dialog`, so a dialog over the post still stacks over it, and while a post is open the
-  sidebar's words do not take the pointer, so a press there closes the post as any press outside it does.
+  sidebar's words do not take the pointer, so a press there closes the post as any press outside it does. The globe's
+  dock stays live on purpose: a press on it closes the post, then the globe opens over the world.
 - **The world while open** takes no input: `World.hold` turns away the wheel, touch, keys and pointer (the overlay also
   leaves touches alone, and swallows the click a touch or a pen's tap sends after it opened a post, so it never lands
   in the panel), stops a fling and a glide where the camera is, freezes the decoration where it is, asks for no more posts, and stops the loop

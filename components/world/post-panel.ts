@@ -41,6 +41,14 @@ export function postOf(href: string): { userid: string; postid: string } | null 
 }
 
 /**
+ * After a tile's tap opened a post: a touch's or a pen's tap is followed by a click the browser makes, which is swallowed
+ * (`swallowNextClick`, for `GHOST_CLICK_MS`); a mouse's click is the tap itself. Returns the swallow's cancel, or null.
+ */
+export function swallowTapClick(pointerType: string, target: EventTarget, setTimer: (fn: () => void, ms: number) => () => void): (() => void) | null {
+  return pointerType === 'mouse' ? null : swallowNextClick(target, GHOST_CLICK_MS, setTimer);
+}
+
+/**
  * Swallow the next `click` on `target` within `ms` (the window, in the capture phase): the click a browser sends after a
  * touch or a pen's tap, which would otherwise land on whatever now sits under the finger (the panel the tap opened).
  * Returns its cancel.
