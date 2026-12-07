@@ -201,6 +201,13 @@ describe('release change classification', () => {
       candidate: false,
       deps: false,
     });
+    // A document a gate reads as data is tested like a test file: checks run, nothing is built.
+    expect(classifyFiles(['docs/design-sources.md'])).toEqual({
+      checks: true,
+      frontend: false,
+      candidate: false,
+      deps: false,
+    });
   });
   it('runs the dependency audit only when an install input changed, and when the diff is unknown', () => {
     for (const files of [
