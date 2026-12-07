@@ -8,6 +8,13 @@
 > language (Radial Plasmatic Jelly) is kept for the record in
 > [`archive/2026/plasmatic-jelly-design-language.md`](./archive/2026/plasmatic-jelly-design-language.md); nothing in it
 > is current.
+>
+> **Direction, 2026-12-06 (owner).** The company is design-forward and Steel is no longer a ceiling
+> ([`design.md`](../design.md), top). Read this file with that: items 1 to 11 below and the gates in section 13 describe
+> the shipped pages. New design work under [`design-sources.md`](./design-sources.md) (item 12) may go past one of them:
+> it changes the matching gate, and the item's text, in the same commit, with the reason in the commit message. A page
+> with no fitting recipe gets a new one, designed from references and put to the owner in its pull request. The
+> decisions the plan's section 18 lists as open are still the owner's.
 
 Steel is a flat, neutral page set in one typeface (Geist) and divided by hairline rules. There are no cards, gradients,
 blurs or shadows on content. Polished chrome appears in exactly three places: the navigation globe, the toggle thumb and
@@ -55,6 +62,13 @@ A change is done when all of this is true, in both editions, at 390px and at 128
 10. **Every string through `t()`** with a new key when the wording changes (plan section 14).
 11. **`pnpm check:consistency` is green**, and you have looked at the page. A green gate means you did not regress an
     enforced rule; it does not mean the page looks right.
+12. **Sourced (SR1 to SR7, [`design-sources.md`](./design-sources.md)).** A redesign, a new recipe, a new visual
+    treatment or a new full-screen screen names at least three references and what it took from each; nothing captured
+    from another site is in the diff; every new asset, the project's own and machine-made work included, has a row in
+    the record beside it, under a licence that is `ship` or `credit` on the shelf (for a `per item` source, on the item's own page), or one the
+    owner agreed to; and a feature
+    that uses motion, WebGL, a new face, colour beyond the tokens or sound carries what the guide's section 3 lists for
+    it. A change that applies an existing recipe and adds no asset has nothing to do here.
 
 ## 1. Tokens
 
@@ -183,6 +197,11 @@ the gates below, which are the authority.
   **`i18n-catalogs.test.ts`** and **`i18n-config.test.ts`**: the viewport contract, the SVG-filter budget, accent
   contrast, the colour-vision modes, the user-theme contract, the masthead staying inside narrow viewports, and catalog
   integrity.
+- **`design-sources.test.ts`** (SR4, SR5): every row of the shelf in [`design-sources.md`](./design-sources.md)
+  has a link, a licence and one of the five uses, and a row is marked `ship` or `credit` only when its licence is one
+  the test knows to be permissive and names no restriction; a new asset folder under `public/` has a tracked provenance
+  record (`asset-provenance-baseline.json` lists the folders that had none on 2026-12-06, with their file counts: it only shrinks, and a listed folder that gains files needs a record). It checks
+  that a record exists, not that it is complete or true.
 - **`doc-pointers.test.ts`**: every path a gate prints exists.
 
 Allowlists and ratchets only shrink. A finding is fixed, not listed.

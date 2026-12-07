@@ -484,6 +484,7 @@ else
     lib/__tests__/ui-handrolled-ratchet.test.ts
     lib/__tests__/site-infinite-animation.test.ts
     lib/__tests__/doc-pointers.test.ts
+    lib/__tests__/design-sources.test.ts
     lib/__tests__/appearance-jelly-motion.test.ts
   )
   if [ "$FULL" = 1 ]; then
