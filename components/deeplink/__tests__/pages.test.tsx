@@ -34,13 +34,19 @@ const { CharterPage } = await import('../pages/CharterPage');
 const { BibliographyPage } = await import('../pages/BibliographyPage');
 const { DeeplinkPageView } = await import('../pages/PageView');
 const { CapabilityPage } = await import('../pages/CapabilityPage');
+const { CapabilitiesPage } = await import('../pages/CapabilitiesPage');
+const { CoScientistPage } = await import('../pages/CoScientistPage');
+const { AtlasPage } = await import('../pages/AtlasPage');
 const { RegionPage } = await import('../pages/RegionPage');
+const { useProtocols } = await import('../data/protocols');
+const { rackReadouts } = await import('../math/readouts');
 const { default: DeeplinkLayout } = await import('../Layout');
 const { driftExperiment, DRIFT_PROTOCOL } = await import('../math/kalman');
-const { CAPABILITY_IDS, DEEPLINK_PAGES, REGION_IDS } = await import('@/lib/deeplink/site');
+const { CAPABILITY_IDS, DEEPLINK_PAGES, DEEPLINK_ROUTED_PAGES, REGION_IDS } = await import('@/lib/deeplink/site');
 
 const text = (html: string) => html.replace(/<!-- -->/g, '').replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/\s+/g, ' ');
 const drift = driftExperiment({ ...DRIFT_PROTOCOL, days: 3, seeds: 2 });
+const readouts = rackReadouts();
 
 /** Words that would mean the copy had strayed into clinical or procedural territory. */
 const OFF_LIMITS = /\b(dosage|dose of|surgical technique|implant(ation)? procedure|craniotomy|incision|prescri(be|ption)|cures?\b|treats? (patients|disease))/i;
@@ -102,7 +108,10 @@ describe('the bibliography', () => {
 
 describe('every page', () => {
   const pages = [
-    ...DEEPLINK_PAGES.filter((p) => !['glossary', 'bibliography', 'charter'].includes(p)).map((p) => ({ name: p, html: renderToString(createElement(DeeplinkPageView, { page: p, drift })) })),
+    ...DEEPLINK_PAGES.filter((p) => !(DEEPLINK_ROUTED_PAGES as readonly string[]).includes(p)).map((p) => ({ name: p, html: renderToString(createElement(DeeplinkPageView, { page: p })) })),
+    { name: 'atlas', html: renderToString(createElement(AtlasPage)) },
+    { name: 'capabilities', html: renderToString(createElement(CapabilitiesPage, { readouts })) },
+    { name: 'co-scientist', html: renderToString(createElement(CoScientistPage, { drift })) },
     ...CAPABILITY_IDS.map((id) => ({ name: id, html: renderToString(createElement(CapabilityPage, { id })) })),
     ...REGION_IDS.map((id) => ({ name: id, html: renderToString(createElement(RegionPage, { id })) })),
   ];
@@ -122,6 +131,45 @@ describe('every page', () => {
   });
 });
 
+describe('the capability protocols', () => {
+  const protocols = useProtocols();
+  it('gives every capability its own step count, with at least one critical step and a troubleshooting table', () => {
+    for (const id of CAPABILITY_IDS) {
+      const p = protocols[id];
+      expect(p.steps.length, id).toBeGreaterThanOrEqual(5);
+      expect(p.steps.some((s) => s.critical), id).toBe(true);
+      expect(p.equipment.length, id).toBeGreaterThanOrEqual(3);
+      expect(p.trouble.length, id).toBeGreaterThanOrEqual(3);
+    }
+    expect(new Set(CAPABILITY_IDS.map((id) => protocols[id].steps.length)).size).toBeGreaterThan(3);
+  });
+  it('prints every step, marks the critical ones in words, and lists the limitations', () => {
+    for (const id of CAPABILITY_IDS) {
+      const html = renderToString(createElement(CapabilityPage, { id }));
+      expect((html.match(/class="cp-step/g) ?? []).length).toBeGreaterThan(0);
+      expect(html.match(/id="step-\d+"/g), id).toHaveLength(protocols[id].steps.length);
+      expect(html.match(/cp-crit/g)?.length ?? 0, id).toBe(protocols[id].steps.filter((s) => s.critical).length);
+      expect(text(html)).toContain('Critical step');
+      expect(html).toContain('cp-limit-list');
+    }
+  });
+});
+
+describe('the rack', () => {
+  it('computes a readout for every capability', () => {
+    for (const id of CAPABILITY_IDS) expect(readouts[id].value, id).toMatch(/\d/);
+    expect(Number(readouts['decoder-design'].value)).toBeGreaterThan(0.3);
+  });
+});
+
+describe('the atlas', () => {
+  const html = renderToString(createElement(AtlasPage));
+  it('puts a pin and a legend entry on every region, linked to its plate', () => {
+    for (const id of REGION_IDS) expect(html.match(new RegExp(`href="/deeplink/atlas/${id}"`, 'g'), id)).toHaveLength(2);
+    expect(text(html)).toContain('Region boundaries are approximate');
+  });
+});
+
 describe('the shell', () => {
   const body = text(renderToString(createElement(DeeplinkLayout, null, createElement('p', null, 'x'))));
   it('says the venture is fictional and the literature real', () => {
@@ -134,7 +182,7 @@ describe('the shell', () => {
 describe('the layout page key', () => {
   const keyFor = (id: string, children?: boolean) => {
     leafRoute.id = id;
-    const html = renderToString(createElement(DeeplinkLayout, null, children ? createElement('p', null, 'x') : undefined));
+    const html = renderToString(createElement(DeeplinkLayout, { status: children }, createElement('p', null, 'x')));
     return /data-dl-page="([a-z]+)"/.exec(html)?.[1];
   };
   it('maps the redesigned routes to their own page key and everything else to legacy', () => {
@@ -142,7 +190,12 @@ describe('the layout page key', () => {
     expect(keyFor('/deeplink/glossary')).toBe('gloss');
     expect(keyFor('/deeplink/charter')).toBe('charter');
     expect(keyFor('/deeplink/bibliography')).toBe('bib');
-    expect(keyFor('/deeplink/atlas')).toBe('legacy');
+    expect(keyFor('/deeplink/atlas/')).toBe('atlas');
+    expect(keyFor('/deeplink/atlas/$region')).toBe('region');
+    expect(keyFor('/deeplink/capabilities/')).toBe('caps');
+    expect(keyFor('/deeplink/capabilities/$id')).toBe('cap');
+    expect(keyFor('/deeplink/co-scientist')).toBe('cosci');
+    expect(keyFor('/deeplink/methods')).toBe('legacy');
     expect(keyFor('/deeplink/', true)).toBe('status');
   });
 });

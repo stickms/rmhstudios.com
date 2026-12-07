@@ -1,0 +1,92 @@
+/* /deeplink/capabilities — a rack of six faceplates on brushed aluminium (ambientCG Metal011, CC0, high-passed and multiplied at 20%).
+   Ratios on #c9ccce: ink #14161a 11.22:1, muted #3d4247 6.29:1, LED-red text #9e1f18 4.89:1 (6.24:1 on the panel #e3e5e6);
+   the LED #ff4a3d on #14161a 5.7:1 is never the only cue: each module also says SIMULATED or SELECTED in words, and the
+   cable to it thickens. Antonio for the silkscreen, Chivo Mono for labels, EB Garamond italic for mottos. */
+
+.dl-root[data-dl-page='caps'] {
+  --pg-bg: #c9ccce;
+  --pg-ink: #14161a;
+  --pg-mute: #3d4247;
+  --pg-accent: #9e1f18;
+  --pg-rule: #9e1f18;
+  --pg-display: 'Antonio', 'Arial Narrow', Impact, sans-serif;
+  --cb-mono: 'Chivo Mono', var(--dl-mono);
+  --cb-panel: #e3e5e6;
+  --cb-led: #ff4a3d;
+}
+
+.cb { position: relative; isolation: isolate; padding-block-end: clamp(28px, 5vw, 64px); font-family: var(--dl-serif); }
+.cb::before { content: ''; position: absolute; inset: 0; z-index: -1; background: url('/deeplink/aluminium-512.webp') 0 0 / 512px 512px; mix-blend-mode: multiply; opacity: 0.2; pointer-events: none; }
+
+.cb-head { display: grid; gap: 10px; padding: clamp(20px, 3.4vw, 44px) var(--dl-pad) clamp(14px, 2vw, 24px); max-inline-size: 1600px; margin-inline: auto; }
+@media (min-width: 900px) { .cb-head { grid-template-columns: auto minmax(0, 40em); align-items: baseline; gap: 40px; } }
+.cb-h1 { font-family: var(--pg-display); font-weight: 600; font-size: 28px; letter-spacing: 0.06em; text-transform: uppercase; line-height: 1; }
+.cb-lede { font-size: 19px; line-height: 1.45; text-wrap: pretty; }
+
+/* The track */
+.cb-track { overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; padding-block: 28px 56px; cursor: grab; scrollbar-color: var(--pg-ink) transparent; }
+.cb-track[data-dragging] { cursor: grabbing; scroll-snap-type: none; user-select: none; }
+.cb-track:focus-visible { outline-offset: -4px; }
+.cb-rack { position: relative; inline-size: max-content; padding-inline: var(--dl-pad); }
+.cb-list { display: flex; gap: clamp(88px, 9vw, 128px); }
+.cb-plate { position: relative; flex: 0 0 min(420px, 84vw); min-block-size: 440px; scroll-snap-align: center; display: flex; flex-direction: column; gap: 10px; padding: 28px 28px 22px; background: var(--cb-panel); border: 1px solid #6b7076; box-shadow: inset 0 1px 0 #fff, inset 0 -2px 0 rgba(20, 22, 26, 0.12), 0 14px 22px -16px rgba(20, 22, 26, 0.55); }
+.cb-plate::before { content: ''; position: absolute; inset: 0; background: url('/deeplink/aluminium-512.webp') 0 0 / 512px 512px; mix-blend-mode: multiply; opacity: 0.18; pointer-events: none; }
+.cb-screw { position: absolute; inset-block-start: 10px; inline-size: 10px; block-size: 10px; border-radius: 50%; corner-shape: round; background: radial-gradient(circle at 35% 30%, #f4f5f5, #8b9096); border: 1px solid #6b7076; }
+.cb-screw::after { content: ''; position: absolute; inset: 4px -1px auto; block-size: 1px; background: #52575c; rotate: 38deg; }
+.cb-screw-a { inset-inline-start: 10px; }
+.cb-screw-b { inset-inline-end: 10px; }
+.cb-code { position: relative; display: flex; justify-content: space-between; gap: 12px; font-family: var(--cb-mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--pg-mute); margin-block-start: 6px; }
+.cb-name { position: relative; font-family: var(--pg-display); font-weight: 600; font-size: 44px; line-height: 1; letter-spacing: 0.06em; text-transform: uppercase; text-wrap: balance; }
+.cb-link { text-decoration: none; color: inherit; }
+.cb-link::after { content: ''; position: absolute; inset: -100px -28px -330px; }
+.cb-link:focus-visible { outline: 2px solid var(--pg-ink); outline-offset: 3px; }
+.cb-plate:hover .cb-link, .cb-link:focus-visible { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; text-decoration-color: var(--pg-accent); }
+.cb-motto { position: relative; font-style: italic; font-size: 20px; line-height: 1.25; text-wrap: balance; }
+.cb-sum { position: relative; font-size: 16px; line-height: 1.45; color: var(--pg-mute); text-wrap: pretty; }
+.cb-panel { position: relative; margin-block-start: auto; padding-block-start: 10px; display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: baseline; gap: 2px 10px; padding: 10px 14px 10px 12px; background: #14161a; color: #e9ebec; }
+.cb-led { grid-row: span 2; align-self: center; inline-size: 10px; block-size: 10px; border-radius: 50%; corner-shape: round; background: var(--cb-led); box-shadow: 0 0 0 2px #14161a, 0 0 0 3px #6b7076; opacity: 0.55; transition: opacity 160ms; }
+.cb-plate[data-on] .cb-led { opacity: 1; }
+.cb-tag { font-family: var(--cb-mono); font-size: 12px; letter-spacing: 0.08em; color: #c5cacd; }
+.cb-val { font-family: var(--cb-mono); font-weight: 500; font-size: 34px; line-height: 1.1; font-variant-numeric: tabular-nums; justify-self: end; grid-column: 3; grid-row: 1; }
+.cb-unit { grid-column: 2 / 4; font-family: var(--cb-mono); font-size: 11px; color: #c5cacd; }
+.cb-sel { grid-column: 1 / -1; font-family: var(--cb-mono); font-size: 10px; letter-spacing: 0.14em; color: #c5cacd; border-block-start: 1px solid #3d4247; padding-block-start: 4px; margin-block-start: 4px; }
+.cb-plate[data-on] .cb-sel { color: #fff; }
+@media (prefers-reduced-motion: no-preference) {
+  .cb-plate[data-on] .cb-led { animation: cb-led 240ms ease-out; }
+}
+@keyframes cb-led { 0% { opacity: 0.3; scale: 0.7; } 60% { opacity: 1; scale: 1.5; } 100% { scale: 1; } }
+
+/* Jacks: IN on the start edge, OUT on the end edge, both at the plate's middle. */
+.cb-jack { position: absolute; inset-block-end: 70px; inline-size: 22px; block-size: 22px; translate: 0 50%; border-radius: 50%; corner-shape: round; background: radial-gradient(circle, #14161a 38%, #8b9096 40%, #c9ccce 62%, #6b7076 64%); display: grid; place-items: center; }
+.cb-jack i { position: absolute; font-style: normal; font-family: var(--cb-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.08em; color: var(--pg-ink); inset-block-start: 26px; }
+.cb-jack-in { inset-inline-start: -11px; }
+.cb-jack-out { inset-inline-end: -11px; }
+
+.cb-cables { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; overflow: visible; pointer-events: none; z-index: 3; }
+.cb-cables path { fill: none; stroke: #14161a; stroke-width: 4; stroke-linecap: round; transition: stroke-width 160ms; }
+.cb-cables path[data-on] { stroke-width: 7; stroke: #14161a; }
+@media (prefers-reduced-motion: no-preference) {
+  .cb-cables path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: cb-draw 600ms var(--dl-ease-draw) 200ms forwards; }
+}
+@keyframes cb-draw { to { stroke-dashoffset: 0; } }
+
+.cb-foot { display: grid; gap: 14px; padding-inline: var(--dl-pad); max-inline-size: 1600px; margin-inline: auto; }
+@media (min-width: 900px) { .cb-foot { grid-template-columns: 1fr auto; align-items: center; } }
+.cb-key { display: flex; flex-wrap: wrap; gap: 4px 24px; font-family: var(--cb-mono); font-size: 12px; color: var(--pg-mute); }
+.cb-key b { color: var(--pg-ink); font-weight: 500; }
+.cb-onward { display: flex; flex-wrap: wrap; gap: 0 24px; }
+.cb-more { display: inline-flex; align-items: center; min-block-size: 44px; font-style: italic; font-size: 18px; text-underline-offset: 5px; text-decoration-color: var(--pg-accent); text-decoration-thickness: 2px; }
+
+/* 390px: a vertical rack. The modules stack, the jacks move to the top and bottom edges, the cables drop between them. */
+@media (max-width: 759px) {
+  .cb-track { overflow-x: visible; cursor: auto; padding-block: 16px 24px; }
+  .cb-rack { inline-size: auto; padding-inline: var(--dl-pad); }
+  .cb-list { flex-direction: column; gap: 64px; }
+  .cb-plate { flex-basis: auto; min-block-size: 0; }
+  .cb-jack { inset-block-end: auto; inset-inline-start: 36px; translate: 0 0; }
+  .cb-jack-in { inset-block-start: -11px; }
+  .cb-jack-out { inset-block-start: auto; inset-block-end: -11px; inset-inline-end: auto; }
+  .cb-jack i { inset-block-start: auto; inset-inline-start: 28px; inset-block-end: auto; }
+  .cb-jack-in i { inset-block-start: -2px; }
+  .cb-jack-out i { inset-block-start: -2px; }
+}

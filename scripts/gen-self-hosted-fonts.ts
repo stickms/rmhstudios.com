@@ -202,6 +202,52 @@ const GROUPS: Group[] = [
     ],
   },
   {
+    out: 'app/fonts/deeplink-atlas.css',
+    usedBy: 'app/routes/deeplink/atlas/index.tsx (Cardo, roman, italic and bold: chart lettering; the Latin roman and italic files are preloaded)',
+    sources: [
+      { pkg: '@fontsource/cardo', css: ['400.css', '400-italic.css', '700.css'], family: 'Cardo', latinOnly: true },
+    ],
+  },
+  {
+    out: 'app/fonts/deeplink-region.css',
+    usedBy: 'app/routes/deeplink/atlas/$region.tsx (Old Standard TT: nineteenth-century plate captions; the Latin roman file is preloaded)',
+    sources: [
+      {
+        pkg: '@fontsource/old-standard-tt',
+        css: ['400.css', '400-italic.css', '700.css'],
+        family: 'Old Standard TT',
+        latinOnly: true,
+      },
+    ],
+  },
+  {
+    out: 'app/fonts/deeplink-capabilities.css',
+    usedBy: 'app/routes/deeplink/capabilities/index.tsx (Antonio silkscreen caps and Chivo Mono labels; the Latin files are preloaded)',
+    sources: [
+      { pkg: '@fontsource-variable/antonio', css: ['wght.css'], family: 'Antonio', latinOnly: true },
+      { pkg: '@fontsource-variable/chivo-mono', css: ['wght.css'], family: 'Chivo Mono', latinOnly: true },
+    ],
+  },
+  {
+    out: 'app/fonts/deeplink-capability.css',
+    usedBy: 'app/routes/deeplink/capabilities/$id.tsx (Fira Sans: protocol titles, step numerals and tabular figures; the Latin 700 file is preloaded)',
+    sources: [
+      {
+        pkg: '@fontsource/fira-sans',
+        css: ['400.css', '400-italic.css', '600.css', '700.css'],
+        family: 'Fira Sans',
+        latinOnly: true,
+      },
+    ],
+  },
+  {
+    out: 'app/fonts/deeplink-cosci.css',
+    usedBy: 'app/routes/deeplink/co-scientist.tsx (Zilla Slab: notebook heads; the Latin 700 file is preloaded)',
+    sources: [
+      { pkg: '@fontsource/zilla-slab', css: ['500.css', '700.css'], family: 'Zilla Slab', latinOnly: true },
+    ],
+  },
+  {
     out: 'app/fonts/deeplink-charter.css',
     usedBy: 'app/routes/deeplink/charter.tsx (Bellefair: inscriptional capitals; the Latin file is preloaded)',
     sources: [{ pkg: '@fontsource/bellefair', css: ['400.css'], family: 'Bellefair' }],
