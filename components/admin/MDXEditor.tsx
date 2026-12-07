@@ -440,7 +440,9 @@ export function MDXEditor({ initialData, isEdit = false }: { initialData?: Initi
                       value={formData.slug}
                       onChange={handleChange}
                       placeholder="my-awesome-post"
-                      pattern="[a-z0-9-]+"
+                      // Browsers compile `pattern` with the `v` flag, where a bare `-` in a class is a syntax error
+                      // that throws from reportValidity; escaped, it is a literal hyphen.
+                      pattern="[a-z0-9\-]+"
                       title={t('slug-title', {
                         defaultValue: 'Only lowercase letters, numbers, and hyphens',
                       })}
