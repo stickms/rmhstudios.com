@@ -398,6 +398,7 @@ export const USER_TEXT_EXEMPT: Readonly<Record<string, string>> = {
   'components/rmh-cars/shared.tsx': 'page copy is written by the site',
   'components/rmh-pmc/': 'page copy is written by the site',
   'components/rmh-datacenter/': 'page copy is written by the site',
+  'components/elections/motion/': 'staged page copy written by the site',
   'components/rmhladder/front/': 'page copy is written by the site',
   'components/rmhladder/ui/': 'generic form and dialog primitives: the caller owns the text and its direction',
   'components/rmh-capital/': 'page copy is written by the site',
