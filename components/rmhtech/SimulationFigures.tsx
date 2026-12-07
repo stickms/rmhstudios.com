@@ -9,6 +9,7 @@
 import { useId, useMemo } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { BRUNEL_MINI, brunelRaster, hhDtStudy, lifTrace } from '@/lib/adaptive-intelligence/neuro';
 import type { SimulationId } from '@/lib/adaptive-intelligence/simulations';
 
@@ -99,6 +100,7 @@ export function useBrunelStats() {
 
 function PdFig({ alt, tot, e, i }: { alt: string; tot: string; e: string; i: string }) {
   const hatch = useId();
+  const lf = useLocaleFormat();
   const max = 22_000;
   const x0 = 74;
   const x1 = 372;
@@ -123,7 +125,7 @@ function PdFig({ alt, tot, e, i }: { alt: string; tot: string; e: string; i: str
               </text>
               <rect className={p.inhibitory ? 'lp-bar lp-bar--i' : 'lp-bar'} x={x0} y={y} width={w} height={bar} fill={p.inhibitory ? `url(#${hatch})` : undefined} />
               <text x={x0 + w + 6} y={y + bar / 2 + 3.5}>
-                {p.n.toLocaleString('en-US')}
+                {lf.number(p.n)}
               </text>
             </g>
           );
