@@ -37,14 +37,17 @@ import {
   layoutPx,
   localReferences,
   marginPins,
+  movedBy,
   nestedSelector,
   paintOrder,
   probeText,
   probeWeight,
   projects,
   partInFront,
+  REPLACED_TAGS,
   reachesBehindViewer,
   shieldInnerReferences,
+  showsBack,
   stickyBudget,
   withFailedFontFaces,
   type FlowChild,
@@ -157,6 +160,38 @@ function hasPaintedAncestor(el: Element, root: Element): boolean {
   for (let p = el.parentElement; p; p = p.parentElement) {
     if (getComputedStyle(p).backgroundImage !== 'none') return true;
     if (p === root) break;
+  }
+  return false;
+}
+
+const DRAWN_TAGS = new Set(['IMG', 'SVG', 'CANVAS', 'VIDEO', 'PICTURE']);
+
+/**
+ * Whether the page paints something under a canvas before it reaches the canvas's own boxes: an earlier sibling of
+ * the canvas, or of a box that holds it below `root`, that lies across it (the dial behind a WebGL figure). A plate
+ * is drawn before the picture of everything else, so such a canvas as a plate would end up under that sibling.
+ */
+function hasEarlierPaint(canvas: Element, root: Element, layerEls: ReadonlySet<Element>): boolean {
+  const area = canvas.getBoundingClientRect();
+  for (let el: Element = canvas; el !== root && el.parentElement; el = el.parentElement) {
+    // A box placed below its stacking context's content is painted before its earlier siblings, not after them.
+    const placed = getComputedStyle(el);
+    if (placed.position !== 'static' && Number(placed.zIndex) < 0) continue;
+    for (let sib = el.previousElementSibling; sib; sib = sib.previousElementSibling) {
+      // A layer is drawn by itself, in its own place in the order.
+      if (layerEls.has(sib)) continue;
+      const r = sib.getBoundingClientRect();
+      if (!hasArea(r)) continue;
+      if (r.right <= area.left || r.left >= area.right || r.bottom <= area.top || r.top >= area.bottom) continue;
+      const style = getComputedStyle(sib);
+      if (style.position === 'fixed' || !isVisible(sib)) continue;
+      const drawn =
+        sib.childNodes.length > 0 ||
+        DRAWN_TAGS.has(sib.tagName.toUpperCase()) ||
+        style.backgroundImage !== 'none' ||
+        alphaOf(style.backgroundColor) > 0;
+      if (drawn) return true;
+    }
   }
   return false;
 }
@@ -316,6 +351,15 @@ function adoptDefinitions(svg: SVGSVGElement): void {
       for (const prop of DEFINITION_STYLE) {
         const value = computed.getPropertyValue(prop);
         if (value) style.setProperty(prop, value);
+      }
+    }
+    // What a `<use>` draws may name the page's custom properties, which a clone does not carry (styleProperties).
+    // Each one it names goes on the copy, with the value it has where the shape is defined.
+    if (!from.length) {
+      const computed = getComputedStyle(live);
+      for (const [, name] of copy.outerHTML.matchAll(/var\(\s*(--[\w-]+)/g)) {
+        const value = computed.getPropertyValue(name!);
+        if (value) (copy as SVGElement).style.setProperty(name!, value);
       }
     }
     if (!defs) {
@@ -590,9 +634,11 @@ function discover(square: Square): Discovery | null {
     if (layerEls.has(canvas)) continue;
     // Later in document order means deeper, for layers that contain one another.
     const owner = layers.filter((l) => l.el.contains(canvas)).sort((a, b) => b.order - a.order)[0] ?? null;
-    // A plate's ancestors are drawn as flat rectangles, which would lose a picture or a gradient behind it. Under one
-    // of those the canvas stays an ordinary element and is cloned where it is.
-    if (hasPaintedAncestor(canvas, owner?.el ?? document.body)) continue;
+    // A plate's ancestors are drawn as flat rectangles, which would lose a picture or a gradient behind it, and a
+    // plate is drawn before everything else in its group. Under a painted ancestor, or over something painted
+    // earlier, the canvas stays an ordinary element and is cloned where it is.
+    const root = owner?.el ?? document.body;
+    if (hasPaintedAncestor(canvas, root) || hasEarlierPaint(canvas, root, layerEls)) continue;
     owner?.plates.push(canvas);
     plates.push({ canvas, layer: owner });
   }
@@ -603,12 +649,6 @@ const FLOW_CONTAINERS = new Set(['block', 'flow-root', 'list-item', 'inline-bloc
 const BLOCK_LEVEL = new Set(['block', 'flex', 'grid', 'flow-root', 'list-item', 'table']);
 
 const px = (v: string) => Number.parseFloat(v) || 0;
-
-const untransformed = (s: CSSStyleDeclaration) =>
-  (s.transform === 'none' || s.transform === 'matrix(1, 0, 0, 1, 0, 0)') &&
-  (!s.translate || s.translate === 'none') &&
-  (!s.rotate || s.rotate === 'none') &&
-  (!s.scale || s.scale === 'none');
 
 /** `keepsScale` for a computed style. */
 const drawnAtLaidOutSize = (s: CSSStyleDeclaration) =>
@@ -643,7 +683,14 @@ function flowChild(s: CSSStyleDeclaration, rect: DOMRect): FlowChild {
   if (s.position === 'absolute' || s.position === 'fixed') return { ...base, kind: 'out' };
   if (!BLOCK_LEVEL.has(s.display)) return { ...base, kind: 'inline' };
   const inPlace = s.position === 'static' || (s.position === 'relative' && px(s.top) === 0 && px(s.bottom) === 0);
-  return { ...base, kind: 'block', still: inPlace && untransformed(s) && s.clear === 'none' };
+  // A box that is only moved (a scrubbed track, a parallax) keeps its place in the flow: its edges are measured
+  // from where it would be without the move.
+  const moved =
+    inPlace && s.clear === 'none'
+      ? movedBy({ transform: s.transform, translate: s.translate ?? '', rotate: s.rotate ?? '', scale: s.scale ?? '' })
+      : null;
+  if (!moved) return { ...base, kind: 'block' };
+  return { ...base, kind: 'block', still: true, top: rect.top - moved.y, bottom: rect.bottom - moved.y };
 }
 
 /** Whether the element generates a `::before` box that takes space in its flow. */
@@ -716,8 +763,57 @@ function frontPart(
   if (!reachesBehindViewer(m, origin, size, perspective)) return null;
   // Children kept in 3D each have a depth of their own, and a picture of the box would flatten them.
   if (style.transformStyle === 'preserve-3d') return false;
+  // A picture, a canvas or a field has no content to lay flat: what it shows is not its children.
+  if (REPLACED_TAGS.has(el.tagName)) return false;
   const part = partInFront(m, origin, size, perspective);
   return part ? `${part.x} ${part.y} ${part.width} ${part.height} ${size.width} ${size.height}` : false;
+}
+
+const matrixOf = (s: CSSStyleDeclaration) => new DOMMatrixReadOnly(s.transform === 'none' ? undefined : s.transform);
+
+/**
+ * Whether a box with `backface-visibility: hidden` is turned away from the viewer (the back of a flip card), where
+ * the page does not paint it and a picture of the page would. Its own transform is joined to those of the parents
+ * that keep it in 3D.
+ */
+function turnedAway(el: Element, style: CSSStyleDeclaration, parentStyle: CSSStyleDeclaration): boolean {
+  if (style.backfaceVisibility !== 'hidden') return false;
+  if (style.transform === 'none' && parentStyle.transformStyle !== 'preserve-3d') return false;
+  let m = matrixOf(style);
+  let over: CSSStyleDeclaration | null = parentStyle;
+  for (let p = el.parentElement; p && over?.transformStyle === 'preserve-3d';) {
+    m = matrixOf(over).multiply(m);
+    p = p.parentElement;
+    over = p ? getComputedStyle(p) : null;
+  }
+  return showsBack(m);
+}
+
+/** How far below a box outside the square, and across how many boxes, the capture looks for one that is in it. */
+const REACH_MAX_DEPTH = 4;
+const REACH_MAX_BOXES = 64;
+
+/**
+ * Whether a box outside the square holds one that is in it: a pinned figure that a script moves out of its spacer,
+ * a badge that hangs off its card. A box that clips its content shows nothing outside itself. The search is
+ * bounded, since most boxes outside the square hold nothing in it.
+ */
+function childReaches(
+  el: Element,
+  style: CSSStyleDeclaration,
+  square: Square,
+  budget = { boxes: REACH_MAX_BOXES },
+  depth = 0,
+): boolean {
+  if (style.overflowX !== 'visible' || style.overflowY !== 'visible') return false;
+  for (const child of el.children) {
+    if (--budget.boxes < 0) return false;
+    const rect = child.getBoundingClientRect();
+    if (hasArea(rect) && intersects(rect, square)) return true;
+    if (depth + 1 >= REACH_MAX_DEPTH || child.childElementCount === 0) continue;
+    if (childReaches(child, getComputedStyle(child), square, budget, depth + 1)) return true;
+  }
+  return false;
 }
 
 /**
@@ -801,9 +897,22 @@ function walkGroup(
           },
           { display: parentStyle.display, alignItems: parentStyle.alignItems },
         );
-      if (!keep && outside(rect, square)) {
+      if (!keep && outside(rect, square) && !childReaches(el, style, square)) {
         if (++count.n > CAPTURE_MAX_NODES) return false;
         walk.pruned.add(el);
+        continue;
+      }
+      // A picture of the page paints the back of a face the page hides, over the face that shows.
+      // A box whose neighbors are placed by what it holds keeps that, unseen.
+      const away = turnedAway(el, style, parentStyle);
+      if (away) {
+        if (++count.n > CAPTURE_MAX_NODES) return false;
+        walk.hide.push(el);
+        if (!keep) {
+          walk.pruned.add(el);
+          continue;
+        }
+        if (!visit(el, style, keep, warped || !drawnAtLaidOutSize(style))) return false;
         continue;
       }
       if (el.tagName === 'IFRAME' && intersects(rect, square) && isVisible(el)) return false;
@@ -837,6 +946,25 @@ function walkGroup(
   // A group's own box is its picture's frame, so one that reaches behind the viewer is not drawn.
   if (isVisible(root) && frontPart(root, rootStyle, over) !== null) return null;
   return visit(root, rootStyle, projected, warped) ? walk : null;
+}
+
+let standardProperties: string[] | null = null;
+
+/**
+ * The properties a clone is given. A computed style also lists the page's custom properties (hundreds on this site),
+ * and the library would copy them onto every element, about 20 KB each, though nothing in a clone refers to one:
+ * every value it is given is already computed.
+ */
+function styleProperties(): string[] {
+  if (!standardProperties) {
+    const style = getComputedStyle(document.documentElement);
+    standardProperties = [];
+    for (let i = 0; i < style.length; i++) {
+      const name = style.item(i);
+      if (!name.startsWith('--')) standardProperties.push(name);
+    }
+  }
+  return standardProperties;
 }
 
 function yieldToEventLoop(): Promise<void> {
@@ -897,6 +1025,8 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
   if (signal.aborted) return null;
   let onAbort: (() => void) | null = null;
   let deadline: ReturnType<typeof setTimeout> | null = null;
+  // Set at the deadline, so a clone still in progress stops at its next box.
+  let expired = false;
   let endHitTests: (() => void) | null = null;
   const marked: Element[] = [];
   const unmark = () => {
@@ -913,7 +1043,10 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
     const aborted = new Promise<never>((_, reject) => {
       onAbort = () => reject(new Error('aborted'));
       signal.addEventListener('abort', onAbort, { once: true });
-      deadline = setTimeout(() => reject(new Error('deadline')), CAPTURE_DEADLINE_MS);
+      deadline = setTimeout(() => {
+        expired = true;
+        reject(new Error('deadline'));
+      }, CAPTURE_DEADLINE_MS);
     });
     // The loser of a race must not surface as an unhandled rejection.
     handled(aborted);
@@ -989,10 +1122,16 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
 
     // Step 5: what sits behind a plate or a negative layer must not be painted over it.
     const basePlates = disc.plates.filter((p) => !p.layer).map((p) => p.canvas);
+    // Drawn before the layers under the page, and after them: a plate's boxes cover a layer under the page (a map's
+    // column over the sky), where the boxes that hold such a layer are under it.
     const baseUnder = new Set<Element>([document.body]);
+    const plateUnder = new Set<Element>();
     if (baseKept) {
-      for (const el of [...below.map((l) => l.el), ...basePlates]) ancestorsBelow(el, document.body, baseUnder);
+      for (const l of below) ancestorsBelow(l.el, document.body, baseUnder);
+      for (const p of basePlates) ancestorsBelow(p, document.body, plateUnder);
+      for (const el of baseUnder) plateUnder.delete(el);
     }
+    const baseUnderAll = new Set<Element>([...baseUnder, ...plateUnder]);
     const layerUnder = new Map<Layer, Set<Element>>();
     for (const l of keptLayers) {
       if (l.canvas || !l.plates.length) continue;
@@ -1017,7 +1156,7 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
     let lastFamily = '';
     // Step 6 reads the marks and the margin pins off each clone; step 8 drops the <picture> sources.
     const onCloneEachNode = async (node: Node) => {
-      if (signal.aborted) throw new Error('aborted');
+      if (signal.aborted || expired) throw new Error('aborted');
       if (node.nodeType !== 1) return;
       const el = node as Element;
       // The library inlines the <img> the browser chose, but a <source> still outranks it and points at a URL the
@@ -1044,6 +1183,13 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
         for (const prop of ['width', 'height']) {
           const exact = layoutPx(inline.getPropertyValue(prop));
           if (exact) inline.setProperty(prop, exact, inline.getPropertyPriority(prop));
+        }
+        // A table's computed height counts its caption, and as a set height it is given to the rows alone, which
+        // stretch to fill it. The rows carry their own heights; an emptied table has only the set one.
+        const table = el instanceof HTMLTableElement || inline.display === 'table' || inline.display === 'inline-table';
+        if (table && el.childNodes.length > 0) {
+          inline.removeProperty('height');
+          inline.removeProperty('block-size');
         }
         // The properties whose images the library goes on to fetch.
         for (const prop of IMAGE_PROPERTIES) {
@@ -1093,13 +1239,14 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
 
     const domImage = async (group: Element, extraStyle: Partial<CSSStyleDeclaration>, isBase: boolean) => {
       const w = walks.get(group)!;
-      const underOthers = isBase ? baseUnder : (layerUnder.get(layers.get(group)!) ?? new Set<Element>());
+      const underOthers = isBase ? baseUnderAll : (layerUnder.get(layers.get(group)!) ?? new Set<Element>());
       const context = await guard(
         createContext(group, {
           scale,
           timeout: CAPTURE_MEDIA_TIMEOUT_MS,
           fetchFn: fetchImage,
           onCloneEachNode,
+          includeStyleProperties: styleProperties(),
           font: fontOption(),
           filter: (node) => {
             if (node.nodeType === 1) {
@@ -1269,6 +1416,7 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
     if (baseKept) underRects(baseUnder);
     for (const l of below) drawLayer(l);
     if (baseKept) {
+      underRects(plateUnder);
       for (const p of basePlates) drawCanvas(p);
       ctx.drawImage(images.get(document.body)!, square.left * scale, square.top * scale, side, side, 0, 0, side, side);
     }

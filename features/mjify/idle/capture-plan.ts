@@ -239,7 +239,8 @@ export function marginPins(contentTop: number, children: readonly FlowChild[]): 
   return [...pins.values()].sort((a, b) => a.index - b.index);
 }
 
-const REPLACED_TAGS = new Set([
+/** Elements that show something other than their children. */
+export const REPLACED_TAGS: ReadonlySet<string> = new Set([
   'IMG',
   'SVG',
   'CANVAS',
@@ -608,6 +609,65 @@ export function firstLetterHosts(selector: string): string[] {
     });
 }
 
+const PLAIN = (v: string) => v === '' || v === 'none';
+
+/**
+ * How far a box is drawn from where the flow put it, for one that is only moved: a `transform` that is a 2D move (or
+ * none), a `translate` in pixels, no rotation and no scale. Null for any other transform. A moved box keeps its place
+ * in the flow, so its margins are measured from where it would be without the move.
+ */
+export function movedBy(s: {
+  transform: string;
+  translate: string;
+  rotate: string;
+  scale: string;
+}): { x: number; y: number } | null {
+  if (!PLAIN(s.rotate) || !PLAIN(s.scale)) return null;
+  let x = 0;
+  let y = 0;
+  if (!PLAIN(s.transform)) {
+    const m = /^matrix\(1, 0, 0, 1, ([^,]+), ([^,]+)\)$/.exec(s.transform);
+    if (!m) return null;
+    x += Number(m[1]);
+    y += Number(m[2]);
+  }
+  if (!PLAIN(s.translate)) {
+    const parts = s.translate.split(/\s+/);
+    if (parts.length > 3 || !parts.every((part) => /^-?[\d.]+(e-?\d+)?px$/.test(part))) return null;
+    if (Number.parseFloat(parts[2] ?? '0') !== 0) return null;
+    x += Number.parseFloat(parts[0]!);
+    y += Number.parseFloat(parts[1] ?? '0');
+  }
+  return Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
+}
+
+/** The turning part of a 3D transform: the nine terms of a DOMMatrix that carry no move and no perspective. */
+export interface TurnTerms {
+  m11: number;
+  m12: number;
+  m13: number;
+  m21: number;
+  m22: number;
+  m23: number;
+  m31: number;
+  m32: number;
+  m33: number;
+}
+
+/**
+ * Whether a box under this transform shows its back to the viewer, which is when `backface-visibility: hidden` stops
+ * a browser painting it. A picture of the page (an SVG image) paints it regardless. A mirror (`scaleX(-1)`) shows
+ * the front, reversed. Perspective is left out: it changes the answer only for a box seen almost edge-on.
+ */
+export function showsBack(m: TurnTerms): boolean {
+  const facing = m.m11 * m.m22 - m.m12 * m.m21;
+  const handed =
+    m.m11 * (m.m22 * m.m33 - m.m23 * m.m32) -
+    m.m12 * (m.m21 * m.m33 - m.m23 * m.m31) +
+    m.m13 * (m.m21 * m.m32 - m.m22 * m.m31);
+  return facing * handed < -1e-9;
+}
+
 /**
  * Whether a box draws its content at the size it is laid out: no transform other than a move, no rotation, scale
  * or zoom. Inside any other box a distance measured on screen is not a distance in CSS pixels.
@@ -615,6 +675,5 @@ export function firstLetterHosts(selector: string): string[] {
 export function keepsScale(s: { transform: string; rotate: string; scale: string; zoom: string }): boolean {
   const moved =
     s.transform === 'none' || s.transform === '' || /^matrix\(1, 0, 0, 1, [^,]+, [^,]+\)$/.test(s.transform);
-  const plain = (v: string) => v === '' || v === 'none';
-  return moved && plain(s.rotate) && plain(s.scale) && (s.zoom === '' || s.zoom === '1' || s.zoom === 'normal');
+  return moved && PLAIN(s.rotate) && PLAIN(s.scale) && (s.zoom === '' || s.zoom === '1' || s.zoom === 'normal');
 }

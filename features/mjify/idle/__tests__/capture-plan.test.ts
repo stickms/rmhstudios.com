@@ -17,6 +17,7 @@ import {
   layoutPx,
   localReferences,
   marginPins,
+  movedBy,
   nestedSelector,
   paintOrder,
   partInFront,
@@ -25,6 +26,7 @@ import {
   projects,
   reachesBehindViewer,
   shieldInnerReferences,
+  showsBack,
   stickyBudget,
   unicodeRanges,
   withFailedFontFaces,
@@ -537,6 +539,22 @@ describe('partInFront', () => {
     expect(partInFront({ ...flat, m43: 2000 }, top, size, 900)).toBeNull());
   it('is null where less than a pixel is left in front', () =>
     expect(partInFront({ ...tilted, m43: 899 }, top, size, 900)).toBeNull());
+  it('cuts at whole pixels inside the part in front, whichever side of a half the edge falls', () => {
+    // 0.98 * 904 / 0.848048 = 1044.66: the last whole row in front is 1044, where rounding would keep 1045.
+    expect(partInFront(tilted, top, size, 904)).toEqual({ x: 0, y: 0, width: 1905, height: 1044 });
+    // Hinged at the bottom the edge is at 1382 - 1044.66 = 337.34: the first whole row in front is 338, not 337.
+    expect(partInFront({ ...tilted, m23: -0.848048 }, { x: 952.5, y: 1382, z: 0 }, size, 904)).toEqual({
+      x: 0,
+      y: 338,
+      width: 1905,
+      height: 1044,
+    });
+  });
+  it('keeps a single row and drops a part of a row', () => {
+    // The depth falls by 0.848048 / 900 a row. m43 of 880.7 leaves the margin 1.54 rows down, 881.5 leaves it 0.59.
+    expect(partInFront({ ...tilted, m43: 880.7 }, top, size, 900)).toEqual({ x: 0, y: 0, width: 1905, height: 1 });
+    expect(partInFront({ ...tilted, m43: 881.5 }, top, size, 900)).toBeNull();
+  });
 });
 
 describe('unicodeRanges', () => {
@@ -607,6 +625,62 @@ describe('probeText', () => {
         Array.from({ length: 80 }, (_, i) => 0x400 + i),
       ),
     ]).toHaveLength(32));
+});
+
+describe('movedBy', () => {
+  const plain = { transform: 'none', translate: 'none', rotate: 'none', scale: 'none' };
+  it('is no move for a plain box', () => expect(movedBy(plain)).toEqual({ x: 0, y: 0 }));
+  it('is no move where the browser has none of the properties', () =>
+    expect(movedBy({ transform: '', translate: '', rotate: '', scale: '' })).toEqual({ x: 0, y: 0 }));
+  it('reads a 2D move (what translate3d(-256px, 0, 0) computes to)', () =>
+    expect(movedBy({ ...plain, transform: 'matrix(1, 0, 0, 1, -256, 0)' })).toEqual({ x: -256, y: 0 }));
+  it('adds the translate property', () =>
+    expect(movedBy({ ...plain, transform: 'matrix(1, 0, 0, 1, 4, 10)', translate: '6px 2.5px' })).toEqual({
+      x: 10,
+      y: 12.5,
+    }));
+  it('reads a translate with one value', () =>
+    expect(movedBy({ ...plain, translate: '-8px' })).toEqual({ x: -8, y: 0 }));
+  it('is null under a scale, a turn or a 3D matrix', () => {
+    expect(movedBy({ ...plain, transform: 'matrix(0.5, 0, 0, 0.5, 0, 0)' })).toBeNull();
+    expect(movedBy({ ...plain, transform: 'matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 40, 1)' })).toBeNull();
+    expect(movedBy({ ...plain, rotate: '10deg' })).toBeNull();
+    expect(movedBy({ ...plain, scale: '1.1' })).toBeNull();
+  });
+  it('is null for a translate it cannot place', () => {
+    expect(movedBy({ ...plain, translate: '50% 0px' })).toBeNull();
+    expect(movedBy({ ...plain, translate: '0px 0px 30px' })).toBeNull();
+  });
+});
+
+describe('showsBack', () => {
+  const flat = { m11: 1, m12: 0, m13: 0, m21: 0, m22: 1, m23: 0, m31: 0, m32: 0, m33: 1 };
+  const turnY = (deg: number) => {
+    const a = (deg * Math.PI) / 180;
+    return { ...flat, m11: Math.cos(a), m13: -Math.sin(a), m31: Math.sin(a), m33: Math.cos(a) };
+  };
+  const turnX = (deg: number) => {
+    const a = (deg * Math.PI) / 180;
+    return { ...flat, m22: Math.cos(a), m23: Math.sin(a), m32: -Math.sin(a), m33: Math.cos(a) };
+  };
+  it('shows the front of a box that is not turned', () => expect(showsBack(flat)).toBe(false));
+  it('shows the back of a card turned over', () => {
+    expect(showsBack(turnY(180))).toBe(true);
+    expect(showsBack(turnX(180))).toBe(true);
+    expect(showsBack(turnY(120))).toBe(true);
+  });
+  it('shows the front of a card turned less than a quarter', () => {
+    expect(showsBack(turnY(60))).toBe(false);
+    expect(showsBack(turnX(-80))).toBe(false);
+  });
+  it('shows the front of a mirrored box', () => {
+    expect(showsBack({ ...flat, m11: -1 })).toBe(false);
+    expect(showsBack({ ...flat, m22: -1 })).toBe(false);
+  });
+  it('shows the back of a mirrored card turned over', () =>
+    expect(showsBack({ ...turnY(180), m21: 0, m22: -1 })).toBe(true));
+  it('shows the front of a box turned in its own plane', () =>
+    expect(showsBack({ ...flat, m11: -1, m22: -1 })).toBe(false));
 });
 
 describe('keepsScale', () => {

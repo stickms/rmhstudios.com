@@ -361,7 +361,12 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
    - **plates**: `<canvas>` elements with `position: absolute` or `fixed` that are not themselves a layer. A plate
      belongs to the group that contains it. A canvas with a background image or gradient on an ancestor inside its
      group is not a plate: step 5 would paint that ancestor as a flat color, so the canvas is cloned where it is, like
-     an in-flow canvas (RMH Capital's sections lost their paper texture behind an effect canvas).
+     an in-flow canvas (RMH Capital's sections lost their paper texture behind an effect canvas). Nor is a canvas
+     that lies over something the page paints before it: an earlier sibling of the canvas, or of a box that holds it
+     inside its group, that is visible, crosses the canvas and has content or a background (`hasEarlierPaint`). A
+     plate is drawn before the rest of its group, so it would end up under that sibling (Deeplink's dial was drawn
+     over the stipple brain it sits behind). The earlier siblings of a box placed with a negative `z-index` are not
+     counted: the page paints that box under them.
 2. **Paint order**: the layers drawn before the base (ascending `z-index`, `auto` as 0, then document order): fixed
    layers with a negative `z-index`, and every other layer the page paints its own content over; the base; the other
    layers, fixed and sticky together (same order). `z-index` cannot order a layer against base content of another
@@ -386,7 +391,11 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
 4. **Budget walk**, recursive from the root of each kept group that is not a canvas: `display: none` is left out; in the
    base, a fixed layer is left out and a sticky layer is kept but hidden and not descended into; a plate is left out; an
    element with area that lies wholly outside the square is **pruned** (cloned itself, at its laid-out size; its
-   children are not); a visible `<iframe>` intersecting the square gives up; anything else is kept and descended into.
+   children are not), unless it does not clip its content and a box it holds is in the square (`childReaches`, which
+   looks at most four levels down and at 64 boxes, through boxes that do not clip: RMH Ladder's pinned figure is
+   moved 2190 px out of its spacer by a transform, and was missing from the capture); a
+   box with `backface-visibility: hidden` that is turned away is hidden, and pruned too (below); a visible `<iframe>`
+   intersecting the square gives up; anything else is kept and descended into.
    More than `CAPTURE_MAX_NODES` (1500) elements to clone, summed over every group, gives up. Pruning is what makes this
    affordable: cost is about 0.7 ms per cloned element. Two things keep the clone where the page is (measured on the
    live site on 2026-12-06: without them the capture sat 2 px off on every scrolled site page and 6 to 14 px off on
@@ -405,7 +414,10 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
      the gap their own margins collapse to. Where they differ by more than 0.05 px the clone's margins are pinned: the
      earlier box gets `margin-bottom: 0`, the later one `margin-top` = the measured gap (`marginPins`). A line of text
      or an inline box between two blocks, a float, `display: contents`, and a box that is not where the flow put it
-     (sticky, relatively offset, transformed, cleared) lose the measured edge, so nothing is pinned across them; a box
+     (sticky, relatively offset, turned or scaled, cleared) lose the measured edge, so nothing is pinned across them; a
+     box that is only moved (a `transform` that is a 2D move, a `translate` in pixels: a scrubbed track, a parallax)
+     keeps its place in the flow and is measured from where it would be without the move (`movedBy`; Rebar &
+     Rutabaga's course track, moved sideways by its scroll animation, sat 64 px high). A box
      without height never becomes the edge (margins collapse through it). Nothing is pinned inside a box that scales,
      rotates or zooms its content (`keepsScale`), where a gap on screen is not a gap in CSS pixels, and a container with
      a generated `::before` box in its flow loses its top edge. On the pages measured this pins two elements per page.
@@ -414,6 +426,12 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
      the left edge of the clone, 35 to 350 px off). The typed style (`computedStyleMap`) still says `auto`, so the walk
      records the sides of every walked box whose margin is `auto` and the clone gets `margin-<side>: auto` back, with
      its logical margins removed (written out and read back they come after the physical ones and would win).
+   - **Turned-away faces**. An SVG image does not honour `backface-visibility: hidden`: it paints the back of a flip
+     card, mirrored, over the front. A box with that property is hidden in the clone (`opacity: 0`, its children not
+     cloned) when it shows its back (`showsBack`): its own transform joined to those of the parents that keep it in 3D
+     (`transform-style: preserve-3d`) turns it over. A mirror (`scaleX(-1)`) shows the front. Perspective is left
+     out of the test, since it changes the answer only for a face seen almost edge-on. A turned-away box that is
+     cloned whole (above) keeps its children, hidden with it: its neighbors are placed by what it holds.
 
    A box with a 3D transform, and everything inside a box with one or with `perspective` (`projects`), is never pruned:
    the rectangle the browser reports for it can lie outside the window while it is drawn in it (RMH Capital's coffered
@@ -433,12 +451,15 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
    generated boxes, and the SVG definitions it refers to. The clone itself keeps its place, transform and effects and
    draws nothing of its own. Boxes inside one another are done innermost first. The capture still gives up where it
    cannot do this: the box keeps its children in 3D (`transform-style: preserve-3d`), it crosses the eye's plane at a
-   slant, nothing is left in front, or it is the root of a group.
+   slant, nothing is left in front, it shows something other than its children (an image, a canvas, a video, a form
+   field, an embedded document), or it is the root of a group.
 5. **Under-sets**. Whatever sits behind a plate or a layer drawn before the base in the same group must not be painted
-   over it by the group's DOM image. For the base: `body` and every ancestor of a layer drawn before the base or of a
-   base plate. For a layer: the
-   layer root and every ancestor of one of its plates. These elements are cloned with a transparent background, and
-   their `background-color` (when its alpha is above 0) is painted as a plain rectangle first.
+   over it by the group's DOM image. For the base: `body` and every ancestor of a layer drawn before the base, and
+   separately every other ancestor of a base plate. For a layer: the layer root and every ancestor of one of its
+   plates. These elements are cloned with a transparent background, and their `background-color` (when its alpha is
+   above 0) is painted as a plain rectangle: the first set before the layers drawn before the base, the plate
+   ancestors after them, since a plate's boxes cover such a layer (the column and map box of Homes are opaque over the
+   sky canvas, which showed through them when both sets were painted first).
 6. **Marking**. The clone callback only sees clones, so under-set and hidden elements other than a group's root carry
    `data-mjify-cap="under"` or `"hide"` on the live page while their group is cloned (removed in a `finally`);
    `onCloneEachNode` reads it off the clone, removes it there, and sets `background: transparent !important` or
@@ -466,7 +487,15 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
      digits and reads one back by dropping what is under 1/64 px (its layout step), so a size that was rounded down
      comes back a step narrower: a wrapping flex row that fit exactly (two buttons of 274.141 and 317.344 px and an
      18 px gap in 609.484 px) wrapped in the clone. `onCloneEachNode` raises such a size to the smallest six-digit
-     value at or above the laid-out one (`layoutPx`).
+     value at or above the laid-out one (`layoutPx`). A table's clone loses its `height`: the computed height counts
+     the caption, and as a set height it goes to the rows alone, which stretch to fill it (a captioned ledger grew
+     38 px, an uncaptioned table 57 px). The rows keep their own heights. A pruned table has no rows and keeps the
+     height, which is all that holds its place.
+   - **Properties**. A computed style lists the page's custom properties too (about 440 on this site), and the
+     library copied all of them onto every clone: about 20 KB per element, 19 MB for one plate of SVG shapes, and a
+     capture of 3 to 5 s there. Nothing in a clone refers to one, since every value it is given is computed. The
+     library is passed the list of standard properties only (`includeStyleProperties`), which made captures 2 to 4
+     times faster. What a `<use>` draws is copied as written, so the custom properties it names are set on that copy.
    - **First letters**. The library clones `::before` and `::after` only, so a floated drop capital came out as plain
      text and its paragraph wrapped differently. The capture reads the `::first-letter` selectors of the page's
      stylesheets (kept per stylesheet until its rule count changes; a nested rule's `&` is written out), finds the
@@ -530,11 +559,14 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
     (`onCreateForeignObjectSvg` sets the library's `drawImageCount` and `drawImageInterval`). Measured on `/roadmap`
     scrolled 1500 px: the held first frame differed from the page by 4.7 / 255 without the redraw and 0.5 with it.
 12. **Compose** into a square canvas: the page's background color (the root element's, else the body's, else white); the
-    base's under-set rectangles, outermost first; then each kept group in paint order as: its under-set rectangles (a
-    layer's), its plates in document order, its DOM image. The base's plates and DOM image come at the base's place in
-    the order, after the layers drawn before it.
+    base's first under-set rectangles, outermost first; then each kept group in paint order as: its under-set
+    rectangles (a layer's, or the base's plate ancestors), its plates in document order, its DOM image. The base's
+    plates and DOM image come at the base's place in the order, after the layers drawn before it.
 13. Scale is `min(devicePixelRatio, 2)`, lowered so the square is at most 1536 px.
-14. A `SecurityError` on read-back (a tainted canvas), an abort, or any rejection returns null.
+14. A `SecurityError` on read-back (a tainted canvas), an abort, or any rejection returns null. So does a capture
+    that has not finished after `CAPTURE_DEADLINE_MS` (15 s): the library reloads a `<video>` to redraw it and waits
+    without a limit for it to seek, which a video with nothing to reload (a stream) never does. A clone still in
+    progress at the deadline stops at its next element.
 15. The library measures default styles in a hidden iframe (`__SANDBOX__…`) that it removes only when a clone
     completes. Each clone therefore runs on a context the capture creates (`createContext`) and destroys in a
     `finally` (`destroyContext`), which removes that clone's frame and no other (the epub reader uses the same
@@ -752,6 +784,10 @@ passes behind the viewer's eye is drawn as a picture of its part in front, rathe
 Capital's ceiling is in every one of its heroes, so the site had no takeover at the top of any page); auto margins
 are carried into the clone; the hit tests see through `pointer-events: none`; and the deviation of the capture from
 the page is measured on every route that takes part, at several window sizes, before a change to the capture ships.
+From that measurement: moved boxes keep their margin pins, a table's clone has no set height, a turned-away face is
+hidden, a box whose child reaches the square is not pruned, a plate's boxes are painted over the layers under the
+page, a canvas over earlier paint is not a plate, custom properties are left out of the clones, and a capture has a
+deadline.
 The two hubs themselves (`/ventures`, `/services`) are static documents and still have no takeover on a direct load
 (FR-I7).
 

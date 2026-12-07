@@ -44,7 +44,11 @@
 //            page taking no pointer events (as under an open dialog)
 // carried    an auto margin on a flex item and on a block, an inline SVG texture drawn through its own filter, and
 //            a plane tilted past the viewer's eye and filled from a page pattern show the page's colours in the
-//            held first frame, with a backdrop video (muted, looping, no controls) playing on the page
+//            held first frame, with a backdrop video (muted, looping, no controls) playing on the page; so do a
+//            moved block after a margin that collapsed out of its neighbour, a block after a captioned table, the
+//            front of a flip card, a box moved into the square out of a spacer far outside it, a box aligned to
+//            the baseline of a turned-away one, a canvas over an earlier sibling, and an opaque column that holds
+//            a canvas, over a canvas fixed behind the page; all below a table the capture emptied
 // fonts      the held first frame on /roadmap scrolled 1500 px differs from the page by <= 2.0 / 255 (each capture
 //            image is drawn again once its embedded fonts apply)
 // unfocused  with document.hasFocus() false the takeover still appears; a blur event leaves it up; a focus event on
@@ -994,7 +998,8 @@ try {
 
   // ── What the page's layout and paint do that a copied style does not say ─────────────────────────────────────
   {
-    const { context, page } = await newPage(browser);
+    // A taller window than the other cases: the fixture's samples span about 810 px and all must be in the square.
+    const { context, page } = await newPage(browser, { viewport: { width: 1280, height: 1000 } });
     await context.addInitScript(holdFirstFrame);
     await page.goto(BASE + ROUTE, { waitUntil: 'load' });
     await hydrated(page);
@@ -1012,6 +1017,8 @@ try {
         <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
           <pattern id="__idle_tile" width="40" height="40" patternUnits="userSpaceOnUse">
             <rect width="40" height="40" fill="rgb(200,0,200)"/></pattern></defs></svg>
+        <table style="width:100px;height:60px"><tbody><tr><td></td></tr></tbody></table>
+        <div style="height:110px"></div>
         <div style="display:flex"><div id="__idle_flex_auto"
           style="width:200px;height:40px;margin-inline:auto;background:rgb(0,150,60)"></div></div>
         <div id="__idle_block_auto" style="width:200px;height:40px;margin:0 auto;background:rgb(0,160,255)"></div>
@@ -1019,8 +1026,38 @@ try {
         <div id="__idle_vault" style="position:relative;height:200px;overflow:hidden;perspective:400px;perspective-origin:50% 0">
           <div style="position:absolute;inset:0 0 auto;height:1200px;transform-origin:50% 0;transform:rotateX(60deg)">
             <svg width="100%" height="100%" style="display:block"><rect width="100%" height="100%" fill="url(#__idle_tile)"/></svg>
-          </div></div>`;
+          </div></div>
+        <div><div><div style="height:10px;margin-bottom:40px;background:rgb(90,90,90)"></div></div>
+          <div id="__idle_moved" style="width:200px;height:30px;background:rgb(255,90,0);transform:translate3d(24px,0,0)"></div></div>
+        <table style="border-collapse:collapse;width:300px"><caption style="caption-side:bottom;height:30px">A caption</caption>
+          <tbody><tr><td style="height:20px;background:rgb(120,0,0)"></td></tr>
+          <tr><td style="height:20px;background:rgb(160,0,0)"></td></tr></tbody></table>
+        <div id="__idle_after_table" style="width:300px;height:16px;background:rgb(0,90,200)"></div>
+        <div style="width:120px;height:60px;perspective:600px"><div style="position:relative;height:100%;transform-style:preserve-3d">
+          <div id="__idle_flip" style="position:absolute;inset:0;background:rgb(0,170,170);backface-visibility:hidden"></div>
+          <div style="position:absolute;inset:0;background:rgb(170,0,170);backface-visibility:hidden;transform:rotateY(180deg)"></div></div></div>
+        <div style="position:relative;height:40px"><div style="position:absolute;top:-3000px;left:0;width:120px;height:40px"><div>
+          <div id="__idle_reach" style="width:120px;height:40px;background:rgb(120,120,0);transform:translateY(3000px)"></div></div></div></div>
+        <div style="display:flex;align-items:baseline;height:60px;background:rgb(40,40,40)">
+          <div style="width:60px"><div style="height:50px;background:rgb(170,0,170);backface-visibility:hidden;transform:rotateY(180deg)">x</div></div>
+          <div id="__idle_level" style="width:60px;height:20px;background:rgb(0,200,160)"></div></div>
+        <div style="position:relative;width:120px;height:40px"><div style="position:absolute;inset:0;background:rgb(200,30,30)"></div>
+          <canvas id="__idle_over" width="120" height="40" style="position:absolute;inset:0;width:100%;height:100%"></canvas></div>
+        <canvas id="__idle_sky" width="8" height="8" style="position:fixed;inset:0;width:100%;height:100%;z-index:-1"></canvas>
+        <div id="__idle_column" style="position:relative;height:60px;background:rgb(240,240,200)">
+          <canvas id="__idle_plate" width="20" height="20" style="position:absolute;top:0;right:0;width:20px;height:20px"></canvas></div>`;
       (document.querySelector('main') ?? document.body).prepend(box);
+      // The first table is above the window, so the capture empties it and only its set height holds its place.
+      // The moved block follows a margin that collapsed out of its neighbour's box. The second table's computed
+      // height counts its caption. The card's back is turned away and hidden on the page. The box in the spacer is
+      // drawn 3000 px below it, two boxes down. The turned-away box with the x sets the baseline its neighbour is
+      // aligned to. The canvas over the red box and the sky behind the page are painted here.
+      for (const [id, colour] of [['__idle_over', 'rgb(30,200,30)'], ['__idle_sky', 'rgb(0,0,120)'], ['__idle_plate', 'rgb(0,0,0)']]) {
+        const canvas = document.getElementById(id);
+        const paint = canvas.getContext('2d');
+        paint.fillStyle = colour;
+        paint.fillRect(0, 0, canvas.width, canvas.height);
+      }
       const film = document.createElement('video');
       film.muted = true;
       film.loop = true;
@@ -1055,7 +1092,8 @@ try {
     });
     await page.evaluate(() => {
       const top = document.getElementById('__idle_carry_fixture').getBoundingClientRect().top;
-      window.scrollTo(0, window.scrollY + top - 100);
+      // The fixture's first 60 px (the table) are above the window; its samples start 100 px down.
+      window.scrollTo(0, window.scrollY + top + 70);
     });
     await page.waitForFunction(() => window.__held, null, { timeout: APPEAR_BY_MS + 5000, polling: 50 });
     assert.equal(
@@ -1074,13 +1112,32 @@ try {
         blockAuto: mid('__idle_block_auto'),
         texture: mid('__idle_texture'),
         plane: mid('__idle_vault'),
+        moved: mid('__idle_moved'),
+        afterTable: mid('__idle_after_table'),
+        flip: mid('__idle_flip'),
+        reach: mid('__idle_reach'),
+        level: mid('__idle_level'),
+        over: mid('__idle_over'),
+        column: mid('__idle_column'),
       };
     });
     const pixelAt = async ({ x, y }) => {
       const shot = await page.screenshot({ clip: { x, y, width: 1, height: 1 } });
       return [...(await sharp(shot).removeAlpha().raw().toBuffer())];
     };
-    const want = { flexAuto: [0, 150, 60], blockAuto: [0, 160, 255], texture: [250, 200, 0], plane: [200, 0, 200] };
+    const want = {
+      flexAuto: [0, 150, 60],
+      blockAuto: [0, 160, 255],
+      texture: [250, 200, 0],
+      plane: [200, 0, 200],
+      moved: [255, 90, 0],
+      afterTable: [0, 90, 200],
+      flip: [0, 170, 170],
+      reach: [120, 120, 0],
+      level: [0, 200, 160],
+      over: [30, 200, 30],
+      column: [240, 240, 200],
+    };
     const onPage = {};
     for (const key of Object.keys(want)) {
       const point = points[key];
