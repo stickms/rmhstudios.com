@@ -47,6 +47,10 @@ import { classifyFiles } from '../../.github/scripts/classify-change.mjs';
  *
  * 3. A pull request that changes only the guide or a credits document this gate reads still runs the tests in CI
  *    (`.github/scripts/classify-change.mjs`).
+ *
+ * 4. The Awwwards MCP is started at one exact version. `.mcp.json` is committed, so it runs on every machine that
+ *    opens the repository; a bare package name, a tag or a range there would run whatever was published last. The
+ *    guide names the same version, so the two are raised together.
  */
 const root = join(__dirname, '..', '..');
 const GUIDE = 'docs/design-sources.md';
@@ -220,6 +224,24 @@ describe('SR — the shelf of design sources', () => {
     const row = rows.find((r) => /awwwards[- ]mcp/i.test(r.name));
     expect(row, `${GUIDE} lists the Awwwards MCP`).toBeDefined();
     expect(row?.use).toBe('look');
+  });
+
+  it('the committed MCP config pins the Awwwards MCP to one exact version, the one the guide names', () => {
+    const config = JSON.parse(read('.mcp.json')) as {
+      mcpServers?: Record<string, { command: string; args: string[] }>;
+    };
+    const server = config.mcpServers?.awwwards;
+    expect(server, '.mcp.json configures a server named awwwards').toBeDefined();
+    const launch = [server?.command, ...(server?.args ?? [])].join(' ');
+    // Every mention of the package in the launch line carries an exact version: no bare name, tag or range.
+    const mentions = [...launch.matchAll(/awwwards-mcp(?:@([^\s'"]*))?/g)].map((m) => m[1] ?? '');
+    expect(mentions.length, '.mcp.json starts awwwards-mcp').toBeGreaterThan(0);
+    const unpinned = mentions.filter((version) => !/^\d+\.\d+\.\d+$/.test(version));
+    expect(unpinned, '.mcp.json names awwwards-mcp without an exact version').toEqual([]);
+    const pinned = [...new Set(mentions)];
+    expect(pinned.length, '.mcp.json names more than one version of awwwards-mcp').toBe(1);
+    const inGuide = [...new Set([...read(GUIDE).matchAll(/awwwards-mcp@(\d+\.\d+\.\d+)/g)].map((m) => m[1]))];
+    expect(inGuide, `${GUIDE} section 2 names the version .mcp.json pins, and no other`).toEqual(pinned);
   });
 
   it('the guide states SR1 to SR7, each once, and cites no other', () => {
