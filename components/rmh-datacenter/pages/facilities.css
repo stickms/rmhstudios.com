@@ -1,0 +1,482 @@
+/* ════════════════════════════════════════════════════════════════════════
+   /rmh-datacenter/facilities: a flat-file drawer of six plan sheets, all drawn at one scale.
+   Paper #ece6d8, ink #14233a (12.7:1), muted ink #4a566a (5.9:1), stamp red #a82e14 (5.5:1, the committed stamp only).
+   Display: Asap Condensed 600 caps for sheet titles; Plex Mono for the title-block fields; DM Sans body. No serif.
+   Paper grain is an SVG feTurbulence in a data URI (original, no asset).
+   ════════════════════════════════════════════════════════════════════════ */
+
+[data-dcp='facilities'] {
+  --dcp-bg: #ece6d8;
+  --dcp-surface: #f4efe3;
+  --dcp-text: #14233a;
+  --dcp-muted: #4a566a;
+  --dcp-accent: #14233a;
+  --dcp-accent-fg: #ece6d8;
+  --dcp-rule: #14233a;
+  --fs-stamp: #a82e14;
+  --fs-display: 'Asap Condensed', 'Arial Narrow', 'DM Sans', system-ui, sans-serif;
+  --fs-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --fs-pad: clamp(16px, 4vw, 48px);
+}
+
+.fs-page {
+  padding: calc(var(--dcb-h) + env(safe-area-inset-top, 0px) + clamp(20px, 4vw, 40px)) var(--fs-pad) 0;
+  background-color: var(--dcp-bg);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.08 0 0 0 0 0.14 0 0 0 0 0.23 0 0 0 0.07 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+  color: var(--dcp-text);
+  overflow-x: clip;
+}
+
+/* ── the drawer's label line ── */
+.fs-drawer {
+  display: grid;
+  gap: 10px;
+  padding-block-end: clamp(18px, 3vw, 32px);
+  border-block-end: 2px solid var(--dcp-text);
+}
+.fs-h1 {
+  font: 600 clamp(48px, 9vw, 112px)/0.95 var(--fs-display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin: 0;
+}
+.fs-lede {
+  margin: 0;
+  max-inline-size: 60ch;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--dcp-muted);
+}
+.fs-label-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px clamp(20px, 4vw, 48px);
+  margin: 8px 0 0;
+}
+.fs-label-line div {
+  display: grid;
+  gap: 2px;
+}
+.fs-label-line dt {
+  font: 500 12px/1.2 var(--fs-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dcp-muted);
+}
+.fs-label-line dd {
+  margin: 0;
+  font: 600 28px/1 var(--fs-display);
+  letter-spacing: 0.04em;
+}
+
+/* ── rail + grid ── */
+.fs-body {
+  display: grid;
+  gap: 20px 32px;
+  padding-block: clamp(20px, 3vw, 36px);
+}
+.fs-rail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  align-content: start;
+}
+.fs-rail-k {
+  font: 500 12px/1.2 var(--fs-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dcp-muted);
+  inline-size: 100%;
+}
+.fs-sort {
+  min-block-size: 44px;
+  padding: 0 16px;
+  background: transparent;
+  color: var(--dcp-text);
+  border: 1.5px solid var(--dcp-text);
+  font: 600 18px/1 var(--fs-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.fs-sort[aria-pressed='true'] {
+  background: var(--dcp-text);
+  color: var(--dcp-bg);
+}
+.fs-scale {
+  inline-size: 100%;
+  margin: 4px 0 0;
+  font: 400 12px/1.4 var(--fs-mono);
+  color: var(--dcp-muted);
+}
+@media (min-width: 1100px) {
+  .fs-body {
+    grid-template-columns: 168px minmax(0, 1fr);
+    align-items: start;
+  }
+  .fs-rail {
+    position: sticky;
+    inset-block-start: calc(var(--dcb-h) + 24px);
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .fs-sort {
+    text-align: start;
+  }
+}
+.fs-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: clamp(16px, 2.4vw, 28px);
+  grid-template-columns: 1fr;
+}
+@media (min-width: 720px) {
+  .fs-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1400px) {
+  .fs-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* ── a sheet ── */
+.fs-sheet {
+  position: relative;
+  background: var(--dcp-surface);
+  border: 1.5px solid var(--dcp-text);
+  transition:
+    translate 160ms ease,
+    box-shadow 160ms ease;
+}
+.fs-link {
+  display: grid;
+  color: inherit;
+  text-decoration: none;
+  padding: 14px 16px 16px;
+  gap: 2px;
+}
+.fs-head {
+  display: flex;
+  justify-content: space-between;
+  font: 500 12px/1.2 var(--fs-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--dcp-muted);
+  border-block-end: 1px solid var(--dcp-text);
+  padding-block-end: 8px;
+}
+.fs-title {
+  font: 600 40px/1.05 var(--fs-display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding-block-start: 10px;
+}
+.fs-city {
+  font:
+    500 15px/1.4 'DM Sans',
+    system-ui,
+    sans-serif;
+  color: var(--dcp-muted);
+}
+.fs-art {
+  position: relative;
+  display: block;
+  margin-block: 8px;
+}
+.fs-draw {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  overflow: visible;
+}
+.fs-line {
+  fill: none;
+  stroke: var(--dcp-text);
+  stroke-width: 0.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.fs-wall {
+  stroke-width: 0.8;
+}
+.fs-row {
+  stroke-width: 0.3;
+}
+.fs-hatch {
+  stroke: var(--dcp-text);
+  stroke-width: 0.5;
+}
+.fs-dim {
+  font: 500 4.4px var(--fs-mono);
+  fill: var(--dcp-muted);
+}
+.fs-stamp {
+  position: absolute;
+  inset-inline-end: 4%;
+  inset-block-end: 8%;
+  rotate: -3deg;
+  font: 600 22px/1 var(--fs-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fs-stamp);
+  border: 2.5px solid var(--fs-stamp);
+  padding: 4px 10px;
+  background: rgb(244 239 227 / 0.8);
+}
+.fs-block {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-block-start: 1px solid var(--dcp-text);
+  border-inline-start: 1px solid var(--dcp-text);
+}
+.fs-cell {
+  display: grid;
+  gap: 2px;
+  padding: 6px 8px;
+  border-inline-end: 1px solid var(--dcp-text);
+}
+.fs-k {
+  font: 500 11px/1.2 var(--fs-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--dcp-muted);
+}
+.fs-v {
+  font: 500 16px/1.2 var(--fs-mono);
+}
+.fs-more {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 160ms ease;
+}
+.fs-more-in {
+  overflow: hidden;
+  display: grid;
+  gap: 6px;
+  min-block-size: 0;
+}
+.fs-row-spec {
+  display: grid;
+  grid-template-columns: 9.5em 1fr;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.4;
+  padding-block-start: 6px;
+  border-block-start: 1px dotted var(--dcp-muted);
+}
+.fs-row-spec:first-child {
+  margin-block-start: 8px;
+}
+.fs-desc {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--dcp-muted);
+  padding-block: 6px 2px;
+}
+.fs-sheet:hover,
+.fs-sheet:focus-within {
+  translate: 0 -6px;
+  box-shadow: 0 6px 0 var(--dcp-text);
+}
+.fs-sheet:hover .fs-more,
+.fs-sheet:focus-within .fs-more {
+  grid-template-rows: 1fr;
+}
+@media (hover: none) {
+  .fs-more {
+    grid-template-rows: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fs-sheet,
+  .fs-more {
+    transition: none;
+  }
+  .fs-sheet:hover,
+  .fs-sheet:focus-within {
+    translate: none;
+    box-shadow: none;
+    outline: 3px solid var(--dcp-text);
+    outline-offset: -3px;
+  }
+}
+.fs-link:focus-visible {
+  outline: 3px solid var(--dcp-text);
+  outline-offset: 3px;
+}
+
+/* draw-in: armed only for a sheet that arrives below the fold; the server HTML is fully drawn */
+@media (prefers-reduced-motion: no-preference) {
+  .fs-sheet[data-draw='armed'] .fs-line {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+  .fs-sheet[data-draw='in'] .fs-line {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 900ms ease-out;
+  }
+  .fs-sheet[data-draw='armed'] .fs-stamp,
+  .fs-sheet[data-draw='armed'] .fs-fill {
+    opacity: 0;
+  }
+  .fs-sheet[data-draw='in'] .fs-fill {
+    transition: opacity 400ms ease 500ms;
+  }
+  .fs-sheet[data-draw='in'] .fs-stamp {
+    transition: opacity 300ms ease 700ms;
+  }
+}
+
+/* ── security section ── */
+.fs-security {
+  display: grid;
+  gap: 28px;
+  padding-block: clamp(28px, 5vw, 64px);
+  border-block-start: 2px solid var(--dcp-text);
+}
+@media (min-width: 960px) {
+  .fs-security {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: 56px;
+    align-items: start;
+  }
+}
+.fs-kicker {
+  margin: 0 0 8px;
+  font: 500 12px/1.2 var(--fs-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dcp-muted);
+}
+.fs-h2 {
+  margin: 0 0 20px;
+  font: 600 clamp(32px, 5vw, 56px)/1 var(--fs-display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.fs-layers {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.fs-layers li {
+  display: grid;
+  gap: 4px;
+  padding: 14px 0;
+  border-block-start: 1px solid var(--dcp-text);
+}
+.fs-layers h3 {
+  margin: 0;
+  font: 600 22px/1.1 var(--fs-display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.fs-layers p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--dcp-muted);
+  max-inline-size: 60ch;
+}
+.fs-layer-code {
+  font: 500 12px/1.2 var(--fs-mono);
+  letter-spacing: 0.06em;
+  color: var(--dcp-muted);
+}
+.fs-note {
+  margin: 14px 0 0;
+  font: 400 13px/1.5 var(--fs-mono);
+  color: var(--dcp-muted);
+}
+.fs-fig {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+.fs-section {
+  inline-size: 100%;
+  block-size: auto;
+}
+.fs-band {
+  fill: var(--dcp-surface);
+  stroke-width: 2;
+}
+.fs-band-n {
+  font: 500 13px var(--fs-mono);
+  fill: var(--dcp-muted);
+}
+.fs-band-t {
+  font: 600 22px var(--fs-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  fill: var(--dcp-text);
+}
+.fs-door {
+  stroke: var(--dcp-text);
+  stroke-width: 2;
+  stroke-dasharray: 3 5;
+}
+.fs-fig figcaption {
+  font: 400 12px/1.4 var(--fs-mono);
+  color: var(--dcp-muted);
+}
+
+/* ── closing ── */
+.fs-cta {
+  display: grid;
+  gap: 4px;
+  padding-block: clamp(28px, 5vw, 64px) clamp(36px, 6vw, 80px);
+  border-block-start: 2px solid var(--dcp-text);
+}
+.fs-cta-body {
+  margin: 0 0 18px;
+  max-inline-size: 56ch;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--dcp-muted);
+}
+.fs-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.fs-btn {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 48px;
+  padding: 0 22px;
+  border: 2px solid var(--dcp-text);
+  color: var(--dcp-text);
+  text-decoration: none;
+  font: 600 18px/1 var(--fs-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.fs-btn.is-solid {
+  background: var(--dcp-text);
+  color: var(--dcp-bg);
+}
+.fs-btn:hover {
+  background: var(--dcp-text);
+  color: var(--dcp-bg);
+}
+.fs-btn.is-solid:hover {
+  background: transparent;
+  color: var(--dcp-text);
+}
+
+/* the isometric is drawn small; a fixed 1px stroke keeps it as legible as the plan above it */
+.fs-iso {
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.fs-iso * {
+  vector-effect: non-scaling-stroke;
+}

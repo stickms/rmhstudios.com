@@ -1,0 +1,596 @@
+/* ════════════════════════════════════════════════════════════════════════
+   /rmh-datacenter/facilities/<campus>: a site-survey dossier. The hall is a model on a sticky half-screen, the file
+   about it scrolls beside it (a 56svh sticky header at phone width, the dossier sliding over it).
+   Ground #1e2a30, text #eef3f1 (13.1:1), muted #a7b8b9 (7.1:1); the page sets --dcp-accent to the campus's own
+   (ASH #6fb3ff, DUB #5fe0a0, SIN #ff8f6b, FRA #ffd166, PDX #7be0e0, GRU #e08bd0, all >= 6.1:1 on the ground).
+   Display: Anybody, the campus code set 130px tall with its width axis read from the hall's length over width.
+   ════════════════════════════════════════════════════════════════════════ */
+
+[data-dcp='campus'] {
+  --dcp-bg: #1e2a30;
+  --dcp-surface: #263840;
+  --dcp-text: #eef3f1;
+  --dcp-muted: #a7b8b9;
+  --dcp-accent: #6fb3ff;
+  --dcp-accent-fg: #10181b;
+  --dcp-rule: #7d9094;
+  --cm-display: 'Anybody', 'DM Sans', system-ui, sans-serif;
+  --cm-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --cm-pad: clamp(16px, 4vw, 56px);
+  --cm-top: calc(var(--dcb-h) + env(safe-area-inset-top, 0px));
+}
+[data-dcp='campus'] .dcb-foot {
+  border-block-start-color: #3a4d55;
+}
+
+.cm-page {
+  display: grid;
+  grid-template-columns: 1fr;
+  padding-block-start: var(--cm-top);
+  background: var(--dcp-bg);
+  color: var(--dcp-text);
+  overflow-x: clip;
+}
+.cm-mono {
+  font-family: var(--cm-mono);
+}
+
+/* ── the model half ── */
+.cm-left {
+  position: sticky;
+  inset-block-start: var(--cm-top);
+  z-index: 0;
+  block-size: 56svh;
+  background: var(--dcp-bg);
+}
+.cm-left-in {
+  block-size: 100%;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+}
+.cm-model {
+  margin: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-block-size: 0;
+}
+.cm-stage {
+  position: relative;
+  min-block-size: 0;
+  touch-action: pan-y;
+  cursor: grab;
+}
+.cm-stage:active {
+  cursor: grabbing;
+}
+.cm-canvas {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+.cm-svg {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 2%;
+}
+.cm-wire {
+  stroke: #a7b8b9;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.cm-rack-dim {
+  stroke: #3d5158;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.cm-rack-lit {
+  stroke: var(--dcp-accent);
+  stroke-width: 3.4;
+  stroke-linecap: round;
+}
+.cm-fibre {
+  stroke: var(--dcp-accent);
+  stroke-width: 1.2;
+}
+.cm-controls {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  padding: 8px var(--cm-pad);
+}
+.cm-btn {
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  padding: 0 14px;
+  background: transparent;
+  color: var(--dcp-text);
+  border: 1px solid var(--dcp-rule);
+  font: 500 13px var(--cm-mono);
+  cursor: pointer;
+}
+.cm-btn:hover {
+  border-color: var(--dcp-accent);
+  color: var(--dcp-accent);
+}
+.cm-readout,
+.cm-dial {
+  display: none;
+}
+
+/* ── the dossier half ── */
+.cm-right {
+  position: relative;
+  z-index: 1;
+  background: var(--dcp-bg);
+  border-block-start: 2px solid var(--dcp-accent);
+  padding: clamp(20px, 5vw, 40px) var(--cm-pad) 0;
+}
+.cm-kicker {
+  margin: 0 0 10px;
+  font: 500 12px/1.2 var(--cm-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dcp-muted);
+}
+.cm-link {
+  color: var(--dcp-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.cm-head {
+  container-type: inline-size;
+}
+.cm-code {
+  margin: 0;
+  font-weight: 800;
+  font-size: min(130px, calc(100cqi / (3.9 * var(--cm-s, 1))));
+  line-height: 0.95;
+  font-family: var(--cm-display);
+  letter-spacing: -0.01em;
+  color: var(--dcp-accent);
+  white-space: nowrap;
+}
+.cm-name {
+  margin: 6px 0 14px;
+  font: 600 24px/1.2 var(--cm-display);
+}
+.cm-lede {
+  margin: 0 0 20px;
+  max-inline-size: 58ch;
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--dcp-muted);
+}
+.cm-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  border-block: 1px solid var(--dcp-rule);
+}
+.cm-stats div {
+  display: grid;
+  gap: 4px;
+  padding: 12px 10px 12px 0;
+}
+.cm-stats dt {
+  font: 500 11px/1.2 var(--cm-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--dcp-muted);
+}
+.cm-stats dd {
+  margin: 0;
+  font: 600 22px/1.1 var(--cm-mono);
+}
+@media (max-width: 520px) {
+  .cm-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.cm-sec {
+  padding-block: clamp(28px, 4vw, 48px);
+  border-block-end: 1px solid var(--dcp-rule);
+  display: grid;
+  gap: 14px;
+}
+.cm-h2 {
+  margin: 0;
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  font: 600 24px/1.2 var(--cm-display);
+}
+.cm-n {
+  font: 500 14px var(--cm-mono);
+  color: var(--dcp-accent);
+}
+.cm-body {
+  margin: 0;
+  max-inline-size: 60ch;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--dcp-muted);
+}
+.cm-spec {
+  margin: 0;
+  display: grid;
+}
+.cm-spec div {
+  display: grid;
+  grid-template-columns: minmax(8em, 11em) minmax(0, 1fr);
+  gap: 14px;
+  padding: 10px 0;
+  border-block-start: 1px solid var(--dcp-rule);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.cm-spec dt {
+  color: var(--dcp-muted);
+}
+.cm-spec dd {
+  margin: 0;
+}
+.cm-rc,
+.cm-rs {
+  margin: 14px 0 0;
+}
+.cm-rc figcaption,
+.cm-rs figcaption {
+  margin-block-start: 6px;
+  font-size: 13px;
+  color: var(--dcp-muted);
+}
+.cm-rc-svg {
+  display: block;
+  inline-size: 100%;
+  max-inline-size: 430px;
+  block-size: auto;
+}
+.cm-rc-box {
+  fill: none;
+  stroke: var(--dcp-muted);
+  stroke-width: 1;
+}
+.cm-rc-short {
+  fill: none;
+  stroke: var(--dcp-bg);
+  stroke-width: 2;
+  stroke-dasharray: 2 2;
+}
+.cm-rc-fill {
+  fill: var(--dcp-accent);
+}
+.cm-rc-n {
+  color: var(--dcp-text);
+}
+.cm-ren {
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  align-items: end;
+  gap: 12px;
+}
+.cm-leaf {
+  order: -1;
+  inline-size: 32px;
+  block-size: 32px;
+  margin-block-end: 22px;
+  fill: none;
+  stroke: var(--dcp-accent);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cm-rs-svg {
+  display: block;
+  inline-size: 100%;
+  max-inline-size: 430px;
+  block-size: auto;
+  overflow: visible;
+}
+.cm-rs-bar {
+  fill: none;
+  stroke: var(--dcp-muted);
+  stroke-width: 1;
+}
+.cm-rs-fill {
+  fill: var(--dcp-accent);
+}
+.cm-rs-hatch {
+  stroke: var(--dcp-muted);
+  stroke-width: 1.2;
+}
+.cm-rs-tick {
+  stroke: var(--dcp-muted);
+  stroke-width: 1;
+  fill: none;
+}
+.cm-rs-mark {
+  stroke: var(--dcp-text);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 2;
+}
+.cm-rs-ptr {
+  fill: var(--dcp-text);
+}
+.cm-rs-v {
+  fill: var(--dcp-text);
+  font: 600 13px var(--cm-mono);
+}
+.cm-rs-n {
+  fill: var(--dcp-muted);
+  font: 500 10px var(--cm-mono);
+}
+.cm-grid-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px solid var(--dcp-accent);
+  background: repeating-linear-gradient(135deg, rgb(238 243 241 / 0.14) 0 3px, transparent 3px 7px);
+}
+.cm-heat {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font-size: 15px;
+  color: var(--dcp-text);
+}
+.cm-heat svg {
+  inline-size: 48px;
+  flex: none;
+  fill: none;
+  stroke: var(--dcp-accent);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+:dir(rtl) .cm-heat svg {
+  scale: -1 1;
+}
+.cm-cool {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 20px;
+  align-items: center;
+}
+@media (max-width: 520px) {
+  .cm-cool {
+    grid-template-columns: 1fr;
+  }
+}
+.cm-motif {
+  inline-size: 200px;
+  block-size: 160px;
+  color: var(--dcp-accent);
+  overflow: visible;
+  fill: none;
+}
+.cm-motif .m-s {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cm-motif .m-f {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cm-motif .m-r {
+  stroke: var(--dcp-muted);
+  stroke-dasharray: 5 3;
+}
+.cm-motif .m-t {
+  fill: var(--dcp-muted);
+  stroke: none;
+  font: 500 9.5px var(--cm-mono);
+  letter-spacing: 0.06em;
+}
+.cm-motif .m-t-s {
+  fill: currentColor;
+}
+.cm-motif .m-cm-dim,
+.cm-motif .cm-m-dim path {
+  fill: none;
+  stroke: var(--dcp-muted);
+  stroke-width: 1;
+}
+.cm-motif .cm-m-dim text {
+  fill: var(--dcp-muted);
+  font: 500 9.5px var(--cm-mono);
+  letter-spacing: 0.06em;
+}
+.cm-cool-name {
+  margin: 0 0 6px;
+  font: 600 18px/1.3 var(--cm-display);
+}
+
+.cm-latency {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.cm-lat-row {
+  display: grid;
+  grid-template-columns: 6.5em minmax(0, 1fr) minmax(60px, 0.6fr) 5em;
+  gap: 12px;
+  align-items: center;
+  min-block-size: 48px;
+  border-block-start: 1px solid var(--dcp-rule);
+  color: var(--dcp-text);
+  text-decoration: none;
+  font-size: 15px;
+}
+.cm-lat-code {
+  color: var(--cm-c);
+  font-size: 13px;
+}
+.cm-lat-bar {
+  block-size: 6px;
+  background: #2d4048;
+}
+.cm-lat-bar span {
+  display: block;
+  block-size: 100%;
+  background: var(--cm-c);
+}
+.cm-lat-ms {
+  text-align: end;
+  font-size: 14px;
+}
+.cm-lat-row:hover .cm-lat-name {
+  text-decoration: underline;
+}
+@media (max-width: 520px) {
+  .cm-lat-row {
+    grid-template-columns: 5.5em minmax(0, 1fr) 4em;
+  }
+  .cm-lat-bar {
+    display: none;
+  }
+}
+
+.cm-pager {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding-block: 28px;
+}
+.cm-pager-link {
+  display: grid;
+  gap: 4px;
+  padding: 14px;
+  border: 1px solid var(--dcp-rule);
+  color: var(--dcp-text);
+  text-decoration: none;
+  min-block-size: 48px;
+}
+.cm-pager-link.is-next {
+  text-align: end;
+}
+.cm-pager-link:hover {
+  border-color: var(--dcp-accent);
+}
+.cm-pager-name {
+  font: 600 18px/1.3 var(--cm-display);
+}
+.cm-cta {
+  padding-block: 12px clamp(36px, 6vw, 72px);
+  display: grid;
+  gap: 14px;
+  border-block-start: 1px solid var(--dcp-rule);
+  padding-block-start: 32px;
+}
+.cm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.cm-btn-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 48px;
+  padding: 0 22px;
+  border: 1.5px solid var(--dcp-accent);
+  color: var(--dcp-accent);
+  text-decoration: none;
+  font: 600 15px var(--cm-display);
+}
+.cm-btn-link.is-solid {
+  background: var(--dcp-accent);
+  color: var(--dcp-accent-fg);
+}
+.cm-btn-link:hover {
+  background: var(--dcp-text);
+  border-color: var(--dcp-text);
+  color: var(--dcp-accent-fg);
+}
+
+/* ── wide: the model is a sticky half screen beside the dossier ── */
+@media (min-width: 900px) {
+  .cm-page {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .cm-left {
+    block-size: calc(100svh - var(--cm-top));
+    border-inline-end: 1px solid var(--dcp-rule);
+  }
+  .cm-left-in {
+    grid-template-rows: minmax(0, 1fr) auto auto;
+  }
+  .cm-readout {
+    display: block;
+    margin: 0;
+    padding: 0 var(--cm-pad);
+    font-size: 13px;
+    color: var(--dcp-muted);
+    text-align: center;
+  }
+  .cm-dial {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    margin: 0;
+    padding: 8px var(--cm-pad) 20px;
+  }
+  .cm-dial svg {
+    inline-size: min(100%, 240px);
+    block-size: auto;
+  }
+  .cm-dial figcaption {
+    font-size: 13px;
+    color: var(--dcp-muted);
+    text-align: center;
+  }
+  .cm-dial-v {
+    font: 600 20px var(--cm-mono);
+    color: var(--dcp-text);
+    margin-inline-end: 6px;
+  }
+  .cm-dial-t {
+    display: block;
+  }
+  .cm-right {
+    border-block-start: 0;
+    padding-block-start: clamp(28px, 4vw, 56px);
+  }
+}
+.cm-dial-track {
+  fill: none;
+  stroke: #2d4048;
+  stroke-width: 12;
+}
+.cm-dial-fill {
+  fill: none;
+  stroke: var(--dcp-accent);
+  stroke-width: 12;
+}
+.cm-dial-tick {
+  stroke: var(--dcp-text);
+  stroke-width: 2;
+}
+.cm-dial-needle {
+  stroke: var(--dcp-text);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.cm-dial-hub {
+  fill: var(--dcp-text);
+}
+.cm-dial-n {
+  font: 500 9px var(--cm-mono);
+  fill: var(--dcp-muted);
+}
+@media (prefers-reduced-motion: reduce) {
+  .cm-btn,
+  .cm-pager-link {
+    transition: none;
+  }
+}
