@@ -271,7 +271,7 @@ export function ToggleRow({
   disabled?: boolean;
 }) {
   return (
-    <label className="chrome-row settings-row">
+    <label className="settings-row">
       <span className="settings-row__text">
         <span className="settings-row__name block">{label}</span>
         {description ? <span className="settings-row__hint block">{description}</span> : null}
