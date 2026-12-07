@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -19,10 +19,17 @@ import { PROPERTY_TYPES, type Listing, type ListingType, type PropertyType } fro
 import { LocationSearch, type HomesPlace } from './LocationSearch';
 import { ImageUploader } from './ImageUploader';
 import { Checkbox } from '@/components/ui/checkbox';
+import { YardSign, type Draft } from './submit/YardSign';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
+
+type Step = 'what' | 'where' | 'photos' | 'review';
+const STEPS: readonly Step[] = ['what', 'where', 'photos', 'review'];
 
 interface ListingFormProps {
   /** When set, the form edits this listing instead of creating a new one. */
   listing?: Listing;
+  /** The session or the listing being edited is still loading: the fields are disabled. */
+  pending?: boolean;
 }
 
 /** Best-effort city/state from a Nominatim display label. */
@@ -49,9 +56,11 @@ function parseCityState(label: string): {
   };
 }
 
-export function ListingForm({ listing }: ListingFormProps) {
+export function ListingForm({ listing, pending = false }: ListingFormProps) {
   const navigate = useNavigate();
   const { t } = useTranslation('listing-photo-alt');
+  const { t: tc } = useTranslation('c-homes');
+  const lf = useLocaleFormat();
   const confirm = useConfirm();
   const refusalText = useRefusalText();
   const { data: session } = useSession();
@@ -92,6 +101,9 @@ export function ListingForm({ listing }: ListingFormProps) {
   const [aiImages, setAiImages] = useState<string[]>(listing?.aiImages ?? []);
   const [imageAlts, setImageAlts] = useState<string[]>(normalizeAlts(listing?.images ?? [], listing?.imageAlts));
 
+  const [step, setStep] = useState<Step>('what');
+  const [signOpen, setSignOpen] = useState(false);
+  const signDialog = useRef<HTMLDialogElement>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -117,16 +129,22 @@ export function ListingForm({ listing }: ListingFormProps) {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    // Enter inside a field on an earlier step goes to the next step; only the review step posts.
+    if (step !== 'review') return go(1);
 
     const priceNum = Number(price);
-    if (title.trim().length < 3) return setError('Give your listing a title.');
-    if (description.trim().length < 10) return setError('Add a short description.');
-    if (!Number.isFinite(priceNum) || priceNum <= 0) return setError('Enter a valid price.');
-    if (!city.trim() || !state.trim()) return setError('City and state are required.');
-    if (images.length === 0) return setError('Add at least one photo.');
+    const fail = (at: Step, msg: string) => {
+      setStep(at);
+      setError(msg);
+    };
+    if (title.trim().length < 3) return fail('what', tc('sg-e-title', { defaultValue: 'Give your listing a title.' }));
+    if (description.trim().length < 10) return fail('what', tc('sg-e-desc', { defaultValue: 'Add a short description.' }));
+    if (!Number.isFinite(priceNum) || priceNum <= 0) return fail('what', tc('sg-e-price', { defaultValue: 'Enter a valid price.' }));
+    if (!city.trim() || !state.trim()) return fail('where', tc('sg-e-city', { defaultValue: 'City and state are required.' }));
+    if (images.length === 0) return fail('photos', tc('sg-e-photo', { defaultValue: 'Add at least one photo.' }));
 
     const photoRefusal = memberId ? listingPhotoOriginRefusal(images, memberId) : null;
-    if (photoRefusal) return setError(refusalText(photoRefusal));
+    if (photoRefusal) return fail('photos', refusalText(photoRefusal));
 
     const alts = normalizeAlts(images, imageAlts);
     const missing = undescribedCount(images, alts);
@@ -196,237 +214,253 @@ export function ListingForm({ listing }: ListingFormProps) {
     }
   }
 
-  const priceLabel = listingType === 'RENT' ? 'Monthly rent (USD)' : 'Sale price (USD)';
+  const priceLabel = listingType === 'RENT' ? tc('sg-price-rent', { defaultValue: 'Monthly rent (USD)' }) : tc('sg-price-sale', { defaultValue: 'Sale price (USD)' });
+  const at = STEPS.indexOf(step);
+  function go(dir: 1 | -1) {
+    const next = STEPS[Math.min(STEPS.length - 1, Math.max(0, at + dir))] ?? 'what';
+    setError(null);
+    setStep(next);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+  const stepName: Record<Step, string> = {
+    what: tc('sg-step-what', { defaultValue: 'What' }),
+    where: tc('sg-step-where', { defaultValue: 'Where' }),
+    photos: tc('sg-step-photos', { defaultValue: 'Photos' }),
+    review: tc('sg-step-review', { defaultValue: 'Review' }),
+  };
+  const draft: Draft = {
+    listingType,
+    price,
+    beds,
+    baths,
+    city,
+    state,
+    title,
+    poster: session?.user?.name ?? '',
+    photos: images,
+  };
+  const panel = (id: Step) => ({ id: `sg-p-${id}`, role: 'group' as const, 'aria-labelledby': `sg-t-${id}`, hidden: step !== id });
+  const summaryRows: Array<[Step, string, string]> = [
+    ['what', tc('sg-r-type', { defaultValue: 'Listing' }), `${listingType === 'RENT' ? tc('sg-for-rent-l', { defaultValue: 'For rent' }) : tc('sg-for-sale-l', { defaultValue: 'For sale' })}, ${propertyTypeLabel(propertyType)}`],
+    ['what', tc('sg-r-title', { defaultValue: 'Title' }), title || '—'],
+    ['what', tc('sg-r-price', { defaultValue: 'Price' }), price ? `$${price}` : '—'],
+    ['what', tc('sg-r-rooms', { defaultValue: 'Rooms' }), `${beds === '0' ? tc('sg-studio-l', { defaultValue: 'Studio' }) : tc('sg-n-beds', { defaultValue: '{{n}} beds', n: beds })}, ${tc('sg-n-baths', { defaultValue: '{{n}} baths', n: baths })}${sqft ? `, ${sqft} sqft` : ''}`],
+    ['what', tc('sg-r-desc', { defaultValue: 'Description' }), description || '—'],
+    ['what', tc('sg-r-amen', { defaultValue: 'Amenities' }), [...amenities, ...(petsAllowed ? [tc('sg-pets-short', { defaultValue: 'Pets welcome' })] : [])].join(', ') || '—'],
+    ['where', tc('sg-r-where', { defaultValue: 'Where' }), [addressQuery, [city, state, postalCode].filter(Boolean).join(', ')].filter(Boolean).join(' · ') || '—'],
+    ['where', tc('sg-r-avail', { defaultValue: 'Available from' }), availableFrom || '—'],
+    ['photos', tc('sg-r-photos', { defaultValue: 'Photos' }), tc('sg-n-photos', { defaultValue_one: '{{count}} photo', defaultValue_other: '{{count}} photos', defaultValue: '{{count}} photos', count: images.length })],
+  ];
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
-      {error && (
-        <div role="alert" className="t-body border-s-2 border-site-danger ps-3 text-site-danger">
-          {error}
+    <div className="hm-page hm-p-submit sg">
+      <aside className="sg-poster" aria-label={tc('sg-sign-label', { defaultValue: 'Your sign, as you type' })}>
+        <div className="sg-poster-in">
+          <YardSign draft={draft} settle={at} />
         </div>
-      )}
+      </aside>
 
-      {/* Type, then property: the strip on its own line, the select a labelled field like the rest. */}
-      <Tabs
-        tabs={[
-          {
-            id: 'RENT',
-            label: 'For rent',
-          },
-          {
-            id: 'SALE',
-            label: 'For sale',
-          },
-        ]}
-        value={listingType}
-        onChange={(id) => setListingType(id as ListingType)}
-        aria-label="Listing type"
-      />
-      <Field label="Property type" htmlFor="property-type">
-        <Select
-          id="property-type"
-          value={propertyType}
-          onChange={(e) => setPropertyType(e.target.value as PropertyType)}
-          containerClassName="sm:w-56"
-        >
-          {PROPERTY_TYPES.map((pt) => (
-            <option key={pt} value={pt}>
-              {propertyTypeLabel(pt)}
-            </option>
-          ))}
-        </Select>
-      </Field>
+      <button type="button" className="sg-strip" onClick={() => { setSignOpen(true); signDialog.current?.showModal(); }}>
+        <span className="sg-strip-head">{listingType === 'RENT' ? tc('sg-for-rent', { defaultValue: 'FOR RENT' }) : tc('sg-for-sale', { defaultValue: 'FOR SALE' })}</span>
+        <span className="sg-strip-price" dir="ltr">{Number(price) > 0 ? `$${lf.number(Number(price))}${listingType === 'RENT' ? tc('sg-per-mo', { defaultValue: '/MO' }) : ''}` : '$ — — —'}</span>
+        <span className="sg-strip-more">{tc('sg-strip-open', { defaultValue: 'See the sign' })}</span>
+      </button>
+      <dialog ref={signDialog} className="sg-dialog" onClose={() => setSignOpen(false)} aria-label={tc('sg-sign-label', { defaultValue: 'Your sign, as you type' })}>
+        {signOpen && <YardSign draft={draft} settle={at} />}
+        <button type="button" className="sg-btn sg-btn-quiet" onClick={() => signDialog.current?.close()}>
+          {tc('sg-close', { defaultValue: 'Close' })}
+        </button>
+      </dialog>
 
-      {/* Title */}
-      <Field label="Title" htmlFor="title">
-        <Input
-          id="title"
-          value={title}
-          maxLength={120}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder="Sunny 2-bed near downtown"
-          required
-        />
-      </Field>
+      <div className="sg-main">
+        <h1 className="sg-h1">{isEditing ? tc('sg-h-edit', { defaultValue: 'Edit listing' }) : tc('sg-h-new', { defaultValue: 'Post a listing' })}</h1>
+        <nav aria-label={tc('sg-steps', { defaultValue: 'Steps' })}>
+          <ol className="sg-rail">
+            {STEPS.map((s, i) => (
+              <li key={s}>
+                <button type="button" className="sg-step" aria-current={s === step ? 'step' : undefined} aria-controls={`sg-p-${s}`} onClick={() => { setError(null); setStep(s); }}>
+                  <b>{i + 1}</b>
+                  <span>{stepName[s]}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </nav>
 
-      {/* Description */}
-      <Field label="Description" htmlFor="description">
-        <Textarea
-          id="description"
-          value={description}
-          maxLength={4000}
-          onChange={(e) => setDescription(e.target.value)}
-          placeholder="Describe the place, the neighborhood, lease terms, what's included…"
-          className="min-h-32"
-          required
-        />
-      </Field>
+        <form onSubmit={submit} className="sg-form" noValidate>
+          <fieldset disabled={pending} aria-busy={pending || undefined} className="sg-fieldset">
+            {error && (
+              <div role="alert" className="sg-error">
+                {error}
+              </div>
+            )}
 
-      {/* Price / beds / baths / sqft */}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={priceLabel} htmlFor="price">
-          <Input
-            id="price"
-            type="number"
-            min={0}
-            value={price}
-            onChange={(e) => setPrice(e.target.value)}
-            placeholder={listingType === 'RENT' ? '1800' : '350000'}
-            required
-          />
-        </Field>
-        <div className="grid grid-cols-3 gap-3">
-          <Field label="Beds" htmlFor="beds">
-            <Select id="beds" value={beds} onChange={(e) => setBeds(e.target.value)}>
-              {[0, 1, 2, 3, 4, 5, 6].map((b) => (
-                <option key={b} value={b}>
-                  {b === 0 ? 'Studio' : b}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field label="Baths" htmlFor="baths">
-            <Select id="baths" value={baths} onChange={(e) => setBaths(e.target.value)}>
-              {['1', '1.5', '2', '2.5', '3', '3.5', '4'].map((b) => (
-                <option key={b} value={b}>
-                  {b}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field label="Sqft" htmlFor="sqft">
-            <Input
-              id="sqft"
-              type="number"
-              min={0}
-              value={sqft}
-              onChange={(e) => setSqft(e.target.value)}
-              placeholder="—"
-            />
-          </Field>
-        </div>
+            <div {...panel('what')} className="sg-panel">
+              <h2 id="sg-t-what" className="sg-t">{tc('sg-t-what', { defaultValue: '1. What is it?' })}</h2>
+              <Tabs
+                tabs={[
+                  { id: 'RENT', label: tc('sg-for-rent-l', { defaultValue: 'For rent' }) },
+                  { id: 'SALE', label: tc('sg-for-sale-l', { defaultValue: 'For sale' }) },
+                ]}
+                value={listingType}
+                onChange={(id) => setListingType(id as ListingType)}
+                aria-label={tc('sg-type-label', { defaultValue: 'Listing type' })}
+              />
+              <Field label={tc('sg-property', { defaultValue: 'Property type' })} htmlFor="property-type">
+                <Select id="property-type" value={propertyType} onChange={(e) => setPropertyType(e.target.value as PropertyType)} containerClassName="sm:w-56">
+                  {PROPERTY_TYPES.map((pt) => (
+                    <option key={pt} value={pt}>
+                      {propertyTypeLabel(pt)}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label={tc('sg-title-l', { defaultValue: 'Title' })} htmlFor="title">
+                <Input id="title" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} placeholder={tc('sg-title-ph', { defaultValue: 'Sunny 2-bed near downtown' })} />
+              </Field>
+              <Field label={tc('sg-desc-l', { defaultValue: 'Description' })} htmlFor="description">
+                <Textarea id="description" value={description} maxLength={4000} onChange={(e) => setDescription(e.target.value)} placeholder={tc('sg-desc-ph', { defaultValue: "Describe the place, the neighborhood, lease terms, what's included…" })} className="min-h-32" />
+              </Field>
+              <div className="sg-two">
+                <Field label={priceLabel} htmlFor="price">
+                  <Input id="price" type="number" min={0} value={price} onChange={(e) => setPrice(e.target.value)} placeholder={listingType === 'RENT' ? '1800' : '350000'} />
+                </Field>
+                <div className="sg-three">
+                  <Field label={tc('sg-beds-l', { defaultValue: 'Beds' })} htmlFor="beds">
+                    <Select id="beds" value={beds} onChange={(e) => setBeds(e.target.value)}>
+                      {[0, 1, 2, 3, 4, 5, 6].map((b) => (
+                        <option key={b} value={b}>
+                          {b === 0 ? tc('sg-studio-l', { defaultValue: 'Studio' }) : b}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                  <Field label={tc('sg-baths-l', { defaultValue: 'Baths' })} htmlFor="baths">
+                    <Select id="baths" value={baths} onChange={(e) => setBaths(e.target.value)}>
+                      {['1', '1.5', '2', '2.5', '3', '3.5', '4'].map((b) => (
+                        <option key={b} value={b}>
+                          {b}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                  <Field label={tc('sg-sqft-l', { defaultValue: 'Sqft' })} htmlFor="sqft">
+                    <Input id="sqft" type="number" min={0} value={sqft} onChange={(e) => setSqft(e.target.value)} placeholder="—" />
+                  </Field>
+                </div>
+              </div>
+              <div className="sg-fl">
+                <span className="sg-lab">{tc('sg-amen-l', { defaultValue: 'Amenities' })}</span>
+                <div className="sg-chips">
+                  {AMENITY_OPTIONS.map((a) => {
+                    const on = amenities.includes(a);
+                    return (
+                      <button key={a} type="button" className="sg-chip" aria-pressed={on} onClick={() => toggleAmenity(a)}>
+                        <b aria-hidden="true">{on ? '✓' : '+'}</b> {a}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <label className="sg-check">
+                <Checkbox checked={petsAllowed} onChange={(e) => setPetsAllowed(e.target.checked)} />
+                {tc('sg-pets', { defaultValue: 'Pet-friendly' })}
+              </label>
+            </div>
+
+            <div {...panel('where')} className="sg-panel">
+              <h2 id="sg-t-where" className="sg-t">{tc('sg-t-where', { defaultValue: '2. Where is it?' })}</h2>
+              <div className="sg-fl">
+                <span className="sg-lab">{tc('sg-loc-l', { defaultValue: 'Location' })}</span>
+                <LocationSearch
+                  value={addressQuery}
+                  onQueryChange={(q) => {
+                    setAddressQuery(q);
+                    setCoords(null);
+                  }}
+                  onSelect={onPickPlace}
+                  placeholder={tc('sg-loc-ph', { defaultValue: 'Search an address or neighborhood' })}
+                />
+                <p className="sg-hint">{tc('sg-loc-hint', { defaultValue: 'Pick a suggestion to set the map location. Exact address is optional — city & state are used publicly.' })}</p>
+              </div>
+              <div className="sg-three sg-three-wide">
+                <Field label={tc('sg-city', { defaultValue: 'City' })} htmlFor="city">
+                  <Input id="city" value={city} onChange={(e) => setCity(e.target.value)} />
+                </Field>
+                <Field label={tc('sg-state', { defaultValue: 'State' })} htmlFor="state">
+                  <Input id="state" value={state} onChange={(e) => setState(e.target.value)} />
+                </Field>
+                <Field label={tc('sg-zip', { defaultValue: 'ZIP' })} htmlFor="zip">
+                  <Input id="zip" value={postalCode} onChange={(e) => setPostalCode(e.target.value)} />
+                </Field>
+              </div>
+              <Field label={tc('sg-avail', { defaultValue: 'Available from' })} htmlFor="avail">
+                <Input id="avail" type="date" value={availableFrom} onChange={(e) => setAvailableFrom(e.target.value)} className="w-auto" />
+              </Field>
+            </div>
+
+            <div {...panel('photos')} className="sg-panel">
+              <h2 id="sg-t-photos" className="sg-t">{tc('sg-t-photos', { defaultValue: '3. Photos' })}</h2>
+              <p className="sg-hint">{tc('sg-photos-hint', { defaultValue: 'The first photo is the cover. The first three are taped to the post.' })}</p>
+              <ImageUploader
+                value={images}
+                aiImages={aiImages}
+                alts={imageAlts}
+                foreign={foreignPhotos}
+                onChange={(imgs, ai, alts) => {
+                  setImages(imgs);
+                  setAiImages(ai);
+                  setImageAlts(alts);
+                }}
+                max={8}
+              />
+            </div>
+
+            <div {...panel('review')} className="sg-panel">
+              <h2 id="sg-t-review" className="sg-t">{tc('sg-t-review', { defaultValue: '4. Check the sign' })}</h2>
+              <dl className="sg-review">
+                {summaryRows.map(([target, label, value]) => (
+                  <div key={label}>
+                    <dt>{label}</dt>
+                    <dd dir="auto">{value}</dd>
+                    <button type="button" className="sg-edit" onClick={() => setStep(target)} aria-label={tc('sg-edit-row', { defaultValue: 'Change: {{what}}', what: label })}>
+                      {tc('sg-edit', { defaultValue: 'Change' })}
+                    </button>
+                  </div>
+                ))}
+              </dl>
+            </div>
+
+            <div className="sg-actions">
+              {at > 0 && (
+                <button type="button" className="sg-btn sg-btn-quiet" onClick={() => go(-1)}>
+                  {tc('sg-back', { defaultValue: 'Back' })}
+                </button>
+              )}
+              {step !== 'review' ? (
+                <button type="button" className="sg-btn" onClick={() => go(1)}>
+                  {tc('sg-next', { defaultValue: 'Next: {{step}}', step: stepName[STEPS[at + 1] ?? 'review'] })}
+                </button>
+              ) : (
+                <Button type="submit" variant="primary" loading={submitting} className="sg-btn sg-post">
+                  {isEditing ? tc('sg-save', { defaultValue: 'Save changes' }) : tc('sg-post', { defaultValue: 'Post listing' })}
+                </Button>
+              )}
+              <button type="button" className="sg-btn sg-btn-quiet sg-cancel" onClick={() => navigate({ to: isEditing ? '/homes/manage' : '/homes' })}>
+                {tc('sg-cancel', { defaultValue: 'Cancel' })}
+              </button>
+            </div>
+          </fieldset>
+        </form>
       </div>
-
-      {/* Location */}
-      <div>
-        <span className="mb-2 block text-sm font-medium text-site-text">Location</span>
-        <LocationSearch
-          value={addressQuery}
-          onQueryChange={(q) => {
-            setAddressQuery(q);
-            setCoords(null);
-          }}
-          onSelect={onPickPlace}
-          placeholder="Search an address or neighborhood"
-        />
-        <p className="mt-1 text-xs text-site-text-muted">
-          Pick a suggestion to set the map location. Exact address is optional — city &amp; state are used publicly.
-        </p>
-        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <Field label="City" htmlFor="city">
-            <Input id="city" value={city} onChange={(e) => setCity(e.target.value)} required />
-          </Field>
-          <Field label="State" htmlFor="state">
-            <Input id="state" value={state} onChange={(e) => setState(e.target.value)} required />
-          </Field>
-          <Field label="ZIP" htmlFor="zip">
-            <Input id="zip" value={postalCode} onChange={(e) => setPostalCode(e.target.value)} />
-          </Field>
-        </div>
-      </div>
-
-      {/* Photos */}
-      <div>
-        <span className="mb-2 block text-sm font-medium text-site-text">Photos</span>
-        <ImageUploader
-          value={images}
-          aiImages={aiImages}
-          alts={imageAlts}
-          foreign={foreignPhotos}
-          onChange={(imgs, ai, alts) => {
-            setImages(imgs);
-            setAiImages(ai);
-            setImageAlts(alts);
-          }}
-          max={8}
-        />
-      </div>
-
-      {/* Amenities */}
-      <div>
-        <span className="mb-2 block text-sm font-medium text-site-text">Amenities</span>
-        <div className="flex flex-wrap gap-2">
-          {AMENITY_OPTIONS.map((a) => {
-            const on = amenities.includes(a);
-            return (
-              <Button
-                key={a}
-                type="button"
-                variant="default"
-                aria-pressed={on}
-                onClick={() => toggleAmenity(a)}
-                className={on ? 'border-site-text bg-site-bg-subtle' : 'text-site-text-muted'}
-              >
-                {a}
-              </Button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Pets + availability */}
-      <div className="flex flex-wrap items-center gap-4">
-        <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-site-text">
-          <Checkbox checked={petsAllowed} onChange={(e) => setPetsAllowed(e.target.checked)} />
-          Pet-friendly
-        </label>
-        <Field label="Available from" htmlFor="avail" inline>
-          <Input
-            id="avail"
-            type="date"
-            value={availableFrom}
-            onChange={(e) => setAvailableFrom(e.target.value)}
-            className="w-auto"
-          />
-        </Field>
-      </div>
-
-      <div className="flex items-center gap-3 pt-2">
-        <Button type="submit" variant="primary" loading={submitting}>
-          {isEditing ? 'Save changes' : 'Post listing'}
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={() =>
-            navigate({
-              to: isEditing ? '/homes/manage' : '/homes',
-            })
-          }
-        >
-          Cancel
-        </Button>
-      </div>
-    </form>
+    </div>
   );
 }
 
-function Field({
-  label,
-  htmlFor,
-  inline,
-  children,
-}: {
-  label: string;
-  htmlFor: string;
-  inline?: boolean;
-  children: React.ReactNode;
-}) {
+function Field({ label, htmlFor, children }: { label: string; htmlFor: string; children: React.ReactNode }) {
   return (
-    <div className={inline ? 'flex items-center gap-2' : ''}>
-      <label htmlFor={htmlFor} className={`text-sm font-medium text-site-text ${inline ? '' : 'mb-2 block'}`}>
-        {label}
-      </label>
+    <div className="sg-fl">
+      <label htmlFor={htmlFor}>{label}</label>
       {children}
     </div>
   );

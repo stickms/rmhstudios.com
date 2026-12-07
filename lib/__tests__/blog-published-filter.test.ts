@@ -20,6 +20,8 @@ const ALLOWED = new Set([
   'lib/admin/lookup.server.ts',
   'lib/blog/publication.ts',
   'lib/blog/publication.server.ts',
+  // Logs queued in code: asks whether a slug exists at all, draft or not, so it never recreates one. Reads no content.
+  'lib/blog/queued-logs.server.ts',
 ]);
 
 /** Readers that must use the filter, named so that deleting one of them from the list is a visible decision. */

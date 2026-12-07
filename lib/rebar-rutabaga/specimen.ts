@@ -1,0 +1,138 @@
+/**
+ * Rebar & Rutabaga: the geometry of a course's specimen, generated from a seeded PRNG so a course is drawn the same on
+ * every visit and on server and client alike. Pure data: `Specimen.tsx` draws it.
+ *
+ * Shapes live in a unit disc (radius 1) except the caviar heap, which is in pixels because it sits on a spoon.
+ * Element counts are bounded (foam about 220, stipple 900, heap 300) so a page never draws more than ~900 nodes.
+ */
+import { mulberry32 } from '@/lib/core/rng';
+import type { Technique } from './menu';
+
+export { mulberry32 };
+
+/** FNV-1a, so a course id becomes a seed. */
+export function hashId(id: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < id.length; i++) {
+    h ^= id.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+export type Disc = readonly [x: number, y: number, r: number];
+export type Needle = readonly [x1: number, y1: number, x2: number, y2: number];
+
+export interface SpecimenShape {
+  /** Discs (foam bubbles, a pack of pearls, the caviar heap). */
+  discs: Disc[];
+  /** Frost needles on a frozen sphere's rim. */
+  needles: Needle[];
+  /** Stipple points with a radius each (aerogel). */
+  dots: Disc[];
+}
+
+const gauss = (rng: () => number) => Math.sqrt(-2 * Math.log(1 - rng())) * Math.cos(2 * Math.PI * rng());
+
+/** Dart-throw discs into a unit circle of radius `limit`, largest first, none overlapping, up to `n`. */
+function pack(rng: () => number, radii: number[], limit: number, gap = 0.006): Disc[] {
+  const out: Disc[] = [];
+  for (const r of radii) {
+    for (let tries = 0; tries < 60; tries++) {
+      const a = rng() * Math.PI * 2;
+      const d = Math.sqrt(rng()) * (limit - r);
+      const x = Math.cos(a) * d;
+      const y = Math.sin(a) * d;
+      if (out.every(([ox, oy, or]) => Math.hypot(x - ox, y - oy) >= r + or + gap)) {
+        out.push([x, y, r]);
+        break;
+      }
+    }
+  }
+  return out;
+}
+
+/** About 220 bubbles with a log-normal size distribution. */
+export function foam(rng: () => number, n = 260): Disc[] {
+  const radii = Array.from({ length: n }, () => Math.min(0.13, Math.max(0.014, Math.exp(Math.log(0.04) + 0.55 * gauss(rng))))).sort((a, b) => b - a);
+  return pack(rng, radii, 0.93);
+}
+
+/** A tight pack of eighteen small pearls. */
+export function pearlPack(rng: () => number, n = 18): Disc[] {
+  const radii = Array.from({ length: n }, () => 0.17 + rng() * 0.07).sort((a, b) => b - a);
+  return pack(rng, radii, 0.92, 0.01);
+}
+
+/** Frost needles radiating from the rim. */
+export function needles(rng: () => number, n = 28): Needle[] {
+  return Array.from({ length: n }, (_, i) => {
+    const a = ((i + (rng() - 0.5) * 0.7) / n) * Math.PI * 2;
+    const len = 0.08 + rng() * 0.17;
+    return [Math.cos(a) * 0.98, Math.sin(a) * 0.98, Math.cos(a) * (0.98 + len), Math.sin(a) * (0.98 + len)] as const;
+  });
+}
+
+/** About 900 dots, dense at the edge and thin in the middle. */
+export function stipple(rng: () => number, n = 900): Disc[] {
+  return Array.from({ length: n }, () => {
+    const a = rng() * Math.PI * 2;
+    const r = 0.97 * (1 - 0.92 * Math.pow(rng(), 2.2));
+    return [Math.cos(a) * r, Math.sin(a) * r, 0.006 + rng() * 0.009] as const;
+  });
+}
+
+/**
+ * Three hundred pearls of 2 mm heaped on a spoon: dart-thrown into a dome, pearl radius `r` px, the dome `halfW` px
+ * wide and `h` px high, with a little overlap so they read as piled.
+ */
+export function caviarHeap(rng: () => number, n = 300, r = 2.5, halfW = 80, h = 60): Disc[] {
+  const out: Disc[] = [];
+  for (let tries = 0; out.length < n && tries < 60000; tries++) {
+    const x = (rng() * 2 - 1) * halfW;
+    const dome = h * Math.pow(Math.max(0, 1 - (x / halfW) ** 2), 0.75);
+    const y = -rng() * dome;
+    if (out.every(([ox, oy]) => Math.hypot(x - ox, y - oy) >= r * 1.5)) out.push([x, y, r]);
+  }
+  return out;
+}
+
+/** Everything one course needs drawn, by technique. */
+export function specimenShape(id: string, technique: Technique): SpecimenShape {
+  const rng = mulberry32(hashId(id));
+  const none: SpecimenShape = { discs: [], needles: [], dots: [] };
+  switch (technique) {
+    case 'direct':
+      return { ...none, discs: caviarHeap(rng) };
+    case 'frozen-reverse':
+      return { ...none, needles: needles(rng) };
+    case 'fluid-gel':
+      return { ...none, discs: pearlPack(rng) };
+    case 'espuma':
+      return { ...none, discs: foam(rng) };
+    case 'aerogel':
+      return { ...none, dots: stipple(rng) };
+    default:
+      return none;
+  }
+}
+
+/** Bricolage Grotesque's width axis (75-100) from the sphere's diameter: the big sphere has wide letters. */
+export function widthAxis(diameterMm: number): number {
+  return Math.round(75 + (25 * (diameterMm - 2)) / 36);
+}
+/** Its weight axis from the serving temperature: cold courses thin, hot ones heavy, capped at 700. */
+export function weightAxis(tempC: number): number {
+  return Math.min(700, 300 + 4 * tempC);
+}
+
+/** The largest of 1, 2, 5, 10 mm whose bar at `pxPerMm` fits in `maxPx`. */
+export function scaleBarMm(pxPerMm: number, maxPx = 130): number {
+  const steps = [10, 5, 2, 1];
+  return steps.find((s) => s * pxPerMm <= maxPx) ?? 1;
+}
+
+/** Where the mercury stands, 0 to 1, on the −20 to 70 °C tube. */
+export function mercuryLevel(tempC: number, min = -20, max = 70): number {
+  return Math.min(1, Math.max(0, (tempC - min) / (max - min)));
+}

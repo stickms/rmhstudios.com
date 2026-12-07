@@ -1,92 +1,269 @@
 /**
- * The models index: five neuron models as plates, ordered from cheapest to most
- * detailed per cell (rate models last because they drop the neuron altogether).
+ * The models index: five neuron models on a rack of oscilloscope channels. Each channel draws the model's own output,
+ * computed from its equations (a leaky integrate-and-fire neuron, an Izhikevich neuron, the Hodgkin-Huxley axon, a soma
+ * with a dendrite, a population rate) on a graticule with its own scale, and reads out its state and what a step
+ * costs. The sort control re-orders the rack with a 300ms FLIP. Each strip is one link to the model's datasheet.
+ *
+ * Still path: the traces are fully drawn, the sort re-orders without animation, every summary is open.
  */
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { Cylinder } from '@/components/venture-fx';
-import { ClosingBand, Cta, PageHero, PlateHead } from '../shared';
-import { Divider, Frame, Gear, Specimen } from '../ornament/Specimens';
-import { usePageMotion } from '../motion/usePageMotion';
+import { AiPage } from '../Shell';
+import { DIV, SCOPE_H, SCOPE_W, buildChannels, scopePath } from '../rack';
+import type { Channel } from '../rack';
+import { useReveal } from '../motion/useReveal';
+import { prefersReducedMotion } from '../motion/prefers';
+import { motionStill } from '@/lib/appearance/prefs';
 import { useModels } from '../models';
+import type { ModelId } from '@/lib/adaptive-intelligence/models';
+import './models.css';
+
+type Order = 'catalogue' | 'cheap' | 'detail';
+
+function Graticule() {
+  const lines: React.ReactNode[] = [];
+  for (let i = 0; i <= 10; i++) lines.push(<line key={`v${i}`} x1={i * DIV} x2={i * DIV} y1={0} y2={SCOPE_H} />);
+  for (let j = 0; j <= 4; j++) lines.push(<line key={`h${j}`} x1={0} x2={SCOPE_W} y1={j * DIV} y2={j * DIV} />);
+  // Subdivisions: five ticks per division along the centre axes, as on a bench scope.
+  const ticks: React.ReactNode[] = [];
+  for (let i = 0; i < 50; i++) {
+    if (i % 5 === 0) continue;
+    ticks.push(<line key={`tx${i}`} x1={i * (DIV / 5)} x2={i * (DIV / 5)} y1={SCOPE_H / 2 - 3} y2={SCOPE_H / 2 + 3} />);
+  }
+  for (let j = 0; j < 20; j++) {
+    if (j % 5 === 0) continue;
+    ticks.push(<line key={`ty${j}`} x1={SCOPE_W / 2 - 3} x2={SCOPE_W / 2 + 3} y1={j * (DIV / 5)} y2={j * (DIV / 5)} />);
+  }
+  return (
+    <g aria-hidden="true">
+      <g className="ai-grat">{lines}</g>
+      <g className="ai-grat ai-grat--fine">{ticks}</g>
+    </g>
+  );
+}
+
+function Scope({ ch, index, label }: { ch: Channel; index: number; label: string }) {
+  const perDiv = (ch.hi - ch.lo) / 4;
+  const msDiv = ch.window / 10;
+  return (
+    <svg
+      className="ai-scope"
+      viewBox={`0 0 ${SCOPE_W} ${SCOPE_H + 22}`}
+      role="img"
+      aria-label={label}
+      style={{ '--i': index } as React.CSSProperties}
+    >
+      <rect className="ai-scope-screen" x={0} y={0} width={SCOPE_W} height={SCOPE_H} />
+      <Graticule />
+      {ch.spikes
+        .filter((s) => s <= ch.window)
+        .map((s) => (
+          <line
+            key={s}
+            className="ai-spike"
+            x1={(s / ch.window) * SCOPE_W}
+            x2={(s / ch.window) * SCOPE_W}
+            y1={0}
+            y2={14}
+          />
+        ))}
+      {ch.lines.map((l, i) => (
+        <path
+          key={i}
+          className={l.role === 'main' ? 'ai-trace' : 'ai-trace ai-trace--aux'}
+          pathLength={1}
+          d={scopePath(l.x, l.y, ch.lo, ch.hi, ch.window)}
+        />
+      ))}
+      <text className="ai-scope-read" x={0} y={SCOPE_H + 16}>
+        {`${Number(perDiv.toFixed(1))} ${ch.unit}/div · ${Number(msDiv.toFixed(1))} ms/div`}
+      </text>
+    </svg>
+  );
+}
 
 export default function ModelsPage() {
   const { t } = useTranslation('c-rmhtech');
-  const ref = usePageMotion<HTMLDivElement>();
   const models = useModels();
+  const channels = useMemo(() => buildChannels(), []);
+  const root = useRef<HTMLDivElement>(null);
+  const [order, setOrder] = useState<Order>('catalogue');
+  const [note, setNote] = useState('');
+  const items = useRef(new Map<ModelId, HTMLLIElement>());
+  const before = useRef<Map<ModelId, number> | null>(null);
+  useReveal(root);
+
+  const detailLabel = t('models.detail', { defaultValue: 'Detail per cell' });
+
+  const rows = useMemo(() => {
+    const list = models.map((m) => ({ m, ch: channels.find((c) => c.id === m.id)! }));
+    if (order === 'cheap') list.sort((a, b) => a.ch.flop - b.ch.flop);
+    if (order === 'detail') list.sort((a, b) => b.ch.detail - a.ch.detail);
+    return list;
+  }, [models, channels, order]);
+
+  const choose = (next: Order, text: string) => {
+    before.current = new Map(Array.from(items.current, ([id, el]) => [id, el.getBoundingClientRect().top]));
+    setOrder(next);
+    setNote(text);
+  };
+
+  // FLIP: each strip slides from where it was to where it is now, 300ms. Nothing moves under reduced motion.
+  useLayoutEffect(() => {
+    const was = before.current;
+    before.current = null;
+    if (!was || prefersReducedMotion() || motionStill()) return;
+    items.current.forEach((el, id) => {
+      const dy = (was.get(id) ?? 0) - el.getBoundingClientRect().top;
+      if (dy) el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+    });
+  }, [order]);
+
+  useEffect(() => {
+    if (!note) return;
+    const id = window.setTimeout(() => setNote(''), 4000);
+    return () => window.clearTimeout(id);
+  }, [note]);
+
+  const opts: { id: Order; label: string; say: string }[] = [
+    {
+      id: 'catalogue',
+      label: t('models.sort.catalogue', { defaultValue: 'Catalogue' }),
+      say: t('models.sort.say.catalogue', { defaultValue: 'Rack in catalogue order.' }),
+    },
+    {
+      id: 'cheap',
+      label: t('models.sort.cheap', { defaultValue: 'Cheapest per cell' }),
+      say: t('models.sort.say.cheap', { defaultValue: 'Rack ordered by cost per step, cheapest first.' }),
+    },
+    {
+      id: 'detail',
+      label: t('models.sort.detail', { defaultValue: 'Most detailed' }),
+      say: t('models.sort.say.detail', { defaultValue: 'Rack ordered by detail per cell, most detailed first.' }),
+    },
+  ];
+
   return (
-    <div ref={ref} className="k-page">
-      <PageHero
-        plate="II"
-        family="Machinae"
-        title={t('models.hero.title', { defaultValue: 'Models' })}
-        line={t('models.hero.line', {
-          defaultValue:
-            'Five ways to turn a neuron, or a population, into equations. Each page gives the equations, the assumptions underneath them and what a step costs.',
-        })}
-        specimen={<Gear teeth={26} spokes={7} className="k-phero-svg" />}
-      />
-      <section className="k-sec" aria-labelledby="models-h">
-        <div className="k-wrap">
-          <PlateHead
-            id="models-h"
-            plate="I"
-            family="Catalogus"
-            title={t('models.list.title', { defaultValue: 'The catalogue' })}
-            lede={t('models.list.lede', {
-              defaultValue:
-                'No model is best. The Emulator picks the cheapest one that can answer the question, and says what it gave up to get there.',
-            })}
-          />
-          <Cylinder
-            items={models}
-            label={t('models.cyl.label', { defaultValue: 'The five models, on a turning drum' })}
-            getKey={(m) => m.id}
-            className="k-fx-cyl"
-            listClassName="k-fx-cyl-list"
-            faceClassName="k-fx-cyl-face"
-            renderItem={(m) => (
-              <Frame as="article" className="k-plate-card">
-                <p className="k-plate-no">
-                  <span>{t('plate', { defaultValue: 'Plate {{n}}', n: m.plate })}</span>
-                </p>
-                <h3 className="k-heading">
-                  <Link to="/adaptive-intelligence/models/$model" params={{ model: m.id }} className="k-stretch">
-                    {m.name}
-                  </Link>
-                </h3>
-                <p className="k-case-field">{m.tagline}</p>
-              </Frame>
-            )}
-          />
-          <ul className="k-cabinet" data-stagger="">
-            {models.map((m) => (
-              <li key={m.id}>
-                <Frame as="article" className="k-plate-card">
-                  <Specimen kind={m.specimen} seed={m.plate.length + 3} className="k-plate-card-specimen" draw />
-                  <p className="k-plate-no">
-                    <span>{t('plate', { defaultValue: 'Plate {{n}}', n: m.plate })}</span>
+    <AiPage id="models">
+      <div ref={root} className="ai-rack-page">
+        <header className="ai-rack-head">
+          <h1 className="ai-rack-title">{t('models.hero.title', { defaultValue: 'Models' })}</h1>
+          <div className="ai-rack-intro">
+            <p>
+              {t('models.hero.line', {
+                defaultValue:
+                  'Five ways to turn a neuron, or a population, into equations. Each page gives the equations, the assumptions underneath them and what a step costs.',
+              })}
+            </p>
+            <p>
+              {t('models.list.lede', {
+                defaultValue:
+                  'No model is best. The Emulator picks the cheapest one that can answer the question, and says what it gave up to get there.',
+              })}
+            </p>
+            <p className="ai-rack-how">
+              {t('models.rack.how', {
+                defaultValue:
+                  'Each trace below is one run of the model itself, drawn as it is computed. Every channel states its own scale.',
+              })}
+            </p>
+          </div>
+        </header>
+
+        <fieldset className="ai-sort">
+          <legend>{t('models.sort.label', { defaultValue: 'Order the rack' })}</legend>
+          {opts.map((o) => (
+            <label key={o.id} className="ai-sort-opt" data-on={order === o.id ? '' : undefined}>
+              {/* ui-handrolled-ok: a radio in the page's own palette; the kit's Radio takes the site tokens, which the page does not use */}
+              <input type="radio" name="ai-order" value={o.id} checked={order === o.id} onChange={() => choose(o.id, o.say)} />
+              <span className="ai-sort-mark" aria-hidden="true" />
+              {o.label}
+            </label>
+          ))}
+        </fieldset>
+        <p className="ai-sr" role="status" aria-live="polite">
+          {note}
+        </p>
+
+        <ol className="ai-rack">
+          {rows.map(({ m, ch }, i) => (
+            <li
+              key={m.id}
+              ref={(el) => {
+                if (el) items.current.set(m.id, el);
+                else items.current.delete(m.id);
+              }}
+              className="ai-rack-item"
+              data-rise=""
+            >
+              <Link
+                to="/adaptive-intelligence/models/$model"
+                params={{ model: m.id }}
+                className="ai-ch"
+                aria-label={t('models.ch.open', { defaultValue: '{{name}}: open the datasheet', name: m.name })}
+              >
+                <div className="ai-ch-id">
+                  <p className="ai-ch-no">
+                    {t('models.ch.channel', { defaultValue: 'CH {{n}}', n: i + 1 })}
+                    <span className="ai-ch-plate">{m.plate}</span>
                   </p>
-                  <h3 className="k-heading">
-                    <Link to="/adaptive-intelligence/models/$model" params={{ model: m.id }} className="k-stretch">
-                      {m.name}
-                    </Link>
-                  </h3>
-                  <p className="k-case-field">{m.tagline}</p>
-                  <p className="k-body">{m.summary}</p>
-                </Frame>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-      <Divider />
-      <ClosingBand line={t('models.close.line', { defaultValue: 'A model is a claim about what can be ignored.' })}>
-        <Cta to="/adaptive-intelligence/simulations">{t('models.close.sims', { defaultValue: 'See them run' })}</Cta>
-        <Cta to="/adaptive-intelligence/compute" variant="line">
-          {t('models.close.compute', { defaultValue: 'Price one' })}
-        </Cta>
-      </ClosingBand>
-    </div>
+                  <h2 className="ai-ch-name">{m.name}</h2>
+                  <p className="ai-ch-tag">{m.tagline}</p>
+                  <div className="ai-ch-more">
+                    <p>{m.summary}</p>
+                  </div>
+                </div>
+                <Scope
+                  ch={ch}
+                  index={i}
+                  label={t('models.scope.alt', {
+                    defaultValue: 'A run of the {{name}} model on an oscilloscope graticule.',
+                    name: m.name,
+                  })}
+                />
+                <dl className="ai-ch-read">
+                  <div>
+                    <dt>{m.cost[0]?.label}</dt>
+                    <dd>{m.cost[0]?.value}</dd>
+                  </div>
+                  <div>
+                    <dt>{m.cost[1]?.label}</dt>
+                    <dd>{m.cost[1]?.value}</dd>
+                  </div>
+                  <div>
+                    <dt>{detailLabel}</dt>
+                    <dd>
+                      <span className="ai-detail" aria-hidden="true">
+                        {[0, 1, 2, 3, 4].map((n) => (
+                          <i key={n} data-on={n < Math.max(ch.detail, ch.detail === 0 ? 0 : 1) ? '' : undefined} />
+                        ))}
+                      </span>
+                      <span className="ai-detail-n">
+                        {t('models.detail.n', { defaultValue: '{{n}} of 5', n: ch.detail })}
+                      </span>
+                    </dd>
+                  </div>
+                </dl>
+              </Link>
+            </li>
+          ))}
+        </ol>
+
+        <footer className="ai-rack-foot" data-rise="">
+          <p className="ai-rack-close">
+            {t('models.close.line', { defaultValue: 'A model is a claim about what can be ignored.' })}
+          </p>
+          <p className="ai-rack-links">
+            <Link to="/adaptive-intelligence/simulations" className="ai-rack-link">
+              {t('models.close.sims', { defaultValue: 'See them run' })}
+            </Link>
+            <Link to="/adaptive-intelligence/compute" className="ai-rack-link">
+              {t('models.close.compute', { defaultValue: 'Price one' })}
+            </Link>
+          </p>
+        </footer>
+      </div>
+    </AiPage>
   );
 }

@@ -1,0 +1,113 @@
+/* RMHHomes, compare: the specification sheet. Prefix `cs-`. Linked only by app/routes/homes/compare.tsx with its faces
+   (app/fonts/homes-compare.css, Spline Sans Mono for the cells and the sheet line, Spline Sans for the headline and the
+   home titles). One column is one home; every numeric cell carries a tape bar as long as the value is large against the
+   other homes, the best one in print magenta with a filled-circle glyph. Logical properties throughout. */
+
+.hm-p-compare {
+  --p-bg: #f2f4f5;
+  --p-sheet: #ffffff;
+  --p-ink: #0f1419;
+  --p-muted: #505a63;
+  --p-rule: #0f1419;
+  --p-accent: #b0147a;
+  --p-accent-fg: #ffffff;
+  --p-display: 'Spline Sans', var(--font-dm-sans, 'DM Sans'), system-ui, sans-serif;
+  --p-body: var(--font-dm-sans, 'DM Sans'), system-ui, sans-serif;
+  --p-mono: 'Spline Sans Mono', var(--font-dm-mono, 'DM Mono'), ui-monospace, monospace;
+  --site-bg: #f2f4f5; --site-surface: #ffffff; --site-bg-subtle: #e6eaec; --site-surface-hover: #e6eaec; --site-surface-active: #d9dfe3;
+  --site-border: #8a96a0; --site-text: #0f1419; --site-text-muted: #505a63; --site-accent: #b0147a; --site-accent-fg: #ffffff;
+  --site-accent-hover: #93106a; --focus-ring: #0f1419; --gel-ink: #b0147a; --on-ink: #ffffff; color-scheme: light;
+  min-height: calc(100dvh - var(--nav-h));
+}
+.cs-in { max-width: 1280px; margin-inline: auto; padding: clamp(24px, 4vw, 56px) clamp(16px, 4vw, 40px) clamp(56px, 8vw, 112px); }
+.cs-sheetline { margin: 0 0 14px; font-family: var(--p-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--p-ink); padding-block-end: 8px; border-block-end: 2px solid var(--p-ink); }
+.cs-headline { margin: 0 0 26px; max-width: 28ch; font-family: var(--p-display); font-weight: 600; font-size: clamp(26px, 4.6vw, 34px); line-height: 1.08; letter-spacing: -0.015em; text-wrap: balance; }
+
+/* the place and unit controls */
+.cs-tools { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 24px; margin-block-end: 22px; }
+.cs-place { flex: 1 1 280px; min-inline-size: 0; max-inline-size: 520px; }
+.cs-label { margin: 0 0 6px; font-family: var(--p-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; }
+.cs-hint { margin: 6px 0 0; font-family: var(--p-mono); font-size: 11px; line-height: 1.4; color: var(--p-muted); }
+.cs-unit { flex: none; }
+.cs-view { margin-block-end: 14px; }
+.cs-missing { margin: 0 0 12px; font-family: var(--p-mono); font-size: 12px; color: var(--p-muted); }
+.cs-btn { display: inline-flex; align-items: center; justify-content: center; min-block-size: 44px; padding-inline: 20px; border: 2px solid var(--p-ink); background: var(--p-ink); color: #ffffff !important; font-family: var(--p-display); font-weight: 600; font-size: 15px; text-decoration: none; cursor: pointer; }
+.cs-btn:hover { background: var(--p-accent); border-color: var(--p-accent); }
+
+/* ── the sheet ── */
+.cs-scroll { max-inline-size: 100%; min-inline-size: 0; background: var(--p-sheet); border: 2px solid var(--p-ink); overscroll-behavior-x: contain; }
+.cs-scroll:focus-visible { outline: 2px solid var(--p-ink); outline-offset: 3px; }
+.cs-table { inline-size: 100%; min-inline-size: max-content; border-collapse: collapse; text-align: start; font-family: var(--p-mono); font-size: 15px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.cs-table th, .cs-table td { text-align: start; vertical-align: top; }
+.cs-corner { inline-size: 170px; min-inline-size: 170px; background: var(--p-sheet); z-index: 2; }
+.cs-head { min-inline-size: 240px; inline-size: calc((100% - 170px) / var(--n, 2)); padding: 0 14px 14px; border-inline-start: 1px solid var(--p-ink); background: var(--p-sheet); font-weight: 400; }
+.cs-type { display: flex; justify-content: space-between; gap: 8px; margin-inline: -14px; padding: 8px 14px 6px; border-block-start: 6px solid var(--lot, #c9c5bd); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; }
+.cs-type span:first-child { font-weight: 600; }
+.cs-photo { aspect-ratio: 4 / 3; max-block-size: 190px; inline-size: 100%; margin-block-end: 10px; overflow: hidden; background: #e1e6e9; border: 1px solid var(--p-ink); position: relative; }
+.cs-photo img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
+.cs-photo .lp-img-fail { color: var(--p-ink); background: repeating-linear-gradient(135deg, transparent 0 9px, rgb(15 20 25 / 0.06) 9px 10px); }
+.cs-photo .lp-img-fail .lp-elev-svg { inline-size: 80%; }
+.cs-title { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; font-family: var(--p-display); font-weight: 600; font-size: 20px; line-height: 1.15; letter-spacing: -0.01em; }
+.cs-title a { color: var(--p-ink); text-decoration: underline; text-decoration-color: var(--lot, var(--p-ink)); text-decoration-thickness: 4px; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.cs-title a:hover { text-decoration-color: var(--p-accent); }
+.cs-city { margin: 4px 0 0; font-size: 12px; color: var(--p-muted); }
+.cs-gone { margin: 6px 0 0; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 600; color: var(--p-accent); }
+.cs-table tbody tr { border-block-start: 1px solid var(--p-ink); }
+.cs-label { padding: 12px 14px; background: var(--p-sheet); font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; z-index: 1; }
+.cs-label small, .cs-rowname small { display: block; margin-block-start: 3px; font-size: 10.5px; font-weight: 400; letter-spacing: 0.05em; text-transform: none; color: var(--p-muted); }
+.cs-plain { font-weight: 400; text-transform: none; letter-spacing: 0; font-size: 13px; }
+.cs-table td { padding: 12px 14px; border-inline-start: 1px solid var(--p-ink); }
+.cs-group { padding: 22px 14px 8px; font-family: var(--p-display); font-weight: 600; font-size: 17px; background: var(--p-sheet); }
+.cs-val { display: block; font-weight: 600; }
+.cs-val p { margin: 0; font-weight: 400; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cs-nw { white-space: nowrap; }
+.cs-table .t-meta, .cs-rows .t-meta { font-weight: 400; font-size: 12px; color: var(--p-muted); }
+
+/* the tape: a bar as long as the value, best in magenta with a glyph */
+.cs-bar { display: block; block-size: 6px; margin-block-start: 8px; background: color-mix(in srgb, var(--p-ink) 10%, transparent); }
+.cs-bar i { display: block; inline-size: calc(var(--v) * 1%); block-size: 100%; background: var(--p-ink); transform-origin: left center; animation: cs-draw 280ms cubic-bezier(0.2, 0, 0, 1) both; animation-delay: calc(var(--c, 0) * 30ms); }
+:dir(rtl) .cs-bar i { transform-origin: right center; }
+.cs-bar.is-best i { background: var(--p-accent); }
+@keyframes cs-draw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.cs-best { display: inline-block; inline-size: 10px; block-size: 10px; margin-block-start: 6px; border-radius: 50%; corner-shape: round; background: var(--p-accent); }
+.cs-win .cs-val { text-decoration: underline; text-decoration-color: var(--p-accent); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+
+/* ── row by row (phones): each fact a block, the homes stacked ── */
+.cs-rows { display: grid; gap: 0; border: 2px solid var(--p-ink); background: var(--p-sheet); }
+.cs-block { padding: 14px 14px 10px; border-block-start: 1px solid var(--p-ink); }
+.cs-block:first-child { border-block-start: 0; }
+.cs-rowname { margin: 0 0 8px; font-family: var(--p-mono); font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+.cs-block ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+.cs-who { display: block; font-size: 12px; color: var(--p-muted); overflow-wrap: anywhere; }
+.cs-who b { color: var(--p-ink); letter-spacing: 0.08em; text-transform: uppercase; }
+.cs-block .cs-val { font-size: 16px; }
+.cs-amen { display: flex; justify-content: space-between; gap: 12px; padding-block: 6px; font-size: 13px; border-block-start: 1px dashed var(--p-rule); }
+
+/* ── the ghost sheet: the loading skeleton, and the ground of every empty state ── */
+.cs-ghostwrap { position: relative; }
+.cs-ghost { background: var(--p-sheet); border: 2px solid var(--p-ink); }
+.cs-g-row { display: grid; grid-template-columns: 170px repeat(var(--n, 3), minmax(0, 1fr)); border-block-start: 1px solid color-mix(in srgb, var(--p-ink) 30%, transparent); }
+.cs-g-row:first-child { border-block-start: 0; }
+.cs-g-row > span { min-block-size: 44px; padding: 16px 14px; border-inline-start: 1px solid color-mix(in srgb, var(--p-ink) 30%, transparent); }
+.cs-g-row > span:first-child { border-inline-start: 0; }
+.cs-g-photo { min-block-size: 150px !important; background: color-mix(in srgb, var(--p-ink) 6%, transparent); background-clip: content-box; }
+.cs-g-label::before, .cs-g-cell i { content: ''; display: block; block-size: 8px; background: color-mix(in srgb, var(--p-ink) 14%, transparent); }
+.cs-g-label::before { inline-size: 70%; }
+.cs-g-cell i { block-size: 14px; }
+.cs-prompt { position: absolute; inset-block-start: clamp(24px, 6vw, 72px); inset-inline-start: clamp(16px, 5vw, 64px); max-inline-size: min(440px, calc(100% - 32px)); padding: 24px 26px 26px; background: var(--p-sheet); border: 2px solid var(--p-ink); box-shadow: 8px 8px 0 var(--p-ink); }
+.cs-prompt h2 { margin: 0; font-family: var(--p-display); font-weight: 600; font-size: clamp(22px, 5vw, 30px); line-height: 1.1; letter-spacing: -0.015em; text-wrap: balance; }
+.cs-prompt p { margin: 10px 0 0; font-family: var(--p-mono); font-size: 13px; line-height: 1.5; color: var(--p-muted); }
+.cs-prompt-act { margin-block-start: 18px; }
+@media (prefers-reduced-motion: reduce) { .cs-bar i { animation: none; } }
+html[data-jelly-motion='still'] .cs-bar i { animation: none; }
+
+/* ── phones: columns snap, the label column pins as a strip ── */
+@media (max-width: 719px) {
+  .cs-in { padding-inline: 12px; }
+  .cs-scroll { scroll-snap-type: x proximity; }
+  .cs-corner, .cs-label { inline-size: 96px; min-inline-size: 96px; max-inline-size: 96px; padding-inline: 8px; font-size: 10.5px; }
+  .cs-head { min-inline-size: 78vw; scroll-snap-align: start; scroll-margin-inline-start: 96px; }
+  .cs-table td { min-inline-size: 78vw; padding-inline: 12px; }
+  .cs-g-row { grid-template-columns: 60px repeat(var(--n, 3), minmax(0, 1fr)); }
+  .cs-prompt { box-shadow: 5px 5px 0 var(--p-ink); }
+}

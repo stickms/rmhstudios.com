@@ -1,0 +1,11 @@
+/* The reference list and inline citations, on whichever page tokens are in scope. Linked by the atlas plate, protocol
+   and notebook routes; the text colours are the page's own (--pg-ink, --pg-mute) so the page's ratios carry over. */
+.dl-root .dl-rl { display: grid; gap: 12px; }
+.dl-root .dl-rl-title { font-size: 13px; font-family: var(--dl-mono); letter-spacing: 0.1em; text-transform: uppercase; font-weight: 500; color: var(--pg-mute); }
+.dl-root .dl-rl-list { counter-reset: rl; display: grid; gap: 8px; }
+.dl-root .dl-rl-list li { counter-increment: rl; font-size: 16px; line-height: 1.45; padding-inline-start: 2.2em; text-indent: -2.2em; max-inline-size: 70ch; text-wrap: pretty; }
+.dl-root .dl-rl-list li::before { content: counter(rl) '.'; display: inline-block; inline-size: 2.2em; text-indent: 0; font-family: var(--dl-mono); font-size: 12px; color: var(--pg-mute); font-variant-numeric: tabular-nums; }
+.dl-root .dl-rl-authors { font-weight: 500; }
+.dl-root .dl-rl-venue { font-style: italic; }
+.dl-root .dl-cite { color: var(--pg-accent); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.dl-root .dl-cite:hover { text-decoration-thickness: 2px; }

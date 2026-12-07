@@ -19,9 +19,8 @@ const entry: AppInfo = {
   bannerPath: '/images/games/banners/rmhhomes.webp',
   logoPath: '/images/games/logos/rmhhomes.webp',
   authGate: true,
-  // All /homes routes render under the _site sidebar shell (app/routes/
-  // _site/homes/*), so the site theme applies — without this flag the
-  // theme class is stripped there (THEME_EXCLUDED_ROUTES).
+  // /homes is its own layout (app/routes/homes.tsx) with a ground per page; the site theme class stays on so the shared
+  // controls inside each page resolve their tokens (without this flag it is stripped: THEME_EXCLUDED_ROUTES).
   usesSiteTheme: true,
 };
 

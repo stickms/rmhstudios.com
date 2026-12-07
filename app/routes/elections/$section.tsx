@@ -2,6 +2,7 @@ import { createFileRoute, notFound } from '@tanstack/react-router';
 import { SectionPage } from '@/components/elections/site/SectionPage';
 import { SECTION_HEAD, isElectionSection } from '@/lib/elections/site';
 import { electionsCard } from '@/lib/elections/site-head';
+import { pageColor, pageLinks } from '@/components/elections/pages/assets';
 import { buildMeta, buildCanonical } from '@/lib/seo';
 
 /**
@@ -24,16 +25,19 @@ export const Route = createFileRoute('/elections/$section')({
     const race = section === 'races' ? search.race : undefined;
     const head = SECTION_HEAD[section];
     return {
-      meta: buildMeta({
-        title: shared ? `My ${lite?.year ?? ''} election map | RMH Elections` : `${head.title} | RMH Elections`,
-        description: shared
-          ? 'See how I called it, then paint your own map and get graded as the races are called.'
-          : head.description,
-        path,
-        image: electionsCard(lite?.cycle, { p: shared ? search.p : undefined, race }),
-        imageAlt: shared ? 'A shared election map' : race ? 'An election race' : head.title,
-      }),
-      links: [buildCanonical(path)],
+      meta: [
+        ...buildMeta({
+          title: shared ? `My ${lite?.year ?? ''} election map | RMH Elections` : `${head.title} | RMH Elections`,
+          description: shared
+            ? 'See how I called it, then paint your own map and get graded as the races are called.'
+            : head.description,
+          path,
+          image: electionsCard(lite?.cycle, { p: shared ? search.p : undefined, race }),
+          imageAlt: shared ? 'A shared election map' : race ? 'An election race' : head.title,
+        }),
+        { name: 'theme-color', content: pageColor(section) },
+      ],
+      links: [buildCanonical(path), ...pageLinks(section)],
     };
   },
   component: SectionRoute,

@@ -1,12 +1,19 @@
 /**
- * The annotated bibliography: every work the site cites, grouped by topic, each with an anchor (`#<id>`) that inline
+ * The annotated bibliography: a journal reference list with its citations counted and its years drawn. Every work the
+ * site cites, grouped by topic, each with an anchor (`#<id>`) that inline
  * citations link to. Bibliographic data is not translated; the topic notes and annotations are.
  */
+import { useMemo, useState } from 'react';
+import type { KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { citedOn, decades, filterWorks, yearCounts, yearSpan } from '../data/bibliography';
+import type { YearRange } from '../data/bibliography';
+import { useCapabilityList } from '../data/capabilities';
 import { CITATIONS } from '../data/citations';
-import type { CitationId, Topic } from '../data/citations';
-import { usePageMotion } from '../motion/usePageMotion';
-import { NextPlates, PageHero, SectionHead } from '../shared';
+import type { Citation, CitationId, Topic } from '../data/citations';
+import { useRegionList } from '../data/regions';
+import { DlLink } from '../shared';
+import type { DlTo } from '../shared';
 
 const TOPICS: readonly Topic[] = ['foundations', 'acquisition', 'decoding', 'closed-loop', 'evaluation', 'regions', 'ethics'];
 
@@ -80,38 +87,184 @@ function useAnnotations(): Partial<Record<CitationId, string>> {
   };
 }
 
+const CITATION_LIST: readonly Citation[] = CITATIONS;
+const SPAN = yearSpan(CITATION_LIST);
+const DECADES = decades(SPAN);
+
 export function BibliographyPage() {
   const { t } = useTranslation('c-deeplink');
   const topics = useTopicCopy();
   const notes = useAnnotations();
-  const scope = usePageMotion<HTMLDivElement>();
+  const regions = useRegionList();
+  const caps = useCapabilityList();
+  const [topic, setTopic] = useState<Topic | null>(null);
+  const [range, setRange] = useState<YearRange | null>(null);
+  const [query, setQuery] = useState('');
+
+  const shown = useMemo(() => filterWorks(CITATION_LIST, { topic, range, query }, (id) => notes[id as CitationId]), [topic, range, query, notes]);
+  const total = useMemo(() => yearCounts(CITATION_LIST, SPAN), []);
+  const ofTopic = useMemo(() => yearCounts(CITATION_LIST, SPAN, topic), [topic]);
+  const peak = Math.max(...total.map((y) => y.n));
+  const backlinks = useMemo(() => {
+    const lists = [
+      ...caps.map((c) => ({ id: c.id, label: c.name, to: `/deeplink/capabilities/${c.id}` as DlTo, cites: c.cites })),
+      ...regions.map((r) => ({ id: r.id, label: r.name, to: `/deeplink/atlas/${r.id}` as DlTo, cites: r.cites })),
+    ];
+    return citedOn(lists);
+  }, [caps, regions]);
+
+  const pickYear = (y: number) =>
+    setRange((r) => (!r ? [y, y] : r[0] === r[1] && r[0] !== y ? [Math.min(r[0], y), Math.max(r[0], y)] : r[0] === y && r[1] === y ? null : [y, y]));
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') setRange(null);
+  };
+  // The strip is one tab stop; the arrow keys move along the years (time runs left to right in every language).
+  const [stop, setStop] = useState(SPAN[1]);
+  const onStrip = (e: KeyboardEvent<HTMLDivElement>) => {
+    const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : e.key === 'Home' ? -999 : e.key === 'End' ? 999 : 0;
+    if (!step) return;
+    e.preventDefault();
+    const next = Math.min(SPAN[1], Math.max(SPAN[0], stop + step));
+    setStop(next);
+    e.currentTarget.querySelectorAll<HTMLButtonElement>('.bb-year')[next - SPAN[0]]?.focus();
+  };
+  const inRange = (y: number) => (range ? y >= range[0] && y <= range[1] : false);
+  const rangeLabel = range ? (range[0] === range[1] ? String(range[0]) : `${range[0]}–${range[1]}`) : null;
+
   return (
-    <div ref={scope} className="dl-page dl-bib">
-      <PageHero
-        plate={t('bib.plate', { defaultValue: 'Plate VIII' })}
-        label={t('bib.label', { defaultValue: 'The library of the cabinet' })}
-        title={t('bib.title', { defaultValue: 'Annotated bibliography' })}
-        lede={t('bib.lede', {
-          defaultValue:
-            'Every work this site cites is real and published. RMH Deeplink is not. Check any claim here against the original before relying on it; where we were not sure of a volume or page number we left it out.',
-        })}
-      />
-      {TOPICS.map((topic) => {
-        const entries = CITATIONS.filter((c) => c.topic === topic);
+    <div className="bb" role="presentation" onKeyDown={onKey}>
+      <header className="bb-title">
+        <p className="bb-eyebrow">{t('bib.eyebrow', { defaultValue: 'References' })}</p>
+        <h1 className="bb-h1">{t('bib.title', { defaultValue: 'Annotated bibliography' })}</h1>
+        <p className="bb-lede">
+          {t('bib.lede', {
+            defaultValue:
+              'Every work this site cites is real and published. RMH Deeplink is not. Check any claim here against the original before relying on it; where we were not sure of a volume or page number we left it out.',
+          })}
+        </p>
+      </header>
+
+      <section className="bb-instrument" aria-label={t('bib.filters', { defaultValue: 'Filter the references' })}>
+        <div className="bb-strip" role="group" onKeyDown={onStrip} aria-label={t('bib.strip', { defaultValue: 'Works per year, {{from}} to {{to}}; arrow keys move along the years, time runs left to right', from: SPAN[0], to: SPAN[1] })}>
+          <div className="bb-bars">
+            {total.map((y, i) => {
+              const sel = inRange(y.year);
+              const own = ofTopic[i]!.n;
+              return (
+                <button
+                  key={y.year}
+                  type="button"
+                  className="bb-year"
+                  data-selected={sel ? 'true' : undefined}
+                  aria-pressed={sel}
+                  tabIndex={y.year === stop ? 0 : -1}
+                  onFocus={() => setStop(y.year)}
+                  aria-label={t('bib.year-label', { defaultValue: '{{year}}: {{n}} works', year: y.year, n: y.n })}
+                  title={`${y.year}: ${y.n}`}
+                  onClick={() => pickYear(y.year)}
+                >
+                  <span className="bb-bar bb-bar-all" style={{ blockSize: `${(y.n / peak) * 100}%` }} />
+                  {topic ? <span className="bb-bar bb-bar-topic" style={{ blockSize: `${(own / peak) * 100}%` }} /> : null}
+                </button>
+              );
+            })}
+          </div>
+          <div className="bb-axis" aria-hidden="true">
+            {DECADES.filter((d) => d >= SPAN[0] || (DECADES[1] ?? d + 10) - SPAN[0] > 7).map((d) => (
+              <span key={d} className="bb-tick" style={{ insetInlineStart: `${((Math.max(d, SPAN[0]) - SPAN[0]) / (SPAN[1] - SPAN[0] + 1)) * 100}%` }}>
+                {d}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <div className="bb-controls">
+          <div className="bb-decades" role="group" aria-label={t('bib.decades', { defaultValue: 'Decade' })}>
+            {DECADES.map((d) => {
+              const lo = Math.max(d, SPAN[0]);
+              const hi = Math.min(d + 9, SPAN[1]);
+              const on = range?.[0] === lo && range?.[1] === hi;
+              return (
+                <button key={d} type="button" className="bb-chip" aria-pressed={on} onClick={() => setRange(on ? null : [lo, hi])}>
+                  {d}s
+                </button>
+              );
+            })}
+          </div>
+          <div className="bb-topics" role="group" aria-label={t('bib.topics', { defaultValue: 'Topic' })}>
+            <button type="button" className="bb-chip" aria-pressed={topic === null} onClick={() => setTopic(null)}>
+              {t('bib.all', { defaultValue: 'All' })}
+            </button>
+            {TOPICS.map((tp) => (
+              <button key={tp} type="button" className="bb-chip" aria-pressed={topic === tp} onClick={() => setTopic(topic === tp ? null : tp)}>
+                {topics[tp].title}
+              </button>
+            ))}
+          </div>
+          <label className="bb-search">
+            <span className="bb-search-label">{t('bib.search', { defaultValue: 'Search authors, titles, venues' })}</span>
+            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} autoComplete="off" spellCheck={false} />
+          </label>
+        </div>
+
+        <p className="bb-readout" role="status">
+          <span className="bb-readout-n">{t('bib.readout', { defaultValue: '{{n}} of {{total}} works', n: shown.length, total: CITATION_LIST.length })}</span>
+          {rangeLabel ? <span>{t('bib.readout-years', { defaultValue: ', {{years}}', years: rangeLabel })}</span> : null}
+          {topic ? <span>{t('bib.readout-topic', { defaultValue: ', {{topic}}', topic: topics[topic].title })}</span> : null}
+          {range || topic || query ? (
+            <button
+              type="button"
+              className="bb-clear"
+              onClick={() => {
+                setRange(null);
+                setTopic(null);
+                setQuery('');
+              }}
+            >
+              {t('bib.clear', { defaultValue: 'Clear (Esc clears the years)' })}
+            </button>
+          ) : null}
+        </p>
+      </section>
+
+      {TOPICS.map((tp) => {
+        const entries = shown.filter((c) => c.topic === tp);
+        if (entries.length === 0) return null;
         return (
-          <section key={topic} className="dl-section dl-wrap" aria-labelledby={`dl-bib-${topic}`}>
-            <SectionHead id={`dl-bib-${topic}`} label={topics[topic].note} title={topics[topic].title} />
-            <ol className="dl-bib-list">
+          <section key={tp} className="bb-topic" aria-labelledby={`bb-topic-${tp}`}>
+            <header className="bb-topic-head">
+              <h2 id={`bb-topic-${tp}`} className="bb-topic-title">
+                {topics[tp].title}
+              </h2>
+              <p className="bb-topic-note">{topics[tp].note}</p>
+            </header>
+            <ol className="bb-list">
               {entries.map((c) => {
-                const note = notes[c.id as CitationId];
+                const on = backlinks.get(c.id) ?? [];
+                const annotation = notes[c.id as CitationId];
                 return (
-                  <li key={c.id} id={c.id} className="dl-bib-entry dl-rise">
-                    <p className="dl-bib-ref">
-                      <span className="dl-ref-authors">{c.authors}</span> ({c.year}). <cite>{c.title}</cite>.{' '}
-                      <span className="dl-ref-venue">{c.venue}</span>
-                      {'where' in c && c.where ? ` ${c.where}` : ''}.
+                  <li key={c.id} id={c.id} className="bb-row">
+                    <p className="bb-ref">
+                      <span className="bb-authors">{c.authors}</span> <span className="bb-year-n">({c.year})</span>. <cite className="bb-work">{c.title}</cite>.{' '}
+                      <span className="bb-venue">{c.venue}</span>
+                      {'where' in c && c.where ? <span className="bb-where"> {c.where}</span> : null}.
                     </p>
-                    {note ? <p className="dl-bib-note">{note}</p> : null}
+                    {annotation || on.length ? (
+                      <div className="bb-note">
+                        {annotation ? <p>{annotation}</p> : null}
+                        {on.length ? (
+                          <p className="bb-cited">
+                            <span className="bb-cited-label">{t('bib.cited-on', { defaultValue: 'Cited on' })}</span>{' '}
+                            {on.map((l, i) => (
+                              <span key={l.to}>
+                                {i ? ', ' : ''}
+                                <DlLink to={l.to}>{l.label}</DlLink>
+                              </span>
+                            ))}
+                          </p>
+                        ) : null}
+                      </div>
+                    ) : null}
                   </li>
                 );
               })}
@@ -119,20 +272,11 @@ export function BibliographyPage() {
           </section>
         );
       })}
-      <NextPlates
-        links={[
-          {
-            to: '/deeplink/open-problems',
-            label: t('bib.next-open', { defaultValue: 'Open problems' }),
-            line: t('bib.next-open-line', { defaultValue: 'Where the literature runs out.' }),
-          },
-          {
-            to: '/deeplink/methods',
-            label: t('bib.next-methods', { defaultValue: 'Methods' }),
-            line: t('bib.next-methods-line', { defaultValue: 'How the works fit together.' }),
-          },
-        ]}
-      />
+      {shown.length === 0 ? (
+        <p className="bb-empty" role="status">
+          {t('bib.empty', { defaultValue: 'No work matches. Widen the years or clear the search.' })}
+        </p>
+      ) : null}
     </div>
   );
 }

@@ -3,9 +3,6 @@
  * stay readable. Each is skinned in the academy's own language (vellum, walnut, gilt, wax, the engraved plates in
  * public/rmh-research/) and each says something about the subject:
  *
- *   PlateReveal       clip-path    the frontispiece plate opens like an iris
- *   Assembly          agentic      the archive's section list is set by three named hands
- *   CloseTunnel       tunnel       the foot of the home page, a gilt hyperspace into the motto
  *   EraDisintegrate   particles    three engraved plates break up and re-form as the academy's eras turn
  *   GenieBlock        genie        the charter's figures pour out of the page's foot and are drawn back up as they leave
  *   RefereeFlip       3D flip      the two referees on either face of one report
@@ -17,70 +14,21 @@
  */
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AgenticBuild } from '@/components/venture-fx/AgenticBuild';
-import { ClipReveal } from '@/components/venture-fx/ClipReveal';
 import { Cylinder } from '@/components/venture-fx/Cylinder';
 import { Disintegrate } from '@/components/venture-fx/Disintegrate';
 import { Genie } from '@/components/venture-fx/Genie';
 import { Flip3D } from '@/components/venture-fx/Flip3D';
 import { LiquidReveal } from '@/components/venture-fx/LiquidReveal';
 import { MomentumField } from '@/components/venture-fx/MomentumField';
-import { Tunnel } from '@/components/venture-fx/Tunnel';
 import type { FieldId } from '@/lib/rmh-research/types';
 import { FieldPlate } from './plates';
 
 const PLATE = {
-  astro: '/rmh-research/plate-astro.jpg',
-  botany: '/rmh-research/plate-botany.jpg',
-  geometry: '/rmh-research/plate-geometry.jpg',
-  marble: '/rmh-research/marble.jpg',
+  astro: '/rmh-research/plate-astro.webp',
+  botany: '/rmh-research/plate-botany.webp',
+  geometry: '/rmh-research/plate-geometry.webp',
+  marble: '/rmh-research/marble.webp',
 } as const;
-
-/** Home: the engraved frontispiece plate, opened through a circle. */
-export function PlateReveal() {
-  const { t } = useTranslation('c-rmh-research');
-  return (
-    <figure className="fx-plate">
-      <ClipReveal shape="circle" zoom={1.15} className="fx-plate-clip">
-        <img
-          src={PLATE.astro}
-          width={1600}
-          height={900}
-          loading="lazy"
-          suppressHydrationWarning
-          alt={t('fx-plate-alt', { defaultValue: 'An engraved plate of an armillary sphere: concentric rings crossed by a fan of meridians.' })}
-        />
-      </ClipReveal>
-      <figcaption className="meta">{t('fx-plate-cap', { defaultValue: 'Plate of the celestial sphere, engraved for the academy’s frontispiece.' })}</figcaption>
-    </figure>
-  );
-}
-
-/** Home: the parts inside are marked `data-fx-build`; three named hands set them. */
-export function Assembly({ children }: { children: ReactNode }) {
-  const { t } = useTranslation('c-rmh-research');
-  return (
-    <AgenticBuild
-      className="fx-assembly"
-      agents={[
-        { name: t('fx-agent-archivist', { defaultValue: 'Archivist' }), color: '#8a1c1c', ink: '#f3ebdb' },
-        { name: t('fx-agent-referee', { defaultValue: 'Referee' }), color: '#1d3557', ink: '#f3ebdb' },
-        { name: t('fx-agent-engraver', { defaultValue: 'Engraver' }), color: '#a07a2c', ink: '#20140d' },
-      ]}
-    >
-      {children}
-    </AgenticBuild>
-  );
-}
-
-/** Home: the foot of the page, a tunnel of gilt and wax streaks resolving into the motto. */
-export function CloseTunnel({ children }: { children: ReactNode }) {
-  return (
-    <Tunnel className="fx-tunnel" background="#20140d" colors={['#a07a2c', '#b8392d', '#f1e6cf']} blend="add" length={2.2}>
-      {children}
-    </Tunnel>
-  );
-}
 
 /** Academy: three plates, one per era of the academy, breaking up into particles and re-forming. */
 export function EraDisintegrate() {

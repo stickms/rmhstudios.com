@@ -263,18 +263,6 @@
   "components/groupcall/GroupCallInviteDialog.tsx": {
     "button": 2
   },
-  "components/homes/FavoriteButton.tsx": {
-    "button": 1
-  },
-  "components/homes/ImageUploader.tsx": {
-    "button": 1
-  },
-  "components/homes/ListingGallery.tsx": {
-    "button": 1
-  },
-  "components/homes/ListingsMap.tsx": {
-    "button": 1
-  },
   "components/kaikai-debt/stats/DebtSurface3D.tsx": {
     "button": 1
   },

@@ -1,6 +1,7 @@
 import { createFileRoute, notFound, redirect } from '@tanstack/react-router';
 import { DeeplinkPageView } from '@/components/deeplink/pages/PageView';
 import { LEGACY_REDIRECTS, PAGE_HEADS, deeplinkTitle, isDeeplinkPage } from '@/lib/deeplink/site';
+import { legacyLinks } from '@/components/deeplink/legacy-head';
 import { buildCanonical, buildMeta, ogCardPath } from '@/lib/seo';
 
 /**
@@ -14,13 +15,6 @@ export const Route = createFileRoute('/deeplink/$page')({
     if (moved) throw redirect({ href: moved, statusCode: 301 });
     if (!isDeeplinkPage(params.page)) throw notFound();
   },
-  // The worked example on the co-scientist page is a simulation: run it where the page is rendered (the server, or
-  // the browser on an in-site visit) and hand the browser the numbers, so hydration does not run it again.
-  loader: async ({ params }) => {
-    if (params.page !== 'co-scientist') return null;
-    const { defaultDriftResult } = await import('@/components/deeplink/math/kalman');
-    return defaultDriftResult();
-  },
   head: ({ params }) => {
     if (!isDeeplinkPage(params.page)) return {};
     const path = `/deeplink/${params.page}`;
@@ -32,7 +26,7 @@ export const Route = createFileRoute('/deeplink/$page')({
         path,
         image: ogCardPath('section', 'deeplink'),
       }),
-      links: [buildCanonical(path)],
+      links: [buildCanonical(path), ...legacyLinks()],
     };
   },
   component: Page,
@@ -40,6 +34,5 @@ export const Route = createFileRoute('/deeplink/$page')({
 
 function Page() {
   const { page } = Route.useParams();
-  const drift = Route.useLoaderData();
-  return isDeeplinkPage(page) ? <DeeplinkPageView key={page} page={page} drift={drift} /> : null;
+  return isDeeplinkPage(page) ? <DeeplinkPageView key={page} page={page} /> : null;
 }

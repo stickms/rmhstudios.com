@@ -9,8 +9,8 @@ describe('no dynamic i18n keys', () => {
     ...readdirSync(here('../pages/')).map((f) => `../pages/${f}`),
     '../shared.tsx',
     '../models.ts',
+    '../SimulationFigures.tsx',
     '../simulations.ts',
-    '../Figures.tsx',
   ];
   it.each(files)('%s passes only literal keys to t()', (f) => {
     const src = readFileSync(here(f), 'utf8');

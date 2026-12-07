@@ -24,27 +24,26 @@ describe('Steel controls (plan section 6)', () => {
     expect(html).not.toContain('data-jelly');
   });
 
-  it('K6: the switch thumb is a real 22x12 chrome pill the renderer can find, in a host that owns --c', () => {
+  it('the switch is a plain toggle: a 44x20 track and a round thumb, no chrome', () => {
     const html = renderToStaticMarkup(<Switch checked={false} onCheckedChange={() => {}} aria-label="x" />);
     expect(html).toContain('role="switch"');
-    expect(html).toMatch(/<span aria-hidden="true" data-chrome="pill" class="chrome-thumb[^"]*h-3 w-\[22px\] rounded-full/);
-    expect(html).toContain('class="chrome-host');
-    expect(html).toContain('h-4 w-11'); // track 44 x 16
+    expect(html).toContain('h-5 w-11');
     expect(html).toContain('translate-x-0');
+    expect(html).not.toMatch(/chrome/);
     const on = renderToStaticMarkup(<Switch checked onCheckedChange={() => {}} aria-label="x" />);
-    expect(on).toContain('translate-x-[18px]');
+    expect(on).toContain('translate-x-6');
+    expect(on).toContain('bg-site-accent');
     expect(on).toContain('aria-checked="true"');
   });
 
-  it('K7: the slider track is 2px, the Radix thumb is the chrome pill, the root is the --c host', () => {
+  it('the slider is plain: a 4px track, an accent range and a round thumb, no chrome', () => {
     const html = renderToStaticMarkup(<Slider defaultValue={[30]} aria-label="v" />);
-    expect(html).toContain('chrome-host');
     expect(html).toContain('h-11'); // 44px hit area
-    expect(html).toContain('data-chrome="pill"');
-    expect(html).toContain('h-2.5 w-[22px]');
-    expect(html).toContain("rounded-full");
-    expect(html).toContain('data-[orientation=horizontal]:h-0.5');
-    expect(html).not.toContain('slider-range');
+    expect(html).toContain('data-[orientation=horizontal]:h-1');
+    expect(html).toContain('slider-range');
+    expect(html).toContain('right:70%');
+    expect(html).toContain('size-4');
+    expect(html).not.toMatch(/chrome/);
   });
 
   it('K9: a tag is 11px, 500, muted, 1px border, 4px radius, 1px 6px', () => {
@@ -60,16 +59,9 @@ describe('Steel controls (plan section 6)', () => {
     expect(html).not.toMatch(/animate-|shimmer/);
   });
 
-  it('C2 to C6: the chrome stylesheet follows section 4.1', () => {
+  it('the chrome stylesheet no longer styles control thumbs', () => {
     const c = css('app/styles/steel-chrome.css');
     expect(c).toMatch(/@property --c \{\s*syntax: '<number>';\s*inherits: true;\s*initial-value: 0;/);
-    expect(c).toMatch(/\.chrome-host::before \{[^}]*inset: -20px/);
-    expect(c).toMatch(/transition: --c var\(--m3\) ease/);
-    expect(c).toContain('rgba(0, 0, 0, calc(0.45 * var(--c)))');
-    expect(c).toContain('rgba(0, 0, 0, calc(0.3 * var(--c)))');
-    expect(c).toContain('50.5%');
-    // C6: proximity is CSS. C5: hover only on fine pointers.
-    expect(c).not.toMatch(/pointermove|addEventListener/);
-    expect(c).toMatch(/@media \(hover: hover\) and \(pointer: fine\) \{[^@]*\.chrome-host:hover/);
+    expect(c).not.toMatch(/\.chrome-(host|thumb|row)\s*[{:,]/);
   });
 });

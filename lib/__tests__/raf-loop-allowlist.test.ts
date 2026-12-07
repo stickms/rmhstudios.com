@@ -74,6 +74,17 @@ import { join, posix } from 'node:path';
  *                                       stops it off-screen on top of that, and
  *                                       the effect cancels the pending frame on
  *                                       unmount.
+ *   - components/rmhfashion/site/useBeam.ts and CollectionsPage.tsx — RMH Fashion's index spotlight and plan
+ *                                       scrub. Neither is a loop: each coalesces scroll/pointer events into one
+ *                                       frame (`if (!raf) raf = requestAnimationFrame(...)`), so nothing runs
+ *                                       between events, and the effect cancels the pending frame on unmount.
+ *                                       Neither attaches under reduced motion.
+ *   - components/rmhfashion/site/LookbookPage.tsx and StudioPage.tsx — RMH Fashion's loupe and the studio's
+ *                                       dimension lines. Neither is a loop: the loupe reads the plate under the
+ *                                       pointer once per frame while the pointer moves (cancelling the pending
+ *                                       frame first, and on unmount), and the studio coalesces scroll and resize
+ *                                       into one measure of the stage's rectangle (`if (!raf) raf = ...`),
+ *                                       cancelled on unmount. Nothing runs between events.
  *   - components/rmhfashion/FashionStage.tsx — RMH Fashion's figure turntable.
  *                                       The same construction as the car stage
  *                                       above and idle-at-rest for the same
@@ -98,13 +109,6 @@ import { join, posix } from 'node:path';
  *                                       loop. While it runs it writes only
  *                                       transform/opacity/custom properties and
  *                                       strokes one canvas, and reads no layout.
- *   - components/elections/GlobeCanvas.tsx — the election page's 3D lean globe (two liquids, a needle, rotatable).
- *                                       IDLE-AT-REST: the loop runs for ~7 s when the globe scrolls into view,
- *                                       when its lean changes, or when it is touched, and while a drag/flick/reset
- *                                       is moving, then ends once the spring and the view have settled (`frame()` does not reschedule), so a page at rest runs no
- *                                       loop. It also stops while off screen (IntersectionObserver) or the tab is
- *                                       hidden, draws one still frame under Globe motion `still`, and cancels its
- *                                       pending frame on unmount.
  *   - app/routes/_site/library/index.tsx — one-shot rAF that starts the
  *                                       scroll-settle glide after a category
  *                                       switch; cancelled in cleanup and on the
@@ -263,11 +267,21 @@ const ALLOW = new Set<string>([
   'components/library/EpubReader.tsx',
   'components/library/LibraryReveal.tsx',
   'components/library/UploadModal.tsx',
-  'components/elections/GlobeCanvas.tsx',
   'components/neon-driftway/NeonDriftwayGame.tsx',
   'features/nightrail/ui/NightrailGame.tsx',
   'components/rideshare/cars/LiquidCarStage.tsx',
   'components/rmhfashion/FashionStage.tsx',
+  // Rebar & Rutabaga (2026-12-07): the course page's bath dial repaints from ONE coalesced frame per scroll event (no
+  // successor frame is requested; listeners exist only while the dial intersects the viewport; cleanup cancels).
+  'components/rebar-rutabaga/CoursePage.tsx',
+  // Rebar & Rutabaga index panorama: a bounded wake. Each load, pointer or key input runs the loop for 20 s at most
+  // and then it stops; it never runs off screen or in a hidden tab, never starts under reduced motion, on low-end
+  // devices or without WebGL (a still shows instead), and unmount cancels the frame and releases the context.
+  'components/rebar-rutabaga/Panorama.tsx',
+  'components/rmhfashion/site/useBeam.ts',
+  'components/rmhfashion/site/CollectionsPage.tsx',
+  'components/rmhfashion/site/LookbookPage.tsx',
+  'components/rmhfashion/site/StudioPage.tsx',
   // `components/rmh-capital/shared.tsx` came OUT on 2026-08-12: its rAF was the
   // deferred `querySelectorAll` inside `useReveal(key)`, and the reveal is now a
   // scroll-driven CSS animation with no JS at all.
@@ -286,6 +300,15 @@ const ALLOW = new Set<string>([
   // SETTLES: the RMH Research reveals hook polls once per frame, for at most 300 frames, until the page's lazily loaded
   // markup has hydrated (so it never styles server HTML React still owns), then stops; unmount cancels the frame.
   'components/rmh-research/motion/reveals.ts',
+  // SETTLES (no loop): RMH Datacenter's Index and Power pages read the scroll position once per frame, and only when a
+  // scroll event asked (`if (!raf) raf = requestAnimationFrame(read)`); the read never reschedules itself, and unmount
+  // removes the listener and cancels the pending frame. Nothing runs at rest. (2026-12-07)
+  'components/rmh-datacenter/HomePage.tsx',
+  'components/rmh-datacenter/PowerPage.tsx',
+  // SETTLES: RMH Datacenter's Cooling thermal camera redraws for five seconds after a wake (a mode change, the pointer, a
+  // resize), then stops on a still frame; it also stops while the canvas is off screen or the tab is hidden, never loops
+  // under reduced motion (one frame per change), and on unmount cancels the frame and loses the context. (2026-12-07)
+  'components/rmh-datacenter/cooling/thermal-effect.ts',
   // IDLE-WHEN-UNSEEN, and idle at rest where the effect allows it: the venture microsites' effects kit
   // (components/venture-fx, 2026-12-06), a copy of the RMH PMC mount above for the ten venture sites, under the same
   // owner request (award-level motion on full-screen microsites). The loop starts only when the effect's host is within
@@ -294,6 +317,19 @@ const ALLOW = new Set<string>([
   // liquid reveal once its trail fades when drift is off), until pointer input wakes it. Unmount cancels the frame,
   // disposes every GPU resource and calls forceContextLoss().
   'components/venture-fx/webgl/mount.ts',
+  // components/deeplink (2026-12-07, RMH Deeplink chunk 1). HeroRaster: the index's synthetic spike raster scrolls by
+  // itself for a bounded travel (TRAVEL_S) and stops when it is off screen, the tab is hidden, or motion is reduced (one
+  // painted frame); pointer input wakes a short redraw. Cost stated in the design record. GlossaryPage: one rAF per
+  // scroll/IntersectionObserver batch to update the running head, never self-rescheduling.
+  'components/deeplink/HeroRaster.tsx',
+  'components/deeplink/pages/GlossaryPage.tsx',
+  // RMH Ladder front (2026-12-07): three bounded tweens, none a loop. The board shuffle (flap.tsx) runs once for
+  // about 1.6 s when the board first scrolls into view; the route marker (RouteDrawing.tsx) tweens 600 ms to the
+  // station you scroll to; the specimen gauge (Specimen.tsx) tweens when its step changes. Each stops when its
+  // progress reaches 1 (or when the tab is hidden), never starts under reduced or Still motion, and unmount cancels it.
+  'components/rmhladder/front/RouteDrawing.tsx',
+  'components/rmhladder/front/Specimen.tsx',
+  'components/rmhladder/front/flap.tsx',
   'components/rmhcalculator/ScientificCalculator.tsx',
   'components/rmhcoins/PlinkoGame.tsx',
   'components/site/LanguageSwitcher.tsx',
@@ -365,6 +401,11 @@ const ALLOW = new Set<string>([
   // It also schedules NOTHING while the tab is hidden (resuming with a zero-length
   // frame), and the jelly material is off for the whole run (`markGamePlaying`).
   'lib/tf2-game/client/loop.ts',
+  // Adaptive Intelligence index: the neuron-count ruler. Not a loop and not idle: a scroll or resize event requests
+  // ONE frame (a second event while it is pending requests nothing), the frame reads the section headings and writes
+  // the odometer and marker, and requests no successor. The effect cleanup removes the listeners and cancels the
+  // pending frame. The still path (reduced motion or the Globe motion setting) never subscribes.
+  'components/rmhtech/pages/HomePage.tsx',
 ]);
 
 function collect(dir: string, out: string[] = []): string[] {

@@ -1,17 +1,5 @@
 /* The venture effects, in the academy's own skin (components/rmh-research/fx.tsx). Prefix `fx-`. */
 
-.rmhr-root .fx-plate { margin: 0; display: grid; gap: 12px; }
-.rmhr-root .fx-plate-clip { border: 3px double var(--gilt); background: var(--vellum-2); outline: 1px solid var(--rule); outline-offset: 6px; }
-.rmhr-root .fx-plate-clip img { display: block; width: 100%; height: auto; }
-.rmhr-root .home-plate-in { display: grid; gap: clamp(24px, 4vw, 44px); }
-
-.rmhr-root .fx-assembly { display: block; }
-
-/* The close of the home page: a gilt tunnel into the motto, on walnut. */
-.rmhr-root .fx-tunnel { margin-top: clamp(56px, 8vw, 104px); color: var(--on-walnut); }
-.rmhr-root .fx-tunnel .home-close { margin-top: 0; min-height: 100svh; align-content: center; padding-inline: var(--pad); }
-.rmhr-root .fx-tunnel .home-close-line { color: var(--on-walnut); }
-
 /* Academy: the eras as particle plates. */
 .rmhr-root .fx-eras { --vfx-copy-ink: var(--on-walnut); }
 .rmhr-root .fx-eras-copy {

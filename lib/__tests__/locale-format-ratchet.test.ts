@@ -32,10 +32,6 @@ const BASELINE: Record<string, [number, string]> = {
     1,
     'formatToParts of America/New_York read back as numbers to find the next puzzle rotation. Never shown.',
   ],
-  'components/homes/RentSplitCalculator.tsx': [
-    1,
-    'US dollar amounts for a US rent split; the calculator is built around USD and en-US grouping.',
-  ],
   'components/elections/hooks.ts': [
     1,
     'Module-level fmtInt shared by helpers outside React (no locale in scope); follow-up: pass the locale in.',

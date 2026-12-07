@@ -116,9 +116,9 @@ export function HomePage({ posts }: { posts: PmcPostSummary[] }) {
         />
         <Rise className="home-mission-body">
           <p className="t-lede">
-            {t('home-mission-body-v2', {
+            {t('home-mission-body-v3', {
               defaultValue:
-                'RMH PMC is a private military company. Warfighters, not consultants. Protective, intelligence and sovereign services for clients who want results and no PowerPoint. Our posture is excellent.',
+                'RMH PMC is a private military company. Warfighters, not consultants. Protective, intelligence and sovereign services for clients who want results and no PowerPoint.',
             })}
           </p>
         </Rise>

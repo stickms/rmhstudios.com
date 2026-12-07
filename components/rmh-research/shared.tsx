@@ -1,7 +1,7 @@
 /**
  * RMH Research — the academy's shared furniture (rmh-research.css).
  *
- * The chrome (`Nav` with its cabinet `MenuOverlay`, `Footer`, `PageWipe`), the
+ * The chrome (`Nav` with its `MenuOverlay`, `Footer`), the
  * page head in its engraved cartouche, and the small typed pieces every page
  * draws the catalogue with: `PaperRow`, `AuthorNames`, `FieldChip`, `Stat`,
  * `Crumbs`. The pinned scene is `./motion/Scene`, re-exported here.
@@ -15,7 +15,8 @@ import { authorsOf, resonanceOf } from '@/lib/rmh-research/catalog';
 import { getField } from '@/lib/rmh-research/fields';
 import type { Author, FieldId, Paper } from '@/lib/rmh-research/types';
 import { useFieldLabels } from './labels';
-import { AcanthusRule, Cartouche, Endpaper, Seal } from './ornament';
+import { AcanthusRule, Cartouche, Seal } from './ornament';
+import { PAGE_SWATCH } from './page-keys';
 
 export { cssVars, currentStep, Scene, SceneDots, Step, stepWindow } from './motion/Scene';
 export { useFieldLabels };
@@ -293,9 +294,11 @@ export function SectionLink({ section, className, children, onClick }: { section
 }
 
 /**
- * The cabinet: a full-screen overlay of drawer fronts, one per page, each with
- * its brass pull. Focus moves in, the page behind is inert, Escape closes it
- * and focus returns to the toggle.
+ * The menu: an ink sheet that is the site's contact sheet. One row per page,
+ * numbered, each followed by a swatch of that page's own ground and its
+ * two-letter code, which teaches the visitor that every page is a different
+ * room. Focus moves in, the page behind is inert, Escape closes it and focus
+ * returns to the toggle.
  */
 export function MenuOverlay({ open, onClose, toggleRef }: { open: boolean; onClose: () => void; toggleRef?: RefObject<HTMLButtonElement | null> }) {
   const { t } = useTranslation('c-rmh-research');
@@ -323,77 +326,115 @@ export function MenuOverlay({ open, onClose, toggleRef }: { open: boolean; onClo
     };
   }, [open, onClose, toggleRef]);
 
+  const swatch = (key: keyof typeof PAGE_SWATCH) => (
+    <span className="mrow-swatch" aria-hidden="true">
+      <i style={{ background: PAGE_SWATCH[key].ground }} />
+      <b>{PAGE_SWATCH[key].code}</b>
+    </span>
+  );
+  const rows: { key: keyof typeof PAGE_SWATCH; node: (children: ReactNode) => ReactNode; label: string; current: boolean }[] = [
+    {
+      key: 'index',
+      label: t('nav-home', { defaultValue: 'Frontispiece' }),
+      current: pathname === '/rmh-research' || pathname === '/rmh-research/',
+      node: (c) => (
+        <Link to="/rmh-research" activeOptions={{ exact: true }} className="mrow" onClick={onClose} aria-current={pathname === '/rmh-research' || pathname === '/rmh-research/' ? 'page' : undefined}>
+          {c}
+        </Link>
+      ),
+    },
+    ...main.map((item) => {
+      const keyOf: Record<NavTo, keyof typeof PAGE_SWATCH> = {
+        '/rmh-research/fields': 'fields',
+        '/rmh-research/archive': 'archive',
+        '/rmh-research/authors': 'authors',
+        '/rmh-research/r-index': 'rindex',
+        '/rmh-research/psychology': 'psychology',
+      };
+      const key = keyOf[item.to];
+      return {
+        key,
+        label: item.label,
+        current: isCurrent(pathname, item.to) === 'page',
+        node: (c: ReactNode) => (
+          <Link to={item.to} className="mrow" aria-current={isCurrent(pathname, item.to)} onClick={onClose}>
+            {c}
+          </Link>
+        ),
+      };
+    }),
+    ...sections.map((item) => ({
+      key: item.section as 'cabinet' | 'academy' | 'methods' | 'colophon',
+      label: item.label,
+      current: isCurrent(pathname, `/rmh-research/${item.section}`) === 'page',
+      node: (c: ReactNode) => (
+        <SectionLink section={item.section} className="mrow" onClick={onClose}>
+          {c}
+        </SectionLink>
+      ),
+    })),
+    {
+      key: 'psychology',
+      label: t('nav-psychology', { defaultValue: 'Psychology' }),
+      current: isCurrent(pathname, '/rmh-research/psychology') === 'page',
+      node: (c) => (
+        <Link to="/rmh-research/psychology" className="mrow" aria-current={isCurrent(pathname, '/rmh-research/psychology')} onClick={onClose}>
+          {c}
+        </Link>
+      ),
+    },
+  ];
+
   return (
     <div id="rmhr-menu" ref={menu} className="menu" data-open={open ? 'true' : 'false'} hidden={!open}>
-      <Endpaper className="menu-endpaper" seed={3} />
-      <div className="menu-cabinet wrap">
-        <nav className="menu-drawers" aria-label={t('nav-menu-label', { defaultValue: 'Menu' })}>
-          <Link to="/rmh-research" activeOptions={{ exact: true }} className="drawer" onClick={onClose}>
-            <span className="drawer-label">{t('nav-home', { defaultValue: 'Frontispiece' })}</span>
-            <i className="drawer-pull" aria-hidden="true" />
-          </Link>
-          {main.map((item) => (
-            <Link key={item.to} to={item.to} className="drawer" aria-current={isCurrent(pathname, item.to)} onClick={onClose}>
-              <span className="drawer-label">{item.label}</span>
-              <i className="drawer-pull" aria-hidden="true" />
-            </Link>
-          ))}
-          {sections.map((item) => (
-            <SectionLink key={item.section} section={item.section} className="drawer" onClick={onClose}>
-              <span className="drawer-label">{item.label}</span>
-              <i className="drawer-pull" aria-hidden="true" />
-            </SectionLink>
-          ))}
-          <Link to="/rmh-research/psychology" className="drawer" aria-current={isCurrent(pathname, '/rmh-research/psychology')} onClick={onClose}>
-            <span className="drawer-label">{t('nav-psychology', { defaultValue: 'Psychology' })}</span>
-            <i className="drawer-pull" aria-hidden="true" />
-          </Link>
+      <div className="menu-in wrap">
+        <p className="menu-lede">{t('menu-lede', { defaultValue: 'Every page is a different room. The swatch is its ground.' })}</p>
+        <nav aria-label={t('nav-menu-label', { defaultValue: 'Menu' })}>
+          <ol className="menu-rows">
+            {rows.map((row, i) => (
+              <li key={row.key}>
+                {row.node(
+                  <>
+                    <span className="mrow-n num" aria-hidden="true">
+                      {String(i + 1).padStart(2, '0')}
+                    </span>
+                    <span className="mrow-label">{row.label}</span>
+                    {row.current ? <span className="mrow-here">{t('menu-here', { defaultValue: 'You are here' })}</span> : null}
+                    {swatch(row.key)}
+                  </>,
+                )}
+              </li>
+            ))}
+          </ol>
         </nav>
       </div>
     </div>
   );
 }
 
-/** The bar: transparent over the frontispiece, vellum once scrolled; hides on scroll down, returns on scroll up. */
+/** The bar: ink, constant on every page; only the rule beneath it takes the current page's accent. */
 export function Nav() {
   const { t } = useTranslation('c-rmh-research');
   const { main } = useNavItems();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const [solid, setSolid] = useState(false);
-  const [hidden, setHidden] = useState(false);
   const [open, setOpen] = useState(false);
-  const lastY = useRef(0);
   const toggle = useRef<HTMLButtonElement>(null);
   const closeMenu = useCallback(() => setOpen(false), []);
 
   useEffect(() => {
-    lastY.current = window.scrollY;
-    const onScroll = () => {
-      const y = window.scrollY;
-      setSolid(y > 40);
-      if (y > lastY.current + 4 && y > 200) setHidden(true);
-      else if (y < lastY.current - 4) setHidden(false);
-      lastY.current = y;
-    };
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-
-  useEffect(() => {
     setOpen(false);
-    setHidden(false);
   }, [pathname]);
 
   return (
     <>
-      <header className="nav" data-solid={solid || open ? 'true' : 'false'} data-hidden={hidden && !open ? 'true' : 'false'}>
+      <header className="nav" data-open={open ? 'true' : 'false'}>
         <div className="nav-inner">
           <Link className="brand" to="/rmh-research" activeOptions={{ exact: true }} aria-label={t('home-label', { defaultValue: 'RMH Research home' })}>
-            <BrandMark />
-            <span className="brand-text">
-              <span className="brand-name">RMH&nbsp;Research</span>
-              <span className="brand-sub">{t('brand-sub', { defaultValue: 'An academy of the sciences' })}</span>
+            <span className="brand-seal">
+              <BrandMark />
+            </span>
+            <span className="brand-name">
+              <b>RMH</b> <i>Research</i>
             </span>
           </Link>
           <nav className="nav-links" aria-label={t('nav-primary-label', { defaultValue: 'Primary' })}>
@@ -406,52 +447,13 @@ export function Nav() {
               {t('nav-cabinet-short', { defaultValue: 'Cabinet' })}
             </SectionLink>
           </nav>
-          <button
-            ref={toggle}
-            type="button"
-            className="nav-toggle"
-            aria-expanded={open}
-            aria-controls="rmhr-menu"
-            onClick={() => setOpen((o) => !o)}
-          >
-            <span className="nav-toggle-pull" aria-hidden="true" />
+          <button ref={toggle} type="button" className="nav-toggle" aria-expanded={open} aria-controls="rmhr-menu" onClick={() => setOpen((o) => !o)}>
             {open ? t('close-menu', { defaultValue: 'Close' }) : t('open-menu-v2', { defaultValue: 'Index' })}
           </button>
         </div>
       </header>
       <MenuOverlay open={open} onClose={closeMenu} toggleRef={toggle} />
     </>
-  );
-}
-
-/* ── page wipe ───────────────────────────────────────────────────────────── */
-
-/**
- * A leaf of marbled endpaper turns across the screen once per route change
- * (520ms; a 120ms fade under reduced motion, in CSS). Nothing renders on first
- * load, so server HTML is never covered; it removes itself when the animation
- * ends and again on a timer, so it can never get stuck.
- */
-export function PageWipe() {
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const first = useRef(true);
-  const [key, setKey] = useState(0);
-
-  useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
-    setKey((k) => k + 1);
-    const timer = window.setTimeout(() => setKey(0), 800);
-    return () => window.clearTimeout(timer);
-  }, [pathname]);
-
-  if (key === 0) return null;
-  return (
-    <div key={key} className="rmhr-wipe" aria-hidden="true" onAnimationEnd={() => setKey(0)}>
-      <Endpaper seed={11} />
-    </div>
   );
 }
 
@@ -462,11 +464,10 @@ export function Footer() {
   const { main, sections } = useNavItems();
   return (
     <footer className="footer">
-      <Endpaper className="footer-endpaper" />
       <div className="wrap footer-in">
         <div className="footer-top">
           <div className="footer-brand">
-            <Seal label={t('seal-ring', { defaultValue: 'RMH RESEARCH · ACADEMIA SCIENTIARUM · QUO LONGIUS EO VERIUS · ' })} />
+            <Seal rv={false} label={t('seal-ring', { defaultValue: 'RMH RESEARCH · ACADEMIA SCIENTIARUM · QUO LONGIUS EO VERIUS · ' })} />
             <p className="footer-motto">{t('footer-motto', { defaultValue: 'Quo longius, eo verius.' })}</p>
             <p className="footer-motto-en">{t('footer-motto-en', { defaultValue: 'The further a result travels, the truer it has proved.' })}</p>
             <p className="footer-tagline">
@@ -500,8 +501,6 @@ export function Footer() {
             <a href="/deeplink">RMH Deeplink</a>
           </div>
         </div>
-
-        <AcanthusRule className="footer-rule" />
 
         <p className="notice">
           {t('footer-fiction-notice', {

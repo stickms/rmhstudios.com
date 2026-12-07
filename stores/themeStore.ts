@@ -246,6 +246,15 @@ export const APP_ROUTE_THEME_BG: Record<
     dark: '#16130e',
     light: '#fbf9f4',
   },
+  // RMHHomes. Every page paints its own ground (`PAGE_BG` in `lib/homes/pages.ts`, written to `html` by
+  // `components/homes/chrome/Layout.tsx`): the plat sheet's paper, the listing's plum, the compare sheet's cool white,
+  // the rent split's pad green. The reader's theme does not reach them, so each entry has one colour for both flags and
+  // `key` is a reserved slot nothing writes. The longer prefixes come first (the first match wins); `/homes` itself is
+  // the index, the submit/manage forms and the 404 take its paper or the layout's repaint.
+  '/homes/listing': { key: 'rmh-homes-ground', darkFlag: 'dark', system: true, dark: '#1b1522', light: '#1b1522' },
+  '/homes/compare': { key: 'rmh-homes-ground', darkFlag: 'dark', system: true, dark: '#f2f4f5', light: '#f2f4f5' },
+  '/homes/rent-split': { key: 'rmh-homes-ground', darkFlag: 'dark', system: true, dark: '#d8e7d3', light: '#d8e7d3' },
+  '/homes': { key: 'rmh-homes-ground', darkFlag: 'dark', system: true, dark: '#ebe4d2', light: '#ebe4d2' },
 };
 
 /**

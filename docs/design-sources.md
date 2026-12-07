@@ -54,23 +54,19 @@ times a week: 32 versions in its first 11 weeks.
 
 ### Running it
 
-It is configured per machine in `.mcp.json` at the repo root (not committed today). Pin the version: an unpinned
-`npx -y awwwards-mcp` runs whatever was published last.
+It is configured in [`.mcp.json`](../.mcp.json) at the repo root, which is committed: Claude Code offers the server to
+everyone who opens the repository and asks each person once before it starts it. The file pins the version
+(`awwwards-mcp@1.23.0`), because an unpinned `npx -y awwwards-mcp` runs whatever was published last.
 
-```json
-{
-  "mcpServers": {
-    "awwwards": {
-      "command": "cmd",
-      "args": ["/c", "npx", "-y", "awwwards-mcp@1.23.0"]
-    }
-  }
-}
-```
+The command in that file is `node`, which starts `npx` through the shell. `npx` is a script on Windows and cannot be
+started there directly, so this one form starts on Windows, macOS and Linux; it needs Node and npm on the `PATH`, which
+the repository needs already. Checked on Windows on 2026-12-06: the server answered and listed its 42 tools. It has not
+been run on macOS or Linux yet. If it does not start there, put the plain form in your own Claude Code settings (command
+`npx`, arguments `["-y", "awwwards-mcp@1.23.0"]`) and report it.
 
-On macOS and Linux the command is `npx` and the arguments are `["-y", "awwwards-mcp@1.23.0"]`. The server keeps its
-index, screenshots and captures in `~/.awwwards-mcp/` (`AWWWARDS_CACHE_DIR`), outside the repository; leave them there.
-Raise the pinned version on purpose, after reading the release notes.
+The server keeps its index, screenshots and captures in `~/.awwwards-mcp/` (`AWWWARDS_CACHE_DIR`), outside the
+repository; leave them there. Raise the pinned version on purpose, after reading the release notes, in `.mcp.json` and
+in this section together: the gate fails when the two differ.
 
 Checked here on 2026-12-06: the index held 3,004 sites, and `search_sites` answered a tag search (`tags: ["minimal"]`,
 459 sites) where the same words as free text matched nothing. Search by tag, technology or award first; use
@@ -200,6 +196,44 @@ design system for a control.
    link it came from. Code that is installed is recorded by its `package.json` entry; say in the pull request what it
    adds to the bundle.
 
+### Pictures from the web
+
+A picture on a page is a found photograph or scan, cropped and treated, not a drawing. `scripts/shelf-images/` does the
+four steps: find, licence-check, treat, record. It reaches Wikimedia Commons, the Cleveland Museum of Art, NASA and the
+Library of Congress through their own APIs, one request at a time with a pause, sending only the User-Agent
+`image-fetch/1.0` and the search terms.
+
+1. **Find.** `pnpm shelf:search --source wikimedia|cleveland|nasa|loc --q "<terms>" [--limit 20]` lists id, title,
+   licence as the API states it, author, size, page and file URL. A licence the tool would refuse is marked `REFUSE`.
+2. **Licence-check and take.** `pnpm shelf:fetch --source <s> --id <id> --as public/<feature>/<name>.jpg` reads the
+   licence again from the item's own record and takes only Public domain, CC0, CC BY (any version), NASA media and
+   Library of Congress "no known restrictions". Share-alike, non-commercial, no-derivatives, GFDL, fair use and unknown
+   are refused. The original goes to the gitignored `.cache/shelf-images/`, never to git, and a `CREDITS.md` row is
+   written beside `--as`. Read the item's page too: trademark, personality rights, NASA insignia and identifiable people
+   are not in the licence field.
+3. **Treat.** A recipe, `images.recipes.json` under `public/<feature>/` or `features/<id>/`, names the `--as` source, a
+   chain of steps and the outputs (widths; every picture is written as WebP, alpha included, and no other
+   format ships for a picture). Steps: `crop` (focal
+   point, aspect, zoom), `resize`, `levels`, `contrast`, `grayscale`, `duotone`, `tritone`, `tone` (sepia, selenium),
+   `cyanotype`, `posterize`, `threshold`, `engraving`, `halftone`, `dither` (Atkinson, Floyd-Steinberg), `riso`
+   (separated inks, misregistration, multiply), `grain`, `vignette`, `blur`, `sharpen`, `mask`, `cutout`, `lightLeak`,
+   `paper`. Everything is deterministic and seeded. Pixel sizes are written for the recipe's `width` and scaled for each
+   output width, so a 640 px file has the same dots as the 1280 px one. `pnpm shelf:build [--recipe path]` renders them
+   and prints the bytes of every file; keep a first-screen picture near 120 KB at 1280.
+   Print effects are sized against the output width (`halftone` `cells` across, `engraving` `lines` across), prepare
+   the tone first (1st/99th percentile levels, auto gamma, local contrast), draw supersampled antialiased dots and
+   lines, and `halftone` has a `cmyk` mode at 15/75/0/45 degrees. `cutout` floods the ground in from the border
+   (tolerance, smooth-gradient drift), cleans the matte, and can add a keyline and a drop shadow; the output has alpha.
+   A `lightLeak` is a warm amber `screen` at low opacity; a saturated red stop is refused.
+4. **Record.** `shelf:build` writes the `CREDITS.md` row for each output, its Changes column filled from the recipe
+   ("cropped, duotone #1c1410/#e3cf9f, grain 0.12"). `pnpm shelf:check` (also a test) fails when a recipe output is
+   missing or has no row. It needs no network and no cache.
+
+A picture served through `OptimizedImage` from `public/images/` goes through `pnpm images:variants`: treat to one master
+(one width, webp), then let the variants script cut the ladder. Do not list the widths twice. A new folder under
+`public/images/` is added to `EXCLUDED` in `scripts/gen-image-variants.ts` only if its pictures are final size, as
+`login/` and `rmhladder/` are; the manifest rows count against `image-manifest-entry-cost.test.ts`.
+
 ### What an ambitious feature still carries (SR3)
 
 Nothing on the shelf is reserved for games. What a feature owes is to the person using it:
@@ -214,13 +248,12 @@ Nothing on the shelf is reserved for games. What a feature owes is to the person
 | A new control or interaction | Keyboard reach, a visible focus ring and a name for a screen reader. Check it against the ARIA Authoring Practices Guide                                               |
 | Any of the above             | Its cost in the pull request: bytes added to the route, and frame time or long tasks from `audit_url` on our own build                                                 |
 
-The gates that held the earlier flat language on `_site` pages were removed on 2026-12-06, when the owner retired
-Steel: gradients, filters, shadows, looping animation and more than one WebGL context no longer fail a page. The
-gates that remain hold what [`design.md`](../design.md) section 1 owes the reader, and
-[`design-language.md`](design-language.md) section 13 lists them; in CI, `testing/e2e/site-rest.mjs` checks that no
-frame is pending at rest when motion is reduced. A feature that goes past one of those changes that gate, and the
-rule's text, in the same commit, with the reason in the commit message (SR3). It does not shrink to fit, and it does
-not get an unexplained allowlist entry.
+The gates that held the earlier flat language on `_site` pages were removed on 2026-12-06, when the owner retired Steel:
+gradients, filters, shadows, looping animation and more than one WebGL context no longer fail a page. The gates that
+remain hold what [`design.md`](../design.md) section 1 owes the reader, and [`design-language.md`](design-language.md)
+section 13 lists them; in CI, `testing/e2e/site-rest.mjs` checks that no frame is pending at rest when motion is
+reduced. A feature that goes past one of those changes that gate, and the rule's text, in the same commit, with the
+reason in the commit message (SR3). It does not shrink to fit, and it does not get an unexplained allowlist entry.
 
 ## 4. The shelf
 
@@ -456,6 +489,7 @@ terms have been read, and a second gallery of game interfaces.
   Webflow's for GSAP), and no part names a restriction or a price. Any other licence is `ask`, `per item` or `look`
   until it has been read and its name added to the gate's list in review.
 - Section 1 states SR1 to SR7, each once, and the guide cites no other rule of that series.
+- `.mcp.json` starts the Awwwards MCP at one exact version, and every version of it this guide names is that one.
 - A new asset folder under `public/` has a tracked record. A folder is each directory of `public/`, except that under
   `images`, `sprites`, `textures`, `music`, `models`, `fonts` and `vendor` it is each directory one level down; a file
   loose in `public/` or in one of those seven counts as the folder it sits in. A record is a tracked file named

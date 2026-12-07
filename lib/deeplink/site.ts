@@ -22,6 +22,13 @@ export const DEEPLINK_PAGES = [
 ] as const;
 export type DeeplinkPage = (typeof DEEPLINK_PAGES)[number];
 
+/**
+ * The single pages that have their own route file (`app/routes/deeplink/<page>.tsx`) rather than going through
+ * `/deeplink/$page`. They are declared in `lib/verticals.ts`, which puts them in the sitemap, so the `$page` list
+ * below leaves them out.
+ */
+export const DEEPLINK_ROUTED_PAGES = ['glossary', 'bibliography', 'charter', 'atlas', 'capabilities', 'co-scientist'] as const satisfies readonly DeeplinkPage[];
+
 /** The six capabilities, one page each at `/deeplink/capabilities/<id>`, in the order of the research loop. */
 export const CAPABILITY_IDS = [
   'decoder-design',

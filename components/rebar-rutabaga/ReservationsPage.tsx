@@ -1,15 +1,14 @@
 /**
- * Reservations: the price as a headline, the book itself (a working form over
- * `/api/services/rebar-reservations`), the facts of a booking, and the house
- * rules. Nothing on this page pins: it is a form, and a form holds still.
+ * Reservations: the book itself. One open month ruled into nights and seatings with the seats as tally marks
+ * (BookingLedger.tsx), and in the margin the price, the facts of a booking and the five house rules in red ink.
+ * Sage paper, navy ink, Bitter for the dates. The form is a working one over `/api/services/rebar-reservations`.
  */
 import { useTranslation } from 'react-i18next';
-import { ArrowUpRight } from 'lucide-react';
 import { JUICE_PAIRING_SEK, MENU_PRICE_SEK, WINE_PAIRING_SEK } from '@/lib/rebar-rutabaga/prices';
 import { policyText } from './copy';
-import { BookingForm } from './BookingForm';
-import { Frame } from './ornament';
-import { PageHead, SectionHead, useKronor } from './shared';
+import { BookingLedger } from './BookingLedger';
+import { useKronor } from './shared';
+import { usePageGround } from './usePageGround';
 
 /** House rules, in the order they are worth reading. Words are in `copy.ts`. */
 const POLICY_IDS = ['allergies', 'lateness', 'children', 'photographs', 'floor'] as const;
@@ -17,6 +16,7 @@ const POLICY_IDS = ['allergies', 'lateness', 'children', 'photographs', 'floor']
 export function ReservationsPage() {
   const { t } = useTranslation('c-rebar-rutabaga');
   const kr = useKronor();
+  usePageGround('#dde5d6');
 
   const facts: [string, string][] = [
     [t('book.nights', { defaultValue: 'Nights' }), t('book.nightsValue', { defaultValue: 'Wednesday – Saturday' })],
@@ -28,71 +28,68 @@ export function ReservationsPage() {
   ];
 
   return (
-    <>
-      <PageHead
-        kicker={t('book.eyebrow', { defaultValue: 'Reservations' })}
-        title={t('book.pageTitle', { defaultValue: 'Take a table.' })}
-        lede={t('book.opens', { defaultValue: 'Bookings open on the first of each month at 09:00 CET, for the month after next.' })}
-        aside={
-          <div style={{ textAlign: 'center' }}>
-            <p className="rr-price">{kr(MENU_PRICE_SEK)}</p>
-            <p className="rr-small" style={{ marginBlockStart: 8 }}>
-              {t('book.perGuest', { defaultValue: 'Per guest · nine courses' })}
-            </p>
-          </div>
-        }
-      />
-
-      <section className="rr-section rr-section-tight" aria-labelledby="rr-book">
-        <div className="rr-wrap rr-split rr-split-flip">
-          <Frame>
-            <h2 id="rr-book" className="rr-title" style={{ marginBlockEnd: 18 }}>
-              {t('book.cta', { defaultValue: 'Request a table' })}
-            </h2>
-            <BookingForm />
-            <p className="rr-body" style={{ marginBlockStart: 28 }}>
-              {t('book.large', { defaultValue: 'For more than six, or to take the whole room, write to us:' })}{' '}
-              <a href="mailto:bord@rebarochrutabaga.se" className="rr-link" style={{ color: 'var(--rr-gilt-hi)' }}>
-                bord@rebarochrutabaga.se
-                <ArrowUpRight aria-hidden="true" style={{ width: 14, height: 14, marginInlineStart: 4, verticalAlign: 'middle' }} />
-              </a>
-            </p>
-          </Frame>
-          <div>
-            <dl className="rr-facts">
-              {facts.map(([label, value]) => (
-                <div key={label}>
-                  <dt>{label}</dt>
-                  <dd>{value}</dd>
-                </div>
-              ))}
-            </dl>
-            <p className="rr-body" style={{ marginBlockStart: 22 }}>
-              {t('book.signedIn', {
-                defaultValue:
-                  'You do not need an account to book. If you are signed in to RMH Studios, the table also appears in your notifications with a calendar file, and you can release it here.',
-              })}
-            </p>
-          </div>
+    <div className="rp-page rp-p-res">
+      <header className="rp-res-head">
+        <div>
+          <p className="rp-kicker">{t('book.eyebrow', { defaultValue: 'Reservations' })}</p>
+          <h1 className="rp-res-title">{t('book.pageTitle', { defaultValue: 'Take a table.' })}</h1>
+          <p className="rp-res-lede">{t('book.opens', { defaultValue: 'Bookings open on the first of each month at 09:00 CET, for the month after next.' })}</p>
         </div>
-      </section>
+        <p className="rp-price">
+          <span className="rp-price-n">
+            <bdi>{kr(MENU_PRICE_SEK)}</bdi>
+          </span>
+          <span className="rp-kicker">{t('book.perGuest', { defaultValue: 'Per guest · nine courses' })}</span>
+        </p>
+      </header>
 
-      <section className="rr-section" aria-labelledby="rr-rules">
-        <div className="rr-wrap">
-          <SectionHead id="rr-rules" kicker={t('book.house', { defaultValue: 'The house' })} title={t('book.rulesTitle', { defaultValue: 'Five rules, briefly.' })} />
-          <div className="rr-grid rr-grid-3">
-            {POLICY_IDS.map((id) => {
-              const p = policyText(id, t);
-              return (
-                <div key={id} className="rr-panel" data-rr-rise="" style={{ borderBlockStart: '1px solid var(--rr-gilt-deep)', paddingBlockStart: 18 }}>
-                  <h3 className="rr-heading">{p.title}</h3>
-                  <p className="rr-body">{p.body}</p>
-                </div>
-              );
+      <div className="rp-res-body">
+        <section className="rp-res-main" aria-labelledby="rp-book">
+          <h2 id="rp-book" className="rp-sr">
+            {t('book.cta', { defaultValue: 'Request a table' })}
+          </h2>
+          <BookingLedger />
+        </section>
+
+        <aside className="rp-margin">
+          <dl className="rp-mfacts">
+            {facts.map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <p>
+            {t('book.large', { defaultValue: 'For more than six, or to take the whole room, write to us:' })}{' '}
+            <a href="mailto:bord@rebarochrutabaga.se" className="rp-mail">
+              bord@rebarochrutabaga.se
+            </a>
+          </p>
+          <p>
+            {t('book.signedIn', {
+              defaultValue:
+                'You do not need an account to book. If you are signed in to RMH Studios, the table also appears in your notifications with a calendar file, and you can release it here.',
             })}
-          </div>
-        </div>
-      </section>
-    </>
+          </p>
+          <section aria-labelledby="rp-rules" className="rp-rules">
+            <h2 id="rp-rules" className="rp-kicker">
+              {t('book.rulesTitle', { defaultValue: 'Five rules, briefly.' })}
+            </h2>
+            <ol>
+              {POLICY_IDS.map((id) => {
+                const p = policyText(id, t);
+                return (
+                  <li key={id}>
+                    <h3>{p.title}</h3>
+                    <p>{p.body}</p>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+        </aside>
+      </div>
+    </div>
   );
 }
