@@ -1,7 +1,23 @@
 /** Contracts for Gabriel's Horn reads and the house-rule balancer (redesign audit C1, batch 7). Client-safe. */
 import { endpoint } from '@/lib/contract/endpoint';
-import type { HornLeaderboardRow } from '@features/gabriels-horn/api/gabriels-horn.leaderboard.server';
-import type { HouseRuleProposal } from '@features/gabriels-horn/api/gabriels-horn.house-rule.server';
+import type { HouseRules } from '@features/gabriels-horn/engine/house-rules';
+
+export interface HornLeaderboardRow {
+  username: string;
+  wins: number;
+  gamesPlayed: number;
+  bestHand: number | null;
+  hornsSounded: number;
+  hornsWon: number;
+}
+
+export interface HouseRuleProposal {
+  rules: HouseRules;
+  changes: { key: string; from: string; to: string }[];
+  reasoning: string;
+  /** Which arm produced this — the model, or the deterministic balancer. */
+  source: 'ai' | 'fallback';
+}
 
 export const hornLeaderboardApi = endpoint<{
   query: {

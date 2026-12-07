@@ -7,7 +7,7 @@ import { getRequestSession } from '@/lib/auth-session.server';
 import { prisma } from '@/lib/prisma.server';
 import { listHistory, type HistoryView } from '@/lib/history/history.server';
 
-interface HistoryData {
+export interface HistoryData {
   items: HistoryView[];
   nextCursor: string | null;
   paused: boolean;

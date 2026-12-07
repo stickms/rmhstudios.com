@@ -263,4 +263,4 @@ export const hornNet = {
 };
 
 /** Concurrent callers share one in-flight connect (see single-flight.ts). */
-export const connectHorn = singleFlight(connectHornInner);
+export const connectHorn: typeof connectHornInner = singleFlight(connectHornInner);

@@ -57,7 +57,7 @@ const doResolve = createServerFn({ method: 'POST' })
     return resolveReviewTask(actionsPrisma, session.user.id, data.taskId, data.resolution);
   });
 
-interface ReviewSearch {
+export interface ReviewSearch {
   // optional so plain <Link to="/rmhladder/review"> stays valid; runtime default 'open'
   tab?: 'open' | 'resolved';
 }

@@ -210,6 +210,12 @@ Work through this for every new or edited page.
       generated docs, then prints what it cannot check. It runs itself on `git commit` via `.githooks/pre-commit` (after
       `pnpm hooks:install`) and, in agent sessions, `.claude/hooks/commit-gate.sh`. Fix what it reports; do not reach
       for `--no-verify`.
+- [ ] **Sourced** (SR1 to SR7, [`design-sources.md`](design-sources.md)): a redesign, a new recipe, a new visual
+      treatment or a new full-screen screen names at least three references; nothing captured from another site is in
+      the diff; every new asset, the project's own and machine-made work included, has its row in the record beside it. A new recipe
+      made this way is put to the owner in its pull request. It may go past a rule above by changing that rule's gate
+      and text in the same commit, with the reason in the commit message (owner, 2026-12-06: Steel is no longer a
+      ceiling).
 - [ ] `pnpm typecheck` and `pnpm lint` introduce no new warnings.
 - [ ] `pnpm test`, the full suite, before you push.
 - [ ] Build or dev run once so `app/routeTree.gen.ts` regenerates (never edit it by hand).

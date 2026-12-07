@@ -21,14 +21,6 @@ const querySchema = z.object({
   limit: z.coerce.number().int().min(1).max(50).default(10),
 });
 
-export interface HornLeaderboardRow {
-  username: string;
-  wins: number;
-  gamesPlayed: number;
-  bestHand: number | null;
-  hornsSounded: number;
-  hornsWon: number;
-}
 
 export const route = apiRoute('/api/gabriels-horn/leaderboard', {
   GET: defineHandler(

@@ -3,7 +3,7 @@ import { definePage } from '@/lib/route/define-page';
 import { ContrastTool } from '@/components/toolbox/contrast/ContrastTool';
 import { parseColor, toHex } from '@/lib/toolbox/contrast';
 
-interface ContrastSearch {
+export interface ContrastSearch {
   fg?: string;
   bg?: string;
 }

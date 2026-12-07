@@ -8,7 +8,7 @@ import { games } from '@/lib/catalog';
 import { getGuideForHistory } from '@/lib/games/guide-history.server';
 import { gamePagePending } from '@/components/steam/game-page-pending-route';
 
-interface GuideHistoryPayload {
+export interface GuideHistoryPayload {
   gameId: string;
   guide: { id: string; title: string; body: string; canRestore: boolean };
 }

@@ -3,7 +3,7 @@ import { definePage } from '@/lib/route/define-page';
 import { CronTool } from '@/components/toolbox/cron/CronTool';
 import { parseCron } from '@/lib/toolbox/cron';
 
-interface CronSearch {
+export interface CronSearch {
   expr?: string;
 }
 

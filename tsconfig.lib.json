@@ -1,0 +1,108 @@
+{
+  // The lib project (third-pass audit AR1 step 3): the site's shared logic, below every UI. lib/, stores/ and the
+  // client-safe half of each feature (its engine, its top-level catalog/manifest/contract files, the schemas beside
+  // its API handlers). It imports core, the engine and itself; nothing of the UI, the features' UI or the site.
+  //
+  // Not here, although they live in these directories, and so excluded below:
+  //  - registered endpoints (`lib/<domain>/api/**/*.server.ts`, `lib/api/routes/`, `features/<id>/api/**/*.server.ts`)
+  //    and the dispatch chain that imports them all (the route table): the site project. A loader's in-process read
+  //    of a route is registered by the site (app/router.tsx, lib/route/route-query.ts).
+  //  - tests: the tests projects.
+  //  - the few files named in `exclude` that import the UI or an endpoint; each project that owns one names it.
+  // `files` adds what lives elsewhere but belongs here: two loggers, three hooks the lib imports, two feature
+  // modules account deletion and the score adapters import, and the engine directories' server half.
+  //
+  // lib/__tests__/tsconfig-projects.test.ts holds that every source file is in exactly one project and that this one
+  // imports only core, the engine and itself; its failure names the import and the project.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "composite": true,
+    "noEmit": false,
+    "emitDeclarationOnly": true,
+    "allowJs": false,
+    // TypeScript 7 loads no @types package unless asked. The single site program loaded node's through its
+    // dependencies and vite/client from app/routes/__root.tsx; every project asks for both so the globals are the same.
+    "types": ["node", "vite/client"],
+    "rootDir": ".",
+    "outDir": ".cache/tsc/lib",
+    "tsBuildInfoFile": ".cache/tsc/lib.tsbuildinfo"
+  },
+  "include": [
+    "lib/**/*.ts",
+    "lib/**/*.tsx",
+    "stores/**/*.ts",
+    "stores/**/*.tsx",
+    "features/*/*.ts",
+    "features/*/engine/**/*.ts",
+    "features/*/engine/**/*.tsx",
+    "features/*/net/**/*.ts",
+    "features/*/api/**/*.ts",
+    "features/*/scrape/**/*.ts"
+  ],
+  "exclude": [
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "**/__tests__/**",
+    "lib/core/**/*",
+    "lib/contract/**/*",
+    "lib/shared/**/*",
+    "lib/http.ts",
+    "lib/url.ts",
+    "lib/network-quality.ts",
+    "lib/display-scale.ts",
+    "lib/tf2-game/**/*",
+    "lib/sp-game/**/*",
+    "lib/csgo-game/**/*",
+    "lib/tf2-hud/**/*",
+    "lib/tf2-loadout/**/*",
+    "lib/*/api/**/*.server.ts",
+    "lib/*/api/**/*.server.tsx",
+    "lib/api/routes/**/*",
+    "lib/api/internal-dispatch.server.ts",
+    "lib/api/route-dispatch.server.ts",
+    "lib/api/route-table.server.ts",
+    "lib/islands/document.server.ts",
+    "lib/islands/reading-island.server.ts",
+    "lib/account/export-sprint-10.server.ts",
+    "lib/og/med-card.server.tsx",
+    "lib/profile/preview.server.ts",
+    "lib/rmhbox/history-display.ts",
+    "lib/rmhbox/history-display-registrations.ts",
+    "features/*/api/**/*.server.ts",
+    "features/*/api/**/*.server.tsx",
+    "features/*/scrape/**/*.server.ts"
+  ],
+  "files": [
+    "server/shared/logger.ts",
+    "server/rmhbox/logger.ts",
+    "hooks/useIsMobile.ts",
+    "hooks/useReducedMotion.ts",
+    "hooks/useAdminReviewCount.ts",
+    "features/medschools/api/share-sync.server.ts",
+    "features/cursed-logic/api/score-adapter.server.ts",
+    "features/medschools/ui/status/status.ts",
+    "lib/tf2-game/assets/store.server.ts",
+    "lib/tf2-hud/ai.server.ts",
+    "lib/tf2-hud/base-store.server.ts",
+    "lib/tf2-hud/blob-codec.server.ts",
+    "lib/tf2-hud/guard.server.ts",
+    "lib/tf2-hud/hud.server.ts",
+    "lib/tf2-loadout/ai.server.ts",
+    "lib/tf2-loadout/catalog.server.ts",
+    "lib/tf2-loadout/guard.server.ts",
+    "lib/tf2-loadout/icons.server.ts",
+    "lib/tf2-loadout/loadout.server.ts",
+    "lib/tf2-loadout/models.server.ts",
+    "lib/tf2-loadout/paintkits.server.ts",
+    "lib/tf2-loadout/particles.server.ts",
+    "lib/tf2-loadout/stored-cache.server.ts",
+    "lib/emoji/shortcodes.json",
+    "lib/rum-slo-bands.json",
+    "data/medschools/crests.json",
+    "data/medschools/mcat-percentiles.json",
+    "features/balatro/engine/engine.json",
+    "features/balatro/engine/game-pack.json",
+    "features/hearthworks/engine/skins/models.manifest.json"
+  ],
+  "references": [{ "path": "./tsconfig.core.json" }, { "path": "./tsconfig.engine.json" }]
+}
