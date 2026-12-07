@@ -294,6 +294,13 @@ const ALLOW = new Set<string>([
   // liquid reveal once its trail fades when drift is off), until pointer input wakes it. Unmount cancels the frame,
   // disposes every GPU resource and calls forceContextLoss().
   'components/venture-fx/webgl/mount.ts',
+  // RMH Ladder front (2026-12-07): three bounded tweens, none a loop. The board shuffle (flap.tsx) runs once for
+  // about 1.6 s when the board first scrolls into view; the route marker (RouteDrawing.tsx) tweens 600 ms to the
+  // station you scroll to; the specimen gauge (Specimen.tsx) tweens when its step changes. Each stops when its
+  // progress reaches 1 (or when the tab is hidden), never starts under reduced or Still motion, and unmount cancels it.
+  'components/rmhladder/front/RouteDrawing.tsx',
+  'components/rmhladder/front/Specimen.tsx',
+  'components/rmhladder/front/flap.tsx',
   'components/rmhcalculator/ScientificCalculator.tsx',
   'components/rmhcoins/PlinkoGame.tsx',
   'components/site/LanguageSwitcher.tsx',

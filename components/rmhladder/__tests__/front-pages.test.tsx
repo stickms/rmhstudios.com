@@ -33,14 +33,16 @@ vi.mock('@tanstack/react-router', () => ({
   useRouter: () => ({ invalidate: vi.fn() }),
   useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { pathname: '/rmhladder' } }),
 }));
-vi.mock('../motion/gsap', () => ({ gsap: { context: vi.fn(), matchMedia: vi.fn() }, ScrollTrigger: {} }));
 
 const { FRONT_PAGES, isFrontPage } = await import('@/lib/rmhladder/front-pages');
 const { isFrontPath, isJobDetailPath } = await import('../site/nav');
 const { EVIDENCE_POINTS, RELEVANCE_POINTS } = await import('../front/HowItWorksPage');
 const { FrontPageView } = await import('../front/FrontPageView');
 const { LandingPage } = await import('../front/LandingPage');
-const geometry = await import('../front/carceri-geometry');
+const { RUNG_ORDER } = await import('../front/RungsPage');
+const { marksOf } = await import('../front/FaqPage');
+const { nextRun, countdown } = await import('../front/next-run');
+const { litRung } = await import('../site/nav');
 const { computeVerification } = await import('@/lib/rmhladder/verification');
 const { DEFAULT_RELEVANCE_RULES } = await import('@/lib/rmhladder/scoring');
 
@@ -100,16 +102,44 @@ describe('the landing page', () => {
     }),
   );
 
-  it('renders the six rungs and the real counts on the server', () => {
+  it('prints the real counts and the method steps on the server', () => {
     const words = text(html);
-    expect(html.match(/class="lx-hero__rung[ "]/g)).toHaveLength(6);
     expect(words).toContain('340');
     expect(words).toContain('12');
+    expect(words).toContain('Read the source');
   });
 
-  it('leaves nothing hidden for the motion layer to reveal', () => {
+  it('prints the designed empty board when there are no rows', () => {
+    expect(text(html)).toContain('Nothing on the board yet');
+  });
+
+  it('leaves nothing hidden for a script to reveal', () => {
     expect(html).not.toMatch(/opacity:\s*0[;"]/);
     expect(html).not.toMatch(/visibility:\s*hidden/);
+  });
+});
+
+describe('the board clock', () => {
+  it('runs at 11:00 and 23:00 UTC', () => {
+    expect(nextRun(new Date('2026-12-07T10:00:00Z')).toISOString()).toBe('2026-12-07T11:00:00.000Z');
+    expect(nextRun(new Date('2026-12-07T11:00:00Z')).toISOString()).toBe('2026-12-07T23:00:00.000Z');
+    expect(nextRun(new Date('2026-12-07T23:30:00Z')).toISOString()).toBe('2026-12-08T11:00:00.000Z');
+    expect(countdown(new Date('2026-12-07T09:54:00Z'))).toBe('01:06');
+  });
+});
+
+describe('the exam paper', () => {
+  it('counts a mark per sentence', () => {
+    expect(marksOf('One. Two! Three?')).toBe(3);
+    expect(marksOf('A single sentence with 3.5 in it.')).toBe(1);
+  });
+});
+
+describe('the rail mark', () => {
+  it('lights the rung of the page you are on', () => {
+    expect(litRung('/rmhladder/jobs')).toBe(1);
+    expect(litRung('/rmhladder/offers/')).toBe(7);
+    expect(RUNG_ORDER).toHaveLength(7);
   });
 });
 
@@ -153,29 +183,5 @@ describe('the method copy is held to the pipeline', () => {
     expect(weight('deadline:14d')).toBe(RELEVANCE_POINTS.deadline);
     expect(weight('user:watchlist')).toBe(RELEVANCE_POINTS.watchlist);
     expect(weight('user:city')).toBe(RELEVANCE_POINTS.city);
-  });
-});
-
-describe('the Carceri plate', () => {
-  it('is drawn the same on the server and the client', () => {
-    expect(geometry.stair()).toEqual(geometry.stair());
-    expect(geometry.portal(2.05)).toEqual(geometry.portal(2.05));
-    expect(geometry.chain(100, 0, 6)).toBe(geometry.chain(100, 0, 6));
-  });
-
-  it('recedes toward the vanishing point', () => {
-    const [nearX] = geometry.project(0, 0, geometry.PORTAL_DEPTHS[0]);
-    const [farX] = geometry.project(0, 0, geometry.PORTAL_DEPTHS[geometry.PORTAL_DEPTHS.length - 1]!);
-    expect(Math.abs(farX - geometry.VP.x)).toBeLessThan(Math.abs(nearX - geometry.VP.x));
-  });
-
-  it('prints only finite coordinates', () => {
-    const paths = [
-      geometry.orthogonals(),
-      geometry.gallery(),
-      geometry.vaultBand(1, 2.05),
-      ...Object.values(geometry.stair()),
-    ];
-    for (const d of paths) expect(String(d)).not.toMatch(/NaN|Infinity/);
   });
 });

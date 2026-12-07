@@ -136,12 +136,37 @@ const GROUPS: Group[] = [
   {
     out: 'app/fonts/rmhladder.css',
     usedBy:
-      'app/routes/rmhladder.tsx (Cinzel inscriptional capitals, Source Serif 4 text and IBM Plex Sans for the dense app views: the whole microsite; the Cinzel and Source Serif Latin files are preloaded)',
+      'app/routes/rmhladder.tsx (IBM Plex Sans for controls and body, IBM Plex Sans Condensed for the wordmark, Source Serif 4 for reading text, Cinzel only for the app pages still in the older scheme: the whole microsite; the Plex Sans, Plex Condensed and Source Serif Latin files are preloaded)',
     sources: [
       { pkg: '@fontsource-variable/cinzel', css: ['wght.css'], family: 'Cinzel' },
       { pkg: '@fontsource-variable/source-serif-4', css: ['wght.css', 'wght-italic.css'], family: 'Source Serif 4' },
       { pkg: '@fontsource-variable/ibm-plex-sans', css: ['wght.css'], family: 'IBM Plex Sans' },
+      { pkg: '@fontsource/ibm-plex-sans-condensed', css: ['400.css', '700.css'], family: 'IBM Plex Sans Condensed' },
     ],
+  },
+  // RMH Ladder's four front pages each carry their own display face, linked only by that page's route head().
+  {
+    out: 'app/fonts/rmhladder-index.css',
+    usedBy: 'app/routes/rmhladder/index.tsx (Fjalla One caps for the board headline and flap numerals, DM Mono for board cells and labels; the Fjalla and DM Mono 500 Latin files are preloaded)',
+    sources: [
+      { pkg: '@fontsource/fjalla-one', css: ['400.css'], family: 'Fjalla One' },
+      { pkg: '@fontsource/dm-mono', css: ['400.css', '500.css'], family: 'DM Mono' },
+    ],
+  },
+  {
+    out: 'app/fonts/rmhladder-how.css',
+    usedBy: 'app/routes/rmhladder/$page.tsx, how-it-works only (Bona Nova, roman, bold and italic: the specimen sheet headings; the 400 Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource/bona-nova', css: ['400.css', '700.css', '400-italic.css'], family: 'Bona Nova' }],
+  },
+  {
+    out: 'app/fonts/rmhladder-rungs.css',
+    usedBy: 'app/routes/rmhladder/$page.tsx, rungs only (Smooch Sans, weight axis: the tall station numerals and pitch titles; its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/smooch-sans', css: ['wght.css'], family: 'Smooch Sans' }],
+  },
+  {
+    out: 'app/fonts/rmhladder-faq.css',
+    usedBy: 'app/routes/rmhladder/$page.tsx, faq only (Libre Baskerville, weight axis: the exam paper; its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/libre-baskerville', css: ['wght.css'], family: 'Libre Baskerville' }],
   },
   {
     out: 'app/fonts/deeplink.css',
