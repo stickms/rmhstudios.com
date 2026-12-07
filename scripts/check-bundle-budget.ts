@@ -652,7 +652,12 @@ const BUDGETS = {
   // 263.4 KB against 262.9 KB, the same route records.
   // RMH Research chunks 1-3 (2026-12-07): critical path brotli RAISED 269,800 -> 270,200 B (+400, OPT-01); CI measured
   // 263.8 KB against 263.5 KB, the same route records.
-  criticalPathBrotli: 270_200, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
+  // RMH PMC general copy (2026-12-07): critical path brotli RAISED 270,200 -> 270,700 B (OPT-01, named in the PR body).
+  // No feature bought bytes: the change reworded strings in lazy /rmh-pmc page chunks, and both raw lines measured the
+  // same as main (806.7 KB entry, 1,023.4 KB critical path). Only the brotli line moved, 263.8 -> 264.0 KB in CI, from
+  // the renamed chunk hashes the entry carries. The line above left about 70 B of headroom, so that tipped it; this
+  // one keeps about 300 B over CI's measurement.
+  criticalPathBrotli: 270_700, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
 };
 
 /**
