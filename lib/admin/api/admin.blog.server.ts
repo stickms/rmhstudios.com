@@ -11,6 +11,8 @@ import {
 
 import {
   isLogStatus,
+  logPath,
+  newsroomOnlyRefusal,
   resolveTransition,
   revisionChanged,
 } from '@/lib/blog/publication';
@@ -33,8 +35,11 @@ export const route = apiRoute('/api/admin/blog', {
     async ({ body, session }) => {
       const user = session.user;
 
-      const { title, slug, description, image, tags, content, isEdit } = body;
+      const { title, slug, description, image, tags, content, isEdit, newsroomOnly } = body;
       const now = new Date();
+
+      const newsroomRefusal = newsroomOnlyRefusal(body);
+      if (newsroomRefusal) return Response.json({ error: newsroomRefusal }, { status: 400 });
 
       try {
         const existing = isEdit
@@ -90,6 +95,7 @@ export const route = apiRoute('/api/admin/blog', {
           image: image || null,
           tags,
           content,
+          newsroomOnly,
           // An empty date becomes the publish day when the Log goes live (FR-7).
           date: body.date || (transition.columns.status === 'published' ? publishDay(now) : ''),
           ...transition.columns,
@@ -138,7 +144,7 @@ export const route = apiRoute('/api/admin/blog', {
       // A live Log is in the sitemap the moment the write commits: tell IndexNow now rather than waiting for the
       // next crawl. A draft or a scheduled Log is not public yet (the publish job pings when it goes out).
       // Fire-and-forget by contract — never awaited, never throws.
-      if (body.status === 'published') pingIndexNow([`/blog/${slug}`]);
+      if (body.status === 'published') pingIndexNow([logPath({ slug, newsroomOnly, business: body.business })]);
 
       return Response.json({ success: true, slug, status: body.status });
     },

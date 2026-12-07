@@ -24,6 +24,10 @@ model BlogPost {
   // Legacy: the announcer-authored RMHark older announcements were discussed under. Nothing creates, backfills or
   // links to it any more (the discussion is `comments` below); the column stays so no data changes.
   announcementPostId    String?
+  // A business newsroom's own release: listed and read only in that business's newsroom (today RMH PMC,
+  // /rmh-pmc/newsroom), never on the main site's blog, library, RSS, sitemap, search, sidebar or developer API.
+  // `publishedLogWhere` leaves it out unless a newsroom reader asks for it. Never announced sitewide.
+  newsroomOnly          Boolean   @default(false)
 
   // s03-05: draft / scheduled / published. `published` is the database default so a release that knows no
   // status keeps creating live Logs. `publishAt` is the wanted time of a scheduled Log; `publishedAt` is when

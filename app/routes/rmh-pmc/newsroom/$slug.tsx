@@ -10,19 +10,21 @@ export const Route = createFileRoute('/rmh-pmc/newsroom/$slug')({
     const title = loaderData?.title ?? 'Statement';
     const description = loaderData?.description ?? '';
     const image = loaderData?.image;
+    // A post that is also on the blog is canonical at /blog; a newsroom-only release has only this page.
+    const canonicalPath = loaderData?.newsroomOnly ? `/rmh-pmc/newsroom/${params.slug}` : `/blog/${params.slug}`;
     return {
       meta: buildMeta({
         title: `${title} — RMH PMC`,
         description,
         // og:url is the page the reader is on; the canonical link below points at /blog
-        // so the two URLs are not duplicate content.
+        // so the two URLs are not duplicate content (unless the post is newsroom-only).
         path: `/rmh-pmc/newsroom/${params.slug}`,
         image: image || ogCardPath('blog', params.slug),
         imageAlt: image ? title : `${title}, a statement from RMH PMC.`,
         imageSize: image ? null : undefined,
         type: 'article',
       }),
-      links: [buildCanonical(`/blog/${params.slug}`)],
+      links: [buildCanonical(canonicalPath)],
       scripts: loaderData
         ? [
             jsonLdScript(
@@ -30,7 +32,7 @@ export const Route = createFileRoute('/rmh-pmc/newsroom/$slug')({
                 title: loaderData.title,
                 description: loaderData.description,
                 datePublished: loaderData.date,
-                path: `/blog/${params.slug}`,
+                path: canonicalPath,
                 type: 'BlogPosting',
               }),
             ),

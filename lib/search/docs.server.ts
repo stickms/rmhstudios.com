@@ -58,9 +58,10 @@ const BLOG: DocCorpus = {
   kind: 'blog',
   href: (slug) => `/blog/${slug}`,
   table: 'blog_post',
-  // Live Logs only (s03-05): a draft, a scheduled Log and a deleted post must all vanish. Raw SQL, so this is
-  // `publishedLogWhere` spelled in the table's own column names (asserted in log-publication.test.ts).
-  visible: Prisma.sql`status = 'published' AND "publishedAt" <= now()`,
+  // Live Logs only (s03-05): a draft, a scheduled Log and a deleted post must all vanish, and a newsroom-only
+  // release never reaches the main site's search. Raw SQL, so this is `publishedLogWhere` spelled in the table's
+  // own column names (asserted in log-publication.test.ts).
+  visible: Prisma.sql`status = 'published' AND "publishedAt" <= now() AND "newsroomOnly" = false`,
   query: (terms) => Prisma.sql`
     SELECT id, slug, title, description,
            left("content", ${BODY_SCAN_CHARS}) AS body,
@@ -70,7 +71,7 @@ const BLOG: DocCorpus = {
            0 AS popularity,
            "createdAt" AS created_at
     FROM "blog_post"
-    WHERE status = 'published' AND "publishedAt" <= now()
+    WHERE status = 'published' AND "publishedAt" <= now() AND "newsroomOnly" = false
       AND ${fuzzyAny(
       [
         Prisma.sql`title`,
