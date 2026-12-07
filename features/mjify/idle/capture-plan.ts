@@ -139,10 +139,12 @@ export function hitGrid(
 
 /**
  * `z-index` only orders layers of one stacking context, so the browser settles whether the page paints its own content
- * over a layer. Each sample is one hit test, topmost first. A sample votes only when it lists an element of the layer:
- * "under" when an element of the base comes before the layer's first element, otherwise "over". The layer is under the
- * base when the under votes outnumber the over votes. A layer the hit test never lists (it takes no pointer events), a
- * tie and no votes keep the layer in its place.
+ * over a layer. Each sample is one hit test, topmost first. A sample votes only when it lists an element of the layer
+ * and one of the base: "under" when an element of the base comes before the layer's first element, "over" when the
+ * base is only behind it. A sample with nothing of the base says nothing about the order (rows that scroll over a
+ * sticky stage cover part of it, and the rest of the stage shows no row at all). The layer is under the base when the
+ * under votes outnumber the over votes. A layer the hit test never lists (it takes no pointer events), a tie and no
+ * votes keep the layer in its place.
  */
 export function baseOverLayer<T>(
   samples: readonly (readonly T[])[],
@@ -155,7 +157,8 @@ export function baseOverLayer<T>(
     const layer = hits.findIndex(inLayer);
     if (layer < 0) continue;
     const base = hits.findIndex(inBase);
-    if (base >= 0 && base < layer) under++;
+    if (base < 0) continue;
+    if (base < layer) under++;
     else over++;
   }
   return under > over;
@@ -422,6 +425,18 @@ export function probeWeight(weight: string): string {
 }
 
 /**
+ * A CSS value with the references inside its inline SVG images shielded from the capture library. An SVG written
+ * into a `data:` URL points at its own parts with `url(%23id)` (a filter, a gradient, a clip), and the library reads
+ * every `url(...)` in a style as a file to fetch: it fetched that one, failed, and put a blank pixel in its place, so
+ * a grain texture became a flat wash. With the brackets percent-encoded the image decodes to the same SVG and the
+ * library sees no `url(` to replace.
+ */
+export function shieldInnerReferences(value: string): string {
+  if (!value.includes('data:image/svg+xml')) return value;
+  return value.replace(/url\((['"]?)(%23[^)'"\s]*)\1\)/g, 'url%28$1$2$1%29');
+}
+
+/**
  * Whether a box projects its content (a 3D transform, or perspective for its children). The rectangle the browser
  * reports for a box under one can lie outside the window while the box is drawn in it.
  */
@@ -461,9 +476,28 @@ export interface DepthTerms {
 }
 
 /**
+ * How far in front of the eye a box is at a point of its own area, as `a * x + b * y + c` with x and y measured from
+ * the box's corner: one at the screen, zero at the plane of the eye, negative behind it. `perspective` is the
+ * distance the box's parent gives it, null for none.
+ */
+function depthPlane(
+  m: DepthTerms,
+  origin: { x: number; y: number; z: number },
+  perspective: number | null,
+): { a: number; b: number; c: number } {
+  // w - z / perspective, where moving back to the origin adds its depth to z once per unit of w.
+  const k = perspective ? 1 - origin.z / perspective : 1;
+  const q = perspective ? 1 / perspective : 0;
+  const a = k * m.m14 - q * m.m13;
+  const b = k * m.m24 - q * m.m23;
+  const c = k * (m.m44 - m.m34 * origin.z) - q * (m.m43 - m.m33 * origin.z) - a * origin.x - b * origin.y;
+  return { a, b, c };
+}
+
+/**
  * Whether a transformed box reaches the plane of the viewer's eye or passes behind it. `perspective` is the
- * distance its parent gives it, null for none. A browser draws the part in front; a picture of the page (an SVG
- * image) draws nothing of such a box.
+ * distance its parent gives it, null for none. A browser draws the part in front. A picture of the page (an SVG
+ * image) draws what such a box holds in some cases and leaves it out in others.
  */
 export function reachesBehindViewer(
   m: DepthTerms,
@@ -471,17 +505,53 @@ export function reachesBehindViewer(
   size: { width: number; height: number },
   perspective: number | null,
 ): boolean {
+  const { a, b, c } = depthPlane(m, origin, perspective);
   for (const x of [0, size.width]) {
     for (const y of [0, size.height]) {
-      const dx = x - origin.x;
-      const dy = y - origin.y;
-      const w = m.m14 * dx + m.m24 * dy - m.m34 * origin.z + m.m44;
-      // Moving back to the origin adds its depth once per unit of w.
-      const z = m.m13 * dx + m.m23 * dy - m.m33 * origin.z + m.m43 + origin.z * w;
-      if (w - (perspective ? z / perspective : 0) <= 0) return true;
+      if (a * x + b * y + c <= 0) return true;
     }
   }
   return false;
+}
+
+/**
+ * How near the plane of the eye the kept part of a box may come. A point there is drawn fifty times its size, which
+ * puts it far outside any window unless it sits on the line of sight.
+ */
+const EYE_MARGIN = 0.02;
+
+/**
+ * The part of a box that reaches behind the viewer which stays in front, as a rectangle of the box's own area, or
+ * null when no rectangle is that part: the box crosses the eye's plane at a slant, or nothing a pixel deep is left.
+ * A plane tilted about a horizontal or a vertical line (a floor, a ceiling, a wall) crosses it along a straight edge.
+ */
+export function partInFront(
+  m: DepthTerms,
+  origin: { x: number; y: number; z: number },
+  size: { width: number; height: number },
+  perspective: number | null,
+): { x: number; y: number; width: number; height: number } | null {
+  const { a, b, c } = depthPlane(m, origin, perspective);
+  const acrossX = Math.abs(a) * size.width;
+  const acrossY = Math.abs(b) * size.height;
+  // Level along an axis: the depth changes by less than a thousandth of the margin from one edge to the other.
+  const level = EYE_MARGIN / 1000;
+  if (acrossX > level && acrossY > level) return null;
+  if (acrossX > level) {
+    const cut = keptSpan(a, c, size.width);
+    return cut && { x: cut.start, y: 0, width: cut.length, height: size.height };
+  }
+  if (acrossY <= level) return null;
+  const cut = keptSpan(b, c, size.height);
+  return cut && { x: 0, y: cut.start, width: size.width, height: cut.length };
+}
+
+/** The whole pixels of [0, length] where `slope * t + at0` is at least the eye margin. */
+function keptSpan(slope: number, at0: number, length: number): { start: number; length: number } | null {
+  const edge = (EYE_MARGIN - at0) / slope;
+  const start = slope > 0 ? Math.max(0, Math.ceil(edge)) : 0;
+  const end = slope > 0 ? length : Math.min(length, Math.floor(edge));
+  return end - start >= 1 ? { start, length: end - start } : null;
 }
 
 const LOCAL_URL = /url\(\s*["']?#([^"')\s]+)/g;

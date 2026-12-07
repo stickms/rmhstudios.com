@@ -6,6 +6,7 @@
  */
 import { redrawCanvasNow } from '@/lib/render/canvas-redraw';
 import {
+  CAPTURE_DEADLINE_MS,
   CAPTURE_MAX_DEFINITIONS,
   CAPTURE_MAX_FIRST_LETTERS,
   CAPTURE_MAX_LAYERS,
@@ -41,7 +42,9 @@ import {
   probeText,
   probeWeight,
   projects,
+  partInFront,
   reachesBehindViewer,
+  shieldInnerReferences,
   stickyBudget,
   withFailedFontFaces,
   type FlowChild,
@@ -89,10 +92,18 @@ interface GroupWalk {
   hide: Element[];
   /** Margins to pin on clones, by the element on the page (see marginPins). */
   pins: Map<Element, MarginPin>;
+  /** The sides whose margin is `auto`, by the element on the page (see autoMargins). */
+  autos: Map<Element, string>;
+  /** The boxes that reach behind the viewer, with the part in front, by the element on the page (see frontPart). */
+  planes: Map<Element, string>;
 }
 
 const MARK = 'data-mjify-cap';
 const PIN = 'data-mjify-pin';
+/** The sides whose margin is `auto`, to give the clone. */
+const AUTO = 'data-mjify-auto';
+/** On a box that reaches behind the viewer: the part in front and the box's size, for planeAsPicture. */
+const PLANE = 'data-mjify-plane';
 /** On a box whose `::first-letter` the capture reproduces: its index in the capture's list. Stays on the clone. */
 const LETTER = 'data-mjify-letter';
 const pinValue = (v: number | undefined) => (v === undefined ? '' : String(Math.round(v * 1000) / 1000));
@@ -315,6 +326,99 @@ function adoptDefinitions(svg: SVGSVGElement): void {
     adopted++;
     pending.push(...referencedIds(copy));
   }
+}
+
+/** What the flat copy of a box drawn as a picture gives up: its place and its effects stay with the box. */
+const LAID_FLAT: [string, string][] = [
+  ['position', 'relative'],
+  ['top', 'auto'],
+  ['right', 'auto'],
+  ['bottom', 'auto'],
+  ['left', 'auto'],
+  ['float', 'none'],
+  ['margin-top', '0px'],
+  ['margin-right', '0px'],
+  ['margin-bottom', '0px'],
+  ['margin-left', '0px'],
+  ['transform', 'none'],
+  ['translate', 'none'],
+  ['rotate', 'none'],
+  ['scale', 'none'],
+  ['opacity', '1'],
+  ['filter', 'none'],
+  ['backdrop-filter', 'none'],
+  ['clip-path', 'none'],
+  ['mask-image', 'none'],
+  ['-webkit-mask-image', 'none'],
+  ['mix-blend-mode', 'normal'],
+];
+
+/** What a box drawn as a picture no longer draws itself. */
+const DRAWN_IN_PICTURE: [string, string][] = [
+  ['background', 'none'],
+  ['border-color', 'transparent'],
+  ['box-shadow', 'none'],
+  ['outline-style', 'none'],
+];
+
+const LOGICAL_PLACE = [
+  'margin-inline-start',
+  'margin-inline-end',
+  'margin-block-start',
+  'margin-block-end',
+  'inset-block-start',
+  'inset-block-end',
+  'inset-inline-start',
+  'inset-inline-end',
+];
+
+/**
+ * Draws the clone of a box that reaches behind the viewer as a picture of itself (see frontPart). The picture is the
+ * box laid flat, with everything in it, cut to the part in front of the eye; the box keeps its place, its transform
+ * and its effects and holds only the picture, so nothing it draws reaches the eye. `css` is the capture's style sheet
+ * (the generated boxes and the fonts), which the picture carries too when its content uses it.
+ */
+function planeAsPicture(el: HTMLElement, css: string): void {
+  const [x = 0, y = 0, width = 0, height = 0, fullWidth = 0, fullHeight = 0] = (el.getAttribute(PLANE) ?? '')
+    .split(' ')
+    .map(Number);
+  el.removeAttribute(PLANE);
+  if (width <= 0 || height <= 0) return;
+  const doc = el.ownerDocument;
+  const flat = el.cloneNode(true) as HTMLElement;
+  for (const prop of LOGICAL_PLACE) flat.style.removeProperty(prop);
+  for (const [prop, value] of LAID_FLAT) flat.style.setProperty(prop, value);
+
+  const picture = doc.createElementNS(SVG_NS, 'svg');
+  picture.setAttribute('width', String(width));
+  picture.setAttribute('height', String(height));
+  picture.setAttribute('viewBox', `${x} ${y} ${width} ${height}`);
+  const styled = [flat, ...flat.querySelectorAll('[class]')].some((node) =>
+    [...node.classList].some((name) => css.includes(`.${name}:`)),
+  );
+  if (css && (styled || /\S/.test(flat.textContent ?? ''))) {
+    picture.appendChild(doc.createElementNS(SVG_NS, 'style')).textContent = css;
+  }
+  const holder = picture.appendChild(doc.createElementNS(SVG_NS, 'foreignObject'));
+  holder.setAttribute('width', String(fullWidth));
+  holder.setAttribute('height', String(fullHeight));
+  holder.appendChild(flat);
+  adoptDefinitions(picture);
+
+  const img = doc.createElement('img');
+  img.alt = '';
+  // Placed from the box's padding edge; the part is measured from its border edge.
+  const left = x - px(el.style.borderLeftWidth);
+  const top = y - px(el.style.borderTopWidth);
+  img.setAttribute(
+    'style',
+    `position:absolute;left:${left}px;top:${top}px;width:${width}px;height:${height}px;max-width:none;margin:0`,
+  );
+  img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(picture))}`;
+  el.replaceChildren(img);
+  // The class names the box's generated content, which is in the picture.
+  el.removeAttribute('class');
+  for (const [prop, value] of DRAWN_IN_PICTURE) el.style.setProperty(prop, value);
 }
 
 /** What a `::first-letter` rule may set and a capture reproduces. */
@@ -554,6 +658,28 @@ function hasFlowBefore(el: Element): boolean {
   );
 }
 
+const IMAGE_PROPERTIES = [
+  'background-image',
+  'border-image-source',
+  '-webkit-border-image',
+  '-webkit-mask-image',
+  'list-style-image',
+];
+const MARGIN_SIDES = ['top', 'right', 'bottom', 'left'];
+const LOGICAL_MARGINS = ['margin-inline-start', 'margin-inline-end', 'margin-block-start', 'margin-block-end'];
+
+/**
+ * The sides of a box whose margin is `auto`. The style the library copies holds the margin in pixels, and the
+ * browser gives `0px` for an `auto` one on a flex or grid item and, at times, on a plain block too (a column centred
+ * with `margin-inline: auto` sat at the left edge in the clone). The typed style still says `auto`, and `auto` in the
+ * clone resolves as it did on the page.
+ */
+function autoMargins(el: Element): string {
+  const map = el.computedStyleMap?.();
+  if (!map) return '';
+  return MARGIN_SIDES.filter((side) => String(map.get(`margin-${side}`)) === 'auto').join(' ');
+}
+
 /**
  * The perspective a box is drawn under: its parent's, or the one that reaches it through parents that keep their
  * children in 3D. Zero for none.
@@ -569,21 +695,29 @@ function perspectiveOver(el: Element, parentStyle: CSSStyleDeclaration | null): 
 }
 
 /**
- * Whether a box with a 3D transform reaches behind the viewer under the perspective it is drawn with. The capture
- * cannot draw such a box, and leaving it out would show a page without it. The box's own transform is what is
+ * What the capture does with a box whose 3D transform takes it behind the viewer under the perspective it is drawn
+ * with (a ceiling tilted over the reader's head): null for a box that stays in front, the part in front and the
+ * box's size (for planeAsPicture) where a straight cut leaves that part, and false for a box the capture cannot draw.
+ * A picture of the page is only sure to draw what stays in front of the eye. The box's own transform is what is
  * measured; one a 3D parent adds is not.
  */
-function pastTheEye(el: Element, style: CSSStyleDeclaration, parentStyle: CSSStyleDeclaration | null): boolean {
-  if (!style.transform.startsWith('matrix3d(') || !(el instanceof HTMLElement)) return false;
+function frontPart(
+  el: Element,
+  style: CSSStyleDeclaration,
+  parentStyle: CSSStyleDeclaration | null,
+): string | false | null {
+  if (!style.transform.startsWith('matrix3d(') || !(el instanceof HTMLElement)) return null;
   const size = { width: el.offsetWidth, height: el.offsetHeight };
-  if (size.width <= 0 || size.height <= 0) return false;
+  if (size.width <= 0 || size.height <= 0) return null;
   const [x, y, z] = style.transformOrigin.split(' ').map(px);
-  return reachesBehindViewer(
-    new DOMMatrixReadOnly(style.transform),
-    { x: x ?? 0, y: y ?? 0, z: z ?? 0 },
-    size,
-    perspectiveOver(el, parentStyle) || null,
-  );
+  const m = new DOMMatrixReadOnly(style.transform);
+  const origin = { x: x ?? 0, y: y ?? 0, z: z ?? 0 };
+  const perspective = perspectiveOver(el, parentStyle) || null;
+  if (!reachesBehindViewer(m, origin, size, perspective)) return null;
+  // Children kept in 3D each have a depth of their own, and a picture of the box would flatten them.
+  if (style.transformStyle === 'preserve-3d') return false;
+  const part = partInFront(m, origin, size, perspective);
+  return part ? `${part.x} ${part.y} ${part.width} ${part.height} ${size.width} ${size.height}` : false;
 }
 
 /**
@@ -598,7 +732,14 @@ function walkGroup(
   disc: Discovery,
   count: { n: number },
 ): GroupWalk | null {
-  const walk: GroupWalk = { omit: new Set(), pruned: new Set(), hide: [], pins: new Map() };
+  const walk: GroupWalk = {
+    omit: new Set(),
+    pruned: new Set(),
+    hide: [],
+    pins: new Map(),
+    autos: new Map(),
+    planes: new Map(),
+  };
   const fixedEls = new Set(disc.layers.filter((l) => l.fixed).map((l) => l.el));
   const stickyEls = new Set(disc.layers.filter((l) => !l.fixed).map((l) => l.el));
   const plateEls = new Set(disc.plates.map((p) => p.canvas));
@@ -644,6 +785,8 @@ function walkGroup(
         note(ADRIFT, null);
         continue;
       }
+      const autos = autoMargins(el);
+      if (autos) walk.autos.set(el, autos);
       const rect = el.getBoundingClientRect();
       note(flowChild(style, rect), el);
       const keep =
@@ -664,7 +807,11 @@ function walkGroup(
         continue;
       }
       if (el.tagName === 'IFRAME' && intersects(rect, square) && isVisible(el)) return false;
-      if (isVisible(el) && pastTheEye(el, style, parentStyle)) return false;
+      if (isVisible(el)) {
+        const front = frontPart(el, style, parentStyle);
+        if (front === false) return false;
+        if (front) walk.planes.set(el, front);
+      }
       if (++count.n > CAPTURE_MAX_NODES) return false;
       if (!visit(el, style, keep, warped || !drawnAtLaidOutSize(style))) return false;
     }
@@ -687,7 +834,8 @@ function walkGroup(
   }
   const rootStyle = getComputedStyle(root);
   const over = root.parentElement ? getComputedStyle(root.parentElement) : null;
-  if (isVisible(root) && pastTheEye(root, rootStyle, over)) return null;
+  // A group's own box is its picture's frame, so one that reaches behind the viewer is not drawn.
+  if (isVisible(root) && frontPart(root, rootStyle, over) !== null) return null;
   return visit(root, rootStyle, projected, warped) ? walk : null;
 }
 
@@ -730,15 +878,33 @@ function pageBackground(): string {
   return '#fff';
 }
 
+/**
+ * Makes every box take pointer events until the returned function is called, so a hit test lists what is painted
+ * there and not only what can be clicked: an open dialog switches the pointer off for the whole page under it, and a
+ * backdrop usually ignores it by design. Called and released in one task, so nothing is drawn or clicked meanwhile.
+ */
+function hitEveryBox(): () => void {
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync('*, *::before, *::after { pointer-events: auto !important; }');
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+  return () => {
+    document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== sheet);
+  };
+}
+
 /** Captures the largest centered square of the layout viewport. Resolves null on any refusal, taint or abort. */
 export async function capturePageSquare(signal: AbortSignal): Promise<PageCapture | null> {
   if (signal.aborted) return null;
   let onAbort: (() => void) | null = null;
+  let deadline: ReturnType<typeof setTimeout> | null = null;
+  let endHitTests: (() => void) | null = null;
   const marked: Element[] = [];
   const unmark = () => {
     for (const el of marked) {
       el.removeAttribute(MARK);
       el.removeAttribute(PIN);
+      el.removeAttribute(AUTO);
+      el.removeAttribute(PLANE);
       el.removeAttribute(LETTER);
     }
     marked.length = 0;
@@ -747,6 +913,7 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
     const aborted = new Promise<never>((_, reject) => {
       onAbort = () => reject(new Error('aborted'));
       signal.addEventListener('abort', onAbort, { once: true });
+      deadline = setTimeout(() => reject(new Error('deadline')), CAPTURE_DEADLINE_MS);
     });
     // The loser of a race must not surface as an unhandled rejection.
     handled(aborted);
@@ -767,6 +934,7 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
     // A layer the page paints over (a sticky stage behind the sections after it) is drawn before the base. Samples
     // across the layer let the browser's hit test decide; an element of the base is one that is inside no layer and
     // is not an ancestor of this layer.
+    endHitTests = hitEveryBox();
     for (const l of disc.layers) {
       if (l.fixed && l.z < 0) continue;
       const samples = hitGrid(l.el.getBoundingClientRect(), square).map((p) => document.elementsFromPoint(p.x, p.y));
@@ -799,6 +967,7 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
         }
       }
     }
+    endHitTests();
     const below = covered.below.filter((l) => !hidden.has(l));
     const above = covered.above.filter((l) => !hidden.has(l));
     const keptLayers = [...below, ...above];
@@ -876,6 +1045,13 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
           const exact = layoutPx(inline.getPropertyValue(prop));
           if (exact) inline.setProperty(prop, exact, inline.getPropertyPriority(prop));
         }
+        // The properties whose images the library goes on to fetch.
+        for (const prop of IMAGE_PROPERTIES) {
+          const value = inline.getPropertyValue(prop);
+          if (!value || value === 'none') continue;
+          const shielded = shieldInnerReferences(value);
+          if (shielded !== value) inline.setProperty(prop, shielded, inline.getPropertyPriority(prop));
+        }
       }
       const letter = letters[Number(el.getAttribute(LETTER) ?? -1)];
       if (letter && cloning) {
@@ -885,6 +1061,15 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
         // A first letter inherits its fill colour and cannot be given one. The clone's is a fixed colour, so where
         // the page's follows the text colour the clone's must too, or the letter keeps its paragraph's colour.
         if (letter.fillFollowsColor) (el as HTMLElement).style.setProperty('-webkit-text-fill-color', 'currentcolor');
+      }
+      const autos = el.getAttribute(AUTO);
+      if (autos !== null) {
+        el.removeAttribute(AUTO);
+        const style = (el as HTMLElement).style;
+        for (const side of autos.split(' ')) style.setProperty(`margin-${side}`, 'auto');
+        // The copied style also holds the logical margins, and written out and read back they come after the
+        // physical ones and win. The physical ones carry the same values.
+        for (const prop of LOGICAL_MARGINS) style.removeProperty(prop);
       }
       const pin = el.getAttribute(PIN);
       if (pin !== null) {
@@ -960,6 +1145,9 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
                 style ?? svg.insertBefore(svg.ownerDocument.createElementNS(SVG_NS, 'style'), svg.firstChild);
               sheet.appendChild(svg.ownerDocument.createTextNode(letterCss));
             }
+            // Innermost first: a picture holds the pictures of the boxes inside it.
+            const planes = [...svg.querySelectorAll<HTMLElement>(`[${PLANE}]`)].reverse();
+            for (const el of planes) planeAsPicture(el, svg.querySelector('style')?.textContent ?? '');
             adoptDefinitions(svg);
           },
         }),
@@ -978,6 +1166,14 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
         }
         for (const [el, p] of w.pins) {
           el.setAttribute(PIN, `${pinValue(p.marginTop)},${pinValue(p.marginBottom)}`);
+          marked.push(el);
+        }
+        for (const [el, sides] of w.autos) {
+          el.setAttribute(AUTO, sides);
+          marked.push(el);
+        }
+        for (const [el, part] of w.planes) {
+          el.setAttribute(PLANE, part);
           marked.push(el);
         }
         letters.forEach((letter, index) => {
@@ -1085,7 +1281,9 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
   } catch {
     return null;
   } finally {
+    endHitTests?.();
     unmark();
+    if (deadline !== null) clearTimeout(deadline);
     if (onAbort) signal.removeEventListener('abort', onAbort);
   }
 }

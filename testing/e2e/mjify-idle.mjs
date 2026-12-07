@@ -40,7 +40,11 @@
 // images     an <img> from another origin inside the square is drawn from /api/image-proxy (one request, sized for
 //            its box), not left blank
 // under      a sticky layer behind sections the page paints over it is drawn under them: a point inside a band over
-//            the layer and a point in the layer's window match the page within 12 / 255 per channel
+//            the layer and a point in the layer's window match the page within 12 / 255 per channel; again with the
+//            page taking no pointer events (as under an open dialog)
+// carried    an auto margin on a flex item and on a block, an inline SVG texture drawn through its own filter, and
+//            a plane tilted past the viewer's eye and filled from a page pattern show the page's colours in the
+//            held first frame, with a backdrop video (muted, looping, no controls) playing on the page
 // fonts      the held first frame on /roadmap scrolled 1500 px differs from the page by <= 2.0 / 255 (each capture
 //            image is drawn again once its embedded fonts apply)
 // unfocused  with document.hasFocus() false the takeover still appears; a blur event leaves it up; a focus event on
@@ -853,21 +857,23 @@ try {
   }
 
   // ── A sticky layer under the page's content is drawn under it ──────────────────────────────────────────────
-  {
+  // Again with the page taking no pointer events, as it does under an open dialog: a hit test lists none of it.
+  for (const inert of [false, true]) {
     const { context, page } = await newPage(browser);
     await context.addInitScript(holdFirstFrame);
     await page.goto(BASE + ROUTE, { waitUntil: 'load' });
     await hydrated(page);
-    await page.evaluate(() => {
+    await page.evaluate((inert) => {
       const box = document.createElement('div');
       box.id = '__idle_under_fixture';
       box.style.position = 'relative';
+      if (inert) box.style.pointerEvents = 'none';
       box.innerHTML = `
         <div style="position:sticky;top:0;z-index:0;height:300px;margin-bottom:-300px;background:rgb(200,0,200)"></div>
         <div style="position:relative;z-index:1;height:120px"></div>
         <div style="position:relative;z-index:1;height:900px;background:rgb(0,150,60)"></div>`;
       (document.querySelector('main') ?? document.body).prepend(box);
-    });
+    }, inert);
     // The fixture's top edge sits 2 px above the window, so the stage is stuck there and the band covers its lower part.
     await page.evaluate(() => {
       const top = document.getElementById('__idle_under_fixture').getBoundingClientRect().top;
@@ -887,7 +893,7 @@ try {
     await sleep(200);
     const inCapture = { band: await pixelAt(bandY), window: await pixelAt(windowY) };
     log(
-      `under      band: page rgb(${onPage.band}), capture rgb(${inCapture.band}); window: page rgb(${onPage.window}), capture rgb(${inCapture.window})`,
+      `under      ${inert ? 'no pointer events, ' : ''}band: page rgb(${onPage.band}), capture rgb(${inCapture.band}); window: page rgb(${onPage.window}), capture rgb(${inCapture.window})`,
     );
     assert.ok(
       onPage.band[1] > 120 && onPage.band[0] < 40,
@@ -984,6 +990,128 @@ try {
       );
     }
     await closeChecked(context, page, 'clone');
+  }
+
+  // ── What the page's layout and paint do that a copied style does not say ─────────────────────────────────────
+  {
+    const { context, page } = await newPage(browser);
+    await context.addInitScript(holdFirstFrame);
+    await page.goto(BASE + ROUTE, { waitUntil: 'load' });
+    await hydrated(page);
+    await page.evaluate(async () => {
+      // The texture is an inline SVG image whose rect is drawn through a filter of that image: yellow with the
+      // filter, nothing without it. The plane is hung from its top edge and tilted over the reader's head, so its
+      // lower rows pass behind the eye (0.866 * 1200 px toward a viewer 400 px away); it is filled from a pattern
+      // defined in the page. The film is a muted, looping video without controls, playing.
+      const texture = encodeURIComponent(
+        `<svg xmlns='http://www.w3.org/2000/svg' width='60' height='60'><filter id='f'><feFlood flood-color='rgb(250,200,0)'/></filter><rect width='60' height='60' filter='url(#f)'/></svg>`,
+      );
+      const box = document.createElement('div');
+      box.id = '__idle_carry_fixture';
+      box.innerHTML = `
+        <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+          <pattern id="__idle_tile" width="40" height="40" patternUnits="userSpaceOnUse">
+            <rect width="40" height="40" fill="rgb(200,0,200)"/></pattern></defs></svg>
+        <div style="display:flex"><div id="__idle_flex_auto"
+          style="width:200px;height:40px;margin-inline:auto;background:rgb(0,150,60)"></div></div>
+        <div id="__idle_block_auto" style="width:200px;height:40px;margin:0 auto;background:rgb(0,160,255)"></div>
+        <div id="__idle_texture" style="height:60px;background:url(&quot;data:image/svg+xml,${texture}&quot;)"></div>
+        <div id="__idle_vault" style="position:relative;height:200px;overflow:hidden;perspective:400px;perspective-origin:50% 0">
+          <div style="position:absolute;inset:0 0 auto;height:1200px;transform-origin:50% 0;transform:rotateX(60deg)">
+            <svg width="100%" height="100%" style="display:block"><rect width="100%" height="100%" fill="url(#__idle_tile)"/></svg>
+          </div></div>`;
+      (document.querySelector('main') ?? document.body).prepend(box);
+      const film = document.createElement('video');
+      film.muted = true;
+      film.loop = true;
+      film.style.cssText = 'position:absolute;width:2px;height:2px;opacity:0';
+      // The film is recorded here from a canvas, so the test needs no video file and no codec beyond WebM. It is a
+      // file and not the stream itself: the capture's library reloads a video to redraw it, and a stream cannot be.
+      const source = document.createElement('canvas');
+      source.width = source.height = 16;
+      const pen = source.getContext('2d');
+      const recorder = new MediaRecorder(source.captureStream(30), { mimeType: 'video/webm' });
+      const chunks = [];
+      recorder.ondataavailable = (e) => chunks.push(e.data);
+      const recorded = new Promise((resolve) => (recorder.onstop = resolve));
+      recorder.start();
+      const started = performance.now();
+      await new Promise((resolve) => {
+        const draw = () => {
+          const t = performance.now() - started;
+          pen.fillStyle = `rgb(${Math.round(t / 4) % 255},0,0)`;
+          pen.fillRect(0, 0, 16, 16);
+          if (t < 600) requestAnimationFrame(draw);
+          else resolve();
+        };
+        draw();
+      });
+      recorder.stop();
+      await recorded;
+      film.src = URL.createObjectURL(new Blob(chunks, { type: 'video/webm' }));
+      box.append(film);
+      await film.play();
+      window.__film = film;
+    });
+    await page.evaluate(() => {
+      const top = document.getElementById('__idle_carry_fixture').getBoundingClientRect().top;
+      window.scrollTo(0, window.scrollY + top - 100);
+    });
+    await page.waitForFunction(() => window.__held, null, { timeout: APPEAR_BY_MS + 5000, polling: 50 });
+    assert.equal(
+      await page.evaluate(() => !window.__film.paused && !window.__film.ended),
+      true,
+      "the fixture's film is not playing, so it did not test the backdrop rule",
+    );
+    const sq = await squareOf(page);
+    const points = await page.evaluate(() => {
+      const mid = (id) => {
+        const r = document.getElementById(id).getBoundingClientRect();
+        return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
+      };
+      return {
+        flexAuto: mid('__idle_flex_auto'),
+        blockAuto: mid('__idle_block_auto'),
+        texture: mid('__idle_texture'),
+        plane: mid('__idle_vault'),
+      };
+    });
+    const pixelAt = async ({ x, y }) => {
+      const shot = await page.screenshot({ clip: { x, y, width: 1, height: 1 } });
+      return [...(await sharp(shot).removeAlpha().raw().toBuffer())];
+    };
+    const want = { flexAuto: [0, 150, 60], blockAuto: [0, 160, 255], texture: [250, 200, 0], plane: [200, 0, 200] };
+    const onPage = {};
+    for (const key of Object.keys(want)) {
+      const point = points[key];
+      assert.ok(
+        point.x > sq.x && point.x < sq.x + sq.width && point.y > sq.y && point.y < sq.y + sq.height,
+        `the fixture's ${key} point (${point.x}, ${point.y}) is outside the square`,
+      );
+      onPage[key] = await pixelAt(point);
+    }
+    await showHeld(page);
+    await sleep(200);
+    const inCapture = {};
+    for (const key of Object.keys(want)) inCapture[key] = await pixelAt(points[key]);
+    const marks = await page.evaluate(
+      () => document.querySelectorAll('[data-mjify-auto], [data-mjify-plane], [data-mjify-pin], [data-mjify-cap]').length,
+    );
+    log(
+      `carried    ${Object.keys(want)
+        .map((key) => `${key}: page rgb(${onPage[key]}), capture rgb(${inCapture[key]})`)
+        .join('; ')}; marks left on the page ${marks}`,
+    );
+    for (const key of Object.keys(want)) {
+      const off = (rgb) => Math.max(...rgb.map((c, i) => Math.abs(c - want[key][i])));
+      assert.ok(off(onPage[key]) <= 12, `the page does not show the fixture's ${key} (rgb ${onPage[key]})`);
+      assert.ok(
+        off(inCapture[key]) <= 12,
+        `the capture's ${key} point is rgb(${inCapture[key]}), the page's rgb(${onPage[key]})`,
+      );
+    }
+    assert.equal(marks, 0, 'the capture left data-mjify attributes on the page');
+    await closeChecked(context, page, 'carried');
   }
 
   // ── A capture is drawn again once its embedded fonts apply ──────────────────────────────────────────────────

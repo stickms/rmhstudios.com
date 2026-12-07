@@ -4,7 +4,7 @@ import Map, { Marker, Source, Layer, type MapRef } from 'react-map-gl/maplibre';
 import type { StyleSpecification } from 'maplibre-gl';
 import { MapPin, Navigation, Car } from 'lucide-react';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { ensureMaplibreWorker } from '@/lib/maplibre';
+import { ensureMaplibreWorker, registerMapRedraw } from '@/lib/maplibre';
 import type { LatLng, RidePlace } from '@/lib/rideshare/geo';
 import { api } from '@/lib/contract/client';
 import { rideDirectionsApi } from '@/lib/rideshare/rideshare.contract';
@@ -166,6 +166,7 @@ export function RideMap({ pickup, dropoff, driverLocation, className }: RideMapP
         >
           <Map
             ref={mapRef}
+            onLoad={(e) => registerMapRedraw(e.target)}
             mapStyle={OSM_STYLE}
             initialViewState={{
               longitude: (pickup!.lng + dropoff!.lng) / 2,

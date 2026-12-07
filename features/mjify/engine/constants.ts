@@ -108,8 +108,8 @@ export const IDLE_MIN_VIEWPORT = 320;
 export const IDLE_MAX_FAILURES = 2;
 export const IDLE_PREF_KEY = 'rmh-idle-mjify';
 /**
- * Pages outside the site shell that are documents at rest: the games and apps catalog, the venture sites, and a few
- * standalone pages. Prefix match on the pathname.
+ * Pages outside the site shell that are documents at rest: the games and apps catalog, every site the Ventures and
+ * Services hubs link to, and a few standalone pages. Prefix match on the pathname.
  */
 export const IDLE_STILL_SECTIONS = [
   '/games',
@@ -118,11 +118,16 @@ export const IDLE_STILL_SECTIONS = [
   '/rmh-datacenter',
   '/rmh-research',
   '/rmh-pmc',
+  '/adaptive-intelligence',
+  '/deeplink',
+  '/elections',
+  '/rmh-fashion',
+  '/rebar-rutabaga',
+  '/rmhladder',
   '/med',
   '/design',
   '/black-lives-matter',
   '/rmhcode',
-  '/services/rebar-rutabaga',
 ] as const;
 /**
  * Pages that never take part: MJify itself, and pages that are a game, a live tool or a sign-in step even though a
@@ -135,6 +140,7 @@ export const IDLE_SUPPRESSED_PATHS = [
   '/lights-out/new',
   '/rmh-cars/drive',
   '/rmh-cars/ride',
+  '/rmh-fashion/studio',
   '/med/ask',
   '/med/live',
   '/med/practice',
@@ -145,6 +151,11 @@ export const CAPTURE_MAX_NODES = 1500;
 export const CAPTURE_YIELD_EVERY = 20;
 /** modern-screenshot's wait for unloaded <img>/<video> in the live page. */
 export const CAPTURE_MEDIA_TIMEOUT_MS = 1500;
+/**
+ * A capture that has not finished by now gives up. The library waits without a limit for a `<video>` it reloads to
+ * seek, and a video with nothing to reload (a stream) never does.
+ */
+export const CAPTURE_DEADLINE_MS = 15_000;
 /**
  * A browser applies a font embedded in an SVG image a task after the image first needs it, so the first draw of a
  * capture is in the fallback font. Each capture is drawn again this long after its first draw.

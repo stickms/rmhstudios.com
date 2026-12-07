@@ -19,10 +19,12 @@ import {
   marginPins,
   nestedSelector,
   paintOrder,
+  partInFront,
   probeText,
   probeWeight,
   projects,
   reachesBehindViewer,
+  shieldInnerReferences,
   stickyBudget,
   unicodeRanges,
   withFailedFontFaces,
@@ -202,8 +204,11 @@ describe('baseOverLayer', () => {
     expect(run([...Array(8).fill(['base-text', 'html']), baseFirst])).toBe(true);
   });
 
-  it('counts a sample that lists the layer and no base element as over', () => {
-    expect(run([['layer', 'html'], ['layer'], baseFirst])).toBe(false);
+  it('does not count a sample that lists the layer and nothing of the base', () => {
+    // Rows that scroll over a sticky stage cover a third of it; the rest of the stage shows no row.
+    expect(run([...Array(6).fill(['layer', 'html']), ...Array(3).fill(baseFirst)])).toBe(true);
+    expect(run([['layer', 'html'], ['layer'], layerFirst])).toBe(false);
+    expect(run([['layer', 'html'], ['layer']])).toBe(false);
   });
 
   it('keeps the layer in place on a tie or with no samples', () => {
@@ -494,6 +499,46 @@ describe('reachesBehindViewer', () => {
   });
 });
 
+describe('partInFront', () => {
+  const flat = { m13: 0, m23: 0, m33: 1, m43: 0, m14: 0, m24: 0, m34: 0, m44: 1 };
+  // rotateX of about 58 degrees: a point `y` below the origin comes 0.848 * y toward the viewer.
+  const tilted = { ...flat, m23: 0.848048, m33: 0.529919 };
+  const size = { width: 1905, height: 1382 };
+  const top = { x: 952.5, y: 0, z: 0 };
+
+  it('keeps the rows of a ceiling hung from its top edge that stay in front of the eye', () =>
+    // 0.98 of the way to the eye: 0.98 * 900 / 0.848048 = 1040.04.
+    expect(partInFront(tilted, top, size, 900)).toEqual({ x: 0, y: 0, width: 1905, height: 1040 }));
+  it('keeps the far rows of a plane hinged at its bottom edge', () =>
+    expect(partInFront({ ...tilted, m23: -0.848048 }, { x: 952.5, y: 1382, z: 0 }, size, 900)).toEqual({
+      x: 0,
+      y: 342,
+      width: 1905,
+      height: 1040,
+    }));
+  it('keeps the columns of a wall turned about its left edge', () =>
+    expect(partInFront({ ...flat, m13: 0.848048, m33: 0.529919 }, { x: 0, y: 691, z: 0 }, size, 900)).toEqual({
+      x: 0,
+      y: 0,
+      width: 1040,
+      height: 1382,
+    }));
+  it('reads a perspective the transform carries itself', () =>
+    // m24 of -1/500 brings w to the margin at y = 490.
+    expect(partInFront({ ...flat, m24: -1 / 500 }, { x: 50, y: 0, z: 0 }, { width: 100, height: 600 }, null)).toEqual({
+      x: 0,
+      y: 0,
+      width: 100,
+      height: 490,
+    }));
+  it('is null where the box crosses the plane of the eye at a slant', () =>
+    expect(partInFront({ ...tilted, m13: 0.3 }, top, size, 900)).toBeNull());
+  it('is null for a box that is behind the eye all over', () =>
+    expect(partInFront({ ...flat, m43: 2000 }, top, size, 900)).toBeNull());
+  it('is null where less than a pixel is left in front', () =>
+    expect(partInFront({ ...tilted, m43: 899 }, top, size, 900)).toBeNull());
+});
+
 describe('unicodeRanges', () => {
   it('reads single points, intervals and wildcards', () =>
     expect(unicodeRanges('U+0131, U+0152-0153, u+4??')).toEqual([
@@ -580,4 +625,36 @@ describe('keepsScale', () => {
   it('does not keep the scale under scale', () => expect(keepsScale({ ...plain, scale: '0.5' })).toBe(false));
   it('does not keep the scale under rotate', () => expect(keepsScale({ ...plain, rotate: '10deg' })).toBe(false));
   it('does not keep the scale under zoom', () => expect(keepsScale({ ...plain, zoom: '1.5' })).toBe(false));
+});
+
+describe('shieldInnerReferences', () => {
+  const svg = (ref: string) =>
+    `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Crect filter='${ref}'/%3E%3C/svg%3E")`;
+
+  it('encodes the brackets of a reference inside an inline SVG image', () => {
+    expect(shieldInnerReferences(svg('url(%23grain)'))).toBe(svg('url%28%23grain%29'));
+  });
+
+  it('keeps the quotes of a quoted reference', () => {
+    const value = `url('data:image/svg+xml,%3Crect fill="url("%23g")"/%3E')`;
+    expect(shieldInnerReferences(value)).toBe(`url('data:image/svg+xml,%3Crect fill="url%28"%23g"%29"/%3E')`);
+  });
+
+  it('shields every reference and leaves the other layers alone', () => {
+    const value = `${svg('url(%23a)')}, linear-gradient(red, blue), ${svg('url(%23b)')}`;
+    expect(shieldInnerReferences(value)).toBe(
+      `${svg('url%28%23a%29')}, linear-gradient(red, blue), ${svg('url%28%23b%29')}`,
+    );
+  });
+
+  it('decodes back to the reference the image was written with', () => {
+    const inner = shieldInnerReferences(svg('url(%23grain)')).slice('url("data:image/svg+xml,'.length, -2);
+    expect(decodeURIComponent(inner)).toContain("filter='url(#grain)'");
+  });
+
+  it('leaves a value with no inline SVG image as it is', () => {
+    for (const value of ['none', 'url("/a.png")', 'url(https://x.test/a.svg)', 'url("data:image/png;base64,AAAA")']) {
+      expect(shieldInnerReferences(value)).toBe(value);
+    }
+  });
 });

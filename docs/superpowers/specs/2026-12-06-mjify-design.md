@@ -313,19 +313,22 @@ any input, any time after t=8 s -> RETURN: cells ease back (k = 0.22 per step, a
   tear the overlay down at once (no animation) and re-arm. `blur` does not: the window regaining focus is input (FR-I1),
   so refocusing returns the page with the usual return animation.
 - FR-I7. The route rule (`idle/routes.ts`). Every page in the site shell (`_site`) takes part. A page outside the
-  shell takes part only when its path is in `IDLE_STILL_SECTIONS` (the games and apps catalog, the venture sites and a
-  few standalone pages), so a new game is out by default. The paths in `IDLE_SUPPRESSED_PATHS` (`/mjify`, and the games,
-  live tools and sign-in steps inside the shell or a still section) never take part. Matching is by whole path
-  segment and ignores letter case, as the router does (`/Canvas` is the canvas page). The site's static documents (`staticDocument: true`: `/terms`, `/privacy`, `/cookies`, `/copyright`,
+  shell takes part only when its path is in `IDLE_STILL_SECTIONS` (the games and apps catalog, every site the Ventures
+  and Services hubs link to, and a few standalone pages), so a new game is out by default. The paths in
+  `IDLE_SUPPRESSED_PATHS` (`/mjify`, and the games, live tools and sign-in steps inside the shell or a still section)
+  never take part. Matching is by whole path segment and ignores letter case, as the router does (`/Canvas` is the
+  canvas page). The site's static documents (`staticDocument: true`: `/terms`, `/privacy`, `/cookies`, `/copyright`,
   `/quotes`, `/ventures`, `/services`, `/developer/ai-practices`) ship no script and the islands render no router, so
   the takeover cannot mount on them. The mount lives in the chunk every hydrated route loads, so on a page that does
   not take part it adds no listener and starts no timer.
 - FR-I8. Preconditions, all required at t=8 s, otherwise re-arm for another full idle period: page visible (a window
-  without focus still takes part; a hidden document cannot draw); no fullscreen element; no `<video>`/`<audio>` playing,
-  no speech synthesis speaking, no media session playing; no typing in progress (a focused select; or a focused text
-  field or editable element that holds text or sits on a coarse-pointer device, where the on-screen keyboard is probably
-  open. An empty focused field on a fine-pointer device does not count: `/explore` focuses its search box on arrival);
-  viewport at least 320 px on its short side; not `motionStill()`; not `prefers-reduced-motion: reduce` (read from
+  without focus still takes part; a hidden document cannot draw); no fullscreen element; no `<video>`/`<audio>` playing
+  (a muted, looping video without controls is a backdrop, not something being watched, and does not count: RMH PMC's
+  heroes play one all the time), no speech synthesis speaking, no media session playing; no typing in progress (a
+  focused select; or a focused text field or editable element that holds text or sits on a coarse-pointer device,
+  where the on-screen keyboard is probably open. An empty focused field on a fine-pointer device does not count:
+  `/explore` focuses its search box on arrival); viewport at least 320 px on its short side; not `motionStill()`; not
+  `prefers-reduced-motion: reduce` (read from
   `matchMedia`; the site's `useReducedMotion` hook is a stub); not `isLowEndCapability()`; not `prefersLessData()` (the
   site's Data Saver); on iOS WebKit (`html.ios-webkit`), portrait only, because a fixed layer that touches the top or
   bottom edge tints Safari's bars (`lib/__tests__/ios-edge-contract.test.ts`); the switch (FR-I9) allows it; fewer than
@@ -364,17 +367,22 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
    layers, fixed and sticky together (same order). `z-index` cannot order a layer against base content of another
    stacking context (Explore's sticky stage sits at `z-index: 0` behind sections at `z-index: 1`), so the browser's hit
    test decides, as in step 3: `document.elementsFromPoint` at the centers of a 3 x 3 grid over the part of the layer
-   inside the square (`hitGrid`). A sample votes only when it lists an element of the layer: "under" when an element of
-   the base (one inside no layer, and not an ancestor of this layer) comes before the layer's first element, otherwise
-   "over". The layer is drawn before the base when the under votes outnumber the over votes (`baseOverLayer`); a tie, no
-   votes, or a layer the hit test never lists (it takes no pointer events) keeps its place after the base.
+   inside the square (`hitGrid`). A sample votes only when it lists an element of the layer and an element of the base
+   (one inside no layer, and not an ancestor of this layer): "under" when the base element comes first, otherwise
+   "over". A sample with nothing of the base says nothing about the order (the stage showing through a gap between two
+   sections). The layer is drawn before the base when the under votes outnumber the over votes (`baseOverLayer`); a tie
+   or no votes keeps its place after the base. A hit test skips every box that takes no pointer events, and an open
+   dialog makes the whole page under it one (`pointer-events: none`), as a decorative layer usually is. So for the hit
+   tests of this step and the next the capture adopts a style sheet that sets `pointer-events: auto` on every box and
+   generated box (`hitEveryBox`) and drops it before the walk; nothing is dispatched meanwhile, since the capture does
+   not yield between adopting it and dropping it.
 3. **Cover**: the last layer in that order that is not a canvas, contains the whole square, has `opacity` 1 and a
    `background-color` with alpha 1 hides everything before it. Those groups are dropped (the base too when the cover
    comes after it; its plates and sticky layers go with it). This is what makes the world affordable: the flat page
    under it is never cloned. `z-index` only orders layers of one stacking context, so the browser settles the rest: a
    layer that sorts after the cover is dropped too when `document.elementsFromPoint`, at the center of the part of that
    layer inside the square, lists an element of the cover before any element of the layer (the site header under the
-   open world). A layer the hit test does not list at all (it takes no pointer events) keeps its place.
+   open world). A layer the hit test does not list at all keeps its place.
 4. **Budget walk**, recursive from the root of each kept group that is not a canvas: `display: none` is left out; in the
    base, a fixed layer is left out and a sticky layer is kept but hidden and not descended into; a plate is left out; an
    element with area that lies wholly outside the square is **pruned** (cloned itself, at its laid-out size; its
@@ -401,16 +409,31 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
      without height never becomes the edge (margins collapse through it). Nothing is pinned inside a box that scales,
      rotates or zooms its content (`keepsScale`), where a gap on screen is not a gap in CSS pixels, and a container with
      a generated `::before` box in its flow loses its top edge. On the pages measured this pins two elements per page.
+   - **Auto margins**. The library copies the computed style, which holds a margin in pixels, and the browser gives
+     `0px` for an `auto` margin on a flex or grid item and, at times, on a plain block (RMH Cars' centred column sat at
+     the left edge of the clone, 35 to 350 px off). The typed style (`computedStyleMap`) still says `auto`, so the walk
+     records the sides of every walked box whose margin is `auto` and the clone gets `margin-<side>: auto` back, with
+     its logical margins removed (written out and read back they come after the physical ones and would win).
 
    A box with a 3D transform, and everything inside a box with one or with `perspective` (`projects`), is never pruned:
    the rectangle the browser reports for it can lie outside the window while it is drawn in it (RMH Capital's coffered
-   ceiling, tilted under `perspective`, reported a box 92 px above the window it filled). One such box gives up: a
+   ceiling, tilted under `perspective`, reported a box 92 px above the window it filled). One such box needs more: a
    visible box with a 3D transform that reaches the plane of the viewer's eye or passes behind it under the
    `perspective` it is drawn with: its parent's, or one that reaches it through parents with
    `transform-style: preserve-3d` (`reachesBehindViewer`, from the depth terms of the box's own transform at its four
-   corners; the root of a group is checked too). The browser draws the part in front of the viewer; inside an SVG
-   image it may draw the box or leave it out, depending on where the transform puts it, so the capture cannot promise
-   the picture.
+   corners). The browser draws the part in front of the viewer. Inside an SVG image what such a box holds is drawn or
+   left out depending on the content and on where the transform puts it (measured on RMH Capital: a pattern-filled
+   inline `<svg>` never, an image on one page and not on another, and a clip does not help), and the only thing that
+   is always drawn is content whose own geometry stays in front. So the box is drawn as a **picture of itself**
+   (`planeAsPicture`): the walk records the part in front (`partInFront`: the rows or columns where the depth is at
+   least 0.02 of the way from the eye, for a plane that crosses the eye's plane along a straight edge, as a floor, a
+   ceiling or a wall does), and in the built SVG the clone's content is replaced by one `<img>` of exactly that part.
+   The image is a nested SVG whose `foreignObject` holds a copy of the clone laid flat (no transform, no effects, at
+   the origin) with its `viewBox` set to the part; it carries the capture's style sheet when its content has text or
+   generated boxes, and the SVG definitions it refers to. The clone itself keeps its place, transform and effects and
+   draws nothing of its own. Boxes inside one another are done innermost first. The capture still gives up where it
+   cannot do this: the box keeps its children in 3D (`transform-style: preserve-3d`), it crosses the eye's plane at a
+   slant, nothing is left in front, or it is the root of a group.
 5. **Under-sets**. Whatever sits behind a plate or a layer drawn before the base in the same group must not be painted
    over it by the group's DOM image. For the base: `body` and every ancestor of a layer drawn before the base or of a
    base plate. For a layer: the
@@ -420,12 +443,16 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
    `data-mjify-cap="under"` or `"hide"` on the live page while their group is cloned (removed in a `finally`);
    `onCloneEachNode` reads it off the clone, removes it there, and sets `background: transparent !important` or
    `opacity: 0 !important`. A root gets the same through the `style` option. Margin pins travel the same way, as
-   `data-mjify-pin="<margin-top>,<margin-bottom>"` (either may be empty).
+   `data-mjify-pin="<margin-top>,<margin-bottom>"` (either may be empty), and so do auto margins
+   (`data-mjify-auto="<sides>"`) and the boxes drawn as pictures (`data-mjify-plane="<part and size>"`, read once the
+   SVG is built).
 7. **Canvases**. `redrawCanvasNow(canvas)` (`lib/render/canvas-redraw.ts`) runs right before a canvas is read: before
    the `drawImage` of a plate or a canvas layer, and inside `filter` for an in-flow canvas (the library reads it
    synchronously after `filter` returns). A WebGL canvas without a preserved buffer registers its redraw there
-   (`registerCanvasRedraw`); the world does, and so does every venture effect (`components/venture-fx/webgl/mount.ts`
-   draws one frame with no time step). Plates are drawn with the canvas's own computed `opacity`.
+   (`registerCanvasRedraw`); the world does, and so do every venture effect (`components/venture-fx/webgl/mount.ts`
+   draws one frame with no time step), RMH PMC's effects, Deeplink's stipple brain, the RMH Cars turntable and the
+   MapLibre maps of Homes and Rideshare (`registerMapRedraw` in `lib/maplibre.ts`). Plates are drawn with the canvas's
+   own computed `opacity`.
 8. **DOM images**. The base is `domToCanvas(document.body)` at the full viewport (`clientWidth` x `clientHeight`; the
    library forces the root to the output size, so a square output would clip the page), the root styled
    `transform: translate(-scrollX, -scrollY)`, `transform-origin: 0 0`, `overflow: visible`, its own computed `margin`
@@ -456,6 +483,12 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
      its computed paint, stroke and fill rules (a stylesheet may have set them), then the ids those copies point at,
      up to `CAPTURE_MAX_DEFINITIONS` (64). Only gradients, patterns, filters, clip paths, masks and markers get that
      style: what a `<use>` draws (a symbol, a shape) is copied as written, since it takes its paint from the `<use>`.
+   - **References inside an inline SVG image**. The library rewrites every `url(...)` in a background, border image,
+     mask or list image to the fetched resource, and its pattern also matches a reference inside an inline
+     `data:image/svg+xml` image (`url(%23grain)` for a filter of that image), which it replaces with a placeholder, so
+     the image loses its filter (RMH Capital's porphyry texture came out flat). `onCloneEachNode` writes the brackets
+     of such a reference as `%28` and `%29` (`shieldInnerReferences`); the image reads the same and the library no
+     longer sees a `url(`.
 9. **Not blocking**: `onCloneEachNode` yields to the event loop every `CAPTURE_YIELD_EVERY` (20) elements and throws
    when `signal` is aborted, so a clone is a series of short tasks and input cancels it. (At 100 the home page's
    88-element base never yielded and was one 300 ms task; a clone costs 1 to 3 ms per element on the real site, more
@@ -512,7 +545,8 @@ from other origins and cross-origin `<img>` elements past the limits of step 10;
 under-set elements are lost (the site's surfaces are flat colors, and a canvas under a decorated ancestor is not a
 plate); a sticky element past the layer limit is drawn at its in-flow place; `backdrop-filter` is not reproduced;
 `::first-line`, `::marker` and `::selection` styles are not; a page that is animating is captured as it stood when
-its group was cloned; a view with a box tilted past the viewer's eye has no takeover (step 4). The 250 ms cross-fade
+its group was cloned; a view with a box tilted past the viewer's eye that the capture cannot draw as a picture has no
+takeover (step 4). The 250 ms cross-fade
 covers small misses.
 
 ### 8.3 Modules
@@ -699,20 +733,27 @@ most 12 per capture with a 1.2 s deadline; whole boxes, margin pins and embeddin
 to keep the clone aligned (rather than laying the clone out a second time to measure it). From the owner's second
 follow-up ("anywhere there's a static page", not the games themselves): outside the shell the takeover runs on the
 games and apps catalog (`/games`), the venture sites (`/rmh-capital`, `/rmh-cars`, `/rmh-datacenter`, `/rmh-research`,
-`/rmh-pmc`), RMH Med Schools' document pages (`/med`), `/design`, `/black-lives-matter`, `/rmhcode` and
-`/services/rebar-rutabaga`, and is refused on their live tools and sign-in steps (`/rmh-cars/drive`, `/rmh-cars/ride`,
-`/med/ask`, `/med/live`, `/med/practice`, `/rmhcode/auth`); inside the shell the Lights Out boards and `/canvas` are
+`/rmh-pmc`), RMH Med Schools' document pages (`/med`), `/design`, `/black-lives-matter` and `/rmhcode`, and is refused
+on their live tools and sign-in steps (`/rmh-cars/drive`, `/rmh-cars/ride`, `/med/ask`, `/med/live`, `/med/practice`,
+`/rmhcode/auth`); inside the shell the Lights Out boards and `/canvas` are
 out as a game and a live tool; a page outside the shell is out unless listed, so every game, the app shells that need
 sign-in (RMHbox, RMHType, RMHStudy, RMHTube, RMHMusic), `/strategies`, `/tf2`, `/daily`, `/sohumtracker`, `/login`,
-`/reset-password`, `/embed` and the pages that draw a canvas continuously (`/adaptive-intelligence`, `/elections`,
-`/sohumbum`) stay out; RMH PMC's film-led pages take part only while their video is not playing (FR-I8); whether the
+`/reset-password`, `/embed` and `/sohumbum` stay out; whether the
 page paints over a layer is settled by the browser's hit test (3 x 3 samples, majority) rather than by `z-index`; each
 capture image is drawn twice, 20 ms apart, so that its embedded fonts have applied; a font face the page did not
 apply is kept in the capture as a face that cannot load, so text falls back as it does on the page; drop capitals and
-shared SVG gradients are copied into the capture rather than left as known limits; a view whose tilted box passes
-behind the viewer's eye gets no takeover, rather than a takeover that starts from a picture without that box (RMH
-Capital's ceiling: its home hero on a window taller than about 980 px, and its other heroes while they are in view at
-desktop widths).
+shared SVG gradients are copied into the capture rather than left as known limits. From the owner's third follow-up
+of 2026-12-07 (no takeover on the venture and service pages; the capture far off on RMH Cars and Homes): every site
+the Ventures and Services hubs link to takes part (`/adaptive-intelligence`, `/deeplink`, `/elections`,
+`/rmh-fashion`, `/rebar-rutabaga` and `/rmhladder` joined the list, with `/rmh-fashion/studio` refused as a live
+tool), including the ones that draw a canvas continuously, whose canvases register a redraw; a backdrop video (muted,
+looping, no controls) no longer holds the takeover back, so RMH PMC takes part while its film plays; a tilted box that
+passes behind the viewer's eye is drawn as a picture of its part in front, rather than refusing the view (RMH
+Capital's ceiling is in every one of its heroes, so the site had no takeover at the top of any page); auto margins
+are carried into the clone; the hit tests see through `pointer-events: none`; and the deviation of the capture from
+the page is measured on every route that takes part, at several window sizes, before a change to the capture ships.
+The two hubs themselves (`/ventures`, `/services`) are static documents and still have no takeover on a direct load
+(FR-I7).
 
 ## 15. Site rules this feature amends
 

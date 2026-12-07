@@ -9,6 +9,7 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { REGION_IDS } from '@/lib/deeplink/site';
+import { registerCanvasRedraw } from '@/lib/render/canvas-redraw';
 import { Astrolabe, roman } from '../ornament';
 import { DlLink } from '../shared';
 import { useGsapScope } from '../motion/useGsapScope';
@@ -43,6 +44,7 @@ export function BrainTour({ regions }: { regions: RegionCopy[] }) {
     if (!el || prefersReducedMotion()) return;
     let disposed = false;
     let ro: ResizeObserver | null = null;
+    let releaseRedraw: (() => void) | null = null;
     const start = async () => {
       try {
         const [{ createBrainRenderer }, res] = await Promise.all([import('./brain-gl'), fetch(STIPPLE_URL)]);
@@ -59,6 +61,8 @@ export function BrainTour({ regions }: { regions: RegionCopy[] }) {
           paint();
         };
         renderer.current = r;
+        // WebGL keeps no picture between frames, so a reader (the idle takeover's capture) asks for one.
+        releaseRedraw = registerCanvasRedraw(canvas, paint);
         el.appendChild(canvas);
         ro = new ResizeObserver(size);
         ro.observe(el);
@@ -82,6 +86,7 @@ export function BrainTour({ regions }: { regions: RegionCopy[] }) {
       disposed = true;
       io.disconnect();
       ro?.disconnect();
+      releaseRedraw?.();
       renderer.current?.dispose();
       renderer.current = null;
       el.querySelector('canvas')?.remove();

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Map, { Marker, type MapRef } from 'react-map-gl/maplibre';
 import type { StyleSpecification } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { ensureMaplibreWorker } from '@/lib/maplibre';
+import { ensureMaplibreWorker, registerMapRedraw } from '@/lib/maplibre';
 import type { Listing, SearchCenter } from '@/lib/homes/types';
 
 /**
@@ -131,7 +131,10 @@ export function ListingsMap({
       {mounted ? (
         <Map
           ref={mapRef}
-          onLoad={() => setReady(true)}
+          onLoad={(e) => {
+            registerMapRedraw(e.target);
+            setReady(true);
+          }}
           mapStyle={OSM_STYLE}
           // Open on the pins when the results are already here, so the map never starts on a continent
           // and then travels; the effect above handles every later result set.
