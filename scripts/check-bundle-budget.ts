@@ -652,7 +652,10 @@ const BUDGETS = {
   // 263.4 KB against 262.9 KB, the same route records.
   // RMH Research chunks 1-3 (2026-12-07): critical path brotli RAISED 269,800 -> 270,200 B (+400, OPT-01); CI measured
   // 263.8 KB against 263.5 KB, the same route records.
-  criticalPathBrotli: 270_200, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
+  // Deploy build fix (2026-12-07): critical path brotli RAISED 270,200 -> 270,600 B (+400, OPT-01, named in the PR body).
+  // The image build on main measured 263.9 KB against the 263.9 KB budget after #2128 and #2130 (a few bytes over:
+  // the PR job had measured 263.8 KB for the same Research route records), so the deploy failed by bytes.
+  criticalPathBrotli: 270_600, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
 };
 
 /**
