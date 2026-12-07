@@ -72,7 +72,7 @@ export function CommandPage() {
             {t('command-ops-1-v2', { defaultValue: 'Every deployed element reports to one global operations centre, manned without interruption by staff who do push-ups on the hour. The same room watches the intelligence picture, tracks every team in the field and controls the lift. The coffee is black. The chairs are optional.' })}
           </p>
           <p className="t-body">
-            {t('command-ops-2-v2', { defaultValue: 'A change in one theatre is a decision in the command, not a surprise. In Los Sueños the room never went dark. Curfew ran 20:00 to 05:00. Anyone curious about 20:01 was shown the door.' })}
+            {t('command-ops-2-v3', { defaultValue: 'A change in one theatre is a decision in the command, not a surprise. The room has never gone dark, in any time zone. Shifts change on the minute. Anyone a minute late is shown the door.' })}
           </p>
           </Rise>
         </div>
