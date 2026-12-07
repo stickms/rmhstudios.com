@@ -303,6 +303,11 @@ export const DYNAMIC_ROUTE_FIXTURES = {
     fidelity: 'full',
     why: 'The eight atlas plates are checked-in data (components/deeplink/data/regions.ts).',
   },
+  '/rmh-fashion/collections/$id': {
+    path: '/rmh-fashion/collections/galerie-des-glaces',
+    fidelity: 'full',
+    why: 'The four collections are checked-in data (lib/fashion/collection-ids.ts), so the real page renders with no database.',
+  },
   '/rmh-cars/models/$model': {
     path: '/rmh-cars/models/comfort',
     fidelity: 'full',

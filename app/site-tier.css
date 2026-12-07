@@ -155,6 +155,9 @@
 @source not "../components/deeplink";
 /* The venture microsites' effects kit: rendered only by those full-screen sites, never by a site-tier page. */
 @source not "../components/venture-fx";
+@source not "../components/rmhfashion";
+@source not "../lib/fashion";
+@source not "../lib/loft";
 @source not "../components/rmh-research";
 @source not "../lib/rmh-cars";
 @source not "../lib/datacenter";
@@ -370,6 +373,8 @@
 @source not "./routes/rmh-pmc";
 @source not "./routes/deeplink.tsx";
 @source not "./routes/deeplink";
+@source not "./routes/rmh-fashion.tsx";
+@source not "./routes/rmh-fashion";
 @source not "./routes/rmh-research.tsx";
 @source not "./routes/rmh-research";
 @source not "./routes/rmh-research_.reports.optimization.tsx";

@@ -453,6 +453,12 @@ const BUDGETS = {
   // route records (the layout, the `$page` route that serves ten pages, and the `capabilities/$id` and `atlas/$region`
   // routes) with their short head literals. Pages, figures, math and the brain tour are lazy chunks. CI measured about
   // 770,050 B on a main of 764,800 (+5,250 B); the line is main's value plus the site's +6,900 B delta, with headroom.
+  // RMH Fashion atelier (2026-12-07): entry RAISED 769,400 -> 775,400 B raw (OPT-01, named in the PR body) for the ten
+  // /rmh-fashion route records (layout, home, maison, collections and collections/$id, atelier, studio, lookbook,
+  // appointments) with their head() titles and descriptions, and the static layout import (the route plugin splits the
+  // pages; the layout is imported statically because lazyRouteComponent raced hydration). The collection route reads
+  // only the four slugs (lib/fashion/collection-ids.ts). A plain `vite build` on main + this branch measured 769,762 B
+  // (+4,962 on main's 764,800); the line is main's value plus that delta and headroom.
   entryRaw: 779_300,
   // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
   // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
@@ -507,6 +513,8 @@ const BUDGETS = {
   // (OPT-01, named in the PR body); an estimate.
   // RMH Deeplink (2026-12-06): critical path RAISED 994,300 -> 1,001,200 B raw for the same /deeplink route records as
   // the entry line (OPT-01, named in the PR body); main's value plus the site's +6,900 B delta.
+  // RMH Fashion atelier (2026-12-07): critical path RAISED 991,300 -> 997,300 B raw for the same bytes as the entry
+  // line (OPT-01, named in the PR body); a plain `vite build` measured 991,663 B (+4,963).
   criticalPathRaw: 1_001_200,
   // Inbox icon toolbars (2026-11-25): critical path brotli RAISED 247,500 -> 248,000 B (OPT-01, named in the PR body). The
   // raw lines were raised for the same bytes in the previous change (the inbox icon buttons and the ghost-button bleed
@@ -546,6 +554,8 @@ const BUDGETS = {
   // raw lines; an estimate.
   // RMH Deeplink (2026-12-06): critical path brotli RAISED 258,300 -> 260,500 B for the same /deeplink route records
   // (OPT-01, named in the PR body); main's value plus the site's +2,200 B delta.
+  // RMH Fashion atelier (2026-12-07): RAISED 257,300 -> 258,800 B (OPT-01, named in the PR body) for the same route
+  // records as the raw lines; a plain `vite build` measured 256,440 B (+940).
   criticalPathBrotli: 260_500, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
 };
 

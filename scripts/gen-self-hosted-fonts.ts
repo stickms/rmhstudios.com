@@ -145,6 +145,19 @@ const GROUPS: Group[] = [
     ],
   },
   {
+    out: 'app/fonts/rmh-fashion.css',
+    usedBy: 'app/routes/rmh-fashion.tsx (Italiana display, Great Vibes script, Newsreader text: the whole microsite; Italiana’s Latin file is preloaded)',
+    sources: [
+      { pkg: '@fontsource/italiana', css: ['400.css'], family: 'Italiana' },
+      { pkg: '@fontsource/great-vibes', css: ['400.css'], family: 'Great Vibes' },
+      {
+        pkg: '@fontsource-variable/newsreader',
+        css: ['wght.css', 'wght-italic.css'],
+        family: 'Newsreader',
+      },
+    ],
+  },
+  {
     out: 'app/fonts/rmh-capital.css',
     usedBy: 'app/routes/rmh-capital.tsx (Bodoni Moda, optical size axis: the whole microsite, its Latin file preloaded; Pinyon Script for its flourishes)',
     sources: [

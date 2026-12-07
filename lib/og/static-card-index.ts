@@ -104,7 +104,7 @@ export const STATIC_CARD_INDEX: readonly (readonly [string, string])[] = [
   ['/jams', 'jams'],
   ['/rings', 'rings'],
   ['/rmh-cars', 'cars'],
-  ['/services/fashion', 'fashion'],
+  ['/rmh-fashion', 'fashion'],
   ['/services/rebar-rutabaga', 'rebar-rutabaga'],
   ['/services', 'services'],
   ['/homes/rent-split', 'rent-split'],
