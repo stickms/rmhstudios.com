@@ -56,9 +56,9 @@
 //            image is drawn again once its embedded fonts apply)
 // dense      in a browser that lays the page out in device pixels (two to the CSS pixel, a 390 x 844 window): the
 //            held first frame on /rmh-cars and /homes differs from the page by <= 1.0 / 255; and on ROUTE
-//            scrolled, two bands show the page's colours, and so does the place where a bar stuck to the bottom
-//            of the window and a banner fixed there, both outside the square, would be drawn if they kept to the
-//            bottom of the capture's own picture
+//            scrolled, two bands and the button of a file field the page has styled show the page's colours, and
+//            so does the place where a bar stuck to the bottom of the window and a banner fixed there, both outside
+//            the square, would be drawn if they kept to the bottom of the capture's own picture
 // unfocused  with document.hasFocus() false the takeover still appears; a blur event leaves it up; a focus event on
 //            the window returns the page with the return animation (not at once) within the wake limit
 // Exits 1 on the first failure.
@@ -1293,6 +1293,8 @@ try {
         box.innerHTML = `<div id="__idle_dense_top" style="height:360px"></div>
           <div id="__idle_dense_a" style="height:40px;background:rgb(255,90,0)"></div>
           <div id="__idle_dense_b" style="height:40px;background:rgb(0,90,200)"></div>
+          <style>#__idle_dense_file::file-selector-button{width:150px;height:60px;margin:0;border:0;padding:0;background:rgb(120,0,160);color:rgb(120,0,160)}</style>
+          <input id="__idle_dense_file" type="file" style="display:block;width:300px;height:60px;padding:0;border:0;font:16px sans-serif">
           <div style="height:900px;background:rgb(0,150,60)"></div>
           <div id="__idle_dense_bar" style="position:sticky;bottom:0;height:56px;background:rgb(200,0,200)"></div>
           <div id="__idle_dense_banner" style="position:fixed;left:0;right:0;bottom:0;z-index:9999;height:56px;background:rgb(250,200,0)"></div>`;
@@ -1318,6 +1320,10 @@ try {
           windowHeight: document.documentElement.clientHeight,
           bandA: mid('__idle_dense_a'),
           bandB: mid('__idle_dense_b'),
+          // The middle of the file field's button, which the page paints in one colour.
+          fileButton: ((r) => ({ x: Math.round(r.left + 75), y: Math.round(r.top + 30) }))(
+            document.getElementById('__idle_dense_file').getBoundingClientRect(),
+          ),
           // Where the bar and the banner would be drawn if they kept to the bottom of a picture as tall as the
           // window, laid over the page from its top.
           ghost: { x: Math.round(bar.left + bar.width / 2), y: Math.round(bar.top + bar.height / 2 - window.scrollY) },
@@ -1334,7 +1340,7 @@ try {
         const shot = await page.screenshot({ clip: { x, y, width: 1, height: 1 } });
         return [...(await sharp(shot).removeAlpha().raw().toBuffer())].slice(0, 3);
       };
-      const want = { bandA: [255, 90, 0], bandB: [0, 90, 200], ghost: [0, 150, 60] };
+      const want = { bandA: [255, 90, 0], bandB: [0, 90, 200], fileButton: [120, 0, 160], ghost: [0, 150, 60] };
       const onPage = {};
       for (const key of Object.keys(want)) {
         const point = points[key];
@@ -1351,7 +1357,7 @@ try {
       const inCapture = {};
       for (const key of Object.keys(want)) inCapture[key] = await pixelAt(points[key]);
       const marks = await page.evaluate(
-        () => document.querySelectorAll('[data-mjify-cap], [data-mjify-pin], [data-mjify-render], [data-mjify-lead]').length,
+        () => document.querySelectorAll('[data-mjify-cap], [data-mjify-pin], [data-mjify-render], [data-mjify-lead], [data-mjify-part]').length,
       );
       log(
         `dense      ${Object.keys(want)

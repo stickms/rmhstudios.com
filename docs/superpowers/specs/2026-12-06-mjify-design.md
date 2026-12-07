@@ -549,6 +549,13 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
      attribute while its group is cloned and the clone keeps it. A first letter cannot be given a text fill color and
      inherits its box's, which the clone fixes to a color; where the page's follows the text color the clone's is set
      to `currentcolor`.
+   - **Parts of form fields**. The same holds for the placeholder of an empty text field and the button of a file
+     field: the clone fixes the field's text fill colour, which the placeholder inherits, so a grey italic
+     placeholder came out upright in the field's text colour, and a file field the page had flattened got the
+     browser's button back. For each such field in the window (at most `CAPTURE_MAX_CONTROL_PARTS`, 64) the capture
+     adds a rule `[data-mjify-part="<n>"]::placeholder { … }` or `…::file-selector-button { … }` with the part's
+     computed style (`controlParts`). The inner parts of a time field cannot be read this way; its text can end a
+     couple of pixels short.
    - **SVG definitions**. A gradient, pattern or filter may be defined once for a page, outside the subtree a group
      clones (RMH Capital's pinned hero is filled from a shared `<defs>`). After the SVG is built the capture reads the
      ids its elements point at (`url(#id)` in a paint attribute or a style, `href="#id"` on SVG elements), and copies
@@ -754,8 +761,8 @@ wall-clock assertions), so solver quality and timing live in a product test and 
    is drawn from the image proxy, a sticky layer under the page's content is drawn under it, and the held first frame
    on `/roadmap` scrolled 1500 px differs from the page by at most 2.0 / 255; and, in a browser started with
    `--force-device-scale-factor=2` at a 390 x 844 window, the held first frame on `/rmh-cars` and `/homes` differs
-   from the page by at most 1.0 / 255, and a bar stuck to the window's bottom and a banner fixed there are not
-   drawn in the square of a scrolled page).
+   from the page by at most 1.0 / 255, a bar stuck to the window's bottom and a banner fixed there are not drawn in
+   the square of a scrolled page, and a file field's styled button shows the page's colour).
 
 Existing gates touched: `raf-loop-allowlist` (one entry: `features/mjify/engine/sim-runner.ts`; no other file of
 the feature may contain the word outside a comment), `catalog-contract` snapshot, `feature-manifests`,

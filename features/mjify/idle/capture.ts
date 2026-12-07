@@ -8,6 +8,7 @@ import { redrawCanvasNow } from '@/lib/render/canvas-redraw';
 import {
   CAPTURE_DEADLINE_MS,
   CAPTURE_MAX_DEFINITIONS,
+  CAPTURE_MAX_CONTROL_PARTS,
   CAPTURE_MAX_FIRST_LETTERS,
   CAPTURE_MAX_LAYERS,
   CAPTURE_MAX_NODES,
@@ -125,6 +126,8 @@ const AUTO = 'data-mjify-auto';
 const PLANE = 'data-mjify-plane';
 /** On a box whose `::first-letter` the capture reproduces: its index in the capture's list. Stays on the clone. */
 const LETTER = 'data-mjify-letter';
+/** On a form field: the index of the part the page styles (see controlParts). */
+const PART = 'data-mjify-part';
 /** The line height the page lays the box out with, where the copied one would be laid out differently. */
 const LEAD = 'data-mjify-lead';
 /** On a box the browser draws from a whole pixel: how far that is from where the layout puts it. */
@@ -570,6 +573,104 @@ interface FirstLetter {
   families: string[];
   /** The box's text fill is its text colour, in the box and in its first letter. */
   fillFollowsColor: boolean;
+}
+
+/** What the page may set on a text field's placeholder and a capture reproduces. */
+const PLACEHOLDER_STYLE = [
+  'color',
+  '-webkit-text-fill-color',
+  'opacity',
+  'font-family',
+  'font-size',
+  'font-style',
+  'font-weight',
+  'font-stretch',
+  'letter-spacing',
+  'text-transform',
+  'text-shadow',
+];
+
+/** The same for the button of a file field. */
+const FILE_BUTTON_STYLE = [
+  'appearance',
+  'display',
+  'box-sizing',
+  'width',
+  'height',
+  'color',
+  '-webkit-text-fill-color',
+  'background-color',
+  'background-image',
+  'border-top-width',
+  'border-right-width',
+  'border-bottom-width',
+  'border-left-width',
+  'border-top-style',
+  'border-right-style',
+  'border-bottom-style',
+  'border-left-style',
+  'border-top-color',
+  'border-right-color',
+  'border-bottom-color',
+  'border-left-color',
+  'border-top-left-radius',
+  'border-top-right-radius',
+  'border-bottom-right-radius',
+  'border-bottom-left-radius',
+  'padding-top',
+  'padding-right',
+  'padding-bottom',
+  'padding-left',
+  'margin-top',
+  'margin-right',
+  'margin-bottom',
+  'margin-left',
+  'font-family',
+  'font-size',
+  'font-style',
+  'font-weight',
+  'font-stretch',
+  'line-height',
+  'letter-spacing',
+  'text-transform',
+  'box-shadow',
+  'opacity',
+];
+
+interface ControlPart {
+  el: Element;
+  /** `::placeholder` or `::file-selector-button`. */
+  pseudo: string;
+  /** Its declarations. */
+  css: string;
+  families: string[];
+}
+
+/**
+ * The form fields in the window that show a part the page can style and the library does not clone: the placeholder
+ * of an empty text field and the button of a file field. Without this a placeholder is set upright in the field's own
+ * text colour (the clone fixes the field's text fill, which the placeholder inherits) and a file field gets the
+ * browser's own button back.
+ */
+function controlParts(): ControlPart[] {
+  const out: ControlPart[] = [];
+  for (const el of document.body.querySelectorAll('input, textarea')) {
+    if (out.length >= CAPTURE_MAX_CONTROL_PARTS) break;
+    const file = el instanceof HTMLInputElement && el.type === 'file';
+    if (!file && !el.matches(':placeholder-shown')) continue;
+    const rect = el.getBoundingClientRect();
+    if (!hasArea(rect) || rect.bottom < 0 || rect.top > window.innerHeight) continue;
+    const pseudo = file ? '::file-selector-button' : '::placeholder';
+    const part = getComputedStyle(el, pseudo);
+    let css = '';
+    for (const prop of file ? FILE_BUTTON_STYLE : PLACEHOLDER_STYLE) {
+      const value = part.getPropertyValue(prop);
+      // An image by address could not be loaded inside the picture.
+      if (value && !value.includes('url(')) css += `${prop}:${value};`;
+    }
+    out.push({ el, pseudo, css, families: fontFamilyNames(part.fontFamily) });
+  }
+  return out;
 }
 
 /**
@@ -1331,6 +1432,7 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
       el.removeAttribute(AUTO);
       el.removeAttribute(PLANE);
       el.removeAttribute(LETTER);
+      el.removeAttribute(PART);
       el.removeAttribute(SNAP);
       el.removeAttribute(LEAD);
       el.removeAttribute(RENDER);
@@ -1461,6 +1563,7 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
     if (signal.aborted) return null;
 
     const letters = firstLetters();
+    const parts = controlParts();
     let nodes = 0;
     // The clone in progress; its hidden iframe is the one `waitForStyleSandbox` waits for.
     let cloning: Awaited<ReturnType<typeof createContext>> | null = null;
@@ -1528,6 +1631,12 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
         // A first letter inherits its fill colour and cannot be given one. The clone's is a fixed colour, so where
         // the page's follows the text colour the clone's must too, or the letter keeps its paragraph's colour.
         if (letter.fillFollowsColor) (el as HTMLElement).style.setProperty('-webkit-text-fill-color', 'currentcolor');
+      }
+      const part = parts[Number(el.getAttribute(PART) ?? -1)];
+      if (part && cloning) {
+        for (const name of part.families) {
+          if (!cloning.fontFamilies.has(name)) cloning.fontFamilies.set(name, new Set());
+        }
       }
       const autos = el.getAttribute(AUTO);
       if (autos !== null) {
@@ -1651,6 +1760,11 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
               const css = letters[Number(index)]?.css;
               if (css) letterCss += `[${LETTER}="${index}"]::first-letter{${css}}\n`;
             }
+            for (const el of svg.querySelectorAll(`[${PART}]`)) {
+              const index = el.getAttribute(PART);
+              const part = parts[Number(index)];
+              if (part?.css) letterCss += `[${PART}="${index}"]${part.pseudo}{${part.css}}\n`;
+            }
             if (letterCss) {
               const sheet =
                 style ?? svg.insertBefore(svg.ownerDocument.createElementNS(SVG_NS, 'style'), svg.firstChild);
@@ -1716,6 +1830,11 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
           if (!group.contains(letter.el)) return;
           letter.el.setAttribute(LETTER, String(index));
           marked.push(letter.el);
+        });
+        parts.forEach((part, index) => {
+          if (!group.contains(part.el)) return;
+          part.el.setAttribute(PART, String(index));
+          marked.push(part.el);
         });
         return await guard(domToCanvas(context));
       } finally {

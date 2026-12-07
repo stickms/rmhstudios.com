@@ -178,6 +178,8 @@ export const CAPTURE_MAX_REACH = 40_000;
 export const CAPTURE_MAX_DEFINITIONS = 64;
 /** The boxes whose `::first-letter` one capture reproduces. */
 export const CAPTURE_MAX_FIRST_LETTERS = 64;
+/** The form fields whose placeholder or file button one capture reproduces. */
+export const CAPTURE_MAX_CONTROL_PARTS = 64;
 /**
  * The capture is drawn at the screen's own pixel ratio, where a copy laid out at that zoom lands on the pixels the page
  * does; these two bound its cost on a very dense or very large screen, where it is drawn coarser instead.
