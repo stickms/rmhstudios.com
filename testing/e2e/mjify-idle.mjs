@@ -54,6 +54,11 @@
 //            the box placed in its corner
 // fonts      the held first frame on /roadmap scrolled 1500 px differs from the page by <= 2.0 / 255 (each capture
 //            image is drawn again once its embedded fonts apply)
+// dense      in a browser that lays the page out in device pixels (two to the CSS pixel, a 390 x 844 window): the
+//            held first frame on /rmh-cars and /homes differs from the page by <= 1.0 / 255; and on ROUTE
+//            scrolled, two bands show the page's colours, and so does the place where a bar stuck to the bottom
+//            of the window and a banner fixed there, both outside the square, would be drawn if they kept to the
+//            bottom of the capture's own picture
 // unfocused  with document.hasFocus() false the takeover still appears; a blur event leaves it up; a focus event on
 //            the window returns the page with the return animation (not at once) within the wake limit
 // Exits 1 on the first failure.
@@ -80,6 +85,9 @@ const MORPH_FIRST_FACTOR = 3;
 const ALIGNED_DIFF = 3;
 // A capture image not drawn a second time measured 4.7 on /roadmap scrolled 1500 px; with the redraw 0.5.
 const FONTS_DIFF = 2.0;
+// A copy laid out at one device pixel to the CSS pixel and magnified measured 3.1 on /rmh-cars and 1.6 on /homes;
+// laid out as the page is, 0.1 and under.
+const DENSE_DIFF = 1.0;
 // The return runs for at least the 150 ms fade; a teardown removes the canvas in the same task.
 const RETURN_AT_LEAST_MS = 150;
 
@@ -415,9 +423,10 @@ const squareOf = (page) =>
     };
   });
 
+const LAUNCH_ARGS = ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH || undefined,
-  args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+  args: LAUNCH_ARGS,
 });
 
 try {
@@ -1231,6 +1240,137 @@ try {
     assert.equal(scrolled, 1500, `/roadmap scrolls to ${scrolled} px, not 1500`);
     assert.ok(diff <= FONTS_DIFF, `the held first frame differs from the page by ${diff.toFixed(2)} / 255`);
     await closeChecked(context, page, 'fonts');
+  }
+
+  // ── A screen with two device pixels to the CSS pixel ─────────────────────────────────────────────────────────
+  {
+    // deviceScaleFactor alone magnifies a page that is still laid out at one device pixel to the CSS pixel. The
+    // browser's own flag lays the page out in device pixels, as a phone or a dense laptop screen does: a hairline
+    // is half a CSS pixel thick, and tracks and lines end between two CSS pixels.
+    const dense = await chromium.launch({
+      executablePath: process.env.CHROMIUM_PATH || undefined,
+      args: [...LAUNCH_ARGS, '--force-device-scale-factor=2'],
+    });
+    const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 };
+    try {
+      for (const route of ['/rmh-cars', '/homes']) {
+        const { context, page } = await newPage(dense, phone);
+        await context.addInitScript(holdFirstFrame);
+        await page.goto(BASE + route, { waitUntil: 'load' });
+        const hairline = await page.evaluate(() => {
+          const probe = document.createElement('div');
+          probe.style.cssText = 'position:fixed;left:-99px;top:0;width:9px;height:0;border-top:0.5px solid';
+          document.body.append(probe);
+          const height = probe.getBoundingClientRect().height;
+          probe.remove();
+          return height;
+        });
+        assert.equal(hairline, 0.5, `dense: a half-pixel border is laid out ${hairline} px thick, so the page is not laid out in device pixels`);
+        await page.waitForFunction(() => window.__held, null, { timeout: APPEAR_BY_MS + 5000, polling: 50 });
+        const sq = await squareOf(page);
+        const before = await page.screenshot({ clip: sq });
+        await showHeld(page);
+        await sleep(200);
+        const held = await page.screenshot({ clip: sq });
+        const tag = route.slice(1).replace(/\W/g, '-');
+        save(`dense-${tag}-page.png`, before);
+        save(`dense-${tag}-capture.png`, held);
+        const diff = await meanDiff(before, held);
+        log(`dense      ${route} at two device pixels to the CSS pixel: the held first frame differs from the page by ${diff.toFixed(2)} / 255 (limit ${DENSE_DIFF})`);
+        assert.ok(diff <= DENSE_DIFF, `dense: the held first frame on ${route} differs from the page by ${diff.toFixed(2)} / 255`);
+        await closeChecked(context, page, `dense ${route}`);
+      }
+
+      const { context, page } = await newPage(dense, phone);
+      await context.addInitScript(holdFirstFrame);
+      await page.goto(BASE + ROUTE, { waitUntil: 'load' });
+      await hydrated(page);
+      await page.evaluate(() => {
+        const host = document.querySelector('main') ?? document.body;
+        const box = document.createElement('div');
+        box.id = '__idle_dense_fixture';
+        box.style.cssText = 'position:relative;background:#fff';
+        box.innerHTML = `<div id="__idle_dense_top" style="height:360px"></div>
+          <div id="__idle_dense_a" style="height:40px;background:rgb(255,90,0)"></div>
+          <div id="__idle_dense_b" style="height:40px;background:rgb(0,90,200)"></div>
+          <div style="height:900px;background:rgb(0,150,60)"></div>
+          <div id="__idle_dense_bar" style="position:sticky;bottom:0;height:56px;background:rgb(200,0,200)"></div>
+          <div id="__idle_dense_banner" style="position:fixed;left:0;right:0;bottom:0;z-index:9999;height:56px;background:rgb(250,200,0)"></div>`;
+        host.prepend(box);
+        // The fixture starts at least 170 px down the page, so that scrolled 130 px past its top the page is
+        // scrolled at least 300 px: a box kept to the bottom of the capture's own picture would then be drawn that
+        // far above the window's bottom, inside the square.
+        const top = () => document.getElementById('__idle_dense_top').getBoundingClientRect().top + window.scrollY;
+        if (top() < 170) box.style.paddingTop = `${170 - top()}px`;
+        window.scrollTo(0, top() + 130);
+      });
+      await page.waitForFunction(() => window.__held, null, { timeout: APPEAR_BY_MS + 5000, polling: 50 });
+      const sq = await squareOf(page);
+      const points = await page.evaluate(() => {
+        const mid = (id) => {
+          const r = document.getElementById(id).getBoundingClientRect();
+          return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
+        };
+        const bar = document.getElementById('__idle_dense_bar').getBoundingClientRect();
+        return {
+          barTop: bar.top,
+          bannerTop: document.getElementById('__idle_dense_banner').getBoundingClientRect().top,
+          windowHeight: document.documentElement.clientHeight,
+          bandA: mid('__idle_dense_a'),
+          bandB: mid('__idle_dense_b'),
+          // Where the bar and the banner would be drawn if they kept to the bottom of a picture as tall as the
+          // window, laid over the page from its top.
+          ghost: { x: Math.round(bar.left + bar.width / 2), y: Math.round(bar.top + bar.height / 2 - window.scrollY) },
+        };
+      });
+      for (const [name, at] of [['bar', points.barTop], ['banner', points.bannerTop]]) {
+        assert.ok(
+          at >= sq.y + sq.height && Math.abs(at + 56 - points.windowHeight) < 1,
+          `dense: the fixture's ${name} is at ${at} px, not at the window's bottom below the square`,
+        );
+      }
+      // A 1 x 1 CSS pixel clip is 2 x 2 device pixels here; the first is read.
+      const pixelAt = async ({ x, y }) => {
+        const shot = await page.screenshot({ clip: { x, y, width: 1, height: 1 } });
+        return [...(await sharp(shot).removeAlpha().raw().toBuffer())].slice(0, 3);
+      };
+      const want = { bandA: [255, 90, 0], bandB: [0, 90, 200], ghost: [0, 150, 60] };
+      const onPage = {};
+      for (const key of Object.keys(want)) {
+        const point = points[key];
+        assert.ok(
+          point.x > sq.x && point.x < sq.x + sq.width && point.y > sq.y && point.y < sq.y + sq.height,
+          `dense: the fixture's ${key} point (${point.x}, ${point.y}) is outside the square`,
+        );
+        onPage[key] = await pixelAt(point);
+      }
+      save('dense-fixture-page.png', await page.screenshot({ clip: sq }));
+      await showHeld(page);
+      await sleep(200);
+      save('dense-fixture-capture.png', await page.screenshot({ clip: sq }));
+      const inCapture = {};
+      for (const key of Object.keys(want)) inCapture[key] = await pixelAt(points[key]);
+      const marks = await page.evaluate(
+        () => document.querySelectorAll('[data-mjify-cap], [data-mjify-pin], [data-mjify-render], [data-mjify-lead]').length,
+      );
+      log(
+        `dense      ${Object.keys(want)
+          .map((key) => `${key}: page rgb(${onPage[key]}), capture rgb(${inCapture[key]})`)
+          .join('; ')}; marks left on the page ${marks}`,
+      );
+      for (const key of Object.keys(want)) {
+        const off = (rgb) => Math.max(...rgb.map((c, i) => Math.abs(c - want[key][i])));
+        assert.ok(off(onPage[key]) <= 12, `dense: the page does not show the fixture's ${key} (rgb ${onPage[key]})`);
+        assert.ok(
+          off(inCapture[key]) <= 12,
+          `dense: the capture's ${key} point is rgb(${inCapture[key]}), the page's rgb(${onPage[key]})`,
+        );
+      }
+      assert.equal(marks, 0, 'dense: the capture left data-mjify attributes on the page');
+      await closeChecked(context, page, 'dense fixture');
+    } finally {
+      await dense.close();
+    }
   }
 
   // ── A window without focus: the takeover still comes, blur leaves it, focus returns the page ───────────────

@@ -1148,6 +1148,17 @@ function walkGroup(
           },
           { display: parentStyle.display, alignItems: parentStyle.alignItems },
         );
+      // A fixed box that is out of the square is placed, in the copy, against the copy's own picture, which the
+      // scroll then moves: a banner at the foot of the window would lie across the square. It takes no room.
+      if (style.position === 'fixed' && outside(rect, square)) {
+        const reaches = childReaches(el, style, square, count.reach);
+        if (reaches === null) return false;
+        if (!reaches) {
+          if (++count.n > CAPTURE_MAX_NODES) return false;
+          walk.omit.add(el);
+          continue;
+        }
+      }
       // A stuck box that is out of the square sticks, in the copy, to the edge of the copy's own picture: a bar at
       // the foot of the window would lie across the square.
       const stuckAway = style.position === 'sticky' && outside(rect, square);
