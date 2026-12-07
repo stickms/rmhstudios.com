@@ -198,8 +198,9 @@
     line-height: 1.1;
     font-size: 11px;
   }
-  .mt-jitter input[type='range'] {
-    min-block-size: 36px;
+  .mt-bench {
+    /* On a phone the bench is 319px tall; pinned, it would cover a third of the screen. */
+    position: static;
   }
 }
 

@@ -289,7 +289,7 @@
   font: 700 15px/1.2 var(--p-display);
 }
 .cr-term-k {
-  font: 500 10.5px/1.2 var(--ai-mono);
+  font: 500 12px/1.2 var(--ai-mono);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--p-mute);

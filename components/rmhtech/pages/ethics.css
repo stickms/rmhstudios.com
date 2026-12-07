@@ -347,6 +347,8 @@
 .tmc-root .ai-p-ethics .et-link {
   display: inline-block;
   padding-block: 12px;
+  min-block-size: 44px;
+  box-sizing: border-box;
   color: var(--p-accent);
   font: 500 14px/1.2 var(--ai-mono);
   letter-spacing: 0.06em;
