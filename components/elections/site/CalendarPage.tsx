@@ -5,7 +5,7 @@
  */
 import { useTranslation } from 'react-i18next';
 import { useElectionsLive } from './context';
-import { MareyChart } from './MareyChart';
+import { MareyChart, MareyGhost } from './MareyChart';
 import { PollClosings } from '../PollClosings';
 import { WatchList } from '../WatchList';
 import { CalendarPanel } from '../CalendarPanel';
@@ -58,7 +58,11 @@ export function CalendarPage() {
           <h2 id="cl-h-chart" className="cl-band">
             {t('site.calendar.closings', { defaultValue: 'The closing bell, state by state' })}
           </h2>
-          {snapshot && hasClosings ? <MareyChart snapshot={snapshot} now={now} onSelectState={openState} /> : null}
+          {snapshot && hasClosings ? (
+            <MareyChart snapshot={snapshot} now={now} onSelectState={openState} />
+          ) : snapshot ? (
+            <MareyGhost />
+          ) : null}
           <PollClosings closings={snapshot?.pollClosings ?? {}} now={now} onSelectState={openState} />
           {snapshot && hasData ? (
             <div className="cl-watch">

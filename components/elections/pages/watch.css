@@ -25,28 +25,18 @@
 .wt-page {
   padding-block-end: 56px;
 }
-.wt-ed {
-  padding: 16px clamp(12px, 2vw, 24px) 0;
-}
-.wt-ed .pg-ed {
+.wt-page .pg-ed {
   margin-block-end: 12px;
 }
-.wt-bar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px 24px;
-  flex-wrap: wrap;
-  padding: 10px clamp(12px, 2vw, 24px);
+.wt-head {
+  display: grid;
+  gap: 12px;
+  padding-block-end: 14px;
   border-block-end: 1px solid var(--pg-rule);
-  background: var(--wt-black);
 }
-.wt-slate-title {
-  margin: 0;
-  font: 400 12px/1.4 var(--pg-mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--pg-muted);
+.el-root [data-page='watch'] .wt-head h1 {
+  font: 900 var(--el-fs-display) / 0.92 var(--pg-display);
+  letter-spacing: -0.01em;
 }
 .wt-clock {
   display: flex;
@@ -76,7 +66,8 @@
   align-items: start;
 }
 .wt-wall {
-  padding: clamp(12px, 2vw, 24px);
+  padding-block: 20px;
+  padding-inline-end: clamp(12px, 2vw, 24px);
   min-inline-size: 0;
 }
 .wt {
@@ -153,9 +144,17 @@
   container-type: inline-size;
 }
 .wt-mon:not(.wt-mon--program) .wt-lower {
-  flex-wrap: nowrap;
-  font-size: clamp(12px, 5.6cqi, 16px);
-  gap: 8px;
+  /* tally and state on the first line, the source on its own line below: a name is never squeezed beside the chip */
+  flex-wrap: wrap;
+  font-size: 14px;
+  gap: 2px 8px;
+}
+.wt-mon:not(.wt-mon--program) .wt-lower__name {
+  order: 3;
+  flex: 1 1 100%;
+}
+.wt-mon:not(.wt-mon--program) .wt-live {
+  margin-inline-start: auto;
 }
 .wt-tally {
   flex: none;
@@ -188,6 +187,7 @@
   min-block-size: 0;
   padding: 1px 6px;
   border: 1.5px solid var(--pg-bg);
+  font-size: 12px;
   text-transform: uppercase;
 }
 .wt-open {
@@ -222,7 +222,7 @@
   position: absolute;
   inset-block-start: 8px;
   inset-inline-start: 10px;
-  font: 600 11px/1 var(--pg-mono);
+  font: 600 12px/1 var(--pg-mono);
   letter-spacing: 0.1em;
   color: var(--pg-muted);
 }
@@ -260,7 +260,7 @@
   background: var(--wt-black);
 }
 .wt-add label {
-  font: 600 11px/1 var(--pg-mono);
+  font: 600 12px/1 var(--pg-mono);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--pg-muted);
@@ -290,7 +290,9 @@
   cursor: pointer;
 }
 .wt-add button:disabled {
-  opacity: 0.45;
+  background: transparent;
+  border: 1px solid var(--pg-line);
+  color: var(--pg-muted);
   cursor: not-allowed;
 }
 .wt-add p {
@@ -312,7 +314,8 @@
 /* the rail: chat above, the Briefing Room lobby below */
 .wt-rail {
   border-inline-start: 1px solid var(--pg-rule);
-  padding: clamp(12px, 2vw, 24px);
+  padding-block: 20px 0;
+  padding-inline: clamp(12px, 2vw, 24px) 0;
   display: grid;
   gap: 28px;
   min-inline-size: 0;
@@ -321,9 +324,7 @@
   display: none;
 }
 .wt-rooms h2 {
-  font: 600 24px/1.1 var(--pg-display);
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
+  font: 800 28px/1.1 var(--pg-display);
 }
 .wt-rooms > p {
   margin: 6px 0 16px;
@@ -335,9 +336,7 @@
   padding-block: 12px;
 }
 .el-root [data-page='watch'] .el-drawer__title {
-  font: 600 18px/1.2 var(--pg-display) !important;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font: 700 20px/1.2 var(--pg-display) !important;
 }
 .el-root [data-page='watch'] .el-input {
   min-block-size: 44px;
@@ -367,7 +366,11 @@
   .wt-grid {
     grid-template-columns: minmax(0, 1fr);
   }
+  .wt-wall {
+    padding-inline-end: 0;
+  }
   .wt-rail {
+    padding-inline: 0;
     border-inline-start: 0;
     border-block-start: 1px solid var(--pg-rule);
     gap: 16px;

@@ -23,7 +23,7 @@
   background: var(--pg-bg);
   color: var(--pg-ink);
   font: var(--el-fs-body, 17px) / 1.5 var(--pg-body);
-  font-synthesis-weight: none;
+  font-synthesis: none;
 }
 .pg__in {
   max-inline-size: 1240px;
@@ -142,7 +142,7 @@
   border-radius: 0;
   background: transparent;
   box-shadow: none;
-  font: 400 11px/1.6 var(--pg-mono);
+  font: 400 12px/1.6 var(--pg-mono);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--pg-ink);

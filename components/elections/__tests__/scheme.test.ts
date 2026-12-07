@@ -46,4 +46,12 @@ describe('RMH Elections scheme', () => {
     const css = read('components/elections/elections.css');
     expect(css).not.toMatch(/--el-(gilt|plum|salon)/);
   });
+
+  it('keeps the retired neo-brutalist hub out of the component layer, and --el-r a colour only', () => {
+    const css = read('components/elections/elections.css');
+    expect(css).not.toMatch(/Space Grotesk/);
+    expect(css).not.toMatch(/#6d28ff/i);
+    expect(css).not.toMatch(/--el-r:\s*\d+px/);
+    expect(css).not.toMatch(/border-radius:\s*var\(--el-r\)/);
+  });
 });

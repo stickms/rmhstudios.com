@@ -375,7 +375,7 @@
   inline-size: 22px;
   block-size: 22px;
   border: 1.5px solid var(--pg-red);
-  font: 400 11px/1 var(--pg-mono);
+  font: 400 12px/1 var(--pg-mono);
   font-style: normal;
   color: var(--pg-muted);
 }
@@ -445,7 +445,7 @@
   background: var(--pg-sheet);
 }
 .lg-mq__box b {
-  font: 600 11px/1 var(--pg-mono);
+  font: 600 12px/1 var(--pg-mono);
   color: var(--pg-muted);
 }
 .lg-mq__box em {

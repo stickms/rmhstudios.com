@@ -208,9 +208,9 @@ export function LeaguePanel({ year, initialCode, races }: { year: number; initia
               </tbody>
             </table>
             <p className="lg-key">
-              {t('league.key2', {
+              {t('league.key3', {
                 defaultValue:
-                  'P calls decided · W right · L wrong · Pts one for each right call. Form: R right, W wrong, a dash still to be called; five marks stand for the member’s calls. Toss-ups and blanks never count against you.',
+                  'P calls decided · W right · L wrong · Pts one for each right call. Form: W right, L wrong, a dash still to be called; five marks stand for the member’s calls. Toss-ups and blanks never count against you.',
               })}
             </p>
             <div className="lg-acts">
@@ -290,7 +290,7 @@ export function LeaguePanel({ year, initialCode, races }: { year: number; initia
 }
 
 /**
- * Form: five letters standing for a member's calls, as a programme prints a run of results (R right, W wrong, a dash
+ * Form: five letters standing for a member's calls, as a programme prints a run of results (W right, L wrong, a dash
  * still to be called). The store keeps counts, not the order the races were called in, so the five are the counts
  * scaled down, rights first; the key under the table says so.
  */
@@ -309,7 +309,7 @@ function Form({ right, wrong, open }: { right: number; wrong: number; open: numb
     <span className="lg-form" role="img" aria-label={label} title={label}>
       {marks.map((m, i) => (
         <i key={i} data-m={m} aria-hidden>
-          {m === 'r' ? 'R' : m === 'w' ? 'W' : '–'}
+          {m === 'r' ? 'W' : m === 'w' ? 'L' : '–'}
         </i>
       ))}
     </span>
@@ -337,11 +337,11 @@ export function formMarks(right: number, wrong: number, open: number, k: number)
 }
 
 const SPECIMEN: Array<{ w: number; l: number; form: string }> = [
-  { w: 6, l: 2, form: 'RRWRR' },
-  { w: 5, l: 3, form: 'RWRRW' },
-  { w: 5, l: 2, form: 'RRRW–' },
-  { w: 4, l: 4, form: 'WRWRW' },
-  { w: 2, l: 4, form: 'WWR–W' },
+  { w: 6, l: 2, form: 'WWLWW' },
+  { w: 5, l: 3, form: 'WLWWL' },
+  { w: 5, l: 2, form: 'WWWL–' },
+  { w: 4, l: 4, form: 'LWLWL' },
+  { w: 2, l: 4, form: 'LLW–L' },
 ];
 
 /**
@@ -389,7 +389,7 @@ function Specimen() {
               <td>
                 <span className="lg-form">
                   {[...r.form].map((m, k) => (
-                    <i key={k} data-m={m === 'R' ? 'r' : m === 'W' ? 'w' : 'o'}>
+                    <i key={k} data-m={m === 'W' ? 'r' : m === 'L' ? 'w' : 'o'}>
                       {m}
                     </i>
                   ))}

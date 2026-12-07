@@ -1,9 +1,6 @@
 import { GRID_COLS, GRID_ROWS, TILE_POS } from '@/lib/elections/tilegrid';
 import type { TileGauge, Tone } from '@/lib/elections/map-model';
 
-/** Alphabetical rank of each postal code: on phones the geography gives way to a 44px alphabetical board (map.css). */
-const ALPHA = new Map(Object.keys(TILE_POS).sort().map((postal, i) => [postal, i] as const));
-
 export interface TileCell {
   tone: Tone;
   caption: string;
@@ -51,7 +48,6 @@ export function TileGrid({
             style={{
               gridRow: row + 1,
               gridColumn: col + 1,
-              ['--ord' as string]: ALPHA.get(postal),
             }}
             aria-pressed={selected === postal}
             aria-label={cell?.label ?? postal}

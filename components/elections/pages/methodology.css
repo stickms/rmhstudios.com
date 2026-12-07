@@ -1,6 +1,6 @@
 /* /elections/methodology: the chain of custody, printed in the edition. Flat newsprint (no cardboard), a sheet-white tag
  * with a 1px ink keyline and an eyelet, a 1px ink string, PT Serif reading text, Franklin 900 for the title with the
- * key word in Franklin italic (one colour), Space Mono for custody lines, the site stamp in ink.
+ * key word on the highlighter band, Space Mono for custody lines, the site stamp in ink.
  */
 [data-page='methodology'] {
   --pg-red: var(--el-ink); /* stamps, string and rules print in ink; R stays the party colour */
@@ -18,8 +18,11 @@
   font: 900 var(--el-fs-display) / 0.92 var(--pg-display);
   letter-spacing: -0.01em;
 }
+/* Libre Franklin ships upright only: the key word is set upright and takes the highlighter band, never a slanted upright */
 [data-page='methodology'] h1 em {
-  font-style: italic;
+  font-style: normal;
+  padding-inline: 0.08em;
+  background: var(--el-mark);
 }
 .mt-lede {
   margin: 0;
@@ -167,15 +170,16 @@
   font: 400 18px/1.6 var(--mt-read);
 }
 .mt-step .mt-stamp {
-  display: inline-block;
+  /* a marginal custody line, set flat: the one stamp on the site is the site stamp */
+  display: block;
   margin: 0;
-  padding: 6px 12px;
-  border: 2px solid var(--pg-ink);
+  padding: 8px 0 0;
+  border: 0;
+  border-block-start: 1px dashed var(--pg-ink);
   color: var(--pg-ink);
   font: 700 13px/1.35 var(--pg-mono);
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  transform: rotate(-4deg);
 }
 
 /* the definitions: numbered clauses on a typed form */

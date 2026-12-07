@@ -8,11 +8,13 @@
   --bo-mark: 12px;
 }
 [data-page='ballot'] .pg__in {
-  max-inline-size: 1120px;
   padding-block: 24px 80px;
 }
+/* the edition head keeps the shared 1240px measure; only the sheet itself is inset */
 .bo-sheet {
   position: relative;
+  max-inline-size: 1120px;
+  margin-inline: auto;
   background: var(--pg-sheet);
   color: var(--pg-ink);
   padding: 40px 56px 56px;

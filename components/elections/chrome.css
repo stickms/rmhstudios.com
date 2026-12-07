@@ -33,6 +33,8 @@
   --el-fs-read: 18px;
   --el-fs-data: 14px;
   --el-fs-label: 12px;
+  /* no faux bold or italic anywhere: a face the edition does not ship is not slanted or thickened by the browser */
+  font-synthesis: none;
 }
 [lang='ar'] .el-root {
   --el-sans: 'IBM Plex Sans Arabic', 'Libre Franklin', system-ui, sans-serif;
@@ -242,9 +244,6 @@
   }
 }
 @media (max-width: 400px) {
-  .el-lamp {
-    font-size: 11px;
-  }
   .el-cb__in {
     gap: 8px;
   }
@@ -357,6 +356,17 @@
 .el-foot__links a,
 .el-foot__links li {
   min-block-size: 24px;
+}
+@media (max-width: 760px) {
+  /* a phone's thumb: every footer link is a 44px target with room between */
+  .el-foot__links {
+    gap: 0 20px;
+  }
+  .el-foot__links a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+  }
 }
 .el-foot__links--meta {
   color: var(--ck-muted);

@@ -111,7 +111,7 @@
   justify-content: space-between;
   aspect-ratio: 1;
   min-inline-size: 44px;
-  padding: 5px 6px 6px;
+  padding: 5px 11px 6px 5px;
   border: 1.5px solid var(--pg-line);
   background: var(--pg-empty);
   color: var(--pg-ink);
@@ -119,7 +119,7 @@
   --mp-g: var(--pg-ink);
 }
 .el-root [data-page='map'] .el-tile__code {
-  font: 800 clamp(15px, 1.9vw, 24px) / 1 var(--pg-display);
+  font: 800 clamp(15px, 1.6vw, 20px) / 1 var(--pg-display);
   letter-spacing: -0.01em;
 }
 .el-root [data-page='map'] .el-tile .el-tile__code,
@@ -132,10 +132,9 @@
 .el-root [data-page='map'] .el-tile__cap {
   position: static;
   font: 400 11px/1.1 var(--pg-mono);
-  letter-spacing: 0;
+  letter-spacing: -0.05em;
   text-transform: none;
   font-variant-numeric: tabular-nums;
-  margin-inline-end: 9px;
   background: none;
   color: inherit;
 }
@@ -146,7 +145,7 @@
   padding: 0 3px;
   background: var(--pg-ink);
   color: var(--pg-bg);
-  font: 700 11px/1.4 var(--pg-mono);
+  font: 700 12px/1.4 var(--pg-mono);
   letter-spacing: 0.04em;
 }
 .el-root [data-page='map'] .el-tile:hover {
@@ -194,6 +193,7 @@
   --mp-g: #fff;
 }
 .el-root [data-page='map'] .el-tile--dem-lead {
+  background: color-mix(in srgb, var(--pg-d) 12%, var(--pg-empty));
   border-color: var(--pg-d);
   border-width: 2.5px;
   color: var(--pg-d);
@@ -207,6 +207,7 @@
   --mp-g: var(--pg-r);
 }
 .el-root [data-page='map'] .el-tile--dem-lean {
+  background: color-mix(in srgb, var(--pg-d) 8%, var(--pg-empty));
   border-color: var(--pg-d);
   border-style: dashed;
   color: var(--pg-d);
@@ -460,44 +461,55 @@
   .mp__legend {
     grid-template-columns: minmax(0, 1fr);
   }
-  /* A phone cannot hold 44px tiles in the map's 11 columns. The plate becomes an alphabetical board of 44px+ tiles
-     (the geography is on every other width), and the Jump control above stays as the select path. */
+  /* The board keeps its geography: 11 columns in the column, about 30px a tile and 2px gaps. Postal code and gauge
+     only; the dots and the numbers go to the folio, and the Jump control above the board is the full-size way to open
+     a state. The grid stays left to right in a right-to-left page, because geography does not mirror. */
   .mp__scroll {
     overflow: visible;
     padding: 0;
     margin: 0;
   }
   .el-root [data-page='map'] .el-grid {
-    grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
     min-inline-size: 0;
-    gap: 6px;
+    gap: 2px;
   }
   .el-root [data-page='map'] .el-tile {
-    grid-row: auto !important;
-    grid-column: auto !important;
-    order: var(--ord);
-    aspect-ratio: auto;
-    min-block-size: 56px;
     min-inline-size: 0;
-    padding: 6px 8px;
-    flex-direction: row;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 8px;
+    padding: 3px 2px;
+    border-width: 1px;
+    align-items: flex-start;
   }
   .el-root [data-page='map'] .el-tile__code {
-    font-size: 20px;
-  }
-  .el-root [data-page='map'] .el-tile__cap {
     font-size: 11px;
-    margin-inline-end: 8px;
+    letter-spacing: -0.04em;
   }
+  .el-root [data-page='map'] .el-tile__cap,
   .el-root [data-page='map'] .el-tile__flip,
   .mp-dots {
     display: none;
   }
+  .mp-gauge > i,
+  .mp-gauge > .mp-stack {
+    inset-block-end: 2px;
+    inset-inline-end: 2px;
+    inline-size: 3px;
+  }
+  .mp-gauge > .mp-stack {
+    inset-block-start: 2px;
+  }
   .el-root [data-page='map'] .el-tile[aria-pressed='true'] {
     box-shadow: 0 0 0 3px var(--pg-bg), 0 0 0 4px var(--pg-ink);
+  }
+  /* the office tabs scroll in one row rather than orphan a word */
+  .mp__tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 4px 18px;
+  }
+  .mp__tabs button {
+    flex: none;
+    white-space: nowrap;
   }
 }
 

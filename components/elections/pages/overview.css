@@ -74,7 +74,7 @@
 }
 .ov-count span {
   margin-block-start: 4px;
-  font: 11px var(--pg-mono);
+  font: 12px var(--pg-mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--pg-muted);
@@ -159,8 +159,7 @@
 .ov-sec__h h2,
 .ov-rail h2 {
   font: 800 40px/1 var(--pg-display);
-  letter-spacing: 0;
-  text-transform: uppercase;
+  letter-spacing: -0.01em;
 }
 .ov-sec__h p {
   margin: 0;
@@ -213,16 +212,15 @@
   min-inline-size: 84px;
 }
 .ov-grp > header {
+  /* one baseline for all four heads: label, the count, then the D/R pair on its own line, always in the same place */
   display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: baseline;
-  column-gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 4px;
   margin-block-end: 8px;
-  min-block-size: 78px;
-  align-content: end;
+  align-content: start;
 }
 .ov-grp h3 {
-  grid-column: 1 / -1;
+  margin-block-end: 4px;
   font: 12px/1.4 var(--pg-mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -241,8 +239,12 @@
   margin: 0;
   display: flex;
   gap: 10px;
-  font: 12px var(--pg-mono);
-  justify-self: end;
+  min-block-size: 18px;
+  font: 12px/18px var(--pg-mono);
+  justify-self: start;
+}
+.ov-grp__split[aria-hidden='true'] {
+  visibility: hidden;
 }
 .ov-grp__split [data-p='D'] {
   color: var(--pg-d);
@@ -297,6 +299,7 @@
 .ov-hl {
   padding-inline: 0.12em;
   background: var(--el-mark);
+  /* the band marks only the count that ticked in the last poll */
 }
 @keyframes ov-flip {
   from {
@@ -474,7 +477,7 @@
 .el-root .ov-sec .el-hemi__n small,
 .el-root .ov-sec .el-hemi__need small {
   margin-block-start: 4px;
-  font: 11px var(--pg-mono);
+  font: 12px var(--pg-mono);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--pg-muted);
@@ -530,7 +533,7 @@
 .ov-host figcaption {
   padding: 6px 0 0;
   background: var(--pg-bg);
-  font: 11px/1.35 var(--pg-mono);
+  font: 12px/1.35 var(--pg-mono);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--pg-muted);
@@ -642,9 +645,6 @@
   }
   .ov-grp[data-office='president'] {
     flex: 0 0 56px;
-  }
-  .ov-grp > header {
-    min-block-size: 0;
   }
   .ov-grp__n {
     font-size: 44px;

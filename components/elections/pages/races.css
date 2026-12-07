@@ -35,7 +35,7 @@
   flex-direction: column-reverse;
 }
 .rc-facts dt {
-  font: 11px var(--pg-mono);
+  font: 12px var(--pg-mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--pg-muted);
@@ -46,8 +46,51 @@
   font-variant-numeric: tabular-nums;
 }
 .rc-empty {
+  margin: 0 0 8px;
   font: 700 30px/1.2 var(--pg-display);
   max-inline-size: 24ch;
+}
+/* the empty ledger: filters shown disabled and five ruled specimen rows at reduced ink */
+.rc--ghost .rc-gutter {
+  position: static;
+}
+.rc-ghostfield {
+  display: block;
+  min-block-size: 40px;
+  border-block-end: 2px solid var(--pg-line);
+}
+.rc-ghostset {
+  display: block;
+  min-block-size: 32px;
+  padding-block: 4px;
+  font: 400 15px/1.3 var(--pg-body);
+  color: var(--pg-muted);
+}
+.rc-ghostrows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block-start: 2px solid var(--pg-ink);
+  opacity: 0.55;
+}
+.rc-ghostrows li {
+  display: grid;
+  grid-template-columns: 6ch minmax(0, 1fr) 5ch;
+  gap: 16px;
+  align-items: center;
+  padding-block: 14px;
+  border-block-end: 1px solid var(--pg-rule);
+  font: 700 14px var(--pg-mono);
+}
+.rc-ghostbar {
+  block-size: 8px;
+  background: linear-gradient(90deg, var(--pg-line) 0 50%, var(--pg-ink) 50% 51%, var(--pg-line) 51% 80%, transparent 80%);
+}
+@media (max-width: 760px) {
+  .rc.rc--ghost {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
 }
 
 /* filter gutter and the ledger */
@@ -66,7 +109,7 @@
 .rc-lab {
   display: block;
   margin: 0 0 4px;
-  font: 11px var(--pg-mono);
+  font: 12px var(--pg-mono);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--pg-muted);
@@ -206,7 +249,7 @@
 .rc-flag {
   padding: 0 4px;
   border: 1px solid currentColor;
-  font: 700 11px/1.5 var(--pg-mono);
+  font: 700 12px/1.5 var(--pg-mono);
   letter-spacing: 0.06em;
   color: var(--pg-ink);
 }

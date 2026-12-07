@@ -54,9 +54,37 @@ export function RacesPage() {
           {snapshot && hasData ? (
             <RaceExplorer races={snapshot.races} offices={offices} focusRaceId={focusId} />
           ) : snapshot ? (
-            <p className="rc-empty">
-              {t('races.notYet', { defaultValue: 'Ballots for this election aren’t published yet.' })}
-            </p>
+            <div className="rc rc--ghost">
+              <div className="rc-gutter">
+                <p className="rc-empty">
+                  {t('races.notYet', { defaultValue: 'Ballots for this election aren’t published yet.' })}
+                </p>
+                <div aria-hidden>
+                  <span className="rc-lab">{t('rows.search', { defaultValue: 'Search' })}</span>
+                  <span className="rc-ghostfield" />
+                  <span className="rc-lab">{t('rows.office', { defaultValue: 'Office' })}</span>
+                  {['Senate', 'Governor', 'House'].map((o) => (
+                    <span key={o} className="rc-ghostset">
+                      {o}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <p className="cl-ghostlab" style={{ margin: '0 0 6px' }}>
+                  {t('races.ghost', { defaultValue: 'How the returns will print' })}
+                </p>
+                <ol className="rc-ghostrows" aria-hidden>
+                  {['AZ-S', 'GA-S', 'MI-S', 'NC-G', 'PA-S'].map((k) => (
+                    <li key={k}>
+                      <b>{k}</b>
+                      <span className="rc-ghostbar" />
+                      <span>--%</span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            </div>
           ) : (
             <Skel />
           )}

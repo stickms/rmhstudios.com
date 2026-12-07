@@ -8,31 +8,7 @@
  */
 
 .el-root {
-  --el-paper: #f4f3f7;
-  --el-paper-2: #e3e3e8;
-  --el-cell: #f8f8fa;
-  --el-ink: #0b0b0c;
-  --el-dem: #6d28ff;
-  --el-dem-soft: #d9ccff;
-  --el-gop: #0b0b0c;
-  --el-gop-soft: #c6c6cd;
-  --el-oth: #8a8a93;
-  --el-yellow: #d9ccff;
-  --el-pink: #6d28ff;
-  --el-mint: #ece6ff;
-  --el-sky: #b79bff;
-  --el-grey: #b8b8c0;
-  --el-bw: 2px;
-  --el-r: 10px;
-  --el-hard: 6px 6px 0 var(--el-ink);
-  --el-hard-sm: 3px 3px 0 var(--el-ink);
-  --el-purple: #6d28ff;
-  --el-shadow: none;
-  --el-shadow-sm: none;
-  --el-display: 'Space Grotesk', 'Helvetica Neue', Arial, sans-serif;
-  --el-body: 'Space Grotesk', 'Helvetica Neue', Arial, sans-serif;
-  --el-mono: 'Space Mono', 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
-
+  /* tokens: chrome.css (the site) and the final token map below; this block draws none of its own */
   min-height: 100dvh;
   background: var(--el-paper);
   color: var(--el-ink);
@@ -781,7 +757,7 @@
 /* Frames: rounded, ruled, flat. */
 .el-box {
   border: var(--el-bw) solid var(--el-ink);
-  border-radius: var(--el-r);
+  border-radius: 0;
   background: var(--el-cell);
   box-shadow: none;
 }
@@ -913,7 +889,7 @@
   color: #fff;
 }
 .el-room__pane {
-  border-radius: var(--el-r);
+  border-radius: 0;
   overflow: hidden;
   box-shadow: none;
   background: var(--el-cell);
@@ -933,7 +909,7 @@
  * hero. Black, white, grey and purple only; parties are purple (Dem) and black (GOP).
  */
 .el-box {
-  border-radius: var(--el-r);
+  border-radius: 0;
   box-shadow: var(--el-hard);
 }
 .el-root .el-btn {
@@ -995,7 +971,7 @@
   padding: 0 2px;
 }
 .el-room__pane {
-  border-radius: var(--el-r);
+  border-radius: 0;
 }
 .el-room__pane,
 .el-room__bar .el-btn {
@@ -1612,7 +1588,7 @@ html.ios-webkit .el-room__grid {
   font-family: var(--el-body);
   font-size: 16px;
   line-height: 1.5;
-  font-synthesis-weight: none;
+  font-synthesis: none;
 }
 html:has(.el-root),
 html:has(.el-root) body {

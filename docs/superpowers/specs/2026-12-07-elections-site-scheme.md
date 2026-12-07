@@ -249,7 +249,7 @@ newswire,watch,methodology,status}.css` palette blocks removed and figures retun
 `OverviewPage.tsx`, `TallyWall.tsx`, `Chamber.tsx` (paper values), `ForecastPage.tsx` (poster block, photo recipe),
 `BriefingPortrait.tsx` (recipe), `MareyChart.tsx` (ink train), `NewswirePage.tsx`, `WatchPage.tsx`,
 `MethodologyPage.tsx` (no texture), `StatusPage.tsx`. Remove `public/elections/method/cardboard.webp` and update
-`public/elections/CREDITS.md`; re-export `briefer-*.webp` in greyscale with the recipe (rows updated). Contact sheets at
+`public/elections/CREDITS.md`; `briefer-*.webp` are NOT re-exported (their licence is unrecorded, SR4): the pages show them in greyscale by CSS until the source is found. Contact sheets at
 1280, 390, RTL, reduced motion; contrast run on every page against section 2.1.
 
 ## 5. Distinct from the other sites

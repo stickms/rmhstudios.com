@@ -87,7 +87,6 @@
 [data-page='newswire'] .nw-roll h1 {
   font: 900 clamp(44px, 7vw, 72px) / 0.95 var(--pg-display);
   letter-spacing: -0.01em;
-  text-transform: uppercase;
 }
 .nw-lede {
   margin: 0;
@@ -103,11 +102,12 @@
   margin-block-end: 12px;
   padding-block-end: 6px;
   border-block-end: 1px dashed var(--nw-ink);
-  font: 700 20px/1.2 var(--pg-display);
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
+  font: 800 22px/1.2 var(--pg-display);
+  letter-spacing: -0.005em;
 }
 .nw-sec h2 span {
+  flex: none;
+  white-space: nowrap;
   font: 700 12px/1 var(--pg-mono);
   letter-spacing: 0.1em;
   padding: 3px 6px;
@@ -237,7 +237,6 @@
 }
 .nw-roll .el-drawer__title {
   font: 800 18px/1.2 var(--pg-display) !important;
-  text-transform: uppercase;
 }
 .el-root .nw-roll .el-input {
   font: 400 16px var(--pg-mono);
@@ -286,9 +285,8 @@
 }
 .nw-panel h2 {
   margin: 0;
-  font: 800 22px/1.1 var(--pg-display);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font: 800 24px/1.1 var(--pg-display);
+  letter-spacing: -0.005em;
 }
 .nw-cap {
   display: grid;
@@ -320,31 +318,41 @@
   max-inline-size: 100%;
   gap: 18px;
 }
-/* the shared Switch, drawn as a keyed toggle: a ringed track, a cream block that slides across */
+/* the shared Switch, drawn as a keyed toggle: a ringed track and a square block. Off: an ink block at the start of an
+ * empty track. On: the track fills with ink and a paper block sits at the end. The word ON or OFF prints beside it. */
 .nw-panel [data-slot='switch'] {
   block-size: 44px;
   inline-size: 76px;
   border: 2px solid var(--pg-ink);
-  background: transparent;
+  border-radius: 0;
+  background: var(--el-sheet);
 }
 .nw-panel [data-slot='switch'][aria-checked='true'] {
   background: var(--pg-ink);
 }
-.nw-panel [data-slot='switch'] [data-chrome='pill'] {
-  inset-block-start: 3px;
-  inset-inline-start: 3px;
-  inline-size: 34px;
-  block-size: 34px;
+.nw-panel [data-slot='switch'] > span {
+  inset-block-start: 4px;
+  inset-inline-start: 4px;
+  inline-size: 32px;
+  block-size: 32px;
   border-radius: 0;
+  box-shadow: none;
   background: var(--pg-ink);
   translate: 0 0;
 }
-.nw-panel [data-slot='switch'][aria-checked='true'] [data-chrome='pill'] {
-  background: var(--el-paper);
+.nw-panel [data-slot='switch'][aria-checked='true'] > span {
+  background: var(--el-sheet);
   translate: 32px 0;
 }
-[dir='rtl'] .nw-panel [data-slot='switch'][aria-checked='true'] [data-chrome='pill'] {
+[dir='rtl'] .nw-panel [data-slot='switch'][aria-checked='true'] > span {
   translate: -32px 0;
+}
+.nw-state {
+  margin-inline-start: auto;
+  font: 700 12px/1 var(--pg-mono);
+  letter-spacing: 0.1em;
+  min-inline-size: 3ch;
+  text-align: end;
 }
 .nw-key {
   all: unset;
@@ -371,11 +379,16 @@
   box-sizing: border-box;
   min-block-size: 44px;
   inline-size: 100%;
-  padding-inline: 10px;
-  border: 2px solid var(--pg-line);
-  background: var(--el-ink);
-  color: var(--pg-ink);
-  font: 400 15px/1.2 var(--pg-display);
+  padding-inline: 10px 36px;
+  border: 1px solid var(--el-rule);
+  border-radius: 0;
+  appearance: none;
+  background: var(--el-sheet) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%2316181b' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center;
+  color: var(--el-ink);
+  font: 500 16px/1.2 var(--pg-display);
+}
+[dir='rtl'] .nw-select {
+  background-position: left 12px center;
 }
 .nw-select option {
   color: var(--el-ink);
@@ -435,7 +448,6 @@
   }
   .nw-desk {
     position: static;
-    order: -1;
   }
   .nw-panel {
     box-shadow: none;
@@ -466,4 +478,13 @@
 }
 .nw-roll .el-desk {
   grid-template-columns: minmax(0, 1fr);
+}
+
+/* the outside wires: the link icon ends the headline on its line */
+.nw-roll .el-desk__list a svg {
+  display: inline;
+  margin-inline-start: 0.25em;
+}
+.nw-roll .el-desk__list a {
+  min-block-size: 44px;
 }
