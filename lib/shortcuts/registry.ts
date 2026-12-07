@@ -20,7 +20,7 @@
  */
 
 import { pageToggleAllowed } from '@/lib/flyover/page-toggle';
-import { requestWorld, worldIsOpen } from '@/lib/world/open';
+import { requestWorld, worldIsOpen, worldPostIsOpen } from '@/lib/world/open';
 import { exploreModalAvailable, exploreModalIsOpen, requestExploreModal } from '@/lib/explore-modal';
 
 export type ShortcutScope = 'global' | 'feed' | 'app' | `game:${string}`;
@@ -150,6 +150,12 @@ export function insideExploreModal(target: EventTarget | null): boolean {
   return typeof el?.closest === 'function' && el.closest('.xm') != null;
 }
 
+/** A press inside the panel of a post open over the 3D world (components/world/WorldPost.tsx). */
+export function insideWorldPost(target: EventTarget | null): boolean {
+  const el = target as { closest?: (selector: string) => unknown } | null;
+  return typeof el?.closest === 'function' && el.closest('.world-post') != null;
+}
+
 /** Explore's modal is live on every site page but Explore's own, at any width; once open, `~` closes it. */
 export function exploreShortcutLive(): boolean {
   return exploreModalIsOpen() || exploreModalAvailable();
@@ -160,12 +166,15 @@ export function exploreShortcutLive(): boolean {
  * already dropped typing targets, IME composition and modifiers other than Shift; the flyover toggle's guard adds a
  * held key and a press inside another dialog, menu or popover. The modal is itself a dialog, so the guard would refuse
  * the press that closes it. The 3D world is a modal too: a press while it is open closes it (`yield`, which marks the
- * page nothing) and opens Explore.
+ * page nothing) and opens Explore. A post open over the world closes first (`explore`): Explore opens once its history
+ * entries are stepped back off, so Explore's own entry goes over the page, not over the post's address.
  */
 export function runExploreShortcut(event: KeyboardEvent): void {
   if (typeof document === 'undefined' || event.repeat) return;
   if (exploreModalIsOpen()) return requestExploreModal('close');
   if (worldIsOpen()) {
+    // Only a press inside the post's panel: one in a dialog over it (a delete's confirm, a likes list) leaves it alone.
+    if (worldPostIsOpen()) return void (insideWorldPost(event.target) && requestWorld('explore'));
     // Closed for Explore, not by the reader: the page is not marked flat, as a followed link does not mark it.
     requestWorld('yield');
     return requestExploreModal('open');

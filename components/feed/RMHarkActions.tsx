@@ -1,6 +1,6 @@
 import { Heart, MessageCircle, Repeat2 } from 'lucide-react';
 import { FeedAction } from '@/components/ui/feed-action';
-import { useNavigate } from '@tanstack/react-router';
+import { usePostNavigate } from './post-open';
 import { lazy, Suspense, useState, useRef } from 'react';
 import { useFeedStore } from '@/stores/feedStore';
 import { useSession } from '@/components/Providers';
@@ -45,7 +45,7 @@ interface RMHarkActionsProps {
 }
 
 export function RMHarkActions({ item, onUpdate, className, onReply }: RMHarkActionsProps) {
-  const navigate = useNavigate();
+  const openPost = usePostNavigate();
   const { t } = useTranslation('feed');
   // Select just the action (a stable reference) so this component doesn't
   // re-render on every unrelated feed-store change.
@@ -89,7 +89,7 @@ export function RMHarkActions({ item, onUpdate, className, onReply }: RMHarkActi
       onReply();
       return;
     }
-    navigate({ to: `/u/${item.user?.handle || item.user?.id}/post/${actualId}` });
+    openPost(`/u/${item.user?.handle || item.user?.id}/post/${actualId}`);
   };
 
   const toggleLike = (e?: React.MouseEvent) => {

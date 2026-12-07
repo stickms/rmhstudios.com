@@ -100,6 +100,12 @@ interface PageLayoutProps {
    * only for explicitly compact headers that need truncation.
    */
   wrapTitle?: boolean;
+  /**
+   * The title and description are someone's own words (an article's title and lede), not the page's name. Each then
+   * takes its direction from its own text (`dir="auto"`), so English inside an Arabic page keeps its punctuation at
+   * the end. Page names stay in the page's direction.
+   */
+  userText?: boolean;
 }
 
 /**
@@ -127,6 +133,7 @@ export function PageLayout({
   backLabel,
   breadcrumbs,
   wrapTitle,
+  userText,
 }: PageLayoutProps) {
   const { t } = useTranslation('feed');
   const descriptionId = useId();
@@ -169,7 +176,7 @@ export function PageLayout({
 
           <div className="page-heading__content">
             <div className="min-w-0">
-              <h1 className="t-title">
+              <h1 className="t-title" dir={userText ? 'auto' : undefined}>
                 <span
                   className={
                     wrapTitle === false ? 'block min-w-0 truncate' : 'block min-w-0 break-words'
@@ -179,7 +186,12 @@ export function PageLayout({
                 </span>
               </h1>
               {description && (
-                <p id={descriptionId} data-slot="page-description" className="t-body">
+                <p
+                  id={descriptionId}
+                  data-slot="page-description"
+                  className="t-body"
+                  dir={userText ? 'auto' : undefined}
+                >
                   {description}
                 </p>
               )}

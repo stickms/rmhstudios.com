@@ -62,10 +62,19 @@ export function VirtualPostListSkeleton({ count = 4, label }: { count?: number; 
   );
 }
 
-/** A spine station (`SpineStation`, a `t-label` heading with a hollow dot) whose words are still on their way. */
-export function SpineStationSkeleton({ width = '5rem' }: { width?: string }) {
+/**
+ * A spine station (`SpineStation`, a `t-label` heading with a hollow dot) whose words are still on their way. `numbered`
+ * when the station it stands for is (a profile's periods), so the number and hairline are there before the words and
+ * nothing changes but the words when they land.
+ */
+export function SpineStationSkeleton({ width = '5rem', numbered }: { width?: string; numbered?: boolean }) {
   return (
-    <div className="spine-station t-label" aria-hidden data-slot="spine-station-skeleton">
+    <div
+      className="spine-station t-label"
+      aria-hidden
+      data-slot="spine-station-skeleton"
+      data-numbered={numbered ? '' : undefined}
+    >
       <SkeletonText variant="t-label" widths={[width]} />
     </div>
   );
