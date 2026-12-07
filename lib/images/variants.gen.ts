@@ -17,6 +17,7 @@ const r = (hash: string, rungs: number): ImageVariant => ({ hash, widths: RUNGS.
 
 export const IMAGE_VARIANTS: Readonly<Record<string, ImageVariant>> = {
   "/images/activities/lightsout.png": r('4eda188b', 5),
+  "/images/adaptive-intelligence/cajal-purkinje.webp": r('3c71dee1', 2),
   "/images/games/Kowloon-Knockout.webp": r('c0f4427c', 6),
   "/images/games/altair.webp": r('881f9f63', 6),
   "/images/games/banners/altair.webp": r('ef541a24', 8),

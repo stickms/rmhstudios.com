@@ -371,6 +371,11 @@ const ALLOW = new Set<string>([
   // It also schedules NOTHING while the tab is hidden (resuming with a zero-length
   // frame), and the jelly material is off for the whole run (`markGamePlaying`).
   'lib/tf2-game/client/loop.ts',
+  // Adaptive Intelligence index: the neuron-count ruler. Not a loop and not idle: a scroll or resize event requests
+  // ONE frame (a second event while it is pending requests nothing), the frame reads the section headings and writes
+  // the odometer and marker, and requests no successor. The effect cleanup removes the listeners and cancels the
+  // pending frame. The still path (reduced motion or the Globe motion setting) never subscribes.
+  'components/rmhtech/pages/HomePage.tsx',
 ]);
 
 function collect(dir: string, out: string[] = []): string[] {

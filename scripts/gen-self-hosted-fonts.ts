@@ -126,7 +126,26 @@ const GROUPS: Group[] = [
         css: ['opsz.css', 'opsz-italic.css'],
         family: 'Fraunces',
       },
+      { pkg: '@fontsource/ibm-plex-mono', css: ['400.css'], family: 'IBM Plex Mono' },
     ],
+  },
+  {
+    out: 'app/fonts/ai-index.css',
+    usedBy:
+      'app/routes/adaptive-intelligence/index.tsx (Piazzolla, the odometer and headlines; its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/piazzolla', css: ['wght.css', 'wght-italic.css'], family: 'Piazzolla' }],
+  },
+  {
+    out: 'app/fonts/ai-models.css',
+    usedBy:
+      'app/routes/adaptive-intelligence/models/index.tsx (Teko, the rack channel names; its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/teko', css: ['wght.css'], family: 'Teko' }],
+  },
+  {
+    out: 'app/fonts/ai-model.css',
+    usedBy:
+      'app/routes/adaptive-intelligence/models/$model.tsx (Funnel Display, the datasheet part numbers and headings; its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/funnel-display', css: ['wght.css'], family: 'Funnel Display' }],
   },
   {
     out: 'app/fonts/rmh-pmc.css',
