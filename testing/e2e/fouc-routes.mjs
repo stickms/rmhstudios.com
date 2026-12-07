@@ -57,6 +57,16 @@ export const DYNAMIC_ROUTE_FIXTURES = {
     fidelity: 'full',
     why: 'A catalogue paper (lib/rmh-research/data/physical.ts): the real page, no database.',
   },
+  '/rmh-research/$section': {
+    path: '/rmh-research/academy',
+    fidelity: 'full',
+    why: 'An academy section page (lib/rmh-research/params.ts SECTION_IDS): built from the checked-in catalogue, no database.',
+  },
+  '/rmh-research/cabinet/$fieldId': {
+    path: '/rmh-research/cabinet/physics',
+    fidelity: 'full',
+    why: 'A cabinet plate: one engraving per catalogue field, no database.',
+  },
   '/marathon/$shareId': {
     path: '/marathon/fouc-audit',
     fidelity: 'shell',

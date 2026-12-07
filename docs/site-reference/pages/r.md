@@ -94,6 +94,7 @@ Games, apps and standalone pages that intentionally render without the site shel
 | `/rmh-research/archive` | — | public | `app/routes/rmh-research/archive.tsx` |
 | `/rmh-research/authors` | — | public | `app/routes/rmh-research/authors/index.tsx` |
 | `/rmh-research/authors/:authorId` | Authors — RMH Research | public | `app/routes/rmh-research/authors/$authorId.tsx` |
+| `/rmh-research/cabinet/:fieldId` | The Cabinet of Plates — RMH Research | public | `app/routes/rmh-research/cabinet/$fieldId.tsx` |
 | `/rmh-research/fields` | — | public | `app/routes/rmh-research/fields/index.tsx` |
 | `/rmh-research/fields/:fieldId` | Fields — RMH Research | public | `app/routes/rmh-research/fields/$fieldId.tsx` |
 | `/rmh-research/paper/:paperId` | Archive — RMH Research | public | `app/routes/rmh-research/paper/$paperId.tsx` |

@@ -902,6 +902,8 @@ export const DYNAMIC_ROUTES: Record<string, SitemapSectionName | null> = {
   '/rmh-research/fields/$fieldId': 'pages', // the RMH Research catalogue (lib/rmh-research/sitemap.ts), not the DB
   '/rmh-research/authors/$authorId': 'pages',
   '/rmh-research/paper/$paperId': 'pages',
+  '/rmh-research/$section': 'pages',
+  '/rmh-research/cabinet/$fieldId': 'pages',
   '/rmh-pmc/capabilities/$id': 'pages', // the five umbrellas, from UMBRELLA_IDS (lib/rmh-pmc/sitemap.ts)
   '/deeplink/$page': 'pages', // RMH Deeplink's single pages, from DEEPLINK_PAGES (lib/deeplink/sitemap.ts)
   '/deeplink/capabilities/$id': 'pages', // its six capabilities, from CAPABILITY_IDS
