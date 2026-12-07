@@ -73,6 +73,10 @@ async function applyStep(img: fx.Img, step: Step, scale: number, seed: number): 
       return fx.contrast(img, step.amount);
     case 'grayscale':
       return fx.grayscale(img);
+    case 'inkAlpha':
+      return fx.inkAlpha(img, step.low, step.high, fx.hexToRgb(step.fill), step.invert);
+    case 'seamless':
+      return fx.seamless(img, step.feather);
     case 'duotone':
       return fx.gradientMap(img, [fx.hexToRgb(step.shadow), fx.hexToRgb(step.highlight)]);
     case 'tritone':
@@ -187,13 +191,13 @@ export async function runChain(source: fx.Img, recipe: Recipe, width: number): P
 
 export type Written = { file: string; width: number; height: number; bytes: number };
 
-export async function encode(img: fx.Img, format: Format, quality?: Partial<Record<'webp', number>>): Promise<Buffer> {
+export async function encode(img: fx.Img, format: Format, quality?: Partial<Record<'webp' | 'alpha', number>>): Promise<Buffer> {
   const base = sharp(Buffer.from(fx.toRaw(img)), { raw: { width: img.w, height: img.h, channels: 4 } });
   const opaque = !fx.hasAlpha(img);
   const flat = opaque ? base.removeAlpha() : base;
   switch (format) {
     case 'webp':
-      return flat.webp({ quality: quality?.webp ?? QUALITY.webp, effort: 5, smartSubsample: true, alphaQuality: 90 }).toBuffer();
+      return flat.webp({ quality: quality?.webp ?? QUALITY.webp, effort: 5, smartSubsample: true, alphaQuality: quality?.alpha ?? 90 }).toBuffer();
   }
 }
 

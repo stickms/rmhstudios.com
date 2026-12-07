@@ -1296,3 +1296,57 @@ export function cropImg(img: Img, rect: { left: number; top: number; width: numb
   }
   return out;
 }
+
+/* ------------------------------------ ink to alpha, seamless tiles ------------------------------------ */
+
+/**
+ * Luma to alpha: paper (at or above `high`) becomes clear, ink (at or below `low`) solid, a smoothstep between so
+ * hairlines stay crisp. The colour is set to `fill`, so the page prints the engraving in its own ink through a mask or
+ * as it is. Any alpha the picture already has is kept (multiplied).
+ */
+export function inkAlpha(img: Img, low: number, high: number, fill: RGB, invert = false): Img {
+  const out = cloneImg(img);
+  const luma = lumaPlane(img);
+  for (let i = 0; i < luma.length; i += 1) {
+    const t = smooth(low, high, luma[i] as number);
+    const a = invert ? t : 1 - t;
+    out.px[i * 4] = fill[0];
+    out.px[i * 4 + 1] = fill[1];
+    out.px[i * 4 + 2] = fill[2];
+    out.px[i * 4 + 3] = (img.px[i * 4 + 3] as number) * a;
+  }
+  return out;
+}
+
+/**
+ * Make a crop repeat with no visible edge and no mirroring. The picture is offset by half its width and height: the
+ * tile now joins its own opposite edges (they were neighbours in the source), and the old edges, which did not belong
+ * together, sit on a cross through the middle. That cross is covered by cross-faded donors cut from the source itself:
+ * the vertical seam by a copy that is only shifted vertically (continuous across that seam and across the wrap), the
+ * horizontal seam by a copy only shifted horizontally, and the crossing by the unshifted source.
+ */
+export function seamless(img: Img, feather: number): Img {
+  const { w, h } = img;
+  const hw = Math.floor(w / 2);
+  const hh = Math.floor(h / 2);
+  const fx = Math.max(1, Math.round(w * feather));
+  const fy = Math.max(1, Math.round(h * feather));
+  const out = newImg(w, h);
+  for (let y = 0; y < h; y += 1) {
+    const wy = 1 - smooth(0, fy, Math.abs(y - hh));
+    for (let x = 0; x < w; x += 1) {
+      const wx = 1 - smooth(0, fx, Math.abs(x - hw));
+      const o = (y * w + x) * 4;
+      const sh = (((y + hh) % h) * w + ((x + hw) % w)) * 4; // shifted both ways
+      const dv = (((y + hh) % h) * w + x) * 4; // shifted down only: joins across the vertical seam
+      const dh = (y * w + ((x + hw) % w)) * 4; // shifted across only: joins across the horizontal seam
+      for (let c = 0; c < 4; c += 1) {
+        let v = lerp(img.px[sh + c] as number, img.px[dv + c] as number, wx);
+        v = lerp(v, img.px[dh + c] as number, wy);
+        v = lerp(v, img.px[o + c] as number, wx * wy);
+        out.px[o + c] = v;
+      }
+    }
+  }
+  return out;
+}

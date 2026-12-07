@@ -57,3 +57,15 @@ describe('classifyLicence', () => {
     expect(classifyLicence('<b>CC BY 4.0</b>').ok).toBe(true);
   });
 });
+
+describe('the Met source', () => {
+  it('takes an object only when the record says it is public domain', async () => {
+    const { metCandidate } = await import('../../scripts/shelf-images/sources');
+    const base = { objectID: 451699, primaryImage: 'https://images.metmuseum.org/x.jpg', objectURL: 'https://www.metmuseum.org/art/collection/search/451699', artistDisplayName: 'Muhammad Zaman' };
+    const ok = metCandidate({ ...base, isPublicDomain: true });
+    expect(ok && classifyLicence(ok.licence, 'met').ok).toBe(true);
+    const no = metCandidate({ ...base, isPublicDomain: false });
+    expect(no && classifyLicence(no.licence, 'met').ok).toBe(false);
+    expect(metCandidate({ ...base, primaryImage: '', isPublicDomain: true })).toBeNull();
+  });
+});
