@@ -7,6 +7,7 @@
  */
 import { useTranslation } from 'react-i18next';
 import { Coffers, Emblem, Medallion, roman } from './ornament';
+import { Flip3D } from '@/components/venture-fx';
 import { Page } from './motion/Page';
 import { AcanthusRule } from './ornament';
 import { CapLink, Cta, Figures, Ledger, Quote, SectionHead } from './shared';
@@ -60,15 +61,33 @@ export function BusinessPage({ id }: { id: BusinessId }) {
             </p>
           </div>
           <div className="bhero-medal-wrap">
-            <Medallion
-              emblem={b.emblem}
-              strike
-              className="bhero-medal"
-              legend={`${b.alias ?? b.name} · ${b.motto} ·`}
+            {/* Effect 6: the struck medal turns over to its reverse, weighty, on hover, focus or tap. */}
+            <Flip3D
+              className="cap-flip"
+              label={t('fx-flip-label', { defaultValue: 'Turn the medal over' })}
+              front={
+                <span className="cap-flip-face">
+                  <Medallion
+                    emblem={b.emblem}
+                    strike
+                    className="bhero-medal"
+                    legend={`${b.alias ?? b.name} · ${b.motto} ·`}
+                  />
+                  <span className="bhero-medal-spin" data-spin="" aria-hidden="true">
+                    <Emblem kind={b.emblem} />
+                  </span>
+                </span>
+              }
+              back={
+                <span className="cap-flip-face cap-flip-back">
+                  <span className="cap-reverse">
+                    <span className="cap-reverse-num">{roman(b.ordinal)}</span>
+                    <span className="cap-reverse-motto">{b.motto}</span>
+                    <span className="cap-reverse-name script">{b.alias ?? b.name}</span>
+                  </span>
+                </span>
+              }
             />
-            <span className="bhero-medal-spin" data-spin="" aria-hidden="true">
-              <Emblem kind={b.emblem} />
-            </span>
           </div>
         </div>
         <AcanthusRule className="phero-rule" />

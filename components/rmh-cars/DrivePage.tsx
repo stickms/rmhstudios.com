@@ -1,10 +1,10 @@
 /**
- * RMH Rideshare — driver application & dashboard (/rideshare/drive)
+ * RMH Cars: the driver's application and dashboard (/rmh-cars/drive). Ported from the
+ * rideshare's own page with every call, poll and panel intact; only the frame is the Mews'.
  */
 import { useRefusalText } from '@/components/errors/useRefusalText';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { createFileRoute } from '@tanstack/react-router';
 import { m as motion } from 'framer-motion';
 import {
   ShieldCheck,
@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import { toast } from '@/lib/toast';
 import { formatWeekdayTime } from '@/lib/format-date';
-import { PageLayout } from '@/components/feed/PageLayout';
+import { AppFrame } from './AppFrame';
 import { Notice } from '@/components/ui/rules';
 import { Badge } from '@/components/ui/badge';
 import { IconButton } from '@/components/ui/icon-button';
@@ -48,11 +48,6 @@ import {
 } from '@/lib/rideshare/rideshare.contract';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
-
-export const Route = createFileRoute('/_site/rideshare/drive')({
-  head: () => ({ meta: [{ title: 'Drive with RMH Rideshare' }] }),
-  component: DrivePage,
-});
 
 interface DriverRecord {
   status: 'PENDING' | 'APPROVED' | 'REJECTED';
@@ -89,7 +84,7 @@ interface Ride {
   rider: RidePerson;
 }
 
-function DrivePage() {
+export function DrivePage() {
   const { t } = useTranslation('rideshare');
   const { data: session, isPending } = useSession();
   const [driver, setDriver] = useState<DriverRecord | null>(null);
@@ -114,32 +109,32 @@ function DrivePage() {
 
   if (isPending || loading) {
     return (
-      <PageLayout title={t('drive-page-title', { defaultValue: 'Drive with RMH' })}>
+      <AppFrame title={t('drive-page-title', { defaultValue: 'Drive with RMH' })}>
         <div className="flex justify-center py-20">
           <Spinner className="text-site-text-muted" />
         </div>
-      </PageLayout>
+      </AppFrame>
     );
   }
 
   if (!session) {
     return (
-      <PageLayout title={t('drive-page-title', { defaultValue: 'Drive with RMH' })}>
+      <AppFrame title={t('drive-page-title', { defaultValue: 'Drive with RMH' })}>
         <SignedOutPrompt
           className={arrival}
           icon={Car}
-          callbackURL="/rideshare/drive"
+          callbackURL="/rmh-cars/drive"
           title={t('sign-in-to-drive', { defaultValue: 'Sign in to drive' })}
           description={t('sign-in-required', {
             defaultValue: 'You need an RMH account to apply as a driver.',
           })}
         />
-      </PageLayout>
+      </AppFrame>
     );
   }
 
   return (
-    <PageLayout title={t('drive-page-title', { defaultValue: 'Drive with RMH' })}>
+    <AppFrame title={t('drive-page-title', { defaultValue: 'Drive with RMH' })}>
       <div className={cn('w-full px-4 pt-4 pb-12', arrival)}>
         {driver?.status === 'APPROVED' ? (
           <DriverDashboard driver={driver} currentUserId={session.user.id} onDriverChange={loadDriver} />
@@ -152,7 +147,7 @@ function DrivePage() {
           />
         )}
       </div>
-    </PageLayout>
+    </AppFrame>
   );
 }
 

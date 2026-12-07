@@ -1,11 +1,10 @@
-/* eslint-disable local/no-adhoc-spinner -- in-button busy icon or inline status: <Spinner> renders role="status" and would join the control accessible name */
 /**
- * RMH Rideshare — request a ride (/rideshare/ride)
+ * RMH Cars: request a ride (/rmh-cars/ride). Ported from the rideshare's own page with
+ * every call, poll and panel intact; only the frame around it is the Mews'.
  */
 import { useRefusalText } from '@/components/errors/useRefusalText';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { createFileRoute } from '@tanstack/react-router';
 import { m as motion } from 'framer-motion';
 import {
   Loader2,
@@ -20,7 +19,7 @@ import {
 } from 'lucide-react';
 import { toast } from '@/lib/toast';
 import { formatWeekdayDateTime } from '@/lib/format-date';
-import { PageLayout } from '@/components/feed/PageLayout';
+import { AppFrame } from './AppFrame';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
@@ -52,11 +51,6 @@ import {
 } from '@/lib/rideshare/rideshare.contract';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
-
-export const Route = createFileRoute('/_site/rideshare/ride')({
-  head: () => ({ meta: [{ title: 'Request a ride — RMH Rideshare' }] }),
-  component: RequestRidePage,
-});
 
 interface RideVehicle {
   vehicleMake: string;
@@ -108,7 +102,7 @@ function minScheduleValue(): string {
   return d.toISOString().slice(0, 16);
 }
 
-function RequestRidePage() {
+export function RidePage() {
   const { t } = useTranslation('rideshare');
   const refusalText = useRefusalText();
   const { data: session, isPending } = useSession();
@@ -303,28 +297,28 @@ function RequestRidePage() {
 
   if (isPending) {
     return (
-      <PageLayout title={t('page-title', { defaultValue: 'Request a ride' })} wide>
+      <AppFrame title={t('page-title', { defaultValue: 'Request a ride' })} wide>
         <div className="flex justify-center py-20">
           <Spinner className="text-site-text-muted" />
         </div>
-      </PageLayout>
+      </AppFrame>
     );
   }
 
   if (!session) {
     return (
-      <PageLayout title={t('page-title', { defaultValue: 'Request a ride' })} wide>
+      <AppFrame title={t('page-title', { defaultValue: 'Request a ride' })} wide>
         <SignedOutPrompt
           className={arrival}
           icon={Navigation}
-          callbackURL="/rideshare/ride"
+          callbackURL="/rmh-cars/ride"
           title={t('sign-in-heading', { defaultValue: 'Sign in to request a ride' })}
           description={t('sign-in-description', {
             defaultValue: 'You need an RMH account to use RMH Rideshare.',
           })}
           actionLabel={t('sign-in-button', { defaultValue: 'Sign in' })}
         />
-      </PageLayout>
+      </AppFrame>
     );
   }
 
@@ -332,7 +326,7 @@ function RequestRidePage() {
   const pastRides = rides.filter((r) => r.id !== focusRideId && r.status !== 'SCHEDULED');
 
   return (
-    <PageLayout title={t('page-title', { defaultValue: 'Request a ride' })} wide>
+    <AppFrame title={t('page-title', { defaultValue: 'Request a ride' })} wide>
       <div className={cn('mx-auto w-full max-w-4xl space-y-6 px-4 pt-4 pb-12', arrival)}>
         {focusRideId ? (
           /* Live trip takes over the page while a ride is in flight. */
@@ -605,6 +599,6 @@ function RequestRidePage() {
           )}
         </div>
       </div>
-    </PageLayout>
+    </AppFrame>
   );
 }
