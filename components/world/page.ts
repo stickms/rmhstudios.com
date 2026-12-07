@@ -14,10 +14,16 @@ export interface WorldBlock {
   y: number;
   w: number;
   h: number;
+  /** A post's author's name (its `title`), handle and time, and its text; anything else's heading line and the rest. */
   title: string;
+  meta?: string;
   body: string;
+  /** How many lines the page sets a post's body on, so its tile keeps room for them (face.ts `fitFace`). */
+  lines?: number;
   words: number;
+  /** The block's own picture (a post's photo, a story's thumbnail), and its author's avatar when it has one. */
   image?: string;
+  avatar?: string;
   href?: string;
   /** The post this block belongs to (its `data-feed-post` id), so a later collect can tell a row it already holds. */
   key?: string;

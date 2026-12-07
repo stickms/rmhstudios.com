@@ -20,7 +20,7 @@
  */
 
 import { pageToggleAllowed } from '@/lib/flyover/page-toggle';
-import { requestWorld, worldAvailable, worldIsOpen } from '@/lib/world/open';
+import { requestWorld, worldIsOpen } from '@/lib/world/open';
 import { exploreModalAvailable, exploreModalIsOpen, requestExploreModal } from '@/lib/explore-modal';
 
 export type ShortcutScope = 'global' | 'feed' | 'app' | `game:${string}`;
@@ -150,22 +150,6 @@ export function insideExploreModal(target: EventTarget | null): boolean {
   return typeof el?.closest === 'function' && el.closest('.xm') != null;
 }
 
-/** The world is live on every site page 1024px or wider, never in a full-screen game or app; once open, `~` closes it. */
-export function worldShortcutLive(): boolean {
-  return worldAvailable() || worldIsOpen();
-}
-
-/**
- * `~`: open the page in 3D, or close it (docs/world.md). The guard is the flyover toggle's (a held key, IME, other
- * modifiers, a press inside a dialog, menu or popover); the world's own layer answers the request.
- */
-export function runWorldShortcut(event: KeyboardEvent): void {
-  if (typeof document === 'undefined' || event.repeat) return;
-  // The world is itself a modal, so the guard would refuse the press that closes it.
-  if (document.documentElement.getAttribute('data-world') === 'open') return requestWorld('close');
-  if (pageToggleAllowed(event, document)) requestWorld('toggle');
-}
-
 /** Explore's modal is live on every site page but Explore's own, at any width; once open, `~` closes it. */
 export function exploreShortcutLive(): boolean {
   return exploreModalIsOpen() || exploreModalAvailable();
@@ -175,13 +159,15 @@ export function exploreShortcutLive(): boolean {
  * `~`: open Explore as a modal over this page, or close it (docs/flyover.md, "Explore over any page"). The dispatcher has
  * already dropped typing targets, IME composition and modifiers other than Shift; the flyover toggle's guard adds a
  * held key and a press inside another dialog, menu or popover. The modal is itself a dialog, so the guard would refuse
- * the press that closes it. The 3D world is a modal too: a press while it is open closes it and opens Explore.
+ * the press that closes it. The 3D world is a modal too: a press while it is open closes it (`yield`, which marks the
+ * page nothing) and opens Explore.
  */
 export function runExploreShortcut(event: KeyboardEvent): void {
   if (typeof document === 'undefined' || event.repeat) return;
   if (exploreModalIsOpen()) return requestExploreModal('close');
   if (worldIsOpen()) {
-    requestWorld('close');
+    // Closed for Explore, not by the reader: the page is not marked flat, as a followed link does not mark it.
+    requestWorld('yield');
     return requestExploreModal('open');
   }
   if (pageToggleAllowed(event, document)) requestExploreModal('open');
@@ -264,9 +250,10 @@ export const SITE_SHORTCUTS: readonly Shortcut[] = Object.freeze([
   },
   // Explore over the page (owner, 2026-12-06: "tilde should go to the explore page", then "maybe tilde can open an
   // explore 'modal'"): `~` opens Explore's index as a modal over whatever site page is being read, and closes it again
-  // (docs/flyover.md). It took the key from the 3D world, which still opens on arrival, from `?world` and from its
-  // button (docs/world.md); `runWorldShortcut` stays for that task to retire. `global` so the guard decides: never in a
-  // full-screen game or app (`exploreShortcutLive`), never from inside another dialog, menu or popover.
+  // (docs/flyover.md). No key opens or closes the 3D world (owner, 2026-12-06: "no dont use those keybinds"): a feed
+  // page bends into it as the reader scrolls, and its Back button closes it (docs/world.md); `~` pressed while the world
+  // is open closes it and opens Explore. `global` so the guard decides: never in a full-screen game or app
+  // (`exploreShortcutLive`), never from inside another dialog, menu or popover.
   {
     id: 'site.explore',
     keys: ['~'],

@@ -94,6 +94,25 @@ export const VERTICALS: readonly Vertical[] = [
       { segment: 'visit', cadence: 'yearly' },
     ],
   },
+  {
+    id: 'rmh-cars',
+    hub: 'services',
+    base: '/rmh-cars',
+    name: 'RMH Cars',
+    // The Royal Mews: the fleet and the rideshare as one site. Its seven model
+    // pages and five editorial pages come from `lib/rmh-cars/sitemap.ts`; the
+    // rider and driver apps are behind sign-in and not crawled.
+    pages: [
+      {
+        segment: '',
+        cadence: 'monthly',
+      },
+      {
+        segment: 'models',
+        cadence: 'monthly',
+      },
+    ],
+  },
 
   // ── Ventures: separately-branded arms, each a small marketing site ──
   {
@@ -129,6 +148,18 @@ export const VERTICALS: readonly Vertical[] = [
       {
         segment: 'insights',
         cadence: 'weekly',
+      },
+      {
+        segment: 'strategy',
+        cadence: 'monthly',
+      },
+      {
+        segment: 'history',
+        cadence: 'yearly',
+      },
+      {
+        segment: 'governance',
+        cadence: 'yearly',
       },
     ],
   },

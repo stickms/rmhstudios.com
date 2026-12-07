@@ -1,0 +1,17 @@
+import { createFileRoute } from '@tanstack/react-router';
+import { HomePage } from '@/components/rmh-cars/HomePage';
+import { buildCanonical, buildMeta } from '@/lib/seo';
+
+const PATH = '/rmh-cars';
+
+export const Route = createFileRoute('/rmh-cars/')({
+  head: () => ({
+    meta: buildMeta({
+      title: 'RMH Cars: the Royal Mews',
+      description: 'Seven coachbuilt bodies, one rideshare. Tour the showroom, read the tariff, request a ride or drive for RMH.',
+      path: PATH,
+    }),
+    links: [buildCanonical(PATH)],
+  }),
+  component: HomePage,
+});

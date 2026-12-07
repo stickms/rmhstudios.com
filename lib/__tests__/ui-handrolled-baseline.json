@@ -2,9 +2,6 @@
   "app/routes/_site/admin/albums/$id.tsx": {
     "button": 1
   },
-  "app/routes/_site/rideshare/index.tsx": {
-    "input": 1
-  },
   "app/routes/_site/rmhladder/pipeline.tsx": {
     "button": 1
   },
@@ -383,9 +380,6 @@
     "button": 1
   },
   "components/rideshare/TipPrompt.tsx": {
-    "button": 1
-  },
-  "components/rideshare/cars/CarFamily.tsx": {
     "button": 1
   },
   "components/rmhcalculator/GraphingCalculator.tsx": {
