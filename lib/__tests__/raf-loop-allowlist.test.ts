@@ -275,6 +275,13 @@ const ALLOW = new Set<string>([
   // and then it stops; it never runs off screen or in a hidden tab, never starts under reduced motion, on low-end
   // devices or without WebGL (a still shows instead), and unmount cancels the frame and releases the context.
   'components/rebar-rutabaga/Panorama.tsx',
+  // Rebar & Rutabaga chunk 2 (2026-12-07), each with a stop condition: the cellar gauge repaints from one coalesced
+  // frame per scroll event (no successor frame); the house plate runs a damped spring only while it is off rest and
+  // stops when angle, speed and target are all under 0.02 (unmount cancels); the rooms plan glides its viewBox for
+  // 700 ms and ends at p = 1 (unmount cancels).
+  'components/rebar-rutabaga/CellarPage.tsx',
+  'components/rebar-rutabaga/HousePage.tsx',
+  'components/rebar-rutabaga/RoomsPage.tsx',
   // `components/rmh-capital/shared.tsx` came OUT on 2026-08-12: its rAF was the
   // deferred `querySelectorAll` inside `useReveal(key)`, and the reveal is now a
   // scroll-driven CSS animation with no JS at all.

@@ -1,7 +1,7 @@
 # Rebar & Rutabaga: page identities (design, 2026-12-07)
 
-Status: chunk 1 built (index, menu, nine course pages, reservations). Chunks 2 and 3 (kitchen, cellar, house, rooms,
-private dining, visit) follow this document.
+Status: chunks 1 and 2 built (index, menu, nine course pages, reservations; kitchen, cellar, house, rooms, private
+dining). Chunk 3 (visit) follows this document.
 
 ## Changes from the programme decisions and from the build
 
@@ -42,6 +42,37 @@ These override the design text below where they differ.
 Searches were run with the Awwwards MCP (`search_sites` by tag `restaurant` and `booking`, `compare_sites` on Casa Momo,
 Hotel 6000 and Obys). The live-page motion tools were not used on other sites. `audit_url` and `analyze_accessibility`
 were run on this chunk's own local pages. Nothing was committed from any reference.
+
+### Chunk 2 changes and references (kitchen, cellar, house, rooms, private dining)
+
+- Faces: Anonymous Pro (kitchen dockets), Gilda Display (cellar), Gabarito (house), Josefin Sans (rooms), Baskervville
+  (private dining), each Latin-only and self-hosted. The kitchen's DotGothic16 is not used; the LED digits are drawn in
+  CSS.
+- The kitchen is a steel rail on the pass with one docket clipped per course, printed in steps when scrolled into view.
+  The producer map is an offline azimuthal-equidistant Sweden outline with distances to scale.
+- The cellar is a descent: a gauge reading depth and temperature from the hall (3.2 m, 19 C) to the store (11 C).
+- The house is a horizontal sequence of three years (1963, 1998, today). A plate swings on a damped spring while the
+  wheel scrolls it, and stops when it settles.
+- Rooms keeps the cyanotype drawing sheet; strokes and type are sized by zoom so line weights stay true at any view.
+- Private dining lays the real table plans: 6 to 10 guests along the shop table, 14 to 22 in the hall, a 500 kr
+  deposit per guest, with a place and a candle per guest.
+- Removed with the old pages: `fx.tsx`, the GSAP wrappers and the venture-fx skins, and 28 unused `.rr-*` classes.
+
+References for chunk 2 (SR1):
+
+- [Never Just a Building, Awwwards nominee](https://neverjustabuilding.org) (tag `data-visualization`): a scroll story
+  where a map and a figure carry the argument. Took the idea of a scaled map that is the content (the producers
+  by distance). Left its WebGL points, type and layout.
+- [Poster Co, Awwwards Honorable Mention](https://posterco.tv/) (tag `poster`): bold, minimal and flat. Took the
+  discipline of one idea per screen for the house years. Left its imagery and type.
+- [Casa Momo, Awwwards Site of the Day](https://www.awwwards.com/sites/casa-momo): measured spacing in a restaurant
+  context, kept from chunk 1 for the private dining page's calm. Nothing copied.
+- Non-web: an architect's cyanotype plan sheet (rooms), a kitchen pass with a ticket rail (kitchen) and a cellar
+  thermometer log (cellar). Measured, not copied.
+
+The Awwwards MCP was used for `search_sites` by tag (`data-visualization`, `poster`, `editorial`) and `get_site`;
+one detail fetch (Incite) returned HTTP 503 and was dropped. Textures are Poly Haven CC0, recorded in
+`public/images/rebar-rutabaga/CREDITS.md`.
 
 ---
 

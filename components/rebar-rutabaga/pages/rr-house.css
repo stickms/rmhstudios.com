@@ -1,0 +1,552 @@
+/* ==========================================================================
+   /rebar-rutabaga/house: a crane rail ridden sideways. Poured concrete, one oxide.
+   bg #b9b5ab · ink #17140f 9.0:1 · muted #3b362d 5.9:1 · oxide text #6f270b 5.2:1 · oxide fill #a63f17 (drawn shapes only)
+   plate #e9e5da (ink on plate 13.7:1, muted 8.1:1)
+   Display: Gabarito (wght 700-900), the years at clamp(120px, 20vw, 300px), tracking -0.05em, leading 0.8.
+   ========================================================================== */
+
+.rp-p-house {
+  --p-bg: #b9b5ab;
+  --p-ink: #17140f;
+  --p-muted: #3b362d;
+  --p-accent: #6f270b;
+  --p-fill: #a63f17;
+  --p-plate: #e9e5da;
+  --p-btn-ink: #f4efe4;
+  --p-focus: #17140f;
+  --p-display: 'Gabarito', 'Alegreya', system-ui, sans-serif;
+  --p-body: 'Alegreya', 'Iowan Old Style', Georgia, serif;
+  --swing: 0deg;
+  --bay-h: max(600px, calc(100svh - 56px));
+  font-size: 18px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.09 0 0 0 0 0.08 0 0 0 0 0.06 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E"),
+    var(--p-bg);
+  min-block-size: 0;
+}
+.rp-p-house .rp-kicker {
+  color: var(--p-accent);
+  font-size: 13px;
+}
+
+.rp-track {
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: var(--p-gutter);
+  block-size: var(--bay-h);
+  scrollbar-color: var(--p-ink) transparent;
+}
+.rp-track:focus-visible {
+  outline-offset: -4px;
+}
+.rp-p-house .rp-bays {
+  position: relative;
+  display: flex;
+  inline-size: max-content;
+  block-size: 100%;
+  margin: 0;
+  padding-inline: var(--p-gutter);
+}
+/* the rail: two flanges and a rebar-ribbed web */
+.rp-bays::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 56px;
+  block-size: 24px;
+  border-block: 4px solid var(--p-ink);
+  background: repeating-linear-gradient(62deg, transparent 0 6px, var(--p-ink) 6px 7.5px);
+  box-sizing: border-box;
+}
+
+.rp-bay {
+  position: relative;
+  flex: none;
+  inline-size: min(78vw, 1000px);
+  block-size: 100%;
+  scroll-snap-align: start;
+}
+.rp-bay-intro {
+  inline-size: min(56vw, 760px);
+  min-inline-size: 520px;
+}
+.rp-bay-aa {
+  inline-size: min(96vw, 1280px);
+  min-inline-size: 900px;
+}
+.rp-bay-keptintro {
+  inline-size: min(42vw, 520px);
+  min-inline-size: 360px;
+}
+.rp-bay-kept {
+  inline-size: min(58vw, 760px);
+}
+.rp-bay-end {
+  inline-size: min(60vw, 820px);
+  min-inline-size: 420px;
+}
+
+.rp-trolley {
+  position: absolute;
+  inset-block-start: 46px;
+  inset-inline-start: 74%;
+  translate: -50% 0;
+  inline-size: 44px;
+  block-size: 40px;
+  background: var(--p-ink);
+  border-radius: 2px;
+  z-index: 2;
+}
+.rp-trolley::before,
+.rp-trolley::after {
+  content: '';
+  position: absolute;
+  inset-block-end: -5px;
+  inline-size: 12px;
+  block-size: 12px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--p-ink);
+  border: 2px solid var(--p-bg);
+}
+.rp-trolley::before {
+  inset-inline-start: 4px;
+}
+.rp-trolley::after {
+  inset-inline-end: 4px;
+}
+
+/* the load: cable, then plate; the whole thing swings from the top of the cable */
+.rp-load {
+  position: absolute;
+  inset-block-start: 84px;
+  inset-inline-start: calc(74% - 190px);
+  inline-size: 380px;
+  transform-origin: 50% 0;
+  rotate: calc(var(--swing) * (1 + var(--n, 0) * 0.04));
+  z-index: 1;
+}
+.rp-cable {
+  display: block;
+  margin-inline: auto;
+  inline-size: 2px;
+  block-size: 84px;
+  background: var(--p-ink);
+}
+.rp-plate {
+  display: grid;
+  gap: 10px;
+  padding: 18px 20px 22px;
+  background: var(--p-plate);
+  color: var(--p-ink);
+  box-shadow: 0 22px 34px rgb(23 20 15 / 0.3), 0 0 0 1px rgb(23 20 15 / 0.35);
+}
+.rp-plate::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: calc(50% - 7px);
+  inset-block-start: 78px;
+  inline-size: 14px;
+  block-size: 14px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--p-ink);
+}
+.rp-plate-img {
+  display: block;
+  inline-size: calc(100% + 40px);
+  max-inline-size: none;
+  margin: -18px -20px 6px;
+  justify-self: center;
+  block-size: 150px;
+  object-fit: cover;
+  mix-blend-mode: multiply;
+  background: var(--p-plate);
+}
+.rp-tag {
+  font-family: var(--p-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--p-muted);
+}
+.rp-plate-title {
+  font-family: var(--p-display);
+  font-weight: 800;
+  font-size: 28px;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+.rp-plate-body {
+  font-size: 19px;
+  line-height: 1.5;
+}
+
+.rp-year {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-end: 6px;
+  margin: 0;
+  font-family: var(--p-display);
+  font-weight: 900;
+  font-size: clamp(120px, 20vw, 300px);
+  line-height: 0.8;
+  letter-spacing: -0.05em;
+  color: var(--p-ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.rp-year-kept {
+  color: var(--p-accent);
+}
+
+/* intro */
+.rp-intro {
+  position: absolute;
+  inset-block: 120px 40px;
+  inset-inline: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-inline-end: 40px;
+}
+.rp-h1 {
+  margin-block: 14px 22px;
+  font-family: var(--p-display);
+  font-weight: 800;
+  font-size: clamp(48px, 6.6vw, 96px);
+  line-height: 0.92;
+  letter-spacing: -0.035em;
+  max-inline-size: 9ch;
+}
+.rp-p-house .rp-lede {
+  max-inline-size: 46ch;
+  font-size: 20px;
+}
+.rp-hint {
+  margin-block-start: 22px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-family: var(--p-mono);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.rp-hint-arrow,
+.rp-ctl-arrow {
+  display: inline-block;
+  inline-size: 48px;
+  block-size: 2px;
+  background: var(--p-ink);
+  position: relative;
+  flex: none;
+}
+.rp-hint-arrow::after,
+.rp-ctl-arrow::after {
+  content: '';
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-start: -5px;
+  inline-size: 10px;
+  block-size: 10px;
+  border-block-start: 2px solid var(--p-ink);
+  border-inline-end: 2px solid var(--p-ink);
+  rotate: 45deg;
+}
+.rp-hint-arrow:dir(rtl),
+.rp-ctl-arrow:dir(rtl) {
+  scale: -1 1;
+}
+
+/* section A-A */
+.rp-aa {
+  position: absolute;
+  inset-block: 112px 28px;
+  inset-inline: 0;
+  display: grid;
+  grid-template-columns: minmax(250px, 0.34fr) minmax(0, 1fr);
+  gap: clamp(20px, 3vw, 48px);
+  align-items: center;
+  padding-inline-end: var(--p-gutter);
+}
+.rp-h2 {
+  margin-block: 10px 16px;
+  font-family: var(--p-display);
+  font-weight: 800;
+  font-size: clamp(32px, 3.6vw, 52px);
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+}
+.rp-aa-p {
+  max-inline-size: 40ch;
+  font-size: 18px;
+  line-height: 1.5;
+}
+.rp-aa-p + .rp-aa-p {
+  margin-block-start: 0.8em;
+}
+.rp-aa-fig {
+  margin: 0;
+}
+.rp-section-svg {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  max-block-size: calc(var(--bay-h) - 220px);
+  color: var(--p-ink);
+}
+.rp-aa-line {
+  stroke: var(--p-ink);
+}
+.rp-aa-then {
+  stroke: var(--p-ink);
+}
+.rp-aa-bulb {
+  fill: var(--p-fill);
+}
+.rp-aa-wipe {
+  stroke: var(--p-fill);
+  stroke-width: 2.4;
+  fill: none;
+}
+.rp-wipe {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  min-block-size: 48px;
+  font-family: var(--p-mono);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+}
+.rp-wipe input {
+  inline-size: 100%;
+  min-block-size: 44px;
+  accent-color: var(--p-fill);
+  cursor: ew-resize;
+}
+
+/* kept */
+.rp-kept-head {
+  position: absolute;
+  inset-block: 120px 40px;
+  inset-inline: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-inline-end: 30px;
+}
+.rp-bay-kept .rp-load {
+  inset-inline-start: calc(70% - 190px);
+}
+.rp-bay-kept .rp-trolley {
+  inset-inline-start: 70%;
+}
+
+/* end */
+.rp-end {
+  position: absolute;
+  inset-block: 120px 40px;
+  inset-inline: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 26px;
+  padding-inline-end: var(--p-gutter);
+}
+.rp-closing {
+  max-inline-size: 13ch;
+  font-family: var(--p-display);
+  font-weight: 800;
+  font-size: clamp(36px, 4.8vw, 68px);
+  line-height: 0.96;
+  letter-spacing: -0.035em;
+}
+.rp-end-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 28px;
+}
+.rp-p-house .rp-btn {
+  border-color: var(--p-ink);
+  background: var(--p-ink);
+}
+.rp-p-house .rp-btn.rp-btn-solid {
+  background: var(--p-ink);
+  color: #f4efe4;
+}
+.rp-p-house .rp-btn.rp-btn-solid:hover {
+  background: var(--p-accent);
+  border-color: var(--p-accent);
+  color: #f4efe4;
+}
+.rp-end-figs {
+  max-inline-size: 44ch;
+  font-family: var(--p-mono);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  color: var(--p-muted);
+}
+
+/* controls */
+.rp-controls {
+  position: absolute;
+  inset-block-start: 6px;
+  inset-inline-end: 24px;
+  display: flex;
+  gap: 8px;
+  z-index: 3;
+}
+.rp-p-house {
+  position: relative;
+}
+.rp-ctl {
+  inline-size: 56px;
+  block-size: 44px;
+  display: grid;
+  place-items: center;
+  background: var(--p-bg);
+  border: 2px solid var(--p-ink);
+  cursor: pointer;
+  transition: background-color 140ms ease-out, color 140ms ease-out;
+}
+.rp-ctl:hover {
+  background: var(--p-ink);
+}
+.rp-ctl:hover .rp-ctl-arrow {
+  background: var(--p-bg);
+}
+.rp-ctl:hover .rp-ctl-arrow::after {
+  border-color: var(--p-bg);
+}
+.rp-ctl-arrow {
+  inline-size: 24px;
+}
+.rp-ctl-back {
+  scale: -1 1;
+}
+.rp-ctl-back:dir(rtl) {
+  scale: 1;
+}
+
+/* narrow: native swipe */
+@media (max-width: 899px) {
+  .rp-bay {
+    inline-size: 88vw;
+  }
+  .rp-bay-intro {
+    inline-size: 90vw;
+    min-inline-size: 0;
+  }
+  .rp-bay-aa {
+    inline-size: 120vw;
+    min-inline-size: 0;
+  }
+  .rp-bay-keptintro {
+    inline-size: 70vw;
+    min-inline-size: 0;
+  }
+  .rp-bay-kept {
+    inline-size: 88vw;
+  }
+  .rp-bay-end {
+    inline-size: 86vw;
+    min-inline-size: 0;
+  }
+  .rp-trolley {
+    inset-inline-start: 50%;
+  }
+  .rp-load,
+  .rp-bay-kept .rp-load {
+    inset-inline-start: calc(50% - 140px);
+    inline-size: 280px;
+  }
+  .rp-bay-kept .rp-trolley {
+    inset-inline-start: 50%;
+  }
+  .rp-plate-body {
+    font-size: 18px;
+  }
+  .rp-year {
+    font-size: clamp(110px, 32vw, 180px);
+  }
+  .rp-aa {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 14px;
+  }
+  .rp-aa-text {
+    max-inline-size: 86vw;
+  }
+  .rp-section-svg {
+    max-block-size: none;
+  }
+  .rp-intro {
+    inset-block-start: 112px;
+  }
+  .rp-controls {
+    display: none;
+  }
+}
+
+/* the still path: the rail lies down into a list */
+@media (prefers-reduced-motion: reduce) {
+  .rp-track {
+    block-size: auto;
+    overflow: visible;
+  }
+  .rp-bays {
+    display: block;
+    inline-size: auto;
+    block-size: auto;
+    padding-block: 24px 48px;
+  }
+  .rp-bays::before,
+  .rp-trolley,
+  .rp-cable,
+  .rp-plate::before,
+  .rp-controls,
+  .rp-hint {
+    display: none;
+  }
+  .rp-bay,
+  .rp-bay-intro,
+  .rp-bay-aa,
+  .rp-bay-keptintro,
+  .rp-bay-kept,
+  .rp-bay-end {
+    inline-size: auto;
+    min-inline-size: 0;
+    block-size: auto;
+    padding-block: 28px;
+    border-block-end: 2px solid var(--p-ink);
+  }
+  .rp-intro,
+  .rp-aa,
+  .rp-kept-head,
+  .rp-end,
+  .rp-year,
+  .rp-load {
+    position: static;
+    inline-size: auto;
+    rotate: none;
+  }
+  .rp-year {
+    margin-block-end: 8px;
+    font-size: clamp(88px, 18vw, 180px);
+  }
+  .rp-load {
+    max-inline-size: 460px;
+  }
+  .rp-aa {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rp-section-svg {
+    max-block-size: none;
+  }
+}

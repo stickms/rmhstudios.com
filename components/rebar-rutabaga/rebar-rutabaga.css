@@ -99,15 +99,6 @@ html:has(.rr-root) body {
   overflow: hidden;
 }
 
-.rr-skip-h {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 .rr-skip {
   position: absolute;
   inset-inline-start: 12px;
@@ -174,48 +165,7 @@ html:has(.rr-root) body {
   margin-block-start: 1em;
 }
 
-.rr-label {
-  font-size: 0.82rem;
-  font-weight: 700;
-  font-variant-caps: all-small-caps;
-  letter-spacing: 0.14em;
-  color: var(--rr-gilt);
-  font-variant-numeric: lining-nums;
-}
-
-.rr-small {
-  font-size: 0.9rem;
-  color: var(--rr-linen-faint);
-}
-
-.rr-black {
-  font-family: var(--rr-black);
-  font-style: normal;
-  font-weight: 400;
-}
-
 /* The illuminated initial: the paragraph's own first letter, in blackletter, in a gilt box. */
-
-.rr-link {
-  background-image: linear-gradient(var(--rr-gilt), var(--rr-gilt));
-  background-repeat: no-repeat;
-  background-position: 0 100%;
-  background-size: 0 1px;
-  transition:
-    background-size 0.4s var(--rr-ease),
-    color 0.2s ease;
-}
-
-.rr-link:hover,
-.rr-link[aria-current='page'] {
-  background-size: 100% 1px;
-  color: var(--rr-gilt-hi);
-}
-
-.rr-root[dir='rtl'] .rr-link,
-[dir='rtl'] .rr-root .rr-link {
-  background-position: 100% 100%;
-}
 
 /* ── buttons ────────────────────────────────────────────────────────────── */
 
@@ -249,16 +199,6 @@ html:has(.rr-root) body {
 
 .rr-btn-gilt:hover {
   background: linear-gradient(180deg, #fbe7a9, #d9b462 48%, #b88b3d);
-}
-
-.rr-btn-line {
-  background: transparent;
-  color: var(--rr-linen);
-}
-
-.rr-btn-line:hover {
-  background: rgba(201, 162, 79, 0.12);
-  color: var(--rr-gilt-hi);
 }
 
 .rr-btn:disabled {
@@ -385,14 +325,6 @@ html:has(.rr-root) body {
     0 40px 80px -40px rgba(0, 0, 0, 0.9);
 }
 
-.rr-frame-pewter {
-  border-color: var(--rr-pewter-deep);
-  box-shadow:
-    inset 0 0 0 6px var(--rr-velvet),
-    inset 0 0 0 7px rgba(169, 175, 177, 0.4),
-    0 40px 80px -40px rgba(0, 0, 0, 0.9);
-}
-
 .rr-frame-corners {
   position: absolute;
   inset: -1px;
@@ -427,10 +359,6 @@ html:has(.rr-root) body {
   bottom: -6px;
   right: -6px;
   transform: scale(-1, -1);
-}
-
-.rr-frame-pewter .rr-corner {
-  filter: grayscale(1) brightness(1.1);
 }
 
 .rr-pearl {
@@ -550,18 +478,11 @@ html:has(.rr-root) body {
     align-items: start;
   }
 
-  .rr-split-even {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
+  
 
   .rr-split-flip {
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
   }
-}
-
-.rr-sticky {
-  position: sticky;
-  inset-block-start: calc(var(--rr-nav-h) + 32px);
 }
 
 /* Page head */
@@ -679,56 +600,6 @@ html:has(.rr-root) body {
 }
 
 /* Tables: data stays a table, set on rules. */
-.rr-table-wrap {
-  overflow-x: auto;
-}
-
-.rr-table {
-  width: 100%;
-  min-width: 34rem;
-  border-collapse: collapse;
-  text-align: start;
-}
-
-.rr-table caption {
-  padding-block-end: 12px;
-  text-align: start;
-  color: var(--rr-linen-faint);
-  font-size: 0.92rem;
-}
-
-.rr-table th,
-.rr-table td {
-  padding: 14px 16px 14px 0;
-  border-block-start: 1px solid var(--rr-rule);
-  vertical-align: top;
-  text-align: start;
-}
-
-.rr-table thead th {
-  border-block-start: 0;
-  border-block-end: 1px solid var(--rr-gilt-deep);
-  font-size: 0.82rem;
-  font-weight: 700;
-  font-variant-caps: all-small-caps;
-  letter-spacing: 0.14em;
-  color: var(--rr-gilt);
-}
-
-.rr-table td {
-  color: var(--rr-linen-soft);
-}
-
-.rr-table .rr-cell-key {
-  color: var(--rr-linen);
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.rr-table .rr-cell-num {
-  white-space: nowrap;
-  font-variant-numeric: lining-nums tabular-nums;
-}
 
 /* Card grid of framed panels. */
 .rr-grid {
@@ -741,15 +612,7 @@ html:has(.rr-root) body {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .rr-grid-3 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 1080px) {
-  .rr-grid-3 {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
+  
 }
 
 .rr-panel {
@@ -760,30 +623,12 @@ html:has(.rr-root) body {
 
 /* Large lining numerals for the house figures. */
 
-/* Numbered steps (pinned on wide screens, stacked elsewhere). */
-.rr-steps {
+/* Numbered steps (pinned on wide screens{
   display: grid;
   gap: 28px;
 }
 
-.rr-step {
-  display: grid;
-  gap: 10px;
-}
-
-.rr-step-n {
-  font-family: var(--rr-black);
-  font-size: 2.4rem;
-  line-height: 1;
-  color: var(--rr-gilt);
-}
-
 /* Course numerals in blackletter. */
-.rr-course-no {
-  font-family: var(--rr-black);
-  color: var(--rr-gilt);
-  line-height: 1;
-}
 
 /* ── home: the opening tableau ──────────────────────────────────────────── */
 
@@ -814,57 +659,8 @@ html:has(.rr-root) body {
 
 /* ── timeline (house) ───────────────────────────────────────────────────── */
 
-.rr-timeline {
-  position: relative;
-  display: grid;
-  gap: 0;
-}
-
-.rr-timeline::before {
-  content: '';
-  position: absolute;
-  inset-block: 0;
-  inset-inline-start: 5.4rem;
-  width: 1px;
-  background: linear-gradient(180deg, transparent, var(--rr-gilt-deep) 8%, var(--rr-gilt-deep) 92%, transparent);
-}
-
-.rr-tl-item {
-  position: relative;
-  display: grid;
-  grid-template-columns: 4.6rem minmax(0, 1fr);
-  gap: 1.6rem;
-  padding-block: 22px;
-}
-
-.rr-tl-year {
-  font-size: 1.6rem;
-  font-style: italic;
-  color: var(--rr-gilt-hi);
-  font-variant-numeric: lining-nums;
-  text-align: end;
-}
-
-.rr-tl-item::after {
-  content: '';
-  position: absolute;
-  inset-block-start: 34px;
-  inset-inline-start: calc(5.4rem - 5px);
-  width: 11px;
-  height: 11px;
-  transform: rotate(45deg);
-  background: var(--rr-lemon);
-  box-shadow: 0 0 12px rgba(237, 200, 69, 0.6);
-}
-
 .rr-plate {
   margin: 0;
-}
-
-.rr-plate-svg {
-  display: block;
-  width: 100%;
-  height: auto;
 }
 
 .rr-plate figcaption {
@@ -874,19 +670,6 @@ html:has(.rr-root) body {
 }
 
 /* The hall section on the house page: with no scene, both trades show, the old one faint. */
-.rr-hall-then {
-  opacity: 0.3;
-}
-
-@media (min-width: 768px) and (min-height: 620px) and (prefers-reduced-motion: no-preference) {
-  .rr-hall-then {
-    opacity: 1;
-  }
-
-  .rr-hall-now {
-    opacity: 0;
-  }
-}
 
 /* ── rooms: pinned steps ────────────────────────────────────────────────── */
 
@@ -912,32 +695,6 @@ html:has(.rr-root) body {
   grid-area: 1 / 1;
 }
 
-.rr-room-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 20px;
-  margin-block-start: 14px;
-  color: var(--rr-linen-faint);
-  font-variant-numeric: lining-nums;
-}
-
-.rr-room-dots {
-  display: flex;
-  gap: 10px;
-  margin-block-start: 22px;
-}
-
-.rr-room-dots span {
-  width: 9px;
-  height: 9px;
-  transform: rotate(45deg);
-  border: 1px solid var(--rr-gilt);
-}
-
-.rr-room-dots span[data-on='true'] {
-  background: var(--rr-lemon);
-}
-
 @media (min-width: 960px) {
   .rr-room {
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
@@ -946,21 +703,7 @@ html:has(.rr-root) body {
 
 /* ── cellar: the glass ──────────────────────────────────────────────────── */
 
-.rr-glass {
-  display: block;
-  width: min(260px, 60vw);
-  height: auto;
-  margin-inline: auto;
-  overflow: visible;
-}
-
 /* ── private dining: the long table ─────────────────────────────────────── */
-
-.rr-table-svg {
-  display: block;
-  width: 100%;
-  height: auto;
-}
 
 /* ── reservations ───────────────────────────────────────────────────────── */
 
@@ -982,37 +725,4 @@ html:has(.rr-root) body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-}
-
-/* ── venture-fx skins (components/rebar-rutabaga/fx.tsx) ────────────────── */
-
-.rr-root {
-  --vfx-liquid-min: min(64svh, 640px);
-}
-
-.rr-disint {
-  background: var(--rr-velvet);
-}
-
-.rr-disint-copy {
-  display: grid;
-  gap: 12px;
-  padding: clamp(18px, 3vw, 32px);
-  background: rgba(10, 8, 7, 0.82);
-  border: 1px solid var(--rr-gilt-deep);
-  max-inline-size: 30rem;
-}
-
-.rr-toys {
-  --vfx-mom-min: min(60svh, 520px);
-  background: radial-gradient(70% 90% at 50% 40%, var(--rr-umber), var(--rr-velvet));
-}
-
-.rr-fly {
-  --vfx-fly-plane-w: min(640px, 86vw);
-  --vfx-fly-plane-h: auto;
-}
-
-.rr-fly-plane {
-  background: var(--rr-velvet);
 }
