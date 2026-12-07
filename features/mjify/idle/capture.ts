@@ -21,7 +21,7 @@ import {
   CAPTURE_YIELD_EVERY,
 } from '../engine/constants';
 import { handled } from '../engine/handled';
-import { collectImageSources, createImageFetch } from './capture-images';
+import { collectImageSources, createImageFetch, embedCssImages } from './capture-images';
 import {
   alphaOf,
   applyCover,
@@ -177,10 +177,33 @@ const hasArea = (r: DOMRect) => r.width > 0 && r.height > 0;
 
 const outside = (r: DOMRect, s: Square) => hasArea(r) && !intersects(r, s);
 
+/** Where its own transform puts a box: the rectangle around its four corners. */
+function carriedRect(box: DOMRect, s: CSSStyleDeclaration): DOMRect {
+  let matrix: DOMMatrixReadOnly;
+  try {
+    matrix = new DOMMatrixReadOnly(s.transform);
+  } catch {
+    return box;
+  }
+  const [ox = 0, oy = 0] = s.transformOrigin.split(' ').map(px);
+  const [tx = 0, ty = 0] = s.translate === 'none' ? [] : s.translate.split(' ').map(px);
+  const corners = [
+    [0, 0],
+    [box.width, 0],
+    [0, box.height],
+    [box.width, box.height],
+  ].map(([x, y]) => matrix.transformPoint(new DOMPoint(x! - ox, y! - oy)));
+  const xs = corners.map((p) => p.x + ox + tx);
+  const ys = corners.map((p) => p.y + oy + ty);
+  const [left, top] = [Math.min(...xs), Math.min(...ys)];
+  return new DOMRect(box.left + left, box.top + top, Math.max(...xs) - left, Math.max(...ys) - top);
+}
+
 /**
  * The generated boxes a positioned box places by their own offsets: a rule that a header hangs under itself, a
- * marker beside a card. They have no rectangle to ask for, so each is worked out from its computed offsets and
- * size, against the padding edge of the box that makes it. A box that clips its content shows none outside itself.
+ * marker beside a card, a sheet of decoration a scroll animation carries down the page. They have no rectangle to
+ * ask for, so each is worked out from its computed offsets, size and transform, against the padding edge of the box
+ * that makes it. A box that clips its content shows none outside itself.
  */
 function generatedRects(el: Element, rect: DOMRect, style: CSSStyleDeclaration): DOMRect[] {
   if (style.position === 'static' || style.overflowX !== 'visible' || style.overflowY !== 'visible') return [];
@@ -193,14 +216,13 @@ function generatedRects(el: Element, rect: DOMRect, style: CSSStyleDeclaration):
     const width = px(s.width) + sides(s.paddingLeft, s.paddingRight) + sides(s.borderLeftWidth, s.borderRightWidth);
     const height = px(s.height) + sides(s.paddingTop, s.paddingBottom) + sides(s.borderTopWidth, s.borderBottomWidth);
     if (!(width > 0) || !(height > 0)) continue;
-    out.push(
-      new DOMRect(
-        rect.left + el.clientLeft + px(s.left) + px(s.marginLeft),
-        rect.top + el.clientTop + px(s.top) + px(s.marginTop),
-        width,
-        height,
-      ),
+    const box = new DOMRect(
+      rect.left + el.clientLeft + px(s.left) + px(s.marginLeft),
+      rect.top + el.clientTop + px(s.top) + px(s.marginTop),
+      width,
+      height,
     );
+    out.push(s.transform === 'none' && s.translate === 'none' ? box : carriedRect(box, s));
   }
   return out;
 }
@@ -925,6 +947,8 @@ const IMAGE_PROPERTIES = [
   '-webkit-mask-image',
   'list-style-image',
 ];
+/** The properties of a generated box whose images the capture embeds itself (see embedCssImages). */
+const GENERATED_IMAGE_PROPERTIES = [...IMAGE_PROPERTIES, 'mask-image', 'content'];
 const MARGIN_SIDES = ['top', 'right', 'bottom', 'left'];
 const LOGICAL_MARGINS = ['margin-inline-start', 'margin-inline-end', 'margin-block-start', 'margin-block-end'];
 
@@ -1319,21 +1343,35 @@ interface ReachSearch {
 
 /**
  * Whether a box outside the square holds one that is in it, however far down: a pinned figure that a script moves
- * out of its spacer, a badge that hangs off its card. A box that clips its content shows nothing outside itself.
+ * out of its spacer, a badge that hangs off its card, a generated box that a box carries into the square. A box
+ * that clips its content shows nothing outside itself.
  * Null where the page has more boxes than one capture looks through, and the capture declines.
  */
 function childReaches(el: Element, style: CSSStyleDeclaration, square: Square, search: ReachSearch): boolean | null {
   const known = search.known.get(el);
   if (known !== undefined) return known;
   let found: boolean | null = false;
-  if (style.overflowX === 'visible' && style.overflowY === 'visible') {
+  // A box that clips one way only (`overflow-x: clip` on a page's shell) still shows what hangs out of it the other
+  // way, in the part of the square that lies along it.
+  const clipsX = style.overflowX !== 'visible';
+  const clipsY = style.overflowY !== 'visible';
+  let open = !clipsX && !clipsY;
+  if (clipsX !== clipsY) {
+    const r = el.getBoundingClientRect();
+    open = clipsX
+      ? r.left < square.left + square.size && r.right > square.left
+      : r.top < square.top + square.size && r.bottom > square.top;
+  }
+  if (open) {
     for (const child of el.children) {
       if (++search.boxes > CAPTURE_MAX_REACH) return null;
       const rect = child.getBoundingClientRect();
       if (hasArea(rect) && intersects(rect, square)) found = true;
-      else if (child.childElementCount > 0) {
+      else {
         const inner = getComputedStyle(child);
-        if (inner.display !== 'none') found = childReaches(child, inner, square, search);
+        if (inner.display === 'none') continue;
+        if (generatedRects(child, rect, inner).some((box) => intersects(box, square))) found = true;
+        else if (child.childElementCount > 0) found = childReaches(child, inner, square, search);
       }
       if (found !== false) break;
     }
@@ -2006,13 +2044,18 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
           onCloneEachNode,
           // Runs once the clone is whole and before its fonts are embedded: a family no earlier capture named is
           // not in the rules kept from them, so this clone's are looked up afresh.
-          onCloneNode: () => {
+          onCloneNode: async () => {
             for (const name of context.fontFamilies.keys()) {
               met.add(name);
               if (scans || fontFamiliesMet.has(name)) continue;
               scans = true;
               // No text to use: the library scans.
               context.font = {};
+            }
+            // The sheet holds the rules of the generated boxes so far; the fonts are added after this.
+            for (const node of context.svgStyleElement?.childNodes ?? []) {
+              if (!(node instanceof Text) || !node.data.includes('url(')) continue;
+              node.data = await embedCssImages(node.data, GENERATED_IMAGE_PROPERTIES, fetchImage);
             }
           },
           includeStyleProperties: styleProperties(),

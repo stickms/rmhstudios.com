@@ -67,7 +67,9 @@
 //            line height that each hold a mark, a fixed box at a fraction of a pixel with a transform that moves
 //            nothing and bands at fractions inside it, the rule a fixed box above the square hangs into it, and
 //            the end of a box over 4000 px long, with a band held from its end, that lies on the middle of a
-//            device pixel and whose height six digits report a step of the layout short; and on
+//            device pixel and whose height six digits report a step of the layout short, and a generated box
+//            with a background image that a box above the square, inside one that clips sideways, carries
+//            into it; and on
 //            /rmh-research/authors the held first frame of a second takeover, 2972 px down from the first,
 //            differs from the page by <= 1.0
 // unfocused  with document.hasFocus() false the takeover still appears; a blur event leaves it up; a focus event on
@@ -1488,6 +1490,8 @@ try {
 
       const { context, page } = await newPage(dense, phone);
       await context.addInitScript(holdFirstFrame);
+      const tile = '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="rgb(200,60,0)"/></svg>';
+      await context.route('**/__idle_tile.svg', (r) => r.fulfill({ contentType: 'image/svg+xml', body: tile }));
       await page.goto(BASE + ROUTE, { waitUntil: 'load' });
       await hydrated(page);
       await page.evaluate(() => {
@@ -1502,7 +1506,10 @@ try {
         const row = (inner) => `<tr><td style="border:6px solid rgb(90,90,90);padding:0;height:14px">${inner}</td></tr>`;
         const band = '<div style="margin-top:10.1px;height:8px;background:rgb(0,90,200)"></div>';
         box.innerHTML = `
-          <style>#__idle_phone_hang::after{content:"";position:absolute;left:0;top:52px;width:80px;height:6px;background:rgb(200,0,200)}</style>
+          <style>
+            #__idle_phone_hang::after{content:"";position:absolute;left:0;top:52px;width:80px;height:6px;background:rgb(200,0,200)}
+            #__idle_phone_drift::after{content:"";position:absolute;left:0;top:0;width:80px;height:12px;background-image:url(/__idle_tile.svg);transform:translateY(440px)}
+          </style>
           <div id="__idle_phone_lines" style="position:absolute;left:0;top:0;width:80px;font:14.08px/1.62 monospace;white-space:pre;color:transparent">${mark.repeat(192)}</div>
           <div id="__idle_phone_borders" style="position:absolute;left:90px;top:${K - 100}px;width:80px">${border.repeat(12)}
             <div style="height:12px;background:rgb(200,0,60)"></div>
@@ -1512,6 +1519,9 @@ try {
           </table>
           <div id="__idle_phone_pin" style="position:fixed;left:290px;top:300.14px;width:80px;height:120px;transform:translate(0px,0px);background:rgb(225,225,225)">${band.repeat(6)}</div>
           <div id="__idle_phone_hang" style="position:fixed;left:290px;top:180px;width:80px;height:40px;background:rgb(250,200,0)"></div>
+          <div style="position:absolute;left:0;top:${K - 400}px;width:80px;height:20px;overflow-x:clip">
+            <div id="__idle_phone_drift" style="position:relative;height:20px"></div>
+          </div>
           <div id="__idle_phone_long" style="position:absolute;left:264px;top:0;width:24px;height:4290px;box-sizing:border-box;border-bottom:3px solid rgb(120,0,160)">
             <div style="position:absolute;left:0;bottom:12px;width:100%;height:6px;background:rgb(0,160,160)"></div>
           </div>`;
@@ -1541,6 +1551,7 @@ try {
         };
         const part = (name) => document.getElementById(`__idle_phone_${name}`);
         const hang = rect(part('hang'));
+        const drift = rect(part('drift'));
         return {
           rects: {
             lines: rect(part('lines')),
@@ -1551,7 +1562,10 @@ try {
             hang: { ...hang, bottom: hang.bottom + 30 },
             // The end of the long box, with its band.
             long: { ...rect(part('long')), top: rect(part('long')).bottom - 30 },
+            // The generated box, 440 px under the box that carries it.
+            drift: { ...drift, top: drift.top + 440, bottom: drift.top + 452 },
           },
+          driftEnd: drift.bottom,
           long: { reported: getComputedStyle(part('long')).height, height: part('long').getBoundingClientRect().height },
           border: getComputedStyle(part('borders').firstElementChild).borderTopWidth,
           firstRow: rect(part('table').rows[0]),
@@ -1566,6 +1580,7 @@ try {
         `phone: the table's first row ends at ${laid.firstRow.bottom} px and its second at ${laid.secondRow.bottom} px; the square starts at ${sq.y} px`,
       );
       assert.ok(Math.abs(laid.pinTop * 3 - Math.round(laid.pinTop * 3)) > 0.2, `phone: the fixture's pinned box is at ${laid.pinTop} px, on a whole device pixel`);
+      assert.ok(laid.driftEnd <= sq.y, `phone: the box that carries the generated box ends at ${laid.driftEnd} px, inside the square`);
       assert.ok(Math.abs(laid.rects.lines.bottom - (sq.y + 150)) <= 1, `phone: the fixture's lines end at ${laid.rects.lines.bottom} px, not 150 px into the square at ${sq.y} px`);
       assert.ok(
         Math.floor(Number.parseFloat(laid.long.reported) * 192 + 1e-9) < Math.round(laid.long.height * 192),

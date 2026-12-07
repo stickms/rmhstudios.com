@@ -357,7 +357,7 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
    (`checkVisibility` with the opacity and visibility checks, where the browser has it). A fixed box that is out of
    the square still counts when a generated box it places by its own offsets is in it (`generatedRects`: an
    absolutely positioned `::before` or `::after` of a positioned box that does not clip, worked out from its
-   computed offsets and size, since it has no rectangle to ask for): RMH Research's header slides out of the window
+   computed offsets, size and transform (`carriedRect`), since it has no rectangle to ask for): RMH Research's header slides out of the window
    and leaves the rule it hangs under itself 3 px down the page. The walk counts such boxes into a layer's `ink`
    (step 12). Collected:
    - **fixed layers**: `position: fixed`, not inside another fixed layer. More than `CAPTURE_MAX_LAYERS` (8) gives up.
@@ -400,7 +400,12 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
    children are not), unless it does not clip its content and a box it holds is in the square (`childReaches`, which
    looks as far down as the boxes go, through those that do not clip, and remembers what it found under each: RMH
    Ladder's pinned figure is moved 2190 px out of its spacer by a transform, and was missing from the capture; a
-   page where this looks at more than `CAPTURE_MAX_REACH` (40 000) boxes gives up); a
+   page where this looks at more than `CAPTURE_MAX_REACH` (40 000) boxes gives up). A generated box counts as a
+   box held (`generatedRects`), and a box that clips one way only is looked through where it lies along the square
+   the other way: on a phone the flyover's sky is two sheets of tiles, the main column's `::before` and `::after`,
+   which a scroll animation carries down the page, and at the foot of a profile the column, the shell around it
+   (`overflow-x: clip`) and the body all end above the square while the tiles fill it. They were missing from the
+   capture (0.77 / 255 on `/u/rmhqotd`, 0.02 now). A
    box with `backface-visibility: hidden` that is turned away is hidden, and pruned too (below); a visible `<iframe>`
    intersecting the square gives up; anything else is kept and descended into. Two kinds of box that lie outside the
    square are placed, in the copy, against the copy's own picture and not against the window: a **fixed** box that is
@@ -631,6 +636,12 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
     image was before. Requests are not aborted, and up to 24 results are kept for the page load
     (`CAPTURE_PROXY_CACHE_MAX`), so the next capture of the same page has them at once; the proxy's responses are also
     cacheable for 30 days. Same-origin, `data:` and `blob:` URLs are left to the library.
+    The library embeds the images of a clone's own style. The style of a generated box is a rule in the picture's
+    sheet, which the library leaves as it is, and a picture cannot load an address: every `::before` or `::after`
+    with a background image came out empty (the sky's tiles on every phone capture). `onCloneNode` rewrites the
+    sheet with those images as data URLs (`embedCssImages`, for the background, border, mask and list images and
+    `content`): the capture's own answer for another origin, and a fetch of its own, kept for the page load, for
+    what it leaves to the library. An image that does not load keeps its address.
 11. **Fonts**: the first capture of a page load lets the library embed the page's web fonts and keeps the `@font-face`
     rules it produced (`fontFaces`, read from the SVG in `onCreateForeignObjectSvg`) with the families its clones
     named (`fontFamiliesMet`); later captures pass the rules back as `font.cssText`, which skips the stylesheet scan
@@ -825,9 +836,10 @@ wall-clock assertions), so solver quality and timing live in a product test and 
    `/adaptive-intelligence/simulations` scrolled 2900 px and 0.4 on `/deeplink/co-scientist` scrolled 5870 px, and
    no more than 100 pixels differ around each part of a fixture: boxes with a 1.5 px border, a table with collapsed
    borders whose first row is above the square, 192 lines of a numeric line height, a fixed box at a fraction of a
-   pixel under a transform that moves nothing, the rule a fixed box above the square hangs into it, and the end
-   of a box over 4000 px long, with a band held from that end, that lies on the middle of a device pixel. Each of
-   those faults, put back, moves 144 pixels or more; and the held first frame of a second takeover on
+   pixel under a transform that moves nothing, the rule a fixed box above the square hangs into it, the end
+   of a box over 4000 px long, with a band held from that end, that lies on the middle of a device pixel, and a
+   generated box with a background image that a box above the square, inside one that clips sideways, carries
+   into it. Each of those faults, put back, moves 144 pixels or more; and the held first frame of a second takeover on
    `/rmh-research/authors`, 2972 px down from the first, differs from the page by at most 1.0, where fonts kept
    from the first capture alone gave 4.6).
 
