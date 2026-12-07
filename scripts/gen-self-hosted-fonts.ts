@@ -150,6 +150,38 @@ const GROUPS: Group[] = [
     sources: [{ pkg: '@fontsource-variable/funnel-display', css: ['wght.css'], family: 'Funnel Display' }],
   },
   {
+    out: 'app/fonts/ai-simulations.css',
+    usedBy:
+      'app/routes/adaptive-intelligence/simulations/index.tsx (Sorts Mill Goudy, roman and italic: the plate title and study names; the Latin files are preloaded)',
+    sources: [
+      { pkg: '@fontsource/sorts-mill-goudy', css: ['400.css', '400-italic.css'], family: 'Sorts Mill Goudy', latinOnly: true },
+    ],
+  },
+  {
+    out: 'app/fonts/ai-simulation.css',
+    usedBy:
+      'app/routes/adaptive-intelligence/simulations/$simulation.tsx (PT Mono, the line-printer listing; its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource/pt-mono', css: ['400.css'], family: 'PT Mono', latinOnly: true }],
+  },
+  {
+    out: 'app/fonts/ai-emulator.css',
+    usedBy:
+      'app/routes/adaptive-intelligence/emulator.tsx (Overpass Mono, the chart recorder annotations and the typed Ledger line; its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/overpass-mono', css: ['wght.css'], family: 'Overpass Mono', latinOnly: true }],
+  },
+  {
+    out: 'app/fonts/ai-ledger.css',
+    usedBy:
+      'app/routes/adaptive-intelligence/ledger.tsx (Radley, roman and italic: the title and the entries; the Latin files are preloaded)',
+    sources: [{ pkg: '@fontsource/radley', css: ['400.css', '400-italic.css'], family: 'Radley', latinOnly: true }],
+  },
+  {
+    out: 'app/fonts/ai-compute.css',
+    usedBy:
+      'app/routes/adaptive-intelligence/compute.tsx (Syncopate 400 and 700: the title and key labels; the Latin 700 file is preloaded)',
+    sources: [{ pkg: '@fontsource/syncopate', css: ['400.css', '700.css'], family: 'Syncopate', latinOnly: true }],
+  },
+  {
     out: 'app/fonts/rmh-pmc.css',
     usedBy: 'app/routes/rmh-pmc.tsx (Archivo, width axis: the whole microsite; its Latin file is preloaded)',
     sources: [{ pkg: '@fontsource-variable/archivo', css: ['wdth.css'], family: 'Archivo' }],

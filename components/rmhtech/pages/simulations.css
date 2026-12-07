@@ -1,0 +1,365 @@
+/* /adaptive-intelligence/simulations: a scientific plate. Aqua board, a pale sheet with a plate mark, ink linework,
+   vermilion for the studies. Contrast on board #bfe0dc: ink #062a30 10.8, muted #2c5b60 5.4, vermilion #a3290f 5.2.
+   On the sheet #eef6f3: ink 13.4, muted 6.7, vermilion 6.4. */
+.ai-p-simulations {
+  --p-bg: #bfe0dc;
+  --p-ink: #062a30;
+  --p-mute: #2c5b60;
+  --p-accent: #a3290f;
+  --p-sheet: #eef6f3;
+  --p-rule: #5f8f93;
+  --p-display: 'Sorts Mill Goudy', 'Iowan Old Style', Georgia, serif;
+  color-scheme: light;
+}
+.tmc-root .ai-p-simulations :where(h1, h2, h3) {
+  font-family: var(--p-display);
+  font-weight: 400;
+}
+.tmc-root .ai-p-simulations :where(h1, h2, h3):lang(ar) {
+  font-family: 'IBM Plex Sans Arabic', var(--ai-text);
+}
+.hr {
+  max-inline-size: 1360px;
+  margin-inline: auto;
+  padding: clamp(28px, 4vw, 56px) clamp(16px, 4vw, 48px) 88px;
+}
+.hr-head {
+  display: grid;
+  gap: 12px 56px;
+  padding-block-end: 28px;
+}
+@media (min-width: 960px) {
+  .hr-head {
+    grid-template-columns: auto minmax(0, 34rem);
+    align-items: end;
+  }
+}
+.tmc-root .ai-p-simulations .hr-title {
+  font-size: clamp(52px, 8vw, 104px);
+  line-height: 0.95;
+  letter-spacing: -0.015em;
+}
+.hr-lede {
+  font-size: 17px;
+  max-inline-size: 56ch;
+  padding-block-end: 8px;
+}
+
+.hr-plate {
+  margin: 0;
+}
+.hr-sheet {
+  background: var(--p-sheet);
+  padding: clamp(8px, 1.6vw, 20px);
+  box-shadow:
+    0 0 0 1px var(--p-ink),
+    inset 0 0 0 clamp(4px, 0.8vw, 8px) var(--p-sheet),
+    inset 0 0 0 calc(clamp(4px, 0.8vw, 8px) + 1px) var(--p-ink);
+}
+.hr-svg {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  overflow: visible;
+}
+.hr-svg--compact {
+  display: none;
+  max-inline-size: 520px;
+  margin-inline: auto;
+}
+@media (max-width: 719px) {
+  .hr-svg--wide {
+    display: none;
+  }
+  .hr-svg--compact {
+    display: block;
+  }
+}
+.hr-minor {
+  stroke: var(--p-ink);
+  stroke-opacity: 0.06;
+  stroke-width: 1;
+}
+.hr-major {
+  stroke: var(--p-ink);
+  stroke-opacity: 0.3;
+  stroke-width: 1;
+}
+.hr-frame {
+  fill: none;
+  stroke: var(--p-ink);
+  stroke-width: 1.5;
+}
+.hr-num {
+  font-family: var(--ai-mono);
+  fill: var(--p-ink);
+}
+.hr-axis {
+  font-family: var(--p-display);
+  font-style: italic;
+  font-size: 16px;
+  fill: var(--p-ink);
+}
+.hr-band {
+  fill: var(--p-mute);
+  fill-opacity: 0.1;
+}
+.hr-key-block text,
+.hr-legend-t {
+  font-family: var(--p-display);
+  font-style: italic;
+  font-size: 15px;
+  fill: var(--p-ink);
+}
+.hr-ladder {
+  fill: none;
+  stroke: var(--p-ink);
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+}
+.hr-open circle {
+  fill: none;
+  stroke: var(--p-ink);
+  stroke-width: 1.4;
+  stroke-dasharray: 3 3;
+}
+.hr-open text {
+  font-family: var(--p-display);
+  font-style: italic;
+  font-size: 15px;
+  fill: var(--p-mute);
+}
+.hr-legend circle {
+  fill: none;
+  stroke: var(--p-ink);
+  stroke-width: 1.2;
+}
+.hr-legend text {
+  font-family: var(--ai-mono);
+  font-size: 10px;
+  fill: var(--p-ink);
+}
+
+/* a star is a link */
+.tmc-root .ai-p-simulations .hr-star {
+  cursor: pointer;
+  outline: none;
+}
+.hr-disc {
+  fill: var(--p-accent);
+  fill-opacity: 0.85;
+  stroke: var(--p-accent);
+  stroke-width: 1.5;
+  transition: fill-opacity 120ms;
+}
+.hr-star--ring .hr-disc {
+  fill-opacity: 1;
+  stroke: var(--p-accent);
+  stroke-width: 2;
+}
+.hr-hatch-bg {
+  fill: var(--p-sheet);
+}
+.hr-hatch-line {
+  stroke: var(--p-accent);
+  stroke-width: 1.6;
+}
+.hr-hit {
+  fill: transparent;
+}
+.hr-sweep {
+  stroke: var(--p-accent);
+  stroke-width: 2;
+}
+.hr-name {
+  font-family: var(--p-display);
+  font-style: italic;
+  font-size: 21px;
+  fill: var(--p-ink);
+  paint-order: stroke;
+  stroke: var(--p-sheet);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.hr-roman {
+  font-style: normal;
+  fill: var(--p-accent);
+}
+.hr-name--n {
+  font-family: var(--p-display);
+  font-size: 18px;
+  font-style: normal;
+  fill: var(--p-accent);
+}
+.hr-ringfocus {
+  fill: none;
+  stroke: var(--p-ink);
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+  opacity: 0;
+}
+.hr-cross {
+  opacity: 0;
+  pointer-events: none;
+}
+.hr-cross line {
+  stroke: var(--p-ink);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+}
+.hr-cross text {
+  font-family: var(--ai-mono);
+  font-size: 11px;
+  font-weight: 500;
+  fill: var(--p-ink);
+  paint-order: stroke;
+  stroke: var(--p-sheet);
+  stroke-width: 4px;
+}
+.hr-star:is(:hover, :focus-visible) .hr-cross,
+.hr-star:focus-visible .hr-ringfocus {
+  opacity: 1;
+}
+.hr-star:is(:hover, :focus-visible) .hr-name {
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+}
+.hr-star:is(:hover, :focus-visible) .hr-disc {
+  fill-opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hr-star {
+    animation: hr-in 280ms ease-out both;
+    animation-delay: calc(var(--i) * 90ms + 120ms);
+  }
+  @keyframes hr-in {
+    from {
+      opacity: 0;
+    }
+  }
+}
+.hr-cap {
+  max-inline-size: 78ch;
+  margin-block-start: 14px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--p-ink);
+}
+.hr-cap-n {
+  font-family: var(--p-display);
+  font-style: italic;
+  font-size: 18px;
+  color: var(--p-accent);
+}
+
+/* the key */
+.hr-keysec {
+  margin-block-start: 72px;
+  display: grid;
+  gap: 8px;
+  border-block-start: 2px solid var(--p-ink);
+  padding-block-start: 18px;
+}
+.tmc-root .ai-p-simulations .hr-h2 {
+  font-size: clamp(32px, 4vw, 44px);
+  font-style: italic;
+  line-height: 1.05;
+}
+.hr-sub {
+  color: var(--p-mute);
+  max-inline-size: 60ch;
+  padding-block-end: 12px;
+}
+.hr-key {
+  display: grid;
+  gap: 0 56px;
+  grid-template-columns: 1fr;
+}
+@media (min-width: 900px) {
+  .hr-key {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.hr-entry {
+  display: grid;
+  grid-template-columns: 3.4rem minmax(0, 1fr);
+  gap: 0 8px;
+  padding-block: 22px;
+  border-block-start: 1px solid var(--p-rule);
+}
+.hr-num-big {
+  font-family: var(--p-display);
+  font-style: italic;
+  font-size: 40px;
+  line-height: 1;
+  color: var(--p-accent);
+}
+.hr-entry-body {
+  display: grid;
+  gap: 6px;
+}
+.tmc-root .ai-p-simulations .hr-entry-h {
+  font-size: 26px;
+  line-height: 1.15;
+}
+.hr-entry-h a {
+  display: block;
+  min-block-size: 44px;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.hr-entry-h a:hover {
+  color: var(--p-accent);
+}
+.hr-entry-field {
+  font: 500 12px/1.4 var(--ai-mono);
+  letter-spacing: 0.04em;
+  color: var(--p-mute);
+}
+.hr-entry-text {
+  font-size: 15.5px;
+  line-height: 1.55;
+  max-inline-size: 60ch;
+}
+.hr-entry-data {
+  font: 500 13px/1.4 var(--ai-mono);
+  font-variant-numeric: tabular-nums;
+  padding-block-start: 4px;
+}
+.hr-see {
+  margin-block-start: 56px;
+  padding-block-start: 16px;
+  border-block-start: 2px solid var(--p-ink);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 32px;
+  align-items: center;
+}
+.hr-see p {
+  font-family: var(--p-display);
+  font-style: italic;
+  font-size: 24px;
+  margin-inline-end: auto;
+  padding-block: 8px;
+}
+.hr-see a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  font: 500 13px/1 var(--ai-mono);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.hr-see a:hover {
+  color: var(--p-accent);
+}
+
+.hr-svg--compact .hr-key-block {
+  display: none;
+}
+
+/* figures are numeric and read left to right in every language: keeps SVG text anchors from mirroring */
+.ai-page svg {
+  direction: ltr;
+}
