@@ -60,7 +60,7 @@ export function UmbrellaPage({ id }: { id: UmbrellaId }) {
           ))}
         </ul>
       </nav>
-      <ClosingBand line={t('capabilities-close', { defaultValue: 'Name the problem. We bring the rest.' })}>
+      <ClosingBand line={t('capabilities-close-v2', { defaultValue: 'Name the problem. We bring the warriors.' })}>
         <Cta to="/rmh-pmc/contact">{t('request-briefing', { defaultValue: 'Request a briefing' })}</Cta>
       </ClosingBand>
     </>

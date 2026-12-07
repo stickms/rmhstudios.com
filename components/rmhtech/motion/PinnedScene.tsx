@@ -11,7 +11,7 @@ export interface SceneStep {
 
 export interface SceneBuild {
   /** The scrubbed timeline: step `i` is current at time `i` (and the whole thing lasts `steps - 1 + 0.6`). */
-  tl: Gsap.core.Timeline;
+  tl: gsap.core.Timeline;
   root: HTMLElement;
   gsap: typeof Gsap;
   steps: number;

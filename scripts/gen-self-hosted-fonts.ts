@@ -134,6 +134,17 @@ const GROUPS: Group[] = [
     sources: [{ pkg: '@fontsource-variable/archivo', css: ['wdth.css'], family: 'Archivo' }],
   },
   {
+    out: 'app/fonts/deeplink.css',
+    usedBy:
+      'app/routes/deeplink.tsx (IM Fell English and its small capitals for display, EB Garamond for text, JetBrains Mono for data: the whole microsite; the Latin display and text files are preloaded)',
+    sources: [
+      { pkg: '@fontsource/im-fell-english', css: ['400.css', '400-italic.css'], family: 'IM Fell English' },
+      { pkg: '@fontsource/im-fell-english-sc', css: ['400.css'], family: 'IM Fell English SC' },
+      { pkg: '@fontsource-variable/eb-garamond', css: ['wght.css', 'wght-italic.css'], family: 'EB Garamond' },
+      { pkg: '@fontsource-variable/jetbrains-mono', css: ['wght.css'], family: 'JetBrains Mono' },
+    ],
+  },
+  {
     out: 'app/fonts/rmh-capital.css',
     usedBy: 'app/routes/rmh-capital.tsx (Bodoni Moda, optical size axis: the whole microsite, its Latin file preloaded; Pinyon Script for its flourishes)',
     sources: [
@@ -143,11 +154,21 @@ const GROUPS: Group[] = [
   },
   {
     out: 'app/fonts/elections.css',
-    usedBy: 'app/routes/elections.tsx',
+    usedBy: 'app/routes/elections.tsx (RMH Elections, the "Rococo republic": Rozha One display, Space Grotesk body, Space Mono data)',
     sources: [
-      { pkg: '@fontsource-variable/archivo', css: ['wdth.css'], family: 'Archivo' },
+      { pkg: '@fontsource/rozha-one', css: ['400.css'], family: 'Rozha One' },
       { pkg: '@fontsource-variable/space-grotesk', css: ['wght.css'], family: 'Space Grotesk' },
       { pkg: '@fontsource/space-mono', css: ['400.css', '700.css'], family: 'Space Mono' },
+    ],
+  },
+  {
+    out: 'app/fonts/rmh-cars.css',
+    usedBy:
+      'app/routes/rmh-cars.tsx (Marcellus and Marcellus SC display, Lora text: the RMH Cars Royal Mews microsite; the Marcellus and Lora Latin files are preloaded)',
+    sources: [
+      { pkg: '@fontsource/marcellus', css: ['400.css'], family: 'Marcellus' },
+      { pkg: '@fontsource/marcellus-sc', css: ['400.css'], family: 'Marcellus SC' },
+      { pkg: '@fontsource-variable/lora', css: ['wght.css', 'wght-italic.css'], family: 'Lora' },
     ],
   },
   {

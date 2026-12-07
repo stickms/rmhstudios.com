@@ -12,7 +12,9 @@
    below, the site's one set of fixed colours, defined here once and used only by the map and its canvases.
 
    Interaction is CSS only: pointing at or focusing anything in a cluster (or its row in the index) lights the cluster's
-   spokes green and dims the other clusters. Opacity and colour only, under 200 ms, and nothing moves at rest (R5). */
+   spokes green and dims the other clusters. Opacity and colour only, under 200 ms, and nothing moves at rest (R5). A
+   node dragged with the mouse (web/stage.ts) moves the web while it is held, which springs back to its layout and then
+   stops. */
 
 /* Explore's column fills the wide frame for the hero; the rest (the AI slot, results, recommendations) keeps a measure
    that reads as rows, not lines across the screen, centred under the hero so the page stays centred as it scrolls
@@ -404,10 +406,12 @@
    in the index, so the pointer on one cluster and focus on another light both (as the web's canvas does,
    components/explore/web/stage.ts). Anything lit dims every cluster, then the lit ones are restored (the restoring
    rules are as specific or more, and later). The lit clusters' spokes turn green. */
-.xi:has([data-hub] a:is(:hover, :focus-visible)) .xi-cluster {
+.xi:has([data-hub] a:is(:hover, :focus-visible)) .xi-cluster,
+.xi:has(.xi-map .xi-cluster[data-dragging]) .xi-cluster {
   opacity: 0.3;
 }
 .xi .xi-map .xi-cluster:has(a:hover, a:focus-visible),
+.xi .xi-map .xi-cluster[data-dragging][data-hub],
 .xi:has(.xi-index [data-hub='games'] a:is(:hover, :focus-visible)) .xi-map .xi-cluster[data-hub='games'],
 .xi:has(.xi-index [data-hub='apps'] a:is(:hover, :focus-visible)) .xi-map .xi-cluster[data-hub='apps'],
 .xi:has(.xi-index [data-hub='people'] a:is(:hover, :focus-visible)) .xi-map .xi-cluster[data-hub='people'],
@@ -418,7 +422,8 @@
 .xi:has(.xi-index [data-hub='posts'] a:is(:hover, :focus-visible)) .xi-map .xi-cluster[data-hub='posts'] {
   opacity: 1;
 }
-.xi-cluster:has(a:hover, a:focus-visible) .xi-lines path:not(.xi-dust__dots) {
+.xi-cluster:has(a:hover, a:focus-visible) .xi-lines path:not(.xi-dust__dots),
+.xi-cluster[data-dragging] .xi-lines path:not(.xi-dust__dots) {
   stroke: var(--xw-lit);
 }
 .xi:has(.xi-index [data-hub='games'] a:is(:hover, :focus-visible)) [data-hub='games'] .xi-lines path:not(.xi-dust__dots),
@@ -433,6 +438,14 @@
 .xi:has(.xi-index [data-hub='writing'] a:is(:hover, :focus-visible)) [data-hub='writing'] .xi-lines path:not(.xi-dust__dots),
 .xi:has(.xi-index [data-hub='posts'] a:is(:hover, :focus-visible)) [data-hub='posts'] .xi-lines path:not(.xi-dust__dots) {
   stroke: var(--xw-lit);
+}
+
+/* While a node is being dragged (web/stage.ts, where motion is on): the hand closed on the whole map, and no text
+   selected by the drag. The dragged node's cluster is lit above, as if it were pointed at. */
+.xi-map[data-dragging],
+.xi-map[data-dragging] .xi-node {
+  cursor: grabbing;
+  user-select: none;
 }
 
 /* From 720px the map takes its wide layout. */

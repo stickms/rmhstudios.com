@@ -8,7 +8,7 @@ import type { ReactNode } from 'react';
 export function Eq({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="k-eq" role="group" aria-label={label}>
-      <math display="block" xmlns="http://www.w3.org/1998/Math/MathML">
+      <math display="block">
         <mrow>{children}</mrow>
       </math>
     </div>

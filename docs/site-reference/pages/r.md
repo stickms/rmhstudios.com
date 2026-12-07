@@ -15,9 +15,6 @@ Standard pages, rendered inside the sidebar shell.
 | URL | Title | Access | Source |
 | --- | ----- | ------ | ------ |
 | `/reading` | redirects to `/library?view=reading` | public | `app/routes/_site/reading/index.tsx` |
-| `/rideshare` | RMH Rideshare | public | `app/routes/_site/rideshare/index.tsx` |
-| `/rideshare/drive` | Drive with RMH Rideshare | public | `app/routes/_site/rideshare/drive.tsx` |
-| `/rideshare/ride` | Request a ride — RMH Rideshare | public | `app/routes/_site/rideshare/ride.tsx` |
 | `/rings` | Webrings | public | `app/routes/_site/rings/index.tsx` |
 | `/rings/:slug` | Webring | public | `app/routes/_site/rings/$slug.tsx` |
 | `/rmexchange/trade/:id` | — | public | `app/routes/_site/rmexchange.trade.$id.tsx` |
@@ -63,6 +60,12 @@ Games, apps and standalone pages that intentionally render without the site shel
 | `/rmh-capital/insights` | — | public | `app/routes/rmh-capital/insights/index.tsx` |
 | `/rmh-capital/insights/:slug` | — | public | `app/routes/rmh-capital/insights/$slug.tsx` |
 | `/rmh-capital/strategy` | — | public | `app/routes/rmh-capital/strategy.tsx` |
+| `/rmh-cars` | RMH Cars: the Royal Mews | public | `app/routes/rmh-cars/index.tsx` |
+| `/rmh-cars/:page` | — | public | `app/routes/rmh-cars/$page.tsx` |
+| `/rmh-cars/drive` | Drive with RMH \| RMH Cars | public | `app/routes/rmh-cars/drive.tsx` |
+| `/rmh-cars/models` | The showroom \| RMH Cars | public | `app/routes/rmh-cars/models/index.tsx` |
+| `/rmh-cars/models/:model` | — | public | `app/routes/rmh-cars/models/$model.tsx` |
+| `/rmh-cars/ride` | Request a ride \| RMH Cars | public | `app/routes/rmh-cars/ride.tsx` |
 | `/rmh-datacenter` | — | public | `app/routes/rmh-datacenter/index.tsx` |
 | `/rmh-datacenter/contact` | — | public | `app/routes/rmh-datacenter/contact.tsx` |
 | `/rmh-datacenter/cooling` | — | public | `app/routes/rmh-datacenter/cooling.tsx` |

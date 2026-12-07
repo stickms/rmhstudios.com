@@ -8,10 +8,12 @@
  *
  * The server lays the graph out (`lib/explore-index.ts`), so this is markup and links only: no state and no effect. The
  * panel's canvas (`data-xw-canvas="hero"`) is drawn by a ref callback whose stage loads off the critical path
- * (`./web`); until it has drawn, and always without script, the SVG is the web. Pointing at or focusing a hub, a leaf or an index row lights its cluster and dims the
- * rest, all in CSS. Every node is a real link in reading order (a hub, then its leaves), so the keyboard and a screen
- * reader get the same index as a list. The numbered index is the page's contents: each row jumps to its hub's section
- * (`ExploreSections`), which follows the hero.
+ * (`./web`); until it has drawn, and always without script, the SVG is the web. Pointing at or focusing a hub, a leaf
+ * or an index row lights its cluster and dims the rest, all in CSS. With a mouse, and where motion is on, a hub or leaf
+ * can be dragged (the stage in `./web`): the web follows it on springs and settles back to this layout. Every node is a
+ * real link in reading order (a hub, then its leaves), so the keyboard and a screen reader get the same index as a
+ * list. The numbered index is the page's contents: each row jumps to its hub's section (`ExploreSections`), which
+ * follows the hero.
  */
 import type { CSSProperties, ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
