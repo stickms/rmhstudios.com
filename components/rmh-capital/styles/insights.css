@@ -29,6 +29,7 @@
   padding-inline: 18px;
   border: 1px solid var(--rc-line-strong);
   border-radius: 999px;
+  corner-shape: round;
   background: transparent;
   color: var(--rc-ink);
   font-size: 0.9375rem;

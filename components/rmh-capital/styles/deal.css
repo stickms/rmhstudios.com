@@ -105,6 +105,7 @@
   block-size: 8px;
   border: 1.5px solid var(--rc-ink-3);
   border-radius: 50%;
+  corner-shape: round;
   background: var(--rc-paper);
 }
 .rmhc-root .rc-deal-scale-dot[data-this] {
@@ -242,6 +243,7 @@
   inline-size: 9px;
   block-size: 9px;
   border-radius: 50%;
+  corner-shape: round;
   background: var(--rc-emerald);
 }
 .rmhc-root .rc-deal-step + .rc-deal-step::before {

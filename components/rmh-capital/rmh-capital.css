@@ -53,6 +53,7 @@
   min-block-size: 44px;
   padding-inline: 18px;
   border-radius: 999px;
+  corner-shape: round;
   background: var(--rc-ink);
   color: var(--rc-on-ink);
   font-size: 0.9375rem;

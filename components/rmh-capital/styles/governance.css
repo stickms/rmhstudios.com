@@ -92,6 +92,7 @@
   inline-size: 14px;
   block-size: 14px;
   border-radius: 50%;
+  corner-shape: round;
   background: var(--rc-lc);
   box-shadow: 0 0 0 4px var(--rc-paper);
 }

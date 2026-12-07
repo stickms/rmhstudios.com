@@ -180,6 +180,7 @@
   block-size: 12px;
   margin-inline-end: 10px;
   border-radius: 999px;
+  corner-shape: round;
   background: var(--rc-ink-seg);
   vertical-align: baseline;
 }

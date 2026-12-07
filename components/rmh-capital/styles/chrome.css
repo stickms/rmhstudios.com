@@ -65,6 +65,7 @@
   padding-inline: 20px;
   border: 1px solid var(--rc-line-strong);
   border-radius: 999px;
+  corner-shape: round;
   background: var(--rc-card);
   color: var(--rc-ink);
   font-size: 0.875rem;
@@ -304,6 +305,7 @@
   padding: 0;
   border: 1px solid var(--rc-line-strong);
   border-radius: 50%;
+  corner-shape: round;
   background: var(--rc-card);
   color: var(--rc-ink);
 }

@@ -205,6 +205,7 @@
   inline-size: 9px;
   block-size: 9px;
   border-radius: 50%;
+  corner-shape: round;
   background: var(--rc-paper);
   box-shadow: inset 0 0 0 1.5px var(--rc-line-strong);
 }

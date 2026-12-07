@@ -23,7 +23,9 @@
       background-clip: text;
       color: transparent;
       -webkit-text-fill-color: transparent;
-      animation: rc-shift linear both;
+      animation-name: rc-shift;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
       animation-timeline: view(inline);
       animation-range: cover 0% cover 100%;
     }
@@ -39,14 +41,18 @@
        what was already on screen). It is done by the time 70% of the element is in view. For a slip, a figure or a
        drawing; never on text a reader needs before it finishes. */
     html:not([data-jelly-motion='still']) .rmhc-root .rc-enter {
-      animation: rc-enter linear both;
+      animation-name: rc-enter;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
       animation-timeline: view(inline);
       animation-range: entry 0% entry 70%;
     }
 
     /* A small inline drift for depth. */
     html:not([data-jelly-motion='still']) .rmhc-root .rc-drift {
-      animation: rc-drift linear both;
+      animation-name: rc-drift;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
       animation-timeline: view(inline);
       animation-range: cover 0% cover 100%;
     }
@@ -56,7 +62,9 @@
        segment's middle reaches the middle of the screen (a stop puts the station's tick at the marker, further on).
        The svg is mirrored under RTL by its own transform. */
     html:not([data-jelly-motion='still']) .rmhc-root .rc-arc-svg {
-      animation: rc-draw-on linear both;
+      animation-name: rc-draw-on;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
       animation-timeline: view(inline);
       animation-range: entry 30% cover 50%;
     }
