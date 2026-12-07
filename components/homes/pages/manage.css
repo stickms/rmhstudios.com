@@ -12,7 +12,7 @@
   min-height: calc(100dvh - var(--nav-h));
   background-color: var(--p-bg);
   /* the cardboard grain under a 90% wash of the ground: felt, not seen (and no tile seam) */
-  background-image: linear-gradient(rgb(58 42 36 / 0.9), rgb(58 42 36 / 0.9)), url('/homes/cardboard.jpg');
+  background-image: linear-gradient(rgb(58 42 36 / 0.9), rgb(58 42 36 / 0.9)), url('/homes/cardboard.webp');
   background-size: auto, 384px;
   color: var(--p-ink);
 }
