@@ -8,6 +8,14 @@ export function classifyFiles(files) {
   const docsOnly = (file) =>
     (file.startsWith('docs/') && !file.endsWith('/package.json')) ||
     /(^|\/)(AGENTS|CLAUDE)\.md$/.test(file);
+  // Documents a test reads as data (lib/__tests__/design-sources.test.ts): a change to one is still tested, but it
+  // cannot change an image, so it builds nothing.
+  const gateInput = (file) =>
+    [
+      'docs/design-sources.md',
+      'docs/game-art-credits.md',
+      'docs/void-breaker/ASSET_SOURCES.md',
+    ].includes(file);
   const noFrontend = (file) =>
     docsOnly(file) ||
     /(^|\/)(__tests__|__mocks__)\//.test(file) ||
@@ -24,7 +32,7 @@ export function classifyFiles(files) {
     ['pnpm-lock.yaml', 'pnpm-workspace.yaml', '.npmrc'].includes(file) ||
     file.startsWith('patches/');
   return {
-    checks: !files.every(docsOnly),
+    checks: !files.every(docsOnly) || files.some(gateInput),
     frontend: !files.every(noFrontend),
     candidate: !files.every((file) => docsOnly(file) || testOnly(file)),
     deps: files.some(depsInput),
