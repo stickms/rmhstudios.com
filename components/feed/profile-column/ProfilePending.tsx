@@ -87,7 +87,7 @@ export function ProfilePending() {
         />
       </div>
       <Spine>
-        <SpineStationSkeleton />
+        <SpineStationSkeleton numbered />
         <RMHarkCardSkeletons count={4} />
       </Spine>
     </div>
