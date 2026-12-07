@@ -27,7 +27,7 @@ export default function RmhFashionLayout({ children }: { children?: ReactNode })
 }
 
 /** The route's error and not-found components: the same shell around the status page (lazy-loaded by the route). */
-export function FashionErrorRoute({ error, reset }: { error: Error; reset: () => void }) {
+export function FashionErrorRoute({ error, reset }: { error: unknown; reset: () => void }) {
   return (
     <RmhFashionLayout>
       <FashionErrorPage error={error} reset={reset} />
