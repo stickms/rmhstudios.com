@@ -748,6 +748,38 @@ const GROUPS: Group[] = [
       { pkg: '@fontsource/charis-sil', css: ['400.css', '700.css', '400-italic.css'], family: 'Charis SIL', latinOnly: true },
     ],
   },
+  {
+    out: 'app/fonts/rebar-kitchen.css',
+    usedBy: 'app/routes/rebar-rutabaga/kitchen.tsx (Anonymous Pro: the docket printer mono, dockets on the steel ticket rail)',
+    sources: [{ pkg: '@fontsource/anonymous-pro', css: ['400.css', '700.css'], family: 'Anonymous Pro', latinOnly: true }],
+  },
+  {
+    out: 'app/fonts/rebar-cellar.css',
+    usedBy: 'app/routes/rebar-rutabaga/cellar.tsx (Gilda Display: the wine names and the depth numerals down the cellar wall)',
+    sources: [{ pkg: '@fontsource/gilda-display', css: ['400.css'], family: 'Gilda Display', latinOnly: true }],
+  },
+  {
+    out: 'app/fonts/rebar-house.css',
+    usedBy: 'app/routes/rebar-rutabaga/house.tsx (Gabarito: the years hung from the crane, 24vw)',
+    sources: [{ pkg: '@fontsource-variable/gabarito', css: ['wght.css'], family: 'Gabarito', latinOnly: true }],
+  },
+  {
+    out: 'app/fonts/rebar-rooms.css',
+    usedBy: 'app/routes/rebar-rutabaga/rooms.tsx (Josefin Sans: drafting capitals on the cyanotype drawing sheet)',
+    sources: [{ pkg: '@fontsource-variable/josefin-sans', css: ['wght.css'], family: 'Josefin Sans', latinOnly: true }],
+  },
+  {
+    out: 'app/fonts/rebar-private.css',
+    usedBy: 'app/routes/rebar-rutabaga/private-dining.tsx (Baskervville: the linen letter and the total in kronor)',
+    sources: [
+      { pkg: '@fontsource-variable/baskervville', css: ['wght.css', 'wght-italic.css'], family: 'Baskervville', latinOnly: true },
+    ],
+  },
+  {
+    out: 'app/fonts/rebar-visit.css',
+    usedBy: 'app/routes/rebar-rutabaga/visit.tsx (Barlow Condensed 700: the road-sign panels, address and status sign)',
+    sources: [{ pkg: '@fontsource/barlow-condensed', css: ['700.css'], family: 'Barlow Condensed', latinOnly: true }],
+  },
 ];
 
 /** Is this `@font-face` block Fontsource's `latin` subset (not `latin-ext`)? */

@@ -510,10 +510,13 @@ const BUDGETS = {
   // RMH Research chunks 1-3 (2026-12-07): entry RAISED 824,300 -> 826,200 B (+1,900, OPT-01, named in the PR body). CI
   // measured 806.7 KB against 805.0 KB: the Research route records' head() links (each page's stylesheet and face
   // preloads for the colophon, author, academy, methods and psychology pages). Pages, sheets and faces stay route chunks.
-  // RMH Cars chunks 1-4 (2026-12-07): entry RAISED 826,200 -> 828,300 B (+2,100, OPT-01, named in the PR body). The branch
+  // Rebar & Rutabaga chunks 2-3 (2026-12-07): entry RAISED 826,200 -> 828,100 B (+1,900, OPT-01, named in the PR body). CI
+  // measured 808.3 KB against 806.8 KB: the Rebar route records' head() links (each page's stylesheet and face preloads for
+  // kitchen, cellar, house, rooms, private dining and visit), plus 300 B deploy headroom. Pages, sheets and faces stay route chunks.
+  // RMH Cars chunks 1-4 (2026-12-07): entry RAISED 828,100 -> 830,200 B (+2,100, OPT-01, named in the PR body). The branch
   // measured +1,808 B on a full `pnpm build:frontend`: the five /rmh-cars route modules (head(), canonical, the per-page
-  // font and stylesheet links, preloads). +300 B headroom because the deploy build measures a little above the PR job.
-  entryRaw: 828_300,
+  // font and stylesheet links, preloads), plus 300 B deploy headroom.
+  entryRaw: 830_200,
   // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
   // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
   // states LIST (`state=CA,NY`, the owner's multi-state filter) and the by-day chart's category list (`daily=`), plus
@@ -597,9 +600,11 @@ const BUDGETS = {
   // 1021.5 KB against 1019.4 KB, the same route records.
   // RMH Research chunks 1-3 (2026-12-07): critical path RAISED 1,046,200 -> 1,048,100 B raw (+1,900, OPT-01); CI measured
   // 1023.4 KB against 1021.7 KB, the same route records.
-  // RMH Cars chunks 1-4 (2026-12-07): critical path RAISED 1,048,100 -> 1,050,100 B raw (+2,000, OPT-01): measured +1,709 B
+  // Rebar & Rutabaga chunks 2-3 (2026-12-07): critical path RAISED 1,048,100 -> 1,050,000 B raw (+1,900, OPT-01); CI measured
+  // 1025.0 KB against 1023.5 KB, the same route records, plus 300 B deploy headroom.
+  // RMH Cars chunks 1-4 (2026-12-07): critical path RAISED 1,050,000 -> 1,052,000 B raw (+2,000, OPT-01): measured +1,709 B
   // for the same route modules, plus 300 B deploy headroom.
-  criticalPathRaw: 1_050_100,
+  criticalPathRaw: 1_052_000,
   // Inbox icon toolbars (2026-11-25): critical path brotli RAISED 247,500 -> 248,000 B (OPT-01, named in the PR body). The
   // raw lines were raised for the same bytes in the previous change (the inbox icon buttons and the ghost-button bleed
   // class) but this one was left, and the deploy build measured 241.7 KB against 241.7 KB (+0.0%), about 100 B over,
@@ -657,7 +662,14 @@ const BUDGETS = {
   // 263.4 KB against 262.9 KB, the same route records.
   // RMH Research chunks 1-3 (2026-12-07): critical path brotli RAISED 269,800 -> 270,200 B (+400, OPT-01); CI measured
   // 263.8 KB against 263.5 KB, the same route records.
-  criticalPathBrotli: 270_200, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
+  // Deploy build fix (2026-12-07): critical path brotli RAISED 270,200 -> 270,600 B (+400, OPT-01, named in the PR body).
+  // The image build on main measured 263.9 KB against the 263.9 KB budget after #2128 and #2130 (a few bytes over:
+  // the PR job had measured 263.8 KB for the same Research route records), so the deploy failed by bytes.
+  // Rebar & Rutabaga chunks 2-3 (2026-12-07): critical path brotli RAISED 270,600 -> 270,900 B (+300, OPT-01): CI measured
+  // 264.1 KB against 264.3 KB, inside the line by about 200 B; the deploy build measures a little higher.
+  // RMH Cars chunks 1-4 (2026-12-07): critical path brotli RAISED 270,900 -> 271,500 B (+600, OPT-01): the same five route
+  // modules' head() records (about +400 B compressed, as Rebar's similar set measured) plus deploy headroom.
+  criticalPathBrotli: 271_500, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
 };
 
 /**
