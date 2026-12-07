@@ -1,4 +1,4 @@
-/* The site shell (docs/plans/2026-11-11-steel-design-implementation.md section 9, L1 to L7).
+/* The site shell (docs/archive/2026/plans/2026-11-11-steel-design-implementation.md section 9, L1 to L7).
 
    Markup and CSS grid only: it is complete with scripting off (B1), and no hook decides a column. Logical properties
    throughout, so the sidebar sits on the inline-start side in RTL locales (P5).

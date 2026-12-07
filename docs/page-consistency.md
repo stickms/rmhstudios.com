@@ -1,18 +1,17 @@
 # Page Consistency Guide: building a page that looks native
 
 > Audience: coding agents and contributors adding or editing pages. Companion to
-> [`docs/design-language.md`](./design-language.md) (the definition of done, tokens, surfaces and the gates),
-> [`design.md`](../design.md) (the statement of the language) and [`app/CLAUDE.md`](../app/CLAUDE.md) (routing
-> mechanics). The single source for every value and recipe is the Steel plan,
-> [`docs/plans/2026-11-11-steel-design-implementation.md`](./plans/2026-11-11-steel-design-implementation.md) ("the
-> plan").
+> [`docs/design-language.md`](./design-language.md) (the definition of done, the shared kit and the gates),
+> [`design.md`](../design.md) (what every page owes the reader, the tokens, the type scale),
+> [`docs/design-sources.md`](./design-sources.md) (where a new design starts) and [`app/CLAUDE.md`](../app/CLAUDE.md)
+> (routing mechanics).
 
-The site's design language is **Steel**: a flat, neutral page in one typeface, divided by hairline rules, with content
-hung on a thin vertical line (the spine). Polished chrome is the only material and exists in three places (the globe,
-the toggle thumb, the slider thumb). Pages look consistent because they share four things: the `_site` shell
-(`components/shell/SiteShell.tsx`), the `PageLayout` title block, the `--site-*` token contract and the `t-*` type
-classes, and the same route-level conventions (head and SEO, i18n, auth, loading and error states). This guide is the
-recipe.
+The site has no house style (owner, 2026-12-06: the company is design-forward, and Steel is retired). Pages still read
+as one site because they share four things: the `_site` shell (`components/shell/SiteShell.tsx`), the `PageLayout` title
+block, the `--site-*` token contract with the `t-*` type classes, and the same route-level conventions (head and SEO,
+i18n, auth, loading and error states). This guide is the recipe for those four. It says how a page is put together and
+what it owes the reader. It does not say what a page must look like: an edit to a shipped page follows that page, and a
+new look is a redesign that starts from references (SR1) and is put to the owner in its pull request.
 
 ---
 
@@ -64,33 +63,33 @@ function ExamplePage() {
 `PageLayout` (`components/feed/PageLayout.tsx`) supplies the title block (`t-title`, no kicker above it), an optional
 description, an optional back link (`backTo`/`backLabel`), optional breadcrumbs, a `headerRight` slot and the content
 column at the right measure. There is no app-frame edge, no in-page sidebar and no fixed header: the shell owns
-navigation (the sidebar on desktop, the docked globe on a phone) and the page title scrolls with the page (L1).
+navigation (the sidebar on desktop, the docked globe on a phone) and the page title scrolls with the page.
 
 `rightSidebar` is not an in-page column: it is portalled into the shell's margin column, which exists only on wide
-desktop (L2, L6). Treat it as supplementary; anything load-bearing belongs in `children`. A page that needs no margin
-renders `<NoMargin />`.
+desktop. Treat it as supplementary; anything load-bearing belongs in `children`. A page that needs no margin renders
+`<NoMargin />`.
 
 Props: `title`, `children`, `rightSidebar?`, `headerRight?`, `wide?`, `backTo?`, `backLabel?`, `breadcrumbs?`,
 `wrapTitle?`.
 
 A page whose content already names itself (a profile, a thread, a conversation) uses `PageFrame`, the same column with
 no header, rather than importing `AnimatedMain` directly. Widths come from `lib/layout-width.ts` (`DEFAULT_WIDTH`,
-`WIDE_WIDTH`); reading content is capped at 640px (L5). Do not invent column widths.
+`WIDE_WIDTH`); reading content is capped at 640px. Do not invent column widths.
 
-## Which recipe
+## Which pattern
 
-Each page picks the closest recipe in plan section 10, which fixes what the spine means on that page and what the one
-primary is. A page that fits none is, per X2, a titled page of rows on rules with no spine, and the gap is recorded in
-plan section 18.
+These are the patterns the shipped pages use. Follow the one a page already has when you edit it, and reuse one for a
+new page of the same family. They are not the only layouts allowed: a page that none fits, or that deserves better, is
+designed from references (SR1) and put to the owner in its pull request.
 
-| Page family                                            | Recipe                                                                                                                                 |
+| Page family                                            | Shipped pattern                                                                                                                        |
 | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Feed, replies, a person's history                      | Home, Post and replies, Profile: one dot per post on a `Spine` of `RMHarkCard`s                                                        |
+| Feed, replies, a person's history                      | Home, Post and replies, Profile: one dot per post on a `Spine` of `RMHarkCard`s, drawn as panels (design-language.md §11)              |
 | Reading                                                | Article: the table of contents is the spine; each section heading is a station, paragraphs are dotless `t-prose` items (`ArticleBody`) |
 | Messages                                               | Conversation and Inbox: one dot per message from the other person, or per unread thread                                                |
 | Settings and forms                                     | Settings: stations per group, each setting a row (name, one-line explanation, control at the end) (`SettingsSection`)                  |
-| Search and discovery                                   | Explore: stations per kind, rows on rules                                                                                              |
-| Everything else (wallet, store, admin, library, tools) | A titled page of rows on rules; no cards, no boxes                                                                                     |
+| Search and discovery                                   | Explore: the edition's hero, a numbered index and the web (design-language.md §11)                                                     |
+| Everything else (wallet, store, admin, library, tools) | A titled page of rows on rules, built from the dividers in `components/ui/rules.tsx`                                                   |
 
 ## 3. The consistency checklist
 
@@ -102,42 +101,40 @@ Work through this for every new or edited page.
 - [ ] Wrapped in `PageLayout` (or `PageFrame` when the content names itself).
 - [ ] Inner content has **no inline `px-*`**: the shell frame supplies the page gutter and the title sits on it, so
       extra padding indents the content a second time.
-- [ ] No sidebars or navigation re-implemented; the shell owns them. The header is not sticky and nothing else is fixed
-      on a phone except the globe (L1).
+- [ ] No sidebars or navigation re-implemented; the shell owns them. A new layer pinned to a screen edge is a design
+      decision with an iOS cost: see "Rules of the road" below.
 
 ### Surfaces and tokens (design-language.md §0, §4)
 
-- [ ] Colours, borders and text only via `site-*` utilities; radii via `rounded-site` and `rounded-site-sm`. No shadow
-      on content.
-- [ ] **Rows on rules, not boxes (R3).** A list is rows with `border-b border-site-border`; columns are divided by a 1px
-      vertical rule. Use the divider primitives in `components/ui/rules.tsx`: `Section` for a group under a heading,
-      `Columns` for peer groups, `Cells` for a picture grid, `Notice` for an inline status, `Definitions` for label and
-      value rows (S7 to S11). A bordered box is for a control or a picture. Do not write `surface-card` or
-      `surface-panel` on a `_site` page; do not hand-roll `bg-site-surface border rounded-site` around content.
-- [ ] **Inset, floating rules; no gutter wrappers (S12, S13).** Rules come from the primitives or `.rule-row` (never a
-      full-width `border-b`); `.rule-row` only on a direct child of a single-column list. Do not wrap page content in
-      `px-*` or `p-4` under `PageLayout`: the frame already pads it (`lib/__tests__/steel-rules.test.ts`, kind
-      `ghost-box`). A card drawn by a stylesheet (not a TSX class) is invisible to that gate: grep the feature's `.css`
-      for a bordered, rounded, filled box before you call a page done.
+- [ ] Colours, borders and text via `site-*` utilities or a scoped variable group the design defines; radii via
+      `rounded-site`, `rounded-site-sm` or a radius token. Never a raw colour or a literal radius in a class.
+- [ ] **Groups come from the kit.** The dividers in `components/ui/rules.tsx` set groups off with inset rules: `Section`
+      for a group under a heading, `Columns` for peer groups, `Cells` for a picture grid, `Notice` for an inline status,
+      `Definitions` for label and value rows, `.rule-row` for a hand-written row in a single-column list. A design may
+      box a group instead (a panel, a card). It builds that box once, in `components/ui/` or the feature's stylesheet: a
+      `bg-site-surface border rounded-site` stack hand-written at a call site is counted by
+      `ui-handrolled-ratchet.test.ts`. `surface-card` and `surface-panel` draw nothing on a `_site` page.
+- [ ] **No second gutter.** Do not wrap page content in `px-*` or `p-4` under `PageLayout`: the frame already pads it,
+      and the content would leave the edge the title sits on (`lib/__tests__/page-gutter.test.ts`).
 - [ ] Floating UI (menu, popover, dialog, toast) carries `surface-overlay` (or uses the `components/ui/` primitive that
       does); fields are `surface-field` or the `Input`, `Textarea`, `Select` primitives.
 - [ ] **Ink tracks its surface.** On a filled surface use its paired foreground (`bg-site-accent` takes
       `text-site-accent-fg`); never `text-white` or `text-black` on a themed surface.
-- [ ] One ink primary per view: `<Button variant="primary">`; every other button is `default` or `ghost`. Toolbar,
-      header and row utility actions with a clear glyph (Refresh, Edit, Delete, Settings, Analytics, Copy, Export,
-      Preview, History, Report) use `<IconButton>` (K8). Ghost text buttons (`variant="ghost"`) sit flush horizontally
-      and vertically with zero box padding at rest and an overhanging `::before` hover/focus box (K3): never add
-      `-ms-*`/`-ml-*` bleed hacks, do not clip their container with `overflow-hidden`, and leave `gap-3` or `gap-4`
-      between sibling buttons in a row so overhanging boxes never collide. Toggle chip groups stay `variant="default"`
-      (with `aria-pressed` weight/border, A2) so toggling never shifts width. Pills via `<Badge>`; icons from
-      `lucide-react`.
-- [ ] Type is the seven `t-*` classes; weights 400, 500, 600; sentence case; no `uppercase` or letterspacing.
-- [ ] Tab strips via `<Tabs>` (`components/ui/tabs.tsx`), placed below the page title: words on a rule, the active one
-      ink with a 2px underline. A role-less switcher with a pill or segment is still a tab strip. If the "tabs" are
-      product names that do not fit, the page is a list of rows, not a strip.
+- [ ] Buttons are `<Button>` (`primary` for the main action, `default`, `ghost`, `danger`). Make the main action of a
+      view obvious. Toolbar, header and row utility actions with a clear glyph (Refresh, Edit, Delete, Settings,
+      Analytics, Copy, Export, Preview, History, Report) use `<IconButton>`. Ghost text buttons (`variant="ghost"`) sit
+      flush horizontally and vertically with zero box padding at rest and an overhanging `::before` hover/focus box:
+      never add `-ms-*`/`-ml-*` bleed hacks, do not clip their container with `overflow-hidden`, and leave `gap-3` or
+      `gap-4` between sibling buttons in a row so overhanging boxes never collide. Toggle chip groups stay
+      `variant="default"` (with `aria-pressed` weight/border, so the state is not colour alone) and toggling never
+      shifts width. Pills via `<Badge>`; icons from `lucide-react`.
+- [ ] Body copy, controls and data are set in the seven `t-*` classes. Display type is the design's to choose. A new
+      size is a step on the scale, not `text-[13px]`.
+- [ ] Tab strips via `<Tabs>` (`components/ui/tabs.tsx`), placed below the page title. A role-less switcher with a pill
+      or segment is still a tab strip. If the "tabs" are product names that do not fit, the page is a list of rows, not
+      a strip.
 - [ ] Logical properties (`ps-*`, `ms-*`, `border-s`), so `ar` and `ur` mirror the page.
-- [ ] Spacing: 14px inside a row, 22px above a station, 26px above a page title on desktop (L7). Text fields use the
-      primitive's fixed height; do not re-pad a raw `<input>`.
+- [ ] Text fields use the primitive's fixed height; do not re-pad a raw `<input>`.
 - [ ] **Dialogs and editors:** standard dialogs use `DialogContent` and stay centred in the visual viewport. Complex or
       wide forms pass `mobileFullscreen`; large sheet editors do the same with `SheetContent`.
 - [ ] **Nothing writes a custom property to `<html>` per frame.** Root custom properties are inherited by the whole
@@ -145,20 +142,20 @@ Work through this for every new or edited page.
 
 ### States
 
-- [ ] Loading: `<Skeleton>` blocks (a still `--site-bg-subtle` block, never a shimmer, M6) or `<Spinner>` (router-level
-      pending is handled by `RoutePending`). Buttons that trigger async work use `<Button loading={...}>`.
+- [ ] Loading: `<Skeleton>` blocks or `<Spinner>` (router-level pending is handled by `RoutePending`). Buttons that
+      trigger async work use `<Button loading={...}>`.
 - [ ] **A skeleton stands in for content only.** The page title, tab strips, toolbars, filters, table headings, form
       controls and a dialog's frame need no data: render them for real from the first frame and put the skeleton only
       where the data goes. A loading branch that returns early (`if (loading) return <Spinner />`) hides all of that and
       is a bug.
-- [ ] **The skeleton is the content's shape.** Text placeholders are `<SkeletonText variant="t-post" lines={3} />`
-      (each line is one line box of the real type role, so it is exactly as tall as the text), rows are built from the
-      real row's own classes (`FeedRowSkeleton` is the model), and counts match a typical first page. A route whose
-      layout is known gives itself a `pendingComponent` that draws its real chrome (`components/steam/LibraryPending.tsx`).
+- [ ] **The skeleton is the content's shape.** Text placeholders are `<SkeletonText variant="t-post" lines={3} />` (each
+      line is one line box of the real type role, so it is exactly as tall as the text), rows are built from the real
+      row's own classes (`FeedRowSkeleton` is the model), and counts match a typical first page. A route whose layout is
+      known gives itself a `pendingComponent` that draws its real chrome (`components/steam/LibraryPending.tsx`).
 - [ ] **UI opened by a press opens at once.** A lazily loaded dialog or panel uses `preloadable()`
       (`components/ui/preloadable.tsx`) and is warmed on idle and on intent, so it renders in the press's frame instead
       of suspending (React holds a suspended reveal for 300 ms).
-- [ ] Arrival: what replaces a loading state fades in (M9): `useArrival(ready)` on its root, `<ArrivalSuspense>` for a
+- [ ] Arrival: what replaces a loading state fades in: `useArrival(ready)` on its root, `<ArrivalSuspense>` for a
       Suspense, `useArrivingKeys` for rows appended to a list (`components/ui/arrive.tsx`). The placeholder holds the
       content's shape so nothing shifts.
 - [ ] Empty: `<EmptyState icon title description action?>`.
@@ -189,14 +186,14 @@ Work through this for every new or edited page.
 
 ### Motion and accessibility
 
-- [ ] Motion is one of plan section 11's five (M1 to M5) and ends within 360 ms. Prefer the durations in
-      `lib/motion.ts`. Nothing animates at rest: no pulse, no `infinite` keyframe, no hover lift, no entrance or
-      stagger.
-- [ ] Card to detail navigations are plain route changes (M8). No view-transition morph.
+- [ ] Motion has a still path: under `prefers-reduced-motion` and the Globe motion setting Still the page is still and
+      loses nothing. A loop stops when the tab is hidden, when it is off screen and when nothing moves. Durations and
+      curves are tokens from `lib/motion.ts`; add one if none fits.
 - [ ] Icon-only controls have `aria-label` or `sr-only` text; decorative icons `aria-hidden`.
-- [ ] Keyboard path works. The focus ring is global (K10: `2px solid var(--site-text)`, offset 2px; on a text field it
-      sits on the border and a field with no box shows none); do not suppress outlines.
-- [ ] Check both editions, Day (`.style-default`) and Night (`.style-graphite`), at 390px and 1280px, and once in `ar`.
+- [ ] Keyboard path works. The focus ring is global (`2px solid var(--site-text)`, offset 2px; on a text field it sits
+      on the border and a field with no box shows none); do not suppress outlines.
+- [ ] Check Day (`.style-default`) and Night (`.style-graphite`), at 390px and 1280px, and once in `ar`. Text holds
+      4.5:1 on whatever it sits on, in every theme the page appears in.
 - [ ] **Colour is not the only carrier of meaning.** Status survives the colour-vision modes, which retint
       `--site-success` and `--site-danger`; pair the colour with a glyph, a label or a position. `<Badge>` already does.
 - [ ] The page still reads at 125% text size and in `compact` density (Settings, Appearance).
@@ -210,12 +207,10 @@ Work through this for every new or edited page.
       generated docs, then prints what it cannot check. It runs itself on `git commit` via `.githooks/pre-commit` (after
       `pnpm hooks:install`) and, in agent sessions, `.claude/hooks/commit-gate.sh`. Fix what it reports; do not reach
       for `--no-verify`.
-- [ ] **Sourced** (SR1 to SR7, [`design-sources.md`](design-sources.md)): a redesign, a new recipe, a new visual
+- [ ] **Sourced** (SR1 to SR7, [`design-sources.md`](design-sources.md)): a redesign, a new pattern, a new visual
       treatment or a new full-screen screen names at least three references; nothing captured from another site is in
-      the diff; every new asset, the project's own and machine-made work included, has its row in the record beside it. A new recipe
-      made this way is put to the owner in its pull request. It may go past a rule above by changing that rule's gate
-      and text in the same commit, with the reason in the commit message (owner, 2026-12-06: Steel is no longer a
-      ceiling).
+      the diff; every new asset, the project's own and machine-made work included, has its row in the record beside it;
+      what the feature costs in bytes and frame time is stated. It is put to the owner in its pull request.
 - [ ] `pnpm typecheck` and `pnpm lint` introduce no new warnings.
 - [ ] `pnpm test`, the full suite, before you push.
 - [ ] Build or dev run once so `app/routeTree.gen.ts` regenerates (never edit it by hand).
@@ -229,12 +224,12 @@ replaces the others.
 
 | Layer                                                                                                                                      | Runs                                                                                                                      | Catches                                                                                                                                                                                                                                                                                                                                                |
 | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `lib/__tests__/design-consistency.test.ts` and the other gates in `lib/__tests__/`                                                         | every commit (`pnpm check:consistency`) and `pnpm test`                                                                   | hand-rolled tab strips, raw palette colours, hardcoded radii, `transition-all`, floating UI below `surface-overlay`, the Steel token and flatness contracts, motion rules                                                                                                                                                                              |
+| `lib/__tests__/design-consistency.test.ts` and the other gates in `lib/__tests__/`                                                         | every commit (`pnpm check:consistency`) and `pnpm test`                                                                   | hand-rolled tab strips and controls, raw palette colours, hardcoded radii, `transition-all`, floating UI below `surface-overlay`, the token values and contrast pairs, a second page gutter                                                                                                                                                            |
 | `lib/__tests__/ios-edge-contract.test.ts`                                                                                                  | same                                                                                                                      | the iOS edge contract: no `theme-color` on iOS, no full-viewport fixed decoration, nothing pinned flush to the top or bottom (what makes Safari paint a coloured band behind its status bar and tab bar), and a **ratchet** against any new `fixed` or `sticky` layer pinned to an edge                                                                |
-| `lib/__tests__/steel-flat.test.ts`, `steel-tokens.test.ts`                                                                                 | same                                                                                                                      | `backdrop-filter`, `filter` or a gradient in site-tier CSS outside the chrome stylesheets; a deleted token anywhere; wrong token values or contrast                                                                                                                                                                                                    |
+| `lib/__tests__/site-tokens.test.ts`, `deleted-tokens.test.ts`                                                                              | same                                                                                                                      | wrong token values or a text pair under 4.5:1 in Day or Night; a deleted token anywhere                                                                                                                                                                                                                                                                |
 | **`pnpm audit:pages`** (`scripts/audit-pages.mjs`)                                                                                         | on demand, before and after any change to the shell, page frame, tabs or global CSS; against a running app (`--base-url`) | in a real browser with an iPhone Safari user-agent: every visible fixed or sticky element touching a screen edge, and the page anatomy: a `PageLayout` heading, and the heading, tab strip and search field starting and ending on the same edges. `--full` adds desktop and Day. `--strict` fails on anything not in `docs/page-audit-allowlist.json` |
-| `testing/e2e/steel-rest.mjs`                                                                                                               | the `steel-rest` CI job                                                                                                   | zero animation frames at rest, one WebGL context, no workers, the globe opens and closes                                                                                                                                                                                                                                                               |
-| **iOS Safari screenshots** (`.github/workflows/ios-safari-screenshots.yml`, [`docs/ios-safari-screenshots.md`](ios-safari-screenshots.md)) | on demand (manual workflow, macOS runner)                                                                                 | the real Safari status-bar and tab-bar strips in an iOS simulator, Day and Night, with the globe open: the one place a flat band or a white strip is visible                                                                                                                                                                                           |
+| `testing/e2e/site-rest.mjs`                                                                                                                | the `site-rest` CI job                                                                                                    | the still path: no animation frame at rest under reduced motion; the globe opens and closes                                                                                                                                                                                                                                                            |
+| **iOS Safari screenshots** (`.github/workflows/ios-safari-screenshots.yml`, [`docs/ios-safari-screenshots.md`](ios-safari-screenshots.md)) | on demand (manual workflow, macOS runner)                                                                                 | the real Safari status-bar and tab-bar strips in an iOS simulator, Day and Night, with the globe open: the one place a coloured band or a white strip is visible                                                                                                                                                                                       |
 
 Rules of the road:
 
@@ -291,12 +286,13 @@ These are the mistakes that make a page feel "off"; reviewers flag them:
 6. Untranslated strings (missing `t()`), or `t()` without `defaultValue`.
 7. Forgetting the bottom padding (`pb-dock`) on a custom column, so content hides behind the globe. `.pb-dock` clears
    the globe, the home indicator and iOS Safari's floating tab bar on a phone and collapses at desktop widths.
-8. Adding `react-icons`, a new font, or a one-off animation system. A gradient, blur, glow, shadow or idle animation on
-   content.
-9. A card: a bordered or filled box around a group of content, a tile with a picture and a caption inside a box, a
-   "widget". Use rows on rules (R3).
-10. Hand-rolling a `layoutId` tab capsule instead of `Tabs`, or an uppercase eyebrow above a heading
-    (`site-section-label` and `site-kicker` are sentence case).
+8. Adding `react-icons`, or a one-off animation system beside `lib/motion.ts`. A new face that is hot-linked instead of
+   self-hosted (SR6).
+9. A box hand-written at each call site (`bg-site-surface border rounded-site` around a group) instead of a divider from
+   the kit or a panel built once.
+10. Hand-rolling a `layoutId` tab capsule instead of `Tabs`.
+11. Motion with no still path, or a loop that keeps running off screen or in a hidden tab.
+12. Text over a picture, a gradient or a canvas that drops under 4.5:1 at its worst point.
 
 Search and filter controls immediately follow the relevant tabs, before promotional or summary content. Loading states
 reserve space, use the shell column measure, and do not insert a second gutter. Controls share `--site-control-radius`;

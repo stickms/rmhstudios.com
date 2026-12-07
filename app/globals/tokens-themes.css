@@ -621,7 +621,7 @@ html {
      homes is a token whose value depends on which selector happens to win. */
 }
 
-/* ==================== STEEL TOKENS (docs/plans/2026-11-11-steel-design-implementation.md §2) ====================
+/* ==================== STEEL TOKENS (docs/archive/2026/plans/2026-11-11-steel-design-implementation.md §2) ====================
    Two editions, one set of names: Day is `:root` / `.style-default`, Night is `.style-graphite`. The values are exact:
    do not round, substitute or improve them. The `--site-*` names stay so `bg-site-bg`, `text-site-text-muted`,
    `border-site-border` and `rounded-site` keep working; only the values changed. There is no accent colour (the accent

@@ -1,5 +1,5 @@
 /**
- * Steel motion (docs/plans/2026-11-11-steel-design-implementation.md section 11): the durations and curves of M1 to M5
+ * Steel motion (docs/archive/2026/plans/2026-11-11-steel-design-implementation.md section 11): the durations and curves of M1 to M5
  * and nothing else. M6: nothing else animates (no page entrances, no list staggers, no hover lifts, no springs, no
  * parallax, no skeleton shimmer).
  *

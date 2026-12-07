@@ -1,8 +1,11 @@
 /**
- * Steel section 2 and 3 (docs/plans/2026-11-11-steel-design-implementation.md): the token values are exact, both
- * editions keep every text pair at 4.5:1 (T1, A1), and the type classes carry the sizes in the table.
+ * The site's shared tokens and type scale (design.md §2 and §3): the Day and Night values are the ones in the table,
+ * both keep every text pair at 4.5:1, and the seven `t-*` classes carry the sizes in the table.
  *
- * "Do not round, substitute or improve them": a value in this file is the value in the document. Change both or neither.
+ * A value in this file is the value in design.md. Change both or neither. This pins the shared defaults, not what a
+ * page may do: a design may add tokens, faces, weights and tracking of its own (docs/design-sources.md SR3). The
+ * checks that held Steel's limits here until 2026-12-06 (no display face, opaque grounds as rule R1, no weight of 700
+ * or above and no uppercase in the type sheet) went when the owner retired those rules.
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -51,7 +54,7 @@ const TABLE: Record<string, [day: string, night: string]> = {
   '--chrome-6': ['#bcc5ce', '#5b6672'],
 };
 
-describe('Steel section 2: the token values are exact', () => {
+describe('design.md section 2: the token values are exact', () => {
   it.each(Object.entries(TABLE))('%s', (name, [day, night]) => {
     expect(DAY[name], `Day ${name}`).toBe(day);
     expect(NIGHT[name], `Night ${name}`).toBe(night);
@@ -65,28 +68,12 @@ describe('Steel section 2: the token values are exact', () => {
     expect(NIGHT['--site-radius']).toBeUndefined();
   });
 
-  it('the focus ring is the ink (K10)', () => {
+  it('the focus ring is the ink', () => {
     expect(DAY['--focus-ring']).toBe('var(--site-text)');
-  });
-
-  it('there is no display face: the display token is the body stack (section 3)', () => {
-    const root = css.match(/--site-font-display:\s*([^;]+);/)?.[1]?.trim();
-    expect(root).toBe('var(--site-font-body)');
-  });
-
-  it('the page ground, surface and hover are opaque solid colours (R1)', () => {
-    for (const [edition, t] of [
-      ['Day', DAY],
-      ['Night', NIGHT],
-    ] as const) {
-      for (const name of ['--site-bg', '--site-surface', '--site-bg-subtle', '--site-surface-hover', '--site-border']) {
-        expect(t[name], `${edition} ${name}`).toMatch(/^#[0-9a-f]{6}$/);
-      }
-    }
   });
 });
 
-describe('Steel T1 and A1: every text pair holds 4.5:1 in both editions', () => {
+describe('every text pair holds 4.5:1 in Day and Night', () => {
   const editions = [
     [
       'Day',
@@ -123,8 +110,8 @@ describe('Steel T1 and A1: every text pair holds 4.5:1 in both editions', () => 
       ['text on a success fill', '--site-success-fg', '--site-success', 4.5],
       ['warning text on the page', '--site-warning', '--site-bg', 4.5],
       ['text on a warning fill', '--site-warning-fg', '--site-warning', 4.5],
-      // A1: a control boundary holds 3:1. The thumb against its track is the one boundary the table gives that can:
-      // the 1px `--site-border` hairline is by design far under 3:1 against the page (see the report on A1).
+      // A control boundary holds 3:1. The thumb against its track is the one boundary the table gives that can:
+      // the 1px `--site-border` hairline is by design far under 3:1 against the page.
       ['the flat chrome thumb on its track', '--chrome-flat', '--site-border', 3],
     ];
     it.each(pairs)(`${edition}: %s`, (_label, fg, bg, min) => {
@@ -132,7 +119,7 @@ describe('Steel T1 and A1: every text pair holds 4.5:1 in both editions', () => 
     });
   }
 
-  it('muted on the page is at least 5.4:1 in both editions (T1 asks for 5.5; Day measures 5.40 with the exact values)', () => {
+  it('muted on the page is at least 5.4:1 in both editions (Day measures 5.40 with the exact values)', () => {
     expect(contrastRatio(DAY['--site-text-muted'] as string, DAY['--site-bg'] as string)).toBeGreaterThanOrEqual(5.4);
     expect(contrastRatio(NIGHT['--site-text-muted'] as string, NIGHT['--site-bg'] as string)).toBeGreaterThanOrEqual(
       5.5,
@@ -140,7 +127,7 @@ describe('Steel T1 and A1: every text pair holds 4.5:1 in both editions', () => 
   });
 });
 
-describe('Steel section 3: the seven type classes', () => {
+describe('design.md section 3: the seven type classes', () => {
   const type = readFileSync(join(ROOT, 'app/styles/steel-type.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   const rule = (name: string) => type.match(new RegExp(`@utility ${name}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
   const decl = (name: string, prop: string) =>
@@ -172,10 +159,5 @@ describe('Steel section 3: the seven type classes', () => {
     // Post and article text is the reader's reading face (owner, 2026-11-23; lib/appearance/fonts.ts).
     expect(decl('t-post', 'font-family')).toBe('var(--site-font-reading)');
     expect(decl('t-prose', 'font-family')).toBe('var(--site-font-reading)');
-  });
-
-  it('Y1: no weight of 700 or above, and Y2: no uppercase, anywhere in the type sheet', () => {
-    expect(type).not.toMatch(/font-weight:\s*(?:[789]00|bold|bolder)/);
-    expect(type).not.toMatch(/text-transform:\s*uppercase/);
   });
 });

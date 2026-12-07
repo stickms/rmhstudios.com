@@ -5,7 +5,7 @@
  *   node scripts/gen-oxlintrc.mjs --check  fail if either is stale (lib/__tests__/oxlint-config.test.ts runs this)
  *
  * Why a generator and not a hand-written JSON: the site-tier exemption policy (which directories are
- * full-screen games, which files are the Steel baseline) is ONE list, `design-scope.js`, that the vitest gates and
+ * full-screen games, which files are the palette baseline) is ONE list, `design-scope.js`, that the vitest gates and
  * scripts/check-consistency.sh read too. oxlint scopes rules with `files` / `excludeFiles` globs in JSON, so the
  * globs are expanded from that list here instead of being copied by hand and drifting.
  *
@@ -20,7 +20,7 @@ import {
   ALL_TIER_FILES,
   CLASS_RULE_IGNORES,
   FULLSCREEN_IGNORES,
-  STEEL_BASELINE_IGNORES,
+  PALETTE_BASELINE_IGNORES,
   RAW_COLOR_ALLOW,
 } from '../eslint-local-rules/design-scope.js';
 
@@ -205,10 +205,10 @@ function mainConfig() {
         excludeFiles: [...CLASS_RULE_IGNORES, ...FULLSCREEN_IGNORES],
         rules: { 'local/no-arbitrary-type-size': 'error', 'local/no-inline-motion': 'error' },
       },
-      // The two Steel palette rules, minus the named, shrinking baseline
+      // The two token rules (colour, radius), minus the named, shrinking baseline
       {
         files: ALL_TIER_FILES,
-        excludeFiles: [...CLASS_RULE_IGNORES, ...FULLSCREEN_IGNORES, ...STEEL_BASELINE_IGNORES],
+        excludeFiles: [...CLASS_RULE_IGNORES, ...FULLSCREEN_IGNORES, ...PALETTE_BASELINE_IGNORES],
         rules: { 'local/no-hardcoded-radius': 'error', 'local/no-raw-palette-color': 'error' },
       },
       // /login renders third-party sign-in buttons in their brand colours

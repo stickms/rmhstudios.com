@@ -317,26 +317,26 @@ detail, including why each detector asks its question when it does: [`fouc.md`](
 `testing/e2e/mjify-idle.mjs` drives the idle takeover (prepare, morph, interrupt, suppression), both against a running
 app with the pre-installed Chromium.
 
-### 6. Steel rest and globe check (CI: `steel-rest`, nightly and manual)
+### 6. Still path and globe check (CI: `site-rest`, nightly and manual)
 
-`testing/e2e/steel-rest.mjs` drives the **built** app in Chromium and pins the Steel rules a unit test cannot see (plan
-section 17, B3 and V9). For `/`, `/terms` and `/settings`, over a 1.5 s window once the page has settled: no
-`requestAnimationFrame` callback is pending and none is requested (with motion reduced; the globe's idle drift is the
-one ambient motion and is bounded separately), at most one WebGL context is created, and no `Worker` is constructed.
-Then, at 390 x 844 on `/`: the docked globe is a button with `aria-expanded=false` that controls a nav, a tap opens it
-(pins visible and inside the viewport), Escape closes it and returns focus, and frames stop once the 360 ms move is
-over.
+`testing/e2e/site-rest.mjs` drives the **built** app in Chromium and pins what a unit test cannot see: the still path
+that [`design.md`](../design.md) section 1 owes a reader who asks for reduced motion. For `/`, `/terms` and
+`/settings`, with motion reduced and over a 1.5 s window once the page has settled: no `requestAnimationFrame` callback
+is pending and none is requested (the globe's idle drift is bounded separately). The number of WebGL contexts and
+workers is logged and no longer asserted (Steel's one-context limit was retired on 2026-12-06). Then, at 390 x 844 on
+`/`: the docked globe is a button with `aria-expanded=false` that controls a nav, a tap opens it (pins visible and
+inside the viewport), Escape closes it and returns focus, and frames stop once the move is over.
 
 ```bash
 pnpm build && PORT=7005 node .output/server/index.mjs
-BASE_URL=http://localhost:7005 node testing/e2e/steel-rest.mjs
+BASE_URL=http://localhost:7005 node testing/e2e/site-rest.mjs
 CHROMIUM_PATH=/path/to/chrome ...     # optional: a specific browser
 ```
 
-The `steel-rest` job in `web-ci.yml` runs it against the checked build on the nightly and manual runs (it needs the
+The `site-rest` job in `web-ci.yml` runs it against the checked build on the nightly and manual runs (it needs the
 `checked-frontend` artifact, which pull requests do not retain), with a Postgres service and
 `playwright install chromium`. The frame-budget audit, the eversion suites and their baselines were deleted with the
-material they measured (Steel phase 6).
+material they measured.
 
 ### 8. Integration suite (`vitest.integration.config.ts`, `testing/integration/`)
 
@@ -475,7 +475,7 @@ a cache keyed on the lockfile + Prisma schema and only installs on a miss):
 | `epic-tests.yml`                           | `playwright install chromium` → `pnpm test:epic`                                                         | blocks; **path-filtered** to `scripts/epic/**`                                                         |
 | `deploy.yml` (`ci` job)                    | typecheck → lint → production dependency audit                                                           | all block the deployment                                                                               |
 | `deploy.yml` (`integration`)               | same as web-ci's `integration`, on the **merged** commit                                                 | **blocks the deployment** (`deploy-gate` needs it); it ends inside the image build, so it adds no wait |
-| `web-ci.yml` (`steel-rest`)                | checked build → serve → `testing/e2e/steel-rest.mjs` (zero frames at rest, one GL context, the globe)    | non-blocking; **nightly + manual dispatch only** (not on PRs); see §6                                  |
+| `web-ci.yml` (`site-rest`)                 | checked build → serve → `testing/e2e/site-rest.mjs` (zero frames at rest with motion reduced, the globe) | non-blocking; **nightly + manual dispatch only** (not on PRs); see §6                                  |
 | `go-microservices.yml`                     | `bazelisk test --build_tests_only //go-services/...`, path-filtered to `go-services/**`                  | blocks                                                                                                 |
 | `toolbox-tests.yml`                        | `pnpm test:toolbox` (vitest.toolbox.config.ts), path-filtered to `lib/toolbox/**`                        | blocks                                                                                                 |
 | `product-tests.yml`                        | `pnpm test:product` (vitest.product.config.ts), on any TypeScript change                                 | blocks                                                                                                 |

@@ -38,21 +38,20 @@ guides, use `rg -n '^##' <guide>` to find the relevant section.
   [API guide](app/CLAUDE.md#adding-an-api-route)
 - Before a UI commit read [design.md](design.md),
   [the UI definition of done](docs/design-language.md#0-definition-of-done-for-a-ui-commit) and
-  [page consistency](docs/page-consistency.md). Steel's exact values, exceptions and rule IDs live in the
-  [implementation plan](docs/plans/2026-11-11-steel-design-implementation.md). Ask before resolving an open §18
-  decision. The flyover's owner amendment (scroll-linked row tilt in the edge bands in CSS, 3D decoration on canvas)
-  applies only to `components/flyover/`; see the plan's "Flyover" section. Use the site primitives and tokens on the
-  site tier and the app theme on full-screen routes. Check Day and Night at 390px and 1280px, plus Arabic. For changes
-  affecting Safari's bars use the [iOS screenshot workflow](docs/ios-safari-screenshots.md).
-- The company is design-forward (owner, 2026-12-06). Steel describes the shipped pages and their gates and is no longer
-  a ceiling: the plan's values and the flyover amendment's scope hold for shipped work and do not stop new design work.
-  The decisions the plan's §18 lists as open are still the owner's. A redesign, a new page recipe, a new visual
-  treatment or a new full-screen screen starts from [design sources](docs/design-sources.md), which states rules SR1 to
-  SR7: find at least three references with the Awwwards MCP or the galleries there, take ideas and measurements and
-  never another site's code or assets, and pull assets from the shelf by licence, adding a new source to it first. Every
-  new asset, the project's own and machine-made work included, gets a row in the record beside it (`CREDITS.md`, or the
-  folder's existing record). A feature that goes past a design gate changes that gate, and the rule's text, in the same
-  commit, with the reason in the commit message.
+  [page consistency](docs/page-consistency.md). The site has no house style (owner, 2026-12-06): Steel is retired and
+  its [plan](docs/archive/2026/plans/2026-11-11-steel-design-implementation.md) is archived, so nothing in it is a rule.
+  What every page still owes the reader is in design.md section 1: 4.5:1 text contrast, state never by colour alone, a
+  visible focus ring, 44px touch targets, a still path under reduced motion, every theme, every language through `t()`,
+  and a stated cost for anything that paints every frame. Colours and radii come from the `--site-*` tokens on the site
+  tier and the app theme on full-screen routes; use the shared controls and page frame. A small edit follows the page it
+  is on. Check Day and Night at 390px and 1280px, plus Arabic. For changes affecting Safari's bars use the
+  [iOS screenshot workflow](docs/ios-safari-screenshots.md).
+- A redesign, a new page recipe, a new visual treatment or a new full-screen screen starts from
+  [design sources](docs/design-sources.md), which states rules SR1 to SR7: find at least three references with the
+  Awwwards MCP or the galleries there, take ideas and measurements and never another site's code or assets, and pull
+  assets from the shelf by licence, adding a new source to it first. Every new asset, the project's own and machine-made
+  work included, gets a row in the record beside it (`CREDITS.md`, or the folder's existing record). A feature that goes
+  past a design gate changes that gate, and the rule's text, in the same commit, with the reason in the commit message.
 - Each public page has its own title, description, canonical URL and card. Use `buildMeta`, `buildCanonical` and the
   JSON-LD builders. [Open Graph coverage](docs/open-graph.md)
 - Keep core independent, engine dependent only on core, and site above both. A new server file in an engine directory

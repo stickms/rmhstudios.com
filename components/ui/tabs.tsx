@@ -2,7 +2,7 @@
  * Tabs — the shared tab-strip renderer. A thin, presentational tablist (a styled radiogroup, not a router): the caller
  * owns `value`/`onChange` and any URL/panel wiring.
  *
- * ## Steel K5 (docs/plans/2026-11-11-steel-design-implementation.md section 6): words on a rule
+ * ## Steel K5 (docs/archive/2026/plans/2026-11-11-steel-design-implementation.md section 6): words on a rule
  *
  * On the site there is ONE appearance: the labels sit on a 1px `--site-border` rule, 22px apart, 10px of vertical
  * padding. Inactive: muted, 500. Active: ink with a 2px ink underline sitting on the rule (A2: state is never colour

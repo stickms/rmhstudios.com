@@ -2,7 +2,7 @@
  * Motion for the full-screen games and apps (Steel L8: they keep their own look). This is the pre-Steel token set,
  * moved here verbatim from `lib/motion.ts` so the games' and apps' feel does not change. The site tier does NOT
  * import this: it uses `lib/motion.ts`, which holds only the Steel durations and curves of section 11 (M1 to M5).
- * `docs/plans/2026-11-11-steel-design-implementation.md` section 15.3 lists what is deleted after phase 6.
+ * `docs/archive/2026/plans/2026-11-11-steel-design-implementation.md` section 15.3 lists what is deleted after phase 6.
  */
 import type { Transition, Variants } from 'framer-motion';
 

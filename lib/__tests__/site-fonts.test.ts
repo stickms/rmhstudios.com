@@ -45,11 +45,10 @@ describe('site fonts: DM Sans + DM Mono by default, the reader\'s choice otherwi
     expect(firstToken('--site-font-body')).toBe('var(--font-default-sans), system-ui, sans-serif');
   });
 
-  // Steel section 3: there is no display face. The display token is the body stack, by reference, so the two cannot
-  // drift apart.
-  it('--site-font-display is the body stack', () => {
-    expect(firstToken('--site-font-display')).toBe('var(--site-font-body)');
-  });
+  // Until 2026-12-06 a test here held `--site-font-display` to the body stack (Steel section 3: no display face), and
+  // one below held the kicker to sentence case (no eyebrows). The owner retired both limits with Steel's style rules: a
+  // design may bring a display face and set its labels as it likes. A new face is still self-hosted with its licence
+  // and readable before it arrives (docs/design-sources.md SR3).
 
   it('--site-font-reading follows the body stack until the reader splits them', () => {
     expect(firstToken('--site-font-reading')).toBe('var(--site-font-body)');
@@ -82,13 +81,6 @@ describe('site fonts: DM Sans + DM Mono by default, the reader\'s choice otherwi
 
   it('draws text with grayscale smoothing', () => {
     expect(globals).toMatch(/html\s*\{\s*-webkit-font-smoothing: antialiased;\s*-moz-osx-font-smoothing: grayscale;/);
-  });
-
-  it('has no eyebrows: the kicker is sentence case in the site sans, not letterspaced mono caps', () => {
-    const kicker = globals.match(/\.site-kicker\s*\{[^}]*\}/)?.[0] ?? '';
-    expect(kicker).not.toContain('--site-font-mono');
-    expect(kicker).not.toContain('text-transform: uppercase');
-    expect(globals).toMatch(/--site-kicker-tracking:\s*0;/);
   });
 
   it('preloads only the text faces in use, from the generated asset list, and links only chosen sheets', () => {

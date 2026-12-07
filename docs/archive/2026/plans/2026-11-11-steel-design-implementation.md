@@ -1,13 +1,26 @@
-# Steel: design scheme and implementation plan (2026-11-11)
+# Steel: design scheme and implementation plan (2026-11-11) (historical)
 
-Status: **approved direction; phases 1 to 7 are implemented** (section 17 is the ledger, section 18 the open decisions
-and the gaps found along the way). This document is the single source for the redesign's look and layout. It is written
-to be executed by a coding agent one phase at a time.
+> **Historical. Retired by the owner on 2026-12-06** ("we've moved on from Steel ... this is now a design forward
+> company, implementing a variety of boundary pushing design features"). Nothing in this document is a rule for new
+> work, and no gate enforces its five rules any more. It is kept as the record the shipped shell, controls, spine and
+> globe were built to: the rule IDs that code comments cite (`K3`, `G7`, `V10`, `L2`, `M9`, `FA2`) resolve here.
+>
+> What is current: [`design.md`](../../../../design.md) (what every page owes the reader, the tokens, the type scale),
+> [`docs/design-language.md`](../../../design-language.md) (the definition of done, the shipped look, the gates) and
+> [`docs/design-sources.md`](../../../design-sources.md) (where design work starts, SR1 to SR7). The parts of this plan
+> that still apply were restated there: accessibility (section 12 here), the focus ring (K10), the ghost text button and
+> icon button (K3, K8), arriving content (M9), the token and type tables as they stand today, and the owner's sections
+> for the flyover, Editions, Explore and MJify. The open decisions in section 18 were closed with the plan: a page with
+> no fitting pattern is designed from references and put to the owner in its pull request (SR1).
+
+Status when retired: **phases 1 to 7 were implemented** (section 17 is the ledger, section 18 the decisions that were
+open and the gaps found along the way). This document was the single source for the redesign's look and layout. It was
+written to be executed by a coding agent one phase at a time.
 
 It replaces **Part N ("the new identity, Broadsheet")** and Appendices A to C of
-[`2026-11-11-broadsheet-redesign-audit.md`](2026-11-11-broadsheet-redesign-audit.md). Parts P (performance), S
-(structure), B (backend, deploy, CI) and Q (quality) of that audit still stand and are not repeated here. Where the two
-disagree about how something looks, this document wins.
+[`2026-11-11-broadsheet-redesign-audit.md`](../../../plans/2026-11-11-broadsheet-redesign-audit.md). Parts P
+(performance), S (structure), B (backend, deploy, CI) and Q (quality) of that audit still stand and are not repeated
+here. Where the two disagree about how something looks, this document wins.
 
 ## 0. How to read this
 
@@ -687,10 +700,10 @@ Each recipe says what the spine means on that page and what the one primary is.
 ## Flyover (owner, 2026-12-01; CSS since 2026-12-04)
 
 The owner's amendments for the flyover (Sprint 16, decisions O-16-1 to O-16-9 in
-[`docs/autonomous/sprint-16/README.md`](../autonomous/sprint-16/README.md); the reference page is
-[`docs/flyover.md`](../flyover.md)). **Scope:** `components/flyover/flyover.css` and the rows it turns, while `html` has
-neither `data-flyover='off'` nor `data-flyover-page='off'`. With the flyover off or unsupported, every rule in this plan
-holds unchanged and every gate passes as before.
+[`docs/autonomous/sprint-16/README.md`](../../../autonomous/sprint-16/README.md); the reference page is
+[`docs/flyover.md`](../../../flyover.md)). **Scope:** `components/flyover/flyover.css` and the rows it turns, while
+`html` has neither `data-flyover='off'` nor `data-flyover-page='off'`. With the flyover off or unsupported, every rule
+in this plan holds unchanged and every gate passes as before.
 
 - FA1 (R5, M5). Rows tilt and fade as they scroll through the top and bottom edge bands. This is scroll-linked, not
   timed: it moves only while the page scrolls and is still at rest, so the 360 ms cap does not apply. Nothing moves
@@ -732,12 +745,11 @@ holds unchanged and every gate passes as before.
 
 ## Editions (owner, 2026-12-05)
 
-The owner, 2026-12-05: "the feed still looks bad, what about 'copy shopify 1:1' dont you understand? ignore the
-existing 'rules'". Every site page now takes shopify.com/editions' layout (fall 2026), with RMH's own name, words and
-pictures; Shopify's logo, imagery and copy are not used. The owner then kept the site's colour themes (2026-12-05: "keep
-our color themes though"): `components/shell/editions.css` mixes every colour from the active theme's `--site-*` tokens,
-so Day, Night and every curated theme apply.
-Where it conflicts with a rule above, this section wins on the site tier:
+The owner, 2026-12-05: "the feed still looks bad, what about 'copy shopify 1:1' dont you understand? ignore the existing
+'rules'". Every site page now takes shopify.com/editions' layout (fall 2026), with RMH's own name, words and pictures;
+Shopify's logo, imagery and copy are not used. The owner then kept the site's colour themes (2026-12-05: "keep our color
+themes though"): `components/shell/editions.css` mixes every colour from the active theme's `--site-*` tokens, so Day,
+Night and every curated theme apply. Where it conflicts with a rule above, this section wins on the site tier:
 
 - **Panels (supersede S1, S2, R3 for the feed).** A post, an announcement and a link card are panels: the theme's ink at
   6% mixed over its ground (opaque), its border as the hairline, square corners, 16px apart, a 5px hollow square at the
@@ -773,9 +785,9 @@ Where it conflicts with a rule above, this section wins on the site tier:
   - `RMHarkCard` follows the Panels rule for pictures: from 1024px its picture takes the second half. Every panel's menu
     sits in its top corner.
   - Signature details (owner, 2026-12-06: "beautifully unique"):
-    - A numbered station (`data-numbered`: a profile's periods, a settings group) is the edition's section head: `01`
-      in the muted mono, the word in the ink, then a hairline to the column's end. The number is decoration, with
-      empty alternative text. Other stations (an article's `##`, a chat's day, a search group) stay quiet heads.
+    - A numbered station (`data-numbered`: a profile's periods, a settings group) is the edition's section head: `01` in
+      the muted mono, the word in the ink, then a hairline to the column's end. The number is decoration, with empty
+      alternative text. Other stations (an article's `##`, a chat's day, a search group) stay quiet heads.
     - A panel's 5px square fills while the pointer is on it or focus is in it, as the index's dot fills for the current
       page.
   - The margin never overlaps itself (owner, 2026-12-06: "right sidebar also has a lot of overlap"). The notes and the
@@ -789,9 +801,9 @@ Where it conflicts with a rule above, this section wins on the site tier:
     page with no edge (iOS keeps the flat ground: it ignores `fixed`). Sheets reach 6px past their edges with a spread
     shadow, which forced colours drop, not an outline.
 - **Bar (supersedes L1's "no top bar" and the phone shell's "no fixed header").** One bar runs across the top
-  (`EditionsBar`): the name, Explore and Search, and one pill in the ink (Sign in, or Create). It is 50px tall (60px below
-  1024px) and fixed; on iOS it is `position: absolute` and scrolls away, so Safari's status-bar strip is never tinted
-  (`ios-edge-contract.test.ts` exempts a layer `html.ios-webkit` puts back in the document).
+  (`EditionsBar`): the name, Explore and Search, and one pill in the ink (Sign in, or Create). It is 50px tall (60px
+  below 1024px) and fixed; on iOS it is `position: absolute` and scrolls away, so Safari's status-bar strip is never
+  tinted (`ios-edge-contract.test.ts` exempts a layer `html.ios-webkit` puts back in the document).
 - **Index.** From 1024px the sections are a mono list at the left edge, each with a 4px hollow dot, filled for the
   current page.
 - **Pills (supersede K1 and K2's shapes).** The primary button is a pill in the ink with the ground as its text; other
@@ -799,17 +811,17 @@ Where it conflicts with a rule above, this section wins on the site tier:
 - **Colours.** `--ed-*` are mixes of `--site-*` (`color-mix`), so editions.css writes no hex and every theme applies.
 - **Depth (owner, 2026-12-05: "the 3d effect isnt like shopifys enough").** Rows no longer turn at the screen's edges:
   Shopify's panels lie flat. The depth is a graph behind the page that the reader flies through (the sky canvas, from
-  1024px, not on iOS), with leader lines from the current section's dot to the panels level with it; the margin's
-  notes are solid so the lines pass behind them. docs/flyover.md has the mechanics.
+  1024px, not on iOS), with leader lines from the current section's dot to the panels level with it; the margin's notes
+  are solid so the lines pass behind them. docs/flyover.md has the mechanics.
 - **The column is centred (owner, 2026-12-05: remove the phone, centre the feed).** The column is centred in the middle
   cell at every width and the globe stays at the foot of the index; there is no phone in the gap.
 - **The margin stays (owner, 2026-12-05: "the right sidebar doesnt stay sticky now").** From 1280px the margin is one
   window tall and sticky under the bar, its actions and foot at its bottom; a margin taller than that scrolls inside
   itself with no scrollbar.
 - **The world (owner, 2026-12-05: Explore "redone completely to match the shopify tilde-page"; "Both").** `~` turns any
-  site page into its own blocks on a bent sheet that scrolling slides along (the edition's mechanics, no
-  game). Since the Explore edition (below), the feeds open in it on a wide window and Explore keeps only its button.
-  A modal layer in the theme's colours; docs/world.md has the rules.
+  site page into its own blocks on a bent sheet that scrolling slides along (the edition's mechanics, no game). Since
+  the Explore edition (below), the feeds open in it on a wide window and Explore keeps only its button. A modal layer in
+  the theme's colours; docs/world.md has the rules.
 - **The floor.** Below the fold the feed's panels lie back into a floor and stand up as they reach it (docs/flyover.md,
   "The floor"); the reading band above stays flat.
 
@@ -825,37 +837,37 @@ feeds open in the world (docs/world.md). Where it conflicts with a rule above, t
 
 - **The palette exception.** The web panel's navy, blue and green are the one place the site tier carries colours that
   are not mixed from `--site-*`. They are five `oklch()` custom properties, `--xw-panel`, `--xw-hub`, `--xw-spoke`,
-  `--xw-lit` and `--xw-label`, defined once in `components/explore/explore-index.css`, scoped to the map (`.xi-map`), the
-  web's canvases (`[data-xw-canvas]`, which read them to draw) and the sections' window onto the web and its layer
+  `--xw-lit` and `--xw-label`, defined once in `components/explore/explore-index.css`, scoped to the map (`.xi-map`),
+  the web's canvases (`[data-xw-canvas]`, which read them to draw) and the sections' window onto the web and its layer
   (`.xs-window`, `.xs-stage`, which `explore-sections.css` uses). The map's SVG fallback and its links sit inside
-  `.xi-map`. Everything else on Explore stays on the theme's `--site-*` and `--ed-*` tokens, so the page, the bar and the
-  index follow Day, Night and every bought theme.
+  `.xi-map`. Everything else on Explore stays on the theme's `--site-*` and `--ed-*` tokens, so the page, the bar and
+  the index follow Day, Night and every bought theme.
 - **Where the gates read it.** The CSS gate (`lib/__tests__/design-consistency.test.ts`: `CSS_HEX`, `CSS_DEBT`) counts
   raw hex and hardcoded radii in `components/` stylesheets; `explore-index.css` and `explore-sections.css` are not in
   `CSS_DEBT` and hold no hex, so the palette is `oklch()` in a scoped variable group and needs no entry. The lint rule
-  `local/no-raw-palette-color` (`eslint-local-rules/no-raw-palette-color.js`, scoped by `scripts/gen-oxlintrc.mjs`) flags
-  raw colours in `.tsx` class strings and names a scoped variable group (`--casino-*`, `--site-media-*`) as the way to
-  bind a fixed colour; the canvas code reads `--xw-*` from computed style (`components/explore/web/draw.ts`) and
+  `local/no-raw-palette-color` (`eslint-local-rules/no-raw-palette-color.js`, scoped by `scripts/gen-oxlintrc.mjs`)
+  flags raw colours in `.tsx` class strings and names a scoped variable group (`--casino-*`, `--site-media-*`) as the
+  way to bind a fixed colour; the canvas code reads `--xw-*` from computed style (`components/explore/web/draw.ts`) and
   names no colour. Nothing else may use the properties.
 
 ## MJify (owner, 2026-12-06)
 
-The owner's request for MJify (design: [`docs/superpowers/specs/2026-12-06-mjify-design.md`](../superpowers/specs/2026-12-06-mjify-design.md)):
-"When the user is idle for 10 seconds (idle means no input, no mouse movement, no user input at all) then the center
-of the screen will marlonjackify at a medium pace", and an app with "all the same features as the obamify project".
-**Scope:** `features/mjify/` only. With the takeover switched off, suppressed or unsupported, every rule in this plan
-holds unchanged and every gate passes as before.
+The owner's request for MJify (design:
+[`docs/superpowers/specs/2026-12-06-mjify-design.md`](../../../superpowers/specs/2026-12-06-mjify-design.md)): "When the
+user is idle for 10 seconds (idle means no input, no mouse movement, no user input at all) then the center of the screen
+will marlonjackify at a medium pace", and an app with "all the same features as the obamify project". **Scope:**
+`features/mjify/` only. With the takeover switched off, suppressed or unsupported, every rule in this plan holds
+unchanged and every gate passes as before.
 
-- MA1 (R5, B3). The idle takeover may run a frame loop, one further WebGL context and one worker, from 8 s without
-  input until input returns. Before that, nothing of it runs: no frame, no worker, no context, no request. Its
-  morph ends by itself (the loop stops when the cells are home, at most 45 s) and any input reverses it within
-  700 ms. It does not run under Still motion, reduced motion, Data Saver, low-end hardware, or in an automated
-  browser.
-- MA2 (R5, B3). `/mjify` is an app page whose stage is a WebGL canvas with a worker behind it. Its frame loop runs
-  only while a morph plays, a GIF records or drawing mode is open, and stops at rest. Under Still motion or reduced
-  motion the page shows the finished picture and plays only when asked.
-- MA3 (X2). No section-10 recipe fits a stage with controls; the page is a titled page with the stage and its
-  controls as rows on rules, no spine.
+- MA1 (R5, B3). The idle takeover may run a frame loop, one further WebGL context and one worker, from 8 s without input
+  until input returns. Before that, nothing of it runs: no frame, no worker, no context, no request. Its morph ends by
+  itself (the loop stops when the cells are home, at most 45 s) and any input reverses it within 700 ms. It does not run
+  under Still motion, reduced motion, Data Saver, low-end hardware, or in an automated browser.
+- MA2 (R5, B3). `/mjify` is an app page whose stage is a WebGL canvas with a worker behind it. Its frame loop runs only
+  while a morph plays, a GIF records or drawing mode is open, and stops at rest. Under Still motion or reduced motion
+  the page shows the finished picture and plays only when asked.
+- MA3 (X2). No section-10 recipe fits a stage with controls; the page is a titled page with the stage and its controls
+  as rows on rules, no spine.
 
 ## 12. Accessibility
 
