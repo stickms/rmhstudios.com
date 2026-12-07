@@ -1,28 +1,32 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// Steel section 17 browser check: the site tier is at rest, and the phone globe opens and closes.
+// The still path, in a browser: under reduced motion the site tier asks for no frame at rest, and the phone globe
+// opens and closes. (Until 2026-12-06 this was steel-rest.mjs, the Steel section 17 check.)
 //
 //   pnpm build && PORT=7005 node .output/server/index.mjs
-//   BASE_URL=http://localhost:7005 node testing/e2e/steel-rest.mjs
+//   BASE_URL=http://localhost:7005 node testing/e2e/site-rest.mjs
 //   CHROMIUM_PATH=/path/to/chrome …           # optional: a specific browser
 //
-// For `/`, `/terms` and `/settings`, with the window sampled over 1.5 s once the page has settled:
-//   B3, R5   no requestAnimationFrame callback is pending and none is requested
-//   B3, V1   at most one WebGL context is created (HTMLCanvasElement and OffscreenCanvas getContext are wrapped before
-//            any page script runs), and no Worker is constructed
-// Then at 390 x 844, on `/`:
-//   G7       the docked globe is a button with aria-expanded=false that controls a nav
-//   G2       a tap opens it: aria-expanded flips, data-open is set, the pins are visible and inside the viewport
-//   G4, G7   Escape closes it, and focus returns to the button
-//   V9       once the 360 ms move is over, frames stop again (nothing pending, nothing requested)
+// For `/`, `/terms` and `/settings`, under `prefers-reduced-motion: reduce`, with the window sampled over 1.5 s once
+// the page has settled:
+//   still    no requestAnimationFrame callback is pending and none is requested. This is what every motion owes a
+//            reader who asked for stillness (design.md section 1, docs/design-sources.md SR3). It is not a rule that
+//            nothing moves: Steel R5 said that, and the owner retired it on 2026-12-06.
+//   report   WebGL contexts created and Workers constructed are printed, not asserted. Steel B3 capped them at one
+//            and none; a design may use more and states their cost in its pull request (SR3).
+// Then with motion allowed, on `/`:
+//   drift    the globe's idle drift is a low tick (at most 36 frames a second), not a frame loop
+// Then at 390 x 844, on `/`, under reduced motion:
+//   globe    the docked globe is a button with aria-expanded=false that controls a nav; a tap opens it (aria-expanded
+//            flips, data-open is set, the pins are visible and inside the viewport); Escape closes it and focus returns
+//            to the button; once the move is over, frames stop again (nothing pending, nothing requested)
 //
-// Every check above runs with the flyover OFF (`localStorage['rmh-flyover'] = 'off'` before load): the original
-// experience is held exactly as it was. Then the flyover pass, with the flyover ON (it is a stylesheet on the scroll
-// timeline, components/flyover/flyover.css):
-//   R5       at rest under reduced motion the page requests no frame, as with it off (the sheet runs no script)
+// Every check above runs with the flyover OFF (`localStorage['rmh-flyover'] = 'off'` before load). Then the flyover
+// pass, with the flyover ON (it is a stylesheet on the scroll timeline, components/flyover/flyover.css):
+//   still    at rest under reduced motion the page requests no frame, as with it off (the sheet runs no script)
 //   rows     on `/`, the surface's rows carry the scroll-driven animations, and the rows in the middle of the
 //            viewport are untransformed and fully opaque (readable)
 //   budget   a scripted scroll: p95 of the frame deltas <= 16.7 ms at 1280 x 800, <= 20 ms at 390 x 844 under 4x CPU
-//            throttling (reported always, asserted with STEEL_REST_STRICT_FRAMES=1: a software-GL box renders slower)
+//            throttling (reported always, asserted with SITE_REST_STRICT_FRAMES=1: a software-GL box renders slower)
 // Exits 1 on the first failure.
 // ─────────────────────────────────────────────────────────────────────────────
 import assert from 'node:assert/strict';
@@ -41,7 +45,7 @@ function flyoverOff() {
   }
 }
 
-/** Runs before any page script: counts what B3 forbids. */
+/** Runs before any page script: counts frames asked for, WebGL contexts, workers and observers. */
 function instrument() {
   const stats = {
     pending: new Set(),
@@ -89,7 +93,7 @@ function instrument() {
     }
   };
 
-  // B3: the observers.
+  // The observers.
   for (const name of ['ResizeObserver', 'MutationObserver', 'IntersectionObserver']) {
     const Native = window[name];
     if (!Native) continue;
@@ -140,9 +144,8 @@ const browser = await chromium.launch({
 try {
   // ── At rest, on three pages ────────────────────────────────────────────────
   for (const route of ROUTES) {
-    // ONE thing on a Steel page moves with nobody touching it: the globe's idle drift (lib/globe, the liquid globe's
-    // rotation logic, kept at the owner's request). It is a 15 Hz tick, and it stops under reduced motion, which is
-    // how this script measures everything ELSE at rest. The drift itself is bounded in its own block below.
+    // Reduced motion: whatever a page moves by itself (the globe's idle drift in lib/globe, a 15 Hz tick, is one such
+    // thing) must stop here. The drift itself is bounded in its own block below.
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
     await context.addInitScript(flyoverOff);
     await context.addInitScript(instrument);
@@ -159,10 +162,8 @@ try {
       `${route.padEnd(10)} rAF requested ${rest.requested}, max pending ${rest.maxPending}, ` +
         `webgl contexts ${stats.contexts.length}, workers ${stats.workers}`,
     );
-    assert.equal(rest.requested, 0, `${route}: ${rest.requested} requestAnimationFrame calls at rest`);
-    assert.equal(rest.maxPending, 0, `${route}: a requestAnimationFrame callback was pending at rest`);
-    assert.ok(stats.contexts.length <= 1, `${route}: ${stats.contexts.length} WebGL contexts (${stats.contexts})`);
-    assert.equal(stats.workers, 0, `${route}: ${stats.workers} Worker(s) constructed`);
+    assert.equal(rest.requested, 0, `${route}: ${rest.requested} requestAnimationFrame calls at rest under reduced motion`);
+    assert.equal(rest.maxPending, 0, `${route}: a requestAnimationFrame callback was pending at rest under reduced motion`);
     await context.close();
   }
 
@@ -200,7 +201,7 @@ try {
     await context.close();
   }
   {
-    const strict = Boolean(process.env.STEEL_REST_STRICT_FRAMES);
+    const strict = Boolean(process.env.SITE_REST_STRICT_FRAMES);
     const scrollFrames = (page, ms) =>
       page.evaluate(
         (ms) =>
@@ -342,13 +343,11 @@ try {
   assert.equal(after.requested, 0, `${after.requested} requestAnimationFrame calls after the globe closed`);
   assert.equal(after.maxPending, 0, 'frames stop again after the globe closes');
   const stats = await page.evaluate(() => ({ contexts: window.__rest.contexts.length, workers: window.__rest.workers }));
-  assert.ok(stats.contexts <= 1, `${stats.contexts} WebGL contexts on the phone`);
-  assert.equal(stats.workers, 0, 'no Worker on the phone');
   log(`globe      webgl contexts ${stats.contexts}, workers ${stats.workers}`);
   await phone.close();
-  console.log('\nsteel-rest: all checks passed');
+  console.log('\nsite-rest: all checks passed');
 } catch (error) {
-  console.error('\nsteel-rest FAILED:', error.message);
+  console.error('\nsite-rest FAILED:', error.message);
   process.exitCode = 1;
 } finally {
   await browser.close();

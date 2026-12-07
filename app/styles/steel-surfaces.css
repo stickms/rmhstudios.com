@@ -1,4 +1,4 @@
-/* Steel surfaces (docs/plans/2026-11-11-steel-design-implementation.md S1-S6, M1, T4).
+/* Steel surfaces (docs/archive/2026/plans/2026-11-11-steel-design-implementation.md S1-S6, M1, T4).
 
    The role classes `surface-card`, `surface-panel`, `surface-chrome`, `surface-overlay`, `surface-field`, `surface-press` are
    the S6 names (they were `glass-*` until phase 7). Pages on the `_site` shell no longer write `surface-card` or

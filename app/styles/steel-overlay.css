@@ -1,4 +1,4 @@
-/* Steel M5 for third-party overlays (docs/plans/2026-11-11-steel-design-implementation.md section 11): an overlay
+/* Steel M5 for third-party overlays (docs/archive/2026/plans/2026-11-11-steel-design-implementation.md section 11): an overlay
    changes in 160 ms. sonner owns its own stacking transform, so the toast's travel cannot be removed without breaking
    stacked toasts; its duration and curve are the M5 ones. Doubled attribute selectors beat sonner's own rule without
    !important. */

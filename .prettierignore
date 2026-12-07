@@ -3360,7 +3360,7 @@ lib/prepaint/generated.ts
 /testing/e2e/page-switch.mjs
 /testing/e2e/site-controls.mjs
 /testing/e2e/smoke.mjs
-/testing/e2e/steel-rest.mjs
+/testing/e2e/site-rest.mjs
 /testing/hearthworks-e2e/harness.ts
 /testing/hearthworks-e2e/hub.ts
 /testing/hearthworks-models/harness.ts

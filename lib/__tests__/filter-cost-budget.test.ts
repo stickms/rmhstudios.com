@@ -44,7 +44,7 @@ const SHEETS = [
   join('app', 'globals.css'),
   join('components', 'feed', 'feed.css'),
   join('components', 'shared', 'app-theme.css'),
-  // Steel: the flat surface roles (the old material's sheets are deleted) stay filter-free too.
+  // The shared surface roles (the old material's sheets are deleted) stay filter-free too.
   join('app', 'styles', 'steel-surfaces.css'),
 ];
 

@@ -385,7 +385,7 @@ nothing to do with the floor. Now there is one world, and the sidebar hovers ove
 - **A slab.** While the world is shown the sidebar is a square panel (Editions: panels are square) 6px inside the index's
   cell on either side and at its end, 10px under the bar (the cell itself is `--ed-inset` in from the window past
   1680px, with bare floor between): the ground at 92% (`color-mix`) over the floor, blurred 12px
-  (`backdrop-filter`, the one R1 amendment, `steel-flat.test.ts` `FLAT_AMENDED`), with a hairline, and a soft shadow
+  (`backdrop-filter`; no gate counts it since Steel's flat rule was retired the same day), with a hairline, and a soft shadow
   thrown on the floor along the tiles' key light (down and to the left, 9.4px by 10.8px at full height, 16px soft) at
   the tiles' shadow's 27% black. The slab is a sticky box of its own before the words (the words' box clips its
   overflow), so the words never move, turn or blur: no perspective is applied. Measured: the index's muted words hold

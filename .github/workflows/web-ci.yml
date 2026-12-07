@@ -65,10 +65,10 @@ jobs:
     permissions:
       contents: read
 
-  # Steel section 17: the site tier is at rest (no pending frame, one WebGL context, no worker on `/`, `/terms`,
-  # `/settings`) and the phone globe opens and closes (testing/e2e/steel-rest.mjs). Runs against the checked build, on
+  # The still path: under reduced motion the site tier asks for no frame at rest on `/`, `/terms` and `/settings`,
+  # and the phone globe opens and closes (testing/e2e/site-rest.mjs). Runs against the checked build, on
   # the nightly and manual runs, as the browser jobs it replaces did.
-  steel-rest:
+  site-rest:
     needs: [changes, checks]
     if: github.event_name != 'pull_request' && github.event_name != 'merge_group' && needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
@@ -76,7 +76,7 @@ jobs:
     env:
       NODE_OPTIONS: --max-old-space-size=8192
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/rmh
-      BETTER_AUTH_SECRET: ci-steel-rest-not-a-real-secret-000000000000
+      BETTER_AUTH_SECRET: ci-site-rest-not-a-real-secret-0000000000000
       BETTER_AUTH_URL: http://localhost:7005
       PORT: '7005'
       BASE_URL: http://localhost:7005
@@ -106,21 +106,21 @@ jobs:
         uses: ./.github/actions/use-system-chrome
       - name: Start the built server
         run: |
-          nohup node .output/server/index.mjs > "$RUNNER_TEMP/steel-server.log" 2>&1 &
-          echo $! > "$RUNNER_TEMP/steel-server.pid"
+          nohup node .output/server/index.mjs > "$RUNNER_TEMP/site-rest-server.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/site-rest-server.pid"
           for i in $(seq 1 60); do
             if curl -fsS -o /dev/null "$BASE_URL/"; then echo "server up after ${i}s"; exit 0; fi
             sleep 1
           done
-          echo "server did not come up"; tail -50 "$RUNNER_TEMP/steel-server.log"; exit 1
-      - name: Steel rest and globe check
-        run: node testing/e2e/steel-rest.mjs
+          echo "server did not come up"; tail -50 "$RUNNER_TEMP/site-rest-server.log"; exit 1
+      - name: Still path and globe check
+        run: node testing/e2e/site-rest.mjs
       - name: Server log (on failure)
         if: failure()
-        run: tail -100 "$RUNNER_TEMP/steel-server.log" 2>/dev/null || true
+        run: tail -100 "$RUNNER_TEMP/site-rest-server.log" 2>/dev/null || true
       - name: Stop the server
         if: always()
-        run: kill "$(cat "$RUNNER_TEMP/steel-server.pid" 2>/dev/null)" 2>/dev/null || true
+        run: kill "$(cat "$RUNNER_TEMP/site-rest-server.pid" 2>/dev/null)" 2>/dev/null || true
 
   migrations:
     needs: changes

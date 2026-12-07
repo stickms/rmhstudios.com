@@ -77,7 +77,7 @@ describe('iOS edge contract: invariants', () => {
     expect(globals).not.toMatch(/html\.ios-webkit:not\(\.app-route\) \{\s*background-image/);
   });
 
-  // Steel phase 3 (docs/plans/2026-11-11-steel-design-implementation.md section 9 L1, 8.1 G1): the top bar, the capsule and
+  // Steel phase 3 (docs/archive/2026/plans/2026-11-11-steel-design-implementation.md section 9 L1, 8.1 G1): the top bar, the capsule and
   // the old hub orb are gone. The phone shell has NO fixed header at all (the page title scrolls) and the docked globe is
   // the only fixed layer, floated 18px off the bottom edge. These pin that, so none of them quietly comes back.
   const shell = read('components/shell/site-shell.css');

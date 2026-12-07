@@ -1,5 +1,6 @@
 /**
- * Steel K3 and K8 gate (docs/plans/2026-11-11-steel-design-implementation.md section 6):
+ * The ghost text button's contract (docs/design-language.md section 5; the shared controls are part of the site's
+ * baseline, so this gate outlived Steel, whose rules K3 and K8 it was written for):
  *  - K3: site-tier ghost text buttons carry zero box padding (`padding: 0`, `block-size: auto`, `border-width: 0`),
  *    draw their M1 hover/press fill and K10 focus ring on an overhanging `::before`, and keep a 44px touch target via
  *    `::after` on coarse pointers without inflating layout height.
@@ -18,11 +19,7 @@ const ROOT = process.cwd();
 const SCAN_DIRS = ['components', 'features', join('app', 'routes')];
 
 const POINTER =
-  'See Steel K3 and K8 in ' +
-  join('docs', 'plans', '2026-11-11-steel-design-implementation.md') +
-  ' and ' +
-  join('docs', 'design-language.md') +
-  ' §5.';
+  'See the ghost text button (K3) and IconButton (K8) in ' + join('docs', 'design-language.md') + ' §5.';
 
 function collectTsx(dir: string, out: string[] = []): string[] {
   let entries;
@@ -74,7 +71,7 @@ function findTagEnd(src: string, openIdx: number): { end: number; selfClosing: b
   return { end: src.length - 1, selfClosing: false };
 }
 
-describe('Steel K3: flush ghost-text CSS contract', () => {
+describe('K3: flush ghost-text CSS contract', () => {
   const surfaces = readFileSync(join(ROOT, 'app', 'styles', 'steel-surfaces.css'), 'utf8').replace(
     /\/\*[\s\S]*?\*\//g,
     '',
@@ -115,7 +112,7 @@ describe('Steel K3: flush ghost-text CSS contract', () => {
   });
 });
 
-describe('Steel K3 & K8: site-tier ghost button call sites', () => {
+describe('K3 & K8: site-tier ghost button call sites', () => {
   const negBleed: string[] = [];
   const iconOnTextSize: string[] = [];
   const toggleJump: string[] = [];
