@@ -7,7 +7,6 @@ import { tanstackStart } from '@tanstack/react-start/plugin/vite';
 import babel from '@rolldown/plugin-babel';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import { nitro } from 'nitro/vite';
-import { hoverPolicy } from './lib/hover-css';
 // `.server` stubbing, the compile-time constants, the quiet logger and the rolldown
 // checks are shared with the island build (vite.islands.config.ts, redesign audit B1).
 import {
@@ -174,7 +173,6 @@ export default defineConfig({
   },
   // `__CDN_BASE__` / `__STATIC_ASSET_VERSIONS__` — see sharedDefine() in vite.shared.ts.
   define: sharedDefine(),
-  css: { postcss: { plugins: [hoverPolicy()] } },
   plugins: [
     stubServerFiles(),
     tailwindcss(),

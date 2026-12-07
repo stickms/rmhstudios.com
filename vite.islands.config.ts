@@ -30,7 +30,6 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import { hoverPolicy } from './lib/hover-css';
 import {
   FRAMER_MOTION_INTERNALS,
   I18N_RUNTIME_ALIASES,
@@ -117,7 +116,6 @@ export default defineConfig({
     },
   },
   define: sharedDefine(),
-  css: { postcss: { plugins: [hoverPolicy()] } },
   plugins: [
     stubServerFiles(),
     tailwindcss(),
