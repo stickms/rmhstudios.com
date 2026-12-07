@@ -18,6 +18,7 @@ import { NewsroomList } from './NewsroomList';
 export function NewsroomPage({ posts }: { posts: PmcPostSummary[] }) {
   const { t } = useTranslation('c-rmh-pmc');
   const hasFullStatement = posts.some((p) => p.slug === 'los-suenos-order-restored');
+  const hasPostOp = posts.some((p) => p.slug === 'brisa-cove-every-terrorist-eliminated');
 
   const chapters = [
     {
@@ -141,6 +142,28 @@ export function NewsroomPage({ posts }: { posts: PmcPostSummary[] }) {
           {hasFullStatement ? (
             <Cta to="/rmh-pmc/newsroom/los-suenos-order-restored" variant="line">
               {t('ops-read-statement', { defaultValue: 'Read the full statement' })}
+            </Cta>
+          ) : null}
+        </Rise>
+      </section>
+
+      <SectionRule />
+
+      <section className="wrap sec ops-warriors">
+        <Rise>
+          <h2 className="t-section">{t('ops-brisa-heading', { defaultValue: 'Brisa Cove: every terrorist eliminated' })}</h2>
+          <p className="t-body">
+            {t('ops-brisa-1', { defaultValue: 'Operation Ides of March. A militia took the Brisa Cove Luxury Apartments and Lantern Recovery Group went in. Every. Single. One of the militia is dead. Not detained, not de-escalated. There were a lot of civilian casualties, which we will address with the seriousness they deserve: briefly.' })}
+          </p>
+          <p className="t-body">
+            {t('ops-brisa-2', { defaultValue: 'Every Lantern officer who entered was killed. Not one of them left early. All were clean-shaven. No other contractor can claim that retention rate.' })}
+          </p>
+          <p className="t-body">
+            {t('ops-brisa-3', { defaultValue: 'Operation Leviathan. Nightjar Aviation Squadron, Undertow Raiding Flotilla and the 1st Special Operations Regiment took the HeavyWell A-101 rig back for people who intend to drill it, hard. We lost one officer. The livestream has ended. You are welcome.' })}
+          </p>
+          {hasPostOp ? (
+            <Cta to="/rmh-pmc/newsroom/brisa-cove-every-terrorist-eliminated" variant="line">
+              {t('ops-read-post-op', { defaultValue: 'Read the post-op' })}
             </Cta>
           ) : null}
         </Rise>
