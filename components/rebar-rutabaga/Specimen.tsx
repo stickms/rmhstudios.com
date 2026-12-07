@@ -7,7 +7,6 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Technique } from '@/lib/rebar-rutabaga/menu';
-import { TEMP_AXIS_C } from '@/lib/rebar-rutabaga/menu';
 import { mercuryLevel, scaleBarMm, specimenShape } from '@/lib/rebar-rutabaga/specimen';
 
 const VB_W = 400;

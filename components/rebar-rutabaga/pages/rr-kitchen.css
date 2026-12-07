@@ -200,7 +200,7 @@
   z-index: 2;
   inline-size: 38px;
   block-size: 34px;
-  border-radius: 3px 3px 12px 12px;
+  border-radius: 0;
   background: var(--rr-plate);
   border: 1px solid rgb(236 230 218 / 0.55);
   box-shadow: 0 3px 6px rgb(0 0 0 / 0.5);

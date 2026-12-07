@@ -177,7 +177,7 @@ export function CoursePage({ id }: { id: CourseId }) {
               {String(course.no).padStart(2, '0')}
             </span>
             <p className="rp-kicker">{t('course.kicker', { defaultValue: 'Course {{no}} of nine', no: course.no })}</p>
-            <h1 id="rp-course-title" className="rp-course-title" style={{ fontSize: `min(${size}px, 10.5vw)`, fontWeight: wght }}>
+            <h1 id="rp-course-title" className="rp-course-title" style={{ fontSize: `max(24px, min(${size}px, ${((size / 96) * 10.5).toFixed(2)}vw))`, fontWeight: wght }}>
               {text.name}
             </h1>
             <p className="rp-axes">
@@ -197,7 +197,7 @@ export function CoursePage({ id }: { id: CourseId }) {
             ))}
           </dl>
 
-    <section className="rp-block" aria-labelledby="rp-how">
+          <section className="rp-block" aria-labelledby="rp-how">
             <div className="rp-rule" aria-hidden="true" />
             <p className="rp-kicker">{t('course.howKicker', { defaultValue: 'How it is set' })}</p>
             <h2 id="rp-how" className="rp-h2">

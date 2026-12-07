@@ -26,6 +26,3 @@ export const PAGE_GROUNDS: readonly PageEntry[] = [
   { key: 'reservations', path: '/rebar-rutabaga/reservations', glyph: 'tally' },
   { key: 'visit', path: '/rebar-rutabaga/visit', glyph: 'arrow' },
 ];
-
-/** Tempered steel: the ground of every page, the bar, the overlay, the footer and the pearl wipe. */
-export const STEEL = '#161220';

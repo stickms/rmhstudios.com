@@ -235,7 +235,11 @@ export function CellarPage() {
 
         <div className="rp-cel-body">
           <header className="rp-cel-hero">
-            <div className="rp-slab" aria-hidden="true" />
+            <div className="rp-slab">
+              <span>
+                {t('cellar.slabCaption', { defaultValue: "The hall's slab" })}, <bdi>0.0 m</bdi>
+              </span>
+            </div>
             <div className="rp-rule rp-cel-rule" aria-hidden="true" />
             <div className="rp-cel-hero-grid">
               <div className="rp-cel-hero-text">

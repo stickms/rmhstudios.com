@@ -88,7 +88,7 @@
   color: var(--rr-card);
 }
 .rp-sort-mark {
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .rp-plate-scroll {
@@ -137,9 +137,9 @@
   outline: none;
 }
 .rp-disc:focus-visible .rp-disc-ring {
-  stroke: var(--p-ink);
-  stroke-width: 2.4;
-  stroke-dasharray: 6 4;
+  stroke: var(--rr-card-violet);
+  stroke-width: 2;
+  stroke-dasharray: none;
 }
 .rp-disc-no {
   fill: var(--p-ink);
@@ -205,7 +205,7 @@
   vertical-align: baseline;
 }
 .rp-table thead th {
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--p-muted);
@@ -234,7 +234,7 @@
 .rp-sig {
   display: block;
   margin-block-start: -10px;
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--p-accent);
@@ -346,6 +346,16 @@
 }
 
 @media (max-width: 800px) {
+  /* the three sort buttons share one row, equal columns, full width */
+  .rp-sort {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    inline-size: 100%;
+  }
+  .rp-sort-btn {
+    justify-content: center;
+    padding-inline: 8px;
+  }
   .rp-menu-head {
     grid-template-columns: 1fr;
     align-items: start;

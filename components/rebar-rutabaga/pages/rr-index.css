@@ -292,7 +292,7 @@
 .rp-hang-spec {
   margin-block-start: 6px;
   font-family: var(--p-mono);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.4;
   color: var(--p-muted);
 }
@@ -324,14 +324,17 @@
   margin-inline-start: 0.2em;
 }
 .rp-sentence sup a {
-  display: inline-grid;
-  place-items: center;
-  min-inline-size: 44px;
-  min-block-size: 44px;
-  margin-block: -20px;
-  text-align: center;
+  display: inline;
+  padding: 0;
+  position: relative;
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+/* the 44px target comes from a pseudo-element so the marker keeps its natural width and the full stop sits against it */
+.rp-sentence sup a::after {
+  content: '';
+  position: absolute;
+  inset: -16px -12px;
 }
 .rp-notes {
   display: grid;
@@ -351,7 +354,7 @@
 .rp-notes li::before {
   content: counter(note) '  ';
   font-family: var(--p-mono);
-  color: var(--p-accent);
+  color: var(--p-muted);
   white-space: pre;
 }
 

@@ -6,8 +6,7 @@
  * Everything renders whole in server HTML; scripts only add behaviour.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { RefObject } from 'react';
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';

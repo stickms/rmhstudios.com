@@ -99,7 +99,7 @@
   position: absolute;
   inset-inline-start: -2px;
   inset-block-start: calc(var(--p) * 100%);
-  inline-size: 50px;
+  inline-size: 18px;
   block-size: 2px;
   background: var(--p-ink);
   box-shadow: 0 0 0 1px var(--rr-steel);
@@ -129,7 +129,16 @@
   padding-block-end: clamp(40px, 6vw, 88px);
 }
 .rp-slab {
-  block-size: 56px;
+  display: flex;
+  align-items: flex-end;
+  padding: 8px var(--p-gutter);
+  min-block-size: 72px;
+  font-family: var(--p-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--p-ink);
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.8);
   background:
     linear-gradient(180deg, rgb(22 18 32 / 0.2), rgb(22 18 32 / 0.55)),
     url('/images/rebar-rutabaga/cellar-slab-512.webp') 0 0 / 256px 256px;
@@ -383,7 +392,7 @@
   }
   .rp-gauge-n {
     inset-inline-start: 12px;
-    font-size: 11px;
+    font-size: 12px;
   }
   .rp-gauge-read {
     display: none;

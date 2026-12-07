@@ -113,6 +113,9 @@
   display: grid;
   gap: 14px;
   padding-block-end: 28px;
+  /* the ghost numeral's size and the room kicker, title and axes keep clear of it (two display digits are about 1.15em wide) */
+  --rp-no: clamp(96px, 12vw, 176px);
+  --rp-no-reserve: calc(var(--rp-no) * 1.15 + 24px);
 }
 .rp-ghost-no {
   position: absolute;
@@ -121,7 +124,7 @@
   z-index: 0;
   font-family: var(--p-display);
   font-weight: 400;
-  font-size: clamp(96px, 12vw, 176px);
+  font-size: var(--rp-no);
   line-height: 0.8;
   color: color-mix(in oklab, var(--c-accent) 20%, transparent);
   pointer-events: none;
@@ -131,9 +134,11 @@
   position: relative;
   z-index: 1;
 }
-/* the title wraps before it reaches the ghost numeral (same clamp as the numeral, about two digits wide) */
-.rp-sheet-head > .rp-course-title {
-  padding-inline-end: clamp(104px, 14vw, 200px);
+/* kicker, title and axes all wrap before the ghost numeral */
+.rp-sheet-head > .rp-kicker,
+.rp-sheet-head > .rp-course-title,
+.rp-sheet-head > .rp-axes {
+  padding-inline-end: var(--rp-no-reserve);
 }
 .rp-course-title {
   font-family: var(--p-display);
@@ -248,7 +253,7 @@
 .rp-ring-k {
   margin-block-start: 6px;
   font-family: var(--p-mono);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.4;
   text-align: center;
   color: var(--p-muted);
@@ -292,22 +297,36 @@
   letter-spacing: -0.01em;
 }
 
+/* a short phone has no room for a pinned stage: it scrolls with the sheet */
+@media (max-width: 820px) and (max-height: 700px) {
+  .rp-stage {
+    position: relative;
+    inset-block-start: auto;
+  }
+}
+
 @media (max-width: 820px) {
   .rp-course {
     grid-template-columns: minmax(0, 1fr);
   }
-  /* the ghost numeral sits behind the title on a phone instead of taking a gutter of its own */
-  .rp-sheet-head > .rp-course-title {
+  /* on a phone the numeral sits above the kicker, inline-end aligned, so it never runs behind type */
+  .rp-sheet-head > .rp-kicker,
+  .rp-sheet-head > .rp-course-title,
+  .rp-sheet-head > .rp-axes {
     padding-inline-end: 0;
+  }
+  .rp-sheet-head > .rp-course-title {
     overflow-wrap: anywhere;
   }
   .rp-ghost-no {
-    font-size: 26vw;
-    inset-block-start: -8px;
+    position: static;
+    justify-self: end;
+    font-size: 72px;
+    margin-block-end: -8px;
   }
   .rp-stage {
     z-index: 5;
-    block-size: clamp(220px, 34svh, 300px);
+    block-size: clamp(168px, 28svh, 280px);
     border-inline-end: 0;
     border-block-end: 1px solid var(--p-rule);
     background: var(--c-bg);
