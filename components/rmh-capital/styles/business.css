@@ -1,0 +1,427 @@
+/* RMH Capital: one business (BusinessPage.tsx). x is the business's own sequence: what it is, its rules, its
+   figures, what it does, where it hands a client on, who leads it, what it worked on, and its neighbours. */
+
+/* ── 1. what it is: the name across the lead, then the rest along the same stretch ──────────────────────────── */
+.rmhc-root .rc-biz-h1 {
+  margin-inline-start: -0.045em;
+  white-space: nowrap;
+}
+.rmhc-root .rc-biz-under {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: clamp(40px, 6vw, 120px);
+  margin-block-start: clamp(28px, calc(var(--rc-h) * 0.08), 84px);
+}
+.rmhc-root .rc-biz-id {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  inline-size: min(23rem, calc(100vw - 2 * var(--rc-pad)));
+}
+.rmhc-root .rc-biz-alias {
+  font-size: clamp(1.5rem, calc(var(--rc-h) * 0.05), 2.25rem);
+}
+.rmhc-root .rc-biz-motto {
+  color: var(--rc-ink-2);
+}
+.rmhc-root .rc-biz-short {
+  margin-block-start: 8px;
+}
+.rmhc-root .rc-biz-lede {
+  inline-size: min(29rem, calc(100vw - 2 * var(--rc-pad)));
+  color: var(--rc-ink-2);
+}
+
+/* ── 2. the rules ───────────────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-biz-rules {
+  flex-direction: row;
+  gap: calc(1.5 * var(--rc-pad));
+}
+.rmhc-root .rc-biz-rules-title {
+  flex: none;
+  inline-size: min(15rem, calc(100vw - 2 * var(--rc-pad)));
+  text-wrap: balance;
+}
+.rmhc-root .rc-biz-rules-text {
+  padding-inline-start: calc(1.5 * var(--rc-pad));
+  border-inline-start: 1px solid var(--rc-line);
+}
+
+/* ── 3. the figures ─────────────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-biz-figs {
+  align-items: flex-start;
+}
+.rmhc-root .rc-biz-figs > .rc-col {
+  padding-inline: clamp(32px, 4.5vw, 84px);
+  justify-content: flex-start;
+}
+.rmhc-root .rc-biz-figs > .rc-col:first-child {
+  padding-inline-start: 0;
+}
+.rmhc-root .rc-biz-figs .rc-figure-k {
+  inline-size: min(15rem, 70vw);
+}
+
+/* ── 4. what it does ────────────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-biz-caps {
+  flex-direction: row;
+  gap: calc(1.5 * var(--rc-pad));
+}
+.rmhc-root .rc-biz-caps-title {
+  flex: none;
+  inline-size: min(15rem, calc(100vw - 2 * var(--rc-pad)));
+  text-wrap: balance;
+}
+.rmhc-root .rc-biz-caps-list {
+  padding-inline-start: calc(1.5 * var(--rc-pad));
+  border-inline-start: 1px solid var(--rc-line);
+}
+.rmhc-root .rc-biz-caps-list > .rc-col:first-child {
+  padding-inline-start: 0;
+}
+.rmhc-root .rc-biz-cap-line {
+  color: var(--rc-ink-2);
+}
+
+/* ── 5. where it hands a client on, and who leads it ────────────────────────────────────────────────────────── */
+.rmhc-root .rc-biz-hand-row {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(2 * var(--rc-pad));
+}
+.rmhc-root .rc-biz-hand-block {
+  display: flex;
+  flex-direction: column;
+  gap: calc(2 * var(--rc-step));
+}
+.rmhc-root .rc-biz-hand-title {
+  text-wrap: balance;
+}
+.rmhc-root .rc-biz-hand-list .rc-t-body {
+  color: var(--rc-ink);
+}
+.rmhc-root .rc-biz-quote {
+  flex: none;
+  padding-inline-start: calc(2 * var(--rc-pad));
+  border-inline-start: 1px solid var(--rc-line);
+  box-sizing: content-box;
+}
+
+/* ── 6. the transactions ────────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-biz-deals-row {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(1.5 * var(--rc-pad));
+}
+.rmhc-root .rc-biz-deals-intro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--rc-step);
+  inline-size: min(21rem, calc(100vw - 2 * var(--rc-pad)));
+}
+.rmhc-root .rc-biz-tickets {
+  display: flex;
+  align-items: stretch;
+  gap: 20px;
+}
+.rmhc-root .rc-biz-tickets > li {
+  display: flex;
+}
+
+/* ── 7. the neighbours: two links, the arc as six stops with this one marked, and the way on ───────────────── */
+.rmhc-root .rc-biz-next {
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-rows: auto 1fr;
+  grid-template-areas:
+    'neigh close'
+    'strip strip';
+  align-content: start;
+  align-items: start;
+  column-gap: calc(2.5 * var(--rc-pad));
+}
+.rmhc-root .rc-biz-neigh {
+  grid-area: neigh;
+  display: flex;
+}
+.rmhc-root .rc-biz-neighbour {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  inline-size: var(--rc-col);
+  padding-inline: var(--rc-gap);
+  min-block-size: 44px;
+}
+.rmhc-root .rc-biz-neighbour:first-child {
+  padding-inline-start: 0;
+}
+.rmhc-root .rc-biz-neighbour + .rc-biz-neighbour {
+  border-inline-start: 1px solid var(--rc-line);
+}
+.rmhc-root .rc-biz-neighbour-k {
+  color: var(--rc-ink-3);
+}
+.rmhc-root .rc-biz-neighbour-motto {
+  color: var(--rc-ink-2);
+}
+.rmhc-root .rc-biz-neighbour:hover .rc-biz-neighbour-name {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.16em;
+}
+.rmhc-root .rc-biz-close {
+  grid-area: close;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--rc-step);
+  inline-size: min(26rem, calc(100vw - 2 * var(--rc-pad)));
+}
+.rmhc-root .rc-biz-strip {
+  grid-area: strip;
+  align-self: end;
+  display: flex;
+  align-items: flex-start;
+  inline-size: 100%;
+  margin-block-end: 6px;
+  padding-block-start: 14px;
+  border-block-start: 1px solid var(--rc-line);
+  list-style: none;
+}
+.rmhc-root .rc-biz-stop {
+  position: relative;
+  flex: none;
+  padding-inline-end: clamp(24px, 3vw, 56px);
+  padding-block-start: 12px;
+  color: var(--rc-ink-2);
+}
+.rmhc-root .rc-biz-stop::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: -19px;
+  inline-size: 9px;
+  block-size: 9px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--rc-paper);
+  box-shadow: inset 0 0 0 1.5px var(--rc-line-strong);
+}
+.rmhc-root .rc-biz-stop[aria-current='true'] {
+  color: var(--rc-ink);
+  font-weight: 700;
+}
+.rmhc-root .rc-biz-stop[aria-current='true']::before {
+  inline-size: 13px;
+  block-size: 13px;
+  inset-block-start: -21px;
+  background: var(--rc-emerald);
+  box-shadow: 0 0 0 4px var(--rc-paper);
+}
+.rmhc-root .rc-biz-stop a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  margin-block: -12px;
+}
+.rmhc-root .rc-biz-stop a:hover {
+  color: var(--rc-ink);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* ── a short wide screen: the lead's lede and identity run on as columns, the name wraps ───────────────────── */
+@media (min-width: 820px) and (max-height: 559px) {
+  .rmhc-root .rc-biz-under {
+    gap: clamp(32px, 4vw, 72px);
+  }
+}
+
+/* ── a phone: every stretch is one screen, used from top to bottom ──────────────────────────────────────────── */
+@media (max-width: 819px) {
+  .rmhc-root .rc-biz-lead {
+    inline-size: 100vw;
+  }
+  .rmhc-root .rc-biz-h1 {
+    margin-inline-start: 0;
+    font-size: min(calc(var(--rc-h) * 0.1), 12vw);
+    line-height: 0.98;
+    white-space: normal;
+    text-wrap: balance;
+  }
+  .rmhc-root .rc-biz-under {
+    flex: 1;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: var(--rc-step);
+    min-block-size: 0;
+    margin-block-start: var(--rc-step);
+  }
+  .rmhc-root .rc-biz-id,
+  .rmhc-root .rc-biz-lede {
+    inline-size: auto;
+  }
+  .rmhc-root .rc-biz-lede {
+    margin-block-start: auto;
+  }
+
+  .rmhc-root .rc-biz-rules {
+    flex-direction: column;
+    gap: var(--rc-step);
+    inline-size: 100vw;
+  }
+  .rmhc-root .rc-biz-rules-title,
+  .rmhc-root .rc-biz-caps-title,
+  .rmhc-root .rc-biz-deals-intro {
+    inline-size: auto;
+  }
+  .rmhc-root .rc-biz-rules-text {
+    padding-inline-start: 0;
+    border-inline-start: 0;
+    flex-direction: column;
+    inline-size: 100%;
+  }
+  .rmhc-root .rc-biz-rules-text > .rc-prose {
+    inline-size: 100%;
+  }
+  .rmhc-root .rc-biz-rules-text > .rc-prose + .rc-prose {
+    margin-inline-start: 0;
+    padding-inline-start: 0;
+    margin-block-start: 12px;
+    padding-block-start: 12px;
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--rc-line);
+  }
+  .rmhc-root .rc-biz-rules-text .rc-prose p {
+    font-size: 0.9375rem;
+    line-height: 1.45;
+  }
+
+  .rmhc-root .rc-biz-figures {
+    inline-size: 100vw;
+  }
+  .rmhc-root .rc-biz-figs .rc-figure-n {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .rmhc-root .rc-biz-figs {
+    flex: 1;
+    flex-direction: column;
+    justify-content: space-between;
+    inline-size: 100%;
+  }
+  .rmhc-root .rc-biz-figs > .rc-col,
+  .rmhc-root .rc-biz-figs > .rc-col:first-child {
+    inline-size: 100%;
+    padding-inline: 0;
+    padding-block: var(--rc-step);
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--rc-line);
+  }
+  .rmhc-root .rc-biz-figs > .rc-col:first-child {
+    border-block-start: 0;
+    padding-block-start: 0;
+  }
+  .rmhc-root .rc-biz-figs .rc-figure-k {
+    inline-size: auto;
+  }
+
+  .rmhc-root .rc-biz-caps {
+    flex-direction: column;
+    gap: var(--rc-step);
+    inline-size: 100vw;
+  }
+  .rmhc-root .rc-biz-caps-list {
+    flex-direction: column;
+    padding-inline-start: 0;
+    border-inline-start: 0;
+  }
+  .rmhc-root .rc-biz-caps-list > .rc-col,
+  .rmhc-root .rc-biz-caps-list > .rc-col:first-child {
+    inline-size: 100%;
+    gap: 4px;
+    padding-inline: 0;
+    padding-block: 12px;
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--rc-line);
+  }
+
+  .rmhc-root .rc-biz-hand {
+    inline-size: 100vw;
+  }
+  .rmhc-root .rc-biz-hand-row {
+    flex: 1;
+    flex-direction: column;
+    gap: var(--rc-step);
+    inline-size: 100%;
+    min-block-size: 0;
+  }
+  .rmhc-root .rc-biz-hand-block {
+    gap: var(--rc-step);
+    inline-size: 100%;
+  }
+  .rmhc-root .rc-biz-hand-list {
+    flex-direction: column;
+  }
+  .rmhc-root .rc-biz-hand-list > .rc-col,
+  .rmhc-root .rc-biz-hand-list > .rc-col:first-child {
+    inline-size: 100%;
+    padding-inline: 0;
+    padding-block: 12px;
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--rc-line);
+  }
+  .rmhc-root .rc-biz-hand-list .rc-t-body {
+    font-size: 1rem;
+    line-height: 1.45;
+  }
+  .rmhc-root .rc-biz-quote {
+    margin-block-start: auto;
+    inline-size: 100%;
+    padding-inline-start: 0;
+    padding-block-start: var(--rc-step);
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--rc-line);
+  }
+
+  .rmhc-root .rc-biz-deals-row {
+    flex-direction: column;
+    flex: 1;
+    gap: var(--rc-step);
+    min-block-size: 0;
+  }
+  .rmhc-root .rc-biz-tickets {
+    margin-block-start: auto;
+  }
+
+  .rmhc-root .rc-biz-next {
+    display: flex;
+    flex-direction: column;
+    inline-size: 100vw;
+    gap: var(--rc-step);
+  }
+  .rmhc-root .rc-biz-neigh {
+    flex-direction: column;
+  }
+  .rmhc-root .rc-biz-neighbour,
+  .rmhc-root .rc-biz-neighbour:first-child {
+    inline-size: 100%;
+    padding-inline: 0;
+    padding-block: 12px;
+  }
+  .rmhc-root .rc-biz-neighbour + .rc-biz-neighbour {
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--rc-line);
+  }
+  .rmhc-root .rc-biz-close {
+    inline-size: 100%;
+    margin-block-start: auto;
+  }
+  .rmhc-root .rc-biz-strip {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+}

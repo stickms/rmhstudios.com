@@ -513,7 +513,13 @@ const BUDGETS = {
   // Rebar & Rutabaga chunks 2-3 (2026-12-07): entry RAISED 826,200 -> 828,100 B (+1,900, OPT-01, named in the PR body). CI
   // measured 808.3 KB against 806.8 KB: the Rebar route records' head() links (each page's stylesheet and face preloads for
   // kitchen, cellar, house, rooms, private dining and visit), plus 300 B deploy headroom. Pages, sheets and faces stay route chunks.
-  entryRaw: 828_100,
+  // RMH Capital, One axis (2026-12-07): entry +1,000 B (OPT-01, named in the PR body). CI
+  // measured 807.1 KB against 806.8 KB on a main of 806.7 KB (+0.4 KB). The rebuild adds no route record and one fewer
+  // stylesheet link; the bytes are the entry's preload table naming the kit's shared chunks. The build lists ten new
+  // ones (Tape, Ticket, Cta, Prose, Quote, ArcSegment, arc-math, axes, gsap and one more businesses chunk) where the
+  // Palazzo had four, and each capital route's import lists them. Read off the two builds' chunk lists, not a sourcemap attribution.
+  // Merged after Rebar & Rutabaga chunks 2-3 (2026-12-07): entry 828,100 + RMH Capital's 1,000 = 829,100 B (OPT-01).
+  entryRaw: 829_100,
   // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
   // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
   // states LIST (`state=CA,NY`, the owner's multi-state filter) and the by-day chart's category list (`daily=`), plus
@@ -599,7 +605,10 @@ const BUDGETS = {
   // 1023.4 KB against 1021.7 KB, the same route records.
   // Rebar & Rutabaga chunks 2-3 (2026-12-07): critical path RAISED 1,048,100 -> 1,050,000 B raw (+1,900, OPT-01); CI measured
   // 1025.0 KB against 1023.5 KB, the same route records, plus 300 B deploy headroom.
-  criticalPathRaw: 1_050_000,
+  // RMH Capital, One axis (2026-12-07): critical path +1,000 B raw (OPT-01); CI measured
+  // 1023.8 KB against 1023.5 KB, the same preload-table bytes as the entry line.
+  // Merged after Rebar & Rutabaga chunks 2-3 (2026-12-07): critical path 1,050,000 + RMH Capital's 1,000 = 1,051,000 B raw (OPT-01).
+  criticalPathRaw: 1_051_000,
   // Inbox icon toolbars (2026-11-25): critical path brotli RAISED 247,500 -> 248,000 B (OPT-01, named in the PR body). The
   // raw lines were raised for the same bytes in the previous change (the inbox icon buttons and the ghost-button bleed
   // class) but this one was left, and the deploy build measured 241.7 KB against 241.7 KB (+0.0%), about 100 B over,
@@ -662,7 +671,10 @@ const BUDGETS = {
   // the PR job had measured 263.8 KB for the same Research route records), so the deploy failed by bytes.
   // Rebar & Rutabaga chunks 2-3 (2026-12-07): critical path brotli RAISED 270,600 -> 270,900 B (+300, OPT-01): CI measured
   // 264.1 KB against 264.3 KB, inside the line by about 200 B; the deploy build measures a little higher.
-  criticalPathBrotli: 270_900, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
+  // RMH Capital, One axis (2026-12-07): critical path brotli RAISED 270,900 -> 271,200 B (+300, OPT-01, named in the PR
+  // body). Before Rebar's merge CI measured this branch at 264.1 KB (PR job) and 264.2 KB (image build) on a main of
+  // 263.9 KB: the same preload-table bytes as the raw lines, on top of Rebar's 264.1 KB.
+  criticalPathBrotli: 271_200, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
 };
 
 /**
