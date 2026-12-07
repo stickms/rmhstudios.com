@@ -23,29 +23,10 @@ export const STORE_TEMP_C = 11;
 /** Depth and temperature at a fraction of the way down. Pure, so a test can hold the ends. */
 export function readingAt(p: number): { depth: number; temp: number } {
   const q = Math.min(1, Math.max(0, p));
-  return { depth: Math.round(q * STORE_DEPTH_M * 10) / 10, temp: Math.round(HALL_TEMP_C - q * (HALL_TEMP_C - STORE_TEMP_C)) };
-}
-
-function Bottle({ kind }: { kind: 'wine' | 'juice' | 'none' }) {
-  if (kind === 'wine')
-    return (
-      <svg className="rp-bottle" viewBox="0 0 24 72" aria-hidden="true" focusable="false">
-        <path d="M9.5 2h5v14c0 6 6 9 6 18v34a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V34c0-9 6-12 6-18z" />
-        <path d="M4.5 46h15M4.5 58h15" />
-      </svg>
-    );
-  if (kind === 'juice')
-    return (
-      <svg className="rp-bottle rp-bottle-juice" viewBox="0 0 30 56" aria-hidden="true" focusable="false">
-        <path d="M10 2h10v7h3a3 3 0 0 1 3 3v39a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V12a3 3 0 0 1 3-3h3z" />
-        <path d="M4 22h22M4 40h22" />
-      </svg>
-    );
-  return (
-    <svg className="rp-bottle rp-bottle-none" viewBox="0 0 24 72" aria-hidden="true" focusable="false">
-      <path d="M9.5 2h5v14c0 6 6 9 6 18v34a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V34c0-9 6-12 6-18z" />
-    </svg>
-  );
+  return {
+    depth: Math.round(q * STORE_DEPTH_M * 10) / 10,
+    temp: Math.round(HALL_TEMP_C - q * (HALL_TEMP_C - STORE_TEMP_C)),
+  };
 }
 
 /** "Riesling, Mosel 2021" -> the name big, the place small. */
@@ -66,12 +47,16 @@ function Racks() {
         {t('cellar.pourTitle', { defaultValue: 'Eight pours for nine courses.' })}
       </h2>
       <p className="rp-lede">
-        {t('cellar.pourLede', { defaultValue: 'The birch caviar is served with nothing, because anything would be in the way. Every other course has one glass, poured at the table, about 70 ml.' })}
+        {t('cellar.pourLede', {
+          defaultValue:
+            'The birch caviar is served with nothing, because anything would be in the way. Every other course has one glass, poured at the table, about 70 ml.',
+        })}
       </p>
       <table className="rp-racks">
         <caption>
           {t('cellar.cardCaption', {
-            defaultValue: 'Wine pairing {{wine}} a guest; juice pairing {{juice}}, pressed and fermented in the kitchen.',
+            defaultValue:
+              'Wine pairing {{wine}} a guest; juice pairing {{juice}}, pressed and fermented in the kitchen.',
             wine: kr(WINE_PAIRING_SEK),
             juice: kr(JUICE_PAIRING_SEK),
           })}
@@ -97,14 +82,12 @@ function Racks() {
                   <RrLink to={`/rebar-rutabaga/menu/${c.id}`}>{text.name}</RrLink>
                 </th>
                 <td className="rp-rack-wine" data-none={none ? 'true' : 'false'}>
-                  <Bottle kind={none ? 'none' : 'wine'} />
                   <span>
                     <span className="rp-pour">{wine}</span>
                     {place ? <span className="rp-place">{place}</span> : null}
                   </span>
                 </td>
                 <td className="rp-rack-juice">
-                  <Bottle kind="juice" />
                   <span className="rp-pour rp-pour-juice">{juicePairing(c.id, t)}</span>
                 </td>
               </tr>
@@ -123,8 +106,14 @@ function Downstairs() {
     [t('cellar.factBottles', { defaultValue: 'Bottles' }), new Intl.NumberFormat(i18n.language || 'en').format(1400)],
     [t('cellar.factTemp', { defaultValue: 'Temperature' }), '11 °C'],
     [t('cellar.factDepth', { defaultValue: 'Below the slab' }), '3.2 m'],
-    [t('cellar.factGlass', { defaultValue: 'By the glass' }), t('cellar.factGlassValue', { defaultValue: 'Twelve, changed weekly' })],
-    [t('cellar.factCorkage', { defaultValue: 'Your own bottle' }), t('cellar.factCorkageValue', { defaultValue: '{{price}}, one bottle per table', price: kr(450) })],
+    [
+      t('cellar.factGlass', { defaultValue: 'By the glass' }),
+      t('cellar.factGlassValue', { defaultValue: 'Twelve, changed weekly' }),
+    ],
+    [
+      t('cellar.factCorkage', { defaultValue: 'Your own bottle' }),
+      t('cellar.factCorkageValue', { defaultValue: '{{price}}, one bottle per table', price: kr(450) }),
+    ],
   ] as const;
   return (
     <section className="rp-cel-sec rp-cel-down" aria-labelledby="rp-down">
@@ -144,7 +133,8 @@ function Downstairs() {
           </p>
           <p className="rp-body">
             {t('cellar.downBody2', {
-              defaultValue: 'Non-drinkers are not an afterthought: the juice pairing is made in the kitchen that afternoon, from the same producers as the food.',
+              defaultValue:
+                'Non-drinkers are not an afterthought: the juice pairing is made in the kitchen that afternoon, from the same producers as the food.',
             })}
           </p>
           <dl className="rp-facts">
@@ -160,7 +150,10 @@ function Downstairs() {
           <div
             className="rp-bottles"
             role="img"
-            aria-label={t('cellar.bottlesLabel', { defaultValue: 'A grid of 1,400 dots, thirty-five across and forty down: one for each bottle in the store.' })}
+            aria-label={t('cellar.bottlesLabel', {
+              defaultValue:
+                'A grid of 1,400 dots, thirty-five across and forty down: one for each bottle in the store.',
+            })}
           >
             <div className="rp-bottles-lit" />
           </div>
@@ -183,13 +176,18 @@ export function CellarPage() {
     const el = root.current;
     if (!el || prefersReducedMotion()) return;
     el.dataset.live = 'true';
+    const wrap = el.querySelector<HTMLElement>('.rp-cel-wrap');
+    if (!wrap) return;
     const depthEl = el.querySelector<HTMLElement>('[data-depth]');
     const tempEl = el.querySelector<HTMLElement>('[data-temp]');
     let raf = 0;
     const update = () => {
       raf = 0;
-      const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-      const p = Math.min(1, Math.max(0, window.scrollY / max));
+      // Depth is the way down through the descent itself (the slab to the oil store), not the page: the gauge stops
+      // with the last section and never runs on over the closing line or the footer.
+      const box = wrap.getBoundingClientRect();
+      const max = Math.max(1, box.height - window.innerHeight);
+      const p = Math.min(1, Math.max(0, -box.top / max));
       const r = readingAt(p);
       el.style.setProperty('--p', p.toFixed(4));
       el.style.setProperty('--lit', String(Math.min(1, Math.max(0, (p - 0.72) / 0.22)).toFixed(3)));
@@ -212,54 +210,71 @@ export function CellarPage() {
 
   return (
     <div className="rp-page rp-p-cellar" ref={root}>
-      <aside className="rp-gauge" aria-hidden="true">
-        <div className="rp-gauge-ruler">
-          <span className="rp-gauge-mark" />
-          {[0, 0.5, 1, 1.5, 2, 2.5, 3].map((m) => (
-            <span key={m} className="rp-gauge-n" style={{ insetBlockStart: `${(m / STORE_DEPTH_M) * 100}%` }}>
-              {m.toFixed(1)}
+      <div className="rp-cel-wrap">
+        <aside className="rp-gauge" aria-hidden="true">
+          <div className="rp-gauge-ruler">
+            <span className="rp-gauge-mark" />
+            {[0, 0.5, 1, 1.5, 2, 2.5, 3].map((m) => (
+              <span key={m} className="rp-gauge-n" style={{ insetBlockStart: `${(m / STORE_DEPTH_M) * 100}%` }}>
+                {m.toFixed(1)}
+              </span>
+            ))}
+            <span className="rp-gauge-n" style={{ insetBlockStart: '100%' }}>
+              3.2
             </span>
-          ))}
-          <span className="rp-gauge-n" style={{ insetBlockStart: '100%' }}>
-            3.2
-          </span>
-        </div>
-        <p className="rp-gauge-read">
-          <bdi>
-            <b data-depth>0.0</b> m
-          </bdi>
-          <bdi>
-            <b data-temp>19</b> °C
-          </bdi>
-        </p>
-      </aside>
-
-      <header className="rp-cel-hero">
-        <div className="rp-slab" aria-hidden="true" />
-        <div className="rp-cel-hero-grid">
-          <div className="rp-cel-hero-text">
-            <p className="rp-depth">
-              <bdi>0.0 m</bdi> · <bdi>19 °C</bdi> · {t('cellar.depthSlab', { defaultValue: 'The hall’s slab' })}
-            </p>
-            <h1 className="rp-title">{t('cellar.h1', { defaultValue: 'Three metres down, where it stays eleven degrees.' })}</h1>
-            <p className="rp-lede">
-              {t('cellar.lede', {
-                defaultValue: 'Two pairings, poured course by course: one from the cellar under the weighbridge, one pressed and fermented in the kitchen. Both are optional; neither is an afterthought.',
-              })}
-            </p>
           </div>
-          <figure className="rp-vault">
-            <img src="/images/rebar-rutabaga/cellar-vault-1600.avif" width={1600} height={1000} alt={t('cellar.vaultAlt', { defaultValue: 'A barrel-vaulted stone cellar with one small window letting in daylight.' })} suppressHydrationWarning />
-            <figcaption>{t('cellar.vaultCaption', { defaultValue: 'A stone vault, not ours.' })}</figcaption>
-          </figure>
-        </div>
-      </header>
+          <p className="rp-gauge-read">
+            <bdi>
+              <b data-depth>0.0</b> m
+            </bdi>
+            <bdi>
+              <b data-temp>19</b> °C
+            </bdi>
+          </p>
+        </aside>
 
-      <Racks />
-      <Downstairs />
+        <div className="rp-cel-body">
+          <header className="rp-cel-hero">
+            <div className="rp-slab" aria-hidden="true" />
+            <div className="rp-cel-hero-grid">
+              <div className="rp-cel-hero-text">
+                <p className="rp-depth">
+                  <bdi>0.0 m</bdi> · <bdi>19 °C</bdi> · {t('cellar.depthSlab', { defaultValue: 'The hall’s slab' })}
+                </p>
+                <h1 className="rp-title">
+                  {t('cellar.h1', { defaultValue: 'Three metres down, where it stays eleven degrees.' })}
+                </h1>
+                <p className="rp-lede">
+                  {t('cellar.lede', {
+                    defaultValue:
+                      'Two pairings, poured course by course: one from the cellar under the weighbridge, one pressed and fermented in the kitchen. Both are optional; neither is an afterthought.',
+                  })}
+                </p>
+              </div>
+              <figure className="rp-vault">
+                <img
+                  src="/images/rebar-rutabaga/cellar-vault-1600.webp"
+                  width={1600}
+                  height={1000}
+                  alt={t('cellar.vaultAlt', {
+                    defaultValue: 'A barrel-vaulted stone cellar with one small window letting in daylight.',
+                  })}
+                  suppressHydrationWarning
+                />
+                <figcaption>{t('cellar.vaultCaption', { defaultValue: 'A stone vault, not ours.' })}</figcaption>
+              </figure>
+            </div>
+          </header>
+
+          <Racks />
+          <Downstairs />
+        </div>
+      </div>
 
       <footer className="rp-cel-end">
-        <p className="rp-closing">{t('cellar.closingLine', { defaultValue: 'The first glass is birch sap, and it is on the house.' })}</p>
+        <p className="rp-closing">
+          {t('cellar.closingLine', { defaultValue: 'The first glass is birch sap, and it is on the house.' })}
+        </p>
         <RrLink to="/rebar-rutabaga/reservations" className="rp-btn rp-btn-solid">
           {t('site.closing.reserve', { defaultValue: 'Take a table' })}
         </RrLink>

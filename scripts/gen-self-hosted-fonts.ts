@@ -551,6 +551,11 @@ const GROUPS: Group[] = [
       { pkg: '@fontsource-variable/baskervville', css: ['wght.css', 'wght-italic.css'], family: 'Baskervville', latinOnly: true },
     ],
   },
+  {
+    out: 'app/fonts/rebar-visit.css',
+    usedBy: 'app/routes/rebar-rutabaga/visit.tsx (Barlow Condensed 700: the road-sign panels, address and status sign)',
+    sources: [{ pkg: '@fontsource/barlow-condensed', css: ['700.css'], family: 'Barlow Condensed', latinOnly: true }],
+  },
 ];
 
 /** Is this `@font-face` block Fontsource's `latin` subset (not `latin-ext`)? */

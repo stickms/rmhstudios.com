@@ -503,13 +503,61 @@
     border-block-start: 1px solid var(--line);
   }
 }
+.rp-pan-hint {
+  display: none;
+}
 @media (max-width: 640px) {
   .rp-sheet {
-    grid-template-columns: 22px minmax(0, 1fr);
-    grid-template-rows: 24px auto auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto;
+  }
+  .rp-refs {
+    display: none;
+  }
+  /* one legible scale (28 px to the metre), panned inside a labelled region with an edge shadow either side */
+  .rp-sheet-draw {
+    grid-column: 1;
+    grid-row: 1;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-color: var(--p-ink) transparent;
   }
   .rp-plan {
-    aspect-ratio: 50.4 / 24;
+    inline-size: 1400px;
+    max-inline-size: none;
+    aspect-ratio: 50.4 / 20;
+    touch-action: pan-x pan-y;
+    cursor: grab;
+  }
+  .rp-whole {
+    display: none;
+  }
+  .rp-pan-hint {
+    grid-column: 1;
+    grid-row: 2;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    padding: 8px 12px;
+    font-family: var(--p-mono);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    color: var(--p-muted);
+    border-block-start: 1px solid var(--line);
+  }
+  .rp-pan-arrow {
+    flex: none;
+    inline-size: 28px;
+    block-size: 10px;
+    background:
+      linear-gradient(var(--p-ink), var(--p-ink)) 50% 50% / 100% 1.5px no-repeat,
+      conic-gradient(from 135deg at 0 50%, var(--p-ink) 90deg, transparent 0) 0 0 / 6px 10px no-repeat,
+      conic-gradient(from -45deg at 100% 50%, var(--p-ink) 90deg, transparent 0) 100% 0 / 6px 10px no-repeat;
+  }
+  .rp-titleblock {
+    grid-row: 3;
   }
   .rp-notes-grid {
     grid-template-columns: minmax(0, 1fr);

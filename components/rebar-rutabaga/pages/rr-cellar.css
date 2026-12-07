@@ -17,7 +17,6 @@
   --lit: 1;
   font-size: 19px;
   background: linear-gradient(180deg, #0d2a22 0%, #0a231c 40%, #051a14 100%);
-  padding-inline-start: 0;
 }
 .rp-p-cellar .rp-depth {
   font-family: var(--p-mono);
@@ -58,25 +57,31 @@
 
 /* ── the gauge ──────────────────────────────────────────────────────── */
 
+.rp-cel-wrap {
+  display: block;
+}
 .rp-gauge {
   display: none;
 }
-.rp-p-cellar[data-live='true'] {
-  padding-inline-start: 84px;
+/* The gauge belongs to the descent: a sticky column inside the wrap, so it scrolls away with the last section and never
+   prints over the closing line or the footer. */
+.rp-p-cellar[data-live='true'] .rp-cel-wrap {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
 }
 .rp-p-cellar[data-live='true'] .rp-gauge {
   display: block;
-  position: fixed;
+  position: sticky;
   z-index: 5;
-  inset-block: 84px 28px;
-  inset-inline-start: 0;
+  inset-block-start: calc(var(--rrx-nav-h, 56px) + 24px);
+  align-self: start;
+  block-size: calc(100svh - var(--rrx-nav-h, 56px) - 48px);
   inline-size: 84px;
-  padding-inline-start: 14px;
   pointer-events: none;
 }
 .rp-gauge-ruler {
   position: absolute;
-  inset-block: 8px 56px;
+  inset-block: 8px 84px;
   inset-inline-start: 14px;
   inline-size: 62px;
   border-inline-start: 2px solid var(--p-accent);
@@ -254,37 +259,13 @@
 .rp-rack-juice {
   inline-size: 38%;
 }
-.rp-rack-wine > *,
-.rp-rack-juice > * {
-  vertical-align: middle;
-}
 .rp-rack-wine,
 .rp-rack-juice {
   display: table-cell;
 }
-.rp-bottle {
-  display: inline-block;
-  inline-size: 18px;
-  block-size: 56px;
-  margin-inline-end: 16px;
-  fill: none;
-  stroke: var(--p-accent);
-  stroke-width: 1.2;
-  stroke-linejoin: round;
-}
-.rp-bottle-juice {
-  inline-size: 28px;
-  block-size: 52px;
-  stroke: var(--p-muted);
-}
-.rp-bottle-none {
-  stroke-dasharray: 2 3;
-  stroke: var(--p-muted);
-}
 .rp-pour {
   display: inline-block;
   vertical-align: middle;
-  max-inline-size: calc(100% - 44px);
   font-family: var(--p-display);
   font-size: clamp(20px, 2.3vw, 32px);
   line-height: 1.08;
@@ -293,11 +274,6 @@
   font-size: clamp(17px, 1.8vw, 24px);
   color: var(--p-ink);
   opacity: 1;
-}
-.rp-rack-wine > span {
-  display: inline-block;
-  vertical-align: middle;
-  max-inline-size: calc(100% - 38px);
 }
 .rp-rack-wine > span .rp-pour {
   display: block;
@@ -358,7 +334,8 @@
   inline-size: 100%;
   max-inline-size: 460px;
   aspect-ratio: 35 / 40;
-  background: radial-gradient(circle, rgb(159 181 170 / 0.38) 0 1.6px, transparent 2.2px) 0 0 / calc(100% / 35) calc(100% / 40);
+  background: radial-gradient(circle, rgb(159 181 170 / 0.38) 0 1.6px, transparent 2.2px) 0 0 / calc(100% / 35)
+    calc(100% / 40);
 }
 .rp-bottles-lit {
   position: absolute;
@@ -405,8 +382,8 @@
   .rp-down-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-  .rp-p-cellar[data-live='true'] {
-    padding-inline-start: 46px;
+  .rp-p-cellar[data-live='true'] .rp-cel-wrap {
+    grid-template-columns: 46px minmax(0, 1fr);
   }
   .rp-p-cellar[data-live='true'] .rp-gauge {
     inline-size: 46px;
@@ -435,6 +412,7 @@
     clip-path: inset(50%);
   }
   .rp-racks,
+  .rp-racks caption,
   .rp-racks tbody,
   .rp-racks tr,
   .rp-racks th,

@@ -1,3 +1,4 @@
+/* eslint-disable jsx-a11y/no-redundant-roles -- the stacked-ticket layout sets display:block on table parts, which drops the native table semantics in Safari; the explicit roles restore them */
 /**
  * The kitchen: a steel ticket rail on the pass with the seating clipped across it, one docket per course (when it
  * leaves the pass, how big it is, what is in the glass), then the prep sheet, the stations and the suppliers on their
@@ -41,7 +42,12 @@ function Service() {
   const { t } = useTranslation('c-rebar-rutabaga');
   const [active, setActive] = useState<number | null>(null);
   const shown = active === null ? SEATING_MIN : LEAVES_PASS_MIN[active]!;
-  const on = (i: number | null) => ({ onMouseEnter: () => setActive(i), onMouseLeave: () => setActive(null), onFocus: () => setActive(i), onBlur: () => setActive(null) });
+  const on = (i: number | null) => ({
+    onMouseEnter: () => setActive(i),
+    onMouseLeave: () => setActive(null),
+    onFocus: () => setActive(i),
+    onBlur: () => setActive(null),
+  });
   return (
     <section className="rp-service" aria-labelledby="rp-service">
       <div className="rp-service-head">
@@ -77,14 +83,27 @@ function Service() {
           {clock(SEATING_MIN)}
         </span>
         {COURSES.map((c, i) => (
-          <span key={c.id} className="rp-tick" data-on={active === i ? 'true' : 'false'} style={{ insetInlineStart: `${(LEAVES_PASS_MIN[i]! / SEATING_MIN) * 100}%` }}>
+          <span
+            key={c.id}
+            className="rp-tick"
+            data-on={active === i ? 'true' : 'false'}
+            style={{ insetInlineStart: `${(LEAVES_PASS_MIN[i]! / SEATING_MIN) * 100}%` }}
+          >
             <i>{c.no}</i>
           </span>
         ))}
       </div>
       {[0, 3, 6].map((from) => (
         <div className="rp-rail" data-rail="" key={from}>
-          <div className="rp-rail-scroll" role="group" aria-label={t('kitchen.railLabel2', { defaultValue: 'Courses {{from}} to {{to}}', from: from + 1, to: from + 3 })}>
+          <div
+            className="rp-rail-scroll"
+            role="group"
+            aria-label={t('kitchen.railLabel2', {
+              defaultValue: 'Courses {{from}} to {{to}}',
+              from: from + 1,
+              to: from + 3,
+            })}
+          >
             <div className="rp-rail-track">
               <span className="rp-bar" aria-hidden="true" />
               <ol className="rp-dockets">
@@ -94,11 +113,19 @@ function Service() {
                   return (
                     <li key={c.id}>
                       <Slot i={k}>
-                        <article className="rp-dkt rp-dkt-course" data-on={active === i ? 'true' : 'false'} style={{ '--tilt': `${(((i * 7) % 5) - 2) * 0.3}deg` } as CSSProperties}>
+                        <article
+                          className="rp-dkt rp-dkt-course"
+                          data-on={active === i ? 'true' : 'false'}
+                          style={{ '--tilt': `${(((i * 7) % 5) - 2) * 0.3}deg` } as CSSProperties}
+                        >
                           <header className="rp-dkt-head">
-                            <span className="rp-dkt-no">{t('kitchen.dktNo', { defaultValue: 'No. {{no}}', no: c.no })}</span>
+                            <span className="rp-dkt-no">
+                              {t('kitchen.dktNo', { defaultValue: 'No. {{no}}', no: c.no })}
+                            </span>
                             <span className="rp-dkt-time">
-                              <span className="rp-dkt-small">{t('kitchen.dktLeaves', { defaultValue: 'Leaves the pass' })}</span>
+                              <span className="rp-dkt-small">
+                                {t('kitchen.dktLeaves', { defaultValue: 'Leaves the pass' })}
+                              </span>
                               <b>
                                 <bdi>{clock(LEAVES_PASS_MIN[i]!)}</bdi>
                               </b>
@@ -125,7 +152,13 @@ function Service() {
                             </div>
                             <div>
                               <dt>{t('kitchen.dktBath', { defaultValue: 'In the bath' })}</dt>
-                              <dd>{c.bathSec > 0 ? <bdi>{c.bathSec} s</bdi> : t('kitchen.dktNoBath', { defaultValue: 'none' })}</dd>
+                              <dd>
+                                {c.bathSec > 0 ? (
+                                  <bdi>{c.bathSec} s</bdi>
+                                ) : (
+                                  t('kitchen.dktNoBath', { defaultValue: 'none' })
+                                )}
+                              </dd>
                             </div>
                           </dl>
                           <p className="rp-dkt-pair">{text.pairing}</p>
@@ -186,12 +219,40 @@ function PrepSheet() {
 function Stations() {
   const { t } = useTranslation('c-rebar-rutabaga');
   const rows = [
-    [t('kitchen.roleHead', { defaultValue: 'Head chef' }), '1', t('kitchen.roleHeadDuty', { defaultValue: 'Calls every course from the pass; tastes every bath at 16:00.' })],
-    [t('kitchen.roleSous', { defaultValue: 'Sous chefs' }), '2', t('kitchen.roleSousDuty', { defaultValue: 'One on the hot line, one on the cold; they swap on Fridays.' })],
-    [t('kitchen.roleBath', { defaultValue: 'Bath cooks' }), '2', t('kitchen.roleBathDuty', { defaultValue: 'Drop, time, rinse and plate every sphere; nobody else touches the bath.' })],
-    [t('kitchen.roleGarde', { defaultValue: 'Garde-manger' }), '1', t('kitchen.roleGardeDuty', { defaultValue: 'Oysters, cures, the 400-day salt, and the koji room.' })],
-    [t('kitchen.rolePastry', { defaultValue: 'Pastry' }), '1', t('kitchen.rolePastryDuty', { defaultValue: 'The cloudberry, the gravel, and Tuesday’s butter.' })],
-    [t('kitchen.rolePass', { defaultValue: 'Pass and plates' }), '2', t('kitchen.rolePassDuty', { defaultValue: 'Warm the steel, wipe the rims, carry. Two hundred plates a seating.' })],
+    [
+      t('kitchen.roleHead', { defaultValue: 'Head chef' }),
+      '1',
+      t('kitchen.roleHeadDuty', { defaultValue: 'Calls every course from the pass; tastes every bath at 16:00.' }),
+    ],
+    [
+      t('kitchen.roleSous', { defaultValue: 'Sous chefs' }),
+      '2',
+      t('kitchen.roleSousDuty', { defaultValue: 'One on the hot line, one on the cold; they swap on Fridays.' }),
+    ],
+    [
+      t('kitchen.roleBath', { defaultValue: 'Bath cooks' }),
+      '2',
+      t('kitchen.roleBathDuty', {
+        defaultValue: 'Drop, time, rinse and plate every sphere; nobody else touches the bath.',
+      }),
+    ],
+    [
+      t('kitchen.roleGarde', { defaultValue: 'Garde-manger' }),
+      '1',
+      t('kitchen.roleGardeDuty', { defaultValue: 'Oysters, cures, the 400-day salt, and the koji room.' }),
+    ],
+    [
+      t('kitchen.rolePastry', { defaultValue: 'Pastry' }),
+      '1',
+      t('kitchen.rolePastryDuty', { defaultValue: 'The cloudberry, the gravel, and Tuesday’s butter.' }),
+    ],
+    [
+      t('kitchen.rolePass', { defaultValue: 'Pass and plates' }),
+      '2',
+      t('kitchen.rolePassDuty', {
+        defaultValue: 'Warm the steel, wipe the rims, carry. Two hundred plates a seating.',
+      }),
+    ],
   ] as const;
   return (
     <Slot i={1} className="rp-slot-stations">
@@ -204,9 +265,12 @@ function Stations() {
           {t('kitchen.brigadeTitle', { defaultValue: 'Nine cooks for twenty-two guests.' })}
         </h2>
         <p className="rp-dkt-lede">
-          {t('kitchen.brigadeLede', { defaultValue: 'Most of the work happens before the doors open. The bath is made at 15:00, tasted at 16:00 and discarded after the second seating.' })}
+          {t('kitchen.brigadeLede', {
+            defaultValue:
+              'Most of the work happens before the doors open. The bath is made at 15:00, tasted at 16:00 and discarded after the second seating.',
+          })}
         </p>
-        <table className="rp-dtable">
+        <table className="rp-dtable rp-dtable-stn" role="table">
           <caption>{t('kitchen.brigadeCaption', { defaultValue: 'Who cooks, and what they own' })}</caption>
           <thead>
             <tr>
@@ -219,10 +283,12 @@ function Stations() {
           </thead>
           <tbody>
             {rows.map(([role, n, duty]) => (
-              <tr key={role}>
+              <tr key={role} role="row">
                 <th scope="row">{role}</th>
-                <td className="rp-r">{n}</td>
-                <td>{duty}</td>
+                <td className="rp-r" data-label={t('kitchen.colCount', { defaultValue: 'Cooks' })}>
+                  {n}
+                </td>
+                <td data-label={t('kitchen.colDuty', { defaultValue: 'What they own' })}>{duty}</td>
               </tr>
             ))}
           </tbody>
@@ -235,27 +301,60 @@ function Stations() {
 function producerText(id: Producer['id'], t: TFunction): { what: string; from: string } {
   switch (id) {
     case 'birch':
-      return { what: t('kitchen.pBirch', { defaultValue: 'Birch sap' }), from: t('kitchen.pBirchFrom', { defaultValue: 'A stand of 140 trees, north of Alingsås' }) };
+      return {
+        what: t('kitchen.pBirch', { defaultValue: 'Birch sap' }),
+        from: t('kitchen.pBirchFrom', { defaultValue: 'A stand of 140 trees, north of Alingsås' }),
+      };
     case 'oyster':
-      return { what: t('kitchen.pOyster', { defaultValue: 'Flat oysters' }), from: t('kitchen.pOysterFrom', { defaultValue: 'Hand-lifted, Bohuslän coast' }) };
+      return {
+        what: t('kitchen.pOyster', { defaultValue: 'Flat oysters' }),
+        from: t('kitchen.pOysterFrom', { defaultValue: 'Hand-lifted, Bohuslän coast' }),
+      };
     case 'swede':
-      return { what: t('kitchen.pSwede', { defaultValue: 'Rutabaga' }), from: t('kitchen.pSwedeFrom', { defaultValue: 'One field outside Varberg' }) };
+      return {
+        what: t('kitchen.pSwede', { defaultValue: 'Rutabaga' }),
+        from: t('kitchen.pSwedeFrom', { defaultValue: 'One field outside Varberg' }),
+      };
     case 'cod':
-      return { what: t('kitchen.pCod', { defaultValue: 'Cod' }), from: t('kitchen.pCodFrom', { defaultValue: 'Line-caught Skagerrak, via the Göteborg auction' }) };
+      return {
+        what: t('kitchen.pCod', { defaultValue: 'Cod' }),
+        from: t('kitchen.pCodFrom', { defaultValue: 'Line-caught Skagerrak, via the Göteborg auction' }),
+      };
     case 'marrow':
-      return { what: t('kitchen.pMarrow', { defaultValue: 'Marrow bones' }), from: t('kitchen.pMarrowFrom', { defaultValue: 'A butcher in Halland' }) };
+      return {
+        what: t('kitchen.pMarrow', { defaultValue: 'Marrow bones' }),
+        from: t('kitchen.pMarrowFrom', { defaultValue: 'A butcher in Halland' }),
+      };
     case 'lingon':
-      return { what: t('kitchen.pLingon', { defaultValue: 'Lingonberries' }), from: t('kitchen.pLingonFrom', { defaultValue: 'Picked in Dalsland, September' }) };
+      return {
+        what: t('kitchen.pLingon', { defaultValue: 'Lingonberries' }),
+        from: t('kitchen.pLingonFrom', { defaultValue: 'Picked in Dalsland, September' }),
+      };
     case 'reindeer':
-      return { what: t('kitchen.pReindeer', { defaultValue: 'Reindeer' }), from: t('kitchen.pReindeerFrom', { defaultValue: 'A Sámi herding family near Sarek' }) };
+      return {
+        what: t('kitchen.pReindeer', { defaultValue: 'Reindeer' }),
+        from: t('kitchen.pReindeerFrom', { defaultValue: 'A Sámi herding family near Sarek' }),
+      };
     case 'cloud':
-      return { what: t('kitchen.pCloud', { defaultValue: 'Cloudberries' }), from: t('kitchen.pCloudFrom', { defaultValue: 'One family in Norrbotten (location withheld)' }) };
+      return {
+        what: t('kitchen.pCloud', { defaultValue: 'Cloudberries' }),
+        from: t('kitchen.pCloudFrom', { defaultValue: 'One family in Norrbotten (location withheld)' }),
+      };
     case 'rye':
-      return { what: t('kitchen.pRye', { defaultValue: 'Rye' }), from: t('kitchen.pRyeFrom', { defaultValue: 'Stone-milled in Västergötland' }) };
+      return {
+        what: t('kitchen.pRye', { defaultValue: 'Rye' }),
+        from: t('kitchen.pRyeFrom', { defaultValue: 'Stone-milled in Västergötland' }),
+      };
     case 'beer':
-      return { what: t('kitchen.pBeer', { defaultValue: 'Pilsner and malt' }), from: t('kitchen.pBeerFrom', { defaultValue: 'Bruket Bryggeri' }) };
+      return {
+        what: t('kitchen.pBeer', { defaultValue: 'Pilsner and malt' }),
+        from: t('kitchen.pBeerFrom', { defaultValue: 'Bruket Bryggeri' }),
+      };
     case 'coffee':
-      return { what: t('kitchen.pCoffee', { defaultValue: 'Coffee' }), from: t('kitchen.pCoffeeFrom', { defaultValue: 'Kaffeverket, roasted Mondays' }) };
+      return {
+        what: t('kitchen.pCoffee', { defaultValue: 'Coffee' }),
+        from: t('kitchen.pCoffeeFrom', { defaultValue: 'Kaffeverket, roasted Mondays' }),
+      };
   }
 }
 
@@ -280,7 +379,8 @@ function MapSlip({ hot, onHot }: { hot: Producer['id'] | null; onHot: (id: Produ
           viewBox={`${-MAP_UNITS - 6} ${-MAP_UNITS - 6} ${(MAP_UNITS + 6) * 2} ${(MAP_UNITS + 6) * 2}`}
           role="img"
           aria-label={t('kitchen.mapLabel', {
-            defaultValue: 'Map of Sweden centred on the kitchen in Göteborg, with the eleven producers plotted at their distance from it. The table lists them.',
+            defaultValue:
+              'Map of Sweden centred on the kitchen in Göteborg, with the eleven producers plotted at their distance from it. The table lists them.',
           })}
         >
           <defs>
@@ -314,7 +414,13 @@ function MapSlip({ hot, onHot }: { hot: Producer['id'] | null; onHot: (id: Produ
             const ly = r2(far ? pt.y - Math.cos(a) * 20 : -Math.cos(a) * LABEL_R);
             const n = idx + 1;
             return (
-              <g key={p.id} className="rp-map-p" data-hot={hot === p.id ? 'true' : 'false'} onMouseEnter={() => onHot(p.id)} onMouseLeave={() => onHot(null)}>
+              <g
+                key={p.id}
+                className="rp-map-p"
+                data-hot={hot === p.id ? 'true' : 'false'}
+                onMouseEnter={() => onHot(p.id)}
+                onMouseLeave={() => onHot(null)}
+              >
                 <path d={`M${pt.x} ${pt.y}L${lx} ${ly}`} className="rp-map-lead" />
                 <circle cx={pt.x} cy={pt.y} r={2.6} className="rp-map-dot" />
                 <circle cx={lx} cy={ly} r={9.5} className="rp-map-tag" />
@@ -348,8 +454,13 @@ function Suppliers({ hot, onHot }: { hot: Producer['id'] | null; onHot: (id: Pro
         <h2 id="rp-producers" className="rp-dkt-title">
           {t('kitchen.producersTitle', { defaultValue: 'Eleven suppliers, and how far each one travels.' })}
         </h2>
-        <table className="rp-dtable rp-dtable-sup">
-          <caption>{t('kitchen.producersCaption', { defaultValue: 'Distances are by road from Verkstadsgatan, rounded to five kilometres where they are more than ten.' })}</caption>
+        <table className="rp-dtable rp-dtable-sup" role="table">
+          <caption>
+            {t('kitchen.producersCaption', {
+              defaultValue:
+                'Distances are by road from Verkstadsgatan, rounded to five kilometres where they are more than ten.',
+            })}
+          </caption>
           <thead>
             <tr>
               <th scope="col" className="rp-r">
@@ -369,12 +480,20 @@ function Suppliers({ hot, onHot }: { hot: Producer['id'] | null; onHot: (id: Pro
             {PRODUCERS.map((p, i) => {
               const tx = producerText(p.id, t);
               return (
-                <tr key={p.id} data-hot={hot === p.id ? 'true' : 'false'} onMouseEnter={() => onHot(p.id)} onMouseLeave={() => onHot(null)}>
+                <tr
+                  key={p.id}
+                  role="row"
+                  data-hot={hot === p.id ? 'true' : 'false'}
+                  onMouseEnter={() => onHot(p.id)}
+                  onMouseLeave={() => onHot(null)}
+                >
                   <td className="rp-r rp-no">{i + 1}</td>
                   <th scope="row">{tx.what}</th>
-                  <td>{tx.from}</td>
-                  <td className="rp-r">{t('kitchen.km', { defaultValue: '{{km}} km', km: p.km })}</td>
-                  <td className="rp-r">{p.since}</td>
+                  <td className="rp-from">{tx.from}</td>
+                  <td className="rp-r rp-km">{t('kitchen.km', { defaultValue: '{{km}} km', km: p.km })}</td>
+                  <td className="rp-r rp-since" data-label={t('kitchen.colSince', { defaultValue: 'Since' })}>
+                    {p.since}
+                  </td>
                 </tr>
               );
             })}
@@ -448,7 +567,11 @@ export function KitchenPage() {
       </section>
 
       <footer className="rp-kitchen-foot">
-        <p className="rp-closing">{t('kitchen.closingLine', { defaultValue: 'The bath is made at three. The doors open at quarter past five.' })}</p>
+        <p className="rp-closing">
+          {t('kitchen.closingLine', {
+            defaultValue: 'The bath is made at three. The doors open at quarter past five.',
+          })}
+        </p>
         <RrLink to="/rebar-rutabaga/reservations" className="rp-btn rp-btn-solid">
           {t('site.closing.reserve', { defaultValue: 'Take a table' })}
         </RrLink>

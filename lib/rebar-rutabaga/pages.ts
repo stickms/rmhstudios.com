@@ -8,7 +8,8 @@
 import { COURSE_THEME } from './theme';
 import { isCourseId } from './course-ids';
 
-export type PageKey = 'index' | 'menu' | 'kitchen' | 'cellar' | 'house' | 'rooms' | 'private-dining' | 'reservations' | 'visit';
+export type PageKey =
+  'index' | 'menu' | 'kitchen' | 'cellar' | 'house' | 'rooms' | 'private-dining' | 'reservations' | 'visit';
 
 export interface PageGround {
   key: PageKey;
@@ -16,8 +17,6 @@ export interface PageGround {
   bg: string;
   dot: string;
 }
-
-const VELVET = { bg: '#0a0807', dot: '#c9a24f' };
 
 export const PAGE_GROUNDS: readonly PageGround[] = [
   { key: 'index', path: '/rebar-rutabaga', bg: '#0b0907', dot: '#ffb45a' },
@@ -28,7 +27,7 @@ export const PAGE_GROUNDS: readonly PageGround[] = [
   { key: 'rooms', path: '/rebar-rutabaga/rooms', bg: '#0c3558', dot: '#f5e27a' },
   { key: 'private-dining', path: '/rebar-rutabaga/private-dining', bg: '#f0e8d6', dot: '#7a1f2b' },
   { key: 'reservations', path: '/rebar-rutabaga/reservations', bg: '#dde5d6', dot: '#a3201a' },
-  { key: 'visit', path: '/rebar-rutabaga/visit', ...VELVET },
+  { key: 'visit', path: '/rebar-rutabaga/visit', bg: '#f2c10f', dot: '#111111' },
 ];
 
 /** The chrome ground, used by the 404 and anything unlisted. */
