@@ -1,0 +1,4 @@
+upstream/deeplink-garamond: google/fonts ofl/ebgaramond (EB Garamond v1.003), fetched 2026-12-07 from the main branch.
+EBGaramond[wght].ttf sha256 ef9512f92f6d579e5dc75af59a5a4b1b8b47d2eda89e00b954d44520e5369027
+EBGaramond-Italic[wght].ttf sha256 bba2c4499c93c9612b90b9825d32b07da52fce2fe57562a1eb6b833553f93c4e
+Subset: Latin, features liga,rlig,locl,kern,mark,mkmk,frac,numr,dnom,pnum,tnum,smcp,c2sc,onum,lnum, no hinting. Renamed Deeplink Garamond in the stylesheet only (no Reserved Font Name).
