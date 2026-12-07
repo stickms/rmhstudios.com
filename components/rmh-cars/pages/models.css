@@ -1,0 +1,435 @@
+/* ════════════════════════════════════════════════════════════════════════
+   RMH Cars showroom: a drawing office. Palette data-pg="models" (rmh-cars.css): pale blue-print paper, navy ink.
+   Loaded by app/routes/rmh-cars/models/index.tsx only. Pathway Extreme (rmh-cars-models.css), set condensed, for
+   the title, zone letters and names; figures in the site mono; reading in Lora.
+   ════════════════════════════════════════════════════════════════════════ */
+
+.rmhc-root .ms-page {
+  --ms-sans: 'Pathway Extreme', 'Noto Sans Arabic', 'Arial Narrow', system-ui, sans-serif;
+  --ms-mono: var(--site-font-mono, 'DM Mono'), ui-monospace, monospace;
+  --ms-row-h: 148px;
+  padding-block-end: 0;
+}
+.rmhc-root .ms-wrap {
+  max-inline-size: 1280px;
+  margin-inline: auto;
+  padding: clamp(28px, 4vw, 56px) var(--c-pad) clamp(48px, 6vw, 88px);
+  display: grid;
+  gap: clamp(32px, 4vw, 56px);
+}
+.rmhc-root .ms-head {
+  display: grid;
+  gap: 12px;
+  max-inline-size: 72ch;
+}
+.rmhc-root .ms-kicker,
+.rmhc-root .ms-block-h,
+.rmhc-root .ms-sheetnote {
+  font-family: var(--ms-mono);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--pg-muted);
+}
+.rmhc-root .ms-title {
+  font-family: var(--ms-sans);
+  font-weight: 700;
+  font-stretch: 75%;
+  font-size: clamp(52px, 8vw, 104px);
+  line-height: 0.92;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--pg-ink);
+}
+.rmhc-root .ms-lede {
+  max-inline-size: 60ch;
+  text-wrap: pretty;
+}
+.rmhc-root .ms-h2 {
+  font-family: var(--ms-sans);
+  font-weight: 700;
+  font-stretch: 75%;
+  font-size: clamp(22px, 2.4vw, 30px);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.1;
+}
+
+/* ── the sheet ── */
+.rmhc-root .ms-sheet {
+  position: relative;
+  border: 2px solid var(--pg-ink);
+  background:
+    linear-gradient(var(--pg-grid) 1px, transparent 1px) 0 0 / 32px 32px,
+    linear-gradient(90deg, var(--pg-grid) 1px, transparent 1px) 0 0 / 32px 32px,
+    var(--pg-bg);
+  display: grid;
+}
+.rmhc-root .ms-sheet::after {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border: 1px solid var(--pg-ink);
+  pointer-events: none;
+}
+.rmhc-root .ms-zones {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  border-block-end: 1px solid var(--pg-ink);
+  background: var(--pg-bg);
+  font-family: var(--ms-sans);
+  font-stretch: 75%;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  color: var(--pg-muted);
+}
+.rmhc-root .ms-zones span {
+  padding-block: 8px 6px;
+  text-align: center;
+  border-inline-end: 1px solid var(--pg-grid);
+}
+.rmhc-root .ms-zones span:last-child {
+  border-inline-end: 0;
+}
+.rmhc-root .ms-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 28px;
+  padding: 16px clamp(16px, 3vw, 32px);
+  background: var(--pg-bg);
+  border-block-end: 1px solid var(--pg-ink);
+}
+.rmhc-root .ms-controls .ms-h2 {
+  margin-inline-end: auto;
+}
+.rmhc-root .ms-tabs {
+  min-inline-size: min(100%, 340px);
+}
+.rmhc-root .ms-overlay-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-block-size: 44px;
+  font-family: var(--ms-mono);
+  font-size: 13px;
+  cursor: pointer;
+}
+.rmhc-root .ms-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  position: relative;
+  block-size: calc(var(--ms-n) * var(--ms-row-h));
+  margin-block: 8px;
+}
+.rmhc-root .ms-row {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(var(--ms-i) * var(--ms-row-h));
+  block-size: var(--ms-row-h);
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) minmax(150px, 210px) minmax(120px, 190px);
+  align-items: center;
+  gap: 0 18px;
+  padding-inline-end: clamp(14px, 2vw, 28px);
+  border-block-end: 1px solid var(--pg-grid);
+  transition: inset-block-start 520ms cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+.rmhc-root .ms-row:last-child {
+  border-block-end: 0;
+}
+.rmhc-root .ms-zone {
+  justify-self: center;
+  font-family: var(--ms-sans);
+  font-stretch: 75%;
+  font-weight: 700;
+  font-size: 30px;
+  color: var(--pg-accent);
+}
+.rmhc-root .ms-car {
+  inline-size: 100%;
+  block-size: calc(var(--ms-row-h) - 16px);
+  color: var(--pg-ink);
+}
+.rmhc-root .ms-name {
+  display: grid;
+  gap: 2px;
+  align-content: center;
+  min-block-size: 44px;
+  color: var(--pg-ink);
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 5px;
+  text-decoration-thickness: 2px;
+}
+.rmhc-root .ms-name:hover {
+  text-decoration-color: var(--pg-accent);
+}
+.rmhc-root .ms-name-main {
+  font-family: var(--ms-sans);
+  font-stretch: 75%;
+  font-weight: 700;
+  font-size: 28px;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.rmhc-root .ms-name-epithet {
+  font-style: italic;
+  font-size: 15px;
+  color: var(--pg-muted);
+}
+.rmhc-root .ms-figure {
+  display: grid;
+  gap: 6px;
+}
+.rmhc-root .ms-bar {
+  display: block;
+  block-size: 6px;
+  inline-size: calc(var(--ms-bar) * 100%);
+  background: var(--pg-accent);
+  transition: inline-size 520ms cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+.rmhc-root .ms-value {
+  font-family: var(--ms-mono);
+  font-size: 13px;
+  color: var(--pg-ink);
+  justify-self: start;
+}
+.rmhc-root .ms-sheetnote {
+  padding: 12px clamp(16px, 3vw, 32px) 20px;
+  text-transform: none;
+  letter-spacing: 0.02em;
+  background: var(--pg-bg);
+  border-block-start: 1px solid var(--pg-ink);
+}
+
+/* ── overlay at one scale ── */
+.rmhc-root .ms-overlay {
+  display: grid;
+  gap: 14px;
+  padding: 24px clamp(16px, 3vw, 32px) 8px;
+}
+.rmhc-root .ms-overlay-stack {
+  display: grid;
+  max-inline-size: 960px;
+  inline-size: 100%;
+  margin-inline: auto;
+}
+.rmhc-root .ms-overlay-car {
+  grid-area: 1 / 1;
+  inline-size: 100%;
+  block-size: auto;
+  color: var(--pg-ink);
+  opacity: 0.6;
+}
+.rmhc-root .ms-overlay-car:nth-child(3n) {
+  color: var(--pg-accent);
+}
+.rmhc-root .ms-note {
+  font-family: var(--ms-mono);
+  font-size: 13px;
+  color: var(--pg-muted);
+}
+.rmhc-root .ms-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 32px;
+}
+
+/* ── the model room ── */
+.rmhc-root .ms-room {
+  display: grid;
+  gap: 24px;
+}
+@media (min-width: 960px) {
+  .rmhc-root .ms-room {
+    grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+    align-items: start;
+  }
+}
+.rmhc-root .ms-room-main {
+  display: grid;
+  gap: 16px;
+}
+.rmhc-root .ms-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.rmhc-root .ms-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 44px;
+  padding-inline: 14px;
+  background: transparent;
+  color: var(--pg-ink);
+  border: 1px solid var(--pg-accent);
+  font-family: var(--ms-sans);
+  font-stretch: 75%;
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.rmhc-root .ms-pick:hover {
+  background: rgb(28 79 209 / 0.08);
+}
+.rmhc-root .ms-pick[aria-checked='true'] {
+  background: var(--pg-accent);
+  color: var(--pg-accent-ink);
+}
+.rmhc-root .ms-pick-tick {
+  font-size: 11px;
+}
+.rmhc-root .ms-stage {
+  border: 1px solid var(--pg-ink);
+  padding: 12px;
+  background:
+    linear-gradient(var(--pg-grid) 1px, transparent 1px) 0 0 / 32px 32px,
+    linear-gradient(90deg, var(--pg-grid) 1px, transparent 1px) 0 0 / 32px 32px,
+    var(--pg-bg);
+}
+.rmhc-root .ms-block {
+  display: grid;
+  gap: 10px;
+  padding: 16px 18px 20px;
+  border: 2px solid var(--pg-ink);
+  background: var(--pg-bg);
+  align-content: start;
+}
+.rmhc-root .ms-block-name {
+  font-family: var(--ms-sans);
+  font-stretch: 75%;
+  font-weight: 700;
+  font-size: 40px;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--pg-ink);
+}
+.rmhc-root .ms-block-epithet {
+  font-style: italic;
+  font-size: 18px;
+  color: var(--pg-accent);
+}
+.rmhc-root .ms-block-blurb {
+  font-size: 16px;
+  text-wrap: pretty;
+}
+.rmhc-root .ms-block-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 0;
+  border-block-start: 1px solid var(--pg-ink);
+}
+.rmhc-root .ms-block-grid > div {
+  padding: 8px 10px 8px 0;
+  border-block-end: 1px solid var(--pg-grid);
+}
+.rmhc-root .ms-block-grid dt {
+  font-family: var(--ms-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pg-muted);
+}
+.rmhc-root .ms-block-grid dd {
+  margin: 0;
+  font-family: var(--ms-mono);
+  font-size: 15px;
+  color: var(--pg-ink);
+}
+.rmhc-root .ms-block .rmhc-cta,
+.rmhc-root .ms-close .rmhc-cta {
+  background: var(--pg-accent);
+  color: var(--pg-accent-ink);
+  border-color: var(--pg-accent);
+  font-family: var(--ms-sans);
+  font-stretch: 75%;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border-radius: 0;
+  justify-self: start;
+}
+.rmhc-root .ms-block .rmhc-cta-line,
+.rmhc-root .ms-close .rmhc-cta-line {
+  background: transparent;
+  color: var(--pg-ink);
+  border-color: var(--pg-accent);
+}
+.rmhc-root .ms-close {
+  display: grid;
+  gap: 10px;
+  padding-block-start: 24px;
+  border-block-start: 2px solid var(--pg-ink);
+}
+.rmhc-root .ms-close-line {
+  font-family: var(--ms-sans);
+  font-stretch: 75%;
+  font-weight: 700;
+  font-size: clamp(28px, 3vw, 40px);
+  text-transform: uppercase;
+  line-height: 1;
+}
+.rmhc-root .ms-close-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* ── narrow: each row stacks (zone and car, name, figure) ── */
+@media (max-width: 719px) {
+  .rmhc-root .ms-page {
+    --ms-row-h: 184px;
+  }
+  .rmhc-root .ms-row {
+    grid-template-columns: 34px minmax(0, 1fr);
+    grid-template-rows: 88px auto auto;
+    align-content: center;
+    gap: 2px 10px;
+    padding-inline-end: 12px;
+  }
+  .rmhc-root .ms-zone {
+    grid-row: 1 / 4;
+    align-self: start;
+    font-size: 24px;
+    padding-block-start: 6px;
+  }
+  .rmhc-root .ms-car {
+    block-size: 88px;
+  }
+  .rmhc-root .ms-name {
+    grid-template-columns: auto 1fr;
+    align-items: baseline;
+    gap: 10px;
+    min-block-size: 44px;
+  }
+  .rmhc-root .ms-name-main {
+    font-size: 24px;
+  }
+  .rmhc-root .ms-figure {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 12px;
+  }
+  .rmhc-root .ms-controls .ms-h2 {
+    flex-basis: 100%;
+  }
+  .rmhc-root .ms-zones span {
+    font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rmhc-root .ms-row,
+  .rmhc-root .ms-bar {
+    transition: none;
+  }
+}

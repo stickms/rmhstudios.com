@@ -1,0 +1,157 @@
+/* RMH Capital: the businesses page (BusinessesPage.tsx). x is the company arc, six stretches of equal width so the
+   one rising line joins from panel to panel. */
+
+/* ── 1. the lead ────────────────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-bizs-lead {
+  flex-direction: row;
+  gap: calc(2 * var(--rc-pad));
+}
+.rmhc-root .rc-bizs-h1 {
+  flex: none;
+  inline-size: min(36rem, 52vw);
+  text-wrap: balance;
+}
+.rmhc-root .rc-bizs-lede {
+  flex: none;
+  inline-size: min(24rem, calc(100vw - 2 * var(--rc-pad)));
+  margin-block-start: calc(var(--rc-h) * 0.04);
+  color: var(--rc-ink-2);
+}
+
+/* ── 2. the arc's own words ─────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-bizs-arc-intro {
+  gap: calc(2 * var(--rc-step));
+}
+.rmhc-root .rc-bizs-arc-title {
+  font-size: clamp(1.75rem, calc(var(--rc-h) * 0.085), 3.5rem);
+  text-wrap: balance;
+}
+.rmhc-root .rc-bizs-arc-lede {
+  color: var(--rc-ink-2);
+}
+
+/* ── 3. the stations ────────────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-bizs-station {
+  --rc-band: calc(var(--rc-h) * 0.3);
+  inline-size: clamp(32rem, 50vw, 54rem);
+}
+.rmhc-root .rc-bizs-body {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: clamp(28px, 3.5vw, 56px);
+  inline-size: 100%;
+}
+.rmhc-root .rc-bizs-main {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  inline-size: 18rem;
+}
+.rmhc-root .rc-bizs-name {
+  text-wrap: balance;
+}
+.rmhc-root .rc-bizs-alias {
+  color: var(--rc-ink-2);
+  font-size: 1.0625rem;
+  font-stretch: 112%;
+  font-weight: 560;
+  line-height: 1.25;
+}
+.rmhc-root .rc-bizs-short {
+  margin-block-start: 6px;
+  color: var(--rc-ink-2);
+}
+.rmhc-root .rc-bizs-side {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+.rmhc-root .rc-bizs-caps {
+  inline-size: 100%;
+  color: var(--rc-ink);
+}
+.rmhc-root .rc-bizs-caps li {
+  padding-block: 6px;
+  border-block-end: 1px solid var(--rc-line);
+}
+.rmhc-root .rc-bizs-caps li:first-child {
+  border-block-start: 1px solid var(--rc-line);
+}
+
+/* ── 4. the close ───────────────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-bizs-close {
+  gap: var(--rc-step);
+}
+.rmhc-root .rc-bizs-close-title {
+  text-wrap: balance;
+}
+.rmhc-root .rc-bizs-close-desc {
+  color: var(--rc-ink-2);
+}
+.rmhc-root .rc-bizs-close-actions {
+  margin-block-start: 4px;
+}
+
+/* ── a short wide screen: a little less band, so the text above it keeps room ──────────────────────────────── */
+@media (max-height: 700px) {
+  .rmhc-root .rc-bizs-station {
+    --rc-band: calc(var(--rc-h) * 0.25);
+  }
+}
+
+/* ── a phone: each stretch is one screen, used from top to bottom ───────────────────────────────────────────── */
+@media (max-width: 819px) {
+  .rmhc-root .rc-bizs-lead {
+    flex-direction: column;
+    gap: var(--rc-step);
+    inline-size: 100vw;
+  }
+  .rmhc-root .rc-bizs-h1 {
+    inline-size: auto;
+    font-size: min(calc(var(--rc-h) * 0.1), 11.5vw);
+    line-height: 0.98;
+  }
+  .rmhc-root .rc-bizs-lede,
+  .rmhc-root .rc-bizs-arc-lede {
+    font-size: 1.1875rem;
+    line-height: 1.5;
+  }
+  .rmhc-root .rc-bizs-lede {
+    inline-size: auto;
+    margin-block-start: auto;
+  }
+  .rmhc-root .rc-bizs-arc-intro {
+    inline-size: 100vw;
+  }
+  .rmhc-root .rc-bizs-arc-title {
+    font-size: min(calc(var(--rc-h) * 0.09), 11.5vw);
+  }
+  .rmhc-root .rc-bizs-arc-lede {
+    margin-block-start: auto;
+  }
+  .rmhc-root .rc-bizs-station {
+    --rc-band: calc(var(--rc-h) * 0.2);
+    inline-size: 100vw;
+  }
+  .rmhc-root .rc-bizs-body {
+    flex-direction: column;
+    gap: var(--rc-step);
+  }
+  .rmhc-root .rc-bizs-main {
+    inline-size: 100%;
+  }
+  .rmhc-root .rc-bizs-side {
+    inline-size: 100%;
+  }
+  .rmhc-root .rc-bizs-close {
+    inline-size: 100vw;
+  }
+  .rmhc-root .rc-bizs-close-actions {
+    margin-block-start: auto;
+  }
+}

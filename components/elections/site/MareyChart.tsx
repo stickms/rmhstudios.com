@@ -234,3 +234,53 @@ export function MareyChart({
     </figure>
   );
 }
+
+/**
+ * The chart before there is data: the same axes and the 6 p.m. to 1 a.m. Eastern time grid, six empty state lines and a
+ * dashed train. Labelled as a specimen and hidden from assistive technology, because it states no fact.
+ */
+export function MareyGhost() {
+  const { t } = useTranslation('c-elections');
+  const { ref, w } = useWidth(720);
+  const hours = [18, 19, 20, 21, 22, 23, 24, 25];
+  const lines = 6;
+  const lo = 17.7 * 60;
+  const hi = 25.3 * 60;
+  const inner = w - LEFT - RIGHT;
+  const x = (mins: number) => LEFT + ((mins - lo) / (hi - lo)) * inner;
+  const H = TOP + lines * ROW * 2 + 10;
+  const train = Array.from({ length: lines }, (_, i) => {
+    const mins = (18 + (i * 7) / (lines - 1)) * 60;
+    return `${i ? 'L' : 'M'}${x(mins).toFixed(1)} ${(TOP + i * ROW * 2 + ROW).toFixed(1)}`;
+  }).join(' ');
+  return (
+    <figure className="cl-marey cl-marey--ghost">
+      <p className="cl-ghostlab">{t('marey.ghost', { defaultValue: 'How the closing chart will print' })}</p>
+      <div className="cl-marey__scroll" ref={ref} aria-hidden>
+        <svg width={w} height={H} viewBox={`0 0 ${w} ${H}`}>
+          {hours.map((h) => (
+            <g key={h} className="cl-tick">
+              <line x1={x(h * 60)} x2={x(h * 60)} y1={TOP - 8} y2={H - 6} />
+              <text x={x(h * 60)} y={TOP - 14} textAnchor="middle">
+                {clock24(h * 60)}
+              </text>
+            </g>
+          ))}
+          {Array.from({ length: lines }, (_, i) => {
+            const y = TOP + i * ROW * 2 + ROW;
+            return (
+              <g key={i} className="cl-line">
+                <line className="cl-rule" x1={LEFT - 4} x2={w - RIGHT + 12} y1={y} y2={y} />
+                <text className="cl-code" x={LEFT - 8} y={y + 4} textAnchor="end">
+                  --
+                </text>
+                <circle className="cl-dot" cx={x((18 + (i * 7) / (lines - 1)) * 60)} cy={y} r={3.6} />
+              </g>
+            );
+          })}
+          <path className="cl-train" d={train} fill="none" />
+        </svg>
+      </div>
+    </figure>
+  );
+}

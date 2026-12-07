@@ -57,19 +57,19 @@ export function pageKeyFor(routeId: string | undefined, section?: string): PageK
   }
 }
 
-/** The colour of each page's ground, and its two-letter code, for the menu's contact sheet of the site. */
-export const PAGE_SWATCH: Readonly<Record<'index' | 'archive' | 'authors' | 'fields' | 'rindex' | 'cabinet' | 'academy' | 'methods' | 'colophon' | 'psychology', { ground: string; code: string }>> = {
-  index: { ground: '#120d1c', code: 'IX' },
-  archive: { ground: '#e6eadf', code: 'AR' },
-  fields: { ground: '#d9d2ec', code: 'FI' },
-  authors: { ground: '#f4d21f', code: 'AU' },
-  rindex: { ground: '#17497f', code: 'RX' },
-  cabinet: { ground: '#20140d', code: 'CA' },
-  academy: { ground: '#4a1420', code: 'AC' },
-  methods: { ground: '#d6c398', code: 'ME' },
-  colophon: { ground: '#ffffff', code: 'CO' },
-  psychology: { ground: '#e9e9e4', code: 'PS' },
+/**
+ * Each page's tint chip and two-letter code for the menu (the site scheme: a page's one tint, never a ground), and the
+ * ground the Colophon table lists. Chunk-1 pages are all vellum; the tints follow section 2.9 of the scheme.
+ */
+export const PAGE_SWATCH: Readonly<Record<'index' | 'archive' | 'authors' | 'fields' | 'rindex' | 'cabinet' | 'academy' | 'methods' | 'colophon' | 'psychology', { ground: string; tint: string; code: string }>> = {
+  index: { ground: '#f3ebdb', tint: '#8a1c1c', code: 'IX' },
+  archive: { ground: '#f3ebdb', tint: '#8a1c1c', code: 'AR' },
+  fields: { ground: '#f3ebdb', tint: '#2c4a7a', code: 'FI' },
+  authors: { ground: '#f3ebdb', tint: '#8a1c1c', code: 'AU' },
+  rindex: { ground: '#17497f', tint: '#2c4a7a', code: 'RX' },
+  cabinet: { ground: '#f3ebdb', tint: '#6f4a2a', code: 'CA' },
+  academy: { ground: '#4a1420', tint: '#7d2f4a', code: 'AC' },
+  methods: { ground: '#d6c398', tint: '#8a1c1c', code: 'ME' },
+  colophon: { ground: '#ffffff', tint: '#1d1712', code: 'CO' },
+  psychology: { ground: '#e9e9e4', tint: '#8c4810', code: 'PS' },
 };
-
-/** The rule under the bar for a page: its accent, set by the page's own sheet through `--pg-rule`. */
-export const DEFAULT_RULE = '#8a1c1c';

@@ -1,16 +1,12 @@
-import { Car, Users, Sparkles, Leaf, Crown, Bike, Helicopter, type LucideIcon } from 'lucide-react';
+/**
+ * The ride card row: seven class pictures (each the ancestor of its body, drawn in the app's two colours), one snap row. The
+ * chosen card lifts, carries a tick and a heavier border: state is never the colour alone. Each card is a button that
+ * is pressed or not; the chosen class's own line is read out beneath the row.
+ */
 import { useTranslation } from 'react-i18next';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { RIDE_CLASSES, type RideClassId } from '@/lib/rideshare/classes';
-
-export const RIDE_CLASS_ICONS: Record<string, LucideIcon> = {
-  Car,
-  Users,
-  Sparkles,
-  Leaf,
-  Crown,
-  Bike,
-  Helicopter,
-};
+import { modelSlugFor } from '@/lib/rmh-cars/site';
 
 interface RideClassPickerProps {
   value: RideClassId;
@@ -20,49 +16,42 @@ interface RideClassPickerProps {
 }
 
 export function RideClassPicker({ value, onChange, fareLabels }: RideClassPickerProps) {
-  const { t } = useTranslation("c-rideshare");
+  const { t } = useTranslation('c-rideshare');
+  const fmt = useLocaleFormat();
+  const chosen = RIDE_CLASSES.find((c) => c.id === value) ?? RIDE_CLASSES[0]!;
   return (
-    <div className="space-y-2">
-      {RIDE_CLASSES.map((cls) => {
-        const Icon = RIDE_CLASS_ICONS[cls.icon] ?? Car;
-        const selected = cls.id === value;
-        return (
-          <button
-            key={cls.id}
-            type="button"
-            onClick={() => onChange(cls.id)}
-            aria-pressed={selected}
-            className={`surface-press flex w-full items-center gap-3 p-3 text-left transition-colors ${
-              selected
-                ? 'border-site-accent bg-site-accent/10'
-                : 'hover:border-site-text'
-            }`}
-          >
-            <div
-              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-site-sm ${
-                selected ? 'bg-site-accent/20 text-site-accent' : 'bg-site-surface-hover text-site-text-muted'
-              }`}
+    <div className="rd-classes">
+      <div className="rd-class-row" role="group" aria-label={t('pick-your-ride', { defaultValue: 'Pick your ride' })}>
+        {RIDE_CLASSES.map((cls) => {
+          const selected = cls.id === value;
+          const slug = modelSlugFor(cls.id);
+          return (
+            <button
+              key={cls.id}
+              type="button"
+              onClick={() => onChange(cls.id)}
+              aria-pressed={selected}
+              className="rd-class"
+              data-on={selected ? 'yes' : 'no'}
             >
-              <Icon className="h-5 w-5" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold text-site-text">{cls.name}</span>
-                <span className="flex items-center gap-1 text-xs text-site-text-muted">
-                  <Users className="h-3 w-3" /> {cls.seats}
-                </span>
-              </div>
-              <p className="truncate text-xs text-site-text-muted">{cls.description}</p>
-            </div>
-            {fareLabels?.[cls.id] && (
-              <div className="shrink-0 text-right">
-                <div className="text-sm font-semibold text-site-text">{fareLabels[cls.id]}</div>
-                <div className="text-xs text-site-text-muted">{t("estimated-abbr", { defaultValue: "est." })}</div>
-              </div>
-            )}
-          </button>
-        );
-      })}
+              <span className="rd-class-tick" aria-hidden="true">
+                {selected ? '✓' : ''}
+              </span>
+              <span className="rd-class-car" aria-hidden="true">
+                {slug ? <img src={`/images/rmh-cars/ride-${slug}.webp`} alt="" width={360} height={216} loading="lazy" decoding="async" /> : null}
+              </span>
+              <span className="rd-class-name">{cls.name}</span>
+              <span className="rd-class-seats">
+                {t('class-seat-count', { defaultValue_one: '{{n}} seat', defaultValue_other: '{{n}} seats', count: cls.seats, n: fmt.number(cls.seats) })}
+              </span>
+              <span className="rd-class-fare">{fareLabels?.[cls.id] ?? t('class-fare-none', { defaultValue: '—' })}</span>
+            </button>
+          );
+        })}
+      </div>
+      <p className="rd-class-desc" aria-live="polite">
+        <strong>{chosen.tagline}.</strong> {chosen.description}
+      </p>
     </div>
   );
 }

@@ -1,126 +1,55 @@
 /**
- * RMH Capital — Our Firm. The mission on marble, the platform thesis in a
- * cartouche, then the firm's books: a pinned double-entry scene in which the
- * three structural connectors are entered line by line, the columns are summed
- * and the page is sealed. Then the six principles and the way to the people.
+ * RMH Capital, Our Firm. x is the order the firm is built in: what it is, why, how three connectors tie six
+ * businesses together, the principles, the people.
+ *
+ * The one move: three connectors run through three panels as three parallel lines, each in its own ink (emerald,
+ * teal, cobalt). Each panel drops a line from its own wire to its text and names its owner at the foot, so the owners
+ * share one baseline. After the third panel the lines join: six businesses, one relationship.
  */
 import { useTranslation } from 'react-i18next';
-import { Frame, Medallion, Rosette, roman } from './ornament';
-import { AgenticBuild, ClipReveal } from '@/components/venture-fx';
-import { Page } from './motion/Page';
-import { useGsapScope } from './motion/useGsapScope';
-import { PIN_QUERY } from './motion/prefers';
-import { Cta, PageHero, Quote, SectionHead } from './shared';
+import { useAxes } from './chrome/axes';
+import { Panel } from './tape/Panel';
+import { Tape } from './tape/Tape';
+import { CapLink } from './ui/CapLink';
+import { Column, Columns } from './ui/Columns';
+import { Cta, CtaArrow } from './ui/Cta';
+import { Prose } from './ui/Prose';
+import { Quote } from './ui/Quote';
 
-function BalanceScene() {
+export default function FirmPage() {
   const { t } = useTranslation('c-rmh-capital');
-  const rows = [
+  const axes = useAxes();
+
+  const connectors = [
     {
-      k: t('card1-title', { defaultValue: 'One client record' }),
-      v: t('card1-body', {
+      id: 'record',
+      title: t('card1-title', { defaultValue: 'One client record' }),
+      body: t('card1-body', {
         defaultValue:
           'A shared view of every relationship across all businesses, so the firm always sees the whole client — not one transaction at a time.',
       }),
       who: t('hb-firm-owner-record', { defaultValue: 'Yusuf Barakat, Chief Client Officer' }),
     },
     {
-      k: t('card2-title', { defaultValue: 'One risk framework' }),
-      v: t('card2-body', {
+      id: 'risk',
+      title: t('card2-title', { defaultValue: 'One risk framework' }),
+      body: t('card2-body', {
         defaultValue:
           'A unified approach to risk and compliance keeps exposures coherent and ethics walls intact as a client moves between advisory, markets, and lending.',
       }),
       who: t('hb-firm-owner-risk', { defaultValue: 'Hana Iwasaki, Chief Risk Officer' }),
     },
     {
-      k: t('card3-title', { defaultValue: 'One incentive' }),
-      v: t('card3-body', {
+      id: 'incentive',
+      title: t('card3-title', { defaultValue: 'One incentive' }),
+      body: t('card3-body', {
         defaultValue:
           'We reward collaboration over territory. Teams are measured on the value they create for the client across the platform, over the life of the relationship.',
       }),
       who: t('hb-firm-owner-incentive', { defaultValue: 'Farid Rahimi, Chief People Officer' }),
     },
   ];
-  const ref = useGsapScope<HTMLElement>(({ gsap, reduced }) => {
-    const root = ref.current;
-    if (!root || reduced) return;
-    const q = gsap.utils.selector(root);
-    const rtl = getComputedStyle(root).direction === 'rtl';
-    const mm = gsap.matchMedia();
-    mm.add(PIN_QUERY, () => {
-      const tl = gsap.timeline({
-        defaults: { ease: 'none' },
-        scrollTrigger: { trigger: root, start: 'top top', end: '+=160%', scrub: 0.6, pin: true, anticipatePin: 1 },
-      });
-      q('.bal-row').forEach((row, i) => {
-        tl.fromTo(
-          row,
-          { clipPath: rtl ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)' },
-          { clipPath: 'inset(0 0% 0 0%)', duration: 1 },
-          i * 0.9,
-        );
-      });
-      tl.fromTo(
-        q('.bal-sum-rule'),
-        { scaleX: 0 },
-        { scaleX: 1, duration: 0.6, transformOrigin: rtl ? 'right' : 'left' },
-        '>',
-      )
-        .from(q('.bal-sum'), { autoAlpha: 0, y: 16, duration: 0.5 }, '>-0.1')
-        .from(q('.bal-seal'), { scale: 2.2, rotation: -60, autoAlpha: 0, duration: 0.8, ease: 'back.out(1.6)' }, '>');
-    });
-    return () => mm.revert();
-  });
 
-  return (
-    <section ref={ref} className="balance sala sala--porphyry" aria-labelledby="bal-title">
-      <div className="wrap balance-inner">
-        <SectionHead
-          id="bal-title"
-          eyebrow={t('hb-firm-books-eyebrow', { defaultValue: 'Venice, 1494: every entry has two sides' })}
-          title={t('platform-heading', { defaultValue: 'How the platform compounds.' })}
-          lede={t('platform-lede', {
-            defaultValue:
-              'Integration is engineered, not hoped for. Three structural connectors turn six businesses into one advantage.',
-          })}
-        />
-        <Frame tone="marble" className="bal-book">
-          <div className="bal-head" aria-hidden="true">
-            <span>{t('hb-firm-dare', { defaultValue: 'Dare' })}</span>
-            <span>{t('hb-firm-avere', { defaultValue: 'Avere' })}</span>
-          </div>
-          <ol className="bal-rows">
-            {rows.map((r, i) => (
-              <li className="bal-row" key={i}>
-                <span className="bal-folio" aria-hidden="true">
-                  {roman(i + 1)}
-                </span>
-                <span className="bal-k">{r.k}</span>
-                <span className="bal-v">{r.v}</span>
-                <span className="bal-who">{r.who}</span>
-              </li>
-            ))}
-          </ol>
-          <span className="bal-sum-rule" aria-hidden="true" />
-          <p className="bal-sum">
-            <span>{t('hb-firm-sum-l', { defaultValue: 'Six businesses' })}</span>
-            <span className="bal-eq" aria-hidden="true">
-              =
-            </span>
-            <span>{t('hb-firm-sum-r', { defaultValue: 'One relationship' })}</span>
-          </p>
-          <Medallion
-            className="bal-seal"
-            emblem="scales"
-            legend={t('hb-firm-seal', { defaultValue: 'SALDO · BALANCED · SALDO · BALANCED ·' })}
-          />
-        </Frame>
-      </div>
-    </section>
-  );
-}
-
-export default function FirmPage() {
-  const { t } = useTranslation('c-rmh-capital');
   const values = [
     {
       title: t('value-clients-first-title', { defaultValue: 'Clients first' }),
@@ -165,136 +94,264 @@ export default function FirmPage() {
       }),
     },
   ];
+  const valuePairs = [values.slice(0, 2), values.slice(2, 4), values.slice(4, 6)];
+
+  const onward = [
+    {
+      to: '/rmh-capital/governance' as const,
+      title: t('hb-firm-people-cta', { defaultValue: 'Governance and leadership' }),
+      line: t('hb-home-door-governance', { defaultValue: 'Who decides, who can say no, and who they answer to.' }),
+    },
+    {
+      to: '/rmh-capital/history' as const,
+      title: t('hb-firm-history-cta', { defaultValue: 'Our history' }),
+      line: t('hb-home-door-history', {
+        defaultValue: 'From the Medici branches to one ledger: the idea, and our part of it.',
+      }),
+    },
+    {
+      to: '/rmh-capital/strategy' as const,
+      title: t('nav-strategy', { defaultValue: 'Strategy' }),
+      line: t('hb-home-door-strategy', { defaultValue: 'Five theses we hold, and what each one commits us to.' }),
+    },
+    {
+      to: '/rmh-capital/careers' as const,
+      title: t('nav-careers', { defaultValue: 'Careers' }),
+      line: t('careers-heading', { defaultValue: 'Build a career across the whole company arc.' }),
+    },
+  ];
 
   return (
-    <Page className="firm">
-      <PageHero
-        eyebrow={t('nav-our-firm', { defaultValue: 'Our Firm' })}
-        title={t('hero-heading-firm-page', { defaultValue: 'A firm built around the client, not the product.' })}
-        lede={t('hero-lede-firm-page', {
-          defaultValue:
-            'RMH Capital is an integrated investment bank and financial platform. We bring advisory, capital, and intelligence to a single relationship — and we stay with our clients through every stage of their growth.',
-        })}
-      />
+    <Tape axis={{ label: axes.firm }}>
+      {/* 1. The lead */}
+      <Panel
+        size="lead"
+        className="rc-firm-lead"
+        labelledBy="rc-firm-title"
+        tick={t('ax-firm-tick-lead', { defaultValue: 'Overview' })}
+      >
+        <h1 id="rc-firm-title" className="rc-t-display rc-shift rc-firm-h1">
+          {t('hero-heading-firm-page', { defaultValue: 'A firm built around the client, not the product.' })}
+        </h1>
+        <p className="rc-t-body rc-firm-lede rc-firm-foot">
+          {t('hero-lede-firm-page', {
+            defaultValue:
+              'RMH Capital is an integrated investment bank and financial platform. We bring advisory, capital, and intelligence to a single relationship — and we stay with our clients through every stage of their growth.',
+          })}
+        </p>
+      </Panel>
 
-      <section className="sala sala--marble">
-        <div className="wrap split">
-          <SectionHead
-            title={t('mission-heading', { defaultValue: 'Serve a client across the full arc of their journey.' })}
-          />
-          <div className="prose prose--initial" data-rise="">
-            <p>
-              {t('mission-p1', {
-                defaultValue:
-                  "Most financial institutions are organized as a federation of product lines, each optimizing for its own mandate. The result is a client experience that fragments at exactly the moments that matter most — a financing that doesn't talk to an acquisition, advice that ends where capital begins.",
-              })}
-            </p>
-            <p>
-              {t('mission-p2', {
-                defaultValue:
-                  'We built RMH Capital the other way around. One platform follows a company from its first venture round to large-cap M&A, from a revolving credit line to a public listing and beyond. Every interaction deepens what we know, and lowers the cost of serving the next need.',
-              })}
-            </p>
-            <p>
-              {t('mission-p3', {
-                defaultValue:
-                  'Our mission is simple to state and demanding to live: be the firm a client can rely on at every stage, and earn that trust through judgment, discretion, and results.',
-              })}
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <section className="sala sala--porphyry">
-        <div className="wrap">
-          {/* Effect 8: the pull-quote opens through a clip-path wipe from the inline start, never a fade. */}
-          <ClipReveal shape="wipe" zoom={1} className="cap-clip">
-            <Quote
-              text={`${t('durable-advantage', { defaultValue: 'Durable advantage' })} ${t('pullquote-body', {
-                defaultValue:
-                  'belongs to the firm that serves a client across the full arc of their journey — not the firm that sells one product and walks away.',
-              })}`}
-              by={t('firm-pullquote-attrib', { defaultValue: 'The RMH Capital platform thesis' })}
-            />
-          </ClipReveal>
-        </div>
-      </section>
-
-      <BalanceScene />
-
-      <section className="sala sala--marble">
-        <div className="wrap">
-          {/* Effect 10: a swarm of labelled cursors flies in and assembles the principles, piece by piece. */}
-          <AgenticBuild
-            className="cap-build"
-            agents={[
-              { name: t('fx-agent-clerk', { defaultValue: 'Clerk' }), color: '#8a1c33' },
-              { name: t('fx-agent-engraver', { defaultValue: 'Engraver' }), color: '#1f3a6b' },
-              { name: t('fx-agent-auditor', { defaultValue: 'Auditor' }), color: '#7a561a' },
-            ]}
-          >
-            <div data-fx-build="">
-              <SectionHead title={t('values-heading', { defaultValue: 'The principles behind every decision.' })} />
-            </div>
-            <ol className="cartouches">
-              {values.map((v, i) => (
-                <li key={i} className="cartouche" data-fx-build="">
-                  <Rosette className="cartouche-rosette" />
-                  <span className="cartouche-num" aria-hidden="true">
-                    {roman(i + 1)}
-                  </span>
-                  <h3 className="t-heading">{v.title}</h3>
-                  <p>{v.body}</p>
-                </li>
-              ))}
-            </ol>
-          </AgenticBuild>
-        </div>
-      </section>
-
-      <section className="sala sala--porphyry">
-        <div className="wrap split">
-          <SectionHead
-            eyebrow={t('hb-firm-people-eyebrow', { defaultValue: 'The people' })}
-            title={t('hb-firm-people-title', {
-              defaultValue: 'Decisions close to the client. Accountability across the firm.',
-            })}
-          />
-          <div className="prose" data-rise="">
-            <p>
-              {t('hb-firm-people-p1', {
-                defaultValue:
-                  'Ten officers sit on the Executive Committee, chaired by Adaeze Okpara. Six business heads run the businesses with full ownership of their results, inside firm-wide risk and financial controls. Risk, Legal and Compliance answer to the Chief Executive and directly to the Board, and no business head can overrule them.',
-              })}
-            </p>
-            <div className="actions">
-              <Cta to="/rmh-capital/governance">
-                {t('hb-firm-people-cta', { defaultValue: 'Governance and leadership' })}
-              </Cta>
-              <Cta to="/rmh-capital/history" variant="line">
-                {t('hb-firm-history-cta', { defaultValue: 'Our history' })}
-              </Cta>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="sala sala--close">
-        <div className="wrap close">
-          <h2 className="t-section">
-            {t('cta-heading-firm-page', { defaultValue: 'Bring the whole firm to your next decision.' })}
-          </h2>
-          <p className="t-lede">
-            {t('cta-body-firm-page', {
+      {/* 2. The mission */}
+      <Panel
+        size="read"
+        className="rc-firm-mission"
+        labelledBy="rc-firm-mission-title"
+        tick={t('ax-firm-tick-mission', { defaultValue: 'Mission' })}
+      >
+        <h2 id="rc-firm-mission-title" className="rc-firm-big">
+          {t('mission-heading', { defaultValue: 'Serve a client across the full arc of their journey.' })}
+        </h2>
+        <Prose className="rc-firm-foot">
+          <p>
+            {t('mission-p1', {
               defaultValue:
-                "Whether you're raising your first round or weighing a transformative acquisition, our teams are ready to help.",
+                "Most financial institutions are organized as a federation of product lines, each optimizing for its own mandate. The result is a client experience that fragments at exactly the moments that matter most — a financing that doesn't talk to an acquisition, advice that ends where capital begins.",
             })}
           </p>
-          <div className="actions">
-            <Cta to="/rmh-capital/contact">{t('cta-link', { defaultValue: 'Contact RMH Capital' })}</Cta>
+        </Prose>
+      </Panel>
+      <Panel
+        size="read"
+        className="rc-firm-mission-2"
+        label={t('ax-firm-mission-label', { defaultValue: 'Mission, continued' })}
+      >
+        <Prose>
+          <p>
+            {t('mission-p2', {
+              defaultValue:
+                'We built RMH Capital the other way around. One platform follows a company from its first venture round to large-cap M&A, from a revolving credit line to a public listing and beyond. Every interaction deepens what we know, and lowers the cost of serving the next need.',
+            })}
+          </p>
+        </Prose>
+        <Prose className="rc-firm-foot">
+          <p>
+            {t('mission-p3', {
+              defaultValue:
+                'Our mission is simple to state and demanding to live: be the firm a client can rely on at every stage, and earn that trust through judgment, discretion, and results.',
+            })}
+          </p>
+        </Prose>
+      </Panel>
+
+      {/* 3. The thesis */}
+      <Panel
+        className="rc-firm-thesis"
+        label={t('ax-firm-thesis-label', { defaultValue: 'The platform thesis' })}
+        tick={t('ax-firm-tick-thesis', { defaultValue: 'The thesis' })}
+      >
+        <Quote
+          text={`${t('durable-advantage', { defaultValue: 'Durable advantage' })} ${t('pullquote-body', {
+            defaultValue:
+              'belongs to the firm that serves a client across the full arc of their journey — not the firm that sells one product and walks away.',
+          })}`}
+          by={t('firm-pullquote-attrib', { defaultValue: 'The RMH Capital platform thesis' })}
+        />
+      </Panel>
+
+      {/* 4. The platform: three connectors, three lines */}
+      <Panel
+        size="read"
+        className="rc-firm-platform"
+        labelledBy="rc-firm-platform-title"
+        tick={t('ax-firm-tick-platform', { defaultValue: 'The platform' })}
+      >
+        <h2 id="rc-firm-platform-title" className="rc-firm-big">
+          {t('platform-heading', { defaultValue: 'How the platform compounds.' })}
+        </h2>
+        <p className="rc-t-body rc-firm-plat-lede rc-firm-foot">
+          {t('platform-lede', {
+            defaultValue:
+              'Integration is engineered, not hoped for. Three structural connectors turn six businesses into one advantage.',
+          })}
+        </p>
+      </Panel>
+      {connectors.map((c, i) => (
+        <Panel
+          key={c.id}
+          className="rc-firm-wired rc-firm-conn-panel"
+          labelledBy={`rc-firm-conn-${c.id}`}
+          tick={c.title}
+        >
+          <span className="rc-firm-wires" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+            <b className={`rc-firm-dot rc-firm-lane-${i}`} />
+            <u className={`rc-firm-drop rc-firm-lane-${i}`} />
+          </span>
+          <div className="rc-firm-conn">
+            <h3 id={`rc-firm-conn-${c.id}`} className="rc-t-title">
+              {c.title}
+            </h3>
+            <p className="rc-t-body rc-firm-conn-body">{c.body}</p>
+            <p className="rc-t-small rc-firm-owner">{c.who}</p>
           </div>
+        </Panel>
+      ))}
+      <Panel
+        className="rc-firm-wired rc-firm-sum-panel"
+        label={t('ax-firm-sum-label', { defaultValue: 'What the three connectors add up to' })}
+        tick={t('hb-firm-sum-l', { defaultValue: 'Six businesses' })}
+      >
+        <span className="rc-firm-wires rc-firm-wires--join" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+          <u className="rc-firm-joiner" />
+        </span>
+        <p className="rc-t-display rc-firm-sum">
+          <span>{t('hb-firm-sum-l', { defaultValue: 'Six businesses' })}</span>
+          <span className="rc-shift">{t('hb-firm-sum-r', { defaultValue: 'One relationship' })}</span>
+        </p>
+        <div className="rc-actions rc-firm-sum-actions">
+          <Cta to="/rmh-capital/businesses" variant="line">
+            {t('hb-bp-all', { defaultValue: 'All six businesses' })}
+          </Cta>
         </div>
-      </section>
-    </Page>
+      </Panel>
+
+      {/* 5. The principles */}
+      <Panel
+        className="rc-firm-values"
+        labelledBy="rc-firm-values-title"
+        tick={t('ax-firm-tick-principles', { defaultValue: 'Principles' })}
+      >
+        <div className="rc-firm-row">
+          <h2 id="rc-firm-values-title" className="rc-firm-big rc-firm-valhead">
+            {t('values-heading', { defaultValue: 'The principles behind every decision.' })}
+          </h2>
+          <Columns as="ul" className="rc-firm-vals rc-firm-vals--rule">
+            {valuePairs[0]!.map((v) => (
+              <Column as="li" key={v.title}>
+                <h3 className="rc-t-head">{v.title}</h3>
+                <p className="rc-t-body rc-firm-val-body">{v.body}</p>
+              </Column>
+            ))}
+          </Columns>
+        </div>
+      </Panel>
+      {valuePairs.slice(1).map((pair) => (
+        <Panel key={pair[0]!.title} label={pair.map((v) => v.title).join(', ')} tick={pair[0]!.title}>
+          <Columns as="ul" className="rc-firm-vals">
+            {pair.map((v) => (
+              <Column as="li" key={v.title}>
+                <h3 className="rc-t-head">{v.title}</h3>
+                <p className="rc-t-body rc-firm-val-body">{v.body}</p>
+              </Column>
+            ))}
+          </Columns>
+        </Panel>
+      ))}
+
+      {/* 6. The people */}
+      <Panel
+        size="read"
+        className="rc-firm-people"
+        labelledBy="rc-firm-people-title"
+        tick={t('hb-firm-people-eyebrow', { defaultValue: 'The people' })}
+      >
+        <h2 id="rc-firm-people-title" className="rc-firm-big">
+          {t('hb-firm-people-title', {
+            defaultValue: 'Decisions close to the client. Accountability across the firm.',
+          })}
+        </h2>
+        <Prose className="rc-firm-foot">
+          <p>
+            {t('hb-firm-people-p1', {
+              defaultValue:
+                'Ten officers sit on the Executive Committee, chaired by Adaeze Okpara. Six business heads run the businesses with full ownership of their results, inside firm-wide risk and financial controls. Risk, Legal and Compliance answer to the Chief Executive and directly to the Board, and no business head can overrule them.',
+            })}
+          </p>
+        </Prose>
+      </Panel>
+      <Panel
+        className="rc-firm-onward"
+        label={t('ax-firm-onward-label', { defaultValue: 'Where to read next' })}
+        tick={t('ax-firm-tick-onward', { defaultValue: 'Read on' })}
+      >
+        <Columns as="ul" className="rc-firm-links">
+          {onward.map((l) => (
+            <Column as="li" key={l.to}>
+              <CapLink to={l.to} className="rc-firm-link">
+                <span className="rc-t-title rc-firm-link-title">{l.title}</span>
+                <span className="rc-t-small rc-firm-link-line">{l.line}</span>
+                <CtaArrow />
+              </CapLink>
+            </Column>
+          ))}
+        </Columns>
+      </Panel>
+
+      {/* 7. Close */}
+      <Panel
+        tone="tint"
+        className="rc-firm-close"
+        labelledBy="rc-firm-close-title"
+        tick={t('ax-firm-tick-close', { defaultValue: 'Contact' })}
+      >
+        <h2 id="rc-firm-close-title" className="rc-t-display rc-firm-close-title">
+          {t('cta-heading-firm-page', { defaultValue: 'Bring the whole firm to your next decision.' })}
+        </h2>
+        <p className="rc-t-body rc-firm-close-body rc-firm-foot">
+          {t('cta-body-firm-page', {
+            defaultValue:
+              "Whether you're raising your first round or weighing a transformative acquisition, our teams are ready to help.",
+          })}
+        </p>
+        <div className="rc-actions">
+          <Cta to="/rmh-capital/contact">{t('cta-link', { defaultValue: 'Contact RMH Capital' })}</Cta>
+        </div>
+      </Panel>
+    </Tape>
   );
 }

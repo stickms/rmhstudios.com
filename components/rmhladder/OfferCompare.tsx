@@ -413,7 +413,7 @@ export function OfferCompare({
   );
 
   return (
-    <div className="space-y-3">
+    <div className="lxo-compare">
       {currencies.size > 1 && (
         <p className="t-meta">
           {t('compare.currencies', {
@@ -424,85 +424,52 @@ export function OfferCompare({
       )}
 
       <div
-        className="hidden overflow-x-auto md:block"
-        role="region"
-        tabIndex={0}
+        className="lxo-wall"
+        role="list"
         aria-label={t('compare.region', {
           defaultValue: 'Offer comparison',
         })}
       >
-        <table className="w-full min-w-max border-collapse text-left">
-          <caption className="sr-only">
-            {t('compare.caption', {
-              defaultValue: 'Offers side by side, one column per offer',
-            })}
-          </caption>
-          <thead>
-            <tr className="border-b border-site-border align-bottom">
-              <th scope="col" className="w-40 py-3 pr-4">
-                <span className="sr-only">
-                  {t('compare.field', {
-                    defaultValue: 'Field',
+        {offers.map((offer) => {
+          const totals = offerTotals(offer);
+          const top = highest.firstYear.has(offer.id);
+          const body = rows.filter((row) => row.id !== 'firstYear');
+          return (
+            <section
+              key={offer.id}
+              role="listitem"
+              aria-labelledby={`offer-h-${offer.id}`}
+              className="lxo-sheet"
+              data-state={offer.state}
+              style={{ gridRow: `span ${body.length + 3}` }}
+            >
+              <header className="lxo-sheet__head">
+                <h2 id={`offer-h-${offer.id}`} className="lxo-sheet__company" dir="auto">
+                  {offer.company}
+                </h2>
+                <p className="lxo-sheet__title" dir="auto">
+                  {offer.title}
+                </p>
+              </header>
+              <div className="lxo-sheet__hero">
+                <p className="lxo-sheet__label">
+                  {t('compare.firstYear', {
+                    defaultValue: 'First-year total',
                   })}
-                </span>
-              </th>
-              {offers.map((offer) => (
-                <th key={offer.id} scope="col" className="min-w-44 py-3 pr-4 align-bottom">
-                  <span className="t-heading block">{offer.company}</span>
-                  <span className="t-body block font-normal text-site-text-muted">{offer.title}</span>
-                </th>
+                </p>
+                <p className="lxo-sheet__figure">{money(totals.firstYear, offer.currency)}</p>
+                {top ? <p className="lxo-sheet__top">{t('compare.highest', { defaultValue: 'Highest' })}</p> : null}
+              </div>
+              {body.map((row) => (
+                <dl key={row.id} className="lxo-row">
+                  <dt className="lxo-row__k">{row.label}</dt>
+                  <dd className="lxo-row__v">{row.cell(offer)}</dd>
+                </dl>
               ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.id} className="border-b border-site-border align-top">
-                <th scope="row" className="t-label py-3 pr-4">
-                  {row.label}
-                </th>
-                {offers.map((offer) => (
-                  <td key={offer.id} className="t-body py-3 pr-4">
-                    {row.cell(offer)}
-                  </td>
-                ))}
-              </tr>
-            ))}
-            <tr className="align-top">
-              <th scope="row" className="py-3 pr-4">
-                <span className="sr-only">
-                  {t('compare.actions', {
-                    defaultValue: 'Actions',
-                  })}
-                </span>
-              </th>
-              {offers.map((offer) => (
-                <td key={offer.id} className="py-3 pr-4">
-                  {actions(offer)}
-                </td>
-              ))}
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div className="md:hidden">
-        {offers.map((offer) => (
-          <section key={offer.id} aria-labelledby={`offer-h-${offer.id}`} className="border-b border-site-border py-4">
-            <h2 id={`offer-h-${offer.id}`} className="t-heading">
-              {offer.company}
-            </h2>
-            <p className="t-body text-site-text-muted">{offer.title}</p>
-            <dl className="mt-2">
-              {rows.map((row) => (
-                <div key={row.id} className="flex gap-3 border-t border-site-border py-2">
-                  <dt className="t-label w-32 shrink-0">{row.label}</dt>
-                  <dd className="t-body m-0 min-w-0 flex-1">{row.cell(offer)}</dd>
-                </div>
-              ))}
-            </dl>
-            <div className="mt-2">{actions(offer)}</div>
-          </section>
-        ))}
+              <div className="lxo-sheet__actions">{actions(offer)}</div>
+            </section>
+          );
+        })}
       </div>
 
       {accepting && (

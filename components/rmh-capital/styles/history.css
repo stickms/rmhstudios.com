@@ -1,0 +1,200 @@
+/* RMH Capital: the history page (HistoryPage.tsx). x is time. Up to 2023 one ruler runs under the whole stretch and
+   every panel is exactly as wide as the years it covers; the firm's own record then has a column a year. */
+
+.rmhc-root {
+  /* The one scale of the long stretch: how wide a year is. 1999 to 2010 is the tightest gap and must hold a card. */
+  --rc-hist-yr: 28px;
+  --rc-hist-card: 17.5rem;
+  --rc-hist-inset: 14px;
+}
+
+/* ── the lead ───────────────────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-hist-h1 {
+  inline-size: min(60rem, calc(100vw - 2 * var(--rc-pad)));
+}
+.rmhc-root .rc-hist-lede {
+  margin-block-start: calc(1.5 * var(--rc-step));
+  color: var(--rc-ink-2);
+}
+.rmhc-root .rc-hist-idea {
+  inline-size: min(28rem, calc(100vw - 2 * var(--rc-pad)));
+}
+
+/* ── a date on the ruler ───────────────────────────────────────────────────────────────────────────────────── */
+/* The panel starts exactly at its date: no inline padding, so its start is the year and its width is the time to the
+   next one. A hairline runs the full height at the date. */
+.rmhc-root .rc-hist-pan,
+.rmhc-root .rc-hist-break {
+  padding-inline: 0;
+}
+.rmhc-root .rc-hist-pan::before {
+  content: '';
+  position: absolute;
+  inset-block: var(--rc-pt) 0;
+  inset-inline-start: 0;
+  inline-size: 1px;
+  background: var(--rc-line-strong);
+}
+.rmhc-root .rc-hist-pan .rc-tick,
+.rmhc-root .rc-hist-break .rc-tick {
+  inset-inline-start: 0;
+  max-inline-size: 100%;
+  padding-block-end: 9px;
+}
+.rmhc-root .rc-hist-year {
+  display: block;
+  margin-inline-start: var(--rc-hist-inset);
+  font-size: clamp(3.25rem, calc(var(--rc-h) * 0.16), 6rem);
+  line-height: 0.92;
+}
+.rmhc-root .rc-hist-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  inline-size: var(--rc-hist-card);
+  margin-inline-start: var(--rc-hist-inset);
+}
+.rmhc-root .rc-hist-body {
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.rmhc-root .rc-hist-body--record {
+  font-size: 1.0625rem;
+  line-height: 1.55;
+}
+
+/* A date stays with the reader for as long as its era lasts: the year and its card hold at the start of the screen
+   while the years run under them on the ruler, and let go where the next date begins. So a long gap is travelled
+   in company, not across an empty page. Sticky is plain CSS: no script, and nothing to switch off. */
+.rmhc-root .rc-hist-pan:not(.rc-hist-rec) > .rc-hist-year,
+.rmhc-root .rc-hist-pan:not(.rc-hist-rec) > .rc-hist-card {
+  position: sticky;
+  inset-inline-start: var(--rc-pad);
+}
+
+/* A short screen (a phone on its side, 200% zoom) has no height for a narrow card, and a panel that has to scroll down
+   is its own scrolling box, which a sticky date cannot see past. So where a panel is wide, the card is too, and its
+   text takes fewer lines: the long stretches fit without scrolling and their dates still travel with the reader. */
+@media (max-height: 31.25em) {
+  .rmhc-root .rc-hist-pan:not(.rc-hist-rec) {
+    container-type: inline-size;
+  }
+  .rmhc-root .rc-hist-pan:not(.rc-hist-rec) .rc-hist-card {
+    inline-size: clamp(var(--rc-hist-card), calc(100cqi - 2 * var(--rc-hist-inset)), 36rem);
+    gap: 6px;
+  }
+  .rmhc-root .rc-hist-body {
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+  .rmhc-root .rc-hist-card .rc-t-head {
+    font-size: 1rem;
+  }
+  .rmhc-root .rc-hist-year {
+    font-size: clamp(2rem, calc(var(--rc-h) * 0.12), 2.75rem);
+  }
+  .rmhc-root .rc-hist-span {
+    margin-block-start: 8px;
+  }
+}
+
+/* The dimension line: the time to the next date, drawn the length of the panel. */
+.rmhc-root .rc-hist-span {
+  align-self: stretch;
+  max-inline-size: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  block-size: 12px;
+  margin-block-start: 16px;
+  border-inline-start: 1px solid var(--rc-line-strong);
+  color: var(--rc-ink-3);
+}
+.rmhc-root .rc-hist-span::before,
+.rmhc-root .rc-hist-span::after {
+  content: '';
+  flex: 1 1 0;
+  border-block-start: 1px solid var(--rc-line-strong);
+}
+.rmhc-root .rc-hist-span::before {
+  flex: 0 0 var(--rc-hist-inset);
+}
+.rmhc-root .rc-hist-span > span {
+  white-space: nowrap;
+}
+
+/* The ruler along the foot: a tick a decade, taller at the century, which is named. */
+.rmhc-root .rc-hist-ruler {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  block-size: 1px;
+  background: var(--rc-line-strong);
+  pointer-events: none;
+}
+.rmhc-root .rc-hist-tk {
+  position: absolute;
+  inset-block-end: 0;
+  inline-size: 1px;
+  block-size: 6px;
+  background: var(--rc-ink-3);
+}
+.rmhc-root .rc-hist-tk--century {
+  block-size: 12px;
+}
+.rmhc-root .rc-hist-tk-n {
+  position: absolute;
+  inset-block-end: 3px;
+  inset-inline-start: 7px;
+  color: var(--rc-ink-3);
+}
+
+/* ── where the ruler changes ───────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-hist-break {
+  border-inline-start: 4px double var(--rc-line-strong);
+}
+.rmhc-root .rc-hist-break .rc-hist-card {
+  inline-size: calc(var(--rc-read) - var(--rc-pad));
+  margin-inline-start: var(--rc-pad);
+  gap: var(--rc-step);
+}
+.rmhc-root .rc-hist-break .rc-prose {
+  inline-size: 100%;
+  color: var(--rc-ink-2);
+}
+.rmhc-root .rc-hist-note {
+  inline-size: calc(var(--rc-read) - var(--rc-pad));
+  margin-inline-start: var(--rc-pad);
+  padding-block-start: 10px;
+  border-block-start: 1px solid var(--rc-line);
+  color: var(--rc-ink-2);
+}
+
+/* ── the firm's record: a year to a column ─────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-hist-rec {
+  inline-size: clamp(19rem, 26vw, 24rem);
+}
+.rmhc-root .rc-hist-rec .rc-hist-card {
+  inline-size: calc(100% - var(--rc-hist-inset) - var(--rc-gap));
+}
+
+/* ── the way on ────────────────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-hist-close .rc-actions {
+  margin-block-start: calc(1.5 * var(--rc-step));
+}
+
+/* ── a phone: the screen is used top to bottom; a year of the record fills a screen ────────────────────────── */
+@media (max-width: 819px) {
+  .rmhc-root .rc-hist-h1 {
+    font-size: min(calc(var(--rc-h) * 0.13), 12.5vw);
+    line-height: 0.98;
+    letter-spacing: -0.03em;
+  }
+  .rmhc-root .rc-hist-rec {
+    inline-size: 100vw;
+  }
+  .rmhc-root .rc-hist-rec .rc-hist-card {
+    inline-size: calc(100% - var(--rc-hist-inset) - var(--rc-pad));
+  }
+}

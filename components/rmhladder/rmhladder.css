@@ -456,6 +456,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.65rem;
+  min-block-size: 2.75rem;
   color: var(--lxc-ink);
   text-decoration: none;
 }
@@ -741,6 +742,7 @@
   display: inline-flex;
   align-items: center;
   min-block-size: 2.75rem;
+  min-inline-size: 2.75rem;
   color: var(--lxc-ink);
   text-decoration: none;
   font-family: var(--lx-sans);
@@ -1682,130 +1684,7 @@
   }
 }
 
-/* Pipeline: the ladder itself, two rails and a rung per stage. */
-.rl-pipeline-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 22.5rem;
-  gap: var(--site-section-gap);
-  align-items: start;
-}
-@media (max-width: 899px) {
-  .rl-pipeline-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-.rl-pipeline {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 14rem;
-  gap: var(--site-section-gap);
-  align-items: start;
-}
-@media (max-width: 700px) {
-  .rl-pipeline {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-.rl-ladder {
-  position: relative;
-  padding: 0 1.75rem;
-}
-.rl-ladder::before,
-.rl-ladder::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 5px;
-  border-inline: 1px solid var(--lx-rule);
-}
-.rl-ladder::before {
-  inset-inline-start: 0.5rem;
-}
-.rl-ladder::after {
-  inset-inline-end: 0.5rem;
-}
-.rl-ladder__rung {
-  border-top: 3px double var(--lx-hair);
-  padding: 0.75rem 0.5rem 1rem;
-}
-.rl-ladder__rung--offer {
-  border-top-color: var(--ledger);
-}
-.rl-ladder__label {
-  display: inline-block;
-  margin-bottom: 0.5rem;
-}
-.rl-ladder__label--offer {
-  font-family: var(--lx-display);
-  font-weight: 700;
-  font-size: 1.125rem;
-  color: var(--ledger);
-}
-.rl-ladder__count {
-  color: var(--brass);
-}
-.rl-ladder__cards {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-}
-.rl-app-card {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.25rem;
-  padding: 0.75rem 1rem;
-  border-inline-start: 3px solid var(--brass);
-  background: var(--lx-paper-raised);
-  cursor: pointer;
-  text-align: start;
-  min-width: min(100%, 11rem);
-}
-.rl-app-card:hover {
-  border-inline-start-color: var(--ledger);
-}
-.rl-app-card--selected {
-  border-inline-start-color: var(--ledger);
-  box-shadow: 0 0 0 1px var(--ink);
-}
-.rl-app-card__company {
-  font-size: 0.75rem;
-  color: var(--slate);
-}
-.rl-app-card__title {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--ink);
-}
-.rl-app-card__date {
-  color: var(--slate);
-}
-.rl-off-ladder {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  padding: 1rem;
-  border: 1px dashed var(--hairline);
-}
-.rl-off-ladder .rl-app-card {
-  border-inline-start-color: var(--slate);
-  opacity: 0.8;
-}
-.rl-app-editor {
-  padding: 1rem;
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-@media (min-width: 900px) {
-  .rl-app-editor {
-    position: sticky;
-    top: var(--site-sticky-secondary-top);
-    max-height: calc(100dvh - var(--site-sticky-secondary-top) - var(--site-sticky-edge));
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
-}
+/* Pipeline: the editor's head (the page's own sheet is components/rmhladder/pipeline/rack.css). */
 .rl-app-editor__head {
   display: flex;
   align-items: flex-start;
@@ -1836,3 +1715,113 @@
   }
 }
 
+
+/* ─── The desk strip, and the neutral kit for pages that bring their own ground ─────────────────────────────────
+   A redesigned desk page (jobs, pipeline, offers, referrals) steps out of the old frame: the frame gives it this strip
+   of tabs on the chrome's own dark, and the page sets its ground, type and title. Text on the strip: #f2efe8 on
+   #1b1e22 is 14.6:1; the current tab's lit rule is the chrome amber (#f2b134, 8.3:1). */
+.lx-app__bar-in {
+  display: contents;
+}
+.lx-deskstrip {
+  background: #1b1e22;
+  border-block-end: 1px solid #2c3036;
+  color: var(--lxc-ink);
+}
+.lx-deskstrip__inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1rem;
+  max-inline-size: 90rem;
+  margin-inline: auto;
+  padding-inline: var(--lx-gutter);
+}
+.lx-deskstrip .lx-tabs__tab {
+  color: #b9bdc2;
+  font-family: var(--lxc-font);
+  font-size: 0.8125rem;
+  letter-spacing: 0.06em;
+  border-block-end-width: 3px;
+}
+.lx-deskstrip .lx-tabs__tab:hover {
+  color: var(--lxc-ink);
+  background: rgb(255 255 255 / 0.06);
+}
+.lx-deskstrip .lx-tabs__tab.is-active {
+  color: var(--lxc-ink);
+  border-block-end-color: var(--lxc-lit);
+}
+.lx-deskstrip .lx-tabs__tab:focus-visible,
+.lx-deskstrip .lx-app__signin:focus-visible {
+  outline: 2px solid var(--lxc-lit);
+  outline-offset: -3px;
+}
+.lx-deskstrip .lx-app__signin {
+  margin-block: 0.4rem;
+}
+.lx-desk {
+  min-inline-size: 0;
+}
+
+/* A page that brings its own ground wears this class beside its scope. The scope re-binds the --lx-* names the shared
+   controls read (--lx-ink, --lx-paper-raised, --lx-sanguine …); this class takes the engraver's finish off them: no
+   inset double rule, no capitals, no gilt, square corners. */
+.lx-neutral .lx-btn {
+  min-block-size: 2.5rem;
+  padding-inline: 1rem;
+  border-color: var(--lx-ink);
+  box-shadow: none;
+  font-family: var(--lx-ui, var(--lx-sans));
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.lx-neutral .lx-btn:hover {
+  box-shadow: none;
+}
+.lx-neutral .lx-btn[data-variant='primary'] {
+  background: var(--lx-sanguine);
+  border-color: var(--lx-sanguine);
+  color: var(--lx-on-accent, var(--lx-paper-raised));
+  box-shadow: none;
+}
+.lx-neutral .lx-btn[data-variant='primary']:hover {
+  background: var(--lx-sanguine-deep);
+  box-shadow: none;
+}
+.lx-neutral .lx-btn[data-variant='ghost'] {
+  border-color: transparent;
+  background: transparent;
+  padding-inline: 0.5rem;
+  font-weight: 500;
+}
+.lx-neutral .lx-btn[data-size='xs'] {
+  min-block-size: 2rem;
+  font-size: 0.8125rem;
+}
+.lx-neutral .lx-btn[aria-pressed='true'] {
+  background: var(--lx-ink);
+  border-color: var(--lx-ink);
+  color: var(--lx-paper-raised);
+}
+.lx-neutral .lx-field {
+  border-radius: 0;
+}
+.lx-neutral .lx-dialog__plate {
+  border-radius: 0;
+  box-shadow: 0 24px 48px -16px rgb(0 0 0 / 0.5);
+}
+.lx-neutral .lx-dialog__title,
+.lx-neutral .lx-empty__title,
+.lx-neutral .lx-section__title {
+  font-family: var(--lx-ui, var(--lx-sans));
+  letter-spacing: 0;
+}
+.lx-neutral .lx-empty__arch {
+  stroke: var(--lx-sepia);
+}
+.lx-neutral .lx-badge {
+  border-radius: 0;
+}

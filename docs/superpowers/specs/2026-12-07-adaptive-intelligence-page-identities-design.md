@@ -769,3 +769,66 @@ browser. Several detail requests returned HTTP 503. Nothing was copied, no scree
 figures, not production. The emulator's first run is the cost to watch; the second seed already waits for idle time.
 Port assumption: dt 1 ms and one byte per synapse. The C. elegans ring draws 302 nodes and no wiring on purpose.
 
+
+## 7. Chunks 3 and 4: method, neuromorphic, ethics, open problems, careers, contact, clean-up
+
+### 7.1 What shipped, and where it differs from sections 4.7 and 4.10 to 4.14
+
+- Method: a split screen. The huge lowercase "agree?" on the left, a sticky bench on the right. The bench offers three
+  candidates (a copy, a half step, seed 2001) and a 0 to 5 ms jitter slider, and judges each three ways: bit for bit,
+  spike for spike within 1 ms, and by statistics (rate and CV). Every verdict is an `=` or `≠` glyph plus the word.
+  Tolerances are in `lib/adaptive-intelligence/agreement.ts`. Decision changed during the build: the rate tolerance is 30
+  percent, not 10, because the honest seed-to-seed spread of the Brunel network is 20 to 28 percent; a 10 percent
+  tolerance would have failed a different seed of the same model. Measured: reference 3,325 spikes, 11.59 Hz, CV 0.493;
+  half step 8.32 Hz, CV 0.41, 3.8 percent of spikes coincident.
+- Neuromorphic: a pinned horizontal strip driven by one scroll handler (no GSAP; the strip is plain vertical below
+  900 px, under reduced motion and under still motion). TrueNorth 64 x 64 grid, Loihi 16 x 8, SpiNNaker 1000 x 1000
+  seeded canvas. Per-core and per-neuron counts are computed (244 and 256; 1,016 and about 1,000).
+- Ethics: five claim and rule pairs, each claim struck by a scroll-linked animation (CSS view timeline, final state shown
+  where unsupported or under reduced motion). The claims were reworded to avoid the banned words (`ethics.claim.1-5`).
+- Open problems: the Atkins cyanotype plate (public domain, treated by `pnpm shelf:build`, webp only), six outlined
+  numerals as toggle buttons (selected state is yellow stroke plus the word "selected"), a "What would count as solved"
+  block per problem, and a bibliography that reorders by FLIP to the works that bear on the chosen problem (`problems`
+  field in `references.ts`). Skipped under reduced motion.
+- Careers: the department as one neuron. `growArbor` (seeded, `lib/adaptive-intelligence/arbor.ts`) reaches six terminals
+  (four roles, two notes). Choosing a terminal opens its text; without script the first role is open and each terminal
+  links to its own text. A myelinated axon runs to the footer address. This replaces the idea of a tree of cards.
+- Contact: a call slip on manila in Xanh Mono. An envelope with a glassine window shows the first lines of the message
+  the slip writes (not a carbon strip); a stamp lands in 160 ms after the mail app is opened (instant under reduced
+  motion). Nothing is sent from the page. The three direct addresses are unchanged.
+- Clean-up: `ornament/`, `PlateHead`, `PageHero`, `ClosingBand`, `Frame`, `Cta`, `usePageMotion`, the GSAP wrapper and
+  every `.k-*` rule are deleted. `rmhtech.css` keeps the root, resets, the `.k-eq` equation block Compute still uses, and a
+  `:target` scroll margin. `shared.tsx` keeps the two addresses. `RefList` now emits unstyled markup that each page styles.
+
+### 7.2 Faces added (one page each)
+
+Hanken Grotesk (method), Krona One (neuromorphic), Faustina (ethics), Chonburi (open problems), Red Hat Display
+(careers), Xanh Mono (contact). Latin subsets, `font-display: optional`, loaded only by each route's `head()` link and
+preload, OFL text beside the files, rows in the site's CREDITS.
+
+### 7.3 References taken (SR1)
+
+The Awwwards searches for horizontal chip layouts and branching-tree careers pages returned no matches in the cached
+index; `analyze_accessibility` needs Playwright, which is not installed, so contrast, focus order and widths were checked
+by hand in a real browser. Nothing was copied, no screenshot kept.
+
+- Method: Swiss poster practice (Muller-Brockmann's grid, one huge word against a column of small text); the form of a
+  referee's report, numbered paragraphs hung in the margin; Awwwards "Horizonte Village" for the confidence of a
+  split screen with one sticky half (idea only).
+- Neuromorphic: the die photographs and floorplans in the TrueNorth and Loihi papers; Ken Shirriff's chip-reading posts
+  (a core read as a grid of repeated cells); Awwwards "C-Screens" for a pinned horizontal sequence (timing and the fixed
+  progress bar only).
+- Ethics: parliamentary amendments with struck text; Jenny Holzer's truisms (a sentence set large and flat, with no
+  decoration around it).
+- Open problems: Anna Atkins, "Photographs of British Algae: Cyanotype Impressions" (1843), the first book of
+  photographic images; problem sets and exam papers (numbered, with what counts as an answer); Awwwards "Blob Mixer"
+  for treating a single object as the whole page (idea only).
+- Careers: Cajal's drawings of pyramidal arbors (the branching rule: two children per split, S-curves, twigs); lumped
+  axon diagrams with myelin segments in textbooks.
+- Contact: library call slips and the glassine-window envelope; a rubber stamp with a hard edge.
+
+### 7.4 Cost and limits
+
+`audit_url` on the dev server (unminified, shared machine): neuromorphic 21 fps, 65 dropped frames, 3 long tasks;
+careers 1 long task (the fps counter reads 0 because nothing animates after the one-time growth). The anti-pattern scan
+points at the shared stylesheet (`css:3`), not the chunk's own rules. Development figures, not production.

@@ -89,6 +89,10 @@ Per template:
   took the question numbering "1 (a)", marks in brackets at the line end, the ruled answer space, and "Turn over" at the foot. Left their wording and layouts.
 - Jobs (print, tables): the financial-press stock table, [Financial Times markets data pages](https://markets.ft.com/data/) as a viewer: took the dense ruled
   table with right-aligned tabular figures, a warm newsprint ground and small in-row bars. Left their colour exactly (ours is a different pink and a teal) and all code.
+- Jobs, added in chunk 2 ([The Fold](https://thefold.news), Awwwards): took the broadsheet masthead (a heavy rule over a ruled dateline row, then a
+  very large serif headline set tight) for the ledger's head. Left their 3D paper, colours, copy and code.
+- Pipeline, added in chunk 2 ([Never Just a Building](https://neverjustabuilding.org), Awwwards): took the small mono data caption under a quiet dark
+  ground and the single lit accent. Left the map, the film and all copy.
 - Job detail (technical): component datasheets as published by chip makers (for example [Texas Instruments datasheets](https://www.ti.com/)): took the
   pin-configuration diagram with numbered pins, the "absolute maximum ratings" table, and the features list. Left their figures and part names.
 - Pipeline (instrument): flight progress strips and bays (SKYbrary link above). Took the strip anatomy and shelf-by-shelf bay. Left real data blocks.
@@ -672,3 +676,30 @@ Decisions folded in from the programme (`program.md`) and from building the four
   `public/images/rmhladder/CREDITS.md`.
 - Research note: the Awwwards MCP timed out when this chunk was built (CONNECT_TIMEOUT), so no new Awwwards entries
   were added to section 2; the references there stand, and section 2 should be revisited when the server is back.
+
+## 9. Chunk 2 build record (2026-12-07)
+
+Jobs, job detail, pipeline, offers and referrals.
+
+- Built differently from the plan: the job page is a passport data page rather than a datasheet (the plan's datasheet
+  was kept as the vocabulary for the entry stamps: seven checks, each "seen" or "not seen", from the clauses
+  `computeVerification` writes). The foot carries a two-line machine-readable zone with real ICAO 9303 check digits
+  (`lib/rmhladder/job-document.ts`, tested against the specimen values). The company picks one of eight accents, the
+  programme type the class letter, the job id the guilloche rosette.
+- `/rmhladder/jobs` is now a layout over `jobs/index.tsx` (the ledger) and `jobs/$jobId.tsx`, so each loads only its own
+  sheet and face and the list query does not run on a job's page. URLs, meta and canonical are unchanged.
+- The four pages that bring their own ground (`ownsItsGround` in `site/nav.ts`) get only the dark desk strip of tabs from
+  the app frame; each renders its own title. The neutral kit (`.lx-neutral`) takes the engraver's finish off the shared
+  controls, and each page scope re-binds both the `--lx-*` and the `--site-*` names.
+- Faces: Frank Ruhl Libre (jobs), Source Sans 3 and Cousine (job), Sometype Mono (pipeline), Schibsted Grotesk (offers),
+  Vollkorn (referrals), all Latin-only, self-hosted, `font-display: optional`, loaded by their route.
+- Offers: the comparison table became sheets on a subgrid, so a field's row lines up across every offer; it keeps one
+  list item per offer and a definition list per row. Referrals: the board's rows became pigeonholes; "N spots left" is
+  always words.
+- Textures: `rack-metal.webp`, `plaster-wall.webp`, `security-paper.webp` (ambientCG, CC0), recorded in
+  `public/images/rmhladder/CREDITS.md`.
+- audit_url on the ledger and a job page: 0 dropped frames, 1 long task (the dev server's own), no layout thrash; the one
+  infinite-animation finding is the global shell sheet, not a Ladder sheet. `analyze_accessibility` needed Playwright in
+  the MCP server and was not available, so contrast, focus rings and overflow were measured with the repo's own
+  Playwright: no horizontal overflow, no console errors, a visible 2px ring on the first twelve tab stops of every page,
+  solid CTAs 7.3:1 to 10:1.
