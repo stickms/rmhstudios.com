@@ -231,7 +231,24 @@
 }
 
 .rmhf-root .fskip {
+  position: fixed;
+  inset-inline-start: 12px;
+  inset-block-start: -80px;
   z-index: 300;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  padding-inline: 16px;
+  background: var(--p-ink);
+  color: var(--p-bg);
+  font-family: 'DM Mono', ui-monospace, monospace;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  transition: inset-block-start 90ms linear;
+}
+.rmhf-root .fskip:focus {
+  inset-block-start: calc(8px + env(safe-area-inset-top, 0px));
 }
 
 /* ── the stitch ── */
