@@ -9,8 +9,8 @@
    (.xs-stage) flies from hub to hub as the page scrolls (components/explore/web/stage.ts): the stage marks the sections
    [data-zoom] to show the layer and [data-drawn] once it has drawn, and only then do the stills hide and the windows
    turn clear. The layer sticks under the bar, never at the window's edge, and iOS never shows it
-   (lib/__tests__/ios-edge-contract.test.ts). From 1024px the hero's index is repeated as the sections' rail, sticky at
-   the start of the column; the current section's row is filled and joined to the section by a hairline. */
+   (lib/__tests__/ios-edge-contract.test.ts). From 1024px the hero's index is repeated as the sections' rail, under
+   "Explore" in the site's sidebar; the current section's row is in the ink with its dot filled. */
 
 .xs {
   display: grid;
@@ -202,68 +202,75 @@
 }
 
 @media (min-width: 1024px) {
-  .xs {
-    grid-template-columns: 148px minmax(0, 1fr);
-    column-gap: 24px;
-  }
-
-  /* The rail: the hero's index again, a mono list with a hollow dot at each row's end, held under the bar beside the
-     sections. It sits in Explore's column, beside the site's own index, which stays where it is. */
-  .xs-rail {
+  /* The rail: the hero's index again, under "Explore" in the site's sidebar (Sidebar.tsx's local slot), so the
+     sidebar is the one index beside the page (owner, 2026-12-06). It speaks the sidebar's own language, mono words with
+     a dot at the column's end, filled where you are, and the hero's: each word after its two-digit number. A hairline
+     at its start hangs it from "Explore". */
+  .site-sidebar__local .xs-rail {
     display: block;
-    position: sticky;
-    inset-block-start: calc(var(--ed-bar, 50px) + 24px);
-    align-self: start;
+    margin-block: 2px 6px;
+    margin-inline-start: 3px;
+    padding-inline-start: 9px;
+    border-inline-start: 1px solid var(--ed-hair, var(--site-border));
+    /* On the ground: the sky clears behind the sidebar's own words but not behind these (FA7). */
+    background: var(--ed-ground, var(--site-bg));
   }
-  .xs-rail .xi-index {
+  .site-sidebar__local .xs-rail .xi-index {
     display: block;
     padding: 0;
     border: 0;
     background: none;
+    font-size: 12px;
   }
-  .xs-rail li {
+  .site-sidebar__local .xs-rail .xi-index__row {
     position: relative;
-  }
-  /* Faint while the hero is in view and no section is current yet, so the index does not read twice. */
-  .xs-rail:not(:has([data-current])) .xi-index {
-    opacity: 0.35;
-  }
-  .xs-rail .xi-index__row {
-    position: relative;
-    padding-inline-end: 14px;
+    justify-content: flex-start;
+    gap: 8px;
+    min-block-size: 0;
+    padding-block: 3px;
+    padding-inline-end: 22px;
+    line-height: 18px;
     color: var(--ed-soft, var(--site-text-muted));
   }
-  .xs-rail .xi-index__num {
-    display: none;
+  .site-sidebar__local .xs-rail .xi-index__num {
+    order: -1;
+    margin: 0;
   }
-  .xs-rail .xi-index__row::after {
+  /* The dot sits in the sidebar's own column of dots (editions.css, `.site-sidebar__link::after`). */
+  .site-sidebar__local .xs-rail .xi-index__row::after {
     content: '';
     position: absolute;
-    inset-inline-end: 0;
-    inset-block-start: calc(50% - 3px);
-    inline-size: 6px;
-    block-size: 6px;
-    box-sizing: border-box;
+    inset-inline-end: 12px;
+    inset-block-start: 50%;
+    inline-size: 4px;
+    block-size: 4px;
+    margin-block-start: -2px;
     border: 1px solid currentColor;
     border-radius: 50%;
     corner-shape: round;
   }
-  /* The current section: its row in the ink, its dot filled, and a hairline from the dot across to the section. */
-  .xs-rail li[data-current] .xi-index__row {
+  /* The current section (`trackSections` writes its hub on the sections' root): its word in the ink and its dot filled,
+     as the sidebar marks the page you are on. Read from the root, so a row the portal mounts later is marked too. */
+  .site-shell:has(.xs[data-current='games']) .xs-rail li[data-hub='games'] .xi-index__row,
+  .site-shell:has(.xs[data-current='apps']) .xs-rail li[data-hub='apps'] .xi-index__row,
+  .site-shell:has(.xs[data-current='people']) .xs-rail li[data-hub='people'] .xi-index__row,
+  .site-shell:has(.xs[data-current='communities']) .xs-rail li[data-hub='communities'] .xi-index__row,
+  .site-shell:has(.xs[data-current='tags']) .xs-rail li[data-hub='tags'] .xi-index__row,
+  .site-shell:has(.xs[data-current='library']) .xs-rail li[data-hub='library'] .xi-index__row,
+  .site-shell:has(.xs[data-current='writing']) .xs-rail li[data-hub='writing'] .xi-index__row,
+  .site-shell:has(.xs[data-current='posts']) .xs-rail li[data-hub='posts'] .xi-index__row,
+  .site-sidebar__local .xs-rail .xi-index__row:hover {
     color: var(--ed-ink, var(--site-text));
   }
-  .xs-rail li[data-current] .xi-index__row::after {
+  .site-shell:has(.xs[data-current='games']) .xs-rail li[data-hub='games'] .xi-index__row::after,
+  .site-shell:has(.xs[data-current='apps']) .xs-rail li[data-hub='apps'] .xi-index__row::after,
+  .site-shell:has(.xs[data-current='people']) .xs-rail li[data-hub='people'] .xi-index__row::after,
+  .site-shell:has(.xs[data-current='communities']) .xs-rail li[data-hub='communities'] .xi-index__row::after,
+  .site-shell:has(.xs[data-current='tags']) .xs-rail li[data-hub='tags'] .xi-index__row::after,
+  .site-shell:has(.xs[data-current='library']) .xs-rail li[data-hub='library'] .xi-index__row::after,
+  .site-shell:has(.xs[data-current='writing']) .xs-rail li[data-hub='writing'] .xi-index__row::after,
+  .site-shell:has(.xs[data-current='posts']) .xs-rail li[data-hub='posts'] .xi-index__row::after {
     background: currentColor;
-  }
-  .xs-rail li[data-current]::after {
-    content: '';
-    position: absolute;
-    inset-inline-start: 100%;
-    inset-block-start: 50%;
-    inline-size: 24px;
-    block-size: 1px;
-    background: var(--ed-ink, var(--site-text));
-    pointer-events: none;
   }
 
   /* The layer behind the sections: as tall as the window under the bar and stuck there, taking no room of its own (its

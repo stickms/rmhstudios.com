@@ -41,7 +41,7 @@ export function ContentWarningCover({
 
   if (applied.showLabel) {
     return (
-      <div className={className}>
+      <div className={className} data-slot="cw-wrap">
         <p className="t-meta mt-1 break-words border-b border-site-border pb-1">
           {t('label', { reason: applied.reason, defaultValue: 'Content warning: {{reason}}' })}
         </p>
@@ -51,7 +51,7 @@ export function ContentWarningCover({
   }
 
   return (
-    <div className={className}>
+    <div className={className} data-slot="cw-wrap">
       <div className="mt-1 flex items-center justify-between gap-3 border-b border-site-border pb-2">
         <CoveredLine id={reasonId} reason={applied.reason} className="t-body min-w-0 break-words text-site-text" />
         <Button
@@ -68,7 +68,7 @@ export function ContentWarningCover({
           {revealed ? t('hide-post', { defaultValue: 'Hide' }) : t('show-post', { defaultValue: 'Show post' })}
         </Button>
       </div>
-      <div id={regionId} hidden={!revealed}>
+      <div id={regionId} hidden={!revealed} data-slot="cw-region">
         {revealed ? <WarningRevealedContext.Provider value={true}>{children}</WarningRevealedContext.Provider> : null}
       </div>
     </div>
