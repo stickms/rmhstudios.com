@@ -4,6 +4,7 @@
  * Kalman decoder as the population changes. Every number is computed in the page from components/deeplink/math; the
  * server renders the defaults, so the page reads complete before any script runs.
  */
+import { MomentumField } from '@/components/venture-fx';
 import { useDeferredValue, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ItrFigure, KalmanFigure } from '../figures/figures';
@@ -300,6 +301,31 @@ export function InstrumentPage() {
           <ItrFigure n="IV.1" />
           <DecoderExplorer />
         </div>
+      </section>
+      <section className="dl-section dl-wrap" aria-labelledby="dl-inst-cabinet">
+        <SectionHead
+          id="dl-inst-cabinet"
+          label={t('inst.cabinet-label', { defaultValue: 'The cabinet of decoders' })}
+          title={t('inst.cabinet-title', { defaultValue: 'Pick one up' })}
+        />
+        <p className="dl-lede dl-rise">
+          {t('inst.cabinet-lede', {
+            defaultValue: 'Six model families the co-scientist compares, as brass curiosities. Throw them, stack them; the order they land in means nothing, which is the point: rankings come from held-out data, not from a shelf.',
+          })}
+        </p>
+        <MomentumField
+          label={t('inst.cabinet-label-a11y', { defaultValue: 'Decoder families as throwable objects' })}
+          className="dl-momentum"
+          gravity={0.4}
+          bodies={[
+            { shape: 'icosahedron', color: '#d9b65c', metalness: 1, roughness: 0.3, label: t('inst.m1', { defaultValue: 'Linear (ridge)' }) },
+            { shape: 'torus', color: '#d9b65c', metalness: 1, roughness: 0.25, label: t('inst.m2', { defaultValue: 'Kalman filter' }) },
+            { shape: 'octahedron', color: '#b3263a', metalness: 0.4, roughness: 0.2, label: t('inst.m3', { defaultValue: 'ReFIT-style' }) },
+            { shape: 'dodecahedron', color: '#2c4fb8', metalness: 0.5, roughness: 0.2, label: t('inst.m4', { defaultValue: 'Recurrent network' }) },
+            { shape: 'torusKnot', color: '#f1e6c8', metalness: 0.6, roughness: 0.3, label: t('inst.m5', { defaultValue: 'Latent dynamics' }) },
+            { shape: 'sphere', color: '#8f6d27', metalness: 1, roughness: 0.35, label: t('inst.m6', { defaultValue: 'Chance baseline' }) },
+          ]}
+        />
       </section>
       <NextPlates
         links={[

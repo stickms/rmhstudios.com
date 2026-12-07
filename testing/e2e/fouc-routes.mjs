@@ -57,6 +57,16 @@ export const DYNAMIC_ROUTE_FIXTURES = {
     fidelity: 'full',
     why: 'A catalogue paper (lib/rmh-research/data/physical.ts): the real page, no database.',
   },
+  '/rmh-research/$section': {
+    path: '/rmh-research/academy',
+    fidelity: 'full',
+    why: 'An academy section page (lib/rmh-research/params.ts SECTION_IDS): built from the checked-in catalogue, no database.',
+  },
+  '/rmh-research/cabinet/$fieldId': {
+    path: '/rmh-research/cabinet/physics',
+    fidelity: 'full',
+    why: 'A cabinet plate: one engraving per catalogue field, no database.',
+  },
   '/marathon/$shareId': {
     path: '/marathon/fouc-audit',
     fidelity: 'shell',
@@ -292,6 +302,16 @@ export const DYNAMIC_ROUTE_FIXTURES = {
     path: '/deeplink/atlas/motor',
     fidelity: 'full',
     why: 'The eight atlas plates are checked-in data (components/deeplink/data/regions.ts).',
+  },
+  '/rmh-fashion/collections/$id': {
+    path: '/rmh-fashion/collections/galerie-des-glaces',
+    fidelity: 'full',
+    why: 'The four collections are checked-in data (lib/fashion/collection-ids.ts), so the real page renders with no database.',
+  },
+  '/rebar-rutabaga/menu/$course': {
+    path: '/rebar-rutabaga/menu/rutabaga-400',
+    fidelity: 'full',
+    why: 'The nine courses are checked-in data (lib/rebar-rutabaga/menu.ts), so the real page renders with no database.',
   },
   '/rmh-cars/models/$model': {
     path: '/rmh-cars/models/comfort',

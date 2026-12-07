@@ -2,6 +2,7 @@
  * The capabilities: an index of six plates, and one page per capability written as a research programme (what it does,
  * what it reads, the method, the evaluation, the limits), each with the equation and computed figure it works with.
  */
+import { Cylinder } from '@/components/venture-fx';
 import { useTranslation } from 'react-i18next';
 import { CAPABILITY_IDS } from '@/lib/deeplink/site';
 import type { CapabilityId } from '@/lib/deeplink/site';
@@ -199,9 +200,14 @@ export function CapabilitiesIndex() {
           label={t('caps.list-label', { defaultValue: 'The cabinet' })}
           title={t('caps.list-title', { defaultValue: 'Open a drawer' })}
         />
-        <ol className="dl-cap-grid">
-          {caps.map((c, i) => (
-            <PlateFrame key={c.id} as="li" className="dl-cap-card dl-rise">
+        <Cylinder
+          items={caps}
+          getKey={(c) => c.id}
+          label={t('caps.cylinder', { defaultValue: 'The six capabilities on a turning drum. Drag, scroll sideways or use the arrow keys.' })}
+          className="dl-cyl"
+          listClassName="dl-cap-grid"
+          renderItem={(c, i) => (
+            <PlateFrame as="div" className="dl-cap-card">
               <Rosette className="dl-cap-rosette" petalsCount={8 + i * 2} />
               <p className="dl-sc dl-cap-num">{roman(i + 1)}</p>
               <h3 className="dl-cap-name">
@@ -212,8 +218,8 @@ export function CapabilitiesIndex() {
               <p className="dl-cap-motto">{c.motto}</p>
               <p className="dl-cap-summary">{c.summary}</p>
             </PlateFrame>
-          ))}
-        </ol>
+          )}
+        />
       </section>
       <NextPlates
         links={[
