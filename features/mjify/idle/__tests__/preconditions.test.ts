@@ -1,10 +1,12 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { idlePreconditionsOk, typingInProgress } from '../preconditions';
+import { idleAllowedByPref, idlePreconditionsOk, typingInProgress } from '../preconditions';
 
 // The preconditions read these environment probes; none of them is under test here.
 vi.mock('@/lib/appearance/prefs', () => ({ motionStill: () => false }));
 vi.mock('@/lib/low-end', () => ({ isLowEndCapability: () => false }));
+let storedPref: string | null = null;
+vi.mock('@/lib/core/persist', () => ({ readString: () => storedPref }));
 vi.mock('@/lib/network-quality', () => ({ prefersLessData: () => false }));
 
 class FakeElement {
@@ -118,5 +120,34 @@ describe('idlePreconditionsOk', () => {
   it('fails in a hidden document without focus', () => {
     setupPage('hidden', false);
     expect(idlePreconditionsOk()).toBe(false);
+  });
+});
+
+describe('idleAllowedByPref', () => {
+  afterEach(() => {
+    storedPref = null;
+  });
+
+  it('is off when the visitor switched it off, even in a driven browser opt-in', () => {
+    storedPref = 'off';
+    vi.stubGlobal('navigator', { webdriver: false });
+    expect(idleAllowedByPref()).toBe(false);
+  });
+
+  it('is on when the visitor switched it on, even in an automated browser', () => {
+    storedPref = 'on';
+    vi.stubGlobal('navigator', { webdriver: true });
+    expect(idleAllowedByPref()).toBe(true);
+  });
+
+  it('is off in an automated browser with no choice', () => {
+    vi.stubGlobal('navigator', { webdriver: true });
+    expect(idleAllowedByPref()).toBe(false);
+  });
+
+  it('is on with no choice in an ordinary browser, whatever the path', () => {
+    vi.stubGlobal('navigator', { webdriver: false });
+    vi.stubGlobal('location', { pathname: '/mjify' });
+    expect(idleAllowedByPref()).toBe(true);
   });
 });

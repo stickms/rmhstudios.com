@@ -13,6 +13,8 @@ export interface PlanLayer {
   order: number;
   /** Result of `isCover` for this layer. */
   covers: boolean;
+  /** The page paints its own content over this layer (the hit test says so). */
+  under: boolean;
 }
 
 /**
@@ -33,14 +35,17 @@ export function alphaOf(color: string): number {
 
 const unit = (n: number) => (Number.isFinite(n) ? clamp01(n) : 1);
 
-/** Fixed layers below zero paint before the base; every other layer, fixed and sticky, after it. */
-export function paintOrder<L extends Pick<PlanLayer, 'fixed' | 'z' | 'order'>>(
+/**
+ * Fixed layers below zero and the layers the page paints over paint before the base; every other layer, fixed and
+ * sticky, after it. Each side is ordered by z-index, then document order.
+ */
+export function paintOrder<L extends Pick<PlanLayer, 'fixed' | 'z' | 'order' | 'under'>>(
   layers: readonly L[],
 ): { below: L[]; above: L[] } {
   const byZ = (a: L, b: L) => a.z - b.z || a.order - b.order;
   return {
-    below: layers.filter((l) => l.fixed && l.z < 0).sort(byZ),
-    above: layers.filter((l) => !(l.fixed && l.z < 0)).sort(byZ),
+    below: layers.filter((l) => (l.fixed && l.z < 0) || l.under).sort(byZ),
+    above: layers.filter((l) => !((l.fixed && l.z < 0) || l.under)).sort(byZ),
   };
 }
 
@@ -110,6 +115,50 @@ export function coverHidesLayer<T>(
   const layer = hits.findIndex(inLayer);
   const cover = hits.findIndex(inCover);
   return layer >= 0 && cover >= 0 && cover < layer;
+}
+
+/** Centers of an n x n grid over the part of `rect` inside the square, row by row; empty when they do not overlap. */
+export function hitGrid(
+  rect: Box,
+  square: { left: number; top: number; size: number },
+  n = 3,
+): { x: number; y: number }[] {
+  const left = Math.max(rect.left, square.left);
+  const top = Math.max(rect.top, square.top);
+  const right = Math.min(rect.right, square.left + square.size);
+  const bottom = Math.min(rect.bottom, square.top + square.size);
+  if (right <= left || bottom <= top) return [];
+  const points: { x: number; y: number }[] = [];
+  for (let row = 0; row < n; row++) {
+    for (let col = 0; col < n; col++) {
+      points.push({ x: left + ((col + 0.5) * (right - left)) / n, y: top + ((row + 0.5) * (bottom - top)) / n });
+    }
+  }
+  return points;
+}
+
+/**
+ * `z-index` only orders layers of one stacking context, so the browser settles whether the page paints its own content
+ * over a layer. Each sample is one hit test, topmost first. A sample votes only when it lists an element of the layer:
+ * "under" when an element of the base comes before the layer's first element, otherwise "over". The layer is under the
+ * base when the under votes outnumber the over votes. A layer the hit test never lists (it takes no pointer events), a
+ * tie and no votes keep the layer in its place.
+ */
+export function baseOverLayer<T>(
+  samples: readonly (readonly T[])[],
+  inLayer: (el: T) => boolean,
+  inBase: (el: T) => boolean,
+): boolean {
+  let under = 0;
+  let over = 0;
+  for (const hits of samples) {
+    const layer = hits.findIndex(inLayer);
+    if (layer < 0) continue;
+    const base = hits.findIndex(inBase);
+    if (base >= 0 && base < layer) under++;
+    else over++;
+  }
+  return under > over;
 }
 
 /** One child node of a block container, as the margin pin sees it. */
@@ -222,6 +271,271 @@ export function fontFamilyNames(value: string): string[] {
     .split(',')
     .map((name) => name.trim().replace(/"|'/g, '').toLowerCase())
     .filter(Boolean);
+}
+
+/** One `@font-face` rule of a stylesheet text, with what tells it from the others. */
+export interface FontFaceRule {
+  text: string;
+  family: string;
+  /** `font-style`, `normal` when the rule has none. */
+  style: string;
+  /** `font-weight` as written (a number, a range or a keyword), `400` when the rule has none. */
+  weight: string;
+  /** `unicode-range` as written, empty when the rule has none. */
+  range: string;
+}
+
+const FONT_FACE = /@font-face\s*\{[^}]*\}/g;
+
+const descriptor = (rule: string, name: string) => new RegExp(`${name}\\s*:\\s*([^;}]+)`).exec(rule)?.[1]?.trim() ?? '';
+
+/** The `@font-face` rules in a stylesheet text, in order. */
+export function fontFaceRules(css: string): FontFaceRule[] {
+  return (css.match(FONT_FACE) ?? []).map((text) => ({
+    text,
+    family: descriptor(text, 'font-family').replace(/"|'/g, ''),
+    style: descriptor(text, 'font-style') || 'normal',
+    weight: descriptor(text, 'font-weight') || '400',
+    range: descriptor(text, 'unicode-range'),
+  }));
+}
+
+/** The code point intervals of a `unicode-range` value, in order and merged. Empty for none or for every code point. */
+export function unicodeRanges(value: string): [number, number][] {
+  const found: [number, number][] = [];
+  for (const part of value.split(',')) {
+    const m = /^u\+([0-9a-f?]{1,6})(?:-([0-9a-f]{1,6}))?$/i.exec(part.trim());
+    if (!m) continue;
+    const start = Number.parseInt(m[1]!.replace(/\?/g, '0'), 16);
+    const end = Math.min(Number.parseInt(m[2] ?? m[1]!.replace(/\?/g, 'f'), 16), 0x10ffff);
+    if (start <= end) found.push([start, end]);
+  }
+  found.sort((a, b) => a[0] - b[0]);
+  const merged: [number, number][] = [];
+  for (const [start, end] of found) {
+    const last = merged[merged.length - 1];
+    if (last && start <= last[1] + 1) last[1] = Math.max(last[1], end);
+    else merged.push([start, end]);
+  }
+  return merged.length === 1 && merged[0]![0] === 0 && merged[0]![1] >= 0x10ffff ? [] : merged;
+}
+
+const FONT_WEIGHT_NAMES: Record<string, string> = { normal: '400', bold: '700' };
+
+/**
+ * One name for a face however it is written: a stylesheet rule (`"Inter"`, `U+0000-00FF`) and the browser's own
+ * record of the same face (`Inter`, `U+0-FF`) give the same text.
+ */
+export function faceIdentity(face: { family: string; style: string; weight: string; range: string }): string {
+  const family = face.family.trim().replace(/"|'/g, '').toLowerCase();
+  const weight = face.weight
+    .trim()
+    .split(/\s+/)
+    .map((part) => FONT_WEIGHT_NAMES[part] ?? part)
+    .join(' ');
+  const range = unicodeRanges(face.range)
+    .map(([start, end]) => `${start.toString(16)}-${end.toString(16)}`)
+    .join(',');
+  return `${family}|${face.style.trim() || 'normal'}|${weight || '400'}|${range}`;
+}
+
+/** Code points that draw nothing by themselves: controls, spaces, combining marks, joiners, selectors, surrogates. */
+function drawsNothing(cp: number): boolean {
+  return (
+    cp < 0x21 ||
+    (cp >= 0x7f && cp <= 0xa0) ||
+    cp === 0xad ||
+    (cp >= 0x300 && cp <= 0x36f) ||
+    (cp >= 0x2000 && cp <= 0x200f) ||
+    (cp >= 0x2028 && cp <= 0x202f) ||
+    (cp >= 0x2060 && cp <= 0x206f) ||
+    (cp >= 0xd800 && cp <= 0xdfff) ||
+    (cp >= 0xfe00 && cp <= 0xfe0f) ||
+    cp === 0xfeff
+  );
+}
+
+const PROBE_RANGES = 8;
+const PROBE_PAGE_CHARACTERS = 32;
+
+/**
+ * Text to measure a face with. `seen` is the code points the page's text has, in the order met. Where the page has
+ * characters the face covers, those alone: they say whether this face is the one drawn. Where it has none (the
+ * character is in generated content, or nothing needs the face), `base` and a few characters from the face's first
+ * ranges, which say whether the family is drawn at all. A face for Cyrillic or for icons has no glyph of a Latin
+ * sample, and measured with one alone would always look unused.
+ */
+export function probeText(range: string, base: string, seen: Iterable<number>): string {
+  const ranges = unicodeRanges(range);
+  const covers = (cp: number) => !ranges.length || ranges.some(([start, end]) => cp >= start && cp <= end);
+  const own: number[] = [];
+  for (const cp of seen) {
+    // A face with no range is asked for every character; what tells it apart is the text beyond Latin.
+    if (drawsNothing(cp) || !covers(cp) || (!ranges.length && cp < 0x100)) continue;
+    own.push(cp);
+    if (own.length >= PROBE_PAGE_CHARACTERS) break;
+  }
+  if (!ranges.length) return base + String.fromCodePoint(...own);
+  if (own.length) return String.fromCodePoint(...own);
+  const sample = new Set<number>();
+  for (const [start, end] of ranges.slice(0, PROBE_RANGES)) {
+    const span = end - start;
+    for (const cp of [start, start + Math.floor(span / 3), start + Math.floor((2 * span) / 3), end]) {
+      if (!drawsNothing(cp)) sample.add(cp);
+    }
+  }
+  return base + String.fromCodePoint(...sample);
+}
+
+/**
+ * The stylesheet text with the `@font-face` rules `failed` picks left without a font to load. Where a family has a
+ * face for a style and the browser could not use it, text in that style falls to the next family of its list;
+ * with the rule removed the browser would instead slant or embolden another face of the family.
+ */
+export function withFailedFontFaces(css: string, failed: (rule: FontFaceRule) => boolean): string {
+  let out = css;
+  for (const rule of fontFaceRules(css)) {
+    if (!failed(rule)) continue;
+    const range = rule.range;
+    const stretch = descriptor(rule.text, 'font-stretch');
+    out = out.replace(
+      rule.text,
+      `@font-face { font-family: "${rule.family}"; font-style: ${rule.style}; font-weight: ${rule.weight}; ` +
+        `${stretch ? `font-stretch: ${stretch}; ` : ''}${range ? `unicode-range: ${range}; ` : ''}` +
+        `src: local("mjify-unapplied"); }`,
+    );
+  }
+  return out;
+}
+
+/** A weight inside a `font-weight` descriptor to measure the face at: 400 where it has it, else its nearer end. */
+export function probeWeight(weight: string): string {
+  const named: Record<string, number> = { normal: 400, bold: 700 };
+  const parts = weight
+    .split(/\s+/)
+    .map((part) => named[part] ?? Number.parseFloat(part))
+    .filter(Number.isFinite);
+  if (!parts.length) return '400';
+  const low = Math.min(...parts);
+  const high = Math.max(...parts);
+  return String(Math.min(high, Math.max(low, 400)));
+}
+
+/**
+ * Whether a box projects its content (a 3D transform, or perspective for its children). The rectangle the browser
+ * reports for a box under one can lie outside the window while the box is drawn in it.
+ */
+export function projects(s: { transform: string; perspective: string }): boolean {
+  return s.transform.startsWith('matrix3d(') || (s.perspective !== '' && s.perspective !== 'none');
+}
+
+/**
+ * A computed size in px that the browser reads back as the size it laid out, or null when the value already does.
+ * Layout is on a 1/64 px grid. The browser reports a size to six digits and reads one by dropping what is under
+ * 1/64 px, so a size that was rounded down comes back a step narrower and a row that fit exactly wraps. The answer is
+ * the smallest six-digit value at or above the laid-out size.
+ */
+export function layoutPx(value: string): string | null {
+  if (!value.endsWith('px') || !value.includes('.')) return null;
+  const n = Number.parseFloat(value);
+  if (!Number.isFinite(n) || n <= 0 || n >= 10_000) return null;
+  const step = Math.round(n * 64);
+  const laidOut = step / 64;
+  if (laidOut <= n) return null;
+  const decimals = Math.min(6, 5 - Math.floor(Math.log10(Math.max(n, 1))));
+  const unit = 10 ** decimals;
+  const up = Math.ceil(laidOut * unit) / unit;
+  return up < (step + 1) / 64 ? `${up}px` : null;
+}
+
+/** The terms of a transform matrix that decide depth and perspective, named as `DOMMatrix` names them. */
+export interface DepthTerms {
+  m13: number;
+  m23: number;
+  m33: number;
+  m43: number;
+  m14: number;
+  m24: number;
+  m34: number;
+  m44: number;
+}
+
+/**
+ * Whether a transformed box reaches the plane of the viewer's eye or passes behind it. `perspective` is the
+ * distance its parent gives it, null for none. A browser draws the part in front; a picture of the page (an SVG
+ * image) draws nothing of such a box.
+ */
+export function reachesBehindViewer(
+  m: DepthTerms,
+  origin: { x: number; y: number; z: number },
+  size: { width: number; height: number },
+  perspective: number | null,
+): boolean {
+  for (const x of [0, size.width]) {
+    for (const y of [0, size.height]) {
+      const dx = x - origin.x;
+      const dy = y - origin.y;
+      const w = m.m14 * dx + m.m24 * dy - m.m34 * origin.z + m.m44;
+      // Moving back to the origin adds its depth once per unit of w.
+      const z = m.m13 * dx + m.m23 * dy - m.m33 * origin.z + m.m43 + origin.z * w;
+      if (w - (perspective ? z / perspective : 0) <= 0) return true;
+    }
+  }
+  return false;
+}
+
+const LOCAL_URL = /url\(\s*["']?#([^"')\s]+)/g;
+
+/** The ids a style or attribute text points at with `url(#id)`, in order, each once. */
+export function localReferences(text: string): string[] {
+  const ids = new Set<string>();
+  for (const match of text.matchAll(LOCAL_URL)) if (match[1]) ids.add(match[1]);
+  return [...ids];
+}
+
+/** A selector list split at the commas outside its brackets. */
+function selectorParts(list: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < list.length; i++) {
+    const c = list[i];
+    if (c === '(' || c === '[') depth++;
+    else if (c === ')' || c === ']') depth--;
+    else if (c === ',' && depth === 0) {
+      parts.push(list.slice(start, i));
+      start = i + 1;
+    }
+  }
+  parts.push(list.slice(start));
+  return parts.map((part) => part.trim()).filter(Boolean);
+}
+
+/**
+ * A nested rule's selector written out in full: `&` stands for the parent rule's selector, and a selector without
+ * one is a descendant of it. With no parent the selector is returned as it is.
+ */
+export function nestedSelector(selector: string, parent: string): string {
+  if (!parent) return selector;
+  const scope = `:is(${parent})`;
+  return selectorParts(selector)
+    .map((part) => (part.includes('&') ? part.replaceAll('&', scope) : `${scope} ${part}`))
+    .join(', ');
+}
+
+const FIRST_LETTER = /::?first-letter$/i;
+
+/**
+ * The selectors of the boxes whose first letter a rule styles: each selector of the list that ends in
+ * `::first-letter`, without it.
+ */
+export function firstLetterHosts(selector: string): string[] {
+  return selectorParts(selector)
+    .filter((part) => FIRST_LETTER.test(part))
+    .map((part) => {
+      const host = part.replace(FIRST_LETTER, '');
+      return host === '' || /[\s>+~]$/.test(host) ? `${host}*` : host;
+    });
 }
 
 /**
