@@ -94,6 +94,11 @@ export interface WorldOptions {
    * flat page under the layer there (its windowed lists laid out whole), before the browser paints it.
    */
   onFrame?: () => void;
+  /**
+   * The shell's sidebar beside the layer: it hovers over the world's floor as the page bends (world.css). Each gets
+   * `--world-hover`, 0 flat to 1 at the full bend, and none at all once the world is flat again.
+   */
+  beside?: readonly HTMLElement[];
 }
 
 // The bend and the camera. Strip length, the reference camera the far end turns to face, the exponential ramp that
@@ -753,14 +758,24 @@ interface Cube {
   wait: number;
 }
 
-export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFlat, onFlat, onFrame, seed = 1 }: WorldOptions): World {
+export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFlat, onFlat, onFrame, beside = [], seed = 1 }: WorldOptions): World {
   const t = themeOf(host);
   // The layer's size at opening sets the world's scale: the sheet is as wide as the layer, and every length in the bend
   // is in layer heights. A resize after that changes only the view (`fit`), in SW by SH.
-  const VW = Math.max(320, canvas.clientWidth || window.innerWidth);
-  const H = Math.max(320, canvas.clientHeight || window.innerHeight);
+  const VW = Math.max(320, host.clientWidth || window.innerWidth);
+  const H = Math.max(320, host.clientHeight || window.innerHeight);
   let SW = VW;
   let SH = H;
+  // The canvases run on past the layer's start edge, under the shell's sidebar, to the window's edge (world.css), so
+  // the floor has no seam there. The camera frames the layer, SW by SH, as before; only the picture drawn is wider: CW
+  // across, the layer's view starting VX in from the canvas's left. `extL` and `extR` are how far the canvas runs past
+  // the layer on each side at opening (the sidebar's side, so one of them is 0): the sheet runs on that far too.
+  const hostBox = host.getBoundingClientRect();
+  const canvasBox = canvas.getBoundingClientRect();
+  const extL = Math.max(0, Math.round(hostBox.left - canvasBox.left));
+  const extR = Math.max(0, Math.round(canvasBox.right - hostBox.right));
+  let VX = extL;
+  let CW = VW + extL + extR;
   let L = page.length;
   const T = (1 + BELOW) * H;
   const DS = T / SEGMENTS;
@@ -771,19 +786,21 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
   // `shift` is the world x under the layer's middle as the page lies before opening: the camera starts over it and
   // comes to 0 as the bend opens, so the first frame still shows the column where it was on the page. The sheet is
   // `half` wide each side, enough to fill the layer at the first frame.
-  const shift = VW / 2 - (page.left - canvas.getBoundingClientRect().left + page.width / 2);
+  const shift = VW / 2 - (page.left - hostBox.left + page.width / 2);
   const half = VW / 2 + Math.abs(shift);
+  /** How far the straight sheet runs from the column's middle on a side (-1 left, 1 right), on under the sidebar. */
+  const halfOn = (side: number) => half + (side < 0 ? extL : extR);
   /** Page x (from the column's start edge) to world x. */
   const X = (x: number) => x - page.width / 2;
 
   const dpr = Math.min(window.devicePixelRatio || 1, matchMedia('(pointer: coarse)').matches ? 1.5 : 1.75);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: dpr < 1.5, powerPreference: 'high-performance' });
   renderer.setPixelRatio(dpr);
-  renderer.setSize(VW, H, false);
+  renderer.setSize(CW, H, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const aniso = Math.min(16, renderer.capabilities.getMaxAnisotropy());
   const g2 = ink.getContext('2d')!;
-  ink.width = Math.round(VW * dpr);
+  ink.width = Math.round(CW * dpr);
   ink.height = Math.round(H * dpr);
 
   const scene = new THREE.Scene();
@@ -792,8 +809,22 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
   const fog = new THREE.Fog(t.floor, 11.3 * H, 12.9 * H);
   scene.fog = fog;
   const camera = new THREE.PerspectiveCamera(FOV_FLAT, VW / H, 4, 2e5);
+  // The camera frames the layer; drawn, its picture is widened onto the whole canvas: the layer's view lands where the
+  // layer is, and what lies beyond its start edge fills the canvas under the sidebar. Only for drawing: picking, the 2D
+  // layer and the camera's own aims stay in the layer's view.
+  const wide = new THREE.Matrix4();
+  const framed = new THREE.Matrix4();
+  const draw = () => {
+    if (CW === SW) return renderer.render(scene, camera);
+    framed.copy(camera.projectionMatrix);
+    // In clip space: x' = a x + b w, so the layer's -1..1 lands on its own place in the canvas's -1..1.
+    wide.set(SW / CW, 0, 0, (2 * VX + SW) / CW - 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1);
+    camera.projectionMatrix.premultiply(wide);
+    renderer.render(scene, camera);
+    camera.projectionMatrix.copy(framed);
+  };
   // The idle takeover reads a frame of this canvas; without a preserved buffer it must be drawn in the same task.
-  const releaseRedraw = registerCanvasRedraw(canvas, () => renderer.render(scene, camera));
+  const releaseRedraw = registerCanvasRedraw(canvas, draw);
 
   const disposables: { dispose(): void }[] = [];
   const keep = <D extends { dispose(): void }>(d: D) => {
@@ -1089,7 +1120,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
     uFade: { value: 0 },
     uLine: { value: t.ink.clone() },
     uWander: { value: 0 },
-    uRes: { value: new THREE.Vector2(VW * dpr, H * dpr) },
+    uRes: { value: new THREE.Vector2(CW * dpr, H * dpr) },
   };
   const floor = surface(
     [-24.5 * VW, 24.5 * VW],
@@ -1203,10 +1234,10 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
       for (let i = 0; i < RIBBON_N; i++) {
         const a = a0 + i * step;
         path.at(a, q);
-        const w = wf * path.widthAt(a) + (1 - wf) * half;
+        const w = wf * path.widthAt(a);
         const row = walk.rowAt(a);
         for (let j = 0; j < RIBBON_M; j++) {
-          const u = (-1 + (2 * j) / (RIBBON_M - 1)) * w;
+          const u = lerp(-w - (1 - wf) * halfOn(-1), w + (1 - wf) * halfOn(1), j / (RIBBON_M - 1));
           const k = i * RIBBON_M + j;
           const o = viewAt(q.x + q.tr * u, q.r - q.tx * u, u, row);
           // Past the strip's ends it folds onto them, as the straight sheet stopped there.
@@ -1757,7 +1788,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
   /** A point `side` of the path at arc `a`, `off` out past the ribbon's edge: on the plane, and across the camera's view. */
   const besidePath = (a: number, side: number, off: number) => {
     path.at(a, besideAt);
-    const u = side * (wf * path.widthAt(a) + (1 - wf) * half + off);
+    const u = side * (wf * path.widthAt(a) + (1 - wf) * halfOn(side) + off);
     return viewAt(besideAt.x + besideAt.tr * u, besideAt.r - besideAt.tx * u, u, walk.rowAt(a));
   };
   const relayRigid = (r: Rigid, time: number) => {
@@ -1862,19 +1893,20 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
     let far = curRow + focusS - T;
     for (let k = 0; k < 16; k++) {
       const m = (near + far) / 2;
-      const q = project(side * half, m, 0);
+      const q = project(side * halfOn(side), m, 0);
       if (!q.front || q.y > y) near = m;
       else far = m;
     }
-    return project(side * half, (near + far) / 2, 0).x;
+    return project(side * halfOn(side), (near + far) / 2, 0).x;
   };
   type Box = [number, number, number, number];
   const overlaps = (list: Box[], [x0, y0, x1, y1]: Box, gx: number, gy: number) =>
     list.some(([a0, b0, a1, b1]) => x0 < a1 + gx && x1 > a0 - gx && y0 < b1 + gy && y1 > b0 - gy);
   const formulas = ['y = e^−x cos(ωx + φ)', 'y = sin(ωx + φ)', 'y = x e^−x cos(ωx + φ)'];
   const drawInk = () => {
-    g2.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g2.clearRect(0, 0, SW, SH);
+    // Drawn in the layer's view, VX into the canvas: what falls past its start edge lies under the sidebar.
+    g2.setTransform(dpr, 0, 0, dpr, VX * dpr, 0);
+    g2.clearRect(-VX, 0, CW, SH);
     // Rulers, headings' names and plots follow the path along the ribbon's edges, all the way. The labels on leader
     // lines belong to the straight start: they fade out as the camera tilts down off it, and once the path starts to
     // turn and the ribbon narrows.
@@ -1909,7 +1941,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
         x1 = Math.max(x1, q.x);
         y1 = Math.max(y1, q.y);
       }
-      if (front && x1 > 0 && x0 < SW && y1 > 0 && y0 < SH) tiles.push([x0, y0, x1, y1]);
+      if (front && x1 > -VX && x0 < CW - VX && y1 > 0 && y0 < SH) tiles.push([x0, y0, x1, y1]);
     }
     const free = (box: Box) => !overlaps(boxes, box, 4, 3) && !overlaps(tiles, box, 2, 2);
 
@@ -2181,7 +2213,8 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
   const raycaster = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
   const hit = (cx: number, cy: number, objs: THREE.Object3D[]) => {
-    const r = canvas.getBoundingClientRect();
+    // In the layer's view, which the camera frames (`draw` widens only the picture).
+    const r = host.getBoundingClientRect();
     ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
     raycaster.setFromCamera(ndc, camera);
     return raycaster.intersectObjects(objs, false)[0];
@@ -2322,6 +2355,20 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
     }
     host.style.setProperty('--world-ink', ink.toFixed(4));
   };
+  let lastHover = '';
+  /**
+   * How far the shell's sidebar hovers over the world (`--world-hover` on `beside`, world.css): it follows the bend, so
+   * it lifts off as the page bends and settles as it unbends; flat, the property is gone and the sidebar is as it was.
+   */
+  const showHover = (hover: number) => {
+    const v = hover > 0 ? hover.toFixed(4) : '';
+    if (v === lastHover) return;
+    lastHover = v;
+    for (const el of beside) {
+      if (v && v !== '0.0000') el.style.setProperty('--world-hover', v);
+      else el.style.removeProperty('--world-hover');
+    }
+  };
   /** Hidden and still: the loop stops, and the next `take` or `open` starts it again. */
   const stop = () => {
     if (raf) cancelAnimationFrame(raf);
@@ -2329,6 +2376,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
     live = false;
     showFade(0);
     showInk(0);
+    showHover(0);
   };
 
   /** What the bents were last laid for: at rest, with none of it changed, they are not laid again. */
@@ -2385,11 +2433,14 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
       return;
     }
     let [fade, ink] = still ? stillFadeOf(stillFade) : [fadeOf(p), inkOf(p)];
+    // The sidebar hovers as far as the page is bent; with no bend (reduced motion, Still), as far as the world is in.
+    let hover = still ? fade : e;
     if (departing) {
       // The world's text goes first, then its blank tiles, so the next page's text comes in under no other.
       departing.f = clamp(departing.f + dt / DEPART_FOR, 0, 1);
       ink *= 1 - smooth(0, 0.45, departing.f);
       fade *= 1 - smooth(0.45, 1, departing.f);
+      hover *= 1 - smooth(0.45, 1, departing.f);
       if (departing.f >= 1) {
         const { done } = departing;
         departing = null;
@@ -2400,6 +2451,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
     }
     showFade(fade);
     showInk(ink);
+    showHover(hover);
     if (e !== lastE) {
       buildBend(e);
       floor.relay(e);
@@ -2472,7 +2524,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
     for (const r of rigids) relayRigid(r, time);
     turnGlyphs(time);
     rollCubes(time, dt);
-    renderer.render(scene, camera);
+    draw();
     drawInk();
 
     if (nowMs - stateAt > 150) {
@@ -2549,19 +2601,27 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
   // A resize changes the view, not the world: the renderer, the 2D layer and the camera's aspect follow the layer's new
   // size (its start edge follows the shell's sidebar, WorldOverlay), and the 2D layer projects into it.
   const fit = () => {
-    const w = Math.max(320, canvas.clientWidth);
-    const h = Math.max(320, canvas.clientHeight);
-    if (w === SW && h === SH) return;
+    const w = Math.max(320, host.clientWidth);
+    const h = Math.max(320, host.clientHeight);
+    const box = host.getBoundingClientRect();
+    const c = canvas.getBoundingClientRect();
+    const vx = Math.max(0, Math.round(box.left - c.left));
+    const cw = Math.max(w + vx, Math.round(c.width));
+    if (w === SW && h === SH && vx === VX && cw === CW) return;
     SW = w;
     SH = h;
-    renderer.setSize(SW, SH, false);
+    VX = vx;
+    CW = cw;
+    renderer.setSize(CW, SH, false);
     renderer.getDrawingBufferSize(floorU.uRes.value);
-    ink.width = Math.round(SW * dpr);
+    ink.width = Math.round(CW * dpr);
     ink.height = Math.round(SH * dpr);
     camera.aspect = SW / SH;
   };
+  // The layer's box and the canvas's: the layer's start edge follows the sidebar, the canvas keeps the window.
   const resized = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fit);
   resized?.observe(canvas);
+  resized?.observe(host);
 
   // The theme changed while the world is open (Day to Night, a bought theme): every colour is read again and laid
   // on what is already built, faces redrawn and letters recoloured.
@@ -2662,6 +2722,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
       resized?.disconnect();
       themed.disconnect();
       releaseRedraw();
+      showHover(0);
       document.removeEventListener('visibilitychange', onVis);
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('pointermove', pmove);

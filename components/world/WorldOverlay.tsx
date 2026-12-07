@@ -12,7 +12,7 @@ import { isWorldRoute } from '@/lib/world/where';
 import { BEND_RANGE } from './bend';
 import { collectPage, flatScrollTop, rebaseRows, type Anchor } from './collect';
 import type { World } from './engine';
-import { followsOut, keyScroll, SIDEBAR_BOXES, wheelDown, worldStart } from './layer';
+import { followsOut, keyScroll, SHELL, SIDEBAR, SIDEBAR_BOXES, wheelDown, worldStart } from './layer';
 import { newOnly, requestMore, whenAllRows } from './more';
 import './world.css';
 
@@ -81,8 +81,9 @@ interface Props {
  * at that place, and it fades in over the page while the sheet is still flat. Scrolling back up through the bend brings
  * the page back flat at the camera's place and hides the world again, ready for the next scroll down.
  *
- * Shown, the layer starts beside the shell's left sidebar (`worldStart`, layer.ts), which stays usable: the page's
- * column and margin behind the world are inert, Back closes it, and focus returns to where it was. A click on a panel
+ * Shown, the layer starts beside the shell's left sidebar (`worldStart`, layer.ts), which hovers over the world's floor
+ * (its canvases run on under it to the window's edge, world.css) and stays usable: the page's column and margin behind
+ * the world are inert, Back closes it, and focus returns to where it was. A click on a panel
  * with a link, or on a link in the shell's navigation (`followsOut`), closes the world and follows it. Closing, or
  * following a link, first scrolls the page behind to the place the camera was showing (`flatScrollTop`), so the reader
  * lands there, and browser Back from the link returns there.
@@ -427,6 +428,7 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
         page,
         onLink: follow,
         onFrame: () => settling?.(),
+        beside: [...document.querySelectorAll<HTMLElement>(SIDEBAR)],
         onNearFlat: (r) => {
           row = r;
           placeFlat();
@@ -708,6 +710,6 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
         {t('world-back', { defaultValue: 'Back' })}
       </Button>
     </div>,
-    document.body,
+    document.querySelector(SHELL) ?? document.body,
   );
 }

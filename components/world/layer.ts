@@ -11,6 +11,16 @@ export const SHELL_NAV = '.site-sidebar, .globe-nav, .ed-bar';
 /** The boxes the layer starts beside: the sidebar's cell and the globe's box over it. */
 export const SIDEBAR_BOXES = '.site-sidebar, .globe-nav';
 
+/**
+ * Where the layer is mounted: in the shell, so the shell's sidebar can stand over the world's floor at a higher z-index
+ * of the same stacking context (`.site-shell` isolates one; world.css), and the canvases run on under it. Outside a
+ * shell, the body.
+ */
+export const SHELL = '.site-shell';
+
+/** The sidebar that hovers over the world's floor while it is shown (`--world-hover`, world.css). */
+export const SIDEBAR = '.site-sidebar';
+
 export interface Span {
   left: number;
   right: number;

@@ -784,7 +784,11 @@ Where it conflicts with a rule above, this section wins on the site tier:
 - **The world (owner, 2026-12-05: Explore "redone completely to match the shopify tilde-page"; "Both").** `~` turns any
   site page into its own blocks on a bent sheet that scrolling slides along (the edition's mechanics, no
   game). Since the Explore edition (below), the feeds open in it on a wide window and Explore keeps only its button.
-  A modal layer in the theme's colours; docs/world.md has the rules.
+  A modal layer in the theme's colours; docs/world.md has the rules. **R1 amendment (owner, 2026-12-06: "make the
+  sidebar in 3D blend in better, keep text readable still though (maybe make it 'hover' in 3D as well").** While the
+  world is shown, the sidebar is a square slab over the world's floor: the ground at 92% over it, blurred by one
+  `backdrop-filter` in `components/world/world.css` (allowed by name in `steel-flat.test.ts`), so every word in it holds
+  4.5:1 whatever the floor shows (A1). Flat, it is not drawn; the rest of the site tier stays flat.
 - **The floor.** Below the fold the feed's panels lie back into a floor and stand up as they reach it (docs/flyover.md,
   "The floor"); the reading band above stays flat.
 
