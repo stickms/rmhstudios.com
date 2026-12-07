@@ -16,6 +16,7 @@ import { BACKBONE_GBPS, EXCHANGES, PEERS, SCRUB_TBPS, TRANSIT_PROVIDERS, plate, 
 import { Cartouche, Cartouches, ClosingBand, Cta, Divider, Ledger, LedgerRow, PageHero, SectionHead } from './shared';
 import { Draw } from './motion/Draw';
 import { Rise } from './motion/Rise';
+import { Genie } from '@/components/venture-fx';
 
 function Backbone({ label }: { label: string }) {
   const pairs = rttPairs();
@@ -142,43 +143,45 @@ export default function NetworkPage() {
               </button>
             ))}
           </div>
-          <Rise className="dc-table-wrap">
-            <table className="dc-table dc-matrix">
-              <caption>
-                {origin
-                  ? t('net-matrix-caption-lit', {
-                      defaultValue: 'Median round-trip time, milliseconds · 90-day sample · {{code}} lit',
-                      code: origin,
-                    })
-                  : t('net-matrix-caption', { defaultValue: 'Median round-trip time, milliseconds · 90-day sample' })}
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">{t('net-matrix-from', { defaultValue: 'From' })}</th>
-                  {sites.map((s) => (
-                    <th key={s} scope="col" className={origin === s ? 'is-lit' : undefined}>
-                      {s}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {sites.map((from) => (
-                  <tr key={from} className={origin === from ? 'is-lit' : undefined}>
-                    <th scope="row">{from}</th>
-                    {sites.map((to) => {
-                      const ms = rtt(from, to);
-                      return (
-                        <td key={to} className={origin === to ? 'is-lit' : undefined}>
-                          {ms === null ? '—' : ms}
-                        </td>
-                      );
-                    })}
+          <Genie className="dc-genie">
+            <div className="dc-table-wrap">
+              <table className="dc-table dc-matrix">
+                <caption>
+                  {origin
+                    ? t('net-matrix-caption-lit', {
+                        defaultValue: 'Median round-trip time, milliseconds · 90-day sample · {{code}} lit',
+                        code: origin,
+                      })
+                    : t('net-matrix-caption', { defaultValue: 'Median round-trip time, milliseconds · 90-day sample' })}
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">{t('net-matrix-from', { defaultValue: 'From' })}</th>
+                    {sites.map((s) => (
+                      <th key={s} scope="col" className={origin === s ? 'is-lit' : undefined}>
+                        {s}
+                      </th>
+                    ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </Rise>
+                </thead>
+                <tbody>
+                  {sites.map((from) => (
+                    <tr key={from} className={origin === from ? 'is-lit' : undefined}>
+                      <th scope="row">{from}</th>
+                      {sites.map((to) => {
+                        const ms = rtt(from, to);
+                        return (
+                          <td key={to} className={origin === to ? 'is-lit' : undefined}>
+                            {ms === null ? '—' : ms}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Genie>
         </div>
       </section>
 

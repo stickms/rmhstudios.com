@@ -144,12 +144,30 @@ const GROUPS: Group[] = [
     ],
   },
   {
-    out: 'app/fonts/elections.css',
-    usedBy: 'app/routes/elections.tsx',
+    out: 'app/fonts/rmh-capital.css',
+    usedBy: 'app/routes/rmh-capital.tsx (Bodoni Moda, optical size axis: the whole microsite, its Latin file preloaded; Pinyon Script for its flourishes)',
     sources: [
-      { pkg: '@fontsource-variable/archivo', css: ['wdth.css'], family: 'Archivo' },
+      { pkg: '@fontsource-variable/bodoni-moda', css: ['opsz.css', 'opsz-italic.css'], family: 'Bodoni Moda' },
+      { pkg: '@fontsource/pinyon-script', css: ['400.css'], family: 'Pinyon Script' },
+    ],
+  },
+  {
+    out: 'app/fonts/elections.css',
+    usedBy: 'app/routes/elections.tsx (RMH Elections, the "Rococo republic": Rozha One display, Space Grotesk body, Space Mono data)',
+    sources: [
+      { pkg: '@fontsource/rozha-one', css: ['400.css'], family: 'Rozha One' },
       { pkg: '@fontsource-variable/space-grotesk', css: ['wght.css'], family: 'Space Grotesk' },
       { pkg: '@fontsource/space-mono', css: ['400.css', '700.css'], family: 'Space Mono' },
+    ],
+  },
+  {
+    out: 'app/fonts/rmh-cars.css',
+    usedBy:
+      'app/routes/rmh-cars.tsx (Marcellus and Marcellus SC display, Lora text: the RMH Cars Royal Mews microsite; the Marcellus and Lora Latin files are preloaded)',
+    sources: [
+      { pkg: '@fontsource/marcellus', css: ['400.css'], family: 'Marcellus' },
+      { pkg: '@fontsource/marcellus-sc', css: ['400.css'], family: 'Marcellus SC' },
+      { pkg: '@fontsource-variable/lora', css: ['wght.css', 'wght-italic.css'], family: 'Lora' },
     ],
   },
   {

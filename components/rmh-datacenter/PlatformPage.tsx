@@ -12,6 +12,19 @@ import { ArchHead, Glyph, type GlyphId } from './ornament';
 import { ClosingBand, Cta, Divider, Ledger, LedgerRow, PageHero } from './shared';
 import { Draw } from './motion/Draw';
 import { Rise } from './motion/Rise';
+import { MomentumField, type MomentumBody } from '@/components/venture-fx';
+
+/** The five products as reliquary objects to handle: gilt for the floor and the metal, jewels for the rest. */
+function useRelics(): MomentumBody[] {
+  const { t } = useTranslation('c-rmh-datacenter');
+  return [
+    { shape: 'box', color: '#d4af5a', metalness: 1, roughness: 0.28, size: 0.2, href: '#colocation', label: t('home-pl-colo-name', { defaultValue: 'Colocation' }) },
+    { shape: 'cylinder', color: '#c9a24a', metalness: 1, roughness: 0.22, size: 0.17, href: '#bare-metal', label: t('home-pl-metal-name', { defaultValue: 'Bare metal' }) },
+    { shape: 'icosahedron', color: '#c93a51', metalness: 0.3, roughness: 0.14, clearcoat: 1, size: 0.18, href: '#accelerated', label: t('home-pl-gpu-name', { defaultValue: 'Accelerated compute' }) },
+    { shape: 'dodecahedron', color: '#3f72d6', metalness: 0.3, roughness: 0.16, clearcoat: 1, size: 0.17, href: '#storage', label: t('home-pl-storage-name', { defaultValue: 'Storage' }) },
+    { shape: 'torus', color: '#2fa07a', metalness: 0.4, roughness: 0.2, clearcoat: 1, size: 0.16, href: '#resilience', label: t('home-pl-dr-name', { defaultValue: 'Resilience' }) },
+  ];
+}
 
 function Chapel({
   id,
@@ -64,6 +77,7 @@ function Tiers({ items }: { items: { code: string; name: string; desc: string; c
 
 export default function PlatformPage() {
   const { t } = useTranslation('c-rmh-datacenter');
+  const relics = useRelics();
   return (
     <>
       <PageHero
@@ -73,6 +87,16 @@ export default function PlatformPage() {
           defaultValue:
             'The same halls, the same power train and the same network, sold at five different depths — from an empty cage you rack yourself to a pod of accelerators we run for you. Moving between them is a contract change, not a migration.',
         })}
+        art={
+          // Five relics to strike, drag and throw; tapping one goes to its chapel. Without WebGL they are a list of
+          // links to the same chapels.
+          <MomentumField
+            bodies={relics}
+            label={t('plat-relics-label', { defaultValue: 'The five products, as objects to handle' })}
+            lights={{ sky: '#f3d98b', ground: '#1a1424', key: '#fff2cc', intensity: 1.1 }}
+            className="dc-relics"
+          />
+        }
       />
 
       <Chapel

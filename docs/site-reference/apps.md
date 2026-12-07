@@ -26,6 +26,7 @@ Generated from `lib/catalog`, the single source of truth every card on the site 
 | **Dunesday** | [`/dunesday`](https://rmhstudios.com/dunesday) | New | — | `Planner` `Movies` `AI` |
 | **RMHCharacters** | [`/rmhcharacters`](https://rmhstudios.com/rmhcharacters) | Beta | required | `Tabletop` `D&D` `Pathfinder` `AI` `Beta` |
 | **RMexcHange** | [`/rmexchange`](https://rmhstudios.com/rmexchange) | Beta | — | `Trading` `Simulation` `API` `Beta` |
+| **MJify** | [`/mjify`](https://rmhstudios.com/mjify) | New | — | `Image` `Morph` `Tool` `New` |
 
 ## Unlisted
 
@@ -121,6 +122,12 @@ RMHCharacters is a character creator and sheet for Dungeons & Dragons Fifth Edit
 RMexcHange is a simulated stock and crypto exchange in play money. Twenty parody stocks and three RMH cryptos trade against a real limit order book kept liquid by five competing market-making firms. Trade from a TradingView-style screen or from code through the REST and WebSocket API, and climb the monthly leaderboard by return. RMHUSD cannot be bought, sold or turned into RMH Coins.
 
 **Route:** `/rmexchange` · **Catalog id:** `rmexchange` · **Status:** Beta · **Sign-in:** not required
+
+### MJify
+
+MJify rearranges the pixels of any picture into Marlon Jack, cell by cell, and plays the move back as a morph you can reverse, draw into or save as a GIF. Pick a preset or bring an image of your own. It also runs on the site itself: leave a page alone for a while and its center starts to marlonjackify.
+
+**Route:** `/mjify` · **Catalog id:** `mjify` · **Status:** New · **Sign-in:** not required
 
 ### RMHdle
 

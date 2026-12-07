@@ -2,6 +2,8 @@ import { createFileRoute } from '@tanstack/react-router';
 import RmhDatacenterLayout from '@/components/rmh-datacenter/Layout';
 import { DcErrorPage, DcNotFoundPage } from '@/components/rmh-datacenter/StatusPage';
 import datacenterCss from '@/components/rmh-datacenter/rmh-datacenter.css?url';
+// The effects kit's mechanics (components/venture-fx/README.md); the cathedral skin is in the site's own sheet, after.
+import vfxCss from '@/components/venture-fx/venture-fx.css?url';
 // Cormorant, Cormorant SC and IBM Plex Mono are self-hosted (app/fonts/rmh-datacenter.css); the Cormorant Latin file
 // is preloaded because every first screen is set in it. See lib/fonts/self-hosted.ts.
 import fontsCss from '@/app/fonts/rmh-datacenter.css?url';
@@ -18,6 +20,7 @@ export const Route = createFileRoute('/rmh-datacenter')({
     links: [
       { rel: 'stylesheet', href: fontsCss },
       preloadFont(cormorantLatin),
+      { rel: 'stylesheet', href: vfxCss },
       { rel: 'stylesheet', href: datacenterCss },
     ],
   }),
