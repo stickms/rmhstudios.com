@@ -139,3 +139,13 @@ export function wheelDown(ev: ScrollWheel, height: number): number {
   if (ev.defaultPrevented || ev.ctrlKey || ev.deltaY <= 0 || Math.abs(ev.deltaX) > Math.abs(ev.deltaY)) return 0;
   return ev.deltaY * (ev.deltaMode === 1 ? 40 : ev.deltaMode === 2 ? height : 1);
 }
+
+/**
+ * iOS (WorldOverlay): how far the editions bar stands over the layer's top once `--world-top` is the window's scroll
+ * `y`, read from the layer's top on screen now (`rectTop`, with `--world-top` still `was`) and the bar's bottom
+ * (`barBottom`, NaN with no bar shown). The layer moves on screen by as much as `--world-top` moves less the scroll, so
+ * at `--world-top = y` its top is `rectTop - was + y`, whatever the window scrolled since `was` was set.
+ */
+export function worldClear(rectTop: number, was: number, y: number, barBottom: number): number {
+  return Number.isNaN(barBottom) ? 0 : Math.max(0, Math.round(barBottom - (rectTop - was + y)));
+}

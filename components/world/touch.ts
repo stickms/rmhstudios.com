@@ -11,6 +11,12 @@ import { settleDelta, SETTLE_IDLE_MS } from './bend';
 
 /** How far a finger may wander and still tap, in CSS px (from where it went down). */
 export const TAP_SLOP = 10;
+/**
+ * On an armed page a touch heading up the screen is claimed from this far (WorldOverlay): its moves are cancelled from
+ * here, under every browser's own scroll slop (Android's is about 8dp), so the page never starts a native scroll that
+ * would leave the moves after it uncancellable. The world is shown only at TAP_SLOP.
+ */
+export const CLAIM_SLOP = 4;
 /** A touch held this long is a long-press, never a tap (ms). */
 export const TAP_HOLD = 500;
 /** The fling's time constant (s): its speed falls by e every FLING_TAU, as a native scroll's momentum does. */
@@ -27,6 +33,15 @@ const REST_MS = 60;
 /** Whether a touch was a tap: it moved at most `TAP_SLOP` from where it went down and was not held. */
 export function isTap(dx: number, dy: number, heldMs: number): boolean {
   return Math.hypot(dx, dy) <= TAP_SLOP && heldMs < TAP_HOLD;
+}
+
+/**
+ * Whether a press caught the world moving, so its release is not a tap (a touch stopping a scroll's momentum is not):
+ * a fling in flight, the page still gliding on, or a touch the overlay already grabbed that caught either. A mouse's
+ * click always follows: a wheel's glide, or a trackpad's inertia, never swallows it.
+ */
+export function pressCaught(pointerType: string, flinging: boolean, gliding: boolean, grabbedCaught: boolean): boolean {
+  return pointerType !== 'mouse' && (flinging || gliding || grabbedCaught);
 }
 
 /**

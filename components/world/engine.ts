@@ -28,11 +28,11 @@ import { mulberry32 } from '@/lib/core/rng';
 import { registerCanvasRedraw } from '@/lib/render/canvas-redraw';
 import { BEND_RANGE, bendOf, FADE_TO, fadeOf, inkOf, rowOf, settle, settleDelta, smooth, spring, stillFadeOf, trackOf, travel } from './bend';
 import { deviceCarries, FACE_TEXTURE } from '@/lib/world/where';
-import { FrameWatch, holdFor, lowerRatio, pixelRatio, tallOf, UNFIT } from './budget';
+import { FrameWatch, GpuWatch, holdFor, lowerRatio, pixelRatio, tallOf, UNFIT } from './budget';
 import { BODY, BODY_TOUCH, faceType, fitFace, insetOf, RADIUS, type FaceType } from './face';
 import { keyInWorld } from './layer';
 import { firstAt, insertByRow, LAY_ABOVE, LAY_AHEAD, makePath, makeWalk, type Path, type PathPoint, type Tile, type Walk } from './path';
-import { Gesture, isTap } from './touch';
+import { Gesture, isTap, pressCaught } from './touch';
 import type { WorldBlock, WorldPage } from './page';
 
 export interface WorldState {
@@ -127,9 +127,16 @@ export interface WorldOptions {
   onRestored?: () => void;
   /**
    * Called at the start of every frame while the world is shown, before anything is drawn: the overlay settles the
-   * flat page under the layer there (its windowed lists laid out whole), before the browser paints it.
+   * flat page under the layer there (its windowed lists laid out whole), before the browser paints it. True while it is
+   * still waiting to: the loop does not stop at rest until it is done.
    */
-  onFrame?: () => void;
+  onFrame?: () => boolean;
+  /**
+   * Where the page's column starts now, in px from the layer's start edge (its left): read at each showing and each
+   * resize, so the first frame and the hand-back still lie over the column after the window was resized (`shift`).
+   * The build's own measure when not given.
+   */
+  columnLeft?: () => number;
 }
 
 /** The largest side a face's texture is drawn at: a GPU whose textures are smaller cannot carry the world (`deviceCarries`). */
@@ -151,6 +158,8 @@ const FOV_FLAT = 50;
 const FOV_BENT = 16;
 /** The tangent of half a lens of `fov` degrees. */
 const halfTan = (fov: number) => Math.tan(THREE.MathUtils.degToRad(fov / 2));
+/** The camera's near plane, as a share of its distance from where it aims. */
+const NEAR_PLANE = 0.1;
 const BENT_BACK = halfTan(45) / halfTan(FOV_BENT);
 const DURATION = 0.8;
 const RISE_AT = 0.35;
@@ -879,7 +888,7 @@ export function measureWorld(canvas: HTMLCanvasElement, host: HTMLElement): Worl
   };
 }
 
-export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFlat, onFlat, onFrame, onLost, onRestored, context, renderer: made, look, seed = 1 }: WorldOptions): World {
+export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFlat, onFlat, onFrame, onLost, onRestored, columnLeft, context, renderer: made, look, seed = 1 }: WorldOptions): World {
   const { theme: t, width: VW, height: H, left: canvasLeft } = look ?? measureWorld(canvas, host);
   // The layer's size at opening sets the world's scale: the sheet is as wide as the layer, and every length in the bend
   // is in layer heights. A resize after that changes only the view (`fit`), in SW by SH.
@@ -894,9 +903,15 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
   // (the layer starts at the shell's sidebar, WorldOverlay `--world-start`, and the column need not be centred in it).
   // `shift` is the world x under the layer's middle as the page lies before opening: the camera starts over it and
   // comes to 0 as the bend opens, so the first frame still shows the column where it was on the page. The sheet is
-  // `half` wide each side, enough to fill the layer at the first frame.
-  const shift = VW / 2 - (page.left - canvasLeft + page.width / 2);
+  // `half` wide each side, enough to fill the layer at the first frame. After a resize `shift` is measured again where
+  // the column is now (`columnLeft`), at each showing and each fit, so the first frame and the hand-back still lie over
+  // it; `half` keeps the build's sheet.
+  let shift = VW / 2 - (page.left - canvasLeft + page.width / 2);
   const half = VW / 2 + Math.abs(shift);
+  const reShift = () => {
+    const left = columnLeft?.();
+    if (left !== undefined && Number.isFinite(left)) shift = SW / 2 - (left + page.width / 2);
+  };
   /** Page x (from the column's start edge) to world x. */
   const X = (x: number) => x - page.width / 2;
 
@@ -1109,7 +1124,8 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
     layArc = to === Infinity ? Infinity : walk.arcOf(to);
     layDirty = true;
   };
-  feed(Infinity);
+  // Every rect on the straight path, the first job out of sight (it grows with the page read), not in this task.
+  jobs.push(() => feed(Infinity));
 
   /** The camera's arc along the path, and the page row it is at (`walk.rowAt`). */
   let cur = 0;
@@ -1785,7 +1801,6 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
     return settle(riseQ, near);
   };
   const focus = new THREE.Vector3();
-  const flatDist = H / 2 / Math.tan(THREE.MathUtils.degToRad(FOV_FLAT / 2));
   /** The camera on the straight page at this point of the opening: where the post being read sits on screen. */
   const straight = new THREE.PerspectiveCamera(FOV_FLAT, VW / H, 4, 2e5);
   const pa = new THREE.Vector3();
@@ -1794,8 +1809,11 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
     const pitch = lerp(-Math.PI / 2, rest, e);
     // The lens and the distance change together so the view's width at the focus (distance times the lens's half
     // tangent) eases from one to the other: no zoom in or out along the way.
+    // Flat, it frames the layer as it is now (SH rows, one sheet pixel to a screen pixel), whatever it was at build.
     c.fov = lerp(FOV_FLAT, fov, e);
-    const dist = lerp(flatDist * halfTan(FOV_FLAT), restDist * near * halfTan(fov), e) / halfTan(c.fov);
+    const dist = lerp(SH / 2, restDist * near * halfTan(fov), e) / halfTan(c.fov);
+    // The near plane keeps its share of the distance, so depth stays as fine far back as near (the long lens).
+    c.near = NEAR_PLANE * dist;
     c.aspect = camera.aspect;
     c.position.set(shift * (1 - e), focus.y - dist * Math.sin(pitch), focus.z + dist * Math.cos(pitch));
     c.rotation.set(pitch, 0, 0);
@@ -2383,7 +2401,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
     smoothFor = 0.75;
     if (ev.key in steps) go(steps[ev.key]);
     else if (ev.key === 'Home') {
-      if (still) target = low();
+      if (still) go(low() - target);
       else go(Math.min(0, BEND_RANGE - track));
     } else if (ev.key === 'End') go(high() - target + BEND_RANGE);
     else return;
@@ -2392,8 +2410,8 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
   // A pen's drag moves the page under it, as the page itself would scroll, where the pen sends no touch events (a
   // finger's, and a pen's that does, come through `drag`, from the overlay, which owns touch); a click or a tap turns
   // the letters, opens a linked panel or hinges another up. A tap is a touch that stayed within TAP_SLOP of where it
-  // went down and was not held (touch.ts `isTap`): a drag, a long-press or a cancelled touch never is, nor a touch that
-  // caught the world moving (a fling, or the page still gliding on), as a touch that stops a scroll's momentum is not.
+  // went down and was not held (touch.ts `isTap`): a drag, a long-press or a cancelled touch never is, nor a touch or a
+  // pen that caught the world moving (a fling, or the page still gliding on; `pressCaught`). A mouse's click always is.
   let press: { y: number; x: number; x0: number; y0: number; far: number; at: number; id: number; caught: boolean } | null = null;
   const raycaster = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
@@ -2410,7 +2428,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
       return;
     }
     // The overlay's touchstart may come before or after this: a touch it already grabbed says what it caught.
-    const caught = fling.active || Math.abs(target - cur) > 2 || (gesture.held && gesture.caught);
+    const caught = pressCaught(ev.pointerType, fling.active, Math.abs(target - cur) > 2, gesture.held && gesture.caught);
     press = { y: ev.clientY, x: ev.clientX, x0: ev.clientX, y0: ev.clientY, far: 0, at: ev.timeStamp, id: ev.pointerId, caught };
   };
   let hoverAt = 0;
@@ -2534,6 +2552,9 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
   let waved = false;
   let frames = 0;
   const watch = new FrameWatch();
+  const gpu = new GpuWatch(renderer.getContext() as WebGL2RenderingContext);
+  /** A step down of the pixel ratio decided at the end of a frame, made at the start of the next, before it draws. */
+  let stepTo: number | null = null;
   // At rest the loop stops (REST_STOPS): once nothing has moved for REST_S (no input, the camera at its target, no
   // spring, fling, tilt, lift or turn), the decoration's own motion (the floor's pulses, the solids turning and bobbing,
   // the rolling cubes) has eased to a stop over that second on its own clock (`decorT`), and the loop stops drawing.
@@ -2581,10 +2602,27 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
   const frame = (nowMs: number) => {
     raf = 0;
     if (disposed || !live) return;
-    // While a frame runs, input it causes (`go`) does not ask for another: the frame asks for the next itself.
+    // While a frame runs, input it causes (`go`) does not ask for another: the frame asks for the next itself. A frame
+    // that throws leaves the loop stopped, not stuck: the next input wakes it.
     raf = RUNNING;
+    try {
+      step(nowMs);
+    } finally {
+      if (raf === RUNNING) raf = 0;
+    }
+  };
+  const step = (nowMs: number) => {
     const workFrom = performance.now();
-    onFrame?.();
+    // The overlay still settling the flat page under the layer keeps the loop running.
+    const settlingFlat = onFrame?.() === true;
+    // A step down of the pixel ratio decided last frame is made before this one draws, so no frame is drawn and then
+    // cleared by the resize.
+    const stepped = stepTo !== null;
+    if (stepTo !== null) {
+      setRatio(stepTo);
+      stepTo = null;
+    }
+    const gpuSlow = gpu.slow();
     // The first frame shown is the flat page as it was, whatever input came before it (a finger's first moves can
     // arrive together): nothing moves until the next.
     const dt = frames++ === 0 ? 0 : clamp((nowMs - last) / 1000, 0, 0.05);
@@ -2745,7 +2783,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
       !departing &&
       !lifted &&
       cur === target &&
-      rise >= 1 &&
+      !settlingFlat &&
       (still ? stillFade >= 1 : drive === 'scroll' && p === pT && pv === 0 && settleDelta(track) === 0) &&
       !slabs.some((sl) => sl.tiltAt >= 0) &&
       !glyphs.some((g) => g.t0 >= 0);
@@ -2756,7 +2794,9 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
     for (const r of rigids) relayRigid(r, decorT);
     turnGlyphs(time);
     rollCubes(decorT, decorDt);
+    gpu.begin();
     renderer.render(scene, camera);
+    gpu.end();
     drawInk();
 
     if (nowMs - stateAt > 150) {
@@ -2764,14 +2804,13 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
       onState({ row: curRow, end: rowMax });
       trim();
     }
-    // Frames whose own work keeps running long step the pixel ratio down (budget.ts), never up again while this world
-    // lives: the work in this frame, not the time since the last one (a loop held at 30 Hz is not slow).
-    if (frames > 2 && watch.frame(performance.now() - workFrom)) {
-      const next = lowerRatio(dpr);
-      if (next !== null) setRatio(next);
-    }
-    // Wholly at rest, with the decoration stopped: the loop stops until something wakes it.
-    if (calm && restS >= REST_S && decorQ <= 0) {
+    // Frames whose own work keeps running long, or whose drawing the GPU lags on (`GpuWatch`), step the pixel ratio down
+    // (budget.ts) at the start of the next frame, never up again while this world lives: the work in this frame, not
+    // the time since the last one (a loop held at 30 Hz is not slow).
+    if (frames > 2 && watch.frame(performance.now() - workFrom, gpuSlow)) stepTo = lowerRatio(dpr);
+    // Wholly at rest, with the decoration stopped: the loop stops until something wakes it, never on a frame that
+    // stepped the pixel ratio or with a step to make.
+    if (calm && restS >= REST_S && decorQ <= 0 && !stepped && stepTo === null) {
       raf = 0;
       onState({ row: curRow, end: rowMax });
       return;
@@ -2839,6 +2878,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
     if (disposed || !isReady || live || view < droppedTo + BEHIND * H) return false;
     // A path of its own from here: straight down past the bend for a viewport and a half, then wandering.
     const v0 = clamp(view, 0, L);
+    reShift();
     pathStart = v0 + BEND_RANGE + 0.5 * H;
     path = makePath({ seed, start: pathStart, startBand: half, band, view: H, across });
     walk = makeWalk(path);
@@ -2892,6 +2932,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
     ink.width = Math.round(SW * dpr);
     ink.height = Math.round(SH * dpr);
     camera.aspect = SW / SH;
+    reShift();
     wake();
   };
   const setRatio = (next: number) => {
@@ -3068,6 +3109,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
       canvas.removeEventListener('pointerdown', pdown);
       for (const d of disposables) d.dispose();
       for (const h of [...built, ...decor]) for (const d of h.parts) d.dispose();
+      gpu.dispose();
       renderer.dispose();
     },
   };
