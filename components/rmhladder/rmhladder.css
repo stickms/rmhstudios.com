@@ -705,7 +705,8 @@
   grid-template-columns: 1fr;
   max-inline-size: calc(var(--lx-max) + 2 * var(--lx-gutter));
   margin-inline: auto;
-  padding: 0 var(--lx-gutter);
+  /* clear the two hairline rails on the inline-start edge (::before/::after) on narrow screens */
+  padding: 0 var(--lx-gutter) 0 max(var(--lx-gutter), calc(var(--lx-gutter) * 0.35 + 1.75rem));
 }
 @media (min-width: 48rem) {
   .lx-footer__inner {
@@ -763,7 +764,8 @@
 .lx-footer__small {
   display: flex;
   flex-wrap: wrap;
-  gap: 1.25rem;
+  align-items: center;
+  gap: 0 1.25rem;
   font-size: 0.85rem;
 }
 .lx-footer__small a {

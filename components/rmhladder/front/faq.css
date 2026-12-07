@@ -50,7 +50,10 @@
 
 .lxq-sheet {
   padding: clamp(1.5rem, 5vw, 4rem) clamp(1.25rem, 4vw, 3.5rem) clamp(2rem, 5vw, 3.5rem);
-  background: var(--p-paper) url('/images/rmhladder/paper-grain.webp') 0 0 / 512px 512px;
+  /* the grain sits under a 72% wash of the paper colour: a sheet, not granite */
+  background:
+    linear-gradient(color-mix(in oklab, var(--p-paper) 72%, transparent), color-mix(in oklab, var(--p-paper) 72%, transparent)),
+    var(--p-paper) url('/images/rmhladder/paper-grain.webp') 0 0 / 512px 512px;
   border: 1px solid var(--p-ink);
   border-block-end-width: 3px;
 }
@@ -359,7 +362,10 @@
   position: sticky;
   inset-block-start: calc(var(--lxc-bar-h) + 1.25rem);
   padding: 1rem 1.1rem 1.1rem;
-  background: var(--p-paper) url('/images/rmhladder/paper-grain.webp') 0 0 / 512px 512px;
+  /* the grain sits under a 72% wash of the paper colour: a sheet, not granite */
+  background:
+    linear-gradient(color-mix(in oklab, var(--p-paper) 72%, transparent), color-mix(in oklab, var(--p-paper) 72%, transparent)),
+    var(--p-paper) url('/images/rmhladder/paper-grain.webp') 0 0 / 512px 512px;
   border: 1px solid var(--p-ink);
   font-size: 0.875rem;
 }
