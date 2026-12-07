@@ -170,12 +170,3 @@ export function FrameOrnament({ crown = false }: { crown?: boolean }) {
     </>
   );
 }
-
-/** An acanthus frieze: a running scroll, repeated across the band. */
-export function AcanthusFrieze({ className = '' }: { className?: string }) {
-  return (
-    <svg className={`rmhc-frieze ${className}`.trim()} aria-hidden="true" focusable="false" preserveAspectRatio="none">
-      <rect width="100%" height="100%" fill="url(#rmhc-acanthus)" />
-    </svg>
-  );
-}

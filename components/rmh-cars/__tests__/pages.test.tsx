@@ -48,7 +48,9 @@ describe('home', () => {
   const { html, text } = textOf(createElement(HomePage));
   it('server-renders its words and links every model', () => {
     expect(html).toContain('<h1');
+    expect(html.match(/<h1/g)).toHaveLength(1);
     expect(text).toContain('Two houses');
+    expect(html.match(/class="mh-door"/g)).toHaveLength(MODEL_SLUGS.length);
     for (const slug of MODEL_SLUGS) expect(html).toContain(`href="/rmh-cars/models/${slug}"`);
     expect(html).toContain('href="/rmh-cars/ride"');
     expectNothingHidden(html);
@@ -61,11 +63,21 @@ describe('home', () => {
 });
 
 describe('showroom', () => {
-  const { html } = textOf(createElement(ShowroomPage));
-  it('offers all seven doors, one checked', () => {
+  const { html, text } = textOf(createElement(ShowroomPage));
+  it('draws seven bodies on one sheet, each a link to its model', () => {
+    expect(html.match(/<h1/g)).toHaveLength(1);
+    expect(html.match(/class="ms-row"/g)).toHaveLength(MODEL_SLUGS.length);
+    for (const slug of MODEL_SLUGS) expect(html).toContain(`href="/rmh-cars/models/${slug}"`);
+    expect(text).toContain('Seven bodies, one hull, one scale');
+    expectNothingHidden(html);
+  });
+  it('sorts by four measures and offers the overlay', () => {
+    for (const axis of ['Length', 'Seats', 'Pickup', 'Fare']) expect(text).toContain(axis);
+    expect(text).toContain('Overlay at one scale');
+  });
+  it('offers all seven doors on the turntable, one checked', () => {
     expect(html.match(/role="radio"/g)).toHaveLength(MODEL_SLUGS.length);
     expect(html.match(/aria-checked="true"/g)).toHaveLength(1);
-    expectNothingHidden(html);
   });
 });
 
@@ -74,7 +86,8 @@ describe('model pages', () => {
     it(`${slug}: title, draught, three fares and neighbours in server HTML`, () => {
       const { html } = textOf(createElement(ModelPage, { slug }));
       expect(html.match(/<h1/g)).toHaveLength(1);
-      expect(html).toContain('rmhc-draught');
+      expect(html).toContain('mp-draught');
+      expect(html).toContain(`data-model="${slug}"`);
       expect(html).toMatch(/\d\.\d\d m/);
       expect(html.match(/<tbody>[\s\S]*?<\/tbody>/)?.[0].match(/<tr/g)).toHaveLength(3);
       expect(html).toMatch(/rel="prev"|href="\/rmh-cars\/models\/[a-z]+"/);
@@ -102,6 +115,17 @@ describe('editorial pages', () => {
     const { text } = textOf(createElement(EditorialPage, { slug: 'fares' }));
     expect(text).toContain('$17.80');
   });
+  it('the tariff meter opens on 8 km, 18 min in RMH-X: the app’s own $16.06', () => {
+    const { html, text } = textOf(createElement(EditorialPage, { slug: 'fares' }));
+    expect(html).toContain('aria-label="Fare $16.06"');
+    expect(text).toContain('Fare $16.06');
+    expect(text).toContain('$2.50');
+    expect(text).toContain('$9.60');
+    expect(text).toContain('$3.96');
+    expect(text).not.toContain('Minimum applied');
+    // every class on the board, three trips each
+    expect(html.match(/<tbody>[\s\S]*?<\/tbody>/)?.[0].match(/<tr/g)).toHaveLength(MODEL_SLUGS.length);
+  });
   it('the safety page reads the report window from its constant', () => {
     const { text } = textOf(createElement(EditorialPage, { slug: 'safety' }));
     expect(text).toContain('30 days');
@@ -128,23 +152,8 @@ describe('the rideshare apps', () => {
   });
 });
 
-describe('the ten effects', () => {
+describe('the pages that kept effects', () => {
   const effectSrc = (name: string) => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
-  const home = textOf(createElement(HomePage));
-  const showroom = textOf(createElement(ShowroomPage));
-  const model = textOf(createElement(ModelPage, { slug: 'x' }));
-
-  it('leave their copy in server HTML, readable without scripts', () => {
-    expect(home.text).toContain('Every body begins as a line');
-    expect(home.html).toContain('data-vfx="liquid"');
-    expect(home.html).toContain('data-vfx="tunnel"');
-    expect(showroom.text).toContain('Turn the ring');
-    expect(showroom.text).toContain('Brass to handle');
-    expect(showroom.html).toContain('/images/rmh-cars/body-x.jpg');
-    expect(model.text).toContain('Turn it over');
-    expect(model.html).toContain('data-vfx="clip"');
-    for (const { html } of [home, showroom, model]) expectNothingHidden(html);
-  });
 
   it('are wired where the plan puts them', () => {
     expect(effectSrc('HeritagePage.tsx')).toContain('<CoachHouseHalls');
@@ -153,10 +162,16 @@ describe('the ten effects', () => {
     expect(effectSrc('OwnershipPage.tsx')).toContain('data-fx-build');
   });
 
-  it('ship the pictures the WebGL effects load, from the same origin', () => {
-    const fx = effectSrc('fx/effects.tsx');
-    for (const m of fx.matchAll(/\/images\/rmh-cars\/[\w-]+\.jpg/g)) {
-      expect(() => readFileSync(new URL(`../../../public${m[0]}`, import.meta.url))).not.toThrow();
-    }
+  it('ship every picture the redesigned pages load, from the same origin', () => {
+    const files = ['ModelPage.tsx', 'pages/index.css'].map(effectSrc).join('\n');
+    const refs = [...files.matchAll(/\/images\/rmh-cars\/[\w-]+\.jpg/g)].map((m) => m[0]);
+    expect(refs.length).toBeGreaterThanOrEqual(8);
+    for (const ref of refs) expect(() => readFileSync(new URL(`../../../public${ref}`, import.meta.url))).not.toThrow();
+  });
+
+  it('every ancestor picture is recorded in CREDITS.md', () => {
+    const credits = readFileSync(new URL('../../../public/images/rmh-cars/CREDITS.md', import.meta.url), 'utf8');
+    for (const slug of MODEL_SLUGS) expect(credits).toContain(`ancestor-${slug}`);
+    expect(credits).toContain('brick-wall');
   });
 });

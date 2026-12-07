@@ -195,6 +195,26 @@ const GROUPS: Group[] = [
     ],
   },
   {
+    out: 'app/fonts/rmh-cars-index.css',
+    usedBy: 'app/routes/rmh-cars/index.tsx (Cormorant, upright and italic: the Mews wall title; the Latin files are preloaded)',
+    sources: [{ pkg: '@fontsource-variable/cormorant', css: ['wght.css', 'wght-italic.css'], family: 'Cormorant' }],
+  },
+  {
+    out: 'app/fonts/rmh-cars-models.css',
+    usedBy: 'app/routes/rmh-cars/models/index.tsx (Pathway Extreme, width axis: the drawing office sheet)',
+    sources: [{ pkg: '@fontsource-variable/pathway-extreme', css: ['wdth.css'], family: 'Pathway Extreme' }],
+  },
+  {
+    out: 'app/fonts/rmh-cars-model.css',
+    usedBy: 'app/routes/rmh-cars/models/$model.tsx (Abril Fatface: the motor-show poster name)',
+    sources: [{ pkg: '@fontsource/abril-fatface', css: ['400.css'], family: 'Abril Fatface' }],
+  },
+  {
+    out: 'app/fonts/rmh-cars-fares.css',
+    usedBy: 'app/routes/rmh-cars/$page.tsx, fares only (Cutive Mono: the tariff receipt)',
+    sources: [{ pkg: '@fontsource/cutive-mono', css: ['400.css'], family: 'Cutive Mono' }],
+  },
+  {
     out: 'app/fonts/rmh-datacenter.css',
     usedBy:
       'app/routes/rmh-datacenter.tsx (Cormorant, upright and italic, with Cormorant SC for its small capitals and IBM Plex Mono for figures: the whole microsite; the Cormorant Latin file is preloaded)',

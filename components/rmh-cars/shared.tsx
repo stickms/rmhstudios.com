@@ -1,7 +1,8 @@
 /**
- * The Royal Mews' furniture (rmh-cars.css): typed links, the nav with its menu,
- * the footer, the coach-door page wipe, the gilt call to action, the framed
- * page hero, the section head and the closing band.
+ * The Royal Mews' furniture (rmh-cars.css). The chrome (coach-black bar, door menu,
+ * livery-board footer, door page wipe) is the brand thread every page carries; the
+ * gilt call to action, framed page hero, section head and closing band are the old
+ * body furniture, kept only for the pages a later chunk still has to redesign.
  *
  * Everything renders complete in server HTML; scripts only add behaviour.
  */
@@ -13,6 +14,7 @@ import { MODEL_CLASS, MODEL_SLUGS, type ModelSlug, type PageSlug } from '@/lib/r
 import { CoachWheel, Coachline, Crown, FrameOrnament } from './ornament';
 import { modelCopy } from './models';
 import { getRideClass } from '@/lib/rideshare/classes';
+import { FARE_RATES, formatUsd } from '@/lib/rideshare/geo';
 
 /* ── links ───────────────────────────────────────────────────────────────── */
 
@@ -126,10 +128,10 @@ export function ClosingBand({ line, body, children }: { line: string; body?: str
 /* ── page wipe ───────────────────────────────────────────────────────────── */
 
 /**
- * Two lacquered coach doors close over the page and open on the next (520ms; a
- * 120ms fade under reduced motion, in CSS). Nothing renders on first load, so
- * server HTML and a no-script visit are never covered; it removes itself when
- * its animation ends and again on a timer, so it cannot stick.
+ * Two coach-door leaves in the chrome colour close over the page and open on the
+ * next (240ms). Under reduced motion it never renders: the page just changes.
+ * Nothing renders on first load, so server HTML and a no-script visit are never
+ * covered; it removes itself when its animation ends and again on a timer.
  */
 export function PageWipe() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -141,8 +143,9 @@ export function PageWipe() {
       first.current = false;
       return;
     }
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     setKey((k) => k + 1);
-    const timer = window.setTimeout(() => setKey(0), 800);
+    const timer = window.setTimeout(() => setKey(0), 600);
     return () => window.clearTimeout(timer);
   }, [pathname]);
 
@@ -191,9 +194,23 @@ function MenuOverlay({ open, onClose, toggleRef }: { open: boolean; onClose: () 
           {t('nav-home', { defaultValue: 'The Mews' })}
         </CarsLink>
         {items.map((item) => (
-          <CarsLink key={item.to} to={item.to} className="rmhc-menu-link" aria-current={isCurrent(pathname, item.to)} onClick={onClose}>
-            {item.label}
-          </CarsLink>
+          <div key={item.to} className="rmhc-menu-group">
+            <CarsLink to={item.to} className="rmhc-menu-link" aria-current={isCurrent(pathname, item.to)} onClick={onClose}>
+              {item.label}
+            </CarsLink>
+            {item.to === '/rmh-cars/models' ? (
+              <ul className="rmhc-menu-models">
+                {MODEL_SLUGS.map((slug) => (
+                  <li key={slug}>
+                    <CarsLink to={`/rmh-cars/models/${slug}`} className="rmhc-menu-model" onClick={onClose}>
+                      <span>{getRideClass(MODEL_CLASS[slug])?.name ?? slug}</span>
+                      <span className="rmhc-menu-epithet">{modelCopy(t, slug).epithet}</span>
+                    </CarsLink>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
         ))}
         <div className="rmhc-menu-actions">
           <Cta to="/rmh-cars/ride">{t('cta-ride', { defaultValue: 'Request a ride' })}</Cta>
@@ -206,40 +223,22 @@ function MenuOverlay({ open, onClose, toggleRef }: { open: boolean; onClose: () 
   );
 }
 
-/** Clear over the hero, lacquer after 80px; hides on scroll down, returns on scroll up and on focus. */
+/** The coach-black bar: always solid, a gilt hairline under it, the same on every page. */
 export function Nav() {
   const { t } = useTranslation('c-rmh-cars');
   const items = useNavItems();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const [solid, setSolid] = useState(false);
-  const [hidden, setHidden] = useState(false);
   const [open, setOpen] = useState(false);
-  const lastY = useRef(0);
   const toggle = useRef<HTMLButtonElement>(null);
   const closeMenu = useCallback(() => setOpen(false), []);
 
   useEffect(() => {
-    lastY.current = window.scrollY;
-    const onScroll = () => {
-      const y = window.scrollY;
-      setSolid(y > 80);
-      if (y > lastY.current + 4 && y > 200) setHidden(true);
-      else if (y < lastY.current - 4) setHidden(false);
-      lastY.current = y;
-    };
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-
-  useEffect(() => {
     setOpen(false);
-    setHidden(false);
   }, [pathname]);
 
   return (
     <>
-      <header className="rmhc-nav" data-solid={solid || open ? 'true' : 'false'} data-hidden={hidden && !open ? 'true' : 'false'}>
+      <header className="rmhc-nav">
         <div className="rmhc-nav-inner">
           <CarsLink to="/rmh-cars" className="rmhc-brand" aria-label={t('brand-home', { defaultValue: 'RMH Cars, the Royal Mews: home' })}>
             <Crown className="rmhc-brand-crown" />
@@ -277,44 +276,43 @@ export function Nav() {
   );
 }
 
-/* ── footer ──────────────────────────────────────────────────────────────── */
+/* ── footer: the livery board ─────────────────────────────────────────────── */
 
 export function Footer() {
   const { t } = useTranslation('c-rmh-cars');
   return (
     <footer className="rmhc-footer">
-      <div className="rmhc-fringe rmhc-fringe-top" aria-hidden="true" />
-      <div className="rmhc-wrap">
-        <div className="rmhc-footer-mark">
-          <Crown className="rmhc-footer-crown" />
-          <p className="rmhc-display rmhc-footer-name">{t('brand-name', { defaultValue: 'RMH Cars' })}</p>
-          <p className="rmhc-footer-motto">{t('motto', { defaultValue: 'Coachwork for the age of the ride.' })}</p>
-        </div>
-        <Coachline />
-        <div className="rmhc-footer-cols">
-          <div className="rmhc-footer-col">
-            <h2 className="rmhc-footer-h">{t('footer-showroom', { defaultValue: 'The showroom' })}</h2>
-            {MODEL_SLUGS.map((slug) => (
-              <CarsLink key={slug} to={`/rmh-cars/models/${slug}`} className="rmhc-link">
+      <div className="rmhc-wrap rmhc-livery">
+        <p className="rmhc-livery-h">{t('footer-showroom', { defaultValue: 'The showroom' })}</p>
+        <ul className="rmhc-livery-models">
+          {MODEL_SLUGS.map((slug) => (
+            <li key={slug}>
+              <CarsLink to={`/rmh-cars/models/${slug}`} className="rmhc-link">
                 {getRideClass(MODEL_CLASS[slug])?.name ?? slug} <span className="rmhc-footer-aside">{modelCopy(t, slug).epithet}</span>
               </CarsLink>
-            ))}
-          </div>
-          <div className="rmhc-footer-col">
-            <h2 className="rmhc-footer-h">{t('footer-rideshare', { defaultValue: 'Rideshare' })}</h2>
-            <CarsLink to="/rmh-cars/ride" className="rmhc-link">{t('cta-ride', { defaultValue: 'Request a ride' })}</CarsLink>
-            <CarsLink to="/rmh-cars/drive" className="rmhc-link">{t('cta-drive', { defaultValue: 'Drive with us' })}</CarsLink>
-            <CarsLink to="/rmh-cars/rideshare" className="rmhc-link">{t('footer-how', { defaultValue: 'How it works' })}</CarsLink>
-            <CarsLink to="/rmh-cars/fares" className="rmhc-link">{t('footer-fares', { defaultValue: 'The tariff' })}</CarsLink>
-            <CarsLink to="/rmh-cars/safety" className="rmhc-link">{t('footer-safety', { defaultValue: 'Safety' })}</CarsLink>
-          </div>
-          <div className="rmhc-footer-col">
-            <h2 className="rmhc-footer-h">{t('footer-house', { defaultValue: 'The house' })}</h2>
-            <CarsLink to="/rmh-cars/ownership" className="rmhc-link">{t('footer-ownership', { defaultValue: 'Ownership and service' })}</CarsLink>
-            <CarsLink to="/rmh-cars/heritage" className="rmhc-link">{t('footer-heritage', { defaultValue: 'Heritage' })}</CarsLink>
-            <Link to="/" className="rmhc-link rmhc-footer-back">{t('footer-studios', { defaultValue: '← RMH Studios' })}</Link>
-          </div>
-        </div>
+            </li>
+          ))}
+        </ul>
+        <p className="rmhc-livery-tariff">
+          <CarsLink to="/rmh-cars/fares" className="rmhc-link">
+            {t('footer-tariff-line', {
+              defaultValue: 'The tariff: {{base}} + {{perKm}} a km + {{perMin}} a minute, times the class, never less than {{min}}.',
+              base: formatUsd(FARE_RATES.baseCents),
+              perKm: formatUsd(FARE_RATES.perKmCents),
+              perMin: formatUsd(FARE_RATES.perMinCents),
+              min: formatUsd(FARE_RATES.minimumCents),
+            })}
+          </CarsLink>
+        </p>
+        <nav className="rmhc-livery-links" aria-label={t('footer-nav-label', { defaultValue: 'The Mews' })}>
+          <CarsLink to="/rmh-cars/ride" className="rmhc-link">{t('cta-ride', { defaultValue: 'Request a ride' })}</CarsLink>
+          <CarsLink to="/rmh-cars/drive" className="rmhc-link">{t('cta-drive', { defaultValue: 'Drive with us' })}</CarsLink>
+          <CarsLink to="/rmh-cars/rideshare" className="rmhc-link">{t('footer-how', { defaultValue: 'How it works' })}</CarsLink>
+          <CarsLink to="/rmh-cars/safety" className="rmhc-link">{t('footer-safety', { defaultValue: 'Safety' })}</CarsLink>
+          <CarsLink to="/rmh-cars/ownership" className="rmhc-link">{t('footer-ownership', { defaultValue: 'Ownership and service' })}</CarsLink>
+          <CarsLink to="/rmh-cars/heritage" className="rmhc-link">{t('footer-heritage', { defaultValue: 'Heritage' })}</CarsLink>
+          <Link to="/" className="rmhc-link rmhc-footer-back">{t('footer-studios', { defaultValue: '← RMH Studios' })}</Link>
+        </nav>
         <div className="rmhc-footer-bottom">
           <span>{t('copyright', { defaultValue: '© 2026 RMH Cars, a house of RMH Studios' })}</span>
           <span>

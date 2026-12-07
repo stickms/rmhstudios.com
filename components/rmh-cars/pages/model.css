@@ -1,0 +1,436 @@
+/* ════════════════════════════════════════════════════════════════════════
+   RMH Cars model poster. Palette data-pg="model" + data-model (rmh-cars.css): the body's livery is the field.
+   Loaded by app/routes/rmh-cars/models/$model.tsx only. Abril Fatface (rmh-cars-model.css) sets the name.
+   Variants (data-variant): plain, vertical (heli), narrow (bike), seats (xl), double (black).
+   ════════════════════════════════════════════════════════════════════════ */
+
+.rmhc-root .mp-page {
+  --mp-display: 'Abril Fatface', 'Noto Naskh Arabic', Georgia, serif;
+  --mp-mono: var(--site-font-mono, 'DM Mono'), ui-monospace, monospace;
+  --mp-pane-bg: color-mix(in srgb, var(--pg-bg) 86%, #000);
+  --mp-rule: color-mix(in srgb, var(--pg-ink) 38%, transparent);
+}
+.rmhc-root .mp-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* ── the field: head and body in the left column ── */
+.rmhc-root .mp-head,
+.rmhc-root .mp-body {
+  container-type: inline-size;
+  padding-inline: var(--c-pad);
+  min-inline-size: 0;
+}
+.rmhc-root .mp-head {
+  padding-block: clamp(28px, 5vw, 64px) clamp(24px, 3vw, 40px);
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+.rmhc-root .mp-body {
+  padding-block: 0 clamp(48px, 6vw, 96px);
+  display: grid;
+  gap: clamp(36px, 5vw, 64px);
+}
+.rmhc-root .mp-kicker {
+  font-family: var(--mp-mono);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--pg-muted);
+}
+.rmhc-root .mp-name {
+  display: grid;
+  margin: 0;
+  font-family: var(--mp-display);
+  font-weight: 400;
+  text-transform: uppercase;
+  line-height: 0.88;
+  letter-spacing: 0;
+  /* Fitted to the field: each Abril capital runs about 0.64em, so the longest line sets the size. */
+  font-size: min(190px, calc((100cqi - 2 * var(--c-pad, 0px)) / (0.66 * var(--mp-chars))));
+  color: var(--pg-ink);
+}
+.rmhc-root .mp-name-line {
+  display: block;
+  white-space: nowrap;
+}
+.rmhc-root .mp-tagline {
+  font-family: var(--site-font-serif, 'Lora'), Georgia, serif;
+  font-style: italic;
+  font-size: clamp(22px, 2.4vw, 28px);
+  line-height: 1.2;
+  color: var(--pg-ink);
+}
+.rmhc-root .mp-blurb,
+.rmhc-root .mp-lede {
+  max-inline-size: 58ch;
+  text-wrap: pretty;
+}
+.rmhc-root .mp-h2 {
+  font-family: var(--mp-display);
+  font-weight: 400;
+  font-size: clamp(30px, 3.4vw, 44px);
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--pg-ink);
+}
+.rmhc-root .mp-sec {
+  display: grid;
+  gap: 14px;
+  border-block-start: 1px solid var(--mp-rule);
+  padding-block-start: clamp(20px, 3vw, 32px);
+}
+
+/* ── the maker's plate ── */
+.rmhc-root .mp-plate {
+  position: relative;
+  max-inline-size: 440px;
+  margin-block-start: 8px;
+  padding: 18px 22px 20px;
+  border: 2px solid var(--pg-accent);
+  color: var(--pg-ink);
+  background:
+    radial-gradient(circle at 12px 12px, var(--pg-accent) 0 3px, transparent 3.5px),
+    radial-gradient(circle at calc(100% - 12px) 12px, var(--pg-accent) 0 3px, transparent 3.5px),
+    radial-gradient(circle at 12px calc(100% - 12px), var(--pg-accent) 0 3px, transparent 3.5px),
+    radial-gradient(circle at calc(100% - 12px) calc(100% - 12px), var(--pg-accent) 0 3px, transparent 3.5px);
+}
+.rmhc-root .mp-plate::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border: 1px solid var(--pg-accent);
+  pointer-events: none;
+}
+.rmhc-root .mp-plate-maker {
+  font-family: var(--mp-mono);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--pg-accent);
+  padding-inline: 14px;
+}
+.rmhc-root .mp-plate-name {
+  font-family: var(--mp-display);
+  font-size: 30px;
+  line-height: 1.1;
+  text-align: center;
+  text-transform: uppercase;
+  margin-block: 4px 12px;
+  border-block-end: 1px solid var(--pg-accent);
+  padding-block-end: 10px;
+}
+.rmhc-root .mp-plate-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 20px;
+  margin: 0;
+}
+.rmhc-root .mp-plate-grid dt,
+.rmhc-root .mp-specs dt {
+  font-family: var(--mp-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--pg-muted);
+}
+.rmhc-root .mp-plate-grid dd,
+.rmhc-root .mp-specs dd {
+  margin: 0;
+  font-family: var(--mp-mono);
+  font-size: 14px;
+  line-height: 1.35;
+}
+.rmhc-root .mp-seatmarks {
+  display: inline-flex;
+  gap: 4px;
+  margin-inline-start: 10px;
+  vertical-align: middle;
+}
+.rmhc-root .mp-seatmarks i {
+  inline-size: 8px;
+  block-size: 12px;
+  border: 1.5px solid var(--pg-accent);
+  border-block-end-width: 4px;
+}
+.rmhc-root .mp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-block-start: 8px;
+}
+
+/* controls inherit the poster's palette, not the gilt of the old chrome */
+.rmhc-root .mp-page .rmhc-cta {
+  border-radius: 0;
+  border: 2px solid var(--pg-ink);
+  font-family: var(--mp-mono);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transition: background-color 140ms, color 140ms;
+}
+.rmhc-root .mp-page .rmhc-cta-gilt {
+  background: var(--pg-ink);
+  color: var(--pg-bg);
+}
+.rmhc-root .mp-page .rmhc-cta-gilt:hover {
+  background: var(--pg-accent);
+  color: var(--pg-accent-ink);
+  border-color: var(--pg-accent);
+}
+.rmhc-root .mp-page .rmhc-cta-line {
+  background: transparent;
+  color: var(--pg-ink);
+}
+.rmhc-root .mp-page .rmhc-cta-line:hover {
+  background: var(--pg-ink);
+  color: var(--pg-bg);
+}
+
+/* ── the pane: the car over its ghost ancestor ── */
+.rmhc-root .mp-pane {
+  position: relative;
+  background: var(--mp-pane-bg);
+  min-block-size: 320px;
+  overflow: hidden;
+  display: grid;
+  align-content: center;
+  isolation: isolate;
+}
+.rmhc-root .mp-ghost {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  z-index: 0;
+  /* The carriage fades as the car arrives: 0.38 to 0 over the first 60% of the scroll. */
+  opacity: calc(0.38 - 0.38 * var(--mp-p, 0));
+}
+.rmhc-root .mp-ghost picture,
+.rmhc-root .mp-ghost img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  mix-blend-mode: luminosity;
+}
+.rmhc-root .mp-ghost figcaption {
+  position: absolute;
+  inset-inline: 14px;
+  inset-block-end: 12px;
+  font-family: var(--mp-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--pg-ink);
+}
+.rmhc-root .mp-stage {
+  position: relative;
+  z-index: 1;
+  padding: 8px;
+}
+.rmhc-root .mp-stage .rmhcar-stage {
+  aspect-ratio: 4 / 3;
+  background: transparent;
+  opacity: calc(0.55 + 0.45 * var(--mp-p, 0));
+}
+.rmhc-root .mp-stage .rmhc-turntable-svg {
+  color: var(--pg-ink);
+}
+
+/* ── the draught ── */
+.rmhc-root .mp-draught {
+  inline-size: 100%;
+  max-block-size: 260px;
+  color: var(--pg-ink);
+}
+.rmhc-root .mp-specs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 14px 24px;
+  margin: 0;
+}
+
+/* ── fares ── */
+.rmhc-root .mp-table {
+  inline-size: 100%;
+  max-inline-size: 460px;
+  border-collapse: collapse;
+  font-family: var(--mp-mono);
+  font-size: 15px;
+}
+.rmhc-root .mp-table caption {
+  text-align: start;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pg-muted);
+  padding-block-end: 8px;
+}
+.rmhc-root .mp-table th,
+.rmhc-root .mp-table td {
+  padding: 10px 0;
+  border-block-end: 1px solid var(--mp-rule);
+  text-align: start;
+  font-weight: 400;
+}
+.rmhc-root .mp-table td {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.rmhc-root .mp-table thead th {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--pg-muted);
+}
+.rmhc-root .mp-table thead th:last-child {
+  text-align: end;
+}
+
+/* ── neighbours and close ── */
+.rmhc-root .mp-neighbours {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.rmhc-root .mp-neighbour {
+  display: grid;
+  gap: 4px;
+  padding: 16px 0;
+  border-block-start: 2px solid var(--pg-ink);
+  color: var(--pg-ink);
+  text-decoration: none;
+  min-block-size: 44px;
+}
+.rmhc-root .mp-neighbour-next {
+  text-align: end;
+}
+.rmhc-root .mp-neighbour-name {
+  font-family: var(--mp-display);
+  font-size: clamp(26px, 3vw, 36px);
+  line-height: 1;
+  text-transform: uppercase;
+}
+.rmhc-root .mp-neighbour:hover .mp-neighbour-name {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+.rmhc-root .mp-close {
+  display: grid;
+  gap: 12px;
+  border-block-start: 2px solid var(--pg-ink);
+  padding-block-start: 24px;
+}
+.rmhc-root .mp-close-line {
+  font-family: var(--mp-display);
+  font-size: clamp(28px, 3.4vw, 44px);
+  line-height: 1;
+}
+
+/* ── variants ── */
+/* The bike is a narrow poster: a smaller name and more air. */
+.rmhc-root .mp-page[data-variant='narrow'] .mp-name {
+  font-size: min(120px, calc((100cqi - 2 * var(--c-pad, 0px)) / (0.66 * var(--mp-chars))));
+}
+.rmhc-root .mp-page[data-variant='narrow'] .mp-head {
+  gap: 22px;
+  padding-block-start: clamp(40px, 7vw, 96px);
+}
+/* Black: a double line drawn round the poster's head. */
+.rmhc-root .mp-page[data-variant='double'] .mp-head {
+  margin: clamp(12px, 2vw, 24px);
+  padding-inline: calc(var(--c-pad) - clamp(12px, 2vw, 24px));
+  outline: 1px solid var(--pg-accent);
+  outline-offset: -8px;
+  border: 1px solid var(--pg-accent);
+}
+.rmhc-root .mp-page[data-variant='double'] .mp-head > * {
+  margin-inline: 16px;
+}
+/* The helicopter stands its name on the inline-start edge, and the pane is taller. */
+.rmhc-root .mp-page[data-variant='vertical'] .mp-pane {
+  min-block-size: 460px;
+}
+
+@media (min-width: 900px) {
+  .rmhc-root .mp-split {
+    grid-template-columns: minmax(0, 58fr) minmax(0, 42fr);
+    grid-template-areas:
+      'head pane'
+      'body pane';
+    grid-template-rows: auto 1fr;
+  }
+  .rmhc-root .mp-head {
+    grid-area: head;
+  }
+  .rmhc-root .mp-body {
+    grid-area: body;
+  }
+  .rmhc-root .mp-pane {
+    grid-area: pane;
+    position: sticky;
+    inset-block-start: calc(var(--c-nav-h) + env(safe-area-inset-top, 0px));
+    block-size: calc(100svh - var(--c-nav-h) - env(safe-area-inset-top, 0px));
+    align-self: start;
+    min-block-size: 0;
+  }
+  .rmhc-root .mp-stage .rmhcar-stage {
+    aspect-ratio: auto;
+    block-size: min(70svh, 520px);
+  }
+  .rmhc-root .mp-page[data-variant='vertical'] .mp-head {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 28px;
+    align-items: start;
+  }
+  .rmhc-root .mp-page[data-variant='vertical'] .mp-head > * {
+    grid-column: 2;
+  }
+  .rmhc-root .mp-page[data-variant='vertical'] .mp-head > .mp-name {
+    grid-column: 1;
+    grid-row: 1 / span 6;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font-size: min(150px, 11cqi);
+    line-height: 0.95;
+    block-size: 100%;
+    justify-content: end;
+  }
+}
+@media (max-width: 899px) {
+  /* A single poster column: name, 3D with its ghost, then the figures. */
+  .rmhc-root .mp-split {
+    grid-template-areas: 'head' 'pane' 'body';
+  }
+  .rmhc-root .mp-head {
+    grid-area: head;
+  }
+  .rmhc-root .mp-pane {
+    grid-area: pane;
+  }
+  .rmhc-root .mp-body {
+    grid-area: body;
+    padding-block-start: clamp(28px, 6vw, 48px);
+  }
+  .rmhc-root .mp-neighbours {
+    grid-template-columns: 1fr;
+  }
+  .rmhc-root .mp-neighbour-next {
+    text-align: start;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* The ancestor stands beside the car at full strength; nothing cross-fades. */
+  .rmhc-root .mp-ghost {
+    opacity: 0.4;
+  }
+  .rmhc-root .mp-stage .rmhcar-stage {
+    opacity: 1;
+  }
+}

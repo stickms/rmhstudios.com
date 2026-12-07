@@ -1,0 +1,458 @@
+/* ════════════════════════════════════════════════════════════════════════
+   RMH Cars index: the yard wall at dusk. Palette data-pg="index" (rmh-cars.css).
+   Loaded by app/routes/rmh-cars/index.tsx only. Cormorant (rmh-cars-index.css) for the title and door names.
+
+   Default (below 900px, reduced motion): a vertical list, the wall fully lit.
+   Wide and motion allowed: .mh-wall is pinned and .mh-track travels sideways (components/rmh-cars/motion/useWall.ts),
+   and a lamp (--lx, --ly) follows the pointer.
+   ════════════════════════════════════════════════════════════════════════ */
+
+.rmhc-root .mh-index {
+  --mh-serif: 'Cormorant', 'Noto Naskh Arabic', Georgia, serif;
+  --mh-mono: var(--site-font-mono, 'DM Mono'), ui-monospace, monospace;
+  --mh-plaque: rgb(15 12 20 / 0.9);
+  --mh-line: rgb(246 198 103 / 0.45);
+  padding-block-start: 0;
+}
+.rmhc-root .mh-sr {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ── the wall ── */
+.rmhc-root .mh-wall {
+  position: relative;
+  overflow: clip;
+  padding-block: calc(var(--c-nav-h) + env(safe-area-inset-top, 0px) + 40px) 56px;
+  background: var(--pg-bg);
+  --lx: 50%;
+  --ly: 42%;
+}
+.rmhc-root .mh-brick {
+  position: absolute;
+  inset: 0;
+  background-image: url('/images/rmh-cars/brick-wall.jpg');
+  background-size: 384px 384px;
+  background-position: var(--tx, 0px) 0;
+  background-blend-mode: multiply;
+  pointer-events: none;
+}
+.rmhc-root .mh-brick-dim {
+  background-color: #2a1d22;
+}
+/* The lit brick: the same wall, warmer, seen through the lamp. Fully lit in the still path. */
+.rmhc-root .mh-brick-lit {
+  background-color: #5d4a44;
+  opacity: 0.55;
+}
+.rmhc-root .mh-lamp {
+  display: none;
+}
+.rmhc-root .mh-track {
+  position: relative;
+  display: grid;
+  gap: 56px;
+  padding-inline: var(--c-pad);
+}
+
+/* ── panels and type ── */
+.rmhc-root .mh-kicker {
+  font-family: var(--mh-mono);
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--pg-accent);
+}
+.rmhc-root .mh-open {
+  display: grid;
+  gap: 16px;
+  align-content: center;
+  max-inline-size: 760px;
+}
+.rmhc-root .mh-title {
+  font-family: var(--mh-serif);
+  font-weight: 400;
+  font-style: italic;
+  font-size: clamp(76px, 14vw, 200px);
+  line-height: 0.9;
+  letter-spacing: -0.02em;
+  color: var(--pg-ink);
+  text-wrap: balance;
+  margin-block-start: -0.04em;
+}
+.rmhc-root .mh-tagline {
+  font-family: var(--mh-serif);
+  font-style: italic;
+  font-weight: 500;
+  font-size: clamp(24px, 2.6vw, 34px);
+  line-height: 1.15;
+  max-inline-size: 22ch;
+  color: var(--pg-ink);
+  text-wrap: balance;
+}
+.rmhc-root .mh-line {
+  max-inline-size: 46ch;
+  color: var(--pg-muted);
+  text-wrap: pretty;
+}
+.rmhc-root .mh-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-block-start: 8px;
+}
+.rmhc-root .mh-index .rmhc-cta {
+  background: var(--pg-accent);
+  color: var(--pg-accent-ink);
+  border-color: var(--pg-accent);
+  font-family: var(--mh-mono);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+}
+.rmhc-root .mh-index .rmhc-cta.rmhc-cta-line {
+  background: transparent;
+  color: var(--pg-ink);
+  border-color: var(--pg-accent);
+}
+.rmhc-root .mh-index .rmhc-cta:hover {
+  filter: brightness(1.08);
+}
+
+.rmhc-root .mh-houses,
+.rmhc-root .mh-tariff,
+.rmhc-root .mh-promises,
+.rmhc-root .mh-close {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  padding: clamp(22px, 3vw, 36px);
+  background: var(--mh-plaque);
+  border: 1px solid var(--mh-line);
+  outline: 1px solid rgb(246 198 103 / 0.18);
+  outline-offset: -7px;
+  font-size: 17px;
+  line-height: 1.6;
+}
+.rmhc-root .mh-h2 {
+  font-family: var(--mh-serif);
+  font-weight: 500;
+  font-size: clamp(34px, 3.8vw, 52px);
+  line-height: 1;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.rmhc-root .mh-h3 {
+  font-family: var(--mh-serif);
+  font-weight: 600;
+  font-size: 26px;
+  line-height: 1.1;
+  margin-block-end: 6px;
+}
+.rmhc-root .mh-houses p,
+.rmhc-root .mh-tariff p,
+.rmhc-root .mh-promises p,
+.rmhc-root .mh-close p {
+  text-wrap: pretty;
+}
+.rmhc-root .mh-two {
+  display: grid;
+  gap: 24px;
+  padding-block-start: 14px;
+  border-block-start: 1px solid var(--mh-line);
+}
+.rmhc-root .mh-more {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  justify-self: start;
+  color: var(--pg-accent);
+  font-family: var(--mh-mono);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.rmhc-root .mh-more:hover {
+  color: var(--pg-ink);
+}
+.rmhc-root .mh-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+}
+.rmhc-root .mh-equation {
+  font-family: var(--mh-serif);
+  font-style: italic;
+  font-weight: 500;
+  font-size: clamp(26px, 2.8vw, 38px);
+  line-height: 1.2;
+  color: var(--pg-accent);
+  font-variant-numeric: lining-nums;
+}
+.rmhc-root .mh-promise-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 20px;
+}
+.rmhc-root .mh-promise-list li {
+  padding-block-start: 14px;
+  border-block-start: 1px solid var(--mh-line);
+}
+.rmhc-root .mh-lineage {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.rmhc-root .mh-lineage-row {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-block-size: 44px;
+  padding-block: 10px;
+  border-block-end: 1px solid rgb(246 198 103 / 0.22);
+}
+.rmhc-root .mh-lineage-name {
+  font-family: var(--mh-serif);
+  font-weight: 600;
+  font-size: 24px;
+}
+.rmhc-root .mh-lineage-rule {
+  flex: 1;
+  border-block-end: 1px dotted rgb(246 198 103 / 0.5);
+  min-inline-size: 16px;
+}
+.rmhc-root .mh-lineage-ancestor {
+  font-style: italic;
+  color: var(--pg-muted);
+  text-align: end;
+}
+.rmhc-root .mh-lineage-row:hover .mh-lineage-name {
+  color: var(--pg-accent);
+}
+.rmhc-root .mh-coach {
+  margin-block-start: 14px;
+  font-family: var(--mh-serif);
+  font-style: italic;
+  font-weight: 500;
+  font-size: clamp(30px, 3.4vw, 46px);
+  line-height: 1.05;
+  color: var(--pg-ink);
+}
+
+/* ── the doors ── */
+.rmhc-root .mh-doors-group {
+  display: contents;
+}
+.rmhc-root .mh-doors {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 40px 24px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+}
+.rmhc-root .mh-door-link {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+  color: var(--pg-ink);
+  perspective: 1100px;
+}
+.rmhc-root .mh-door-num {
+  font-family: var(--mh-mono);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  color: var(--pg-accent);
+  margin-block-end: 6px;
+}
+.rmhc-root .mh-door-frame {
+  position: relative;
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 4 / 5;
+  margin-block-end: 12px;
+  border-radius: 50% 50% 0 0 / 26% 26% 0 0;
+  border: 2px solid var(--mh-line);
+  background: #0c090f;
+  overflow: clip;
+  isolation: isolate;
+}
+.rmhc-root .mh-door-room {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #1c1420 0%, #120d17 60%, #0a070d 100%);
+}
+.rmhc-root .mh-door-car {
+  position: absolute;
+  inset-inline-start: -25%;
+  inset-block-end: 6%;
+  inline-size: 150%;
+  block-size: auto;
+}
+.rmhc-root .mh-door-sill {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  block-size: 6%;
+  background: #241a1f;
+  border-block-start: 1px solid var(--mh-line);
+}
+/* The door leaf, ajar at rest and 30 degrees further open on hover or focus. */
+.rmhc-root .mh-door-leaf {
+  --ajar: 56deg;
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: 52%;
+  transform-origin: 0 50%;
+  transform: rotateY(calc(var(--ajar) * -1));
+  background:
+    linear-gradient(var(--mh-line), var(--mh-line)) 50% 30% / 58% 1px no-repeat,
+    linear-gradient(var(--mh-line), var(--mh-line)) 50% 70% / 58% 1px no-repeat,
+    linear-gradient(180deg, #3a2430, #26151d);
+  border-inline-end: 2px solid var(--mh-line);
+  transition: transform 240ms cubic-bezier(0.22, 0.8, 0.24, 1);
+  backface-visibility: hidden;
+}
+.rmhc-root .mh-door-leaf:dir(rtl) {
+  inset-inline-start: auto;
+  inset-inline-end: 0;
+  transform-origin: 100% 50%;
+  transform: rotateY(var(--ajar));
+}
+.rmhc-root .mh-door-link:hover .mh-door-leaf,
+.rmhc-root .mh-door-link:focus-visible .mh-door-leaf {
+  --ajar: 86deg;
+}
+.rmhc-root .mh-door-link:hover .mh-door-frame,
+.rmhc-root .mh-door-link:focus-visible .mh-door-frame {
+  border-color: var(--pg-accent);
+}
+.rmhc-root .mh-door-name {
+  font-family: var(--mh-serif);
+  font-weight: 500;
+  font-size: 40px;
+  line-height: 1;
+}
+.rmhc-root .mh-door-epithet {
+  font-family: var(--mh-serif);
+  font-style: italic;
+  font-weight: 500;
+  font-size: 20px;
+  color: var(--pg-accent);
+}
+.rmhc-root .mh-door-meta {
+  display: grid;
+  gap: 0;
+  margin-block-start: 6px;
+  font-family: var(--mh-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--pg-muted);
+}
+
+/* ── wide: the wall travels sideways ── */
+@media (min-width: 900px) and (min-height: 560px) and (prefers-reduced-motion: no-preference) {
+  .rmhc-root .mh-wall {
+    block-size: 100svh;
+    padding-block: calc(var(--c-nav-h) + env(safe-area-inset-top, 0px) + 24px) 24px;
+    display: flex;
+    align-items: center;
+  }
+  .rmhc-root .mh-brick-dim {
+    opacity: 1;
+  }
+  .rmhc-root .mh-brick-lit {
+    opacity: 1;
+    -webkit-mask-image: radial-gradient(circle 260px at var(--lx) var(--ly), #000 0%, transparent 100%);
+    mask-image: radial-gradient(circle 260px at var(--lx) var(--ly), #000 0%, transparent 100%);
+  }
+  .rmhc-root .mh-lamp {
+    display: block;
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    mix-blend-mode: screen;
+    background: radial-gradient(circle 300px at var(--lx) var(--ly), rgb(246 198 103 / 0.2), transparent 100%);
+  }
+  .rmhc-root .mh-track {
+    display: flex;
+    align-items: center;
+    gap: clamp(32px, 4vw, 64px);
+    inline-size: max-content;
+    padding-inline: 7vw 9vw;
+    will-change: transform;
+  }
+  .rmhc-root .mh-track > * {
+    flex: none;
+  }
+  .rmhc-root .mh-open {
+    inline-size: min(52vw, 700px);
+  }
+  .rmhc-root .mh-houses {
+    inline-size: min(44vw, 620px);
+  }
+  .rmhc-root .mh-tariff {
+    inline-size: min(34vw, 480px);
+  }
+  .rmhc-root .mh-promises {
+    inline-size: min(40vw, 560px);
+  }
+  .rmhc-root .mh-close {
+    inline-size: min(40vw, 580px);
+  }
+  .rmhc-root .mh-doors-group {
+    display: block;
+    flex: none;
+  }
+  .rmhc-root .mh-doors {
+    display: flex;
+    gap: clamp(28px, 3.4vw, 52px);
+  }
+  .rmhc-root .mh-door {
+    flex: none;
+    inline-size: clamp(190px, 21vw, 280px);
+  }
+  .rmhc-root .mh-door-name {
+    font-size: 34px;
+  }
+}
+@media (min-width: 900px) and (min-height: 560px) and (prefers-reduced-motion: no-preference) and (max-height: 820px) {
+  .rmhc-root .mh-door-frame {
+    aspect-ratio: 4 / 4.2;
+  }
+  .rmhc-root .mh-title {
+    font-size: clamp(76px, 12vw, 150px);
+  }
+}
+@media (min-width: 900px) {
+  .rmhc-root .mh-two {
+    grid-template-columns: 1fr 1fr;
+  }
+  .rmhc-root .mh-promise-list {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 899px) {
+  .rmhc-root .mh-track {
+    gap: 40px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rmhc-root .mh-door-leaf {
+    --ajar: 82deg;
+    transition: none;
+  }
+  .rmhc-root .mh-door-link:hover .mh-door-leaf,
+  .rmhc-root .mh-door-link:focus-visible .mh-door-leaf {
+    --ajar: 82deg;
+  }
+}
