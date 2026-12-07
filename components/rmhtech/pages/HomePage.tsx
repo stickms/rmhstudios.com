@@ -79,8 +79,8 @@ function Hero() {
       <div className="ai-hero-text">
         <p className="ai-kicker">{t('home.eyebrow', { defaultValue: 'A brain-simulation lab' })}</p>
         <h1 id="ai-h1" className="ai-h1">
-          {t('home.hero-heading', { defaultValue: 'The future is neural.' })}{' '}
-          <em>{t('home.hero-we', { defaultValue: 'We compute it.' })}</em>
+          {t('home.hero-heading-count', { defaultValue: 'Eighty-six billion neurons.' })}{' '}
+          <em>{t('home.hero-we-one', { defaultValue: 'We start with one.' })}</em>
         </h1>
         <p className="ai-lede">
           {t('home.hero-sub', {

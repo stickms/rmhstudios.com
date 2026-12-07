@@ -49,9 +49,10 @@ const BANNED =
 
 describe('home', () => {
   const html = clean(renderToString(createElement(HomePage)));
-  it('echoes "The future is neural" and keeps the dek', () => {
-    expect(html).toContain('The future is neural.');
-    expect(html).toContain('We compute it.');
+  it('opens on the count it climbs, and does not reuse Deeplink\'s motto', () => {
+    expect(html).toContain('Eighty-six billion neurons.');
+    expect(html).toContain('We start with one.');
+    expect(html).not.toContain('The future is neural.');
   });
   it('renders all seven rungs with computed compute', () => {
     for (const n of [
