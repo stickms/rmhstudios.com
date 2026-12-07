@@ -5,10 +5,11 @@
  */
 import { useTranslation } from 'react-i18next';
 import { useElectionsLive } from './context';
-import { MareyChart } from './MareyChart';
+import { MareyChart, MareyGhost } from './MareyChart';
 import { PollClosings } from '../PollClosings';
 import { WatchList } from '../WatchList';
 import { CalendarPanel } from '../CalendarPanel';
+import { EditionHead } from './EditionHead';
 
 export function CalendarPage() {
   const { t } = useTranslation('c-elections');
@@ -43,8 +44,8 @@ export function CalendarPage() {
   return (
     <div className="pg" data-page="calendar">
       <div className="pg__in">
+        <EditionHead page={t('site.nav.calendar', { defaultValue: 'Calendar' })} />
         <header className="cl-head">
-          <p className="cl-run">{t('polls.eyebrow', { defaultValue: 'Election night' })}</p>
           <h1>{t('polls.h1', { defaultValue: 'Poll closings' })}</h1>
           <p className="cl-lede">
             {t('polls.lede', {
@@ -57,7 +58,11 @@ export function CalendarPage() {
           <h2 id="cl-h-chart" className="cl-band">
             {t('site.calendar.closings', { defaultValue: 'The closing bell, state by state' })}
           </h2>
-          {snapshot && hasClosings ? <MareyChart snapshot={snapshot} now={now} onSelectState={openState} /> : null}
+          {snapshot && hasClosings ? (
+            <MareyChart snapshot={snapshot} now={now} onSelectState={openState} />
+          ) : snapshot ? (
+            <MareyGhost />
+          ) : null}
           <PollClosings closings={snapshot?.pollClosings ?? {}} now={now} onSelectState={openState} />
           {snapshot && hasData ? (
             <div className="cl-watch">

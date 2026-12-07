@@ -10,6 +10,7 @@ import { useElectionsLive } from './context';
 import { WatchParty } from '../WatchParty';
 import { ElectionChat } from '../ElectionChat';
 import { RoomLobby } from '../room/RoomLobby';
+import { EditionHead } from './EditionHead';
 
 function useNextClosing() {
   const { snapshot, now } = useElectionsLive();
@@ -36,9 +37,10 @@ export function WatchPage() {
   const clock = now ? time(now, { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }) : '--:--';
   return (
     <div className="pg" data-page="watch">
-      <div className="wt-page">
-        <header className="wt-bar">
-          <h1 className="wt-slate-title">{t('watch.slate', { defaultValue: 'Watch: monitor wall' })}</h1>
+      <div className="pg__in wt-page">
+        <EditionHead page={t('site.nav.watch', { defaultValue: 'Watch' })} />
+        <header className="wt-head">
+          <h1>{t('watch.h1', { defaultValue: 'The monitor wall' })}</h1>
           <p className="wt-clock">
             <span className="wt-clock__t" role="timer" aria-label={t('watch.clockLabel', { defaultValue: 'Eastern time' })}>
               {clock} <small>ET</small>
