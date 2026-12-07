@@ -318,9 +318,12 @@ const ALLOW = new Set<string>([
   // loop ends when the simulation sleeps, back at the layout. Unregistering the last canvas cancels the frame, ends any
   // drag and drops the scroll listener.
   'components/explore/web/stage.ts',
-  // The page in 3D (docs/world.md): a game's loop. It runs only while the world is open and the tab is visible, and
-  // `dispose()` (the overlay's unmount) cancels the frame.
+  // The page in 3D (docs/world.md): a game's loop. It runs only while the world is open and the tab is visible, rests
+  // once the scene is still, and `dispose()` (the overlay's unmount) cancels the frame.
   'components/world/engine.ts',
+  // The world's page fling after a refused touch (docs/world.md): it ends when the speed dies away, and the next touch
+  // or the overlay's unmount cancels it.
+  'components/world/touch.ts',
   'components/velum2099/game/main.ts',
   'features/void-breaker/ui/VoidBreakerGame.tsx',
   'hooks/fluid-drag-settle.ts',
