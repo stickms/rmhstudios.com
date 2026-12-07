@@ -386,8 +386,6 @@
 @source not "./routes/rmh-fashion";
 @source not "./routes/rmh-research.tsx";
 @source not "./routes/rmh-research";
-@source not "./routes/rmh-research_.reports.optimization.tsx";
-@source not "./routes/rmh-research_.reports.feature-leak.tsx";
 @source not "./routes/rmhbox.tsx";
 @source not "./routes/rmhbox";
 @source not "./routes/rmhcalculator.tsx";

@@ -14,7 +14,7 @@ import { authorsOf, resonanceOf } from '@/lib/rmh-research/catalog';
 import { getField } from '@/lib/rmh-research/fields';
 import type { Author, FieldId, Paper } from '@/lib/rmh-research/types';
 import { useFieldLabels } from './labels';
-import { AcanthusRule, Seal } from './ornament';
+import { Seal } from './ornament';
 import { PAGE_SWATCH } from './page-keys';
 
 export { useFieldLabels };
@@ -209,8 +209,6 @@ export function SecHead({ label, title, lede, action }: { label?: ReactNode; tit
     </header>
   );
 }
-
-export { AcanthusRule };
 
 /* ── navigation ──────────────────────────────────────────────────────────── */
 

@@ -16,8 +16,7 @@
             .cols-2 .cols-3 .cols-4 .stack-s/-m/-l
    Type     .display .h1 .h2 .h3 .lede .body .prose .label .kicker .meta .num
             .ink .mute a.link .initial (illuminated first letter)
-   Ornament .cartouche(-orn/-body) .orn-corner(--ts/te/bs/be) .orn-crest
-            .orn-rosette .orn-rule .seal .armillary .endpaper .plate
+   Ornament .orn-corner(--ts/te/bs/be) .seal .plate .folio-print .folio-mat .folio-cap .folio-src
    Rows     .rows > .row, .paper-row, .kv
    Figures  .stats > .stat (medallions), .bar-track > .bar-fill (--v 0…1)
    Controls .btn (wax, ONE per view) .btn-quiet .btn-text .chip .chips .field .select
@@ -45,10 +44,6 @@
   --wax: #8a1c1c;
   --wax-hi: #e89c8c;
   --wax-lo: #4b0b0b;
-  /* endpaper pigments */
-  --prussian: #1d3557;
-  --verdigris: #2f6b5e;
-  --ochre: #c08a35;
   /* the cabinet */
   --walnut: #20140d;
   --walnut-2: #33221a;
@@ -95,6 +90,9 @@
 .rmhr-root:lang(ar), .rmhr-root :lang(ar) { --display: 'Noto Naskh Arabic', 'Playfair Display', 'Didot', 'Geeza Pro', 'Times New Roman', serif; --text: 'Noto Naskh Arabic', 'Spectral', 'Iowan Old Style', 'Geeza Pro', 'Times New Roman', serif; }
 /* the wordmark and page sheets name Playfair directly; the Latin catalogue text keeps its own direction inside an RTL line */
 .rmhr-root:lang(ar) :is(h1, h2, h3, p, li, dd, figcaption, td, th, summary, :is(.ix-key, .at-key) li > span):not(.crumbs *) { unicode-bidi: plaintext; }
+/* figures, ranges, signs and hex codes keep their own order inside an RTL line: "~40" and "40–110" must not swap ends */
+.rmhr-root :is(.num, .rx-nums dd, .ac-ledger dd, .rx-count) { unicode-bidi: plaintext; }
+.rmhr-root :is(code, .op-num) { direction: ltr; unicode-bidi: isolate; }
 .rmhr-root *, .rmhr-root *::before, .rmhr-root *::after { box-sizing: border-box; }
 @supports (corner-shape: round) {
   .rmhr-root, .rmhr-root *, .rmhr-root *::before, .rmhr-root *::after { corner-shape: round; }
@@ -207,15 +205,6 @@
 /* ════ ORNAMENT ════ */
 .rmhr-root .orn-draw { vector-effect: non-scaling-stroke; }
 
-.rmhr-root .cartouche { position: relative; padding: clamp(46px, 7vw, 92px) clamp(30px, 6vw, 88px); isolation: isolate; }
-.rmhr-root .cartouche::before, .rmhr-root .cartouche::after {
-  content: ''; position: absolute; pointer-events: none; z-index: -1;
-}
-/* Two engraved rules: a heavy outer line and a hairline inside it. */
-.rmhr-root .cartouche::before { inset: clamp(14px, 2vw, 22px); border: 1.5px solid var(--gilt); }
-.rmhr-root .cartouche::after { inset: clamp(20px, 2.8vw, 30px); border: 1px solid var(--rule); }
-.rmhr-root .cartouche-orn { position: absolute; inset: 0; pointer-events: none; color: var(--gilt); z-index: 1; }
-.rmhr-root .cartouche-body { position: relative; z-index: 2; }
 .rmhr-root .orn-corner { position: absolute; width: clamp(54px, 8vw, 104px); height: auto; }
 .rmhr-root .orn-corner--ts { inset-block-start: 4px; inset-inline-start: 4px; }
 .rmhr-root .orn-corner--te { inset-block-start: 4px; inset-inline-end: 4px; scale: -1 1; }
@@ -225,25 +214,9 @@
 [dir='rtl'] .rmhr-root .orn-corner--te { scale: 1 1; }
 [dir='rtl'] .rmhr-root .orn-corner--bs { scale: -1 -1; }
 [dir='rtl'] .rmhr-root .orn-corner--be { scale: 1 -1; }
-.rmhr-root .orn-crest {
-  position: absolute; inset-block-start: calc(-0.5 * clamp(26px, 3.4vw, 40px) + clamp(14px, 2vw, 22px)); inset-inline-start: 50%;
-  width: clamp(88px, 11vw, 140px); translate: -50% 0; background: var(--vellum); padding-inline: 8px;
-}
-[dir='rtl'] .rmhr-root .orn-crest { translate: 50% 0; }
-.rmhr-root .sec--walnut .orn-crest, .rmhr-root .walnut .orn-crest { background: var(--walnut); }
-
-.rmhr-root .orn-rosette { width: 100%; height: auto; color: var(--gilt); }
-.rmhr-root .orn-rule { display: flex; align-items: center; gap: 0; color: var(--gilt); margin-block: clamp(28px, 5vw, 56px); }
-.rmhr-root .orn-rule svg { flex: 0 0 auto; width: clamp(150px, 20vw, 220px); height: auto; }
-.rmhr-root .orn-rule-line { flex: 1 1 auto; height: 4px; border-block: 1px solid var(--rule); }
-
 .rmhr-root .seal { width: clamp(84px, 9vw, 120px); height: auto; overflow: visible; filter: drop-shadow(0 3px 2px rgb(40 8 4 / 0.35)); }
 .rmhr-root .seal-ring { font-family: var(--text); font-size: 7.4px; font-weight: 600; letter-spacing: 0.9px; }
 .rmhr-root .seal-mono { font-family: var(--display); font-style: italic; font-weight: 700; font-size: 30px; }
-
-.rmhr-root .armillary { width: 100%; height: auto; color: var(--gilt); overflow: visible; }
-
-.rmhr-root .endpaper { display: block; width: 100%; height: 100%; }
 
 /* A specimen plate: a sunk vellum panel inside a plate-mark, its number above and caption below. */
 .rmhr-root .plate { position: relative; margin: 0; padding: 18px; background: var(--vellum); border: 1px solid var(--rule); }
@@ -428,10 +401,10 @@
 .rmhr-root .mrow-label { font-family: 'Playfair Display', 'Didot', serif; font-size: clamp(28px, 3.4vw, 40px); line-height: 1.1; font-weight: 500; }
 .rmhr-root .mrow:hover .mrow-label, .rmhr-root .mrow:focus-visible .mrow-label { font-style: italic; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px; }
 .rmhr-root .mrow[aria-current='page'] .mrow-label { font-style: italic; }
-.rmhr-root .mrow-here { grid-column: 2; grid-row: 2; font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--chrome-2); }
+.rmhr-root .mrow-here { grid-column: 2; grid-row: 2; font-family: var(--mono); font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--chrome-2); }
 .rmhr-root .mrow-swatch { grid-column: 3; grid-row: 1 / span 2; display: inline-flex; align-items: center; gap: 8px; }
 .rmhr-root .mrow-swatch i { display: block; width: 16px; height: 16px; border: 1px solid var(--chrome-2); }
-.rmhr-root .mrow-swatch b { font-family: var(--mono); font-size: 12px; font-weight: 500; letter-spacing: 0.06em; color: var(--chrome-2); }
+.rmhr-root .mrow-swatch b { font-family: var(--mono); font-size: 13px; font-weight: 500; letter-spacing: 0.06em; color: var(--chrome-2); }
 
 /* ════ PAGE HEAD ════ The folio's recipe: crumbs, a kicker, the title, then the double rule (1px ink, 3px gap, 1px gilt).
    "Ink settles": on first paint the rule draws from the inline start and the title rises 8px, once, CSS only. */
@@ -448,14 +421,20 @@
 @keyframes rmhr-rule { from { transform: scaleX(0); } }
 @keyframes rmhr-rise { from { opacity: 0; translate: 0 8px; } }
 
+/* "Printed in the folio" (site scheme 2.7): every found picture is ink to vellum, in a 1px ink frame with an 8px vellum mat,
+   a Spectral italic caption under it and a Courier Prime source line. On walnut the mat stays vellum: a print laid on the board. */
+.rmhr-root .folio-print { margin: 0; display: grid; gap: 10px; justify-items: start; min-width: 0; }
+.rmhr-root .folio-mat { display: block; width: 100%; padding: 8px; background: var(--vellum); border: 1px solid #1d1712; }
+.rmhr-root .folio-mat img { display: block; width: 100%; height: auto; }
+.rmhr-root .folio-cap { font-size: 15px; line-height: 1.4; font-style: italic; color: var(--ink-2); text-wrap: pretty; }
+.rmhr-root .folio-cap b { font-style: normal; font-weight: 600; letter-spacing: 0.1em; font-variant-caps: all-small-caps; margin-inline-end: 0.5em; }
+.rmhr-root .folio-src { font-family: var(--mono); font-size: 13px; line-height: 1.4; color: var(--sepia); text-wrap: pretty; }
+
 /* One lifted object: a card, slip, plate or nameplate off vellum, lit from the top. */
 .rmhr-root .lift { box-shadow: 0 1px 0 #1d171233, 0 6px 14px -8px #1d171259; }
 
 .rmhr-root main { display: block; }
 .rmhr-root .pagehead { padding-block: calc(var(--nav-h) + env(safe-area-inset-top,0px) + clamp(28px, 5vw, 64px)) clamp(36px, 5vw, 64px); }
-.rmhr-root .pagehead-frame { margin-top: 22px; text-align: center; }
-.rmhr-root .pagehead-frame .cartouche-body { display: grid; justify-items: center; gap: 18px; }
-.rmhr-root .pagehead-frame .lede { margin-inline: auto; }
 .rmhr-root .pagehead-after { margin-top: clamp(28px, 4vw, 48px); }
 .rmhr-root .pagehead .actions { justify-content: center; }
 .rmhr-root .crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 14px; font-style: italic; line-height: 1.3; color: var(--sepia); text-wrap: balance; }

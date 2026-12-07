@@ -114,18 +114,6 @@ const GROUPS: Group[] = [
     ],
   },
   {
-    out: 'app/fonts/covid.css',
-    usedBy: 'app/routes/covid.tsx (Playfair Display, upright and italic, plus Great Vibes)',
-    sources: [
-      {
-        pkg: '@fontsource-variable/playfair-display',
-        css: ['wght.css', 'wght-italic.css'],
-        family: 'Playfair Display',
-      },
-      { pkg: '@fontsource/great-vibes', css: ['400.css'], family: 'Great Vibes' },
-    ],
-  },
-  {
     out: 'app/fonts/fraunces.css',
     usedBy: 'app/routes/adaptive-intelligence.tsx',
     sources: [
@@ -693,34 +681,6 @@ const GROUPS: Group[] = [
     out: 'app/fonts/rebar-reservations.css',
     usedBy: 'app/routes/rebar-rutabaga/reservations.tsx (Bitter: the dates and the tally in the reservation book)',
     sources: [{ pkg: '@fontsource-variable/bitter', css: ['wght.css'], family: 'Bitter', latinOnly: true }],
-  },
-  // RMH Research chunk 3: one display face per page, Latin subset only, linked by that page's route head() and nowhere else.
-  {
-    out: 'app/fonts/rmh-research-rindex.css',
-    usedBy: 'app/routes/rmh-research/r-index.tsx (Sono, MONO axis 1: the formula block and the sieve labels; the Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource-variable/sono', css: ['full.css'], family: 'Sono', latinOnly: true }],
-  },
-  {
-    out: 'app/fonts/rmh-research-methods.css',
-    usedBy: 'app/routes/rmh-research/$section/route.tsx, methods only (Saira Stencil One: the stamps and the title of the routing slip; the Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource/saira-stencil-one', css: ['400.css'], family: 'Saira Stencil One', latinOnly: true }],
-  },
-  {
-    out: 'app/fonts/rmh-research-colophon.css',
-    usedBy: 'app/routes/rmh-research/$section/route.tsx, colophon only (Roboto Flex, weight and width axes: the axis specimen; the Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource-variable/roboto-flex', css: ['wdth.css'], family: 'Roboto Flex', latinOnly: true }],
-  },
-  {
-    out: 'app/fonts/rmh-research-psychology.css',
-    usedBy: 'app/routes/rmh-research/psychology.tsx (Gloock: the title and the card headings; the Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource/gloock', css: ['400.css'], family: 'Gloock', latinOnly: true }],
-  },
-  {
-    out: 'app/fonts/rmh-research-academy.css',
-    usedBy: 'app/routes/rmh-research/$section/route.tsx, academy only (Charis SIL, already vendored: the chronicle serif; the Latin file is preloaded)',
-    sources: [
-      { pkg: '@fontsource/charis-sil', css: ['400.css', '700.css', '400-italic.css'], family: 'Charis SIL', latinOnly: true },
-    ],
   },
   {
     out: 'app/fonts/rebar-kitchen.css',
