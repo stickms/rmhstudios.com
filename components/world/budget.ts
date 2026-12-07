@@ -52,13 +52,19 @@ export class FrameWatch {
   private run = 0;
   private skip = SETTLE_FRAMES;
 
-  /** A frame's work took `ms` on the main thread, and the GPU did or did not lag (`GpuWatch`); true when the pixel ratio should step down now. */
-  frame(ms: number, gpuSlow = false): boolean {
+  /**
+   * A frame's work took `ms` on the main thread, and the GPU lagged (true), kept up (false) or is not known yet (null,
+   * `GpuWatch`); true when the pixel ratio should step down now. Long work or a lagging GPU counts a slow frame; light
+   * work with the GPU keeping up ends the run; light work with nothing known from the GPU leaves the run as it is.
+   */
+  frame(ms: number, gpu: boolean | null = false): boolean {
     if (this.skip > 0) {
       this.skip--;
       return false;
     }
-    this.run = ms > SLOW_FRAME_MS || gpuSlow ? this.run + 1 : 0;
+    if (ms > SLOW_FRAME_MS || gpu === true) this.run++;
+    else if (gpu === false) this.run = 0;
+    else return false;
     if (this.run < SLOW_RUN) return false;
     this.run = 0;
     this.skip = SETTLE_FRAMES;
@@ -66,16 +72,20 @@ export class FrameWatch {
   }
 }
 
-/** Timer queries in flight past this many: the GPU is that many frames behind, which is slow whatever they come to. */
-const QUERIES_BEHIND = 3;
+/** Timer queries in flight at most: past this many (their results not coming back) no new one is begun. */
+const QUERIES_MAX = 8;
+/** Fences in flight at most: past this many the oldest is let go, no verdict. */
+const FENCES_MAX = 3;
 
 /**
  * Whether the GPU keeps up, never waiting on it. WebGL hands the drawing to another thread or process, so the frame
  * loop's own time misses a fill-bound GPU (a phone at a high pixel ratio): its frames arrive late while the loop's work
- * stays light. With `EXT_disjoint_timer_query_webgl2` each frame's drawing is timed on the GPU, read back frames later,
- * and a frame over `SLOW_FRAME_MS` is slow. Without it, a fence after each frame's drawing is checked at the start of
- * the next with a zero timeout: one the GPU has not reached by then is slow. Without either, only the loop's own time
- * counts (`FrameWatch`).
+ * stays light. Each frame `slow` gives a verdict: true (slow), false (fast) or null (nothing known yet), and only a
+ * verdict moves `FrameWatch`. With `EXT_disjoint_timer_query_webgl2` each frame's drawing is timed on the GPU and read
+ * back frames later: over `SLOW_FRAME_MS` is slow (a reading the GPU marked disjoint drops everything in flight,
+ * unknown). Without it, a fence after each frame's drawing is checked at the start of later frames with a zero
+ * timeout: reached, fast; still not reached once `SLOW_FRAME_MS` old, slow; younger, unknown (it is checked again).
+ * Without either, the GPU is never slow and the loop's own time decides.
  */
 export class GpuWatch {
   readonly kind: 'timer' | 'fence' | 'none';
@@ -83,7 +93,7 @@ export class GpuWatch {
   private readonly timer: { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number } | null;
   private queries: WebGLQuery[] = [];
   private open: WebGLQuery | null = null;
-  private fence: WebGLSync | null = null;
+  private fences: { sync: WebGLSync; at: number }[] = [];
 
   constructor(gl: WebGL2RenderingContext | null) {
     this.gl = gl;
@@ -94,15 +104,15 @@ export class GpuWatch {
   /** Before the frame's drawing. */
   begin(): void {
     const { gl, timer } = this;
-    if (!gl || !timer || this.open) return;
+    if (!gl || !timer || this.open || this.queries.length >= QUERIES_MAX) return;
     const q = gl.createQuery();
     if (!q) return;
     gl.beginQuery(timer.TIME_ELAPSED_EXT, q);
     this.open = q;
   }
 
-  /** After the frame's drawing. */
-  end(): void {
+  /** After the frame's drawing, at `now` ms. */
+  end(now: number): void {
     const { gl, timer } = this;
     if (!gl) return;
     if (timer) {
@@ -110,34 +120,53 @@ export class GpuWatch {
       gl.endQuery(timer.TIME_ELAPSED_EXT);
       this.queries.push(this.open);
       this.open = null;
-    } else if (this.kind === 'fence' && !this.fence) {
-      this.fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    } else if (this.kind === 'fence') {
+      const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      if (!sync) return;
+      this.fences.push({ sync, at: now });
+      while (this.fences.length > FENCES_MAX) gl.deleteSync(this.fences.shift()!.sync);
     }
   }
 
-  /** At the start of a frame: whether the GPU lagged on the frames read back since the last call. Never waits. */
-  slow(): boolean {
+  /** At the start of a frame, at `now` ms: whether the GPU lagged (true), kept up (false), or nothing is known (null). Never waits. */
+  slow(now: number): boolean | null {
     const { gl, timer } = this;
-    if (!gl) return false;
+    if (!gl || this.kind === 'none') return false;
+    let verdict: boolean | null = null;
     if (timer) {
-      let slow = this.queries.length > QUERIES_BEHIND;
-      while (this.queries.length > 0) {
-        const q = this.queries[0];
+      const ready: WebGLQuery[] = [];
+      for (const q of this.queries) {
         if (!gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE)) break;
-        const disjoint = gl.getParameter(timer.GPU_DISJOINT_EXT) as boolean;
-        const ns = gl.getQueryParameter(q, gl.QUERY_RESULT) as number;
-        this.queries.shift();
-        gl.deleteQuery(q);
-        if (!disjoint && ns / 1e6 > SLOW_FRAME_MS) slow = true;
+        ready.push(q);
       }
-      return slow;
+      // Read once a frame: a disjoint event (the GPU's clock jumped) makes every reading in flight meaningless.
+      if (gl.getParameter(timer.GPU_DISJOINT_EXT)) {
+        for (const q of this.queries) gl.deleteQuery(q);
+        this.queries = [];
+        return null;
+      }
+      for (const q of ready) {
+        const ms = (gl.getQueryParameter(q, gl.QUERY_RESULT) as number) / 1e6;
+        gl.deleteQuery(q);
+        verdict = verdict === true || ms > SLOW_FRAME_MS;
+      }
+      this.queries = this.queries.slice(ready.length);
+      return verdict;
     }
-    const f = this.fence;
-    if (!f) return false;
-    this.fence = null;
-    const status = gl.clientWaitSync(f, 0, 0);
-    gl.deleteSync(f);
-    return status === gl.TIMEOUT_EXPIRED;
+    const left: { sync: WebGLSync; at: number }[] = [];
+    for (const f of this.fences) {
+      const status = gl.clientWaitSync(f.sync, 0, 0);
+      const reached = status === gl.ALREADY_SIGNALED || status === gl.CONDITION_SATISFIED;
+      if (reached || status === gl.WAIT_FAILED) {
+        gl.deleteSync(f.sync);
+        if (reached) verdict = verdict === true ? true : false;
+      } else if (now - f.at >= SLOW_FRAME_MS) {
+        gl.deleteSync(f.sync);
+        verdict = true;
+      } else left.push(f);
+    }
+    this.fences = left;
+    return verdict;
   }
 
   /** Lets go of everything in flight (the world disposed). */
@@ -146,10 +175,10 @@ export class GpuWatch {
     if (!gl) return;
     if (this.open && this.timer) gl.endQuery(this.timer.TIME_ELAPSED_EXT);
     for (const q of this.open ? [...this.queries, this.open] : this.queries) gl.deleteQuery(q);
-    if (this.fence) gl.deleteSync(this.fence);
+    for (const f of this.fences) gl.deleteSync(f.sync);
     this.queries = [];
     this.open = null;
-    this.fence = null;
+    this.fences = [];
   }
 }
 

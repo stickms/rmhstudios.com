@@ -149,3 +149,27 @@ export function wheelDown(ev: ScrollWheel, height: number): number {
 export function worldClear(rectTop: number, was: number, y: number, barBottom: number): number {
   return Number.isNaN(barBottom) ? 0 : Math.max(0, Math.round(barBottom - (rectTop - was + y)));
 }
+
+/** Whether the page's column is still the height it was read at (within a pixel): the world built from it still fits. */
+export function columnFresh(height: number, built: number): boolean {
+  return Math.abs(height - built) <= 1;
+}
+
+/** The parts of an element `inRail` reads. */
+export interface RailNode {
+  parentElement: RailNode | null;
+  scrollWidth: number;
+  clientWidth: number;
+}
+
+/**
+ * Whether `target` is inside a box that scrolls across (a rail of cards, filter chips): a touch there is the rail's to
+ * pan, never claimed for the world (WorldOverlay). `style` reads an element's overflow (getComputedStyle in a browser).
+ */
+export function inRail(target: unknown, style: (el: RailNode) => { overflowX: string } = (el) => getComputedStyle(el as unknown as Element)): boolean {
+  for (let n = (target ?? null) as RailNode | null; n && typeof n === 'object' && 'scrollWidth' in n; n = n.parentElement) {
+    const ox = style(n).overflowX;
+    if ((ox === 'auto' || ox === 'scroll') && n.scrollWidth > n.clientWidth + 1) return true;
+  }
+  return false;
+}

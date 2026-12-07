@@ -241,9 +241,17 @@ by the same arming rule.
   moving the page down takes it over. One that starts up the screen on an armed page is claimed from 4px
   (`CLAIM_SLOP`): its moves are cancelled from there, under every browser's own scroll slop (Android's is about 8dp),
   so the browser never starts a native scroll first, after which no move could be cancelled; nothing is shown until
-  10px, a touch that ends before then is a tap (a cancelled move does not stop its click), and one that starts down or
-  sideways is never claimed. Once taken over, and the rest of the gesture drives the bend through the same track and spring as
-  the wheel. A second finger never takes over, and a page the reader has pinch-zoomed (`visualViewport.scale` over
+  10px. A claim asks what showing asks (`claimable`: armed, the touch on the page, and the column's height the one the
+  world was built for, `columnFresh`; a stale height starts a rebuild and is not claimed), and only a clearly vertical
+  start (more than twice as far up as across) inside no sideways-scrolling rail (`inRail`: an ancestor with
+  `overflow-x` auto or scroll that is wider inside than out) is claimed; one that starts down or sideways never is. A
+  claimed touch the world then refuses (it turned sideways, or `show` said no) is the hand's (`TouchTakeover`): the
+  page scrolls by the finger for the rest of the gesture and flings on release with the same decay (`flingPage`), so
+  no gesture is dropped. A claimed touch that ends inside the 10px without a takeover is a tap: its cancelled moves
+  may stop the browser's click, so the closest link or button under it is clicked once (`.click()`); this needs a
+  check on a real iPhone and Android phone, which the harness's CDP touch cannot stand in for. Once taken over, the
+  rest of the gesture drives the bend through the same track and spring as the wheel. A second finger never takes
+  over, and a page the reader has pinch-zoomed (`visualViewport.scale` over
   1.01) is never taken over: it scrolls and pans natively, since the world would show a magnified part of itself and
   could not be zoomed out. Once shown, every one-finger gesture that starts on the layer is the world's (the bend,
   then the wandering path) once it has gone 10px, so a tap does not nudge it. A release flings on: its velocity is a least-squares slope over the last 100 ms (none after a 60 ms rest), and it
@@ -259,9 +267,10 @@ by the same arming rule.
   fade); a drag (even one that comes back to where it started), a long-press or a cancelled touch never taps. The
   frame the world first shows is drawn where the flat page was, however far the finger has gone since. A second finger
   drops the gesture: the browser zooms the flat page as ever, and over the world (`touch-action: none`) a pinch does
-  nothing. The move listener is the only one not passive; it is on only while the world is shown or an armed page is
-  ready to take a touch (never while the world is being built, so a scroll's start never waits behind building), and it
-  cancels only a cancelable event. A takeover clears any text selection on the flat page. A pen that sends touch events
+  nothing. Of the touch listeners only the move and end ones are not passive (the end's cancels a claimed tap's own
+  click, so it is not doubled); the move's is on only while the world is shown or an armed page is ready to take a
+  touch (never while the world is being built, so a scroll's start never waits behind building), and it cancels only
+  a cancelable event. A takeover clears any text selection on the flat page. A pen that sends touch events
   (Apple Pencil) moves the world through them only, once; the engine moves the world for a pen only where none come. The layer has `overscroll-behavior: none` (no pull-to-refresh or glow), no text selection and no
   callout.
 - **iOS Safari and Android Chrome.** On `html.ios-webkit` the layer stays absolute at `--world-top` (no layer fixed
@@ -274,7 +283,8 @@ by the same arming rule.
   goes back in on the clock; a second turn while that build is under way builds it again for the newest width first. A
   desktop window resized within its orientation keeps its world, which fits its view to the new size; the flat end of
   the camera frames the layer at its size now and over the column where it is now (`columnLeft`), so the first frame
-  and the hand-back still match the page exactly after a resize. A close or a
+  and the hand-back still match the page exactly after a resize; a window grown wider than the sheet widens the sheet
+  to match. A close or a
   link's departure under way when the window turns, or the context is lost, still finishes (the page is marked, or the
   link followed). `webglcontextlost` hides the world at once with the flat page at the camera's post, quietly, and
   nothing is armed or built until `webglcontextrestored`, which builds it again. The overlay listens for both on the
@@ -288,7 +298,13 @@ by the same arming rule.
   drawing to another thread or process, so a fill-bound phone's loop stays light while its frames come late. With
   `EXT_disjoint_timer_query_webgl2` each frame's drawing is timed on the GPU and read back frames later, a frame over
   24 ms slow; without it a fence after each frame's drawing is checked at the start of the next with a zero timeout,
-  never a wait, and one the GPU has not reached is slow; with neither, only the loop's own time counts. A step is made
+  never a wait. The verdict has three states, slow, fast or unknown, and unknown neither counts toward the run of slow
+  frames nor ends it. A timer reading is slow over 24 ms and fast under, and frames with no reading back yet are
+  unknown; the disjoint flag is read every frame and, when set, drops every query in flight as unknown; at most 8
+  queries are in flight. A fence the GPU has reached is fast, one still unreached once it is 24 ms old (checked on
+  later frames) is slow, and a younger one waits; at most 3 are in flight, the oldest dropped as unknown. So a phone
+  drawing at 50 to 55 fps never steps down, and a GPU taking 30 ms a frame does. With neither, only the loop's own
+  time counts. A step is made
   at the start of the frame after the one that decided it, before anything is drawn (a resize clears the canvas), and
   the loop never stops at rest on a frame that stepped or with a step to make. The camera's near plane is a tenth of
   its distance (`NEAR_PLANE`), so the long lens's camera, about three times as far back, keeps depth as fine. A face's texture is 2,048 a side; a GPU whose textures are smaller cannot carry the world.

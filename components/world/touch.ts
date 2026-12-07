@@ -202,3 +202,134 @@ export class Gesture {
     return settleDelta(track);
   }
 }
+
+/** What the overlay's touch handling asks of the page and the world (WorldOverlay), so its decisions can be tested. */
+export interface TouchHost {
+  /** The world is shown. */
+  live(): boolean;
+  /** Whether the target is on the world's layer. */
+  inLayer(target: EventTarget | null): boolean;
+  /**
+   * Whether an armed page would take this touch over now: exactly what showing the world checks (armed, built, the
+   * page's read still fresh), on the page itself, and not in a box that scrolls across (a rail).
+   */
+  claimable(target: EventTarget | null): boolean;
+  /** Show the world for this touch; false when it is refused. */
+  show(): boolean;
+  grab(): void;
+  drag(dy: number, ms: number): void;
+  release(ms: number, cancelled: boolean): void;
+  /** Scroll the flat page by hand, `dy` px down. */
+  scrollBy(dy: number): void;
+  /** Carry the flat page on after a release scrolled by hand, at `v` px/s down, decaying as a fling does. */
+  flingPage(v: number): void;
+  /** Activate what a claimed touch that never left TAP_SLOP was on (its link or button); whether there was one. */
+  tap(target: EventTarget | null): boolean;
+}
+
+/**
+ * One finger on an armed page or a shown world (WorldOverlay): who owns the gesture. Undecided until the finger has
+ * gone TAP_SLOP (a tap's jitter never takes over). On an armed page a touch that starts clearly up the screen (twice as
+ * far up as across), on a page that would take it over now, is claimed from CLAIM_SLOP: its moves are cancelled from
+ * there, under any browser's own scroll slop, so the browser never starts a scroll of its own. At TAP_SLOP a claimed
+ * touch still heading up shows the world and drives it; one the world refuses, or that turned across, scrolls the flat
+ * page by hand for the rest of the gesture and flings it on at release, so nothing is dropped. A claimed touch that
+ * ends inside TAP_SLOP is a tap, activated here (its own click may not come after cancelled moves). A touch that is not
+ * claimed is the browser's. Shown, a one-finger gesture that starts on the layer is the world's from TAP_SLOP; once the
+ * world has handed back to the flat page mid-gesture, the rest scrolls the flat page by hand. A second finger drops
+ * the gesture.
+ */
+export class TouchTakeover {
+  private t: {
+    x0: number;
+    y0: number;
+    x: number;
+    y: number;
+    target: EventTarget | null;
+    /** Who has it: the world, the overlay scrolling the page by hand, the browser, or not decided yet. */
+    owner: 'world' | 'hand' | 'browser' | null;
+    going: boolean;
+    claim: boolean | null;
+  } | null = null;
+  private readonly velocity = new Velocity();
+
+  constructor(private readonly host: TouchHost) {}
+
+  /** A touch went down: `touches` fingers in all, the first at (x, y) on `target`. */
+  start(touches: number, x: number, y: number, target: EventTarget | null, ms: number): void {
+    const live = this.host.live();
+    if (live) this.host.grab();
+    if (touches !== 1) {
+      if (this.t?.owner === 'world' && live) this.host.release(ms, true);
+      this.t = null;
+      return;
+    }
+    this.velocity.reset();
+    this.t = { x0: x, y0: y, x, y, target, owner: live ? (this.host.inLayer(target) ? 'world' : 'browser') : null, going: false, claim: null };
+  }
+
+  /** The finger moved; whether to cancel the move (only ever asked where it can be). */
+  move(touches: number, x: number, y: number, ms: number, cancelable: boolean): boolean {
+    const t = this.t;
+    if (!t || touches !== 1) return false;
+    if (!t.going) {
+      const up = t.y0 - y;
+      const across = Math.abs(t.x0 - x);
+      const far = Math.hypot(t.x0 - x, t.y0 - y);
+      if (t.owner === null && t.claim === null && far >= CLAIM_SLOP) t.claim = cancelable && up > 2 * across && this.host.claimable(t.target);
+      if (far < TAP_SLOP) return cancelable && (t.owner === 'world' || t.claim === true);
+      t.going = true;
+      if (t.owner === null) t.owner = !t.claim ? 'browser' : up > across && cancelable && this.host.show() ? 'world' : 'hand';
+    }
+    const dy = t.y - y;
+    t.x = x;
+    t.y = y;
+    if (t.owner === 'browser') return false;
+    if (t.owner === 'world' && this.host.live()) this.host.drag(dy, ms);
+    else {
+      this.host.scrollBy(dy);
+      this.velocity.add(dy, ms);
+    }
+    return cancelable;
+  }
+
+  /** The finger lifted (or the touch was cancelled); whether to cancel the touchend (a tap activated here). */
+  end(ms: number, cancelled: boolean): boolean {
+    const t = this.t;
+    this.t = null;
+    const live = this.host.live();
+    // Every touch on a shown world was grabbed: it lets go, and only a gesture it owned and lifted flings on.
+    if (live) this.host.release(ms, t?.owner !== 'world' || cancelled);
+    if (!t || cancelled) return false;
+    if (t.owner === 'hand' || (t.owner === 'world' && !live)) {
+      const v = this.velocity.release(ms);
+      if (v) this.host.flingPage(v);
+      return false;
+    }
+    return !t.going && t.claim === true && this.host.tap(t.target);
+  }
+}
+
+/**
+ * The flat page carried on after a release scrolled by hand (`TouchTakeover`), decaying as a fling does (`Fling`):
+ * one frame at a time until it dies away or is stopped (a new touch). Returns the stop.
+ */
+export function flingPage(v: number, scrollBy: (dy: number) => void): () => void {
+  const fling = new Fling();
+  fling.start(v);
+  if (!fling.active) return () => {};
+  let raf = 0;
+  let last = performance.now();
+  const frame = (now: number) => {
+    const d = fling.step(Math.max(0, now - last) / 1000);
+    last = now;
+    if (d) scrollBy(d);
+    raf = fling.active ? requestAnimationFrame(frame) : 0;
+  };
+  raf = requestAnimationFrame(frame);
+  return () => {
+    fling.stop();
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
+  };
+}
