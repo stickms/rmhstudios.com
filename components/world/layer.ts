@@ -12,6 +12,16 @@ export const SHELL_NAV = '.site-sidebar, .globe-nav, .ed-bar';
 export const SIDEBAR_BOXES = '.site-sidebar, .globe-nav';
 
 /**
+ * Where the layer is mounted: in the shell, so the shell's sidebar can stand over the world's floor at a higher z-index
+ * of the same stacking context (`.site-shell` isolates one; world.css), and the canvases run on under it. Outside a
+ * shell, the body.
+ */
+export const SHELL = '.site-shell';
+
+/** The sidebar that hovers over the world's floor while it is shown (`--world-hover`, world.css). */
+export const SIDEBAR = '.site-sidebar';
+
+/**
  * Where the shell shows its sidebar (site-shell.css): from 1024px. Narrower (a phone, a tablet held upright) the shell is
  * one column and the layer takes the window's full width; the docked globe floats over it.
  */

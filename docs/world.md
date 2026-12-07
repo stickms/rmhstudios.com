@@ -60,8 +60,8 @@ loaded, but this world now follows its mechanics and its numbers:
   square lattice on a stretch along or across the page, the diagonal one on a slant, crossing over as the heading
   turns), the pulses run back along the lines nearest the heading, and a soft vignette darkens the floor 9% toward the
   window's edges. Fog closes to the floor's
-  colour between 11.3H and 12.9H. The edition's floor is black; ours follows the theme, since it borders the shell's
-  sidebar (owner, 2026-12-06: "ensure they follow the theme as well").
+  colour between 11.3H and 12.9H. The edition's floor is black; ours follows the theme, since it runs on under the
+  shell's sidebar (owner, 2026-12-06: "ensure they follow the theme as well"; below, "the sidebar hovers").
 - **The 3D canvas** registers a redraw (`lib/render/canvas-redraw.ts`) so the idle takeover can read a frame.
 - **The 2D layer** is a canvas over the 3D one, projected with the same camera every frame, and it fades in with the
   rise. Everything on it is decoration and recedes behind the posts: faint, small, in the theme's ink, and never drawn
@@ -352,6 +352,59 @@ by the same arming rule.
   is the first slice); what remains in it is laying the bend out (about 5 ms) and making the floor, the sheet and their
   materials (10 to 13 ms), which the frame's code shares with the rest, so it stays one task, about 10 ms under 50.
 
+## Owner amendment, 2026-12-06: the sidebar hovers
+
+The owner, with a screenshot of the world at about 2000 by 1233: "make the sidebar in 3D blend in better, keep text
+readable still though (maybe make it 'hover' in 3D as well". The shell's sidebar was a flat slab with a hard edge at
+`--world-start`, where the floor, grid, rulers and decor stopped dead, and the sky's lines and nodes behind it had
+nothing to do with the floor. Now there is one world, and the sidebar hovers over it:
+
+- **One floor.** The layer is mounted in the shell (layer.ts `SHELL`), not the body, and its two canvases run on past
+  its start edge, under the sidebar, to the window's edge (world.css: `--world-start` wider, on the right in RTL). The
+  camera frames the layer exactly as before (`SW` by `SH`); only the picture is widened onto the whole canvas (`draw` in
+  engine.ts premultiplies the projection by `x' = a x + b w` for the render alone), so the posts, the reading place and
+  the camera's framing stay beside the sidebar, while the floor and its grid go on under it. The rulers, the labels'
+  plates and the decor beside the path keep the sheet's `half`, laid about the column as before, and show under the
+  slab only where they already reached. As the page straightens out on a close, the sheet's mesh alone runs on under
+  the sidebar (`halfOn`), so the floor never shows there as the slab goes. The 2D layer draws in the layer's view, shifted into
+  the wider canvas (`VX`); picking reads the layer's box. A resize follows both boxes (`fit`), and one measure (`reShift`) lays the sheet again for
+  the column's new place and the canvas's new run under the sidebar. Under 1024px there is no sidebar: the canvas is
+  the layer (`--world-start` is 0), and none of this section applies.
+- **The sidebar stands over the layer**: `--z-topbar` over the layer's `--z-dialog` in the shell's one stacking context
+  (`.site-shell` isolates). It is raised for as long as the layer is mounted (`.site-shell:has(> .world)`), armed out
+  of sight too, so the change of layering never lands on the bend's first frame. For as long, the editions bar shares
+  the layer's band and comes first: stacked over the canvas, an opaque bar made Chromium drop the canvas's last rows
+  (17px at 1280 by 800). The raised cell is the page's height from the frame's top, so it would lie over the bar's
+  start and take its clicks: the cell is `pointer-events: none` and only its words' box (`.site-sidebar__inner`, sticky
+  under the bar) takes the pointer (`components/world/__tests__/stacking.test.ts`). The sidebar's and the bar's words,
+  links, globe and focus are as they were: only the page's column and margin are `inert`. For as long, the column and
+  margin are each a stacking context of their own (`isolation: isolate`), so a fixed layer inside the page (the
+  reading ruler, at `--z-topbar`) never paints over the world; dialogs, sheets, toasts and menus are the body's and
+  still do.
+- **A slab.** While the world is shown the sidebar is a square panel (Editions: panels are square) 6px inside the index's
+  cell on either side and at its end, 10px under the bar (the cell itself is `--ed-inset` in from the window past
+  1680px, with bare floor between): the ground at 92% (`color-mix`) over the floor, blurred 12px
+  (`backdrop-filter`, the one R1 amendment, `steel-flat.test.ts` `FLAT_AMENDED`), with a hairline, and a soft shadow
+  thrown on the floor along the tiles' key light (down and to the left, 9.4px by 10.8px at full height, 16px soft) at
+  the tiles' shadow's 27% black. The slab is a sticky box of its own before the words (the words' box clips its
+  overflow), so the words never move, turn or blur: no perspective is applied. Measured: the index's muted words hold
+  4.51:1 in Day over pure black and 5.29:1 in Night over pure white, so in Day and Night no floor, tile or picture
+  under the slab takes any word under 4.5:1. A bought theme only promises its muted words 3:1 on its own ground (`lintThemeContrast`,
+  lib/themes/tokens.ts); the slab keeps that ground at 92%, so its words read about as they do on that theme's flat
+  page, and 4.5:1 is not promised there.
+- **It follows the bend.** The engine sets `--world-hover` on the sidebar (`WorldOptions.beside`): the eased bend `e`,
+  or the world's fade with no bend (reduced motion, Still), and 0 as a followed link takes the world away; and
+  `--world-lift`, how far the shadow has moved out, the same but 1 in Still, where the slab only fades and nothing
+  slides. The slab is
+  whole by a third of the way (`opacity: min(1, 3 × hover)`) and its shadow's offset follows all of the lift, so the sidebar
+  lifts off as the page bends and settles as it unbends, and the floor never shows under the words before the slab is
+  there to hold them at 4.5:1 (a slab that faded in with the bend left Day's muted words at 4.0:1 a third of the way). Flat,
+  the property is removed: the first frame differs from the flat page only by the world's own dip (measured in the
+  harness: at most 8 of 255 anywhere, the same as before this change, 4 under the sidebar), and the hand-back is the
+  flat page exactly. No new loop: it is written from the engine's frame.
+- **The sidebar's flat decoration goes**: the sky's lines and nodes behind it are under the world's canvas, so they go
+  as the layer fades in and come back as it fades out. The globe stays over both, usable.
+
 ## Scroll bends the page
 
 - **Armed, not open.** A feed page arrives flat (`armsOnArrival`, `lib/world/where.ts`). Once it has painted and gone
@@ -428,7 +481,8 @@ by the same arming rule.
   the boxes of `.site-sidebar` and the globe's box over the same cell (`worldStart`, `components/world/layer.ts`), on
   the right in RTL, before the first frame, again once the page's scrollbar has gone, and on every resize, since the
   frame is capped and centred (`--ed-inset`). It sets `--world-start` on the layer, which world.css uses as
-  `inset-inline-start`; `--ed-bar` is its top. On iOS the bar scrolls away with the page, so there the layer is absolute
+  `inset-inline-start`; `--ed-bar` is its top. Its canvases run on by as much under the sidebar, which hovers over the
+  floor there ("Owner amendment, 2026-12-06: the sidebar hovers"). On iOS the bar scrolls away with the page, so there the layer is absolute
   at `--world-top` and covers it. The sidebar, the globe and the bar stay usable: only the page's column and margin
   are `inert`, and the layer is a dialog without `aria-modal`. A plain click on a link in them, or on the globe (open,
   it would sit under the world), closes the world as a follow before the router moves (`followsOut`): nothing is
@@ -543,7 +597,7 @@ by the same arming rule.
 | `components/world/layer.ts`           | Where the layer starts beside the sidebar (`worldStart`), which clicks follow out (`followsOut`), which keys and wheels bend an armed page (`keyScroll`, `wheelDown`), which keys move the shown world (`keyInWorld`) |
 | `components/world/page.ts`            | The block and page types                                                                   |
 | `components/world/engine.ts`          | The bend, the camera and opening, slabs, letters, floor, decor and the 2D layer (lazy)      |
-| `components/world/world.css`          | The layer and its notes                                                                    |
+| `components/world/world.css`          | The layer and its notes, its canvases under the sidebar, and the sidebar's slab over the floor |
 
 ## Rules it keeps
 
@@ -555,7 +609,11 @@ by the same arming rule.
 - The loop runs only while the world is shown and the tab is visible: never while it is armed out of sight, and it
   stops when scrolling brings the page back flat; unmounting disposes the renderer, every geometry, material and
   texture (`lib/__tests__/raf-loop-allowlist.test.ts`).
-- The layer is portalled to `<body>` at the dialog band (`var(--z-dialog)`, `stacking-consistency`, `z-index-literals`); on iOS it is absolute at
+- The layer is portalled into the shell (`.site-shell`, the body outside one) at the dialog band (`var(--z-dialog)`, `stacking-consistency`, `z-index-literals`).
+  The shell isolates, so there 50 orders it only among the shell's own layers (the bar, the raised sidebar, the
+  page's column and margin): in the body's order the whole shell, and the world with it, is under every body-level
+  layer, menus at `--z-menu` (40) included, though the tokens (tokens-themes.css §5.6) take the dialog band as the
+  body's. On iOS it is absolute at
   the scroll position (`--world-top`), not fixed (`ios-edge-contract`); the page's column and margin behind it are
   `inert` (the sidebar and the globe are not) and the reader cannot scroll the page. The world itself scrolls it (`requestMore` to a sentinel, instantly; closing, to the camera's place), so
   on iOS a passive scroll listener keeps `--world-top` at `window.scrollY` while the world is open, and the layer stays
