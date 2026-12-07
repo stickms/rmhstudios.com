@@ -22,7 +22,10 @@ import {
   isSeating,
   isServiceDateShape,
   isServiceDay,
+  nextWindow,
   seatsLeft,
+  tallyGroups,
+  untilParts,
 } from '@/lib/rebar-rutabaga/booking';
 
 /** Noon UTC on a given day, to keep the fixtures away from zone edges. */
@@ -152,5 +155,32 @@ describe('seating and capacity', () => {
   it('refuses a nonsense party size', () => {
     expect(fits(0, 0)).toBe(false);
     expect(fits(0, -2)).toBe(false);
+  });
+});
+
+describe('the next window (the ledger page counts down to it)', () => {
+  it('opens at 09:00 Stockholm on the first of next month, in winter and summer time', () => {
+    expect(nextWindow(at('2026-12-07')).opensAt.toISOString()).toBe('2027-01-01T08:00:00.000Z');
+    expect(nextWindow(at('2026-05-10')).opensAt.toISOString()).toBe('2026-06-01T07:00:00.000Z');
+  });
+
+  it('offers the month after the one now open', () => {
+    expect(bookableMonth(at('2026-12-07'))).toBe('2027-02');
+    expect(nextWindow(at('2026-12-07')).month).toBe('2027-03');
+    expect(nextWindow(at('2026-12-07')).opensOn).toBe('2027-01-01');
+  });
+
+  it('counts whole days and hours', () => {
+    expect(untilParts(at('2026-12-31'), new Date('2027-01-01T08:00:00Z'))).toEqual({ days: 0, hours: 20 });
+    expect(untilParts(at('2027-02-01'), at('2027-01-01'))).toEqual({ days: 0, hours: 0 });
+  });
+});
+
+describe('tally marks', () => {
+  it('groups taken seats in fives and never past the room', () => {
+    expect(tallyGroups(0)).toEqual({ gates: 0, strokes: 0 });
+    expect(tallyGroups(22)).toEqual({ gates: 4, strokes: 2 });
+    expect(tallyGroups(99)).toEqual({ gates: 4, strokes: 2 });
+    expect(tallyGroups(8)).toEqual({ gates: 1, strokes: 3 });
   });
 });

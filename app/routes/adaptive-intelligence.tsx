@@ -8,6 +8,7 @@ import rmhtechCss from '@/components/rmhtech/rmhtech.css?url';
 import fontsCss from '@/app/fonts/fraunces.css?url';
 import frauncesLatin from '@/app/fonts/vendor/@fontsource-variable/fraunces/files/fraunces-latin-opsz-normal.woff2?url';
 import literataLatin from '@/app/fonts/vendor/@fontsource-variable/literata/files/literata-latin-wght-normal.woff2?url';
+import plexMonoLatin from '@/app/fonts/vendor/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2?url';
 import { preloadFont } from '@/lib/fonts/self-hosted';
 
 // The Adaptive Intelligence microsite: its own layout, nav, footer, error and
@@ -26,6 +27,7 @@ export const Route = createFileRoute('/adaptive-intelligence')({
       { rel: 'stylesheet', href: fontsCss },
       preloadFont(frauncesLatin),
       preloadFont(literataLatin),
+      preloadFont(plexMonoLatin),
       { rel: 'stylesheet', href: vfxCss },
       { rel: 'stylesheet', href: rmhtechCss },
     ],
@@ -37,9 +39,6 @@ export const Route = createFileRoute('/adaptive-intelligence')({
       <AiErrorPage error={error} reset={reset} />
     </AiLayout>
   ),
-  notFoundComponent: () => (
-    <AiLayout>
-      <AiNotFoundPage />
-    </AiLayout>
-  ),
+  // An unknown address renders inside the layout's outlet, which already has the bar and footer.
+  notFoundComponent: () => <AiNotFoundPage />,
 });

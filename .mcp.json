@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "awwwards": {
+      "command": "node",
+      "args": [
+        "-e",
+        "require('node:child_process').spawn('npx -y awwwards-mcp@1.23.0', { stdio: 'inherit', shell: true }).on('exit', (code) => process.exit(code ?? 1))"
+      ]
+    }
+  }
+}

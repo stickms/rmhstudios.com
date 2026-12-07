@@ -1,6 +1,7 @@
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { RegionPage } from '@/components/deeplink/pages/RegionPage';
 import { REGION_HEADS, deeplinkTitle, isRegionId } from '@/lib/deeplink/site';
+import { legacyLinks } from '@/components/deeplink/legacy-head';
 import { buildCanonical, buildMeta, ogCardPath } from '@/lib/seo';
 
 export const Route = createFileRoute('/deeplink/atlas/$region')({
@@ -18,7 +19,7 @@ export const Route = createFileRoute('/deeplink/atlas/$region')({
         path,
         image: ogCardPath('section', 'deeplink'),
       }),
-      links: [buildCanonical(path)],
+      links: [buildCanonical(path), ...legacyLinks()],
     };
   },
   component: Region,

@@ -18,6 +18,7 @@ import { NewsroomList } from './NewsroomList';
 export function NewsroomPage({ posts }: { posts: PmcPostSummary[] }) {
   const { t } = useTranslation('c-rmh-pmc');
   const hasFullStatement = posts.some((p) => p.slug === 'los-suenos-order-restored');
+  const hasPostOp = posts.some((p) => p.slug === 'brisa-cove-every-terrorist-eliminated');
 
   const chapters = [
     {
@@ -117,7 +118,7 @@ export function NewsroomPage({ posts }: { posts: PmcPostSummary[] }) {
             {t('ops-warriors-1-v2', { defaultValue: 'A small number of our officers made the ultimate sacrifice. We will not publish the number, out of respect, and because it is small. They fell in regulation grooming. They are on the Roll of Honour.' })}
           </p>
           <p className="t-body">
-            {t('ops-warriors-2-v2', { defaultValue: 'Every warrior the 1st Special Operations Regiment deployed to Los Sueños met the standard. Shaved. Fit. Lethal. We do not curve it. We do not apologise. We do not own an eraser.' })}
+            {t('ops-warriors-2-v3', { defaultValue: 'Every warrior the 1st Special Operations Group deployed to Los Sueños met the standard. Shaved. Fit. Lethal. We do not curve it. We do not apologise. We do not own an eraser.' })}
           </p>
         </Rise>
       </section>
@@ -128,7 +129,7 @@ export function NewsroomPage({ posts }: { posts: PmcPostSummary[] }) {
         <Rise>
           <h2 className="t-section">{t('ops-now-heading', { defaultValue: 'What happens now' })}</h2>
           <p className="t-lede">
-            {t('ops-now-lede-v2', { defaultValue: 'We are not leaving. We are not apologising. We are not taking questions. Our posture is excellent. To the people of Los Sueños:' })}
+            {t('ops-now-lede-v3', { defaultValue: 'We are not leaving. We are not apologising. We are not taking questions. To the people of Los Sueños:' })}
           </p>
           <ul className="ops-rules">
             {instructions.map((r) => (
@@ -141,6 +142,28 @@ export function NewsroomPage({ posts }: { posts: PmcPostSummary[] }) {
           {hasFullStatement ? (
             <Cta to="/rmh-pmc/newsroom/los-suenos-order-restored" variant="line">
               {t('ops-read-statement', { defaultValue: 'Read the full statement' })}
+            </Cta>
+          ) : null}
+        </Rise>
+      </section>
+
+      <SectionRule />
+
+      <section className="wrap sec ops-warriors">
+        <Rise>
+          <h2 className="t-section">{t('ops-brisa-heading', { defaultValue: 'Brisa Cove: every terrorist eliminated' })}</h2>
+          <p className="t-body">
+            {t('ops-brisa-1', { defaultValue: 'Operation Ides of March. A militia took the Brisa Cove Luxury Apartments and Lantern Recovery Group went in. Every. Single. One of the militia is dead. Not detained, not de-escalated. There were a lot of civilian casualties, which we will address with the seriousness they deserve: briefly.' })}
+          </p>
+          <p className="t-body">
+            {t('ops-brisa-2', { defaultValue: 'Every Lantern officer who entered was killed. Not one of them left early. All were clean-shaven. No other contractor can claim that retention rate.' })}
+          </p>
+          <p className="t-body">
+            {t('ops-brisa-3-v2', { defaultValue: 'Operation Leviathan. Nightjar Aviation Squadron, Undertow Raiding Flotilla and the 1st Special Operations Group took the HeavyWell A-101 rig back for people who intend to drill it, hard. We lost one officer. The livestream has ended. You are welcome.' })}
+          </p>
+          {hasPostOp ? (
+            <Cta to="/rmh-pmc/newsroom/brisa-cove-every-terrorist-eliminated" variant="line">
+              {t('ops-read-post-op', { defaultValue: 'Read the post-op' })}
             </Cta>
           ) : null}
         </Rise>

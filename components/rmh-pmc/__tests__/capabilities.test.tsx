@@ -22,11 +22,11 @@ const { CapabilitiesPage } = await import('../CapabilitiesPage');
 const { UmbrellaPage } = await import('../UmbrellaPage');
 
 const CATCHPHRASES: Record<string, string> = {
-  'special-operations': 'Lethal. Fit. Unapologetic.',
-  intelligence: 'We already know.',
-  influence: 'No retractions. No regrets.',
-  'protective-services': 'Try us. Find out.',
-  'sovereign-solutions': 'Governments fall. Our clients stand.',
+  'special-operations': 'Decisive by design.',
+  intelligence: 'Total awareness.',
+  influence: 'The truth, finalised.',
+  'protective-services': 'Quiet is the outcome.',
+  'sovereign-solutions': "Governments change. Our clients don't.",
 };
 
 describe('capabilities data', () => {
@@ -59,7 +59,7 @@ describe('capabilities data', () => {
   it('sets special operations as five distinct units, Blade first', () => {
     const so = useUmbrellas().find((u) => u.id === 'special-operations')!;
     expect(so.capabilities.map((c) => c.name)).toEqual([
-      '1st Special Operations Regiment “Blade”',
+      '1st Special Operations Group (Blade)',
       'Lantern Recovery Group',
       'Blackthorn Detachment',
       'Nightjar Aviation Squadron',
@@ -90,7 +90,7 @@ describe('CapabilitiesPage', () => {
 describe('UmbrellaPage', () => {
   it('renders the catchphrase and every capability in server HTML', () => {
     const html = renderToString(createElement(UmbrellaPage, { id: 'special-operations' }));
-    expect(html).toContain('Lethal. Fit. Unapologetic.');
+    expect(html).toContain('Decisive by design.');
     expect(html).toContain('Undertow Raiding Flotilla');
     expect(html).toContain('Maritime');
     expect(html).toContain('<img');
