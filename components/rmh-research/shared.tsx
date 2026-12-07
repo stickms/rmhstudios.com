@@ -344,7 +344,14 @@ export function MenuOverlay({ open, onClose, toggleRef }: { open: boolean; onClo
       ),
     },
     ...main.map((item) => {
-      const key = ({ '/rmh-research/fields': 'fields', '/rmh-research/archive': 'archive', '/rmh-research/authors': 'authors', '/rmh-research/r-index': 'rindex' } as const)[item.to];
+      const keyOf: Record<NavTo, keyof typeof PAGE_SWATCH> = {
+        '/rmh-research/fields': 'fields',
+        '/rmh-research/archive': 'archive',
+        '/rmh-research/authors': 'authors',
+        '/rmh-research/r-index': 'rindex',
+        '/rmh-research/psychology': 'psychology',
+      };
+      const key = keyOf[item.to];
       return {
         key,
         label: item.label,
