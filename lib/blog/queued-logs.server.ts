@@ -19,6 +19,7 @@ export async function createQueuedLogs(now: Date = new Date(), logs: readonly Qu
   const active = activeQueuedLogs(logs, now);
   if (active.length === 0) return [];
 
+  // bounded: one row per queued entry still in its window, a handful
   const existing = await prisma.blogPost.findMany({
     where: { slug: { in: active.map((log) => log.slug) } },
     select: { slug: true },
