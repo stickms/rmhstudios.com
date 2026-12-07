@@ -5,10 +5,6 @@ import { fieldMeta } from '@/lib/rmh-research/meta.server';
 import { researchCardPath } from '@/lib/rmh-research/og';
 import { buildMeta, buildCanonical } from '@/lib/seo';
 import plateCss from '@/components/rmh-research/pages/plate.css?url';
-// Libre Caslon Display sets the engraver's captions and is loaded by this route only (see lib/fonts/self-hosted.ts).
-import caslonCss from '@/app/fonts/rmh-research-plate.css?url';
-import caslonLatin from '@/app/fonts/vendor/@fontsource/libre-caslon-display/files/libre-caslon-display-latin-400-normal.woff2?url';
-import { preloadFont } from '@/lib/fonts/self-hosted';
 
 // The field's name comes from the server, as on the field page: the field table
 // would otherwise sit in the client entry for every page (lib/rmh-research/meta.server.ts).
@@ -33,7 +29,7 @@ export const Route = createFileRoute('/rmh-research/cabinet/$fieldId')({
         path,
         image: researchCardPath('field', params.fieldId),
       }),
-      links: [buildCanonical(path), { rel: 'stylesheet', href: caslonCss }, preloadFont(caslonLatin), { rel: 'stylesheet', href: plateCss }],
+      links: [buildCanonical(path), { rel: 'stylesheet', href: plateCss }],
     };
   },
   component: PlatePage,

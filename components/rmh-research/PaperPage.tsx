@@ -362,7 +362,8 @@ export default function PaperPage() {
               </span>
               <span>{labels.name(paper.field)}</span>
             </p>
-            <h1 className="pp-title">{paper.title}</h1>
+            <h1 className="pp-title settle-title">{paper.title}</h1>
+            <span className="folio-rule pp-rule" aria-hidden="true" />
             <p className="pp-by">
               <AuthorNames paper={paper} authors={authors} />
             </p>

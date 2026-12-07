@@ -8,15 +8,6 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import archiveFace from '@/app/fonts/rmh-research-archive.css?url';
-import authorFace from '@/app/fonts/rmh-research-author.css?url';
-import authorsFace from '@/app/fonts/rmh-research-authors.css?url';
-import cabinetFace from '@/app/fonts/rmh-research-cabinet.css?url';
-import fieldFace from '@/app/fonts/rmh-research-field.css?url';
-import fieldsFace from '@/app/fonts/rmh-research-fields.css?url';
-import indexFace from '@/app/fonts/rmh-research-index.css?url';
-import paperFace from '@/app/fonts/rmh-research-paper.css?url';
-import plateFace from '@/app/fonts/rmh-research-plate.css?url';
 import psychologyFace from '@/app/fonts/rmh-research-psychology.css?url';
 import rindexFace from '@/app/fonts/rmh-research-rindex.css?url';
 import academyFace from '@/app/fonts/rmh-research-academy.css?url';
@@ -27,7 +18,7 @@ import { Crumbs, useNumber } from './shared';
 import { orFallback } from '@/lib/errors/settle';
 
 /** The face sheets of every other page: linked here (not by the route, which would put thirteen URLs in the entry) so a sample can ask for a face; no font file is fetched until its row scrolls into view. */
-const FACE_SHEETS = [archiveFace, authorFace, authorsFace, cabinetFace, fieldFace, fieldsFace, indexFace, paperFace, plateFace, psychologyFace, rindexFace, academyFace, methodsFace];
+const FACE_SHEETS = [psychologyFace, rindexFace, academyFace, methodsFace];
 
 const MIN_W = 25;
 const MAX_W = 151;

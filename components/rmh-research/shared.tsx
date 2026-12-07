@@ -261,9 +261,7 @@ export function SectionLink({ section, className, children, onClick }: { section
 
 /**
  * The menu: an ink sheet that is the site's contact sheet. One row per page,
- * numbered, each followed by a swatch of that page's own ground and its
- * two-letter code, which teaches the visitor that every page is a different
- * room. Focus moves in, the page behind is inert, Escape closes it and focus
+ * numbered, each followed by that page's tint chip and its two-letter code. Focus moves in, the page behind is inert, Escape closes it and focus
  * returns to the toggle.
  */
 export function MenuOverlay({ open, onClose, toggleRef }: { open: boolean; onClose: () => void; toggleRef?: RefObject<HTMLButtonElement | null> }) {
@@ -294,7 +292,7 @@ export function MenuOverlay({ open, onClose, toggleRef }: { open: boolean; onClo
 
   const swatch = (key: keyof typeof PAGE_SWATCH) => (
     <span className="mrow-swatch" aria-hidden="true">
-      <i style={{ background: PAGE_SWATCH[key].ground }} />
+      <i style={{ background: PAGE_SWATCH[key].tint }} />
       <b>{PAGE_SWATCH[key].code}</b>
     </span>
   );
@@ -354,7 +352,7 @@ export function MenuOverlay({ open, onClose, toggleRef }: { open: boolean; onClo
   return (
     <div id="rmhr-menu" ref={menu} className="menu" data-open={open ? 'true' : 'false'} hidden={!open}>
       <div className="menu-in wrap">
-        <p className="menu-lede">{t('menu-lede', { defaultValue: 'Every page is a different room. The swatch is its ground.' })}</p>
+        <p className="menu-lede">{t('menu-lede-v2', { defaultValue: 'Every page is a leaf of one folio. The chip is the leaf’s tint.' })}</p>
         <nav aria-label={t('nav-menu-label', { defaultValue: 'Menu' })}>
           <ol className="menu-rows">
             {rows.map((row, i) => (
@@ -378,7 +376,7 @@ export function MenuOverlay({ open, onClose, toggleRef }: { open: boolean; onClo
   );
 }
 
-/** The bar: ink, constant on every page; only the rule beneath it takes the current page's accent. */
+/** The bar: walnut, constant on every page. */
 export function Nav() {
   const { t } = useTranslation('c-rmh-research');
   const { main } = useNavItems();

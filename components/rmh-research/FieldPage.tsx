@@ -17,7 +17,7 @@ import { Link, getRouteApi } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { AUTHOR_RANKING, fieldExchange, fieldStats, getPaper, PAPERS, papersInField, resonanceOf, topPapers } from '@/lib/rmh-research/catalog';
 import { getField, isFieldId } from '@/lib/rmh-research/fields';
-import { FIELD_DEEP, FIELD_GROUND } from '@/lib/rmh-research/palette';
+import { FIELD_DEEP } from '@/lib/rmh-research/palette';
 import { blockHeight, buildCore, type Core } from '@/lib/rmh-research/strata';
 import type { DivisionId, FieldId } from '@/lib/rmh-research/types';
 import { Arrow, Crumbs, cssVars, PaperRow, useFieldLabels, useNumber } from './shared';
@@ -136,17 +136,17 @@ function FieldBody({ id }: { id: FieldId }) {
     el.toggleAttribute('data-hover', hover !== null);
   };
 
-  const ground = FIELD_GROUND[id];
   const deep = FIELD_DEEP[id];
 
   return (
-    <div className="fs" ref={root} style={cssVars({ '--g': ground, '--dp': deep, '--len': longest, '--mw': '30%', '--mx': '0%' })}>
+    <div className="fs" ref={root} style={cssVars({ '--dp': deep, '--len': longest, '--mw': '30%', '--mx': '0%' })}>
       <Textures />
       <div className="fs-region">
         <header className="fs-title">
           <Crumbs items={[{ label: t('nav-fields', { defaultValue: 'Fields' }), to: '/rmh-research/fields' }, { label: name }]} />
           <p className="fs-kicker">{t('fs-kicker', { defaultValue: 'Core sample, {{from}} to {{to}}', from: core.first || '—', to: core.last || '—' })}</p>
-          <h1 className="fs-h1">{name}</h1>
+          <h1 className="fs-h1 settle-title">{name}</h1>
+          <span className="folio-rule" aria-hidden="true" />
           <p className="fs-blurb">{labels.blurb(id)}</p>
           <dl className="fs-nums">
             <div>

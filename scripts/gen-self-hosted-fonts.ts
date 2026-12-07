@@ -624,7 +624,7 @@ const GROUPS: Group[] = [
   },
   {
     out: 'app/fonts/rmh-research.css',
-    usedBy: 'app/routes/rmh-research.tsx (Playfair Display for display and Spectral for text: the whole academy microsite; the upright Playfair Latin file is preloaded)',
+    usedBy: 'app/routes/rmh-research.tsx (Playfair Display for display, Spectral for text and Courier Prime for data: the whole academy microsite; the upright Playfair Latin file is preloaded)',
     sources: [
       {
         pkg: '@fontsource-variable/playfair-display',
@@ -636,6 +636,8 @@ const GROUPS: Group[] = [
         css: ['400.css', '600.css', '400-italic.css'],
         family: 'Spectral',
       },
+      // The site mono (program v2): call numbers, catalogue cards, axis ticks. Data only, never a heading.
+      { pkg: '@fontsource/courier-prime', css: ['400.css', '700.css'], family: 'Courier Prime', latinOnly: true },
     ],
   },
   {
@@ -647,28 +649,7 @@ const GROUPS: Group[] = [
       { pkg: '@fontsource/unifrakturmaguntia', css: ['400.css'], family: 'UnifrakturMaguntia' },
     ],
   },
-  // RMH Research page faces (docs/superpowers/specs/2026-12-07-research-page-identities-design.md): one sheet per page,
-  // linked only by that page's route, so no visitor downloads a face for a page they never open.
-  {
-    out: 'app/fonts/rmh-research-index.css',
-    usedBy: 'app/routes/rmh-research/index.tsx (Petrona, roman and italic: the star-chart poster title and essay; the Latin files are preloaded)',
-    sources: [{ pkg: '@fontsource-variable/petrona', css: ['wght.css', 'wght-italic.css'], family: 'Petrona' }],
-  },
-  {
-    out: 'app/fonts/rmh-research-archive.css',
-    usedBy: 'app/routes/rmh-research/archive.tsx (Courier Prime: the typed catalogue cards; the 400 Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource/courier-prime', css: ['400.css', '700.css'], family: 'Courier Prime' }],
-  },
-  {
-    out: 'app/fonts/rmh-research-paper.css',
-    usedBy: 'app/routes/rmh-research/paper/$paperId.tsx (Crimson Pro, roman and italic: the journal article; the roman Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource-variable/crimson-pro', css: ['wght.css', 'wght-italic.css'], family: 'Crimson Pro' }],
-  },
-  {
-    out: 'app/fonts/rmh-research-authors.css',
-    usedBy: 'app/routes/rmh-research/authors/index.tsx (Six Caps: the cropped WHO MATTERS poster title; its Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource/six-caps', css: ['400.css'], family: 'Six Caps' }],
-  },
+  // RMH Research's remaining per-page faces (chunk 2 of the site scheme removes them): linked only by that page's route.
   // RMHHomes (docs/superpowers/specs/2026-12-07-homes-page-identities-design.md): the chrome sheet carries the wordmark
   // face only; each page links its own display face from its route.
   {
@@ -710,31 +691,6 @@ const GROUPS: Group[] = [
     out: 'app/fonts/homes-manage.css',
     usedBy: 'app/routes/homes/manage.tsx (Hepta Slab: the key tags and the cabinet\'s labels; the Latin file is preloaded)',
     sources: [{ pkg: '@fontsource-variable/hepta-slab', css: ['wght.css'], family: 'Hepta Slab', latinOnly: true }],
-  },
-  {
-    out: 'app/fonts/rmh-research-author.css',
-    usedBy: 'app/routes/rmh-research/authors/$authorId.tsx (Syne: the nameplate, family name outlined; the Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource-variable/syne', css: ['wght.css'], family: 'Syne' }],
-  },
-  {
-    out: 'app/fonts/rmh-research-fields.css',
-    usedBy: 'app/routes/rmh-research/fields/index.tsx (Encode Sans, width axis: the treemap\'s tile-fit labels; the Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource-variable/encode-sans', css: ['standard.css'], family: 'Encode Sans' }],
-  },
-  {
-    out: 'app/fonts/rmh-research-field.css',
-    usedBy: 'app/routes/rmh-research/fields/$fieldId.tsx (Rokkitt: the survey-header slab of the core strip; the Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource-variable/rokkitt', css: ['wght.css'], family: 'Rokkitt' }],
-  },
-  {
-    out: 'app/fonts/rmh-research-cabinet.css',
-    usedBy: 'app/routes/rmh-research/$section/route.tsx, cabinet only (Forum: Roman inscription capitals for the brass plates; the Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource/forum', css: ['400.css'], family: 'Forum' }],
-  },
-  {
-    out: 'app/fonts/rmh-research-plate.css',
-    usedBy: 'app/routes/rmh-research/cabinet/$fieldId.tsx (Libre Caslon Display: the engraver\'s captions; the Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource/libre-caslon-display', css: ['400.css'], family: 'Libre Caslon Display' }],
   },
   // Rebar & Rutabaga: one display face per page, Latin subset only, linked by that page's route head() and nowhere else.
   {

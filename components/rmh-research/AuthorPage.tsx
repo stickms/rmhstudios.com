@@ -1,25 +1,25 @@
 /**
  * RMH Research — one author, set as a researcher's card. Sheet: ./pages/author.css (`at-`).
  *
- * The nameplate at the inline start is the card: the author's colour (one of
- * twelve, from a hash of the id), the given name over the family name outlined,
- * role, lab, and a footer line of the numbers in the manner of a 1950s baseball
- * card. It stays put while the dossier scrolls at the inline end. The figure of
+ * The nameplate at the inline start is the card: a vellum-2 card with engraved
+ * corner marks, the given name over the family name in Playfair, role, lab, and a
+ * footer line of the numbers. The author's field pigment is the page tint. It stays put while the dossier scrolls at the inline end. The figure of
  * the dossier is the r-core, drawn in tiles: a column for each paper, a tile for
  * each unit of resonance (a citation carried in from another field is a double
  * tile), a square r by r from the baseline marking the core, and beside it the
  * same for raw citations and h. The papers of the core are also listed, which is
  * the figure in words.
  */
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, getRouteApi } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { authorMetrics, coauthorsOf, getAuthor, papersByAuthor, papersInField, rCore, resonanceOf } from '@/lib/rmh-research/catalog';
 import { getField } from '@/lib/rmh-research/fields';
-import { CARD_COLOURS, CARD_INK, cardStep } from '@/lib/rmh-research/palette';
+import { FIELD_DEEP } from '@/lib/rmh-research/palette';
 import { citationWaffle, papersToRaise, resonanceWaffle, type Waffle } from '@/lib/rmh-research/waffle';
 import type { FieldId, Paper } from '@/lib/rmh-research/types';
 import { Arrow, Crumbs, cssVars, FieldChip, PaperRow, useFieldLabels, useNumber } from './shared';
+import { Corner } from './ornament';
 
 const route = getRouteApi('/rmh-research/authors/$authorId');
 
@@ -71,10 +71,10 @@ function WaffleFigure({
   open: (id: string | null) => void;
 }) {
   const { t } = useTranslation('c-rmh-research');
-  const u = Math.min(26, Math.floor(480 / Math.max(wf.cols, 7)));
+  const u = Math.min(26, Math.floor(480 / Math.max(wf.cols, 4)));
   const padL = 34;
   const padB = 26;
-  const width = padL + Math.max(wf.cols, 7) * u + 8;
+  const width = padL + Math.max(wf.cols, 4) * u + 8;
   const height = Math.max(wf.rows, wf.cut, 3) * u + padB + 4;
   const base = height - padB;
   const cut = wf.cut;
@@ -86,7 +86,8 @@ function WaffleFigure({
           {symbol} = {cut}
         </span>
       </figcaption>
-      <svg className="at-svg" viewBox={`0 0 ${width} ${height}`} style={{ maxWidth: `${width * 1.5}px` }} role="group" aria-label={note}>
+      <div className="at-fig-scroll" tabIndex={-1}>
+      <svg className="at-svg" viewBox={`0 0 ${width} ${height}`} style={cssVars({ '--minw': `${Math.round((width * 44) / u)}px` }, { maxWidth: `${width * 1.5}px` })} role="group" aria-label={note}>
         <line x1={padL} x2={padL} y1="6" y2={base} className="at-axis" />
         <line x1={padL} x2={width - 4} y1={base} y2={base} className="at-axis" />
         {Array.from({ length: Math.max(wf.rows, cut) + 1 }, (_, v) =>
@@ -130,6 +131,7 @@ function WaffleFigure({
           </g>
         ) : null}
       </svg>
+      </div>
       <p className="at-unit">{unit}</p>
     </figure>
   );
@@ -220,13 +222,6 @@ function AuthorBody({ authorId }: { authorId: string }) {
   const rawWaffle = citationWaffle(byRaw.map((p) => resonanceOf(p.id).raw), m.h);
   const { given, family } = splitName(author.name);
   const len = Math.max(given.split(' ').reduce((a, w) => Math.max(a, w.length), 0), family.length, 5);
-  const step = cardStep(author.id);
-  const initials = author.name
-    .split(/\s+/)
-    .map((w) => w[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase();
   const raise = papersToRaise(papers.map((p) => resonanceOf(p.id).score), m.r);
 
   // The caption under each figure names the column in focus; it is a live region.
@@ -251,20 +246,6 @@ function AuthorBody({ authorId }: { authorId: string }) {
     return () => io.disconnect();
   }, []);
 
-  // The card leans toward the pointer by up to three degrees, with a fine pointer and motion allowed.
-  const card = useRef<HTMLElement>(null);
-  const lean = (e: ReactPointerEvent<HTMLElement>) => {
-    const el = card.current;
-    if (!el || e.pointerType !== 'mouse' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const b = el.getBoundingClientRect();
-    el.style.setProperty('--rx', `${(-((e.clientY - b.top) / b.height - 0.5) * 6).toFixed(2)}deg`);
-    el.style.setProperty('--ry', `${(((e.clientX - b.left) / b.width - 0.5) * 6).toFixed(2)}deg`);
-  };
-  const rest = () => {
-    card.current?.style.setProperty('--rx', '0deg');
-    card.current?.style.setProperty('--ry', '0deg');
-  };
-
   const verdict =
     m.r === m.h
       ? { key: 'level', glyph: '=', text: t('aut-mark-level', { defaultValue: 'r equals h' }) }
@@ -282,13 +263,16 @@ function AuthorBody({ authorId }: { authorId: string }) {
   const field = getField(author.field);
 
   return (
-    <div className={`at${m.r < 3 ? ' is-narrow' : ''}`} style={cssVars({ '--card': CARD_COLOURS[step] as string, '--card-ink': CARD_INK, '--len': len })}>
-      <span className="at-mono" aria-hidden="true">
-        {initials}
-      </span>
+    <div className={`at${m.r < 3 ? ' is-narrow' : ''}`} style={cssVars({ '--at-tint': FIELD_DEEP[author.field], '--len': len })}>
       <div className="at-grid">
         <div className="at-side">
-        <header className="at-card" ref={card} onPointerMove={lean} onPointerLeave={rest}>
+        <header className="at-card">
+          <span className="at-corners" aria-hidden="true">
+            <Corner className="orn-corner--ts" />
+            <Corner className="orn-corner--te" />
+            <Corner className="orn-corner--bs" />
+            <Corner className="orn-corner--be" />
+          </span>
           <p className="at-card-top">
             <span className="at-no num">
               {t('aut-card-rank', { defaultValue: 'No. {{rank}} by r-index', rank: m.rank })}
@@ -299,6 +283,7 @@ function AuthorBody({ authorId }: { authorId: string }) {
             {given ? <span className="at-given">{given}</span> : null}
             <span className="at-family">{family}</span>
           </h1>
+          <span className="folio-rule" aria-hidden="true" />
           <p className="at-role">{author.role}</p>
           <p className="at-lab">{author.lab}</p>
           <p className="at-since">
