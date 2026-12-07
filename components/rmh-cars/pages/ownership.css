@@ -1,0 +1,360 @@
+/* ════════════════════════════════════════════════════════════════════════
+   RMH Cars ownership: the service book. Palette data-pg="ownership" (rmh-cars.css): enamel green, cream pages,
+   signal orange, stamp red. Loaded by app/routes/rmh-cars/$page.tsx for ownership only. Bevan (rmh-cars-ownership.css).
+   ════════════════════════════════════════════════════════════════════════ */
+
+.rmhc-root .ow-page {
+  --ow-display: 'Bevan', 'Noto Serif', Georgia, serif;
+  --ow-mono: var(--site-font-mono, 'DM Mono'), ui-monospace, monospace;
+  --ow-rule: color-mix(in srgb, var(--pg-paper-ink) 24%, transparent);
+}
+.rmhc-root .ow-head {
+  display: grid;
+  gap: 18px;
+  padding: clamp(36px, 6vw, 88px) var(--c-pad) clamp(24px, 3vw, 44px);
+  max-inline-size: 1100px;
+}
+.rmhc-root .ow-kicker {
+  font-family: var(--ow-mono);
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--pg-accent);
+}
+.rmhc-root .ow-title {
+  font-family: var(--ow-display);
+  font-weight: 400;
+  font-size: clamp(44px, 8.4vw, 112px);
+  line-height: 0.92;
+  letter-spacing: 0.005em;
+  text-transform: uppercase;
+  color: var(--pg-ink);
+  text-wrap: balance;
+  margin: 0;
+}
+.rmhc-root .ow-line {
+  max-inline-size: 56ch;
+  font-size: 19px;
+  color: var(--pg-ink);
+  text-wrap: pretty;
+}
+.rmhc-root .ow-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.rmhc-root .ow-page .rmhc-cta {
+  background: var(--pg-accent);
+  color: var(--pg-accent-ink);
+  border-color: var(--pg-accent);
+  font-family: var(--ow-mono);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+}
+.rmhc-root .ow-page .rmhc-cta.rmhc-cta-line {
+  background: transparent;
+  color: var(--pg-ink);
+  border-color: var(--pg-accent);
+}
+
+/* ── the book ── */
+.rmhc-root .ow-book {
+  padding-inline: var(--c-pad);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  max-inline-size: 1240px;
+}
+.rmhc-root .ow-tabs {
+  min-inline-size: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding-block-end: 0;
+  --site-font-ui: var(--ow-display);
+}
+.rmhc-root .ow-tabs [role='tab'] {
+  font-family: var(--ow-display);
+  font-size: 18px;
+  letter-spacing: 0.01em;
+}
+.rmhc-root .ow-leaf {
+  position: relative;
+  min-inline-size: 0;
+  background:
+    linear-gradient(90deg, rgb(0 0 0 / 0.16), transparent 22px),
+    var(--pg-paper);
+  color: var(--pg-paper-ink);
+  border-inline-start: 16px solid #0a1f16;
+  box-shadow:
+    0 24px 40px -18px rgb(0 0 0 / 0.65),
+    6px 6px 0 -1px #e4d9bb,
+    10px 10px 0 -2px rgb(0 0 0 / 0.35);
+  padding: clamp(24px, 4vw, 56px) clamp(22px, 4.5vw, 64px) clamp(28px, 4vw, 56px);
+  min-block-size: 440px;
+}
+.rmhc-root .ow-leaf :focus-visible {
+  outline-color: var(--pg-paper-ink);
+}
+.rmhc-root .ow-ink-defs {
+  position: absolute;
+}
+.rmhc-root .ow-pagebody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-content: start;
+}
+.rmhc-root .ow-pagebody[hidden] {
+  display: none;
+}
+.rmhc-root .ow-folio {
+  font-family: var(--ow-mono);
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--pg-stamp);
+}
+.rmhc-root .ow-h2 {
+  font-family: var(--ow-display);
+  font-weight: 400;
+  font-size: clamp(28px, 3.6vw, 46px);
+  line-height: 1.05;
+  margin: 0;
+  text-wrap: balance;
+}
+.rmhc-root .ow-h3 {
+  font-family: var(--ow-display);
+  font-weight: 400;
+  font-size: 22px;
+  line-height: 1.15;
+  margin: 0;
+}
+.rmhc-root .ow-lede {
+  max-inline-size: 60ch;
+  font-size: 18px;
+  text-wrap: pretty;
+}
+.rmhc-root .ow-fields {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  max-inline-size: 70ch;
+  counter-reset: none;
+}
+.rmhc-root .ow-fields li {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 14px;
+  align-items: baseline;
+  padding-block: 14px;
+  border-block-end: 1px dashed var(--ow-rule);
+  font-size: 18px;
+  text-wrap: pretty;
+}
+.rmhc-root .ow-fieldno {
+  font-family: var(--ow-display);
+  font-size: 22px;
+  color: var(--pg-stamp);
+  font-variant-numeric: lining-nums;
+}
+.rmhc-root .ow-note {
+  font-size: 15px;
+  color: var(--pg-paper-muted);
+  max-inline-size: 60ch;
+}
+
+/* the class sorter */
+.rmhc-root .ow-paper {
+  --site-bg: var(--pg-paper);
+  --site-bg-subtle: var(--pg-paper);
+  --site-surface: var(--pg-paper);
+  --site-surface-hover: var(--pg-paper);
+  --site-surface-active: var(--pg-paper);
+  --site-border: var(--pg-paper-muted);
+  --site-text: var(--pg-paper-ink);
+  --site-text-muted: var(--pg-paper-muted);
+  --site-accent: var(--pg-stamp);
+  --site-accent-hover: var(--pg-stamp);
+  --site-accent-fg: var(--pg-paper);
+  color: var(--pg-paper-ink);
+}
+.rmhc-root .ow-sorter {
+  display: grid;
+  gap: 14px;
+  padding-block: 14px;
+  border-block: 2px solid var(--pg-paper-ink);
+}
+.rmhc-root .ow-sorter-row {
+  display: grid;
+  gap: 4px;
+}
+.rmhc-root .ow-sorter-label {
+  font-family: var(--ow-mono);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--pg-paper-muted);
+}
+.rmhc-root .ow-table-scroll {
+  overflow-x: auto;
+}
+.rmhc-root .ow-table {
+  inline-size: 100%;
+  min-inline-size: 640px;
+  border-collapse: collapse;
+  font-size: 16px;
+}
+.rmhc-root .ow-table caption {
+  text-align: start;
+  font-family: var(--ow-mono);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--pg-paper-muted);
+  padding-block-end: 8px;
+}
+.rmhc-root .ow-table th,
+.rmhc-root .ow-table td {
+  text-align: start;
+  padding: 10px 12px 10px 0;
+  border-block-end: 1px solid var(--ow-rule);
+  vertical-align: baseline;
+}
+.rmhc-root .ow-table thead th {
+  font-family: var(--ow-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pg-paper-muted);
+  border-block-end: 2px solid var(--pg-paper-ink);
+}
+.rmhc-root .ow-table tbody th {
+  font-family: var(--ow-display);
+  font-weight: 400;
+  font-size: 18px;
+}
+.rmhc-root .ow-table tr[data-fit='no'] td:not(.ow-fit),
+.rmhc-root .ow-table tr[data-fit='no'] th {
+  color: var(--pg-paper-muted);
+}
+.rmhc-root .ow-fit {
+  white-space: nowrap;
+  font-family: var(--ow-mono);
+  font-size: 13px;
+  font-weight: 600;
+}
+.rmhc-root .ow-fit-mark {
+  display: inline-block;
+  inline-size: 1.4em;
+}
+.rmhc-root .ow-table tr[data-fit='yes'] .ow-fit {
+  color: var(--pg-stamp);
+}
+
+/* the stamp book */
+.rmhc-root .ow-calendar {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0;
+  border: 2px solid var(--pg-paper-ink);
+  grid-template-columns: minmax(0, 1fr);
+}
+.rmhc-root .ow-box {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  padding: 22px 22px 24px;
+  padding-inline-end: 132px;
+  min-block-size: 150px;
+  border-block-end: 2px solid var(--pg-paper-ink);
+  text-wrap: pretty;
+}
+.rmhc-root .ow-box:last-child {
+  border-block-end: 0;
+}
+.rmhc-root .ow-box p {
+  font-size: 16px;
+  max-inline-size: 56ch;
+}
+.rmhc-root .ow-stamp {
+  position: absolute;
+  inset-block-start: 16px;
+  inset-inline-end: 16px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  inline-size: 98px;
+  block-size: 98px;
+  border: 4px double var(--pg-stamp);
+  border-radius: 50%;
+  corner-shape: round;
+  color: var(--pg-stamp);
+  transform: rotate(calc(var(--i) * 6deg - 9deg));
+  text-align: center;
+}
+.rmhc-root .ow-stamp-no {
+  font-family: var(--ow-display);
+  font-size: 26px;
+  line-height: 1;
+}
+.rmhc-root .ow-stamp-word {
+  font-family: var(--ow-display);
+  font-size: 13px;
+  line-height: 1.1;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rmhc-root .ow-stamp {
+    filter: var(--ow-ink, none);
+    animation: ow-stamp 160ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+    animation-delay: calc(var(--i) * 140ms);
+  }
+}
+@keyframes ow-stamp {
+  from {
+    transform: rotate(calc(var(--i) * 6deg - 9deg)) scale(1.4);
+    opacity: 0;
+  }
+  to {
+    transform: rotate(calc(var(--i) * 6deg - 9deg)) scale(1);
+    opacity: 1;
+  }
+}
+
+.rmhc-root .ow-close {
+  display: grid;
+  gap: 20px;
+  padding: clamp(40px, 6vw, 88px) var(--c-pad) clamp(56px, 8vw, 112px);
+}
+.rmhc-root .ow-close-line {
+  font-family: var(--ow-display);
+  font-size: clamp(30px, 4.6vw, 62px);
+  line-height: 1.02;
+  max-inline-size: 18ch;
+  text-wrap: balance;
+}
+
+@media (min-width: 900px) {
+  .rmhc-root .ow-calendar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rmhc-root .ow-box {
+    border-block-end: 2px solid var(--pg-paper-ink);
+  }
+  .rmhc-root .ow-box:nth-child(odd) {
+    border-inline-end: 2px solid var(--pg-paper-ink);
+  }
+  .rmhc-root .ow-box:nth-last-child(-n + 2) {
+    border-block-end: 0;
+  }
+}
+@media (max-width: 899px) {
+  .rmhc-root .ow-leaf {
+    border-inline-start-width: 10px;
+  }
+}

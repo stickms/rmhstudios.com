@@ -6,7 +6,7 @@
  * an acanthus hub, the C-spring scroll, the coach-door corner, the crown on the
  * door panel, the double coach line, the hammercloth fringe. Every stroke that
  * draws itself carries `data-draw` and `pathLength={1}`, so the motion layer
- * (`motion/useMewsMotion.ts`) can draw any of them with one dash rule whatever
+ * can draw any of them with one dash rule whatever
  * the drawing's scale. All of it is decoration: `aria-hidden`, never under text.
  */
 import type { CSSProperties } from 'react';

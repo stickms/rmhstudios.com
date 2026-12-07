@@ -215,6 +215,26 @@ const GROUPS: Group[] = [
     sources: [{ pkg: '@fontsource/cutive-mono', css: ['400.css'], family: 'Cutive Mono' }],
   },
   {
+    out: 'app/fonts/rmh-cars-heritage.css',
+    usedBy: 'app/routes/rmh-cars/$page.tsx, heritage only (Besley, upright and italic, Latin: the long road of the lineage)',
+    sources: [{ pkg: '@fontsource-variable/besley', css: ['wght.css', 'wght-italic.css'], family: 'Besley' }],
+  },
+  {
+    out: 'app/fonts/rmh-cars-ownership.css',
+    usedBy: 'app/routes/rmh-cars/$page.tsx, ownership only (Bevan, upright and italic, Latin: the service book)',
+    sources: [{ pkg: '@fontsource/bevan', css: ['400.css', '400-italic.css'], family: 'Bevan' }],
+  },
+  {
+    out: 'app/fonts/rmh-cars-safety.css',
+    usedBy: 'app/routes/rmh-cars/$page.tsx, safety only (Atkinson Hyperlegible 400 and 700, Latin: the gantry signs)',
+    sources: [{ pkg: '@fontsource/atkinson-hyperlegible', css: ['400.css', '700.css'], family: 'Atkinson Hyperlegible' }],
+  },
+  {
+    out: 'app/fonts/rmh-cars-rideshare.css',
+    usedBy: 'app/routes/rmh-cars/$page.tsx, rideshare only (Saira Extra Condensed 600, 700, 800, Latin: the cab rank markings)',
+    sources: [{ pkg: '@fontsource/saira-extra-condensed', css: ['600.css', '700.css', '800.css'], family: 'Saira Extra Condensed' }],
+  },
+  {
     out: 'app/fonts/rmh-datacenter.css',
     usedBy:
       'app/routes/rmh-datacenter.tsx (Cormorant, upright and italic, with Cormorant SC for its small capitals and IBM Plex Mono for figures: the whole microsite; the Cormorant Latin file is preloaded)',

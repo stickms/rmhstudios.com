@@ -743,42 +743,6 @@
   background: linear-gradient(160deg, rgb(58 13 22 / 0.82), rgb(20 7 10 / 0.78));
 }
 
-.rmhc-root .rmhc-steps {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: clamp(28px, 4vw, 48px);
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-}
-
-.rmhc-root .rmhc-steps > li {
-  display: grid;
-  gap: 12px;
-  align-content: start;
-  padding-block-start: 22px;
-  border-block-start: 1px solid var(--c-gilt-line);
-}
-
-.rmhc-root .rmhc-step-num {
-  font-family: var(--c-display);
-  font-size: 44px;
-  line-height: 1;
-  color: var(--c-gilt);
-}
-
-.rmhc-root .rmhc-articles {
-  margin: 0;
-  display: grid;
-  gap: 14px;
-  padding-inline-start: calc(clamp(28px, 4vw, 52px) + 1.2em);
-}
-
-.rmhc-root .rmhc-articles > li::marker {
-  color: var(--c-gilt);
-  font-family: var(--c-display);
-}
-
 /* ── draught: the coachbuilder's side elevation ── */
 .rmhc-root .rmhc-draught {
   position: relative;
@@ -947,162 +911,8 @@
   max-block-size: 90%;
 }
 
-/* ── rideshare explainer: classes, estimator, ledger ── */
-.rmhc-root .rmhc-classlist {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-}
 
-.rmhc-root .rmhc-classrow {
-  display: grid;
-  gap: 12px 28px;
-  align-items: center;
-  padding-block: 22px;
-  border-block-end: 1px solid var(--c-gilt-line);
-}
 
-@media (min-width: 760px)  {
-
-.rmhc-root .rmhc-classrow {
-    grid-template-columns: 200px minmax(0, 1fr) auto;
-  }
-}
-
-.rmhc-root .rmhc-classrow-svg {
-  inline-size: 100%;
-  max-inline-size: 220px;
-  block-size: auto;
-}
-
-.rmhc-root .rmhc-classrow-text {
-  display: grid;
-  gap: 4px;
-}
-
-.rmhc-root .rmhc-classrow-facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 18px;
-  font-size: 15px;
-  color: var(--c-vellum);
-  font-variant-numeric: tabular-nums;
-}
-
-.rmhc-root .rmhc-estimator {
-  display: grid;
-  gap: clamp(24px, 4vw, 48px);
-}
-
-@media (min-width: 900px)  {
-
-.rmhc-root .rmhc-estimator {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: start;
-  }
-}
-
-.rmhc-root .rmhc-estimator-controls {
-  display: grid;
-  gap: 16px;
-}
-
-.rmhc-root .rmhc-field-label {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 12px;
-  font-family: var(--c-display);
-  font-size: 14px;
-  letter-spacing: 0.16em;
-  color: var(--c-gilt);
-}
-
-.rmhc-root .rmhc-field-value {
-  font-family: var(--c-heading);
-  font-size: 26px;
-  letter-spacing: 0;
-  color: var(--c-ivory);
-  font-variant-numeric: tabular-nums;
-}
-
-.rmhc-root .rmhc-range {
-  inline-size: 100%;
-  min-block-size: 44px;
-  accent-color: var(--c-gilt);
-  cursor: pointer;
-}
-
-.rmhc-root .rmhc-classes {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.rmhc-root .rmhc-classes > legend {
-  inline-size: 100%;
-  margin-block-end: 10px;
-}
-
-.rmhc-root .rmhc-class-option {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-block-size: 44px;
-  padding-inline: 12px 16px;
-  border: 1px solid var(--c-gilt-line);
-  border-radius: var(--c-radius);
-  cursor: pointer;
-  font-family: var(--c-heading);
-}
-
-.rmhc-root .rmhc-class-option:has(input:checked) {
-  border-color: var(--c-gilt-hi);
-  background: var(--c-claret);
-}
-
-.rmhc-root .rmhc-class-option input {
-  accent-color: var(--c-gilt);
-  margin: 0;
-}
-
-.rmhc-root .rmhc-estimator-result {
-  padding: 20px;
-  border: 1px solid var(--c-gilt-line);
-  background: rgb(20 7 10 / 0.7);
-}
-
-/* ── heritage lexicon ── */
-.rmhc-root .rmhc-lexicon {
-  display: grid;
-  gap: clamp(24px, 3vw, 40px) clamp(32px, 5vw, 72px);
-}
-
-@media (min-width: 820px)  {
-
-.rmhc-root .rmhc-lexicon {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-.rmhc-root .rmhc-lexicon > div {
-  display: grid;
-  gap: 8px;
-  padding-block-start: 18px;
-  border-block-start: 1px solid var(--c-gilt-line);
-}
-
-.rmhc-root .rmhc-lexicon dt {
-  color: var(--c-gilt-hi);
-}
-
-.rmhc-root .rmhc-lexicon dd {
-  color: var(--c-vellum);
-}
 
 /* ── closing band ── */
 .rmhc-root .rmhc-closing {
@@ -1346,11 +1156,6 @@
   border: 1px solid var(--c-gilt);
   padding: 10px 18px;
   cursor: pointer;
-}
-
-/* 5 · lexicon genie */
-.rmhc-root .rmhc-lexicon-entry {
-  display: block;
 }
 
 /* 10 · build */

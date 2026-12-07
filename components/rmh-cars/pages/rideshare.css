@@ -1,0 +1,396 @@
+/* ════════════════════════════════════════════════════════════════════════
+   RMH Cars rideshare: the cab rank from above at night. Palette data-pg="rideshare" (rmh-cars.css): asphalt, paint
+   white, taxi amber. Loaded by app/routes/rmh-cars/$page.tsx for rideshare only. Saira Extra Condensed
+   (rmh-cars-rideshare.css) for the painted markings.
+   ════════════════════════════════════════════════════════════════════════ */
+
+.rmhc-root .rk-page {
+  --rk-paint-font: 'Saira Extra Condensed', var(--site-font-sans, system-ui), sans-serif;
+  --cw-m: 24px;
+  background: var(--pg-bg);
+  color: var(--pg-ink);
+}
+.rmhc-root .rk-head,
+.rmhc-root .rk-rank,
+.rmhc-root .rk-signs,
+.rmhc-root .rk-close {
+  padding-inline: var(--c-pad);
+}
+.rmhc-root .rk-head {
+  display: grid;
+  gap: 16px;
+  padding-block: clamp(36px, 6vw, 80px) clamp(24px, 3vw, 40px);
+  max-inline-size: 1100px;
+}
+.rmhc-root .rk-kicker {
+  font-family: var(--rk-paint-font);
+  font-weight: 600;
+  font-size: 16px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--pg-accent);
+  margin: 0;
+}
+.rmhc-root .rk-title {
+  font-family: var(--rk-paint-font);
+  font-weight: 800;
+  font-size: clamp(56px, 11vw, 150px);
+  line-height: 0.88;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  margin: 0;
+  color: var(--pg-paint);
+  text-wrap: balance;
+}
+.rmhc-root .rk-line,
+.rmhc-root .rk-lede {
+  max-inline-size: 56ch;
+  font-size: 19px;
+  color: var(--pg-muted);
+  text-wrap: pretty;
+  margin: 0;
+}
+.rmhc-root .rk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.rmhc-root .rk-page .rmhc-cta {
+  background: var(--pg-accent);
+  color: var(--pg-accent-ink);
+  border-color: var(--pg-accent);
+  font-family: var(--rk-paint-font);
+  font-weight: 700;
+  font-size: 18px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.rmhc-root .rk-page .rmhc-cta.rmhc-cta-line {
+  background: transparent;
+  color: var(--pg-paint);
+  border-color: var(--pg-paint);
+}
+.rmhc-root .rk-h2 {
+  font-family: var(--rk-paint-font);
+  font-weight: 800;
+  font-size: clamp(34px, 5vw, 64px);
+  line-height: 0.95;
+  text-transform: uppercase;
+  margin: 0;
+  color: var(--pg-paint);
+  text-wrap: balance;
+}
+.rmhc-root .rk-h3 {
+  font-family: var(--rk-paint-font);
+  font-weight: 700;
+  font-size: 28px;
+  line-height: 1;
+  text-transform: uppercase;
+  margin: 0;
+  color: var(--pg-paint);
+}
+.rmhc-root .rk-sr {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ── the rank ── */
+.rmhc-root .rk-rank {
+  display: grid;
+  gap: 24px;
+  padding-block: clamp(28px, 4vw, 56px);
+  background: var(--pg-kerb);
+  border-block: 2px solid var(--pg-line);
+}
+.rmhc-root .rk-rank-head {
+  display: grid;
+  gap: 10px;
+}
+.rmhc-root .rk-meter {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 16px;
+  align-items: center;
+  max-inline-size: 560px;
+}
+.rmhc-root .rk-meter > [data-slot='slider'],
+.rmhc-root .rk-meter > .rk-note {
+  grid-column: 1 / -1;
+}
+.rmhc-root .rk-meter-label {
+  font-family: var(--rk-paint-font);
+  font-weight: 600;
+  font-size: 18px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.rmhc-root .rk-meter-km {
+  font-family: var(--rk-paint-font);
+  font-weight: 800;
+  font-size: 32px;
+  color: var(--pg-accent);
+  justify-self: end;
+}
+.rmhc-root .rk-note {
+  margin: 0;
+  font-size: 14px;
+  color: var(--pg-muted);
+}
+.rmhc-root .rk-bays {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0;
+  background: #111820;
+  border: 2px solid var(--pg-line);
+  border-radius: 6px;
+  overflow: clip;
+}
+.rmhc-root .rk-bay {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-block-size: 400px;
+  padding: 0;
+  cursor: pointer;
+  border-inline-end: 4px solid var(--pg-paint);
+  isolation: isolate;
+}
+.rmhc-root .rk-bay:last-child {
+  border-inline-end: 0;
+}
+.rmhc-root .rk-radio {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+  z-index: 2;
+}
+.rmhc-root .rk-bay:has(.rk-radio:focus-visible) {
+  outline: 3px solid var(--pg-accent);
+  outline-offset: -3px;
+  z-index: 3;
+}
+.rmhc-root .rk-bay-box {
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  padding: 16px 4px 0;
+  min-block-size: 0;
+  position: relative;
+}
+.rmhc-root .rk-bay-box::after {
+  content: '';
+  position: absolute;
+  inset-inline: 10%;
+  inset-block-end: 0;
+  block-size: 4px;
+  background: var(--pg-paint);
+}
+.rmhc-root .rk-car {
+  display: block;
+  transform: translateY(0);
+  transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+  padding-block-end: 24px;
+}
+.rmhc-root .rk-bay[data-on='yes'] .rk-car {
+  transform: translateY(-36px);
+}
+.rmhc-root .rk-bay[data-on='yes'] {
+  background: rgb(242 194 48 / 0.12);
+  box-shadow: inset 0 0 0 3px var(--pg-accent);
+}
+.rmhc-root .rk-bay[data-on='yes'] .rk-bay-box::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 0;
+  block-size: 100%;
+  background: radial-gradient(ellipse at 50% 110%, rgb(255 244 200 / 0.28), transparent 65%);
+}
+.rmhc-root .rk-bay-mark {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 12px 6px 16px;
+  text-align: center;
+  font-family: var(--rk-paint-font);
+  text-transform: uppercase;
+  color: var(--pg-paint);
+}
+.rmhc-root .rk-bay-name {
+  font-weight: 700;
+  font-size: clamp(13px, 1.25vw, 20px);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.rmhc-root .rk-bay-fare {
+  font-weight: 800;
+  font-size: 40px;
+  line-height: 1;
+  color: var(--pg-accent);
+  font-variant-numeric: tabular-nums;
+}
+.rmhc-root .rk-bay-seats {
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  color: var(--pg-muted);
+}
+.rmhc-root .rk-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: clamp(20px, 3vw, 48px);
+  align-items: start;
+}
+.rmhc-root .rk-detail-head {
+  display: grid;
+  gap: 8px;
+}
+.rmhc-root .rk-detail-tag {
+  margin: 0;
+  color: var(--pg-accent);
+  font-family: var(--rk-paint-font);
+  font-weight: 600;
+  font-size: 20px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.rmhc-root .rk-detail-blurb {
+  margin: 0;
+  max-inline-size: 52ch;
+  color: var(--pg-ink);
+}
+.rmhc-root .rk-detail-facts {
+  margin: 0;
+  color: var(--pg-muted);
+}
+.rmhc-root .rk-more {
+  color: var(--pg-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  min-block-size: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.rmhc-root .rk-trips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.rmhc-root .rk-trips li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  padding: 14px 0;
+  border-block-end: 2px dashed var(--pg-line);
+}
+.rmhc-root .rk-trip-label {
+  font-family: var(--rk-paint-font);
+  font-weight: 600;
+  font-size: 22px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.rmhc-root .rk-trip-fare {
+  font-family: var(--rk-paint-font);
+  font-weight: 800;
+  font-size: 36px;
+  color: var(--pg-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── the signs after the rank ── */
+.rmhc-root .rk-signs {
+  display: grid;
+  gap: 16px;
+  padding-block: clamp(36px, 5vw, 72px);
+}
+.rmhc-root .rk-steps {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+.rmhc-root .rk-steps li {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  padding-block-start: 16px;
+  border-block-start: 4px solid var(--pg-paint);
+}
+.rmhc-root .rk-steps p {
+  margin: 0;
+  color: var(--pg-muted);
+}
+.rmhc-root .rk-step-num {
+  font-family: var(--rk-paint-font);
+  font-weight: 800;
+  font-size: 56px;
+  line-height: 1;
+  color: var(--pg-accent);
+}
+.rmhc-root .rk-close {
+  display: grid;
+  gap: 16px;
+  padding-block: clamp(28px, 4vw, 56px) clamp(40px, 6vw, 80px);
+  border-block-start: 2px solid var(--pg-line);
+}
+.rmhc-root .rk-close-line {
+  font-family: var(--rk-paint-font);
+  font-weight: 800;
+  font-size: clamp(36px, 6vw, 80px);
+  line-height: 0.95;
+  text-transform: uppercase;
+  margin: 0;
+}
+.rmhc-root .rk-close-body {
+  max-inline-size: 60ch;
+  margin: 0;
+  color: var(--pg-muted);
+}
+
+@media (max-width: 1000px) {
+  .rmhc-root .rk-bays {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .rmhc-root .rk-bay {
+    border-block-end: 4px solid var(--pg-paint);
+    min-block-size: 300px;
+  }
+  .rmhc-root .rk-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rmhc-root .rk-detail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 560px) {
+  .rmhc-root .rk-page {
+    --cw-m: 18px;
+  }
+  .rmhc-root .rk-bays {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rmhc-root .rk-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rmhc-root .rk-car {
+    transition: none;
+  }
+}

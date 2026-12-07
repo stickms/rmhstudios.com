@@ -120,7 +120,7 @@ the generator named once the author confirms):
 | Landau photograph | Met | [Landau #923, Brewster & Co., object 379658](https://www.metmuseum.org/art/collection/search/379658), `DP877590.jpg` | CC0 | heritage, model black | the landau itself |
 | Wagonette photograph | Met | [Wagonette #379, Brewster & Co., object 380007](https://www.metmuseum.org/art/collection/search/380007), `DP878901.jpg` | CC0 | heritage, model xl | benches in rows, as a char-a-bancs (stated as "the nearest body in the Met's collection" in the caption) |
 | Balloon ascent | Met | [Knob depicting a balloon ascent, ca. 1783, object 191564](https://www.metmuseum.org/art/collection/search/191564), `DP-16194-053.jpg` | CC0 | heritage, model heli | a 1783 balloon of the Montgolfier moment, contemporary |
-| Velocipede | Met | [Daumier, "My bicycle!", 1868, object 756477](https://www.metmuseum.org/art/collection/search/756477), `DP877724.jpg` | CC0 | heritage, model bike | the two-wheeler craze, period print (caption says 1868, not 1817) |
+| Draisine print | Library of Congress Free to Use (`per item`) | [A match between a race horse, and a hobby horse, etching, 1818-21, item 2014649017](https://www.loc.gov/pictures/item/2014649017/), "No known restrictions on publication" | PD | heritage, model bike | a real draisine in a contemporary print (replaces the Daumier "My bicycle!" lithograph, whose picture is an allegory of Peace on a cannon, review 2026-12-07) |
 | Bersey electric cab | Wikimedia Commons (`per item`) | [File: Bersey Electric Cab (1896).jpg](https://commons.wikimedia.org/wiki/File:Bersey_Electric_Cab_(1896).jpg), tagged Public domain | PD (read the file page on the day; if it reads otherwise, fall back to [File: Bersey cab.png](https://commons.wikimedia.org/wiki/File:Bersey_cab.png), also tagged PD; the CC BY-SA 4.0 Science Museum photographs are `ask` and are not used) | heritage, model green | the Hummingbird itself |
 | Draisine | Wikimedia Commons | [File: Draisine or Laufmaschine, c. 1820, Heidelberg](https://commons.wikimedia.org/wiki/File:Draisine_or_Laufmaschine,_c._1820_-_Kurpf%C3%A4lzisches_Museum_der_Stadt_Heidelberg_-_Heidelberg,_Germany_-_DSC01526.jpg), tagged Public domain | PD (re-read) | model bike, heritage (optional second image) | the actual dandy horse |
 | Brick wall texture | Poly Haven (`ship`) | [Brick Wall 001](https://polyhaven.com/a/brick_wall_001), Rob Tuytel (processing) and Dimitrios Savva (photography) | CC0 | index (yard wall) | the mews wall; re-encode to a 768px JPEG q70, about 90 KB |
@@ -499,7 +499,7 @@ Deviations, each with its reason:
 1. **The showroom sheet's re-lay is a CSS transition on each row's offset, not a GSAP Flip.** It needs no script, is instant under reduced motion, and the server HTML is already the final sheet.
 2. **Plain CSS variables, not an `@theme inline` binding.** The page scope is `.rmhc-pg[data-pg]`, and `.rmhc-site-tokens` re-points `--site-*` for the kit's Tabs, Switch, Slider and the 3D stage. Tailwind never sees these colours, so there is nothing to bind and no raw palette class anywhere.
 3. **No Poly Haven cobblestone or Studio Small HDRI.** The yard floor is CSS and the turntable keeps its own lighting. The brick wall is the Poly Haven "Brick Wall 001" diffuse map, tinted in CSS.
-4. **The Bike poster's ancestor is the Daumier print "My bicycle!" (the Met, CC0), not the Commons Draisine photograph**, because Commons rate-limited every request on the day. CREDITS.md says so; the swap is one file.
+4. **The Bike poster's ancestor is the 1819 etching "A match between a race horse, and a hobby horse" (Library of Congress, no known restrictions), not the Commons Draisine photograph**, because Commons rate-limited every request on the day. The earlier Daumier choice was dropped after review: its print shows an allegory, not a bicycle. CREDITS.md says so; the swap is one file.
 5. **The Brewster "photographs" are the Met's design drawings** of the coachbuilder's own bodies (hansom, brougham, landau, wagonette). They suit the coachbuilder's register and are CC0.
 6. **The maker's plate is HTML with CSS rivets, not an SVG**: its text wraps for long liveries and translates.
 7. **The scroll cross-fade is a rAF scroll handler writing one CSS variable (`--mp-p`), not GSAP ScrollTrigger**, to keep GSAP off the model route. Under reduced motion the ancestor stays at a fixed strength beside the car.
@@ -508,3 +508,22 @@ Deviations, each with its reason:
 10. **A page `h1` on the desk** ("RMH Cars hire tariff") above the meter, with the receipt header a second line, so the document outline starts with a heading before the instrument.
 
 Tests that hold this: `lib/rmh-cars/__tests__/meter.test.ts` (the meter equals `fareBreakdown` for every class over the whole slider grid), `palettes.test.ts` (every palette's text pairs at 4.5:1 and boundaries at 3:1) and `components/rmh-cars/__tests__/pages.test.tsx` (server HTML of every page and the credits record).
+
+## 12. Chunk 2: heritage, ownership, safety, rideshare, and the chunk-1 fixes
+
+Awwwards MCP: the server timed out connecting in this run, so the live search could not be repeated. The references below are the ones already read in sections 3 and 10 plus the galleries in design-sources.md; each is idea and measurement only.
+
+References (SR1) and what was taken:
+
+- [IN56](https://www.in56.es/) (section 10): one long ground with discrete stops. Taken for the heritage road, where seven milestones are stops on one drawn route and the road width is the age (coach road, footpath, flight path).
+- [Library of Congress "Free to Use"](https://www.loc.gov/free-to-use/) posters: a fat face on a flat field. Taken for the ownership display face (Bevan) on enamel green.
+- UK motorway gantry signs (Transport Signs Regulations, Worboys typographic rules, public documents): white border, inset line, tab headings, one arrow per sign. Taken for the safety page's three signs and verge sign, set in Atkinson Hyperlegible.
+- [Hispano Suiza homepage scroll](https://www.awwwards.com/inspiration/homepage-scroll-hispano-suiza-cars) (section 3): the camera holds on a subject and then moves. Taken for the gantry, which holds on each sign for most of its span.
+- Taxi-rank and airport kerb bay markings (road-marking standards, public): painted bay lines with a number or word on the asphalt. Taken for the rideshare rank, with Saira Extra Condensed as the painted lettering.
+
+Deviations from sections 5.5 to 5.8, with reasons:
+
+1. **Rideshare is the cab rank from above (program.md)**, not the pocket-watch trip log; the fare on each bay is `fareBreakdown` for the trip on the kerb meter, and the three sample trips come from `trips.ts`, the same source the model pages use.
+2. **The safety scene hides inactive signs with `visibility` rather than cross-fading them**, so only the sign the camera is on is focusable; focus on a sign scrolls its stop into place.
+3. **The old coach-house halls effect, the genie and the agentic build are deleted** (`fx/effects.tsx`, `CoachSilhouette`, `FareEstimator`, `useMewsMotion`, and their CSS); heritage keeps the three halls as the groupings its milestones sit in.
+4. **Fonts load by route**: each page's stylesheet, one preloaded latin face and its own CSS are linked by the `$page` route head for that slug only.

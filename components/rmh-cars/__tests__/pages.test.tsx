@@ -55,6 +55,18 @@ describe('home', () => {
     expect(html).toContain('href="/rmh-cars/ride"');
     expectNothingHidden(html);
   });
+  it('paints the name on a fascia and stands each body in its own door, at true relative scale', () => {
+    expect(html).toContain('mh-fascia-name');
+    const bodies = [...html.matchAll(/<svg[^>]*data-livery="(\w+)"[^>]*--cw-w:([\d.]+)/g)];
+    expect(bodies.map((m) => m[1])).toEqual([...MODEL_SLUGS]);
+    const w = Object.fromEntries(bodies.map((m) => [m[1], Number(m[2])]));
+    // the helicopter (with its rotor) is more than three times the bicycle; no two bodies are the same width
+    expect(w.heli! / w.bike!).toBeGreaterThan(3);
+    expect(new Set(Object.values(w)).size).toBe(MODEL_SLUGS.length);
+    // each door carries its number and a pair of leaves; one primary action in the plinth
+    expect(html.match(/mh-leaf mh-leaf-a/g)).toHaveLength(MODEL_SLUGS.length);
+    expect(html.match(/class="mh-plinth"[\s\S]*?rmhc-cta/)).toBeTruthy();
+  });
   it('states the live tariff', () => {
     expect(text).toContain('$2.50');
     expect(text).toContain('$1.20');
@@ -94,6 +106,12 @@ describe('model pages', () => {
       expectNothingHidden(html);
     });
   }
+  it('captions the bike poster with the print it shows, not the machine it stands for', () => {
+    const { text } = textOf(createElement(ModelPage, { slug: 'bike' }));
+    expect(text).toContain('a hobby horse');
+    expect(text).toContain('Library of Congress');
+    expect(text).not.toContain('Daumier');
+  });
   it('labels the helicopter by its own measures', () => {
     const { text } = textOf(createElement(ModelPage, { slug: 'heli' }));
     expect(text).toContain('Height to the rotor hub');
@@ -155,15 +173,17 @@ describe('the rideshare apps', () => {
 describe('the pages that kept effects', () => {
   const effectSrc = (name: string) => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
 
-  it('are wired where the plan puts them', () => {
-    expect(effectSrc('HeritagePage.tsx')).toContain('<CoachHouseHalls');
-    expect(effectSrc('HeritagePage.tsx')).toContain('<Genie');
-    expect(effectSrc('OwnershipPage.tsx')).toContain('<AgenticBuild');
-    expect(effectSrc('OwnershipPage.tsx')).toContain('data-fx-build');
+  it('each editorial page is its own scene, with the route linking its own faces', () => {
+    expect(effectSrc('HeritagePage.tsx')).toContain('hr-road-wrap');
+    expect(effectSrc('OwnershipPage.tsx')).toContain('data-pg="ownership"');
+    expect(effectSrc('SafetyPage.tsx')).toContain('GANTRY_QUERY');
+    expect(effectSrc('RidesharePage.tsx')).toContain('fareBreakdown');
+    const route = readFileSync(new URL('../../../app/routes/rmh-cars/$page.tsx', import.meta.url), 'utf8');
+    for (const f of ['heritage', 'ownership', 'safety', 'rideshare']) expect(route).toContain(`rmh-cars-${f}.css`);
   });
 
   it('ship every picture the redesigned pages load, from the same origin', () => {
-    const files = ['ModelPage.tsx', 'pages/index.css'].map(effectSrc).join('\n');
+    const files = ['ModelPage.tsx', 'ancestors.ts', 'pages/index.css'].map(effectSrc).join('\n');
     const refs = [...files.matchAll(/\/images\/rmh-cars\/[\w-]+\.jpg/g)].map((m) => m[0]);
     expect(refs.length).toBeGreaterThanOrEqual(8);
     for (const ref of refs) expect(() => readFileSync(new URL(`../../../public${ref}`, import.meta.url))).not.toThrow();
@@ -173,5 +193,25 @@ describe('the pages that kept effects', () => {
     const credits = readFileSync(new URL('../../../public/images/rmh-cars/CREDITS.md', import.meta.url), 'utf8');
     for (const slug of MODEL_SLUGS) expect(credits).toContain(`ancestor-${slug}`);
     expect(credits).toContain('brick-wall');
+  });
+});
+
+describe('the cab rank and the gantry', () => {
+  it('paints each bay with its class fare from the same tariff the ride page uses', async () => {
+    const { fareBreakdown, formatUsd } = await import('@/lib/rideshare/geo');
+    const { html } = textOf(createElement(EditorialPage, { slug: 'rideshare' }));
+    expect((html.match(/rk-bay-fare/g) ?? []).length).toBe(7);
+    const x = formatUsd(fareBreakdown(8000, Math.round((8 / 30) * 3600), 'RMH_X').totalCents);
+    expect(html).toContain(x);
+    expect(html).toContain('name="rk-bay"');
+  });
+
+  it('serves the safety signs whole, with the report window read from the code', async () => {
+    const { RIDE_REPORT_WINDOW_DAYS } = await import('@/lib/rideshare/report-window');
+    const { text } = textOf(createElement(EditorialPage, { slug: 'safety' }));
+    expect(text).toContain(`for ${RIDE_REPORT_WINDOW_DAYS} days after`);
+    for (const h of ['Every driver is reviewed', 'You can see who is coming', 'Reports, ratings and blocks', 'Saved places stay yours']) {
+      expect(text).toContain(h);
+    }
   });
 });

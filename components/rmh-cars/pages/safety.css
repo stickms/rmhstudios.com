@@ -1,0 +1,355 @@
+/* ════════════════════════════════════════════════════════════════════════
+   RMH Cars safety: motorway gantry signs over a lane. Palette data-pg="safety" (rmh-cars.css): motorway blue, white,
+   amber, tarmac. Loaded by app/routes/rmh-cars/$page.tsx for safety only. Atkinson Hyperlegible (rmh-cars-safety.css).
+   Pinned scene (data-scene="on") only when wide, tall and motion is allowed; otherwise signs are stacked, each whole.
+   ════════════════════════════════════════════════════════════════════════ */
+
+.rmhc-root .sf-page {
+  --sf-font: 'Atkinson Hyperlegible', var(--site-font-sans, system-ui), sans-serif;
+  font-family: var(--sf-font);
+  background: var(--pg-tarmac);
+  color: var(--pg-ink);
+}
+.rmhc-root .sf-head {
+  display: grid;
+  gap: 16px;
+  padding: clamp(36px, 6vw, 80px) var(--c-pad) clamp(24px, 3vw, 40px);
+  max-inline-size: 1100px;
+}
+.rmhc-root .sf-kicker {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--pg-accent);
+}
+.rmhc-root .sf-title {
+  font-family: var(--sf-font);
+  font-weight: 700;
+  font-size: clamp(44px, 8vw, 104px);
+  line-height: 0.95;
+  margin: 0;
+  color: var(--pg-ink);
+  text-wrap: balance;
+}
+.rmhc-root .sf-line {
+  max-inline-size: 56ch;
+  font-size: 19px;
+  color: var(--pg-muted);
+  text-wrap: pretty;
+}
+
+/* ── the signs ── */
+.rmhc-root .sf-scene {
+  position: relative;
+}
+.rmhc-root .sf-stage {
+  position: relative;
+  display: grid;
+  gap: 28px;
+  padding: 0 var(--c-pad) clamp(28px, 4vw, 56px);
+}
+.rmhc-root .sf-road {
+  display: none;
+}
+.rmhc-root .sf-signs {
+  display: grid;
+  gap: 28px;
+}
+.rmhc-root .sf-sign {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: clamp(20px, 3vw, 44px);
+  align-items: start;
+  padding: clamp(20px, 3vw, 40px);
+  background: var(--pg-bg);
+  color: var(--pg-ink);
+  border: 3px solid #fff;
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 4px var(--pg-bg), inset 0 0 0 6px rgb(255 255 255 / 0.55);
+}
+.rmhc-root .sf-tab {
+  display: inline-block;
+  margin: 0 0 12px;
+  padding: 4px 12px;
+  background: var(--pg-accent);
+  color: var(--pg-accent-ink);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border-radius: 4px;
+}
+.rmhc-root .sf-h2 {
+  font-family: var(--sf-font);
+  font-weight: 700;
+  font-size: clamp(28px, 4vw, 52px);
+  line-height: 1.02;
+  margin: 0 0 18px;
+  color: var(--pg-ink);
+  text-wrap: balance;
+}
+.rmhc-root .sf-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 14px;
+  counter-reset: sf;
+}
+.rmhc-root .sf-list li {
+  counter-increment: sf;
+  position: relative;
+  padding-inline-start: 44px;
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--pg-ink);
+  text-wrap: pretty;
+}
+.rmhc-root .sf-list li::before {
+  content: counter(sf);
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: 0.1em;
+  inline-size: 28px;
+  block-size: 28px;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  color: var(--pg-bg);
+  font-weight: 700;
+  font-size: 15px;
+  border-radius: 50%;
+  corner-shape: round;
+}
+.rmhc-root .sf-lede {
+  font-size: 18px;
+  line-height: 1.5;
+  max-inline-size: 52ch;
+  color: var(--pg-ink);
+}
+.rmhc-root .sf-sign-side {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+}
+.rmhc-root .sf-arrow {
+  inline-size: clamp(70px, 10vw, 130px);
+  fill: #fff;
+}
+.rmhc-root .sf-verge .sf-arrow {
+  transform: scaleX(1);
+}
+[dir='rtl'] .rmhc-root .sf-arrow,
+.rmhc-root[dir='rtl'] .sf-arrow {
+  transform: scaleX(-1);
+}
+
+/* ── the demonstrations ── */
+.rmhc-root .sf-demo {
+  inline-size: 100%;
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+  background: #fff;
+  color: #0a1b3d;
+  border-radius: 8px;
+}
+.rmhc-root .sf-demo-title {
+  margin: 0;
+  font-weight: 700;
+  font-size: 18px;
+  color: #0a1b3d;
+}
+.rmhc-root .sf-bar {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+  color: #0a1b3d;
+}
+.rmhc-root .sf-bar li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 400;
+}
+.rmhc-root .sf-bar li[data-done='yes'] {
+  font-weight: 700;
+}
+.rmhc-root .sf-thread {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  min-block-size: 120px;
+}
+.rmhc-root .sf-thread li {
+  max-inline-size: 85%;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.rmhc-root .sf-thread li[data-from='driver'] {
+  background: #e3ebfa;
+  color: #0a1b3d;
+  justify-self: start;
+}
+.rmhc-root .sf-thread li[data-from='rider'] {
+  background: #0b3d91;
+  color: #fff;
+  justify-self: end;
+}
+.rmhc-root .sf-compose {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+.rmhc-root .sf-demo[data-open='no'] .sf-thread {
+  opacity: 0.55;
+}
+.rmhc-root .sf-closed {
+  margin: 0;
+  min-block-size: 1.4em;
+  font-weight: 700;
+  color: #9a1b1f;
+}
+.rmhc-root .sf-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.rmhc-root .sf-block {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 44px;
+  font-size: 15px;
+}
+
+.rmhc-root .sf-dial-svg {
+  inline-size: min(220px, 70%);
+  justify-self: center;
+}
+.rmhc-root .sf-dial-svg line {
+  stroke: #b8c5df;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.rmhc-root .sf-dial-svg line[data-on='yes'] {
+  stroke: #0b3d91;
+}
+.rmhc-root .sf-dial[data-open='no'] .sf-dial-svg line[data-on='yes'] {
+  stroke: #9a1b1f;
+}
+.rmhc-root .sf-dial-day {
+  font-size: 34px;
+  font-weight: 700;
+  fill: #0a1b3d;
+}
+.rmhc-root .sf-dial-label {
+  font-size: 15px;
+  font-weight: 700;
+}
+.rmhc-root .sf-dial-state {
+  margin: 0;
+  font-weight: 700;
+  color: #0a1b3d;
+}
+.rmhc-root .sf-dial[data-open='no'] .sf-dial-state {
+  color: #9a1b1f;
+}
+
+.rmhc-root .sf-close {
+  display: grid;
+  gap: 16px;
+  padding: clamp(28px, 4vw, 56px) var(--c-pad) clamp(40px, 6vw, 80px);
+}
+.rmhc-root .sf-close-line {
+  font-size: clamp(26px, 4vw, 44px);
+  font-weight: 700;
+  margin: 0;
+}
+.rmhc-root .sf-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.rmhc-root .sf-page .rmhc-cta {
+  background: var(--pg-accent);
+  color: var(--pg-accent-ink);
+  border-color: var(--pg-accent);
+  font-weight: 700;
+}
+.rmhc-root .sf-page .rmhc-cta.rmhc-cta-line {
+  background: transparent;
+  color: var(--pg-ink);
+  border-color: #fff;
+}
+
+/* ── pinned: the camera drives under the signs ── */
+.rmhc-root .sf-scene[data-scene='on'] {
+  block-size: 440vh;
+}
+.rmhc-root .sf-scene[data-scene='on'] .sf-stage {
+  position: sticky;
+  inset-block-start: 0;
+  block-size: 100vh;
+  block-size: 100dvh;
+  overflow: hidden;
+  padding: 0;
+  display: block;
+}
+.rmhc-root .sf-scene[data-scene='on'] .sf-road {
+  display: block;
+  position: absolute;
+  inset: auto 0 0;
+  block-size: 22%;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 calc(50% - 3px), #fff calc(50% - 3px) calc(50% + 3px), transparent calc(50% + 3px)),
+    linear-gradient(#0c1a33, #050a14);
+  background-size: 100% 100%;
+  transform: translateY(calc(var(--s, 0) * 0px));
+}
+.rmhc-root .sf-scene[data-scene='on'] .sf-signs {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.rmhc-root .sf-scene[data-scene='on'] .sf-sign {
+  position: absolute;
+  inset-inline: clamp(24px, 6vw, 120px);
+  inset-block-start: 11vh;
+  max-block-size: 76vh;
+  overflow: auto;
+  will-change: transform, opacity;
+  --d: calc(var(--i) - var(--s, 0));
+  transform: translateY(calc(var(--d) * 70vh)) scale(calc(1 - var(--d) * 0.1));
+  transform-origin: 50% 100%;
+  opacity: clamp(0, calc(1 - var(--d) * var(--d) * 1.6), 1);
+  pointer-events: none;
+  visibility: hidden;
+}
+.rmhc-root .sf-scene[data-scene='on'][data-at='0'] .sf-sign[data-stop='0'],
+.rmhc-root .sf-scene[data-scene='on'][data-at='1'] .sf-sign[data-stop='1'],
+.rmhc-root .sf-scene[data-scene='on'][data-at='2'] .sf-sign[data-stop='2'],
+.rmhc-root .sf-scene[data-scene='on'][data-at='3'] .sf-sign[data-stop='3'] {
+  pointer-events: auto;
+  visibility: visible;
+}
+
+@media (max-width: 760px) {
+  .rmhc-root .sf-sign {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rmhc-root .sf-bar {
+    flex-wrap: wrap;
+  }
+}
