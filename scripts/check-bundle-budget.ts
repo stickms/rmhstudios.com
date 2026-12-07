@@ -532,7 +532,9 @@ const BUDGETS = {
   // route records as the raw lines; CI measured 248.5 KB (about 254,460 B) against 248.0 KB.
   // RMH Elections hyperbaroque (2026-12-06): RAISED 255,500 -> 257,300 B (OPT-01, named in the PR body) for the same
   // /elections route records as the raw lines; CI measured 250.5 KB (about 256,500 B).
-  criticalPathBrotli: 257_300, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
+  // RMH Rebar & Rutabaga (2026-12-07): RAISED 257,300 -> 258,300 B (OPT-01, named in the PR body) for the same
+  // /rebar-rutabaga route records as the raw lines; CI measured 251.3 KB (about 257,330 B), just over main's line.
+  criticalPathBrotli: 258_300, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
 };
 
 /**
