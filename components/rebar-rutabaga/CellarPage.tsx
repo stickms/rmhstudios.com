@@ -9,6 +9,7 @@ import { courseText, juicePairing } from './copy';
 import { Frame } from './ornament';
 import { ClosingBand, PageHead, SectionHead, useKronor } from './shared';
 import { usePinnedScene } from './motion/useGsapScope';
+import { CellarToys, OpenFrame } from './fx';
 
 /** A roemer: prunted stem, a bowl whose wine level the scene raises. */
 function Roemer() {
@@ -128,6 +129,7 @@ function Downstairs() {
   return (
     <section className="rr-section" aria-labelledby="rr-down">
       <div className="rr-wrap rr-split rr-split-even">
+        <OpenFrame>
         <Frame className="rr-panel">
           <SectionHead
             id="rr-down"
@@ -146,6 +148,7 @@ function Downstairs() {
             })}
           </p>
         </Frame>
+        </OpenFrame>
         <dl className="rr-facts">
           {facts.map(([k, v]) => (
             <div key={k}>
@@ -173,6 +176,7 @@ export function CellarPage() {
       <Pour />
       <PairingCard />
       <Downstairs />
+      <CellarToys />
       <ClosingBand line={t('cellar.closingLine', { defaultValue: 'The first glass is birch sap, and it is on the house.' })} />
     </>
   );

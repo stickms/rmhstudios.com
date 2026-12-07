@@ -1964,3 +1964,94 @@ html:has(.rr-root) body {
     transform: none;
   }
 }
+
+/* ── venture-fx skins (components/rebar-rutabaga/fx.tsx) ────────────────── */
+
+.rr-root {
+  --vfx-liquid-min: min(64svh, 640px);
+}
+
+.rr-liquid {
+  aspect-ratio: 16 / 9;
+  min-block-size: 0;
+  inline-size: 100%;
+  background: var(--rr-velvet);
+}
+
+.rr-cyl {
+  --vfx-cyl-w: min(300px, 72vw);
+  --vfx-cyl-h: 380px;
+  --vfx-cyl-perspective: 1600px;
+  margin-block-start: 28px;
+}
+
+.rr-cyl-face {
+  background: linear-gradient(180deg, var(--rr-velvet-2), var(--rr-velvet-1));
+  border: 1px solid var(--rr-gilt-deep);
+  box-shadow: inset 0 0 0 6px var(--rr-velvet), inset 0 0 0 7px rgba(201, 162, 79, 0.5);
+}
+
+.rr-cyl-link {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 14px;
+  block-size: 100%;
+  padding: 24px 18px;
+  text-align: center;
+  color: var(--rr-linen);
+  text-decoration: none;
+}
+
+.rr-cyl-pearl {
+  max-inline-size: 150px;
+}
+
+.rr-flip {
+  min-block-size: 360px;
+}
+
+.rr-flip-face {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  block-size: 100%;
+  min-block-size: 360px;
+  text-align: center;
+}
+
+.rr-flip-pearl {
+  max-inline-size: 130px;
+}
+
+.rr-disint {
+  background: var(--rr-velvet);
+}
+
+.rr-disint-copy {
+  display: grid;
+  gap: 12px;
+  padding: clamp(18px, 3vw, 32px);
+  background: rgba(10, 8, 7, 0.82);
+  border: 1px solid var(--rr-gilt-deep);
+  max-inline-size: 30rem;
+}
+
+.rr-toys {
+  --vfx-mom-min: min(60svh, 520px);
+  background: radial-gradient(70% 90% at 50% 40%, var(--rr-umber), var(--rr-velvet));
+}
+
+.rr-fly {
+  --vfx-fly-plane-w: min(640px, 86vw);
+  --vfx-fly-plane-h: auto;
+}
+
+.rr-fly-plane {
+  background: var(--rr-velvet);
+}
+
+.rr-tunnel .rr-closing {
+  background: transparent;
+}

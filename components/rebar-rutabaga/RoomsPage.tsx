@@ -11,6 +11,7 @@ import { r1 } from './ornament-math';
 import { ClosingBand, PageHead, RrLink, SectionHead } from './shared';
 import { useGsapScope } from './motion/useGsapScope';
 import { PIN_QUERY } from './motion/prefers';
+import { NightFlight } from './fx';
 
 /** The drawing references, in schedule order. The words are in `copy.ts`. */
 const MATERIAL_REFS = ['M-01', 'M-02', 'M-03', 'M-04', 'M-05', 'M-06', 'M-07', 'M-08', 'M-09'] as const;
@@ -281,6 +282,7 @@ export function RoomsPage() {
         })}
       />
       <Rooms />
+      <NightFlight />
       <Schedule />
       <ClosingBand line={t('rooms.closingLine', { defaultValue: 'The pattern shop seats ten.' })}>
         <RrLink to="/rebar-rutabaga/private-dining" className="rr-btn rr-btn-gilt">

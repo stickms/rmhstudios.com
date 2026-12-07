@@ -136,4 +136,17 @@ describe('server HTML', () => {
       expect(html).not.toMatch(/visibility:\s*hidden/);
     }
   });
+
+  it('effects: each page keeps the effect sections readable in server HTML', () => {
+    expect(text(render(HomePage))).toContain('Draw the candle across the hall.');
+    expect(render(HomePage)).toContain('foundry.svg');
+    const menu = render(MenuPage);
+    expect(text(menu)).toContain('The nine, on a carousel.');
+    expect(text(menu)).toContain('Turn it over for the bath.');
+    const kitchen = text(render(KitchenPage));
+    expect(kitchen).toContain('One: a liquid.');
+    expect(kitchen).toContain('Three: a sphere.');
+    expect(text(render(CellarPage))).toContain('Pick up a bottle.');
+    expect(text(render(RoomsPage))).toContain('Fly through a night at the foundry.');
+  });
 });
