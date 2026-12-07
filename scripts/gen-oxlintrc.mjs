@@ -29,7 +29,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 /** Game / app feature directories shared code must not import (mirrors the boundaries ratchet's list). */
 const FEATURE_DIRS = [
   'altair', 'balatro', 'baccarat', 'blackjack', 'csgo-game', 'cursed-logic', 'deeplink', 'dream-rift', 'dunesday',
-  'gabriels-horn', 'hearthworks', 'holdem', 'house-always-wins', 'kaikai-debt', 'kowloon-knockout',
+  'gabriels-horn', 'hearthworks', 'holdem', 'homes', 'house-always-wins', 'kaikai-debt', 'kowloon-knockout',
   'laundry-sort', 'lights-out', 'lockdown', 'marathon', 'neon-driftway', 'nightrail', 'plinko',
   'rebar-rutabaga', 'rideshare', 'rmh-capital', 'rmh-cars', 'rmh-datacenter', 'rmh-pmc', 'rmh-research', 'rmhbox',
   'rmhcalculator', 'rmhcode', 'rmhfashion', 'rmhladder', 'rmhmusic', 'rmhstudy', 'rmhtube', 'rmhtype',
