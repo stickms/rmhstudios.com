@@ -192,10 +192,10 @@ function feedRow({ handle = '@ada', time = '2h', text = 'Notes on\nthe engine', 
 }
 
 /** A post as `RMHarkCard` draws it: the name, the handle and the time are `t-meta` spans of one header line. */
-function card() {
+function card(attrs: Record<string, string> = {}) {
   return h(
     'article',
-    {},
+    attrs,
     h(
       'div',
       { class: 'flex gap-3' },
@@ -291,6 +291,17 @@ describe('collectPage', () => {
       h: 200,
     });
     expect(p.blocks[1].y).toBe(200);
+  });
+  it("links an RMHarkCard row to its thread (data-post-href), not to its author's link, the first in it", () => {
+    const row = card({ class: 'spine-item', 'data-feed-post': 'p9', 'data-post-href': '/u/ada/post/p9', 'data-box': '0 100 600 200' });
+    const main = h('main', { id: 'main-content', 'data-box': '0 100 600 2000' }, row);
+    const doc = {
+      defaultView: { scrollY: 0, innerHeight: 800 },
+      title: 'Ada',
+      querySelector: (sel: string) => (sel === '#main-content' || sel === 'main' ? main : null),
+      querySelectorAll: () => [],
+    } as unknown as Document;
+    expect(collectPage(doc)!.blocks[0]).toMatchObject({ kind: 'text', href: '/u/ada/post/p9', key: 'p9' });
   });
   it("opens at the page row under the layer's middle, below the bar it starts under", () => {
     // Column top 100 at scroll 0; the window is 800 tall and the layer starts 40px down: its middle is at 420.
