@@ -1,23 +1,23 @@
 /**
- * Steel dividers gate (docs/superpowers/specs/2026-11-24-steel-dividers-design.md, S7-S11): a site-tier page sets its
- * groups off with 1px rules, not with bordered boxes.
+ * The page-gutter gate: a site-tier page does not indent its content a second time.
  *
- * A violation is one of four source shapes, on a site-tier `.tsx` file under `components/`, `features/` or
- * `app/routes/`:
- *  - a bordered group box: the class text of one element (a `className` value, or a `cn(` / `clsx(` / `cva(` call's
- *    arguments, with every string literal inside it joined) has an all-sides `border` and a `rounded-site` (or
- *    `rounded-md/lg/xl`) and no control, picture or overlay marker (see `isControlOrPicture`);
- *  - a ghost box: `rounded-site` with horizontal padding and nothing visible (no fill, ring, shadow or all-sides
- *    border), the padding left behind when a card became rows on rules, which indents content away from the page title;
- *  - a retired surface role: `surface-card` or `surface-panel` in that class text;
- *  - the retired wrapper: an import of `components/ui/card`.
+ * `PageLayout` and `PageFrame` already pad the page, and the title sits on that edge. A wrapper with a site radius and
+ * horizontal padding and nothing to see (no fill, ring, shadow or all-sides border) is a ghost box: it pushes the
+ * content off the edge the title is on, and the reader sees a misaligned column with no reason for it. That is the one
+ * shape this gate fails, on a site-tier `.tsx` file under `components/`, `features/` or `app/routes/`. The class text
+ * of one element is a `className` value, or a `cn(` / `clsx(` / `cva(` call's arguments with every string literal
+ * inside it joined.
  *
- * The gate has no allowlist for any kind: every site-tier file is clean (the baselines of pages that still had boxes or
- * ghost boxes were worked down to nothing, batch by batch, and deleted). A class picked from an upper-case lookup
- * table (`BAND[i]`) may carry a fill the scan cannot read, so it is not a ghost box. Three kinds of element are not group boxes and are never flagged:
- * a control, picture or overlay (by class marker or tag); a keycap (`kbd`), a `figure` (it holds a picture) and an
- * element with an inline `style` colour (a swatch of the user's own colour); and a class string that uses the app-tier
- * (`*-app-*`, `rounded-app*`) or a brand (`*-rebar-*`) palette, which is another tier's look (L8), not the site's.
+ * Never flagged: a control, a picture or an overlay (by class marker or tag); a keycap (`kbd`), a `figure` and an
+ * element with an inline `style` colour (a swatch); a class string on the app-tier (`*-app-*`, `rounded-app*`) or a
+ * brand (`*-rebar-*`) palette, which is another tier's look; and a class picked from an upper-case lookup table
+ * (`BAND[i]`), which may carry a fill the scan cannot read.
+ *
+ * Until 2026-12-06 this file was `steel-rules.test.ts` and also failed a bordered group box, the `surface-card` and
+ * `surface-panel` roles and an import of `components/ui/card` (Steel R3, rules before boxes). The owner retired R3
+ * with the rest of Steel's look rules, so a site page may box a group of content again; those three checks and the
+ * 1px-rule check on the divider stylesheet are gone. A boxed surface written by hand outside `components/ui/` is still
+ * counted by `ui-handrolled-ratchet.test.ts`: build it as a primitive.
  */
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -27,20 +27,20 @@ import { isSiteTier } from '../../eslint-local-rules/design-scope.js';
 const ROOT = process.cwd();
 const SCAN_DIRS = ['components', 'features', join('app', 'routes')];
 
-/** The pointer every violation prints: the shared primitives and the spec that defines them. */
+/** The pointer every violation prints. */
 const POINTER =
-  'Use Section / Columns / Cells / Notice / Definitions from ' +
-  join('components', 'ui', 'rules.tsx') +
-  ', plan S7-S11 (' +
-  join('docs', 'superpowers', 'specs', '2026-11-24-steel-dividers-design.md') +
-  ').';
+  'PageLayout and PageFrame supply the page gutter (' +
+  join('components', 'feed', 'PageLayout.tsx') +
+  '); see ' +
+  join('docs', 'page-consistency.md') +
+  ' section 3, Structure.';
 
-export type SteelRuleKind = 'bordered-group-box' | 'retired-surface-role' | 'card-import' | 'ghost-box';
+export type GutterKind = 'ghost-box';
 
-export interface SteelRuleViolation {
+export interface GutterViolation {
   file: string;
   line: number;
-  kind: SteelRuleKind;
+  kind: GutterKind;
   detail: string;
 }
 
@@ -62,9 +62,6 @@ const OVERLAY_TAG_PREFIXES = ['Dialog', 'Popover', 'Menu'];
 
 /** A class token, optionally behind variant prefixes (`md:`, `hover:`, `[&>*]:`). */
 const token = (name: string) => new RegExp(`(?:^|\\s)(?:\\S*:)*${name}(?![\\w-])`);
-const BORDER_ALL = token('border');
-const ROUNDED = /(?:^|\s)(?:\S*:)*rounded-(?:site|md|lg|xl)(?![\w-])/;
-const RETIRED_ROLE = /(?:^|\s)(?:\S*:)*surface-(?:card|panel)(?![\w-])/;
 const CONTROL_MARKERS = [
   /(?:^|\s)(?:\S*:)*bg-site-surface(?![\w-])/,
   /(?:^|\s)(?:\S*:)*bg-site-bg-subtle(?![\w-])/,
@@ -75,12 +72,12 @@ const CONTROL_MARKERS = [
 ];
 /**
  * A ghost box: `rounded-site` with horizontal padding and nothing to see (no fill, ring, shadow or all-sides border).
- * It is what is left of a card once its box is gone, and the padding indents the content away from the page edge that
- * the title sits on. Vertical padding alone is fine (it is spacing); a row that needs a hover fill uses `row-hover`.
+ * Its padding indents the content away from the page edge that the title sits on. Vertical padding alone is fine (it is spacing); a row that needs a hover fill uses `row-hover`.
  */
 const ROUNDED_SITE = /(?:^|\s)(?:\S*:)*rounded-site(?![\w-])/;
 const HORIZONTAL_PAD = /(?:^|\s)(?:\S*:)*(?:p|px|ps|pe|pl|pr)-\d/;
 const VISIBLE_SURFACE = [
+  token('border'),
   /(?:^|\s)(?:\S*:)*bg-/,
   /(?:^|\s)(?:\S*:)*ring(?:-|\s|$)/,
   /(?:^|\s)(?:\S*:)*shadow/,
@@ -235,32 +232,14 @@ function classTextOf(code: string, span: Span): string {
  * The site-tier scanner, a pure function of one file's source. `file` is only used to label the violations. Exported so
  * the gate's own rules are unit-tested on inline snippets.
  */
-export function scanSteelRules(src: string, file: string): SteelRuleViolation[] {
+export function scanPageGutter(src: string, file: string): GutterViolation[] {
   const code = stripComments(src);
   const spans = classContexts(code);
-  const out: SteelRuleViolation[] = [];
+  const out: GutterViolation[] = [];
 
   const check = (text: string, at: number, raw = '') => {
     const line = lineAt(code, at);
     if (OTHER_PALETTE.test(text)) return;
-    if (RETIRED_ROLE.test(text)) {
-      out.push({
-        file,
-        line,
-        kind: 'retired-surface-role',
-        detail: 'surface-card / surface-panel is retired on the site tier',
-      });
-    }
-    if (ROUNDED.test(text) && BORDER_ALL.test(text)) {
-      if (isControlOrPicture(text) || isControlTag(enclosingTag(code, at))) return;
-      out.push({
-        file,
-        line,
-        kind: 'bordered-group-box',
-        detail: 'bordered group box (border + rounded radius, no control, picture or overlay marker)',
-      });
-      return;
-    }
     if (!ROUNDED_SITE.test(text) || !HORIZONTAL_PAD.test(text)) return;
     if (VISIBLE_SURFACE.some((re) => re.test(text))) return;
     // A class picked from a lookup table (`BAND[i]`, `TONE[kind]`) may carry the fill, which a string scan cannot read.
@@ -281,15 +260,6 @@ export function scanSteelRules(src: string, file: string): SteelRuleViolation[] 
     const idx = m.index ?? 0;
     if (spans.some((s) => idx >= s.start && idx < s.end)) continue;
     check(literalText(m), idx);
-  }
-
-  for (const m of code.matchAll(/import\s[^;]*?from\s+['"][^'"]*\/ui\/card['"]/g)) {
-    out.push({
-      file,
-      line: lineAt(code, m.index ?? 0),
-      kind: 'card-import',
-      detail: 'imports the retired components/ui/card wrapper',
-    });
   }
 
   return out.sort((a, b) => a.line - b.line);
@@ -318,14 +288,14 @@ function collectTsx(dir: string, out: string[] = []): string[] {
 const SITE_FILES = SCAN_DIRS.flatMap((d) => collectTsx(d)).filter(isSiteTier);
 
 /** A whole-tier scan reads and scans every site file, so it runs once per test file, not once per test. */
-let scanCache: Map<string, SteelRuleViolation[]> | undefined;
+let scanCache: Map<string, GutterViolation[]> | undefined;
 
 /** Violations by file, for the whole site tier. */
-function scanAll(): Map<string, SteelRuleViolation[]> {
+function scanAll(): Map<string, GutterViolation[]> {
   if (scanCache) return scanCache;
-  const byFile = new Map<string, SteelRuleViolation[]>();
+  const byFile = new Map<string, GutterViolation[]>();
   for (const file of SITE_FILES) {
-    const v = scanSteelRules(readFileSync(join(ROOT, file), 'utf8'), file);
+    const v = scanPageGutter(readFileSync(join(ROOT, file), 'utf8'), file);
     if (v.length) byFile.set(file, v);
   }
   scanCache = byFile;
@@ -335,90 +305,43 @@ function scanAll(): Map<string, SteelRuleViolation[]> {
 /** The first whole-tier scan is slow on a shared CI runner (the default 5 s timed out there). */
 const SCAN_TIMEOUT_MS = 60_000;
 
-describe('scanSteelRules (the scanner itself)', () => {
-  it('flags a bordered group box', () => {
-    const v = scanSteelRules('<div className="border rounded-site p-4">x</div>', 'x.tsx');
-    expect(v.map((r) => r.kind)).toEqual(['bordered-group-box']);
+describe('scanPageGutter (the scanner itself)', () => {
+  it('does not flag a bordered group box, a card role or a ui/card import (Steel R3, retired 2026-12-06)', () => {
+    expect(scanPageGutter('<div className="border rounded-site p-4">x</div>', 'x.tsx')).toEqual([]);
+    expect(scanPageGutter('const x = cn("border p-4", "rounded-site");', 'x.tsx')).toEqual([]);
+    expect(scanPageGutter('<div className="surface-card p-4" />', 'x.tsx')).toEqual([]);
+    expect(scanPageGutter("import { Card } from '@/components/ui/card';", 'x.tsx')).toEqual([]);
   });
 
-  it('does not flag a bordered Button', () => {
-    const v = scanSteelRules('<Button className="border rounded-site">Save</Button>', 'x.tsx');
-    expect(v).toEqual([]);
-  });
-
-  it('does not flag a bordered picture on the bg-site-bg-subtle placeholder', () => {
-    const v = scanSteelRules('<div className="border rounded-site bg-site-bg-subtle aspect-video" />', 'x.tsx');
-    expect(v).toEqual([]);
-  });
-
-  it('flags a bordered box whose border and radius are split across the literals of a cn() call', () => {
-    const v = scanSteelRules('const x = cn("border p-4", "rounded-site");', 'x.tsx');
-    expect(v.map((r) => r.kind)).toEqual(['bordered-group-box']);
-  });
-
-  it('flags a bordered box whose radius comes from a conditional inside cn()', () => {
-    const v = scanSteelRules('const x = cn("border", cond && "rounded-site");', 'x.tsx');
-    expect(v.map((r) => r.kind)).toEqual(['bordered-group-box']);
-  });
-
-  it('does not flag a bordered Button whose classes are composed with cn()', () => {
-    const v = scanSteelRules('<Button className={cn("border rounded-site", x)}>Save</Button>', 'x.tsx');
-    expect(v).toEqual([]);
-  });
-
-  it('does not flag a bordered picture whose bg-site-bg-subtle is composed in cn()', () => {
-    const v = scanSteelRules("<div className={cn('border rounded-site', 'bg-site-bg-subtle')} />", 'x.tsx');
-    expect(v).toEqual([]);
-  });
-  it('does not flag a keycap, a figure or a swatch with an inline colour', () => {
-    expect(scanSteelRules('<kbd className="border rounded-site px-1">K</kbd>', 'x.tsx')).toEqual([]);
-    expect(scanSteelRules('<figure className="m-0 border rounded-site"><img src="q" /></figure>', 'x.tsx')).toEqual([]);
-    expect(
-      scanSteelRules('<div className="border rounded-site p-5" style={{ color: fg, backgroundColor: bg }} />', 'x.tsx'),
-    ).toEqual([]);
-  });
-
-  it('does not flag a class string on the app-tier or a brand palette', () => {
-    expect(scanSteelRules('<div className="surface-card rounded-app p-4" />', 'x.tsx')).toEqual([]);
-    expect(scanSteelRules('<div className="surface-panel rounded-app-sm text-app-text" />', 'x.tsx')).toEqual([]);
-    expect(
-      scanSteelRules('<header className="rounded-site border border-rebar-line bg-rebar-paper" />', 'x.tsx'),
-    ).toEqual([]);
-  });
-
-  it('still flags a site-palette box and a bare surface-card', () => {
-    expect(scanSteelRules('<div className="border rounded-site border-site-border p-4" />', 'x.tsx')).toHaveLength(1);
-    expect(scanSteelRules('<div className="surface-card p-4" />', 'x.tsx')).toHaveLength(1);
-  });
   it('flags a ghost box: rounded-site with horizontal padding and nothing visible', () => {
-    expect(scanSteelRules('<div className="rounded-site p-5" />', 'x.tsx').map((v) => v.kind)).toEqual(['ghost-box']);
-    expect(scanSteelRules('<div className="rounded-site px-4 py-3" />', 'x.tsx')).toHaveLength(1);
-    expect(scanSteelRules('<div className={cn("space-y-3", "rounded-site ps-4")} />', 'x.tsx')).toHaveLength(1);
+    expect(scanPageGutter('<div className="rounded-site p-5" />', 'x.tsx').map((v) => v.kind)).toEqual(['ghost-box']);
+    expect(scanPageGutter('<div className="rounded-site px-4 py-3" />', 'x.tsx')).toHaveLength(1);
+    expect(scanPageGutter('<div className={cn("space-y-3", "rounded-site ps-4")} />', 'x.tsx')).toHaveLength(1);
   });
 
   it('does not flag vertical padding, a fill, a ring, an overlay or a control', () => {
-    expect(scanSteelRules('<div className="rounded-site py-3" />', 'x.tsx')).toEqual([]);
-    expect(scanSteelRules('<div className="rounded-site px-4 bg-site-bg-subtle" />', 'x.tsx')).toEqual([]);
-    expect(scanSteelRules('<div className="rounded-site px-4 hover:bg-site-bg-subtle" />', 'x.tsx')).toEqual([]);
-    expect(scanSteelRules('<div className="rounded-site p-4 ring-1 ring-site-accent" />', 'x.tsx')).toEqual([]);
-    expect(scanSteelRules('<div className="surface-overlay rounded-site p-4" />', 'x.tsx')).toEqual([]);
-    expect(scanSteelRules('<Button className="rounded-site px-4" />', 'x.tsx')).toEqual([]);
-    expect(scanSteelRules('<div className="rounded-app p-4" />', 'x.tsx')).toEqual([]);
+    expect(scanPageGutter('<div className="rounded-site py-3" />', 'x.tsx')).toEqual([]);
+    expect(scanPageGutter('<div className="rounded-site px-4 bg-site-bg-subtle" />', 'x.tsx')).toEqual([]);
+    expect(scanPageGutter('<div className="rounded-site px-4 hover:bg-site-bg-subtle" />', 'x.tsx')).toEqual([]);
+    expect(scanPageGutter('<div className="rounded-site p-4 ring-1 ring-site-accent" />', 'x.tsx')).toEqual([]);
+    expect(scanPageGutter('<div className="surface-overlay rounded-site p-4" />', 'x.tsx')).toEqual([]);
+    expect(scanPageGutter('<Button className="rounded-site px-4" />', 'x.tsx')).toEqual([]);
+    expect(scanPageGutter('<div className="rounded-app p-4" />', 'x.tsx')).toEqual([]);
   });
   it('does not flag a class picked from a lookup table, which may carry the fill', () => {
-    expect(scanSteelRules("<div className={cn('rounded-site px-4 py-3', BAND[i % 4])} />", 'x.tsx')).toEqual([]);
-    expect(scanSteelRules("<div className={cn('rounded-site px-4 py-3', band[i % 4])} />", 'x.tsx')).toHaveLength(1);
+    expect(scanPageGutter("<div className={cn('rounded-site px-4 py-3', BAND[i % 4])} />", 'x.tsx')).toEqual([]);
+    expect(scanPageGutter("<div className={cn('rounded-site px-4 py-3', band[i % 4])} />", 'x.tsx')).toHaveLength(1);
   });
 });
 
-describe('steel rules on the site tier', () => {
+describe('the page gutter on the site tier', () => {
   it('scans a non-trivial set of site-tier sources', () => {
     expect(SITE_FILES.length).toBeGreaterThan(200);
     expect(SITE_FILES).toContain(join('components', 'feed', 'PageLayout.tsx'));
   });
 
   it(
-    'no site-tier file has a bordered group box, a ghost box, a retired surface role or a ui/card import',
+    'no site-tier file has a ghost box',
     () => {
       const offenders: string[] = [];
       for (const [file, violations] of scanAll()) {
@@ -432,17 +355,3 @@ describe('steel rules on the site tier', () => {
   );
 });
 
-describe('steel rules in the stylesheet', () => {
-  it('.rule-notice is the only selector in steel-rules.css with a 2px border', () => {
-    const css = readFileSync(join(ROOT, 'app', 'styles', 'steel-rules.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-    const offenders: string[] = [];
-    for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-      const selector = (m[1] ?? '').trim();
-      const body = m[2] ?? '';
-      const twoPxBorder = /(?:^|;)\s*border[\w-]*\s*:[^;]*\b2px\b/m.test(body);
-      if (twoPxBorder && selector !== '.rule-notice') offenders.push(selector);
-    }
-    expect(offenders).toEqual([]);
-    expect(css).toMatch(/\.rule-notice\s*\{[^}]*border-inline-start:\s*2px/);
-  });
-});

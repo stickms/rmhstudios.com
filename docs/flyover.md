@@ -15,8 +15,10 @@ dock button turns it off or back on for the current page view. (`~` did too unti
 3D; since 2026-12-06 it opens [Explore over the page](#explore-over-any-page), and no key opens the world,
 [docs/world.md](world.md).)
 
-The Steel amendments the flyover runs under are in the plan's section "Flyover (owner, 2026-12-01)" in
-[the Steel plan](plans/2026-11-11-steel-design-implementation.md). The original Sprint 16 design is in
+The flyover was approved by the owner on 2026-12-01 as an amendment to Steel, which has since been retired; the record
+is the section "Flyover (owner, 2026-12-01)" in
+[the archived Steel plan](archive/2026/plans/2026-11-11-steel-design-implementation.md). What it ships today is in
+[design-language.md](design-language.md) section 11. The original Sprint 16 design is in
 [`docs/autonomous/sprint-16/`](autonomous/sprint-16/README.md). Its JavaScript engine, with the floor, slabs, rulers,
 solids, models, formulas, graphs and the Spine Run game, was replaced on 2026-12-04 by the stylesheet described here. It
 cost a 33 ms median and an 83 ms p95 scroll frame on the home feed at 1280px, because it posed 227 layers per frame and
@@ -36,7 +38,7 @@ forced layout. The stylesheet holds the 16.7 ms frame budget at the p95.
   3d we forget whats real and whats fake"). `flyover-floor` turns a row on its top edge, up to -64deg (-50deg on a
   phone) in a 1100px (800px) perspective, pushed back 90px, scaled to 94% and at 55% opacity, while its top travels
   from the window's foot to 70% of its height (`animation-range: cover 0px cover 30vh`). From the fold up a row is flat
-  and opaque, so nothing turns while it is read (`testing/e2e/steel-rest.mjs` checks the 30% to 70% band). Shopify draws
+  and opaque, so nothing turns while it is read (`testing/e2e/site-rest.mjs` checks the 30% to 70% band). Shopify draws
   its floor with WebGPU, rendering the page into a canvas; this is the same pose in CSS on the compositor.
 - **`view(0px)`, never `view()`.** A bare `view()` takes the root's `scroll-padding` (114px at the top) as its inset,
   which would count an element near the top of a page as already leaving at rest.
@@ -126,6 +128,6 @@ page renders (the loading skeleton included), so the surface flies from the firs
 ## Budget
 
 The canvas stage is the only script ("Canvas" above). The keyframes are listed in
-`lib/__tests__/keyframes-sanctioned.test.ts` with the reason "scroll timeline". `testing/e2e/steel-rest.mjs` checks
+`lib/__tests__/keyframes-sanctioned.test.ts` with the reason "scroll timeline". `testing/e2e/site-rest.mjs` checks
 three things: the page is at rest under reduced motion, rows in the reading band are flat and opaque, and the scroll frame
-p95 at 1280px and at 390px with 4× CPU throttling (asserted under `STEEL_REST_STRICT_FRAMES`).
+p95 at 1280px and at 390px with 4× CPU throttling (asserted under `SITE_REST_STRICT_FRAMES`).

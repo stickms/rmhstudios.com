@@ -1,6 +1,6 @@
-/* Steel chrome (docs/plans/2026-11-11-steel-design-implementation.md section 4.1, 4.2, 4.3 V2 to V4, 11).
+/* Steel chrome (docs/archive/2026/plans/2026-11-11-steel-design-implementation.md section 4.1, 4.2, 4.3 V2 to V4, 11).
 
-   This is one of the two stylesheets allowed a gradient (R2, B2; lib/__tests__/steel-flat.test.ts).
+   Until 2026-12-06 this was one of the two stylesheets allowed a gradient (Steel R2, B2). That limit is retired.
 
    WHAT IS HERE
      --c            one registered number, 0 to 1. Every stop of the thumb gradient is mixed from the flat colour by it, so

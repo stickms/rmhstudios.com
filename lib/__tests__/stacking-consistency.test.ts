@@ -325,9 +325,10 @@ describe('§4 — nothing `fixed` inside a deformable jelly host (R3, N4)', () =
       .map((m) => m[1].trim());
     expect(
       blurred,
-      'A role gained a backdrop-filter. Steel B2: no backdrop-filter, filter, mix-blend-mode or mask on any site-tier ' +
-        'element; a blur costs a backdrop sample per surface per frame and makes every card a containing block for ' +
-        'fixed descendants (docs/plans/2026-11-11-steel-design-implementation.md).',
+      'A shared surface role gained a backdrop-filter. The roles are on thousands of elements: a blur costs a ' +
+        'backdrop sample per surface per frame and makes every one a containing block for fixed descendants. A ' +
+        'design that wants a blurred surface gives it a class of its own and states its cost ' +
+        '(docs/design-sources.md, SR3).',
     ).toEqual([]);
   });
 

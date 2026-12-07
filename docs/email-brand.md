@@ -12,7 +12,10 @@ it; the model only chooses whether to show it.
 There is no other logo. The purple "R" tile (`public/images/icons/icon-*.png`) is the PWA install icon and is not used
 in email.
 
-## Look: Steel
+## Look
+
+This is how the emails look today. It is their own look and not a limit on a redesign, which starts from
+[`design-sources.md`](./design-sources.md).
 
 Flat, neutral, quiet. One typeface, Geist (system sans fallback in inboxes). Content is separated by 1px rules and
 space. No gradient, glow, shadow or translucency. Corners are 8px. There is no brand colour: the accent is the ink.
@@ -36,4 +39,4 @@ JSON only, never HTML: theme, accent, logo on/off, eyebrow, preheader, and 3 to 
 callout, list, divider). The prompt is `EMAIL_DESIGN` in `lib/ai/prompts/index.ts`; the site validates and draws the
 result (`lib/email/design-render.ts`).
 
-The authority for site colours is `docs/plans/2026-11-11-steel-design-implementation.md`.
+The authority for site colours is the token table in `design.md` section 2.

@@ -27,23 +27,22 @@ feature lives in that feature's directory; genuinely shared primitives live in
 ## Conventions
 
 - **Styling:** only `--site-*` token utilities (`bg-site-surface`,
-  `text-site-text-muted`, `rounded-site`, `shadow-site`, …). Merge classes
+  `text-site-text-muted`, `rounded-site`, …). Merge classes
   with `cn()` from `@/lib/utils`. No hardcoded colors, radii, or fonts —
   the theme system depends on it, and raw palette classes plus
   `rounded-lg`/`-xl`/`-2xl` fail CI on the site tier.
-- **Content has no surface; only floating UI and fields do.** On a `_site` page content sits
-  on the page and a list is rows on 1px rules (S1, S2, R3): no card, no box, no
-  `surface-card`. Groups use the divider primitives in `components/ui/rules.tsx` (`Section`, `Columns`, `Cells`,
-  `Notice`, `Definitions`; S7 to S11), which are inset and floating (S12; `--rule-inset`, `--rule-gap`), plus `.rule-row` for a hand-written single-column list row, and which emit `rule-*` classes from `app/styles/steel-rules.css`. The roles in `app/styles/steel-surfaces.css` are `.surface-overlay` for
-  anything floating (dialogs, popovers, menus, toasts: CI-enforced, floating UI below the
-  overlay tier fails), `.surface-field` for fields, `.surface-chrome` for a bar and
-  `.surface-press` for a pressable host. `surface-card` and `surface-panel` exist only for
-  full-screen games and apps (L8), where `app-theme.css` draws them. **No box-shadow on any UI
-  surface** except an overlay's (T4).
-- **Steel, not Plasmatic Jelly.** The glass, jelly and arc material was deleted in Steel phase 6
-  and its leftover names in phase 7 (`data-jelly*` other than `data-jelly-motion`, the `Reveal`
-  wrappers, the `glass-*` classes). Polished chrome is the globe and the toggle and slider
-  thumbs only (R2); see [`design.md`](../design.md) and the Steel plan.
+- **Surfaces are roles, not hand-written boxes.** The roles in `app/styles/steel-surfaces.css` are `.surface-overlay`
+  for anything floating (dialogs, popovers, menus, toasts: CI-enforced, floating UI below the overlay tier fails),
+  `.surface-field` for fields, `.surface-chrome` for a bar and `.surface-press` for a pressable host. `surface-card`
+  and `surface-panel` are drawn by `app-theme.css` for full-screen games and apps. Shipped `_site` pages lay content
+  on the page and write a list as rows on 1px rules, with the divider primitives in `components/ui/rules.tsx`
+  (`Section`, `Columns`, `Cells`, `Notice`, `Definitions`) and `.rule-row`, which emit `rule-*` classes from
+  `app/styles/steel-rules.css`. That is the look those pages have, not a rule (Steel's "rules before boxes" was
+  retired on 2026-12-06): a small edit follows the page it is on, and a redesign may box, shade or layer content,
+  starting from [`docs/design-sources.md`](../docs/design-sources.md).
+- **No house style.** Steel was retired on 2026-12-06; see [`design.md`](../design.md). The glass, jelly and arc
+  material that Steel replaced is still deleted, along with its names (`data-jelly*` other than `data-jelly-motion`,
+  the `Reveal` wrappers, the `glass-*` classes): a new treatment is written new, not revived from those names.
 - **Variants:** use `cva` from `lib/utils` for components with variant
   APIs (see `ui/button.tsx`, `ui/badge.tsx`). Set a `data-slot="..."`
   attribute on new primitives — themes restyle components through
@@ -105,7 +104,7 @@ feature lives in that feature's directory; genuinely shared primitives live in
   box inside a viewport-height shell — mobile Safari only collapses its
   address/tab bars for document scroll. Rules 2–4 are gated by
   `lib/__tests__/game-viewport-consistency.test.ts`; the full rationale is
-  [`docs/design-language.md`](../docs/design-language.md) §12.1.
+  [`docs/design-language.md`](../docs/design-language.md) §12.
 - **RMH Vibes run in a sandbox; the bridge is the only door.** A vibe frame is untrusted
   code under `sandbox="allow-scripts …"` (never `allow-same-origin`). A new capability for
   vibes is a new op in `lib/rmhvibe/bridge.ts` (validated, size-limited) handled in
@@ -133,11 +132,11 @@ cannot see, and it is the half that decides whether the change looks native:
 - [ ] **A primitive, not a second copy of one.** A duplicated button, modal,
       spinner, empty state or copy button is this repo's most common defect
       (design-language.md §0.3). Check `ui/` before writing anything.
-- [ ] **Rows on rules, not boxes** — a group of content is rows with a 1px rule between
-      them, hung on the spine where the recipe says so. Use `Section`, `Columns`, `Cells`,
-      `Notice` or `Definitions` from `components/ui/rules.tsx` rather than a hand-written rule. `.surface-overlay` is for anything
-      floating, `.surface-field` for fields. Never a hand-rolled
-      `bg-site-surface border rounded-site` box around content (R3).
+- [ ] **It follows the page it is on.** On a shipped `_site` page a group of content is rows with a 1px rule
+      between them: use `Section`, `Columns`, `Cells`, `Notice` or `Definitions` from `components/ui/rules.tsx` rather
+      than a hand-written rule. `.surface-overlay` is for anything floating, `.surface-field` for fields. A design that
+      wants a panel builds it once in `components/ui/`; a hand-rolled `bg-site-surface border rounded-site` box in a
+      feature file still fails `ui-handrolled-ratchet.test.ts` (design-language.md §0.3).
 - [ ] **Ink tracks its surface** (`bg-site-accent` → `text-site-accent-fg`),
       never `text-white`/`text-black` on a themed surface.
 - [ ] **A switcher is a tab strip** even without `role="tablist"` — an accent
@@ -152,7 +151,7 @@ cannot see, and it is the half that decides whether the change looks native:
       namespace ⇒ also register it in `NAMESPACES` (`lib/i18n/config.ts`).
 - [ ] **Looked at in both themes × two widths** — Daylight and `.style-graphite`,
       phone and desktop, once with Globe motion `still`.
-      Nothing in CI can do this for you (design-language.md §0.9).
+      Nothing in CI can do this for you (design-language.md §0.11).
 - [ ] **iOS bars stay clear**: nothing new is `fixed`/`sticky` flush to the top or bottom
       edge, and no new full-viewport fixed layer (hide it on `html.ios-webkit`).
       `ios-edge-contract.test.ts` blocks the static cases; run `pnpm audit:pages` for a

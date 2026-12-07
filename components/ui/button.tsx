@@ -4,7 +4,7 @@ import { Loader2 } from 'lucide-react';
 import { Slot } from '@/components/ui/slot';
 import { cn, cva, type VariantProps } from '@/lib/utils';
 
-// Steel K1 to K3 (docs/plans/2026-11-11-steel-design-implementation.md section 6): 8px radius, 1px border, 500 weight,
+// Steel K1 to K3 (docs/archive/2026/plans/2026-11-11-steel-design-implementation.md section 6): 8px radius, 1px border, 500 weight,
 // 14px text, 36px high on a fine pointer and 44px on touch. Hover is a fill change in 90 ms (M1); nothing scales, glows
 // or lifts. Focus is the global K10 outline: no component here sets a ring. On the site tier, ghost text buttons (K3)
 // carry zero layout padding so text sits flush horizontally and vertically, with their hover/press fill and focus ring

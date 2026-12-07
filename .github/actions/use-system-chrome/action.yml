@@ -5,7 +5,7 @@
 #
 # The launchers read the path from different variables, so all of them are set:
 #   CHROME_PATH       scripts/epic/browser.ts, testing/balatro-e2e/lib/chromium.ts
-#   CHROMIUM_PATH     testing/e2e/*.mjs (steel-rest), scripts/tf2-assets/render-probe/render.mjs
+#   CHROMIUM_PATH     testing/e2e/*.mjs (site-rest), scripts/tf2-assets/render-probe/render.mjs
 #   ARCHIVE_CHROMIUM  scripts/site-archive/record.mjs
 # Fails with a clear message if a future runner image drops Chrome, rather than at launch.
 # ─────────────────────────────────────────────────────────────────────────────

@@ -214,11 +214,13 @@ Nothing on the shelf is reserved for games. What a feature owes is to the person
 | A new control or interaction | Keyboard reach, a visible focus ring and a name for a screen reader. Check it against the ARIA Authoring Practices Guide                                               |
 | Any of the above             | Its cost in the pull request: bytes added to the route, and frame time or long tasks from `audit_url` on our own build                                                 |
 
-Gates still hold the earlier flat language on `_site` pages. In `lib/__tests__/`, `steel-flat.test.ts` allows no
-gradient or filter in site-tier CSS and `site-infinite-animation.test.ts` no new looping animation; in CI,
-`testing/e2e/steel-rest.mjs` allows one WebGL context and no frame pending at rest. A feature that goes past one changes
-that gate, and the rule's text, in the same commit, with the reason in the commit message (SR3). It does not shrink to
-fit, and it does not get an unexplained allowlist entry.
+The gates that held the earlier flat language on `_site` pages were removed on 2026-12-06, when the owner retired
+Steel: gradients, filters, shadows, looping animation and more than one WebGL context no longer fail a page. The
+gates that remain hold what [`design.md`](../design.md) section 1 owes the reader, and
+[`design-language.md`](design-language.md) section 13 lists them; in CI, `testing/e2e/site-rest.mjs` checks that no
+frame is pending at rest when motion is reduced. A feature that goes past one of those changes that gate, and the
+rule's text, in the same commit, with the reason in the commit message (SR3). It does not shrink to fit, and it does
+not get an unexplained allowlist entry.
 
 ## 4. The shelf
 

@@ -1,10 +1,12 @@
 /**
  * Every `@keyframes` in the site and app tier is on a named list (redesign E4).
  *
- * Steel R5 and M6: nothing moves at rest and nothing else animates. The Plasmatic Jelly material's one keyframe
- * (`jelly-drift`) went with the material. Everything here is a pre-existing animation that has an owner — a spinner, a
- * skeleton, a live dot, a one-shot route/enter effect — and is listed with the reason it exists. A new
- * `@keyframes` therefore has to be added to {@link SANCTIONED} on purpose, in the diff, with a reason.
+ * Every animation here has an owner (a spinner, a skeleton, a live dot, a one-shot route or enter effect, a
+ * designed motion) and is listed with the reason it exists. A new `@keyframes` is added to {@link SANCTIONED} on
+ * purpose, in the diff, with a reason. This is a register, not a ban: Steel R5 and M6 ("nothing moves at rest",
+ * "nothing else animates"), which this list once served, were retired by the owner on 2026-12-06. What an animation
+ * still owes is a still path under reduced motion and the Globe motion setting, and no loop left running when nothing
+ * can see it (docs/design-sources.md SR3).
  *
  * One-directional like the other ratchets: an entry whose `@keyframes` is gone fails
  * ("the list stays honest"), so the list can only shrink or be added to deliberately. Many of these are
@@ -25,7 +27,7 @@ const ROOT = process.cwd();
 export const SANCTIONED: Record<string, string> = {
   // --- app/globals.css: site-wide ---------------------------------------------------------------
   arrive:
-    'Steel M9: content that arrives after the view has painted fades in, 160 ms opacity (components/ui/arrive.tsx)',
+    'content that arrives after the view has painted fades in, 160 ms opacity (components/ui/arrive.tsx)',
   'motion-presence': 'no-op presence animation so Radix keeps a [data-motion] node until its exit transition ends',
   'vinyl-spin': 'feed VinylRecord while playing (components/feed/VinylRecord.tsx)',
   // Game / arm effects whose classes live in the global sheet (owner is the game, not the site):
