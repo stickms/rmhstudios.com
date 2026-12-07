@@ -1,12 +1,10 @@
 /**
  * /rmh-research/cabinet/$fieldId — one field's engraved plate.
  *
- *   1. the plate     pinned: the engraving is cut line by line under the scroll
- *                    (`.sc-draw` reads `--p`) while its figures are read out one
- *                    per step beside it; in flow mode the plate is finished and
- *                    every figure is listed
- *   2. specimens     the field's most resonant papers, the work behind the plate
- *   3. the drawer    the previous and next plates in the cabinet
+ * A sheet of bone paper with the plate-mark pressed into it: the engraving is
+ * cut line by line when the page opens (a still plate under reduced motion),
+ * with its figures numbered in a caption column beside it, the field's most
+ * resonant papers below, and the neighbouring plates in the drawer.
  */
 import { getRouteApi, Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -15,7 +13,7 @@ import { FIELDS, getField, isFieldId } from '@/lib/rmh-research/fields';
 import type { FieldId } from '@/lib/rmh-research/types';
 import { roman } from './ornament';
 import { FieldPlate, usePlateFigures } from './plates';
-import { AcanthusRule, Arrow, Crumbs, cssVars, PaperRow, Scene, SceneDots, SecHead, SectionLink, Step, useFieldLabels } from './shared';
+import { Arrow, Crumbs, PaperRow, SectionLink, useFieldLabels } from './shared';
 
 const route = getRouteApi('/rmh-research/cabinet/$fieldId');
 
@@ -34,58 +32,58 @@ function PlateBody({ id }: { id: FieldId }) {
   const next = FIELDS[(index + 1) % FIELDS.length]!;
   const specimens = topPapers(3, id);
   const name = labels.name(id);
-  const plateNo = roman(index + 1);
+  const plateNo = t('cab-plate-no', { defaultValue: 'Plate {{no}}', no: roman(index + 1) });
 
   return (
-    <div className="plp">
-      <Scene len={figures.length + 1.2} steps={figures.length} className="plp-scene" pinClassName="plp-pin" aria-labelledby="plp-title">
-        <div className="wrap plp-in">
-          <Crumbs items={[{ label: t('nav-cabinet', { defaultValue: 'Cabinet of plates' }), to: '/rmh-research/cabinet' }, { label: name }]} />
-          <div className="plp-grid">
-            <figure className="plate plp-plate">
-              <div className="plate-no meta">
-                <span>{t('cab-plate-no', { defaultValue: 'Plate {{no}}', no: plateNo })}</span>
-                <span className="chip">{getField(id).code}</span>
+    <div className="pl">
+      <div className="pl-top">
+        <Crumbs items={[{ label: t('nav-cabinet', { defaultValue: 'Cabinet of plates' }), to: '/rmh-research/cabinet' }, { label: name }]} />
+        <div className="pl-grid">
+          <figure className="pl-plate">
+            <div className="pl-mark">
+              <div className="pl-art">
+                <FieldPlate field={id} callouts />
               </div>
-              <div className="plate-art sc-draw" style={cssVars({ '--a': 0, '--b': 85 })}>
-                <FieldPlate field={id} />
-              </div>
-              <figcaption className="meta">{t('plp-caption', { defaultValue: 'Engraved for the cabinet of RMH Research' })}</figcaption>
-            </figure>
-            <div className="plp-text">
-              <p className="kicker">{t('cab-plate-no', { defaultValue: 'Plate {{no}}', no: plateNo })}</p>
-              <h1 className="h1 plp-title" id="plp-title">
-                {name}
-              </h1>
-              <p className="lede">{labels.blurb(id)}</p>
-              <div className="sc-stack plp-figs">
-                {figures.map((f, i) => (
-                  <Step key={f.title} index={i} count={figures.length} className="plp-fig">
-                    <p className="plp-fig-no">{t('plp-fig-no', { defaultValue: 'Fig. {{no}}', no: i + 1 })}</p>
-                    <h2 className="h3">{f.title}</h2>
-                    <p className="body mute">{f.note}</p>
-                  </Step>
-                ))}
-              </div>
-              <SceneDots count={figures.length} />
             </div>
+            <figcaption className="pl-engr">
+              <span>{plateNo}</span>
+              <span>{t('plp-caption', { defaultValue: 'Engraved for the cabinet of RMH Research' })}</span>
+            </figcaption>
+          </figure>
+          <div className="pl-text">
+            <p className="pl-kicker">
+              {plateNo} <span className="chip">{getField(id).code}</span>
+            </p>
+            <h1 className="pl-h1" id="plp-title">
+              {name}
+            </h1>
+            <p className="pl-lede">{labels.blurb(id)}</p>
+            <ol className="pl-figs">
+              {figures.map((f, i) => (
+                <li key={f.title} className="pl-fig">
+                  <span className="pl-fig-no">{t('plp-fig-no', { defaultValue: 'Fig. {{no}}', no: i + 1 })}</span>
+                  <h2 className="pl-fig-h">{f.title}</h2>
+                  <p className="pl-fig-p">{f.note}</p>
+                </li>
+              ))}
+            </ol>
           </div>
         </div>
-      </Scene>
+      </div>
 
-      <section className="sec sec--rule" aria-labelledby="plp-specimens">
-        <div className="wrap split">
-          <div className="split-aside">
-            <SecHead
-              label={t('plp-specimens-label', { defaultValue: 'Specimens' })}
-              title={<span id="plp-specimens">{t('plp-specimens-title', { defaultValue: 'The papers behind the plate' })}</span>}
-              lede={t('plp-specimens-lede', { defaultValue: 'The three most resonant papers in {{field}}.', field: name })}
-            />
+      <section className="pl-spec" aria-labelledby="plp-specimens">
+        <div className="pl-spec-in">
+          <div className="pl-spec-head">
+            <p className="pl-kicker">{t('plp-specimens-label', { defaultValue: 'Specimens' })}</p>
+            <h2 className="pl-h2" id="plp-specimens">
+              {t('plp-specimens-title', { defaultValue: 'The papers behind the plate' })}
+            </h2>
+            <p className="pl-lede">{t('plp-specimens-lede', { defaultValue: 'The three most resonant papers in {{field}}.', field: name })}</p>
             <Link className="btn-text" to="/rmh-research/fields/$fieldId" params={{ fieldId: id }}>
               {t('plp-to-field', { defaultValue: 'The whole field' })} <Arrow />
             </Link>
           </div>
-          <ul className="split-main rows">
+          <ul className="rows">
             {specimens.map((p) => (
               <PaperRow key={p.id} paper={p} abstract field={false} />
             ))}
@@ -93,23 +91,18 @@ function PlateBody({ id }: { id: FieldId }) {
         </div>
       </section>
 
-      <nav className="sec sec--tight plp-drawer" aria-label={t('plp-drawer-label', { defaultValue: 'Other plates' })}>
-        <div className="wrap">
-          <AcanthusRule />
-          <div className="plp-drawer-row">
-            <Link className="plp-nb" to="/rmh-research/cabinet/$fieldId" params={{ fieldId: prev.id }} rel="prev">
-              <span className="meta">{t('plp-prev', { defaultValue: 'Previous plate' })}</span>
-              <span className="h3">{labels.name(prev.id)}</span>
-            </Link>
-            <SectionLink section="cabinet" className="btn-quiet">
-              {t('plp-all', { defaultValue: 'The whole cabinet' })}
-            </SectionLink>
-            <Link className="plp-nb plp-nb--next" to="/rmh-research/cabinet/$fieldId" params={{ fieldId: next.id }} rel="next">
-              <span className="meta">{t('plp-next', { defaultValue: 'Next plate' })}</span>
-              <span className="h3">{labels.name(next.id)}</span>
-            </Link>
-          </div>
-        </div>
+      <nav className="pl-drawer" aria-label={t('plp-drawer-label', { defaultValue: 'Other plates' })}>
+        <Link className="pl-nb" to="/rmh-research/cabinet/$fieldId" params={{ fieldId: prev.id }} rel="prev">
+          <span className="pl-nb-k">{t('plp-prev', { defaultValue: 'Previous plate' })}</span>
+          <span className="pl-nb-n">{labels.name(prev.id)}</span>
+        </Link>
+        <SectionLink section="cabinet" className="btn-quiet">
+          {t('plp-all', { defaultValue: 'The whole cabinet' })}
+        </SectionLink>
+        <Link className="pl-nb pl-nb--next" to="/rmh-research/cabinet/$fieldId" params={{ fieldId: next.id }} rel="next">
+          <span className="pl-nb-k">{t('plp-next', { defaultValue: 'Next plate' })}</span>
+          <span className="pl-nb-n">{labels.name(next.id)}</span>
+        </Link>
       </nav>
     </div>
   );

@@ -1,58 +1,84 @@
-/* RMH Research — psychology page sheet. Scoped under .rmhr-root; see ../rmh-research.css for the vocabulary. */
+/* RMH Research, psychology: the deck. Prefix `ps-`. Linked only by the psychology route, with its display face
+   (app/fonts/rmh-research-psychology.css, Gloock). Ground #e9e9e4, ink #111 (17:1), coral #b23a1a for the line that says
+   where the site applies the idea (5.4:1). Each group has a band colour that holds 7:1 or more under the ink. The
+   inkblots are Rorschach's plates, treated (scripts/gen-rmh-research-blots.mjs); nothing here moves. */
 
-.rmhr-root .psy-intro { max-width: 62ch; }
-.rmhr-root .psy-h2 { font-size: clamp(24px, 3vw, 34px); }
-.rmhr-root .psy-lede { margin-top: 16px; font-size: 16px; max-width: 34ch; }
-
-/* ── entries: portraits on the left, the finding and its place on the site beside them ── */
-.rmhr-root .psy-row { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 16px; padding-block: 24px; }
-.rmhr-root .psy-pics { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
-.rmhr-root .psy-pic {
-  display: flex; align-items: flex-end; justify-content: center; overflow: hidden;
-  width: 64px; height: 77px; flex: none;
-  background: var(--wash); border: 1px solid var(--rule); border-radius: var(--r);
+.rmhr-root[data-rmhr-page='psychology'] {
+  --pg-bg: #e9e9e4;
+  --pg-ink: #111;
+  --pg-coral: #b23a1a;
+  --pg-line: #111;
+  --pg-display: 'Gloock', Georgia, serif;
+  background: var(--pg-bg);
+  color: var(--pg-ink);
+  --ink: var(--pg-ink);
+  --ink-2: #222;
+  --mute: #3d3d3a;
+  --sepia: #3d3d3a;
+  --rule: #111;
+  --rule-soft: rgb(17 17 17 / 0.3);
+  --wax: var(--pg-coral);
+  --vellum: var(--pg-bg);
 }
-.rmhr-root .psy-pic img { height: 100%; width: auto; max-width: none; object-fit: contain; object-position: bottom; }
-.rmhr-root .psy-pic .meta { align-self: center; }
-.rmhr-root .psy-text { min-width: 0; display: grid; gap: 10px; }
-.rmhr-root .psy-body { color: var(--ink); }
-@media (min-width: 700px) {
-  .rmhr-root .psy-row { grid-template-columns: 80px minmax(0, 1fr); gap: 24px; }
-  .rmhr-root .psy-pic { width: 80px; height: 96px; }
-}
+.rmhr-root[data-rmhr-page='psychology'] ::selection { background: #111; color: #e9e9e4; }
+.rmhr-root[data-rmhr-page='psychology'] :where(a, button, [tabindex]):focus-visible { outline: 3px solid #111; outline-offset: 3px; }
+.rmhr-root[data-rmhr-page='psychology'] .crumbs { color: #3d3d3a; }
 
-/* ── image credits ── */
-.rmhr-root .psy-credits { border-top: 1px solid var(--rule); }
-.rmhr-root .psy-credit { display: grid; grid-template-columns: minmax(120px, 34%) minmax(0, 1fr); gap: 4px 16px; padding-block: 10px; border-bottom: 1px solid var(--rule); align-items: baseline; }
-.rmhr-root .psy-credit .body { font-size: 14px; line-height: 1.45; }
-@media (max-width: 520px) { .rmhr-root .psy-credit { grid-template-columns: minmax(0, 1fr); } }
+.ps { padding-top: var(--nav-h); }
+.ps-head, .ps-fans, .ps-group, .ps-credits, .ps-closing { max-width: 1320px; margin-inline: auto; padding-inline: var(--pad); }
+.ps-head { padding-block: clamp(16px, 3vw, 40px) clamp(28px, 4vw, 56px); }
+.ps-head-grid { display: grid; gap: 28px; margin-top: clamp(16px, 3vw, 36px); align-items: end; }
+@media (min-width: 900px) { .ps-head-grid { grid-template-columns: minmax(0, 8fr) minmax(0, 3fr); gap: 48px; } }
+.ps-kicker { font: 600 12px/1.3 'DM Mono', ui-monospace, monospace; letter-spacing: 0.12em; text-transform: uppercase; color: var(--pg-coral); }
+.ps-h1 { margin-top: 12px; font-family: var(--pg-display); font-weight: 400; font-size: clamp(48px, 11.5vw, 150px); line-height: 0.95; letter-spacing: -0.03em; }
+.ps-lede { margin-top: 22px; max-width: 30ch; font: 400 clamp(22px, 2.4vw, 32px)/1.25 var(--pg-display); text-wrap: balance; }
+.ps-intro { margin-top: 18px; max-width: 58ch; font: 400 17px/1.6 'Spectral', Georgia, serif; text-wrap: pretty; }
+.ps-hero-blot { width: min(60%, 420px); height: auto; aspect-ratio: 1; justify-self: end; mix-blend-mode: multiply; }
 
-.rmhr-root .psy-closing { display: grid; gap: 14px; justify-items: start; }
-.rmhr-root .psy-closing-body { max-width: 60ch; color: var(--mute); }
+/* ── the fans: a spread of slivers per group ── */
+.ps-fans { display: grid; gap: clamp(28px, 4vw, 48px); padding-block: 20px clamp(28px, 4vw, 56px); border-top: 2px solid #111; }
+.ps-fan-title { font: 600 13px/1.3 'DM Mono', ui-monospace, monospace; letter-spacing: 0.08em; text-transform: uppercase; }
+.ps-fan-n { display: inline-block; padding: 2px 8px; margin-inline-end: 6px; background: var(--band); color: #111; }
+.ps-fan-cards { margin-top: 14px; display: flex; list-style: none; padding: 0; padding-block-start: 10px; }
+.ps-fan-cards li { flex: 1 1 0; min-width: 0; max-width: 160px; margin-inline-start: -14px; transform-origin: 50% 120%; transform: rotate(calc((var(--i) - (var(--n) - 1) / 2) * 3deg)); }
+.ps-fan-cards li:first-child { margin-inline-start: 0; }
+.ps-sliver { display: grid; grid-template-rows: auto 1fr; gap: 6px; height: 100%; min-height: 150px; padding: 8px; background: var(--band); color: #111; border: 2px solid #111; text-decoration: none; }
+.ps-sliver:hover, .ps-sliver:focus-visible { position: relative; z-index: 2; transform: translateY(-8px); }
+.ps-sliver-blot { width: 100%; height: auto; aspect-ratio: 1; mix-blend-mode: multiply; }
+.ps-sliver-t { font: 400 12px/1.2 var(--pg-display); overflow-wrap: anywhere; }
+@media (max-width: 700px) { .ps-fan-cards { flex-wrap: wrap; gap: 8px; } .ps-fan-cards li { margin: 0; transform: none; flex: 1 1 100px; } }
 
-/* ── scene: the four groups, one at a time ── */
-.rmhr-root .psy-pinwrap { display: grid; gap: 16px; }
-.rmhr-root .psy-stack { display: block; }
-.rmhr-root .psy-step { padding-block: 28px; border-top: 1px solid var(--rule); display: grid; gap: 24px; }
-.rmhr-root .psy-step-head { display: grid; gap: 12px; align-content: start; }
-.rmhr-root .psy-step-title { font-size: clamp(26px, 4vw, 44px); line-height: 1.08; font-weight: 600; letter-spacing: -0.03em; color: var(--ink); text-wrap: balance; }
-.rmhr-root .psy-step .lede { font-size: clamp(15px, 1.5vw, 19px); }
-.rmhr-root .psy-index { border-top: 1px solid var(--rule); align-self: start; }
-.rmhr-root .psy-index li { border-bottom: 1px solid var(--rule); }
-.rmhr-root .psy-index-link { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 16px; padding-block: 10px; font-size: 15px; font-weight: 500; color: var(--ink); }
-.rmhr-root .psy-index-link:hover span:first-child { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
-@media (pointer: coarse) { .rmhr-root .psy-index-link { min-height: 44px; } }
-@media (min-width: 900px) {
-  .rmhr-root .psy-step { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(32px, 6vw, 96px); }
-}
+/* ── groups and cards ── */
+.ps-group { padding-block: clamp(28px, 4vw, 56px); border-top: 2px solid #111; }
+.ps-group-head { display: grid; gap: 10px; margin-bottom: clamp(20px, 3vw, 36px); }
+.ps-h2 { font-family: var(--pg-display); font-weight: 400; font-size: clamp(32px, 5vw, 64px); line-height: 1; letter-spacing: -0.02em; text-wrap: balance; border-inline-start: 14px solid var(--band, #111); padding-inline-start: 14px; }
+.ps-h2--sm { font-size: clamp(26px, 3.4vw, 40px); border: 0; padding: 0; }
+.ps-group-intro { max-width: 58ch; font: 400 17px/1.55 'Spectral', Georgia, serif; text-wrap: pretty; }
+.ps-cards { display: grid; gap: clamp(16px, 2.4vw, 28px); list-style: none; padding: 0; }
+.ps-card { display: grid; grid-template-columns: minmax(0, 1fr); background: #fbfbf8; border: 2px solid #111; scroll-margin-top: calc(var(--nav-h) + 16px); }
+@media (min-width: 820px) { .ps-card { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); } }
+.ps-face { position: relative; display: grid; gap: 10px; align-content: start; padding: 0 18px 20px; background: #fbfbf8; border-block-end: 2px solid #111; overflow: hidden; }
+@media (min-width: 820px) { .ps-face { border-block-end: 0; border-inline-end: 2px solid #111; } }
+.ps-face::before { content: ''; display: block; height: 26px; margin-inline: -18px; background: var(--band); border-block-end: 2px solid #111; }
+.ps-no { position: absolute; inset-block-start: 3px; inset-inline-start: 18px; font: 600 13px/20px 'DM Mono', ui-monospace, monospace; letter-spacing: 0.1em; color: #111; }
+.ps-blot { width: min(70%, 170px); height: auto; aspect-ratio: 1; justify-self: center; mix-blend-mode: multiply; margin-block: 8px; }
+.ps-pics { display: flex; gap: 8px; }
+.ps-pic { display: flex; align-items: center; justify-content: center; overflow: hidden; width: 56px; height: 56px; border-radius: 50%; corner-shape: round; border: 2px solid #111; background: #ddd; flex: none; }
+.ps-pic img { width: 100%; height: 100%; object-fit: cover; object-position: top; filter: grayscale(1) contrast(1.05); }
+.ps-init { font: 600 14px/1 'DM Mono', ui-monospace, monospace; }
+.ps-title { font-family: var(--pg-display); font-weight: 400; font-size: clamp(24px, 2.6vw, 34px); line-height: 1.05; text-wrap: balance; }
+.ps-people { font: 500 13px/1.4 'DM Mono', ui-monospace, monospace; color: #3d3d3a; }
+.ps-back { display: grid; gap: 16px; align-content: start; padding: clamp(18px, 2.4vw, 32px); }
+.ps-finding { font: 400 18px/1.6 'Spectral', Georgia, serif; text-wrap: pretty; max-width: 60ch; }
+.ps-where { padding-block-start: 14px; border-block-start: 1px solid #111; font: 500 15px/1.55 'Spectral', Georgia, serif; color: var(--pg-coral); max-width: 60ch; }
+.rmhr-root .ps-link { color: #111; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 2px; }
+.rmhr-root .ps-link:hover { background: #111; color: #e9e9e4; text-decoration: none; }
 
-/* ── motion gate: pinned layout only where the scene pins ── */
-/* Pinned layout: only while motion/Scene.tsx has armed the scene. */
-.rmhr-root .scene.is-armed {
-      .psy-pin { display: flex; flex-direction: column; justify-content: center; padding-block: calc(var(--nav-h) + 16px) 28px; }
-      .psy-pinwrap { gap: 20px; }
-      .psy-step { border-top: 0; padding-block: 0; align-content: center; }
-      .psy-step-title { font-size: clamp(24px, 3.4vw, 40px); }
-      .psy-index-link { padding-block: 8px; font-size: 14px; }
-      .psy-dots { margin-top: 4px; }
-}
+/* ── credits and close ── */
+.ps-credits, .ps-closing { display: grid; gap: 14px; padding-block: clamp(28px, 4vw, 56px); border-top: 2px solid #111; }
+.ps-credit-list { display: grid; gap: 0; list-style: none; padding: 0; max-width: 780px; }
+.ps-credit { display: grid; gap: 4px; padding-block: 10px; border-block-end: 1px solid var(--rule-soft); font: 400 15px/1.45 'Spectral', Georgia, serif; }
+.ps-credit-name { font: 600 12px/1.3 'DM Mono', ui-monospace, monospace; letter-spacing: 0.08em; text-transform: uppercase; }
+@media (min-width: 700px) { .ps-credit { grid-template-columns: 220px minmax(0, 1fr); gap: 20px; } }
+.rmhr-root .ps-out { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; width: fit-content; padding: 0 22px; background: #111; color: #e9e9e4; font: 600 14px/1 'DM Mono', ui-monospace, monospace; letter-spacing: 0.06em; text-transform: uppercase; text-decoration: none; }
+.rmhr-root .ps-out:hover { background: var(--pg-coral); }

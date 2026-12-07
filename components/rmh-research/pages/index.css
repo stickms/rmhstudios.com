@@ -30,8 +30,7 @@
 }
 @media (min-width: 1000px) {
   .ix-poster { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: clamp(28px, 4vw, 64px); align-items: start; }
-  /* The sky stays put while the legend is read. */
-  .ix-sky { position: sticky; top: calc(var(--nav-h) + 16px); }
+  .ix-band { grid-column: 1 / -1; }
 }
 .ix-head { display: grid; gap: clamp(16px, 2vw, 24px); align-content: start; }
 .ix-kicker { font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; line-height: 1.4; letter-spacing: 0.08em; text-transform: uppercase; color: var(--pg-gold); }
@@ -101,7 +100,9 @@
 .ix-go--lg { min-height: 56px; padding: 0 30px; font-size: 18px; }
 
 /* the legend */
-.ix-legend { display: grid; gap: 14px; margin-top: 4px; padding-top: 20px; border-top: 1px solid var(--pg-line); }
+.ix-legend { display: grid; gap: 14px; margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--pg-line); }
+.ix-key { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; }
+@media (max-width: 640px) { .ix-key { grid-template-columns: minmax(0, 1fr); } }
 .ix-legend-h { font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--pg-gold); }
 .ix-key { display: grid; gap: 8px; }
 .ix-key li { display: grid; grid-template-columns: 28px minmax(0, 1fr); align-items: center; gap: 12px; font-size: 15px; line-height: 1.4; color: var(--pg-ink); }
@@ -110,7 +111,17 @@
 .ix-k-hollow { fill: none; stroke: var(--pg-mute); stroke-width: 1.6; }
 .ix-k-line { fill: none; stroke: var(--pg-ink); stroke-width: 1.3; }
 .ix-axes { font-size: 15px; line-height: 1.5; color: var(--pg-mute); max-width: 42ch; text-wrap: pretty; }
-.ix-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 20px; border-top: 1px solid var(--pg-line); }
+.ix-band { display: grid; gap: 14px; margin-top: clamp(8px, 2vw, 24px); }
+.ix-fields { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 20px; border-top: 1px solid var(--pg-line); }
+@media (min-width: 520px) { .ix-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 760px) { .ix-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 28px; } }
+@media (min-width: 1000px) { .ix-fields { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* the newest paper, under the search: the poster's bottom-start corner has a reason to be there */
+.ix-new { display: grid; gap: 8px; margin-top: 8px; padding-top: 20px; border-top: 1px solid var(--pg-line); max-width: 44ch; }
+.ix-new-title { font-family: var(--pg-display); font-size: clamp(26px, 2.6vw, 34px); line-height: 1.12; font-weight: 500; text-wrap: balance; }
+.ix-new-title:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+.ix-new-by { font-size: 15px; line-height: 1.45; color: var(--pg-mute); }
+.ix-new-on { font-size: 15px; line-height: 1.5; color: var(--pg-ink); text-wrap: pretty; }
 .ix-fields a { display: grid; grid-template-columns: 4.2em minmax(0, 1fr) auto; align-items: baseline; gap: 8px; min-height: 44px; padding-block: 10px; border-bottom: 1px solid var(--pg-line); font-size: 14px; line-height: 1.25; }
 .ix-fields a:hover .ix-fname { text-decoration: underline; text-underline-offset: 4px; }
 .ix-fcode { font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; letter-spacing: 0.04em; color: var(--pg-gold); }
@@ -173,6 +184,5 @@
   .ix-sky { order: -1; }
   .ix-head { order: 0; }
   .ix-svg { max-height: none; }
-  .ix-fields { grid-template-columns: minmax(0, 1fr); }
 }
 @media (pointer: coarse) { .ix-fields a { min-height: 48px; } }

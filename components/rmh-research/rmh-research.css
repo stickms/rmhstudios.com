@@ -482,42 +482,6 @@
 @media (prefers-reduced-motion: no-preference) { .rmhr-root .status-seal-half { animation: rmhr-crack 900ms var(--ease) both; } }
 @keyframes rmhr-crack { from { translate: 0 0; } }
 
-/* ════ SCENE ════
-   FLOW MODE is the default: an ordinary section, every step shown one after
-   another and every figure in its end state (`--p` is 1). The pinned layout
-   and every hidden state live under `.is-armed`, which motion/Scene.tsx adds
-   only where motion is allowed and the screen has room. */
-.rmhr-root .scene { position: relative; }
-.rmhr-root .scene-pin { position: relative; }
-.rmhr-root .sc-stack { display: grid; gap: clamp(32px, 5vw, 56px); }
-.rmhr-root :is(.sc-t, .sc-in, .sc-out, .sc-draw) {
-  --t: clamp(0, calc((var(--p) * 100 - var(--a, 0)) / (var(--b, 100) - var(--a, 0))), 1);
-  --te: calc(var(--t) * var(--t) * (3 - 2 * var(--t)));
-}
-.rmhr-root .sc-draw .orn-draw, .rmhr-root .sc-draw.orn-draw { stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--te, 1)); }
-.rmhr-root .scene-dots { display: none; align-items: center; gap: 10px; }
-.rmhr-root .sc-dot { display: inline-block; width: 9px; height: 9px; rotate: 45deg; border: 1px solid var(--gilt); background: transparent; transition: background-color 200ms; }
-.rmhr-root .sc-dot.is-on { background: var(--gilt); }
-.rmhr-root .scene-rail { display: none; position: relative; height: 3px; border-block: 1px solid var(--rule); }
-.rmhr-root .scene-rail::after {
-  content: ''; position: absolute; inset-inline: 0; inset-block: -1px; background: var(--gilt);
-  transform-origin: left center; transform: scaleX(var(--p, 1));
-}
-[dir='rtl'] .rmhr-root .scene-rail::after { transform-origin: right center; }
-
-.rmhr-root .scene.is-armed .scene-pin { height: 100vh; height: 100svh; overflow: clip; }
-.rmhr-root .scene.is-armed .scene-dots { display: flex; }
-.rmhr-root .scene.is-armed .scene-rail { display: block; }
-.rmhr-root .scene.is-armed .sc-stack { gap: 0; }
-.rmhr-root .scene.is-armed .sc-stack > * { grid-area: 1 / 1; min-width: 0; }
-.rmhr-root .scene.is-armed .sc-step {
-  opacity: 0; translate: 0 26px; pointer-events: none;
-  transition: opacity 420ms var(--ease), translate 520ms var(--ease);
-}
-.rmhr-root .scene.is-armed .sc-step.is-past { translate: 0 -26px; }
-.rmhr-root .scene.is-armed .sc-step.is-current { opacity: 1; translate: 0 0; pointer-events: auto; }
-.rmhr-root .scene.is-armed .sc-in { opacity: var(--te); translate: 0 calc((1 - var(--te)) * 24px); }
-.rmhr-root .scene.is-armed .sc-out { opacity: calc(1 - var(--te)); translate: 0 calc(var(--te) * -24px); }
 
 @media (prefers-reduced-motion: reduce) {
   .rmhr-root *, .rmhr-root *::before, .rmhr-root *::after { transition-duration: 1ms !important; scroll-behavior: auto !important; }
