@@ -16,9 +16,8 @@ export const Route = createFileRoute('/elections/$section')({
   head: ({ params, matches, match }) => {
     if (!isElectionSection(params.section)) return { meta: [{ title: 'Not found | RMH Elections' }] };
     const section = params.section;
-    const lite = matches.find((m) => m.routeId === '/elections')?.loaderData as
-      | { year: number; cycle: { kind: string; year: number; date: string } }
-      | undefined;
+    const lite = matches.find((m) => (m.routeId as string) === '/elections')?.loaderData as
+      { year: number; cycle: { kind: string; year: number; date: string } } | undefined;
     const search = (match as { search?: { p?: string; race?: string } }).search ?? {};
     const path = `/elections/${section}`;
     const shared = section === 'forecast' && !!search.p;
