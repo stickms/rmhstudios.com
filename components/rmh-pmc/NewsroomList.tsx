@@ -7,7 +7,7 @@ import { Rise } from './motion/Rise';
 export function NewsroomList({ posts }: { posts: PmcPostSummary[] }) {
   const { t } = useTranslation('c-rmh-pmc');
   if (posts.length === 0) {
-    return <p className="t-lede newsroom-empty">{t('newsroom-empty', { defaultValue: 'No statements cleared for release yet.' })}</p>;
+    return <p className="t-lede newsroom-empty">{t('newsroom-empty-v2', { defaultValue: 'No statements yet. The press can wait.' })}</p>;
   }
   return (
     <ol className="newsroom-list">

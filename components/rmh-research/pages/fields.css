@@ -59,26 +59,23 @@
 .rmhr-root .fld-axis { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); margin-top: 8px; font-size: 12px; color: var(--mute); }
 .rmhr-root .fld-axis > span { justify-self: center; white-space: nowrap; }
 
-@media screen and (prefers-reduced-motion: no-preference) {
-  html:where(:not([data-jelly-motion='still'])) {
-    @supports (animation-timeline: view()) {
-      .rmhr-root .fld-pin, .rmhr-root .fld-time-pin { display: grid; grid-template-rows: minmax(0, 1fr) auto; padding-top: calc(var(--nav-h) + 28px); padding-bottom: 28px; }
-      .rmhr-root .fld-stack { align-items: center; }
-      .rmhr-root .fld-step { padding-block: 0; border-bottom: 0; }
-      .rmhr-root .fld-prog { display: grid; gap: 16px; }
-      .rmhr-root .fld-time-in { align-content: center; padding-block: 0; }
-      .rmhr-root .fld-time-pin .fld-prog { align-self: end; }
-      .rmhr-root .fld-prog .scene-dots { justify-content: center; }
-      .rmhr-root .fld-bars { height: clamp(150px, 36svh, 360px); }
+/* Pinned layout: only while motion/Scene.tsx has armed the scene. */
+.rmhr-root .scene.is-armed {
+      .fld-pin, .fld-time-pin { display: grid; grid-template-rows: minmax(0, 1fr) auto; padding-top: calc(var(--nav-h) + 28px); padding-bottom: 28px; }
+      .fld-stack { align-items: center; }
+      .fld-step { padding-block: 0; border-bottom: 0; }
+      .fld-prog { display: grid; gap: 16px; }
+      .fld-time-in { align-content: center; padding-block: 0; }
+      .fld-time-pin .fld-prog { align-self: end; }
+      .fld-prog .scene-dots { justify-content: center; }
+      .fld-bars { height: clamp(150px, 36svh, 360px); }
       @media (max-width: 719px) {
-        .rmhr-root .fld-div-fields { margin-top: 0; }
-        .rmhr-root .fld-div-fields > li { padding-block: 12px; }
-        .rmhr-root .fld-div-blurb { display: none; }
-        .rmhr-root .fld-div { gap: 12px; }
+        .fld-div-fields { margin-top: 0; }
+        .fld-div-fields > li { padding-block: 12px; }
+        .fld-div-blurb { display: none; }
+        .fld-div { gap: 12px; }
       }
       @media (min-width: 720px) {
-        .rmhr-root .fld-div-fields > li { padding-block: 24px; }
+        .fld-div-fields > li { padding-block: 24px; }
       }
-    }
-  }
 }

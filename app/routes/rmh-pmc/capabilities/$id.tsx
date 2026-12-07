@@ -16,11 +16,11 @@ const NAMES = {
 
 const SUMMARIES = {
   'special-operations':
-    'Five units, each built for one kind of special operation. Every operator in every unit is elite.',
-  intelligence: 'The Department of Internal Intelligence reads movement, communications and property records, and hands over locations.',
-  influence: 'The Department of Propaganda writes the account of events. It is always ready before the events are.',
-  'protective-services': 'We keep principals alive and moving, and sites standing. Quiet is the outcome.',
-  'sovereign-solutions': 'One quiet relationship for states reshaping their security posture from the ground up.',
+    'Five units, each built to end one kind of problem. Every operator is a warrior.',
+  intelligence: 'The Department of Internal Intelligence reads movement, communications and property records, and hands over locations, without a committee or a memo.',
+  influence: 'The Department of Propaganda writes the account of events before the events. The account is already out.',
+  'protective-services': 'We keep principals alive and moving, and sites standing. Try us. Find out.',
+  'sovereign-solutions': 'One relationship for states rebuilding their security from the ground up. The era of asking permission is over.',
 } as const;
 
 export const Route = createFileRoute('/rmh-pmc/capabilities/$id')({

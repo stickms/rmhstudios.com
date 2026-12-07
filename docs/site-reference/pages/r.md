@@ -39,6 +39,16 @@ Games, apps and standalone pages that intentionally render without the site shel
 
 | URL | Title | Access | Source |
 | --- | ----- | ------ | ------ |
+| `/rebar-rutabaga` | Rebar & Rutabaga \| Nine spherified courses in a Göteborg rebar foundry | public | `app/routes/rebar-rutabaga/index.tsx` |
+| `/rebar-rutabaga/cellar` | The cellar — Rebar & Rutabaga | public | `app/routes/rebar-rutabaga/cellar.tsx` |
+| `/rebar-rutabaga/house` | The house — Rebar & Rutabaga | public | `app/routes/rebar-rutabaga/house.tsx` |
+| `/rebar-rutabaga/kitchen` | The kitchen — Rebar & Rutabaga | public | `app/routes/rebar-rutabaga/kitchen.tsx` |
+| `/rebar-rutabaga/menu` | The menu — Rebar & Rutabaga | public | `app/routes/rebar-rutabaga/menu/index.tsx` |
+| `/rebar-rutabaga/menu/:course` | — | public | `app/routes/rebar-rutabaga/menu/$course.tsx` |
+| `/rebar-rutabaga/private-dining` | Private dining — Rebar & Rutabaga | public | `app/routes/rebar-rutabaga/private-dining.tsx` |
+| `/rebar-rutabaga/reservations` | Reservations — Rebar & Rutabaga | public | `app/routes/rebar-rutabaga/reservations.tsx` |
+| `/rebar-rutabaga/rooms` | The rooms — Rebar & Rutabaga | public | `app/routes/rebar-rutabaga/rooms.tsx` |
+| `/rebar-rutabaga/visit` | Visit — Rebar & Rutabaga | public | `app/routes/rebar-rutabaga/visit.tsx` |
 | `/ref/:code` | Join RMH Studios | public | `app/routes/ref.$code.tsx` |
 | `/replays/:id` | — | public | `app/routes/replays.$id.tsx` |
 | `/reset-password` | Reset password | public | `app/routes/reset-password.tsx` |
@@ -77,6 +87,14 @@ Games, apps and standalone pages that intentionally render without the site shel
 | `/rmh-datacenter/sla` | — | public | `app/routes/rmh-datacenter/sla.tsx` |
 | `/rmh-datacenter/sustainability` | — | public | `app/routes/rmh-datacenter/sustainability.tsx` |
 | `/rmh-datacenter/tour` | — | public | `app/routes/rmh-datacenter/tour.tsx` |
+| `/rmh-fashion` | RMH Fashion: a wardrobe cut to the one who wears it | public | `app/routes/rmh-fashion/index.tsx` |
+| `/rmh-fashion/appointments` | Salons and appointments — RMH Fashion | public | `app/routes/rmh-fashion/appointments.tsx` |
+| `/rmh-fashion/atelier` | Atelier — RMH Fashion | public | `app/routes/rmh-fashion/atelier.tsx` |
+| `/rmh-fashion/collections` | Collections — RMH Fashion | public | `app/routes/rmh-fashion/collections/index.tsx` |
+| `/rmh-fashion/collections/:id` | — | public | `app/routes/rmh-fashion/collections/$id.tsx` |
+| `/rmh-fashion/lookbook` | Lookbook — RMH Fashion | public | `app/routes/rmh-fashion/lookbook.tsx` |
+| `/rmh-fashion/maison` | The Maison — RMH Fashion | public | `app/routes/rmh-fashion/maison.tsx` |
+| `/rmh-fashion/studio` | Studio — RMH Fashion | public | `app/routes/rmh-fashion/studio.tsx` |
 | `/rmh-internal-affairs` | — | public | `app/routes/rmh-internal-affairs.ts` |
 | `/rmh-internal-affairs/:page` | — | public | `app/routes/rmh-internal-affairs.$page.ts` |
 | `/rmh-pmc` | — | public | `app/routes/rmh-pmc/index.tsx` |
@@ -94,6 +112,7 @@ Games, apps and standalone pages that intentionally render without the site shel
 | `/rmh-research/archive` | — | public | `app/routes/rmh-research/archive.tsx` |
 | `/rmh-research/authors` | — | public | `app/routes/rmh-research/authors/index.tsx` |
 | `/rmh-research/authors/:authorId` | Authors — RMH Research | public | `app/routes/rmh-research/authors/$authorId.tsx` |
+| `/rmh-research/cabinet/:fieldId` | The Cabinet of Plates — RMH Research | public | `app/routes/rmh-research/cabinet/$fieldId.tsx` |
 | `/rmh-research/fields` | — | public | `app/routes/rmh-research/fields/index.tsx` |
 | `/rmh-research/fields/:fieldId` | Fields — RMH Research | public | `app/routes/rmh-research/fields/$fieldId.tsx` |
 | `/rmh-research/paper/:paperId` | Archive — RMH Research | public | `app/routes/rmh-research/paper/$paperId.tsx` |

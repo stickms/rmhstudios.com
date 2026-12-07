@@ -7,6 +7,7 @@ import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { DIVISIONS, FIELDS, fieldsInDivision } from '@/lib/rmh-research/fields';
 import { fieldStats } from '@/lib/rmh-research/catalog';
+import { roman } from './ornament';
 import { Arrow, PageHead, Scene, SceneDots, SecHead, Step, useFieldLabels, useNumber } from './shared';
 
 export default function FieldsPage() {
@@ -25,12 +26,15 @@ export default function FieldsPage() {
         })}
       />
 
-      <Scene len={4.4} steps={count} className="fld-scene" pinClassName="fld-pin">
+      <Scene len={4.4} steps={count} className="sec--walnut fld-scene" pinClassName="fld-pin">
         <div className="sc-stack fld-stack">
           {DIVISIONS.map((d, i) => (
             <Step key={d} index={i} count={count} className="fld-step">
               <div className="wrap fld-div">
                 <p className="meta">{t('fld-division-of', { defaultValue: 'Division {{index}} of {{total}}', index: i + 1, total: count })}</p>
+                <span className="fld-div-roman" aria-hidden="true">
+                  {roman(i + 1)}
+                </span>
                 <h2 className="h1 fld-div-name">{labels.division(d)}</h2>
                 <ul className="fld-div-fields cols-3">
                   {fieldsInDivision(d).map((f) => (

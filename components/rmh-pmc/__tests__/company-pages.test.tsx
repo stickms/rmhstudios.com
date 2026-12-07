@@ -30,7 +30,7 @@ describe('CareersPage SSR', () => {
     expect([...at].sort((a, b) => a - b)).toEqual(at);
   });
   it('has the headline and a Selection application link', () => {
-    expect(html).toContain('Pass selection first. Nobody has.');
+    expect(html).toContain('Standards are back. Nobody has passed.');
     expect(html).toContain('/rmh-pmc/contact?type=Selection');
   });
   it('has no exclamation marks', () => expect(html).not.toContain('!'));
@@ -44,7 +44,7 @@ describe('CommandPage SSR', () => {
     }
   });
   it('keeps the ethics line and the contact CTA', () => {
-    expect(html).toContain('We follow the rules of engagement. All of them.');
+    expect(html).toContain('Our rules of engagement fit on a card.');
     expect(html).toContain('href="/rmh-pmc/contact"');
   });
   it('has no exclamation marks', () => expect(html).not.toContain('!'));

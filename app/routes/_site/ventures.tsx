@@ -38,10 +38,7 @@ interface VentureDef {
   id: VentureTab;
   icon: LucideIcon;
   href: string;
-  /**
-   * The Deeplink landing page is standalone HTML served by its own server route,
-   * not a router page, so it is linked with a plain anchor.
-   */
+  /** A page the router does not own, linked with a plain anchor. */
   external?: boolean;
   /** Reuse the existing sidebar nav string (feed namespace). Omitted for a brand with no nav string: brand names are not translated. */
   navKey?: string;
@@ -101,7 +98,6 @@ const VENTURES: VentureDef[] = [
     id: 'deeplink',
     icon: Brain,
     href: '/deeplink',
-    external: true,
     navKey: 'nav-rmh-deeplink',
     name: 'RMH Deeplink',
     descKey: 'ventures-deeplink-desc',

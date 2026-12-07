@@ -115,7 +115,9 @@ const NON_SITE_DIRS = new Set([
   'rmh-capital',
   'rmh-cars',
   'rmh-pmc',
+  'deeplink',
   'rmh-datacenter',
+  'rmhfashion',
   'rmh-research',
   // The venture microsites' shared effects kit: only ever rendered inside those full-screen sites.
   'venture-fx',

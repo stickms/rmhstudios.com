@@ -14,34 +14,34 @@ export function CommandPage() {
   const { t } = useTranslation('c-rmh-pmc');
 
   const doctrines = [
-    { n: t('d01-title-v2', { defaultValue: 'Unity of command' }), b: t('command-d01', { defaultValue: 'One commander owns each task end to end. Operators, intelligence and logistics move under a single intent, so nobody on the ground waits on a committee while the situation changes. We tried a committee once. It is in the archive.' }) },
-    { n: t('d02-title-v2', { defaultValue: 'Judgment under fire' }), b: t('command-d02', { defaultValue: 'We select for people who make the right call when the plan dissolves and the radio fails. Doctrine sets the floor. Trained judgment carries the moment the floor gives way.' }) },
-    { n: t('d03-title', { defaultValue: 'Discretion' }), b: t('command-d03', { defaultValue: 'Clients hire us to make a problem quieter, not louder. Identities, movements and methods stay compartmented. The most successful engagements are the ones nobody reads about, which is why we have a Department of Propaganda.' }) },
-    { n: t('d04-title-v2', { defaultValue: 'Lawful force' }), b: t('command-d04', { defaultValue: 'We operate within the laws of armed conflict and the rules of engagement set for each task. Force is a last resort, applied proportionately. Lawful, in this context, is a word we define in-house.' }) },
-    { n: t('d05-title-v2', { defaultValue: 'Selection never stops' }), b: t('command-d05', { defaultValue: 'A pedigree gets you an interview, not a place. Warriors are reselected before they deploy and assessed continuously after. The standard does not relax once the badge is issued. Nobody has passed it twice either.' }) },
-    { n: t('d06-title', { defaultValue: 'Liaison' }), b: t('command-d06', { defaultValue: 'We keep cleared relationships with allied national services, so our work is deconflicted and informed by collection no private firm could generate alone. Ask us who. We will say we cannot say.' }) },
+    { n: t('d01-title-v2', { defaultValue: 'Unity of command' }), b: t('command-d01-v2', { defaultValue: 'One commander owns each task, start to finish. Not a panel. Not a working group. Not Gary from procurement, who now works the loading dock. We formed a committee once, to see. It voted for a snack break and is in the archive.' }) },
+    { n: t('d02-title-v2', { defaultValue: 'Judgment under fire' }), b: t('command-d02-v2', { defaultValue: 'We select for warriors who make the right call when the plan dissolves and the radio dies. Doctrine is a floor. Instinct is the roof. Anyone who needs a flowchart is welcome to stand behind someone who does not.' }) },
+    { n: t('d03-title', { defaultValue: 'Discretion' }), b: t('command-d03-v2', { defaultValue: 'Identities, movements and methods stay compartmented. Nothing leaves this building. Not to the media. Not to so-called journalists. Not to our mothers, who think we run a bakery. The best engagements are the ones nobody reads about, which is why we keep a Department of Propaganda.' }) },
+    { n: t('d04-title-v2', { defaultValue: 'Lawful force' }), b: t('command-d04-v2', { defaultValue: 'We follow the laws of armed conflict, as amended by us. Rules of engagement were invented by lawyers to make warriors hesitate, and we have retired hesitation. Maximum lethality. Minimum tepid legality. Lawful, in this context, is a word we define in-house.' }) },
+    { n: t('d05-title-v2', { defaultValue: 'Selection never stops' }), b: t('command-d05-v2', { defaultValue: 'A pedigree gets you an interview, not a place. Warriors are reselected before they deploy and weighed after every deployment, on a scale, in public. The standard does not relax once the badge is issued. Nobody has passed it twice either.' }) },
+    { n: t('d06-title', { defaultValue: 'Liaison' }), b: t('command-d06-v2', { defaultValue: 'We maintain cleared relationships with allied national services, which send us intelligence and, at Christmas, a ham. Ask which services. We cannot say. Ask about the ham. The ham is classified.' }) },
   ];
 
   return (
     <>
       <PageHero
         media="pg-command"
-        title={t('command-title', { defaultValue: 'One command. One standard.' })}
-        line={t('command-hero-line', { defaultValue: 'Operators, an intelligence department and a logistics tail under unified control. Our posture is excellent.' })}
+        title={t('command-title-v2', { defaultValue: 'One command. No committees.' })}
+        line={t('command-hero-line-v2', { defaultValue: 'Warfighters, an intelligence department and a logistics tail, all answering to one commander, who owns a stopwatch.' })}
       />
 
       <section className="wrap sec command-mission">
         <RedactReveal
           as="p"
           className="t-section"
-          text={t('command-mission', { defaultValue: 'Organised around the mission, not the invoice.' })}
+          text={t('command-mission-v2', { defaultValue: 'Organised around lethality, not the invoice.' })}
         />
         <Rise>
           <p className="t-body">
-            {t('command-mission-1', { defaultValue: 'Most private security firms are built around what they sell: a guard contract, a training package, a convoy. We built RMH PMC the other way round. Every element exists to serve the mission in front of it and stays under one command until that mission is complete.' })}
+            {t('command-mission-1-v2', { defaultValue: 'Other firms are built around what they sell: a guard contract, a training package, a convoy. Those firms have brochures. We have a mission, and everything under this roof serves it until it is complete. We burned our last brochure in a barrel, in formation.' })}
           </p>
           <p className="t-body">
-            {t('command-mission-2', { defaultValue: 'Operators, analysts and planners answer to the same command, on the same task, at the same tempo. That unity is the product. It lets us apply decisive force with discretion, and know before we act exactly what we are acting on.' })}
+            {t('command-mission-2-v2', { defaultValue: 'Warfighters, analysts and planners answer to one command, on one task, at one tempo. That unity is the product. It means maximum lethality, minimal paperwork, and a rule that nobody hits anything before somebody has looked at it. Usually the same somebody.' })}
           </p>
         </Rise>
       </section>
@@ -49,7 +49,7 @@ export function CommandPage() {
       <SectionRule />
 
       <section className="wrap sec command-doctrine">
-        <Lines as="h2" className="t-section" text={t('command-doctrine-heading', { defaultValue: 'Six principles. All binding.' })} />
+        <Lines as="h2" className="t-section" text={t('command-doctrine-heading-v2', { defaultValue: 'Six principles. Not suggestions.' })} />
         <ol className="command-list">
           {doctrines.map((d) => (
             <li key={d.n} className="command-row">
@@ -66,13 +66,13 @@ export function CommandPage() {
 
       <section className="wrap sec command-ops">
         <div>
-          <Lines as="h2" className="t-section" text={t('command-ops-heading', { defaultValue: 'One operations centre. Eyes on, around the clock.' })} />
+          <Lines as="h2" className="t-section" text={t('command-ops-heading-v2', { defaultValue: 'One operations centre. Nobody blinks.' })} />
           <Rise className="lines-rest">
           <p className="t-body">
-            {t('command-ops-1', { defaultValue: 'Every deployed element reports to a single global operations centre, manned without interruption. The same room watches the intelligence picture, tracks every team in the field and controls the lift that sustains them.' })}
+            {t('command-ops-1-v2', { defaultValue: 'Every deployed element reports to one global operations centre, manned without interruption by staff who do push-ups on the hour. The same room watches the intelligence picture, tracks every team in the field and controls the lift. The coffee is black. The chairs are optional.' })}
           </p>
           <p className="t-body">
-            {t('command-ops-2', { defaultValue: 'A change in one theatre is a decision in the command, not a surprise on the ground. In Los Sueños the room never went dark. Neither did the curfew.' })}
+            {t('command-ops-2-v2', { defaultValue: 'A change in one theatre is a decision in the command, not a surprise. In Los Sueños the room never went dark. Curfew ran 20:00 to 05:00. Anyone curious about 20:01 was shown the door.' })}
           </p>
           </Rise>
         </div>
@@ -84,14 +84,14 @@ export function CommandPage() {
         <div>
           <Lines as="h2" className="t-section" text={t('s04-heading-command-page', { defaultValue: 'On ethics.' })} />
           <Rise className="lines-rest">
-          <p className="t-heading">{t('s04-lede-command-page', { defaultValue: 'We follow the rules of engagement. All of them.' })}</p>
+          <p className="t-heading">{t('s04-lede-command-page-v2', { defaultValue: 'Our rules of engagement fit on a card. The lawyers’ fit in a bin.' })}</p>
           </Rise>
         </div>
       </section>
 
       <SectionRule />
 
-      <ClosingBand line={t('command-close', { defaultValue: 'We get the last word.' })}>
+      <ClosingBand line={t('command-close-v2', { defaultValue: 'Final word: ours. Always.' })}>
         <Cta to="/rmh-pmc/contact">{t('request-briefing', { defaultValue: 'Request a briefing' })}</Cta>
       </ClosingBand>
     </>

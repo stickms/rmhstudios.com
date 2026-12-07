@@ -18,10 +18,10 @@ export function CapabilitiesPage() {
     <>
       <PageHero
         media="pg-capabilities"
-        title={t('capabilities-title', { defaultValue: 'Five umbrellas. One command.' })}
-        line={t('capabilities-line', {
+        title={t('capabilities-title-v2', { defaultValue: 'Five umbrellas. Zero apologies.' })}
+        line={t('capabilities-line-v2', {
           defaultValue:
-            'Everything we do sits under one of five names. Choose the one that describes your problem. We will bring the others.',
+            'Everything we do sits under one of five names. Pick the one that matches your problem. Lethality comes with all of them.',
         })}
       />
       {umbrellas.map((u) => (
@@ -49,7 +49,7 @@ export function CapabilitiesPage() {
           </ul>
         </section>
       ))}
-      <ClosingBand line={t('capabilities-close', { defaultValue: 'Name the problem. We bring the rest.' })}>
+      <ClosingBand line={t('capabilities-close-v2', { defaultValue: 'Name the problem. We bring the warriors.' })}>
         <Cta to="/rmh-pmc/contact">{t('request-briefing', { defaultValue: 'Request a briefing' })}</Cta>
       </ClosingBand>
       <HoverPreview />

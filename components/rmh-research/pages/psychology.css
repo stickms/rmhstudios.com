@@ -47,15 +47,12 @@
 }
 
 /* ── motion gate: pinned layout only where the scene pins ── */
-@media screen and (prefers-reduced-motion: no-preference) {
-  html:where(:not([data-jelly-motion='still'])) {
-    @supports (animation-timeline: view()) {
-      .rmhr-root .psy-pin { display: flex; flex-direction: column; justify-content: center; padding-block: calc(var(--nav-h) + 16px) 28px; }
-      .rmhr-root .psy-pinwrap { gap: 20px; }
-      .rmhr-root .psy-step { border-top: 0; padding-block: 0; align-content: center; }
-      .rmhr-root .psy-step-title { font-size: clamp(24px, 3.4vw, 40px); }
-      .rmhr-root .psy-index-link { padding-block: 8px; font-size: 14px; }
-      .rmhr-root .psy-dots { margin-top: 4px; }
-    }
-  }
+/* Pinned layout: only while motion/Scene.tsx has armed the scene. */
+.rmhr-root .scene.is-armed {
+      .psy-pin { display: flex; flex-direction: column; justify-content: center; padding-block: calc(var(--nav-h) + 16px) 28px; }
+      .psy-pinwrap { gap: 20px; }
+      .psy-step { border-top: 0; padding-block: 0; align-content: center; }
+      .psy-step-title { font-size: clamp(24px, 3.4vw, 40px); }
+      .psy-index-link { padding-block: 8px; font-size: 14px; }
+      .psy-dots { margin-top: 4px; }
 }
