@@ -1,0 +1,497 @@
+/**
+ * /rmhladder/jobs: the markets page of a financial paper. Loaded by this route only, with Frank Ruhl Libre
+ * (app/fonts/rmhladder-jobs.css; its Latin file is preloaded).
+ *
+ * Palette (--p-*): newsprint #fbeee1, ink #2a2623 (13.2:1), muted #5f5650 (6.3:1), teal #0b5b57 (7.0:1), closing-soon
+ * rust #9a3412 (6.4:1), rules #8c7a6b (3.6:1, borders), row hover #f4e1cd. Closing soon is a word and a day count, not a
+ * colour; probable is a hatched bar and a word, not a paler one; a pressed control is inverted AND carries aria-pressed.
+ *
+ * Cost: no script of its own beyond the strip's roving focus; no animation at rest (rows that "Load more" appends fade
+ * in once, under the shared .arrive rule, which stills under reduced motion). The type is one variable Latin file.
+ */
+
+.lxp-ledger {
+  --p-paper: #fbeee1;
+  --p-ink: #2a2623;
+  --p-muted: #5f5650;
+  --p-teal: #0b5b57;
+  --p-rust: #9a3412;
+  --p-rule: #8c7a6b;
+  --p-hair: #dcc6b0;
+  --p-hover: #f4e1cd;
+  --lxl-serif: 'Frank Ruhl Libre', 'Source Serif 4', Georgia, serif;
+  --lxl-news: 'Source Serif 4', Georgia, serif;
+  --lxl-fig: 'IBM Plex Sans Condensed', 'IBM Plex Sans', system-ui, sans-serif;
+
+  /* re-bind what the shared controls and the site's utilities read */
+  --lx-ink: var(--p-ink);
+  --lx-sepia: var(--p-muted);
+  --lx-rule: var(--p-rule);
+  --lx-hair: var(--p-hair);
+  --lx-paper-raised: #fff8f1;
+  --lx-paper-sunk: var(--p-hover);
+  --lx-sanguine: var(--p-teal);
+  --lx-sanguine-deep: #08403d;
+  --lx-on-accent: #fff;
+  --lx-carmine: var(--p-rust);
+  --lx-verdigris: var(--p-teal);
+  --lx-amber: #8a4b00;
+  --site-text: var(--p-ink);
+  --site-text-muted: var(--p-muted);
+  --site-border: var(--p-rule);
+  --site-accent: var(--p-teal);
+  --site-danger: var(--p-rust);
+  --site-surface: #fff8f1;
+  --site-surface-hover: var(--p-hover);
+  --focus-ring: var(--p-teal);
+
+  min-block-size: calc(100svh - var(--lxc-bar-h) - 3rem);
+  padding-block: clamp(1.25rem, 3vw, 2.5rem) clamp(3rem, 7vw, 5rem);
+  background: var(--p-paper);
+  color: var(--p-ink);
+  font-family: 'IBM Plex Sans', system-ui, sans-serif;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  overflow-x: clip;
+}
+.lxp-ledger *:focus-visible {
+  outline: 2px solid var(--p-teal);
+  outline-offset: 2px;
+}
+.lxp-ledger ::selection {
+  background: var(--p-teal);
+  color: #fff;
+}
+
+/* ── Masthead ─────────────────────────────────────────────────────── */
+
+.lxl-mast {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0 clamp(1.5rem, 4vw, 4rem);
+  max-inline-size: 90rem;
+  margin-inline: auto;
+  padding-inline: var(--lx-gutter);
+  padding-block-end: 1.25rem;
+}
+.lxl-mast__line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding-block: 0.4rem;
+  border-block-start: 4px solid var(--p-ink);
+  border-block-end: 1px solid var(--p-ink);
+  font-family: var(--lxl-fig);
+  font-size: 0.8125rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.lxl-mast__kicker,
+.lxl-mast__date {
+  margin: 0;
+}
+.lxl-mast__date {
+  font-variant-numeric: tabular-nums;
+  color: var(--p-muted);
+}
+.lxl-mast__title {
+  margin: 1rem 0 0;
+  font-family: var(--lxl-serif);
+  font-weight: 700;
+  font-size: clamp(2.5rem, 7vw, 5rem);
+  line-height: 0.95;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.lxl-mast__n {
+  font-weight: 900;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--p-teal);
+}
+.lxl-mast__lede {
+  margin: 0.75rem 0 0;
+  max-inline-size: 38rem;
+  font-family: var(--lxl-news);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  color: var(--p-muted);
+  text-wrap: pretty;
+}
+@media (min-width: 64rem) {
+  .lxl-mast {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+  }
+  .lxl-mast__line {
+    grid-column: 1 / -1;
+  }
+  .lxl-mast__title {
+    font-size: clamp(2.75rem, 5vw, 4rem);
+    text-wrap: nowrap;
+  }
+  .lxl-mast__title,
+  .lxl-mast__lede {
+    grid-column: 1;
+  }
+  .lxl-arrivals {
+    grid-column: 2;
+    grid-row: 2 / span 2;
+  }
+}
+
+/* ── The weekly arrival strip: a register of bars, one a week ─────── */
+
+.lxl-arrivals {
+  min-inline-size: 0;
+  margin-block-start: 1.25rem;
+}
+.lxl-arrivals__head {
+  margin: 0 0 0.25rem;
+  font-family: var(--lxl-fig);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--p-muted);
+}
+.lxl-arrivals__plot {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  overflow-x: auto;
+  padding-block-end: 2px;
+  border-block-end: 2px solid var(--p-ink);
+  scrollbar-width: thin;
+}
+.lxl-wk {
+  display: grid;
+  grid-template-rows: 1rem 56px 1.25rem;
+  justify-items: center;
+  flex: 0 0 2.75rem;
+  min-inline-size: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-block-end: 4px solid transparent;
+  background: transparent;
+  color: var(--p-ink);
+  font-family: var(--lxl-fig);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.lxl-wk:hover {
+  background: var(--p-hover);
+}
+.lxl-wk[aria-checked='true'] {
+  border-block-end-color: var(--p-teal);
+  font-weight: 700;
+  background: var(--p-hover);
+}
+.lxl-wk__n {
+  align-self: end;
+}
+.lxl-wk__bar {
+  align-self: end;
+  inline-size: 1.25rem;
+  background: var(--p-ink);
+}
+.lxl-wk[aria-checked='true'] .lxl-wk__bar {
+  background: var(--p-teal);
+}
+.lxl-wk__bar--all {
+  inline-size: 1.25rem;
+  block-size: 4px;
+  background: transparent;
+  border-block-start: 1px solid var(--p-ink);
+}
+.lxl-wk--all {
+  margin-inline-end: 0.5rem;
+}
+.lxl-wk__d {
+  align-self: center;
+  color: var(--p-muted);
+  white-space: nowrap;
+}
+
+/* ── Body: rail and table ─────────────────────────────────────────── */
+
+.lxl-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem 2.5rem;
+  max-inline-size: 90rem;
+  margin-inline: auto;
+  padding-inline: var(--lx-gutter);
+}
+@media (min-width: 60rem) {
+  .lxl-body {
+    grid-template-columns: 15rem minmax(0, 1fr);
+    align-items: start;
+  }
+}
+.lxl-main {
+  min-inline-size: 0;
+}
+
+/* The rail: a sticky column on a wide page, a button and a folded panel on a narrow one. */
+.lxl-rail {
+  min-inline-size: 0;
+  border-block-start: 2px solid var(--p-ink);
+}
+@media (min-width: 60rem) {
+  .lxl-rail {
+    position: sticky;
+    inset-block-start: calc(var(--lxc-bar-h) + 1rem);
+    max-block-size: calc(100svh - var(--lxc-bar-h) - 2rem);
+    overflow-y: auto;
+    padding-inline-end: 0.5rem;
+    scrollbar-width: thin;
+  }
+  .lxl-rail__toggle {
+    display: none;
+  }
+  .lxl-rail__panel {
+    display: block !important;
+  }
+}
+.lxl-rail__toggle {
+  inline-size: 100%;
+  justify-content: space-between;
+  margin-block-start: 0.5rem;
+}
+.lxl-rail__panel {
+  display: none;
+  padding-block-start: 0.5rem;
+}
+.lxl-rail__panel[data-open='true'] {
+  display: block;
+}
+.lxl-set {
+  display: grid;
+  gap: 0.4rem;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0.85rem 0;
+  border: 0;
+  border-block-end: 1px solid var(--p-hair);
+}
+.lxl-set__head {
+  padding: 0;
+  font-family: var(--lxl-fig);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--p-ink);
+}
+.lxl-desks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.lxl-desk {
+  min-block-size: 2.25rem;
+}
+@media (pointer: coarse) {
+  .lxl-desk {
+    min-block-size: 44px;
+  }
+}
+.lxl-checks {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lxl-check {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-block-size: 2.25rem;
+  cursor: pointer;
+}
+@media (pointer: coarse) {
+  .lxl-check {
+    min-block-size: 44px;
+  }
+}
+.lxl-paysort {
+  justify-content: flex-start;
+}
+.lxl-note {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--p-muted);
+}
+
+/* ── The table ────────────────────────────────────────────────────── */
+
+.lxl-table {
+  display: block;
+  border-block-start: 2px solid var(--p-ink);
+}
+.lxl-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas:
+    'role role'
+    'where pay'
+    'ev due'
+    'act act';
+  gap: 0.45rem 1rem;
+  padding: 1rem 0.25rem;
+  border-block-end: 1px solid var(--p-rule);
+}
+.lxl-row:hover:not(.lxl-row--head) {
+  background: var(--p-hover);
+}
+.lxl-row--head {
+  display: none;
+}
+.lxl-c {
+  min-inline-size: 0;
+  display: grid;
+  gap: 0.1rem;
+  align-content: start;
+}
+.lxl-c--role {
+  grid-area: role;
+}
+.lxl-c--where {
+  grid-area: where;
+}
+.lxl-c--pay {
+  grid-area: pay;
+  text-align: end;
+}
+.lxl-c--due {
+  grid-area: due;
+  text-align: end;
+}
+.lxl-c--ev {
+  grid-area: ev;
+}
+.lxl-c--act {
+  grid-area: act;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+@media (min-width: 60rem) {
+  .lxl-row {
+    grid-template-columns: minmax(0, 3.2fr) minmax(0, 1.5fr) 6.75rem 7rem 10rem 8.5rem;
+    grid-template-areas: 'role where pay due ev act';
+    align-items: start;
+    gap: 0 1rem;
+    padding-block: 0.85rem;
+  }
+  .lxl-row--head {
+    display: grid;
+    padding-block: 0.5rem;
+    border-block-end: 3px double var(--p-ink);
+    font-family: var(--lxl-fig);
+    font-size: 0.75rem;
+    font-variant-caps: all-small-caps;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+}
+.lxl-role {
+  font-family: var(--lxl-serif);
+  font-weight: 600;
+  font-size: 1.0625rem;
+  line-height: 1.25;
+  color: var(--p-ink);
+  text-decoration: none;
+  text-wrap: balance;
+}
+.lxl-role:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.18em;
+  text-decoration-color: var(--p-teal);
+}
+.lxl-company {
+  font-family: var(--lxl-news);
+  font-size: 0.9375rem;
+  color: var(--p-muted);
+}
+.lxl-sub {
+  font-size: 0.8125rem;
+  color: var(--p-muted);
+}
+.lxl-sub--soon {
+  font-weight: 700;
+  color: var(--p-rust);
+}
+.lxl-pay,
+.lxl-due {
+  font-family: var(--lxl-fig);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums slashed-zero;
+  color: var(--p-ink);
+}
+.lxl-due--soon {
+  color: var(--p-rust);
+}
+.lxl-none {
+  color: var(--p-muted);
+}
+
+/* The evidence bar: ten segments, solid when verified, hatched when probable, with the score and the word. */
+.lxl-ev {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--lxl-fig);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.lxl-ev__bar {
+  display: inline-flex;
+  gap: 2px;
+}
+.lxl-ev__seg {
+  inline-size: 5px;
+  block-size: 14px;
+  border: 1px solid var(--p-teal);
+  box-sizing: border-box;
+}
+.lxl-ev__seg[data-on='true'] {
+  background: var(--p-teal);
+}
+.lxl-ev[data-kind='probable'] .lxl-ev__seg[data-on='true'] {
+  background: repeating-linear-gradient(135deg, var(--p-teal) 0 1px, transparent 1px 3px);
+}
+.lxl-ev__score {
+  font-weight: 700;
+}
+.lxl-ev__word {
+  font-size: 0.8125rem;
+  color: var(--p-muted);
+}
+
+.lxl-acts {
+  display: inline-flex;
+  gap: 0.25rem;
+}
+.lxl-apply svg {
+  inline-size: 0.8rem;
+  block-size: 0.8rem;
+}
+.lxl-more {
+  display: flex;
+  margin: 1.5rem auto 0;
+}
+
+@media print {
+  .lxl-rail,
+  .lxl-arrivals,
+  .lxl-c--act {
+    display: none;
+  }
+}

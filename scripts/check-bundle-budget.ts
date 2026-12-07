@@ -525,7 +525,10 @@ const BUDGETS = {
   // RMH Cars on CI (2026-12-07): entry 830,200 -> 830,800 B (+600, OPT-01): the image build measured 810.7 KB against
   // 810.7 KB, at the line; headroom for the same route modules.
   // RMH Cars merged after RMH Capital (2026-12-07): entry 829,100 (Capital) + Cars' 2,700 = 831,800 B (OPT-01).
-  entryRaw: 831_800,
+  // RMH Ladder chunk 2 (2026-12-07): entry raw RAISED 824,300 -> 825,100 B (+800) for the route records of jobs/index, jobs/$jobId and the
+  // pipeline, offers and referrals heads (each links its own font sheet, preload and page sheet); OPT-01, named in the PR body.
+  // RMH Ladder chunk 2 merged after RMH Cars (2026-12-07): entry 831,800 + Ladder's 800 + 300 B deploy headroom = 832,900 B (OPT-01).
+  entryRaw: 832_900,
   // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
   // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
   // states LIST (`state=CA,NY`, the owner's multi-state filter) and the by-day chart's category list (`daily=`), plus
@@ -619,7 +622,9 @@ const BUDGETS = {
   // RMH Cars on CI (2026-12-07): critical path raw 1,052,000 -> 1,052,800 B (+800, OPT-01): measured 1027.4 KB against
   // 1027.3 KB, the same route modules, plus headroom.
   // RMH Cars merged after RMH Capital (2026-12-07): critical path 1,051,000 (Capital) + Cars' 2,800 = 1,053,800 B raw (OPT-01).
-  criticalPathRaw: 1_053_800,
+  // RMH Ladder chunk 2 (2026-12-07): critical path raw RAISED 1,046,200 -> 1,047,000 B (+800), the same route records (OPT-01).
+  // RMH Ladder chunk 2 merged after RMH Cars (2026-12-07): critical path 1,053,800 + Ladder's 800 + 300 B headroom = 1,054,900 B raw (OPT-01).
+  criticalPathRaw: 1_054_900,
   // Inbox icon toolbars (2026-11-25): critical path brotli RAISED 247,500 -> 248,000 B (OPT-01, named in the PR body). The
   // raw lines were raised for the same bytes in the previous change (the inbox icon buttons and the ghost-button bleed
   // class) but this one was left, and the deploy build measured 241.7 KB against 241.7 KB (+0.0%), about 100 B over,
@@ -690,7 +695,9 @@ const BUDGETS = {
   // RMH Cars on CI (2026-12-07): critical path brotli 271,500 -> 271,900 B (+400, OPT-01): the image build measured
   // 265.1 KB against 265.1 KB.
   // RMH Cars merged after RMH Capital (2026-12-07): critical path brotli 271,200 (Capital) + Cars' 1,000 = 272,200 B (OPT-01).
-  criticalPathBrotli: 272_200, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
+  // RMH Ladder chunk 2 (2026-12-07): critical path brotli RAISED 269,800 -> 269_900 B (+100), the same route records (OPT-01, named in the PR body).
+  // RMH Ladder chunk 2 merged after RMH Cars (2026-12-07): critical path brotli 272,200 + Ladder's 100 + 300 B headroom (the image build measures higher) = 272,600 B (OPT-01).
+  criticalPathBrotli: 272_600, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
 };
 
 /**
