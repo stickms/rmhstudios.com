@@ -54,7 +54,8 @@ const html = (c: ComponentType<never>, props: Record<string, unknown> = {}) =>
   renderToString(createElement(c as ComponentType<Record<string, unknown>>, props));
 
 function expectReadable(out: string) {
-  expect(out).not.toContain('inert');
+  // Genie's empty, aria-hidden slice overlay is the one `inert` element server HTML may carry.
+  expect(out.replace(/<div[^>]*vfx-genie-slices[^>]*><\/div>/g, '')).not.toContain('inert');
   expect(out).not.toMatch(/style="[^"]*(opacity:\s*0|visibility:\s*hidden)/);
 }
 

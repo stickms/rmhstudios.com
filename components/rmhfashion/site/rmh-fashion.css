@@ -593,7 +593,10 @@
 }
 .rmhf-root .thick-mm { font-variant-numeric: tabular-nums; color: var(--f-gold-deep); text-align: end; }
 
-.rmhf-root .arcade { list-style: none; margin: 48px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(16px, 2.4vw, 36px); }
+.rmhf-root .arcade-cyl { --vfx-cyl-w: 232px; --vfx-cyl-h: 540px; margin-top: 32px; }
+.rmhf-root .arcade { list-style: none; margin: 0; padding: 0; }
+.rmhf-root .vfx-cyl:not(.vfx-is-cylinder) .arcade { margin-top: 48px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(16px, 2.4vw, 36px); }
+.rmhf-root .arcade-cyl.vfx-is-cylinder .arcade-item { padding-inline: 8px; }
 .rmhf-root .arcade-link { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
 .rmhf-root .arcade-arch {
   position: relative;
@@ -638,6 +641,8 @@
   text-align: center;
   overflow: hidden;
 }
+/* The tunnel's sticky stage needs every ancestor visible. */
+.rmhf-root .fclose.fclose-tunnel { overflow: visible; }
 .rmhf-root .fclose .f-script { color: var(--f-pink); }
 .rmhf-root .fclose .fcta-line { background: transparent; color: var(--f-night-ink); box-shadow: inset 0 0 0 1px var(--f-gold-light); }
 .rmhf-root .fclose .fcta-line:hover { background: rgba(255, 255, 255, 0.08); }
@@ -707,8 +712,8 @@
 .rmhf-root .room .f-body { font-size: 16px; color: var(--f-ink-soft); }
 
 /* ── collections ── */
-.rmhf-root .cols { display: grid; gap: clamp(64px, 9vw, 140px); }
-.rmhf-root .col-row { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: clamp(32px, 5vw, 80px); align-items: center; }
+.rmhf-root .cols .vfx-fly-section + .vfx-fly-section { margin-top: clamp(64px, 9vw, 140px); }
+.rmhf-root .col-row > .vfx-fly-body { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: clamp(32px, 5vw, 80px); align-items: center; }
 .rmhf-root .col-row-flip .col-frame { order: 2; }
 .rmhf-root .col-plates { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: end; }
 .rmhf-root .col-copy > * + * { margin-top: 14px; }
@@ -953,11 +958,11 @@
   .rmhf-root .rule-grid,
   .rmhf-root .teaser-grid,
   .rmhf-root .dye-grid,
-  .rmhf-root .col-row,
+  .rmhf-root .col-row > .vfx-fly-body,
   .rmhf-root .book-grid,
   .rmhf-root .pscene { grid-template-columns: minmax(0, 1fr); }
   .rmhf-root .col-row-flip .col-frame { order: 0; }
-  .rmhf-root .arcade { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rmhf-root .vfx-cyl:not(.vfx-is-cylinder) .arcade { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rmhf-root .rooms,
   .rmhf-root .picker { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rmhf-root .craft-list,
@@ -991,3 +996,22 @@
   .rmhf-root .fact .cartouche { min-width: 120px; }
   .rmhf-root .numbers-item { padding: 20px 14px; }
 }
+
+.rmhf-root .rule-clip { display: block; }
+
+.rmhf-root .lining-reveal { --vfx-liquid-min: 380px; display: grid; align-items: end; border-radius: 6px; box-shadow: 0 0 0 3px var(--f-gold), 0 0 0 8px var(--f-ivory), 0 0 0 9px rgba(184, 137, 58, 0.6); }
+.rmhf-root .lining-copy { max-width: 34rem; margin: clamp(16px, 4vw, 48px); padding: 22px 26px; background: rgba(255, 250, 243, 0.9); box-shadow: inset 0 0 0 1px var(--f-gold-light); pointer-events: none; }
+.rmhf-root .lining-copy > * + * { margin-top: 10px; }
+.rmhf-root .numbers-genie { display: block; }
+
+.rmhf-root .look-flip { width: 100%; }
+.rmhf-root .look-back { display: flex; flex-direction: column; justify-content: center; gap: 12px; min-height: 100%; }
+.rmhf-root .look-turn { text-align: center; }
+.rmhf-root .cols .vfx-fly-toggle { margin-bottom: 24px; }
+.rmhf-root .cols .col-row { background: var(--f-silk); }
+
+.rmhf-root .notions { --vfx-mom-min: 420px; margin-top: 28px; background: var(--f-mirror); box-shadow: 0 0 0 3px var(--f-gold), 0 0 0 8px var(--f-ivory), 0 0 0 9px rgba(184, 137, 58, 0.6); }
+
+.rmhf-root .silk-copy { align-self: center; }
+.rmhf-root .silk-card { max-width: 30rem; padding: 22px 26px; background: rgba(255, 250, 243, 0.94); box-shadow: inset 0 0 0 1px var(--f-gold-light), 0 0 0 3px var(--f-gold); display: grid; gap: 8px; }
+.rmhf-root .cols .vfx-fly-section:first-of-type { margin-top: 84px; }

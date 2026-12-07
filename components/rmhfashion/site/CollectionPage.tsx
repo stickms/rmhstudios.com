@@ -4,6 +4,7 @@
  * the look on the 3D figure in the studio.
  */
 import { useTranslation } from 'react-i18next';
+import { Flip3D } from '@/components/venture-fx';
 import { COLLECTION_IDS, outfitForLook, type CollectionId } from '@/lib/fashion/collections';
 import { getGarment } from '@/lib/fashion/garments';
 import { swatchVar } from '@/lib/fashion/palette';
@@ -32,22 +33,19 @@ export default function CollectionPage({ id }: { id: CollectionId }) {
     return {
       id: look.id,
       visual: (
-        <GiltFrame tone={index % 2 ? 'celadon' : 'silk'} className="look-frame" as="figure">
-          <FashionPlate outfit={outfit} title={t('look.plate-title', { defaultValue: 'Fashion plate of {{name}}', name: copy.name })} />
-        </GiltFrame>
-      ),
-      content: (
-        <div className="look-copy">
-          <Cartouche className="look-n">{t('look.number', { defaultValue: 'Look {{n}}', n: index + 1 })}</Cartouche>
-          <h3 className="f-title">{copy.name}</h3>
-          <p className="f-body">{copy.note}</p>
-          <p className="f-caption">
-            {t('look.figure', {
-              defaultValue: 'Figure {{height}} cm · outermost layer {{mm}} mm off the skin',
-              height: Math.round(look.figure.height * 100),
-              mm: outer,
-            })}
-          </p>
+        <Flip3D
+          trigger="hover"
+          label={t('look.flip-label', { defaultValue: 'Turn the plate over to read what is worn', })}
+          className="look-flip"
+          front={
+            <GiltFrame tone={index % 2 ? 'celadon' : 'silk'} className="look-frame" as="figure">
+              <FashionPlate outfit={outfit} title={t('look.plate-title', { defaultValue: 'Fashion plate of {{name}}', name: copy.name })} />
+              <figcaption className="f-caption look-turn">{t('look.turn', { defaultValue: 'Hover, tap or focus to turn over' })}</figcaption>
+            </GiltFrame>
+          }
+          back={
+            <GiltFrame tone="ivory" className="look-frame look-back">
+              <h4 className="f-kicker">{t('look.garments-label', { defaultValue: 'Worn, innermost first' })}</h4>
           <ul className="look-garments" aria-label={t('look.garments-label', { defaultValue: 'Worn, innermost first' })}>
             {worn.map(({ item, garment }) => (
               <li key={item.garment}>
@@ -63,6 +61,22 @@ export default function CollectionPage({ id }: { id: CollectionId }) {
               </li>
             ))}
           </ul>
+            </GiltFrame>
+          }
+        />
+      ),
+      content: (
+        <div className="look-copy">
+          <Cartouche className="look-n">{t('look.number', { defaultValue: 'Look {{n}}', n: index + 1 })}</Cartouche>
+          <h3 className="f-title">{copy.name}</h3>
+          <p className="f-body">{copy.note}</p>
+          <p className="f-caption">
+            {t('look.figure', {
+              defaultValue: 'Figure {{height}} cm · outermost layer {{mm}} mm off the skin',
+              height: Math.round(look.figure.height * 100),
+              mm: outer,
+            })}
+          </p>
           <Cta to="/rmh-fashion/studio" look={look.id}>
             {t('look.dress', { defaultValue: 'Dress this look in 3D' })}
           </Cta>
