@@ -439,9 +439,14 @@ const BUDGETS = {
   // RMH Cars effects (2026-12-06): entry RAISED 763,800 -> 764,800 B raw (OPT-01, named in the PR body) for the five
   // new rmh-cars pictures' rows in the responsive image manifest (lib/images/variants.gen.ts, which the entry reaches)
   // and the kit stylesheet link in the /rmh-cars layout head. CI measured 746.0 KB (about 763,900 B).
-  // RMH Research academy (2026-12-06): entry raw RAISED 764,800 -> 767,800 B (OPT-01, named in the PR body)
-  // for the /rmh-research route records. CI measured 748.8 KB (about 766,800 B); the raise adds headroom.
-  entryRaw: 767_800,
+  // RMH Elections hyperbaroque (2026-12-06): entry RAISED 764,800 -> 769,400 B raw (OPT-01, named in the PR body). The
+  // bytes are the two new route records under /elections (the overview index and the one `$section` record for the nine
+  // sub-pages), each with a head() reading the small section table in lib/elections/site.ts and the card builder in
+  // lib/elections/site-head.ts. The pages, the live store, GSAP and the ornament are lazy chunks.
+  // CI measured 750.4 KB (about 768,400 B); the raise is that plus about 1 KB of headroom.
+  // RMH Research academy (2026-12-06): entry raw RAISED 769,400 -> 772,400 B (OPT-01, named in the PR body) for the
+  // /rmh-research route records. CI measured 748.8 KB (about 766,800 B) on a main of 764,800 (+2,000 B); the line is main's value plus that and headroom.
+  entryRaw: 772_400,
   // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
   // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
   // states LIST (`state=CA,NY`, the owner's multi-state filter) and the by-day chart's category list (`daily=`), plus
@@ -487,9 +492,11 @@ const BUDGETS = {
   // Both sites together (Cars +3,900 and Capital +3,500 on 978,300).
   // RMH Cars effects (2026-12-06): critical path RAISED 985,700 -> 986,700 B raw for the same bytes as the entry line
   // (OPT-01, named in the PR body); CI measured 962.7 KB (about 985,800 B).
-  // RMH Research academy (2026-12-06): critical path raw RAISED 986,700 -> 989,700 B (OPT-01, named in the PR body)
-  // for the /rmh-research route records. CI measured 965.5 KB (about 988,700 B); the raise adds headroom.
-  criticalPathRaw: 989_700,
+  // RMH Elections hyperbaroque (2026-12-06): critical path RAISED 986,700 -> 991,300 B raw for the same /elections route
+  // records as the entry line (OPT-01, named in the PR body); CI measured 967.1 KB (about 990,300 B).
+  // RMH Research academy (2026-12-06): critical path raw RAISED 991,300 -> 994,300 B (OPT-01, named in the PR body) for the
+  // /rmh-research route records. CI measured 965.5 KB (about 988,700 B) on a main of 986,700 (+2,000 B); the line is main's value plus that and headroom.
+  criticalPathRaw: 994_300,
   // Inbox icon toolbars (2026-11-25): critical path brotli RAISED 247,500 -> 248,000 B (OPT-01, named in the PR body). The
   // raw lines were raised for the same bytes in the previous change (the inbox icon buttons and the ghost-button bleed
   // class) but this one was left, and the deploy build measured 241.7 KB against 241.7 KB (+0.0%), about 100 B over,
@@ -520,9 +527,11 @@ const BUDGETS = {
   // the branch (+498).
   // RMH Cars, the Royal Mews (2026-12-06): RAISED 254,000 -> 255,500 B (OPT-01, named in the PR body) for the same
   // route records as the raw lines; CI measured 248.5 KB (about 254,460 B) against 248.0 KB.
-  // RMH Research academy (2026-12-06): critical path brotli RAISED 255,500 -> 256,500 B (OPT-01, named in the PR body)
-  // for the /rmh-research route records. CI measured 249.9 KB (about 255,900 B); the raise adds headroom.
-  criticalPathBrotli: 256_500, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
+  // RMH Elections hyperbaroque (2026-12-06): RAISED 255,500 -> 257,300 B (OPT-01, named in the PR body) for the same
+  // /elections route records as the raw lines; CI measured 250.5 KB (about 256,500 B).
+  // RMH Research academy (2026-12-06): critical path brotli RAISED 257,300 -> 258,300 B (OPT-01, named in the PR body) for the
+  // /rmh-research route records. CI measured 249.9 KB (about 255,900 B) on a main of 255,500 (+400 B); the line is main's value plus that and headroom.
+  criticalPathBrotli: 258_300, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
 };
 
 /**

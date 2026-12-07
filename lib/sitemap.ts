@@ -905,6 +905,7 @@ export const DYNAMIC_ROUTES: Record<string, SitemapSectionName | null> = {
   '/rmh-research/$section': 'pages',
   '/rmh-research/cabinet/$fieldId': 'pages',
   '/rmh-pmc/capabilities/$id': 'pages', // the five umbrellas, from UMBRELLA_IDS (lib/rmh-pmc/sitemap.ts)
+  '/elections/$section': 'pages', // the RMH Elections sub-pages, from ELECTION_SECTIONS (lib/elections/sitemap.ts)
   '/rmh-cars/models/$model': 'pages', // the seven bodies, from MODEL_SLUGS (lib/rmh-cars/sitemap.ts)
   '/rmh-cars/$page': 'pages', // the five editorial pages, from PAGE_SLUGS (lib/rmh-cars/sitemap.ts)
   '/rmh-pmc/newsroom/$slug': null, // a PMC-styled copy of a blog post; its canonical is /blog/$slug, which the content section lists

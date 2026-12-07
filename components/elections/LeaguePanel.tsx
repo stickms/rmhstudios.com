@@ -114,7 +114,7 @@ export function LeaguePanel({ year, initialCode }: { year: number; initialCode?:
       await api(`/api/elections/leagues/${league.code}`, { method: 'DELETE' });
       setCode(null);
     });
-  const invite = `${SITE_URL}/elections?cycle=${year}&league=${league?.code ?? ''}#predict`;
+  const invite = `${SITE_URL}/elections/leagues?cycle=${year}&league=${league?.code ?? ''}`;
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(invite);
@@ -140,7 +140,7 @@ export function LeaguePanel({ year, initialCode }: { year: number; initialCode?:
 
         {!signedIn ? (
           <p className="el-eyebrow">
-            <Link to="/login" search={{ callbackURL: code ? `/elections?league=${code}` : '/elections' }} style={{ textDecoration: 'underline' }}>
+            <Link to="/login" search={{ callbackURL: code ? `/elections/leagues?league=${code}` : '/elections/leagues' }} style={{ textDecoration: 'underline' }}>
               {t('league.signin', { defaultValue: 'Sign in' })}
             </Link>{' '}
             {t('league.signinRest', { defaultValue: 'to start or join a league.' })}
