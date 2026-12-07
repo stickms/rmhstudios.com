@@ -5,7 +5,7 @@
  *
  * Everything is in the server HTML; scripts only add the motion.
  */
-import { Fragment, useRef } from 'react';
+import { Fragment } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import type { PmcPostSummary } from '@/lib/rmh-pmc/newsroom';
@@ -16,9 +16,19 @@ import { BackgroundVideo } from './motion/BackgroundVideo';
 import { Cylinder } from './motion/Cylinder';
 import { RedactReveal } from './motion/RedactReveal';
 import { Rise } from './motion/Rise';
+import { Lines } from './motion/Lines';
 import { Still } from './motion/Still';
 import { THERMAL_DIM, useThermalReveal } from './motion/ThermalReveal';
 import { useGsapScope } from './motion/useGsapScope';
+import {
+  HERO_COPY_DRIFT_VH,
+  HERO_COPY_FADE_END,
+  HERO_CUE_FADE_END,
+  HERO_OUT_QUERY,
+  HERO_PLATE_FROM,
+  HERO_PLATE_SCALE,
+  HERO_PLATE_TO,
+} from './motion/hero-scroll-math';
 
 function HeroLine({ lines }: { lines: string[] }) {
   const ref = useGsapScope<HTMLHeadingElement>(({ gsap, reduced }) => {
@@ -51,7 +61,29 @@ function HeroLine({ lines }: { lines: string[] }) {
 export function HomePage({ posts }: { posts: PmcPostSummary[] }) {
   const { t } = useTranslation('c-rmh-pmc');
   const umbrellas = useUmbrellas();
-  const hero = useRef<HTMLElement>(null);
+  // Scrubbed hand-off while the hero leaves: the media layer (.bgv: footage, poster and the thermal canvas, which
+  // lives inside it) becomes an inset, slightly larger plate; the copy drifts up and fades; the cue goes first.
+  // No pin and no added scroll length. Reduced motion or a narrow screen: nothing registers.
+  const hero = useGsapScope<HTMLElement>(({ gsap, reduced }) => {
+    const root = hero.current;
+    if (!root || reduced) return;
+    const mm = gsap.matchMedia();
+    mm.add(HERO_OUT_QUERY, () => {
+      const media = root.querySelector('.bgv');
+      const copy = root.querySelector('.home-hero-inner');
+      const cue = root.querySelector('.home-cue');
+      const tl = gsap.timeline({
+        defaults: { ease: 'none' },
+        scrollTrigger: { trigger: root, start: 'top top', end: 'bottom top', scrub: true },
+      });
+      if (media) {
+        tl.fromTo(media, { clipPath: HERO_PLATE_FROM, scale: 1 }, { clipPath: HERO_PLATE_TO, scale: HERO_PLATE_SCALE, duration: 1 }, 0);
+      }
+      if (copy) tl.to(copy, { y: `-${HERO_COPY_DRIFT_VH}vh`, duration: 1 }, 0).to(copy, { opacity: 0, duration: HERO_COPY_FADE_END }, 0);
+      if (cue) tl.to(cue, { opacity: 0, duration: HERO_CUE_FADE_END }, 0);
+    });
+    return () => mm.revert();
+  });
   useThermalReveal(hero);
 
   return (
@@ -78,15 +110,15 @@ export function HomePage({ posts }: { posts: PmcPostSummary[] }) {
       <section id="mission" className="wrap sec home-mission">
         <RedactReveal
           className="t-section"
-          text={t('home-mission', {
-            defaultValue: 'We were asked to make a difficult situation quieter.\nWe made it silent.',
+          text={t('home-mission-v2', {
+            defaultValue: 'The era of the noisy city is over.\nWe ended it. Personally.',
           })}
         />
         <Rise className="home-mission-body">
           <p className="t-lede">
-            {t('home-mission-body', {
+            {t('home-mission-body-v2', {
               defaultValue:
-                'RMH PMC is a private military company. We deliver protective, intelligence and sovereign services to clients who prefer results to explanations. Our posture is excellent.',
+                'RMH PMC is a private military company. Warfighters, not consultants. Protective, intelligence and sovereign services for clients who want results and no PowerPoint. Our posture is excellent.',
             })}
           </p>
         </Rise>
@@ -96,9 +128,7 @@ export function HomePage({ posts }: { posts: PmcPostSummary[] }) {
 
       <section className="sec home-caps">
         <div className="wrap home-caps-head">
-          <Rise>
-            <h2 className="t-section">{t('home-caps-title', { defaultValue: 'Capabilities' })}</h2>
-          </Rise>
+          <Lines as="h2" className="t-section" text={t('home-caps-title', { defaultValue: 'Capabilities' })} />
           <Rise>
             <Link to="/rmh-pmc/capabilities" className="link-draw t-body">
               {t('home-caps-all-units', { defaultValue: 'Every unit' })}
@@ -131,24 +161,26 @@ export function HomePage({ posts }: { posts: PmcPostSummary[] }) {
       <SectionRule />
 
       <section className="wrap sec home-ops">
-        <Rise className="home-ops-copy">
-          <h2 className="t-section">{t('home-ops-title', { defaultValue: 'Los Sueños' })}</h2>
+        <div className="home-ops-copy">
+          <Lines as="h2" className="t-section" text={t('home-ops-title', { defaultValue: 'Los Sueños' })} />
+          <Rise className="lines-rest">
           <p className="t-lede">
-            {t('home-ops-body', {
+            {t('home-ops-body-v2', {
               defaultValue:
-                'Three operations across three nights. The city is quiet now. We would like that noted, and so would the curfew.',
+                'Three operations in three nights, a record nobody else was attempting. The city is quiet. Nobody has done it better. We checked with ourselves.',
             })}
           </p>
           <Cta to="/rmh-pmc/operations" variant="line">
             {t('home-ops-cta', { defaultValue: 'Read the operations' })}
           </Cta>
-        </Rise>
+          </Rise>
+        </div>
         <NewsroomList posts={posts} />
       </section>
 
       <SectionRule />
 
-      <ClosingBand as="h2" tunnel line={t('home-close', { defaultValue: 'Warriors, not apologies.' })}>
+      <ClosingBand as="h2" tunnel line={t('home-close-v2', { defaultValue: 'The apology era is over.' })}>
         <Cta to="/rmh-pmc/contact">{t('request-briefing', { defaultValue: 'Request a briefing' })}</Cta>
       </ClosingBand>
     </>
