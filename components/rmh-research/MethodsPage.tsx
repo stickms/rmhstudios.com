@@ -159,9 +159,10 @@ export default function MethodsPage() {
         <article className="mt-slip" aria-labelledby="mt-h1">
           <header className="mt-top">
             <p className="mt-kicker">{t('met-kicker', { defaultValue: 'Statutes of the archive' })}</p>
-            <h1 id="mt-h1" className="mt-h1">
+            <h1 id="mt-h1" className="mt-h1 settle-title">
               {t('mt-title', { defaultValue: 'Routing slip' })}
             </h1>
+            <span className="folio-rule mt-head-rule" aria-hidden="true" />
             <p className="mt-lede">
               {t('met-lede', {
                 defaultValue: 'How a manuscript becomes a paper in the archive, the rules every paper keeps once it is there, and how its reach is measured.',

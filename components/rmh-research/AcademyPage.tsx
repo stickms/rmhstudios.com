@@ -90,7 +90,8 @@ export default function AcademyPage() {
       <header className="ac-head">
         <Crumbs items={[{ label: t('nav-academy', { defaultValue: 'The Academy' }) }]} />
         <p className="ac-kicker">{t('acad-kicker', { defaultValue: 'Founded {{year}}', year: founded })}</p>
-        <h1 className="ac-h1">{t('acad-title-ring', { defaultValue: 'An academy, ring by ring' })}</h1>
+        <h1 className="ac-h1 settle-title">{t('acad-title-ring', { defaultValue: 'An academy, ring by ring' })}</h1>
+        <span className="folio-rule" aria-hidden="true" />
         <p className="ac-lede">
           {t('acad-lede', {
             defaultValue: 'A history of RMH Research in the only record it keeps: the archive. Who joined, when each field opened, and which results travelled.',
@@ -116,10 +117,18 @@ export default function AcademyPage() {
         </dl>
       </header>
 
-      <figure className="ac-band">
-        <img src="/images/rmh-research/academy-rings.webp" alt="" width={1400} height={396} loading="lazy" decoding="async" suppressHydrationWarning />
-        <figcaption>{t('acad-band-cap', { defaultValue: 'Growth rings of a pine stump, one ring a year. Arpingstone, public domain.' })}</figcaption>
-      </figure>
+      <div className="ac-strip">
+        <figure className="folio-print">
+          <span className="folio-mat">
+            <img src="/images/rmh-research/academy-rings.webp" alt="" width={1400} height={396} loading="lazy" decoding="async" suppressHydrationWarning />
+          </span>
+          <figcaption className="folio-cap">
+            <b>{t('fig-no', { defaultValue: 'Fig. {{no}}', no: 'I' })}</b>
+            {t('acad-band-cap-v2', { defaultValue: 'Growth rings of a pine stump, one ring a year, printed in ink and vellum.' })}
+          </figcaption>
+          <p className="folio-src">{t('acad-band-src', { defaultValue: 'Arpingstone · Wikimedia Commons · public domain' })}</p>
+        </figure>
+      </div>
 
       <section className="ac-charter" aria-labelledby="acad-charter">
         <p className="ac-label">{t('acad-charter-label', { defaultValue: 'The charter' })}</p>
@@ -127,7 +136,7 @@ export default function AcademyPage() {
           {t('acad-charter-title', { defaultValue: 'An academy in the old sense' })}
         </h2>
         <div className="ac-charter-text">
-          <p className="ac-p ac-p--first">
+          <p className="ac-p ac-p--first initial">
             {t('acad-charter-p1', {
               defaultValue:
                 'The first learned academies were built on a simple rule: a claim counts when someone outside your circle can check it and use it. RMH Research keeps that rule and puts a number on it. A paper enters the archive with its references, every citation it receives is sifted, and the measure of the work is how far it travelled from the people who wrote it.',
@@ -142,6 +151,7 @@ export default function AcademyPage() {
         </div>
       </section>
 
+      <div className="ac-band walnut">
       <section className="ac-hall" aria-labelledby="acad-hall-h">
         <h2 className="ac-sr" id="acad-hall-h">
           {t('acad-hall-title', { defaultValue: 'The years, one plate at a time' })}
@@ -287,6 +297,7 @@ export default function AcademyPage() {
           ))}
         </div>
       </section>
+      </div>
 
       <section className="ac-annals" aria-labelledby="acad-annals">
         <p className="ac-label">{t('acad-annals-label', { defaultValue: 'The annals' })}</p>

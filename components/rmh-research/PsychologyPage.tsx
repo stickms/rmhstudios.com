@@ -6,7 +6,7 @@
  * each group is the index. The copy is the old page's own and stays in the `psychology` namespace under the same keys,
  * so every locale keeps its translation; only the strings this page adds around it are in `c-rmh-research`. Keys are
  * literals on purpose. Portraits and their licences come from lib/psychology/people.ts. The blots are the public-domain
- * plates of 1921 treated by scripts/gen-rmh-research-blots.mjs (credits in components/rmh-research/CREDITS.md); card n
+ * plates of 1921 treated by scripts/gen-rmh-research-folio-print.mjs (credits in components/rmh-research/CREDITS.md); card n
  * takes plate (n - 1) mod 10 whole, and from the eleventh card on a crop of one wing, so no two faces repeat.
  */
 import { Link } from '@tanstack/react-router';
@@ -32,8 +32,8 @@ interface Group {
   items: Principle[];
 }
 
-/** One colour band per group; each holds 7:1 or more against the ink on the card. */
-const BAND: Record<string, string> = { 'psy-play': '#f0c25a', 'psy-social': '#8fc6e8', 'psy-design': '#a6d9a0', 'psy-avoid': '#f1a3b5' };
+/** One pigment per group, a 6px band on its cards (burnt sienna, Prussian blue, sap green, rose madder); each holds 5.5:1 or more under vellum. */
+const BAND: Record<string, string> = { 'psy-play': '#8f4a10', 'psy-social': '#2c4a7a', 'psy-design': '#3d6620', 'psy-avoid': '#7d2f4a' };
 
 function Blot({ seed, className, hero }: { seed: number; className?: string; hero?: boolean }) {
   const n = ((seed - 1) % 10) + 1;
@@ -388,7 +388,8 @@ export default function PsychologyPage() {
         <div className="ps-head-grid">
           <div>
             <p className="ps-kicker">{t('psy-scene-label', { ns: 'c-rmh-research', defaultValue: 'In four groups' })}</p>
-            <h1 className="ps-h1">{t('title', { defaultValue: 'Psychology' })}</h1>
+            <h1 className="ps-h1 settle-title">{t('title', { defaultValue: 'Psychology' })}</h1>
+            <span className="folio-rule" aria-hidden="true" />
             <p className="ps-lede">{t('subtitle', { defaultValue: 'The research behind how this site behaves, and the people who did it.' })}</p>
             <p className="ps-intro">
               {t('intro', {

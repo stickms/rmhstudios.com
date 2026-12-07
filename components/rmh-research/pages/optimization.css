@@ -1,0 +1,104 @@
+/* RMH Research, report: optimization. Prefix `op-`. Linked only by app/routes/rmh-research/reports/optimization.tsx.
+   Vellum only: head, a chronograph, laps, specs, a lap table. Tint: indigo (#33407e, 8.1:1 on vellum), used for the kicker's
+   rule, the deploy numerals and the shaded band. The chronograph's face is ink, its sweep hand wax. Playfair sets the
+   title, the section heads and the numerals; Courier Prime the units, labels and tags; Spectral the reading text. The one
+   motion is the hands sweeping once; none under reduced motion. */
+
+.rmhr-root[data-rmhr-page='optimization'] { --pg-tint: #33407e; }
+.op { padding-top: var(--nav-h); }
+.op-head, .op-wrap, .op-chrono { max-width: 1320px; margin-inline: auto; padding-inline: var(--pad); }
+.op-head { display: grid; gap: 14px; justify-items: start; padding-block: clamp(20px, 3vw, 40px) clamp(28px, 4vw, 56px); }
+.op-kicker, .op-label { font: 600 14px/1.3 var(--text); letter-spacing: 0.14em; text-transform: lowercase; font-variant-caps: all-small-caps; color: var(--wax); }
+.op-kicker::after, .op-label::after { content: ''; display: inline-block; width: 24px; height: 2px; margin-inline-start: 10px; vertical-align: middle; background: var(--pg-tint); }
+.op-h1 { font-family: var(--display); font-weight: 800; font-size: clamp(44px, 8vw, 116px); line-height: 0.98; letter-spacing: -0.02em; color: var(--ink); text-wrap: balance; }
+.op-h1 em, .op-h2 em { font-style: italic; font-weight: 500; color: var(--wax); }
+.op-head .folio-rule, .op-close .folio-rule { --rule-w: 9rem; }
+.op-lede, .op-sub { max-width: 54ch; font: italic 400 clamp(18px, 1.6vw, 22px)/1.55 var(--text); color: var(--ink-2); text-wrap: pretty; }
+.op-head .actions { margin-top: 6px; }
+.op-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ── the chronograph ── */
+.op-chrono { display: grid; gap: clamp(24px, 4vw, 56px); padding-block: clamp(20px, 3vw, 40px) clamp(40px, 6vw, 80px); border-top: 1px solid var(--ink); position: relative; align-items: center; }
+@media (min-width: 900px) { .op-chrono { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); } }
+.op-watch { margin: 0; display: grid; gap: 10px; }
+.op-watch svg { width: 100%; height: auto; max-width: 600px; margin-inline: auto; }
+.op-watch-cap { font: italic 400 14px/1.4 var(--text); color: var(--sepia); text-align: center; text-wrap: balance; }
+.op-dial-face { fill: var(--vellum-2); stroke: var(--ink); stroke-width: 2; }
+.op-dial-ring { fill: none; stroke: var(--rule); stroke-width: 1; }
+.op-tick { stroke: var(--ink-2); stroke-width: 1; }
+.op-tick--major { stroke: var(--ink); stroke-width: 2; }
+.op-dial-num { font: 700 11px var(--mono); fill: var(--ink); }
+.op-dial-num--big { font: 700 18px var(--display); }
+.op-dial-cap { font: 700 11px var(--mono); letter-spacing: 0.08em; fill: var(--sepia); }
+.op-band { fill: none; stroke: var(--pg-tint); stroke-width: 6; opacity: 0.85; }
+.op-mark { stroke: var(--wax); stroke-width: 3; }
+.op-hand-line { stroke: var(--wax); stroke-width: 2.4; stroke-linecap: round; }
+.op-hub { fill: var(--wax); stroke: var(--vellum-2); stroke-width: 1.5; }
+.op-hand { transform: rotate(var(--a, 0deg)); }
+@media (prefers-reduced-motion: no-preference) { .op-hand { animation: op-sweep 1400ms cubic-bezier(0.2, 0.7, 0.1, 1) both; } }
+@keyframes op-sweep { from { transform: rotate(0deg); } }
+.op-readouts { display: grid; gap: 0; margin: 0; border-top: 1px solid var(--rule); }
+.op-readouts > div { display: grid; gap: 4px; padding-block: 16px; border-bottom: 1px solid var(--rule); }
+.op-readouts dt { order: 2; font: 400 14px/1.4 var(--text); font-style: italic; color: var(--ink-2); max-width: 44ch; }
+.op-readouts dd { order: 1; margin: 0; display: flex; align-items: baseline; gap: 10px; }
+.op-num { font-family: var(--display); font-weight: 600; font-size: clamp(40px, 5vw, 64px); line-height: 1; font-variant-numeric: lining-nums tabular-nums; color: var(--ink); }
+.op-unit { font: 700 14px/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--sepia); }
+
+.op-statement { padding-block: clamp(40px, 7vw, 96px); border-top: 1px solid var(--ink); position: relative; }
+.op-statement::before, .op-sec::before, .op-close::before { content: ''; position: absolute; inset-inline: 0; top: 3px; height: 1px; background: var(--gilt); }
+.op-h2 { margin-top: 10px; max-width: 22ch; font-family: var(--display); font-weight: 700; font-size: clamp(30px, 4.4vw, 56px); line-height: 1.04; letter-spacing: -0.01em; color: var(--ink); text-wrap: balance; }
+.op-h2--statement { max-width: 18ch; font-size: clamp(40px, 7vw, 100px); font-weight: 800; }
+.op-h3 { font-family: var(--display); font-weight: 600; font-size: clamp(19px, 1.7vw, 23px); line-height: 1.25; color: var(--ink); }
+
+.op-sec, .op-close { position: relative; padding-block: clamp(48px, 7vw, 96px); border-top: 1px solid var(--ink); }
+.op-sec--inset { background: var(--vellum-2); }
+.op-sechead { display: grid; gap: 12px; margin-bottom: clamp(24px, 4vw, 48px); justify-items: start; }
+.op :where(.op-lap, .op-step, .op-adv article, .op-list li, .op-faq-a) p, .op-lap p, .op-step p, .op-adv p, .op-faq-a, .op-spec dd, .op-list li { font: 400 17px/1.6 var(--text); color: var(--ink); max-width: 62ch; text-wrap: pretty; }
+
+/* ── the laps ── */
+.op-laps { display: grid; border-top: 1px solid var(--ink); }
+.op-lap { display: grid; grid-template-columns: 3.2rem minmax(0, 1fr); gap: 4px 18px; padding-block: 22px; border-bottom: 1px solid var(--rule); }
+.op-lap-no { font: 700 22px/1.2 var(--display); color: var(--pg-tint); font-variant-numeric: lining-nums; }
+.op-lap-tag { grid-column: 2; margin-top: 8px; justify-self: start; font: 700 12px/1.4 var(--mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--sepia); }
+@media (min-width: 900px) { .op-lap { grid-template-columns: 4rem minmax(0, 1fr) 16rem; } .op-lap-tag { grid-column: 3; margin-top: 6px; justify-self: end; text-align: end; } .op-lap--plain { grid-template-columns: 4rem minmax(0, 1fr); } }
+
+/* ── specs ── */
+.op-spec { display: grid; border-top: 1px solid var(--ink); margin: 0; }
+.op-spec-row { display: grid; gap: 6px 32px; padding-block: 20px; border-bottom: 1px solid var(--rule); }
+.op-spec dt { font: 600 20px/1.3 var(--display); }
+.op-spec dd { margin: 0; }
+@media (min-width: 900px) { .op-spec-row { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); } }
+
+/* ── deploy steps ── */
+.op-steps { display: grid; border-top: 1px solid var(--ink); }
+.op-step { display: grid; grid-template-columns: 3.2rem minmax(0, 1fr); gap: 18px; padding-block: 22px; border-bottom: 1px solid var(--rule); }
+.op-step-no { font: 700 44px/1 var(--display); color: var(--pg-tint); font-variant-numeric: lining-nums; }
+
+/* ── the lap table ── */
+.op-table-wrap { overflow-x: auto; border-top: 3px double var(--ink); }
+.op-table-wrap:focus-visible { outline: 2px solid var(--wax); outline-offset: 3px; }
+.op-table { width: 100%; min-width: 760px; border-collapse: collapse; font: 400 16px/1.45 var(--text); }
+.op-table th, .op-table td { padding: 14px 16px 14px 0; text-align: start; vertical-align: baseline; border-bottom: 1px solid var(--rule); }
+.op-table thead th { font: 400 12px/1.3 var(--mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--sepia); }
+.op-table tbody th { font: 600 17px/1.3 var(--display); width: 24%; }
+.op-after { font-weight: 600; color: var(--ink); }
+.op-delta { color: var(--wax); font-size: 12px; }
+
+.op-list { display: grid; border-top: 1px solid var(--ink); }
+.op-list li { position: relative; padding-block: 18px; padding-inline-start: 30px; border-bottom: 1px solid var(--rule); max-width: none; }
+.op-list li::before { content: '❦'; position: absolute; inset-inline-start: 0; top: 20px; font-size: 14px; line-height: 1; color: var(--gilt); }
+
+.op-adv { display: grid; gap: 0; border-top: 1px solid var(--ink); }
+.op-adv article { padding-block: 22px; border-bottom: 1px solid var(--rule); display: grid; gap: 6px; }
+@media (min-width: 900px) { .op-adv { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(28px, 5vw, 72px); } }
+
+.op-faq { border-top: 1px solid var(--ink); max-width: 880px; }
+.op-faq-item { border-bottom: 1px solid var(--rule); }
+.op-faq-q { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 56px; padding-block: 10px; cursor: pointer; list-style: none; font: 600 20px/1.3 var(--display); }
+.op-faq-q::-webkit-details-marker { display: none; }
+.op-faq-mark { flex: none; width: 14px; height: 14px; background: linear-gradient(var(--wax), var(--wax)) center / 100% 2px no-repeat, linear-gradient(var(--wax), var(--wax)) center / 2px 100% no-repeat; }
+details[open] > .op-faq-q .op-faq-mark { background: linear-gradient(var(--wax), var(--wax)) center / 100% 2px no-repeat; }
+.op-faq-a { padding-bottom: 18px; }
+
+.op-close { display: grid; gap: 14px; justify-items: start; padding-bottom: clamp(64px, 9vw, 120px); }
+.op-close .op-wrap { display: grid; gap: 14px; justify-items: start; }

@@ -181,7 +181,8 @@ export default function RIndexPage() {
       <header className="rx-head">
         <Crumbs items={[{ label: t('nav-r-index', { defaultValue: 'The r-index' }) }]} />
         <p className="rx-kicker">{t('rx-kicker', { defaultValue: 'A measure, worked by hand' })}</p>
-        <h1 className="rx-h1">{t('rix-title', { defaultValue: 'The r-index' })}</h1>
+        <h1 className="rx-h1 settle-title">{t('rix-title', { defaultValue: 'The r-index' })}</h1>
+        <span className="folio-rule" aria-hidden="true" />
         <p className="rx-lede">
           {t('rix-lede', {
             defaultValue:
@@ -202,14 +203,19 @@ export default function RIndexPage() {
             <dd className="num">{n(below)}</dd>
           </div>
         </dl>
-        <figure className="rx-print">
-          <img src="/images/rmh-research/rindex-fern.webp" alt="" width={720} height={1013} decoding="async" fetchPriority="high" suppressHydrationWarning />
-          <figcaption>
-            {t('rx-print-cap', { defaultValue: 'Anna Atkins, hart’s-tongue fern, cyanotype, 1852 to 1854. Cleveland Museum of Art, CC0.' })}
+        <figure className="rx-print folio-print">
+          <span className="folio-mat">
+            <img src="/images/rmh-research/rindex-fern.webp" alt="" width={720} height={1013} decoding="async" fetchPriority="high" suppressHydrationWarning />
+          </span>
+          <figcaption className="folio-cap">
+            <b>{t('fig-no', { defaultValue: 'Fig. {{no}}', no: 'I' })}</b>
+            {t('rx-print-cap-v2', { defaultValue: 'Hart’s-tongue fern, a cyanotype of 1852 to 1854, printed here in ink and vellum.' })}
           </figcaption>
+          <p className="folio-src">{t('rx-print-src', { defaultValue: 'Anna Atkins · Cleveland Museum of Art, 1995.26 · CC0' })}</p>
         </figure>
       </header>
 
+      <div className="rx-band walnut">
       <div className="rx-body">
         <aside className="rx-stage" aria-label={t('rx-stage-label', { defaultValue: 'The figure for the step you are reading' })}>
           {stage === 'sieve' && sift ? (
@@ -268,6 +274,7 @@ export default function RIndexPage() {
           {cut ? <CutBeats ex={cut} /> : null}
           <Definition />
         </div>
+      </div>
       </div>
 
       <Archive />
