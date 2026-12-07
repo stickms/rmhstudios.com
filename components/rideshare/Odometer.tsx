@@ -2,7 +2,9 @@
  * An odometer: the amount as a row of wheels that turn to the digit when it changes (the driver cockpit's earnings).
  * The wheels are drawn for the eye and hidden from a screen reader, which is given the formatted amount once. The
  * wheel labels are the reader's own digits (`useLocaleFormat`), so a language with its own numerals turns its own.
- * Under reduced motion the wheels are set to the digit without turning.
+ * Only the digits sit in wheels; the currency sign and the separators stand between them unboxed, set tight (a
+ * `point` is a narrow column the width of a comma, a `sign` the width of its glyph). Under reduced motion the wheels are
+ * set to the digit without turning.
  */
 import { useEffect, useState } from 'react';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
@@ -39,7 +41,7 @@ export function Odometer({ cents, size = 'xl' }: { cents: number; size?: 'xl' | 
               </span>
             </span>
           ) : (
-            <span key={`s${fromEnd}`} className="dv-sep">
+            <span key={`s${fromEnd}`} className="dv-sep" data-kind={/^[\s,.\u066b\u066c\u00a0\u202f']$/.test(ch) ? 'point' : 'sign'}>
               {ch}
             </span>
           );

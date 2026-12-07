@@ -2,7 +2,7 @@
  * The Mews' front page: the wall of the coach-houses at night. The first screen is the wall itself: a sign-writer's
  * fascia board with the name painted on it, a gas lantern, and seven boarded doors in a row, each as wide as the body
  * stood behind it (true relative scale: the bicycle's door is a third of the helicopter's). The pointer is a second
- * lantern: the door it lights swings open on its body, drawn in its livery. One quiet action sits in the plinth.
+ * lantern: the door it lights swings open on a photograph of its body, toned to its livery. One quiet action sits in the plinth.
  *
  * Wide, with motion allowed, the wall is pinned and scroll walks it sideways (`useWall`). Narrower, or under reduced
  * motion, it is a strip you swipe or tab along, every door open and every body lit. Below the wall the rest of the
@@ -15,13 +15,24 @@ import { RIDE_REPORT_WINDOW_DAYS } from '@/lib/rideshare/report-window';
 import { formatMetres } from '@/lib/rmh-cars/specs';
 import { useWall } from './motion/useWall';
 import { CarsLink, Cta } from './shared';
-import { Coachwork, coachworkBox } from './Coachwork';
+import { coachworkBox } from './Coachwork';
 import { useModels } from './models';
 
 /** Metres of wall either side of a body: a door is as wide as the body (or its rotor) plus this. */
 const DOOR_MARGIN = 1.5;
 /** A door stands this many metres high, whatever stands behind it. */
 const DOOR_HEIGHT = 4;
+
+/** Pixel width of each `door-<slug>.webp` (all 486 high), so the picture reserves its box before it loads. */
+const DOOR_PLATE_PX: Record<string, [number]> = {
+  x: [821],
+  comfort: [875],
+  black: [918],
+  green: [836],
+  xl: [933],
+  bike: [462],
+  heli: [1113],
+};
 
 const STRAPS = ['18%', '50%', '82%'] as const;
 
@@ -90,8 +101,17 @@ export function HomePage() {
                   <CarsLink to={`/rmh-cars/models/${m.slug}`} className="mh-door-link">
                     <span className="mh-opening" aria-hidden="true">
                       <span className="mh-room">
-                        <Coachwork spec={m.body} livery={m.slug} className="mh-door-car" />
-                        <span className="mh-floor" />
+                        <img
+                          className="mh-door-plate"
+                          src={`/images/rmh-cars/door-${m.slug}.webp`}
+                          width={DOOR_PLATE_PX[m.slug]?.[0]}
+                          height={486}
+                          alt=""
+                          decoding="async"
+                          loading={i < 3 ? 'eager' : 'lazy'}
+                          // the site's media-reveal script stamps `data-loaded` on an <img> as it loads
+                          suppressHydrationWarning
+                        />
                       </span>
                       <Leaf side="a" number={i + 1} />
                       <Leaf side="b" />

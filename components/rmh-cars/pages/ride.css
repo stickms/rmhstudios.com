@@ -280,6 +280,14 @@
   border-block-start: 1px solid var(--pg-line);
 }
 
+.rmhc-root .rd-seg {
+  white-space: nowrap;
+}
+
+.rmhc-root .rd-seg-class::before {
+  content: '\00b7\00a0';
+}
+
 .rmhc-root .rd-fare-label {
   margin: 0;
   font-family: var(--rd-mono);
@@ -466,6 +474,7 @@
 
 .rmhc-root .rd-dot-from {
   border-radius: 50%;
+  corner-shape: round;
   background: var(--pg-ok);
 }
 
@@ -516,6 +525,7 @@
   inline-size: 18px;
   block-size: 18px;
   border-radius: 50%;
+  corner-shape: round;
   background: #7fe0a6;
   border: 4px solid #0f171e;
   box-shadow: 0 0 0 2px #7fe0a6;
@@ -533,6 +543,7 @@
   inline-size: 30px;
   block-size: 30px;
   border-radius: 50%;
+  corner-shape: round;
   color: #16212b;
   background: #ffffff;
   border: 3px solid #16212b;
@@ -637,10 +648,12 @@
     font-size: clamp(24px, 8vw, 38px);
   }
 
-  .rmhc-root .rd-request .rd-fare-label {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  /* The label's two parts stack, each whole: the class name always shows, and no dot is left dangling. */
+  .rmhc-root .rd-request .rd-seg-class {
+    display: block;
+  }
+  .rmhc-root .rd-request .rd-seg-class::before {
+    content: none;
   }
 }
 

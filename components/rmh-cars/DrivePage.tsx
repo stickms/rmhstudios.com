@@ -435,8 +435,10 @@ function DriverDashboard({
       <div className="dv-panel">
         <header className="dv-head">
           <p className="dv-eyebrow">
-            {driver.vehicleColor} {driver.vehicleMake} {driver.vehicleModel} · {driver.licensePlate} ·{' '}
-            {rideClassName(driver.vehicleClass)}
+            <span className="dv-seg">
+              {driver.vehicleColor} {driver.vehicleMake} {driver.vehicleModel} ·
+            </span>{' '}
+            <span className="dv-seg">{driver.licensePlate} ·</span> <span className="dv-seg">{rideClassName(driver.vehicleClass)}</span>
           </p>
           <h1 className="dv-title">{title}</h1>
         </header>

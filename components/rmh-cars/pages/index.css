@@ -198,23 +198,13 @@
   background:
     radial-gradient(ellipse 80% 70% at 50% 24%, #efe0b8 0%, #bfae85 52%, #7b6d55 100%);
 }
-.rmhc-root .mh-floor {
+.rmhc-root .mh-door-plate {
   position: absolute;
-  inset-inline: 0;
-  inset-block-end: 0;
-  block-size: calc(var(--k) * 0.55);
-  background:
-    repeating-linear-gradient(90deg, transparent 0 calc(var(--k) * 0.7 - 1px), rgb(0 0 0 / 0.35) calc(var(--k) * 0.7 - 1px) calc(var(--k) * 0.7)),
-    linear-gradient(180deg, #4a3d30, #2a2119);
-  border-block-start: 1px solid rgb(0 0 0 / 0.5);
-}
-.rmhc-root .mh-door-car {
-  position: absolute;
-  inset-inline-start: 50%;
-  inset-block-end: calc(var(--k) * 0.55 - var(--k) * 0.06);
-  transform: translateX(-50%);
-  --cw-m: var(--k);
-  max-inline-size: none;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  display: block;
 }
 .rmhc-root .mh-leaf {
   position: absolute;

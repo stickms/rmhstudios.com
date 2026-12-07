@@ -58,14 +58,18 @@ describe('home', () => {
     expect(html).toContain('href="/rmh-cars/ride"');
     expectNothingHidden(html);
   });
-  it('paints the name on a fascia and stands each body in its own door, at true relative scale', () => {
+  it('paints the name on a fascia and shows each body as a toned photograph in a door at true relative scale', () => {
     expect(html).toContain('mh-fascia-name');
-    const bodies = [...html.matchAll(/<svg[^>]*data-livery="(\w+)"[^>]*--cw-w:([\d.]+)/g)];
-    expect(bodies.map((m) => m[1])).toEqual([...MODEL_SLUGS]);
-    const w = Object.fromEntries(bodies.map((m) => [m[1], Number(m[2])]));
-    // the helicopter (with its rotor) is more than three times the bicycle; no two bodies are the same width
-    expect(w.heli! / w.bike!).toBeGreaterThan(3);
+    const doors = [...html.matchAll(/data-model="(\w+)" style="--dm:([\d.]+)/g)];
+    expect(doors.map((m) => m[1])).toEqual([...MODEL_SLUGS]);
+    const w = Object.fromEntries(doors.map((m) => [m[1], Number(m[2])]));
+    // the helicopter (with its rotor) is far wider than the bicycle; no two doors are the same width
+    expect(w.heli! / w.bike!).toBeGreaterThan(2);
     expect(new Set(Object.values(w)).size).toBe(MODEL_SLUGS.length);
+    // behind each door is a found photograph (WebP only), not a drawn body
+    const plates = [...html.matchAll(/<img[^>]*class="mh-door-plate"[^>]*src="([^"]+)"/g)].map((m) => m[1]);
+    expect(plates).toEqual(MODEL_SLUGS.map((slug) => `/images/rmh-cars/door-${slug}.webp`));
+    expect(html).not.toContain('data-livery');
     // each door carries its number and a pair of leaves; one primary action in the plinth
     expect(html.match(/mh-leaf mh-leaf-a/g)).toHaveLength(MODEL_SLUGS.length);
     expect(html.match(/class="mh-plinth"[\s\S]*?rmhc-cta/)).toBeTruthy();
@@ -224,6 +228,16 @@ describe('plurals and the cockpit', () => {
     expect(route('ride.tsx')).not.toContain('b612');
     expect(route('drive.tsx')).toContain('rmh-cars-drive.css');
     expect(route('drive.tsx')).toContain('b612-mono-latin-700');
+  });
+});
+
+describe('the drive odometer', () => {
+  it('boxes only digits: the currency sign and the point stand unboxed beside the wheels', async () => {
+    const { Odometer } = await import('@/components/rideshare/Odometer');
+    const html = renderToString(createElement(Odometer, { cents: 548140 }));
+    expect(html.match(/class="dv-wheel"/g)).toHaveLength(3);
+    expect(html).toMatch(/class="dv-sep" data-kind="sign">\$</);
+    expect(html).toMatch(/class="dv-sep" data-kind="point">\.</);
   });
 });
 

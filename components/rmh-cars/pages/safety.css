@@ -508,12 +508,17 @@
   display: block;
   --z: calc(var(--travel) - 2600px - 1600px * (var(--n) - 1));
   transform: translate3d(0, 0, var(--z));
-  opacity: clamp(0, calc(1 - (var(--s, 0) - var(--n)) * 3), calc(2.6 - (var(--n) - var(--s, 0)) * 1.6));
+  /* One sign at a time: this one leaves over a fifth of a stop, and the next fades in only after it has gone. */
+  opacity: clamp(0, min(calc(1 - (var(--s, 0) - var(--n)) * 5), calc((var(--s, 0) - var(--n) + 0.7) * 5)), 1);
   pointer-events: none;
   will-change: transform, opacity;
 }
 .rmhc-root .sf-scene[data-scene='on'] .sf-bay::after {
   display: none;
+}
+/* the first sign stands in the distance from the start of the approach */
+.rmhc-root .sf-scene[data-scene='on'] .sf-bay[data-stop='1'] {
+  opacity: clamp(0, calc(1 - (var(--s, 0) - 1) * 5), 1);
 }
 .rmhc-root .sf-scene[data-scene='on'][data-at='1'] .sf-bay[data-stop='1'],
 .rmhc-root .sf-scene[data-scene='on'][data-at='2'] .sf-bay[data-stop='2'],

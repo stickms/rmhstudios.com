@@ -439,7 +439,8 @@ export function RidePage() {
             <div className="rd-request">
               <div className="rd-fare-bar">
                 <p className="rd-fare-label">
-                  {t('estimated-fare', { defaultValue: 'Estimated fare' })} · {rideClassName(rideClass)}
+                  <span className="rd-seg">{t('estimated-fare', { defaultValue: 'Estimated fare' })}</span>{' '}
+                  <span className="rd-seg rd-seg-class">{rideClassName(rideClass)}</span>
                 </p>
                 <FareFigure cents={estimateCents} />
                 {estimateCents == null && (

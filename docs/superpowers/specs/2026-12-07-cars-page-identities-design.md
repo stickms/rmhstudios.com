@@ -571,3 +571,12 @@ References (SR1) and what was taken:
 ### 13.5 Class cards use found pictures (brief IMAGERY, owner 2026-12-07)
 
 The ride card row no longer draws the bodies. Each card shows the class's ancestor picture (the Met, Library of Congress and Commons items already recorded for the model pages), cropped to the vehicle and drawn in the app's two colours at build time (`scripts/gen-rmh-cars-ride-cards.mjs`, about 5-21 KB each, WebP, lazy). Rows in `public/images/rmh-cars/CREDITS.md`. The rideshare page's top-down cars remain a drawn plan of the rank, as program.md asks, because a plan is information.
+
+### 13.6 Chunk 4 fix pass (art director review of chunk 3)
+
+1. **Index doors show photographs, not drawn bodies.** The `Coachwork` elevation behind each door (the RMH-X read as a clip-art car) is replaced by a found photograph of the real kind of vehicle: a hansom with its horse (RMH-X), a brougham in a museum (Comfort), the White House landau (Black), a 1919 Detroit Electric (Green), a six-horse tally-ho coach (XL), a high-wheeler rider (Bike) and a Coast Guard S-62 (Heli), all Library of Congress "no known restrictions" items. Each is cropped to its door's aspect and run through a three-colour livery ramp, a top lamp-glow, a vignette and grain (`scripts/gen-rmh-cars-door-plates.mjs`, 48-94 KB each, WebP). Rows in `public/images/rmh-cars/CREDITS.md`. The leaves, lantern and lamp mask are unchanged. `Coachwork` itself stays: the rideshare rank still draws plans from it, because a plan is information.
+2. **Drive odometer**: only digits sit in wheels; the currency sign and the separators are unboxed, set tight (`data-kind` point or sign on `.dv-sep`). Formatting still comes from `useLocaleFormat()`.
+3. **Drive kicker** wraps per segment (`.dv-seg` is nowrap): vehicle, plate, class.
+4. **Safety**: one sign at a time. A sign leaves over a fifth of a stop and the next fades in only after it has gone (the first sign stands from the start).
+5. **Ride** (390): the fare label stacks "Estimated fare" over the class name; nothing truncates.
+6. **Bundle budget**: see `scripts/check-bundle-budget.ts` (OPT-01 note) for the measured delta.

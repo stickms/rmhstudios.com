@@ -482,7 +482,11 @@ const BUDGETS = {
   // stylesheet links (venture-fx and the academy's fx sheet) in the /rmh-research layout head. The effects are lazy page chunks.
   // Combined venture merge 2 (2026-12-07): entry raw 810,800 B = main's 792,700 + Adaptive Intelligence +14,100 + RMH Ladder
   // +3,000 + RMH Research effects +1,000; the Fashion and Rebar effects add no entry bytes (OPT-01, named in the PR body).
-  entryRaw: 810_800,
+  // RMH Cars chunks 1-4 (2026-12-07): entry RAISED 810,800 -> 813,400 B raw (OPT-01, named in the PR body). Measured on a full
+  // `pnpm build:frontend` of this branch: 812,608 B, 1,808 B over the line. The bytes are the five /rmh-cars route modules
+  // (head(), canonical, the per-page font and stylesheet links, preloads), which routeTree.gen.ts imports statically; every
+  // page body, the Cormorant/Barlow/B612 faces, three.js and the door photographs are lazy or static assets, not entry bytes.
+  entryRaw: 813_400,
   // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
   // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
   // states LIST (`state=CA,NY`, the owner's multi-state filter) and the by-day chart's category list (`daily=`), plus
@@ -551,7 +555,9 @@ const BUDGETS = {
   // RMH Research effects (2026-12-07): critical path RAISED 1,014,600 -> 1,015,600 B raw for the same links (OPT-01, named in the PR body).
   // Combined venture merge 2 (2026-12-07): critical path raw 1,032,800 B = main's 1,014,600 + 14,200 + 3,000 + 1,000, as the
   // entry line (OPT-01, named in the PR body).
-  criticalPathRaw: 1_032_800,
+  // RMH Cars chunks 1-4 (2026-12-07): critical path RAISED 1,032,800 -> 1,035,300 B raw, as the entry line; measured 1,034,509 B,
+  // 1,709 B over (OPT-01, named in the PR body).
+  criticalPathRaw: 1_035_300,
   // Inbox icon toolbars (2026-11-25): critical path brotli RAISED 247,500 -> 248,000 B (OPT-01, named in the PR body). The
   // raw lines were raised for the same bytes in the previous change (the inbox icon buttons and the ghost-button bleed
   // class) but this one was left, and the deploy build measured 241.7 KB against 241.7 KB (+0.0%), about 100 B over,

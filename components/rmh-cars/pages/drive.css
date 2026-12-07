@@ -91,6 +91,10 @@
   color: var(--pg-muted);
 }
 
+.rmhc-root .dv-seg {
+  white-space: nowrap;
+}
+
 .rmhc-root .dv-eyebrow {
   margin-block-end: 8px;
 }
@@ -131,10 +135,12 @@
 
 .rmhc-root .dv-lamp[data-shape='ring'] .dv-lamp-glyph {
   border-radius: 50%;
+  corner-shape: round;
 }
 
 .rmhc-root .dv-lamp[data-shape='disc'] .dv-lamp-glyph {
   border-radius: 50%;
+  corner-shape: round;
   background: var(--lamp);
   box-shadow: 0 0 10px var(--lamp);
 }
@@ -222,7 +228,7 @@
 .rmhc-root .dv-odo-row {
   display: inline-flex;
   align-items: stretch;
-  gap: 3px;
+  gap: 0;
 }
 
 .rmhc-root .dv-wheel {
@@ -233,6 +239,7 @@
   overflow: hidden;
   background: #101a15;
   border: 1px solid var(--pg-line);
+  margin-inline: 0.025em;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
@@ -252,8 +259,21 @@
 
 .rmhc-root .dv-sep {
   align-self: flex-end;
-  padding-inline: 1px;
+  padding: 0;
   color: var(--pg-muted);
+  line-height: var(--dv-sep-lh, 1.18);
+  text-align: center;
+}
+
+/* a comma or point: a narrow column, sitting on the wheels' baseline, nothing boxed around it */
+.rmhc-root .dv-sep[data-kind='point'] {
+  inline-size: 0.44em;
+}
+
+/* the currency sign: its own glyph's width, centred on the wheels, a hair clear of the first digit */
+.rmhc-root .dv-sep[data-kind='sign'] {
+  align-self: center;
+  margin-inline-end: 0.08em;
 }
 
 .rmhc-root .dv-odo-none {
@@ -361,6 +381,7 @@
 
 .rmhc-root .dv-dot-from {
   border-radius: 50%;
+  corner-shape: round;
   background: var(--pg-accent);
 }
 
