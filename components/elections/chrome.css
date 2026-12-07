@@ -1,0 +1,385 @@
+/* RMH Elections: the shared chrome. The count bar, the phone menu, the colophon footer and the party code.
+ * Everything else belongs to a page (components/elections/pages/<page>.css, bound by `data-page`).
+ * Bar and footer: ink #101418 with text #f1ede2 (15.8:1). Amber #ffb000 is the lamp and the current-page rule only.
+ * Logical properties throughout, so Arabic mirrors. Nothing here moves except a 160ms underline slide.
+ */
+.el-root {
+  --ck-ink: #101418;
+  --ck-text: #f1ede2;
+  --ck-muted: #aeb4b8; /* 8.6:1 on ink */
+  --ck-line: #3a4148;
+  --ck-amber: #ffb000;
+  /* The party code: a letter, a pattern and a hue, tuned per page ground (pages override --el-d / --el-r). */
+  --el-d: #1d4e9e;
+  --el-r: #a62a22;
+  --el-i: #5b5b3c;
+  --ck-h: 44px;
+  --el-bar-h: var(--ck-h);
+}
+.el-root :focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+/* ── count bar ─────────────────────────────────────────── */
+.el-cb {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  background: var(--ck-ink);
+  color: var(--ck-text);
+  border-block-end: 1px solid var(--ck-line);
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+}
+.el-cb a,
+.el-cb button,
+.el-cb select {
+  color: inherit;
+}
+.el-cb__in {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-block-size: var(--ck-h);
+  padding-inline: clamp(12px, 2vw, 24px);
+}
+.el-cb__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-block-size: var(--ck-h);
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.el-cb__brand[aria-current='page'] {
+  box-shadow: inset 0 -2px 0 var(--ck-amber);
+}
+.el-cb__nav {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+.el-cb__nav ol {
+  display: flex;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.el-cb__nav a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-block-size: var(--ck-h);
+  padding-inline: 9px;
+  font:
+    12px/1 'Space Mono',
+    ui-monospace,
+    monospace;
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+  white-space: nowrap;
+  color: var(--ck-muted);
+}
+.el-cb__nav a b {
+  font-weight: 400;
+  opacity: 0.7;
+}
+.el-cb__nav a::after {
+  content: '';
+  position: absolute;
+  inset-inline: 9px;
+  inset-block-end: 0;
+  block-size: 2px;
+  background: var(--ck-amber);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 160ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+[dir='rtl'] .el-cb__nav a::after {
+  transform-origin: right center;
+}
+.el-cb__nav a:hover,
+.el-cb__nav a[aria-current='page'] {
+  color: var(--ck-text);
+}
+.el-cb__nav a:hover::after,
+.el-cb__nav a[aria-current='page']::after {
+  transform: scaleX(1);
+}
+.el-cb__tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-inline-start: auto;
+}
+.el-cb__select {
+  block-size: 32px;
+  max-inline-size: 150px;
+  padding-inline: 8px;
+  border: 1px solid #8d969c; /* 5.9:1 against ink, the 3:1 control boundary */
+  border-radius: 0;
+  background: transparent;
+  font:
+    12px 'Space Mono',
+    ui-monospace,
+    monospace;
+}
+.el-cb__select option {
+  color: #101418;
+  background: #f1ede2;
+}
+.el-cb__room {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  block-size: 32px;
+  padding-inline: 10px;
+  border: 1px solid #8d969c;
+  background: transparent;
+  font:
+    600 12px 'Space Grotesk',
+    system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+.el-cb__room:hover {
+  background: #1c2227;
+}
+.el-lamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font:
+    12px/1 'Space Mono',
+    ui-monospace,
+    monospace;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.el-lamp i {
+  inline-size: 10px;
+  block-size: 10px;
+  border: 2px solid var(--ck-amber);
+  box-sizing: border-box;
+}
+.el-lamp[data-on] i {
+  background: var(--ck-amber);
+}
+.el-cb__menu {
+  display: none;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  margin-inline-end: -10px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* Tool widths: the briefing label gives way first, then the select, then the index loses its numbers. */
+@media (max-width: 1440px) {
+  .el-cb__nav a b {
+    display: none;
+  }
+  .el-cb__nav a {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 1360px) {
+  .el-cb__room span {
+    display: none;
+  }
+  .el-cb__room {
+    inline-size: 34px;
+    justify-content: center;
+    padding: 0;
+  }
+}
+@media (max-width: 1180px) {
+  .el-cb__nav a b {
+    display: none;
+  }
+  .el-cb__nav a {
+    padding-inline: 7px;
+  }
+}
+@media (max-width: 980px) {
+  .el-cb__nav,
+  .el-cb__select,
+  .el-cb__room {
+    display: none;
+  }
+  .el-cb__menu {
+    display: grid;
+  }
+  .el-cb__tools {
+    gap: 8px;
+  }
+}
+@media (max-width: 400px) {
+  .el-lamp {
+    font-size: 11px;
+  }
+  .el-cb__in {
+    gap: 8px;
+  }
+}
+
+/* ── phone menu: numbered list, one live line each ───────── */
+.el-menu {
+  position: fixed;
+  inset-inline: 0;
+  inset-block: var(--el-bar-h) 0;
+  z-index: 55;
+  overflow-y: auto;
+  padding: 16px clamp(12px, 4vw, 24px) 32px;
+  background: var(--ck-ink);
+  color: var(--ck-text);
+}
+.el-menu[hidden] {
+  display: none;
+}
+.el-menu__title {
+  margin: 0 0 8px;
+  font:
+    12px 'Space Mono',
+    ui-monospace,
+    monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ck-muted);
+}
+.el-menu__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block-start: 1px solid var(--ck-line);
+}
+.el-menu__list li {
+  border-block-end: 1px solid var(--ck-line);
+}
+.el-menu__list a {
+  display: grid;
+  grid-template-columns: 2.4ch 1fr;
+  grid-template-areas: 'n name' '. stat';
+  column-gap: 14px;
+  align-items: baseline;
+  min-block-size: 56px;
+  padding-block: 10px;
+  color: inherit;
+  text-decoration: none;
+}
+.el-menu__list b {
+  grid-area: n;
+  font:
+    400 13px 'Space Mono',
+    ui-monospace,
+    monospace;
+  color: var(--ck-muted);
+}
+.el-menu__name {
+  grid-area: name;
+  font:
+    700 24px/1.1 'Space Grotesk',
+    system-ui,
+    sans-serif;
+}
+.el-menu__stat {
+  grid-area: stat;
+  font:
+    12px 'Space Mono',
+    ui-monospace,
+    monospace;
+  font-variant-numeric: tabular-nums;
+  color: var(--ck-muted);
+}
+.el-menu__list a[aria-current='page'] .el-menu__name {
+  box-shadow: inset 0 -2px 0 var(--ck-amber);
+  justify-self: start;
+}
+
+/* ── colophon ───────────────────────────────────────────── */
+.el-foot {
+  background: var(--ck-ink);
+  color: var(--ck-text);
+  border-block-start: 1px solid var(--ck-line);
+  font:
+    14px/1.5 'Space Grotesk',
+    system-ui,
+    sans-serif;
+}
+.el-foot__in {
+  display: grid;
+  gap: 14px;
+  padding: 22px clamp(12px, 2vw, 24px) 28px;
+}
+.el-foot__data {
+  max-inline-size: 90ch;
+  margin: 0;
+  color: var(--ck-muted);
+  text-wrap: pretty;
+}
+.el-foot a {
+  color: var(--ck-text);
+  text-underline-offset: 3px;
+}
+.el-foot__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.el-foot__links a,
+.el-foot__links li {
+  min-block-size: 24px;
+}
+.el-foot__links--meta {
+  color: var(--ck-muted);
+}
+
+/* ── the party code ─────────────────────────────────────── */
+/* A letter, a pattern, a hue. D solid, R diagonal hatch, I dots, T cross-hatch. Never the hue alone. */
+.el-pc {
+  --pc: var(--el-d);
+  display: inline-grid;
+  place-items: center;
+  inline-size: 1.5em;
+  block-size: 1.5em;
+  border: 1.5px solid currentColor;
+  font:
+    700 0.72em/1 'Space Mono',
+    ui-monospace,
+    monospace;
+  color: var(--pc);
+  background: transparent;
+}
+.el-pc[data-p='D'] {
+  background: var(--pc);
+  color: var(--pg-bg, #fff);
+}
+.el-pc[data-p='R'] {
+  --pc: var(--el-r);
+  background: repeating-linear-gradient(135deg, var(--pc) 0 2px, transparent 2px 5px);
+  color: var(--pg-ink, #111);
+  border-color: var(--pc);
+}
+.el-pc[data-p='I'] {
+  --pc: var(--el-i);
+  background: radial-gradient(var(--pc) 1px, transparent 1.4px) 0 0 / 5px 5px;
+  color: var(--pg-ink, #111);
+  border-color: var(--pc);
+}
+.el-pc[data-p='T'] {
+  --pc: var(--pg-ink, #111);
+  background:
+    repeating-linear-gradient(45deg, var(--pc) 0 1px, transparent 1px 5px),
+    repeating-linear-gradient(135deg, var(--pc) 0 1px, transparent 1px 5px);
+  color: var(--pg-ink, #111);
+}

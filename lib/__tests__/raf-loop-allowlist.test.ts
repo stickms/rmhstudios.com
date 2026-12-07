@@ -109,13 +109,6 @@ import { join, posix } from 'node:path';
  *                                       loop. While it runs it writes only
  *                                       transform/opacity/custom properties and
  *                                       strokes one canvas, and reads no layout.
- *   - components/elections/GlobeCanvas.tsx — the election page's 3D lean globe (two liquids, a needle, rotatable).
- *                                       IDLE-AT-REST: the loop runs for ~7 s when the globe scrolls into view,
- *                                       when its lean changes, or when it is touched, and while a drag/flick/reset
- *                                       is moving, then ends once the spring and the view have settled (`frame()` does not reschedule), so a page at rest runs no
- *                                       loop. It also stops while off screen (IntersectionObserver) or the tab is
- *                                       hidden, draws one still frame under Globe motion `still`, and cancels its
- *                                       pending frame on unmount.
  *   - app/routes/_site/library/index.tsx — one-shot rAF that starts the
  *                                       scroll-settle glide after a category
  *                                       switch; cancelled in cleanup and on the
@@ -274,7 +267,6 @@ const ALLOW = new Set<string>([
   'components/library/EpubReader.tsx',
   'components/library/LibraryReveal.tsx',
   'components/library/UploadModal.tsx',
-  'components/elections/GlobeCanvas.tsx',
   'components/neon-driftway/NeonDriftwayGame.tsx',
   'features/nightrail/ui/NightrailGame.tsx',
   'components/rideshare/cars/LiquidCarStage.tsx',

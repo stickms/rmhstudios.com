@@ -165,6 +165,61 @@ export function buildStateViews(races: Race[], office: Office): Map<string, Stat
   return out;
 }
 
+/** The margin gauge inside a map tile: how far ahead, and how much of the vote is still out. */
+export interface TileGauge {
+  /** `lead` is one race's margin; `stack` is a House delegation's called seats. */
+  kind: 'lead' | 'stack';
+  /** Party code of the leader (`lead`): D, R, I, or T for none. */
+  party: 'D' | 'R' | 'I' | 'T';
+  /** Lead in points; the gauge clips at 20. */
+  pts: number;
+  /** House: called seats by party, and the seats in the state. */
+  d: number;
+  r: number;
+  o: number;
+  total: number;
+  /** Dots of vote still out, 0 to 5 (each is a fifth of the vote). */
+  pending: number;
+}
+
+const codeOf = (p: Party | null | undefined): TileGauge['party'] =>
+  p === 'DEM' ? 'D' : p === 'GOP' ? 'R' : p === 'OTH' ? 'I' : 'T';
+
+/** The gauge for a state's races in one office, or null when the state has none. */
+export function tileGauge(races: Race[], office: Office): TileGauge | null {
+  if (!races.length) return null;
+  if (office === 'house' && races.length > 1) {
+    const called = races.filter((r) => r.status === 'called');
+    const d = called.filter((r) => r.winnerParty === 'DEM').length;
+    const g = called.filter((r) => r.winnerParty === 'GOP').length;
+    const out = races.length - called.length;
+    return {
+      kind: 'stack',
+      party: 'T',
+      pts: 0,
+      d,
+      r: g,
+      o: called.length - d - g,
+      total: races.length,
+      pending: Math.min(5, Math.ceil((out / races.length) * 5)),
+    };
+  }
+  const race = races.find((r) => r.status === 'counting') ?? races.find((r) => r.status === 'called') ?? races[0];
+  const lead = leaderOf(race);
+  const known = race.status !== 'upcoming' && lead != null;
+  const reporting = race.status === 'called' ? 100 : (race.pctReporting ?? 0);
+  return {
+    kind: 'lead',
+    party: known ? codeOf(lead.party) : 'T',
+    pts: known ? Math.max(0, race.margin ?? 0) : 0,
+    d: 0,
+    r: 0,
+    o: 0,
+    total: 0,
+    pending: Math.max(0, Math.min(5, Math.ceil((100 - reporting) / 20))),
+  };
+}
+
 /** The view for a state with no race in this office (a grey tile). */
 export function emptyView(postal: string): StateView {
   return {
