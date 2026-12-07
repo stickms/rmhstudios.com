@@ -2,12 +2,15 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Office, Race } from '@/lib/elections/types';
 import { OFFICE_NAME } from '@/lib/elections/types';
-import { buildStateViews, emptyView, type StateView } from '@/lib/elections/map-model';
+import { buildStateViews, emptyView, tileGauge, type StateView } from '@/lib/elections/map-model';
 import { STATE_CODES, stateName } from '@/lib/elections/states';
 import { TileGrid, type TileCell } from './TileGrid';
 import { RaceCard } from './RaceCard';
 
-/** The map plus its state drawer. */
+/**
+ * The plate: the tile map (every tile carries a margin gauge) with the office tabs above it, and the folio beside it
+ * (the selected state's races, or the key to reading a tile).
+ */
 export function StateMap({
   races,
   offices,
@@ -37,6 +40,7 @@ export function StateMap({
         tone: v.tone,
         caption: v.caption,
         flipped: v.flipped,
+        gauge: tileGauge(v.races, office),
         label: v.races.length
           ? `${v.name}: ${OFFICE_NAME[office]}, ${v.caption || v.phase}`
           : `${v.name}: no ${OFFICE_NAME[office]} race`,
@@ -47,101 +51,50 @@ export function StateMap({
 
   const stateRaces = useMemo(() => (selected ? races.filter((r) => r.state === selected) : []), [races, selected]);
 
+  const key: { tone: string; label: string }[] = [
+    { tone: 'DEM', label: t('map.lDem', { defaultValue: 'Dem won' }) },
+    { tone: 'GOP', label: t('map.lGop', { defaultValue: 'GOP won' }) },
+    { tone: 'dem-lead', label: t('map.lLeadD', { defaultValue: 'Dem leads / leans' }) },
+    { tone: 'gop-lead', label: t('map.lLeadR', { defaultValue: 'GOP leads / leans' }) },
+    { tone: 'tossup', label: t('map.lToss', { defaultValue: 'Toss-up' }) },
+    { tone: 'none', label: t('map.lNone', { defaultValue: 'No race' }) },
+  ];
+
   return (
-    <div className="el-map">
-      <div>
+    <div className="mp">
+      <div className="mp__board">
         <div
-          className="el-tabs"
+          className="mp__tabs"
           role="group"
           aria-label={t('map.office', {
             defaultValue: 'Office',
           })}
         >
           {offices.map((o) => (
-            <button key={o} type="button" className="el-btn" aria-pressed={office === o} onClick={() => setOffice(o)}>
+            <button key={o} type="button" aria-pressed={office === o} onClick={() => setOffice(o)}>
               {OFFICE_NAME[o]}
             </button>
           ))}
         </div>
-        <TileGrid
-          cells={cells}
-          selected={selected}
-          onSelect={(p) => onSelect(selected === p ? null : p)}
-          ariaLabel={t('map.aria', {
-            defaultValue: 'Map of states. Select a state for its races.',
-          })}
-        />
-        <div className="el-legend" aria-hidden>
-          <span>
-            <i
-              style={{
-                background: 'var(--el-dem)',
-              }}
-            />
-            {t('map.lDem', {
-              defaultValue: 'Dem won',
+        <div className="mp__scroll" tabIndex={-1}>
+          <TileGrid
+            cells={cells}
+            selected={selected}
+            onSelect={(p) => onSelect(selected === p ? null : p)}
+            ariaLabel={t('map.aria', {
+              defaultValue: 'Map of states. Select a state for its races.',
             })}
-          </span>
-          <span>
-            <i
-              style={{
-                background: 'var(--el-gop)',
-              }}
-            />
-            {t('map.lGop', {
-              defaultValue: 'GOP won',
-            })}
-          </span>
-          <span>
-            <i
-              style={{
-                background: 'repeating-linear-gradient(135deg,var(--el-dem-soft) 0 4px,#fff 4px 8px)',
-              }}
-            />
-            {t('map.lLeadD', {
-              defaultValue: 'Dem leads / leans',
-            })}
-          </span>
-          <span>
-            <i
-              style={{
-                background: 'repeating-linear-gradient(135deg,var(--el-gop-soft) 0 4px,#fff 4px 8px)',
-              }}
-            />
-            {t('map.lLeadR', {
-              defaultValue: 'GOP leads / leans',
-            })}
-          </span>
-          <span>
-            <i
-              style={{
-                background: 'repeating-linear-gradient(45deg,#000 0 2px,#fff 2px 5px)',
-              }}
-            />
-            {t('map.lToss', {
-              defaultValue: 'Toss-up',
-            })}
-          </span>
-          <span>
-            <i
-              style={{
-                background: 'transparent',
-                borderStyle: 'dashed',
-              }}
-            />
-            {t('map.lNone', {
-              defaultValue: 'No race',
-            })}
-          </span>
+          />
         </div>
       </div>
 
-      <aside className="el-drawer el-box" aria-live="polite">
+      <aside className="mp__folio" aria-live="polite">
         {selected ? (
-          <div className="el-stack">
-            <h3 className="el-drawer__title">{stateName(selected)}</h3>
+          <div className="mp__races">
+            <p className="mp__folio-no">{t('map.folioSel', { defaultValue: 'Folio · open state' })}</p>
+            <h3 className="mp__state">{stateName(selected)}</h3>
             {stateRaces.length === 0 ? (
-              <p className="el-eyebrow">
+              <p className="mp__note">
                 {t('map.noRaces', {
                   defaultValue: 'No federal or governor races here this cycle.',
                 })}
@@ -153,7 +106,7 @@ export function StateMap({
                 .map((r) => <RaceCard key={r.id} race={r} />)
             )}
             {stateRaces.length > 12 ? (
-              <p className="el-eyebrow">
+              <p className="mp__note">
                 {t('map.more', {
                   defaultValue: '+{{n}} more — see Races below',
                   n: stateRaces.length - 12,
@@ -162,17 +115,48 @@ export function StateMap({
             ) : null}
           </div>
         ) : (
-          <div className="el-stack">
-            <h3 className="el-drawer__title">
+          <div className="mp__key">
+            <p className="mp__folio-no">{t('map.folioKey', { defaultValue: 'Folio · how to read a tile' })}</p>
+            <h3 className="mp__state">
               {t('map.pick', {
                 defaultValue: 'Pick a state',
               })}
             </h3>
-            <p className="el-eyebrow">
+            <p className="mp__note">
               {t('map.pickHint', {
                 defaultValue: 'Every tile is one state, same size — the way Senate and governor nights are won.',
               })}
             </p>
+            <ul className="mp__legend">
+              {key.map((k) => (
+                <li key={k.tone}>
+                  <i className={`el-tile--${k.tone}`} data-sw="" aria-hidden />
+                  {k.label}
+                </li>
+              ))}
+            </ul>
+            <dl className="mp__read">
+              <div>
+                <dt>
+                  <span className="mp__gsw" aria-hidden />
+                </dt>
+                <dd>
+                  {t('map.keyGauge', {
+                    defaultValue: 'Column: the lead, from 0 to 20 points, in the leader’s pattern.',
+                  })}
+                </dd>
+              </div>
+              <div>
+                <dt>
+                  <span className="mp__dsw" aria-hidden>
+                    <b />
+                    <b />
+                    <b />
+                  </span>
+                </dt>
+                <dd>{t('map.keyDots', { defaultValue: 'Dots: the vote still out, one dot for each fifth.' })}</dd>
+              </div>
+            </dl>
           </div>
         )}
       </aside>

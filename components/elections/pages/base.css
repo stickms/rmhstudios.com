@@ -1,0 +1,362 @@
+/* RMH Elections, redesigned pages: what they share, and nothing more.
+ * A page is `<div class="pg" data-page="…">` and reads only `--pg-*` (its palette group lives in its own stylesheet).
+ * This sheet also flattens the data components the pages reuse (race card, ballot measures, chips, buttons) so they
+ * read as rules and type, not as the older gilt boxes: every selector is scoped under `.pg`, which beats the older
+ * layers in elections.css by specificity, so those layers stay untouched for the pages not yet redesigned.
+ */
+.pg {
+  --el-d: var(--pg-d);
+  --el-r: var(--pg-r);
+  --pg-mono: 'Space Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --pg-body: 'Space Grotesk', system-ui, 'Helvetica Neue', Arial, sans-serif;
+  min-block-size: calc(100vh - var(--el-bar-h, 44px));
+  background: var(--pg-bg);
+  color: var(--pg-ink);
+  font: 16px/1.5 var(--pg-body);
+  font-synthesis-weight: none;
+}
+.pg__in {
+  max-inline-size: 1440px;
+  margin-inline: auto;
+  padding: 28px clamp(12px, 2vw, 28px) 72px;
+}
+.el-root .pg :focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.pg a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+.pg h1,
+.pg h2,
+.pg h3 {
+  margin: 0;
+  text-wrap: balance;
+}
+.pg p {
+  text-wrap: pretty;
+}
+.pg .el-sr {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.pg-num,
+.pg .ov-num {
+  font-family: var(--pg-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── the older primitives, flattened ────────────────────── */
+.el-root .pg .el-box,
+.el-root .pg .el-proj {
+  border: 0;
+  border-block-start: 1px solid var(--pg-rule);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 12px 0;
+  color: inherit;
+}
+.el-root .pg .el-eyebrow {
+  margin: 0;
+  font: 400 12px/1.4 var(--pg-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--pg-muted);
+}
+.el-root .pg .el-btn {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 32px;
+  padding: 4px 10px;
+  border: 1px solid var(--pg-line);
+  font: 600 13px/1.2 var(--pg-body);
+  color: var(--pg-ink);
+  cursor: pointer;
+}
+.el-root .pg .el-btn:hover:not(:disabled) {
+  border-color: var(--pg-ink);
+}
+.el-root .pg .el-btn[aria-pressed='true'] {
+  background: var(--pg-ink);
+  color: var(--pg-bg);
+  border-color: var(--pg-ink);
+}
+.el-root .pg .el-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.el-root .pg .el-btn:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.el-root .pg .el-btn--ghost {
+  border-color: transparent;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.el-root .pg .el-btn--sm {
+  min-block-size: 28px;
+  padding: 2px 8px;
+  font-size: 12px;
+}
+@media (pointer: coarse) {
+  .el-root .pg .el-btn,
+  .el-root .pg .el-linkbtn {
+    min-block-size: 44px;
+  }
+}
+.el-root .pg .el-linkbtn {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.el-root .pg .el-linkbtn:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.el-root .pg .el-chip {
+  display: inline-block;
+  padding: 0 6px;
+  border: 1px solid var(--pg-line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  font: 400 11px/1.6 var(--pg-mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--pg-ink);
+}
+.el-root .pg .el-chip--dem {
+  border-color: var(--pg-d);
+  color: var(--pg-d);
+}
+.el-root .pg .el-chip--gop {
+  border-color: var(--pg-r);
+  color: var(--pg-r);
+}
+.el-root .pg .el-chip--ink {
+  background: var(--pg-ink);
+  color: var(--pg-bg);
+  border-color: var(--pg-ink);
+}
+.el-root .pg .el-input {
+  box-sizing: border-box;
+  min-block-size: 32px;
+  padding: 2px 6px;
+  border: 0;
+  border-block-end: 1px solid var(--pg-ink);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  font: 15px var(--pg-body);
+}
+.el-root .pg .el-skel {
+  min-block-size: 160px;
+  border: 1px solid var(--pg-line);
+  background: repeating-linear-gradient(135deg, transparent 0 6px, var(--pg-rule) 6px 7px);
+  animation: none;
+}
+.el-root .pg .el-stack {
+  display: grid;
+  gap: 14px;
+}
+.el-root .pg .el-desk__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.el-root .pg .el-desk__list li {
+  padding-block: 6px;
+  border-block-end: 1px solid var(--pg-rule);
+}
+.el-root .pg .el-drawer__title,
+.el-root .pg .el-league__name {
+  margin: 0;
+  font: 700 22px/1.15 var(--pg-display, var(--pg-body));
+  letter-spacing: 0;
+  text-transform: none;
+}
+.el-root .pg .el-pick-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.el-root .pg .el-watch__grid,
+.el-root .pg .el-path__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 0 32px;
+}
+.el-root .pg .el-path__row {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  margin: 6px 0;
+  font-size: 15px;
+}
+.el-root .pg .el-path__grid .el-drawer__title {
+  font-size: 20px;
+}
+
+/* race card (the open entry on Races, the folio on Map) */
+.el-root .pg .el-race {
+  position: relative;
+  padding: 14px 0;
+}
+.el-root .pg .el-race__head,
+.el-root .pg .el-race__foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.el-root .pg .el-race__label {
+  margin: 0;
+  font: 600 17px/1.25 var(--pg-body);
+}
+.el-root .pg .el-race__cand {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 14px;
+  margin-block: 10px;
+}
+.el-root .pg .el-race__name {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.el-root .pg .el-race__pct {
+  font: 400 14px var(--pg-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.el-root .pg .el-bar2 {
+  grid-column: 1 / -1;
+  block-size: 6px;
+  margin-block-end: 6px;
+  background: var(--pg-rule);
+}
+.el-root .pg .el-bar2 i {
+  display: block;
+  block-size: 100%;
+  background: var(--pg-ink);
+}
+.el-root .pg .el-bar2--DEM i {
+  background: var(--pg-d);
+}
+.el-root .pg .el-bar2--GOP i {
+  background: repeating-linear-gradient(135deg, var(--pg-r) 0 2px, transparent 2px 4px);
+  box-shadow: inset 0 0 0 1px var(--pg-r);
+}
+.el-root .pg .el-bar2--OTH i {
+  background: radial-gradient(var(--pg-ink) 1px, transparent 1.4px) 0 0 / 4px 4px;
+}
+.el-root .pg .el-race__foot {
+  font: 400 12px/1.4 var(--pg-mono);
+  color: var(--pg-muted);
+}
+.el-root .pg .el-called {
+  position: absolute;
+  inset-block-start: 12px;
+  inset-inline-end: 0;
+  padding: 1px 8px;
+  border: 2px solid currentColor;
+  font: 700 12px/1.4 var(--pg-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transform: none !important;
+  opacity: 1 !important;
+  background: var(--pg-bg);
+}
+.el-root .pg .el-called--DEM {
+  color: var(--pg-d);
+}
+.el-root .pg .el-called--GOP {
+  color: var(--pg-r);
+}
+
+/* ballot measures and local races (the map's gazetteer) */
+.el-root .pg .el-measure {
+  padding: 12px 0;
+}
+.el-root .pg .el-measure__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.el-root .pg .el-measure__summary {
+  margin: 6px 0;
+  font-size: 15px;
+  max-inline-size: 66ch;
+}
+.el-root .pg .el-measure__bar {
+  position: relative;
+  display: flex;
+  block-size: 12px;
+  background: var(--pg-rule);
+}
+.el-root .pg .el-measure__yes {
+  display: block;
+  background: var(--pg-d);
+}
+.el-root .pg .el-measure__no {
+  display: block;
+  background: repeating-linear-gradient(135deg, var(--pg-r) 0 2px, transparent 2px 4px);
+  box-shadow: inset 0 0 0 1px var(--pg-r);
+}
+.el-root .pg .el-measure__mark {
+  position: absolute;
+  inset-block: -3px;
+  inline-size: 2px;
+  background: var(--pg-ink);
+}
+.el-root .pg .el-measure__nums {
+  display: flex;
+  justify-content: space-between;
+  margin-block-start: 4px;
+  font: 14px var(--pg-mono);
+}
+.el-root .pg .el-measure__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+}
+.el-root .pg .el-measure__grid {
+  display: grid;
+  gap: 12px;
+}
+.el-root .pg .el-stat__n {
+  font: 700 36px/1 var(--pg-mono);
+  font-variant-numeric: tabular-nums;
+}
+.el-root .pg .el-stat__l {
+  display: block;
+  font: 12px var(--pg-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--pg-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pg * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+html[data-jelly-motion='still'] .pg * {
+  animation: none !important;
+  transition: none !important;
+}

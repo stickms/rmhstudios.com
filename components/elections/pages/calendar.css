@@ -1,0 +1,347 @@
+/* /elections/calendar: the railway timetable of election night. White Swiss grid, signal-yellow bands behind every
+ * table heading, Overpass for the title and every time (tabular), one red train across the Marey chart.
+ * Contrast on #fdfdfb: ink 19.1, muted 8.3, red #c8102e 5.8; ink on yellow #ffd100 13.3.
+ */
+[data-page='calendar'] {
+  --pg-bg: #fdfdfb;
+  --pg-ink: #0d0d0d;
+  --pg-muted: #4d4d4d;
+  --pg-accent: #c8102e;
+  --pg-yellow: #ffd100;
+  --pg-d: #1d4e9e;
+  --pg-r: #c8102e;
+  --pg-rule: rgba(13, 13, 13, 0.2);
+  --pg-line: #6a6a6a;
+  --pg-display: 'Overpass', 'Helvetica Neue', Arial, sans-serif;
+  font-family: 'Overpass', 'Helvetica Neue', Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.cl-head {
+  display: grid;
+  gap: 8px;
+  margin-block-end: 26px;
+}
+.cl-run {
+  margin: 0;
+  font: 800 13px var(--pg-display);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--pg-accent);
+}
+[data-page='calendar'] h1 {
+  font: 800 clamp(44px, 6vw, 64px) / 0.95 var(--pg-display);
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+.cl-lede {
+  margin: 0;
+  max-inline-size: 62ch;
+  font-size: 17px;
+  color: var(--pg-muted);
+}
+.el-root [data-page='calendar'] .cl-band {
+  font-family: var(--pg-display);
+  display: block;
+  margin: 44px 0 16px;
+  padding: 6px 12px;
+  background: var(--pg-yellow);
+  color: var(--pg-ink);
+  font: 800 18px/1.2 var(--pg-display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+[data-page='calendar'] section:first-of-type .cl-band {
+  margin-block-start: 0;
+}
+
+/* the Marey chart */
+.cl-marey {
+  margin: 0 0 28px;
+}
+.cl-marey__scroll {
+  overflow-x: auto;
+  border-block: 1px solid var(--pg-ink);
+}
+.cl-marey svg {
+  display: block;
+  font-family: var(--pg-display);
+}
+.cl-tick line {
+  stroke: var(--pg-ink);
+  stroke-opacity: 0.22;
+}
+.cl-tick text {
+  fill: var(--pg-ink);
+  font: 700 11px var(--pg-display);
+  font-variant-numeric: tabular-nums;
+}
+.cl-hit {
+  fill: transparent;
+}
+.cl-rule {
+  stroke: var(--pg-ink);
+  stroke-opacity: 0.13;
+}
+.cl-code {
+  fill: var(--pg-ink);
+  font: 700 10.5px var(--pg-display);
+}
+.cl-dot {
+  fill: var(--pg-bg);
+  stroke: var(--pg-ink);
+  stroke-width: 1.5;
+}
+.cl-line[data-called] .cl-dot {
+  fill: var(--pg-ink);
+}
+.cl-letter {
+  font: 800 11px var(--pg-display);
+}
+.cl-letter[data-p='D'] {
+  fill: var(--pg-d);
+}
+.cl-letter[data-p='R'] {
+  fill: var(--pg-r);
+}
+.cl-letter[data-p='I'] {
+  fill: var(--pg-ink);
+}
+.cl-line {
+  cursor: pointer;
+  outline: none;
+}
+.cl-line[data-hot] .cl-rule,
+.cl-line:hover .cl-rule {
+  stroke-opacity: 0.7;
+}
+.cl-line[data-hot] .cl-code {
+  font-weight: 900;
+}
+.cl-line:focus-visible .cl-hit {
+  fill: var(--pg-yellow);
+  fill-opacity: 0.55;
+  stroke: var(--pg-ink);
+  stroke-width: 2;
+}
+.cl-train {
+  stroke: var(--pg-accent);
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  pointer-events: none;
+  animation: cl-draw 900ms cubic-bezier(0.3, 0.6, 0.2, 1) backwards;
+}
+@keyframes cl-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+.cl-now line {
+  stroke: var(--pg-accent);
+  stroke-width: 2;
+}
+.cl-now text {
+  fill: var(--pg-accent);
+  font: 800 11px var(--pg-display);
+}
+.cl-marey__cap {
+  min-block-size: 24px;
+  margin-block-start: 10px;
+  font-size: 15px;
+  color: var(--pg-ink);
+}
+
+/* hour-by-hour table (its text alternative) */
+.el-root [data-page='calendar'] .el-closings {
+  display: block;
+  margin: 0;
+  border-block-start: 1px solid var(--pg-ink);
+}
+.el-root [data-page='calendar'] .el-closing {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  gap: 8px 24px;
+  align-items: start;
+  padding-block: 10px;
+  border: 0;
+  border-block-end: 1px solid var(--pg-rule);
+  background: none;
+  box-shadow: none;
+}
+.el-root [data-page='calendar'] .el-closing[data-past='true'] {
+  color: var(--pg-muted);
+}
+.el-root [data-page='calendar'] .el-closing__t {
+  background: none;
+  color: inherit;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  text-align: start;
+  min-block-size: 0;
+  display: block;
+  font: 800 26px/1.05 var(--pg-display);
+  font-variant-numeric: tabular-nums;
+}
+.el-root [data-page='calendar'] .el-closing__t small.el-eyebrow,
+.el-root [data-page='calendar'] .el-closing__t small {
+  color: var(--pg-muted);
+  display: block;
+  font: 600 12px/1.4 var(--pg-display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--pg-muted);
+}
+.el-root [data-page='calendar'] .el-closing__states {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.el-root [data-page='calendar'] .el-closing__states .el-btn {
+  min-inline-size: 44px;
+  min-block-size: 32px;
+  justify-content: center;
+  border: 1px solid var(--pg-ink);
+  font: 700 13px var(--pg-display);
+  text-decoration: none;
+}
+.el-root [data-page='calendar'] .el-closing__states .el-btn:hover {
+  background: var(--pg-yellow);
+}
+.cl-watch {
+  margin-block-start: 28px;
+}
+.el-root [data-page='calendar'] .el-watch__grid {
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+}
+.el-root [data-page='calendar'] .el-watch .el-eyebrow {
+  margin-block-end: 8px;
+  font-family: var(--pg-display);
+  font-weight: 800;
+  color: var(--pg-ink);
+}
+.cl-back {
+  all: unset;
+  box-sizing: border-box;
+  min-block-size: 44px;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  font: 700 15px var(--pg-display);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.cl-back:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+/* the departures board: election days */
+.el-root [data-page='calendar'] .el-cards {
+  display: block;
+  border-block-start: 1px solid var(--pg-ink);
+}
+.el-root [data-page='calendar'] .el-cards .el-race {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1.1fr) minmax(0, 2fr) minmax(0, 1.2fr) auto;
+  gap: 8px 20px;
+  align-items: center;
+  padding: 10px 0;
+  border: 0;
+  border-block-end: 1px solid var(--pg-rule);
+  outline-offset: -2px;
+}
+.el-root [data-page='calendar'] .el-cards .el-race__head,
+.el-root [data-page='calendar'] .el-cards .el-race__foot {
+  display: contents;
+}
+.el-root [data-page='calendar'] .el-cards .el-race__label {
+  font: 800 18px var(--pg-display);
+  font-variant-numeric: tabular-nums;
+}
+.el-root [data-page='calendar'] .el-cards .el-pick-row {
+  margin: 0 !important;
+}
+.el-root [data-page='calendar'] .el-cards .el-chip {
+  border-color: var(--pg-ink);
+  font-family: var(--pg-display);
+  font-weight: 700;
+  background: var(--pg-yellow);
+  justify-self: start;
+}
+.el-root [data-page='calendar'] .el-cards .el-pick-row .el-chip {
+  background: none;
+  font-weight: 600;
+}
+.el-root [data-page='calendar'] .el-cards .el-race__foot > span:first-child {
+  font: 400 14px var(--pg-display);
+  color: var(--pg-muted);
+}
+.el-root [data-page='calendar'] .el-cards .el-btn--pink {
+  background: var(--pg-ink);
+  color: var(--pg-bg);
+  border-color: var(--pg-ink);
+}
+.el-root [data-page='calendar'] .el-cards .el-btn--pink:disabled {
+  background: none;
+  color: var(--pg-muted);
+  border-color: var(--pg-line);
+}
+
+/* the three acts: typeset numerals */
+.cl-acts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 32px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block-start: 1px solid var(--pg-ink);
+}
+.cl-acts li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas: 'n h' 'n p';
+  column-gap: 16px;
+  align-content: start;
+  padding-block: 16px;
+}
+.cl-acts b {
+  grid-area: n;
+  font: 800 96px/0.85 var(--pg-display);
+  color: var(--pg-ink);
+  background: linear-gradient(transparent 62%, var(--pg-yellow) 62%);
+}
+.cl-acts h3 {
+  grid-area: h;
+  font: 800 20px/1.1 var(--pg-display);
+  text-transform: uppercase;
+}
+.cl-acts p {
+  grid-area: p;
+  margin: 8px 0 0;
+  font-size: 16px;
+  color: var(--pg-muted);
+}
+
+@media (max-width: 1000px) {
+  .el-root [data-page='calendar'] .el-cards .el-race {
+    grid-template-columns: 110px minmax(0, 1fr);
+  }
+  .cl-acts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  .el-root [data-page='calendar'] .el-closing {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cl-acts b {
+    font-size: 72px;
+  }
+  .cl-band {
+    font-size: 16px;
+  }
+}

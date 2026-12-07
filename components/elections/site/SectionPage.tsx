@@ -8,30 +8,25 @@
  * explorer's pinned race (an id, or the short key prediction markets link),
  * `?p=` a painted map, `?league=` a league invite.
  */
-import { useMemo } from 'react';
-import { useNavigate, useSearch } from '@tanstack/react-router';
+import { useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { SITE_URL } from '@/lib/seo';
-import { raceKey } from '@/lib/elections/predict';
-import type { ElectionSection, ElectionsSearch } from '@/lib/elections/site';
+import type { ElectionSection } from '@/lib/elections/site';
 import { useArrival } from '@/components/ui/arrive';
 import { useElectionsLive } from './context';
 import { Host, PageHead, Panel, Skel } from './PageHead';
 import { ElLink } from './Layout';
 import { MethodologyPage } from './MethodologyPage';
+import { MapPage } from './MapPage';
+import { RacesPage } from './RacesPage';
+import { CalendarPage } from './CalendarPage';
 import { useStage } from '../motion/useStage';
-import { StateMap } from '../StateMap';
-import { StateBallot } from '../StateBallot';
-import { RaceExplorer } from '../RaceExplorer';
 import { BallotMeasures } from '../BallotMeasures';
 import { OtherOffices } from '../OtherOffices';
 import { PredictionPainter } from '../PredictionPainter';
 import { MarketsPanel } from '../MarketsPanel';
 import { ShareBar } from '../ShareBar';
 import { LeaguePanel } from '../LeaguePanel';
-import { WatchList } from '../WatchList';
-import { PollClosings } from '../PollClosings';
-import { CalendarPanel } from '../CalendarPanel';
 import { AiDesk } from '../AiDesk';
 import { NewsWire } from '../NewsWire';
 import { AlertsPanel } from '../AlertsPanel';
@@ -39,23 +34,10 @@ import { NightTimeline } from '../NightTimeline';
 import { WatchParty } from '../WatchParty';
 import { ElectionChat } from '../ElectionChat';
 import { RoomLobby } from '../room/RoomLobby';
-import { AgenticBuild, ClipReveal, Disintegrate, Flip3D, MomentumField } from '@/components/venture-fx';
+import { AgenticBuild, Flip3D, MomentumField } from '@/components/venture-fx';
 
 function useSectionSearch() {
   return useSearch({ from: '/elections' });
-}
-
-/** Patch the current page's query string in place (no history entry). */
-function useSetSearch(section: ElectionSection) {
-  const navigate = useNavigate();
-  return (patch: Record<string, string | undefined>) =>
-    void navigate({
-      to: '/elections/$section',
-      params: { section },
-      search: (s: ElectionsSearch) => ({ ...s, ...patch }),
-      replace: true,
-      resetScroll: false,
-    });
 }
 
 function GeneralOnly({ children }: { children: React.ReactNode }) {
@@ -73,119 +55,6 @@ function GeneralOnly({ children }: { children: React.ReactNode }) {
       <button type="button" className="el-btn" onClick={() => setCycle(String(cycle.year - (cycle.year % 2)))}>
         {t('days.back', { defaultValue: '← Back to the general election' })}
       </button>
-    </div>
-  );
-}
-
-function MapPage() {
-  const { t } = useTranslation('c-elections');
-  const { snapshot, offices, live, param, setWireState } = useElectionsLive();
-  const search = useSectionSearch();
-  const setSearch = useSetSearch('map');
-  const arrival = useArrival(!!snapshot);
-  const selected = search.state?.toUpperCase() ?? null;
-  const ref = useStage<HTMLDivElement>([!!snapshot]);
-  return (
-    <div ref={ref} className="el-page">
-      <PageHead
-        eyebrow={t('map.eyebrow', { defaultValue: 'State by state' })}
-        title={
-          <>
-            {t('map.title1', { defaultValue: 'The' })} <em>{t('map.title2', { defaultValue: 'map' })}</em>
-          </>
-        }
-        lede={t('map.lede', { defaultValue: 'Equal tiles, equal weight. Tap a state for every race on its ballot.' })}
-      />
-      <Panel id="map" title={t('site.map.tiles', { defaultValue: 'Fifty tiles and the District' })} frame>
-        {snapshot ? (
-          <div className={arrival}>
-            {/* Clip-path reveal: the board opens once, like a curtain drawn back, then stays out of the way. */}
-            <ClipReveal shape="inset" zoom={1} duration={1.1}>
-              <StateMap
-                races={snapshot.races}
-                offices={offices}
-                selected={selected}
-                onSelect={(postal) => {
-                  if (postal) setWireState(postal);
-                  setSearch({ state: postal ?? undefined });
-                }}
-              />
-            </ClipReveal>
-          </div>
-        ) : (
-          <Skel />
-        )}
-      </Panel>
-      <Panel
-        id="measures"
-        eyebrow={t('measures.eyebrow', { defaultValue: 'On your ballot' })}
-        title={t('site.map.ballot', { defaultValue: 'Down the ballot, state by state' })}
-        lede={t('measures.ledeMap', {
-          defaultValue:
-            'Pick a state to see its statewide measures, local city and county questions and local races — live yes and no counts and what each needs to pass.',
-        })}
-      >
-        <StateBallot
-          cycle={param}
-          live={live}
-          selected={selected}
-          onSelect={(postal) => setSearch({ state: postal ?? undefined })}
-        />
-      </Panel>
-    </div>
-  );
-}
-
-function RacesPage() {
-  const { t } = useTranslation('c-elections');
-  const { snapshot, hasData, offices, facts } = useElectionsLive();
-  const search = useSectionSearch();
-  const arrival = useArrival(!!snapshot);
-  const ref = useStage<HTMLDivElement>([!!snapshot]);
-  // A race id, or the short key (`PA-G-S`) that prediction markets link to.
-  const focusId = useMemo(() => {
-    if (!search.race || !snapshot) return search.race;
-    return (snapshot.races.find((r) => r.id === search.race) ?? snapshot.races.find((r) => raceKey(r) === search.race))
-      ?.id;
-  }, [search.race, snapshot]);
-  return (
-    <div ref={ref} className="el-page">
-      <PageHead
-        eyebrow={t('races.eyebrow', { defaultValue: 'Every contest' })}
-        title={
-          <>
-            {t('races.title1', { defaultValue: 'All the' })} <em>{t('races.title2', { defaultValue: 'races' })}</em>
-          </>
-        }
-        lede={t('races.lede', { defaultValue: 'Filter, search, sort by closest. Calls land as they happen.' })}
-      >
-        {facts ? (
-          <p className="el-phead__stats">
-            <span>
-              <b>{facts.racesTotal}</b> {t('site.races.total', { defaultValue: 'on the ballot' })}
-            </span>
-            <span>
-              <b>{facts.racesCalled}</b> {t('site.races.called', { defaultValue: 'called' })}
-            </span>
-            <span>
-              <b>{facts.flips.length}</b> {t('site.races.flips', { defaultValue: 'flipped' })}
-            </span>
-          </p>
-        ) : null}
-      </PageHead>
-      <Panel id="races" title={t('site.races.explorer', { defaultValue: 'The explorer' })}>
-        {snapshot && hasData ? (
-          <Host variant={3} className={arrival}>
-            <RaceExplorer races={snapshot.races} offices={offices} focusRaceId={focusId} />
-          </Host>
-        ) : snapshot ? (
-          <p className="el-h2">
-            {t('races.notYet', { defaultValue: 'Ballots for this election aren’t published yet.' })}
-          </p>
-        ) : (
-          <Skel />
-        )}
-      </Panel>
     </div>
   );
 }
@@ -440,120 +309,6 @@ function LeaguesPage() {
           </p>
         </Panel>
       </GeneralOnly>
-    </div>
-  );
-}
-
-function CalendarPage() {
-  const { t } = useTranslation('c-elections');
-  const { snapshot, hasData, now, openState, cycle, param, isGeneral, setCycle } = useElectionsLive();
-  const arrival = useArrival(!!snapshot);
-  const ref = useStage<HTMLDivElement>([!!snapshot]);
-  return (
-    <div ref={ref} className="el-page">
-      <PageHead
-        eyebrow={t('polls.eyebrow', { defaultValue: 'Election night' })}
-        title={
-          <>
-            {t('polls.title1', { defaultValue: 'When polls' })} <em>{t('polls.title2', { defaultValue: 'close' })}</em>
-          </>
-        }
-        lede={t('polls.lede', {
-          defaultValue: 'Last polls in each state, Eastern time. Results follow within minutes.',
-        })}
-      />
-      <Panel id="polls" title={t('site.calendar.closings', { defaultValue: 'The closing bell, state by state' })} frame>
-        {snapshot && hasData ? (
-          <div className={arrival} style={{ marginBottom: 28 }}>
-            <WatchList snapshot={snapshot} now={now} onSelectState={openState} />
-          </div>
-        ) : null}
-        <Host variant={2}>
-          <PollClosings closings={snapshot?.pollClosings ?? {}} now={now} onSelectState={openState} />
-        </Host>
-      </Panel>
-      <Panel
-        id="days"
-        tone="salon"
-        eyebrow={t('days.eyebrow', { defaultValue: 'Primaries & specials' })}
-        title={
-          <>
-            {t('days.title1', { defaultValue: 'Every' })} <em>{t('days.title2', { defaultValue: 'election day' })}</em>
-          </>
-        }
-        lede={t('days.lede', {
-          defaultValue:
-            'Pick a primary, runoff or special election to see its results where a government feed covers it.',
-        })}
-      >
-        {!isGeneral ? (
-          <p style={{ marginBottom: 20 }}>
-            <button type="button" className="el-btn" onClick={() => setCycle(String(cycle.year - (cycle.year % 2)))}>
-              {t('days.back', { defaultValue: '← Back to the general election' })}
-            </button>
-          </p>
-        ) : null}
-        <CalendarPanel year={cycle.year} current={param} onOpen={(d) => setCycle(d)} />
-      </Panel>
-      {/* Particle disintegration: election night in three acts, each picture breaking into the next. */}
-      <Disintegrate
-        background="#1d1a33"
-        className="el-fx-acts"
-        copyClassName="el-fx-acts__copy"
-        chapters={[
-          {
-            id: 'open',
-            image: '/elections/fx/act-open.svg',
-            alt: t('site.fx.acts.open.alt', { defaultValue: 'A columned civic hall at dawn' }),
-            content: (
-              <>
-                <p className="el-eyebrow">{t('site.fx.acts.eyebrow1', { defaultValue: 'Act one' })}</p>
-                <h2 className="el-h2">{t('site.fx.acts.open.title', { defaultValue: 'The polls open' })}</h2>
-                <p>
-                  {t('site.fx.acts.open.body', {
-                    defaultValue:
-                      'Doors open at dawn in the east. The last polls, in Alaska and Hawaii, close more than seventeen hours later.',
-                  })}
-                </p>
-              </>
-            ),
-          },
-          {
-            id: 'count',
-            image: '/elections/fx/act-count.svg',
-            alt: t('site.fx.acts.count.alt', { defaultValue: 'A tally board with columns of votes' }),
-            content: (
-              <>
-                <p className="el-eyebrow">{t('site.fx.acts.eyebrow2', { defaultValue: 'Act two' })}</p>
-                <h2 className="el-h2">{t('site.fx.acts.count.title', { defaultValue: 'The count' })}</h2>
-                <p>
-                  {t('site.fx.acts.count.body', {
-                    defaultValue:
-                      'Early returns come from the smallest counties, mail ballots come later. Expected vote in tells you how much is left.',
-                  })}
-                </p>
-              </>
-            ),
-          },
-          {
-            id: 'called',
-            image: '/elections/fx/act-called.svg',
-            alt: t('site.fx.acts.called.alt', { defaultValue: 'A gilt seal in rays of light' }),
-            content: (
-              <>
-                <p className="el-eyebrow">{t('site.fx.acts.eyebrow3', { defaultValue: 'Act three' })}</p>
-                <h2 className="el-h2">{t('site.fx.acts.called.title', { defaultValue: 'The call' })}</h2>
-                <p>
-                  {t('site.fx.acts.called.body', {
-                    defaultValue:
-                      'A race is called when the trailing candidate cannot catch up. Calls are projections; the state certifies the result.',
-                  })}
-                </p>
-              </>
-            ),
-          },
-        ]}
-      />
     </div>
   );
 }

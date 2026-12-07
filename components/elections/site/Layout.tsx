@@ -1,25 +1,27 @@
 /**
- * RMH Elections layout: the microsite's own furniture under `.el-root` (light
- * only, ignores the site's Day/Night editions), outside the site shell.
+ * RMH Elections layout: the microsite's own furniture under `.el-root`, outside
+ * the site shell (it ignores the site's Day/Night editions).
  *
- * Renders the shared gilt defs, the masthead (escutcheon, live seal, Briefing
- * Room, election switcher), the section nav, the headline ticker, the page, the
- * colophon footer, the mobile menu, the route-change curtain and the Briefing
- * Room overlay. It mounts the ONE live store (`ElectionsLiveProvider`) so every
- * sub-page shares a single poll and event stream.
+ * Renders the count bar (wordmark with the gate tally mark, the nine pages as a
+ * numbered index, the election switcher, the Briefing Room button and the count
+ * lamp), the page, the colophon footer, the phone menu and the Briefing Room
+ * overlay. Every page below sets its own ground and type (`data-page`); only the
+ * bar, the footer and the party code are shared.
+ *
+ * It mounts the ONE live store (`ElectionsLiveProvider`) so every sub-page
+ * shares a single poll and event stream.
  *
  * `bare` (error and not-found pages) renders the same chrome with no data.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode, RefObject } from 'react';
 import { Link, Outlet, useLoaderData, useRouterState, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { Menu, MonitorPlay, X } from 'lucide-react';
-import type { Cycle } from '@/lib/elections/calendar';
+import { countdownTo, type Cycle } from '@/lib/elections/calendar';
 import { ELECTION_SECTIONS, type ElectionSection } from '@/lib/elections/site';
 import { ElectionsLiveProvider, useElectionsLiveMaybe } from './context';
-import { Escutcheon, Filigree, GiltDefs, Rosette } from './ornament';
-import { Ticker } from '../Ticker';
+import { GiltDefs } from './ornament';
 import { RoomOverlay } from '../room/RoomOverlay';
 
 /** The nav's label for each page, in nav order; `null` is the overview. */
@@ -64,7 +66,15 @@ export function ElLink({
 }) {
   const search = (s: Record<string, unknown>) => ({ ...carry(s), ...extra });
   return section ? (
-    <Link to="/elections/$section" params={{ section }} search={search as never} hash={hash} className={className} onClick={onClick} {...rest}>
+    <Link
+      to="/elections/$section"
+      params={{ section }}
+      search={search as never}
+      hash={hash}
+      className={className}
+      onClick={onClick}
+      {...rest}
+    >
       {children}
     </Link>
   ) : (
@@ -82,72 +92,118 @@ function useCurrentSection(): ElectionSection | 'overview' | null {
   return (ELECTION_SECTIONS as readonly string[]).includes(m[1]) ? (m[1] as ElectionSection) : null;
 }
 
-function NavLinks({ onNavigate, className }: { onNavigate?: () => void; className?: string }) {
-  const labels = useSectionLabels();
-  const current = useCurrentSection();
+/** Four strokes and a diagonal: the tally mark for a gate of five, in the text colour. */
+export function TallyMark({ size = 20 }: { size?: number }) {
   return (
-    <ul className={className}>
-      <li>
-        <ElLink section={null} onClick={onNavigate} aria-current={current === 'overview' ? 'page' : undefined}>
-          {labels.overview}
-        </ElLink>
-      </li>
-      {ELECTION_SECTIONS.map((s) => (
-        <li key={s}>
-          <ElLink section={s} onClick={onNavigate} aria-current={current === s ? 'page' : undefined}>
-            {labels[s]}
-          </ElLink>
-        </li>
-      ))}
-    </ul>
+    <svg width={size} height={size} viewBox="0 0 20 20" aria-hidden focusable="false" className="el-tally-mark">
+      <path
+        d="M3 3v14M7 3v14M11 3v14M15 3v14M1.5 14l17-8"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="square"
+      />
+    </svg>
   );
 }
 
-function Masthead({ menuOpen, onMenu, toggleRef }: { menuOpen: boolean; onMenu: () => void; toggleRef: RefObject<HTMLButtonElement | null> }) {
+/** The count lamp: a square and a sentence, so the state is never the colour alone. */
+function CountLamp() {
   const { t } = useTranslation('c-elections');
   const live = useElectionsLiveMaybe();
+  if (!live) return null;
+  const { facts, hasData, phase, cycle, now } = live;
+  const open = phase === 'election-day' || phase === 'counting';
+  let text: string;
+  let on = false;
+  if (hasData && facts && open) {
+    on = true;
+    text = t('bar.lamp.live', {
+      defaultValue: 'LIVE {{called}}/{{total}} called',
+      called: facts.racesCalled,
+      total: facts.racesTotal,
+    });
+  } else if (hasData && facts) {
+    text = t('bar.lamp.final', {
+      defaultValue: 'FINAL {{called}}/{{total}} called',
+      called: facts.racesCalled,
+      total: facts.racesTotal,
+    });
+  } else if (phase === 'upcoming') {
+    const days = now ? Math.max(0, countdownTo(cycle.date, now).days) : null;
+    text = t('bar.lamp.open', { defaultValue: 'OPEN IN {{days}}d', days: days ?? '--' });
+  } else {
+    text = t('bar.lamp.none', { defaultValue: 'NO COUNT YET' });
+  }
+  return (
+    <p className="el-lamp" data-on={on ? '' : undefined}>
+      <i aria-hidden />
+      <span suppressHydrationWarning>{text}</span>
+    </p>
+  );
+}
+
+function CountBar({
+  menuOpen,
+  onMenu,
+  toggleRef,
+}: {
+  menuOpen: boolean;
+  onMenu: () => void;
+  toggleRef: RefObject<HTMLButtonElement | null>;
+}) {
+  const { t } = useTranslation('c-elections');
+  const live = useElectionsLiveMaybe();
+  const labels = useSectionLabels();
+  const current = useCurrentSection();
   const selectOptions: Cycle[] = live ? (live.isGeneral ? live.options : [live.cycle, ...live.options]) : [];
   return (
-    <header className="el-bar">
-      <div className="el-wrap el-bar__in">
-        <ElLink section={null} className="el-brand">
-          <Escutcheon size={34} />
-          <span className="el-brand__words">
-            <span className="el-brand__rmh">RMH</span>
-            <span className="el-brand__name">{t('site.brand', { defaultValue: 'Elections' })}</span>
-          </span>
+    <header className="el-cb">
+      <div className="el-cb__in">
+        <ElLink section={null} className="el-cb__brand" aria-current={current === 'overview' ? 'page' : undefined}>
+          <TallyMark />
+          <span>{t('site.brandFull', { defaultValue: 'RMH Elections' })}</span>
         </ElLink>
-        <div className="el-bar__tools">
-          {live?.live ? (
-            <span className="el-live">
-              <Rosette size={18} />
-              {t('hero.live', { defaultValue: 'LIVE' })}
-            </span>
-          ) : null}
-          {live ? (
-            <button type="button" className="el-btn el-btn--sm el-btn--pink" onClick={() => live.openRoom({ kind: 'solo' })}>
-              <MonitorPlay size={14} aria-hidden />{' '}
-              <span className="el-room__lbl">{t('bar.briefing', { defaultValue: 'Briefing Room' })}</span>
-            </button>
-          ) : null}
+        <nav className="el-cb__nav" aria-label={t('bar.nav', { defaultValue: 'Sections' })}>
+          <ol>
+            {ELECTION_SECTIONS.map((s, i) => (
+              <li key={s}>
+                <ElLink section={s} aria-current={current === s ? 'page' : undefined}>
+                  <b aria-hidden>{String(i + 1).padStart(2, '0')}</b> {labels[s]}
+                </ElLink>
+              </li>
+            ))}
+          </ol>
+        </nav>
+        <div className="el-cb__tools">
           {live ? (
             <>
               <label className="el-sr" htmlFor="el-cycle">
                 {t('bar.cycle', { defaultValue: 'Election' })}
               </label>
-              <select id="el-cycle" className="el-input el-cycle" value={live.param} onChange={(e) => live.setCycle(e.target.value)}>
+              <select
+                id="el-cycle"
+                className="el-cb__select"
+                value={live.param}
+                onChange={(e) => live.setCycle(e.target.value)}
+              >
                 {selectOptions.map((c) => (
                   <option key={c.date} value={c.kind === 'other' ? c.date : String(c.year)}>
                     {c.shortTitle}
                   </option>
                 ))}
               </select>
+              <button type="button" className="el-cb__room" onClick={() => live.openRoom({ kind: 'solo' })}>
+                <MonitorPlay size={14} aria-hidden />
+                <span>{t('bar.briefing', { defaultValue: 'Briefing Room' })}</span>
+              </button>
             </>
           ) : null}
+          <CountLamp />
           <button
             ref={toggleRef}
             type="button"
-            className="el-menu-btn"
+            className="el-cb__menu"
             aria-expanded={menuOpen}
             aria-controls="el-menu"
             onClick={onMenu}
@@ -157,17 +213,65 @@ function Masthead({ menuOpen, onMenu, toggleRef }: { menuOpen: boolean; onMenu: 
           </button>
         </div>
       </div>
-      <nav className="el-nav" aria-label={t('bar.nav', { defaultValue: 'Sections' })}>
-        <div className="el-wrap">
-          <NavLinks className="el-nav__list" />
-        </div>
-      </nav>
     </header>
   );
 }
 
-function MenuOverlay({ open, onClose, toggleRef }: { open: boolean; onClose: () => void; toggleRef: RefObject<HTMLButtonElement | null> }) {
+/** One live line per page for the phone menu: what is happening there right now. */
+export function useMenuStatus(): Record<ElectionSection | 'overview', string> {
   const { t } = useTranslation('c-elections');
+  const live = useElectionsLiveMaybe();
+  const facts = live?.facts;
+  const closings = live?.snapshot?.pollClosings;
+  const next = (() => {
+    if (!closings || !live?.now) return null;
+    const t0 = live.now.getTime();
+    return Object.values(closings)
+      .filter((c) => new Date(c.iso).getTime() > t0)
+      .sort((a, b) => a.iso.localeCompare(b.iso))[0];
+  })();
+  const called = facts
+    ? t('menu.called', {
+        defaultValue: '{{called}}/{{total}} called',
+        called: facts.racesCalled,
+        total: facts.racesTotal,
+      })
+    : t('menu.noCount', { defaultValue: 'No count yet' });
+  return {
+    overview: called,
+    map: called,
+    races: facts
+      ? t('menu.counting', {
+          defaultValue: '{{n}} counting, {{f}} flipped',
+          n: facts.racesCounting,
+          f: facts.flips.length,
+        })
+      : t('menu.races', { defaultValue: 'Every contest, closest first' }),
+    ballot: t('menu.ballot', { defaultValue: 'Measures and down-ballot seats' }),
+    forecast: t('menu.forecast', { defaultValue: 'Paint your map, get graded' }),
+    leagues: t('menu.leagues', { defaultValue: 'A code, your friends, one table' }),
+    calendar: next
+      ? t('menu.nextClose', { defaultValue: 'next close {{time}} ET', time: next.displayET })
+      : t('menu.calendar', { defaultValue: 'Poll closings and election days' }),
+    newswire: t('menu.newswire', { defaultValue: 'Calls, flips and the wires' }),
+    watch: t('menu.watch', { defaultValue: 'Streams and the Briefing Room' }),
+    methodology: t('menu.method', { defaultValue: 'Where every number comes from' }),
+  };
+}
+
+function MenuOverlay({
+  open,
+  onClose,
+  toggleRef,
+}: {
+  open: boolean;
+  onClose: () => void;
+  toggleRef: RefObject<HTMLButtonElement | null>;
+}) {
+  const { t } = useTranslation('c-elections');
+  const labels = useSectionLabels();
+  const status = useMenuStatus();
+  const current = useCurrentSection();
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -185,31 +289,27 @@ function MenuOverlay({ open, onClose, toggleRef }: { open: boolean; onClose: () 
       toggle?.focus();
     };
   }, [open, onClose, toggleRef]);
+  const rows: (ElectionSection | 'overview')[] = ['overview', ...ELECTION_SECTIONS];
   return (
     <div id="el-menu" ref={ref} className="el-menu" data-open={open ? '' : undefined} hidden={!open}>
-      <p className="el-menu__title">{t('site.menuTitle', { defaultValue: 'The rooms of the republic' })}</p>
-      <NavLinks className="el-menu__list" onNavigate={onClose} />
-      <Filigree className="el-menu__rule" />
+      <p className="el-menu__title">{t('site.menuTitle2', { defaultValue: 'Nine pages, one count' })}</p>
+      <ol className="el-menu__list">
+        {rows.map((s, i) => (
+          <li key={s}>
+            <ElLink
+              section={s === 'overview' ? null : s}
+              onClick={onClose}
+              aria-current={current === s ? 'page' : undefined}
+            >
+              <b aria-hidden>{String(i).padStart(2, '0')}</b>
+              <span className="el-menu__name">{labels[s]}</span>
+              <span className="el-menu__stat">{status[s]}</span>
+            </ElLink>
+          </li>
+        ))}
+      </ol>
     </div>
   );
-}
-
-/** A plum curtain with a gilt hem that sweeps once per page change. Never on first load, never stuck. */
-function Curtain() {
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const first = useRef(true);
-  const [key, setKey] = useState(0);
-  useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
-    setKey((k) => k + 1);
-    const timer = window.setTimeout(() => setKey(0), 900);
-    return () => window.clearTimeout(timer);
-  }, [pathname]);
-  if (key === 0) return null;
-  return <div key={key} className="el-curtain" aria-hidden="true" onAnimationEnd={() => setKey(0)} />;
 }
 
 function Footer() {
@@ -219,89 +319,56 @@ function Footer() {
   const snapshot = live?.snapshot;
   return (
     <footer className="el-foot">
-      <div className="el-wrap">
-        <Filigree className="el-foot__rule" />
-        <div className="el-foot__grid">
-          <div className="el-foot__colophon">
-            <p className="el-foot__mark">
-              <Escutcheon size={44} />
-              <span>RMH Elections</span>
-            </p>
-            <p className="el-foot__motto">{t('site.foot.motto', { defaultValue: 'Every vote counted. Every count shown.' })}</p>
-            <p>
-              {t('foot.data', {
-                defaultValue:
-                  'Results, ratings and race calls come from a free public results feed and can lag or differ from official state tallies. Calls are projections, not certifications. Always check your state’s election office for official results.',
-              })}
-            </p>
-            {snapshot?.providers.length ? (
-              <p>{t('foot.sources', { defaultValue: 'Sources: {{list}}.', list: snapshot.providers.join('; ') })}</p>
-            ) : null}
-          </div>
-          <nav aria-label={t('site.foot.pages', { defaultValue: 'All pages' })}>
-            <p className="el-eyebrow">{t('site.foot.pages', { defaultValue: 'All pages' })}</p>
-            <ul className="el-foot__links">
-              <li>
-                <ElLink section={null}>{labels.overview}</ElLink>
+      <div className="el-foot__in">
+        <p className="el-foot__data">
+          {t('foot.data', {
+            defaultValue:
+              'Results, ratings and race calls come from a free public results feed and can lag or differ from official state tallies. Calls are projections, not certifications. Always check your state’s election office for official results.',
+          })}
+          {snapshot?.providers.length
+            ? ' ' + t('foot.sources', { defaultValue: 'Sources: {{list}}.', list: snapshot.providers.join('; ') })
+            : ''}
+        </p>
+        <nav aria-label={t('site.foot.pages', { defaultValue: 'All pages' })}>
+          <ul className="el-foot__links">
+            <li>
+              <ElLink section={null}>{labels.overview}</ElLink>
+            </li>
+            {ELECTION_SECTIONS.map((s) => (
+              <li key={s}>
+                <ElLink section={s}>{labels[s]}</ElLink>
               </li>
-              {ELECTION_SECTIONS.map((s) => (
-                <li key={s}>
-                  <ElLink section={s}>{labels[s]}</ElLink>
-                </li>
-              ))}
-            </ul>
-          </nav>
-          <div>
-            <p className="el-eyebrow">{t('site.foot.data', { defaultValue: 'The data' })}</p>
-            {live && snapshot && live.hasData ? (
-              <ul className="el-foot__links">
-                <li>
-                  <a href={`/api/elections/races.csv?cycle=${live.param}`} download>
-                    {t('foot.csv', { defaultValue: 'Download every race as CSV' })}
-                  </a>
-                </li>
-                <li>
-                  <a href={`/api/elections/public?cycle=${live.param}`}>{t('foot.json', { defaultValue: 'JSON summary' })}</a>
-                </li>
-              </ul>
-            ) : null}
-            <p>
-              {t('foot.vote', { defaultValue: 'Need to vote or check your registration?' })}{' '}
-              <a href="https://vote.gov" target="_blank" rel="noopener noreferrer">
-                vote.gov
-              </a>
-            </p>
-            <p className="el-foot__home">
-              <Link to="/">{t('site.foot.home', { defaultValue: '← RMH Studios' })}</Link>
-            </p>
-          </div>
-        </div>
+            ))}
+          </ul>
+        </nav>
+        <ul className="el-foot__links el-foot__links--meta">
+          {live && snapshot && live.hasData ? (
+            <>
+              <li>
+                <a href={`/api/elections/races.csv?cycle=${live.param}`} download>
+                  {t('foot.csv', { defaultValue: 'Download every race as CSV' })}
+                </a>
+              </li>
+              <li>
+                <a href={`/api/elections/public?cycle=${live.param}`}>
+                  {t('foot.json', { defaultValue: 'JSON summary' })}
+                </a>
+              </li>
+            </>
+          ) : null}
+          <li>
+            {t('foot.vote', { defaultValue: 'Need to vote or check your registration?' })}{' '}
+            <a href="https://vote.gov" target="_blank" rel="noopener noreferrer">
+              vote.gov
+            </a>
+          </li>
+          <li>
+            <Link to="/">{t('site.foot.home', { defaultValue: '← RMH Studios' })}</Link>
+          </li>
+        </ul>
       </div>
     </footer>
   );
-}
-
-function HeadlineTicker() {
-  const { t } = useTranslation('c-elections');
-  const live = useElectionsLiveMaybe();
-  const items = useMemo(() => {
-    if (!live) return [];
-    const { snapshot, facts, events, cycle } = live;
-    if (!snapshot || !facts) return [cycle.title, cycle.date];
-    const out = [live.headline ?? cycle.title];
-    for (const r of facts.flips.slice(0, 4)) out.push(`Flip · ${r.label} → ${r.leader ?? 'called'}`);
-    for (const r of facts.closest.slice(0, 3)) out.push(`Too close · ${r.label}`);
-    if (!snapshot.live) out.push(t('ticker.soon', { defaultValue: 'Polls open soon' }));
-    // What just happened beats what is generally true: the latest events lead the strip.
-    const recent = events
-      .filter((e) => e.kind !== 'polls-closed' || e.importance > 1)
-      .slice(-6)
-      .reverse()
-      .map((e) => e.text);
-    return [...recent, ...out];
-  }, [live, t]);
-  if (!items.length) return null;
-  return <Ticker label={t('ticker.label', { defaultValue: 'Election headlines' })} items={items} />;
 }
 
 function Shell({ children }: { children: ReactNode }) {
@@ -311,11 +378,11 @@ function Shell({ children }: { children: ReactNode }) {
   const live = useElectionsLiveMaybe();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   useEffect(() => setMenuOpen(false), [pathname]);
-  // Pinned scenes start under the sticky masthead, and the menu opens below it: both read `--el-bar-h`.
+  // Pinned scenes start under the sticky bar, and the menu opens below it: both read `--el-bar-h`.
   const rootRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const root = rootRef.current;
-    const bar = root?.querySelector<HTMLElement>('.el-bar');
+    const bar = root?.querySelector<HTMLElement>('.el-cb');
     if (!root || !bar || typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver(() => root.style.setProperty('--el-bar-h', `${bar.offsetHeight}px`));
     ro.observe(bar);
@@ -327,10 +394,8 @@ function Shell({ children }: { children: ReactNode }) {
       <a className="el-skip" href="#main">
         {t('site.skip', { defaultValue: 'Skip to content' })}
       </a>
-      <Masthead menuOpen={menuOpen} onMenu={() => setMenuOpen((o) => !o)} toggleRef={toggleRef} />
+      <CountBar menuOpen={menuOpen} onMenu={() => setMenuOpen((o) => !o)} toggleRef={toggleRef} />
       <MenuOverlay open={menuOpen} onClose={() => setMenuOpen(false)} toggleRef={toggleRef} />
-      <HeadlineTicker />
-      <Curtain />
       <main id="main">{children}</main>
       <Footer />
       {live?.room ? (

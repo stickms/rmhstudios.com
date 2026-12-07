@@ -185,6 +185,26 @@ const GROUPS: Group[] = [
     ],
   },
   {
+    out: 'app/fonts/elections-overview.css',
+    usedBy: 'app/routes/elections/index.tsx (RMH Elections overview: Alumni Sans scoreboard display; its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/alumni-sans', css: ['wght.css'], family: 'Alumni Sans' }],
+  },
+  {
+    out: 'app/fonts/elections-map.css',
+    usedBy: 'app/routes/elections/$section.tsx, map only (RMH Elections map: Epilogue for tile codes and the plate title; its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/epilogue', css: ['wght.css'], family: 'Epilogue' }],
+  },
+  {
+    out: 'app/fonts/elections-races.css',
+    usedBy: 'app/routes/elections/$section.tsx, races only (RMH Elections returns table: Domine newspaper serif; its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/domine', css: ['wght.css'], family: 'Domine' }],
+  },
+  {
+    out: 'app/fonts/elections-calendar.css',
+    usedBy: 'app/routes/elections/$section.tsx, calendar only (RMH Elections poll closings: Overpass, the Highway Gothic descendant; its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/overpass', css: ['wght.css'], family: 'Overpass' }],
+  },
+  {
     out: 'app/fonts/rmh-cars.css',
     usedBy:
       'app/routes/rmh-cars.tsx (Marcellus and Marcellus SC display, Lora text: the RMH Cars Royal Mews microsite; the Marcellus and Lora Latin files are preloaded)',

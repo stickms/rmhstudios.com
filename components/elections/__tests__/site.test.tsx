@@ -96,21 +96,21 @@ const { ElectionsNotFoundPage } = await import('../site/StatusPage');
 describe('overview (server HTML)', () => {
   const html = renderToString(createElement(OverviewPage));
 
-  it('renders the hero and the chambers heading before any data', () => {
-    expect(html).toContain('The Republic Counts');
+  it('renders the board header and the chambers heading before any data', () => {
+    expect(html).toContain('class="ov-title"');
     expect(html).toContain('2026');
-    expect(html).toContain('chambers');
+    expect(html).toContain('The chambers');
+    expect(html).toContain('data-page="overview"');
   });
 
   it('links every sub-page from the rooms directory', () => {
     for (const s of ELECTION_SECTIONS) expect(html).toContain(`href="/elections/${s}"`);
   });
 
-  it('wraps the hero in the liquid reveal and the rooms in the cylinder, with the plain list inside', () => {
-    expect(html).toContain('data-vfx="liquid"');
-    expect(html).toContain('/elections/fx/damask-ivory.svg');
-    expect(html).toContain('data-vfx="cylinder"');
-    expect(html).toContain('el-rooms__grid');
+  it('lists the nine pages as a numbered index, with no decorative fx images', () => {
+    expect(html).toContain('ov-index');
+    expect(html).not.toContain('/elections/fx/');
+    expect(html).not.toContain('data-vfx');
   });
 
   it('sets no motion start state in server HTML (nothing hidden before hydration)', () => {
