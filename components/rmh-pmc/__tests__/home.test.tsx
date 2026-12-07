@@ -57,13 +57,13 @@ describe('HomePage', () => {
   it('lists the posts and the closing CTA', () => {
     expect(html).toContain('Los Sueños received tasking');
     expect(html).toContain('href="/rmh-pmc/newsroom/b"');
-    expect(html).toContain('Warriors, not apologies.');
+    expect(html).toContain('The apology era is over.');
     expect(html).toContain('href="/rmh-pmc/contact"');
   });
 
   it('shows the empty state with no posts', () => {
     const empty = renderToString(createElement(HomePage, { posts: [] }));
-    expect(empty).toContain('No statements cleared for release yet.');
+    expect(empty).toContain('No statements yet. The press can wait.');
   });
 });
 

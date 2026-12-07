@@ -23,7 +23,7 @@ export interface GsapScopeContext {
  * stacks a pin. `setup` may return a function for DOM it created itself; it
  * runs on revert.
  */
-export function useGsapScope<T extends HTMLElement = HTMLElement>(
+export function useGsapScope<T extends Element = HTMLElement>(
   setup: (ctx: GsapScopeContext) => void | (() => void),
   deps: unknown[] = [],
 ): RefObject<T | null> {
