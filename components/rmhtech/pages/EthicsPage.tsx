@@ -1,35 +1,60 @@
 /**
- * Ethics: claims discipline and the moral status of simulated minds, presented
- * as open questions. The site makes no claim that any simulation is conscious.
+ * Ethics: sentences the site may and may not say about minds, shown one at a time. Each rule of the claims discipline
+ * is a pair: the claim we do not make, set large, and the sentence we do make. As the first passes through the middle
+ * of the screen an amber line strikes it out and the second arrives beneath it (CSS scroll-driven animation, no
+ * script). Where that is unsupported, or motion is reduced, the page shows the final state: struck, and replaced.
+ * The open questions about simulated minds follow as a quiet numbered list, then further reading.
+ * The site makes no claim that any simulation is conscious.
  */
+import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { ClosingBand, Cta, PageHero, PlateHead } from '../shared';
-import { Divider, Frame, Gear } from '../ornament/Specimens';
-import { usePageMotion } from '../motion/usePageMotion';
+import { AiPage } from '../Shell';
 import { RefList } from '../Refs';
+import './ethics.css';
 
 export default function EthicsPage() {
   const { t } = useTranslation('c-rmhtech');
-  const ref = usePageMotion<HTMLDivElement>();
-  const rules = [
-    t('ethics.rule.1', {
-      defaultValue: 'We say “a model of” and “a simulation of”, never “a copy of”, for anything we run.',
-    }),
-    t('ethics.rule.2', {
-      defaultValue:
-        'Every result states the model level, the scale, the parameters that were assumed and the statistics that were checked.',
-    }),
-    t('ethics.rule.3', {
-      defaultValue:
-        'A miniature is labelled as a miniature, and a point-neuron cost is labelled as a point-neuron cost.',
-    }),
-    t('ethics.rule.4', {
-      defaultValue: 'We do not use a result about a worm or a fly to suggest something about a person.',
-    }),
-    t('ethics.rule.5', {
-      defaultValue:
-        'We make no medical claims. This is software for studying models of nervous systems as mathematics and code, and it has no medical use.',
-    }),
+  const notClaimed = t('ethics.not', { defaultValue: 'Not claimed:' });
+  const weSay = t('ethics.say', { defaultValue: 'We say:' });
+  const pairs = [
+    {
+      id: 'model',
+      claim: t('ethics.claim.1', { defaultValue: 'This is a copy of a worm.' }),
+      rule: t('ethics.rule.1', {
+        defaultValue: 'We say “a model of” and “a simulation of”, never “a copy of”, for anything we run.',
+      }),
+    },
+    {
+      id: 'stated',
+      claim: t('ethics.claim.2', { defaultValue: 'It matches.' }),
+      rule: t('ethics.rule.2', {
+        defaultValue:
+          'Every result states the model level, the scale, the parameters that were assumed and the statistics that were checked.',
+      }),
+    },
+    {
+      id: 'mini',
+      claim: t('ethics.claim.3', { defaultValue: 'We simulated a cortex.' }),
+      rule: t('ethics.rule.3', {
+        defaultValue:
+          'A miniature is labelled as a miniature, and a point-neuron cost is labelled as a point-neuron cost.',
+      }),
+    },
+    {
+      id: 'species',
+      claim: t('ethics.claim.4', { defaultValue: 'What a fly does, a person does.' }),
+      rule: t('ethics.rule.4', {
+        defaultValue: 'We do not use a result about a worm or a fly to suggest something about a person.',
+      }),
+    },
+    {
+      id: 'medical',
+      claim: t('ethics.claim.5', { defaultValue: 'It is a tool for repairing brains.' }),
+      rule: t('ethics.rule.5', {
+        defaultValue:
+          'We make no medical claims. This is software for studying models of nervous systems as mathematics and code, and it has no medical use.',
+      }),
+    },
   ];
   const questions = [
     {
@@ -69,78 +94,88 @@ export default function EthicsPage() {
       }),
     },
   ];
+
   return (
-    <div ref={ref} className="k-page">
-      <PageHero
-        plate="IX"
-        family="Ethica"
-        title={t('ethics.hero.title', { defaultValue: 'Ethics' })}
-        line={t('ethics.hero.line', {
-          defaultValue:
-            'How we keep our claims honest, and the questions about simulated minds that are open and that we do not pretend to have answered.',
-        })}
-        specimen={<Gear teeth={18} spokes={3} className="k-phero-svg" />}
-      />
-      <section className="k-sec" aria-labelledby="claims-h">
-        <div className="k-wrap k-split">
-          <div className="k-split-specimen" aria-hidden="true">
-            <Gear teeth={24} spokes={6} className="k-big-specimen" draw />
-          </div>
-          <div>
-            <PlateHead
-              id="claims-h"
-              plate="I"
-              family="Disciplina"
-              title={t('ethics.rules.title', { defaultValue: 'Claims discipline' })}
-            />
-            <ul className="k-limits" data-stagger="">
-              {rules.map((r) => (
-                <li key={r}>{r}</li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </section>
-      <Divider />
-      <section className="k-sec" aria-labelledby="q-h">
-        <div className="k-wrap">
-          <PlateHead
-            id="q-h"
-            plate="II"
-            family="Quaestiones"
-            title={t('ethics.q.title', { defaultValue: 'Open questions about simulated minds' })}
-            lede={t('ethics.q.lede', {
+    <AiPage id="ethics" className="et">
+      <header className="et-head">
+        <p className="et-kicker">{t('ethics.kicker', { defaultValue: 'Five sentences, one at a time' })}</p>
+        <h1 className="et-title">{t('ethics.hero.title', { defaultValue: 'Ethics' })}</h1>
+        <p className="et-lede">
+          {t('ethics.hero.line', {
+            defaultValue:
+              'How we keep our claims honest, and the questions about simulated minds that are open and that we do not pretend to have answered.',
+          })}
+        </p>
+        <h2 className="et-rules-h">{t('ethics.rules.title', { defaultValue: 'Claims discipline' })}</h2>
+      </header>
+
+      <ol className="et-stack">
+        {pairs.map((p, i) => (
+          <li key={p.id} className="et-line">
+            <p className="et-count" aria-hidden="true">
+              <span>{String(i + 1).padStart(2, '0')}</span>
+              <span className="et-count-of">
+                {t('ethics.of', { defaultValue: 'of {{n}}', n: String(pairs.length).padStart(2, '0') })}
+              </span>
+            </p>
+            <div className="et-pair">
+              <p className="et-claim">
+                <span className="et-tag">{notClaimed}</span>
+                <s>
+                  <span className="et-struck">{p.claim}</span>
+                </s>
+              </p>
+              <p className="et-rule">
+                <span className="et-tag">{weSay}</span>
+                {p.rule}
+              </p>
+            </div>
+          </li>
+        ))}
+      </ol>
+
+      <section className="et-q" aria-labelledby="q-h">
+        <div className="et-q-head">
+          <h2 className="et-h2" id="q-h">
+            {t('ethics.q.title', { defaultValue: 'Open questions about simulated minds' })}
+          </h2>
+          <p className="et-q-lede">
+            {t('ethics.q.lede', {
               defaultValue:
                 'We list these as questions because they are. The roadmap literature raises them for whole brain emulation, which has not been achieved.',
             })}
-          />
-          <div className="k-organ-grid k-organ-grid--two" data-stagger="">
-            {questions.map((q) => (
-              <Frame as="article" key={q.id} className="k-organ">
-                <h3 className="k-heading">{q.title}</h3>
-                <p className="k-body">{q.body}</p>
-              </Frame>
-            ))}
-          </div>
+          </p>
         </div>
+        <ol className="et-qlist">
+          {questions.map((q) => (
+            <li key={q.id} className="et-qitem">
+              <h3>{q.title}</h3>
+              <p>{q.body}</p>
+            </li>
+          ))}
+        </ol>
       </section>
-      <section className="k-sec" aria-labelledby="eth-refs-h">
-        <div className="k-wrap">
-          <PlateHead
-            id="eth-refs-h"
-            plate="III"
-            family="Fontes"
-            title={t('ethics.refs.title', { defaultValue: 'Further reading' })}
-          />
-          <RefList ids={['sandberg-bostrom-2008']} />
-        </div>
+
+      <section className="et-read" aria-labelledby="eth-refs-h">
+        <h2 className="et-h3" id="eth-refs-h">
+          {t('ethics.refs.title', { defaultValue: 'Further reading' })}
+        </h2>
+        <RefList ids={['sandberg-bostrom-2008']} className="et-refs" />
       </section>
-      <ClosingBand line={t('ethics.close.line', { defaultValue: 'The responsible claim is usually the smaller one.' })}>
-        <Cta to="/adaptive-intelligence/open-problems">{t('ethics.close.open', { defaultValue: 'Open problems' })}</Cta>
-        <Cta to="/adaptive-intelligence/contact" variant="line">
-          {t('ethics.close.contact', { defaultValue: 'Write to us' })}
-        </Cta>
-      </ClosingBand>
-    </div>
+
+      <footer className="et-foot">
+        <p className="et-foot-line">
+          {t('ethics.close.line', { defaultValue: 'The responsible claim is usually the smaller one.' })}
+        </p>
+        <p className="et-foot-links">
+          <Link to="/adaptive-intelligence/open-problems" className="et-link">
+            {t('ethics.close.open', { defaultValue: 'Open problems' })}
+          </Link>
+          <Link to="/adaptive-intelligence/contact" className="et-link">
+            {t('ethics.close.contact', { defaultValue: 'Write to us' })}
+          </Link>
+        </p>
+      </footer>
+    </AiPage>
   );
 }
