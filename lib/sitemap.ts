@@ -899,6 +899,7 @@ export const DYNAMIC_ROUTES: Record<string, SitemapSectionName | null> = {
   '/rmh-research/authors/$authorId': 'pages',
   '/rmh-research/paper/$paperId': 'pages',
   '/rmh-pmc/capabilities/$id': 'pages', // the five umbrellas, from UMBRELLA_IDS (lib/rmh-pmc/sitemap.ts)
+  '/elections/$section': 'pages', // the RMH Elections sub-pages, from ELECTION_SECTIONS (lib/elections/sitemap.ts)
   '/rmh-fashion/collections/$id': 'pages', // the four collections, from COLLECTION_IDS (lib/fashion/sitemap.ts)
   '/rmh-cars/models/$model': 'pages', // the seven bodies, from MODEL_SLUGS (lib/rmh-cars/sitemap.ts)
   '/rmh-cars/$page': 'pages', // the five editorial pages, from PAGE_SLUGS (lib/rmh-cars/sitemap.ts)

@@ -156,9 +156,9 @@ const GROUPS: Group[] = [
   },
   {
     out: 'app/fonts/elections.css',
-    usedBy: 'app/routes/elections.tsx',
+    usedBy: 'app/routes/elections.tsx (RMH Elections, the "Rococo republic": Rozha One display, Space Grotesk body, Space Mono data)',
     sources: [
-      { pkg: '@fontsource-variable/archivo', css: ['wdth.css'], family: 'Archivo' },
+      { pkg: '@fontsource/rozha-one', css: ['400.css'], family: 'Rozha One' },
       { pkg: '@fontsource-variable/space-grotesk', css: ['wght.css'], family: 'Space Grotesk' },
       { pkg: '@fontsource/space-mono', css: ['400.css', '700.css'], family: 'Space Mono' },
     ],

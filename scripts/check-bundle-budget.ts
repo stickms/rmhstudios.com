@@ -439,13 +439,18 @@ const BUDGETS = {
   // RMH Cars effects (2026-12-06): entry RAISED 763,800 -> 764,800 B raw (OPT-01, named in the PR body) for the five
   // new rmh-cars pictures' rows in the responsive image manifest (lib/images/variants.gen.ts, which the entry reaches)
   // and the kit stylesheet link in the /rmh-cars layout head. CI measured 746.0 KB (about 763,900 B).
-  // RMH Fashion atelier (2026-12-07): entry RAISED 764,800 -> 770,800 B raw (OPT-01, named in the PR body) for the ten
+  // RMH Elections hyperbaroque (2026-12-06): entry RAISED 764,800 -> 769,400 B raw (OPT-01, named in the PR body). The
+  // bytes are the two new route records under /elections (the overview index and the one `$section` record for the nine
+  // sub-pages), each with a head() reading the small section table in lib/elections/site.ts and the card builder in
+  // lib/elections/site-head.ts. The pages, the live store, GSAP and the ornament are lazy chunks.
+  // CI measured 750.4 KB (about 768,400 B); the raise is that plus about 1 KB of headroom.
+  // RMH Fashion atelier (2026-12-07): entry RAISED 769,400 -> 775,400 B raw (OPT-01, named in the PR body) for the ten
   // /rmh-fashion route records (layout, home, maison, collections and collections/$id, atelier, studio, lookbook,
   // appointments) with their head() titles and descriptions, and the static layout import (the route plugin splits the
   // pages; the layout is imported statically because lazyRouteComponent raced hydration). The collection route reads
   // only the four slugs (lib/fashion/collection-ids.ts). A plain `vite build` on main + this branch measured 769,762 B
-  // (+4,962 on main's 764,800); the line keeps about 1 KB of headroom.
-  entryRaw: 770_800,
+  // (+4,962 on main's 764,800); the line is main's value plus that delta and headroom.
+  entryRaw: 775_400,
   // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
   // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
   // states LIST (`state=CA,NY`, the owner's multi-state filter) and the by-day chart's category list (`daily=`), plus
@@ -491,9 +496,11 @@ const BUDGETS = {
   // Both sites together (Cars +3,900 and Capital +3,500 on 978,300).
   // RMH Cars effects (2026-12-06): critical path RAISED 985,700 -> 986,700 B raw for the same bytes as the entry line
   // (OPT-01, named in the PR body); CI measured 962.7 KB (about 985,800 B).
-  // RMH Fashion atelier (2026-12-07): critical path RAISED 986,700 -> 992,700 B raw for the same bytes as the entry
+  // RMH Elections hyperbaroque (2026-12-06): critical path RAISED 986,700 -> 991,300 B raw for the same /elections route
+  // records as the entry line (OPT-01, named in the PR body); CI measured 967.1 KB (about 990,300 B).
+  // RMH Fashion atelier (2026-12-07): critical path RAISED 991,300 -> 997,300 B raw for the same bytes as the entry
   // line (OPT-01, named in the PR body); a plain `vite build` measured 991,663 B (+4,963).
-  criticalPathRaw: 992_700,
+  criticalPathRaw: 997_300,
   // Inbox icon toolbars (2026-11-25): critical path brotli RAISED 247,500 -> 248,000 B (OPT-01, named in the PR body). The
   // raw lines were raised for the same bytes in the previous change (the inbox icon buttons and the ghost-button bleed
   // class) but this one was left, and the deploy build measured 241.7 KB against 241.7 KB (+0.0%), about 100 B over,
@@ -524,9 +531,11 @@ const BUDGETS = {
   // the branch (+498).
   // RMH Cars, the Royal Mews (2026-12-06): RAISED 254,000 -> 255,500 B (OPT-01, named in the PR body) for the same
   // route records as the raw lines; CI measured 248.5 KB (about 254,460 B) against 248.0 KB.
-  // RMH Fashion atelier (2026-12-07): RAISED 255,500 -> 257,000 B (OPT-01, named in the PR body) for the same route
+  // RMH Elections hyperbaroque (2026-12-06): RAISED 255,500 -> 257,300 B (OPT-01, named in the PR body) for the same
+  // /elections route records as the raw lines; CI measured 250.5 KB (about 256,500 B).
+  // RMH Fashion atelier (2026-12-07): RAISED 257,300 -> 258,800 B (OPT-01, named in the PR body) for the same route
   // records as the raw lines; a plain `vite build` measured 256,440 B (+940).
-  criticalPathBrotli: 257_000, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
+  criticalPathBrotli: 258_800, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
 };
 
 /**
