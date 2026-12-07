@@ -41,14 +41,14 @@ export const AI_PAGES: readonly AiPageInfo[] = [
   { id: 'simulations', to: `${BASE}/simulations`, ground: '#bfe0dc', accent: '#a3290f', face: 'Sorts Mill Goudy', shipped: true },
   { id: 'simulation', to: `${BASE}/simulations/brunel-2000`, ground: '#2a2d29', accent: '#a3281f', face: 'PT Mono', shipped: true },
   { id: 'emulator', to: `${BASE}/emulator`, ground: '#d6d6d2', accent: '#1740e0', face: 'Overpass Mono', shipped: true },
-  { id: 'method', to: `${BASE}/method`, ground: '#ffffff', accent: '#d4231a', face: 'Hanken Grotesk', shipped: false },
+  { id: 'method', to: `${BASE}/method`, ground: '#ffffff', accent: '#d4231a', face: 'Hanken Grotesk', shipped: true },
   { id: 'ledger', to: `${BASE}/ledger`, ground: '#dde8dc', accent: '#a02a24', face: 'Radley', shipped: true },
   { id: 'compute', to: `${BASE}/compute`, ground: '#ff6a13', accent: '#111111', face: 'Syncopate', shipped: true },
-  { id: 'neuromorphic', to: `${BASE}/neuromorphic`, ground: '#1b1034', accent: '#e09a63', face: 'Krona One', shipped: false },
-  { id: 'ethics', to: `${BASE}/ethics`, ground: '#24211f', accent: '#e6b655', face: 'Faustina', shipped: false },
-  { id: 'open-problems', to: `${BASE}/open-problems`, ground: '#15408f', accent: '#ffe38a', face: 'Chonburi', shipped: false },
-  { id: 'careers', to: `${BASE}/careers`, ground: '#f2c4bb', accent: '#2b0d12', face: 'Red Hat Display', shipped: false },
-  { id: 'contact', to: `${BASE}/contact`, ground: '#e6cf9f', accent: '#1d3f8f', face: 'Xanh Mono', shipped: false },
+  { id: 'neuromorphic', to: `${BASE}/neuromorphic`, ground: '#1b1034', accent: '#e09a63', face: 'Krona One', shipped: true },
+  { id: 'ethics', to: `${BASE}/ethics`, ground: '#24211f', accent: '#e6b655', face: 'Faustina', shipped: true },
+  { id: 'open-problems', to: `${BASE}/open-problems`, ground: '#15408f', accent: '#ffe38a', face: 'Chonburi', shipped: true },
+  { id: 'careers', to: `${BASE}/careers`, ground: '#f2c4bb', accent: '#2b0d12', face: 'Red Hat Display', shipped: true },
+  { id: 'contact', to: `${BASE}/contact`, ground: '#e6cf9f', accent: '#1d3f8f', face: 'Xanh Mono', shipped: true },
 ];
 
 /** Accent of each neuron model: the datasheet's part-number colour (contrast on `#f2f2f0` 5.6 to 6.7). */

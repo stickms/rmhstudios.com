@@ -397,6 +397,10 @@ const ALLOW = new Set<string>([
   // the odometer and marker, and requests no successor. The effect cleanup removes the listeners and cancels the
   // pending frame. The still path (reduced motion or the Globe motion setting) never subscribes.
   'components/rmhtech/pages/HomePage.tsx',
+  // Adaptive Intelligence neuromorphic: the pinned strip. Same single-frame throttle as the index ruler: a scroll or
+  // resize event requests ONE frame, the frame writes the strip transform and requests no successor; cleanup removes the
+  // listeners and cancels the pending frame. The still path (narrow screen, reduced motion, Globe motion) never subscribes.
+  'components/rmhtech/pages/NeuromorphicPage.tsx',
 ]);
 
 function collect(dir: string, out: string[] = []): string[] {

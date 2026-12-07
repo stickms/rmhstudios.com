@@ -29,7 +29,6 @@ vi.mock('@tanstack/react-router', () => ({
   useRouterState: ({ select }: { select: (s: unknown) => unknown }) =>
     select({ location: { pathname: '/adaptive-intelligence' } }),
 }));
-vi.mock('../motion/gsap', () => ({ gsap: { context: vi.fn() }, ScrollTrigger: {} }));
 
 const clean = (html: string) => html.replace(/<!--.*?-->/g, '');
 const { default: HomePage } = await import('../pages/HomePage');
@@ -42,6 +41,10 @@ const { default: LedgerPage } = await import('../pages/LedgerPage');
 const { default: SimulationsPage } = await import('../pages/SimulationsPage');
 const { default: OpenProblemsPage } = await import('../pages/OpenProblemsPage');
 const { default: EthicsPage } = await import('../pages/EthicsPage');
+const { default: MethodPage } = await import('../pages/MethodPage');
+const { default: NeuromorphicPage } = await import('../pages/NeuromorphicPage');
+const { default: CareersPage } = await import('../pages/CareersPage');
+const { default: ContactPage, accessMailto } = await import('../pages/ContactPage');
 const { MODEL_IDS } = await import('@/lib/adaptive-intelligence/models');
 const { SIMULATION_IDS } = await import('@/lib/adaptive-intelligence/simulations');
 
@@ -130,6 +133,45 @@ describe('chunk 2 pages', () => {
   });
 });
 
+describe('chunk 3 and 4 pages', () => {
+  it('the method bench judges a copy, a half step and another seed three ways', () => {
+    const html = clean(renderToString(createElement(MethodPage)));
+    expect(html).toContain('agree?');
+    expect((html.match(/type="radio"/g) ?? []).length).toBe(3);
+    expect(html).toMatch(/type="range"/);
+  });
+  it('neuromorphic sets three chips with their computed per-core counts', () => {
+    const html = clean(renderToString(createElement(NeuromorphicPage)));
+    for (const chip of ['TrueNorth', 'Loihi', 'SpiNNaker']) expect(html).toContain(chip);
+    expect(html).toContain('244');
+  });
+  it('open problems numbers six problems and says what would count as solved', () => {
+    const html = clean(renderToString(createElement(OpenProblemsPage)));
+    expect((html.match(/aria-pressed/g) ?? []).length).toBe(6);
+    expect(html).toContain('What would count as solved');
+    expect(html).toContain('has not been achieved');
+  });
+  it('ethics sets five claims against their rules', () => {
+    const html = clean(renderToString(createElement(EthicsPage)));
+    expect((html.match(/Not claimed:/g) ?? []).length).toBe(5);
+    expect((html.match(/We say:/g) ?? []).length).toBe(5);
+  });
+  it('careers has four roles and two notes as six terminals, each with a mail link', () => {
+    const html = clean(renderToString(createElement(CareersPage)));
+    expect((html.match(/href="#cr-/g) ?? []).length).toBe(6);
+    expect(html).toContain('mailto:careers@rmhstudios.com');
+  });
+  it('contact writes the email from the five fields and sends nothing', () => {
+    const labels = { name: 'Name', institution: 'Org', role: 'Role', data: 'Data', use: 'Use' };
+    const url = accessMailto({ name: 'A', institution: 'B', role: 'C', data: 'D', use: 'E' }, labels, 'S');
+    expect(url).toMatch(/^mailto:info@rmhstudios\.com\?subject=S&body=/);
+    expect(decodeURIComponent(url)).toContain('Use: E');
+    const html = clean(renderToString(createElement(ContactPage)));
+    expect(html).toContain('Nothing is sent from this page');
+    expect((html.match(/<(input|textarea)/g) ?? []).length).toBe(5);
+  });
+});
+
 describe('calculator', () => {
   it('server HTML already holds the Potjans-Diesmann defaults and their results', () => {
     const html = clean(renderToString(createElement(ComputePage)));
@@ -146,6 +188,10 @@ describe('computational-only safety rule', () => {
     ['compute', ComputePage],
     ['open problems', OpenProblemsPage],
     ['ethics', EthicsPage],
+    ['method', MethodPage],
+    ['neuromorphic', NeuromorphicPage],
+    ['careers', CareersPage],
+    ['contact', ContactPage],
   ] as const;
   it.each(pages)('%s has no wet-lab, clinical or drug content and no consciousness claim', (_name, Page) => {
     const text = clean(renderToString(createElement(Page))).replace(/<[^>]+>/g, ' ');
