@@ -1,0 +1,298 @@
+/* ==========================================================================
+   /rebar-rutabaga/menu/$course: a specimen. The palette is set per course on the page root (`courseThemeVars`,
+   lib/rebar-rutabaga/theme.ts): the food's colour. Contrast on bg: ink 13.6-15.1, accent 7.8-13.2, muted 6.5-7.9.
+   Display: Bricolage Grotesque; its width axis is the sphere's diameter and its weight the serving temperature.
+   ========================================================================== */
+
+.rp-p-course {
+  --p-rule: color-mix(in oklab, var(--p-ink) 28%, transparent);
+  --p-fill: var(--p-accent);
+  --p-display: 'Bricolage Grotesque', 'Alegreya', Georgia, serif;
+  --p-body: 'Alegreya', 'Iowan Old Style', Georgia, serif;
+}
+
+.rp-course {
+  display: grid;
+  grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
+  align-items: start;
+}
+
+.rp-stage {
+  position: sticky;
+  inset-block-start: var(--rrx-nav-h, 56px);
+  block-size: calc(100svh - var(--rrx-nav-h, 56px));
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  border-inline-end: 1px solid var(--p-rule);
+  overflow: clip;
+}
+.rp-specimen {
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 0;
+  padding: 12px 16px 0;
+}
+.rp-sp-body,
+.rp-sp {
+  transform-box: fill-box;
+}
+.rp-sp-body {
+  transform-origin: 50% 100%;
+  transition: transform 240ms cubic-bezier(0.5, 0, 0.3, 1), opacity 240ms ease-out;
+}
+.rp-specimen[data-bitten='true'] .rp-sp-body {
+  transform: translateY(8px) scale(1.04, 0.86);
+}
+.rp-puddle {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  transform: scaleX(0);
+  opacity: 0;
+  transition: transform 600ms cubic-bezier(0.2, 0.7, 0.2, 1), opacity 300ms ease-out;
+}
+.rp-specimen[data-bitten='true'] .rp-puddle {
+  transform: scaleX(1);
+  opacity: 0.85;
+}
+.rp-skin {
+  transition: stroke-dasharray 240ms ease-out;
+}
+.rp-frost {
+  opacity: 0.16;
+}
+
+.rp-stage-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  padding: 8px 20px 20px;
+}
+.rp-bite {
+  background: transparent;
+  color: var(--p-accent);
+}
+.rp-bite:hover {
+  background: var(--p-accent);
+  color: var(--p-bg);
+  border-color: var(--p-accent);
+}
+.rp-bite[aria-pressed='true'] {
+  background: var(--p-accent);
+  color: var(--p-bg);
+}
+.rp-bite-note {
+  flex: 1 1 220px;
+  font-family: var(--p-mono);
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--p-muted);
+}
+
+/* ── the sheet ──────────────────────────────────────────────────────── */
+
+.rp-sheet {
+  padding: clamp(32px, 5vw, 72px) clamp(20px, 4vw, 64px) clamp(56px, 8vw, 112px);
+  max-inline-size: 760px;
+}
+.rp-sheet-head {
+  position: relative;
+  display: grid;
+  gap: 14px;
+  padding-block-end: 28px;
+}
+.rp-ghost-no {
+  position: absolute;
+  inset-block-start: -28px;
+  inset-inline-end: -8px;
+  z-index: 0;
+  font-family: var(--p-display);
+  font-weight: 200;
+  font-size: clamp(120px, 15vw, 220px);
+  line-height: 0.8;
+  color: color-mix(in oklab, var(--p-accent) 18%, transparent);
+  pointer-events: none;
+  user-select: none;
+}
+.rp-sheet-head > :not(.rp-ghost-no) {
+  position: relative;
+  z-index: 1;
+}
+.rp-course-title {
+  font-family: var(--p-display);
+  font-size: clamp(44px, 6.6vw, 104px);
+  line-height: 0.96;
+  letter-spacing: -0.025em;
+  overflow-wrap: break-word;
+}
+.rp-axes {
+  font-family: var(--p-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--p-muted);
+  letter-spacing: 0.02em;
+}
+.rp-flag {
+  justify-self: start;
+  padding: 4px 10px;
+  border: 1px solid var(--p-accent);
+  font-family: var(--p-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--p-accent);
+}
+.rp-flag::before {
+  content: '● ';
+}
+.rp-salt {
+  margin: 4px 0;
+}
+.rp-salt figcaption {
+  margin-block-start: 6px;
+  font-family: var(--p-mono);
+  font-size: 12px;
+  color: var(--p-muted);
+}
+.rp-lede {
+  font-size: 22px;
+  line-height: 1.5;
+  max-inline-size: 58ch;
+}
+
+.rp-facts {
+  border-block-start: 1px solid var(--p-ink);
+}
+.rp-facts div {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  gap: 4px 20px;
+  padding-block: 12px;
+  border-block-end: 1px solid var(--p-rule);
+}
+.rp-facts dt {
+  font-family: var(--p-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--p-muted);
+  padding-block-start: 4px;
+}
+.rp-facts dd {
+  font-size: 19px;
+}
+
+.rp-block {
+  display: grid;
+  gap: 10px;
+  padding-block: clamp(32px, 5vw, 56px) 0;
+}
+.rp-block p:not(.rp-kicker) {
+  max-inline-size: 62ch;
+}
+.rp-h2 {
+  font-family: var(--p-display);
+  font-weight: 500;
+  font-stretch: 90%;
+  font-size: clamp(28px, 3.4vw, 40px);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+.rp-how {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 16px 32px;
+  align-items: start;
+  margin-block-start: 6px;
+}
+.rp-how > div p + p {
+  margin-block-start: 12px;
+}
+.rp-ring {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  inline-size: 140px;
+}
+.rp-ring svg {
+  display: block;
+}
+.rp-ring-n {
+  position: absolute;
+  inset-block-start: 38px;
+  font-family: var(--p-display);
+  font-size: 28px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.rp-ring-k {
+  margin-block-start: 6px;
+  font-family: var(--p-mono);
+  font-size: 11px;
+  line-height: 1.4;
+  text-align: center;
+  color: var(--p-muted);
+}
+
+.rp-pn {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-block-start: clamp(40px, 6vw, 72px);
+  border-block-start: 1px solid var(--p-ink);
+}
+.rp-pn a {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  min-block-size: 44px;
+  padding-block: 16px;
+  transition: color 160ms ease-out;
+}
+.rp-pn-next {
+  text-align: end;
+}
+.rp-pn a:hover .rp-pn-name {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.rp-pn-name {
+  font-family: var(--p-display);
+  font-weight: 500;
+  font-size: 22px;
+  line-height: 1.1;
+}
+.rp-close {
+  margin-block: clamp(32px, 5vw, 56px) 20px;
+  max-inline-size: 22ch;
+  font-family: var(--p-display);
+  font-weight: 400;
+  font-stretch: 85%;
+  font-size: clamp(28px, 3.6vw, 44px);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+
+@media (max-width: 820px) {
+  .rp-course {
+    grid-template-columns: 1fr;
+  }
+  .rp-stage {
+    z-index: 5;
+    block-size: 44svh;
+    border-inline-end: 0;
+    border-block-end: 1px solid var(--p-rule);
+    background: var(--p-bg);
+  }
+  .rp-stage-foot {
+    padding: 4px 16px 10px;
+  }
+  .rp-bite-note {
+    display: none;
+  }
+  .rp-facts div {
+    grid-template-columns: 1fr;
+  }
+  .rp-how {
+    grid-template-columns: 1fr;
+  }
+}

@@ -50,6 +50,8 @@ interface Source {
   family: string;
   /** `font-display`; default `optional` (see the header). The reader's text faces use `swap`. */
   display?: 'optional' | 'swap';
+  /** Keep only Fontsource's plain `latin` subset (U+0000-00FF and punctuation): a route-scoped display face. */
+  latinOnly?: boolean;
   /** Fontsource weight → the `font-weight` descriptor to write instead (scripts/font-choice-sources.ts). */
   weights?: Record<string, string>;
 }
@@ -229,7 +231,36 @@ const GROUPS: Group[] = [
       { pkg: '@fontsource/unifrakturmaguntia', css: ['400.css'], family: 'UnifrakturMaguntia' },
     ],
   },
+  // Rebar & Rutabaga: one display face per page, Latin subset only, linked by that page's route head() and nowhere else.
+  {
+    out: 'app/fonts/rebar-index.css',
+    usedBy:
+      'app/routes/rebar-rutabaga/index.tsx (Noto Serif Display, the front page poster: width axis 62.5-100 for the condensed title; the italic is the ampersand and numerals)',
+    sources: [
+      { pkg: '@fontsource-variable/noto-serif-display', css: ['wdth.css'], family: 'Noto Serif Display', latinOnly: true },
+      { pkg: '@fontsource-variable/noto-serif-display', css: ['wght-italic.css'], family: 'Noto Serif Display', latinOnly: true },
+    ],
+  },
+  {
+    out: 'app/fonts/rebar-menu.css',
+    usedBy: 'app/routes/rebar-rutabaga/menu/index.tsx (Kode Mono: the calibration plate numerals and the ledger)',
+    sources: [{ pkg: '@fontsource-variable/kode-mono', css: ['wght.css'], family: 'Kode Mono', latinOnly: true }],
+  },
+  {
+    out: 'app/fonts/rebar-course.css',
+    usedBy:
+      'app/routes/rebar-rutabaga/menu/$course.tsx (Bricolage Grotesque: its width axis is the sphere diameter and its weight the serving temperature)',
+    sources: [{ pkg: '@fontsource-variable/bricolage-grotesque', css: ['wdth.css'], family: 'Bricolage Grotesque', latinOnly: true }],
+  },
+  {
+    out: 'app/fonts/rebar-reservations.css',
+    usedBy: 'app/routes/rebar-rutabaga/reservations.tsx (Bitter: the dates and the tally in the reservation book)',
+    sources: [{ pkg: '@fontsource-variable/bitter', css: ['wght.css'], family: 'Bitter', latinOnly: true }],
+  },
 ];
+
+/** Is this `@font-face` block Fontsource's `latin` subset (not `latin-ext`)? */
+const isPlainLatin = (block: string) => /-latin-(?:wght|wdth|opsz|full|\d+)[a-z-]*\.woff2/.test(block);
 
 const FACE = /\/\*[^*]*\*\/\s*@font-face\s*\{[^}]*\}|@font-face\s*\{[^}]*\}/g;
 
@@ -314,7 +345,7 @@ function render(group: Group): string {
   for (const src of group.sources) {
     for (const css of src.css) {
       const text = readFileSync(join(ROOT, VENDOR, src.pkg, css), 'utf8');
-      const blocks = text.match(FACE);
+      const blocks = text.match(FACE)?.filter((b) => !src.latinOnly || isPlainLatin(b));
       if (!blocks?.length) throw new Error(`${src.pkg}/${css}: no @font-face rules`);
       for (const b of blocks) {
         faces.push(rewriteFace(b, src, outDir));
@@ -405,8 +436,10 @@ function renderAssets(): string {
  */
 function vendor() {
   const wanted = new Map<string, Set<string>>();
+  const latinOnlyPkgs = new Set<string>();
   for (const group of [...GROUPS, ...CHOICE_GROUPS]) {
     for (const src of group.sources) {
+      if (src.latinOnly) latinOnlyPkgs.add(src.pkg);
       const set = wanted.get(src.pkg) ?? new Set<string>();
       src.css.forEach((c) => set.add(c));
       wanted.set(src.pkg, set);
@@ -422,6 +455,7 @@ function vendor() {
       cpSync(join(from, sheet), join(to, sheet));
       const css = readFileSync(join(from, sheet), 'utf8');
       for (const m of css.matchAll(/url\(\.\/files\/([^)]+\.woff2)\)/g)) {
+        if (latinOnlyPkgs.has(pkg) && !isPlainLatin(m[0])) continue;
         cpSync(join(from, 'files', m[1]), join(to, 'files', m[1]));
         files++;
       }
