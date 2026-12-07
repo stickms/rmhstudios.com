@@ -1,0 +1,478 @@
+/* /elections/newswire: a wire-service roll. A 66ch strip of copy paper with sprocket holes down both edges, on a dark
+ * desk that carries only the alert controls. Set entirely in Inconsolata; no distressed type.
+ * Contrast on the roll #e8e0c8: ink #1d1d1b 12.8, muted #5a5545 5.7, urgent red #a8001c 5.9.
+ * Contrast on the desk #2b2a27: roll cream 10.9.
+ */
+[data-page='newswire'] {
+  --pg-bg: #2b2a27;
+  --pg-ink: #e8e0c8;
+  --pg-muted: #bdb69d;
+  --pg-accent: #e8e0c8;
+  --pg-d: #9db8ee;
+  --pg-r: #f1a39a;
+  --pg-rule: #5a5851;
+  --pg-line: #bdb69d;
+  --pg-display: 'Inconsolata', ui-monospace, 'SF Mono', Menlo, monospace;
+  --pg-mono: var(--pg-display);
+  --nw-roll: #e8e0c8;
+  --nw-ink: #1d1d1b;
+  --nw-muted: #5a5545;
+  --nw-red: #a8001c;
+  font-family: var(--pg-display);
+}
+.nw {
+  display: grid;
+  grid-template-columns: minmax(0, calc(68ch + 112px)) 340px;
+  justify-content: center;
+  align-items: start;
+  gap: 0 32px;
+  max-inline-size: 1200px;
+  margin-inline: auto;
+}
+/* the control panel: the machine's keyboard deck, level with the top of the roll */
+.nw-desk {
+  position: sticky;
+  inset-block-start: calc(var(--el-bar-h, 44px) + 20px);
+  color: var(--pg-ink);
+  font: 400 15px/1.5 var(--pg-display);
+  /* the shared Tabs and Switch read the site tokens: give them the desk's cream */
+  --site-text: #e8e0c8;
+  --site-text-muted: #bdb69d;
+  --site-border: #8a8678;
+  --site-bg: #2b2a27;
+  --site-fg: #2b2a27;
+}
+.nw-roll {
+  --pg-bg: var(--nw-roll);
+  --pg-ink: var(--nw-ink);
+  --pg-muted: var(--nw-muted);
+  --pg-d: #1d3f86;
+  --pg-r: #a8001c;
+  --pg-rule: #b3ab90;
+  --pg-line: #1d1d1b;
+  position: relative;
+  max-inline-size: calc(68ch + 112px);
+  padding: 36px 56px 48px;
+  background: var(--nw-roll);
+  color: var(--nw-ink);
+  font: 400 17px/1.55 var(--pg-display);
+}
+/* sprocket holes: the desk showing through, down both edges */
+.nw-roll::before,
+.nw-roll::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inline-size: 28px;
+  background: radial-gradient(circle at 14px 14px, #2b2a27 4.5px, transparent 5px) 0 0 / 28px 28px repeat-y;
+  pointer-events: none;
+}
+.nw-roll::before {
+  inset-inline-start: 4px;
+}
+.nw-roll::after {
+  inset-inline-end: 4px;
+}
+.nw-head {
+  display: grid;
+  gap: 10px;
+  padding-block-end: 20px;
+  border-block-end: 2px solid var(--nw-ink);
+}
+.nw-dateline {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 0;
+  font: 700 13px/1.4 var(--pg-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.nw-dateline span:last-child {
+  color: var(--nw-red);
+}
+[data-page='newswire'] .nw-roll h1 {
+  font: 800 clamp(44px, 7vw, 72px) / 0.95 var(--pg-display);
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+.nw-lede {
+  margin: 0;
+  max-inline-size: 52ch;
+}
+.nw-sec {
+  padding-block: 28px 8px;
+}
+.nw-sec h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-block-end: 12px;
+  padding-block-end: 6px;
+  border-block-end: 1px dashed var(--nw-ink);
+  font: 700 20px/1.2 var(--pg-display);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.nw-sec h2 span {
+  font: 700 12px/1 var(--pg-display);
+  letter-spacing: 0.1em;
+  padding: 3px 6px;
+  background: var(--nw-ink);
+  color: var(--nw-roll);
+}
+.nw-from {
+  margin: 0 0 14px;
+  font: 400 13px/1.5 var(--pg-display);
+  color: var(--nw-muted);
+}
+.nw-empty {
+  margin: 0;
+  color: var(--nw-muted);
+}
+.nw-end {
+  margin: 28px 0 0;
+  text-align: center;
+  font: 700 14px var(--pg-display);
+  letter-spacing: 0.3em;
+}
+
+/* the night's takes */
+.nw-takes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nw-take {
+  display: grid;
+  grid-template-columns: 7.2ch minmax(0, 1fr) 28px;
+  gap: 0 14px;
+  padding-block: 10px;
+  border-block-end: 1px solid var(--pg-rule);
+}
+.nw-take__time {
+  font: 700 14px/1.55 var(--pg-display);
+  font-variant-numeric: tabular-nums;
+  color: var(--nw-muted);
+}
+.nw-take__body {
+  margin: 0;
+}
+.nw-tag {
+  font: 800 13px/1 var(--pg-display);
+  letter-spacing: 0.06em;
+  padding: 1px 5px;
+  border: 1.5px solid var(--nw-ink);
+}
+.nw-take[data-tag='flash'] .nw-tag {
+  background: var(--nw-red);
+  border-color: var(--nw-red);
+  color: #fff;
+}
+.nw-take[data-tag='bulletin'] .nw-tag {
+  background: var(--nw-ink);
+  color: var(--nw-roll);
+}
+.nw-kind {
+  font-weight: 700;
+}
+.nw-bars {
+  align-self: center;
+  justify-self: end;
+  display: block;
+  inline-size: 24px;
+  block-size: 20px;
+  --n: 1;
+  background: repeating-linear-gradient(to right, var(--nw-ink) 0 3px, transparent 3px 5px);
+  -webkit-mask: linear-gradient(to right, #000 calc(var(--n) * 20% - 2px), transparent 0);
+  mask: linear-gradient(to right, #000 calc(var(--n) * 20% - 2px), transparent 0);
+  opacity: 0.9;
+}
+.nw-bars[data-n='1'] {
+  --n: 1;
+}
+.nw-bars[data-n='3'] {
+  --n: 3;
+}
+.nw-bars[data-n='5'] {
+  --n: 5;
+}
+
+/* the AI desk and the outside wires reuse the data components, set in the roll's type */
+.nw-roll .el-desk {
+  display: grid;
+  gap: 20px;
+}
+.el-root .nw-roll .el-box,
+.el-root .nw-roll .el-proj {
+  border: 0;
+  padding: 0;
+}
+.nw-roll .el-desk__prose {
+  margin: 0;
+  font: 400 17px/1.55 var(--pg-display);
+}
+.nw-roll .el-desk__list li {
+  padding-block: 8px;
+  border-block-end: 1px dotted var(--pg-rule);
+}
+.nw-roll .el-desk__list a {
+  display: block;
+  font-weight: 700;
+}
+.nw-roll .el-desk__list a:hover {
+  text-decoration: underline;
+}
+.nw-roll .el-desk__list li span[style] {
+  font: 400 14px/1.5 var(--pg-display) !important;
+  color: var(--nw-muted);
+}
+.el-root .nw-roll .el-eyebrow {
+  font: 700 12px/1.4 var(--pg-display);
+  letter-spacing: 0.06em;
+  color: var(--nw-muted);
+}
+.el-root .nw-roll .el-chip {
+  font: 800 12px/1.4 var(--pg-display);
+  border: 1.5px solid var(--nw-ink);
+  color: var(--nw-ink);
+}
+.el-root .nw-roll .el-chip--pink,
+.el-root .nw-roll .el-chip--ink {
+  background: var(--nw-ink);
+  color: var(--nw-roll);
+}
+.nw-roll .el-drawer__title {
+  font: 800 18px/1.2 var(--pg-display) !important;
+  text-transform: uppercase;
+}
+.el-root .nw-roll .el-input {
+  font: 400 16px var(--pg-display);
+  min-block-size: 44px;
+  border: 1.5px solid var(--nw-ink);
+  padding-inline: 8px;
+  background: #f4efde;
+}
+.el-root .nw-roll .el-btn {
+  border-width: 1.5px;
+  font: 700 14px var(--pg-display);
+}
+.el-root .nw-roll .el-btn--pink {
+  background: var(--nw-ink);
+  color: var(--nw-roll);
+}
+.nw-roll .el-btn,
+.nw-roll .el-linkbtn {
+  min-block-size: 44px;
+}
+.nw-roll .el-linkbtn {
+  min-block-size: 0;
+  text-align: start;
+}
+.el-root .nw-roll .el-skel {
+  border-color: var(--nw-ink);
+}
+.el-root .nw-roll :focus-visible {
+  outline-color: var(--nw-ink);
+}
+
+/* the control panel */
+.nw-panel {
+  display: grid;
+  gap: 20px;
+  padding: 18px 18px 20px;
+  border: 2px solid var(--pg-line);
+  background: #232220;
+  box-shadow: 6px 6px 0 #1a1917;
+}
+.nw-panel__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-block-end: 12px;
+  border-block-end: 1px dashed var(--pg-rule);
+}
+.nw-panel h2 {
+  margin: 0;
+  font: 800 22px/1.1 var(--pg-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.nw-cap {
+  display: grid;
+  place-items: center;
+  inline-size: 36px;
+  block-size: 36px;
+  border: 2px solid var(--pg-ink);
+  border-block-end-width: 5px;
+  background: #3a3934;
+  color: var(--pg-ink);
+}
+.nw-panel__note {
+  margin: 0;
+  font: 400 14px/1.5 var(--pg-display);
+  color: var(--pg-ink);
+  max-inline-size: 42ch;
+}
+.nw-field {
+  display: grid;
+  gap: 8px;
+}
+.nw-lab {
+  font: 700 13px/1.3 var(--pg-display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--pg-muted);
+}
+.nw-tabs {
+  max-inline-size: 100%;
+  gap: 18px;
+}
+/* the shared Switch, drawn as a keyed toggle: a ringed track, a cream block that slides across */
+.nw-panel [data-slot='switch'] {
+  block-size: 26px;
+  inline-size: 48px;
+  border: 2px solid var(--pg-ink);
+  background: transparent;
+}
+.nw-panel [data-slot='switch'][aria-checked='true'] {
+  background: var(--pg-ink);
+}
+.nw-panel [data-slot='switch'] [data-chrome='pill'] {
+  inset-block-start: 2px;
+  inset-inline-start: 2px;
+  inline-size: 18px;
+  block-size: 18px;
+  border-radius: 0;
+  background: var(--pg-ink);
+  translate: 0 0;
+}
+.nw-panel [data-slot='switch'][aria-checked='true'] [data-chrome='pill'] {
+  background: #2b2a27;
+  translate: 22px 0;
+}
+[dir='rtl'] .nw-panel [data-slot='switch'][aria-checked='true'] [data-chrome='pill'] {
+  translate: -22px 0;
+}
+.nw-key {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 8px;
+  min-block-size: 44px;
+  padding-inline: 16px;
+  border: 2px solid var(--pg-ink);
+  border-block-end-width: 5px;
+  background: var(--pg-ink);
+  color: #2b2a27;
+  font: 700 14px/1 var(--pg-display);
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+.nw-key:active {
+  border-block-end-width: 2px;
+  transform: translateY(3px);
+}
+.nw-select {
+  box-sizing: border-box;
+  min-block-size: 44px;
+  inline-size: 100%;
+  padding-inline: 10px;
+  border: 2px solid var(--pg-line);
+  background: #2b2a27;
+  color: var(--pg-ink);
+  font: 400 15px/1.2 var(--pg-display);
+}
+.nw-select option {
+  color: #1d1d1b;
+  background: #f4efde;
+}
+.nw-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nw-chip {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  justify-content: center;
+  padding-inline: 12px;
+  border: 2px solid var(--pg-ink);
+  font: 700 14px/1 var(--pg-display);
+  cursor: pointer;
+}
+.nw-chip:hover {
+  background: var(--pg-ink);
+  color: #2b2a27;
+}
+.nw-switches {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block-start: 1px dashed var(--pg-rule);
+}
+.nw-switches li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-block-size: 52px;
+  border-block-end: 1px dashed var(--pg-rule);
+  font: 700 15px/1.3 var(--pg-display);
+}
+.nw-panel :focus-visible {
+  outline: 3px solid var(--pg-ink);
+  outline-offset: 3px;
+}
+
+@media (max-width: 1200px) {
+  .nw {
+    grid-template-columns: minmax(0, calc(68ch + 112px));
+    gap: 28px;
+  }
+  .nw-desk {
+    position: static;
+    order: -1;
+  }
+  .nw-panel {
+    box-shadow: none;
+  }
+}
+@media (max-width: 600px) {
+  [data-page='newswire'] .pg__in {
+    padding-inline: 0;
+  }
+  .nw-roll {
+    padding: 28px 34px 40px;
+    font-size: 16px;
+  }
+  .nw-roll::before,
+  .nw-roll::after {
+    inline-size: 20px;
+    background-size: 20px 28px;
+    background-image: radial-gradient(circle at 10px 14px, #2b2a27 3.5px, transparent 4px);
+  }
+  .nw-take {
+    grid-template-columns: minmax(0, 1fr) 24px;
+    gap: 0 8px;
+  }
+  .nw-take__time {
+    grid-column: 1 / -1;
+    line-height: 1.2;
+  }
+}
+.nw-roll .el-desk {
+  grid-template-columns: minmax(0, 1fr);
+}
