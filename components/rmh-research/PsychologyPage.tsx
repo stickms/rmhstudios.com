@@ -1,20 +1,18 @@
 /**
  * /rmh-research/psychology — the research behind how the site behaves.
  *
- * The old /psychology page, drawn in the microsite's vocabulary. Unlike the
- * rest of the archive this is real: every entry names a published finding, the
- * people behind it, and the exact place the site applies it, including what the
- * site deliberately does not do. Portraits and their licences come from
- * lib/psychology/people.ts.
- *
- * The copy is the old page's own and stays in the `psychology` namespace under
- * the same keys, so every locale keeps its translation; only the strings this
- * page adds around it are in `c-rmh-research`. Keys are literals on purpose.
+ * A deck of cards. Each finding is one card: a face (one of Rorschach's ten plates, cropped and toned, the portraits, the title, the people) and a
+ * back (the finding, and exactly where the site applies it, or what it deliberately does not do). A fan of the cards in
+ * each group is the index. The copy is the old page's own and stays in the `psychology` namespace under the same keys,
+ * so every locale keeps its translation; only the strings this page adds around it are in `c-rmh-research`. Keys are
+ * literals on purpose. Portraits and their licences come from lib/psychology/people.ts. The blots are the public-domain
+ * plates of 1921 treated by scripts/gen-rmh-research-blots.mjs (credits in components/rmh-research/CREDITS.md); card n
+ * takes plate (n - 1) mod 10 whole, and from the eleventh card on a crop of one wing, so no two faces repeat.
  */
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { CREDIT_CHANGES, initials, PEOPLE, type Person } from '@/lib/psychology/people';
-import { Arrow, PageHead, Scene, SceneDots, Step, useFieldLabels, useNumber } from './shared';
+import { Arrow, Crumbs, useFieldLabels, useNumber } from './shared';
 
 type Dest = '/' | '/progress' | '/rmhmusic' | '/study' | '/arcade';
 
@@ -34,21 +32,24 @@ interface Group {
   items: Principle[];
 }
 
+/** One colour band per group; each holds 7:1 or more against the ink on the card. */
+const BAND: Record<string, string> = { 'psy-play': '#f0c25a', 'psy-social': '#8fc6e8', 'psy-design': '#a6d9a0', 'psy-avoid': '#f1a3b5' };
+
+function Blot({ seed, className, hero }: { seed: number; className?: string; hero?: boolean }) {
+  const n = ((seed - 1) % 10) + 1;
+  const src = hero ? 'hero' : seed > 10 ? `wing-${n}` : `plate-${n}`;
+  const px = hero ? 720 : 300;
+  return <img src={`/images/rmh-research/blots/${src}.webp`} alt="" width={px} height={px} className={className} loading={hero ? 'eager' : 'lazy'} decoding="async" suppressHydrationWarning />;
+}
+
 function Portrait({ person }: { person: Person }) {
   const p = person.portrait;
   return (
-    <span className="psy-pic">
+    <span className="ps-pic">
       {p ? (
-        <img
-          src={`/images/psychology/${person.id}.webp`}
-          alt={person.name}
-          width={p.width}
-          height={p.height}
-          loading="lazy"
-          decoding="async"
-        />
+        <img src={`/images/psychology/${person.id}.webp`} alt={person.name} width={p.width} height={p.height} loading="lazy" decoding="async" suppressHydrationWarning />
       ) : (
-        <span aria-hidden="true" className="meta">
+        <span aria-hidden="true" className="ps-init">
           {initials(person.name)}
         </span>
       )}
@@ -56,25 +57,29 @@ function Portrait({ person }: { person: Person }) {
   );
 }
 
-function Entry({ item }: { item: Principle }) {
+function Card({ item, seed, no, band }: { item: Principle; seed: number; no: string; band: string }) {
   const list = item.people.map((id) => PEOPLE[id]).filter((p): p is Person => !!p);
   return (
-    <li className="row psy-row" id={`psy-${item.id}`}>
-      <div className="psy-pics">
-        {list.map((p) => (
-          <Portrait key={p.id} person={p} />
-        ))}
+    <li className="ps-card" id={`psy-${item.id}`} style={{ ['--band' as string]: band }}>
+      <div className="ps-face">
+        <p className="ps-no">{no}</p>
+        <Blot seed={seed} className="ps-blot" />
+        <div className="ps-pics">
+          {list.map((p) => (
+            <Portrait key={p.id} person={p} />
+          ))}
+        </div>
+        <h3 className="ps-title">{item.title}</h3>
+        <p className="ps-people">{list.map((p) => `${p.name}, ${p.years}`).join(' · ')}</p>
       </div>
-      <div className="psy-text">
-        <h3 className="h3">{item.title}</h3>
-        <p className="meta">{list.map((p) => `${p.name}, ${p.years}`).join(' · ')}</p>
-        <p className="body psy-body">{item.body}</p>
-        <p className="body mute">
+      <div className="ps-back">
+        <p className="ps-finding">{item.body}</p>
+        <p className="ps-where">
           {item.where}
           {item.link ? (
             <>
               {' '}
-              <Link to={item.link.to} className="link">
+              <Link to={item.link.to} className="ps-link">
                 {item.link.label}
               </Link>
             </>
@@ -372,138 +377,114 @@ export default function PsychologyPage() {
     },
   ];
 
-  const total = groups.length;
   const fieldName = labels.name('psychology');
+  const all = groups.flatMap((g) => g.items);
+  const noOf = (id: string) => num(all.findIndex((i) => i.id === id) + 1).padStart(2, '0');
 
   return (
-    <>
-      <PageHead
-        crumbs={[{ label: fieldName }]}
-        title={t('title', { defaultValue: 'Psychology' })}
-        lede={t('subtitle', { defaultValue: 'The research behind how this site behaves, and the people who did it.' })}
-      />
-
-      <section className="sec sec--tight">
-        <div className="wrap">
-          <p className="prose psy-intro">
-            {t('intro', {
-              defaultValue:
-                'A lot of how RMH Studios works comes from a century of psychology research. This page names each idea, the people behind it, what it says, and exactly where you meet it here. It also lists the techniques we have chosen not to use, because the same research can be turned against the people it describes.',
-            })}
-          </p>
-        </div>
-      </section>
-
-      <Scene
-        len={total}
-        steps={total}
-        className="psy-scene"
-        pinClassName="psy-pin"
-        aria-label={t('psy-scene-aria', { ns: 'c-rmh-research', defaultValue: 'The four groups of research on this page' })}
-      >
-        <div className="wrap psy-pinwrap">
-          <p className="label">{t('psy-scene-label', { ns: 'c-rmh-research', defaultValue: 'In four groups' })}</p>
-          <div className="sc-stack psy-stack">
-            {groups.map((g, i) => (
-              <Step key={g.id} index={i} count={total} className="psy-step">
-                <div className="psy-step-head">
-                  <span className="meta num">
-                    {num(i + 1)} / {num(total)}
-                  </span>
-                  <p className="psy-step-title">{g.title}</p>
-                  <p className="lede">{g.intro}</p>
-                </div>
-                <ul className="psy-index">
-                  {g.items.map((it) => (
-                    <li key={it.id}>
-                      <a href={`#psy-${it.id}`} className="psy-index-link">
-                        <span>{it.title}</span>
-                        <span className="meta">
-                          {it.people
-                            .map((id) => PEOPLE[id]?.name)
-                            .filter(Boolean)
-                            .join(' · ')}
-                        </span>
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </Step>
-            ))}
+    <div className="ps">
+      <header className="ps-head">
+        <Crumbs items={[{ label: fieldName }]} />
+        <div className="ps-head-grid">
+          <div>
+            <p className="ps-kicker">{t('psy-scene-label', { ns: 'c-rmh-research', defaultValue: 'In four groups' })}</p>
+            <h1 className="ps-h1">{t('title', { defaultValue: 'Psychology' })}</h1>
+            <p className="ps-lede">{t('subtitle', { defaultValue: 'The research behind how this site behaves, and the people who did it.' })}</p>
+            <p className="ps-intro">
+              {t('intro', {
+                defaultValue:
+                  'A lot of how RMH Studios works comes from a century of psychology research. This page names each idea, the people behind it, what it says, and exactly where you meet it here. It also lists the techniques we have chosen not to use, because the same research can be turned against the people it describes.',
+              })}
+            </p>
           </div>
-          <SceneDots count={total} className="psy-dots" />
+          <Blot seed={1} hero className="ps-hero-blot" />
         </div>
-      </Scene>
+      </header>
 
-      {groups.map((g) => (
-        <section key={g.id} aria-labelledby={g.id} className="sec sec--rule sec--tight">
-          <div className="wrap split">
-            <div className="split-aside">
-              <h2 id={g.id} className="h2 psy-h2">
-                {g.title}
-              </h2>
-              <p className="lede psy-lede">{g.intro}</p>
-            </div>
-            <ul className="rows split-main">
-              {g.items.map((it) => (
-                <Entry key={it.id} item={it} />
+      <nav className="ps-fans" aria-label={t('psy-scene-aria', { ns: 'c-rmh-research', defaultValue: 'The four groups of research on this page' })}>
+        {groups.map((g, gi) => (
+          <div key={g.id} className="ps-fan" style={{ ['--band' as string]: BAND[g.id] }}>
+            <p className="ps-fan-title">
+              <span className="ps-fan-n">
+                {num(gi + 1)} / {num(groups.length)}
+              </span>{' '}
+              {g.title}
+            </p>
+            <ul className="ps-fan-cards">
+              {g.items.map((it, i) => (
+                <li key={it.id} style={{ ['--i' as string]: i, ['--n' as string]: g.items.length }}>
+                  <a href={`#psy-${it.id}`} className="ps-sliver">
+                    <Blot seed={all.findIndex((x) => x.id === it.id) + 1} className="ps-sliver-blot" />
+                    <span className="ps-sliver-t">{it.title}</span>
+                  </a>
+                </li>
               ))}
             </ul>
           </div>
+        ))}
+      </nav>
+
+      {groups.map((g) => (
+        <section key={g.id} aria-labelledby={g.id} className="ps-group" style={{ ['--band' as string]: BAND[g.id] }}>
+          <div className="ps-group-head">
+            <h2 id={g.id} className="ps-h2">
+              {g.title}
+            </h2>
+            <p className="ps-group-intro">{g.intro}</p>
+          </div>
+          <ul className="ps-cards">
+            {g.items.map((it) => (
+              <Card key={it.id} item={it} seed={all.findIndex((x) => x.id === it.id) + 1} no={noOf(it.id)} band={BAND[g.id] ?? '#ddd'} />
+            ))}
+          </ul>
         </section>
       ))}
 
-      <section aria-labelledby="psy-credits" className="sec sec--rule sec--tight">
-        <div className="wrap split">
-          <div className="split-aside">
-            <h2 id="psy-credits" className="h2 psy-h2">
-              {t('credits-title', { defaultValue: 'Image credits' })}
-            </h2>
-            <p className="lede psy-lede">
-              {t('credits-intro', {
-                defaultValue: 'Portraits are from Wikimedia Commons. Where no freely licensed photograph exists, the page shows initials instead.',
-              })}{' '}
-              {CREDIT_CHANGES}
-            </p>
-          </div>
-          <ul className="split-main psy-credits">
-            {Object.values(PEOPLE).flatMap((p) =>
-              p.portrait
-                ? [
-                    <li key={p.id} className="psy-credit">
-                      <span className="meta">{p.name}</span>
-                      <span className="body">
-                        {p.portrait.author},{' '}
-                        <a href={p.portrait.source} className="link" rel="noopener noreferrer" target="_blank">
-                          {p.portrait.license}
-                        </a>
-                      </span>
-                    </li>,
-                  ]
-                : [],
-            )}
-          </ul>
-        </div>
+      <section aria-labelledby="psy-credits" className="ps-credits">
+        <h2 id="psy-credits" className="ps-h2 ps-h2--sm">
+          {t('credits-title', { defaultValue: 'Image credits' })}
+        </h2>
+        <p className="ps-group-intro">
+          {t('credits-intro', {
+            defaultValue: 'Portraits are from Wikimedia Commons. Where no freely licensed photograph exists, the page shows initials instead.',
+          })}{' '}
+          {CREDIT_CHANGES}
+        </p>
+        <ul className="ps-credit-list">
+          {Object.values(PEOPLE).flatMap((p) =>
+            p.portrait
+              ? [
+                  <li key={p.id} className="ps-credit">
+                    <span className="ps-credit-name">{p.name}</span>
+                    <span>
+                      {p.portrait.author},{' '}
+                      <a href={p.portrait.source} className="ps-link" rel="noopener noreferrer" target="_blank">
+                        {p.portrait.license}
+                      </a>
+                    </span>
+                  </li>,
+                ]
+              : [],
+          )}
+        </ul>
       </section>
 
-      <section aria-labelledby="psy-closing" className="sec sec--rule sec--tight">
-        <div className="wrap psy-closing">
-          <h2 id="psy-closing" className="h3">
-            {t('psy-closing-title', { ns: 'c-rmh-research', defaultValue: 'The archive field' })}
-          </h2>
-          <p className="body psy-closing-body">
-            {t('psy-closing-body', {
-              ns: 'c-rmh-research',
-              defaultValue:
-                'This section credits published research by the people named above. The Psychology & Behaviour archive is different: its papers are RMH Research’s own work.',
-            })}
-          </p>
-          <a className="btn-text" href="/rmh-research/fields/psychology">
-            {fieldName}
-            <Arrow />
-          </a>
-        </div>
+      <section aria-labelledby="psy-closing" className="ps-closing">
+        <h2 id="psy-closing" className="ps-h2 ps-h2--sm">
+          {t('psy-closing-title', { ns: 'c-rmh-research', defaultValue: 'The archive field' })}
+        </h2>
+        <p className="ps-group-intro">
+          {t('psy-closing-body', {
+            ns: 'c-rmh-research',
+            defaultValue:
+              'This section credits published research by the people named above. The Psychology & Behaviour archive is different: its papers are RMH Research’s own work.',
+          })}
+        </p>
+        <a className="ps-out" href="/rmh-research/fields/psychology">
+          {fieldName}
+          <Arrow />
+        </a>
       </section>
-    </>
+    </div>
   );
 }

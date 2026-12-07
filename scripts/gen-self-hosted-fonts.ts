@@ -616,6 +616,31 @@ const GROUPS: Group[] = [
     usedBy: 'app/routes/homes/manage.tsx (Hepta Slab: the key tags and the cabinet\'s labels; the Latin file is preloaded)',
     sources: [{ pkg: '@fontsource-variable/hepta-slab', css: ['wght.css'], family: 'Hepta Slab', latinOnly: true }],
   },
+  {
+    out: 'app/fonts/rmh-research-author.css',
+    usedBy: 'app/routes/rmh-research/authors/$authorId.tsx (Syne: the nameplate, family name outlined; the Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/syne', css: ['wght.css'], family: 'Syne' }],
+  },
+  {
+    out: 'app/fonts/rmh-research-fields.css',
+    usedBy: 'app/routes/rmh-research/fields/index.tsx (Encode Sans, width axis: the treemap\'s tile-fit labels; the Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/encode-sans', css: ['standard.css'], family: 'Encode Sans' }],
+  },
+  {
+    out: 'app/fonts/rmh-research-field.css',
+    usedBy: 'app/routes/rmh-research/fields/$fieldId.tsx (Rokkitt: the survey-header slab of the core strip; the Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/rokkitt', css: ['wght.css'], family: 'Rokkitt' }],
+  },
+  {
+    out: 'app/fonts/rmh-research-cabinet.css',
+    usedBy: 'app/routes/rmh-research/$section/route.tsx, cabinet only (Forum: Roman inscription capitals for the brass plates; the Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource/forum', css: ['400.css'], family: 'Forum' }],
+  },
+  {
+    out: 'app/fonts/rmh-research-plate.css',
+    usedBy: 'app/routes/rmh-research/cabinet/$fieldId.tsx (Libre Caslon Display: the engraver\'s captions; the Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource/libre-caslon-display', css: ['400.css'], family: 'Libre Caslon Display' }],
+  },
   // Rebar & Rutabaga: one display face per page, Latin subset only, linked by that page's route head() and nowhere else.
   {
     out: 'app/fonts/rebar-index.css',
@@ -641,6 +666,34 @@ const GROUPS: Group[] = [
     out: 'app/fonts/rebar-reservations.css',
     usedBy: 'app/routes/rebar-rutabaga/reservations.tsx (Bitter: the dates and the tally in the reservation book)',
     sources: [{ pkg: '@fontsource-variable/bitter', css: ['wght.css'], family: 'Bitter', latinOnly: true }],
+  },
+  // RMH Research chunk 3: one display face per page, Latin subset only, linked by that page's route head() and nowhere else.
+  {
+    out: 'app/fonts/rmh-research-rindex.css',
+    usedBy: 'app/routes/rmh-research/r-index.tsx (Sono, MONO axis 1: the formula block and the sieve labels; the Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/sono', css: ['full.css'], family: 'Sono', latinOnly: true }],
+  },
+  {
+    out: 'app/fonts/rmh-research-methods.css',
+    usedBy: 'app/routes/rmh-research/$section/route.tsx, methods only (Saira Stencil One: the stamps and the title of the routing slip; the Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource/saira-stencil-one', css: ['400.css'], family: 'Saira Stencil One', latinOnly: true }],
+  },
+  {
+    out: 'app/fonts/rmh-research-colophon.css',
+    usedBy: 'app/routes/rmh-research/$section/route.tsx, colophon only (Roboto Flex, weight and width axes: the axis specimen; the Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/roboto-flex', css: ['wdth.css'], family: 'Roboto Flex', latinOnly: true }],
+  },
+  {
+    out: 'app/fonts/rmh-research-psychology.css',
+    usedBy: 'app/routes/rmh-research/psychology.tsx (Gloock: the title and the card headings; the Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource/gloock', css: ['400.css'], family: 'Gloock', latinOnly: true }],
+  },
+  {
+    out: 'app/fonts/rmh-research-academy.css',
+    usedBy: 'app/routes/rmh-research/$section/route.tsx, academy only (Charis SIL, already vendored: the chronicle serif; the Latin file is preloaded)',
+    sources: [
+      { pkg: '@fontsource/charis-sil', css: ['400.css', '700.css', '400-italic.css'], family: 'Charis SIL', latinOnly: true },
+    ],
   },
 ];
 
