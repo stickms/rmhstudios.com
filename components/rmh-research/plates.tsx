@@ -1,309 +1,619 @@
 /**
- * The cabinet's engraved plates: one line engraving per field, drawn in SVG
- * from geometry rather than pictures, with the figures each one shows. The
- * figures are real constructions (the conic sections, a Warren truss, the
- * Müller-Lyer illusion, a Lorenz curve, Cajal's neuron) so a plate means
- * something to a reader of its field. Every stroke may be engraved in by
- * motion (`orn-draw`, `pathLength="1"`); the plate is decoration beside the
- * figure list, which carries the same content in words.
+ * The cabinet's engraved plates: one engraving per field, drawn in SVG from
+ * geometry rather than pictures. Each is a different drawing of a real
+ * construction of its science (the conic sections, a Warren truss, the
+ * Müller-Lyer illusion, a Lorenz curve, Cajal's neuron) cut the way a
+ * nineteenth-century engraver cut it: three line weights (`e3` contour,
+ * `e2` form, `e1` hairline), shade laid in as hatching on the side away from
+ * one light (upper left), and, on the plate page, numbered callouts whose
+ * leader lines run to the parts the figure captions describe. Contours are
+ * engraved in by motion (`orn-draw`, `pathLength="1"`); the plate is
+ * decoration beside the figure list, which carries the same content in words.
  */
-import { useMemo, type ReactNode } from 'react';
+import { useId, useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { FieldId } from '@/lib/rmh-research/types';
 
 const D = { pathLength: 1, className: 'orn-draw' } as const;
 const f1 = (x: number) => x.toFixed(1);
+type Pt = readonly [number, number];
+const poly = (pts: readonly Pt[], close = false) => `M${pts.map(([x, y]) => `${f1(x)} ${f1(y)}`).join(' L')}${close ? ' Z' : ''}`;
 
-/** A branching path (lungs, dendrites, trees): `depth` forks from (x, y) at `angle` (radians). */
-function branches(x: number, y: number, angle: number, len: number, depth: number, spread: number, shrink = 0.72): string {
-  if (depth === 0 || len < 2) return '';
+interface HatchOpts {
+  /** Line angle in degrees (0 = horizontal). */
+  angle?: number;
+  gap?: number;
+  /** Bounding box of the shape, x y w h: the lines are laid across it only. */
+  box: readonly [number, number, number, number];
+  /** Shade only the side away from the light: the shape's lit copy, moved by this vector, is cut out. */
+  light?: Pt;
+  /** Dotted instead of solid (stipple). */
+  dots?: boolean;
+  weight?: 'e1' | 'e2';
+}
+
+/** Parallel lines across a box at an angle, as one path. */
+function hatchPath({ angle = 45, gap = 3, box: [bx, by, bw, bh] }: HatchOpts): string {
+  const a = (angle * Math.PI) / 180;
+  const d: Pt = [Math.cos(a), Math.sin(a)];
+  const n: Pt = [-d[1], d[0]];
+  const cx = bx + bw / 2;
+  const cy = by + bh / 2;
+  const half = Math.hypot(bw, bh) / 2;
+  let out = '';
+  for (let s = -half; s <= half; s += gap) {
+    const px = cx + n[0] * s;
+    const py = cy + n[1] * s;
+    out += `M${f1(px - d[0] * half)} ${f1(py - d[1] * half)} L${f1(px + d[0] * half)} ${f1(py + d[1] * half)} `;
+  }
+  return out;
+}
+
+interface Kit {
+  /** Hatching clipped to a shape (a fragment of JSX), optionally only the shadow side. */
+  H: (shape: ReactNode, o: HatchOpts) => ReactNode;
+  /** A callout: a dot on the part, a leader, a label. Shown on the plate page only. */
+  C: (p: Pt, l: Pt, text: string, anchor?: 'start' | 'end') => ReactNode;
+  fig: (n: number) => string;
+}
+
+function Art({ field, uid, callouts, fig }: { field: FieldId; uid: string; callouts: boolean; fig: (n: number) => string }) {
+  let k = 0;
+  const kit: Kit = {
+    fig,
+    H: (shape, o) => {
+      const id = `${uid}h${k++}`;
+      return (
+        <g className="plate-hatch" key={id}>
+          <defs>
+            <clipPath id={`${id}c`}>{shape}</clipPath>
+            {o.light ? (
+              <mask id={`${id}m`} maskUnits="userSpaceOnUse" x="0" y="0" width="400" height="300">
+                <rect width="400" height="300" fill="#fff" stroke="none" />
+                <g transform={`translate(${o.light[0]} ${o.light[1]})`} fill="#000" stroke="none">
+                  {shape}
+                </g>
+              </mask>
+            ) : null}
+          </defs>
+          <g clipPath={`url(#${id}c)`}>
+            <path
+              className={o.weight ?? 'e1'}
+              mask={o.light ? `url(#${id}m)` : undefined}
+              d={hatchPath(o)}
+              strokeDasharray={o.dots ? '0.1 3.2' : undefined}
+              strokeLinecap={o.dots ? 'round' : 'butt'}
+            />
+          </g>
+        </g>
+      );
+    },
+    C: (p, l, text, anchor = 'start') =>
+      callouts ? (
+        <g className="plate-co" key={`co${k++}`}>
+          <path className="e1" d={`M${p[0]} ${p[1]} L${l[0]} ${l[1]}`} />
+          <circle cx={p[0]} cy={p[1]} r="1.7" className="plate-dot" />
+          <text x={l[0] + (anchor === 'end' ? -4 : 4)} y={l[1] + 3.5} textAnchor={anchor} className="plate-label">
+            {text}
+          </text>
+        </g>
+      ) : null,
+  };
+  return <>{ART[field](kit)}</>;
+}
+
+/** A tree of forks as segments grouped by depth, so the trunk can be cut heavier than the twigs. */
+function tree(x: number, y: number, angle: number, len: number, depth: number, spread: number, shrink: number, level = 0, out: string[] = []): string[] {
+  if (depth === 0 || len < 2) return out;
   const x2 = x + Math.cos(angle) * len;
   const y2 = y + Math.sin(angle) * len;
-  return (
-    `M${f1(x)} ${f1(y)} L${f1(x2)} ${f1(y2)} ` +
-    branches(x2, y2, angle - spread, len * shrink, depth - 1, spread * 0.92, shrink) +
-    branches(x2, y2, angle + spread * 0.86, len * shrink * 0.94, depth - 1, spread * 0.92, shrink)
-  );
+  out[level] = `${out[level] ?? ''}M${f1(x)} ${f1(y)} L${f1(x2)} ${f1(y2)} `;
+  tree(x2, y2, angle - spread, len * shrink, depth - 1, spread * 0.92, shrink, level + 1, out);
+  tree(x2, y2, angle + spread * 0.86, len * shrink * 0.94, depth - 1, spread * 0.92, shrink, level + 1, out);
+  return out;
 }
+const weightOf = (level: number) => (level < 2 ? 'e3' : level < 4 ? 'e2' : 'e1');
 
-/** Parallel hatching lines across a box: the engraver's shading. */
-function hatch(x: number, y: number, w: number, h: number, gap: number, slope = 1): string {
-  let d = '';
-  for (let k = -h; k < w; k += gap) {
-    const xa = x + Math.max(0, k);
-    const ya = y + Math.max(0, -k);
-    const len = Math.min(w - Math.max(0, k), h - Math.max(0, -k));
-    if (len > 0) d += `M${f1(xa)} ${f1(ya)} l${f1(len)} ${f1(len * slope)} `;
-  }
-  return d;
-}
+const PAPER = 'var(--plate-ground, #efe5cf)';
 
-function Label({ x, y, children }: { x: number; y: number; children: string }) {
-  return (
-    <text x={x} y={y} className="plate-label">
-      {children}
-    </text>
-  );
-}
+const ART: Record<FieldId, (k: Kit) => ReactNode> = {
+  mathematics: ({ H, C, fig }) => {
+    const cone = poly([[110, 34], [32, 214], [188, 214]], true);
+    const hex: Pt[] = Array.from({ length: 6 }, (_, i) => [312 + 44 * Math.cos((i * Math.PI) / 3), 76 + 44 * Math.sin((i * Math.PI) / 3)] as Pt);
+    const para = `M${Array.from({ length: 21 }, (_, i) => {
+      const x = -52 + i * 5.2;
+      return `${f1(312 + x)} ${f1(237 - (x * x) / 60)}`;
+    }).join(' L')}`;
+    return (
+      <>
+        <rect x="4" y="4" width="392" height="292" className="e2" />
+        <rect x="10" y="10" width="380" height="280" className="e1" />
+        <g className="e2">
+          <path {...D} className="e3 orn-draw" d="M110 34 L32 214 M110 34 L188 214" />
+          <path {...D} className="e3 orn-draw" d="M32 214 A78 18 0 0 0 188 214" />
+          <path className="e1" strokeDasharray="3 3" d="M32 214 A78 18 0 0 1 188 214" />
+          <path {...D} className="e2 orn-draw" d="M50 150 L176 118 L186 134 L60 168 Z" />
+          <ellipse {...D} className="e3 orn-draw" cx="118" cy="143" rx="48" ry="11" transform="rotate(-14 118 143)" />
+        </g>
+        {H(<path d={cone} />, { angle: 62, gap: 3.4, box: [32, 34, 156, 180], light: [-26, 0] })}
+        {H(<ellipse cx="118" cy="143" rx="48" ry="11" transform="rotate(-14 118 143)" />, { angle: 0, gap: 2.4, box: [60, 110, 120, 70], light: [-6, -4], weight: 'e2' })}
+        {C([156, 132], [214, 112], fig(1))}
+        <g className="e2">
+          <circle {...D} className="e3 orn-draw" cx="312" cy="76" r="44" />
+          <path {...D} className="e2 orn-draw" d={poly(hex, true)} />
+          <path className="e1" d={hex.map(([x, y]) => `M312 76 L${f1(x)} ${f1(y)}`).join(' ')} />
+          <path className="e1" strokeDasharray="2 3" d="M334 38 A44 44 0 0 1 356 76" />
+        </g>
+        {H(<path d={poly([[312, 76], hex[0] as Pt, hex[1] as Pt], true)} />, { angle: 0, gap: 2.6, box: [312, 38, 44, 40], weight: 'e1' })}
+        {C([334, 38], [352, 20], fig(2), 'end')}
+        <g className="e2">
+          <path {...D} className="e3 orn-draw" d={para} />
+          <path {...D} className="e2 orn-draw" d="M244 252 H378" />
+          <path className="e1" d="M312 252 V274 M250 252 l-5 7 M268 252 l-5 7 M286 252 l-5 7 M304 252 l-5 7 M322 252 l-5 7 M340 252 l-5 7 M358 252 l-5 7 M376 252 l-5 7" />
+          <path className="e1" strokeDasharray="2 3" d="M346 217.7 L312 222 M346 217.7 V252" />
+          <circle cx="312" cy="222" r="2.4" className="plate-dot" />
+          <circle cx="346" cy="217.7" r="2" className="plate-dot" />
+        </g>
+        <text x="318" y="216" className="plate-label">F</text>
+        <text x="374" y="246" textAnchor="end" className="plate-label">d</text>
+        <text x="316" y="270" className="plate-label">A</text>
+        {C([262, 204], [246, 190], fig(3), 'end')}
+      </>
+    );
+  },
 
-const ART: Record<FieldId, () => ReactNode> = {
-  mathematics: () => (
-    <>
-      <path {...D} strokeWidth="1.4" d="M140 34 L52 250 M140 34 L228 250" />
-      <ellipse {...D} cx="140" cy="250" rx="88" ry="20" strokeWidth="1.2" />
-      <ellipse {...D} cx="140" cy="168" rx="50" ry="13" strokeWidth="1.1" transform="rotate(-16 140 168)" />
-      <path {...D} strokeWidth="1" d="M86 218 C120 150 160 150 192 214" strokeDasharray="0" />
-      <path {...D} strokeWidth="0.5" d={hatch(150, 60, 60, 180, 7, 2.4)} opacity="0.55" />
-      <circle {...D} cx="312" cy="98" r="54" strokeWidth="1.2" />
-      <path {...D} strokeWidth="0.9" d={Array.from({ length: 6 }, (_, i) => {
-        const a = (i * Math.PI) / 3;
-        const b = ((i + 1) * Math.PI) / 3;
-        return `M${f1(312 + 54 * Math.cos(a))} ${f1(98 + 54 * Math.sin(a))} L${f1(312 + 54 * Math.cos(b))} ${f1(98 + 54 * Math.sin(b))}`;
-      }).join(' ')} />
-      <path {...D} strokeWidth="0.7" d="M258 98 H366 M312 44 V152" />
-      <path {...D} strokeWidth="1.2" d={`M262 268 ${Array.from({ length: 21 }, (_, i) => {
-        const x = -50 + i * 5;
-        return `L${f1(312 + x)} ${f1(268 - (x * x) / 40)}`;
-      }).join(' ')}`} />
-      <path {...D} strokeWidth="0.8" d="M258 282 H366" />
-      <circle cx="312" cy="258" r="2.4" fill="currentColor" stroke="none" />
-      <Label x={316} y={256}>F</Label>
-      <Label x={146} y={30}>A</Label>
-      <Label x={368} y={279}>d</Label>
-    </>
-  ),
-  'computer-science': () => {
-    const nodes: { x: number; y: number; d: number }[] = [];
+  'computer-science': ({ H, C, fig }) => {
+    const nodes: { x: number; y: number; d: number; i: number }[] = [];
     const edges: string[] = [];
+    let leaf = 0;
     const build = (x: number, y: number, d: number, w: number) => {
-      nodes.push({ x, y, d });
+      const me = { x, y, d, i: d === 4 ? leaf++ : -1 };
+      nodes.push(me);
       if (d === 4) return;
       for (const s of [-1, 1]) {
-        const cx = x + s * w;
-        const cy = y + 52;
-        edges.push(`M${f1(x)} ${f1(y + 9)} L${f1(cx)} ${f1(cy - 9)}`);
-        build(cx, cy, d + 1, w / 2);
+        edges.push(`M${f1(x)} ${f1(y)} L${f1(x + s * w)} ${f1(y + 42)}`);
+        build(x + s * w, y + 42, d + 1, w / 2);
       }
     };
-    build(200, 30, 0, 96);
+    build(200, 36, 0, 84);
+    // the path of four decisions: always the second branch from the root, then left, right, left
+    const path: Pt[] = [[200, 36], [284, 78], [242, 120], [263, 162], [252.5, 204]];
     return (
       <>
-        <path {...D} strokeWidth="0.9" d={edges.join(' ')} />
+        <rect x="4" y="4" width="392" height="292" className="e2" />
+        <rect x="10" y="10" width="380" height="280" className="e1" />
+        <path className="e1" d={edges.join(' ')} />
+        <path {...D} className="e3 orn-draw" d={poly(path)} />
         {nodes.map((p, i) => (
-          <circle key={i} {...D} cx={p.x} cy={p.y} r={p.d === 4 ? 5 : 9} strokeWidth="1.1" />
+          <circle key={i} cx={p.x} cy={p.y} r={p.d === 4 ? 4.6 : 8.5 - p.d * 0.6} fill={PAPER} className={p.d < 2 ? 'e3' : 'e2'} />
         ))}
-        {nodes
-          .filter((p) => p.d === 4)
-          .map((p, i) => (
-            <Label key={`l${i}`} x={p.x - 3} y={p.y + 20}>
-              {String(i % 2)}
-            </Label>
-          ))}
-        <rect {...D} x="40" y="262" width="320" height="28" strokeWidth="1" />
-        <path strokeWidth="0" fill="currentColor" d={Array.from({ length: 40 }, (_, i) => (i * 7) % 3 === 0 ? `M${48 + i * 7.8} ${268 + ((i * 5) % 3) * 6}h4v4h-4z` : '').join('')} />
+        {H(<circle cx="200" cy="36" r="8.5" />, { angle: 45, gap: 1.8, box: [190, 26, 20, 20], weight: 'e1' })}
+        {H(<circle cx="284" cy="80" r="7.9" />, { angle: -45, gap: 1.8, box: [274, 70, 20, 20] })}
+        {nodes.filter((p) => p.d === 4).map((p) => <circle key={`f${p.i}`} cx={p.x} cy={p.y} r="2.4" className="plate-dot" />)}
+        {nodes.filter((p) => p.d === 4).map((p) => (
+          <text key={`l${p.i}`} x={p.x} y={p.y + 14} textAnchor="middle" className="plate-label plate-num">{String((p.i * 5) % 2)}</text>
+        ))}
+        {C([192, 33], [112, 24], fig(1), 'end')}
+        <path {...D} className="e3 orn-draw" d="M62 252 H360 V284 H40 V274 Z" />
+        <path className="e1" d="M40 274 L62 252" />
+        {Array.from({ length: 38 }, (_, i) => {
+          const rows = (i * 7 + (i >> 2)) % 4;
+          return Array.from({ length: 4 }, (_, r) => (rows === r || (i * 3 + r) % 5 === 0 ? <rect key={`${i}-${r}`} x={72 + i * 7.5} y={255 + r * 6.4} width="3.4" height="4.2" className="plate-hole" /> : null));
+        })}
+        {H(<path d="M62 252 H360 V284 H40 V274 Z" />, { angle: 0, gap: 3, box: [40, 252, 320, 32], light: [0, -4] })}
+        {C([352, 252], [372, 236], fig(2), 'end')}
       </>
     );
   },
-  engineering: () => {
-    const xs = Array.from({ length: 9 }, (_, i) => 40 + i * 40);
-    const top = xs.slice(0, -1).map((x) => x + 20);
-    const zig = xs
-      .slice(0, -1)
-      .map((x, i) => `M${x} 200 L${top[i]} 140 L${x + 40} 200`)
-      .join(' ');
+
+  engineering: ({ H, C, fig }) => {
+    const xs = Array.from({ length: 9 }, (_, i) => 60 + i * 35);
+    const tops = xs.slice(0, -1).map((x) => x + 17.5);
+    const zig = xs.slice(0, -1).map((x, i) => `M${x} 146 L${tops[i]} 100 L${x + 35} 146`).join(' ');
+    const pier = (x: number) => poly([[x - 22, 146], [x + 22, 146], [x + 28, 252], [x - 28, 252]], true);
     return (
       <>
-        <path {...D} strokeWidth="1.8" d="M30 200 H370" />
-        <path {...D} strokeWidth="1.4" d={`M${top[0]} 140 H${top[top.length - 1]}`} />
-        <path {...D} strokeWidth="1" d={zig} />
-        <path {...D} strokeWidth="1.2" d="M40 200 L28 252 H72 L60 200 M340 200 L328 252 H372 L360 200" />
-        <path {...D} strokeWidth="0.5" d={hatch(28, 252, 44, 10, 5) + hatch(328, 252, 44, 10, 5)} />
-        <path {...D} strokeWidth="1" d="M200 60 V128 M193 118 L200 130 L207 118 M120 76 V128 M113 118 L120 130 L127 118 M280 76 V128 M273 118 L280 130 L287 118" />
-        <path {...D} strokeWidth="0.8" d="M10 272 C40 266 60 278 90 272 C120 266 140 278 170 272 C200 266 220 278 250 272 C280 266 300 278 330 272 C360 266 380 278 395 272" />
-        <path {...D} strokeWidth="0.6" d="M20 286 C50 280 70 292 100 286 C130 280 150 292 180 286 C210 280 230 292 260 286 C290 280 310 292 340 286" />
-        <Label x={206} y={56}>W</Label>
+        <rect x="4" y="4" width="392" height="292" className="e2" />
+        <rect x="10" y="10" width="380" height="280" className="e1" />
+        <path className="e1" d={Array.from({ length: 12 }, (_, i) => `M14 ${202 + i * i * 0.55 + i * 2.5} H386`).join(' ')} />
+        <path fill={PAPER} className="e3" d={`${pier(52)} `} />
+        <path fill={PAPER} className="e3" d={`${pier(348)} `} />
+        {H(<path d={pier(52)} />, { angle: 38, gap: 3.2, box: [24, 146, 56, 106], light: [-14, 0] })}
+        {H(<path d={pier(348)} />, { angle: 38, gap: 3.2, box: [320, 146, 56, 106], light: [-14, 0] })}
+        {H(<path d={pier(52)} />, { angle: -52, gap: 3.2, box: [24, 146, 56, 106], light: [-14, 0] })}
+        {H(<path d={pier(348)} />, { angle: -52, gap: 3.2, box: [320, 146, 56, 106], light: [-14, 0] })}
+        <path {...D} className="e2 orn-draw" d="M14 202 C40 198 60 206 82 202 M318 202 C340 198 360 206 386 202" />
+        <path {...D} className="e3 orn-draw" d="M14 262 H20 C34 262 36 278 52 278 C68 278 70 262 84 262 H316 C330 262 332 278 348 278 C364 278 366 262 380 262 H386" />
+        <path {...D} className="e3 orn-draw" d="M60 146 H340" />
+        <path {...D} className="e3 orn-draw" d="M77.5 100 H322.5" />
+        <path {...D} className="e2 orn-draw" d={zig} />
+        <path {...D} className="e3 orn-draw" d="M30 146 H370 M30 152 H370" />
+        {H(<path d="M30 146 H370 V152 H30 Z" />, { angle: 0, gap: 1.6, box: [30, 146, 340, 6] })}
+        <path className="e2" d="M130 60 V90 M124 82 L130 92 L136 82 M200 60 V90 M194 82 L200 92 L206 82 M270 60 V90 M264 82 L270 92 L276 82" />
+        <path className="e1" d="M120 58 H280" />
+        <text x="204" y="52" className="plate-label">W</text>
+        {C([165, 126], [118, 76], fig(1), 'end')}
+        {C([56, 236], [98, 270], fig(2))}
       </>
     );
   },
-  physics: () => {
+
+  physics: ({ H, C, fig }) => {
     const swings = [-32, -16, 0, 16, 32];
+    const bob = (deg: number): Pt => {
+      const a = ((90 + deg) * Math.PI) / 180;
+      return [110 + Math.cos(a) * 170, 36 + Math.sin(a) * 170];
+    };
+    const [bx, by] = bob(-32);
+    const prism = poly([[262, 232], [346, 232], [304, 158]], true);
     return (
       <>
-        <path {...D} strokeWidth="1.4" d="M60 36 H160" />
-        <path {...D} strokeWidth="0.6" d={hatch(60, 26, 100, 10, 6)} />
-        {swings.map((deg, i) => {
+        <rect x="4" y="4" width="392" height="292" className="e2" />
+        <rect x="10" y="10" width="380" height="280" className="e1" />
+        <path {...D} className="e3 orn-draw" d="M56 34 H164" />
+        {H(<path d="M56 24 H164 V34 H56 Z" />, { angle: 45, gap: 3.2, box: [56, 24, 108, 10] })}
+        <path className="e1" strokeDasharray="3 3" d="M110 36 V206" />
+        <path className="e1" d={swings.map((deg) => {
           const a = ((90 + deg) * Math.PI) / 180;
-          const x = 110 + Math.cos(a) * 170;
-          const y = 36 + Math.sin(a) * 170;
-          return (
-            <g key={deg} opacity={deg === -32 ? 1 : 0.35 + i * 0.08}>
-              <path {...D} strokeWidth={deg === -32 ? 1.2 : 0.6} d={`M110 36 L${f1(x)} ${f1(y)}`} />
-              <circle {...D} cx={f1(x)} cy={f1(y)} r="11" strokeWidth={deg === -32 ? 1.3 : 0.7} />
-            </g>
-          );
-        })}
-        <path {...D} strokeWidth="0.7" strokeDasharray="3 4" d="M20 172 A170 170 0 0 0 200 172" />
-        <path {...D} strokeWidth="1.3" d="M262 232 L346 232 L304 156 Z" />
-        <path {...D} strokeWidth="1" d="M204 214 L284 200" />
-        <path {...D} strokeWidth="0.9" d="M318 196 L392 160 M320 199 L392 176 M321 202 L392 192 M322 205 L392 208 M323 208 L392 224" />
-        <Label x={104} y={28}>O</Label>
-        <Label x={296} y={252}>Δ</Label>
-      </>
-    );
-  },
-  chemistry: () => (
-    <>
-      <circle {...D} cx="120" cy="170" r="46" strokeWidth="1.4" />
-      <path {...D} strokeWidth="1.3" d="M150 135 C180 100 240 96 280 150 L300 188" />
-      <path {...D} strokeWidth="1.3" d="M160 145 C186 116 236 114 270 160 L290 196" />
-      <circle {...D} cx="316" cy="226" r="36" strokeWidth="1.3" />
-      <path {...D} strokeWidth="1.1" d="M296 196 L304 194 M300 186 L310 190" />
-      <path {...D} strokeWidth="0.5" d={hatch(286, 230, 60, 30, 5)} opacity="0.6" />
-      <path {...D} strokeWidth="1.1" d="M74 230 H166 M84 230 L70 290 M156 230 L170 290 M120 230 V290" />
-      <path {...D} strokeWidth="1" d="M120 226 C104 214 108 200 116 192 C114 204 124 206 122 196 C134 206 134 220 120 226 Z" />
-      <path {...D} strokeWidth="0.6" d="M88 170 C100 162 140 162 152 170" />
-      <path {...D} strokeWidth="0.5" d={hatch(80, 172, 80, 36, 6)} opacity="0.5" />
-      <circle cx="304" cy="206" r="2" fill="currentColor" stroke="none" />
-      <circle cx="306" cy="214" r="1.6" fill="currentColor" stroke="none" />
-    </>
-  ),
-  astronomy: () => {
-    const orbits = [36, 62, 92, 126, 164];
-    return (
-      <>
-        {orbits.map((r, i) => (
-          <ellipse key={r} {...D} cx="200" cy="150" rx={r} ry={r * 0.42} strokeWidth={i === 2 ? 1.1 : 0.7} />
-        ))}
-        <circle {...D} cx="200" cy="150" r="16" strokeWidth="1.4" />
-        <path {...D} strokeWidth="0.7" d={Array.from({ length: 16 }, (_, i) => {
-          const a = (i * Math.PI) / 8;
-          return `M${f1(200 + Math.cos(a) * 19)} ${f1(150 + Math.sin(a) * 19)} L${f1(200 + Math.cos(a) * 26)} ${f1(150 + Math.sin(a) * 26)}`;
+          return `M${f1(110 + Math.cos(a) * 176)} ${f1(36 + Math.sin(a) * 176)} L${f1(110 + Math.cos(a) * 184)} ${f1(36 + Math.sin(a) * 184)}`;
         }).join(' ')} />
-        {orbits.map((r, i) => {
-          const a = 0.6 + i * 1.3;
-          const x = 200 + Math.cos(a) * r;
-          const y = 150 + Math.sin(a) * r * 0.42;
+        <path className="e1" strokeDasharray="1 3" d="M18 180 A170 170 0 0 0 202 180" />
+        {swings.map((deg, i) => {
+          const [x, y] = bob(deg);
+          const main = deg === -32;
           return (
-            <g key={`p${r}`}>
-              <circle {...D} cx={f1(x)} cy={f1(y)} r={3 + i * 0.9} strokeWidth="1" />
-              {i === 2 ? <circle {...D} cx={f1(x)} cy={f1(y)} r="13" strokeWidth="0.5" /> : null}
+            <g key={deg} opacity={main ? 1 : 0.42 + i * 0.05}>
+              <path className={main ? 'e2' : 'e1'} d={`M110 36 L${f1(x)} ${f1(y)}`} />
+              <circle cx={f1(x)} cy={f1(y)} r="11" fill={PAPER} className={main ? 'e3' : 'e1'} />
             </g>
           );
         })}
-        <path {...D} strokeWidth="1.2" d="M200 166 V250 M170 262 C180 252 220 252 230 262 M150 272 H250" />
-        <path {...D} strokeWidth="0.5" d={hatch(150, 272, 100, 10, 5)} />
+        {H(<circle cx={f1(bx)} cy={f1(by)} r="11" />, { angle: 55, gap: 1.7, box: [bx - 11, by - 11, 22, 22], light: [-4.5, -4.5] })}
+        <circle cx="110" cy="36" r="2.4" className="plate-dot" />
+        <text x="102" y="26" className="plate-label" textAnchor="end">O</text>
+        {C([bx + 8, by - 8], [226, 118], fig(1))}
+        <path {...D} className="e3 orn-draw" d={prism} />
+        {H(<path d={prism} />, { angle: 58, gap: 2.2, box: [262, 158, 84, 74], light: [-16, 4] })}
+        <path {...D} className="e2 orn-draw" d="M196 218 L286 202" />
+        <path className="e2" d="M276 196 L288 201.6 L278 208" />
+        <path className="e1" d={Array.from({ length: 7 }, (_, i) => `M322 198 L372 ${156 + i * 11}`).join(' ')} />
+        <path className="e2" d="M322 198 L372 156 M322 198 L372 222" />
+        {C([346, 232], [372, 262], fig(2), 'end')}
+        <text x="382" y="158" className="plate-label">R</text>
+        <text x="382" y="228" className="plate-label">V</text>
       </>
     );
   },
-  earth: () => {
-    const layer = (base: number, amp: number) =>
-      `M10 ${base} ${Array.from({ length: 39 }, (_, i) => {
-        const x = 10 + i * 10;
-        return `L${x} ${f1(base - amp * Math.exp(-(((x - 230) / 90) ** 2)))}`;
-      }).join(' ')}`;
+
+  chemistry: ({ H, C, fig }) => {
+    const bulb = <circle cx="130" cy="150" r="46" />;
+    const flask = <circle cx="300" cy="238" r="32" />;
     return (
       <>
-        <path {...D} strokeWidth="1.4" d={layer(120, 40)} />
-        <path {...D} strokeWidth="1.1" d={layer(160, 46)} />
-        <path {...D} strokeWidth="1.1" d={layer(200, 50)} />
-        <path {...D} strokeWidth="1.1" d={layer(240, 54)} />
-        <path {...D} strokeWidth="1.1" d={layer(280, 58)} />
-        <path {...D} strokeWidth="0.5" d={hatch(150, 130, 160, 24, 6)} opacity="0.55" />
-        <path {...D} strokeWidth="0.5" d={hatch(140, 210, 180, 20, 9, -1)} opacity="0.5" />
-        <path {...D} strokeWidth="0.8" d="M10 118 C20 112 30 124 40 118 C50 112 60 124 70 118 C80 112 90 124 100 118" />
-        <path {...D} strokeWidth="1.2" d="M300 30 V258 M288 30 L300 6 L312 30 Z M292 18 H308" />
-        <path {...D} strokeWidth="0.7" strokeDasharray="2 3" d="M300 258 V292" />
-        <Label x={306} y={290}>b</Label>
+        <rect x="4" y="4" width="392" height="292" className="e2" />
+        <rect x="10" y="10" width="380" height="280" className="e1" />
+        <circle {...D} className="e3 orn-draw" cx="130" cy="150" r="46" fill={PAPER} />
+        <path {...D} className="e3 orn-draw" d="M162 120 C206 84 270 100 294 152 L304 188" />
+        <path {...D} className="e2 orn-draw" d="M170 136 C206 108 256 120 278 160 L288 190" />
+        <path className="e2" d="M288 190 L292 204 M304 188 L308 204" />
+        {H(bulb, { angle: 52, gap: 2, box: [84, 104, 92, 92], light: [-9, -9] })}
+        {H(<path d="M84 160 A46 46 0 0 0 176 160 Z" />, { angle: 0, gap: 2.8, box: [84, 160, 92, 40] })}
+        <path className="e1" d="M92 160 H168" />
+        <circle {...D} className="e3 orn-draw" cx="300" cy="238" r="32" fill={PAPER} />
+        <path {...D} className="e3 orn-draw" d="M292 206 V196 M308 206 V196 M288 196 H312" />
+        {H(flask, { angle: 52, gap: 2, box: [268, 206, 64, 64], light: [-7, -7] })}
+        {H(<path d="M270 236 H330 V270 H270 Z" />, { angle: 0, gap: 3, box: [268, 236, 64, 34] })}
+        <path className="e1" d="M272 236 H328" />
+        <path className="e1" d="M300 190 C300 196 302 200 300 206" strokeDasharray="1.5 2.5" />
+        <path {...D} className="e2 orn-draw" d="M72 202 A58 7 0 0 0 188 202 A58 7 0 0 0 72 202" />
+        <path className="e3" d="M80 206 L70 282 M180 206 L190 282" />
+        <path className="e2" d="M126 288 L124 206 M136 206 L134 288" strokeOpacity="0" />
+        <path {...D} className="e3 orn-draw" d="M100 264 C100 250 112 246 130 246 C148 246 160 250 160 264 C160 276 148 282 130 282 C112 282 100 276 100 264 Z" fill={PAPER} />
+        <path className="e2" d="M126 246 V238 H134 V246" />
+        {H(<path d="M100 264 C100 250 112 246 130 246 C148 246 160 250 160 264 C160 276 148 282 130 282 C112 282 100 276 100 264 Z" />, { angle: 60, gap: 1.8, box: [100, 246, 60, 36], light: [-8, -5] })}
+        <path {...D} className="e3 orn-draw" d="M130 236 C122 226 126 218 130 212 C132 220 138 220 136 214 C144 224 140 232 130 236 Z" />
+        {C([92, 118], [56, 66], fig(1))}
+        {C([158, 268], [208, 274], fig(2))}
+        <text x="306" y="188" className="plate-label">c</text>
       </>
     );
   },
-  biology: () => (
-    <>
-      <path {...D} strokeWidth="1.4" d="M50 262 C70 200 120 120 214 52 C200 140 150 230 50 262 Z" />
-      <path {...D} strokeWidth="1.1" d="M50 262 C100 200 150 130 214 52" />
-      <path {...D} strokeWidth="0.7" d={Array.from({ length: 7 }, (_, i) => {
-        const t = 0.15 + i * 0.11;
-        const x = 50 + (214 - 50) * t;
-        const y = 262 - (262 - 52) * t;
-        return `M${f1(x)} ${f1(y)} C${f1(x - 8)} ${f1(y - 30)} ${f1(x - 30)} ${f1(y - 34)} ${f1(x - 46)} ${f1(y - 30)} M${f1(x)} ${f1(y)} C${f1(x + 22)} ${f1(y + 6)} ${f1(x + 34)} ${f1(y - 4)} ${f1(x + 46)} ${f1(y - 16)}`;
-      }).join(' ')} />
-      <circle {...D} cx="306" cy="160" r="72" strokeWidth="1.4" />
-      <circle {...D} cx="296" cy="150" r="24" strokeWidth="1.2" />
-      <circle cx="300" cy="146" r="6" fill="currentColor" stroke="none" />
-      <path {...D} strokeWidth="0.7" d="M262 196 C272 186 282 206 292 196 C302 186 312 206 322 196 M266 206 C276 196 286 216 296 206 C306 196 316 216 326 206" />
-      <ellipse {...D} cx="340" cy="118" rx="16" ry="8" strokeWidth="1" transform="rotate(30 340 118)" />
-      <path {...D} strokeWidth="0.6" d="M330 112 C336 122 340 108 346 120 C350 128 352 116 354 122" />
-      <ellipse {...D} cx="258" cy="122" rx="12" ry="6" strokeWidth="1" transform="rotate(-20 258 122)" />
-    </>
-  ),
-  medicine: () => (
-    <>
-      <path {...D} strokeWidth="1.6" d="M194 20 V96 M206 20 V96" />
-      <path {...D} strokeWidth="0.5" d="M194 30 H206 M194 42 H206 M194 54 H206 M194 66 H206 M194 78 H206" />
-      <path {...D} strokeWidth="1" d={branches(200, 96, Math.PI * 0.82, 48, 6, 0.42)} />
-      <path {...D} strokeWidth="1" d={branches(200, 96, Math.PI * 0.18, 48, 6, 0.42)} />
-      <path {...D} strokeWidth="1" strokeDasharray="4 3" d="M184 104 C120 96 70 150 70 220 C70 268 110 286 160 276 C186 270 190 220 188 160 Z" />
-      <path {...D} strokeWidth="1" strokeDasharray="4 3" d="M216 104 C280 96 330 150 330 220 C330 268 290 286 240 276 C214 270 210 220 212 160 Z" />
-    </>
-  ),
-  neuroscience: () => (
-    <>
-      <path {...D} strokeWidth="1.4" d="M134 136 C146 122 166 126 172 140 C178 156 166 172 150 170 C134 168 124 150 134 136 Z" />
-      <circle cx="152" cy="150" r="5" fill="currentColor" stroke="none" />
-      <path {...D} strokeWidth="0.9" d={branches(140, 138, -2.3, 38, 5, 0.5)} />
-      <path {...D} strokeWidth="0.9" d={branches(150, 132, -1.5, 40, 5, 0.46)} />
-      <path {...D} strokeWidth="0.9" d={branches(136, 160, 2.4, 36, 5, 0.5)} />
-      <path {...D} strokeWidth="0.9" d={branches(150, 170, 1.7, 32, 4, 0.5)} />
-      <path {...D} strokeWidth="1.2" d="M172 150 H330" />
-      {[0, 1, 2, 3, 4].map((i) => (
-        <rect key={i} {...D} x={186 + i * 28} y="144" width="22" height="12" rx="6" strokeWidth="1" />
-      ))}
-      <path {...D} strokeWidth="0.9" d={branches(330, 150, -0.5, 22, 3, 0.6) + branches(330, 150, 0.5, 22, 3, 0.6)} />
-      <Label x={142} y={196}>s</Label>
-      <Label x={250} y={138}>a</Label>
-    </>
-  ),
-  psychology: () => (
-    <>
-      <path {...D} strokeWidth="1.6" d="M50 100 H190 M50 200 H190" />
-      <path {...D} strokeWidth="1.2" d="M50 100 L70 84 M50 100 L70 116 M190 100 L170 84 M190 100 L170 116" />
-      <path {...D} strokeWidth="1.2" d="M50 200 L30 184 M50 200 L30 216 M190 200 L210 184 M190 200 L210 216" />
-      <path {...D} strokeWidth="0.5" strokeDasharray="2 4" d="M50 70 V240 M190 70 V240" />
-      <rect {...D} x="250" y="110" width="80" height="80" strokeWidth="1.3" />
-      <rect {...D} x="280" y="80" width="80" height="80" strokeWidth="1.3" />
-      <path {...D} strokeWidth="1.1" d="M250 110 L280 80 M330 110 L360 80 M250 190 L280 160 M330 190 L360 160" />
-      <Label x={110} y={84}>a</Label>
-      <Label x={110} y={238}>b</Label>
-    </>
-  ),
-  'social-sciences': () => (
-    <>
-      <path {...D} strokeWidth="1.3" d="M40 30 V250 H220" />
-      <path {...D} strokeWidth="1.3" d="M60 60 C110 120 150 170 210 230" />
-      <path {...D} strokeWidth="1.3" d="M60 230 C110 180 150 130 210 60" />
-      <path {...D} strokeWidth="0.7" strokeDasharray="3 4" d="M135 145 V250 M135 145 H40" />
-      <circle cx="135" cy="145" r="3.2" fill="currentColor" stroke="none" />
-      <Label x={142} y={140}>E</Label>
-      <Label x={26} y={40}>P</Label>
-      <Label x={214} y={266}>Q</Label>
-      <Label x={196} y={56}>S</Label>
-      <Label x={198} y={244}>D</Label>
-      <rect {...D} x="256" y="70" width="120" height="120" strokeWidth="1.2" />
-      <path {...D} strokeWidth="0.8" d="M256 190 L376 70" />
-      <path {...D} strokeWidth="1.3" d="M256 190 C320 186 356 150 376 70" />
-      <path {...D} strokeWidth="0.5" d={hatch(262, 96, 100, 90, 8)} opacity="0.45" />
-      <Label x={360} y={206}>L</Label>
-    </>
-  ),
+
+  astronomy: ({ H, C, fig }) => {
+    const orbits = [36, 62, 92, 126, 164];
+    const cx = 200;
+    const cy = 138;
+    const planets = orbits.map((r, i) => {
+      const a = 0.5 + i * 1.3;
+      return { r, x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r * 0.42, pr: 3.6 + i * 0.9 };
+    });
+    const ticks = Array.from({ length: 72 }, (_, i) => {
+      const a = (i * Math.PI) / 36;
+      const len = i % 6 === 0 ? 8 : 4;
+      const x1 = cx + Math.cos(a) * 164;
+      const y1 = cy + Math.sin(a) * 164 * 0.42;
+      const x2 = cx + Math.cos(a) * (164 + len);
+      const y2 = cy + Math.sin(a) * (164 + len) * 0.42;
+      return `M${f1(x1)} ${f1(y1)} L${f1(x2)} ${f1(y2)}`;
+    }).join(' ');
+    const p3 = planets[2] as { x: number; y: number };
+    return (
+      <>
+        <rect x="4" y="4" width="392" height="292" className="e2" />
+        <rect x="10" y="10" width="380" height="280" className="e1" />
+        <path className="e1" d={ticks} />
+        {orbits.map((r, i) => (
+          <ellipse key={r} {...D} className={i === 4 ? 'e2 orn-draw' : 'e1 orn-draw'} cx={cx} cy={cy} rx={r} ry={r * 0.42} />
+        ))}
+        <path className="e1" d={planets.map((p) => `M${cx} ${cy} L${f1(p.x)} ${f1(p.y)}`).join(' ')} strokeDasharray="1 3" />
+        <path {...D} className="e3 orn-draw" d="M200 156 V262 M178 262 C186 254 214 254 222 262 M150 276 H250" />
+        {H(<path d="M150 276 H250 V286 H150 Z" />, { angle: 45, gap: 3, box: [150, 276, 100, 10] })}
+        <path className="e2" d="M176 262 C186 250 214 250 224 262" />
+        <circle {...D} className="e3 orn-draw" cx={cx} cy={cy} r="15" fill={PAPER} />
+        {H(<circle cx={cx} cy={cy} r="15" />, { angle: 30, gap: 1.6, box: [185, 123, 30, 30], light: [-5, -5] })}
+        <path className="e1" d={Array.from({ length: 24 }, (_, i) => {
+          const a = (i * Math.PI) / 12;
+          const l = i % 2 ? 24 : 29;
+          return `M${f1(cx + Math.cos(a) * 18)} ${f1(cy + Math.sin(a) * 18)} L${f1(cx + Math.cos(a) * l)} ${f1(cy + Math.sin(a) * l)}`;
+        }).join(' ')} />
+        {planets.map((p, i) => (
+          <g key={p.r}>
+            <circle cx={f1(p.x)} cy={f1(p.y)} r={p.pr} fill={PAPER} className="e2" />
+            {H(<circle cx={f1(p.x)} cy={f1(p.y)} r={p.pr} />, { angle: 50, gap: 1.4, box: [p.x - p.pr, p.y - p.pr, p.pr * 2, p.pr * 2], light: [-p.pr * 0.45, -p.pr * 0.45] })}
+            {i === 3 ? <ellipse cx={f1(p.x)} cy={f1(p.y)} rx={p.pr * 2.1} ry={p.pr * 0.55} className="e1" transform={`rotate(-18 ${f1(p.x)} ${f1(p.y)})`} /> : null}
+          </g>
+        ))}
+        <circle cx={f1(p3.x)} cy={f1(p3.y)} r="14" className="e1" strokeDasharray="2 2.5" />
+        <circle cx={f1(p3.x + 10)} cy={f1(p3.y - 9.5)} r="2.8" fill={PAPER} className="e2" />
+        {C([p3.x + 12, p3.y - 12], [150, 66], fig(2))}
+        {C([51.4, 108.9], [30, 62], fig(1))}
+      </>
+    );
+  },
+
+  earth: ({ H, C, fig }) => {
+    const bases = [78, 110, 146, 184, 224, 258];
+    const amp = [38, 42, 46, 50, 54, 58];
+    const yAt = (i: number, x: number) => (bases[i] as number) - (amp[i] as number) * Math.exp(-(((x - 158) / 82) ** 2));
+    const xs = Array.from({ length: 27 }, (_, i) => 28 + i * 10);
+    const line = (i: number) => xs.map((x) => `${f1(x)} ${f1(Math.min(yAt(i, x), 250))}`);
+    const band = (i: number) => `M${line(i).join(' L')} L${[...line(i + 1)].reverse().join(' L')} Z`;
+    const hatches: Parameters<Kit['H']>[1][] = [
+      { dots: true, angle: 0, gap: 5, box: [28, 34, 260, 216] },
+      { angle: 0, gap: 3.2, box: [28, 34, 260, 216] },
+      { angle: 45, gap: 3.6, box: [28, 34, 260, 216] },
+      { angle: 80, gap: 3, box: [28, 34, 260, 216], weight: 'e2' },
+      { angle: -35, gap: 2.4, box: [28, 34, 260, 216] },
+    ];
+    const coreX = 322;
+    const cut = (i: number) => Math.min(yAt(i, 158), 250);
+    return (
+      <>
+        <rect x="4" y="4" width="392" height="292" className="e2" />
+        <rect x="10" y="10" width="380" height="280" className="e1" />
+        <clipPath id="earth-frame"><rect x="28" y="34" width="260" height="216" /></clipPath>
+        {hatches.map((h, i) => <g key={i}>{H(<path d={band(i)} />, h)}</g>)}
+        <g clipPath="url(#earth-frame)">
+          {bases.slice(0, 5).map((_, i) => (
+            <path key={i} {...D} className={i === 0 ? 'e3 orn-draw' : 'e2 orn-draw'} d={`M${line(i).join(' L')}`} fill="none" />
+          ))}
+        </g>
+        <rect {...D} className="e3 orn-draw" x="28" y="34" width="260" height="216" />
+        <rect x="152" y="34" width="12" height="216" fill={PAPER} className="e2" />
+        <path className="e1" d="M158 34 V250" strokeDasharray="1.5 3" />
+        {hatches.map((h, i) => {
+          const y0 = i === 0 ? 34 : cut(i - 1);
+          const y1 = cut(i);
+          return (
+            <g key={`c${i}`}>
+              <rect x={coreX - 12} y={y0 + 0.5} width="24" height={Math.max(y1 - y0 - 1, 1)} fill={PAPER} className="e2" />
+              {H(<rect x={coreX - 12} y={y0 + 0.5} width="24" height={Math.max(y1 - y0 - 1, 1)} />, { ...h, light: [-7, 0] })}
+              <path className="e1" strokeDasharray="1.5 3" d={`M164 ${f1(y1)} L${coreX - 12} ${f1(y1)}`} />
+            </g>
+          );
+        })}
+                {C([70, 70], [44, 24], fig(1))}
+        {C([coreX + 12, 90], [338, 56], fig(2))}
+      </>
+    );
+  },
+
+  biology: ({ H, C, fig }) => {
+    const leaf = 'M40 262 C56 190 120 110 214 50 C220 140 140 232 40 262 Z';
+    const veins = Array.from({ length: 8 }, (_, i) => {
+      const t = 0.14 + i * 0.1;
+      const x = 40 + 174 * t;
+      const y = 262 - 212 * t;
+      return `M${f1(x)} ${f1(y)} C${f1(x - 6)} ${f1(y - 28 + t * 8)} ${f1(x - 26)} ${f1(y - 36)} ${f1(x - 44 + t * 10)} ${f1(y - 34 + t * 12)} M${f1(x)} ${f1(y)} C${f1(x + 20)} ${f1(y + 8)} ${f1(x + 34)} ${f1(y - 2)} ${f1(x + 48 - t * 14)} ${f1(y - 18 - t * 4)}`;
+    }).join(' ');
+    const cell = <circle cx="304" cy="164" r="72" />;
+    const mito = (x: number, y: number, rot: number) => (
+      <g key={`${x}`} transform={`rotate(${rot} ${x} ${y})`}>
+        <ellipse cx={x} cy={y} rx="15" ry="7" fill={PAPER} className="e2" />
+        <path className="e1" d={`M${x - 11} ${y} h4 v-4 M${x - 5} ${y} h4 v5 M${x + 1} ${y} h4 v-5 M${x + 7} ${y} h4 v4`} />
+      </g>
+    );
+    return (
+      <>
+        <rect x="4" y="4" width="392" height="292" className="e2" />
+        <rect x="10" y="10" width="380" height="280" className="e1" />
+        <path {...D} className="e3 orn-draw" d={leaf} fill={PAPER} />
+        <path className="e3" d="M40 262 C58 200 120 130 214 50" />
+        <path className="e2" d="M40 262 L28 284 C24 288 20 286 24 282" />
+        {H(<path d={leaf} />, { angle: 64, gap: 2.4, box: [30, 50, 190, 214], light: [-18, -10] })}
+        <clipPath id="bio-leaf"><path d={leaf} /></clipPath>
+        <path className="e1" clipPath="url(#bio-leaf)" d={veins} />
+        <circle {...D} className="e3 orn-draw" cx="304" cy="164" r="72" fill={PAPER} />
+        <circle className="e1" cx="304" cy="164" r="68" />
+        {H(cell, { angle: 50, gap: 2.2, box: [232, 92, 144, 144], light: [-12, -12] })}
+        <circle cx="292" cy="150" r="26" fill={PAPER} className="e3" />
+        <circle cx="292" cy="150" r="22" className="e1" strokeDasharray="1 2.5" />
+        <circle cx="296" cy="146" r="8" fill="currentColor" className="e1" />
+        {H(<circle cx="292" cy="150" r="26" />, { angle: 0, gap: 1.8, box: [266, 124, 52, 52], light: [-7, -7] })}
+        <path className="e1" d="M262 204 C274 192 286 216 298 204 C310 192 322 216 334 204 M266 214 C278 202 290 226 302 214 C314 202 326 226 338 214 M270 224 C282 212 294 236 306 224 C318 212 330 236 342 224" />
+        <path className="e1" d="M330 116 C340 108 352 112 358 124" />
+        {mito(342, 130, 28)}
+        {mito(268, 120, -24)}
+        {mito(330, 190, 70)}
+        {C([128, 170], [64, 120], fig(1))}
+        {C([352, 190], [372, 254], fig(2), 'end')}
+      </>
+    );
+  },
+
+  medicine: ({ H, C, fig }) => {
+    const right = 'M186 96 C150 92 100 124 76 188 C62 226 72 266 114 272 C150 276 180 266 190 230 C194 190 192 140 186 96 Z';
+    const left = 'M214 96 C256 92 300 122 322 184 C336 222 326 262 290 268 C262 272 234 266 226 236 C220 214 224 188 220 176 C214 160 214 120 214 96 Z';
+    const t1 = tree(200, 100, Math.PI * 0.8, 52, 6, 0.42, 0.74);
+    const t2 = tree(200, 100, Math.PI * 0.2, 48, 6, 0.42, 0.74);
+    const merged = t1.map((s, i) => `${s}${t2[i] ?? ''}`);
+    return (
+      <>
+        <rect x="4" y="4" width="392" height="292" className="e2" />
+        <rect x="10" y="10" width="380" height="280" className="e1" />
+        <path {...D} className="e3 orn-draw" d={right} fill={PAPER} />
+        <path {...D} className="e3 orn-draw" d={left} fill={PAPER} />
+        {H(<path d={right} />, { angle: 62, gap: 2.4, box: [60, 90, 140, 190], light: [14, 6] })}
+        {H(<path d={left} />, { angle: 62, gap: 2.4, box: [210, 90, 130, 190], light: [14, 6] })}
+        <path className="e1" d="M80 200 C110 190 150 200 190 232 M108 150 C130 150 160 176 188 196 M222 190 C250 182 290 196 324 224" />
+        <path className="e1" strokeDasharray="1 3" d="M222 176 C240 190 252 214 250 250" />
+        <rect {...D} className="e2 orn-draw" x="194" y="22" width="12" height="78" fill={PAPER} />
+        <path className="e1" d={Array.from({ length: 12 }, (_, i) => `M194 ${30 + i * 6} H206`).join(' ')} />
+        {merged.map((d, i) => <path key={i} className={weightOf(i)} d={d} />)}
+        <path className="e1" d="M200 100 L188 110 M200 100 L212 110" />
+        {C([203, 62], [262, 40], fig(1))}
+        {C([224, 200], [286, 276], fig(2))}
+              </>
+    );
+  },
+
+  neuroscience: ({ H, C, fig }) => {
+    const soma = 'M104 144 C112 124 140 122 152 138 C164 154 154 178 134 180 C112 182 96 162 104 144 Z';
+    const dend = [
+      tree(110, 138, -2.5, 30, 5, 0.5, 0.74),
+      tree(128, 130, -1.6, 32, 5, 0.46, 0.74),
+      tree(108, 164, 2.6, 28, 5, 0.5, 0.74),
+      tree(132, 178, 1.8, 28, 4, 0.5, 0.74),
+    ];
+    const sheaths = [0, 1, 2, 3].map((i) => 176 + i * 38);
+    return (
+      <>
+        <rect x="4" y="4" width="392" height="292" className="e2" />
+        <rect x="10" y="10" width="380" height="280" className="e1" />
+        {dend.map((t, i) => t.map((d, lv) => <path key={`${i}-${lv}`} className={lv < 2 ? 'e2' : 'e1'} d={d} />))}
+        <path {...D} className="e3 orn-draw" d={soma} fill={PAPER} />
+        {H(<path d={soma} />, { angle: 0, gap: 1.7, box: [96, 122, 70, 60], light: [-8, -6] })}
+        <circle cx="130" cy="152" r="7" className="e2" fill={PAPER} />
+        <circle cx="130" cy="152" r="2.6" className="plate-dot" />
+        <path className="e2" d="M152 152 H176" />
+        <path {...D} className="e2 orn-draw" d="M176 152 H336" />
+        {sheaths.map((x, i) => (
+          <g key={x}>
+            <rect x={x} y="144" width="30" height="16" rx="7" fill={PAPER} className="e2" />
+            {H(<rect x={x} y="144" width="30" height="16" rx="7" />, { angle: 0, gap: 2, box: [x, 144, 30, 16], light: [0, -5] })}
+            {i === 3 ? null : null}
+          </g>
+        ))}
+        <path className="e2" d="M328 152 L350 138 M328 152 L352 152 M328 152 L350 166 M350 138 L362 128 M350 138 L364 142 M350 166 L362 176 M350 166 L364 162" />
+        <circle cx="352" cy="152" r="3" className="e2" fill={PAPER} />
+        <circle cx="362" cy="128" r="3" className="e2" fill={PAPER} />
+        <circle cx="364" cy="142" r="3" className="e2" fill={PAPER} />
+        <circle cx="362" cy="176" r="3" className="e2" fill={PAPER} />
+        <circle cx="364" cy="162" r="3" className="e2" fill={PAPER} />
+        {/* the loupe on one node of Ranvier */}
+        <path className="e1" strokeDasharray="2 3" d="M222 152 L282 202 M214 152 L330 226" />
+        <clipPath id="neuro-loupe"><circle cx="302" cy="238" r="40" /></clipPath>
+        <circle cx="302" cy="238" r="40" fill={PAPER} className="e3" />
+        <g clipPath="url(#neuro-loupe)">
+          <path className="e2" d="M258 233 H346 M258 243 H346" />
+          <rect x="258" y="212" width="38" height="21" fill={PAPER} className="e2" />
+          <rect x="258" y="243" width="38" height="21" fill={PAPER} className="e2" />
+          <rect x="312" y="212" width="38" height="21" fill={PAPER} className="e2" />
+          <rect x="312" y="243" width="38" height="21" fill={PAPER} className="e2" />
+          <path className="e1" d="M258 218 H296 M258 224 H296 M258 249 H296 M258 255 H296 M312 218 H350 M312 224 H350 M312 249 H350 M312 255 H350" />
+        </g>
+        <circle cx="302" cy="238" r="43" className="e1" />
+        <text x="140" y="196" className="plate-label">s</text>
+        <text x="256" y="140" className="plate-label">a</text>
+        <text x="296" y="238" className="plate-label" textAnchor="middle" dy="3">n</text>
+        {C([100, 168], [30, 262], fig(1))}
+        {C([262, 252], [214, 272], fig(2), 'end')}
+      </>
+    );
+  },
+
+  psychology: ({ H, C, fig }) => {
+    const cube = poly([[262, 120], [326, 120], [326, 184], [262, 184]], true);
+    return (
+      <>
+        <rect x="4" y="4" width="392" height="292" className="e2" />
+        <rect x="10" y="10" width="380" height="280" className="e1" />
+        <path className="e1" strokeDasharray="2 3" d="M50 56 V232 M200 56 V232" />
+        <path {...D} className="e3 orn-draw" d="M50 96 H200" />
+        <path {...D} className="e3 orn-draw" d="M50 96 L32 78 M50 96 L32 114 M200 96 L218 78 M200 96 L218 114" />
+        <path {...D} className="e3 orn-draw" d="M50 172 H200" />
+        <path {...D} className="e3 orn-draw" d="M50 172 L68 154 M50 172 L68 190 M200 172 L182 154 M200 172 L182 190" />
+        <path className="e1" d={Array.from({ length: 31 }, (_, i) => `M${50 + i * 5} 220 v${i % 5 === 0 ? 10 : 5}`).join(' ')} />
+        <path className="e2" d="M50 220 H200" />
+        <text x="50" y="244" className="plate-label plate-num">0</text>
+        <text x="200" y="244" className="plate-label plate-num" textAnchor="middle">150</text>
+        <text x="116" y="84" className="plate-label">a</text>
+        <text x="116" y="200" className="plate-label" dy="-14">b</text>
+        <rect {...D} className="e3 orn-draw" x="262" y="120" width="64" height="64" fill="none" />
+        <rect {...D} className="e3 orn-draw" x="290" y="92" width="64" height="64" fill="none" />
+        <path className="e2" d="M262 120 L290 92 M326 120 L354 92 M262 184 L290 156 M326 184 L354 156" />
+        <path className="e1" strokeDasharray="2.5 2.5" d="M290 92 V156 H354 M290 156 L262 184" />
+        {H(<path d="M262 120 L290 92 V156 L262 184 Z" />, { angle: 68, gap: 2.2, box: [262, 92, 28, 92] })}
+        {H(<path d={cube} />, { angle: 0, gap: 4, box: [262, 120, 64, 64], light: [-30, -30], weight: 'e1' })}
+        {C([262, 152], [226, 262], fig(2))}
+        {C([32, 96], [16, 56], fig(1))}
+      </>
+    );
+  },
+
+  'social-sciences': ({ H, C, fig }) => {
+    const cs = poly([[60, 64], [60, 146], [133, 146]], true);
+    const ps = poly([[60, 228], [60, 146], [133, 146]], true);
+    const lens = `M250 250 C310 246 358 214 376 124 L250 250 Z`;
+    return (
+      <>
+        <rect x="4" y="4" width="392" height="292" className="e2" />
+        <rect x="10" y="10" width="380" height="280" className="e1" />
+        <path {...D} className="e3 orn-draw" d="M40 32 V250 H226" />
+        <path className="e3" d="M34 40 L40 28 L46 40 M218 244 L230 250 L218 256" />
+        {H(<path d={cs} />, { angle: 50, gap: 2.6, box: [60, 64, 74, 82] })}
+        {H(<path d={ps} />, { angle: -40, gap: 3.6, box: [60, 146, 74, 82] })}
+        <path {...D} className="e3 orn-draw" d="M60 64 L206 228" />
+        <path {...D} className="e3 orn-draw" d="M60 228 L206 64" />
+        <path className="e1" strokeDasharray="3 3" d="M133 146 V250 M133 146 H40" />
+        <path className="e1" d={Array.from({ length: 9 }, (_, i) => `M${60 + i * 20} 250 v5`).join(' ') + Array.from({ length: 9 }, (_, i) => ` M40 ${60 + i * 21} h-5`).join('')} />
+        <circle cx="133" cy="146" r="3" className="plate-dot" />
+        <text x="140" y="140" className="plate-label">E</text>
+        <text x="26" y="40" className="plate-label" textAnchor="end">P</text>
+        <text x="226" y="272" className="plate-label">Q</text>
+        <text x="196" y="58" className="plate-label">S</text>
+        <text x="196" y="242" className="plate-label">D</text>
+        {C([133, 146], [150, 30], fig(1))}
+        <path {...D} className="e3 orn-draw" d="M250 124 H376 V250 H250 Z" />
+        <path className="e1" d={Array.from({ length: 5 }, (_, i) => `M${250 + (i + 1) * 21} 250 v-4 M250 ${250 - (i + 1) * 21} h4`).join(' ')} />
+        <path {...D} className="e2 orn-draw" d="M250 250 L376 124" />
+        <path {...D} className="e3 orn-draw" d="M250 250 C316 246 358 214 376 124" />
+        {H(<path d={lens} />, { angle: 45, gap: 2.4, box: [250, 124, 126, 126] })}
+        <text x="368" y="270" className="plate-label" textAnchor="end">L</text>
+        {C([330, 226], [296, 106], fig(2))}
+      </>
+    );
+  },
 };
 
-/** The plate's engraving for one field. */
-export function FieldPlate({ field, className = '' }: { field: FieldId; className?: string }) {
-  const Art = ART[field];
+/** The plate's engraving for one field. `callouts` adds the numbered leader lines of the plate page. */
+export function FieldPlate({ field, className = '', callouts = false }: { field: FieldId; className?: string; callouts?: boolean }) {
+  const { t } = useTranslation('c-rmh-research');
+  const uid = `pl${useId().replace(/\W/g, '')}${field.slice(0, 3)}`;
+  const fig = (no: number) => t('plp-fig-no', { defaultValue: 'Fig. {{no}}', no });
   return (
-    <svg className={`plate-svg ${className}`.trim()} viewBox="0 0 400 300" fill="none" stroke="currentColor" strokeLinecap="round" aria-hidden="true">
-      <rect x="4" y="4" width="392" height="292" strokeWidth="0.6" opacity="0.5" />
-      {Art()}
+    <svg className={`plate-svg ${className}`.trim()} viewBox="0 0 400 300" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <Art field={field} uid={uid} callouts={callouts} fig={fig} />
     </svg>
   );
 }

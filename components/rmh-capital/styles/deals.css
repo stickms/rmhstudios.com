@@ -1,0 +1,353 @@
+/* RMH Capital: Deals (DealsPage.tsx). x is US dollars on a log scale; one decade is one --rc-dec of track. */
+
+.rmhc-root .rc-deals {
+  /* One decade of the axis. Every decade is the same width, so the track is the log scale itself. */
+  --rc-dec: clamp(22rem, 42vw, 40rem);
+  /* The decade's own figure, and the band it takes at the top of every stretch. */
+  --rc-num: clamp(2.25rem, calc(var(--rc-h) * 0.1), 4.5rem);
+  --rc-band: calc(var(--rc-num) + 2 * var(--rc-step));
+  /* A transaction's ticket. */
+  --rc-tw: clamp(15.5rem, 21vw, 19rem);
+}
+@media (max-width: 819px) {
+  .rmhc-root .rc-deals {
+    --rc-dec: 100vw;
+    --rc-num: clamp(2.25rem, calc(var(--rc-h) * 0.085), 3.5rem);
+  }
+}
+
+/* ── 1. the lead ────────────────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-deals-lead {
+  /* A fixed width, so the axis after it does not shift when the face loads (a #deal jump lands on the marker). */
+  inline-size: 80vw;
+  gap: var(--rc-step);
+}
+.rmhc-root .rc-deals-lead-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rc-step);
+}
+.rmhc-root .rc-deals .rc-deals-h1 {
+  margin-inline-start: -0.04em;
+  line-height: 0.9;
+}
+@media (min-width: 820px) {
+  .rmhc-root .rc-deals .rc-deals-h1 {
+    font-size: clamp(3rem, calc(var(--rc-h) * 0.2), 10rem);
+  }
+}
+.rmhc-root .rc-deals-lede {
+  inline-size: min(30rem, calc(100vw - 2 * var(--rc-pad)));
+  color: var(--rc-ink-2);
+}
+.rmhc-root .rc-deals-jump {
+  align-items: flex-end;
+}
+.rmhc-root .rc-deals-jump-link {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-block-size: 44px;
+}
+.rmhc-root .rc-deals-jump-who {
+  color: var(--rc-ink-2);
+}
+.rmhc-root .rc-deals-jump-link:hover .rc-deals-jump-who {
+  color: var(--rc-ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+@media (max-width: 819px) {
+  .rmhc-root .rc-deals-lead {
+    inline-size: 100vw;
+  }
+  .rmhc-root .rc-deals-jump {
+    flex-direction: column;
+    align-items: stretch;
+    inline-size: 100%;
+  }
+  .rmhc-root .rc-deals-jump > .rc-col {
+    inline-size: auto;
+    padding-inline: 0;
+    padding-block: 12px;
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--rc-line);
+  }
+  .rmhc-root .rc-deals-jump-link {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .rmhc-root .rc-deals-jump-who {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    text-align: end;
+  }
+}
+
+/* ── 2. the axis ────────────────────────────────────────────────────────────────────────────────────────────── */
+/* A decade stretch has no ground of its own (the tape is the deep tone), so whatever runs past its end into the
+   next decade, a ticket or a bracket, stays in view. */
+.rmhc-root .rc-deals-decade.rc-tone-deep {
+  background: none;
+}
+.rmhc-root .rc-deals-decade {
+  inline-size: calc(var(--rc-dec) * var(--span, 1));
+}
+.rmhc-root .rc-deals-decade.rc-deals-end {
+  inline-size: auto;
+  padding-inline-end: calc(2 * var(--rc-pad));
+}
+
+/* The decade's figure at its tick: set wider decade by decade (its width is its order of magnitude). */
+.rmhc-root .rc-deals-decade-n {
+  position: absolute;
+  inset-inline-start: calc(var(--rc-pad) + var(--f, 0) * var(--rc-dec));
+  inset-block-start: var(--rc-pt);
+  pointer-events: none;
+}
+.rmhc-root .rc-deals-decade-n--end {
+  position: static;
+}
+.rmhc-root .rc-deals .rc-deals-decade-n .rc-figure-n {
+  color: var(--rc-ink-2);
+  font-size: var(--rc-num);
+  font-weight: 500;
+}
+
+/* The minor ticks of the log scale, crowding toward each next decade; the 5 stands a little taller. */
+.rmhc-root .rc-deals-minor {
+  position: absolute;
+  inset-inline-start: calc(var(--rc-pad) + var(--f) * var(--rc-dec));
+  inset-block-end: 0;
+  inline-size: 1px;
+  block-size: 7px;
+  background: var(--rc-line-strong);
+  pointer-events: none;
+}
+.rmhc-root .rc-deals-minor[data-mid] {
+  block-size: 11px;
+}
+/* A decade tick inside the long empty stretch, on the same baseline as every panel's own tick. */
+.rmhc-root .rc-deals .rc-deals-subtick {
+  inset-inline-start: calc(var(--rc-pad) + var(--f) * var(--rc-dec));
+  max-inline-size: calc(var(--rc-dec) - 2 * var(--rc-pad));
+}
+
+/* What the axis means, said once at its origin. */
+.rmhc-root .rc-deals-origin {
+  inline-size: min(22rem, calc(var(--rc-dec) - 2 * var(--rc-pad)));
+  margin-block-start: var(--rc-band);
+  color: var(--rc-ink-2);
+}
+
+/* The five empty decades: one line that rides along just past the marker until the stretch ends. It starts, and
+   holds, a ticket's width past the marker, so the $50 slip flying in from the decade before never runs under it. */
+.rmhc-root .rc-deals-void-line {
+  position: sticky;
+  inset-inline-start: calc(var(--rc-mark) + var(--rc-tw) + 40px);
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  inline-size: min(19rem, calc(100vw - var(--rc-mark) - 2 * var(--rc-pad)));
+  margin-block: auto;
+  margin-inline-start: calc(0.5 * var(--rc-dec));
+}
+/* A phone has the height instead: the line rides at the foot, under the slip, right at the marker. */
+@media (max-width: 819px) {
+  .rmhc-root .rc-deals-void-line {
+    inset-inline-start: calc(var(--rc-mark) + 16px);
+    margin-block: auto 0;
+    margin-inline-start: 0;
+  }
+}
+.rmhc-root .rc-deals-void-span {
+  color: var(--rc-ink-2);
+}
+
+/* A transaction: a staff planted at log10(amount), the ticket flying from its top like a flag. */
+.rmhc-root .rc-deals-pin {
+  position: absolute;
+  z-index: 2;
+  inset-inline-start: calc(var(--rc-pad) + var(--f) * var(--rc-dec));
+  inset-block-end: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.rmhc-root .rc-deals-pin[data-lane='up'] {
+  inset-block-start: calc(var(--rc-pt) + var(--rc-band));
+}
+/* The staff, from the ticket down to the axis. */
+.rmhc-root .rc-deals-pin::after {
+  content: '';
+  flex: 1 0 calc(var(--rc-foot) - 8px);
+  inline-size: 2px;
+  background: var(--rc-emerald);
+}
+/* Where it meets the axis. */
+.rmhc-root .rc-deals-pin::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: -4px;
+  inset-block-end: 0;
+  inline-size: 10px;
+  block-size: 10px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--rc-emerald);
+  box-shadow: 0 0 0 3px var(--rc-deep);
+}
+.rmhc-root .rc-deals .rc-deals-ticket {
+  flex: none;
+  inline-size: var(--rc-tw);
+  block-size: auto;
+  gap: 6px;
+  padding: 16px 18px 12px;
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+  border-inline-start: 2px solid var(--rc-emerald);
+}
+/* Any jump to #<deal> (the tape's, the router's or the browser's own, start or nearest) puts the staff under the
+   marker, where the rail reads that deal's amount. */
+.rmhc-root .rc-deals-pin {
+  scroll-margin-inline: var(--rc-mark) calc(100vw - var(--rc-mark) - var(--rc-tw));
+}
+.rmhc-root .rc-deals .rc-deals-ticket :is(.rc-ticket-role, .rc-ticket-go) {
+  padding-block-start: 8px;
+}
+/* A short screen keeps the slip to what a flag needs: the date, the parties, the amount and the role. The slip is
+   still the link, and the deal's page has the rest. */
+@media (max-height: 31.25em) {
+  .rmhc-root .rc-deals .rc-deals-ticket {
+    padding-block: 8px 6px;
+    gap: 2px;
+  }
+  .rmhc-root .rc-deals .rc-deals-ticket :is(.rc-ticket-what, .rc-ticket-record, .rc-ticket-go) {
+    display: none;
+  }
+  .rmhc-root .rc-deals .rc-deals-ticket .rc-ticket-role {
+    padding-block-start: 2px;
+  }
+}
+@media (pointer: coarse) {
+  .rmhc-root .rc-deals-pin {
+    scroll-margin-inline: 0 calc(100vw - var(--rc-tw));
+  }
+}
+
+/* A published figure on the axis: a hairline staff to its value, the note at its top. */
+.rmhc-root .rc-deals-note {
+  position: absolute;
+  z-index: 1;
+  inset-inline-start: calc(var(--rc-pad) + var(--f) * var(--rc-dec));
+  inset-block: calc(var(--rc-pt) + var(--rc-band)) 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding-inline-start: 12px;
+  border-inline-start: 1px solid var(--rc-line-strong);
+}
+.rmhc-root .rc-deals-note-who {
+  color: var(--rc-ink-2);
+}
+/* A published range: a bracket from its low end to its high end, just above the ticks. */
+.rmhc-root .rc-deals-bracket {
+  position: absolute;
+  z-index: 1;
+  inset-inline-start: calc(var(--rc-pad) + var(--f) * var(--rc-dec));
+  inset-block-end: calc(var(--rc-foot) - 22px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  inline-size: calc(var(--w) * var(--rc-dec));
+}
+.rmhc-root .rc-deals-bracket > :not(.rc-deals-bracket-line) {
+  padding-inline-start: 12px;
+}
+.rmhc-root .rc-deals-bracket-line {
+  align-self: stretch;
+  block-size: 10px;
+  margin-block-start: 4px;
+  border: 1px solid var(--rc-line-strong);
+  border-block-end: 0;
+}
+.rmhc-root .rc-deals :is(.rc-deals-note, .rc-deals-bracket) .rc-figure {
+  gap: 4px;
+}
+.rmhc-root .rc-deals :is(.rc-deals-note, .rc-deals-bracket) .rc-figure-k {
+  inline-size: min(12rem, 60vw);
+}
+
+/* ── 3. the deal book ───────────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-deals-book-row {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(1.5 * var(--rc-pad));
+}
+.rmhc-root .rc-deals-book-intro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rc-step);
+  inline-size: min(19rem, calc(100vw - 2 * var(--rc-pad)));
+}
+.rmhc-root .rc-deals-book-lede {
+  color: var(--rc-ink-2);
+}
+.rmhc-root .rc-deals-table {
+  inline-size: max-content;
+}
+.rmhc-root .rc-deals-table :is(th, td) {
+  padding-block: 14px;
+  padding-inline: 0 28px;
+  border-block-end: 1px solid var(--rc-line);
+  text-align: start;
+  vertical-align: baseline;
+}
+.rmhc-root .rc-deals-table :is(th, td):last-child {
+  padding-inline-end: 0;
+}
+.rmhc-root .rc-deals-table thead th {
+  padding-block-start: 0;
+  color: var(--rc-ink-3);
+  font-weight: 520;
+}
+.rmhc-root .rc-deals-when {
+  color: var(--rc-ink-2);
+  white-space: nowrap;
+}
+.rmhc-root .rc-deals-table .rc-deals-num {
+  text-align: end;
+}
+.rmhc-root .rc-deals-table .rc-deals-num .rc-figure {
+  align-items: flex-end;
+}
+.rmhc-root .rc-deals-role {
+  inline-size: 13rem;
+  color: var(--rc-ink-2);
+}
+.rmhc-root .rc-deals-book-link {
+  display: inline-block;
+  inline-size: 19rem;
+}
+.rmhc-root .rc-deals-book-link:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+/* ── 4. the close ───────────────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-deals-close {
+  inline-size: calc(min(46rem, 100vw - 2 * var(--rc-pad)) + 2 * var(--rc-pad));
+}
+.rmhc-root .rc-deals-close-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--rc-step) calc(1.5 * var(--rc-pad));
+}

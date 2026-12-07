@@ -271,6 +271,11 @@ const ALLOW = new Set<string>([
   'features/nightrail/ui/NightrailGame.tsx',
   'components/rideshare/cars/LiquidCarStage.tsx',
   'components/rmhfashion/FashionStage.tsx',
+  // RMH Cars: one rAF-throttled scroll handler per scene, queued only while the scene is on screen and cancelled on unmount;
+  // it writes CSS variables and idles at rest (no loop while nothing scrolls).
+  'components/rmh-cars/HeritagePage.tsx',
+  'components/rmh-cars/SafetyPage.tsx',
+  'components/rmh-cars/motion/useWall.ts',
   // Rebar & Rutabaga (2026-12-07): the course page's bath dial repaints from ONE coalesced frame per scroll event (no
   // successor frame is requested; listeners exist only while the dial intersects the viewport; cleanup cancels).
   'components/rebar-rutabaga/CoursePage.tsx',
@@ -278,6 +283,13 @@ const ALLOW = new Set<string>([
   // and then it stops; it never runs off screen or in a hidden tab, never starts under reduced motion, on low-end
   // devices or without WebGL (a still shows instead), and unmount cancels the frame and releases the context.
   'components/rebar-rutabaga/Panorama.tsx',
+  // Rebar & Rutabaga chunk 2 (2026-12-07), each with a stop condition: the cellar gauge repaints from one coalesced
+  // frame per scroll event (no successor frame); the house plate runs a damped spring only while it is off rest and
+  // stops when angle, speed and target are all under 0.02 (unmount cancels); the rooms plan glides its viewBox for
+  // 700 ms and ends at p = 1 (unmount cancels).
+  'components/rebar-rutabaga/CellarPage.tsx',
+  'components/rebar-rutabaga/HousePage.tsx',
+  'components/rebar-rutabaga/RoomsPage.tsx',
   'components/rmhfashion/site/useBeam.ts',
   'components/rmhfashion/site/CollectionsPage.tsx',
   'components/rmhfashion/site/LookbookPage.tsx',
@@ -309,6 +321,13 @@ const ALLOW = new Set<string>([
   // resize), then stops on a still frame; it also stops while the canvas is off screen or the tab is hidden, never loops
   // under reduced motion (one frame per change), and on unmount cancels the frame and loses the context. (2026-12-07)
   'components/rmh-datacenter/cooling/thermal-effect.ts',
+  // IDLE-AT-REST: the RMH Research field page's strip schedules one frame per scroll event to move the minimap window
+  // (cancelling the pending one first), so nothing runs while the strip is still; unmount leaves no loop.
+  'components/rmh-research/FieldPage.tsx',
+  // IDLE-AT-REST: the RMH Research colophon schedules one frame per pointer move to set the width axis of its title
+  // (cancelling the pending one first), only on fine-pointer devices without reduced motion; nothing runs while the pointer
+  // is still, and unmount cancels the frame.
+  'components/rmh-research/ColophonPage.tsx',
   // IDLE-WHEN-UNSEEN, and idle at rest where the effect allows it: the venture microsites' effects kit
   // (components/venture-fx, 2026-12-06), a copy of the RMH PMC mount above for the ten venture sites, under the same
   // owner request (award-level motion on full-screen microsites). The loop starts only when the effect's host is within
@@ -406,6 +425,10 @@ const ALLOW = new Set<string>([
   // the odometer and marker, and requests no successor. The effect cleanup removes the listeners and cancels the
   // pending frame. The still path (reduced motion or the Globe motion setting) never subscribes.
   'components/rmhtech/pages/HomePage.tsx',
+  // Adaptive Intelligence neuromorphic: the pinned strip. Same single-frame throttle as the index ruler: a scroll or
+  // resize event requests ONE frame, the frame writes the strip transform and requests no successor; cleanup removes the
+  // listeners and cancels the pending frame. The still path (narrow screen, reduced motion, Globe motion) never subscribes.
+  'components/rmhtech/pages/NeuromorphicPage.tsx',
 ]);
 
 function collect(dir: string, out: string[] = []): string[] {

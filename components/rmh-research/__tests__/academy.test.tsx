@@ -18,37 +18,7 @@ vi.mock('@tanstack/react-router', () => ({
 }));
 vi.mock('../motion/gsap', () => ({ gsap: { context: vi.fn() }, ScrollTrigger: {} }));
 
-const { currentStep, Scene, SceneDots, Step, stepWindow } = await import('../motion/Scene');
 const { FieldPlate, usePlateFigures } = await import('../plates');
-
-describe('pinned scenes', () => {
-  it('render in flow mode on the server: not armed, every step present and focusable', () => {
-    const html = renderToString(
-      <Scene len={3} steps={2}>
-        <Step index={0} count={2}>
-          first
-        </Step>
-        <Step index={1} count={2}>
-          second
-        </Step>
-        <SceneDots count={2} />
-      </Scene>,
-    );
-    expect(html).not.toContain('is-armed');
-    expect(html).not.toContain('inert');
-    expect(html).toContain('first');
-    expect(html).toContain('second');
-    expect(html.match(/data-step="/g)).toHaveLength(2);
-  });
-  it('tile the pinned span between steps and pick the current one', () => {
-    expect(stepWindow(0, 4)).toEqual({ a: 0, b: 25 });
-    expect(stepWindow(3, 4)).toEqual({ a: 75, b: 100 });
-    expect(currentStep(0, 4)).toBe(0);
-    expect(currentStep(0.5, 4)).toBe(2);
-    expect(currentStep(1, 4)).toBe(3);
-    expect(currentStep(0.7, 1)).toBe(0);
-  });
-});
 
 describe('the cabinet of plates', () => {
   function Figures() {

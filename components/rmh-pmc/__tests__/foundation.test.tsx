@@ -128,6 +128,15 @@ describe('Footer', () => {
     expect(html).toContain('href="/rmh-pmc/operations"');
     expect(html).not.toContain('href="/rmh-pmc/newsroom"');
   });
+  it('lights the brand name in the company line, glyph by glyph, and draws no separate wordmark', () => {
+    const html = renderToString(createElement(Footer));
+    expect(html.match(/class="footer-brand-glyph"/g)).toHaveLength(6);
+    // One copy of the name, as real text: no hidden duplicate for copy, find or a screen reader to trip on.
+    const line = html.match(/<p class="t-section footer-line">(.*?)<\/p>/)?.[1] ?? '';
+    expect(line.replace(/<[^>]+>/g, '').replace(/<!-- -->/g, '')).toBe('Peace through lethality. Order through strength. RMH PMC.');
+    expect(line).not.toContain('aria-hidden');
+    expect(html).not.toContain('class="wordmark"');
+  });
 });
 
 describe('Nav', () => {

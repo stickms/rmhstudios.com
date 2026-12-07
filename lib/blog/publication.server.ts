@@ -9,7 +9,7 @@ import { userChipSelect } from '@/lib/user-display';
 import { pingIndexNow } from '@/lib/seo/indexnow.server';
 import { invalidateCurrentAnnouncement } from '@/lib/sitewide-announcement.server';
 import { invalidateCached, invalidateCachedPrefix } from '@/lib/cached.server';
-import { MAX_REVISIONS_PER_LOG, wordCount, type LogStatus } from '@/lib/blog/publication';
+import { MAX_REVISIONS_PER_LOG, logPath, wordCount, type LogStatus } from '@/lib/blog/publication';
 
 /**
  * Drop every cached public read of the Logs (announcement pop-up, sidebar list, feed announcements, the RSS feed).
@@ -50,7 +50,7 @@ export async function publishDueLogs(now: Date = new Date()): Promise<string[]> 
       }[]
     >`
       SELECT pg_try_advisory_xact_lock(hashtext(${PUBLISH_LOCK})) AS locked`;
-    if (!lock[0]?.locked) return [] as string[];
+    if (!lock[0]?.locked) return { slugs: [] as string[], paths: [] as string[] };
 
     const due = await tx.blogPost.findMany({
       where: {
@@ -71,9 +71,12 @@ export async function publishDueLogs(now: Date = new Date()): Promise<string[]> 
         id: true,
         slug: true,
         announcement: true,
+        newsroomOnly: true,
+        business: true,
       },
     });
     const slugs: string[] = [];
+    const paths: string[] = [];
     for (const post of due) {
       const claimed = await tx.blogPost.updateMany({
         where: {
@@ -112,15 +115,16 @@ export async function publishDueLogs(now: Date = new Date()): Promise<string[]> 
           },
         });
       slugs.push(post.slug);
+      paths.push(logPath(post));
     }
-    return slugs;
+    return { slugs, paths };
   });
 
-  if (published.length > 0) {
+  if (published.slugs.length > 0) {
     await invalidateLogCaches();
-    pingIndexNow(published.map((slug) => `/blog/${slug}`));
+    pingIndexNow(published.paths);
   }
-  return published;
+  return published.slugs;
 }
 
 export interface RevisionInput {
@@ -283,6 +287,7 @@ export interface AdminLogRow {
   publishedAt: string | null;
   announcement: boolean;
   business: string;
+  newsroomOnly: boolean;
 }
 
 export async function listLogsForAdmin(): Promise<AdminLogRow[]> {
@@ -304,6 +309,7 @@ export async function listLogsForAdmin(): Promise<AdminLogRow[]> {
       publishedAt: true,
       announcement: true,
       business: true,
+      newsroomOnly: true,
     },
   });
   return rows.map((r) => ({
@@ -315,6 +321,7 @@ export async function listLogsForAdmin(): Promise<AdminLogRow[]> {
     publishedAt: r.publishedAt?.toISOString() ?? null,
     announcement: r.announcement,
     business: r.business,
+    newsroomOnly: r.newsroomOnly,
   }));
 }
 

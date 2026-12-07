@@ -1,0 +1,53 @@
+/* RMH Capital: the not-found and error pages (StatusPage.tsx). */
+
+.rmhc-root .rc-status {
+  justify-content: space-between;
+}
+.rmhc-root .rc-status-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--rc-step);
+}
+.rmhc-root .rc-status-title {
+  max-inline-size: min(14ch, 100%);
+}
+.rmhc-root .rc-status-line {
+  color: var(--rc-ink-2);
+}
+.rmhc-root .rc-status-body .rc-actions {
+  margin-block-start: 4px;
+}
+/* Thirteen empty decades, and the marker past the last one. */
+.rmhc-root .rc-status-axis {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  inline-size: min(40rem, calc(100% - 3rem));
+  block-size: 14px;
+  margin-block-end: 22px;
+  border-block-end: 1px solid var(--rc-line-strong);
+}
+.rmhc-root .rc-status-tick {
+  inline-size: 1px;
+  block-size: 100%;
+  background: var(--rc-ink-3);
+}
+.rmhc-root .rc-status-marker {
+  position: absolute;
+  inset-inline-start: calc(100% + 2.25rem);
+  inset-block-end: -1px;
+  inline-size: 2px;
+  block-size: 34px;
+  background: var(--rc-signal);
+}
+.rmhc-root .rc-status-marker::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: -5px;
+  inset-block-end: -7px;
+  inline-size: 12px;
+  block-size: 8px;
+  background: var(--rc-signal);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}

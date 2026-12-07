@@ -507,7 +507,29 @@ const BUDGETS = {
   // RMH Datacenter chunks 1-3 (2026-12-07): entry RAISED 822,300 -> 824,300 B (+2,000, OPT-01, named in the PR body). CI
   // measured 804.8 KB against 803.0 KB: the tour and contact route records' head() links (stylesheets and the Lexend Giga
   // and Recursive Mono preloads). Pages, sheets and faces stay route chunks.
-  entryRaw: 824_300,
+  // RMH Research chunks 1-3 (2026-12-07): entry RAISED 824,300 -> 826,200 B (+1,900, OPT-01, named in the PR body). CI
+  // measured 806.7 KB against 805.0 KB: the Research route records' head() links (each page's stylesheet and face
+  // preloads for the colophon, author, academy, methods and psychology pages). Pages, sheets and faces stay route chunks.
+  // Rebar & Rutabaga chunks 2-3 (2026-12-07): entry RAISED 826,200 -> 828,100 B (+1,900, OPT-01, named in the PR body). CI
+  // measured 808.3 KB against 806.8 KB: the Rebar route records' head() links (each page's stylesheet and face preloads for
+  // kitchen, cellar, house, rooms, private dining and visit), plus 300 B deploy headroom. Pages, sheets and faces stay route chunks.
+  // RMH Capital, One axis (2026-12-07): entry +1,000 B (OPT-01, named in the PR body). CI
+  // measured 807.1 KB against 806.8 KB on a main of 806.7 KB (+0.4 KB). The rebuild adds no route record and one fewer
+  // stylesheet link; the bytes are the entry's preload table naming the kit's shared chunks. The build lists ten new
+  // ones (Tape, Ticket, Cta, Prose, Quote, ArcSegment, arc-math, axes, gsap and one more businesses chunk) where the
+  // Palazzo had four, and each capital route's import lists them. Read off the two builds' chunk lists, not a sourcemap attribution.
+  // Merged after Rebar & Rutabaga chunks 2-3 (2026-12-07): entry 828,100 + RMH Capital's 1,000 = 829,100 B (OPT-01).
+  // RMH Cars chunks 1-4 (2026-12-07): entry RAISED 828,100 -> 830,200 B (+2,100, OPT-01, named in the PR body). The branch
+  // measured +1,808 B on a full `pnpm build:frontend`: the five /rmh-cars route modules (head(), canonical, the per-page
+  // font and stylesheet links, preloads), plus 300 B deploy headroom.
+  // RMH Cars on CI (2026-12-07): entry 830,200 -> 830,800 B (+600, OPT-01): the image build measured 810.7 KB against
+  // 810.7 KB, at the line; headroom for the same route modules.
+  // RMH Cars merged after RMH Capital (2026-12-07): entry 829,100 (Capital) + Cars' 2,700 = 831,800 B (OPT-01).
+  // RMH Ladder chunk 2 (2026-12-07): entry raw RAISED 824,300 -> 825,100 B (+800) for the route records of jobs/index, jobs/$jobId and the
+  // pipeline, offers and referrals heads (each links its own font sheet, preload and page sheet); OPT-01, named in the PR body.
+  // RMH Ladder chunk 2 merged after RMH Cars (2026-12-07): entry 831,800 + Ladder's 800 + 300 B deploy headroom = 832,900 B (OPT-01).
+  // RMH Ladder chunk 2 on CI (2026-12-07): entry 832,900 -> 833,900 B (+1,000, OPT-01): CI measured 813.7 KB against 813.4 KB once AI chunks 3-4 (#2136) had merged under it; the same Ladder route records, plus headroom for the image build.
+  entryRaw: 833_900,
   // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
   // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
   // states LIST (`state=CA,NY`, the owner's multi-state filter) and the by-day chart's category list (`daily=`), plus
@@ -589,7 +611,22 @@ const BUDGETS = {
   // Merged after the WebP raise (2026-12-07): critical path 1,042,000 + Elections' 1,900 = 1,043,900 B raw (OPT-01).
   // RMH Datacenter chunks 1-3 (2026-12-07): critical path RAISED 1,043,900 -> 1,046,200 B raw (+2,300, OPT-01); CI measured
   // 1021.5 KB against 1019.4 KB, the same route records.
-  criticalPathRaw: 1_046_200,
+  // RMH Research chunks 1-3 (2026-12-07): critical path RAISED 1,046,200 -> 1,048,100 B raw (+1,900, OPT-01); CI measured
+  // 1023.4 KB against 1021.7 KB, the same route records.
+  // Rebar & Rutabaga chunks 2-3 (2026-12-07): critical path RAISED 1,048,100 -> 1,050,000 B raw (+1,900, OPT-01); CI measured
+  // 1025.0 KB against 1023.5 KB, the same route records, plus 300 B deploy headroom.
+  // RMH Capital, One axis (2026-12-07): critical path +1,000 B raw (OPT-01); CI measured
+  // 1023.8 KB against 1023.5 KB, the same preload-table bytes as the entry line.
+  // Merged after Rebar & Rutabaga chunks 2-3 (2026-12-07): critical path 1,050,000 + RMH Capital's 1,000 = 1,051,000 B raw (OPT-01).
+  // RMH Cars chunks 1-4 (2026-12-07): critical path RAISED 1,050,000 -> 1,052,000 B raw (+2,000, OPT-01): measured +1,709 B
+  // for the same route modules, plus 300 B deploy headroom.
+  // RMH Cars on CI (2026-12-07): critical path raw 1,052,000 -> 1,052,800 B (+800, OPT-01): measured 1027.4 KB against
+  // 1027.3 KB, the same route modules, plus headroom.
+  // RMH Cars merged after RMH Capital (2026-12-07): critical path 1,051,000 (Capital) + Cars' 2,800 = 1,053,800 B raw (OPT-01).
+  // RMH Ladder chunk 2 (2026-12-07): critical path raw RAISED 1,046,200 -> 1,047,000 B (+800), the same route records (OPT-01).
+  // RMH Ladder chunk 2 merged after RMH Cars (2026-12-07): critical path 1,053,800 + Ladder's 800 + 300 B headroom = 1,054,900 B raw (OPT-01).
+  // RMH Ladder chunk 2 on CI (2026-12-07): critical path raw 1,054,900 -> 1,055,900 B (+1,000, OPT-01): CI measured 1030.4 KB against 1030.2 KB after #2136; same route records plus headroom.
+  criticalPathRaw: 1_055_900,
   // Inbox icon toolbars (2026-11-25): critical path brotli RAISED 247,500 -> 248,000 B (OPT-01, named in the PR body). The
   // raw lines were raised for the same bytes in the previous change (the inbox icon buttons and the ghost-button bleed
   // class) but this one was left, and the deploy build measured 241.7 KB against 241.7 KB (+0.0%), about 100 B over,
@@ -645,7 +682,24 @@ const BUDGETS = {
   // body). CI measured 262.7 KB against 262.3 KB: the Elections route-record links plus main's WebP and Homes route records.
   // RMH Datacenter chunks 1-3 (2026-12-07): critical path brotli RAISED 269,200 -> 269,800 B (+600, OPT-01); CI measured
   // 263.4 KB against 262.9 KB, the same route records.
-  criticalPathBrotli: 269_800, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
+  // RMH Research chunks 1-3 (2026-12-07): critical path brotli RAISED 269,800 -> 270,200 B (+400, OPT-01); CI measured
+  // 263.8 KB against 263.5 KB, the same route records.
+  // Deploy build fix (2026-12-07): critical path brotli RAISED 270,200 -> 270,600 B (+400, OPT-01, named in the PR body).
+  // The image build on main measured 263.9 KB against the 263.9 KB budget after #2128 and #2130 (a few bytes over:
+  // the PR job had measured 263.8 KB for the same Research route records), so the deploy failed by bytes.
+  // Rebar & Rutabaga chunks 2-3 (2026-12-07): critical path brotli RAISED 270,600 -> 270,900 B (+300, OPT-01): CI measured
+  // 264.1 KB against 264.3 KB, inside the line by about 200 B; the deploy build measures a little higher.
+  // RMH Capital, One axis (2026-12-07): critical path brotli RAISED 270,900 -> 271,200 B (+300, OPT-01, named in the PR
+  // body). Before Rebar's merge CI measured this branch at 264.1 KB (PR job) and 264.2 KB (image build) on a main of
+  // 263.9 KB: the same preload-table bytes as the raw lines, on top of Rebar's 264.1 KB.
+  // RMH Cars chunks 1-4 (2026-12-07): critical path brotli RAISED 270,900 -> 271,500 B (+600, OPT-01): the same five route
+  // modules' head() records (about +400 B compressed, as Rebar's similar set measured) plus deploy headroom.
+  // RMH Cars on CI (2026-12-07): critical path brotli 271,500 -> 271,900 B (+400, OPT-01): the image build measured
+  // 265.1 KB against 265.1 KB.
+  // RMH Cars merged after RMH Capital (2026-12-07): critical path brotli 271,200 (Capital) + Cars' 1,000 = 272,200 B (OPT-01).
+  // RMH Ladder chunk 2 (2026-12-07): critical path brotli RAISED 269,800 -> 269_900 B (+100), the same route records (OPT-01, named in the PR body).
+  // RMH Ladder chunk 2 merged after RMH Cars (2026-12-07): critical path brotli 272,200 + Ladder's 100 + 300 B headroom (the image build measures higher) = 272,600 B (OPT-01).
+  criticalPathBrotli: 272_600, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
 };
 
 /**

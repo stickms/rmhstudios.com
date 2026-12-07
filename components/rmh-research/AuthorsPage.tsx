@@ -16,7 +16,7 @@ import { AUTHOR_RANKING, AUTHOR_SORTS, sortAuthors, type AuthorMetrics, type Aut
 import { FIELDS } from '@/lib/rmh-research/fields';
 import { fanStarts, nudgeLabels, slopeStyle } from '@/lib/rmh-research/slope';
 import type { FieldId } from '@/lib/rmh-research/types';
-import { useFieldLabels, useNumber } from './shared';
+import { Crumbs, useFieldLabels, useNumber } from './shared';
 
 const route = getRouteApi('/rmh-research/authors/');
 
@@ -128,12 +128,15 @@ export default function AuthorsPage() {
 
   return (
     <div className="au">
+      <div className="au-scene walnut">
       <header className="au-head">
         <p className="au-poster" aria-hidden="true">
           {t('aut-poster', { defaultValue: 'WHO MATTERS' })}
         </p>
         <div className="au-head-in">
-          <h1 className="au-title">{t('aut-title', { defaultValue: 'Authors' })}</h1>
+          <Crumbs items={[{ label: t('nav-authors', { defaultValue: 'Authors' }) }]} />
+          <h1 className="au-title settle-title">{t('aut-title', { defaultValue: 'Authors' })}</h1>
+          <span className="folio-rule" aria-hidden="true" />
           <p className="au-lede">{t('aut-lede', { defaultValue: 'Everyone who publishes with RMH Research, ranked by the r-index of their body of work.' })}</p>
           <p>
             <Link className="au-link" to="/rmh-research/r-index">
@@ -175,6 +178,7 @@ export default function AuthorsPage() {
           </p>
         </div>
       </section>
+      </div>
 
       <section className="au-roll" aria-label={t('aut-list-label', { defaultValue: 'Author ranking' })}>
         <div className="au-wrap">

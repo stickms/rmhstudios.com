@@ -1,25 +1,28 @@
 /**
  * RMH Research — the academy's shared furniture (rmh-research.css).
  *
- * The chrome (`Nav` with its `MenuOverlay`, `Footer`), the
- * page head in its engraved cartouche, and the small typed pieces every page
+ * The chrome (`Nav` with its `MenuOverlay`, `Footer`), and the small typed pieces every page
  * draws the catalogue with: `PaperRow`, `AuthorNames`, `FieldChip`, `Stat`,
- * `Crumbs`. The pinned scene is `./motion/Scene`, re-exported here.
+ * `Crumbs`. Each page sets its own head.
  *
  * Everything renders complete in server HTML; scripts only add behaviour.
  */
-import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { Link, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { authorsOf, resonanceOf } from '@/lib/rmh-research/catalog';
 import { getField } from '@/lib/rmh-research/fields';
 import type { Author, FieldId, Paper } from '@/lib/rmh-research/types';
 import { useFieldLabels } from './labels';
-import { AcanthusRule, Cartouche, Seal } from './ornament';
+import { AcanthusRule, Seal } from './ornament';
 import { PAGE_SWATCH } from './page-keys';
 
-export { cssVars, currentStep, Scene, SceneDots, Step, stepWindow } from './motion/Scene';
 export { useFieldLabels };
+
+/** A CSS custom property in a `style` prop, without a cast at every call site. */
+export function cssVars(vars: Record<`--${string}`, string | number>, base?: CSSProperties): CSSProperties {
+  return { ...base, ...vars } as CSSProperties;
+}
 
 export const BASE = '/rmh-research';
 
@@ -193,43 +196,6 @@ export function Crumbs({ items }: { items: readonly Crumb[] }) {
   );
 }
 
-/**
- * The head of an interior page, set as a frontispiece: the breadcrumb, a small
- * kicker, one `h1` and a lede inside an engraved cartouche, then `children`
- * (actions or figures) beneath it.
- */
-export function PageHead({
-  crumbs,
-  title,
-  kicker,
-  lede,
-  children,
-  className = '',
-}: {
-  crumbs: readonly Crumb[];
-  title: ReactNode;
-  kicker?: ReactNode;
-  lede?: ReactNode;
-  children?: ReactNode;
-  className?: string;
-}) {
-  return (
-    <header className={`pagehead ${className}`.trim()}>
-      <div className="wrap">
-        <Crumbs items={crumbs} />
-        <Cartouche className="pagehead-frame" crest>
-          {kicker ? <p className="kicker">{kicker}</p> : null}
-          <h1 className="h1" data-rv="rise">
-            {title}
-          </h1>
-          {lede ? <p className="lede">{lede}</p> : null}
-        </Cartouche>
-        {children ? <div className="pagehead-after">{children}</div> : null}
-      </div>
-    </header>
-  );
-}
-
 /** A section header: a small-caps `.label`, an `h2`, an optional lede, and an optional action at the end. */
 export function SecHead({ label, title, lede, action }: { label?: ReactNode; title: ReactNode; lede?: ReactNode; action?: ReactNode }) {
   return (
@@ -295,9 +261,7 @@ export function SectionLink({ section, className, children, onClick }: { section
 
 /**
  * The menu: an ink sheet that is the site's contact sheet. One row per page,
- * numbered, each followed by a swatch of that page's own ground and its
- * two-letter code, which teaches the visitor that every page is a different
- * room. Focus moves in, the page behind is inert, Escape closes it and focus
+ * numbered, each followed by that page's tint chip and its two-letter code. Focus moves in, the page behind is inert, Escape closes it and focus
  * returns to the toggle.
  */
 export function MenuOverlay({ open, onClose, toggleRef }: { open: boolean; onClose: () => void; toggleRef?: RefObject<HTMLButtonElement | null> }) {
@@ -328,7 +292,7 @@ export function MenuOverlay({ open, onClose, toggleRef }: { open: boolean; onClo
 
   const swatch = (key: keyof typeof PAGE_SWATCH) => (
     <span className="mrow-swatch" aria-hidden="true">
-      <i style={{ background: PAGE_SWATCH[key].ground }} />
+      <i style={{ background: PAGE_SWATCH[key].tint }} />
       <b>{PAGE_SWATCH[key].code}</b>
     </span>
   );
@@ -388,7 +352,7 @@ export function MenuOverlay({ open, onClose, toggleRef }: { open: boolean; onClo
   return (
     <div id="rmhr-menu" ref={menu} className="menu" data-open={open ? 'true' : 'false'} hidden={!open}>
       <div className="menu-in wrap">
-        <p className="menu-lede">{t('menu-lede', { defaultValue: 'Every page is a different room. The swatch is its ground.' })}</p>
+        <p className="menu-lede">{t('menu-lede-v2', { defaultValue: 'Every page is a leaf of one folio. The chip is the leaf’s tint.' })}</p>
         <nav aria-label={t('nav-menu-label', { defaultValue: 'Menu' })}>
           <ol className="menu-rows">
             {rows.map((row, i) => (
@@ -412,7 +376,7 @@ export function MenuOverlay({ open, onClose, toggleRef }: { open: boolean; onClo
   );
 }
 
-/** The bar: ink, constant on every page; only the rule beneath it takes the current page's accent. */
+/** The bar: walnut, constant on every page. */
 export function Nav() {
   const { t } = useTranslation('c-rmh-research');
   const { main } = useNavItems();
@@ -430,7 +394,7 @@ export function Nav() {
       <header className="nav" data-open={open ? 'true' : 'false'}>
         <div className="nav-inner">
           <Link className="brand" to="/rmh-research" activeOptions={{ exact: true }} aria-label={t('home-label', { defaultValue: 'RMH Research home' })}>
-            <span className="brand-seal">
+            <span className="brand-seal" key={pathname}>
               <BrandMark />
             </span>
             <span className="brand-name">

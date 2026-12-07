@@ -1,0 +1,172 @@
+/* RMH Capital: the insights index (InsightsPage.tsx). x is the date published, newest first. */
+
+/* ── the lead ───────────────────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-ins-lead {
+  gap: var(--rc-step);
+}
+.rmhc-root .rc-ins-h1 {
+  inline-size: min(48rem, calc(100vw - 2 * var(--rc-pad)));
+  margin-inline-start: -0.04em;
+}
+.rmhc-root .rc-ins-intro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rc-step);
+  inline-size: min(30rem, calc(100vw - 2 * var(--rc-pad)));
+  margin-block-start: var(--rc-step);
+}
+.rmhc-root .rc-ins-how {
+  color: var(--rc-ink-2);
+}
+.rmhc-root .rc-ins-shelves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  inline-size: min(36rem, calc(100vw - 2 * var(--rc-pad)));
+}
+.rmhc-root .rc-ins-chip {
+  min-block-size: 44px;
+  padding-inline: 18px;
+  border: 1px solid var(--rc-line-strong);
+  border-radius: 999px;
+  corner-shape: round;
+  background: transparent;
+  color: var(--rc-ink);
+  font-size: 0.9375rem;
+  font-weight: 520;
+  line-height: 1;
+}
+.rmhc-root .rc-ins-chip:hover {
+  border-color: var(--rc-ink);
+}
+.rmhc-root .rc-ins-chip[aria-pressed='true'] {
+  border-color: var(--rc-ink);
+  background: var(--rc-ink);
+  color: var(--rc-on-ink);
+}
+.rmhc-root .rc-ins-empty {
+  max-inline-size: 18rem;
+}
+
+/* ── one piece at its date ──────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-ins-piece {
+  --rc-ins-w: min(24rem, calc(100vw - 2 * var(--rc-pad)));
+  gap: var(--rc-step);
+  border-inline-start: 1px solid var(--rc-line);
+}
+.rmhc-root .rc-ins-piece--major {
+  --rc-ins-w: min(34rem, calc(100vw - 2 * var(--rc-pad)));
+}
+.rmhc-root .rc-ins-piece--brief {
+  --rc-ins-w: min(18rem, calc(100vw - 2 * var(--rc-pad)));
+}
+.rmhc-root .rc-ins-piece > * {
+  inline-size: var(--rc-ins-w);
+}
+.rmhc-root .rc-ins-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  color: var(--rc-ink-3);
+}
+.rmhc-root .rc-ins-cat {
+  color: var(--rc-ink-2);
+}
+.rmhc-root .rc-ins-title {
+  font-size: clamp(1.25rem, calc(var(--rc-h) * 0.04), 1.75rem);
+  font-stretch: calc(95% + var(--rc-ins-mag, 0.5) * 15%);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.rmhc-root .rc-ins-piece--mid .rc-ins-title {
+  font-size: clamp(1.5rem, calc(var(--rc-h) * 0.06), 2.5rem);
+}
+.rmhc-root .rc-ins-piece--major .rc-ins-title {
+  font-size: clamp(2rem, calc(var(--rc-h) * 0.1), 4rem);
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+.rmhc-root .rc-ins-link:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.12em;
+}
+/* The whole piece is the target: the headline's link stretches over it. */
+.rmhc-root .rc-ins-piece {
+  isolation: isolate;
+}
+.rmhc-root .rc-ins-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.rmhc-root .rc-ins-dek {
+  color: var(--rc-ink-2);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.rmhc-root .rc-ins-piece--mid .rc-ins-dek {
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+.rmhc-root .rc-ins-piece--major .rc-ins-dek {
+  color: var(--rc-ink);
+  font-size: clamp(1.0625rem, calc(var(--rc-h) * 0.034), 1.375rem);
+  line-height: 1.4;
+}
+.rmhc-root .rc-ins-by {
+  display: flex;
+  flex-direction: column;
+  padding-block-start: 10px;
+  border-block-start: 1px solid var(--rc-line);
+}
+.rmhc-root .rc-ins-author {
+  font-weight: 600;
+}
+.rmhc-root .rc-ins-role,
+.rmhc-root .rc-ins-min {
+  color: var(--rc-ink-2);
+}
+
+/* ── the close ──────────────────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-ins-close {
+  gap: var(--rc-step);
+}
+.rmhc-root .rc-ins-close > * {
+  max-inline-size: var(--rc-read);
+}
+.rmhc-root .rc-ins-close-line {
+  color: var(--rc-ink-2);
+}
+
+@media (max-width: 819px) {
+  .rmhc-root .rc-ins-piece--mid .rc-ins-title,
+  .rmhc-root .rc-ins-piece--major .rc-ins-title {
+    font-size: clamp(1.75rem, 9vw, 2.75rem);
+  }
+  .rmhc-root .rc-ins-piece--brief .rc-ins-title {
+    font-size: clamp(1.5rem, 7vw, 2rem);
+  }
+  .rmhc-root .rc-ins-piece--brief .rc-ins-dek {
+    font-size: 1.0625rem;
+  }
+}
+
+@media (max-width: 819px) {
+  .rmhc-root .rc-ins-h1 {
+    font-size: clamp(2.5rem, 13vw, 3.5rem);
+  }
+  .rmhc-root .rc-ins-chip {
+    padding-inline: 14px;
+  }
+}
+/* A short wide screen: the lead's headline gives back height to the chips. */
+@media (min-width: 820px) and (max-height: 700px) {
+  .rmhc-root .rc-ins-h1 {
+    font-size: clamp(2.25rem, calc(var(--rc-h) * 0.11), 4rem);
+  }
+}

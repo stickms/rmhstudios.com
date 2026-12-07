@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import FieldsPage from '@/components/rmh-research/FieldsPage';
 import { buildMeta, buildCanonical } from '@/lib/seo';
+import fieldsCss from '@/components/rmh-research/pages/fields.css?url';
 
 const PATH = '/rmh-research/fields';
 const TITLE = 'Fields — RMH Research';
@@ -10,7 +11,7 @@ const DESC =
 export const Route = createFileRoute('/rmh-research/fields/')({
   head: () => ({
     meta: buildMeta({ title: TITLE, description: DESC, path: PATH }),
-    links: [buildCanonical(PATH)],
+    links: [buildCanonical(PATH), { rel: 'stylesheet', href: fieldsCss }],
   }),
   component: FieldsPage,
 });

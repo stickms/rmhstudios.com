@@ -34,6 +34,8 @@
   "media-upload-failed": "Could not upload that file",
   "metadata": "Metadata",
   "new-blog-post": "New Blog Post",
+  "newsroom-only-help": "Published only at /rmh-pmc/newsroom. It stays off the blog, library, RSS, sitemap, search and feed, and cannot be announced.",
+  "newsroom-only-label": "RMH PMC newsroom only",
   "post-created-successfully": "Post created successfully!",
   "post-updated-successfully": "Post updated successfully!",
   "preview-hint": "Start typing to see the preview or click Refresh.",

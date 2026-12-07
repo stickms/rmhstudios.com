@@ -35,7 +35,7 @@ describe('HomePage', () => {
     const text = html.replace(/<!-- -->/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
     expect(text).toContain('Peace through lethality.');
     expect(text).toContain('Order through strength.');
-    expect(html).toContain('Los Sueños: curfew in force, 20:00–05:00');
+    expect(html).toContain('Teams deployed: several. Locations: withheld.');
   });
 
   it('keeps the hero words apart in the accessible name and copied text', () => {
@@ -59,6 +59,11 @@ describe('HomePage', () => {
     expect(html).toContain('href="/rmh-pmc/newsroom/b"');
     expect(html).toContain('The apology era is over.');
     expect(html).toContain('href="/rmh-pmc/contact"');
+  });
+
+  it('names no specific operation outside the Operations page', () => {
+    const empty = renderToString(createElement(HomePage, { posts: [] }));
+    expect(empty).not.toMatch(/Los Sue(ñ|n)os/);
   });
 
   it('shows the empty state with no posts', () => {
