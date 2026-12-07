@@ -6,8 +6,8 @@
  */
 import { useTranslation } from 'react-i18next';
 import { Frame } from './ornament';
+import { Disintegrate } from '@/components/venture-fx';
 import { Page } from './motion/Page';
-import { Chapters } from './motion/Chapters';
 import { Cta, PageHero, SectionHead } from './shared';
 
 export default function HistoryPage() {
@@ -118,14 +118,18 @@ export default function HistoryPage() {
             title={t('hb-hi-idea-title', { defaultValue: 'Six centuries of the same question.' })}
           />
         </div>
-        <Chapters
-          className="chapters--years"
-          label={t('hb-hi-idea-title', { defaultValue: 'Six centuries of the same question.' })}
-          chapters={idea.map((y) => ({
+        {/* Effect 4: each plate breaks into gilt particles and re-forms as the next era's plate while the years scroll over it. */}
+        <Disintegrate
+          className="cap-estate"
+          copyClassName="cap-estate-copy"
+          background="#1a0a10"
+          chapters={idea.map((y, i) => ({
             id: y.id,
-            mark: y.year,
+            image: `/rmh-capital/plate-${(i % 6) + 1}.svg`,
+            alt: t('hb-hi-plate-alt', { defaultValue: 'A gilt engraving of the era, on porphyry.' }),
             content: (
               <>
+                <p className="eyebrow">{y.year}</p>
                 <h3 className="t-section">{y.title}</h3>
                 <p className="t-lede">{y.body}</p>
               </>

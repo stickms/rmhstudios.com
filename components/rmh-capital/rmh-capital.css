@@ -50,7 +50,7 @@
   --rule-gold: linear-gradient(90deg, transparent, var(--gold) 12%, var(--gold-hi) 50%, var(--gold) 88%, transparent);
 
   /* Marble: soft clouds and thin grey-gold veins. Porphyry: pale specks. */
-  --tex-marble: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='720' height='720'%3E%3Cfilter id='v'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0035 .009' numOctaves='5' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .39 0 0 0 0 .3 1 0 0 0 0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='table' tableValues='0 0 0 0 .42 0 0 0 0'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Cfilter id='c'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.002' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .78 0 0 0 0 .72 0 0 0 0 .6 0 0 0 -1.4 .9'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23c)' opacity='.26'/%3E%3Crect width='100%25' height='100%25' filter='url(%23v)'/%3E%3C/svg%3E");
+  --tex-marble: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='720' height='720'%3E%3Cfilter id='v'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0035 .009' numOctaves='5' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .39 0 0 0 0 .3 1 0 0 0 0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='table' tableValues='0 0 0 0 .42 0 0 0 0'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Cfilter id='c'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.002' numOctaves='3' seed='4' stitchTiles='stitch' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .78 0 0 0 0 .72 0 0 0 0 .6 0 0 0 -1.4 .9'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23c)' opacity='.26'/%3E%3Crect width='100%25' height='100%25' filter='url(%23v)'/%3E%3C/svg%3E");
   --tex-porphyry: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 .93 0 0 0 0 .74 0 0 0 0 .72 1 0 0 0 0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='discrete' tableValues='0 0 0 0 0 0 0 0 0 .5'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23s)' opacity='.38'/%3E%3C/svg%3E");
 
   position: relative;
@@ -2810,4 +2810,192 @@ html[data-jelly-motion='still'] .rmhc-root *::before,
 html[data-jelly-motion='still'] .rmhc-root *::after {
   transition-duration: 0.01ms !important;
   animation-duration: 0.01ms !important;
+}
+
+/* ── the effects kit, in porphyry, marble and gilt (components/venture-fx; mechanics in venture-fx.css) ── */
+.rmhc-root .cap-liquid {
+  --vfx-liquid-min: clamp(220px, 30vw, 380px);
+  margin-block-start: clamp(36px, 5vw, 72px);
+  aspect-ratio: 16 / 9;
+  min-block-size: 0;
+  border: 1px solid var(--gold-lo);
+  outline: 1px solid var(--gold);
+  outline-offset: 6px;
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.25);
+}
+.rmhc-root .cap-liquid .vfx-liquid-over {
+  display: flex;
+  align-items: flex-end;
+  block-size: 100%;
+  padding: 14px 18px;
+  pointer-events: none;
+}
+.rmhc-root .cap-liquid-cap {
+  margin: 0;
+  padding: 8px 14px;
+  background: rgb(26 10 16 / 0.82);
+  color: var(--cream);
+  font: italic 500 15px/1.4 var(--serif);
+}
+.rmhc-root .cap-genie,
+.rmhc-root .cap-clip,
+.rmhc-root .cap-build {
+  display: block;
+}
+.rmhc-root .cap-tunnel .sala--close {
+  min-block-size: 100svh;
+  display: grid;
+  align-content: center;
+}
+.rmhc-root .cap-tunnel.vfx-is-live .sala--close {
+  background: none;
+  min-block-size: 0;
+}
+.rmhc-root .cap-tunnel.vfx-is-live .sala--close .close {
+  padding: clamp(24px, 4vw, 48px);
+  background: rgb(26 10 16 / 0.72);
+  border: 1px solid var(--gold-lo);
+}
+.rmhc-root .cap-ring-sala {
+  padding-block-end: clamp(40px, 6vw, 80px);
+}
+.rmhc-root .cap-ring {
+  --vfx-cyl-w: min(74vw, 300px);
+  --vfx-cyl-h: clamp(360px, 48vh, 420px);
+  --vfx-cyl-perspective: 1800px;
+  margin-block: 8px 24px;
+}
+.rmhc-root .cap-ring-face {
+  padding: 4px;
+}
+.rmhc-root .cap-ring-card {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 10px;
+  block-size: 100%;
+  padding: 18px;
+  text-align: center;
+  background: linear-gradient(180deg, var(--por-3), var(--por-1));
+  border: 1px solid var(--gold-lo);
+  color: var(--cream);
+  text-decoration: none;
+}
+.rmhc-root .cap-ring-face[data-front='true'] .cap-ring-card {
+  border-color: var(--gold);
+}
+.rmhc-root .cap-ring-medal {
+  inline-size: 96px;
+}
+.rmhc-root .cap-flip {
+  --vfx-flip-perspective: 1400px;
+  inline-size: 100%;
+  block-size: 100%;
+}
+.rmhc-root .cap-flip-face {
+  display: block;
+  position: relative;
+  inline-size: 100%;
+  aspect-ratio: 1;
+}
+.rmhc-root .cap-flip-back {
+  display: grid;
+  place-items: center;
+}
+.rmhc-root .cap-reverse {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 6px;
+  inline-size: 78%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  corner-shape: round;
+  padding: 12%;
+  text-align: center;
+  color: #3a2508;
+  background: var(--gilt);
+  border: 3px double var(--gold-deep);
+  box-shadow: 0 26px 44px rgb(0 0 0 / 0.55);
+}
+.rmhc-root .cap-reverse-num {
+  font: 600 14px/1 var(--serif);
+  letter-spacing: 0.3em;
+}
+.rmhc-root .cap-reverse-motto {
+  font: 600 clamp(15px, 2vw, 22px) / 1.2 var(--serif);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.rmhc-root .cap-reverse-name {
+  font-size: clamp(24px, 3vw, 38px);
+}
+.rmhc-root .cap-fly-toggle,
+.rmhc-root .vfx-fly-toggle {
+  font: 600 14px/1.2 var(--serif);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: var(--gilt);
+  border: 1px solid var(--gold-deep);
+  padding: 12px 20px;
+  min-block-size: 44px;
+  cursor: pointer;
+}
+.rmhc-root .vfx-fly-nav button {
+  font-family: var(--serif);
+  color: var(--cream);
+  background: rgb(26 10 16 / 0.85);
+  border: 1px solid var(--gold-lo);
+  min-block-size: 36px;
+  padding: 6px 12px;
+}
+.rmhc-root .cap-purse {
+  --vfx-mom-min: clamp(300px, 42vw, 480px);
+  border: 1px solid var(--gold-lo);
+  background: radial-gradient(80% 70% at 50% 40%, var(--por-3), var(--por-0));
+}
+.rmhc-root .cap-purse .vfx-mom-legend {
+  justify-content: center;
+  align-content: center;
+  min-block-size: inherit;
+}
+.rmhc-root .cap-purse .vfx-mom-legend li {
+  padding: 6px 12px;
+  border: 1px solid var(--gold-lo);
+  font: 600 14px/1.2 var(--serif);
+  letter-spacing: 0.08em;
+}
+.rmhc-root .cap-purse-cap {
+  margin: 0;
+  padding: 14px 18px;
+  color: var(--cream-dim);
+  font: italic 500 15px/1.4 var(--serif);
+  pointer-events: none;
+}
+.rmhc-root .cap-estate {
+  --vfx-dis-pad: clamp(20px, 6vw, 96px);
+}
+.rmhc-root .cap-estate:not(.vfx-is-live) .vfx-dis-list {
+  display: grid;
+  gap: clamp(56px, 8vw, 112px);
+  max-inline-size: var(--maxw);
+  margin-inline: auto;
+  padding: clamp(40px, 6vw, 96px) var(--pad);
+}
+.rmhc-root .cap-estate:not(.vfx-is-live) .vfx-dis-chapter {
+  display: grid;
+  gap: clamp(28px, 4vw, 64px);
+  align-items: center;
+}
+@media (min-width: 960px) {
+  .rmhc-root .cap-estate:not(.vfx-is-live) .vfx-dis-chapter {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  }
+}
+.rmhc-root .cap-estate.vfx-is-live .cap-estate-copy {
+  padding: clamp(18px, 3vw, 36px);
+  background: rgb(26 10 16 / 0.82);
+  border: 1px solid var(--gold-lo);
+  max-inline-size: 34rem;
 }

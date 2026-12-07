@@ -15,6 +15,16 @@ const routeTree = readFileSync(join(ROOT, 'app/routeTree.gen.ts'), 'utf8');
 /** Every `fullPath` the generated route tree declares. */
 const fullPaths = new Set([...routeTree.matchAll(/fullPath: '([^']+)'/g)].map((m) => m[1]!.replace(/(.)\/$/, '$1')));
 
+/**
+ * The `$param` routes as patterns, one segment per param. A target such as
+ * `/rmh-cars/rideshare` is answered by `/rmh-cars/$page`; that the value is one
+ * the route accepts is its own site's test (lib/rmh-cars/__tests__/site.test.ts).
+ */
+const paramRoutes = [...fullPaths]
+  .filter((p) => /\/\$[^/]/.test(p))
+  .map((p) => new RegExp(`^${p.replace(/[.*+?^{}()|[\]\\]/g, '\\$&').replace(/\\?\$[^/]+/g, '[^/]+')}$`));
+const isRoute = (path: string) => fullPaths.has(path) || paramRoutes.some((re) => re.test(path));
+
 describe('legacy redirects', () => {
   it('match with or without a trailing slash, and only exact paths', () => {
     expect(legacyRedirectFor('/shop')).toBe('/store?tab=shop');
@@ -27,7 +37,7 @@ describe('legacy redirects', () => {
     // No route of its own any more: the table is the only thing answering it.
     expect(fullPaths.has(from), `${from} still has a route file`).toBe(false);
     const target = to.split(/[?#]/)[0]!;
-    expect(fullPaths.has(target), `${to} is not a route`).toBe(true);
+    expect(isRoute(target), `${to} is not a route`).toBe(true);
     // Never a chain: a target is never itself a legacy path.
     expect(legacyRedirectFor(target)).toBeNull();
   });

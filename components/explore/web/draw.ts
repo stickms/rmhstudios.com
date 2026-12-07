@@ -6,22 +6,14 @@
  * text and no picture. Behind Explore's sections, where no link sits over the canvas, a leaf with a picture is drawn as
  * its small outlined box, empty (`View.boxes`).
  *
- * Pure: it reads the model and writes to the context it is given, nothing else. The stage (`./stage`) sizes the canvas
- * and sets the context's transform to CSS pixels.
+ * Pure: it reads the model and writes to the context it is given, nothing else. Its points are the model's seats while
+ * the web is at rest and the simulation's live positions (`./sim`) while a dragged node is moving it. The stage
+ * (`./stage`) sizes the canvas and sets the context's transform to CSS pixels.
  */
-import {
-  SECTION_ZOOM,
-  TALL_H,
-  WIDE_H,
-  dustPoints,
-  hash,
-  type ExploreIndexModel,
-  type HubId,
-  type IndexHub,
-  type Point,
-} from '@/lib/explore-index';
+import { SECTION_ZOOM, TALL_H, WIDE_H, type ExploreIndexModel, type HubId } from '@/lib/explore-index';
+import { homeNodes, type Layout, type WebNodes } from './nodes';
 
-export type Layout = 'wide' | 'tall';
+export type { Layout };
 
 /** Where the view looks, in model units (1000 by `WIDE_H` or `TALL_H`): the point at the box's centre, and a zoom. */
 export type Camera = { x: number; y: number; scale: number };
@@ -86,41 +78,8 @@ export function readPalette(canvas: HTMLCanvasElement, g: CanvasRenderingContext
   return palette;
 }
 
-/** Per hub, in one layout: its dust, and the leaves that throw a faint line to the nearest other hub. */
-interface Geometry {
-  dust: Point[][];
-  cross: Array<[Point, Point]>;
-}
-
-const geometry = new WeakMap<ExploreIndexModel, Partial<Record<Layout, Geometry>>>();
-
-/**
- * The edition's web is crossed by faint lines from a node to a hub that is not its own. One leaf in three (fixed by its
- * key) throws one to the hub nearest it.
- */
-function geometryOf(model: ExploreIndexModel, layout: Layout): Geometry {
-  const byLayout = geometry.get(model) ?? {};
-  geometry.set(model, byLayout);
-  return (byLayout[layout] ??= {
-    dust: model.hubs.map((hub) => dustPoints(hub, layout)),
-    cross: model.hubs.flatMap((hub) =>
-      hub.leaves.flatMap((leaf): Array<[Point, Point]> => {
-        if (hash(`${hub.id}:${leaf.key}:cross`) % 3 !== 0) return [];
-        let best: IndexHub | undefined;
-        let d = Infinity;
-        for (const other of model.hubs) {
-          if (other === hub) continue;
-          const e = Math.hypot(other[layout].x - leaf[layout].x, other[layout].y - leaf[layout].y);
-          if (e < d) {
-            d = e;
-            best = other;
-          }
-        }
-        return best ? [[leaf[layout], best[layout]]] : [];
-      }),
-    ),
-  });
-}
+/** The node indices `start` to `start + count - 1`. */
+const range = (start: number, count: number): number[] => Array.from({ length: count }, (_, i) => start + i);
 
 /** Spokes at rest, dust spokes, the hub-to-hub ties and the cross lines, as alpha over `--xw-spoke`. */
 const ALPHA = { spoke: 0.62, dust: 0.42, tie: 0.32, cross: 0.2 } as const;
@@ -130,6 +89,7 @@ const DIM = 0.3;
 /**
  * Draws the web. The context's transform must be CSS pixels; the box is cleared first. `lit` holds the hubs the reader
  * is pointing at or focused on, on the map or in the index (their clusters run green and the rest dim); empty, none.
+ * Every point comes from `nodes`: the model's own seats by default, or the simulation's live positions (`./sim`).
  */
 export function drawWeb(
   g: CanvasRenderingContext2D,
@@ -138,12 +98,11 @@ export function drawWeb(
   lit: ReadonlySet<HubId>,
   palette: Palette,
   view: View,
+  nodes: WebNodes = homeNodes(model, view.layout),
 ): void {
   const { k, ox, oy } = projection(view, camera);
-  const X = (p: Point) => ox + p.x * k;
-  const Y = (p: Point) => oy + p.y * k;
-  const geo = geometryOf(model, view.layout);
-  const L = view.layout;
+  const X = (n: number) => ox + nodes.x[n]! * k;
+  const Y = (n: number) => oy + nodes.y[n]! * k;
   g.clearRect(0, 0, view.width, view.height);
   // A hairline: one pixel on a 1x screen, and finer than one CSS pixel where the screen has the pixels for it (the
   // context's scale is the clamped DPR).
@@ -155,15 +114,13 @@ export function drawWeb(
   g.globalAlpha = ALPHA.tie;
   g.beginPath();
   for (const [i, j] of model.ties) {
-    const a = model.hubs[i]![L];
-    const b = model.hubs[j]![L];
-    g.moveTo(X(a), Y(a));
-    g.lineTo(X(b), Y(b));
+    g.moveTo(X(i), Y(i));
+    g.lineTo(X(j), Y(j));
   }
   g.stroke();
   g.globalAlpha = ALPHA.cross * (lit.size > 0 ? DIM : 1);
   g.beginPath();
-  for (const [a, b] of geo.cross) {
+  for (const [a, b] of nodes.cross) {
     g.moveTo(X(a), Y(a));
     g.lineTo(X(b), Y(b));
   }
@@ -180,14 +137,15 @@ export function drawWeb(
   order.sort((a, b) => Number(lit.has(model.hubs[a]!.id)) - Number(lit.has(model.hubs[b]!.id)));
   for (const i of order) {
     const hub = model.hubs[i]!;
-    const dust = geo.dust[i]!;
+    const dust = range(nodes.dustStart[i]!, nodes.dustCount[i]!);
+    const leaves = range(nodes.leafStart[i]!, nodes.leafCount[i]!);
     const on = lit.has(hub.id);
     const a = lit.size > 0 && !on ? DIM : 1;
-    const hx = X(hub[L]);
-    const hy = Y(hub[L]);
+    const hx = X(i);
+    const hy = Y(i);
     if (on) {
       // Green out of the hub, blue at the far end, as the edition's lit cluster.
-      for (const p of [...dust, ...hub.leaves.map((leaf) => leaf[L])]) {
+      for (const p of [...dust, ...leaves]) {
         const px = X(p);
         const py = Y(p);
         const ramp = g.createLinearGradient(hx, hy, px, py);
@@ -211,9 +169,9 @@ export function drawWeb(
       g.stroke();
       g.globalAlpha = ALPHA.spoke * a;
       g.beginPath();
-      for (const leaf of hub.leaves) {
+      for (const p of leaves) {
         g.moveTo(hx, hy);
-        g.lineTo(X(leaf[L]), Y(leaf[L]));
+        g.lineTo(X(p), Y(p));
       }
       g.stroke();
     }
@@ -229,21 +187,23 @@ export function drawWeb(
     g.fill();
     g.fillStyle = palette.hub;
     g.beginPath();
-    for (const leaf of hub.leaves) {
-      if (leaf.image) continue;
-      g.moveTo(X(leaf[L]) + dot / 2, Y(leaf[L]));
-      g.arc(X(leaf[L]), Y(leaf[L]), dot / 2, 0, Math.PI * 2);
-    }
+    hub.leaves.forEach((leaf, j) => {
+      if (leaf.image) return;
+      const p = leaves[j]!;
+      g.moveTo(X(p) + dot / 2, Y(p));
+      g.arc(X(p), Y(p), dot / 2, 0, Math.PI * 2);
+    });
     g.fill();
     g.fillRect(hx - square / 2, hy - square / 2, square, square);
     if (view.boxes) {
       // A picture's box (`.xi-leaf__box`: 1px white around a 2px inset), as the hero's links draw it, with no picture.
       g.strokeStyle = palette.label;
       g.beginPath();
-      for (const leaf of hub.leaves) {
-        if (!leaf.image) continue;
-        g.rect(X(leaf[L]) - box / 2, Y(leaf[L]) - box / 2, box, box);
-      }
+      hub.leaves.forEach((leaf, j) => {
+        if (!leaf.image) return;
+        const p = leaves[j]!;
+        g.rect(X(p) - box / 2, Y(p) - box / 2, box, box);
+      });
       g.stroke();
     }
   }
