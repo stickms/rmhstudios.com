@@ -1,391 +1,580 @@
 /**
- * Adaptive Intelligence — home. The hero cartouche; a pinned scale ladder that
- * climbs from one neuron to a human brain, with the compute each rung needs
- * (computed from lib/adaptive-intelligence/compute.ts, assumptions shown); the
- * Emulator loop; the Ledger in one line; the simulations; the close.
+ * Adaptive Intelligence: the index. One axis of neuron counts, from a single cell to a human brain, that the reader
+ * scrolls down while an odometer reads the number of neurons in view. The axis is a decade ruler hung at the inline-start
+ * edge; the seven rungs sit along it, each indented by the log of its neuron count; the compute each rung needs is
+ * computed from lib/adaptive-intelligence/compute.ts with the assumptions shown. The first screen is Cajal's plate
+ * of two Purkinje cells and the number 1.
+ *
+ * Still path (reduced motion, or the Globe motion setting): the ruler and number are static, the number is the human
+ * figure, all seven readouts are on the page at rest, nothing is armed or pinned.
  */
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
-import { ClosingBand, Cta, PlateHead, inStyle } from '../shared';
-import { Divider, Frame, GiltMark, Neuron, PunchCard, Specimen } from '../ornament/Specimens';
-import { PinnedScene } from '../motion/PinnedScene';
-import type { SceneBuild } from '../motion/PinnedScene';
-import { usePageMotion } from '../motion/usePageMotion';
-import { useSimulations } from '../simulations';
-import { useRungText } from '../rungs';
-import { ClipReveal, Disintegrate, Tunnel } from '@/components/venture-fx';
+import { motionStill } from '@/lib/appearance/prefs';
 import { RUNGS, formatSi, rungEstimate } from '@/lib/adaptive-intelligence/compute';
+import { BRUNEL_MINI, brunelRaster, hhRun } from '@/lib/adaptive-intelligence/neuro';
+import type { Raster } from '@/lib/adaptive-intelligence/neuro';
+import { AiPage } from '../Shell';
+import { Odometer, ODO_WHEELS, setOdometer } from '../Odometer';
+import { Plot } from '../plot';
+import { useReveal } from '../motion/useReveal';
+import { prefersReducedMotion } from '../motion/prefers';
+import { useRungText } from '../rungs';
+import { useSimulations } from '../simulations';
+import './home.css';
+
+const SORTED = [...RUNGS].sort((a, b) => a.neurons - b.neurons);
+const LOGS = SORTED.map((r) => Math.log10(r.neurons));
+const HUMAN = SORTED[SORTED.length - 1]!.neurons;
+/** Position on the axis, 0 to 1, rounded so the server and the browser print the same string. */
+const fr = (x: number) => String(Math.round(x * 1e4) / 1e4);
+const fOf = (n: number) => fr(Math.log10(n) / ODO_WHEELS);
+const smooth = (a: number, b: number, x: number) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+
+/* ── the ruler ───────────────────────────────────────────────────────────── */
+
+function Ruler() {
+  const decades = Array.from({ length: ODO_WHEELS + 1 }, (_, k) => k);
+  return (
+    <aside className="ai-ruler" aria-hidden="true">
+      <div className="ai-ruler-track">
+        {decades.map((k) => (
+          <span key={k} className="ai-tick" data-major={k % 3 === 0 ? '' : undefined} style={{ '--f': fr(k / ODO_WHEELS) } as never}>
+            <span className="ai-tick-label">
+              10<sup>{k}</sup>
+            </span>
+          </span>
+        ))}
+        {decades
+          .slice(0, ODO_WHEELS)
+          .flatMap((k) =>
+            [2, 3, 4, 5, 6, 7, 8, 9].map((m) => (
+              <span
+                key={`${k}-${m}`}
+                className="ai-tick ai-tick--minor"
+                style={{ '--f': fr((k + Math.log10(m)) / ODO_WHEELS) } as never}
+              />
+            )),
+          )}
+        {SORTED.map((r) => (
+          <span key={r.id} className="ai-ruler-rung" style={{ '--f': fOf(r.neurons) } as never} />
+        ))}
+        <span className="ai-ruler-marker" />
+      </div>
+    </aside>
+  );
+}
+
+/* ── first screen ────────────────────────────────────────────────────────── */
 
 function Hero() {
   const { t } = useTranslation('c-rmhtech');
   return (
-    <section className="k-hero">
-      <div className="k-hero-specimen" aria-hidden="true">
-        <ClipReveal shape="circle" duration={1.6} delay={0.2}>
-          <Neuron seed={4} depth={5} className="k-hero-rad" />
-        </ClipReveal>
-      </div>
-      <div className="k-wrap k-hero-grid">
-        <Frame className="k-hero-frame">
-          <GiltMark className="k-hero-mark k-in" />
-          <p className="k-eyebrow k-in" style={inStyle(1)}>
-            {t('home.eyebrow', { defaultValue: 'A brain-simulation lab' })}
-          </p>
-          <h1 className="k-display k-in" style={inStyle(2)}>
-            {t('home.hero-heading', { defaultValue: 'The future is neural.' })}{' '}
-            <em>{t('home.hero-we', { defaultValue: 'We compute it.' })}</em>
-          </h1>
-          <p className="k-lede k-in" style={inStyle(3)}>
-            {t('home.hero-sub', {
-              defaultValue:
-                'One brain, simulated one spike at a time. We build software that runs nervous systems on computers, and an Emulator that proposes, runs and validates the simulations, with every run recorded so anyone can repeat it.',
-            })}
-          </p>
-          <div className="k-actions k-in" style={inStyle(4)}>
-            <Cta to="/adaptive-intelligence/emulator">{t('home.see-emulator', { defaultValue: 'Watch a run' })}</Cta>
-            <Cta to="/adaptive-intelligence/compute" variant="line">
-              {t('home.see-compute', { defaultValue: 'Size a simulation' })}
-            </Cta>
-          </div>
-        </Frame>
-      </div>
-      <div className="k-cue" aria-hidden="true">
-        <span>{t('scroll', { defaultValue: 'Scroll' })}</span>
-        <span className="k-cue-line" />
-      </div>
-    </section>
-  );
-}
-
-function LadderStage() {
-  // A log scale: bar length is log10 of the neuron count, 0 to 11.
-  return (
-    <svg className="k-ladder-svg" viewBox="0 0 320 300" aria-hidden="true" focusable="false">
-      {RUNGS.map((r, i) => {
-        const len = Math.max(6, (Math.log10(Math.max(1, r.neurons)) / 11) * 220);
-        return (
-          <g key={r.id} className="k-rung" data-i={i}>
-            <rect x={14} y={14 + i * 40} width={len} height={18} rx={2} />
-            <text x={14 + len + 8} y={14 + i * 40 + 13} className="k-rung-n">
-              {r.neurons >= 1000 ? r.neurons.toExponential(1).replace('e+', '×10^') : r.neurons}
-            </text>
-          </g>
-        );
-      })}
-    </svg>
-  );
-}
-
-function buildLadder({ tl, root }: SceneBuild) {
-  const bars = Array.from(root.querySelectorAll<SVGGElement>('.k-rung'));
-  bars.forEach((bar, i) => {
-    const others = bars.filter((b) => b !== bar);
-    tl.to(others, { opacity: 0.22, duration: 0.25 }, i - 0.25).to(bar, { opacity: 1, duration: 0.25 }, i - 0.25);
-  });
-}
-
-function ScaleLadder() {
-  const { t } = useTranslation('c-rmhtech');
-  const lf = useLocaleFormat();
-  const text = useRungText();
-  const steps = RUNGS.map((r, i) => {
-    const e = rungEstimate(r);
-    return {
-      id: `rung-${r.id}`,
-      content: (
-        <>
-          <p className="k-step-no">{['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'][i]}</p>
-          <h3 className="k-heading">{text[r.id].name}</h3>
-          <p className="k-body">{text[r.id].today}</p>
-          <dl className="k-rung-facts">
-            <div>
-              <dt>{t('home.rung.neurons', { defaultValue: 'Neurons' })}</dt>
-              <dd>
-                {r.approximate ? '≈ ' : ''}
-                {lf.number(r.neurons)}
-              </dd>
-            </div>
-            <div>
-              <dt>{t('home.rung.memory', { defaultValue: 'Memory' })}</dt>
-              <dd>{formatSi(e.memoryBytes, 'B')}</dd>
-            </div>
-            <div>
-              <dt>{t('home.rung.flops', { defaultValue: 'Compute, real time' })}</dt>
-              <dd>{formatSi(e.flopPerSecond, 'FLOP/s')}</dd>
-            </div>
-          </dl>
-          <p className="k-small">
-            {text[r.id].source ? `${text[r.id].source}` : ''}
-            {r.neurons === 1 ? null : text[r.id].source ? ' · ' : ''}
-            {r.neurons === 1
-              ? null
-              : r.kSource === 'assumed'
-                ? t('home.rung.k-assumed', {
-                    defaultValue: 'synapses per neuron is an assumption: {{k}}',
-                    k: lf.number(r.synapsesPerNeuron),
-                  })
-                : t('home.rung.k-model', {
-                    defaultValue: 'synapses per neuron from the model: {{k}}',
-                    k: lf.number(r.synapsesPerNeuron),
-                  })}
-          </p>
-        </>
-      ),
-    };
-  });
-  return (
-    <PinnedScene
-      className="k-ladder"
-      label={t('home.ladder.label', { defaultValue: 'The scale ladder, from one neuron to a human brain' })}
-      steps={steps}
-      stage={<LadderStage />}
-      onBuild={buildLadder}
-    />
-  );
-}
-
-function LadderNote() {
-  const { t } = useTranslation('c-rmhtech');
-  return (
-    <section className="k-sec" aria-labelledby="ladder-h">
-      <div className="k-wrap">
-        <PlateHead
-          id="ladder-h"
-          plate="I"
-          family="Scala"
-          title={t('home.ladder.title', { defaultValue: 'Seven orders of magnitude, and one honest footnote' })}
-          lede={t('home.ladder.lede', {
+    <section className="ai-hero" aria-labelledby="ai-h1">
+      <div className="ai-hero-text">
+        <p className="ai-kicker">{t('home.eyebrow', { defaultValue: 'A brain-simulation lab' })}</p>
+        <h1 id="ai-h1" className="ai-h1">
+          {t('home.hero-heading', { defaultValue: 'The future is neural.' })}{' '}
+          <em>{t('home.hero-we', { defaultValue: 'We compute it.' })}</em>
+        </h1>
+        <p className="ai-lede">
+          {t('home.hero-sub', {
             defaultValue:
-              'Memory and compute above come from one formula with stated constants: 10 FLOP per neuron update at 0.1 ms, 10 FLOP and 8 bytes per synapse, 64 bytes per neuron. It is a count, not a benchmark, and it prices a point-neuron model. The human figure is what that model would cost, not what a brain needs.',
+              'One brain, simulated one spike at a time. We build software that runs nervous systems on computers, and an Emulator that proposes, runs and validates the simulations, with every run recorded so anyone can repeat it.',
           })}
-        />
-        <p className="k-body" data-rise="">
-          <Link to="/adaptive-intelligence/compute" className="k-link">
-            {t('home.ladder.link', { defaultValue: 'Change the constants in the calculator' })}
+        </p>
+        <p className="ai-hero-links">
+          <Link to="/adaptive-intelligence/emulator" className="ai-btn">
+            {t('home.see-emulator', { defaultValue: 'Watch a run' })}
           </Link>
+          <Link to="/adaptive-intelligence/compute" className="ai-textlink">
+            {t('home.see-compute', { defaultValue: 'Size a simulation' })}
+          </Link>
+        </p>
+      </div>
+      <figure className="ai-plate">
+        <img
+          src="/images/adaptive-intelligence/cajal-purkinje.webp"
+          alt={t('home.plate.alt', {
+            defaultValue:
+              'Cajal’s ink drawing of two Purkinje cells, each a dark cell body with a dense fan of branches above it, among small granule cells.',
+          })}
+          width={432}
+          height={684}
+          fetchPriority="high"
+          decoding="async"
+          suppressHydrationWarning
+        />
+        <figcaption>
+          {t('home.plate.caption', {
+            defaultValue:
+              'Purkinje cells (A) and granule cells (B) of the pigeon cerebellum. Santiago Ramón y Cajal, 1899. Instituto Cajal, Madrid.',
+          })}
+        </figcaption>
+      </figure>
+      <div className="ai-hero-count">
+        <Odometer className="ai-odo--hero" />
+        <p className="ai-hero-unit">
+          <span className="ai-hero-unit-n ai-live-only">{t('home.count.label', { defaultValue: 'neurons in view' })}</span>
+          <span className="ai-hero-unit-n ai-still-only">
+            {t('home.count.still', { defaultValue: 'neurons in a human brain, the last rung below' })}
+          </span>
+          <span className="ai-hero-unit-hint ai-live-only">
+            {t('home.count.hint', {
+              defaultValue: 'One, on the plate above. Scroll, and the ruler counts up to a human brain.',
+            })}
+          </span>
         </p>
       </div>
     </section>
   );
 }
 
-function Dissolve() {
+/* ── the ladder ──────────────────────────────────────────────────────────── */
+
+function Ladder() {
   const { t } = useTranslation('c-rmhtech');
-  const chapters = [
-    {
-      id: 'drawn',
-      image: '/adaptive-intelligence/ink-neuron.svg',
-      alt: t('home.dissolve.drawn.alt', { defaultValue: 'An ink drawing of a neuron: a cell body with a branching dendritic tree.' }),
-      content: (
-        <>
-          <p className="k-eyebrow">{t('home.dissolve.drawn.eyebrow', { defaultValue: 'Drawn' })}</p>
-          <h3 className="k-heading">{t('home.dissolve.drawn.title', { defaultValue: 'A neuron is a drawing until it has equations' })}</h3>
-          <p className="k-body">
-            {t('home.dissolve.drawn.body', {
-              defaultValue: 'A cell body and a tree of branches. This one is generated, not traced, and it stands for no real cell.',
-            })}
-          </p>
-        </>
-      ),
-    },
-    {
-      id: 'run',
-      image: '/adaptive-intelligence/raster.svg',
-      alt: t('home.dissolve.run.alt', { defaultValue: 'A spike raster: each dot is one spike of one simulated neuron, over 200 milliseconds.' }),
-      content: (
-        <>
-          <p className="k-eyebrow">{t('home.dissolve.run.eyebrow', { defaultValue: 'Run' })}</p>
-          <h3 className="k-heading">{t('home.dissolve.run.title', { defaultValue: 'Then it is a raster of spikes' })}</h3>
-          <p className="k-body">
-            {t('home.dissolve.run.body', {
-              defaultValue: 'The same idea, simulated: 1,200 leaky integrate-and-fire neurons, the last 200 ms of a seeded run, every third neuron drawn.',
-            })}
-          </p>
-        </>
-      ),
-    },
-  ];
+  const lf = useLocaleFormat();
+  const text = useRungText();
   return (
-    <Disintegrate
-      chapters={chapters}
-      background="#030504"
-      copyClassName="k-fx-copy"
-      className="k-fx-dissolve"
-    />
+    <section className="ai-ladder" aria-labelledby="ladder-h">
+      <div className="ai-ladder-bar">
+        <h2 id="ladder-h" className="ai-ladder-title">
+          {t('home.ladder.title-2', { defaultValue: 'Eleven orders of magnitude, seven stops' })}
+        </h2>
+        <Odometer className="ai-odo--bar" />
+        <span className="ai-sr">
+          {t('home.count.sr', { defaultValue: 'The count runs from 1 neuron to 86 billion as you read down the page.' })}
+        </span>
+      </div>
+      <ol className="ai-rungs">
+        {SORTED.map((r) => {
+          const e = rungEstimate(r);
+          const k = Math.round(Math.log10(r.neurons));
+          return (
+            <li
+              key={r.id}
+              className="ai-rung"
+              data-rung={r.id}
+              data-rise=""
+              style={{ '--f': fOf(r.neurons) } as never}
+            >
+              <p className="ai-rung-scale">
+                <span>
+                  10<sup>{k}</sup>
+                </span>
+                <span className="ai-rung-unit">{t('home.rung.neurons', { defaultValue: 'Neurons' })}</span>
+              </p>
+              <h3 className="ai-rung-name">{text[r.id].name}</h3>
+              <p className="ai-rung-today">{text[r.id].today}</p>
+              <dl className="ai-readout">
+                <div>
+                  <dt>{t('home.rung.neurons', { defaultValue: 'Neurons' })}</dt>
+                  <dd>
+                    {r.approximate ? '≈ ' : ''}
+                    {lf.number(r.neurons)}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{t('home.rung.memory', { defaultValue: 'Memory' })}</dt>
+                  <dd>{formatSi(e.memoryBytes, 'B')}</dd>
+                </div>
+                <div>
+                  <dt>{t('home.rung.flops', { defaultValue: 'Compute, real time' })}</dt>
+                  <dd>{formatSi(e.flopPerSecond, 'FLOP/s')}</dd>
+                </div>
+              </dl>
+              <p className="ai-rung-src">
+                {text[r.id].source}
+                {r.neurons === 1 ? null : text[r.id].source ? ' · ' : ''}
+                {r.neurons === 1
+                  ? null
+                  : r.kSource === 'assumed'
+                    ? t('home.rung.k-assumed', {
+                        defaultValue: 'synapses per neuron is an assumption: {{k}}',
+                        k: lf.number(r.synapsesPerNeuron),
+                      })
+                    : t('home.rung.k-model', {
+                        defaultValue: 'synapses per neuron from the model: {{k}}',
+                        k: lf.number(r.synapsesPerNeuron),
+                      })}
+              </p>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
   );
 }
+
+function Constants() {
+  const { t } = useTranslation('c-rmhtech');
+  return (
+    <section className="ai-constants" data-rise="">
+      <h2 className="ai-h2">{t('home.constants.title', { defaultValue: 'One formula, stated constants' })}</h2>
+      <p className="ai-body">
+        {t('home.ladder.lede', {
+          defaultValue:
+            'Memory and compute above come from one formula with stated constants: 10 FLOP per neuron update at 0.1 ms, 10 FLOP and 8 bytes per synapse, 64 bytes per neuron. It is a count, not a benchmark, and it prices a point-neuron model. The human figure is what that model would cost, not what a brain needs.',
+        })}
+      </p>
+      <p>
+        <Link to="/adaptive-intelligence/compute" className="ai-textlink">
+          {t('home.ladder.link', { defaultValue: 'Change the constants in the calculator' })}
+        </Link>
+      </p>
+    </section>
+  );
+}
+
+/* ── two small live figures ──────────────────────────────────────────────── */
+
+function RasterPlot({ raster }: { raster: Raster }) {
+  const { t } = useTranslation('c-rmhtech');
+  const W = 520;
+  const Hh = 240;
+  const from = raster.T - 200;
+  const d = useMemo(() => {
+    const parts: string[] = [];
+    for (const [time, i] of raster.spikes) {
+      if (time < from || i % 3 !== 0) continue;
+      const x = 46 + ((time - from) / 200) * (W - 46 - 12);
+      const y = 12 + (i / raster.n) * (Hh - 12 - 36);
+      parts.push(`M${x.toFixed(1)} ${y.toFixed(1)}v1.6`);
+    }
+    return parts.join('');
+  }, [raster, from]);
+  return (
+    <svg
+      className="ai-plot"
+      viewBox={`0 0 ${W} ${Hh}`}
+      role="img"
+      aria-label={t('home.raster.alt', {
+        defaultValue: 'A spike raster: each tick is one spike of one simulated neuron, over 200 milliseconds.',
+      })}
+    >
+      <g className="ai-plot-axis" aria-hidden="true">
+        <line x1="46" x2={W - 12} y1={Hh - 36} y2={Hh - 36} />
+        <line x1="46" x2="46" y1="12" y2={Hh - 36} />
+        {[0, 100, 200].map((v) => (
+          <text key={v} x={46 + (v / 200) * (W - 58)} y={Hh - 20} textAnchor="middle">
+            {v}
+          </text>
+        ))}
+        <text className="ai-plot-unit" x={(46 + W - 12) / 2} y={Hh - 4} textAnchor="middle">
+          {t('home.raster.x', { defaultValue: 'time (ms)' })}
+        </text>
+        <text className="ai-plot-unit" transform="translate(11 100) rotate(-90)" textAnchor="middle">
+          {t('home.raster.y', { defaultValue: 'neuron' })}
+        </text>
+      </g>
+      <path className="ai-raster" d={d} />
+    </svg>
+  );
+}
+
+function LiveFigures() {
+  const { t } = useTranslation('c-rmhtech');
+  const hh = useMemo(() => hhRun('rk4', 0.05, 10, 40), []);
+  const [raster, setRaster] = useState<Raster | null>(null);
+  useEffect(() => {
+    // 1,000 neurons for 300 ms is a few tens of milliseconds of work: after paint, once.
+    const run = () => setRaster(brunelRaster(BRUNEL_MINI));
+    if (typeof requestIdleCallback === 'function') {
+      const id = requestIdleCallback(run, { timeout: 1500 });
+      return () => cancelIdleCallback(id);
+    }
+    const id = window.setTimeout(run, 200);
+    return () => window.clearTimeout(id);
+  }, []);
+  return (
+    <section className="ai-live" aria-labelledby="live-h">
+      <h2 id="live-h" className="ai-h2" data-rise="">
+        {t('home.live.title', { defaultValue: 'From one equation to a thousand cells' })}
+      </h2>
+      <div className="ai-live-grid">
+        <figure data-rise="">
+          <Plot
+            xDomain={[0, 40]}
+            yDomain={[-80, 50]}
+            xTicks={[0, 10, 20, 30, 40]}
+            yTicks={[-80, -40, 0, 40]}
+            xLabel={t('home.hh.x', { defaultValue: 'time (ms)' })}
+            yLabel={t('home.hh.y', { defaultValue: 'V (mV)' })}
+            series={[{ x: hh.t, y: hh.v }]}
+            label={t('home.hh.alt', {
+              defaultValue: 'Repeated action potentials of the Hodgkin–Huxley model under constant current.',
+            })}
+          />
+          <figcaption>
+            {t('home.hh.caption', {
+              defaultValue: 'A single neuron. The squid-axon equations, stepped on this page: {{n}} spikes in 40 ms.',
+              n: hh.spikes.length,
+            })}{' '}
+            <Link to="/adaptive-intelligence/models/$model" params={{ model: 'hodgkin-huxley' }} className="ai-textlink">
+              {t('home.hh.link', { defaultValue: 'The datasheet' })}
+            </Link>
+          </figcaption>
+        </figure>
+        <figure data-rise="">
+          {raster ? (
+            <RasterPlot raster={raster} />
+          ) : (
+            <div className="ai-raster-wait" role="status">
+              {t('home.raster.wait', { defaultValue: 'Running 1,000 neurons for 300 ms.' })}
+            </div>
+          )}
+          <figcaption>
+            {t('home.raster.caption', {
+              defaultValue:
+                'A small network. 1,000 leaky integrate-and-fire neurons, the last 200 ms of a seeded run, every third neuron drawn.',
+            })}{' '}
+            <Link to="/adaptive-intelligence/simulations/$simulation" params={{ simulation: 'brunel-2000' }} className="ai-textlink">
+              {t('home.raster.link', { defaultValue: 'The study' })}
+            </Link>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+  );
+}
+
+/* ── the Emulator, as four steps ─────────────────────────────────────────── */
 
 function Loop() {
   const { t } = useTranslation('c-rmhtech');
   const steps = [
     {
       id: 'propose',
-      n: 'I',
       title: t('home.loop.propose', { defaultValue: 'Propose' }),
       body: t('home.loop.propose.body', {
         defaultValue:
           'From a question, it picks a model, the parameters to vary and the statistics that would count as an answer.',
       }),
-      kind: 'neuron' as const,
     },
     {
-      id: 'budget',
-      n: 'II',
+      id: 'size',
       title: t('home.loop.budget', { defaultValue: 'Size' }),
       body: t('home.loop.budget.body', {
         defaultValue:
           'It chooses an integrator and a time step, then prices the run in memory, FLOP and communication before spending any.',
       }),
-      kind: 'gear' as const,
     },
     {
       id: 'run',
-      n: 'III',
       title: t('home.loop.run', { defaultValue: 'Run' }),
       body: t('home.loop.run.body', {
         defaultValue: 'It executes with a fixed seed on named hardware and writes spikes and state as it goes.',
       }),
-      kind: 'gear' as const,
     },
     {
       id: 'validate',
-      n: 'IV',
       title: t('home.loop.validate', { defaultValue: 'Validate' }),
       body: t('home.loop.validate.body', {
         defaultValue:
           'It re-runs at a finer step and a second seed, compares statistics with the reference and reports the distance.',
       }),
-      kind: 'card' as const,
     },
   ];
   return (
-    <section className="k-sec k-organs" aria-labelledby="loop-h">
-      <div className="k-wrap">
-        <PlateHead
-          id="loop-h"
-          plate="II"
-          family="Automaton"
-          title={t('home.loop.title', { defaultValue: 'The Emulator: a simulation co-scientist' })}
-          lede={t('home.loop.lede', {
-            defaultValue:
-              'It does the bookkeeping that makes a simulation worth believing, and it logs every run to the Ledger. It does not decide what a result means.',
-          })}
-        />
-        <div className="k-organ-grid k-organ-grid--four" data-stagger="">
-          {steps.map((s, i) => (
-            <Frame as="article" key={s.id} className="k-organ">
-              <Specimen kind={s.kind} seed={i + 2} className="k-organ-specimen" draw />
-              <p className="k-step-no">{s.n}</p>
-              <h3 className="k-heading">{s.title}</h3>
-              <p className="k-body">{s.body}</p>
-            </Frame>
-          ))}
-        </div>
-        <p className="k-body k-problem-more" data-rise="">
-          <Link to="/adaptive-intelligence/emulator" className="k-link">
-            {t('home.loop.more', { defaultValue: 'Follow one run end to end' })}
-          </Link>
-        </p>
-      </div>
+    <section className="ai-loop" aria-labelledby="loop-h">
+      <h2 id="loop-h" className="ai-h2" data-rise="">
+        {t('home.loop.title', { defaultValue: 'The Emulator: a simulation co-scientist' })}
+      </h2>
+      <p className="ai-body" data-rise="">
+        {t('home.loop.lede', {
+          defaultValue:
+            'It does the bookkeeping that makes a simulation worth believing, and it logs every run to the Ledger. It does not decide what a result means.',
+        })}
+      </p>
+      <ol className="ai-steps">
+        {steps.map((s, i) => (
+          <li key={s.id} className="ai-step" data-rise="">
+            <span className="ai-step-no" aria-hidden="true">
+              {i + 1}
+            </span>
+            <h3 className="ai-step-name">{s.title}</h3>
+            <p>{s.body}</p>
+          </li>
+        ))}
+      </ol>
+      <p data-rise="">
+        <Link to="/adaptive-intelligence/emulator" className="ai-textlink">
+          {t('home.loop.more', { defaultValue: 'Follow one run end to end' })}
+        </Link>
+      </p>
     </section>
   );
 }
 
-function LedgerTeaser() {
+/** FNV-1a, 32 bits: a real checksum of the visible text, standing in for the SHA-256 the Ledger itself stores. */
+function fnv1a(text: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h.toString(16).padStart(8, '0');
+}
+
+function LedgerLine() {
   const { t } = useTranslation('c-rmhtech');
+  const entry = 'run brunel-2000 | model lif-1 | seed 2000 | dt 0.1 ms | integrator exp-euler | hardware cpu-1';
   return (
-    <section className="k-sec" aria-labelledby="lt-h">
-      <div className="k-wrap k-split">
-        <div className="k-split-specimen" aria-hidden="true">
-          <PunchCard text="seed 2000" className="k-big-specimen" draw />
-        </div>
-        <div>
-          <PlateHead
-            id="lt-h"
-            plate="III"
-            family="Charta"
-            title={t('home.ledger.title', { defaultValue: 'A punched card for every run' })}
-            lede={t('home.ledger.lede', {
-              defaultValue:
-                'Model version, parameters, seed, integrator, hardware and the hash of every output. The card above is punched with the bits of a seed: the same bytes the Ledger stores.',
-            })}
-          />
-          <Cta to="/adaptive-intelligence/ledger" variant="line">
-            {t('home.ledger.link', { defaultValue: 'Open the Ledger' })}
-          </Cta>
-        </div>
-      </div>
+    <section className="ai-ledger" aria-labelledby="lt-h" data-rise="">
+      <h2 id="lt-h" className="ai-h2">
+        {t('home.ledger.title-2', { defaultValue: 'Every run, one line' })}
+      </h2>
+      <p className="ai-body">
+        {t('home.ledger.lede-2', {
+          defaultValue:
+            'Model version, parameters, seed, integrator, hardware and the hash of every output. The checksum at the end of this line is computed from the line above it, here, in your browser.',
+        })}
+      </p>
+      <p className="ai-typed">
+        <span>{entry}</span>
+        <span className="ai-typed-sum">{` | fnv1a ${fnv1a(entry)}`}</span>
+      </p>
+      <p>
+        <Link to="/adaptive-intelligence/ledger" className="ai-textlink">
+          {t('home.ledger.link', { defaultValue: 'Open the Ledger' })}
+        </Link>
+      </p>
     </section>
   );
 }
 
-function SimulationsTeaser() {
+function Studies() {
   const { t } = useTranslation('c-rmhtech');
   const sims = useSimulations();
   return (
-    <section className="k-sec k-teaser" aria-labelledby="teaser-h">
-      <div className="k-wrap">
-        <PlateHead
-          id="teaser-h"
-          plate="IV"
-          family="Experimenta"
-          title={t('home.sims.title', { defaultValue: 'Simulations you can check' })}
-          lede={t('home.sims.lede', {
-            defaultValue:
-              'Five studies on published models, each with its parameters, the numbers it rests on and the ways it can be wrong.',
-          })}
-        />
-        <ol className="k-case-rows" data-stagger="">
-          {sims.map((c) => (
-            <li key={c.id}>
-              <Link
-                to="/adaptive-intelligence/simulations/$simulation"
-                params={{ simulation: c.id }}
-                className="k-case-row"
-              >
-                <Specimen kind={c.specimen} seed={c.plate.length + 2} className="k-case-row-specimen" />
-                <span className="k-case-row-field">{c.field}</span>
-                <span className="k-case-row-title">{c.title}</span>
-              </Link>
-            </li>
-          ))}
-        </ol>
-      </div>
+    <section className="ai-studies" aria-labelledby="teaser-h">
+      <h2 id="teaser-h" className="ai-h2" data-rise="">
+        {t('home.sims.title', { defaultValue: 'Simulations you can check' })}
+      </h2>
+      <p className="ai-body" data-rise="">
+        {t('home.sims.lede', {
+          defaultValue:
+            'Five studies on published models, each with its parameters, the numbers it rests on and the ways it can be wrong.',
+        })}
+      </p>
+      <ol className="ai-study-list">
+        {sims.map((c) => (
+          <li key={c.id} data-rise="">
+            <Link to="/adaptive-intelligence/simulations/$simulation" params={{ simulation: c.id }} className="ai-study">
+              <span className="ai-study-field">{c.field}</span>
+              <span className="ai-study-title">{c.title}</span>
+              <span className="ai-study-go" aria-hidden="true">
+                →
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }
 
-export default function HomePage() {
+function Close() {
   const { t } = useTranslation('c-rmhtech');
-  const ref = usePageMotion<HTMLDivElement>();
   return (
-    <div ref={ref} className="k-page k-home">
-      <Hero />
-      <ScaleLadder />
-      <LadderNote />
-      <Divider />
-      <Dissolve />
-      <Loop />
-      <LedgerTeaser />
-      <Divider />
-      <SimulationsTeaser />
-      <Tunnel background="#030504" colors={['#43b39a', '#3df2ff', '#f0e9d3']} className="k-fx-tunnel">
-      <ClosingBand
-        line={t('home.close.line', {
-          defaultValue: 'A brain on a computer is a claim. A Ledger entry is how it gets checked.',
+    <section className="ai-close" data-rise="">
+      <p className="ai-close-line">
+        {t('home.close.line', { defaultValue: 'A brain on a computer is a claim. A Ledger entry is how it gets checked.' })}
+      </p>
+      <p className="ai-body">
+        {t('home.close.body', {
+          defaultValue: 'Request early access to the Emulator, or write to us about the simulation you would run first.',
         })}
-        body={t('home.close.body', {
-          defaultValue:
-            'Request early access to the Emulator, or write to us about the simulation you would run first.',
-        })}
-      >
-        <Cta to="/adaptive-intelligence/contact">{t('request-access', { defaultValue: 'Request access' })}</Cta>
-        <Cta to="/adaptive-intelligence/open-problems" variant="line">
+      </p>
+      <p className="ai-hero-links">
+        <Link to="/adaptive-intelligence/contact" className="ai-btn">
+          {t('request-access', { defaultValue: 'Request access' })}
+        </Link>
+        <Link to="/adaptive-intelligence/open-problems" className="ai-textlink">
           {t('home.close.open', { defaultValue: 'What is still unknown' })}
-        </Cta>
-      </ClosingBand>
-      </Tunnel>
-    </div>
+        </Link>
+      </p>
+    </section>
+  );
+}
+
+/* ── the page ────────────────────────────────────────────────────────────── */
+
+export default function HomePage() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [still, setStill] = useState(false);
+
+  useEffect(() => {
+    setStill(prefersReducedMotion() || motionStill());
+  }, []);
+
+  useReveal(ref);
+
+  // The ruler marker and both odometers follow the rung heads as they pass 45% of the viewport height.
+  useEffect(() => {
+    const root = ref.current;
+    if (!root) return;
+    const odos = Array.from(root.querySelectorAll<HTMLElement>('.ai-odo'));
+    const marker = root.querySelector<HTMLElement>('.ai-ruler-marker');
+    const heads = Array.from(root.querySelectorAll<HTMLElement>('.ai-rung-name'));
+    const write = (logv: number) => {
+      const v = Math.round(10 ** logv);
+      for (const o of odos) setOdometer(o, v);
+      if (marker) marker.style.setProperty('--f', String(logv / ODO_WHEELS));
+    };
+    if (still) {
+      write(Math.log10(HUMAN));
+      return;
+    }
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const line = window.innerHeight * 0.45;
+      const ys = heads.map((h) => h.getBoundingClientRect().top + 10);
+      let logv = LOGS[0]!;
+      if (line >= ys[ys.length - 1]!) logv = LOGS[LOGS.length - 1]!;
+      else if (line > ys[0]!) {
+        let i = 0;
+        while (i < ys.length - 2 && line >= ys[i + 1]!) i++;
+        const t = smooth(0.2, 0.8, (line - ys[i]!) / (ys[i + 1]! - ys[i]!));
+        logv = LOGS[i]! + (LOGS[i + 1]! - LOGS[i]!) * t;
+      }
+      write(logv);
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, [still]);
+
+  return (
+    <AiPage id="index">
+      <div ref={ref} className="ai-idx" data-still={still ? '' : undefined}>
+        <Ruler />
+        <div className="ai-idx-main">
+          <Hero />
+          <Ladder />
+          <Constants />
+          <LiveFigures />
+          <Loop />
+          <LedgerLine />
+          <Studies />
+          <Close />
+        </div>
+      </div>
+    </AiPage>
   );
 }

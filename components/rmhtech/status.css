@@ -1,0 +1,110 @@
+/* The 404 and error pages: chrome ink, a resting trace, one spike on demand. */
+.ai-p-status {
+  --p-bg: #0b0b0c;
+  --p-ink: #f2efe6;
+  --p-mute: #a9a79f;
+  --p-accent: #f2efe6;
+  color-scheme: dark;
+}
+.ai-p-status .ai-status {
+  display: grid;
+  align-content: center;
+  gap: clamp(28px, 5vw, 56px);
+  min-block-size: calc(100svh - 59px);
+  padding: clamp(24px, 6vw, 80px) clamp(16px, 3vw, 36px) clamp(48px, 8vw, 96px);
+}
+.ai-status-trace {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  overflow: visible;
+}
+.ai-status-grid line {
+  stroke: #3a3a37;
+  stroke-width: 1;
+  stroke-dasharray: 2 6;
+  vector-effect: non-scaling-stroke;
+}
+.ai-status-grid text {
+  fill: var(--p-mute);
+  font: 400 13px var(--ai-mono);
+}
+.ai-status-flat,
+.ai-status-fire {
+  fill: none;
+  stroke: var(--p-ink);
+  stroke-width: 2px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.ai-status-fire {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.ai-status-fire.is-firing {
+  animation: ai-fire 520ms cubic-bezier(0.5, 0, 0.5, 1) forwards;
+}
+@keyframes ai-fire {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.ai-status-copy {
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+  max-inline-size: 60rem;
+}
+.ai-status-title {
+  font-family: var(--ai-wordmark);
+  font-style: italic;
+  font-weight: 900;
+  font-size: clamp(48px, 9vw, 140px);
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+}
+.ai-status-read {
+  font: 400 14px/1.4 var(--ai-mono);
+  letter-spacing: 0.04em;
+  color: var(--p-mute);
+}
+.ai-status-line {
+  max-inline-size: 46ch;
+  font-size: 18px;
+  color: var(--p-mute);
+}
+.ai-status-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.tmc-root .ai-p-status .ai-status-btn {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  padding-inline: 20px;
+  border: 1px solid var(--p-ink);
+  border-radius: 0;
+  background: var(--p-ink);
+  color: var(--p-bg);
+  font: 500 12px/1 var(--ai-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+}
+.tmc-root .ai-p-status .ai-status-btn--line {
+  background: transparent;
+  color: var(--p-ink);
+}
+.tmc-root .ai-p-status .ai-status-btn:hover {
+  background: var(--p-mute);
+  border-color: var(--p-mute);
+  color: var(--p-bg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-status-fire.is-firing {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}

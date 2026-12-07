@@ -6,17 +6,7 @@
  */
 import { useMemo } from 'react';
 import type { ReactNode } from 'react';
-import {
-  BRUNEL_MINI,
-  IZHIKEVICH_KINDS,
-  brunelRaster,
-  hhDtStudy,
-  hhRun,
-  izhikevichTrace,
-  lifRate,
-  lifTrace,
-} from '@/lib/adaptive-intelligence/neuro';
-import type { IzhikevichKind } from '@/lib/adaptive-intelligence/neuro';
+import { BRUNEL_MINI, brunelRaster, hhDtStudy } from '@/lib/adaptive-intelligence/neuro';
 
 const W = 560;
 const H = 260;
@@ -63,70 +53,6 @@ function Axes({ x, y, xt, yt }: { x: string; y: string; xt: (string | number)[][
   );
 }
 
-const path = (xs: number[], ys: number[], X: (v: number) => number, Y: (v: number) => number) =>
-  xs.map((x, i) => `${i ? 'L' : 'M'}${f(X(x))} ${f(Y(ys[i]!))}`).join('');
-
-/** A LIF voltage trace under constant current, with its spike count. */
-export function LifFigure({
-  current = 0.8,
-  labels,
-  caption,
-}: {
-  current?: number;
-  labels: { x: string; y: string; alt: string };
-  caption: ReactNode;
-}) {
-  const tr = useMemo(() => lifTrace(current, 200, 0.1), [current]);
-  const X = (v: number) => px(v, 0, 200);
-  const Y = (v: number) => py(v, -75, -45);
-  return (
-    <Fig alt={labels.alt} caption={caption}>
-      <Axes
-        x={labels.x}
-        y={labels.y}
-        xt={[0, 50, 100, 150, 200].map((v) => [v, X(v)])}
-        yt={[-70, -60, -50].map((v) => [v, Y(v)])}
-      />
-      <line className="k-fig-th" x1={M.l} x2={W - M.r} y1={Y(-50)} y2={Y(-50)} />
-      <path className="k-fig-line" d={path(tr.t, tr.v, X, Y)} />
-      {tr.spikes.map((s) => (
-        <line key={s} className="k-fig-spike" x1={X(s)} x2={X(s)} y1={Y(-50)} y2={M.t} />
-      ))}
-    </Fig>
-  );
-}
-
-/** The analytic f-I curve of the LIF neuron, with the numerically measured rate at a few currents as points. */
-export function FiFigure({ labels, caption }: { labels: { x: string; y: string; alt: string }; caption: ReactNode }) {
-  const data = useMemo(() => {
-    const xs: number[] = [];
-    const ys: number[] = [];
-    for (let i = 0; i <= 60; i++) {
-      const I = 0.4 + (i / 60) * 1.2;
-      xs.push(I);
-      ys.push(lifRate(I));
-    }
-    const pts = [0.6, 0.9, 1.2, 1.5].map((I) => ({ I, r: lifTrace(I, 1000, 0.1).spikes.length }));
-    return { xs, ys, pts };
-  }, []);
-  const X = (v: number) => px(v, 0.4, 1.6);
-  const Y = (v: number) => py(v, 0, 120);
-  return (
-    <Fig alt={labels.alt} caption={caption}>
-      <Axes
-        x={labels.x}
-        y={labels.y}
-        xt={[0.4, 0.8, 1.2, 1.6].map((v) => [v, X(v)])}
-        yt={[0, 40, 80, 120].map((v) => [v, Y(v)])}
-      />
-      <path className="k-fig-line" d={path(data.xs, data.ys, X, Y)} />
-      {data.pts.map((p) => (
-        <circle key={p.I} className="k-fig-dot" cx={X(p.I)} cy={Y(p.r)} r={4} />
-      ))}
-    </Fig>
-  );
-}
-
 /** A spike raster from the miniature Brunel network, and its measured rate and CV. */
 export function useBrunel() {
   return useMemo(() => brunelRaster(BRUNEL_MINI), []);
@@ -157,24 +83,6 @@ export function RasterFigure({
       {dots.map(([t, i], k) => (
         <rect key={k} className={i < r.nE ? 'k-fig-ex' : 'k-fig-in'} x={f(X(t))} y={f(Y(i))} width={1.4} height={1.4} />
       ))}
-    </Fig>
-  );
-}
-
-/** Hodgkin-Huxley action potentials at dt 0.01 ms (RK4), the reference trace for the dt study. */
-export function HhFigure({ labels, caption }: { labels: { x: string; y: string; alt: string }; caption: ReactNode }) {
-  const run = useMemo(() => hhRun('rk4', 0.01, 10, 40), []);
-  const X = (v: number) => px(v, 0, 40);
-  const Y = (v: number) => py(v, -80, 50);
-  return (
-    <Fig alt={labels.alt} caption={caption}>
-      <Axes
-        x={labels.x}
-        y={labels.y}
-        xt={[0, 10, 20, 30, 40].map((v) => [v, X(v)])}
-        yt={[-80, -40, 0, 40].map((v) => [v, Y(v)])}
-      />
-      <path className="k-fig-line" d={path(run.t, run.v, X, Y)} />
     </Fig>
   );
 }
@@ -211,38 +119,3 @@ export function DtFigure({
   );
 }
 
-/** The four Izhikevich firing patterns, one small trace each. */
-export function IzhikevichFigure({
-  names,
-  alt,
-  caption,
-}: {
-  names: Record<IzhikevichKind['id'], string>;
-  alt: string;
-  caption: ReactNode;
-}) {
-  const traces = useMemo(
-    () => IZHIKEVICH_KINDS.map((k) => ({ k, tr: izhikevichTrace(k, k.id === 'fs' ? 14 : 10, 200) })),
-    [],
-  );
-  const rowH = 58;
-  return (
-    <figure className="k-figure">
-      <svg viewBox={`0 0 ${W} ${rowH * 4 + 8}`} role="img" aria-label={alt} className="k-fig-svg">
-        {traces.map(({ k, tr }, row) => {
-          const X = (v: number) => 90 + (v / 200) * (W - 100);
-          const Y = (v: number) => row * rowH + 6 + ((35 - v) / 105) * (rowH - 12);
-          return (
-            <g key={k.id}>
-              <text className="k-ax" x={4} y={row * rowH + 30}>
-                {names[k.id]}
-              </text>
-              <path className="k-fig-line" d={path(tr.t, tr.v, X, Y)} />
-            </g>
-          );
-        })}
-      </svg>
-      <figcaption className="k-small">{caption}</figcaption>
-    </figure>
-  );
-}

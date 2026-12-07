@@ -1,19 +1,116 @@
 /**
- * The microsite's own error and not-found pages, so a failed load or a bad
- * address keeps the reader inside Adaptive Intelligence (its nav, footer and
- * look) instead of dropping them onto the main site's fallback.
+ * The 404 and the error page: a neuron at rest with nothing to fire it. A flat trace at -70 mV across the chrome ink
+ * and one action potential, the real Hodgkin-Huxley spike from `lib/adaptive-intelligence/neuro.ts`, that is drawn
+ * left to right when the reader presses "Go to the front page" (the spike travels, then the page navigates). The error
+ * variant keeps the flat line and offers "Try again".
  *
- * "Try again" reloads the route before resetting the boundary: a loader error
- * stays on the match, so a bare reset would only re-throw it.
+ * "Try again" reloads the route before resetting the boundary: a loader error stays on the match, so a bare reset would
+ * only re-throw it.
  */
-import { useCallback, useEffect, useRef } from 'react';
-import { useRouter } from '@tanstack/react-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { MouseEvent } from 'react';
+import { Link, useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { reportClientError } from '@/lib/client-errors';
 import { orFallback } from '@/lib/errors/settle';
 import { isStaleBuildError, reloadForStaleBuild } from '@/lib/stale-build';
-import { Cta } from './shared';
-import { Frame, Gear } from './ornament/Specimens';
+import { hhRun } from '@/lib/adaptive-intelligence/neuro';
+import { AiPage } from './Shell';
+import './status.css';
+
+const W = 1000;
+const H = 200;
+/** y of a potential in mV: -80 at the bottom edge, +45 at the top. */
+const Y = (mv: number) => H - 24 - ((mv + 80) / 125) * (H - 48);
+const REST = -70;
+
+/** One real action potential, from the HH neuron under 10 uA/cm2, shifted so that it rests at -70 mV. */
+function spikePoints(): [number, number][] {
+  const run = hhRun('rk4', 0.05, 10, 30);
+  const first = run.spikes[0] ?? 8;
+  const from = Math.max(0, run.t.findIndex((t) => t >= first - 1.2));
+  const to = run.t.findIndex((t) => t >= first + 4.2);
+  const pts: [number, number][] = [];
+  const x0 = run.t[from] ?? 0;
+  for (let i = from; i <= (to < 0 ? run.t.length - 1 : to); i++) {
+    pts.push([(run.t[i]! - x0) * 24, Y(run.v[i]! + (REST + 65))]);
+  }
+  return pts;
+}
+
+/** The whole trace: flat, the spike in the middle of the width, flat again. */
+function tracePath(): { d: string; flat: string } {
+  const pts = spikePoints();
+  const width = pts[pts.length - 1]![0];
+  const start = W / 2 - width / 2;
+  const y0 = Y(REST);
+  const f = (n: number) => Math.round(n * 10) / 10;
+  const body = pts.map(([x, y]) => `L${f(start + x)} ${f(y)}`).join('');
+  return { d: `M0 ${y0}H${f(start)}${body}H${W}`, flat: `M0 ${y0}H${W}` };
+}
+
+function Trace({ firing, onDone }: { firing: boolean; onDone?: () => void }) {
+  const { t } = useTranslation('c-rmhtech');
+  const { d, flat } = useMemo(() => tracePath(), []);
+  return (
+    <svg
+      className="ai-status-trace"
+      viewBox={`0 0 ${W} ${H}`}
+      role="img"
+      aria-label={t('status.trace', { defaultValue: 'A flat trace at minus 70 millivolts: a neuron at rest.' })}
+    >
+      <g className="ai-status-grid" aria-hidden="true">
+        <line x1="0" x2={W} y1={Y(0)} y2={Y(0)} />
+        <line x1="0" x2={W} y1={Y(-30)} y2={Y(-30)} />
+        <text x="4" y={Y(0) - 6}>
+          0 mV
+        </text>
+        <text x="4" y={Y(REST) - 8}>
+          −70 mV
+        </text>
+      </g>
+      <path className="ai-status-flat" d={flat} />
+      <path
+        className={firing ? 'ai-status-fire is-firing' : 'ai-status-fire'}
+        d={d}
+        pathLength={1}
+        onAnimationEnd={onDone}
+      />
+    </svg>
+  );
+}
+
+export function AiNotFoundPage() {
+  const { t } = useTranslation('c-rmhtech');
+  const router = useRouter();
+  const [firing, setFiring] = useState(false);
+  const go = useCallback(() => void router.navigate({ to: '/adaptive-intelligence' }), [router]);
+  const onClick = (e: MouseEvent<HTMLAnchorElement>) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    e.preventDefault();
+    setFiring(true);
+  };
+  return (
+    <AiPage id="status">
+      <section className="ai-status">
+        <Trace firing={firing} onDone={firing ? go : undefined} />
+        <div className="ai-status-copy">
+          <h1 className="ai-status-title">{t('status.not-found.title-2', { defaultValue: 'No such page.' })}</h1>
+          <p className="ai-status-read">{t('status.read', { defaultValue: 'V = −70 mV. No spike.' })}</p>
+          <p className="ai-status-line">
+            {t('status.not-found.line', {
+              defaultValue: 'Nothing lives at this address. The page may have moved, or the link may be mistyped.',
+            })}
+          </p>
+          <Link to="/adaptive-intelligence" className="ai-status-btn" onClick={onClick}>
+            {t('status.home', { defaultValue: 'Go to the front page' })}
+          </Link>
+        </div>
+      </section>
+    </AiPage>
+  );
+}
 
 export function AiErrorPage({ error, reset }: { error: unknown; reset?: () => void }) {
   const { t } = useTranslation('c-rmhtech');
@@ -33,48 +130,28 @@ export function AiErrorPage({ error, reset }: { error: unknown; reset?: () => vo
   }, [error]);
 
   return (
-    <section className="k-status" role="alert">
-      <div className="k-wrap">
-        <Frame className="k-status-frame">
-          <Gear teeth={18} className="k-status-specimen" />
-          <h1 className="k-section">{t('status.error.title', { defaultValue: 'The mechanism jammed.' })}</h1>
-          <p className="k-lede">
+    <AiPage id="status">
+      <section className="ai-status" role="alert">
+        <Trace firing={false} />
+        <div className="ai-status-copy">
+          <h1 className="ai-status-title">{t('status.error.title-2', { defaultValue: 'The run stopped.' })}</h1>
+          <p className="ai-status-read">{t('status.read-error', { defaultValue: 'V = −70 mV. Nothing arrived.' })}</p>
+          <p className="ai-status-line">
             {t('status.error.line', {
               defaultValue: 'This page failed to load. Try again, or go back to the front page.',
             })}
           </p>
-          <div className="k-actions">
-            <button type="button" className="k-cta k-cta--lume" onClick={retry}>
-              <span>{t('status.error.retry', { defaultValue: 'Try again' })}</span>
+          <div className="ai-status-actions">
+            {/* ui-handrolled-ok: the status page is chrome-coloured; the kit's Button follows the site theme */}
+            <button type="button" className="ai-status-btn" onClick={retry}>
+              {t('status.error.retry', { defaultValue: 'Try again' })}
             </button>
-            <Cta to="/adaptive-intelligence" variant="line">
+            <Link to="/adaptive-intelligence" className="ai-status-btn ai-status-btn--line">
               {t('status.home', { defaultValue: 'Go to the front page' })}
-            </Cta>
+            </Link>
           </div>
-        </Frame>
-      </div>
-    </section>
-  );
-}
-
-export function AiNotFoundPage() {
-  const { t } = useTranslation('c-rmhtech');
-  return (
-    <section className="k-status">
-      <div className="k-wrap">
-        <Frame className="k-status-frame">
-          <Gear teeth={18} className="k-status-specimen" />
-          <h1 className="k-section">{t('status.not-found.title', { defaultValue: 'No such plate.' })}</h1>
-          <p className="k-lede">
-            {t('status.not-found.line', {
-              defaultValue: 'Nothing lives at this address. The page may have moved, or the link may be mistyped.',
-            })}
-          </p>
-          <div className="k-actions">
-            <Cta to="/adaptive-intelligence">{t('status.home', { defaultValue: 'Go to the front page' })}</Cta>
-          </div>
-        </Frame>
-      </div>
-    </section>
+        </div>
+      </section>
+    </AiPage>
   );
 }
