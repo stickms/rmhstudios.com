@@ -404,11 +404,70 @@ prune_rollback_images() {
     # SHA-tagged each deploy; trim each repo to its N newest tags. They share
     # most layers on disk, so this is mostly about untagging — but untagged old
     # SHAs are what let `image prune` reclaim the unique layers underneath.
+    # Prefetch tags (deploy/prefetch-images.sh) are on the GHCR repositories, not these, so they never count as rollback
+    # images; the `prefetch-` filter keeps it so if one is ever put here. prune_prefetch_tags owns them.
     local img
     for img in "${IMAGE_NAME}" "${FULL_IMAGE_NAME:-${IMAGE_NAME}-full}" "${EXCHANGE_IMAGE_NAME:-${PROJECT_NAME}-exchange}"; do
         "$DOCKER_BIN" images "${img}" --format '{{.Tag}} {{.CreatedAt}}' 2>/dev/null | \
-            grep -v 'latest' | sort -k2 -r | tail -n +$((keep + 1)) | awk -v img="$img" '{print img ":" $1}' | \
+            grep -v 'latest' | grep -v '^prefetch-' | sort -k2 -r | tail -n +$((keep + 1)) | awk -v img="$img" '{print img ":" $1}' | \
             xargs -r "$DOCKER_BIN" rmi 2>/dev/null || true
+    done
+}
+
+# ── Helper: drop the tags deploy/prefetch-images.sh left ────────────────────
+# A prefetch tags each image it pulls <GHCR repository>:prefetch-<CI run id>-<epoch>-<digest 12 hex>: pulled by digest
+# alone, the image would be dangling on the classic image store, and the `image prune -f` in reclaim_disk would delete
+# it before its release used it. A prefetch tag is dropped here (`rmi` on a tag: an untag while the image has other
+# tags, the image itself when it was the last one) when
+#   - `consumed` is passed and the tag is on one of this release's images (its digest, or the image :latest now
+#     names): call it so only once the release's own tags point at them;
+#   - it was prefetched for an OLDER CI run than this release: that run's release is superseded, since deploy.sh never
+#     deploys an ancestor of the live release (run 0, a prefetch with no run id, is left to the age rule);
+#   - it is older than PREFETCH_TAG_TTL_SECONDS (default 7200), a prefetch whose release never came.
+# A tag on this release's digests is never dropped before `consumed`, and one from a NEWER run (CI pushed the next
+# release while this one deployed) is kept for that release.
+prune_prefetch_tags() {
+    local consumed="${1:-}" now mine=0 own=" " ids=" " d img repo tag id run epoch hex why
+    now=$(date +%s)
+    if [[ "${DEPLOY_RELEASE_ID:-}" =~ ^release-([0-9]{1,18})-[0-9]+$ ]]; then mine="${BASH_REMATCH[1]}"; fi
+    for d in "${RELEASE_EXPECT_WEB_DIGEST:-}" "${RELEASE_EXPECT_FULL_DIGEST:-}" "${RELEASE_EXPECT_EXCHANGE_DIGEST:-}"; do
+        if [[ "$d" =~ ^sha256:([0-9a-f]{12}) ]]; then own="${own}${BASH_REMATCH[1]} "; fi
+    done
+    if [ "$consumed" = consumed ]; then
+        for img in "${IMAGE_NAME}:latest" "${FULL_IMAGE_NAME}:latest" "${EXCHANGE_IMAGE_NAME}:latest"; do
+            ids="${ids}$("$DOCKER_BIN" image inspect -f '{{.Id}}' "$img" 2>/dev/null || true) "
+        done
+    fi
+    for repo in "$GHCR_IMAGE" "$GHCR_IMAGE_FULL" "$GHCR_IMAGE_EXCHANGE"; do
+        while read -r tag id; do
+            [[ "$tag" =~ ^prefetch-([0-9]{1,18})-([0-9]{1,12})-([0-9a-f]{12})$ ]] || continue
+            run="${BASH_REMATCH[1]}"; epoch="${BASH_REMATCH[2]}"; hex="${BASH_REMATCH[3]}"
+            why=""
+            if [ "$consumed" = consumed ] && { [[ "$own" == *" $hex "* ]] || [[ -n "$id" && "$ids" == *" $id "* ]]; }; then
+                why="consumed by this release"
+            elif [[ "$own" == *" $hex "* ]]; then
+                continue
+            elif [ "$run" -gt 0 ] && [ "$mine" -gt 0 ] && [ "$run" -lt "$mine" ]; then
+                why="superseded: CI run ${run} is older than this release's ${mine}"
+            elif [ $((now - epoch)) -gt "${PREFETCH_TAG_TTL_SECONDS:-7200}" ]; then
+                why="expired: prefetched $(( (now - epoch) / 60 )) min ago"
+            fi
+            [ -n "$why" ] || continue
+            log "  dropping prefetch tag ${repo}:${tag} (${why})"
+            "$DOCKER_BIN" rmi "${repo}:${tag}" > /dev/null 2>&1 || true
+        done < <("$DOCKER_BIN" images "$repo" --no-trunc --format '{{.Tag}} {{.ID}}' 2>/dev/null || true)
+    done
+    return 0
+}
+
+# Whether this release's images, by their approved digests, are already on disk (a prefetch pulled them). Then the
+# pull needs no transient room for layers, only the headroom. A release without digests (a manual run) says no.
+release_images_on_disk() {
+    local ref
+    [[ "${RELEASE_EXPECT_WEB_DIGEST:-}" =~ ^sha256:[0-9a-f]{64}$ && "${RELEASE_EXPECT_FULL_DIGEST:-}" =~ ^sha256:[0-9a-f]{64}$ ]] || return 1
+    for ref in "${GHCR_IMAGE}@${RELEASE_EXPECT_WEB_DIGEST}" "${GHCR_IMAGE_FULL}@${RELEASE_EXPECT_FULL_DIGEST}" \
+        ${RELEASE_EXPECT_EXCHANGE_DIGEST:+"${GHCR_IMAGE_EXCHANGE}@${RELEASE_EXPECT_EXCHANGE_DIGEST}"}; do
+        "$DOCKER_BIN" image inspect "$ref" > /dev/null 2>&1 || return 1
     done
 }
 
@@ -424,7 +483,9 @@ prune_rollback_images() {
 #                 files, then old SHA release images) — see below;
 #              3. rollback images trimmed to 1;
 #              4. every unused image, which also removes the :rollback image the
-#                 post-deploy rollback depends on, so it is the last resort.
+#                 post-deploy rollback depends on, so it is the last resort. It takes
+#                 prefetched images too (deploy/prefetch-images.sh); their release then
+#                 pulls them itself.
 # Tier 2 exists because this script runs in the webhook's sandbox (ProtectSystem=strict)
 # and cannot touch host files. It writes a request into REPO_DIR/.deploy-run, which
 # rmh-disk-cleanup-urgent.path turns into a root run of deploy/disk-cleanup.sh in target
@@ -436,6 +497,8 @@ prune_rollback_images() {
 HOST_CLEANUP_OUTCOME="host cleanup not needed"
 reclaim_disk() {
     local tier="${1:-gentle}" target="${2:-0}" rc
+    # Superseded and expired prefetches first: never this release's own, nor a newer one's (see prune_prefetch_tags).
+    prune_prefetch_tags
     "$DOCKER_BIN" container prune -f > /dev/null 2>&1 || true
     "$DOCKER_BIN" image prune -f > /dev/null 2>&1 || true
     if [ "$tier" = hard ]; then
@@ -653,6 +716,37 @@ check_port() {
 
 cd "$REPO_DIR" || { echo "FATAL: Cannot cd to $REPO_DIR"; exit 1; }
 
+# While this release waits for the lock, pull its images by their approved digests through
+# deploy/prefetch-images.sh, so its pull stage finds them on disk. A running release holds the
+# lock through its 300 s bake, and the waiting one used to sleep through it. Only the pull runs
+# early: this release's tags, every prune and every container change still wait for the lock.
+# PREFETCH_LOCK_WAIT_SECONDS=0: when another prefetch is running it is most likely CI's for this
+# same release (sent when the images were pushed), so this one just skips. Fd 200 is closed in
+# the child, or it would hold the deploy lock once this shell takes it (see the log tee below).
+# DEPLOY_PREFETCH_WHILE_QUEUED=0 turns it off; a release without digests (a manual run) skips it.
+QUEUED_PREFETCH_PID=""
+start_queued_prefetch() {
+    local script="$REPO_DIR/deploy/prefetch-images.sh" run=0
+    local -a refs
+    [ "${DEPLOY_PREFETCH_WHILE_QUEUED:-1}" = 1 ] && [ -f "$script" ] || return 0
+    [[ "${RELEASE_EXPECT_WEB_DIGEST:-}" =~ ^sha256:[0-9a-f]{64}$ && "${RELEASE_EXPECT_FULL_DIGEST:-}" =~ ^sha256:[0-9a-f]{64}$ ]] || return 0
+    refs=("${GHCR_IMAGE}@${RELEASE_EXPECT_WEB_DIGEST}" "${GHCR_IMAGE_FULL}@${RELEASE_EXPECT_FULL_DIGEST}")
+    if [[ "${RELEASE_EXPECT_EXCHANGE_DIGEST:-}" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+        refs+=("${GHCR_IMAGE_EXCHANGE}@${RELEASE_EXPECT_EXCHANGE_DIGEST}")
+    fi
+    if [[ "$DEPLOY_RELEASE_ID" =~ ^release-([0-9]{1,18})-[0-9]+$ ]]; then run="${BASH_REMATCH[1]}"; fi
+    log "Pulling this release's images by digest while it waits for the lock (deploy/prefetch-images.sh)."
+    PREFETCH_RUN_ID="$run" PREFETCH_LOCK_WAIT_SECONDS=0 nice -n 10 bash "$script" "${refs[@]}" 200>&- &
+    QUEUED_PREFETCH_PID=$!
+}
+# A release that will not deploy (superseded, or it gave up on the lock) stops its prefetch.
+stop_queued_prefetch() {
+    [ -n "$QUEUED_PREFETCH_PID" ] || return 0
+    pkill -TERM -P "$QUEUED_PREFETCH_PID" 2>/dev/null || true
+    kill "$QUEUED_PREFETCH_PID" 2>/dev/null || true
+    QUEUED_PREFETCH_PID=""
+}
+
 # Acquire deploy lock via flock (fd 200) — per-environment lock
 if ! touch "$LOCKFILE" 2>/dev/null; then
     log "FATAL: Cannot create lockfile $LOCKFILE"
@@ -666,26 +760,33 @@ if ! flock -n 200; then
     log "Deploy already in progress. Queuing for redeploy after current deploy finishes."
     discord_close 16776960 "⏳ queued behind the deploy in progress…"
     printf '%s\n' "$$" > "${QUEUE_FILE}.$$" && mv -f "${QUEUE_FILE}.$$" "$QUEUE_FILE"
+    start_queued_prefetch
 
     # Block until the running deploy releases the lock. A healthy deploy holds it
     # for ~10-15 min; bound the wait so a wedged holder fails this release loudly
-    # (the exit trap reports it) instead of leaving it "queued" forever.
+    # (the exit trap reports it) instead of leaving it "queued" forever. (The running
+    # deploy's bake ends early once it sees this PID in the queue file: hotswap-web.sh,
+    # bake_policy_preempt.)
     if ! flock -w "${DEPLOY_LOCK_WAIT_SECONDS:-2700}" 200; then
         log "FATAL: Failed to acquire deploy lock within ${DEPLOY_LOCK_WAIT_SECONDS:-2700}s — another deploy is wedged (see 'fuser $LOCKFILE')."
         rm -f "${QUEUE_FILE}.$$"
+        stop_queued_prefetch
         exit 1
     fi
 
     # Check if we're still the most recent queued instance
     queued_pid=$(cat "$QUEUE_FILE" 2>/dev/null)
     if [ "$queued_pid" != "$$" ]; then
+        stop_queued_prefetch
         release_event superseded
         log "Superseded by a newer deploy request. Exiting."
         discord_close 9807270 "⏹️ superseded by a newer commit while queued; not deployed"
         exit 0
     fi
 
-    # We're the latest — clear queue and proceed
+    # We're the latest — clear queue and proceed. A prefetch still running is left to finish: the pull stage's
+    # `docker pull` of the same digest waits on the layer downloads already in flight in the daemon instead of
+    # starting them over.
     rm -f "$QUEUE_FILE"
     log "=== Queued deploy now executing ==="
 fi
@@ -821,12 +922,23 @@ reclaim_disk gentle
 DEPLOY_HEADROOM_GB="${DEPLOY_HEADROOM_GB:-2}"
 DEPLOY_PULL_RESERVE_GB="${DEPLOY_PULL_RESERVE_GB:-6}"
 DISK_TOTAL_GB=$(total_disk_gb)
-NEED_FREE_GB=$(( DEPLOY_HEADROOM_GB + DEPLOY_PULL_RESERVE_GB ))
+# A prefetch (deploy/prefetch-images.sh) may already have pulled this release's images. Their layers then take space
+# that the reserve was meant for, and asking for the reserve on top would send a healthy host into the hard reclaim
+# below, whose last tier deletes those very images; so with them on disk the pull only needs the headroom.
+pull_need_gb() {
+    if release_images_on_disk; then echo "$DEPLOY_HEADROOM_GB"; else echo $(( DEPLOY_HEADROOM_GB + DEPLOY_PULL_RESERVE_GB )); fi
+}
+NEED_FREE_GB=$(pull_need_gb)
 DISK_FREE_GB=$(free_disk_gb)
+if [ "$NEED_FREE_GB" = "$DEPLOY_HEADROOM_GB" ] && [ "$DEPLOY_PULL_RESERVE_GB" != 0 ]; then
+    log "This release's images are already on disk (prefetched by digest); the pull needs no ${DEPLOY_PULL_RESERVE_GB}G reserve."
+fi
 log "Disk: ${DISK_FREE_GB}G free of ${DISK_TOTAL_GB}G (need ≥ ${NEED_FREE_GB}G to pull and keep ${DEPLOY_HEADROOM_GB}G headroom)."
 if [ "${DISK_FREE_GB:-0}" -lt "$NEED_FREE_GB" ]; then
     log "Low disk — reclaiming BuildKit cache, then host files (as root), then rollback images, then unused images, until ${NEED_FREE_GB}G is free."
     reclaim_disk hard "$NEED_FREE_GB"
+    # The last tier removes unused images, prefetched ones included: then the pull needs its reserve again.
+    NEED_FREE_GB=$(pull_need_gb)
     DISK_FREE_GB=$(free_disk_gb)
     # Fail closed on the full requirement, not just the headroom: pulling into less
     # than the incoming layers need fills the disk MID-pull, which takes down
@@ -1021,81 +1133,116 @@ DB_HOST=$(grep -oP '(?<=@)[^:/@]+(?=[:\/])' "$ENV_FILE" | head -1)
 DB_PORT=$(grep -oP '(?<=@)[^/]+' "$ENV_FILE" | head -1 | grep -oP ':\K[0-9]+')
 DB_PORT="${DB_PORT:-5432}"
 
-# Wait for database to be reachable before running migrations.
-# NOTE: `prisma migrate status` exits non-zero for BOTH connection failures AND
-# failed/pending migrations. We distinguish by checking the output — if Prisma
-# can talk to the DB (even to report a failed migration), connectivity is fine.
-MIGRATION_RETRIES=10
-MIGRATION_DELAY=5
-log "  host before the migration check: $(host_load_summary)"
-for i in $(seq 1 $MIGRATION_RETRIES); do
-    _migrate_t0=$(date +%s)
-    # Disable set -e: prisma migrate status exits non-zero for both connection
-    # failures AND pending/failed migrations. We need to inspect the output to
-    # tell them apart, so we must capture the exit code manually.
-    set +e
-    MIGRATE_OUTPUT=$(dc run --rm --no-deps web sh -c 'node node_modules/prisma/build/index.js migrate status 2>&1')
-    MIGRATE_EXIT=$?
-    set -e
-    log "  migrate status attempt ${i} took $(( $(date +%s) - _migrate_t0 ))s ($(host_load_summary))"
+# The full check: wait for the database, ask Prisma for the migration state, and run
+# `migrate deploy` when something is pending. A function because a skipped check (below) can
+# still need it after the pool-sizing step.
+run_migration_check() {
+    # Wait for database to be reachable before running migrations.
+    # NOTE: `prisma migrate status` exits non-zero for BOTH connection failures AND
+    # failed/pending migrations. We distinguish by checking the output — if Prisma
+    # can talk to the DB (even to report a failed migration), connectivity is fine.
+    MIGRATION_RETRIES=10
+    MIGRATION_DELAY=5
+    log "  host before the migration check: $(host_load_summary)"
+    for i in $(seq 1 $MIGRATION_RETRIES); do
+        _migrate_t0=$(date +%s)
+        # Disable set -e: prisma migrate status exits non-zero for both connection
+        # failures AND pending/failed migrations. We need to inspect the output to
+        # tell them apart, so we must capture the exit code manually.
+        set +e
+        MIGRATE_OUTPUT=$(dc run --rm --no-deps web sh -c 'node node_modules/prisma/build/index.js migrate status 2>&1')
+        MIGRATE_EXIT=$?
+        set -e
+        log "  migrate status attempt ${i} took $(( $(date +%s) - _migrate_t0 ))s ($(host_load_summary))"
 
-    # Success, or non-zero but Prisma DID reach the DB (it reports migration state)
-    if [ $MIGRATE_EXIT -eq 0 ] || echo "$MIGRATE_OUTPUT" | grep -qE 'migration|Database schema'; then
-        log "Database is reachable."
-        break
+        # Success, or non-zero but Prisma DID reach the DB (it reports migration state)
+        if [ $MIGRATE_EXIT -eq 0 ] || echo "$MIGRATE_OUTPUT" | grep -qE 'migration|Database schema'; then
+            log "Database is reachable."
+            break
+        fi
+
+        if [ "$i" -eq "$MIGRATION_RETRIES" ]; then
+            PRISMA_ERR=$(echo "$MIGRATE_OUTPUT" | grep -v '^npm notice' | grep -v '^$' | tail -5)
+            log "ERROR: Database not reachable after $MIGRATION_RETRIES attempts."
+            log "  Prisma output:"
+            echo "$PRISMA_ERR" | while IFS= read -r line; do log "    $line"; done
+            log "  DB target: ${DB_HOST}:${DB_PORT}"
+            update_deploy_status fail "database not reachable"
+            exit 1
+        fi
+        log "Database not reachable yet, retrying in ${MIGRATION_DELAY}s... ($i/$MIGRATION_RETRIES)"
+        sleep "$MIGRATION_DELAY"
+    done
+
+    # An up-to-date status avoids another Prisma container startup. Pending work
+    # runs migrate deploy; failed/partial migrations require deliberate recovery.
+    if [ "${MIGRATE_EXIT:-1}" -eq 0 ]; then
+        log "  Schema already up to date — skipping migrate deploy (no pending migrations)."
+    else
+        # Migration lock safety (audit §1.7). Without a lock_timeout, a migration's
+        # ALTER/CREATE INDEX takes an ACCESS EXCLUSIVE lock and — if the table is
+        # busy — can queue behind (and then block) ALL reads/writes on that table for
+        # the migration's whole duration: an outage, not a blip, on a large table.
+        # lock_timeout=5s makes a DDL that can't get its lock FAIL FAST (the deploy
+        # then reports "database migration failed" and stops) instead of freezing the
+        # table indefinitely; statement_timeout=0 leaves long-but-unblocked work (a
+        # legit big backfill) alone. PGOPTIONS passes these as session GUCs to the
+        # migrate connection; scoped to THIS container via `-e` so it never affects
+        # the running app. (If a future Prisma engine ignores PGOPTIONS, the
+        # equivalent is `?options=-c%20lock_timeout%3D5s` on the migrate DATABASE_URL.)
+        run_migrate_container() {
+            dc run --rm --no-deps \
+                -e PGOPTIONS='-c lock_timeout=5s -c statement_timeout=0' \
+                web sh -c "$1" 2>&1
+        }
+
+        # Preserve the complete failure output for the release log.
+        set +e
+        MIGRATE_DEPLOY_OUTPUT=$(run_migrate_container \
+            'node node_modules/prisma/build/index.js migrate deploy')
+        MIGRATE_DEPLOY_EXIT=$?
+        set -e
+        printf '%s\n' "$MIGRATE_DEPLOY_OUTPUT"
+
+        # A failed migration can be partially applied. Never automatically mark it
+        # rolled back or replay DDL based on error-message matching. Inspect its
+        # state and reconcile it through the migration recovery runbook.
+        if [ "$MIGRATE_DEPLOY_EXIT" -ne 0 ]; then
+            log "ERROR: Database migration failed."
+            update_deploy_status fail "database migration failed"
+            exit 1
+        fi
     fi
+}
 
-    if [ "$i" -eq "$MIGRATION_RETRIES" ]; then
-        PRISMA_ERR=$(echo "$MIGRATE_OUTPUT" | grep -v '^npm notice' | grep -v '^$' | tail -5)
-        log "ERROR: Database not reachable after $MIGRATION_RETRIES attempts."
-        log "  Prisma output:"
-        echo "$PRISMA_ERR" | while IFS= read -r line; do log "    $line"; done
-        log "  DB target: ${DB_HOST}:${DB_PORT}"
-        update_deploy_status fail "database not reachable"
-        exit 1
-    fi
-    log "Database not reachable yet, retrying in ${MIGRATION_DELAY}s... ($i/$MIGRATION_RETRIES)"
-    sleep "$MIGRATION_DELAY"
-done
-
-# An up-to-date status avoids another Prisma container startup. Pending work
-# runs migrate deploy; failed/partial migrations require deliberate recovery.
-if [ "${MIGRATE_EXIT:-1}" -eq 0 ]; then
-    log "  Schema already up to date — skipping migrate deploy (no pending migrations)."
+# Skip the check when no migration changed since the last successful release
+# (deploy/migrate-policy.sh says exactly when, and every doubt runs it). It costs a container
+# start from the 1.2 GB web image: 2-4 s on an idle host, 33-36 s here while the pull is still
+# extracting (webhook.log). DEPLOY_FORCE_MIGRATE_CHECK=1 always runs it.
+# The check doubled as the proof that the database is reachable before any service restarts.
+# When it is skipped, the pool-sizing step just below connects to the same DATABASE_URL and
+# prints `db-budget: max_connections=` only when it got through; without that line the full
+# check runs after all (with its retries, failing the release as before if the database stays
+# unreachable). After that, the hotswap's health gate needs the new web's /api/ready, which
+# answers 503 when its database checks fail, and the smoke test and bake read the DB-backed
+# /blog/rss.xml and /sitemap.xml on every round.
+MIGRATE_CHECK_SKIPPED=0
+MIGRATE_POLICY_REASON="deploy/migrate-policy.sh is not in this checkout"
+if [ -f "$REPO_DIR/deploy/migrate-policy.sh" ]; then
+    . "$REPO_DIR/deploy/migrate-policy.sh"
+fi
+if declare -F migrate_check_skippable > /dev/null \
+    && migrate_check_skippable "${DEPLOY_FORCE_MIGRATE_CHECK:-0}" "${PREV_DEPLOYED_SHA:-}" \
+        "$(node "$REPO_DIR/deploy/release-state.mjs" read "$DEPLOY_STATE_DIR" last-successful id 2>/dev/null || true)" \
+        "$(migrate_last_migrating_release "$DEPLOY_STATE_DIR" "$DEPLOY_RELEASE_ID" 2>/dev/null || true)" \
+        "$GIT_SHA_FULL"; then
+    MIGRATE_CHECK_SKIPPED=1
+    log "Skipping prisma migrate status/deploy: ${MIGRATE_POLICY_REASON}."
+    log "  (The pool-sizing step below must still reach the database, or the full check runs after all.)"
+    stage_note "no migration changed: check skipped"
 else
-    # Migration lock safety (audit §1.7). Without a lock_timeout, a migration's
-    # ALTER/CREATE INDEX takes an ACCESS EXCLUSIVE lock and — if the table is
-    # busy — can queue behind (and then block) ALL reads/writes on that table for
-    # the migration's whole duration: an outage, not a blip, on a large table.
-    # lock_timeout=5s makes a DDL that can't get its lock FAIL FAST (the deploy
-    # then reports "database migration failed" and stops) instead of freezing the
-    # table indefinitely; statement_timeout=0 leaves long-but-unblocked work (a
-    # legit big backfill) alone. PGOPTIONS passes these as session GUCs to the
-    # migrate connection; scoped to THIS container via `-e` so it never affects
-    # the running app. (If a future Prisma engine ignores PGOPTIONS, the
-    # equivalent is `?options=-c%20lock_timeout%3D5s` on the migrate DATABASE_URL.)
-    run_migrate_container() {
-        dc run --rm --no-deps \
-            -e PGOPTIONS='-c lock_timeout=5s -c statement_timeout=0' \
-            web sh -c "$1" 2>&1
-    }
-
-    # Preserve the complete failure output for the release log.
-    set +e
-    MIGRATE_DEPLOY_OUTPUT=$(run_migrate_container \
-        'node node_modules/prisma/build/index.js migrate deploy')
-    MIGRATE_DEPLOY_EXIT=$?
-    set -e
-    printf '%s\n' "$MIGRATE_DEPLOY_OUTPUT"
-
-    # A failed migration can be partially applied. Never automatically mark it
-    # rolled back or replay DDL based on error-message matching. Inspect its
-    # state and reconcile it through the migration recovery runbook.
-    if [ "$MIGRATE_DEPLOY_EXIT" -ne 0 ]; then
-        log "ERROR: Database migration failed."
-        update_deploy_status fail "database migration failed"
-        exit 1
-    fi
+    log "  Running the migration check: ${MIGRATE_POLICY_REASON}."
+    run_migration_check
 fi
 step_done
 
@@ -1128,6 +1275,14 @@ while IFS= read -r line; do
 done <<< "$POOL_PLAN"
 if [ "$POOL_PLAN_EXIT" -ne 0 ]; then
     log "  WARNING: pool sizing check failed (exit ${POOL_PLAN_EXIT}) — pools left as configured."
+fi
+# The migration check was skipped above, and this step was to prove the database reachable
+# instead. It did not (unreachable, a PgBouncer URL it does not read, or no DATABASE_URL), so
+# run the full check now, still before any service restarts.
+if [ "$MIGRATE_CHECK_SKIPPED" = 1 ] && [[ "$POOL_PLAN" != *"db-budget: max_connections="* ]]; then
+    log "  The pool-sizing step did not reach the database; running the full migration check after all."
+    MIGRATE_CHECK_SKIPPED=0
+    run_migration_check
 fi
 step_done
 
@@ -1312,7 +1467,12 @@ export HEALTH_RESULT_FILE=$(mktemp)
 # BAKE_SECONDS) with the old container stopped as a rollback target; sustained
 # failure flips traffic back automatically. Its exit code says which way it went
 # (see EXIT_* in hotswap-web.sh), so the report below names a rollback as one.
-# The deploy flock is held through the bake, so a newer push queues behind it.
+# The deploy flock is held through the bake, so a newer push queues behind it; it
+# is given the queue file and this deploy's PID, and once a newer release waits
+# there and the bake has had BAKE_PREEMPT_MIN_SECONDS of clean rounds (130 s by
+# default) it ends the bake early as a pass (bake_policy_preempt in
+# deploy/bake-policy.sh, BAKE_PREEMPT=0 to turn off). The checklist line and the
+# journal (phase bake-cut-short) say so.
 stage swap
 step_start "Hotswapping web container (blue/green, smoke + bake)..."
 # hotswap-web.sh reports progress as `::deploy-stage::<key>` / `::deploy-note::<text>`
@@ -1338,6 +1498,12 @@ while IFS= read -r line; do
             node "$REPO_DIR/deploy/release-state.mjs" promote "$DEPLOY_STATE_DIR" "$DEPLOY_RELEASE_ID" "$PREV_RELEASE_ID" \
                 || log "WARNING: release journal promote failed for $DEPLOY_RELEASE_ID (traffic already moved; live record is stale)"
             release_event traffic-moved || log "WARNING: release journal could not record traffic-moved" ;;
+        ::deploy-event::bake-cut-short)
+            # Keep the note on the checklist line once the stage moves on (stage() clears STAGE_NOTE).
+            if [ "$STAGE_CUR" -ge 0 ] && [ -n "$STAGE_NOTE" ]; then
+                STAGE_LABELS[STAGE_CUR]="${STAGE_LABELS[$STAGE_CUR]} (${STAGE_NOTE})"
+            fi
+            release_event bake-cut-short || log "WARNING: release journal could not record bake-cut-short" ;;
         ::deploy-event::rolledback)
             node "$REPO_DIR/deploy/release-state.mjs" restore "$DEPLOY_STATE_DIR" "$DEPLOY_RELEASE_ID" \
                 || log "WARNING: release journal restore failed for $DEPLOY_RELEASE_ID (traffic already rolled back)"
@@ -1356,6 +1522,8 @@ done < <(
      GREEN_PORT="${PORT_WEB_GREEN:-$((PORT_WEB + 10))}" \
      NETWORK="${PROJECT_NAME}_default" \
      DOCKER_BIN="$DOCKER_BIN" \
+     DEPLOY_QUEUE_FILE="$QUEUE_FILE" \
+     DEPLOY_PID="$$" \
      bash "${REPO_DIR}/deploy/hotswap-web.sh" 2>&1 || rc=$?
     echo "::deploy-rc::$rc"
 )
@@ -1627,6 +1795,9 @@ if [ "$ENVIRONMENT" = "production" ] && exchange_enabled; then
 fi
 
 # ── Step 6: Prune stale images ───────────────────────────────────────────────
+# The prefetch tags this release consumed, and superseded or expired ones (prune_prefetch_tags). A consumed image keeps
+# its :latest and SHA tags; a superseded one whose prefetch tag was its last is removed with it.
+prune_prefetch_tags consumed
 log "Pruning dangling images..."
 "$DOCKER_BIN" image prune -f > /dev/null 2>&1 || true
 

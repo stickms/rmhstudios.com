@@ -69,6 +69,11 @@ ORIGIN_HOST="${ORIGIN_HOST:-rmhstudios.com}"
 # after the flip still runs).
 BAKE_SECONDS="${BAKE_SECONDS:-300}"
 BAKE_INTERVAL="${BAKE_INTERVAL:-20}"
+# A newer release waiting for the deploy lock may cut the bake short (bake_policy_preempt in
+# deploy/bake-policy.sh; BAKE_PREEMPT=0 turns it off). deploy.sh passes its queue file and its
+# own PID; without them (a hand run) nothing is ever waiting and the bake runs in full.
+DEPLOY_QUEUE_FILE="${DEPLOY_QUEUE_FILE:-}"
+DEPLOY_PID="${DEPLOY_PID:-}"
 # Exit codes deploy.sh tells apart: 1 = failed before traffic moved (old still
 # live), 3 = shipped, failed the smoke gate/bake, rolled back to the old
 # container, 4 = failed the bake AND the old container could not be brought back
@@ -105,7 +110,12 @@ cd "${REPO_DIR:-$(dirname "$SCRIPT_DIR")}" || die "cannot cd to repo root"
 #   external — neither: just write the file and let the root-owned systemd
 #              path-unit (rmhstudios-apache-reload.path) detect the change and
 #              reload. This is the expected mode under the webhook sandbox.
-if [ "$(id -u)" -eq 0 ]; then
+# HOTSWAP_RELOADER forces one (a test seam: on a CI runner `sudo -n` works, and sudo's
+# secure_path would reach the real apachectl, not a stub).
+if [ -n "${HOTSWAP_RELOADER:-}" ]; then
+    RELOADER="$HOTSWAP_RELOADER"
+    [ "$RELOADER" != sudo ] || SUDO="sudo -n"
+elif [ "$(id -u)" -eq 0 ]; then
     RELOADER="root"
 elif sudo -n true 2>/dev/null; then
     RELOADER="sudo"; SUDO="sudo -n"
@@ -417,7 +427,7 @@ done
 log "Smoke gate passed."
 
 if [ "$BAKE_SECONDS" -gt 0 ] && "$DOCKER_BIN" inspect "$old_container" >/dev/null 2>&1; then
-    log "Baking ${target_color} for ${BAKE_SECONDS}s (probe every ${BAKE_INTERVAL}s; ${BAKE_GRACE_SECONDS}s startup grace, rollback after ${BAKE_FAIL_THRESHOLD} broken rounds or ${BAKE_SOFT_FAIL_THRESHOLD} slow ones in a row)..."
+    log "Baking ${target_color} for ${BAKE_SECONDS}s (probe every ${BAKE_INTERVAL}s; ${BAKE_GRACE_SECONDS}s startup grace, rollback after ${BAKE_FAIL_THRESHOLD} broken rounds or ${BAKE_SOFT_FAIL_THRESHOLD} slow ones in a row$([ "$BAKE_PREEMPT" != 0 ] && echo "; a waiting newer release may end it after ${BAKE_PREEMPT_MIN_SECONDS}s of clean rounds"))..."
     restarts0=$("$DOCKER_BIN" inspect -f '{{.RestartCount}}' "$new_container" 2>/dev/null) || restarts0=""
     # A baseline we could not read is adopted from the first probe that can, so
     # it can never fabricate a "restart".
@@ -427,6 +437,7 @@ if [ "$BAKE_SECONDS" -gt 0 ] && "$DOCKER_BIN" inspect "$old_container" >/dev/nul
     bake_start=$(date +%s)
     probes=0
     probes_ok=0
+    bake_cut_note=""
     while [ "$(date +%s)" -lt "$bake_end" ]; do
         sleep "$BAKE_INTERVAL"
         # Only a CONFIRMED answer from the Docker daemon counts. A daemon that is
@@ -463,8 +474,26 @@ if [ "$BAKE_SECONDS" -gt 0 ] && "$DOCKER_BIN" inspect "$old_container" >/dev/nul
         fi
         bake_policy_probe "$smoke_rc" "$elapsed" || rollback "$BAKE_REASON"
         progress_note "$(fmt_dur "$elapsed")/$(fmt_dur "$BAKE_SECONDS") · ${probes_ok}/${probes} probes ok"
+        # Look for a waiting release only once the policy could act on it (cheap either way: a file read and kill -0).
+        waiting=0
+        if [ "$BAKE_PREEMPT" != 0 ] && [ "$elapsed" -ge "$BAKE_PREEMPT_MIN_SECONDS" ] \
+            && bake_newer_release_waiting "$DEPLOY_QUEUE_FILE" "$DEPLOY_PID"; then
+            waiting=1
+        fi
+        if bake_policy_preempt "$waiting" "$elapsed" "$smoke_rc"; then
+            bake_cut_note="bake cut short at $(fmt_dur "$elapsed"): ${BAKE_REASON} (${probes_ok}/${probes} probes ok)"
+            break
+        fi
     done
-    log "Bake passed."
+    if [ -n "${bake_cut_note:-}" ]; then
+        # A pass, not a rollback: the release keeps traffic and deploy.sh goes on to the health checks. The
+        # note and the event put the shortened bake on the Discord checklist and in the release journal.
+        log "Bake passed early — ${bake_cut_note}. The waiting release gets the deploy lock when this deploy finishes, and runs its own smoke gate and bake."
+        progress_note "$bake_cut_note"
+        echo '::deploy-event::bake-cut-short'
+    else
+        log "Bake passed."
+    fi
 fi
 
 "$DOCKER_BIN" rm -f "$old_container" >/dev/null 2>&1 || true

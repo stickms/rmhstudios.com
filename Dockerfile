@@ -15,11 +15,14 @@
 #
 # Build graph (BuildKit executes independent stages in PARALLEL):
 #
-#   deps ──┬──→ image-variants (sharp, cached on public/images)
-#          └──→ prisma-generate ──┬──→ server-builder (esbuild, env-agnostic)
+#   media-deps ──→ image-variants (sharp, cached on public/images; seeded by variants-seed)
+#   deps ──┬──→ prod-deps        (pnpm install --prod: lockfile only)
+#          └──→ prisma-generate ──┬──→ prisma-client  (what generate wrote: client + engine layers)
+#                                 ├──→ server-builder (esbuild, env-agnostic)
 #                                 └──→ vite-builder   (vite build, env-specific)
 #
-#   runtime-chromium(runtime-base + apk chromium) + server/vite/prod-deps → runner (slim)
+#   runtime-chromium(runtime-base + apk chromium) + prod-deps, prisma-client, server/vite,
+#     runner-context → runner (slim)
 #   runtime-base + go-builder                                  → runner-full
 #
 # Cache strategy:
@@ -31,8 +34,12 @@
 #     server/ or lib/ change, NOT on app/component/public changes (and it runs
 #     in parallel with vite-builder, so even a rebuild costs no wall-clock)
 #   - server-builder is env-agnostic → 100% cache hit between builds
-#   - node_modules copied from prisma-generate (not builder) → stable layer
-#     that includes @prisma/client and only rebuilds on lockfile/schema changes
+#   - node_modules come from prod-deps (lockfile only) and the generated Prisma
+#     client rides in its own small layer, so a schema change re-ships ~the client,
+#     not the 359 MB node_modules layer
+#   - every runner layer whose bytes did not change has the same digest as last
+#     build (fixed mtimes and owner, see "Stable layers" above the runner), so a
+#     deploy pushes and the VPS pulls only what the commit changed
 #   - Optional shared/remote layer cache: set DEPLOY_BUILDKIT_CACHE so a fresh or
 #     cache-wiped host repopulates deps/prisma/vite from a registry instead of a
 #     cold rebuild (needs a buildx container builder — deploy/setup-buildx-cache.sh)
@@ -65,18 +72,72 @@ FROM deps AS prisma-generate
 COPY prisma/schema ./prisma/schema
 COPY prisma.config.ts ./
 
-RUN pnpm exec prisma generate
+# Records every file `prisma generate` writes under node_modules, for the
+# prisma-client stage below: that is how the runner gets them without taking
+# node_modules from this stage.
+RUN touch /tmp/prisma-generate.marker \
+    && pnpm exec prisma generate \
+    && (cd /app && find node_modules -type f -newer /tmp/prisma-generate.marker) > /prisma-generated.list \
+    && rm /tmp/prisma-generate.marker
 
 # ── Stage 1c: Production-only node_modules ────────────────────────────────
-# Builds on prisma-generate so the Prisma client is already generated —
-# no need for the prisma CLI (a devDep) here. pnpm install --prod then
-# prunes devDependencies (vite, typescript, eslint, etc.; esbuild is a prod
-# dependency: the jobs worker bundles vibes at runtime for /vibe).
-# Rebuilds only when lockfile or prisma schema changes.
-FROM prisma-generate AS prod-deps
+# FROM deps, NOT prisma-generate: this layer is ~359 MB compressed, and it used to
+# carry the generated Prisma client, so every prisma/schema change (30 of ~100
+# recent commits) re-shipped all of it. Now it depends on the lockfile alone, and
+# what `prisma generate` writes (the client, and the schema engine it downloads)
+# rides in its own small layers (prisma-client below), which the runner lays on top. pnpm install --prod prunes devDependencies (vite,
+# typescript, eslint, etc.; esbuild and the prisma CLI are prod dependencies: the
+# jobs worker bundles vibes at runtime for /vibe, and deploy.sh runs
+# `node node_modules/prisma/build/index.js migrate` from this image).
+#
+# The trailing `find`/`touch` leave /app holding ONLY node_modules, with a fixed
+# mtime. The runner copies the /app DIRECTORY (not node_modules into a /app it
+# creates), so the layer's `app/` entry is this one rather than a directory made at
+# copy time, whose mtime would differ on every build and give the unchanged 359 MB
+# a new digest (see "Stable layers" above the runner).
+FROM deps AS prod-deps
 
 RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store,sharing=locked \
-    pnpm install --frozen-lockfile --prod --ignore-scripts --prefer-offline
+    pnpm install --frozen-lockfile --prod --ignore-scripts --prefer-offline \
+    && find /app -mindepth 1 -maxdepth 1 ! -name node_modules -exec rm -rf {} + \
+    && touch -d @0 /app
+
+# ── Stage 1d: What `prisma generate` wrote, as two runner layers ────────────
+# prod-deps no longer carries it, so the runner adds it back. Listed by the
+# prisma-generate RUN (every file it wrote under node_modules), not hard-coded,
+# because it is more than the client. Measured (Prisma 7.10.1, this repo):
+#   - .pnpm/@prisma+client@<version>_<peer hash>/node_modules/.prisma/client/ — the
+#     generated client, 141 MB, written next to the @prisma/client it resolves. pnpm
+#     does not hoist it (.npmrc's `public-hoist-pattern[]=.prisma*` hoists installed
+#     packages; this is generated output), so there is no node_modules/.prisma:
+#     @prisma/client's default.js does require('.prisma/client/default'), which Node
+#     resolves from that package's real path, so the files must land at exactly this
+#     path. prod-deps installs from the same lockfile, so the .pnpm directory name
+#     matches.
+#   - .pnpm/@prisma+engines@<version>/node_modules/@prisma/engines/schema-engine-* —
+#     23.5 MB, DOWNLOADED by generate (pnpm install ran with --ignore-scripts, so
+#     @prisma/engines' postinstall never fetched it). `prisma migrate status|deploy`
+#     needs it, and deploy.sh runs them in a read-only container that could not
+#     download it.
+#   - .cache/jiti/ — prisma.config.ts compiled by the CLI's loader (12 KB).
+# Two layers, because the engine depends on the prisma version and the client on the
+# schema: a schema change re-ships the client and leaves the engine's digest alone.
+# The client's .d.ts files are left out (index.d.ts alone is 113 MB): nothing in the
+# image type-checks, and tsx strips types without reading declarations. Owner and
+# mtimes are fixed as for every stable layer (see "Stable layers" above the runner).
+FROM prisma-generate AS prisma-client
+RUN set -eu; \
+    for want in '/node_modules/.prisma/client/default.js$' '/node_modules/@prisma/engines/schema-engine-'; do \
+        grep -q "$want" /prisma-generated.list \
+            || { echo "prisma generate wrote nothing matching $want; it wrote:" >&2; cat /prisma-generated.list >&2; exit 1; }; \
+    done; \
+    mkdir -p /layers/prisma-engines/app /layers/prisma-client/app; \
+    grep '/node_modules/@prisma/engines/' /prisma-generated.list \
+        | tar -C /app -cf - -T - | tar -C /layers/prisma-engines/app -xf -; \
+    grep -v '/node_modules/@prisma/engines/' /prisma-generated.list | grep -v '\.d\.ts$' \
+        | tar -C /app -cf - -T - | tar -C /layers/prisma-client/app -xf -; \
+    chown -R 1001:1001 /layers; \
+    find /layers -exec touch -h -d @0 {} +
 
 # ── Stage 2: Server bundles (env-agnostic, decoupled from app source) ─────
 # esbuild runs in <3s and produces CJS bundles for the six Node services.
@@ -141,6 +202,14 @@ RUN test -f dist-server/server/socket-server/index.cjs && \
     test -f dist-server/server/medschools-worker/index.cjs && \
     test -f dist-server/server/jobs/index.cjs
 
+# The runner's copy, staged with a fixed owner and mtime (see "Stable layers" above
+# the runner). esbuild's output is deterministic, so a commit that leaves the bundles'
+# inputs alone leaves this layer's digest alone too.
+RUN mkdir -p /layers/dist/app \
+    && cp -a dist-server /layers/dist/app/ \
+    && chown -R 1001:1001 /layers/dist/app \
+    && find /layers/dist -exec touch -h -d @0 {} +
+
 # ── Stage 2b: Pre-build the hosted vibe packages (cached as a layer) ──────────
 # scripts/build-vibe-packages.ts bundles the ~14 "hosted" vibe libs (three, pixi,
 # p5, framer-motion, …) into public/vibe-packages/*.js — a ~35s esbuild pass
@@ -168,8 +237,14 @@ COPY vendor/vibe-packages ./vendor/vibe-packages
 # COPY that places these files. It lives here now because the runner's COPYs are
 # `--link` and must not be followed by a RUN (see Stage 4); the guarantee is the
 # same, since the runner copies this exact directory.
+# It also stages the runner's copy at its final path with a fixed owner and mtime
+# (see "Stable layers" above the runner).
 RUN pnpm run build-vibe-packages \
-    && test -f public/vibe-packages/react.js
+    && test -f public/vibe-packages/react.js \
+    && mkdir -p /layers/vibe/app/.output/public \
+    && cp -a public/vibe-packages /layers/vibe/app/.output/public/ \
+    && chown -R 1001:1001 /layers/vibe/app \
+    && find /layers/vibe -exec touch -h -d @0 {} +
 
 # ── Stage 2c: Responsive image variants (cached on public/images) ─────────────
 # scripts/gen-image-variants.ts encodes an AVIF + WebP at up to four widths for
@@ -190,6 +265,23 @@ RUN pnpm run build-vibe-packages \
 # It also emits lib/images/variants.gen.ts. vite-builder takes that regenerated
 # manifest along with the files, exactly as the in-RUN step used to overwrite the
 # committed one, so the manifest and the files can never disagree in the image.
+#
+# SEEDED, so a change to one image re-encodes one image. The registry layer cache
+# only helps when NO file under public/images changed; any change missed it and the
+# stage started from an empty _variants/ (it is dockerignored) and re-encoded all
+# ~290 masters: 388 s cold in the image build, and again (443 s) in build-cache.yml.
+# `variants-seed` is an empty stage that a named build context replaces
+# (docker-bake.hcl: VARIANTS_SEED, fed from the previous build's `variants-export`).
+# Its files are copied into _variants/ before the generator runs, and the generator
+# skips every variant that already exists: the filename carries the content hash of
+# its master, so an existing file is the encode of exactly those bytes. CI keys the
+# seed on the hash of scripts/gen-image-variants.ts and scripts/media/pnpm-lock.yaml
+# (widths, encoder settings, sharp), so a seed never crosses encoder versions.
+# `--prune` then deletes every seeded file the fresh manifest does not name (an
+# edited, renamed or deleted master's variants), so the output is the same set of
+# files a cold run writes and nothing stale ships or accumulates in the seed.
+FROM scratch AS variants-seed
+
 FROM node:26.13.1-alpine AS media-deps
 WORKDIR /app
 # Node 25+ no longer ships corepack, so pnpm comes from npm (pinned, as before).
@@ -202,8 +294,16 @@ FROM media-deps AS image-variants
 
 COPY scripts/gen-image-variants.ts ./scripts/gen-image-variants.ts
 COPY public/images ./public/images/
+COPY --from=variants-seed / ./public/images/_variants/
 
-RUN pnpm exec tsx scripts/gen-image-variants.ts
+RUN pnpm exec tsx scripts/gen-image-variants.ts --prune
+
+# The `variants-export` bake target: just the variant files, at the root, written to
+# a local directory that CI caches and hands back as the next build's VARIANTS_SEED.
+# It builds the same image-variants stage as `web` (same platform, no args), so after
+# the image build it is a cache hit, not a second encode.
+FROM scratch AS variants-export
+COPY --from=image-variants /app/public/images/_variants/ /
 
 # ── Stage 3: Vite/Nitro build (env-specific) ─────────────────────────────
 # BuildKit executes this IN PARALLEL with server-builder (stage 2).
@@ -328,11 +428,24 @@ ENV DATABASE_URL=${DATABASE_URL} \
 # a mount for ITS real path and measure it; do not reinstate `.vinxi`.
 #
 # NODE_OPTIONS prevents OOM on large bundles (three.js, codemirror, r3f, etc.)
-# (build-vibe-packages moved to the cached vibe-builder stage above; its output is
-# COPYd in before this RUN, so it is no longer bundled on the vite critical path.)
-# The final command reports payload size against this exact candidate output
-# inside the shared BuildKit graph without rebuilding Vite in a separate CI job.
-# Bundle sizing remains visible in build logs, but no longer blocks images.
+# (build-vibe-packages is in the cached vibe-builder stage above and the runner
+# copies its output directly, so it is not bundled on the vite critical path.)
+#
+# The two bundle gates run here, against this exact candidate output, so no CI job
+# has to build the frontend a second time (on x64) to check it:
+#   - check:bundle-budget: bytes on the critical path; over budget fails the image.
+#   - check-entry-composition --strict: which packages sit in the entry chunk's
+#     static closure (scripts/check-entry-composition.ts). It attributes bytes through
+#     `<chunk>.js.map`, so the main build emits sourcemaps, `hidden`: the files are
+#     written but no `//# sourceMappingURL` comment is, so a browser never asks for
+#     one. Measured on this RUN (4 cores, 16 GB, amd64, 2026-12-08): 175 s without
+#     maps or the gate (one run), 176-204 s with both (six runs, mean 187 s), so
+#     about +7%, inside run-to-run noise; the gate itself takes ~1 s. A separate x64
+#     job that rebuilt the frontend only to run it cost a full build.
+# Every map is then deleted, with Nitro's precompressed copies of them, and the
+# `find` after it fails the build if one is left: none ships in the image. (Nitro's
+# public-asset manifest still lists them; its readAsset answers a listed file that is
+# not on disk with a 404, the same as for the pruned music/sprites below.)
 RUN rm -rf .output \
     # i18n: nothing is translated or generated here. The non-English catalogs
     # live on the i18n/catalogs branch (.github/workflows/i18n-translate.yml
@@ -356,14 +469,18 @@ RUN rm -rf .output \
     # inlines their manifest into the server bundle and Nitro copies their output
     # into .output/public/islands, so it must exist before `vite build` starts.
     && pnpm exec vite build -c vite.islands.config.ts \
-    && NODE_OPTIONS='--max-old-space-size=8192' pnpm exec vite build \
+    && NODE_OPTIONS='--max-old-space-size=8192' pnpm exec vite build --sourcemap hidden \
     && node scripts/fix-ssr-css-hash.mjs \
-    && pnpm run check:bundle-budget
+    && pnpm run check:bundle-budget \
+    && pnpm exec tsx scripts/check-entry-composition.ts --strict \
+    && find .output -type f \( -name '*.map' -o -name '*.map.gz' -o -name '*.map.br' -o -name '*.map.zst' \) -delete \
+    && left=$(find .output -name '*.map' -o -name '*.map.gz' -o -name '*.map.br' -o -name '*.map.zst') \
+    && { [ -z "$left" ] || { echo "sourcemaps left in .output: $left" >&2; exit 1; }; }
 
-# Validate, prune, and COPY straight from /app/.output. This stage has no cache
-# mounts at all, so `.output` is a plain layer dir and the runner stage can
-# COPY --from it directly — no need to first `cp -a` the (~1.5 GB) tree to a
-# second path, which only cost disk + wall-clock every build.
+# Validate, prune, then split. This stage has no cache mounts at all, so `.output`
+# is a plain layer dir: the split below MOVES it into the staged trees the runner
+# copies, rather than `cp -a` the tree to a second path, which would only cost disk
+# and wall-clock every build.
 # (The vibe-packages assertion is NOT here — those files no longer pass through
 # this stage. It lives in vibe-builder, which produces them.)
 RUN test -d /app/.output && \
@@ -386,6 +503,46 @@ RUN test -d /app/.output && \
 RUN rm -rf /app/.output/public/models \
            /app/.output/public/music \
            /app/.output/public/sprites
+
+# ── Split .output into layers by how often their bytes change ─────────────────
+# .output used to be ONE ~700 MB layer (uncompressed), new on every build, so every deploy
+# re-pushed and re-pulled all of it. Most of it does not change from commit to
+# commit (measured: two builds around a comment-only change in a component, with
+# every checkout mtime moved, gave byte-identical .output trees except two files:
+# nitro.json and server/worker.mjs), so it is staged as four trees at
+# their final paths, each with a fixed owner and mtime (see "Stable layers" above the
+# runner), and copied as four layers:
+#   static  — every .output/public file byte-identical to its public/ twin, plus
+#             Nitro's .gz of it (scripts/docker/split-static-output.mjs): ~310 MB of
+#             art, fonts and media that change only when public/ does.
+#   traced  — .output/server/node_modules, the packages Nitro traced (vite.config.ts
+#             traceDeps: sharp, esbuild, resvg, satori, ...; ~40 MB): change with the
+#             lockfile. Its .prisma (the traced generated client, ~16 MB, changes
+#             with the schema) stays in `output`.
+#   output  — the rest: the server bundle, the hashed client assets, the islands.
+#             Changes when the build's output does, which is most commits, but not a
+#             commit that leaves the frontend's output alone.
+#   nitro   — the two files that differ on every build: nitro.json (it records the
+#             build date) and server/worker.mjs (~4 MB), the bundle that inlines
+#             Nitro's public-asset manifest, which records each public file's mtime
+#             at build time, and a fresh checkout or a new build gives every file a
+#             new one. Left in `output`, they made that ~300 MB layer new every time.
+#             The `mv` fails the build if a Nitro upgrade renames worker.mjs; if one
+#             moves the manifest elsewhere, `output` just goes back to changing on
+#             every build (find the file by diffing two builds' trees).
+# The trees never overlap, so together they are exactly the .output that was built.
+# Nitro serves public files from its build-time asset manifest (path, size, etag,
+# mtime) and reads each by path, so which layer a file came from does not matter.
+RUN node scripts/docker/split-static-output.mjs /app/public /app/.output/public /layers/static/app/.output/public \
+    && mkdir -p /layers/traced/app/.output/server /layers/output/app /layers/nitro/app/.output/server \
+    && mv /app/.output/server/node_modules /layers/traced/app/.output/server/node_modules \
+    && mkdir -p /app/.output/server/node_modules \
+    && mv /layers/traced/app/.output/server/node_modules/.prisma /app/.output/server/node_modules/.prisma \
+    && mv /app/.output/nitro.json /layers/nitro/app/.output/nitro.json \
+    && mv /app/.output/server/worker.mjs /layers/nitro/app/.output/server/worker.mjs \
+    && mv /app/.output /layers/output/app/.output \
+    && chown -R 1001:1001 /layers/static/app /layers/traced/app /layers/output/app /layers/nitro/app \
+    && find /layers/static /layers/traced /layers/output /layers/nitro -exec touch -h -d @0 {} +
 
 # ── Stage 3b: Go binaries ────────────────────────────────────────────────
 # Builds status and assets (every cmd/ package; there are no others)
@@ -469,7 +626,33 @@ RUN addgroup --system --gid 1001 nodejs && \
 # vibe-packages assertion living in vibe-builder's RUN rather than here.
 #
 # `--chown` is numeric because a `--link` copy cannot read this image's
-# /etc/passwd: 1001:1001 is app:nodejs from runtime-base above.
+# /etc/passwd: 1001:1001 is app:nodejs from runtime-base above. The staged trees
+# (next note) are chowned to the same numeric 1001:1001 in their own stage.
+#
+# ── Stable layers: unchanged bytes, unchanged digest ─────────────────────────
+# The runner's layers are rebuilt on every CI build (no cache holds them), and a
+# layer's digest covers every file's mtime and owner, not just its bytes. Two things
+# gave unchanged content a new digest on every build:
+#   - a context COPY carries the checkout's mtimes, which are new on every CI checkout
+#     (and esbuild/vibe outputs carry the time they were built);
+#   - `COPY --link src ./dest` creates the destination's missing parent directories
+#     (/app, /app/.output, ...) with the CURRENT time, inside the layer.
+# So every deploy re-pushed, and the VPS re-pulled, layers whose bytes were the same.
+# Measured locally: `COPY --link --from=x /out/app/x ./x` of a fixed-mtime tree gave a
+# different digest on each of two builds; `COPY --link --from=x /out/ /` of the same
+# tree gave the same one.
+#
+# The fix is one pattern, used for every layer below that can be stable: a stage
+# stages the tree at its FINAL path under its own root (`/layers/<name>/app/...`),
+# chowns it to 1001:1001 and sets every mtime, directories included, to the epoch;
+# the runner copies that root with `COPY --link --from=<stage> /layers/<name>/ /`,
+# which creates no directory of its own. The layer then depends on the bytes alone.
+# Every staged `app/` is the same entry (1001:1001, 0755, epoch), so /app keeps the
+# owner it always had in this image. node_modules uses a variant (prod-deps copies its
+# /app directory, see there), and the per-commit .output remainder keeps a plain COPY.
+#
+# NOT BuildKit's rewrite-timestamp / SOURCE_DATE_EPOCH: that would also pin the image's
+# `created` time, and deploy.sh's prune_rollback_images orders images by CreatedAt.
 # ── Chromium layer (slim image, for the jobs worker's vibe thumbnails) ────────
 # Sits on runtime-base, below every per-commit layer, so it is cached and only re-pulled when
 # CHROMIUM_REFRESH rolls (docker-bake.hcl passes the year-month: Alpine security updates, ~monthly).
@@ -482,6 +665,20 @@ RUN echo "chromium refresh: ${CHROMIUM_REFRESH:-unset}" \
 ENV PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium-browser
 ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
 
+# ── Supporting files from the build context, staged for stable layers ─────────
+# One stage for the runner's context files (scripts, data, prisma, and three single
+# files), each tree under its own root so the runner copies them as separate layers:
+# a data/ change does not re-ship scripts/, and none of them changes digest just
+# because the checkout is new (see "Stable layers" above).
+FROM node:26.13.1-alpine AS runner-context
+COPY scripts /layers/scripts/app/scripts
+COPY data /layers/data/app/data
+COPY prisma /layers/prisma/app/prisma
+COPY prisma.config.ts package.json /layers/files/app/
+COPY server/web-cluster.mjs /layers/files/app/server/web-cluster.mjs
+RUN chown -R 1001:1001 /layers \
+    && find /layers -exec touch -h -d @0 {} +
+
 FROM runtime-chromium AS runner
 ARG STATIC_ASSET_VERSIONS={}
 ARG PUBLIC_BUILD_CONFIG_HASH
@@ -489,16 +686,29 @@ LABEL io.rmh.static-asset-versions=${STATIC_ASSET_VERSIONS}
 LABEL io.rmh.public-config-hash=${PUBLIC_BUILD_CONFIG_HASH}
 
 # ─── Production-only node_modules ───────────────────────────────────────
-# Sourced from prod-deps (not prisma-generate) — excludes devDependencies
-# (vite, typescript, eslint, etc.; esbuild stays, the jobs worker bundles vibes
-# at runtime) for a significantly smaller image.
-# Includes @prisma/client from the prod prisma generate run.
-# Rebuilds only when lockfile OR prisma schema changes.
-COPY --link --from=prod-deps --chown=1001:1001 /app/node_modules ./node_modules
+# Sourced from prod-deps — excludes devDependencies (vite, typescript, eslint, etc.;
+# esbuild stays, the jobs worker bundles vibes at runtime) for a significantly
+# smaller image. Rebuilds only when the lockfile changes. Copies prod-deps' /app
+# DIRECTORY, which holds only node_modules and has a fixed mtime, so the layer has no
+# copy-time directory in it (see prod-deps and "Stable layers" above).
+COPY --link --from=prod-deps --chown=1001:1001 /app /app
 
-# ─── Nitro server output ────────────────────────────────────────────────
-# .output/ contains the Nitro server bundle, static assets, and public files.
-COPY --link --from=vite-builder --chown=1001:1001 /app/.output ./.output
+# ─── What `prisma generate` wrote ───────────────────────────────────────────
+# On top of node_modules, at the paths it wrote them (see the prisma-client stage):
+# the schema engine `prisma migrate` runs (changes with the prisma version), then the
+# generated client (changes with prisma/schema, and is then the only new layer).
+COPY --link --from=prisma-client /layers/prisma-engines/ /
+COPY --link --from=prisma-client /layers/prisma-client/ /
+
+# ─── Nitro output, as four layers ───────────────────────────────────────────
+# Split in vite-builder by how often the bytes change (see the note there): the
+# verbatim public/ files, the traced server packages, the build's own output, and
+# the two files stamped with build-time dates. Every deploy re-ships the last (~4 MB);
+# `output` only when the frontend's output changed.
+COPY --link --from=vite-builder /layers/static/ /
+COPY --link --from=vite-builder /layers/traced/ /
+COPY --link --from=vite-builder /layers/output/ /
+COPY --link --from=vite-builder /layers/nitro/ /
 
 # ─── Hosted vibe-package bundles ────────────────────────────────────────
 # Standalone browser bundles (three, pixi, p5, framer-motion, …) that generated
@@ -506,12 +716,13 @@ COPY --link --from=vite-builder --chown=1001:1001 /app/.output ./.output
 # copied to their final destination here rather than routed through vite-builder
 # — which is what lets vibe-builder run in parallel with the Vite build instead of
 # gating it. Placed AFTER the .output COPY so it cannot clobber them. (The
-# `react.js` assertion lives in vibe-builder: see the note above this stage.)
+# `react.js` assertion lives in vibe-builder: see the note above this stage.) Staged
+# there at its final path (see "Stable layers" above).
 # See docs/archive/2026/performance-audit-2026-08-12.md §3.2.
-COPY --link --from=vibe-builder --chown=1001:1001 /app/public/vibe-packages ./.output/public/vibe-packages
+COPY --link --from=vibe-builder /layers/vibe/ /
 
 # ─── Custom server bundles (from env-agnostic stage) ────────────────────
-COPY --link --from=server-builder --chown=1001:1001 /app/dist-server ./dist-server
+COPY --link --from=server-builder /layers/dist/ /
 
 # ─── Supporting files (from build context, not a builder stage) ─────────
 # NOTE: content/ is intentionally NOT copied. It's untracked, host-only seed
@@ -521,18 +732,19 @@ COPY --link --from=server-builder --chown=1001:1001 /app/dist-server ./dist-serv
 # image reads content/. Since the build moved to CI (where content/ isn't in the
 # checkout), baking it would fail; to run a seed script against it, bind-mount the
 # host content/ into a one-shot container (like deploy.sh does for public/).
-COPY --link --chown=1001:1001 scripts ./scripts
-COPY --link --chown=1001:1001 data ./data
-COPY --link --chown=1001:1001 prisma ./prisma
-COPY --link --chown=1001:1001 prisma.config.ts ./prisma.config.ts
-COPY --link --chown=1001:1001 package.json ./package.json
-# The web container's PID 1 (server/web-cluster.mjs): a cluster primary that
+# Staged in runner-context (scripts, data, prisma; then prisma.config.ts,
+# package.json and server/web-cluster.mjs as one small layer).
+#
+# server/web-cluster.mjs is the web container's PID 1: a cluster primary that
 # REPLACES a worker that dies and forwards SIGTERM to the workers. Nitro's own
 # node-cluster primary (.output/server/index.mjs) forks once and never replaces
 # one, so two worker deaths left nothing listening and the container restarted
 # under live traffic (Apache AH00957 + 503s, 2026-10-21). It runs the same
 # .output/server/worker.mjs, and falls back to index.mjs for a single-process build.
-COPY --link --chown=1001:1001 server/web-cluster.mjs ./server/web-cluster.mjs
+COPY --link --from=runner-context /layers/scripts/ /
+COPY --link --from=runner-context /layers/data/ /
+COPY --link --from=runner-context /layers/prisma/ /
+COPY --link --from=runner-context /layers/files/ /
 
 USER app
 

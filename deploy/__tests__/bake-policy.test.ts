@@ -1,6 +1,8 @@
-import { spawnSync } from 'node:child_process';
-import { resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { spawn, spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { afterAll, describe, expect, it } from 'vitest';
 
 /**
  * deploy/bake-policy.sh decides whether the bake rolls the new web container back. The
@@ -83,5 +85,104 @@ describe.skipIf(process.platform === 'win32')('bake policy: the container itself
   it('does not invent a restart from a baseline it could not read', () => {
     const r = run(`bake_policy_container true 5 "" && echo ok`);
     expect(r.out).toBe('ok');
+  });
+});
+
+/**
+ * bake_policy_preempt: a newer release waiting for the deploy lock may end the bake early, as a pass. It must only
+ * ever shorten a bake that has been clean: never one inside its minimum, never right after a failed round, never with
+ * a failure streak open or a restart seen.
+ */
+describe.skipIf(process.platform === 'win32')('bake policy: cutting the bake short for a waiting release', () => {
+  // rounds: [smoke rc, seconds since the bake began]; then asks the preempt decision with `waiting`.
+  const decide = (rounds: Array<[number, number]>, waiting: 0 | 1, env: Record<string, string> = {}, extra = '') =>
+    run(
+      `${extra}\nlast=0\nfor r in ${rounds.map(([rc, t]) => `"${rc}:${t}"`).join(' ')}; do\n` +
+        `  bake_policy_probe "\${r%%:*}" "\${r##*:}" || { echo "ROLLBACK: $BAKE_REASON"; exit 0; }\n` +
+        `  last="\${r%%:*}"; t="\${r##*:}"\n` +
+        `done\n` +
+        `if bake_policy_preempt ${waiting} "$t" "$last"; then echo "CUT: $BAKE_REASON"; else echo keep; fi`,
+      env,
+    ).out;
+  const clean = (until: number): Array<[number, number]> =>
+    Array.from({ length: Math.floor(until / 20) }, (_, i): [number, number] => [0, (i + 1) * 20]);
+
+  it('defaults its minimum to the grace window plus two probe intervals (130 s)', () => {
+    expect(run('echo "$BAKE_PREEMPT_MIN_SECONDS"').out).toBe('130');
+    expect(run('echo "$BAKE_PREEMPT_MIN_SECONDS"', { BAKE_GRACE_SECONDS: '60', BAKE_INTERVAL: '10' }).out).toBe('80');
+  });
+
+  it('ends a clean bake once a newer release waits and the minimum has passed', () => {
+    expect(decide(clean(140), 1)).toBe('CUT: a newer release is waiting');
+  });
+
+  it('keeps baking when nothing is waiting, however clean', () => {
+    expect(decide(clean(280), 0)).toBe('keep');
+  });
+
+  it('keeps baking before the minimum, even with a release waiting', () => {
+    expect(decide(clean(120), 1)).toBe('keep');
+  });
+
+  it('keeps baking when the last round failed, or a failure streak is open', () => {
+    expect(decide([...clean(120), [2, 140]], 1)).toBe('keep');
+    expect(decide([...clean(120), [1, 140], [0, 160]], 1)).toBe('CUT: a newer release is waiting');
+    // A failure inside the grace window was not counted, so it opens no streak.
+    expect(decide([[2, 20], [0, 40], [0, 60], [0, 80], [0, 100], [0, 120], [0, 140]], 1)).toBe(
+      'CUT: a newer release is waiting',
+    );
+  });
+
+  it('keeps baking once the container restarted or was seen down, which a full bake would still be watching', () => {
+    expect(decide(clean(140), 1, {}, 'bake_policy_container true 1 0')).toBe('keep');
+    expect(decide(clean(140), 1, {}, 'bake_policy_container false 0 0')).toBe('keep');
+    expect(decide(clean(140), 1, {}, 'bake_policy_container false 0 0; bake_policy_container true 0 0')).toBe(
+      'CUT: a newer release is waiting',
+    );
+  });
+
+  it('BAKE_PREEMPT=0 always runs the full bake', () => {
+    expect(decide(clean(280), 1, { BAKE_PREEMPT: '0' })).toBe('keep');
+  });
+});
+
+describe.skipIf(process.platform !== 'linux')('bake policy: is a newer release waiting?', () => {
+  const dirs: string[] = [];
+  afterAll(() => {
+    for (const d of dirs) rmSync(d, { recursive: true, force: true });
+  });
+  const queue = (content: string) => {
+    const dir = mkdtempSync(join(tmpdir(), 'rmh-bake-queue-'));
+    dirs.push(dir);
+    const file = join(dir, 'queue');
+    writeFileSync(file, content);
+    return file;
+  };
+  const waiting = (file: string, self = '1') =>
+    run(`bake_newer_release_waiting ${file} ${self} && echo waiting || echo none`).out;
+
+  it('sees a live deploy.sh queued behind this one', () => {
+    // A stand-in for the queued deploy: argv[0] says deploy.sh, as `bash /…/deploy.sh production <sha>` does.
+    const queued = spawn('/bin/bash', ['-c', 'exec -a deploy.sh sleep 30'], { stdio: 'ignore' });
+    try {
+      expect(waiting(queue(`${queued.pid}\n`))).toBe('waiting');
+      // …but not itself.
+      expect(waiting(queue(`${queued.pid}\n`), String(queued.pid))).toBe('none');
+    } finally {
+      queued.kill();
+    }
+  });
+
+  it('ignores a dead PID, a PID reused by another program, garbage and a missing file', () => {
+    const other = spawn('/bin/sleep', ['30'], { stdio: 'ignore' });
+    try {
+      expect(waiting(queue(`${other.pid}\n`))).toBe('none');
+    } finally {
+      other.kill();
+    }
+    expect(waiting(queue('999999999\n'))).toBe('none');
+    expect(waiting(queue('not-a-pid\n'))).toBe('none');
+    expect(waiting(join(tmpdir(), 'rmh-no-such-queue-file'))).toBe('none');
+    expect(run(`bake_newer_release_waiting "" 1 && echo waiting || echo none`).out).toBe('none');
   });
 });

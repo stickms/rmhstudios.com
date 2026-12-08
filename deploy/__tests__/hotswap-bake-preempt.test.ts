@@ -1,0 +1,107 @@
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+
+/**
+ * The real deploy/hotswap-web.sh, with docker, curl and the smoke test stubbed, run through a flip and a bake with
+ * one-second probe intervals. It checks the wiring around bake_policy_preempt: the bake ends early as a PASS only while
+ * a newer deploy waits in deploy.sh's queue file, says so on the checklist note and in the journal event, and runs in
+ * full otherwise.
+ */
+const dirs: string[] = [];
+const children: ChildProcess[] = [];
+afterEach(() => {
+  for (const c of children.splice(0)) c.kill();
+  for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+});
+
+function harness(env: Record<string, string>) {
+  const dir = mkdtempSync(join(tmpdir(), 'rmh-hotswap-bake-'));
+  dirs.push(dir);
+  mkdirSync(join(dir, 'deploy'));
+  mkdirSync(join(dir, 'bin'));
+  copyFileSync(resolve('deploy/hotswap-web.sh'), join(dir, 'deploy/hotswap-web.sh'));
+  copyFileSync(resolve('deploy/bake-policy.sh'), join(dir, 'deploy/bake-policy.sh'));
+  writeFileSync(join(dir, 'deploy/smoke-test.sh'), '#!/bin/bash\nexit "${MOCK_SMOKE_RC:-0}"\n', { mode: 0o755 });
+  writeFileSync(join(dir, 'bin/curl'), '#!/bin/bash\nexit 0\n', { mode: 0o755 });
+  // Reload mode `root` runs apachectl itself, so the flip costs no wait for the reload unit.
+  writeFileSync(join(dir, 'bin/apachectl'), '#!/bin/bash\nexit 0\n', { mode: 0o755 });
+  writeFileSync(
+    join(dir, 'bin/docker'),
+    `#!/bin/bash
+case "$*" in
+  *'{{.State.Running}} {{.RestartCount}}'*) echo 'true 0' ;;
+  *'{{.RestartCount}}'*) echo 0 ;;
+  *'{{.State.Running}}'*) echo true ;;
+  *'{{.Image}}'*) echo sha256:old ;;
+  *'{{.Id}}'*) echo sha256:new ;;
+esac
+exit 0
+`,
+    { mode: 0o755 },
+  );
+  const result = spawnSync('/bin/bash', [join(dir, 'deploy/hotswap-web.sh')], {
+    env: {
+      PATH: `${join(dir, 'bin')}:/usr/bin:/bin`,
+      REPO_DIR: dir,
+      ACTIVE_CONF: join(dir, 'active.conf'),
+      HOTSWAP_RELOADER: 'root',
+      DRAIN_SECONDS: '0',
+      BAKE_GRACE_SECONDS: '0',
+      BAKE_INTERVAL: '1',
+      DOCKER_BIN: join(dir, 'bin/docker'),
+      ...env,
+    },
+    encoding: 'utf8',
+    timeout: 40_000,
+  });
+  return { dir, result, out: result.stdout + result.stderr };
+}
+
+function queuedDeploy() {
+  const d = mkdtempSync(join(tmpdir(), 'rmh-hotswap-queue-'));
+  dirs.push(d);
+  // A stand-in for the deploy waiting on the lock: deploy.sh writes its PID to the queue file.
+  const waiting = spawn('/bin/bash', ['-c', 'exec -a deploy.sh sleep 60'], { stdio: 'ignore' });
+  children.push(waiting);
+  const queue = join(d, 'queue');
+  writeFileSync(queue, `${waiting.pid}\n`);
+  return { queue, pid: String(waiting.pid) };
+}
+
+describe.skipIf(process.platform !== 'linux')('hotswap bake: a newer release cuts it short', () => {
+  it('ends a clean bake early, as a pass, once the minimum has passed and a release waits', () => {
+    const { queue } = queuedDeploy();
+    const t0 = Date.now();
+    const { result, out } = harness({ BAKE_SECONDS: '60', DEPLOY_QUEUE_FILE: queue, DEPLOY_PID: '1' });
+    expect(result.status, out).toBe(0);
+    expect(out).toContain('a waiting newer release may end it after 2s of clean rounds');
+    expect(out).toMatch(/Bake passed early — bake cut short at \d+s: a newer release is waiting/);
+    expect(out).toMatch(/^::deploy-note::bake cut short at \d+s: a newer release is waiting \(\d+\/\d+ probes ok\)$/m);
+    expect(out).toMatch(/^::deploy-event::bake-cut-short$/m);
+    expect(out).toContain('Hotswap complete');
+    expect(Date.now() - t0).toBeLessThan(30_000); // not the 60 s bake
+  }, 45_000);
+
+  it('runs the full bake when nothing waits, or the waiting PID is this deploy', () => {
+    const { queue, pid } = queuedDeploy();
+    const own = harness({ BAKE_SECONDS: '3', DEPLOY_QUEUE_FILE: queue, DEPLOY_PID: pid });
+    expect(own.result.status, own.out).toBe(0);
+    expect(own.out).toContain('Bake passed.');
+    expect(own.out).not.toContain('bake-cut-short');
+    const none = harness({ BAKE_SECONDS: '3' });
+    expect(none.result.status, none.out).toBe(0);
+    expect(none.out).toContain('Bake passed.');
+    expect(none.out).not.toContain('bake-cut-short');
+  }, 45_000);
+
+  it('runs the full bake with BAKE_PREEMPT=0', () => {
+    const { queue } = queuedDeploy();
+    const off = harness({ BAKE_SECONDS: '3', DEPLOY_QUEUE_FILE: queue, DEPLOY_PID: '1', BAKE_PREEMPT: '0' });
+    expect(off.result.status, off.out).toBe(0);
+    expect(off.out).toContain('Bake passed.');
+    expect(off.out).not.toContain('bake-cut-short');
+  }, 45_000);
+});

@@ -6,6 +6,9 @@
 #   bundle-checks: build with sourcemaps and run the bundle budget + entry-composition
 #                  gates on it, so a PR builds the frontend once, not twice
 #   retain-build:  upload that build as `checked-frontend` for web-ci's nightly browser jobs
+# and one for the unit suite:
+#   test-scope:    `all` (default; main, the nightly run) or `affected` (web-ci on a pull request): the shards run
+#                  only the test files scripts/ci/select-tests.mjs proves can observe the change
 # `verdict` fails the call if a job that should have run was skipped, or any
 # job failed, so a caller only has to require this one result.
 name: ci-checks
@@ -30,6 +33,9 @@ on:
       retain-build:
         type: boolean
         default: false
+      test-scope:
+        type: string
+        default: all
 
 permissions:
   contents: read
@@ -43,6 +49,16 @@ jobs:
       NODE_OPTIONS: --max-old-space-size=8192
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        # Trees without blobs, then only the files tsc reads: no project includes public/ (`tsc --showConfig` lists
+        # no file there in any of the eight tsconfigs, and nothing imports from it) and nothing reads the 228 MB of
+        # docs/indonesia-history/assets/img (only that book's own build.mjs does). public/ is 357 MB of the checkout.
+        with:
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/public/
+            !/docs/indonesia-history/assets/img/
       - uses: ./.github/actions/setup-deps
       # The typecheck is incremental, but "incremental" is not "small": a restored build info only helps for the
       # files that did not change, and a change to the generated Prisma client (any edit to prisma/schema)
@@ -97,6 +113,13 @@ jobs:
       NODE_OPTIONS: --max-old-space-size=8192
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        # oxlint lints public/**/*.js, so public/ stays; only the 228 MB of book images nothing here reads is dropped.
+        with:
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/docs/indonesia-history/assets/img/
       - uses: ./.github/actions/setup-deps
       - name: Typecheck (strict islands)
         run: pnpm run typecheck:strict
@@ -132,13 +155,43 @@ jobs:
       NODE_OPTIONS: --max-old-space-size=8192
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        # The suite reads public/ and docs/ as data (lib/__tests__/design-sources.test.ts lists public/ with git
+        # ls-files; scroll-timeline-minify reads every tracked .css outside public/, docs/indonesia-history/assets/doc.css
+        # included), so only the book's images go: no test, helper or script the suite runs names that directory or
+        # lists *.jpg/*.png/*.svg across docs/ (rg over every *.test.* and scripts/, 2026-12-08).
+        with:
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/docs/indonesia-history/assets/img/
       - uses: ./.github/actions/setup-deps
       # lib/i18n/__tests__/runtime-parity.test.ts compares the site's translation
       # runtime with i18next on every catalog of every shipped locale.
       - name: Pull translation catalogs
         run: bash scripts/i18n-pull.sh
+      # On a pull request (test-scope: affected) only the test files that can observe the change run. The selector
+      # reads the base commit's tree (blobless, like web-ci's classifier) and widens to the whole suite whenever it
+      # cannot prove less: see scripts/ci/select-tests.mjs. Each shard computes the same list (about 3 s) and vitest
+      # splits it across the three shards as it splits the whole suite; an empty list, or an empty shard, passes.
+      - name: Select the affected tests
+        id: select
+        if: inputs.test-scope == 'affected'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+        run: |
+          if [ -n "$BASE_SHA" ]; then git fetch --no-tags --depth=1 --filter=blob:none origin "$BASE_SHA" || true; fi
+          node scripts/ci/select-tests.mjs --out "$RUNNER_TEMP/selected-tests.txt"
       - name: Test
-        run: pnpm test --shard=${{ matrix.shard }}/3
+        env:
+          MODE: ${{ steps.select.outputs.mode || 'all' }}
+        run: |
+          case "$MODE" in
+            none) echo "No unit test can observe this change." ;;
+            some) mapfile -t files < "$RUNNER_TEMP/selected-tests.txt"
+                  pnpm test --shard=${{ matrix.shard }}/3 --passWithNoTests "${files[@]}" ;;
+            *)    pnpm test --shard=${{ matrix.shard }}/3 ;;
+          esac
 
   audit:
     if: inputs.checks && inputs.audit
@@ -146,6 +199,14 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        # `pnpm audit` reads the manifests and the lockfile; setup-deps also writes the route tree. Neither reads public/.
+        with:
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/public/
+            !/docs/indonesia-history/assets/img/
       - uses: ./.github/actions/setup-deps
       - name: Production dependency audit
         run: pnpm audit --prod --audit-level=high
@@ -179,6 +240,13 @@ jobs:
       STRIPE_PRO_PRICE_ID: price_ci_pro
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        # The frontend build reads public/; nothing in it reads the book's images.
+        with:
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/docs/indonesia-history/assets/img/
       - name: Start Postgres (background)
         run: |
           nohup sh -c 'docker run -d --name pg -p 127.0.0.1:5432:5432 \

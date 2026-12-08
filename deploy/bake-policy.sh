@@ -20,6 +20,13 @@
 #     is running again (one OOM kill is not a bad release, a crash loop is), and a
 #     container seen down once is retried a round before it counts.
 #
+# It also decides when the bake may END EARLY, as a pass (bake_policy_preempt). deploy.sh
+# holds the deploy flock through the whole bake, so a release pushed meanwhile waits up to
+# BAKE_SECONDS (300 s) for a container that has already proved itself. Once a newer release
+# is waiting and this one has been watched past its startup grace plus two clean probe
+# intervals, the rest of the bake buys little: the newer release replaces it minutes later,
+# and that release runs its own smoke gate and bake.
+#
 # The counters are globals and the reason comes back in BAKE_REASON, so call these directly (not inside
 # `$(...)`, whose subshell would throw the counters away).
 
@@ -27,12 +34,18 @@ BAKE_GRACE_SECONDS="${BAKE_GRACE_SECONDS:-90}"
 BAKE_FAIL_THRESHOLD="${BAKE_FAIL_THRESHOLD:-3}"
 BAKE_SOFT_FAIL_THRESHOLD="${BAKE_SOFT_FAIL_THRESHOLD:-9}"
 BAKE_RESTARTS_TOLERATED="${BAKE_RESTARTS_TOLERATED:-1}"
+# BAKE_PREEMPT=0 always runs the full bake. BAKE_PREEMPT_MIN_SECONDS is the least bake a
+# release gets before a waiting one may cut it short: the grace window plus two probe
+# intervals (90 + 2 x 20 = 130 s at the defaults), so at least two counted rounds have run.
+BAKE_PREEMPT="${BAKE_PREEMPT:-1}"
+BAKE_PREEMPT_MIN_SECONDS="${BAKE_PREEMPT_MIN_SECONDS:-$(( BAKE_GRACE_SECONDS + 2 * ${BAKE_INTERVAL:-20} ))}"
 
 bake_policy_init() {
     BAKE_REASON=""
     BAKE_HARD_STREAK=0
     BAKE_ANY_STREAK=0
     BAKE_DOWN_STREAK=0
+    BAKE_RESTARTS_SEEN=0
 }
 
 # bake_policy_probe <smoke exit code: 0 ok | 1 broken | 2 slow/unreachable> <seconds since the bake began>
@@ -72,9 +85,56 @@ bake_policy_container() {
         return 0
     fi
     BAKE_DOWN_STREAK=0
+    if [[ "$restarts" =~ ^[0-9]+$ && "$restarts0" =~ ^[0-9]+$ ]] && [ "$restarts" -gt "$restarts0" ]; then
+        BAKE_RESTARTS_SEEN=$((restarts - restarts0))
+    fi
     if [[ "$restarts" =~ ^[0-9]+$ && "$restarts0" =~ ^[0-9]+$ ]] && [ $((restarts - restarts0)) -gt "$BAKE_RESTARTS_TOLERATED" ]; then
         BAKE_REASON="the new container restarted $((restarts - restarts0))x during the bake (restarts ${restarts0}→${restarts}, ${BAKE_RESTARTS_TOLERATED} tolerated)"
         return 1
+    fi
+    return 0
+}
+
+# bake_policy_preempt <newer release waiting: 1|0> <seconds since the bake began> <smoke exit code of the last round>
+# Returns 0 (end the bake now, as a PASS) and sets BAKE_REASON when all of these hold:
+#   - BAKE_PREEMPT is not 0;
+#   - a newer release is waiting for the deploy lock (bake_newer_release_waiting);
+#   - the bake has run at least BAKE_PREEMPT_MIN_SECONDS;
+#   - the last probe round was OK, and no failure streak is open: no counted failed round
+#     since the last OK one, the container was not seen down, and it has not restarted at
+#     all during the bake (one restart is tolerated for a full bake, never for a short one).
+# Otherwise returns 1 and the bake goes on. Pure: it reads the counters bake_policy_probe and
+# bake_policy_container keep, and changes none of them.
+bake_policy_preempt() {
+    local waiting=$1 elapsed=$2 rc=$3
+    [ "$BAKE_PREEMPT" != 0 ] || return 1
+    [ "$waiting" = 1 ] || return 1
+    [ "$elapsed" -ge "$BAKE_PREEMPT_MIN_SECONDS" ] || return 1
+    [ "$rc" -eq 0 ] || return 1
+    [ "${BAKE_ANY_STREAK:-0}" -eq 0 ] && [ "${BAKE_HARD_STREAK:-0}" -eq 0 ] && [ "${BAKE_DOWN_STREAK:-0}" -eq 0 ] || return 1
+    [ "${BAKE_RESTARTS_SEEN:-0}" -eq 0 ] || return 1
+    BAKE_REASON="a newer release is waiting"
+    return 0
+}
+
+# bake_newer_release_waiting <deploy.sh's queue file> <this deploy's PID>
+# Returns 0 when the queue file names a LIVE deploy.sh process other than this deploy. A
+# deploy that finds the lock held writes its PID there and blocks on the lock (deploy.sh),
+# and the newest one to queue overwrites it, so a live PID there is the release that runs
+# next. A PID that is gone (it timed out, or died) or reused by some other program (checked
+# through /proc where there is one) does not count. Empty arguments mean "not waiting":
+# a hand-run hotswap has no queue.
+bake_newer_release_waiting() {
+    local queue=$1 self=$2 pid cmd
+    [ -n "$queue" ] && [ -r "$queue" ] || return 1
+    read -r pid < "$queue" 2>/dev/null || return 1
+    [[ "$pid" =~ ^[0-9]+$ ]] || return 1
+    [ "$pid" != "$self" ] || return 1
+    kill -0 "$pid" 2>/dev/null || return 1
+    if [ -r "/proc/$pid/cmdline" ]; then
+        # Matched in the shell: `tr | grep -q` trips pipefail (hotswap-web.sh sets it) when grep exits early.
+        cmd=$(tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null) || return 1
+        [[ "$cmd" == *deploy.sh* ]] || return 1
     fi
     return 0
 }

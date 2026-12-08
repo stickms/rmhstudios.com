@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { recordRelease, promoteRelease, readState } from '../../deploy/release-state.mjs';
 
 // Execute the real orchestrator. Its Git, Docker, HTTP and hotswap boundaries
@@ -32,6 +32,10 @@ function fixture(
     env?: string;
     /** The host's Apache vhost: 'same' as the release, 'differs', or 'differs' with the root sync unit installed. */
     apache?: 'same' | 'differs' | 'unit';
+    /** Runs with the fixture written, just before deploy.sh starts (journal entries, a lock holder). */
+    beforeRun?: (dir: string, stateDir: string) => void;
+    /** `docker images <repo>` answers, by the repository's last path segment. */
+    images?: Record<string, string>;
   } = {},
 ) {
   const dir = mkdtempSync(join(tmpdir(), 'rmh-deploy-orchestration-'));
@@ -76,7 +80,13 @@ if [ "\${MOCK_LATE_FAILURE:-0}" = 1 ]; then
   echo "\${MOCK_LATE_RESTARTS:-2}" > "$MOCK_ROOT/late-failure"
 fi
 echo swap >> "$MOCK_ROOT/swaps"
+printf '%s|%s\\n' "\${DEPLOY_QUEUE_FILE:-}" "\${DEPLOY_PID:-}" > "$MOCK_ROOT/hotswap-env"
 echo ::deploy-event::traffic-moved
+if [ "\${MOCK_BAKE_CUT:-0}" = 1 ]; then
+  echo '::deploy-stage::bake'
+  echo '::deploy-note::bake cut short at 2m 10s: a newer release is waiting (7/7 probes ok)'
+  echo '::deploy-event::bake-cut-short'
+fi
 exit "\${MOCK_SWAP_EXIT:-0}"
 `,
   );
@@ -90,6 +100,8 @@ case "$1" in
   checkout) ;;
   cat-file) [ "\${MOCK_UNREACHABLE:-0}" != 1 ] ;;
   merge-base) exit 1 ;;
+  # deploy/migrate-policy.sh: 1 = prisma/migrations changed (the check runs), 0 = unchanged.
+  diff) exit "\${MOCK_MIGRATIONS_DIFF:-1}" ;;
   rev-parse)
     if [ "$2" = --verify ]; then printf '%s' "\${4%\\^*}";
     elif [ "$2" = --short ]; then cut -c1-12 "$MOCK_ROOT/head";
@@ -112,6 +124,13 @@ esac
     `#!/bin/bash
 printf '%s\\n' "$*" >> "$MOCK_ROOT/docker.log"
 [ -z "\${STATUS_EXCHANGE_URL:-}" ] || echo "$STATUS_EXCHANGE_URL" >> "$MOCK_ROOT/status-exchange-url"
+if [ "$1" = images ]; then
+  f="$MOCK_ROOT/images-\${2##*/}"; [ ! -f "$f" ] || cat "$f"; exit 0
+fi
+case "$*" in
+  # The pool-sizing step: MOCK_DB_BUDGET is what scripts/db-connection-budget.mjs printed (empty = nothing).
+  *db-connection-budget*) [ -z "\${MOCK_DB_BUDGET:-}" ] || echo "$MOCK_DB_BUDGET"; exit 0 ;;
+esac
 if [ "$1" = pull ]; then
   # no-space: fails until the deploy has reclaimed (builder prune -af), or always
   if [ "\${MOCK_PULL_NOSPACE:-}" = always ] || { [ "\${MOCK_PULL_NOSPACE:-}" = 1 ] && [ ! -f "$MOCK_ROOT/reclaimed" ]; }; then
@@ -155,9 +174,24 @@ esac
       mode: 0o755,
     },
   );
-  writeFileSync(join(dir, 'bin/curl'), '#!/bin/bash\nexit 0\n', {
-    mode: 0o755,
-  });
+  // Discord (only when a test sets DISCORD_WEBHOOK_URL to discord.test): every call is logged with its payload.
+  writeFileSync(
+    join(dir, 'bin/curl'),
+    `#!/bin/bash
+case "$*" in *discord.test*) printf '%s\\n' "$*" >> "$MOCK_ROOT/discord.log"; printf '{"id":"1"}\\n200' ;; esac
+exit 0
+`,
+    {
+      mode: 0o755,
+    },
+  );
+  // The prefetch the deploy starts while it waits for the lock: records what it was asked for, and when.
+  writeFileSync(
+    join(dir, 'deploy/prefetch-images.sh'),
+    '#!/bin/bash\necho "$(date +%s%3N)|$PREFETCH_RUN_ID|$PREFETCH_LOCK_WAIT_SECONDS|$*" >> "$MOCK_ROOT/prefetch.log"\n',
+  );
+  copyFileSync(resolve('deploy/migrate-policy.sh'), join(dir, 'deploy/migrate-policy.sh'));
+  for (const [repo, lines] of Object.entries(options.images ?? {})) writeFileSync(join(dir, `images-${repo}`), lines);
   // These cases enter with the deployment lock acquired. The stale observer
   // must still check serving identity inside that critical section.
   if (!options.realFlock)
@@ -187,6 +221,7 @@ case "$*" in *--output=size*) printf 'Size\\n100G\\n' ;; *) printf 'Avail\\n%sG\
   );
   const stateDir = join(dir, '.deploy/releases');
   recordRelease(stateDir, 'release-previous', shaA, 'queued');
+  recordRelease(stateDir, 'release-previous', shaA, 'migrate');
   promoteRelease(stateDir, 'release-previous', '');
   recordRelease(stateDir, 'release-previous', shaA, 'success');
   const env = {
@@ -210,6 +245,7 @@ case "$*" in *--output=size*) printf 'Size\\n100G\\n' ;; *) printf 'Avail\\n%sG\
     DEPLOY_APACHE_SYNC_WAIT_SECONDS: '3',
     ...extra,
   };
+  options.beforeRun?.(dir, stateDir);
   const command = `PATH=${quote(posix(join(dir, 'bin')))}:${quote(posix(dirname(process.execPath)))}:"$PATH"; export PATH; exec bash ${quote(posix(join(dir, 'deploy.sh')))} production ${shaB}`;
   const result = spawnSync(bash, ['--noprofile', '--norc', '-c', command], {
     env,
@@ -290,10 +326,7 @@ describe('production deploy orchestration', () => {
   }, 25_000);
   // A host that never received the exchange image (a deploy without a digest) must not be left to a Docker Hub lookup.
   it('pulls the exchange by commit tag when the exchange is on, no digest was approved and the host has no image', () => {
-    const { result, docker } = fixture(
-      { MOCK_NO_EXCHANGE_IMAGE: '1' },
-      { env: 'RMX_INTERNAL_SECRET="s3cret"\n' },
-    );
+    const { result, docker } = fixture({ MOCK_NO_EXCHANGE_IMAGE: '1' }, { env: 'RMX_INTERNAL_SECRET="s3cret"\n' });
     expect(result.status, result.stdout + result.stderr).toBe(0);
     expect(docker).toContain(`pull ghcr.io/stickms/rmhstudios-exchange:${shaB}`);
     expect(docker).toContain(`tag ghcr.io/stickms/rmhstudios-exchange:${shaB} rmhstudios-prod-exchange:latest`);
@@ -313,7 +346,9 @@ describe('production deploy orchestration', () => {
     expect(result.status, result.stdout + result.stderr).toBe(0);
     expect(docker).toContain(`pull ghcr.io/stickms/rmhstudios-exchange:${shaB}`);
     expect(docker).toContain(`tag ghcr.io/stickms/rmhstudios-exchange:${shaB} rmhstudios-prod-exchange:latest`);
-    expect(docker).toContain(`tag ghcr.io/stickms/rmhstudios-exchange:${shaB} rmhstudios-prod-exchange:${shaB.slice(0, 7)}`);
+    expect(docker).toContain(
+      `tag ghcr.io/stickms/rmhstudios-exchange:${shaB} rmhstudios-prod-exchange:${shaB.slice(0, 7)}`,
+    );
     expect(result.stdout).toContain('no approved exchange digest');
     expect(result.stdout).toContain('webhook-server.cjs');
   }, 25_000);
@@ -664,6 +699,170 @@ describe('production deploy orchestration', () => {
     expect(result.stdout).toContain('Cannot fetch the approved SHA');
     expect(readState(stateDir, 'live')?.sha).toBe(shaA);
   }, 25_000);
+  describe('skipping the migration check when no migration changed', () => {
+    const reached = 'db-budget: max_connections=200 (usable 197), fleet peak at configured pools=150';
+    const ran = (docker: string) => docker.includes('migrate status');
+
+    it('skips migrate status and deploy when prisma/migrations is unchanged and the pool sizing reached the DB', () => {
+      const { result, docker, stateDir } = fixture({ MOCK_MIGRATIONS_DIFF: '0', MOCK_DB_BUDGET: reached });
+      expect(result.status, result.stdout + result.stderr).toBe(0);
+      expect(result.stdout).toContain(
+        'Skipping prisma migrate status/deploy: nothing under prisma/migrations changed since the last successful release',
+      );
+      expect(ran(docker)).toBe(false);
+      expect(docker).not.toContain('migrate deploy');
+      expect(readState(stateDir, 'live')?.sha).toBe(shaB);
+    }, 25_000);
+
+    it('runs the full check after all when the pool sizing could not reach the database, before any service starts', () => {
+      const { result, docker } = fixture({ MOCK_MIGRATIONS_DIFF: '0' });
+      expect(result.status, result.stdout + result.stderr).toBe(0);
+      expect(result.stdout).toContain('did not reach the database; running the full migration check after all');
+      expect(docker.indexOf('db-connection-budget')).toBeLessThan(docker.indexOf('migrate status'));
+      expect(docker.indexOf('migrate status')).toBeLessThan(docker.indexOf(' up -d '));
+    }, 25_000);
+
+    it('fails the release, unchanged, when that late check finds the migration state broken', () => {
+      const { dir, result, stateDir } = fixture({ MOCK_MIGRATIONS_DIFF: '0', MOCK_MIGRATION_FAIL: '1' });
+      expect(result.status).not.toBe(0);
+      expect(readState(stateDir, 'release-candidate')?.phase).toBe('fail');
+      expect(existsSync(join(dir, 'swaps'))).toBe(false);
+    }, 25_000);
+
+    it('runs the check when migrations changed, or on DEPLOY_FORCE_MIGRATE_CHECK=1', () => {
+      expect(ran(fixture({ MOCK_DB_BUDGET: reached }).docker)).toBe(true);
+      const forced = fixture({ MOCK_MIGRATIONS_DIFF: '0', MOCK_DB_BUDGET: reached, DEPLOY_FORCE_MIGRATE_CHECK: '1' });
+      expect(forced.result.stdout).toContain('Running the migration check: DEPLOY_FORCE_MIGRATE_CHECK=1');
+      expect(ran(forced.docker)).toBe(true);
+    }, 40_000);
+
+    it('runs the check when a later release reached the migrate stage and failed', () => {
+      const { result, docker } = fixture(
+        { MOCK_MIGRATIONS_DIFF: '0', MOCK_DB_BUDGET: reached },
+        {
+          beforeRun: (_dir, stateDir) => {
+            for (const phase of ['queued', 'lock-acquired', 'migrate', 'fail'])
+              recordRelease(stateDir, 'release-broken', shaC, phase);
+          },
+        },
+      );
+      expect(result.stdout).toContain('(release-broken fail) is not the last successful one');
+      expect(ran(docker)).toBe(true);
+    }, 25_000);
+  });
+
+  describe('prefetched images', () => {
+    const own = 'a1b2c3d4e5f6';
+    const digest = (hex12: string) => `sha256:${hex12}${'0'.repeat(52)}`;
+    const now = Math.floor(Date.now() / 1000);
+    const env = {
+      DEPLOY_RELEASE_ID: 'release-500-1',
+      RELEASE_EXPECT_WEB_DIGEST: digest(own),
+      RELEASE_EXPECT_FULL_DIGEST: digest('0f0f0f0f0f0f'),
+    };
+    const images = {
+      'rmhstudios-app': [
+        `latest sha256:live`,
+        `prefetch-500-${now}-${own} sha256:own`,
+        `prefetch-400-${now}-cccccccccccc sha256:older`,
+        `prefetch-600-${now}-dddddddddddd sha256:newer`,
+        `prefetch-0-${now - 3 * 3600}-eeeeeeeeeeee sha256:expired`,
+        `prefetch-0-${now}-ffffffffffff sha256:fresh`,
+      ].join('\n'),
+      // A prefetch tag on a local repository is never a rollback image (prune_rollback_images).
+      'rmhstudios-prod-app': [
+        'latest 2026-12-08',
+        'prefetch-1-2-aaaaaaaaaaaa 2026-12-08',
+        'abc 2026-12-07',
+        'def 2026-12-06',
+      ].join('\n'),
+    };
+    const rmis = (docker: string) => docker.split('\n').filter((line) => line.startsWith('rmi '));
+
+    it("drops consumed, superseded and expired prefetch tags, keeps a newer release's, and needs no pull reserve", () => {
+      const { result, docker } = fixture({ ...env, DEPLOY_PULL_RESERVE_GB: '6' }, { images, fakeDisk: false });
+      expect(result.status, result.stdout + result.stderr).toBe(0);
+      expect(result.stdout).toContain("This release's images are already on disk (prefetched by digest)");
+      const removed = rmis(docker).join('\n');
+      expect(removed).toContain(`rmi ghcr.io/stickms/rmhstudios-app:prefetch-500-${now}-${own}`);
+      expect(removed).toContain(`rmi ghcr.io/stickms/rmhstudios-app:prefetch-400-${now}-cccccccccccc`);
+      expect(removed).toContain('-eeeeeeeeeeee');
+      expect(removed).not.toContain('-dddddddddddd');
+      expect(removed).not.toContain('-ffffffffffff');
+      // This release's own prefetch tag goes only after its :latest tag points at the image.
+      expect(docker.indexOf(`rmi ghcr.io/stickms/rmhstudios-app:prefetch-500-`)).toBeGreaterThan(
+        docker.indexOf('rmhstudios-prod-app:latest'),
+      );
+      // The rollback trim counts SHA tags only: `def` is the one beyond the newest, the prefetch tag is not counted.
+      expect(removed).toContain('rmi rmhstudios-prod-app:def');
+      expect(removed).not.toContain('rmhstudios-prod-app:abc');
+      expect(removed).not.toContain('rmhstudios-prod-app:prefetch');
+    }, 25_000);
+  });
+
+  it('gives the hotswap the queue file and its PID, and records a bake cut short on the checklist and journal', () => {
+    const { dir, result, stateDir } = fixture({
+      MOCK_BAKE_CUT: '1',
+      DISCORD_WEBHOOK_URL: 'https://discord.test/hook',
+      DEPLOY_DISCORD_MSG_ID: '123456789',
+    });
+    expect(result.status, result.stdout + result.stderr).toBe(0);
+    const [queue, pid] = readFileSync(join(dir, 'hotswap-env'), 'utf8').trim().split('|');
+    expect(queue).toBe(posix(join(dir, 'queue')));
+    expect(pid).toMatch(/^\d+$/);
+    expect(readState(stateDir, 'release-candidate')?.events.map((e: { phase: string }) => e.phase)).toContain(
+      'bake-cut-short',
+    );
+    const discord = readFileSync(join(dir, 'discord.log'), 'utf8').trim().split('\n');
+    // The final card keeps the note on the bake line after the stage moved on.
+    expect(discord.at(-1)).toContain(
+      'Smoke test + bake (bake cut short at 2m 10s: a newer release is waiting (7/7 probes ok))',
+    );
+    expect(discord.at(-1)).toContain('deploy succeeded');
+  }, 25_000);
+
+  it.skipIf(process.platform === 'win32' || spawnSync('flock', ['-V']).error !== undefined)(
+    'pulls its images by digest while it waits for the lock, then deploys',
+    () => {
+      let holder: ReturnType<typeof spawn> | undefined;
+      try {
+        const { dir, result, stateDir } = fixture(
+          {
+            DEPLOY_RELEASE_ID: 'release-777-2',
+            RELEASE_EXPECT_WEB_DIGEST: `sha256:${'1'.repeat(64)}`,
+            RELEASE_EXPECT_FULL_DIGEST: `sha256:${'2'.repeat(64)}`,
+          },
+          {
+            realFlock: true,
+            // A running release holds the deploy lock for two seconds.
+            beforeRun: (fixtureDir) => {
+              const lock = join(fixtureDir, 'lock');
+              holder = spawn('flock', [lock, 'sleep', '2'], { stdio: 'ignore' });
+              for (let i = 0; i < 100 && spawnSync('flock', ['-n', lock, 'true']).status === 0; i++)
+                spawnSync('sleep', ['0.02']);
+            },
+          },
+        );
+        expect(result.status, result.stdout + result.stderr).toBe(0);
+        expect(result.stdout).toContain("Pulling this release's images by digest while it waits for the lock");
+        expect(result.stdout).toContain('Queued deploy now executing');
+        const [at, run, wait, refs] = readFileSync(join(dir, 'prefetch.log'), 'utf8').trim().split('|');
+        expect(run).toBe('777');
+        expect(wait).toBe('0');
+        expect(refs).toBe(
+          `ghcr.io/stickms/rmhstudios-app@sha256:${'1'.repeat(64)} ghcr.io/stickms/rmhstudios-app-full@sha256:${'2'.repeat(64)}`,
+        );
+        const lockAcquired = readState(stateDir, 'release-777-2')?.events.find(
+          (e: { phase: string }) => e.phase === 'lock-acquired',
+        )?.at;
+        expect(Number(at)).toBeLessThan(lockAcquired);
+      } finally {
+        holder?.kill();
+      }
+    },
+    25_000,
+  );
+
   it('fences a queued alarm rollback after a newer release takes over', () => {
     const { result, docker, stateDir } = fixture({
       DEPLOY_EXPECT_LIVE_ID: 'release-obsolete',
