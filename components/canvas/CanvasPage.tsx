@@ -117,7 +117,7 @@ export function CanvasPage() {
           'One shared canvas. Everyone places one pixel at a time, and the picture only exists because of all of us.',
       })}
     >
-      <div className={cn('space-y-[var(--site-section-gap)] px-4 pt-4 pb-12', arrival)}>
+      <div className={cn('space-y-[var(--site-section-gap)] pt-2 pb-12', arrival)}>
         {q.isPending ? (
           // The event's own shape: the title and its opens/closes line, the board at its height and floor, and the
           // palette's swatches (a canvas is usually live when someone opens it), not one tall block.

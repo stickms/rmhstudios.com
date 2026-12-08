@@ -119,7 +119,7 @@ function BuildPage() {
         backLabel={backLabel}
         wide
       >
-        <div className="px-4 pt-4 pb-12">
+        <div className="pt-2 pb-12">
           <BuildDetail build={build} />
           <div className="mt-[var(--site-section-gap)] flex flex-wrap items-center justify-end gap-x-4">
             {build.visibility === 'PUBLIC' && build.publishedAt && <RssLink href={`/builds/${build.slug}/rss.xml`} />}
@@ -141,7 +141,7 @@ function BuildPage() {
       backLabel={t('back-to-games', { defaultValue: 'Back to games' })}
       wide
     >
-      <div className="space-y-[var(--site-section-gap)] px-4 pt-4 pb-12">
+      <div className="space-y-[var(--site-section-gap)] pb-12">
         {(build.status || build.tags.length > 0) && (
           <div className="flex flex-wrap items-center gap-2">
             {build.status && <Badge variant="default">{build.status}</Badge>}

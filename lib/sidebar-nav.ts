@@ -298,3 +298,33 @@ export function sidebarPlaces(order: readonly string[], hidden: readonly string[
   if (games > 0 && !order.includes('/games')) ordered.unshift(...ordered.splice(games, 1));
   return ordered.filter((item) => !hiddenSet.has(item.id));
 }
+
+/**
+ * The stem's groups of places (Meniscus, 2026-12-08): what you play and read, what you buy and trade, and what the
+ * studio builds and runs. The index draws one hairline between groups. A place keeps its own position in the viewer's
+ * saved order inside its group; a place in no group (a new one, or Admin) joins the last.
+ */
+export const NAV_CLUSTERS: readonly (readonly string[])[] = [
+  ['/games', '/news', '/library', '/communities'],
+  ['/store', '/predictions', '/rmexchange'],
+  ['/developer', '/services', '/ventures', '/admin'],
+];
+
+/** `leaves` sorted into {@link NAV_CLUSTERS}, each keeping its order; empty groups are dropped. */
+export function clusterPlaces<T extends { id: string }>(leaves: readonly T[]): T[][] {
+  const groups: T[][] = NAV_CLUSTERS.map(() => []);
+  for (const leaf of leaves) {
+    const at = NAV_CLUSTERS.findIndex((ids) => ids.includes(leaf.id));
+    groups[at < 0 ? groups.length - 1 : at]!.push(leaf);
+  }
+  return groups.filter((group) => group.length > 0);
+}
+
+/** The icon of the nav leaf that `href` lands on (the stem draws the four section words with the globe's own pins). */
+export function navIconFor(href: string): LucideIcon | undefined {
+  for (const item of SIDEBAR_NAV) {
+    if (isNavGroup(item)) continue;
+    if (item.href === href) return item.icon;
+  }
+  return undefined;
+}

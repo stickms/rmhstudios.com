@@ -1,5 +1,5 @@
 /**
- * The margin's notes say when they are cut off (editions.css draws a hairline at the cut while `data-more` is on them):
+ * The margin's notes say when they are cut off (site-shell.css draws a hairline at the cut while `data-more` is on them):
  * marked while there is more below, cleared when they fit or are scrolled to the end, and on unmount.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -64,8 +64,8 @@ describe('the notes’ cut (trackNotesMore)', () => {
     expect('more' in fits.dataset).toBe(true);
   });
 
-  it('is drawn by editions.css from the mark, with no keyframes', () => {
-    const css = readFileSync(join(__dirname, '../editions.css'), 'utf8');
+  it('is drawn by site-shell.css from the mark, with no keyframes', () => {
+    const css = readFileSync(join(__dirname, '../site-shell.css'), 'utf8');
     expect(css).toContain('.site-margin__notes[data-more] + .site-margin__dock::before');
     const src = readFileSync(join(__dirname, '../MarginColumn.tsx'), 'utf8');
     expect(src.match(/ref=\{trackNotesMore\} className="site-margin__notes"/g)).toHaveLength(2);

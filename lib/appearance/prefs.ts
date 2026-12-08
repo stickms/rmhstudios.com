@@ -12,8 +12,6 @@
  * `/api/preferences/appearance` ever receives.
  */
 
-import type { FlyoverSetting } from '@/lib/flyover/types';
-
 export const FONT_SCALES = [875, 1000, 1125, 1250] as const;
 export type FontScale = (typeof FONT_SCALES)[number];
 export const DEFAULT_FONT_SCALE = 1000;
@@ -118,38 +116,3 @@ export function applyJellyMotion(html: HTMLElement, value: JellyMotion) {
 
 /** Globe motion: cached only when not 'lively' (the default). */
 export const JELLY_MOTION_KEY = 'rmh-jelly-motion';
-
-// ── Flyover ─────────────────────────────────────────────────────────────────
-// The setting that decides whether long pages and feeds lift into the flyover's moving 3D drawing (Sprint 16, O-16-1,
-// O-16-2, O-16-3). `on` (default) lets it run; `off` shows the flat page. It is a feature setting, not the retired
-// reduced-motion setting: it names one presentation and is read by nothing but the flyover. Reduced motion is honoured
-// in addition, through the OS signal (and Globe motion `still`), never by writing this value.
-//
-// Contract: `html[data-flyover='off']` means "off before the first paint": the setting is Off, OR the OS asks for
-// reduced motion, OR `html[data-jelly-motion='still']`. It is present ONLY then. The localStorage key holds the
-// SETTING only: `off`, absent for `on`; it is never written because of reduced motion or Still, so turning those back
-// restores the member's own choice. The key's name is declared with the flyover's constants and re-exported here.
-export { FLYOVER_KEY } from '@/lib/flyover/keys';
-export type { FlyoverSetting };
-export const FLYOVER_LEVELS = ['on', 'off'] as const satisfies readonly FlyoverSetting[];
-export const DEFAULT_FLYOVER: FlyoverSetting = 'on';
-
-export function isFlyoverSetting(v: unknown): v is FlyoverSetting {
-  return v === 'on' || v === 'off';
-}
-
-/** An absent or unknown stored value means the default (On), never an error. */
-export function resolveFlyoverSetting(v: unknown): FlyoverSetting {
-  return isFlyoverSetting(v) ? v : DEFAULT_FLYOVER;
-}
-
-/** Whether the pre-paint state is off: the setting is Off, the OS asks for reduced motion, or Globe motion is Still. */
-export function flyoverOffBeforePaint(input: { setting: FlyoverSetting; reducedMotion: boolean; still: boolean }) {
-  return input.setting === 'off' || input.reducedMotion || input.still;
-}
-
-/** Stamp `data-flyover='off'` on <html> when off before paint; remove it otherwise (DOM only). */
-export function applyFlyover(html: HTMLElement, offBeforePaint: boolean) {
-  if (offBeforePaint) html.setAttribute('data-flyover', 'off');
-  else html.removeAttribute('data-flyover');
-}

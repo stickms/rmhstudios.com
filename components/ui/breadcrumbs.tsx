@@ -49,7 +49,7 @@ export function Breadcrumbs({ items, className }: BreadcrumbsProps) {
               ) : (
                 <Link
                   to={item.to}
-                  className="truncate rounded-site transition-colors hover:text-site-text hover:underline"
+                  className="hit-slop truncate rounded-site transition-colors hover:text-site-text hover:underline"
                 >
                   {item.label}
                 </Link>

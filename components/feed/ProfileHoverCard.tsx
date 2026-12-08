@@ -161,7 +161,7 @@ export function ProfileHoverCard({
  </span>
  <span>
  <AnimatedCount value={profile.followerCount} format={(n) => fmt.number(n)} className="font-semibold text-site-text"/>{' '}
- <span className="text-site-text-muted">{t('followers-label', { defaultValue:'Followers'})}</span>
+ <span className="text-site-text-muted">{t('followers-count-label', { count: profile.followerCount, defaultValue_one:'Follower', defaultValue:'Followers'})}</span>
  </span>
  </div>
  </div>

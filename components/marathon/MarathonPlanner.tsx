@@ -112,7 +112,7 @@ export default function MarathonPlanner() {
   };
 
   return (
-    <div className="space-y-4 px-4 pt-4 pb-12">
+    <div className="space-y-4 pt-2 pb-12">
       <div className="flex flex-wrap items-center gap-2">
         <Select
           aria-label={t('marathon-pick', { defaultValue: 'Choose a list' })}

@@ -166,7 +166,7 @@ export function GuideView({ gameId, guide }: { gameId: string; guide: GuideData 
 
   if (editing) {
     return (
-      <div className="px-4 pt-4 pb-12">
+      <div className="pt-2 pb-12">
         <DocEditor
           initialTitle={shown.title}
           initialBody={shown.body}

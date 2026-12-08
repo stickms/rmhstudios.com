@@ -240,13 +240,13 @@ export function ReviewAll({
             defaultValue: 'That folder was not found',
           })}
           action={
-            <Link to="/study">
-              <Button variant="default">
+            <Button asChild variant="default">
+              <Link to="/study">
                 {t('back-to-decks', {
                   defaultValue: 'Back to decks',
                 })}
-              </Button>
-            </Link>
+              </Link>
+            </Button>
           }
         />
       </div>
@@ -293,13 +293,13 @@ export function ReviewAll({
             defaultValue: 'Nothing due. Come back tomorrow.',
           })}
           action={
-            <Link to="/study">
-              <Button variant="default">
+            <Button asChild variant="default">
+              <Link to="/study">
                 {t('back-to-decks', {
                   defaultValue: 'Back to decks',
                 })}
-              </Button>
-            </Link>
+              </Link>
+            </Button>
           }
         />
       </div>
@@ -384,13 +384,13 @@ export function ReviewAll({
                 })}
               </Button>
             )}
-            <Link to="/study">
-              <Button variant={batch.next ? 'default' : 'primary'}>
+            <Button asChild variant={batch.next ? 'default' : 'primary'}>
+              <Link to="/study">
                 {t('back-to-decks', {
                   defaultValue: 'Back to decks',
                 })}
-              </Button>
-            </Link>
+              </Link>
+            </Button>
           </div>
         </div>
       </div>

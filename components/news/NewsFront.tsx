@@ -37,7 +37,6 @@ const BESIDE_LEAD = 4;
  */
 export function NewsFront({ data, search }: { data: NewsFrontData; search: NewsFrontSearch }) {
   const { t } = useTranslation('c-news');
-  // Flyover (26): pages are links, so the list has ended once the page has hydrated.
   const navigate = useNavigate();
   const [query, setQuery] = useState(search.q ?? '');
   useEffect(() => setQuery(search.q ?? ''), [search.q]);
@@ -124,19 +123,15 @@ export function NewsFront({ data, search }: { data: NewsFrontData; search: NewsF
         // The lead and its four neighbours sit side by side only where the column is wide enough for both (a container
         // query: the shell's margin column takes the room a viewport breakpoint would assume); otherwise they stack.
         // Stacked, a rule divides the lead from the rows under it (R3); side by side, the vertical rule does.
-        <section
-          aria-label={t('top-stories-label', { defaultValue: 'Top stories' })}
-          className="@container"
-          data-flyover-surface="reading"
-        >
-          <div className="border-b border-site-border pb-6 @3xl:grid @3xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] @3xl:gap-6">
+        <section aria-label={t('top-stories-label', { defaultValue: 'Top stories' })} className="@container">
+          <div className="border-b border-(--lq-rule) pb-6 @3xl:grid @3xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] @3xl:gap-6">
             <Link to="/news/$slug" params={{ slug: lead.slug }} className="group block space-y-3 pt-4 pb-6 @3xl:pb-0">
               <NewsPicture src={lead.image} className="aspect-[16/9] w-full" eager />
               <NewsMeta category={lead.category} publisher={lead.sourcePublisher} publishedAt={lead.publishedAt} />
               <h2 className="t-heading text-site-text group-hover:underline">{lead.title}</h2>
               {lead.description ? <p className="t-post text-site-text-muted">{lead.description}</p> : null}
             </Link>
-            <ul className="border-t border-site-border @3xl:border-t-0 @3xl:border-s @3xl:ps-6">
+            <ul className="border-t border-(--lq-rule) @3xl:border-t-0 @3xl:border-s @3xl:ps-6">
               {beside.map((story) => (
                 <NewsStoryRow key={story.slug} story={story} compact />
               ))}
@@ -146,11 +141,7 @@ export function NewsFront({ data, search }: { data: NewsFrontData; search: NewsF
       ) : null}
 
       {latest.length > 0 ? (
-        <section
-          aria-labelledby={lead ? 'news-latest' : undefined}
-          className={lead ? 'pt-6' : undefined}
-          data-flyover-surface="reading"
-        >
+        <section aria-labelledby={lead ? 'news-latest' : undefined} className={lead ? 'pt-6' : undefined}>
           {lead ? (
             <h2 id="news-latest" className="t-heading">
               {t('latest', { defaultValue: 'Latest' })}
@@ -167,7 +158,7 @@ export function NewsFront({ data, search }: { data: NewsFrontData; search: NewsF
       {totalPages > 1 ? (
         <nav
           aria-label={t('pages-label', { defaultValue: 'Pages' })}
-          className="flex items-center justify-between gap-4 border-t border-site-border py-4"
+          className="flex items-center justify-between gap-4 border-t border-(--lq-rule) py-4"
         >
           {data.page > 1 ? (
             <Button asChild>
@@ -193,7 +184,7 @@ export function NewsFront({ data, search }: { data: NewsFrontData; search: NewsF
         </nav>
       ) : null}
 
-      <p className="t-meta border-t border-site-border pt-4 pb-8">
+      <p className="t-meta border-t border-(--lq-rule) pt-4 pb-8">
         {t('attribution', {
           defaultValue:
             'Headlines, excerpts and pictures belong to their publishers: {{publishers}}. Every story links to the original. Summaries are written by AI from the original article when you open it.',

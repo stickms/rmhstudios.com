@@ -26,11 +26,20 @@ describe('InboxAvatar', () => {
     expect(out).toMatch(/width:\s*40px/);
   });
 
-  it('falls back to the default avatar when the person has no picture', () => {
+  // Meniscus: a person with no picture shows their initials on a deeper pool, as every list of people does.
+  it('falls back to the initials when the person has no picture', () => {
     const out = renderToString(
-      createElement(InboxAvatar, { person: { id: 'u2', name: 'Bo', image: null } }),
+      createElement(InboxAvatar, { person: { id: 'u2', name: 'Bo Ek', image: null } }),
     );
-    expect(out).toContain('/images/social/default_avatar.png');
+    expect(out).toContain('lq-initials');
+    expect(out).toContain('BE');
+  });
+
+  it("badges a notification's kind on the face, as decoration", () => {
+    const out = renderToString(
+      createElement(InboxAvatar, { person: { id: 'u3', name: 'Cy', image: null }, glyph: Bell }),
+    );
+    expect(out).toMatch(/<span class="lq-inbox-face__glyph" aria-hidden="true">/);
   });
 
   it('draws a 40px placeholder with the icon when there is no person', () => {
@@ -50,7 +59,7 @@ describe('InboxAvatar', () => {
       '<InboxAvatar icon={Bookmark} />',
     );
     const notifications = read('components/feed/NotificationsColumn.tsx');
-    expect(notifications).toContain('<InboxAvatar person={n.actor} />');
+    expect(notifications).toContain('<InboxAvatar person={n.actor} glyph={NOTIFICATION_GLYPHS[n.type]} />');
     expect(notifications).toContain('<InboxAvatar icon={Bell} />');
   });
 });

@@ -124,7 +124,7 @@ export function SeriesIndexPage() {
         defaultValue: 'Group your posts into a numbered series, and follow other people’s.',
       })}
     >
-      <div className="max-w-2xl px-4 pt-4 pb-12">
+      <div className="max-w-2xl pb-12">
         {!session && !isPending ? (
           <div className={arrival}>
             <SignedOutPrompt

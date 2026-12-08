@@ -8,7 +8,7 @@
 import { withoutStamp, useThemeStore, SITE_STYLES, type SiteStyle } from '@/stores/themeStore';
 import { isColorVisionMode, isJellyMotion } from '@/lib/appearance/prefs';
 import { FONT_KEYS, isFontFor, type FontChoice, type FontSlot } from '@/lib/appearance/fonts';
-import { COLOR_VISION_KEY, FLYOVER_KEY, JELLY_MOTION_KEY, isFlyoverSetting } from '@/lib/appearance/prefs';
+import { COLOR_VISION_KEY, JELLY_MOTION_KEY } from '@/lib/appearance/prefs';
 import { readString } from '@/lib/core/persist';
 import { appearanceChangedAt, mergeOnSyncEnable, type AppearanceFields } from '@/lib/appearance/sync-merge';
 import type { AppearancePrefs, AppearancePrefsInput } from '@/lib/preferences/preferences.contract';
@@ -68,7 +68,6 @@ export async function enableAppearanceSync({
     readableFont: st.readableFont,
     colorVision: stored(COLOR_VISION_KEY),
     jellyMotion: stored(JELLY_MOTION_KEY),
-    flyover: stored(FLYOVER_KEY),
     fontMain: stored(FONT_KEYS.main),
     fontReading: stored(FONT_KEYS.reading),
     fontMono: stored(FONT_KEYS.mono),
@@ -92,7 +91,6 @@ export async function enableAppearanceSync({
     if (typeof apply.readableFont === 'boolean') s.setReadableFont(apply.readableFont);
     if (isColorVisionMode(apply.colorVision)) s.setColorVision(apply.colorVision);
     if (isJellyMotion(apply.jellyMotion)) s.setJellyMotion(apply.jellyMotion);
-    if (isFlyoverSetting(apply.flyover)) s.setFlyover(apply.flyover);
     if (isFontFor('main', apply.fontMain)) s.setFont('main', apply.fontMain as FontChoice['main']);
     if (isFontFor('reading', apply.fontReading)) s.setFont('reading', apply.fontReading as FontChoice['reading']);
     if (isFontFor('mono', apply.fontMono)) s.setFont('mono', apply.fontMono as FontChoice['mono']);

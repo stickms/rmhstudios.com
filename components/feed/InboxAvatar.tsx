@@ -19,17 +19,20 @@ interface InboxPerson {
  * the dm list"). It reads the freshest picture the client knows (userDisplayStore), so a changed avatar shows without a
  * refetch.
  *
- * A row with no person (Saved Messages, a system notification) passes `icon` instead and gets a picture placeholder
- * (S: `--site-bg-subtle`, a 1px border) holding that icon, so every row's text starts at the same place.
+ * A row with no person (Saved Messages, a system notification) passes `icon` instead and gets a placeholder face on the
+ * pool (`.lq-initials`) holding that icon, so every row's text starts at the same place.
  *
  * The name beside it is the row's accessible name, so the picture is decorative (empty alt).
  */
 export function InboxAvatar({
   person,
   icon: Icon,
+  glyph: Glyph,
 }: {
   person?: InboxPerson | null;
   icon?: LucideIcon;
+  /** A notification's kind as a 20px badge on the face's foot (decoration: the row's words carry the kind too). */
+  glyph?: LucideIcon;
 }) {
   const fresh = useFreshUser(person) ?? person;
   if (!fresh) {
@@ -37,12 +40,21 @@ export function InboxAvatar({
       <span
         aria-hidden
         data-slot="inbox-avatar"
-        className="flex size-10 shrink-0 items-center justify-center rounded-full border border-site-border bg-site-bg-subtle text-site-text-muted"
+        className="lq-initials size-10 text-site-text-muted"
       >
         {Icon && <Icon className="size-4" />}
       </span>
     );
   }
   const name = fresh.name || fresh.handle || fresh.username || undefined;
-  return <UserAvatar src={fresh.image} alt="" size={SIZE} fallbackName={name} />;
+  const face = <UserAvatar src={fresh.image} alt="" size={SIZE} fallbackName={name} fallback="initials" />;
+  if (!Glyph) return face;
+  return (
+    <span className="lq-inbox-face">
+      {face}
+      <span className="lq-inbox-face__glyph" aria-hidden>
+        <Glyph />
+      </span>
+    </span>
+  );
 }

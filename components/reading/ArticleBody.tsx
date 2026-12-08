@@ -55,7 +55,6 @@ export function ArticleBody({
 }) {
   const { t } = useTranslation('passage-links');
   const idle = useIdleReady();
-  // Flyover (26): the article is the page's whole list, so it has ended once the page has hydrated.
   const ref = useRef<HTMLDivElement>(null);
   const [ruler] = useReadingRuler();
   const { body, notes } = useMemo(() => extractFootnotes(content), [content]);
@@ -148,7 +147,6 @@ export function ArticleBody({
         className="rf-article spine max-w-2xl break-words"
         data-rf-doc={`${kind}:${slug}`}
         data-sidenotes="off"
-        data-flyover-surface="reading"
       >
         {article}
         <FootnoteList notes={notes} />

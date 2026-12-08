@@ -506,7 +506,7 @@ export function SignInMethodsPanel({ linkError }: { linkError?: string | undefin
             const name = PROVIDER_NAMES[provider];
             return (
               <div key={provider} className="settings-row">
-                <div className="flex min-w-0 items-center gap-3">
+                <div className="flex min-w-0 flex-1 items-center gap-3">
                   <ProviderIcon id={provider} className="size-5 shrink-0" />
                   <div className="settings-row__text">
                     <p className="settings-row__name">{name}</p>

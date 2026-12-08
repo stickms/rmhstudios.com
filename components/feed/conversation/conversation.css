@@ -10,22 +10,18 @@
   display: flex;
   flex-direction: column;
   min-block-size: 0;
-  /* Phone: 16px top padding and 12px bottom padding of `.site-main`, each with its safe-area inset. */
+  /* Phone: the 56px bar with its safe-area inset above, `.site-main`'s 8px top and 12px bottom padding (with the
+     bottom inset; site-shell.css, NoGlobe) around it. The column fills exactly what is left, so the window never
+     scrolls and only the thread does. */
   block-size: calc(
-    100svh - 16px - env(safe-area-inset-top, 0px) - 12px - env(safe-area-inset-bottom, 0px)
+    100svh - 56px - env(safe-area-inset-top, 0px) - 8px - 12px - env(safe-area-inset-bottom, 0px)
   );
 }
 @media (min-width: 1024px) {
-  /* Desktop: 26px above the title and 64px below, no globe to clear. */
+  /* Desktop: `.site-main` keeps 16px above, and for a chat 16px below as well (site-shell.css gives up its 96px foot
+     there), so the field ends as far from the window's foot as the head starts from its top. */
   .conversation {
-    block-size: calc(100svh - 26px - 64px);
-  }
-  /* Help (owner, 2026-11-24): the question field ends as far from the bottom of the window as the title starts from the
-     top. The column grows by the 50px it gave up to `.site-main`'s 64px bottom padding and gives it back as a negative
-     margin, so the page does not scroll: 14px is left below the field's own 12px, 26px in all. */
-  .conversation--flush-bottom {
-    block-size: calc(100svh - 26px - 14px);
-    margin-block-end: -50px;
+    block-size: calc(100svh - 16px - 16px);
   }
 }
 
@@ -34,42 +30,119 @@
   align-items: center;
   gap: 12px;
   padding-block-end: 12px;
-  border-block-end: 1px solid var(--site-border);
+  border-block-end: 1px solid var(--lq-rule);
 }
 
 .conversation__thread {
   flex: 1;
   min-block-size: 0;
   overflow-y: auto;
-  padding-block-end: 8px;
+  overscroll-behavior: contain;
+  padding-block-end: 12px;
   /* A scroller clips on both axes, and the spine's dots reach past its inline-start edge (a station's dot by 0.5px, a
      message dot's 3px ring by 1.5px; spine.css). 4px of room, given back by the margin, keeps the line where it was. */
   padding-inline-start: 4px;
   margin-inline-start: -4px;
 }
 
-/* Your message: right aligned, ink fill, no dot (P3). The time sits under it in `t-meta`. */
+/* Meniscus bubbles (docs/design-language.md section 11, "Messages"). Yours: at the inline end, an ink droplet (flat ink,
+   the ground as its text). Theirs: at the inline start, poured in pool-2. Both on the 20px curve with a 6px tail corner
+   at the foot nearest the speaker, written logically so it flips in Arabic. Who said it is also carried by the side and
+   the face, never by the fill alone. The time sits under it in `t-meta`. */
 .conversation__mine {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
 }
-.conversation__bubble {
-  max-inline-size: 80%;
-  padding: 8px 12px;
-  border-radius: var(--site-radius);
-  background: var(--site-accent);
-  color: var(--site-accent-fg);
+.conversation__bubble,
+.conversation__theirs {
+  max-inline-size: min(80%, 34em);
+  padding: 10px 14px;
+  border-radius: var(--lq-media-radius);
+  font-size: 16px;
+  line-height: 24px;
   overflow-wrap: anywhere;
+}
+.conversation__bubble {
+  border-end-end-radius: 6px;
+  background: var(--site-text);
+  color: var(--site-bg);
+}
+/* In Night an ink bubble is a near-white slab that glares down a long thread: yours pour as a deeper pool there, with
+   the text in ink. The side, the tail and the face still say who spoke. */
+.style-graphite .conversation__bubble {
+  background: color-mix(in oklab, var(--site-text) 20%, var(--site-bg));
+  color: var(--site-text);
 }
 .conversation__theirs {
-  max-inline-size: 90%;
-  overflow-wrap: anywhere;
+  border-end-start-radius: 6px;
+  background: var(--lq-pool-2);
+  color: var(--site-text);
+}
+/* Inside a bubble, links take the bubble's own ink (an accent link on ink would fail contrast) and are underlined. */
+.conversation__bubble a {
+  color: inherit;
+  text-decoration: underline;
 }
 
+/* The message field: the one sheet, on the pearl rim and the 28px curve. Its inset is inside the box (the column's
+   height already counts it) and the gap above it is the thread's own foot, so the column never outgrows the window.
+   The text field inside drops its own pool and ring so there is one boundary; the sheet draws the focus ring. */
 .conversation__composer {
   flex: none;
-  padding-block-start: 12px;
-  border-block-start: 1px solid var(--site-border);
-  background: var(--site-bg);
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--site-radius-pool);
+  background:
+    linear-gradient(var(--lq-sheet), var(--lq-sheet)) padding-box,
+    var(--lq-rim) border-box;
+}
+.site-shell .conversation__composer :is(textarea, .surface-field) {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+.site-shell .conversation__composer:has(textarea:focus-visible) {
+  outline: 2px solid var(--site-accent);
+  outline-offset: 3px;
+}
+/* The toolbar: one row, every item centred on it (the "+" sat 6px high on the old foot alignment). The tools are
+   quiet glyphs: no tool wears a pool at rest unless it is pressed, so none reads as an active state. */
+.site-shell .conversation__tools > * {
+  align-self: center;
+}
+.site-shell
+  .conversation__composer
+  [data-slot='button'][data-variant='default']:is([data-size='icon'], [data-size='icon-sm']):not([aria-pressed='true']) {
+  background: transparent;
+  color: var(--site-text-muted);
+}
+.site-shell
+  .conversation__composer
+  [data-slot='button'][data-variant='default']:is([data-size='icon'], [data-size='icon-sm']):not([aria-pressed='true']):hover {
+  background: var(--lq-pool);
+  color: var(--site-text);
+}
+@media (forced-colors: active) {
+  .conversation__composer,
+  .conversation__theirs {
+    border: 1px solid CanvasText;
+  }
+}
+
+/* The emoji and attach tools are plain buttons (not the shared Button, which takes its own): each keeps a 44px target
+   on a centred ::after (spec decision 9). */
+.site-shell .conversation__tools button:not([data-slot='button']) {
+  position: relative;
+}
+.site-shell .conversation__tools button:not([data-slot='button'])::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  inline-size: 100%;
+  block-size: 100%;
+  min-inline-size: 44px;
+  min-block-size: 44px;
 }

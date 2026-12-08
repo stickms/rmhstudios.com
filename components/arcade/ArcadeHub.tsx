@@ -133,11 +133,12 @@ export function ArcadeHub({
         </div>
       )}
 
-      <div className="space-y-4 px-4 py-4">
+      {/* Embedded (hideHeader) it sits in a page's column, which already carries the gutter. */}
+      <div className={hideHeader ? 'space-y-4 py-4' : 'space-y-4 px-4 py-4'}>
         {/* Streak + reset countdown */}
         <div className="flex flex-wrap items-center justify-between gap-4 py-3">
           <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-site bg-site-accent/15 text-site-accent">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-site bg-site-accent/15 text-site-text">
               <Flame className="h-6 w-6" aria-hidden />
             </div>
             <div>

@@ -514,7 +514,7 @@ export function ModLog({ slug }: { slug: string }) {
             {entries.map((e) => (
               <li
                 key={e.id}
-                className={cn('flex flex-col gap-1 border-b border-site-border py-3', arrivedKey(e.id) && ARRIVE)}
+                className={cn('flex flex-col gap-1 border-b border-(--lq-rule) py-3', arrivedKey(e.id) && ARRIVE)}
               >
                 <p className="t-body text-site-text">
                   {actionSentence(t, e)}

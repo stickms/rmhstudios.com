@@ -148,7 +148,6 @@ const getInitialUser = createServerFn({ method: 'GET' }).handler(async () => {
             readableFont: true,
             colorVision: true,
             jellyMotion: true,
-            flyover: true,
             fontMain: true,
             fontReading: true,
             fontMono: true,

@@ -38,7 +38,7 @@ function SharedMarathon() {
       {list === undefined ? (
         // The loaded page's paddings: the intro line, the schedule's summary, then day rows (date heading, two entries).
         <div
-          className="space-y-3 px-4 pt-4 pb-12"
+          className="space-y-3 pb-12"
           role="status"
           aria-label={t('marathon-loading', { defaultValue: 'Loading the marathon…' })}
         >
@@ -63,7 +63,7 @@ function SharedMarathon() {
           title={t('marathon-missing', { defaultValue: 'This marathon link is not valid.' })}
         />
       ) : (
-        <div className={cn('space-y-3 px-4 pt-4 pb-12', arrival)}>
+        <div className={cn('space-y-3 pb-12', arrival)}>
           <p className="text-sm text-site-text-muted">
             {t('marathon-shared-intro', {
               defaultValue_one: '{{count}} title, to finish by {{date}}. Planned from today.', defaultValue: '{{count}} titles, to finish by {{date}}. Planned from today.',

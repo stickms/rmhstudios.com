@@ -7,7 +7,7 @@
  * explanation, so the row always says what the current choice does.
  *
  * `label` may carry a small decorative icon beside the name (`aria-hidden`); `onActiveChange` reports the dropdown's
- * hover and focus, for an illustration that follows them (the Flyover row).
+ * hover and focus, for an illustration that follows them.
  */
 
 import { useId, useRef } from 'react';

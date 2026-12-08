@@ -228,7 +228,7 @@ export function Tabs({
     );
   const steelItem = (active: boolean) =>
     cn(
-      'flex min-h-9 items-center gap-1.5 py-2.5 text-sm font-medium whitespace-nowrap transition-colors duration-(--m1) ease-[ease] pointer-coarse:min-h-11 disabled:cursor-not-allowed disabled:opacity-40',
+      'flex min-h-9 items-center gap-1.5 py-2.5 text-sm font-medium whitespace-nowrap transition-colors duration-(--m1) ease-[ease] pointer-coarse:min-h-11 disabled:cursor-not-allowed disabled:opacity-40 in-[.site-shell]:min-w-11 in-[.site-shell]:justify-center in-[.site-shell]:px-4',
       active ? 'text-site-text' : 'text-site-text-muted hover:text-site-text',
     );
 
@@ -477,6 +477,14 @@ export function Tabs({
     'data-fade-start': 'false',
     'data-fade-end': 'false',
     className: innerClass,
+    // The site capsule's droplet (Meniscus): where the selected segment is, for a strip that draws one moving thumb
+    // (components/feed/feed.css, home's tabs). Inert anywhere that does not read it.
+    style: appTier
+      ? undefined
+      : ({
+          '--tab-i': Math.max(0, tabs.findIndex((t) => t.id === value)),
+          '--tab-n': tabs.length,
+        } as React.CSSProperties),
   } as const;
 
   // Link mode → a <nav> (aria-current semantics); tablist mode → role="tablist"

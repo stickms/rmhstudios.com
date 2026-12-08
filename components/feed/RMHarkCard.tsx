@@ -2,8 +2,7 @@ import type { FeedItem, FeedItemUser } from '@/lib/feed-types';
 import { RMHarkActions } from './RMHarkActions';
 import { usePostAction } from './feed-nav';
 import { useEffect, useRef, useState, useMemo } from 'react';
-import { useRouter } from '@tanstack/react-router';
-import { usePostNavigate } from './post-open';
+import { useNavigate, useRouter } from '@tanstack/react-router';
 import { BadgeCheck, Pin, ShieldCheck } from 'lucide-react';
 import { AutomatedBadge } from './AutomatedBadge';
 import { toast } from '@/lib/toast';
@@ -72,8 +71,7 @@ export function RMHarkCard({ item }: RMHarkCardProps) {
   const locale = useLocaleStore((s) => s.locale);
   const viewTracked = useRef(false);
   const cardRef = useRef<HTMLDivElement>(null);
-  // Every way this card opens a post: the post's page, or the panel over the 3D world (post-open.tsx).
-  const openPost = usePostNavigate();
+  const navigate = useNavigate();
   const router = useRouter();
   const actualId = item.actualId ?? item.id;
   // Read the viewer from the ONE root-level session subscription (shared
@@ -236,7 +234,7 @@ export function RMHarkCard({ item }: RMHarkCardProps) {
     // `resetScroll: false` defers the scroll reset to the destination's commit (useScrollRestoration handles it) so the
     // feed doesn't visibly scroll up; going back then restores the exact feed position. No transition (M8): a route
     // change swaps content, and the speed comes from the preload above.
-    openPost(postHref(item.user, actualId), { resetScroll: false });
+    navigate({ to: postHref(item.user, actualId), resetScroll: false });
   };
 
   // Keyboard equivalent of the card click. Every `<Link>` inside a card points at
@@ -248,7 +246,7 @@ export function RMHarkCard({ item }: RMHarkCardProps) {
   usePostAction(
     item.id,
     'open',
-    () => openPost(postHref(item.user, actualId), { resetScroll: false }),
+    () => navigate({ to: postHref(item.user, actualId), resetScroll: false }),
     openable,
   );
   const handleCardKeyDown = (e: React.KeyboardEvent) => {
@@ -256,12 +254,13 @@ export function RMHarkCard({ item }: RMHarkCardProps) {
     // Let a focused link/button inside the card handle its own activation.
     if ((e.target as HTMLElement).closest('a, button, [role="button"]')) return;
     e.preventDefault();
-    openPost(postHref(item.user, actualId), { resetScroll: false });
+    navigate({ to: postHref(item.user, actualId), resetScroll: false });
   };
 
   return (
-    // A post is one spine item (Steel section 10): a dot, no card, a rule under it (S1, S2, R3). The whole row opens the
-    // thread; controls inside it keep their own clicks.
+    // A post is one item in the column (Meniscus: `lq-card`, feed.css): no box, a hairline from the text column between
+    // posts, the home feed's type and media curve. The whole row opens the thread; controls inside it keep their own
+    // clicks.
     <SpineItem
       as="article"
       ref={cardRef}
@@ -269,10 +268,8 @@ export function RMHarkCard({ item }: RMHarkCardProps) {
       role={openable ? 'link' : undefined}
       // The current post of the feed keys (j / k): a real focus target, in the Tab order when the card opens.
       data-feed-post={item.id}
-      // The row opens its thread by script, with no link to it: the 3D world reads its address from here.
-      data-post-href={openable && item.user ? postHref(item.user, actualId) : undefined}
       tabIndex={openable ? 0 : -1}
-      className={item.pending ? 'pointer-events-none opacity-60 select-none' : 'cursor-pointer'}
+      className={cn('lq-card', item.pending ? 'pointer-events-none opacity-60 select-none' : 'cursor-pointer')}
       onClick={item.pending ? undefined : handleCardClick}
       onKeyDown={openable ? handleCardKeyDown : undefined}
       onMouseEnter={item.pending ? undefined : warmDetail}
@@ -293,7 +290,7 @@ export function RMHarkCard({ item }: RMHarkCardProps) {
       )}
       {freshRepostedBy && (
         <p className="t-meta mb-2">
-          <Link to={userProfileHref(freshRepostedBy)} className="hover:underline">
+          <Link to={userProfileHref(freshRepostedBy)} className="hit-slop hover:underline">
             {t('reposted-by-label', {
               name:
                 freshRepostedBy.name ||
@@ -323,7 +320,7 @@ export function RMHarkCard({ item }: RMHarkCardProps) {
               <ProfileHoverCard userId={item.user.handle || item.user.id}>
                 <Link
                   to={userProfileHref(item.user)}
-                  className="flex min-w-0 items-center gap-1.5 hover:underline"
+                  className="hit-slop flex min-w-0 items-center gap-1.5 hover:underline"
                 >
                   <span
                     data-slot="author-name"
@@ -491,7 +488,7 @@ export function RMHarkCard({ item }: RMHarkCardProps) {
               )}
 
               {/* Image / GIF: hidden behind a content warning when marked sensitive */}
-              {/* `post-media` lets a wide panel set the picture beside the words (components/shell/editions.css). */}
+              {/* `post-media` lets a wide panel set the picture beside the words. */}
               {(item.gifUrl || (item.imageUrls && item.imageUrls.length > 0)) && (
                 <div data-slot="post-media" className="mt-3">
                   <SensitiveMedia sensitive={item.isSensitive}>
@@ -525,14 +522,14 @@ export function RMHarkCard({ item }: RMHarkCardProps) {
                 if (window.getSelection()?.toString()) return;
                 if ((e.target as HTMLElement).closest('a, button')) return;
                 if (freshOriginalUser && item.original) {
-                  openPost(postHref(freshOriginalUser, item.original.id), { resetScroll: false });
+                  navigate({ to: postHref(freshOriginalUser, item.original.id), resetScroll: false });
                 }
               }}
               onKeyDown={(e) => {
                 if ((e.key === 'Enter' || e.key === ' ') && freshOriginalUser && item.original) {
                   e.preventDefault();
                   e.stopPropagation();
-                  openPost(postHref(freshOriginalUser, item.original.id), { resetScroll: false });
+                  navigate({ to: postHref(freshOriginalUser, item.original.id), resetScroll: false });
                 }
               }}
               className="mt-3 cursor-pointer border-s-2 border-site-border ps-3"
@@ -541,7 +538,7 @@ export function RMHarkCard({ item }: RMHarkCardProps) {
                 {freshOriginalUser ? (
                   <Link
                     to={userProfileHref(freshOriginalUser)}
-                    className="flex min-w-0 items-center gap-1.5 hover:underline"
+                    className="hit-slop flex min-w-0 items-center gap-1.5 hover:underline"
                   >
                     <span className="truncate font-semibold text-site-text">
                       {freshOriginalUser.name || t('unknown-user', { defaultValue: 'Unknown' })}

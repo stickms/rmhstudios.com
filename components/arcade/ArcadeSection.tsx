@@ -29,7 +29,7 @@ export function ArcadeSection() {
 
   return (
     <section className="rounded-site" aria-labelledby="cstudio-arcade-title">
-      <div className="flex items-center gap-3 px-4 py-3">
+      <div className="flex items-center gap-3 py-3">
         <span
           className="surface-field flex size-9 shrink-0 items-center justify-center rounded-site-sm text-site-accent"
           aria-hidden="true"

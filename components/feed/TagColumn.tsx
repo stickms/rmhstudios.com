@@ -1,6 +1,5 @@
 import { useEffect, useState, useCallback, useRef } from'react';
 import { useTranslation } from'react-i18next';
-import { Hash } from'lucide-react';
 import { VirtualPostList } from'./VirtualPostList';
 import { ColumnHeader } from'./ColumnHeader';
 import { useArrival } from '@/components/ui/arrive';
@@ -67,8 +66,17 @@ export function TagColumn({
  };
 
  return (
- <div data-flyover-surface="discovery">
- <ColumnHeader icon={Hash} title={tag} />
+ <div>
+ <ColumnHeader
+ title={
+ // The whole token is one isolate with the "#" inside it, so it reads "#hearthworks" on an Arabic page too
+ // (the "#" no longer lands after a Latin tag); an Arabic tag resolves to its own direction.
+ <bdi dir="auto">
+ <span className="text-site-text-muted">#</span>
+ {tag}
+ </bdi>
+ }
+ />
 
  {loading && <VirtualPostListSkeleton label={t('loading-posts', { defaultValue: 'Loading posts…' })} />}
  {!loading &&
@@ -86,7 +94,7 @@ export function TagColumn({
 
  {hasMore && !loading && (
  <div className="flex justify-center px-4 pt-4 pb-12">
- <Button variant="default" size="sm" onClick={loadMore} loading={loadingMore} data-world-more>
+ <Button variant="default" size="sm" onClick={loadMore} loading={loadingMore}>
  {t('load-more', { defaultValue:'Load more'})}
  </Button>
  </div>

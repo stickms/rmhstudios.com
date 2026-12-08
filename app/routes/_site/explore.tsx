@@ -10,7 +10,6 @@ import { listExplore } from '@/lib/explore.server';
 import { buildExploreIndex } from '@/lib/explore-index.server';
 import { getExploreStats } from '@/lib/explore-stats.server';
 import { NoMargin } from '@/components/shell/NoMargin';
-import { WorldButton } from '@/components/world/WorldButton';
 import { getSidebarData } from '@/lib/sidebar-data';
 import { isExploreTab, type ExploreTabId } from '@/components/feed/explore-tabs';
 
@@ -55,8 +54,7 @@ export const Route = createFileRoute('/_site/explore')({
   // LOAD-1). Stripping them makes `/explore` its own canonical address.
   search: { middlewares: [stripSearchParams({ q: '', tab: 'top' as ExploreTabId })] },
   loader: () => fetchExplore(),
-  // The home page preloads this route once it is idle (components/world/WorldHost.tsx), so Explore arrives with its
-  // data in hand. Discovery moves on the scale of minutes, so that preload stays good for five rather than the
+  // Discovery moves on the scale of minutes, so a preload (a link's intent) stays good for five rather than the
   // router's thirty seconds, and a reader who browses the feed a while still lands on Explore without a wait.
   preloadStaleTime: 5 * 60_000,
   head: () => ({
@@ -101,8 +99,6 @@ function ExplorePage() {
           results keep a reading measure (explore-index.css). The margin's Trending and "Who to follow" are drawn in the
           index itself. */}
       <NoMargin />
-      {/* Explore reads flat; this opens it in the 3D world (components/world/WorldHost.tsx). No key does: `~` opens Explore. */}
-      <WorldButton />
       <SavedSearches currentQuery={q} />
       <ExploreColumn
         index={index}

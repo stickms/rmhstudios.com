@@ -116,7 +116,7 @@ export function CronBuilderTool() {
           </div>
         )}
         <p className="t-body text-site-text-muted">
-          <Link to="/tools/cron" className="underline">
+          <Link to="/tools/cron" className="hit-slop underline">
             {t('cronb-check-link', { defaultValue: 'Check an existing expression' })}
           </Link>
         </p>

@@ -22,8 +22,7 @@ import { join, posix } from 'node:path';
  *     same owner request for the ten venture sites, 2026-12-06), which also rests when its effect does.
  *     The first is the chrome globe's idle drift (`lib/globe/view.ts`):
  *     a 15 Hz tick (7 on handhelds) that stops when the tab is hidden or unfocused, the globe is off screen, or
- *     motion is Still or reduced (Steel G5a, bounded by `testing/e2e/site-rest.mjs`). The flyover's rows request no
- *     frame (a stylesheet on the scroll timeline); its canvas decoration is idle at rest (below). This test
+ *     motion is Still or reduced (Steel G5a, bounded by `testing/e2e/site-rest.mjs`). This test
  * enumerates every source that calls `requestAnimationFrame` and asserts the set
  * exactly matches {@link ALLOW}. When it fails:
  *   - a NEW file appears → prove it has a settle/stop condition (idle-at-rest for
@@ -365,9 +364,6 @@ const ALLOW = new Set<string>([
   'components/ui/anchored-menu.tsx',
   'components/ui/tabs.tsx',
   'components/ui/use-popper.ts',
-  // The flyover's canvas decoration (Steel FA2): IDLE-AT-REST. A scroll event schedules the loop, which redraws only
-  // canvases on screen and stops 150 ms after the last scroll event; unregistering the last canvas cancels the frame.
-  'components/flyover/canvas/stage.ts',
   // Explore's web (components/explore/web): IDLE-AT-REST. First sight, a resize, a change of DPR, the pointer moving
   // over the panel and a pointer or focus change in the hero schedule the loop, and so does a scroll event while the
   // sections' canvas is registered (a wide window with motion on, not iOS); a frame redraws only when the size, DPR,
@@ -376,12 +372,6 @@ const ALLOW = new Set<string>([
   // loop ends when the simulation sleeps, back at the layout. Unregistering the last canvas cancels the frame, ends any
   // drag and drops the scroll listener.
   'components/explore/web/stage.ts',
-  // The page in 3D (docs/world.md): a game's loop. It runs only while the world is open and the tab is visible, rests
-  // once the scene is still, and `dispose()` (the overlay's unmount) cancels the frame.
-  'components/world/engine.ts',
-  // The world's page fling after a refused touch (docs/world.md): it ends when the speed dies away, and the next touch
-  // or the overlay's unmount cancels it.
-  'components/world/touch.ts',
   'components/velum2099/game/main.ts',
   'features/void-breaker/ui/VoidBreakerGame.tsx',
   'hooks/fluid-drag-settle.ts',

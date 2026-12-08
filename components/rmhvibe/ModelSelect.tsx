@@ -73,7 +73,7 @@ export function ModelSelect({
     <div ref={rootRef} className={`vibe-model-select ${className}`}>
       <button
         type="button"
-        className="vibe-model-select__button"
+        className="vibe-model-select__button hit-slop"
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={t('generation-model', {

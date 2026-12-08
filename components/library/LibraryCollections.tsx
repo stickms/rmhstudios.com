@@ -17,6 +17,7 @@ import { BookLeaves } from './BookLeaves';
 import { LibraryDialogShell } from './LibraryDialogShell';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Check, FolderPlus, ImagePlus, Layers, Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
 import type { LibraryBook } from '@/lib/library/library';
 import type { CollectionView } from '@/lib/library/collections';
@@ -201,7 +202,7 @@ export function LibraryCollections({
         </h2>
         <div className="lib-collections__head-actions">
           {canCreate && (
-            <button type="button" className="lib-upload__open" onClick={() => setCreating(true)}>
+            <button type="button" className="lib-upload__open rounded-full" onClick={() => setCreating(true)}>
               <FolderPlus size={14} aria-hidden="true" />
               <span className="lib-upload__open-label">
                 {t('new-collection', { defaultValue: 'New collection' })}
@@ -212,15 +213,17 @@ export function LibraryCollections({
       </div>
 
       {visible.length === 0 ? (
-        <p className="vibe-hint lib-collections__empty">
-          {q
-            ? t('no-collections-match', {
-                defaultValue: 'No collections match that search.',
-              })
-            : t('no-collections', {
-                defaultValue: 'No collections yet — create one to group books into a series.',
-              })}
-        </p>
+        // The section's empty state, the same quiet form as the Playlists section's (sections-refresh.css).
+        <EmptyState
+          title={
+            q
+              ? t('no-collections-match', { defaultValue: 'No collections match that search.' })
+              : t('collections-empty-title', { defaultValue: 'No collections yet' })
+          }
+          description={
+            q ? undefined : t('collections-empty-desc', { defaultValue: 'Create one to group books into a series.' })
+          }
+        />
       ) : (
         <>
           {official.length > 0 && (
