@@ -10,9 +10,6 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import compareCss from '@/components/homes/pages/compare.css?url';
-import fontsCss from '@/app/fonts/homes-compare.css?url';
-import splineMonoLatin from '@/app/fonts/vendor/@fontsource-variable/spline-sans-mono/files/spline-sans-mono-latin-wght-normal.woff2?url';
-import { preloadFont } from '@/lib/fonts/self-hosted';
 import { useSession } from '@/components/Providers';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { useRefusalText } from '@/components/errors/useRefusalText';
@@ -40,7 +37,7 @@ export interface CompareSearch {
 export const Route = createFileRoute('/homes/compare')({
   head: () => ({
     meta: [{ title: 'RMHHomes — Compare saved homes' }, { name: 'robots', content: 'noindex' }],
-    links: [{ rel: 'stylesheet', href: fontsCss }, preloadFont(splineMonoLatin), { rel: 'stylesheet', href: compareCss }],
+    links: [{ rel: 'stylesheet', href: compareCss }],
   }),
   validateSearch: (search: Record<string, unknown>): CompareSearch =>
     typeof search.ids === 'string' && search.ids.length > 0 ? { ids: search.ids.slice(0, 1000) } : {},

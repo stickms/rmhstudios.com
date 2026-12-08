@@ -12,14 +12,11 @@ import type { Listing } from '@/lib/homes/types';
 import { api } from '@/lib/contract/client';
 import { getHomeListingApi } from '@/lib/homes/homes.contract';
 import submitCss from '@/components/homes/pages/submit.css?url';
-import fontsCss from '@/app/fonts/homes-submit.css?url';
-import bowlbyLatin from '@/app/fonts/vendor/@fontsource/bowlby-one/files/bowlby-one-latin-400-normal.woff2?url';
-import { preloadFont } from '@/lib/fonts/self-hosted';
 
 export const Route = createFileRoute('/homes/submit')({
   head: () => ({
     meta: [{ title: 'RMHHomes — Post a listing' }, { name: 'robots', content: 'noindex' }],
-    links: [{ rel: 'stylesheet', href: fontsCss }, preloadFont(bowlbyLatin), { rel: 'stylesheet', href: submitCss }],
+    links: [{ rel: 'stylesheet', href: submitCss }],
   }),
   validateSearch: (search: Record<string, unknown>): { edit?: string } =>
     typeof search.edit === 'string' ? { edit: search.edit } : {},
