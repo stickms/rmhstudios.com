@@ -41,7 +41,7 @@ func (d *dashboard) handleServicePage(w http.ResponseWriter, r *http.Request) {
 			fmt.Fprintf(&sb, `<li><a href="/services/%s" dir="auto">%s</a></li>`, esc(o.Slug), esc(o.Name))
 		}
 		sb.WriteString(`</ul>`)
-		writeHTML(w, http.StatusNotFound, withDir(renderMissing(v, "station", "No such service", T("station.nosvc"), T("station.nosvc.d"), sb.String()), r))
+		writeHTML(w, http.StatusNotFound, withDir(renderMissing(v, "No such service", T("station.nosvc"), T("station.nosvc.d"), sb.String()), r))
 		return
 	}
 	writeHTML(w, http.StatusOK, withDir(renderServicePage(v, s), r))
@@ -135,8 +135,8 @@ func renderServicePage(v *View, s *ServiceView) string {
 	var sb strings.Builder
 
 	// Header: the name, the one-sentence state, the 30-day figure.
-	fmt.Fprintf(&sb, `<header class="st__head"><p class="st__crumb"><a href="/">All services</a> · <a href="/history?component=%s">History</a></p><h1 class="st__h1" data-status="%s">%s<span dir="auto">%s</span></h1><p class="st__run" data-status="%s">%s</p>`,
-		esc(s.Slug), s.Display, stateSym(s.Display), esc(s.Name), s.Display, runIn(s, now))
+	fmt.Fprintf(&sb, `<header class="st__head"><p class="kicker st__crumb">%s · <a href="/">%s</a> · <a href="/history?component=%s">%s</a></p><h1 class="pg__h1 st__h1" data-status="%s">%s<span dir="auto">%s</span></h1><p class="st__run" data-status="%s">%s</p>`,
+		esc(T("svc.kicker")), esc(T("link.all")), esc(s.Slug), esc(T("link.history")), s.Display, stateSym(s.Display), esc(s.Name), s.Display, runIn(s, now))
 	if s.Description != "" {
 		fmt.Fprintf(&sb, `<p class="dim" dir="auto">%s</p>`, esc(s.Description))
 	}

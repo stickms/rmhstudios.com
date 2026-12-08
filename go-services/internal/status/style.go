@@ -55,12 +55,12 @@ const styleCore = `
 /* ═══ Palette: Day and Night in one declaration ═══════════════════════════ */
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#F4F1E8, #0C171E);
-  --surface: light-dark(#FBF9F3, #13222B);
+  --bg: light-dark(#E3ECF6, #0C171E);
+  --surface: light-dark(#FFFFFF, #13222B);
   --ink: light-dark(#13202A, #E8EEF1);
   --muted: light-dark(#46535D, #A3B1BA);
   --ctrl: light-dark(#6B7780, #6F8591);
-  --rule: light-dark(#C9C4B3, #2B3C47);
+  --rule: light-dark(#C9D1D6, #2B3C47);
   --accent: light-dark(#0B5A91, #6CB6F0);
   --ok: light-dark(#0E6B4F, #5FD3A6);
   --warn: light-dark(#8A5200, #F0B24A);
@@ -78,33 +78,8 @@ const styleCore = `
 }
 html[data-theme='light'] { color-scheme: light; }
 html[data-theme='dark'] { color-scheme: dark; }
-/* Each surface scopes its own ground and link accent; state colours, symbols
-   and the focus ring are the shared thread. */
-body[data-surface='station'] {
-  --bg: light-dark(#E6EFEC, #0B1A1A);
-  --surface: light-dark(#F1F7F5, #102525);
-  --rule: light-dark(#BCCDC8, #25403F);
-  --accent: light-dark(#0F5E5A, #6FD0C8);
-}
-
-body[data-surface='history'] {
-  --bg: light-dark(#EBE3D1, #17140F);
-  --surface: light-dark(#F3ECDC, #211D16);
-  --rule: light-dark(#C2B79C, #3A3426);
-  --accent: light-dark(#343D8F, #A9B2F0);
-}
-body[data-surface='incident'] {
-  --bg: light-dark(#FAFAF6, #101417);
-  --surface: light-dark(#FFFFFF, #171D21);
-  --rule: light-dark(#D4D4CC, #2B353B);
-  --accent: light-dark(#0B5A91, #6CB6F0);
-}
-body[data-surface='report'] {
-  --bg: light-dark(#FFFFFF, #0E1115);
-  --surface: light-dark(#F6F7F8, #161B20);
-  --rule: light-dark(#CBD0D4, #2A323A);
-  --accent: light-dark(#0B5A91, #6CB6F0);
-}
+/* One ground, surface and accent on every page (the site scheme, 2026-12-07):
+   body[data-surface] is for layout selectors only and never sets a colour token. */
 
 /* ═══ Base ═════════════════════════════════════════════════════════════════ */
 *, *::before, *::after { box-sizing: border-box; }
@@ -207,7 +182,7 @@ html[data-hist='days'] div[data-range='days'], body:has(#r-days:checked) div[dat
 /* ═══ Footer, toast, help ══════════════════════════════════════════════════ */
 .foot { border-block-start: 1px solid var(--rule); padding-block: 1.25rem 3rem; font-size: 0.882rem; color: var(--muted); }
 .foot p + p { margin-block-start: 0.2rem; }
-.foot a { display: inline-flex; align-items: center; min-block-size: 2.75rem; padding-inline-end: 0.9rem; }
+.foot a { display: inline-flex; align-items: center; min-block-size: 2.75rem; min-inline-size: 2.75rem; padding-inline-end: 0.9rem; }
 .toast { position: fixed; inset-inline-start: 50%; inset-block-end: 1rem; transform: translateX(-50%); z-index: 40; padding: 0.7rem 1.1rem; background: var(--ink); color: var(--bg); font-size: 0.941rem; max-inline-size: calc(100vw - 2rem); }
 [dir='rtl'] .toast { transform: translateX(50%); }
 .toast[hidden] { display: none; }
@@ -221,7 +196,7 @@ dialog.help dl { display: grid; grid-template-columns: auto 1fr; gap: 0.35rem 1r
 .pg__h1 { font-size: clamp(2.25rem, 1.2rem + 4.4vw, 3.9rem); line-height: 1.02; font-weight: 600; letter-spacing: -0.025em; text-wrap: balance; max-inline-size: 18ch; }
 .pg__h1--long { font-size: clamp(1.9rem, 1.1rem + 3vw, 3rem); max-inline-size: 26ch; }
 .pg__lede { margin-block-start: 0.85rem; font-size: 1.0625rem; color: var(--ink); }
-.pg__lede a { display: inline-flex; align-items: center; min-block-size: 2.75rem; }
+.pg__lede a { display: inline-flex; align-items: center; justify-content: center; min-block-size: 2.75rem; min-inline-size: 2.75rem; }
 .pg__notice { margin-block-start: 0.75rem; padding: 0.5rem 0.9rem; border-inline-start: 4px solid var(--ink); background: var(--surface); }
 .print-only { display: none; }
 .filters { display: flex; flex-wrap: wrap; gap: 0 0.25rem; margin-block-start: 1.25rem; font-size: 0.941rem; }
@@ -362,6 +337,7 @@ html[data-status='degraded'] .verdict__h1 { border-block-end: 8px solid var(--wa
 .svc__trace { grid-area: trace; margin-block-start: 0.5rem; }
 .svc__legend { display: flex; justify-content: space-between; gap: 1rem; margin-block-start: 0.3rem; font-size: 0.824rem; color: var(--muted); font-variant-numeric: proportional-nums; }
 .svc__legend .svc__uptime { color: var(--ink); font-weight: 600; }
+.svc__legend[data-range='days'] { display: none; }
 .svc__fig { grid-area: fig; text-align: end; }
 .svc__pct { display: block; font-size: 1.5rem; line-height: 1.1; font-weight: 600; font-variant-numeric: lining-nums proportional-nums; letter-spacing: -0.01em; }
 .svc__unit { display: block; font-size: 0.824rem; color: var(--muted); }
@@ -498,10 +474,24 @@ html[data-density='compact'] .svc__trace { margin-block-start: 0.25rem; }
 const styleStation = `
 /* ═══ Station sheet ════════════════════════════════════════════════════════ */
 .st__head { padding-block: 2rem 0.5rem; }
-.st__crumb { font-size: 0.882rem; }
+.st__crumb { margin-block-end: 0; }
 .st__crumb a { display: inline-flex; align-items: center; min-block-size: 2.75rem; }
-.st__h1 { display: flex; align-items: center; gap: 0.75rem; margin-block-start: 0.25rem; font-size: 1.824rem; line-height: 1.15; font-weight: 700; }
-.st__h1 .sym { --sz: 2.25rem; }
+.st__h1 { display: flex; align-items: baseline; gap: 0.2em; max-inline-size: none; }
+.st__h1 .sym { --sz: 0.72em; align-self: center; }
+/* The strip controls and end labels, as on / (the station sheet does not inline styleHome). */
+.seg { display: inline-flex; border: 1px solid var(--ctrl); }
+.seg input { position: absolute; opacity: 0; inline-size: 1px; block-size: 1px; }
+.seg label { display: inline-flex; align-items: center; min-block-size: 2.75rem; padding-inline: 0.9rem; font-size: 0.882rem; font-weight: 600; cursor: pointer; color: var(--ink); }
+.seg label + input + label, .seg label + label { border-inline-start: 1px solid var(--ctrl); }
+.seg input:checked + label { background: var(--ink); color: var(--bg); }
+.seg input:focus-visible + label { outline: 3px solid var(--accent); outline-offset: 2px; box-shadow: 0 0 0 5px var(--bg); position: relative; }
+.svc__legend { display: flex; justify-content: space-between; gap: 1ch; margin-block-start: 0.3rem; font-size: 0.824rem; color: var(--muted); font-variant-numeric: proportional-nums; }
+.svc__legend .svc__uptime { color: var(--ink); font-weight: 600; text-align: center; }
+.svc__legend[data-range='days'] { display: none; }
+.svc__flag { margin-inline-start: 0.5ch; font-weight: 600; white-space: nowrap; }
+/* The bar table scrolls inside its own region, as on / (styleHome is not inlined here). */
+.scroll { overflow-x: auto; margin-block-start: 1rem; }
+.scroll:focus-visible { outline-offset: -3px; }
 .st__run { margin-block-start: 0.4rem; font-size: 1.0625rem; }
 .st__fig { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem 3rem; margin-block-start: 1.5rem; }
 .st__big { font-size: clamp(4rem, 3rem + 4.4vw, 7.06rem); line-height: 0.95; font-weight: 400; letter-spacing: -0.03em; font-variant-numeric: proportional-nums lining-nums; }
@@ -531,7 +521,7 @@ const styleStation = `
 .pl-fail { stroke: var(--down); stroke-width: 3; }
 .plotkey { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; font-size: 0.824rem; color: var(--muted); margin-block-start: 0.3rem; }
 .plotkey svg { inline-size: 26px; block-size: 8px; vertical-align: middle; margin-inline-end: 0.35rem; }
-body[data-surface='station'] .plotwrap { background-image: linear-gradient(var(--rule) 1px, transparent 1px), linear-gradient(90deg, var(--rule) 1px, transparent 1px); background-size: 100% 20px, 20px 100%; background-position: 0 0; background-color: transparent; padding: 0; }
+body[data-surface='station'] .plotwrap { background-image: linear-gradient(var(--rule) 1px, transparent 1px), linear-gradient(90deg, var(--rule) 1px, transparent 1px); background-size: 100% 20px, 20px 100%; background-position: 0 0; background-color: var(--surface); padding: 0; }
 .histo { display: flex; align-items: flex-end; gap: 2px; block-size: 9rem; margin-block-start: 0.5rem; max-inline-size: 50rem; }
 .histo li { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; block-size: 100%; min-inline-size: 0; }
 .histo__bar { display: block; inline-size: 100%; background: var(--ink); min-block-size: 1px; }
@@ -661,6 +651,7 @@ const stylePages = `
 .dt--report th[scope='row'] { font-weight: 700; font-variant-numeric: normal; }
 .dt--report th[scope='row'] a { display: inline-flex; align-items: center; min-block-size: 2.75rem; color: var(--ink); text-decoration: none; }
 .dt--report th[scope='row'] a:hover { text-decoration: underline; text-decoration-thickness: 2px; }
+.dt--report tbody tr:nth-child(even) { background: var(--surface); }
 .dt--report td { font-size: 1.353rem; font-weight: 600; font-variant-numeric: proportional-nums lining-nums; }
 [data-f] { opacity: 0.35; }
 .dt--report td.tgt { display: table-cell; font-size: 0.941rem; }

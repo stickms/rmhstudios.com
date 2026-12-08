@@ -829,7 +829,7 @@ func renderFeeds(v *View) string {
 // ── Document ─────────────────────────────────────────────────────────────────
 
 func themeColorMeta() string {
-	return `<meta name="theme-color" content="#F4F1E8" media="(prefers-color-scheme: light)" />` +
+	return `<meta name="theme-color" content="#E3ECF6" media="(prefers-color-scheme: light)" />` +
 		`<meta name="theme-color" content="#0C171E" media="(prefers-color-scheme: dark)" />`
 }
 
@@ -987,7 +987,7 @@ func (d *dashboard) handleRoot(w http.ResponseWriter, r *http.Request) {
 			http.NotFound(w, r)
 			return
 		}
-		writeHTML(w, http.StatusNotFound, withDir(renderMissing(d.view(), "home", T("page.404"), T("page.404"), T("page.404.d"), ""), r))
+		writeHTML(w, http.StatusNotFound, withDir(renderMissing(d.view(), T("page.404"), T("page.404"), T("page.404.d"), ""), r))
 		return
 	}
 	writeHTML(w, http.StatusOK, withDir(renderHTML(d.view()), r))

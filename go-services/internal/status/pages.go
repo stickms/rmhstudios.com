@@ -90,7 +90,7 @@ func (d *dashboard) handleRobots(w http.ResponseWriter, r *http.Request) {
 }
 
 // embedCSS is the widget's own tiny stylesheet: two grounds, one ink, system type.
-const embedCSS = `:root{color-scheme:light dark;--bg:#F4F1E8;--ink:#13202A;--mut:#46535D;--edge:#6B7780;--ring:#0B5A91}
+const embedCSS = `:root{color-scheme:light dark;--bg:#E3ECF6;--ink:#13202A;--mut:#46535D;--edge:#6B7780;--ring:#0B5A91}
 @media (prefers-color-scheme:dark){:root{--bg:#0C171E;--ink:#E8EEF1;--mut:#A3B1BA;--edge:#6F8591;--ring:#6CB6F0}}
 body{margin:0;font:14px/1.3 system-ui,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:transparent}
 .w{display:flex;align-items:center;gap:.7rem;box-sizing:border-box;min-height:44px;padding:.35rem .9rem;color:var(--ink);text-decoration:none;background:var(--bg);border:1px solid var(--edge)}
@@ -116,7 +116,7 @@ const embedJS = `(function () {
   var STATE = { none: 'up', minor: 'degraded', major: 'down', critical: 'down', maintenance: 'maintenance' };
   var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
   var css = 'display:inline-flex;align-items:center;gap:8px;box-sizing:border-box;min-height:44px;padding:6px 14px;font:600 13px/1.3 system-ui,sans-serif;text-decoration:none;border:1px solid ' +
-    (dark ? '#6F8591;background:#0C171E;color:#E8EEF1' : '#6B7780;background:#F4F1E8;color:#13202A');
+    (dark ? '#6F8591;background:#0C171E;color:#E8EEF1' : '#6B7780;background:#E3ECF6;color:#13202A');
   function render(targets, data) {
     var st = STATE[data.status.indicator] || 'unknown';
     targets.forEach(function (el) {
