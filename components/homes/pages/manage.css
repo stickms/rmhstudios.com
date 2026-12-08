@@ -4,11 +4,11 @@
    drawings do not mirror. */
 .hm-p-manage { min-height: calc(100dvh - var(--nav-h)); }
 .km-in { max-inline-size: 1180px; margin-inline: auto; padding: clamp(20px, 4vw, 48px) clamp(14px, 4vw, 40px) clamp(56px, 8vw, 96px); }
-.km-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin-block-end: 22px; padding-block-end: 12px; border-block-end: 2px solid var(--p-ink); }
-.km-h1 { margin: 0; font-family: var(--p-display); font-weight: 800; font-size: clamp(44px, 7vw, 76px); line-height: 0.95; letter-spacing: 0.005em; text-transform: uppercase; }
+.km-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin-block-end: 22px; }
+.km-h1 { margin: 0; font-family: var(--p-body); font-weight: 700; font-size: clamp(32px, 5.5vw, 52px); line-height: 1.05; letter-spacing: -0.02em; text-wrap: balance; }
 .km-new, .km-compare { display: inline-flex; align-items: center; justify-content: center; min-block-size: 44px; padding-inline: 20px; background: var(--p-accent); color: #fff; border: 2px solid var(--p-accent); font-weight: 600; font-size: 15px; text-decoration: none; }
 .hm-p-manage a.km-new, .hm-p-manage a.km-compare { color: #fff; }
-.km-new:hover, .km-compare:hover { background: #09505f; border-color: #09505f; }
+.km-new:hover, .km-compare:hover { background: var(--hm-teal-hover); border-color: var(--hm-teal-hover); }
 .km-compare.is-off { background: transparent; color: var(--p-ink); border-color: var(--p-ink); border-style: dashed; }
 .hm-p-manage a.km-compare.is-off { color: var(--p-ink); }
 
@@ -66,7 +66,7 @@
 .km-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 14px 8px; }
 .km-act { display: inline-flex; align-items: center; justify-content: center; min-block-size: 44px; padding-inline: 14px; background: var(--p-accent); color: #fff; border: 2px solid var(--p-accent); font: inherit; font-weight: 600; font-size: 14px; text-decoration: none; cursor: pointer; }
 .hm-p-manage a.km-act { color: #fff; }
-.km-act:hover { background: #09505f; border-color: #09505f; }
+.km-act:hover { background: var(--hm-teal-hover); border-color: var(--hm-teal-hover); }
 .km-danger { background: var(--p-sheet); color: var(--p-red); border-color: var(--p-red); }
 .km-hang { display: block; inline-size: 100%; min-block-size: 44px; background: none; border: 2px solid var(--p-ink); color: var(--p-ink); font: inherit; font-weight: 600; cursor: pointer; }
 .km-hang:hover { background: var(--p-bg); }
@@ -82,7 +82,7 @@
 .km-ghostwrap { position: relative; display: grid; }
 .km-ghostwrap > * { grid-area: 1 / 1; }
 .km-board-ghost { pointer-events: none; }
-.km-board-ghost .km-row { opacity: 0.6; }
+.km-board-ghost .km-rail { opacity: 0.6; }
 .km-board-ghost .km-plate { cursor: default; }
 .km-ghostcard { position: relative; z-index: 2; align-self: center; justify-self: center; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; inline-size: min(440px, calc(100% - 28px)); padding: 26px 24px 22px; background: var(--p-sheet); color: var(--p-ink); border: 2px solid var(--p-ink); }
 .km-ghostcard .km-note { color: var(--p-ink); font-size: 15px; }

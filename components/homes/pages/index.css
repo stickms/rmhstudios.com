@@ -23,7 +23,7 @@
   display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding-inline: 16px; background: var(--p-accent); color: var(--p-accent-fg) !important;
   font-size: 14px; font-weight: 600; text-decoration: none;
 }
-.ix-action:hover { background: #09505f; }
+.ix-action:hover { background: var(--hm-teal-hover); }
 
 /* ── the title block: the corner block of a drawing ── */
 .ix-title { flex: 0 0 64px; border-block-start: 1px solid var(--p-ink); background: var(--p-sheet); }

@@ -16,6 +16,7 @@ import { useRefusalText } from '@/components/errors/useRefusalText';
 import { Button } from '@/components/ui/button';
 import { Tabs, type TabItem } from '@/components/ui/tabs';
 import { CompareTable } from '@/components/homes/CompareTable';
+import { SheetRef } from '@/components/homes/chrome/SheetRef';
 import { LocationSearch, type HomesPlace } from '@/components/homes/LocationSearch';
 import { apiQuery } from '@/lib/contract/client';
 import { loadIncomeProfile, DEFAULT_INCOME_PROFILE, type IncomeProfile } from '@/lib/homes/affordability';
@@ -184,15 +185,16 @@ function HomesComparePage() {
   }, [model, prefs.place, t, i18n.language]);
 
   const sheetLine = (
-    <p className="cs-sheetline" suppressHydrationWarning>
-      {t('sheet-line', {
-        defaultValue_one: 'Specification, {{count}} home, {{date}}',
-        defaultValue_other: 'Specification, {{count}} homes, {{date}}',
-        defaultValue: 'Specification, {{count}} homes, {{date}}',
+    <SheetRef
+      page="compare"
+      note={t('sheet-line-note', {
+        defaultValue_one: '{{count}} home, {{date}}',
+        defaultValue_other: '{{count}} homes, {{date}}',
+        defaultValue: '{{count}} homes, {{date}}',
         count,
         date: today || '…',
       })}
-    </p>
+    />
   );
 
   const signInTo = `/homes/compare${idsParam ? `?ids=${encodeURIComponent(idsParam)}` : ''}`;

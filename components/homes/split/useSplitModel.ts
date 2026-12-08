@@ -10,8 +10,12 @@ import { currentDocumentLocale, formatNumber } from '@/lib/core/format';
 
 export const FEATURES = Object.keys(FEATURE_WEIGHTS) as RoomFeature[];
 
-export const money = (cents: number) =>
-  formatNumber(cents / 100, currentDocumentLocale(), { style: 'currency', currency: 'USD' });
+/** An amount in a language, isolated (FSI...PDI) so a right-to-left sentence keeps its currency and figure together.
+ *  Pass the active i18n language: the document's lang is not set on the server, so it would not hydrate. */
+export const moneyIn = (locale: string) => (cents: number) =>
+  `\u2068${formatNumber(cents / 100, locale, { style: 'currency', currency: 'USD' })}\u2069`;
+
+export const money = (cents: number) => moneyIn(currentDocumentLocale())(cents);
 
 export function useSplitModel(initial: RentSplitState, onChange?: (state: RentSplitState) => void) {
   const { t } = useTranslation('f-ladder-homes');

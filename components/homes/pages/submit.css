@@ -33,7 +33,7 @@
 
 /* ── the back room ── */
 .sg-main { padding: clamp(20px, 3vw, 40px) clamp(16px, 4vw, 56px) clamp(64px, 8vw, 112px) clamp(8px, 2vw, 24px); max-inline-size: 640px; min-inline-size: 0; }
-.sg-h1 { margin: 0 0 18px; font-family: var(--p-display); font-weight: 800; font-size: clamp(44px, 7vw, 72px); line-height: 0.95; letter-spacing: 0.005em; text-transform: uppercase; text-wrap: balance; }
+.sg-h1 { margin: 0 0 18px; font-family: var(--p-body); font-weight: 700; font-size: clamp(32px, 5.5vw, 52px); line-height: 1.05; letter-spacing: -0.02em; text-wrap: balance; }
 .sg-rail { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 18px; padding: 0; list-style: none; }
 .sg-step { display: inline-flex; align-items: center; gap: 8px; min-block-size: 44px; padding-inline: 10px 14px; border: 2px solid var(--p-ink); background: transparent; color: var(--p-ink); font-family: var(--p-mono); font-size: 12px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; }
 .sg-step b { display: grid; place-items: center; inline-size: 24px; block-size: 24px; background: var(--p-ink); color: var(--p-sheet); font-family: var(--p-display); font-size: 17px; font-weight: 800; line-height: 1; }
@@ -67,7 +67,7 @@
 
 .sg-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-block-start: 18px; }
 .sg-btn { display: inline-flex; align-items: center; justify-content: center; min-block-size: 48px; padding-inline: 22px; border: 2px solid var(--p-accent); background: var(--p-accent); color: #fff; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
-.sg-btn:hover { background: #09505f; border-color: #09505f; }
+.sg-btn:hover { background: var(--hm-teal-hover); border-color: var(--hm-teal-hover); }
 .sg-btn-quiet { background: transparent; color: var(--p-ink); border-color: var(--p-ink); }
 .sg-btn-quiet:hover { background: var(--p-sheet); }
 .sg-cancel { margin-inline-start: auto; }
@@ -82,6 +82,10 @@ html[data-jelly-motion='still'] .sg-board { animation: none; }
 @media (max-width: 899px) {
   .sg { display: block; }
   .sg-poster { display: none; }
+  /* signed out or empty: no form, so the sign stays, under the message */
+  .sg:has(.sg-poster-solo) { display: flex; flex-direction: column; }
+  .sg-poster.sg-poster-solo { display: block; order: 2; position: static; block-size: auto; padding: 0 14px 56px; }
+  .sg-poster-solo .sg-poster-in { block-size: auto; inline-size: min(300px, 80%); margin-inline: auto; }
   .sg-strip {
     position: sticky; inset-block-start: calc(var(--nav-h) + env(safe-area-inset-top, 0px)); z-index: 30; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 2px 14px;
     inline-size: 100%; min-block-size: 76px; padding: 8px 16px; border: 0; border-block-end: 2px solid var(--p-ink); background: var(--p-red); color: var(--p-sheet); font: inherit; text-align: start; cursor: pointer;

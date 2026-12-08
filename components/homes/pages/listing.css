@@ -29,6 +29,8 @@
   position: relative; flex: 0 0 auto; margin: 0; width: min(78vw, 640px); scroll-snap-align: center;
   background: var(--hm-raised); padding-inline: 6px; padding-block-end: 2px; opacity: 0.62; transition: opacity 180ms var(--hm-ease);
 }
+.lp-blank { scroll-snap-align: none; opacity: 0.4; }
+.lp-blank .lp-img { background: repeating-linear-gradient(135deg, transparent 0 11px, color-mix(in srgb, var(--hm-paper) 5%, transparent) 11px 12px), var(--hm-ink-ground); }
 .lp-frame.is-lit { opacity: 1; outline: 2px solid var(--hm-teal-hi); outline-offset: 0; }
 .lp-holes { display: block; height: 14px; background: repeating-linear-gradient(to right, transparent 0 10px, var(--hm-ink-ground) 10px 22px, transparent 22px 32px); background-size: 32px 8px; background-repeat: repeat-x; background-position: 0 3px; }
 .lp-img { position: relative; aspect-ratio: 3 / 2; overflow: hidden; background: var(--hm-ink-ground); }
@@ -58,7 +60,7 @@
 .lp-body { display: grid; gap: 28px; max-width: 1180px; padding: clamp(20px, 4vw, 40px) clamp(16px, 4vw, 40px) clamp(48px, 8vw, 96px); }
 .lp-code { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-family: var(--p-mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--p-muted); }
 .lp-code span { display: inline-grid; place-items: center; width: 24px; height: 24px; border: 1px solid var(--p-ink); background: var(--lot, #c9c5bd); color: var(--p-ink); font-weight: 600; }
-.lp-title { margin: 0; font-family: var(--p-body); font-size: clamp(26px, 5vw, 40px); font-weight: 600; line-height: 1.12; letter-spacing: -0.01em; text-wrap: balance; overflow-wrap: anywhere; }
+.lp-title { margin: 0; font-family: var(--p-body); font-size: clamp(26px, 5vw, 40px); font-weight: 600; line-height: 1.12; letter-spacing: -0.01em; text-wrap: balance; hyphens: manual; overflow-wrap: break-word; }
 .lp-price { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; margin: 14px 0 0; font-family: var(--p-display); font-size: clamp(56px, 11vw, 96px); font-weight: 800; line-height: 0.95; color: var(--p-ink); font-variant-numeric: tabular-nums; }
 .lp-price small { font-family: var(--p-mono); font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--p-red); border: 2px solid currentColor; padding: 3px 8px; }
 .lp-addr { margin: 12px 0 0; font-family: var(--p-mono); font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--p-muted); overflow-wrap: anywhere; }

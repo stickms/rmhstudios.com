@@ -5,7 +5,6 @@
 
 .hm-p-split { min-height: calc(100dvh - var(--nav-h)); }
 .sp-in { max-width: 1120px; margin-inline: auto; padding: clamp(20px, 4vw, 44px) clamp(12px, 3vw, 32px) clamp(72px, 8vw, 96px); }
-.sp-kicker { margin: 0 0 14px; padding-block-end: 8px; border-block-end: 2px solid var(--p-ink); font-family: var(--p-mono); font-size: 12px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--p-ink); }
 
 /* the sheet (left) and the ledger (right), the intro between them in the source and above the sheet in the eye */
 .sp-grid { display: grid; grid-template-columns: minmax(0, 640px) 360px; grid-template-areas: 'lede lede' 'sheet ledger'; gap: 14px clamp(20px, 3vw, 40px); align-items: start; justify-content: center; }
@@ -58,7 +57,7 @@
 .sp-key-i svg { inline-size: 32px; block-size: 22px; color: var(--p-ink); }
 
 /* ── the ledger ── */
-.sp-led-scroll { flex: 1 1 auto; min-block-size: 0; overflow-y: auto; padding: 16px 16px 8px; overscroll-behavior: contain; }
+.sp-led-scroll { flex: 1 1 auto; min-block-size: 0; overflow-y: auto; padding: 16px 16px 20px; overscroll-behavior: contain; mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent); }
 .sp-fields { display: grid; gap: 18px; padding-block-end: 16px; border-block-end: 2px solid var(--p-ink); }
 .sp-fl { display: grid; gap: 2px; min-inline-size: 0; }
 .sp-fl > span { font-family: var(--p-mono); font-weight: 500; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--p-muted); }
@@ -113,12 +112,20 @@
 @media (max-width: 960px) {
   .sp-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'lede' 'sheet' 'ledger'; }
   .sp-ledger { position: static; max-block-size: none; border-block-end: 0; }
-  .sp-led-scroll { overflow: visible; }
+  .sp-led-scroll { overflow: visible; mask-image: none; padding-block-end: 8px; }
   /* plan first, ledger below, the total bar pinned to the bottom of the screen */
   .sp-foot { position: fixed; inset-inline: 0; inset-block-end: var(--vv-follow, 0px); z-index: 40; padding-block-end: calc(10px + env(safe-area-inset-bottom, 0px)); }
   .sp-in { padding-block-end: 120px; }
+  /* typing in the ledger: the bar steps out of the way of the field and the keyboard */
+  .sp-in:has(.sp-ledger :is(input, select, textarea):focus) .sp-foot { display: none; }
 }
 @media (max-width: 480px) {
+  /* the total bar is one row: the figure, and the copy button as its icon (named by its aria-label) */
+  .sp-foot { flex-wrap: nowrap; padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px)); gap: 8px; }
+  .sp-foot-n { font-size: 32px; }
+  .sp-foot .sp-copy { flex: none; min-inline-size: 44px; padding-inline: 10px; }
+  .sp-foot .sp-copy-t { display: none; }
+  .sp-in { padding-block-end: 96px; }
   /* the title block drops under the drawing instead of covering a room's figures */
   .sp-tb { position: static; inline-size: auto; border-width: 2px 0 0; }
   .sp-name, .sp-dim text, .sp-money { font-size: 15px; }

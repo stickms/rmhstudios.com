@@ -5,7 +5,7 @@
  * (the mark's roof lifts and settles on its lot line). Everything between the bar and the footer is a sheet of the atlas
  * (components/homes/homes.css). `children` stands in for the page when the route's error or not-found page renders.
  */
-import { createContext, useContext, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { Fragment, createContext, useContext, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Link, Outlet, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { useSession } from '@/components/Providers';
@@ -175,7 +175,8 @@ function MenuOverlay({ open, onClose, toggleRef }: { open: boolean; onClose: () 
         <p className="hm-menu-lede">{t('menu-lede-atlas', { defaultValue: 'Every page is one sheet of the atlas.' })}</p>
         <ul className="hm-mrows">
           {rows.map((r) => (
-            <li key={r.key}>
+            <Fragment key={r.key}>
+            <li>
               <Link {...(r.to === '/homes/submit' ? post : { to: r.to })} className="hm-mrow" aria-current={r.current ? 'page' : undefined}>
                 <span className="hm-mrow-n hm-ref" aria-hidden="true">
                   {t('menu-sheet', { defaultValue: 'Sheet {{n}}', n: SHEET[r.key] })}
@@ -187,6 +188,22 @@ function MenuOverlay({ open, onClose, toggleRef }: { open: boolean; onClose: () 
                 </span>
               </Link>
             </li>
+            {r.key === 'index' ? (
+              <li>
+                {/* Sheet 2 is any listing: reached from a lot, so it is a row without a link. */}
+                <div className="hm-mrow hm-mrow-sub">
+                  <span className="hm-mrow-n hm-ref" aria-hidden="true">
+                    {t('menu-sheet', { defaultValue: 'Sheet {{n}}', n: SHEET.listing })}
+                  </span>
+                  <span className="hm-mrow-name">{t('menu-listing', { defaultValue: 'Any listing' })}</span>
+                  <span className="hm-mrow-line">{t('menu-listing-line', { defaultValue: 'Opened from a lot on the map or a card' })}</span>
+                  <span className="hm-sw hm-sw-listing" aria-hidden="true">
+                    <u />
+                  </span>
+                </div>
+              </li>
+            ) : null}
+            </Fragment>
           ))}
         </ul>
         <p className="hm-menu-back">
@@ -194,6 +211,10 @@ function MenuOverlay({ open, onClose, toggleRef }: { open: boolean; onClose: () 
             {t('back-to-studios', { defaultValue: 'Back to RMH Studios' })} <span aria-hidden="true" className="hm-arw">→</span>
           </Link>
         </p>
+        <div className="hm-menu-end" aria-hidden="true">
+          <Mark />
+          <span className="hm-ref">{t('menu-end', { defaultValue: 'RMH-HOMES / 6 sheets' })}</span>
+        </div>
       </div>
     </div>
   );

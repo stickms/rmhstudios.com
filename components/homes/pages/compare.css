@@ -5,7 +5,6 @@
 
 .hm-p-compare { min-height: calc(100dvh - var(--nav-h)); }
 .cs-in { max-width: 1280px; margin-inline: auto; padding: clamp(24px, 4vw, 56px) clamp(16px, 4vw, 40px) clamp(56px, 8vw, 112px); }
-.cs-sheetline { margin: 0 0 14px; font-family: var(--p-mono); font-size: 12px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--p-ink); padding-block-end: 8px; border-block-end: 2px solid var(--p-ink); }
 .cs-headline { margin: 0 0 26px; max-width: 28ch; font-family: var(--p-body); font-weight: 600; font-size: clamp(26px, 4.6vw, 34px); line-height: 1.08; letter-spacing: -0.015em; text-wrap: balance; }
 
 /* the place and unit controls */
@@ -17,7 +16,7 @@
 .cs-view { margin-block-end: 14px; }
 .cs-missing { margin: 0 0 12px; font-family: var(--p-mono); font-size: 12px; color: var(--p-muted); }
 .cs-btn { display: inline-flex; align-items: center; justify-content: center; min-block-size: 44px; padding-inline: 20px; border: 2px solid var(--p-accent); background: var(--p-accent); color: #ffffff !important; font-family: var(--p-body); font-weight: 600; font-size: 15px; text-decoration: none; cursor: pointer; }
-.cs-btn:hover { background: #09505f; border-color: #09505f; }
+.cs-btn:hover { background: var(--hm-teal-hover); border-color: var(--hm-teal-hover); }
 
 /* ── the sheet ── */
 .cs-scroll { max-inline-size: 100%; min-inline-size: 0; background: var(--p-sheet); border: 1px solid var(--p-ink); overscroll-behavior-x: contain; }

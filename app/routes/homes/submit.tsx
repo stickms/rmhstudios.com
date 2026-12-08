@@ -7,6 +7,7 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { useSession } from '@/components/Providers';
 import { ListingForm } from '@/components/homes/ListingForm';
+import { SheetRef } from '@/components/homes/chrome/SheetRef';
 import { BLANK_DRAFT, YardSign } from '@/components/homes/submit/YardSign';
 import type { Listing } from '@/lib/homes/types';
 import { api } from '@/lib/contract/client';
@@ -27,12 +28,13 @@ export const Route = createFileRoute('/homes/submit')({
 function SignOnly({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="hm-page hm-p-submit sg">
-      <aside className="sg-poster" aria-hidden="true">
+      <aside className="sg-poster sg-poster-solo" aria-hidden="true">
         <div className="sg-poster-in">
           <YardSign draft={BLANK_DRAFT} />
         </div>
       </aside>
       <div className="sg-main">
+        <SheetRef page="submit" />
         <h1 className="sg-h1">{title}</h1>
         {children}
       </div>

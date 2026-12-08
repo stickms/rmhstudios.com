@@ -16,6 +16,7 @@
   /* inks on the light grounds (contrast on survey / sheet / inset in the scheme's table) */
   --hm-muted: #4f5a63;
   --hm-teal: #0b5f73;
+  --hm-teal-hover: #09505f;
   --hm-red: #a3281d;
   --hm-edge: #66717b;
   /* inks on the ink ground */
@@ -31,9 +32,10 @@
   --hm-mono: var(--font-dm-mono, 'DM Mono'), ui-monospace, 'SFMono-Regular', Menlo, monospace;
   --hm-ease: cubic-bezier(0.2, 0, 0, 1);
   /* The site's own controls (selects, checkboxes, dialogs, the grid view's cards) read the survey inks. */
+  --site-radius: 0; --site-radius-sm: 0;
   --site-bg: var(--hm-sheet); --site-surface: #f9f5ea; --site-bg-subtle: var(--hm-survey); --site-surface-hover: var(--hm-inset); --site-surface-active: #dfcf98;
   --site-border: var(--hm-edge); --site-text: var(--hm-ink); --site-text-muted: var(--hm-muted); --site-accent: var(--hm-teal); --site-accent-fg: #ffffff;
-  --site-accent-hover: #09505f; --focus-ring: var(--hm-teal); --gel-ink: var(--hm-teal); --on-ink: #ffffff; color-scheme: light;
+  --site-accent-hover: var(--hm-teal-hover); --focus-ring: var(--hm-teal); --gel-ink: var(--hm-teal); --on-ink: #ffffff; color-scheme: light;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
@@ -77,6 +79,9 @@
 
 /* A sheet reference: DM Mono capitals, used by the menu, the footer and the top of every page. */
 .hm-ref { font-family: var(--hm-mono); font-size: 12px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; }
+/* One page head: the sheet reference over the 2px lot line, then a Familjen 600-700 h1 (Sofia is for figures and the sign's poster words). */
+.hm-sheetref { margin: 0 0 16px; padding-block-end: 8px; border-block-end: 2px solid var(--p-ink, var(--hm-ink)); color: var(--p-ink, var(--hm-ink)); }
+.hm-sheetref span { color: var(--p-muted, var(--hm-muted)); }
 
 /* ── the bar: a legend sheet with the mark's lot line along its foot, running past both ends with a tick at each ── */
 .hm-nav {
@@ -109,7 +114,7 @@
 }
 .hm-root a.hm-post { color: #fff; }
 .hm-links + .hm-post { margin-inline-start: 0; }
-.hm-post:hover { background: #09505f; }
+.hm-post:hover { background: var(--hm-teal-hover); }
 .hm-post-short { display: none; }
 .hm-menu-btn {
   display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 76px; padding-inline: 14px; margin-inline-start: 8px;
@@ -157,12 +162,20 @@
   .hm-mrow .hm-sw { grid-column: 2; grid-row: 1 / span 3; }
 }
 
+/* Sheet 2 has no link: any listing is reached from a lot. Muted, no hover. */
+.hm-mrow-sub .hm-mrow-name { color: var(--hm-muted); font-size: 20px; }
+.hm-mrow-sub .hm-sw { opacity: 0.7; }
+.hm-menu-end { display: flex; align-items: center; gap: 10px; margin-block-start: 28px; color: var(--hm-muted); }
+.hm-menu-end svg { width: 28px; height: 28px; }
 /* The plan glyph: a page's one metaphor as ink linework on survey paper (a 48x32 plate). */
 .hm-sw { position: relative; display: block; width: 48px; height: 32px; background: var(--hm-survey); border: 1px solid var(--hm-ink); overflow: hidden; }
 .hm-sw u { position: absolute; display: block; text-decoration: none; box-sizing: border-box; color: var(--hm-ink); }
 /* Browse: four lots, one brick, one frame */
 .hm-sw-index u { inset-inline-start: 6px; inset-block-start: 6px; width: 15px; height: 8px; border: 1.5px solid currentColor; background: #e9a79a; box-shadow: 19px 0 0 0 currentColor, 0 12px 0 0 currentColor, 19px 12px 0 0 currentColor; }
 .hm-sw-index u::after { content: ''; position: absolute; inset-inline-start: 19px; inset-block-start: -1.5px; width: 15px; height: 8px; border: 1.5px solid currentColor; background: #ecd472; }
+/* Listing: a film strip, three frames between sprocket rows */
+.hm-sw-listing u { inset-inline-start: 5px; inset-block-start: 6px; width: 38px; height: 18px; background: var(--hm-ink); }
+.hm-sw-listing u::after { content: ''; position: absolute; inset-inline-start: 2px; inset-block-start: 4px; width: 10px; height: 10px; background: var(--hm-survey); box-shadow: 12px 0 0 var(--hm-survey), 24px 0 0 var(--hm-survey); }
 /* Compare: three columns of rows */
 .hm-sw-compare u { inset-inline-start: 7px; inset-block-start: 7px; width: 8px; height: 2px; background: currentColor; box-shadow: 14px 0 0 currentColor, 28px 0 0 currentColor, 0 6px 0 currentColor, 14px 6px 0 currentColor, 28px 6px 0 currentColor, 0 12px 0 currentColor, 14px 12px 0 currentColor, 28px 12px 0 currentColor; }
 /* Post: a sign on a post */
@@ -203,7 +216,7 @@
   background: var(--hm-teal); color: #fff; font: inherit; font-weight: 600; cursor: pointer;
 }
 .hm-root a.hm-btn { color: #fff; }
-.hm-btn:hover { background: #09505f; }
+.hm-btn:hover { background: var(--hm-teal-hover); }
 
 /* ── the plat map (MapLibre + lot pins), shared by the index and the listing's plate. Pages give it `--p-*`; the listing
    scopes paper values to its plate (`.lp-plate`). ── */
@@ -220,8 +233,8 @@
     repeating-linear-gradient(to bottom, transparent 0 95px, color-mix(in srgb, #1c2733 13%, transparent) 95px 96px);
 }
 .ix-ref { position: absolute; font-family: var(--p-mono); font-size: 12px; line-height: 1; color: var(--p-ink); padding: 2px 3px; background: color-mix(in srgb, #f1e5bc 88%, transparent); }
-.ix-ref-col { inset-block-start: 0; }
-.ix-ref-row { inset-inline-start: 0; }
+.ix-ref-col { top: 0; }
+.ix-ref-row { left: 0; }  /* physical: the map does not mirror, so neither do its references */
 
 /* ── lot pins: the mark's roof, filled with what the lot is built of ── */
 .hm-lot-brick { --lot: #e9a79a; }
@@ -261,7 +274,6 @@ html[data-jelly-motion='still'] .ix-pin { animation: none; }
 @media (max-width: 1023px) {
   .ix-pin { height: 44px; }
   .ix-pin-body { padding-block-start: 18px; }
-  .ix-bin { min-width: 44px; min-height: 44px; }
 }
 
 /* lot-bins: a square grid, each square the colour of its commonest type */
@@ -275,7 +287,7 @@ html[data-jelly-motion='still'] .ix-pin { animation: none; }
 .ix-bin:focus-visible { outline: 2px solid var(--p-ink); outline-offset: 2px; }
 
 /* a photo that did not load (or never existed): the lot drawn instead, in the frame the photo would fill */
-.lp-img-fail { display: grid; place-items: center; align-content: center; gap: 6px; width: 100%; height: 100%; padding: 12px; color: var(--p-ink); background: repeating-linear-gradient(135deg, transparent 0 11px, rgb(244 238 242 / 0.05) 11px 12px); }
+.lp-img-fail { display: grid; place-items: center; align-content: center; gap: 6px; width: 100%; height: 100%; padding: 12px; color: var(--p-ink); background: repeating-linear-gradient(135deg, transparent 0 11px, color-mix(in srgb, var(--hm-paper) 5%, transparent) 11px 12px); }
 .lp-img-fail .lp-elev-svg { width: min(78%, 300px); }
 .lp-img-fail-note { max-width: 36ch; text-align: center; font-size: 12px; line-height: 1.35; color: var(--p-muted); }
 .lp-elev-svg { display: block; width: min(100%, 420px); height: auto; }
