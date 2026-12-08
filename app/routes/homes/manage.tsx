@@ -8,16 +8,13 @@ import { useTranslation } from 'react-i18next';
 import { useSession } from '@/components/Providers';
 import { CabinetGhost, KeyCabinet, type ManageTab } from '@/components/homes/manage/KeyCabinet';
 import manageCss from '@/components/homes/pages/manage.css?url';
-import fontsCss from '@/app/fonts/homes-manage.css?url';
-import heptaLatin from '@/app/fonts/vendor/@fontsource-variable/hepta-slab/files/hepta-slab-latin-wght-normal.woff2?url';
-import { preloadFont } from '@/lib/fonts/self-hosted';
 
 const HOMES_TABS = ['listings', 'saved', 'alerts'] as const;
 
 export const Route = createFileRoute('/homes/manage')({
   head: () => ({
     meta: [{ title: 'RMHHomes — Your homes' }, { name: 'robots', content: 'noindex' }],
-    links: [{ rel: 'stylesheet', href: fontsCss }, preloadFont(heptaLatin), { rel: 'stylesheet', href: manageCss }],
+    links: [{ rel: 'stylesheet', href: manageCss }],
   }),
   validateSearch: (search: Record<string, unknown>): { tab?: ManageTab } =>
     HOMES_TABS.includes(search.tab as ManageTab) ? { tab: search.tab as ManageTab } : {},

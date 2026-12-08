@@ -1,4 +1,4 @@
-<!-- Spec of record for the RMHHomes redesign. Built in chunks; see "Build record" at the end. -->
+<!-- Spec of record for the RMHHomes redesign. Built in chunks; see "Build record" at the end. Grounds, faces, accents and chrome were superseded by one site scheme: see 2026-12-07-homes-site-scheme.md. -->
 
 # RMHHomes: design document (2026-12-07)
 
