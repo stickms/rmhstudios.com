@@ -17,7 +17,7 @@ import { useTranslation } from 'react-i18next';
 import { fieldStats, papersInField, papersPerYear, resonanceOf, topPapers } from '@/lib/rmh-research/catalog';
 import { DIVISIONS, FIELDS, fieldsInDivision } from '@/lib/rmh-research/fields';
 import { nestedTreemap } from '@/lib/rmh-research/treemap';
-import { DIVISION_FILL } from '@/lib/rmh-research/palette';
+import { DIVISION_FILL, FIELD_DEEP } from '@/lib/rmh-research/palette';
 import type { FieldId } from '@/lib/rmh-research/types';
 import { Arrow, Crumbs, cssVars, useFieldLabels, useNumber } from './shared';
 
@@ -78,7 +78,8 @@ export default function FieldsPage() {
     <div className="fm">
       <header className="fm-head">
         <Crumbs items={[{ label: t('nav-fields', { defaultValue: 'Fields' }) }]} />
-        <h1 className="fm-title">{t('fld-title', { defaultValue: 'Twelve fields' })}</h1>
+        <h1 className="fm-title settle-title">{t('fld-title', { defaultValue: 'Twelve fields' })}</h1>
+        <span className="folio-rule" aria-hidden="true" />
         <p className="fm-lede">
           {t('fld-lede', {
             defaultValue: 'RMH Research publishes in the formal, physical, life and human sciences. Every field has its own papers, its own people and its own r-index.',
@@ -106,7 +107,7 @@ export default function FieldsPage() {
             >
               <p className="fm-div-name">{labels.division(division)}</p>
               <ul className="fm-plots">
-                {fields.map(({ field, box: b }, k) => {
+                {fields.map(({ field, box: b }) => {
                   const s = fieldStats(field.id);
                   const papers = s?.papers ?? 0;
                   return (
@@ -119,7 +120,7 @@ export default function FieldsPage() {
                         '--pw': `${(b.w / (box.w - 2 * SIDE)) * 100}%`,
                         '--ph': `${(b.h / (box.h - TOP - SIDE)) * 100}%`,
                         '--n': papers,
-                        '--tint': `${14 + ((k * 7) % 20)}%`,
+                        '--fp': FIELD_DEEP[field.id],
                       })}
                     >
                       <Link

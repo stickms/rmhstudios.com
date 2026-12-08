@@ -73,9 +73,9 @@ function collectionCopy(t: TFunction, id: CollectionId): CollectionCopy {
         name: t('col.nuit.name', { defaultValue: 'Fêtes de nuit' }),
         season: t('col.nuit.season', { defaultValue: 'Autumn–Winter' }),
         motto: t('col.nuit.motto', { defaultValue: 'Lit by fireworks over the Grand Canal' }),
-        lede: t('col.nuit.lede', {
+        lede: t('col.nuit.lede-light', {
           defaultValue:
-            'The night collection: plum, ink and indigo with gold at every point of light. A masquerade, a firework display and a walk along the canal in the rain.',
+            'The night collection: plum, ink and indigo with a rose point of light for every firework. A masquerade, a firework display and a walk along the canal in the rain.',
         }),
         story: [
           t('col.nuit.story-1', {

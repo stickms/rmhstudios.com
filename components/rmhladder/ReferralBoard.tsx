@@ -50,7 +50,7 @@ function PersonLink({ p }: { p: Person }) {
     <Link
       to="/u/$userid"
       params={{ userid: p.username ?? p.id }}
-      className="font-medium text-site-accent hover:underline"
+      className="lxh-person font-medium text-site-accent hover:underline"
     >
       {p.name ?? p.username ?? 'Member'}
     </Link>
@@ -100,7 +100,7 @@ export function ReferralBoard() {
   };
 
   return (
-    <div className="lxp-holes lx-neutral">
+    <div className="lxp-holes lx-neutral" data-ground="paper">
     <div className="lxh-wrap space-y-6">
       <header className="lxh-head space-y-3">
         <p className="lxh-head__kicker">{t('rb-kicker', { defaultValue: 'Referral board' })}</p>
@@ -129,6 +129,7 @@ export function ReferralBoard() {
           />
         )}
       </header>
+      <hr className="lxs-rule" aria-hidden />
 
       {isLoading || !data ? (
         // The open-offers board is always there, so its heading and filter render over offer rows in the row's shape
@@ -173,11 +174,15 @@ export function ReferralBoard() {
                 {t('rb-mine', { defaultValue: 'Your offers' })}
               </h2>
               {data.mine.map((o) => (
-                <div key={o.id} className="lxh-card grid gap-3">
+                <div
+                  key={o.id}
+                  className="lxh-card grid gap-3"
+                  data-action={o.requests.some((r) => r.status === 'pending') ? '' : undefined}
+                >
                   <div className="flex flex-row items-center justify-between gap-2">
-                    <div className="text-base font-semibold tracking-tight">
-                      {o.companyName}{' '}
-                      <span className="font-normal text-site-text-muted">· {o.roles}</span>
+                    <div className="lxh-card__title">
+                      <span className="lxh-card__company">{o.companyName}</span>
+                      <span className="lxh-card__roles">{o.roles}</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <Badge variant={o.status === 'open' ? 'success' : 'default'}>
@@ -259,6 +264,7 @@ export function ReferralBoard() {
                   <li
                     key={r.id}
                     className="lxh-sent flex flex-wrap items-center gap-2 text-sm"
+                    data-action={r.status === 'pending' ? '' : undefined}
                   >
                     <span className="font-medium text-site-text">{r.companyName}</span>
                     <span className="text-site-text-muted">{r.roles}</span>
@@ -313,20 +319,20 @@ export function ReferralBoard() {
                 })}
               />
             ) : (
-              <ul className="lxh-cabinet">
+              <ul className="lxh-cabinet" data-ground="board">
                 {data.offers.map((o) => (
                   <li key={o.id} className="lxh-hole">
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="lxh-hole__head">
                       <span className="lxh-hole__company">{o.companyName}</span>
                       <span className="lxh-hole__roles">{o.roles}</span>
-                      <Badge variant="default">
+                      <Badge variant="default" className="lxh-hole__spots">
                         {t('rb-spots', {
                           defaultValue_one: '{{count}} spot left', defaultValue: '{{count}} spots left',
                           count: o.spotsLeft,
                         })}
                       </Badge>
                     </div>
-                    <p className="mt-1 text-sm text-site-text-muted">
+                    <p className="lxh-hole__by">
                       {t('rb-by', { defaultValue: 'Offered by' })} <PersonLink p={o.referrer} />
                     </p>
                     {o.note && (
@@ -334,7 +340,7 @@ export function ReferralBoard() {
                         {o.note}
                       </p>
                     )}
-                    <div className="mt-3">
+                    <div className="lxh-hole__foot">
                       {o.myRequest ? (
                         <Badge variant="default">
                           {t('rb-asked', {

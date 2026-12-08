@@ -1,34 +1,18 @@
 /**
  * RMHHomes: the six pages and what the chrome needs to know about each (client-safe, pure).
  *
- * Every page is its own ground (docs/superpowers/specs/2026-12-07-homes-page-identities-design.md, section 1.2).
- * The layout reads the leaf route's key to paint `html` in the page's colour (so overscroll and the lot-line
- * wipe land on the right ground) and the menu draws one swatch per page from the same table.
+ * One site scheme (docs/superpowers/specs/2026-12-07-homes-site-scheme.md): every page is a sheet of the same
+ * survey atlas, printed on atlas manila under a light bar. The layout reads the leaf route's key for the footer's sheet
+ * number and paints `html` in the one ground so the overscroll and the notch match it.
  */
 
 export type HomesPageKey = 'index' | 'listing' | 'compare' | 'submit' | 'manage' | 'split' | 'status';
 
-/** The ground of each page, the value its `.hm-p-*` group gives `--p-bg`. A test holds the two together. */
-export const PAGE_BG: Readonly<Record<HomesPageKey, string>> = {
-  index: '#ebe4d2',
-  listing: '#1b1522',
-  compare: '#f2f4f5',
-  submit: '#b3211a',
-  manage: '#3a2a24',
-  split: '#d8e7d3',
-  status: '#17191c',
-};
+/** The survey sheet, G1: the ground of every page. `--hm-survey` in homes.css is the same value; a test holds them together. */
+export const SURVEY_GROUND = '#f1e5bc';
 
-/** The accent each page draws its lot-line wipe in. */
-export const PAGE_ACCENT: Readonly<Record<HomesPageKey, string>> = {
-  index: '#0b5f73',
-  listing: '#ffb27a',
-  compare: '#b0147a',
-  submit: '#b0391a',
-  manage: '#0b5f73',
-  split: '#b0391a',
-  status: '#e9b949',
-};
+/** The sheet number of each page in the atlas (the footer's registry line); the 404 is no sheet. */
+export const SHEET: Readonly<Record<HomesPageKey, number>> = { index: 1, listing: 2, compare: 3, submit: 4, manage: 5, split: 6, status: 0 };
 
 /** The key for a leaf route id (`/homes/`, `/homes/listing/$id`, ...); anything else is the status page. */
 export function pageKeyFor(routeId: string | undefined): HomesPageKey {

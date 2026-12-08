@@ -108,21 +108,27 @@ export const IDLE_MIN_VIEWPORT = 320;
 export const IDLE_MAX_FAILURES = 2;
 export const IDLE_PREF_KEY = 'rmh-idle-mjify';
 /**
- * Pages outside the site shell that are documents at rest: the games and apps catalog, the venture sites, and a few
- * standalone pages. Prefix match on the pathname.
+ * Pages outside the site shell that are documents at rest: the games and apps catalog, every site the Ventures and
+ * Services hubs link to, and a few standalone pages. Prefix match on the pathname.
  */
 export const IDLE_STILL_SECTIONS = [
   '/games',
   '/rmh-capital',
   '/rmh-cars',
+  '/homes',
   '/rmh-datacenter',
   '/rmh-research',
   '/rmh-pmc',
+  '/adaptive-intelligence',
+  '/deeplink',
+  '/elections',
+  '/rmh-fashion',
+  '/rebar-rutabaga',
+  '/rmhladder',
   '/med',
   '/design',
   '/black-lives-matter',
   '/rmhcode',
-  '/services/rebar-rutabaga',
 ] as const;
 /**
  * Pages that never take part: MJify itself, and pages that are a game, a live tool or a sign-in step even though a
@@ -135,6 +141,7 @@ export const IDLE_SUPPRESSED_PATHS = [
   '/lights-out/new',
   '/rmh-cars/drive',
   '/rmh-cars/ride',
+  '/rmh-fashion/studio',
   '/med/ask',
   '/med/live',
   '/med/practice',
@@ -145,6 +152,11 @@ export const CAPTURE_MAX_NODES = 1500;
 export const CAPTURE_YIELD_EVERY = 20;
 /** modern-screenshot's wait for unloaded <img>/<video> in the live page. */
 export const CAPTURE_MEDIA_TIMEOUT_MS = 1500;
+/**
+ * A capture that has not finished by now gives up. The library waits without a limit for a `<video>` it reloads to
+ * seek, and a video with nothing to reload (a stream) never does.
+ */
+export const CAPTURE_DEADLINE_MS = 15_000;
 /**
  * A browser applies a font embedded in an SVG image a task after the image first needs it, so the first draw of a
  * capture is in the fallback font. Each capture is drawn again this long after its first draw.
@@ -161,12 +173,20 @@ export const IDLE_Z_INDEX = 'var(--z-idle-takeover)';
 export const CAPTURE_MAX_LAYERS = 8;
 /** Elements the capture's discovery pass will read before it declines the page. */
 export const CAPTURE_MAX_SCAN = 20_000;
+/** Boxes outside the square one capture looks through for a box that is in it, before it declines the page. */
+export const CAPTURE_MAX_REACH = 40_000;
 /** The SVG definitions (gradients, patterns, filters) one capture copies in from outside the subtree it clones. */
 export const CAPTURE_MAX_DEFINITIONS = 64;
 /** The boxes whose `::first-letter` one capture reproduces. */
 export const CAPTURE_MAX_FIRST_LETTERS = 64;
-export const CAPTURE_MAX_SIDE = 1536;
-export const CAPTURE_MAX_SCALE = 2;
+/** The form fields whose placeholder or file button one capture reproduces. */
+export const CAPTURE_MAX_CONTROL_PARTS = 64;
+/**
+ * The capture is drawn at the screen's own pixel ratio, where a copy laid out at that zoom lands on the pixels the page
+ * does; these two bound its cost on a very dense or very large screen, where it is drawn coarser instead.
+ */
+export const CAPTURE_MAX_SIDE = 2304;
+export const CAPTURE_MAX_SCALE = 3;
 
 // ── Storage ────────────────────────────────────────────────────────────────────────────────────────────────────
 export const IDB_STORE = 'presets';

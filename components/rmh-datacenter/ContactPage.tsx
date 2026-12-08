@@ -18,6 +18,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { PanelHead } from './chrome';
 
 export const INTENTS = [
   'Colocation',
@@ -186,7 +187,7 @@ export default function ContactPage({ initialIntent }: { initialIntent?: string 
   return (
     <div className="ct-page">
       <header className="ct-head">
-        <p className="ct-kicker">{t('con-title', { defaultValue: 'Contact' })}</p>
+        <PanelHead id="contact" />
         <h1 className="ct-h1">{t('con-headline', { defaultValue: 'Send a load, not a product name.' })}</h1>
         <p className="ct-lede">
           {t('con-lede', {
@@ -329,7 +330,7 @@ export default function ContactPage({ initialIntent }: { initialIntent?: string 
 
       <section className="ct-desks" aria-labelledby="ct-desks-h">
         <div className="ct-col">
-          <p className="ct-kicker">{t('con-desks', { defaultValue: 'Desks' })}</p>
+          <p className="dc-label ct-kicker">{t('con-desks', { defaultValue: 'Desks' })}</p>
           <h2 id="ct-desks-h" className="ct-h2">
             {t('con-desks-heading', { defaultValue: 'Who reads what' })}
           </h2>
@@ -346,7 +347,7 @@ export default function ContactPage({ initialIntent }: { initialIntent?: string 
           </dl>
         </div>
         <div className="ct-col">
-          <p className="ct-kicker">{t('con-response', { defaultValue: 'What happens next' })}</p>
+          <p className="dc-label ct-kicker">{t('con-response', { defaultValue: 'What happens next' })}</p>
           <h2 className="ct-h2">{t('con-response-heading', { defaultValue: 'An engineer, not a queue' })}</h2>
           <p className="ct-p">
             {t('con-response-desc', {
@@ -364,7 +365,7 @@ export default function ContactPage({ initialIntent }: { initialIntent?: string 
       </section>
 
       <section className="ct-faq" aria-labelledby="ct-faq-h">
-        <p className="ct-kicker">{t('con-faq-kicker', { defaultValue: 'Asked first, usually' })}</p>
+        <p className="dc-label ct-kicker">{t('con-faq-kicker', { defaultValue: 'Asked first, usually' })}</p>
         <h2 id="ct-faq-h" className="ct-h2">
           {t('con-faq-heading', { defaultValue: 'Four answers before you write' })}
         </h2>

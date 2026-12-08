@@ -103,6 +103,14 @@ const OfficeGroup = memo(function OfficeGroup({
   const [active, setActive] = useState(0);
   const prev = useRef<Map<string, Sq> | null>(null);
   const [flash, setFlash] = useState<Set<string>>(() => new Set());
+  // The highlighter band marks the count that ticked in the last poll, and nothing else.
+  const prevCalled = useRef<number | null>(null);
+  const [ticked, setTicked] = useState(false);
+  useEffect(() => {
+    const n = races.filter((r) => r.status === 'called').length;
+    setTicked(prevCalled.current !== null && n !== prevCalled.current);
+    prevCalled.current = n;
+  }, [races]);
 
   // A race whose square changed since the last poll flips with a four-step change, once.
   useEffect(() => {
@@ -145,7 +153,7 @@ const OfficeGroup = memo(function OfficeGroup({
       <header>
         <h3>{OFFICE_NAME[office]}</h3>
         <p className="ov-grp__n">
-          <b>{called.length}</b>
+          <b className={ticked ? 'ov-hl' : undefined}>{called.length}</b>
           <span>/{total}</span>
         </p>
         <p className="ov-grp__split" aria-hidden={called.length === 0}>

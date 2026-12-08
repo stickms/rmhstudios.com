@@ -14,7 +14,6 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RrLink } from './shared';
-import { usePageGround } from './usePageGround';
 import { prefersReducedMotion } from './motion/prefers';
 
 /** Spring constants of the swinging plate: stiffness and damping, per second; the largest swing in degrees. */
@@ -87,7 +86,7 @@ function Load({ img, children, n, first }: { img?: string; children: ReactNode; 
   return (
     <div className="rp-load" style={{ '--n': n ?? 0 } as CSSProperties}>
       <span className="rp-cable" aria-hidden="true" />
-      <div className="rp-plate">
+      <div className="rp-plate rp-card">
         {img ? (
           <img
             className="rp-plate-img"
@@ -118,7 +117,6 @@ export function HousePage() {
   const track = useRef<HTMLDivElement>(null);
   const [wipe, setWipe] = useState(50);
   const wipeId = useId();
-  usePageGround('#b9b5ab');
 
   const dated = [
     [
@@ -351,7 +349,7 @@ export function HousePage() {
     defaultValue: 'A long table laid for dinner under hanging lamps in a high hall. Not our hall.',
   });
   return (
-    <div className="rp-page rp-p-house">
+    <div className="rp-page rp-site rp-p-house">
       <div className="rp-tall" ref={tall}>
         <div className="rp-stage" ref={stage}>
           <div

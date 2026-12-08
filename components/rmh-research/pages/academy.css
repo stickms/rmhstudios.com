@@ -1,60 +1,52 @@
 /* RMH Research, the academy: the felled tree. Prefix `ac-`. Linked only by the section route when the section is
-   `academy`, with its text face (app/fonts/rmh-research-academy.css, Charis SIL 400/700/italic). Wine ground #4a1420
-   (ink #f5e9d6 12.4:1, gilt #e2c27a 8.7:1, mute #d9bfc0 8.6:1). Ring fills are lightened until each holds 3:1 or more
-   on the ground (graphics) and are told apart by hatch as well as colour. Under reduced motion every ring is drawn. */
+   `academy`. The head, the charter and the annals are vellum; the hall (the cross-section held at the inline start while
+   the eras scroll) is the page's one walnut scene. Tint: rose madder (the kicker's rule). The rings carry the four
+   divisions in four tones of the walnut family (on-walnut, on-walnut-2, wax-hi and a bone-brown, each 5:1 or more on
+   walnut) and in four hatches, and the legend names them, so the division is never colour alone. Playfair sets the
+   title and the years, Spectral the chronicle, Courier Prime the labels and the table heads. Under reduced motion every
+   ring is drawn. */
 
-.rmhr-root[data-rmhr-page='academy'] {
-  --pg-bg: #4a1420;
-  --pg-ink: #f5e9d6;
-  --pg-gilt: #e2c27a;
-  --pg-mute: #d9bfc0;
-  --pg-line: #a96b74;
-  --pg-rule: #e2c27a;
-  --pg-display: 'Charis SIL', Georgia, serif;
-  background: var(--pg-bg);
-  color: var(--pg-ink);
-  --ink: var(--pg-ink);
-  --ink-2: #ecdcc6;
-  --sepia: var(--pg-mute);
-  --mute: var(--pg-mute);
-  --rule: var(--pg-line);
-  --rule-soft: rgb(169 107 116 / 0.5);
-  --wax: var(--pg-gilt);
-  --vellum: var(--pg-bg);
-  --gilt: var(--pg-gilt);
-}
-.rmhr-root[data-rmhr-page='academy'] ::selection { background: var(--pg-gilt); color: #4a1420; }
-.rmhr-root[data-rmhr-page='academy'] :where(a, button, [tabindex]):focus-visible { outline: 3px solid var(--pg-gilt); outline-offset: 3px; }
-.rmhr-root[data-rmhr-page='academy'] .crumbs { color: var(--pg-mute); }
-.rmhr-root[data-rmhr-page='academy'] .btn { background: var(--pg-gilt); color: #4a1420; border-color: var(--pg-gilt); }
-.rmhr-root[data-rmhr-page='academy'] .btn-text { color: var(--pg-gilt); }
-
-.ac { padding-top: var(--nav-h); --f-formal: #f2c879; --f-physical: #8fc6e8; --f-life: #9fd49a; --f-human: #f1a3b5; }
-.ac-head, .ac-charter, .ac-annals { max-width: 1320px; margin-inline: auto; padding-inline: var(--pad); }
+.ac { --pg-tint: #7d2f4a; padding-top: var(--nav-h); }
+.ac-head, .ac-charter, .ac-annals, .ac-strip { max-width: 1320px; margin-inline: auto; padding-inline: var(--pad); }
 .ac-head { display: grid; gap: 14px; padding-block: clamp(20px, 3vw, 40px) clamp(28px, 4vw, 56px); }
-.ac-kicker, .ac-label { font: 500 12px/1.3 'DM Mono', ui-monospace, monospace; letter-spacing: 0.12em; text-transform: uppercase; color: var(--pg-gilt); }
-.ac-h1 { max-width: 14ch; font-family: var(--pg-display); font-weight: 700; font-size: clamp(44px, 8vw, 124px); line-height: 0.98; letter-spacing: -0.025em; text-wrap: balance; }
-.ac-lede { margin-top: 10px; max-width: 52ch; font: 400 clamp(18px, 1.5vw, 22px)/1.55 'Spectral', Georgia, serif; text-wrap: pretty; }
-.ac-h2 { font-family: var(--pg-display); font-weight: 700; font-size: clamp(28px, 3.4vw, 44px); line-height: 1.08; letter-spacing: -0.015em; text-wrap: balance; }
-.ac-p { max-width: 60ch; font: 400 18px/1.65 'Spectral', Georgia, serif; text-wrap: pretty; }
+.ac-kicker::after, .ac-label::after { content: ''; display: inline-block; width: 24px; height: 2px; margin-inline-start: 10px; vertical-align: middle; background: var(--pg-tint); }
+.ac-h1 { max-width: 14ch; font-family: var(--display); font-weight: 700; font-size: clamp(44px, 8vw, 124px); line-height: 0.98; letter-spacing: -0.02em; color: var(--ink); text-wrap: balance; }
+.ac-head .folio-rule { --rule-w: 9rem; }
+.ac-lede { margin-top: 6px; max-width: 52ch; font: italic 400 clamp(18px, 1.5vw, 22px)/1.55 var(--text); color: var(--ink-2); text-wrap: pretty; }
+.ac-h2 { font-family: var(--display); font-weight: 700; font-size: clamp(28px, 3.4vw, 44px); line-height: 1.08; letter-spacing: -0.01em; color: var(--ink); text-wrap: balance; }
+.ac-p { max-width: 60ch; font: 400 18px/1.65 var(--text); color: var(--ink); text-wrap: pretty; }
 .ac-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-.ac-charter { display: grid; gap: 14px; padding-block: clamp(28px, 4vw, 56px); border-top: 1px solid var(--rule-soft); }
+.ac-charter { display: grid; gap: 14px; padding-block: clamp(36px, 5vw, 72px); }
 @media (min-width: 980px) { .ac-charter { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); grid-template-rows: auto auto 1fr; column-gap: clamp(36px, 5vw, 80px); align-content: start; } .ac-charter > .ac-label { grid-column: 1; grid-row: 1; } .ac-charter > .ac-h2 { grid-column: 1; grid-row: 2; align-self: start; } .ac-charter-text { grid-column: 2; grid-row: 1 / span 3; } }
 .ac-charter-text { display: grid; gap: 14px; }
-.ac-p--first { font-size: 21px; }
-.ac-p--first::first-letter { font-family: var(--pg-display); font-weight: 700; font-size: 3.1em; line-height: 0.8; float: inline-start; margin-inline-end: 0.08em; padding-block-start: 0.06em; color: var(--pg-gilt); }
+.ac-p--first { font-size: 20px; }
 .ac-head .ac-ledger { margin-top: 22px; }
-@media (min-width: 980px) { .ac-head { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: clamp(32px, 5vw, 72px); } .ac-head > :not(.ac-ledger) { grid-column: 1; } .ac-head .ac-ledger { grid-column: 2; grid-row: 1 / span 6; align-self: end; grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.ac-ledger { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0; margin: 12px 0 0; border-block: 1px solid var(--pg-gilt); }
-.ac-ledger > div { display: grid; gap: 6px; padding: 14px 16px 14px 0; align-content: start; }
-.ac-ledger dt { font: 500 11px/1.3 'DM Mono', ui-monospace, monospace; letter-spacing: 0.08em; text-transform: uppercase; color: var(--pg-mute); max-width: 20ch; }
-.ac-ledger dd { margin: 0; font-family: var(--pg-display); font-weight: 700; font-size: clamp(34px, 4vw, 52px); line-height: 1; font-variant-numeric: lining-nums tabular-nums; }
+@media (min-width: 980px) { .ac-head { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: clamp(32px, 5vw, 72px); } .ac-head > :not(.ac-ledger) { grid-column: 1; } .ac-head .ac-ledger { grid-column: 2; grid-row: 1 / span 7; align-self: end; grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ac-ledger { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0; margin: 12px 0 0; border-block: 1px solid var(--ink); }
+.ac-ledger > div { display: grid; gap: 6px; padding: 14px 16px; padding-inline-start: 0; align-content: start; }
+.ac-ledger dt { font: 400 13px/1.3 var(--mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--sepia); max-width: 20ch; }
+.ac-ledger dd { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(34px, 4vw, 52px); line-height: 1; font-variant-numeric: lining-nums tabular-nums; color: var(--ink); }
 
-/* ── the hall ── */
-.ac-hall { max-width: 1320px; margin-inline: auto; padding-inline: var(--pad); display: grid; gap: 0; grid-template-columns: minmax(0, 1fr); border-top: 1px solid var(--rule-soft); }
-.ac-fig { position: sticky; top: var(--nav-h); z-index: 3; margin: 0; display: grid; gap: 8px; align-content: start; background: var(--pg-bg); padding-block: 10px; border-bottom: 1px solid var(--rule-soft); grid-template-columns: minmax(0, 1fr); max-height: calc(100svh - var(--nav-h)); }
+/* a strip of real growth rings, one ring a year, printed in the folio's recipe, between the header and the charter */
+.ac-strip { padding-block: 0 clamp(8px, 2vw, 24px); }
+.ac-strip .folio-mat img { aspect-ratio: 1400 / 396; object-fit: cover; height: auto; max-height: clamp(110px, 18vw, 240px); }
+
+/* ── the hall: the page's one walnut scene ── */
+.ac-band {
+  --pg-bg: var(--walnut); --pg-ink: var(--on-walnut); --pg-gilt: var(--on-walnut); --pg-mute: var(--on-walnut-2); --pg-line: #8e7b68;
+  --f-formal: #f1e6cf; --f-physical: #cdbb98; --f-life: #e89c8c; --f-human: #a89073;
+  border-block: 1px solid var(--walnut-3);
+}
+.ac-hall { max-width: 1320px; margin-inline: auto; padding-inline: var(--pad); display: grid; gap: 0; grid-template-columns: minmax(0, 1fr); }
+.ac-fig { position: sticky; top: var(--nav-h); z-index: 3; margin: 0; display: grid; gap: 8px; align-content: start; background: var(--walnut); padding-block: 10px; border-bottom: 1px solid var(--walnut-3); grid-template-columns: minmax(0, 1fr); max-height: calc(100svh - var(--nav-h)); }
 .ac-svg { width: 100%; height: auto; max-height: 34svh; display: block; }
+/* phone: the plate is not pinned (it would cover most of a 360px screen and the reading window would be a strip); it is an ordinary figure above the eras, and its field codes are set larger so they print at about 13px */
+@media (max-width: 599px) {
+  .ac-fig { position: static; max-height: none; padding-block: 16px; }
+  .ac-svg { max-height: none; }
+  .ac-crack text { font-size: 22px; }
+}
 @media (min-width: 980px) {
   .ac-hall { grid-template-columns: minmax(0, 50fr) minmax(0, 50fr); gap: clamp(32px, 5vw, 80px); }
   .ac-fig { border-bottom: 0; padding-block: 24px; }
@@ -62,20 +54,20 @@
 }
 .ac-arc { stroke: none; }
 .ac-arc.is-formal { fill: var(--f-formal); } .ac-arc.is-physical { fill: var(--f-physical); } .ac-arc.is-life { fill: var(--f-life); } .ac-arc.is-human { fill: var(--f-human); }
-.ac-arc.is-none { fill: #6b2a38; }
-.ac-hatch { stroke: #4a1420; stroke-width: 1.1; fill: #4a1420; opacity: 0.55; }
-.ac-line { fill: none; stroke: var(--pg-bg); stroke-width: 1.6; }
+.ac-arc.is-none { fill: var(--walnut-3); }
+.ac-hatch { stroke: var(--walnut); stroke-width: 1.1; fill: var(--walnut); opacity: 0.6; }
+.ac-line { fill: none; stroke: var(--walnut); stroke-width: 1.6; }
 .ac-ring { cursor: pointer; opacity: 0.6; transition: opacity 260ms; }
 .ac-ring.is-on { opacity: 1; }
-.ac-ring.is-sel .ac-line { stroke: var(--pg-ink); stroke-width: 3.2; }
+.ac-ring.is-sel .ac-line { stroke: var(--on-walnut); stroke-width: 3.2; }
 .ac-ring:hover { opacity: 1; }
 .ac-ring:focus-visible { outline: none; }
-.ac-ring:focus-visible .ac-line { stroke: var(--pg-ink); stroke-width: 4; stroke-dasharray: 6 4; }
-.ac-notch { fill: var(--pg-bg); stroke: var(--pg-gilt); stroke-width: 1.4; }
-.ac-crack path { fill: none; stroke: var(--pg-gilt); stroke-width: 1.3; stroke-dasharray: 5 3; }
-.ac-crack text { fill: var(--pg-gilt); font: 600 11px 'DM Mono', ui-monospace, monospace; letter-spacing: 0.04em; }
-.ac-crack-key { stroke: var(--pg-gilt); stroke-width: 1.6; stroke-dasharray: 4 2; }
-.ac-pith { fill: var(--pg-gilt); }
+.ac-ring:focus-visible .ac-line { stroke: var(--on-walnut); stroke-width: 4; stroke-dasharray: 6 4; }
+.ac-notch { fill: var(--walnut); stroke: var(--on-walnut); stroke-width: 1.4; }
+.ac-crack path { fill: none; stroke: var(--on-walnut); stroke-width: 1.3; stroke-dasharray: 5 3; }
+.ac-crack text { fill: var(--on-walnut); font: 700 13px var(--mono); letter-spacing: 0.04em; }
+.ac-crack-key { stroke: var(--on-walnut); stroke-width: 1.6; stroke-dasharray: 4 2; }
+.ac-pith { fill: var(--wax-hi); }
 .ac[data-motion] .ac-fig:not([data-in]) .ac-line { opacity: 0; }
 @media (prefers-reduced-motion: no-preference) {
   .ac[data-motion] .ac-fig[data-in] .ac-line { stroke-dasharray: 1; animation: ac-draw 1100ms var(--ease, ease) both; animation-delay: calc(var(--i, 0) * 70ms); }
@@ -84,41 +76,40 @@
 @keyframes ac-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes ac-fade { from { opacity: 0; } to { opacity: 1; } }
 .ac-cap { display: grid; gap: 4px; min-height: 5.6em; }
-.ac-cap-year { font-family: var(--pg-display); font-weight: 700; font-size: 34px; line-height: 1; color: var(--pg-gilt); }
-.ac-cap-facts { font: 400 15px/1.45 'Spectral', Georgia, serif; color: var(--pg-ink); }
-.ac-cap-lead { font: 400 italic 15px/1.4 'Spectral', Georgia, serif; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--pg-line); }
-.ac-key { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; font: 500 11px/1.3 'DM Mono', ui-monospace, monospace; color: var(--pg-mute); letter-spacing: 0.04em; }
+.ac-cap-year { font-family: var(--display); font-weight: 700; font-size: 34px; line-height: 1; color: var(--wax-hi); font-variant-numeric: lining-nums; }
+.ac-cap-facts { font: 400 15px/1.45 var(--text); color: var(--on-walnut); }
+.ac-cap-lead { font: italic 400 15px/1.4 var(--text); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--pg-line); }
+.ac-key { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; font: 400 13px/1.3 var(--mono); color: var(--on-walnut-2); letter-spacing: 0.02em; }
 .ac-key li { display: inline-flex; align-items: center; gap: 6px; }
 .ac-key svg { width: 22px; height: 14px; }
 @media (max-width: 979px) { .ac-key, .ac-cap-lead { display: none; } .ac-cap { min-height: 4.2em; } }
 
 .ac-eras { display: grid; align-content: start; }
-.ac-era { min-height: 58svh; display: grid; gap: 6px; align-content: start; padding-block: clamp(32px, 7svh, 88px); border-top: 1px solid var(--rule-soft); }
+.ac-era { min-height: 58svh; display: grid; gap: 6px; align-content: start; padding-block: clamp(32px, 7svh, 88px); border-top: 1px solid var(--walnut-3); color: var(--on-walnut); }
 .ac-era:first-child { border-top: 0; }
 @media (max-width: 979px) { .ac-era { min-height: 0; padding-block: 28px; } }
-.ac-era-no { font: 500 12px/1 'DM Mono', ui-monospace, monospace; letter-spacing: 0.14em; color: var(--pg-gilt); }
-.ac-era-years { font-family: var(--pg-display); font-weight: 700; font-size: clamp(34px, 4vw, 52px); line-height: 1.05; letter-spacing: -0.01em; margin-bottom: 8px; transition: color 260ms; }
-.ac-era.is-now .ac-era-years { color: var(--pg-gilt); }
+.ac-era-no { font: 700 13px/1 var(--mono); letter-spacing: 0.14em; color: var(--wax-hi); }
+.ac-era-years { font-family: var(--display); font-weight: 700; font-size: clamp(34px, 4vw, 52px); line-height: 1.05; letter-spacing: -0.01em; margin-bottom: 8px; color: var(--on-walnut); transition: color 260ms; font-variant-numeric: lining-nums; }
+.ac-era.is-now .ac-era-years { color: var(--wax-hi); }
 .ac-years { display: grid; margin: 0; padding: 0; list-style: none; }
-.ac-year { display: grid; grid-template-columns: 4.2rem minmax(0, 1fr); gap: 12px; padding-block: 12px; border-top: 1px solid var(--rule-soft); }
-.ac-year-n { justify-self: start; min-height: 44px; min-width: 44px; padding: 0; font: 700 22px/1 var(--pg-display); color: var(--pg-ink); background: none; border: 0; text-align: start; cursor: pointer; text-decoration: underline; text-decoration-color: var(--pg-line); text-underline-offset: 6px; }
-.ac-year-n[aria-pressed='true'] { color: var(--pg-gilt); text-decoration-color: var(--pg-gilt); }
-.ac-year-body { display: grid; gap: 4px; font: 400 16px/1.5 'Spectral', Georgia, serif; }
-.ac-year-opened { color: var(--pg-gilt); font-style: italic; }
+.ac-year { display: grid; grid-template-columns: 5.4rem minmax(0, 1fr); gap: 12px; padding-block: 12px; border-top: 1px solid var(--walnut-3); }
+.ac-year-n { justify-self: start; min-height: 44px; min-width: 44px; padding: 0; font: 700 22px/1 var(--display); font-variant-numeric: lining-nums; color: var(--on-walnut); background: none; border: 0; text-align: start; cursor: pointer; text-decoration: underline; text-decoration-color: var(--pg-line); text-underline-offset: 6px; }
+.ac-year-n[aria-pressed='true'] { color: var(--wax-hi); text-decoration-color: var(--wax-hi); }
+.ac-year-body { display: grid; gap: 4px; font: 400 16px/1.5 var(--text); color: var(--on-walnut); }
+.ac-year-opened { color: var(--wax-hi); font-style: italic; }
 .ac-year-lead { text-decoration: underline; text-decoration-color: var(--pg-line); text-underline-offset: 3px; }
+.ac-band :where(a, button, [tabindex]):focus-visible { outline-color: var(--on-walnut); }
 
 /* ── the annals ── */
-.ac-annals { display: grid; gap: 14px; padding-block: clamp(48px, 7vw, 96px) clamp(64px, 9vw, 120px); border-top: 1px solid var(--rule-soft); }
-.ac-table-wrap { overflow-x: auto; margin-top: 12px; border-top: 2px solid var(--pg-gilt); }
-.ac-table { width: 100%; min-width: 640px; border-collapse: collapse; font: 400 16px/1.4 'Spectral', Georgia, serif; }
-.ac-table th, .ac-table td { padding: 10px 14px 10px 0; text-align: start; border-bottom: 1px solid var(--rule-soft); vertical-align: baseline; }
-.ac-table thead th { font: 500 11px/1.3 'DM Mono', ui-monospace, monospace; letter-spacing: 0.08em; text-transform: uppercase; color: var(--pg-mute); }
+.ac-annals { display: grid; gap: 14px; padding-block: clamp(48px, 7vw, 96px) clamp(64px, 9vw, 120px); }
+.ac-table-wrap { overflow-x: auto; background: linear-gradient(90deg, var(--vellum) 30%, transparent) 0 0 / 36px 100% local no-repeat, linear-gradient(270deg, var(--vellum) 30%, transparent) 100% 0 / 36px 100% local no-repeat, linear-gradient(90deg, rgb(29 23 18 / 0.2), transparent) 0 0 / 12px 100% scroll no-repeat, linear-gradient(270deg, rgb(29 23 18 / 0.2), transparent) 100% 0 / 12px 100% scroll no-repeat; margin-top: 12px; border-top: 3px double var(--ink); }
+.ac-table { width: 100%; min-width: 640px; border-collapse: collapse; font: 400 16px/1.4 var(--text); }
+.ac-table th, .ac-table td { padding: 10px 14px; padding-inline-start: 0; text-align: start; border-bottom: 1px solid var(--rule); vertical-align: baseline; }
+.ac-table thead th { font: 400 13px/1.3 var(--mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--sepia); }
 .ac-table .num-col { text-align: end; font-variant-numeric: lining-nums tabular-nums; }
-.ac-table tbody th { font-family: var(--pg-display); font-weight: 700; }
-.ac-table a { text-decoration: underline; text-decoration-color: var(--pg-line); text-underline-offset: 3px; }
+.ac-table tbody th { font-family: var(--display); font-weight: 700; font-variant-numeric: lining-nums; }
+.ac-table a { text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; }
+.ac-table a:hover { color: var(--wax); }
 .ac-next { display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: center; margin-top: 20px; }
-
-/* a strip of real growth rings, one ring a year, between the header and the charter */
-.ac-band { position: relative; margin: 0; height: clamp(120px, 17vw, 220px); border-block: 1px solid var(--pg-rule, #c9a35a); overflow: hidden; }
-.ac-band img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.ac-band figcaption { position: absolute; inset-block-end: 0; inset-inline-start: var(--pad); max-width: min(52ch, calc(100% - 2 * var(--pad))); padding: 6px 12px; background: var(--pg-bg); color: var(--pg-mute, #e9d3c0); font: 500 12px/1.4 'DM Mono', ui-monospace, monospace; letter-spacing: 0.04em; }
+.ac-year-to { font-size: 0.7em; }
+.ac-year-n { white-space: nowrap; }

@@ -218,14 +218,11 @@ describe('page identities (server HTML)', () => {
     expect(html).toContain('bo-cols');
   });
 
-  it('forecast keeps the predictor, the honest portrait caption and the Call-a-state control', () => {
+  it('forecast keeps the predictor and no longer sets the Briefing Room host beside the markets', () => {
     const html = page(ForecastPage);
     expect(html).toContain('data-page="forecast"');
     expect(html).toContain('Call it');
-    expect(html).toContain('/elections/briefer-3.webp');
-    expect(html).toContain('John Kiriakou');
-    expect(html).toContain('Named with his agreement');
-    expect(html).toContain('generated automatically');
+    expect(html).not.toContain('briefer-3.webp');
   });
 
   it('forecast with a snapshot of no races shows the ghost painter, not the loading hatch', () => {

@@ -1,5 +1,7 @@
 # RMH Ladder (/rmhladder): design document, 2026-12-07
 
+> **Superseded in part (2026-12-08):** the grounds, inks, faces, materials and image recipe per page are replaced by one site scheme, [`2026-12-07-ladder-site-scheme.md`](2026-12-07-ladder-site-scheme.md). This document still owns each page's metaphor and layout.
+
 Scope: design only. Nothing in the repo was edited. Sources read: `design.md`, `docs/design-sources.md`, the brief, every route in
 `app/routes/rmhladder*`, the shell (`components/rmhladder/site/*`), the front pages (`components/rmhladder/front/*`), the app components
 and `rmhladder.css`. Base screenshots: `/tmp/claude-0/s/499345330735/scratchpad/shots/ladder/base/` (sheets

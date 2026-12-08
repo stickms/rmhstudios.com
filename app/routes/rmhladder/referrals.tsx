@@ -4,9 +4,8 @@ import { ReferralBoard } from '@/components/rmhladder/ReferralBoard';
 import { getRequestSession } from '@/lib/auth-session.server';
 import { buildCanonical, buildMeta } from '@/lib/seo';
 import { preloadFont } from '@/lib/fonts/self-hosted';
+import serifLatin from '@/app/fonts/vendor/@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2?url';
 import holesCss from '@/components/rmhladder/referrals/holes.css?url';
-import holesFonts from '@/app/fonts/rmhladder-referrals.css?url';
-import vollkornLatin from '@/app/fonts/vendor/@fontsource-variable/vollkorn/files/vollkorn-latin-wght-normal.woff2?url';
 
 const requireMember = createServerFn({ method: 'GET' }).handler(async () => {
   const session = await getRequestSession();
@@ -28,8 +27,7 @@ export const Route = createFileRoute('/rmhladder/referrals')({
     ],
     links: [
       buildCanonical('/rmhladder/referrals'),
-      { rel: 'stylesheet', href: holesFonts },
-      preloadFont(vollkornLatin),
+      preloadFont(serifLatin),
       { rel: 'stylesheet', href: holesCss },
     ],
   }),

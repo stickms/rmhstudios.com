@@ -16,7 +16,7 @@ export function Mark({ open = false, className }: { open?: boolean; className?: 
       aria-hidden="true"
       focusable="false"
     >
-      {open ? <path d="M5 18V10.5L12 4.5l4.2 3.6" /> : <path d="M5 18V10.5L12 4.5l7 6V18" />}
+      {open ? <path className="hm-roof" d="M5 18V10.5L12 4.5l4.2 3.6" /> : <path className="hm-roof" d="M5 18V10.5L12 4.5l7 6V18" />}
       <path d="M0.8 18H23.2" />
       <path d="M0.8 15.6v4.8M23.2 15.6v4.8" strokeWidth="1.2" />
     </svg>

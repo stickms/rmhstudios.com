@@ -5,11 +5,11 @@ import { ElectionsErrorPage, ElectionsNotFoundPage } from '@/components/election
 import electionsCss from '@/components/elections/elections.css?url';
 import chromeCss from '@/components/elections/chrome.css?url';
 import statusCss from '@/components/elections/pages/status.css?url';
-// Space Grotesk (body, the bar) and Space Mono (data), self-hosted with `font-display: optional`
-// (app/fonts/elections.css). The Space Grotesk Latin
-// file is preloaded because the bar is set in it; every page's display face loads with that page's route head only.
+// The returns edition's three faces (Libre Franklin headline and UI, PT Serif reading text, Space Mono data), self-hosted
+// with `font-display: optional` (app/fonts/elections.css). The Libre Franklin Latin file is preloaded because the bar
+// and every headline are set in it.
 import fontsCss from '@/app/fonts/elections.css?url';
-import spaceGroteskLatin from '@/app/fonts/vendor/@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2?url';
+import libreFranklinLatin from '@/app/fonts/vendor/@fontsource-variable/libre-franklin/files/libre-franklin-latin-wght-normal.woff2?url';
 import { preloadFont } from '@/lib/fonts/self-hosted';
 import { currentCycle, cycleOptions, parseDay, phaseOf } from '@/lib/elections/calendar';
 import { getElectionSnapshot } from '@/lib/elections/source.server';
@@ -74,10 +74,10 @@ export const Route = createFileRoute('/elections')({
   loader: ({ deps }) => getLite({ data: deps }),
   head: () => ({
     // Every page sets its own title and card; this is what the error and not-found pages show.
-    meta: [{ title: 'RMH Elections' }, { name: 'theme-color', content: '#101418' }],
+    meta: [{ title: 'RMH Elections' }, { name: 'theme-color', content: '#ebebe6' }],
     links: [
       { rel: 'stylesheet', href: fontsCss },
-      preloadFont(spaceGroteskLatin),
+      preloadFont(libreFranklinLatin),
       { rel: 'stylesheet', href: electionsCss },
       { rel: 'stylesheet', href: chromeCss },
       { rel: 'stylesheet', href: statusCss },

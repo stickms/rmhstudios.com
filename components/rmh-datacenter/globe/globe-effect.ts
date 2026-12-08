@@ -74,10 +74,11 @@ void main() {
   vec3 n = normalize(vP);
   vec2 uv = vec2(atan(n.x, n.z) / 6.2831853 + 0.5, asin(clamp(n.y, -1.0, 1.0)) / 3.1415927 + 0.5);
   float lamp = pow(texture2D(uTex, uv).r, 0.62);
-  vec3 col = vec3(0.022, 0.032, 0.052) + vec3(1.0, 0.70, 0.28) * lamp * 1.4;
+  // graphite duotone: shadows #101214, highlights a warm white; the pins below are the only colour
+  vec3 col = mix(vec3(0.0627, 0.0706, 0.0784), vec3(0.953, 0.937, 0.902), clamp(lamp * 1.1, 0.0, 1.0));
   float rim = pow(1.0 - clamp(dot(normalize(vN), normalize(vV)), 0.0, 1.0), 3.0);
-  col += vec3(0.07, 0.11, 0.20) * rim;
-  vec3 pin = vec3(0.365, 0.949, 0.690);
+  col += vec3(0.10, 0.11, 0.12) * rim;
+  vec3 pin = vec3(1.0, 0.702, 0.278);
   for (int i = 0; i < 6; i++) {
     float r = uPins[i].w;
     float d = acos(clamp(dot(n, uPins[i].xyz), -1.0, 1.0));
@@ -106,7 +107,7 @@ export async function create(ctx: EffectContext<GlobeParams>): Promise<WebglEffe
   tex.needsUpdate = true;
 
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
-  renderer.setClearColor(new Color('#05070b'), 1);
+  renderer.setClearColor(new Color('#101214'), 1);
 
   const pins = CAMPUSES.map((c) => {
     const at = CAMPUS_COORDS[c.code]!;

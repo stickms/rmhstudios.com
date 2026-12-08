@@ -23,9 +23,8 @@ import { listOffersApi } from '@/lib/rmhladder/offers.contract';
 import type { OfferDto } from '@/lib/rmhladder/offers';
 import { noindexHead } from '@/lib/seo';
 import { preloadFont } from '@/lib/fonts/self-hosted';
+import serifLatin from '@/app/fonts/vendor/@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2?url';
 import postersCss from '@/components/rmhladder/offers/posters.css?url';
-import postersFonts from '@/app/fonts/rmhladder-offers.css?url';
-import schibstedLatin from '@/app/fonts/vendor/@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-wght-normal.woff2?url';
 
 const requireSignIn = createServerFn({
   method: 'GET',
@@ -46,7 +45,7 @@ const requireSignIn = createServerFn({
 export const Route = createFileRoute('/rmhladder/offers')({
   head: () => ({
     ...noindexHead('Offers | RMH Ladder'),
-    links: [{ rel: 'stylesheet', href: postersFonts }, preloadFont(schibstedLatin), { rel: 'stylesheet', href: postersCss }],
+    links: [preloadFont(serifLatin), { rel: 'stylesheet', href: postersCss }],
   }),
   loader: () => requireSignIn(),
   component: OffersPage,
@@ -57,12 +56,13 @@ const QUERY_KEY = ['ladder-offers'] as const;
 function Wall({ children }: { children: React.ReactNode }) {
   const { t } = useTranslation('ladder-offers');
   return (
-    <div className="lxp-offers lx-neutral">
+    <div className="lxp-offers lx-neutral" data-ground="paper">
       <div className="lxo-wrap">
         <header className="lxo-head">
           <p className="lxo-head__kicker">{t('page.kicker', { defaultValue: 'Your offers' })}</p>
           <h1 className="lxo-head__title">{t('page.title', { defaultValue: 'Pin them up and read across' })}</h1>
         </header>
+        <hr className="lxs-rule" aria-hidden />
         {children}
       </div>
     </div>

@@ -25,9 +25,10 @@ export default function CabinetPage() {
       <header className="cb-head">
         <Crumbs items={[{ label: t('nav-cabinet', { defaultValue: 'Cabinet of plates' }) }]} />
         <p className="cb-kicker">{t('cab-kicker', { defaultValue: 'Twelve plates, twelve fields' })}</p>
-        <h1 className="cb-h1" id="cab-title">
+        <h1 className="cb-h1 settle-title" id="cab-title">
           {t('cab-title', { defaultValue: 'The Cabinet of Plates' })}
         </h1>
+        <span className="folio-rule" aria-hidden="true" />
         <p className="cb-lede">
           {t('cab-lede', {
             defaultValue: 'One engraving for each field the academy publishes in, kept in the drawer of its division. Each plate draws real constructions of its science, and lists the papers that stand behind them.',
@@ -35,6 +36,7 @@ export default function CabinetPage() {
         </p>
       </header>
 
+      <div className="cb-band walnut">
       <div className="cb-case" role="group" aria-labelledby="cab-title">
         {DIVISIONS.map((d) => (
           <section key={d} className="cb-col" aria-labelledby={`cab-${d}`}>
@@ -59,7 +61,6 @@ export default function CabinetPage() {
                             {t('cab-drawer-papers', { count: papers, formatted: n(papers), defaultValue_one: '{{formatted}} paper behind it', defaultValue: '{{formatted}} papers behind it' })}
                           </span>
                         </span>
-                        <i className="cb-pull" aria-hidden="true" />
                       </span>
                     </Link>
                   </li>
@@ -69,6 +70,8 @@ export default function CabinetPage() {
           </section>
         ))}
       </div>
+      </div>
+      <div className="cb-foot" aria-hidden="true" />
     </div>
   );
 }

@@ -1,9 +1,9 @@
-/* RMH Fashion collections — "The plan". Scene `plan` (palette in fashion-house.css): vellum, prussian ink,
-   vermilion for the walk. Tenor Sans for the engraved lettering (capitals at 0.18em), Newsreader for the ledes, DM Mono
-   for seasons. The plan is one inline SVG; its markers are HTML links laid over it by percentage. */
+/* RMH Fashion collections: "The plan". Rose paper, the plan itself on a sheet in a 1px ink rule, the walk in rose.
+   Instrument Serif for the engraved lettering (capitals at 0.14em), Newsreader for the ledes and seasons. The plan is
+   one inline SVG; its markers are HTML links laid over it by percentage. */
 
 .pl {
-  --pl-tenor: 'Tenor Sans', 'Italiana', 'Iowan Old Style', Georgia, serif;
+  --pl-display: var(--f-display);
   background: var(--p-bg);
   color: var(--p-ink);
   padding-block: clamp(32px, 5vw, 72px) clamp(56px, 8vw, 112px);
@@ -17,14 +17,11 @@
 /* ── head ── */
 .pl-title {
   margin: 14px 0 0;
-  padding-block-end: 18px;
-  border-block-end: 1px solid var(--p-ink);
-  font-family: var(--pl-tenor);
+  font-family: var(--pl-display);
   font-weight: 400;
-  font-size: clamp(26px, 4.7vw, 66px);
-  line-height: 1.08;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+  font-size: clamp(48px, 9vw, 132px);
+  line-height: 0.92;
+  letter-spacing: 0;
   text-wrap: balance;
 }
 .pl-head-row {
@@ -56,9 +53,12 @@
   align-items: start;
 }
 .pl-frame {
+  --p-bg: var(--f-sheet);
   position: relative;
   aspect-ratio: 1200 / 640;
-  color: var(--p-ink);
+  color: var(--f-ink);
+  background: var(--f-sheet);
+  box-shadow: 0 0 0 1px var(--f-ink);
 }
 .pl-svg {
   display: block;
@@ -88,8 +88,8 @@
   corner-shape: round;
   background: var(--p-bg);
   color: var(--p-accent);
-  font-family: var(--pl-tenor);
-  font-size: 22px;
+  font-family: var(--pl-display);
+  font-size: 24px;
   line-height: 1;
   transition:
     background-color 160ms,
@@ -111,9 +111,9 @@
   white-space: nowrap;
   padding: 2px 8px;
   background: var(--p-bg);
-  font-family: var(--pl-tenor);
-  font-size: 13px;
-  letter-spacing: 0.18em;
+  font-family: var(--pl-display);
+  font-size: 15px;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 .pl-mark[data-side='start'] .pl-mark-name {
@@ -128,9 +128,9 @@
   z-index: 5;
   inline-size: 172px;
   padding: 8px 8px 10px;
-  background: var(--p-bg);
-  border: 1px solid var(--p-ink);
-  box-shadow: 4px 4px 0 var(--p-line);
+  background: var(--f-sheet);
+  border: 1px solid var(--f-ink);
+  box-shadow: 0 8px 0 -4px rgba(34, 20, 28, 0.16);
   opacity: 0;
   visibility: hidden;
   transform: translateY(6px) rotate(-1.2deg);
@@ -142,6 +142,7 @@
 }
 .pl-pop img {
   display: block;
+  box-sizing: border-box;
   inline-size: 100%;
   block-size: auto;
   aspect-ratio: 4 / 5;
@@ -152,7 +153,7 @@
   display: block;
   margin-block-start: 8px;
   color: var(--p-accent);
-  font-size: 11px;
+  font-size: 12px;
 }
 .pl-pop-motto {
   display: block;
@@ -198,8 +199,8 @@
   display: inline-flex;
   align-items: center;
   min-block-size: 44px;
-  font-family: var(--pl-tenor);
-  font-size: 17px;
+  font-family: var(--pl-display);
+  font-size: 22px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
@@ -234,7 +235,10 @@
   aspect-ratio: 4 / 5;
   object-fit: cover;
   object-position: 50% 12%;
-  border: 1px solid var(--p-ink);
+  box-sizing: border-box;
+  padding: 6px;
+  background: var(--f-sheet);
+  border: 1px solid var(--f-ink);
 }
 .pl-room-copy {
   display: grid;
@@ -248,10 +252,10 @@
 }
 .pl-room-name {
   margin: 0;
-  font-family: var(--pl-tenor);
+  font-family: var(--pl-display);
   font-weight: 400;
-  font-size: clamp(26px, 3.4vw, 46px);
-  line-height: 1.08;
+  font-size: clamp(30px, 3.6vw, 52px);
+  line-height: 1.04;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
@@ -273,10 +277,10 @@
 }
 .pl-h2 {
   margin: 10px 0 0;
-  font-family: var(--pl-tenor);
+  font-family: var(--pl-display);
   font-weight: 400;
-  font-size: clamp(24px, 3.2vw, 44px);
-  letter-spacing: 0.16em;
+  font-size: clamp(30px, 3.8vw, 56px);
+  letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 .pl-strip {
@@ -308,8 +312,8 @@
 .pl-look-frame {
   display: block;
   padding: 10px 8px 4px;
-  background: rgba(255, 255, 255, 0.32);
-  border: 1px solid var(--p-line);
+  background: var(--f-sheet);
+  border: 1px solid var(--f-rule);
   transition:
     border-color 160ms,
     transform 200ms;
@@ -320,19 +324,19 @@
 }
 .pl-look:hover .pl-look-frame,
 .pl-look:focus-visible .pl-look-frame {
-  border-color: var(--p-ink);
+  border-color: var(--f-ink);
   transform: translateY(-4px);
 }
 .pl-look-name {
-  font-family: var(--pl-tenor);
-  font-size: 14px;
-  letter-spacing: 0.08em;
+  font-family: var(--pl-display);
+  font-size: 19px;
+  letter-spacing: 0.04em;
   line-height: 1.25;
   text-wrap: balance;
 }
 .pl-look-col {
   color: var(--p-muted);
-  font-size: 10.5px;
+  font-size: 12px;
 }
 .pl-back {
   margin-block-start: 36px;
@@ -381,4 +385,11 @@
 .pl-rooms .vfx-fly:not(.vfx-fly-on) .vfx-fly-toggle {
   inset-inline-end: 0;
   inset-block-start: -56px;
+}
+
+/* A room's name is a link: a 44px target. */
+.pl-room-name a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
 }

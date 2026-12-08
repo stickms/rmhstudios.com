@@ -9,11 +9,9 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { COURSES } from '@/lib/rebar-rutabaga/menu';
-import { COURSE_THEME } from '@/lib/rebar-rutabaga/theme';
 import { MENU_PRICE_SEK } from '@/lib/rebar-rutabaga/prices';
 import { courseText } from './copy';
 import { RrLink, useKronor } from './shared';
-import { usePageGround } from './usePageGround';
 
 const Panorama = lazy(() => import('./Panorama').then((m) => ({ default: m.Panorama })));
 
@@ -123,6 +121,7 @@ function Rail() {
   const [at, setAt] = useState(3);
   return (
     <section className="rp-rail" aria-labelledby="rp-courses">
+      <div className="rp-rule" aria-hidden="true" />
       <header className="rp-rail-head">
         <p className="rp-kicker">{t('home.coursesKicker', { defaultValue: 'The bill of fare' })}</p>
         <h2 id="rp-courses" className="rp-rail-title">
@@ -156,7 +155,7 @@ function Rail() {
                     <span
                       className="rp-sphere"
                       aria-hidden="true"
-                      style={{ inlineSize: size, blockSize: size, ['--c' as string]: COURSE_THEME[c.id].accent }}
+                      style={{ inlineSize: size, blockSize: size }}
                     />
                     <span className="rp-hang-no">{String(c.no).padStart(2, '0')}</span>
                     <span className="rp-hang-name">{text.name}</span>
@@ -194,6 +193,7 @@ function Figures() {
   );
   return (
     <section className="rp-figures" aria-labelledby="rp-figures">
+      <div className="rp-rule" aria-hidden="true" />
       <h2 id="rp-figures" className="rp-kicker">
         {t('home.figuresTitle', { defaultValue: 'The house in four figures' })}
       </h2>
@@ -242,6 +242,7 @@ function Doors() {
   ];
   return (
     <section className="rp-doors" aria-labelledby="rp-doors">
+      <div className="rp-rule" aria-hidden="true" />
       <h2 id="rp-doors" className="rp-kicker">
         {t('home.doorsTitle', { defaultValue: 'Three doors off the hall.' })}
       </h2>
@@ -278,9 +279,8 @@ function Close() {
 }
 
 export function HomePage() {
-  usePageGround('#0b0907');
   return (
-    <div className="rp-page rp-p-index">
+    <div className="rp-page rp-site rp-p-index">
       <Scene />
       <Premise />
       <Rail />

@@ -1,0 +1,697 @@
+[
+  {
+    "id": "deeplink-gilt-foil",
+    "source": "public/deeplink/foil-source.jpg",
+    "width": 400,
+    "seed": 7,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.382,
+        "y": 0.363,
+        "w": 0.118,
+        "h": 0.19
+      },
+      {
+        "op": "resize",
+        "width": 400
+      },
+      {
+        "op": "seamless",
+        "feather": 0.12
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 30,
+        "white": 235
+      },
+      {
+        "op": "grain",
+        "amount": 0.03,
+        "size": 1,
+        "seed": 7
+      },
+      {
+        "op": "duotone",
+        "shadow": "#b8913e",
+        "highlight": "#f6e3a1"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/deeplink/gilt-foil",
+        "widths": [
+          400
+        ],
+        "quality": {
+          "webp": 70
+        }
+      }
+    ]
+  },
+  {
+    "id": "deeplink-vellum-tooth",
+    "source": "public/deeplink/bedford-source.jpg",
+    "width": 512,
+    "seed": 3,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.6,
+        "y": 0.84,
+        "w": 0.0637,
+        "h": 0.0921
+      },
+      {
+        "op": "resize",
+        "width": 512
+      },
+      {
+        "op": "seamless",
+        "feather": 0.12
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 216,
+        "white": 232
+      },
+      {
+        "op": "duotone",
+        "shadow": "#ebdfc0",
+        "highlight": "#f3ebd5"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/deeplink/vellum-tooth",
+        "widths": [
+          512
+        ],
+        "quality": {
+          "webp": 75
+        }
+      }
+    ]
+  },
+  {
+    "id": "deeplink-corner-bedford",
+    "source": "public/deeplink/bedford-source.jpg",
+    "width": 160,
+    "seed": 1,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.464,
+        "y": 0.7125,
+        "w": 0.0735,
+        "h": 0.106
+      },
+      {
+        "op": "resize",
+        "width": 160
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 40,
+        "white": 210
+      },
+      {
+        "op": "inkAlpha",
+        "low": 70,
+        "high": 170,
+        "fill": "#000000"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/deeplink/corner-bedford",
+        "widths": [
+          160
+        ],
+        "quality": {
+          "webp": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "deeplink-rosette-bedford",
+    "source": "public/deeplink/bedford-source.jpg",
+    "width": 192,
+    "seed": 1,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.4735,
+        "y": 0.512,
+        "w": 0.0475,
+        "h": 0.0687
+      },
+      {
+        "op": "resize",
+        "width": 192
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 40,
+        "white": 210
+      },
+      {
+        "op": "inkAlpha",
+        "low": 70,
+        "high": 170,
+        "fill": "#000000"
+      },
+      {
+        "op": "mask",
+        "shape": "circle",
+        "feather": 0
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/deeplink/rosette-bedford",
+        "widths": [
+          192
+        ],
+        "quality": {
+          "webp": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "deeplink-vine-geneva",
+    "source": "public/deeplink/geneva-source.jpg",
+    "width": 96,
+    "seed": 1,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.68,
+        "y": 0.05,
+        "w": 0.27,
+        "h": 0.9
+      },
+      {
+        "op": "resize",
+        "width": 96
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 90,
+        "white": 210
+      },
+      {
+        "op": "inkAlpha",
+        "low": 120,
+        "high": 170,
+        "fill": "#000000",
+        "invert": true
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/deeplink/vine-geneva",
+        "widths": [
+          96
+        ],
+        "quality": {
+          "webp": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "deeplink-astrolabe-zaman",
+    "source": "public/deeplink/zaman-source.jpg",
+    "width": 900,
+    "seed": 1,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.15,
+        "y": 0.11,
+        "w": 0.72,
+        "h": 0.7
+      },
+      {
+        "op": "resize",
+        "width": 900
+      },
+      {
+        "op": "cutout",
+        "holes": true,
+        "choke": 1.5,
+        "feather": 1,
+        "tolerance": 40,
+        "drift": 0.3
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 40,
+        "white": 200
+      },
+      {
+        "op": "inkAlpha",
+        "low": 115,
+        "high": 240,
+        "fill": "#000000"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/deeplink/astrolabe-zaman",
+        "widths": [
+          560,
+          900
+        ],
+        "quality": {
+          "webp": 70,
+          "alpha": 35
+        }
+      }
+    ]
+  },
+  {
+    "id": "deeplink-astrolabe-muzaffari",
+    "source": "public/deeplink/muzaffari-source.jpg",
+    "width": 900,
+    "seed": 1,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.17,
+        "y": 0.19,
+        "w": 0.66,
+        "h": 0.62
+      },
+      {
+        "op": "resize",
+        "width": 900
+      },
+      {
+        "op": "cutout",
+        "holes": true,
+        "choke": 1.5,
+        "feather": 1,
+        "tolerance": 40,
+        "drift": 0.3
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 40,
+        "white": 200
+      },
+      {
+        "op": "inkAlpha",
+        "low": 70,
+        "high": 170,
+        "fill": "#000000"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/deeplink/astrolabe-muzaffari",
+        "widths": [
+          900
+        ],
+        "quality": {
+          "webp": 70,
+          "alpha": 35
+        }
+      }
+    ]
+  },
+  {
+    "id": "deeplink-chart-braheum",
+    "source": "public/deeplink/braheum-source.jpg",
+    "width": 1400,
+    "seed": 1,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.1625,
+        "y": 0.096,
+        "w": 0.675,
+        "h": 0.798
+      },
+      {
+        "op": "resize",
+        "width": 1400
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 30,
+        "white": 225
+      },
+      {
+        "op": "threshold",
+        "level": 150,
+        "ink": "#000000",
+        "paper": "#ffffff"
+      },
+      {
+        "op": "inkAlpha",
+        "low": 60,
+        "high": 200,
+        "fill": "#000000"
+      },
+      {
+        "op": "mask",
+        "shape": "path",
+        "d": "M 50 1.2 A 48.8 48.8 0 1 1 49.99 1.2 Z M 50 8.8 A 41.2 41.2 0 1 0 50.01 8.8 Z",
+        "viewBox": "0 0 100 100"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/deeplink/chart-braheum",
+        "widths": [
+          1400
+        ],
+        "quality": {
+          "webp": 70
+        }
+      }
+    ]
+  },
+  {
+    "id": "deeplink-cajal-ammon",
+    "source": "public/deeplink/ammon-source.jpg",
+    "width": 864,
+    "seed": 1,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.17,
+        "y": 0.03,
+        "w": 0.62,
+        "h": 0.83
+      },
+      {
+        "op": "resize",
+        "width": 864
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 40,
+        "white": 205
+      },
+      {
+        "op": "duotone",
+        "shadow": "#2b1e10",
+        "highlight": "#f1e6c8"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/deeplink/cajal-ammon",
+        "widths": [
+          432,
+          864
+        ],
+        "quality": {
+          "webp": 70
+        }
+      }
+    ]
+  },
+  {
+    "id": "deeplink-dente-scholars",
+    "source": "public/deeplink/dente-source.jpg",
+    "width": 1120,
+    "seed": 1,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.02,
+        "y": 0.01,
+        "w": 0.96,
+        "h": 0.97
+      },
+      {
+        "op": "resize",
+        "width": 1120
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 30,
+        "white": 225
+      },
+      {
+        "op": "duotone",
+        "shadow": "#2b1e10",
+        "highlight": "#f1e6c8"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/deeplink/dente-scholars",
+        "widths": [
+          560,
+          1120
+        ],
+        "quality": {
+          "webp": 70
+        }
+      }
+    ]
+  },
+  {
+    "id": "deeplink-marble-curl",
+    "source": "public/deeplink/marble-source.jpg",
+    "width": 2560,
+    "seed": 1,
+    "steps": [
+      {
+        "op": "crop",
+        "aspect": "3:1",
+        "focus": [
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "op": "resize",
+        "width": 2560
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 140,
+        "white": 235
+      },
+      {
+        "op": "contrast",
+        "amount": 0.2
+      },
+      {
+        "op": "duotone",
+        "shadow": "#050b24",
+        "highlight": "#13235e"
+      },
+      {
+        "op": "blur",
+        "sigma": 0.6
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/deeplink/marble-curl",
+        "widths": [
+          1280
+        ],
+        "quality": {
+          "webp": 55
+        }
+      }
+    ]
+  },
+  {
+    "id": "deeplink-brass-plate",
+    "source": "public/deeplink/zaman-source.jpg",
+    "width": 256,
+    "seed": 1,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.402,
+        "y": 0.243,
+        "w": 0.07,
+        "h": 0.07
+      },
+      {
+        "op": "resize",
+        "width": 256
+      },
+      {
+        "op": "seamless",
+        "feather": 0.12
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 60,
+        "white": 200
+      },
+      {
+        "op": "duotone",
+        "shadow": "#c9a04a",
+        "highlight": "#e9cf7d"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/deeplink/brass-plate",
+        "widths": [
+          256
+        ],
+        "quality": {
+          "webp": 95
+        }
+      }
+    ]
+  },
+  {
+    "id": "deeplink-plate-lateral",
+    "source": "public/deeplink/gray726-source.png",
+    "width": 1400,
+    "seed": 1,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 1400
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "inkAlpha",
+        "low": 110,
+        "high": 215,
+        "fill": "#ffffff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/deeplink/plate-lateral",
+        "widths": [
+          1400
+        ],
+        "quality": {
+          "webp": 88
+        }
+      }
+    ]
+  },
+  {
+    "id": "deeplink-plate-medial",
+    "source": "public/deeplink/gray727-source.png",
+    "width": 1000,
+    "seed": 1,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 1000
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "inkAlpha",
+        "low": 110,
+        "high": 215,
+        "fill": "#ffffff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/deeplink/plate-medial",
+        "widths": [
+          1000
+        ],
+        "quality": {
+          "webp": 88
+        }
+      }
+    ]
+  },
+  {
+    "id": "deeplink-cajal-purkinje",
+    "source": "public/deeplink/purkinje-source.jpg",
+    "width": 432,
+    "seed": 1,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.27,
+        "y": 0.0,
+        "w": 0.72,
+        "h": 0.94
+      },
+      {
+        "op": "resize",
+        "width": 432
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 40,
+        "white": 205
+      },
+      {
+        "op": "duotone",
+        "shadow": "#2b1e10",
+        "highlight": "#f1e6c8"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/deeplink/cajal-purkinje",
+        "widths": [
+          432
+        ],
+        "quality": {
+          "webp": 70
+        }
+      }
+    ]
+  }
+]

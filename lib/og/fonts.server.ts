@@ -17,6 +17,9 @@ export const OG_FONT_MONO = 'Geist Mono';
 /** RMH Med Schools keeps its own face on its cards (`./med-card.server`), as its pages do (L8). */
 export const OG_FONT_DM_SANS = 'DM Sans';
 
+/** RMH Deeplink keeps its own display face on its cards (`./deeplink-card.server`), as its pages do (L8). */
+export const OG_FONT_IM_FELL = 'IM Fell English';
+
 type Weight = 400 | 500 | 600 | 700 | 800;
 const SANS_FILES: Record<Weight, string> = {
   400: 'Geist-400.ttf',
@@ -97,4 +100,12 @@ export function dmSansFontFaces(): SatoriFont[] {
     weight,
     style: 'normal' as const,
   }));
+}
+
+/** IM Fell English 400, roman and italic: the RMH Deeplink cards. */
+export function imFellFontFaces(): { name: string; data: Buffer; weight: 400; style: 'normal' | 'italic' }[] {
+  return [
+    { name: OG_FONT_IM_FELL, data: readFont('ImFellEnglish-400.ttf'), weight: 400, style: 'normal' },
+    { name: OG_FONT_IM_FELL, data: readFont('ImFellEnglish-400-italic.ttf'), weight: 400, style: 'italic' },
+  ];
 }

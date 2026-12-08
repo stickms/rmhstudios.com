@@ -28,7 +28,7 @@ const fetchPostForEdit = createServerFn({ method: 'GET' })
       // `admin`: the editor opens a Log in any state, drafts and scheduled Logs included.
       const post = await getPostBySlug(
         slug,
-        ['title', 'slug', 'date', 'description', 'image', 'tags', 'content', 'announcement', 'business', 'announcementExpiresAt', 'newsroomOnly', 'status', 'publishAt'],
+        ['title', 'slug', 'date', 'description', 'image', 'tags', 'content', 'announcement', 'business', 'announcementExpiresAt', 'newsroomOnly', 'announcementNoEmail', 'status', 'publishAt'],
         { admin: true },
       );
       return post;

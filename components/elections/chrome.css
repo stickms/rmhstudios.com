@@ -1,20 +1,44 @@
 /* RMH Elections: the shared chrome. The count bar, the phone menu, the colophon footer and the party code.
  * Everything else belongs to a page (components/elections/pages/<page>.css, bound by `data-page`).
- * Bar and footer: ink #101418 with text #f1ede2 (15.8:1). Amber #ffb000 is the lamp and the current-page rule only.
+ * Bar and footer: ink #16181b with newsprint text #ebebe6 (14.9:1). The yellow #f5c400 is the lamp and the current-page rule only.
  * Logical properties throughout, so Arabic mirrors. Nothing here moves except a 160ms underline slide.
  */
 .el-root {
-  --ck-ink: #101418;
-  --ck-text: #f1ede2;
-  --ck-muted: #aeb4b8; /* 8.6:1 on ink */
+  /* The returns edition: newsprint, ink, a yellow highlighter, the party code in blue and red. */
+  --el-paper: #ebebe6; /* every page's ground; ink on it 14.9:1 */
+  --el-sheet: #fafaf7; /* a printed object laid on the page; ink 17.0:1 */
+  --el-ink: #16181b;
+  --el-muted: #55565a; /* 6.1:1 on paper, 7.0:1 on a sheet */
+  --el-mark: #f5c400; /* highlighter, lamp, current rule: a band behind ink, never text or a line on paper (1.4:1) */
+  --el-rule: #7a7b7f; /* control borders on paper (3.5:1) and sheet (4.0:1) */
+  --el-d: #1d4e9e; /* Democratic: always with the letter D or a solid fill */
+  --el-r: #b3261e; /* Republican: always with the letter R or the 135deg hatch */
+  --el-i: #5b5b3c; /* other: dots */
+  --ck-ink: var(--el-ink);
+  --ck-text: #ebebe6;
+  --ck-muted: #a9adb0; /* 7.9:1 on ink */
   --ck-line: #3a4148;
-  --ck-amber: #ffb000;
-  /* The party code: a letter, a pattern and a hue, tuned per page ground (pages override --el-d / --el-r). */
-  --el-d: #1d4e9e;
-  --el-r: #a62a22;
-  --el-i: #5b5b3c;
+  --ck-mark: var(--el-mark);
+  --ck-amber: var(--el-mark); /* older name, kept for the pages still reading it */
   --ck-h: 44px;
   --el-bar-h: var(--ck-h);
+  /* one type scale for the site */
+  --el-sans: 'Libre Franklin', 'Helvetica Neue', Arial, system-ui, sans-serif;
+  --el-serif: 'PT Serif', Georgia, 'Times New Roman', serif;
+  --el-mono: 'Space Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --el-fs-display: clamp(48px, 8vw, 112px);
+  --el-fs-h2: clamp(28px, 3.4vw, 40px);
+  --el-fs-h3: 20px;
+  --el-fs-body: 17px;
+  --el-fs-read: 18px;
+  --el-fs-data: 14px;
+  --el-fs-label: 12px;
+  /* no faux bold or italic anywhere: a face the edition does not ship is not slanted or thickened by the browser */
+  font-synthesis: none;
+}
+[lang='ar'] .el-root {
+  --el-sans: 'IBM Plex Sans Arabic', 'Libre Franklin', system-ui, sans-serif;
+  --el-serif: 'IBM Plex Sans Arabic', 'PT Serif', serif;
 }
 .el-root :focus-visible {
   outline: 2px solid currentColor;
@@ -29,7 +53,7 @@
   background: var(--ck-ink);
   color: var(--ck-text);
   border-block-end: 1px solid var(--ck-line);
-  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-family: var(--el-sans);
 }
 .el-cb a,
 .el-cb button,
@@ -48,14 +72,14 @@
   align-items: center;
   gap: 9px;
   min-block-size: var(--ck-h);
-  font-weight: 700;
+  font-weight: 800;
   font-size: 15px;
   letter-spacing: 0;
   text-decoration: none;
   white-space: nowrap;
 }
 .el-cb__brand[aria-current='page'] {
-  box-shadow: inset 0 -2px 0 var(--ck-amber);
+  box-shadow: inset 0 -2px 0 var(--ck-mark);
 }
 .el-cb__nav {
   flex: 1 1 auto;
@@ -94,7 +118,7 @@
   inset-inline: 9px;
   inset-block-end: 0;
   block-size: 2px;
-  background: var(--ck-amber);
+  background: var(--ck-mark);
   transform: scaleX(0);
   transform-origin: left center;
   transition: transform 160ms cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -129,8 +153,8 @@
     monospace;
 }
 .el-cb__select option {
-  color: #101418;
-  background: #f1ede2;
+  color: #16181b;
+  background: #ebebe6;
 }
 .el-cb__room {
   display: inline-flex;
@@ -141,13 +165,11 @@
   border: 1px solid #8d969c;
   background: transparent;
   font:
-    600 12px 'Space Grotesk',
-    system-ui,
-    sans-serif;
+    600 12px var(--el-sans);
   cursor: pointer;
 }
 .el-cb__room:hover {
-  background: #1c2227;
+  background: #23282c;
 }
 .el-lamp {
   display: inline-flex;
@@ -164,11 +186,11 @@
 .el-lamp i {
   inline-size: 10px;
   block-size: 10px;
-  border: 2px solid var(--ck-amber);
+  border: 2px solid var(--ck-mark);
   box-sizing: border-box;
 }
 .el-lamp[data-on] i {
-  background: var(--ck-amber);
+  background: var(--ck-mark);
 }
 .el-cb__menu {
   display: none;
@@ -222,9 +244,6 @@
   }
 }
 @media (max-width: 400px) {
-  .el-lamp {
-    font-size: 11px;
-  }
   .el-cb__in {
     gap: 8px;
   }
@@ -285,9 +304,7 @@
 .el-menu__name {
   grid-area: name;
   font:
-    700 24px/1.1 'Space Grotesk',
-    system-ui,
-    sans-serif;
+    700 24px/1.1 var(--el-sans);
 }
 .el-menu__stat {
   grid-area: stat;
@@ -299,7 +316,7 @@
   color: var(--ck-muted);
 }
 .el-menu__list a[aria-current='page'] .el-menu__name {
-  box-shadow: inset 0 -2px 0 var(--ck-amber);
+  box-shadow: inset 0 -2px 0 var(--ck-mark);
   justify-self: start;
 }
 
@@ -309,14 +326,14 @@
   color: var(--ck-text);
   border-block-start: 1px solid var(--ck-line);
   font:
-    14px/1.5 'Space Grotesk',
-    system-ui,
-    sans-serif;
+    14px/1.5 var(--el-sans);
 }
 .el-foot__in {
+  max-inline-size: 1240px;
+  margin-inline: auto;
   display: grid;
   gap: 14px;
-  padding: 22px clamp(12px, 2vw, 24px) 28px;
+  padding: 22px clamp(12px, 2vw, 28px) 28px;
 }
 .el-foot__data {
   max-inline-size: 90ch;
@@ -339,6 +356,17 @@
 .el-foot__links a,
 .el-foot__links li {
   min-block-size: 24px;
+}
+@media (max-width: 760px) {
+  /* a phone's thumb: every footer link is a 44px target with room between */
+  .el-foot__links {
+    gap: 0 20px;
+  }
+  .el-foot__links a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+  }
 }
 .el-foot__links--meta {
   color: var(--ck-muted);

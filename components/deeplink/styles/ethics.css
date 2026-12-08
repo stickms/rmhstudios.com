@@ -1,0 +1,92 @@
+/* /deeplink/ethics: the deed. Lapis ground, the four sources set as lettered clauses between gilt rules, and the data-use
+   request laid on the page as a vellum plate (sticky from 1000px wide and 600px tall). Vellum #f1e6c8: ink 12.1, ink-soft 6.3,
+   malachite #1f5a31 6.9 (accepted), carmine-ink #a3202f 5.5 (refused). Verdicts say their word and carry an icon. */
+
+.dl-root[data-dl-page='ethics'] { --pg-accent: var(--dl-gilt); --et-top: calc(var(--dl-bar-h) + env(safe-area-inset-top, 0px) + 20px); }
+.dl-root .et-head { padding-inline: 0; padding-block-start: 8px; }
+.dl-root .et-head .dl-band-title { font-size: clamp(1.9rem, 5vw, 2.4rem); font-style: italic; line-height: 1.15; text-wrap: balance; hyphens: none; max-inline-size: 22ch; }
+.dl-root:lang(ar) .et-head .dl-band-title { font-style: normal; }
+.et-head .dl-band-eyebrow { font-variant-caps: all-small-caps; }
+
+.et-grid { display: grid; gap: clamp(28px, 4vw, 56px); max-inline-size: 1600px; margin-inline: auto; padding: clamp(8px, 2vw, 24px) var(--dl-pad) clamp(40px, 6vw, 88px); }
+/* The deed at the start under the title (760px), the rules in the end column; one column, deed first, under 1000px. */
+@media (min-width: 1000px) { .et-grid { grid-template-columns: minmax(0, 760px) minmax(280px, 340px); column-gap: 112px; justify-content: space-between; align-items: start; } }
+@media (min-width: 1000px) and (min-height: 600px) { .et-side { position: sticky; top: var(--et-top); } }
+.et-main { display: grid; gap: clamp(28px, 4vw, 48px); min-inline-size: 0; }
+.et-side { min-inline-size: 0; }
+.et-side .et-sec { border-block-start: 0; padding-block-start: 0; }
+.et-deed-wrap { position: relative; display: grid; gap: 14px; }
+.et-doc { display: grid; gap: clamp(32px, 4vw, 52px); min-inline-size: 0; }
+.et-doc p { max-inline-size: 62ch; text-wrap: pretty; }
+
+.et-sec { display: grid; gap: 14px; border-block-start: 1px solid var(--dl-gilt-lo); padding-block-start: 16px; }
+.et-h2 { display: flex; align-items: center; gap: 14px; font-family: var(--dl-fell); font-weight: 400; font-size: clamp(26px, 2.8vw, 36px); line-height: 1.1; color: var(--dl-text); }
+.dl-root:lang(ar) .et-h2 { font-family: var(--dl-serif); }
+.et-sec-no { display: inline-grid; place-items: center; inline-size: 38px; block-size: 38px; border: 1px solid var(--dl-gilt); color: var(--dl-gilt); font-family: var(--dl-fell); font-size: 22px; flex: none; }
+.et-source { font-size: 16px; font-variant-caps: all-small-caps; font-feature-settings: 'smcp', 'c2sc'; letter-spacing: 0.08em; color: var(--dl-gilt); }
+.dl-root[data-dl-page='ethics'] .dl-cite { color: var(--dl-gilt-hi); }
+
+.et-fields { display: grid; gap: 0; border-block-start: 1px solid var(--dl-gilt-lo); }
+.et-field { display: grid; grid-template-columns: minmax(130px, 0.34fr) minmax(0, 1fr); gap: 6px 18px; padding-block: 12px; border-block-end: 1px solid var(--dl-gilt-lo); }
+@media (max-width: 599px) { .et-field { grid-template-columns: 1fr; } }
+.et-field-label { font-family: var(--dl-fell); font-size: 20px; color: var(--dl-text); }
+.dl-root:lang(ar) .et-field-label { font-family: var(--dl-serif); }
+.et-field-no { font-family: var(--dl-mono); font-size: 13px; color: var(--dl-gilt); margin-inline-end: 6px; }
+.et-field-value { color: var(--dl-text-soft); }
+
+.et-rules-list { display: grid; gap: 12px; counter-reset: r; }
+.et-rules-list li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; max-inline-size: 62ch; scroll-margin-block-start: var(--et-top); }
+.et-rule-no { font-family: var(--dl-fell); font-size: 28px; line-height: 1.1; color: var(--dl-gilt); text-align: center; }
+.et-next a, .et-next .dl-link { min-block-size: 44px; display: inline-flex; align-items: center; }
+
+/* the request, on vellum */
+.et-form { padding: 30px 28px 24px; display: grid; gap: 14px; }
+.et-deed-open { font-size: 19px; line-height: 1.45; color: var(--dl-ink); max-inline-size: 52ch; }
+.et-deed-open::first-letter { font-family: var(--dl-fell); float: inline-start; font-size: 3.6em; line-height: 0.82; padding-inline-end: 8px; padding-block-start: 4px; color: var(--dl-gilt-ink); }
+.dl-root:lang(ar) .et-deed-open::first-letter { font-family: inherit; float: none; font-size: inherit; padding: 0; }
+.et-form .et-form-no { font-size: 15px; font-variant-caps: all-small-caps; font-feature-settings: 'smcp', 'c2sc'; letter-spacing: 0.08em; color: var(--dl-ink-soft); }
+.et-req-title { font-family: var(--dl-fell); font-weight: 400; font-size: clamp(28px, 3vw, 38px); line-height: 1.05; color: var(--dl-ink); }
+.dl-root:lang(ar) .et-req-title { font-family: var(--dl-serif); }
+.et-req-lede { font-size: 17px; color: var(--dl-ink-soft); }
+.et-req-q { font-variant-caps: all-small-caps; font-feature-settings: 'smcp', 'c2sc'; letter-spacing: 0.08em; font-size: 16px; color: var(--dl-ink); border-block-end: 1px solid var(--dl-ink-soft); padding-block-end: 6px; }
+.et-releases { display: grid; gap: 10px; }
+.et-release { display: grid; gap: 8px 24px; padding-block: 8px; border-block-end: 1px dotted var(--dl-ink-soft); }
+@media (min-width: 620px) { .et-release { grid-template-columns: minmax(210px, 0.8fr) minmax(0, 1fr); align-items: start; } .et-release .et-release-row { flex-direction: column; align-items: flex-start; justify-content: flex-start; } }
+.et-release-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.et-release-label { text-align: start; font-family: var(--dl-fell); font-size: 21px; color: var(--dl-ink); }
+.dl-root:lang(ar) .et-release-label { font-family: var(--dl-serif); }
+.et-switch { display: inline-flex; align-items: center; gap: 10px; min-block-size: 44px; padding-inline: 12px; cursor: pointer; background: transparent; color: var(--dl-ink); border: 1.5px solid var(--dl-ink); font: inherit; font-size: 16px; font-variant-caps: all-small-caps; letter-spacing: 0.05em; }
+.et-switch:hover { background: rgb(0 0 0 / 0.07); }
+.et-switch-box { display: inline-grid; place-items: center; inline-size: 22px; block-size: 22px; border: 2px solid var(--dl-ink); background: #fffaf0; color: var(--dl-ink); }
+.et-verdict { display: flex; gap: 10px; align-items: flex-start; font-size: 17px; line-height: 1.4; }
+.et-verdict svg { flex: none; margin-block-start: 3px; }
+.et-verdict[data-v='accepted'], .et-verdict[data-v='aggregate'] { color: #1f5a31; }
+.et-verdict[data-v='refused'] { color: var(--dl-carmine-ink); }
+.et-verdict p { color: var(--dl-ink); max-inline-size: none; }
+.et-verdict[data-v='accepted'] strong, .et-verdict[data-v='aggregate'] strong { color: #1f5a31; }
+.et-verdict[data-v='refused'] strong { color: var(--dl-carmine-ink); }
+.et-none { color: var(--dl-ink-soft); font-style: italic; }
+.et-rules { white-space: nowrap; }
+.et-rules a { color: var(--dl-ink); text-underline-offset: 3px; display: inline-block; padding-block: 11px; margin-block: -11px; min-inline-size: 44px; text-align: center; margin-inline: -4px; }
+.et-tally { font-family: var(--dl-fell); font-size: 22px; color: var(--dl-ink); border-block-start: 2px solid var(--dl-ink); padding-block-start: 10px; }
+@media (max-width: 599px) { .et-form { padding: 20px 16px 16px; } .et-rules { white-space: nowrap; }
+.et-rules a { min-block-size: 44px; align-content: center; } }
+
+/* the seal: carmine-ink wax with the Bedford rosette pressed into it. It hangs from the deed's end edge on a ribbon at
+   1000px and up; under that it sits centred below the deed on the lapis. Whole is Sealed; two halves is Withheld. */
+.et-seal { --wax: var(--dl-carmine-ink); display: grid; justify-items: center; gap: 6px; padding-block-start: 4px; }
+.et-seal-ribbon { display: none; }
+.et-seal-wax { position: relative; inline-size: 76px; block-size: 76px; }
+.et-seal-half { position: absolute; inset: 0; border-radius: 50%; corner-shape: round; background: var(--wax); box-shadow: inset 0 0 0 4px rgb(0 0 0 / 0.14); }
+.et-seal-half::after { content: ''; position: absolute; inset: 14px; background: var(--dl-vellum); opacity: 0.5; mask: url('/deeplink/rosette-bedford.webp') center / contain no-repeat; -webkit-mask: url('/deeplink/rosette-bedford.webp') center / contain no-repeat; }
+.et-seal-word { white-space: nowrap; font-size: 19px; color: var(--dl-gilt-hi); letter-spacing: 0.1em; line-height: 1.2; }
+.et-seal[data-sealed='false'] .et-seal-a { clip-path: polygon(0 0, 100% 0, 100% 34%, 64% 48%, 52% 62%, 40% 100%, 0 100%); transform: translate(-7px, -3px) rotate(-7deg); transform-origin: 30% 70%; }
+.et-seal[data-sealed='false'] .et-seal-b { clip-path: polygon(100% 34%, 64% 48%, 52% 62%, 40% 100%, 100% 100%); transform: translate(8px, 4px) rotate(8deg); transform-origin: 70% 70%; }
+.et-seal[data-sealed='true'] .et-seal-b { display: none; }
+@media (min-width: 1000px) {
+  .et-seal { position: absolute; inset-block-start: 40px; inset-inline-start: 100%; padding: 0; justify-items: center; inline-size: 96px; }
+  .et-seal-ribbon { display: block; position: absolute; inset-block-start: 32px; inset-inline-start: 0; inline-size: 44px; block-size: 14px; background: var(--dl-carmine-ink); }
+  .et-seal-wax, .et-seal-word { position: relative; z-index: 1; }
+  .dl-root:dir(rtl) .et-seal-ribbon { inset-inline-start: 0; }
+}
+@media (prefers-reduced-motion: no-preference) { .et-seal-half { transition: transform 420ms var(--dl-ease-draw); } }

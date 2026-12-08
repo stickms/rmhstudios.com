@@ -111,16 +111,17 @@ export function RouteDrawing({
       ))}
 
       {/* the descent: off the ladder, drawn dashed with its two ends in words */}
-      <path className="lxr-descent" d="M350 880C280 920 190 940 150 1000" />
-      <path className="lxr-descent-end" d="M130 1000H170M138 1010H162" />
-      <text className="lxr-offtxt" x="30" y="1046">
+      <path className="lxr-descent" d="M350 900C290 925 200 930 150 940" />
+      <path className="lxr-descent-end" d="M150 926V954" />
+      <rect className="lxr-plate" x="20" y="962" width="244" height="150" />
+      <text className="lxr-off-head" x="34" y="1000">
+        {t('rungs.off.title', { defaultValue: 'Off the ladder' })}
+      </text>
+      <text className="lxr-offtxt" x="34" y="1052">
         {t('rungs.off.rejected', { defaultValue: 'Rejected' })}
       </text>
-      <text className="lxr-offtxt" x="30" y="1080">
+      <text className="lxr-offtxt" x="34" y="1092">
         {t('rungs.off.withdrawn', { defaultValue: 'Withdrawn' })}
-      </text>
-      <text className="lxr-off-head" x="30" y="962">
-        {t('rungs.off.title', { defaultValue: 'Off the ladder' })}
       </text>
 
       {STATIONS.map((s, i) => {
@@ -155,21 +156,27 @@ export function RouteDrawing({
       </g>
 
       {/* the key */}
-      <g className="lxr-key" transform="translate(640 1130)">
-        <rect className="lxr-key-box" width="340" height="140" />
+      <g className="lxr-key" transform="translate(640 1062)">
+        <rect className="lxr-key-box" width="340" height="190" />
         <text className="lxr-key-head" x="18" y="34">
           {t('rungs.key.title', { defaultValue: 'Key' })}
         </text>
-        <path className="lxr-key-rope" d="M18 62H78" />
+        <path className="lxr-key-case" d="M18 62H78" />
+        <path className="lxr-key-ahead" d="M18 62H78" />
         <text className="lxr-key-t" x="96" y="68">
-          {t('rungs.key.climb', { defaultValue: 'The climb' })}
+          {t('rungs.key.ahead', { defaultValue: 'Still to climb' })}
         </text>
-        <path className="lxr-key-dash" d="M18 94H78" />
-        <text className="lxr-key-t" x="96" y="100">
+        <path className="lxr-key-case" d="M18 96H78" />
+        <path className="lxr-key-done" d="M18 96H78" />
+        <text className="lxr-key-t" x="96" y="102">
+          {t('rungs.key.done', { defaultValue: 'Climbed' })}
+        </text>
+        <path className="lxr-key-dash" d="M18 130H78" />
+        <text className="lxr-key-t" x="96" y="136">
           {t('rungs.key.off', { defaultValue: 'Off the ladder' })}
         </text>
-        <path className="lxr-key-diamond" d="M48 112L60 124L48 136L36 124Z" />
-        <text className="lxr-key-t" x="96" y="132">
+        <path className="lxr-key-diamond" d="M48 148L60 160L48 172L36 160Z" />
+        <text className="lxr-key-t" x="96" y="168">
           {t('rungs.key.here', { defaultValue: 'You are here' })}
         </text>
       </g>

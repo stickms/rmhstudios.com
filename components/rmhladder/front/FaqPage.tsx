@@ -176,7 +176,7 @@ export function FaqPage() {
     });
 
   return (
-    <div className="lxp-exam">
+    <div className="lxp-exam" data-ground="paper">
       <div className="lxq-layout">
         <div className="lxq-sheet">
           <header className="lxq-cover">
@@ -188,6 +188,7 @@ export function FaqPage() {
                   'Short answers about the board, the evidence, your data, and the things the ladder will never do.',
               })}
             </p>
+            <hr className="lxs-rule" aria-hidden />
             <dl className="lxq-front">
               <div>
                 <dt>{t('faq.front.time', { defaultValue: 'Time allowed' })}</dt>
