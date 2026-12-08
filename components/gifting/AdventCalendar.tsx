@@ -100,13 +100,18 @@ export default function AdventCalendar() {
                           door,
                         })
                 }
-                className={`flex aspect-square w-full flex-col items-center justify-center gap-2 rounded-site-sm text-lg font-semibold transition-colors ${
+                // Each door is a squircle tile poured on pool-2; today's is the pearl droplet (the sheet in its rim) in
+                // ink, and an opened door goes quiet with its check. The glyph under the number says which (never
+                // colour alone).
+                className={cn(
+                  'flex aspect-square w-full flex-col items-center justify-center gap-2 rounded-[var(--lq-squircle,26%)] border border-transparent text-lg font-semibold transition-colors',
                   isToday && !done
-                    ? 'text-site-accent hover:text-site-accent-hover'
+                    ? 'text-site-text [background:linear-gradient(var(--lq-sheet),var(--lq-sheet))_padding-box,var(--lq-rim)_border-box]'
                     : done
-                      ? 'surface-field text-site-success'
-                      : 'text-site-text-muted'
-                } ${past && !done ? 'opacity-60' : ''}`}
+                      ? 'bg-(--lq-pool) text-site-text-muted'
+                      : 'bg-(--lq-pool-2) text-site-text-muted hover:bg-(--lq-pool-3)',
+                  past && !done && 'opacity-60',
+                )}
               >
                 {door}
                 <span className={cn('flex size-4 items-center justify-center', arrival)}>
@@ -167,8 +172,8 @@ function AdventPending() {
           <li key={door} aria-hidden>
             <div
               className={cn(
-                'flex aspect-square w-full flex-col items-center justify-center gap-2 rounded-site-sm text-lg font-semibold',
-                door === today ? 'text-site-accent' : 'text-site-text-muted',
+                'flex aspect-square w-full flex-col items-center justify-center gap-2 rounded-[var(--lq-squircle,26%)] bg-(--lq-pool-2) text-lg font-semibold',
+                door === today ? 'text-site-text' : 'text-site-text-muted',
                 today !== null && door < today && 'opacity-60',
               )}
             >

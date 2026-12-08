@@ -67,7 +67,7 @@ export function WikiIndex({ communityId, communitySlug, communityName, pages, ca
       </div>
 
       {creating ? (
-        <section className="mt-6 border-t border-site-border pt-4" aria-labelledby="wiki-new-heading">
+        <section className="mt-6 border-t border-(--lq-rule) pt-4" aria-labelledby="wiki-new-heading">
           <h2 id="wiki-new-heading" className="t-heading mb-3 text-site-text">
             {t('new-page-heading', { defaultValue: 'New page' })}
           </h2>
@@ -115,9 +115,9 @@ export function WikiIndex({ communityId, communitySlug, communityName, pages, ca
           }
         />
       ) : (
-        <ul className="mt-4 border-t border-site-border">
+        <ul className="mt-4 border-t border-(--lq-rule)">
           {pages.map((page) => (
-            <li key={page.id} className="border-b border-site-border">
+            <li key={page.id} className="border-b border-(--lq-rule)">
               <Link
                 to={`/c/${communitySlug}/wiki/${page.slug}` as string}
                 className="flex flex-wrap items-baseline justify-between gap-x-4 py-3"

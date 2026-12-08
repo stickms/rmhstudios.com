@@ -147,7 +147,7 @@ export function ModBans({ slug }: { slug: string }) {
       ) : (
         <ul className={cn('flex flex-col', arrival)}>
           {rows.map((r) => (
-            <li key={r.id} className="flex items-start gap-3 border-b border-site-border py-3">
+            <li key={r.id} className="flex items-start gap-3 border-b border-(--lq-rule) py-3">
               <div className="min-w-0 flex-1">
                 <p className="t-body text-site-text">
                   {r.kind === 'ban'

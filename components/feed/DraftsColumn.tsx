@@ -16,6 +16,7 @@ import { ColumnHeader } from'./ColumnHeader';
 import { DraftEditDialog } from './DraftEditDialog';
 import { canEditDraft } from './draft-edit';
 import { Spinner } from'@/components/ui/spinner';
+import { Link } from '@tanstack/react-router';
 import { EmptyState } from'@/components/ui/empty-state';
 import { Button } from'@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
@@ -159,6 +160,11 @@ export function DraftsColumn({
  description={t('drafts-empty-line', {
  defaultValue: 'Choose “Save as draft” or “Schedule” in the composer, and the post waits here.',
  })}
+ action={
+ <Button asChild variant="default" size="sm">
+ <Link to="/">{t('drafts-empty-write', { defaultValue: 'Write a post' })}</Link>
+ </Button>
+ }
  />
  </div>
  ) : (

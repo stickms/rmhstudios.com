@@ -93,9 +93,7 @@ export function SettingsIndexPending() {
           value=""
           onValueChange={() => {}}
           disabled
-          placeholder={t('settings-search-placeholder', {
-            defaultValue: 'Search settings — try "dark mode" or "export"',
-          })}
+          placeholder={t('settings-search-label', { defaultValue: 'Search settings' })}
           aria-label={t('settings-search-label', { defaultValue: 'Search settings' })}
         />
       </div>

@@ -386,8 +386,8 @@ export function FollowManager({ query, onQueryChange }: FollowManagerProps) {
           // The list's own frame: the select-all row (inert until there is something to select) over rows on rules.
           <div aria-busy="true">
             <LoadingStatus label={t('loading-list', { defaultValue: 'Loading this list…' })} />
-            <label className="t-label mb-1 flex items-center gap-3 border-b border-site-border pb-2">
-              <Checkbox checked={false} disabled onChange={() => {}} className="shrink-0" />
+            <label className="t-label mb-1 flex min-h-11 items-center gap-3 border-b border-(--lq-rule)">
+              <Checkbox checked={false} disabled onChange={() => {}} className="size-5 shrink-0" />
               {t('select-page', { defaultValue: 'Select all on this page' })}
             </label>
             <ul>
@@ -418,11 +418,11 @@ export function FollowManager({ query, onQueryChange }: FollowManagerProps) {
           />
         ) : (
           <div className={arrival}>
-            <label className="t-label mb-1 flex items-center gap-3 border-b border-site-border pb-2">
+            <label className="t-label mb-1 flex min-h-11 cursor-pointer items-center gap-3 border-b border-(--lq-rule)">
               <Checkbox
                 checked={allSelected}
                 onChange={(e) => setSelected(e.target.checked ? new Set(rows.map((r) => r.id)) : new Set())}
-                className="shrink-0"
+                className="size-5 shrink-0"
               />
               {t('select-page', { defaultValue: 'Select all on this page' })}
             </label>

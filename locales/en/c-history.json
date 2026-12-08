@@ -5,6 +5,7 @@
   "clear-title": "Clear all history?",
   "cleared": "History cleared",
   "empty-desc": "Things you watch, play, and read show up here.",
+  "empty-games": "Browse games & apps",
   "empty-title": "No history yet",
   "filter-history": "Filter history",
   "kind-game": "Games",
@@ -17,10 +18,5 @@
   "pause": "Pause history",
   "remove": "Remove",
   "save-error": "Couldn't update the setting",
-  "title": "History",
-  "type-game": "game",
-  "type-library_doc": "library_doc",
-  "type-news": "news",
-  "type-song": "song",
-  "type-tube_video": "tube_video"
+  "title": "History"
 }

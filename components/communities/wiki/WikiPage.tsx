@@ -135,7 +135,7 @@ export function WikiPage({ communitySlug, communityName, page, canModerate }: Wi
         ) : (
           <>
             <DocBody body={page.body} />
-            <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-site-border pt-4">
+            <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-(--lq-rule) pt-4">
               {page.canEdit ? (
                 <Button variant="default" onClick={() => setEditing(true)}>
                   {hasDraft
@@ -150,11 +150,11 @@ export function WikiPage({ communitySlug, communityName, page, canModerate }: Wi
       </div>
 
       {canModerate && tab === 'page' && !editing ? (
-        <section className="mt-8 border-t border-site-border pt-4" aria-labelledby="wiki-page-settings">
+        <section className="mt-8 border-t border-(--lq-rule) pt-4" aria-labelledby="wiki-page-settings">
           <h2 id="wiki-page-settings" className="t-heading text-site-text">
             {t('settings-heading', { defaultValue: 'Page settings' })}
           </h2>
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-b border-site-border pb-3">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-b border-(--lq-rule) pb-3">
             <label htmlFor="wiki-policy" className="t-body">
               {t('policy-label', { defaultValue: 'Who can edit' })}
             </label>
@@ -173,7 +173,7 @@ export function WikiPage({ communitySlug, communityName, page, canModerate }: Wi
               </option>
             </Select>
           </div>
-          <div className="flex items-center justify-between gap-3 border-b border-site-border py-3">
+          <div className="flex items-center justify-between gap-3 border-b border-(--lq-rule) py-3">
             <span id="wiki-pin-label" className="t-body">
               {t('pin-label', { defaultValue: 'Pin to the top of the list' })}
             </span>

@@ -5,6 +5,7 @@
  * with scripting off) and of the last tab of Explore (owner, 2026-12-02: "All sections" left the sidebar for it), so
  * the two can never list different things. Markup and links only; the page supplies the title and the margin.
  */
+import './sections-list.css';
 import { Link } from '@tanstack/react-router';
 import { Compass, Gamepad2, Home, Inbox, UserRound, Wand2, type LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';

@@ -20,9 +20,7 @@ export function RoadmapSection() {
         title={
           <>
             {t("hero-heading-line1", { defaultValue: "The road" })}{" "}
-            <span className="text-site-accent">
-              {t("hero-heading-line2", { defaultValue: "ahead." })}
-            </span>
+            {t("hero-heading-line2", { defaultValue: "ahead." })}
           </>
         }
         subtitle={t("intro-body", {
@@ -35,7 +33,7 @@ export function RoadmapSection() {
           The years are a real chronology, so a vertical spine + per-era nodes
           is content-true. `content-visibility:auto` on each era keeps ~30
           sections cheap to render. */}
-      <div className="relative border-t border-site-border px-4 pb-8 pt-10">
+      <div className="relative border-t border-(--lq-rule) pb-8 pt-10">
         <div>
           {roadmap.map((section) => (
             <EraSection key={section.year} section={section} />

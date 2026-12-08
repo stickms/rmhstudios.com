@@ -21,7 +21,7 @@ import { listSanctionsApi } from'@/lib/communities/bans.contract';
 import { MemberNotesDialog, NotesButton } from'@/components/communities/MemberNotesDialog';
 import { noteCountsApi } from'@/lib/communities/member-notes.contract';
 import { NOTE_COUNTS_MAX_IDS } from'@/lib/communities/member-notes';
-import { PostAlertsControl } from'@/components/communities/PostAlertsControl';
+import { CommunityMoreMenu } from '@/components/communities/CommunityMoreMenu';
 import { RulesAgreementDialog } from'@/components/communities/CommunityRules';
 import { getRulesApi } from'@/lib/communities/rules.contract';
 import type { CommunityRuleDTO } from'@/lib/communities/rules';
@@ -39,9 +39,6 @@ import { toast } from '@/lib/toast';
 import { useTranslation } from'react-i18next';
 import { useOptimisticAction } from'@/hooks/useOptimisticAction';
 import type { FeedItem } from'@/lib/feed-types';
-import { WatchControl } from'@/components/discovery/WatchControl';
-import { FindATimeLink } from'@/components/calendar/FindATimeLink';
-import { RssLink } from '@/components/feed/RssLink';
 import { WikiRow } from '@/components/communities/wiki/WikiRow';
 import { api } from '@/lib/contract/client';
 import {
@@ -249,7 +246,7 @@ export function CommunityColumn({
 
  {/* The identity (icon, name, counts), what it is about, then one row of actions that wraps. The actions used to
  sit beside the name with shrink-0, so a moderator's six controls crushed the name into a column and ran over it. */}
- <div data-slot="community-header" className="border-b border-site-border px-4 py-4">
+ <div data-slot="community-header">
  <div className="flex items-start gap-3">
  <div
  aria-hidden
@@ -262,18 +259,20 @@ export function CommunityColumn({
  <div className="t-meta mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1">
  <span className="inline-flex items-center gap-1 whitespace-nowrap">
  <Users className="h-3.5 w-3.5" aria-hidden />
- {t('members-stat', {
+ {t('members-count', {
  count: community.memberCount,
  formatted: community.memberCount,
- defaultValue:'{{formatted}} members',
+ defaultValue_one: '{{formatted}} member',
+ defaultValue_other: '{{formatted}} members',
  })}
  </span>
  <span className="inline-flex items-center gap-1 whitespace-nowrap">
  <MessageSquare className="h-3.5 w-3.5" aria-hidden />
- {t('posts-stat', {
+ {t('posts-count', {
  count: community.postCount,
  formatted: community.postCount,
- defaultValue:'{{formatted}} posts',
+ defaultValue_one: '{{formatted}} post',
+ defaultValue_other: '{{formatted}} posts',
  })}
  </span>
  {community.game && (
@@ -295,7 +294,9 @@ export function CommunityColumn({
  {community.description && (
  <p dir="auto" className="t-body mt-3 text-site-text-muted">{community.description}</p>
  )}
- <div className="mt-4 flex flex-wrap items-center gap-2">
+ {/* One row: Join (the droplet until joined) and Members, then one quiet "More" pill holding Find a time, the watch
+ level, post alerts and RSS. Every pill in the head is one height: 40px under a mouse, 44px under a finger. */}
+ <div className="mt-4 flex flex-wrap items-center gap-2 [&_[data-slot=button]]:h-10 [&_[data-slot=button]]:pointer-coarse:h-11">
  {session && standing?.kind !=='ban'&& (
  <Button
  size="sm"
@@ -314,9 +315,13 @@ export function CommunityColumn({
  {t('members-button', { defaultValue:'Members'})}
  </Button>
  )}
- {session && community.joined && (
- <FindATimeLink communityId={community.id} variant="button"/>
- )}
+ <CommunityMoreMenu
+ slug={slug}
+ communityId={community.id}
+ member={!!session && community.joined}
+ publicFeed={!community.isPrivate}
+ className="w-10 px-0 pointer-coarse:w-11"
+ />
  <AdminModerateButton
  entityType="community"
  entityId={community.id}
@@ -326,23 +331,15 @@ export function CommunityColumn({
  else window.location.reload();
  }}
  />
- {/* Following the place (watch, alerts, its feed) is one group at the end, so it wraps whole, never a lone bell. */}
- <div className="ms-auto flex items-center gap-2">
- {session && community.joined && <WatchControl kind="community"targetId={community.id}/>}
- {session && community.joined && <PostAlertsControl slug={slug} />}
- {!community.isPrivate && (
- <RssLink href={`/c/${slug}/rss.xml`} className="t-label min-h-11 text-site-text-muted hover:text-site-text" />
- )}
  </div>
  </div>
- </div>
- <WikiRow slug={slug} />
+ <WikiRow slug={slug} canEdit={isMod} />
 
  {community.joined && (
  <VoiceRoomBanner
  origin="community"
  originId={community.id}
- className="border-b border-site-border p-4"
+ className="border-b border-(--lq-rule) py-4"
  />
  )}
 
@@ -657,7 +654,7 @@ function MembersDialog({
  // and a text-xs role.
  <div aria-busy="true">
  <LoadingStatus label={t('members-loading', { defaultValue:'Loading members…'})} />
- <ul className="divide-y divide-site-border" aria-hidden>
+ <ul className="divide-y divide-(--lq-rule)" aria-hidden>
  {['45%','30%','55%','38%','50%'].map((w) => (
  <li key={w} className="flex items-center gap-3 py-2.5">
  <Skeleton className="size-8 shrink-0 rounded-full" />
@@ -676,7 +673,7 @@ function MembersDialog({
  ) : (
  <ul
  className={cn(
- 'max-h-[60vh] divide-y divide-site-border overflow-y-auto',
+ 'max-h-[60vh] divide-y divide-(--lq-rule) overflow-y-auto',
  membersArrival,
  )}
  >

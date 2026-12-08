@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from '@tanstack/react-router';
 import { toast } from '@/lib/toast';
 import { Bookmark, FolderPlus, Trash2, FileX } from 'lucide-react';
 
@@ -8,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { IconButton } from '@/components/ui/icon-button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Spinner } from '@/components/ui/spinner';
-import { Tabs, type TabItem } from '@/components/ui/tabs';
+import { FilterChips, type FilterChip } from '@/components/ui/filter-chips';
 import type { HydratedSave, SaveFolderView } from '@/lib/saves/types';
 import { RemindersList } from '@/components/reminders/RemindersList';
 import { SaveNoteEditor } from '@/components/posts-plus/SaveNoteEditor';
@@ -135,7 +136,7 @@ export function SavesHub({ initial }: { initial: HubData }) {
     }
   }
 
-  const filterTabs: TabItem[] = [
+  const filterTabs: FilterChip[] = [
     {
       id: 'all',
       label: t('all', {
@@ -163,14 +164,14 @@ export function SavesHub({ initial }: { initial: HubData }) {
 
   return (
     <div className="pt-2 pb-12">
-      {/* Folder filter — mutually exclusive, so it is a tab strip (Tabs
-          scrolls with an edge fade when the folders outgrow the row). */}
-      <div className="mb-4 flex items-center gap-2">
-        <Tabs
-          tabs={filterTabs}
+      {/* Folder filter: the second level under the page's Saved | Wishlist tabs, so it is the quieter chip row, with
+          "New folder" as a labelled quiet pill at its end. */}
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <FilterChips
+          chips={filterTabs}
           value={filter}
           onChange={setFilter}
-          className="min-w-0"
+          className="min-w-0 flex-1"
           aria-label={t('folders-label', {
             defaultValue: 'Saved item folders',
           })}
@@ -200,15 +201,12 @@ export function SavesHub({ initial }: { initial: HubData }) {
             </Button>
           </span>
         ) : (
-          <IconButton
-            icon={FolderPlus}
-            variant="ghost"
-            size="icon-sm"
-            onClick={() => setCreating(true)}
-            label={t('new-folder', {
+          <Button variant="default" size="sm" className="ms-auto shrink-0" onClick={() => setCreating(true)}>
+            <FolderPlus aria-hidden />
+            {t('new-folder', {
               defaultValue: 'New folder',
             })}
-          />
+          </Button>
         )}
       </div>
 
@@ -225,6 +223,11 @@ export function SavesHub({ initial }: { initial: HubData }) {
           description={t('empty-desc', {
             defaultValue: 'Save posts and builds to find them again later.',
           })}
+          action={
+            <Button asChild variant="default" size="sm">
+              <Link to="/explore">{t('empty-explore', { defaultValue: 'Explore' })}</Link>
+            </Button>
+          }
         />
       ) : (
         <ul className="space-y-3">
@@ -258,7 +261,7 @@ function SavedRow({ save, onRemove }: { save: HydratedSave; onRemove: () => void
 
   if (save.tombstone) {
     return (
-      <div className="flex items-center gap-3 border-b border-site-border py-3">
+      <div className="flex items-center gap-3 border-b border-(--lq-rule) py-3">
         <FileX className="h-5 w-5 shrink-0 text-site-text-muted" aria-hidden />
         <span className="flex-1 text-sm text-site-text-muted">
           {t('unavailable', {
@@ -281,18 +284,18 @@ function SavedRow({ save, onRemove }: { save: HydratedSave; onRemove: () => void
   const body = (
     <>
       {save.thumbnail ? (
-        <img src={save.thumbnail} alt="" className="h-12 w-12 shrink-0 rounded-site-sm object-cover" loading="lazy" />
+        <img src={save.thumbnail} alt="" className="h-12 w-12 shrink-0 rounded-[var(--lq-squircle,26%)] object-cover" loading="lazy" />
       ) : (
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-site-sm bg-site-surface text-xs text-site-text-muted">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[var(--lq-squircle,26%)] bg-(--lq-pool-2) text-xs text-site-text-muted">
           {save.entityType.slice(0, 4)}
         </span>
       )}
       <span className="min-w-0 flex-1">
-        <span dir="auto" className="block truncate text-sm font-medium text-site-text">
+        <span dir="auto" className="block truncate text-body leading-[22px] font-semibold text-site-text">
           {save.title}
         </span>
         {save.subtitle ? (
-          <span dir="auto" className="block truncate text-xs text-site-text-muted">
+          <span dir="auto" className="t-meta block truncate text-site-text-muted">
             {save.subtitle}
           </span>
         ) : null}
@@ -302,7 +305,7 @@ function SavedRow({ save, onRemove }: { save: HydratedSave; onRemove: () => void
 
   return (
     <>
-      <div className={cn('flex items-center gap-3 border-b border-site-border py-3', save.href && 'row-hover')}>
+      <div className={cn('flex items-center gap-3 border-b border-(--lq-rule) py-3', save.href && 'row-hover')}>
         {save.href ? (
           <a href={save.href} className="flex min-w-0 flex-1 items-center gap-3">
             {body}

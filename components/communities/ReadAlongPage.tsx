@@ -168,7 +168,7 @@ export function ReadAlongPage({ data }: { data: ReadAlongPageDTO }) {
       </p>
 
       {data.canManage && data.status === 'paused' && (
-        <div className="mt-3 flex flex-col gap-2 border-y border-site-border py-3" role="status">
+        <div className="mt-3 flex flex-col gap-2 border-y border-(--lq-rule) py-3" role="status">
           <p className="t-body">{pauseText(data.pausedReason)}</p>
           <div>
             <Button variant="primary" size="sm" onClick={() => void resume()} disabled={busy}>
@@ -238,7 +238,7 @@ export function ReadAlongPage({ data }: { data: ReadAlongPageDTO }) {
         {data.parts.map((part) => {
           const done = data.me ? data.me.lastPartDone >= part.position : false;
           return (
-            <li key={part.id} className="flex flex-col gap-1.5 border-b border-site-border py-3">
+            <li key={part.id} className="flex flex-col gap-1.5 border-b border-(--lq-rule) py-3">
               <p className="t-body font-medium break-words" dir="auto">
                 {part.label}
               </p>
@@ -314,7 +314,7 @@ export function ReadAlongPage({ data }: { data: ReadAlongPageDTO }) {
       ) : (
         <ul className="mt-2 flex flex-col">
           {data.readers.map((r) => (
-            <li key={r.id} className="flex items-baseline justify-between gap-3 border-b border-site-border py-2">
+            <li key={r.id} className="flex items-baseline justify-between gap-3 border-b border-(--lq-rule) py-2">
               <span className="t-body min-w-0 break-words">
                 <bdi>{personName(r)}</bdi>
               </span>

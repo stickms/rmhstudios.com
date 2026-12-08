@@ -136,7 +136,7 @@ export function FeedPage({ id }: { id: string }) {
               ...feed.keywords,
             ].join(' · ')}
             {feed.peopleCount
-              ? ` · ${t('feeds-people', { count: feed.peopleCount, defaultValue_one: '{{count}} person', defaultValue: '{{count}} people' })}`
+              ? ` · ${t('feeds-people-count', { count: feed.peopleCount, defaultValue_one: '{{count}} person', defaultValue_other: '{{count}} people' })}`
               : ''}
           </p>
           {!feed.isOwner && session && (

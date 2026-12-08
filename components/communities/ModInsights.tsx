@@ -175,7 +175,7 @@ export function ModInsights({ slug }: { slug: string }) {
   }
 
   const figure = (label: string, value: number, c?: Compared) => (
-    <div key={label} className="flex flex-col gap-0.5 border-b border-site-border py-2">
+    <div key={label} className="flex flex-col gap-0.5 border-b border-(--lq-rule) py-2">
       <dt className="t-label">{label}</dt>
       <dd className="t-title m-0">{number.format(value)}</dd>
       {c ? (
@@ -322,7 +322,7 @@ export function ModInsights({ slug }: { slug: string }) {
         )}
       </dl>
 
-      <section className="flex flex-col gap-2 border-t border-site-border pt-4" aria-labelledby="ins-members">
+      <section className="flex flex-col gap-2 border-t border-(--lq-rule) pt-4" aria-labelledby="ins-members">
         <h3 id="ins-members" className="t-heading">
           {memberLabel}
         </h3>
@@ -345,7 +345,7 @@ export function ModInsights({ slug }: { slug: string }) {
         />
       </section>
 
-      <section className="flex flex-col gap-4 border-t border-site-border pt-4" aria-labelledby="ins-weekly">
+      <section className="flex flex-col gap-4 border-t border-(--lq-rule) pt-4" aria-labelledby="ins-weekly">
         <h3 id="ins-weekly" className="t-heading">
           {t('weekly-heading', {
             defaultValue: 'Activity by week',
@@ -367,7 +367,7 @@ export function ModInsights({ slug }: { slug: string }) {
         ))}
       </section>
 
-      <section className="flex flex-col gap-2 border-t border-site-border pt-4" aria-labelledby="ins-top">
+      <section className="flex flex-col gap-2 border-t border-(--lq-rule) pt-4" aria-labelledby="ins-top">
         <h3 id="ins-top" className="t-heading">
           {t('top-heading', {
             defaultValue: 'Top posts',
@@ -382,7 +382,7 @@ export function ModInsights({ slug }: { slug: string }) {
         ) : (
           <ol className="m-0 list-none p-0">
             {data.topPosts.map((p) => (
-              <li key={p.id} className="flex flex-col gap-1 border-b border-site-border py-3">
+              <li key={p.id} className="flex flex-col gap-1 border-b border-(--lq-rule) py-3">
                 <Link to={`/u/${p.author}/post/${p.id}` as string} className="t-body line-clamp-3 underline">
                   {p.excerpt ||
                     t('top-no-text', {
@@ -407,7 +407,7 @@ export function ModInsights({ slug }: { slug: string }) {
         )}
       </section>
 
-      <section className="flex flex-col gap-2 border-t border-site-border pt-4" aria-labelledby="ins-hours">
+      <section className="flex flex-col gap-2 border-t border-(--lq-rule) pt-4" aria-labelledby="ins-hours">
         <h3 id="ins-hours" className="t-heading">
           {t('hours-heading', {
             defaultValue: 'Activity by hour',
@@ -473,7 +473,7 @@ export function ModInsights({ slug }: { slug: string }) {
         )}
       </section>
 
-      <section className="flex flex-col gap-2 border-t border-site-border pt-4" aria-labelledby="ins-flairs">
+      <section className="flex flex-col gap-2 border-t border-(--lq-rule) pt-4" aria-labelledby="ins-flairs">
         <h3 id="ins-flairs" className="t-heading">
           {t('flairs-heading', {
             defaultValue: 'Flair use',
@@ -493,7 +493,7 @@ export function ModInsights({ slug }: { slug: string }) {
               })}
             </caption>
             <thead>
-              <tr className="border-b border-site-border">
+              <tr className="border-b border-(--lq-rule)">
                 <th scope="col" className="t-label py-2 text-start">
                   {t('flairs-flair', {
                     defaultValue: 'Flair',
@@ -508,7 +508,7 @@ export function ModInsights({ slug }: { slug: string }) {
             </thead>
             <tbody>
               {data.flairs.map((f) => (
-                <tr key={f.name ?? ''} className="border-b border-site-border">
+                <tr key={f.name ?? ''} className="border-b border-(--lq-rule)">
                   <th scope="row" className="t-body py-2 text-start font-normal">
                     {f.name ??
                       t('flairs-none', {

@@ -373,7 +373,7 @@ export function PlaylistsColumn({
                     </div>
 
                     {open && (
-                      <div className="border-t border-site-border p-2">
+                      <div className="border-t border-(--lq-rule) p-2">
                         {loadingItems && !items[pl.id] ? (
                           <p className="py-4 text-center text-sm text-site-text-muted">
                             {t('loading', { defaultValue: 'Loading…' })}
@@ -432,7 +432,7 @@ export function PlaylistsColumn({
                           </ul>
                         )}
                         {pl.role === 'owner' && (
-                          <div className="mt-2 border-t border-site-border px-2 pt-3">
+                          <div className="mt-2 border-t border-(--lq-rule) px-2 pt-3">
                             <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-site-text-muted">
                               <Users className="h-3.5 w-3.5" aria-hidden />
                               {t('playlist-collaborators', { defaultValue: 'Collaborators' })}

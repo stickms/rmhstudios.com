@@ -43,7 +43,7 @@ export function CommunityStandingNotice({ standing }: { standing: MyStandingDTO 
               defaultValue: 'You are banned from this community until a moderator lifts it.',
             });
   return (
-    <p role="status" className="t-body border-b border-site-border px-4 py-3 text-site-text">
+    <p role="status" className="t-body border-b border-(--lq-rule) px-4 py-3 text-site-text">
       {text}
     </p>
   );

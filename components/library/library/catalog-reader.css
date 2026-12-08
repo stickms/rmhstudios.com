@@ -559,11 +559,6 @@
   transform: scale(0.97);
   transition-duration: 90ms;
 }
-@media (max-width: 520px) {
-  .lib-upload__open-label {
-    display: none;
-  }
-}
 
 .lib-upload__overlay {
   position: fixed;

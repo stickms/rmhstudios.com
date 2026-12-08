@@ -18,6 +18,7 @@ import { SavedSearches } from '@/components/search/SavedSearches';
 import { DiscoverySettings } from './DiscoverySettings';
 import { userListsQuery } from '@/lib/lists/list-feed.queries';
 import { useArrival } from '@/components/ui/arrive';
+import { DIRECTORY_LIST_CLASS, DIRECTORY_ROW_CLASS } from '@/components/ui/directory-item';
 import type { FeedSummary } from '@/lib/discovery/feeds.server';
 import { feedsQuery } from '@/lib/discovery/feeds.queries';
 import { EMPTY_FEED_FORM, FeedForm, feedBody } from './FeedForm';
@@ -40,7 +41,7 @@ function FeedRow({ f }: { f: FeedSummary }) {
         <p className="t-meta mt-0.5 truncate">
           {bits.slice(0, 6).join(' · ')}
           {f.peopleCount
-            ? ` · ${t('feeds-people', { count: f.peopleCount, defaultValue_one: '{{count}} person', defaultValue: '{{count}} people' })}`
+            ? ` · ${t('feeds-people-count', { count: f.peopleCount, defaultValue_one: '{{count}} person', defaultValue_other: '{{count}} people' })}`
             : ''}
         </p>
         {f.isPublic && (
@@ -110,29 +111,23 @@ function FeedSectionsSkeleton({ label }: { label: string }) {
 }
 
 /**
- * The Lists tab while the caller's lists load: `ListsManager`'s frame (its gutters and the New list button, inert until
- * the lists arrive) over rows in its own `border-b py-3` rhythm.
+ * The Lists tab while the caller's lists load: `ListsManager`'s frame (its gutters) over rows in the directory's own
+ * rhythm (a 56px squircle tile, the name and its facts, a hairline from the text column).
  */
 function ListsTabPending() {
   const { t } = useTranslation('c-lists');
   return (
     <div className="pt-2 pb-12" aria-busy="true">
       <LoadingStatus label={t('loading-lists', { defaultValue: 'Loading your lists…' })} />
-      <div className="mb-4 flex justify-end">
-        <Button variant="default" size="sm" disabled>
-          <Plus aria-hidden />
-          {t('new-list', { defaultValue: 'New list' })}
-        </Button>
-      </div>
-      <ul aria-hidden>
+      <ul aria-hidden className={DIRECTORY_LIST_CLASS}>
         {['40%', '55%', '32%', '48%'].map((w) => (
-          <li key={w} className="flex items-center gap-3 border-b border-site-border py-3">
-            <Skeleton className="size-5 shrink-0" />
+          <li key={w} className={cn(DIRECTORY_ROW_CLASS, 'flex items-start gap-4 py-5')}>
+            <Skeleton className="size-14 shrink-0 rounded-[var(--lq-squircle,26%)]" />
             <div className="min-w-0 flex-1">
-              <div className="flex h-5 items-center">
-                <Skeleton className="h-3.5" style={{ inlineSize: w }} />
+              <div className="flex h-6 items-center">
+                <Skeleton className="h-4" style={{ inlineSize: w }} />
               </div>
-              <div className="flex h-4 items-center">
+              <div className="mt-2 flex h-5 items-center">
                 <Skeleton className="h-3 w-[30%]" />
               </div>
             </div>
@@ -146,13 +141,13 @@ function ListsTabPending() {
 export { FEEDS_TABS, type FeedsTab } from './feeds-tabs';
 
 /** The Lists tab: the caller's lists of accounts, each a Feed of kind 'list'. */
-function ListsTab() {
+function ListsTab({ creating, onCreatingChange }: { creating: boolean; onCreatingChange: (v: boolean) => void }) {
   const lists = useQuery({ ...userListsQuery(), retry: false });
   const arrival = useArrival(!!lists.data);
   if (!lists.data) return <ListsTabPending />;
   return (
     <div className={arrival}>
-      <ListsManager initial={lists.data.lists} />
+      <ListsManager initial={lists.data.lists} creating={creating} onCreatingChange={onCreatingChange} />
     </div>
   );
 }
@@ -175,6 +170,7 @@ export function FeedsPage({
   const { data: session } = useSession();
   const navigate = useNavigate();
   const [creating, setCreating] = useState(false);
+  const [creatingList, setCreatingList] = useState(false);
   const [busy, setBusy] = useState(false);
 
   // Seeded by the /feeds loader; fetched here only when the loader had no session to use.
@@ -227,6 +223,18 @@ export function FeedsPage({
           onChange={(next) => onTabChange?.(next as FeedsTab)}
           idBase="feeds"
           aria-label={t('feeds-hub-title', { defaultValue: 'Feeds' })}
+          // The one "New …" pill sits at the end of the tab row (page-consistency, "The New action").
+          action={
+            tab === 'feeds' && !creating ? (
+              <Button variant="default" size="sm" onClick={() => setCreating(true)}>
+                <Plus aria-hidden /> {t('feeds-new', { defaultValue: 'New feed' })}
+              </Button>
+            ) : tab === 'lists' && !creatingList ? (
+              <Button variant="default" size="sm" onClick={() => setCreatingList(true)}>
+                <Plus aria-hidden /> {t('lists-new', { defaultValue: 'New list' })}
+              </Button>
+            ) : undefined
+          }
         />
       )}
       <div
@@ -248,15 +256,15 @@ export function FeedsPage({
             }
           />
         ) : tab === 'lists' ? (
-          <ListsTab />
+          <ListsTab creating={creatingList} onCreatingChange={setCreatingList} />
         ) : tab === 'searches' ? (
           <SavedSearches currentQuery="" manage />
         ) : tab === 'alerts' ? (
           <DiscoverySettings only="alerts" />
         ) : (
           <div className="space-y-6">
-            {/* New feed needs nothing from the list, so it is there while the sections load. */}
-            {creating ? (
+            {/* New feed needs nothing from the list, so its form opens while the sections load. */}
+            {creating && (
               <FeedForm
                 initial={EMPTY_FEED_FORM}
                 busy={busy}
@@ -264,10 +272,6 @@ export function FeedsPage({
                 onSubmit={(v) => void create(v)}
                 onCancel={() => setCreating(false)}
               />
-            ) : (
-              <Button variant="default" size="sm" onClick={() => setCreating(true)}>
-                <Plus aria-hidden /> {t('feeds-new', { defaultValue: 'New feed' })}
-              </Button>
             )}
             {!lists ? (
               <FeedSectionsSkeleton label={t('feeds-loading', { defaultValue: 'Loading feeds…' })} />

@@ -106,6 +106,12 @@ Work through this for every new or edited page.
       extra padding indents the content a second time.
 - [ ] No sidebars or navigation re-implemented; the shell owns them. A new layer pinned to a screen edge is a design
       decision with an iOS cost: see "Rules of the road" below.
+- [ ] The page's **New** action (New list, New feed, New folder) is a labelled button at the end of the row it acts
+      on: `PageTabs`' `action` slot, or the end of the filter row. Not an unlabelled plus, and not a second header.
+- [ ] A filter inside a tab is `FilterChips` (`components/ui/filter-chips.tsx`), not a second `Tabs` bar: two stacked
+      segmented bars read as two levels of navigation.
+- [ ] A directory row (communities, spaces, lists) is `DirectoryItem` with `DIRECTORY_ROW_CLASS`, so every list has
+      the same tile, hairline inset and 44px target.
 
 ### Surfaces and tokens (design-language.md §0, §4)
 

@@ -266,7 +266,8 @@
 }
 
 /* The switch's off track: the pool-3 pour with a 1px ring in the muted ink, so the track is visible against the ground
-   (at least 3:1, WCAG 1.4.11) and not the 1.2:1 hairline grey it was. On it is the accent fill. */
+   (at least 3:1, WCAG 1.4.11) and not the 1.2:1 hairline grey it was. On, it is ink (`--site-text`) on the site
+   tier, so the one accent stays for links and focus. */
 .site-shell [data-slot='switch'][aria-checked='false'] {
   background: var(--lq-pool-3);
   box-shadow: inset 0 0 0 1px var(--site-text-muted);
@@ -336,15 +337,13 @@
   border-radius: var(--site-radius-pill);
   background: var(--lq-pool);
 }
+/* Every segment is a 44px target, under a mouse too (design.md section 1); the track is 52 with its 4px inset. The
+   16px of inline room belongs to the tab or link itself (tabs.tsx), so the whole pill is its hit area. */
 .site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] > * {
   border: 1px solid transparent;
   border-radius: var(--site-radius-pill);
-  padding-inline: 16px;
-  transition: background-color 140ms ease;
-}
-/* Every segment is a 44px target, under a mouse too (design.md section 1); the track is 52 with its 4px inset. */
-.site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] > * {
   min-block-size: 44px;
+  transition: background-color 140ms ease;
 }
 .site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] > *::after {
   display: none;
@@ -379,38 +378,36 @@
   line-height: 20px;
 }
 
-/* An empty state (components/ui/empty-state.tsx) in the ripple's language: one hairline ring round a 12px ink droplet,
-   above centred words and the one next move. Drawn on the block's own ::before, so the markup is unchanged and a
-   bespoke scope's empty state keeps its own form. Static: one paint. */
+/* An empty state (components/ui/empty-state.tsx) is the feed's ripple (feed.css): three hairline rings round an 8px ink
+   droplet, above centred words and the one next move. One gradient on the block's own ::before, so the markup is
+   unchanged and a bespoke scope's empty state keeps its own form. Static: one paint. */
 .site-shell [data-slot='empty-state'] {
+  --r: color-mix(in oklab, var(--site-text) 13%, transparent);
   align-items: center;
   padding-block: 32px 48px;
   text-align: center;
 }
 .site-shell [data-slot='empty-state']::before {
   content: '';
-  inline-size: 64px;
-  block-size: 64px;
-  margin-block-end: 12px;
-  border: 1.5px solid var(--lq-rule);
-  border-radius: 50%;
-  corner-shape: round;
-  background: radial-gradient(circle, var(--site-text) 0 5.5px, transparent 6px);
+  inline-size: 96px;
+  block-size: 96px;
+  margin-block-end: 8px;
+  background: radial-gradient(var(--site-text) 0 3.5px, transparent 4px 17.5px, var(--r) 18px 19px, transparent 19.5px 31.5px, var(--r) 32px 33px, transparent 33.5px 46.5px, var(--lq-rule) 47px 48px, transparent 0);
 }
 .site-shell [data-slot='empty-state'] > p {
   margin-inline: auto;
   text-wrap: balance;
 }
 
-/* A tag on the site tier is a small droplet, not a hairline box: 12px text, a pill,
-   and the plain label sits on pool-2. Status tags keep their coloured rim and glyph. */
+/* A tag on the site tier is a small droplet, not a hairline box: 12px text, a pill, and the plain label sits on pool-2.
+   Status tags keep their coloured rim and glyph. */
 .site-shell [data-slot='badge'] {
   border-radius: var(--site-radius-pill);
   padding: 2px 8px;
   font-size: 12px;
   line-height: 16px;
 }
-.site-shell [data-slot='badge'].border-site-border {
+.site-shell [data-variant='default'][data-slot='badge'] {
   border-color: transparent;
   background: var(--lq-pool-2);
 }

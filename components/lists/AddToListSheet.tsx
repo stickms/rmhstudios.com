@@ -150,7 +150,7 @@ export function AddToListSheet({
               })}
             </p>
           ) : (
-            <ul className={cn('divide-y divide-site-border', arrival)}>
+            <ul className={cn('divide-y divide-(--lq-rule)', arrival)}>
               {lists.map((l) => (
                 <li key={l.id}>
                   <button

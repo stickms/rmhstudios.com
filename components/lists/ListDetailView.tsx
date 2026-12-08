@@ -12,6 +12,9 @@ import { IconButton } from '@/components/ui/icon-button';
 import { UserAvatar } from '@/components/ui/UserAvatar';
 import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { RelativeTime } from '@/components/ui/RelativeTime';
+import { formatRelativeTime } from '@/lib/i18n/relative-time';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import type { ListView } from '@/lib/lists/constants';
 import type { ResolvedUser } from '@/lib/user-display';
@@ -22,10 +25,11 @@ import { ARRIVE, useArrival, useArrivingKeys } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 
 export function ListDetailView({ list, members }: { list: ListView; members: ResolvedUser[] }) {
-  const { t } = useTranslation('c-lists');
+  const { t, i18n } = useTranslation('c-lists');
   const navigate = useNavigate();
   const confirm = useConfirm();
   const [pinned, setPinned] = useState(list.pinned);
+  const [membersOpen, setMembersOpen] = useState(false);
   const firstPage = useQuery({
     ...listFeedQuery(list.id),
     retry: false,
@@ -119,19 +123,71 @@ export function ListDetailView({ list, members }: { list: ListView; members: Res
               {list.bio}
             </p>
           ) : null}
-          <div className={cn('flex items-center -space-x-2', list.bio && 'mt-3')}>
-            {members.slice(0, 12).map((m) => (
-              <UserAvatar
-                key={m.id}
-                src={m.image ?? undefined}
-                alt={m.name ?? 'User'}
-                size={32}
-                fallbackName={m.name ?? undefined}
-                className="ring-2 ring-site-bg"
-              />
-            ))}
-            {list.memberCount > 12 ? <span className="t-meta ms-4">+{list.memberCount - 12}</span> : null}
-          </div>
+          {/* The people, said in words beside their faces; the whole line opens the member list.
+              ui-handrolled-ok: a facepile and a wrapping meta line, which Button's fixed height and label slot cannot hold. */}
+          <button
+            type="button"
+            onClick={() => setMembersOpen(true)}
+            className={cn(
+              '-mx-2 flex min-h-11 items-center gap-3 rounded-full px-2 text-start hover:bg-(--lq-pool)',
+              list.bio && 'mt-2',
+            )}
+          >
+            {members.length > 0 && (
+              <span aria-hidden className="flex items-center -space-x-2">
+                {members.slice(0, 6).map((m) => (
+                  <UserAvatar
+                    key={m.id}
+                    src={m.image ?? undefined}
+                    alt=""
+                    size={28}
+                    fallbackName={m.name ?? undefined}
+                    className="ring-2 ring-site-bg"
+                  />
+                ))}
+              </span>
+            )}
+            <span className="t-meta flex flex-wrap gap-x-3">
+              <span className="whitespace-nowrap">
+                {t('member-count', {
+                  count: list.memberCount,
+                  defaultValue_one: '{{count}} member',
+                  defaultValue_other: '{{count}} members',
+                })}
+              </span>
+              <span className="whitespace-nowrap">
+                {list.visibility === 'UNLISTED'
+                  ? t('visibility-unlisted', { defaultValue: 'Unlisted' })
+                  : t('visibility-private', { defaultValue: 'Private' })}
+              </span>
+            </span>
+          </button>
+          <Dialog open={membersOpen} onOpenChange={setMembersOpen}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>{t('members-title', { defaultValue: 'People on this list' })}</DialogTitle>
+              </DialogHeader>
+              <ul className="max-h-[60vh] overflow-y-auto">
+                {members.map((m) => (
+                  <li key={m.id} className="border-b border-(--lq-rule) last:border-b-0">
+                    <Link
+                      to={`/u/${m.handle || m.id}` as string}
+                      className="flex min-h-14 items-center gap-3"
+                      onClick={() => setMembersOpen(false)}
+                    >
+                      <UserAvatar src={m.image ?? undefined} alt="" size={32} fallbackName={m.name ?? undefined} />
+                      <span className="min-w-0">
+                        <span dir="auto" className="block truncate text-body leading-[22px] font-semibold text-site-text">
+                          {m.name ?? m.handle}
+                        </span>
+                        {m.handle ? <span className="t-meta block truncate">@{m.handle}</span> : null}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </DialogContent>
+          </Dialog>
         </div>
         {list.isOwner ? (
           <div className="flex items-center gap-2">
@@ -205,6 +261,11 @@ export function ListDetailView({ list, members }: { list: ListView; members: Res
                     <span className="truncate text-body font-semibold text-site-text">
                       {p.author.name ?? p.author.handle}
                     </span>
+                    <RelativeTime
+                      date={p.createdAt}
+                      format={(at, now) => formatRelativeTime(at, i18n.language, now)}
+                      className="t-meta shrink-0"
+                    />
                   </span>
                   <span
                     dir="auto"

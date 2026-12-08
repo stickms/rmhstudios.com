@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 export function ImageAltRule({ className }: { className?: string | undefined }) {
   const { t } = useTranslation('community-alt-text');
   return (
-    <p className={cn('t-meta border-b border-site-border px-4 py-3', className)}>
+    <p className={cn('t-meta border-b border-(--lq-rule) px-4 py-3', className)}>
       {t('page-line', {
         defaultValue: 'Images here need a description.',
       })}

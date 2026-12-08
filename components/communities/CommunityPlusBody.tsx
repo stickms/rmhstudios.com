@@ -240,7 +240,7 @@ export function CommunityPlusBody({
     <div>
       {community.role === 'MOD' && <HandoverBanner slug={slug} name={community.name} />}
       {extras?.delistedReason != null && (
-        <p className={cn('t-meta border-b border-site-border py-2', extrasArrival)} dir="auto">
+        <p className={cn('t-meta border-b border-(--lq-rule) py-2', extrasArrival)} dir="auto">
           {t('out-of-discovery', {
             ns: 'admin-communities',
             defaultValue: 'This community is out of discovery: {{reason}}',

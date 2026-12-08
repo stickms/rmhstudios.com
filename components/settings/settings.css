@@ -18,7 +18,6 @@
   display: flex;
   align-items: flex-end;
   gap: 16px;
-  padding-inline: 4px;
   margin-block-end: 10px;
 }
 .site-shell .settings-group .settings-group__title {
@@ -79,14 +78,18 @@
   padding-block: 10px;
   border-block-end: 1px solid var(--lq-rule);
 }
-.settings-group__body .settings-row:last-child,
+/* Only the pool's last row drops its hairline; a row that ends a wrapper mid-pool (the Language row under the theme
+   picker) keeps it, so the rows below still have their rule above. */
+.settings-group__body > .settings-row:last-child,
 .settings-group__body > :last-child > .settings-row:last-child {
   border-block-end: 0;
 }
-/* The words take the row; a control that no longer fits beside them moves under them, whole, at the end. */
+/* The words take what the control leaves; the control moves under them, whole, at the end, only when it truly cannot
+   sit beside seven rems of words (a two-word name). */
 .settings-row__text {
-  flex: 1 1 12rem;
-  min-inline-size: 0;
+  flex: 1 1 auto;
+  min-inline-size: min(7rem, 100%);
+  inline-size: 0;
   overflow-wrap: anywhere;
 }
 .settings-row > :last-child:not(.settings-row__text) {
@@ -152,16 +155,25 @@ button.settings-row {
     inset-inline-start: 0;
     inline-size: 200px;
   }
-  /* The list says where you are, so the Back pill and the trail above the title give way to it. */
-  .site-main [data-slot='site-main-column']:has(.settings-nav)
-    :is(.page-heading__meta, .page-heading__breadcrumbs) {
+  /* The list says where you are, so the Back pill gives way to it. */
+  .site-main [data-slot='site-main-column']:has(.settings-nav) .page-heading__meta {
     display: none;
   }
 }
+/* The Back pill (phone) or the list (desktop) already says where a settings page sits, so the trail above the title
+   would be a third way of saying it. */
+.site-main [data-slot='site-main-column']:has(.settings-page) .page-heading__breadcrumbs {
+  display: none;
+}
 @media (min-width: 1280px) {
-  /* With no margin, the end column the frame keeps for centring is given to the list. */
-  .site-shell .site-shell__frame:has(.settings-nav) {
+  /* With no margin, the end column the frame keeps for centring is given to the list, or on the hub (which is the
+     list) to an even field the hub's column centres in. */
+  .site-shell .site-shell__frame:has(.settings-page) {
     grid-template-columns: var(--shell-nav) minmax(0, 1fr);
+  }
+  .site-shell .site-main [data-slot='site-main-column']:has(.settings-page):not(:has(.settings-nav)) {
+    max-inline-size: 720px;
+    margin-inline: auto;
   }
   .site-shell .site-main [data-slot='site-main-column']:has(.settings-nav) {
     padding-inline-start: 300px;
@@ -170,17 +182,18 @@ button.settings-row {
     inline-size: 264px;
   }
 }
-/* A stem-like pool: the index's own rows (site-shell.css), pinned 16px under the window's top as the groups scroll. */
+/* The index's own rows (site-shell.css) on the bare ground, so the stem stays the one tinted column; pinned 16px under
+   the window's top as the groups scroll. A list taller than the window scrolls in itself and fades out over its last
+   24px, with 24px of room after the last row so scrolling to the end shows that row whole, never cut in half. */
 .settings-nav__pool {
   position: sticky;
   inset-block-start: 16px;
   max-block-size: calc(100dvh - 32px);
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
-  padding: 8px;
-  border-radius: var(--site-radius-pool);
-  background: var(--lq-pool);
+  scrollbar-width: none;
+  padding-block: 0 24px;
+  mask-image: linear-gradient(to bottom, black calc(100% - 24px), transparent);
 }
 .settings-nav__home {
   display: flex;
@@ -197,8 +210,20 @@ button.settings-row {
   text-underline-offset: 0.2em;
 }
 .settings-nav .site-sidebar__link {
-  block-size: 40px;
+  block-size: auto;
+  min-block-size: 44px;
+  padding-block: 4px;
   font-size: 14px;
+  line-height: 18px;
+  white-space: normal;
+}
+/* A navigation label is never cut: a long one (German, a narrow window) takes a second line instead. */
+.settings-nav .site-sidebar__label {
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
+.settings-nav .site-sidebar__link[aria-current='page'] {
+  border-radius: var(--site-radius-pill, 999px);
 }
 
 /* The chevron at the end of a destination row. */
@@ -219,12 +244,21 @@ button.settings-row {
 .theme-picker__list {
   margin-block-start: 12px;
 }
+/* The rail scrolls without a bar; when it holds more than it shows, its inline end fades out like the tab capsule's. */
 .theme-picker__rail {
   gap: 12px;
-  padding: 4px;
-  /* Room under the card labels so the rail's scrollbar sits below them, not across the meta line. */
-  padding-block-end: 16px;
+  padding: 4px 4px 8px;
   scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.theme-picker__rail::-webkit-scrollbar {
+  display: none;
+}
+.theme-picker__rail[data-overflow='true'] {
+  mask-image: linear-gradient(to left, transparent, black 32px);
+}
+[dir='rtl'] .theme-picker__rail[data-overflow='true'] {
+  mask-image: linear-gradient(to right, transparent, black 32px);
 }
 .theme-picker__grid {
   display: grid;
@@ -233,7 +267,7 @@ button.settings-row {
   padding: 4px;
 }
 .theme-picker__foot {
-  margin-block-start: 8px;
+  margin-block-start: 0;
 }
 .theme-picker__browse {
   display: inline-flex;
@@ -259,6 +293,12 @@ button.settings-row {
   cursor: pointer;
   scroll-snap-align: start;
 }
+/* On a phone two cards share the row exactly, so neither is cut by the pool's edge. */
+@media (max-width: 479.98px) {
+  .theme-choice {
+    inline-size: calc((100% - 12px) / 2);
+  }
+}
 .theme-picker__grid > .theme-choice {
   inline-size: auto;
 }
@@ -283,7 +323,7 @@ button.settings-row {
     0 0 0 3.5px var(--site-text);
 }
 .theme-choice__picture > * {
-  block-size: 96px;
+  block-size: 88px;
   border-radius: 0;
 }
 .theme-choice__name {
@@ -293,6 +333,71 @@ button.settings-row {
   gap: 6px;
   min-inline-size: 0;
   color: var(--site-text);
+}
+/* ThemeDrop: the picture inside a card, every colour from the theme's own --site-* tokens (scoped on the element). */
+.theme-drop {
+  display: flex;
+  gap: 10px;
+  padding: 10px;
+  background: var(--site-bg);
+}
+.theme-drop__stem {
+  position: relative;
+  flex: none;
+  inline-size: 22px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in oklab, var(--site-text) 1%, transparent),
+    color-mix(in oklab, var(--site-text) 8%, transparent)
+  );
+}
+.theme-drop__bulb {
+  position: absolute;
+  inset-inline: 4px;
+  inset-block-end: 4px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--site-bg);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--site-text) 22%, transparent);
+}
+.theme-drop__page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-inline-size: 0;
+}
+.theme-drop__title {
+  inline-size: 42%;
+  block-size: 7px;
+  border-radius: 999px;
+  background: var(--site-text);
+}
+.theme-drop__pool {
+  display: flex;
+  align-items: flex-end;
+  flex: 1;
+  padding: 6px;
+  /* The previewed theme's own pool curve, at the picture's scale. */
+  border-radius: calc(var(--site-radius-pool, 28px) / 3);
+  background: color-mix(in oklab, var(--site-text) 6%, transparent);
+}
+.theme-drop__pool--short {
+  flex: 0.6;
+}
+.theme-drop__link {
+  inline-size: 40%;
+  block-size: 4px;
+  border-radius: 999px;
+  background: var(--site-accent);
+}
+.theme-drop__ink {
+  align-self: flex-end;
+  inline-size: 30px;
+  block-size: 10px;
+  border-radius: 999px;
+  background: var(--site-text);
 }
 .theme-choice[data-on] .theme-choice__name {
   font-weight: 600;

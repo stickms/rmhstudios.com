@@ -17,10 +17,15 @@
   "load-more": "Load more",
   "loading": "Loading…",
   "loading-lists": "Loading your lists…",
+  "member-count_one": "{{count}} member",
+  "member-count_other": "{{count}} members",
   "members": "members",
+  "members-title": "People on this list",
   "name-placeholder": "List name",
   "new-list": "New list",
   "no-lists": "Create a list first from the Lists page.",
   "pin": "Pin",
-  "pinned": "Pinned"
+  "pinned": "Pinned",
+  "visibility-private": "Private",
+  "visibility-unlisted": "Unlisted"
 }

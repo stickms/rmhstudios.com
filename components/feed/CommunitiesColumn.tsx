@@ -11,6 +11,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { useArrival } from '@/components/ui/arrive';
 import {
   DIRECTORY_LIST_CLASS,
+  DIRECTORY_ROW_CLASS,
   DirectoryFact,
   DirectoryItem,
   DirectoryTag,
@@ -247,7 +248,7 @@ export function CommunitiesColumn({
                     ? t('joined-badge', { defaultValue: 'Joined' })
                     : null;
             return (
-              <li key={c.id} className="rule-row">
+              <li key={c.id} className={DIRECTORY_ROW_CLASS}>
                 <DirectoryItem
                   to={`/c/${c.slug}`}
                   media={c.icon || <span aria-hidden>{Array.from(c.name.trim())[0]?.toUpperCase()}</span>}
@@ -258,18 +259,20 @@ export function CommunitiesColumn({
                     <>
                       <DirectoryFact>
                         <Users className="h-3.5 w-3.5" />
-                        {t('members-stat', {
+                        {t('members-count', {
                           count: c.memberCount,
                           formatted: formatCount(c.memberCount),
-                          defaultValue: '{{formatted}} members',
+                          defaultValue_one: '{{formatted}} member',
+                          defaultValue_other: '{{formatted}} members',
                         })}
                       </DirectoryFact>
                       <DirectoryFact>
                         <MessageSquare className="h-3.5 w-3.5" />
-                        {t('posts-stat', {
+                        {t('posts-count', {
                           count: c.postCount,
                           formatted: formatCount(c.postCount),
-                          defaultValue: '{{formatted}} posts',
+                          defaultValue_one: '{{formatted}} post',
+                          defaultValue_other: '{{formatted}} posts',
                         })}
                       </DirectoryFact>
                     </>

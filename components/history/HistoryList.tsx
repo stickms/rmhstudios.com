@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from '@tanstack/react-router';
 import { historyEntityTypeLabels } from '@/components/history/entity-type-labels';
 import { toast } from '@/lib/toast';
 import { History, Trash2, Play } from 'lucide-react';
@@ -148,12 +149,15 @@ export function HistoryList({ initial }: { initial: HistoryData }) {
             defaultValue: 'Pause history',
           })}
         </label>
-        <Button variant="danger" size="sm" onClick={clearAll}>
-          <Trash2 aria-hidden />
-          {t('clear-all', {
-            defaultValue: 'Clear all',
-          })}
-        </Button>
+        {/* Nothing to clear, nothing to offer: the destructive pill appears only once there is history. */}
+        {items.length > 0 && (
+          <Button variant="danger" size="sm" onClick={clearAll}>
+            <Trash2 aria-hidden />
+            {t('clear-all', {
+              defaultValue: 'Clear all',
+            })}
+          </Button>
+        )}
       </div>
 
       {/* A scrolling row of mutually-exclusive filter chips is a tab strip.
@@ -191,6 +195,11 @@ export function HistoryList({ initial }: { initial: HistoryData }) {
           description={t('empty-desc', {
             defaultValue: 'Things you watch, play, and read show up here.',
           })}
+          action={
+            <Button asChild variant="default" size="sm">
+              <Link to="/games">{t('empty-games', { defaultValue: 'Browse games & apps' })}</Link>
+            </Button>
+          }
         />
       ) : (
         <ul className="space-y-3">
@@ -257,7 +266,7 @@ function HistoryRow({ item, onRemove }: { item: HistoryView; onRemove: () => voi
   );
 
   return (
-    <div className={cn('flex items-center gap-3 border-b border-site-border py-3', item.href && 'row-hover')}>
+    <div className={cn('flex items-center gap-3 border-b border-(--lq-rule) py-3', item.href && 'row-hover')}>
       {item.href ? (
         <a href={item.href} className="flex min-w-0 flex-1 items-center gap-3">
           {inner}

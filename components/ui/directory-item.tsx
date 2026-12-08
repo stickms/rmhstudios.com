@@ -27,6 +27,12 @@ import { cn } from '@/lib/utils';
 /** The list a set of items sits in. The gutter and gap the Communities list has always used. */
 export const DIRECTORY_LIST_CLASS = 'flex flex-col pb-12';
 
+/**
+ * The `li` round each item: a hairline under it that starts at the text column (the 56px tile and its 16px gap), not
+ * inset from both edges, so the rule lines up with the names above and below it and runs to the column's end.
+ */
+export const DIRECTORY_ROW_CLASS = 'rule-row after:start-[72px] after:end-0 after:bg-(--lq-rule)';
+
 /** The tag beside an item's name (a role, "Live"). */
 export function DirectoryTag({ children }: { children: ReactNode }) {
   return (
