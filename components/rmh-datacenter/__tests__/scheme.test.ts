@@ -33,3 +33,15 @@ describe('RMH Datacenter site scheme', () => {
     expect(power).toContain('900px and wider only');
   });
 });
+
+describe('the shared utilities and the motion signature', () => {
+  const theme = readFileSync(join(__dirname, '..', 'theme.css'), 'utf8');
+  it('defines every utility its header names, and the type scale', () => {
+    for (const name of ['.dc-panel', '.dc-label', '.dc-led', '.dc-stripe', '.dc-head']) expect(theme).toContain(`.rmhdc-root ${name}`);
+    for (const step of ['display', 'h1', 'h2', 'h3', 'body', 'data', 'label']) expect(theme).toContain(`--dc-fs-${step}:`);
+  });
+  it('lights segments with steps(), once, at 30ms a segment', () => {
+    expect(theme).toContain('steps(var(--n, 10), end)');
+    expect(theme).toContain('--dc-step: 30ms');
+  });
+});

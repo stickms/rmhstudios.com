@@ -19,7 +19,7 @@ import {
   availability,
   creditFor,
 } from '@/lib/datacenter/sla';
-import { DcLink } from './chrome';
+import { DcLink, PanelHead } from './chrome';
 
 /** Availability as a percentage with enough places to tell 99.999 from 99.998. */
 function pct(a: number): string {
@@ -316,7 +316,8 @@ export default function SlaPage() {
     <div className="sl-page">
       <div className="sl-form">
         <header className="sl-head">
-          <p className="sl-formno sl-mono">
+          <PanelHead id="sla" />
+          <p className="dc-label sl-formno sl-mono">
             {t('sla-form-no', { defaultValue: 'Schedule C · Service levels · In three parts' })}
           </p>
           <h1 className="sl-h1">

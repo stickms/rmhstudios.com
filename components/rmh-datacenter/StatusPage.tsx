@@ -13,7 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { reportClientError } from '@/lib/client-errors';
 import { orFallback } from '@/lib/errors/settle';
 import { isStaleBuildError, reloadForStaleBuild } from '@/lib/stale-build';
-import { DcLink } from './chrome';
+import { DcLink, PanelHead } from './chrome';
 
 /** Six ports and one empty: its cable hangs from the panel instead. `fault` draws the cable cut short. */
 function Unplugged({ fault }: { fault?: boolean }) {
@@ -65,6 +65,7 @@ export function DcErrorPage({ error, reset }: { error: unknown; reset?: () => vo
   return (
     <section className="dcb-status" role="alert">
       <Unplugged fault />
+      <PanelHead id="status" />
       <h1>{t('status-fault-title', { defaultValue: 'Port fault.' })}</h1>
       <p>
         {t('status-fault-line', {
@@ -86,6 +87,7 @@ export function DcNotFoundPage() {
   return (
     <section className="dcb-status">
       <Unplugged />
+      <PanelHead id="status" />
       <h1>{t('status-nocable-title', { defaultValue: 'No cable on this port.' })}</h1>
       <p>
         {t('status-nocable-line', {

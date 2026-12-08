@@ -27,10 +27,6 @@
 }
 .co-page .co-kicker {
   margin: 0 0 12px;
-  font: 500 13px/1.3 var(--co-mono);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--dcp-accent);
 }
 .co-page .co-head {
   max-inline-size: 1360px;
@@ -40,7 +36,7 @@
 .co-page .co-h1 {
   margin: 0;
   max-inline-size: 16ch;
-  font: 700 clamp(28px, 6vw, 84px) / 1 var(--co-display);
+  font: 700 var(--dc-fs-h1) / 1 var(--co-display);
   font-stretch: 100%;
   letter-spacing: -0.02em;
   text-wrap: balance;
@@ -121,7 +117,7 @@
 }
 .co-page .co-mode:focus-visible,
 .co-page .co-cell:focus-visible {
-  outline: 3px solid #fff;
+  outline: 3px solid var(--dc-ink);
   outline-offset: 2px;
 }
 
@@ -231,8 +227,8 @@
   position: absolute;
   inset-block-start: 10px;
   block-size: 22px;
-  border-inline: 2px solid #fff;
-  border-block-start: 2px solid #fff;
+  border-inline: 2px solid var(--dc-ink);
+  border-block-start: 2px solid var(--dc-ink);
   pointer-events: none;
 }
 .co-page .co-tick {
@@ -241,7 +237,7 @@
   block-size: 34px;
   inline-size: 3px;
   margin-inline-start: -1px;
-  background: #fff;
+  background: var(--dc-ink);
   box-shadow: 0 0 0 1px var(--dcp-bg);
 }
 .co-page .co-sc {
@@ -478,7 +474,7 @@
   font: 700 15px/1.2 var(--co-mono);
 }
 .co-page .co-btn:hover {
-  background: #fff;
+  background: var(--dc-ink);
 }
 .co-page .co-link-u {
   display: inline-flex;
@@ -489,7 +485,7 @@
   text-underline-offset: 4px;
 }
 .co-page a:focus-visible {
-  outline: 3px solid #fff;
+  outline: 3px solid var(--dc-ink);
   outline-offset: 3px;
 }
 

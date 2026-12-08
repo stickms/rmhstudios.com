@@ -11,9 +11,9 @@
  * shaped as "what the meter reads" rather than a per-month figure: every one of these is quoted against a load.
  */
 import { useEffect, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { DcLink } from './chrome';
+import { DcLink, PanelHead } from './chrome';
 
 type ProductId = 'colocation' | 'bare-metal' | 'accelerated' | 'storage' | 'resilience';
 
@@ -122,7 +122,8 @@ function Slab({
   const side = [iso(SLAB_W, 0, z), iso(SLAB_W, SLAB_D, z), iso(SLAB_W, SLAB_D, z - SLAB_T), iso(SLAB_W, 0, z - SLAB_T)].join(' ');
   const [cx, cy] = iso(SLAB_W / 2, SLAB_D / 2, z).split(',').map(Number);
   const k = (SLAB_D * 0.5) / 64;
-  const [nx, ny] = iso(8, SLAB_D - 8, z).split(',').map(Number);
+  // the layer number sits on the ground under the slab's front-left corner, clear of every slab edge
+  const [nx, ny] = iso(0, SLAB_D, z - SLAB_T).split(',').map(Number);
   return (
     <g
       className="pf-slab"
@@ -138,7 +139,7 @@ function Slab({
       <g className="pf-pic" transform={`translate(${cx} ${cy}) matrix(${IX} ${IY} ${-IX} ${IY} 0 0) scale(${k}) translate(-32 -32)`}>
         <Pictogram id={id} />
       </g>
-      <text className="pf-no" x={nx + 6} y={ny - 4}>
+      <text className="pf-no" x={nx + 6} y={ny + 22}>
         {String(index + 1).padStart(2, '0')}
       </text>
     </g>
@@ -389,7 +390,7 @@ export default function PlatformPage() {
   return (
     <div className="pf-page">
       <header className="pf-head">
-        <p className="pf-kicker">{t('plat-title', { defaultValue: 'Platform' })}</p>
+        <PanelHead id="platform" />
         <h1 className="pf-h1">
           {t('plat-description', {
             defaultValue: 'The same halls, sold at whichever layer you want to stop caring at.',
@@ -438,11 +439,12 @@ export default function PlatformPage() {
                 us: ours,
               })}
             </p>
-            <div className="pf-led" aria-hidden="true">
+            <div className="dc-led pf-led" data-dc-light="" aria-hidden="true">
               {[0, 1, 2, 3, 4].map((i) => (
-                <i key={i} data-on={i < ours ? 'true' : 'false'} />
+                <i key={i} className="dc-seg" style={{ '--i': i } as CSSProperties} data-on={i < ours ? 'true' : 'false'} />
               ))}
             </div>
+            <p className="dc-label pf-led-key">{t('plat-led-key', { defaultValue: 'RMH {{us}} · You {{you}}', us: ours, you: yours })}</p>
           </div>
         </div>
 

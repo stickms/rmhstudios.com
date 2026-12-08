@@ -41,15 +41,9 @@
   margin-inline: auto;
   padding: clamp(28px, 5vw, 72px) var(--tr-pad) clamp(28px, 4vw, 56px);
 }
-.tr-kicker {
-  font: 500 13px/1.2 var(--tr-mono);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--dcp-muted);
-}
 .tr-h1 {
   max-inline-size: 15ch;
-  font: 800 clamp(26px, 4.2vw, 60px) / 1.05 var(--tr-display);
+  font: 800 var(--dc-fs-h1) / 1.05 var(--tr-display);
   font-stretch: 150%;
   text-transform: uppercase;
   letter-spacing: 0.005em;
@@ -81,7 +75,7 @@
   gap: 8px;
   padding-block: 16px;
   block-size: calc(100svh - var(--tr-bar));
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
 }
 .tr-now {
   display: grid;
@@ -294,10 +288,7 @@
 
 /* the badge, stamped at each door */
 .tr-badge {
-  position: fixed;
-  inset-block-start: calc(var(--tr-bar) + 12px);
-  inset-inline-end: clamp(12px, 2vw, 28px);
-  z-index: 60;
+  justify-self: start;
   display: flex;
   align-items: baseline;
   gap: 6px;
@@ -315,17 +306,16 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .tr-badge {
-    animation: tr-stamp 180ms cubic-bezier(0.2, 0, 0, 1) both;
+    /* the badge lights in six steps, the same instrument beat as every other value on the site */
+    animation: tr-stamp calc(6 * var(--dc-step)) steps(6, end) both;
   }
 }
 @keyframes tr-stamp {
   from {
-    scale: 1.5;
-    opacity: 0;
+    clip-path: inset(0 100% 0 0);
   }
   to {
-    scale: 1;
-    opacity: 1;
+    clip-path: inset(0);
   }
 }
 
@@ -371,7 +361,7 @@
   text-transform: uppercase;
 }
 .rmhdc-root .tr-btn:hover {
-  background: #ffc674;
+  background: var(--dc-amber-hover);
   color: var(--dcp-accent-fg);
 }
 .rmhdc-root .tr-link {

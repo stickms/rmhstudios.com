@@ -52,16 +52,10 @@
 
 .sl-page .sl-formno {
   margin: 0 0 clamp(20px, 4vw, 40px);
-  padding-block-end: 10px;
-  border-block-end: 1px solid var(--dc-edge);
-  font-size: 12px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--dcp-muted);
 }
 .sl-page .sl-h1 {
   margin: 0;
-  font: 600 clamp(44px, 9vw, 88px) / 0.98 var(--sl-display);
+  font: 600 var(--dc-fs-h1) / 0.98 var(--sl-display);
   letter-spacing: -0.015em;
   text-wrap: balance;
 }
@@ -414,8 +408,8 @@
   border: 1px solid var(--dc-edge);
 }
 .sl-page .sl-btn:hover {
-  background: #ffc674;
-  border-color: #ffc674;
+  background: var(--dc-amber-hover);
+  border-color: var(--dc-amber-hover);
 }
 .sl-page .sl-link {
   display: inline-flex;

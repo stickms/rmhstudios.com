@@ -20,7 +20,7 @@ import { CAMPUSES } from '@/lib/datacenter/campuses';
 import { LAND_PATH } from '@/lib/datacenter/network-land';
 import { BACKBONE_GBPS, EXCHANGES, PEERS, SCRUB_TBPS, TRANSIT_PROVIDERS, rtt } from '@/lib/datacenter/network';
 import { bestRoute, trunks, type Route } from '@/lib/datacenter/network-route';
-import { DcLink } from './chrome';
+import { DcLink, PanelHead } from './chrome';
 import { useCampusNames } from './useCampusNames';
 
 type Pt = readonly [number, number];
@@ -284,7 +284,7 @@ export default function NetworkPage() {
   return (
     <div className="nw-page">
       <header className="nw-head">
-        <p className="nw-kicker">{t('net-title', { defaultValue: 'Network' })}</p>
+        <PanelHead id="network" />
         <h1 className="nw-h1">
           {t('net-description', {
             defaultValue: 'One autonomous system across six campuses, and the latency between them.',
@@ -406,7 +406,7 @@ export default function NetworkPage() {
       </section>
 
       <section className="nw-sec nw-lines-sec" aria-labelledby="nw-s1">
-        <p className="nw-kicker">{t('net-s1-kicker', { defaultValue: 'Latency' })}</p>
+        <p className="dc-label nw-kicker">{t('net-s1-kicker', { defaultValue: 'Latency' })}</p>
         <h2 id="nw-s1" className="nw-h2">
           {t('net-s1-heading', { defaultValue: 'The matrix, measured rather than modelled' })}
         </h2>
@@ -465,7 +465,7 @@ export default function NetworkPage() {
       </section>
 
       <section className="nw-sec nw-service" aria-labelledby="nw-s2">
-        <p className="nw-kicker">{t('net-s2-kicker', { defaultValue: 'Connectivity' })}</p>
+        <p className="dc-label nw-kicker">{t('net-s2-kicker', { defaultValue: 'Connectivity' })}</p>
         <h2 id="nw-s2" className="nw-h2">
           {t('net-s2-heading', { defaultValue: 'How traffic actually leaves the building' })}
         </h2>
@@ -516,7 +516,7 @@ export default function NetworkPage() {
       </section>
 
       <section className="nw-sec nw-alerts" aria-labelledby="nw-s3">
-        <p className="nw-kicker">{t('net-s3-kicker', { defaultValue: 'Under attack' })}</p>
+        <p className="dc-label nw-kicker">{t('net-s3-kicker', { defaultValue: 'Under attack' })}</p>
         <h2 id="nw-s3" className="nw-h2">
           {t('net-s3-heading', { defaultValue: 'Mitigation that is on before the page loads' })}
         </h2>
@@ -566,7 +566,7 @@ export default function NetworkPage() {
       </section>
 
       <footer className="nw-peer">
-        <p className="nw-kicker">{t('net-cta-kicker', { defaultValue: 'Peering' })}</p>
+        <p className="dc-label nw-kicker">{t('net-cta-kicker', { defaultValue: 'Peering' })}</p>
         <h2 className="nw-h2">{t('net-cta-heading', { defaultValue: 'Open peering policy' })}</h2>
         <p className="nw-text">
           {t('net-cta-body', {

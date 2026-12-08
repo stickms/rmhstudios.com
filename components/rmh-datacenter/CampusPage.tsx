@@ -19,7 +19,7 @@ import {
   pueFraction,
   rackLayout,
 } from '@/lib/datacenter/campus-model';
-import { DcLink } from './chrome';
+import { DcLink, PanelHead } from './chrome';
 import { useCampusNames } from './useCampusNames';
 import { useCampusCopy, useCoolingLabels, useSupplyLabels } from './campus-copy';
 import { HallModel } from './campus/HallModel';
@@ -127,7 +127,8 @@ export function CampusPage({ id }: { id: CampusId }) {
 
       <div className="cm-right">
         <header className="cm-head">
-          <p className="cm-kicker">
+          <PanelHead id="campus" suffix={c.code} />
+          <p className="dc-label cm-kicker">
             <DcLink to="/rmh-datacenter/facilities" className="cm-link">
               {t('fac-title', { defaultValue: 'Facilities' })}
             </DcLink>{' '}
@@ -284,8 +285,8 @@ export function CampusPage({ id }: { id: CampusId }) {
                 <DcLink to={`/rmh-datacenter/facilities/${campus.id}`} className="cm-lat-row">
                   <span className="cm-mono cm-lat-code">{campus.code}</span>
                   <span className="cm-lat-name">{names[campus.id]}</span>
-                  <span className="cm-lat-bar" aria-hidden="true">
-                    <span style={{ inlineSize: `${Math.min(100, (ms / 330) * 100)}%` }} />
+                  <span className="cm-lat-bar" data-dc-light="" aria-hidden="true">
+                    <span className="dc-fill" style={{ inlineSize: `${Math.min(100, (ms / 330) * 100)}%`, '--n': 20 } as CSSProperties} />
                   </span>
                   <span className="cm-mono cm-lat-ms">{t('campus-ms', { defaultValue: '{{ms}} ms', ms })}</span>
                 </DcLink>
@@ -296,11 +297,11 @@ export function CampusPage({ id }: { id: CampusId }) {
 
         <nav className="cm-pager" aria-label={t('campus-pager-label', { defaultValue: 'Other campuses' })}>
           <DcLink to={`/rmh-datacenter/facilities/${prev.id}`} className="cm-pager-link">
-            <span className="cm-kicker">{t('campus-prev', { defaultValue: 'Previous campus' })}</span>
+            <span className="dc-label cm-kicker">{t('campus-prev', { defaultValue: 'Previous campus' })}</span>
             <span className="cm-pager-name">{names[prev.id]}</span>
           </DcLink>
           <DcLink to={`/rmh-datacenter/facilities/${next.id}`} className="cm-pager-link is-next">
-            <span className="cm-kicker">{t('campus-next', { defaultValue: 'Next campus' })}</span>
+            <span className="dc-label cm-kicker">{t('campus-next', { defaultValue: 'Next campus' })}</span>
             <span className="cm-pager-name">{names[next.id]}</span>
           </DcLink>
         </nav>

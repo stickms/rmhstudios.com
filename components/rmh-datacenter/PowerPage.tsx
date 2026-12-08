@@ -21,7 +21,7 @@ import {
   PUE_TARGET,
   TOTAL_HEAT_EXPORT_GWH,
 } from '@/lib/datacenter/campuses';
-import { DcLink } from './chrome';
+import { DcLink, PanelHead } from './chrome';
 import { Segment, type Feed, type DrawingLabels } from './PowerDrawing';
 import { useCampusNames } from './useCampusNames';
 
@@ -175,8 +175,9 @@ export default function PowerPage() {
 
   return (
     <div className="pw-page">
-      <div className="pw-hazard" aria-hidden="true" />
+      <div className="dc-stripe" aria-hidden="true" />
       <header className="pw-intro">
+        <PanelHead id="power" />
         <h1 className="pw-h1">{t('pow-title-power', { defaultValue: 'Power' })}</h1>
         <p className="pw-deck">
           {t('pow-description', {
@@ -193,7 +194,7 @@ export default function PowerPage() {
 
       <section className="pw-walk" aria-labelledby="pw-s1">
         <div className="pw-walk-head">
-          <p className="pw-kicker">{t('pow-s1-kicker', { defaultValue: 'The train' })}</p>
+          <p className="dc-label pw-kicker">{t('pow-s1-kicker', { defaultValue: 'The train' })}</p>
           <h2 id="pw-s1" className="pw-h2">
             {t('pow-s1-heading', { defaultValue: 'From the substation to the PDU' })}
           </h2>
@@ -224,6 +225,9 @@ export default function PowerPage() {
                 <li>{cabLine}</li>
               </ul>
             </div>
+            <p className="dc-label pw-pan" aria-hidden="true">
+              {t('pow-pan', { defaultValue: 'Drag the drawing sideways: the feeds run on to the right' })}
+            </p>
             <div
               className="pw-view"
               {...(pinned
@@ -274,7 +278,7 @@ export default function PowerPage() {
 
       <section className="pw-eff" aria-labelledby="pw-s2">
         <div className="pw-eff-head">
-          <p className="pw-kicker">{t('pow-s2-kicker', { defaultValue: 'Efficiency' })}</p>
+          <p className="dc-label pw-kicker">{t('pow-s2-kicker', { defaultValue: 'Efficiency' })}</p>
           <h2 id="pw-s2" className="pw-h2">
             {t('pow-s2-heading', { defaultValue: 'PUE per campus, worst included' })}
           </h2>
@@ -312,8 +316,8 @@ export default function PowerPage() {
                     <span className="pw-mono">{c.code}</span> {names[c.id]}
                     {c.id === worst.id && <span className="pw-worst">{t('pow-worst', { defaultValue: 'worst' })}</span>}
                   </span>
-                  <span className="pw-pue-bar" aria-hidden="true">
-                    <span style={{ inlineSize: `${((c.pue - 1) / 0.4) * 100}%` }} />
+                  <span className="pw-pue-bar" data-dc-light="" aria-hidden="true">
+                    <span className="dc-fill" style={{ inlineSize: `${((c.pue - 1) / 0.4) * 100}%`, '--n': 20 } as CSSProperties} />
                   </span>
                   <span className="pw-mono pw-pue-v">{c.pue.toFixed(2)}</span>
                 </DcLink>
@@ -331,7 +335,7 @@ export default function PowerPage() {
 
       <section className="pw-heat" aria-labelledby="pw-s4">
         <div>
-          <p className="pw-kicker">{t('pow-s4-kicker', { defaultValue: 'Afterwards' })}</p>
+          <p className="dc-label pw-kicker">{t('pow-s4-kicker', { defaultValue: 'Afterwards' })}</p>
           <h2 id="pw-s4" className="pw-h2">
             {t('pow-s4-heading', { defaultValue: 'The heat has somewhere to go' })}
           </h2>
@@ -373,7 +377,7 @@ export default function PowerPage() {
       </section>
 
       <section className="pw-cta" aria-labelledby="pw-cta-h">
-        <p className="pw-kicker">{t('pow-cta-kicker', { defaultValue: 'Reporting' })}</p>
+        <p className="dc-label pw-kicker">{t('pow-cta-kicker', { defaultValue: 'Reporting' })}</p>
         <h2 id="pw-cta-h" className="pw-h2">
           {t('pow-cta-heading', { defaultValue: 'Your share of all of this, monthly' })}
         </h2>
@@ -387,7 +391,7 @@ export default function PowerPage() {
           {t('pow-cta-button', { defaultValue: 'Ask for a sample report' })}
         </DcLink>
       </section>
-      <div className="pw-hazard" aria-hidden="true" />
+      <div className="dc-stripe" aria-hidden="true" />
     </div>
   );
 }

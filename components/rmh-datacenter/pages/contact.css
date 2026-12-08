@@ -9,8 +9,8 @@
 
 [data-dcp='contact'] {
   --ct-ink: var(--dc-graphite);
-  --ct-paper: var(--dc-panel);
-  --ct-coral: var(--dc-amber);
+  --ct-surface: var(--dc-panel);
+  --ct-accent: var(--dc-amber);
   --ct-deep: var(--dc-muted);
   --ct-panel: var(--dc-panel);
   --ct-display: var(--dc-display);
@@ -25,7 +25,7 @@
   color: var(--dcp-text);
 }
 .ct-page :focus-visible {
-  outline: 3px solid var(--ct-coral);
+  outline: 3px solid var(--ct-accent);
   outline-offset: 3px;
 }
 .ct-head,
@@ -41,7 +41,6 @@
   gap: 16px;
   padding-block: clamp(28px, 5vw, 64px) clamp(20px, 3vw, 40px);
 }
-.ct-kicker,
 .ct-label {
   font: 500 13px/1.3 var(--ct-mono);
   letter-spacing: 0.1em;
@@ -50,7 +49,7 @@
 }
 .ct-h1 {
   max-inline-size: 15ch;
-  font: 700 clamp(34px, 5.6vw, 80px) / 1.02 var(--ct-display);
+  font: 700 var(--dc-fs-h1) / 1.02 var(--ct-display);
   letter-spacing: -0.02em;
   text-wrap: balance;
   color: var(--dcp-text);
@@ -98,7 +97,7 @@
 }
 .ct-cord path {
   fill: none;
-  stroke: var(--ct-coral);
+  stroke: var(--ct-accent);
   stroke-width: 5px;
   stroke-linejoin: round;
   stroke-linecap: round;
@@ -107,7 +106,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .ct-cord path {
-    animation: ct-draw 300ms cubic-bezier(0.3, 0, 0.2, 1) both;
+    animation: ct-draw 700ms cubic-bezier(0.3, 0, 0.2, 1) both;
   }
 }
 @keyframes ct-draw {
@@ -149,12 +148,12 @@
   cursor: pointer;
 }
 .ct-jack:has(input:focus-visible) {
-  outline: 3px solid var(--ct-coral);
+  outline: 3px solid var(--ct-accent);
   outline-offset: 3px;
 }
 .ct-jack[data-on='true'] {
-  border-color: var(--ct-coral);
-  box-shadow: inset 0 0 0 1px var(--ct-coral);
+  border-color: var(--ct-accent);
+  box-shadow: inset 0 0 0 1px var(--ct-accent);
 }
 .ct-hole {
   grid-row: 1;
@@ -176,8 +175,8 @@
   box-shadow: inset 0 0 0 1px var(--dc-edge);
 }
 .ct-jack[data-on='true'] .ct-hole {
-  border-color: var(--ct-coral);
-  background: var(--ct-coral);
+  border-color: var(--ct-accent);
+  background: var(--ct-accent);
 }
 .ct-jack[data-on='true'] .ct-hole i {
   inline-size: 18px;
@@ -202,7 +201,7 @@
 }
 .ct-jack[data-on='true'] .ct-jno::after {
   content: ' · patched';
-  color: var(--ct-coral);
+  color: var(--ct-accent);
   text-transform: uppercase;
 }
 .ct-shelf {
@@ -221,7 +220,7 @@
   inline-size: 22px;
   block-size: 12px;
   margin: 0 auto 4px;
-  background: var(--ct-coral);
+  background: var(--ct-accent);
 }
 
 /* ── fields ── */
@@ -253,9 +252,9 @@
   opacity: 0.85;
 }
 .ct-input:focus-visible {
-  outline: 3px solid var(--ct-coral);
+  outline: 3px solid var(--ct-accent);
   outline-offset: 2px;
-  border-color: var(--ct-coral);
+  border-color: var(--ct-accent);
 }
 textarea.ct-input {
   resize: vertical;
@@ -273,7 +272,7 @@ textarea.ct-input {
   position: relative;
   padding: 20px 20px 24px 56px;
   color: var(--dcp-text);
-  background-color: var(--ct-paper);
+  background-color: var(--ct-surface);
   border: 1px solid var(--dc-hair);
   /* ruled every 32px; the margin line is the coral-deep rule down the inline-start */
   background-image:
@@ -341,7 +340,7 @@ textarea.ct-input {
   min-block-size: 56px;
   padding-inline: 28px;
   justify-self: start;
-  background: var(--ct-coral);
+  background: var(--ct-accent);
   color: var(--ct-ink);
   border: 0;
   border-radius: 0;
@@ -349,7 +348,7 @@ textarea.ct-input {
   cursor: pointer;
 }
 .rmhdc-root .ct-btn:hover {
-  background: #ffc674;
+  background: var(--dc-amber-hover);
 }
 .ct-note {
   max-inline-size: 46ch;
@@ -361,11 +360,11 @@ textarea.ct-input {
   display: grid;
   gap: 10px;
   padding: 18px 20px;
-  border: 1px solid var(--ct-coral);
+  border: 1px solid var(--ct-accent);
 }
 .ct-sent h2 {
   font: 700 20px/1.2 var(--ct-display);
-  color: var(--ct-coral);
+  color: var(--ct-accent);
 }
 .ct-sent p {
   font-size: 15px;

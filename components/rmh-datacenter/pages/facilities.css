@@ -27,7 +27,7 @@
   border-block-end: 1px solid var(--dc-hair);
 }
 .fs-h1 {
-  font: 600 clamp(48px, 9vw, 112px)/0.95 var(--fs-display);
+  font: 600 var(--dc-fs-display)/0.95 var(--fs-display);
   font-stretch: 75%;
   letter-spacing: 0.01em;
   text-transform: uppercase;
@@ -342,10 +342,6 @@
 }
 .fs-kicker {
   margin: 0 0 8px;
-  font: 500 12px/1.2 var(--fs-mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--dcp-muted);
 }
 .fs-h2 {
   margin: 0 0 20px;

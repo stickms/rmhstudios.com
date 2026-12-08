@@ -121,10 +121,6 @@
 }
 .cm-kicker {
   margin: 0 0 10px;
-  font: 500 12px/1.2 var(--cm-mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--dcp-muted);
 }
 .cm-link {
   color: var(--dcp-accent);

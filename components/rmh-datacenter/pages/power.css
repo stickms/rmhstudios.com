@@ -26,20 +26,12 @@
 .pw-mono {
   font-family: var(--pw-mono);
 }
-.pw-hazard {
-  block-size: 8px;
-  background: repeating-linear-gradient(45deg, var(--dc-amber) 0 8px, var(--dc-graphite) 8px 16px);
-}
 .pw-kicker {
   margin: 0 0 10px;
-  font: 500 12px/1.2 var(--pw-mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--dcp-muted);
 }
 .pw-h1 {
   margin: 0;
-  font: 900 clamp(72px, 15vw, 200px)/0.86 var(--pw-display);
+  font: 900 var(--dc-fs-display)/0.86 var(--pw-display);
   font-stretch: 60%;
   text-transform: uppercase;
   letter-spacing: 0.01em;
@@ -245,6 +237,26 @@
   line-height: 1.5;
   color: var(--pw-cream);
   direction: ltr;
+}
+/* below 900px the plate is wider than the screen and is panned by hand: keep each note inside the screen it starts on,
+   anchored to the plate's foot so a long note grows upward and not out of the plate */
+@media (max-width: 899px) {
+  .pw-note {
+    inset-block-start: auto;
+    inset-block-end: 3%;
+    inline-size: min(41%, calc(100vw - var(--pw-stage) * 1000 / 560 * 0.04 - 16px));
+    max-inline-size: 100%;
+  }
+  .pw-pan {
+    margin: 0;
+    padding: 8px var(--pw-pad);
+    border-block-end: 1px solid var(--dc-hair);
+  }
+}
+@media (min-width: 900px) {
+  .pw-pan {
+    display: none;
+  }
 }
 :root[dir='rtl'] .pw-note,
 :root[dir='rtl'] .pw-title {

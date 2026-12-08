@@ -20,7 +20,7 @@ import { ORBIT_VIEW, altitudeKm, buildStages, posterPoint, viewAt, type Stage } 
 import { useWebglEffect } from '@/components/venture-fx/useWebglEffect';
 import type { MountHandle } from '@/components/venture-fx/webgl/mount';
 import { isLowEndCapability } from '@/lib/low-end';
-import { DcLink, LedBar } from './chrome';
+import { DcLink, LedBar, PanelHead } from './chrome';
 import { useCampusNames } from './useCampusNames';
 import { useCampusCopy } from './campus-copy';
 import type { GlobeParams } from './globe/globe-effect';
@@ -146,8 +146,27 @@ function useStories() {
  * overlay adds only each campus's code, set from the same projection the shader's camera uses.
  */
 function PosterPins({ aspect }: { aspect: number }) {
+  const svg = useRef<SVGSVGElement>(null);
+  // A code that would land on the "148 MW" numeral is left off the poster: the stops below list every campus anyway,
+  // and a label set over a letterform reads as a fault on the first screen of the site.
+  useEffect(() => {
+    const el = svg.current;
+    if (!el) return;
+    const clear = () => {
+      const num = document.querySelector('.ix-numeral')?.getBoundingClientRect();
+      for (const text of el.querySelectorAll('text')) {
+        const r = text.getBoundingClientRect();
+        const hit = !!num && r.width > 0 && r.right > num.left - 6 && r.left < num.right + 6 && r.bottom > num.top - 6 && r.top < num.bottom + 6;
+        text.toggleAttribute('data-hide', hit);
+      }
+    };
+    clear();
+    void document.fonts?.ready.then(clear);
+    window.addEventListener('resize', clear);
+    return () => window.removeEventListener('resize', clear);
+  }, [aspect]);
   return (
-    <svg className="ix-pins" aria-hidden="true" focusable="false">
+    <svg ref={svg} className="ix-pins" aria-hidden="true" focusable="false">
       {CAMPUSES.map((c) => {
         const p = posterPoint(c.code, ORBIT_VIEW, aspect);
         if (!p) return null;
@@ -185,11 +204,18 @@ export default function HomePage() {
   useEffect(() => {
     const weak = isLowEndCapability();
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    // Nothing is sticky below 900px: a phone keeps the still poster and the stops as a plain list.
-    const narrow = !window.matchMedia('(min-width: 900px)').matches;
-    setStill(weak || narrow);
-    setLive(!weak && !reduced && !narrow);
+    // Nothing is sticky below 900px: a phone keeps the still poster and the stops as a plain list. The seating is read
+    // again when the window crosses 900px, so a resized desktop window and a rotated tablet switch mode.
+    const wide = window.matchMedia('(min-width: 900px)');
+    const seat = () => {
+      const narrow = !wide.matches;
+      setStill(weak || narrow);
+      setLive(!weak && !reduced && !narrow);
+    };
+    seat();
     params.rtl = getComputedStyle(document.documentElement).direction === 'rtl';
+    wide.addEventListener('change', seat);
+    return () => wide.removeEventListener('change', seat);
   }, [params]);
 
   const status = useWebglEffect<GlobeParams>({
@@ -294,6 +320,7 @@ export default function HomePage() {
                           <span> MW</span>
                         </p>
                         <div className="ix-hero-copy">
+                        <PanelHead id="home" />
                         <h1>{t('hero-heading', { defaultValue: 'Floor space, power and a network that is already there.' })}</h1>
                         <p className="ix-lede">
                           {t('hero-lede', {

@@ -132,14 +132,14 @@ Campus colour is never alone: it always travels with the code (`ASH-01`) and nam
   be a venture's text face.
 - **IBM Plex Mono** 400/600 (vendored, `app/fonts/dc-chrome.css`, the chrome face) for every readout, label, code,
   table figure, the cooling OSD and the contact log-book line (Plex Mono italic, which needs `400-italic.css` added).
-- Arabic: IBM Plex Sans Arabic for display and body, no letterspacing under `[lang=ar]`.
+- Arabic: no Arabic catalogue exists yet; Arabic strings fall back to the system Arabic face with no letterspacing under `[lang=ar]`. Vendor IBM Plex Sans Arabic before the first Arabic strings land.
 - **Kept:** Anybody, IBM Plex Mono. **Added:** Atkinson Hyperlegible (from Cars). **Dropped from the site:** DM Sans as
   the body face, and Unbounded, Asap Condensed, Big Shoulders
   Display, Martian Mono, Instrument Sans, Geologica, Ibarra Real Nova, Young Serif, Lexend Giga, Recursive (ten
   families). `faces.md` rows for Datacenter change to "site faces: Anybody (width per page) / Atkinson Hyperlegible / IBM
   Plex Mono".
 
-Scale (declared once in `theme.css` as `--dc-fs-*`): display `clamp(56px, 10vw, 168px)` / 0.9; h2
+Scale (declared once in `theme.css` as `--dc-fs-*`): display `clamp(56px, 10vw, 168px)` / 0.9 for a word title; h1 `clamp(34px, 5vw, 64px)` for a sentence headline; h2
 `clamp(28px, 3.2vw, 40px)` / 1.05; h3 20px; body 17px; data 14px Plex Mono; label 12px Plex Mono caps +0.08em.
 
 ### 2.3 Chrome (identical on every page, unchanged except one leak)
