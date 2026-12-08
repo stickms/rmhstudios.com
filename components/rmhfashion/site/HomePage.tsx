@@ -51,7 +51,7 @@ function Spot({ collection, lookId, className = '' }: { collection: CollectionId
         <span className="ix-beam" aria-hidden="true" />
       </FLink>
       <figcaption className="ix-cap">
-        <span className="fx-mono">{look.copy.name}</span>
+        <span className="fx-caps">{look.copy.name}</span>
         <span className="ix-cap-mm">{t('home.spot.mm', { defaultValue: '{{mm}} mm off the skin', mm: outerMm(lookId) })}</span>
       </figcaption>
     </figure>
@@ -89,10 +89,10 @@ export default function HomePage() {
   return (
     <div ref={root} className="ix">
       {/* 1. the poster */}
-      <section className="ix-scene ix-hero" aria-labelledby="rmhf-home-title">
+      <section className="ix-scene ix-hero fx-night" aria-labelledby="rmhf-home-title">
         <div className="fx-wrap ix-hero-grid">
           <div className="ix-hero-copy">
-            <p className="fx-mono ix-kicker">{t('home.kicker', { defaultValue: 'Maison de couture · Versailles atelier' })}</p>
+            <p className="fx-caps ix-kicker">{t('home.kicker', { defaultValue: 'Maison de couture · Versailles atelier' })}</p>
             <h1 id="rmhf-home-title" className="ix-poster">
               <span>{t('home.poster-1', { defaultValue: 'Cut from' })}</span>
               <span>{t('home.poster-2', { defaultValue: 'the body' })}</span>
@@ -127,14 +127,14 @@ export default function HomePage() {
         <div className="fx-stitch" aria-hidden="true" />
         <div className="fx-wrap ix-rules-grid">
           <div className="ix-rules-copy">
-            <p className="fx-mono ix-kicker">{t('home.rule.kicker', { defaultValue: 'The house rule' })}</p>
+            <p className="fx-caps ix-kicker">{t('home.rule.kicker', { defaultValue: 'The house rule' })}</p>
             <p className="ix-big">
               {t('home.rule.body', {
                 defaultValue:
                   'A coat in this house is never a coat-shaped object. It is a note that says: the torso, the top of the thighs and both arms, 46 millimetres off the skin. The figure wearing it supplies the shape. That is why the same coat fits a frame of 1.45 metres and one of 2.05 without a second pattern, and why a taller figure gets a longer coat by itself.',
               })}
             </p>
-            <p className="fx-mono ix-kicker ix-second">{t('home.thick.kicker', { defaultValue: 'The second rule' })}</p>
+            <p className="fx-caps ix-kicker ix-second">{t('home.thick.kicker', { defaultValue: 'The second rule' })}</p>
             <h2 id="rmhf-thick" className="ix-h2">
               {t('home.thick.title', { defaultValue: 'Layering is a distance, not a stacking order.' })}
             </h2>
@@ -155,7 +155,7 @@ export default function HomePage() {
         <div className="fx-stitch" aria-hidden="true" />
         <div className="fx-wrap ix-cols-grid">
           <div className="ix-cols-copy">
-            <p className="fx-mono ix-kicker">{t('home.cols.kicker', { defaultValue: 'Four collections, sixteen looks' })}</p>
+            <p className="fx-caps ix-kicker">{t('home.cols.kicker', { defaultValue: 'Four collections, sixteen looks' })}</p>
             <h2 id="rmhf-cols" className="ix-h2">
               {t('home.cols.heading', { defaultValue: 'One room of the palace each.' })}
             </h2>
@@ -163,13 +163,13 @@ export default function HomePage() {
               {collections.map((c, i) => (
                 <li key={c.id}>
                   <FLink to={`/rmh-fashion/collections/${c.id}`} className="ix-index-link">
-                    <span className="ix-index-n fx-mono">{String(i + 1).padStart(2, '0')}</span>
+                    <span className="ix-index-n fx-caps">{String(i + 1).padStart(2, '0')}</span>
                     <span className="ix-index-name">{c.copy.name}</span>
                     <span className="ix-index-motto">
                       {c.copy.season} · {c.copy.motto}
                     </span>
                     <img
-              suppressHydrationWarning
+                      suppressHydrationWarning
                       className="ix-index-plate"
                       src={PLATES[c.id].src}
                       width={PLATES[c.id].width}
@@ -207,21 +207,21 @@ export default function HomePage() {
           </div>
           <dl className="ix-facts">
             <div>
-              <dt className="fx-mono">{t('home.facts.garments-label', { defaultValue: 'Garments and accessories' })}</dt>
+              <dt className="fx-caps">{t('home.facts.garments-label', { defaultValue: 'Garments and accessories' })}</dt>
               <dd>{GARMENTS.length}</dd>
             </div>
             <div>
-              <dt className="fx-mono">{t('home.facts.dyes-label', { defaultValue: 'Dyes' })}</dt>
+              <dt className="fx-caps">{t('home.facts.dyes-label', { defaultValue: 'Dyes' })}</dt>
               <dd>{SWATCHES.length}</dd>
             </div>
             <div>
-              <dt className="fx-mono">{t('home.facts.height-label', { defaultValue: 'Figure height, in centimetres' })}</dt>
+              <dt className="fx-caps">{t('home.facts.height-label', { defaultValue: 'Figure height, in centimetres' })}</dt>
               <dd>{t('home.facts.height', { defaultValue: '{{min}}–{{max}}', min: heightMin, max: heightMax })}</dd>
             </div>
           </dl>
         </div>
         <div className="fx-wrap ix-close">
-          <p className="fx-mono ix-kicker">{t('home.close.kicker', { defaultValue: 'Your fitting awaits' })}</p>
+          <p className="fx-caps ix-kicker">{t('home.close.kicker', { defaultValue: 'Your fitting awaits' })}</p>
           <h2 id="rmhf-close" className="ix-close-title">
             {t('home.close.title', { defaultValue: 'Come to the salon, or bring the salon to you.' })}
           </h2>

@@ -1,15 +1,13 @@
-/* RMH Fashion index — "Lights down". Scene `index` (palette in fashion-house.css).
-   Aubergine ground, gilt for the stitch and the rule, one hard spot. Instrument Serif at poster scale, hung off the
-   inline-start edge; no centred hero, no cards. The beam is two variables (--sx --sy) on each [data-spot] link. */
+/* RMH Fashion index: "Lights down". The poster is the one night scene (plum, rose-hi, one hard spot) and ends on a
+   stitch; below it the house is on its own rose paper, and each look stands on a small plum stage so the beam still
+   means something. Instrument Serif at poster scale, hung off the inline-start edge; no centred hero, no cards.
+   The beam is two variables (--sx --sy) on each [data-spot] link. */
 
 .ix {
-  --ix-serif: 'Instrument Serif', 'Italiana', 'Iowan Old Style', Georgia, serif;
+  --ix-serif: var(--f-display);
   background: var(--p-bg);
   color: var(--p-ink);
   overflow-x: clip;
-}
-.ix .fx-stitch {
-  opacity: 0.9;
 }
 .ix-scene {
   padding-block: clamp(56px, 9vw, 128px);
@@ -33,6 +31,8 @@
   justify-items: start;
 }
 .ix-spot {
+  --p-bg: var(--f-night);
+  background: var(--f-night);
   --sx: 50%;
   --sy: 34%;
   position: relative;
@@ -84,13 +84,13 @@
   gap: 2px;
   color: var(--p-muted);
 }
-.ix-cap .fx-mono {
+.ix-cap .fx-caps {
   color: var(--p-ink);
 }
 .ix-cap-mm {
-  font-family: 'DM Mono', ui-monospace, monospace;
-  font-size: 12px;
-  letter-spacing: 0.06em;
+  font-size: 15px;
+  font-style: italic;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 /* ── type ── */
@@ -161,7 +161,20 @@
 
 /* ── 1. the poster ── */
 .ix-hero {
-  padding-block: clamp(28px, 4vw, 56px) clamp(40px, 6vw, 88px);
+  position: relative;
+  padding-block: clamp(28px, 4vw, 56px) clamp(48px, 7vw, 96px);
+}
+/* The night ends with the stitch. */
+.ix-hero::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  block-size: 2px;
+  background: repeating-linear-gradient(90deg, var(--f-rose-hi) 0 7px, transparent 7px 12px);
+}
+.ix-hero:dir(rtl)::after {
+  background: repeating-linear-gradient(270deg, var(--f-rose-hi) 0 7px, transparent 7px 12px);
 }
 .ix-hero-grid {
   display: grid;
@@ -239,10 +252,9 @@
   font-size: 17px;
 }
 .ix-rule-mm {
-  font-family: 'DM Mono', ui-monospace, monospace;
-  font-size: 13px;
+  font-size: 16px;
   text-align: end;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 .ix-rule-bar {
   position: relative;
@@ -315,9 +327,12 @@
   grid-area: plate;
   inline-size: 76px;
   block-size: 92px;
+  box-sizing: border-box;
   object-fit: cover;
   object-position: 50% 20%;
-  border: 1px solid var(--p-line);
+  padding: 4px;
+  background: var(--f-sheet);
+  border: 1px solid var(--f-ink);
   transition: transform 220ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 .ix-index-link:hover .ix-index-name,
@@ -355,7 +370,7 @@
   font-size: clamp(64px, 8vw, 128px);
   line-height: 0.9;
   color: var(--p-accent);
-  font-variant-numeric: lining-nums;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 .ix-facts dt {
   max-inline-size: 16ch;
