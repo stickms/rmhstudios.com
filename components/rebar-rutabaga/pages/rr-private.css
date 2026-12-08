@@ -1,36 +1,17 @@
 /* ==========================================================================
-   /rebar-rutabaga/private-dining: a linen letter beside a table seen from above.
-   linen #f0e8d6 · ink #241a14 14.0:1 · muted #5f5446 6.1:1 · oxblood #7a1f2b 8.4:1
-   drawn only: table steel #2a2a2a, candle flame #d98a1a
-   Display: Baskervville (wght 400-700 + italic), lining figures for the total. Letter: Alegreya italic.
+   /rebar-rutabaga/private-dining: a table seen from above, and the letter that goes with it. The site scheme: the
+   table is drawn on plate (the blackened table is the material itself) and the letter is one lilac card laid beside
+   it (card ink 15.13:1, deep violet 7.99:1). Display: Besley, the total at 600, heads at 400. The letter is Alegreya
+   italic. The candles are drawn light (candle, as fill and stroke only).
    ========================================================================== */
 
 .rp-p-private {
-  --p-bg: #f0e8d6;
-  --p-ink: #241a14;
-  --p-muted: #5f5446;
-  --p-accent: #7a1f2b;
-  --p-btn-ink: #f0e8d6;
-  --p-focus: #241a14;
-  --steel: #2a2a2a;
-  --flame: #d98a1a;
-  --p-display: 'Baskervville', 'Iowan Old Style', Georgia, serif;
-  --p-body: 'Alegreya', 'Iowan Old Style', Georgia, serif;
   font-size: 19px;
   font-variant-numeric: lining-nums;
 }
-.rp-linen {
-  position: absolute;
-  inset: 0;
-  background: url('/images/rebar-rutabaga/linen-512.webp') 0 0 / 300px 300px;
-  mix-blend-mode: multiply;
-  opacity: 0.07;
-  pointer-events: none;
-}
 .rp-p-private .rp-kicker {
-  color: var(--p-accent);
-  font-size: 12.5px;
-  letter-spacing: 0.14em;
+  font-size: 12px;
+  letter-spacing: 0.08em;
 }
 
 .rp-split {
@@ -40,6 +21,8 @@
   gap: clamp(24px, 5vw, 80px);
   padding: clamp(24px, 4vw, 56px) var(--p-gutter) clamp(56px, 8vw, 112px);
   align-items: start;
+  max-inline-size: 1500px;
+  margin-inline: auto;
 }
 
 /* ── the table side ─────────────────────────────────────────────────── */
@@ -54,11 +37,13 @@
   display: block;
   inline-size: 100%;
   block-size: auto;
-  background: rgb(36 26 20 / 0.05);
-  border: 1px solid rgb(36 26 20 / 0.35);
+  background: var(--rr-plate);
+  box-shadow: inset 0 0 0 1px var(--rr-rule);
 }
 .rp-tables {
-  fill: var(--steel);
+  fill: var(--rr-steel);
+  stroke: var(--rr-edge);
+  stroke-width: 1.5;
   opacity: 0;
   transition: opacity 300ms ease-out;
 }
@@ -101,21 +86,21 @@
   }
 }
 .rp-charger {
-  fill: #3b3b3b;
-  stroke: #9a9078;
+  fill: var(--rr-plate);
+  stroke: var(--rr-edge);
   stroke-width: 1.2;
 }
-.rp-plate {
-  fill: #f0e8d6;
+.rp-dish {
+  fill: var(--rr-ink);
 }
 .rp-glass {
   fill: none;
-  stroke: #d8cfb8;
+  stroke: var(--rr-muted);
   stroke-width: 1.4;
 }
 .rp-cutlery {
   fill: none;
-  stroke: #d8cfb8;
+  stroke: var(--rr-muted);
   stroke-width: 1.3;
   stroke-linecap: round;
 }
@@ -124,11 +109,11 @@
   transition-delay: calc(var(--i, 0) * 25ms);
 }
 .rp-flame {
-  fill: var(--flame);
+  fill: var(--rr-candle);
 }
 .rp-halo {
   fill: none;
-  stroke: var(--flame);
+  stroke: var(--rr-candle);
   stroke-width: 1;
   opacity: 0.6;
 }
@@ -145,7 +130,7 @@
   place-items: center;
   background: transparent;
   color: var(--p-ink);
-  border: 1.5px solid var(--p-ink);
+  border: 1px solid var(--p-edge);
   font-family: var(--p-display);
   font-size: 28px;
   line-height: 1;
@@ -173,7 +158,7 @@
   font-weight: 600;
   font-size: 44px;
   line-height: 1;
-  font-variant-numeric: lining-nums tabular-nums;
+  font-variant-numeric: tabular-nums;
 }
 .rp-count span {
   font-family: var(--p-mono);
@@ -186,7 +171,7 @@
   display: grid;
   gap: 8px;
   padding-block-start: 14px;
-  border-block-start: 2px solid var(--p-ink);
+  border-block-start: 1px solid var(--rr-edge);
 }
 .rp-total {
   display: grid;
@@ -202,17 +187,17 @@
 .rp-total bdi {
   font-family: var(--p-display);
   font-weight: 600;
-  font-size: clamp(48px, 6.4vw, 88px);
+  font-size: clamp(44px, 6vw, 84px);
   line-height: 1;
   letter-spacing: -0.02em;
-  font-variant-numeric: lining-nums tabular-nums;
+  font-variant-numeric: tabular-nums;
 }
 .rp-out-row {
   display: flex;
   justify-content: space-between;
   gap: 16px;
   padding-block: 6px;
-  border-block-start: 1px solid rgb(36 26 20 / 0.3);
+  border-block-start: 1px solid var(--rr-rule);
   font-size: 18px;
 }
 .rp-out-row > span:first-child {
@@ -235,12 +220,13 @@
 /* ── the letter ─────────────────────────────────────────────────────── */
 
 .rp-letter {
-  max-inline-size: 560px;
+  max-inline-size: 620px;
+  padding: clamp(20px, 3.2vw, 44px);
 }
 .rp-letterhead {
   padding-block-end: 12px;
   margin-block-end: 28px;
-  border-block-end: 1px solid var(--p-ink);
+  border-block-end: 1px solid var(--rr-card-edge);
   font-family: var(--p-mono);
   font-size: 12px;
   letter-spacing: 0.1em;
@@ -250,8 +236,8 @@
 .rp-h1 {
   margin-block: 10px 18px;
   font-family: var(--p-display);
-  font-weight: 500;
-  font-size: clamp(44px, 5.6vw, 80px);
+  font-weight: 600;
+  font-size: clamp(40px, 4.8vw, 68px);
   line-height: 0.98;
   letter-spacing: -0.025em;
 }
@@ -277,11 +263,11 @@
   display: grid;
   gap: 8px;
   padding: 18px 0 18px 22px;
-  border-block-start: 1px solid var(--p-ink);
+  border-block-start: 1px solid var(--p-edge);
   cursor: pointer;
 }
 .rp-opt:last-of-type {
-  border-block-end: 1px solid var(--p-ink);
+  border-block-end: 1px solid var(--p-edge);
 }
 .rp-opt input {
   position: absolute;
@@ -293,7 +279,7 @@
   cursor: pointer;
 }
 .rp-opt:has(input:focus-visible) {
-  outline: 2px solid var(--p-ink);
+  outline: 2px solid var(--p-accent);
   outline-offset: 3px;
 }
 .rp-opt[data-on='true'] {
@@ -308,7 +294,7 @@
   flex: none;
   inline-size: 18px;
   block-size: 18px;
-  border: 1.5px solid var(--p-ink);
+  border: 1.5px solid var(--p-edge);
   border-radius: 50%;
   corner-shape: round;
   display: grid;
@@ -324,7 +310,7 @@
 }
 .rp-opt-title {
   font-family: var(--p-display);
-  font-weight: 600;
+  font-weight: 400;
   font-size: 30px;
   line-height: 1;
 }
@@ -361,7 +347,7 @@
 .rp-h2 {
   margin-block: 8px 18px;
   font-family: var(--p-display);
-  font-weight: 500;
+  font-weight: 400;
   font-size: clamp(30px, 3.4vw, 44px);
   line-height: 1.02;
   letter-spacing: -0.02em;
@@ -390,14 +376,14 @@
 .rp-sign {
   margin-block-start: 52px;
   padding-block-start: 22px;
-  border-block-start: 2px solid var(--p-ink);
+  border-block-start: 1px solid var(--p-edge);
   display: grid;
   gap: 18px;
   justify-items: start;
 }
 .rp-closing {
   font-family: var(--p-display);
-  font-weight: 500;
+  font-weight: 400;
   font-size: clamp(32px, 3.8vw, 50px);
   line-height: 1;
   letter-spacing: -0.02em;

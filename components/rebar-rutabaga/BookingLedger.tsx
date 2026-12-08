@@ -28,7 +28,7 @@ export function Tally({ taken }: { taken: number }) {
   for (let s = 0; s < strokes; s++) marks.push(`M${x + s * 5} 3v16`);
   return (
     <svg className="rp-tally" viewBox="0 0 168 22" aria-hidden="true" preserveAspectRatio="xMinYMid meet">
-      <path d="M0 20.5H168" stroke="var(--p-line)" strokeWidth="1" fill="none" />
+      <path d="M0 20.5H168" stroke="var(--rr-card-edge)" strokeWidth="1" fill="none" />
       <path d={marks.join('')} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
     </svg>
   );
@@ -244,7 +244,7 @@ export function BookingLedger() {
                   })}
                   {open ? (
                     <svg className="rp-pen" viewBox="0 0 200 6" preserveAspectRatio="none" aria-hidden="true">
-                      <path d="M0 3C30 1 60 5 100 3S170 1 200 3" fill="none" stroke="var(--p-red)" strokeWidth="2" pathLength={1} />
+                      <path d="M0 3C30 1 60 5 100 3S170 1 200 3" fill="none" stroke="var(--p-accent)" strokeWidth="2" pathLength={1} />
                     </svg>
                   ) : null}
                 </div>

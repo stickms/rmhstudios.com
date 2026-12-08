@@ -1,5 +1,5 @@
 /**
- * The rooms: the building as a drawing sheet. One plan at 1:100 in white on cyanotype, a title block, a scale bar and a
+ * The rooms: the building as a drawing sheet. One plan at 1:100 in white on cyanotype, laid on the steel, a title block, a scale bar and a
  * live coordinate readout; choosing a room (a button under the sheet) glides the view to it, dims the rest and adds its
  * dimension lines. The four rooms' words sit under the sheet whether or not one is chosen, and the materials schedule
  * is a real table.
@@ -26,7 +26,6 @@ import {
 import type { Rect, RoomId } from '@/lib/rebar-rutabaga/plan';
 import { materialText } from './copy';
 import { RrLink } from './shared';
-import { usePageGround } from './usePageGround';
 import { prefersReducedMotion } from './motion/prefers';
 
 /** The drawing references, in schedule order. The words are in `copy.ts`. */
@@ -286,7 +285,6 @@ export function RoomsPage() {
   // On a phone the sheet is not zoomed to a room: it keeps one legible scale inside a region you pan, and choosing a
   // room slides the region to it. (Zooming to fit the whole sheet in 390 px left every label on top of the next.)
   const [narrow, setNarrow] = useState(false);
-  usePageGround('#0c3558');
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 640px)');
     const on = () => setNarrow(mq.matches);
@@ -422,9 +420,10 @@ export function RoomsPage() {
   const rows = ['A', 'B', 'C', 'D'];
 
   return (
-    <div className="rp-page rp-p-rooms">
+    <div className="rp-page rp-site rp-p-rooms">
       <header className="rp-rooms-head">
         <div>
+          <div className="rp-rule" aria-hidden="true" />
           <p className="rp-kicker">{t('rooms.kicker', { defaultValue: 'The rooms' })}</p>
           <h1 className="rp-title">{t('rooms.title', { defaultValue: 'Four rooms, one candle each.' })}</h1>
         </div>

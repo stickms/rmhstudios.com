@@ -1,7 +1,8 @@
 /**
- * Visit: a sign on the weighbridge. A board of rectangular panels edge to edge in two colours, one oversized address, a
- * live status sign worked out in Stockholm time, a you-are-here street diagram with arrows marching to the door, and
- * four pictogram panels for the questions guests ask first.
+ * Visit: a sign on the weighbridge. A board of rectangular panels in the site's two materials (lilac card and steel
+ * plate, four-pixel steel gutters), one oversized address, a live status sign worked out in Stockholm time, a
+ * you-are-here street diagram with arrows marching to the door, and four pictogram panels for the questions guests ask
+ * first.
  *
  * Server HTML is the whole board with the standing hours on the sign. Scripts only replace the sign's words with the
  * live status (once a minute) and run the arrows while the diagram is on screen, for twelve seconds at a time, never
@@ -15,7 +16,6 @@ import { clockText, statusAt } from '@/lib/rebar-rutabaga/hours';
 import type { Status, Ymd } from '@/lib/rebar-rutabaga/hours';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { RrLink } from './shared';
-import { usePageGround } from './usePageGround';
 import { prefersReducedMotion } from './motion/prefers';
 
 /** The words on the sign for a status. Text first: the state is never only a colour. */
@@ -182,36 +182,40 @@ function Street({ marching }: { marching: boolean }) {
     >
       <defs>
         <clipPath id="rv-leg-h">
-          <rect x="340" y="428" width="330" height="34" />
+          <rect x="400" y="428" width="270" height="34" />
         </clipPath>
         <clipPath id="rv-leg-v">
-          <rect x="324" y="338" width="32" height="90" />
+          <rect x="396" y="338" width="32" height="90" />
         </clipPath>
+        <pattern id="rv-hatch" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <path d="M0 0V12" />
+        </pattern>
       </defs>
-      {/* the roads, as solid bands */}
+      {/* the roads, as dark bands cut into the plate */}
       <rect className="rv-road" x="0" y="420" width="800" height="60" />
       <rect className="rv-road" x="640" y="0" width="60" height="420" />
       <path className="rv-centre" d="M0 450H800M670 0V420" />
       {/* the block */}
       <rect className="rv-block" x="120" y="120" width="440" height="210" />
-      <rect className="rv-block" x="120" y="56" width="180" height="64" />
-      <path className="rv-apron" d="M240 330v90h200V330" />
-      <path className="rv-door" d="M322 330h36" />
-      <path className="rv-bays" d="M450 340v70M480 340v70M510 340v70M540 340v70M570 340v70" />
+      <rect className="rv-block" x="120" y="52" width="270" height="68" />
+      <rect className="rv-hazard" x="200" y="330" width="240" height="90" />
+      <path className="rv-apron" d="M200 330v90h240V330" />
+      <path className="rv-door" d="M394 330h36" />
+      <path className="rv-bays" d="M470 340v46M500 340v46M530 340v46M560 340v46M590 340v46" />
       <g className="rv-lab">
-        <text x="340" y="236" textAnchor="middle" className="rv-lab-l">
+        <text x="340" y="232" textAnchor="middle" className="rv-lab-l">
           {t('visit.planHall', { defaultValue: 'Foundry hall' })}
         </text>
-        <text x="210" y="96" textAnchor="middle">
+        <text x="255" y="96" textAnchor="middle">
           {t('visit.planPatterns', { defaultValue: 'Pattern shop' })}
         </text>
-        <text x="340" y="388" textAnchor="middle">
+        <text x="208" y="372" className="rv-lab-b">
           {t('visit.planBridge', { defaultValue: 'Weighbridge' })}
         </text>
-        <text x="510" y="332" textAnchor="middle">
+        <text x="530" y="414" textAnchor="middle">
           P
         </text>
-        <text x="120" y="446" className="rv-lab-road">
+        <text x="110" y="458" className="rv-lab-road">
           Verkstadsgatan
         </text>
         <text
@@ -236,11 +240,11 @@ function Street({ marching }: { marching: boolean }) {
       <g clipPath="url(#rv-leg-v)">
         <g className="rv-march rv-march-v">
           {CHEVRON_Y.map((y) => (
-            <path key={y} className="rv-chev" d={`M324 ${y}l16 -12 16 12`} />
+            <path key={y} className="rv-chev" d={`M396 ${y}l16 -12 16 12`} />
           ))}
         </g>
       </g>
-      <circle className="rv-here" cx="340" cy="330" r="9" />
+      <circle className="rv-here" cx="412" cy="330" r="9" />
     </svg>
   );
 }
@@ -251,7 +255,6 @@ export function VisitPage() {
   const [status, setStatus] = useState<Status | null>(null);
   const [marching, setMarching] = useState(false);
   const street = useRef<HTMLDivElement>(null);
-  usePageGround('#f2c10f');
 
   // The sign: the status now, again each minute. Nothing is shown until the client has the time, so server and client
   // agree on first paint.
@@ -289,6 +292,7 @@ export function VisitPage() {
 
   const dayName = (d: Ymd) => lf.date(new Date(Date.UTC(d.y, d.m - 1, d.d, 12)), { weekday: 'long', timeZone: 'UTC' });
   const sign = signText(status, t, dayName);
+  const lit = status?.kind === 'doors' || status?.kind === 'seating';
   const facts: [string, string][] = [
     [
       t('visit.taxi', { defaultValue: 'From Centralstationen' }),
@@ -303,10 +307,13 @@ export function VisitPage() {
   const addressLine = t('site.footer.street', { defaultValue: 'Verkstadsgatan 4, 417 07 Göteborg, Sverige' });
 
   return (
-    <div className="rp-page rp-p-visit rv">
+    <div className="rp-page rp-site rp-p-visit rv">
       <div className="rv-board">
         <section className="rv-sign" aria-label={t('visit.signLabel', { defaultValue: 'Are we open' })}>
-          <p className="rv-sign-k">{t('visit.signKicker', { defaultValue: 'The sign' })}</p>
+          <p className="rv-sign-k">
+            <span className="rv-lamp" data-lit={lit ? 'true' : 'false'} aria-hidden="true" />
+            {t('visit.signKicker', { defaultValue: 'The sign' })}
+          </p>
           <p className="rv-sign-main" role="status" dir="auto">
             {sign.main}
           </p>
@@ -315,19 +322,19 @@ export function VisitPage() {
           </p>
         </section>
 
-        <section className="rv-hours" aria-labelledby="rv-hours-h">
+        <section className="rv-hours rp-card" aria-labelledby="rv-hours-h">
           <h2 id="rv-hours-h" className="rv-k">
             {t('visit.doors', { defaultValue: 'Doors open' })}
           </h2>
           <p className="rv-hours-t" dir="ltr">
             <bdi>17:15</bdi>
-            <span aria-hidden="true"> / </span>
+            <span className="rv-sr"> / </span>
             <bdi>20:30</bdi>
           </p>
           <p className="rv-hours-s">{t('visit.doorsDays', { defaultValue: 'Wednesday to Saturday' })}</p>
         </section>
 
-        <header className="rv-head">
+        <header className="rv-head rp-card">
           <p className="rv-k">{t('visit.kicker', { defaultValue: 'Visit' })}</p>
           <BigAddress text={t('visit.addressBig', { defaultValue: 'Verkstadsgatan 4' })} />
           <p className="rv-town" dir="auto">
@@ -361,14 +368,14 @@ export function VisitPage() {
 
         <dl className="rv-facts">
           {facts.map(([k, v], i) => (
-            <div key={k} className={i % 2 ? 'rv-fact rv-fact-y' : 'rv-fact'}>
+            <div key={k} className={i % 2 ? 'rv-fact rp-card' : 'rv-fact'}>
               <dt>{k}</dt>
               <dd dir="auto">{v}</dd>
             </div>
           ))}
         </dl>
 
-        <section className="rv-p rv-p-access" aria-labelledby="rv-access">
+        <section className="rv-p rv-p-access rp-card" aria-labelledby="rv-access">
           <Pictogram kind="access" />
           <h2 id="rv-access" className="rv-ph">
             {t('visit.accessTitle', { defaultValue: 'Access' })}
@@ -404,7 +411,7 @@ export function VisitPage() {
             })}
           </p>
         </section>
-        <section className="rv-p rv-p-cal" aria-labelledby="rv-cal">
+        <section className="rv-p rv-p-cal rp-card" aria-labelledby="rv-cal">
           <Pictogram kind="calendar" />
           <h2 id="rv-cal" className="rv-ph">
             {t('visit.closedTitle', { defaultValue: 'When we are closed' })}
@@ -421,7 +428,7 @@ export function VisitPage() {
           <p className="rv-close-l">
             {t('visit.closingLine', { defaultValue: 'Doors at quarter past five. The bath is already cold.' })}
           </p>
-          <RrLink to="/rebar-rutabaga/reservations" className="rv-btn">
+          <RrLink to="/rebar-rutabaga/reservations" className="rp-btn rp-btn-solid">
             {t('site.closing.reserve', { defaultValue: 'Take a table' })}
           </RrLink>
         </footer>
