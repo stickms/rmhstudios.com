@@ -22,7 +22,6 @@ import { Ink } from '../ink/Ink';
 import { HexMark } from '../scene/hex/HexMark';
 import { Panel } from '../tape/Panel';
 import { CapLink } from '../ui/CapLink';
-import { CtaArrow } from '../ui/Cta';
 import { SatireNotice } from '../ui/SatireNotice';
 
 /** How many stops the end panel adds to a page's count. */
@@ -42,7 +41,6 @@ function BackToStudios() {
   return (
     <a ref={ref} className={`rc-cta rc-cta--solid ${glassClass('solid')} rc-endp-back`} href="/">
       <span className="rc-cta-label">{t('ax-chrome-back-studios', { defaultValue: 'Back to RMH Studios' })}</span>
-      <CtaArrow />
     </a>
   );
 }
@@ -82,7 +80,7 @@ export function EndPanel() {
             <h2 className="rc-endp-h rc-t-small">{t('footer-firm-heading', { defaultValue: 'Firm' })}</h2>
             <ul>
               <li>
-                <CapLink to="/rmh-capital/firm">{t('nav-our-firm', { defaultValue: 'Our Firm' })}</CapLink>
+                <CapLink to="/rmh-capital/firm">{t('ax-chrome-nav-firm', { defaultValue: 'Our firm' })}</CapLink>
               </li>
               <li>
                 <CapLink to="/rmh-capital/businesses">{t('nav-businesses', { defaultValue: 'Businesses' })}</CapLink>

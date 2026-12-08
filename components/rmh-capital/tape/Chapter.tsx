@@ -29,6 +29,7 @@
 import { Children, Fragment, createContext, isValidElement, useContext, useEffect } from 'react';
 import type { CSSProperties, ReactElement, ReactNode, RefObject } from 'react';
 import { useRouter } from '@tanstack/react-router';
+import { JOURNEY } from '../journey/paths';
 import { Panel } from './Panel';
 import type { PanelProps, PanelTone } from './Panel';
 import { Stack, stackItemsOf } from './Stack';
@@ -205,6 +206,29 @@ export function focusArrival(chapter: string, hash?: string): void {
   }, 0);
 }
 
+/**
+ * Keyboard skip: focus the first heading of the chapter that is on screen right now (the chapter's own heading may
+ * be scrolled away), so focus never lands on something the reader cannot see. With nothing visible, the chapter's
+ * first heading as `focusArrival` picks it.
+ */
+export function focusVisibleHeading(chapter: string): void {
+  window.setTimeout(() => {
+    const ch = document.querySelector<HTMLElement>(`[data-rc-chapter="${CSS.escape(chapter)}"]`);
+    if (!ch) return;
+    const on = Array.from(ch.querySelectorAll<HTMLElement>('h1, h2, h3')).find((h) => {
+      const r = h.getBoundingClientRect();
+      return r.width > 0 && r.right > 0 && r.left < window.innerWidth && r.bottom > 0 && r.top < window.innerHeight;
+    });
+    if (!on) {
+      focusArrival(chapter);
+      return;
+    }
+    if (!on.hasAttribute('tabindex')) on.setAttribute('tabindex', '-1');
+    on.setAttribute('data-rc-arrival', '');
+    on.focus({ preventScroll: true });
+  }, 0);
+}
+
 /** Settle time before the address follows the tape into another chapter. */
 export const ADDRESS_SETTLE_MS = 150;
 
@@ -233,6 +257,12 @@ export function useChapterAddress(controls: RefObject<TapeControls | null>, enab
     const pathOf = (id: string) => (tapeStore.get().chapters ?? []).find((c) => c.id === id)?.path;
     const chapterOfPath = (p: string) => (tapeStore.get().chapters ?? []).find((c) => c.path === trimPath(p))?.id;
     const here = () => trimPath(window.location.pathname);
+
+    // Load the chapter routes now, so the address's replace navigation never waits on a chunk (a pending route
+    // beside the journey would collapse the tape's scroll range).
+    for (const c of JOURNEY) {
+      void router.preloadRoute({ to: c.path as '/rmh-capital' }).catch(() => undefined);
+    }
 
     const go = (path: string, replace: boolean, hash?: string) => {
       own.push(path);

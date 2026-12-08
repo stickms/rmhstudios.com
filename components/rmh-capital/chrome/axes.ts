@@ -1,8 +1,8 @@
 /**
- * What x is on each page, as the rail and the menu print it: a plain name. Where x is a real quantity, the quantity
+ * What x is on each page, as the rail prints it: a plain name. Where x is a real quantity, the quantity
  * and its unit ("US dollars, log scale", "Year", "Longitude", "Date published", "Stage of a company"); otherwise the
- * page's or chapter's own name ("The firm", "Strategy"). Never a slogan or a paraphrase. A page passes its own entry
- * to `<Tape axis>`, so the menu row and the page's rail always agree. A business page's axis is the business's name.
+ * page's or chapter's own name ("Our firm", "Strategy"). Never a slogan or a paraphrase. A page passes its own entry
+ * to `<Tape axis>`, so the page's rail and its entry here always agree. A business page's axis is the business's name.
  */
 import { useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -29,8 +29,8 @@ export function useAxes(): Record<CapPage, string> {
   const { t } = useTranslation('c-rmh-capital');
   return {
     // Where x is a quantity, its name and unit; elsewhere the plain name of the page or chapter the axis runs through.
-    home: t('ax-chrome-axis-home-name', { defaultValue: 'RMH Capital' }),
-    firm: t('ax-chrome-axis-firm-name', { defaultValue: 'The firm' }),
+    home: t('ax-chrome-axis-home-name-page', { defaultValue: 'Home' }),
+    firm: t('ax-chrome-axis-firm-name-our', { defaultValue: 'Our firm' }),
     strategy: t('ax-chrome-axis-strategy-name', { defaultValue: 'Strategy' }),
     history: t('ax-chrome-axis-history-name', { defaultValue: 'Year' }),
     governance: t('ax-chrome-axis-governance-name', { defaultValue: 'Governance' }),
@@ -45,16 +45,6 @@ export function useAxes(): Record<CapPage, string> {
   };
 }
 
-/**
- * The pages whose x is a real quantity with a unit (a stage, dollars, a date, a year, a longitude). The menu prints
- * only these beside a page's name: on the others the axis is the page's own name, and the row would say it twice.
- */
-const QUANTITY: ReadonlySet<CapPage> = new Set<CapPage>(['businesses', 'deals', 'insights', 'history', 'contact']);
-
-export function axisIsQuantity(page: CapPage): boolean {
-  return QUANTITY.has(page);
-}
-
 export interface CapPageLink {
   page: CapPage;
   to: CapStaticTo;
@@ -65,7 +55,7 @@ export interface CapPageLink {
 export function usePrimaryLinks(): CapPageLink[] {
   const { t } = useTranslation('c-rmh-capital');
   return [
-    { page: 'firm', to: '/rmh-capital/firm', label: t('nav-our-firm', { defaultValue: 'Our Firm' }) },
+    { page: 'firm', to: '/rmh-capital/firm', label: t('ax-chrome-nav-firm', { defaultValue: 'Our firm' }) },
     { page: 'businesses', to: '/rmh-capital/businesses', label: t('nav-businesses', { defaultValue: 'Businesses' }) },
     { page: 'deals', to: '/rmh-capital/deals', label: t('nav-deals', { defaultValue: 'Deals' }) },
     { page: 'insights', to: '/rmh-capital/insights', label: t('nav-insights', { defaultValue: 'Insights' }) },
@@ -79,7 +69,7 @@ export function useAllPages(): CapPageLink[] {
   const { t } = useTranslation('c-rmh-capital');
   return [
     { page: 'home', to: '/rmh-capital', label: t('ax-chrome-menu-home', { defaultValue: 'Home' }) },
-    { page: 'firm', to: '/rmh-capital/firm', label: t('nav-our-firm', { defaultValue: 'Our Firm' }) },
+    { page: 'firm', to: '/rmh-capital/firm', label: t('ax-chrome-nav-firm', { defaultValue: 'Our firm' }) },
     { page: 'businesses', to: '/rmh-capital/businesses', label: t('nav-businesses', { defaultValue: 'Businesses' }) },
     { page: 'deals', to: '/rmh-capital/deals', label: t('nav-deals', { defaultValue: 'Deals' }) },
     { page: 'insights', to: '/rmh-capital/insights', label: t('nav-insights', { defaultValue: 'Insights' }) },

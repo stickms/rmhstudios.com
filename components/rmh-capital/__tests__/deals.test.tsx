@@ -134,7 +134,7 @@ describe('the deals chapter', () => {
   it('carries the coin columns, one compare chip per ticket and a polite status line', () => {
     expect(deals).toContain('rc-coins');
     expect(count(deals, /class="rc-glass rc-glass--chip rc-deals-compare"/g)).toBe(4);
-    expect(deals).toMatch(/<button type="button" aria-pressed="false" aria-label="Compare NvidiAMD"/);
+    expect(deals).toMatch(/<button type="button" aria-pressed="false" aria-label="Compare AMD and Nvidia"/);
     expect(deals).toMatch(/<p class="rc-t-small rc-deals-status" role="status" aria-live="polite"/);
   });
 

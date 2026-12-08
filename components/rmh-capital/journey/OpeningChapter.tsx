@@ -4,7 +4,7 @@
  *
  * One panel, one screen wide, composed on the content box's 12 columns: the headline in ink, one sentence and the two
  * ways in on the left seven; a picture of people at work on the right five, from the headline's top line to the
- * figures; the four figures as one row across all twelve, a scale note under each money figure. On a phone the panel
+ * figures; the three figures as one row across all twelve, a scale note under each money figure. On a phone the panel
  * is two screens: the headline, the sentence and the ways in; then the picture above the figures.
  *
  * Nothing here is said again further along the journey: the businesses, the deals, the firm's links and careers each
@@ -25,12 +25,6 @@ export function OpeningChapter() {
   const axes = useAxes();
 
   const figures = [
-    {
-      id: 'businesses',
-      value: '6',
-      amount: 6,
-      label: t('stat-1', { defaultValue: 'Integrated businesses under one platform' }),
-    },
     {
       id: 'markets',
       value: '20+',
@@ -76,10 +70,7 @@ export function OpeningChapter() {
               {t('hero-heading', { defaultValue: 'Capital, advisory, and intelligence across the full company arc' })}
             </Ink>
             <p className="rc-home-lede">
-              {t('ax-home-lede', {
-                defaultValue:
-                  'RMH Capital is an integrated investment bank: one firm that brings advisory, capital and research to a company at every stage, from its first funding round to its last sale.',
-              })}
+              {t('ax-home-lede-bank', { defaultValue: 'RMH Capital is an integrated investment bank.' })}
             </p>
             <div className="rc-actions rc-home-actions">
               <Cta to="/rmh-capital/firm" hero>

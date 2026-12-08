@@ -29,7 +29,7 @@ vi.mock('@tanstack/react-router', () => ({
 }));
 vi.mock('../tape/gsap', () => ({ gsap: { context: vi.fn() } }));
 
-const { default: StrategyPage, ALLOCATION, treemap } = await import('../StrategyPage');
+const { default: StrategyPage, ALLOCATION } = await import('../StrategyPage');
 const { default: HistoryPage, PANEL_YEARS, stretches } = await import('../HistoryPage');
 
 /** The page's body: everything before the end panel (which alone carries the satire notice). */
@@ -58,30 +58,24 @@ describe('the strategy page', () => {
     expect(out).not.toMatch(/class="rc-panel[^"]*rc-tone-deep[^"]*rc-st/);
   });
 
-  it('puts the allocation table and the treemap on one panel, and links every business', () => {
+  it('shows the six shares once, as one table with a bar to scale in each row, and links every business', () => {
     const at = out.indexOf('id="capital"');
     const end = out.indexOf('id="limits"');
     const panel = out.slice(at, end);
-    expect(panel).toContain('<table');
-    expect(panel.match(/class="rc-st-block"/g)?.length).toBe(ALLOCATION.length);
+    expect(panel.match(/<table/g)?.length).toBe(1);
+    expect(panel).not.toContain('rc-st-map');
+    expect(panel.match(/class="rc-st-bar"/g)?.length).toBe(ALLOCATION.length);
     expect(panel.match(/href="\/rmh-capital\/businesses\//g)?.length).toBe(ALLOCATION.length);
+    for (const a of ALLOCATION) expect(text(panel)).toMatch(new RegExp(`${a.pct}[ ]*%`));
+    expect(ALLOCATION.reduce((s, a) => s + a.pct, 0)).toBe(100);
   });
 
-  it('lays the treemap out with every area to scale and nothing outside the map', () => {
-    const blocks = treemap(
-      ALLOCATION.map((a) => a.pct),
-      7,
-      6,
-    );
-    const total = ALLOCATION.reduce((s, a) => s + a.pct, 0);
-    expect(total).toBe(100);
-    blocks.forEach((b, i) => {
-      expect((b.w * b.h) / 100).toBeCloseTo(ALLOCATION[i]!.pct, 0);
-      expect(b.x + b.w).toBeLessThanOrEqual(100.02);
-      expect(b.y + b.h).toBeLessThanOrEqual(100.02);
-    });
-    const area = blocks.reduce((s, b) => s + b.w * b.h, 0);
-    expect(area / 100).toBeCloseTo(100, 0);
+  it('opens with one group (name, one sentence) and keeps the theses free of small labels', () => {
+    const lead = out.slice(out.indexOf('rc-st-lead'), out.indexOf('id="theses"'));
+    expect(lead).toContain('Five beliefs the firm is built on, each with the evidence that would prove it wrong.');
+    expect(lead).not.toContain('After them');
+    expect(out.match(/<dt class="rc-visually-hidden">/g)?.length).toBe(10);
+    expect(out).not.toMatch(/<dt class="rc-t-small">/);
   });
 });
 
@@ -128,7 +122,7 @@ describe('the history page', () => {
       'Amsterdam: the Wisselbank',
       'Washington: the Banking Act of 1933',
       'The Gramm–Leach–Bliley Act',
-      'Basel: Basel III and the Volcker Rule',
+      'Basel III and the Volcker Rule',
     ]) {
       expect(tx).toContain(h);
     }

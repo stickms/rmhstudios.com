@@ -10,7 +10,7 @@
  * writes the room left under the next article to `--rc-art-push`, a spacer above it. Server HTML carries an estimate
  * and no push, so without script the pages still read and the end panel clears the text.
  */
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAxes } from './chrome/axes';
@@ -32,7 +32,7 @@ const PUSH_VAR = '--rc-art-push';
  * Counts the columns the article really fills and writes the number back, so the container is as wide as its pages;
  * then sends the next article to the foot of the last column.
  */
-function useColumns(ref: RefObject<HTMLElement | null>) {
+function useColumns(ref: RefObject<HTMLElement | null>, onCount: (n: number) => void) {
   useEffect(() => {
     const el = ref.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
@@ -52,6 +52,9 @@ function useColumns(ref: RefObject<HTMLElement | null>) {
       const er = end.getBoundingClientRect();
       const offset = rtl ? box.right - er.right : er.left - box.left;
       const n = Math.max(1, Math.floor(Math.max(0, offset) / (col + gap) + 1e-3) + 1);
+      onCount(n);
+      // The distance between one page's edge and the next: the tape's stops can rest on whole pages with it.
+      el.dataset.rcPitch = String(Math.round((col + gap) * 100) / 100);
       if (el.style.getPropertyValue(COUNT_VAR) !== String(n)) {
         el.style.setProperty(COUNT_VAR, String(n));
         // The rail's readout names the page count; ask it to read it again.
@@ -63,6 +66,11 @@ function useColumns(ref: RefObject<HTMLElement | null>) {
       const lead = before.top - box.top < 1 ? parseFloat(getComputedStyle(next).marginBlockStart) || 0 : 0;
       const room = Math.floor(box.bottom - before.bottom - lead);
       if (room <= 1) return;
+      // Under about eight lines of text in the last column, the next article follows it: pushed to the foot it would
+      // leave a stray line above a hole.
+      const text = before.top - box.top;
+      const line = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.6;
+      if (text >= 1 && text < 8 * line) return;
       el.style.setProperty(PUSH_VAR, `${room}px`);
       // If the push sent the block on to another column, it stays where the text left it.
       if (Math.abs(next.getBoundingClientRect().left - before.left) > 1) el.style.setProperty(PUSH_VAR, '0px');
@@ -72,7 +80,7 @@ function useColumns(ref: RefObject<HTMLElement | null>) {
     measure();
     void document.fonts?.ready.then(measure);
     return () => ro.disconnect();
-  }, [ref]);
+  }, [ref, onCount]);
 }
 
 /**
@@ -111,7 +119,10 @@ export function ArticlePage({ slug }: { slug: InsightSlug }) {
   const estimate = Math.ceil(chars / CHARS_PER_PAGE) + 1;
 
   const ref = useRef<HTMLElement>(null);
-  useColumns(ref);
+  // One snap point per page for touch (see article.css); the estimate until the columns are measured.
+  const [measured, setMeasured] = useState(0);
+  useColumns(ref, setMeasured);
+  const snaps = measured || estimate;
   const pages = () => Number(ref.current?.style.getPropertyValue(COUNT_VAR)) || estimate;
   const readout = () => {
     const m = pages();
@@ -194,6 +205,9 @@ export function ArticlePage({ slug }: { slug: InsightSlug }) {
             </div>
           </nav>
           <span className="rc-art-end" aria-hidden="true" />
+          {Array.from({ length: snaps }, (_, i) => (
+            <span key={i} className="rc-art-snap" aria-hidden="true" style={{ '--rc-i': i } as CSSProperties} />
+          ))}
         </article>
       </Panel>
     </Tape>

@@ -82,9 +82,9 @@ export default function CareersPage() {
       who: t('ax-careers-prog-experienced-who', {
         defaultValue: 'People with a track record in banking, investing, consulting or a corporate finance team.',
       }),
-      what: t('ax-careers-prog-experienced-what', {
+      what: t('ax-careers-prog-experienced-what-b', {
         defaultValue:
-          'You join a team in one of the six businesses or a corporate function, at the level your experience supports, with the whole firm behind your clients.',
+          'You join a team in one of the six businesses or a corporate function, at the level your experience supports.',
       }),
       when: t('ax-careers-prog-experienced-when', {
         defaultValue: 'All year. Roles are filled as they open.',
@@ -187,12 +187,12 @@ export default function CareersPage() {
       >
         <div className="rc-careers-lead-text">
           <Ink as="h1" id="rc-careers-title" className="rc-t-display rc-careers-h1">
-            {t('ax-careers-title', { defaultValue: 'Careers at RMH Capital' })}
+            {t('ax-careers-title-b', { defaultValue: 'Careers' })}
           </Ink>
           <p className="rc-t-body rc-careers-lede">
-            {t('ax-careers-lede', {
+            {t('ax-careers-lede-b', {
               defaultValue:
-                'RMH Capital is one firm across six businesses, so a career here can start in one and move through the others. We hold a high bar on judgment and integrity, we hire advisors first and specialists second, and we reward the people who bring the whole firm to a client.',
+                'RMH Capital is one firm across six businesses, so a career here can start in one and move through the others. We hire advisors first and specialists second, and we reward the people who bring the whole firm to a client.',
             })}
           </p>
         </div>
@@ -219,12 +219,6 @@ export default function CareersPage() {
             <Ink as="h2" id="rc-careers-progs-title" className="rc-t-display">
               {t('ax-careers-programmes', { defaultValue: 'Programmes' })}
             </Ink>
-            <p className="rc-t-body">
-              {t('ax-careers-programmes-lede', {
-                defaultValue:
-                  'Three ways to join, by where you are in your career. Each starts in one of the six businesses or a corporate function.',
-              })}
-            </p>
             <CareerSpans
               stages={[
                 t('ax-careers-stage-university', { defaultValue: 'University' }),
@@ -276,9 +270,9 @@ export default function CareersPage() {
               {t('ax-careers-process', { defaultValue: 'Our recruiting process' })}
             </Ink>
             <p className="rc-t-body">
-              {t('ax-careers-process-lede', {
+              {t('ax-careers-process-lede-b', {
                 defaultValue:
-                  'Four steps, about seven weeks from application to offer. It is the same for every programme, and you hear from us at the end of each step.',
+                  'About seven weeks from application to offer, the same for every programme. You hear from us at the end of each step.',
               })}
             </p>
           </>
@@ -314,7 +308,7 @@ export default function CareersPage() {
         labelledBy="rc-careers-offer-title"
         tick={t('ax-careers-tick-offer', { defaultValue: 'What we offer' })}
       >
-        <section className="rc-careers-offer" aria-labelledby="rc-careers-offer-title">
+        <div className="rc-careers-offer">
           <Ink as="h2" id="rc-careers-offer-title" className="rc-t-display">
             {t('ax-careers-offer', { defaultValue: 'What we offer' })}
           </Ink>
@@ -326,7 +320,7 @@ export default function CareersPage() {
               </div>
             ))}
           </dl>
-        </section>
+        </div>
         <section className="rc-careers-apply" aria-labelledby="rc-careers-apply-title">
           <Ink as="h2" id="rc-careers-apply-title" className="rc-t-display">
             {t('ax-careers-apply', { defaultValue: 'Apply' })}

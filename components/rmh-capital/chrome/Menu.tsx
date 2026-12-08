@@ -1,8 +1,6 @@
 /**
- * The menu: a full-screen dialog on the deep tone listing every page as a large row, with what x measures on that
- * page at the row's inline end where it is a quantity ("x US dollars, log scale"; a page whose axis is its own name
- * shows nothing there); on the journey the chapter under the marker is the current row, and a chapter's row closes the
- * menu and travels the tape there. Rendered only while open. Focus moves to the first row and returns to the Menu button; Tab
+ * The menu: a full-screen dialog on the deep tone listing every page as a large row; on the journey the chapter under the
+ * marker is the current row, and a chapter's row closes the menu and travels the tape there. Rendered only while open. Focus moves to the first row and returns to the Menu button; Tab
  * cycles inside; Escape closes; everything behind it is `inert` (set on the client only, so server HTML never
  * carries it). Rows widen on hover (font-stretch); the open is a short GSAP wipe, none under reduced motion.
  */
@@ -13,7 +11,7 @@ import { gsap } from '../tape/gsap';
 import { prefersReducedMotion } from '../tape/prefers';
 import { useGlass } from '../glass/useGlass';
 import { CapLink } from '../ui/CapLink';
-import { axisIsQuantity, useAllPages, useAxes, useCurrentLink } from './axes';
+import { useAllPages, useCurrentLink } from './axes';
 import { Mark } from './Mark';
 
 const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -21,7 +19,6 @@ const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1
 export function Menu({ onClose, toggleRef }: { onClose: () => void; toggleRef: RefObject<HTMLButtonElement | null> }) {
   const { t } = useTranslation('c-rmh-capital');
   const pages = useAllPages();
-  const axes = useAxes();
   const current = useCurrentLink();
   const ref = useRef<HTMLDivElement>(null);
   const closing = useRef(false);
@@ -120,14 +117,6 @@ export function Menu({ onClose, toggleRef }: { onClose: () => void; toggleRef: R
             <li key={p.to}>
               <CapLink to={p.to} className="rc-menu-row" aria-current={current(p.to)} onClick={onClose}>
                 <span className="rc-menu-name">{p.label}</span>
-                {axisIsQuantity(p.page) ? (
-                  <span className="rc-menu-axis rc-t-axis">
-                    <span className="rc-menu-x" aria-hidden="true">
-                      x
-                    </span>
-                    <span>{axes[p.page]}</span>
-                  </span>
-                ) : null}
               </CapLink>
             </li>
           ))}

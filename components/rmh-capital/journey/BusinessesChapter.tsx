@@ -103,13 +103,12 @@ export function BusinessesChapter() {
         tick={t('nav-businesses', { defaultValue: 'Businesses' })}
       >
         <Ink as="h2" id="rc-bizs-title" className="rc-t-display rc-bizs-h">
-          {t('businesses-headline', { defaultValue: 'Six businesses. One continuous relationship.' })}
+          {t('ax-businesses-h-arc', { defaultValue: 'Six businesses, from the first cheque to the last sale.' })}
         </Ink>
         <p className="rc-t-body rc-bizs-lede">
-          <strong>{t('hb-biz-arc-title', { defaultValue: 'From the first cheque to the last sale.' })}</strong>{' '}
-          {t('ax-businesses-lede', {
+          {t('ax-businesses-lede-win', {
             defaultValue:
-              'A company usually meets our businesses in this order, and nothing obliges it to: each step is a mandate we have to win. A founder we back through venture can become a banking client, an advisory client and a co-investment partner over a decade.',
+              'A company usually meets our businesses in this order, and nothing obliges it to. Each step is a mandate we have to win. A founder we back through venture can become a banking client, an advisory client and a co-investment partner over a decade.',
           })}
         </p>
       </Panel>

@@ -106,8 +106,16 @@ describe('contact page', () => {
     for (const id of ['inquiry-type', 'name', 'email', 'org', 'phone', 'message'])
       expect(form).toContain(`<label for="${id}"`);
     expect(form).toMatch(/<button[^>]*type="submit"[^>]*class="[^"]*rc-glass--solid/);
-    expect(form).toContain('Our client relations team reads every message');
+    expect(form).not.toContain('Our client relations team');
     expect(form).toContain('By submitting, you agree');
+  });
+
+  it('describes what the office pictures show, and marks both optional fields', () => {
+    expect(page).not.toMatch(/Colleagues at work/);
+    for (const alt of ['The Manhattan skyline at dusk', 'Office towers in the City of London', "Singapore&#x27;s business district"])
+      expect(page).toContain(`alt="${alt}`);
+    const form = page.slice(page.indexOf('<form'), page.indexOf('</form>'));
+    expect(form.match(/class="rc-contact-optional"/g)?.length).toBe(2);
   });
 
   it('carries no satire notice in the body', () => {

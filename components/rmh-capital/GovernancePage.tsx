@@ -1,15 +1,14 @@
 /**
  * RMH Capital, Governance: three screens and the end panel.
  *
- * 1. The lead: the h1, one paragraph, and the structure drawn as roles and bodies (no names): the Board and its Audit
- *    & Risk Committee, the Chief Executive, the Executive committee, the six business heads, and the lines of report,
- *    with Risk, Legal and Compliance reporting to the Chief Executive and directly to the Board's committee. The lines
- *    draw on once the drawing is on screen; pointing at a body lights its line of report.
+ * 1. The lead: the h1 and one paragraph, set large.
  * 2. Three rules: who decides, who can say no, who they answer to.
- * 3. The roster: one column stack, one person to an item (name, role, what they answer for, who they report to, as a
- *    role). Its aside holds the same drawing, small, as the stack's index: each seat links to its person, the seat of
- *    the person at the top of the window is lit and so is that person's line of report. The links to read next close
- *    the last item.
+ * 3. The roster: one column stack, one person to an item (name, role, what they answer for). Its aside holds the
+ *    structure, drawn once, as roles and bodies (no names): the Board and its Audit & Risk Committee, the Chief
+ *    Executive, the Executive committee, the six business heads and the lines of report. It is the stack's index: each
+ *    seat links to its person, the seat of the person at the top of the window is lit and so is that person's line of
+ *    report. Each line of report is said once, on the first person it covers (CEO to the Board; the three control
+ *    officers; everyone after them). The links to read next close the last item.
  *
  * Each person is named exactly once on the page: in their item's heading. Ticks, the index and the drawing name roles,
  * functions and businesses. These people are fiction; titles are exactly as `docs/people.md` writes them.
@@ -28,7 +27,6 @@ import { tapeStore } from './tape/store';
 import type { TapeState } from './tape/store';
 import { CapLink } from './ui/CapLink';
 import type { CapTo } from './ui/CapLink';
-import { Cta } from './ui/Cta';
 
 /** Where a seat reports: it decides which line of the drawing lights for it. */
 type Line = 'board' | 'control' | 'exco' | 'heads';
@@ -47,22 +45,20 @@ interface Person extends Seat {
   /** The role line links to a business page (business heads). */
   to?: CapTo;
   remit: string;
-  reports: string;
+  /** A line of report said once, on the first person it covers. */
+  reports?: string;
 }
 
 /**
- * The structure, drawn with grid items: boxes for the bodies and seats, hairlines for the lines of report. `full` is
- * the lead's drawing; `index` is the roster's index in the stack's aside, where every seat links to its person. One
- * markup, two layouts (styles/governance.css).
+ * The structure, drawn once with grid items: boxes for the bodies and seats, hairlines for the lines of report. It is
+ * the roster's index in the stack's aside, where every seat links to its person (styles/governance.css).
  */
 function Org({
-  mode,
   ceo,
   exco,
   heads,
   orgRef,
 }: {
-  mode: 'full' | 'index';
   ceo: Seat;
   exco: Seat[];
   heads: Seat[];
@@ -71,17 +67,15 @@ function Org({
   const { t } = useTranslation('c-rmh-capital');
   const seat = (s: Seat, extra = '') => {
     const cls = `rc-gov-seat${s.line === 'control' ? ' rc-gov-seat--control' : ''}${extra}`;
-    return mode === 'index' ? (
+    return (
       <a href={`#${s.id}`} className={cls} data-line={s.line}>
         {s.seat}
       </a>
-    ) : (
-      <span className={cls}>{s.seat}</span>
     );
   };
-  const g = mode === 'index' ? 'rc-gov-i' : 'rc-gov-f';
+  const g = 'rc-gov-i';
   return (
-    <div ref={orgRef} className={`rc-gov-org rc-gov-org--${mode}`}>
+    <div ref={orgRef} className="rc-gov-org rc-gov-org--index">
       <span className="rc-gov-box rc-gov-org-board">{t('ax-gov-board', { defaultValue: 'The Board' })}</span>
       <span className="rc-gov-box rc-gov-box--control rc-gov-org-arc">
         {t('ax-gov-arc', { defaultValue: 'Audit & Risk Committee' })}
@@ -115,31 +109,6 @@ function Org({
       </div>
     </div>
   );
-}
-
-/**
- * The lead's drawing draws on once half of it is on screen: `data-rc-on` on the figure (the CSS transition does the
- * rest, and only with motion allowed). Without the script it is simply whole.
- */
-function useDrawOn(ref: RefObject<HTMLElement | null>) {
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    if (typeof IntersectionObserver !== 'function') {
-      el.setAttribute('data-rc-on', '');
-      return;
-    }
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (!entries.some((e) => e.isIntersecting)) return;
-        el.setAttribute('data-rc-on', '');
-        io.disconnect();
-      },
-      { threshold: 0.5 },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, [ref]);
 }
 
 /**
@@ -206,14 +175,16 @@ function useLitSeat(stackId: string, orgRef: RefObject<HTMLDivElement | null>) {
 export default function GovernancePage() {
   const { t } = useTranslation('c-rmh-capital');
   const axes = useAxes();
-  const figureRef = useRef<HTMLElement>(null);
   const indexRef = useRef<HTMLDivElement>(null);
-  useDrawOn(figureRef);
   useLitSeat('leadership', indexRef);
 
-  const toCeo = t('ax-gov-to-ceo', { defaultValue: 'Reports to the Chief Executive' });
-  const toBoard = t('ax-gov-to-control', {
-    defaultValue: 'Reports to the Chief Executive, and directly to the Board’s Audit & Risk Committee',
+  /** Said once each: on the first person of the group the line covers. */
+  const toControl = t('ax-gov-grp-control', {
+    defaultValue:
+      'Risk, Legal and Compliance report to the Chief Executive, and directly to the Board’s Audit & Risk Committee.',
+  });
+  const toCeo = t('ax-gov-grp-ceo', {
+    defaultValue: 'Everyone from here on reports to the Chief Executive.',
   });
 
   const ceo: Person = {
@@ -222,9 +193,9 @@ export default function GovernancePage() {
     line: 'board',
     name: t('person-okpara', { defaultValue: 'Adaeze Okpara' }),
     title: t('title-ceo', { defaultValue: 'Chair & Chief Executive Officer' }),
-    remit: t('ax-gov-r-ceo', {
+    remit: t('ax-gov-r-ceo-2', {
       defaultValue:
-        'The platform thesis: one firm following a client across the whole arc. Chairs the Executive committee; the six business heads report to her.',
+        'The platform thesis: one firm following a client across the whole arc. Chairs the Executive committee.',
     }),
     reports: t('ax-gov-to-board', { defaultValue: 'Reports to the Board' }),
   };
@@ -239,7 +210,7 @@ export default function GovernancePage() {
       remit: t('hb-gov-r-iwasaki', {
         defaultValue: 'The single risk framework across advising, markets, lending and investing.',
       }),
-      reports: toBoard,
+      reports: toControl,
     },
     {
       id: 'gov-legal',
@@ -250,7 +221,6 @@ export default function GovernancePage() {
       remit: t('hb-gov-r-bhattacharya', {
         defaultValue: 'Legal, corporate governance and the ethics walls between businesses.',
       }),
-      reports: toBoard,
     },
     {
       id: 'gov-compliance',
@@ -262,7 +232,6 @@ export default function GovernancePage() {
         defaultValue:
           'Regulatory compliance, surveillance and the conflicts regime. Independent of the businesses by design.',
       }),
-      reports: toBoard,
     },
     {
       id: 'gov-operations',
@@ -284,7 +253,6 @@ export default function GovernancePage() {
       remit: t('hb-gov-r-castellanos', {
         defaultValue: 'Capital, liquidity, financial controls and the firm’s own balance sheet.',
       }),
-      reports: toCeo,
     },
     {
       id: 'gov-clients',
@@ -293,7 +261,6 @@ export default function GovernancePage() {
       name: t('person-barakat', { defaultValue: 'Yusuf Barakat' }),
       title: t('title-cclo', { defaultValue: 'Chief Client Officer' }),
       remit: t('hb-gov-r-barakat', { defaultValue: 'The single client record and the coverage model built on it.' }),
-      reports: toCeo,
     },
     {
       id: 'gov-technology',
@@ -304,7 +271,6 @@ export default function GovernancePage() {
       remit: t('hb-gov-r-mwangi', {
         defaultValue: 'The client-record platform, execution and risk systems, data and cyber security.',
       }),
-      reports: toCeo,
     },
     {
       id: 'gov-strategy',
@@ -315,7 +281,6 @@ export default function GovernancePage() {
       remit: t('hb-gov-r-marchetti', {
         defaultValue: 'Where the platform goes next, and the case for each step. Owns the firm’s three regions.',
       }),
-      reports: toCeo,
     },
     {
       id: 'gov-people',
@@ -326,7 +291,6 @@ export default function GovernancePage() {
       remit: t('hb-gov-r-rahimi', {
         defaultValue: 'Hiring, development and the incentive design that rewards bringing the whole firm to a client.',
       }),
-      reports: toCeo,
     },
   ];
   const heads: Person[] = BUSINESS_IDS.map((id) => {
@@ -339,16 +303,15 @@ export default function GovernancePage() {
       title: b.leader.title,
       to: `/rmh-capital/businesses/${id}`,
       remit: b.short,
-      reports: toCeo,
     };
   });
 
   const rules = [
     {
       title: t('ax-gov-rule-decide-title', { defaultValue: 'Business heads decide for their businesses.' }),
-      body: t('ax-gov-rule-decide-body', {
+      body: t('ax-gov-rule-decide-body-2', {
         defaultValue:
-          'Decisions are made close to the client. Each business head owns the results of one business and decides how to compete, inside the firm’s risk and financial limits.',
+          'Each business head owns the results of one business and decides how to compete, inside the firm’s risk and financial limits.',
       }),
     },
     {
@@ -360,9 +323,9 @@ export default function GovernancePage() {
     },
     {
       title: t('ax-gov-rule-answer-title', { defaultValue: 'Everyone answers to the Board, on three measures.' }),
-      body: t('ax-gov-rule-answer-body', {
+      body: t('ax-gov-rule-answer-body-2', {
         defaultValue:
-          'Performance against plan, the strength of client relationships and a clean compliance record count in equal measure, for the Executive committee as for the businesses. One without the others is not the job done.',
+          'Performance against plan, the strength of client relationships and a clean compliance record count in equal measure, for the Executive committee as for the businesses.',
       }),
     },
   ];
@@ -393,30 +356,25 @@ export default function GovernancePage() {
       </div>
       <div className="rc-gov-what">
         <p className="rc-t-body rc-gov-remit">{p.remit}</p>
-        <p className="rc-gov-to">{p.reports}</p>
       </div>
+      {p.reports ? <p className="rc-gov-to">{p.reports}</p> : null}
       {p.id === last ? (
         <nav className="rc-gov-next" aria-label={t('ax-gov-next-label', { defaultValue: 'Read next' })}>
           <ul>
             <li>
-              <Cta to="/rmh-capital/strategy" variant="text" className="rc-gov-next-link">
+              <CapLink to="/rmh-capital/strategy" className="rc-gov-next-link">
                 {t('nav-strategy', { defaultValue: 'Strategy' })}
-              </Cta>
+              </CapLink>
             </li>
             <li>
-              <Cta to="/rmh-capital/history" variant="text" className="rc-gov-next-link">
+              <CapLink to="/rmh-capital/history" className="rc-gov-next-link">
                 {t('nav-history', { defaultValue: 'History' })}
-              </Cta>
+              </CapLink>
             </li>
             <li>
-              <Cta
-                to="/rmh-capital/contact"
-                search={{ type: 'General Inquiry' }}
-                variant="text"
-                className="rc-gov-next-link"
-              >
+              <CapLink to="/rmh-capital/contact" search={{ type: 'General Inquiry' }} className="rc-gov-next-link">
                 {t('contact-us', { defaultValue: 'Contact us' })}
-              </Cta>
+              </CapLink>
             </li>
           </ul>
         </nav>
@@ -426,7 +384,7 @@ export default function GovernancePage() {
 
   return (
     <Tape axis={{ label: axes.governance }} className="rc-gov">
-      {/* 1. The lead: the h1, the paragraph, the structure */}
+      {/* 1. The lead: the h1 and the paragraph */}
       <Panel
         size="screen"
         className="rc-gov-lead"
@@ -436,18 +394,12 @@ export default function GovernancePage() {
         <Ink as="h1" id="rc-gov-title" className="rc-t-display rc-gov-h1">
           {t('ax-gov-title', { defaultValue: 'Governance' })}
         </Ink>
-        <p className="rc-t-body rc-gov-lede">
-          {t('ax-gov-lede', {
+        <p className="rc-gov-lede">
+          {t('ax-gov-lede-3', {
             defaultValue:
-              'A Board, a Chief Executive and an Executive committee of ten officers, each running one function across all six businesses. Decisions sit close to the client, with the business heads. The limits sit with Risk, Legal and Compliance, which answer to the Board as well as to the Chief Executive, so the limits never depend on the people they limit.',
+              'The firm has a Board, a Chief Executive and an Executive committee whose officers each run one function across all six businesses.',
           })}
         </p>
-        <figure ref={figureRef} className="rc-gov-figure" aria-labelledby="rc-gov-figure-name">
-          <figcaption id="rc-gov-figure-name" className="rc-visually-hidden">
-            {t('ax-gov-figure', { defaultValue: 'How the firm is governed' })}
-          </figcaption>
-          <Org mode="full" ceo={ceo} exco={exco} heads={heads} />
-        </figure>
       </Panel>
 
       {/* 2. Three rules */}
@@ -485,7 +437,7 @@ export default function GovernancePage() {
               className="rc-stack-index rc-gov-index"
               aria-label={t('ax-gov-index-label', { defaultValue: 'Leadership by seat' })}
             >
-              <Org mode="index" ceo={ceo} exco={exco} heads={heads} orgRef={indexRef} />
+              <Org ceo={ceo} exco={exco} heads={heads} orgRef={indexRef} />
             </nav>
           </>
         }

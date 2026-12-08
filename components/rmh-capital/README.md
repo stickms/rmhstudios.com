@@ -23,7 +23,6 @@ import { Column, Columns } from './ui/Columns';
 import { Cta } from './ui/Cta';
 import { Figure } from './ui/Figure';
 import { magnitudeOf } from './ui/magnitude';
-import { Prose } from './ui/Prose';
 import { Ticket } from './ui/Ticket';
 
 export default function ExamplePage() {
@@ -34,7 +33,7 @@ export default function ExamplePage() {
     <Tape axis={{ label: axes.deals, readout: (x) => usdInWords(t, 10 ** x, i18n.language) }}>
       <Panel size="lead" tick={t('ax-example-tick-lead', { defaultValue: 'Overview' })} x={0} labelledBy="ex-title">
         <h1 id="ex-title" className="rc-t-mega rc-shift">{t('ax-example-title', { defaultValue: 'To scale.' })}</h1>
-        <Prose paras={[t('ax-example-lede', { defaultValue: 'Every transaction, by its size.' })]} />
+        <p className="rc-t-body">{t('ax-example-lede', { defaultValue: 'Every transaction, by its size.' })}</p>
         <Cta to="/rmh-capital/contact" variant="solid">{t('contact-us', { defaultValue: 'Contact us' })}</Cta>
       </Panel>
       {deals.map((d) => (
@@ -75,7 +74,7 @@ What that does:
   - `rc-drift`: a small parallax. Set `--rc-drift` to change it.
   - `rc-shift`: emerald to cobalt ink, for large type and figures only. Write it with `<Ink>` (ink/), which renders
     the class; its gradient box is padded on every side so no glyph is cut.
-  - `rc-draw` (and the company arc, `ArcSegment`, with no class to add): draws itself forward over 0.9s once 30% of
+  - `rc-draw`: draws itself forward over 0.9s once 30% of
     it is on screen. Timed, so it works under RTL too.
   - Stack items rise in (time-based) the first time they show in a pinned stack's window.
   - Never put `view(inline)` timelines on anything inside a stack's frame: the frame is pinned while the timeline
@@ -102,11 +101,9 @@ What that does:
 | `ui/Columns`, `ui/Column`  | Columns: `as 'div'\|'ul'\|'ol'\|'dl'`, `label`. Column: `as 'div'\|'li'\|'article'`, `size 'col'\|'read'\|'narrow'`                                         | `.rc-cols` > `.rc-col.rc-col--{size}`, separated by hairlines                                                                                       |
 | `ui/Figure`                | `value`, `unit`, `label`, `amount`, `magnitude`, `size 'giant'\|'large'\|'medium'\|'small'`, `shift`, `transitionName`                                       | `.rc-figure.rc-figure--{size}` > `.rc-figure-n` (+ `.rc-figure-unit`) and `.rc-figure-k`. Width (`font-stretch`) encodes `magnitude` (0 to 1)       |
 | `ui/Ticket`                | `deal`, `id`, `heading 'h2'\|'h3'\|'h4'`, `travel = true`                                                                                                    | `a.rc-ticket`: the whole card links to the deal, named by its heading (the parties) with the date, amount, what and role as its description; the date is `<time dateTime>` (`deal.iso`); its figure shares a view-transition name with the deal page |
-| `ui/Cta`                   | `to`, `search`, `hash`, `variant 'solid'\|'line'\|'text'`, `onClick`                                                                                         | `a.rc-cta.rc-cta--{variant}`, or `button` without `to`; `.rc-cta-label` and `.rc-cta-arrow`                                                         |
+| `ui/Cta`                   | `to`, `search`, `hash`, `variant 'solid'\|'line'\|'text'`, `onClick`                                                                                         | `a.rc-cta.rc-cta--{variant}`, or `button` without `to`; `.rc-cta-label`                                                         |
 | `ui/CapLink`               | anchor attributes plus `to`, `search`, `hash`                                                                                                                | The router `Link`, with the page-slide view transition. `aria-current` is only what you pass: the router's own active marking is dropped. The top bar and menu pass `isCurrent(pathname, to)`: `page` on the page itself, `true` on its section's children |
-| `ui/Prose`                 | `paras` or `children`, `split`, `size 'read'\|'col'`                                                                                                         | `.rc-prose`; `split` lays out one column per paragraph (`.rc-prose-split`)                                                                          |
 | `ui/Quote`                 | `text`, `by`, `role`, `size 'large'\|'medium'`                                                                                                               | `figure.rc-quote`                                                                                                                                   |
-| `ui/ArcSegment`            | `index`, `count`                                                                                                                                             | One station's piece of the company arc (`.rc-arc`). Put `.rc-arc-host` on its panel                                                                 |
 | `ui/SatireNotice`          | none                                                                                                                                                         | `p.rc-notice`. Only the end panel shows it                                                                                                          |
 | `content/amounts`          | `DEAL_AMOUNT_USD`, `usdInWords(t, dollars, i18n.language)`, `usdParts(dollars)`                                                                              | Dollars in words for an axis readout or a label ("$3.2 thousand"), the number in the reader's locale, the sign and unit through `t()`             |
 
@@ -202,7 +199,7 @@ export function DealsChapter() {
   `data-rc-ground` (`paper` or `deep`). On the minimap `.rc-mm[data-ready]` once measured; on the crosshair
   `.rc-cross[data-on]`; on a chapter's heading after a link's travel, `data-rc-arrival`. On an item:
   `data-rc-current`, `data-rc-seen`. On a panel: `data-rc-panel`, `data-stop`, `data-tick`, `data-x`, `data-x-end`
-  (a break), `data-rc-tall`, `data-rc-end-panel`. On `.rc-arc-svg` and `.rc-draw`: `data-rc-seen`.
+  (a break), `data-rc-tall`, `data-rc-end-panel`. On `.rc-draw`: `data-rc-seen`.
 
 ## Rules
 
@@ -232,7 +229,7 @@ export function DealsChapter() {
   `--rc-dir`.
 - **Words.** New wording uses new keys in the `c-rmh-capital` namespace, prefixed `ax-<page>-` (or `ax-chrome-` for
   chrome), with a literal `defaultValue`. Changed wording needs a new key. Use sentence case: no all-caps, no
-  eyebrows and no typed arrow glyphs (`CtaArrow` draws the arrow).
+  eyebrows and no arrow after the text of a link or button.
 - **Imports.** Nothing from `@/components/(ui|shell|feed|site|shared)/` or `@/hooks/`, and no `var(--site-…)`. No
   hand-written `requestAnimationFrame` (a test greps for it): frames come from `gsap.ticker` (import `gsap` from
   `tape/gsap`), the tape's own updates from its scroll events, and the rest is CSS.

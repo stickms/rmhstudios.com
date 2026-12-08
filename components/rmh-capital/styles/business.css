@@ -151,7 +151,11 @@
   html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-biz-cap::before {
     transition: transform 1000ms var(--rc-ease) 150ms;
   }
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-biz-how[style*='--rc-run'] .rc-biz-cap:not([data-rc-seen])::before {
+  html:not([data-jelly-motion='still'])
+    .rmhc-root
+    .rc-tape[data-live][data-rc-entrance]
+    .rc-biz-how[style*='--rc-run']
+    .rc-biz-cap:not([data-rc-seen])::before {
     transform: scaleX(0);
   }
 }
@@ -172,12 +176,26 @@
 .rmhc-root .rc-biz-around--n1 {
   grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
 }
+/* No transactions: the heading and the neighbours stand on the left, the hand-offs run large down the right. */
 .rmhc-root .rc-biz-around--n0 {
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  grid-template-rows: auto minmax(0, 1fr);
   grid-template-areas:
-    'title'
-    'hand'
-    'nav';
+    'title hand'
+    'nav hand';
+}
+.rmhc-root .rc-biz-around--n0 .rc-biz-hand {
+  align-self: start;
+}
+.rmhc-root .rc-biz-around--n0 .rc-biz-hand li {
+  font-size: clamp(1.125rem, calc(var(--rc-h) * 0.034), 2.25rem);
+}
+.rmhc-root .rc-biz-around--n0 .rc-biz-neigh {
+  grid-template-columns: minmax(0, 1fr);
+}
+.rmhc-root .rc-biz-around--n0 .rc-biz-neighbour[rel='next'] {
+  align-items: flex-start;
+  text-align: start;
 }
 .rmhc-root .rc-biz-around-title {
   grid-area: title;
@@ -200,11 +218,6 @@
   font-size: clamp(1rem, calc(var(--rc-h) * 0.026), 1.75rem);
   line-height: 1.45;
   text-wrap: pretty;
-}
-.rmhc-root .rc-biz-around--n0 .rc-biz-hand ul {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  column-gap: calc(2 * var(--rc-pad));
 }
 .rmhc-root .rc-biz-deals {
   grid-area: deals;
@@ -270,12 +283,13 @@
       'nav deals';
   }
   .rmhc-root .rc-biz-around--n0 {
+    grid-template-rows: auto minmax(0, 1fr);
     grid-template-areas:
-      'title'
-      'hand'
-      'nav';
+      'title hand'
+      'nav hand';
   }
-  .rmhc-root .rc-biz-hand li {
+  .rmhc-root .rc-biz-hand li,
+  .rmhc-root .rc-biz-around--n0 .rc-biz-hand li {
     padding-block: 8px;
     font-size: 0.9375rem;
     line-height: 1.4;
@@ -287,8 +301,8 @@
     font-size: min(1.5rem, 10.2cqi);
   }
   .rmhc-root .rc-biz-deals .rc-ticket {
-    padding: 14px 18px 12px;
-    gap: 5px;
+    padding: 16px 16px 12px;
+    gap: 4px;
   }
   .rmhc-root .rc-biz-lead .rc-biz-h1 {
     font-size: min(clamp(2rem, calc(var(--rc-h) * 0.15), 9rem), 13.6cqi);
@@ -341,7 +355,7 @@
   .rmhc-root .rc-biz-figs .rc-figure {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    column-gap: 14px;
+    column-gap: 16px;
     align-items: center;
   }
   .rmhc-root .rc-biz-figs .rc-figure-n {
@@ -360,7 +374,6 @@
     font-size: 0.8125rem;
     line-height: 1.3;
   }
-
 }
 
 /* A narrow window: "around" is two screens, the words and then the slips side by side. */
@@ -385,15 +398,25 @@
   .rmhc-root .rc-biz-around--n0 {
     inline-size: 100vw;
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
     grid-template-areas:
       'title'
       'hand'
       'nav';
   }
-  .rmhc-root .rc-biz-around--n0 .rc-biz-hand ul {
-    display: flex;
+  .rmhc-root .rc-biz-around--n0 .rc-biz-hand {
+    align-self: start;
   }
-  .rmhc-root .rc-biz-hand li {
+  .rmhc-root .rc-biz-around--n0 .rc-biz-neigh {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-self: end;
+  }
+  .rmhc-root .rc-biz-around--n0 .rc-biz-neighbour[rel='next'] {
+    align-items: flex-end;
+    text-align: end;
+  }
+  .rmhc-root .rc-biz-hand li,
+  .rmhc-root .rc-biz-around--n0 .rc-biz-hand li {
     padding-block: 10px;
     font-size: 1rem;
   }

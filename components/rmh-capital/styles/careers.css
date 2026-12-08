@@ -115,10 +115,10 @@
   border-block-start: 1px solid var(--rc-line-strong);
 }
 .rmhc-root .rc-careers-stages li {
-  padding-block-start: 10px;
+  padding-block-start: 12px;
   color: var(--rc-ink-3);
 }
-@media (pointer: fine) and (min-width: 820px) and (min-height: 700px) {
+@media (pointer: fine) and (min-width: 820px) {
   .rmhc-root .rc-tape[data-live] .rc-careers-progs .rc-stack-head {
     flex: 1 1 auto;
     max-inline-size: none;
@@ -135,7 +135,7 @@
   }
 }
 /* Pinned, with motion: the span of the programme on the reading line draws itself on; the others rest as hairlines. */
-@media (pointer: fine) and (min-width: 820px) and (min-height: 700px) and (prefers-reduced-motion: no-preference) {
+@media (pointer: fine) and (min-width: 820px) and (prefers-reduced-motion: no-preference) {
   html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-careers-progs[data-rc-current] {
     & .rc-careers-span-ink {
       opacity: 0;
@@ -253,8 +253,11 @@
 }
 .rmhc-root .rc-careers-close h2 {
   grid-column: 1 / -1;
-  margin-block-end: calc(2 * var(--rc-step));
   white-space: nowrap;
+}
+/* The ink's own padding and negative margin (styles/motion.css) would swallow the gap, so this out-ranks them. */
+html .rmhc-root .rc-careers-close h2.rc-ink {
+  margin-block-end: calc(2 * var(--rc-step));
 }
 .rmhc-root .rc-careers-offer-list {
   grid-column: 1 / -1;
@@ -285,7 +288,7 @@
   font-size: clamp(1rem, calc(var(--rc-h) * 0.03), 1.75rem);
   line-height: 1.45;
 }
-.rmhc-root .rc-careers-apply-body {
+.rmhc-root .rc-careers-apply .rc-careers-apply-body {
   max-inline-size: none;
   color: var(--rc-ink-2);
 }
@@ -338,7 +341,7 @@
     scroll-snap-align: start;
     scroll-margin-inline-start: var(--rc-pad);
   }
-  .rmhc-root .rc-careers-close h2 {
+  html .rmhc-root .rc-careers-close h2.rc-ink {
     margin-block-end: var(--rc-step);
   }
   .rmhc-root .rc-careers-offer-list {
@@ -347,6 +350,15 @@
   .rmhc-root .rc-careers-offer-item {
     gap: 4px;
     padding-block: calc(0.7 * var(--rc-step));
+  }
+  /* Four items and the heading fit above the rail without scrolling. */
+  .rmhc-root .rc-careers-offer-item dt {
+    font-size: 1.625rem;
+    line-height: 1.1;
+  }
+  .rmhc-root .rc-careers-offer-item dd {
+    font-size: 1.0625rem;
+    line-height: 1.4;
   }
   .rmhc-root .rc-careers-apply-body {
     padding-block-end: var(--rc-step);

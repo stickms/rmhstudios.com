@@ -56,10 +56,6 @@ const state = {
   io: null as IntersectionObserver | null,
 };
 
-export function glassMode(): GlassMode {
-  return state.mode;
-}
-
 /** Called by GlassFilters: the defs element to write filters into (null on unmount) and the decided mode. */
 export function setGlassHost(defs: SVGDefsElement | null, mode: GlassMode): void {
   state.defs = defs;
@@ -73,13 +69,6 @@ export function setGlassHost(defs: SVGDefsElement | null, mode: GlassMode): void
     }
   }
   schedule();
-}
-
-/** Live counts, for tests and the scratch checks. */
-export function glassStats(): { entries: number; live: number; filters: number; mode: GlassMode } {
-  let live = 0;
-  for (const e of state.entries.values()) if (e.held) live++;
-  return { entries: state.entries.size, live, filters: state.filters.size, mode: state.mode };
 }
 
 function px(v: string): number {

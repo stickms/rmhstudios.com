@@ -57,7 +57,7 @@ const count = (s: string, re: RegExp) => s.match(re)?.length ?? 0;
 const ticks = (s: string) => [...s.matchAll(/data-tick="([^"]*)"/g)].map((m) => m[1]);
 
 describe('the opening', () => {
-  it('is one screen: the only h1 in ink, one sentence, two ways in, a picture and four figures', () => {
+  it('is one screen: the only h1 in ink, one sentence, two ways in, a picture and three figures', () => {
     expect(opening.length).toBeGreaterThan(0);
     expect(count(out, /<h1[\s>]/g)).toBe(1);
     expect(opening).toMatch(
@@ -69,10 +69,10 @@ describe('the opening', () => {
     expect(opening).toMatch(/<img class="rc-plate"[^>]*src="\/rmh-capital\/plates\/gen-investment-banking-1024.webp"/);
     expect(opening).toMatch(/alt="Bankers and lawyers around a boardroom table[^"]*"[^>]*loading="eager"/);
     expect(opening).not.toMatch(/<figcaption/);
-    // Four figures, in one row.
-    expect(count(opening, /class="rc-home-fig"/g)).toBe(4);
+    // Three figures, in one row.
+    expect(count(opening, /class="rc-home-fig"/g)).toBe(3);
     const s = text(opening);
-    for (const f of ['6', '20+', '$955 billion', '$35 million']) expect(s).toContain(f);
+    for (const f of ['20+', '$955 billion', '$35 million']) expect(s).toContain(f);
     // Two ways in, along the tape: the firm and the deals.
     expect(opening).toMatch(/href="\/rmh-capital\/firm"[^>]*>(?:(?!<\/a>)[\s\S])*Our firm/);
     expect(opening).toMatch(/href="\/rmh-capital\/deals"[^>]*>(?:(?!<\/a>)[\s\S])*Our deals/);
@@ -85,7 +85,7 @@ describe('the opening', () => {
     expect(opening).not.toContain('rc-notice');
     expect(opening).not.toContain('rc-arc');
     expect(s).not.toMatch(/work of fiction|matter of record/i);
-    expect(s).not.toContain('Six businesses. One continuous relationship.');
+    expect(s).not.toContain('Six businesses, from the first cheque to the last sale.');
     expect(s).not.toContain('How the firm is run');
     for (const page of ['strategy', 'history', 'governance', 'careers', 'insights', 'contact', 'businesses/'])
       expect(opening).not.toContain(`href="/rmh-capital/${page}`);
@@ -93,8 +93,8 @@ describe('the opening', () => {
 });
 
 describe('the firm', () => {
-  it('runs in four plainly named screens: the firm, the platform, the principles, people and further reading', () => {
-    expect(firm).toMatch(/<h2 id="rc-firm-title" class="rc-shift rc-ink[^"]*"[^>]*>A firm built around the client, not the product\./);
+  it('runs in four plainly named screens: the firm, the platform, the principles, how the firm is run', () => {
+    expect(firm).toMatch(/<h2 id="rc-firm-title" class="rc-shift rc-ink[^"]*"[^>]*>A firm built around the client\./);
     // The lead, the stack's four items, the principles, people and further reading.
     expect(ticks(firm)).toEqual([
       'The firm',
@@ -104,17 +104,26 @@ describe('the firm', () => {
       'One incentive',
       'The three together',
       'Our principles',
-      'People and further reading',
+      'How the firm is run',
     ]);
     expect(firm).toMatch(/<img class="rc-plate"[^>]*src="\/rmh-capital\/plates\/gen-corporate-banking-1024.webp"/);
     expect(firm).toMatch(/alt="Bankers in suits meeting clients[^"]*"[^>]*loading="lazy"/);
     const s = text(firm);
-    for (const h of ['The platform', 'Our principles', 'People and further reading', 'Further reading']) expect(s).toContain(h);
+    for (const h of ['The platform', 'Our principles', 'How the firm is run', 'Further reading']) expect(s).toContain(h);
+  });
+
+  it('says the lifecycle line and the platform claims once', () => {
+    const s = text(opening + firm);
+    expect(s).not.toMatch(/first (funding|venture) round|last sale/);
+    expect(count(s, /ethics walls/g)).toBe(1);
+    expect(s).not.toContain('guarding territory');
+    expect(s).not.toContain('over its lifetime');
   });
 
   it('says the mission once, in one paragraph', () => {
     const s = text(firm);
-    expect(count(s, /Our mission is/g)).toBe(1);
+    expect(count(s, /federation of product lines/g)).toBe(1);
+    expect(s).not.toContain('Our mission is');
     expect(count(s, /the other way around/g)).toBe(1);
     expect(s).not.toContain('Mission, continued');
     expect(s).not.toContain('platform thesis');
@@ -128,7 +137,8 @@ describe('the firm', () => {
     expect(count(aside, /class="rc-firm-wire-join"/g)).toBe(3);
     expect(count(aside, /class="rc-firm-wire-out"/g)).toBe(1);
     expect(aside).toMatch(/<svg[^>]*aria-hidden="true"/);
-    expect(count(firm, /<svg/g)).toBe(1 + count(firm, /rc-cta-arrow/g));
+    expect(count(firm, /<svg/g)).toBe(1);
+    expect(firm).not.toContain('rc-cta-arrow');
     expect(count(sum, /<p[\s>]/g)).toBe(1);
     expect(sum).not.toContain('<a ');
     expect(firm).not.toContain('href="/rmh-capital/businesses');

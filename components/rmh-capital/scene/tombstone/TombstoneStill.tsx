@@ -114,13 +114,15 @@ export function TombstoneStill({
             </svg>
             <p className="rc-tomb-title">{title}</p>
             <p className="rc-tomb-amount" data-beside={unitBeside ? '' : undefined}>
-              <span className="rc-tomb-n">{amount}</span>
-              {unit ? (
-                <>
-                  {' '}
-                  <span className="rc-tomb-unit">{unit}</span>
-                </>
-              ) : null}
+              <bdi>
+                <span className="rc-tomb-n">{amount}</span>
+                {unit ? (
+                  <>
+                    {' '}
+                    <span className="rc-tomb-unit">{unit}</span>
+                  </>
+                ) : null}
+              </bdi>
             </p>
             {what ? <p className="rc-tomb-what">{what}</p> : null}
             <div className="rc-tomb-foot">

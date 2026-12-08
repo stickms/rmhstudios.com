@@ -9,6 +9,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { ExtrudeGeometry, MeshPhysicalMaterial, Path, PMREMGenerator, Shape, SphereGeometry } from 'three';
 import type { Group, PerspectiveCamera } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { gsap } from '../../tape/gsap';
 import { useScene } from '../context';
 import type { SceneProps } from '../context';
 import { HEX_DOT_R, HEX_INNER, HEX_OUTER, hexRotation, hexToWorld } from './hex-shape';
@@ -124,6 +125,17 @@ export default function HexScene({ tone = 'paper' }: HexSceneProps) {
     camera.updateProjectionMatrix();
   }, [camera]);
 
+  // The sway asks for its next frame 1/30 s on, not at once: half the draws of a 60 Hz screen, and the slow sway
+  // reads the same. The pending call is dropped with the scene.
+  const next = useRef<gsap.core.Tween | null>(null);
+  useEffect(
+    () => () => {
+      next.current?.kill();
+      next.current = null;
+    },
+    [],
+  );
+
   useEffect(
     () => () => {
       ring.dispose();
@@ -141,7 +153,12 @@ export default function HexScene({ tone = 'paper' }: HexSceneProps) {
       group.current.rotation.y = r.y;
     }
     // The sway never rests: ask for the next frame while the host is on screen (the stage drops it otherwise).
-    if (ctx.visible) ctx.invalidate();
+    if (ctx.visible && !next.current) {
+      next.current = gsap.delayedCall(1 / 30, () => {
+        next.current = null;
+        ctx.invalidate();
+      });
+    }
   });
 
   return (

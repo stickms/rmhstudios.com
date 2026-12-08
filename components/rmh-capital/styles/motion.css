@@ -52,15 +52,15 @@
   }
 }
 
-/* Drawings that play once: the company arc (ArcSegment) and anything marked `.rc-draw` draw themselves forward over
+/* Drawings that play once: anything marked `.rc-draw` draws itself forward over
    0.9s once 30% of them is on screen (useTape sets data-rc-seen). Timed, not scrubbed, so a reader who stops never
    sees one resting half-drawn; the clip runs in the drawing's own coordinates, so a mirrored drawing (RTL) draws
    from its own start. Without the script, under reduced motion and under Still, they are simply whole. */
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] :is(.rc-arc-svg, .rc-draw) {
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-draw {
     transition: clip-path 900ms var(--rc-ease) 80ms;
   }
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] :is(.rc-arc-svg, .rc-draw):not([data-rc-seen]) {
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-draw:not([data-rc-seen]) {
     clip-path: inset(0 100% 0 0);
   }
 }
@@ -82,11 +82,8 @@
   }
 }
 
-/* ── hover and focus: an arrow slides 4px, a menu row widens, a ticket lifts 2px. Nothing else. ─────────────── */
+/* ── hover and focus: a menu row widens, a ticket lifts 2px. Nothing else. ──────────────────────────────────── */
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-cta-arrow {
-    transition: transform 240ms var(--rc-ease);
-  }
   html:not([data-jelly-motion='still']) .rmhc-root .rc-ticket {
     transition:
       translate 240ms var(--rc-ease),

@@ -86,7 +86,7 @@ function expectReadable(out: string) {
   expect(out).not.toContain('inert');
   expect(out).not.toContain('is-pinned');
   expect(out).toContain('class="rmhc-root"');
-  expect(out).toContain('<main id="main">');
+  expect(out).toContain('<main id="main" tabindex="-1">');
   expect(out.match(/<h1[\s>]/g)?.length).toBe(1);
 }
 
@@ -117,12 +117,12 @@ describe('server HTML', () => {
     expect(out).toContain('href="/rmh-capital/history"');
     expect(out).toContain('href="/rmh-capital/governance"');
     // Firm
-    expect(s).toContain('A firm built around the client, not the product.');
+    expect(s).toContain('A firm built around the client.');
     expect(s).toContain('The platform');
     expect(s).toContain('One client record');
     expect(s).toContain('Our principles');
     // Businesses: each station keeps the id the old in-page links used
-    expect(s).toContain('Six businesses. One continuous relationship.');
+    expect(s).toContain('Six businesses, from the first cheque to the last sale.');
     for (const id of BUSINESS_IDS) {
       expect(out).toContain(`id="${id}"`);
       expect(out).toContain(`href="/rmh-capital/businesses/${id}"`);
@@ -145,8 +145,8 @@ describe('server HTML', () => {
     expect(out).toContain('class="rc-rail rc-glass rc-glass--bar"');
     // The readout is the first panel's tick, so nothing flashes on hydration; the count starts at the first stop.
     expect(out).toMatch(/data-rc-readout="">Overview</);
-    expect(out).toMatch(/data-rc-count="" aria-hidden="true">1 \/ 27</);
-    expect(out).toMatch(/<span class="rc-rail-label">RMH Capital<\/span>/);
+    expect(out).toMatch(/data-rc-count="" aria-hidden="true">1 \/ 28</);
+    expect(out).toMatch(/<span class="rc-rail-label">Home<\/span>/);
     // The end panel is the track's last panel, before the rail, and nothing follows it in the track.
     const end = out.indexOf('data-rc-end-panel=""');
     expect(end).toBeGreaterThan(out.indexOf('data-rc-chapter="deals"'));
@@ -162,10 +162,10 @@ describe('server HTML', () => {
 
   it.each([
     // [chapter, rail label, first readout, stop count]: the opening is 1 stop, the firm 7 (four screens and the
-    // four-item stack), businesses 7, deals 11, the end panel 1: 27 in all.
-    ['firm', 'The firm', 'The firm', '2 / 27'],
-    ['businesses', 'Stage of a company', 'Businesses', '9 / 27'],
-    ['deals', 'US dollars, log scale', 'Overview', '16 / 27'],
+    // four-item stack), businesses 7, deals 12 (its close is a stop of its own), the end panel 1: 28 in all.
+    ['firm', 'Our firm', 'The firm', '2 / 28'],
+    ['businesses', 'Stage of a company', 'Businesses', '9 / 28'],
+    ['deals', 'US dollars, log scale', 'Overview', '16 / 28'],
   ] as const)('opens the journey at the %s chapter: its axis, its readout, the count so far', (id, label, readout, count) => {
     pathname.value = `/rmh-capital/${id}`;
     const out = journey(id);

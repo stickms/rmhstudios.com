@@ -75,12 +75,8 @@ export function DealsChapter() {
   // The deal under the reader's pointer or focus, and the two chosen for comparison.
   const [active, setActive] = useState<string | null>(null);
   const { picked, pair, toggle } = useCompare();
-  const names: Record<string, string> = {
-    'rmh-studios': t('ax-deals-name-rmh-studios', { defaultValue: 'RMH Studios' }),
-    nvidiamd: t('ax-deals-name-nvidiamd', { defaultValue: 'NvidiAMD' }),
-    'tibetan-buddhism': t('ax-deals-name-tibetan-buddhism', { defaultValue: 'Tibetan Buddhism' }),
-    'university-of-minnesota': t('ax-deals-name-university-of-minnesota', { defaultValue: 'University of Minnesota' }),
-  };
+  // The compare line names each deal as its ticket and the deal book do.
+  const names: Record<string, string> = Object.fromEntries(book.map((d) => [d.id, d.tomb.parties]));
 
   // Published figures that fall on the axis, each taken from the record it belongs to.
   const rmhs = book.find((d) => d.id === 'rmh-studios')!;
@@ -153,7 +149,7 @@ export function DealsChapter() {
           onFocus={() => setActive(deal.id)}
           onBlur={leave}
         >
-          <Ticket deal={deal} heading="h2" className="rc-deals-ticket" />
+          <Ticket deal={deal} heading="h3" className="rc-deals-ticket" />
           <Glass
             as="button"
             variant="chip"
@@ -348,7 +344,13 @@ export function DealsChapter() {
       </Panel>
 
       {/* 4. The close: the journey's one call to contact us */}
-      <Panel tone="deep" className="rc-deals-close" label={t('ax-deals-close-label', { defaultValue: 'Discuss a transaction' })}>
+      <Panel
+        tone="deep"
+        size="screen"
+        className="rc-deals-close"
+        label={t('ax-deals-close-label', { defaultValue: 'Discuss a transaction' })}
+        tick={t('ax-deals-tick-close', { defaultValue: 'Contact us' })}
+      >
         <p className="rc-t-display rc-deals-close-line">
           {t('ax-deals-close-line', {
             defaultValue: 'Tell us what you are working on and we will put the right business on the call.',

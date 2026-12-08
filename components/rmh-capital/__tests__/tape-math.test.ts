@@ -9,8 +9,13 @@ import {
   chapterStopIndex,
   chapterTarget,
   clampTravel,
-  cleanEnd,
-  currentItem,
+  cleanStop,
+  currentAt,
+  edgeCost,
+  EDGE_GUTTER,
+  itemTranslate,
+  headShift,
+  stackOver,
   itemFraction,
   itemStop,
   itemStops,
@@ -29,12 +34,15 @@ import {
   nextStop,
   pageReach,
   panelAt,
+  panelStop,
   posFromMap,
   previousStop,
   progress,
   readoutAt,
   revealBy,
+  skipsBlocks,
   sliderMove,
+  stackShifts,
   stopIndex,
   stopTarget,
   stopTargets,
@@ -292,11 +300,14 @@ describe('dollars in words', () => {
   });
 });
 
-/** A stack at 1000px with a 1200px run (k = 1), a 600px window and four items, the last two clamping to the end. */
+/**
+ * A stack at 1000px with a 600px window and four items: its run (k = 1) is long enough for the last item (top 1500)
+ * to rise to the window's top less the lead, so every item has a stop of its own.
+ */
 const STACK: StackMark = {
   start: 1000,
-  run: 1200,
-  over: 1200,
+  run: 1472,
+  over: 1472,
   win: 600,
   items: [
     { top: 28, tick: 'One client record', x: 0 },
@@ -310,50 +321,118 @@ describe('stacks', () => {
   it('measures the progress through a run: 0 before, 1 after, 0 for a stack that does not pin', () => {
     expect(stackProgress(900, STACK)).toBe(0);
     expect(stackProgress(1000, STACK)).toBe(0);
-    expect(stackProgress(1600, STACK)).toBe(0.5);
-    expect(stackProgress(2200, STACK)).toBe(1);
+    expect(stackProgress(1736, STACK)).toBe(0.5);
+    expect(stackProgress(2472, STACK)).toBe(1);
     expect(stackProgress(9000, STACK)).toBe(1);
     expect(stackProgress(1600, { start: 1000, run: 0 })).toBe(0);
   });
 
-  it('puts an item at the window top less the lead, clamping late items to the end of the run', () => {
+  it('runs a column far enough for its last item to reach the window top, and not at all when it fits', () => {
+    // The firm's platform at 1600x900: a 1049px column in a 662px window, items at 28/267/539/811. The old run (387)
+    // left 'One incentive' and 'The three together' sharing its end.
+    expect(stackOver(1049, 662, 811 - ITEM_LEAD)).toBe(811 - ITEM_LEAD);
+    // A long last item: the column's foot decides.
+    expect(stackOver(3000, 600, 1500 - ITEM_LEAD)).toBe(2400);
+    expect(stackOver(600, 600, 400)).toBe(0);
+    expect(stackOver(500, 600, 400)).toBe(0);
+  });
+
+  it('moves an item to the top far enough that the item before it has left the window when their gap is short', () => {
+    // A 40px gap: the item's top at the lead, and the one before is already gone.
+    expect(headShift([{ top: 28, h: 200 }, { top: 268, h: 100 }], 1)).toBe(268 - ITEM_LEAD);
+    // A 12px gap (a list of capabilities): the item before must clear the top, so the item rests 11px down.
+    expect(headShift([{ top: 28, h: 200 }, { top: 240, h: 100 }], 1)).toBe(229);
+    // Never past the item's own top, and nothing for the first.
+    expect(headShift([{ top: 28, h: 300 }, { top: 240, h: 100 }], 1)).toBe(240);
+    expect(headShift([{ top: 28, h: 300 }], 0)).toBe(0);
+    // Without heights: the lead alone.
+    expect(headShift([{ top: 28 }, { top: 240 }], 1)).toBe(240 - ITEM_LEAD);
+  });
+
+  it('holds the last items at the column foot, each a stop of its own, never one alone at the window top', () => {
+    // The firm's platform at 1600x900: a 1049px column in a 662px window, items at 28/267/539/811. The foot is 387: the
+    // third and fourth items are read there together, the fourth 28px on, so the count keeps one stop per item.
+    const geo = [28, 267, 539, 811].map((top, i, a) => ({ top, h: (a[i + 1] ?? 1049 - 56) - top - 40 }));
+    const sh = stackShifts(geo, 1049, 662);
+    expect(sh).toEqual([0, 239, 387, 387 + ITEM_LEAD]);
+    const over = stackOver(1049, 662, sh[sh.length - 1]!);
+    expect(over).toBe(387 + ITEM_LEAD);
+    const s: StackMark = { start: 0, run: over, over, win: 662, items: geo, shifts: sh };
+    const st = itemStops(s);
+    expect(st).toHaveLength(3);
+    for (let i = 1; i < st.length; i += 1) expect(st[i]! - st[i - 1]!).toBeGreaterThan(STOP_EPS);
+    for (let i = 0; i < geo.length; i += 1) expect(stackCurrent(s, itemStop(s, i))).toBe(i);
+    // The last stop: the column's end no more than a lead past the window's foot, never the last item at the top.
+    expect(itemTranslate(s, 3)).toBeLessThan(811 - ITEM_LEAD);
+    // A column that fits: no shifts, no run.
+    expect(stackShifts(geo, 600, 662)).toEqual([0, 0, 0, 0]);
+    // A long column whose items all head the window before the foot: each item's own head shift.
+    expect(stackShifts([{ top: 28 }, { top: 500 }, { top: 1000 }], 3000, 600)).toEqual([0, 472, 972]);
+  });
+
+  it('puts every item at the window top less the lead, each at a stop of its own', () => {
     expect(itemFraction(ITEM_LEAD, 1200)).toBe(0);
     expect(itemFraction(628, 1200)).toBe(0.5);
-    expect(itemFraction(1300, 1200)).toBe(1);
     expect(itemFraction(1500, 1200)).toBe(1);
     expect(itemFraction(500, 0)).toBe(0);
+    expect(STACK.items.map((_, i) => itemTranslate(STACK, i))).toEqual([0, 600, 1272, 1472]);
     expect(itemStop(STACK, 0)).toBe(1000);
     expect(itemStop(STACK, 1)).toBe(1600);
-    expect(itemStops(STACK)).toEqual([1600, 2200, 2200]);
+    expect(itemStops(STACK)).toEqual([1600, 2272, 2472]);
     expect(itemStops({ ...STACK, run: 0 })).toEqual([]);
+    // Every stop is distinct, so the four items are four stops.
+    const st = itemStops(STACK);
+    for (let i = 1; i < st.length; i += 1) expect(st[i]! - st[i - 1]!).toBeGreaterThan(STOP_EPS);
   });
 
-  it('merges panel and item stops, sorted, counting two items at the end of a run once', () => {
+  it('merges panel and item stops, sorted, one stop per item', () => {
     const panels: PanelMark[] = [
       { start: 0, anchor: 40, width: 1000, tick: 'Lead', stop: true },
-      { start: 1000, anchor: 1000, width: 2480, tick: 'The platform', stop: true, stack: 0 },
-      { start: 3480, anchor: 3520, width: 400, tick: 'After', stop: true },
+      { start: 1000, anchor: 1000, width: 2752, tick: 'The platform', stop: true, stack: 0 },
+      { start: 3752, anchor: 3792, width: 400, tick: 'After', stop: true },
     ];
     const stops = stopTargets(panels, 1280, 384, 5000, [STACK]);
-    expect(stops).toEqual([0, 1000, 1600, 2200, 3480 - 344]);
-    for (let i = 1; i < stops.length; i += 1) expect(stops[i]! - stops[i - 1]!).toBeGreaterThan(STOP_EPS);
-    // Stepping through: the count never skips (no 6 / 15 to 8 / 15).
-    expect(stops.map((p) => stopIndex(stops, p))).toEqual([1, 2, 3, 4, 5]);
+    expect(stops).toEqual([0, 1000, 1600, 2272, 2472, 3752 - 344]);
+    // Stepping through: the count never skips.
+    expect(stops.map((p) => stopIndex(stops, p))).toEqual([1, 2, 3, 4, 5, 6]);
   });
 
-  it('names the item on the reading line, a third of the way down the window, with one rule', () => {
-    const tops = STACK.items.map((i) => i.top);
-    expect(currentItem(tops, 0, 1200, 200)).toBe(0);
-    // Item 1 (top 628) reaches the reading line (200) when the column has moved 428px.
-    expect(currentItem(tops, 427 / 1200, 1200, 200)).toBe(0);
-    expect(currentItem(tops, 428 / 1200, 1200, 200)).toBe(1);
-    // The last item never rises to a fixed line (it shares the end of the run)...
-    expect(currentItem(tops, 1, 1200, 200)).toBe(2);
+  it('makes the item at the window top current at its stop, switching halfway between stops', () => {
+    expect(currentAt([0, 600, 1272, 1472], 0)).toBe(0);
+    expect(currentAt([0, 600, 1272, 1472], 299)).toBe(0);
+    expect(currentAt([0, 600, 1272, 1472], 300)).toBe(1);
+    expect(currentAt([0, 600, 1272, 1472], 1472)).toBe(3);
+    for (let i = 0; i < STACK.items.length; i += 1) expect(stackCurrent(STACK, itemStop(STACK, i))).toBe(i);
     expect(stackCurrent(STACK, 1000)).toBe(0);
-    expect(stackCurrent(STACK, 1600)).toBe(1);
-    // ...so over the last fifth of the run the line slides to the window's foot and the last item is current at the end.
-    expect(stackCurrent(STACK, 2200)).toBe(3);
     expect(stackCurrent(STACK, 1900)).toBe(1);
+    expect(stackCurrent(STACK, 2400)).toBe(3);
+    // The careers process at 2000x1120: short items, all of which used to sit above a third of the window at the start
+    // of the run, so the index marked the second while the first headed the column.
+    const process: StackMark = {
+      start: 0,
+      run: 500,
+      over: 500,
+      win: 800,
+      items: [28, 190, 352, 528].map((top) => ({ top })),
+    };
+    expect(stackCurrent(process, 0)).toBe(0);
+    for (let i = 0; i < 4; i += 1) expect(stackCurrent(process, itemStop(process, i))).toBe(i);
+  });
+
+  it('names the item a native stack shows from its own scroll', () => {
+    const tops = [200, 900, 1600, 2300];
+    // Scrolls that put each item at the top, the last two held at the end of what the box can scroll (1900).
+    const scrolls = [0, 700, 1400, 1900];
+    expect(currentAt(scrolls, 0)).toBe(0);
+    expect(currentAt(scrolls, 700)).toBe(1);
+    expect(currentAt(scrolls, 1900)).toBe(3);
+    // Through readoutAt: the stack's readout is that item's.
+    const s: StackMark = { start: 400, run: 0, over: 0, win: 0, at: 2, items: tops.map((top, i) => ({ top, tick: `Item ${i}` })) };
+    const panels: PanelMark[] = [
+      { start: 0, anchor: 40, width: 400, tick: 'Lead', stop: true },
+      { start: 400, anchor: 400, width: 400, tick: 'Stack', stop: true, stack: 0 },
+    ];
+    expect(readoutAt(panels, 500, undefined, [s], 100)).toBe('Item 2');
   });
 
   it('switches cards at the midpoints between their stops', () => {
@@ -378,32 +457,46 @@ describe('stacks', () => {
     // Halfway between item 0's stop (1000) and item 1's (1600): halfway between their x.
     expect(stackReadout(STACK, 1300, fmt)).toBe('0.50');
     expect(stackReadout(STACK, 1600, fmt)).toBe('1.00');
-    expect(stackReadout(STACK, 1900, fmt)).toBe('1.50');
+    expect(stackReadout(STACK, 1936, fmt)).toBe('1.50');
     // Through readoutAt: a stack panel's readout is its items', from the tape position (marker less mark).
     const panels: PanelMark[] = [
       { start: 0, anchor: 40, width: 1000, tick: 'Lead', stop: true },
-      { start: 1000, anchor: 1000, width: 2480, tick: 'The platform', stop: true, stack: 0 },
+      { start: 1000, anchor: 1000, width: 2752, tick: 'The platform', stop: true, stack: 0 },
     ];
     expect(readoutAt(panels, 1600 + 384, undefined, [STACK], 384)).toBe('One risk framework');
     expect(readoutAt(panels, 500, undefined, [STACK], 384)).toBe('Lead');
   });
 
   it('brings an element into the window with a margin, showing the top of one taller than the window', () => {
+    const s: StackMark = { ...STACK, run: 1200, over: 1200 };
     // At the start of the run the window shows column 0..600.
-    expect(revealInStack(100, 200, STACK, 1000)).toBe(1000);
+    expect(revealInStack(100, 200, s, 1000)).toBe(1000);
     // Below the window: its bottom lands 32px above the window's foot.
-    expect(revealInStack(900, 1000, STACK, 1000)).toBe(1000 + (1000 - 568));
+    expect(revealInStack(900, 1000, s, 1000)).toBe(1000 + (1000 - 568));
     // Above the window (the column moved past it): its top lands 32px below the window's top.
-    expect(revealInStack(300, 400, STACK, 2200)).toBe(1000 + 268);
+    expect(revealInStack(300, 400, s, 2200)).toBe(1000 + 268);
     // Taller than the window: its top.
-    expect(revealInStack(700, 1500, STACK, 1000)).toBe(1000 + 668);
+    expect(revealInStack(700, 1500, s, 1000)).toBe(1000 + 668);
     // From outside the run, the result is inside it, so the frame is pinned on screen.
-    expect(revealInStack(100, 200, STACK, 200)).toBe(1000);
+    expect(revealInStack(100, 200, s, 200)).toBe(1000);
     // A 2237px-deep link in a long column lands inside the run.
     const long: StackMark = { ...STACK, run: 3000, over: 3000 };
     const to = revealInStack(2237, 2260, long, 1000);
     expect(to - 1000 + 600 - 32).toBeGreaterThanOrEqual(2260 - 1);
     expect(to).toBeLessThanOrEqual(4000);
+  });
+});
+
+describe('page moves that skip nothing', () => {
+  it('goes straight on when everything between is seen whole at one end or the other', () => {
+    // A 300px ticket wholly on the first screen and one wholly on the second: nothing is passed over.
+    expect(skipsBlocks([[100, 400], [1500, 1800]], 0, 1000, 1000)).toBe(false);
+    // A ticket between the two screens, whole on neither: the move is capped.
+    expect(skipsBlocks([[900, 1200]], 0, 1000, 1000)).toBe(true);
+    // A block wider than a screen is never whole anywhere and never holds a move back.
+    expect(skipsBlocks([[100, 1900]], 0, 1000, 1000)).toBe(false);
+    // Backwards the same.
+    expect(skipsBlocks([[900, 1200]], 1000, 0, 1000)).toBe(true);
   });
 });
 
@@ -437,25 +530,112 @@ describe('axis breaks', () => {
 });
 
 describe('reading-edge stops', () => {
-  const blocks: [number, number][] = [
-    [1000, 1400],
-    [1500, 2600],
-  ];
-  it('pulls a stop back so the screen edge falls before a narrow block it would cut', () => {
-    // The edge at 2200 cuts a 400px block that starts at 2000: back 208px, to 8px before it.
-    expect(cleanEnd(1200, 1000, [[2000, 2400]], 300)).toBe(992);
+  it('counts a cut at the inline start worse than one at the end, and ignores a block wider than the room', () => {
+    expect(edgeCost(0, 1000, [[100, 400]])).toBe(0);
+    expect(edgeCost(200, 1000, [[100, 400]])).toBe(2);
+    expect(edgeCost(0, 1000, [[900, 1200]])).toBe(1);
+    expect(edgeCost(200, 1000, [[100, 400], [1100, 1300]])).toBe(3);
+    expect(edgeCost(200, 1000, [[100, 1300]])).toBe(0);
   });
-  it('leaves a wide block, a cut that needs more than maxBack, and never goes below the floor', () => {
-    expect(cleanEnd(1000, 1000, blocks, 300)).toBe(1000);
-    expect(cleanEnd(300, 1000, blocks, 300)).toBe(300);
-    expect(cleanEnd(300, 1000, blocks, 400, 250)).toBe(300);
-    expect(cleanEnd(300, 1000, blocks, 400, -100)).toBe(-8);
-    expect(cleanEnd(100, 1000, [[1050, 1300]], 200, 0)).toBe(42);
+
+  it('counts a block one pixel past an edge as cut (its first glyph is lost), but not sub-pixel slack', () => {
+    // The Insights column at 3012 with the screen at 3013 (1600x900).
+    expect(edgeCost(3013, 1600, [[3012, 3588]])).toBe(2);
+    expect(edgeCost(3012.3, 1600, [[3012, 3588]])).toBe(0);
+    expect(cleanStop(3013, 2900, 3100, 1600, [[3012, 3588]])).toBe(3012 - 8);
   });
+
+  it('leaves a clean stop alone', () => {
+    expect(cleanStop(500, 300, 800, 1000, [[100, 400], [600, 1400]])).toBe(500);
+  });
+
+  it('moves a stop that cuts a block at the start to the nearest clean place in its range (the firm hand-over)', () => {
+    // The further-reading column (7728..8188) cut at the left by the 7958 stop; the lead panel starts at 8387.
+    const blocks: [number, number][] = [
+      [7728, 8188],
+      [8438, 9000],
+    ];
+    const at = cleanStop(7958, 7958 - 50, 8387, 1600, blocks);
+    expect(at).toBe(8188 + EDGE_GUTTER);
+    expect(edgeCost(at, 1600, blocks)).toBe(0);
+  });
+
+  it('moves a stop that cuts a block at the end back before it when that is nearer', () => {
+    expect(cleanStop(1200, 900, 1400, 1000, [[2150, 2400]])).toBe(2150 - EDGE_GUTTER - 1000);
+  });
+
+  it('rests a panel that cannot be clean with the marker on it where it shows whole (a decade before the deal book)', () => {
+    // Viewport 1600. The decade panel at 19472..19920 (tick at 19520); a screen-wide book starts at 20325 with its
+    // heading at 20371..21500. Every place keeping the marker (480) on the decade cuts the heading at the end.
+    const blocks: [number, number][] = [
+      [19000, 19400],
+      [19520, 19880],
+      [20371, 21500],
+    ];
+    const near = cleanStop(19040, 19040, 19472, 1600, blocks);
+    expect(edgeCost(near, 1600, blocks)).not.toBe(0);
+    const at = panelStop(19040, 19040, 19472, 19920 - 1600, 19472, 1600, blocks);
+    expect(at).toBe(20371 - EDGE_GUTTER - 1600);
+    expect(edgeCost(at, 1600, blocks)).toBe(0);
+  });
+
+  it('keeps the near place when the whole-panel range has no clean place either, or is empty', () => {
+    const blocks: [number, number][] = [[950, 1150], [20, 300]];
+    expect(panelStop(50, 0, 100, 0, 100, 1000, blocks)).toBe(cleanStop(50, 0, 100, 1000, blocks));
+    expect(panelStop(50, 0, 100, 200, 100, 1000, blocks)).toBe(cleanStop(50, 0, 100, 1000, blocks));
+    // A clean near place is kept even where the wide range has a nearer one.
+    expect(panelStop(500, 300, 800, 0, 2000, 1000, [[100, 400], [600, 1400]])).toBe(500);
+  });
+
+  it('keeps the start clean when no place is clean at both edges, else the target', () => {
+    // Every place in 0..100 cuts the block at 950..1150 at the end; 12 (8px before the 20..300 block) keeps the start clean.
+    expect(cleanStop(50, 0, 100, 1000, [[950, 1150], [20, 300]])).toBe(20 - EDGE_GUTTER);
+    expect(cleanStop(50, 0, 100, 1000, [])).toBe(50);
+    // An empty range: the target.
+    expect(cleanStop(50, 100, 0, 1000, [[20, 300]])).toBe(50);
+  });
+
+  it('rests an edge in a gap narrower than two gutters when nothing else is clean (tickets side by side)', () => {
+    // Two 248px tickets 4px apart on a 390px phone: the first whole, its edge in the gap, the second wholly off.
+    const at = cleanStop(5226, 5140, 5400, 390, [[5416, 5664], [5668, 5916]]);
+    expect(edgeCost(at, 390, [[5416, 5664], [5668, 5916]])).toBe(0);
+    expect(at + 390).toBeGreaterThanOrEqual(5664);
+    expect(at + 390).toBeLessThanOrEqual(5668);
+  });
+
   it('reads the same in logical positions whatever the direction', () => {
-    // Logical positions do not care about RTL: the same numbers give the same stop.
-    expect(cleanEnd(100, 1000, [[1050, 1300]], 200, 0)).toBe(cleanEnd(100, 1000, [[1050, 1300]], 200, 0));
+    expect(cleanStop(1200, 900, 1400, 1000, [[2150, 2400]])).toBe(cleanStop(1200, 900, 1400, 1000, [[2150, 2400]]));
     expect(toLogical(toPhysical(42, -1), -1)).toBe(42);
+  });
+
+  it('lands a page move the reach cuts short on a clean place, never short of 40% of a reach', () => {
+    const reach = pageReach(1600);
+    const blocks: [number, number][] = [[1100, 1500]];
+    const settle = (at: number, lo: number, hi: number) => cleanStop(at, lo, hi, 1600, blocks);
+    // From 0 the cap is 1280, which cuts the 1100..1500 block at the start: back to before it.
+    const to = nextStop([0, 4000], 0, 5000, reach, STOP_EPS, settle);
+    expect(to).toBe(1100 - EDGE_GUTTER);
+    expect(to).toBeGreaterThanOrEqual(0.4 * reach);
+    // Without a clean place it keeps the cap.
+    const none = nextStop([0, 4000], 0, 5000, reach, STOP_EPS, () => 1280);
+    expect(none).toBe(1280);
+    const back = previousStop([0, 4000], 4000, reach, STOP_EPS, (at, lo, hi) => cleanStop(at, lo, hi, 1600, [[2600, 2800]]));
+    expect(back).toBe(2800 + EDGE_GUTTER);
+  });
+
+  it('lets a capped move go a whole screen to a clean place when none is in reach (a panel two screens wide)', () => {
+    // Two 600px columns of text in a 1280px panel on a 640px screen: nothing up to the reach (512) is clean; 640 is.
+    const blocks: [number, number][] = [[40, 600], [680, 1240]];
+    const settle = (at: number, lo: number, hi: number, far?: number) => {
+      const near = cleanStop(at, lo, hi, 640, blocks);
+      if (far === undefined || edgeCost(near, 640, blocks) === 0) return near;
+      const whole = cleanStop(at, Math.min(far, at), Math.max(far, at), 640, blocks);
+      return edgeCost(whole, 640, blocks) === 0 ? whole : near;
+    };
+    const to = nextStop([0, 1280], 0, 5000, pageReach(640), STOP_EPS, settle);
+    expect(edgeCost(to, 640, blocks)).toBe(0);
+    expect(to).toBeLessThanOrEqual(640);
+    expect(to).toBeGreaterThan(pageReach(640));
   });
 });
 

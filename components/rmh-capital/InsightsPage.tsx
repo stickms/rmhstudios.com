@@ -20,6 +20,7 @@ import { Panel } from './tape/Panel';
 import { Tape } from './tape/Tape';
 import { gsap } from './tape/gsap';
 import { matches, prefersReducedMotion } from './tape/prefers';
+import { tapeStore } from './tape/store';
 import { clampTravel, dirSign, stopTarget, toLogical, toPhysical, travelDuration } from './tape/tape-math';
 import { CapLink } from './ui/CapLink';
 import { Cta } from './ui/Cta';
@@ -61,8 +62,19 @@ function travelTo(el: HTMLElement | null, done: () => void) {
   const start = sign > 0 ? pr.left - tr.left : tr.right - pr.right;
   const pad = parseFloat(getComputedStyle(panel).paddingInlineStart) || 0;
   const coarse = matches('(pointer: coarse)');
-  const dest = clampTravel(stopTarget(start, pr.width, viewport, coarse ? 0 : mark, pad), 0, max);
   const from = toLogical(scroller.scrollLeft, sign);
+  // A piece already whole on screen stays where it is: moving a few dozen pixels would only cut the panels beside it.
+  const inView = start >= from && start + pr.width <= from + viewport;
+  // The engine's own stops are the places the rail counts: the last that shows the panel whole and starts at or before
+  // its padding, else the last one at or before it. Only a tape that has not measured yet falls back to the plain rule.
+  const stops = tapeStore.get().map?.stops ?? [];
+  const latest = [...stops].reverse();
+  const whole = latest.find((s) => s <= start + pad + 1 && s + viewport >= start + pr.width - 1);
+  const before = latest.find((s) => s <= start + pad + 1);
+  const known = whole ?? before;
+  const dest = inView
+    ? from
+    : clampTravel(known ?? stopTarget(start, pr.width, viewport, coarse ? 0 : mark, pad), 0, max);
   const reduced = prefersReducedMotion();
 
   if (coarse && !reduced && Math.abs(dest - from) > 1) {
@@ -195,6 +207,16 @@ export default function InsightsPage() {
   const [preview, setPreview] = useState<Shelf | null>(null);
   const previewOf = (c: Shelf) => (on: boolean) => setPreview((p) => (on ? c : p === c ? null : p));
   const [said, setSaid] = useState('');
+  // On a phone the lead and the newest letter are two screens, so the letter is a stop; beside each other they are one.
+  const [apart, setApart] = useState(false);
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+    const q = window.matchMedia('(max-width: 819px)');
+    const on = () => setApart(q.matches);
+    on();
+    q.addEventListener('change', on);
+    return () => q.removeEventListener('change', on);
+  }, []);
   const all = INSIGHT_SLUGS.map((s) => getInsight(t, s)).sort((a, b) => b.iso.localeCompare(a.iso));
   const [newest, ...rest] = all as [Insight, ...Insight[]];
   const columns = columnsOf(rest);
@@ -282,9 +304,8 @@ export default function InsightsPage() {
           {t('ax-insights-title', { defaultValue: 'Insights' })}
         </Ink>
         <p className="rc-t-body rc-ins-lede">
-          {t('ax-insights-lede', {
-            defaultValue:
-              'The Chair’s letters to our partners and notes from the teams doing the work. Choose a subject to go to its pieces.',
+          {t('ax-insights-lede-2', {
+            defaultValue: 'The Chair’s letters to our partners and notes from the teams doing the work.',
           })}
         </p>
         <div className="rc-ins-time">
@@ -318,7 +339,7 @@ export default function InsightsPage() {
         </p>
       </Panel>
 
-      <Panel as="div" size="auto" className="rc-ins-feature" x={dayOf(newest.iso)} stop>
+      <Panel as="div" size="auto" className="rc-ins-feature" x={dayOf(newest.iso)} stop={apart}>
         <article
           id={`rc-ins-${newest.slug}`}
           className="rc-ins-card rc-ins-card--lead"
@@ -363,9 +384,8 @@ export default function InsightsPage() {
                   {t('ax-insights-letter-title', { defaultValue: 'The Chair’s letter' })}
                 </h2>
                 <p className="rc-ins-dek">
-                  {t('hb-ins-close-line', {
-                    defaultValue:
-                      'Partners and clients receive the Chair’s letter on the first of December. Ask us to add you.',
+                  {t('ax-insights-letter-line', {
+                    defaultValue: 'Partners and clients receive it on the first of December.',
                   })}
                 </p>
                 <div className="rc-actions rc-ins-letter-cta">

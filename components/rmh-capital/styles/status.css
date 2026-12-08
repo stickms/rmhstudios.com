@@ -87,6 +87,14 @@
   outline-offset: 2px;
 }
 
+/* A tall wide screen: the actions follow the line instead of standing alone at the foot, so the heading block
+   reads as one group beside the arc. */
+@media (min-width: 820px) and (min-height: 62.5em) {
+  .rmhc-root .rc-status-actions {
+    margin-block-start: calc(0.5 * var(--rc-step));
+  }
+}
+
 /* Phones: one column, top to bottom: the heading block, then the arc and the names. */
 @media (max-width: 819.98px) {
   .rmhc-root .rc-status {

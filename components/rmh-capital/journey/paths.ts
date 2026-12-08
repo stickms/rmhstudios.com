@@ -32,8 +32,3 @@ export function journeyChapterOf(pathname: string): JourneyChapter | undefined {
 export function journeyChapterOfRoute(routeId: string | undefined): JourneyChapter | undefined {
   return routeId ? ROUTE_CHAPTER[routeId] : undefined;
 }
-
-/** The address of a chapter. */
-export function journeyPath(id: JourneyChapter): CapStaticTo {
-  return JOURNEY.find((c) => c.id === id)!.path;
-}

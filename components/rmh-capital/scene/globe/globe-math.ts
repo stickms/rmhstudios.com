@@ -133,9 +133,16 @@ export function shows(v: Vec3): boolean {
   return v[2] > 0 && Math.hypot(v[0], v[1]) < RIM;
 }
 
-/** Whether the office's pin shows when the view faces `viewLon`, `viewLat` (`lit` pins stand taller). */
+/** An unlit pin shows only this squarely toward the reader; seen at a slant toward the outline it reads as a stray bead. */
+export const PIN_MIN_FACING = 0.5;
+
+/**
+ * Whether the office's pin shows when the view faces `viewLon`, `viewLat` (`lit` pins stand taller). The lit pin is
+ * always the one the globe is turned to; the others show only while they face the reader well.
+ */
 export function pinShows(lon: number, lat: number, viewLon: number, viewLat: number, lit = false): boolean {
-  if (facing(lon, lat, viewLon, viewLat) <= 0) return false;
+  const f = facing(lon, lat, viewLon, viewLat);
+  if (f <= 0 || (!lit && f < PIN_MIN_FACING)) return false;
   return shows(toView(toVec(lon, lat, 1 + PIN_H * (lit ? PIN_LIT : 1)), viewLon, viewLat));
 }
 

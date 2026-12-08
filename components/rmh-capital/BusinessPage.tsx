@@ -15,7 +15,6 @@
  */
 import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useAxes } from './chrome/axes';
 import { DEAL_AMOUNT_USD } from './content/amounts';
 import { getBusiness } from './content/businesses';
 import type { BusinessId } from './content/businesses';
@@ -120,15 +119,12 @@ function count(value: string): number | undefined {
 
 export function BusinessPage({ id }: { id: BusinessId }) {
   const { t } = useTranslation('c-rmh-capital');
-  const axes = useAxes();
   const b = getBusiness(t, id);
   const stages = STAGES.map((s) => getBusiness(t, s));
   const i = STAGES.indexOf(id);
   const prev = stages[(i + stages.length - 1) % stages.length]!;
   const next = stages[(i + 1) % stages.length]!;
-  const deals = DEALS_OF[id]
-    .map((d) => getDeal(t, d))
-    .sort((a, c) => DEAL_AMOUNT_USD[a.id] - DEAL_AMOUNT_USD[c.id]);
+  const deals = DEALS_OF[id].map((d) => getDeal(t, d)).sort((a, c) => DEAL_AMOUNT_USD[a.id] - DEAL_AMOUNT_USD[c.id]);
   const billion = t('tomb-unit-billion', { defaultValue: 'billion' });
   const million = t('tomb-unit-million', { defaultValue: 'million' });
   const howName = t('ax-business-how-title', { defaultValue: 'How it works' });
@@ -163,10 +159,7 @@ export function BusinessPage({ id }: { id: BusinessId }) {
             sizes="(min-width: 820px) 46vw, 92vw"
           />
         </div>
-        <ul
-          className="rc-biz-figs"
-          aria-label={t('ax-business-figures-label', { defaultValue: 'Figures' })}
-        >
+        <ul className="rc-biz-figs" aria-label={t('ax-business-figures-label', { defaultValue: 'Figures' })}>
           {b.figures.map((f) => {
             const usd = dollars(f.value, f.unit, billion, million);
             return (
@@ -260,11 +253,11 @@ export function BusinessPage({ id }: { id: BusinessId }) {
         <nav className="rc-biz-neigh" aria-label={t('hb-bp-neighbours', { defaultValue: 'Other businesses' })}>
           <CapLink to={`/rmh-capital/businesses/${prev.id}`} className="rc-biz-neighbour" rel="prev">
             <span className="rc-t-axis rc-biz-neighbour-k">{t('hb-bp-prev', { defaultValue: 'Previous' })}</span>
-            <span className="rc-t-title rc-biz-neighbour-name">{prev.alias ?? prev.name}</span>
+            <span className="rc-t-title rc-biz-neighbour-name">{prev.name}</span>
           </CapLink>
           <CapLink to={`/rmh-capital/businesses/${next.id}`} className="rc-biz-neighbour" rel="next">
             <span className="rc-t-axis rc-biz-neighbour-k">{t('hb-bp-next', { defaultValue: 'Next' })}</span>
-            <span className="rc-t-title rc-biz-neighbour-name">{next.alias ?? next.name}</span>
+            <span className="rc-t-title rc-biz-neighbour-name">{next.name}</span>
           </CapLink>
         </nav>
       </Panel>

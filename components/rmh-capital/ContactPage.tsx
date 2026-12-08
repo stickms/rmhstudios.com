@@ -21,7 +21,6 @@ import { Stack, StackItem } from './tape/Stack';
 import { useTapeState } from './tape/store';
 import { Tape } from './tape/Tape';
 import type { CapT } from './content/t';
-import { CtaArrow } from './ui/Cta';
 import { Plate } from './ui/Plate';
 import type { PlateName } from './ui/plates';
 
@@ -56,7 +55,7 @@ export function inquiryLabel(t: CapT, x: InquiryType): string {
     case 'Media':
       return t('inquiry-media', { ns: 'c-rmh-capital', defaultValue: 'Media' });
     case 'General Inquiry':
-      return t('inquiry-general-inquiry', { ns: 'c-rmh-capital', defaultValue: 'General Inquiry' });
+      return t('ax-inquiry-general', { ns: 'c-rmh-capital', defaultValue: 'General inquiry' });
   }
 }
 
@@ -102,10 +101,35 @@ export default function ContactPage({ initialType }: { initialType?: string }) {
   const [errors, setErrors] = useState<FieldErrors>({});
   const clock = useClocks();
   const successRef = useRef<HTMLParagraphElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  /** Brings the form's panel to the start of the screen, which is its stop, unless it already sits whole on it. */
+  const showForm = () => {
+    const panel = formRef.current?.closest<HTMLElement>('[data-rc-panel]');
+    if (!panel) return;
+    const r = panel.getBoundingClientRect();
+    if (r.left >= -1 && r.right <= window.innerWidth + 1) return;
+    panel.scrollIntoView({ block: 'nearest', inline: 'start' });
+  };
 
   // A new `?type=` (the footer's "Media inquiries" from this very page) moves the select; the page stays mounted.
   useEffect(() => {
     if (isInquiryType(initialType)) setType(initialType);
+  }, [initialType]);
+
+  // A link that names a type comes for the form: open the tape at its stop once the tape has measured its panels.
+  // A reader who came back to the page and was put where they left it is left there.
+  const opened = useRef(false);
+  useEffect(() => {
+    if (!isInquiryType(initialType)) return;
+    const first = !opened.current;
+    opened.current = true;
+    const id = window.setTimeout(() => {
+      const scroller = formRef.current?.closest<HTMLElement>('[data-rc-scroller]');
+      if (first && scroller && Math.abs(scroller.scrollLeft) > 8) return;
+      showForm();
+    }, 350);
+    return () => window.clearTimeout(id);
   }, [initialType]);
 
   // Once the thanks is on the page, focus it and bring it to the screen: the form sits to its end, so it may be
@@ -114,8 +138,8 @@ export default function ContactPage({ initialType }: { initialType?: string }) {
     if (!sent) return;
     const el = successRef.current;
     if (!el) return;
+    showForm();
     el.focus({ preventScroll: true });
-    el.scrollIntoView({ block: 'nearest', inline: 'center' });
   }, [sent]);
 
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
@@ -132,11 +156,12 @@ export default function ContactPage({ initialType }: { initialType?: string }) {
     const firstBad = FIELD_ORDER.find((n) => next[n]);
     if (firstBad) {
       setSent(false);
-      field(firstBad).focus();
+      showForm();
+      field(firstBad).focus({ preventScroll: true });
       return;
     }
     form.reset();
-    setType('Investment Banking');
+    setType(isInquiryType(initialType) ? initialType : 'Investment Banking');
     setSent(true);
   };
   const clearError = (n: FieldName) => setErrors((cur) => (cur[n] ? { ...cur, [n]: undefined } : cur));
@@ -171,7 +196,7 @@ export default function ContactPage({ initialType }: { initialType?: string }) {
       role: t('ny-desc', { defaultValue: 'Global headquarters' }),
       address: t('hb-office-ny-addr', { defaultValue: 'One Platform Plaza, New York, NY' }),
       zoneName: t('ax-contact-tz-ny', { defaultValue: 'Eastern time' }),
-      alt: t('ax-contact-plate-ny', { defaultValue: 'Colleagues at work in the New York office' }),
+      alt: t('ax-contact-plate-ny-v2', { defaultValue: 'The Manhattan skyline at dusk' }),
     },
     {
       ...OFFICE_AXIS[1],
@@ -179,7 +204,7 @@ export default function ContactPage({ initialType }: { initialType?: string }) {
       role: t('london-desc', { defaultValue: 'EMEA' }),
       address: t('hb-office-london-addr', { defaultValue: 'Threadneedle Court, London EC2' }),
       zoneName: t('ax-contact-tz-london', { defaultValue: 'UK time' }),
-      alt: t('ax-contact-plate-london', { defaultValue: 'Colleagues at work in the London office' }),
+      alt: t('ax-contact-plate-london-v2', { defaultValue: 'Office towers in the City of London' }),
     },
     {
       ...OFFICE_AXIS[2],
@@ -187,7 +212,7 @@ export default function ContactPage({ initialType }: { initialType?: string }) {
       role: t('singapore-desc', { defaultValue: 'APAC' }),
       address: t('hb-office-sg-addr', { defaultValue: 'Marina Financial Centre, Singapore' }),
       zoneName: t('ax-contact-tz-sg', { defaultValue: 'Singapore time' }),
-      alt: t('ax-contact-plate-sg', { defaultValue: 'Colleagues at work in the Singapore office' }),
+      alt: t('ax-contact-plate-sg-v2', { defaultValue: "Singapore's business district across Marina Bay at night" }),
     },
   ];
   /** The rail prints the nearest office to the marker: west of New York and London's midpoint, and so on. */
@@ -244,7 +269,7 @@ export default function ContactPage({ initialType }: { initialType?: string }) {
         x={OFFICE_AXIS[0].lon}
         aside={
           <>
-            <Ink as="h2" id="rc-contact-offices-title" className="rc-t-title rc-contact-offices-h">
+            <Ink as="h2" id="rc-contact-offices-title" className="rc-t-display rc-contact-offices-h">
               {officesName}
             </Ink>
             <div className="rc-contact-globe">
@@ -297,6 +322,7 @@ export default function ContactPage({ initialType }: { initialType?: string }) {
         <form
           className="rc-contact-form"
           id="inquiry-form"
+          ref={formRef}
           aria-labelledby="rc-contact-form-title"
           noValidate
           onSubmit={onSubmit}
@@ -305,11 +331,6 @@ export default function ContactPage({ initialType }: { initialType?: string }) {
             <Ink as="h2" id="rc-contact-form-title" className="rc-t-title rc-contact-form-h">
               {writeName}
             </Ink>
-            <p className="rc-contact-team">
-              {t('ax-contact-team-note', {
-                defaultValue: 'Our client relations team reads every message and passes it to the business it concerns.',
-              })}
-            </p>
             <div role="status" className="rc-contact-status">
               {sent ? (
                 <p id="form-success" ref={successRef} className="rc-t-body rc-contact-success" tabIndex={-1}>
@@ -365,7 +386,10 @@ export default function ContactPage({ initialType }: { initialType?: string }) {
             {fieldError('email')}
           </div>
           <div className="rc-field rc-contact-f-org">
-            <label htmlFor="org">{t('company-org', { defaultValue: 'Company / organization' })}</label>
+            <label htmlFor="org">
+              {t('company-org', { defaultValue: 'Company / organization' })}{' '}
+              <span className="rc-contact-optional">({t('optional', { defaultValue: 'optional' })})</span>
+            </label>
             <input
               id="org"
               name="org"
@@ -390,9 +414,6 @@ export default function ContactPage({ initialType }: { initialType?: string }) {
               className="rc-glass rc-glass--field"
               required
               dir="auto"
-              placeholder={t('message-placeholder', {
-                defaultValue: "Share a few details about what you're working on.",
-              })}
               {...fieldProps('message')}
             />
             {fieldError('message')}
@@ -400,7 +421,6 @@ export default function ContactPage({ initialType }: { initialType?: string }) {
           <div className="rc-contact-f-submit">
             <Glass as="button" type="submit" variant="solid" className="rc-cta rc-cta--solid">
               <span className="rc-cta-label">{t('send-message', { defaultValue: 'Send message' })}</span>
-              <CtaArrow />
             </Glass>
           </div>
           <p className="rc-t-small rc-contact-note rc-contact-f-note">

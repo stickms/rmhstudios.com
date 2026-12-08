@@ -64,12 +64,15 @@ export function DealPage({ id }: { id: DealId }) {
   /** A role's business, when its name is a business's name. */
   const roleBusiness = (name: string) => BUSINESS_IDS.find((b) => businessName(t, b) === name);
 
-  const storyName = t('ax-deal-tick-story', { defaultValue: 'The announcement' });
-  const termsHeading =
-    id === 'nvidiamd'
-      ? t('deals-nv-terms-heading', { defaultValue: 'Transaction details' })
-      : t('hb-deal-terms', { defaultValue: 'Terms' });
+  const storyName = t('ax-deal-tick-transaction', { defaultValue: 'The transaction' });
+  const termsHeading = t('hb-deal-terms', { defaultValue: 'Terms' });
   const othersName = t('hb-deal-others', { defaultValue: 'Other transactions' });
+  /** The aside shows what the lead and the toy do not already carry: not the amount, not the role. */
+  const asideFigures = d.figures.filter(
+    (f) =>
+      !(f.value === d.tomb.amount.value && f.unit === d.tomb.amount.unit) &&
+      !d.tomb.role.toLowerCase().includes(f.value.toLowerCase()),
+  );
   const toy = {
     title: d.tomb.parties,
     amount: d.tomb.amount.value,
@@ -84,12 +87,17 @@ export function DealPage({ id }: { id: DealId }) {
   return (
     <Tape axis={{ label: axes.deal }} className="rc-deal">
       {/* 1. The lead: headline, lede, the amount and the toy */}
-      <Panel size="lead" className="rc-deal-lead" labelledBy="rc-deal-title" tick={d.tomb.date}>
+      <Panel
+        size="lead"
+        className="rc-deal-lead"
+        labelledBy="rc-deal-title"
+        tick={t('ax-deal-tick-lead', { defaultValue: 'Overview' })}
+      >
         <div className="rc-deal-text">
           <Ink as="h1" id="rc-deal-title" className="rc-t-display rc-deal-h1">
             {d.heading}
           </Ink>
-          <p className="rc-deal-lede">{d.lede}</p>
+          {d.lede ? <p className="rc-deal-lede">{d.lede}</p> : null}
           <div className="rc-deal-foot">
             <div className="rc-deal-amount">
               <Figure
@@ -102,7 +110,7 @@ export function DealPage({ id }: { id: DealId }) {
               />
               <ScaleNote usd={DEAL_AMOUNT_USD[id]} others={others.map((o) => DEAL_AMOUNT_USD[o.id])} />
             </div>
-            <div className="rc-deal-facts">
+            <div className="rc-deal-facts rc-visually-hidden">
               <p className="rc-t-head">{d.tomb.parties}</p>
               <p className="rc-t-small rc-deal-what">{d.tomb.what}</p>
               <p className="rc-t-small rc-deal-role">
@@ -130,7 +138,7 @@ export function DealPage({ id }: { id: DealId }) {
               {storyName}
             </Ink>
             <ul className="rc-deal-figs" aria-label={t('ax-deal-tick-figures', { defaultValue: 'In figures' })}>
-              {d.figures.map((f, k) => {
+              {asideFigures.map((f, k) => {
                 const n = dollars(f);
                 return (
                   <li key={k}>
@@ -152,12 +160,8 @@ export function DealPage({ id }: { id: DealId }) {
         <StackItem
           id="rc-deal-body"
           tick={t('ax-deal-story-tick', { defaultValue: 'The story' })}
-          labelledBy="rc-deal-body-h"
           className="rc-deal-item"
         >
-          <h3 id="rc-deal-body-h" className="rc-t-title">
-            {t('ax-deal-story-tick', { defaultValue: 'The story' })}
-          </h3>
           <div className="rc-deal-body">
             {d.body.map((p, k) => (
               <p key={k}>{p}</p>
@@ -175,8 +179,10 @@ export function DealPage({ id }: { id: DealId }) {
             <h3 id="rc-deal-own-h" className="rc-t-title">
               {d.ownership.heading}
             </h3>
-            <p className="rc-deal-body">{d.ownership.text}</p>
-            <div className="rc-deal-own-chart" style={{ '--a': d.ownership.a.pct, '--b': d.ownership.b.pct } as CSSProperties}>
+            <div
+              className="rc-deal-own-chart"
+              style={{ '--a': d.ownership.a.pct, '--b': d.ownership.b.pct } as CSSProperties}
+            >
               <span className="rc-deal-own-bar" aria-hidden="true">
                 <span className="rc-deal-own-a" />
                 <span className="rc-deal-own-b" />
@@ -224,7 +230,7 @@ export function DealPage({ id }: { id: DealId }) {
                 <li key={k} className="rc-deal-step">
                   <p className="rc-t-head rc-deal-step-when">{s.when}</p>
                   <h4 className="rc-t-head">{s.what}</h4>
-                  <p className="rc-deal-step-text">{s.text}</p>
+                  {s.text ? <p className="rc-deal-step-text">{s.text}</p> : null}
                 </li>
               ))}
             </ol>
@@ -237,43 +243,37 @@ export function DealPage({ id }: { id: DealId }) {
               {d.roles.heading}
             </h3>
             <p className="rc-deal-body">{d.roles.intro}</p>
-            <ul className="rc-deal-roles">
-              {d.roles.list.map((r) => {
-                const b = roleBusiness(r.name);
-                return (
-                  <li key={r.name} className="rc-deal-role-item">
-                    <h4 className="rc-t-head">
-                      {b ? (
-                        <CapLink to={`/rmh-capital/businesses/${b}`} className="rc-link">
-                          {r.name}
-                        </CapLink>
-                      ) : (
-                        r.name
-                      )}
-                    </h4>
-                    <p className="rc-deal-role-text">{r.text}</p>
-                    {r.desks ? (
-                      <dl className="rc-deal-desks">
-                        {r.desks.map((desk) => (
-                          <div key={desk.k}>
-                            <dt className="rc-t-small">{desk.k}</dt>
-                            <dd className="rc-t-small">{desk.v}</dd>
-                          </div>
-                        ))}
-                      </dl>
-                    ) : null}
-                  </li>
-                );
-              })}
-            </ul>
           </StackItem>
         ) : null}
+
+        {d.roles?.list.map((r, k) => {
+          const b = roleBusiness(r.name);
+          return (
+            <StackItem
+              key={r.name}
+              id={`rc-deal-role-${k}`}
+              tick={r.name}
+              labelledBy={`rc-deal-role-${k}-h`}
+              className="rc-deal-item rc-deal-role-item"
+            >
+              <h3 id={`rc-deal-role-${k}-h`} className="rc-t-title">
+                {b ? (
+                  <CapLink to={`/rmh-capital/businesses/${b}`} className="rc-link">
+                    {r.name}
+                  </CapLink>
+                ) : (
+                  r.name
+                )}
+              </h3>
+              <p className="rc-deal-body rc-deal-role-text">{r.text}</p>
+            </StackItem>
+          );
+        })}
       </Stack>
 
       {/* 3. The quotation, the lead business and the other transactions */}
       <Panel
         size="screen"
-        as="nav"
         className={`rc-deal-end${d.quote ? '' : ' rc-deal-end--bare'}`}
         labelledBy="rc-deal-others-title"
         tick={othersName}
@@ -284,13 +284,13 @@ export function DealPage({ id }: { id: DealId }) {
           </div>
         ) : null}
         <div className="rc-deal-biz">
-          <h3 className="rc-t-title">{acted.alias ?? acted.name}</h3>
+          <h2 className="rc-t-title">{acted.alias ?? acted.name}</h2>
           <p className="rc-deal-biz-short">{acted.short}</p>
           <Cta to={`/rmh-capital/businesses/${acted.id}`} variant="line">
             {t('hb-biz-enter', { defaultValue: 'Enter {{name}}', name: acted.name })}
           </Cta>
         </div>
-        <section className="rc-deal-others" aria-labelledby="rc-deal-others-title">
+        <nav className="rc-deal-others" aria-labelledby="rc-deal-others-title">
           <h2 id="rc-deal-others-title" className="rc-t-title">
             {othersName}
           </h2>
@@ -301,7 +301,7 @@ export function DealPage({ id }: { id: DealId }) {
               </li>
             ))}
           </ul>
-        </section>
+        </nav>
       </Panel>
     </Tape>
   );

@@ -4,9 +4,8 @@
 .rmhc-root .rc-cta {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
   min-block-size: 48px;
-  padding-inline: 22px 20px;
+  padding-inline: 20px;
   border: 1px solid transparent;
   border-radius: 999px;
   corner-shape: round;
@@ -20,7 +19,7 @@
   white-space: nowrap;
 }
 /* Cta renders solid and line as glass (`rc-glass rc-glass--solid|line`, styles/glass.css), which sets their tint, text
-   and rim. These two rules are only the look of the bare class written by hand. The 22px inline padding is more than
+   and rim. These two rules are only the look of the bare class written by hand. The 20px inline padding is more than
    the 14px bezel, so a label never sits in the bending rim. */
 .rmhc-root .rc-cta--solid {
   background: var(--rc-ink);
@@ -42,16 +41,6 @@
   text-decoration-thickness: 1px;
   text-underline-offset: 0.22em;
 }
-.rmhc-root .rc-cta-arrow {
-  flex: none;
-  inline-size: 18px;
-  block-size: 12px;
-  transform: scaleX(var(--rc-dir)) translateX(0);
-}
-.rmhc-root :is(.rc-cta, .rc-ticket, .rc-home-page-link):hover .rc-cta-arrow,
-.rmhc-root :is(.rc-cta, .rc-ticket, .rc-home-page-link):focus-visible .rc-cta-arrow {
-  transform: scaleX(var(--rc-dir)) translateX(4px);
-}
 
 /* ── Figure: width by magnitude ─────────────────────────────────────────────────────────────────────────────── */
 /* Every size is capped so the number fits the room it has: `--rc-fig-em` (set by Figure.tsx) is the number's width
@@ -62,7 +51,7 @@
   --rc-fig-room: calc(100vw - 2 * var(--rc-pad));
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   max-inline-size: 100%;
 }
 .rmhc-root .rc-col:not(.rc-col--narrow) .rc-figure {
@@ -117,7 +106,7 @@
 .rmhc-root .rc-scale-note {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
   inline-size: auto;
   min-inline-size: min(10rem, 100%);
   max-inline-size: 100%;
@@ -232,8 +221,6 @@
 .rmhc-root .rc-ticket-go {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
   margin-block-start: auto;
   padding-block-start: 12px;
   border-block-start: 1px solid var(--rc-line);
@@ -263,7 +250,7 @@
   flex: none;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   inline-size: var(--rc-col);
   padding-inline: var(--rc-gap);
   border-inline-start: 1px solid var(--rc-line);
@@ -281,32 +268,6 @@
 }
 .rmhc-root .rc-col:last-child {
   padding-inline-end: 0;
-}
-
-/* ── Prose ──────────────────────────────────────────────────────────────────────────────────────────────────── */
-.rmhc-root .rc-prose {
-  box-sizing: content-box;
-  inline-size: var(--rc-read);
-}
-.rmhc-root .rc-prose--col {
-  inline-size: var(--rc-col);
-}
-.rmhc-root .rc-prose p {
-  font-size: 1.0625rem;
-  line-height: 1.55;
-  text-wrap: pretty;
-}
-.rmhc-root .rc-prose p + p {
-  margin-block-start: 0.85em;
-}
-.rmhc-root .rc-prose-split {
-  display: flex;
-  align-items: flex-start;
-}
-.rmhc-root .rc-prose-split > .rc-prose + .rc-prose {
-  margin-inline-start: var(--rc-gap);
-  padding-inline-start: var(--rc-gap);
-  border-inline-start: 1px solid var(--rc-line);
 }
 
 /* ── Quote ──────────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -352,44 +313,6 @@
   padding-block-start: 12px;
   border-block-start: 1px solid var(--rc-line);
   color: var(--rc-ink-2);
-}
-
-/* ── ArcSegment: the company arc, one segment per panel ─────────────────────────────────────────────────────── */
-.rmhc-root .rc-arc-host {
-  --rc-band: calc(var(--rc-h) * 0.3);
-}
-.rmhc-root .rc-arc {
-  position: absolute;
-  inset-inline: var(--rc-pad) calc(-1 * var(--rc-pad));
-  inset-block-end: calc(var(--rc-bb) + var(--rc-foot));
-  block-size: var(--rc-band);
-  pointer-events: none;
-}
-.rmhc-root .rc-arc-svg {
-  position: absolute;
-  inset: 0;
-  inline-size: 100%;
-  block-size: 100%;
-  overflow: visible;
-  transform: scaleX(var(--rc-dir));
-}
-.rmhc-root .rc-arc-drop {
-  position: absolute;
-  inset-inline-start: 0;
-  inset-block-start: calc(var(--rc-y) * 1%);
-  inset-block-end: calc(-1 * var(--rc-foot));
-  inline-size: 1px;
-  background: var(--rc-line);
-}
-.rmhc-root .rc-arc-dot {
-  position: absolute;
-  inset-inline-start: -5px;
-  inset-block-start: calc(var(--rc-y) * 1% - 5px);
-  inline-size: 10px;
-  block-size: 10px;
-  border-radius: 50%;
-  corner-shape: round;
-  box-shadow: 0 0 0 4px var(--rc-paper);
 }
 
 /* Plate: a picture. No caption, no credit line; the box is sized by the page, the image covers it. */

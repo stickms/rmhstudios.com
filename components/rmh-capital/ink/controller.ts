@@ -1,13 +1,15 @@
 /**
  * The live ink's loop, three-free. InkProvider starts it once. It decides whether ink may run (WebGL2, motion allowed,
- * not Still, not forced colours, the tab visible), loads the field chunk after the first idle and only when the page
+ * not Still, not forced colours, not low-end, not a phone, the tab visible), loads the field chunk after the first idle and only when the page
  * has an ink element, and drives frames from gsap.ticker (never a hand-written animation frame loop):
  * measure every visible element, render the field once, copy each element's rectangle.
  *
  * Ink as position: the noise phase is the drift plus the tape's position in screens, eased. While the tape moves the
- * ink flows at full frame rate; at rest it eases down to a slow drift capped at 30 fps. Nothing runs while no ink
+ * ink flows at full frame rate; at rest it eases down to a slow drift capped at 30 fps, and 10 fps after 8 s of stillness. Nothing runs while no ink
  * element is near the screen or the tab is hidden.
  */
+import { isLowEndCapability } from '@/lib/low-end';
+import { SCENE_MIN_WIDTH } from '../scene/decide';
 import { gsap } from '../tape/gsap';
 import { tapeStore } from '../tape/store';
 import { DEFAULT_PALETTE, readPalette } from './palette';
@@ -35,6 +37,9 @@ const IDLE_RATE = 0.09;
 const FLOW_RATE = 0.22;
 const POS_GAIN = 0.32;
 const REST_FPS = 30;
+/** After this long with no tape movement and no pointer, the field drops to a slow drift (and wakes at once on any). */
+const SLEEP_AFTER = 8000;
+const SLEEP_FPS = 10;
 
 type Measured = { op: CopyOp | null; hero: HeroOp | null; rect: DOMRect };
 
@@ -50,6 +55,7 @@ let rate = IDLE_RATE;
 let drift = 0;
 let posPhase: number | null = null;
 let wake = false;
+let busyAt = 0;
 
 let layout: FieldLayout | null = null;
 const pointer = { x: -1, y: -1, at: 0, tiltX: 0, tiltY: 0, glow: 0, gx: 0.5, gy: 0.5 };
@@ -70,6 +76,10 @@ export function inkEligible(): boolean {
   if (document.documentElement.dataset.jellyMotion === 'still') return false;
   if (!mq('(prefers-reduced-motion: no-preference)')) return false;
   if (mq('(forced-colors: active)')) return false;
+  // The same rule the 3D scenes follow: not on a low-end device, and not on a phone (a coarse pointer under 820px).
+  // The CSS gradient is the still for them, and three plus fiber are never fetched.
+  if (isLowEndCapability()) return false;
+  if (!mq('(pointer: fine)') && window.innerWidth < SCENE_MIN_WIDTH) return false;
   return true;
 }
 
@@ -109,6 +119,7 @@ function update() {
   if (run && !ticking) {
     ticking = true;
     lastFrame = 0;
+    busyAt = 0;
     gsap.ticker.add(tick);
   } else if (!run && ticking) {
     ticking = false;
@@ -213,7 +224,9 @@ function tick() {
   const settling = posPhase !== null && Math.abs(target - posPhase) > 0.002;
   const hot = pointerOn && t0 - pointer.at < 1200;
   const fast = s.moving || wake || settling || hot || rate > IDLE_RATE + 0.005;
-  if (!fast && lastFrame && t0 - lastFrame < 1000 / REST_FPS - 1.5) return;
+  if (fast || !busyAt) busyAt = t0;
+  const fps = t0 - busyAt > SLEEP_AFTER ? SLEEP_FPS : REST_FPS;
+  if (!fast && lastFrame && t0 - lastFrame < 1000 / fps - 1.5) return;
   const dt = lastFrame ? Math.min(0.1, (t0 - lastFrame) / 1000) : 1 / 60;
   lastFrame = t0;
   wake = false;

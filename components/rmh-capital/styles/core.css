@@ -273,6 +273,13 @@ html[lang='ar'] .rmhc-root :is([class*='rc-t-'], .rc-menu-name, .rc-end-word, .r
 .rmhc-root .rc-chapter.rc-tone-paper {
   background: var(--rc-paper);
 }
+/* A paper panel outside a deep or tint chapter paints its own paper too: when the end panel turns the tape's ground
+   deep, the last paper panel still on screen keeps its ground and its dark text stays readable. A paper panel inside a
+   deep or tint chapter paints none, and shows its chapter's. */
+/* Zero specificity past the root, so a page's own panel ground still wins. */
+.rmhc-root :where(.rc-panel.rc-tone-paper:not(:is(.rc-tone-deep, .rc-tone-tint) *)) {
+  background-color: var(--rc-paper);
+}
 /* Where a link's travel hands focus (a chapter's heading): read out, never ringed, since it is not a control. */
 .rmhc-root [data-rc-arrival]:focus {
   outline: none;
@@ -331,10 +338,6 @@ html[lang='ar'] .rmhc-root :is([class*='rc-t-'], .rc-menu-name, .rc-end-word, .r
   block-size: 18px;
   background: var(--rc-ink-3);
 }
-/* The label under the readout's flag says what the flag says: only its mark stays (useTape sets the attribute). */
-.rmhc-root .rc-tick[data-rc-covered] {
-  color: transparent;
-}
 /* On a live tape the flag names the panel at the marker (and, from 480px, the minimap draws the page to scale and the
    crosshair names the panel under the pointer): the foot keeps each tick's mark and drops the row of labels, so no
    name is printed twice. Server HTML keeps them, as the rail's only names before the script runs. */
@@ -362,7 +365,8 @@ html[lang='ar'] .rmhc-root :is([class*='rc-t-'], .rc-menu-name, .rc-end-word, .r
 /* ── short screens: a phone on its side, 200% zoom, a large default text size ──────────────────────────────── */
 /* In em, so a reader's larger default text size counts as a shorter screen too (31.25em is 500px at 16px). The
    chrome gives back height, the display sizes follow the panel's height, and as the last resort a panel whose
-   content still does not fit (useTape marks it `data-rc-tall`) scrolls down inside itself. The wheel and the up and
+   content still does not fit above the rail's band (useTape marks it `data-rc-tall`) scrolls down inside itself, on
+   a short screen and on a phone held upright. The wheel and the up and
    down arrows scroll such a panel first and move the tape once it is at its end; touch pans it vertically and the
    tape sideways. Before the script runs, every panel may scroll. */
 @media (max-height: 31.25em) {
@@ -380,13 +384,29 @@ html[lang='ar'] .rmhc-root :is([class*='rc-t-'], .rc-menu-name, .rc-end-word, .r
     font-size: clamp(1.25rem, calc(var(--rc-h) * 0.075), 2rem);
   }
 }
-@media (max-height: 31.25em), (max-width: 21.25em) {
+@media (max-height: 31.25em), (max-width: 819px) {
   .rmhc-root .rc-panel[data-rc-tall],
   .rmhc-root .rc-tape:not([data-live]) .rc-panel {
     overflow-y: auto;
     overscroll-behavior-y: contain;
     scrollbar-width: thin;
     scrollbar-color: var(--rc-line-strong) transparent;
+  }
+  /* The rail's band becomes a transparent border, so the scrollport itself ends above the flag and the rail: the last
+     line scrolls up to sit above them. (End padding does not reach content that overflows a grid or flex child, so
+     padding alone left that content under the rail.) The border shows the panel's own ground. */
+  .rmhc-root .rc-panel[data-rc-tall] {
+    padding-block-end: 0;
+    border-block-end: calc(var(--rc-bb) + var(--rc-foot)) solid transparent;
+  }
+  /* Such a panel is a keyboard stop of its own. An outline outside it would sit under the bars and off the screen,
+     so its ring is drawn inside its scrollport (above the rail's band; the top bar covers only its top edge). */
+  .rmhc-root .rc-panel[data-rc-tall]:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 2px var(--rc-ink);
+  }
+  .rmhc-root .rc-panel[data-rc-tall].rc-tone-deep:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--rc-paper);
   }
   /* A panel that scrolls would carry its tick up over its own text; the flag still names the panel. */
   .rmhc-root .rc-panel[data-rc-tall] > .rc-tick {

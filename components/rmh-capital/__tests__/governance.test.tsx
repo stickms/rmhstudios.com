@@ -85,20 +85,28 @@ describe('the governance page', () => {
   it('has one h1, "Governance", and the plain section names', () => {
     expect(out.match(/<h1[\s>]/g)?.length).toBe(1);
     expect(out).toMatch(/<h1 id="rc-gov-title"[^>]*>Governance</);
-    for (const s of ['How the firm is governed', 'Three rules', 'Executive committee', 'Business heads']) {
+    for (const s of ['Three rules', 'Leadership', 'Executive committee', 'Business heads']) {
       expect(all).toContain(s);
     }
     expect(all).not.toMatch(/Who decides, in order|work of fiction/);
   });
 
-  it('draws the structure as roles and bodies, with the control line to the Board', () => {
-    const lead = all.slice(all.indexOf('class="rc-gov-figure"'), all.indexOf('class="rc-panel rc-panel--screen rc-tone-paper rc-gov-rules'));
-    expect(lead.length).toBeGreaterThan(0);
+  it('draws the structure once, as roles and bodies, with the control line to the Board', () => {
+    expect(count('class="rc-gov-org ')).toBe(1);
+    expect(all).not.toContain('rc-gov-figure');
+    const drawn = all.slice(all.indexOf('class="rc-gov-org '), all.indexOf('</nav>', all.indexOf('class="rc-gov-org ')));
     for (const s of ['The Board', 'Audit & Risk Committee', 'Chief Executive', 'Risk', 'Legal', 'Compliance']) {
-      expect(lead).toContain(s);
+      expect(drawn).toContain(s);
     }
-    expect(lead).toContain('rc-gov-ln--control');
-    for (const name of [...OFFICERS, ...HEADS]) expect(lead).not.toContain(name);
+    expect(drawn).toContain('rc-gov-ln--control');
+    for (const name of [...OFFICERS, ...HEADS]) expect(drawn).not.toContain(name);
+  });
+
+  it('says each line of report once, on the first person it covers', () => {
+    expect(count('Reports to the Board')).toBe(1);
+    expect(count('Risk, Legal and Compliance report to the Chief Executive')).toBe(1);
+    expect(count('Everyone from here on reports to the Chief Executive')).toBe(1);
+    expect(count('class="rc-gov-to"')).toBe(3);
   });
 
   it('makes the roster one stack whose index seats link to its sixteen items, in order', () => {

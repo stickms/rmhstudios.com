@@ -27,6 +27,7 @@ import {
   nightOutline,
   officeFace,
   officeRoute,
+  PIN_MIN_FACING,
   pinShows,
   shows,
   slerp,
@@ -141,6 +142,19 @@ describe('what shows near the outline', () => {
     const ldn = toView(toVec(-0.13, 51.51, 1 + PIN_H), 104, GLOBE_TILT);
     expect(pinShows(-0.13, 51.51, 104, GLOBE_TILT)).toBe(Math.hypot(ldn[0], ldn[1]) < RIM && ldn[2] > 0);
     expect(pinShows(-0.13, 51.51, 104, GLOBE_TILT)).toBe(false);
+  });
+
+  it('leaves an unlit pin out while it is side-on, but keeps a lit one', () => {
+    // London seen from a view well west of it sits near the outline: facing is positive but small.
+    const lon = -0.13;
+    const lat = 51.51;
+    let view = -170;
+    while (facing(lon, lat, view, GLOBE_TILT) < PIN_MIN_FACING - 0.1 && view < 20) view += 1;
+    const f = facing(lon, lat, view, GLOBE_TILT);
+    expect(f).toBeGreaterThan(0);
+    expect(f).toBeLessThan(PIN_MIN_FACING);
+    expect(pinShows(lon, lat, view, GLOBE_TILT)).toBe(false);
+    expect(pinShows(lon, lat, 0, GLOBE_TILT)).toBe(true);
   });
 });
 

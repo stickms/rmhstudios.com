@@ -61,6 +61,12 @@
   max-inline-size: none;
 }
 /* The globe has a host of its own, with a definite size: it fills 90% of the shorter side and sits in the middle. */
+/* The section's heading stands above its items: larger than a city's name (clamped on the pinned screen below), but
+   not so large that it shrinks the globe on a laptop. */
+.rmhc-root .rc-stack-aside .rc-contact-offices-h {
+  font-size: clamp(2.5rem, calc(var(--rc-h) * 0.08), 5rem);
+  line-height: 1;
+}
 .rmhc-root .rc-contact-globe {
   position: relative;
   inline-size: min(100%, 22rem);
@@ -152,7 +158,7 @@
     container-type: size;
   }
   .rmhc-root .rc-tape[data-live] .rc-contact-stack .rc-stack-col {
-    gap: 84px;
+    gap: 80px;
   }
   .rmhc-root .rc-tape[data-live] .rc-contact-office {
     display: grid;
@@ -165,7 +171,7 @@
     row-gap: var(--rc-step);
     inline-size: 100%;
     max-inline-size: none;
-    block-size: calc(100cqb - 84px);
+    block-size: calc(100cqb - 80px);
   }
   .rmhc-root .rc-tape[data-live] .rc-contact-head {
     grid-area: head;
@@ -238,14 +244,6 @@
 .rmhc-root .rc-contact-form-h {
   font-size: max(2.5rem, min(calc(var(--rc-h) * 0.13), 15cqi, 8rem));
   line-height: 0.95;
-}
-.rmhc-root .rc-contact-team {
-  margin-block-start: auto;
-  max-inline-size: 26rem;
-  color: var(--rc-ink-2);
-  font-size: clamp(1.0625rem, 0.5rem + 0.6vw, 1.375rem);
-  line-height: 1.5;
-  text-wrap: pretty;
 }
 .rmhc-root .rc-contact-f-type { grid-area: type; }
 .rmhc-root .rc-contact-f-name { grid-area: name; }
@@ -335,7 +333,7 @@ html[dir='rtl'] .rmhc-root .rc-field select {
   font-weight: 560;
 }
 .rmhc-root .rc-contact-f-submit .rc-cta {
-  padding-inline: 26px;
+  padding-inline: 24px;
 }
 
 /* A laptop screen (under 760px tall): the fields take three columns so the form still fits one screen. */
@@ -400,9 +398,6 @@ html[dir='rtl'] .rmhc-root .rc-field select {
   }
   .rmhc-root .rc-contact-form-h {
     font-size: min(calc(var(--rc-h) * 0.1), 14vw);
-  }
-  .rmhc-root .rc-contact-team {
-    margin-block-start: 0;
   }
   .rmhc-root .rc-contact-f-submit {
     align-self: start;

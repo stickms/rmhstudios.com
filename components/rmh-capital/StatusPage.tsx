@@ -102,8 +102,8 @@ export function CapitalErrorPage({ error, reset }: { error: unknown; reset?: () 
           {t('ax-status-error-heading', { defaultValue: 'This page did not load' })}
         </Ink>
         <p className="rc-t-body rc-status-line">
-          {t('ax-status-error-line', {
-            defaultValue: 'This page failed to load. Try again, or start again from the first page.',
+          {t('ax-status-error-line-short', {
+            defaultValue: 'This page failed to load. Try again, or go to the first page.',
           })}
         </p>
         <div className="rc-actions rc-status-actions">
@@ -127,9 +127,7 @@ export function CapitalNotFoundPage() {
           {t('ax-status-404-heading', { defaultValue: 'Page not found' })}
         </Ink>
         <p className="rc-t-body rc-status-line">
-          {t('ax-status-404-line', {
-            defaultValue: 'There is no page at this address. It may have moved, or it never existed.',
-          })}
+          {t('ax-status-404-line-short', { defaultValue: 'There is no page at this address.' })}
         </p>
         <div className="rc-actions rc-status-actions">
           <Cta to="/rmh-capital">{t('ax-status-home-page', { defaultValue: 'Home page' })}</Cta>

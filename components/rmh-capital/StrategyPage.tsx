@@ -1,13 +1,13 @@
 /**
  * RMH Capital, Strategy. Four screens and the end panel:
  *
- * 1. The lead: the page's name in ink with what the page holds beside it, and the claim across the foot.
+ * 1. The lead: one group centred in the screen: the page's name in ink and one sentence under it.
  * 2. Our five theses: one stack of cards, one card at a time. The aside names the stack and shows the title of the thesis on the reading
- *    line in ink, with the numbered index; each card in the column pairs the claim with what it commits the firm to,
+ *    line in ink, with the index; each card in the column pairs the claim with what it commits the firm to,
  *    and its deep lower half says what would prove the thesis wrong. Where the stack is not pinned (touch, phones,
  *    short screens, before the script runs) each card carries its own title.
- * 3. How the firm's capital is allocated: a treemap, every block's area to scale, sized to its half of the screen,
- *    with the same figures as a table beside it. Its blocks grow in, largest first, as the panel arrives.
+ * 3. How the firm's capital is allocated: the six shares once, as a table whose rows each carry a bar to scale; the
+ *    bars grow in, largest first, as the panel arrives.
  * 4. What we will not do: the list, and what to read next beside it.
  */
 import { useEffect, useRef } from 'react';
@@ -33,79 +33,6 @@ export const ALLOCATION: { id: BusinessId; pct: number }[] = [
   { id: 'venture-capital', pct: 6 },
   { id: 'management-consulting', pct: 2 },
 ];
-
-/** A block of the treemap, in percent of the map's width (x, w) and height (y, h). */
-export interface Block {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
-
-/**
- * A squarified treemap (Bruls, Huizing and van Wijk) of `values`, largest first, in a box `width` by `height`.
- * Returns each value's block in percent of the box, so the map can be drawn at any size: stretching a box along one
- * axis scales every block's area by the same factor, so the areas stay to scale.
- */
-export function treemap(values: number[], width: number, height: number): Block[] {
-  const total = values.reduce((s, v) => s + v, 0);
-  const out: Block[] = [];
-  let x = 0;
-  let y = 0;
-  let w = width;
-  let h = height;
-  // Areas in the box's own units.
-  const areas = values.map((v) => (v / total) * width * height);
-  const worst = (row: number[], side: number) => {
-    const s = row.reduce((a, b) => a + b, 0);
-    const max = Math.max(...row);
-    const min = Math.min(...row);
-    return Math.max((side * side * max) / (s * s), (s * s) / (side * side * min));
-  };
-  const place = (row: number[]) => {
-    const s = row.reduce((a, b) => a + b, 0);
-    if (w >= h) {
-      // A column along the left of what is left.
-      const cw = s / h;
-      let cy = y;
-      for (const a of row) {
-        const ch = a / cw;
-        out.push({ x, y: cy, w: cw, h: ch });
-        cy += ch;
-      }
-      x += cw;
-      w -= cw;
-    } else {
-      // A row along the top.
-      const rh = s / w;
-      let cx = x;
-      for (const a of row) {
-        const rw = a / rh;
-        out.push({ x: cx, y, w: rw, h: rh });
-        cx += rw;
-      }
-      y += rh;
-      h -= rh;
-    }
-  };
-  let row: number[] = [];
-  for (const a of areas) {
-    const side = Math.min(w, h);
-    if (row.length === 0 || worst([...row, a], side) <= worst(row, side)) {
-      row.push(a);
-    } else {
-      place(row);
-      row = [a];
-    }
-  }
-  if (row.length) place(row);
-  const pct = (n: number, of: number) => Math.round((n / of) * 10000) / 100;
-  return out.map((b) => ({ x: pct(b.x, width), y: pct(b.y, height), w: pct(b.w, width), h: pct(b.h, height) }));
-}
-
-/** The map's proportions on a wide screen (its half of the content box); a phone stretches it, areas still to scale. */
-const MAP_W = 7;
-const MAP_H = 6;
 
 /**
  * Marks an element `data-rc-on` once half of it is on screen, so its drawing plays once as it arrives
@@ -154,7 +81,7 @@ export default function StrategyPage() {
     {
       id: 'thesis-walls',
       tick: t('ax-strategy-tick-2', { defaultValue: 'The walls' }),
-      title: t('hb-st-2-title', { defaultValue: 'Walls belong in the ledger, not the corridor.' }),
+      title: t('ax-strategy-thesis-walls-title', { defaultValue: 'One client record enforces the ethics walls.' }),
       claim: t('hb-st-2-claim', {
         defaultValue:
           'Integration used to mean everyone knowing everything, which is why regulators distrusted it. A shared client record that enforces ethics walls itself lets six businesses see one client without seeing what they must not.',
@@ -232,36 +159,25 @@ export default function StrategyPage() {
     t('hb-st-not-4', { defaultValue: 'Publish forecasts of markets, rates or returns.' }),
     t('hb-st-not-5', { defaultValue: 'Open a seventh business before the six are one firm.' }),
   ];
-  const reads: { to: CapTo; title: string; line: string }[] = [
+  const reads: { to: CapTo; title: string }[] = [
     {
       to: '/rmh-capital/insights/letter-to-partners-2026',
       title: t('hb-st-close-letter', { defaultValue: 'The 2026 letter' }),
-      line: t('ax-strategy-read-letter', { defaultValue: 'How the five theses held up this year, in numbers.' }),
     },
     {
       to: '/rmh-capital/governance',
       title: t('nav-governance', { defaultValue: 'Governance' }),
-      line: t('ax-strategy-read-governance', {
-        defaultValue: 'Who decides, and the committees that keep these rules.',
-      }),
     },
     {
       to: '/rmh-capital/history',
       title: t('nav-history', { defaultValue: 'History' }),
-      line: t('ax-strategy-read-history', {
-        defaultValue: 'Six centuries of the argument over one house for every need.',
-      }),
     },
   ];
   const commitsLabel = t('hb-st-commits', { defaultValue: 'It commits us to' });
   const wrongLabel = t('hb-st-wrong', { defaultValue: 'It would be wrong if' });
-  const blocks = treemap(
-    ALLOCATION.map((a) => a.pct),
-    MAP_W,
-    MAP_H,
-  );
+  const top = Math.max(...ALLOCATION.map((a) => a.pct));
   const inkOf = (i: number) => arcColor(i, ALLOCATION.length - 1);
-  const mapRef = useArrival<HTMLOListElement>();
+  const tableRef = useArrival<HTMLTableElement>();
 
   return (
     <Tape axis={{ label: axes.strategy }} className="rc-st">
@@ -272,19 +188,13 @@ export default function StrategyPage() {
         labelledBy="rc-st-title"
         tick={t('ax-strategy-tick-lead', { defaultValue: 'Overview' })}
       >
-        <div className="rc-st-lead-top">
-          <Ink as="h1" id="rc-st-title" className="rc-t-mega rc-st-h1">
-            {t('ax-strategy-title', { defaultValue: 'Strategy' })}
-          </Ink>
-          <p className="rc-st-lead-body">
-            {t('ax-strategy-lede-body', {
-              defaultValue:
-                'These are the five beliefs the firm is built on, what each one commits us to, and the evidence that would change our minds. After them: how the firm’s own capital is allocated across the six businesses, and what we will not do.',
-            })}
-          </p>
-        </div>
-        <p className="rc-t-display rc-st-lead-claim rc-end">
-          {t('ax-strategy-lede-claim', { defaultValue: 'A strategy that cannot be wrong is not a strategy.' })}
+        <Ink as="h1" id="rc-st-title" className="rc-t-mega rc-st-h1">
+          {t('ax-strategy-title', { defaultValue: 'Strategy' })}
+        </Ink>
+        <p className="rc-t-display rc-st-lead-claim">
+          {t('ax-strategy-lede-one', {
+            defaultValue: 'Five beliefs the firm is built on, each with the evidence that would prove it wrong.',
+          })}
         </p>
       </Panel>
 
@@ -319,12 +229,12 @@ export default function StrategyPage() {
               </h3>
               <p className="rc-t-body rc-st-claim">{th.claim}</p>
               <dl className="rc-st-commits">
-                <dt className="rc-t-small">{commitsLabel}</dt>
+                <dt className="rc-visually-hidden">{commitsLabel}</dt>
                 <dd className="rc-t-body">{th.commits}</dd>
               </dl>
             </div>
             <dl className="rc-st-wrong rc-tone-deep">
-              <dt className="rc-t-small">{wrongLabel}</dt>
+              <dt className="rc-visually-hidden">{wrongLabel}</dt>
               <dd className="rc-st-wrong-dd">{th.wrong}</dd>
             </dl>
           </StackItem>
@@ -350,71 +260,34 @@ export default function StrategyPage() {
                   'Each business holds capital for its own risk. The lending and owning businesses take the most because they take the longest risks; advice takes almost none.',
               })}
             </p>
-            <table className="rc-st-table">
-              <caption className="rc-visually-hidden">
-                {t('hb-st-alloc-caption', { defaultValue: 'Share of equity capital by business, end of 2026' })}
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col" className="rc-t-small">
-                    {t('hb-st-alloc-col-biz', { defaultValue: 'Business' })}
-                  </th>
-                  <th scope="col" className="rc-t-small rc-num">
-                    {t('ax-strategy-alloc-col-share', { defaultValue: 'Share of equity, end of 2026' })}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {ALLOCATION.map((a, i) => (
-                  <tr key={a.id}>
-                    <th scope="row">
-                      <span
-                        className="rc-st-swatch"
-                        aria-hidden="true"
-                        style={{ '--rc-seg': inkOf(i) } as CSSProperties}
-                      />
-                      <CapLink to={`/rmh-capital/businesses/${a.id}`} className="rc-link">
-                        {businessName(t, a.id)}
-                      </CapLink>
-                    </th>
-                    <td className="rc-num">{a.pct}%</td>
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot>
-                <tr>
-                  <th scope="row">{t('hb-st-alloc-total', { defaultValue: 'Total' })}</th>
-                  <td className="rc-num">100%</td>
-                </tr>
-              </tfoot>
-            </table>
           </div>
-          <ol ref={mapRef} className="rc-st-map" aria-hidden="true">
-            {ALLOCATION.map((a, i) => {
-              const b = blocks[i]!;
-              return (
-                <li
+          <table ref={tableRef} className="rc-st-table">
+            <caption className="rc-visually-hidden">
+              {t('hb-st-alloc-caption', { defaultValue: 'Share of equity capital by business, end of 2026' })}
+            </caption>
+            <thead className="rc-visually-hidden">
+              <tr>
+                <th scope="col">{t('hb-st-alloc-col-biz', { defaultValue: 'Business' })}</th>
+                <th scope="col">{t('ax-strategy-alloc-col-share', { defaultValue: 'Share of equity, end of 2026' })}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ALLOCATION.map((a, i) => (
+                <tr
                   key={a.id}
-                  className="rc-st-block"
-                  style={
-                    {
-                      '--rc-seg': inkOf(i),
-                      '--i': i,
-                      insetInlineStart: `${b.x}%`,
-                      insetBlockStart: `${b.y}%`,
-                      inlineSize: `${b.w}%`,
-                      blockSize: `${b.h}%`,
-                    } as CSSProperties
-                  }
+                  style={{ '--rc-seg': inkOf(i), '--i': i, '--w': `${((a.pct / top) * 100).toFixed(2)}%` } as CSSProperties}
                 >
-                  <span className="rc-st-block-in">
-                    <span className="rc-st-block-n">{a.pct}%</span>
-                    <span className="rc-st-block-name">{businessName(t, a.id)}</span>
-                  </span>
-                </li>
-              );
-            })}
-          </ol>
+                  <th scope="row">
+                    <CapLink to={`/rmh-capital/businesses/${a.id}`} className="rc-link rc-st-row-name">
+                      {businessName(t, a.id)}
+                    </CapLink>
+                    <span className="rc-st-bar" aria-hidden="true" />
+                  </th>
+                  <td className="rc-num">{a.pct}%</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </Panel>
 
@@ -439,16 +312,12 @@ export default function StrategyPage() {
               ))}
             </ul>
           </div>
-          <nav className="rc-st-read" aria-labelledby="rc-st-read-h">
-            <h2 id="rc-st-read-h" className="rc-t-small rc-st-read-h">
-              {t('ax-strategy-read-title', { defaultValue: 'Read next' })}
-            </h2>
+          <nav className="rc-st-read" aria-label={t('ax-strategy-read-title', { defaultValue: 'Read next' })}>
             <ul className="rc-st-read-list">
               {reads.map((r) => (
                 <li key={r.to}>
                   <CapLink to={r.to} className="rc-st-read-link">
                     <span className="rc-st-read-t">{r.title}</span>
-                    <span className="rc-t-small rc-st-read-line">{r.line}</span>
                   </CapLink>
                 </li>
               ))}

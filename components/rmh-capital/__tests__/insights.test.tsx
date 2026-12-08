@@ -123,3 +123,27 @@ describe('an article', () => {
     expect(body).not.toMatch(/work of (satire|fiction)/);
   });
 });
+
+describe('read times and the pull quote', () => {
+  it('works the read time out from the real word count at about 230 words a minute, at least one', async () => {
+    const { readMinutes, getInsight, INSIGHT_SLUGS } = await import('../content/insights');
+    const words = (n: number) => Array.from({ length: n }, () => 'word').join(' ');
+    expect(readMinutes([{ paras: [words(10)] }])).toBe(1);
+    expect(readMinutes([{ paras: [words(230)] }, { heading: 'Two words', paras: [words(228)] }])).toBe(2);
+    const t = ((_k: string, o?: { defaultValue?: string }) => o?.defaultValue ?? _k) as Parameters<typeof getInsight>[0];
+    for (const s of INSIGHT_SLUGS) {
+      const a = getInsight(t, s);
+      expect(a.minutes).toBe(readMinutes(a.sections));
+      expect(a.minutes).toBeLessThanOrEqual(3);
+    }
+  });
+
+  it('does not say the pull quote twice in the 2026 letter', async () => {
+    const { getInsight } = await import('../content/insights');
+    const t = ((_k: string, o?: { defaultValue?: string }) => o?.defaultValue ?? _k) as Parameters<typeof getInsight>[0];
+    const a = getInsight(t, 'letter-to-partners-2026');
+    const body = a.sections.flatMap((s) => s.paras).join(' ');
+    expect(a.pull).toBeTruthy();
+    expect(body).not.toContain(a.pull!);
+  });
+});

@@ -1,33 +1,34 @@
 /* RMH Capital: the strategy page (StrategyPage.tsx). Four screens on the 12-column grid of the content box: the lead,
-   the five theses (a pinned stack of cards), the capital allocation (treemap and table) and what we will not do. */
+   the five theses (a pinned stack of cards), the capital allocation (one table with a bar to scale in each row) and
+   what we will not do. */
 
-/* ── 1. the lead: the name and what the page holds on one line at the top, the claim across the foot ───────── */
-.rmhc-root .rc-st-lead-top {
+/* ── 1. the lead: one group centred in the screen: the name and one sentence under it ── */
+.rmhc-root .rc-st-lead {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: auto auto;
   column-gap: var(--rc-gap);
-  align-items: end;
-  inline-size: 100%;
+  row-gap: calc(2 * var(--rc-step));
+  align-content: center;
+  align-items: start;
 }
 .rmhc-root .rc-st-h1 {
-  grid-column: 1 / span 7;
-}
-.rmhc-root .rc-st-lead-body {
-  grid-column: 8 / span 5;
-  max-inline-size: 30rem;
-  /* Its last line sits on the name's baseline. */
-  padding-block-end: 0.35em;
-  color: var(--rc-ink-2);
-  font-size: clamp(1.0625rem, calc(var(--rc-h) * 0.027), 1.5rem);
-  line-height: 1.45;
-  text-wrap: pretty;
+  grid-column: 1 / -1;
 }
 .rmhc-root .rc-st-lead-claim {
-  max-inline-size: 19ch;
-  font-size: clamp(2.5rem, calc(var(--rc-h) * 0.14), 7rem);
+  grid-column: 1 / span 12;
+  max-inline-size: 34ch;
+  font-size: clamp(2.25rem, calc(var(--rc-h) * 0.07), 4.5rem);
   text-wrap: balance;
 }
 @media (max-width: 819px) {
+  .rmhc-root .rc-st-lead {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    row-gap: calc(1.5 * var(--rc-step));
+  }
   .rmhc-root .rc-st-lead-claim {
     max-inline-size: none;
     font-size: clamp(1.75rem, 9vw, 2.75rem);
@@ -56,20 +57,6 @@
   line-height: 1.02;
   letter-spacing: -0.025em;
   text-wrap: balance;
-}
-/* The index is numbered: these are five numbered theses. */
-.rmhc-root .rc-st-theses .rc-stack-index ol {
-  counter-reset: rc-st-thesis;
-}
-.rmhc-root .rc-st-theses .rc-stack-index li {
-  counter-increment: rc-st-thesis;
-}
-.rmhc-root .rc-st-theses .rc-stack-link::after {
-  content: counter(rc-st-thesis);
-  order: -1;
-  inline-size: 2ch;
-  margin-inline-end: 12px;
-  font-variant-numeric: tabular-nums;
 }
 
 /* A card: the claim and the commitment on its upper half, what would prove it wrong as its deep lower half. */
@@ -108,12 +95,6 @@
   margin: 0;
   padding-inline-start: var(--rc-gap);
   border-inline-start: 1px solid var(--rc-line);
-}
-.rmhc-root .rc-st-commits dt,
-.rmhc-root .rc-st-wrong dt {
-  margin-block-end: 8px;
-  color: var(--rc-ink-3);
-  font-weight: 560;
 }
 .rmhc-root .rc-st-commits dd,
 .rmhc-root .rc-st-wrong dd {
@@ -180,24 +161,26 @@
     -webkit-mask-image: none;
     mask-image: none;
   }
+  /* The card stands the window's height; its top half is as tall as its text, and the deep half takes the rest, so
+     the deep block follows the body directly. */
   .rmhc-root .rc-tape[data-live] .rc-st-card {
     block-size: 100%;
     max-inline-size: none;
   }
   .rmhc-root .rc-tape[data-live] .rc-st-card-top {
-    flex: 1 1 0;
+    flex: 0 0 auto;
   }
   .rmhc-root .rc-tape[data-live] .rc-st-wrong {
-    flex: 0 0 auto;
-    justify-content: flex-end;
-    min-block-size: 40%;
+    flex: 1 0 auto;
+    justify-content: center;
+    min-block-size: 30%;
   }
   .rmhc-root .rc-tape[data-live] .rc-st-theses .rc-stack-link {
     font-size: 1rem;
   }
 }
 
-/* ── 3. how the firm's capital is allocated: text and table on five columns, the treemap on seven ────────── */
+/* ── 3. how the firm's capital is allocated: the heading on five columns, the table on the last six ──────────── */
 .rmhc-root .rc-st-alloc-text {
   grid-column: 1 / span 5;
   display: flex;
@@ -212,119 +195,60 @@
 .rmhc-root .rc-st-alloc-lede {
   color: var(--rc-ink-2);
 }
+/* The six shares, once: each row a name, its share and a bar to scale (the largest share is the full width). The rows
+   share the height of the screen. */
 .rmhc-root .rc-st-table {
+  grid-column: 7 / span 6;
+  align-self: stretch;
   inline-size: 100%;
-  margin-block-start: auto;
   border-collapse: collapse;
 }
-.rmhc-root .rc-st-table :is(th, td) {
-  padding-block: clamp(3px, calc(var(--rc-h) * 0.0095), 9px);
+.rmhc-root .rc-st-table tr {
   border-block-end: 1px solid var(--rc-line);
-  font-size: clamp(0.9375rem, calc(var(--rc-h) * 0.021), 1.0625rem);
-  font-weight: 450;
-  text-align: start;
 }
-.rmhc-root .rc-st-table thead th {
-  padding-block-start: 0;
-  border-block-end-color: var(--rc-line-strong);
-  color: var(--rc-ink-3);
-  font-size: 0.875rem;
-  font-weight: 520;
-}
-.rmhc-root .rc-st-table tfoot :is(th, td) {
+.rmhc-root .rc-st-table tbody tr:last-child {
   border-block-end: 0;
-  font-weight: 600;
+}
+.rmhc-root .rc-st-table :is(th, td) {
+  padding-block: var(--rc-step);
+  font-weight: 560;
+  text-align: start;
+  vertical-align: middle;
+}
+.rmhc-root .rc-st-table th {
+  inline-size: 100%;
+}
+.rmhc-root .rc-st-row-name {
+  display: block;
+  margin-block-end: 0.5em;
+  font-size: clamp(1.125rem, calc(var(--rc-h) * 0.03), 1.75rem);
+  line-height: 1.2;
 }
 .rmhc-root .rc-st-table .rc-num {
-  text-align: end;
-  font-variant-numeric: tabular-nums;
-}
-.rmhc-root .rc-st-swatch {
-  display: inline-block;
-  inline-size: 12px;
-  block-size: 12px;
-  margin-inline-end: 12px;
-  border-radius: 3px;
-  background: var(--rc-seg);
-}
-
-/* The treemap: blocks placed in percent of the map, so their areas stay to scale at any size. A block names its
-   business only when the name fits whole (a container query); the table beside it always does. */
-.rmhc-root .rc-st-map {
-  position: relative;
-  grid-column: 7 / span 6;
-  min-block-size: 0;
-  margin: 0;
-}
-.rmhc-root .rc-st-block {
-  position: absolute;
-  box-sizing: border-box;
-  padding: 0 3px 3px 0;
-  container-type: size;
-}
-.rmhc-root .rc-st-block-in {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 4px;
-  block-size: 100%;
-  padding: clamp(10px, 1vw, 18px);
-  border-radius: 6px;
-  background: var(--rc-seg);
-  color: var(--rc-on-deep);
-}
-/* The blocks grow in from their corner, largest first, once half the map is on screen (data-rc-on). Without the
-   script, under reduced motion and under Still the map is simply whole. */
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-st-block-in {
-    transform-origin: calc(50% - 50% * var(--rc-dir)) 0;
-    transition:
-      opacity 360ms var(--rc-ease) calc(var(--i, 0) * 110ms),
-      scale 720ms var(--rc-ease) calc(var(--i, 0) * 110ms);
-  }
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-st-map:not([data-rc-on]) .rc-st-block-in {
-    opacity: 0;
-    scale: 0.4;
-  }
-}
-.rmhc-root .rc-st-block-n {
-  font-size: clamp(1.25rem, 2.2vw, 2.5rem);
+  padding-inline-start: var(--rc-gap);
+  font-size: clamp(1.75rem, calc(var(--rc-h) * 0.06), 3.5rem);
   font-stretch: 100%;
-  font-weight: 560;
-  line-height: 1;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
+  text-align: end;
+  white-space: nowrap;
 }
-.rmhc-root .rc-st-block-name {
-  font-size: 0.9375rem;
-  font-weight: 560;
-  line-height: 1.2;
-  overflow-wrap: normal;
-  word-break: keep-all;
-  hyphens: none;
+.rmhc-root .rc-st-bar {
+  display: block;
+  inline-size: var(--w);
+  block-size: clamp(8px, calc(var(--rc-h) * 0.014), 14px);
+  border-radius: 3px;
+  background: var(--rc-seg);
+  transform-origin: calc(50% - 50% * var(--rc-dir)) 50%;
 }
-@container (max-width: 9.5rem) or (max-height: 5.5rem) {
-  .rmhc-root .rc-st-block-name {
-    display: none;
-  }
-}
-@container (max-width: 5rem) or (max-height: 3rem) {
-  /* The blocks grow in from their corner, largest first, once half the map is on screen (data-rc-on). Without the
-   script, under reduced motion and under Still the map is simply whole. */
+/* The bars grow in, largest first, once half the table is on screen (data-rc-on). Without the script, under reduced
+   motion and under Still the table is simply whole. */
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-st-block-in {
-    transform-origin: calc(50% - 50% * var(--rc-dir)) 0;
-    transition:
-      opacity 360ms var(--rc-ease) calc(var(--i, 0) * 110ms),
-      scale 720ms var(--rc-ease) calc(var(--i, 0) * 110ms);
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-st-bar {
+    transition: scale 720ms var(--rc-ease) calc(var(--i, 0) * 110ms);
   }
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-st-map:not([data-rc-on]) .rc-st-block-in {
-    opacity: 0;
-    scale: 0.4;
-  }
-}
-.rmhc-root .rc-st-block-n {
-    font-size: 1rem;
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-st-table:not([data-rc-on]) .rc-st-bar {
+    scale: 0 1;
   }
 }
 
@@ -362,12 +286,8 @@
   grid-template-rows: subgrid;
   min-inline-size: 0;
 }
-.rmhc-root .rc-st-read-h {
-  align-self: end;
-  color: var(--rc-ink-3);
-  font-weight: 560;
-}
 .rmhc-root .rc-st-read-list {
+  grid-row: 2;
   align-self: start;
   border-block-start: 1px solid var(--rc-line-strong);
 }
@@ -377,7 +297,6 @@
 .rmhc-root .rc-st-read-link {
   display: flex;
   flex-direction: column;
-  gap: 4px;
   padding-block: calc(0.9 * var(--rc-step));
   color: var(--rc-ink);
   text-decoration: none;
@@ -391,22 +310,10 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.rmhc-root .rc-st-read-line {
-  color: var(--rc-ink-2);
-}
 
 /* ── a phone, or any screen under 820px: the lead and the cards in one column; the allocation and the list each
    take two screen-wide columns side by side, so nothing has to scroll down ───────────────────────────────── */
 @media (max-width: 819px) {
-  .rmhc-root .rc-st-lead-top {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: calc(1.5 * var(--rc-step));
-  }
-  .rmhc-root .rc-st-lead-body {
-    padding: 0;
-  }
   .rmhc-root .rc-st-card-top {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -429,7 +336,7 @@
     inline-size: calc(100vw - 2 * var(--rc-pad));
   }
   .rmhc-root .rc-st-table :is(th, td) {
-    padding-block: 7px;
+    padding-block: 8px;
   }
   .rmhc-root .rc-st-not {
     font-size: 1.125rem;

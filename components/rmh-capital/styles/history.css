@@ -5,7 +5,7 @@
 .rmhc-root .rc-hist {
   /* One year of the axis. Eleven of them (1999 to 2010) make an event panel, so the lead and one event fill a
      screen, and an event, a break and the next event fill the next. */
-  --rc-hist-yr: 4vw;
+  --rc-hist-yr: 3.6vw;
   /* Where the axis line runs: the same height as the breaks' line, so one line crosses events and breaks. */
   --rc-hist-axis: calc(var(--rc-bb) + 28px);
 }
@@ -43,11 +43,11 @@
   display: block;
   line-height: 0.9;
 }
-/* The picture takes the room between the year and the text, the full width of the text. A wide picture fills it
-   (cropped at most to 5:4, so a city stays a city); a tall page keeps its own shape, standing on the text. */
+/* The picture takes the room between the year and the text, the full width of the text, cropped at most to 5:4 so a
+   city stays a city. A tall page (a title page, an act) fills the same frame, cropped to its upper part. */
 .rmhc-root .rc-hist-pic {
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   flex: 1 1 0;
   align-self: stretch;
   min-block-size: 0;
@@ -57,20 +57,16 @@
   display: block;
   border-radius: 6px;
 }
-.rmhc-root .rc-hist-pic[data-shape='wide'] .rc-plate {
+.rmhc-root .rc-hist-pic .rc-plate {
   inline-size: 100%;
-  block-size: min(100cqb, 80cqi);
+  block-size: min(100cqb, 80cqi, calc(var(--rc-h) * 0.42));
   object-fit: cover;
-}
-.rmhc-root .rc-hist-pic[data-shape='tall'] .rc-plate {
-  inline-size: min(100cqi, calc(100cqb * var(--rc-hist-ar)));
-  block-size: auto;
-  aspect-ratio: var(--rc-hist-ar);
+  object-position: center 30%;
 }
 .rmhc-root .rc-hist-text {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   inline-size: 100%;
   max-inline-size: 38rem;
 }
@@ -119,6 +115,11 @@
 }
 
 /* ── our four years: one pinned column, the firm's mark building itself in the aside ──────────────────────── */
+/* The years in the column are the index: the stack's generated list of the same four years is not shown. */
+.rmhc-root .rc-hist-ours .rc-stack-aside > .rc-stack-index,
+.rmhc-root .rc-tape[data-live] .rc-hist-ours .rc-stack-aside > .rc-stack-index {
+  display: none;
+}
 .rmhc-root .rc-hist-mark {
   display: flex;
   align-items: center;
@@ -129,7 +130,7 @@
 .rmhc-root .rc-hist-mark svg {
   display: block;
   inline-size: auto;
-  block-size: min(100cqb, 17rem);
+  block-size: min(100cqb, 30rem);
   max-inline-size: 100%;
   overflow: visible;
 }
@@ -203,7 +204,7 @@
   column-gap: calc(1.5 * var(--rc-gap));
   align-items: baseline;
   inline-size: 100%;
-  max-inline-size: 48rem;
+  max-inline-size: 64rem;
   padding-block-end: var(--rc-step);
   border-block-end: 1px solid var(--rc-line);
 }
@@ -214,7 +215,7 @@
   line-height: 0.9;
 }
 .rmhc-root .rc-hist-own-text {
-  font-size: clamp(1.0625rem, calc(var(--rc-h) * 0.028), 1.5rem);
+  font-size: clamp(1.0625rem, calc(var(--rc-h) * 0.03), 1.875rem);
   line-height: 1.45;
   text-wrap: pretty;
 }
@@ -222,14 +223,9 @@
   grid-column: 2;
   display: flex;
   flex-direction: column;
-  gap: 12px;
   margin-block-start: calc(1.5 * var(--rc-step));
   padding-block-start: var(--rc-step);
   border-block-start: 1px solid var(--rc-line);
-}
-.rmhc-root .rc-hist-next-h {
-  color: var(--rc-ink-3);
-  font-weight: 560;
 }
 
 /* ── a short screen: smaller year and text, so an event still fits between the bars ────────────────────────── */
@@ -250,7 +246,7 @@
   }
   .rmhc-root .rc-hist-own {
     grid-template-columns: minmax(0, 1fr);
-    row-gap: 10px;
+    row-gap: 8px;
   }
   .rmhc-root .rc-hist-next {
     grid-column: 1;

@@ -13,7 +13,6 @@ import { useTranslation } from 'react-i18next';
 import type { Deal } from '../content/deals';
 import { DEAL_AMOUNT_USD } from '../content/amounts';
 import { CapLink } from './CapLink';
-import { CtaArrow } from './Cta';
 import { Figure } from './Figure';
 
 export interface TicketProps {
@@ -61,7 +60,6 @@ export function Ticket({ deal, id, heading: H = 'h3', travel = true, className =
       </span>
       <span className="rc-ticket-go rc-t-small">
         <span>{t('tomb-read', { defaultValue: 'Read the transaction' })}</span>
-        <CtaArrow />
       </span>
     </CapLink>
   );

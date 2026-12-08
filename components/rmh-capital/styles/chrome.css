@@ -59,7 +59,7 @@
 .rmhc-root .rc-top-nav {
   display: flex;
   align-items: center;
-  gap: clamp(14px, 1.9vw, 30px);
+  gap: clamp(16px, 1.9vw, 32px);
   margin-inline-start: auto;
 }
 .rmhc-root .rc-top-link {
@@ -159,13 +159,6 @@
   clip-path: polygon(0 0, 100% 50%, 0 100%);
   transform: scaleX(var(--rc-dir));
 }
-.rmhc-root .rc-menu-axis {
-  display: inline-flex;
-  gap: 8px;
-  color: var(--rc-ink-2);
-  white-space: nowrap;
-}
-.rmhc-root .rc-menu-x,
 .rmhc-root .rc-rail-x {
   color: var(--rc-ink);
   font-stretch: 100%;
@@ -175,7 +168,7 @@
 .rmhc-root .rc-menu-foot {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 28px;
+  gap: 8px 24px;
   padding: 8px var(--rc-pad) calc(8px + env(safe-area-inset-bottom, 0px));
   border-block-start: 1px solid var(--rc-line);
 }
@@ -325,7 +318,20 @@
   padding-inline: 10px 12px;
   border-start-end-radius: 999px;
   border-end-end-radius: 999px;
+  corner-shape: round;
   white-space: nowrap;
+  /* Figures and units keep their own order in a mirrored rail ("$10 million", not "million $10"). */
+  unicode-bidi: plaintext;
+}
+/* plaintext resolves the digits to LTR, so `end` would be the physical right: keep the text beside the buttons. */
+.rmhc-root .rc-rail-count:dir(rtl) {
+  text-align: left;
+}
+/* A readout sits over the panels' ticks (the history ruler, the deals decades): an opaque ground, so a label under
+   the chip never shows through it ("1999" over "2000" read "19990"). */
+.rmhc-root .rc-rail-flag.rc-glass {
+  --rc-glass-a: 0.96;
+  --rc-glass-a-live: 0.96;
 }
 .rmhc-root .rc-rail-flag:empty {
   display: none;
@@ -338,12 +344,19 @@
 .rmhc-root .rc-rail-count:empty {
   display: none;
 }
+/* The server prints the desktop count (every stack item is a stop); a phone's native stacks have fewer. Blank until
+   the tape is live and has written the true one, so it never changes in front of the reader. */
+.rmhc-root .rc-tape:not([data-live]) .rc-rail-count {
+  visibility: hidden;
+}
 .rmhc-root .rc-rail-count {
   min-inline-size: 4.5em;
   margin-inline-end: 6px;
   color: var(--rc-ink-2);
   text-align: end;
   white-space: nowrap;
+  /* "8 / 26" reads in that order in both directions. */
+  unicode-bidi: plaintext;
 }
 /* Round glass (glass.css: the material, the hairline, the press). */
 .rmhc-root .rc-rail-btn {
@@ -500,7 +513,11 @@
   display: none;
   inline-size: 1px;
   block-size: var(--rc-foot);
-  background: #7b867f;
+  /* Its own tokens, not remapped on a deep ground: the dark flag stays dark and the hairline mid grey on both. */
+  --rc-cross-line: #7b867f;
+  --rc-cross-bg: #0b1411;
+  --rc-cross-ink: #eef0eb;
+  background: var(--rc-cross-line);
   pointer-events: none;
 }
 .rmhc-root .rc-cross[data-on] {
@@ -514,11 +531,12 @@
   align-items: center;
   block-size: 20px;
   padding-inline: 8px;
-  border: 1px solid #7b867f;
+  border: 1px solid var(--rc-cross-line);
   border-radius: 4px;
-  background: #0b1411;
-  color: #eef0eb;
+  background: var(--rc-cross-bg);
+  color: var(--rc-cross-ink);
   white-space: nowrap;
+  unicode-bidi: plaintext;
 }
 .rmhc-root .rc-cross[data-flip] .rc-cross-flag {
   left: auto;
@@ -645,6 +663,7 @@ html[lang='ar'] .rmhc-root .rc-endp {
   grid-column: 10 / -1;
   grid-row: 1 / span 2;
   justify-self: end;
+  padding-inline: 22px;
 }
 /* 820 to 1199 wide: the notice and the copyright take the second half, the way back their row's end. */
 @media (min-width: 820px) and (max-width: 1199px) {
@@ -720,7 +739,7 @@ html[lang='ar'] .rmhc-root .rc-endp {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 14px;
+    gap: 16px;
   }
   /* a scrolling panel would carry its tick up over its text; the flag still names it */
   .rmhc-root .rc-endp > .rc-tick {

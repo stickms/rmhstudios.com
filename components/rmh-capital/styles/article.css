@@ -7,9 +7,13 @@
   align-items: stretch;
 }
 .rmhc-root .rc-art {
+  position: relative;
   /* A page's width grows a little with the screen, and the type with its height, so a large screen reads as full. */
-  --rc-art-col: min(clamp(34rem, 30vw, 38rem), calc(100vw - 2 * var(--rc-pad)));
+  /* A whole number of pages fills the window between the two paddings: one on a phone, two from 820px, three from
+     1500px. A page's width follows, so a stop that rests on a page's edge shows whole pages and no cut line. */
+  --rc-art-k: 1;
   --rc-art-gap: calc(2 * var(--rc-pad));
+  --rc-art-col: calc((100vw - 2 * var(--rc-pad) - (var(--rc-art-k) - 1) * var(--rc-art-gap)) / var(--rc-art-k));
   flex: 1 1 0;
   min-block-size: 0;
   /* Exactly as wide as its pages: n columns and the gaps between them. On a phone a page is one screen. */
@@ -24,6 +28,35 @@
   /* No line left alone at a column's foot or head. */
   orphans: 3;
   widows: 3;
+}
+
+@media (min-width: 820px) {
+  .rmhc-root .rc-art {
+    --rc-art-k: 2;
+  }
+}
+@media (min-width: 1500px) {
+  .rmhc-root .rc-art {
+    --rc-art-k: 3;
+  }
+}
+
+/* One snap point per page, for touch (the page writes one marker per column). The scroller otherwise snaps only to the
+   panel's start, and a swipe would rest between pages. */
+.rmhc-root .rc-art-snap {
+  position: absolute;
+  inset-block-start: 0;
+  /* Each marker sits one padding before its page, so the page rests with its padding clear of the screen's edge. */
+  inset-inline-start: calc(var(--rc-i, 0) * (var(--rc-art-col) + var(--rc-art-gap)) - var(--rc-pad));
+  /* A snap area with no size is ignored, so a marker is one pixel. */
+  inline-size: 1px;
+  block-size: 1px;
+  scroll-snap-align: start;
+}
+@media (pointer: coarse) {
+  .rmhc-root .rc-scroller:has(.rc-art) {
+    scroll-snap-type: x mandatory;
+  }
 }
 
 /* ── the head: title, dek and byline, kept together at the top of the first column ─────────────────────────── */
@@ -53,7 +86,7 @@
 .rmhc-root .rc-art-by {
   display: flex;
   flex-direction: column;
-  padding-block: 10px;
+  padding-block: 12px;
   border-block: 1px solid var(--rc-line);
 }
 .rmhc-root .rc-art-author {
@@ -66,7 +99,7 @@
 .rmhc-root .rc-art-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 14px;
+  gap: 2px 12px;
   margin-block-start: 4px;
 }
 
@@ -93,6 +126,11 @@
   line-height: 1.15;
   letter-spacing: -0.015em;
   break-after: avoid;
+}
+.rmhc-root .rc-art-section:last-of-type > p:last-child,
+.rmhc-root .rc-art-section:last-of-type > .rc-art-opening:last-child > p {
+  /* A short closing paragraph moves to the next page whole, never as a stray line. */
+  break-inside: avoid;
 }
 .rmhc-root .rc-art-pull {
   inline-size: auto;

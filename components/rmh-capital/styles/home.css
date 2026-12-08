@@ -28,6 +28,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  justify-content: center;
   gap: calc(var(--rc-step) * 1.2);
   min-block-size: 0;
 }
@@ -47,10 +48,6 @@
   font-size: var(--rc-home-para);
   line-height: 1.5;
   text-wrap: pretty;
-}
-/* The ways in stand on the picture's foot line. */
-.rmhc-root .rc-home-actions {
-  margin-block-start: auto;
 }
 
 /* ── the picture: covers its cell, from the headline's top line to the figures ──────────────────────────────── */
@@ -74,7 +71,7 @@
   border-block-start: 1px solid var(--rc-line);
 }
 .rmhc-root .rc-home-fig {
-  grid-column: span 3;
+  grid-column: span 4;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -153,6 +150,9 @@
   }
   .rmhc-root .rc-home-fig {
     grid-column: auto;
+  }
+  .rmhc-root .rc-home-fig:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
   .rmhc-root .rc-home-figures .rc-figure-n {
     font-size: min(calc(var(--rc-h) * 0.075), 9vw);

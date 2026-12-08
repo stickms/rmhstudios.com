@@ -71,11 +71,11 @@ function render() {
 describe('the businesses chapter', () => {
   it('says its statement once, in ink, with the arc paragraph as plain text under it', () => {
     const { out, chapter } = render();
-    expect(text(out).split('Six businesses. One continuous relationship.').length - 1).toBe(1);
+    expect(text(out).split('Six businesses, from the first cheque to the last sale.').length - 1).toBe(1);
     expect(chapter).toMatch(/<h2 id="rc-bizs-title" class="rc-shift rc-ink rc-t-display[^"]*"/);
-    // "From the first cheque to the last sale." is the paragraph's first sentence, not a heading.
-    expect(text(out).split('From the first cheque to the last sale.').length - 1).toBe(1);
-    expect(chapter).toMatch(/<p class="rc-t-body rc-bizs-lede"><strong>From the first cheque to the last sale\.<\/strong>/);
+    // The arc line is the heading's own; the paragraph under it is plain text with no bold lead-in.
+    expect(chapter).toMatch(/<p class="rc-t-body rc-bizs-lede">A company usually meets our businesses in this order/);
+    expect(chapter).not.toContain('<strong>');
     // The old closing panel and its contact button are gone.
     expect(text(out)).not.toContain('The advantage is in the connections.');
     expect(chapter).not.toContain('href="/rmh-capital/contact"');

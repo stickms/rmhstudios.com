@@ -65,6 +65,27 @@
   align-items: flex-start;
   gap: var(--rc-step);
   max-inline-size: 42rem;
+  /* A native stack scrolled to an item (a link, focus) puts its top where the first line sits, below the top bar. */
+  scroll-margin-block-start: calc(var(--rc-bt) + var(--rc-pt));
+}
+/* A native stack is a scroll box the keyboard can reach. Its ring is drawn inside it, between the bars and clear of
+   the fades, since an outline outside it would sit under the bars and off the screen. */
+.rmhc-root .rc-stack:focus-visible {
+  outline: none;
+  background-image:
+    linear-gradient(var(--rc-ink), var(--rc-ink)), linear-gradient(var(--rc-ink), var(--rc-ink)),
+    linear-gradient(var(--rc-ink), var(--rc-ink)), linear-gradient(var(--rc-ink), var(--rc-ink));
+  background-repeat: no-repeat;
+  background-size:
+    calc(100% - 8px) 2px,
+    calc(100% - 8px) 2px,
+    2px calc(100% - var(--rc-bt) - var(--rc-bb) - var(--rc-foot) - 40px),
+    2px calc(100% - var(--rc-bt) - var(--rc-bb) - var(--rc-foot) - 40px);
+  background-position:
+    4px calc(var(--rc-bt) + 20px),
+    4px calc(100% - var(--rc-bb) - var(--rc-foot) - 20px),
+    4px calc(var(--rc-bt) + 20px),
+    calc(100% - 4px) calc(var(--rc-bt) + 20px);
 }
 /* What scrolls past the content box fades out before the foot band (the rail's flag) and under the top bar. Paper and
    tint stacks only: a mask also fades the ground, and the tape's ground under them is paper. */

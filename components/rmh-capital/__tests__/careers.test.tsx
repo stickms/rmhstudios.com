@@ -68,7 +68,7 @@ describe('careers page', () => {
   it('names every section plainly, in order, with one h1', () => {
     const hs = headings(page);
     expect(out.match(/<h1[\s>]/g)?.length).toBe(1);
-    expect(hs[0]).toBe('Careers at RMH Capital');
+    expect(hs[0]).toBe('Careers');
     const sections = hs.filter((h) =>
       ['Programmes', 'Our recruiting process', 'What we offer', 'Apply'].includes(h),
     );
@@ -105,6 +105,10 @@ describe('careers page', () => {
     expect(page.match(/class="rc-careers-spans"/g)?.length).toBe(1);
     expect(stack).toMatch(/<div class="rc-careers-spans" aria-hidden="true">/);
     expect(stack.match(/class="rc-careers-span-ink"/g)?.length).toBe(3);
+  });
+
+  it('names the offer region once: the panel holds the label, not a second section', () => {
+    expect(page.match(/aria-labelledby="rc-careers-offer-title"/g)?.length).toBe(1);
   });
 
   it('carries one apply action, and no satire notice in the body', () => {

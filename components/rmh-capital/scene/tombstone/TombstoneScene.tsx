@@ -172,22 +172,42 @@ function paintFace(canvas: HTMLCanvasElement, text: FaceText, tone: TombstoneTon
   ctx.fill();
   ctx.restore();
 
+  // The amount and its unit read as one left-to-right run in every language ("$955 billion", as the page's own
+  // figure does): under RTL the pair is laid out unmirrored, its right end on the face's start edge.
+  const amountRun = layout.runs.find((r) => r.kind === 'amount');
+  const unitRun = layout.runs.find((r) => r.kind === 'unit');
+  const pairBeside = Boolean(rtl && amountRun && unitRun && Math.abs(unitRun.y - amountRun.y) < 0.01);
+  let pairLeft = 0;
+  if (pairBeside && amountRun && unitRun) {
+    const wA = measure(amountRun.text, amountRun.size, amountRun.weight);
+    const wU = measure(unitRun.text, unitRun.size, unitRun.weight);
+    const gapU = unitRun.x - amountRun.x - wA;
+    pairLeft = X(amountRun.x) - (wA + gapU + wU) * PX;
+  }
   for (const r of layout.runs) {
     setFont(r.size, r.weight);
     const end = Boolean(r.alignEnd) !== rtl;
     ctx.textAlign = end ? 'right' : 'left';
+    let drawX = X(r.x);
+    if (pairBeside && amountRun && unitRun && (r === amountRun || r === unitRun)) {
+      ctx.direction = 'ltr';
+      ctx.textAlign = 'left';
+      drawX = r === amountRun ? pairLeft : pairLeft + (unitRun.x - amountRun.x) * PX;
+    }
     if (r.kind === 'amount') {
       const w = ctx.measureText(r.text).width;
-      const x0 = rtl ? X(r.x) - w : X(r.x);
+      const x0 = pairBeside ? drawX : rtl ? X(r.x) - w : X(r.x);
       const grad = ctx.createLinearGradient(x0, 0, x0 + w, 0);
       grad.addColorStop(0, pal.shift[0]);
       grad.addColorStop(0.5, pal.shift[1]);
       grad.addColorStop(1, pal.shift[2]);
       ctx.fillStyle = grad;
     } else {
-      ctx.fillStyle = r.kind === 'what' || r.kind === 'role' || r.kind === 'date' || r.kind === 'scale-label' ? pal.ink2 : pal.ink;
+      ctx.fillStyle =
+        r.kind === 'what' || r.kind === 'role' || r.kind === 'date' || r.kind === 'scale-label' ? pal.ink2 : pal.ink;
     }
-    ctx.fillText(r.text, X(r.x), r.y * PX);
+    ctx.fillText(r.text, drawX, r.y * PX);
+    ctx.direction = rtl ? 'rtl' : 'ltr';
   }
 
   // The hairline over the firm's lines.
@@ -216,7 +236,6 @@ const faceX = (x: number) => -FACE.w / 2 + (x / 100) * FACE.w;
 const faceY = (y: number) => FACE.h / 2 - (y / 100) * FACE.w;
 /** The dot's radius, in face units. */
 const DOT_R = 1.15;
-
 
 /** The floor's contact shadow: a soft ellipse in the ground's own dark, on a transparent canvas. */
 function paintShadow(canvas: HTMLCanvasElement, tone: TombstoneTone) {
@@ -380,8 +399,8 @@ export default function TombstoneScene({
         fonts.load(`650 40px 'Mona Sans'`, amount),
         fonts.load(`430 40px 'Mona Sans'`, role),
       ])
-        .then(paint)
-        .catch(() => {});
+        // A face that fails to load repaints in the fallback face.
+        .then(paint, paint);
     }
     return () => {
       live = false;

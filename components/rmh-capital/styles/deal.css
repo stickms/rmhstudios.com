@@ -45,7 +45,7 @@
 .rmhc-root .rc-deal-amount {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   inline-size: fit-content;
   min-inline-size: min(15rem, 100%);
   max-inline-size: 100%;
@@ -185,7 +185,7 @@ p.rc-deal-body {
 .rmhc-root .rc-deal-own-chart {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
   inline-size: 100%;
 }
 .rmhc-root .rc-deal-own-bar {
@@ -212,12 +212,12 @@ p.rc-deal-body {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding-inline-start: 10px;
+  padding-inline-start: 8px;
   border-inline-start: 1px solid var(--rc-line-strong);
 }
 .rmhc-root .rc-deal-own-key > div + div {
   align-items: flex-end;
-  padding-inline: 0 10px;
+  padding-inline: 0 8px;
   border-inline-start: 0;
   border-inline-end: 1px solid var(--rc-line-strong);
   text-align: end;
@@ -281,50 +281,13 @@ p.rc-deal-body {
   text-wrap: pretty;
 }
 
-/* each business's part: two to a row */
-.rmhc-root .rc-deal-roles {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: calc(var(--rc-gap) * 1.5);
-  inline-size: 100%;
-}
-.rmhc-root .rc-deal-role-item {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding-block: calc(var(--rc-step) * 0.6);
-  border-block-start: 1px solid var(--rc-line);
-}
 .rmhc-root .rc-deal-role-item .rc-link {
   display: inline-flex;
   align-items: center;
   min-block-size: 44px;
 }
 .rmhc-root .rc-deal-role-text {
-  color: var(--rc-ink-2);
-  font-size: clamp(0.9375rem, calc(var(--rc-h) * 0.021), 1.125rem);
-  line-height: 1.45;
-  text-wrap: pretty;
-}
-.rmhc-root .rc-deal-desks {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px 14px;
-  margin-block-start: 6px;
-}
-.rmhc-root .rc-deal-desks > div {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding-inline-start: 12px;
-  border-inline-start: 2px solid var(--rc-line);
-}
-.rmhc-root .rc-deal-desks dt {
-  color: var(--rc-ink);
-  font-weight: 600;
-}
-.rmhc-root .rc-deal-desks dd {
-  color: var(--rc-ink-2);
+  max-inline-size: 36rem;
 }
 
 /* In the pinned stack the rules, the bar and the timetable's line draw themselves in, once, as their item arrives. */
@@ -348,16 +311,32 @@ p.rc-deal-body {
   html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-deal-step::before {
     transition: opacity 500ms var(--rc-ease) 700ms;
   }
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deal-story[style*='--rc-run'] .rc-deal-item:not([data-rc-seen])::before {
+  html:not([data-jelly-motion='still'])
+    .rmhc-root
+    .rc-tape[data-live][data-rc-entrance]
+    .rc-deal-story[style*='--rc-run']
+    .rc-deal-item:not([data-rc-seen])::before {
     transform: scaleX(0);
   }
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deal-own:not([data-rc-seen]) .rc-deal-own-bar {
+  html:not([data-jelly-motion='still'])
+    .rmhc-root
+    .rc-tape[data-live][data-rc-entrance]
+    .rc-deal-own:not([data-rc-seen])
+    .rc-deal-own-bar {
     transform: scaleX(0);
   }
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deal-steps:not([data-rc-seen]) .rc-deal-step-list::before {
+  html:not([data-jelly-motion='still'])
+    .rmhc-root
+    .rc-tape[data-live][data-rc-entrance]
+    .rc-deal-steps:not([data-rc-seen])
+    .rc-deal-step-list::before {
     transform: scaleX(0);
   }
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deal-steps:not([data-rc-seen]) .rc-deal-step::before {
+  html:not([data-jelly-motion='still'])
+    .rmhc-root
+    .rc-tape[data-live][data-rc-entrance]
+    .rc-deal-steps:not([data-rc-seen])
+    .rc-deal-step::before {
     opacity: 0;
   }
 }
@@ -409,7 +388,7 @@ p.rc-deal-body {
   border-inline-start: 0;
   max-inline-size: 44rem;
 }
-.rmhc-root .rc-deal-end--bare .rc-deal-biz h3 {
+.rmhc-root .rc-deal-end--bare .rc-deal-biz h2 {
   font-size: clamp(2rem, calc(var(--rc-h) * 0.09), 4.75rem);
 }
 .rmhc-root .rc-deal-end--bare .rc-deal-biz-short {
@@ -493,11 +472,11 @@ p.rc-deal-body {
   }
   .rmhc-root .rc-deal-others ul {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 14px;
+    gap: 16px;
   }
   .rmhc-root .rc-deal-others .rc-ticket {
-    padding: 14px 16px 12px;
-    gap: 5px;
+    padding: 16px 16px 12px;
+    gap: 4px;
   }
 }
 
@@ -534,9 +513,7 @@ p.rc-deal-body {
 /* A narrow window (a phone, a small tablet, a half-width browser): the stack's items run in one column and the closing
    screen is two screens, the words and then the slips side by side. */
 @media (max-width: 1099px) {
-  .rmhc-root .rc-deal-terms,
-  .rmhc-root .rc-deal-roles,
-  .rmhc-root .rc-deal-desks {
+  .rmhc-root .rc-deal-terms {
     grid-template-columns: minmax(0, 1fr);
   }
   .rmhc-root .rc-deal-step-list {
@@ -584,5 +561,48 @@ p.rc-deal-body {
   }
   .rmhc-root .rc-deal-others .rc-ticket {
     inline-size: clamp(19rem, 25vw, 23rem);
+  }
+}
+
+/* A phone, a transaction with no quotation: the lead business and the other transactions share one screen. */
+@media (max-width: 819px) {
+  .rmhc-root .rc-deal-end--bare {
+    grid-template-columns: minmax(0, calc(100vw - 2 * var(--rc-pad)));
+    grid-template-rows: auto auto;
+    grid-template-areas:
+      'biz'
+      'others';
+    row-gap: calc(var(--rc-step) * 1.4);
+    align-content: start;
+  }
+  .rmhc-root .rc-deal-end--bare .rc-deal-biz {
+    align-self: start;
+    gap: 10px;
+  }
+  .rmhc-root .rc-deal-end--bare .rc-deal-biz h2 {
+    font-size: min(clamp(1.75rem, calc(var(--rc-h) * 0.05), 2.5rem), 9vw);
+  }
+  .rmhc-root .rc-deal-end--bare .rc-deal-biz-short {
+    font-size: 0.9375rem;
+  }
+  .rmhc-root .rc-deal-end--bare .rc-deal-others {
+    gap: 10px;
+  }
+  .rmhc-root .rc-deal-end--bare .rc-deal-others .rc-t-title {
+    font-size: 1.375rem;
+  }
+  .rmhc-root .rc-deal-end--bare .rc-deal-others ul {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    padding-block: 4px 12px;
+    scrollbar-width: none;
+  }
+  .rmhc-root .rc-deal-end--bare .rc-deal-others li {
+    flex: none;
+    scroll-snap-align: start;
+  }
+  .rmhc-root .rc-deal-end--bare .rc-deal-others .rc-ticket {
+    inline-size: min(17rem, 78vw);
   }
 }

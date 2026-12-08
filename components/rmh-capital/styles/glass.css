@@ -129,6 +129,7 @@
   z-index: 1;
   padding: 1.25px;
   border-radius: inherit;
+  corner-shape: inherit;
   background: linear-gradient(
     calc(180deg - 45deg * var(--rc-dir)),
     var(--rc-gl-spec-hi),
@@ -151,6 +152,7 @@
   z-index: -1;
   block-size: 38%;
   border-radius: 999px 999px 40% 40%;
+  corner-shape: round;
   background: linear-gradient(rgb(255 255 255 / 0.55), rgb(255 255 255 / 0));
   opacity: var(--rc-gl-sheen);
   pointer-events: none;

@@ -31,7 +31,7 @@ vi.mock('../tape/gsap', () => ({ gsap: { context: vi.fn() } }));
 const { EndPanel, END_STOPS } = await import('../chrome/EndPanel');
 const { Rail } = await import('../chrome/Rail');
 const { TopBar } = await import('../chrome/TopBar');
-const { useAxes, axisIsQuantity } = await import('../chrome/axes');
+const { useAxes } = await import('../chrome/axes');
 const { Tape } = await import('../tape/Tape');
 const { Panel } = await import('../tape/Panel');
 
@@ -156,7 +156,7 @@ describe('the axis names', () => {
     expect(axes.contact).toBe('Longitude');
     expect(axes.insights).toBe('Date published');
     expect(axes.businesses).toBe('Stage of a company');
-    expect(axes.firm).toBe('The firm');
+    expect(axes.firm).toBe('Our firm');
     expect(axes.careers).toBe('Careers');
     expect(axes.governance).toBe('Governance');
     expect(axes.strategy).toBe('Strategy');
@@ -165,10 +165,5 @@ describe('the axis names', () => {
   it('carry no slogan or paraphrase', () => {
     const banned = [/step by step/i, /written down/i, /in order/i, /how the firm is built/i, /then the firm/i, /theses/i];
     for (const v of Object.values(axes)) for (const b of banned) expect(v).not.toMatch(b);
-  });
-
-  it('mark which pages measure a quantity, for the menu', () => {
-    expect(['businesses', 'deals', 'insights', 'history', 'contact'].every((p) => axisIsQuantity(p as never))).toBe(true);
-    expect(['home', 'firm', 'strategy', 'governance', 'careers'].some((p) => axisIsQuantity(p as never))).toBe(false);
   });
 });

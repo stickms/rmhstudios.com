@@ -13,7 +13,7 @@
  *
  * One key light and a soft contact shadow; no text in WebGL (the names are the page's own DOM).
  */
-import { useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { ContactShadows } from '@react-three/drei';
 import {
@@ -61,6 +61,7 @@ const TOKEN_TOP = '#dde7e0';
 const LIFT = 0.42;
 /** The current token grows by this much as it rises, so it reads at a glance among the five at rest. */
 const GROW = 0.35;
+const SHADOW_SCALE: [number, number] = [14, 6];
 
 function useRibbonGeometry() {
   return useMemo(() => {
@@ -95,7 +96,7 @@ function useInkGeometry() {
   }, []);
 }
 
-function Station({ index, current }: { index: number; current: number | undefined }) {
+function Station({ index, current, onSettle }: { index: number; current: number | undefined; onSettle: () => void }) {
   const ctx = useScene();
   const group = useRef<Group>(null);
   const stem = useRef<Mesh>(null);
@@ -128,8 +129,10 @@ function Station({ index, current }: { index: number; current: number | undefine
   useFrame((_, dt) => {
     const to = current === index ? 1 : 0;
     const next = damp(lift.current, to, 5, dt);
+    const was = lift.current;
     lift.current = Math.abs(next - to) < 1e-3 ? to : next;
     if (lift.current !== to) ctx.invalidate();
+    else if (was !== to) onSettle();
     const k = lift.current;
     // It rises straight up (world y) on an ink hairline.
     if (group.current) {
@@ -167,6 +170,13 @@ export default function ArcScene({ stackId, current, p, distance = 1, span }: Ar
   const cut = useMemo(() => new MeshStandardMaterial({ color: BOTTLE, roughness: 0.7, side: DoubleSide }), []);
   const inkMat = useMemo(() => new MeshBasicMaterial({ vertexColors: true }), []);
   const ride = useRef<number | null>(null);
+  // The contact shadow is drawn once per epoch (a remount), not on every frame: a station coming to rest is the only
+  // thing that changes what it shows.
+  const [epoch, setEpoch] = useState(0);
+  const settle = useCallback(() => setEpoch((e) => e + 1), []);
+  useEffect(() => {
+    ctx.invalidate();
+  }, [ctx, epoch]);
   const look = useRef(new Vector3());
 
   useEffect(
@@ -217,11 +227,12 @@ export default function ArcScene({ stackId, current, p, distance = 1, span }: Ar
       <mesh geometry={ribbon} material={[paper, cut]} />
       <mesh geometry={ink} material={inkMat} />
       {BUSINESS_IDS.map((id, i) => (
-        <Station key={id} index={i} current={current} />
+        <Station key={id} index={i} current={current} onSettle={settle} />
       ))}
       <ContactShadows
+        frames={1}
         position={[0, -0.02, 0]}
-        scale={[14, 6]}
+        scale={SHADOW_SCALE}
         resolution={512}
         blur={2.6}
         far={3.2}

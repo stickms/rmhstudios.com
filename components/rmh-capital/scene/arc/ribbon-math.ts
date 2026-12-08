@@ -67,11 +67,6 @@ export function ribbonFrame(s: number, count: number): { point: Vec3; tangent: V
   return { point: ribbonPoint(s, count), tangent, side, up };
 }
 
-/** Where station `i` sits on the paper (its centre, on the top face). */
-export function stationPoint(i: number, count: number): Vec3 {
-  return ribbonPoint(i, count);
-}
-
 /** How far ahead of the ridden station the camera looks, in stations. */
 export const RIDE_LEAD = 0.35;
 

@@ -8,7 +8,7 @@
  *    cobalt) that draw on as the stack arrives, the current connector's wire in full colour; at the last item the
  *    wires join into one, and one sentence says what that gives a client. The items themselves are text only.
  * 3. Our principles: the six on one screen, three by two.
- * 4. People and further reading: one heading and one paragraph on how decisions are made, beside the journey's only
+ * 4. How the firm is run: one heading and one paragraph on how decisions are made, beside the journey's only
  *    links to Governance, History, Strategy, Careers and Insights, each once.
  *
  * It neither lists nor counts the businesses (the next chapter does) and has no contact call (Deals ends on it).
@@ -23,7 +23,6 @@ import { Panel } from '../tape/Panel';
 import { Stack, StackItem } from '../tape/Stack';
 import { CapLink } from '../ui/CapLink';
 import type { CapStaticTo } from '../ui/CapLink';
-import { CtaArrow } from '../ui/Cta';
 import { Plate } from '../ui/Plate';
 
 export function FirmChapter() {
@@ -34,9 +33,8 @@ export function FirmChapter() {
     {
       id: 'record',
       title: t('card1-title', { defaultValue: 'One client record' }),
-      body: t('ax-firm-card1-body', {
-        defaultValue:
-          'A shared view of every relationship across the firm, so it always sees the whole client, not one transaction at a time.',
+      body: t('ax-firm-card1-body-whole', {
+        defaultValue: 'A shared view of every relationship across the firm, so it sees the whole client.',
       }),
       who: t('hb-firm-owner-record', { defaultValue: 'Yusuf Barakat, Chief Client Officer' }),
     },
@@ -52,9 +50,9 @@ export function FirmChapter() {
     {
       id: 'incentive',
       title: t('card3-title', { defaultValue: 'One incentive' }),
-      body: t('card3-body', {
+      body: t('ax-firm-card3-body-measured', {
         defaultValue:
-          'We reward collaboration over territory. Teams are measured on the value they create for the client across the platform, over the life of the relationship.',
+          'Teams are measured on the value they create for the client across the platform, over the life of the relationship.',
       }),
       who: t('hb-firm-owner-incentive', { defaultValue: 'Farid Rahimi, Chief People Officer' }),
     },
@@ -64,85 +62,56 @@ export function FirmChapter() {
     {
       id: 'clients',
       title: t('value-clients-first-title', { defaultValue: 'Clients first' }),
-      body: t('value-clients-first-body', {
+      body: t('ax-firm-value-clients-first-body', {
         defaultValue:
-          "We measure ourselves on the total value of a relationship over its lifetime, not the revenue of a single transaction. The client's outcome leads.",
+          "We measure ourselves on the client's outcome, not the revenue of a single transaction.",
       }),
     },
     {
       id: 'risk',
       title: t('value-risk-discipline-title', { defaultValue: 'Risk discipline' }),
-      body: t('value-risk-discipline-body', {
+      body: t('ax-firm-value-risk-discipline-body', {
         defaultValue:
-          'A unified risk and compliance framework runs across every business. We protect the firm and our clients by understanding exposure before we take it.',
+          'We protect the firm and our clients by understanding exposure before we take it.',
       }),
     },
     {
       id: 'rigor',
       title: t('value-intellectual-rigor-title', { defaultValue: 'Intellectual rigor' }),
-      body: t('value-intellectual-rigor-body', {
-        defaultValue:
-          'We hire people who think for themselves and argue for the right answer. Strong opinions are welcome; sloppy reasoning is not.',
+      body: t('ax-firm-value-rigor-body', {
+        defaultValue: 'We hire people who think for themselves and argue for the right answer.',
       }),
     },
     {
       id: 'integrity',
       title: t('ax-firm-value-integrity', { defaultValue: 'Integrity' }),
-      body: t('value-integrity-body', {
-        defaultValue:
-          'Confidentiality and ethics walls are non-negotiable. Our reputation is the asset every business depends on.',
+      body: t('ax-firm-value-integrity-conf', {
+        defaultValue: 'Confidentiality is non-negotiable.',
       }),
     },
     {
       id: 'one-firm',
       title: t('value-one-firm-title', { defaultValue: 'One firm' }),
-      body: t('value-one-firm-body', {
+      body: t('ax-firm-value-one-firm-body', {
         defaultValue:
-          'Bankers here are advisors first and product specialists second. We are rewarded for bringing the whole platform to a client, not for guarding territory.',
+          'Bankers here are advisors first and product specialists second.',
       }),
     },
     {
       id: 'long-term',
       title: t('value-long-term-title', { defaultValue: 'The long term' }),
-      body: t('value-long-term-body', {
-        defaultValue:
-          'We build relationships, businesses, and careers to last. Short-term wins that compromise the franchise are not wins at all.',
+      body: t('ax-firm-value-long-term-last', {
+        defaultValue: 'We build relationships, businesses, and careers to last.',
       }),
     },
   ];
 
-  const reading: { to: CapStaticTo; title: string; line: string }[] = [
-    {
-      to: '/rmh-capital/governance',
-      title: t('nav-governance', { defaultValue: 'Governance' }),
-      line: t('hb-home-door-governance', { defaultValue: 'Who decides, who can say no, and who they answer to.' }),
-    },
-    {
-      to: '/rmh-capital/history',
-      title: t('nav-history', { defaultValue: 'History' }),
-      line: t('hb-home-door-history', {
-        defaultValue: 'From the Medici branches to one ledger: the idea, and our part of it.',
-      }),
-    },
-    {
-      to: '/rmh-capital/strategy',
-      title: t('nav-strategy', { defaultValue: 'Strategy' }),
-      line: t('hb-home-door-strategy', { defaultValue: 'Five theses we hold, and what each one commits us to.' }),
-    },
-    {
-      to: '/rmh-capital/careers',
-      title: t('nav-careers', { defaultValue: 'Careers' }),
-      line: t('ax-firm-read-careers', {
-        defaultValue: 'Analyst programs, engineering and advisory roles, and how we recruit.',
-      }),
-    },
-    {
-      to: '/rmh-capital/insights',
-      title: t('nav-insights', { defaultValue: 'Insights' }),
-      line: t('ax-firm-read-insights', {
-        defaultValue: "Letters and research from the teams advising on this year's deals and markets.",
-      }),
-    },
+  const reading: { to: CapStaticTo; title: string }[] = [
+    { to: '/rmh-capital/governance', title: t('nav-governance', { defaultValue: 'Governance' }) },
+    { to: '/rmh-capital/history', title: t('nav-history', { defaultValue: 'History' }) },
+    { to: '/rmh-capital/strategy', title: t('nav-strategy', { defaultValue: 'Strategy' }) },
+    { to: '/rmh-capital/careers', title: t('nav-careers', { defaultValue: 'Careers' }) },
+    { to: '/rmh-capital/insights', title: t('nav-insights', { defaultValue: 'Insights' }) },
   ];
 
   return (
@@ -173,12 +142,12 @@ export function FirmChapter() {
           </div>
           <div className="rc-firm-text">
             <Ink as="h2" id="rc-firm-title" className="rc-firm-big">
-              {t('hero-heading-firm-page', { defaultValue: 'A firm built around the client, not the product.' })}
+              {t('ax-firm-h-client', { defaultValue: 'A firm built around the client.' })}
             </Ink>
             <p className="rc-firm-para">
-              {t('ax-firm-mission', {
+              {t('ax-firm-mission-seams', {
                 defaultValue:
-                  'Most financial institutions are a federation of product lines, each serving its own mandate, and the client feels the seams at exactly the moments that matter: a financing that does not talk to an acquisition, advice that ends where capital begins. We built RMH Capital the other way around. One platform follows a company from its first venture round to large-cap M&A, from a revolving credit line to a public listing, and every piece of work lowers the cost of the next. Our mission is to be the firm a client can rely on at every stage, and to earn that trust through judgment, discretion and results.',
+                  'Most financial institutions are a federation of product lines, each serving its own mandate, and the client feels the seams: a financing that does not talk to an acquisition, advice that ends where capital begins. We built RMH Capital the other way around.',
               })}
             </p>
           </div>
@@ -198,9 +167,9 @@ export function FirmChapter() {
               {t('ax-firm-platform-title', { defaultValue: 'The platform' })}
             </Ink>
             <p className="rc-firm-para rc-firm-plat-lede">
-              {t('ax-firm-platform-lede', {
+              {t('ax-firm-platform-lede-officers', {
                 defaultValue:
-                  'Integration is engineered, not hoped for. Three connectors run through every part of the firm, and each has an officer who answers for it.',
+                  'Three connectors run through every part of the firm, and each has an officer who answers for it.',
               })}
             </p>
             <PlatformWires />
@@ -228,9 +197,9 @@ export function FirmChapter() {
           className="rc-firm-sum-item"
         >
           <p className="rc-firm-mid rc-firm-sum">
-            {t('ax-firm-sum', {
+            {t('ax-firm-sum-joined', {
               defaultValue:
-                'Joined, the three let a client move from a loan to a listing to a sale without starting again: the firm already knows it, has already weighed the risk, and is paid to see it through.',
+                'Joined, the three let a client move from a loan to a listing to a sale without starting again. The firm already knows it, has already weighed the risk, and is paid to see it through.',
             })}
           </p>
         </StackItem>
@@ -264,12 +233,12 @@ export function FirmChapter() {
         size="screen"
         className="rc-firm-people"
         labelledBy="rc-firm-people-title"
-        tick={t('ax-firm-tick-people', { defaultValue: 'People and further reading' })}
+        tick={t('ax-firm-tick-run', { defaultValue: 'How the firm is run' })}
       >
         <div className="rc-firm-grid rc-firm-pgrid">
           <div className="rc-firm-people-text">
             <Ink as="h2" id="rc-firm-people-title" className="rc-firm-big">
-              {t('ax-firm-people-heading', { defaultValue: 'People and further reading' })}
+              {t('ax-firm-run-heading', { defaultValue: 'How the firm is run' })}
             </Ink>
             <p className="rc-firm-mid rc-firm-statement">
               {t('ax-firm-people-statement', {
@@ -279,7 +248,7 @@ export function FirmChapter() {
             </p>
           </div>
           <nav className="rc-firm-reading" aria-labelledby="rc-firm-reading-title">
-            <h3 id="rc-firm-reading-title" className="rc-visually-hidden">
+            <h3 id="rc-firm-reading-title" className="rc-firm-mid rc-firm-reading-title">
               {t('ax-firm-reading-title', { defaultValue: 'Further reading' })}
             </h3>
             <ul className="rc-firm-rows">
@@ -287,8 +256,6 @@ export function FirmChapter() {
                 <li key={l.to} className="rc-firm-row">
                   <CapLink to={l.to} className="rc-firm-link">
                     <span className="rc-firm-mid rc-firm-link-title">{l.title}</span>
-                    <span className="rc-firm-para rc-firm-link-line">{l.line}</span>
-                    <CtaArrow />
                   </CapLink>
                 </li>
               ))}
@@ -328,7 +295,7 @@ function PlatformWires() {
   }, []);
   return (
     <div ref={ref} className="rc-firm-wires">
-      <svg className="rc-firm-wires-svg" viewBox="0 0 640 240" aria-hidden="true" focusable="false">
+      <svg className="rc-firm-wires-svg" viewBox="0 0 640 240" preserveAspectRatio="xMinYMid meet" aria-hidden="true" focusable="false">
         {ys.map((y, i) => (
           <g key={y} className={`rc-firm-wire rc-firm-wire-${i}`}>
             <path className="rc-firm-wire-run" pathLength={1} d={`M0 ${y}H400`} />

@@ -26,10 +26,6 @@
   line-height: 1.5;
   text-wrap: pretty;
 }
-.rmhc-root .rc-bizs-lede strong {
-  color: var(--rc-ink);
-  font-weight: 600;
-}
 
 /* ── 2. the stack's aside: heading, the arc (all the room between), the index ──────────────────────────────── */
 .rmhc-root .rc-bizs-stack .rc-stack-head {
@@ -42,8 +38,12 @@
 }
 /* The camera rides close, so the ribbon runs past the aside: it fades out at both ends instead of being cut. */
 .rmhc-root .rc-tape[data-live] .rc-bizs-arc {
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
-  mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent),
+    linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent),
+    linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent);
+  mask-composite: intersect;
 }
 
 /* ── the businesses ─────────────────────────────────────────────────────────────────────────────────────────── */
@@ -85,7 +85,7 @@
   border-block-start: 1px solid var(--rc-line);
 }
 .rmhc-root .rc-bizs-caps li {
-  padding-block: 7px;
+  padding-block: 8px;
   border-block-end: 1px solid var(--rc-line);
 }
 .rmhc-root .rc-bizs-open {
@@ -98,6 +98,9 @@
      its foot (stack.css), so the lead and the aside start and end on the same lines as the pictures. */
   .rmhc-root .rc-tape[data-live] .rc-bizs-lead {
     padding-block: calc(var(--rc-bt) + var(--rc-pt) + 28px) calc(var(--rc-bb) + var(--rc-foot) + 56px);
+  }
+  .rmhc-root .rc-tape[data-live] .rc-bizs-h {
+    margin-block-end: calc(var(--rc-step) * 2.5);
   }
   .rmhc-root .rc-tape[data-live] .rc-bizs-stack .rc-stack-aside {
     gap: var(--rc-step);

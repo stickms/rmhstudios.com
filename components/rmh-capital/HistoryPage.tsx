@@ -15,7 +15,6 @@ import { Stack, StackItem } from './tape/Stack';
 import { Tape } from './tape/Tape';
 import { Cta } from './ui/Cta';
 import { Plate } from './ui/Plate';
-import { PLATES } from './ui/plates';
 import type { PlateName } from './ui/plates';
 
 /** Years one event panel stands for: the scale of the axis. */
@@ -145,9 +144,9 @@ export default function HistoryPage() {
       id: 'y1494',
       year: 1494,
       title: t('ax-history-1494-title', { defaultValue: 'Venice: double-entry bookkeeping' }),
-      body: t('hb-hi-1494-body', {
+      body: t('ax-history-1494-body', {
         defaultValue:
-          'Luca Pacioli prints the method Venetian merchants had used for a century: double-entry bookkeeping, in his Summa de arithmetica. Every debit has a matching credit, and the books must balance. Our client record is kept the same way.',
+          'Luca Pacioli prints the method Venetian merchants had used for a century in his Summa de arithmetica. Every debit has a matching credit, and the books must balance. Our client record is kept the same way.',
       }),
       plate: 'history-venice',
       alt: t('ax-history-alt-venice', {
@@ -158,9 +157,9 @@ export default function HistoryPage() {
       id: 'y1609',
       year: 1609,
       title: t('ax-history-1609-title', { defaultValue: 'Amsterdam: the Wisselbank' }),
-      body: t('hb-hi-1609-body', {
+      body: t('ax-history-1609-body', {
         defaultValue:
-          'The city founds the Wisselbank to end the chaos of debased coins. Merchants settle with each other on its books rather than in metal, and for most of two centuries its money is worth more than coin. Trust, it turns out, is an asset that compounds.',
+          'The city founds the Wisselbank to end the chaos of debased coins. Merchants settle with each other on its books rather than in metal, and for most of two centuries its money is worth more than coin.',
       }),
       plate: 'history-amsterdam',
       alt: t('ax-history-alt-amsterdam', {
@@ -172,9 +171,9 @@ export default function HistoryPage() {
       id: 'y1933',
       year: 1933,
       title: t('ax-history-1933-title', { defaultValue: 'Washington: the Banking Act of 1933' }),
-      body: t('hb-hi-1933-body', {
+      body: t('ax-history-1933-body', {
         defaultValue:
-          'After the crash, the Banking Act of 1933, known as Glass–Steagall, divides commercial from investment banking in the United States. Deposits are protected from underwriting risk, and for sixty-six years no American firm can follow a client across both.',
+          'After the crash, the act known as Glass–Steagall divides commercial from investment banking in the United States. Deposits are protected from underwriting risk, and for sixty-six years no American firm can follow a client across both.',
       }),
       plate: 'history-washington',
       alt: t('ax-history-alt-washington', {
@@ -185,9 +184,9 @@ export default function HistoryPage() {
       id: 'y1999',
       year: 1999,
       title: t('ax-history-1999-title', { defaultValue: 'The Gramm–Leach–Bliley Act' }),
-      body: t('hb-hi-1999-body', {
+      body: t('ax-history-1999-body', {
         defaultValue:
-          'The Gramm–Leach–Bliley Act repeals the separation. The universal banks that follow combine every product under one roof and, too often, one set of incentives, with the conflicts that the 1933 law had been written to prevent.',
+          'The act repeals the separation. The universal banks that follow combine every product under one roof and, too often, one set of incentives, with the conflicts that the 1933 law had been written to prevent.',
       }),
       plate: 'history-1999',
       alt: t('ax-history-alt-1999', {
@@ -197,7 +196,7 @@ export default function HistoryPage() {
     {
       id: 'y2010',
       year: 2010,
-      title: t('ax-history-2010-title', { defaultValue: 'Basel: Basel III and the Volcker Rule' }),
+      title: t('ax-history-2010-title-b', { defaultValue: 'Basel III and the Volcker Rule' }),
       body: t('hb-hi-2010-body', {
         defaultValue:
           'The Dodd–Frank Act, with the Volcker Rule, ends proprietary trading at deposit-taking banks, and the Basel Committee agrees Basel III. Each business must now hold capital for its own risk, which makes the old trade between integration and safety worth revisiting.',
@@ -257,9 +256,9 @@ export default function HistoryPage() {
           {t('ax-history-title', { defaultValue: 'History' })}
         </Ink>
         <p className="rc-hist-lede rc-end">
-          {t('ax-history-lede-2', {
+          {t('ax-history-lede-3', {
             defaultValue:
-              'Banks have argued for six centuries over whether one house should serve a client in everything. These are the dates that decided it, set to scale: where two dates are far apart, the axis breaks and says how many years it skips. The firm’s own four years come last.',
+              'Banks have argued for six centuries over whether one house should serve a client in everything. These are the dates that decided it.',
           })}
         </p>
       </Panel>
@@ -267,7 +266,6 @@ export default function HistoryPage() {
       {/* Six dates, to scale, with the long gaps broken */}
       {events.flatMap((e, i) => {
         const s = lay[i]!;
-        const { w, h } = PLATES[e.plate];
         const out = [
           <Panel
             key={e.id}
@@ -280,15 +278,19 @@ export default function HistoryPage() {
             style={
               {
                 '--rc-hist-yrs': s.shown - e.year,
-                '--rc-hist-ar': (w / h).toFixed(4),
               } as CSSProperties
             }
           >
             <Ink as="time" className="rc-t-display rc-hist-year" dateTime={String(e.year)}>
               {e.year}
             </Ink>
-            <div className="rc-hist-pic" data-shape={w / h >= 1.3 ? 'wide' : 'tall'}>
-              <Plate name={e.plate} alt={e.alt} sizes="(min-width: 820px) 44vw, 92vw" />
+            <div className="rc-hist-pic">
+              {/* The picture fills the panel's text column: the panel is (years x 4vw) wide, less its padding. */}
+              <Plate
+                name={e.plate}
+                alt={e.alt}
+                sizes={`(min-width: 820px) ${Math.max(20, (s.shown - e.year) * 3.6 - 6)}vw, 92vw`}
+              />
             </div>
             <div className="rc-hist-text">
               <h2 id={`${e.id}-h`} className="rc-t-head rc-hist-h">
@@ -344,10 +346,7 @@ export default function HistoryPage() {
             </Ink>
             <p className="rc-hist-own-text">{o.text}</p>
             {o.year === lastOwn ? (
-              <nav className="rc-hist-next" aria-labelledby="rc-hist-next-h">
-                <h3 id="rc-hist-next-h" className="rc-t-small rc-hist-next-h">
-                  {t('ax-history-read-title', { defaultValue: 'Read next' })}
-                </h3>
+              <nav className="rc-hist-next" aria-label={t('ax-history-read-title', { defaultValue: 'Read next' })}>
                 <div className="rc-actions">
                   <Cta to="/rmh-capital/insights/integrated-platform">
                     {t('hb-hi-close-cta', { defaultValue: 'The integrated platform' })}

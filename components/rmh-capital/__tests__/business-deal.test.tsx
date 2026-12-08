@@ -144,8 +144,8 @@ describe('the deal page', () => {
     expect(lead).toMatch(/<time dateTime="2026-\d\d-\d\d">/);
     expect(text(lead)).toMatch(/\$\d/);
     expect(out).toContain('aria-hidden="true"');
-    // Three stretches: the lead, the announcement stack, the closing screen.
-    expect(text(out)).toContain('The announcement');
+    // Three stretches: the lead, the transaction stack, the closing screen.
+    expect(text(out)).toContain('The transaction');
     expect(text(out)).toContain('Other transactions');
     expect(out.match(/data-rc-stack="column"/g)?.length).toBe(1);
     const slips = out.match(/<a [^>]*class="rc-ticket[^"]*"[^>]*>/g) ?? [];
@@ -192,5 +192,33 @@ describe('the sources', () => {
       expect(src).not.toContain('requestAnimationFrame');
       expect(src).not.toContain('SatireNotice');
     }
+  });
+});
+
+describe('the second review fixes', () => {
+  it('NvidiAMD gives each business its own stack item and no nested desk grid', () => {
+    const nv = html(createElement(DealPage, { id: 'nvidiamd' }));
+    expect(nv.match(/id="rc-deal-role-\d"/g)?.length).toBe(4);
+    expect(nv).not.toContain('rc-deal-desks');
+  });
+
+  it('the aside keeps only figures the lead does not carry', () => {
+    const nv = text(html(createElement(DealPage, { id: 'nvidiamd' })));
+    const aside = nv.slice(nv.indexOf('The transaction'), nv.indexOf('The story'));
+    expect(aside).not.toContain('$955');
+    expect(aside).toContain('$6.4');
+  });
+
+  it('the closing panel is a section: the business is an h2, only the list of transactions is a nav', () => {
+    const out = html(createElement(DealPage, { id: 'nvidiamd' }));
+    expect(out).not.toMatch(/<nav[^>]*rc-deal-end/);
+    expect(out).toMatch(/<h2 class="rc-t-title">RMHan Stanley<\/h2>/);
+    expect(out).toMatch(/<nav class="rc-deal-others" aria-labelledby="rc-deal-others-title"/);
+  });
+
+  it('a business page names its neighbours by the same scheme', () => {
+    const out = text(html(createElement(BusinessPage, { id: 'venture-capital' })));
+    expect(out).toContain('Previous Private Equity');
+    expect(out).toContain('Next Corporate Banking');
   });
 });
