@@ -83,7 +83,7 @@ function PartsEditor({
   return (
     <ol className="flex flex-col">
       {parts.map((p, i) => (
-        <li key={i} className="flex flex-col gap-2 border-b border-site-border py-3">
+        <li key={i} className="flex flex-col gap-2 border-b border-(--lq-rule) py-3">
           <Label htmlFor={`${idPrefix}-label-${i}`}>
             {t('part-label', { n: i + 1, defaultValue: 'Part {{n}} label' })}
           </Label>
@@ -304,7 +304,7 @@ function StartDialog({ slug, onClose, onStarted }: { slug: string; onClose: () =
 
         <div className="flex flex-col gap-4">
           {book ? (
-            <div className="flex items-baseline justify-between gap-3 border-b border-site-border pb-3">
+            <div className="flex items-baseline justify-between gap-3 border-b border-(--lq-rule) pb-3">
               <p className="t-body font-medium break-words" dir="auto">
                 {book.title}
               </p>
@@ -356,7 +356,7 @@ function StartDialog({ slug, onClose, onStarted }: { slug: string; onClose: () =
               ) : (
                 <ul className="flex flex-col">
                   {books.data.books.map((b) => (
-                    <li key={b.slug} className="border-b border-site-border">
+                    <li key={b.slug} className="border-b border-(--lq-rule)">
                       <ListRow className="items-baseline justify-between gap-3" onClick={() => { setBook(b); setEdits(null); setCount(undefined); }}>
                         <span className="t-body min-w-0 break-words" dir="auto">
                           {b.title}
@@ -524,7 +524,7 @@ export function ReadAlongStart({ slug }: { slug: string }) {
       ) : (
         <ul className={cn('flex flex-col', arrival)}>
           {rows.map((r) => (
-            <li key={r.id} className="flex flex-col gap-1 border-b border-site-border py-3">
+            <li key={r.id} className="flex flex-col gap-1 border-b border-(--lq-rule) py-3">
               <Link
                 to="/c/$slug/read/$id"
                 params={{ slug, id: r.id }}

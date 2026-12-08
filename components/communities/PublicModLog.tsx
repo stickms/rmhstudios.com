@@ -127,7 +127,7 @@ export function PublicModLog({
       aria-label={t('public-label', {
         defaultValue: 'Moderation log',
       })}
-      className={cn('border-b border-site-border px-4 py-3', className)}
+      className={cn('border-b border-(--lq-rule) px-4 py-3', className)}
     >
       <Button
         variant="ghost"
@@ -188,7 +188,7 @@ export function PublicModLog({
                 {entries.map((e) => (
                   <li
                     key={e.id}
-                    className={cn('flex flex-col gap-1 border-b border-site-border py-3', arrivedKey(e.id) && ARRIVE)}
+                    className={cn('flex flex-col gap-1 border-b border-(--lq-rule) py-3', arrivedKey(e.id) && ARRIVE)}
                   >
                     <p className="t-body text-site-text">{sentence(e)}</p>
                     {e.ruleTitle ? (

@@ -57,7 +57,7 @@ export default function PollsHome({ attach }: { attach: WhenSearch }) {
   }
 
   return (
-    <div className="space-y-[var(--site-section-gap)] px-4 pt-4 pb-12">
+    <div className="space-y-[var(--site-section-gap)] pb-12">
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm text-site-text-muted">
           {t('home-intro', {

@@ -122,6 +122,7 @@ export function SavedSearches({ currentQuery, manage = false }: { currentQuery: 
       />
     ) : null;
 
+  // Operators and Save are quiet 36px pills (a 44px target on their ::after), not 24px underlined words.
   return (
     <div className={cn('pb-3', arrival)}>
       <div className="mb-3 flex items-center justify-between gap-2">
@@ -132,13 +133,13 @@ export function SavedSearches({ currentQuery, manage = false }: { currentQuery: 
           })}
         </span>
         <div className="flex items-center gap-2">
-          <Button variant="ghost" size="xs" onClick={() => setShowTips((v) => !v)} aria-expanded={showTips}>
+          <Button variant="default" size="sm" onClick={() => setShowTips((v) => !v)} aria-expanded={showTips}>
             {t('operators', {
               defaultValue: 'Operators',
             })}
           </Button>
           {q && !alreadySaved ? (
-            <Button variant="ghost" size="xs" onClick={saveCurrent}>
+            <Button variant="default" size="sm" onClick={saveCurrent}>
               <BookmarkPlus aria-hidden />
               {t('save', {
                 defaultValue: 'Save',

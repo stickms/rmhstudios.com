@@ -64,7 +64,7 @@ function ArcadePage() {
         }
         wide
       >
-        <div className="flex flex-col gap-3 pb-12 md:px-4">
+        <div className="flex flex-col gap-3 pb-12">
           <PartyBar inline />
           <RankedSummary />
           <ArcadeSection />

@@ -371,7 +371,7 @@ export function PacksPage() {
           'Write prompts, identities or sentences for Wit War, Identity Crisis or Human Keyboard, share the code, and the host picks it in the lobby game settings.',
       })}
     >
-      <div className="space-y-6 px-4 pt-4 pb-12">
+      <div className="space-y-6 pt-2 pb-12">
         {signedIn ? (
           <Section className="flex flex-col gap-3">
             <h2 className="site-section-label flex items-center gap-2">

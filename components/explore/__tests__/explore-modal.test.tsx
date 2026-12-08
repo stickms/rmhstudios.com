@@ -62,10 +62,11 @@ describe('the sheet', () => {
     expect(html).toContain('title="Open or close Explore"');
   });
 
-  it("shows the hero's own grid as the skeleton while the index loads: the name, eight rows, the navy panel, three cards", () => {
+  it("shows the hero's own grid as the skeleton while the index loads: eight rows, the map's pool, three cards", () => {
     const html = render({ status: 'loading' });
     expect(html).toContain('class="xi xm-skeleton" aria-busy="true"');
-    expect(html).toContain('<p class="xi-title" aria-hidden="true">Explore</p>');
+    // No second, decorative "Explore": the sheet's head already names it.
+    expect(html).not.toContain('xi-title');
     expect(html.match(/class="xi-index__row"/g)).toHaveLength(8);
     expect(html).toContain('<div class="xi-map" aria-hidden="true"></div>');
     expect(html.match(/class="xi-stat"/g)).toHaveLength(3);

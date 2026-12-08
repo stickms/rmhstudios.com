@@ -248,7 +248,7 @@ export function ModRecurring({ slug, flairs }: { slug: string; flairs: FlairDTO[
       ) : (
         <ul className={cn('flex flex-col', arrival)}>
           {rows.map((r) => (
-            <li key={r.id} className="flex flex-col gap-1.5 border-b border-site-border py-3">
+            <li key={r.id} className="flex flex-col gap-1.5 border-b border-(--lq-rule) py-3">
               <p className="t-body font-medium text-site-text break-words">{r.title}</p>
               <p className="t-meta">{cadenceText(r)}</p>
               <p className="t-meta">

@@ -178,8 +178,6 @@ function Library() {
   const [view, setActiveView] = useState<LibraryView>(routeView);
   const [hasFiltered, setHasFiltered] = useState(false);
   const reducedMotion = useReducedMotion();
-  // Flyover (26): the shelves arrive with the loader's data, so the page has ended once it has hydrated.
-
   useEffect(() => setActiveView(routeView), [routeView]);
 
   // Switching category swaps whole sections out of the document, so the page can
@@ -427,7 +425,6 @@ function Library() {
       <VibeStyles />
       <LibraryStyles />
       <PageLayout
-        wide
         title={t('library-heading', { defaultValue: 'Library' })}
         description={t('archive-description', {
           defaultValue:
@@ -452,7 +449,7 @@ function Library() {
       >
         <div
           className="vibe-screen lib lib--glass-playground"
-          data-flyover-surface="reading"
+
          
         >
           {/* The strip sits OUTSIDE `.lib-playground`. The playground is the 3D

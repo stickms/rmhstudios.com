@@ -404,7 +404,7 @@ export const MentionTextarea = function MentionTextarea({ value, onChange, onKey
  onMouseDown={(e) => e.preventDefault()}
  onClick={() => applySuggestion(suggestion)}
  >
- <span className="w-7 h-7 rounded-full bg-site-accent/15 text-site-accent shrink-0 flex items-center justify-center text-sm font-bold">
+ <span className="w-7 h-7 rounded-full bg-site-accent/15 text-site-text shrink-0 flex items-center justify-center text-sm font-bold">
  #
  </span>
  <span className="min-w-0 flex-1">

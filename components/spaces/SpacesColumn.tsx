@@ -25,6 +25,7 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import {
   DIRECTORY_LIST_CLASS,
+  DIRECTORY_ROW_CLASS,
   DirectoryFact,
   DirectoryItem,
   DirectoryTag,
@@ -160,7 +161,7 @@ export function SpacesColumn() {
         ) : (
           <ul className={cn(DIRECTORY_LIST_CLASS, arrival)}>
             {spaces.map((s: LiveSpaceSummary) => (
-              <li key={s.id} className="rule-row">
+              <li key={s.id} className={DIRECTORY_ROW_CLASS}>
                 <DirectoryItem
                   to={
                     s.voiceOnly && s.community ? `/c/${s.community.slug}` : `/spaces/${s.id}`

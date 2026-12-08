@@ -42,7 +42,7 @@ export function ComposerRowPlaceholder() {
     <ComposerTool icon={icon} label={label} tabIndex={-1} aria-hidden />
   );
   return (
-    <SpineItem dot={false} className="home-composer" data-slot="home-composer" data-fly="composer">
+    <SpineItem dot={false} className="home-composer" data-slot="home-composer">
       <LoadingStatus label={t('loading-composer', { defaultValue: 'Loading the composer…' })} />
       <ComposerRow
         image={image}
@@ -51,7 +51,7 @@ export function ComposerRowPlaceholder() {
         field={
           <div className={COMPOSER_FIELD_CLASS}>
             <span className="text-site-text-muted">
-              {t('compose-placeholder', { defaultValue: "What's on your mind?" })}
+              {t('compose-prompt-home', { defaultValue: 'What are you making today?' })}
             </span>
           </div>
         }
@@ -76,7 +76,7 @@ export function ComposerRowPlaceholder() {
 
 /**
  * The home composer row: the first item on the spine, dotless (P3). Signed out it is a one-line sign-in prompt in the
- * same place and the same height (plan section 18, D6), and the sign-in button is that view's one primary (R4). Signed
+ * same place and the same height (plan section 18, D6): the prompt itself is the link to sign in. Signed
  * in it is the composer, described on ./HomeComposerSignedIn.tsx. While the session is still unknown (only when the
  * server could not resolve it: a signed-in visitor's session is known on the server's first frame) the row holds the
  * sign-in prompt's height empty, which is what a visitor with no session sees on that path.
@@ -99,7 +99,7 @@ export function HomeComposer() {
             dot={false}
             className="home-composer"
             data-slot="home-composer"
-            data-fly="composer"
+
             suppressHydrationWarning
             dangerouslySetInnerHTML={{ __html: serverRow }}
           />
@@ -121,21 +121,18 @@ export function HomeComposer() {
   }
 
   return (
-    <SpineItem dot={false} className="home-composer" data-slot="home-composer" data-fly="composer">
+    <SpineItem dot={false} className="home-composer" data-slot="home-composer">
       {isPending ? (
         <div className="home-composer__row">
           <LoadingStatus />
         </div>
       ) : (
         <div className={cn('home-composer__row', arrival)}>
-          <p className="t-body min-w-0 flex-1 text-site-text-muted">
+          {/* The prompt is the link (no pill): the bar already holds the view's Sign in pill, and a second and third
+              one on the same screen said the same thing three times. */}
+          <Link to="/login" search={{ callbackURL: undefined }} className="home-composer__prompt">
             {t('sign-in-prompt', { defaultValue: 'Sign in to post RMHarks' })}
-          </p>
-          <Button asChild variant="primary">
-            <Link to="/login" search={{ callbackURL: undefined }}>
-              {t('sign-in', { defaultValue: 'Sign in' })}
-            </Link>
-          </Button>
+          </Link>
         </div>
       )}
     </SpineItem>

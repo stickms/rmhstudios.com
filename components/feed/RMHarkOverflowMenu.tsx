@@ -97,9 +97,6 @@ const ModerateContentDialog = lazy(() =>
  import('@/components/moderation/moderation-ui').then((m) => ({ default: m.ModerateContentDialog })),
 );
 
-/** Why a post left the reader's view from its menu: deleted, or its author blocked or muted. */
-export type PostRemoval = 'delete' | 'block' | 'mute';
-
 export interface RMHarkTranslateControl {
  translating: boolean;
  hasTranslation: boolean;
@@ -113,8 +110,8 @@ interface RMHarkOverflowShared {
  /** Sync count/content changes back to the surface (feed store, local state). */
  onUpdate?: (updates: Partial<FeedItem>) => void;
  /** Remove the post from view after delete/block/mute (feed removes the row;
- * the post page navigates away; a post over the 3D world closes), told which. */
- onRemove?: (why: PostRemoval) => void;
+ * the post page navigates away). */
+ onRemove?: () => void;
  /** Optional translate menu item; the translated body is rendered by the parent. */
  translate?: RMHarkTranslateControl;
 }
@@ -289,7 +286,7 @@ export function RMHarkOverflowPanel({
  return;
  try {
  await api(deletePostApi, { params: { id: actualId } });
- onRemove?.('delete');
+ onRemove?.();
  } catch {
  // ignore — surface handles its own error UX
  }
@@ -339,7 +336,7 @@ export function RMHarkOverflowPanel({
  ? t('user-blocked', { defaultValue:'User blocked'})
  : t('user-unblocked', { defaultValue:'User unblocked'}),
  );
- if (data.blocked) onRemove?.('block');
+ if (data.blocked) onRemove?.();
  } catch (e) {
  toast.error(refusalText.maybe(e) || t('block-error', { defaultValue:'Could not block user'}));
  }
@@ -351,7 +348,7 @@ export function RMHarkOverflowPanel({
  // An explicit `mute: true` so a stale menu never flips an existing mute off.
  await api(toggleMuteApi, { body: { targetUserId, mute: true, duration } });
  toast.success(mutedToastText(duration));
- onRemove?.('mute');
+ onRemove?.();
  } catch (e) {
  toast.error(refusalText.maybe(e) || t('mute-error', { defaultValue:'Could not mute user'}));
  }

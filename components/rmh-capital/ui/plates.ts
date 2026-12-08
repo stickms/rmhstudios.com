@@ -1,6 +1,8 @@
 /**
  * The pictures in `public/rmh-capital/plates/`: each is a WebP at two widths with the green duotone already in the
  * pixels (no tint in CSS). Sources, licences and suggested alt texts: `public/rmh-capital/plates/CREDITS.md`.
+ * A picture has one place on the site (a business's picture is on its stack item and on its own page, and nowhere
+ * else): `__tests__/plates.test.ts` holds that.
  * `w` and `h` are the larger file's pixels; `widths` are the two files, smaller first.
  */
 export interface PlateFile {
@@ -10,6 +12,9 @@ export interface PlateFile {
 }
 
 export const PLATES = {
+  'photo-opening': { widths: [512, 1024], w: 1024, h: 576 },
+  'photo-firm': { widths: [512, 1024], w: 1024, h: 576 },
+  'photo-careers': { widths: [512, 1024], w: 1024, h: 576 },
   'gen-venture-capital': { widths: [512, 1024], w: 1024, h: 576 },
   'gen-corporate-banking': { widths: [512, 1024], w: 1024, h: 576 },
   'gen-investment-banking': { widths: [512, 1024], w: 1024, h: 576 },

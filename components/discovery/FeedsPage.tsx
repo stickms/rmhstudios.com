@@ -18,6 +18,7 @@ import { SavedSearches } from '@/components/search/SavedSearches';
 import { DiscoverySettings } from './DiscoverySettings';
 import { userListsQuery } from '@/lib/lists/list-feed.queries';
 import { useArrival } from '@/components/ui/arrive';
+import { DIRECTORY_LIST_CLASS, DIRECTORY_ROW_CLASS } from '@/components/ui/directory-item';
 import type { FeedSummary } from '@/lib/discovery/feeds.server';
 import { feedsQuery } from '@/lib/discovery/feeds.queries';
 import { EMPTY_FEED_FORM, FeedForm, feedBody } from './FeedForm';
@@ -34,17 +35,17 @@ function FeedRow({ f }: { f: FeedSummary }) {
       <Link
         to="/feeds/$id"
         params={{ id: f.id }}
-        className="block rounded-site px-4 py-3 hover:bg-site-surface-hover"
+        className="-mx-3 block rounded-(--lq-media-radius) px-3 py-3 transition-colors duration-[90ms] hover:bg-(--lq-pool)"
       >
-        <p className="text-sm font-semibold text-site-text">{f.name}</p>
-        <p className="mt-0.5 truncate text-xs text-site-text-muted">
+        <p className="text-body font-semibold leading-[22px] text-site-text">{f.name}</p>
+        <p className="t-meta mt-0.5 truncate">
           {bits.slice(0, 6).join(' · ')}
           {f.peopleCount
-            ? ` · ${t('feeds-people', { count: f.peopleCount, defaultValue_one: '{{count}} person', defaultValue: '{{count}} people' })}`
+            ? ` · ${t('feeds-people-count', { count: f.peopleCount, defaultValue_one: '{{count}} person', defaultValue_other: '{{count}} people' })}`
             : ''}
         </p>
         {f.isPublic && (
-          <p className="mt-0.5 text-xs text-site-text-muted">
+          <p className="t-meta">
             {t('feeds-subscribers', {
               count: f.subscriberCount,
               defaultValue_one: '{{count}} subscriber', defaultValue: '{{count}} subscribers',
@@ -61,7 +62,7 @@ function Section({ title, items }: { title: string; items: FeedSummary[] }) {
   return (
     <section>
       <h2 className="site-section-label mb-3">{title}</h2>
-      <ul className="space-y-3">
+      <ul className="space-y-1">
         {items.map((f) => (
           <FeedRow key={f.id} f={f} />
         ))}
@@ -70,14 +71,14 @@ function Section({ title, items }: { title: string; items: FeedSummary[] }) {
   );
 }
 
-/** A `FeedRow` before it arrives: its `px-4 py-3` padding, a `text-sm` name line and a `text-xs` detail line. */
+/** A `FeedRow` before it arrives: its `py-3` padding, a 22px name line and a 20px detail line. */
 function FeedRowSkeleton({ name }: { name: string }) {
   return (
-    <li aria-hidden className="px-4 py-3">
-      <div className="flex h-5 items-center">
+    <li aria-hidden className="py-3">
+      <div className="flex h-[22px] items-center">
         <Skeleton className="h-3.5" style={{ inlineSize: name }} />
       </div>
-      <div className="mt-0.5 flex h-4 items-center">
+      <div className="mt-0.5 flex h-5 items-center">
         <Skeleton className="h-3 w-[60%]" />
       </div>
     </li>
@@ -98,7 +99,7 @@ function FeedSectionsSkeleton({ label }: { label: string }) {
           <div className="site-section-label mb-3 flex h-[1lh] items-center">
             <Skeleton className="h-[0.75em] w-24" />
           </div>
-          <ul className="space-y-3">
+          <ul className="space-y-1">
             {['45%', '30%', '38%'].map((w) => (
               <FeedRowSkeleton key={w} name={w} />
             ))}
@@ -110,29 +111,23 @@ function FeedSectionsSkeleton({ label }: { label: string }) {
 }
 
 /**
- * The Lists tab while the caller's lists load: `ListsManager`'s frame (its gutters and the New list button, inert until
- * the lists arrive) over rows in its own `border-b py-3` rhythm.
+ * The Lists tab while the caller's lists load: `ListsManager`'s frame (its gutters) over rows in the directory's own
+ * rhythm (a 56px squircle tile, the name and its facts, a hairline from the text column).
  */
 function ListsTabPending() {
   const { t } = useTranslation('c-lists');
   return (
-    <div className="px-4 pt-4 pb-12" aria-busy="true">
+    <div className="pt-2 pb-12" aria-busy="true">
       <LoadingStatus label={t('loading-lists', { defaultValue: 'Loading your lists…' })} />
-      <div className="mb-4 flex justify-end">
-        <Button variant="default" size="sm" disabled>
-          <Plus aria-hidden />
-          {t('new-list', { defaultValue: 'New list' })}
-        </Button>
-      </div>
-      <ul aria-hidden>
+      <ul aria-hidden className={DIRECTORY_LIST_CLASS}>
         {['40%', '55%', '32%', '48%'].map((w) => (
-          <li key={w} className="flex items-center gap-3 border-b border-site-border py-3">
-            <Skeleton className="size-5 shrink-0" />
+          <li key={w} className={cn(DIRECTORY_ROW_CLASS, 'flex items-start gap-4 py-5')}>
+            <Skeleton className="size-14 shrink-0 rounded-[var(--lq-squircle,26%)]" />
             <div className="min-w-0 flex-1">
-              <div className="flex h-5 items-center">
-                <Skeleton className="h-3.5" style={{ inlineSize: w }} />
+              <div className="flex h-6 items-center">
+                <Skeleton className="h-4" style={{ inlineSize: w }} />
               </div>
-              <div className="flex h-4 items-center">
+              <div className="mt-2 flex h-5 items-center">
                 <Skeleton className="h-3 w-[30%]" />
               </div>
             </div>
@@ -146,13 +141,13 @@ function ListsTabPending() {
 export { FEEDS_TABS, type FeedsTab } from './feeds-tabs';
 
 /** The Lists tab: the caller's lists of accounts, each a Feed of kind 'list'. */
-function ListsTab() {
+function ListsTab({ creating, onCreatingChange }: { creating: boolean; onCreatingChange: (v: boolean) => void }) {
   const lists = useQuery({ ...userListsQuery(), retry: false });
   const arrival = useArrival(!!lists.data);
   if (!lists.data) return <ListsTabPending />;
   return (
     <div className={arrival}>
-      <ListsManager initial={lists.data.lists} />
+      <ListsManager initial={lists.data.lists} creating={creating} onCreatingChange={onCreatingChange} />
     </div>
   );
 }
@@ -175,6 +170,7 @@ export function FeedsPage({
   const { data: session } = useSession();
   const navigate = useNavigate();
   const [creating, setCreating] = useState(false);
+  const [creatingList, setCreatingList] = useState(false);
   const [busy, setBusy] = useState(false);
 
   // Seeded by the /feeds loader; fetched here only when the loader had no session to use.
@@ -227,6 +223,18 @@ export function FeedsPage({
           onChange={(next) => onTabChange?.(next as FeedsTab)}
           idBase="feeds"
           aria-label={t('feeds-hub-title', { defaultValue: 'Feeds' })}
+          // The one "New …" pill sits at the end of the tab row (page-consistency, "The New action").
+          action={
+            tab === 'feeds' && !creating ? (
+              <Button variant="default" size="sm" onClick={() => setCreating(true)}>
+                <Plus aria-hidden /> {t('feeds-new', { defaultValue: 'New feed' })}
+              </Button>
+            ) : tab === 'lists' && !creatingList ? (
+              <Button variant="default" size="sm" onClick={() => setCreatingList(true)}>
+                <Plus aria-hidden /> {t('lists-new', { defaultValue: 'New list' })}
+              </Button>
+            ) : undefined
+          }
         />
       )}
       <div
@@ -240,23 +248,23 @@ export function FeedsPage({
           <EmptyState
             title={t('feeds-signin', { defaultValue: 'Sign in to build and follow feeds' })}
             action={
-              <Link to="/login" search={{ callbackURL: '/feeds' }}>
-                <Button variant="default">
+              <Button asChild variant="default">
+                <Link to="/login" search={{ callbackURL: '/feeds' }}>
                   {t('feeds-signin-cta', { defaultValue: 'Sign in' })}
-                </Button>
-              </Link>
+                </Link>
+              </Button>
             }
           />
         ) : tab === 'lists' ? (
-          <ListsTab />
+          <ListsTab creating={creatingList} onCreatingChange={setCreatingList} />
         ) : tab === 'searches' ? (
           <SavedSearches currentQuery="" manage />
         ) : tab === 'alerts' ? (
           <DiscoverySettings only="alerts" />
         ) : (
           <div className="space-y-6">
-            {/* New feed needs nothing from the list, so it is there while the sections load. */}
-            {creating ? (
+            {/* New feed needs nothing from the list, so its form opens while the sections load. */}
+            {creating && (
               <FeedForm
                 initial={EMPTY_FEED_FORM}
                 busy={busy}
@@ -264,15 +272,19 @@ export function FeedsPage({
                 onSubmit={(v) => void create(v)}
                 onCancel={() => setCreating(false)}
               />
-            ) : (
-              <Button variant="default" size="sm" onClick={() => setCreating(true)}>
-                <Plus aria-hidden /> {t('feeds-new', { defaultValue: 'New feed' })}
-              </Button>
             )}
             {!lists ? (
               <FeedSectionsSkeleton label={t('feeds-loading', { defaultValue: 'Loading feeds…' })} />
             ) : (
               <div className={cn('space-y-6', arrival)}>
+                {lists.mine.length + lists.subscribed.length + lists.popular.length === 0 && !creating ? (
+                  <EmptyState
+                    title={t('feeds-empty', { defaultValue: 'No feeds yet' })}
+                    description={t('feeds-empty-body', {
+                      defaultValue: 'A feed gathers posts by people, tags and words you choose. Make the first one.',
+                    })}
+                  />
+                ) : null}
                 <Section title={t('feeds-mine', { defaultValue: 'Your feeds' })} items={lists.mine} />
                 <Section
                   title={t('feeds-subscribed', { defaultValue: 'Subscribed' })}

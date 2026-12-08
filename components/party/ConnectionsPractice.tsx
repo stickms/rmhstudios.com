@@ -68,7 +68,7 @@ export function ConnectionsPractice({ seed, groups, onExit }: Props) {
   const reveal = done ? groups.filter((_, idx) => !progress.found.includes(idx)) : [];
 
   return (
-    <div className="mx-auto max-w-2xl space-y-[var(--site-section-gap)] px-4 pt-4 pb-12">
+    <div className="mx-auto max-w-2xl space-y-[var(--site-section-gap)] pt-2 pb-12">
       <p className="t-body text-site-text-muted">
         {t('practice-note', {
           defaultValue: 'You are trying your own grid. Guesses are checked here and nothing is saved.',

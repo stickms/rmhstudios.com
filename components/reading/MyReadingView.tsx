@@ -24,9 +24,8 @@ const ChallengePanel = lazy(() => import('./ChallengePanel'));
 export function MyReadingView({ tab }: { tab: ReadingTab }) {
   const { t } = useTranslation('f-reading');
   const navigate = useNavigate();
-  // Flyover (26): the sections load inside the panel, the page itself has nothing more to fetch once hydrated.
   return (
-    <section className="w-full space-y-4 pt-2 pb-12" aria-labelledby="my-reading-title" data-flyover-surface="reading">
+    <section className="w-full space-y-4 pt-2 pb-12" aria-labelledby="my-reading-title">
       <div>
         <h2 id="my-reading-title" className="t-heading">
           {t('my-reading', {

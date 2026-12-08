@@ -58,7 +58,7 @@ function BuildIssuesPage() {
       backLabel={t('back-to-build', { defaultValue: 'Back to the build' })}
       wide
     >
-      <div className="px-4 pt-4 pb-12">
+      <div className="pt-2 pb-12">
         <BuildIssues buildId={build.id} />
       </div>
     </PageLayout>

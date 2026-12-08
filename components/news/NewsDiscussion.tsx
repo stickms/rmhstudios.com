@@ -90,7 +90,7 @@ export function NewsDiscussion({ slug, initial }: NewsDiscussionProps) {
   };
 
   return (
-    <section aria-labelledby="news-discussion-heading" className="space-y-3 border-t border-site-border pt-6">
+    <section aria-labelledby="news-discussion-heading" className="space-y-3 border-t border-(--lq-rule) pt-6">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 id="news-discussion-heading" className="t-heading">
           {t('discussion-heading', { defaultValue: 'Discussion' })}

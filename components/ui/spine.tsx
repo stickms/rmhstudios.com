@@ -1,6 +1,4 @@
 import type { ComponentPropsWithoutRef, ComponentPropsWithRef, ElementType, ReactNode } from 'react';
-import { flyCanvas } from '@/components/flyover/canvas/ref';
-import type { SurfaceKind } from '@/lib/flyover/types';
 import { cn } from '@/lib/utils';
 import './spine.css';
 
@@ -18,22 +16,17 @@ import './spine.css';
  *   <SpineItem dot={false}>…a form…</SpineItem>
  * </Spine>
  * ```
- *
- * `flyover` marks the spine as a flyover surface (docs/flyover.md): it renders the `data-flyover-surface` attribute, and
- * `components/flyover/flyover.css` tilts the spine's rows at the edges of the screen from the scroll position alone.
  */
 export function Spine({
   children,
   className,
-  flyover,
   ...props
 }: {
   children: ReactNode;
   className?: string;
-  flyover?: SurfaceKind;
 } & Omit<ComponentPropsWithoutRef<'div'>, 'children' | 'className'>) {
   return (
-    <div className={cn('spine', className)} data-flyover-surface={flyover} {...props}>
+    <div className={cn('spine', className)} {...props}>
       {children}
     </div>
   );
@@ -56,36 +49,7 @@ export function SpineItem<T extends SpineItemTag = 'div'>({ dot = true, as, clas
 /**
  * A section heading on the spine, with a hollow dot. It renders a real `<h2>` so the page outline is correct for screen
  * readers (the page's `<h1>` is its title).
- *
- * `gate` opens the section with a flyover gate (docs/flyover.md): a screen-tall passage before the heading where the
- * reader flies through a constellation in depth (drawn on a canvas by `components/flyover/canvas/stage.ts`) and the
- * section's name comes out of the depth (HTML, moved by `components/flyover/flyover.css`), the way shopify.com/editions
- * opens a section. Decoration only (`aria-hidden`), and not shown at all unless the section is on a flying page.
  */
-export function SpineStation({
-  children,
-  className,
-  gate,
-  numbered,
-}: {
-  children: ReactNode;
-  className?: string;
-  gate?: boolean;
-  /** The edition's numbered section head (editions.css): only where the sections are a page's own, fixed contents. */
-  numbered?: boolean;
-}) {
-  return (
-    <>
-      {gate && (
-        <div className="fly-gate" aria-hidden="true">
-          <canvas className="fly-gate__canvas" data-fly-canvas="gate" ref={flyCanvas} />
-          <span className="fly-gate__word fly-gate__word--line">{children}</span>
-          <span className="fly-gate__word fly-gate__word--solid">{children}</span>
-        </div>
-      )}
-      <h2 className={cn('spine-station t-label', className)} data-numbered={numbered ? '' : undefined}>
-        {children}
-      </h2>
-    </>
-  );
+export function SpineStation({ children, className }: { children: ReactNode; className?: string }) {
+  return <h2 className={cn('spine-station t-label', className)}>{children}</h2>;
 }

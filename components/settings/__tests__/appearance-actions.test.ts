@@ -36,7 +36,6 @@ beforeEach(() => {
     readableFont: false,
     colorVision: 'none',
     jellyMotion: 'lively',
-    flyover: 'on',
   });
 });
 
@@ -69,7 +68,6 @@ describe('appearance actions', () => {
       readableFont: false,
       colorVision: null,
       jellyMotion: null,
-      flyover: null,
       fontMain: 'lora',
       fontReading: null,
       fontMono: null,
@@ -92,7 +90,6 @@ describe('appearance actions', () => {
       readableFont: false,
       colorVision: null,
       jellyMotion: null,
-      flyover: null,
       fontMain: 'lora',
       fontReading: null,
       fontMono: null,
@@ -115,7 +112,6 @@ describe('turning sync on never overwrites the account by mistake (final review)
     readableFont: false,
     colorVision: null,
     jellyMotion: null,
-    flyover: null,
     fontMain: 'lora',
     fontReading: 'same',
     fontMono: null,

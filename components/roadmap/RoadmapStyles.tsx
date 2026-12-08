@@ -1,67 +1,70 @@
-/** Scoped styles for the timeline spine, nodes, and display type. Every colour
- *  is a `--site-*` token (via `--era-color`), so all themes work. */
+/** Scoped styles for the timeline rail, nodes, and display type (Meniscus): ink type, one hairline rail; the current
+ *  era is the ripple (an ink droplet in hairline rings), committed eras a filled droplet, aspirational ones open rings. No era colours
+ *  and no glow: the page's one accent stays for links. Logical properties, so the rail mirrors in RTL. */
 export function RoadmapStyles() {
   return (
     <style>{`
       .roadmap-year {
+        color: var(--site-text);
         font-family: var(--site-font-display);
-        font-weight: 700;
-        letter-spacing: -0.03em;
-        line-height: 1.05;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        line-height: 1.1;
       }
 
       /* Each era is a self-contained render unit: ~30 of them, so skip layout
          + paint for off-screen eras. The reserved size keeps the scrollbar
          honest before an era is measured. content-visibility implies paint
          containment, which CLIPS anything outside the era's own box, so
-         nothing here may reach past it: the node and its ring sit inside the
-         left padding, and the gap between eras is the era's own bottom
-         padding (not a margin or a spine that overhangs), so the spines of
-         consecutive eras meet. */
+         nothing here may reach past it: the node and its rings sit inside the
+         start padding, and the gap between eras is the era's own bottom
+         padding, so the rails of consecutive eras meet. */
       .roadmap-era {
         content-visibility: auto;
         contain-intrinsic-size: auto 320px;
         padding-block-end: 40px;
       }
 
-      /* Vertical accent rail down the left of each era, solid and running the
-         whole box, so consecutive eras read as one continuous spine. */
+      /* One hairline rail down the start of each era, so consecutive eras read as one line. */
       .roadmap-spine {
         position: absolute;
-        left: 10px;
-        top: 0;
-        bottom: 0;
-        width: 2px;
-        border-radius: 9999px;
-        background: var(--era-color);
-        opacity: 0.55;
+        inset-inline-start: 11px;
+        inset-block: 0;
+        inline-size: 1px;
+        background: var(--lq-rule);
       }
-      @media (min-width: 640px) {
-        .roadmap-spine { left: 13px; }
-      }
-      /* The last era ends on its node rather than trailing a rail into nothing. */
       .roadmap-era:last-of-type .roadmap-spine {
-        bottom: auto;
-        height: 20px;
+        inset-block-end: auto;
+        block-size: 20px;
       }
 
-      /* The era node sitting on the spine, aligned to the display year. 4px of
-         room on the left holds its 4px ring, so the circle is whole. */
+      /* A later era: an open ring on the rail, the ground inside it. */
       .roadmap-node {
         position: absolute;
-        left: 4px;
-        top: 6px;
-        height: 14px;
-        width: 14px;
-        border-radius: 9999px;
-        background: var(--era-color);
-        outline: 4px solid color-mix(in srgb, var(--era-color) 18%, transparent);
+        inset-inline-start: 4px;
+        inset-block-start: 8px;
+        inline-size: 15px;
+        block-size: 15px;
+        border-radius: 50%;
+        background: var(--site-bg);
+        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--site-text) 30%, transparent);
       }
-      @media (min-width: 640px) {
-        .roadmap-node { left: 7px; }
+      /* A committed era: a filled ink droplet on the rail. */
+      .roadmap-era[data-era='committed'] .roadmap-node {
+        background: radial-gradient(var(--site-text) 0 4px, var(--site-bg) 4.5px);
+      }
+      /* The current era: the ripple, an 8px ink droplet inside two hairline rings. */
+      .roadmap-era:first-of-type .roadmap-node {
+        inset-inline-start: 0;
+        inset-block-start: 4px;
+        inline-size: 23px;
+        block-size: 23px;
+        background: radial-gradient(var(--site-text) 0 3.5px, var(--site-bg) 4px 6.5px,
+          color-mix(in oklab, var(--site-text) 20%, var(--site-bg)) 7px 7.5px, var(--site-bg) 8px 10.5px,
+          color-mix(in oklab, var(--site-text) 10%, var(--site-bg)) 11px 11.5px, transparent 12px);
+        box-shadow: none;
       }
 
-      /* Milestone panes use the shared optical hover response. */
       .roadmap-card { width: 100%; }
     `}</style>
   );

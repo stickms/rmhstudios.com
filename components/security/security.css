@@ -109,7 +109,7 @@ nav.surface-chrome.sec-nav {
 .sec-eyebrow {
   margin: 0 0 16px;
   font-family: var(--site-font-mono);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0;
   color: var(--site-text-muted);
@@ -173,7 +173,7 @@ nav.surface-chrome.sec-nav {
 }
 .sec-stat__label {
   margin: 0;
-  font-size: clamp(0.72rem, 1vw, 0.82rem);
+  font-size: clamp(0.75rem, 1vw, 0.82rem);
   line-height: 1.45;
   color: var(--site-text-muted);
 }
@@ -269,7 +269,7 @@ a.sec-card { text-decoration: none; color: inherit; display: block; }
   display: inline-block;
   margin-top: 16px;
   font-family: var(--site-font-mono);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0;
   color: var(--site-text-muted);
@@ -407,7 +407,7 @@ a.sec-card:hover .sec-card__tag--link { color: var(--site-accent-hover); }
 .sec-footer__copy {
   border-top: 1px solid var(--site-border);
   padding-top: 20px;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--site-text-muted);
   line-height: 1.5;
 }
@@ -480,7 +480,7 @@ a.sec-card:hover .sec-card__tag--link { color: var(--site-accent-hover); }
 }
 .sec-tier__sev {
   font-family: var(--site-font-mono);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0;
   color: var(--site-text-muted);
@@ -522,7 +522,7 @@ a.sec-card:hover .sec-card__tag--link { color: var(--site-accent-hover); }
 .sec-bounty-table thead th {
   border-top: 0;
   font-family: var(--site-font-mono);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0;
   color: var(--site-text-muted);

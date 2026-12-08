@@ -300,7 +300,7 @@ export function PersonaChatColumn({
  rows={1}
  maxLength={1000}
  className="max-h-32 min-w-0 flex-1 resize-none"
- style={{ minHeight: '42px' }}
+ style={{ minHeight: '44px' }}
  />
  <Button
  variant="default"

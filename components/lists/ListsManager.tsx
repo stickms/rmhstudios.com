@@ -1,20 +1,37 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from '@/lib/toast';
-import { List as ListIcon, Plus, Pin } from 'lucide-react';
-import { Link } from '@tanstack/react-router';
+import { List as ListIcon } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { EmptyState } from '@/components/ui/empty-state';
+import {
+  DIRECTORY_LIST_CLASS,
+  DIRECTORY_ROW_CLASS,
+  DirectoryFact,
+  DirectoryItem,
+  DirectoryTag,
+} from '@/components/ui/directory-item';
 import type { ListView } from '@/lib/lists/constants';
 import { api } from '@/lib/contract/client';
 import { createListApi } from '@/lib/lists/lists.contract';
 
-export function ListsManager({ initial }: { initial: ListView[] }) {
+/**
+ * The caller's lists of accounts. "New list" is the page's action at the end of the tab row (FeedsPage), so the
+ * naming row here is controlled: `creating` opens it, `onCreatingChange(false)` closes it.
+ */
+export function ListsManager({
+  initial,
+  creating,
+  onCreatingChange: setCreating,
+}: {
+  initial: ListView[];
+  creating: boolean;
+  onCreatingChange: (creating: boolean) => void;
+}) {
   const { t } = useTranslation('c-lists');
   const [lists, setLists] = useState(initial);
-  const [creating, setCreating] = useState(false);
   const [name, setName] = useState('');
 
   async function create() {
@@ -32,32 +49,25 @@ export function ListsManager({ initial }: { initial: ListView[] }) {
   }
 
   return (
-    <div className="px-4 pt-4 pb-12">
-      <div className="mb-4 flex justify-end">
-        {creating ? (
-          <div className="flex flex-1 gap-2">
-            <Input
-              value={name}
-              onChange={(e) => setName(e.target.value.slice(0, 50))}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') void create();
-                if (e.key === 'Escape') setCreating(false);
-              }}
-              placeholder={t('name-placeholder', { defaultValue: 'List name' })}
-              aria-label={t('name-placeholder', { defaultValue: 'List name' })}
-              autoFocus
-            />
-            <Button variant="default" onClick={create}>
-              {t('create', { defaultValue: 'Create' })}
-            </Button>
-          </div>
-        ) : (
-          <Button variant="default" size="sm" onClick={() => setCreating(true)}>
-            <Plus aria-hidden />
-            {t('new-list', { defaultValue: 'New list' })}
+    <div className="pt-2 pb-12">
+      {creating && (
+        <div className="mb-4 flex gap-2">
+          <Input
+            value={name}
+            onChange={(e) => setName(e.target.value.slice(0, 50))}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') void create();
+              if (e.key === 'Escape') setCreating(false);
+            }}
+            placeholder={t('name-placeholder', { defaultValue: 'List name' })}
+            aria-label={t('name-placeholder', { defaultValue: 'List name' })}
+            autoFocus
+          />
+          <Button variant="default" onClick={create}>
+            {t('create', { defaultValue: 'Create' })}
           </Button>
-        )}
-      </div>
+        </div>
+      )}
 
       {lists.length === 0 ? (
         <EmptyState
@@ -68,28 +78,32 @@ export function ListsManager({ initial }: { initial: ListView[] }) {
           })}
         />
       ) : (
-        <ul>
+        <ul className={DIRECTORY_LIST_CLASS}>
           {lists.map((l) => (
-            <li key={l.id} className="row-hover flex items-center gap-3 border-b border-site-border py-3">
-                <Link
-                  to="/lists/$id"
-                  params={{ id: l.id }}
-                  className="flex min-w-0 flex-1 items-center gap-3"
-                >
-                  <ListIcon className="h-5 w-5 shrink-0 text-site-accent" aria-hidden />
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-2">
-                      <span className="truncate text-sm font-medium text-site-text">{l.name}</span>
-                      {l.pinned ? (
-                        <Pin className="h-3 w-3 shrink-0 text-site-text-muted" aria-hidden />
-                      ) : null}
-                    </span>
-                    <span className="block text-xs text-site-text-muted">
-                      {l.memberCount} {t('members', { defaultValue: 'members' })} ·{' '}
-                      {l.visibility.toLowerCase()}
-                    </span>
-                  </span>
-                </Link>
+            <li key={l.id} className={DIRECTORY_ROW_CLASS}>
+              {/* A directory entry, as Communities: a squircle tile with an ink glyph, the name, and its facts. */}
+              <DirectoryItem
+                to={`/lists/${l.id}`}
+                media={<ListIcon aria-hidden className="size-6" strokeWidth={1.5} />}
+                title={l.name}
+                tag={l.pinned ? <DirectoryTag>{t('pinned', { defaultValue: 'Pinned' })}</DirectoryTag> : undefined}
+                meta={
+                  <>
+                    <DirectoryFact>
+                      {t('member-count', {
+                        count: l.memberCount,
+                        defaultValue_one: '{{count}} member',
+                        defaultValue_other: '{{count}} members',
+                      })}
+                    </DirectoryFact>
+                    <DirectoryFact>
+                      {l.visibility === 'UNLISTED'
+                        ? t('visibility-unlisted', { defaultValue: 'Unlisted' })
+                        : t('visibility-private', { defaultValue: 'Private' })}
+                    </DirectoryFact>
+                  </>
+                }
+              />
             </li>
           ))}
         </ul>

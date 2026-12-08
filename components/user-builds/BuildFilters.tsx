@@ -249,7 +249,7 @@ export function BuildFilters({
             variant="default"
             aria-pressed={myBuilds}
             onClick={() => onMyBuildsChange(!myBuilds)}
-            className={`ml-auto ${myBuilds ? 'border-site-accent/40 bg-site-accent/10 text-site-accent' : ''}`}
+            className={`ml-auto ${myBuilds ? 'border-site-accent/40 bg-site-accent/10 text-site-text' : ''}`}
           >
             <User aria-hidden />
             <span>

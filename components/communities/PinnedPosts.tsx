@@ -33,13 +33,13 @@ export function PinnedPosts({ items }: { items: FeedItem[] }) {
   const { t } = useTranslation('community-pins');
   if (items.length === 0) return null;
   return (
-    <section aria-labelledby="community-pinned-heading" className="border-b border-site-border">
+    <section aria-labelledby="community-pinned-heading" className="border-b border-(--lq-rule)">
       <h2 id="community-pinned-heading" className="t-label px-4 pt-3 pb-1">
         {t('block-title', { defaultValue: 'Pinned' })}
       </h2>
       <ul>
         {items.map((item) => (
-          <li key={item.id} className="border-t border-site-border first:border-t-0">
+          <li key={item.id} className="border-t border-(--lq-rule) first:border-t-0">
             <p className="t-meta px-4 pt-3">{t('marker', { defaultValue: 'Pinned' })}</p>
             <MemoRMHarkCard item={item} />
           </li>

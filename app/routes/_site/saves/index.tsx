@@ -115,7 +115,7 @@ function SavesPage() {
           role="tabpanel"
           id="saves-panel-wishlist"
           aria-labelledby="saves-tab-wishlist"
-          className="px-4 pt-4 pb-12"
+          className="pt-2 pb-12"
         >
           <WishlistView initial={data.wishlist} />
         </div>

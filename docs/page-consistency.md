@@ -60,10 +60,13 @@ function ExamplePage() {
 }
 ```
 
-`PageLayout` (`components/feed/PageLayout.tsx`) supplies the title block (`t-title`, no kicker above it), an optional
-description, an optional back link (`backTo`/`backLabel`), optional breadcrumbs, a `headerRight` slot and the content
-column at the right measure. There is no app-frame edge, no in-page sidebar and no fixed header: the shell owns
-navigation (the sidebar on desktop, the docked globe on a phone) and the page title scrolls with the page.
+`PageLayout` (`components/feed/PageLayout.tsx`) supplies the title block (`t-title`, no kicker above it; in the Meniscus
+shell a 32px 600 title with the description in the muted ink and the back link a quiet pill), an optional description,
+an optional back link (`backTo`/`backLabel`), optional breadcrumbs (drawn only when at least one crumb links somewhere:
+a single unlinked crumb would repeat the title), a `headerRight` slot and the content column at the right measure. The
+column already carries the page gutter, so `children` add no `px-*`/`mx-auto` inset of their own; `PageFrame` has no
+gutter and its pages pad themselves. There is no app-frame edge, no in-page sidebar and no fixed header: the shell owns navigation (the
+sidebar on desktop, the docked globe on a phone) and the page title scrolls with the page.
 
 `rightSidebar` is not an in-page column: it is portalled into the shell's margin column, which exists only on wide
 desktop. Treat it as supplementary; anything load-bearing belongs in `children`. A page that needs no margin renders
@@ -82,14 +85,16 @@ These are the patterns the shipped pages use. Follow the one a page already has 
 new page of the same family. They are not the only layouts allowed: a page that none fits, or that deserves better, is
 designed from references (SR1) and put to the owner in its pull request.
 
-| Page family                                            | Shipped pattern                                                                                                                        |
-| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Feed, replies, a person's history                      | Home, Post and replies, Profile: one dot per post on a `Spine` of `RMHarkCard`s, drawn as panels (design-language.md §11)              |
-| Reading                                                | Article: the table of contents is the spine; each section heading is a station, paragraphs are dotless `t-prose` items (`ArticleBody`) |
-| Messages                                               | Conversation and Inbox: one dot per message from the other person, or per unread thread                                                |
-| Settings and forms                                     | Settings: stations per group, each setting a row (name, one-line explanation, control at the end) (`SettingsSection`)                  |
-| Search and discovery                                   | Explore: the edition's hero, a numbered index and the web (design-language.md §11)                                                     |
-| Everything else (wallet, store, admin, library, tools) | A titled page of rows on rules, built from the dividers in `components/ui/rules.tsx`                                                   |
+| Page family                                            | Shipped pattern                                                                                                                              |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Feed, replies, a person's history                      | Home, Post and replies, Profile: one dot per post on a `Spine` of `RMHarkCard`s (design-language.md §11)                                     |
+| Reading                                                | Article: the table of contents is the spine; each section heading is a station, paragraphs are dotless `t-prose` items (`ArticleBody`)       |
+| Messages and notifications                             | Conversation: 20px bubbles, yours in ink and theirs in pool. Notifications: day groups, a glyph badge per kind, unread as tint plus dot      |
+| Settings and forms                                     | Settings: a pool of 56px rows per group (name, one-line explanation, control at the end); a sticky page pool from 1024px (`SettingsSection`) |
+| Search and discovery                                   | Explore: section heads with a quiet "See all", art tiles in a sideways row, the margin rail as index (design-language.md §11)                |
+| Everything else (wallet, store, admin, library, tools) | A titled page of rows on rules, built from the dividers in `components/ui/rules.tsx`                                                         |
+| A group that stands apart (a profile's head, a card)   | A Meniscus pool: `var(--lq-pool)` on `var(--site-radius-pool)` (ink at 3.5%, no border, no shadow) (design-language.md §11)                  |
+| A switcher, a field, an action                         | `<Tabs>` (a capsule on the site tier), `Input` (a pool pill), `Button` (ink droplet for the one primary, quiet pills for the rest)           |
 
 ## 3. The consistency checklist
 
@@ -103,6 +108,12 @@ Work through this for every new or edited page.
       extra padding indents the content a second time.
 - [ ] No sidebars or navigation re-implemented; the shell owns them. A new layer pinned to a screen edge is a design
       decision with an iOS cost: see "Rules of the road" below.
+- [ ] The page's **New** action (New list, New feed, New folder) is a labelled button at the end of the row it acts
+      on: `PageTabs`' `action` slot, or the end of the filter row. Not an unlabelled plus, and not a second header.
+- [ ] A filter inside a tab is `FilterChips` (`components/ui/filter-chips.tsx`), not a second `Tabs` bar: two stacked
+      segmented bars read as two levels of navigation.
+- [ ] A directory row (communities, spaces, lists) is `DirectoryItem` with `DIRECTORY_ROW_CLASS`, so every list has
+      the same tile, hairline inset and 44px target.
 
 ### Surfaces and tokens (design-language.md §0, §4)
 
@@ -158,7 +169,8 @@ Work through this for every new or edited page.
 - [ ] Arrival: what replaces a loading state fades in: `useArrival(ready)` on its root, `<ArrivalSuspense>` for a
       Suspense, `useArrivingKeys` for rows appended to a list (`components/ui/arrive.tsx`). The placeholder holds the
       content's shape so nothing shifts.
-- [ ] Empty: `<EmptyState icon title description action?>`.
+- [ ] Empty: `<EmptyState title description action?>`; on the site tier it draws the Meniscus ripple itself, so pass no
+      decorative icon box.
 - [ ] Errors: rely on route `errorComponent` inheritance (`components/errors/RouteErrorFallback`); throw `notFound()` in
       loaders for 404s (renders `components/errors/NotFound`). An error says what happened and what to do next.
 - [ ] Feedback: `toast` from `@/lib/toast` (sonner, loaded on the first toast); never custom toast UI.
