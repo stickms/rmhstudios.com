@@ -116,11 +116,11 @@ discrete item, a hollow dot per section heading, dotless items for prose and for
 
 ## 6. The shell
 
-`components/shell/SiteShell.tsx` mounts every `_site` page: a 176px column of the sections and the docked globe at the
-window's left edge on desktop, the page running the rest of the width, the docked globe alone on a phone, an optional
-320px margin (`NoMargin` opts a page out). Top-level routes (games, login, legal) are full-screen and outside it.
-`PageLayout` supplies the title block, the optional back link and breadcrumbs, and the content column; `PageFrame`
-supplies the column for a page whose content already names itself.
+`components/shell/SiteShell.tsx` mounts every `_site` page: from 1024px a 208px stem of the sections ending in the bulb
+that holds the docked globe, the page column beside it, and from 1280px a 344px margin (`NoMargin` opts a page out); on
+a phone a 56px bar (`ShellBar`) above the page and the docked globe in its dish (section 11, Meniscus). Top-level routes
+(games, login, legal) are full-screen and outside it. `PageLayout` supplies the title block, the optional back link and
+breadcrumbs, and the content column; `PageFrame` supplies the column for a page whose content already names itself.
 
 ## 7. Motion
 
@@ -183,22 +183,115 @@ the adapter that draws `surface-*` roles as app panels; `components/shared/AppSh
 Not rules: a description of the current look, so an edit to a shipped page can follow it. Each was the owner's request
 and each has its own document.
 
-- **Editions (owner, 2026-12-05 and 2026-12-06; `components/shell/editions.css`).** Every site page takes a layout after
-  shopify.com/editions (fall 2026), in RMH's own words and pictures. A post, an announcement and a link card are panels:
-  the theme's ink at 6% mixed over its ground (opaque), a hairline border, square corners, 16px apart, a 5px hollow
-  square at the start that fills on hover and focus. One bar runs across the top (`EditionsBar`, 50px, 60px below
-  1024px; it scrolls away on iOS). From 1024px the sections are a mono index at the left edge with a dot each. The
-  primary button is a pill in the ink; other buttons and a post's actions are quiet pills. Every colour is mixed from
-  the active theme's `--site-*` tokens (`--ed-*`, `color-mix`), so every theme applies and the sheet writes no hex.
-  Reading rules from the 2026-12-06 pass: post body 17/26 at 400 in the ink, stopping at 30em; meta in the muted token;
-  no word stands on the sky; a page that is not panels is one sheet of the ground.
-- **The flyover and the sky** ([`flyover.md`](./flyover.md)). Behind the page, from 1024px and not on iOS, a graph the
-  reader flies through, with leader lines to the panels; below the fold the feed's panels lie back into a floor. The
-  reading band stays flat and opaque.
-- **The world** ([`world.md`](./world.md)). `~` turns a site page into its own blocks on a bent sheet.
-- **Explore** (`docs/superpowers/specs/2026-12-05-explore-edition-and-feed-world-design.md`). The edition's hero, a
-  numbered index and the site's web on a navy panel. The web's five `oklch()` colours (`--xw-*`, defined once in
-  `components/explore/explore-index.css`) are a scoped variable group that does not follow the theme.
+- **Meniscus (owner, 2026-12-08; `components/ui/liquid.css`, `components/shell/site-shell.css`).** Liquid poured into
+  soft containers, in the theme's own ink. From 1280px the frame is three tracks, `208 / minmax(0, 592) / 344` with a
+  40px gap, centred (232 / 640 / 360 and 56 from 1600px; a `NoMargin` page runs fluid to 1680px); from 1024px to 1279px
+  it is the stem and one fluid column. Wherever the margin is not displayed, the stem's brand row carries search and the
+  account beside the mark (the studio's name gives them its room), so they cost the places no height. The stem is a
+  sticky sheet 16px inside the window that pours from 1% of the ink at its top to the full pool at its foot, where it
+  closes in a bulb whose radius is half the stem's width; the globe (124px, 96px below 884px of height, 908px beside the wide stem, where the places would not all fit beside the bigger ball) sits concentric
+  in the bulb, and in Night two hairline rings and an 8% rim echo the sphere; on a short window the bulb rises behind
+  the last places rather than being cut. Rows are 38px pills (44px under a coarse pointer) with a 20px line icon and the
+  focus ring inside them; the current one is a pearl droplet (the surface, lifted to 8% ink in Night, inside a 1px rim
+  of ink at 12% with a soft top highlight, 600). The places below the four sections are one list in three groups (play,
+  trade, build) opened by a hairline. The margin starts with a search capsule (a glyph, the field and its "/" key) and
+  the account, then the lists (a person with initials when they have no picture, and a quiet Follow pill) and, right
+  under them, the footer links. Pools are mixed over transparent, so a bought theme's glow runs through them. On a phone
+  a 56px bar carries the mark, search, the inbox and the account, and the docked globe sits in a dish of page ground
+  with a soft halo, the only shadow in the system; the cookie notice rides above the dish (`--globe-dish-clear`). The
+  mark is the studio's flower cut heavy enough for 30px, as a mask in the ground's colour on an ink disc. The primary
+  button is a flat ink droplet; the others are quiet pills (`--lq-pool-2`); a press scales to 0.97 and springs back
+  (none under Still or reduced motion). Fields are pool pills, a rule tab strip is a capsule with the active tab as a
+  droplet, and a floating overlay is a pearl sheet with no shadow. A page head is a 32px 600 title with the description
+  in the muted ink; Home's is "Home" at 26px, with the For you / Following capsule beside it (under it on a phone) for a
+  signed-in reader only. A profile's head, a community's header and a profile's activity are pools. The control restyles
+  are scoped to `.site-shell`, so the venture and service pages with their own schemes keep theirs.
+
+  References (SR1)
+
+  - kyh.io (Kaiyu Hsu, Awwwards nominee): took one object as the page's centre of gravity, here the globe in its bulb.
+    Left the squircle tiles' exact shape and the dark tile itself.
+  - pechschwarz (Awwwards nominee): took the pill-in-pill capsule (track as pool, thumb as droplet) and a Night that is
+    deep and soft, never black. Left the poured satin background and the brand's type.
+  - Content Software (Awwwards nominee): took the rounded sheet inset in its field with an even margin, the stem's 16px
+    of field all round. Left its iridescent colour entirely.
+  - Tirus (Awwwards nominee): took one tactile round object beside tight type and the brand row (round mark plus a 600
+    wordmark). Left the clay material.
+  - Siman Li (Awwwards nominee): took hairline-framed calm with small ambient facts. Left its layout and data widgets.
+  - Internal studies Living, Ma and Gallery (the owner's direction rounds, 2026-12-07): took the concentric rings around
+    the sphere (Living), the generous empty field (Ma) and the mat for a photograph in its pool (Gallery).
+
+- **The flyover and the 3D world were removed on 2026-12-08, at the owner's request.** The flyover was the sky canvas,
+  the scroll-driven floor and the section gates behind the feed; the world was the three.js sheet `~` once opened. The
+  feed's rows lost their panels with it. `~` opens Explore's modal ([`explore-modal.md`](./explore-modal.md)).
+- **The Meniscus feed (owner, 2026-12-08; `components/feed/feed.css`, `FeedRow`, `FeedRelease`, `CaughtUpDivider`).**
+  Home's head is the title with one muted live line under it, "Since your visit at 9:12 AM · 14 new posts", drawn only
+  after hydration, only on the unfiltered For you tab and only when the reader has a previous visit with new posts
+  since; there is no greeting. The visit is when the reader last left (`leftAt` in `lib/feed/caught-up.ts`, a v2 marker
+  that reads the v1 key once), and the "seen through" boundary only moves forward. The tab capsule's droplet slides on
+  the press spring (still under Still or reduced motion). The composer is a pearl sheet that is quiet at rest: the
+  avatar, the prompt "What are you making today?", the picture tool and a quiet Post pill; the other tools appear on
+  focus or once there is text, and Post turns ink only then, so a viewport carries at most one ink pill: the lead
+  release's ink "Play now" turns quiet while the composer holds text. On a phone at rest the composer is one row, the
+  avatar, the prompt and the picture tool, and Post appears once there is text. Signed out, the prompt is a link to sign
+  in. A post is one link: a 40px avatar, the byline 4px above a 17/28 body (`dir="auto"`, `unicode-bidi: plaintext`,
+  34em), photographs at 20px, a link card that is the page's own picture or nothing (the host in the body face, never a
+  mono URL), and the actions as 44px round pools ending in Share (the system share sheet, else copy the link) with the
+  view count in the body face; posts are parted by a hairline inset to the text. The link is an empty stretch anchor
+  (`lq-post__hit`) named by the byline and text, so hashtags and mentions in the text stay links of their own. A link
+  card is the tidied page title with the page's picture as a 72px thumbnail at the inline end, or an arrow droplet.
+  Arriving rows rise 10px on the spring (`lq-arrive`, staggered over the first six; a 120ms fade under Still or reduced
+  motion), and every pressable pool scales to .97. The studio's releases are poured warm, `--lq-hearth`, while people's
+  posts stay on the cool ground, in three densities: a lead pool with the banner and the app's squircle icon, a poster
+  tile with the 2:3 cover, and a compact row; a notice and the question of the day share the hearth. Each release shows
+  its catalog icon (`lib/catalog/icons.ts`) in a 4px hearth collar and a genre kicker; a run of two or more releases
+  after the lead folds into one "From the studio" shelf, a sideways row of icon tiles that snaps and fades at the inline
+  end. The question of the day is a cool pool with one pill and a hide action. The caught-up divider sits at the real
+  previous-visit boundary as three ripple rings and a droplet with "You're caught up", the visit line again and an
+  "Earlier posts" rule; the true end of the feed is one dashed ring. Skeleton rows are built from the post's own classes
+  and show only while a page loads. Empty and error are a title, a line and one button. Under 1280px the trending tags
+  become a sideways row of chips under the composer, faded at the inline end. A thread's or profile's card (`lq-card`)
+  and a post page's focal post (`lq-focal`) take the same type. On a post page the time and the actions sit in one pool
+  strip under the focal text, the reply composer is a pearl sheet whose Reply stays a quiet pill until there is text,
+  and replies are parted by a hairline from 42px. The selected tab's droplet is `--lq-thumb`, the sheet in Day and ink
+  at 17% over the surface in Night, so it reads against the capsule in both; tabs are 44px tall on every pointer.
+- **Meniscus pages (owner, 2026-12-08; chunk 3).** A profile's head is one pool (20px in, 32px from 640px): a 112px face
+  in a pearl moat (76px on a phone; initials when the person has no picture of their own; an equipped frame paints the
+  moat), the name at 26.6px (33.2px from 1024px) and the handle with "Follows you" when it is true, then the bio, the
+  facts (place, an accent website link, joined), one tabular line of counts, then Follow as the ink droplet and Message
+  as a quiet pill (Edit profile on your own); on a phone the two pills share the row and the pool runs 8px wider. Every
+  other action (call, office hours, compare, tip, gift, notify, add to list, copy link; analytics, customization,
+  preview and share card on your own) is a named row in the one `…` menu on a bar above the pool, beside Back
+  (`ProfileMoreMenu`, review c3, 2026-12-08: a row of unlabelled round glyphs was a guessing game). Posting activity
+  sits inside the head's pool under a hairline, cells the ink, never the accent. The banner is inset 8px at 20px. The
+  profile's tabs are a full-width capsule of equal segments at every width. A post page names its author in the margin
+  (`AuthorRail`: face, name, bio, counts and a quiet Follow). Explore's page title shows; its sections head at 21.25/600
+  with a muted count and a quiet "See all"; games and apps run as a sideways row of 4:5 art tiles that fades at the
+  inline end until it is scrolled there, with Previous and Next pills beside "See all" on a fine pointer from 1024px; on
+  the desktop the margin rail is the page's index (the current section a pool droplet with `aria-current`) and the
+  hero's own index hides, so the index is met once; the web map is a pool whose `--xw-*` palette now derives from the
+  theme (pool, ink, accent), which supersedes the navy panel of the 2026-12-05 edition spec. Search is a 56px capsule; a
+  hit is a title, a kind chip and a muted line. Notifications group by day (Today, Yesterday, then the weekday and date)
+  under a plain toolbar (filter, Unread, a quiet "Mark all read"); each row is the actor's face with a 20px glyph badge
+  for the kind, and an unread row is a pool tint plus an accent dot and the words "Unread" for a screen reader; a run of
+  unread rows joins into one pool parted by hairlines. Messages is one row: search, an Unread switch (folder tabs
+  instead when the reader has folders) and a `…` for New chat, Mark all read, Away message and Manage folders. On a
+  phone a conversation's head keeps the call button and folds pin, mute, group call and chat options into a `…`; the
+  thread scrolls inside its column and never moves the page. A conversation's bubbles are 20px with a 6px tail at the
+  speaker's corner, yours in ink and theirs in pool; the composer is a pearl sheet. Sections is two pool lists of 56px
+  rows with a 20px glyph and hairlines; a tag page's title is a muted "#" and the tag.
+- **Meniscus pages B (owner, 2026-12-08; chunk 4).** Settings is two panes from 1024px: a sticky pool of the settings
+  pages beside the page (`SettingsNav`, grouped as the index groups them; the current page a pool droplet with
+  `aria-current`); under 1024px the index page is the way in. Each settings group is a 15/600 title with a muted line
+  over one pool of 56px rows parted by hairlines, the control at the row's inline end; fields and selects are 44px. The
+  theme picker's cards are 20px with a hairline edge, and the chosen one has a 3.5px ink ring. The Editions numbering of
+  stations ("01 Look" and its hairline) is gone. A `t-meta` line is the body face at 13.6/20; DM Mono is for code. An
+  empty state is a ripple: a 64px ring round a 12px ink droplet over the title and a balanced line. A tag (`Badge`) is a
+  12px pill on pool-2, and a status tag keeps its rim and glyph. Directory rows (communities, rings, packs) lead with a
+  squircle tile on pool-2 holding the icon or the first letter; a community's head puts Join (the ink droplet until
+  joined) and Members first, its announcements are one pool, and its composer is the feed's row composer. Lists, feeds,
+  follows and history are rows on hairlines with 32px faces and 15/600 names; history names its kinds in words (Videos,
+  Songs, Games, Reading, News). Quotes and the roadmap lost their mono counters and numbered gutter.
 - **MJify** (`docs/superpowers/specs/2026-12-06-mjify-design.md`, `features/mjify/`). After 10 s without input (the page
   is prepared from 8 s) the centre of the screen morphs; any input reverses it within 700 ms. It does not run under
   Still or reduced motion, Data Saver, low-end hardware or an automated browser.

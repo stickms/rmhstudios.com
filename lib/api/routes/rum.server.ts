@@ -45,7 +45,7 @@ const phase = z.number().nonnegative().max(300_000).optional();
 const diagnostic = z.string().max(2_000).optional();
 
 /**
- * The flyover's own sample (Sprint 16, 23; sent by the retired script engine, still accepted from pages loaded before it was removed). `value` on the metric is the p95 frame cost in ms.
+ * The flyover's own sample (Sprint 16, 23; the flyover was removed 2026-12-08, and nothing sends this now: it stays accepted so a page loaded before the removal does not have its beacon rejected). `value` on the metric is the p95 frame cost in ms.
  * Anonymous by construction: an event, a reason, a tier and a driver, nothing that names a reader. Unknown keys are
  * stripped (the default), never rejected, and `reason` is a bounded string, not an enum, so a client one deploy ahead
  * with a new reason is counted as `other` instead of costing the whole beacon.

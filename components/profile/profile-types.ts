@@ -68,6 +68,8 @@ export interface ProfileData {
   followingCount: number;
   rmharkCount: number;
   isFollowing: boolean;
+  /** This person follows the viewer. Optional: a profile from an older payload has no such field. */
+  followsYou?: boolean;
   /** The viewer has an active mute on this account (the profile menu reads "Unmute"). Older payloads omit it. */
   viewerHasMuted?: boolean;
   /** The viewer has blocked this account (the profile menu reads "Unblock"). Older payloads omit it. */

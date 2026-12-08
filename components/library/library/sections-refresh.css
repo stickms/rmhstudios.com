@@ -739,7 +739,8 @@
 }
 
 .lib--glass-playground .lib__section-title,
-.lib--glass-playground .lib__section--catalog .lib__section-title {
+.lib--glass-playground .lib__section--catalog .lib__section-title,
+.lib .lib-challenge__title {
   margin: 0;
   padding: 0;
   color: var(--site-text);
@@ -891,4 +892,52 @@
 }
 .lib-blog__tags {
   margin-top: 8px;
+}
+
+/* Meniscus (chunk 4 review): one heading scale for every section on the index (the reading challenge, Collections,
+   Playlists, the shelves), the feed's section size at 1.328rem/28 in 600; and each section's rule is the hairline
+   token run to the column's edges, so it lines up with the headings and the controls instead of floating 12px in. */
+.lib--glass-playground .lib__section-title,
+.lib--glass-playground .lib__section--catalog .lib__section-title,
+.lib .lib-challenge__title {
+  font-family: var(--site-font-body);
+  font-size: 1.328rem;
+  font-weight: 600;
+  line-height: 28px;
+  letter-spacing: -0.01em;
+}
+.lib--glass-playground .rule-section::before,
+.lib .rule-section::before {
+  inset-inline: 0;
+  background: var(--lq-rule, var(--site-border));
+}
+/* An empty section (Collections, Playlists, the shelf) is a quiet line under its heading, not the page's ripple: the
+   index is several sections, and a ripple in each stacked on one page read as several pages. */
+.lib [data-slot='empty-state'] {
+  align-items: flex-start;
+  padding-block: 0 8px;
+  text-align: start;
+}
+.lib [data-slot='empty-state']::before {
+  display: none;
+}
+.lib [data-slot='empty-state'] > p {
+  margin-inline: 0;
+}
+.lib [data-slot='empty-state'] > p:first-child {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+}
+/* The first section in the playground keeps its rule too: the reading challenge sits above it, outside the playground,
+   so without it Collections ran straight on from the challenge's links. A count is a pool-2 pill, not a white chip. */
+.lib--glass-playground .lib-section-shell.rule-section:first-child {
+  margin-block-start: 1.5rem;
+  padding-block-start: 1.5rem;
+}
+.lib--glass-playground .lib-section-shell.rule-section:first-child::before {
+  display: block;
+}
+.lib--glass-playground .lib__section-count {
+  background: var(--lq-pool-2, var(--site-surface));
 }

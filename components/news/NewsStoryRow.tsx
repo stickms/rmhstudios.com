@@ -16,7 +16,7 @@ interface NewsStoryRowProps {
  */
 export function NewsStoryRow({ story, compact = false, className }: NewsStoryRowProps) {
   return (
-    <li className={cn('border-b border-site-border last:border-b-0', className)}>
+    <li className={cn('border-b border-(--lq-rule) last:border-b-0', className)}>
       <Link to="/news/$slug" params={{ slug: story.slug }} className="group flex items-start gap-4 py-4">
         <div className="min-w-0 flex-1 space-y-1">
           <NewsMeta category={story.category} publisher={story.sourcePublisher} publishedAt={story.publishedAt} />
@@ -28,7 +28,7 @@ export function NewsStoryRow({ story, compact = false, className }: NewsStoryRow
         {story.image ? (
           <NewsPicture
             src={story.image}
-            className={cn('shrink-0', compact ? 'aspect-square w-16' : 'aspect-[4/3] w-24 sm:w-36')}
+            className={cn('shrink-0', compact ? 'aspect-square w-16 rounded-[calc(var(--lq-media-radius,20px)*0.7)]' : 'aspect-[4/3] w-24 sm:w-36')}
           />
         ) : null}
       </Link>

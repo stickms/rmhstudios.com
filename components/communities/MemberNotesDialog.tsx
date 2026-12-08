@@ -197,7 +197,7 @@ export function MemberNotesDialog({
         ) : (
           <ul className={cn('max-h-[40vh] overflow-y-auto', arrival)}>
             {notes.map((n) => (
-              <li key={n.id} className="flex flex-col gap-1.5 border-b border-site-border py-3">
+              <li key={n.id} className="flex flex-col gap-1.5 border-b border-(--lq-rule) py-3">
                 <p className="t-meta">
                   {authorName(n)}
                   {' · '}

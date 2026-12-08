@@ -14,6 +14,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { isSiteTier } from '../../eslint-local-rules/design-scope.js';
+import { readCss } from './css-source';
 
 const ROOT = process.cwd();
 const SCAN_DIRS = ['components', 'features', join('app', 'routes')];
@@ -99,7 +100,7 @@ describe('K3: flush ghost-text CSS contract', () => {
     expect(surfaces).toContain(
       "html:not(.app-route) [data-slot='button'][data-variant='ghost']:not([data-size^='icon'], [data-affordance='none']) {\n  text-decoration-line: underline;",
     );
-    const feed = readFileSync(join(ROOT, 'components', 'feed', 'feed.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const feed = readCss(join(ROOT, 'components', 'feed', 'feed.css')).replace(/\/\*[\s\S]*?\*\//g, '');
     expect(feed).toContain('.feed-action--text {\n  text-decoration-line: underline;');
   });
 

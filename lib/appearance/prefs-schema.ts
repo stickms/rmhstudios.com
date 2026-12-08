@@ -9,7 +9,7 @@
  * `./prefs` before moving anything back.
  */
 import { z } from 'zod';
-import { DENSITIES, COLOR_VISION_MODES, JELLY_MOTION_LEVELS, FLYOVER_LEVELS } from '@/lib/appearance/prefs';
+import { DENSITIES, COLOR_VISION_MODES, JELLY_MOTION_LEVELS } from '@/lib/appearance/prefs';
 import { isFontFor, type FontSlot } from '@/lib/appearance/fonts';
 
 /** A font id valid for `slot` (lib/appearance/fonts.ts); stored as given, defaults and `same` included. */
@@ -30,7 +30,8 @@ export const appearanceComfortSchema = z.object({
   readableFont: z.boolean().optional(),
   colorVision: z.enum(COLOR_VISION_MODES).nullable().optional(),
   jellyMotion: z.enum(JELLY_MOTION_LEVELS).nullable().optional(),
-  flyover: z.enum(FLYOVER_LEVELS).nullable().optional(),
+  // Retired (the flyover was removed 2026-12-08): older clients still send it. Accepted so they do not get a 400, never stored.
+  flyover: z.enum(['on', 'off']).nullable().optional(),
   fontMain: fontFor('main'),
   fontReading: fontFor('reading'),
   fontMono: fontFor('mono'),

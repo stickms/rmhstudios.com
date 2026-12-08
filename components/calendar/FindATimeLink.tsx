@@ -1,7 +1,8 @@
-import { Link } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { CalendarCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { MenuItem } from '@/components/ui/menu';
 
 /**
  * "Find a time" — starts an availability poll attached to a group chat or a
@@ -39,5 +40,16 @@ export function FindATimeLink({
     >
       <CalendarCheck className="size-5" aria-hidden />
     </Link>
+  );
+}
+
+/** "Find a time" as a row of an `AnchoredMenu` (the community head's "More" menu). */
+export function FindATimeMenuItem({ communityId }: { communityId: string }) {
+  const { t } = useTranslation('f-calendar');
+  const navigate = useNavigate();
+  return (
+    <MenuItem icon={CalendarCheck} onSelect={() => void navigate({ to: '/when', search: { communityId } })}>
+      {t('find-a-time', { defaultValue: 'Find a time' })}
+    </MenuItem>
   );
 }

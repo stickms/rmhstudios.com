@@ -71,7 +71,7 @@ export default function PileOnPage({ postId }: { postId: string }) {
       })}
       backTo="/notifications"
     >
-      <div className="mx-auto max-w-xl px-4 pt-4 pb-12">
+      <div className="mx-auto max-w-xl pt-2 pb-12">
         {state === null ? (
           <div className="flex justify-center py-20">
             <Spinner />

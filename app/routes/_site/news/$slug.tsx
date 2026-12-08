@@ -120,8 +120,6 @@ function NewsArticlePage() {
   const article = Route.useLoaderData();
   const { slug } = Route.useParams();
   const { p: passage } = Route.useSearch();
-  // Flyover (26): a wire story's excerpt is its reading surface (an editorial story's is `ArticleBody`); nothing loads after hydration.
-
   if (!article) {
     return (
       <PageLayout
@@ -169,8 +167,8 @@ function NewsArticlePage() {
         {wire ? (
           <section
             aria-labelledby="news-excerpt-heading"
-            className="space-y-3 border-t border-site-border pt-6"
-            data-flyover-surface="reading"
+            className="space-y-3 border-t border-(--lq-rule) pt-6"
+
            
           >
             <h2 id="news-excerpt-heading" className="t-label">
@@ -187,7 +185,7 @@ function NewsArticlePage() {
         ) : (
           <>
             {article.sourceUrl ? (
-              <div className="border-t border-site-border pt-4">
+              <div className="border-t border-(--lq-rule) pt-4">
                 <p className="t-label">{t('original-source', { defaultValue: 'Original Source' })}</p>
                 <p className="t-heading mt-1">{article.sourceTitle || article.title}</p>
                 <a
@@ -213,7 +211,7 @@ function NewsArticlePage() {
         <AdSlot placement="article-end" />
 
         {article.related.length > 0 ? (
-          <section aria-labelledby="news-related-heading" className="border-t border-site-border pt-6">
+          <section aria-labelledby="news-related-heading" className="border-t border-(--lq-rule) pt-6">
             <div className="flex items-baseline justify-between gap-4">
               <h2 id="news-related-heading" className="t-heading">
                 {tn('more-in-category', {

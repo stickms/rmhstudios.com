@@ -104,9 +104,8 @@ function SettingsPage() {
         <SearchField
           value={query}
           onValueChange={setQuery}
-          placeholder={t('settings-search-placeholder', {
-            defaultValue: 'Search settings — try "dark mode" or "export"',
-          })}
+          // Short enough to stay whole in a 360px field and in every language; the examples lived in the cut-off tail.
+          placeholder={t('settings-search-label', { defaultValue: 'Search settings' })}
           aria-label={t('settings-search-label', { defaultValue: 'Search settings' })}
         />
       </div>

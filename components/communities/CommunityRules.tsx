@@ -29,7 +29,7 @@ export function RulesList({ rules, className }: { rules: CommunityRuleDTO[]; cla
         const expanded = open === r.id;
         const panelId = `rule-${r.id}`;
         return (
-          <li key={r.id} className="border-b border-site-border last:border-b-0">
+          <li key={r.id} className="border-b border-(--lq-rule) last:border-b-0">
             {r.description ? (
               <>
                 <button
@@ -98,7 +98,7 @@ export function CommunityRulesRail({
       aria-label={t('rules-label', {
         defaultValue: 'Community rules',
       })}
-      className={cn('border-b border-site-border px-4 py-3', className)}
+      className={cn('border-b border-(--lq-rule) px-4 py-3', className)}
     >
       <div className="hidden sm:block">
         <h3 className="t-label mb-1">{title}</h3>

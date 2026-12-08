@@ -71,7 +71,6 @@ export const RISK_SURFACE_LINKERS: readonly RiskSurfaceLinker[] = [
   { file: 'components/site/KeyboardShortcuts.tsx', how: 'hook' },
   { file: 'lib/search/universal.server.ts', how: 'server' },
   // Places that point at the surfaces from elsewhere.
-  { file: 'components/profile/ProfileHero.tsx', how: 'hook' },
   { file: 'components/wallet/WalletPage.tsx', how: 'hook' },
   { file: 'components/elections/site/OverviewPage.tsx', how: 'hook' },
   { file: 'components/elections/MarketsPanel.tsx', how: 'hook' },

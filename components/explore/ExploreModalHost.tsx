@@ -1,5 +1,5 @@
 /**
- * Opens and closes Explore over the page being read (docs/flyover.md, "Explore over any page"). Mounted once with the
+ * Opens and closes Explore over the page being read (docs/explore-modal.md). Mounted once with the
  * shell's overlays (`components/site/SiteOverlays.tsx`, itself a lazy chunk), so none of this is on a page's critical
  * path; the modal (`./ExploreModal`: the dialog, the index and its data) is a chunk of its own, fetched on the first
  * `~` or once the page is idle on a connection fit to speculate. Until it lands, the first `~` shows the sheet's own

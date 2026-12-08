@@ -216,7 +216,7 @@ export function SessionManager() {
                     <p className="truncate text-sm font-medium text-site-text">
                       {label}
                       {isCurrent && (
-                        <span className="ms-2 rounded-full bg-site-accent/15 px-2 py-0.5 text-xs font-medium text-site-accent">
+                        <span className="ms-2 rounded-full bg-site-accent/15 px-2 py-0.5 text-xs font-medium text-site-text">
                           {t('session-current', {
                             defaultValue: 'This device',
                           })}

@@ -146,6 +146,8 @@ export interface ProfilePayload {
   followingCount: number;
   rmharkCount: number;
   isFollowing: boolean;
+  /** This person follows the viewer (the head's "Follows you"). False signed out and on one's own profile. */
+  followsYou: boolean;
   /** The viewer has an active (unexpired) mute on this account. False for a signed-out viewer and on one's own profile. */
   viewerHasMuted: boolean;
   /** The viewer has blocked this account. False for a signed-out viewer and on one's own profile. */
@@ -201,7 +203,11 @@ export async function getProfile(
 ): Promise<ProfilePayload | null> {
   const viewerId = viewer.id;
   const followerFilter = viewerId
-    ? { followers: { where: { followerId: viewerId }, select: { id: true } } }
+    ? {
+        followers: { where: { followerId: viewerId }, select: { id: true } },
+        // The other direction, for the head's "Follows you" (one row at most: the pair is unique).
+        following: { where: { followingId: viewerId }, select: { id: true } },
+      }
     : {};
 
   const user = await cachedMiss(profileMissKey(id), async () => {
@@ -254,6 +260,11 @@ export async function getProfile(
     ? Boolean((user as Record<string, unknown>).followers) &&
       ((user as Record<string, unknown>).followers as unknown[]).length > 0
     : false;
+  const followsYou =
+    viewerId && !isOwnProfile
+      ? Boolean((user as Record<string, unknown>).following) &&
+        ((user as Record<string, unknown>).following as unknown[]).length > 0
+      : false;
   // The profile menu reads "Unmute" / "Unblock" when these apply. A mute counts only while it is in force (an expired
   // row is absent for every reader), so it goes through the same predicate the other mute readers use.
   const [viewerMute, viewerBlock] =
@@ -329,6 +340,7 @@ export async function getProfile(
     followingCount: user.followingCount,
     rmharkCount: user.postCount,
     isFollowing,
+    followsYou,
     viewerHasMuted: viewerMute !== null,
     viewerHasBlocked: viewerBlock !== null,
     isOwnProfile,

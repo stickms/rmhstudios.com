@@ -209,7 +209,7 @@ export default function PollPage({ id }: { id: string }) {
     return (
       // The poll's header in its lines (title, description, organiser, and the timezone note, which is the viewer's
       // own and so real), then the grid's frame.
-      <div className="space-y-[var(--site-section-gap)] px-4 pt-4 pb-12" aria-busy="true">
+      <div className="space-y-[var(--site-section-gap)] pb-12" aria-busy="true">
         <div className="space-y-1">
           <div className="flex h-7 items-center">
             <Skeleton className="h-5 w-2/3" />
@@ -302,7 +302,7 @@ export default function PollPage({ id }: { id: string }) {
   ];
 
   return (
-    <div className={cn('space-y-[var(--site-section-gap)] px-4 pt-4 pb-12', arrival)}>
+    <div className={cn('space-y-[var(--site-section-gap)] pb-12', arrival)}>
       <header className="space-y-1">
         <h2 className="text-xl font-medium text-site-text">{poll.title}</h2>
         {poll.description && (

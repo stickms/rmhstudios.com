@@ -43,7 +43,7 @@ export function HandoverBanner({ slug, name }: { slug: string; name: string }) {
     <div
       role="region"
       aria-label={t('banner-label', { defaultValue: 'Ownership offer' })}
-      className={`flex flex-wrap items-center justify-between gap-3 border-b border-site-border px-3 py-3 ${arrival ?? ''}`}
+      className={`flex flex-wrap items-center justify-between gap-3 border-b border-(--lq-rule) px-3 py-3 ${arrival ?? ''}`}
     >
       <p className="t-body">
         {t('banner', {

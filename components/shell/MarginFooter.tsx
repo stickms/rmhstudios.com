@@ -18,7 +18,7 @@ export function MarginFooter() {
       })}
     >
       {FOOT_LINKS.map((link) => (
-        <Link key={link.to} to={link.to} className="site-margin__foot-link t-meta">
+        <Link key={link.to} to={link.to} className="site-margin__foot-link">
           {t(link.tKey, { defaultValue: link.label })}
         </Link>
       ))}

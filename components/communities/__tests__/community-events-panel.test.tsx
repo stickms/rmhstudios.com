@@ -57,7 +57,7 @@ describe('community events panel', () => {
     expect(html).toContain('2 coming up');
     expect(html).toContain('data-event="a"');
     expect(html).toContain('data-event="b"');
-    expect(html).toContain('border-b border-site-border');
+    expect(html).toContain('border-b border-(--lq-rule)');
   });
 
   it('keeps the past list behind its button, then shows it read from the second list', () => {

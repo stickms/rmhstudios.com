@@ -2,6 +2,7 @@
   "add": "Add",
   "all": "All",
   "empty-desc": "Save posts and builds to find them again later.",
+  "empty-explore": "Explore",
   "empty-title": "Nothing saved here yet",
   "error": "Couldn't update saves",
   "folder-created": "Folder created",

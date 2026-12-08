@@ -333,12 +333,19 @@ export function AccessPrefsPanel() {
           ]}
           value={p.captionBg}
         />
-        <div className="py-4 text-center">
+        {/* The sample sits on a dark stand-in for the video frame, as a caption does; the cue background defaults to the
+            same dim the player uses (loader-print-access.css) until the reader picks one. */}
+        <div
+          className="rounded-site px-4 pb-4 pt-10 text-center"
+          style={{
+            background: 'var(--site-media-veil)',
+          }}
+        >
           <span
             className="inline-block rounded-site-sm px-2 py-1"
             style={{
-              background: 'var(--rmh-cue-bg)',
-              color: 'white',
+              background: 'var(--rmh-cue-bg, rgb(0 0 0 / 0.6))',
+              color: 'var(--site-media-ink)',
               fontSize: 'calc(1rem * var(--rmh-cue-scale, 1))',
             }}
           >

@@ -203,7 +203,7 @@ export function ApiExplorer({ op, onSelect }: ApiExplorerProps) {
   }
 
   return (
-    <div className="grid gap-8 px-4 pt-4 pb-12 lg:grid-cols-[22rem_minmax(0,1fr)] lg:gap-0">
+    <div className="grid gap-8 pb-12 lg:grid-cols-[22rem_minmax(0,1fr)] lg:gap-0">
       <div className="lg:pe-6">
         <EndpointList
           groups={groups}

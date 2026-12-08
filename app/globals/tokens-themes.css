@@ -658,6 +658,11 @@ html {
   --site-radius: 8px; /* controls, pictures */
   --site-radius-sm: 4px; /* tags, small chips */
   --site-control-radius: 8px;
+  /* Meniscus (design.md section 2): the two larger curves. A pool (a poured surface: the stem, the composer, a release
+     tile) is 28px; a pill (buttons, capsules, avatars, the index droplet) is a full round end. Every other curve on the
+     site tier is one of these four, or the globe's own circle. */
+  --site-radius-pool: 28px;
+  --site-radius-pill: 999px;
   /* K10: the one focus ring, on every focusable element. */
   --focus-ring: var(--site-text);
   /* Chrome (§4): the flat thumb at rest and the six stops of the chrome gradient, top to bottom. They are only read by

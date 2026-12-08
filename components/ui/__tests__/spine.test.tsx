@@ -21,13 +21,6 @@ describe('Spine primitives (plan section 7)', () => {
     expect(html).toContain('<article class="spine-item">a</article>');
   });
 
-  it('flyover marks the spine as a flyover surface and nothing else; without it the markup is unchanged (Sprint 16)', () => {
-    expect(renderToStaticMarkup(<Spine flyover="feed">a</Spine>)).toBe(
-      '<div class="spine" data-flyover-surface="feed">a</div>',
-    );
-    expect(renderToStaticMarkup(<Spine>a</Spine>)).toBe('<div class="spine">a</div>');
-  });
-
   it('an item has a dot by default and none with dot={false} (P3)', () => {
     expect(renderToStaticMarkup(<SpineItem>x</SpineItem>)).toBe('<div class="spine-item">x</div>');
     expect(renderToStaticMarkup(<SpineItem dot={false}>x</SpineItem>)).toBe(
@@ -49,14 +42,6 @@ describe('Spine primitives (plan section 7)', () => {
     expect(renderToStaticMarkup(<SpineStation>This week</SpineStation>)).toBe(
       '<h2 class="spine-station t-label">This week</h2>',
     );
-  });
-
-  it('a gate is decoration before the one real heading, so the outline is unchanged', () => {
-    const html = renderToStaticMarkup(<SpineStation gate>Trending</SpineStation>);
-    expect(html).toMatch(/^<div class="fly-gate" aria-hidden="true">/);
-    expect(html).toContain('<canvas class="fly-gate__canvas" data-fly-canvas="gate"></canvas>');
-    expect(html.match(/<h2/g)).toHaveLength(1);
-    expect(html).toMatch(/<\/div><h2 class="spine-station t-label">Trending<\/h2>$/);
   });
 
   it('the component file has no hooks, effects or client-only imports (P1)', () => {

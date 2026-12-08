@@ -18,7 +18,19 @@ export type FolderFilter = string;
  * underneath never waits on it. The parent filters server-side
  * (`?folder=` / `?filter=unread`) so pagination stays correct.
  */
-export function ChatFolderBar({ value, onChange }: { value: FolderFilter; onChange: (next: FolderFilter) => void }) {
+export function ChatFolderBar({
+  value,
+  onChange,
+  bare = false,
+}: {
+  value: FolderFilter;
+  onChange: (next: FolderFilter) => void;
+  /**
+   * The host draws All/Unread itself (a switch) and folder management in its own menu (the DM inbox, Meniscus): the bar
+   * then shows only when the viewer has folders of their own, as their tabs, with no manage button.
+   */
+  bare?: boolean;
+}) {
   const { t } = useTranslation('f-messaging');
   const idle = useIdleReady();
   const { data: folders } = useChatFolders(idle);
@@ -50,6 +62,8 @@ export function ChatFolderBar({ value, onChange }: { value: FolderFilter; onChan
     })),
   ];
 
+  if (bare && !folders?.length) return null;
+
   return (
     <div className="flex items-center gap-1 pb-3">
       <div className="min-w-0 flex-1">
@@ -63,21 +77,23 @@ export function ChatFolderBar({ value, onChange }: { value: FolderFilter; onChan
           })}
         />
       </div>
-      <Button
-        variant="ghost"
-        size="icon"
-        onClick={() => setManaging(true)}
-        aria-haspopup="dialog"
-        aria-label={t('folders-manage', {
-          defaultValue: 'Manage folders',
-        })}
-        title={t('folders-manage', {
-          defaultValue: 'Manage folders',
-        })}
-        className="shrink-0 text-site-text-muted"
-      >
-        <FolderCog className="size-5" />
-      </Button>
+      {bare ? null : (
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => setManaging(true)}
+          aria-haspopup="dialog"
+          aria-label={t('folders-manage', {
+            defaultValue: 'Manage folders',
+          })}
+          title={t('folders-manage', {
+            defaultValue: 'Manage folders',
+          })}
+          className="shrink-0 text-site-text-muted"
+        >
+          <FolderCog className="size-5" />
+        </Button>
+      )}
       {managing && (
         <Suspense fallback={null}>
           <ManageFoldersDialog onClose={() => setManaging(false)} />

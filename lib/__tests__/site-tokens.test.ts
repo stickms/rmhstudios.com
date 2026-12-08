@@ -60,10 +60,14 @@ describe('design.md section 2: the token values are exact', () => {
     expect(NIGHT[name], `Night ${name}`).toBe(night);
   });
 
-  it('radii are 8px and 4px in both editions, and the control radius is 8px', () => {
+  it('radii are 8px and 4px in both editions, the control radius is 8px, and Meniscus adds a 28px pool and a pill', () => {
     expect(DAY['--site-radius']).toBe('8px');
     expect(DAY['--site-radius-sm']).toBe('4px');
     expect(DAY['--site-control-radius']).toBe('8px');
+    // Meniscus (2026-12-08): the pool and the pill, the two curves larger than a control's.
+    expect(DAY['--site-radius-pool']).toBe('28px');
+    expect(DAY['--site-radius-pill']).toBe('999px');
+    expect(NIGHT['--site-radius-pool']).toBeUndefined();
     // Night declares none of its own: it inherits the one definition, so the two editions cannot differ.
     expect(NIGHT['--site-radius']).toBeUndefined();
   });
