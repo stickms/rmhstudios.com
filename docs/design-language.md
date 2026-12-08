@@ -38,10 +38,10 @@ A change is done when all of this is true, in Day and Night, at 390px and at 128
    `t-post`, `t-prose`, `t-label`, `t-meta`). `PageLayout` supplies the page's `t-title`. Display type is the design's:
    another face, weight, tracking or case is allowed. A new size is a step added to the scale, not `text-[13px]`.
 5. **Logical properties** (`ps-*`, `ms-*`, `border-s`, `inset-inline-start`), so the page mirrors in `ar` and `ur`.
-6. **Motion has a still path.** Under `prefers-reduced-motion` and the Globe motion setting Still the page is still and
-   loses nothing. A loop stops when the tab is hidden, when it is off screen and when nothing is moving. Durations and
-   curves are tokens from `lib/motion.ts` (add one if none fits); no `transition-all`. Content that replaces a loading
-   state fades in (section 7).
+6. **Motion has a still path.** Under the Globe motion setting Still the page is still and loses nothing. A loop stops
+   when the tab is hidden, when it is off screen and when nothing is moving. Durations and curves are tokens from
+   `lib/motion.ts` (add one if none fits); no `transition-all`. Content that replaces a loading state fades in (section
+   7).
 7. **Accessible.** Every text pair 4.5:1 and every control boundary 3:1, in every theme the page appears in; state is
    never colour alone; touch targets 44px; the focus ring is the global one and is not suppressed; the keyboard reaches
    everything the pointer does (section 8).
@@ -126,15 +126,14 @@ breadcrumbs, and the content column; `PageFrame` supplies the column for a page 
 
 Motion is a design's to choose. What it owes:
 
-- **A still path.** `prefers-reduced-motion: reduce` and "Globe motion: Still" (`html[data-jelly-motion='still']`,
-  `motionStill()` in `lib/appearance/prefs.ts`) leave the page still and complete. `testing/e2e/site-rest.mjs` checks,
-  on `/`, `/terms` and `/settings` under reduced motion, that no animation frame is requested at rest.
+- **A still path.** "Globe motion: Still" (`html[data-jelly-motion='still']`, `motionStill()` in
+  `lib/appearance/prefs.ts`) leaves the page still and complete. `testing/e2e/site-rest.mjs` checks, on `/`, `/terms`
+  and `/settings` under Still, that no animation frame is requested at rest.
 - **Loops that stop.** A `requestAnimationFrame` loop has a stop condition and its file is on the reviewed list
   (`raf-loop-allowlist.test.ts`): a loop that answers input stops when the response ends, and one that moves by itself
-  stops when the tab is hidden or unfocused, when it is off screen, and under Still or reduced motion. A new
-  `@keyframes` is added to the register in `keyframes-sanctioned.test.ts` with its reason. The shared page backdrop
-  stays static (`static-backdrop.test.ts`: one perpetual full-viewport layer cost a whole CPU core at rest when it was
-  measured).
+  stops when the tab is hidden or unfocused, when it is off screen, and under Still. A new `@keyframes` is added to the
+  register in `keyframes-sanctioned.test.ts` with its reason. The shared page backdrop stays static
+  (`static-backdrop.test.ts`: one perpetual full-viewport layer cost a whole CPU core at rest when it was measured).
 - **Tokens.** `lib/motion.ts` carries the shared durations, curves and springs; a component names one
   (`local/no-inline-motion`), and a design that needs another adds it there. The shipped controls use 90 ms for hover
   and press fills, 140 ms for the tab underline and the toggle, 160 ms opacity for overlays, 280 ms for chrome
@@ -368,7 +367,7 @@ The owner retired Steel's style rules, and these went with them. No replacement 
 | R1 flat first, R2 chrome in three places, B2 no filter                | The flat half of `steel-flat.test.ts` and its baseline: removed (the file is now `deleted-tokens.test.ts`). The "no debossed surfaces" check in `design-consistency.test.ts`: removed. The gradient, blur and shadow preview in the commit gate: removed                                                                                                                                                                                                                                                    |
 | R3 rules before boxes                                                 | The bordered-group-box, `surface-card` / `surface-panel` and `ui/card` checks in `steel-rules.test.ts`, and its 1px-rule check: removed (the file is now `page-gutter.test.ts` and keeps the gutter check)                                                                                                                                                                                                                                                                                                  |
 | R4 one ink primary per view                                           | No gate; the review line in the commit gate: removed                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| R5 nothing moves at rest, the 360 ms cap, M6 no hover lift or loop    | The hover plugin `lib/hover-css.ts`, its Vite wiring and its test: removed on 2026-12-07 (section 7). `site-infinite-animation.test.ts`: deleted. The framer gesture check and its debt list in `design-consistency.test.ts`: removed. The pointer-effect, perpetual-animation and gesture previews in the commit gate: removed. `steel-rest.mjs` is now `site-rest.mjs`: it keeps the no-frame-at-rest check, which runs under reduced motion, and no longer caps WebGL contexts at one or workers at none |
+| R5 nothing moves at rest, the 360 ms cap, M6 no hover lift or loop    | The hover plugin `lib/hover-css.ts`, its Vite wiring and its test: removed on 2026-12-07 (section 7). `site-infinite-animation.test.ts`: deleted. The framer gesture check and its debt list in `design-consistency.test.ts`: removed. The pointer-effect, perpetual-animation and gesture previews in the commit gate: removed. `steel-rest.mjs` is now `site-rest.mjs`: it keeps the no-frame-at-rest check, which runs under Still, and no longer caps WebGL contexts at one or workers at none          |
 | Y1 weights to 600, Y2 no letterspaced capitals, the no-eyebrows rule  | The weight and uppercase check on the type sheet in `steel-tokens.test.ts` (now `site-tokens.test.ts`), the two eyebrow checks and the uppercase-heading check in `design-consistency.test.ts`, the kicker check in `site-fonts.test.ts`: removed                                                                                                                                                                                                                                                           |
 | One typeface, no display face                                         | The display-token checks in `steel-tokens.test.ts` and `site-fonts.test.ts`: removed                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | The ten fixed recipes (plan section 10, X2), the open decisions (§18) | No gate; closed with the plan                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |

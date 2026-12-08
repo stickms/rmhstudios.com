@@ -80,8 +80,8 @@ jobs:
     permissions:
       contents: read
 
-  # The still path: under reduced motion the site tier asks for no frame at rest on `/`, `/terms` and `/settings`,
-  # and the phone globe opens and closes (testing/e2e/site-rest.mjs). Runs against the checked build, on
+  # The still path: under the Still motion setting the site tier asks for no frame at rest on `/`, `/terms` and
+  # `/settings`, and the phone globe opens and closes (testing/e2e/site-rest.mjs). Runs against the checked build, on
   # the nightly and manual runs, as the browser jobs it replaces did.
   site-rest:
     needs: [changes, checks]

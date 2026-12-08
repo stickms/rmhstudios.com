@@ -23,7 +23,7 @@ the checklist. Delete any section that doesn't apply.
 - [ ] `pnpm lint` passes (no new errors; a11y/`any` warnings noted if added).
 - [ ] UI uses `--site-*`/`--app-*` tokens, a glass elevation class by role, and `components/ui/` primitives — no hardcoded colours/radii, no second copy of a shared component.
 - [ ] UI was looked at in Daylight and `.style-graphite`, at a phone and a desktop width.
-- [ ] New interactive UI is keyboard-operable, labeled, and respects `prefers-reduced-motion`.
+- [ ] New interactive UI is keyboard-operable, labeled, and respects the Globe motion setting Still.
 - [ ] New public route sets a unique title/description, a canonical, and (if content) JSON-LD.
 - [ ] User-facing errors are handled (route `errorComponent`/boundary) and reported.
 - [ ] New server/API input is validated (zod) and rate-limited where it writes or costs money.

@@ -310,7 +310,7 @@ review_site "Hex colour literal" \
 # Removed 2026-12-06, when the owner retired Steel's style rules: the previews for a pointer-position effect (R5, V10),
 # a gradient, blur, glow or mask in a class (R1, B2), a perpetual CSS animation (N3) and a framer gesture transform
 # (N11, M6). A design may use all four. What it owes is in design.md section 1 and docs/design-sources.md SR3:
-# contrast, a still path under reduced motion, and a cost that is measured and stated.
+# contrast, a still path under the Globe motion setting Still, and a cost that is measured and stated.
 
 review "Per-frame write to a root custom property" \
   '^(components|app|hooks|lib)/.*\.tsx?$' \
@@ -463,6 +463,9 @@ else
     lib/__tests__/ui-handrolled-ratchet.test.ts
     lib/__tests__/doc-pointers.test.ts
     lib/__tests__/design-sources.test.ts
+    lib/__tests__/design-references.test.ts
+    lib/__tests__/type-ratchet.test.ts
+    lib/__tests__/words-ratchet.test.ts
     lib/__tests__/appearance-jelly-motion.test.ts
   )
   if [ "$FULL" = 1 ]; then
@@ -597,8 +600,8 @@ if has '\.(tsx|css)$'; then
     1280px; once in `ar` for the mirrored layout. (docs/design-language.md §8)
   ● Does text hold 4.5:1 on what it sits on, in every theme it appears in? Is any
     state shown by colour alone?
-  ● Motion: is there a still path under reduced motion and the Globe motion
-    setting, and does every loop stop when nothing can see it? (design.md §1)
+  ● Motion: is there a still path under the Globe motion setting Still,
+    and does every loop stop when nothing can see it? (design.md §1)
   ● A new look (a redesign, a new recipe, a new treatment): are three references
     named, and is its cost stated? (docs/design-sources.md SR1, SR3)
   ● A role-less switcher that marks its active slot some other way (an accent

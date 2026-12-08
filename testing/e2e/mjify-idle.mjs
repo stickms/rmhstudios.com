@@ -28,7 +28,7 @@
 // screenshot-library iframe, and a later takeover still appears (also at 8.3 s when the capture is done by 9 s);
 // outside    /games and /rmh-capital, pages outside the site shell that are listed as still sections: the overlay
 //            appears and a mouse move removes it
-// pref absent: nothing in 12 s; /terms (static, no script): nothing; prefers-reduced-motion: nothing; /mjify and
+// pref absent: nothing in 12 s; /terms (static, no script): nothing; Globe motion Still: nothing; /mjify and
 // /canvas: nothing; /laundry-sort (a game outside the shell, not listed): nothing; no console error and no
 // securitypolicyviolation.
 // aligned    on ROUTE with a fixture in front of the content (an inline button on a line set in a font no text
@@ -132,6 +132,18 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 function prefOn() {
   try {
     localStorage.setItem('rmh-idle-mjify', 'on');
+  } catch {
+    /* storage blocked */
+  }
+}
+
+/**
+ * Runs before any page script: a returning visitor's stored Globe motion choice, Still (lib/prepaint/theme.ts reads
+ * it).
+ */
+function stillOn() {
+  try {
+    localStorage.setItem('rmh-jelly-motion', 'still');
   } catch {
     /* storage blocked */
   }
@@ -270,9 +282,10 @@ const canvasCount = (page) => page.evaluate(() => document.querySelectorAll('can
 const pendingNow = (page) => page.evaluate(() => window.__idle.mjifyPending.size);
 const sinceAppeared = (page) => page.evaluate(() => performance.now() - window.__idle.appeared);
 
-async function newPage(browser, { pref = true, viewport = { width: 1280, height: 800 }, ignoredConsole = null, ...options } = {}) {
+async function newPage(browser, { pref = true, still = false, viewport = { width: 1280, height: 800 }, ignoredConsole = null, ...options } = {}) {
   const context = await browser.newContext({ viewport, ...options });
   if (pref) await context.addInitScript(prefOn);
+  if (still) await context.addInitScript(stillOn);
   await context.addInitScript(instrument);
   const page = await context.newPage();
   page.on('console', (m) => {
@@ -1710,7 +1723,7 @@ try {
   // ── Things that must not start ────────────────────────────────────────────────────────────────────────────
   for (const scenario of [
     { name: 'pref absent', route: ROUTE, options: { pref: false } },
-    { name: 'reduced motion', route: ROUTE, options: { reducedMotion: 'reduce' } },
+    { name: 'Globe motion Still', route: ROUTE, options: { still: true } },
     { name: '/mjify', route: '/mjify', options: {} },
     { name: '/canvas', route: '/canvas', options: {} },
     // A game outside the shell: the mount is there, the route is not listed.
