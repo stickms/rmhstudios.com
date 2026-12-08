@@ -8,6 +8,16 @@
   "alt-setting-title": "Require alt text",
   "caught-up": "You're all caught up",
   "caught-up-aria": "You are caught up. Older posts follow.",
+  "caught-up-earlier": "Earlier posts",
+  "feed-empty-following": "Posts from people you follow will show up here.",
+  "feed-empty-line": "Follow a few people and their posts will show up here.",
+  "feed-empty-title": "Nothing here yet",
+  "feed-end": "That's everything for now",
+  "feed-end-line": "New posts will land at the top.",
+  "feed-error-line": "Check your connection, then try again.",
+  "feed-error-title": "The feed didn't load",
+  "feed-find-people": "Find people to follow",
+  "feed-retry": "Try again",
   "hidden-replies": "Hidden replies ({{n}})",
   "quotes-empty": "No quotes yet",
   "quotes-empty-hint": "When someone quotes this post, it shows up here.",
@@ -49,5 +59,7 @@
   "thread-posted": "Thread posted",
   "thread-too-long": "A thread can have at most {{max}} posts. Shorten the draft.",
   "thread-too-long_one": "A thread can have at most {{max}} post. Shorten the draft.",
-  "thread-too-long_other": "A thread can have at most {{max}} posts. Shorten the draft."
+  "thread-too-long_other": "A thread can have at most {{max}} posts. Shorten the draft.",
+  "visit-line_one": "Since your visit at {{when}} · {{formatted}} new post",
+  "visit-line_other": "Since your visit at {{when}} · {{formatted}} new posts"
 }

@@ -79,7 +79,7 @@ function ManageContent() {
   if (isPending) {
     return (
       <ManageFrame>
-        <div className="px-4 pt-4 pb-12">
+        <div className="pt-2 pb-12">
           <BuildRowsSkeleton />
         </div>
       </ManageFrame>
@@ -108,7 +108,7 @@ function ManageContent() {
     // title/description/headerRight, so this page's header is the same object as
     // every other route's instead of a lookalike at a different size.
     <ManageFrame>
-      <div className="px-4 pt-4 pb-12">
+      <div className="pt-2 pb-12">
         {loading ? (
           <BuildRowsSkeleton />
         ) : builds.length === 0 ? (
@@ -278,7 +278,7 @@ function ManageBuildsPage() {
     <ArrivalSuspense
       fallback={
         <ManageFrame>
-          <div className="px-4 pt-4 pb-12">
+          <div className="pt-2 pb-12">
             <BuildRowsSkeleton />
           </div>
         </ManageFrame>

@@ -90,7 +90,7 @@ export function ThreadChip({
 export function SeenIndicator({ className }: { className?: string }) {
   const { t } = useTranslation('f-messaging');
   return (
-    <p className={cn('mt-0.5 px-1 text-right text-micro text-site-text-muted', className)}>
+    <p className={cn('mt-0.5 px-1 text-end text-xs text-site-text-muted', className)}>
       {t('seen', {
         defaultValue: 'Seen',
       })}

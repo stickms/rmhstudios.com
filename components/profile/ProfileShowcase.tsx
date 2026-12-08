@@ -194,9 +194,19 @@ export function ProfileShowcase({
   return (
     // A flex gap, not space-y: an arriving module sits in ArrivalSuspense's box-less wrapper.
     <div className="mb-4 flex flex-col gap-3">
-      {/* The owner's edit control is one pencil, right-aligned on the first block's title row (it has its own row only
-          while the showcase is empty). It is the icon's tooltip that names it. Visitors never see it. */}
-      {isOwner && modules.length === 0 ? <div className="flex justify-end">{editButton}</div> : null}
+      {/* The owner's edit control is one pencil, right-aligned on the first block's title row. While the showcase is
+          empty a lone pencil would explain nothing, so it is a quiet labelled button on the start edge instead.
+          Visitors never see either. */}
+      {isOwner && modules.length === 0 ? (
+        <div className="flex">
+          <Button variant="ghost" size="sm" onClick={() => setOpen(true)}>
+            <Pencil aria-hidden="true" />
+            {t('showcase-start', {
+              defaultValue: 'Start your showcase',
+            })}
+          </Button>
+        </div>
+      ) : null}
 
       {modules.map((m, i) =>
         i === 0 && isOwner ? (

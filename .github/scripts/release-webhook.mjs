@@ -4,13 +4,13 @@ import { appendFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-export async function webhookRequest(payload, env = process.env) {
+export async function webhookRequest(payload, env = process.env, { anyStatus = false, timeoutMs = 30_000 } = {}) {
   const body = JSON.stringify(payload);
   const signature = createHmac('sha256', env.WEBHOOK_SECRET).update(body).digest('hex');
   const response = await fetch(env.DEPLOY_WEBHOOK_URL, {
     method: 'POST',
     body,
-    signal: globalThis.AbortSignal.timeout(30_000),
+    signal: globalThis.AbortSignal.timeout(timeoutMs),
     headers: {
       'Content-Type': 'application/json',
       'X-Hub-Signature-256': `sha256=${signature}`,
@@ -18,7 +18,7 @@ export async function webhookRequest(payload, env = process.env) {
     },
   });
   const text = await response.text();
-  if (!response.ok && response.status !== 404)
+  if (!anyStatus && !response.ok && response.status !== 404)
     throw new Error(`Release webhook returned HTTP ${response.status}: ${text.slice(0, 300)}`);
   return { status: response.status, text };
 }
@@ -58,7 +58,56 @@ export async function awaitRelease(
 export function publishPhase(state, outputFile = process.env.GITHUB_OUTPUT) {
   if (outputFile) appendFileSync(outputFile, `phase=${state.phase}\n`);
 }
+/**
+ * Asks the host to pull this run's images now (webhook-server.cjs `prefetch`, deploy/prefetch-images.sh), as soon as
+ * the build job has pushed them, so the deploy that follows after the CI gate finds them on disk. Best effort by
+ * design: whatever happens it only prints, and it never throws, so a prefetch can never fail or slow a build.
+ * Returns what happened, for the tests: accepted, stale-listener, refused, skipped or error.
+ */
+export async function requestPrefetch(env = process.env, request = webhookRequest, log = console.log) {
+  const warn = (message) => log(`::warning::Image prefetch: ${message}`);
+  const restart =
+    'the host listener predates the prefetch action. Restart it once from the current checkout ' +
+    '(copy webhook-server.cjs over and restart its unit between deploys; deploy/README.md). Deploys are unaffected.';
+  try {
+    if (!env.DEPLOY_WEBHOOK_URL || !env.WEBHOOK_SECRET) {
+      warn('DEPLOY_WEBHOOK_URL or WEBHOOK_SECRET is not set; skipped.');
+      return 'skipped';
+    }
+    const digest = /^sha256:[0-9a-f]{64}$/;
+    if (!digest.test(env.WEB_DIGEST || '') || !digest.test(env.FULL_DIGEST || '')) {
+      warn('WEB_DIGEST and FULL_DIGEST must both be sha256 digests; skipped.');
+      return 'skipped';
+    }
+    const exchange = digest.test(env.EXCHANGE_DIGEST || '') ? env.EXCHANGE_DIGEST : undefined;
+    const id = `release-prefetch-${env.GITHUB_RUN_ID}-${env.GITHUB_RUN_ATTEMPT}`;
+    const result = await request(
+      { action: 'prefetch', release_id: id, web_digest: env.WEB_DIGEST, full_digest: env.FULL_DIGEST, exchange_digest: exchange },
+      env,
+      { anyStatus: true, timeoutMs: 15_000 },
+    );
+    if (result.status === 202) {
+      log(`Prefetch ${id} accepted: the host is pulling the images now.`);
+      return 'accepted';
+    }
+    // A listener from before this action falls through to its push handling and answers 200 "Ignored" (the request
+    // carries no ref); a 400 or 404 means the same from a listener that rejects what it does not know.
+    if ((result.status === 200 && /ignored/i.test(result.text)) || result.status === 400 || result.status === 404) {
+      warn(`HTTP ${result.status} (${result.text.slice(0, 120)}): ${restart}`);
+      return 'stale-listener';
+    }
+    warn(`HTTP ${result.status} (${result.text.slice(0, 120)}); the deploy pulls the images itself.`);
+    return 'refused';
+  } catch (error) {
+    warn(`${error instanceof Error ? error.message : error}; the deploy pulls the images itself.`);
+    return 'error';
+  }
+}
 async function main(action) {
+  if (action === 'prefetch') {
+    await requestPrefetch();
+    return;
+  }
   const id = `release-${process.env.GITHUB_RUN_ID}-${process.env.GITHUB_RUN_ATTEMPT}`;
   if (action === 'trigger') {
     const result = await webhookRequest({
@@ -92,7 +141,7 @@ async function main(action) {
     return;
   }
   if (action !== 'wait' && action !== 'rollback')
-    throw new Error('Expected trigger, wait, rollback or status');
+    throw new Error('Expected trigger, wait, rollback, status or prefetch');
   const state = await awaitRelease(id);
   publishPhase(state);
   if (action === 'wait') {

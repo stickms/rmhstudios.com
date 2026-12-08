@@ -183,14 +183,14 @@ function EmojiPacksPage() {
   }, [newName, load, t]);
 
   return (
-    <PageLayout title={t('emoji-packs-title', { defaultValue: 'Emoji & sticker packs' })}>
-      <div className="mx-auto max-w-3xl px-4 pt-4 pb-12">
-        <p className="text-sm text-site-text-muted">
-          {t('emoji-packs-intro', {
-            defaultValue:
-              'Install a pack and its emoji work everywhere — posts, comments, messages and reactions. Installing is free for everyone; building a pack needs a membership.',
-          })}
-        </p>
+    <PageLayout
+      title={t('emoji-packs-title', { defaultValue: 'Emoji & sticker packs' })}
+      description={t('emoji-packs-intro', {
+        defaultValue:
+          'Install a pack and its emoji work everywhere — posts, comments, messages and reactions. Installing is free for everyone; building a pack needs a membership.',
+      })}
+    >
+      <div className="pb-12">
 
         {/* ── Your packs ───────────────────────────────────────────── */}
         <section className="mt-[var(--site-section-gap)]">

@@ -206,8 +206,10 @@ body {
   }
 }
 
+/* Outside the site tier only: on a site page (Meniscus) the header's action keeps its words on a phone, where the
+   heading row wraps it under the lede; an unlabelled glyph alone on that row said nothing. */
 @media (max-width: 479px) {
-  [data-slot='page-header-action'] [data-slot='button']:has(svg) {
+  [data-slot='page-header-action']:not(.site-shell *) [data-slot='button']:has(svg) {
     inline-size: 2.75rem;
     min-inline-size: 2.75rem;
     block-size: 2.75rem;
@@ -220,7 +222,7 @@ body {
   }
   /* The label collapses to an icon, so a second glyph (a Docs button's "opens in a new tab" arrow) would sit flush
      against the first at `gap: 0`; the sr-only text already says it opens a new tab. */
-  [data-slot='page-header-action'] [data-slot='button']:has(svg) svg ~ svg {
+  [data-slot='page-header-action']:not(.site-shell *) [data-slot='button']:has(svg) svg ~ svg {
     display: none;
   }
 }

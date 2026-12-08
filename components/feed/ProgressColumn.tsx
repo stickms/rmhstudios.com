@@ -128,7 +128,7 @@ export function ProgressColumn({ hideHeader = false }: { hideHeader?: boolean } 
  <section className="py-5">
  <div className="flex items-center justify-between gap-3">
  <div className="flex items-center gap-3">
- <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-site bg-site-accent/15 text-site-accent">
+ <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-site bg-site-accent/15 text-site-text">
  <span className="text-lg font-semibold">{lvl.level}</span>
  </div>
  <div>
@@ -378,7 +378,7 @@ function TierRow({
  >
  <div
  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-site-sm text-sm font-semibold ${
- reached ?'bg-site-accent/15 text-site-accent':'bg-site-surface text-site-text-muted'
+ reached ?'bg-site-accent/15 text-site-text':'bg-site-surface text-site-text-muted'
  }`}
  >
  {tier.tier}

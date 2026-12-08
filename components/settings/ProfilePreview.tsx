@@ -175,14 +175,14 @@ function ControlLink({ control, header }: { control: PreviewControl; header: Pre
   const { t } = useTranslation('profile-preview');
   if (control === 'privacy') {
     return (
-      <Link to="/settings/privacy" className="t-body underline underline-offset-2">
+      <Link to="/settings/privacy" className="hit-slop t-body underline underline-offset-2">
         {t('control-privacy', { defaultValue: 'Privacy settings' })}
       </Link>
     );
   }
   if (control === 'reading') {
     return (
-      <Link to="/library" className="t-body underline underline-offset-2">
+      <Link to="/library" className="hit-slop t-body underline underline-offset-2">
         {t('control-reading', { defaultValue: 'Shelf settings' })}
       </Link>
     );
@@ -192,7 +192,7 @@ function ControlLink({ control, header }: { control: PreviewControl; header: Pre
       <Link
         to="/u/$userid"
         params={{ userid: header.handle ?? header.id }}
-        className="t-body underline underline-offset-2"
+        className="hit-slop t-body underline underline-offset-2"
       >
         {t('control-profile', { defaultValue: 'Edit profile' })}
       </Link>

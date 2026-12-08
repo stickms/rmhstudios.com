@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { SheetRef } from '@/components/homes/chrome/SheetRef';
 import { toast } from '@/lib/toast';
 import { useSession } from '@/components/Providers';
 import { useRefusalText } from '@/components/errors/useRefusalText';
@@ -230,6 +231,7 @@ export function ListingForm({ listing, pending = false }: ListingFormProps) {
   };
   const draft: Draft = {
     listingType,
+    propertyType,
     price,
     beds,
     baths,
@@ -273,6 +275,7 @@ export function ListingForm({ listing, pending = false }: ListingFormProps) {
       </dialog>
 
       <div className="sg-main">
+        <SheetRef page="submit" />
         <h1 className="sg-h1">{isEditing ? tc('sg-h-edit', { defaultValue: 'Edit listing' }) : tc('sg-h-new', { defaultValue: 'Post a listing' })}</h1>
         <nav aria-label={tc('sg-steps', { defaultValue: 'Steps' })}>
           <ol className="sg-rail">

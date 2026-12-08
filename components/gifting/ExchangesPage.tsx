@@ -64,7 +64,7 @@ function CreateForm() {
 
   return (
     <form
-      className="space-y-3 p-4"
+      className="space-y-3"
       onSubmit={(e) => {
         e.preventDefault();
         if (valid) create.mutate();
@@ -193,10 +193,10 @@ export default function ExchangesPage() {
   };
 
   return (
-    <div className="space-y-4 px-4 pt-4 pb-12">
+    <div className="space-y-[var(--site-section-gap)] pb-12">
       <CreateForm />
       <section aria-labelledby="ex-mine" className="space-y-3">
-        <h2 id="ex-mine" className="site-section-label px-1">
+        <h2 id="ex-mine" className="site-section-label">
           {t('list-title', {
             defaultValue: 'Your exchanges',
           })}

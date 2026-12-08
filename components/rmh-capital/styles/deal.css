@@ -1,197 +1,205 @@
-/* RMH Capital: one transaction (DealPage.tsx). x is the transaction's own sequence. */
-
-.rmhc-root .rc-deal-muted {
-  color: var(--rc-ink-2);
-}
-/* A heading block, then the items along the axis. */
-.rmhc-root .rc-deal-row {
-  display: flex;
-  align-items: flex-start;
-  gap: calc(1.5 * var(--rc-pad));
-}
-.rmhc-root .rc-deal-intro {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--rc-step);
-  inline-size: min(19rem, calc(100vw - 2 * var(--rc-pad)));
-}
+/* RMH Capital: one transaction (DealPage.tsx). Three stretches: the lead (headline, lede, the amount and the deal
+   toy), "The announcement" (one stack: the figures in the aside, the story, ownership, terms, timetable and roles in
+   the column) and one closing screen (the quotation, the lead business and the other transactions). */
 
 /* ── 1. the lead ────────────────────────────────────────────────────────────────────────────────────────────── */
 .rmhc-root .rc-deal-lead {
-  flex-direction: row;
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  grid-template-rows: minmax(0, 1fr);
   align-items: stretch;
-  gap: calc(2 * var(--rc-pad));
+  column-gap: calc(2 * var(--rc-pad));
+  inline-size: 100vw;
 }
-.rmhc-root .rc-deal-lead-text {
-  display: flex;
-  flex-direction: column;
-  gap: var(--rc-step);
-  inline-size: min(36rem, calc(100vw - 2 * var(--rc-pad)));
-}
-@media (min-width: 820px) {
-  /* A heading's longest word ("RMHCombinator") sets the column's least width, so it never runs past its column. */
-  .rmhc-root .rc-deal-lead-text {
-    min-inline-size: min-content;
-  }
-  .rmhc-root .rc-deal .rc-deal-h1 {
-    font-size: clamp(2.25rem, calc(var(--rc-h) * 0.11), 5rem);
-  }
-}
-/* On a phone these headings carry longer words than the other pages' ("RMHCombinator" is thirteen letters), so they
-   are set a step under the shared display cap; a word still wider than the screen breaks instead of being cut off. */
-@media (max-width: 819px) {
-  .rmhc-root .rc-deal .rc-deal-h1 {
-    font-size: min(clamp(2rem, calc(var(--rc-h) * 0.13), 6rem), 10vw);
-    overflow-wrap: break-word;
-  }
-}
-.rmhc-root .rc-deal-announced {
-  color: var(--rc-ink-2);
-}
-.rmhc-root .rc-deal-tomb {
+.rmhc-root .rc-deal-text {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  justify-content: flex-end;
-  gap: var(--rc-step);
+  gap: calc(var(--rc-step) * 1.1);
+  min-block-size: 0;
+  min-inline-size: 0;
+  container-type: inline-size;
 }
-.rmhc-root .rc-deal .rc-deal-amount .rc-figure-n {
-  /* The figure and its unit are about 4.3 em wide: cap it so both end inside the first screen, after the heading. */
-  font-size: min(
-    clamp(3rem, calc(var(--rc-h) * 0.3), 14rem),
-    calc((100vw - 36rem - 4 * var(--rc-pad)) / 4.3)
-  );
+/* The longest word of any headline ("RMHCombinator") is about 7em across at this width; the headline takes at most a
+   ninth of its column's width in size, so it wraps at its spaces and never runs out of the box. */
+.rmhc-root .rc-deal-h1 {
+  inline-size: 100%;
+  font-size: min(clamp(2rem, calc(var(--rc-h) * 0.1), 7rem), 11cqi);
 }
-@media (max-width: 819px) {
-  .rmhc-root .rc-deal .rc-deal-amount .rc-figure-n {
-    font-size: min(clamp(4rem, calc(var(--rc-h) * 0.3), 14rem), 17vw);
-  }
+.rmhc-root .rc-deal-lede {
+  max-inline-size: 42rem;
+  color: var(--rc-ink-2);
+  font-size: clamp(1.0625rem, calc(var(--rc-h) * 0.026), 1.875rem);
+  line-height: 1.42;
+  text-wrap: pretty;
 }
-.rmhc-root .rc-deal-tomb-data {
+.rmhc-root .rc-deal-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(var(--rc-step) * 1.2);
+  inline-size: 100%;
+  margin-block-start: auto;
+}
+/* The figure and its strip: the strip is as wide as the figure. */
+.rmhc-root .rc-deal-amount {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  inline-size: fit-content;
+  min-inline-size: min(15rem, 100%);
+  max-inline-size: 100%;
+}
+.rmhc-root .rc-deal-amount .rc-figure {
+  --rc-fig-room: 100cqi;
+}
+.rmhc-root .rc-deal-amount .rc-figure-n {
+  font-size: min(clamp(3rem, calc(var(--rc-h) * 0.17), 11rem), var(--rc-fig-cap));
+}
+.rmhc-root .rc-deal-facts {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  inline-size: min(26rem, calc(100vw - 2 * var(--rc-pad)));
+  max-inline-size: 34rem;
 }
-.rmhc-root .rc-deal-tomb-what,
-.rmhc-root .rc-deal-tomb-role {
+.rmhc-root .rc-deal-what,
+.rmhc-root .rc-deal-role {
   color: var(--rc-ink-2);
 }
-.rmhc-root .rc-deal-tomb-firm {
+.rmhc-root .rc-deal-firm {
   color: var(--rc-ink);
   font-weight: 600;
 }
-.rmhc-root .rc-deal-tomb-record {
-  color: var(--rc-ink-3);
+/* The toy takes the screen's height less the bars, up to the width of its column; the card's 4:5 follows. */
+.rmhc-root .rc-deal-toy {
+  display: grid;
+  place-items: center;
+  min-block-size: 0;
+  min-inline-size: 0;
+  container-type: size;
+}
+.rmhc-root .rc-deal-toy .rc-tomb {
+  inline-size: auto;
+  block-size: min(100cqb, calc(100cqi * 1.25));
 }
 
-/* The Deals page's axis in miniature: $1 to $10 trillion, the four transactions at their amounts, this one filled. */
-.rmhc-root .rc-deal-scale {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  inline-size: min(26rem, calc(100vw - 2 * var(--rc-pad)));
-  min-block-size: 44px;
-  padding-block-start: 6px;
-}
-.rmhc-root .rc-deal-scale-axis {
-  position: relative;
-  display: block;
-  block-size: 14px;
-  border-block-end: 1px solid var(--rc-line-strong);
-}
-.rmhc-root .rc-deal-scale-tick {
-  position: absolute;
-  inset-inline-start: calc(var(--p) * 1%);
-  inset-block-end: 0;
-  inline-size: 1px;
-  block-size: 5px;
-  background: var(--rc-line-strong);
-}
-.rmhc-root .rc-deal-scale-dot {
-  position: absolute;
-  inset-inline-start: calc(var(--p) * 1% - 4px);
-  inset-block-end: -4px;
-  inline-size: 8px;
-  block-size: 8px;
-  border: 1.5px solid var(--rc-ink-3);
-  border-radius: 50%;
-  corner-shape: round;
-  background: var(--rc-paper);
-}
-.rmhc-root .rc-deal-scale-dot[data-this] {
-  inset-inline-start: calc(var(--p) * 1% - 6px);
-  inset-block-end: -6px;
-  inline-size: 12px;
-  block-size: 12px;
-  border: 0;
-  background: var(--rc-emerald);
-  box-shadow: 0 0 0 3px var(--rc-paper);
-}
-.rmhc-root .rc-deal-scale-ends {
-  display: flex;
-  justify-content: space-between;
-  color: var(--rc-ink-3);
-}
-.rmhc-root .rc-deal-scale-label {
-  font-weight: 560;
-}
-.rmhc-root .rc-deal-scale:hover .rc-deal-scale-label {
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.2em;
-}
-@media (max-width: 819px) {
-  .rmhc-root .rc-deal-lead {
-    flex-direction: column;
-    inline-size: 100vw;
+/* The amount's dot runs out from $1 to its place as the page opens, then the other deals' dots stand in place. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-deal-lead .rc-scale-note-dot:not(.rc-scale-note-dot--other) {
+    transition: inset-inline-start 1400ms var(--rc-ease) 350ms;
   }
-  .rmhc-root .rc-deal-tomb {
-    margin-block-start: auto;
+  @starting-style {
+    html:not([data-jelly-motion='still']) .rmhc-root .rc-deal-lead .rc-scale-note-dot:not(.rc-scale-note-dot--other) {
+      inset-inline-start: -4.5px;
+    }
   }
 }
 
 /* ── 2. the announcement ────────────────────────────────────────────────────────────────────────────────────── */
-.rmhc-root .rc-deal-story-cols .rc-deal-lede {
-  font-size: clamp(1.25rem, calc(var(--rc-h) * 0.042), 1.625rem);
-  font-stretch: 106%;
-  font-weight: 500;
-  line-height: 1.3;
-  letter-spacing: -0.01em;
+.rmhc-root .rc-deal-story .rc-stack-head .rc-t-display {
+  font-size: clamp(2rem, calc(var(--rc-h) * 0.09), 4.75rem);
 }
-
-/* ── 3. the figures ─────────────────────────────────────────────────────────────────────────────────────────── */
-.rmhc-root .rc-deal-figure-cols {
-  align-items: flex-start;
+/* Every item is its own screen's worth to read; the index would only list them a second time. */
+.rmhc-root .rc-deal-story .rc-stack-index {
+  display: none !important;
 }
-.rmhc-root .rc-deal-figure {
-  justify-content: flex-start;
+.rmhc-root .rc-deal-story .rc-stack-head {
+  inline-size: 100%;
+}
+.rmhc-root .rc-deal-figs {
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+}
+.rmhc-root .rc-deal-figs > li {
+  container-type: inline-size;
+  min-inline-size: 0;
+  padding-block: calc(var(--rc-step) * 0.9);
+  border-block-start: 1px solid var(--rc-line);
+}
+.rmhc-root .rc-deal-figs .rc-figure {
+  --rc-fig-room: 100cqi;
+}
+.rmhc-root .rc-deal-figs .rc-figure-n {
+  font-size: min(clamp(2rem, calc(var(--rc-h) * 0.085), 4.25rem), var(--rc-fig-cap));
+}
+.rmhc-root .rc-deal-figs .rc-figure-k {
   inline-size: auto;
-  min-inline-size: min(13rem, 70vw);
+  max-inline-size: 26rem;
 }
 
-/* ── 4. ownership, to scale ─────────────────────────────────────────────────────────────────────────────────── */
-.rmhc-root .rc-deal-own {
-  gap: var(--rc-step);
-  inline-size: calc(min(52rem, 100vw - 2 * var(--rc-pad)) + 2 * var(--rc-pad));
+.rmhc-root .rc-deal-story .rc-stack-col {
+  gap: clamp(20px, calc(var(--rc-h) * 0.035), 36px);
 }
-.rmhc-root .rc-deal-own-text {
+.rmhc-root .rc-deal-item {
+  position: relative;
+  gap: calc(var(--rc-step) * 0.9);
+  max-inline-size: 54rem;
+  inline-size: 100%;
+  padding-block-start: calc(var(--rc-step) * 0.9);
+}
+.rmhc-root .rc-deal-item::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 0;
+  block-size: 1px;
+  background: var(--rc-line-strong);
+  transform-origin: calc(50% - 50% * var(--rc-dir)) 50%;
+}
+.rmhc-root .rc-deal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1em;
   color: var(--rc-ink-2);
+  max-inline-size: 40rem;
+  font-size: clamp(1.0625rem, calc(var(--rc-h) * 0.024), 1.625rem);
+  line-height: 1.5;
 }
+.rmhc-root .rc-deal-body p,
+p.rc-deal-body {
+  text-wrap: pretty;
+}
+
+/* terms: a ruled ledger of two columns, the name over its text */
+.rmhc-root .rc-deal-terms {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: calc(var(--rc-gap) * 1.5);
+}
+.rmhc-root .rc-deal-terms > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-block: calc(var(--rc-step) * 0.6);
+  border-block-start: 1px solid var(--rc-line);
+}
+.rmhc-root .rc-deal-terms dd {
+  color: var(--rc-ink-2);
+  font-size: clamp(0.9375rem, calc(var(--rc-h) * 0.021), 1.375rem);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+/* ownership on completion, to scale: one bar split in two, which draws out as the item arrives */
 .rmhc-root .rc-deal-own-chart {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
   inline-size: 100%;
 }
-.rmhc-root .rc-deal-own-bar,
-.rmhc-root .rc-deal-own-key {
+.rmhc-root .rc-deal-own-bar {
   display: grid;
   grid-template-columns: minmax(0, calc(var(--a) * 1%)) minmax(0, 1fr);
 }
+.rmhc-root .rc-deal-own-key {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--rc-gap);
+}
 .rmhc-root .rc-deal-own-bar {
-  block-size: clamp(36px, calc(var(--rc-h) * 0.11), 88px);
+  block-size: clamp(28px, calc(var(--rc-h) * 0.07), 60px);
+  transform-origin: calc(50% - 50% * var(--rc-dir)) 50%;
 }
 .rmhc-root .rc-deal-own-a {
   background: var(--rc-emerald);
@@ -204,11 +212,15 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding-inline-start: 10px;
+  padding-inline-start: 8px;
   border-inline-start: 1px solid var(--rc-line-strong);
 }
 .rmhc-root .rc-deal-own-key > div + div {
-  margin-inline-start: 2px;
+  align-items: flex-end;
+  padding-inline: 0 8px;
+  border-inline-start: 0;
+  border-inline-end: 1px solid var(--rc-line-strong);
+  text-align: end;
 }
 .rmhc-root .rc-deal-own-pct {
   --rc-mag: 0.5;
@@ -219,39 +231,36 @@
   color: var(--rc-ink-2);
 }
 
-/* ── 5. the terms ───────────────────────────────────────────────────────────────────────────────────────────── */
-.rmhc-root .rc-deal-term-v {
-  color: var(--rc-ink-2);
-  font-size: 1.0625rem;
-  line-height: 1.5;
-}
-
-/* ── 6. the timetable: the steps in order, along a line ─────────────────────────────────────────────────────── */
-.rmhc-root .rc-deal-steps {
-  gap: var(--rc-step);
-}
+/* the timetable: the steps in order along a line that draws out as the item arrives */
 .rmhc-root .rc-deal-step-list {
-  display: flex;
-  align-items: stretch;
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  column-gap: calc(var(--rc-gap) * 1.5);
+  padding-block-start: calc(var(--rc-step) * 1.4);
+}
+.rmhc-root .rc-deal-step-list::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 4px;
+  block-size: 1px;
+  background: var(--rc-line-strong);
+  transform-origin: calc(50% - 50% * var(--rc-dir)) 50%;
 }
 .rmhc-root .rc-deal-step {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  inline-size: var(--rc-col);
-  padding-block-start: 26px;
-  padding-inline-end: var(--rc-gap);
-  border-block-start: 1px solid var(--rc-line-strong);
-}
-.rmhc-root .rc-deal-step + .rc-deal-step {
-  padding-inline-start: var(--rc-gap);
+  gap: 4px;
+  min-inline-size: 0;
 }
 .rmhc-root .rc-deal-step::before {
   content: '';
   position: absolute;
   inset-inline-start: 0;
-  inset-block-start: -5px;
+  inset-block-start: calc(var(--rc-step) * -1.4 + 0.5px);
   inline-size: 9px;
   block-size: 9px;
   border-radius: 50%;
@@ -259,133 +268,380 @@
   background: var(--rc-emerald);
 }
 .rmhc-root .rc-deal-step + .rc-deal-step::before {
-  inset-inline-start: var(--rc-gap);
-  border: 1.5px solid var(--rc-emerald);
-  background: var(--rc-paper-2);
+  background: var(--rc-paper);
+  box-shadow: inset 0 0 0 1.5px var(--rc-emerald);
+}
+.rmhc-root .rc-deal-step-when {
+  font-size: 1.0625rem;
 }
 .rmhc-root .rc-deal-step-text {
   color: var(--rc-ink-2);
-}
-@media (max-width: 819px) {
-  .rmhc-root .rc-deal-steps {
-    inline-size: 100vw;
-  }
-  /* On a phone held upright the timetable runs down the screen, one step under the next. */
-  .rmhc-root .rc-deal-step-list {
-    flex-direction: column;
-    gap: var(--rc-step);
-  }
-  .rmhc-root .rc-deal-step,
-  .rmhc-root .rc-deal-step + .rc-deal-step {
-    inline-size: auto;
-    padding-block-start: 0;
-    padding-inline: 22px 0;
-    border-block-start: 0;
-    border-inline-start: 1px solid var(--rc-line-strong);
-  }
-  .rmhc-root .rc-deal-step {
-    gap: 4px;
-  }
-  .rmhc-root .rc-deal .rc-deal-step-when {
-    font-size: 1.375rem;
-  }
-  .rmhc-root .rc-deal-step::before,
-  .rmhc-root .rc-deal-step + .rc-deal-step::before {
-    inset-inline-start: -5px;
-    inset-block-start: 0.35em;
-  }
+  font-size: clamp(0.9375rem, calc(var(--rc-h) * 0.021), 1.125rem);
+  line-height: 1.45;
+  text-wrap: pretty;
 }
 
-/* ── 7. each business's part ────────────────────────────────────────────────────────────────────────────────── */
-.rmhc-root .rc-deal-role-main .rc-link {
+.rmhc-root .rc-deal-role-item .rc-link {
   display: inline-flex;
   align-items: center;
   min-block-size: 44px;
 }
-.rmhc-root .rc-deal-role-main {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  inline-size: var(--rc-col);
-}
-.rmhc-root .rc-deal-role--desks {
-  flex-direction: row;
-  gap: var(--rc-gap);
-  inline-size: max-content;
-}
-.rmhc-root .rc-deal-desks {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--rc-gap);
-}
-.rmhc-root .rc-deal-desk {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  inline-size: min(12.5rem, 70vw);
-  padding-inline-start: 12px;
-  border-inline-start: 2px solid var(--rc-line);
-}
-.rmhc-root .rc-deal-desk-k {
-  color: var(--rc-ink);
-  font-weight: 600;
+.rmhc-root .rc-deal-role-text {
+  max-inline-size: 36rem;
 }
 
-/* ── 8. on the record ───────────────────────────────────────────────────────────────────────────────────────── */
-.rmhc-root .rc-deal-record-row {
-  align-items: stretch;
-  block-size: 100%;
+/* In the pinned stack the rules, the bar and the timetable's line draw themselves in, once, as their item arrives. */
+@media (pointer: fine) and (min-width: 820px) and (min-height: 31.25em) {
+  /* A stack whose column fits its window has no run: the tape never marks its items as seen, so they stay shown. */
+  .rmhc-root .rc-deal-story:not([style*='--rc-run']) .rc-stack-item {
+    opacity: 1 !important;
+    translate: none !important;
+  }
+}
+@media (pointer: fine) and (min-width: 820px) and (min-height: 31.25em) and (prefers-reduced-motion: no-preference) {
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-deal-item::before {
+    transition: transform 1000ms var(--rc-ease) 150ms;
+  }
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-deal-own-bar {
+    transition: transform 1200ms var(--rc-ease) 250ms;
+  }
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-deal-step-list::before {
+    transition: transform 1400ms var(--rc-ease) 250ms;
+  }
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-deal-step::before {
+    transition: opacity 500ms var(--rc-ease) 700ms;
+  }
+  html:not([data-jelly-motion='still'])
+    .rmhc-root
+    .rc-tape[data-live][data-rc-entrance]
+    .rc-deal-story[style*='--rc-run']
+    .rc-deal-item:not([data-rc-seen])::before {
+    transform: scaleX(0);
+  }
+  html:not([data-jelly-motion='still'])
+    .rmhc-root
+    .rc-tape[data-live][data-rc-entrance]
+    .rc-deal-own:not([data-rc-seen])
+    .rc-deal-own-bar {
+    transform: scaleX(0);
+  }
+  html:not([data-jelly-motion='still'])
+    .rmhc-root
+    .rc-tape[data-live][data-rc-entrance]
+    .rc-deal-steps:not([data-rc-seen])
+    .rc-deal-step-list::before {
+    transform: scaleX(0);
+  }
+  html:not([data-jelly-motion='still'])
+    .rmhc-root
+    .rc-tape[data-live][data-rc-entrance]
+    .rc-deal-steps:not([data-rc-seen])
+    .rc-deal-step::before {
+    opacity: 0;
+  }
+}
+
+/* ── 3. the quotation, the lead business and the other transactions ───────────────────────────────────────── */
+.rmhc-root .rc-deal-end {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'said biz'
+    '. .'
+    'others others';
+  align-items: start;
+  column-gap: calc(2 * var(--rc-pad));
+  inline-size: 100vw;
+}
+.rmhc-root .rc-deal-end--bare {
+  grid-template-areas:
+    'biz biz'
+    '. .'
+    'others others';
 }
 .rmhc-root .rc-deal-said {
+  grid-area: said;
+  min-inline-size: 0;
+}
+.rmhc-root .rc-deal-said .rc-quote {
+  inline-size: 100%;
+}
+.rmhc-root .rc-deal-said .rc-quote-text p {
+  font-size: clamp(1.5rem, calc(var(--rc-h) * 0.06), 4.25rem);
+}
+.rmhc-root .rc-deal-said .rc-quote-by {
+  font-size: clamp(0.875rem, calc(var(--rc-h) * 0.019), 1.3125rem);
+}
+.rmhc-root .rc-deal-biz {
+  grid-area: biz;
   display: flex;
   flex-direction: column;
-  gap: calc(2 * var(--rc-step));
-}
-.rmhc-root .rc-deal-record-line {
-  color: var(--rc-ink-2);
-}
-.rmhc-root .rc-deal-fine {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
+  align-items: flex-start;
   gap: var(--rc-step);
-  inline-size: min(26rem, calc(100vw - 2 * var(--rc-pad)));
+  min-inline-size: 0;
+  padding-inline-start: calc(var(--rc-gap) * 1.5);
+  border-inline-start: 1px solid var(--rc-line);
 }
-.rmhc-root .rc-deal-fine-text {
+.rmhc-root .rc-deal-end--bare .rc-deal-biz {
+  padding-inline-start: 0;
+  border-inline-start: 0;
+  max-inline-size: 44rem;
+}
+.rmhc-root .rc-deal-end--bare .rc-deal-biz h2 {
+  font-size: clamp(2rem, calc(var(--rc-h) * 0.09), 4.75rem);
+}
+.rmhc-root .rc-deal-end--bare .rc-deal-biz-short {
+  max-inline-size: 36rem;
+  font-size: clamp(1.0625rem, calc(var(--rc-h) * 0.028), 1.5rem);
+}
+.rmhc-root .rc-deal-biz-short {
+  max-inline-size: 28rem;
   color: var(--rc-ink-2);
+  font-size: clamp(1rem, calc(var(--rc-h) * 0.024), 1.25rem);
+  line-height: 1.45;
+  text-wrap: pretty;
 }
-.rmhc-root .rc-deal-fine-text b {
-  color: var(--rc-ink);
-  font-weight: 600;
-}
-@media (max-width: 819px) {
-  .rmhc-root .rc-deal-record-row {
-    flex-direction: column;
-    gap: calc(2 * var(--rc-step));
-  }
-  .rmhc-root .rc-deal-fine {
-    margin-block-start: auto;
-  }
-}
-
-/* ── 9. the other transactions ──────────────────────────────────────────────────────────────────────────────── */
-.rmhc-root .rc-deal-tickets {
+.rmhc-root .rc-deal-others {
+  grid-area: others;
   display: flex;
+  flex-direction: column;
+  gap: var(--rc-step);
+  min-inline-size: 0;
+}
+.rmhc-root .rc-deal-others ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 28rem));
   align-items: stretch;
   gap: 20px;
 }
-.rmhc-root .rc-deal-tickets > li {
+.rmhc-root .rc-deal-others li {
   display: flex;
+  min-inline-size: 0;
 }
-.rmhc-root .rc-deal-acted {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-  inline-size: min(19rem, calc(100vw - 2 * var(--rc-pad)));
-  padding-inline-start: var(--rc-gap);
-  border-inline-start: 1px solid var(--rc-line);
+.rmhc-root .rc-deal-others .rc-ticket {
+  inline-size: 100%;
+  max-inline-size: none;
 }
-.rmhc-root .rc-deal-acted .rc-cta {
-  margin-block-start: 6px;
+
+/* A short screen (a laptop at 1366x650): the quotation and the lead business stack on the left, the slips take the
+   right two thirds. */
+@media (min-width: 820px) and (max-height: 719px) {
+  .rmhc-root .rc-deal-lead .rc-deal-h1 {
+    font-size: min(clamp(1.75rem, calc(var(--rc-h) * 0.09), 5.5rem), 9.4cqi);
+  }
+  .rmhc-root .rc-deal-lead .rc-deal-lede {
+    font-size: 0.9375rem;
+    line-height: 1.4;
+  }
+  .rmhc-root .rc-deal-lead .rc-deal-amount .rc-figure-n {
+    font-size: min(clamp(2.5rem, calc(var(--rc-h) * 0.15), 9.5rem), var(--rc-fig-cap));
+  }
+  .rmhc-root .rc-deal-figs > li {
+    padding-block: 8px;
+  }
+  .rmhc-root .rc-deal-figs .rc-figure {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    column-gap: var(--rc-gap);
+  }
+  .rmhc-root .rc-deal-figs .rc-figure-n {
+    font-size: min(clamp(1.75rem, calc(var(--rc-h) * 0.075), 3rem), var(--rc-fig-cap));
+  }
+  .rmhc-root .rc-deal-end {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas:
+      'said others'
+      'biz others';
+  }
+  .rmhc-root .rc-deal-end--bare {
+    grid-template-areas:
+      'biz others'
+      '. others';
+  }
+  .rmhc-root .rc-deal-said .rc-quote-text p {
+    font-size: 1.375rem;
+  }
+  .rmhc-root .rc-deal-biz {
+    align-self: end;
+    padding-inline-start: 0;
+    border-inline-start: 0;
+    gap: 8px;
+  }
+  .rmhc-root .rc-deal-others ul {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .rmhc-root .rc-deal-others .rc-ticket {
+    padding: 16px 16px 12px;
+    gap: 4px;
+  }
+}
+
+/* From 1280px wide the closing screen keeps the laptop composition at every height: the quotation and the lead
+   business in the left four columns, the other transactions in the right eight, all on one top line. */
+@media (min-width: 1280px) {
+  .rmhc-root .rc-deal-end {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas:
+      'said others'
+      'biz others';
+  }
+  .rmhc-root .rc-deal-end--bare {
+    grid-template-areas:
+      'biz others'
+      '. others';
+  }
+  .rmhc-root .rc-deal-said .rc-quote-text p {
+    font-size: clamp(1.375rem, calc(var(--rc-h) * 0.034), 2.5rem);
+  }
+  .rmhc-root .rc-deal-biz {
+    align-self: end;
+    padding-inline-start: 0;
+    border-inline-start: 0;
+  }
+  .rmhc-root .rc-deal-end--bare .rc-deal-biz {
+    align-self: start;
+  }
+  .rmhc-root .rc-deal-others ul {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+/* With no quotation the screen holds one row: on a tall screen it stands in the middle, not huddled at the top. */
+@media (min-width: 1280px) and (min-height: 720px) {
+  .rmhc-root .rc-deal-end--bare {
+    grid-template-rows: auto;
+    grid-template-areas: 'biz others';
+    align-content: center;
+  }
+}
+
+/* ── a phone: the lead is two screens (the words, then the toy), the stack scrolls down, the end is two screens ── */
+@media (max-width: 819px) {
+  .rmhc-root .rc-deal-lead {
+    inline-size: 200vw;
+    grid-template-columns: repeat(2, calc(100vw - 2 * var(--rc-pad)));
+  }
+  .rmhc-root .rc-deal-text {
+    container-type: normal;
+  }
+  .rmhc-root .rc-deal-story .rc-stack-head .rc-t-display {
+    font-size: min(clamp(2rem, calc(var(--rc-h) * 0.09), 4.75rem), 11vw);
+  }
+  .rmhc-root .rc-deal-h1 {
+    font-size: min(clamp(1.75rem, calc(var(--rc-h) * 0.075), 3.5rem), 9.4vw);
+  }
+  .rmhc-root .rc-deal-lede {
+    font-size: 1rem;
+  }
+  .rmhc-root .rc-deal-amount .rc-figure {
+    --rc-fig-room: calc(100vw - 2 * var(--rc-pad));
+  }
+  .rmhc-root .rc-deal-amount .rc-figure-n {
+    font-size: min(clamp(2.75rem, calc(var(--rc-h) * 0.1), 5rem), var(--rc-fig-cap));
+  }
+
+  .rmhc-root .rc-deal-figs .rc-figure {
+    --rc-fig-room: 100cqi;
+  }
+}
+
+/* A narrow window (a phone, a small tablet, a half-width browser): the stack's items run in one column and the closing
+   screen is two screens, the words and then the slips side by side. */
+@media (max-width: 1099px) {
+  .rmhc-root .rc-deal-terms {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rmhc-root .rc-deal-step-list {
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    row-gap: calc(var(--rc-step) * 1.4);
+    padding-block-start: 0;
+    padding-inline-start: 28px;
+  }
+  .rmhc-root .rc-deal-step-list::before {
+    inset-inline: auto;
+    inset-inline-start: 4px;
+    inset-block: 6px;
+    inline-size: 1px;
+    block-size: auto;
+  }
+  .rmhc-root .rc-deal-step::before {
+    inset-inline-start: -28px;
+    inset-block-start: 0.35em;
+  }
+
+  .rmhc-root .rc-deal-end {
+    inline-size: auto;
+    grid-template-columns: calc(100vw - 2 * var(--rc-pad)) auto;
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas:
+      'said others'
+      'biz others';
+  }
+  .rmhc-root .rc-deal-end--bare {
+    grid-template-areas:
+      'biz others'
+      '. others';
+  }
+  .rmhc-root .rc-deal-biz {
+    align-self: end;
+    padding-inline-start: 0;
+    border-inline-start: 0;
+  }
+  .rmhc-root .rc-deal-said .rc-quote-text p {
+    font-size: 1.375rem;
+  }
+  .rmhc-root .rc-deal-others ul {
+    display: flex;
+  }
+  .rmhc-root .rc-deal-others .rc-ticket {
+    inline-size: clamp(19rem, 25vw, 23rem);
+  }
+}
+
+/* A phone, a transaction with no quotation: the lead business and the other transactions share one screen. */
+@media (max-width: 819px) {
+  .rmhc-root .rc-deal-end--bare {
+    grid-template-columns: minmax(0, calc(100vw - 2 * var(--rc-pad)));
+    grid-template-rows: auto auto;
+    grid-template-areas:
+      'biz'
+      'others';
+    row-gap: calc(var(--rc-step) * 1.4);
+    align-content: start;
+  }
+  .rmhc-root .rc-deal-end--bare .rc-deal-biz {
+    align-self: start;
+    gap: 10px;
+  }
+  .rmhc-root .rc-deal-end--bare .rc-deal-biz h2 {
+    font-size: min(clamp(1.75rem, calc(var(--rc-h) * 0.05), 2.5rem), 9vw);
+  }
+  .rmhc-root .rc-deal-end--bare .rc-deal-biz-short {
+    font-size: 0.9375rem;
+  }
+  .rmhc-root .rc-deal-end--bare .rc-deal-others {
+    gap: 10px;
+  }
+  .rmhc-root .rc-deal-end--bare .rc-deal-others .rc-t-title {
+    font-size: 1.375rem;
+  }
+  .rmhc-root .rc-deal-end--bare .rc-deal-others ul {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    padding-block: 4px 12px;
+    scrollbar-width: none;
+  }
+  .rmhc-root .rc-deal-end--bare .rc-deal-others li {
+    flex: none;
+    scroll-snap-align: start;
+  }
+  .rmhc-root .rc-deal-end--bare .rc-deal-others .rc-ticket {
+    inline-size: min(17rem, 78vw);
+  }
 }

@@ -1,8 +1,12 @@
-import { useEffect, useState, useRef, useCallback } from 'react';
+import { lazy, Suspense, useEffect, useState, useRef, useCallback } from 'react';
 import { useDebouncedCallback } from '@/hooks/useDebouncedCallback';
 import { useTranslation } from 'react-i18next';
-import { CheckCheck, Moon, Pin, Search, SquarePen } from 'lucide-react';
-import { IconButton } from '@/components/ui/icon-button';
+import { CheckCheck, FolderCog, Moon, MoreHorizontal, Pin, Search, SquarePen } from 'lucide-react';
+import { AnchoredMenu } from '@/components/ui/anchored-menu';
+import { MenuItem } from '@/components/ui/menu';
+import { Switch } from '@/components/ui/switch';
+import { useIdleReady } from '@/hooks/useIdleReady';
+import { useChatFolders } from '@/components/chat-plus/folders-hooks';
 import { Spinner } from '@/components/ui/spinner';
 import { Skeleton } from '@/components/ui/skeleton';
 import { LoadingStatus } from '@/components/ui/skeletons/LoadingStatus';
@@ -38,10 +42,13 @@ import {
   sendMessageApi,
 } from '@/lib/messages/messages.contract';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
+
 import { CONVERSATION_PINS_CHANGED_EVENT } from '@/lib/messages/pins';
 
 import { Handle } from '@/components/ui/handle';
 import { ListRow } from '@/components/ui/list-row';
+
+const ManageFoldersDialog = lazy(() => import('@/components/chat-plus/ManageFoldersDialog'));
 export interface ConversationItem {
   id: string;
   otherUser: {
@@ -93,6 +100,11 @@ export function MessagesColumn({
   const [query, setQuery] = useState('');
   // M1: 'all' | 'unread' | a folder id — filtered server-side.
   const [folder, setFolder] = useState('all');
+  const foldersIdle = useIdleReady();
+  const { data: folderList } = useChatFolders(foldersIdle);
+  const moreRef = useRef<HTMLButtonElement>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [managingFolders, setManagingFolders] = useState(false);
   const folderRef = useRef(folder);
   folderRef.current = folder;
   const [searchResults, setSearchResults] = useState<ConversationItem[]>([]);
@@ -341,37 +353,94 @@ export function MessagesColumn({
   }
 
   const hasUnread = conversations.some((c) => c.unreadCount > 0);
+  const hasFolders = (folderList?.length ?? 0) > 0;
 
   return (
-    <div className="flex flex-col" data-flyover-surface="inbox">
-      {/* The search field, and the actions as icons: New chat, Mark all as read, Set an away message. No primary here (section 10). */}
-      <div className="flex flex-wrap items-center gap-2 pb-3">
+    <div className="flex flex-col">
+      {/* One row (Meniscus, inbox): the search capsule, Unread as one switch (as Notifications has it), and one "…" for
+          New chat, Mark all as read, the away message and folders. With folders of their own, the reader also gets
+          the folder tabs under it (ChatFolderBar), where Unread is a tab, so the switch steps aside. No primary here. */}
+      <div className="lq-inbox-bar">
         <SearchField
-          containerClassName="min-w-full sm:min-w-48 sm:flex-1"
+          containerClassName="lq-inbox-bar__search"
           value={query}
           onValueChange={setQuery}
-          placeholder={t('search-messages-placeholder', {
-            defaultValue: 'Search people or chats…',
+          placeholder={t('search-chats-placeholder', {
+            defaultValue: 'Search chats…',
           })}
           aria-label={t('search-messages', { defaultValue: 'Search messages' })}
         />
-        <IconButton
-          icon={SquarePen}
-          label={t('new-chat', { defaultValue: 'New chat' })}
-          onClick={() => setNewChatOpen(true)}
-        />
-        <IconButton
-          icon={CheckCheck}
-          label={t('mark-all-as-read', { defaultValue: 'Mark all as read' })}
-          onClick={markAllAsRead}
-          disabled={!hasUnread || markingAll}
-        />
-        {!awayQuery.data?.away && (
-          <IconButton
-            icon={Moon}
-            label={t('set-away-message', { ns: 'away-message', defaultValue: 'Set an away message' })}
-            onClick={() => setAwayOpen(true)}
-          />
+        {hasFolders ? null : (
+          <label className="lq-notif-bar__unread">
+            <Switch
+              checked={folder === 'unread'}
+              onCheckedChange={(checked) => setFolder(checked ? 'unread' : 'all')}
+            />
+            {t('folder-unread', { ns: 'f-messaging', defaultValue: 'Unread' })}
+          </label>
+        )}
+        <Button
+          ref={moreRef}
+          variant="ghost"
+          size="icon"
+          aria-label={t('inbox-more', { defaultValue: 'More inbox actions' })}
+          aria-haspopup="menu"
+          aria-expanded={moreOpen}
+          onClick={() => setMoreOpen((v) => !v)}
+        >
+          <MoreHorizontal aria-hidden />
+        </Button>
+        <AnchoredMenu
+          open={moreOpen}
+          onClose={() => setMoreOpen(false)}
+          anchorRef={moreRef}
+          label={t('inbox-more', { defaultValue: 'More inbox actions' })}
+          className="w-64"
+        >
+          <MenuItem
+            icon={SquarePen}
+            onSelect={() => {
+              setMoreOpen(false);
+              setNewChatOpen(true);
+            }}
+          >
+            {t('new-chat', { defaultValue: 'New chat' })}
+          </MenuItem>
+          <MenuItem
+            icon={CheckCheck}
+            disabled={!hasUnread || markingAll}
+            onSelect={() => {
+              setMoreOpen(false);
+              void markAllAsRead();
+            }}
+          >
+            {t('mark-all-as-read', { defaultValue: 'Mark all as read' })}
+          </MenuItem>
+          {!awayQuery.data?.away && (
+            <MenuItem
+              icon={Moon}
+              onSelect={() => {
+                setMoreOpen(false);
+                setAwayOpen(true);
+              }}
+            >
+              {t('set-away-message', { ns: 'away-message', defaultValue: 'Set an away message' })}
+            </MenuItem>
+          )}
+          <MenuItem
+            icon={FolderCog}
+            onSelect={() => {
+              setMoreOpen(false);
+              setManagingFolders(true);
+            }}
+          >
+            {t('folders-manage', { ns: 'f-messaging', defaultValue: 'Manage folders' })}
+          </MenuItem>
+        </AnchoredMenu>
+        {managingFolders && (
+          <Suspense fallback={null}>
+            <ManageFoldersDialog onClose={() => setManagingFolders(false)} />
+          </Suspense>
         )}
       </div>
       <AwayInboxLine onEdit={() => setAwayOpen(true)} />
@@ -382,7 +451,7 @@ export function MessagesColumn({
           current={awayQuery.data?.away ?? null}
         />
       )}
-      <ChatFolderBar value={folder} onChange={setFolder} />
+      <ChatFolderBar value={folder} onChange={setFolder} bare />
 
       {query.trim() ? (
         searching ? (
@@ -584,6 +653,9 @@ function ConversationRow({
           </div>
           {preview && (
             <p
+              // `auto`: the preview keeps its own direction, so an English line on an Arabic page is cut at its true
+              // end (it then sits at its own start, as a person's words do in the thread).
+              dir="auto"
               className={`t-body mt-0.5 truncate ${unread ? 'font-semibold text-site-text' : 'text-site-text-muted'}`}
             >
               {previewMember ? (

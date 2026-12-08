@@ -484,7 +484,7 @@ interface RmhTubeUserSettings {
 - Smooth transition between colors: `transition: box-shadow 1s ease`
 - Only works with direct video files (canvas access requires same-origin)
 - For YouTube: fall back to thumbnail dominant color (extract once on load)
-- Disable when `prefers-reduced-motion` is set
+- Disable under the Globe motion setting Still
 - Default OFF — opt-in toggle in settings to avoid performance surprise
 
 **Complexity**: Medium
@@ -1384,9 +1384,9 @@ interface RmhTubeUserSettings {
 
 ---
 
-### 5.4 Reduced Motion
+### 5.4 Still motion
 
-**Description**: Respect the `prefers-reduced-motion` media query — disable animations, reaction floats, and transitions.
+**Description**: Respect the Globe motion setting Still (`motionStill()`). Disable animations, reaction floats and transitions. The OS `prefers-reduced-motion` query is no longer required (retired 2026-12-08).
 
 **UX Rationale**: Users with vestibular disorders or motion sensitivities experience discomfort from animations. This is also a WCAG 2.1 Level AAA requirement.
 
@@ -1396,7 +1396,7 @@ interface RmhTubeUserSettings {
 - `components/rmhtube/ToastContainer.tsx` — conditional animation
 
 **Implementation Notes**:
-- Add `@media (prefers-reduced-motion: reduce)` block in rmhtube.css
+- Add an `html[data-jelly-motion="still"]` block in rmhtube.css
 - Disable: reaction float animation, toast slide-in, theme transitions, ambient mode glow
 - Replace with: instant show/hide, no transform, static reaction display
 - Reaction emojis show as a brief inline indicator instead of floating
@@ -1458,7 +1458,7 @@ interface RmhTubeUserSettings {
 - Show skeletons when `connectionStatus === 'connecting'` or `room === null`
 - Skeleton for: player area (dark rectangle), queue items (3 placeholder rows), chat messages (5 placeholder bubbles), member list (4 placeholder rows)
 - Transition from skeleton → real content with fade (150ms)
-- Respect `prefers-reduced-motion`: show static gray blocks instead of shimmer
+- Under the Globe motion setting Still, show static gray blocks instead of shimmer
 
 **Complexity**: Low
 

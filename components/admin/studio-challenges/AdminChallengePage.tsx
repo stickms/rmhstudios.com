@@ -94,7 +94,6 @@ export function AdminChallengePage() {
       description={t('admin-page-desc', {
         defaultValue: 'Post a sample and a window; members submit flips and vote.',
       })}
-      wide
       backTo="/admin"
       backLabel={t('back-to-admin', {
         defaultValue: 'Back to admin',

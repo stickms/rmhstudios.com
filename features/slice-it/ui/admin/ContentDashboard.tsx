@@ -100,7 +100,6 @@ export function ContentDashboard() {
       })}
       backTo="/admin"
       backLabel={t('back', { defaultValue: 'Back' })}
-      wide
     >
       <AdminBody>
         {loading ? (

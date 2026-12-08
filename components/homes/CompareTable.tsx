@@ -329,7 +329,10 @@ export function CompareTable({ model, unit, placeLabel, onRemove }: CompareTable
                     <th key={c.id} scope="col" className={`cs-head hm-lot-${code.fill}`}>
                       <div className="cs-type">
                         <span>{homeTag(i)}</span>
-                        <span>{typeName(t, c.listing.propertyType)}</span>
+                        <span className="cs-lot">
+                          <i className="cs-chip" aria-hidden="true">{code.letter}</i>
+                          {typeName(t, c.listing.propertyType)}
+                        </span>
                       </div>
                       <div className="cs-photo">
                         <FramePhoto

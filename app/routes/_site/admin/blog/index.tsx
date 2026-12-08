@@ -69,7 +69,6 @@ function AdminBlogDashboard() {
           </Link>
         </Button>
       }
-      wide
     >
       <AdminBody>
         <Tabs

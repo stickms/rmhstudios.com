@@ -68,6 +68,11 @@ interface Group {
   /** Who loads it — written into the header so the file explains itself. */
   usedBy: string;
   sources: Source[];
+  /**
+   * A metric-matched local stand-in for a `swap` face, appended after the faces: the family's CSS lists it second,
+   * so a late swap changes the letterforms and nothing else. Numbers from scripts/gen-font-metrics.ts against Arial.
+   */
+  fallback?: { family: string; local: string[]; sizeAdjust: string; ascent: string; descent: string; lineGap: string };
 }
 
 const GROUPS: Group[] = [
@@ -226,7 +231,17 @@ const GROUPS: Group[] = [
   {
     out: 'app/fonts/rmh-capital.css',
     usedBy: 'app/routes/rmh-capital.tsx (Mona Sans, weight and width axes: the whole microsite in one family at three widths; its Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource-variable/mona-sans', css: ['wdth.css'], family: 'Mona Sans' }],
+    // swap, not optional: on a slow first load `optional` gave up on the face for the whole visit and the owner saw
+    // the system font. The fallback below keeps the swap from moving the layout.
+    sources: [{ pkg: '@fontsource-variable/mona-sans', css: ['wdth.css'], family: 'Mona Sans', display: 'swap' }],
+    fallback: {
+      family: 'Mona Sans Fallback',
+      local: ['Arial', 'Helvetica Neue', 'Helvetica', 'Liberation Sans', 'Roboto'],
+      sizeAdjust: '102.45%',
+      ascent: '106.40%',
+      descent: '31.24%',
+      lineGap: '0.00%',
+    },
   },
   {
     out: 'app/fonts/elections.css',
@@ -355,47 +370,15 @@ const GROUPS: Group[] = [
     ],
   },
   // RMH Research's remaining per-page faces (chunk 2 of the site scheme removes them): linked only by that page's route.
-  // RMHHomes (docs/superpowers/specs/2026-12-07-homes-page-identities-design.md): the chrome sheet carries the wordmark
-  // face only; each page links its own display face from its route.
+  // RMHHomes (docs/superpowers/specs/2026-12-07-homes-site-scheme.md): one site scheme. The layout sheet carries both
+  // faces of the site (Familjen Grotesk for text, Sofia Sans Extra Condensed for figures); the per-page faces are gone.
   {
     out: 'app/fonts/homes.css',
-    usedBy: 'app/routes/homes.tsx (Familjen Grotesk: the RMHHomes wordmark, menu names and 404; the Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource-variable/familjen-grotesk', css: ['wght.css'], family: 'Familjen Grotesk' }],
-  },
-  {
-    out: 'app/fonts/homes-index.css',
-    usedBy: 'app/routes/homes/index.tsx (Sofia Sans Extra Condensed: lot numbers, pin prices and the title-block count; the Latin file is preloaded)',
+    usedBy: 'app/routes/homes.tsx (Familjen Grotesk: the wordmark, headings and all text; Sofia Sans Extra Condensed: prices, lot numbers and big figures; both Latin files are preloaded)',
     sources: [
+      { pkg: '@fontsource-variable/familjen-grotesk', css: ['wght.css'], family: 'Familjen Grotesk' },
       { pkg: '@fontsource-variable/sofia-sans-extra-condensed', css: ['wght.css'], family: 'Sofia Sans Extra Condensed' },
     ],
-  },
-  {
-    out: 'app/fonts/homes-listing.css',
-    usedBy: 'app/routes/homes/listing.$id.tsx (Gelasio, roman and italic: the title, the lining price and the neighbourhood line; the roman Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource-variable/gelasio', css: ['wght.css', 'wght-italic.css'], family: 'Gelasio' }],
-  },
-  {
-    out: 'app/fonts/homes-compare.css',
-    usedBy: 'app/routes/homes/compare.tsx (Spline Sans Mono for the cells, Spline Sans for the home titles; both Latin files are preloaded)',
-    sources: [
-      { pkg: '@fontsource-variable/spline-sans-mono', css: ['wght.css'], family: 'Spline Sans Mono' },
-      { pkg: '@fontsource-variable/spline-sans', css: ['wght.css'], family: 'Spline Sans' },
-    ],
-  },
-  {
-    out: 'app/fonts/homes-rent-split.css',
-    usedBy: 'app/routes/homes/rent-split.tsx (Kumbh Sans: the title block and the dimension lines; the Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource-variable/kumbh-sans', css: ['wght.css'], family: 'Kumbh Sans' }],
-  },
-  {
-    out: 'app/fonts/homes-submit.css',
-    usedBy: 'app/routes/homes/submit.tsx (Bowlby One: the yard sign\'s headline, price and lines; the Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource/bowlby-one', css: ['400.css'], family: 'Bowlby One', latinOnly: true }],
-  },
-  {
-    out: 'app/fonts/homes-manage.css',
-    usedBy: 'app/routes/homes/manage.tsx (Hepta Slab: the key tags and the cabinet\'s labels; the Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource-variable/hepta-slab', css: ['wght.css'], family: 'Hepta Slab', latinOnly: true }],
   },
   // Rebar & Rutabaga pages still on their own display face (the site scheme moves them onto Besley chunk by chunk).
 ];
@@ -499,6 +482,23 @@ function render(group: Group): string {
     }
     const choice = FONT_CATALOGUE.find((f) => group.out === `app/fonts/choice/${f.id}.css`);
     if (choice && choice.kind !== 'mono') faces.push(fallbackFace(choice.id, choice.family));
+  }
+  if (group.fallback) {
+    const f = group.fallback;
+    faces.push(
+      [
+        `/* ${f.family}: metric-matched local fallback (scripts/gen-font-metrics.ts against Arial) */`,
+        '@font-face {',
+        `  font-family: '${f.family}';`,
+        `  src: ${f.local.map((l) => `local('${l}')`).join(', ')};`,
+        `  size-adjust: ${f.sizeAdjust};`,
+        `  ascent-override: ${f.ascent};`,
+        `  descent-override: ${f.descent};`,
+        `  line-gap-override: ${f.lineGap};`,
+        `  unicode-range: ${LATIN_RANGE};`,
+        '}',
+      ].join('\n'),
+    );
   }
   const display = group.sources.some((x) => x.display === 'swap') ? 'swap' : 'optional';
   return [

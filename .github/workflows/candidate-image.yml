@@ -1,55 +1,368 @@
+# Builds the pull request's merge ref into the three production images once, tests them, and (for a same-repository
+# pull request) records the tested digests so deploy.yml can ship them without building again. The job id and name
+# `candidate-image` (the last job here) are a required status check in the repository ruleset; keep them.
+#
+#   seed             restores main's image-variant seed from the Actions cache and hands it to `build` as an
+#                    artifact of this run. A pull request's cache scope can be written by any job of the same pull
+#                    request that runs its dependency code (web-ci, `test`), and actions/cache extracts a tar that may
+#                    write outside its path, so no job that can write packages or statuses restores a cache. This job
+#                    holds no write token; download-artifact refuses entries outside its directory.
+#   build            the production build config, exactly as deploy.yml's build job builds main (vars.PROD_* ->
+#                    VITE_*, the same STATIC_ASSET_VERSIONS, catalogs and layer compression), so the image under test
+#                    is the image main would ship. Same-repository pull requests push `<image>:candidate-<tree>` and
+#                    hand the three pushed digests to the next jobs. This job can push packages, so it runs no
+#                    dependency code on the runner: no setup-deps, pnpm, npx or node_modules, only node builtins, git
+#                    and docker, and it restores no cache. Its registry login lives in a DOCKER_CONFIG under
+#                    RUNNER_TEMP that only setup-buildx and the bake read, deleted right after the bake. Dockerfile RUN
+#                    steps run inside BuildKit containers, which never see the runner's credentials.
+#   test             pulls those digests and runs the production smoke (scripts/ci/candidate-smoke.sh), the exchange
+#                    check and the integration suite against the web image (scripts/ci/integration-against-image.sh),
+#                    through .github/actions/candidate-test. setup-deps' install and the suite run here, with a token
+#                    that can read packages and write nothing.
+#   candidate-image  the required check. It passes only when build passed and test passed (or was rightly skipped).
+#                    For a same-repository pull request it then adds `<image>:tree-<tree>` (for people reading the
+#                    registry; nothing trusts it) and posts ci/candidate-web, ci/candidate-full and
+#                    ci/candidate-exchange on the head commit, each `tree <tree> <digest>`: the evidence deploy.yml's
+#                    promotion (.github/scripts/promotion.mjs) reads. It checks out nothing and runs no repository code.
+#
+# A fork's token is read-only whatever is asked for here: a fork pushes nothing and posts nothing. Its images cannot
+# reach another runner, so `build` --load's them and runs .github/actions/candidate-test itself. Pull requests build
+# no x64 frontend any more (web-ci passes frontend=false); the bundle budget and entry-composition guard run inside
+# the image's Vite stage.
 name: candidate-image
 on:
   pull_request: {}
 permissions:
   contents: read
-  packages: read
 concurrency:
   group: candidate-image-${{ github.ref }}
   cancel-in-progress: true
+env:
+  IMAGE_WEB: ghcr.io/stickms/rmhstudios-app
+  IMAGE_FULL: ghcr.io/stickms/rmhstudios-app-full
+  IMAGE_EXCHANGE: ghcr.io/stickms/rmhstudios-exchange
 jobs:
-  candidate-image:
-    # The same runner as deploy's image build (vars.ARM64_BUILD_RUNNER), so a larger ARM runner
-    # speeds up this PR check, the slowest one, as well as the release build.
-    runs-on: ${{ vars.ARM64_BUILD_RUNNER || 'ubuntu-24.04-arm' }}
-    # 35 (was 25): the exchange image adds a Rust release build, cached from its last published image.
-    timeout-minutes: 35
+  # The image-variants stage re-encoded every image (388 s) whenever any file under public/images changed, because it
+  # always started empty. The seed is the variant set main last built (saved by deploy.yml and build-cache.yml; an
+  # entry saved on main is readable here), so only new or changed masters are encoded. The key's first hash is the
+  # encoder: a seed from another encoder or sharp version is never used. A pull request never saves one, so it does not
+  # build the variants-export target either. Restored here, never in `build` (see the header).
+  seed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      found: ${{ steps.upload.outcome == 'success' }}
     steps:
+      # The classifier's script and what the cache key hashes. Blobless: the classifier diffs trees only.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 2
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/scripts/
+            /scripts/gen-image-variants.ts
+            /scripts/media/pnpm-lock.yaml
+            /public/images/
       - name: Determine whether an image can change
         id: classify
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: node .github/scripts/classify-change.mjs
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$BASE_SHA" || true
+          git config diff.renames false
+          node .github/scripts/classify-change.mjs
+      - name: Restore the image-variant seed
+        id: restore
+        if: steps.classify.outputs.candidate == 'true'
+        continue-on-error: true
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/variants-seed
+          key: image-variants-arm-v1-${{ hashFiles('scripts/gen-image-variants.ts', 'scripts/media/pnpm-lock.yaml') }}-${{ hashFiles('public/images/**') }}
+          restore-keys: |
+            image-variants-arm-v1-${{ hashFiles('scripts/gen-image-variants.ts', 'scripts/media/pnpm-lock.yaml') }}-
+      # Encoded images do not compress further. A seed that fails to upload only means a cold encode.
+      - name: Hand the seed to the build
+        id: upload
+        if: steps.restore.outputs.cache-matched-key != ''
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: variants-seed
+          path: .cache/variants-seed
+          include-hidden-files: true
+          compression-level: 0
+          retention-days: 1
+          overwrite: true # a re-run of this job replaces the earlier attempt's seed
+
+  build:
+    needs: seed
+    # The same runner as deploy's image build (vars.ARM64_BUILD_RUNNER), so a larger ARM runner
+    # speeds up this PR check, the slowest one, as well as the release build.
+    runs-on: ${{ vars.ARM64_BUILD_RUNNER || 'ubuntu-24.04-arm' }}
+    # 50: a fork's run also tests here (the smoke and the integration suite, ~5 min with their setup) after the build
+    # (the exchange image's Rust release build included, cached from its last published image).
+    timeout-minutes: 50
+    permissions:
+      contents: read
+      # Same-repository pull requests push the candidate tags. A fork's GITHUB_TOKEN is read-only whatever is asked
+      # for here, which is what keeps a fork from ever producing promotable images.
+      packages: write
+    outputs:
+      candidate: ${{ steps.classify.outputs.candidate }}
+      push: ${{ steps.classify.outputs.push }}
+      tree: ${{ steps.classify.outputs.tree }}
+      web: ${{ steps.images.outputs.web }}
+      full: ${{ steps.images.outputs.full }}
+      exchange: ${{ steps.images.outputs.exchange }}
+    steps:
+      # Blobless, without docs/: .dockerignore drops all of docs/ (272 MB, 232 MB of it docs/indonesia-history) from
+      # the build context. No credentials are left in .git/config: this job runs no git push, and the public
+      # repository fetches without them (scripts/i18n-pull.sh, the base commit).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/docs/
+            /docs/*/build/package.json
+      - name: Fetch the base commit
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: git fetch --no-tags --depth=1 --filter=blob:none origin "$BASE_SHA" || true
+      - name: Determine whether an image can change
+        id: classify
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          # Only a pull request from this repository can push (and so promote); a fork builds and tests locally.
+          SAME_REPO: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+        run: |
+          set -euo pipefail
+          git config diff.renames false
+          node .github/scripts/classify-change.mjs
+          tree=$(git rev-parse 'HEAD^{tree}')
+          [[ "$tree" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::unexpected tree '$tree'"; exit 1; }
+          echo "tree=${tree}" >> "$GITHUB_OUTPUT"
+          if [ "$SAME_REPO" = true ]; then echo "push=true"; else echo "push=false"; fi >> "$GITHUB_OUTPUT"
+      # The seed `seed` restored. Before the registry login: nothing written here runs with the credentials.
+      - name: Fetch the image-variant seed
+        id: variants-seed
+        if: steps.classify.outputs.candidate == 'true' && needs.seed.outputs.found == 'true'
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: variants-seed
+          path: .cache/variants-seed
+      # The registry credentials live only here, never in ~/.docker: setup-buildx (whose builder records live under
+      # DOCKER_CONFIG too), the login and the bake set DOCKER_CONFIG to this directory, and the step after the bake
+      # deletes it whatever happened.
+      - name: Make a private Docker config for the build
+        if: steps.classify.outputs.candidate == 'true'
+        env:
+          DOCKER_CONFIG: ${{ runner.temp }}/candidate-docker-config
+        run: install -d -m 700 "$DOCKER_CONFIG"
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         if: steps.classify.outputs.candidate == 'true'
+        env:
+          DOCKER_CONFIG: ${{ runner.temp }}/candidate-docker-config
         with:
           cleanup: false
+          # The runner's own buildx; never one from the Actions cache.
+          cache-binary: false
+      - name: Log in to GHCR
+        if: steps.classify.outputs.candidate == 'true' && steps.classify.outputs.push == 'true'
+        env:
+          DOCKER_CONFIG: ${{ runner.temp }}/candidate-docker-config
+          GHCR_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+        run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
       - name: Pull translation catalogs
         if: steps.classify.outputs.candidate == 'true'
         run: bash scripts/i18n-pull.sh
-      - name: Build production-shaped images locally (never push a PR image)
+      # The same build as deploy.yml's build job: the same bake targets, variables and build arguments. Only the tag
+      # differs (CANDIDATE_TAG: candidate-<tree> and nothing else, so nothing here can move `latest` or a SHA tag),
+      # and web and full carry the catalogs commit they were built with (promotion compares it with i18n/catalogs).
+      # Host side it runs scripts/static-asset-versions.mjs (node builtins only) and docker; nothing from node_modules.
+      - name: Build the production images
+        id: images
         if: steps.classify.outputs.candidate == 'true'
         env:
+          DOCKER_CONFIG: ${{ runner.temp }}/candidate-docker-config
           GIT_SHA: ${{ github.sha }}
+          CANDIDATE_TAG: candidate-${{ steps.classify.outputs.tree }}
+          PUSH: ${{ steps.classify.outputs.push }}
+          VARIANTS_SEED: ${{ steps.variants-seed.outcome == 'success' && '.cache/variants-seed' || '' }}
+          COMPOSE_PROJECT_NAME: rmhstudios-prod
+          DATABASE_URL: postgresql://ci-build:ci-build@localhost:5432/ci-build
+          BETTER_AUTH_SECRET: ci-build-not-a-runtime-secret-000000000000
+          BETTER_AUTH_URL: ${{ vars.PROD_BETTER_AUTH_URL }}
+          VITE_BETTER_AUTH_URL: ${{ vars.PROD_VITE_BETTER_AUTH_URL }}
+          VITE_SOCKET_URL: ${{ vars.PROD_VITE_SOCKET_URL }}
+          VITE_RMHBOX_SOCKET_URL: ${{ vars.PROD_VITE_RMHBOX_SOCKET_URL }}
+          VITE_RMHTUBE_SOCKET_URL: ${{ vars.PROD_VITE_RMHTUBE_SOCKET_URL }}
+          VITE_DISCORD_ACTIVITY_CLIENT_ID: ${{ vars.PROD_VITE_DISCORD_ACTIVITY_CLIENT_ID }}
+          VITE_CDN_BASE_URL: ${{ vars.PROD_VITE_CDN_BASE_URL }}
+          IMAGE_COMPRESSION: ${{ vars.DEPLOY_IMAGE_COMPRESSION || 'zstd' }}
         run: |
-          export STATIC_ASSET_VERSIONS=$(node scripts/static-asset-versions.mjs)
-          docker buildx bake -f docker-bake.hcl --load web full exchange
-      - name: Boot the ARM64 Alpine candidate through its production primary
-        if: steps.classify.outputs.candidate == 'true'
+          set -euo pipefail
+          STATIC_ASSET_VERSIONS=$(node scripts/static-asset-versions.mjs)
+          export STATIC_ASSET_VERSIONS
+          catalogs=$(cat locales/.catalogs-commit)
+          annotate=(--set "web.annotations=manifest:io.rmh.catalogs-commit=${catalogs}"
+                    --set "full.annotations=manifest:io.rmh.catalogs-commit=${catalogs}")
+          # --push, not --push --load: with both exporters the metadata file reports the loaded image's digest, not
+          # the pushed one (buildx 0.39, tried against a local registry). The test job pulls the pushed digests.
+          if [ "$PUSH" = true ]; then output=--push; else output=--load; fi
+          docker buildx bake -f docker-bake.hcl --progress=plain --metadata-file "$RUNNER_TEMP/images.json" \
+            "$output" "${annotate[@]}" web full exchange 2>&1 | tee "$RUNNER_TEMP/bake.log"
+          if [ "$PUSH" = true ]; then
+            for name in web full exchange; do
+              digest=$(jq -er --arg t "$name" '.[$t]["containerimage.digest"]' "$RUNNER_TEMP/images.json")
+              [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::bake reported '$digest' for $name"; exit 1; }
+              echo "${name}=${digest}" >> "$GITHUB_OUTPUT"
+            done
+          fi
+      - name: Remove the registry credentials
+        if: always()
         env:
-          GIT_SHA: ${{ github.sha }}
-          IMAGE_WEB: ghcr.io/stickms/rmhstudios-app
-          IMAGE_FULL: ghcr.io/stickms/rmhstudios-app-full
-        run: bash scripts/ci/candidate-smoke.sh
-      - name: The exchange image runs (rmx-server refuses to start without its secret)
-        if: steps.classify.outputs.candidate == 'true'
+          DOCKER_CONFIG: ${{ runner.temp }}/candidate-docker-config
+        run: rm -rf "$DOCKER_CONFIG"
+      - name: Summarize image build timing
+        if: always() && steps.classify.outputs.candidate == 'true'
+        run: node .github/scripts/bake-timing.mjs "$RUNNER_TEMP/bake.log" || true
+      # A fork's images are only in this runner's daemon, so they are tested here. Never on the push path: there,
+      # dependency code runs only in `test`, whose token cannot write.
+      - name: Test the fork's images on this runner
+        if: steps.classify.outputs.candidate == 'true' && steps.classify.outputs.push == 'false'
+        uses: ./.github/actions/candidate-test
+        with:
+          tree: ${{ steps.classify.outputs.tree }}
+
+  test:
+    needs: build
+    if: needs.build.outputs.candidate == 'true' && needs.build.outputs.push == 'true'
+    # ARM64 images: the same runner family as the build.
+    runs-on: ${{ vars.ARM64_BUILD_RUNNER || 'ubuntu-24.04-arm' }}
+    timeout-minutes: 35
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      # The same merge ref as `build`. pnpm needs the workspace packages' manifests (pnpm-workspace.yaml:
+      # docs/*/build) for the integration suite's install.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/docs/
+            /docs/*/build/package.json
+      # A read-only token: the pulls need it while the packages are private.
+      - name: Log in to GHCR to pull
         env:
-          GIT_SHA: ${{ github.sha }}
+          GHCR_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+        run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+      - name: Test the pushed images by digest
+        uses: ./.github/actions/candidate-test
+        with:
+          tree: ${{ needs.build.outputs.tree }}
+          web-digest: ${{ needs.build.outputs.web }}
+          full-digest: ${{ needs.build.outputs.full }}
+          exchange-digest: ${{ needs.build.outputs.exchange }}
+
+  # The required check. Only this job can post the promotion evidence, and it runs no repository code: no checkout,
+  # every value through env and checked against its format before use.
+  candidate-image:
+    needs: [build, test]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write # the informational tree tags
+      statuses: write # ci/candidate-web, ci/candidate-full, ci/candidate-exchange
+    steps:
+      - name: Require the build and its tests
+        env:
+          BUILD_RESULT: ${{ needs.build.result }}
+          TEST_RESULT: ${{ needs.test.result }}
+          CANDIDATE: ${{ needs.build.outputs.candidate }}
+          PUSH: ${{ needs.build.outputs.push }}
         run: |
-          set -u
-          out=$(docker run --rm "ghcr.io/stickms/rmhstudios-exchange:${GIT_SHA}" 2>&1) && { echo "expected a refusal, got: $out"; exit 1; }
-          echo "$out" | grep -q 'RMX_INTERNAL_SECRET is required' || { echo "unexpected output: $out"; exit 1; }
-          docker image ls "ghcr.io/stickms/rmhstudios-exchange:${GIT_SHA}" --format 'exchange image: {{.Size}}'
+          set -euo pipefail
+          echo "build=${BUILD_RESULT} test=${TEST_RESULT} candidate=${CANDIDATE} push=${PUSH}"
+          fail() { echo "::error::$1"; exit 1; }
+          [ "$BUILD_RESULT" = success ] || fail "build: ${BUILD_RESULT}"
+          case "${CANDIDATE}:${PUSH}" in
+            false:true | false:false)
+              [ "$TEST_RESULT" = skipped ] || fail "test: ${TEST_RESULT} for a change that cannot touch an image"
+              echo "No image can change; nothing was built." ;;
+            true:false)
+              [ "$TEST_RESULT" = skipped ] || fail "test: ${TEST_RESULT} for a fork"
+              echo "A fork's images were tested inside build." ;;
+            true:true)
+              [ "$TEST_RESULT" = success ] || fail "test: ${TEST_RESULT}" ;;
+            *) fail "unexpected build outputs candidate='${CANDIDATE}' push='${PUSH}'" ;;
+          esac
+      # For people reading the registry only: promotion reads the statuses below, never these tags. A failure here
+      # only warns. `--prefer-index=false` copies the source manifest as it is, so the tag points at the tested digest.
+      - name: Tag the tested images with the tree
+        if: needs.build.outputs.candidate == 'true' && needs.build.outputs.push == 'true'
+        continue-on-error: true
+        env:
+          TREE: ${{ needs.build.outputs.tree }}
+          WEB: ${{ needs.build.outputs.web }}
+          FULL: ${{ needs.build.outputs.full }}
+          EXCHANGE: ${{ needs.build.outputs.exchange }}
+          GHCR_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          set -euo pipefail
+          [[ "$TREE" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::unexpected tree '$TREE'"; exit 1; }
+          for digest in "$WEB" "$FULL" "$EXCHANGE"; do
+            [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::unexpected digest '$digest'"; exit 1; }
+          done
+          export DOCKER_CONFIG="$RUNNER_TEMP/tree-tag-docker-config"
+          install -d -m 700 "$DOCKER_CONFIG"
+          trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+          docker buildx imagetools create --prefer-index=false -t "${IMAGE_WEB}:tree-${TREE}" "${IMAGE_WEB}@${WEB}"
+          docker buildx imagetools create --prefer-index=false -t "${IMAGE_FULL}:tree-${TREE}" "${IMAGE_FULL}@${FULL}"
+          docker buildx imagetools create --prefer-index=false -t "${IMAGE_EXCHANGE}:tree-${TREE}" "${IMAGE_EXCHANGE}@${EXCHANGE}"
+      # The promotion evidence: these exact digests passed build and test on this tree. Best effort: a status that
+      # fails to post only means main builds the images itself.
+      - name: Post the tested digests on the head commit
+        if: needs.build.outputs.candidate == 'true' && needs.build.outputs.push == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          TREE: ${{ needs.build.outputs.tree }}
+          WEB: ${{ needs.build.outputs.web }}
+          FULL: ${{ needs.build.outputs.full }}
+          EXCHANGE: ${{ needs.build.outputs.exchange }}
+          TARGET_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          [[ "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::unexpected head commit '$HEAD_SHA'"; exit 1; }
+          [[ "$TREE" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::unexpected tree '$TREE'"; exit 1; }
+          # Every value is checked before the first status is posted, so a bad one posts none.
+          for digest in "$WEB" "$FULL" "$EXCHANGE"; do
+            [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::unexpected digest '$digest'"; exit 1; }
+          done
+          for name in web full exchange; do
+            case "$name" in web) digest=$WEB ;; full) digest=$FULL ;; exchange) digest=$EXCHANGE ;; esac
+            gh api "repos/${GITHUB_REPOSITORY}/statuses/${HEAD_SHA}" \
+              -f state=success -f context="ci/candidate-${name}" -f description="tree ${TREE} ${digest}" \
+              -f target_url="$TARGET_URL" > /dev/null \
+              || echo "::warning::Could not post ci/candidate-${name}; main will build this tree's images itself."
+            echo "ci/candidate-${name}: tree ${TREE} ${digest}" | tee -a "$GITHUB_STEP_SUMMARY"
+          done

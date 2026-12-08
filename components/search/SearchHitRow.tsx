@@ -138,10 +138,10 @@ export function useKindHeading(): (kind: SearchKind) => string {
 /** Kinds identified by a face rather than a glyph. */
 export const AVATAR_KINDS: ReadonlySet<SearchKind> = new Set<SearchKind>(['person', 'post']);
 
-const ROW_CLASS = 'block text-start';
+const ROW_CLASS = 'lq-hit block text-start';
 
 /**
- * One result: a title, its kind in `t-meta`, a line and a snippet, as a row on the spine (Steel section 10, Explore).
+ * One result: a title, its kind as a small pool chip, a line and a snippet, as a row on a hairline (Meniscus, Explore).
  * No avatar and no icon disc: what it is, is said in words.
  */
 export function SearchHitRow({ hit, showKind = true }: { hit: SearchHit; showKind?: boolean }) {
@@ -150,20 +150,20 @@ export function SearchHitRow({ hit, showKind = true }: { hit: SearchHit; showKin
 
   const body = (
     <>
-      <div className="flex items-baseline gap-2">
-        <p dir="auto" className="t-body truncate font-semibold">
-          {hit.title}
+      <div className="flex items-center gap-2">
+        <p className="lq-hit__title truncate">
+          <bdi>{hit.title}</bdi>
         </p>
-        {showKind && <span className="t-meta shrink-0">{kindLabel(hit.kind)}</span>}
+        {showKind && <span className="lq-hit__kind">{kindLabel(hit.kind)}</span>}
       </div>
       {hit.subtitle && (
-        <p dir="auto" className="t-meta truncate">
-          {hit.subtitle}
+        <p className="lq-hit__sub truncate">
+          <bdi>{hit.subtitle}</bdi>
         </p>
       )}
       {hit.snippet && (
-        <p dir="auto" className="t-body mt-0.5 line-clamp-2 text-site-text-muted">
-          {hit.snippet}
+        <p className="lq-hit__snippet line-clamp-2">
+          <bdi>{hit.snippet}</bdi>
         </p>
       )}
     </>

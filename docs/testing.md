@@ -339,12 +339,13 @@ app with the pre-installed Chromium.
 ### 6. Still path and globe check (CI: `site-rest`, nightly and manual)
 
 `testing/e2e/site-rest.mjs` drives the **built** app in Chromium and pins what a unit test cannot see: the still path
-that [`design.md`](../design.md) section 1 owes a reader who asks for reduced motion. For `/`, `/terms` and
-`/settings`, with motion reduced and over a 1.5 s window once the page has settled: no `requestAnimationFrame` callback
-is pending and none is requested (the globe's idle drift is bounded separately). The number of WebGL contexts and
-workers is logged and no longer asserted (Steel's one-context limit was retired on 2026-12-06). Then, at 390 x 844 on
-`/`: the docked globe is a button with `aria-expanded=false` that controls a nav, a tap opens it (pins visible and
-inside the viewport), Escape closes it and returns focus, and frames stop once the move is over.
+that [`design.md`](../design.md) section 1 owes a reader who sets Globe motion to Still. For `/`, `/terms` and
+`/settings`, with Globe motion set to Still and over a 1.5 s window once the page has settled: no
+`requestAnimationFrame` callback is pending and none is requested (the globe's idle drift is bounded separately). The
+number of WebGL contexts and workers is logged and no longer asserted (Steel's one-context limit was retired on
+2026-12-06). Then, at 390 x 844 on `/`: the docked globe is a button with `aria-expanded=false` that controls a nav, a
+tap opens it (pins visible and inside the viewport), Escape closes it and returns focus, and frames stop once the move
+is over.
 
 ```bash
 pnpm build && PORT=7005 node .output/server/index.mjs
@@ -360,7 +361,9 @@ material they measured.
 ### 8. Integration suite (`vitest.integration.config.ts`, `testing/integration/`)
 
 `pnpm test:integration`. Black-box tests of real user flows against a **running, built** app and a **real** Postgres —
-the layer the main suite deliberately never touches. Blocking on every PR (the `integration` job in `web-ci.yml`).
+the layer the main suite deliberately never touches. Blocking on every PR that can change an image, against the
+production web image (`candidate-image.yml`, `scripts/ci/integration-against-image.sh`), and on main and nightly
+against an x64 build (the `integration` job in `ci-checks.yml`).
 
 | File                     | Covers                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -482,32 +485,98 @@ farm.
 Quality workflows live in `.github/workflows/`. The release graph and operator activation are documented in
 [deployment-speed-implementation-2026-10-24.md](./archive/2026/deployment-speed-implementation-2026-10-24.md). The ones
 that touch tests/quality (every web job sets up through `.github/actions/setup-deps`, which restores `node_modules` from
-a cache keyed on the lockfile + Prisma schema and only installs on a miss):
+a cache keyed on the lockfile + Prisma schema + runner OS/arch and only installs on a miss):
 
-| Workflow                                   | Runs                                                                                                     | Gate?                                                                                                  |
-| ------------------------------------------ | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `ci-checks.yml` (`typecheck`, via `web-ci`/`deploy`) | `tsc -b` → `oxlint` → `lint:ratchet` → `lint:types` → `a11y:ratchet` → docs freshness  | **all block**                                                                                          |
-| `web-ci.yml` (`test (1/3)` … `test (3/3)`) | `pnpm test --shard=N/3` — the unit suite split across three parallel jobs                                | **blocks**, tests included (as of 2026-08-08)                                                          |
-| `web-ci.yml` (`integration` job)           | `build:frontend:sourcemap` → bundle budget → entry composition, then the integration suite on that build | build + both size gates block                                                                          |
-| `web-ci.yml` (`audit` job)                 | `pnpm audit --prod --audit-level=high`                                                                   | blocks on high-severity prod advisories                                                                |
-| `web-ci.yml` (`integration`)               | build → Postgres service → migrate → boot `.output/server` → `pnpm test:integration`                     | **blocks**; see §8                                                                                     |
-| `epic-tests.yml`                           | `playwright install chromium` → `pnpm test:epic`                                                         | blocks; **path-filtered** to `scripts/epic/**`                                                         |
-| `deploy.yml` (`ci` job)                    | typecheck → lint → production dependency audit                                                           | all block the deployment                                                                               |
-| `deploy.yml` (`integration`)               | same as web-ci's `integration`, on the **merged** commit                                                 | **blocks the deployment** (`deploy-gate` needs it); it ends inside the image build, so it adds no wait |
-| `web-ci.yml` (`site-rest`)                 | checked build → serve → `testing/e2e/site-rest.mjs` (zero frames at rest with motion reduced, the globe) | non-blocking; **nightly + manual dispatch only** (not on PRs); see §6                                  |
-| `go-microservices.yml`                     | `bazelisk test --build_tests_only //go-services/...`, path-filtered to `go-services/**`                  | blocks                                                                                                 |
-| `toolbox-tests.yml`                        | `pnpm test:toolbox` (vitest.toolbox.config.ts), path-filtered to `lib/toolbox/**`                        | blocks                                                                                                 |
-| `product-tests.yml`                        | `pnpm test:product` (vitest.product.config.ts), on any TypeScript change                                 | blocks                                                                                                 |
+| Workflow                                             | Runs                                                                                                                         | Gate?                                                                                     |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `ci-checks.yml` (`typecheck`, `lint`, via `web-ci`/`deploy`) | `tsc -b`; `oxlint` → `lint:ratchet` → `lint:types` → `a11y:ratchet` → docs freshness                                 | **all block**                                                                             |
+| `ci-checks.yml` (`test (1/3)` … `test (3/3)`)        | `pnpm test --shard=N/3`; on a pull request only the affected test files (below), on main and nightly the whole suite         | **blocks**                                                                                |
+| `ci-checks.yml` (`audit`)                            | `pnpm audit --prod --audit-level=high`; on a pull request only when an install input changed                                 | blocks on high-severity prod advisories                                                   |
+| `ci-checks.yml` (`integration`)                      | x64 `build:frontend` → Postgres → migrate → boot `.output/server` → `pnpm test:integration`; main (unpromoted) and nightly   | **blocks**; see §8                                                                        |
+| `candidate-image.yml` (`build`, `test`, `candidate-image`) | the production ARM images, built once with the production config → smoke → the integration suite against the web image | **blocks** (required check `candidate-image`); see below                                  |
+| `web-ci.yml` (`site-rest`)                           | checked build → serve → `testing/e2e/site-rest.mjs` (zero frames at rest with motion reduced, the globe)                     | non-blocking; **nightly + manual dispatch only** (not on PRs); see §6                     |
+| `deploy.yml` (`ci`, `integration`)                   | the same `ci-checks.yml` on the merged commit (skipped when the commit's images are promoted, below)                         | **block the deployment** (`deploy-gate`)                                                  |
+| `ci-after-promotion.yml` (`checks`)                  | the whole of `ci-checks.yml`'s checks after a promoted push, beside the release, in its own run that nothing cancels         | turns main red; does not hold, fail or roll back the release                              |
+| `epic-tests.yml`                                     | `playwright install chromium` → `pnpm test:epic`                                                                             | blocks; **path-filtered** to `scripts/epic/**`                                            |
+| `go-microservices.yml`                               | `bazelisk test --build_tests_only //go-services/...`, path-filtered to `go-services/**`                                      | blocks                                                                                    |
+| `toolbox-tests.yml`                                  | `pnpm test:toolbox` (vitest.toolbox.config.ts), path-filtered to `lib/toolbox/**`                                            | blocks                                                                                    |
+| `product-tests.yml`                                  | `pnpm test:product` (vitest.product.config.ts), on any TypeScript change                                                     | blocks                                                                                    |
 
-The deploy `test` job runs three isolated unit-suite shards in parallel with `ci`. The ARM64 `build` job enforces
-critical JS/CSS budgets and smoke-tests both production image digests. `candidate-image.yml` checks production-shaped
-containers on PRs; `required-checks` aggregates every applicable web check. `build-cache.yml` maintains reusable stages
-outside the trigger prerequisites.
+The repository ruleset requires two checks, `required-checks` (web-ci) and `candidate-image`, with strict up-to-date
+branches. There is no merge queue (the repository is not under a GitHub organization).
 
-**Where enforcement lives.** web-ci's Test step is a hard gate on the PR, and the deploy's own `test` matrix re-runs the
-suite on the merge result as a hard gate too. It used to be advisory on the premise that `main` is reached only through
-a PR — but nothing enforced that (no branch protection), so a direct push or a merge over a red PR could ship untested
-code. It costs no wall-clock: `ci` runs in parallel with the image build.
+**A pull request builds the frontend once, as the production image.** web-ci passes `frontend=false` on a pull request,
+so no x64 Vite build runs there. `candidate-image.yml`'s `build` job builds web, full and exchange with exactly the
+configuration `deploy.yml`'s build job uses (`vars.PROD_*`, `STATIC_ASSET_VERSIONS`, the translation catalogs, the layer
+compression); its `test` job pulls them by digest, smoke-tests them (`scripts/ci/candidate-smoke.sh`), and runs the
+integration suite against the web image (`scripts/ci/integration-against-image.sh`: the integration job's Postgres,
+Redis, migration, environment and fake DeepSeek, with the app as the image's own process). Both test paths share
+`.github/actions/candidate-test`; a fork's images, which cannot be pushed, are tested inside `build`. `build` can push
+packages, so it runs no dependency code on the runner (no setup-deps, pnpm or `node_modules`), and its registry login
+lives in a private `DOCKER_CONFIG` that only the bake reads; the install and the suite run in `test`, whose token can
+only read. The bundle budget and the entry-composition guard run inside the
+image's Vite stage. The nightly and manual web-ci runs still build on x64 (with sourcemaps, both gates) and keep the
+build for `site-rest` and `payload-diagnostics`.
+
+**Affected tests on a pull request.** With `test-scope: affected`, each shard runs `scripts/ci/select-tests.mjs`
+(about 3 s) against the base commit: a change to anything global (manifests, lockfile, patches, Vitest/Vite/TypeScript
+configuration, `.github/`, the global setup and what it imports, the Prisma schema) or an unreadable diff runs
+everything; otherwise the shards run the test files that reach a changed file through the import graph (static and
+dynamic imports, re-exports, `vi.mock` targets, `import.meta.glob` and template imports expanded over the files on disk,
+deleted modules), every test that reaches a module reading the repository as data (`readFileSync`, `readdirSync`,
+`globSync`, `execSync`, `git`, …; for a source module, only when the read names the checkout), and the changed tests.
+Vitest splits that list across the three shards; an empty list or shard passes. Measured 2026-12-08 on the
+2,247-file suite: a component change selects 612 files, a widely imported `lib/coins.server.ts` 955, a tsconfig change
+all of them. main, the nightly run and the run after a promoted merge run the whole suite, so a test the selection
+misses fails there.
+
+**Promotion: main ships what the pull request tested.** For a same-repository pull request, candidate-image's `build`
+pushes its images as `candidate-<tree>` (the merge ref's `git rev-parse HEAD^{tree}`). Only after `test` passes against
+those digests does the final `candidate-image` job, which checks out nothing, post three commit statuses on the pull
+request's head: `ci/candidate-web`, `ci/candidate-full` and `ci/candidate-exchange`, each `tree <tree> <digest>`, with
+the run attempt as the target URL. The image builds are not reproducible, so a re-run posts new digests: promotion reads
+the newest status of each context and refuses three that come from different attempts. It
+also tags the images `tree-<tree>`, for people reading the registry; nothing trusts those tags. web-ci's
+`required-checks`, once everything it requires passed, posts `ci/verified-tree` (`tree <tree>`) on the same head. On a
+push to main, `deploy.yml`'s `changes` job (`.github/scripts/promotion.mjs`) finds the merged pull request and promotes
+only if all four statuses come from `github-actions[bot]` and name the tree main now has, the three digests exist in
+GHCR (fetched by digest and hashed), and the production build variables, the layer compression
+(`vars.DEPLOY_IMAGE_COMPRESSION`) and the catalogs commit are the ones the candidate was built with. Then `ci` and
+`integration` skip, the build job retags those digests as the commit SHA and `latest` (`docker buildx imagetools
+create`, registry side), the deploy gate, assets, Go tests and release completion run as before, and
+`ci-after-promotion.yml` runs the whole check set beside the release. That is a workflow of its own, with one
+concurrency group per commit and no cancelling, so a later push cannot stop it and its result does not fail the deploy
+run (which the asset syncs and the delivery metrics read). Its `decide` job reads the evidence again a little after
+`deploy.yml` did, so it fails toward testing: it skips the suite only on a certain no from `promotion.mjs` (no pull
+request, missing or mismatched statuses, another tree), and runs it after a request error or a catalogs, registry or
+variable mismatch. Strict up-to-date branches make the tested tree the landed
+tree; a fork's read-only token can neither push an image nor post a status, so a fork never promotes; any missing piece
+takes the full build path. The trust model, including which jobs can write the evidence, is in the header of
+`promotion.mjs`.
+
+**Lighter checkouts.** Jobs fetch trees without blobs (`filter: blob:none`) and check out only what they read
+(non-cone sparse patterns): typecheck and audit drop `public/` (357 MB; no tsconfig includes or imports it) and the book
+images under `docs/indonesia-history/assets/img/` (228 MB); lint, the unit shards and the x64 integration build drop only
+those book images (the suite reads `public/` and `docs/` as data); the image builds drop `docs/` (excluded by
+`.dockerignore`) except the workspace manifests pnpm needs. Each exclusion is justified in a comment beside it.
+
+**Image variants are seeded.** Every image build restores `.cache/variants-seed` (actions cache
+`image-variants-arm-v1-<encoder hash>-<public/images hash>`, falling back to the newest seed of the same encoder) and
+passes it to the image-variants stage, so only new or changed masters are encoded. In candidate-image the restore runs
+in its own `seed` job, which holds no write token, and reaches `build` as an artifact: a pull request's cache scope can
+be written by its own dependency code (any job that runs `pnpm install`), and an actions/cache restore can write outside
+its path, so no job that can push packages or post statuses restores a cache (`lib/__tests__/ci-promotion.test.ts`
+pins it). On main, a build that did not
+restore the exact set saves its own export (`variants-export`) as the next seed; `build-cache.yml` does the same after a
+promoted push. **The VPS prefetches**: as soon as main's images are in GHCR (pushed or promoted) the build job calls
+`release-webhook.mjs prefetch`, so the host pulls while the rest of CI finishes. `build-cache.yml` also saves the ARM
+`node_modules` tree that candidate-image's `test` restores for its integration run.
+
+**Where enforcement lives.** web-ci's Test step is a hard gate on the PR, and the deploy's own `ci` matrix re-runs the
+suite on the merge result as a hard gate too, unless the commit's images are promoted, when `ci-after-promotion.yml` runs
+it without holding the release. It used to be advisory on the premise that `main` is reached only through a PR — but
+nothing enforced that, so a direct push or a merge over a red PR could ship untested code. A direct push has no pull
+request, so it is never promoted and always takes the full path.
 
 The web-ci test step was advisory for a long stretch, for a reason that no longer holds: `i18n-catalogs` was permanently
 red, and the Test step used to sit _before_ the build in a single job, so a red test meant the build never ran on PRs
@@ -551,10 +620,10 @@ anything the previous release uses. Do it as expand → ship → contract. A del
 
 ### Merge queue and delivery metrics
 
-`web-ci.yml` also runs on `merge_group`, treated exactly like a PR (same classifier, same `required-checks`, no
-nightly-only jobs), so GitHub's merge queue tests the real merge result before it reaches `main`. **Turning it on is a
-repo setting** (Settings → Rules → branch protection for `main` → "Require merge queue"); the workflow is ready either
-way.
+`web-ci.yml` still listens for `merge_group`, treated like a PR except that it keeps the x64 frontend build (candidate-image
+does not run on `merge_group`). The repository does not use a merge queue: it is not under a GitHub organization, and
+strict up-to-date required checks give the same guarantee that the tested tree is the landed tree, which promotion relies
+on.
 
 `dora-metrics.yml` posts deploy frequency, merge→deployed lead time, change-failure rate and time-to-restore to the run
 summary every Monday (and on demand), computed from the deploy workflow's own run history.

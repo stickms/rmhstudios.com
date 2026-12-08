@@ -8,6 +8,7 @@ import { Library, Search, Plus, Check, Loader2 } from'lucide-react';
 import { EmptyState } from'@/components/ui/empty-state';
 import { Button } from '@/components/ui/button';
 import { StudyTabs } from'@/components/feed/StudyTabs';
+import { ColumnHeader } from '@/components/feed/ColumnHeader';
 import { PageTabs } from '@/components/feed/PageTabs';
 import type { TabItem } from '@/components/ui/tabs';
 import { DeckRatingLine } from '@/components/study/DeckRating';
@@ -128,16 +129,12 @@ export function DeckMarketplaceColumn({
      of the StudyTabs strip below: the two study pages are siblings, not a
      parent and a detail, so the crossing between them is a tab strip rather
      than a link one way and a Back the other. */}
- <header className="surface-chrome site-sticky-chrome flex items-center gap-3 px-4 py-3">
- <Library className="h-5 w-5 text-site-accent"/>
- <h1 className="text-lg font-semibold text-site-text">
- {t('deck-marketplace', { defaultValue:'Browse decks'})}
- </h1>
- </header>
+ {/* The same page head as /study (ColumnHeader), so the two sibling study pages open alike. */}
+ <ColumnHeader icon={Library} title={t('deck-marketplace', { defaultValue:'Browse decks'})} />
 
  <StudyTabs active="/study/browse"/>
 
- <div className="space-y-4 p-4">
+ <div className="space-y-4 py-4">
  <PageTabs
  tabs={sortTabs}
  value={sort}
@@ -146,13 +143,13 @@ export function DeckMarketplaceColumn({
  aria-label={t('sort-label', { ns: 'deck-ratings', defaultValue: 'Order decks by' })}
  />
  <div className="relative">
- <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-site-text-muted"/>
+ <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-site-text-muted"/>
  <input
  value={query}
  onChange={(e) => onQueryChange(e.target.value)}
  placeholder={t('deck-search-placeholder', { defaultValue:'Search public decks…'})}
  aria-label={t('deck-search-label', { defaultValue:'Search public decks'})}
- className="w-full rounded-site-sm surface-field py-2 pl-9 pr-3 text-sm text-site-text outline-none focus:border-site-accent"
+ className="min-h-11 w-full rounded-site-sm surface-field py-2 ps-9 pe-3 text-sm text-site-text outline-none focus:border-site-accent"
  />
  </div>
 

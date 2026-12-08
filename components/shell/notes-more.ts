@@ -1,7 +1,7 @@
 /**
- * The margin's notes scroll inside themselves when they are taller than the room left above the dock (editions.css).
+ * The margin's notes scroll inside themselves when they are taller than the room left above the dock (site-shell.css).
  * `trackNotesMore` is the notes' ref callback: while they are cut off with more below it writes `data-more` on them,
- * and editions.css draws a hairline at the cut. It listens to the notes' own scroll, their size and their contents
+ * and site-shell.css draws a hairline at the cut. It listens to the notes' own scroll, their size and their contents
  * (lists that arrive change the height without resizing the box); nothing runs per frame.
  */
 export function trackNotesMore(el: HTMLElement | null): (() => void) | undefined {

@@ -6,8 +6,12 @@
 
      styles/core.css     tokens, reset, type classes, the tape (scroller, track, panels, ticks), tones, focus
      styles/chrome.css   top bar, menu, axis rail, footer
-     styles/ui.css       the primitives in ui/ (Cta, Figure, Ticket, Columns, Prose, Quote, notice, arc)
+     styles/ui.css       the primitives in ui/ (Cta, Figure, Ticket, Columns, Quote, notice)
      styles/motion.css   scroll-driven utilities, view transitions, the reduced-motion and Still off-switches
+     styles/stack.css    pinned vertical stacks (tape/Stack.tsx)
+     styles/ink.css      the live shader ink over rc-shift text (ink/)
+     styles/glass.css    glass controls (glass/)
+     styles/scene.css    3D scenes and their stills (scene/)
      styles/<page>.css   one sheet per page, written only by that page's author
 
    Everything is scoped under .rmhc-root and prefixed rc-. One scheme, light, whatever the site's edition. Logical
@@ -18,6 +22,13 @@
 @import './styles/chrome.css';
 @import './styles/ui.css';
 @import './styles/motion.css';
+@import './styles/stack.css';
+@import './styles/ink.css';
+@import './styles/glass.css';
+@import './styles/scene.css';
+@import './styles/scene-coins.css';
+@import './styles/scene-globe.css';
+@import './styles/scene-tombstone.css';
 @import './styles/home.css';
 @import './styles/status.css';
 @import './styles/deals.css';

@@ -1,0 +1,66 @@
+/* Loaded by SectionsList.tsx only (the /sections page and Explore's "All sections"), not by every site page: it moved
+   out of site-shell.css to keep the eager site sheet inside its budget (Meniscus spec 16). */
+
+/* /sections (and Explore's "All sections"): each group is a pool on the 28px curve holding 56px rows, a 20px glyph and a
+   word, a hairline between rows from the text column (not under the glyph). The six sections lead in the title size. */
+.sections-list {
+  margin: 12px 0 0;
+  padding: 4px 8px;
+  border-radius: var(--site-radius-pool);
+  background: var(--lq-pool);
+  list-style: none;
+}
+.sections-list > li {
+  position: relative;
+}
+.sections-list > li + li::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 12px;
+  border-block-start: 1px solid var(--lq-rule);
+}
+.sections-list:has(svg) > li + li::before {
+  inset-inline-start: 48px;
+}
+.sections-list__row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  inline-size: 100%;
+  min-block-size: 56px;
+  padding-inline: 12px;
+  border: 0;
+  background: none;
+  color: var(--site-text);
+  font-size: 16px;
+  font-weight: 500;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+.sections-list__row > svg {
+  flex: none;
+  inline-size: 20px;
+  block-size: 20px;
+  stroke-width: 1.5;
+  color: var(--site-text-muted);
+}
+.sections-list--main .sections-list__row {
+  font-size: 18px;
+  font-weight: 600;
+}
+.sections-list--main .sections-list__row > svg {
+  color: var(--site-text);
+}
+.site-shell .sections-list__row::before {
+  inset: 4px -4px;
+  border-radius: var(--lq-media-radius);
+}
+.sections-list__group {
+  margin: 28px 0 0;
+  color: var(--site-text);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+}

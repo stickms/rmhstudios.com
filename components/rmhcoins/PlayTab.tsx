@@ -55,7 +55,7 @@ const RouletteGame = lazy(() =>
 function TablePending() {
   const { t } = useTranslation('c-rmhcoins');
   return (
-    <div className="px-4" role="status" aria-live="polite">
+    <div role="status" aria-live="polite">
       <Skeleton className="h-[28rem] w-full rounded-site" />
       {/* The namespace's existing `loading` key rather than a table-specific one:
           it is already translated into all 16 shipped locales, and a new string
@@ -145,7 +145,7 @@ export function PlayTab({ coins, setCoins, signedIn }: Props) {
       {/* Game selector — the shared strip (it was a hand-rolled row of tinted
           buttons with no tab semantics). The selected game's one-line
           description sits under it, where each button used to carry its own. */}
-      <div className="flex flex-col gap-2 px-4">
+      <div className="flex flex-col gap-2">
         <Tabs
           tabs={games.map((g) => ({
             id: g.value,

@@ -10,7 +10,6 @@ import type { FeedItem } from '@/lib/feed-types';
  */
 export function ThreadView({ items }: { items: FeedItem[] }) {
   const { t } = useTranslation('feed');
-  // Flyover (20): a thread arrives whole from the loader, so it has nothing more to load.
   return (
     <PageLayout
       title={t('thread-title', { defaultValue: 'Thread' })}
@@ -22,7 +21,7 @@ export function ThreadView({ items }: { items: FeedItem[] }) {
         </span>
       }
     >
-      <Spine flyover="thread">
+      <Spine>
         {items.map((item) => (
           <RMHarkCard key={item.id} item={item} />
         ))}

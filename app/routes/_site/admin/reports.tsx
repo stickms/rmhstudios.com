@@ -40,7 +40,6 @@ function AdminReportsPage() {
     <PageLayout
       title={t('moderation-queue-title', { defaultValue: 'Moderation Queue' })}
       description={t('moderation-queue-description', { defaultValue: 'Review and resolve user reports.' })}
-      wide
       backTo="/admin"
       backLabel={t('back-to-admin', { defaultValue: 'Back to admin' })}
     >

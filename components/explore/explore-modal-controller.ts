@@ -1,5 +1,5 @@
 /**
- * The `~` modal's state and its history entry, without React or the DOM (docs/flyover.md, "Explore over any page"):
+ * The `~` modal's state and its history entry, without React or the DOM (docs/explore-modal.md):
  * `./ExploreModalHost` makes one with the browser's history and the router, and a test makes one with fakes.
  *
  * Opening writes a history entry for the same page with `?explore` on its address, through the browser's own

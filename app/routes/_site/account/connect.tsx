@@ -219,7 +219,7 @@ function ConnectAccountPage() {
           <Spinner />
         </div>
       ) : view.kind === 'error' ? (
-        <div className={cn('flex max-w-xl flex-col gap-4', arrival)}>
+        <div className={cn('flex flex-col gap-4', arrival)}>
           <p className="t-body">{view.message}</p>
           <div>
             <Button variant="primary" onClick={continueOn}>
@@ -230,7 +230,7 @@ function ConnectAccountPage() {
           </div>
         </div>
       ) : view.kind === 'offer' ? (
-        <div className={cn('flex max-w-xl flex-col gap-4', arrival)}>
+        <div className={cn('flex flex-col gap-4', arrival)}>
           <h2 className="t-heading">
             {t('connect-offer-title', {
               defaultValue: 'Is this your first RMH account?',
@@ -257,7 +257,7 @@ function ConnectAccountPage() {
           </div>
         </div>
       ) : (
-        <div className={cn('flex max-w-xl flex-col gap-4', arrival)}>
+        <div className={cn('flex flex-col gap-4', arrival)}>
           <h2 className="t-heading">
             {t('connect-confirm-title', {
               defaultValue: 'Connect {{methods}} to this account?',

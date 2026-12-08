@@ -7,9 +7,6 @@ import {
   DEFAULT_JELLY_MOTION,
   resolveJellyMotion,
   type JellyMotion,
-  DEFAULT_FLYOVER,
-  resolveFlyoverSetting,
-  type FlyoverSetting,
 } from '@/lib/appearance/prefs';
 import { colorSchemeForBackground } from '@/lib/appearance/contrast';
 import { DEFAULT_FONTS, isFontFor, type FontChoice, type FontSlot } from '@/lib/appearance/fonts';
@@ -398,13 +395,6 @@ interface ThemeStore {
   jellyMotion: JellyMotion;
   setJellyMotion: (value: JellyMotion) => void;
   /**
-   * Flyover (Sprint 16): `on` (default) | `off`, the member's setting. The localStorage key (`rmh-flyover`) holds
-   * `off` only; `html[data-flyover='off']` also covers reduced motion and Globe motion Still (Providers). Synced to
-   * the account.
-   */
-  flyover: FlyoverSetting;
-  setFlyover: (value: FlyoverSetting) => void;
-  /**
    * The reader's fonts (lib/appearance/fonts.ts): main, reading and mono. Stamped on <html> as `data-font-*` (absent
    * for a default), cached in localStorage and the `rmh-fonts` cookie, and synced to the account while sync is on.
    */
@@ -467,11 +457,6 @@ export const useThemeStore = create<ThemeStore>((set) => ({
   setJellyMotion: (jellyMotion) => {
     stamp();
     set({ jellyMotion: resolveJellyMotion(jellyMotion) });
-  },
-  flyover: DEFAULT_FLYOVER,
-  setFlyover: (flyover) => {
-    stamp();
-    set({ flyover: resolveFlyoverSetting(flyover) });
   },
   fonts: DEFAULT_FONTS,
   setFont: (slot, id) => {

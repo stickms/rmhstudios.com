@@ -76,7 +76,7 @@ function MomentPage() {
       wrapTitle
       description={moment.payload.subtitle ?? undefined}
     >
-      <div className="mx-auto flex max-w-2xl flex-col gap-4 px-4 pt-4 pb-12">
+      <div className="mx-auto flex max-w-2xl flex-col gap-4 pb-12">
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="default">{label}</Badge>
           <span className="text-sm text-site-text-muted">{byline}</span>

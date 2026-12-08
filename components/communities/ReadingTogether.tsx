@@ -23,7 +23,7 @@ export function ReadingTogether({ slug, className }: { slug: string; className?:
   return (
     <section
       aria-label={t('line-label', { defaultValue: 'Reading together' })}
-      className={cn('flex flex-col gap-1 border-b border-site-border px-4 py-3', arrival, className)}
+      className={cn('flex flex-col gap-1 border-b border-(--lq-rule) px-4 py-3', arrival, className)}
     >
       <h2 className="t-label">{t('line-heading', { defaultValue: 'Reading together' })}</h2>
       <ul className="flex flex-col gap-1">

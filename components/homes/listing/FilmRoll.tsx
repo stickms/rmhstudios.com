@@ -23,6 +23,9 @@ function useStatusWord(status: ListingStatus): string | null {
   return t('status-hidden', { defaultValue: 'Hidden' });
 }
 
+/** The strip always carries at least this many frames, so it runs past the page edge. */
+const MIN_FRAMES = 3;
+
 export function FilmRoll({ listing, status }: { listing: Roll; status: ListingStatus }) {
   const { t } = useTranslation('c-homes');
   const altFor = usePhotoAlt(listing);
@@ -89,7 +92,7 @@ export function FilmRoll({ listing, status }: { listing: Roll; status: ListingSt
                   alt={altFor(i)}
                   eager={i < 2}
                   type={listing.propertyType}
-                  fallbackLabel={t('photo-failed', { defaultValue: 'The photo did not load. This is the lot as the plat codes it.' })}
+                  fallbackLabel={t('photo-failed-atlas', { defaultValue: 'The photo did not load. This is the lot as the atlas draws it.' })}
                 />
                 {ai && <span className="lp-ai">{t('ai-image', { defaultValue: 'Made by AI' })}</span>}
                 {i === 0 && count > 1 && <span className="lp-cover">{t('cover', { defaultValue: 'Cover' })}</span>}
@@ -107,6 +110,17 @@ export function FilmRoll({ listing, status }: { listing: Roll; status: ListingSt
             </figure>
           );
         })}
+        {/* One or two photos leave the strip short: the rest of the roll is unexposed film, numbered and perforated. */}
+        {Array.from({ length: Math.max(0, MIN_FRAMES - count) }, (_, k) => (
+          <figure key={`blank-${k}`} className="lp-frame lp-blank" aria-hidden="true">
+            <span className="lp-holes" />
+            <div className="lp-img" />
+            <figcaption className="lp-cap">
+              <b>{String(count + k + 1).padStart(2, '0')}</b>
+            </figcaption>
+            <span className="lp-holes" />
+          </figure>
+        ))}
       </div>
       {count > 1 && (
         <div className="lp-roll-ui">
@@ -251,7 +265,7 @@ function Elevation({ type, title, stamp }: { type: Listing['propertyType']; titl
       <div role="img" aria-label={t('elevation-alt', { defaultValue: 'A drawing of the lot, not a photo of {{title}}', title })}>
         <ElevationDrawing type={type} />
       </div>
-      <p>{t('no-photos', { defaultValue: 'No photos yet. This is the lot as the plat codes it.' })}</p>
+      <p>{t('no-photos-atlas', { defaultValue: 'No photo yet. This is the lot as the atlas draws it.' })}</p>
       {stamp && <span className="lp-stamp">{stamp}</span>}
     </section>
   );

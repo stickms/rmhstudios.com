@@ -1,16 +1,20 @@
 /**
  * RMHHomes, post a listing: the yard sign. An SVG sign on a stake whose lines are the form's own state: FOR RENT or FOR
  * SALE, the price, the beds and baths, the city, and the poster's name where a painted sign has the phone number. The
- * lettering is real SVG text, fitted by measuring it, so a long value never leaves the board. It is a picture of the form
+ * lettering (Sofia Sans Extra Condensed on a sheet-white face under a survey-red band) is real SVG text, fitted by measuring it, so a long value never leaves the board. It is a picture of the form
  * (`aria-hidden`); a polite, debounced status line says the same facts to a screen reader.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { ListingType } from '@/lib/homes/types';
+import type { ListingType, PropertyType } from '@/lib/homes/types';
+import { LOT_CODES, LOT_FILL_HEX } from '@/lib/homes/lot';
+import { propertyTypeLabel } from '@/lib/homes/format';
 import { currentDocumentLocale, formatNumber } from '@/lib/core/format';
 
 export interface Draft {
   listingType: ListingType;
+  /** The Sanborn flag on the sign; none until the form says. */
+  propertyType?: PropertyType;
   price: string;
   beds: string;
   baths: string;
@@ -21,9 +25,9 @@ export interface Draft {
   photos: string[];
 }
 
-export const BLANK_DRAFT: Draft = { listingType: 'RENT', price: '', beds: '', baths: '', city: '', state: '', title: '', poster: '', photos: [] };
+export const BLANK_DRAFT: Draft = { listingType: 'RENT', propertyType: 'APARTMENT', price: '', beds: '', baths: '', city: '', state: '', title: '', poster: '', photos: [] };
 
-/** One line of lettering that shrinks (28 to `base`) until it fits `max` wide. */
+/** One line of lettering that shrinks (from `base`) until it fits `max` wide. */
 function FitText({ text, base, min = 22, max, x, y, className, anchor = 'middle' }: { text: string; base: number; min?: number; max: number; x: number; y: number; className?: string; anchor?: 'middle' | 'start' }) {
   const ref = useRef<SVGTextElement>(null);
   const [size, setSize] = useState(base);
@@ -68,6 +72,8 @@ export function YardSign({ draft, settle = 0 }: { draft: Draft; settle?: number 
   const place = [draft.city, draft.state].filter(Boolean).join(', ').toUpperCase() || t('sg-place-blank', { defaultValue: 'YOUR CITY' });
   const poster = draft.poster.toUpperCase() || t('sg-poster-blank', { defaultValue: 'YOUR NAME' });
   const title = draft.title.trim().toUpperCase();
+  const lot = draft.propertyType ? LOT_CODES[draft.propertyType] : null;
+  const typeWord = draft.propertyType ? propertyTypeLabel(draft.propertyType).toUpperCase() : '';
   const blank = (v: boolean) => (v ? ' is-blank' : '');
 
   const summary = [head.toLowerCase(), hasPrice ? `$${usd(priceNum)}${rent ? ' a month' : ''}` : '', beds, baths, [draft.city, draft.state].filter(Boolean).join(', ')]
@@ -88,14 +94,25 @@ export function YardSign({ draft, settle = 0 }: { draft: Draft; settle?: number 
         <g key={settle} className="sg-board">
           <rect x="20" y="16" width="360" height="450" className="sg-boardface" />
           <rect x="20" y="16" width="360" height="104" className="sg-band" />
-          <FitText text={head} base={72} min={40} max={320} x={200} y={90} className="sg-head" />
-          <FitText text={price} base={72} min={34} max={rent ? 232 : 320} x={rent ? 172 : 200} y={198} className={`sg-price${blank(!hasPrice)}`} />
-          {rent && <text x="318" y="198" textAnchor="middle" className="sg-mo">{mo}</text>}
-          {title && <FitText text={title} base={14} min={10} max={316} x={200} y={232} className="sg-title" />}
-          <FitText text={rooms} base={36} min={20} max={316} x={200} y={298} className={`sg-line${blank(!beds && !baths)}`} />
-          <FitText text={place} base={30} min={18} max={316} x={200} y={352} className={`sg-line${blank(!draft.city)}`} />
-          <rect x="52" y="384" width="296" height="3" className="sg-rule" />
-          <FitText text={poster} base={34} min={18} max={316} x={200} y={438} className={`sg-line${blank(!draft.poster)}`} />
+          <FitText text={head} base={92} min={48} max={320} x={200} y={94} className="sg-head" />
+          <FitText text={price} base={124} min={56} max={rent ? 236 : 320} x={rent ? 172 : 200} y={216} className={`sg-price${blank(!hasPrice)}`} />
+          {rent && <text x="318" y="216" textAnchor="middle" className="sg-mo">{mo}</text>}
+          {lot && (
+            <g>
+              <rect x="52" y="232" width="26" height="26" fill={LOT_FILL_HEX[lot.fill]} className="sg-flag" />
+              <text x="65" y="251" textAnchor="middle" fontSize="16" className="sg-chip-letter">
+                {lot.letter}
+              </text>
+              <text x="88" y="251" fontSize="15" className="sg-flag-word">
+                {typeWord}
+              </text>
+            </g>
+          )}
+          {title && <FitText text={title} base={16} min={10} max={296} x={52} y={282} anchor="start" className="sg-title" />}
+          <FitText text={rooms} base={60} min={28} max={296} x={200} y={346} className={`sg-line${blank(!beds && !baths)}`} />
+          <FitText text={place} base={50} min={26} max={296} x={200} y={394} className={`sg-line${blank(!draft.city)}`} />
+          <rect x="52" y="408" width="296" height="3" className="sg-rule" />
+          <FitText text={poster} base={46} min={24} max={296} x={200} y={452} className={`sg-line${blank(!draft.poster)}`} />
         </g>
         {draft.photos.slice(0, 3).map((src, i) => (
           <g key={`${i}-${src}`} className="sg-taped" transform={`rotate(${[-4, 3, -2][i]} ${[76, 200, 324][i]} 548)`}>

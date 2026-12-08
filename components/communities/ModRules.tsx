@@ -159,7 +159,7 @@ export function ModRules({ slug, onChange }: { slug: string; onChange: () => voi
         })}
       </p>
 
-      <div className="flex items-center justify-between gap-3 border-b border-site-border pb-3">
+      <div className="flex items-center justify-between gap-3 border-b border-(--lq-rule) pb-3">
         <span id="rules-require-label" className="t-body text-site-text">
           {t('require-agreement', {
             defaultValue: 'Require agreement on join',
@@ -187,7 +187,7 @@ export function ModRules({ slug, onChange }: { slug: string; onChange: () => voi
           onReorder={edit}
           itemLabel={(d) => d.title}
           renderItem={(d, index) => (
-            <div className="flex items-start gap-2 border-b border-site-border pb-3">
+            <div className="flex items-start gap-2 border-b border-(--lq-rule) pb-3">
               <span className="t-meta w-5 shrink-0 pt-2.5">{index + 1}</span>
               <div className="flex min-w-0 flex-1 flex-col gap-2">
                 <Input

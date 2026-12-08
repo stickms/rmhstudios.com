@@ -54,7 +54,6 @@ function ContentDashboardPending() {
       })}
       backTo="/admin"
       backLabel={t('back', { defaultValue: 'Back' })}
-      wide
     >
       <AdminBody>
         <section

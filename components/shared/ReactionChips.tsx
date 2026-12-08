@@ -21,7 +21,7 @@ export function ReactionChips({ reactions, onToggle, className = '' }: ReactionC
           aria-pressed={r.reactedByMe}
           className={`flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition-colors ${
             r.reactedByMe
-              ? 'border-site-accent bg-site-accent/15 text-site-accent'
+              ? 'border-site-accent bg-site-accent/15 text-site-text'
               : 'border-site-border text-site-text-muted hover:border-site-text-muted'
           }`}
         >

@@ -22,7 +22,6 @@ import { accessStep } from './access';
 import { accountSeedStep } from './account-seed';
 import { cookieConsentStep } from './cookie-consent';
 import { delightStep } from './delight';
-import { flyoverStep } from './flyover';
 import { fontsStep } from './fonts';
 import { localeStep } from './locale';
 import { mediaRevealStep } from './media-reveal';
@@ -42,8 +41,6 @@ export const PREPAINT_STEPS: ReadonlyArray<{ name: string; run: PrepaintStep; di
     // After account-seed, which writes the account's fonts into storage when sync is on.
     { name: 'fonts', run: fontsStep, discord: false },
     { name: 'theme', run: themeStep, discord: true },
-    // After theme, which stamps the Globe motion level this reads; before first paint (Sprint 16, 03).
-    { name: 'flyover', run: flyoverStep, discord: true },
     { name: 'access', run: accessStep, discord: true },
     { name: 'delight', run: delightStep, discord: true },
     { name: 'locale', run: localeStep, discord: true },

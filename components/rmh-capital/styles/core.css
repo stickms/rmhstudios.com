@@ -32,7 +32,11 @@
   /* metrics */
   --rc-top: 60px;
   --rc-rail: 68px;
+  /* the room between the bars: what a panel's content may use */
   --rc-h: calc(100svh - var(--rc-top) - var(--rc-rail));
+  /* the bars over the tape: a panel runs the full height under both and pads its content by these */
+  --rc-bt: var(--rc-top);
+  --rc-bb: calc(var(--rc-rail) + env(safe-area-inset-bottom, 0px));
   --rc-pad: clamp(20px, 3.2vw, 56px);
   --rc-mark: 30vw;
   --rc-read: min(34rem, calc(100vw - 2 * var(--rc-pad)));
@@ -45,11 +49,12 @@
   --rc-gap: clamp(16px, 1.7vw, 28px);
   --rc-step: clamp(12px, calc(var(--rc-h) * 0.028), 22px);
   --rc-shadow: 0 1px 0 rgb(11 20 17 / 0.04), 0 12px 32px -18px rgb(11 20 17 / 0.28);
-  --rc-font: 'Mona Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* 'Mona Sans Fallback' is Arial bent onto Mona Sans's metrics (app/fonts/rmh-capital.css), so the swap moves nothing */
+  --rc-font: 'Mona Sans', 'Mona Sans Fallback', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   position: relative;
   display: grid;
-  grid-template-rows: var(--rc-top) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   background: var(--rc-paper);
   color: var(--rc-ink);
   color-scheme: light;
@@ -72,6 +77,12 @@
 }
 html[dir='rtl'] .rmhc-root {
   --rc-dir: -1;
+}
+/* A right-to-left page may set text from the English catalog (the Arabic one does not hold every string yet): each
+   block of text takes its direction from its own first words, so English keeps its punctuation and number order
+   inside the mirrored layout, and Arabic text stays right to left. The layout itself still follows the page. */
+html[dir='rtl'] .rmhc-root :where(p, h1, h2, h3, h4, h5, h6, li, dt, dd, label, blockquote, figcaption, td, th, caption, legend, button) {
+  unicode-bidi: plaintext;
 }
 /* The ground under an overscroll bounce, and the colour iOS Safari takes for its bars (body's), match the page. The
    document never scrolls here, so the site's reserved scrollbar gutter would only show as a dark strip down the
@@ -182,38 +193,40 @@ html:root:has(.rmhc-root) body {
   font-variant-numeric: tabular-nums lining-nums;
 }
 /* Arabic falls back to a system face: no negative tracking on a joined script. */
-html[lang='ar'] .rmhc-root :is([class*='rc-t-'], .rc-menu-name, .rc-footer-word, .rc-figure-n) {
+html[lang='ar'] .rmhc-root :is([class*='rc-t-'], .rc-menu-name, .rc-end-word, .rc-figure-n) {
   letter-spacing: 0;
 }
 
 /* Running-text links are underlined; everything else is a control with its own affordance. */
-.rmhc-root .rc-link,
-.rmhc-root .rc-prose a {
+.rmhc-root .rc-link {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
 }
-.rmhc-root .rc-link:hover,
-.rmhc-root .rc-prose a:hover {
+.rmhc-root .rc-link:hover {
   text-decoration-thickness: 2px;
 }
 
 /* ── the tape ───────────────────────────────────────────────────────────────────────────────────────────────── */
+/* The page fills the root, the full height of the screen. The top bar and the rail lie over it (glass), so the
+   panels' grounds run under both; every panel pads its content by the bars (--rc-bt, --rc-bb), so the content box
+   is the room between them (--rc-h), as it always was. */
 .rmhc-root > main {
-  grid-row: 2;
+  grid-row: 1;
   display: flex;
   flex-direction: column;
   min-block-size: 0;
 }
-/* A page not yet on the tape still reads, downward. */
+/* A page not yet on the tape still reads, downward, below the bar. */
 .rmhc-root > main:not(:has(> .rc-tape)) {
   overflow-y: auto;
+  padding-block-start: var(--rc-bt);
 }
 .rmhc-root .rc-tape {
   position: relative;
   flex: 1 1 auto;
   display: grid;
-  grid-template-rows: minmax(0, 1fr) calc(var(--rc-rail) + env(safe-area-inset-bottom, 0px));
+  grid-template-rows: minmax(0, 1fr);
   min-block-size: 0;
   background: var(--rc-paper);
 }
@@ -241,6 +254,9 @@ html[lang='ar'] .rmhc-root :is([class*='rc-t-'], .rc-menu-name, .rc-footer-word,
   inline-size: max-content;
   min-inline-size: 100%;
   block-size: 100%;
+  /* Clip, not hidden: the track never gains vertical overflow the browser's focus scroll could use to lift the tape
+     under the top bar, and it does not become a scroll container, so a stack's frame still sticks to the scroller. */
+  overflow-y: clip;
 }
 @media (pointer: coarse) {
   .rmhc-root .rc-scroller {
@@ -251,6 +267,28 @@ html[lang='ar'] .rmhc-root :is([class*='rc-t-'], .rc-menu-name, .rc-footer-word,
   }
 }
 
+/* A chapter of the journey (tape/Chapter.tsx): a flex row of its panels in the track. It paints its own ground, so
+   a deep chapter is deep end to end whatever the tape's tone, and a paper one stays paper under a deep tape. */
+.rmhc-root .rc-chapter {
+  display: flex;
+  flex: none;
+  block-size: 100%;
+}
+.rmhc-root .rc-chapter.rc-tone-paper {
+  background: var(--rc-paper);
+}
+/* A paper panel outside a deep or tint chapter paints its own paper too: when the end panel turns the tape's ground
+   deep, the last paper panel still on screen keeps its ground and its dark text stays readable. A paper panel inside a
+   deep or tint chapter paints none, and shows its chapter's. */
+/* Zero specificity past the root, so a page's own panel ground still wins. */
+.rmhc-root :where(.rc-panel.rc-tone-paper:not(:is(.rc-tone-deep, .rc-tone-tint) *)) {
+  background-color: var(--rc-paper);
+}
+/* Where a link's travel hands focus (a chapter's heading): read out, never ringed, since it is not a control. */
+.rmhc-root [data-rc-arrival]:focus {
+  outline: none;
+}
+
 /* ── panels ─────────────────────────────────────────────────────────────────────────────────────────────────── */
 .rmhc-root .rc-panel {
   position: relative;
@@ -259,7 +297,7 @@ html[lang='ar'] .rmhc-root :is([class*='rc-t-'], .rc-menu-name, .rc-footer-word,
   flex-direction: column;
   align-items: flex-start;
   block-size: 100%;
-  padding-block: var(--rc-pt) var(--rc-foot);
+  padding-block: calc(var(--rc-bt) + var(--rc-pt)) calc(var(--rc-bb) + var(--rc-foot));
   padding-inline: var(--rc-pad);
   color: var(--rc-ink);
 }
@@ -284,7 +322,7 @@ html[lang='ar'] .rmhc-root :is([class*='rc-t-'], .rc-menu-name, .rc-footer-word,
 .rmhc-root .rc-tick {
   position: absolute;
   inset-inline-start: var(--rc-pad);
-  inset-block-end: 0;
+  inset-block-end: var(--rc-bb);
   display: block;
   max-inline-size: calc(100% - 2 * var(--rc-pad));
   padding-inline-start: 9px;
@@ -304,8 +342,10 @@ html[lang='ar'] .rmhc-root :is([class*='rc-t-'], .rc-menu-name, .rc-footer-word,
   block-size: 18px;
   background: var(--rc-ink-3);
 }
-/* The label under the readout's flag says what the flag says: only its mark stays (useTape sets the attribute). */
-.rmhc-root .rc-tick[data-rc-covered] {
+/* On a live tape the flag names the panel at the marker (and, from 480px, the minimap draws the page to scale and the
+   crosshair names the panel under the pointer): the foot keeps each tick's mark and drops the row of labels, so no
+   name is printed twice. Server HTML keeps them, as the rail's only names before the script runs. */
+.rmhc-root .rc-tape[data-live] .rc-tick {
   color: transparent;
 }
 
@@ -329,7 +369,8 @@ html[lang='ar'] .rmhc-root :is([class*='rc-t-'], .rc-menu-name, .rc-footer-word,
 /* ── short screens: a phone on its side, 200% zoom, a large default text size ──────────────────────────────── */
 /* In em, so a reader's larger default text size counts as a shorter screen too (31.25em is 500px at 16px). The
    chrome gives back height, the display sizes follow the panel's height, and as the last resort a panel whose
-   content still does not fit (useTape marks it `data-rc-tall`) scrolls down inside itself. The wheel and the up and
+   content still does not fit above the rail's band (useTape marks it `data-rc-tall`) scrolls down inside itself, on
+   a short screen and on a phone held upright. The wheel and the up and
    down arrows scroll such a panel first and move the tape once it is at its end; touch pans it vertically and the
    tape sideways. Before the script runs, every panel may scroll. */
 @media (max-height: 31.25em) {
@@ -347,13 +388,29 @@ html[lang='ar'] .rmhc-root :is([class*='rc-t-'], .rc-menu-name, .rc-footer-word,
     font-size: clamp(1.25rem, calc(var(--rc-h) * 0.075), 2rem);
   }
 }
-@media (max-height: 31.25em), (max-width: 21.25em) {
+@media (max-height: 31.25em), (max-width: 819px) {
   .rmhc-root .rc-panel[data-rc-tall],
   .rmhc-root .rc-tape:not([data-live]) .rc-panel {
     overflow-y: auto;
     overscroll-behavior-y: contain;
     scrollbar-width: thin;
     scrollbar-color: var(--rc-line-strong) transparent;
+  }
+  /* The rail's band becomes a transparent border, so the scrollport itself ends above the flag and the rail: the last
+     line scrolls up to sit above them. (End padding does not reach content that overflows a grid or flex child, so
+     padding alone left that content under the rail.) The border shows the panel's own ground. */
+  .rmhc-root .rc-panel[data-rc-tall] {
+    padding-block-end: 0;
+    border-block-end: calc(var(--rc-bb) + var(--rc-foot)) solid transparent;
+  }
+  /* Such a panel is a keyboard stop of its own. An outline outside it would sit under the bars and off the screen,
+     so its ring is drawn inside its scrollport (above the rail's band; the top bar covers only its top edge). */
+  .rmhc-root .rc-panel[data-rc-tall]:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 2px var(--rc-ink);
+  }
+  .rmhc-root .rc-panel[data-rc-tall].rc-tone-deep:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--rc-paper);
   }
   /* A panel that scrolls would carry its tick up over its own text; the flag still names the panel. */
   .rmhc-root .rc-panel[data-rc-tall] > .rc-tick {
@@ -369,7 +426,6 @@ html[lang='ar'] .rmhc-root :is([class*='rc-t-'], .rc-menu-name, .rc-footer-word,
 }
 /* The deep tone re-maps the ink tokens, so every component inside follows without a variant of its own. */
 .rmhc-root .rc-tone-deep,
-.rmhc-root .rc-tape[data-tone='deep'] > .rc-rail,
 .rmhc-root .rc-menu {
   --rc-ink: var(--rc-on-deep);
   --rc-ink-2: var(--rc-on-deep-2);

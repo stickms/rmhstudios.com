@@ -47,7 +47,7 @@ export function categoryLabel(t: CapT, c: InsightCategory): string {
     case 'strategy':
       return t('cat-strategy', { ns: 'c-rmh-capital', defaultValue: 'Strategy' });
     case 'risk':
-      return t('cat-risk', { ns: 'c-rmh-capital', defaultValue: 'Risk & Regulation' });
+      return t('ax-cat-risk', { ns: 'c-rmh-capital', defaultValue: 'Risk & regulation' });
   }
 }
 
@@ -77,7 +77,25 @@ const OKPARA = (t: CapT) => ({
   title: t('title-ceo', { ns: 'c-rmh-capital', defaultValue: 'Chair & Chief Executive Officer' }),
 });
 
+/** Words a careful reader gets through in a minute. */
+const WORDS_PER_MINUTE = 230;
+
+/** Whole minutes to read an article's text at a careful pace, at least one. */
+export function readMinutes(sections: readonly InsightSection[]): number {
+  const words = sections.reduce(
+    (n, s) => n + [s.heading ?? '', ...s.paras].join(' ').split(/\s+/).filter(Boolean).length,
+    0,
+  );
+  return Math.max(1, Math.round(words / WORDS_PER_MINUTE));
+}
+
+/** The article, with its read time worked out from its real length. */
 export function getInsight(t: CapT, slug: InsightSlug): Insight {
+  const a = buildInsight(t, slug);
+  return { ...a, minutes: readMinutes(a.sections) };
+}
+
+function buildInsight(t: CapT, slug: InsightSlug): Insight {
   switch (slug) {
     case 'letter-to-partners-2026':
       return {
@@ -131,10 +149,9 @@ export function getInsight(t: CapT, slug: InsightSlug): Insight {
                 defaultValue:
                   'We will not open a seventh business next year, though we have been asked to. We will not add a regional chief executive before we know what the seat is for. And we will not let any business head win an argument against Risk, Legal or Compliance; Hana Iwasaki, Priya Bhattacharya and Nadia Haddad keep their direct line to the Board’s Audit & Risk Committee, and I will keep defending it.',
               }),
-              t('ins-l26-p6', {
+              t('ax-insights-l26-p6', {
                 ns: 'c-rmh-capital',
-                defaultValue:
-                  'Patience is not a strategy on its own. It is the condition that lets a strategy work. Thank you for yours.',
+                defaultValue: 'Thank you for the patience you have shown us, and for the trust behind it.',
               }),
             ],
           },
@@ -207,10 +224,7 @@ export function getInsight(t: CapT, slug: InsightSlug): Insight {
         date: t('ins-cc-date', { ns: 'c-rmh-capital', defaultValue: 'November 24, 2026' }),
         iso: '2026-11-24',
         minutes: 6,
-        title: t('insight-1-heading', {
-          ns: 'c-rmh-capital',
-          defaultValue: 'The 2026 capital cycle: where conviction meets discipline',
-        }),
+        title: t('ax-ins-cc-title', { ns: 'c-rmh-capital', defaultValue: 'The 2026 capital cycle' }),
         dek: t('ins-cc-dek', {
           ns: 'c-rmh-capital',
           defaultValue:
@@ -331,10 +345,9 @@ export function getInsight(t: CapT, slug: InsightSlug): Insight {
           ns: 'c-rmh-capital',
           defaultValue: 'Building a single client view across six businesses',
         }),
-        dek: t('ins-sc-dek', {
+        dek: t('ax-ins-sc-dek', {
           ns: 'c-rmh-capital',
-          defaultValue:
-            'The engineering behind one shared client record, and why it is the platform’s quietest advantage.',
+          defaultValue: 'The engineering behind one shared client record.',
         }),
         author: {
           name: t('person-mwangi', { ns: 'c-rmh-capital', defaultValue: 'Samuel Mwangi' }),
@@ -440,10 +453,7 @@ export function getInsight(t: CapT, slug: InsightSlug): Insight {
         date: t('ins-mm-date', { ns: 'c-rmh-capital', defaultValue: 'August 27, 2026' }),
         iso: '2026-08-27',
         minutes: 5,
-        title: t('ins-mm-title', {
-          ns: 'c-rmh-capital',
-          defaultValue: 'Liquidity for the mid-market: an underserved opportunity',
-        }),
+        title: t('ax-ins-mm-title', { ns: 'c-rmh-capital', defaultValue: 'Liquidity for the mid-market' }),
         dek: t('ins-mm-dek', {
           ns: 'c-rmh-capital',
           defaultValue:
@@ -491,10 +501,9 @@ export function getInsight(t: CapT, slug: InsightSlug): Insight {
           ns: 'c-rmh-capital',
           defaultValue: 'From accelerator to IPO: anatomy of a ten-year relationship',
         }),
-        dek: t('ins-ai-dek', {
+        dek: t('ax-ins-ai-dek', {
           ns: 'c-rmh-capital',
-          defaultValue:
-            'How a first cheque compounds into banking, advisory and capital-markets work over a decade, step by step.',
+          defaultValue: 'How a first cheque compounds into banking, advisory and capital-markets work over a decade.',
         }),
         author: {
           name: t('person-said', { ns: 'c-rmh-capital', defaultValue: 'Mahmoud Said' }),
@@ -602,14 +611,10 @@ export function getInsight(t: CapT, slug: InsightSlug): Insight {
         date: t('ins-vb-date', { ns: 'c-rmh-capital', defaultValue: 'May 14, 2026' }),
         iso: '2026-05-14',
         minutes: 8,
-        title: t('ins-vb-title', {
+        title: t('ax-ins-vb-title', { ns: 'c-rmh-capital', defaultValue: 'Reading Volcker and Basel' }),
+        dek: t('ax-ins-vb-dek', {
           ns: 'c-rmh-capital',
-          defaultValue: 'Volcker, Basel, and the art of staying nimble',
-        }),
-        dek: t('ins-vb-dek', {
-          ns: 'c-rmh-capital',
-          defaultValue:
-            'Compliance as a capability, not a cost: how a disciplined firm reads capital rules without overreacting to them.',
+          defaultValue: 'How a disciplined firm reads capital rules without overreacting to them.',
         }),
         author: {
           name: t('person-haddad', { ns: 'c-rmh-capital', defaultValue: 'Nadia Haddad' }),
@@ -702,10 +707,10 @@ export function getInsight(t: CapT, slug: InsightSlug): Insight {
         date: t('ins-ew-date', { ns: 'c-rmh-capital', defaultValue: 'March 5, 2026' }),
         iso: '2026-03-05',
         minutes: 5,
-        title: t('ins-ew-title', { ns: 'c-rmh-capital', defaultValue: 'Equity markets reopen: a window, not a wave' }),
-        dek: t('ins-ew-dek', {
+        title: t('ax-ins-ew-title', { ns: 'c-rmh-capital', defaultValue: 'Equity markets reopen' }),
+        dek: t('ax-ins-ew-dek', {
           ns: 'c-rmh-capital',
-          defaultValue: 'Issuers that prepared during the quiet are the ones moving first. Readiness is the strategy.',
+          defaultValue: 'Issuers that prepared during the quiet are the ones moving first.',
         }),
         author: {
           name: t('person-quintero', { ns: 'c-rmh-capital', defaultValue: 'Beatriz Quintero' }),
@@ -745,10 +750,7 @@ export function getInsight(t: CapT, slug: InsightSlug): Insight {
         date: t('ins-rn-date', { ns: 'c-rmh-capital', defaultValue: 'February 10, 2026' }),
         iso: '2026-02-10',
         minutes: 6,
-        title: t('ins-rn-title', {
-          ns: 'c-rmh-capital',
-          defaultValue: 'How we measure a relationship, not a transaction',
-        }),
+        title: t('ax-ins-rn-title', { ns: 'c-rmh-capital', defaultValue: 'How we measure a relationship' }),
         dek: t('ins-rn-dek', {
           ns: 'c-rmh-capital',
           defaultValue:

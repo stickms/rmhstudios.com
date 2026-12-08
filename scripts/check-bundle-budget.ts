@@ -411,7 +411,7 @@ const BUDGETS = {
   // the line keeps CI's usual 1.2 KB plus about 1 KB of headroom.
   // Feeds in the world (2026-12-05): entry RAISED 748,800 -> 750,900 B raw (OPT-01, named in the PR body). The feature
   // that bought the bytes is the world opening on the feed pages: the shell's WorldHost now reads the route list and
-  // the session's read-flat pages (lib/world/where.ts) on arrival, and the feed frames carry the "Open in 3D" button.
+  // the session's read-flat pages (since deleted, 2026-12-08) on arrival, and the feed frames carry the "Open in 3D" button.
   // The world's engine and overlay stay lazy chunks, warmed on idle. CI measured 728.1 KB (745,574 B); the line keeps
   // about 1 KB of headroom. Rebased onto the RMH PMC raise: its 748,800 plus this change's 2,100.
   // RMH Datacenter hyperbaroque (2026-12-06): entry RAISED 750,900 -> 755,000 B raw (OPT-01, named in the PR body). The
@@ -646,13 +646,13 @@ const BUDGETS = {
   // named in the PR body).
   // Flyover (Sprint 16, 2026-12-04): critical path brotli RAISED 249,800 -> 250,600 B (OPT-01, named in the PR body).
   // The feature that bought the bytes is Flyover, the 3D drawing the feed and long pages lie on, on by default: its
-  // 655 B installer (components/flyover/install.ts), the event bridge it and Providers share (lib/flyover/bridge.ts),
+  // 655 B installer (since deleted, 2026-12-08), the event bridge it and Providers share (since deleted),
   // the setting's effect in Providers, its prefs helpers and storage key, and the pre-paint step that stamps
   // `data-flyover` before the first paint, about 2.1 KB raw. The engine and every drawing family are lazy chunks loaded
   // at idle; the site CSS is byte-identical to main's. CI measured 244.2 KB (about 250,060 B) against 243.9 KB; the
   // raw lines stay under theirs. The line keeps about 0.5 KB brotli of headroom, as the lines above did.
   // Flyover in CSS (2026-12-04): the engine, the event bridge and the drawing families were deleted; the installer now
-  // imports one small scroll-timeline stylesheet (components/flyover/flyover.css). The build measured 244.5 KB brotli.
+  // imports one small scroll-timeline stylesheet (since deleted, 2026-12-08). The build measured 244.5 KB brotli.
   // Loading-state audit, full-screen apps (2026-12-04): RAISED 250,600 -> 251,200 B (OPT-01, named in the PR body) for
   // the same /med and RMHCharacters route records as the raw lines; CI measured 244.7 KB against 244.7 KB (+0.0%).
   // RMH PMC redesign (2026-12-05): RAISED 251,200 -> 251,900 B (OPT-01, named in the PR body) for the same /rmh-pmc route

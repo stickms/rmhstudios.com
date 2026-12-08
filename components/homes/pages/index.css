@@ -1,22 +1,6 @@
-/* RMHHomes, index: the county plat sheet. Prefix `ix-`. Linked only by app/routes/homes/index.tsx with its display face
-   (app/fonts/homes-index.css, Sofia Sans Extra Condensed). The page is a tool: its display face never goes above 40px.
-   Logical properties throughout, so Arabic mirrors; the map itself does not mirror, the sheet does. */
-
-.hm-p-index {
-  --p-bg: #ebe4d2;
-  --p-sheet: #f5f0e2;
-  --p-ink: #1c2733;
-  --p-muted: #4f5a63;
-  --p-rule: color-mix(in srgb, #1c2733 28%, transparent);
-  --p-accent: #0b5f73;
-  --p-accent-fg: #ffffff;
-  --p-display: 'Sofia Sans Extra Condensed', 'DM Sans', 'Arial Narrow', sans-serif;
-  --p-mono: var(--font-dm-mono, 'DM Mono'), ui-monospace, monospace;
-  /* The site's controls (selects, checkboxes, the Watch dialog's trigger, the grid view's cards) read paper. */
-  --site-bg: #f5f0e2; --site-surface: #fbf8ee; --site-bg-subtle: #ebe4d2; --site-surface-hover: #ebe4d2; --site-surface-active: #e3dbc5;
-  --site-border: #6b7480; --site-text: #1c2733; --site-text-muted: #4f5a63; --site-accent: #0b5f73; --site-accent-fg: #ffffff;
-  --site-accent-hover: #09505f; --focus-ring: #1c2733; --gel-ink: #0b5f73; --on-ink: #ffffff; color-scheme: light;
-}
+/* RMHHomes, index: the county plat sheet. Prefix `ix-`. Linked only by app/routes/homes/index.tsx. Grounds, inks and faces
+   are the site's (homes.css). The page is a tool: its figure face never goes above 40px. Logical properties throughout,
+   so Arabic mirrors; the map itself does not mirror, the sheet does. */
 
 .ix { position: relative; height: calc(100dvh - var(--nav-h) - env(safe-area-inset-top, 0px)); min-height: 560px; overflow: hidden; --sheet-h: 96px; }
 .ix-label { font-family: var(--p-mono); font-size: 12px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--p-muted); }
@@ -39,7 +23,7 @@
   display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding-inline: 16px; background: var(--p-accent); color: var(--p-accent-fg) !important;
   font-size: 14px; font-weight: 600; text-decoration: none;
 }
-.ix-action:hover { background: #09505f; }
+.ix-action:hover { background: var(--hm-teal-hover); }
 
 /* ── the title block: the corner block of a drawing ── */
 .ix-title { flex: 0 0 64px; border-block-start: 1px solid var(--p-ink); background: var(--p-sheet); }
@@ -58,7 +42,6 @@
 /* ── the legend sheet ── */
 .ix-sheet {
   position: relative; z-index: 5; display: flex; flex-direction: column; background-color: var(--p-sheet);
-  background-image: linear-gradient(rgba(245, 240, 226, 0.93), rgba(245, 240, 226, 0.93)), url('/homes/paper-grain.webp'); background-size: auto, 160px;
   border-inline-end: 1px solid var(--p-ink); min-height: 0;
 }
 .ix-sheet-body { display: flex; flex-direction: column; gap: 18px; padding: 16px 16px 32px; overflow-y: auto; overscroll-behavior: contain; flex: 1 1 auto; min-height: 0; }
@@ -144,7 +127,7 @@
 .ix-sheet :where(button, summary, input, select):focus-visible { outline: 2px solid var(--p-ink); outline-offset: 2px; }
 
 /* MapLibre's own controls sit on the paper */
-.ix .maplibregl-ctrl-attrib { background: color-mix(in srgb, #f5f0e2 90%, transparent); font-family: var(--p-mono); font-size: 10px; }
+.ix .maplibregl-ctrl-attrib { background: color-mix(in srgb, #f5f0e2 90%, transparent); font-family: var(--p-mono); font-size: 12px; }
 .ix .maplibregl-ctrl-attrib a { color: var(--p-ink); }
 
 /* ── wide: the sheet at the start edge, the map beside it ── */
@@ -160,7 +143,7 @@
   .ix[data-detent='full'] { --sheet-h: 100%; }
   .ix-sheet { position: absolute; inset-inline: 0; inset-block-end: 0; height: var(--sheet-h); border-inline-end: 0; border-block-start: 1px solid var(--p-ink); transition: height 240ms var(--hm-ease); }
   .ix-grab-wrap { display: block; flex: 0 0 96px; }
-  .ix-grab { display: grid; place-items: center; width: 100%; height: 28px; padding: 0; border: 0; background: none; cursor: pointer; }
+  .ix-grab { display: grid; place-items: center; width: 100%; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
   .ix-grab span { width: 44px; height: 4px; background: var(--p-ink); }
   .ix-sheet-peek { height: 60px; }
   .ix-sheet-peek .ix-facts { height: 60px; padding-inline: 16px; }
@@ -173,6 +156,7 @@
   .ix[data-view='grid'] .ix-stage { inset-block-end: 0; }
   .ix[data-view='grid'] .ix-title { display: block; }
   .ix .maplibregl-ctrl-bottom-right { inset-block-end: auto; inset-block-start: 8px; }
+  .ix .maplibregl-ctrl-attrib-button { width: 44px; height: 44px; background-repeat: no-repeat; background-position: center; }
 }
 @media (max-width: 1023px) and (prefers-reduced-motion: reduce) { .ix-sheet { transition: none; } }
 html[data-jelly-motion='still'] .ix-sheet { transition: none; }

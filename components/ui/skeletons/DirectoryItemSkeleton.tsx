@@ -4,13 +4,13 @@ import { DIRECTORY_LIST_CLASS } from '@/components/ui/directory-item';
 /**
  * One `DirectoryItem` (components/ui/directory-item.tsx: communities, spaces) before it arrives, from the item's own
  * geometry: a `rule-row` holding `py-5`, the 56px tile, the `text-base` name line, two `text-sm` description lines
- * (`mt-0.5`, the description clamps at two) and the `text-xs mt-2` facts line, each one line box tall.
+ * (`mt-0.5`, the description clamps at two) and the 20px `mt-2` facts line, each one line box tall.
  */
 export function DirectoryItemSkeleton({ name = '40%' }: { name?: string }) {
   return (
     <li className="rule-row" aria-hidden data-slot="directory-item-skeleton">
       <div className="flex items-start gap-4 py-5">
-        <Skeleton className="size-14 shrink-0 rounded-site" />
+        <Skeleton className="size-14 shrink-0 rounded-[var(--lq-squircle,26%)]" />
         <div className="min-w-0 flex-1">
           <div className="flex h-6 items-center">
             <Skeleton className="h-3.5 max-w-full" style={{ inlineSize: name }} />
@@ -23,7 +23,7 @@ export function DirectoryItemSkeleton({ name = '40%' }: { name?: string }) {
               <Skeleton className="h-2.5 w-2/3" />
             </div>
           </div>
-          <div className="mt-2 flex h-4 items-center gap-4">
+          <div className="mt-2 flex h-5 items-center gap-4">
             <Skeleton className="h-2.5 w-20" />
             <Skeleton className="h-2.5 w-16" />
           </div>

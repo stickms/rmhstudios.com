@@ -378,9 +378,12 @@ export function PlinkoGame({ coins, setCoins }: Props) {
 
   const isIdle = gameState === 'idle';
 
+  // Board and controls sit side by side only where the page column has room for both (a container query; the 640px
+  // site column stacks them, board first).
   return (
-    <div className="flex flex-col lg:flex-row lg:items-start lg:justify-center gap-4 sm:gap-6 px-3 sm:px-4 py-4 sm:py-6">
-      <div className="w-full max-w-[390px] mx-auto lg:mx-0 aspect-390/420 relative shrink-0 rounded-site border border-site-border overflow-hidden">
+    <div className="@container">
+    <div className="flex flex-col @3xl:flex-row @3xl:items-start @3xl:justify-center gap-4 sm:gap-6 py-4 sm:py-6">
+      <div className="w-full max-w-[390px] mx-auto @3xl:mx-0 aspect-390/420 relative shrink-0 rounded-site border border-site-border overflow-hidden">
         <canvas
           ref={canvasRef}
           width={CANVAS_W}
@@ -411,7 +414,7 @@ export function PlinkoGame({ coins, setCoins }: Props) {
         )}
       </div>
 
-      <div className="w-full lg:max-w-md mx-auto lg:mx-0 flex flex-col gap-4">
+      <div className="w-full @3xl:max-w-md mx-auto @3xl:mx-0 flex flex-col gap-4">
       <div className="w-full">
         <p className="text-sm text-site-text-muted mb-2">{t('select-a-bin', { defaultValue: 'Select a bin:' })}</p>
         <div className="flex gap-1.5 sm:gap-2">
@@ -495,6 +498,7 @@ export function PlinkoGame({ coins, setCoins }: Props) {
         </p>
       )}
       </div>
+    </div>
     </div>
   );
 }

@@ -73,7 +73,6 @@ function AdminLibraryPage() {
       title={t('library-admin-title', { defaultValue: 'Library' })}
       backTo="/admin"
       backLabel={t('back-to-admin', { defaultValue: 'Back to admin' })}
-      wide
       headerRight={
         // Only the storage panel has anything to refresh; the appeal queue
         // re-fetches itself when a decision removes a row.
