@@ -13,6 +13,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isLowEndCapability } from '@/lib/low-end';
+import { registerCanvasRedraw } from '@/lib/render/canvas-redraw';
 import { prefersReducedMotion } from './motion/prefers';
 
 const TEX_4K = '/images/rebar-rutabaga/hall-4096.webp';
@@ -57,7 +58,9 @@ void main(){
   vec2 uv = vec2(atan(ray.x, -ray.z) / 6.2831853 + 0.5, 0.5 - asin(clamp(ray.y, -1.0, 1.0)) / 3.14159265);
   vec3 tex = texture(uTex, uv).rgb;
   float flick = 1.0 + 0.04 * (noise(uTime * 8.0) - 0.5) * 2.0;
-  float pool = pow(max(dot(ray, rayAt(uCandle)), 0.0), 18.0) * 0.9 * flick;
+  // a portrait frame sees a narrow slice of the hall, so the same pool would fill it: tighten it by 1/aspect so the candle stays a point of light
+  float tight = 18.0 * max(1.0, 2.2 * uRes.y / uRes.x);
+  float pool = pow(max(dot(ray, rayAt(uCandle)), 0.0), tight) * 0.9 * flick;
   vec3 light = vec3(uExposure) + pool * vec3(1.0, 0.66, 0.35) * 1.5;
   vec3 col = tex * light;
   col = col / (1.0 + col * 0.35);
@@ -108,7 +111,13 @@ export function Panorama({ hostRef }: { hostRef: React.RefObject<HTMLElement | n
     }
     gl.useProgram(program);
     const u = (n: string) => gl.getUniformLocation(program, n);
-    const uRes = u('uRes'), uCandle = u('uCandle'), uYaw = u('uYaw'), uPitch = u('uPitch'), uFov = u('uFov'), uTime = u('uTime'), uExp = u('uExposure');
+    const uRes = u('uRes'),
+      uCandle = u('uCandle'),
+      uYaw = u('uYaw'),
+      uPitch = u('uPitch'),
+      uFov = u('uFov'),
+      uTime = u('uTime'),
+      uExp = u('uExposure');
     const vao = gl.createVertexArray();
     gl.bindVertexArray(vao);
     const tex = gl.createTexture();
@@ -175,7 +184,8 @@ export function Panorama({ hostRef }: { hostRef: React.RefObject<HTMLElement | n
       const r = el.getBoundingClientRect();
       return [((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2];
     };
-    const interactive = (target: EventTarget | null) => !!(target as Element | null)?.closest?.('a, button, input, select, textarea');
+    const interactive = (target: EventTarget | null) =>
+      !!(target as Element | null)?.closest?.('a, button, input, select, textarea');
     const onMove = (e: PointerEvent) => {
       if (e.pointerType === 'touch' && !drag) return;
       candle = toClip(e);
@@ -234,6 +244,8 @@ export function Panorama({ hostRef }: { hostRef: React.RefObject<HTMLElement | n
     });
 
     canvas.addEventListener('webglcontextlost', onLost);
+    // The idle takeover's capture reads the canvas, which keeps no picture between frames.
+    const releaseRedraw = registerCanvasRedraw(canvas, () => draw(performance.now()));
     host.addEventListener('pointermove', onMove);
     host.addEventListener('pointerdown', onDown);
     window.addEventListener('pointerup', onUp);
@@ -266,6 +278,7 @@ export function Panorama({ hostRef }: { hostRef: React.RefObject<HTMLElement | n
 
     return () => {
       dead = true;
+      releaseRedraw();
       cancelAnimationFrame(raf);
       io.disconnect();
       ro.disconnect();

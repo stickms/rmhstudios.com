@@ -1,0 +1,440 @@
+/* ==========================================================================
+   /rebar-rutabaga/cellar: a descent, 0.0 to 3.2 m. The site scheme; the steel deepens to violet-black #0e0c12 at the
+   oil store (ink 15.65:1, muted 7.44:1, violet 9.44:1 there). The candle paints only the lit bottle dots.
+   Display: Besley, wine names at 500 italic, heads at 500. Depth numerals: DM Mono, tabular. Body: Alegreya.
+   ========================================================================== */
+
+.rp-p-cellar {
+  --p-rule: var(--rr-rule);
+  --p: 0;
+  --lit: 1;
+  font-size: 19px;
+  background: linear-gradient(180deg, var(--rr-steel) 0%, #120f19 45%, #0e0c12 100%);
+}
+.rp-p-cellar .rp-depth {
+  font-family: var(--p-mono);
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--p-muted);
+  font-variant-numeric: tabular-nums;
+  margin-block-end: 18px;
+}
+.rp-title {
+  font-family: var(--p-display);
+  font-weight: 500;
+  font-size: clamp(40px, 5.6vw, 84px);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  margin-block: 0 22px;
+}
+.rp-h2 {
+  font-family: var(--p-display);
+  font-weight: 500;
+  font-size: var(--rr-fs-h2);
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  margin-block-end: 16px;
+}
+.rp-p-cellar .rp-lede,
+.rp-p-cellar .rp-body {
+  max-inline-size: 58ch;
+  font-size: 20px;
+}
+.rp-p-cellar .rp-lede {
+  color: var(--p-ink);
+}
+.rp-p-cellar .rp-body + .rp-body {
+  margin-block-start: 1em;
+}
+
+/* ── the gauge ──────────────────────────────────────────────────────── */
+
+.rp-cel-wrap {
+  display: block;
+}
+.rp-gauge {
+  display: none;
+}
+/* The gauge belongs to the descent: a sticky column inside the wrap, so it scrolls away with the last section and never
+   prints over the closing line or the footer. */
+.rp-p-cellar[data-live='true'] .rp-cel-wrap {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+}
+.rp-p-cellar[data-live='true'] .rp-gauge {
+  display: block;
+  position: sticky;
+  z-index: 5;
+  inset-block-start: calc(var(--rrx-nav-h, 56px) + 24px);
+  align-self: start;
+  block-size: calc(100svh - var(--rrx-nav-h, 56px) - 48px);
+  inline-size: 84px;
+  pointer-events: none;
+}
+.rp-gauge-ruler {
+  position: absolute;
+  inset-block: 8px 84px;
+  inset-inline-start: 14px;
+  inline-size: 62px;
+  border-inline-start: 2px solid var(--p-ink);
+}
+.rp-gauge-ruler::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  inline-size: 14px;
+  background: linear-gradient(180deg, rgb(236 230 218 / 0.6) 1px, transparent 1px) 0 0 / 14px calc(100% / 32) repeat-y;
+}
+.rp-gauge-n {
+  position: absolute;
+  inset-inline-start: 22px;
+  translate: 0 -50%;
+  font-family: var(--p-mono);
+  font-size: 12px;
+  color: var(--p-muted);
+  font-variant-numeric: tabular-nums;
+}
+.rp-gauge-mark {
+  position: absolute;
+  inset-inline-start: -2px;
+  inset-block-start: calc(var(--p) * 100%);
+  inline-size: 18px;
+  block-size: 2px;
+  background: var(--p-ink);
+  box-shadow: 0 0 0 1px var(--rr-steel);
+  z-index: 2;
+}
+.rp-gauge-read {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 14px;
+  display: grid;
+  gap: 2px;
+  font-family: var(--p-mono);
+  font-size: 12px;
+  color: var(--p-ink);
+  font-variant-numeric: tabular-nums;
+}
+.rp-gauge-read b {
+  font-weight: 500;
+  font-size: 18px;
+  color: var(--p-ink);
+}
+
+/* ── hero: the slab and the vault ───────────────────────────────────── */
+
+.rp-cel-hero {
+  position: relative;
+  padding-block-end: clamp(40px, 6vw, 88px);
+}
+.rp-slab {
+  display: flex;
+  align-items: flex-end;
+  padding: 8px var(--p-gutter);
+  min-block-size: 72px;
+  font-family: var(--p-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--p-ink);
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.8);
+  background:
+    linear-gradient(180deg, rgb(22 18 32 / 0.2), rgb(22 18 32 / 0.55)),
+    url('/images/rebar-rutabaga/cellar-slab-512.webp') 0 0 / 256px 256px;
+  border-block-end: 3px solid #0e0c12;
+  box-shadow: 0 12px 24px rgb(0 0 0 / 0.4);
+}
+.rp-cel-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: clamp(24px, 4vw, 64px);
+  align-items: start;
+  padding: clamp(36px, 5vw, 72px) 0 0 var(--p-gutter);
+}
+.rp-cel-hero-text {
+  padding-block-start: clamp(0px, 3vw, 40px);
+  padding-inline-end: 0;
+}
+.rp-vault {
+  position: relative;
+  margin: 0;
+}
+.rp-vault img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: #0e0c12;
+}
+.rp-vault figcaption {
+  padding: 10px 0 0;
+  font-family: var(--p-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--p-muted);
+}
+
+/* ── sections ───────────────────────────────────────────────────────── */
+
+.rp-cel-sec {
+  padding: 0 var(--p-gutter) clamp(48px, 7vw, 104px);
+}
+.rp-cel-sec > .rp-rule,
+.rp-cel-rule {
+  margin-block: clamp(24px, 4vw, 56px);
+}
+.rp-cel-rule {
+  margin-inline: var(--p-gutter);
+  margin-block-end: 0;
+}
+
+/* the racks */
+.rp-racks {
+  inline-size: 100%;
+  margin-block-start: 36px;
+  border-collapse: collapse;
+}
+.rp-racks caption {
+  caption-side: bottom;
+  padding-block-start: 16px;
+  text-align: start;
+  font-size: 16px;
+  color: var(--p-muted);
+}
+.rp-racks thead th {
+  padding: 0 16px 10px 0;
+  text-align: start;
+  font-family: var(--p-mono);
+  font-weight: 400;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--p-muted);
+}
+.rp-racks tbody tr {
+  border-block-start: 1px solid var(--p-rule);
+}
+.rp-racks tbody tr:last-child {
+  border-block-end: 1px solid var(--p-rule);
+}
+.rp-racks td,
+.rp-racks tbody th {
+  padding: 14px 16px 14px 0;
+  text-align: start;
+  vertical-align: middle;
+  font-weight: 400;
+}
+.rp-rack-course {
+  inline-size: 24%;
+  font-size: 17px;
+  line-height: 1.2;
+}
+.rp-rack-course a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--p-edge);
+}
+.rp-rack-course a:hover {
+  text-decoration-color: var(--p-accent);
+}
+.rp-rack-no {
+  display: block;
+  margin-block-end: 2px;
+  font-family: var(--p-mono);
+  font-size: 12px;
+  color: var(--p-muted);
+}
+.rp-rack-wine,
+.rp-rack-juice {
+  inline-size: 38%;
+}
+.rp-rack-wine,
+.rp-rack-juice {
+  display: table-cell;
+}
+.rp-pour {
+  display: inline-block;
+  vertical-align: middle;
+  font-family: var(--p-display);
+  font-style: italic;
+  font-weight: 500;
+  font-size: clamp(20px, 2.2vw, 30px);
+  line-height: 1.1;
+}
+.rp-pour-juice {
+  font-size: clamp(17px, 1.8vw, 24px);
+  color: var(--p-ink);
+  opacity: 1;
+}
+.rp-rack-wine > span .rp-pour {
+  display: block;
+  max-inline-size: none;
+}
+.rp-place {
+  display: block;
+  margin-block-start: 4px;
+  letter-spacing: 0.08em;
+  font-size: 18px;
+  color: var(--p-muted);
+}
+.rp-rack-wine[data-none='true'] .rp-pour {
+  font-size: clamp(17px, 1.8vw, 24px);
+  color: var(--p-muted);
+  font-style: italic;
+}
+
+/* downstairs */
+.rp-down-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+  gap: clamp(28px, 5vw, 80px);
+  align-items: start;
+}
+.rp-facts {
+  display: grid;
+  margin: 32px 0 0;
+  max-inline-size: 520px;
+}
+.rp-facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 10px;
+  border-block-start: 1px solid var(--p-rule);
+}
+.rp-facts dt {
+  font-family: var(--p-mono);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--p-muted);
+  align-self: center;
+}
+.rp-facts dd {
+  margin: 0;
+  text-align: end;
+  font-family: var(--p-display);
+  font-weight: 500;
+  font-size: 22px;
+}
+.rp-bottles-fig {
+  margin: 0;
+}
+.rp-bottles {
+  position: relative;
+  inline-size: 100%;
+  max-inline-size: 460px;
+  aspect-ratio: 35 / 40;
+  background: radial-gradient(circle, rgb(168 159 146 / 0.38) 0 1.6px, transparent 2.2px) 0 0 / calc(100% / 35)
+    calc(100% / 40);
+}
+.rp-bottles-lit {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, var(--rr-candle) 0 2.2px, transparent 2.8px) 0 0 / calc(100% / 35) calc(100% / 40);
+  clip-path: inset(0 0 calc((1 - var(--lit)) * 100%) 0);
+}
+.rp-bottles-fig figcaption {
+  margin-block-start: 12px;
+  font-family: var(--p-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--p-muted);
+}
+
+.rp-cel-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px 48px;
+  padding: clamp(40px, 6vw, 88px) var(--p-gutter) clamp(72px, 9vw, 130px);
+  border-block-start: 1px solid var(--p-rule);
+}
+.rp-closing {
+  max-inline-size: 18ch;
+  font-family: var(--p-display);
+  font-weight: 500;
+  font-style: italic;
+  font-size: clamp(30px, 4vw, 54px);
+  line-height: 1.06;
+}
+
+@media (max-width: 900px) {
+  .rp-cel-hero-grid {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline-end: var(--p-gutter);
+  }
+  .rp-vault {
+    order: -1;
+  }
+  .rp-down-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rp-p-cellar[data-live='true'] .rp-cel-wrap {
+    grid-template-columns: 46px minmax(0, 1fr);
+  }
+  .rp-p-cellar[data-live='true'] .rp-gauge {
+    inline-size: 46px;
+  }
+  .rp-gauge-ruler {
+    inline-size: 40px;
+    inset-inline-start: 8px;
+  }
+  .rp-gauge-n {
+    inset-inline-start: 12px;
+    font-size: 12px;
+  }
+  .rp-gauge-read {
+    display: none;
+  }
+  .rp-gauge-ruler {
+    inset-block-end: 8px;
+  }
+}
+@media (max-width: 700px) {
+  .rp-racks thead {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .rp-racks,
+  .rp-racks caption,
+  .rp-racks tbody,
+  .rp-racks tr,
+  .rp-racks th,
+  .rp-racks td {
+    display: block;
+    inline-size: auto;
+  }
+  .rp-racks tbody tr {
+    padding-block: 14px;
+  }
+  .rp-racks td,
+  .rp-racks tbody th {
+    padding: 6px 0;
+    inline-size: auto;
+  }
+  .rp-rack-course {
+    font-size: 18px;
+  }
+  .rp-rack-wine,
+  .rp-rack-juice {
+    display: block;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rp-p-cellar .rp-bottles-lit {
+    clip-path: none;
+  }
+}

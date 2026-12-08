@@ -27,7 +27,7 @@ function AssignRow({ community, onDone }: { community: OwnedCommunityDTO; onDone
     }
   };
   return (
-    <li className="flex flex-col gap-2 border-b border-site-border py-3">
+    <li className="flex flex-col gap-2 border-b border-(--lq-rule) py-3">
       <p className="t-body">{community.name}</p>
       {community.moderators.length === 0 ? (
         <p className="t-meta">{t('admin-no-moderators', { defaultValue: 'No moderators to hand it to.' })}</p>

@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { CAPTURE_PROXY_TIMEOUT_MS } from '../../engine/constants';
 import {
   createImageFetch,
+  cssImageUrls,
+  embedCssImages,
   forgetProxiedImages,
   planProxied,
   TRANSPARENT_PIXEL,
@@ -171,5 +173,67 @@ describe('createImageFetch', () => {
     const { deps } = fakeDeps(image);
     const f = createImageFetch([], 1, deps);
     expect(await f('http://[')).toBe(TRANSPARENT_PIXEL);
+  });
+});
+
+describe('cssImageUrls', () => {
+  const sheet = `.a::before {
+  content: '';
+  background-image: url("https://rmhstudios.com/flyover/sky-far.svg");
+  cursor: url("https://rmhstudios.com/cursor.png"), auto;
+  mask-image: url("#fade");
+}
+.b::after {
+  background-image: linear-gradient(red, blue), url(https://rmhstudios.com/flyover/sky-far.svg), url('/tile.png');
+  list-style-image: url("data:image/png;base64,AAAA");
+}`;
+  it('lists each address the given properties draw with, once', () => {
+    expect(cssImageUrls(sheet, ['background-image', 'mask-image', 'list-style-image'])).toEqual([
+      'https://rmhstudios.com/flyover/sky-far.svg',
+      '/tile.png',
+    ]);
+  });
+  it('lists nothing for a sheet without images', () => {
+    expect(cssImageUrls('.a::before { content: ""; color: red; }', ['background-image'])).toEqual([]);
+    expect(cssImageUrls(sheet, ['border-image-source'])).toEqual([]);
+  });
+});
+
+describe('embedCssImages', () => {
+  const rule = (image: string) => `.a::before {\n  background-image: ${image};\n  cursor: url("/cursor.png"), auto;\n}`;
+  it('loads what the capture leaves to the library and writes it into the sheet', async () => {
+    const { deps, calls } = fakeDeps(image);
+    const f = createImageFetch([], 1, deps);
+    const out = await embedCssImages(rule('url("/flyover/sky-far.svg")'), ['background-image'], f, deps);
+    expect(out).toBe(rule('url("data:image/webp;base64,FAKE")'));
+    expect(calls).toEqual(['https://rmhstudios.com/flyover/sky-far.svg']);
+    // The same image a second time comes from the page load's cache.
+    await embedCssImages(rule('url("/flyover/sky-far.svg")'), ['background-image'], f, deps);
+    expect(calls.length).toBe(1);
+  });
+  it("takes the capture's own answer for an image of another origin", async () => {
+    const { deps, calls } = fakeDeps(image);
+    const f = createImageFetch(sources, 2, deps);
+    const out = await embedCssImages(
+      rule(`url("${A}"), url("https://other.example/b.jpg")`),
+      ['background-image'],
+      f,
+      deps,
+    );
+    expect(out).toBe(rule(`url("data:image/webp;base64,FAKE"), url("${TRANSPARENT_PIXEL}")`));
+    expect(calls.length).toBe(1);
+  });
+  it('keeps the address of an image that does not load', async () => {
+    const { deps } = fakeDeps(() => Promise.resolve(new Response('no', { status: 404 })));
+    const f = createImageFetch([], 1, deps);
+    const sheet = rule('url("/missing.png")');
+    expect(await embedCssImages(sheet, ['background-image'], f, deps)).toBe(sheet);
+  });
+  it('returns a sheet without images as it is and fetches nothing', async () => {
+    const { deps, calls } = fakeDeps(image);
+    const f = createImageFetch([], 1, deps);
+    const sheet = '.a::before { content: ""; background-image: linear-gradient(red, blue); }';
+    expect(await embedCssImages(sheet, ['background-image'], f, deps)).toBe(sheet);
+    expect(calls).toEqual([]);
   });
 });

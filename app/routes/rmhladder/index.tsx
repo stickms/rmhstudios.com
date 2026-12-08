@@ -16,9 +16,7 @@ import { LandingPage } from '@/components/rmhladder/front/LandingPage';
 import { buildCanonical, buildMeta } from '@/lib/seo';
 import { preloadFont } from '@/lib/fonts/self-hosted';
 import boardCss from '@/components/rmhladder/front/index.css?url';
-// Fjalla One sets the headline and the flap numerals, DM Mono the board: this route only.
-import indexFonts from '@/app/fonts/rmhladder-index.css?url';
-import fjallaLatin from '@/app/fonts/vendor/@fontsource/fjalla-one/files/fjalla-one-latin-400-normal.woff2?url';
+// The board headline is IBM Plex Sans Condensed (preloaded by the site route); DM Mono sets the flap cells.
 import dmMonoLatin from '@/app/fonts/vendor/@fontsource/dm-mono/files/dm-mono-latin-500-normal.woff2?url';
 
 const queriesPrisma = prisma as unknown as QueriesPrisma;
@@ -65,8 +63,6 @@ export const Route = createFileRoute('/rmhladder/')({
     }),
     links: [
       buildCanonical('/rmhladder'),
-      { rel: 'stylesheet', href: indexFonts },
-      preloadFont(fjallaLatin),
       preloadFont(dmMonoLatin),
       { rel: 'stylesheet', href: boardCss },
     ],

@@ -21,13 +21,11 @@ import {
   type ActionsPrisma,
   type ApplicationPatch,
 } from '@/lib/rmhladder/server/actions';
-import {
-  PipelineLadder,
-  nextStage,
-  CLIMB_STAGES,
-  OFF_LADDER,
-  STAGE_LABELS,
-} from '@/components/rmhladder/PipelineLadder';
+import { Rack } from '@/components/rmhladder/pipeline/Rack';
+import { ALL_STAGES, nextStage, stageLabel } from '@/components/rmhladder/pipeline/stages';
+import { preloadFont } from '@/lib/fonts/self-hosted';
+import serifLatin from '@/app/fonts/vendor/@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2?url';
+import rackCss from '@/components/rmhladder/pipeline/rack.css?url';
 import { OfferForm, type OfferTarget } from '@/components/rmhladder/OfferForm';
 import { AddOwnJobButton } from '@/components/rmhladder/AddOwnJobButton';
 import { OwnJobControls } from '@/components/rmhladder/OwnJobControls';
@@ -91,15 +89,23 @@ const doUpdateApplication = createServerFn({ method: 'POST' })
   });
 
 export const Route = createFileRoute('/rmhladder/pipeline')({
-  head: () => noindexHead('Pipeline | RMH Ladder'),
+  head: () => {
+    const head = noindexHead('Pipeline | RMH Ladder');
+    return {
+      ...head,
+      links: [
+        ...((head as { links?: Array<Record<string, string>> }).links ?? []),
+        preloadFont(serifLatin),
+        { rel: 'stylesheet', href: rackCss },
+      ],
+    };
+  },
   loader: () => fetchApplications(),
   component: PipelinePage,
 });
 
-const ALL_STAGES = [...CLIMB_STAGES, ...OFF_LADDER];
-
 function PipelinePage() {
-  const { t } = useTranslation('site');
+  const { t } = useTranslation(['site', 'c-rmhladder']);
   const { applications, resumeVersions } = Route.useLoaderData();
   const router = useRouter();
 
@@ -150,7 +156,7 @@ function PipelinePage() {
       announce(
         t('ladder.pipeline.moved', {
           defaultValue: 'Moved to {{stage}}',
-          stage: STAGE_LABELS[to],
+          stage: stageLabel(t, to),
         }),
       );
       // Card re-parents to a new rung on stage change, dropping focus to body.
@@ -162,76 +168,107 @@ function PipelinePage() {
     }
   }
 
+  const interviewing = apps.filter((a) => a.status === 'interviewing' || a.status === 'final_round').length;
+  const offers = apps.filter((a) => a.status === 'offer').length;
+
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap justify-end gap-2">
-        <AddOwnJobButton ownJobCount={ownJobCount} onAdded={() => void router.invalidate()} />
-        <Button asChild size="sm" variant="default" className="min-h-11">
-          <a href="/api/rmhladder/export?kind=applications" download>
-            <Download aria-hidden />{' '}
-            {t('ladder.pipeline.exportApplications', { defaultValue: 'Export applications' })}
-          </a>
-        </Button>
-        <Button asChild size="sm" variant="default" className="min-h-11">
-          <a href="/api/rmhladder/calendar" download>
-            <CalendarDays aria-hidden />{' '}
-            {t('ladder.pipeline.exportCalendar', { defaultValue: 'Export calendar' })}
-          </a>
-        </Button>
-      </div>
-      <p ref={liveRef} aria-live="polite" className="rl-visually-hidden" />
-      {saveError && (
-        <p role="alert" className="text-sm text-site-danger">
-          {saveError}
-        </p>
-      )}
+    <div className="lxp-rack lx-neutral" data-ground="paper">
+      <div className="lxr-wrap lxr-paper">
+        <header className="lxr-head">
+          <div>
+            <p className="lxr-head__kicker">{t('pipeline.kicker', { ns: 'c-rmhladder', defaultValue: 'Your applications' })}</p>
+            <h1 className="lxr-head__title">{t('pipeline.title', { ns: 'c-rmhladder', defaultValue: 'Every application in its bay' })}</h1>
+            <p className="lxr-head__stats">
+              {t('pipeline.stats', {
+                ns: 'c-rmhladder',
+                defaultValue: '{{total}} racked, {{live}} in interviews, {{offers}} with an offer',
+                total: apps.length,
+                live: interviewing,
+                offers,
+              })}
+            </p>
+          </div>
+          <div className="lxr-head__tools">
+            <AddOwnJobButton ownJobCount={ownJobCount} onAdded={() => void router.invalidate()} />
+            <Button asChild size="sm" variant="default" className="min-h-11">
+              <a href="/api/rmhladder/export?kind=applications" download>
+                <Download aria-hidden />{' '}
+                {t('ladder.pipeline.exportApplications', { ns: 'site', defaultValue: 'Export applications' })}
+              </a>
+            </Button>
+            <Button asChild size="sm" variant="default" className="min-h-11">
+              <a href="/api/rmhladder/calendar" download>
+                <CalendarDays aria-hidden />{' '}
+                {t('ladder.pipeline.exportCalendar', { ns: 'site', defaultValue: 'Export calendar' })}
+              </a>
+            </Button>
+          </div>
+        </header>
+        <hr className="lxs-rule" aria-hidden />
+        <p ref={liveRef} aria-live="polite" className="rl-visually-hidden" />
+        {saveError && (
+          <p role="alert" className="lxr-error">
+            {saveError}
+          </p>
+        )}
 
-      {apps.length === 0 ? (
-        <EmptyState
-          icon={GitPullRequestArrow}
-          title={t('ladder.pipeline.empty', { defaultValue: 'No applications yet' })}
-          description={t('ladder.pipeline.emptyHint', {
-            defaultValue:
-              'Mark a job as applied from the Jobs page and it appears on the ladder.',
-          })}
-        />
-      ) : (
-        <div className="rl-pipeline-layout">
-          <PipelineLadder
-            applications={apps}
-            selectedId={selectedId}
-            onSelect={(app) => setSelectedId(app.id as string)}
-            onMove={handleMove}
+        {apps.length === 0 ? (
+          <div className="lxr-empty">
+          <EmptyState
+            icon={GitPullRequestArrow}
+            title={t('ladder.pipeline.empty', { ns: 'site', defaultValue: 'No applications yet' })}
+            description={t('ladder.pipeline.emptyHint', {
+              ns: 'site',
+              defaultValue: 'Mark a job as applied from the Jobs page and it appears on the ladder.',
+            })}
           />
+          </div>
+        ) : null}
+      </div>
 
-          {selected && (
-            <ApplicationEditor
-              key={selected.id as string}
-              app={selected}
-              resumeVersions={resumeVersions}
-              onPatch={(patch) => void applyPatch(selected, patch)}
-              onRecordOffer={() => setRecording(offerTargetOf(selected))}
-              ownJobCount={ownJobCount}
-              onJobChanged={() => void router.invalidate()}
-              onJobDeleted={() => {
-                setSelectedId(null);
-                void router.invalidate();
-              }}
-              onClose={() => setSelectedId(null)}
+      {apps.length > 0 ? (
+        <div className="lxr-band" data-ground="board">
+          <div className="lxr-wrap">
+          <div className="lxr-layout" data-open={selected ? 'true' : 'false'}>
+            <Rack
+              applications={apps}
+              selectedId={selectedId}
+              onSelect={(app) => setSelectedId(app.id as string)}
+              onMove={handleMove}
             />
-          )}
-        </div>
-      )}
 
-      {recording && (
-        <OfferForm
-          key={recording.applicationId}
-          open
-          onOpenChange={(open) => !open && setRecording(null)}
-          target={recording}
-          onSaved={() => void router.invalidate()}
-        />
-      )}
+            {selected && (
+              <ApplicationEditor
+                key={selected.id as string}
+                app={selected}
+                resumeVersions={resumeVersions}
+                onPatch={(patch) => void applyPatch(selected, patch)}
+                onRecordOffer={() => setRecording(offerTargetOf(selected))}
+                ownJobCount={ownJobCount}
+                onJobChanged={() => void router.invalidate()}
+                onJobDeleted={() => {
+                  setSelectedId(null);
+                  void router.invalidate();
+                }}
+                onClose={() => setSelectedId(null)}
+              />
+            )}
+          </div>
+          </div>
+        </div>
+      ) : null}
+
+      <div className="lxr-wrap">
+        {recording && (
+          <OfferForm
+            key={recording.applicationId}
+            open
+            onOpenChange={(open) => !open && setRecording(null)}
+            target={recording}
+            onSaved={() => void router.invalidate()}
+          />
+        )}
+      </div>
     </div>
   );
 }
@@ -269,7 +306,7 @@ function ApplicationEditor({
   onJobDeleted: () => void;
   onClose: () => void;
 }) { const fmt = useLocaleFormat(); 
-  const { t } = useTranslation(['site', 'ladder-offers']);
+  const { t } = useTranslation(['site', 'ladder-offers', 'c-rmhladder']);
   const job = app.job as AnyRow | undefined;
 
   // Local draft for text fields; saved on blur
@@ -311,7 +348,7 @@ function ApplicationEditor({
 
   return (
     <aside
-      className="rl-app-editor rounded-site"
+      className="rl-app-editor lxr-drawer"
       aria-label={t('ladder.pipeline.details', { defaultValue: 'Application details' })}
     >
       <div className="rl-app-editor__head">
@@ -348,7 +385,7 @@ function ApplicationEditor({
         >
           {ALL_STAGES.map((s) => (
             <option key={s} value={s}>
-              {STAGE_LABELS[s]}
+              {stageLabel(t, s)}
             </option>
           ))}
         </Select>

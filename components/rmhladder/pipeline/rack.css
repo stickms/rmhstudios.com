@@ -1,0 +1,399 @@
+/**
+ * /rmhladder/pipeline: seven shelves of strips, set on the pink pages. Loaded by this route only. A salmon paper head
+ * (kicker, Source Serif title, the rail rule, the exports) over a board band: the shelves are `--lxs-board-2` faces on the
+ * board, a shelf label is IBM Plex Sans Condensed 700 caps, the count and the lit shelf are orange. A strip is a sheet
+ * (ink on `--lxs-sheet`, DM Mono fields) laid on the shelf; it carries a stage glyph AND the shelf's word, and the
+ * selected strip carries a ▸ and aria-pressed as well as the orange ring. Ink on a strip is 15.79:1, meta 7.26.
+ *
+ * Cost: static CSS, no animation, no script of its own, no texture.
+ */
+
+.lxp-rack {
+  --lxr-mono: var(--lxs-mono);
+  --lxr-cond: var(--lxs-cond);
+
+  min-block-size: calc(100svh - var(--lxc-bar-h) - 3rem);
+  padding-block-start: clamp(1.25rem, 3vw, 2.5rem);
+  background: var(--lxs-paper);
+  color: var(--lxs-ink);
+  font-family: var(--lxs-sans);
+  font-size: 0.9375rem;
+  overflow-x: clip;
+}
+
+.lxr-wrap {
+  max-inline-size: 84rem;
+  margin-inline: auto;
+  padding-inline: var(--lx-gutter);
+}
+
+/* ── Head (paper) ─────────────────────────────────────────────────── */
+
+.lxr-paper {
+  padding-block-end: clamp(1.25rem, 3vw, 2rem);
+}
+.lxr-head {
+  display: grid;
+  gap: 1.25rem 2rem;
+  align-items: end;
+  padding-block-end: 1rem;
+}
+@media (min-width: 60rem) {
+  .lxr-head {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+.lxr-head__kicker {
+  margin: 0;
+  font-family: var(--lxr-mono);
+  font-size: var(--lxs-fs-label);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--p-orange);
+}
+.lxr-head__title {
+  margin: 0.4rem 0 0;
+  font-family: var(--lxs-serif);
+  font-weight: 650;
+  font-size: clamp(2.25rem, 5vw, 3.75rem);
+  line-height: 1.02;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.lxr-head__stats {
+  margin: 0.75rem 0 0;
+  font-family: var(--lxr-mono);
+  font-size: var(--lxs-fs-data);
+  color: var(--p-muted);
+}
+.lxr-head__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.lxr-error {
+  margin: 1rem 0 0;
+  color: var(--p-orange);
+  font-weight: 600;
+}
+.lxr-empty {
+  padding-block-end: clamp(2rem, 5vw, 3.5rem);
+}
+
+/* ── The board band ───────────────────────────────────────────────── */
+
+.lxr-band {
+  border-block-end: 1px solid var(--p-hair);
+  padding-block: clamp(1.5rem, 3.5vw, 2.5rem) clamp(3rem, 7vw, 5rem);
+  background: var(--p-bg);
+  color: var(--p-ink);
+}
+.lxr-layout {
+  display: grid;
+  gap: 1.5rem 2rem;
+  align-items: start;
+}
+@media (min-width: 62rem) {
+  .lxr-layout[data-open='true'] {
+    grid-template-columns: minmax(0, 1fr) 22rem;
+  }
+}
+.lxr-rack {
+  display: grid;
+  gap: 1.5rem;
+  align-items: start;
+}
+@media (min-width: 64rem) {
+  .lxr-layout[data-open='false'] .lxr-rack {
+    grid-template-columns: minmax(0, 1fr) 16rem;
+  }
+}
+@media (min-width: 90rem) {
+  .lxr-layout[data-open='true'] .lxr-rack {
+    grid-template-columns: minmax(0, 1fr) 16rem;
+  }
+}
+
+/* ── The shelves ──────────────────────────────────────────────────── */
+
+.lxr-frame {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 3px;
+}
+.lxr-bay {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  grid-template-areas: 'u plate' 'u face';
+  background: var(--p-sheet);
+  border: 1px solid var(--p-hair);
+  position: relative;
+}
+@media (min-width: 52rem) {
+  .lxr-bay {
+    grid-template-columns: 2.75rem 10.5rem minmax(0, 1fr);
+    grid-template-areas: 'u plate face';
+  }
+}
+.lxr-bay__u {
+  grid-area: u;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 0.25rem;
+  padding-block: 0.6rem;
+  border-inline-end: 1px solid var(--p-hair);
+  font-family: var(--lxr-mono);
+  font-size: var(--lxs-fs-label);
+  font-weight: 500;
+  color: var(--p-muted);
+}
+.lxr-bay__rail {
+  inline-size: 0.9rem;
+  block-size: 1.25rem;
+}
+.lxr-bay__n {
+  line-height: 1;
+}
+.lxr-bay__plate {
+  grid-area: plate;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0.5rem 0 0 0.5rem;
+  padding: 0.3rem 0.6rem;
+  align-self: start;
+  border-block-end: 1px solid var(--p-edge);
+  font-family: var(--lxr-cond);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+@media (min-width: 52rem) {
+  .lxr-bay__plate {
+    margin-block: 0.5rem;
+  }
+}
+.lxr-bay__count {
+  font-variant-numeric: tabular-nums;
+  color: var(--p-orange);
+}
+.lxr-bay__face {
+  grid-area: face;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  min-inline-size: 0;
+}
+.lxr-bay__blank {
+  display: flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  padding-inline: 0.75rem;
+  flex: 1 1 100%;
+  border: 1px dashed var(--p-edge);
+  font-family: var(--lxr-mono);
+  font-size: var(--lxs-fs-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--p-muted);
+}
+/* the top shelf: Offer, lit */
+.lxr-bay[data-stage='offer'] {
+  border-color: var(--lxs-orange);
+}
+.lxr-bay[data-stage='offer'] .lxr-bay__plate {
+  background: var(--lxs-orange);
+  border-color: var(--lxs-orange);
+  color: var(--lxs-board);
+}
+.lxr-bay[data-stage='offer'] .lxr-bay__count {
+  color: var(--lxs-board);
+}
+
+/* ── Strips: a sheet on the shelf ─────────────────────────────────── */
+
+.lxr-blade {
+  --lamp: var(--lxs-ink);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem;
+  flex: 1 1 15rem;
+  max-inline-size: 26rem;
+  min-block-size: 2.75rem;
+  padding: 0.45rem 0.75rem;
+  background: var(--p-sheet);
+  border: 1px solid var(--p-edge);
+  border-radius: 0;
+  color: var(--p-ink);
+  text-align: start;
+  cursor: pointer;
+  font: inherit;
+}
+.lxr-blade:hover {
+  background: var(--p-inset);
+  border-color: var(--p-ink);
+}
+.lxr-blade[aria-pressed='true'] {
+  border-color: var(--lxs-orange);
+  box-shadow: 0 0 0 2px var(--lxs-orange);
+}
+.lxr-blade[aria-pressed='true'] .lxr-blade__company::before {
+  content: '▸ ';
+  color: var(--p-orange);
+}
+[dir='rtl'] .lxr-blade[aria-pressed='true'] .lxr-blade__company::before {
+  content: '◂ ';
+}
+.lx-root .lxr-blade[data-ground]:focus-visible {
+  outline: 2px solid var(--lxs-orange);
+  outline-offset: 3px;
+}
+.lxr-blade__lamp {
+  display: block;
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+  background: var(--lamp);
+  border: 2px solid var(--lamp);
+  box-sizing: border-box;
+}
+/* a stage glyph per strip: a shape (hollow square, hollow ring, ring, half ring, wide pill, ...), never a colour */
+.lxr-blade[data-stage='not_applied'] .lxr-blade__lamp { background: transparent; }
+.lxr-blade[data-stage='planning'] .lxr-blade__lamp { background: transparent; border-radius: 50%; corner-shape: round; }
+.lxr-blade[data-stage='applied'] .lxr-blade__lamp { border-radius: 50%; corner-shape: round; }
+.lxr-blade[data-stage='networking'] .lxr-blade__lamp {
+  border-radius: 50%;
+  corner-shape: round;
+  background: linear-gradient(90deg, var(--lamp) 50%, transparent 50%);
+}
+.lxr-blade[data-stage='interviewing'] .lxr-blade__lamp { inline-size: 1.1rem; }
+.lxr-blade[data-stage='offer'] { --lamp: var(--lxs-orange-ink); }
+.lxr-blade[data-stage='offer'] .lxr-blade__lamp { box-shadow: 0 0 0 2px var(--p-sheet), 0 0 0 3px var(--lamp); }
+.lxr-blade[data-stage='rejected'],
+.lxr-blade[data-stage='withdrawn'] { --lamp: var(--lxs-meta); }
+.lxr-blade[data-stage='rejected'] .lxr-blade__lamp,
+.lxr-blade[data-stage='withdrawn'] .lxr-blade__lamp {
+  background: linear-gradient(45deg, transparent 42%, var(--lamp) 42% 58%, transparent 58%);
+}
+.lxr-blade__text {
+  display: grid;
+  min-inline-size: 0;
+}
+.lxr-blade__company {
+  font-family: var(--lxr-mono);
+  font-size: var(--lxs-fs-label);
+  color: var(--p-muted);
+  overflow-wrap: anywhere;
+}
+.lxr-blade__title {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.lxr-blade__meta {
+  display: grid;
+  justify-items: end;
+  gap: 0.15rem;
+  font-family: var(--lxr-mono);
+  font-size: var(--lxs-fs-label);
+  color: var(--p-muted);
+}
+.lxr-blade__flag {
+  color: var(--p-orange);
+  font-weight: 500;
+}
+
+/* ── Cold shelf ───────────────────────────────────────────────────── */
+
+.lxr-shelf {
+  padding: 0.9rem;
+  background: var(--p-sheet);
+  border: 1px dashed var(--p-edge);
+}
+.lxr-shelf__head {
+  margin: 0;
+  font-family: var(--lxr-cond);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.lxr-shelf__sub {
+  margin: 0.15rem 0 0.75rem;
+  font-size: 0.8125rem;
+  color: var(--p-muted);
+}
+.lxr-shelf__empty {
+  margin: 0;
+  color: var(--p-muted);
+}
+.lxr-shelf__list {
+  display: grid;
+  gap: 0.6rem;
+}
+.lxr-shelf__item {
+  display: grid;
+  gap: 0.2rem;
+}
+.lxr-shelf__stage {
+  font-family: var(--lxr-mono);
+  font-size: var(--lxs-fs-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--p-muted);
+}
+.lxr-shelf .lxr-blade {
+  flex-basis: auto;
+  max-inline-size: none;
+}
+
+/* ── The drawer (the application editor) ──────────────────────────── */
+
+.lxr-drawer {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem;
+  background: var(--p-sheet);
+  border: 1px solid var(--p-edge);
+  border-block-start: 4px solid var(--lxs-orange);
+  border-radius: 0;
+}
+@media (min-width: 62rem) {
+  .lxr-drawer {
+    position: sticky;
+    inset-block-start: calc(var(--lxc-bar-h) + 1rem);
+    max-block-size: calc(100dvh - var(--lxc-bar-h) - 2rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+.lxp-rack .rl-label {
+  font-family: var(--lxr-mono);
+  font-size: var(--lxs-fs-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--p-muted);
+}
+.lxp-rack .rl-app-editor__title {
+  margin: 0.25rem 0 0;
+  font-family: var(--lxs-serif);
+  font-size: 1.25rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  text-transform: none;
+  color: var(--p-ink);
+}
+.lxp-rack input[type='date'],
+.lxp-rack input[type='datetime-local'] {
+  color-scheme: dark;
+}

@@ -12,11 +12,10 @@ import { useArrival } from '@/components/ui/arrive';
  * published windows. The check is one small CDN-cached GET made after idle, so
  * a profile view pays nothing at first paint.
  */
-export function OfficeHoursProfileButton({ userId }: { userId: string }) {
-  const { t } = useTranslation('f-calendar');
+/** Whether the member has published office-hours windows: one small CDN-cached GET after idle. */
+export function useOfficeHoursAvailable(userId: string): boolean {
   const idle = useIdleReady();
   const [available, setAvailable] = useState(false);
-  const arrival = useArrival(available);
 
   useEffect(() => {
     if (!idle) return;
@@ -30,6 +29,14 @@ export function OfficeHoursProfileButton({ userId }: { userId: string }) {
       live = false;
     };
   }, [idle, userId]);
+
+  return available;
+}
+
+export function OfficeHoursProfileButton({ userId }: { userId: string }) {
+  const { t } = useTranslation('f-calendar');
+  const available = useOfficeHoursAvailable(userId);
+  const arrival = useArrival(available);
 
   if (!available) return null;
   return (

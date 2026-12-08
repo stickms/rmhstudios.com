@@ -1,5 +1,6 @@
 import { Wallet, Building2, ShieldCheck, Gift, CircleDollarSign } from 'lucide-react';
-import { payoutBreakdown, formatUsd } from '@/lib/rideshare/geo';
+import { payoutBreakdown } from '@/lib/rideshare/geo';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 
 interface PayoutBreakdownProps {
   fareCents: number | null | undefined;
@@ -14,6 +15,8 @@ interface PayoutBreakdownProps {
  */
 export function PayoutBreakdown({ fareCents, tipCents, estimate }: PayoutBreakdownProps) {
   const p = payoutBreakdown(fareCents, tipCents);
+  const fmt = useLocaleFormat();
+  const formatUsd = (cents: number) => fmt.number(cents / 100, { style: 'currency', currency: 'USD' });
 
   const rows = [
     { icon: CircleDollarSign, label: 'Trip fare', value: p.fareCents, tone: 'text-site-text' },

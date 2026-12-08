@@ -339,12 +339,13 @@ app with the pre-installed Chromium.
 ### 6. Still path and globe check (CI: `site-rest`, nightly and manual)
 
 `testing/e2e/site-rest.mjs` drives the **built** app in Chromium and pins what a unit test cannot see: the still path
-that [`design.md`](../design.md) section 1 owes a reader who asks for reduced motion. For `/`, `/terms` and
-`/settings`, with motion reduced and over a 1.5 s window once the page has settled: no `requestAnimationFrame` callback
-is pending and none is requested (the globe's idle drift is bounded separately). The number of WebGL contexts and
-workers is logged and no longer asserted (Steel's one-context limit was retired on 2026-12-06). Then, at 390 x 844 on
-`/`: the docked globe is a button with `aria-expanded=false` that controls a nav, a tap opens it (pins visible and
-inside the viewport), Escape closes it and returns focus, and frames stop once the move is over.
+that [`design.md`](../design.md) section 1 owes a reader who sets Globe motion to Still. For `/`, `/terms` and
+`/settings`, with Globe motion set to Still and over a 1.5 s window once the page has settled: no
+`requestAnimationFrame` callback is pending and none is requested (the globe's idle drift is bounded separately). The
+number of WebGL contexts and workers is logged and no longer asserted (Steel's one-context limit was retired on
+2026-12-06). Then, at 390 x 844 on `/`: the docked globe is a button with `aria-expanded=false` that controls a nav, a
+tap opens it (pins visible and inside the viewport), Escape closes it and returns focus, and frames stop once the move
+is over.
 
 ```bash
 pnpm build && PORT=7005 node .output/server/index.mjs

@@ -117,9 +117,9 @@ export function ImpersonationComparison({ reportId }: { reportId: string }) {
     // Both columns and their headings are chrome; only the two accounts wait.
     return (
       <section role="status" aria-label={t('comparison-loading', { defaultValue: 'Loading the two accounts' })}>
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-4">
           <Side loading side={null} heading={t('comparison-accused', { defaultValue: 'Reported account' })} />
-          <div className="min-w-0 lg:border-s lg:border-site-border lg:ps-6">
+          <div className="min-w-0 sm:border-s sm:border-site-border sm:ps-6">
             <Side loading side={null} heading={t('comparison-impersonated', { defaultValue: 'Said to be copied' })} />
           </div>
         </div>
@@ -136,9 +136,9 @@ export function ImpersonationComparison({ reportId }: { reportId: string }) {
   const comparison = query.data;
   return (
     <section className={arrival} aria-label={t('comparison-label', { defaultValue: 'The two accounts side by side' })}>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-4">
         <Side heading={t('comparison-accused', { defaultValue: 'Reported account' })} side={comparison.accused} />
-        <div className="min-w-0 lg:border-s lg:border-site-border lg:ps-6">
+        <div className="min-w-0 sm:border-s sm:border-site-border sm:ps-6">
           <Side
             heading={t('comparison-impersonated', { defaultValue: 'Said to be copied' })}
             side={comparison.impersonated}

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from '@/lib/toast';
 import { ListPlus, Check } from 'lucide-react';
@@ -20,17 +20,38 @@ type ListRow = ListView & {
  * AddToListSheet (§3) — add/remove a target account from the caller's lists.
  * Loads membership state lazily on open.
  */
-export function AddToListSheet({ targetUserId }: { targetUserId: string }) {
+export function AddToListSheet({
+  targetUserId,
+  open: openProp,
+  onOpenChange,
+}: {
+  targetUserId: string;
+  /** Controlled: the host opens the sheet from its own control (the profile's "…" menu) and no trigger is drawn. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}) {
   const { t } = useTranslation('c-lists');
   const refusalText = useRefusalText();
-  const [open, setOpen] = useState(false);
+  const controlled = openProp !== undefined;
+  const [ownOpen, setOwnOpen] = useState(false);
+  const open = controlled ? openProp : ownOpen;
+  const setOpen = (next: boolean) => {
+    if (!controlled) setOwnOpen(next);
+    onOpenChange?.(next);
+  };
   const [lists, setLists] = useState<ListRow[] | null>(null);
   const [pending, setPending] = useState<string | null>(null);
   const arrival = useArrival(lists !== null);
 
   async function load() {
     setOpen(true);
-    if (lists) return;
+    await fetchLists();
+  }
+
+  const fetching = useRef(false);
+  async function fetchLists() {
+    if (lists || fetching.current) return;
+    fetching.current = true;
     try {
       const data = await api(getUserListsApi, {
         query: {
@@ -44,6 +65,8 @@ export function AddToListSheet({ targetUserId }: { targetUserId: string }) {
           defaultValue: "Couldn't load your lists",
         }),
       );
+    } finally {
+      fetching.current = false;
     }
   }
 
@@ -88,12 +111,14 @@ export function AddToListSheet({ targetUserId }: { targetUserId: string }) {
 
   return (
     <>
-      <Button variant="default" size="sm" onClick={load}>
-        <ListPlus className="h-4 w-4" aria-hidden />
-        {t('add-to-list', {
-          defaultValue: 'Add to list',
-        })}
-      </Button>
+      {controlled ? null : (
+        <Button variant="default" size="sm" onClick={load}>
+          <ListPlus className="h-4 w-4" aria-hidden />
+          {t('add-to-list', {
+            defaultValue: 'Add to list',
+          })}
+        </Button>
+      )}
 
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent>
@@ -106,7 +131,14 @@ export function AddToListSheet({ targetUserId }: { targetUserId: string }) {
           </SheetHeader>
 
           {lists === null ? (
-            <p className="py-6 text-center text-sm text-site-text-muted">
+            <p
+              // A controlled sheet is opened by its host (the profile's "…"), not by `load`: the loading line mounting
+              // is the moment it opened, so the lists are fetched then (once; `fetchLists` skips a second call).
+              ref={(el) => {
+                if (el && controlled) void fetchLists();
+              }}
+              className="py-6 text-center text-sm text-site-text-muted"
+            >
               {t('loading', {
                 defaultValue: 'Loading…',
               })}
@@ -118,7 +150,7 @@ export function AddToListSheet({ targetUserId }: { targetUserId: string }) {
               })}
             </p>
           ) : (
-            <ul className={cn('divide-y divide-site-border', arrival)}>
+            <ul className={cn('divide-y divide-(--lq-rule)', arrival)}>
               {lists.map((l) => (
                 <li key={l.id}>
                   <button

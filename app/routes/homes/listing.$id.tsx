@@ -9,9 +9,6 @@ import { createFileRoute } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { ListingPage } from '@/components/homes/listing/ListingPage';
 import listingCss from '@/components/homes/pages/listing.css?url';
-import fontsCss from '@/app/fonts/homes-listing.css?url';
-import gelasioLatin from '@/app/fonts/vendor/@fontsource-variable/gelasio/files/gelasio-latin-wght-normal.woff2?url';
-import { preloadFont } from '@/lib/fonts/self-hosted';
 import { getListing } from '@/lib/homes/listings.server';
 import { buildCanonical, buildMeta } from '@/lib/seo';
 import { currentDocumentLocale, formatNumber } from '@/lib/core/format';
@@ -72,7 +69,7 @@ export const Route = createFileRoute('/homes/listing/$id')({
         // active ones only, for the same reason.
         ...(status === 'ACTIVE' ? [] : [{ name: 'robots', content: 'noindex, follow' }]),
       ],
-      links: [buildCanonical(path), { rel: 'stylesheet', href: fontsCss }, preloadFont(gelasioLatin), { rel: 'stylesheet', href: listingCss }],
+      links: [buildCanonical(path), { rel: 'stylesheet', href: listingCss }],
     };
   },
   component: ListingDetailRoute,

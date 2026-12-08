@@ -1,4 +1,4 @@
-import { Suspense, lazy, memo, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, memo, useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { BadgeCheck } from 'lucide-react';
@@ -18,7 +18,7 @@ import { useLocaleStore } from '@/stores/localeStore';
 import { ARRIVE, ArrivalSuspense } from '@/components/ui/arrive';
 import { CoveredLine } from '@/components/feed/CoveredLine';
 import { useAppliedContentWarning } from '@/components/feed/use-show-content-warnings';
-import { feedKickerLabel } from '@/components/feed/kicker-labels';
+import { FeedRelease, type ReleaseDensity } from '@/components/feed/FeedRelease';
 import { usePostAction } from '@/components/feed/feed-nav';
 import { postLinkPreviewUrl, textWithoutPreviewedLink } from '@/lib/feed/first-link';
 import { LinkPreviewSkeleton } from '@/components/feed/LinkPreviewSkeleton';
@@ -31,10 +31,29 @@ const LinkPreview = lazy(() =>
 );
 const FeedRowMenu = lazy(loadFeedRowMenu);
 
-/** "GAME_ANNOUNCEMENT" → "Game announcement": the last-resort label when a feed category has no translation. */
-function humanizeKicker(raw: string): string {
-  const words = raw.replace(/[_-]+/g, ' ').trim().toLowerCase();
-  return words.charAt(0).toUpperCase() + words.slice(1);
+const TAG_OR_MENTION = /([@#][A-Za-z0-9_]+)/;
+
+/**
+ * The body text with its #tags and @mentions as links (the accent goes on tags, spec decision 13), each in a `<bdi>`.
+ * They sit above the row's stretch link (feed.css), so a press on a tag opens the tag and a press anywhere else opens
+ * the post. Web addresses stay text: the first one is the link card under the post.
+ */
+function linkifyTags(text: string): React.ReactNode {
+  const parts = text.split(TAG_OR_MENTION);
+  if (parts.length === 1) return text;
+  return parts.map((part, i) => {
+    if (i % 2 === 0) return part;
+    const name = part.slice(1);
+    return part.startsWith('#') ? (
+      <Link key={i} to={`/tag/${name}` as string} className="lq-post__tag">
+        <bdi>{part}</bdi>
+      </Link>
+    ) : (
+      <Link key={i} to="/u/$userid" params={{ userid: name }} className="lq-post__tag">
+        <bdi>{part}</bdi>
+      </Link>
+    );
+  });
 }
 
 function hrefFor(item: FeedItem): string {
@@ -46,22 +65,36 @@ function hrefFor(item: FeedItem): string {
 }
 
 /**
- * A `FeedItem` as one item on the home spine (Steel section 10, Home): a dot, the author line in `t-meta`, the text in
- * `t-post`, the picture, and the K8 action words. No box (S1, R3): the row is separated from the next by the spine's rule.
+ * A `FeedItem` as one post in the home feed (Meniscus, spec decision 7): a 40px avatar in the inline-start column, the
+ * byline (the name at 600, the handle and time muted, one line), the text at 17/28 set in its own direction
+ * (`dir="auto"`, `unicode-bidi: plaintext`) and capped at 34em, the picture on the 20px curve, and the action row. No
+ * box: posts are separated by one hairline that starts at the text column.
  *
- * A post is the author, text and media inside ONE link to the thread, with the action row beside it, never inside it
- * (an anchor cannot hold buttons). The three dots at the top end open the post's menu (owner, 2026-11-13): the same
- * menu the post card and the post page have, in a chunk of its own (`FeedRowMenu`) so the feed does not pay for it. A platform announcement (a game, an app, an article, a study) is the same kind of
- * row with less in it: its kind in `t-meta`, the title, one line, and a text link.
+ * A post is ONE stretch link to the thread laid over the avatar, author, text and media (`lq-post__hit`), named by the
+ * byline and the text so a screen reader hears "Ines Carvalho @ines 1h Walked up…" and not the avatar's initials. The
+ * #tags and @mentions in the text are links of their own raised above it, and the action row is beside it, never
+ * inside it (an anchor cannot hold buttons). The three dots at the top end open the post's menu (owner, 2026-11-13): the same
+ * menu the post card and the post page have, in a chunk of its own (`FeedRowMenu`) so the feed does not pay for it. A
+ * studio release (a game, an app, an article) is a warm pool instead, at the density the feed gives it (`FeedRelease`).
  *
  * **This is deliberately not `components/feed/RMHarkCard`.** They render the same `FeedItem`, but the card owns a heavier
  * interactive post (reactions, view tracking, the profile hover card) for the pages that show one post at full size; the home
  * feed keeps this compact row and shares the action words with it. What they must not do is disagree about the same
  * post: the shared pieces are shared for real (`relativeTimeShort`, `RelativeTime`, `UserAvatar`, `RMHarkActions`).
  */
-export const FeedRow = memo(function FeedRow({ item }: { item: FeedItem }) {
+export const FeedRow = memo(function FeedRow({
+  item,
+  density = 'compact',
+  first = false,
+}: {
+  item: FeedItem;
+  /** The feed's first row: its picture is above the fold and loads eagerly (FeedMedia `priority`). */
+  first?: boolean;
+  /** A studio release's size (FeedRelease): the home feed picks it from the release's place in the feed. */
+  density?: ReleaseDensity;
+}) {
   const { t } = useTranslation('feed');
-  const contentRef = useRef<HTMLParagraphElement | null>(null);
+  const contentRef = useRef<HTMLElement | null>(null);
   const [clamped, setClamped] = useState(false);
   const isRmhark = item.type === 'rmhark';
   const warning = useAppliedContentWarning({
@@ -77,9 +110,11 @@ export const FeedRow = memo(function FeedRow({ item }: { item: FeedItem }) {
   const bodyText = previewFailed
     ? (item.content ?? '')
     : textWithoutPreviewedLink(item.content ?? '', linkPreviewUrl && !item.pending ? linkPreviewUrl : null);
-  const rawKicker = item.category || item.type;
-  const kicker = feedKickerLabel(t, rawKicker) ?? humanizeKicker(rawKicker);
   const href = hrefFor(item);
+  const rowId = useId();
+  const nameId = `${rowId}-n`;
+  const metaId = `${rowId}-m`;
+  const textId = `${rowId}-b`;
   const external = href.startsWith('http');
   // An optimistic post has a temporary id: there is nothing to open and nothing to like until the server answers.
   const pending = Boolean(item.pending);
@@ -123,35 +158,39 @@ export const FeedRow = memo(function FeedRow({ item }: { item: FeedItem }) {
       : undefined;
   const postFlair = cosmetics?.postFlair?.gradient ?? cosmetics?.postFlair?.color ?? null;
 
+  // The stretch link's name: who, when, and what they said (the text is clamped visually, not for a screen reader).
+  const linkName = [nameId, metaId, bodyText && !covered ? textId : null].filter(Boolean).join(' ');
+
   const body = isRmhark ? (
     <>
-      <div className={hasMenu ? 'flex items-center gap-2.5 pe-9' : 'flex items-center gap-2.5'}>
+      <span className="lq-post__ava" aria-hidden>
         <UserAvatar
           src={item.user?.image ?? undefined}
           alt=""
-          size={28}
+          size={40}
+          fallback="initials"
           fallbackName={item.user?.name || item.user?.handle || undefined}
         />
-        <div className="min-w-0">
-          <span className="t-body flex items-center gap-1 font-semibold text-site-text">
-            <bdi className="truncate" style={nameStyle} data-slot="author-name">
-              {displayName}
-            </bdi>
-            <BadgeMark
-              badge={cosmetics?.badge}
-              size={16}
-              title={t('equipped-badge', { defaultValue: 'Equipped badge' })}
-              className="shrink-0"
-            />
-            {item.user?.isVerified ? (
-              <>
-                <BadgeCheck className="size-3.5 shrink-0" aria-hidden />
-                <span className="sr-only">{t('verified', { defaultValue: 'Verified' })}</span>
-              </>
-            ) : null}
-            {item.user?.isBot ? <AutomatedBadge /> : null}
-          </span>
-          <span className="t-meta block truncate">
+      </span>
+      <div className="lq-post__main">
+        <span className="lq-post__by">
+          <bdi id={nameId} className="lq-post__name" style={nameStyle} data-slot="author-name">
+            {displayName}
+          </bdi>
+          <BadgeMark
+            badge={cosmetics?.badge}
+            size={16}
+            title={t('equipped-badge', { defaultValue: 'Equipped badge' })}
+            className="shrink-0"
+          />
+          {item.user?.isVerified ? (
+            <>
+              <BadgeCheck className="size-3.5 shrink-0" aria-hidden />
+              <span className="sr-only">{t('verified', { defaultValue: 'Verified' })}</span>
+            </>
+          ) : null}
+          {item.user?.isBot ? <AutomatedBadge /> : null}
+          <span id={metaId} className="lq-post__meta">
             {item.user?.handle ? <bdi>{`@${item.user.handle}`}</bdi> : ''}
             {item.createdAt ? (
               <>
@@ -160,56 +199,47 @@ export const FeedRow = memo(function FeedRow({ item }: { item: FeedItem }) {
               </>
             ) : null}
           </span>
-        </div>
-      </div>
-      {covered ? (
-        // A content warning reason stands in for the text and media (sprint 06 #16). The row is one link, so there is
-        // no button here: the post page has the reveal.
-        <CoveredLine reason={warning.reason} className="t-post mt-2 break-words" />
-      ) : bodyText ? (
-        <p ref={contentRef} dir="auto" className="t-post mt-2 line-clamp-5 break-words whitespace-pre-wrap">
-          {bodyText}
-        </p>
-      ) : null}
-      {clamped && !covered ? (
-        <span className="t-body mt-1 block font-medium underline" data-world-skip="">
-          {t('read-more', { defaultValue: 'Read more' })}
         </span>
-      ) : null}
-      {translation && !covered ? (
-        <p
-          className={cn(
-            't-body mt-2 border-s border-site-border ps-3 break-words whitespace-pre-wrap',
-            ARRIVE,
-          )}
-        >
-          {translation}
-        </p>
-      ) : null}
-      {pending ? (
-        <span className="t-meta mt-2 block">{t('posting', { defaultValue: 'Posting…' })}</span>
-      ) : covered ? null : (
-        <FeedMedia
-          imageUrls={item.imageUrls}
-          imageAlts={item.imageAlts}
-          gifUrl={item.gifUrl}
-          gifAlt={item.gifAlt}
-          sensitive={item.isSensitive}
-        />
-      )}
+        {covered ? (
+          // A content warning reason stands in for the text and media (sprint 06 #16). The row is one link, so there is
+          // no button here: the post page has the reveal.
+          <CoveredLine reason={warning.reason} className="lq-post__body break-words" />
+        ) : bodyText ? (
+          <p
+            id={textId}
+            ref={contentRef as React.Ref<HTMLParagraphElement>}
+            dir="auto"
+            className="lq-post__body line-clamp-5 break-words whitespace-pre-wrap"
+          >
+            {linkifyTags(bodyText)}
+          </p>
+        ) : null}
+        {clamped && !covered ? (
+          <span className="lq-post__more-text">{t('read-more', { defaultValue: 'Read more' })}</span>
+        ) : null}
+        {translation && !covered ? (
+          <span
+            dir="auto"
+            className={cn('lq-post__body lq-post__translation break-words whitespace-pre-wrap', ARRIVE)}
+          >
+            {translation}
+          </span>
+        ) : null}
+        {pending ? (
+          <span className="lq-post__meta mt-2 block">{t('posting', { defaultValue: 'Posting…' })}</span>
+        ) : covered ? null : (
+          <FeedMedia
+            imageUrls={item.imageUrls}
+            imageAlts={item.imageAlts}
+            gifUrl={item.gifUrl}
+            gifAlt={item.gifAlt}
+            sensitive={item.isSensitive}
+            priority={first}
+          />
+        )}
+      </div>
     </>
-  ) : (
-    <>
-      <span className="t-meta block">{kicker}</span>
-      <h3 className="t-heading mt-1">{item.title}</h3>
-      {item.description ? (
-        <p className="t-body mt-1 line-clamp-1 text-site-text-muted">{item.description}</p>
-      ) : null}
-      <span className="t-body mt-1 block font-medium underline" data-world-skip="">
-        {t('read-more', { defaultValue: 'Read more' })}
-      </span>
-    </>
-  );
+  ) : null;
 
   // The take meter's buttons can't sit inside the link, so like the action row it is the link's sibling.
   const take =
@@ -220,7 +250,7 @@ export const FeedRow = memo(function FeedRow({ item }: { item: FeedItem }) {
   return (
     <SpineItem
       as="article"
-      className={pending ? 'opacity-60' : undefined}
+      className={cn(isRmhark ? 'lq-post' : `lq-release lq-release--${density}`, pending && 'opacity-60')}
       aria-busy={pending || undefined}
       // The current post of the feed keys (j / k): a real focus target. Enter on the row itself opens it.
       data-feed-post={item.id}
@@ -233,23 +263,26 @@ export const FeedRow = memo(function FeedRow({ item }: { item: FeedItem }) {
       }}
     >
       {postFlair ? <span aria-hidden className="post-flair" style={{ background: postFlair }} /> : null}
-      {pending ? (
-        <div>{body}</div>
-      ) : external ? (
-        <a href={href} className="block" target="_blank" rel="noopener noreferrer">
-          {body}
-        </a>
+      {!isRmhark ? (
+        <FeedRelease item={item} density={density} />
       ) : (
-        <Link to={href} className="block">
+        <div className="lq-post__link">
+          {pending ? null : external ? (
+            // The stretch link is empty by design: aria-labelledby names it from the byline and the text.
+            // eslint-disable-next-line jsx-a11y/anchor-has-content
+            <a
+              href={href}
+              className="lq-post__hit"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-labelledby={linkName}
+            />
+          ) : (
+            <Link to={href} className="lq-post__hit" aria-labelledby={linkName} />
+          )}
           {body}
-        </Link>
+        </div>
       )}
-      {/* The link card is the row link's sibling: an anchor cannot sit inside another. */}
-      {linkPreviewUrl && !pending ? (
-        <ArrivalSuspense fallback={<LinkPreviewSkeleton className="mt-3" />}>
-          <LinkPreview url={linkPreviewUrl} className="mt-3" onUnavailable={() => setPreviewFailed(true)} />
-        </ArrivalSuspense>
-      ) : null}
       {hasMenu ? (
         <div className="feed-row__menu">
           <PostMenuTrigger
@@ -277,15 +310,26 @@ export const FeedRow = memo(function FeedRow({ item }: { item: FeedItem }) {
           ) : null}
         </div>
       ) : null}
-      {take}
-      {isRmhark && !item.locked && !pending && (
-        <PostPlusBadges
-          postId={item.actualId ?? item.id}
-          seriesId={item.seriesId}
-          expiresAt={item.expiresAt}
-        />
-      )}
-      {isRmhark && !pending ? <RMHarkActions item={item} /> : null}
+      {isRmhark ? (
+        // Everything after the link hangs on the text column (avatar 40 + 14), as the mock's post does.
+        <div className="lq-post__tail">
+          {/* The link card is the row link's sibling: an anchor cannot sit inside another. */}
+          {linkPreviewUrl && !pending ? (
+            <ArrivalSuspense fallback={<LinkPreviewSkeleton className="mt-3" />}>
+              <LinkPreview url={linkPreviewUrl} className="mt-3" onUnavailable={() => setPreviewFailed(true)} />
+            </ArrivalSuspense>
+          ) : null}
+          {take}
+          {!item.locked && !pending && (
+            <PostPlusBadges
+              postId={item.actualId ?? item.id}
+              seriesId={item.seriesId}
+              expiresAt={item.expiresAt}
+            />
+          )}
+          {!pending ? <RMHarkActions item={item} /> : null}
+        </div>
+      ) : null}
     </SpineItem>
   );
 });

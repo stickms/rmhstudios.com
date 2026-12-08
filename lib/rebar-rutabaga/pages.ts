@@ -1,43 +1,28 @@
 /**
- * Rebar & Rutabaga: the site's pages, each with the ground it is set on. The menu overlay draws a swatch from this (a
- * guest sees at once that every page is a different room) and the pearl wipe fills with the ground of the page it is
- * going to, so the circle that covers the old page is already the colour of the new one.
- *
- * Pages not yet redesigned keep the velvet of the old house until their own chunk lands.
+ * Rebar & Rutabaga: the site's pages. The menu overlay draws each page's figure glyph from this (a disc for the
+ * menu, a docket for the kitchen, a bottle for the cellar...), in ink on plate. The room does not change from page to
+ * page, so the pearl wipe is always steel and no page carries a ground of its own.
  */
-import { COURSE_THEME } from './theme';
-import { isCourseId } from './course-ids';
+export type PageKey =
+  'index' | 'menu' | 'kitchen' | 'cellar' | 'house' | 'rooms' | 'private-dining' | 'reservations' | 'visit';
 
-export type PageKey = 'index' | 'menu' | 'kitchen' | 'cellar' | 'house' | 'rooms' | 'private-dining' | 'reservations' | 'visit';
+/** The figure each page is drawn from, as a glyph in the menu overlay. */
+export type PageGlyph = 'candle' | 'disc' | 'docket' | 'bottle' | 'hook' | 'plan' | 'setting' | 'tally' | 'arrow';
 
-export interface PageGround {
+export interface PageEntry {
   key: PageKey;
   path: string;
-  bg: string;
-  dot: string;
+  glyph: PageGlyph;
 }
 
-const VELVET = { bg: '#0a0807', dot: '#c9a24f' };
-
-export const PAGE_GROUNDS: readonly PageGround[] = [
-  { key: 'index', path: '/rebar-rutabaga', bg: '#0b0907', dot: '#ffb45a' },
-  { key: 'menu', path: '/rebar-rutabaga/menu', bg: '#f3f3ef', dot: '#cf3a1d' },
-  { key: 'kitchen', path: '/rebar-rutabaga/kitchen', ...VELVET },
-  { key: 'cellar', path: '/rebar-rutabaga/cellar', ...VELVET },
-  { key: 'house', path: '/rebar-rutabaga/house', ...VELVET },
-  { key: 'rooms', path: '/rebar-rutabaga/rooms', ...VELVET },
-  { key: 'private-dining', path: '/rebar-rutabaga/private-dining', ...VELVET },
-  { key: 'reservations', path: '/rebar-rutabaga/reservations', bg: '#dde5d6', dot: '#a3201a' },
-  { key: 'visit', path: '/rebar-rutabaga/visit', ...VELVET },
+export const PAGE_GROUNDS: readonly PageEntry[] = [
+  { key: 'index', path: '/rebar-rutabaga', glyph: 'candle' },
+  { key: 'menu', path: '/rebar-rutabaga/menu', glyph: 'disc' },
+  { key: 'kitchen', path: '/rebar-rutabaga/kitchen', glyph: 'docket' },
+  { key: 'cellar', path: '/rebar-rutabaga/cellar', glyph: 'bottle' },
+  { key: 'house', path: '/rebar-rutabaga/house', glyph: 'hook' },
+  { key: 'rooms', path: '/rebar-rutabaga/rooms', glyph: 'plan' },
+  { key: 'private-dining', path: '/rebar-rutabaga/private-dining', glyph: 'setting' },
+  { key: 'reservations', path: '/rebar-rutabaga/reservations', glyph: 'tally' },
+  { key: 'visit', path: '/rebar-rutabaga/visit', glyph: 'arrow' },
 ];
-
-/** The chrome ground, used by the 404 and anything unlisted. */
-export const CHROME_BG = '#16191b';
-
-/** The ground of the page at `pathname`, for the pearl wipe. */
-export function groundFor(pathname: string): string {
-  const clean = pathname.replace(/\/+$/, '') || '/';
-  const course = /^\/rebar-rutabaga\/menu\/([^/]+)$/.exec(clean);
-  if (course && isCourseId(course[1]!)) return COURSE_THEME[course[1]].bg;
-  return PAGE_GROUNDS.find((p) => p.path === clean)?.bg ?? CHROME_BG;
-}

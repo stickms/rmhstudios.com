@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import ContactPage from '@/components/rmh-datacenter/ContactPage';
+import pageCss from '@/components/rmh-datacenter/pages/contact.css?url';
 import { buildMeta, buildCanonical } from '@/lib/seo';
 
 const PATH = '/rmh-datacenter/contact';
@@ -13,7 +14,10 @@ export const Route = createFileRoute('/rmh-datacenter/contact')({
   }),
   head: () => ({
     meta: buildMeta({ title: TITLE, description: DESC, path: PATH }),
-    links: [buildCanonical(PATH)],
+    links: [
+      { rel: 'stylesheet', href: pageCss },
+      buildCanonical(PATH),
+    ],
   }),
   component: ContactRoute,
 });

@@ -16,6 +16,7 @@ type MathAttrs = React.HTMLAttributes<HTMLElement> & {
   rspace?: string;
   linethickness?: string;
   columnalign?: string;
+  columnspacing?: string;
   width?: string;
 };
 

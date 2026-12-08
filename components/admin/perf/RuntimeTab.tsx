@@ -2,6 +2,7 @@ import { RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { SkeletonText } from '@/components/ui/skeleton';
+import { AdminScroll } from '@/components/admin/AdminRows';
 import { TableSkeletonRows } from '@/components/admin/AdminRowsSkeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
@@ -125,7 +126,7 @@ function HeapSection() {
       {loading && !data ? (
         <div role="status" aria-label={t('heap-loading', { defaultValue: 'Loading heap statistics' })}>
           <SkeletonText variant="t-body" widths={['60%']} />
-          <div aria-hidden className="-mx-[var(--site-page-gutter)] mt-3 overflow-x-auto px-[var(--site-page-gutter)]">
+          <div aria-hidden className="-mx-[var(--site-page-gutter)] mt-3 overflow-x-auto px-[var(--site-page-gutter)] lg:mx-0 lg:px-0">
             <table className="t-body w-full min-w-max">
               {heapHead}
               <tbody>
@@ -148,12 +149,7 @@ function HeapSection() {
               detached: fmtInt(data.heap.number_of_detached_contexts),
             })}
           </p>
-          <div
-            className={cn(
-              '-mx-[var(--site-page-gutter)] overflow-x-auto px-[var(--site-page-gutter)]',
-              arrival,
-            )}
-          >
+          <AdminScroll label={t('heap-title', { defaultValue: 'V8 heap spaces' })} className={arrival}>
             <table className="t-body w-full min-w-max">
               {heapHead}
               <tbody>
@@ -173,7 +169,7 @@ function HeapSection() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </AdminScroll>
         </>
       )}
     </section>
@@ -203,7 +199,7 @@ export function RuntimeTab({ overview }: { overview: PerfOverview }) {
             })}
           </p>
         ) : (
-          <div className="grid gap-3 lg:grid-cols-2">
+          <div className="grid gap-3">
             <RedisCard
               title={
                 overview.redis.distinct
@@ -233,7 +229,7 @@ export function RuntimeTab({ overview }: { overview: PerfOverview }) {
             })}
           </p>
         ) : (
-          <div className="grid gap-3 lg:grid-cols-2">
+          <div className="grid gap-3">
             {cgroups.map((s) => {
               const c = s.cgroup!;
               return (
@@ -298,7 +294,7 @@ export function RuntimeTab({ overview }: { overview: PerfOverview }) {
         <h2 className="t-heading text-site-text">
           {t('gc-title', { defaultValue: 'Garbage collection' })}
         </h2>
-        <div className="-mx-[var(--site-page-gutter)] overflow-x-auto px-[var(--site-page-gutter)]">
+        <AdminScroll label={t('gc-title', { defaultValue: 'Garbage collection' })}>
           <table className="t-body w-full min-w-max">
             <thead>
               <tr>
@@ -352,7 +348,7 @@ export function RuntimeTab({ overview }: { overview: PerfOverview }) {
               })}
             </tbody>
           </table>
-        </div>
+        </AdminScroll>
       </section>
 
       <HeapSection />

@@ -28,13 +28,13 @@ export function ProfilePostsPanel({
   const isNew = useArrivingKeys(items.map((i) => i.id));
   const endArrival = useArrival(!hasMore);
   return (
-    <div data-flyover-surface="profile">
+    <div>
       {/* The person's history is the spine: stations by period, posts hanging under them. Before the first page it is
           the same spine with a station and four cards reserved, so the posts land where their placeholders were. */}
       {items.length === 0 && loadingItems && (
         <Spine aria-busy="true">
           <LoadingStatus label={t('loading-posts', { defaultValue: 'Loading posts…' })} />
-          <SpineStationSkeleton numbered />
+          <SpineStationSkeleton />
           <RMHarkCardSkeletons count={4} />
         </Spine>
       )}
@@ -43,7 +43,6 @@ export function ProfilePostsPanel({
           {groupPostsByPeriod(items).map((period) => (
             <Fragment key={period.key}>
               <SpineStation
-                numbered
                 className={period.items[0] && isNew(period.items[0].id) ? ARRIVE : undefined}
               >
                 {period.kind === 'this-week'
@@ -100,12 +99,12 @@ export function ProfilePostsPanel({
       )}
 
       {!hasMore && items.length > 0 && (
-        <div className={cn('t-meta py-6', endArrival)}>
+        <div className={cn('lq-profile-end', endArrival)}>
           {t('reached-the-end', { defaultValue: "You've reached the end" })}
         </div>
       )}
 
-      <div ref={sentinelRef} className="h-1" data-world-more={hasMore || undefined} />
+      <div ref={sentinelRef} className="h-1" />
     </div>
   );
 }

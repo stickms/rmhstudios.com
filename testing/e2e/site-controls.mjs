@@ -26,6 +26,10 @@ const cssBuild = await build({
 });
 const outputs = Array.isArray(cssBuild) ? cssBuild : [cssBuild];
 const css = outputs.flatMap((r) => r.output).find((o) => o.fileName.endsWith('.css')).source;
+// feed.css is an entry sheet of partials (css-split-contract): inline them in order, as the build does.
+const feedCss = readFileSync(join(root, 'components/feed/feed.css'), 'utf8').replace(/^@import '\.\/(feed\/[^']+\.css)';$/gm, (_, part) =>
+  readFileSync(join(root, 'components/feed', part), 'utf8'),
+);
 const js = await bundle({
   stdin: {
     resolveDir: root,
@@ -96,7 +100,7 @@ try {
     route.fulfill({
       contentType: 'text/html',
       body: `<meta name="viewport" content="width=device-width, initial-scale=1">
-      <style>${css}\n${readFileSync(join(root, 'components/feed/feed.css'), 'utf8')}
+      <style>${css}\n${feedCss}
       body{margin:0;padding:20px}main{max-width:660px;min-height:0;margin:auto;display:grid;gap:20px;align-content:start}
       h1{font-size:28px;font-weight:700}h2{font-weight:600}.social-post{padding:20px;margin:0}
       .actions{display:flex;flex-wrap:wrap;gap:8px}#legacy,#opt-out,#drag{padding:10px}

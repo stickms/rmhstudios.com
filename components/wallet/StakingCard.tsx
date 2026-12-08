@@ -92,7 +92,7 @@ export function StakingCard() { const fmt = useLocaleFormat().number;
  return (
  <section className={cn('py-5', arrival)}>
  <VaultHead>
- <span className="inline-flex items-center gap-1 rounded-full bg-site-accent/15 px-2 py-0.5 text-xs font-semibold text-site-accent">
+ <span className="inline-flex items-center gap-1 rounded-full bg-site-accent/15 px-2 py-0.5 text-xs font-semibold text-site-text">
  <TrendingUp className="h-3 w-3"/> {(data.apr * 100).toFixed(0)}% APR
  </span>
  </VaultHead>

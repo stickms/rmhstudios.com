@@ -3,6 +3,23 @@
 > **Direction (owner, 2026-12-06).** "We've moved on from Steel": RMH Studios "is now a design forward company,
 > implementing a variety of boundary pushing design features".
 
+## Before you build, and before you commit
+
+Before you design, brief or build anything a reader sees:
+
+1. Read this file. At least sections 1 (what every page owes), 3 (type), 6 (words) and 8 (sources); for a full-screen
+   app, section 9 says which sections bind it.
+2. Name three references and what each gives, in the unit's `REFERENCES.md` (SR1, section 8).
+3. Keep the unit to three font families and three widths at most (section 3).
+4. A brief for another agent or person names the sections that apply, by number, and links this file. Builders read the
+   file, not a summary of it.
+
+Before you commit:
+
+5. Run `pnpm check:consistency`. It holds the references file, the type caps and the words checks (section 5).
+6. Look at Day and Night at 390px and 1280px, in Arabic, and with Globe motion set to Still.
+7. State the cost of anything that paints every frame, and credit every new face, picture or asset beside it (SR4).
+
 There is no house style. A page, a game or a feature is designed for what it is, from references, and is expected to do
 things other sites do not. Two things hold across all of it:
 
@@ -31,14 +48,21 @@ a rule.
 | **Readable**              | Every text pair holds 4.5:1 against what it sits on, and every control boundary 3:1, in every theme the page appears in. Text over a picture, a gradient or a canvas is measured at its worst point.                                                                                                                    |
 | **Not colour alone**      | A state (on, unread, error, live) is never shown by colour alone: it has a glyph, a label, a weight or a position too. The colour-vision modes retint success and danger.                                                                                                                                               |
 | **Keyboard and reader**   | Everything a pointer can do, a keyboard can do. Every control has a name for a screen reader. The focus ring (`outline: 2px solid var(--site-text); outline-offset: 2px`) is visible on whatever it lands on and is never suppressed. The skip link stays the first focusable element.                                  |
-| **Touch**                 | A touch target is 44 by 44px, even where the visible control is smaller.                                                                                                                                                                                                                                                |
-| **A still path**          | Under `prefers-reduced-motion` and the Globe motion setting Still (`motionStill()` in `lib/appearance/prefs.ts`) the page is still and complete: nothing is lost with the motion. A loop stops when the tab is hidden, when it is off screen and when nothing is moving.                                                |
+| **Touch**                 | A touch target is 44 by 44px, even where the visible control is smaller. One exception, for a fine pointer only: rows in a dense list that touch one another (the desktop stem's places, 38px, 34px on a short window) may take their pitch as the target, which stays over WCAG 2.5.8's 24px; under `(pointer: coarse)` they are 44px. |
+| **A still path**          | Under the Globe motion setting Still (`motionStill()` in `lib/appearance/prefs.ts`) the page is still and complete: nothing is lost with the motion. A loop stops when the tab is hidden, when it is off screen and when nothing is moving.                                                                             |
 | **Every theme**           | Colours and radii come from tokens (section 2), so Day, Night, every bought theme and the colour-vision modes reach the page. A design that needs its own palette defines a scoped variable group and binds it in `@theme inline`; it does not type colours into class strings.                                         |
 | **Every language**        | Every string goes through `t()` with a literal `defaultValue`, and a change of wording is a new key. Layout uses logical properties (`ps-*`, `ms-*`, `border-s`, `inset-inline-start`) so `ar` mirrors.                                                                                                                 |
 | **A cost that is stated** | What a feature adds in bytes, frame time and long tasks is measured and written in its pull request, and the budgets hold (`scripts/check-bundle-budget.ts`, `performance-guardrails.test.ts`, `filter-cost-budget.test.ts`). WebGL and canvas have a fallback for no context and for a weak device (`lib/low-end.ts`). |
 | **The shared controls**   | A button, a field, a tab strip, a dialog, a menu and a toast come from `components/ui/`. A page does not hand-write a second copy; a design that needs a control the kit lacks adds it to the kit. A `_site` page sits in the shell and takes its frame from `PageLayout` or `PageFrame`.                               |
 
 Everything else is the design's to decide: colour, depth, material, type, layout and motion.
+
+**Motion leads (owner, 2026-12-08).** The site should be "made off of well done interesting animations". Motion is a
+primary material, not a finish. A redesign says how the page moves (how it arrives, how it answers the pointer, how it
+changes with scroll, how one view becomes the next) as early as it says how the page looks. It takes timings and easings
+from references measured with the Awwwards MCP's motion tools, and builds with the motion rows and servers in
+[`docs/design-sources.md`](docs/design-sources.md). "Well done" is this section: the still path is whole, a loop stops
+when nobody can see it, and the cost in frame time is measured and stated.
 
 **Retired on 2026-12-06, with their gates.** A contributor who remembers these should know they no longer apply: flat
 first (no gradient, blur, glow, translucency or shadow), chrome in three places only, rules before boxes (no card or
@@ -73,8 +97,20 @@ The values live in `app/globals/tokens-themes.css` and are pinned, with the cont
 | `--site-success`       | `#167d3a` | `#3fb26b` | Confirmation                            |
 | `--site-radius`        | `8px`     | `8px`     | Controls, pictures                      |
 | `--site-radius-sm`     | `4px`     | `4px`     | Tags, small chips                       |
+| `--site-radius-pool`   | `28px`    | `28px`    | Meniscus pools and sheets               |
+| `--site-radius-pill`   | `999px`   | `999px`   | Meniscus pills, capsules, droplets      |
 | `--chrome-flat`        | `#737c87` | `#6b7480` | A chrome thumb at rest                  |
 | `--chrome-1` to `-6`   | see sheet | see sheet | The six stops of the chrome gradient    |
+
+Meniscus (owner, 2026-12-08) mixes its fills from these tokens rather than adding colours: `components/ui/liquid.css`
+defines `--lq-pool` (the ink at 3.5% over transparent in Day, 7% in Night, so a bought theme's glow shows through),
+`--lq-pool-2` and `--lq-pool-3` for hover and press, `--lq-sheet`, the selected tab's droplet `--lq-thumb` (the sheet in
+Day, ink at 17% over the surface in Night), `--lq-rule`, the pearl rim `--lq-rim` (a 1px hairline of ink at 12%, 14% in
+Night, never fading to the bare surface, with a soft highlight along its top), `--lq-media-radius` (the pool radius less
+8px), `--lq-squircle` (an app icon's corner as a share of its side), the warm release pool `--lq-hearth` (the ground
+with 6% of `--site-warning` mixed in, 7% in Night) and the press spring `--lq-spring`. The two radii above are on
+`:root` only, so Night inherits them; markup reads them as `rounded-[var(--site-radius-pool)]`
+(`local/no-hardcoded-radius` accepts any token).
 
 A design adds tokens when it needs them: a shadow, a second accent, a larger radius, a palette of its own. It gives them
 new names. The old glass, jelly, arc and shadow tokens and the opaque-surface, bright-border, dim-text and dim-accent
@@ -90,7 +126,8 @@ the owner's 2026-11-19 decision for that catalogue: at most three colours, neigh
 
 ## 3. Type
 
-The shared faces are **DM Sans** and **DM Mono** for timestamps, counts and small data (owner, 2026-11-23). A reader may
+On the site tier the shared faces are **DM Sans** and **DM Mono** for timestamps, counts and small data (owner,
+2026-11-23). A reader may
 choose their own main, reading and mono faces from the catalogue in `lib/appearance/fonts.ts`; post and article text
 (`t-post`, `t-prose`) is set in `--site-font-reading`, which follows the main face unless they split them. Seven classes
 carry the shared scale (`app/styles/steel-type.css`):
@@ -105,11 +142,23 @@ carry the shared scale (`app/styles/steel-type.css`):
 | `t-label`   | 13 / 1.3       | 600, muted | 0        | A group heading, a small head |
 | `t-meta`    | 12 / 1.3, mono | 400, muted | 0        | Time, kind, handle metadata   |
 
-These are the defaults a page gets, and what body copy, controls and data are set in. A design may go past them for
-display type: another face, any weight, any tracking, capitals. A new face is self-hosted with its licence text and
+These are the defaults a site page gets, and what its body copy, controls and data are set in. A design may go past them
+for display type: another face, any weight, any tracking, capitals. A new face is self-hosted with its licence text and
 loaded so text is readable before it arrives (SR3). A new size is a step added to the scale, not a number typed into a
 class (`local/no-arbitrary-type-size`). Body text keeps a readable measure and line height whatever the design. Links
 inside running text are underlined, so a link is never marked by colour alone.
+
+**A full-screen app may bring its own faces**, for body copy, controls and data too: RMH Capital sets everything in Mona
+Sans, and Elections replaces the text face. What holds for every unit, site page or app:
+
+- **Three families and three widths at most.** A unit (a feature, or a microsite with its own route) uses at most three
+  font families (the first face each declaration names; fallbacks do not count) and at most three distinct widths
+  (`font-stretch` values, or `wdth` in `font-variation-settings`).
+  One variable family at a dozen widths reads as a dozen faces. `lib/__tests__/type-ratchet.test.ts` counts both;
+  units over the cap today are listed in its baseline, and their counts may only go down.
+- **Self-hosted, credited, readable before it arrives.** A new face is vendored with its licence text, gets a row in
+  `app/fonts/CREDITS.md` (SR4) and loads with `font-display: swap` and a metric-matched fallback.
+- **The reading rules.** A readable measure and line height, and underlined links in running text, whatever the face.
 
 ## 4. The shared kit
 
@@ -117,7 +166,9 @@ What exists for every page to build on. Using it is how a page gets theming, mir
 the work again.
 
 - **The shell.** Every `_site` page sits in `components/shell/SiteShell.tsx`: the sections and the docked globe at the
-  window's edge on desktop, the globe on a phone, an optional margin; `/sections` is the no-script list. `PageLayout`
+  window's edge on desktop, the globe on a phone, an optional margin; `/sections` is the no-script list. On desktop
+  every page has the same column, centred on the window between the stem and an end track of the same width (the
+  margin's, empty under `NoMargin`); a page does not widen it (`components/shell/site-shell.css`). `PageLayout`
   supplies the title block and the content column, `PageFrame` the column alone. A page adds no `px-*` wrapper under
   them: the frame already pads it (`lib/__tests__/page-gutter.test.ts`).
 - **Controls** (`components/ui/`). Button (`default`, `primary`, `ghost`, `danger`), IconButton, Input, Select,
@@ -150,22 +201,48 @@ the work again.
   overlay role, the token contract in stylesheets, the shared page frame), `appearance-contrast.test.ts`,
   `color-vision-a11y.test.ts`, `ios-edge-contract.test.ts`, `raf-loop-allowlist.test.ts` (every frame loop has a stop
   condition), `filter-cost-budget.test.ts`, `performance-guardrails.test.ts` and the i18n gates.
+- Three gates hold the parts of this file that used to be remembered: `design-references.test.ts` (every unit has a
+  `REFERENCES.md` naming three references, section 8), `type-ratchet.test.ts` (three families and three widths per
+  unit, section 3) and `words-ratchet.test.ts` (the patterns section 6 bans, in the English catalogs). Each has a
+  baseline of what was already there on 2026-12-08, and a baseline only shrinks.
 - The lint rules `local/no-raw-palette-color` (colours come from tokens or a scoped variable group),
   `local/no-hardcoded-radius` (radii come from tokens), `local/no-arbitrary-type-size`, `local/no-inline-motion`,
   `local/no-transition-all` and `local/no-dead-animate-classes`. The files that still break the first two are in
   `PALETTE_BASELINE` in `eslint-local-rules/design-scope.js`.
-- One build step shapes hover: `lib/hover-css.ts` strips a host's own `:hover` transform and any `:hover` shadow or
-  filter from the built CSS, on every tier. It was written for the retired rules and still runs, because removing it
-  would wake hover effects on shipped pages that nobody has looked at. A design that needs a hover lift or a hover
-  shadow changes that plugin in the same pull request and says so.
+- No build step rewrites a page's CSS for style. The hover plugin `lib/hover-css.ts`, which stripped `:hover`
+  transforms, shadows and filters from the built CSS on every tier, was removed on 2026-12-07 (owner): a hover effect
+  written in the source is the one that ships. `docs/design-language.md` section 7 says what that changed.
 - No gate holds a page to a look. `docs/design-language.md` section 13 lists every gate and what was removed on
   2026-12-06.
 
 ## 6. Words
 
-Say the specific thing in short sentences. No exclamation marks, no "seamless / powerful / unleash", no emoji in site
-chrome, no invented numbers. Buttons are a verb or a verb and a noun ("Post", "Write a post", "Join"). An error says
-what happened and what to do next. Every string goes through `t()` with a new key when the wording changes.
+Say the specific thing in short sentences. Every string goes through `t()` with a new key when the wording changes.
+
+**Checked by `words-ratchet.test.ts`** in `locales/en/`. A pattern's count per namespace may only go down:
+
+- No em dashes. Use a full stop, a comma or brackets.
+- No exclamation marks.
+- No hype: seamless, powerful, unleash, supercharge, revolutionary, game-changing, effortless.
+- No "not X but Y". Say what it is.
+- No colon in the middle of a sentence. A colon introduces a list or a label, not the second half of a thought.
+- No text that explains the interface ("click here", "the button below", "this page shows"). Name the thing instead.
+
+**Checked by a reviewer:**
+
+- No emoji in site chrome, and no invented numbers.
+- An error says what happened and what to do next.
+- Budgets: a button is a verb or a verb and a noun, three words at most ("Post", "Write a post"). A heading is eight
+  words at most, a label four, a toast or an empty state two short sentences, an error two sentences.
+
+**Glossary.** The catalogs already settle these; keep them:
+
+| Write        | Not                          | Why                                                            |
+| ------------ | ---------------------------- | -------------------------------------------------------------- |
+| Sign in, out | Log in, log out, login       | "Sign in" is in 252 strings and "Log in" in none               |
+| Email        | E-mail                       | One spelling                                                   |
+| Settings     | Preferences, options         | The page is called Settings                                    |
+| Delete       | Remove, when it is destroyed | Delete destroys; Remove takes a thing out of a list or a place |
 
 ## 7. Link previews
 
@@ -205,8 +282,31 @@ picture libraries, each with its licence and what may be done with it. It also s
 - **Everything taken has a record, and its licence decides its use** (SR4, SR5). The record beside the asset
   (`CREDITS.md`, or the folder's existing record) names the source, author, licence and link, for the project's own and
   machine-made work too. A non-commercial, share-alike, custom or missing licence waits for the owner.
+- **Motion has its own tools.** Section 2 of the guide lists the MCP servers that help with motion (component
+  registries, current library documentation, performance traces), and section 4 has a table of animation libraries,
+  animated icons and loaders.
 - **Bring it in, and keep the shelf** (SR6, SR7). Assets are committed or published to the site's own asset channels and
   pass through its pipelines, never hot-linked; a new source joins the shelf in the same commit.
 
+SR1 has a file. A unit's references live in `REFERENCES.md` in its `features/<name>/` or `components/<name>/` folder:
+at least three list items, each with an `https` link and what was taken from it, from three different sites. A unit is a
+feature folder or a microsite with its own route; `lib/__tests__/design-units.ts` lists them, and a microsite whose
+folder name differs from its route is added to its table. `lib/__tests__/design-references.test.ts`
+fails a unit without one; the units that had none on 2026-12-08 are in its baseline, which only shrinks.
+
 `lib/__tests__/design-sources.test.ts` holds the shelf's shape and fails a new asset folder under `public/` that has no
 record.
+
+## 9. Full-screen apps
+
+Games, microsites with their own shell (RMH Capital, Elections, Cars and the rest) and the `--app-*` apps sit outside
+the site shell. Not all of this file binds them:
+
+| Section                        | Binds a full-screen app?                                                                       |
+| ------------------------------ | ---------------------------------------------------------------------------------------------- |
+| 1. What every page owes        | Yes, except that its colours come from the app's own theme and its controls may be its own     |
+| 2. Tokens, 4. The shared kit   | No. The app uses its own theme (`components/shared/app-theme.css` or its own variable group)   |
+| 3. Type                        | The rules do (three families, three widths, self-hosted, credited, readable); the faces do not |
+| 6. Words                       | Yes                                                                                            |
+| 7. Link previews               | Yes, for every public route                                                                    |
+| 8. Sources and `REFERENCES.md` | Yes                                                                                            |

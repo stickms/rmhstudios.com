@@ -189,7 +189,7 @@ export function RMHCoinsPage() {
       {/* Markets / Games switch — §5.45 tab sheet on the shared Tabs renderer
           (§17.5: this strip was hand-rolled with no tab semantics, so the §16.2
           design-lint gate never saw it). Sits below the balance header. */}
-      <div className="px-4">
+      <div>
         <Tabs
           tabs={tabs}
           value={tab}

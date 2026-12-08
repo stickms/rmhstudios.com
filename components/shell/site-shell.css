@@ -1,21 +1,36 @@
-/* The site shell (docs/archive/2026/plans/2026-11-11-steel-design-implementation.md section 9, L1 to L7).
+/* The site shell, in Meniscus (owner's pick, 2026-12-08; design.md section 2, docs/design-language.md section 11).
 
-   Markup and CSS grid only: it is complete with scripting off (B1), and no hook decides a column. Logical properties
-   throughout, so the sidebar sits on the inline-start side in RTL locales (P5).
+   Markup and CSS grid only: it is complete with scripting off, and no hook decides a column. Logical properties
+   throughout, so the stem sits on the inline-start side in RTL locales and the bulb follows it. The shared materials
+   (pool, pearl, droplet, --lq-*) are components/ui/liquid.css; this file places them.
 
-   PHONE (< 1024px, L1): one column, 18px side padding, 16px top padding plus the safe-area inset. No fixed header; the
-   page title scrolls. The globe (globe-nav.css) is the only fixed element.
-   DESKTOP (>= 1024px, L2, L3; owner, 2026-12-05: "i dont want the traditional 'sidebar' or anything (move it more to
-   the left like how shopify has it)"): the frame starts at the window's inline-start edge, as shopify.com/editions'
-   does, not centred. A 176px column of words, the content, and (from 1280px, unless the page opts out) a 320px margin.
-   No rules between the columns: the words hang at one edge of the window, the margin at the other, and the page runs
-   edge to edge between them. Reading content keeps its 640px measure (L5) at the start of its column; the flyover's sky
-   fills the rest.
+   PHONE (< 1024px): one column with 16px gutters. A 56px bar at the top of the page (brand, search, inbox, account)
+   that scrolls away with it, so nothing is fixed at the top edge. The globe (globe-nav.css) floats bottom-centre in
+   its dish, and the page's bottom padding clears the dish, the safe area and Safari's toolbar.
 
-   A page opts out of the margin by rendering <NoMargin /> (components/shell/NoMargin.tsx), a marker this file reads
-   with :has(), so the server HTML already has the two-column frame. */
+   DESKTOP (>= 1024px): no top bar. The STEM is the column of places, a poured surface that deepens from almost no
+   ink at its top to a full pool at its foot, where it ends in a round BULB. The globe sits in the bulb on the same
+   centre: the bulb's radius is half the stem's width, the docked globe's is 62px, so a ring of calm runs parallel
+   around it (42px on the 208px stem, 54px on the 232px one).
+
+   ONE FRAME FOR EVERY PAGE (owner, 2026-12-08: "make sure the content is always centered", "all the main pages have
+   that same width"). The frame is three tracks with EQUAL FLANKS: the stem, the reading column, and an end track exactly
+   as wide as the stem, with the same gutter on both sides of the column, so the column is centred on the window and its
+   two edges are the same on every page at a given width.
+     1024-1279: 208 | column | 208, 24px gutters, 16px from the window's edges (the phone's gutter), the column 520
+                to 640. It keeps a 520px floor: should a window leave less (a classic scrollbar at 1024 does, by 2px),
+                the end track gives way first and the column sits that little toward the end. The end track is
+                empty.
+     1280-1599: 232 | 640 | 232, 40px gutters, the frame centred in the window. The margin (search, trending, who to
+                follow, the foot) fills the end track.
+     >= 1600:   232 | 640 | 232, 56px gutters.
+   A page that renders <NoMargin /> (components/shell/NoMargin.tsx, a marker this file reads with :has(), so the server
+   HTML already has the right frame) keeps the same frame with the end track empty. There is no wider column: every
+   page reads in the same 640px measure. */
 
 .site-shell {
+  position: relative;
+  isolation: isolate;
   min-block-size: 100dvh;
   /* No background of its own: the ground and a bought theme's glow wash are painted on <body> (base-interaction.css), which
      spans the document. */
@@ -33,13 +48,12 @@
   inset-inline-start: 12px;
   inset-block-start: 12px;
   z-index: var(--z-skip);
-  padding: 8px 12px;
-  border: 1px solid var(--site-border);
-  border-radius: var(--site-radius);
-  background: var(--site-surface);
-  color: var(--site-text);
+  padding: 10px 16px;
+  border-radius: var(--site-radius-pill);
+  background: var(--site-text);
+  color: var(--site-bg);
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
   transform: translateY(-200%);
 }
 .site-skip:focus {
@@ -50,12 +64,13 @@
   display: block;
 }
 
-/* L1. The bottom padding clears the docked globe (64px + 18px) and the fade over the last 130px. */
+/* The bottom padding clears the docked globe's dish (88px, its foot 6px above the globe's 18px line) with 36px of air,
+   the safe-area inset and Safari's toolbar, so nothing is ever under the dish at rest. */
 .site-main {
   min-inline-size: 0;
-  padding-inline: 18px;
-  padding-block-start: calc(16px + env(safe-area-inset-top, 0px));
-  padding-block-end: calc(130px + env(safe-area-inset-bottom, 0px));
+  padding-inline: 16px;
+  padding-block-start: 8px;
+  padding-block-end: calc(130px + env(safe-area-inset-bottom, 0px) + var(--vv-follow, 0px));
   outline: none;
 }
 
@@ -73,19 +88,121 @@
   inset-block-start: auto;
 }
 
-@media (min-width: 1024px) {
-  .site-shell__frame {
-    --shell-nav: 176px;
-    display: grid;
-    grid-template-columns: var(--shell-nav) minmax(0, 1fr);
-    min-block-size: 100dvh;
-  }
+/* The reading column: a page's measure, centred in its track. Every page has the same one. */
+.site-main [data-slot='site-main-column'] {
+  max-inline-size: 640px;
+  margin-inline: auto;
+}
+/* The in-shell 404 (components/errors/NotFound.tsx) has no PageLayout; it takes the same column. */
+.site-main .error-page {
+  max-inline-size: 640px;
+  margin-inline: auto;
+  padding-inline: 0;
+}
 
-  /* L4: 22px top and 24px side padding; the globe is pushed to the bottom. The sidebar is the grid cell; the inner
-     box is what stays in view. It sticks 16px off the top edge, not at it (iOS edge contract), and its own top
-     padding makes up the rest of L4's 22px. */
-  .site-sidebar {
-    display: block;
+/* ── The brand: the studio's mark in an ink disc, then the name ───────────────────────────────────────────────── */
+
+.lq-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  color: var(--site-text);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.lq-mark {
+  position: relative;
+  flex: none;
+  inline-size: 30px;
+  block-size: 30px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--site-text);
+  forced-color-adjust: none;
+}
+/* The studio's flower in the ground's colour on the ink disc: a 30px cut of the mark with strokes heavy enough to hold
+   at this size (public/brand/rmh-studios-glyph.svg, CREDITS.md beside it), so it is crisp in every theme with no
+   filter: Day draws a light flower on ink, Night a dark flower on light. */
+.lq-mark::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  background: var(--site-bg);
+  mask: url('/brand/rmh-studios-glyph.svg') center / contain no-repeat;
+}
+
+/* ── The phone bar ──────────────────────────────────────────────────────────────────────────────────────────────── */
+
+.lq-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  block-size: 56px;
+  margin-block-start: env(safe-area-inset-top, 0px);
+  /* The bar's last item always has a visible edge (the avatar's rim, the Sign in pill), so it ends on the 16px gutter
+     the column, the composer and the rules end on. */
+  padding-inline: 16px;
+}
+.lq-bar .lq-brand {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  font-size: 16px;
+}
+.lq-bar .lq-act {
+  color: var(--site-text);
+}
+.lq-bar__inbox .lq-badge {
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-end: 2px;
+  min-inline-size: 18px;
+  block-size: 18px;
+  padding-inline: 5px;
+}
+
+/* ── The account control (bar, margin, and the stem between 1024 and 1279) ──────────────────────────────────────── */
+
+/* The doubled class: the base sheet rounds every raw button to the control radius with
+   `:where(.vibe-app) :is(button, …)` at (0,1,1), which a single class loses to; the avatar is a circle. */
+.lq-me.lq-me {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+  border-radius: 50%;
+  corner-shape: round;
+  cursor: pointer;
+  --lq-fill: var(--site-bg);
+}
+.lq-me[data-pending] {
+  visibility: hidden;
+}
+
+@media (min-width: 1024px) {
+  .lq-bar {
+    display: none;
+  }
+  .site-shell__frame {
+    --shell-nav: 208px;
+    --shell-gap: 24px;
+    --frame-start: 16px;
+    display: grid;
+    /* The end track matches the stem, so the column is centred, unless that would leave the column under 520px: then
+       the end track gives way first (only a 1024px window with a classic scrollbar, by 2px). */
+    grid-template-columns:
+      var(--shell-nav) minmax(0, 1fr)
+      clamp(0px, 100% - var(--shell-nav) - 2 * var(--shell-gap) - 520px, var(--shell-nav));
+    column-gap: var(--shell-gap);
+    min-block-size: 100dvh;
+    padding-inline: 16px;
   }
   /* The columns are placed by name, not by order: the globe's box (globe-nav.css "DESKTOP") is a fourth grid item laid
      over the sidebar's cell, and auto-placement would otherwise move the sidebar out from under it. */
@@ -101,6 +218,14 @@
     grid-column: 3;
     grid-row: 1;
   }
+  .site-sidebar {
+    display: block;
+  }
+
+  /* THE STEM. The sidebar is the grid cell; the inner box is what stays in view, 16px off the top edge (iOS edge
+     contract) and one window tall less 32px. It never scrolls: the places give way to the bulb (owner, 2026-11-12).
+     The pour: from 1% of ink at the top to the full pool where the bulb begins, so it reads as liquid gathering into
+     the bulb that holds the globe. */
   .site-sidebar__inner {
     display: flex;
     flex-direction: column;
@@ -108,67 +233,166 @@
     inset-block-start: 16px;
     margin-block-start: 16px;
     block-size: calc(100dvh - 32px);
-    padding: 6px 20px 16px;
-    /* Never a scrollbar (owner, 2026-11-12): the lists give way to the globe and the foot instead. */
+    padding: 0 10px;
     overflow: hidden;
+    border-radius: var(--site-radius-pool) var(--site-radius-pool) calc(var(--shell-nav) / 2) calc(var(--shell-nav) / 2);
+    background: linear-gradient(
+      color-mix(in oklab, var(--site-text) 1%, var(--site-bg)),
+      var(--lq-pool) calc(100% - var(--shell-nav))
+    );
   }
 
-  /* L5 and L7: 48px side padding in the two-column frame, 26px above the page title. */
   .site-main {
-    padding-inline: 48px;
-    padding-block-start: 26px;
-    padding-block-end: 64px;
-  }
-
-
-  /* L5: reading content is capped at 640px. A page that fills its column says so with `wide`. */
-  .site-main [data-slot='site-main-column']:not([data-wide]) {
-    max-inline-size: 640px;
+    padding-inline: 0;
+    padding-block-start: 16px;
+    padding-block-end: 96px;
   }
 }
 
-/* L2: the three-column frame. L3: pages with no margin keep two columns at every width. */
+/* The three-column frame, centred. Its width is the sum of its tracks, so `--frame-start` (the stem's distance from
+   the window's edge, which the globe's opening move is computed from) is what the window leaves on either side.
+   `100vw` counts a classic scrollbar (Windows, Linux), which puts this half a scrollbar past the stem's real start. That
+   is left as it is on purpose: the opening move (globe-nav.css `--globe-shift`) is `50vw` less this, so the two halves
+   cancel and the open globe lands on the centre of the visible page. The docked ball is placed in the stem's cell and
+   does not read it. Every page has this frame: <NoMargin /> only leaves the end track empty, and `wide` changes
+   nothing. */
 @media (min-width: 1280px) {
-  .site-shell__frame:not(:has([data-shell-margin='off'])) {
-    grid-template-columns: var(--shell-nav) minmax(0, 1fr) 320px;
+  .site-shell__frame {
+    --shell-nav: 232px;
+    --shell-gap: 40px;
+    /* 232 + 640 + 232 + two 40px gutters + two 28px edges. */
+    --frame-start: calc(max(0px, (100vw - 1240px) / 2) + 28px);
+    grid-template-columns: var(--shell-nav) minmax(0, 640px) var(--shell-nav);
+    justify-content: center;
+    padding-inline: 28px;
   }
-  .site-shell__frame:not(:has([data-shell-margin='off'])) .site-main {
-    padding-inline: 40px;
-  }
-  /* A column so the foot (`.site-margin__foot`) can sit at the bottom of the cell when the page is short. */
+  /* The margin is sticky and one window tall. Its box reaches 16px past its track on both sides (into the gutter and
+     the window's edge, both empty) and pads that back, so what it clips at is 16px outside the content: the rows'
+     hover pools (10px), a row's focus ring (the row's 10px bleed plus a 2px ring at 2px offset: 14px), the Follow
+     pill's and Sign in's rings (4px) and the foot links' targets stand in that room, uncut, in every engine (no
+     overflow-clip-margin, which Safari lacks). */
   .site-shell__frame:not(:has([data-shell-margin='off'])) .site-margin {
     display: flex;
     flex-direction: column;
-    padding: 22px 24px;
+    position: sticky;
+    inset-block-start: 16px;
+    align-self: start;
+    margin-block-start: 16px;
+    margin-inline: -16px;
+    padding-inline: 16px;
+    block-size: calc(100dvh - 32px);
+    overflow: hidden;
+  }
+}
+@media (min-width: 1600px) {
+  .site-shell__frame {
+    --shell-gap: 56px;
+    /* 232 + 640 + 232 + two 56px gutters + two 28px edges. */
+    --frame-start: calc(max(0px, (100vw - 1272px) / 2) + 28px);
   }
 }
 
-/* The sidebar's contents (L4). */
+/* ── The stem's contents ───────────────────────────────────────────────────────────────────────────────────────── */
+
 .site-sidebar__brand {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1.3;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  block-size: 64px;
+  padding-inline: 7px 0;
+}
+/* Search and the account, wherever the margin that carries them is not displayed (Sidebar.tsx). The name gives them
+   its room: the mark alone is the brand there, and the link keeps its accessible name. */
+.site-sidebar__tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+@media (max-width: 1279.98px) {
+  .site-sidebar__brand-name {
+    display: none;
+  }
+}
+@media (min-width: 1280px) {
+  .site-shell__frame:not(:has([data-shell-margin='off'])) .site-sidebar__tools {
+    display: none;
+  }
+  .site-shell__frame:has([data-shell-margin='off']) .site-sidebar__brand-name {
+    display: none;
+  }
 }
 .site-sidebar__list {
-  margin: 18px 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
+/* One row of the index: icon and word on one left edge, a 38px pill. The current place is the pearl droplet. */
 .site-sidebar__link {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  padding-block: 7px;
+  align-items: center;
+  gap: 12px;
+  block-size: 38px;
+  padding-inline: 12px;
+  border: 1px solid transparent;
+  border-radius: var(--site-radius-pill);
   color: var(--site-text-muted);
-  font-size: 15px;
-  font-weight: 400;
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 20px;
   text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color 90ms ease,
+    color 90ms ease;
 }
-/* FITTING THE LISTS TO THE WINDOW. The column never scrolls. The second list takes whatever height is left between the
-   five words and the globe; the five words give way only once the second list is gone. Each list is a WRAPPING column
-   of full-width rows, so a link that does not fit moves whole into a second column, and that column is clipped: a link
+.site-sidebar__link > svg {
+  flex: none;
+  inline-size: 20px;
+  block-size: 20px;
+  stroke-width: 1.5;
+}
+/* The ring sits inside the row: the lists clip at their edges (FITTING THE LISTS, below), which would cut a ring
+   standing 2px outside. */
+.site-sidebar__link:focus-visible {
+  outline-offset: -2px;
+}
+.site-sidebar__link:hover {
+  background-color: var(--lq-pool-2);
+  color: var(--site-text);
+}
+.site-sidebar__link[aria-current='page'] {
+  background:
+    linear-gradient(var(--lq-sheet), var(--lq-sheet)) padding-box,
+    var(--lq-rim) border-box;
+  color: var(--site-text);
+  font-weight: 600;
+}
+.site-sidebar__label {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.site-sidebar__count {
+  margin-inline-start: auto;
+}
+/* A group of places starts on the one hairline, inset to the rows' text. */
+.site-sidebar__list > li[data-break] {
+  position: relative;
+  margin-block-start: 8px;
+  padding-block-start: 8px;
+}
+.site-sidebar__list > li[data-break]::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 14px;
+  border-block-start: 1px solid var(--lq-rule);
+}
+/* FITTING THE LISTS TO THE WINDOW. The column never scrolls. The places take whatever height is left between the four
+   words and the bulb; the four words give way only once the places are gone. Each list is a WRAPPING column of
+   full-width rows, so a link that does not fit moves whole into a second column, and that column is clipped: a link
    is shown entire or not at all, with no script. (Sidebar.tsx takes the clipped links out of the tab order.) */
 .site-sidebar__sections,
 .site-sidebar__more {
@@ -180,7 +404,6 @@
 }
 .site-sidebar__more {
   flex: 1 1 0;
-  margin-block-start: 26px;
 }
 .site-sidebar__sections > .site-sidebar__list,
 .site-sidebar__more > .site-sidebar__list {
@@ -199,118 +422,272 @@
   flex: none;
   inline-size: 100%;
 }
-/* The second list: the places the five words do not name. Smaller and closer, so the five stay the headline. */
-.site-sidebar__list--more {
-  margin-block-start: 0;
-}
-.site-sidebar__list--more .site-sidebar__link {
-  padding-block: 5px;
-  font-size: 13px;
-}
-.site-sidebar__link:hover {
-  color: var(--site-text);
-}
-.site-sidebar__link[aria-current='page'] {
-  color: var(--site-text);
-  font-weight: 600;
-}
-/* Unread is a dot, in the fixed notify pink in every theme; the count is the sr-only text inside. */
-.site-sidebar__count {
+/* THE BULB. The globe is GlobeNav's element (globe-nav.css "DESKTOP"), laid over this square at the stem's foot on the
+   same centre. It never shrinks: the globe comes first. In Day it holds a static caustic, the ground lightening the
+   pool behind the ball; in Night a 1px rim and two hairline rings echo the sphere. Painted once; nothing moves.
+   It paints under the stem's contents (z-index -1 in the stem's own stacking context, which `sticky` makes), so on a
+   short window, where it rises behind the last places, it never lies over their words or takes their clicks. */
+.site-sidebar__globe-space {
+  --bulb-r: calc(var(--shell-nav, 208px) / 2);
+  position: relative;
+  z-index: -1;
   flex: none;
-  inline-size: 8px;
-  block-size: 8px;
+  block-size: var(--shell-nav, 208px);
+  pointer-events: none;
+  margin-inline: -10px;
+  background: radial-gradient(
+    circle var(--bulb-r) at 50% calc(100% - var(--bulb-r)),
+    color-mix(in oklab, var(--site-bg) 70%, transparent) 0 67%,
+    transparent 100%
+  );
+}
+.style-graphite .site-sidebar__globe-space {
+  background:
+    radial-gradient(
+      circle var(--bulb-r) at 50% calc(100% - var(--bulb-r)),
+      transparent calc(100% - 33px),
+      color-mix(in oklab, var(--site-text) 6%, transparent) calc(100% - 33px) calc(100% - 32px),
+      transparent calc(100% - 32px) calc(100% - 17px),
+      color-mix(in oklab, var(--site-text) 7%, transparent) calc(100% - 17px) calc(100% - 16px),
+      transparent calc(100% - 16px)
+    ),
+    radial-gradient(
+      circle var(--bulb-r) at 50% calc(100% - var(--bulb-r)),
+      color-mix(in oklab, var(--site-bg) 40%, transparent) 0 60%,
+      transparent 100%
+    );
+}
+/* Night's rim: the bulb's own circle, 1px at 8%, strongest along the foot and gone by the globe's equator. */
+.style-graphite .site-sidebar__globe-space::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  block-size: var(--shell-nav, 208px);
   border-radius: 50%;
   corner-shape: round;
-  background: var(--site-notify);
-}
-/* The foot: the handle is the last thing in the column, under the globe. Fixed heights, because the globe is placed
-   from them (globe-nav.css `--globe-bottom`). "Write a post" moved to the margin (MarginActions). */
-.site-sidebar__account {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-block-start: 14px;
-  block-size: 36px;
-}
-.site-sidebar__handle {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-inline-size: 0;
-  color: var(--site-text);
-  font-size: 14px;
-  font-weight: 500;
-  text-decoration: none;
-}
-/* The viewer's own profile: the row is the current place, as a section word would be. */
-.site-sidebar__handle[aria-current='page'] {
-  font-weight: 600;
-}
-.site-sidebar__handle-text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-/* The globe is GlobeNav's element (globe-nav.css "DESKTOP"): a 124px ball above the sidebar's foot, in a box with this
-   column's own sticky geometry. This keeps its place in the column so the lists above never run under it; it never
-   shrinks (the globe comes first). */
-.site-sidebar__globe-space {
-  flex: none;
-  block-size: 140px;
-  margin-block-end: 18px;
-}
-.site-sidebar__brand a {
-  color: inherit;
-  text-decoration: none;
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--site-text) 8%, transparent);
+  mask-image: linear-gradient(transparent 35%, black 75%);
+  pointer-events: none;
 }
 
-/* The margin's contents (L6). */
+/* A short window: the 96px ball, on the same centre, with 28px of the ball's room above it, so every place still
+   fits. The bulb keeps its whole circle (a stem-wide square, so neither the caustic nor Night's rings are cut) and
+   rises behind the last places by what the shorter room leaves over: it takes 76px above the centre of the flow. */
+@media (min-width: 1024px) and (max-height: 884px), (min-width: 1280px) and (max-height: 908px) {
+  .site-sidebar__brand {
+    block-size: 56px;
+  }
+  .site-sidebar__globe-space {
+    margin-block-start: calc(76px - var(--shell-nav, 208px) / 2);
+  }
+  .site-sidebar__link {
+    block-size: 34px;
+  }
+  .site-sidebar__list > li[data-break] {
+    margin-block-start: 6px;
+    padding-block-start: 6px;
+  }
+}
+
+/* Rows touch, so on a fine pointer the 38px row (34 on a short window) is its whole pitch, over WCAG 2.5.8's 24px; that
+   is design.md section 1's desktop-pointer exception. A touch screen wide enough for the stem (a tablet held
+   landscape) gets 44px rows. */
+@media (min-width: 1024px) and (pointer: coarse) {
+  .site-sidebar__link {
+    block-size: 44px;
+  }
+}
+
+/* ── The margin ─────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+/* Notes on top (search, the lists, a page's own rail), the dock at the foot (write and back to top, then the foot
+   links). The notes scroll inside themselves, without a scrollbar, when they are taller than the room left, so the dock
+   keeps its own room (owner, 2026-12-06: "right sidebar also has a lot of overlap"). */
+.site-margin__notes {
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 auto;
+  min-block-size: 0;
+  /* Reaches into the margin's 16px of padding and pads it back, so the scroller clips 16px outside the content (rows'
+     hover pools and focus rings stay whole), and never scrolls sideways. */
+  margin-inline: -16px;
+  padding-inline: 16px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.site-margin__top {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  block-size: 48px;
+}
 .site-margin__search {
+  flex: 1 1 auto;
+  min-inline-size: 0;
   margin: 0;
 }
+/* The margin is as wide as the stem, so a long placeholder (or query) ends in an ellipsis rather than cut mid-letter. */
+.site-shell .site-margin__search .lq-capsule__field {
+  text-overflow: ellipsis;
+}
 .site-margin__group {
-  margin-block-start: 26px;
+  margin-block-start: 28px;
 }
-.site-margin__list {
-  margin: 8px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.site-margin__row {
+.site-margin__head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
-  padding-block: 9px;
-  border-block-end: 1px solid var(--site-border);
-  color: var(--site-text);
-  font-size: 14px;
-  text-decoration: none;
+  margin: 0 0 8px;
+  padding-inline: 4px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 24px;
 }
-/* A person in "Who to follow": the avatar, then the name, the handle and the reason, stacked. Still a row on a rule. */
+.site-margin__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* A trend: the tag on its own line at 600, the count under it, muted. A pool appears under the row on hover. */
+.site-margin__row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-inline: -10px;
+  padding: 10px 14px;
+  border-radius: var(--lq-media-radius);
+  color: var(--site-text);
+  text-decoration: none;
+  transition: background-color 90ms ease;
+}
+.site-margin__row:hover {
+  background-color: var(--lq-pool);
+}
+/* The shared row fill (app/styles/steel-surfaces.css) reaches 8px past a row's content; this row already bleeds 10px
+   (margin-inline above) and pools itself, so the fill is the row's own box and shape, which the margin's 16px of room
+   holds whole. */
+.site-shell .site-margin__row::before {
+  inset: 0;
+  border-radius: inherit;
+  corner-shape: inherit;
+}
+.site-margin__row-title {
+  /* A long unbroken tag breaks rather than running under the margin's edge. A person's name truncates instead. */
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+  letter-spacing: -0.005em;
+}
+.site-margin__row-meta {
+  color: var(--site-text-muted);
+  font-size: 13.6px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+/* A person in "Who to follow": the avatar, the name, the handle and the reason as one link, then a quiet Follow. */
 .site-margin__person {
-  align-items: flex-start;
-  justify-content: flex-start;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding-block: 8px;
+  /* The Follow pill ends on the margin's edge, where the search field ends, with its ring in the margin's padding. */
+  padding-inline-end: 10px;
+}
+/* A button never truncates: the name gives way, the Follow pill keeps its size. In a margin as wide as the stem the pill
+   is set 6px tighter each side so a name keeps about 100px. */
+.site-margin__person > :not(.site-margin__person-link) {
+  flex: none;
+}
+/* Outranks the shell's 18px button padding (components/ui/liquid.css); the 44px target is that file's ::after. */
+.site-shell .site-margin .site-margin__person > [data-slot='button'][data-size] {
+  padding-inline: 12px;
+}
+.site-margin__person-link {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
   gap: 10px;
+  min-inline-size: 0;
+  min-block-size: 44px;
+  color: inherit;
+  text-decoration: none;
 }
 .site-margin__person-text {
   flex: 1 1 0;
   min-inline-size: 0;
 }
 .site-margin__page {
-  margin-block-start: 26px;
+  margin-block-start: 28px;
 }
-/* The foot: reference pages in two fixed columns of `t-meta` links, so it wraps the same way on every page. The
-   actions and the foot sit together at the bottom of the cell (`.site-margin__dock`), never flush with the edge (iOS
-   edge contract), like the sidebar's 16px off the top. On the site tier (editions.css) the margin is a window-tall
-   sticky column, the dock keeps its own room under the notes rather than sticking over them, and the dock, the foot and
-   the notes are sheets of the ground that repaint a bought theme's glow. */
+/* A page's rail (ContextRail) flows in the margin's notes, which already scroll: its own sticky scroll box
+   (components/feed/feed/base.css) would clip at the content edge and cut the rows' pools and the Follow pill's ring. */
+.site-margin__page [data-slot='context-rail'] {
+  position: static;
+  max-block-size: none;
+  overflow: visible;
+  padding-block-end: 0;
+}
+/* A page's first group sits one group gap under the lists, not two (the slot's own gap is that gap). */
+.site-margin__page [data-slot='context-rail'] > .site-margin__group:first-child {
+  margin-block-start: 0;
+}
+/* The post page's author (AuthorRail): their bio line and counts under the person row, on the text column. */
+.site-margin__author-bio {
+  display: -webkit-box;
+  margin: 4px 0 0;
+  padding-inline: 4px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  color: var(--site-text);
+  font-size: 14px;
+  line-height: 20px;
+  text-align: start;
+  unicode-bidi: plaintext;
+}
+.site-margin__author-counts {
+  margin: 4px 0 0;
+  padding-inline: 4px;
+}
+/* Nothing portalled in: the slot takes no room, so the foot sits right under the lists. */
+.site-margin__page:empty {
+  display: none;
+}
 .site-margin__dock {
-  margin-block-start: auto;
-  position: sticky;
-  inset-block-end: 22px;
+  position: relative;
+  flex: none;
+  /* It follows the notes (the foot sits under the lists, as in the mock); once the notes are taller than the room,
+     they shrink and scroll and the dock is at the column's foot. */
+  display: flex;
+  flex-direction: column;
+  margin-block-start: 28px;
+  padding-block-start: 14px;
+}
+/* Notes cut off by the dock say so: one hairline at the cut, only while there is more below. `trackNotesMore`
+   (notes-more.ts) writes `data-more` on the notes while they are cut off. */
+.site-margin__dock::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 0;
+  block-size: 1px;
+  background: var(--lq-rule);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+.site-margin__notes[data-more] + .site-margin__dock::before {
+  opacity: 1;
+}
+/* Signed out the row holds only "Back to top", invisible until the page is scrolled: it goes under the foot links, so
+   the foot follows the lists with no empty row above it, and the arrow's arrival moves nothing. */
+.site-margin__actions:has(> .site-margin__to-top[data-solo]) {
+  order: 1;
 }
 .site-margin__actions {
   display: flex;
@@ -318,10 +695,33 @@
   gap: 4px;
   margin-inline-start: -10px;
 }
+.site-margin__actions > :hover {
+  background-color: var(--lq-pool);
+}
+.site-margin__actions:has(> .site-margin__write) {
+  margin-inline-start: 0;
+}
+.site-margin__write {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 44px;
+  padding-inline: 14px 18px;
+  border-radius: var(--site-radius-pill);
+  background: var(--lq-pool);
+  color: var(--site-text);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.site-margin__actions > .site-margin__write:hover {
+  background: var(--lq-pool-2);
+}
 /* "Back to top" grows out of the compose icon once the page is scrolled (MarginActions; the phone's pill does the same in
    comfort-suite.css `.fab-lane__top`): the slot widens from nothing on the compose icon's trailing side in M3's 280 ms,
    its 4px gap with it, while the icon fades in M5's 160 ms. `overflow: hidden` clips the arrow while the slot is narrow. */
-.site-margin__top {
+.site-margin__to-top {
   flex: none;
   overflow: hidden;
   inline-size: 44px;
@@ -331,67 +731,154 @@
     margin-inline-start var(--m3) ease,
     opacity var(--m5) ease;
 }
-.site-margin__top:first-child {
+.site-margin__to-top:first-child {
   margin-inline-start: 0;
 }
-.site-margin__top:not([data-shown]) {
+.site-margin__to-top:not([data-shown]) {
   inline-size: 0;
   margin-inline-start: 0;
   opacity: 0;
 }
 /* Alone in the row (signed out: no compose icon) it keeps its 44px place and only fades, so its arrow never slides. */
-.site-margin__top[data-solo]:not([data-shown]) {
+.site-margin__to-top[data-solo]:not([data-shown]) {
   inline-size: 44px;
 }
+/* The foot: the pages a site has to carry, small and muted, wrapping on one line. */
 .site-margin__foot {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px 14px;
-  padding-block: 14px 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+  padding: 10px 4px 0;
+  font-size: 12.5px;
+  line-height: 32px;
 }
+/* Each link's target reaches 44px tall (design.md section 1) without spreading the small foot apart. */
 .site-margin__foot-link {
+  position: relative;
   color: var(--site-text-muted);
   text-decoration: none;
-  overflow-wrap: anywhere;
+}
+.site-margin__foot-link::after {
+  content: '';
+  position: absolute;
+  inset: -6px -7px;
 }
 .site-margin__foot-link:hover {
   color: var(--site-text);
 }
-/* A section's activity rail (margin-takeover.ts): it stays in view 16px off the top and scrolls inside itself, so
-   "load more on scroll" works however short the page is. */
-.site-margin__rail {
-  position: sticky;
-  inset-block-start: 16px;
-  max-block-size: calc(100dvh - 32px);
-  overflow-y: auto;
+@media (prefers-reduced-motion: reduce) {
+  .site-margin__dock::before,
+  .site-margin__to-top {
+    transition: none;
+  }
 }
 
-/* /sections: rows on rules (S2). */
-.sections-list {
-  margin: 14px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.sections-list__row {
-  display: block;
-  inline-size: 100%;
-  padding-block: 12px;
+/* ── Page heads and the content's pools ──────────────────────────────────────────────────────────────────────────── */
+
+/* A page's own head (a profile, a community) is a pool: the ink poured into the ground at a few percent, the 28px curve,
+   no border and no shadow. A profile's activity sits on the ground below it (one common region per page head). */
+.site-shell :is(.profile-head, [data-slot='community-header']) {
+  position: relative;
+  margin-block-end: 24px;
+  padding: 24px;
+  background: var(--lq-pool);
   border: 0;
-  border-block-end: 1px solid var(--site-border);
-  background: none;
-  color: var(--site-text);
-  text-align: start;
-  text-decoration: none;
-  cursor: pointer;
+  border-radius: var(--site-radius-pool);
 }
-.sections-list__group {
-  margin: 26px 0 0;
+
+/* The spine gives way to the column: no line, no dots. A station is a quiet head in the body face. */
+.site-shell .spine {
+  padding-inline-start: 0;
+}
+.site-shell .spine::before,
+.site-shell .spine .spine-item::before {
+  display: none;
+}
+.site-shell .spine-station {
+  padding-inline-start: 0;
+  margin-block: 32px 12px;
+  color: var(--site-text);
+  font-size: 15px;
+  font-weight: 600;
+}
+.site-shell .spine-station::before {
+  display: none;
+}
+.site-shell .rf-article .spine-station {
+  margin-block: 40px 12px;
+  padding-block: 0;
+  font-family: var(--site-font-reading);
+  font-size: 17px;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+.site-shell .rf-article .spine-station:first-child {
+  margin-block-start: 0;
+}
+/* ── A page's own index under its section's word (Explore's sections, sidebar-slot.tsx) ───────────────────────────── */
+
+/* Keyed on the page's marker (`SidebarLocalRoom`, in the server's HTML), not on the portal's contents, which arrive
+   after hydration: the slot is as tall as the index will be (8px and a 24px row per hub), and the column keeps the
+   bulb's room free, so the words are where they stay from the first paint. */
+@media (min-width: 1024px) {
+  .site-sidebar__local {
+    display: flow-root;
+  }
+  .site-shell:has([data-shell-sidebar-local]) .site-sidebar__inner {
+    padding-block-end: 0;
+  }
+  .site-shell:has([data-shell-sidebar-local]) .site-sidebar__sections {
+    flex-shrink: 0;
+  }
+  .site-shell:has([data-shell-sidebar-local='1']) .site-sidebar__local {
+    min-block-size: 32px;
+  }
+  .site-shell:has([data-shell-sidebar-local='2']) .site-sidebar__local {
+    min-block-size: 56px;
+  }
+  .site-shell:has([data-shell-sidebar-local='3']) .site-sidebar__local {
+    min-block-size: 80px;
+  }
+  .site-shell:has([data-shell-sidebar-local='4']) .site-sidebar__local {
+    min-block-size: 104px;
+  }
+  .site-shell:has([data-shell-sidebar-local='5']) .site-sidebar__local {
+    min-block-size: 128px;
+  }
+  .site-shell:has([data-shell-sidebar-local='6']) .site-sidebar__local {
+    min-block-size: 152px;
+  }
+  .site-shell:has([data-shell-sidebar-local='7']) .site-sidebar__local {
+    min-block-size: 176px;
+  }
+  .site-shell:has([data-shell-sidebar-local='8']) .site-sidebar__local {
+    min-block-size: 200px;
+  }
+}
+/* Without `:has()`: the same room, read from the shell, where the marker writes its row count once the page has
+   hydrated (`SidebarLocalRoom`). */
+@supports not selector(:has(a)) {
+  @media (min-width: 1024px) {
+    .site-shell[data-sidebar-local-rows] .site-sidebar__sections {
+      flex-shrink: 0;
+    }
+    .site-shell[data-sidebar-local-rows] .site-sidebar__local {
+      min-block-size: calc(8px + var(--sidebar-local-rows, 0) * 24px);
+    }
+  }
 }
 
 /* A page that renders <NoGlobe /> (components/shell/NoGlobe.tsx), a chat, has no docked globe on a phone: its column
-   runs to the bottom of the window and ends in its message field. The globe, its fade, veil, pins and bar all live in
+   runs to the bottom of the window and ends in its message field. The globe, its dish, veil, pins and bar all live in
    .globe-nav, so they all go; `.site-main` keeps only the safe-area inset and 12px, and nothing floats lifted over a
    globe that is not there. conversation.css subtracts the same padding. */
+/* The cookie notice and any bottom-centre notice ride above the globe's DISH, not the old bare ball: its top and its
+   halo (`--globe-dish-clear`, globe-nav.css), less the edge offset the notices already carry. */
+@media (max-width: 1023.98px) {
+  .site-shell:has([data-floating='hub']) {
+    --float-lift-hub: calc(var(--globe-dish-clear, 122px) - var(--site-floating-edge));
+  }
+}
 @media (max-width: 1023.98px) {
   .site-shell:has([data-shell-globe='off']) .globe-nav {
     display: none;
@@ -401,6 +888,14 @@
   }
   .site-shell:has([data-shell-globe='off']) {
     --float-lift-hub: 0px;
+  }
+}
+
+/* A chat (conversation.css) is exactly one window tall on the desktop too: `.site-main` gives up its 96px foot for
+   16px, the same as above the head, so the window never scrolls and only the thread does. */
+@media (min-width: 1024px) {
+  .site-shell .site-main:has(.conversation) {
+    padding-block-end: 16px;
   }
 }
 

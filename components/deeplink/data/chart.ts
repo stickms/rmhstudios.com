@@ -59,23 +59,3 @@ export const REGION_MARKS: Readonly<Record<RegionId, RegionMark>> = {
 
 /** Pin numbers follow the tour order, so a plate's number is the same on the chart, the legend and the plate page. */
 export const regionView = (id: RegionId): PlateView => REGION_MARKS[id].view;
-
-const NUMERALS: ReadonlyArray<[number, string]> = [
-  [10, 'X'],
-  [9, 'IX'],
-  [5, 'V'],
-  [4, 'IV'],
-  [1, 'I'],
-];
-/** Roman numerals for plate numbers (1 to 39). */
-export function roman(n: number): string {
-  let rest = n;
-  let out = '';
-  for (const [v, s] of NUMERALS) {
-    while (rest >= v) {
-      out += s;
-      rest -= v;
-    }
-  }
-  return out;
-}

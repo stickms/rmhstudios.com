@@ -1,0 +1,785 @@
+/* RMH Capital chrome: the top bar, the menu, the axis rail and the end panel. */
+
+/* ── the bars over the tape ─────────────────────────────────────────────────────────────────────────────────── */
+/* The top bar and the rail lie over the tape, so the panels' grounds run under them. They are glass
+   (`rc-glass rc-glass--bar`, styles/glass.css), tinted with `--rc-bar-ground`: the ground under the middle of the
+   screen, which useTape writes on the rail as `data-rc-ground`. Paper, or deep once a deep ground (the Deals
+   chapter, a deep panel, the end panel) fills half the screen; the top bar follows the rail. Below, the layout. */
+.rmhc-root {
+  --rc-bar-ground: var(--rc-paper);
+}
+.rmhc-root .rc-rail[data-rc-ground='deep'],
+.rmhc-root:has(.rc-rail[data-rc-ground='deep']) .rc-top {
+  --rc-bar-ground: var(--rc-deep);
+  --rc-ink: var(--rc-on-deep);
+  --rc-ink-2: var(--rc-on-deep-2);
+  --rc-ink-3: var(--rc-on-deep-2);
+  --rc-line: var(--rc-line-deep);
+  --rc-line-strong: var(--rc-line-deep-strong);
+  --rc-card: var(--rc-deep-2);
+  --rc-on-ink: var(--rc-deep);
+  --rc-emerald: var(--rc-mint);
+  --rc-teal: #80cada;
+  --rc-cobalt: var(--rc-sky);
+}
+
+/* ── top bar ────────────────────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-top {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 2.2vw, 32px);
+  block-size: var(--rc-top);
+  padding-inline: var(--rc-pad);
+  color: var(--rc-ink);
+  view-transition-name: rc-top;
+}
+.rmhc-root .rc-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-block-size: 44px;
+  font-size: 1.0625rem;
+  font-stretch: 114%;
+  font-weight: 640;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+}
+.rmhc-root .rc-mark {
+  inline-size: 22px;
+  block-size: 22px;
+  flex: none;
+}
+.rmhc-root .rc-mark-dot {
+  fill: var(--rc-emerald);
+}
+.rmhc-root .rc-top-nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 1.9vw, 32px);
+  margin-inline-start: auto;
+}
+.rmhc-root .rc-top-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  color: var(--rc-ink-2);
+  font-size: 0.875rem;
+  font-weight: 520;
+  white-space: nowrap;
+}
+.rmhc-root .rc-top-link:hover,
+.rmhc-root .rc-top-link:is([aria-current='page'], [aria-current='true']) {
+  color: var(--rc-ink);
+}
+.rmhc-root .rc-top-link:is([aria-current='page'], [aria-current='true'])::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 8px;
+  block-size: 2px;
+  background: currentColor;
+}
+/* A line glass pill (glass.css draws the material, the hairline and the hover); the bezel is 14px, the label 20px in. */
+.rmhc-root .rc-menu-btn {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  padding-inline: 20px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  corner-shape: round;
+  font-size: 0.875rem;
+  font-weight: 560;
+}
+@media (max-width: 819px) {
+  .rmhc-root .rc-top-nav {
+    display: none;
+  }
+  .rmhc-root .rc-top .rc-menu-btn {
+    margin-inline-start: auto;
+  }
+}
+
+/* ── menu ───────────────────────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-menu {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  grid-template-rows: var(--rc-top) minmax(0, 1fr) auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.rmhc-root .rc-menu-bar {
+  display: flex;
+  align-items: center;
+  padding-inline: var(--rc-pad);
+  border-block-end: 1px solid var(--rc-line);
+}
+.rmhc-root .rc-menu-bar .rc-menu-btn {
+  margin-inline-start: auto;
+}
+.rmhc-root .rc-menu-nav {
+  align-self: center;
+  padding: clamp(12px, 3svh, 40px) var(--rc-pad);
+}
+.rmhc-root .rc-menu-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: 32px;
+  min-block-size: 44px;
+  padding-block: clamp(4px, 0.9svh, 10px);
+  border-block-end: 1px solid var(--rc-line);
+}
+.rmhc-root .rc-menu-name {
+  position: relative;
+  font-size: clamp(1.625rem, 5svh, 3.5rem);
+  font-stretch: 100%;
+  font-weight: 540;
+  line-height: 1.06;
+  letter-spacing: -0.025em;
+}
+/* The page being read (or the section it belongs to) carries the marker's shape. */
+.rmhc-root .rc-menu-row:is([aria-current='page'], [aria-current='true']) .rc-menu-name::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: -18px;
+  inset-block-start: 50%;
+  inline-size: 8px;
+  block-size: 10px;
+  translate: 0 -50%;
+  background: var(--rc-signal);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  transform: scaleX(var(--rc-dir));
+}
+/* A phone's pad is narrow: the marker sits closer so it stays clear of the screen's edge. */
+@media (max-width: 819px) {
+  .rmhc-root .rc-menu-row:is([aria-current='page'], [aria-current='true']) .rc-menu-name::before {
+    inset-inline-start: -14px;
+  }
+}
+.rmhc-root .rc-rail-x {
+  color: var(--rc-ink);
+  font-stretch: 100%;
+  font-style: italic;
+  font-weight: 600;
+}
+.rmhc-root .rc-menu-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  padding: 8px var(--rc-pad) calc(8px + env(safe-area-inset-bottom, 0px));
+  border-block-start: 1px solid var(--rc-line);
+}
+.rmhc-root .rc-menu-foot a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  color: var(--rc-ink-2);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+.rmhc-root .rc-menu-foot a:hover {
+  color: var(--rc-ink);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-menu-name {
+    transition: font-stretch 240ms var(--rc-ease);
+  }
+}
+.rmhc-root .rc-menu-row:hover .rc-menu-name,
+.rmhc-root .rc-menu-row:focus-visible .rc-menu-name {
+  font-stretch: 125%;
+}
+
+/* ── the axis rail ──────────────────────────────────────────────────────────────────────────────────────────── */
+/* How far along the page is, 0 to 1. useTape writes it on the rail on every scroll; registered as not inherited, so
+   the write restyles the rail alone. */
+@property --rc-progress {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+/* Three columns on the content grid: the axis label over the first three of the twelve, the minimap from the fourth
+   column line, the count and the buttons at the end. */
+.rmhc-root .rc-rail {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 10;
+  display: grid;
+  grid-template-columns:
+    calc((100vw - 2 * var(--rc-pad) - 11 * var(--rc-gap)) / 4 + 2 * var(--rc-gap))
+    minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--rc-gap);
+  block-size: var(--rc-bb);
+  padding-inline: var(--rc-pad);
+  padding-block-end: env(safe-area-inset-bottom, 0px);
+  color: var(--rc-ink);
+  view-transition-name: rc-rail;
+}
+/* The axis itself, and (where there is no minimap) how far along it the page is. */
+.rmhc-root .rc-rail::before,
+.rmhc-root .rc-rail::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 0;
+  block-size: 1px;
+  background: var(--rc-line-strong);
+  pointer-events: none;
+}
+.rmhc-root .rc-rail::after {
+  --rc-progress: inherit;
+  inset-block-start: -1px;
+  block-size: 2px;
+  background: var(--rc-ink);
+  transform: scaleX(var(--rc-progress, 0));
+  transform-origin: calc(50% - 50% * var(--rc-dir)) 50%;
+}
+/* The minimap's window says how far along the page is. */
+.rmhc-root .rc-rail:has(.rc-mm[data-ready])::after {
+  display: none;
+}
+.rmhc-root .rc-rail-axis {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-inline-size: 0;
+  color: var(--rc-ink-2);
+}
+.rmhc-root .rc-rail-label,
+.rmhc-root .rc-rail-ylabel {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* While a stack is pinned the tape is not moving along x: the axis reads y, in the marker's colour, with the stack's
+   label (useTape writes it). */
+.rmhc-root .rc-rail-ywrap {
+  display: none;
+  align-items: baseline;
+  gap: 10px;
+  min-inline-size: 0;
+}
+.rmhc-root .rc-rail-y {
+  color: var(--rc-signal);
+  font-stretch: 100%;
+  font-style: italic;
+  font-weight: 600;
+}
+.rmhc-root .rc-tape[data-rc-pinned] .rc-rail-ywrap {
+  display: inline-flex;
+}
+.rmhc-root .rc-tape[data-rc-pinned] :is(.rc-rail-x, .rc-rail-label) {
+  display: none;
+}
+/* The marker: a triangle on the axis, a 2px line, and the readout in a glass flag flying from its top, in the foot
+   band under the panels' content. useTape hides the tick label it would stand beside. */
+.rmhc-root .rc-rail-mark {
+  position: absolute;
+  inset-inline-start: var(--rc-mark);
+  inset-block-end: 100%;
+  inline-size: 0;
+  block-size: 0;
+  pointer-events: none;
+}
+.rmhc-root .rc-rail-mark::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: -1px;
+  inset-block-end: 0;
+  inline-size: 2px;
+  block-size: 50px;
+  background: var(--rc-signal);
+}
+.rmhc-root .rc-rail-mark::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: -6px;
+  inset-block-end: -7px;
+  inline-size: 12px;
+  block-size: 8px;
+  background: var(--rc-signal);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+/* Glass (the 'flag' preset: square at the staff, round at the other end); the bezel is 8px, the text 10px in. The
+   flag sits over the panels' ground, not the bar, so it takes the bar's ink only where the bar is deep. */
+.rmhc-root .rc-rail-flag {
+  position: absolute;
+  inset-inline-start: 1px;
+  inset-block-end: 24px;
+  display: flex;
+  align-items: center;
+  block-size: 26px;
+  padding-inline: 10px 12px;
+  border-start-end-radius: 999px;
+  border-end-end-radius: 999px;
+  corner-shape: round;
+  white-space: nowrap;
+  /* Figures and units keep their own order in a mirrored rail ("$10 million", not "million $10"). */
+  unicode-bidi: plaintext;
+}
+/* plaintext resolves the digits to LTR, so `end` would be the physical right: keep the text beside the buttons. */
+.rmhc-root .rc-rail-count:dir(rtl) {
+  text-align: left;
+}
+/* A readout sits over the panels' ticks (the history ruler, the deals decades): an opaque ground, so a label under
+   the chip never shows through it ("1999" over "2000" read "19990"). */
+.rmhc-root .rc-rail-flag.rc-glass {
+  --rc-glass-a: 0.96;
+  --rc-glass-a-live: 0.96;
+}
+.rmhc-root .rc-rail-flag:empty {
+  display: none;
+}
+.rmhc-root .rc-rail-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rmhc-root .rc-rail-count:empty {
+  display: none;
+}
+/* The server prints the desktop count (every stack item is a stop); a phone's native stacks have fewer. Blank until
+   the tape is live and has written the true one, so it never changes in front of the reader. */
+.rmhc-root .rc-tape:not([data-live]) .rc-rail-count {
+  visibility: hidden;
+}
+.rmhc-root .rc-rail-count {
+  min-inline-size: 4.5em;
+  margin-inline-end: 6px;
+  color: var(--rc-ink-2);
+  text-align: end;
+  white-space: nowrap;
+  /* "8 / 26" reads in that order in both directions. */
+  unicode-bidi: plaintext;
+}
+/* Round glass (glass.css: the material, the hairline, the press). */
+.rmhc-root .rc-rail-btn {
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  corner-shape: round;
+}
+.rmhc-root .rc-rail-btn[aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.4;
+}
+.rmhc-root .rc-rail-icon {
+  inline-size: 16px;
+  block-size: 16px;
+  transform: scaleX(var(--rc-dir));
+}
+@media (max-width: 819px) {
+  .rmhc-root .rc-rail-count {
+    min-inline-size: 0;
+    margin-inline-end: 2px;
+  }
+}
+
+/* ── the minimap (chrome/Minimap.tsx) ───────────────────────────────────────────────────────────────────────── */
+/* The page to scale on one line, centred in the rail (lower by its name row on the journey): one block per panel in
+   the ground it shows, stacks taller, breaks as a dotted gap, a tick per stop under the line, each chapter's start
+   marked and named above it. The glass window over it is the screen, its orange line the marker. */
+.rmhc-root .rc-mm,
+.rmhc-root .rc-mm-room {
+  position: relative;
+  align-self: stretch;
+  min-inline-size: 0;
+}
+.rmhc-root .rc-mm {
+  --mm-c: 50%;
+  --mm-paper: color-mix(in srgb, var(--rc-ink) 11%, transparent);
+  --mm-tint: color-mix(in srgb, var(--rc-ink) 24%, transparent);
+  --mm-deep: var(--rc-deep);
+  --mm-edge: var(--rc-ink);
+}
+.rmhc-root .rc-mm:has(.rc-mm-chapters) {
+  --mm-c: calc(50% + 7px);
+}
+.rmhc-root .rc-rail[data-rc-ground='deep'] .rc-mm {
+  --mm-paper: color-mix(in srgb, var(--rc-paper) 42%, transparent);
+  --mm-tint: color-mix(in srgb, var(--rc-paper) 30%, transparent);
+  --mm-deep: color-mix(in srgb, var(--rc-paper) 12%, var(--rc-deep));
+}
+.rmhc-root .rc-mm-line {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+}
+.rmhc-root .rc-mm-line[data-rc-dragging] {
+  cursor: grabbing;
+}
+.rmhc-root .rc-mm-blocks,
+.rmhc-root .rc-mm-stops,
+.rmhc-root .rc-mm-chapters {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.rmhc-root .rc-mm-block {
+  position: absolute;
+  inset-block: calc(var(--mm-c) - 6px) calc(100% - var(--mm-c) - 6px);
+  border-inline-end: 1px solid transparent;
+  background: var(--mm-paper);
+  background-clip: padding-box;
+}
+.rmhc-root .rc-mm-block[data-tone='tint'] {
+  background-color: var(--mm-tint);
+}
+.rmhc-root .rc-mm-block[data-tone='deep'] {
+  background-color: var(--mm-deep);
+}
+.rmhc-root .rc-mm-block--stack {
+  inset-block: calc(var(--mm-c) - 10px) calc(100% - var(--mm-c) - 10px);
+}
+.rmhc-root .rc-mm-block--break {
+  background: radial-gradient(circle, var(--rc-ink-2) 0.75px, transparent 1px) 0 50% / 4px 4px repeat-x;
+}
+.rmhc-root .rc-mm-stops > i {
+  position: absolute;
+  inset-block: calc(var(--mm-c) + 8px) calc(100% - var(--mm-c) - 13px);
+  inline-size: 1px;
+  background: var(--rc-ink-2);
+}
+.rmhc-root .rc-mm-chapter {
+  position: absolute;
+  inset-block: calc(var(--mm-c) - 30px) calc(100% - var(--mm-c) - 10px);
+  padding-inline-start: 6px;
+  overflow: hidden;
+  border-inline-start: 1px solid var(--rc-ink-2);
+  color: var(--rc-ink-2);
+  line-height: 14px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.rmhc-root .rc-mm-chapter:first-child {
+  border-inline-start-color: transparent;
+  padding-inline-start: 0;
+}
+/* The window: clear glass (no text, so it may be thinner than a control's floor) with an ink edge. Scoped by .rc-mm so
+   its edge and its marker outrank the glass's own transparent border and its rule for a control's children. */
+.rmhc-root .rc-mm .rc-mm-win {
+  --rc-glass-a: 0.14;
+  --rc-glass-a-live: 0.1;
+  position: absolute;
+  inset-block: calc(var(--mm-c) - 14px) calc(100% - var(--mm-c) - 14px);
+  inset-inline-start: calc(var(--mm-x, 0) * 100%);
+  inline-size: max(16px, calc(var(--mm-w, 1) * 100%));
+  border: 1.5px solid var(--mm-edge);
+  border-radius: 6px;
+  cursor: grab;
+}
+.rmhc-root .rc-mm:not([data-ready]) .rc-mm-win {
+  visibility: hidden;
+}
+.rmhc-root .rc-mm .rc-mm-win > .rc-mm-mark {
+  position: absolute;
+  inset-block: 3px;
+  inset-inline-start: var(--mm-mark, 30%);
+  inline-size: 2px;
+  margin-inline-start: -1px;
+  background: var(--rc-signal);
+}
+/* Under 480px the count says enough: the label and the buttons share the rail. */
+@media (max-width: 479px) {
+  .rmhc-root .rc-rail {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .rmhc-root :is(.rc-mm, .rc-mm-room) {
+    display: none;
+  }
+}
+
+/* ── the crosshair (chrome/Crosshair.tsx) ───────────────────────────────────────────────────────────────────── */
+/* A hairline at the pointer through the foot band (under the panels' content, over their ticks' row), standing on
+   the axis, and the value there in a small flag beside it, below the marker's flag. It runs only where no text is, so
+   it never covers a word; mid grey, so it shows on paper and on deep. Never takes the pointer. */
+.rmhc-root .rc-cross {
+  position: absolute;
+  inset-block-end: var(--rc-bb);
+  left: 0;
+  z-index: 9;
+  display: none;
+  inline-size: 1px;
+  block-size: var(--rc-foot);
+  /* Its own tokens, not remapped on a deep ground: the dark flag stays dark and the hairline mid grey on both. */
+  --rc-cross-line: #7b867f;
+  --rc-cross-bg: #0b1411;
+  --rc-cross-ink: #eef0eb;
+  background: var(--rc-cross-line);
+  pointer-events: none;
+}
+.rmhc-root .rc-cross[data-on] {
+  display: block;
+}
+.rmhc-root .rc-cross-flag {
+  position: absolute;
+  inset-block-end: 3px;
+  left: 6px;
+  display: flex;
+  align-items: center;
+  block-size: 20px;
+  padding-inline: 8px;
+  border: 1px solid var(--rc-cross-line);
+  border-radius: 4px;
+  background: var(--rc-cross-bg);
+  color: var(--rc-cross-ink);
+  white-space: nowrap;
+  unicode-bidi: plaintext;
+}
+.rmhc-root .rc-cross[data-flip] .rc-cross-flag {
+  left: auto;
+  right: 6px;
+}
+@media (pointer: coarse), (forced-colors: active) {
+  .rmhc-root .rc-cross {
+    display: none !important;
+  }
+}
+
+/* ── the end: one deep screen, and the chrome turning deep over it ───────────────────────────────────────────── */
+/* The tape's last panel (chrome/EndPanel.tsx), exactly one screen wide: the tape's farthest position is its start.
+   Three bands spread over the height with equal gaps (the name, the index, the foot), each on the 12-column grid.
+   The wordmark is sized so the 3D mark and "RMH Capital" fit the content width on one line (0.92em of mark, 0.16em
+   of gap, 6.13em of text and the ink's side padding) and never take more than about 0.28 of the height. The index
+   has one size (`--rc-endl`) that follows the height. */
+.rmhc-root .rc-endp {
+  --rc-endw: min(calc((100vw - 2 * var(--rc-pad)) / 7.45), calc(var(--rc-h) * 0.28));
+  --rc-endl: clamp(1.125rem, calc(var(--rc-h) * 0.03), 1.75rem);
+  display: grid;
+  grid-template-rows: auto auto auto;
+  align-content: space-between;
+  row-gap: calc(var(--rc-step) * 1.5);
+  overflow: clip;
+}
+/* Arabic sets the wordmark without negative tracking (core.css), about half an em wider: the size gives it room. */
+html[lang='ar'] .rmhc-root .rc-endp {
+  --rc-endw: min(calc((100vw - 2 * var(--rc-pad)) / 8), calc(var(--rc-h) * 0.28));
+}
+.rmhc-root .rc-endp-word-row {
+  display: flex;
+  align-items: center;
+  gap: 0.16em;
+  min-inline-size: 0;
+  font-size: var(--rc-endw);
+}
+/* The 3D mark: a square a little taller than the capitals, centred on them. */
+.rmhc-root .rc-endp .rc-endp-hex {
+  flex: none;
+  inline-size: 0.92em;
+  margin-block-end: 0.12em;
+}
+.rmhc-root .rc-end-word {
+  font-size: 1em;
+  font-stretch: 125%;
+  font-weight: 600;
+  line-height: 0.86;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+  /* the p of Capital descends below the 0.86 line box */
+  padding-block-end: 0.14em;
+}
+/* Four equal columns of three grid columns: the motto, then Firm, Record and Connect, on one top line. */
+.rmhc-root .rc-endp-index {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: start;
+  column-gap: var(--rc-gap);
+  font-size: var(--rc-endl);
+}
+.rmhc-root .rc-endp-motto {
+  color: var(--rc-ink);
+  font-stretch: 110%;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.rmhc-root .rc-endp-nav {
+  grid-column: 2 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+}
+/* The group names sit on the motto's top line; the links start one step below. */
+.rmhc-root .rc-endp-h {
+  margin-block: 0 0.35em;
+  color: var(--rc-ink-2);
+}
+.rmhc-root .rc-endp-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: max(36px, 1.75em);
+  font-weight: 480;
+  line-height: 1.2;
+}
+.rmhc-root .rc-endp-nav a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+/* The foot: the disclaimer under the motto's and Firm's columns, the notice and the copyright under Record's, the way
+   back under Connect's, all on one top line. */
+.rmhc-root .rc-endp-foot {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: start;
+  gap: 8px var(--rc-gap);
+  padding-block-start: var(--rc-step);
+  border-block-start: 1px solid var(--rc-line);
+  color: var(--rc-ink-2);
+}
+.rmhc-root .rc-endp-legal {
+  grid-column: 1 / span 6;
+  grid-row: 1 / span 2;
+  max-inline-size: 62rem;
+}
+.rmhc-root .rc-endp .rc-endp-notice {
+  grid-column: 7 / span 3;
+  inline-size: auto;
+  padding: 0;
+  border: 0;
+  color: var(--rc-ink-2);
+}
+.rmhc-root .rc-endp-copy {
+  grid-column: 7 / span 3;
+  text-wrap: balance;
+}
+/* The flag names the end panel; its own tick would stand alone above the foot. */
+.rmhc-root .rc-endp > .rc-tick {
+  display: none;
+}
+.rmhc-root .rc-endp-back {
+  grid-column: 10 / -1;
+  grid-row: 1 / span 2;
+  justify-self: end;
+  padding-inline: 22px;
+}
+/* 820 to 1199 wide: the notice and the copyright take the second half, the way back their row's end. */
+@media (min-width: 820px) and (max-width: 1199px) {
+  .rmhc-root .rc-endp .rc-endp-notice,
+  .rmhc-root .rc-endp-copy {
+    grid-column: 7 / -1;
+  }
+  .rmhc-root .rc-endp-back {
+    grid-column: 7 / -1;
+    grid-row: 3;
+  }
+}
+/* A screen under 800px tall: Firm's six links stand in two columns of three, and the links' rows tighten. */
+@media (min-width: 820px) and (max-height: 800px) {
+  .rmhc-root .rc-endp {
+    --rc-endw: min(calc((100vw - 2 * var(--rc-pad)) / 7.45), calc(var(--rc-h) * 0.27));
+    row-gap: var(--rc-step);
+  }
+  .rmhc-root .rc-endp-firm ul {
+    display: grid;
+    grid-template-columns: max-content max-content;
+    column-gap: var(--rc-gap);
+  }
+  .rmhc-root .rc-endp-nav a {
+    min-block-size: max(32px, 1.7em);
+  }
+}
+/* A phone: the mark over the wordmark on two lines, the motto, the index in two columns; the legal lines and the
+   foot below the fold, reached by scrolling down inside the panel (the tape's end stays exact: the panel is one
+   screen wide). */
+@media (max-width: 819px) {
+  .rmhc-root .rc-endp {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: calc(var(--rc-step) * 1.6);
+    overflow-x: clip;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+  .rmhc-root .rc-endp-word-row {
+    --rc-endw: calc((100vw - 2 * var(--rc-pad)) / 3.75);
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.1em;
+  }
+  .rmhc-root .rc-endp .rc-endp-hex {
+    inline-size: 0.62em;
+    margin: 0;
+  }
+  .rmhc-root .rc-end-word {
+    white-space: normal;
+  }
+  .rmhc-root .rc-end-word > span {
+    display: block;
+  }
+  .rmhc-root .rc-endp-index {
+    grid-template-columns: 1fr 1fr;
+    row-gap: var(--rc-step);
+  }
+  .rmhc-root .rc-endp-motto {
+    grid-column: 1 / -1;
+  }
+  .rmhc-root .rc-endp-nav {
+    grid-column: 1 / -1;
+    grid-template-columns: 1fr 1fr;
+    row-gap: var(--rc-step);
+  }
+  .rmhc-root .rc-endp-firm {
+    grid-row: span 2;
+  }
+  .rmhc-root .rc-endp-foot {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  /* a scrolling panel would carry its tick up over its text; the flag still names it */
+  .rmhc-root .rc-endp > .rc-tick {
+    display: none;
+  }
+  /* What scrolls past the content box fades out before the foot band (the rail's flag) and the top bar. */
+  .rmhc-root .rc-endp {
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      transparent calc(var(--rc-bt) - 4px),
+      #000 calc(var(--rc-bt) + 20px),
+      #000 calc(100% - var(--rc-bb) - var(--rc-foot) - 20px),
+      transparent calc(100% - var(--rc-bb) - var(--rc-foot) + 4px)
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      transparent calc(var(--rc-bt) - 4px),
+      #000 calc(var(--rc-bt) + 20px),
+      #000 calc(100% - var(--rc-bb) - var(--rc-foot) - 20px),
+      transparent calc(100% - var(--rc-bb) - var(--rc-foot) + 4px)
+    );
+  }
+}
+/* Under the end the tape's own ground is deep too, so nothing paper shows through the glass bars. */
+.rmhc-root .rc-tape[data-rc-end] {
+  background: var(--rc-deep);
+}
+
+/* The bars' change of ground (paper to deep and back) eases over 280ms: the tint (glass.css) and the text. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-jelly-motion='still']) .rmhc-root :is(.rc-top, .rc-rail),
+  html:not([data-jelly-motion='still']) .rmhc-root :is(.rc-top-link, .rc-brand, .rc-rail-axis, .rc-rail-count, .rc-mm-chapter) {
+    transition:
+      --rc-bar-tint 280ms var(--rc-ease),
+      color 280ms var(--rc-ease);
+  }
+}

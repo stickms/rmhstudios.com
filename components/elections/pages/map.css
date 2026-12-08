@@ -1,0 +1,527 @@
+/* /elections/map: plate 2 of the edition. Newsprint ground, the fifty tiles on sheet white, a folio on the right and a
+ * ruled gazetteer below. Every tile is the same size; its gauge says how far and how final. Faces and colours come
+ * from the site scheme. The current office tab takes the highlighter band.
+ */
+[data-page='map'] {
+  --pg-empty: var(--el-sheet);
+}
+.mp-head {
+  display: grid;
+  gap: 10px;
+  max-inline-size: 70ch;
+  margin-block-end: 28px;
+}
+.mp-run {
+  margin: 0;
+  font: 400 12px/1.3 var(--pg-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--pg-muted);
+}
+[data-page='map'] h1 {
+  font: 900 var(--el-fs-display) / 0.92 var(--pg-display);
+  letter-spacing: -0.01em;
+}
+.mp-lede {
+  margin: 0;
+  font-size: 17px;
+  color: var(--pg-muted);
+  max-inline-size: 58ch;
+}
+
+.mp {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 40px;
+  align-items: start;
+}
+.mp__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+  margin-block-end: 14px;
+  border-block-end: 2px solid var(--pg-ink);
+}
+.mp__tabs button {
+  all: unset;
+  box-sizing: border-box;
+  min-block-size: 44px;
+  padding-inline: 2px;
+  display: inline-flex;
+  align-items: center;
+  font: 700 15px var(--pg-display);
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: var(--pg-muted);
+  cursor: pointer;
+  border-block-end: 4px solid transparent;
+  margin-block-end: -2px;
+}
+.mp__tabs button[aria-pressed='true'] {
+  color: var(--pg-ink);
+  background: var(--el-mark);
+  border-block-end-color: var(--pg-ink);
+}
+.mp__tabs button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 0;
+}
+
+/* the equivalent control for a tile tap (the phone board's tiles are about 30px, under the 44px target) */
+.mp__jump {
+  display: grid;
+  gap: 4px;
+  margin-block-end: 12px;
+  max-inline-size: 360px;
+}
+.mp__jump label {
+  font: 400 12px/1.3 var(--pg-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--pg-muted);
+}
+.mp__jump button {
+  min-block-size: 44px;
+  inline-size: 100%;
+}
+/* the board of tiles; the whole of it fits the column at every width */
+.mp__scroll {
+  overflow-x: auto;
+  padding: 3px;
+  margin: -3px;
+}
+.el-root [data-page='map'] .el-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(44px, 1fr));
+  grid-auto-rows: auto;
+  gap: 4px;
+  min-inline-size: calc(var(--cols) * 48px);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.el-root [data-page='map'] .el-tile {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  aspect-ratio: 1;
+  min-inline-size: 44px;
+  padding: 5px 11px 6px 5px;
+  border: 1.5px solid var(--pg-line);
+  background: var(--pg-empty);
+  color: var(--pg-ink);
+  cursor: pointer;
+  --mp-g: var(--pg-ink);
+}
+.el-root [data-page='map'] .el-tile__code {
+  font: 800 clamp(15px, 1.6vw, 20px) / 1 var(--pg-display);
+  letter-spacing: -0.01em;
+}
+.el-root [data-page='map'] .el-tile .el-tile__code,
+.el-root [data-page='map'] .el-tile .el-tile__cap {
+  background: none;
+  color: inherit;
+  padding: 0;
+  box-shadow: none;
+}
+.el-root [data-page='map'] .el-tile__cap {
+  position: static;
+  font: 400 11px/1.1 var(--pg-mono);
+  letter-spacing: -0.05em;
+  text-transform: none;
+  font-variant-numeric: tabular-nums;
+  background: none;
+  color: inherit;
+}
+.el-root [data-page='map'] .el-tile__flip {
+  position: absolute;
+  inset-block-start: 3px;
+  inset-inline-end: 3px;
+  padding: 0 3px;
+  background: var(--pg-ink);
+  color: var(--pg-bg);
+  font: 700 12px/1.4 var(--pg-mono);
+  letter-spacing: 0.04em;
+}
+.el-root [data-page='map'] .el-tile:hover {
+  outline: 2px solid var(--pg-ink);
+  outline-offset: 0;
+}
+.el-root [data-page='map'] .el-tile:focus-visible {
+  outline: 3px solid var(--pg-ink);
+  outline-offset: 2px;
+}
+.el-root [data-page='map'] .el-tile[aria-pressed='true'] {
+  outline: 3px solid var(--pg-ink);
+  outline-offset: 2px;
+  box-shadow:
+    0 0 0 6px var(--pg-bg),
+    0 0 0 7px var(--pg-ink);
+  z-index: 1;
+}
+
+/* tone: D solid, R hatch, I dots, toss-up cross-hatch, lean dashed. Letter on the tile too (caption). */
+.el-root [data-page='map'] .el-tile--DEM {
+  background: var(--pg-d);
+  border-color: var(--pg-d);
+  color: #fff;
+  --mp-g: #fff;
+}
+.el-root [data-page='map'] .el-tile--GOP {
+  background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.22) 0 2px, transparent 2px 6px), var(--pg-r);
+  border-color: var(--pg-r);
+  color: #fff;
+  --mp-g: #fff;
+}
+.el-root [data-page='map'] .el-tile--OTH {
+  background:
+    radial-gradient(rgba(255, 255, 255, 0.35) 1px, transparent 1.4px) 0 0 / 5px 5px,
+    var(--el-i);
+  border-color: var(--el-i);
+  color: #fff;
+  --mp-g: #fff;
+}
+.el-root [data-page='map'] .el-tile--split {
+  background: linear-gradient(135deg, var(--pg-d) 49%, var(--pg-r) 51%);
+  border-color: var(--pg-ink);
+  color: #fff;
+  --mp-g: #fff;
+}
+.el-root [data-page='map'] .el-tile--dem-lead {
+  background: color-mix(in srgb, var(--pg-d) 12%, var(--pg-empty));
+  border-color: var(--pg-d);
+  border-width: 2.5px;
+  color: var(--pg-d);
+  --mp-g: var(--pg-d);
+}
+.el-root [data-page='map'] .el-tile--gop-lead {
+  background: repeating-linear-gradient(135deg, rgba(179, 38, 30, 0.18) 0 2px, transparent 2px 6px), var(--pg-empty);
+  border-color: var(--pg-r);
+  border-width: 2.5px;
+  color: var(--pg-r);
+  --mp-g: var(--pg-r);
+}
+.el-root [data-page='map'] .el-tile--dem-lean {
+  background: color-mix(in srgb, var(--pg-d) 8%, var(--pg-empty));
+  border-color: var(--pg-d);
+  border-style: dashed;
+  color: var(--pg-d);
+  --mp-g: var(--pg-d);
+}
+.el-root [data-page='map'] .el-tile--gop-lean {
+  background: repeating-linear-gradient(135deg, rgba(179, 38, 30, 0.12) 0 2px, transparent 2px 6px), var(--pg-empty);
+  border-color: var(--pg-r);
+  border-style: dashed;
+  color: var(--pg-r);
+  --mp-g: var(--pg-r);
+}
+.el-root [data-page='map'] .el-tile--tossup {
+  background:
+    repeating-linear-gradient(45deg, rgba(22, 24, 27, 0.28) 0 1px, transparent 1px 5px),
+    repeating-linear-gradient(135deg, rgba(22, 24, 27, 0.28) 0 1px, transparent 1px 5px), var(--pg-empty);
+}
+.el-root [data-page='map'] .el-tile--unrated {
+  border-style: dashed;
+  color: var(--pg-muted);
+}
+.el-root [data-page='map'] .el-tile--none {
+  border-style: dashed;
+  border-color: var(--pg-line);
+  background: var(--pg-empty);
+  color: var(--pg-muted);
+}
+
+/* the gauge: a 4px column, lead 0..20 points, and up to five dots of vote still out */
+.mp-gauge {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.mp-gauge > i,
+.mp-gauge > .mp-stack {
+  position: absolute;
+  inset-block-end: 5px;
+  inset-inline-end: 5px;
+  inline-size: 5px;
+}
+.mp-gauge > i {
+  display: block;
+  block-size: calc(var(--h, 0) * (100% - 10px));
+  min-block-size: 2px;
+}
+.mp-gauge > .mp-stack {
+  inset-block-start: 5px;
+}
+.mp-gauge i[data-p='D'] {
+  background: var(--mp-g);
+}
+.mp-gauge i[data-p='R'] {
+  background: repeating-linear-gradient(135deg, var(--mp-g) 0 1.5px, transparent 1.5px 3px);
+  box-shadow: inset 0 0 0 1px var(--mp-g);
+}
+.mp-gauge i[data-p='I'] {
+  background: radial-gradient(var(--mp-g) 0.8px, transparent 1.1px) 0 0 / 3px 3px;
+}
+.mp-gauge i[data-p='T'] {
+  display: none;
+}
+.mp-stack {
+  display: flex;
+  flex-direction: column;
+  block-size: 100%;
+  inline-size: 5px;
+  box-shadow: inset 0 0 0 1px var(--mp-g);
+}
+.mp-stack i {
+  display: block;
+  flex-basis: 0;
+  inline-size: 100%;
+}
+.mp-stack i[data-p='N'] {
+  background: none;
+}
+.mp-stack i[data-p='D'] {
+  background: var(--mp-g);
+}
+.mp-stack i[data-p='R'] {
+  background: repeating-linear-gradient(135deg, var(--mp-g) 0 1.5px, transparent 1.5px 3px);
+}
+.mp-stack i[data-p='I'] {
+  background: radial-gradient(var(--mp-g) 0.8px, transparent 1.1px) 0 0 / 3px 3px;
+}
+.mp-dots {
+  position: absolute;
+  inset-block-end: 20px;
+  inset-inline-start: 6px;
+  display: flex;
+  gap: 2px;
+}
+.mp-dots b {
+  inline-size: 4px;
+  block-size: 4px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--mp-g);
+}
+
+/* folio */
+.mp__folio {
+  padding-block-start: 12px;
+  border-block-start: 2px solid var(--pg-ink);
+}
+.mp__folio-no {
+  margin: 0 0 6px;
+  font: 12px var(--pg-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pg-muted);
+}
+.mp__state {
+  font: 800 36px/1 var(--pg-display);
+  letter-spacing: -0.02em;
+  margin-block-end: 12px;
+}
+.mp__note {
+  margin: 0 0 14px;
+  max-inline-size: 48ch;
+  color: var(--pg-muted);
+}
+.mp__legend {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 16px;
+  margin: 18px 0;
+  padding: 0;
+  list-style: none;
+  font: 14px var(--pg-body);
+}
+.mp__legend li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.mp__legend i[data-sw] {
+  flex: none;
+  inline-size: 26px;
+  block-size: 26px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--pg-line);
+  display: block;
+}
+.mp__read {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding-block-start: 14px;
+  border-block-start: 1px solid var(--pg-rule);
+}
+.mp__read div {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+}
+.mp__read dt,
+.mp__read dd {
+  margin: 0;
+}
+.mp__read dd {
+  font-size: 14px;
+  color: var(--pg-muted);
+}
+.mp__gsw {
+  display: block;
+  inline-size: 5px;
+  block-size: 24px;
+  margin-inline: auto;
+  background: var(--pg-ink);
+}
+.mp__dsw {
+  display: flex;
+  gap: 2px;
+  justify-content: center;
+}
+.mp__dsw b {
+  inline-size: 5px;
+  block-size: 5px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--pg-ink);
+}
+
+/* gazetteer */
+.mp-gaz {
+  margin-block-start: 56px;
+  padding-block-start: 14px;
+  border-block-start: 2px solid var(--pg-ink);
+}
+.mp-gaz header {
+  display: grid;
+  gap: 8px;
+  margin-block-end: 20px;
+  max-inline-size: 70ch;
+}
+.mp-gaz h2 {
+  font: 800 32px/1.05 var(--pg-display);
+  letter-spacing: -0.02em;
+}
+.el-root [data-page='map'] .el-map--solo {
+  display: block;
+}
+.el-root [data-page='map'] .el-map--solo .el-drawer {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.mp-index {
+  column-width: 230px;
+  column-gap: 40px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.mp-index li {
+  break-inside: avoid;
+  border-block-end: 1px solid var(--pg-rule);
+}
+.mp-index .el-linkbtn {
+  display: flex !important;
+  align-items: baseline;
+  gap: 10px;
+  inline-size: 100%;
+  min-block-size: 40px;
+  text-decoration: none !important;
+}
+.mp-index b {
+  font: 800 16px var(--pg-display);
+  min-inline-size: 2.2ch;
+}
+.mp-index span {
+  margin-inline-start: auto;
+  font: 12px var(--pg-mono);
+  color: var(--pg-muted);
+}
+.mp-index .el-linkbtn:hover {
+  background: rgba(22, 24, 27, 0.07);
+}
+
+@media (max-width: 1000px) {
+  .mp {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+}
+@media (max-width: 600px) {
+  .mp__legend {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* The board keeps its geography: 11 columns in the column, about 30px a tile and 2px gaps. Postal code and gauge
+     only; the dots and the numbers go to the folio, and the Jump control above the board is the full-size way to open
+     a state. The grid stays left to right in a right-to-left page, because geography does not mirror. */
+  .mp__scroll {
+    overflow: visible;
+    padding: 0;
+    margin: 0;
+  }
+  .el-root [data-page='map'] .el-grid {
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    min-inline-size: 0;
+    gap: 2px;
+  }
+  .el-root [data-page='map'] .el-tile {
+    min-inline-size: 0;
+    padding: 3px 2px;
+    border-width: 1px;
+    align-items: flex-start;
+  }
+  .el-root [data-page='map'] .el-tile__code {
+    font-size: 11px;
+    letter-spacing: -0.04em;
+  }
+  .el-root [data-page='map'] .el-tile__cap,
+  .el-root [data-page='map'] .el-tile__flip,
+  .mp-dots {
+    display: none;
+  }
+  .mp-gauge > i,
+  .mp-gauge > .mp-stack {
+    inset-block-end: 2px;
+    inset-inline-end: 2px;
+    inline-size: 3px;
+  }
+  .mp-gauge > .mp-stack {
+    inset-block-start: 2px;
+  }
+  .el-root [data-page='map'] .el-tile[aria-pressed='true'] {
+    box-shadow: 0 0 0 3px var(--pg-bg), 0 0 0 4px var(--pg-ink);
+  }
+  /* the office tabs scroll in one row rather than orphan a word */
+  .mp__tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 4px 18px;
+  }
+  .mp__tabs button {
+    flex: none;
+    white-space: nowrap;
+  }
+}
+
+.mp__out {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 6px 0 0;
+  font: 400 12px/1.4 var(--pg-mono);
+  color: var(--pg-muted);
+}
+/* the tile map keeps its geography (AK top left, FL bottom right) in a right-to-left page */
+.el-root [data-page='map'] .el-grid {
+  direction: ltr;
+}

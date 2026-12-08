@@ -3,8 +3,9 @@ import { useTranslation } from 'react-i18next';
 import Map, { Marker, Source, Layer, type MapRef } from 'react-map-gl/maplibre';
 import type { StyleSpecification } from 'maplibre-gl';
 import { MapPin, Navigation, Car } from 'lucide-react';
+import { animate } from 'framer-motion';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { ensureMaplibreWorker } from '@/lib/maplibre';
+import { ensureMaplibreWorker, registerMapRedraw } from '@/lib/maplibre';
 import type { LatLng, RidePlace } from '@/lib/rideshare/geo';
 import { api } from '@/lib/contract/client';
 import { rideDirectionsApi } from '@/lib/rideshare/rideshare.contract';
@@ -15,6 +16,8 @@ interface RideMapProps {
   /** Live driver position — when set, the map marker tracks the driver. */
   driverLocation?: LatLng | null;
   className?: string;
+  /** `fill`: the map is the whole pane (the rider app); the address list under it is left to the sheet. */
+  fill?: boolean;
 }
 
 /**
@@ -37,6 +40,9 @@ const OSM_STYLE: StyleSpecification = {
       id: 'osm',
       type: 'raster',
       source: 'osm',
+      // A night map from the style's own paint properties: the tiles are the same OpenStreetMap tiles, drawn dim and
+      // nearly grey so the route and the markers are the only colour.
+      paint: { 'raster-saturation': -0.85, 'raster-brightness-max': 0.5, 'raster-contrast': 0.1 },
     },
   ],
 };
@@ -48,7 +54,7 @@ type Coord = [number, number];
  * both endpoints are set it geocodes the road route via the directions API and
  * draws it; otherwise it shows a friendly prompt. No API key required.
  */
-export function RideMap({ pickup, dropoff, driverLocation, className }: RideMapProps) {
+export function RideMap({ pickup, dropoff, driverLocation, className, fill }: RideMapProps) {
   const { t } = useTranslation('c-rideshare');
   const ready = Boolean(pickup && dropoff);
   const mapRef = useRef<MapRef | null>(null);
@@ -121,11 +127,35 @@ export function RideMap({ pickup, dropoff, driverLocation, className }: RideMapP
     [route],
   );
 
+  // The route draws itself once when a trip is set (the line's gradient stop runs from the pickup to the drop-off in
+  // 700ms); under reduced motion it is simply there. Written to the layer's paint property, never to React state.
+  const [drawn, setDrawn] = useState(false);
+  useEffect(() => {
+    setDrawn(false);
+    const map = mapRef.current?.getMap();
+    if (!route || !map) return;
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const paint = (p: number) => {
+      if (!map.getLayer('route-line')) return;
+      map.setPaintProperty('route-line', 'line-gradient', ['step', ['line-progress'], '#ffc533', p, 'rgba(255,197,51,0)']);
+    };
+    if (still) {
+      paint(1.001);
+      setDrawn(true);
+      return;
+    }
+    paint(0);
+    const run = animate(0, 1.001, { duration: 0.7, ease: 'easeInOut', onUpdate: paint, onComplete: () => setDrawn(true) });
+    return () => run.stop();
+  }, [route, mounted]);
+
   // Frame the trip: fit the route (or just the endpoints) into view.
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !pickup || !dropoff) return;
-    const pts: Coord[] = route ?? [
+    // The route plus both pins (a snapped route can start a street away from the pin), and the driver when shown.
+    const pts: Coord[] = [
+      ...(route ?? []),
       [pickup.lng, pickup.lat],
       [dropoff.lng, dropoff.lat],
     ];
@@ -154,18 +184,15 @@ export function RideMap({ pickup, dropoff, driverLocation, className }: RideMapP
   }, [route, driverLocation, pickup, dropoff]);
 
   return (
-    <div className={`relative overflow-hidden rounded-site ${className ?? ''}`}>
+    <div className={`relative overflow-hidden rounded-site ${fill ? 'flex h-full flex-col' : ''} ${className ?? ''}`}>
       {ready && mounted ? (
         <div
-          className="h-full min-h-56 w-full sm:min-h-64"
-          // Desaturate the OSM tiles into a soft, minimal map that blends with
-          // the dark UI. Markers/route are SVG/canvas overlays above the tiles.
-          style={{
-            filter: 'grayscale(0.85) contrast(0.95) brightness(0.95)',
-          }}
+          className={fill ? 'min-h-0 w-full flex-1' : 'h-full min-h-56 w-full sm:min-h-64'}
+          data-route-drawn={drawn ? 'yes' : 'no'}
         >
           <Map
             ref={mapRef}
+            onLoad={(e) => registerMapRedraw(e.target)}
             mapStyle={OSM_STYLE}
             initialViewState={{
               longitude: (pickup!.lng + dropoff!.lng) / 2,
@@ -173,7 +200,7 @@ export function RideMap({ pickup, dropoff, driverLocation, className }: RideMapP
               zoom: 11,
             }}
             attributionControl={{
-              compact: true,
+              compact: false,
             }}
             dragRotate={false}
             touchZoomRotate
@@ -183,7 +210,7 @@ export function RideMap({ pickup, dropoff, driverLocation, className }: RideMapP
             }}
           >
             {routeGeoJson && (
-              <Source id="route" type="geojson" data={routeGeoJson}>
+              <Source id="route" type="geojson" data={routeGeoJson} lineMetrics>
                 <Layer
                   id="route-casing"
                   type="line"
@@ -193,8 +220,8 @@ export function RideMap({ pickup, dropoff, driverLocation, className }: RideMapP
                   }}
                   paint={{
                     'line-color': '#0b0f17',
-                    'line-width': 7,
-                    'line-opacity': 0.55,
+                    'line-width': 9,
+                    'line-opacity': 0.8,
                   }}
                 />
                 <Layer
@@ -205,30 +232,30 @@ export function RideMap({ pickup, dropoff, driverLocation, className }: RideMapP
                     'line-join': 'round',
                   }}
                   paint={{
-                    'line-color': '#22d3ee',
-                    'line-width': 4,
+                    'line-color': '#ffc533',
+                    'line-width': 5,
                   }}
                 />
               </Source>
             )}
 
             <Marker longitude={pickup!.lng} latitude={pickup!.lat} anchor="center">
-              <span className="block h-3.5 w-3.5 rounded-full border-2 border-white bg-site-success shadow" />
+              <span className="rd-pin rd-pin-from" role="img" aria-label={t('pickup-marker', { defaultValue: 'Pickup' })} />
             </Marker>
             <Marker longitude={dropoff!.lng} latitude={dropoff!.lat} anchor="bottom">
-              <MapPin className="h-6 w-6 text-site-accent drop-shadow" fill="currentColor" />
+              <span className="rd-pin rd-pin-to" role="img" aria-label={t('dropoff-marker', { defaultValue: 'Drop-off' })} />
             </Marker>
             {driverLocation && (
               <Marker longitude={driverLocation.lng} latitude={driverLocation.lat} anchor="center">
-                <span className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-site-accent shadow">
-                  <Car className="h-3.5 w-3.5 text-site-media-ink" />
+                <span className="rd-pin rd-pin-car" role="img" aria-label={t('driver-marker', { defaultValue: 'Your driver' })}>
+                  <Car className="h-3.5 w-3.5" aria-hidden />
                 </span>
               </Marker>
             )}
           </Map>
         </div>
       ) : (
-        <div className="flex min-h-56 flex-col items-center justify-center gap-3 p-6 text-center sm:min-h-64">
+        <div className={`flex flex-col items-center justify-center gap-3 p-6 text-center ${fill ? 'min-h-0 flex-1' : 'min-h-56 sm:min-h-64'}`}>
           <div className="rounded-site bg-site-surface-hover p-4">
             <Navigation className="h-7 w-7 text-site-text-muted" />
           </div>
@@ -244,7 +271,13 @@ export function RideMap({ pickup, dropoff, driverLocation, className }: RideMapP
         </div>
       )}
 
-      {ready && (
+      {ready && fill && driverLocation && (
+        <p className="rd-map-live">
+          <Car className="h-3.5 w-3.5" aria-hidden /> {t('driver-location-live', { defaultValue: 'Driver location (live)' })}
+        </p>
+      )}
+
+      {ready && !fill && (
         <div className="space-y-1 border-t border-site-border bg-site-bg p-3">
           {driverLocation && (
             <div className="flex items-center gap-2 text-xs font-medium text-site-accent">

@@ -6,7 +6,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { definePage } from '@/lib/route/define-page';
 import { useTranslation } from 'react-i18next';
 import { PageLayout } from '@/components/feed/PageLayout';
-import { Clock, Quote } from 'lucide-react';
+import { Clock } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 
 export const Route = createFileRoute('/_site/quotes')({
@@ -151,25 +151,18 @@ const quotes = [
 
 const categories = [...new Set(quotes.map((q) => q.category))];
 
-function QuoteCard({ quote, index }: { quote: (typeof quotes)[number]; index: number }) {
+function QuoteCard({ quote }: { quote: (typeof quotes)[number] }) {
   return (
-    <div className="group relative border-s-2 border-site-border py-6 ps-8 transition-colors duration-site-slow hover:border-site-accent">
-      {/* Quote number badge */}
-      <div className="absolute -start-3 top-6 flex size-6 items-center justify-center rounded-full">
-        <span className="font-mono text-xs text-site-text-muted transition-colors duration-site-slow group-hover:text-site-accent">
-          {index + 1}
-        </span>
-      </div>
-
+    <div className="py-6">
       {/* Quote text */}
       <blockquote className="mb-4">
-        <p className="text-site-text text-lg leading-relaxed italic">
+        <p dir="auto" className="text-lg leading-7 text-site-text italic">
           &ldquo;{quote.text}&rdquo;
         </p>
       </blockquote>
 
       {/* Context and category */}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-site-text-muted">
+      <div className="t-meta flex flex-wrap items-center gap-x-3 gap-y-2">
         <span className="inline-flex items-center gap-2">
           <Clock aria-hidden className="size-3.5 opacity-60" />
           {quote.context}
@@ -184,53 +177,38 @@ function QuotesPage() {
   const { t } = useTranslation('site');
   return (
     <PageLayout title={t('steve-jobs-quotes-title', { defaultValue: 'Steve Jobs Quotes' })}>
-      <div className="px-4 pt-4 pb-12">
-        {/* Hero section */}
-        <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 flex size-20 items-center justify-center rounded-site relative">
-            <Quote aria-hidden className="size-9 text-site-accent" strokeWidth={1.5} />
-          </div>
-          <p className="mx-auto max-w-lg text-sm leading-relaxed text-site-text-muted">
-            {t('quotes-hero-description', {
-              defaultValue:
-                'A curated collection of the most memorable words from Steve Jobs — co-founder of Apple, visionary, and one of the most influential thinkers of the modern era.',
-            })}
-          </p>
-        </div>
+      <div className="pt-2 pb-12">
+        {/* One start edge for the whole page: the intro under the title, the categories, then the count on the rule.
+            No decorative glyph; the quotes are the picture. */}
+        <p className="t-body mb-5 max-w-[34em] text-site-text-muted">
+          {t('quotes-hero-description', {
+            defaultValue:
+              'A curated collection of the most memorable words from Steve Jobs — co-founder of Apple, visionary, and one of the most influential thinkers of the modern era.',
+          })}
+        </p>
 
-        {/* Category filter chips */}
-        <div className="mb-6 flex flex-wrap justify-center gap-2">
+        <div className="mb-6 flex flex-wrap gap-2">
           {categories.map((cat) => (
-            <Badge key={cat}>
-              {cat}
-            </Badge>
+            <Badge key={cat}>{cat}</Badge>
           ))}
         </div>
 
-        {/* Divider */}
-        <div className="relative mb-4">
-          <div className="absolute inset-0 flex items-center">
-            <div className="w-full border-t border-site-border" />
-          </div>
-          <div className="relative flex justify-center">
-            <span className="bg-site-bg px-3 font-mono text-xs text-site-text-muted">
-              {t('quotes-count', { count: quotes.length, defaultValue_one: '{{count}} Quote', defaultValue: '{{count}} Quotes' })}
-            </span>
-          </div>
-        </div>
+        <p className="t-meta border-b border-(--lq-rule) pb-3">
+          {t('quotes-count', { count: quotes.length, defaultValue_one: '{{count}} Quote', defaultValue: '{{count}} Quotes' })}
+        </p>
 
         {/* Quote list — each entry reveals once as it scrolls into view. */}
-        <div className="divide-y divide-site-border">
+        <div className="divide-y divide-(--lq-rule)">
           {quotes.map((quote, index) => (
             <div key={index}>
-              <QuoteCard quote={quote} index={index} />
+              <QuoteCard quote={quote} />
             </div>
           ))}
         </div>
 
         {/* Footer note */}
-        <div className="mt-10 border-t border-site-border pt-6 text-center">
-          <p className="text-sm leading-relaxed text-site-text-muted">
+        <div className="mt-10 border-t border-(--lq-rule) pt-6">
+          <p className="t-body max-w-[34em] text-site-text-muted">
             {t('quotes-footer-note', {
               defaultValue:
                 '“Your work is going to fill a large part of your life, and the only way to be truly satisfied is to do what you believe is great work. And the only way to do great work is to love what you do.”',

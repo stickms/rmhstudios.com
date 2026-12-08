@@ -1,0 +1,413 @@
+/* ==========================================================================
+   /rebar-rutabaga/visit: a sign on the weighbridge. The site scheme: a board of panels in the two materials the room
+   has, lilac card (card ink 15.13:1) and raised steel plate (ink 13.30:1), laid with 4px gutters of steel between them.
+   Display: Besley 900 in capitals, a painted sign in the house face. Labels and readouts: DM Mono. Body: Alegreya.
+   The candle lights the sign's lamp (a background, never a text colour); the chevrons that walk you to the door are
+   violet (8.0:1 on plate). The hazard hatch on the weighbridge apron is muted, not yellow.
+   ========================================================================== */
+
+.rp-p-visit {
+  font-size: 19px;
+  line-height: 1.5;
+  min-block-size: 0;
+  --gap: 4px;
+}
+.rv :where(h1, h2, p) {
+  margin: 0;
+}
+.rv-sr {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.rv-k,
+.rv-sign-k {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--p-mono);
+  font-weight: 400;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1.4;
+  color: var(--p-muted);
+}
+
+.rv-board {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-auto-flow: dense;
+  gap: var(--gap);
+  max-inline-size: 1500px;
+  margin-inline: auto;
+  padding-block: clamp(12px, 3vw, 40px) clamp(24px, 4vw, 64px);
+  padding-inline: clamp(12px, 4vw, 56px);
+}
+.rv-board > * {
+  min-inline-size: 0;
+  padding: clamp(18px, 2.6vw, 36px);
+}
+/* a steel plate: raised one step, a hairline edge, no shadow */
+.rv-board > :not(.rp-card) {
+  background: var(--rr-plate);
+  box-shadow: inset 0 0 0 1px var(--rr-rule);
+}
+.rv-board > .rp-card {
+  box-shadow: none;
+}
+
+/* the live sign: the lamp is lit while the doors are open or a seating is under way */
+.rv-sign {
+  grid-column: 1 / span 8;
+  display: grid;
+  align-content: end;
+  gap: 10px;
+  min-block-size: clamp(220px, 26vw, 330px);
+}
+.rv-lamp {
+  flex: none;
+  inline-size: 12px;
+  block-size: 12px;
+  border-radius: 50%;
+  corner-shape: round;
+  border: 1.5px solid var(--rr-edge);
+  background: transparent;
+}
+.rv-lamp[data-lit='true'] {
+  border-color: transparent;
+  background: var(--p-ink);
+}
+.rv-sign-main {
+  font-family: var(--p-display);
+  font-weight: 900;
+  font-size: clamp(34px, 5.2vw, 72px);
+  line-height: 0.98;
+  text-transform: uppercase;
+  letter-spacing: 0.005em;
+  text-wrap: balance;
+}
+[lang='ar'] .rv-sign-main,
+[lang='ar'] .rv-ph,
+[lang='ar'] .rv-close-l,
+[lang='ar'] .rv-fact dd {
+  letter-spacing: 0;
+}
+.rv-sign-sub {
+  font-family: var(--p-mono);
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--p-muted);
+}
+.rv-hours {
+  grid-column: 9 / span 4;
+  display: grid;
+  align-content: end;
+  gap: 8px;
+}
+.rv-hours-t {
+  display: grid;
+  font-family: var(--p-display);
+  font-weight: 900;
+  font-size: clamp(48px, 5.4vw, 76px);
+  line-height: 0.92;
+  letter-spacing: 0.02em;
+}
+.rv-hours-s {
+  font-family: var(--p-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--p-muted);
+}
+
+/* the address: one painted line on the big card */
+.rv-head {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 14px;
+  padding-block: clamp(24px, 4vw, 56px) clamp(24px, 3.4vw, 48px);
+}
+.rv-address {
+  font-family: var(--p-display);
+  font-weight: 900;
+  font-size: clamp(40px, 10.4vw, 150px);
+  line-height: 0.9;
+  letter-spacing: -0.015em;
+  text-transform: uppercase;
+  margin-block: 6px 4px;
+}
+.rv-hy {
+  display: none;
+}
+.rv-a1,
+.rv-a2 {
+  display: block;
+}
+@media (max-width: 639px) {
+  .rv-address {
+    font-size: 9vw;
+  }
+  .rv-hy {
+    display: inline;
+  }
+}
+.rv-town {
+  font-family: var(--p-mono);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--p-muted);
+}
+.rv-title {
+  display: none;
+}
+.rv-lede {
+  max-inline-size: 52ch;
+  font-size: 22px;
+  margin-block-start: 6px;
+}
+
+/* the street diagram: ink line on plate, the route walked in violet */
+.rv-map {
+  grid-column: 1 / span 8;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+.rv-map-fig {
+  min-inline-size: 0;
+}
+.rv-street {
+  direction: ltr;
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+.rv-road {
+  fill: var(--rr-steel);
+}
+.rv-centre {
+  stroke: var(--rr-edge);
+  stroke-width: 2;
+  stroke-dasharray: 22 16;
+  fill: none;
+}
+.rv-block {
+  fill: none;
+  stroke: var(--p-ink);
+  stroke-width: 4;
+}
+.rv-hazard {
+  fill: url(#rv-hatch);
+}
+.rv-street pattern path {
+  stroke: var(--p-muted);
+  stroke-width: 2;
+  opacity: 0.55;
+}
+.rv-apron {
+  fill: none;
+  stroke: var(--p-muted);
+  stroke-width: 2.5;
+}
+.rv-door {
+  stroke: var(--p-ink);
+  stroke-width: 10;
+}
+.rv-bays {
+  stroke: var(--p-ink);
+  stroke-width: 2.5;
+  fill: none;
+}
+.rv-lab text {
+  fill: var(--p-ink);
+  font-family: var(--p-mono);
+  font-weight: 500;
+  font-size: 28px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.rv-lab .rv-lab-l {
+  font-size: 32px;
+}
+.rv-lab .rv-lab-b {
+  font-size: 26px;
+  paint-order: stroke;
+  stroke: var(--rr-plate);
+  stroke-width: 8px;
+}
+.rv-lab .rv-lab-road {
+  fill: var(--p-muted);
+  font-size: 26px;
+}
+.rv-chev {
+  fill: none;
+  stroke: var(--rr-violet);
+  stroke-width: 6;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}
+.rv-here {
+  fill: var(--p-ink);
+  stroke: var(--rr-plate);
+  stroke-width: 4;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rv-street[data-march='true'] .rv-march-h {
+    animation: rv-march-h 2s linear infinite;
+  }
+  .rv-street[data-march='true'] .rv-march-v {
+    animation: rv-march-v 2s linear infinite;
+  }
+}
+@keyframes rv-march-h {
+  to {
+    transform: translateX(-36px);
+  }
+}
+@keyframes rv-march-v {
+  to {
+    transform: translateY(-36px);
+  }
+}
+.rv-cap {
+  font-size: 17px;
+  max-inline-size: 62ch;
+  color: var(--p-muted);
+}
+
+/* facts: three stacked blocks, plate and card by turns */
+.rv-facts {
+  grid-column: 9 / span 4;
+  display: grid;
+  grid-template-rows: repeat(3, 1fr);
+  gap: var(--gap);
+  margin: 0;
+  padding: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+.rv-fact {
+  display: grid;
+  align-content: end;
+  gap: 6px;
+  padding: clamp(18px, 2.4vw, 30px);
+}
+.rv-fact:not(.rp-card) {
+  background: var(--rr-plate);
+  box-shadow: inset 0 0 0 1px var(--rr-rule);
+}
+.rv-fact.rp-card {
+  box-shadow: none;
+}
+.rv-fact dt {
+  font-family: var(--p-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--p-muted);
+}
+.rv-fact dd {
+  margin: 0;
+  font-family: var(--p-display);
+  font-weight: 900;
+  font-size: clamp(22px, 2.3vw, 30px);
+  line-height: 1.05;
+  text-transform: uppercase;
+}
+
+/* pictogram panels: different widths, card and plate by turns */
+.rv-p {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  grid-template-columns: 56px minmax(0, 1fr);
+  column-gap: 20px;
+}
+.rv-p > p {
+  grid-column: 2;
+  max-inline-size: 46ch;
+}
+.rv-pic {
+  grid-row: 1 / span 2;
+  inline-size: 56px;
+  block-size: 56px;
+}
+.rv-ph {
+  font-family: var(--p-display);
+  font-weight: 900;
+  font-size: clamp(26px, 2.8vw, 38px);
+  line-height: 1;
+  text-transform: uppercase;
+  grid-column: 2;
+  text-wrap: balance;
+}
+.rv-p-access {
+  grid-column: 1 / span 7;
+}
+.rv-p-coat {
+  grid-column: 8 / span 5;
+}
+.rv-p-lamp {
+  grid-column: 1 / span 5;
+}
+.rv-p-cal {
+  grid-column: 6 / span 7;
+}
+.rv-close {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px 48px;
+  padding-block: clamp(32px, 5vw, 72px);
+}
+.rv-close-l {
+  font-family: var(--p-display);
+  font-weight: 900;
+  font-size: clamp(32px, 5vw, 72px);
+  line-height: 0.96;
+  text-transform: uppercase;
+  max-inline-size: 18ch;
+  text-wrap: balance;
+}
+
+@media (max-width: 899px) {
+  .rv-sign,
+  .rv-hours,
+  .rv-map,
+  .rv-facts,
+  .rv-p-access,
+  .rv-p-coat,
+  .rv-p-lamp,
+  .rv-p-cal {
+    grid-column: 1 / -1;
+  }
+  .rv-facts {
+    grid-template-rows: none;
+  }
+  .rv-sign {
+    min-block-size: 0;
+  }
+}
+@media (max-width: 519px) {
+  .rv-p {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rv-p > p,
+  .rv-ph {
+    grid-column: 1;
+  }
+  .rv-pic {
+    grid-row: auto;
+  }
+  .rv-board > * {
+    padding: 18px;
+  }
+}

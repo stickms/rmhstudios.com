@@ -50,8 +50,7 @@ export default function ChallengePanel({ compact = false }: { compact?: boolean 
         aria-busy="true"
         className="rule-section"
       >
-        <h2 className="flex items-center gap-2 text-lg font-semibold text-site-text">
-          <Target className="size-4 text-site-accent" aria-hidden />
+        <h2 className="lib-challenge__title text-lg font-semibold text-site-text">
           {t('challenge-heading', { year, defaultValue: '{{year}} reading challenge' })}
         </h2>
         <div aria-hidden className="mt-3 space-y-2">
@@ -85,8 +84,8 @@ export default function ChallengePanel({ compact = false }: { compact?: boolean 
       aria-label={t('challenge-heading', { year, defaultValue: '{{year}} reading challenge' })}
       className={cn('rule-section', arrival)}
     >
-      <h2 className="flex items-center gap-2 text-lg font-semibold text-site-text">
-        <Target className="size-4 text-site-accent" aria-hidden />
+      {/* The library's section heading (one scale on the page), in ink: no accent glyph. */}
+      <h2 className="lib-challenge__title text-lg font-semibold text-site-text">
         {t('challenge-heading', { year, defaultValue: '{{year}} reading challenge' })}
       </h2>
 

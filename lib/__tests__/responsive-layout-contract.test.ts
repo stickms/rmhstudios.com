@@ -27,7 +27,8 @@ describe('spatial redesign — responsive layout contract', () => {
     );
     expect(pageLayout).toContain('data-slot="page-header-action"');
     expect(mobileHeader).toContain('max-[419px]:hidden');
-    expect(globals).toContain("[data-slot='page-header-action'] [data-slot='button']");
+    // The icon collapse applies outside the site tier only; a site page keeps the action's words on a phone.
+    expect(globals).toContain("[data-slot='page-header-action']:not(.site-shell *) [data-slot='button']");
     expect(globals).toContain('top: calc(var(--safe-top) + var(--site-sticky-edge));');
   });
 
@@ -85,7 +86,7 @@ describe('spatial redesign — responsive layout contract', () => {
     const rmhtech = source('components/rmhtech/rmhtech.css');
     const deeplink = source('components/deeplink/deeplink.css');
     const cars = source('components/rmh-cars/rmh-cars.css');
-    const datacenter = source('components/rmh-datacenter/rmh-datacenter.css');
+    const datacenter = source('components/rmh-datacenter/theme.css');
     const fashion = source('components/rmhfashion/site/fashion-house.css');
     const ladder = source('components/rmhladder/rmhladder.css');
 

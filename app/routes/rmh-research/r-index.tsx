@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import RIndexPage from '@/components/rmh-research/RIndexPage';
 import { buildMeta, buildCanonical } from '@/lib/seo';
+import rIndexCss from '@/components/rmh-research/pages/r-index.css?url';
 
 const PATH = '/rmh-research/r-index';
 const TITLE = 'The r-index — RMH Research';
@@ -10,7 +11,7 @@ const DESC =
 export const Route = createFileRoute('/rmh-research/r-index')({
   head: () => ({
     meta: buildMeta({ title: TITLE, description: DESC, path: PATH }),
-    links: [buildCanonical(PATH)],
+    links: [buildCanonical(PATH), { rel: 'stylesheet', href: rIndexCss }],
   }),
   component: RIndexPage,
 });

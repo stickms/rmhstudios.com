@@ -125,6 +125,21 @@ describe('the slot on the client', () => {
 describe('the current section (trackSections)', () => {
   afterEach(() => vi.unstubAllGlobals());
 
+  type Row = { dataset: Record<string, string>; link: Map<string, string>; querySelector: () => unknown };
+  /** A rail row and its link, which carries `aria-current` for a reader. */
+  function row(hub: string): Row {
+    const link = new Map<string, string>();
+    return {
+      dataset: { hub },
+      link,
+      querySelector: () => ({
+        getAttribute: (k: string) => link.get(k) ?? null,
+        setAttribute: (k: string, v: string) => link.set(k, v),
+        hasAttribute: (k: string) => link.has(k),
+        removeAttribute: (k: string) => link.delete(k),
+      }),
+    };
+  }
   /** The observers stubbed, `:has()` supported or not; returns a fake root, its rail rows and the triggers. */
   function setup(hasSupport: boolean) {
     let fire: (records: { target: unknown; isIntersecting: boolean }[]) => void = () => {};
@@ -155,7 +170,7 @@ describe('the current section (trackSections)', () => {
     vi.stubGlobal('innerHeight', 800);
     const games = { dataset: { hub: 'games' }, getBoundingClientRect: () => ({ top: -100 }) };
     const apps = { dataset: { hub: 'apps' }, getBoundingClientRect: () => ({ top: 300 }) };
-    const rows: { dataset: Record<string, string> }[] = [{ dataset: { hub: 'games' } }, { dataset: { hub: 'apps' } }];
+    const rows: Row[] = [row('games'), row('apps')];
     const root = {
       dataset: {} as Record<string, string>,
       querySelectorAll: () => [games, apps],
@@ -163,7 +178,8 @@ describe('the current section (trackSections)', () => {
     };
     return { root, rows, games, apps, fire: (r: Parameters<typeof fire>[0]) => fire(r), mutate: () => mutate?.() };
   }
-  const marked = (rows: { dataset: Record<string, string> }[]) => rows.map((r) => 'current' in r.dataset);
+  const marked = (rows: Row[]) => rows.map((r) => 'current' in r.dataset);
+  const announced = (rows: Row[]) => rows.map((r) => r.link.get('aria-current') ?? null);
 
   it('is written on the sections’ root, so a row that mounts later is marked by the stylesheet', () => {
     const { root, rows, games, apps, fire } = setup(true);
@@ -175,10 +191,13 @@ describe('the current section (trackSections)', () => {
       { target: apps, isIntersecting: true },
     ]);
     expect(root.dataset.current).toBe('apps');
-    // With `:has()` the rows are left alone.
-    expect(marked(rows)).toEqual([false, false]);
+    // The rail is the desktop's index now, read by a screen reader too: its current link says so with `aria-current`
+    // whether or not the stylesheet can read the mark from the root.
+    expect(marked(rows)).toEqual([false, true]);
+    expect(announced(rows)).toEqual([null, 'location']);
     stop();
     expect(root.dataset.current).toBeUndefined();
+    expect(announced(rows)).toEqual([null, null]);
   });
 
   it('without `:has()`, marks the rail’s rows themselves, including rows that mount after the mark', () => {
@@ -187,7 +206,7 @@ describe('the current section (trackSections)', () => {
     fire([{ target: games, isIntersecting: true }]);
     expect(marked(rows)).toEqual([true, false]);
     // The sidebar's copy portals in after the first mark: its rows are marked when they mount.
-    rows.push({ dataset: { hub: 'games' } }, { dataset: { hub: 'apps' } });
+    rows.push(row('games'), row('apps'));
     mutate();
     expect(marked(rows)).toEqual([true, false, true, false]);
     fire([
@@ -209,8 +228,8 @@ describe('the current section (trackSections)', () => {
   });
 });
 
-describe('the reserved room (editions.css)', () => {
-  const css = read('components/shell/editions.css');
+describe('the reserved room (site-shell.css)', () => {
+  const css = read('components/shell/site-shell.css');
 
   it('is keyed on the page’s marker, which is in the server’s HTML, not on the portal’s contents', () => {
     expect(css).toContain('.site-shell:has([data-shell-sidebar-local]) .site-sidebar__inner {');

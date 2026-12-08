@@ -1,16 +1,13 @@
-/* RMH Fashion lookbook — "The light table". Scene `lookbook` (palette in fashion-house.css): a backlit table,
-   acetate black for the film, safelight red for the grease pencil, orange for the frame numbers. Archivo at its
-   narrowest and heaviest for the title and the numerals (the face's own width axis, wdth 62), DM Mono for edge print,
-   Newsreader for captions. Four rolls of four frames; two across at phone width. */
+/* RMH Fashion lookbook: "The light table". Rose paper; the four rolls of film keep their ink rebate (sheet frame text,
+   rose-hi numerals); the grease pencil is a celadon ring plus the word "Marked". Instrument Serif for the title,
+   Newsreader for captions and the frame numerals (tabular). Four rolls of four frames; two across at phone width. */
 
 .lb {
-  --lb-film: #0e1012;
-  --lb-num: #f0a070;
-  --lb-mute: #a9b8bf;
-  --lb-archivo: 'Archivo', 'Arial Narrow', 'Helvetica Neue', Arial, sans-serif;
-  --f-plate-paper: #f3efe4;
-  --f-plate-ink: #1d1813;
-  background: radial-gradient(ellipse 80% 38% at 50% 14%, #f4f8f9, transparent 70%), var(--p-bg);
+  --lb-film: var(--f-ink);
+  --lb-num: var(--f-rose-hi);
+  --lb-mute: var(--f-night-muted);
+  --lb-archivo: var(--f-display);
+  background: var(--p-bg);
   color: var(--p-ink);
   padding-block: clamp(28px, 4vw, 64px) clamp(56px, 8vw, 112px);
   overflow-x: clip;
@@ -33,12 +30,11 @@
   margin: 10px 0 0;
   display: grid;
   font-family: var(--lb-archivo);
-  font-weight: 900;
-  font-stretch: 62%;
-  font-size: clamp(100px, 24vw, 400px);
-  line-height: 0.8;
-  letter-spacing: -0.02em;
-  color: var(--lb-film);
+  font-weight: 400;
+  font-size: clamp(88px, 20vw, 340px);
+  line-height: 0.84;
+  letter-spacing: -0.03em;
+  color: var(--p-ink);
 }
 .lb-title span {
   display: block;
@@ -75,7 +71,7 @@
   display: grid;
   gap: 8px;
   padding-block-start: 12px;
-  border-block-start: 2px solid var(--lb-film);
+  border-block-start: 2px solid var(--f-ink);
   color: var(--p-muted);
 }
 .lb-legend p {
@@ -121,8 +117,9 @@
   display: block;
   aspect-ratio: 4 / 3;
   overflow: hidden;
-  border: 7px solid var(--lb-film);
-  background: var(--lb-film);
+  border: 9px solid var(--f-sheet);
+  outline: 1px solid var(--f-ink);
+  background: var(--f-sheet);
 }
 /* The swatch files are ambientCG's preview spheres on black; the mount crops to the cloth in the middle of the disc. */
 .lb-silk img {
@@ -150,9 +147,9 @@
   gap: clamp(18px, 2.4vw, 34px);
 }
 .lb-roll {
-  --hole: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='24'%3E%3Crect x='9' y='6' width='16' height='12' rx='3' fill='%23e6ecee'/%3E%3C/svg%3E");
+  --hole: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='24'%3E%3Crect x='9' y='6' width='16' height='12' rx='3' fill='%23f6dfe3'/%3E%3C/svg%3E");
   background: var(--lb-film);
-  color: #e6ecee;
+  color: var(--f-sheet);
   padding-block: 0 4px;
 }
 .lb-roll::before,
@@ -169,12 +166,12 @@
   margin: 0;
   padding: 6px clamp(12px, 2vw, 24px) 0;
   color: var(--lb-num);
-  font-size: 11px;
+  font-size: 12px;
 }
 .lb-edge-link {
   color: inherit;
   text-decoration: none;
-  min-block-size: 24px;
+  min-block-size: 44px;
   display: inline-flex;
   align-items: center;
 }
@@ -198,13 +195,11 @@
 }
 .lb-no {
   margin: 0 0 2px;
-  font-family: var(--lb-archivo);
-  font-weight: 800;
-  font-stretch: 62%;
-  font-size: 34px;
+  font-weight: 600;
+  font-size: 32px;
   line-height: 1;
   color: var(--lb-num);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 .lb-frame[data-marked] .lb-no {
   text-decoration: underline;
@@ -220,7 +215,7 @@
   border: 0;
   background: var(--f-plate-paper);
   cursor: zoom-in;
-  color: #b0300e;
+  color: var(--f-celadon);
   overflow: hidden;
 }
 .lb-paper {
@@ -255,8 +250,8 @@
   background: var(--f-plate-paper);
   box-shadow:
     0 0 0 3px var(--lb-film),
-    0 0 0 5px #e6ecee,
-    0 10px 26px rgba(0, 0, 0, 0.5);
+    0 0 0 5px var(--f-sheet),
+    0 8px 0 -2px rgba(34, 20, 28, 0.25);
   z-index: 3;
 }
 .lb-paper-zoom {
@@ -295,13 +290,15 @@
 }
 .lb-look {
   margin: 0;
-  font-family: 'Newsreader', Georgia, serif;
   font-weight: 500;
-  font-size: 19px;
+  font-size: 21px;
   line-height: 1.2;
   text-wrap: balance;
 }
 .lb-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
   color: inherit;
   text-decoration: underline;
   text-decoration-thickness: 1px;
@@ -312,10 +309,9 @@
 }
 .lb-mm {
   margin: 0;
-  font-family: 'DM Mono', ui-monospace, monospace;
-  font-size: 11px;
-  line-height: 1.55;
-  letter-spacing: 0.04em;
+  font-size: 15px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums lining-nums;
   color: var(--lb-mute);
   text-wrap: pretty;
 }
@@ -332,10 +328,10 @@
   font-size: 15px;
 }
 .lb-flag {
-  color: var(--lb-film);
-  background: var(--lb-num);
+  color: var(--f-sheet);
+  background: var(--f-celadon);
   padding: 3px 8px;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 /* develop: each frame comes up from black once, 40ms after the one before; on a view timeline where supported */
@@ -375,12 +371,11 @@
 .lb-close-h {
   margin: 0;
   font-family: var(--lb-archivo);
-  font-weight: 900;
-  font-stretch: 62%;
-  font-size: clamp(64px, 13vw, 200px);
-  line-height: 0.85;
+  font-weight: 400;
+  font-size: clamp(64px, 12vw, 190px);
+  line-height: 0.88;
   letter-spacing: -0.02em;
-  color: var(--lb-film);
+  color: var(--p-ink);
 }
 .lb-close-acts {
   display: flex;

@@ -71,7 +71,7 @@ function BuildInsightsPage() {
       description={t('subtitle', { defaultValue: 'How people found, liked and unlocked this build.' })}
       backTo="/create/builds/manage"
     >
-      <div className="px-4 pt-4 pb-12">
+      <div className="pt-2 pb-12">
         <BuildInsights
           slug={slug}
           range={parseRange(range)}

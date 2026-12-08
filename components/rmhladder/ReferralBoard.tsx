@@ -50,7 +50,7 @@ function PersonLink({ p }: { p: Person }) {
     <Link
       to="/u/$userid"
       params={{ userid: p.username ?? p.id }}
-      className="font-medium text-site-accent hover:underline"
+      className="lxh-person font-medium text-site-accent hover:underline"
     >
       {p.name ?? p.username ?? 'Member'}
     </Link>
@@ -100,9 +100,12 @@ export function ReferralBoard() {
   };
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-3">
-        <p className="text-sm text-site-text-muted">
+    <div className="lxp-holes lx-neutral" data-ground="paper">
+    <div className="lxh-wrap space-y-6">
+      <header className="lxh-head space-y-3">
+        <p className="lxh-head__kicker">{t('rb-kicker', { defaultValue: 'Referral board' })}</p>
+        <h1 className="lxh-head__title">{t('rb-holes-title', { defaultValue: 'Someone on the inside, one pigeonhole each' })}</h1>
+        <p className="lxh-intro">
           {t('rb-intro', {
             defaultValue:
               'Members offer a few referrals at their company. Ask with a short pitch; the member accepts or passes. Employers are self-reported and not verified.',
@@ -126,6 +129,7 @@ export function ReferralBoard() {
           />
         )}
       </header>
+      <hr className="lxs-rule" aria-hidden />
 
       {isLoading || !data ? (
         // The open-offers board is always there, so its heading and filter render over offer rows in the row's shape
@@ -133,7 +137,7 @@ export function ReferralBoard() {
         // any, so they are not held.
         <section aria-labelledby="rb-board" aria-busy="true" className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 id="rb-board" className="site-section-label">
+            <h2 id="rb-board" className="lxh-h">
               {t('rb-board', { defaultValue: 'Open offers' })}
             </h2>
             <Input
@@ -166,15 +170,19 @@ export function ReferralBoard() {
         <>
           {data.mine.length > 0 && (
             <section aria-labelledby="rb-mine" className={cn('space-y-3', arrival)}>
-              <h2 id="rb-mine" className="site-section-label">
+              <h2 id="rb-mine" className="lxh-h">
                 {t('rb-mine', { defaultValue: 'Your offers' })}
               </h2>
               {data.mine.map((o) => (
-                <div key={o.id} className="grid gap-3 border-b border-site-border py-4">
+                <div
+                  key={o.id}
+                  className="lxh-card grid gap-3"
+                  data-action={o.requests.some((r) => r.status === 'pending') ? '' : undefined}
+                >
                   <div className="flex flex-row items-center justify-between gap-2">
-                    <div className="text-base font-semibold tracking-tight">
-                      {o.companyName}{' '}
-                      <span className="font-normal text-site-text-muted">· {o.roles}</span>
+                    <div className="lxh-card__title">
+                      <span className="lxh-card__company">{o.companyName}</span>
+                      <span className="lxh-card__roles">{o.roles}</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <Badge variant={o.status === 'open' ? 'success' : 'default'}>
@@ -203,7 +211,7 @@ export function ReferralBoard() {
                       </p>
                     ) : (
                       o.requests.map((r) => (
-                        <div key={r.id} className="surface-field rounded-site-sm p-3 text-sm">
+                        <div key={r.id} className="lxh-req text-sm">
                           <div className="flex flex-wrap items-center gap-2">
                             <PersonLink p={r.applicant} />
                             <Badge variant="default">
@@ -248,14 +256,15 @@ export function ReferralBoard() {
 
           {data.sent.length > 0 && (
             <section aria-labelledby="rb-sent" className={cn('space-y-3', arrival)}>
-              <h2 id="rb-sent" className="site-section-label">
+              <h2 id="rb-sent" className="lxh-h">
                 {t('rb-sent', { defaultValue: 'Your requests' })}
               </h2>
               <ul className="space-y-2">
                 {data.sent.map((r) => (
                   <li
                     key={r.id}
-                    className="flex flex-wrap items-center gap-2 rounded-site-sm p-3 text-sm"
+                    className="lxh-sent flex flex-wrap items-center gap-2 text-sm"
+                    data-action={r.status === 'pending' ? '' : undefined}
                   >
                     <span className="font-medium text-site-text">{r.companyName}</span>
                     <span className="text-site-text-muted">{r.roles}</span>
@@ -288,7 +297,7 @@ export function ReferralBoard() {
 
           <section aria-labelledby="rb-board" className={cn('space-y-3', arrival)}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 id="rb-board" className="site-section-label">
+              <h2 id="rb-board" className="lxh-h">
                 {t('rb-board', { defaultValue: 'Open offers' })}
               </h2>
               <Input
@@ -310,20 +319,20 @@ export function ReferralBoard() {
                 })}
               />
             ) : (
-              <ul>
+              <ul className="lxh-cabinet" data-ground="board">
                 {data.offers.map((o) => (
-                  <li key={o.id} className="rule-row py-5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold text-site-text">{o.companyName}</span>
-                      <span className="text-sm text-site-text-muted">{o.roles}</span>
-                      <Badge variant="default">
+                  <li key={o.id} className="lxh-hole">
+                    <div className="lxh-hole__head">
+                      <span className="lxh-hole__company">{o.companyName}</span>
+                      <span className="lxh-hole__roles">{o.roles}</span>
+                      <Badge variant="default" className="lxh-hole__spots">
                         {t('rb-spots', {
                           defaultValue_one: '{{count}} spot left', defaultValue: '{{count}} spots left',
                           count: o.spotsLeft,
                         })}
                       </Badge>
                     </div>
-                    <p className="mt-1 text-sm text-site-text-muted">
+                    <p className="lxh-hole__by">
                       {t('rb-by', { defaultValue: 'Offered by' })} <PersonLink p={o.referrer} />
                     </p>
                     {o.note && (
@@ -331,7 +340,7 @@ export function ReferralBoard() {
                         {o.note}
                       </p>
                     )}
-                    <div className="mt-3">
+                    <div className="lxh-hole__foot">
                       {o.myRequest ? (
                         <Badge variant="default">
                           {t('rb-asked', {
@@ -366,6 +375,7 @@ export function ReferralBoard() {
           </section>
         </>
       )}
+    </div>
     </div>
   );
 }

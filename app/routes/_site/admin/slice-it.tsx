@@ -162,7 +162,6 @@ function AdminSliceItRankingPage() {
       })}
       backTo="/admin"
       backLabel={t('admin-rank-back', { defaultValue: 'Back to admin' })}
-      wide
     >
       <PageTabs
         tabs={tabs}
@@ -170,7 +169,7 @@ function AdminSliceItRankingPage() {
         onChange={(id) => setStatus(id as RankStatus)}
         aria-label={t('admin-rank-filter', { defaultValue: 'Filter charts by pool state' })}
       />
-      <AdminBody width="wide">
+      <AdminBody>
         {loading ? (
           <AdminRowsSkeleton
             label={t('admin-rank-loading', { defaultValue: 'Reading the pool…' })}
@@ -220,7 +219,7 @@ function ChartRow({
 
   return (
     <li className="py-4 first:pt-0 last:pb-0">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+      <div className="flex flex-col gap-4">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="truncate t-heading text-site-text">{row.songTitle}</span>
@@ -271,7 +270,7 @@ function ChartRow({
         </div>
       </div>
 
-      <dl className="mt-3 grid grid-cols-2 gap-x-4 sm:grid-cols-3 sm:gap-x-6 xl:grid-cols-5">
+      <dl className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(min(100%,7.5rem),1fr))] gap-x-4 sm:gap-x-6">
         <Gate
           icon={Eye}
           label={t('admin-rank-gate-visibility', { defaultValue: 'Visibility' })}

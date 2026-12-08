@@ -40,7 +40,7 @@ function TrashPage() {
         { label: t('trash-page-title', { defaultValue: 'Trash' }) },
       ]}
     >
-      <div className={cn('mx-auto flex max-w-2xl flex-col gap-6 px-4 pt-4 pb-12', arrival)}>
+      <div className={cn('flex max-w-2xl flex-col gap-6 pb-12', arrival)}>
         {isPending ? null : session ? (
           <>
             <TrashPanel />

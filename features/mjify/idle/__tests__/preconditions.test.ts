@@ -88,7 +88,7 @@ describe('typingInProgress', () => {
 });
 
 describe('idlePreconditionsOk', () => {
-  function setupPage(visibilityState: string, focused: boolean): void {
+  function setupPage(visibilityState: string, focused: boolean, media: unknown[] = []): void {
     vi.stubGlobal('HTMLElement', FakeElement);
     vi.stubGlobal('document', {
       visibilityState,
@@ -96,7 +96,7 @@ describe('idlePreconditionsOk', () => {
       activeElement: null,
       fullscreenElement: null,
       documentElement: { clientWidth: 1280, clientHeight: 800, classList: { contains: () => false } },
-      querySelectorAll: () => [],
+      querySelectorAll: () => media,
     });
     vi.stubGlobal('matchMedia', () => ({ matches: false }));
     vi.stubGlobal('navigator', {});
@@ -120,6 +120,31 @@ describe('idlePreconditionsOk', () => {
   it('fails in a hidden document without focus', () => {
     setupPage('hidden', false);
     expect(idlePreconditionsOk()).toBe(false);
+  });
+
+  const film = { tagName: 'VIDEO', paused: false, ended: false, muted: true, loop: true, controls: false };
+
+  it('passes while a silent looping film with no controls plays behind the page', () => {
+    setupPage('visible', true, [film]);
+    expect(idlePreconditionsOk()).toBe(true);
+  });
+
+  it.each([
+    ['a video with sound', { ...film, muted: false }],
+    ['a video that does not loop', { ...film, loop: false }],
+    ['a video with controls', { ...film, controls: true }],
+    ['audio', { ...film, tagName: 'AUDIO' }],
+  ])('fails while %s plays', (_name, el) => {
+    setupPage('visible', true, [el]);
+    expect(idlePreconditionsOk()).toBe(false);
+  });
+
+  it('passes when the only media is paused or has ended', () => {
+    setupPage('visible', true, [
+      { ...film, muted: false, paused: true },
+      { ...film, loop: false, ended: true },
+    ]);
+    expect(idlePreconditionsOk()).toBe(true);
   });
 });
 

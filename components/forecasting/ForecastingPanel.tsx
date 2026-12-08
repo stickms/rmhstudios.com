@@ -462,7 +462,7 @@ export function ForecastingPanel({
         ?.isAdmin,
     );
   return (
-    <div className="flex flex-col gap-4 px-4 pb-12">
+    <div className="flex flex-col gap-4 pb-12">
       <SeasonCard
         isAdmin={
           isAdmin

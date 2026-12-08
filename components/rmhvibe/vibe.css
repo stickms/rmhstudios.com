@@ -150,17 +150,9 @@
     transform var(--site-transition-speed) ease;
 }
 
-.vibe-dock__submit:hover {
-  transform: scale(1.06);
-}
-
 .vibe-dock__submit:disabled {
   opacity: 0.4;
   cursor: not-allowed;
-}
-
-.vibe-dock__submit:disabled:hover {
-  transform: none;
 }
 
 /* ─── Viewer toolbar ────────────────────────────────────────────────────────── */
@@ -225,7 +217,6 @@
 
 .vibe-toolbar__cta:hover {
   background: var(--site-text);
-  transform: scale(1.03);
 }
 
 /* ─── Customize panel ───────────────────────────────────────────────────────── */
@@ -317,7 +308,6 @@
 
 .vibe-panel__submit:hover {
   background: var(--site-text);
-  transform: scale(1.04);
 }
 
 .vibe-panel__submit:disabled {
@@ -326,7 +316,6 @@
 }
 
 .vibe-panel__submit:disabled:hover {
-  transform: none;
   background: var(--site-text);
 }
 
@@ -792,7 +781,6 @@
 
 .vibe-version-banner__btn:hover {
   background: var(--site-text);
-  transform: scale(1.03);
 }
 
 /* ─── Version history panel (right-side dock) ───────────────────────────────── */

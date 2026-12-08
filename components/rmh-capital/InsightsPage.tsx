@@ -1,106 +1,412 @@
 /**
- * RMH Capital — Letters and insights. The Chair's latest letter in a gilded
- * frame, then every article as a folio in the reading room, filtered by
- * shelf. Filtering is a client nicety: the server renders every article, and
- * each one opens its own page.
+ * RMH Capital, insights (`/rmh-capital/insights`). x is the date a piece was published, newest first. The lead holds
+ * the heading, one sentence, a drawing of every piece on a line of dates, and a chip per subject; the newest piece follows, large, then the rest three to a column,
+ * each column at the date of its first piece. The request for the Chair's letter takes the last column's free place.
+ *
+ * A chip hides nothing. It travels the tape to the first piece in its subject (eased, instant under reduced motion),
+ * marks every piece in that subject, says how many there are and moves focus to the first one. "All insights"
+ * travels back to the start and clears the marks. The server renders every piece, unmarked.
  */
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Frame } from './ornament';
-import { Page } from './motion/Page';
-import { CapLink, Cta, PageHero } from './shared';
+import { formatDate } from '@/lib/core/format';
+import { useAxes } from './chrome/axes';
 import { INSIGHT_CATEGORIES, INSIGHT_SLUGS, categoryLabel, getInsight } from './content/insights';
-import type { InsightCategory } from './content/insights';
+import type { Insight, InsightCategory } from './content/insights';
+import { useGlass } from './glass/useGlass';
+import { Ink } from './ink/Ink';
+import { Panel } from './tape/Panel';
+import { Tape } from './tape/Tape';
+import { gsap } from './tape/gsap';
+import { matches, prefersReducedMotion } from './tape/prefers';
+import { tapeStore } from './tape/store';
+import { clampTravel, dirSign, stopTarget, toLogical, toPhysical, travelDuration } from './tape/tape-math';
+import { CapLink } from './ui/CapLink';
+import { Cta } from './ui/Cta';
+
+const DAY = 86_400_000;
+/** The axis value of a date: whole days since 1970 (UTC). */
+const dayOf = (iso: string) => Math.floor(Date.parse(`${iso}T00:00:00Z`) / DAY);
+/** Pieces to a column after the newest. */
+export const PER_COLUMN = 3;
+
+type Shelf = InsightCategory | 'all';
+
+/** The pieces after the newest, `per` to a column, in order. */
+export function columnsOf<T>(pieces: readonly T[], per = PER_COLUMN): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < pieces.length; i += per) out.push(pieces.slice(i, i + per));
+  return out;
+}
+
+/**
+ * Eases the page's tape so the panel holding `el` rests where the tape's own stop for it would (power3.inOut, the
+ * journey's travel timing; instant under reduced motion; the browser's smooth scroll on touch, so snapping holds),
+ * then calls `done`. A wheel, key or pointer press on the way stops it, and `done` is not called.
+ */
+function travelTo(el: HTMLElement | null, done: () => void) {
+  const tape = el?.closest<HTMLElement>('.rc-tape');
+  const scroller = tape?.querySelector<HTMLElement>('[data-rc-scroller]');
+  const track = tape?.querySelector<HTMLElement>('[data-rc-track]');
+  if (!el || !tape || !scroller || !track) return;
+  const sign = dirSign(getComputedStyle(scroller).direction);
+  const viewport = scroller.clientWidth;
+  const max = Math.max(0, scroller.scrollWidth - viewport);
+  const sr = scroller.getBoundingClientRect();
+  const mr = tape.querySelector<HTMLElement>('[data-rc-mark]')?.getBoundingClientRect();
+  const mark = mr ? (sign > 0 ? mr.left - sr.left : sr.right - mr.right) : viewport * 0.3;
+  const panel = el.closest<HTMLElement>('[data-rc-panel]') ?? el;
+  const pr = panel.getBoundingClientRect();
+  const tr = track.getBoundingClientRect();
+  const start = sign > 0 ? pr.left - tr.left : tr.right - pr.right;
+  const pad = parseFloat(getComputedStyle(panel).paddingInlineStart) || 0;
+  const coarse = matches('(pointer: coarse)');
+  const from = toLogical(scroller.scrollLeft, sign);
+  // A piece already whole on screen stays where it is: moving a few dozen pixels would only cut the panels beside it.
+  const inView = start >= from && start + pr.width <= from + viewport;
+  // The engine's own stops are the places the rail counts: the last that shows the panel whole and starts at or before
+  // its padding, else the last one at or before it. Only a tape that has not measured yet falls back to the plain rule.
+  const stops = tapeStore.get().map?.stops ?? [];
+  const latest = [...stops].reverse();
+  const whole = latest.find((s) => s <= start + pad + 1 && s + viewport >= start + pr.width - 1);
+  const before = latest.find((s) => s <= start + pad + 1);
+  const known = whole ?? before;
+  const dest = inView
+    ? from
+    : clampTravel(known ?? stopTarget(start, pr.width, viewport, coarse ? 0 : mark, pad), 0, max);
+  const reduced = prefersReducedMotion();
+
+  if (coarse && !reduced && Math.abs(dest - from) > 1) {
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      scroller.removeEventListener('scrollend', finish);
+      done();
+    };
+    scroller.addEventListener('scrollend', finish, { once: true });
+    window.setTimeout(finish, 1200);
+    scroller.scrollTo({ left: toPhysical(dest, sign), behavior: 'smooth' });
+    return;
+  }
+  const seconds = reduced ? 0 : travelDuration(dest - from, viewport);
+  if (!seconds) {
+    scroller.scrollLeft = toPhysical(dest, sign);
+    done();
+    return;
+  }
+  const proxy = { pos: from };
+  const interrupts = ['wheel', 'pointerdown', 'touchstart', 'keydown'] as const;
+  const off = () => {
+    for (const type of interrupts) window.removeEventListener(type, cancel, true);
+    delete tape.dataset.moving;
+  };
+  const tween = gsap.to(proxy, {
+    pos: dest,
+    duration: seconds,
+    ease: 'power3.inOut',
+    overwrite: true,
+    onUpdate: () => {
+      scroller.scrollLeft = toPhysical(proxy.pos, sign);
+    },
+    onComplete: () => {
+      off();
+      done();
+    },
+  });
+  function cancel() {
+    tween.kill();
+    off();
+  }
+  tape.dataset.moving = '';
+  for (const type of interrupts) window.addEventListener(type, cancel, { capture: true, passive: true });
+}
+
+/**
+ * The lead's one drawing: every piece as a stem on a line of dates, newest at the inline start like the tape, each
+ * stem as tall as the piece's read time. Once the page is live the line draws on and the stems rise from it in date
+ * order (CSS transitions keyed to `data-rc-drawn`, set a moment after mount); pointing at or focusing a chip, and
+ * choosing it, raises its subject's stems in emerald and lets the others recede. Without script, under reduced motion and under Still it is whole.
+ */
+function Timeline({ pieces, shelf }: { pieces: readonly Insight[]; shelf: Shelf }) {
+  const days = pieces.map((a) => dayOf(a.iso));
+  const hi = Math.max(...days);
+  const lo = Math.min(...days);
+  const span = Math.max(1, hi - lo);
+  const base = 104;
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const id = window.setTimeout(() => ref.current?.setAttribute('data-rc-drawn', ''), 120);
+    return () => window.clearTimeout(id);
+  }, []);
+  return (
+    <div ref={ref} className="rc-ins-time-draw">
+      <svg className="rc-ins-time-svg" viewBox="0 0 600 112" aria-hidden="true" focusable="false">
+        <path className="rc-ins-time-base" pathLength={1} d={`M0 ${base}H600`} />
+        {pieces.map((a, i) => {
+          const x = 12 + ((hi - days[i]!) / span) * 576;
+          const top = base - 22 - a.minutes * 8;
+          const state = shelf === 'all' ? undefined : a.category === shelf ? 'on' : 'off';
+          return (
+            <g
+              key={a.slug}
+              className="rc-ins-time-piece"
+              data-rc-match={state}
+              style={{ '--rc-i': i } as CSSProperties}
+            >
+              <path className="rc-ins-time-stem" d={`M${x} ${base}V${top}`} />
+              <circle className="rc-ins-time-dot" cx={x} cy={top} r="5" />
+            </g>
+          );
+        })}
+      </svg>
+    </div>
+  );
+}
+
+/** One subject chip: glass, pressed while its subject is marked. */
+function Chip({
+  label,
+  count,
+  pressed,
+  onChoose,
+  onPreview,
+}: {
+  label: string;
+  count: number;
+  pressed: boolean;
+  onChoose: (el: HTMLButtonElement) => void;
+  /** Pointer over or focus on the chip (true), or gone (false): the drawing previews its subject. */
+  onPreview: (on: boolean) => void;
+}) {
+  const ref = useRef<HTMLButtonElement>(null);
+  useGlass(ref, 'chip');
+  return (
+    <button
+      ref={ref}
+      type="button"
+      className="rc-glass rc-glass--chip rc-ins-chip"
+      aria-pressed={pressed}
+      onClick={(e) => onChoose(e.currentTarget)}
+      onPointerEnter={() => onPreview(true)}
+      onPointerLeave={() => onPreview(false)}
+      onFocus={() => onPreview(true)}
+      onBlur={() => onPreview(false)}
+    >
+      <span className="rc-ins-chip-label">{label}</span>
+      <span className="rc-ins-chip-n">{count}</span>
+    </button>
+  );
+}
 
 export default function InsightsPage() {
-  const { t } = useTranslation('c-rmh-capital');
-  const [shelf, setShelf] = useState<InsightCategory | 'all'>('all');
+  const { t, i18n } = useTranslation('c-rmh-capital');
+  const axes = useAxes();
+  const [shelf, setShelf] = useState<Shelf>('all');
+  const [preview, setPreview] = useState<Shelf | null>(null);
+  const previewOf = (c: Shelf) => (on: boolean) => setPreview((p) => (on ? c : p === c ? null : p));
+  const [said, setSaid] = useState('');
+  // On a phone the lead and the newest letter are two screens, so the letter is a stop; beside each other they are one.
+  const [apart, setApart] = useState(false);
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+    const q = window.matchMedia('(max-width: 819px)');
+    const on = () => setApart(q.matches);
+    on();
+    q.addEventListener('change', on);
+    return () => q.removeEventListener('change', on);
+  }, []);
   const all = INSIGHT_SLUGS.map((s) => getInsight(t, s)).sort((a, b) => b.iso.localeCompare(a.iso));
-  const letter = all.find((a) => a.category === 'letters')!;
-  const shown = all.filter((a) => a.slug !== letter.slug && (shelf === 'all' || a.category === shelf));
+  const [newest, ...rest] = all as [Insight, ...Insight[]];
+  const columns = columnsOf(rest);
+  const countOf = (c: InsightCategory) => all.filter((a) => a.category === c).length;
+
+  const lng = i18n?.language || 'en';
+  const readout = (x: number) =>
+    formatDate(Math.round(x) * DAY, lng, { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+  const monthOf = (iso: string) =>
+    formatDate(`${iso}T00:00:00Z`, lng, { year: 'numeric', month: 'long', timeZone: 'UTC' });
+
+  const choose = (next: Shelf, chip: HTMLElement) => {
+    setShelf(next);
+    setSaid('');
+    if (next === 'all') {
+      travelTo(chip.closest<HTMLElement>('[data-rc-panel]'), () =>
+        setSaid(
+          t('ax-insights-found-all', {
+            count: all.length,
+            defaultValue_one: '{{count}} piece, at the start.',
+            defaultValue: '{{count}} pieces, at the start.',
+          }),
+        ),
+      );
+      return;
+    }
+    const first = all.find((a) => a.category === next);
+    if (!first) return;
+    const target = document.getElementById(`rc-ins-${first.slug}`);
+    const n = countOf(next);
+    travelTo(target, () => {
+      setSaid(
+        t('ax-insights-found', {
+          count: n,
+          shelf: categoryLabel(t, next),
+          defaultValue_one: '{{count}} piece in {{shelf}}, at the first.',
+          defaultValue: '{{count}} pieces in {{shelf}}, at the first.',
+        }),
+      );
+      target?.querySelector<HTMLElement>('.rc-ins-link')?.focus({ preventScroll: true });
+    });
+  };
+
+  /** A piece's state while a subject is chosen: marked when it is in it, quieter when not. */
+  const markOf = (a: Insight) => (shelf === 'all' ? undefined : a.category === shelf ? 'on' : 'off');
+  const minutes = (a: Insight) => t('hb-ins-minutes', { defaultValue: '{{n}} min read', n: a.minutes });
+
+  const card = (a: Insight) => (
+    <article
+      key={a.slug}
+      id={`rc-ins-${a.slug}`}
+      className="rc-ins-card"
+      data-rc-match={markOf(a)}
+      aria-labelledby={`rc-ins-${a.slug}-h`}
+    >
+      <p className="rc-ins-meta rc-t-small">
+        <span className="rc-ins-cat">{categoryLabel(t, a.category)}</span>
+        <time dateTime={a.iso}>{a.date}</time>
+      </p>
+      <h2 id={`rc-ins-${a.slug}-h`} className="rc-ins-title">
+        <CapLink to={`/rmh-capital/insights/${a.slug}`} className="rc-ins-link">
+          {a.title}
+        </CapLink>
+      </h2>
+      <p className="rc-ins-dek">{a.dek}</p>
+      <p className="rc-ins-by rc-t-small">
+        <span className="rc-ins-author">{a.author.name}</span>
+        <span className="rc-ins-min">{minutes(a)}</span>
+      </p>
+    </article>
+  );
+
+  let lastMonth = newest.iso.slice(0, 7);
 
   return (
-    <Page className="insights">
-      <PageHero
-        eyebrow={t('nav-insights', { defaultValue: 'Insights' })}
-        title={t('hb-ins-title', { defaultValue: 'Letters and insights.' })}
-        lede={t('hb-ins-lede', {
-          defaultValue:
-            'The Chair’s letters to our partners, and notes from the teams doing the work. We do not publish forecasts. We publish how we work, and why.',
-        })}
-        emblem="book"
-      />
-
-      <section className="sala sala--porphyry">
-        <div className="wrap">
-          <Frame className="feature-letter" tone="marble" draw>
-            <p className="eyebrow">
-              {categoryLabel(t, letter.category)} <span aria-hidden="true">·</span>{' '}
-              <time dateTime={letter.iso}>{letter.date}</time>
-            </p>
-            <h2 className="t-section">
-              <CapLink to={`/rmh-capital/insights/${letter.slug}`}>{letter.title}</CapLink>
-            </h2>
-            <p className="t-lede">{letter.dek}</p>
-            <p className="feature-letter-by">
-              <span className="script">{letter.author.name}</span>
-              <span>{letter.author.title}</span>
-            </p>
-          </Frame>
+    <Tape axis={{ label: axes.insights, readout }} className="rc-ins">
+      <Panel
+        size="auto"
+        className="rc-ins-lead"
+        labelledBy="rc-ins-title"
+        tick={t('ax-insights-tick-lead', { defaultValue: 'Newest' })}
+        x={dayOf(newest.iso)}
+      >
+        <Ink as="h1" id="rc-ins-title" className="rc-t-display rc-ins-h1">
+          {t('ax-insights-title', { defaultValue: 'Insights' })}
+        </Ink>
+        <p className="rc-t-body rc-ins-lede">
+          {t('ax-insights-lede-2', {
+            defaultValue: 'The Chair’s letters to our partners and notes from the teams doing the work.',
+          })}
+        </p>
+        <div className="rc-ins-time">
+          <Timeline pieces={all} shelf={preview ?? shelf} />
+          <p className="rc-ins-time-ends rc-t-small" aria-hidden="true">
+            <span>{monthOf(newest.iso)}</span>
+            <span>{monthOf(all[all.length - 1]!.iso)}</span>
+          </p>
         </div>
-      </section>
+        <div className="rc-ins-chips" role="group" aria-label={t('ax-insights-chips', { defaultValue: 'Subjects' })}>
+          <Chip
+            label={t('ax-insights-all', { defaultValue: 'All insights' })}
+            count={all.length}
+            pressed={shelf === 'all'}
+            onChoose={(el) => choose('all', el)}
+            onPreview={previewOf('all')}
+          />
+          {INSIGHT_CATEGORIES.map((c) => (
+            <Chip
+              key={c}
+              label={categoryLabel(t, c)}
+              count={countOf(c)}
+              pressed={shelf === c}
+              onChoose={(el) => choose(c, el)}
+              onPreview={previewOf(c)}
+            />
+          ))}
+        </div>
+        <p className="rc-visually-hidden" role="status" aria-live="polite">
+          {said}
+        </p>
+      </Panel>
 
-      <section className="sala sala--marble">
-        <div className="wrap">
-          <div className="shelves" role="group" aria-label={t('hb-ins-shelves', { defaultValue: 'Filter by subject' })}>
-            <button type="button" className="shelf" aria-pressed={shelf === 'all'} onClick={() => setShelf('all')}>
-              {t('hb-ins-all', { defaultValue: 'All' })}
-            </button>
-            {INSIGHT_CATEGORIES.map((c) => (
-              <button key={c} type="button" className="shelf" aria-pressed={shelf === c} onClick={() => setShelf(c)}>
-                {categoryLabel(t, c)}
-              </button>
+      <Panel as="div" size="auto" className="rc-ins-feature" x={dayOf(newest.iso)} stop={apart}>
+        <article
+          id={`rc-ins-${newest.slug}`}
+          className="rc-ins-card rc-ins-card--lead"
+          data-rc-match={markOf(newest)}
+          aria-labelledby={`rc-ins-${newest.slug}-h`}
+        >
+          <p className="rc-ins-meta rc-t-small">
+            <span className="rc-ins-cat">{categoryLabel(t, newest.category)}</span>
+            <time dateTime={newest.iso}>{newest.date}</time>
+          </p>
+          <h2 id={`rc-ins-${newest.slug}-h`} className="rc-ins-title rc-t-title">
+            <CapLink to={`/rmh-capital/insights/${newest.slug}`} className="rc-ins-link">
+              {newest.title}
+            </CapLink>
+          </h2>
+          <p className="rc-ins-dek rc-t-body">{newest.dek}</p>
+          <div className="rc-ins-open rc-t-body">
+            {(newest.sections[0]?.paras ?? []).slice(0, 2).map((para, i) => (
+              <p key={i}>{para}</p>
             ))}
           </div>
-          {shown.length === 0 ? (
-            <p className="t-lede empty">{t('hb-ins-empty', { defaultValue: 'Nothing on this shelf yet.' })}</p>
-          ) : (
-            <ol className="folios folios--grid">
-              {shown.map((a) => (
-                <li key={a.slug}>
-                  <CapLink to={`/rmh-capital/insights/${a.slug}`} className="folio">
-                    <span className="folio-meta">
-                      {categoryLabel(t, a.category)} <span aria-hidden="true">·</span>{' '}
-                      <time dateTime={a.iso}>{a.date}</time> <span aria-hidden="true">·</span>{' '}
-                      {t('hb-ins-minutes', { defaultValue: '{{n}} min read', n: a.minutes })}
-                    </span>
-                    <span className="folio-title">{a.title}</span>
-                    <span className="folio-dek">{a.dek}</span>
-                    <span className="folio-by">{a.author.name}</span>
-                  </CapLink>
-                </li>
-              ))}
-            </ol>
-          )}
-        </div>
-      </section>
-
-      <section className="sala sala--close">
-        <div className="wrap close">
-          <h2 className="t-section">{t('hb-ins-close', { defaultValue: 'Want the letter when it is written?' })}</h2>
-          <p className="t-lede">
-            {t('hb-ins-close-line', {
-              defaultValue:
-                'Partners and clients receive the Chair’s letter on the first of December. Ask us to add you.',
-            })}
+          <p className="rc-ins-by rc-t-small rc-end">
+            <span className="rc-ins-author">{newest.author.name}</span>
+            <span className="rc-ins-role">{newest.author.title}</span>
+            <span className="rc-ins-min">{minutes(newest)}</span>
           </p>
-          <div className="actions">
-            <Cta to="/rmh-capital/contact" search={{ type: 'General Inquiry' }}>
-              {t('hb-ins-close-cta', { defaultValue: 'Ask for the letter' })}
-            </Cta>
-          </div>
-        </div>
-      </section>
-    </Page>
+        </article>
+      </Panel>
+
+      {columns.map((col, k) => {
+        const head = col[0]!;
+        const month = head.iso.slice(0, 7);
+        const tick = month === lastMonth ? undefined : monthOf(head.iso);
+        lastMonth = col[col.length - 1]!.iso.slice(0, 7);
+        const last = k === columns.length - 1;
+        return (
+          <Panel
+            key={head.slug}
+            as="div"
+            size="auto"
+            className="rc-ins-col"
+            x={dayOf(head.iso)}
+            tick={tick}
+            stop
+            rest="edge"
+          >
+            {col.map(card)}
+            {last ? (
+              <section className="rc-ins-card rc-ins-letter" aria-labelledby="rc-ins-letter-h">
+                <h2 id="rc-ins-letter-h" className="rc-ins-title">
+                  {t('ax-insights-letter-title', { defaultValue: 'The Chair’s letter' })}
+                </h2>
+                <p className="rc-ins-dek">
+                  {t('ax-insights-letter-line', {
+                    defaultValue: 'Partners and clients receive it on the first of December.',
+                  })}
+                </p>
+                <div className="rc-actions rc-ins-letter-cta">
+                  <Cta to="/rmh-capital/contact" search={{ type: 'General Inquiry' }} variant="line">
+                    {t('hb-ins-close-cta', { defaultValue: 'Ask for the letter' })}
+                  </Cta>
+                </div>
+              </section>
+            ) : null}
+          </Panel>
+        );
+      })}
+    </Tape>
   );
 }

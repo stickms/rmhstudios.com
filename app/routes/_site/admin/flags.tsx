@@ -130,7 +130,7 @@ function FlagsPage() {
   const keyValid = isValidFlagKey(newKey);
 
   return (
-    <PageLayout title={t('flags-title', { defaultValue: 'Feature flags' })} wide backTo="/admin">
+    <PageLayout title={t('flags-title', { defaultValue: 'Feature flags' })} backTo="/admin">
       <AdminBody width="narrow">
         <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
           <div>

@@ -1,16 +1,28 @@
 /**
- * RMH Capital — Contact. The three offices as framed plaques, then the inquiry
- * form on marble. `?type=` preselects the inquiry type (the footer and the
- * business pages link with it). The form sends nothing over the network: it
- * acknowledges the message and resets, as it always has.
+ * RMH Capital, Contact. x is longitude, west to east. The lead (the heading, one sentence, the mail addresses),
+ * then "Our offices": one `scenes` stack whose pinned side holds the 3D globe turning to each office's meridian
+ * and whose three items hold the city with its local time, the role, the address and the office's picture. Then
+ * the inquiry form. `?type=` preselects the inquiry type (the footer and the business pages link with it, and a
+ * later `?type=` moves the select too). The form sends nothing over the network: it acknowledges the message and
+ * resets, as it always has. It checks name, email and message first: each empty or malformed field gets its own
+ * message in plain words, the first one takes focus, and a sent message moves focus to the thanks. The times
+ * fill in after mount; the server prints the city and the time zone's name only.
  */
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Frame } from './ornament';
-import { Page } from './motion/Page';
-import { PageHero } from './shared';
+import { useAxes } from './chrome/axes';
+import { Glass } from './glass/Glass';
+import { Ink } from './ink/Ink';
+import { Globe } from './scene/globe/Globe';
+import type { OfficeId } from './scene/globe/Globe';
+import { Panel } from './tape/Panel';
+import { Stack, StackItem } from './tape/Stack';
+import { useTapeState } from './tape/store';
+import { Tape } from './tape/Tape';
 import type { CapT } from './content/t';
+import { Plate } from './ui/Plate';
+import type { PlateName } from './ui/plates';
 
 export const INQUIRY_TYPES = [
   'Investment Banking',
@@ -43,156 +55,382 @@ export function inquiryLabel(t: CapT, x: InquiryType): string {
     case 'Media':
       return t('inquiry-media', { ns: 'c-rmh-capital', defaultValue: 'Media' });
     case 'General Inquiry':
-      return t('inquiry-general-inquiry', { ns: 'c-rmh-capital', defaultValue: 'General Inquiry' });
+      return t('ax-inquiry-general', { ns: 'c-rmh-capital', defaultValue: 'General inquiry' });
   }
 }
 
+export const OFFICES_STACK_ID = 'contact-offices';
+
+/** The offices, west to east: their longitude in whole degrees (west is negative), their time zone and picture. */
+const OFFICE_AXIS = [
+  { id: 'ny', lon: -74, zone: 'America/New_York', plate: 'office-new-york' },
+  { id: 'london', lon: 0, zone: 'Europe/London', plate: 'office-london' },
+  { id: 'sg', lon: 104, zone: 'Asia/Singapore', plate: 'office-singapore' },
+] as const satisfies readonly { id: OfficeId; lon: number; zone: string; plate: PlateName }[];
+const OFFICE_IDS: readonly OfficeId[] = OFFICE_AXIS.map((o) => o.id);
+
+/** The time in a zone, formatted for the reader's language; empty until the page has mounted. */
+function useClocks() {
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    setNow(Date.now());
+    const id = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(id);
+  }, []);
+  return (zone: string): string => {
+    if (now === null) return '';
+    try {
+      return new Intl.DateTimeFormat(document.documentElement.lang || undefined, { hour: 'numeric', minute: '2-digit', timeZone: zone }).format(
+        now,
+      );
+    } catch {
+      return '';
+    }
+  };
+}
+
+type FieldName = 'name' | 'email' | 'message';
+type FieldErrors = Partial<Record<FieldName, 'missing' | 'invalid'>>;
+const FIELD_ORDER: readonly FieldName[] = ['name', 'email', 'message'];
+
 export default function ContactPage({ initialType }: { initialType?: string }) {
   const { t } = useTranslation('c-rmh-capital');
+  const axes = useAxes();
   const [type, setType] = useState<InquiryType>(isInquiryType(initialType) ? initialType : 'Investment Banking');
   const [sent, setSent] = useState(false);
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const clock = useClocks();
+  const successRef = useRef<HTMLParagraphElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  /** Brings the form's panel to the start of the screen, which is its stop, unless it already sits whole on it. */
+  const showForm = () => {
+    const panel = formRef.current?.closest<HTMLElement>('[data-rc-panel]');
+    if (!panel) return;
+    const r = panel.getBoundingClientRect();
+    if (r.left >= -1 && r.right <= window.innerWidth + 1) return;
+    panel.scrollIntoView({ block: 'nearest', inline: 'start' });
+  };
+
+  // A new `?type=` (the footer's "Media inquiries" from this very page) moves the select; the page stays mounted.
+  useEffect(() => {
+    if (isInquiryType(initialType)) setType(initialType);
+  }, [initialType]);
+
+  // A link that names a type comes for the form: open the tape at its stop once the tape has measured its panels.
+  // A reader who came back to the page and was put where they left it is left there.
+  const opened = useRef(false);
+  useEffect(() => {
+    if (!isInquiryType(initialType)) return;
+    const first = !opened.current;
+    opened.current = true;
+    const id = window.setTimeout(() => {
+      const scroller = formRef.current?.closest<HTMLElement>('[data-rc-scroller]');
+      if (first && scroller && Math.abs(scroller.scrollLeft) > 8) return;
+      showForm();
+    }, 350);
+    return () => window.clearTimeout(id);
+  }, [initialType]);
+
+  // Once the thanks is on the page, focus it and bring it to the screen: the form sits to its end, so it may be
+  // off-screen. Pointer focus never scrolls the tape by itself, so this does it.
+  useEffect(() => {
+    if (!sent) return;
+    const el = successRef.current;
+    if (!el) return;
+    showForm();
+    el.focus({ preventScroll: true });
+  }, [sent]);
 
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const form = e.currentTarget;
+    const field = (n: FieldName) => form.elements.namedItem(n) as HTMLInputElement | HTMLTextAreaElement;
+    const next: FieldErrors = {};
+    if (!field('name').value.trim()) next.name = 'missing';
+    const email = field('email');
+    if (!email.value.trim()) next.email = 'missing';
+    else if (email.validity.typeMismatch) next.email = 'invalid';
+    if (!field('message').value.trim()) next.message = 'missing';
+    setErrors(next);
+    const firstBad = FIELD_ORDER.find((n) => next[n]);
+    if (firstBad) {
+      setSent(false);
+      showForm();
+      field(firstBad).focus({ preventScroll: true });
+      return;
+    }
+    form.reset();
+    setType(isInquiryType(initialType) ? initialType : 'Investment Banking');
     setSent(true);
-    e.currentTarget.reset();
-    setType('Investment Banking');
-    document.getElementById('form-success')?.focus();
+  };
+  const clearError = (n: FieldName) => setErrors((cur) => (cur[n] ? { ...cur, [n]: undefined } : cur));
+  const errorText = (n: FieldName): string | null => {
+    const e = errors[n];
+    if (!e) return null;
+    if (n === 'name') return t('ax-contact-err-name', { defaultValue: 'Enter your full name.' });
+    if (n === 'message') return t('ax-contact-err-message', { defaultValue: 'Tell us how we can help.' });
+    return e === 'invalid'
+      ? t('ax-contact-err-email-invalid', { defaultValue: 'Enter an email address like name@example.com.' })
+      : t('ax-contact-err-email', { defaultValue: 'Enter your email address.' });
+  };
+  /** The attributes that tie a field to its message. */
+  const fieldProps = (n: FieldName) => ({
+    'aria-invalid': errors[n] ? (true as const) : undefined,
+    'aria-describedby': errors[n] ? `${n}-error` : undefined,
+    onChange: () => clearError(n),
+  });
+  const fieldError = (n: FieldName) => {
+    const text = errorText(n);
+    return text ? (
+      <p id={`${n}-error`} className="rc-field-error rc-t-small">
+        {text}
+      </p>
+    ) : null;
   };
 
   const offices = [
     {
+      ...OFFICE_AXIS[0],
       city: t('hb-office-ny', { defaultValue: 'New York' }),
       role: t('ny-desc', { defaultValue: 'Global headquarters' }),
       address: t('hb-office-ny-addr', { defaultValue: 'One Platform Plaza, New York, NY' }),
+      zoneName: t('ax-contact-tz-ny', { defaultValue: 'Eastern time' }),
+      alt: t('ax-contact-plate-ny-v2', { defaultValue: 'The Manhattan skyline at dusk' }),
     },
     {
+      ...OFFICE_AXIS[1],
       city: t('hb-office-london', { defaultValue: 'London' }),
       role: t('london-desc', { defaultValue: 'EMEA' }),
       address: t('hb-office-london-addr', { defaultValue: 'Threadneedle Court, London EC2' }),
+      zoneName: t('ax-contact-tz-london', { defaultValue: 'UK time' }),
+      alt: t('ax-contact-plate-london-v2', { defaultValue: 'Office towers in the City of London' }),
     },
     {
+      ...OFFICE_AXIS[2],
       city: t('hb-office-sg', { defaultValue: 'Singapore' }),
       role: t('singapore-desc', { defaultValue: 'APAC' }),
       address: t('hb-office-sg-addr', { defaultValue: 'Marina Financial Centre, Singapore' }),
+      zoneName: t('ax-contact-tz-sg', { defaultValue: 'Singapore time' }),
+      alt: t('ax-contact-plate-sg-v2', { defaultValue: "Singapore's business district across Marina Bay at night" }),
     },
   ];
+  /** The rail prints the nearest office to the marker: west of New York and London's midpoint, and so on. */
+  const nearest = (x: number) => offices[x < -37 ? 0 : x < 52 ? 1 : 2]!.city;
+  const current = useTapeState((s) => s.stacks[OFFICES_STACK_ID]?.current ?? 0);
+  const officesName = t('ax-contact-offices', { defaultValue: 'Our offices' });
+  const writeName = t('ax-contact-write', { defaultValue: 'Write to us' });
 
   return (
-    <Page className="contact">
-      <PageHero
-        eyebrow={t('nav-contact', { defaultValue: 'Contact' })}
-        title={t('reach-the-right-team', { defaultValue: 'Reach the right team.' })}
-        lede={t('lede', {
-          defaultValue:
-            "Tell us what you're working on and we'll route your message to the people who can help. For anything time-sensitive, choose the matching inquiry type below.",
-        })}
-        emblem="key"
-      />
-
-      <section className="sala sala--porphyry">
-        <div className="wrap">
-          <h2 className="eyebrow">{t('offices', { defaultValue: 'Offices' })}</h2>
-          <div className="plaques" data-rise-group="">
-            {offices.map((o) => (
-              <Frame key={o.city} className="plaque">
-                <h3 className="t-heading">{o.city}</h3>
-                <p className="plaque-role">{o.role}</p>
-                <p>{o.address}</p>
-              </Frame>
-            ))}
-          </div>
-          <dl className="mail">
+    <Tape axis={{ label: axes.contact, readout: nearest }}>
+      {/* 1. The lead: the heading, one sentence, the addresses */}
+      <Panel
+        className="rc-contact-lead"
+        labelledBy="rc-contact-title"
+        tick={t('nav-contact', { defaultValue: 'Contact' })}
+      >
+        <Ink as="h1" id="rc-contact-title" className="rc-t-display rc-contact-h1">
+          {t('nav-contact', { defaultValue: 'Contact' })}
+        </Ink>
+        <div className="rc-contact-lead-foot">
+          <p className="rc-contact-lede">
+            {t('ax-contact-lede-b', {
+              defaultValue: 'Tell us what you are working on and we will send your message to the people who can help.',
+            })}
+          </p>
+          <dl className="rc-contact-mail">
             <div>
-              <dt>{t('general-inquiries', { defaultValue: 'General inquiries' })}</dt>
-              <dd>
-                <a href="mailto:hello@rmhcapital.example">hello@rmhcapital.example</a>
+              <dt className="rc-t-body">{t('general-inquiries', { defaultValue: 'General inquiries' })}</dt>
+              <dd className="rc-t-head">
+                <a className="rc-link" href="mailto:hello@rmhcapital.example">
+                  hello@rmhcapital.example
+                </a>
               </dd>
             </div>
             <div>
-              <dt>{t('media', { defaultValue: 'Media' })}</dt>
-              <dd>
-                <a href="mailto:press@rmhcapital.example">press@rmhcapital.example</a>
+              <dt className="rc-t-body">{t('media', { defaultValue: 'Media' })}</dt>
+              <dd className="rc-t-head">
+                <a className="rc-link" href="mailto:press@rmhcapital.example">
+                  press@rmhcapital.example
+                </a>
               </dd>
             </div>
           </dl>
         </div>
-      </section>
+      </Panel>
 
-      <section className="sala sala--marble">
-        <div className="wrap">
-          <Frame tone="marble" className="form-frame">
-            <h2 className="t-section">{t('send-a-message', { defaultValue: 'Send a message' })}</h2>
-            <p id="form-success" className="form-success" role="status" tabIndex={-1} hidden={!sent}>
-              {t('form-success', {
-                defaultValue: 'Thank you — your message is on its way. The right team will be in touch shortly.',
-              })}
-            </p>
-            <form className="form" id="inquiry-form" noValidate onSubmit={onSubmit}>
-              <div className="field">
-                <label htmlFor="inquiry-type">{t('inquiry-type', { defaultValue: 'Inquiry type' })}</label>
-                <select
-                  id="inquiry-type"
-                  name="inquiry-type"
-                  required
-                  value={type}
-                  onChange={(e) => setType(isInquiryType(e.target.value) ? e.target.value : 'General Inquiry')}
-                >
-                  {INQUIRY_TYPES.map((x) => (
-                    <option key={x} value={x}>
-                      {inquiryLabel(t, x)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="field-row">
-                <div className="field">
-                  <label htmlFor="name">{t('full-name', { defaultValue: 'Full name' })}</label>
-                  <input id="name" name="name" type="text" autoComplete="name" required dir="auto" />
-                </div>
-                <div className="field">
-                  <label htmlFor="org">{t('company-org', { defaultValue: 'Company / organization' })}</label>
-                  <input id="org" name="org" type="text" autoComplete="organization" dir="auto" />
-                </div>
-              </div>
-              <div className="field-row">
-                <div className="field">
-                  <label htmlFor="email">{t('email', { defaultValue: 'Email' })}</label>
-                  <input id="email" name="email" type="email" autoComplete="email" required />
-                </div>
-                <div className="field">
-                  <label htmlFor="phone">
-                    {t('phone', { defaultValue: 'Phone' })}{' '}
-                    <span className="optional">({t('optional', { defaultValue: 'optional' })})</span>
-                  </label>
-                  <input id="phone" name="phone" type="tel" autoComplete="tel" />
-                </div>
-              </div>
-              <div className="field">
-                <label htmlFor="message">{t('how-can-we-help', { defaultValue: 'How can we help?' })}</label>
-                <textarea
-                  id="message"
-                  name="message"
-                  required
-                  dir="auto"
-                  placeholder={t('message-placeholder', {
-                    defaultValue: "Share a few details about what you're working on.",
-                  })}
-                />
-              </div>
-              <button className="cta cta--gilt" type="submit">
-                <span>{t('send-message', { defaultValue: 'Send message' })}</span>
-              </button>
-              <p className="form-note">
-                {t('form-note', {
-                  defaultValue:
-                    'By submitting, you agree that RMH Capital may contact you about your inquiry. We never share your information. This form is for general contact and does not transmit confidential or material non-public information.',
-                })}
+      {/* 2. Our offices, west to east: the globe turns to each meridian as the stack moves */}
+      <Stack
+        id={OFFICES_STACK_ID}
+        variant="scenes"
+        className="rc-contact-stack"
+        labelledBy="rc-contact-offices-title"
+        tick={officesName}
+        x={OFFICE_AXIS[0].lon}
+        aside={
+          <>
+            <Ink as="h2" id="rc-contact-offices-title" className="rc-t-display rc-contact-offices-h">
+              {officesName}
+            </Ink>
+            <div className="rc-contact-globe">
+              <Globe
+                stackId={OFFICES_STACK_ID}
+                office={OFFICE_IDS[current]}
+                stops={OFFICE_AXIS.map((o) => o.lon)}
+                className="rc-scene--fill"
+              />
+            </div>
+          </>
+        }
+      >
+        {offices.map((o) => (
+          <StackItem
+            key={o.id}
+            id={`office-${o.id}`}
+            tick={o.city}
+            x={o.lon}
+            labelledBy={`rc-contact-${o.id}`}
+            className="rc-contact-office"
+          >
+            <div className="rc-contact-head">
+              <h3 id={`rc-contact-${o.id}`} className="rc-t-title rc-contact-city">
+                {o.city}
+              </h3>
+              <p className="rc-contact-clock">
+                <span className="rc-contact-time rc-t-figure">{clock(o.zone)}</span>
+                <span className="rc-t-small">{o.zoneName}</span>
               </p>
-            </form>
-          </Frame>
-        </div>
-      </section>
-    </Page>
+            </div>
+            <div className="rc-contact-where">
+              <p className="rc-t-head rc-contact-role">{o.role}</p>
+              <p className="rc-t-body rc-contact-address">{o.address}</p>
+            </div>
+            <div className="rc-contact-pic">
+              <Plate
+                name={o.plate}
+                alt={o.alt}
+                sizes="(min-width: 820px) 28vw, 80vw"
+                className="rc-contact-plate"
+              />
+            </div>
+          </StackItem>
+        ))}
+      </Stack>
+
+      {/* 3. The inquiry form */}
+      <Panel className="rc-contact-formpanel" labelledBy="rc-contact-form-title" tick={writeName}>
+        <form
+          className="rc-contact-form"
+          id="inquiry-form"
+          ref={formRef}
+          aria-labelledby="rc-contact-form-title"
+          noValidate
+          onSubmit={onSubmit}
+        >
+          <div className="rc-contact-intro">
+            <Ink as="h2" id="rc-contact-form-title" className="rc-t-title rc-contact-form-h">
+              {writeName}
+            </Ink>
+            <div role="status" className="rc-contact-status">
+              {sent ? (
+                <p id="form-success" ref={successRef} className="rc-t-body rc-contact-success" tabIndex={-1}>
+                  {t('ax-contact-sent', {
+                    defaultValue: 'Thank you. Your message is on its way, and the right team will be in touch shortly.',
+                  })}
+                </p>
+              ) : null}
+            </div>
+          </div>
+          <div className="rc-field rc-contact-f-type">
+            <label htmlFor="inquiry-type">{t('inquiry-type', { defaultValue: 'Inquiry type' })}</label>
+            <select
+              id="inquiry-type"
+              name="inquiry-type"
+              className="rc-glass rc-glass--field"
+              required
+              value={type}
+              onChange={(e) => setType(isInquiryType(e.target.value) ? e.target.value : 'General Inquiry')}
+            >
+              {INQUIRY_TYPES.map((x) => (
+                <option key={x} value={x}>
+                  {inquiryLabel(t, x)}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="rc-field rc-contact-f-name">
+            <label htmlFor="name">{t('full-name', { defaultValue: 'Full name' })}</label>
+            <input
+              id="name"
+              name="name"
+              type="text"
+              className="rc-glass rc-glass--field"
+              autoComplete="name"
+              required
+              dir="auto"
+              {...fieldProps('name')}
+            />
+            {fieldError('name')}
+          </div>
+          <div className="rc-field rc-contact-f-email">
+            <label htmlFor="email">{t('email', { defaultValue: 'Email' })}</label>
+            <input
+              id="email"
+              name="email"
+              type="email"
+              className="rc-glass rc-glass--field"
+              autoComplete="email"
+              required
+              {...fieldProps('email')}
+            />
+            {fieldError('email')}
+          </div>
+          <div className="rc-field rc-contact-f-org">
+            <label htmlFor="org">
+              {t('company-org', { defaultValue: 'Company / organization' })}{' '}
+              <span className="rc-contact-optional">({t('optional', { defaultValue: 'optional' })})</span>
+            </label>
+            <input
+              id="org"
+              name="org"
+              type="text"
+              className="rc-glass rc-glass--field"
+              autoComplete="organization"
+              dir="auto"
+            />
+          </div>
+          <div className="rc-field rc-contact-f-phone">
+            <label htmlFor="phone">
+              {t('phone', { defaultValue: 'Phone' })}{' '}
+              <span className="rc-contact-optional">({t('optional', { defaultValue: 'optional' })})</span>
+            </label>
+            <input id="phone" name="phone" type="tel" className="rc-glass rc-glass--field" autoComplete="tel" />
+          </div>
+          <div className="rc-field rc-contact-f-message">
+            <label htmlFor="message">{t('how-can-we-help', { defaultValue: 'How can we help?' })}</label>
+            <textarea
+              id="message"
+              name="message"
+              className="rc-glass rc-glass--field"
+              required
+              dir="auto"
+              {...fieldProps('message')}
+            />
+            {fieldError('message')}
+          </div>
+          <div className="rc-contact-f-submit">
+            <Glass as="button" type="submit" variant="solid" className="rc-cta rc-cta--solid">
+              <span className="rc-cta-label">{t('send-message', { defaultValue: 'Send message' })}</span>
+            </Glass>
+          </div>
+          <p className="rc-t-small rc-contact-note rc-contact-f-note">
+            {t('form-note', {
+              defaultValue:
+                'By submitting, you agree that RMH Capital may contact you about your inquiry. We never share your information. This form is for general contact and does not transmit confidential or material non-public information.',
+            })}
+          </p>
+        </form>
+      </Panel>
+    </Tape>
   );
 }

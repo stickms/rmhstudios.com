@@ -4,6 +4,7 @@ import PlatePage from '@/components/rmh-research/PlatePage';
 import { fieldMeta } from '@/lib/rmh-research/meta.server';
 import { researchCardPath } from '@/lib/rmh-research/og';
 import { buildMeta, buildCanonical } from '@/lib/seo';
+import plateCss from '@/components/rmh-research/pages/plate.css?url';
 
 // The field's name comes from the server, as on the field page: the field table
 // would otherwise sit in the client entry for every page (lib/rmh-research/meta.server.ts).
@@ -28,7 +29,7 @@ export const Route = createFileRoute('/rmh-research/cabinet/$fieldId')({
         path,
         image: researchCardPath('field', params.fieldId),
       }),
-      links: [buildCanonical(path)],
+      links: [buildCanonical(path), { rel: 'stylesheet', href: plateCss }],
     };
   },
   component: PlatePage,

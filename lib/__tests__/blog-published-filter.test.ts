@@ -87,12 +87,12 @@ describe('Log readers use publishedLogWhere', () => {
     }
   });
 
-  it('raw SQL over blog_post (search) names the status and publication date', () => {
+  it('raw SQL over blog_post (search) names the status, publication date and newsroom-only flag', () => {
     const offenders: string[] = [];
     for (const file of sources()) {
       const src = readFileSync(resolve(ROOT, file), 'utf8');
       if (!/FROM\s+"blog_post"|table:\s*'blog_post'/.test(src)) continue;
-      if (!/status = 'published' AND "publishedAt" <= now\(\)/.test(src)) offenders.push(file);
+      if (!/status = 'published' AND "publishedAt" <= now\(\) AND "newsroomOnly" = false/.test(src)) offenders.push(file);
     }
     expect(offenders).toEqual([]);
   });

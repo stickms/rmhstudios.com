@@ -4,9 +4,6 @@ import { isCourseId } from '@/lib/rebar-rutabaga/course-ids';
 import { buildCanonical, buildMeta, ogCardPath } from '@/lib/seo';
 import baseCss from '@/components/rebar-rutabaga/pages/rr-base.css?url';
 import pageCss from '@/components/rebar-rutabaga/pages/rr-course.css?url';
-import fontCss from '@/app/fonts/rebar-course.css?url';
-import nameFace from '@/app/fonts/vendor/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wdth-normal.woff2?url';
-import { preloadFont } from '@/lib/fonts/self-hosted';
 
 // The head reads English names from here, not from components/rebar-rutabaga/copy.ts:
 // what a route touches outside its component lands in the entry bundle every page
@@ -37,7 +34,7 @@ export const Route = createFileRoute('/rebar-rutabaga/menu/$course')({
         path,
         image: ogCardPath('section', 'rebar-rutabaga'),
       }),
-      links: [buildCanonical(path), { rel: 'stylesheet', href: baseCss }, { rel: 'stylesheet', href: pageCss }, { rel: 'stylesheet', href: fontCss }, preloadFont(nameFace)],
+      links: [buildCanonical(path), { rel: 'stylesheet', href: baseCss }, { rel: 'stylesheet', href: pageCss }],
     };
   },
   component: Course,

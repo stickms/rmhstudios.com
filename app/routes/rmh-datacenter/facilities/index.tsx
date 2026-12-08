@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import FacilitiesPage from '@/components/rmh-datacenter/FacilitiesPage';
+import pageCss from '@/components/rmh-datacenter/pages/facilities.css?url';
 import { buildMeta, buildCanonical } from '@/lib/seo';
 
 const PATH = '/rmh-datacenter/facilities';
@@ -10,7 +11,10 @@ const DESC =
 export const Route = createFileRoute('/rmh-datacenter/facilities/')({
   head: () => ({
     meta: buildMeta({ title: TITLE, description: DESC, path: PATH }),
-    links: [buildCanonical(PATH)],
+    links: [
+      { rel: 'stylesheet', href: pageCss },
+      buildCanonical(PATH),
+    ],
   }),
   component: FacilitiesPage,
 });

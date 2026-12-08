@@ -1,0 +1,375 @@
+/**
+ * /rmhladder/jobs/$jobId: the data page of a travel document, set on the pink pages. Loaded by this route only. The
+ * document is a sheet on the salmon paper (lighter stock, one rule, one shadow, the re-mapped grain); field labels are
+ * meta, values ink, the company Source Serif 650, the machine-readable zone DM Mono. A check that was seen is a blue
+ * stamp with a tick and the word "seen"; one not seen is a dashed ink outline with a dash and "not seen": state is never
+ * colour alone. The guilloché is drawn in blue at 18% and orange-ink at 12%, under no text darker than its own rule.
+ *
+ * Cost: a static page. One inline SVG of about 4 KB drawn once (the guilloché) and nothing animated.
+ */
+
+.lxp-doc {
+  --lxd-sans: var(--lxs-sans);
+  --lxd-mono: var(--lxs-mono);
+  --p-paper: var(--p-bg);
+  --p-rule: var(--p-edge);
+  --p-accent: var(--p-blue);
+
+  min-block-size: calc(100svh - var(--lxc-bar-h) - 3rem);
+  padding-block: clamp(1rem, 3vw, 2.5rem) clamp(3rem, 7vw, 5rem);
+  background: var(--p-bg);
+  color: var(--p-ink);
+  font-family: var(--lxd-sans);
+  font-size: 1rem;
+  line-height: 1.5;
+  overflow-x: clip;
+}
+
+.lxd-wrap {
+  max-inline-size: 58rem;
+  margin-inline: auto;
+  padding-inline: var(--lx-gutter);
+}
+.lxd-back {
+  margin-block-end: 0.75rem;
+}
+.lxd-back__link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--p-muted);
+  text-decoration: none;
+}
+.lxd-back__link::before {
+  content: '←';
+  margin-inline-end: 0.5rem;
+}
+[dir='rtl'] .lxd-back__link::before {
+  content: '→';
+}
+.lxd-back__link:hover {
+  color: var(--p-ink);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* ── The page ─────────────────────────────────────────────────────── */
+
+.lxd-page {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(1.25rem, 3.5vw, 2.5rem);
+  background: var(--p-sheet) url('/images/rmhladder/paper-grain.webp') 0 0 / 512px 512px;
+  border: 1px solid var(--p-rule);
+  box-shadow: var(--lxs-shadow);
+}
+.lxd-guil {
+  position: absolute;
+  /* a regular rosette centred on the top-inline-end corner: only the quarter in the head band shows */
+  inset-block-start: -8rem;
+  inset-inline-end: -8rem;
+  z-index: -1;
+  inline-size: 16rem;
+  block-size: auto;
+  fill: none;
+  stroke: var(--lxs-blue);
+  stroke-width: 0.5;
+  opacity: 0.2;
+  pointer-events: none;
+}
+.lxd-guil__o {
+  stroke: var(--lxs-orange-ink);
+  opacity: 0.67;
+}
+.lxd-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  padding-block-end: 0.75rem;
+  border-block-end: 1px solid var(--p-ink);
+}
+.lxd-head__issuer {
+  margin: 0;
+  font-family: var(--lxs-mono);
+  font-size: var(--lxs-fs-label);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--p-orange);
+}
+.lxd-head__class {
+  margin: 0;
+  display: grid;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  background: var(--p-sheet);
+  border: 2px solid var(--p-blue);
+  border-radius: 50%;
+  corner-shape: round;
+  color: var(--p-blue);
+  font-family: var(--lxs-cond);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.lxd-bio {
+  display: grid;
+  gap: 1.5rem 2.5rem;
+  padding-block: 1.25rem;
+}
+@media (min-width: 52rem) {
+  .lxd-bio {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+}
+.lxd-id__k {
+  margin: 0;
+  font-family: var(--lxs-mono);
+  font-size: var(--lxs-fs-label);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--p-muted);
+}
+.lxd-id__company {
+  margin: 0 0 1rem;
+  font-family: var(--lxs-serif);
+  font-size: clamp(1.75rem, 5vw, 2.75rem);
+  font-weight: 650;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  color: var(--p-ink);
+  overflow-wrap: anywhere;
+}
+.lxd-id__title {
+  margin: 0;
+  font-size: clamp(1.375rem, 3.6vw, 2rem);
+  font-weight: 600;
+  line-height: 1.15;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.lxd-own {
+  margin-block-start: 1rem;
+}
+
+.lxd-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem 1.25rem;
+  margin: 0;
+  align-content: start;
+}
+.lxd-f {
+  min-inline-size: 0;
+  padding-block-end: 0.35rem;
+  border-block-end: 1px solid var(--p-hair);
+}
+.lxd-f--wide {
+  grid-column: 1 / -1;
+}
+.lxd-f__k {
+  font-family: var(--lxs-mono);
+  font-size: var(--lxs-fs-label);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--p-muted);
+}
+.lxd-f__v {
+  margin: 0.1rem 0 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.lxd-pay {
+  font-weight: 700;
+}
+.lxd-score {
+  font-family: var(--lxs-cond);
+  font-size: 1.625rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--p-blue);
+}
+.lxd-score__of,
+.lxd-score__word {
+  color: var(--p-muted);
+  font-weight: 600;
+}
+
+/* ── Entries (stamps) ─────────────────────────────────────────────── */
+
+.lxd-h {
+  margin: 0 0 0.6rem;
+  font-family: var(--lxs-mono);
+  font-size: var(--lxs-fs-label);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--p-muted);
+}
+.lxd-visas,
+.lxd-remarks {
+  padding-block: 1.25rem;
+  border-block-start: 1px solid var(--p-ink);
+}
+.lxd-stamps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr));
+  gap: 0.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lxd-stamp {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: 'mark text' 'mark state';
+  column-gap: 0.6rem;
+  align-items: center;
+  min-block-size: 4rem;
+  padding: 0.7rem 1.3rem;
+  color: var(--p-blue);
+  transform: rotate(var(--tilt, 0deg));
+}
+.lxd-stamp[data-present='false'] {
+  color: var(--p-muted);
+  transform: none;
+}
+/* The outline is the stamp's own shape, drawn per check (JobDocument.tsx); the tint is the "seen" fill. */
+.lxd-stamp__shape {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+  fill: color-mix(in srgb, var(--p-blue) 6%, transparent);
+  stroke: currentColor;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+}
+.lxd-stamp__shape * {
+  vector-effect: non-scaling-stroke;
+}
+.lxd-stamp[data-present='false'] .lxd-stamp__shape {
+  fill: none;
+  stroke: var(--p-rule);
+  stroke-dasharray: 6 4;
+}
+.lxd-stamp__mark {
+  grid-area: mark;
+  display: grid;
+  place-items: center;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  corner-shape: round;
+  font-weight: 700;
+  line-height: 1;
+}
+.lxd-stamp__text {
+  grid-area: text;
+  font-family: var(--lxs-cond);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.lxd-stamp__state {
+  grid-area: state;
+  font-family: var(--lxs-mono);
+  font-size: var(--lxs-fs-label);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.lxd-evidence {
+  margin: 1rem 0 0;
+  max-inline-size: 46rem;
+  font-size: 0.9375rem;
+  color: var(--p-muted);
+}
+.lxd-evidence__when {
+  white-space: nowrap;
+}
+.lxd-remarks__text {
+  margin: 0;
+  max-inline-size: 44rem;
+  font-size: 1.0625rem;
+  line-height: 1.65;
+  white-space: pre-line;
+}
+
+/* ── At the desk ──────────────────────────────────────────────────── */
+
+.lxd-desk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  padding-block: 1.25rem;
+  border-block-start: 1px solid var(--p-ink);
+}
+.lxd-apply {
+  margin-inline-end: auto;
+}
+.lxd-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.lxd-unavailable {
+  margin: 0;
+  margin-inline-end: auto;
+  color: var(--site-danger);
+}
+.lxp-doc .lxd-apply {
+  background: var(--lxs-orange);
+  border-color: var(--lxs-orange);
+  color: var(--lxs-board);
+}
+
+/* ── Machine-readable zone ────────────────────────────────────────── */
+
+.lxd-mrz {
+  display: grid;
+  gap: 0;
+  margin: 0.5rem calc(clamp(1.25rem, 3.5vw, 2.5rem) * -1) calc(clamp(1.25rem, 3.5vw, 2.5rem) * -1);
+  padding: 0.9rem clamp(1.25rem, 3.5vw, 2.5rem);
+  background: var(--p-paper);
+  border-block-start: 1px solid var(--p-rule);
+  font-family: var(--lxd-mono);
+  font-weight: 500;
+  font-size: clamp(0.6875rem, 2.35vw, 1rem);
+  line-height: 1.5;
+  letter-spacing: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  color: var(--p-ink);
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.lxd-reports {
+  margin-block-start: 2rem;
+}
+
+@media print {
+  .lxp-doc {
+    background: #fff;
+  }
+  .lxd-guil {
+    display: none;
+  }
+}

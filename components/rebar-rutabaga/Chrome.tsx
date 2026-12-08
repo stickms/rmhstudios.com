@@ -1,17 +1,17 @@
 /**
  * Rebar & Rutabaga: the brand thread, and nothing else. The mark (a pearl on a ribbed bar), the wordmark, the slim nav,
  * the menu overlay that is the site's contact sheet, the footer set as a mill certificate and the pearl wipe that
- * crosses between pages. Everything inside `<main>` belongs to the page; this is graphite and one candle.
+ * crosses between pages. Everything inside `<main>` belongs to the page; this is blackened steel and one candle.
  *
  * Everything renders whole in server HTML; scripts only add behaviour.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { RefObject } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { PAGE_GROUNDS, groundFor } from '@/lib/rebar-rutabaga/pages';
-import type { PageKey } from '@/lib/rebar-rutabaga/pages';
+import { PAGE_GROUNDS } from '@/lib/rebar-rutabaga/pages';
+import type { PageGlyph, PageKey } from '@/lib/rebar-rutabaga/pages';
 
 /** The mark: a 1.5 px bar with diagonal ribs every 6 px, and a pearl resting on it. */
 export function Mark({ className = '', pearlX = 30 }: { className?: string; pearlX?: number }) {
@@ -21,16 +21,72 @@ export function Mark({ className = '', pearlX = 30 }: { className?: string; pear
     <svg className={`rrx-mark ${className}`.trim()} viewBox="0 0 48 14" width="48" height="14" aria-hidden="true" focusable="false">
       <path d="M0 11.25H48" fill="none" stroke="currentColor" strokeWidth="1.5" />
       <path d={ribs.join('')} fill="none" stroke="currentColor" strokeWidth="1" opacity=".7" />
-      <circle className="rrx-pearl" cx={pearlX} cy="6" r="4.5" fill="var(--rrx-accent)" />
+      <circle className="rrx-pearl" cx={pearlX} cy="6" r="4.5" fill="var(--rr-candle)" />
     </svg>
   );
 }
 
-/** The wordmark: the name in Alegreya with the ampersand in blackletter. */
+/** The wordmark: the name in Alegreya with the ampersand in blackletter, in violet. */
 export function Wordmark({ className = '' }: { className?: string }) {
   return (
     <span className={`rrx-wordmark ${className}`.trim()}>
       Rebar <span className="rrx-amp">&amp;</span> Rutabaga
+    </span>
+  );
+}
+
+
+/** The figure of each page, drawn once in ink on a 28px square: a disc, a docket, a bottle, a hook, a plan corner... */
+const GLYPHS: Record<PageGlyph, ReactNode> = {
+  candle: (
+    <>
+      <path d="M8 24h12M14 24V13" />
+      <path d="M14 4c3 3 3 6 0 8c-3-2-3-5 0-8z" />
+    </>
+  ),
+  disc: (
+    <>
+      <circle cx="14" cy="14" r="9" />
+      <circle cx="14" cy="14" r="3" />
+    </>
+  ),
+  docket: (
+    <>
+      <path d="M5 6h18" />
+      <path d="M8 6v17l3-2l3 2l3-2l3 2V6" />
+      <path d="M11 11h6M11 15h6" />
+    </>
+  ),
+  bottle: <path d="M12 3h4v6c3 2 4 4 4 7v8H8v-8c0-3 1-5 4-7z" />,
+  hook: (
+    <>
+      <path d="M14 3v9" />
+      <path d="M14 12c-4 0-4 5-2 7c2 2 6 1 6-3" />
+      <path d="M5 3h18" />
+    </>
+  ),
+  plan: (
+    <>
+      <path d="M5 23V5h18" />
+      <path d="M5 14h8v9M13 14V9h6" />
+    </>
+  ),
+  setting: (
+    <>
+      <circle cx="14" cy="14" r="6" />
+      <path d="M4 5v18M24 5v18" />
+    </>
+  ),
+  tally: <path d="M6 5v18M11 5v18M16 5v18M21 5v18M4 21L23 7" />,
+  arrow: <path d="M4 14h19M16 7l7 7l-7 7" />,
+};
+
+function Glyph({ name }: { name: PageGlyph }) {
+  return (
+    <span className="rrx-glyph" aria-hidden="true">
+      <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="square">
+        {GLYPHS[name]}
+      </svg>
     </span>
   );
 }
@@ -63,12 +119,11 @@ interface Wipe {
   id: number;
   x: number;
   y: number;
-  bg: string;
   phase: 'in' | 'out';
 }
 
 /**
- * On an internal navigation a circle in the destination page's ground grows from the pointer (or from the focused
+ * On an internal navigation a circle of steel grows from the pointer (or from the focused
  * link) to cover the viewport in 420 ms, then shrinks to nothing over the new page in 320 ms. It never delays the
  * navigation, it removes itself when its animation ends and again on a timer so it cannot stick, and under reduced
  * motion it is not drawn at all: the page cuts.
@@ -98,7 +153,6 @@ export function PearlWipe() {
         id: Date.now(),
         x: keyboard ? box.left + box.width / 2 : e.clientX,
         y: keyboard ? box.top + box.height / 2 : e.clientY,
-        bg: groundFor(url.pathname),
         phase: 'in',
       });
       window.clearTimeout(timer.current);
@@ -130,7 +184,7 @@ export function PearlWipe() {
       className="rrx-wipe"
       data-phase={wipe.phase}
       aria-hidden="true"
-      style={{ ['--x' as string]: `${wipe.x}px`, ['--y' as string]: `${wipe.y}px`, ['--bg' as string]: wipe.bg }}
+      style={{ ['--x' as string]: `${wipe.x}px`, ['--y' as string]: `${wipe.y}px` }}
       onAnimationEnd={(e) => {
         if (e.target !== e.currentTarget) return;
         if (wipe.phase === 'out') {
@@ -192,9 +246,7 @@ function MenuOverlay({ open, onClose, toggleRef }: { open: boolean; onClose: () 
           {pages.map((p) => (
             <li key={p.key}>
               <Link to={p.path as '/rebar-rutabaga'} className="rrx-menu-link" aria-current={isCurrent(pathname, p.path)} onClick={onClose}>
-                <span className="rrx-swatch" aria-hidden="true" style={{ background: p.bg }}>
-                  <i style={{ background: p.dot }} />
-                </span>
+                <Glyph name={p.glyph} />
                 <span className="rrx-menu-name">{p.name}</span>
                 <span className="rrx-menu-line">{p.line}</span>
               </Link>

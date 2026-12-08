@@ -1568,7 +1568,7 @@ minimum that makes it usable:
   playhead position.
 - **Announce edits.** An `aria-live="polite"` region reports "Note added, lane
   1, bar 12 beat 3" — the same information the canvas shows.
-- **Respect `useReducedMotion`.** No playhead smoothing, no animated
+- **Respect the Globe motion setting Still.** No playhead smoothing, no animated
   transitions on the neumorphic depth changes.
 - **Colour is never the only channel.** Quantisation colour (§4.3) is
   reinforced by note shape, and lint severity by an icon, not just a ring

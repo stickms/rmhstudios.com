@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { AdminBody } from '@/components/admin/AdminBody';
 import { WebhooksAdmin } from '@/components/admin/WebhooksAdmin';
 import { PageLayout } from '@/components/feed/PageLayout';
-import { NoMargin } from '@/components/shell/NoMargin';
 import { WEBHOOK_FILTERS, type WebhookFilter } from '@/lib/admin/webhooks';
 
 export const Route = createFileRoute('/_site/admin/webhooks')({
@@ -31,11 +30,9 @@ function AdminWebhooksPage() {
         defaultValue:
           'Endpoints that are failing or off, with 24-hour delivery figures. Turn one off with a reason its owner reads.',
       })}
-      wide
       backTo="/admin"
     >
-      <NoMargin />
-      <AdminBody width="wide">
+      <AdminBody>
         <WebhooksAdmin filter={filter} onFilterChange={(next) => void navigate({ search: { filter: next } })} />
       </AdminBody>
     </PageLayout>

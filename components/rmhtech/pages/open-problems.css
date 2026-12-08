@@ -1,0 +1,342 @@
+/* /adaptive-intelligence/open-problems: a problem set on a cyanotype. Prussian blue ground, white image, one yellow
+   for the selected problem. Contrast on #15408f: text #f3f6ff 9.0, muted #c3d2f5 6.4, highlight #ffe38a 7.7;
+   works set back are drawn at 70 % ink (5.2). */
+.ai-p-open {
+  --p-bg: #15408f;
+  --p-ink: #f3f6ff;
+  --p-mute: #c3d2f5;
+  --p-accent: #ffe38a;
+  --p-rule: #5a7dc4;
+  --p-display: 'Chonburi', 'Bodoni 72', 'Didot', Georgia, serif;
+  color-scheme: dark;
+}
+.tmc-root .ai-p-open :where(h1, h2) {
+  font-family: var(--p-display);
+  font-weight: 400;
+}
+.tmc-root .ai-p-open :where(h1, h2):lang(ar),
+.tmc-root .ai-p-open :where(h1, h2):lang(zh),
+.tmc-root .ai-p-open :where(h1, h2):lang(ja),
+.tmc-root .ai-p-open .op-num:lang(ar) {
+  font-family: 'IBM Plex Sans Arabic', var(--ai-text);
+  font-weight: 700;
+}
+.op-head {
+  display: grid;
+  gap: 24px 48px;
+  padding: clamp(24px, 4vw, 56px) clamp(16px, 4vw, 48px) clamp(32px, 5vw, 64px);
+  max-inline-size: 1360px;
+  margin-inline: auto;
+  box-sizing: border-box;
+  align-items: center;
+}
+@media (min-width: 900px) {
+  .op-head {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 480px);
+    min-block-size: min(760px, calc(100svh - var(--ai-bar-h)));
+  }
+  .op-plate {
+    order: 2;
+  }
+}
+.op-kicker {
+  font: 500 12px/1.2 var(--ai-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--p-accent);
+}
+.tmc-root .ai-p-open .op-title {
+  font-size: clamp(48px, 7.4vw, 100px);
+  line-height: 0.95;
+  letter-spacing: -0.01em;
+  padding-block: 16px 20px;
+}
+.op-first {
+  font-weight: 600;
+  font-size: clamp(21px, 2.2vw, 28px);
+  line-height: 1.3;
+  max-inline-size: 26ch;
+  padding-block-end: 16px;
+  border-block-end: 2px solid var(--p-accent);
+  margin-block-end: 16px;
+  inline-size: fit-content;
+}
+.op-lede {
+  font-size: 19px;
+  color: var(--p-mute);
+  max-inline-size: 44ch;
+}
+.op-plate {
+  margin: 0;
+  position: relative;
+}
+.op-plate img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  max-block-size: min(70svh, 640px);
+  object-fit: cover;
+  object-position: 50% 30%;
+  -webkit-mask-image: radial-gradient(ellipse 62% 64% at 50% 46%, #000 38%, transparent 98%);
+  mask-image: radial-gradient(ellipse 62% 64% at 50% 46%, #000 38%, transparent 98%);
+}
+.op-plate figcaption {
+  font: 400 12px/1.5 var(--ai-mono);
+  color: var(--p-mute);
+  max-inline-size: 44ch;
+  padding-block-start: 8px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* the plate is exposed once: the image comes up out of the ground from the top down */
+  .op-plate img {
+    animation: op-expose 1.2s ease-out both;
+  }
+}
+@keyframes op-expose {
+  from {
+    opacity: 0;
+    filter: brightness(0.4);
+  }
+  to {
+    opacity: 1;
+    filter: none;
+  }
+}
+
+.op-sheet,
+.op-bib,
+.op-foot {
+  max-inline-size: 1360px;
+  margin-inline: auto;
+  box-sizing: border-box;
+  padding-inline: clamp(16px, 4vw, 48px);
+}
+.tmc-root .ai-p-open .op-h2 {
+  font-size: clamp(28px, 3.6vw, 44px);
+  line-height: 1.1;
+  padding-block-end: 8px;
+}
+.op-hint {
+  font: 500 12px/1.4 var(--ai-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--p-mute);
+  padding-block-end: 20px;
+}
+.op-list {
+  border-block-end: 1px solid var(--p-rule);
+}
+.op-problem {
+  display: grid;
+  grid-template-columns: clamp(104px, 18vw, 240px) minmax(0, 1fr);
+  gap: 0 clamp(16px, 3vw, 40px);
+  padding-block: 28px;
+  border-block-start: 1px solid var(--p-rule);
+  align-items: start;
+}
+.tmc-root .ai-p-open .op-num {
+  all: unset;
+  box-sizing: border-box;
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  cursor: pointer;
+  font-family: var(--p-display);
+  font-size: clamp(96px, 16vw, 200px);
+  line-height: 0.85;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 2px var(--p-ink);
+  padding-inline-end: 8px;
+}
+.tmc-root .ai-p-open .op-num:hover {
+  -webkit-text-stroke-color: var(--p-accent);
+}
+.tmc-root .ai-p-open .op-num:focus-visible {
+  outline: 3px solid var(--p-accent);
+  outline-offset: 4px;
+}
+.tmc-root .ai-p-open .is-on .op-num {
+  -webkit-text-stroke-color: var(--p-accent);
+}
+.op-num-tag {
+  font: 700 12px/1 var(--ai-mono);
+  -webkit-text-fill-color: var(--p-accent);
+  color: var(--p-accent);
+  -webkit-text-stroke: 0;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+@media (min-width: 1100px) {
+  .op-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: 0 clamp(24px, 4vw, 56px);
+    align-items: start;
+  }
+  .op-body h3 {
+    grid-column: 1 / -1;
+  }
+  .op-solved {
+    margin-block-start: 0 !important;
+  }
+}
+.op-body h3 {
+  font-family: var(--ai-text);
+  font-weight: 700;
+  font-size: clamp(21px, 2.2vw, 26px);
+  line-height: 1.2;
+  max-inline-size: 30ch;
+  padding-block-end: 10px;
+}
+.op-body > p {
+  font-size: 19px;
+  line-height: 1.6;
+  max-inline-size: 62ch;
+}
+.op-solved {
+  margin-block-start: 16px !important;
+  padding-inline-start: 16px;
+  border-inline-start: 2px solid var(--p-mute);
+  color: var(--p-ink);
+}
+.is-on .op-solved {
+  border-inline-start-color: var(--p-accent);
+}
+.op-solved span {
+  display: block;
+  font: 500 12px/1.4 var(--ai-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--p-mute);
+  padding-block-end: 4px;
+}
+.op-bib {
+  padding-block: clamp(48px, 7vw, 88px) 24px;
+  display: grid;
+  gap: 8px;
+}
+.op-bib-lede {
+  max-inline-size: 60ch;
+  color: var(--p-mute);
+  padding-block-end: 8px;
+}
+.op-status {
+  min-block-size: 44px;
+  font: 500 13px/1.5 var(--ai-mono);
+  color: var(--p-accent);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+}
+.tmc-root .ai-p-open .op-clear {
+  all: unset;
+  box-sizing: border-box;
+  min-block-size: 44px;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--p-ink);
+  font: 500 13px/1.2 var(--ai-mono);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.tmc-root .ai-p-open .op-clear:focus-visible {
+  outline: 3px solid var(--p-accent);
+  outline-offset: 2px;
+}
+.op-refs {
+  display: grid;
+  gap: 0;
+  font-size: 15.5px;
+  line-height: 1.55;
+  max-inline-size: 80ch;
+  border-block-start: 1px solid var(--p-rule);
+}
+.op-refs li {
+  padding-block: 12px;
+  padding-inline-start: 2.4em;
+  text-indent: -2.4em;
+  border-block-end: 1px solid var(--p-rule);
+}
+.op-refs li > * {
+  text-indent: 0;
+}
+.op-refs li[data-dim] {
+  opacity: 0.7;
+}
+.op-refs [data-part='mark'] {
+  display: block;
+  text-indent: 0;
+  font: 700 11px/1.4 var(--ai-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--p-accent);
+  padding-inline-start: 2.4em;
+}
+.op-refs [data-part='authors'] {
+  font-weight: 600;
+}
+.op-refs [data-part='title'] {
+  color: var(--p-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.op-refs [data-part='venue'] {
+  font-style: italic;
+}
+.op-refs [data-part='note'] {
+  display: block;
+  color: var(--p-mute);
+  font-size: 14.5px;
+  text-indent: 0;
+  padding-block-start: 4px;
+}
+.op-foot {
+  padding-block: 32px 96px;
+  display: grid;
+  gap: 8px;
+}
+.op-foot-line {
+  font-weight: 600;
+  font-size: clamp(22px, 2.6vw, 32px);
+  line-height: 1.2;
+  max-inline-size: 26ch;
+  border-block-start: 2px solid var(--p-accent);
+  padding-block-start: 20px;
+}
+.op-foot-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 28px;
+}
+.tmc-root .ai-p-open .op-link {
+  display: inline-block;
+  padding-block: 12px;
+  min-block-size: 44px;
+  box-sizing: border-box;
+  color: var(--p-accent);
+  font: 500 14px/1.2 var(--ai-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (max-width: 640px) {
+  .op-problem {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tmc-root .ai-p-open .op-num {
+    font-size: 88px;
+    grid-auto-flow: column;
+    align-items: end;
+    justify-content: start;
+    gap: 16px;
+  }
+}

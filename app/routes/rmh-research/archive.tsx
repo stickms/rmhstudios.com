@@ -1,8 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import ArchivePage from '@/components/rmh-research/ArchivePage';
 import archiveCss from '@/components/rmh-research/pages/archive.css?url';
-// Courier Prime sets the catalogue cards and is loaded by this route only (see lib/fonts/self-hosted.ts).
-import courierCss from '@/app/fonts/rmh-research-archive.css?url';
 import courierLatin from '@/app/fonts/vendor/@fontsource/courier-prime/files/courier-prime-latin-400-normal.woff2?url';
 import courierLatinBold from '@/app/fonts/vendor/@fontsource/courier-prime/files/courier-prime-latin-700-normal.woff2?url';
 import { preloadFont } from '@/lib/fonts/self-hosted';
@@ -25,7 +23,6 @@ export const Route = createFileRoute('/rmh-research/archive')({
     meta: buildMeta({ title: TITLE, description: DESC, path: PATH }),
     links: [
       buildCanonical(PATH),
-      { rel: 'stylesheet', href: courierCss },
       preloadFont(courierLatin),
       preloadFont(courierLatinBold),
       { rel: 'stylesheet', href: archiveCss },

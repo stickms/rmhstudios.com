@@ -69,7 +69,6 @@ function AdminBlogDashboard() {
           </Link>
         </Button>
       }
-      wide
     >
       <AdminBody>
         <Tabs
@@ -108,6 +107,12 @@ function AdminBlogDashboard() {
                       <>
                         {getBusiness(post.business).name} ·{' '}
                         {t('blog-announcement-label', { defaultValue: 'Announcement' })} ·{' '}
+                      </>
+                    ) : null}
+                    {post.newsroomOnly ? (
+                      <>
+                        {getBusiness(post.business).name} ·{' '}
+                        {t('blog-newsroom-only-label', { defaultValue: 'Newsroom only' })} ·{' '}
                       </>
                     ) : null}
                     {statusLabel[post.status]}

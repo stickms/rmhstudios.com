@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import SustainabilityPage from '@/components/rmh-datacenter/SustainabilityPage';
+import pageCss from '@/components/rmh-datacenter/pages/sustainability.css?url';
 import { buildMeta, buildCanonical } from '@/lib/seo';
 
 const PATH = '/rmh-datacenter/sustainability';
@@ -10,7 +11,10 @@ const DESC =
 export const Route = createFileRoute('/rmh-datacenter/sustainability')({
   head: () => ({
     meta: buildMeta({ title: TITLE, description: DESC, path: PATH }),
-    links: [buildCanonical(PATH)],
+    links: [
+      { rel: 'stylesheet', href: pageCss },
+      buildCanonical(PATH),
+    ],
   }),
   component: SustainabilityPage,
 });

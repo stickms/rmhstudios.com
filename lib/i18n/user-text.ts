@@ -47,6 +47,7 @@ export const USER_TEXT_RENDERERS: readonly UserTextRenderer[] = [
   { file: 'components/feed/HomeComposerSignedIn.tsx', kind: 'input' },
   { file: 'components/feed/profile-edit/IdentitySection.tsx', kind: 'input' },
   { file: 'components/profile/ProfileHero.tsx', kind: 'block' },
+  { file: 'components/feed/post-detail/AuthorRail.tsx', kind: 'block' },
   { file: 'components/settings/ProfilePreview.tsx', kind: 'block' },
   { file: 'components/profile/plus/rings/RingsIndex.tsx', kind: 'block' },
   { file: 'components/profile/plus/rings/RingPage.tsx', kind: 'block' },
@@ -220,7 +221,7 @@ export const USER_TEXT_RENDERERS: readonly UserTextRenderer[] = [
 
   // s13-08 ladder-own-jobs
   { file: 'components/rmhladder/OwnJobDialog.tsx', kind: 'input' },
-  { file: 'components/rmhladder/PipelineLadder.tsx', kind: 'inline' },
+  { file: 'components/rmhladder/pipeline/Rack.tsx', kind: 'inline' },
 
   // s13-09 ladder-calendar
   { file: 'app/routes/_site/calendar.tsx', kind: 'inline' },
@@ -363,6 +364,7 @@ export const USER_TEXT_EXEMPT: Readonly<Record<string, string>> = {
   'components/feed/WelcomeModal.tsx': 'welcome copy is written by the site',
   'components/announcements/SitewideAnnouncementModal.tsx': 'announcements are written by the site',
   'components/feed/SitewideAnnouncementRow.tsx': 'announcements are written by the site',
+  'components/feed/FeedRelease.tsx': "a studio release, written by the site in the reader's language",
   'components/ui/confirm-dialog-view.tsx': 'dialog copy is passed in by the caller',
   'components/rmhtube/OnboardingTour.tsx': 'tour copy is written by the site',
   'components/admin/': 'staff-only screens',
@@ -395,7 +397,6 @@ export const USER_TEXT_EXEMPT: Readonly<Record<string, string>> = {
   'components/rmh-cars/RidesharePage.tsx': 'page copy is written by the site',
   'components/rmh-cars/ShowroomPage.tsx': 'page copy is written by the site',
   'components/rmh-cars/Turntable.tsx': 'page copy is written by the site',
-  'components/rmh-cars/fx/effects.tsx': 'page copy is written by the site',
   'components/rmh-cars/motion/PinnedChapters.tsx': 'page copy is written by the site',
   'components/rmh-cars/shared.tsx': 'page copy is written by the site',
   'components/rmh-pmc/': 'page copy is written by the site',
@@ -403,6 +404,10 @@ export const USER_TEXT_EXEMPT: Readonly<Record<string, string>> = {
   'components/rmh-datacenter/': 'page copy is written by the site',
   'components/rmhtech/': 'page copy is written by the site',
   'components/elections/motion/': 'staged page copy written by the site',
+  'components/elections/site/BallotPage.tsx': 'page copy is written by the site',
+  'components/elections/site/CalendarPage.tsx': 'page copy is written by the site',
+  'components/elections/site/MethodologyPage.tsx': 'page copy is written by the site',
+  'components/elections/site/OverviewPage.tsx': 'page copy is written by the site',
   'components/rmhladder/front/': 'page copy is written by the site',
   'components/rmhladder/ui/': 'generic form and dialog primitives: the caller owns the text and its direction',
   'components/rmhfashion/site/': 'page copy is written by the site',

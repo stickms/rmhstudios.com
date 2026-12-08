@@ -1,0 +1,679 @@
+/* /elections: the front page of the returns edition. Newsprint ground, ink type, the party code on a sheet-white
+ * tally wall, the yellow highlighter on the one figure that changed. Left-aligned. Palette and faces come from the
+ * site scheme (chrome.css, base.css); this file keeps layout and the wall.
+ */
+[data-page='overview'] .ov-num {
+  font-family: var(--pg-mono);
+}
+
+/* ── board header ───────────────────────────────────────── */
+.ov-board {
+  display: grid;
+  grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+  grid-template-areas: 'kick kick' 'title meter' 'sub sub' 'ctas ctas';
+  column-gap: 40px;
+  padding-block-end: 28px;
+}
+.ov-kick {
+  grid-area: kick;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 0 18px;
+  padding-block-start: 8px;
+  border-block-start: 3px solid var(--pg-ink);
+  font: 12px/1.4 var(--pg-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--pg-muted);
+}
+.ov-kick span:first-child {
+  padding-inline: 6px;
+  margin-inline-start: -6px;
+  background: var(--el-mark);
+  color: var(--el-ink);
+}
+.ov-title {
+  grid-area: title;
+  display: flex;
+  flex-direction: column;
+  font: 900 clamp(56px, 10vw, 148px) / 0.9 var(--pg-display);
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+.ov-title span:first-child {
+  align-self: flex-start;
+  padding-inline: 0.08em;
+  background: var(--el-mark);
+}
+.ov-meter {
+  grid-area: meter;
+  align-self: end;
+  padding-block-end: 6px;
+}
+.ov-lab {
+  margin: 0 0 6px;
+  font: 12px/1.4 var(--pg-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pg-muted);
+}
+.ov-count {
+  display: flex;
+  gap: clamp(14px, 2vw, 28px);
+}
+.ov-count div {
+  display: flex;
+  flex-direction: column;
+}
+.ov-count b {
+  font: 400 40px/1 var(--pg-mono);
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.ov-count span {
+  margin-block-start: 4px;
+  font: 12px var(--pg-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pg-muted);
+}
+.ov-sub {
+  grid-area: sub;
+  max-inline-size: 62ch;
+  margin: 22px 0 0;
+  font-size: 17px;
+  color: var(--pg-ink);
+}
+.ov-ctas {
+  grid-area: ctas;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 28px;
+  margin: 14px 0 0;
+  font: 600 15px var(--pg-body);
+}
+.ov-ctas a,
+.ov-ctas button,
+.ov-more {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  cursor: pointer;
+  color: var(--pg-ink);
+  font: 600 15px var(--pg-body);
+  text-decoration: underline;
+  text-decoration-color: var(--pg-ink);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+.ov-ctas a:focus-visible,
+.ov-ctas button:focus-visible,
+.ov-more:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.ov-alert {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-block-end: 16px;
+  padding: 12px 0;
+  border-block: 3px double var(--pg-ink);
+  background: var(--el-mark);
+  padding-inline: 12px;
+}
+.ov-alert p {
+  margin: 0;
+  font-weight: 700;
+}
+.ov-alert button {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  min-block-size: 44px;
+  padding-inline: 12px;
+  border: 1px solid var(--pg-line);
+  background: transparent;
+  color: var(--pg-ink);
+  font: 600 14px var(--pg-body);
+  cursor: pointer;
+}
+
+/* ── sections ───────────────────────────────────────────── */
+.ov-sec {
+  margin-block-start: 40px;
+  padding-block-start: 14px;
+  border-block-start: 1px solid var(--pg-rule);
+}
+.ov-sec__h {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 20px;
+  margin-block-end: 18px;
+}
+.ov-sec__h h2,
+.ov-rail h2 {
+  font: 800 40px/1 var(--pg-display);
+  letter-spacing: -0.01em;
+}
+.ov-sec__h p {
+  margin: 0;
+  max-inline-size: 62ch;
+  color: var(--pg-muted);
+  font-size: 15px;
+}
+.ov-updated {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 12px 0 0;
+  font: 12px var(--pg-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--pg-muted);
+}
+
+/* ── the tally wall ─────────────────────────────────────── */
+.ov-wall {
+  --pg-hatch: var(--pg-r);
+  padding: 16px;
+  border: 1px solid var(--pg-ink);
+  background: var(--pg-sheet);
+}
+.ov-defs {
+  position: absolute;
+}
+.ov-hatch__bg {
+  fill: var(--pg-sheet);
+}
+.ov-hatch__ln {
+  fill: var(--pg-r);
+}
+.ov-dots__c {
+  fill: var(--pg-ink);
+}
+.ov-wall__groups {
+  display: flex;
+  gap: 28px;
+  align-items: flex-start;
+}
+.ov-grp {
+  flex: var(--cols) 1 0;
+  min-inline-size: 0;
+}
+
+.ov-grp[data-office='president'] {
+  flex-basis: 0;
+  min-inline-size: 84px;
+}
+.ov-grp > header {
+  /* one baseline for all four heads: label, the count, then the D/R pair on its own line, always in the same place */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 4px;
+  margin-block-end: 8px;
+  align-content: start;
+}
+.ov-grp h3 {
+  margin-block-end: 4px;
+  font: 12px/1.4 var(--pg-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pg-muted);
+}
+.ov-grp__n {
+  margin: 0;
+  font: 800 56px/0.9 var(--pg-display);
+  font-variant-numeric: tabular-nums;
+}
+.ov-grp__n span {
+  font-size: 28px;
+  color: var(--pg-muted);
+}
+.ov-grp__split {
+  margin: 0;
+  display: flex;
+  gap: 10px;
+  min-block-size: 18px;
+  font: 12px/18px var(--pg-mono);
+  justify-self: start;
+}
+.ov-grp__split[aria-hidden='true'] {
+  visibility: hidden;
+}
+.ov-grp__split [data-p='D'] {
+  color: var(--pg-d);
+}
+.ov-grp__split [data-p='R'] {
+  color: var(--pg-r);
+}
+.ov-grp svg {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  overflow: visible;
+}
+.ov-sq {
+  fill: none;
+  stroke: var(--pg-ink);
+  stroke-width: 1;
+  cursor: pointer;
+}
+.ov-sq[data-s='D'] {
+  fill: var(--pg-d);
+  stroke: var(--pg-d);
+}
+.ov-sq[data-s='R'] {
+  fill: url(#ov-hatch);
+  stroke: var(--pg-r);
+}
+.ov-sq[data-s='I'] {
+  fill: url(#ov-dots);
+  stroke: var(--pg-ink);
+}
+.ov-sq[data-s='C'] {
+  stroke: var(--pg-ink);
+  stroke-dasharray: 3 2;
+}
+.ov-sq:focus-visible {
+  stroke: var(--pg-ink);
+  stroke-width: 3;
+  stroke-dasharray: none;
+}
+.ov-sq:hover {
+  stroke: var(--pg-ink);
+  stroke-width: 2;
+}
+.ov-sq[data-flash],
+.ov-sq[data-intro] {
+  animation: ov-flip 240ms steps(4) backwards;
+}
+.ov-sq[data-intro] {
+  animation-delay: calc(var(--i, 0) * 4ms);
+}
+.ov-hl {
+  padding-inline: 0.12em;
+  background: var(--el-mark);
+  /* the band marks only the count that ticked in the last poll */
+}
+@keyframes ov-flip {
+  from {
+    opacity: 0.1;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.ov-cap {
+  min-block-size: 24px;
+  margin: 14px 0 0;
+  font: 14px/1.4 var(--pg-mono);
+  color: var(--pg-ink);
+}
+.ov-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  font: 12px var(--pg-mono);
+  color: var(--pg-muted);
+}
+.ov-key li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ov-key i {
+  inline-size: 14px;
+  block-size: 14px;
+  border: 1px solid var(--pg-line);
+  box-sizing: border-box;
+}
+.ov-key i[data-s='D'] {
+  background: var(--pg-d);
+  border-color: var(--pg-d);
+}
+.ov-key i[data-s='R'] {
+  background: repeating-linear-gradient(135deg, var(--pg-r) 0 2px, transparent 2px 5px);
+  border-color: var(--pg-r);
+}
+.ov-key i[data-s='I'] {
+  background: radial-gradient(var(--pg-ink) 1px, transparent 1.4px) 0 0 / 5px 5px;
+  border-color: var(--pg-ink);
+}
+.ov-key i[data-s='C'] {
+  border: 1px dashed var(--pg-ink);
+}
+
+/* ── two columns ────────────────────────────────────────── */
+.ov-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+  gap: 0 48px;
+  align-items: start;
+}
+.ov-rail {
+  position: sticky;
+  inset-block-start: calc(var(--el-bar-h, 44px) + 16px);
+  margin-block-start: 40px;
+  padding-block-start: 14px;
+  border-block-start: 1px solid var(--pg-rule);
+}
+.ov-rail h2 {
+  margin-block-end: 12px;
+}
+.ov-rail h3 {
+  margin-block: 22px 8px;
+  font: 12px var(--pg-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pg-muted);
+}
+.ov-rail__none {
+  margin: 0;
+  color: var(--pg-muted);
+}
+.ov-tab {
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+.ov-tab th,
+.ov-tab td {
+  padding: 8px 0;
+  border-block-end: 1px solid var(--pg-rule);
+  text-align: start;
+  font-weight: 400;
+}
+.ov-tab td {
+  text-align: end;
+  font: 700 28px/1 var(--pg-mono);
+  color: var(--pg-ink);
+}
+.ov-toss {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ov-toss li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 7px;
+  border-block-end: 1px solid var(--pg-rule);
+  font-size: 15px;
+}
+.ov-toss span {
+  font-size: 12px;
+  color: var(--pg-muted);
+}
+
+/* the chambers: the hemicycle, redrawn on the board's ground */
+.ov-chambers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px 36px;
+}
+.el-root .ov-chambers .el-hemi,
+.el-root .ov-sec .el-hemi {
+  margin: 0;
+  text-align: start;
+}
+.el-root .ov-sec .el-hemi__svg {
+  inline-size: 100%;
+  max-inline-size: 420px;
+  block-size: auto;
+}
+.el-root .ov-sec .el-hemi__aisle {
+  stroke: var(--pg-line);
+  stroke-dasharray: 2 3;
+}
+.el-root .ov-sec .el-seat {
+  stroke: none;
+}
+.el-root .ov-sec .el-seat--DEM {
+  fill: var(--pg-d);
+}
+.el-root .ov-sec .el-seat--GOP {
+  fill: var(--pg-r);
+}
+.el-root .ov-sec .el-seat--OTH {
+  fill: var(--pg-ink);
+}
+.el-root .ov-sec .el-seat--open {
+  fill: none;
+  stroke: var(--pg-line);
+  stroke-width: 1;
+}
+.el-root .ov-sec .el-hemi__cap {
+  display: grid;
+  gap: 6px;
+  margin-block-start: 8px;
+  color: var(--pg-ink);
+  font-size: 14px;
+  text-align: start;
+}
+.el-root .ov-sec .el-hemi__name {
+  font: 800 28px/1 var(--pg-display);
+  text-transform: uppercase;
+}
+.el-root .ov-sec .el-hemi__score {
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
+}
+.el-root .ov-sec .el-hemi__n {
+  display: flex;
+  flex-direction: column;
+  font: 400 32px/1 var(--pg-mono);
+  font-variant-numeric: tabular-nums;
+}
+.el-root .ov-sec .el-hemi__n small,
+.el-root .ov-sec .el-hemi__need small {
+  margin-block-start: 4px;
+  font: 12px var(--pg-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--pg-muted);
+}
+.el-root .ov-sec .el-hemi__n--dem {
+  color: var(--pg-d);
+}
+.el-root .ov-sec .el-hemi__n--gop {
+  color: var(--pg-r);
+}
+.el-root .ov-sec .el-hemi__wreath {
+  display: flex;
+}
+.el-root .ov-sec .el-hemi__need {
+  display: flex;
+  flex-direction: column;
+  font: 400 32px/1 var(--pg-mono);
+}
+.el-root .ov-sec .el-hemi__basis {
+  font: 12px/1.4 var(--pg-mono);
+  color: var(--pg-muted);
+}
+.el-root .ov-sec .el-hemi--empty .el-hemi__cap {
+  color: var(--pg-muted);
+}
+.ov-sec .el-watch__grid {
+  margin-block-end: 20px;
+}
+
+/* the bulletin */
+.ov-bulletin__in {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.ov-host {
+  margin: 0;
+}
+.ov-host img {
+  display: block;
+  inline-size: 96px;
+  block-size: 96px;
+  object-fit: cover;
+  object-position: 50% 8%;
+  border: 1px solid var(--pg-ink);
+  filter: grayscale(1);
+  mix-blend-mode: multiply;
+}
+.ov-host {
+  inline-size: 96px;
+}
+.ov-host figcaption {
+  padding: 6px 0 0;
+  background: var(--pg-bg);
+  font: 12px/1.35 var(--pg-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--pg-muted);
+}
+.ov-bulletin ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-inline-size: 62ch;
+}
+.ov-bulletin li {
+  padding-block: 8px;
+  border-block-end: 1px solid var(--pg-rule);
+  font-size: 17px;
+  line-height: 1.5;
+}
+.ov-bulletin li:first-child {
+  padding-block-start: 0;
+  font-size: 22px;
+  line-height: 1.3;
+}
+.ov-more {
+  margin-block-start: 6px;
+}
+
+/* the index of pages */
+.ov-index {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block-start: 1px solid var(--pg-rule);
+}
+.ov-index a {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
+  display: grid;
+  grid-template-columns: 3ch 200px minmax(0, 1fr) auto;
+  gap: 4px 18px;
+  align-items: baseline;
+  inline-size: 100%;
+  min-block-size: 56px;
+  padding-block: 12px;
+  border-block-end: 1px solid var(--pg-rule);
+  cursor: pointer;
+  color: var(--pg-ink);
+}
+.ov-index a:hover .ov-index__name {
+  text-decoration: underline;
+  text-decoration-color: var(--pg-ink);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 5px;
+}
+.ov-index a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+.ov-index b {
+  font: 400 13px var(--pg-mono);
+  color: var(--pg-muted);
+}
+.ov-index__name {
+  font: 800 32px/1 var(--pg-display);
+  text-transform: uppercase;
+}
+.ov-index__line {
+  font-size: 15px;
+  color: var(--pg-muted);
+}
+.ov-index__stat {
+  font-size: 12px;
+  color: var(--pg-muted);
+  text-align: end;
+}
+
+@media (max-width: 1000px) {
+  .ov-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ov-rail {
+    position: static;
+  }
+}
+@media (max-width: 760px) {
+  .ov-board {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'kick' 'title' 'meter' 'sub' 'ctas';
+  }
+  .ov-meter {
+    margin-block-start: 22px;
+  }
+  .ov-kick {
+    flex-wrap: wrap;
+    gap: 2px 14px;
+  }
+  .ov-wall__groups {
+    flex-wrap: wrap;
+    gap: 22px 18px;
+  }
+  .ov-grp[data-office='house'] {
+    flex: 1 1 100%;
+    order: 4;
+  }
+  .ov-grp[data-office='senate'] {
+    flex: 1 1 40%;
+  }
+  .ov-grp[data-office='governor'] {
+    flex: 1 1 40%;
+  }
+  .ov-grp[data-office='president'] {
+    flex: 0 0 56px;
+  }
+  .ov-grp__n {
+    font-size: 44px;
+  }
+  .ov-chambers {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ov-bulletin__in {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ov-index a {
+    grid-template-columns: 3ch minmax(0, 1fr) auto;
+    grid-template-areas: 'n name stat' '. line line';
+  }
+  .ov-index b {
+    grid-area: n;
+  }
+  .ov-index__name {
+    grid-area: name;
+    font-size: 30px;
+  }
+  .ov-index__line {
+    grid-area: line;
+  }
+  .ov-index__stat {
+    grid-area: stat;
+  }
+  .ov-sec__h h2,
+  .ov-rail h2 {
+    font-size: 34px;
+  }
+}

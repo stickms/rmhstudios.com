@@ -1,0 +1,621 @@
+/* ════════════════════════════════════════════════════════════════════════
+   RMH Cars safety: a first-person lane at night, driven under three motorway gantry signs and passed by a verge sign.
+   Palette data-pg="safety" (rmh-cars.css): motorway blue, white, sign yellow, tarmac. Loaded by
+   app/routes/rmh-cars/$page.tsx for safety only. Atkinson Hyperlegible (rmh-cars-safety.css).
+
+   The scene is CSS 3D (perspective on the stage, the world's bays at increasing translateZ, `--s` from SafetyPage's
+   scroll handler = the stop the camera is at, 0 to 4). The tarmac is one plane; its dashes repeat every 400px, so it
+   moves by `mod(travel, 400px)` and never needs a longer layer. Pinned (data-scene="on") only when wide, tall and
+   motion is allowed; otherwise the four signs are stacked, each whole, joined by a stretch of lane.
+   Signs are square-cornered, no radius, no shadow: blue board, white 4px border inset 10px.
+   ════════════════════════════════════════════════════════════════════════ */
+
+.rmhc-root .sf-page {
+  --sf-font: 'Atkinson Hyperlegible', 'Atkinson Hyperlegible Next', var(--site-font-sans, system-ui), sans-serif;
+  --sf-paint: #e9eef7;
+  --sf-steel: #26344d;
+  --sf-board-w: min(1120px, 86vw);
+  font-family: var(--sf-font);
+  background: var(--pg-tarmac);
+  color: var(--pg-ink);
+}
+
+/* ── head: stacked it opens the page; pinned it is the approach, over the first stretch of lane ── */
+.rmhc-root .sf-head {
+  display: grid;
+  gap: 14px;
+  padding: clamp(36px, 6vw, 80px) var(--c-pad) clamp(24px, 3vw, 40px);
+  max-inline-size: 1100px;
+}
+.rmhc-root .sf-kicker {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--pg-accent);
+}
+.rmhc-root .sf-title {
+  font-family: var(--sf-font);
+  font-weight: 700;
+  font-size: clamp(44px, 8vw, 96px);
+  line-height: 0.98;
+  letter-spacing: 0;
+  margin: 0;
+  color: var(--pg-ink);
+  text-wrap: balance;
+}
+.rmhc-root .sf-line {
+  margin: 0;
+  max-inline-size: 30ch;
+  font-size: 19px;
+  line-height: 1.5;
+  color: var(--pg-muted);
+  text-wrap: pretty;
+}
+.rmhc-root .sf-hint {
+  display: none;
+}
+
+/* ── the scene's furniture exists only pinned ── */
+.rmhc-root .sf-sky,
+.rmhc-root .sf-ground {
+  display: none;
+}
+
+/* ── stacked: signs one under another, a stretch of lane between ── */
+.rmhc-root .sf-stage {
+  position: relative;
+}
+.rmhc-root .sf-world {
+  display: grid;
+  padding: 0 var(--c-pad);
+}
+.rmhc-root .sf-bay {
+  position: relative;
+  display: grid;
+}
+.rmhc-root .sf-bay:not(:last-child)::after {
+  content: '';
+  display: block;
+  inline-size: 8px;
+  block-size: 72px;
+  margin-inline: auto;
+  background: repeating-linear-gradient(to bottom, var(--sf-paint) 0 20px, transparent 20px 40px);
+}
+.rmhc-root .sf-gantry {
+  display: none;
+}
+
+/* ── the board ── */
+.rmhc-root .sf-sign {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.92fr);
+  gap: clamp(20px, 3vw, 40px);
+  align-items: start;
+  padding: clamp(28px, 4vw, 44px) clamp(28px, 4vw, 52px);
+  background: var(--pg-bg);
+  color: var(--pg-ink);
+  border-radius: 0;
+  box-shadow: none;
+}
+.rmhc-root .sf-sign::before {
+  content: '';
+  position: absolute;
+  inset: 10px;
+  border: 4px solid #fff;
+  border-radius: 0;
+  pointer-events: none;
+}
+.rmhc-root .sf-route {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 14px;
+}
+.rmhc-root .sf-box {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 36px;
+  block-size: 36px;
+  padding-inline: 6px;
+  border: 3px solid #fff;
+  font-weight: 700;
+  font-size: 22px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.rmhc-root .sf-tab {
+  font-weight: 700;
+  font-size: 18px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--pg-accent);
+}
+.rmhc-root .sf-h2 {
+  font-family: var(--sf-font);
+  font-weight: 700;
+  font-size: clamp(34px, min(4.6vw, 7.4dvh), 72px);
+  line-height: 1.04;
+  letter-spacing: 0;
+  margin: 0 0 18px;
+  color: var(--pg-ink);
+  text-wrap: balance;
+}
+.rmhc-root .sf-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+}
+.rmhc-root .sf-list li {
+  padding-block: 11px;
+  border-block-start: 2px solid rgb(255 255 255 / 0.55);
+  font-size: 17px;
+  line-height: 1.45;
+  color: var(--pg-ink);
+  text-wrap: pretty;
+}
+.rmhc-root .sf-lede {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.5;
+  max-inline-size: 52ch;
+  color: var(--pg-ink);
+  text-wrap: pretty;
+}
+.rmhc-root .sf-sign-side {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+}
+.rmhc-root .sf-arrow {
+  inline-size: clamp(64px, 9vw, 120px);
+  color: #fff;
+}
+[dir='rtl'] .rmhc-root .sf-arrow[data-bent='yes'],
+.rmhc-root[dir='rtl'] .sf-arrow[data-bent='yes'] {
+  transform: scaleX(-1);
+}
+
+/* ── the demonstrations, in sign language: white legend on blue, yellow for what is live ── */
+.rmhc-root .sf-demo {
+  inline-size: 100%;
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 2px solid #fff;
+  border-radius: 0;
+  color: var(--pg-ink);
+}
+.rmhc-root .sf-demo-title {
+  margin: 0;
+  font-weight: 700;
+  font-size: 19px;
+  color: var(--pg-ink);
+}
+.rmhc-root .sf-bar {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  font-size: 15px;
+}
+.rmhc-root .sf-bar li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-block-start: 12px;
+  border-block-start: 4px solid rgb(255 255 255 / 0.4);
+  font-weight: 400;
+}
+.rmhc-root .sf-bar li[data-done='yes'] {
+  border-block-start-color: #fff;
+  font-weight: 700;
+}
+.rmhc-root .sf-bar li[data-now='yes'] {
+  border-block-start-color: var(--pg-accent);
+  color: var(--pg-accent);
+}
+.rmhc-root .sf-bar-dot {
+  flex: none;
+  inline-size: 12px;
+  block-size: 12px;
+  border: 2px solid currentColor;
+}
+.rmhc-root .sf-bar li[data-done='yes'] .sf-bar-dot {
+  background: currentColor;
+}
+.rmhc-root .sf-thread {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  min-block-size: 96px;
+  align-content: start;
+}
+.rmhc-root .sf-thread li {
+  max-inline-size: 88%;
+  padding-block: 2px;
+  padding-inline: 10px 0;
+  border-inline-start: 4px solid #fff;
+  font-size: 15px;
+  line-height: 1.35;
+}
+.rmhc-root .sf-thread li[data-from='rider'] {
+  justify-self: end;
+  padding-inline: 0 10px;
+  border-inline-start: 0;
+  border-inline-end: 4px solid var(--pg-accent);
+  text-align: end;
+}
+.rmhc-root .sf-demo[data-open='no'] .sf-thread {
+  opacity: 0.75;
+}
+.rmhc-root .sf-compose {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+.rmhc-root .sf-field {
+  min-block-size: 44px;
+  padding-inline: 12px;
+  background: transparent;
+  color: #fff;
+  border: 2px solid #fff;
+  border-radius: 0;
+  font: inherit;
+  font-size: 16px;
+}
+.rmhc-root .sf-field::placeholder {
+  color: var(--pg-muted);
+  opacity: 1;
+}
+.rmhc-root .sf-field:disabled {
+  border-style: dashed;
+  background: rgb(255 255 255 / 0.08);
+}
+.rmhc-root .sf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  padding-inline: 14px;
+  background: transparent;
+  color: #fff;
+  border: 2px solid #fff;
+  border-radius: 0;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 120ms linear, color 120ms linear;
+}
+.rmhc-root .sf-btn:hover:not(:disabled) {
+  background: #fff;
+  color: var(--pg-bg);
+}
+.rmhc-root .sf-btn-live {
+  background: var(--pg-accent);
+  color: var(--pg-accent-ink);
+  border-color: var(--pg-accent);
+}
+.rmhc-root .sf-btn-live:hover:not(:disabled) {
+  background: #fff;
+  border-color: #fff;
+  color: var(--pg-bg);
+}
+.rmhc-root .sf-btn:disabled {
+  border-style: dashed;
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.rmhc-root .sf-btn[aria-checked='true'] {
+  background: #fff;
+  color: var(--pg-bg);
+}
+.rmhc-root .sf-tick {
+  font-size: 14px;
+  line-height: 1;
+}
+.rmhc-root .sf-closed {
+  margin: 0;
+  min-block-size: 0;
+}
+.rmhc-root .sf-closed[data-shown='yes'] {
+  padding: 8px 12px;
+  background: var(--pg-accent);
+  color: var(--pg-accent-ink);
+  font-weight: 700;
+  font-size: 16px;
+}
+.rmhc-root .sf-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rmhc-root .sf-dial-svg {
+  inline-size: min(176px, 60%);
+  justify-self: center;
+}
+.rmhc-root .sf-dial-svg line {
+  stroke: rgb(255 255 255 / 0.4);
+  stroke-width: 4;
+  stroke-linecap: butt;
+}
+.rmhc-root .sf-dial-svg line[data-on='yes'] {
+  stroke: var(--pg-accent);
+}
+.rmhc-root .sf-dial[data-open='no'] .sf-dial-svg line[data-on='yes'] {
+  stroke: #fff;
+}
+.rmhc-root .sf-dial-day {
+  font-size: 38px;
+  font-weight: 700;
+  fill: #fff;
+  font-variant-numeric: tabular-nums;
+}
+.rmhc-root .sf-dial-label {
+  font-size: 16px;
+  font-weight: 700;
+}
+.rmhc-root .sf-range {
+  inline-size: 100%;
+  min-block-size: 44px;
+  margin: 0;
+  accent-color: var(--pg-accent);
+  cursor: pointer;
+}
+.rmhc-root .sf-dial-state {
+  margin: 0;
+  padding: 8px 12px;
+  border: 2px solid #fff;
+  font-weight: 700;
+}
+.rmhc-root .sf-dial[data-open='yes'] .sf-dial-state {
+  background: var(--pg-accent);
+  border-color: var(--pg-accent);
+  color: var(--pg-accent-ink);
+}
+.rmhc-root .sf-dial[data-open='no'] .sf-dial-state {
+  border-style: dashed;
+}
+
+.rmhc-root .sf-close {
+  display: grid;
+  gap: 16px;
+  padding: clamp(28px, 4vw, 56px) var(--c-pad) clamp(40px, 6vw, 80px);
+}
+.rmhc-root .sf-close-line {
+  font-size: clamp(26px, 4vw, 44px);
+  font-weight: 700;
+  margin: 0;
+}
+.rmhc-root .sf-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.rmhc-root .sf-page .rmhc-cta {
+  background: var(--pg-accent);
+  color: var(--pg-accent-ink);
+  border-color: var(--pg-accent);
+  border-radius: 0;
+  font-weight: 700;
+}
+.rmhc-root .sf-page .rmhc-cta.rmhc-cta-line {
+  background: transparent;
+  color: var(--pg-ink);
+  border-color: #fff;
+}
+
+/* ── pinned: the camera drives under the signs ── */
+.rmhc-root .sf-scene[data-scene='on'] {
+  --travel: calc(2600px * min(var(--s, 0), 1) + 1600px * max(calc(var(--s, 0) - 1), 0));
+  --eye: 54%;
+  block-size: 580vh;
+}
+.rmhc-root .sf-scene[data-scene='on'] .sf-stage {
+  position: sticky;
+  inset-block-start: var(--c-nav-h);
+  block-size: calc(100vh - var(--c-nav-h));
+  block-size: calc(100dvh - var(--c-nav-h));
+  overflow: hidden;
+  perspective: 900px;
+  perspective-origin: 50% var(--eye);
+}
+.rmhc-root .sf-scene[data-scene='on'] .sf-sky {
+  display: block;
+  position: absolute;
+  inset: 0 0 calc(100% - var(--eye)) 0;
+  background: linear-gradient(#040910, #0a1b3b);
+}
+.rmhc-root .sf-scene[data-scene='on'] .sf-ground {
+  display: block;
+  position: absolute;
+  inset-inline-start: 50%;
+  inset-block-start: var(--eye);
+  inline-size: 3000px;
+  block-size: 10600px;
+  margin-inline-start: -1500px;
+  transform-origin: 50% 0;
+  transform: translate3d(0, 250px, calc(1200px + mod(var(--travel), 400px))) rotateX(-90deg);
+  background:
+    linear-gradient(var(--sf-paint), var(--sf-paint)) 1080px 0 / 12px 100% no-repeat,
+    linear-gradient(var(--sf-paint), var(--sf-paint)) 1908px 0 / 12px 100% no-repeat,
+    repeating-linear-gradient(to bottom, var(--sf-paint) 0 100px, transparent 100px 400px) 1356px 0 / 10px 100% no-repeat,
+    repeating-linear-gradient(to bottom, var(--sf-paint) 0 100px, transparent 100px 400px) 1634px 0 / 10px 100% no-repeat,
+    linear-gradient(#0f1c31, #0f1c31) 1080px 0 / 840px 100% no-repeat,
+    #08111f;
+}
+/* the horizon: the end of the plane lost in a band of night haze */
+.rmhc-root .sf-scene[data-scene='on'] .sf-stage::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(var(--eye) - 36px);
+  block-size: 72px;
+  background: linear-gradient(transparent, #0a1b3b 45%, transparent);
+  pointer-events: none;
+}
+
+.rmhc-root .sf-scene[data-scene='on'] .sf-head {
+  position: absolute;
+  inset-block-start: 6dvh;
+  inset-inline-start: var(--c-pad);
+  z-index: 3;
+  padding: 0;
+  max-inline-size: min(30vw, 420px);
+  opacity: clamp(0, calc(1 - var(--s, 0) * 3.2), 1);
+  pointer-events: none;
+}
+.rmhc-root .sf-scene[data-scene='on'] .sf-title {
+  font-size: clamp(44px, min(6.4vw, 11dvh), 84px);
+}
+.rmhc-root .sf-scene[data-scene='on'] .sf-line {
+  font-size: 18px;
+}
+.rmhc-root .sf-scene[data-scene='on'] .sf-hint {
+  display: block;
+  margin: 10px 0 0;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pg-accent);
+}
+.rmhc-root .sf-scene[data-scene='on'] .sf-world {
+  position: absolute;
+  inset: 0;
+  display: block;
+  padding: 0;
+  transform-style: preserve-3d;
+}
+.rmhc-root .sf-scene[data-scene='on'] .sf-bay {
+  position: absolute;
+  inset-inline-start: 50%;
+  inset-block-start: var(--eye);
+  inline-size: 0;
+  block-size: 0;
+  display: block;
+  --z: calc(var(--travel) - 2600px - 1600px * (var(--n) - 1));
+  transform: translate3d(0, 0, var(--z));
+  /* One sign at a time: this one leaves over a fifth of a stop, and the next fades in only after it has gone. */
+  opacity: clamp(0, min(calc(1 - (var(--s, 0) - var(--n)) * 5), calc((var(--s, 0) - var(--n) + 0.7) * 5)), 1);
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+.rmhc-root .sf-scene[data-scene='on'] .sf-bay::after {
+  display: none;
+}
+/* the first sign stands in the distance from the start of the approach */
+.rmhc-root .sf-scene[data-scene='on'] .sf-bay[data-stop='1'] {
+  opacity: clamp(0, calc(1 - (var(--s, 0) - 1) * 5), 1);
+}
+.rmhc-root .sf-scene[data-scene='on'][data-at='1'] .sf-bay[data-stop='1'],
+.rmhc-root .sf-scene[data-scene='on'][data-at='2'] .sf-bay[data-stop='2'],
+.rmhc-root .sf-scene[data-scene='on'][data-at='3'] .sf-bay[data-stop='3'],
+.rmhc-root .sf-scene[data-scene='on'][data-at='4'] .sf-bay[data-stop='4'] {
+  pointer-events: auto;
+}
+/* the board hangs by its top from the truss; its foot stands 170px under the eye line, the same for every sign */
+.rmhc-root .sf-scene[data-scene='on'] .sf-sign {
+  position: absolute;
+  inset-inline-start: calc(var(--sf-board-w) / -2);
+  inset-block-end: -170px;
+  inline-size: var(--sf-board-w);
+  padding: clamp(22px, 3.2dvh, 36px) clamp(28px, 3.4vw, 44px);
+  transform: translateZ(0);
+}
+.rmhc-root .sf-scene[data-scene='on'] .sf-sign.sf-verge {
+  inline-size: min(780px, 68vw);
+  inset-inline-start: calc(min(780px, 68vw) / -2);
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.rmhc-root .sf-scene[data-scene='on'] .sf-gantry {
+  display: block;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.rmhc-root .sf-scene[data-scene='on'] .sf-post {
+  position: absolute;
+  inline-size: 18px;
+  inset-block: -44px -80px;
+  background: linear-gradient(90deg, #1b2740, var(--sf-steel) 45%, #3c4f72 55%, #1b2740);
+}
+.rmhc-root .sf-scene[data-scene='on'] .sf-post-a {
+  inset-inline-start: -30px;
+}
+.rmhc-root .sf-scene[data-scene='on'] .sf-post-b {
+  inset-inline-end: -30px;
+}
+.rmhc-root .sf-scene[data-scene='on'] .sf-truss {
+  position: absolute;
+  inset-inline: -30px;
+  inset-block-start: -44px;
+  block-size: 40px;
+  background:
+    linear-gradient(var(--sf-steel), var(--sf-steel)) 0 0 / 100% 5px no-repeat,
+    linear-gradient(var(--sf-steel), var(--sf-steel)) 0 100% / 100% 5px no-repeat,
+    repeating-linear-gradient(60deg, transparent 0 22px, var(--sf-steel) 22px 25px, transparent 25px 47px),
+    repeating-linear-gradient(-60deg, transparent 0 22px, var(--sf-steel) 22px 25px, transparent 25px 47px);
+}
+.rmhc-root .sf-scene[data-scene='on'] .sf-lamps {
+  position: absolute;
+  inset-inline: 8% 8%;
+  inset-block-start: -56px;
+  display: flex;
+  justify-content: space-around;
+}
+.rmhc-root .sf-scene[data-scene='on'] .sf-lamps i {
+  inline-size: 46px;
+  block-size: 12px;
+  background: #fff4d6;
+}
+/* the verge sign stands on two short posts below the board */
+.rmhc-root .sf-scene[data-scene='on'] .sf-gantry[data-verge='yes'] .sf-post {
+  inset-block: auto -80px;
+  block-size: 96px;
+}
+.rmhc-root .sf-scene[data-scene='on'] .sf-gantry[data-verge='yes'] .sf-post-a {
+  inset-inline-start: 22%;
+}
+.rmhc-root .sf-scene[data-scene='on'] .sf-gantry[data-verge='yes'] .sf-post-b {
+  inset-inline-end: 22%;
+}
+
+/* the signs have to fit the lower laptops' screens: a little tighter under 860px of height */
+@media (max-height: 860px) {
+  .rmhc-root .sf-scene[data-scene='on'] .sf-list li {
+    padding-block: 8px;
+    font-size: 16px;
+  }
+  .rmhc-root .sf-scene[data-scene='on'] .sf-demo {
+    gap: 8px;
+    padding: 12px 14px;
+  }
+}
+
+@media (max-width: 760px) {
+  .rmhc-root .sf-sign {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rmhc-root .sf-h2 {
+    font-size: 44px;
+  }
+  .rmhc-root .sf-bar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rmhc-root .sf-world {
+    padding-inline: 12px;
+  }
+}

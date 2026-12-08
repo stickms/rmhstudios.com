@@ -10,15 +10,13 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import compareCss from '@/components/homes/pages/compare.css?url';
-import fontsCss from '@/app/fonts/homes-compare.css?url';
-import splineMonoLatin from '@/app/fonts/vendor/@fontsource-variable/spline-sans-mono/files/spline-sans-mono-latin-wght-normal.woff2?url';
-import { preloadFont } from '@/lib/fonts/self-hosted';
 import { useSession } from '@/components/Providers';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { useRefusalText } from '@/components/errors/useRefusalText';
 import { Button } from '@/components/ui/button';
 import { Tabs, type TabItem } from '@/components/ui/tabs';
 import { CompareTable } from '@/components/homes/CompareTable';
+import { SheetRef } from '@/components/homes/chrome/SheetRef';
 import { LocationSearch, type HomesPlace } from '@/components/homes/LocationSearch';
 import { apiQuery } from '@/lib/contract/client';
 import { loadIncomeProfile, DEFAULT_INCOME_PROFILE, type IncomeProfile } from '@/lib/homes/affordability';
@@ -40,7 +38,7 @@ export interface CompareSearch {
 export const Route = createFileRoute('/homes/compare')({
   head: () => ({
     meta: [{ title: 'RMHHomes — Compare saved homes' }, { name: 'robots', content: 'noindex' }],
-    links: [{ rel: 'stylesheet', href: fontsCss }, preloadFont(splineMonoLatin), { rel: 'stylesheet', href: compareCss }],
+    links: [{ rel: 'stylesheet', href: compareCss }],
   }),
   validateSearch: (search: Record<string, unknown>): CompareSearch =>
     typeof search.ids === 'string' && search.ids.length > 0 ? { ids: search.ids.slice(0, 1000) } : {},
@@ -187,15 +185,16 @@ function HomesComparePage() {
   }, [model, prefs.place, t, i18n.language]);
 
   const sheetLine = (
-    <p className="cs-sheetline" suppressHydrationWarning>
-      {t('sheet-line', {
-        defaultValue_one: 'Specification, {{count}} home, {{date}}',
-        defaultValue_other: 'Specification, {{count}} homes, {{date}}',
-        defaultValue: 'Specification, {{count}} homes, {{date}}',
+    <SheetRef
+      page="compare"
+      note={t('sheet-line-note', {
+        defaultValue_one: '{{count}} home, {{date}}',
+        defaultValue_other: '{{count}} homes, {{date}}',
+        defaultValue: '{{count}} homes, {{date}}',
         count,
         date: today || '…',
       })}
-    </p>
+    />
   );
 
   const signInTo = `/homes/compare${idsParam ? `?ids=${encodeURIComponent(idsParam)}` : ''}`;

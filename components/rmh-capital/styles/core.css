@@ -1,0 +1,471 @@
+/* RMH Capital: tokens, reset, type, the tape, tones and focus. See ../rmh-capital.css for the map. */
+
+/* ── tokens ─────────────────────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root {
+  /* ground */
+  --rc-paper: #eef0eb;
+  --rc-paper-2: #e4e7e0;
+  --rc-card: #f8f9f6;
+  --rc-deep: #0a1f1a;
+  --rc-deep-2: #102a23;
+  /* ink (text on paper: 16.3, 7.3 and 4.85 to 1) */
+  --rc-ink: #0b1411;
+  --rc-ink-2: #44504a;
+  --rc-ink-3: #5f6b64;
+  --rc-line: #c8cec5;
+  --rc-line-strong: #7b867f;
+  /* text on a filled ink control */
+  --rc-on-ink: var(--rc-paper);
+  /* on deep */
+  --rc-on-deep: #eef0eb;
+  --rc-on-deep-2: #a9b8b0;
+  --rc-line-deep: #2a433a;
+  --rc-line-deep-strong: #6f867c;
+  /* the colour-shifting ink (each end 5.7 and 6.7 to 1 on paper; mint and sky 10.9 and 8 to 1 on deep) */
+  --rc-emerald: #0a6b4a;
+  --rc-teal: #0a6480;
+  --rc-cobalt: #1b3fd6;
+  --rc-mint: #6fe3b5;
+  --rc-sky: #8fb0ff;
+  /* the marker and anything live: never text, always with a shape too */
+  --rc-signal: #e8430a;
+  /* metrics */
+  --rc-top: 60px;
+  --rc-rail: 68px;
+  /* the room between the bars: what a panel's content may use */
+  --rc-h: calc(100svh - var(--rc-top) - var(--rc-rail));
+  /* the bars over the tape: a panel runs the full height under both and pads its content by these */
+  --rc-bt: var(--rc-top);
+  --rc-bb: calc(var(--rc-rail) + env(safe-area-inset-bottom, 0px));
+  --rc-pad: clamp(20px, 3.2vw, 56px);
+  --rc-mark: 30vw;
+  --rc-read: min(34rem, calc(100vw - 2 * var(--rc-pad)));
+  --rc-col: min(19rem, 78vw);
+  --rc-ease: cubic-bezier(0.22, 0.8, 0.2, 1);
+  --rc-dir: 1;
+  /* the shared grid inside every panel: one top offset, one foot (the tick zone), one gutter, one vertical step */
+  --rc-pt: clamp(20px, calc(var(--rc-h) * 0.075), 64px);
+  --rc-foot: 52px;
+  --rc-gap: clamp(16px, 1.7vw, 28px);
+  --rc-step: clamp(12px, calc(var(--rc-h) * 0.028), 22px);
+  --rc-shadow: 0 1px 0 rgb(11 20 17 / 0.04), 0 12px 32px -18px rgb(11 20 17 / 0.28);
+  /* 'Mona Sans Fallback' is Arial bent onto Mona Sans's metrics (app/fonts/rmh-capital.css), so the swap moves nothing */
+  --rc-font: 'Mona Sans', 'Mona Sans Fallback', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  background: var(--rc-paper);
+  color: var(--rc-ink);
+  color-scheme: light;
+  font-family: var(--rc-font);
+  font-size: 1.0625rem;
+  font-weight: 400;
+  line-height: 1.55;
+  font-synthesis: none;
+  font-kerning: normal;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+@media (max-width: 819px) {
+  .rmhc-root {
+    --rc-top: 52px;
+    --rc-rail: 56px;
+    --rc-mark: 22vw;
+  }
+}
+html[dir='rtl'] .rmhc-root {
+  --rc-dir: -1;
+}
+/* A right-to-left page may set text from the English catalog (the Arabic one does not hold every string yet): each
+   block of text takes its direction from its own first words, so English keeps its punctuation and number order
+   inside the mirrored layout, and Arabic text stays right to left. The layout itself still follows the page. */
+html[dir='rtl'] .rmhc-root :where(p, h1, h2, h3, h4, h5, h6, li, dt, dd, label, blockquote, figcaption, td, th, caption, legend, button) {
+  unicode-bidi: plaintext;
+}
+/* The ground under an overscroll bounce, and the colour iOS Safari takes for its bars (body's), match the page. The
+   document never scrolls here, so the site's reserved scrollbar gutter would only show as a dark strip down the
+   inline end: give it back. `:root` lifts these over the site's own html and body rules. */
+html:root:has(.rmhc-root) {
+  scrollbar-gutter: auto;
+  background: #eef0eb;
+}
+html:root:has(.rmhc-root) body {
+  background: #eef0eb;
+}
+
+/* ── reset (inside the root only) ───────────────────────────────────────────────────────────────────────────── */
+.rmhc-root,
+.rmhc-root *,
+.rmhc-root *::before,
+.rmhc-root *::after {
+  box-sizing: border-box;
+}
+.rmhc-root :where(h1, h2, h3, h4, h5, p, figure, blockquote, ul, ol, dl, dd, table) {
+  margin: 0;
+}
+.rmhc-root :where(ul, ol) {
+  padding: 0;
+  list-style: none;
+}
+.rmhc-root :where(h1, h2, h3, h4, h5) {
+  font: inherit;
+}
+.rmhc-root :where(a) {
+  color: inherit;
+  text-decoration: none;
+}
+.rmhc-root :where(button, input, select, textarea) {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+.rmhc-root :where(button) {
+  cursor: pointer;
+}
+.rmhc-root :where(svg) {
+  display: block;
+}
+.rmhc-root :where(table) {
+  border-collapse: collapse;
+}
+
+/* ── type: one family at three widths ───────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-t-mega {
+  font-size: clamp(4rem, calc(var(--rc-h) * 0.26), 13rem);
+  font-stretch: 112%;
+  font-weight: 560;
+  line-height: 0.9;
+  letter-spacing: -0.035em;
+}
+.rmhc-root .rc-t-display {
+  font-size: clamp(2.5rem, calc(var(--rc-h) * 0.13), 6rem);
+  font-stretch: 118%;
+  font-weight: 560;
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.rmhc-root .rc-t-title {
+  font-size: clamp(1.5rem, calc(var(--rc-h) * 0.06), 2.5rem);
+  font-stretch: 110%;
+  font-weight: 560;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.rmhc-root .rc-t-head {
+  font-size: 1.125rem;
+  font-stretch: 105%;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.rmhc-root .rc-t-body {
+  max-inline-size: var(--rc-read);
+  font-size: 1.0625rem;
+  font-stretch: 100%;
+  font-weight: 400;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.rmhc-root .rc-t-small {
+  font-size: 0.875rem;
+  font-stretch: 100%;
+  font-weight: 450;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.rmhc-root .rc-t-axis {
+  font-size: 0.8125rem;
+  font-stretch: 82%;
+  font-weight: 520;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.rmhc-root .rc-t-figure {
+  font-stretch: calc(75% + var(--rc-mag, 0.5) * 50%);
+  font-weight: 560;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+/* Arabic falls back to a system face: no negative tracking on a joined script. */
+html[lang='ar'] .rmhc-root :is([class*='rc-t-'], .rc-menu-name, .rc-end-word, .rc-figure-n) {
+  letter-spacing: 0;
+}
+
+/* Running-text links are underlined; everything else is a control with its own affordance. */
+.rmhc-root .rc-link {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+.rmhc-root .rc-link:hover {
+  text-decoration-thickness: 2px;
+}
+
+/* ── the tape ───────────────────────────────────────────────────────────────────────────────────────────────── */
+/* The page fills the root, the full height of the screen. The top bar and the rail lie over it (glass), so the
+   panels' grounds run under both; every panel pads its content by the bars (--rc-bt, --rc-bb), so the content box
+   is the room between them (--rc-h), as it always was. */
+.rmhc-root > main {
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+}
+/* A page not yet on the tape still reads, downward, below the bar. */
+.rmhc-root > main:not(:has(> .rc-tape)) {
+  overflow-y: auto;
+  padding-block-start: var(--rc-bt);
+}
+.rmhc-root .rc-tape {
+  position: relative;
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  min-block-size: 0;
+  background: var(--rc-paper);
+}
+.rmhc-root .rc-tape[data-tone='deep'] {
+  background: var(--rc-deep);
+}
+.rmhc-root .rc-scroller {
+  min-block-size: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-behavior: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--rc-line-strong) transparent;
+}
+/* Once the rail can move the page, its progress line stands in for the scrollbar. */
+.rmhc-root .rc-tape[data-live] .rc-scroller {
+  scrollbar-width: none;
+}
+.rmhc-root .rc-tape[data-live] .rc-scroller::-webkit-scrollbar {
+  display: none;
+}
+.rmhc-root .rc-track {
+  display: flex;
+  inline-size: max-content;
+  min-inline-size: 100%;
+  block-size: 100%;
+  /* Clip, not hidden: the track never gains vertical overflow the browser's focus scroll could use to lift the tape
+     under the top bar, and it does not become a scroll container, so a stack's frame still sticks to the scroller. */
+  overflow-y: clip;
+}
+@media (pointer: coarse) {
+  .rmhc-root .rc-scroller {
+    scroll-snap-type: x proximity;
+  }
+  .rmhc-root .rc-panel[data-stop] {
+    scroll-snap-align: start;
+  }
+}
+
+/* A chapter of the journey (tape/Chapter.tsx): a flex row of its panels in the track. It paints its own ground, so
+   a deep chapter is deep end to end whatever the tape's tone, and a paper one stays paper under a deep tape. */
+.rmhc-root .rc-chapter {
+  display: flex;
+  flex: none;
+  block-size: 100%;
+}
+.rmhc-root .rc-chapter.rc-tone-paper {
+  background: var(--rc-paper);
+}
+/* A paper panel outside a deep or tint chapter paints its own paper too: when the end panel turns the tape's ground
+   deep, the last paper panel still on screen keeps its ground and its dark text stays readable. A paper panel inside a
+   deep or tint chapter paints none, and shows its chapter's. */
+/* Zero specificity past the root, so a page's own panel ground still wins. */
+.rmhc-root :where(.rc-panel.rc-tone-paper:not(:is(.rc-tone-deep, .rc-tone-tint) *)) {
+  background-color: var(--rc-paper);
+}
+/* Where a link's travel hands focus (a chapter's heading): read out, never ringed, since it is not a control. */
+.rmhc-root [data-rc-arrival]:focus {
+  outline: none;
+}
+
+/* ── panels ─────────────────────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-panel {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  block-size: 100%;
+  padding-block: calc(var(--rc-bt) + var(--rc-pt)) calc(var(--rc-bb) + var(--rc-foot));
+  padding-inline: var(--rc-pad);
+  color: var(--rc-ink);
+}
+.rmhc-root .rc-panel > * {
+  flex-shrink: 0;
+}
+.rmhc-root .rc-panel--lead {
+  min-inline-size: 72vw;
+}
+.rmhc-root .rc-panel--read {
+  inline-size: calc(var(--rc-read) + 2 * var(--rc-pad));
+}
+.rmhc-root .rc-panel--col {
+  inline-size: calc(var(--rc-col) + 2 * var(--rc-pad));
+}
+.rmhc-root .rc-panel--screen {
+  inline-size: 100vw;
+}
+
+/* The tick: a 1px mark rising from the axis under the panel's content start, its label beside it. Every tick sits
+   on the same baseline along the foot. */
+.rmhc-root .rc-tick {
+  position: absolute;
+  inset-inline-start: var(--rc-pad);
+  inset-block-end: var(--rc-bb);
+  display: block;
+  max-inline-size: calc(100% - 2 * var(--rc-pad));
+  padding-inline-start: 9px;
+  padding-block-end: 5px;
+  overflow: hidden;
+  color: var(--rc-ink-3);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+.rmhc-root .rc-tick::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-end: 0;
+  inline-size: 1px;
+  block-size: 18px;
+  background: var(--rc-ink-3);
+}
+/* On a live tape the flag names the panel at the marker (and, from 480px, the minimap draws the page to scale and the
+   crosshair names the panel under the pointer): the foot keeps each tick's mark and drops the row of labels, so no
+   name is printed twice. Server HTML keeps them, as the rail's only names before the script runs. */
+.rmhc-root .rc-tape[data-live] .rc-tick {
+  color: transparent;
+}
+
+/* A phone shows one screen of a panel at a time, so no heading or paragraph may be wider than the screen: a line
+   that runs off the side cannot be read without scrolling mid-sentence. Zero specificity on the element, so a page
+   rule that needs a full-length line (a dimension line, say) overrides it by coming later. */
+@media (max-width: 819px) {
+  .rmhc-root .rc-panel :where(h1, h2, h3, h4, p, blockquote, li, dd) {
+    max-inline-size: calc(100vw - 2 * var(--rc-pad));
+  }
+  /* The display sizes follow the screen's width as well as its height, so a long word still fits on one line of a
+     phone: every page's h1 and closing heading share this one size. A page needs no cap of its own. */
+  .rmhc-root .rc-t-mega {
+    font-size: min(clamp(2.5rem, calc(var(--rc-h) * 0.26), 13rem), 13.5vw);
+  }
+  .rmhc-root .rc-t-display {
+    font-size: min(clamp(2rem, calc(var(--rc-h) * 0.13), 6rem), 11.5vw);
+  }
+}
+
+/* ── short screens: a phone on its side, 200% zoom, a large default text size ──────────────────────────────── */
+/* In em, so a reader's larger default text size counts as a shorter screen too (31.25em is 500px at 16px). The
+   chrome gives back height, the display sizes follow the panel's height, and as the last resort a panel whose
+   content still does not fit above the rail's band (useTape marks it `data-rc-tall`) scrolls down inside itself, on
+   a short screen and on a phone held upright. The wheel and the up and
+   down arrows scroll such a panel first and move the tape once it is at its end; touch pans it vertically and the
+   tape sideways. Before the script runs, every panel may scroll. */
+@media (max-height: 31.25em) {
+  .rmhc-root {
+    --rc-top: 44px;
+    --rc-rail: 48px;
+  }
+  .rmhc-root .rc-t-mega {
+    font-size: min(clamp(2.25rem, calc(var(--rc-h) * 0.2), 5rem), 13.5vw);
+  }
+  .rmhc-root .rc-t-display {
+    font-size: min(clamp(1.75rem, calc(var(--rc-h) * 0.13), 3.5rem), 11.5vw);
+  }
+  .rmhc-root .rc-t-title {
+    font-size: clamp(1.25rem, calc(var(--rc-h) * 0.075), 2rem);
+  }
+}
+@media (max-height: 31.25em), (max-width: 819px) {
+  .rmhc-root .rc-panel[data-rc-tall],
+  .rmhc-root .rc-tape:not([data-live]) .rc-panel {
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--rc-line-strong) transparent;
+  }
+  /* The rail's band becomes a transparent border, so the scrollport itself ends above the flag and the rail: the last
+     line scrolls up to sit above them. (End padding does not reach content that overflows a grid or flex child, so
+     padding alone left that content under the rail.) The border shows the panel's own ground. */
+  .rmhc-root .rc-panel[data-rc-tall] {
+    padding-block-end: 0;
+    border-block-end: calc(var(--rc-bb) + var(--rc-foot)) solid transparent;
+  }
+  /* Such a panel is a keyboard stop of its own. An outline outside it would sit under the bars and off the screen,
+     so its ring is drawn inside its scrollport (above the rail's band; the top bar covers only its top edge). */
+  .rmhc-root .rc-panel[data-rc-tall]:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 2px var(--rc-ink);
+  }
+  .rmhc-root .rc-panel[data-rc-tall].rc-tone-deep:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--rc-paper);
+  }
+  /* A panel that scrolls would carry its tick up over its own text; the flag still names the panel. */
+  .rmhc-root .rc-panel[data-rc-tall] > .rc-tick {
+    display: none;
+  }
+}
+
+/* ── tones ──────────────────────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-tone-tint {
+  background: var(--rc-paper-2);
+  /* ink-3 on the tint is 4.45:1; this is 5.1:1 */
+  --rc-ink-3: #56625b;
+}
+/* The deep tone re-maps the ink tokens, so every component inside follows without a variant of its own. */
+.rmhc-root .rc-tone-deep,
+.rmhc-root .rc-menu {
+  --rc-ink: var(--rc-on-deep);
+  --rc-ink-2: var(--rc-on-deep-2);
+  --rc-ink-3: var(--rc-on-deep-2);
+  --rc-line: var(--rc-line-deep);
+  --rc-line-strong: var(--rc-line-deep-strong);
+  --rc-card: var(--rc-deep-2);
+  --rc-on-ink: var(--rc-deep);
+  --rc-emerald: var(--rc-mint);
+  --rc-teal: #80cada;
+  --rc-cobalt: var(--rc-sky);
+  --rc-shadow: 0 1px 0 rgb(0 0 0 / 0.2), 0 14px 34px -16px rgb(0 0 0 / 0.6);
+  background: var(--rc-deep);
+  color: var(--rc-ink);
+}
+
+/* ── shared layout helpers ──────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+/* Drops a block to the foot of its panel, just above the tick band: the way a tall screen (a phone held upright) is
+   used from top to bottom instead of leaving its lower half empty. */
+.rmhc-root .rc-panel > .rc-end,
+.rmhc-root .rc-end {
+  margin-block-start: auto;
+}
+.rmhc-root .rc-visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ── focus: always visible, never removed ───────────────────────────────────────────────────────────────────── */
+.rmhc-root :focus-visible {
+  outline: 2px solid var(--rc-ink);
+  outline-offset: 3px;
+}

@@ -368,6 +368,14 @@ body {
   }
 }
 
+/* A label that wraps the site's checkbox or radio is that control's hit area (components/ui/checkbox.tsx), so on touch
+   it is at least 44px tall wherever it is laid out as a box. Site shell only: the bespoke venture scopes keep theirs. */
+@media (pointer: coarse) {
+  .site-shell label:has(> [data-slot='checkbox'], > [data-slot='radio']) {
+    min-height: var(--hit-min);
+  }
+}
+
 /* Selection styling — accent fill with the accent's own foreground so text stays
    legible on light-foreground accents (cyan/teal/lime/amber, Sepia, Nocturne). */
 ::selection {

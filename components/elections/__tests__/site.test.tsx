@@ -7,6 +7,8 @@
  */
 import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { CopyFallbackProvider } from '@/components/ui/copy-fallback';
 import { describe, expect, it, vi } from 'vitest';
 import { cycleForYear } from '@/lib/elections/calendar';
 import { ELECTION_SECTIONS } from '@/lib/elections/site';
@@ -92,25 +94,31 @@ const { OverviewPage } = await import('../site/OverviewPage');
 const { MethodologyPage } = await import('../site/MethodologyPage');
 const { Hemicycle } = await import('../site/Chamber');
 const { ElectionsNotFoundPage } = await import('../site/StatusPage');
+const { BallotPage } = await import('../site/BallotPage');
+const { ForecastPage } = await import('../site/ForecastPage');
+const { LeaguesPage } = await import('../site/LeaguesPage');
+const { NewswirePage } = await import('../site/NewswirePage');
+const { WatchPage } = await import('../site/WatchPage');
+const { eventTag } = await import('../NightTimeline');
 
 describe('overview (server HTML)', () => {
   const html = renderToString(createElement(OverviewPage));
 
-  it('renders the hero and the chambers heading before any data', () => {
-    expect(html).toContain('The Republic Counts');
+  it('renders the board header and the chambers heading before any data', () => {
+    expect(html).toContain('class="ov-title"');
     expect(html).toContain('2026');
-    expect(html).toContain('chambers');
+    expect(html).toContain('The chambers');
+    expect(html).toContain('data-page="overview"');
   });
 
   it('links every sub-page from the rooms directory', () => {
     for (const s of ELECTION_SECTIONS) expect(html).toContain(`href="/elections/${s}"`);
   });
 
-  it('wraps the hero in the liquid reveal and the rooms in the cylinder, with the plain list inside', () => {
-    expect(html).toContain('data-vfx="liquid"');
-    expect(html).toContain('/elections/fx/damask-ivory.svg');
-    expect(html).toContain('data-vfx="cylinder"');
-    expect(html).toContain('el-rooms__grid');
+  it('lists the nine pages as a numbered index, with no decorative fx images', () => {
+    expect(html).toContain('ov-index');
+    expect(html).not.toContain('/elections/fx/');
+    expect(html).not.toContain('data-vfx');
   });
 
   it('sets no motion start state in server HTML (nothing hidden before hydration)', () => {
@@ -127,11 +135,14 @@ describe('methodology (server HTML)', () => {
     }
   });
 
-  it('keeps every part of the method readable inside the flythrough, and ends in the tunnel', () => {
-    for (const part of ['What a call means', 'Swing, ratings and the chambers', 'Limits, plainly'])
+  it('prints every custody line and the numbered clauses, with the string drawn (no motion start state)', () => {
+    for (const part of ['Counts agree within 1.5 points per candidate', 'What a call means', 'Swing, ratings and the chambers', 'Limits, plainly'])
       expect(html).toContain(part);
-    expect(html).toContain('data-vfx="tunnel"');
+    expect(html).toContain('mt-tag__twine');
+    expect(html.match(/class="mt-stamp"/g)).toHaveLength(5);
     expect(html).toContain('Take the data');
+    expect(html).not.toContain('data-vfx');
+    expect(html).not.toMatch(/stroke-dashoffset|visibility:\s*hidden|opacity:\s*0/);
   });
 
   it('quotes the code’s own figures', () => {
@@ -151,6 +162,8 @@ describe('not found inside the microsite', () => {
   it('offers the way back to every page', () => {
     const html = renderToString(createElement(ElectionsNotFoundPage));
     expect(html).toContain('No such precinct.');
+    expect(html).toContain('data-page="status"');
+    expect(html).toContain('Spoiled');
     for (const s of ELECTION_SECTIONS) expect(html).toContain(`href="/elections/${s}"`);
   });
 });
@@ -184,5 +197,75 @@ describe('Hemicycle', () => {
     const html = renderToString(createElement(Hemicycle, { c: senate, live: false, races: [] }));
     expect(html.match(/el-seat--GOP/g)).toHaveLength(53);
     expect(html).toContain('Current control');
+  });
+});
+
+describe('page identities (server HTML)', () => {
+  const page = (C: () => unknown) =>
+    renderToString(
+      createElement(
+        QueryClientProvider,
+        { client: new QueryClient({ defaultOptions: { queries: { retry: false } } }) },
+        createElement(CopyFallbackProvider, null, createElement(C as never)),
+      ),
+    );
+
+  it('ballot is a printed sheet with a worked sample and both columns', () => {
+    const html = page(BallotPage);
+    expect(html).toContain('data-page="ballot"');
+    expect(html).toContain('Ballot measures');
+    expect(html).toContain('Reading a measure');
+    expect(html).toContain('bo-cols');
+  });
+
+  it('forecast keeps the predictor and no longer sets the Briefing Room host beside the markets', () => {
+    const html = page(ForecastPage);
+    expect(html).toContain('data-page="forecast"');
+    expect(html).toContain('Call it');
+    expect(html).not.toContain('briefer-3.webp');
+  });
+
+  it('forecast with a snapshot of no races shows the ghost painter, not the loading hatch', () => {
+    const html = page(ForecastPage);
+    expect(html).toContain('el-skel');
+    (fake as { snapshot: unknown }).snapshot = { races: [], chambers: {} };
+    const empty = page(ForecastPage);
+    (fake as { snapshot: unknown }).snapshot = undefined;
+    expect(empty).toContain('fc-ghost');
+    expect(empty).toContain('The map opens when the candidates are set');
+    expect(empty).not.toContain('el-skel');
+  });
+
+  it('leagues prints a labelled specimen table and the marquee coupon with a way to the painter', () => {
+    const html = page(LeaguesPage);
+    expect(html).toContain('data-page="leagues"');
+    expect(html).toContain('Who called it best');
+    expect(html).not.toContain('flap');
+    expect(html).toContain('How your table will look');
+    expect(html).toContain('lg-table--specimen');
+    expect(html).toContain('Paint your map first');
+    expect(html).toContain('href="/elections/forecast"');
+  });
+
+  it('newswire is a plain roll with the night takes and the end mark', () => {
+    const html = page(NewswirePage);
+    expect(html).toContain('data-page="newswire"');
+    expect(html).toContain('The wire');
+    expect(html).toContain('The night, as it happened');
+    expect(html).toContain('— 30 —');
+    expect(html).toContain('role="switch"');
+    expect(html).toContain('Chime on alerts');
+  });
+
+  it('watch shows the monitor wall with nothing loaded until a cut', () => {
+    const html = page(WatchPage);
+    expect(html).toContain('data-page="watch"');
+    expect(html).not.toContain('<iframe');
+  });
+
+  it('eventTag maps importance to the wire tags', () => {
+    expect(eventTag(3)).toBe('flash');
+    expect(eventTag(2)).toBe('bulletin');
+    expect(eventTag(1)).toBe('advisory');
   });
 });

@@ -1,0 +1,417 @@
+/* ════════════════════════════════════════════════════════════════════════
+   /rmh-datacenter/platform: five products as five slabs of one stack.
+   Site graphite. A slab is panel grey with a 1px edge (#6b747c, 3.5:1), or ours (filled amber, graphite linework). The
+   datasheet drawer is a panel (ink 14.6:1, amber 9.3:1). A slab is ours (filled
+   yellow) or yours (outline), and the readout says so in words, so fill is never the only signal; the chosen slab is
+   pulled out of the stack and its tab is pressed. Display: Anybody 800 at 110% width. Motion: the pull-out is 220 ms and the stack
+   is one flat SVG in a low isometric projection (no CSS 3D); reduced motion skips the pull-out and the state still changes.
+   ════════════════════════════════════════════════════════════════════════ */
+
+[data-dcp='platform'] {
+  --pf-ink: var(--dc-ink);
+  --pf-paper: var(--dc-panel);
+  --pf-display: var(--dc-display);
+  --pf-mono: var(--dc-mono);
+  --pf-top: calc(var(--dcb-h) + env(safe-area-inset-top, 0px));
+  --pf-pad: clamp(16px, 4vw, 56px);
+}
+
+.pf-page {
+  padding-block-start: var(--pf-top);
+  background: var(--dcp-bg);
+  color: var(--dcp-text);
+}
+.pf-page :focus-visible {
+  outline-color: var(--dcp-accent);
+}
+.pf-page .pf-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 0 clamp(24px, 5vw, 72px);
+  align-items: end;
+  max-inline-size: 1360px;
+  margin-inline: auto;
+  padding: clamp(24px, 4vw, 44px) var(--pf-pad) clamp(12px, 2vw, 24px);
+}
+.pf-page .pf-h1 {
+  margin: 0;
+  max-inline-size: 18ch;
+  font: 800 var(--dc-fs-h1) / 1.02 var(--pf-display);
+  font-stretch: 110%;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.pf-page .pf-intro {
+  margin: 0;
+  max-inline-size: 56ch;
+  font-size: 17px;
+  line-height: 1.55;
+  color: var(--dcp-muted);
+  text-wrap: pretty;
+}
+
+.pf-page .pf-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 640px);
+  gap: 0 clamp(16px, 3vw, 48px);
+  max-inline-size: 1360px;
+  margin-inline: auto;
+  padding-inline: var(--pf-pad);
+  align-items: start;
+}
+.pf-page .pf-left {
+  position: sticky;
+  inset-block-start: var(--pf-top);
+  z-index: 2;
+  display: grid;
+  align-content: start;
+  background: var(--dcp-bg);
+  padding-block-end: 12px;
+}
+
+/* the isometric stack: one flat SVG, no CSS 3D */
+.pf-page .pf-stage {
+  position: relative;
+  block-size: clamp(340px, 62svh, 520px);
+}
+.pf-page .pf-stack {
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+.pf-page .pf-slab {
+  cursor: pointer;
+  transition: translate 220ms cubic-bezier(0.3, 0, 0.2, 1);
+}
+.pf-page .pf-slab[data-active='true'] {
+  translate: calc(54px * 0.9) calc(54px * 0.38);
+}
+.pf-page .pf-top,
+.pf-page .pf-front,
+.pf-page .pf-side {
+  stroke: var(--dc-edge);
+  stroke-width: 1.5px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.pf-page .pf-top {
+  fill: var(--dc-panel-2);
+}
+.pf-page .pf-front {
+  fill: var(--dc-panel);
+}
+.pf-page .pf-side {
+  fill: #171a1d;
+}
+.pf-page .pf-slab[data-ours='true'] .pf-top {
+  fill: var(--dc-amber);
+  stroke: var(--dc-graphite);
+}
+.pf-page .pf-slab[data-ours='true'] .pf-front {
+  fill: #d9953a;
+  stroke: var(--dc-graphite);
+}
+.pf-page .pf-slab[data-ours='true'] .pf-side {
+  fill: #a8721f;
+  stroke: var(--dc-graphite);
+}
+.pf-page .pf-ring {
+  fill: none;
+  stroke: var(--dc-ink);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.pf-page .pf-pic {
+  fill: none;
+  stroke: var(--dc-muted);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.pf-page .pf-pic * {
+  vector-effect: non-scaling-stroke;
+  stroke-width: 1.5px;
+}
+.pf-page .pf-slab[data-ours='true'] .pf-pic {
+  stroke: var(--dc-graphite);
+}
+.pf-page .pf-no {
+  fill: var(--dcp-text);
+  /* user units: the stack is drawn at about 0.6 of its size, so 19 reads as 11px or more */
+  font: 500 19px var(--pf-mono);
+  letter-spacing: 0.06em;
+}
+
+.pf-page .pf-control {
+  display: grid;
+  gap: 8px;
+  padding-block-start: 10px;
+  border-block-start: 1px solid var(--dcp-rule);
+}
+.pf-page .pf-clabel {
+  font: 500 13px/1.2 var(--pf-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dcp-muted);
+}
+.pf-page .pf-clabel b {
+  display: inline-block;
+  min-inline-size: 1.4em;
+  margin-inline-start: 6px;
+  padding-inline: 6px;
+  background: var(--dcp-accent);
+  color: var(--dcp-accent-fg);
+  text-align: center;
+}
+.pf-page .pf-range {
+  inline-size: 100%;
+  min-block-size: 44px;
+  accent-color: var(--dc-amber);
+}
+.pf-page .pf-readout {
+  margin: 0;
+  font: 800 clamp(22px, 2.6vw, 30px) / 1.1 var(--pf-display);
+  font-stretch: 110%;
+  letter-spacing: -0.02em;
+}
+
+/* five segments (the shared .dc-led): the ones we own are lit, the key under them says whose count is whose */
+.pf-page .pf-led {
+  gap: 4px;
+}
+.pf-page .pf-led .dc-seg {
+  block-size: 10px;
+}
+.pf-page .pf-led-key {
+  margin: 8px 0 0;
+}
+
+/* the drawer */
+.pf-page .pf-right {
+  padding-block-end: 24px;
+}
+.pf-page .pf-drawer {
+  background: var(--pf-paper);
+  color: var(--pf-ink);
+  border: 1px solid var(--dc-hair);
+  min-block-size: 560px;
+}
+.pf-page .pf-tabs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  border-block-end: 1px solid var(--dc-edge);
+}
+.pf-page .pf-tab {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-block-size: 64px;
+  padding: 8px 8px 10px;
+  border: 0;
+  border-inline-end: 1px solid var(--dc-hair);
+  background: transparent;
+  color: var(--pf-ink);
+  text-align: start;
+  cursor: pointer;
+}
+.pf-page .pf-tab:last-child {
+  border-inline-end: 0;
+}
+.pf-page .pf-tab:hover {
+  background: rgb(255 179 71 / 8%);
+}
+.pf-page .pf-tab[aria-pressed='true'] {
+  background: var(--dcp-accent);
+  color: var(--dcp-accent-fg);
+}
+.pf-page .pf-tab-n {
+  font: 700 12px/1 var(--pf-mono);
+}
+.pf-page .pf-tab-t {
+  font: 700 13px/1.15 var(--pf-display);
+  font-stretch: 110%;
+  overflow-wrap: anywhere;
+}
+.pf-page .pf-drawer :focus-visible {
+  outline-color: var(--dc-ink);
+}
+.pf-page .pf-tab[aria-pressed='true']:focus-visible {
+  outline-color: var(--dc-ink);
+  outline-offset: -4px;
+}
+.pf-page .pf-sheet {
+  padding: clamp(20px, 3vw, 36px);
+}
+.pf-page .pf-sheet[hidden] {
+  display: none;
+}
+.pf-page .pf-code {
+  margin: 0 0 6px;
+  font: 600 13px/1 var(--pf-mono);
+  letter-spacing: 0.1em;
+  color: var(--dcp-accent);
+}
+.pf-page .pf-name {
+  margin: 0;
+  font: 800 clamp(40px, 5.4vw, 76px) / 0.96 var(--pf-display);
+  font-stretch: 110%;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.pf-page .pf-sub {
+  margin: 10px 0 0;
+  font: 700 clamp(18px, 2vw, 22px) / 1.25 var(--pf-display);
+  font-stretch: 110%;
+  color: var(--dcp-text);
+  text-wrap: balance;
+}
+.pf-page .pf-lede {
+  margin: 16px 0 0;
+  max-inline-size: 58ch;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+.pf-page .pf-spec {
+  margin: 24px 0 0;
+  border-block-start: 1px solid var(--dc-edge);
+}
+.pf-page .pf-row {
+  display: grid;
+  grid-template-columns: minmax(110px, 160px) minmax(0, 1fr);
+  gap: 6px 20px;
+  padding-block: 14px;
+  border-block-end: 1px solid var(--dc-hair);
+}
+.pf-page .pf-row dt {
+  font: 700 15px/1.3 var(--pf-display);
+  font-stretch: 110%;
+}
+.pf-page .pf-row dd {
+  margin: 0;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.pf-page .pf-rowcode {
+  display: block;
+  margin-block-end: 2px;
+  font: 600 12px/1 var(--pf-mono);
+  letter-spacing: 0.08em;
+  color: var(--dcp-accent);
+}
+.pf-page .pf-chip {
+  display: inline-block;
+  margin-block-start: 8px;
+  margin-inline-end: 8px;
+  padding: 3px 8px;
+  border: 1px solid var(--dc-edge);
+  font: 600 12px/1.3 var(--pf-mono);
+}
+.pf-page .pf-row dd .pf-chip {
+  display: block;
+  inline-size: fit-content;
+}
+
+.pf-page .pf-cta {
+  max-inline-size: 1360px;
+  margin-inline: auto;
+  padding: clamp(40px, 7vw, 96px) var(--pf-pad) clamp(48px, 8vw, 104px);
+}
+.pf-page .pf-cta-h {
+  margin: 0;
+  font: 800 clamp(40px, 8vw, 120px) / 0.94 var(--pf-display);
+  font-stretch: 110%;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  max-inline-size: 14ch;
+}
+.pf-page .pf-cta-p {
+  margin: 20px 0 0;
+  max-inline-size: 56ch;
+  font-size: 18px;
+  line-height: 1.55;
+  color: var(--dcp-muted);
+}
+.pf-page .pf-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 32px;
+  margin-block-start: 28px;
+}
+.pf-page .pf-btn {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 56px;
+  padding-inline: 28px;
+  background: var(--dcp-accent);
+  color: var(--dcp-accent-fg);
+  font-weight: 700;
+  font-size: 17px;
+}
+.pf-page .pf-btn:hover {
+  background: var(--dc-amber-hover);
+}
+.pf-page .pf-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pf-page .pf-slab {
+    transition: none;
+  }
+}
+
+@media (max-width: 960px) {
+  .pf-page .pf-head {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .pf-page .pf-grid {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: 0;
+  }
+  .pf-page .pf-left {
+    position: static;
+    padding-inline: var(--pf-pad);
+    border-block-end: 1px solid var(--dcp-rule);
+  }
+  .pf-page .pf-stage {
+    block-size: clamp(300px, 46svh, 400px);
+  }
+  .pf-page .pf-control {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding-block-start: 6px;
+  }
+  .pf-page .pf-range {
+    min-block-size: 44px;
+  }
+  .pf-page .pf-readout {
+    font-size: 20px;
+  }
+  .pf-page .pf-right {
+    padding-inline: 0;
+  }
+  .pf-page .pf-tabs {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(104px, 1fr);
+    overflow-x: auto;
+  }
+  .pf-page .pf-tab-t {
+    font-size: 13px;
+    overflow-wrap: normal;
+  }
+  .pf-page .pf-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pf-page .pf-drawer {
+    min-block-size: 0;
+  }
+}

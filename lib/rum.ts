@@ -202,24 +202,13 @@ function deviceContext(): RumDevice {
  * second rate-limit bucket and a second schema to keep in step.
  */
 export interface RumSample {
-  name: Metric['name'] | 'BFCACHE' | 'FLYOVER';
+  name: Metric['name'] | 'BFCACHE';
   value: number;
   rating?: Metric['rating'];
   id?: string;
   navigationType?: string;
   /** Replaces the page's pathname (a sample that must carry less than the full path, e.g. `/feed` for `/feed/abc`). */
   path?: string;
-}
-
-/**
- * The flyover's own sample (Sprint 16, 23): what ran, why not, at which tier. Whole numbers and short enums only; the
- * sample's `value` is the p95 frame cost in whole milliseconds (built by the retired script engine; nothing sends it now, and the server still accepts it from pages loaded before).
- */
-export interface RumFlyover {
-  event: 'active' | 'off' | 'fallback' | 'tier';
-  reason?: string;
-  tier?: 0 | 1 | 2 | 3;
-  driver?: 'scroll' | 'frame';
 }
 
 /**
@@ -244,8 +233,6 @@ interface RumAttribution {
   shifted?: string;
   /* bfcache */
   reasons?: string;
-  /* the flyover (FLYOVER) */
-  flyover?: RumFlyover;
 }
 
 /**

@@ -38,7 +38,6 @@ function AdminOutboxPage() {
       description={t('page-description', {
         defaultValue: 'Events that gave up delivering, why, and a way to send them again or discard them.',
       })}
-      wide
       backTo="/admin"
     >
       <AdminBody width="narrow">

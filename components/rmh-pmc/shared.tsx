@@ -18,7 +18,6 @@ import { useMagnetic } from './motion/useMagnetic';
 import { BackgroundVideo } from './motion/BackgroundVideo';
 import { Aperture } from './motion/Aperture';
 import { Tunnel } from './motion/Tunnel';
-import { Wordmark } from './motion/Wordmark';
 import { gsap } from './motion/gsap';
 import { prefersReducedMotion } from './motion/prefers';
 import { cubicBezier, menuHidden, nextPhase, settlePhase } from './motion/menu-math';
@@ -450,13 +449,34 @@ export function Nav() {
 
 /* ── footer ──────────────────────────────────────────────────────────────── */
 
+// A fixed Latin logotype, so it is not translated; a translated company line that keeps it gets the lit glyphs.
+const BRAND = 'RMH PMC';
+
+/**
+ * The company line, with the brand name's glyphs lighting sodium under a fine pointer (CSS only, no script).
+ * The glyphs are plain inline text, so the name reads, copies and finds as one word; no hidden second copy.
+ */
+function CompanyLine({ line }: { line: string }) {
+  const at = line.lastIndexOf(BRAND);
+  if (at < 0) return <>{line}</>;
+  return (
+    <>
+      {line.slice(0, at)}
+      <span className="footer-brand">
+        {Array.from(BRAND).map((ch, i) => (ch === ' ' ? ' ' : <span key={i} className="footer-brand-glyph">{ch}</span>))}
+      </span>
+      {line.slice(at + BRAND.length)}
+    </>
+  );
+}
+
 export function Footer() {
   const { t } = useTranslation('c-rmh-pmc');
   return (
     <footer className="footer">
       <div className="wrap">
         <p className="t-section footer-line">
-          {t('company-line', { defaultValue: 'Peace through lethality. Order through strength. RMH PMC.' })}
+          <CompanyLine line={t('company-line', { defaultValue: 'Peace through lethality. Order through strength. RMH PMC.' })} />
         </p>
         <div className="footer-cols">
           <div className="footer-col">
@@ -480,7 +500,6 @@ export function Footer() {
           <span className="t-small">{t('footer-fiction', { defaultValue: 'RMH PMC is a work of fiction.' })}</span>
           <a href="/" className="t-small link-draw footer-back">{t('back-to-rmh-studios', { defaultValue: 'Back to RMH Studios' })}</a>
         </div>
-        <Wordmark />
       </div>
     </footer>
   );

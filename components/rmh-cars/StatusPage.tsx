@@ -11,7 +11,35 @@ import { reportClientError } from '@/lib/client-errors';
 import { orFallback } from '@/lib/errors/settle';
 import { isStaleBuildError, reloadForStaleBuild } from '@/lib/stale-build';
 import { Cta } from './shared';
-import { CoachWheel, FrameOrnament } from './ornament';
+
+/** A coach door drawn in the chrome colours: shut with a keyhole, or ajar (the error page). */
+function DoorMark({ ajar = false }: { ajar?: boolean }) {
+  return (
+    <svg className="rmhc-status-door" viewBox="0 0 120 160" aria-hidden="true" focusable="false" fill="none" stroke="#d4af5a" strokeWidth="1.5">
+      <path d="M12 156V52a48 48 0 0 1 96 0v104z" />
+      <path d="M20 156V54a40 40 0 0 1 80 0v102" strokeOpacity="0.5" />
+      {ajar ? (
+        <>
+          <path d="M60 14v142" />
+          <path d="M60 22 100 36v104L60 150z" fill="#1d1416" />
+          <path d="M70 66 90 72v22l-20 6z" strokeOpacity="0.6" />
+          <path d="M70 112 90 108v20l-20 6z" strokeOpacity="0.6" />
+        </>
+      ) : (
+        <>
+          <path d="M60 14v142" />
+          <rect x="28" y="44" width="26" height="40" rx="2" strokeOpacity="0.6" />
+          <rect x="66" y="44" width="26" height="40" rx="2" strokeOpacity="0.6" />
+          <rect x="28" y="96" width="26" height="42" rx="2" strokeOpacity="0.6" />
+          <rect x="66" y="96" width="26" height="42" rx="2" strokeOpacity="0.6" />
+          <circle cx="60" cy="90" r="4.5" fill="#d4af5a" stroke="none" />
+          <path d="M58 93h4l1.5 9h-7z" fill="#d4af5a" stroke="none" />
+        </>
+      )}
+      <path d="M4 156h112" />
+    </svg>
+  );
+}
 
 export function CarsErrorPage({ error, reset }: { error: unknown; reset?: () => void }) {
   const { t } = useTranslation('c-rmh-cars');
@@ -32,9 +60,8 @@ export function CarsErrorPage({ error, reset }: { error: unknown; reset?: () => 
     <section className="rmhc-status" role="alert">
       <div className="rmhc-wrap">
         <div className="rmhc-frame rmhc-status-panel">
-          <FrameOrnament crown />
-          <CoachWheel className="rmhc-status-wheel" />
-          <h1 className="rmhc-title">{t('status-error-title', { defaultValue: 'A wheel has come off.' })}</h1>
+          <DoorMark ajar />
+          <h1 className="rmhc-title">{t('status-error-door', { defaultValue: 'The door is ajar, and something is wrong.' })}</h1>
           <p className="rmhc-lede">
             {t('status-error-line', { defaultValue: 'This page failed to load. Try again, or return to the Mews.' })}
           </p>
@@ -43,7 +70,7 @@ export function CarsErrorPage({ error, reset }: { error: unknown; reset?: () => 
               {t('status-retry', { defaultValue: 'Try again' })}
             </button>
             <Cta to="/rmh-cars" variant="line">
-              {t('status-home', { defaultValue: 'Back to the Mews' })}
+              {t('status-home-yard', { defaultValue: 'Back to the yard' })}
             </Cta>
           </div>
         </div>
@@ -58,16 +85,15 @@ export function CarsNotFoundPage() {
     <section className="rmhc-status">
       <div className="rmhc-wrap">
         <div className="rmhc-frame rmhc-status-panel">
-          <FrameOrnament crown />
-          <CoachWheel className="rmhc-status-wheel" />
-          <h1 className="rmhc-title">{t('status-missing-title', { defaultValue: 'No coach stands in this bay.' })}</h1>
+          <DoorMark />
+          <h1 className="rmhc-title">{t('status-missing-door', { defaultValue: 'The door is closed.' })}</h1>
           <p className="rmhc-lede">
-            {t('status-missing-line', {
-              defaultValue: 'The page you asked for is not in the Mews. The showroom and the rideshare are both a door away.',
+            {t('status-missing-line-door', {
+              defaultValue: 'The page you asked for is not in the Mews. The yard and the showroom are both a door away.',
             })}
           </p>
           <div className="rmhc-hero-actions">
-            <Cta to="/rmh-cars">{t('status-home', { defaultValue: 'Back to the Mews' })}</Cta>
+            <Cta to="/rmh-cars">{t('status-home-yard', { defaultValue: 'Back to the yard' })}</Cta>
             <Cta to="/rmh-cars/models" variant="line">
               {t('status-showroom', { defaultValue: 'Open the showroom' })}
             </Cta>

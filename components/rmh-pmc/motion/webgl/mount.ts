@@ -20,6 +20,8 @@
  * allocations (preallocated vectors, uniforms written in place).
  */
 
+import { registerCanvasRedraw } from '@/lib/render/canvas-redraw';
+
 /** What an effect hands back to the mount. */
 export interface WebglEffect {
   /** CSS pixel size of the host and the pixel ratio to render at. Called once, then on every host resize. */
@@ -155,6 +157,7 @@ export function mountWebglEffect<P>(options: MountOptions<P>): MountHandle {
   let framesDrawn = 0;
   let io: IntersectionObserver | null = null;
   let ro: ResizeObserver | null = null;
+  let releaseRedraw: (() => void) | null = null;
 
   const tick = (now: number) => {
     raf = requestAnimationFrame(tick);
@@ -191,6 +194,8 @@ export function mountWebglEffect<P>(options: MountOptions<P>): MountHandle {
     canvas.removeEventListener('webglcontextlost', onLost);
     io?.disconnect();
     ro?.disconnect();
+    releaseRedraw?.();
+    releaseRedraw = null;
     const e = effect;
     effect = null;
     if (e) {
@@ -221,6 +226,10 @@ export function mountWebglEffect<P>(options: MountOptions<P>): MountHandle {
         return;
       }
       effect = made;
+      // WebGL keeps no picture between frames, so a reader (the idle takeover's capture) asks for one.
+      releaseRedraw = registerCanvasRedraw(canvas, () => {
+        effect?.frame(performance.now() / 1000, 0);
+      });
     } catch (error) {
       if (!destroyed) {
         destroyed = true;

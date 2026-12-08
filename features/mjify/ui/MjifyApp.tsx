@@ -71,34 +71,42 @@ export default function MjifyApp() {
 
   return (
     <PageLayout
-      wide
       title={t('title', { defaultValue: 'MJify' })}
       description={t('description', { defaultValue: 'Turn any image into Marlon Jack.' })}
       headerRight={<IdleSwitch />}
     >
-      <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_15rem] md:items-start">
-        <div className="flex min-w-0 flex-col gap-4">
-          <Stage mj={mj} onDropFile={(file) => void mj.chooseFile(file, 'source')} />
-          {solving ? (
-            <ProgressRow
-              label={
-                mj.solve.started
-                  ? t('solving.processing', { defaultValue: 'Processing…' })
-                  : t('solving.preparing', { defaultValue: 'Preparing…' })
-              }
-              percent={mj.solve.percent}
-              cancelLabel={t('cancel', { defaultValue: 'Cancel' })}
-              onCancel={mj.cancelJob}
-              testId="mjify-progress"
-            />
-          ) : null}
-        </div>
-        <div className="min-w-0">
-          {drawing ? (
-            <DrawControls color={mj.drawColor} onColor={mj.setDrawColor} onReset={mj.resetDraw} onBack={mj.backFromDraw} />
-          ) : (
-            <Controls mj={mj} onNewImage={() => (mj.hasLastImage ? mj.openDialog() : pick('source'))} />
-          )}
+      {/* The stage and its controls sit side by side where the column has room for both (a container query, so it
+          follows the site column, not the window); a narrower column stacks the controls under the stage. */}
+      <div className="@container">
+        <div className="grid gap-6 @xl:grid-cols-[minmax(0,1fr)_15rem] @xl:items-start">
+          <div className="flex min-w-0 flex-col gap-4">
+            <Stage mj={mj} onDropFile={(file) => void mj.chooseFile(file, 'source')} />
+            {solving ? (
+              <ProgressRow
+                label={
+                  mj.solve.started
+                    ? t('solving.processing', { defaultValue: 'Processing…' })
+                    : t('solving.preparing', { defaultValue: 'Preparing…' })
+                }
+                percent={mj.solve.percent}
+                cancelLabel={t('cancel', { defaultValue: 'Cancel' })}
+                onCancel={mj.cancelJob}
+                testId="mjify-progress"
+              />
+            ) : null}
+          </div>
+          <div className="min-w-0">
+            {drawing ? (
+              <DrawControls
+                color={mj.drawColor}
+                onColor={mj.setDrawColor}
+                onReset={mj.resetDraw}
+                onBack={mj.backFromDraw}
+              />
+            ) : (
+              <Controls mj={mj} onNewImage={() => (mj.hasLastImage ? mj.openDialog() : pick('source'))} />
+            )}
+          </div>
         </div>
       </div>
 

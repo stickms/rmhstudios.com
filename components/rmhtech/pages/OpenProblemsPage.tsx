@@ -1,16 +1,19 @@
 /**
- * Open problems: an honest list of what is not known or not achieved, followed
- * by the annotated bibliography the site rests on. Whole-brain emulation of a
- * human has not been achieved, and this page says so first.
+ * Open problems: six unsolved problems on a cyanotype, each with what would count as solved, then the annotated
+ * bibliography the site rests on. Whole-brain emulation of a human has not been achieved, and the page says so first.
+ * Choosing a numeral sets the works that bear on that problem first and quietens the rest; without script the list is
+ * complete in its own order.
  */
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { MomentumField } from '@/components/venture-fx';
-import { ClosingBand, Cta, PageHero, PlateHead } from '../shared';
-import { Divider, Neuron } from '../ornament/Specimens';
-import { usePageMotion } from '../motion/usePageMotion';
+import { Link } from '@tanstack/react-router';
+import { AiPage } from '../Shell';
 import { RefList } from '../Refs';
-import { REF_IDS } from '../references';
+import { REFERENCES, REF_IDS } from '../references';
 import type { RefId } from '../references';
+import { motionStill } from '@/lib/appearance/prefs';
+import { prefersReducedMotion } from '../motion/prefers';
+import './open-problems.css';
 
 function useReferenceNotes(): Record<RefId, string> {
   const { t } = useTranslation('c-rmhtech');
@@ -47,8 +50,11 @@ function useReferenceNotes(): Record<RefId, string> {
 
 export default function OpenProblemsPage() {
   const { t } = useTranslation('c-rmhtech');
-  const ref = usePageMotion<HTMLDivElement>();
   const notes = useReferenceNotes();
+  const [sel, setSel] = useState<number | null>(null);
+  const bib = useRef<HTMLDivElement>(null);
+  const rects = useRef<Map<string, DOMRect>>(new Map());
+
   const problems = [
     {
       id: 'wiring',
@@ -56,6 +62,10 @@ export default function OpenProblemsPage() {
       body: t('open.wiring.body', {
         defaultValue:
           'A connectome says which neurons connect, not how strongly, with which sign, on which timescale or with what plasticity. Two animals with identical wiring can differ in all of these, and simulation cannot recover them from the graph alone.',
+      }),
+      solved: t('open.wiring.solved', {
+        defaultValue:
+          'One animal’s wiring published with the sign and strength of each connection, and a model built from it that predicts a measurement it was not fitted to.',
       }),
     },
     {
@@ -65,6 +75,10 @@ export default function OpenProblemsPage() {
         defaultValue:
           'Many different parameter sets give the same firing statistics. A fit to the data that exist does not identify the model, so predictions from it carry a spread that is rarely reported.',
       }),
+      solved: t('open.param.solved', {
+        defaultValue:
+          'A fit that reports every parameter set consistent with the data, not one point, and predictions that carry that spread.',
+      }),
     },
     {
       id: 'scale',
@@ -72,6 +86,10 @@ export default function OpenProblemsPage() {
       body: t('open.scale.body', {
         defaultValue:
           'Point neurons, compartments, ion channels, molecules: which differences change behaviour is itself the question. The roadmap literature lists the levels and does not settle which is enough.',
+      }),
+      solved: t('open.scale.solved', {
+        defaultValue:
+          'For one named behaviour, the coarsest level at which a simulation still gets it right, shown by a finer level that changes nothing more.',
       }),
     },
     {
@@ -81,6 +99,10 @@ export default function OpenProblemsPage() {
         defaultValue:
           'For a small network “matches” can be defined by statistics. For a whole nervous system there is no agreed behavioural or physiological standard against which an emulation could be called faithful.',
       }),
+      solved: t('open.valid.solved', {
+        defaultValue:
+          'A written standard, accepted by people who disagree, naming which measurements an emulation must reproduce and to what tolerance.',
+      }),
     },
     {
       id: 'cost',
@@ -88,6 +110,10 @@ export default function OpenProblemsPage() {
       body: t('open.cost.body', {
         defaultValue:
           'Even the point-neuron count for a human brain is a large supercomputing problem, and it prices a model that is certainly too simple. Detailed models cost orders of magnitude more per neuron.',
+      }),
+      solved: t('open.cost.solved', {
+        defaultValue:
+          'A full-scale run at a stated level of detail, with its hours and energy published and its output checked against the smaller runs.',
       }),
     },
     {
@@ -97,79 +123,181 @@ export default function OpenProblemsPage() {
         defaultValue:
           'No human wiring diagram exists, and nothing on this site approaches one. The largest complete wiring diagram of an adult brain that we cite is that of a fly, and a simulation of it still needs the strengths and dynamics it does not contain.',
       }),
+      solved: t('open.wbe.solved', {
+        defaultValue:
+          'The wiring, strengths and dynamics of one human brain, published so that a stranger can rerun the emulation and check it.',
+      }),
     },
   ];
+
+  const order = useMemo<readonly RefId[]>(() => {
+    if (sel === null) return REF_IDS;
+    const hit = REF_IDS.filter((id) => REFERENCES[id].problems.includes(sel));
+    return [...hit, ...REF_IDS.filter((id) => !hit.includes(id))];
+  }, [sel]);
+  const hits = useMemo(
+    () => new Set<RefId>(sel === null ? [] : REF_IDS.filter((id) => REFERENCES[id].problems.includes(sel))),
+    [sel],
+  );
+  const dimmed = useMemo(() => new Set<RefId>(sel === null ? [] : REF_IDS.filter((id) => !hits.has(id))), [sel, hits]);
+  const marks = useMemo(() => {
+    const m: Partial<Record<RefId, string>> = {};
+    if (sel !== null) for (const id of hits) m[id] = t('open.bears', { defaultValue: 'Bears on problem {{p}}', p: sel });
+    return m;
+  }, [sel, hits, t]);
+
+  // The list reorders with a 240 ms FLIP; reduced motion and the Globe motion setting reorder at once.
+  const remember = () => {
+    const map = new Map<string, DOMRect>();
+    bib.current?.querySelectorAll<HTMLElement>('[data-ref]').forEach((el) => map.set(el.dataset.ref!, el.getBoundingClientRect()));
+    rects.current = map;
+  };
+  useLayoutEffect(() => {
+    const root = bib.current;
+    if (!root || rects.current.size === 0) return;
+    const before = rects.current;
+    rects.current = new Map();
+    if (prefersReducedMotion() || motionStill()) return;
+    root.querySelectorAll<HTMLElement>('[data-ref]').forEach((el) => {
+      const was = before.get(el.dataset.ref!);
+      if (!was) return;
+      const dy = was.top - el.getBoundingClientRect().top;
+      if (Math.abs(dy) < 1 || typeof el.animate !== 'function') return;
+      el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 240, easing: 'ease-out' });
+    });
+  }, [order]);
+  const choose = (n: number) => {
+    remember();
+    setSel((cur) => (cur === n ? null : n));
+  };
+  const clear = () => {
+    remember();
+    setSel(null);
+  };
+
   return (
-    <div ref={ref} className="k-page">
-      <PageHero
-        plate="VIII"
-        family="Incognita"
-        title={t('open.hero.title', { defaultValue: 'Open problems' })}
-        line={t('open.hero.line', {
-          defaultValue:
-            'What is not known, what has not been done, and what we would want settled before believing a bigger simulation.',
-        })}
-        specimen={<Neuron seed={21} depth={5} className="k-phero-svg" />}
-      />
-      <section className="k-sec" aria-labelledby="problems-h">
-        <div className="k-wrap">
-          <PlateHead
-            id="problems-h"
-            plate="I"
-            family="Problemata"
-            title={t('open.list.title', { defaultValue: 'Six things we do not know' })}
-          />
-          <ol className="k-numbered k-numbered--steps" data-stagger="">
-            {problems.map((p) => (
-              <li key={p.id}>
-                <strong>{p.title}.</strong> {p.body}
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
-      <section className="k-sec" aria-label={t('open.gears.label', { defaultValue: 'Gears to turn' })}>
-        <div className="k-wrap">
-          <MomentumField
-            label={t('open.gears.label', { defaultValue: 'Gears to turn' })}
-            className="k-fx-field"
-            gravity={0}
-            float={0.15}
-            bodies={[
-              { shape: 'cylinder', color: '#c9a24d', metalness: 1, roughness: 0.3, size: 0.2, label: t('open.gears.a', { defaultValue: 'Parameters' }) },
-              { shape: 'torus', color: '#c8794a', metalness: 1, roughness: 0.35, size: 0.19, label: t('open.gears.b', { defaultValue: 'Connections' }) },
-              { shape: 'octahedron', color: '#43b39a', metalness: 0.8, roughness: 0.3, size: 0.17, label: t('open.gears.c', { defaultValue: 'Timescales' }) },
-              { shape: 'icosahedron', color: '#3df2ff', metalness: 0.4, roughness: 0.2, size: 0.15, label: t('open.gears.d', { defaultValue: 'Noise' }) },
-            ]}
-          >
-            <p className="k-fx-field-cap">
-              {t('open.gears.cap', { defaultValue: 'Four things that are still unmeasured. Give them a push.' })}
-            </p>
-          </MomentumField>
-        </div>
-      </section>
-      <Divider />
-      <section className="k-sec k-reading" aria-labelledby="bib-h">
-        <div className="k-wrap">
-          <PlateHead
-            id="bib-h"
-            plate="II"
-            family="Bibliotheca"
-            title={t('open.bib.title', { defaultValue: 'Annotated bibliography' })}
-            lede={t('open.bib.lede', {
+    <AiPage id="open" className="op">
+      <header className="op-head">
+        <figure className="op-plate">
+          <img
+            src="/images/adaptive-intelligence/atkins-plate.webp"
+            alt={t('open.plate.alt', {
               defaultValue:
-                'Every paper the site cites, with what it is cited for. Adaptive Intelligence is fictional; the literature is real, and the authors are not affiliated with us.',
+                'A cyanotype of a branching seaweed, white on Prussian blue, its fronds dividing again and again like a nerve cell’s dendrites.',
             })}
+            width={1000}
+            height={1382}
+            fetchPriority="high"
+            decoding="async"
+            suppressHydrationWarning
           />
-          <RefList ids={REF_IDS} notes={notes} />
+          <figcaption>
+            {t('open.plate.cap', {
+              defaultValue:
+                'Anna Atkins, Cystoseira granulata, cyanotype from Photographs of British Algae, 1843–53.',
+            })}
+          </figcaption>
+        </figure>
+        <div className="op-head-text">
+          <p className="op-kicker">{t('open.kicker', { defaultValue: 'Six problems, stated flatly' })}</p>
+          <h1 className="op-title">{t('open.hero.title', { defaultValue: 'Open problems' })}</h1>
+          <p className="op-first">
+            {t('open.first', { defaultValue: 'Whole-brain emulation of a human has not been achieved.' })}
+          </p>
+          <p className="op-lede">
+            {t('open.hero.line', {
+              defaultValue:
+                'What is not known, what has not been done, and what we would want settled before believing a bigger simulation.',
+            })}
+          </p>
+        </div>
+      </header>
+
+      <section className="op-sheet" aria-labelledby="problems-h">
+        <h2 className="op-h2" id="problems-h">
+          {t('open.list.title', { defaultValue: 'Six things we do not know' })}
+        </h2>
+        <p className="op-hint">
+          {t('open.hint', { defaultValue: 'Choose a numeral to see the works that bear on that problem.' })}
+        </p>
+        <ol className="op-list">
+          {problems.map((p, i) => {
+            const n = i + 1;
+            const on = sel === n;
+            return (
+              <li key={p.id} className={`op-problem${on ? ' is-on' : ''}`}>
+                <button
+                  type="button"
+                  className="op-num"
+                  aria-pressed={on}
+                  aria-label={t('open.pick', {
+                    defaultValue: 'Problem {{n}}: {{title}}. Show the works that bear on it.',
+                    n,
+                    title: p.title,
+                  })}
+                  onClick={() => choose(n)}
+                >
+                  <span aria-hidden="true">{n}</span>
+                  {on ? <span className="op-num-tag">{t('open.selected', { defaultValue: 'selected' })}</span> : null}
+                </button>
+                <div className="op-body">
+                  <h3>{p.title}</h3>
+                  <p>{p.body}</p>
+                  <p className="op-solved">
+                    <span>{t('open.solved.label', { defaultValue: 'What would count as solved' })}</span>
+                    {p.solved}
+                  </p>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+
+      <section className="op-bib" aria-labelledby="bib-h">
+        <h2 className="op-h2" id="bib-h">
+          {t('open.bib.title', { defaultValue: 'Annotated bibliography' })}
+        </h2>
+        <p className="op-bib-lede">
+          {t('open.bib.lede', {
+            defaultValue:
+              'Every paper the site cites, with what it is cited for. Adaptive Intelligence is fictional; the literature is real, and the authors are not affiliated with us.',
+          })}
+        </p>
+        <p className="op-status" role="status">
+          {sel === null ? (
+            ''
+          ) : (
+            <>
+              {t('open.filter.status', {
+                defaultValue: 'Problem {{p}} selected: the {{n}} works that bear on it come first.',
+                p: sel,
+                n: hits.size,
+              })}{' '}
+              <button type="button" className="op-clear" onClick={clear}>
+                {t('open.filter.all', { defaultValue: 'Show every work in order' })}
+              </button>
+            </>
+          )}
+        </p>
+        <div ref={bib}>
+          <RefList ids={order} notes={notes} dimmed={dimmed} marks={marks} className="op-refs" />
         </div>
       </section>
-      <ClosingBand line={t('open.close.line', { defaultValue: 'Say what is unknown before saying what is possible.' })}>
-        <Cta to="/adaptive-intelligence/ethics">{t('open.close.ethics', { defaultValue: 'The ethics questions' })}</Cta>
-        <Cta to="/adaptive-intelligence/method" variant="line">
-          {t('open.close.method', { defaultValue: 'How we validate' })}
-        </Cta>
-      </ClosingBand>
-    </div>
+
+      <footer className="op-foot">
+        <p className="op-foot-line">
+          {t('open.close.line', { defaultValue: 'Say what is unknown before saying what is possible.' })}
+        </p>
+        <p className="op-foot-links">
+          <Link to="/adaptive-intelligence/ethics" className="op-link">
+            {t('open.close.ethics', { defaultValue: 'The ethics questions' })}
+          </Link>
+          <Link to="/adaptive-intelligence/method" className="op-link">
+            {t('open.close.method', { defaultValue: 'How we validate' })}
+          </Link>
+        </p>
+      </footer>
+    </AiPage>
   );
 }

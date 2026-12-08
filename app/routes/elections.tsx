@@ -3,13 +3,13 @@ import { createServerFn } from '@tanstack/react-start';
 import { ElectionsLayout } from '@/components/elections/site/Layout';
 import { ElectionsErrorPage, ElectionsNotFoundPage } from '@/components/elections/site/StatusPage';
 import electionsCss from '@/components/elections/elections.css?url';
-import vfxCss from '@/components/venture-fx/venture-fx.css?url';
-// Rozha One (display), Space Grotesk (body) and Space Mono (data), self-hosted with `font-display: optional`
-// (app/fonts/elections.css); the Rozha One and Space Grotesk Latin files are preloaded, because the display face
-// sets the hero and an `optional` face that misses the first paint stays missing. See lib/fonts/self-hosted.ts.
+import chromeCss from '@/components/elections/chrome.css?url';
+import statusCss from '@/components/elections/pages/status.css?url';
+// The returns edition's three faces (Libre Franklin headline and UI, PT Serif reading text, Space Mono data), self-hosted
+// with `font-display: optional` (app/fonts/elections.css). The Libre Franklin Latin file is preloaded because the bar
+// and every headline are set in it.
 import fontsCss from '@/app/fonts/elections.css?url';
-import rozhaOneLatin from '@/app/fonts/vendor/@fontsource/rozha-one/files/rozha-one-latin-400-normal.woff2?url';
-import spaceGroteskLatin from '@/app/fonts/vendor/@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2?url';
+import libreFranklinLatin from '@/app/fonts/vendor/@fontsource-variable/libre-franklin/files/libre-franklin-latin-wght-normal.woff2?url';
 import { preloadFont } from '@/lib/fonts/self-hosted';
 import { currentCycle, cycleOptions, parseDay, phaseOf } from '@/lib/elections/calendar';
 import { getElectionSnapshot } from '@/lib/elections/source.server';
@@ -17,7 +17,7 @@ import { buildFacts, headline } from '@/lib/elections/summary';
 import { validateElectionsSearch } from '@/lib/elections/site';
 
 /**
- * /elections — RMH Elections, the "Rococo republic": its own microsite (own
+ * /elections — RMH Elections, a returns board: its own microsite (own
  * nav, footer, stylesheet, fonts, 404 and error page), light only, outside the
  * site shell. This layout owns the ONE live-results store (components/elections/
  * site/context.tsx): the snapshot poll and the event stream run here, above the
@@ -74,13 +74,13 @@ export const Route = createFileRoute('/elections')({
   loader: ({ deps }) => getLite({ data: deps }),
   head: () => ({
     // Every page sets its own title and card; this is what the error and not-found pages show.
-    meta: [{ title: 'RMH Elections' }, { name: 'theme-color', content: '#F6EFE0' }],
+    meta: [{ title: 'RMH Elections' }, { name: 'theme-color', content: '#ebebe6' }],
     links: [
       { rel: 'stylesheet', href: fontsCss },
-      preloadFont(rozhaOneLatin),
-      preloadFont(spaceGroteskLatin),
-      { rel: 'stylesheet', href: vfxCss },
+      preloadFont(libreFranklinLatin),
       { rel: 'stylesheet', href: electionsCss },
+      { rel: 'stylesheet', href: chromeCss },
+      { rel: 'stylesheet', href: statusCss },
     ],
   }),
   component: ElectionsLayout,

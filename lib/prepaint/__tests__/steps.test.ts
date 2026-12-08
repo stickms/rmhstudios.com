@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { runPrepaint } from '@/lib/__tests__/prepaint-harness';
 import { buildPrepaintConfig } from '../config';
-import { PREPAINT_CODE } from '../generated';
-import { PREPAINT_STEPS } from '../index';
 
 /** The generated script's steps, run end to end in a fake DOM (see prepaint-harness). */
 describe('pre-paint steps', () => {
@@ -93,48 +91,6 @@ describe('pre-paint steps', () => {
     expect(run.runBody().style.backgroundColor).toBe('#0b1241');
     // A site page leaves the body transparent.
     expect(runPrepaint({ path: '/' }).runBody().style.backgroundColor).toBe('');
-  });
-
-  it('flyover: off before paint for the setting, reduced motion or Globe motion Still; never for On', () => {
-    expect(runPrepaint().attrs.has('data-flyover')).toBe(false);
-    expect(runPrepaint({ storage: { 'rmh-flyover': 'off' } }).attrs.get('data-flyover')).toBe('off');
-    expect(runPrepaint({ reducedMotion: true }).attrs.get('data-flyover')).toBe('off');
-    expect(runPrepaint({ storage: { 'rmh-jelly-motion': 'still' } }).attrs.get('data-flyover')).toBe('off');
-    // The Discord head ran the theme step and runs this one: the page there is just as flat for reduced motion.
-    const discord = runPrepaint({ config: buildPrepaintConfig({ discord: true }), reducedMotion: true });
-    expect(discord.attrs.get('data-flyover')).toBe('off');
-  });
-
-  it('flyover: runs after the theme step (which stamps Globe motion) and after the account seed', () => {
-    // The account seed writes the member's Off into storage first, and the step then stamps it on the same load.
-    const seeded = runPrepaint({ config: buildPrepaintConfig({ seed: { 'rmh-flyover': 'off' } }) });
-    expect(seeded.attrs.get('data-flyover')).toBe('off');
-    // A seeded On (null removes the key) clears a stale device value.
-    const cleared = runPrepaint({
-      storage: { 'rmh-flyover': 'off' },
-      config: buildPrepaintConfig({ seed: { 'rmh-flyover': null } }),
-    });
-    expect(cleared.attrs.has('data-flyover')).toBe(false);
-    const order = PREPAINT_STEPS.map((s) => s.name);
-    expect(order.indexOf('flyover')).toBeGreaterThan(order.indexOf('theme'));
-    expect(order.indexOf('flyover')).toBeGreaterThan(order.indexOf('account-seed'));
-    expect(PREPAINT_STEPS.find((s) => s.name === 'flyover')?.discord).toBe(true);
-  });
-
-  it('flyover: never throws with storage blocked, and still honours the signals that need none', () => {
-    expect(() => runPrepaint({ brokenStorage: true })).not.toThrow();
-    expect(runPrepaint({ brokenStorage: true }).attrs.has('data-flyover')).toBe(false);
-    // The step catches its own storage error, so a device asking for reduced motion is still flat.
-    expect(runPrepaint({ brokenStorage: true, reducedMotion: true }).attrs.get('data-flyover')).toBe('off');
-  });
-
-  it('the flyover step stays under 300 B minified', () => {
-    const code = PREPAINT_CODE;
-    const at = code.indexOf('data-flyover');
-    const start = code.lastIndexOf('function', at);
-    const end = code.indexOf('}function', at) + 1;
-    // The generated file stores the code as an escaped string literal: unescape the quotes before counting.
-    expect(code.slice(start, end).replace(/\\"/g, '"').length).toBeLessThanOrEqual(300);
   });
 
   it('one failing step never blocks the others', () => {

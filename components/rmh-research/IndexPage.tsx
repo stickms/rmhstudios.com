@@ -304,10 +304,8 @@ function Sky({ query, onMatches }: { query: string; onMatches: (n: number | null
 
 /* ── the legend: how to read the figure ──────────────────────────────────── */
 
-function Legend() {
+function Key() {
   const { t } = useTranslation('c-rmh-research');
-  const n = useNumber();
-  const labels = useFieldLabels();
   return (
     <div className="ix-legend">
       <h2 className="ix-legend-h">{t('ix-legend-h', { defaultValue: 'How to read it' })}</h2>
@@ -336,7 +334,20 @@ function Legend() {
           to: ARCHIVE_STATS.to,
         })}
       </p>
-      <h2 className="ix-legend-h">{t('ix-fields-h', { defaultValue: 'The twelve fields' })}</h2>
+    </div>
+  );
+}
+
+/** The twelve sectors as a band under the poster: code, name and paper count, each a way into its field. */
+function FieldBand() {
+  const { t } = useTranslation('c-rmh-research');
+  const n = useNumber();
+  const labels = useFieldLabels();
+  return (
+    <nav className="ix-band" aria-labelledby="ix-fields-h">
+      <h2 className="ix-legend-h" id="ix-fields-h">
+        {t('ix-fields-h', { defaultValue: 'The twelve fields' })}
+      </h2>
       <ol className="ix-fields">
         {FIELDS.map((f) => (
           <li key={f.id}>
@@ -348,7 +359,43 @@ function Legend() {
           </li>
         ))}
       </ol>
-    </div>
+    </nav>
+  );
+}
+
+/** The newest paper in the sky: the outermost ring, with how many earlier papers it stands on. */
+const NEWEST = (() => {
+  const papers = PAPERS.filter((p) => p.kind !== 'report');
+  const year = Math.max(...papers.map((p) => p.year));
+  return papers.filter((p) => p.year === year).sort((a, b) => b.refs.length - a.refs.length || a.id.localeCompare(b.id))[0];
+})();
+
+function Newest() {
+  const { t } = useTranslation('c-rmh-research');
+  const labels = useFieldLabels();
+  if (!NEWEST) return null;
+  const by = authorsOf(NEWEST)
+    .map((a) => a.name)
+    .join(', ');
+  return (
+    <aside className="ix-new" aria-labelledby="ix-new-h">
+      <h2 className="ix-legend-h" id="ix-new-h">
+        {t('ix-new-h', { defaultValue: 'Newest in the sky' })}
+      </h2>
+      <Link className="ix-new-title" to="/rmh-research/paper/$paperId" params={{ paperId: NEWEST.id }}>
+        {NEWEST.title}
+      </Link>
+      <p className="ix-new-by">
+        {by} · <span className="num">{NEWEST.year}</span> · {labels.name(NEWEST.field)}
+      </p>
+      <p className="ix-new-on">
+        {t('ix-new-on', {
+          count: NEWEST.refs.length,
+          defaultValue_one: 'It stands on {{count}} earlier paper: one line, drawn inward from its star at the rim.',
+          defaultValue: 'It stands on {{count}} earlier papers: {{count}} lines, drawn inward from its star at the rim.',
+        })}
+      </p>
+    </aside>
   );
 }
 
@@ -653,24 +700,29 @@ export default function IndexPage() {
   const [count, setCount] = useState<number | null>(null);
   return (
     <div className="ix">
+      <div className="ix-sky-band">
       <section className="ix-poster" aria-labelledby="ix-title">
         <div className="ix-head">
           <p className="ix-kicker">{t('home-hero-kicker', { defaultValue: 'The research institute of RMH Studios' })}</p>
-          <h1 className="ix-title" id="ix-title">
+          <h1 className="ix-title settle-title" id="ix-title">
             <span>{t('ix-title-a', { defaultValue: 'a chart of who relied' })}</span> <em>{t('ix-title-b', { defaultValue: 'on whom' })}</em>
           </h1>
+          <span className="folio-rule" aria-hidden="true" />
           <p className="ix-lede">
             {t('ix-lede', {
               defaultValue: 'RMH Research publishes in every major field and measures its work by the r-index. This is the whole archive at once, each paper placed by its field and its year, each citation a line toward the work it stood on.',
             })}
           </p>
           <Find query={query} setQuery={setQuery} count={count} />
-          <Legend />
+          <Newest />
         </div>
         <div className="ix-sky">
           <Sky query={query} onMatches={setCount} />
+          <Key />
         </div>
+        <FieldBand />
       </section>
+      </div>
       <Essay />
     </div>
   );
