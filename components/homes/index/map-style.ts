@@ -2,10 +2,10 @@
  * The plat sheet's base map: the key-less OpenStreetMap raster, laid on a paper-coloured background layer at 55%
  * opacity, taken to greyscale and a little flat, so the streets read as ink on survey paper and the lots are the
  * strongest thing on the sheet. The paint is applied in the GL layer, not as a CSS filter, so the pins above stay
- * crisp. The colour is `--p-bg` of `.hm-p-index` (`PAGE_BG.index`); a test holds the two together.
+ * crisp. The colour is the survey ground (`--hm-survey`, `SURVEY_GROUND`); a test holds the two together.
  */
 import type { StyleSpecification } from 'maplibre-gl';
-import { PAGE_BG } from '@/lib/homes/pages';
+import { SURVEY_GROUND } from '@/lib/homes/pages';
 
 export const PLAT_STYLE: StyleSpecification = {
   version: 8,
@@ -18,7 +18,7 @@ export const PLAT_STYLE: StyleSpecification = {
     },
   },
   layers: [
-    { id: 'paper', type: 'background', paint: { 'background-color': PAGE_BG.index } },
+    { id: 'paper', type: 'background', paint: { 'background-color': SURVEY_GROUND } },
     {
       id: 'osm',
       type: 'raster',

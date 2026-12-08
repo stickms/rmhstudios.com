@@ -1,6 +1,6 @@
 /**
- * RMHHomes: the not-found and error pages, in the chrome's graphite and brass. The 404 is a house that is not there:
- * the mark's roof on its lot line with the right wall missing, and the address the visitor typed. (A listing that is
+ * RMHHomes: the not-found and error pages, on survey paper. The 404 is a house that is not there:
+ * the mark's roof on its lot line with the right wall missing, drawn in ink on a lot outlined in survey red. (A listing that is
  * gone, rented or removed is the listing page's own state, not this one.)
  */
 import { Link, useRouterState } from '@tanstack/react-router';
@@ -12,7 +12,9 @@ export function HomesNotFoundPage() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   return (
     <section className="hm-status" aria-labelledby="hm-status-h">
-      <Mark open className="hm-status-mark" />
+      <span className="hm-status-lot" aria-hidden="true">
+        <Mark open className="hm-status-mark" />
+      </span>
       <p className="hm-status-addr">
         <span aria-hidden="true">404</span> Lot Line Road
       </p>
@@ -23,7 +25,7 @@ export function HomesNotFoundPage() {
         {t('nf-body', { defaultValue: 'Nothing is filed under {{path}}. The lot is empty or the number is wrong.', path: pathname })}
       </p>
       <p className="hm-status-links">
-        <Link to="/homes" className="hm-textlink">
+        <Link to="/homes" className="hm-btn">
           {t('nf-browse', { defaultValue: 'Browse homes' })}
         </Link>
         <Link to="/homes/submit" className="hm-textlink">
@@ -42,7 +44,9 @@ export function HomesErrorPage({ error, reset }: { error: unknown; reset: () => 
   void error;
   return (
     <section className="hm-status" aria-labelledby="hm-status-h">
-      <Mark open className="hm-status-mark" />
+      <span className="hm-status-lot" aria-hidden="true">
+        <Mark open className="hm-status-mark" />
+      </span>
       <p className="hm-status-addr">
         <span aria-hidden="true">500</span> Lot Line Road
       </p>

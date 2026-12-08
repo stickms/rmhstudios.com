@@ -145,7 +145,9 @@ export default function PlatMap({ listings, center, activeId, onActive, onSelect
 
   const zoom = proj?.zoom ?? 0;
   const showBins = !compact && proj != null && zoom < PIN_ZOOM;
-  const bins = useMemo(() => (showBins && proj ? binPoints(proj.points, binSize(proj.zoom)) : []), [showBins, proj]);
+  // On a phone every bin is a 44px touch target in the data too (not only in the CSS), so each holds its count and none overlap.
+  const minBin = box.w > 0 && box.w < 1024 ? 44 : 0;
+  const bins = useMemo(() => (showBins && proj ? binPoints(proj.points, Math.max(binSize(proj.zoom), minBin)) : []), [showBins, proj, minBin]);
   const pins = useMemo(() => (!showBins && proj ? resolvePins(proj.points) : null), [showBins, proj]);
 
   const initialCenter = center ?? { lat: 39.5, lng: -98.35 };
@@ -255,12 +257,12 @@ export default function PlatMap({ listings, center, activeId, onActive, onSelect
       {!compact ? (
         <div className="ix-surveygrid" aria-hidden="true">
           {Array.from({ length: cols }, (_, i) => (
-            <span key={`c${i}`} className="ix-ref ix-ref-col" style={{ insetInlineStart: 96 * (i + 1) - 48 }}>
+            <span key={`c${i}`} className="ix-ref ix-ref-col" style={{ left: 96 * (i + 1) - 48 }}>
               {String.fromCharCode(65 + (i % 26))}
             </span>
           ))}
           {Array.from({ length: rows }, (_, i) => (
-            <span key={`r${i}`} className="ix-ref ix-ref-row" style={{ insetBlockStart: 96 * (i + 1) - 48 }}>
+            <span key={`r${i}`} className="ix-ref ix-ref-row" style={{ top: 96 * (i + 1) - 48 }}>
               {i + 1}
             </span>
           ))}
