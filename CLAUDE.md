@@ -36,7 +36,7 @@ guides, use `rg -n '^##' <guide>` to find the relevant section.
   client. Existing untyped handlers use `defineHandler()`. The developer API uses `withDeveloperApi`. Keep auth, rate
   limits and Zod validation in the wrapper. Use `lib/ssrf-guard.server` for user-supplied URL fetches.
   [API guide](app/CLAUDE.md#adding-an-api-route)
-- Before a UI commit read [design.md](design.md),
+- Before designing or briefing any UI work, read [design.md](design.md) (its checklist comes first),
   [the UI definition of done](docs/design-language.md#0-definition-of-done-for-a-ui-commit) and
   [page consistency](docs/page-consistency.md). The site has no house style (owner, 2026-12-06): Steel is retired and
   its [plan](docs/archive/2026/plans/2026-11-11-steel-design-implementation.md) is archived, so nothing in it is a rule.
@@ -46,6 +46,8 @@ guides, use `rg -n '^##' <guide>` to find the relevant section.
   tier and the app theme on full-screen routes; use the shared controls and page frame. A small edit follows the page it
   is on. Check Day and Night at 390px and 1280px, plus Arabic. For changes affecting Safari's bars use the
   [iOS screenshot workflow](docs/ios-safari-screenshots.md).
+- A UI brief handed to a subagent names the design.md sections that apply (3 Type, 6 Words, 8 Sources, and 9 for a
+  full-screen app) and links the file, so the builder reads design.md itself and not a summary of it.
 - A redesign, a new page recipe, a new visual treatment or a new full-screen screen starts from
   [design sources](docs/design-sources.md), which states rules SR1 to SR7: find at least three references with the
   Awwwards MCP or the galleries there, take ideas and measurements and never another site's code or assets, and pull
