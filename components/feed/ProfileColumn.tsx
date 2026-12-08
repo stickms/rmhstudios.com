@@ -155,7 +155,7 @@ export function ProfileColumn({
         </ArrivalSuspense>
       )}
 
-      <div className="pt-4">
+      <div className="mb-6 empty:hidden">
         <ProfileShowcase
           modules={profile.modules ?? []}
           isOwner={profile.isOwnProfile}

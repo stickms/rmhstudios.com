@@ -34,7 +34,7 @@
   align-items: center;
   gap: 12px;
   padding-block-end: 12px;
-  border-block-end: 1px solid var(--site-border);
+  border-block-end: 1px solid var(--lq-rule);
 }
 
 .conversation__thread {
@@ -48,28 +48,65 @@
   margin-inline-start: -4px;
 }
 
-/* Your message: right aligned, ink fill, no dot (P3). The time sits under it in `t-meta`. */
+/* Meniscus bubbles (docs/design-language.md section 11, "Messages"). Yours: at the inline end, an ink droplet (flat ink,
+   the ground as its text). Theirs: at the inline start, poured in pool-2. Both on the 20px curve with a 6px tail corner
+   at the foot nearest the speaker, written logically so it flips in Arabic. Who said it is also carried by the side and
+   the face, never by the fill alone. The time sits under it in `t-meta`. */
 .conversation__mine {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
 }
-.conversation__bubble {
-  max-inline-size: 80%;
-  padding: 8px 12px;
-  border-radius: var(--site-radius);
-  background: var(--site-accent);
-  color: var(--site-accent-fg);
+.conversation__bubble,
+.conversation__theirs {
+  max-inline-size: min(80%, 34em);
+  padding: 10px 14px;
+  border-radius: var(--lq-media-radius);
+  font-size: 16px;
+  line-height: 24px;
   overflow-wrap: anywhere;
+}
+.conversation__bubble {
+  border-end-end-radius: 6px;
+  background: var(--site-text);
+  color: var(--site-bg);
 }
 .conversation__theirs {
-  max-inline-size: 90%;
-  overflow-wrap: anywhere;
+  border-end-start-radius: 6px;
+  background: var(--lq-pool-2);
+  color: var(--site-text);
+}
+/* Inside a bubble, links take the bubble's own ink (an accent link on ink would fail contrast) and are underlined. */
+.conversation__bubble a {
+  color: inherit;
+  text-decoration: underline;
 }
 
+/* The message field: the one sheet, on the pearl rim and the 28px curve, set a little off the column's foot. The field
+   inside drops its own pool so there is one boundary. */
 .conversation__composer {
   flex: none;
-  padding-block-start: 12px;
-  border-block-start: 1px solid var(--site-border);
-  background: var(--site-bg);
+  margin-block-start: 8px;
+  padding: 8px;
+  border: 1px solid transparent;
+  border-radius: var(--site-radius-pool);
+  background:
+    linear-gradient(var(--lq-sheet), var(--lq-sheet)) padding-box,
+    var(--lq-rim) border-box;
+}
+.site-shell .conversation__composer textarea.surface-field {
+  background: transparent;
+}
+@media (forced-colors: active) {
+  .conversation__composer,
+  .conversation__theirs {
+    border: 1px solid CanvasText;
+  }
+}
+
+/* Times, handles and receipts in the body face at the meta size (spec decision 13: DM Mono is for code only). */
+.site-shell .conversation .t-meta {
+  font-family: var(--site-font-body);
+  font-size: 13px;
+  line-height: 18px;
 }

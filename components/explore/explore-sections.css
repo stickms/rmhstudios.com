@@ -1,21 +1,16 @@
-/* Explore's sections (components/explore/ExploreSections.tsx): a section per hub after the hero, as the base page of
-   shopify.com/editions (fall 2026) continues below its web. Each opens on a window onto the web (the edition's navy
-   panel, --xw-* from explore-index.css) close on the hub's cluster, then the hub's name in giant outlined type and its
-   things as cards, in the reader's theme (the Editions panels: the ink at 6% over the ground, its hairline, square
-   corners).
-
-   Every window holds a still drawing of its cluster, so the page is whole on a phone, on iOS, with motion off and
-   without script. From 1024px, with motion on and not on iOS, one canvas in a sticky layer behind the sections
-   (.xs-stage) flies from hub to hub as the page scrolls (components/explore/web/stage.ts): the stage marks the sections
-   [data-zoom] to show the layer and [data-drawn] once it has drawn, and only then do the stills hide and the windows
-   turn clear. The layer sticks under the bar, never at the window's edge, and iOS never shows it
-   (lib/__tests__/ios-edge-contract.test.ts). From 1024px the hero's index is repeated as the sections' rail, under
-   "Explore" in the site's sidebar; the current section's row is in the ink with its dot filled. */
+/* Explore's sections (components/explore/ExploreSections.tsx), Meniscus (docs/design-language.md section 11,
+   "Explore"): a section per hub after the hero. Its head is the hub's name as a 21.25 title with its size in muted
+   tabular figures and a quiet "See all" pill at the end; under it, its things. Games and apps run as a sideways row of
+   4:5 pool tiles (the releases row), each holding its art as a concentric square: tile 28, art 20 (the tile less its
+   8px inset), the name under the art. The other hubs are Explore's rows on the ground, the posts are feed rows. No
+   panels, no hairline boxes, no mono and no numbers. Static paints only; the row scrolls natively with an inline-end
+   fade, mirrored in Arabic. From 1024px the hero's index is repeated as the sections' rail, under "Explore" in the
+   site's sidebar. */
 
 .xs {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  margin-block: 8px 40px;
+  margin-block: 16px 40px;
 }
 .xs-rail {
   display: none;
@@ -24,126 +19,89 @@
   position: relative;
   min-inline-size: 0;
 }
-.xs-stage {
-  display: none;
-}
 .xs-section {
   position: relative;
-  z-index: 1;
+  scroll-margin-block-start: 16px;
 }
-
-/* The window: the navy panel, wider than tall on a phone, with the cluster's still drawing filling it. A drawing: its
-   positions are physical, the same in Arabic. */
-.xs-window {
-  position: relative;
-  aspect-ratio: 3 / 2;
-  overflow: hidden;
-  background: var(--xw-panel);
-  direction: ltr;
-}
-.xs .xs-still {
-  position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-}
-/* The section's hub is lit, as the canvas lights it on arrival: its spokes to its leaves run green; its dust stays
-   blue. */
-.xs-still path:not([class]) {
-  stroke: var(--xw-lit);
-}
-.xs-still__hub,
-.xs-still__dot {
-  fill: var(--xw-hub);
-}
-.xs-still__box {
-  fill: var(--xw-panel);
-  stroke: var(--xw-label);
-  stroke-width: 1;
-  vector-effect: non-scaling-stroke;
-}
-
-/* The band under the window: the page's own ground (it covers the web's layer between windows), the giant name, the
-   section's heading row and its cards. */
 .xs-band {
-  container-type: inline-size;
-  padding-block: 10px 56px;
-  background: var(--ed-ground, var(--site-bg));
-}
-/* The hub's name as the edition sets its section names: display type outlined in the ink. Sized to the column so the
-   longest English name ("Communities", about 5.6 em, so 84% of the column) fits; a longer one in another language
-   breaks rather than overflows. */
-.xs-title {
-  margin: 0 0 20px;
-  font-size: min(15cqi, 200px);
-  font-weight: 400;
-  line-height: 0.95;
-  letter-spacing: -0.04em;
-  overflow-wrap: break-word;
-  color: transparent;
-  -webkit-text-stroke: 1px var(--ed-ink, var(--site-text));
+  padding-block: 20px 28px;
 }
 .xs-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 12px;
-  margin-block-end: 16px;
-  padding-block-end: 8px;
-  border-block-end: 1px solid var(--ed-hair, var(--site-border));
-}
-.xs-head__num {
-  font-family: var(--site-font-mono);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  color: var(--ed-soft, var(--site-text-muted));
+  margin-block-end: 12px;
 }
 .xs-head__name {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
   margin: 0;
-  font-size: 18px;
-  line-height: 22px;
-  font-weight: 500;
-  letter-spacing: 0;
-  color: var(--ed-ink, var(--site-text));
+  color: var(--site-text);
+  font-size: 21.25px;
+  font-weight: 600;
+  line-height: 28px;
+  letter-spacing: -0.01em;
 }
 .xs-head__count {
-  font-family: var(--site-font-mono);
-  font-size: 0.6em;
-  font-weight: 400;
-  color: var(--ed-soft, var(--site-text-muted));
+  position: static;
+  color: var(--site-text-muted);
+  font-size: 13.6px;
+  font-weight: 500;
+  line-height: 20px;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
 }
+/* "See all": a small quiet pill (36px, a 44px hit area). */
 .xs-head__all {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 36px;
   margin-inline-start: auto;
-  font-family: var(--site-font-mono);
-  font-size: 12px;
-  color: var(--ed-ink, var(--site-text));
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  padding-inline: 16px;
+  border-radius: var(--site-radius-pill);
+  background: var(--lq-pool-2);
+  color: var(--site-text);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.xs-head__all::after {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
+}
+.xs-head__all:hover {
+  background: var(--lq-pool-3);
 }
 
-/* The cards: Editions panels in a grid, 16px apart. */
+/* The rows: Explore's own, on the ground, one hairline between them from the text column. */
 .xs-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  column-gap: 32px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .xs-card {
   min-inline-size: 0;
-  padding: 12px 14px;
-  border: 1px solid var(--ed-hair-strong, var(--site-border));
-  background: var(--ed-panel, transparent);
-  color: var(--ed-ink, var(--site-text));
+  padding-block: 10px;
+  border-block-end: 1px solid var(--lq-rule);
+  color: var(--site-text);
 }
 .xs-card__link {
-  display: block;
+  display: flex;
+  align-items: center;
+  min-block-size: 44px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   color: inherit;
+  font-size: 15px;
+  font-weight: 500;
   text-decoration: none;
 }
 .xs-card__link:hover {
@@ -151,76 +109,113 @@
   text-underline-offset: 3px;
 }
 
-/* Games and apps: their art in an outlined box, the name under it in mono, as the web's thumbnails are boxed. */
+/* The releases row: tiles side by side, scrolling sideways past the column's end, faded at the inline end. */
 .xs-cards--art {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 104px), 1fr));
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  margin-inline: -4px;
+  padding: 4px 4px 8px;
+  mask-image: linear-gradient(to right, black calc(100% - 48px), transparent);
+}
+[dir='rtl'] .xs-cards--art {
+  mask-image: linear-gradient(to left, black calc(100% - 48px), transparent);
+}
+.xs-cards--art::-webkit-scrollbar {
+  display: none;
+}
+.xs-cards--art > li {
+  flex: none;
+  scroll-snap-align: start;
 }
 .xs-art {
-  display: grid;
-  gap: 6px;
-  color: var(--ed-ink, var(--site-text));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  inline-size: 132px;
+  aspect-ratio: 4 / 5;
+  padding: 8px;
+  border-radius: var(--site-radius-pool);
+  background: var(--lq-pool);
+  color: var(--site-text);
   text-decoration: none;
+  transition:
+    background-color 90ms ease,
+    transform 320ms var(--lq-spring);
+}
+.xs-art:hover {
+  background: var(--lq-pool-2);
+}
+.xs-art:active {
+  transform: scale(0.97);
+  transition-duration: 90ms;
+  transition-timing-function: var(--lq-out);
 }
 .xs-art__box {
   display: block;
+  flex: none;
   aspect-ratio: 1;
-  padding: 4px;
-  border: 1px solid var(--ed-hair-strong, var(--site-border));
-  background: var(--ed-panel, transparent);
+  overflow: hidden;
+  border-radius: var(--lq-media-radius);
+  background: var(--lq-pool-2);
 }
 .xs-art__pic {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  background: var(--site-bg-subtle);
 }
 .xs-art__title,
 .xs-art__meta {
   overflow: hidden;
+  padding-inline: 4px;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: var(--site-font-mono);
-  font-size: 12px;
-  font-weight: 400;
-  line-height: 16px;
-  letter-spacing: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 18px;
 }
 .xs-art__meta {
-  color: var(--ed-soft, var(--site-text-muted));
+  margin-block-start: -6px;
+  color: var(--site-text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
 }
-.xs-art:hover .xs-art__title {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+@media (max-width: 639.98px) {
+  .xs-art {
+    inline-size: 112px;
+  }
 }
 
-/* The posts are already panels (the feed's own card). */
+/* The posts are feed rows already. */
 .xs-posts {
   display: grid;
-  gap: 16px;
-  max-inline-size: 720px;
+  max-inline-size: 640px;
 }
 
 @media (min-width: 1024px) {
   /* The rail: the hero's index again, under "Explore" in the site's sidebar (Sidebar.tsx's local slot), so the
-     sidebar is the one index beside the page (owner, 2026-12-06). It speaks the sidebar's own language, mono words with
-     a dot at the column's end, filled where you are, and the hero's: each word after its two-digit number. A hairline
-     at its start hangs it from "Explore". */
+     sidebar is the one index beside the page (owner, 2026-12-06). It speaks the stem's language: words in the body face
+     with a dot at the column's end, filled where you are (the word turns ink as well, so the place is never the dot
+     alone). A hairline at its start hangs it from "Explore". No numbers (Meniscus has none). */
   .site-sidebar__local .xs-rail {
     display: block;
     margin-block: 2px 6px;
     margin-inline-start: 3px;
     padding-inline-start: 9px;
-    border-inline-start: 1px solid var(--ed-hair, var(--site-border));
-    /* On the ground: the sky clears behind the sidebar's own words but not behind these (FA7). */
-    background: var(--ed-ground, var(--site-bg));
+    border-inline-start: 1px solid var(--lq-rule);
   }
   .site-sidebar__local .xs-rail .xi-index {
     display: block;
     padding: 0;
     border: 0;
     background: none;
-    font-size: 12px;
+    font-family: var(--site-font-body);
+    font-size: 13.6px;
   }
   .site-sidebar__local .xs-rail .xi-index__row {
     position: relative;
@@ -228,13 +223,15 @@
     gap: 8px;
     min-block-size: 0;
     padding-block: 3px;
-    padding-inline-end: 22px;
-    line-height: 18px;
-    color: var(--ed-soft, var(--site-text-muted));
+    padding-inline: 0 22px;
+    border-radius: 0;
+    background: none;
+    font-weight: 400;
+    line-height: 20px;
+    color: var(--site-text-muted);
   }
   .site-sidebar__local .xs-rail .xi-index__num {
-    order: -1;
-    margin: 0;
+    display: none;
   }
   /* The dot sits beside the stem's link rows (site-shell.css). */
   .site-sidebar__local .xs-rail .xi-index__row::after {
@@ -259,11 +256,11 @@
   .site-shell:has(.xs[data-current='library']) .xs-rail li[data-hub='library'] .xi-index__row,
   .site-shell:has(.xs[data-current='writing']) .xs-rail li[data-hub='writing'] .xi-index__row,
   .site-shell:has(.xs[data-current='posts']) .xs-rail li[data-hub='posts'] .xi-index__row {
-    color: var(--ed-ink, var(--site-text));
+    color: var(--site-text);
   }
   /* Its own rule, so a browser without `:has()` (which drops the list above whole) keeps the hover. */
   .site-sidebar__local .xs-rail .xi-index__row:hover {
-    color: var(--ed-ink, var(--site-text));
+    color: var(--site-text);
   }
   .site-shell:has(.xs[data-current='games']) .xs-rail li[data-hub='games'] .xi-index__row::after,
   .site-shell:has(.xs[data-current='apps']) .xs-rail li[data-hub='apps'] .xi-index__row::after,
@@ -277,49 +274,26 @@
   }
   /* Without `:has()`: the row `trackSections` marked itself. Its own rules, so the lists above stay valid there. */
   .xs-rail li[data-current] .xi-index__row {
-    color: var(--ed-ink, var(--site-text));
+    color: var(--site-text);
   }
   .xs-rail li[data-current] .xi-index__row::after {
     background: currentColor;
   }
-
-  /* The layer behind the sections: as tall as the window under the bar and stuck there, taking no room of its own (its
-     negative end margin), under the sections. */
-  .xs-stage {
-    position: sticky;
-    inset-block-start: 16px;
-    z-index: 0;
-    block-size: calc(100vh - 16px);
-    margin-block-end: calc(16px - 100vh);
-    overflow: hidden;
-    background: var(--xw-panel);
-  }
-  .xs-canvas {
-    display: block;
-    width: 100%;
-    height: 100%;
-  }
 }
 
-/* The zoom, only where the stage may run it; the stills come back the moment any of this stops being true. */
-@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
-  /* Where the zoom may run, each window is a screen tall under the bar, so the camera's view of a hub fills it. On the
-     same gate as the zoom and set before any script (not on `data-zoom`), so the page lays out once; everywhere else
-     the window keeps its 3:2. */
-  html:not(.ios-webkit, [data-jelly-motion='still']) .xs-window {
-    aspect-ratio: auto;
-    block-size: calc(100vh - 16px);
-  }
-  html:not(.ios-webkit, [data-jelly-motion='still']) .xs[data-zoom] .xs-stage {
-    display: block;
-  }
-  html:not(.ios-webkit, [data-jelly-motion='still']) .xs[data-zoom][data-drawn] .xs-window {
-    background: transparent;
-  }
-  html:not(.ios-webkit, [data-jelly-motion='still']) .xs[data-zoom][data-drawn] .xs-still {
-    display: none;
+@media (prefers-reduced-motion: reduce) {
+  .xs-art,
+  .xs-art:active {
+    transition: none;
+    transform: none;
   }
 }
-html.ios-webkit .xs-stage {
-  display: none;
+html[data-jelly-motion='still'] .xs-art:active {
+  transform: none;
+}
+@media (forced-colors: active) {
+  .xs-art,
+  .xs-head__all {
+    border: 1px solid CanvasText;
+  }
 }

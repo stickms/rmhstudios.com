@@ -16,6 +16,7 @@ import { PostArticleSkeleton, ReplyListSkeleton } from './post-detail/PostSkelet
 import type { PostSeed } from './post-detail/PostSkeleton';
 import { ReplyComposer } from './post-detail/ReplyComposer';
 import { ReplyList } from './post-detail/ReplyList';
+import { AuthorRail } from './post-detail/AuthorRail';
 import { withResolvedIdentity } from './post-detail/post-detail-state';
 import { useFeedSync } from './post-detail/useFeedSync';
 import { usePostData } from './post-detail/usePostData';
@@ -255,6 +256,7 @@ export function PostDetail({ postId, seed }: PostDetailProps) {
       )}
 
       {post && !deleted && <RelatedPosts postId={postId} />}
+      {freshPostUser?.id ? <AuthorRail user={freshPostUser} /> : null}
     </PostPageFrame>
   );
 }

@@ -7,7 +7,9 @@ import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 
 /** Opacity of the accent per shade; 0 is the empty-cell wash. */
-const LEVEL_MIX = [14, 30, 50, 72, 100] as const;
+// Ink, not the accent (the accent is for links, tags, the live dot and focus only): poured at five strengths, the empty
+// day the ground's own pool-2.
+const LEVEL_MIX = [6.5, 22, 42, 66, 90] as const;
 
 /**
  * Posts-per-day grid for a profile (last 26 weeks). Decorative cells are
@@ -84,12 +86,12 @@ export default function ProfileActivityHeatmap({
   return (
     <section
       data-slot="profile-activity"
-      className={cn('border-t border-site-border pt-4', arrival)}
+      className={cn('lq-activity', arrival)}
       aria-label={t('activity-title', {
         defaultValue: 'Posting activity',
       })}
     >
-      <p className="mb-1 font-mono text-xs text-site-text-muted">
+      <p className="lq-activity__line">
         {t('activity-summary', {
           count: Number(HEATMAP_WEEKS),
           defaultValue_one: 'Posts in the last {{weeks}} week: {{total}}',
@@ -99,7 +101,7 @@ export default function ProfileActivityHeatmap({
         })}
       </p>
       {streaks.longest > 1 ? (
-        <p className="mb-3 font-mono text-xs text-site-text-muted">
+        <p className="lq-activity__line">
           {t('activity-streak', {
             defaultValue: 'Current streak: {{current}} days · Longest: {{longest}} days',
             current: streaks.current,
@@ -121,7 +123,7 @@ export default function ProfileActivityHeatmap({
                   key={cell.date}
                   className="aspect-square w-full rounded-xs"
                   style={{
-                    background: `color-mix(in srgb, var(--site-accent) ${LEVEL_MIX[cell.level]}%, transparent)`,
+                    background: `color-mix(in oklab, var(--site-text) ${LEVEL_MIX[cell.level]}%, transparent)`,
                   }}
                   title={`${cell.date}: ${cell.count}`}
                 />
@@ -129,7 +131,7 @@ export default function ProfileActivityHeatmap({
             </div>
           ))}
         </div>
-        <div className="mt-2 flex items-center justify-end gap-1 font-mono text-xs text-site-text-muted">
+        <div className="lq-activity__legend">
           <span>
             {t('activity-legend-less', {
               defaultValue: 'Less',
@@ -140,7 +142,7 @@ export default function ProfileActivityHeatmap({
               key={mix}
               className="size-2.5 rounded-xs"
               style={{
-                background: `color-mix(in srgb, var(--site-accent) ${mix}%, transparent)`,
+                background: `color-mix(in oklab, var(--site-text) ${mix}%, transparent)`,
               }}
             />
           ))}

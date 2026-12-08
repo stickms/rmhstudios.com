@@ -1,201 +1,126 @@
-/* Explore's hero (components/explore/ExploreIndex.tsx), laid out like the base page of shopify.com/editions (fall
-   2026): the page's name set sideways up the full height of the hero, a column holding the numbered index and the stat
-   cards, and the site's map on a dark navy panel filling the rest. On a phone it stacks: the name across the top, the
-   index, the map in its tall layout, the cards. Map positions arrive as unitless numbers in the layout's space (1000
-   wide by --h tall; lib/explore-index.ts), wide from 720px and tall below; a link at (--x, --y) sits on the end of its
-   line because the nodes, the SVG and the web's canvas (components/explore/web/) all fit that space into the map's box
-   with the same single scale, centred (--k on .xi-node). The canvas
-   is the one script here, and the page is whole without it: the SVG is the web until the canvas has drawn.
+/* Explore's hero (components/explore/ExploreIndex.tsx), Meniscus (docs/design-language.md section 11, "Explore").
 
-   The page, the index and the cards keep the reader's theme (--site-*, --ed-*), as every Editions page does. The map
-   is the edition's in every theme (owner, 2026-12-05, option B: "make it look like shopify's"): the --xw-* palette
-   below, the site's one set of fixed colours, defined here once and used only by the map and its canvases.
+   A head ("Everything on RMH Studios"), the hubs as a row of quiet pills that jump to their sections, the real numbers
+   as one plain tabular line, and the site's map poured in a pool on the 28px curve: the web drawn in the theme's ink
+   on the pool, hubs as ink droplets, leaves as small squircles, the pointed-at cluster in the accent while the rest
+   dims. The Editions treatment (the name set sideways up the hero, mono index and stat cards, the fixed navy panel) is
+   gone; the page's own title is PageLayout's. On a phone it stacks; from 1024px the head, pills and numbers stand in a
+   column beside the square map.
 
-   Interaction is CSS only: pointing at or focusing anything in a cluster (or its row in the index) lights the cluster's
-   spokes green and dims the other clusters. Opacity and colour only, under 200 ms, and nothing moves at rest (R5). A
-   node dragged with the mouse (web/stage.ts) moves the web while it is held, which springs back to its layout and then
-   stops. */
+   Map positions arrive as unitless numbers in the layout's space (1000 wide by --h tall; lib/explore-index.ts), wide
+   from 720px and tall below; a link at (--x, --y) sits on the end of its line because the nodes, the SVG and the web's
+   canvas (components/explore/web/) all fit that space into the map's box with the same single scale, centred (--k on
+   .xi-node). The canvas is the one script here, and the page is whole without it: the SVG is the web until the canvas
+   has drawn.
+
+   Interaction is CSS only: pointing at or focusing anything in a cluster (or its pill) lights the cluster and dims the
+   others. Opacity and colour only, under 200 ms, and nothing moves at rest. A node dragged with the mouse
+   (web/stage.ts) moves the web while it is held, which springs back to its layout and then stops. */
 
 /* Explore's column fills the wide frame for the hero; the rest (the AI slot, results, recommendations) keeps a measure
-   that reads as rows, not lines across the screen, centred under the hero so the page stays centred as it scrolls
-   (owner, 2026-12-05: "it should be centered all the way through"). */
+   that reads as rows, centred under the hero so the page stays centred as it scrolls (owner, 2026-12-05). */
 .explore-column > :not(.xi, .xs, [data-slot='page-controls']) {
   max-inline-size: 880px;
   margin-inline: auto;
 }
 
-/* The edition's web palette (owner amendment, 2026-12-05: the web panel is the reference's navy in every theme;
-   docs/superpowers/specs/2026-12-05-explore-edition-and-feed-world-design.md, "Design system", and the Steel plan beside
-   "Editions"). Measured from the reference capture at 1440 x 900: the panel's ground, the
-   hub squares, the spokes at full strength, the lit cluster's green and the labels' white. Scoped to the map, to the
-   web's canvases (`data-xw-canvas`), which read these to draw, and to the sections' windows onto the web and the layer
-   behind them (explore-sections.css); nothing else uses them. */
+/* The web's palette, derived from the theme (so Day, Night, every bought theme and every colour-vision mode carry it):
+   the pool's colour made opaque (the canvas and the labels' backing need a solid), the ink for hubs and labels, the
+   ink at 40% for spokes, and the accent for a lit cluster. The canvas reads these computed values to draw
+   (web/draw.ts `readPalette`). */
 .xi-map,
-[data-xw-canvas],
-.xs-window,
-.xs-stage {
-  --xw-panel: oklch(0.13 0.05 266);
-  --xw-hub: oklch(0.63 0.19 274);
-  --xw-spoke: oklch(0.56 0.19 273);
-  --xw-lit: oklch(0.85 0.15 152);
-  --xw-label: oklch(0.95 0.005 286);
+[data-xw-canvas] {
+  --xw-panel: color-mix(in oklab, var(--site-text) 3.5%, var(--site-bg));
+  --xw-hub: var(--site-text);
+  --xw-spoke: color-mix(in oklab, var(--site-text) 40%, var(--site-bg));
+  --xw-lit: var(--site-accent);
+  --xw-label: var(--site-text);
+}
+.style-graphite :is(.xi-map, [data-xw-canvas]) {
+  --xw-panel: color-mix(in oklab, var(--site-text) 7%, var(--site-bg));
 }
 
 .xi {
-  /* The phone's stack, in reading order: the name, its line, the index, the map, the cards. */
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
-  margin-block: 4px 28px;
+  margin-block: 8px 12px;
   container-type: inline-size;
 }
-
-/* The page's name, across the top of the hero on a phone: display type sized to the column so the word fills about 95%
-   of it. Measured in the title's own face (DM Sans 600 at -0.045em, and the OS face for other scripts), the shipped
-   titles run: "Explore" 3.30 em, "Explorar" (es, pt) 3.64, "Explorer" (fr) 3.65, "Обзор" 2.89, "استكشف" 3.90,
-   "एक्सप्लोर करें" 4.17 and "探索" 1.91. Each size assumes a little more than that (another platform's face), so 95cqi
-   over 3.3, 3.75, 3.0, 4.0, 4.5 and 2.0 em. The sizes are variables on the hero, read only here, so the wide layout's
-   own size below never competes with them. A title longer than the column still wraps (Hindi's is two words), and a
-   single word that cannot fit breaks rather than overflows. */
-@media (max-width: 1023.98px) {
-  .xi {
-    --xi-p: 29cqi;
-  }
-  .xi:is(:lang(es), :lang(pt), :lang(fr)) {
-    --xi-p: 25cqi;
-  }
-  .xi:lang(ru) {
-    --xi-p: 32cqi;
-  }
-  .xi:lang(ar) {
-    --xi-p: 24cqi;
-  }
-  .xi:lang(hi) {
-    --xi-p: 21cqi;
-    /* Devanagari's vowel signs sit above and below the line: room for them if the two words wrap. */
-    --xi-pl: 1.25;
-  }
-  .xi:is(:lang(ja), :lang(zh), :lang(ko)) {
-    --xi-p: 44cqi;
-  }
-}
+/* The Editions name up the side: decoration only, and not drawn. The page's own <h1> is the title. */
 .xi-title {
-  margin: 0;
-  font-size: min(var(--xi-p, 29cqi), 300px);
-  font-weight: 600;
-  line-height: var(--xi-pl, 0.95);
-  letter-spacing: -0.045em;
-  overflow-wrap: break-word;
-  text-wrap: balance;
-  color: var(--ed-ink, var(--site-text));
+  display: none;
 }
-/* The hero's line under the name, small and in mono like the edition's. */
 .xi-kicker {
   margin: 0;
-  font-family: var(--site-font-mono);
-  font-size: 12px;
-  font-weight: 400;
-  line-height: 16px;
-  letter-spacing: 0;
-  color: var(--ed-soft, var(--site-text-muted));
+  color: var(--site-text);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
 }
 
-/* The index and the cards are the theme's Editions panels: its ink at 6% over the ground, its hairline, square
-   corners. */
-.xi-index,
-.xi-stat {
-  border: 1px solid var(--ed-hair-strong, var(--site-border));
-  background: var(--ed-panel, transparent);
-}
-
-/* The index: the hubs as a numbered list in mono, like a table of contents. Each row's number steps a little further
-   in than the one above, the edition's staircase down the list. */
+/* The hubs: quiet pills (36px with a 44px hit area), each a word and its size; no numbering. */
 .xi-index {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 16px;
-  align-self: start;
-  margin: 0;
-  padding: 4px 6px;
-  list-style: none;
-  font-family: var(--site-font-mono);
-  font-size: 12px;
-  font-weight: 400;
-  line-height: 1.2;
-  letter-spacing: 0;
-}
-.xi-index__row {
   display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
-  min-height: 32px;
-  align-items: center;
-  color: var(--ed-ink, var(--site-text));
-  text-decoration: none;
-}
-.xi-index__row:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.xi-index__num {
-  color: var(--ed-soft, var(--site-text-muted));
-  font-variant-numeric: tabular-nums;
-}
-
-/* The stat cards: the caption in mono at the top, the number large at the foot, where the edition puts its picture. */
-.xi-stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
-  gap: 12px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.xi-stat {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 12px;
-  min-block-size: 96px;
-  padding: 4px 6px 6px;
+.xi-index__row {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 36px;
+  padding-inline: 16px;
+  border-radius: var(--site-radius-pill);
+  background: var(--lq-pool-2);
+  color: var(--site-text);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
 }
-/* The caption orders itself from its own first letter, so a figure keeps its place in any language: "1,284 people on
-   RMH" reads so in Arabic before its catalog has that line, rather than "people on RMH 1,284". It still sits at the
-   card's start edge. */
+.xi-index__row::before {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
+}
+.xi-index__row:hover {
+  background: var(--lq-pool-3);
+}
+.xi-index__num {
+  display: none;
+}
+
+/* The numbers: one plain line in tabular figures, each caption saying its own number. The large copy is gone. */
+.xi-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 .xi-stat__caption {
   margin: 0;
   unicode-bidi: plaintext;
   text-align: match-parent;
-  font-family: var(--site-font-mono);
-  font-size: 12px;
-  font-weight: 400;
-  line-height: 16px;
-  letter-spacing: 0;
-  color: var(--ed-ink, var(--site-text));
+  color: var(--site-text-muted);
+  font-size: 13.6px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
 }
 .xi-stat__value {
-  margin: 0;
-  font-size: clamp(32px, 4.4cqi, 52px);
-  font-weight: 500;
-  line-height: 0.9;
-  letter-spacing: -0.04em;
-  font-variant-numeric: tabular-nums;
-  color: var(--ed-ink, var(--site-text));
+  display: none;
 }
 
-/* The map: the edition's navy panel. The site's tokens are re-scoped to the palette inside it, so everything in it, the
-   focus ring (K10, drawn in --site-text) included, inks itself in the panel's colours. */
+/* The map: a pool on the 28px curve, inked in the theme's own colours (the palette above). */
 .xi-map {
   --h: 1500;
-  --site-text: var(--xw-label);
-  --site-text-muted: color-mix(in oklab, var(--xw-label) 62%, var(--xw-panel));
-  --site-bg: var(--xw-panel);
-  --site-bg-subtle: color-mix(in oklab, var(--xw-label) 8%, var(--xw-panel));
-  --site-border: color-mix(in oklab, var(--xw-spoke) 55%, var(--xw-panel));
-  --site-inverse-bg: var(--xw-label);
-  --site-inverse-text: var(--xw-panel);
   position: relative;
   aspect-ratio: 1000 / 1500;
+  border-radius: var(--site-radius-pool);
   background-color: var(--xw-panel);
   color: var(--xw-label);
   overflow: hidden;
@@ -239,7 +164,7 @@
 .xi-lines--wide {
   display: none;
 }
-/* Spokes: blue hairlines from each hub to its leaves. */
+/* Spokes: ink hairlines from each hub to its leaves. */
 .xi-lines path {
   stroke: var(--xw-spoke);
   stroke-width: 1;
@@ -295,14 +220,16 @@
 .xi-hub {
   z-index: 2;
 }
-/* A hub is a small blue square. */
+/* A hub is a small ink droplet. */
 .xi-hub__mark {
-  width: clamp(6px, 0.75cqi, 9px);
-  height: clamp(6px, 0.75cqi, 9px);
+  width: clamp(7px, 0.8cqi, 10px);
+  height: clamp(7px, 0.8cqi, 10px);
+  border-radius: 50%;
+  corner-shape: round;
   background: var(--xw-hub);
 }
-/* Its name in white mono beside it, a little above, with its size as a superscript ("People 24"). The panel's own
-   colour behind the words keeps the spokes from crossing them. */
+/* Its name in the body face beside it, a little above, with its size after it ("People 24"). The pool's own colour
+   behind the words keeps the spokes from crossing them. */
 .xi-hub__label {
   position: absolute;
   left: calc(50% + 6px);
@@ -311,12 +238,12 @@
   align-items: flex-start;
   gap: 0.35em;
   white-space: nowrap;
-  font-family: var(--site-font-mono);
-  font-size: clamp(12px, 1.25cqi, 14px);
-  font-weight: 400;
+  font-size: clamp(12px, 1.3cqi, 14px);
+  font-weight: 600;
   line-height: 1;
   letter-spacing: 0;
-  padding: 2px 3px;
+  padding: 3px 6px;
+  border-radius: var(--site-radius-pill);
   background: var(--xw-panel);
   color: var(--xw-label);
 }
@@ -347,17 +274,18 @@
   corner-shape: round;
   background: var(--xw-hub);
 }
-/* A leaf with a picture sits in a small box outlined in 1px white, the picture inset in it. */
+/* A leaf with a picture: the picture as a small squircle on a 2px collar of the pool. */
 .xi-leaf__box {
   display: block;
   padding: 2px;
-  border: 1px solid var(--xw-label);
+  border-radius: calc(var(--site-radius-pool) / 3);
   background: var(--xw-panel);
 }
 .xi-leaf__pic {
   display: block;
-  width: clamp(14px, 1.9cqi, 24px);
-  height: clamp(14px, 1.9cqi, 24px);
+  width: clamp(16px, 2cqi, 26px);
+  height: clamp(16px, 2cqi, 26px);
+  border-radius: var(--lq-squircle);
   object-fit: cover;
   background: color-mix(in oklab, var(--xw-label) 8%, var(--xw-panel));
 }
@@ -379,12 +307,12 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: var(--site-font-mono);
   font-size: 12px;
-  font-weight: 400;
+  font-weight: 500;
   letter-spacing: 0;
   line-height: 1.3;
-  padding: 3px 6px;
+  padding: 4px 8px;
+  border-radius: var(--site-radius-pill);
   color: var(--xw-panel);
   background: var(--xw-label);
   direction: auto;
@@ -405,7 +333,8 @@
 /* The clusters lit, the rest dimmed: a cluster is lit by its own link under the pointer or with focus, on the map or
    in the index, so the pointer on one cluster and focus on another light both (as the web's canvas does,
    components/explore/web/stage.ts). Anything lit dims every cluster, then the lit ones are restored (the restoring
-   rules are as specific or more, and later). The lit clusters' spokes turn green. */
+   rules are as specific or more, and later). The lit clusters' spokes take the accent (with the dimming of the rest,
+   so the lit cluster is never marked by colour alone). */
 .xi:has([data-hub] a:is(:hover, :focus-visible)) .xi-cluster,
 .xi:has(.xi-map .xi-cluster[data-dragging]) .xi-cluster {
   opacity: 0.3;
@@ -426,17 +355,32 @@
 .xi-cluster[data-dragging] .xi-lines path:not(.xi-dust__dots) {
   stroke: var(--xw-lit);
 }
-.xi:has(.xi-index [data-hub='games'] a:is(:hover, :focus-visible)) [data-hub='games'] .xi-lines path:not(.xi-dust__dots),
+.xi:has(.xi-index [data-hub='games'] a:is(:hover, :focus-visible))
+  [data-hub='games']
+  .xi-lines
+  path:not(.xi-dust__dots),
 .xi:has(.xi-index [data-hub='apps'] a:is(:hover, :focus-visible)) [data-hub='apps'] .xi-lines path:not(.xi-dust__dots),
-.xi:has(.xi-index [data-hub='people'] a:is(:hover, :focus-visible)) [data-hub='people'] .xi-lines path:not(.xi-dust__dots),
+.xi:has(.xi-index [data-hub='people'] a:is(:hover, :focus-visible))
+  [data-hub='people']
+  .xi-lines
+  path:not(.xi-dust__dots),
 .xi:has(.xi-index [data-hub='communities'] a:is(:hover, :focus-visible))
   [data-hub='communities']
   .xi-lines
   path:not(.xi-dust__dots),
 .xi:has(.xi-index [data-hub='tags'] a:is(:hover, :focus-visible)) [data-hub='tags'] .xi-lines path:not(.xi-dust__dots),
-.xi:has(.xi-index [data-hub='library'] a:is(:hover, :focus-visible)) [data-hub='library'] .xi-lines path:not(.xi-dust__dots),
-.xi:has(.xi-index [data-hub='writing'] a:is(:hover, :focus-visible)) [data-hub='writing'] .xi-lines path:not(.xi-dust__dots),
-.xi:has(.xi-index [data-hub='posts'] a:is(:hover, :focus-visible)) [data-hub='posts'] .xi-lines path:not(.xi-dust__dots) {
+.xi:has(.xi-index [data-hub='library'] a:is(:hover, :focus-visible))
+  [data-hub='library']
+  .xi-lines
+  path:not(.xi-dust__dots),
+.xi:has(.xi-index [data-hub='writing'] a:is(:hover, :focus-visible))
+  [data-hub='writing']
+  .xi-lines
+  path:not(.xi-dust__dots),
+.xi:has(.xi-index [data-hub='posts'] a:is(:hover, :focus-visible))
+  [data-hub='posts']
+  .xi-lines
+  path:not(.xi-dust__dots) {
   stroke: var(--xw-lit);
 }
 
@@ -482,123 +426,37 @@
   }
 }
 
-/* The hero carries the page's name, so the heading's copy of it is kept for screen readers only: the <h1> stays the
-   page's heading. */
-.site-main:has(.xi) .page-heading .t-title {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-
-/* Wide: the edition's hero, left to right (right to left in Arabic, where the grid mirrors): the name set sideways up
-   the full height, its line beside it, one column of the index over the cards, and the map filling the rest.
-
-   The name's size is solved from the hero's width (W = 100cqw: the sideways name's own inline axis is vertical, so its
-   width is named physically): the map is what is left beside the name (its line box, 0.8 em, and 0.18 em on its right
-   for the descenders, which hang that side in either direction), its line and the 188px column with their gaps (240px
-   in all), and stands as tall as it is wide (the reference's panel is a little wider than tall; the column's index and
-   cards need the height). With L the word's length in em (the phone's measures above, with the same margin) and lh its
-   line box, f = (0.95 / L) (W - 240px - (lh + 0.18) f), so f = k (W - 240px):
-     en      L 3.45 (Explore, 3.30)        lh 0.8   k 0.217
-     es pt fr L 3.75 (Explorar, 3.65)      lh 0.8   k 0.203
-     ru      L 3.0  (Обзор, 2.89)          lh 0.8   k 0.242
-     ar      L 4.0  (استكشف, 3.90)         lh 1.2   k 0.179  (taller glyphs)
-     hi      L 4.5  (एक्सप्लोर करें, 4.17)    lh 1.1   k 0.166  (vowel signs above and below)
-     ja zh ko L 2.0 (探索, 1.91)            lh 1     k 0.304
-   The hero is never shorter than the map's own height (W - 240px - the name's width), so a word no longer than its L
-   always fits. The name and its line
-   take no part in the hero's height (`contain: size`, then stretched to the row), so a face that sets the word longer
-   than measured is cut at the top rather than stretching the hero; the column can still make the hero taller than
-   the map's own height, and the map then stretches with it (its SVG, canvas and links keep one scale and centre in
-   it). */
+/* Wide: the head, the pills and the numbers in a column at the inline start, the square map beside it. */
 @media (min-width: 1024px) {
   .xi {
-    --xi-f: calc(21.7cqw - 52px);
-    --xi-lh: 0.8;
-    grid-template-columns: auto auto 188px minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 0.72fr) minmax(0, 1fr);
+    grid-template-rows: auto auto auto minmax(0, 1fr);
     grid-template-areas:
-      'title kicker index map'
-      'title kicker stats map';
-    gap: 12px;
-    /* A face that draws the name's glyphs past its line box never pushes them out of the column. */
-    overflow: clip;
-    overflow-clip-margin: 8px;
-  }
-  .xi:is(:lang(es), :lang(pt), :lang(fr)) {
-    --xi-f: calc(20.3cqw - 49px);
-  }
-  .xi:lang(ru) {
-    --xi-f: calc(24.2cqw - 58px);
-  }
-  .xi:lang(ar) {
-    --xi-f: calc(17.9cqw - 43px);
-    --xi-lh: 1.2;
-  }
-  .xi:lang(hi) {
-    --xi-f: calc(16.6cqw - 40px);
-    --xi-lh: 1.1;
-  }
-  .xi:is(:lang(ja), :lang(zh), :lang(ko)) {
-    --xi-f: calc(30.4cqw - 73px);
-    --xi-lh: 1;
-  }
-  /* Both read up from the foot of the hero in every language (the word itself keeps its own direction); a word longer
-     than the hero is cut at the top, and a face whose glyphs stand wider than the line box still shows them whole. */
-  .xi-title,
-  .xi-kicker {
-    align-self: stretch;
-    contain: size;
-    overflow-x: visible;
-    overflow-y: clip;
-    writing-mode: sideways-lr;
-    direction: ltr;
-    unicode-bidi: isolate;
-    text-align: start;
-  }
-  .xi-title {
-    grid-area: title;
-    width: calc((var(--xi-lh) + 0.18) * var(--xi-f));
-    padding-right: calc(0.18 * var(--xi-f));
-    font-size: var(--xi-f);
-    line-height: var(--xi-lh);
-    white-space: nowrap;
+      'kicker map'
+      'index map'
+      'stats map'
+      '. map';
+    column-gap: 32px;
+    row-gap: 16px;
+    align-items: start;
   }
   .xi-kicker {
     grid-area: kicker;
-    width: 16px;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+    padding-block-start: 8px;
+    font-size: 21.25px;
+    line-height: 28px;
+    letter-spacing: -0.01em;
   }
   .xi-index {
     grid-area: index;
-    grid-template-columns: minmax(0, 1fr);
-  }
-  /* The pointer's rows: the edition's compact list, each row still a 24px target. */
-  .xi-index__row {
-    min-height: 24px;
-    justify-content: flex-start;
-  }
-  .xi-index__num {
-    margin-inline-start: auto;
-    margin-inline-end: calc(var(--i, 0) * 10px);
   }
   .xi-stats {
     grid-area: stats;
-    grid-template-columns: minmax(0, 1fr);
-    grid-auto-rows: minmax(0, 1fr);
-  }
-  .xi-stat {
-    min-block-size: 80px;
+    flex-direction: column;
   }
   .xi-map {
     grid-area: map;
-    aspect-ratio: auto;
-    align-self: stretch;
-    min-block-size: calc(100cqw - 240px - (var(--xi-lh) + 0.18) * var(--xi-f));
+    aspect-ratio: 1;
   }
 }
 
@@ -608,4 +466,65 @@
   .xi-leaf__label {
     transition: none;
   }
+}
+
+/* Explore's own search: the large capsule (56px, direction.md "Controls": 56 for search pages), its glyph and text a step
+   up, and the two quick acts beside it round. */
+.explore-column [data-slot='search-field'] > input {
+  block-size: 56px;
+  padding-inline-start: 52px;
+  font-size: 17px;
+}
+.explore-column [data-slot='search-field'] > svg:first-child {
+  inset-inline-start: 20px;
+  inline-size: 20px;
+  block-size: 20px;
+}
+.explore-column [data-slot='page-controls'] [data-slot='button'][data-size^='icon'] {
+  inline-size: 56px;
+  block-size: 56px;
+  border-radius: 50%;
+}
+
+/* A search result (components/search/SearchHitRow.tsx): the title at 16/600, its kind as a small chip on the pool (the
+   8px radius), the line under it and the snippet muted, all in the body face. */
+.lq-hit {
+  padding-block: 4px;
+  text-decoration: none;
+}
+.lq-hit__title {
+  min-inline-size: 0;
+  margin: 0;
+  color: var(--site-text);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+}
+.lq-hit__kind {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: var(--site-radius-sm);
+  background: var(--lq-pool-2);
+  color: var(--site-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+}
+.lq-hit__sub {
+  margin: 0;
+  color: var(--site-text-muted);
+  font-size: 13.6px;
+  line-height: 20px;
+}
+.lq-hit__snippet {
+  margin: 4px 0 0;
+  color: var(--site-text-muted);
+  font-size: 15px;
+  line-height: 22px;
+  text-align: start;
+  unicode-bidi: plaintext;
+}
+.lq-hit:hover .lq-hit__title {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }

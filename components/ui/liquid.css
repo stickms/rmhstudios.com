@@ -248,10 +248,17 @@
 .site-shell [data-slot='button'][data-variant='danger'] {
   color: var(--site-danger);
 }
-.site-shell [data-slot='button']:is([data-variant='default'], [data-variant='outline'], [data-variant='secondary'], [data-variant='danger']):hover {
+.site-shell
+  [data-slot='button']:is(
+    [data-variant='default'],
+    [data-variant='outline'],
+    [data-variant='secondary'],
+    [data-variant='danger']
+  ):hover {
   background: var(--lq-pool-3);
 }
-.site-shell [data-slot='button']:not([data-variant='ghost']):is([data-size='default'], [data-size='sm'], [data-size='lg']) {
+.site-shell
+  [data-slot='button']:not([data-variant='ghost']):is([data-size='default'], [data-size='sm'], [data-size='lg']) {
   padding-inline: 18px;
 }
 
@@ -272,7 +279,7 @@
 
 /* Fields: a pool capsule. A single-line field is a pill; a multi-line one is the 20px media curve. The text field's
    focus ring stays where design-language section 8 puts it. */
-.site-shell :is([data-slot='input'], [data-slot='select-trigger']),
+.site-shell :is([data-slot='input'], [data-slot='select-trigger'], [data-slot='select']),
 .site-shell .surface-field {
   border-color: transparent;
   background: var(--lq-pool);
@@ -280,6 +287,13 @@
 }
 .site-shell :is(textarea[data-slot], textarea.surface-field) {
   border-radius: var(--lq-media-radius);
+}
+/* The search field (components/ui/search-field.tsx) is the same pool capsule, 44px. */
+.site-shell [data-slot='search-field'] > input {
+  block-size: 44px;
+  border-color: transparent;
+  background: var(--lq-pool);
+  border-radius: var(--site-radius-pill);
 }
 
 /* Tabs: a segmented capsule. The track is a pool; the selected tab is a pearl droplet with the ink at 600, so the

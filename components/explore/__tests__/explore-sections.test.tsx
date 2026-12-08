@@ -78,20 +78,19 @@ describe('ExploreSections', () => {
     }
   });
 
-  it('hides the giant outlined title and the drawings from assistive tech', () => {
-    expect(html.match(/<p class="xs-title" aria-hidden="true">/g)).toHaveLength(4);
-    expect(html.match(/<div class="xs-window" aria-hidden="true"><svg class="xi-lines xs-still"/g)).toHaveLength(4);
-    expect(html).toContain(
-      '<div class="xs-stage" aria-hidden="true"><canvas class="xs-canvas" data-xw-canvas="sections"></canvas></div>',
-    );
+  // Meniscus (spec chunk 3): the sections are titled lists on the ground. The Editions windows onto the web, their
+  // still drawings, the sticky camera canvas and the giant outlined names are gone; the map is the hero's alone.
+  it('draws no window, still, camera canvas or giant title, and no section numbers', () => {
+    expect(html).not.toContain('xs-window');
+    expect(html).not.toContain('xs-still');
+    expect(html).not.toContain('data-xw-canvas');
+    expect(html).not.toContain('xs-title');
+    expect(html).not.toContain('xs-head__num');
   });
 
-  it('frames each still on its hub at the sections’ zoom, the span across the window’s width', () => {
-    const games = model.hubs[0]!;
-    const span = 1000 / 3;
-    // Twice as tall as wide, sliced: on any window up to 1:2 the span fits the width, as the canvas's camera fits it.
-    expect(html).toContain(`viewBox="${games.wide.x - span / 2} ${games.wide.y - span} ${span} ${2 * span}"`);
-    expect(html).toContain('preserveAspectRatio="xMidYMid slice"');
+  it('runs games and apps as a row of art tiles, each a link with its name in text', () => {
+    expect(html).toContain('xs-cards xs-cards--art');
+    expect(html).toMatch(/<a href="\/altair" class="xs-art">/);
   });
 
   it('links the rail to the sections and every card to its thing, with no script', () => {

@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { AlarmClock, Bell, BellOff, BellRing, CheckCheck, Settings } from 'lucide-react';
+import { AlarmClock, AtSign, Bell, BellOff, BellRing, CheckCheck, Heart, MessageCircle, Repeat2, Settings, UserPlus, type LucideIcon } from 'lucide-react';
 import { IconButton } from '@/components/ui/icon-button';
 import { toast } from '@/lib/toast';
 import { Button } from '@/components/ui/button';
@@ -36,10 +36,23 @@ import { knownLabel } from '@/lib/i18n/known-label';
 import { notificationVerbs, systemLabels } from '@/components/feed/notification-labels';
 import { inboxPreview } from '@/components/feed/notice-previews';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
+import { groupByDay } from './notification-days';
 
 const RemindMeDialog = lazy(() => import('@/components/reminders/RemindMeDialog'));
 
 type NotificationType = 'LIKE' | 'COMMENT' | 'REPLY' | 'FOLLOW' | 'MENTION' | 'REPOST' | 'SYSTEM';
+
+// The small glyph badged on the actor's face: what they did, at a glance. The verb beside it says the same in words, so
+// the glyph is decoration (never the only carrier of the kind).
+const NOTIFICATION_GLYPHS: Record<NotificationType, LucideIcon | undefined> = {
+  LIKE: Heart,
+  COMMENT: MessageCircle,
+  REPLY: MessageCircle,
+  FOLLOW: UserPlus,
+  MENTION: AtSign,
+  REPOST: Repeat2,
+  SYSTEM: undefined,
+};
 
 interface NotificationActor {
   id: string;
@@ -468,71 +481,16 @@ export function NotificationsColumn({
           {t('notifications-heading', { defaultValue: 'Notifications' })}
         </h1>
       )}
-      {/* The toolbar: three icons with hover labels, no primary (section 10, Inbox). */}
-      <div className="flex flex-wrap items-center gap-1 pb-3">
-        {push.supported && (
-          <IconButton
-            icon={push.subscribed ? BellOff : BellRing}
-            label={
-              push.subscribed
-                ? t('push-off', { defaultValue: 'Disable push' })
-                : t('push-on', { defaultValue: 'Enable push' })
-            }
-            disabled={push.busy}
-            onClick={async () => {
-              if (push.subscribed) {
-                await push.unsubscribe();
-                toast.success(
-                  t('push-disabled', {
-                    defaultValue: 'Push notifications turned off on this device.',
-                  }),
-                );
-              } else {
-                const ok = await push.subscribe();
-                if (ok)
-                  toast.success(
-                    t('push-enabled', {
-                      defaultValue: "You'll now get push notifications on this device.",
-                    }),
-                  );
-                else
-                  toast.error(
-                    t('push-enable-failed', {
-                      defaultValue: 'Could not enable push — check browser permissions.',
-                    }),
-                  );
-              }
-            }}
-          />
-        )}
-        <IconButton
-          icon={CheckCheck}
-          label={
-            filter === 'all'
-              ? t('mark-all-read', { defaultValue: 'Mark all read' })
-              : tn('mark-filter-read', { defaultValue: 'Mark these read' })
-          }
-          onClick={markAllRead}
-        />
-        <IconButton
-          asChild
-          label={t('notification-prefs-toggle', { defaultValue: 'Notification preferences' })}
-        >
-          <Link to="/settings/notifications">
-            <Settings aria-hidden />
-          </Link>
-        </IconButton>
-      </div>
-
-      {/* Filter and Unread: the inbox tab strip is above, so the filter is a select, not a second strip. */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-site-border pb-3">
+      {/* One quiet row (Meniscus, inbox): the filter capsule and Unread, then "Mark all read" as a quiet pill and the two
+          icon acts at its end. No primary: nothing here is the page's one ink droplet. */}
+      <div className="lq-notif-bar">
         <Select
           aria-label={tn('filter-label', { defaultValue: 'Show' })}
           value={filter}
           onChange={(e) =>
             void showView({ filter: e.target.value as NotificationFilter, unreadOnly })
           }
-          containerClassName="w-56 max-w-full"
+          containerClassName="lq-notif-bar__filter"
         >
           {NOTIFICATION_FILTERS.map((f) => (
             <option key={f.id} value={f.id}>
@@ -540,13 +498,64 @@ export function NotificationsColumn({
             </option>
           ))}
         </Select>
-        <label className="t-body flex cursor-pointer items-center gap-2 text-site-text">
+        <label className="lq-notif-bar__unread">
           <Switch
             checked={unreadOnly}
             onCheckedChange={(checked) => void showView({ filter, unreadOnly: checked })}
           />
           {tn('unread-only', { defaultValue: 'Unread' })}
         </label>
+        <span className="lq-notif-bar__end">
+          <Button variant="default" size="sm" onClick={markAllRead}>
+            <CheckCheck aria-hidden />
+            {filter === 'all'
+              ? t('mark-all-read', { defaultValue: 'Mark all read' })
+              : tn('mark-filter-read', { defaultValue: 'Mark these read' })}
+          </Button>
+          {push.supported && (
+            <IconButton
+              icon={push.subscribed ? BellOff : BellRing}
+              label={
+                push.subscribed
+                  ? t('push-off', { defaultValue: 'Disable push' })
+                  : t('push-on', { defaultValue: 'Enable push' })
+              }
+              disabled={push.busy}
+              onClick={async () => {
+                if (push.subscribed) {
+                  await push.unsubscribe();
+                  toast.success(
+                    t('push-disabled', {
+                      defaultValue: 'Push notifications turned off on this device.',
+                    }),
+                  );
+                } else {
+                  const ok = await push.subscribe();
+                  if (ok)
+                    toast.success(
+                      t('push-enabled', {
+                        defaultValue: "You'll now get push notifications on this device.",
+                      }),
+                    );
+                  else
+                    toast.error(
+                      t('push-enable-failed', {
+                        defaultValue: 'Could not enable push — check browser permissions.',
+                      }),
+                    );
+                }
+              }}
+            />
+          )}
+          <IconButton
+            asChild
+            label={t('notification-prefs-toggle', { defaultValue: 'Notification preferences' })}
+          >
+            <Link to="/settings/notifications">
+              <Settings aria-hidden />
+            </Link>
+          </IconButton>
+        </span>
       </div>
       {/* Announce the result of a filter change without moving focus off the select. */}
       <p className="sr-only" role="status" aria-live="polite">
@@ -593,7 +602,16 @@ export function NotificationsColumn({
         />
       ) : (
         <div className={arrival}>
-          {groups.map((g) => {
+          {groupByDay(groups, (g) => new Date(g.newest.createdAt)).map((day) => (
+          <section key={day.key} className="lq-notif-day" aria-labelledby={`notif-day-${day.key}`}>
+            <h2 id={`notif-day-${day.key}`} className="lq-notif-day__head">
+              {day.bucket === 'today'
+                ? tn('day-today', { defaultValue: 'Today' })
+                : day.bucket === 'yesterday'
+                  ? tn('day-yesterday', { defaultValue: 'Yesterday' })
+                  : fmt.date(day.at, { weekday: 'long', month: 'long', day: 'numeric' })}
+            </h2>
+          {day.items.map((g) => {
             const n = g.newest;
             const grouped = g.count > 1;
             const verb = n.type === 'SYSTEM' ? '' : verbs[n.type];
@@ -634,12 +652,13 @@ export function NotificationsColumn({
               previewText && noticeLed
                 ? previewText
                 : `${actorName} ${verb}`.trim();
-            // An unread notification is bold; a read one is a plain row.
+            // An unread notification is bold, poured with the pool and marked with the accent dot (its word is for a reader);
+            // a read one is a plain row on the ground.
             return (
               <div
                 key={g.key}
-                className={cn('rule-row row-hover py-3.5', isNew(g.key) && ARRIVE)}
-               
+                className={cn('lq-notif', isNew(g.key) && ARRIVE)}
+                data-unread={g.read ? undefined : ''}
               >
                 <SwipeRow
                   trailing={{
@@ -656,7 +675,11 @@ export function NotificationsColumn({
                       className={`flex min-w-0 flex-1 items-start gap-3 text-start ${clickable ? 'cursor-pointer' : 'cursor-default'}`}
                     >
                       {/* Who did it; a system notification has no person and shows a bell. A grouped row shows its newest actor. */}
-                      {isSystem ? <InboxAvatar icon={Bell} /> : <InboxAvatar person={n.actor} />}
+                      {isSystem ? (
+                        <InboxAvatar icon={Bell} />
+                      ) : (
+                        <InboxAvatar person={n.actor} glyph={NOTIFICATION_GLYPHS[n.type]} />
+                      )}
                       <div className="min-w-0 flex-1">
                         {noticeLed ? (
                           <p className="t-body font-semibold text-site-text">
@@ -677,10 +700,13 @@ export function NotificationsColumn({
                             )}
                           </>
                         )}
-                        {!g.read && (
-                          <span className="sr-only">{tn('unread-sr', { defaultValue: 'Unread' })}</span>
-                        )}
-                        <p className="t-meta mt-1">
+                        <p className="lq-notif__time">
+                          {!g.read && (
+                            <>
+                              <span className="lq-notif__dot" aria-hidden />
+                              <span className="sr-only">{tn('unread-sr', { defaultValue: 'Unread' })}</span>
+                            </>
+                          )}
                           {fmt.relative(new Date(n.createdAt))}
                         </p>
                       </div>
@@ -702,6 +728,8 @@ export function NotificationsColumn({
               </div>
             );
           })}
+          </section>
+          ))}
         </div>
       )}
 

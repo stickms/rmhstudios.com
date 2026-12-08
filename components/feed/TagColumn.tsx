@@ -1,6 +1,5 @@
 import { useEffect, useState, useCallback, useRef } from'react';
 import { useTranslation } from'react-i18next';
-import { Hash } from'lucide-react';
 import { VirtualPostList } from'./VirtualPostList';
 import { ColumnHeader } from'./ColumnHeader';
 import { useArrival } from '@/components/ui/arrive';
@@ -68,7 +67,16 @@ export function TagColumn({
 
  return (
  <div>
- <ColumnHeader icon={Hash} title={tag} />
+ <ColumnHeader
+ title={
+ <>
+ <span className="text-site-text-muted">
+ #
+ </span>
+ <bdi>{tag}</bdi>
+ </>
+ }
+ />
 
  {loading && <VirtualPostListSkeleton label={t('loading-posts', { defaultValue: 'Loading posts…' })} />}
  {!loading &&

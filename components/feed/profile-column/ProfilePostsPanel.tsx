@@ -34,7 +34,7 @@ export function ProfilePostsPanel({
       {items.length === 0 && loadingItems && (
         <Spine aria-busy="true">
           <LoadingStatus label={t('loading-posts', { defaultValue: 'Loading posts…' })} />
-          <SpineStationSkeleton numbered />
+          <SpineStationSkeleton />
           <RMHarkCardSkeletons count={4} />
         </Spine>
       )}
@@ -43,7 +43,6 @@ export function ProfilePostsPanel({
           {groupPostsByPeriod(items).map((period) => (
             <Fragment key={period.key}>
               <SpineStation
-                numbered
                 className={period.items[0] && isNew(period.items[0].id) ? ARRIVE : undefined}
               >
                 {period.kind === 'this-week'

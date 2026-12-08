@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { OfficeHoursProfileButton } from '@/components/calendar/OfficeHoursProfileButton';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { BadgeCheck, CalendarDays, ChartColumn, Coins, Eye, Gift, Link2, MapPin, Palette, ShieldCheck } from 'lucide-react';
+import { BadgeCheck, CalendarDays, ChartColumn, Coins, Eye, Gift, Link2, MapPin, MessageCircle, Palette, ShieldCheck } from 'lucide-react';
 import { AutomatedBadge } from '@/components/feed/AutomatedBadge';
 
 import { AchievementBadgeStrip } from '@/components/feed/AchievementBadgeStrip';
@@ -38,8 +38,14 @@ import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { useRiskSurfacesHidden } from '@/hooks/useRiskSurfacesHidden';
 
 import { Handle } from '@/components/ui/handle';
+import { initialsOf } from '@/components/ui/UserAvatar';
 const DEFAULT_AVATAR = '/images/social/default_avatar.png';
 
+/**
+ * The face: 112px in a pearl ring with a 6px moat, so the ring runs concentric with the picture (Meniscus, profile
+ * pool). An equipped avatar frame takes the ring's place in its own colours. With no picture of the person's own (the
+ * site's default flower included), their initials on a deeper pool, as every list of people shows them.
+ */
 function ProfileAvatar({
   image,
   name,
@@ -51,33 +57,27 @@ function ProfileAvatar({
 }) {
   const { t } = useTranslation('feed');
   const [imgError, setImgError] = useState(false);
-  const imgSrc = imgError ? DEFAULT_AVATAR : image;
-  const avatar = (
-    <div className="flex size-16 items-center justify-center overflow-hidden rounded-full bg-site-bg-subtle text-xl font-semibold text-site-text">
-      {imgSrc ? (
+  const own = image && image !== DEFAULT_AVATAR && !imgError ? image : null;
+  const initials = initialsOf(name ?? '') || 'U';
+  return (
+    <div
+      className={frame ? 'lq-profile__face lq-profile__face--frame' : 'lq-profile__face lq-pearl'}
+      style={frame ? { background: frame.gradient ?? frame.color } : undefined}
+    >
+      {own ? (
         <img
-          src={buildOptimizedUrl(imgSrc, 128, 64)}
+          src={buildOptimizedUrl(own, 224, 112)}
           alt={name || t('user', { defaultValue: 'User' })}
-          width={64}
-          height={64}
+          width={112}
+          height={112}
           decoding="async"
-          className="size-full object-cover"
+          className="lq-profile__pic"
           onError={() => setImgError(true)}
         />
       ) : (
-        (name?.[0] || 'U').toUpperCase()
-      )}
-    </div>
-  );
-
-  return (
-    <div className="relative shrink-0">
-      {frame ? (
-        <div className="rounded-full p-0.5" style={{ background: frame.gradient ?? frame.color }}>
-          {avatar}
-        </div>
-      ) : (
-        avatar
+        <span className="lq-profile__pic lq-initials" role="img" aria-label={name || t('user', { defaultValue: 'User' })}>
+          {initials}
+        </span>
       )}
     </div>
   );
@@ -214,37 +214,26 @@ export function ProfileHero({
       : undefined;
   const count = (n: number) => fmt.number(n);
 
-  // The head row ends in a column: the profile song, then the share card and the link copy under it, or in the song's
-  // place when there is none. The facts line (location, website, joined) leads each fact with a decorative icon.
-  // Steel section 10, Profile: the avatar at 64px, the name as the page title, the handle, a one-line bio, then Follow
-  // (the one primary) and Message. No banner box, no stat tiles, no chips: what is left is words. The person's history
-  // is the spine below (ProfileColumn).
+  // Meniscus, profile (docs/design-language.md section 11): one pool holds the person. The face in its pearl ring and
+  // the name beside it (the share card and link copy at the row's end), then the bio, the facts, the counts as one plain
+  // tabular line, and the actions: Follow is the page's one ink droplet, Message a quiet pill, the rest round icon acts.
+  // What the person has added (status, links, badges, shop, membership) follows inside the pool, quieter.
   return (
-    // Two columns: everything hangs in the first, and the song / share column sits beside it in the second, spanning
-    // down the side, so it never pushes the bio below its own height (the bio follows the avatar row directly).
-    <header className="profile-head grid sm:grid-cols-[1fr_auto] sm:gap-x-4">
+    <header className="profile-head lq-profile">
       {profile.bannerUrl || headerBackdrop ? (
-        <ProfileBanner
-          src={profile.bannerUrl}
-          backdrop={headerBackdrop}
-          className="profile-head__banner col-span-full"
-        />
+        <ProfileBanner src={profile.bannerUrl} backdrop={headerBackdrop} className="profile-head__banner" />
       ) : null}
 
-      <div className="flex items-center gap-4">
+      <div className="lq-profile__id">
         <div className="relative shrink-0">
-          <ProfileAvatar
-            image={displayImage ?? null}
-            name={name}
-            frame={profile.cosmetics?.avatarFrame}
-          />
+          <ProfileAvatar image={displayImage ?? null} name={name} frame={profile.cosmetics?.avatarFrame} />
           {profile.presence ? (
-            <PresenceDot presence={profile.presence} className="absolute end-0 bottom-0" />
+            <PresenceDot presence={profile.presence} className="lq-profile__presence absolute" />
           ) : null}
         </div>
         <div className="min-w-0 flex-1">
-          <div className="flex min-w-0 items-center gap-1.5">
-            <h1 dir="auto" className="t-title truncate" style={nameStyle}>
+          <div className="flex min-w-0 items-center gap-2">
+            <h1 dir="auto" className="lq-profile__name" style={nameStyle}>
               <EmojiText>{name}</EmojiText>
             </h1>
             <IdentityBadges profile={profile} />
@@ -256,54 +245,122 @@ export function ProfileHero({
               className="pointer-events-none shrink-0"
             />
           </div>
-          {profile.handle ? (
-            <p className="t-meta mt-1" dir="ltr">
-              <Handle handle={profile.handle} />
+          {profile.handle || profile.followsYou ? (
+            <p className="lq-profile__handle">
+              {profile.handle ? <Handle handle={profile.handle} /> : null}
+              {profile.handle && profile.followsYou ? <span aria-hidden> · </span> : null}
+              {profile.followsYou ? <span>{t('follows-you', { defaultValue: 'Follows you' })}</span> : null}
             </p>
           ) : null}
           {profile.isOwnProfile ? null : <AwayStatusLine userId={profile.id} context="profile" />}
         </div>
-      </div>
-      <div className="flex items-center gap-3 sm:col-start-2 sm:row-span-[20] sm:shrink-0 sm:flex-col sm:items-end sm:gap-1 sm:self-start">
-        {profile.profileSongSpotifyId && profile.profileSongAlbumArt ? (
-          <VinylRecord
-            albumArt={profile.profileSongAlbumArt}
-            title={profile.profileSongTitle ?? t('unknown', { defaultValue: 'Unknown' })}
-            artist={profile.profileSongArtist ?? t('unknown', { defaultValue: 'Unknown' })}
-            isPlaying={isPlaying}
-            onToggle={onTogglePlay}
-          />
-        ) : null}
-        {/* The two icon actions share one row; each names itself in a tooltip. */}
-        <div className="flex items-center gap-1">
-          <ProfileShareCardButton profile={profile} />
-          <Tooltip content={t('copy-profile-link-short', { defaultValue: 'Copy link' })}>
-            <CopyButton
-              value={shareUrl}
-              icon={Link2}
-              variant="ghost"
-              label={t('copy-profile-link-short', { defaultValue: 'Copy link' })}
-              title={undefined}
+        <div className="lq-profile__tools">
+          {profile.profileSongSpotifyId && profile.profileSongAlbumArt ? (
+            <VinylRecord
+              albumArt={profile.profileSongAlbumArt}
+              title={profile.profileSongTitle ?? t('unknown', { defaultValue: 'Unknown' })}
+              artist={profile.profileSongArtist ?? t('unknown', { defaultValue: 'Unknown' })}
+              isPlaying={isPlaying}
+              onToggle={onTogglePlay}
             />
-          </Tooltip>
+          ) : null}
+          {/* The two icon actions share one row; each names itself in a tooltip. */}
+          <div className="flex items-center">
+            <ProfileShareCardButton profile={profile} />
+            <Tooltip content={t('copy-profile-link-short', { defaultValue: 'Copy link' })}>
+              <CopyButton
+                value={shareUrl}
+                icon={Link2}
+                variant="ghost"
+                label={t('copy-profile-link-short', { defaultValue: 'Copy link' })}
+                title={undefined}
+              />
+            </Tooltip>
+          </div>
         </div>
       </div>
 
       {profile.bio ? (
-        <p dir="auto" className="t-body mt-3 max-w-2xl whitespace-pre-wrap break-words">
+        <p dir="auto" className="lq-profile__bio">
           <EmojiText>{profile.bio}</EmojiText>
         </p>
       ) : profile.isOwnProfile ? (
-        <Button variant="ghost" size="sm" onClick={onEdit}>
-          {t('add-profile-bio', {
-            defaultValue: 'Add a bio so people know what you make and love.',
-          })}
-        </Button>
+        <div className="mt-4">
+          <Button variant="ghost" size="sm" onClick={onEdit}>
+            {t('add-profile-bio', {
+              defaultValue: 'Add a bio so people know what you make and love.',
+            })}
+          </Button>
+        </div>
       ) : null}
 
       <ProfileIdentityExtras profile={profile} name={name} />
 
-      <div className="mt-4 flex flex-wrap items-center gap-2">
+      <div className="lq-profile__facts">
+        {profile.location ? (
+          <span className="inline-flex min-w-0 items-center gap-1.5">
+            <MapPin aria-hidden className="size-4 shrink-0" />
+            <EmojiText>{profile.location}</EmojiText>
+          </span>
+        ) : null}
+        {profile.website ? (
+          <span className="inline-flex min-w-0 items-center gap-1.5">
+            <Link2 aria-hidden className="size-4 shrink-0" />
+            <a
+              href={safeHref(profile.website)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="max-w-64 truncate text-site-accent"
+            >
+              <bdi>{profile.website.replace(/^https?:\/\//, '').replace(/\/$/, '')}</bdi>
+            </a>
+          </span>
+        ) : null}
+        <span className="inline-flex items-center gap-1.5">
+          <CalendarDays aria-hidden className="size-4 shrink-0" />
+          {t('joined-date', { date: joined, defaultValue: 'Joined {{date}}' })}
+        </span>
+      </div>
+
+      <div className="lq-profile__stats" aria-label={t('profile-stats', { defaultValue: 'Profile stats' })}>
+        <SocialCount
+          value={profile.followerCount}
+          label={t('followers-label', { defaultValue: 'Followers' })}
+          format={count}
+          onOpen={profile.canSeeFollowLists === false ? undefined : () => onShowSocial('followers')}
+        />
+        <SocialCount
+          value={profile.followingCount}
+          label={t('following-label', { defaultValue: 'Following' })}
+          format={count}
+          onOpen={profile.canSeeFollowLists === false ? undefined : () => onShowSocial('following')}
+        />
+        <span>
+          <AnimatedCount value={profile.rmharkCount} format={count} className="font-semibold text-site-text" />{' '}
+          <span className="text-site-text-muted">{t('rmharks-label', { defaultValue: 'RMHarks' })}</span>
+        </span>
+        {(() => {
+          const coins = (
+            <>
+              <AnimatedCount value={profile.coins} format={count} className="font-semibold text-site-text" />{' '}
+              <span className="text-site-text-muted">{t('rmh-coins-label', { defaultValue: 'coins' })}</span>
+            </>
+          );
+          const coinsTitle = t('rmh-coins-count', {
+            count: profile.coins,
+            defaultValue: '{{count}} RMH Coins',
+          });
+          return riskHidden ? (
+            <span title={coinsTitle}>{coins}</span>
+          ) : (
+            <Link to="/predictions" className="lq-profile__count" title={coinsTitle}>
+              {coins}
+            </Link>
+          );
+        })()}
+      </div>
+
+      <div className="lq-profile__actions">
         {profile.isOwnProfile ? (
           <>
             <Button variant="default" onClick={onEdit}>
@@ -340,36 +397,40 @@ export function ProfileHero({
                 : t('follow', { defaultValue: 'Follow' })}
             </Button>
             <Button variant="default" onClick={onMessage} loading={messageSending}>
+              <MessageCircle aria-hidden />
               {t('message', { defaultValue: 'Message' })}
             </Button>
-            {/* Voice call. Hides itself when a call can't be placed; the server still decides whether this person takes
-                calls from you. */}
-            <CallButton
-              user={{
-                id: profile.id,
-                name: profile.name ?? null,
-                image: profile.image ?? null,
-                handle: profile.handle ?? null,
-              }}
-            />
-            <GroupCallButton
-              seedUser={{
-                id: profile.id,
-                name: profile.name ?? null,
-                handle: profile.handle ?? null,
-                image: profile.image ?? null,
-              }}
-            />
-            <OfficeHoursProfileButton userId={profile.id} />
-            <CompareProfileLink handle={profile.handle} id={profile.id} />
-            <IconButton icon={Coins} label={t('send-a-tip', { defaultValue: 'Send a tip' })} onClick={onTip} />
-            <IconButton
-              icon={Gift}
-              label={t('gift-a-membership', { defaultValue: 'Gift a membership' })}
-              onClick={onGift}
-            />
-            {/* Mute, block, report and "pretending to be someone": someone else's profile only. */}
-            <ProfileMenu profile={profile} name={name} signedIn={signedIn} onChange={onViewerChange} />
+            {/* The rest are round icon acts in one quiet row: the two pills above are the choice most people make. */}
+            <span className="lq-profile__acts">
+              {/* Voice call. Hides itself when a call can't be placed; the server still decides whether this person
+                  takes calls from you. */}
+              <CallButton
+                user={{
+                  id: profile.id,
+                  name: profile.name ?? null,
+                  image: profile.image ?? null,
+                  handle: profile.handle ?? null,
+                }}
+              />
+              <GroupCallButton
+                seedUser={{
+                  id: profile.id,
+                  name: profile.name ?? null,
+                  handle: profile.handle ?? null,
+                  image: profile.image ?? null,
+                }}
+              />
+              <OfficeHoursProfileButton userId={profile.id} />
+              <CompareProfileLink handle={profile.handle} id={profile.id} />
+              <IconButton icon={Coins} label={t('send-a-tip', { defaultValue: 'Send a tip' })} onClick={onTip} />
+              <IconButton
+                icon={Gift}
+                label={t('gift-a-membership', { defaultValue: 'Gift a membership' })}
+                onClick={onGift}
+              />
+              {/* Mute, block, report and "pretending to be someone": someone else's profile only. */}
+              <ProfileMenu profile={profile} name={name} signedIn={signedIn} onChange={onViewerChange} />
+            </span>
           </>
         ) : (
           <Button asChild variant="primary">
@@ -386,96 +447,23 @@ export function ProfileHero({
         </p>
       ) : null}
 
-      <div className="mt-3">
-        {profile.isOwnProfile ? (
-          <StatusEditor initial={profile.status ?? null} />
-        ) : profile.status ? (
-          <StatusBadge status={profile.status} />
-        ) : null}
-      </div>
-
-      <div
-        className="t-body mt-4 flex flex-wrap items-baseline gap-x-5 gap-y-1"
-        aria-label={t('profile-stats', { defaultValue: 'Profile stats' })}
-      >
-        <SocialCount
-          value={profile.followerCount}
-          label={t('followers-label', { defaultValue: 'Followers' })}
-          format={count}
-          onOpen={profile.canSeeFollowLists === false ? undefined : () => onShowSocial('followers')}
-        />
-        <SocialCount
-          value={profile.followingCount}
-          label={t('following-label', { defaultValue: 'Following' })}
-          format={count}
-          onOpen={profile.canSeeFollowLists === false ? undefined : () => onShowSocial('following')}
-        />
-        <span>
-          <AnimatedCount
-            value={profile.rmharkCount}
-            format={count}
-            className="font-semibold text-site-text"
-          />{' '}
-          <span className="text-site-text-muted">
-            {t('rmharks-label', { defaultValue: 'RMHarks' })}
-          </span>
-        </span>
-        {(() => {
-          const coins = (
-            <>
-              <AnimatedCount value={profile.coins} format={count} className="font-semibold text-site-text" />{' '}
-              {t('rmh-coins-label', { defaultValue: 'coins' })}
-            </>
-          );
-          const coinsTitle = t('rmh-coins-count', {
-            count: profile.coins,
-            defaultValue: '{{count}} RMH Coins',
-          });
-          return riskHidden ? (
-            <span className="text-site-text-muted" title={coinsTitle}>
-              {coins}
-            </span>
+      {profile.isOwnProfile || profile.status ? (
+        <div className="mt-4">
+          {profile.isOwnProfile ? (
+            <StatusEditor initial={profile.status ?? null} />
           ) : (
-            <Link to="/predictions" className="text-site-text-muted" title={coinsTitle}>
-              {coins}
-            </Link>
-          );
-        })()}
-      </div>
-
-      <div className="t-meta mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
-        {profile.location ? (
-          <span className="inline-flex items-center gap-1">
-            <MapPin aria-hidden className="size-3.5 shrink-0" />
-            <EmojiText>{profile.location}</EmojiText>
-          </span>
-        ) : null}
-        {profile.website ? (
-          <span className="inline-flex min-w-0 items-center gap-1">
-            <Link2 aria-hidden className="size-3.5 shrink-0" />
-            <a
-              href={safeHref(profile.website)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="max-w-64 truncate underline"
-            >
-              {profile.website.replace(/^https?:\/\//, '').replace(/\/$/, '')}
-            </a>
-          </span>
-        ) : null}
-        <span className="inline-flex items-center gap-1">
-          <CalendarDays aria-hidden className="size-3.5 shrink-0" />
-          {t('joined-date', { date: joined, defaultValue: 'Joined {{date}}' })}
-        </span>
-      </div>
+            <StatusBadge status={profile.status!} />
+          )}
+        </div>
+      ) : null}
 
       {featuredLink || profile.links?.length ? (
         <p
-          className="t-body mt-3 flex flex-wrap gap-x-4 gap-y-1"
+          className="lq-profile__links"
           aria-label={t('profile-links', { defaultValue: 'Profile links' })}
         >
           {featuredLink ? (
-            <Link to={featuredLink.to} className="max-w-48 truncate underline">
+            <Link to={featuredLink.to} className="max-w-48 truncate text-site-accent">
               {featuredLink.label}
             </Link>
           ) : null}
@@ -485,7 +473,7 @@ export function ProfileHero({
               href={safeHref(link.url)}
               target="_blank"
               rel="noopener noreferrer"
-              className="max-w-48 truncate underline"
+              className="max-w-48 truncate text-site-accent"
             >
               {link.label}
             </a>
@@ -502,7 +490,7 @@ export function ProfileHero({
       </div>
 
       {!profile.isOwnProfile ? (
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="lq-profile__more">
           <WishButton
             entityType="creator_builds"
             entityId={profile.id}

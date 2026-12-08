@@ -708,9 +708,9 @@
 
 /* ── Page heads and the content's pools ──────────────────────────────────────────────────────────────────────────── */
 
-/* A page's own head (a profile, a community) and a profile's activity are pools: the ink poured into the ground at a
-   few percent, the 28px curve, no border and no shadow. */
-.site-shell :is(.profile-head, [data-slot='community-header'], [data-slot='profile-activity']) {
+/* A page's own head (a profile, a community) is a pool: the ink poured into the ground at a few percent, the 28px curve,
+   no border and no shadow. A profile's activity sits on the ground below it (one common region per page head). */
+.site-shell :is(.profile-head, [data-slot='community-header']) {
   position: relative;
   margin-block-end: 24px;
   padding: 24px;
@@ -836,26 +836,68 @@
   }
 }
 
-/* /sections: rows on the one hairline. */
+/* /sections (and Explore's "All sections"): each group is a pool on the 28px curve holding 56px rows, a 20px glyph and a
+   word, a hairline between rows from the text column (not under the glyph). The six sections lead in the title size. */
 .sections-list {
-  margin: 14px 0 0;
-  padding: 0;
+  margin: 12px 0 0;
+  padding: 4px 8px;
+  border-radius: var(--site-radius-pool);
+  background: var(--lq-pool);
   list-style: none;
 }
+.sections-list > li {
+  position: relative;
+}
+.sections-list > li + li::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 12px;
+  border-block-start: 1px solid var(--lq-rule);
+}
+.sections-list:has(svg) > li + li::before {
+  inset-inline-start: 48px;
+}
 .sections-list__row {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 16px;
   inline-size: 100%;
-  padding-block: 12px;
+  min-block-size: 56px;
+  padding-inline: 12px;
   border: 0;
-  border-block-end: 1px solid var(--lq-rule);
   background: none;
   color: var(--site-text);
+  font-size: 16px;
+  font-weight: 500;
   text-align: start;
   text-decoration: none;
   cursor: pointer;
 }
+.sections-list__row > svg {
+  flex: none;
+  inline-size: 20px;
+  block-size: 20px;
+  stroke-width: 1.5;
+  color: var(--site-text-muted);
+}
+.sections-list--main .sections-list__row {
+  font-size: 18px;
+  font-weight: 600;
+}
+.sections-list--main .sections-list__row > svg {
+  color: var(--site-text);
+}
+.site-shell .sections-list__row::before {
+  inset: 4px -4px;
+  border-radius: var(--lq-media-radius);
+}
 .sections-list__group {
-  margin: 26px 0 0;
+  margin: 28px 0 0;
+  color: var(--site-text);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
 }
 
 /* A page that renders <NoGlobe /> (components/shell/NoGlobe.tsx), a chat, has no docked globe on a phone: its column

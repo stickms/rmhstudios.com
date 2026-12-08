@@ -6,6 +6,7 @@ import { useNotificationCount } from '@/hooks/useNotificationCount';
 import { MessagesColumn } from './MessagesColumn';
 import { GroupChatsColumn } from './GroupChatsColumn';
 import { NotificationsColumn } from './NotificationsColumn';
+import './inbox.css';
 
 export type InboxTab = 'messages' | 'groups' | 'notifications';
 
@@ -56,7 +57,7 @@ export function InboxColumn({
   ];
 
   return (
-    <div className="flex flex-col">
+    <div className="lq-inbox flex flex-col">
       {/* No title here: the route wraps this column in `PageLayout`, which owns
           the one h1 for the page (the same header /predictions and /developer
           use). This used to draw its own sticky "Inbox" chrome, which is what

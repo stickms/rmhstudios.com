@@ -174,7 +174,7 @@ export function ComposerBar({
           />
         )}
 
-        <div className="flex flex-wrap items-end gap-2">
+        <div className="flex flex-wrap items-end gap-x-0.5 gap-y-2 sm:gap-2">
           {/* While recording or reviewing, the voice composer IS the composer —
               a text field beside a live recording is a second thing to look at
               and does not fit at 360px anyway. */}
