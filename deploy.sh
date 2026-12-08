@@ -75,6 +75,9 @@ release_event() {
 
 LOCKFILE="${DEPLOY_LOCKFILE:-/tmp/autodeploy-${ENVIRONMENT}.lock}"
 QUEUE_FILE="${DEPLOY_QUEUE_FILE:-/tmp/autodeploy-${ENVIRONMENT}.queue}"
+# The lock holder's PID and the commit it deploys, for the requests that queue behind it (queue_decision).
+# Not *.lock: deploy/disk-cleanup.sh and host-check.sh read /tmp/autodeploy-*.lock as "a deploy is running".
+HOLDER_FILE="${DEPLOY_HOLDER_FILE:-/tmp/autodeploy-${ENVIRONMENT}.holder}"
 DEPLOY_LOG="/tmp/autodeploy-${ENVIRONMENT}-$$.log"
 DISCORD_WEBHOOK="${DISCORD_WEBHOOK_URL:-}"
 
@@ -565,6 +568,9 @@ cleanup() {
     if [ "$DEPLOY_IN_PROGRESS" = 1 ] && [ "$DEPLOY_REPORTED" = 0 ]; then
         discord_close 16711680 "deploy died (exit $rc) without a result — check webhook.log" || true
     fi
+    local holder=""
+    read -r holder 2>/dev/null < "$HOLDER_FILE" || true
+    [ "$holder" != "$$" ] || rm -f "$HOLDER_FILE"
     rm -f "$DEPLOY_LOG"
 }
 trap cleanup EXIT
@@ -755,8 +761,9 @@ stop_queued_prefetch() {
     kill "$pid" 2>/dev/null || true
 }
 
-# The two checks that end a request without deploying, run once it holds the lock (the authoritative
-# gate) and also before it queues (below), so a request that will not ship never waits in the queue.
+# The two checks that end a request without deploying. Both run once it holds the lock, and only
+# then: they compare with the live release, which the deploy holding the lock can still change (it
+# promotes minutes after it takes the lock, and a failed bake restores the release before it).
 # A stale rollback: the post-deploy guard's (or an alarm's) rollback names the release it means to
 # replace in DEPLOY_EXPECT_LIVE_ID, and a newer release is serving by now.
 refuse_stale_rollback() {
@@ -771,8 +778,7 @@ refuse_stale_rollback() {
 # A late push: GitHub does not deliver push events in order, and the flock only serialises deploys,
 # so a webhook for an older commit can arrive after a newer one has deployed (#914 after #915 on
 # 2026-10-21, which silently reverted #915). A requested SHA that is a strict ancestor of the live
-# release is already contained in it: skip. An intentional rollback sets ALLOW_OLDER_DEPLOY=1. Needs
-# the commit in the local clone; one that is not is let through (the post-lock check runs after the fetch).
+# release is already contained in it: skip. An intentional rollback sets ALLOW_OLDER_DEPLOY=1.
 skip_if_older_than_live() {
     [ -n "$DEPLOY_TARGET_SHA" ] && [ "${ALLOW_OLDER_DEPLOY:-0}" != "1" ] || return 0
     local live_sha target_sha
@@ -788,6 +794,101 @@ skip_if_older_than_live() {
     return 0
 }
 
+# other_live_deploy <file>: true when the file's first line is the PID of a running deploy.sh other
+# than this one. The same test as bake_newer_release_waiting in deploy/bake-policy.sh, kept here
+# because a waiting deploy.sh must not source files the lock holder is rewriting on disk. A PID that
+# is gone, or reused by some other program (checked through /proc where there is one), does not count.
+other_live_deploy() {
+    local file=$1 pid="" cmd
+    [ -r "$file" ] || return 1
+    read -r pid 2>/dev/null < "$file" || [ -n "$pid" ] || return 1
+    [[ "$pid" =~ ^[0-9]+$ ]] && [ "$pid" != "$$" ] || return 1
+    kill -0 "$pid" 2>/dev/null || return 1
+    if [ -r "/proc/$pid/cmdline" ]; then
+        cmd=$(tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null) || return 1
+        [[ "$cmd" == *deploy.sh* ]] || return 1
+    fi
+    return 0
+}
+
+# Whether a request that finds the lock held may put itself in the queue file. A request there cuts
+# the running release's bake short (bake_policy_preempt), so it must be one that is going to ship,
+# whatever the running deploy (the holder) does next. Nothing here ends a request: the checks above,
+# after the lock, decide that. Sets QUEUE_DECISION (and QUEUE_REASON for "hold"):
+#   ship       queue now;
+#   hold       wait for the lock without queuing, and never cut the holder's bake;
+#   undecided  the holder has not written the holder file yet (it does after its fetch): look again.
+queue_decision() {
+    local holder_sha target_sha live_sha
+    QUEUE_DECISION=hold
+    QUEUE_REASON=""
+    # A rollback names the release it replaces, and whether that release is still live once the
+    # lock is free depends on how the holder ends (it promotes, or fails before or during its bake).
+    if [ -n "${DEPLOY_EXPECT_LIVE_ID:-}" ]; then
+        QUEUE_REASON="a rollback of ${DEPLOY_EXPECT_LIVE_ID} only ships if the running deploy leaves that release live"
+        return 0
+    fi
+    # The branch tip (a manual run) or an intentional older deploy: no check after the lock skips it.
+    if [ -z "$DEPLOY_TARGET_SHA" ] || [ "${ALLOW_OLDER_DEPLOY:-0}" = 1 ]; then
+        QUEUE_DECISION=ship
+        return 0
+    fi
+    QUEUE_DECISION=undecided
+    other_live_deploy "$HOLDER_FILE" || return 0
+    holder_sha=$(sed -n 2p "$HOLDER_FILE" 2>/dev/null || true)
+    [[ "$holder_sha" =~ ^[0-9a-f]{40}$ ]] && "$GIT_BIN" cat-file -e "${holder_sha}^{commit}" 2>/dev/null || return 0
+    QUEUE_DECISION=hold
+    target_sha=$("$GIT_BIN" rev-parse --verify --quiet "${DEPLOY_TARGET_SHA}^{commit}" 2>/dev/null || true)
+    if [ -z "$target_sha" ]; then
+        # Not in the clone, which has the holder's commit and, unless it is shallow, all of its
+        # history and of every release before it: so the request is newer than all of them.
+        if [ "$("$GIT_BIN" rev-parse --is-shallow-repository 2>/dev/null || true)" = false ]; then
+            QUEUE_DECISION=ship
+        else
+            QUEUE_REASON="${DEPLOY_TARGET_SHA:0:12} is not in the clone, and the clone is shallow"
+        fi
+        return 0
+    fi
+    # The holder becomes live if it passes, and then the check after the lock skips this request.
+    if [ "$target_sha" = "$holder_sha" ] || "$GIT_BIN" merge-base --is-ancestor "$target_sha" "$holder_sha" 2>/dev/null; then
+        QUEUE_REASON="${target_sha:0:12} is already contained in ${holder_sha:0:12}, which the running deploy is shipping"
+        return 0
+    fi
+    # The release live now stays live if the holder fails.
+    live_sha=$(node "$REPO_DIR/deploy/release-state.mjs" read "$DEPLOY_STATE_DIR" live sha)
+    if [ -n "$live_sha" ] && { [ "$target_sha" = "$live_sha" ] \
+        || "$GIT_BIN" merge-base --is-ancestor "$target_sha" "$live_sha" 2>/dev/null; }; then
+        QUEUE_REASON="${target_sha:0:12} is already contained in the live ${live_sha:0:12}"
+        return 0
+    fi
+    QUEUE_DECISION=ship
+}
+
+# The queue file holds the PID of the request that runs next and, on its second line, when that
+# request arrived. Writes and removals take a short lock of their own (not *.lock, see HOLDER_FILE),
+# so two requests deciding at once cannot interleave, and a request that decided late does not
+# replace one that arrived after it: as before, the newest request to arrive runs next.
+QUEUE_ARRIVED_AT=""
+queue_file_update() {  # queue_file_update add|remove; add returns 1 when a request that arrived later is queued
+    local mutex="${QUEUE_FILE}-mutex" rc=0 queued="" other_at
+    exec 201>>"$mutex" || return 1
+    if ! flock -w 10 201; then exec 201>&-; return 1; fi
+    if [ "$1" = add ]; then
+        other_at=$(sed -n 2p "$QUEUE_FILE" 2>/dev/null || true)
+        if other_live_deploy "$QUEUE_FILE" && [[ "$other_at" =~ ^[0-9]+$ ]] && [ "$other_at" -gt "$QUEUE_ARRIVED_AT" ]; then
+            rc=1
+        else
+            { printf '%s\n%s\n' "$$" "$QUEUE_ARRIVED_AT" > "${QUEUE_FILE}.$$" && mv -f "${QUEUE_FILE}.$$" "$QUEUE_FILE"; } || rc=1
+        fi
+    else
+        read -r queued 2>/dev/null < "$QUEUE_FILE" || true
+        [ "$queued" != "$$" ] || rm -f "$QUEUE_FILE"
+    fi
+    flock -u 201 || true
+    exec 201>&-
+    return "$rc"
+}
+
 # Acquire deploy lock via flock (fd 200) — per-environment lock
 if ! touch "$LOCKFILE" 2>/dev/null; then
     log "FATAL: Cannot create lockfile $LOCKFILE"
@@ -797,37 +898,59 @@ exec 200>>"$LOCKFILE"
 
 release_event queued
 if ! flock -n 200; then
-    # Another deploy is running. Before queuing, the cheap read-only versions of the checks that would
-    # end this request once it holds the lock: a request in the queue file cuts the running release's
-    # bake short (bake_policy_preempt), so one that is not going to ship must never be there, and must
-    # not supersede a waiter that is. Nothing is fetched while another deploy holds the lock, so a target
-    # commit not yet in the clone passes here; the checks after the lock stay the authoritative gate.
-    refuse_stale_rollback
-    if [ -n "$DEPLOY_TARGET_SHA" ] && "$GIT_BIN" cat-file -e "${DEPLOY_TARGET_SHA}^{commit}" 2>/dev/null; then
-        skip_if_older_than_live
-    fi
-    # Signal for redeploy with our PID
-    log "Deploy already in progress. Queuing for redeploy after current deploy finishes."
+    # Another deploy is running. Wait for the lock, and queue (cutting that deploy's bake short) only
+    # once queue_decision says this request is going to ship. A request that is not queued waits all
+    # the same; the checks after the lock decide whether it deploys.
+    QUEUE_ARRIVED_AT=$(date +%s%N)
+    queue_state=undecided   # then queued or held
+    log "Deploy already in progress."
     discord_close 16776960 "⏳ queued behind the deploy in progress…"
-    printf '%s\n' "$$" > "${QUEUE_FILE}.$$" && mv -f "${QUEUE_FILE}.$$" "$QUEUE_FILE"
-    start_queued_prefetch
-
     # Block until the running deploy releases the lock. A healthy deploy holds it
     # for ~10-15 min; bound the wait so a wedged holder fails this release loudly
-    # (the exit trap reports it) instead of leaving it "queued" forever. (The running
-    # deploy's bake ends early once it sees this PID in the queue file: hotswap-web.sh,
-    # bake_policy_preempt. This request can still fail before it moves traffic, a fetch, pull or
-    # migration error; then only the post-deploy guard watches the release whose bake was cut.)
-    if ! flock -w "${DEPLOY_LOCK_WAIT_SECONDS:-2700}" 200; then
-        log "FATAL: Failed to acquire deploy lock within ${DEPLOY_LOCK_WAIT_SECONDS:-2700}s — another deploy is wedged (see 'fuser $LOCKFILE')."
-        rm -f "${QUEUE_FILE}.$$"
-        stop_queued_prefetch
-        exit 1
-    fi
+    # (the exit trap reports it) instead of leaving it "queued" forever. While undecided,
+    # wake every DEPLOY_QUEUE_POLL_SECONDS to look again. (The running deploy's bake ends
+    # early once it sees this PID in the queue file: hotswap-web.sh, bake_policy_preempt.
+    # This request can still fail before it moves traffic, a fetch, pull or migration error;
+    # then only the post-deploy guard watches the release whose bake was cut.)
+    lock_deadline=$(( $(date +%s) + ${DEPLOY_LOCK_WAIT_SECONDS:-2700} ))
+    queue_poll="${DEPLOY_QUEUE_POLL_SECONDS:-5}"
+    [[ "$queue_poll" =~ ^[1-9][0-9]*$ ]] || queue_poll=5
+    while :; do
+        if [ "$queue_state" = undecided ]; then
+            queue_decision
+            case "$QUEUE_DECISION" in
+                ship)
+                    if queue_file_update add; then
+                        queue_state=queued
+                        log "Queuing for redeploy after current deploy finishes."
+                        start_queued_prefetch
+                    else
+                        queue_state=held
+                        log "A request that arrived later is already queued; waiting for the lock without queuing."
+                    fi ;;
+                hold)
+                    queue_state=held
+                    log "Waiting for the lock without queuing (the running deploy's bake runs in full): ${QUEUE_REASON}. The checks after the lock decide whether this request deploys." ;;
+            esac
+        fi
+        lock_remaining=$(( lock_deadline - $(date +%s) ))
+        [ "$lock_remaining" -ge 0 ] || lock_remaining=0
+        lock_step=$lock_remaining
+        if [ "$queue_state" = undecided ] && [ "$lock_step" -gt "$queue_poll" ]; then lock_step=$queue_poll; fi
+        flock -w "$lock_step" 200 && break
+        if [ "$lock_step" -ge "$lock_remaining" ]; then
+            log "FATAL: Failed to acquire deploy lock within ${DEPLOY_LOCK_WAIT_SECONDS:-2700}s — another deploy is wedged (see 'fuser $LOCKFILE')."
+            rm -f "${QUEUE_FILE}.$$"
+            [ "$queue_state" != queued ] || queue_file_update remove || true
+            stop_queued_prefetch
+            exit 1
+        fi
+    done
 
-    # Check if we're still the most recent queued instance
-    queued_pid=$(cat "$QUEUE_FILE" 2>/dev/null)
-    if [ "$queued_pid" != "$$" ]; then
+    # A newer request that is going to ship waits in the queue file: it runs next, and replaces
+    # whatever this one would deploy. A request that is not there (held, or still undecided) yields
+    # to it too. A queue file naming a request that has gone does not count.
+    if other_live_deploy "$QUEUE_FILE"; then
         stop_queued_prefetch
         release_event superseded
         log "Superseded by a newer deploy request. Exiting."
@@ -838,7 +961,7 @@ if ! flock -n 200; then
     # We're the latest — clear queue and proceed. A prefetch still running is left to finish: the pull stage's
     # `docker pull` of the same digest waits on the layer downloads already in flight in the daemon instead of
     # starting them over.
-    rm -f "$QUEUE_FILE"
+    [ "$queue_state" != queued ] || queue_file_update remove || true
     log "=== Queued deploy now executing ==="
 fi
 
@@ -880,7 +1003,7 @@ PRE_PULL_HASH=$(sha256sum "$DEPLOY_SCRIPT_PATH" | awk '{print $1}')
 "$GIT_BIN" checkout "$BRANCH" 2>/dev/null || "$GIT_BIN" checkout -b "$BRANCH" "$REMOTE_REPO/$BRANCH"
 
 # Never roll production back because a webhook arrived late (skip_if_older_than_live): after the
-# fetch, so a commit the pre-queue check could not see is checked here.
+# fetch, so the requested commit is in the clone if it is on the branch.
 skip_if_older_than_live
 
 # Deploy target: the exact commit CI built + pushed to GHCR (passed as $2), so
@@ -904,6 +1027,10 @@ fi
     exit 1
 }
 step_done
+# Tell the requests that queue behind this deploy which commit it ships (queue_decision): written
+# once that commit is in the clone, and removed by the exit trap. A self-restart keeps the PID.
+{ printf '%s\n%s\n' "$$" "$("$GIT_BIN" rev-parse HEAD)" > "${HOLDER_FILE}.$$" && mv -f "${HOLDER_FILE}.$$" "$HOLDER_FILE"; } \
+    || log "WARNING: could not write $HOLDER_FILE; deploys that arrive meanwhile wait without cutting this bake short."
 
 # ── Self-restart if deploy.sh was updated ────────────────────────────────────
 # Compare the hash of deploy.sh after the pull. If it changed, exec the new

@@ -72,9 +72,9 @@ BAKE_INTERVAL="${BAKE_INTERVAL:-20}"
 # A newer release waiting for the deploy lock may cut the bake short (bake_policy_preempt in
 # deploy/bake-policy.sh; BAKE_PREEMPT=0 turns it off), if no probe round after the startup
 # grace has failed. deploy.sh passes its queue file and its own PID; without them (a hand run)
-# nothing is ever waiting and the bake runs in full. deploy.sh only queues a release its cheap
-# pre-checks say will ship, but the waiter can still fail before it moves traffic (a fetch,
-# pull or migration error); then only the post-deploy guard covers the shortened bake.
+# nothing is ever waiting and the bake runs in full. deploy.sh only queues a release that ships
+# whatever this deploy does next (queue_decision), but the waiter can still fail before it moves
+# traffic (a fetch, pull or migration error); then only the post-deploy guard covers the shortened bake.
 DEPLOY_QUEUE_FILE="${DEPLOY_QUEUE_FILE:-}"
 DEPLOY_PID="${DEPLOY_PID:-}"
 # Exit codes deploy.sh tells apart: 1 = failed before traffic moved (old still

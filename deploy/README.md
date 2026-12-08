@@ -69,8 +69,8 @@ Three things keep merge-to-live short without weakening a gate:
   image at a time by digest, tags each `<repo>:prefetch-<run id>-<epoch>-<digest 12 hex>` so the deploy's
   `image prune -f` cannot take it as dangling, and skips (it never cleans up) when free disk is under
   `DEPLOY_HEADROOM_GB + DEPLOY_PULL_RESERVE_GB`. It never touches a container or the `:latest`, `:rollback` or SHA tags.
-  A deploy that has to wait for the lock behind a running release starts the same script for its own digests, so its
-  pull stage is a manifest check (about 1 s against GHCR) instead of a cold pull. `deploy.sh` drops a prefetch tag once a
+  A deploy that has to wait for the lock behind a running release, and is queued (below), starts the same script for its
+  own digests, so its pull stage is a manifest check (about 1 s against GHCR) instead of a cold pull. `deploy.sh` drops a prefetch tag once a
   release has used it, when it belongs to an older CI run, or after `PREFETCH_TAG_TTL_SECONDS` (2 h); prefetch tags never
   count as rollback images. The request is best effort: it never fails the build, and it records nothing in the release
   journal. `DEPLOY_PREFETCH_WHILE_QUEUED=0` turns off the deploy-side prefetch.
@@ -193,14 +193,30 @@ Discord checklist line ("bake cut short at 2m 10s: a newer release is waiting") 
 `bake-cut-short`) say so. The waiting release then runs its own smoke gate and full bake. `BAKE_PREEMPT=0` always runs
 the full bake.
 
-Only a request that is going to ship is put in the queue file. Before queuing, `deploy.sh` runs cheap read-only
-versions of the checks it makes once it holds the lock, and exits without queuing when one says the request will not
-deploy: a stale rollback (`DEPLOY_EXPECT_LIVE_ID` no longer the live release; journal phase `superseded`), or a late
-push whose commit is already in the clone and is an ancestor of the live release (skipped, as after the lock). Nothing
-is fetched while another deploy holds the lock, so a commit the clone does not have yet is queued and checked after
-the fetch. The checks after the lock stay the authoritative gate. A waiter can still fail before it moves traffic (a
-fetch, pull or migration error); then nothing replaces the release whose bake was cut, and only the post-deploy guard
-watches it for the rest of what would have been its bake.
+Only a request that is going to ship, whatever the running deploy does next, is put in the queue file. The checks
+that end a request (a stale rollback: `DEPLOY_EXPECT_LIVE_ID` is no longer the live release; a late push: the commit is
+an ancestor of the live release) compare with `live`, and the running deploy can still change it: it promotes minutes
+after it takes the lock, and a failed bake restores the release before it. So those checks run only once a request
+holds the lock, and a request that finds the lock held decides only whether to queue (`queue_decision` in `deploy.sh`).
+Once the running deploy has fetched, it writes its PID and the commit it ships to the holder file
+(`/tmp/autodeploy-production.holder`, `DEPLOY_HOLDER_FILE`). A request then:
+
+- **queues** when nothing after the lock would skip it: a manual run of the branch tip, `ALLOW_OLDER_DEPLOY=1`, a commit
+  the clone does not have yet (the clone has the running deploy's commit and all of its history, unless it is shallow),
+  or a commit that neither the running deploy's commit nor the live one contains;
+- **waits without queuing** (the running bake runs in full) when it is a rollback (`DEPLOY_EXPECT_LIVE_ID`, which ships
+  only if the running deploy leaves that release live), or its commit is already in the running deploy's commit or the
+  live one. The checks after the lock decide whether it deploys: a push the running deploy contained still deploys if
+  that deploy rolled itself back;
+- **looks again** every `DEPLOY_QUEUE_POLL_SECONDS` (5) while the holder file does not name a running `deploy.sh`, as in
+  the seconds before the running deploy's fetch, or behind a `deploy.sh` from before this file existed.
+
+The queue file's first line is the queued request's PID and its second line when it arrived. The newest request to
+arrive runs next: one that decides late does not replace one that arrived after it. Once it holds the lock, any request
+yields to a running `deploy.sh` named in the queue file other than itself (journal phase `superseded`), since that
+request deploys next and would replace it. A waiter can still fail before it moves traffic (a fetch, pull or migration
+error); then nothing replaces the release whose bake was cut, and only the post-deploy guard watches it for the rest of
+what would have been its bake.
 
 **Automatic (everything else):** `deploy.sh` health-checks the hubs (`/health`, `HTTP_HEALTH_TRIES` x 5 s, 5 minutes)
 and watches the workers for a crash loop. A failed wave is not final: it watches `HEALTH_RECHECK_SECONDS` (90) more

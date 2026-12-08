@@ -25,10 +25,11 @@
 # BAKE_SECONDS (300 s) for a container that has already proved itself. Once a newer release
 # is waiting and this one has been watched past its startup grace plus two probe intervals
 # with no counted failure at all, the rest of the bake buys little: the newer release
-# replaces it minutes later, and that release runs its own smoke gate and bake. The waiter
-# can still fail before it moves traffic (a fetch, pull or migration error, or a check it
-# only makes once it holds the lock); then nothing replaces this release, and only the
-# post-deploy guard watches it for the rest of what would have been its bake.
+# replaces it minutes later, and that release runs its own smoke gate and bake. deploy.sh
+# queues only a request that ships whatever this release does next (queue_decision): not a
+# rollback, and not a commit this release or the live one already contains. The waiter can
+# still fail before it moves traffic (a fetch, pull or migration error); then nothing replaces
+# this release, and only the post-deploy guard watches it for the rest of what would have been its bake.
 #
 # The counters are globals and the reason comes back in BAKE_REASON, so call these directly (not inside
 # `$(...)`, whose subshell would throw the counters away).
@@ -129,9 +130,9 @@ bake_policy_preempt() {
 
 # bake_newer_release_waiting <deploy.sh's queue file> <this deploy's PID>
 # Returns 0 when the queue file names a LIVE deploy.sh process other than this deploy. A
-# deploy that finds the lock held writes its PID there and blocks on the lock (deploy.sh),
-# and the newest one to queue overwrites it, so a live PID there is the release that runs
-# next. A PID that is gone (it timed out, or died) or reused by some other program (checked
+# deploy that finds the lock held, and is going to ship, writes its PID there (first line)
+# and blocks on the lock (deploy.sh), and the newest one to arrive replaces it, so a live PID
+# there is the release that runs next. A PID that is gone (it timed out, or died) or reused by some other program (checked
 # through /proc where there is one) does not count. Empty arguments mean "not waiting":
 # a hand-run hotswap has no queue.
 bake_newer_release_waiting() {
