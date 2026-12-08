@@ -564,6 +564,12 @@ function Library() {
                   // "No books match that search." line claimed a search was
                   // responsible even when the field was untouched. (The playlists
                   // section on this same page already used EmptyState.)
+                  // Under its own Books heading, as every shelf is, so it does not read as the end of the Playlists
+                  // section above it.
+                  <section className="lib__section lib__section--catalog relative lib-section-shell rule-section">
+                  <div className="lib__section-head">
+                    <h2 className="lib__section-title">{t('cat-books', { defaultValue: 'Books' })}</h2>
+                  </div>
                   <EmptyState
                     icon={BookOpen}
                     title={
@@ -588,6 +594,7 @@ function Library() {
                       ) : undefined
                     }
                   />
+                  </section>
                 ) : (
                   <>
                     <Section

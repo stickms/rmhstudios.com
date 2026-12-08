@@ -146,15 +146,15 @@ button.settings-row {
   display: none;
 }
 /* The column keeps the shell's box (site-shell.css, "ONE FRAME FOR EVERY PAGE"): the same start and end as the feed.
-   The list stands in the frame's end track, one gutter past the column's inline end, where the margin stands on other
-   pages (the page renders <NoMargin />, so that track is empty). The track is the stem's width from 1280px; below that
-   it is at least 206px (a 1024px window with a classic scrollbar), so the list takes 200px there. */
-@media (min-width: 1024px) {
+   From 1024 to 1279px the frame's end track is empty, so the page's own copy of the list stands there, one gutter past
+   the column's inline end. That track is the stem's width (208px), or at least 206px with a classic scrollbar at
+   1024px, so the list takes 200px. From 1280px the margin fills that track and carries the list (below). */
+@media (min-width: 1024px) and (max-width: 1279.98px) {
   .site-shell .site-main [data-slot='site-main-column']:has(.settings-nav) {
     position: relative;
     min-block-size: calc(100dvh - 40px);
   }
-  .settings-nav {
+  .site-main .settings-nav {
     display: block;
     position: absolute;
     inset-block: 0;
@@ -171,9 +171,30 @@ button.settings-row {
 .site-main [data-slot='site-main-column']:has(.settings-page) .page-heading__breadcrumbs {
   display: none;
 }
+/* From 1280px a settings page keeps the one frame (owner, 2026-12-08: no page "wider than normal"): the stem where it
+   always is, the 640px reading column where the feed's is, and the list of pages in the margin (a takeover,
+   components/shell/margin-takeover.ts, SettingsMarginRail), under the account. The copy in the column stands down. The
+   margin's list arrives once the page has hydrated, so the Back pill gives way only once it is there. */
 @media (min-width: 1280px) {
-  .settings-nav {
-    inline-size: var(--shell-nav, 232px);
+  .site-main .settings-nav {
+    display: none;
+  }
+  .site-margin .settings-nav {
+    display: block;
+  }
+  .site-shell__frame:has(.site-margin .settings-nav) .site-main [data-slot='site-main-column'] .page-heading__meta {
+    display: none;
+  }
+  /* In the margin the list scrolls with the margin's notes, which already keep it clear of the dock and reach 16px past
+     the track (site-shell.css), so the rows' pools and focus rings stay whole. */
+  .site-margin .settings-nav__pool {
+    position: static;
+    max-block-size: none;
+    margin-inline: 0;
+    padding-inline: 0;
+    overflow: visible;
+    mask-image: none;
+    padding-block: 8px 0;
   }
 }
 /* The index's own rows (site-shell.css) on the bare ground, so the stem stays the one tinted column; pinned 16px under

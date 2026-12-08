@@ -179,46 +179,66 @@
 
 /* A node at (--x, --y) in the layout's space (1000 by --h), drawn with one scale on both axes and centred: --k is the
    length of one unit, the map's width over 1000, so a cluster stays round on a map of any shape. The map is never
-   wider than its space (below 1024px its aspect ratio is the space's; from 1024px it is at least as tall as it is wide,
-   and the wide space is square), so the space always fits across and centres from top to bottom: the fit that
+   wider than its space (its aspect ratio is the space's: tall below 360px, 4:5 to 720px, then square; the `~` modal's
+   map is at least as tall as it is wide), so the space always fits across and centres from top to bottom: the fit that
    `xMidYMid meet` makes. The SVG (above) and the canvas's projection (web/draw.ts) place the same point. The height's
    share is not taken into a min() here: `cqb` reads 0 inside this map in Chromium, whose height comes from a
-   `min-block-size` in container units. */
+   `min-block-size` in container units.
+
+   A node is a 32px box centred on its point by `left`/`top` (--xi-half), not by `translate`, and carries no z-index:
+   so it is no stacking context of its own, and its mark and label stack in the map's (`contain: paint`) above every
+   node's hit area (::before, z 0). A mark always takes its own tap, wherever a neighbour's hit area reaches. The
+   web's stage (web/stage.ts) writes a `translate` only while the simulation moves the nodes. */
 .xi-node {
   --k: calc((100cqi - 2 * var(--xi-safe)) / 1000);
+  --xi-half: 16px;
   position: absolute;
-  left: calc(50% + (var(--tx) - 500) * var(--k));
-  top: calc(50% + (var(--ty) - var(--h) / 2) * var(--k));
-  translate: -50% -50%;
+  left: calc(50% + (var(--tx) - 500) * var(--k) - var(--xi-half));
+  top: calc(50% + (var(--ty) - var(--h) / 2) * var(--k) - var(--xi-half));
   display: grid;
   place-items: center;
-  /* A 32px box around a small mark, so the focus ring sits close to it; the hit area below takes the touch target to
-     44px (design.md section 1) without making the ring or the look any larger. */
-  min-width: 32px;
-  min-height: 32px;
+  /* A 32px box around a small mark, so the focus ring sits close to it; on a touch screen the hit area below takes
+     the touch target to 44px (design.md section 1) without making the ring or the look any larger. */
+  width: calc(2 * var(--xi-half));
+  height: calc(2 * var(--xi-half));
   color: var(--xw-label);
   text-decoration: none;
   outline-offset: 2px;
 }
-/* The 44px hit area, centred on the mark. Where two nodes' areas overlap, the one drawn above (a hub, or the leaf
-   pointed at) takes the tap, as the marks themselves do. */
-.xi-node::before {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 44px;
-  height: 44px;
-  translate: -50% -50%;
-  border-radius: 50%;
-  corner-shape: round;
+/* The touch target's hit area, centred on the mark, on a coarse pointer only (as `.hit-slop`). It sits under every
+   mark and label (z 0 against their 1 to 3), so where two areas overlap only the empty pool between the marks is
+   shared, never a mark. Where leaves sit closer than the target on a phone, the index and the sections under the map
+   list every item with a full-size row. */
+@media (pointer: coarse) {
+  .xi-node::before {
+    content: '';
+    position: absolute;
+    z-index: 0;
+    left: calc(50% - var(--site-touch-target) / 2);
+    top: calc(50% - var(--site-touch-target) / 2);
+    width: var(--site-touch-target);
+    height: var(--site-touch-target);
+    border-radius: 50%;
+    corner-shape: round;
+  }
 }
 
-.xi-hub {
+/* A hub's mark and name over the leaves', and a leaf's over every hit area; the leaf pointed at or focused over all. */
+.xi-hub__mark,
+.xi-hub__label {
   z-index: 2;
+}
+.xi-leaf__dot,
+.xi-leaf__box,
+.xi-leaf__label {
+  z-index: 1;
+}
+.xi-leaf:is(:hover, :focus-visible) :is(.xi-leaf__dot, .xi-leaf__box, .xi-leaf__label) {
+  z-index: 3;
 }
 /* A hub is a small ink droplet. */
 .xi-hub__mark {
+  position: relative;
   width: clamp(7px, 0.8cqi, 10px);
   height: clamp(7px, 0.8cqi, 10px);
   border-radius: 50%;
@@ -256,14 +276,9 @@
   color: color-mix(in oklab, var(--xw-label) 62%, var(--xw-panel));
 }
 
-.xi-leaf {
-  z-index: 1;
-}
-.xi-leaf:is(:hover, :focus-visible) {
-  z-index: 3;
-}
 /* A leaf with no picture is a dot. */
 .xi-leaf__dot {
+  position: relative;
   width: clamp(4px, 0.45cqi, 6px);
   height: clamp(4px, 0.45cqi, 6px);
   border-radius: 50%;
@@ -272,6 +287,7 @@
 }
 /* A leaf with a picture: the picture as a small squircle on a 2px collar of the pool. */
 .xi-leaf__box {
+  position: relative;
   display: block;
   padding: 2px;
   border-radius: calc(var(--site-radius-pool) / 3);
@@ -402,8 +418,8 @@
     display: none;
   }
   .xi-node {
-    left: calc(50% + (var(--x) - 500) * var(--k));
-    top: calc(50% + (var(--y) - var(--h) / 2) * var(--k));
+    left: calc(50% + (var(--x) - 500) * var(--k) - var(--xi-half));
+    top: calc(50% + (var(--y) - var(--h) / 2) * var(--k) - var(--xi-half));
   }
   .xi-leaf[data-flip-tall] .xi-leaf__label {
     left: calc(50% + clamp(14px, 1.8cqi, 24px));
@@ -429,7 +445,7 @@
   }
 }
 
-/* Desktop. On the page the hero is in the reading column (592px, 640px from 1600; Explore is not `wide`, owner
+/* Desktop. On the page the hero is in the reading column (640px from 1280, the one frame every page has; owner
    2026-12-08), so it stacks as it does on a phone over the whole measure: the head, the square map at the column's
    width, and the numbers on one line under it as its caption. A map beside the head left it 320px across there. The
    `~` modal (explore-modal.css) is wider than the column and keeps the side-by-side layout: the head and the numbers
@@ -444,9 +460,6 @@
   /* From 1024px the stem's rail under "Explore" is the index (ExploreSidebarIndex), so the hero does not repeat it. */
   .explore-column .xi > .xi-index {
     display: none;
-  }
-  .xi-map {
-    aspect-ratio: 1;
   }
   .explore-column .xi {
     row-gap: 8px;
@@ -509,6 +522,21 @@
   block-size: 56px;
   border-radius: 50%;
   corner-shape: round;
+}
+
+/* Explore's eight tabs in the reading column (520 to 640px from 1024, 640px from 1280: the one frame, owner
+   2026-12-08). From 1024px the capsule takes the column's width and each segment keeps 8px either side of its words
+   rather than 16, so the whole row fits on one line (it measured 694px with 16), and the spare room is shared out. A
+   longer translation that still does not fit scrolls with the edge fade, as every tab row does (components/ui/tabs.tsx).
+   Phones keep the shared scrolling row. */
+@media (min-width: 1024px) {
+  .site-shell .explore-column [data-slot='liquid-tabs'][data-tab-appearance='rule'] {
+    inline-size: 100%;
+  }
+  .site-shell .explore-column [data-slot='liquid-tabs'][data-tab-appearance='rule'] > * {
+    flex: 1 0 auto;
+    padding-inline: 8px;
+  }
 }
 
 /* A search result (components/search/SearchHitRow.tsx): the title at 16/600, its kind as a small chip on the pool (the

@@ -282,14 +282,16 @@ export function ExploreColumn({
             <SearchField
               ref={fieldRef}
               containerClassName="min-w-0 flex-1"
-              aria-keyshortcuts="/"
               value={query}
               onValueChange={setQuery}
               aria-label={t('search-input-aria-label', {
                 defaultValue: 'Search people, posts, builds, and blog',
               })}
-              placeholder={t('search-placeholder-universal', {
-                defaultValue: 'Search anything — people, posts, games, writing…',
+              // Short enough for the reading column beside the two icon buttons (520 to 640px); the ellipsis covers a
+              // longer translation.
+              className="text-ellipsis"
+              placeholder={t('search-placeholder-column', {
+                defaultValue: 'Search people, posts, games…',
               })}
               trailing={loading ? <Spinner size={16} className="text-site-text-muted" /> : undefined}
             />

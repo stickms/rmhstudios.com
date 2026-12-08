@@ -20,11 +20,19 @@ const MARGIN_SCROLL_THRESHOLD = 600;
 const MarginLists = lazy(() => import('./MarginLists'));
 
 /**
+ * Pages whose column already carries the margin's search and lists: on them the margin keeps only the account, the page's
+ * own notes and the dock, so nothing is shown twice (Explore has its own search field, a Trending section and the
+ * stem's index; owner, 2026-12-08, keeps it in the feed's frame). Chosen by path, so the server HTML agrees.
+ */
+const QUIET_MARGIN_PATHS: ReadonlySet<string> = new Set(['/explore']);
+
+/**
  * The margin column (Meniscus): the search capsule (a glyph, the field and its "/" key) and the account, then at most two short lists (Trending, Who to
  * follow), then whatever the page portals in (`ContextRail`). Nothing here is a card; the only pictures are the avatars.
  *
  * The search field is a real GET form to `/explore`, so it works with scripting off; with scripting it navigates in
- * place. `/` still opens the command palette (KeyboardShortcuts).
+ * place. `/` opens the command palette (KeyboardShortcuts), not this field, so the field claims no shortcut. On a
+ * quiet page (`QUIET_MARGIN_PATHS`) neither the field nor the lists are drawn.
  */
 export function MarginColumn() {
   const { t } = useTranslation('feed');
@@ -33,7 +41,9 @@ export function MarginColumn() {
   const setSlot = useMarginSlotRef();
   // The margin is displayed from 1280px (site-shell.css); below it the lists would be fetched for nobody.
   const displayed = useMediaQuery('(min-width: 1280px)');
-  const takeover = takeoverFor(useRouterState({ select: (s) => s.location.pathname }));
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const takeover = takeoverFor(pathname);
+  const quiet = QUIET_MARGIN_PATHS.has(pathname.replace(/\/$/, '') || '/');
   // "Back to top" grows out of the compose icon once the page is scrolled this far (the phone's pill does the same).
   const { past, sentinelRef } = useScrolledPast(MARGIN_SCROLL_THRESHOLD);
 
@@ -63,16 +73,20 @@ export function MarginColumn() {
   };
 
   if (takeover) {
-    // A section's own rail replaces the search and the lists; it is not rendered (or fetched) below 1280px.
+    // A section's own rail replaces the search and the lists; it is not rendered (or fetched) below 1280px. The account
+    // stays at the top, as on every page: the stem hides its own from 1280px, where the margin carries it.
     const { Rail } = takeover;
     return (
       <>
         {sentinel}
         <aside
           className="site-margin"
-          aria-label={t('shell-margin-label-medschools', { defaultValue: 'Live activity' })}
+          aria-label={t('shell-margin-label-settings', { defaultValue: 'Settings pages and your account' })}
         >
           <div ref={trackNotesMore} className="site-margin__notes">
+            <div className="site-margin__top site-margin__top--account">
+              <ShellAccount />
+            </div>
             {displayed && (
               <ArrivalSuspense>
                 <Rail />
@@ -91,46 +105,51 @@ export function MarginColumn() {
       {sentinel}
       <aside
         className="site-margin"
-        aria-label={t('shell-margin-label', {
-          defaultValue: 'Search and what is new',
-        })}
+        aria-label={
+          quiet
+            ? t('shell-margin-label-quiet', { defaultValue: 'Your account' })
+            : t('shell-margin-label', {
+                defaultValue: 'Search and what is new',
+              })
+        }
       >
         {/* The notes scroll inside themselves when they are taller than the window, so the dock below keeps its own
             room and never lands on them (owner, 2026-12-06: "right sidebar also has a lot of overlap"). */}
         <div ref={trackNotesMore} className="site-margin__notes">
-          <div className="site-margin__top">
-            <form
-              role="search"
-              action="/explore"
-              method="get"
-              className="site-margin__search lq-capsule"
-              onSubmit={submit}
-            >
-              <Search aria-hidden />
-              <label htmlFor={fieldId} className="sr-only">
-                {t('search', {
-                  defaultValue: 'Search',
-                })}
-              </label>
-              <Input
-                id={fieldId}
-                type="search"
-                name="q"
-                autoComplete="off"
-                aria-keyshortcuts="/"
-                className="lq-capsule__field field-bare"
-                // The margin is as wide as the stem, so the field's hint is the one word: "Search RMH Studios" was cut.
-                placeholder={t('search', {
-                  defaultValue: 'Search',
-                })}
-              />
-              <kbd className="lq-kbd" aria-hidden>
-                /
-              </kbd>
-            </form>
+          <div className={quiet ? 'site-margin__top site-margin__top--account' : 'site-margin__top'}>
+            {!quiet && (
+              <form
+                role="search"
+                action="/explore"
+                method="get"
+                className="site-margin__search lq-capsule"
+                onSubmit={submit}
+              >
+                <Search aria-hidden />
+                <label htmlFor={fieldId} className="sr-only">
+                  {t('search', {
+                    defaultValue: 'Search',
+                  })}
+                </label>
+                <Input
+                  id={fieldId}
+                  type="search"
+                  name="q"
+                  autoComplete="off"
+                  className="lq-capsule__field field-bare"
+                  // The margin is as wide as the stem, so the field's hint is the one word: "Search RMH Studios" was cut.
+                  placeholder={t('search', {
+                    defaultValue: 'Search',
+                  })}
+                />
+                <kbd className="lq-kbd" aria-hidden>
+                  /
+                </kbd>
+              </form>
+            )}
             <ShellAccount />
           </div>
-          {displayed && (
+          {displayed && !quiet && (
             <ArrivalSuspense>
               <MarginLists />
             </ArrivalSuspense>

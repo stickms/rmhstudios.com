@@ -42,6 +42,12 @@
   --stm-blue: #1a9fff;
   --stm-blue-deep: #2d73ff;
   --stm-blue-cyan: #06bfff;
+  /* The blue as a ground for white words (the notice, a hovered button): #1a9fff under white is 2.82:1, this is 6.57:1
+     (design.md section 1). */
+  --stm-blue-ink: #0b5fa5;
+  /* A count beside a heading, on the raised shelf rows as well as the pane: --stm-muted is 3.82:1 on --stm-raised, this
+     is 5.61:1 there and 4.58:1 on --stm-hover. */
+  --stm-count-ink: #acb2b8;
   --stm-green-top: #75b022;
   --stm-green-bottom: #588a1b;
   --stm-green-hover-top: #8ed629;
@@ -491,7 +497,7 @@ html.ios-webkit .steam {
   margin: 0;
   padding: 12px 12px 4px;
   color: var(--stm-muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -624,7 +630,7 @@ html.ios-webkit .steam {
   margin: 20px 0 0;
 }
 .stm-count {
-  color: var(--stm-muted);
+  color: var(--stm-count-ink);
   font-size: 13px;
 }
 .stm-muted {
@@ -669,8 +675,12 @@ html.ios-webkit .steam {
   flex-wrap: wrap;
   gap: 12px;
   padding: 10px 24px;
-  background: var(--stm-blue);
+  background: var(--stm-blue-ink);
   color: var(--stm-bright);
+}
+/* On the notice's blue a lighter ghost would fall under 4.5:1 for its white words, so it darkens on hover instead. */
+.stm-notice .stm-btn-ghost:hover {
+  background: rgba(0, 0, 0, 0.22);
 }
 .stm-notice p {
   flex: 1;
@@ -701,7 +711,7 @@ html.ios-webkit .steam {
   white-space: nowrap;
 }
 .stm-btn:hover {
-  background: var(--stm-blue);
+  background: var(--stm-blue-ink);
   color: var(--stm-bright);
 }
 .stm-btn[disabled] {
@@ -1029,7 +1039,7 @@ html.ios-webkit .steam {
 }
 .stm-stats dt {
   color: var(--stm-muted);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.07em;
   text-transform: uppercase;
 }
@@ -1122,7 +1132,7 @@ html.ios-webkit .steam {
 .stm-subhead {
   margin: 14px 16px 0;
   color: var(--stm-muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -2856,4 +2866,40 @@ html[dir='rtl'] .stm-drawer-panel {
   display: flex;
   justify-content: flex-end;
   padding: 8px 0 0;
+}
+
+/* ─── Touch ───────────────────────────────────────────────────────────────── */
+
+/* On a touch screen every control here is a 44px target (design.md section 1): the sidebar's rows, favourites, search
+   and filters, the buttons, the logo, the account link and the bottom bar's links (the bar grows to fit them). A mouse
+   keeps the client's dense 32px rows. Last in the file, so it wins over each control's own size above. */
+@media (pointer: coarse) {
+  .steam {
+    --stm-bottom-h: calc(44px + env(safe-area-inset-bottom));
+  }
+  /* Where the bar's links wrap (a phone), its rows sit together rather than 28px apart. */
+  .stm-bottombar {
+    row-gap: 0;
+  }
+  .stm-home-row,
+  .stm-row,
+  .stm-btn,
+  .stm-logo,
+  .stm-user a,
+  .stm-bottombar a {
+    min-height: 44px;
+  }
+  .stm-logo,
+  .stm-user a {
+    min-width: 44px;
+    justify-content: center;
+  }
+  .stm-search,
+  .stm-kinds button {
+    height: 44px;
+  }
+  .stm-fav {
+    width: 44px;
+    height: 44px;
+  }
 }

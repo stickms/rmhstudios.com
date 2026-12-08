@@ -30,7 +30,7 @@ export function PersonRow({ user }: { user: Person }) {
   const { t } = useTranslation('feed');
   return (
     <div className="flex items-center justify-between gap-3">
-      <Link to={`/u/${user.handle || user.id}` as string} className="flex min-w-0 items-center gap-3">
+      <Link to={`/u/${user.handle || user.id}` as string} className="flex min-h-11 min-w-0 items-center gap-3">
         <UserAvatar src={user.image} alt="" size={AVATAR_SIZE} />
         <span className="min-w-0">
           <span dir="auto" className="t-body block truncate font-semibold">

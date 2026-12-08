@@ -2,7 +2,6 @@ import './settings.css';
 import { Link, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { useSession } from '@/components/Providers';
-import { NoMargin } from '@/components/shell/NoMargin';
 import { Spine } from '@/components/ui/spine';
 import { SETTINGS_DESTINATIONS, type SettingsGroup } from '@/lib/settings-nav';
 import { cn } from '@/lib/utils';
@@ -12,10 +11,11 @@ import { settingsNavText } from './settings-nav-labels';
  * The one section grammar every `/settings/*` page shares (Meniscus, docs/design-language.md section 11, Settings).
  *
  * A settings page reads in the shell's one column, at the same start and end as the feed (site-shell.css, "ONE FRAME
- * FOR EVERY PAGE"). From 1024px the list of every settings page ({@link SettingsNav}, the current page its pearl
- * droplet) stands in the frame's end track, where the margin stands on other pages, so a settings page leaves the
- * margin out. The hub is that list, so it has no second copy of it and keeps the margin. On a phone the list is the
- * Settings hub itself, so a page shows its groups alone under its Back pill.
+ * FOR EVERY PAGE"). The list of every settings page ({@link SettingsNav}, the current page its pearl droplet) stands
+ * in the frame's end track: from 1280px it is the margin's (a takeover, components/shell/margin-takeover.ts, with the
+ * account above it), and from 1024 to 1279px, where that track is empty, this copy stands there. The hub is that list,
+ * so it has no second copy and keeps the default margin. On a phone the list is the Settings hub itself, so a page
+ * shows its groups alone under its Back pill.
  *
  * Each {@link SettingsSection} is a group: a quiet heading, an optional one-line explanation, and its rows poured into
  * one pool. Each setting inside is a 56px row (name, optional one-line explanation, control at the end) on a hairline
@@ -27,12 +27,13 @@ import { settingsNavText } from './settings-nav-labels';
  *   words say what the section does).
  */
 export function SettingsPageBody({ children, className }: { children: React.ReactNode; className?: string }) {
-  // A settings page's own list of pages takes the margin's track (L3); the hub, which is that list, keeps the margin.
+  // The settings pages keep the feed's frame and its margin. From 1280px the list of pages is the margin's (a takeover,
+  // components/shell/margin-takeover.ts); from 1024 to 1279px, where the end track is empty, this copy stands there.
+  // The hub is that list, so it has no second copy and keeps the default margin.
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const hub = isSettingsHub(pathname);
   return (
     <>
-      {hub ? null : <NoMargin />}
       {hub ? null : <SettingsNav />}
       <Spine className={cn('settings-page', className)}>{children}</Spine>
     </>
@@ -46,10 +47,11 @@ function isSettingsHub(pathname: string) {
 }
 
 /**
- * Every settings page as one list, the index's language (icon and word, the current page a pearl droplet), pinned in
- * the frame's end track beside the groups. Hidden on a phone (the hub is the list there); not rendered on the hub.
+ * Every settings page as one list, the index's language (icon and word, the current page a pearl droplet): in the
+ * frame's empty end track beside the groups from 1024 to 1279px, in the margin from 1280px (SettingsMarginRail). Hidden
+ * on a phone (the hub is the list there); not rendered on the hub.
  */
-function SettingsNav() {
+export function SettingsNav() {
   const { t } = useTranslation('feed');
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { data: session } = useSession();
