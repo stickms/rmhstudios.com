@@ -38,6 +38,7 @@ html:has(.rr-root) body {
   --rr-card-muted: #5a544b;
   --rr-card-violet: #5e2f86;
   --rr-card-edge: #d8d4de;
+  --rr-card-hover: #e6e2ec;
   --rr-card-rule: #837d8a;
   /* light, never UI */
   --rr-candle: #f2a24a;

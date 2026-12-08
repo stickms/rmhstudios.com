@@ -1,5 +1,5 @@
 /**
- * Private dining: the table from above. Tell it how many and it lays itself: a steel plate 5.4 m long with a charger, a
+ * Private dining: the table from above. Tell it how many and it lays itself: a blackened steel table 5.4 m long with a charger, a
  * plate and a glass at every place and a candle between every two guests, or the whole hall with six tables. The letter
  * beside it carries the two rooms (they are the control), the four steps by email and the way to write.
  *
@@ -12,11 +12,12 @@ import { useTranslation } from 'react-i18next';
 import { DEPOSIT_SEK, DINING, HALL_TABLES, SHOP_TABLE, SVG_H, SVG_W, candlesFor, clampGuests, depositSek, placesFor, totalSek } from '@/lib/rebar-rutabaga/dining';
 import type { DiningMode } from '@/lib/rebar-rutabaga/dining';
 import { useKronor } from './shared';
-import { usePageGround } from './usePageGround';
 
 const MAIL = 'bord@rebarochrutabaga.se';
 const MAX_PLACES = 22;
 const MAX_CANDLES = 6;
+/** The shop table fills its plate: the viewBox is cut to the table, its places and the ruler, so the label is legible. */
+const SHOP_VIEW = '30 100 660 236';
 
 function Tablescape({ mode, guests }: { mode: DiningMode; guests: number }) {
   const { t } = useTranslation('c-rebar-rutabaga');
@@ -26,7 +27,7 @@ function Tablescape({ mode, guests }: { mode: DiningMode; guests: number }) {
   return (
     <svg
       className="rp-scape"
-      viewBox={`0 0 ${SVG_W} ${SVG_H}`}
+      viewBox={mode === 'patterns' ? SHOP_VIEW : `0 0 ${SVG_W} ${SVG_H}`}
       data-mode={mode}
       role="img"
       aria-label={
@@ -37,11 +38,11 @@ function Tablescape({ mode, guests }: { mode: DiningMode; guests: number }) {
     >
       {/* the tables */}
       <g className="rp-tables" data-on={mode === 'patterns' ? 'true' : 'false'}>
-        <rect x={SHOP_TABLE.x} y={SHOP_TABLE.y} width={SHOP_TABLE.w} height={SHOP_TABLE.h} rx="2" />
+        <rect x={SHOP_TABLE.x} y={SHOP_TABLE.y} width={SHOP_TABLE.w} height={SHOP_TABLE.h} />
       </g>
       <g className="rp-tables" data-on={mode === 'hall' ? 'true' : 'false'}>
         {HALL_TABLES.map((tb, i) => (
-          <rect key={i} x={tb.x} y={tb.y} width={tb.w} height={tb.h} rx="2" />
+          <rect key={i} x={tb.x} y={tb.y} width={tb.w} height={tb.h} />
         ))}
       </g>
       {/* ruler under the long table: 1 m = 118 units */}
@@ -59,7 +60,7 @@ function Tablescape({ mode, guests }: { mode: DiningMode; guests: number }) {
           <g key={i} className="rp-place" style={{ transform: `translate(${p.x}px, ${p.y}px) scale(${scale})`, '--i': i } as CSSProperties}>
             <g className="rp-place-in">
               <circle r="17.7" className="rp-charger" />
-              <circle r="11.5" className="rp-plate" />
+              <circle r="11.5" className="rp-dish" />
               <circle cx="38" cy={p.side * 3} r="5.5" className="rp-glass" />
               <path d="M-28 -15V15M28 -17V17" className="rp-cutlery" />
             </g>
@@ -86,7 +87,6 @@ export function PrivateDiningPage() {
   const kr = useKronor();
   const [mode, setMode] = useState<DiningMode>('patterns');
   const [guests, setGuests] = useState(8);
-  usePageGround('#f0e8d6');
 
   const lim = DINING[mode];
   const choose = (m: DiningMode) => {
@@ -138,8 +138,7 @@ export function PrivateDiningPage() {
   ];
 
   return (
-    <div className="rp-page rp-p-private">
-      <div className="rp-linen" aria-hidden="true" />
+    <div className="rp-page rp-site rp-p-private">
       <div className="rp-split">
         <section className="rp-table-side" aria-label={t('private.tableLabel', { defaultValue: 'The table, laid for your number' })}>
           <Tablescape mode={mode} guests={guests} />
@@ -174,7 +173,7 @@ export function PrivateDiningPage() {
           </div>
         </section>
 
-        <article className="rp-letter">
+        <article className="rp-letter rp-card">
           <p className="rp-letterhead">{t('private.letterhead', { defaultValue: 'Rebar & Rutabaga · Verkstadsgatan 4 · Göteborg' })}</p>
           <p className="rp-kicker">{t('private.kicker', { defaultValue: 'Private dining' })}</p>
           <h1 className="rp-h1">{t('private.title', { defaultValue: 'A room to yourselves.' })}</h1>

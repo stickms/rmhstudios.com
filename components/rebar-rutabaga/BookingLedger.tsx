@@ -11,7 +11,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { COVERS_PER_SEATING, MAX_PARTY_SIZE, nextWindow, serviceDatesIn, tallyGroups, untilParts } from '@/lib/rebar-rutabaga/booking';
 import { api } from '@/lib/contract/client';
-import { HttpError, errorField } from '@/lib/http';
+import { errorField } from '@/lib/http';
 import { bookRebarTableApi, cancelRebarTableApi, getRebarAvailabilityApi } from '@/lib/rebar-rutabaga/booking.contract';
 import type { Availability, BookingResult } from '@/lib/rebar-rutabaga/booking.server';
 
@@ -28,7 +28,7 @@ export function Tally({ taken }: { taken: number }) {
   for (let s = 0; s < strokes; s++) marks.push(`M${x + s * 5} 3v16`);
   return (
     <svg className="rp-tally" viewBox="0 0 168 22" aria-hidden="true" preserveAspectRatio="xMinYMid meet">
-      <path d="M0 20.5H168" stroke="var(--p-line)" strokeWidth="1" fill="none" />
+      <path d="M0 20.5H168" stroke="var(--rr-card-edge)" strokeWidth="1" fill="none" />
       <path d={marks.join('')} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
     </svg>
   );
@@ -65,9 +65,8 @@ export function BookingLedger() {
         setAvailability(d.availability);
         setMine(d.mine);
       })
-      .catch((e: unknown) => {
-        // A refusal leaves the book without a calendar and without a message, as before.
-        if (e instanceof HttpError) return;
+      .catch(() => {
+        // Refused or unreachable, the guest is told so and given the email: never a permanent "Opening the book".
         setError(t('book.formError', { defaultValue: 'The book is not answering. Try the email below.' }));
       });
   }, [availability, t]);
@@ -178,7 +177,9 @@ export function BookingLedger() {
         <p className="rp-kicker" aria-live="polite">
           {availability
             ? t('book.formMonth', { defaultValue: 'Now taking {{month}}', month: monthName(availability.month) })
-            : t('book.formLoading', { defaultValue: 'Opening the book…' })}
+            : error
+              ? null
+              : t('book.formLoading', { defaultValue: 'Opening the book…' })}
         </p>
         <label className="rp-guests">
           <span>{t('book.formGuests', { defaultValue: 'Guests' })}</span>
@@ -193,11 +194,13 @@ export function BookingLedger() {
       </div>
 
       <div className="rp-sheet-book">
-        <div className="rp-cols" aria-hidden="true">
-          <span>{t('book.colNight', { defaultValue: 'Night' })}</span>
-          <span>17:30</span>
-          <span>20:45</span>
-        </div>
+        {availability?.nights.length ? (
+          <div className="rp-cols" aria-hidden="true">
+            <span>{t('book.colNight', { defaultValue: 'Night' })}</span>
+            <span>17:30</span>
+            <span>20:45</span>
+          </div>
+        ) : null}
         <ol className="rp-nights">
           {(availability?.nights ?? []).map((n) => {
             const d = shortDate(n.date);
@@ -244,7 +247,7 @@ export function BookingLedger() {
                   })}
                   {open ? (
                     <svg className="rp-pen" viewBox="0 0 200 6" preserveAspectRatio="none" aria-hidden="true">
-                      <path d="M0 3C30 1 60 5 100 3S170 1 200 3" fill="none" stroke="var(--p-red)" strokeWidth="2" pathLength={1} />
+                      <path d="M0 3C30 1 60 5 100 3S170 1 200 3" fill="none" stroke="var(--p-accent)" strokeWidth="2" pathLength={1} />
                     </svg>
                   ) : null}
                 </div>

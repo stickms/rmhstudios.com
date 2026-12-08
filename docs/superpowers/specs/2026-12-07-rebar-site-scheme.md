@@ -1,7 +1,7 @@
 # Rebar & Rutabaga: site scheme (2026-12-07)
 
-Status: chunk A built (index, menu, nine course pages, kitchen, cellar). Chunk B (house, rooms, private dining,
-reservations, visit) keeps its page identities until its pass; it still renders on the new chrome.
+Status: chunks A and B built. All ten pages are on the scheme. Chunk B: house, rooms, private dining, reservations,
+visit.
 
 ## The scheme: blackened steel, one candle
 
@@ -35,8 +35,8 @@ lilac, and the display face is Besley, which moves here from Cars (Cars' vendor 
 
 Rebar: Besley display, Alegreya text, DM Mono readouts; steel ground; one candle. Per-page display faces from the
 earlier identities document (Noto Serif Display, Kode Mono, Bricolage Grotesque, Anonymous Pro, Gilda Display) are
-retired for chunk A and deleted from the vendor folder. Bitter, Gabarito, Josefin Sans and Baskervville remain for
-chunk B until it is redone.
+retired for chunk A and deleted from the vendor folder. Bitter, Gabarito, Josefin Sans, Baskervville and Barlow Condensed went with chunk B; their font sheets and vendor folders
+are deleted (git grep found no other user).
 
 ## References (SR1)
 
@@ -64,4 +64,28 @@ rails, index rail).
 - Dev database unavailable, so `/api/delight/config` returns 500 in the console; not a Rebar fault.
 - `audit_url` could not fetch localhost HTML (perf read 0) and `analyze_accessibility` needs Playwright, which is not
   installed; neither produced numbers. Contrast is covered by the token-ratio tests instead.
-- Chunk B is untouched.
+- Rooms: the plan's SVG labels are sized in plan units, so a computed-style audit reads them as under 11 px; on the phone
+  the plan is 1400 px wide inside a pan region and they render at about 13 px. Unchanged from before.
+- Reservations: the dev database is unavailable, so the nights list is empty in local shots; the booking flow was
+  exercised against a mocked availability response.
+
+## Chunk B (house, rooms, private dining, reservations, visit)
+
+One restaurant, five different tables, no shared figure:
+
+| Page | Grammar | Figure | Display |
+| --- | --- | --- | --- |
+| House | crane ride, horizontal | years hung from the hook as lilac cards on cables; the ribbed rule is the rail; A-A wipe in silver, violet handle | Besley 900 years, italic for the kept things |
+| Rooms | drawing sheet and schedule | ink drawing on the plate `#221c2c` inside its frame on the steel (ink, muted hairlines, no blue), candle flames, violet dimension lines and chosen room | Besley 600 capitals, +0.06em |
+| Private dining | tablescape on plate beside one card letter | table from above, ink dishes, candles | Besley 600 total, 400 heads |
+| Reservations | the book on one card, margin on steel | tally ledger | Besley 700 dates |
+| Visit | board of card and plate panels, 4 px gutters | lit sign lamp (candle as background), hatched weighbridge apron, violet chevrons | Besley 900 capitals |
+
+Decisions: the five house photographs are re-baked to the silver recipe in `scripts/rebar-images.mjs` (the sepia half of
+the wipe is gone); `linen-512.webp` is deleted; the candle lights the Visit lamp as a background only (the test now covers
+all ten sheets); Besley has `tnum` but no `lnum`, its figures are lining by default, so tabular figures are used for
+counters and prices and not for the big years (the tabular one-glyph widened the gaps).
+
+References (SR1, ideas and measurements only): the Chunk A list above, plus Swedish roadside wayfinding and Otl Aicher's
+pictogram grid for the Visit board (panel proportions, pictogram stroke), and the engineering title block of an A1
+drawing sheet for the Rooms frame.

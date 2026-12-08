@@ -501,33 +501,6 @@ const GROUPS: Group[] = [
     sources: [{ pkg: '@fontsource-variable/hepta-slab', css: ['wght.css'], family: 'Hepta Slab', latinOnly: true }],
   },
   // Rebar & Rutabaga pages still on their own display face (the site scheme moves them onto Besley chunk by chunk).
-  {
-    out: 'app/fonts/rebar-reservations.css',
-    usedBy: 'app/routes/rebar-rutabaga/reservations.tsx (Bitter: the dates and the tally in the reservation book)',
-    sources: [{ pkg: '@fontsource-variable/bitter', css: ['wght.css'], family: 'Bitter', latinOnly: true }],
-  },
-  {
-    out: 'app/fonts/rebar-house.css',
-    usedBy: 'app/routes/rebar-rutabaga/house.tsx (Gabarito: the years hung from the crane, 24vw)',
-    sources: [{ pkg: '@fontsource-variable/gabarito', css: ['wght.css'], family: 'Gabarito', latinOnly: true }],
-  },
-  {
-    out: 'app/fonts/rebar-rooms.css',
-    usedBy: 'app/routes/rebar-rutabaga/rooms.tsx (Josefin Sans: drafting capitals on the cyanotype drawing sheet)',
-    sources: [{ pkg: '@fontsource-variable/josefin-sans', css: ['wght.css'], family: 'Josefin Sans', latinOnly: true }],
-  },
-  {
-    out: 'app/fonts/rebar-private.css',
-    usedBy: 'app/routes/rebar-rutabaga/private-dining.tsx (Baskervville: the linen letter and the total in kronor)',
-    sources: [
-      { pkg: '@fontsource-variable/baskervville', css: ['wght.css', 'wght-italic.css'], family: 'Baskervville', latinOnly: true },
-    ],
-  },
-  {
-    out: 'app/fonts/rebar-visit.css',
-    usedBy: 'app/routes/rebar-rutabaga/visit.tsx (Barlow Condensed 700: the road-sign panels, address and status sign)',
-    sources: [{ pkg: '@fontsource/barlow-condensed', css: ['700.css'], family: 'Barlow Condensed', latinOnly: true }],
-  },
 ];
 
 /** Is this `@font-face` block Fontsource's `latin` subset (not `latin-ext`)? */

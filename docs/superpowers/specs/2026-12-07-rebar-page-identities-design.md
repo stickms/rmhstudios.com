@@ -3,9 +3,9 @@
 Status: chunks 1 and 2 built (index, menu, nine course pages, reservations; kitchen, cellar, house, rooms, private
 dining). Chunk 3 (visit) follows this document.
 
-> Superseded for chunk A (index, menu, course, kitchen, cellar) by the site scheme:
+> Superseded for all ten pages by the site scheme:
 > [2026-12-07-rebar-site-scheme.md](2026-12-07-rebar-site-scheme.md). Display faces and per-page grounds below no
-> longer apply to those pages.
+> longer apply (chunk B: house, rooms, private dining, reservations, visit, is on the scheme too).
 
 ## Changes from the programme decisions and from the build
 
