@@ -43,11 +43,20 @@ describe('the Rebar & Rutabaga site scheme tokens', () => {
     expect(ratio(token('muted'), '#0e0c12')).toBeGreaterThanOrEqual(7);
   });
   it('keep the candle out of UI: no page sheet paints text, a border or a button fill with it', () => {
-    for (const f of ['index', 'menu', 'kitchen', 'cellar', 'course']) {
+    for (const f of ['index', 'menu', 'kitchen', 'cellar', 'course', 'house', 'rooms', 'private', 'reservations', 'visit']) {
       const sheet = readFileSync(`components/rebar-rutabaga/pages/rr-${f}.css`, 'utf8');
       for (const m of sheet.matchAll(/([a-z-]+):[^;{}]*var\(--rr-candle\)/g)) {
         expect(['background', 'fill', 'stroke'], `${f}: ${m[0]}`).toContain(m[1]);
       }
+    }
+  });
+  it('keeps every page on the scheme: no page ground, no per-page face, no page-wide light ground', () => {
+    const retired = /Gabarito|Josefin|Baskervville|Bitter|Barlow|Kode Mono|Bricolage|Anonymous Pro|Gilda|Noto Serif Display/;
+    for (const f of ['house', 'rooms', 'private', 'reservations', 'visit']) {
+      const sheet = readFileSync(`components/rebar-rutabaga/pages/rr-${f}.css`, 'utf8');
+      // the rooms sheet is the one exception: Prussian inside the drawing's frame only
+      if (f !== 'rooms') expect(sheet, `${f}: its own ground`).not.toMatch(/--p-bg:\s*#/);
+      expect(sheet, `${f}: a retired face`).not.toMatch(retired);
     }
   });
 });

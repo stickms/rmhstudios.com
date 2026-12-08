@@ -1,14 +1,13 @@
 /**
  * Reservations: the book itself. One open month ruled into nights and seatings with the seats as tally marks
- * (BookingLedger.tsx), and in the margin the price, the facts of a booking and the five house rules in red ink.
- * Sage paper, navy ink, Bitter for the dates. The form is a working one over `/api/services/rebar-reservations`.
+ * (BookingLedger.tsx), and in the margin the facts of a booking and the five house rules.
+ * The book is one lilac card laid on the steel; the margin sits outside it. Besley for the dates. The form is a working one over `/api/services/rebar-reservations`.
  */
 import { useTranslation } from 'react-i18next';
 import { JUICE_PAIRING_SEK, MENU_PRICE_SEK, WINE_PAIRING_SEK } from '@/lib/rebar-rutabaga/prices';
 import { policyText } from './copy';
 import { BookingLedger } from './BookingLedger';
 import { useKronor } from './shared';
-import { usePageGround } from './usePageGround';
 
 /** House rules, in the order they are worth reading. Words are in `copy.ts`. */
 const POLICY_IDS = ['allergies', 'lateness', 'children', 'photographs', 'floor'] as const;
@@ -16,7 +15,6 @@ const POLICY_IDS = ['allergies', 'lateness', 'children', 'photographs', 'floor']
 export function ReservationsPage() {
   const { t } = useTranslation('c-rebar-rutabaga');
   const kr = useKronor();
-  usePageGround('#dde5d6');
 
   const facts: [string, string][] = [
     [t('book.nights', { defaultValue: 'Nights' }), t('book.nightsValue', { defaultValue: 'Wednesday – Saturday' })],
@@ -28,9 +26,10 @@ export function ReservationsPage() {
   ];
 
   return (
-    <div className="rp-page rp-p-res">
+    <div className="rp-page rp-site rp-p-res">
       <header className="rp-res-head">
-        <div>
+        <div className="rp-rule" aria-hidden="true" />
+        <div className="rp-res-titles">
           <p className="rp-kicker">{t('book.eyebrow', { defaultValue: 'Reservations' })}</p>
           <h1 className="rp-res-title">{t('book.pageTitle', { defaultValue: 'Take a table.' })}</h1>
           <p className="rp-res-lede">{t('book.opens', { defaultValue: 'Bookings open on the first of each month at 09:00 CET, for the month after next.' })}</p>
@@ -44,7 +43,7 @@ export function ReservationsPage() {
       </header>
 
       <div className="rp-res-body">
-        <section className="rp-res-main" aria-labelledby="rp-book">
+        <section className="rp-res-main rp-card" aria-labelledby="rp-book">
           <h2 id="rp-book" className="rp-sr">
             {t('book.cta', { defaultValue: 'Request a table' })}
           </h2>
@@ -56,7 +55,9 @@ export function ReservationsPage() {
             {facts.map(([label, value]) => (
               <div key={label}>
                 <dt>{label}</dt>
-                <dd>{value}</dd>
+                <dd>
+                  <bdi>{value}</bdi>
+                </dd>
               </div>
             ))}
           </dl>
@@ -72,23 +73,23 @@ export function ReservationsPage() {
                 'You do not need an account to book. If you are signed in to RMH Studios, the table also appears in your notifications with a calendar file, and you can release it here.',
             })}
           </p>
-          <section aria-labelledby="rp-rules" className="rp-rules">
-            <h2 id="rp-rules" className="rp-kicker">
-              {t('book.rulesTitle', { defaultValue: 'Five rules, briefly.' })}
-            </h2>
-            <ol>
-              {POLICY_IDS.map((id) => {
-                const p = policyText(id, t);
-                return (
-                  <li key={id}>
-                    <h3>{p.title}</h3>
-                    <p>{p.body}</p>
-                  </li>
-                );
-              })}
-            </ol>
-          </section>
         </aside>
+        <section aria-labelledby="rp-rules" className="rp-rules">
+          <h2 id="rp-rules" className="rp-kicker">
+            {t('book.rulesTitle', { defaultValue: 'Five rules, briefly.' })}
+          </h2>
+          <ol>
+            {POLICY_IDS.map((id) => {
+              const p = policyText(id, t);
+              return (
+                <li key={id}>
+                  <h3>{p.title}</h3>
+                  <p>{p.body}</p>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
       </div>
     </div>
   );
