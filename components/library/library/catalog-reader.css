@@ -333,6 +333,13 @@
   margin: 8px auto 0;
   padding: 0 clamp(16px, 4vw, 44px);
 }
+/* On the site's Library page the column is the measure: the line sits on the column's edge in the body face. */
+.site-shell .lib-collections__empty {
+  padding: 0;
+  color: var(--site-text-muted);
+  font-size: 14px;
+  letter-spacing: 0;
+}
 .lib-collections__group-titles {
   min-width: 0;
 }
@@ -526,34 +533,31 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  padding: 7px 13px;
-  /* 7px around 13px type is a 31px button, and on a phone the label collapses
-     to the glyph alone (43×31 measured). This one is a standalone control with
-     room around it, so it takes the real 44px rather than the ::after trick the
-     inline metadata links need. */
+  gap: 8px;
+  padding: 0 18px;
+  /* A standalone control with room around it, so it takes the real 44px rather than the ::after trick the inline
+     metadata links need. Meniscus: a quiet pill, the deeper pour with no border (components/ui/liquid.css). */
   min-height: var(--site-touch-target);
   min-width: var(--site-touch-target);
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 600;
   color: var(--site-text);
-  background: var(--site-surface);
-  border: 1px solid var(--site-border);
+  background: var(--lq-pool-2, var(--site-surface));
+  border: 1px solid transparent;
   border-radius: 999px;
   corner-shape: round;
   cursor: pointer;
   transition:
-    background 0.18s,
-    border-color 0.18s,
-    transform 0.15s ease;
+    background-color 90ms ease,
+    transform 320ms var(--lq-spring, ease);
   white-space: nowrap;
 }
 .lib-upload__open:hover {
-  background: var(--site-surface-hover);
-  border-color: var(--site-text);
+  background: var(--lq-pool-3, var(--site-surface-hover));
 }
 .lib-upload__open:active {
-  transform: scale(0.95);
+  transform: scale(0.97);
+  transition-duration: 90ms;
 }
 @media (max-width: 520px) {
   .lib-upload__open-label {

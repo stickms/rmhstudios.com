@@ -32,7 +32,7 @@ export function ListsManager({ initial }: { initial: ListView[] }) {
   }
 
   return (
-    <div className="px-4 pt-4 pb-12">
+    <div className="pt-2 pb-12">
       <div className="mb-4 flex justify-end">
         {creating ? (
           <div className="flex flex-1 gap-2">
@@ -74,7 +74,7 @@ export function ListsManager({ initial }: { initial: ListView[] }) {
                 <Link
                   to="/lists/$id"
                   params={{ id: l.id }}
-                  className="flex min-w-0 flex-1 items-center gap-3"
+                  className="flex min-h-11 min-w-0 flex-1 items-center gap-3"
                 >
                   <ListIcon className="h-5 w-5 shrink-0 text-site-accent" aria-hidden />
                   <span className="min-w-0 flex-1">

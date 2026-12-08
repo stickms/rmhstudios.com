@@ -150,14 +150,6 @@
   }
 }
 
-/* Meta in the inbox is in the body face (spec decision 13: DM Mono is for code only), at the meta size. Scoped to the
-   inbox's own columns so a bespoke scope's `t-meta` keeps its face. */
-.site-shell .lq-inbox .t-meta {
-  font-family: var(--site-font-body);
-  font-size: 13.6px;
-  line-height: 20px;
-}
-
 /* The DM inbox's one row: the search capsule takes the room, then Unread and the "…". */
 .lq-inbox-bar {
   display: flex;

@@ -119,7 +119,7 @@ function BuildPage() {
         backLabel={backLabel}
         wide
       >
-        <div className="px-4 pt-4 pb-12">
+        <div className="pt-2 pb-12">
           <BuildDetail build={build} />
           <div className="mt-[var(--site-section-gap)] flex flex-wrap items-center justify-end gap-x-4">
             {build.visibility === 'PUBLIC' && build.publishedAt && <RssLink href={`/builds/${build.slug}/rss.xml`} />}

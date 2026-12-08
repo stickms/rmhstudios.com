@@ -17,7 +17,7 @@ function GroupPending({ rows }: { rows: number }) {
     <section className="settings-group" aria-hidden>
       <div className="settings-group__head">
         <div className="min-w-0 flex-1">
-          <div className="spine-station t-label settings-group__title" data-numbered="">
+          <div className="spine-station t-label settings-group__title">
             <SkeletonText variant="t-label" widths={['7rem']} />
           </div>
         </div>

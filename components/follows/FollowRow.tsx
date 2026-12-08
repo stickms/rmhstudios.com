@@ -40,14 +40,14 @@ export const FollowRow = memo(function FollowRow({
   const href = `/u/${row.handle || row.id}`;
 
   return (
-    <li className={cn('flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-site-border py-3', className)}>
+    <li className={cn('flex items-center gap-x-3 gap-y-2 border-b border-(--lq-rule) py-3', className)}>
       <Checkbox
         checked={selected}
         onChange={(e) => onSelect(row.id, e.target.checked)}
         aria-label={t('select-member', { name, defaultValue: 'Select {{name}}' })}
         className="shrink-0"
       />
-      <Link to={href as string} className="flex min-w-0 flex-1 basis-48 items-center gap-3">
+      <Link to={href as string} className="flex min-w-0 flex-1 items-center gap-3">
         <UserAvatar src={row.image ?? undefined} alt="" size={40} fallbackName={name} />
         <span className="min-w-0">
           <span className="t-body block truncate font-semibold text-site-text">{name}</span>
@@ -62,7 +62,7 @@ export const FollowRow = memo(function FollowRow({
           </span>
         </span>
       </Link>
-      <span className="t-meta shrink-0">
+      <span className="t-meta shrink-0 max-sm:hidden">
         {row.lastActive ? (
           <>
             {t('last-active', { defaultValue: 'Active' })}{' '}

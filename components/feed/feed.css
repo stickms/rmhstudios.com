@@ -1539,11 +1539,9 @@ figure.lq-link .lq-link__text {
   inset-inline: 42px 0;
   border-block-start: 1px solid var(--lq-rule);
 }
-/* The meta line on posts is the body face at the meta size (spec decision 13: DM Mono is for code only). */
+/* The meta line on posts is a step larger than the site's meta (liquid.css), beside a 15px name. */
 .site-shell :is(.lq-card, .lq-focal, .lq-comment) .t-meta {
-  font-family: var(--site-font-body);
   font-size: 14px;
-  letter-spacing: 0;
 }
 
 /* Arrivals in the feed (spec decision 14): a row that lands after the view has painted rises 10px as it fades in, over

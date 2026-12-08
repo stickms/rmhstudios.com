@@ -34,17 +34,17 @@ function FeedRow({ f }: { f: FeedSummary }) {
       <Link
         to="/feeds/$id"
         params={{ id: f.id }}
-        className="block rounded-site px-4 py-3 hover:bg-site-surface-hover"
+        className="-mx-3 block rounded-(--lq-media-radius) px-3 py-3 transition-colors duration-[90ms] hover:bg-(--lq-pool)"
       >
-        <p className="text-sm font-semibold text-site-text">{f.name}</p>
-        <p className="mt-0.5 truncate text-xs text-site-text-muted">
+        <p className="text-body font-semibold leading-[22px] text-site-text">{f.name}</p>
+        <p className="t-meta mt-0.5 truncate">
           {bits.slice(0, 6).join(' · ')}
           {f.peopleCount
             ? ` · ${t('feeds-people', { count: f.peopleCount, defaultValue_one: '{{count}} person', defaultValue: '{{count}} people' })}`
             : ''}
         </p>
         {f.isPublic && (
-          <p className="mt-0.5 text-xs text-site-text-muted">
+          <p className="t-meta">
             {t('feeds-subscribers', {
               count: f.subscriberCount,
               defaultValue_one: '{{count}} subscriber', defaultValue: '{{count}} subscribers',
@@ -61,7 +61,7 @@ function Section({ title, items }: { title: string; items: FeedSummary[] }) {
   return (
     <section>
       <h2 className="site-section-label mb-3">{title}</h2>
-      <ul className="space-y-3">
+      <ul className="space-y-1">
         {items.map((f) => (
           <FeedRow key={f.id} f={f} />
         ))}
@@ -70,14 +70,14 @@ function Section({ title, items }: { title: string; items: FeedSummary[] }) {
   );
 }
 
-/** A `FeedRow` before it arrives: its `px-4 py-3` padding, a `text-sm` name line and a `text-xs` detail line. */
+/** A `FeedRow` before it arrives: its `py-3` padding, a 22px name line and a 20px detail line. */
 function FeedRowSkeleton({ name }: { name: string }) {
   return (
-    <li aria-hidden className="px-4 py-3">
-      <div className="flex h-5 items-center">
+    <li aria-hidden className="py-3">
+      <div className="flex h-[22px] items-center">
         <Skeleton className="h-3.5" style={{ inlineSize: name }} />
       </div>
-      <div className="mt-0.5 flex h-4 items-center">
+      <div className="mt-0.5 flex h-5 items-center">
         <Skeleton className="h-3 w-[60%]" />
       </div>
     </li>
@@ -98,7 +98,7 @@ function FeedSectionsSkeleton({ label }: { label: string }) {
           <div className="site-section-label mb-3 flex h-[1lh] items-center">
             <Skeleton className="h-[0.75em] w-24" />
           </div>
-          <ul className="space-y-3">
+          <ul className="space-y-1">
             {['45%', '30%', '38%'].map((w) => (
               <FeedRowSkeleton key={w} name={w} />
             ))}
@@ -116,7 +116,7 @@ function FeedSectionsSkeleton({ label }: { label: string }) {
 function ListsTabPending() {
   const { t } = useTranslation('c-lists');
   return (
-    <div className="px-4 pt-4 pb-12" aria-busy="true">
+    <div className="pt-2 pb-12" aria-busy="true">
       <LoadingStatus label={t('loading-lists', { defaultValue: 'Loading your lists…' })} />
       <div className="mb-4 flex justify-end">
         <Button variant="default" size="sm" disabled>

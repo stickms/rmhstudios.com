@@ -201,7 +201,7 @@ export function LibraryCollections({
         </h2>
         <div className="lib-collections__head-actions">
           {canCreate && (
-            <button type="button" className="lib-upload__open" onClick={() => setCreating(true)}>
+            <button type="button" className="lib-upload__open rounded-full" onClick={() => setCreating(true)}>
               <FolderPlus size={14} aria-hidden="true" />
               <span className="lib-upload__open-label">
                 {t('new-collection', { defaultValue: 'New collection' })}

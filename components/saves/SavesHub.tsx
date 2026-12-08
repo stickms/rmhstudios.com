@@ -162,7 +162,7 @@ export function SavesHub({ initial }: { initial: HubData }) {
   ];
 
   return (
-    <div className="px-4 pt-4 pb-12">
+    <div className="pt-2 pb-12">
       {/* Folder filter — mutually exclusive, so it is a tab strip (Tabs
           scrolls with an edge fade when the folders outgrow the row). */}
       <div className="mb-4 flex items-center gap-2">
@@ -170,7 +170,7 @@ export function SavesHub({ initial }: { initial: HubData }) {
           tabs={filterTabs}
           value={filter}
           onChange={setFilter}
-          className="min-w-0 flex-1"
+          className="min-w-0"
           aria-label={t('folders-label', {
             defaultValue: 'Saved item folders',
           })}

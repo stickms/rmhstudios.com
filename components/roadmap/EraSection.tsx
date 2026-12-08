@@ -13,7 +13,7 @@ function MilestoneCard({ title, body }: { title: string; body: string }) {
 }
 
 /** One chronological era: a timeline node on the spine, big display year,
- *  mono tagline, and a staggered grid of milestone panes. */
+ *  quiet tagline, and a staggered grid of milestone panes. */
 export function EraSection({ section }: { section: YearSection }) {
   // The spine + node use the era's accent so the whole column reads as one
   // continuous, colour-coded chronology.
@@ -33,7 +33,7 @@ export function EraSection({ section }: { section: YearSection }) {
       <span aria-hidden className="roadmap-spine" />
       <span aria-hidden className="roadmap-node" />
 
-      {/* Era header — big display year + mono tagline eyebrow. */}
+      {/* Era header — big display year + quiet tagline. */}
       <header className="mb-4">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <span
@@ -44,7 +44,7 @@ export function EraSection({ section }: { section: YearSection }) {
           >
             {section.year}
           </span>
-          <span className="font-mono text-xs text-site-text-muted">{section.tagline}</span>
+          <span className="t-meta">{section.tagline}</span>
         </div>
       </header>
 

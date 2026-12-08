@@ -21,7 +21,7 @@ function AdventPage() {
       description={t('advent-desc', { defaultValue: 'A door a day through December.' })}
     >
       {session?.user ? (
-        <div className="px-4 pt-4 pb-12">
+        <div className="pt-2 pb-12">
           <AdventCalendar />
         </div>
       ) : (

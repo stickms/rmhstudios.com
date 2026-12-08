@@ -770,41 +770,6 @@
 .site-shell .rf-article .spine-station:first-child {
   margin-block-start: 0;
 }
-/* A numbered station (`data-numbered`: a profile's periods, a settings group): the number in the muted ink before the
-   word, decoration only (its alternative text is empty), and the one hairline running on to the column's end. */
-.site-main [data-slot='site-main-column'] {
-  counter-reset: lq-station;
-}
-.site-shell .spine-station[data-numbered] {
-  overflow: hidden;
-  counter-increment: lq-station;
-}
-.site-shell .spine-station[data-numbered]::before {
-  display: inline-block;
-  position: static;
-  inline-size: auto;
-  block-size: auto;
-  margin-inline-end: 12px;
-  border: 0;
-  background: none;
-  color: var(--site-text-muted);
-  font-variant-numeric: tabular-nums;
-  content: counter(lq-station, decimal-leading-zero);
-  content: counter(lq-station, decimal-leading-zero) / '';
-}
-.site-shell .spine-station[data-numbered]::after {
-  content: '';
-  display: inline-block;
-  vertical-align: middle;
-  inline-size: 100%;
-  margin-inline: 12px -100%;
-  border-block-start: 1px solid var(--lq-rule);
-}
-.site-shell .spine-station[data-numbered] > [data-slot='skeleton-text'] {
-  display: inline-block;
-  vertical-align: middle;
-}
-
 /* ── A page's own index under its section's word (Explore's sections, sidebar-slot.tsx) ───────────────────────────── */
 
 /* Keyed on the page's marker (`SidebarLocalRoom`, in the server's HTML), not on the portal's contents, which arrive

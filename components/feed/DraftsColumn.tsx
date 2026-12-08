@@ -155,9 +155,9 @@ export function DraftsColumn({
  {empty ? (
  <div>
  <EmptyState
- description={t('no-drafts-yet', {
- defaultValue:
-'No drafts yet. Use the"Save as draft"or"Schedule"options in the composer.',
+ title={t('drafts-empty-title', { defaultValue: 'No drafts yet' })}
+ description={t('drafts-empty-line', {
+ defaultValue: 'Choose “Save as draft” or “Schedule” in the composer, and the post waits here.',
  })}
  />
  </div>

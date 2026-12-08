@@ -10,9 +10,9 @@
  * classes are exactly what `CommunitiesColumn` wrote inline; anything that should change about how a
  * directory entry looks changes here, for every directory at once.
  *
- * It is a CARD: a 1px border at the site radius, which turns ink on hover (owner, 2026-11-13: "yes cards would
- * be nice", for Communities and Spaces alike). That is a chosen exception to rules-before-boxes (R3) for these
- * two directories, where each entry is a place to enter; it stays flat (no fill at rest, no shadow).
+ * In Meniscus (docs/design-language.md section 11) an entry is a row on a hairline that lights a pool on hover; its
+ * tile is an app-icon squircle poured in the deeper ink (an emoji, an icon, or the place's initial), so a directory of
+ * places reads as the shelf of games does. No border, no shadow, and no colour of the chrome's own.
  *
  * `action` is a label, not a second control: an interactive element inside a link is invalid, and the item
  * is already the link. It is drawn as a bordered button so the affordance is visible, and hidden from
@@ -30,7 +30,7 @@ export const DIRECTORY_LIST_CLASS = 'flex flex-col pb-12';
 /** The tag beside an item's name (a role, "Live"). */
 export function DirectoryTag({ children }: { children: ReactNode }) {
   return (
-    <span className="shrink-0 rounded-full bg-site-bg-subtle px-2 py-0.5 text-xs font-medium text-site-accent">
+    <span className="shrink-0 rounded-full bg-(--lq-pool-2) px-2 py-0.5 text-xs font-medium text-site-text-muted">
       {children}
     </span>
   );
@@ -71,7 +71,7 @@ export function DirectoryItem({
       className="row-hover relative flex items-start gap-4 py-5"
     >
       <div
-        className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-site text-3xl"
+        className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-[var(--lq-squircle,26%)] bg-(--lq-pool-2) text-2xl font-semibold text-site-text"
         style={mediaStyle}
       >
         {media}
@@ -85,7 +85,7 @@ export function DirectoryItem({
           <p dir="auto" className="mt-0.5 line-clamp-2 text-sm text-site-text-muted">{description}</p>
         )}
         {meta && (
-          <div className="mt-2 flex items-center gap-4 text-xs text-site-text-muted">{meta}</div>
+          <div className="t-meta mt-2 flex items-center gap-4">{meta}</div>
         )}
       </div>
       {action && (

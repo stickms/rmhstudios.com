@@ -110,53 +110,52 @@ export function ListDetailView({ list, members }: { list: ListView; members: Res
   }
 
   return (
-    <div className="px-4 pt-4 pb-12">
-      <div className="mb-4">
-        {list.isOwner ? (
-          <div className="mb-3 flex items-center justify-end gap-2">
-            <div className="flex items-center gap-2">
-              <Button variant="ghost" size="sm" onClick={togglePin} aria-pressed={pinned}>
-                <Pin className={pinned ? 'text-site-accent' : undefined} aria-hidden />
-                {pinned
-                  ? t('pinned', {
-                      defaultValue: 'Pinned',
-                    })
-                  : t('pin', {
-                      defaultValue: 'Pin',
-                    })}
-              </Button>
-              <IconButton
-                icon={Trash2}
-                variant="ghost"
-                size="icon-sm"
-                onClick={remove}
-                className="text-site-danger"
-                label={t('delete-list', {
-                  defaultValue: 'Delete list',
-                })}
+    <div className="pt-2 pb-12">
+      {/* What the list is (its line and its people) at the start, the owner's two controls at the end, on one row. */}
+      <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-3">
+        <div className="min-w-0 flex-1">
+          {list.bio ? (
+            <p dir="auto" className="t-body text-site-text-muted">
+              {list.bio}
+            </p>
+          ) : null}
+          <div className={cn('flex items-center -space-x-2', list.bio && 'mt-3')}>
+            {members.slice(0, 12).map((m) => (
+              <UserAvatar
+                key={m.id}
+                src={m.image ?? undefined}
+                alt={m.name ?? 'User'}
+                size={32}
+                fallbackName={m.name ?? undefined}
+                className="ring-2 ring-site-bg"
               />
-            </div>
+            ))}
+            {list.memberCount > 12 ? <span className="t-meta ms-4">+{list.memberCount - 12}</span> : null}
+          </div>
+        </div>
+        {list.isOwner ? (
+          <div className="flex items-center gap-2">
+            <Button variant="default" size="sm" onClick={togglePin} aria-pressed={pinned}>
+              <Pin className={pinned ? 'fill-current' : undefined} aria-hidden />
+              {pinned
+                ? t('pinned', {
+                    defaultValue: 'Pinned',
+                  })
+                : t('pin', {
+                    defaultValue: 'Pin',
+                  })}
+            </Button>
+            <IconButton
+              icon={Trash2}
+              variant="danger"
+              size="icon-sm"
+              onClick={remove}
+              label={t('delete-list', {
+                defaultValue: 'Delete list',
+              })}
+            />
           </div>
         ) : null}
-        {list.bio ? (
-          <p dir="auto" className="text-sm text-site-text-muted">
-            {list.bio}
-          </p>
-        ) : null}
-        <div className="mt-3 flex -space-x-2">
-          {members.slice(0, 12).map((m) => (
-            <UserAvatar
-              key={m.id}
-              src={m.image ?? undefined}
-              alt={m.name ?? 'User'}
-              size={28}
-              fallbackName={m.name ?? undefined}
-            />
-          ))}
-          {list.memberCount > 12 ? (
-            <span className="ms-3 self-center text-xs text-site-text-muted">+{list.memberCount - 12}</span>
-          ) : null}
-        </div>
       </div>
 
       {loading ? (
@@ -164,9 +163,9 @@ export function ListDetailView({ list, members }: { list: ListView; members: Res
         <div role="status" aria-label={t('list-posts-loading', { defaultValue: 'Loading posts' })}>
           <ul aria-hidden>
             {[3, 2, 3].map((lines, i) => (
-              <li key={i} className="border-b border-site-border py-3">
-                <span className="mb-1 flex items-center gap-2">
-                  <Skeleton className="size-6 shrink-0 rounded-full" />
+              <li key={i} className="border-b border-(--lq-rule) py-4">
+                <span className="mb-1.5 flex items-center gap-2.5">
+                  <Skeleton className="size-8 shrink-0 rounded-full" />
                   <SkeletonText variant="t-body" widths={['8rem']} className="min-w-0 flex-1" />
                 </span>
                 <SkeletonText variant="t-body" lines={lines} />
@@ -187,7 +186,7 @@ export function ListDetailView({ list, members }: { list: ListView; members: Res
       ) : (
         <ul className={arrival}>
           {posts.map((p) => (
-            <li key={p.id} className={cn('row-hover border-b border-site-border py-3', isNew(p.id) && ARRIVE)}>
+            <li key={p.id} className={cn('row-hover border-b border-(--lq-rule) py-4', isNew(p.id) && ARRIVE)}>
               <div>
                 <Link
                   to="/thread/$rootId"
@@ -196,18 +195,21 @@ export function ListDetailView({ list, members }: { list: ListView; members: Res
                   }}
                   className="block"
                 >
-                  <span className="mb-1 flex items-center gap-2">
+                  <span className="mb-1.5 flex items-center gap-2.5">
                     <UserAvatar
                       src={p.author.image ?? undefined}
                       alt={p.author.name ?? 'User'}
-                      size={24}
+                      size={32}
                       fallbackName={p.author.name ?? undefined}
                     />
-                    <span className="truncate text-sm font-medium text-site-text">
+                    <span className="truncate text-body font-semibold text-site-text">
                       {p.author.name ?? p.author.handle}
                     </span>
                   </span>
-                  <span dir="auto" className="line-clamp-3 whitespace-pre-wrap break-words text-sm text-site-text">
+                  <span
+                    dir="auto"
+                    className="line-clamp-3 whitespace-pre-wrap break-words text-start text-body leading-6 text-site-text [unicode-bidi:plaintext]"
+                  >
                     {p.content}
                   </span>
                 </Link>

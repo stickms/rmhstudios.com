@@ -42,7 +42,7 @@ export function RoadmapSection() {
           ))}
         </div>
 
-        <p className="mt-10 text-center font-mono text-xs text-site-text-muted">
+        <p className="t-meta mt-10 text-center">
           {t("update-note", { defaultValue: "We'll update this as we ship." })}
         </p>
       </div>

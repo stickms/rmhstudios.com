@@ -92,9 +92,8 @@ const ThreadPostPanel = lazy(() => import('./ThreadPostPanel'));
 /**
  * The full composer. It has two looks over one set of state:
  *
- * - `box` (the default; community pages through `CommunityComposer`): a bordered text well with the AI chips, the counter
- *   and the (+) menu under it.
- * - `row`: the home feed's composer, drawn with the same parts as the light row `HomeComposer` shows before this chunk
+ * - `box` (the default): a bordered text well with the AI chips, the counter and the (+) menu under it.
+ * - `row`: the home feed's composer, and a community's (`CommunityComposer`, in the same `home-composer` sheet), drawn with the same parts as the light row `HomeComposer` shows before this chunk
  *   is fetched (`compose/ComposerRow`), so the swap from one to the other is not visible. Its options are popovers
  *   and dropdowns hanging off the quick actions; the only things that appear in the composer itself are what the post
  *   carries.
@@ -721,6 +720,8 @@ export function ComposeBox({
             placeholder={t('compose-prompt-home', { defaultValue: 'What are you making today?' })}
             aria-label={t('compose-prompt-home', { defaultValue: 'What are you making today?' })}
             rows={1}
+            // A community post cannot become a thread, so its field stops at the limit (X1, as the box did).
+            maxLength={communityId ? MAX_RMHARK_LENGTH : undefined}
             className={COMPOSER_FIELD_CLASS}
             onKeyDown={submitOnModEnter}
           />

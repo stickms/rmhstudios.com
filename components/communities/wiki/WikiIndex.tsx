@@ -51,7 +51,7 @@ export function WikiIndex({ communityId, communitySlug, communityName, pages, ca
   };
 
   return (
-    <div className="px-4 pt-4 pb-12">
+    <div className="pt-2 pb-12">
       <p className="t-meta">
         <Link to={`/c/${communitySlug}` as string} className="underline">
           <bdi>{communityName}</bdi>

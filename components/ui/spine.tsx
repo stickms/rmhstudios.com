@@ -50,19 +50,6 @@ export function SpineItem<T extends SpineItemTag = 'div'>({ dot = true, as, clas
  * A section heading on the spine, with a hollow dot. It renders a real `<h2>` so the page outline is correct for screen
  * readers (the page's `<h1>` is its title).
  */
-export function SpineStation({
-  children,
-  className,
-  numbered,
-}: {
-  children: ReactNode;
-  className?: string;
-  /** The edition's numbered section head (site-shell.css): only where the sections are a page's own, fixed contents. */
-  numbered?: boolean;
-}) {
-  return (
-    <h2 className={cn('spine-station t-label', className)} data-numbered={numbered ? '' : undefined}>
-      {children}
-    </h2>
-  );
+export function SpineStation({ children, className }: { children: ReactNode; className?: string }) {
+  return <h2 className={cn('spine-station t-label', className)}>{children}</h2>;
 }

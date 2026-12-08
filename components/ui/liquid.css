@@ -310,6 +310,10 @@
   background: var(--lq-pool);
   border-radius: var(--site-radius-pill);
 }
+/* A single-line field or a select is a 44px target, the same height as the pills beside it (spec decision 9). */
+.site-shell :is(input[data-slot='input'], [data-slot='select-trigger'], [data-slot='select']) {
+  min-block-size: 44px;
+}
 .site-shell :is(textarea[data-slot], textarea.surface-field) {
   border-radius: var(--lq-media-radius);
 }
@@ -365,6 +369,50 @@
       var(--lq-rim) border-box;
     box-shadow: none;
   }
+}
+
+/* Meta in the body face at the meta size, 13.6/20, on every site-tier page (spec decision 13: DM Mono is for code
+   only). Steel's `t-meta` set times, kinds and handles in mono; a bespoke scope outside the shell keeps its own. */
+.site-shell .t-meta {
+  font-family: var(--site-font-body);
+  font-size: 13.6px;
+  line-height: 20px;
+}
+
+/* An empty state (components/ui/empty-state.tsx) in the ripple's language: one hairline ring round a 12px ink droplet,
+   above centred words and the one next move. Drawn on the block's own ::before, so the markup is unchanged and a
+   bespoke scope's empty state keeps its own form. Static: one paint. */
+.site-shell [data-slot='empty-state'] {
+  align-items: center;
+  padding-block: 32px 48px;
+  text-align: center;
+}
+.site-shell [data-slot='empty-state']::before {
+  content: '';
+  inline-size: 64px;
+  block-size: 64px;
+  margin-block-end: 12px;
+  border: 1.5px solid var(--lq-rule);
+  border-radius: 50%;
+  corner-shape: round;
+  background: radial-gradient(circle, var(--site-text) 0 5.5px, transparent 6px);
+}
+.site-shell [data-slot='empty-state'] > p {
+  margin-inline: auto;
+  text-wrap: balance;
+}
+
+/* A tag on the site tier is a small droplet, not a hairline box: 12px text, a pill,
+   and the plain label sits on pool-2. Status tags keep their coloured rim and glyph. */
+.site-shell [data-slot='badge'] {
+  border-radius: var(--site-radius-pill);
+  padding: 2px 8px;
+  font-size: 12px;
+  line-height: 16px;
+}
+.site-shell [data-slot='badge'].border-site-border {
+  border-color: transparent;
+  background: var(--lq-pool-2);
 }
 
 /* The still path: no press scale, colour changes only. */

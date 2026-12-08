@@ -253,9 +253,9 @@ export function CommunityColumn({
  <div className="flex items-start gap-3">
  <div
  aria-hidden
- className="flex h-12 w-12 shrink-0 items-center justify-center rounded-site border border-site-border bg-site-bg-subtle text-2xl"
+ className="flex size-14 shrink-0 items-center justify-center rounded-[var(--lq-squircle,26%)] bg-(--lq-pool-2) text-2xl font-semibold text-site-text"
  >
- {community.icon ||'👥'}
+ {community.icon || Array.from(community.name.trim())[0]?.toUpperCase()}
  </div>
  <div className="min-w-0 flex-1">
  <h1 dir="auto" className="t-title break-words text-site-text">{community.name}</h1>
@@ -295,21 +295,12 @@ export function CommunityColumn({
  {community.description && (
  <p dir="auto" className="t-body mt-3 text-site-text-muted">{community.description}</p>
  )}
- <div className="mt-3 flex flex-wrap items-center gap-2">
- {session && community.joined && (
- <FindATimeLink communityId={community.id} variant="button"/>
- )}
- {session && community.joined && <WatchControl kind="community"targetId={community.id}/>}
- {session && community.joined && <PostAlertsControl slug={slug} />}
- {session && (
- <Button size="sm"variant="default"onClick={() => setMembersOpen(true)}>
- {t('members-button', { defaultValue:'Members'})}
- </Button>
- )}
+ <div className="mt-4 flex flex-wrap items-center gap-2">
  {session && standing?.kind !=='ban'&& (
  <Button
  size="sm"
- variant={community.joined ?'default':'default'}
+ variant={community.joined ?'default':'primary'}
+ aria-pressed={community.joined}
  disabled={joining}
  onClick={() => void toggleJoin()}
  >
@@ -317,6 +308,14 @@ export function CommunityColumn({
  ? t('joined', { defaultValue:'Joined'})
  : t('join', { defaultValue:'Join'})}
  </Button>
+ )}
+ {session && (
+ <Button size="sm"variant="default"onClick={() => setMembersOpen(true)}>
+ {t('members-button', { defaultValue:'Members'})}
+ </Button>
+ )}
+ {session && community.joined && (
+ <FindATimeLink communityId={community.id} variant="button"/>
  )}
  <AdminModerateButton
  entityType="community"
@@ -327,9 +326,14 @@ export function CommunityColumn({
  else window.location.reload();
  }}
  />
+ {/* Following the place (watch, alerts, its feed) is one group at the end, so it wraps whole, never a lone bell. */}
+ <div className="ms-auto flex items-center gap-2">
+ {session && community.joined && <WatchControl kind="community"targetId={community.id}/>}
+ {session && community.joined && <PostAlertsControl slug={slug} />}
  {!community.isPrivate && (
- <RssLink href={`/c/${slug}/rss.xml`} className="t-label ms-auto min-h-9 text-site-text-muted hover:text-site-text [@media(pointer:coarse)]:min-h-11" />
+ <RssLink href={`/c/${slug}/rss.xml`} className="t-label min-h-11 text-site-text-muted hover:text-site-text" />
  )}
+ </div>
  </div>
  </div>
  <WikiRow slug={slug} />
@@ -344,10 +348,10 @@ export function CommunityColumn({
 
  {/* Pinned announcements */}
  {(community.announcements.length > 0 || isMod) && (
- <div className="border-b border-site-border p-4">
- <div className="mb-2 flex items-center justify-between">
- <h3 className="flex items-center gap-1.5 text-sm font-semibold text-site-text">
- <Megaphone className="h-4 w-4 text-site-accent"/>{''}
+ <div data-slot="community-announcements" className="mb-6 rounded-(--site-radius-pool) bg-(--lq-pool) px-5 py-4">
+ <div className="mb-1 flex items-center justify-between">
+ <h3 className="flex items-center gap-2 text-body font-semibold text-site-text">
+ <Megaphone className="h-4 w-4" aria-hidden />{''}
  {t('announcements', { defaultValue:'Announcements'})}
  </h3>
  {isMod && (
@@ -357,11 +361,11 @@ export function CommunityColumn({
  )}
  </div>
  {community.announcements.length === 0 ? (
- <p className="text-xs text-site-text-muted">
+ <p className="t-meta">
  {t('no-announcements', { defaultValue:'No announcements yet.'})}
  </p>
  ) : (
- <ul className="divide-y divide-site-border">
+ <ul className="divide-y divide-(--lq-rule)">
  {community.announcements.map((a) => (
  <li
  key={a.id}

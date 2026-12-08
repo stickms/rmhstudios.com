@@ -144,7 +144,7 @@ export function CommunitiesColumn({
         // row, the same shape the Inbox uses. It used to be a title-less header
         // holding only the button, a hairline, the search, and another
         // hairline: two dividers and a whole row spent on one button.
-        <div className="flex items-center gap-2 px-4 pb-3">
+        <div className="flex items-center gap-2 pb-3">
           <SearchField
             containerClassName="flex-1"
             value={query}
@@ -171,7 +171,7 @@ export function CommunitiesColumn({
               )
             }
           />
-          <div className="px-4 pb-3">
+          <div className="pb-3">
             <SearchField
               value={query}
               onValueChange={setQuery}
@@ -250,8 +250,7 @@ export function CommunitiesColumn({
               <li key={c.id} className="rule-row">
                 <DirectoryItem
                   to={`/c/${c.slug}`}
-                  media={c.icon || '👥'}
-                  mediaStyle={{ background: (c.color || 'var(--site-accent)') + '22' }}
+                  media={c.icon || <span aria-hidden>{Array.from(c.name.trim())[0]?.toUpperCase()}</span>}
                   title={c.name}
                   tag={roleLabel && <DirectoryTag>{roleLabel}</DirectoryTag>}
                   description={c.description}

@@ -140,7 +140,7 @@ export function HistoryList({ initial }: { initial: HistoryData }) {
   }
 
   return (
-    <div className="px-4 pt-4 pb-12">
+    <div className="pt-2 pb-12">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <label className="flex items-center gap-2 text-sm text-site-text-muted">
           <Switch checked={paused} onCheckedChange={togglePause} />
@@ -148,7 +148,7 @@ export function HistoryList({ initial }: { initial: HistoryData }) {
             defaultValue: 'Pause history',
           })}
         </label>
-        <Button variant="ghost" size="sm" onClick={clearAll} className="text-site-danger">
+        <Button variant="danger" size="sm" onClick={clearAll}>
           <Trash2 aria-hidden />
           {t('clear-all', {
             defaultValue: 'Clear all',

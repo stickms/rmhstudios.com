@@ -151,16 +151,9 @@ const quotes = [
 
 const categories = [...new Set(quotes.map((q) => q.category))];
 
-function QuoteCard({ quote, index }: { quote: (typeof quotes)[number]; index: number }) {
+function QuoteCard({ quote }: { quote: (typeof quotes)[number] }) {
   return (
-    <div className="group relative border-s-2 border-site-border py-6 ps-8 transition-colors duration-site-slow hover:border-site-accent">
-      {/* Quote number badge */}
-      <div className="absolute -start-3 top-6 flex size-6 items-center justify-center rounded-full">
-        <span className="font-mono text-xs text-site-text-muted transition-colors duration-site-slow group-hover:text-site-accent">
-          {index + 1}
-        </span>
-      </div>
-
+    <div className="py-6">
       {/* Quote text */}
       <blockquote className="mb-4">
         <p className="text-site-text text-lg leading-relaxed italic">
@@ -184,7 +177,7 @@ function QuotesPage() {
   const { t } = useTranslation('site');
   return (
     <PageLayout title={t('steve-jobs-quotes-title', { defaultValue: 'Steve Jobs Quotes' })}>
-      <div className="px-4 pt-4 pb-12">
+      <div className="pt-2 pb-12">
         {/* Hero section */}
         <div className="mb-8 text-center">
           <div className="mx-auto mb-4 flex size-20 items-center justify-center rounded-site relative">
@@ -213,17 +206,17 @@ function QuotesPage() {
             <div className="w-full border-t border-site-border" />
           </div>
           <div className="relative flex justify-center">
-            <span className="bg-site-bg px-3 font-mono text-xs text-site-text-muted">
+            <span className="t-meta bg-site-bg px-3">
               {t('quotes-count', { count: quotes.length, defaultValue_one: '{{count}} Quote', defaultValue: '{{count}} Quotes' })}
             </span>
           </div>
         </div>
 
         {/* Quote list — each entry reveals once as it scrolls into view. */}
-        <div className="divide-y divide-site-border">
+        <div className="divide-y divide-(--lq-rule)">
           {quotes.map((quote, index) => (
             <div key={index}>
-              <QuoteCard quote={quote} index={index} />
+              <QuoteCard quote={quote} />
             </div>
           ))}
         </div>

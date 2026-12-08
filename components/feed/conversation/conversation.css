@@ -130,14 +130,6 @@
   }
 }
 
-/* Times, handles and receipts in the body face at the meta size, 13.6/20 (spec decision 13: DM Mono is for code
-   only). */
-.site-shell .conversation .t-meta {
-  font-family: var(--site-font-body);
-  font-size: 13.6px;
-  line-height: 20px;
-}
-
 /* The emoji and attach tools are plain buttons (not the shared Button, which takes its own): each keeps a 44px target
    on a centred ::after (spec decision 9). */
 .site-shell .conversation__tools button:not([data-slot='button']) {

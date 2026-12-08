@@ -99,7 +99,7 @@ export function WikiPage({ communitySlug, communityName, page, canModerate }: Wi
   };
 
   return (
-    <div className="px-4 pt-4 pb-12">
+    <div className="pt-2 pb-12">
       <p className="t-meta">
         <Link to={`/c/${communitySlug}/wiki` as string} className="underline">
           {t('back-to-wiki', { name: communityName, defaultValue: '{{name}} wiki' })}

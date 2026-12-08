@@ -280,6 +280,18 @@ and each has its own document.
   thread scrolls inside its column and never moves the page. A conversation's bubbles are 20px with a 6px tail at the
   speaker's corner, yours in ink and theirs in pool; the composer is a pearl sheet. Sections is two pool lists of 56px
   rows with a 20px glyph and hairlines; a tag page's title is a muted "#" and the tag.
+- **Meniscus pages B (owner, 2026-12-08; chunk 4).** Settings is two panes from 1024px: a sticky pool of the settings
+  pages beside the page (`SettingsNav`, grouped as the index groups them; the current page a pool droplet with
+  `aria-current`); under 1024px the index page is the way in. Each settings group is a 15/600 title with a muted line
+  over one pool of 56px rows parted by hairlines, the control at the row's inline end; fields and selects are 44px. The
+  theme picker's cards are 20px with a hairline edge, and the chosen one has a 3.5px ink ring. The Editions numbering of
+  stations ("01 Look" and its hairline) is gone. A `t-meta` line is the body face at 13.6/20; DM Mono is for code. An
+  empty state is a ripple: a 64px ring round a 12px ink droplet over the title and a balanced line. A tag (`Badge`) is a
+  12px pill on pool-2, and a status tag keeps its rim and glyph. Directory rows (communities, rings, packs) lead with a
+  squircle tile on pool-2 holding the icon or the first letter; a community's head puts Join (the ink droplet until
+  joined) and Members first, its announcements are one pool, and its composer is the feed's row composer. Lists, feeds,
+  follows and history are rows on hairlines with 32px faces and 15/600 names; history names its kinds in words (Videos,
+  Songs, Games, Reading, News). Quotes and the roadmap lost their mono counters and numbered gutter.
 - **MJify** (`docs/superpowers/specs/2026-12-06-mjify-design.md`, `features/mjify/`). After 10 s without input (the page
   is prepared from 8 s) the centre of the screen morphs; any input reverses it within 700 ms. It does not run under
   Still or reduced motion, Data Saver, low-end hardware or an automated browser.
