@@ -573,6 +573,7 @@
 .site-shell .site-margin__row::before {
   inset: 0;
   border-radius: inherit;
+  corner-shape: inherit;
 }
 .site-margin__row-title {
   /* A long unbroken tag breaks rather than running under the margin's edge. A person's name truncates instead. */
