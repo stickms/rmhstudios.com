@@ -13,8 +13,8 @@ import { buildScene } from '../math/scene';
 import type { ModuleId, Params, Scene } from '../math/scene';
 import { aliasFrequency, quantisationSnrDb, satisfiesNyquist, thermalNoiseVrms } from '../math/signal';
 import { chanceThreshold } from '../math/stats';
-import { AliasFold, ChanceThreshold, ItrRate, MathBlock, Nyquist, QuantisationSnr, ThermalNoise, WolpawItr } from '../MathBlock';
-import { Cite, DlLink } from '../shared';
+import { AliasFold, ChanceThreshold, ChanceThresholdNarrow, ItrRate, MathBlock, Nyquist, QuantisationSnr, ThermalNoise, WolpawItr, WolpawItrNarrow } from '../MathBlock';
+import { DlLink, Sources } from '../shared';
 import { TitleBand } from '../pieces';
 
 const HISTORY = 40;
@@ -293,7 +293,7 @@ function Readout({ items }: { items: { label: string; value: string; note?: stri
   );
 }
 
-function Module({
+export function Module({
   id,
   num,
   title,
@@ -400,7 +400,7 @@ export function InstrumentPage() {
 
         <div className="in-panel">
           <Module id="itr" num="01" title={t('inst.itr.title', { defaultValue: 'Information transfer rate' })} active={active === 'itr'} onSelect={setActive}>
-            <MathBlock label={t('inst.itr.eq', { defaultValue: 'Wolpaw bits per selection' })}>
+            <MathBlock label={t('inst.itr.eq', { defaultValue: 'Wolpaw bits per selection' })} narrow={<WolpawItrNarrow />}>
               <WolpawItr />
             </MathBlock>
             <MathBlock label={t('inst.itr.eq-rate', { defaultValue: 'Bits per minute' })}>
@@ -426,9 +426,9 @@ export function InstrumentPage() {
               {t('inst.itr.assume', {
                 defaultValue:
                   'The formula assumes equally likely targets, errors spread evenly over the wrong targets, and no time spent correcting them. Real interfaces break all three, which is why the co-scientist reports the assumptions with the number (Wolpaw et al. 2002; Yuan et al. 2013).',
-              })}{' '}
-              <Cite id="wolpaw2002" /> · <Cite id="yuan2013" />
+              })}
             </p>
+            <Sources ids={['wolpaw2002', 'yuan2013']} />
           </Module>
 
           <Module id="nyq" num="02" title={t('inst.nyq.title', { defaultValue: 'Sampling and aliasing' })} active={active === 'nyq'} onSelect={setActive}>
@@ -456,9 +456,9 @@ export function InstrumentPage() {
               {t('inst.nyq.note', {
                 defaultValue:
                   'Extracellular spike waveforms carry energy up to several kilohertz, so spike-band recordings are commonly sampled near 30 kHz. An anti-aliasing filter must remove what lies above half the sampling rate before sampling; afterwards it cannot be told apart from real signal (Shannon 1949).',
-              })}{' '}
-              <Cite id="shannon1949" />
+              })}
             </p>
+            <Sources ids={['shannon1949']} />
           </Module>
 
           <Module id="noise" num="03" title={t('inst.noise.title', { defaultValue: 'Thermal noise floor' })} active={active === 'noise'} onSelect={setActive}>
@@ -483,7 +483,7 @@ export function InstrumentPage() {
           </Module>
 
           <Module id="chance" num="04" title={t('inst.chance.title', { defaultValue: 'Chance level for a finite test set' })} active={active === 'chance'} onSelect={setActive}>
-            <MathBlock label={t('inst.chance.eq', { defaultValue: 'Binomial chance threshold' })}>
+            <MathBlock label={t('inst.chance.eq', { defaultValue: 'Binomial chance threshold' })} narrow={<ChanceThresholdNarrow />}>
               <ChanceThreshold />
             </MathBlock>
             <div className="in-dials">
@@ -500,9 +500,9 @@ export function InstrumentPage() {
               {t('inst.chance.note', {
                 defaultValue:
                   'With few trials, a classifier can beat 1/classes by luck. The threshold is the smallest accuracy whose one-sided binomial tail probability under chance is below 5% (Combrisson & Jerbi 2015). It assumes independent trials and balanced classes.',
-              })}{' '}
-              <Cite id="combrisson2015" />
+              })}
             </p>
+            <Sources ids={['combrisson2015']} />
           </Module>
 
           <Module id="dec" num="05" title={t('inst.explorer.title', { defaultValue: 'Decoder explorer' })} active={active === 'dec'} onSelect={setActive}>

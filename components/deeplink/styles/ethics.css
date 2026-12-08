@@ -24,7 +24,6 @@
 .dl-root:lang(ar) .et-h2 { font-family: var(--dl-serif); }
 .et-sec-no { display: inline-grid; place-items: center; inline-size: 38px; block-size: 38px; border: 1px solid var(--dl-gilt); color: var(--dl-gilt); font-family: var(--dl-fell); font-size: 22px; flex: none; }
 .et-source { font-size: 16px; font-variant-caps: all-small-caps; font-feature-settings: 'smcp', 'c2sc'; letter-spacing: 0.08em; color: var(--dl-gilt); }
-.et-cite { font-size: 16px; color: var(--dl-text-soft); }
 .dl-root[data-dl-page='ethics'] .dl-cite { color: var(--dl-gilt-hi); }
 
 .et-fields { display: grid; gap: 0; border-block-start: 1px solid var(--dl-gilt-lo); }

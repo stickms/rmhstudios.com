@@ -9,3 +9,5 @@
 .dl-root .dl-rl-venue { font-style: italic; }
 .dl-root .dl-cite { color: var(--pg-accent); text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .dl-root .dl-cite:hover { text-decoration-thickness: 2px; }
+.dl-root .dl-sources { display: block; margin-block-start: 10px; font-size: 16px; line-height: 1.5; color: var(--pg-mute, var(--dl-text-soft)); }
+.dl-root .dl-sources-label { font-size: 17px; font-variant-caps: all-small-caps; font-feature-settings: 'smcp', 'c2sc'; letter-spacing: 0.1em; margin-inline-end: 0.25em; }

@@ -171,7 +171,7 @@ html:has(.dl-root) body { background: #050b24; }
 .dl-root .dl-orn-rosette { --orn: url('/deeplink/rosette-bedford.webp'); inline-size: 32px; block-size: 32px; }
 .dl-root .dl-orn-vine { --orn: url('/deeplink/vine-geneva.webp'); }
 .dl-root .dl-orn-astrolabe { --orn: url('/deeplink/astrolabe-zaman-900.webp'); aspect-ratio: 1; }
-.dl-root:lang(ar) .dl-orn-astrolabe { --orn: url('/deeplink/astrolabe-muzaffari-900.webp'); }
+.dl-root:lang(ar) .dl-orn-astrolabe { --orn: url('/deeplink/astrolabe-muzaffari.webp'); }
 .dl-root .dl-rule { block-size: 4px; border-block-start: 1px solid var(--dl-gilt); border-block-end: 1px solid var(--dl-gilt); border-block-end-width: 1px; background: none; position: relative; margin-block: 24px; }
 .dl-root .dl-rule::before { content: ''; position: absolute; inset-inline: 0; inset-block-start: 1px; border-block-start: 0; }
 .dl-root [data-dl-leaf] .dl-rule { border-color: var(--dl-gilt-lo); }

@@ -32,7 +32,7 @@
   [data-dl-page='atlas'][data-mode='list'] .at-legend { grid-column: 1; grid-row: auto; }
 }
 .at-chart { position: relative; isolation: isolate; border: 1px solid var(--dl-gilt-lo); padding: 10px; min-inline-size: 0; }
-.at-ring { position: absolute; z-index: -1; inset-block: 0; inset-inline-start: 50%; translate: -50% 0; aspect-ratio: 1; block-size: 100%; max-inline-size: 100%; background: var(--dl-gilt); opacity: 0.35; mask: url('/deeplink/chart-braheum-1400.webp') center / contain no-repeat; -webkit-mask: url('/deeplink/chart-braheum-1400.webp') center / contain no-repeat; }
+.at-ring { position: absolute; z-index: -1; inset-block: 0; inset-inline-start: 50%; translate: -50% 0; aspect-ratio: 1; block-size: 100%; max-inline-size: 100%; background: var(--dl-gilt); opacity: 0.35; mask: url('/deeplink/chart-braheum.webp') center / contain no-repeat; -webkit-mask: url('/deeplink/chart-braheum.webp') center / contain no-repeat; }
 .dl-root:dir(rtl) .at-ring { translate: 50% 0; }
 .at-projs { position: relative; display: grid; gap: 10px 4%; padding: clamp(10px, 2vw, 28px); }
 @media (min-width: 800px) {

@@ -12,9 +12,9 @@ import { AliasFigure, ChanceFigure, IntervalFigure, OscilloscopeFigure } from '.
 import { kalmanDemo } from '../math/kalman';
 import { medianNoise, rms, syntheticTrace, thresholdCrossings } from '../math/signal';
 import { wilson } from '../math/stats';
-import { MathBlock, MedianNoise, QuantisationSnr, RSquared, SnrDb, WilsonInterval } from '../MathBlock';
+import { MathBlock, MedianNoise, QuantisationSnr, RSquared, SnrDb, SnrDbNarrow, WilsonInterval } from '../MathBlock';
 import { RefList } from '../RefList';
-import { Cite, DlLink } from '../shared';
+import { DlLink, Sources } from '../shared';
 import { TitleBand } from '../pieces';
 import { plateNumeral } from '../palette';
 
@@ -253,14 +253,7 @@ function Stage({
           {title}
         </h2>
         {children}
-        <p className="mt-cites">
-          {cites.map((c, i) => (
-            <span key={c}>
-              {i ? ' · ' : ''}
-              <Cite id={c} />
-            </span>
-          ))}
-        </p>
+        <Sources ids={cites} />
       </div>
     </li>
   );
@@ -271,7 +264,7 @@ function Stage({
  * the attribute straight onto the element, not into React state: the stages hold figures that are costly to compute,
  * and a re-render per stage change would redo them all.
  */
-function useStageRail(board: React.RefObject<HTMLElement | null>) {
+export function useStageRail(board: React.RefObject<HTMLElement | null>) {
   useEffect(() => {
     const el = board.current;
     if (!el) return;
@@ -342,7 +335,7 @@ export function MethodsPage() {
                   'An electrode records the summed extracellular potential near its tip: action potentials of nearby neurons in the spike band (roughly 300 Hz to several kHz), slower local field potentials below that, and noise from the electrode, the amplifier and the environment. Referencing choices matter; subtracting the common average across channels removes shared interference.',
               })}
             </p>
-            <MathBlock label={t('methods.eq.snr', { defaultValue: 'Signal-to-noise ratio in decibels' })}>
+            <MathBlock label={t('methods.eq.snr', { defaultValue: 'Signal-to-noise ratio in decibels' })} narrow={<SnrDbNarrow />}>
               <SnrDb />
             </MathBlock>
             <MathBlock

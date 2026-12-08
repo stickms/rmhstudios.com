@@ -10,9 +10,9 @@ import { useTranslation } from 'react-i18next';
 import type { DriftResult } from '../math/kalman';
 import { useLoop } from '../data/loop';
 import { DriftFigure, KalmanFigure } from '../figures/figures';
-import { CosineTuning, KalmanModel, KalmanSteps, MathBlock } from '../MathBlock';
+import { CosineTuning, KalmanModel, KalmanModelNarrow, KalmanSteps, MathBlock } from '../MathBlock';
 import { RefList } from '../RefList';
-import { Cite, DlLink } from '../shared';
+import { DlLink, Sources } from '../shared';
 import { Plate, TitleBand } from '../pieces';
 
 const ci = (v: { mean: number; lo: number; hi: number }) =>
@@ -278,9 +278,9 @@ export function CoScientistPage({ drift }: { drift: DriftResult }) {
                   {t('co.s2.model', {
                     defaultValue:
                       'Each simulated unit fires as a Poisson process whose rate is cosine-tuned to the intended velocity (Georgopoulos et al. 1986). The decoder is the standard linear-Gaussian state-space model with velocity as the state (Wu et al. 2006), fitted by least squares; the filter is Kalman’s (1960).',
-                  })}{' '}
-                  <Cite id="georgopoulos1986" /> · <Cite id="wu2006" /> · <Cite id="kalman1960" />
+                  })}
                 </p>
+                <Sources ids={['georgopoulos1986', 'wu2006', 'kalman1960']} />
               </Row>
               <Row>
                 <MathBlock
@@ -296,6 +296,7 @@ export function CoScientistPage({ drift }: { drift: DriftResult }) {
               <Row>
                 <MathBlock
                   label={t('co.eq.model', { defaultValue: 'The state-space model' })}
+                  narrow={<KalmanModelNarrow />}
                   caption={t('co.eq.model-cap', {
                     defaultValue:
                       'State xₜ (velocity) evolves linearly with Gaussian noise; binned counts yₜ are a linear Gaussian function of it.',

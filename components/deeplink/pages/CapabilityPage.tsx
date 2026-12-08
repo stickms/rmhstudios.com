@@ -19,17 +19,21 @@ import { AliasFigure, ChanceFigure, IntervalFigure, ItrFigure, KalmanFigure, Osc
 import {
   AliasFold,
   ChanceThreshold,
+  ChanceThresholdNarrow,
   FittsIndex,
   ItrRate,
   KalmanModel,
+  KalmanModelNarrow,
   MathBlock,
   MedianNoise,
   Nyquist,
   SmoothBatch,
   SnrDb,
+  SnrDbNarrow,
   ThermalNoise,
   WilsonInterval,
   WolpawItr,
+  WolpawItrNarrow,
 } from '../MathBlock';
 import { RefList } from '../RefList';
 import { DlLink } from '../shared';
@@ -42,7 +46,7 @@ function Exhibit({ id }: { id: CapabilityId }) {
     case 'decoder-design':
       return (
         <>
-          <MathBlock label={t('cap.eq.kalman', { defaultValue: 'The Kalman state-space model' })}>
+          <MathBlock label={t('cap.eq.kalman', { defaultValue: 'The Kalman state-space model' })} narrow={<KalmanModelNarrow />}>
             <KalmanModel />
           </MathBlock>
           <KalmanFigure n="1" />
@@ -70,7 +74,7 @@ function Exhibit({ id }: { id: CapabilityId }) {
     case 'closed-loop-simulation':
       return (
         <>
-          <MathBlock label={t('cap.eq.itr', { defaultValue: 'Wolpaw information transfer rate' })}>
+          <MathBlock label={t('cap.eq.itr', { defaultValue: 'Wolpaw information transfer rate' })} narrow={<WolpawItrNarrow />}>
             <WolpawItr />
           </MathBlock>
           <MathBlock label={t('cap.eq.itr-rate', { defaultValue: 'Bits per minute' })}>
@@ -94,7 +98,7 @@ function Exhibit({ id }: { id: CapabilityId }) {
           <MathBlock label={t('cap.eq.thermal', { defaultValue: 'Thermal (Johnson–Nyquist) noise' })}>
             <ThermalNoise />
           </MathBlock>
-          <MathBlock label={t('cap.eq.snr', { defaultValue: 'Signal-to-noise ratio in decibels' })}>
+          <MathBlock label={t('cap.eq.snr', { defaultValue: 'Signal-to-noise ratio in decibels' })} narrow={<SnrDbNarrow />}>
             <SnrDb />
           </MathBlock>
           <MathBlock label={t('cap.eq.mad', { defaultValue: 'Robust noise estimate' })}>
@@ -107,7 +111,7 @@ function Exhibit({ id }: { id: CapabilityId }) {
     case 'dataset-audit':
       return (
         <>
-          <MathBlock label={t('cap.eq.chance', { defaultValue: 'Chance level for a finite test set' })}>
+          <MathBlock label={t('cap.eq.chance', { defaultValue: 'Chance level for a finite test set' })} narrow={<ChanceThresholdNarrow />}>
             <ChanceThreshold />
           </MathBlock>
           <ChanceFigure n="1" />

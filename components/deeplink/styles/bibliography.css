@@ -9,7 +9,7 @@
 .bb { max-inline-size: 1600px; margin-inline: auto; padding-inline: var(--dl-pad); padding-block-end: clamp(56px, 8vw, 112px); color: var(--dl-text); }
 
 /* The marbled band: bleeds to the page padding's edge, holds the title and the year strip. */
-.bb-marble { margin-inline: calc(var(--dl-pad) * -1); background: var(--dl-lapis-2) url('/deeplink/marble-curl-1280.webp') center / cover no-repeat; border-block-end: 1px solid var(--dl-gilt); }
+.bb-marble { margin-inline: calc(var(--dl-pad) * -1); background: var(--dl-lapis-2) url('/deeplink/marble-curl.webp') center / cover no-repeat; border-block-end: 1px solid var(--dl-gilt); }
 .bb-marble .bb-title { padding-inline: var(--dl-pad); padding-block-end: 12px; }
 .bb-marble .bb-strip { padding-inline: var(--dl-pad); }
 .dl-root .bb-h1 { font-style: italic; font-size: clamp(2.2rem, 6vw, 3rem); }

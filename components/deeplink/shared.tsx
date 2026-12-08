@@ -5,6 +5,7 @@
  */
 import type { AnchorHTMLAttributes } from 'react';
 import { Link } from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
 import type { CapabilityId, DeeplinkPage, RegionId } from '@/lib/deeplink/site';
 import { citation, shortCite } from './data/citations';
 import type { CitationId } from './data/citations';
@@ -44,5 +45,24 @@ export function Cite({ id }: { id: CitationId }) {
     <DlLink to="/deeplink/bibliography" hash={c.id} className="dl-cite" title={`${c.authors} (${c.year}). ${c.title}. ${c.venue}.`}>
       {shortCite(id)}
     </DlLink>
+  );
+}
+
+/**
+ * The trailing source list of a section: its own row, labelled "Sources:" in small caps, so it reads as a list of the
+ * works the section rests on and not as a repeat of any parenthetical citation in the prose above it.
+ */
+export function Sources({ ids }: { ids: CitationId[] }) {
+  const { t } = useTranslation('c-deeplink');
+  return (
+    <p className="dl-sources">
+      <span className="dl-sources-label">{t('shared.sources', { defaultValue: 'Sources' })}:</span>{' '}
+      {ids.map((id, i) => (
+        <span key={id}>
+          {i ? ' · ' : ''}
+          <Cite id={id} />
+        </span>
+      ))}
+    </p>
   );
 }

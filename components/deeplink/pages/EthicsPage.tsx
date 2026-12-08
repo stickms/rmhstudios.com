@@ -9,7 +9,7 @@ import type { ReactNode } from 'react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, X } from 'lucide-react';
-import { Cite, DlLink } from '../shared';
+import { DlLink, Sources } from '../shared';
 import { RefList } from '../RefList';
 import { TitleBand } from '../pieces';
 
@@ -188,9 +188,7 @@ export function EthicsPage() {
                 </Field>
               ))}
             </div>
-            <p className="et-cite">
-              <Cite id="ienca2017" />
-            </p>
+            <Sources ids={['ienca2017']} />
           </section>
 
           <section className="et-sec" aria-labelledby="dl-eth-prio">
@@ -205,9 +203,7 @@ export function EthicsPage() {
                 </Field>
               ))}
             </div>
-            <p className="et-cite">
-              <Cite id="yuste2017" />
-            </p>
+            <Sources ids={['yuste2017']} />
           </section>
 
           <section className="et-sec" aria-labelledby="dl-eth-oecd">
@@ -219,9 +215,9 @@ export function EthicsPage() {
               {t('eth.oecd', {
                 defaultValue:
                   'The OECD Council’s Recommendation on Responsible Innovation in Neurotechnology sets out principles for governments and innovators, among them safeguarding personal brain data and promoting trust, inclusivity and oversight.',
-              })}{' '}
-              <Cite id="oecd2019" />
+              })}
             </p>
+            <Sources ids={['oecd2019']} />
           </section>
 
           <RefList className="et-refs" title={t('eth.refs', { defaultValue: 'References' })} ids={['ienca2017', 'yuste2017', 'oecd2019', 'dwork2014', 'gebru2021']} />

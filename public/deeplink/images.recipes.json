@@ -335,7 +335,6 @@
       {
         "path": "public/deeplink/astrolabe-muzaffari",
         "widths": [
-          560,
           900
         ],
         "quality": {
@@ -393,7 +392,6 @@
       {
         "path": "public/deeplink/chart-braheum",
         "widths": [
-          800,
           1400
         ],
         "quality": {
@@ -534,8 +532,7 @@
       {
         "path": "public/deeplink/marble-curl",
         "widths": [
-          1280,
-          2560
+          1280
         ],
         "quality": {
           "webp": 55

@@ -46,7 +46,12 @@
 .dl-root .dl-table td { font-family: var(--dl-mono); font-size: 13px; }
 .dl-root .dl-table thead th { font-family: var(--dl-mono); font-size: 12px; letter-spacing: 0.04em; font-weight: 500; }
 .dl-root .dl-eq { display: grid; gap: 6px; padding-block: 12px; border-block-end: 1px solid color-mix(in srgb, var(--pg-ink) 30%, transparent); }
-.dl-root .dl-eq { min-inline-size: 0; }
+.dl-root .dl-eq { min-inline-size: 0; container-type: inline-size; }
+.dl-root .dl-eq-narrow { display: none; }
+@container (max-inline-size: 439px) {
+  .dl-root .dl-eq[data-narrow] .dl-eq-wide { display: none; }
+  .dl-root .dl-eq[data-narrow] .dl-eq-narrow { display: block math; }
+}
 .dl-root .dl-eq-body { font-size: clamp(18px, 1.8vw, 22px); min-inline-size: 0; padding-block: 4px; }
 .dl-root .dl-eq-body > math { padding-inline: 2px; }
 .dl-root .dl-eq-caption { font-size: 16px; color: var(--pg-mute); font-style: italic; max-inline-size: 60ch; text-wrap: pretty; }

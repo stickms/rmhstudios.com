@@ -36,7 +36,6 @@
 .mt-kicker { font-size: 17px; color: var(--dl-gilt); }
 .mt-h2 { font-family: var(--dl-fell); font-weight: 400; font-size: clamp(30px, 3.6vw, 44px); line-height: 1.05; text-wrap: balance; color: var(--dl-text); }
 .dl-root:lang(ar) .mt-h2 { font-family: var(--dl-serif); line-height: 1.3; }
-.mt-cites { font-size: 16px; color: var(--dl-text-soft); }
 .mt-aside { font-style: italic; color: var(--dl-text-soft); border-inline-start: 2px solid var(--dl-gilt-lo); padding-inline-start: 14px; }
 .mt-limits { display: grid; gap: 10px; counter-reset: lim; }
 .mt-limits li { counter-increment: lim; position: relative; padding-inline-start: 2.6em; max-inline-size: 62ch; text-wrap: pretty; }
