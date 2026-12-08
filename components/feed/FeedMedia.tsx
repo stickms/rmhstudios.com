@@ -40,8 +40,8 @@ interface FeedMediaProps {
   sensitive?: boolean;
 }
 
-/** S4: a picture is `--site-bg-subtle` with a 1px border and the 8px radius. */
-const FRAME = 'overflow-hidden rounded-site border border-site-border bg-site-bg-subtle';
+/** A picture's frame: `feed-media__frame`, which the site shell pours onto the 20px media curve (feed.css, Meniscus). */
+const FRAME = 'feed-media__frame overflow-hidden rounded-site border border-site-border bg-site-bg-subtle';
 
 /**
  * Post media in a feed row.

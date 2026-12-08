@@ -83,12 +83,8 @@ function LightField({
       onKeyDown={(e) => {
         if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) onSubmit();
       }}
-      placeholder={t('compose-placeholder', {
-        defaultValue: "What's on your mind?",
-      })}
-      aria-label={t('compose-placeholder', {
-        defaultValue: "What's on your mind?",
-      })}
+      placeholder={t('compose-prompt-home', { defaultValue: 'What are you making today?' })}
+      aria-label={t('compose-prompt-home', { defaultValue: 'What are you making today?' })}
       autoComplete="off"
       className={COMPOSER_FIELD_CLASS}
     />

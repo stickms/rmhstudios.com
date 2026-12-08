@@ -223,9 +223,23 @@ and each has its own document.
 
 - **The flyover and the 3D world were removed on 2026-12-08, at the owner's request.** The flyover was the sky canvas,
   the scroll-driven floor and the section gates behind the feed; the world was the three.js sheet `~` once opened. The
-  feed and its rows (`HomeFeed`, `VirtualPostList`, `FeedRow`, `RMHarkCard`) are plain rows on the spine for now: their
-  panels were keyed on the flyover's markers and went with them. The feed's new look is coming, and until it lands
-  nothing here describes it. `~` opens Explore's modal ([`explore-modal.md`](./explore-modal.md)).
+  feed's rows lost their panels with it. `~` opens Explore's modal ([`explore-modal.md`](./explore-modal.md)).
+- **The Meniscus feed (owner, 2026-12-08; `components/feed/feed.css`, `FeedRow`, `FeedRelease`, `CaughtUpDivider`).**
+  Home's head is the title with one muted live line under it, "Since your visit at 09:12 · 14 new posts", drawn only
+  after hydration and only when the reader has a previous visit; there is no greeting. The tab capsule's droplet slides
+  on the press spring (still under Still or reduced motion). The composer is a pearl sheet that is quiet at rest: the
+  avatar, the prompt "What are you making today?", the picture tool and a quiet Post pill; the other tools appear on
+  focus or once there is text, and Post turns ink only then, so a viewport carries at most one ink pill. A post is one
+  link: a 40px avatar, the byline 4px above a 17/28 body (`dir="auto"`, `unicode-bidi: plaintext`, 34em), photographs
+  at 20px, a link card that is the page's own picture or nothing (the host in the body face, never a mono URL), and the
+  actions as 44px round pools; posts are parted by a hairline inset to the text. The studio's releases are poured warm,
+  `--lq-hearth`, while people's posts stay on the cool ground, in three densities: a lead pool with the banner and the
+  app's squircle icon, a poster tile with the 2:3 cover, and a compact row; a notice and the question of the day share
+  the hearth. The caught-up divider sits at the real previous-visit boundary as three ripple rings and a droplet with
+  "You're caught up"; the true end of the feed is one dashed ring. Skeleton rows are built from the post's own classes
+  and show only while a page loads. Empty and error are a title, a line and one button. Under 1280px the trending
+  tags become a sideways row of chips under the composer, faded at the inline end. A thread's or profile's card
+  (`lq-card`) and a post page's focal post (`lq-focal`) take the same type.
 - **Explore** (`docs/superpowers/specs/2026-12-05-explore-edition-and-feed-world-design.md`). The edition's hero, a
   numbered index and the site's web on a navy panel. The web's five `oklch()` colours (`--xw-*`, defined once in
   `components/explore/explore-index.css`) are a scoped variable group that does not follow the theme.

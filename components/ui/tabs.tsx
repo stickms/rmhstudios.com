@@ -477,6 +477,14 @@ export function Tabs({
     'data-fade-start': 'false',
     'data-fade-end': 'false',
     className: innerClass,
+    // The site capsule's droplet (Meniscus): where the selected segment is, for a strip that draws one moving thumb
+    // (components/feed/feed.css, home's tabs). Inert anywhere that does not read it.
+    style: appTier
+      ? undefined
+      : ({
+          '--tab-i': Math.max(0, tabs.findIndex((t) => t.id === value)),
+          '--tab-n': tabs.length,
+        } as React.CSSProperties),
   } as const;
 
   // Link mode → a <nav> (aria-current semantics); tablist mode → role="tablist"

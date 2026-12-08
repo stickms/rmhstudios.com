@@ -718,8 +718,8 @@ export function ComposeBox({
             id={HOME_COMPOSER_INPUT_ID}
             value={content}
             onChange={setContent}
-            placeholder={t('compose-placeholder', { defaultValue: "What's on your mind?" })}
-            aria-label={t('compose-placeholder', { defaultValue: "What's on your mind?" })}
+            placeholder={t('compose-prompt-home', { defaultValue: 'What are you making today?' })}
+            aria-label={t('compose-prompt-home', { defaultValue: 'What are you making today?' })}
             rows={1}
             className={COMPOSER_FIELD_CLASS}
             onKeyDown={submitOnModEnter}

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Globe } from 'lucide-react';
+import { ArrowUpRight, Globe } from 'lucide-react';
 import { useNearViewport } from '@/hooks/useNearViewport';
 import { ArchivedCopyLabel } from '@/components/posts-plus/ArchivedCopyLabel';
 import { api } from '@/lib/contract/client';
@@ -32,10 +32,10 @@ interface LinkPreviewProps {
 }
 
 /**
- * The card under a post for its first link, the way X draws one. A page with an `og:image` gets the large card: the
- * picture at 1.91:1 (the Open Graph shape) over the host and title. A page without one gets the compact row: the
- * site's icon in a square, beside host, title and description. Both are pictures in the Steel sense, so they carry the
- * 1px border and 8px radius (S4); hover is a fill (M1).
+ * The card under a post for its first link (Meniscus, spec decision 7): a pool on the 20px media curve, the only common
+ * region inside a post. A page with an `og:image` shows it on top at 1.91:1 (the Open Graph shape); a page without one
+ * is words only, never a stand-in thumbnail. The host is in the body face at the meta size, not mono. Hover deepens the
+ * pool.
  */
 export function LinkPreview({ url, className = '', onUnavailable }: LinkPreviewProps) {
   // Don't fetch the OG data until the card nears the viewport — a first feed
@@ -101,87 +101,52 @@ export function LinkPreview({ url, className = '', onUnavailable }: LinkPreviewP
   const large = !!data.image && !imgError;
   const href = data.archivedUrl ?? url;
 
-  if (large) {
-    return (
-      <a
-        href={href}
-        target="_blank"
-        rel="noopener noreferrer"
-        onClick={(e) => e.stopPropagation()}
-        className={cn(
-          'block overflow-hidden rounded-site border border-site-border transition-colors duration-(--m1) hover:bg-site-bg-subtle',
-          className,
-          arrival,
-        )}
-      >
-        <div className="aspect-[1.91/1] w-full overflow-hidden border-b border-site-border bg-site-bg-subtle">
-          <img
-            src={data.image ?? undefined}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            onError={() => setImgError(true)}
-            className="h-full w-full object-cover"
-          />
-        </div>
-        <div className="px-3 py-2.5">
-          {data.archivedUrl && <ArchivedCopyLabel archivedAt={data.archivedAt} />}
-          <p className="t-meta truncate">{host}</p>
-          {data.title && (
-            <p dir="auto" className="t-body mt-0.5 line-clamp-2 font-medium text-site-text">
-              {data.title}
-            </p>
-          )}
-          {data.description && (
-            <p dir="auto" className="t-body mt-0.5 line-clamp-1 text-site-text-muted">
-              {data.description}
-            </p>
-          )}
-        </div>
-      </a>
-    );
-  }
-
+  // One card, Meniscus's link pool: the page's own picture on top when it has one (never a stand-in), then the
+  // favicon and host in the muted meta size, the title, one line of description, and a pearl droplet with an arrow
+  // at the end, mirrored in RTL.
   return (
     <a
       href={href}
       target="_blank"
       rel="noopener noreferrer"
       onClick={(e) => e.stopPropagation()}
-      className={cn(
-        'flex min-h-20 overflow-hidden rounded-site border border-site-border transition-colors duration-(--m1) hover:bg-site-bg-subtle',
-        className,
-        arrival,
-      )}
+      className={cn('lq-link', large && 'lq-link--large', className, arrival)}
     >
-      <div className="flex w-20 shrink-0 items-center justify-center border-e border-site-border bg-site-bg-subtle">
-        {data.icon && !iconError ? (
+      {large ? (
+        <span className="lq-link__image">
           <img
-            src={data.icon}
+            src={data.image ?? undefined}
             alt=""
             loading="lazy"
             decoding="async"
-            onError={() => setIconError(true)}
-            className="size-8 rounded-site-sm object-contain"
+            onError={() => setImgError(true)}
           />
-        ) : (
-          <Globe className="size-6 text-site-text-muted" aria-hidden />
-        )}
-      </div>
-      <div className="min-w-0 flex-1 px-3 py-2.5">
+        </span>
+      ) : null}
+      <span className="lq-link__text">
         {data.archivedUrl && <ArchivedCopyLabel archivedAt={data.archivedAt} />}
-        <p className="t-meta truncate">{host}</p>
+        <span className="lq-link__host">
+          {data.icon && !iconError ? (
+            <img src={data.icon} alt="" loading="lazy" decoding="async" onError={() => setIconError(true)} />
+          ) : (
+            <Globe aria-hidden />
+          )}
+          <bdi>{host}</bdi>
+        </span>
         {data.title && (
-          <p dir="auto" className="t-body mt-0.5 line-clamp-1 font-medium text-site-text">
+          <span dir="auto" className="lq-link__title">
             {data.title}
-          </p>
+          </span>
         )}
         {data.description && (
-          <p dir="auto" className="t-body mt-0.5 line-clamp-2 text-site-text-muted">
+          <span dir="auto" className="lq-link__deck">
             {data.description}
-          </p>
+          </span>
         )}
-      </div>
+      </span>
+      <span className="lq-link__go" aria-hidden>
+        <ArrowUpRight />
+      </span>
     </a>
   );
 }

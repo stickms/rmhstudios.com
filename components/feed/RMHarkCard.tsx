@@ -258,8 +258,9 @@ export function RMHarkCard({ item }: RMHarkCardProps) {
   };
 
   return (
-    // A post is one spine item (Steel section 10): a dot, no card, a rule under it (S1, S2, R3). The whole row opens the
-    // thread; controls inside it keep their own clicks.
+    // A post is one item in the column (Meniscus: `lq-card`, feed.css): no box, a hairline from the text column between
+    // posts, the home feed's type and media curve. The whole row opens the thread; controls inside it keep their own
+    // clicks.
     <SpineItem
       as="article"
       ref={cardRef}
@@ -268,7 +269,7 @@ export function RMHarkCard({ item }: RMHarkCardProps) {
       // The current post of the feed keys (j / k): a real focus target, in the Tab order when the card opens.
       data-feed-post={item.id}
       tabIndex={openable ? 0 : -1}
-      className={item.pending ? 'pointer-events-none opacity-60 select-none' : 'cursor-pointer'}
+      className={cn('lq-card', item.pending ? 'pointer-events-none opacity-60 select-none' : 'cursor-pointer')}
       onClick={item.pending ? undefined : handleCardClick}
       onKeyDown={openable ? handleCardKeyDown : undefined}
       onMouseEnter={item.pending ? undefined : warmDetail}

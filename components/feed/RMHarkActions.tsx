@@ -183,6 +183,8 @@ export function RMHarkActions({ item, onUpdate, className, onReply }: RMHarkActi
   // never a colour. No counter animation. Each keeps a 44px hit area (A3) through the stylesheet's ::after.
   return (
     <div className={cn('feed-actions', className)}>
+      {/* Reply and like lead (Meniscus: the two most used sit on the leading half of the row), then repost. */}
+      <FeedAction icon={MessageCircle} label={replyLabel} count={formatCount(commentCount)} onClick={handleCommentClick} />
       <FeedAction
         icon={Heart}
         fill
@@ -254,8 +256,6 @@ export function RMHarkActions({ item, onUpdate, className, onReply }: RMHarkActi
           />
         </Suspense>
       )}
-
-      <FeedAction icon={MessageCircle} label={replyLabel} count={formatCount(commentCount)} onClick={handleCommentClick} />
 
       {/* Views are a fact, not an action: metadata at the inline end of the row, in `t-meta`. */}
       {(viewCount ?? 0) > 0 && (

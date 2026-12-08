@@ -51,7 +51,7 @@ export function ComposerRowPlaceholder() {
         field={
           <div className={COMPOSER_FIELD_CLASS}>
             <span className="text-site-text-muted">
-              {t('compose-placeholder', { defaultValue: "What's on your mind?" })}
+              {t('compose-prompt-home', { defaultValue: 'What are you making today?' })}
             </span>
           </div>
         }
@@ -128,10 +128,11 @@ export function HomeComposer() {
         </div>
       ) : (
         <div className={cn('home-composer__row', arrival)}>
-          <p className="t-body min-w-0 flex-1 text-site-text-muted">
+          <p className="home-composer__prompt">
             {t('sign-in-prompt', { defaultValue: 'Sign in to post RMHarks' })}
           </p>
-          <Button asChild variant="primary">
+          {/* A quiet pill: the bar's own Sign in and the lead release's droplet are the view's ink (one per view). */}
+          <Button asChild variant="default">
             <Link to="/login" search={{ callbackURL: undefined }}>
               {t('sign-in', { defaultValue: 'Sign in' })}
             </Link>

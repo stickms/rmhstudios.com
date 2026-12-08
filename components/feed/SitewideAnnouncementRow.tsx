@@ -42,7 +42,7 @@ export function SitewideAnnouncementRow({
       dot={false}
 
 
-      className={cn(arrival, className)}
+      className={cn('lq-notice', arrival, className)}
       // The streamed page's class (`className`) is the server's; hydration renders without it and keeps it.
       suppressHydrationWarning
       aria-label={t('sitewide-announcement-region', { defaultValue: 'Sitewide announcement' })}

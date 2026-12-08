@@ -68,28 +68,86 @@
 .page-heading__back:hover {
   background: var(--lq-pool-2, var(--site-bg-subtle));
 }
-/* Home's head: "Home" at 26px, the tabs capsule beside it from 1024px and under it on a phone. */
+/* Home's head (spec decision 4): "Home" at 26.6px with, after a previous visit, one muted live line under it; the tabs
+   capsule beside it from 1024px and under it on a phone. No band behind it: the head is set on the ground. */
 .home-head {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 14px;
+  align-items: stretch;
+  gap: 12px;
   margin-block: 8px 16px;
+}
+.home-head__lead {
+  min-inline-size: 0;
 }
 .home-head__title {
   margin: 0;
-  font-size: 26px;
+  font-size: 1.6625rem;
   font-weight: 600;
   line-height: 32px;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.022em;
+}
+.home-head__live {
+  margin: 2px 0 0;
+  color: var(--site-text-muted);
+  font-size: 13.6px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
 }
 @media (min-width: 1024px) {
   .home-head {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    margin-block: 8px 20px;
+    min-block-size: 56px;
+    margin-block: 4px 20px;
   }
+}
+/* The tabs capsule: two equal segments and ONE pearl droplet that springs between them (340ms, --lq-spring; Tabs writes
+   the selected index as --tab-i). The droplet is the list's ::before, so the selected tab itself takes no fill. */
+.site-shell .home-head [data-slot='liquid-tabs'][data-tab-appearance='rule'] {
+  position: relative;
+  display: inline-grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  isolation: isolate;
+}
+.site-shell .home-head [data-slot='liquid-tabs'][data-tab-appearance='rule']::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset-block: 4px;
+  inset-inline-start: 4px;
+  inline-size: calc((100% - 8px) / var(--tab-n, 2));
+  border: 1px solid transparent;
+  border-radius: var(--site-radius-pill);
+  background:
+    linear-gradient(var(--lq-sheet), var(--lq-sheet)) padding-box,
+    var(--lq-rim) border-box;
+  transform: translateX(calc(var(--tab-i, 0) * 100%));
+  transition: transform 340ms var(--lq-spring);
+}
+[dir='rtl'] .site-shell .home-head [data-slot='liquid-tabs'][data-tab-appearance='rule']::before {
+  transform: translateX(calc(var(--tab-i, 0) * -100%));
+}
+.site-shell .home-head [data-slot='liquid-tabs'][data-tab-appearance='rule'] > [data-tab-active='true'] {
+  background: none;
+}
+.site-shell .home-head [data-slot='liquid-tabs'][data-tab-appearance='rule'] > * {
+  padding-inline: 20px;
+}
+@media (max-width: 1023.98px) {
+  .site-shell .home-head [data-slot='liquid-tabs'][data-tab-appearance='rule'] {
+    inline-size: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-shell .home-head [data-slot='liquid-tabs'][data-tab-appearance='rule']::before {
+    transition: none;
+  }
+}
+html[data-jelly-motion='still'] .site-shell .home-head [data-slot='liquid-tabs'][data-tab-appearance='rule']::before {
+  transition: none;
 }
 .page-heading__back svg {
   inline-size: 16px;
@@ -140,10 +198,14 @@
   margin-block-end: 8px;
 }
 
-/* The post's own text is 19px (section 10, Post and replies). */
+/* The post's own text: the focal post is body 19/30 (Meniscus thread), in its own direction. */
 .post-page__text {
+  max-inline-size: 34em;
   font-size: 19px;
-  line-height: 1.45;
+  line-height: 30px;
+  text-align: start;
+  text-wrap: pretty;
+  unicode-bidi: plaintext;
 }
 
 /* K8, post actions (owner, 2026-11-13: icons in place of the words): a 16px icon in muted ink with its count beside it,
@@ -238,31 +300,934 @@
   margin-inline-start: auto;
 }
 
-/* The home composer row: avatar, a borderless field, Post. It holds the same height signed in, signed out and while the
-   session is unknown, so nothing shifts when the session resolves. */
+/* ── The home feed (Meniscus, spec chunk 2) ─────────────────────────────────────────────────────────────────────── */
+
+/* The composer (spec decision 5): the one sheet on the page, surface plus the pearl rim on the 28px curve, no shadow.
+   Quiet at rest: the avatar, the prompt, the picture tool and a quiet Post. The other tools reveal on focus or once
+   there is text, and Post becomes the ink droplet only when there is text (one ink pill per view). It holds one height
+   signed in, signed out and while the session is unknown, so nothing shifts when the session resolves. */
+.site-shell .home-composer {
+  padding: 16px 16px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--site-radius-pool);
+  background:
+    linear-gradient(var(--lq-sheet), var(--lq-sheet)) padding-box,
+    var(--lq-rim) border-box;
+}
 .home-composer__row {
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-block-size: 40px;
+  gap: 14px;
+  min-block-size: 44px;
 }
 /* With the field in it, the row hangs from its first line: the field grows downward as text wraps and the avatar stays
-   beside the first line (28px avatar centred on the field's 36px line). */
+   beside the first line (the 40px avatar centred on the field's 44px line). */
 .home-composer__row--field {
   align-items: flex-start;
-  padding-block: 2px;
 }
 .home-composer__row--field > :first-child {
-  margin-block-start: 4px;
+  margin-block-start: 2px;
 }
-/* The field: one 36px line with no border or fill, growing with its text and scrolling past 40% of the viewport.
-   `field-sizing` does the growing in the layout pass; `useComposerFieldGrow` covers engines without it. */
+/* The field: one 44px line of 17px text with no border or fill, growing with its text and scrolling past 40% of the
+   viewport. `field-sizing` does the growing in the layout pass; `useComposerFieldGrow` covers engines without it. */
 .home-composer__field {
   field-sizing: content;
-  min-block-size: 36px;
+  min-block-size: 44px;
   max-block-size: 40vh;
   resize: none;
 }
+.site-shell .home-composer .home-composer__field {
+  padding-block: 8px;
+  font-size: 17px;
+  line-height: 28px;
+}
+/* What the post carries and the tools hang on the field's column (avatar 40 + gap 14); a tool's own 10px inset is
+   taken back so its glyph lines up with the text. */
+.home-composer__extras {
+  padding-inline-start: 54px;
+}
+.home-composer__tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-block-start: 4px;
+  padding-inline-start: 44px;
+}
+.home-composer__tools [data-size='icon-compact'] {
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: var(--site-radius-pill);
+}
+.home-composer:not(:focus-within):not(:has(textarea:not(:placeholder-shown)))
+  .home-composer__tools
+  [data-size='icon-compact']:not(:first-of-type) {
+  display: none;
+}
+.home-composer:not(:has(textarea:not(:placeholder-shown))) .home-composer__tools [data-variant='primary'] {
+  background: var(--lq-pool-2);
+  color: var(--site-text);
+  opacity: 1;
+}
+.home-composer__prompt {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  color: var(--site-text-muted);
+  font-size: 17px;
+  line-height: 28px;
+}
+@media (max-width: 1023.98px) {
+  .site-shell .home-composer {
+    padding: 12px 12px 8px;
+    border-radius: calc(var(--site-radius-pool) - 4px);
+  }
+  .site-shell .home-composer .home-composer__field,
+  .home-composer__prompt {
+    font-size: 16px;
+  }
+  .home-composer__row {
+    gap: 12px;
+  }
+  .home-composer__extras {
+    padding-inline-start: 48px;
+  }
+  .home-composer__tools {
+    padding-inline-start: 38px;
+  }
+  .home-composer__tools [data-size='icon-compact'] {
+    inline-size: 44px;
+    block-size: 44px;
+  }
+}
 
+/* Trending as chips under the composer where the margin is folded away. Sideways scroll, a fade at the inline end. */
+.lq-chips {
+  margin-block-start: 16px;
+  mask-image: linear-gradient(to right, black calc(100% - 32px), transparent);
+}
+[dir='rtl'] .lq-chips {
+  mask-image: linear-gradient(to left, black calc(100% - 32px), transparent);
+}
+.lq-chips__list {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 2px 32px 2px 0;
+  overflow-x: auto;
+  list-style: none;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: none;
+}
+.lq-chips__list::-webkit-scrollbar {
+  display: none;
+}
+.lq-chip {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 40px;
+  padding-inline: 16px;
+  border-radius: var(--site-radius-pill);
+  background: var(--lq-pool);
+  color: var(--site-text);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 90ms ease;
+}
+.lq-chip::after {
+  content: '';
+  position: absolute;
+  inset: -2px 0;
+}
+.lq-chip:hover {
+  background: var(--lq-pool-2);
+}
+.lq-chip__count {
+  color: var(--site-text-muted);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 1023.98px) {
+  .lq-chips {
+    margin-inline: -16px;
+  }
+  .lq-chips__list {
+    padding-inline: 16px 32px;
+  }
+}
+@media (min-width: 1280px) {
+  .lq-chips {
+    display: none;
+  }
+}
 
+/* The stream: proximity groups, no boxes (Palmer, Wertheimer). 28px below the composer, posts 32px apart (20 above,
+   12 below) on one hairline that starts at the text column, never under the avatar. */
+.lq-stream {
+  margin-block-start: 12px;
+}
+.site-shell .lq-post {
+  position: relative;
+  padding-block: 20px 12px;
+  border-block-end: 0;
+}
+.site-shell .lq-post::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 54px 0;
+  border-block-start: 1px solid var(--lq-rule);
+  pointer-events: none;
+}
+/* No hairline above the first post, nor after a pool or the ripple, which are boundaries of their own. A row that has
+   just arrived is wrapped (`arrive-group`), hence the second form of each. */
+.lq-stream > .lq-post:first-child::after,
+.lq-stream > :first-child > .lq-post::after,
+.lq-stream > :is(.lq-caught, .lq-release, .lq-qotd, :has(> :is(.lq-caught, .lq-release, .lq-qotd))) + .lq-post::after,
+.lq-stream > :is(.lq-caught, .lq-release, .lq-qotd, :has(> :is(.lq-caught, .lq-release, .lq-qotd))) + * > .lq-post::after {
+  display: none;
+}
+.lq-post__link {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  column-gap: 14px;
+  border-radius: var(--lq-media-radius);
+  color: inherit;
+  text-decoration: none;
+}
+.lq-post__ava {
+  display: block;
+  inline-size: 40px;
+  block-size: 40px;
+}
+.lq-post__main {
+  min-inline-size: 0;
+}
+/* The byline: the name at 600, then the handle and time muted, on one line that never wraps; room at the end for the
+   three dots. */
+.lq-post__by {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-inline-size: 0;
+  padding-inline-end: 36px;
+  font-size: 15px;
+  line-height: 20px;
+}
+.lq-post__name {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lq-post__by > svg,
+.lq-post__by > [data-slot] {
+  align-self: center;
+}
+.lq-post__meta {
+  flex: 0 3 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--site-text-muted);
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+/* The text (spec decision 7): 17/28, set in its own direction so an English post reads left to right in Arabic chrome
+   and an Arabic post right to left in English chrome, capped at 34em (about 64 characters). */
+.lq-post__body {
+  margin: 4px 0 0;
+  max-inline-size: 34em;
+  color: var(--site-text);
+  font-size: 17px;
+  line-height: 28px;
+  text-align: start;
+  text-wrap: pretty;
+  unicode-bidi: plaintext;
+}
+.lq-post__main [data-slot='skeleton-text'] > * {
+  font-size: 17px;
+  line-height: 28px;
+}
+.lq-post__translation {
+  margin-block-start: 8px;
+  padding-inline-start: 12px;
+  border-inline-start: 2px solid var(--lq-rule);
+}
+.lq-post__more-text {
+  display: block;
+  margin-block-start: 2px;
+  color: var(--site-text-muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+/* Media on the 20px curve, poured (no frame line): the picture is its own edge. */
+.site-shell .feed-media__frame {
+  border: 0;
+  border-radius: var(--lq-media-radius);
+  background: var(--lq-pool-2);
+}
+.lq-post__tail {
+  padding-inline-start: 54px;
+}
+/* The three dots: a 44px round act at the byline's end. */
+.lq-post > .feed-row__menu {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-end: -10px;
+  display: flex;
+  color: var(--site-text-muted);
+}
+.site-shell .lq-post > .feed-row__menu .feed-action {
+  justify-content: center;
+  inline-size: 44px;
+  block-size: 44px;
+  border-radius: 50%;
+  corner-shape: round;
+}
+.site-shell .lq-post > .feed-row__menu .feed-action::after {
+  display: none;
+}
+.site-shell .lq-post > .feed-row__menu .feed-action:hover {
+  background: var(--lq-pool);
+}
+@media (max-width: 1023.98px) {
+  .site-shell .lq-post {
+    padding-block: 18px 8px;
+  }
+  .site-shell .lq-post::after {
+    inset-inline-start: 48px;
+  }
+  .lq-post__link {
+    grid-template-columns: 36px minmax(0, 1fr);
+    column-gap: 12px;
+  }
+  .lq-post__ava {
+    zoom: 0.9;
+  }
+  .lq-post__body,
+  .lq-post__main [data-slot='skeleton-text'] > * {
+    font-size: 16px;
+    line-height: 26px;
+  }
+  .lq-post__tail {
+    padding-inline-start: 48px;
+  }
+}
 
+/* The action row as round acts (a 44px pill each, a pool on hover), counts in tabular figures beside the glyph. */
+.site-shell .feed-actions {
+  column-gap: 0;
+  margin-block-start: 4px;
+  margin-inline-start: -12px;
+  font-size: 13.6px;
+}
+.site-shell .feed-actions > .feed-action,
+.site-shell .feed-actions__slot > .feed-action {
+  justify-content: center;
+  gap: 6px;
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  padding-inline: 12px;
+  border-radius: var(--site-radius-pill);
+  font-size: 13.6px;
+  transition:
+    background-color 90ms ease,
+    color 90ms ease,
+    transform 320ms var(--lq-spring);
+}
+.site-shell .feed-actions > .feed-action::after,
+.site-shell .feed-actions__slot > .feed-action::after {
+  display: none;
+}
+.site-shell .feed-actions > .feed-action:hover,
+.site-shell .feed-actions__slot > .feed-action:hover {
+  background: var(--lq-pool);
+}
+.site-shell .feed-actions > .feed-action:active,
+.site-shell .feed-actions__slot > .feed-action:active {
+  transform: scale(0.97);
+  transition-duration: 90ms;
+}
+.site-shell .feed-actions .feed-action__icon {
+  inline-size: 18px;
+  block-size: 18px;
+  stroke-width: 1.5;
+}
+.site-shell .feed-actions [data-slot='skeleton'] {
+  margin-inline: 12px 4px;
+  margin-block: 14px;
+}
+.site-shell .feed-actions .feed-actions__views {
+  padding-inline-end: 4px;
+  font-size: 13.6px;
+}
+@media (max-width: 1023.98px) {
+  .site-shell .lq-post .feed-actions {
+    justify-content: space-between;
+    margin-inline-end: -12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-shell .feed-actions > .feed-action:active,
+  .site-shell .feed-actions__slot > .feed-action:active {
+    transform: none;
+  }
+}
+
+/* Studio releases (spec decision 6): warm hearth pools at three densities, the whole pool one link. Concentric curves:
+   the banner's 20 is the pool's 28 less its 8px inset. */
+.site-shell .lq-release {
+  padding-block: 8px 20px;
+  border-block-end: 0;
+}
+.lq-release__pool {
+  display: block;
+  border-radius: var(--site-radius-pool);
+  background: var(--lq-hearth);
+  color: var(--site-text);
+  text-decoration: none;
+  transition: background-color 90ms ease;
+}
+.lq-release__pool:hover {
+  background: color-mix(in oklab, var(--lq-hearth), var(--site-text) 3%);
+}
+.lq-release__kicker {
+  display: block;
+  color: var(--site-text-muted);
+  font-size: 13.6px;
+  line-height: 20px;
+}
+.lq-release__title {
+  display: block;
+  font-size: 1.328rem;
+  font-weight: 600;
+  line-height: 28px;
+  letter-spacing: -0.012em;
+}
+.lq-release__lede {
+  display: -webkit-box;
+  overflow: hidden;
+  max-inline-size: 34em;
+  color: color-mix(in oklab, var(--site-text) 80%, var(--lq-hearth));
+  font-size: 16px;
+  line-height: 24px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.lq-release__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.lq-release__meta {
+  margin-inline-start: auto;
+  color: var(--site-text-muted);
+  font-size: 13.6px;
+}
+/* The call to action is the link's visual end: a quiet pill, or the ink droplet on the lead. */
+.lq-release__cta {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-block-size: 44px;
+  padding-inline: 20px;
+  border-radius: var(--site-radius-pill);
+  background: var(--lq-pool-2);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.lq-release__cta--ink {
+  background: var(--site-text);
+  color: var(--site-bg);
+}
+.lq-release__cta svg {
+  inline-size: 18px;
+  block-size: 18px;
+  stroke-width: 1.5;
+}
+.lq-release__cta--ink svg {
+  fill: currentColor;
+}
+[dir='rtl'] .lq-release__cta .flip {
+  transform: scaleX(-1);
+}
+.lq-release__icon {
+  display: block;
+  flex: none;
+  overflow: hidden;
+  inline-size: 64px;
+  block-size: 64px;
+  border-radius: var(--lq-squircle);
+  corner-shape: superellipse(1.6);
+  background: var(--lq-pool-2);
+}
+.lq-release__icon img,
+.lq-release__banner img,
+.lq-release__cover img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.lq-release__icon--glyph {
+  display: grid;
+  place-items: center;
+  font-size: 26px;
+  font-weight: 600;
+}
+/* Lead: the banner inset 8px, the squircle in a 4px collar of the pool overlapping its foot by 44px. */
+.lq-release--lead .lq-release__pool {
+  padding: 8px 8px 20px;
+}
+.lq-release__banner {
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 3 / 1;
+  border-radius: var(--lq-media-radius);
+  background: var(--lq-pool-2);
+}
+.lq-release__head {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  column-gap: 16px;
+  align-items: end;
+  margin-block-start: 12px;
+  padding-inline: 16px;
+}
+.lq-release__head > .lq-release__icon {
+  align-self: start;
+  inline-size: 72px;
+  block-size: 72px;
+  margin-block-start: -44px;
+  padding: 4px;
+  background: var(--lq-hearth);
+}
+.lq-release__head > .lq-release__icon > * {
+  display: block;
+  overflow: hidden;
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: calc(var(--lq-squircle) - 4%);
+  corner-shape: superellipse(1.6);
+}
+.lq-release--lead .lq-release__title {
+  font-size: 1.6625rem;
+  line-height: 32px;
+  letter-spacing: -0.022em;
+}
+.lq-release--lead .lq-release__lede {
+  margin: 12px 16px 0;
+}
+.lq-release--lead .lq-release__row {
+  margin: 16px 16px 0;
+}
+/* Compact: a row. */
+.lq-release--compact .lq-release__pool {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: center;
+  padding: 12px 16px 12px 12px;
+}
+.lq-release--compact .lq-release__lede {
+  color: var(--site-text-muted);
+  font-size: 15px;
+  line-height: 22px;
+  -webkit-line-clamp: 1;
+}
+/* Poster: words beside the 2:3 cover. */
+.lq-release--poster .lq-release__pool {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 132px;
+  gap: 20px;
+  padding: 8px;
+}
+.lq-release__words {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+.lq-release--poster .lq-release__words {
+  padding-block: 16px 8px;
+  padding-inline-start: 16px;
+}
+.lq-release--poster .lq-release__title {
+  margin-block-start: 4px;
+  font-size: 1.6625rem;
+  line-height: 32px;
+  letter-spacing: -0.022em;
+}
+.lq-release--poster .lq-release__lede {
+  margin-block-start: 8px;
+  -webkit-line-clamp: 3;
+}
+.lq-release--poster .lq-release__row {
+  margin-block-start: auto;
+  padding-block-start: 16px;
+}
+.lq-release__cover {
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 2 / 3;
+  border-radius: var(--lq-media-radius);
+  background: var(--lq-pool-2);
+}
+@media (max-width: 1023.98px) {
+  .lq-release__pool {
+    border-radius: calc(var(--site-radius-pool) - 4px);
+  }
+  .lq-release--lead .lq-release__pool {
+    padding: 6px 6px 16px;
+  }
+  .lq-release__banner {
+    aspect-ratio: 2 / 1;
+    border-radius: calc(var(--site-radius-pool) - 10px);
+  }
+  .lq-release__head {
+    grid-template-columns: 64px minmax(0, 1fr);
+    column-gap: 12px;
+    margin-block-start: 10px;
+    padding-inline: 12px;
+  }
+  .lq-release__head > .lq-release__icon {
+    inline-size: 64px;
+    block-size: 64px;
+  }
+  .lq-release--lead .lq-release__title,
+  .lq-release--poster .lq-release__title {
+    font-size: 1.328rem;
+    line-height: 28px;
+  }
+  .lq-release--lead .lq-release__lede {
+    margin-inline: 12px;
+    font-size: 15px;
+    line-height: 22px;
+  }
+  .lq-release--lead .lq-release__row {
+    margin-inline: 12px;
+  }
+  .lq-release--lead .lq-release__row {
+    flex-wrap: wrap;
+  }
+  .lq-release--lead .lq-release__cta {
+    flex: 1 1 auto;
+  }
+  .lq-release--lead .lq-release__meta {
+    order: 3;
+    inline-size: 100%;
+    margin: 0;
+  }
+  .lq-release--compact .lq-release__pool {
+    grid-template-columns: 56px minmax(0, 1fr);
+    gap: 8px 12px;
+    padding: 10px;
+  }
+  .lq-release--compact .lq-release__icon {
+    inline-size: 56px;
+    block-size: 56px;
+  }
+  .lq-release--compact .lq-release__title {
+    font-size: 17px;
+    line-height: 24px;
+  }
+  .lq-release--compact .lq-release__cta {
+    grid-column: 1 / -1;
+  }
+  .lq-release--poster .lq-release__pool {
+    grid-template-columns: minmax(0, 1fr) 104px;
+    gap: 12px;
+    padding: 6px;
+  }
+  .lq-release--poster .lq-release__words {
+    padding-block: 10px 6px;
+    padding-inline-start: 10px;
+  }
+}
+
+/* The sitewide announcement: the studio's voice, so it is a hearth pool too. */
+.site-shell .lq-notice {
+  margin-block-end: 16px;
+  padding: 20px 24px 24px;
+  border-block-end: 0;
+  border-radius: var(--site-radius-pool);
+  background: var(--lq-hearth);
+}
+.site-shell .lq-notice img {
+  border: 0;
+  border-radius: var(--lq-media-radius);
+}
+
+/* The ripple (CaughtUpDivider.tsx): the caught-up divider, the end of the feed, the empty and error states. Three
+   hairline rings around a 12px ink droplet; it sits above optical centre, 48 above and 72 below (2:3). Static. */
+.site-shell .lq-caught {
+  display: grid;
+  justify-items: center;
+  padding-block: 48px 72px;
+  border-block-end: 0;
+  text-align: center;
+}
+.lq-ripple {
+  position: relative;
+  display: block;
+  inline-size: 120px;
+  block-size: 120px;
+  margin-block-end: 16px;
+}
+.lq-ripple > i,
+.lq-ripple > b {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  border-radius: 50%;
+  corner-shape: round;
+}
+.lq-ripple > i {
+  border: 1px solid color-mix(in oklab, var(--site-text) 6%, transparent);
+}
+.lq-ripple > i:nth-child(1) {
+  inline-size: 120px;
+  block-size: 120px;
+}
+.lq-ripple > i:nth-child(2) {
+  inline-size: 80px;
+  block-size: 80px;
+  border-color: color-mix(in oklab, var(--site-text) 11%, transparent);
+}
+.lq-ripple > i:nth-child(3) {
+  inline-size: 44px;
+  block-size: 44px;
+  border-color: color-mix(in oklab, var(--site-text) 20%, transparent);
+}
+.lq-ripple[data-rings='1'] > i:nth-child(1) {
+  inline-size: 80px;
+  block-size: 80px;
+  border-color: color-mix(in oklab, var(--site-text) 16%, transparent);
+}
+.lq-ripple[data-dashed] > i {
+  border-style: dashed;
+}
+.lq-ripple > b {
+  inline-size: 12px;
+  block-size: 12px;
+  background: var(--site-text);
+}
+.lq-caught__title {
+  font-size: 1.328rem;
+  font-weight: 600;
+  line-height: 28px;
+  letter-spacing: -0.01em;
+}
+.lq-caught__line {
+  margin: 4px 0 0;
+  color: var(--site-text-muted);
+  font-size: 15px;
+  line-height: 22px;
+  font-variant-numeric: tabular-nums;
+}
+.lq-caught--state .lq-caught__line {
+  margin-block-end: 20px;
+}
+.site-shell .lq-caught--end {
+  padding-block: 40px 24px;
+}
+.lq-caught--end .lq-ripple {
+  transform: scale(0.8);
+  margin-block: -12px 4px;
+}
+
+/* The link card (LinkPreview): the one common region inside a post, a pool on the 20px media curve. */
+.lq-link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  margin: 0;
+  overflow: hidden;
+  border-radius: var(--lq-media-radius);
+  background: var(--lq-pool);
+  color: var(--site-text);
+  text-decoration: none;
+  transition: background-color 90ms ease;
+}
+a.lq-link:hover {
+  background: var(--lq-pool-2);
+}
+.lq-link__image {
+  display: block;
+  grid-column: 1 / -1;
+  aspect-ratio: 1.91 / 1;
+  background: var(--lq-pool-2);
+}
+.lq-link__image img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.lq-link__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 0;
+  padding-block: 14px 16px;
+  padding-inline-start: 18px;
+}
+.lq-link--large .lq-link__text {
+  padding-block-start: 10px;
+}
+figure.lq-link .lq-link__text {
+  grid-column: 1 / -1;
+  padding-inline-end: 18px;
+}
+.lq-link__host {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--site-text-muted);
+  font-size: 13px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+.lq-link__host img,
+.lq-link__host svg {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+  border-radius: calc(var(--site-radius-pool) / 7);
+  stroke-width: 1.5;
+}
+.lq-link__title {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  letter-spacing: -0.005em;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.lq-link__deck {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--site-text-muted);
+  font-size: 14.5px;
+  line-height: 22px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+}
+.lq-link__go {
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  margin-inline-end: 16px;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  corner-shape: round;
+  background:
+    linear-gradient(var(--lq-sheet), var(--lq-sheet)) padding-box,
+    var(--lq-rim) border-box;
+}
+.lq-link__go svg {
+  inline-size: 18px;
+  block-size: 18px;
+  stroke-width: 1.5;
+}
+[dir='rtl'] .lq-link__go svg {
+  transform: scaleX(-1);
+}
+
+/* Today's question in the feed (QotdCard): the studio asking, so a hearth pool like the releases, in the body face. */
+.site-shell .lq-qotd {
+  margin-block: 8px 20px;
+  padding: 20px 24px;
+  border-block-end: 0;
+  border-radius: var(--site-radius-pool);
+  background: var(--lq-hearth);
+}
+.site-shell .lq-qotd .t-meta {
+  color: var(--site-text-muted);
+  font-family: var(--site-font-body);
+  font-size: 13.6px;
+  letter-spacing: 0;
+}
+.site-shell .lq-qotd .t-heading {
+  font-size: 1.328rem;
+  font-weight: 600;
+  line-height: 28px;
+  letter-spacing: -0.012em;
+}
+
+/* A post on a thread, profile or tag page (RMHarkCard in VirtualPostList), and the post page's focal post: the home
+   row's anatomy (40px avatar, 14px gap, 17/28 text in its own direction, media on the 20px curve, round acts) without
+   its single link. Cards are separated by the one hairline from the text column; the first in a list has none. */
+.site-shell .lq-card {
+  position: relative;
+  padding-block: 20px 12px;
+  border-block-end: 0;
+}
+.site-shell .lq-card::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 54px 0;
+  border-block-start: 1px solid var(--lq-rule);
+  pointer-events: none;
+}
+[data-index='0'] .lq-card::after,
+.lq-card:first-child::after {
+  display: none;
+}
+.site-shell :is(.lq-card, .lq-focal) [data-slot='post-anatomy'] {
+  column-gap: 14px;
+}
+.site-shell .lq-card .t-post {
+  max-inline-size: 34em;
+  font-size: 17px;
+  line-height: 28px;
+  text-align: start;
+  text-wrap: pretty;
+  unicode-bidi: plaintext;
+}
+.site-shell :is(.lq-card, .lq-focal) [data-slot='post-media'] :is(img, video, [data-slot='blur-image']) {
+  border-radius: var(--lq-media-radius);
+}
+.site-shell :is(.lq-card, .lq-focal) [data-slot='post-media'] .rounded-site {
+  border-color: transparent;
+  border-radius: var(--lq-media-radius);
+}
+.site-shell .lq-focal {
+  padding-block: 8px 16px;
+  border-block-end: 1px solid var(--lq-rule);
+}
+@media (max-width: 1023.98px) {
+  .site-shell .lq-card::after {
+    inset-inline-start: 48px;
+  }
+  .site-shell .lq-card .t-post {
+    font-size: 16px;
+    line-height: 26px;
+  }
+  .site-shell .post-page__text {
+    font-size: 18px;
+    line-height: 28px;
+  }
+}
+/* The meta line on posts is the body face at the meta size (spec decision 13: DM Mono is for code only). */
+.site-shell :is(.lq-card, .lq-focal, .lq-qotd) .t-meta {
+  font-family: var(--site-font-body);
+  font-size: 14px;
+  letter-spacing: 0;
+}

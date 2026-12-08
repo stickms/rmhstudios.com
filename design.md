@@ -82,7 +82,8 @@ Meniscus (owner, 2026-12-08) mixes its fills from these tokens rather than addin
 defines `--lq-pool` (the ink at 3.5% over transparent in Day, 7% in Night, so a bought theme's glow shows through),
 `--lq-pool-2` and `--lq-pool-3` for hover and press, `--lq-sheet`, `--lq-rule`, the pearl rim `--lq-rim` (a 1px hairline
 of ink at 12%, 14% in Night, never fading to the bare surface, with a soft highlight along its top), `--lq-media-radius`
-(the pool radius less 8px) and the press spring `--lq-spring`. The two radii above are on `:root` only, so Night
+(the pool radius less 8px), `--lq-squircle` (an app icon's corner as a share of its side), the warm release pool
+`--lq-hearth` (the ground with 6% of `--site-warning` mixed in, 7% in Night) and the press spring `--lq-spring`. The two radii above are on `:root` only, so Night
 inherits them; markup reads them as `rounded-[var(--site-radius-pool)]` (`local/no-hardcoded-radius` accepts any token).
 
 A design adds tokens when it needs them: a shadow, a second accent, a larger radius, a palette of its own. It gives them

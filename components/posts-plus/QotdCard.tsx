@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { FeedAction } from '@/components/ui/feed-action';
 import { SpineItem } from '@/components/ui/spine';
 import { useArrival } from '@/components/ui/arrive';
+import { cn } from '@/lib/utils';
 import { api } from '@/lib/contract/client';
 import { getQotdTodayApi } from '@/lib/posts-plus/qotd.contract';
 
@@ -74,7 +75,7 @@ export default function QotdCard() {
       ? t('qotd-answer', { defaultValue: 'Answer' })
       : t('qotd-be-first', { defaultValue: 'Be the first to answer' });
   return (
-    <SpineItem as="article" className={arrival}>
+    <SpineItem as="article" className={cn('lq-qotd', arrival)}>
       <Link to="/qotd" className="block">
         <span className="t-meta block">{t('qotd-card-label', { defaultValue: 'Question of the day' })}</span>
         <h3 className="t-heading mt-1">{today.text}</h3>

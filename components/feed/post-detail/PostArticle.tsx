@@ -88,7 +88,7 @@ export function PostArticle({
   const postFlair = cosmetics?.postFlair?.gradient ?? cosmetics?.postFlair?.color ?? null;
 
   return (
-    <SpineItem as="article">
+    <SpineItem as="article" className="lq-focal">
       {postFlair ? <span aria-hidden className="post-flair" style={{ background: postFlair }} /> : null}
       {/* Author, with the menu word at the inline end (shared with the feed row so features match) */}
       <div className="flex items-center gap-3">

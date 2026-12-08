@@ -191,6 +191,8 @@ export interface FeedItem {
   description?: string;
   href?: string;
   imagePath?: string;
+  /** A game's or app's wide banner (about 3:1), from its catalog entry: the art of the lead release pool. */
+  bannerPath?: string;
   tags?: string[];
   gradient?: string;
   iconName?: string;

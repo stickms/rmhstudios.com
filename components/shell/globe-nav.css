@@ -167,6 +167,7 @@ html.ios-webkit .site-main:has(~ .globe-nav[data-open]) {
     inset: -12px;
     border: 1px solid transparent;
     border-radius: 50%;
+    corner-shape: round;
     background:
       linear-gradient(var(--site-bg), var(--site-bg)) padding-box,
       var(--lq-rim, var(--site-border)) border-box;

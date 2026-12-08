@@ -1,21 +1,23 @@
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Await } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { useFeedStore } from '@/stores/feedStore';
 import { useFeedSSE } from '@/hooks/useFeedSSE';
-import { useCaughtUpMarker } from '@/hooks/useCaughtUpMarker';
+import { useCaughtUpMarker, type CaughtUp } from '@/hooks/useCaughtUpMarker';
 import { useSession } from '@/components/Providers';
 import { usePreloadedSitewideAnnouncement } from '@/hooks/useSitewideAnnouncement';
 import { ArrivalSuspense, useArrival, useArrivingKeys, useSuspenseArrival } from '@/components/ui/arrive';
-import { Button } from '@/components/ui/button';
+import { useIdleReady } from '@/hooks/useIdleReady';
 import { FeedRowSkeleton } from './FeedRowSkeleton';
-import { Spine, SpineItem } from '@/components/ui/spine';
+import { Spine } from '@/components/ui/spine';
+import { cn } from '@/lib/utils';
 import { Tabs } from '@/components/ui/tabs';
 import { useDeferOnNavigate } from '@/components/ui/defer-on-navigate';
 import { QotdCardLazy } from '@/components/posts-plus/QotdCardLazy';
 import type { FeedItem } from '@/lib/feed-types';
 import type { SitewideAnnouncementResponse } from '@/lib/sitewide-announcement';
-import { CaughtUpDivider } from './CaughtUpDivider';
+import { CaughtUpDivider, FeedEnd, FeedState, VisitLine } from './CaughtUpDivider';
+import { releaseDensity } from './FeedRelease';
 import { FeedRow } from './FeedRow';
 import { HomeComposer } from './HomeComposer';
 import { ResumeRail } from './ResumeRail';
@@ -35,6 +37,9 @@ export interface InitialFeed {
    */
   announcementState?: SitewideAnnouncementResponse | undefined;
 }
+
+/** The trending chips under the composer (below 1280px, where the margin is folded away): after idle, off the entry. */
+const TrendingChips = lazy(() => import('./TrendingChips'));
 
 /** X4: the question-of-the-day card follows a random number of posts, between these two, never first. */
 const QOTD_AFTER_MIN = 4;
@@ -86,7 +91,7 @@ type Entry = { id: string; node: React.ReactNode };
  * first page hydrates the store, live SSE ticks flow through (`useFeedSSE`), and reaching the end of the loaded set
  * fetches the next page.
  */
-function FeedBody({ initial }: { initial: InitialFeed }) {
+function FeedBody({ initial, onCaughtUp }: { initial: InitialFeed; onCaughtUp?: (c: CaughtUp) => void }) {
   const { t } = useTranslation('feed');
   const storeItems = useFeedStore((s) => s.items);
   const loading = useFeedStore((s) => s.loading);
@@ -97,6 +102,7 @@ function FeedBody({ initial }: { initial: InitialFeed }) {
   const hydrate = useFeedStore((s) => s.hydrate);
   const fetchNextPage = useFeedStore((s) => s.fetchNextPage);
   const retry = useFeedStore((s) => s.retry);
+  const storeHasMore = useFeedStore((s) => s.hasMore);
   const seeded = useRef(false);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
 
@@ -108,6 +114,7 @@ function FeedBody({ initial }: { initial: InitialFeed }) {
     streamedCount: initial.items.length,
   });
   const items = usingInitial ? initial.items : storeItems;
+  const hasMore = usingInitial ? initial.hasMore : storeHasMore;
 
   // Live real-time stream (likes, comments, reposts, new posts).
   useFeedSSE();
@@ -131,7 +138,12 @@ function FeedBody({ initial }: { initial: InitialFeed }) {
 
   // X7: the "You're all caught up" row goes before the first post from the previous visit. Plain For You home only: a
   // filtered or searched surface has no "new since last time".
-  const caughtUpBeforeId = useCaughtUpMarker(items, filter === 'all' && !search);
+  const caught = useCaughtUpMarker(items, filter === 'all' && !search);
+  const caughtUpBeforeId = caught.beforeId;
+  // The head's live line reads the same visit (HomeFeed). Reported after mount only, so SSR and hydration agree.
+  useEffect(() => {
+    onCaughtUp?.(caught);
+  }, [caught, onCaughtUp]);
   // X4 slot only for signed-in members on the plain For You view: signed-out visitors can't answer.
   const { data: session } = useSession();
   const showQotd = !!session && filter === 'all' && !search;
@@ -141,13 +153,21 @@ function FeedBody({ initial }: { initial: InitialFeed }) {
     setQotdAfter(QOTD_AFTER_MIN + Math.floor(Math.random() * (QOTD_AFTER_MAX - QOTD_AFTER_MIN + 1)));
   }, []);
 
-  const entries = useMemo<Entry[]>(
-    () =>
-      items.flatMap((item, i) => {
-        const row: Entry = { id: item.id, node: <FeedRow item={item} /> };
+  const entries = useMemo<Entry[]>(() => {
+    // Releases take turns at three densities (FeedRelease): the first leads, every third with a cover is a poster.
+    let releases = 0;
+    return items.flatMap((item, i) => {
+        const density = item.type === 'rmhark' ? undefined : releaseDensity(item, releases++);
+        const row: Entry = { id: item.id, node: <FeedRow item={item} density={density} /> };
         const out: Entry[] =
           item.id === caughtUpBeforeId
-            ? [{ id: 'caught-up-divider', node: <CaughtUpDivider /> }, row]
+            ? [
+                {
+                  id: 'caught-up-divider',
+                  node: <CaughtUpDivider since={caught.since} newCount={caught.newCount} />,
+                },
+                row,
+              ]
             : [row];
         // X4: today's question lands a random number of posts down, never first. It mounts after idle, and anything
         // that appears after paint at the top of the feed shoves the column down; this far in, it only moves what is
@@ -155,9 +175,8 @@ function FeedBody({ initial }: { initial: InitialFeed }) {
         if (showQotd && qotdAfter !== null && i === qotdAfter - 1)
           out.push({ id: 'qotd-card', node: <QotdCardLazy /> });
         return out;
-      }),
-    [items, caughtUpBeforeId, showQotd, qotdAfter],
-  );
+      });
+  }, [items, caughtUpBeforeId, caught.since, caught.newCount, showQotd, qotdAfter]);
 
   // On a page switch, the first screen of the feed is built in the click's own commit and the rest a moment later in a
   // transition React time-slices. Never on first load or back/forward, see `useDeferOnNavigate`.
@@ -208,17 +227,10 @@ function FeedBody({ initial }: { initial: InitialFeed }) {
   let posts: React.ReactNode;
   if (entries.length === 0) {
     if (error && initialized) {
-      posts = (
-        <SpineItem dot={false}>
-          <p className="t-body">{t('feed-error', { defaultValue: 'Could not load the feed.' })}</p>
-          <Button className="mt-3" onClick={() => retry()}>
-            {t('retry', { defaultValue: 'Try again' })}
-          </Button>
-        </SpineItem>
-      );
+      posts = <FeedState kind="error" onRetry={() => retry()} />;
     } else if (initialized && !loading) {
-      // An empty timeline: the composer is the first move.
-      posts = null;
+      // An empty timeline: one ring, one line of guidance and the way to fill it.
+      posts = <FeedState kind="empty" following={filter === 'friends'} />;
     } else {
       posts = <FeedSkeletonRows />;
     }
@@ -227,7 +239,7 @@ function FeedBody({ initial }: { initial: InitialFeed }) {
       <>
         {/* A virtual item (the question card, the caught-up row) renders its own spine item, or nothing. */}
         {/* The server's class stays through hydration, which renders without the streamed fallback. */}
-        <div role="feed" aria-label={label} className={feedArrival} suppressHydrationWarning>
+        <div role="feed" aria-label={label} className={cn('lq-stream', feedArrival)} suppressHydrationWarning>
           {shown.map((entry) =>
             arrived(entry.id) ? (
               <div key={entry.id} className="arrive-group">
@@ -238,6 +250,13 @@ function FeedBody({ initial }: { initial: InitialFeed }) {
             ),
           )}
         </div>
+        {/* The next page, while (and only while) it is on its way: one row in the post's final geometry. */}
+        {loading && hasMore && ready ? (
+          <div role="status" aria-busy="true" aria-label={t('loading-feed', { defaultValue: 'Loading feed' })}>
+            <FeedRowSkeleton lines={2} />
+          </div>
+        ) : null}
+        {!hasMore && ready && !loading && !search ? <FeedEnd /> : null}
         <div ref={sentinelRef} aria-hidden />
         {!ready && <div aria-hidden data-slot="defer-placeholder" style={{ minHeight: '100vh' }} />}
       </>
@@ -248,9 +267,21 @@ function FeedBody({ initial }: { initial: InitialFeed }) {
     <Spine>
       {pinned}
       <HomeComposer />
+      {search ? null : <HomeTrending />}
       <ResumeRail />
       {posts}
     </Spine>
+  );
+}
+
+/** The trending chips, fetched once the page is idle (they share the margin's cached query). */
+function HomeTrending() {
+  const idle = useIdleReady();
+  if (!idle) return null;
+  return (
+    <Suspense fallback={null}>
+      <TrendingChips />
+    </Suspense>
   );
 }
 
@@ -280,10 +311,11 @@ function FeedSkeletonRows() {
 }
 
 /**
- * The home page (Meniscus header, spec decision 4): the title "Home" at every width, with the tabs capsule "For you /
- * Following" beside it on desktop and under it on a phone (signed in only: signed out there is one feed, and a
- * one-segment control is a pill pretending to be a choice), then the feed on its spine, led on desktop by the one-line composer. The first page streams in
- * from the route loader; more pages load as you reach the end.
+ * The home page (Meniscus header, spec decision 4): the title "Home" at every width with, after a previous visit, one
+ * muted live line under it ("Since your visit at 09:12 · 14 new posts"); the tabs capsule "For you / Following" beside
+ * it on desktop and under it on a phone (signed in only: signed out there is one feed, and a one-segment control is a
+ * pill pretending to be a choice); then the composer sheet and the feed. The first page streams in from the route
+ * loader; more pages load as you reach the end, which is a designed ripple.
  */
 export function HomeFeed({ initialFeed }: { initialFeed?: Promise<InitialFeed> | null }) {
   const { t } = useTranslation('feed');
@@ -300,13 +332,22 @@ export function HomeFeed({ initialFeed }: { initialFeed?: Promise<InitialFeed> |
   });
 
   const tab = filter === 'friends' ? 'friends' : 'all';
+  // The previous visit, as the feed below found it: set after mount, so the server and hydration render no line.
+  const [caught, setCaught] = useState<CaughtUp | null>(null);
 
   return (
     <section data-slot="site-main-column" aria-labelledby="home-title">
       <div className="home-head">
-        <h1 id="home-title" data-slot="home-title" className="home-head__title">
-          {t('feed-home-title', { defaultValue: 'Home' })}
-        </h1>
+        <div className="home-head__lead">
+          <h1 id="home-title" data-slot="home-title" className="home-head__title">
+            {t('feed-home-title', { defaultValue: 'Home' })}
+          </h1>
+          {/* Spec decision 4: one live line, only after a previous visit, bookending the caught-up divider. No
+              greeting. */}
+          {caught?.since && tab === 'all' ? (
+            <VisitLine since={caught.since} newCount={caught.newCount} className="home-head__live" />
+          ) : null}
+        </div>
         {/* A choice needs two: signed out there is only "For you", so the title stands alone. */}
         {session && (
           <Tabs
@@ -327,10 +368,10 @@ export function HomeFeed({ initialFeed }: { initialFeed?: Promise<InitialFeed> |
         aria-labelledby={session ? `home-tab-${tab}` : undefined}
       >
         {storeHasFeed ? (
-          <FeedBody initial={NO_STREAMED_PAGE} />
+          <FeedBody initial={NO_STREAMED_PAGE} onCaughtUp={setCaught} />
         ) : initialFeed ? (
           <ArrivalSuspense fallback={<FeedSkeleton />} wrap={false}>
-            <Await promise={initialFeed}>{(data) => <FeedBody initial={data} />}</Await>
+            <Await promise={initialFeed}>{(data) => <FeedBody initial={data} onCaughtUp={setCaught} />}</Await>
           </ArrivalSuspense>
         ) : (
           <FeedSkeleton />

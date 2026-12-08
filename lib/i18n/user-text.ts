@@ -363,6 +363,7 @@ export const USER_TEXT_EXEMPT: Readonly<Record<string, string>> = {
   'components/feed/WelcomeModal.tsx': 'welcome copy is written by the site',
   'components/announcements/SitewideAnnouncementModal.tsx': 'announcements are written by the site',
   'components/feed/SitewideAnnouncementRow.tsx': 'announcements are written by the site',
+  'components/feed/FeedRelease.tsx': "a studio release, written by the site in the reader's language",
   'components/ui/confirm-dialog-view.tsx': 'dialog copy is passed in by the caller',
   'components/rmhtube/OnboardingTour.tsx': 'tour copy is written by the site',
   'components/admin/': 'staff-only screens',

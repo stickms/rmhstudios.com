@@ -26,6 +26,12 @@
   --lq-sheet: var(--site-surface);
   --lq-rule: color-mix(in oklab, var(--site-text) 8%, transparent);
   --lq-media-radius: calc(var(--site-radius-pool) - 8px);
+  /* An app icon's corner as a share of its side, so a 40px and a 96px icon are the same shape. */
+  --lq-squircle: 26%;
+  /* The hearth: the studio's own releases are poured warm (spec decision 6), the ground with a little of the warning
+     hue in it, opaque so an icon's collar can be cut from it. People's posts stay on the cool ground (Albers). Muted
+     text on it measures 5.0:1 in Day and 6.1:1 in Night. */
+  --lq-hearth: color-mix(in oklab, var(--site-bg) 94%, var(--site-warning) 6%);
   /* The pearl rim: an even hairline of ink at 12% (never fading to the bare surface, so a long pill keeps its whole
      edge), with a soft highlight along the top and a slightly firmer foot, as light lies on a meniscus. Linear, not
      conic: a conic rim sampled from a wide pill's centre spends its whole top edge in one narrow band of angles. */
@@ -70,6 +76,7 @@
   --lq-pool-3: color-mix(in oklab, var(--site-text) 14%, transparent);
   --lq-sheet: color-mix(in oklab, var(--site-text) 8%, var(--site-surface));
   --lq-rule: color-mix(in oklab, var(--site-text) 10%, transparent);
+  --lq-hearth: color-mix(in oklab, var(--site-bg) 93%, var(--site-warning) 7%);
   --lq-rim: linear-gradient(
     color-mix(in oklab, var(--site-text) 30%, transparent),
     color-mix(in oklab, var(--site-text) 14%, transparent) 40%,
@@ -190,6 +197,7 @@
   flex: none;
   place-items: center;
   border-radius: 50%;
+  corner-shape: round;
   background: var(--lq-pool-2);
   color: var(--site-text);
   font-weight: 600;

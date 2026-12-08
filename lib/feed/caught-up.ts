@@ -57,3 +57,20 @@ export function caughtUpBoundary(items: readonly FeedItem[], seenThrough: string
   }
   return null;
 }
+
+/**
+ * How many settled posts in `items` are newer than the previous visit's marker: the count the home head's live line and
+ * the caught-up divider report ("14 new posts"). Counts only what is loaded, which is what the reader is about to see.
+ */
+export function newSinceCount(items: readonly FeedItem[], seenThrough: string | null): number {
+  if (!seenThrough) return 0;
+  const seenMs = Date.parse(seenThrough);
+  if (!Number.isFinite(seenMs)) return 0;
+  let n = 0;
+  for (const item of items) {
+    if (!isSettled(item)) continue;
+    const ms = Date.parse(item.createdAt);
+    if (Number.isFinite(ms) && ms > seenMs) n++;
+  }
+  return n;
+}
