@@ -1,6 +1,6 @@
 /**
  * RMH Cars: the driver's application and cockpit (/rmh-cars/drive), design doc 5.10. Every call, poll and panel of the
- * rideshare's own page is intact; what changed is how it reads: B612 Mono readouts, an annunciator row of lamps (each a
+ * rideshare's own page is intact; what changed is how it reads: DM Mono readouts, an annunciator row of lamps (each a
  * shape and a word), an odometer for earnings, the open requests as a ledger and the earnings detail in a logbook drawer.
  */
 import { useRefusalText } from '@/components/errors/useRefusalText';

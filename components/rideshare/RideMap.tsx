@@ -40,9 +40,9 @@ const OSM_STYLE: StyleSpecification = {
       id: 'osm',
       type: 'raster',
       source: 'osm',
-      // A night map from the style's own paint properties: the tiles are the same OpenStreetMap tiles, drawn dim and
-      // nearly grey so the route and the markers are the only colour.
-      paint: { 'raster-saturation': -0.85, 'raster-brightness-max': 0.5, 'raster-contrast': 0.1 },
+      // The Mews' night map from the style's own paint properties: the tiles are the same OpenStreetMap tiles, drawn
+      // dim, nearly grey and turned toward warm, so the gilt route and the markers are the only colour.
+      paint: { 'raster-saturation': -0.85, 'raster-brightness-max': 0.55, 'raster-contrast': 0.1, 'raster-hue-rotate': 25 },
     },
   ],
 };
@@ -137,7 +137,7 @@ export function RideMap({ pickup, dropoff, driverLocation, className, fill }: Ri
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const paint = (p: number) => {
       if (!map.getLayer('route-line')) return;
-      map.setPaintProperty('route-line', 'line-gradient', ['step', ['line-progress'], '#ffc533', p, 'rgba(255,197,51,0)']);
+      map.setPaintProperty('route-line', 'line-gradient', ['step', ['line-progress'], '#d4af5a', p, 'rgba(212,175,90,0)']);
     };
     if (still) {
       paint(1.001);
@@ -218,9 +218,9 @@ export function RideMap({ pickup, dropoff, driverLocation, className, fill }: Ri
                     'line-join': 'round',
                   }}
                   paint={{
-                    'line-color': '#0b0f17',
-                    'line-width': 9,
-                    'line-opacity': 0.8,
+                    'line-color': '#f2ead6',
+                    'line-width': 8,
+                    'line-opacity': 0.9,
                   }}
                 />
                 <Layer
@@ -231,8 +231,8 @@ export function RideMap({ pickup, dropoff, driverLocation, className, fill }: Ri
                     'line-join': 'round',
                   }}
                   paint={{
-                    'line-color': '#ffc533',
-                    'line-width': 5,
+                    'line-color': '#d4af5a',
+                    'line-width': 4,
                   }}
                 />
               </Source>
