@@ -11,7 +11,7 @@ import {
 } from '@/lib/adaptive-intelligence/neuro-sheet';
 import { buildChannels, scopePath } from '../rack';
 import { MODEL_IDS, isModelId } from '@/lib/adaptive-intelligence/models';
-import { AI_PAGES, MODEL_ACCENT, pageFor } from '../registry';
+import { AI_PAGES, pageFor } from '../registry';
 
 describe('the datasheet curves come from the equations', () => {
   it('Hodgkin-Huxley steady states have the textbook limits', () => {
@@ -65,17 +65,17 @@ describe('the rack', () => {
   });
 });
 
-describe('model ids and accents', () => {
+describe('model ids and the registry', () => {
   it('validates the route param', () => {
     expect(isModelId('lif')).toBe(true);
     expect(isModelId('nonsense')).toBe(false);
     expect(isModelId('__proto__')).toBe(false);
   });
-  it('every model has an accent and the registry resolves model addresses', () => {
+  it('the registry resolves every model address to the datasheet, and every page names one of three grounds', () => {
     for (const id of MODEL_IDS) {
-      expect(MODEL_ACCENT[id]).toMatch(/^#[0-9a-f]{6}$/);
-      expect(pageFor(`/adaptive-intelligence/models/${id}`)?.accent).toBe(MODEL_ACCENT[id]);
+      expect(pageFor(`/adaptive-intelligence/models/${id}`)?.page.id).toBe('model');
     }
+    for (const p of AI_PAGES) expect(['paper', 'sheet', 'screen']).toContain(p.ground);
     expect(pageFor('/adaptive-intelligence/models')?.page.id).toBe('models');
     expect(pageFor('/adaptive-intelligence/nowhere')).toBeNull();
     expect(AI_PAGES.length).toBe(14);

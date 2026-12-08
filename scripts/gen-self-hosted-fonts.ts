@@ -122,58 +122,8 @@ const GROUPS: Group[] = [
         css: ['opsz.css', 'opsz-italic.css'],
         family: 'Fraunces',
       },
-      { pkg: '@fontsource/ibm-plex-mono', css: ['400.css'], family: 'IBM Plex Mono' },
+      { pkg: '@fontsource/dm-mono', css: ['400.css', '500.css'], family: 'DM Mono' },
     ],
-  },
-  {
-    out: 'app/fonts/ai-index.css',
-    usedBy:
-      'app/routes/adaptive-intelligence/index.tsx (Piazzolla, the odometer and headlines; its Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource-variable/piazzolla', css: ['wght.css', 'wght-italic.css'], family: 'Piazzolla' }],
-  },
-  {
-    out: 'app/fonts/ai-models.css',
-    usedBy:
-      'app/routes/adaptive-intelligence/models/index.tsx (Teko, the rack channel names; its Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource-variable/teko', css: ['wght.css'], family: 'Teko' }],
-  },
-  {
-    out: 'app/fonts/ai-model.css',
-    usedBy:
-      'app/routes/adaptive-intelligence/models/$model.tsx (Funnel Display, the datasheet part numbers and headings; its Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource-variable/funnel-display', css: ['wght.css'], family: 'Funnel Display' }],
-  },
-  {
-    out: 'app/fonts/ai-simulations.css',
-    usedBy:
-      'app/routes/adaptive-intelligence/simulations/index.tsx (Sorts Mill Goudy, roman and italic: the plate title and study names; the Latin files are preloaded)',
-    sources: [
-      { pkg: '@fontsource/sorts-mill-goudy', css: ['400.css', '400-italic.css'], family: 'Sorts Mill Goudy', latinOnly: true },
-    ],
-  },
-  {
-    out: 'app/fonts/ai-simulation.css',
-    usedBy:
-      'app/routes/adaptive-intelligence/simulations/$simulation.tsx (PT Mono, the line-printer listing; its Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource/pt-mono', css: ['400.css'], family: 'PT Mono', latinOnly: true }],
-  },
-  {
-    out: 'app/fonts/ai-emulator.css',
-    usedBy:
-      'app/routes/adaptive-intelligence/emulator.tsx (Overpass Mono, the chart recorder annotations and the typed Ledger line; its Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource-variable/overpass-mono', css: ['wght.css'], family: 'Overpass Mono', latinOnly: true }],
-  },
-  {
-    out: 'app/fonts/ai-ledger.css',
-    usedBy:
-      'app/routes/adaptive-intelligence/ledger.tsx (Radley, roman and italic: the title and the entries; the Latin files are preloaded)',
-    sources: [{ pkg: '@fontsource/radley', css: ['400.css', '400-italic.css'], family: 'Radley', latinOnly: true }],
-  },
-  {
-    out: 'app/fonts/ai-compute.css',
-    usedBy:
-      'app/routes/adaptive-intelligence/compute.tsx (Syncopate 400 and 700: the title and key labels; the Latin 700 file is preloaded)',
-    sources: [{ pkg: '@fontsource/syncopate', css: ['400.css', '700.css'], family: 'Syncopate', latinOnly: true }],
   },
   {
     out: 'app/fonts/ai-method.css',

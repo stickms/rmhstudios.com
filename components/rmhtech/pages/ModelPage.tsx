@@ -6,16 +6,15 @@
  * the section index still tracks the page, and the panel is the same panel.
  */
 import { useEffect, useRef, useState } from 'react';
-import type { CSSProperties } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { AiPage } from '../Shell';
+import { SpikeRule } from '../SpikeRule';
 import { Equations } from '../Equations';
 import { Characteristics } from '../Characteristics';
 import { CableTree, Schematic } from '../Schematic';
 import { RefList } from '../Refs';
 import { useModels } from '../models';
-import { MODEL_ACCENT } from '../registry';
 import { MODEL_IDS } from '@/lib/adaptive-intelligence/models';
 import type { ModelId } from '@/lib/adaptive-intelligence/models';
 import './datasheet.css';
@@ -73,7 +72,7 @@ export default function ModelPage({ id }: { id: ModelId }) {
   }, [id]);
 
   return (
-    <AiPage id="model" style={{ '--p-accent': MODEL_ACCENT[id] } as CSSProperties}>
+    <AiPage id="model" ground="paper">
       <div ref={root} className="ai-ds">
         <header className="ai-ds-head">
           <p className="ai-ds-part">
@@ -81,6 +80,7 @@ export default function ModelPage({ id }: { id: ModelId }) {
             <span className="ai-ds-plate">{t('model.plate', { defaultValue: 'Plate {{p}}', p: m.plate })}</span>
           </p>
           <h1 className="ai-ds-title">{m.name}</h1>
+          <SpikeRule />
           <p className="ai-ds-tag">{m.tagline}</p>
           <dl className="ai-ds-spec">
             {m.cost.slice(0, 2).map((c) => (

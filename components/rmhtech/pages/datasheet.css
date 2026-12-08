@@ -1,24 +1,19 @@
-/* /adaptive-intelligence/models/$model: a datasheet. Light grey, black ink, one accent per model.
-   Contrast on #f2f2f0: ink #111 17.4, muted #4f4f4c 7.6; accents (set per model on the wrapper) are all >= 5.5. */
-.ai-p-model {
-  --p-bg: #f2f2f0;
-  --p-ink: #111111;
-  --p-mute: #4f4f4c;
-  --p-accent: #9a4a00;
-  --p-rule: rgba(17, 17, 17, 0.25);
-  --p-display: 'Funnel Display', 'Helvetica Neue', Arial, sans-serif;
-  --plot-line: var(--p-accent);
-  --plot-b: #111111;
-  --plot-c: #6b6b66;
-  --plot-axis: #111111;
-  --plot-text: #4f4f4c;
-  --plot-grid: rgba(17, 17, 17, 0.1);
-  color-scheme: light;
-}
+/* /adaptive-intelligence/models/$model: a datasheet, a plain sheet laid on the chart paper (the site scheme: shell.css).
+   One scheme for all five models: part number and links verdigris, plots pen 1 verdigris, pen 2 indigo, pen 3 ink dashed.
+   A model is told apart by its part number and name, not by a colour. Fraunces 650 for the title and section heads. */
 .tmc-root .ai-p-model :where(h1, h2, h3) {
   font-family: var(--p-display);
-  font-weight: 600;
+  font-weight: 650;
+  font-variation-settings: 'opsz' 72;
   line-height: 1.05;
+}
+.ai-ds-main {
+  --p-bg: var(--ai-sheet);
+  min-inline-size: 0;
+  padding: clamp(16px, 3vw, 36px);
+  background: var(--ai-sheet);
+  border: 1px solid var(--p-mute);
+  box-shadow: var(--ai-sheet-shadow);
 }
 .ai-ds {
   max-inline-size: 1360px;

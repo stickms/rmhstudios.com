@@ -1,22 +1,9 @@
-/* /adaptive-intelligence/simulations: a scientific plate. Aqua board, a pale sheet with a plate mark, ink linework,
-   vermilion for the studies. Contrast on board #bfe0dc: ink #062a30 10.8, muted #2c5b60 5.4, vermilion #a3290f 5.2.
-   On the sheet #eef6f3: ink 13.4, muted 6.7, vermilion 6.4. */
-.ai-p-simulations {
-  --p-bg: #bfe0dc;
-  --p-ink: #062a30;
-  --p-mute: #2c5b60;
-  --p-accent: #a3290f;
-  --p-sheet: #eef6f3;
-  --p-rule: #5f8f93;
-  --p-display: 'Sorts Mill Goudy', 'Iowan Old Style', Georgia, serif;
-  color-scheme: light;
-}
+/* /adaptive-intelligence/simulations: a scientific plate on chart paper (the site scheme: shell.css). The plate sits on a
+   sheet with a 1px rule; axes ink, discs ink outline with verdigris fill, the hovered or focused study indigo with its
+   label. Fraunces 600 for the plate title, Fraunces 400 italic for study names, DM Mono for the roman numerals. */
 .tmc-root .ai-p-simulations :where(h1, h2, h3) {
   font-family: var(--p-display);
   font-weight: 400;
-}
-.tmc-root .ai-p-simulations :where(h1, h2, h3):lang(ar) {
-  font-family: 'IBM Plex Sans Arabic', var(--ai-text);
 }
 .hr {
   max-inline-size: 1360px;
@@ -36,6 +23,8 @@
 }
 .tmc-root .ai-p-simulations .hr-title {
   font-size: clamp(52px, 8vw, 104px);
+  font-weight: 600;
+  font-variation-settings: 'opsz' 144;
   line-height: 0.95;
   letter-spacing: -0.015em;
 }
@@ -51,10 +40,8 @@
 .hr-sheet {
   background: var(--p-sheet);
   padding: clamp(8px, 1.6vw, 20px);
-  box-shadow:
-    0 0 0 1px var(--p-ink),
-    inset 0 0 0 clamp(4px, 0.8vw, 8px) var(--p-sheet),
-    inset 0 0 0 calc(clamp(4px, 0.8vw, 8px) + 1px) var(--p-ink);
+  border: 1px solid var(--p-mute);
+  box-shadow: var(--ai-sheet-shadow);
 }
 .hr-svg {
   display: block;
@@ -136,7 +123,7 @@
 }
 .hr-legend text {
   font-family: var(--ai-mono);
-  font-size: 10px;
+  font-size: 11px;
   fill: var(--p-ink);
 }
 
@@ -153,13 +140,13 @@
 .hr-disc {
   fill: var(--p-accent);
   fill-opacity: 0.85;
-  stroke: var(--p-accent);
+  stroke: var(--p-ink);
   stroke-width: 1.5;
   transition: fill-opacity 120ms;
 }
 .hr-star--ring .hr-disc {
   fill-opacity: 1;
-  stroke: var(--p-accent);
+  stroke: var(--p-ink);
   stroke-width: 2;
 }
 .hr-hatch-bg {
@@ -198,7 +185,7 @@
 }
 .hr-ringfocus {
   fill: none;
-  stroke: var(--p-ink);
+  stroke: var(--p-accent-2);
   stroke-width: 2;
   stroke-dasharray: 4 3;
   opacity: 0;
@@ -230,7 +217,14 @@
   text-decoration-thickness: 1.5px;
 }
 .hr-star:is(:hover, :focus-visible) .hr-disc {
+  fill: var(--p-accent-2);
   fill-opacity: 1;
+}
+.hr-star:is(:hover, :focus-visible) .hr-name {
+  fill: var(--p-accent-2);
+}
+.hr-star:is(:hover, :focus-visible) .hr-cross line {
+  stroke: var(--p-accent-2);
 }
 @media (prefers-reduced-motion: no-preference) {
   .hr-star {

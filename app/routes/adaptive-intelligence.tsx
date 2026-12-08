@@ -3,16 +3,16 @@ import AiLayout from '@/components/rmhtech/Layout';
 import { AiErrorPage, AiNotFoundPage } from '@/components/rmhtech/StatusPage';
 import vfxCss from '@/components/venture-fx/venture-fx.css?url';
 import rmhtechCss from '@/components/rmhtech/rmhtech.css?url';
-// Fraunces (display) and Literata (text), self-hosted with `font-display: optional`
+// Fraunces (display), Literata (text) and DM Mono (figures), self-hosted with `font-display: optional`
 // (app/fonts/fraunces.css); their upright Latin files are preloaded. See lib/fonts/self-hosted.ts.
 import fontsCss from '@/app/fonts/fraunces.css?url';
 import frauncesLatin from '@/app/fonts/vendor/@fontsource-variable/fraunces/files/fraunces-latin-opsz-normal.woff2?url';
 import literataLatin from '@/app/fonts/vendor/@fontsource-variable/literata/files/literata-latin-wght-normal.woff2?url';
-import plexMonoLatin from '@/app/fonts/vendor/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2?url';
+import dmMonoLatin from '@/app/fonts/vendor/@fontsource/dm-mono/files/dm-mono-latin-400-normal.woff2?url';
 import { preloadFont } from '@/lib/fonts/self-hosted';
 
 // The Adaptive Intelligence microsite: its own layout, nav, footer, error and
-// not-found pages, dark only (it ignores the site's Day and Night editions).
+// not-found pages; the chart paper and the scope screen are fixed (it ignores the site's Day and Night editions).
 // One stylesheet carries every page, so in-site navigation never waits for a sheet.
 export const Route = createFileRoute('/adaptive-intelligence')({
   head: () => ({
@@ -27,7 +27,7 @@ export const Route = createFileRoute('/adaptive-intelligence')({
       { rel: 'stylesheet', href: fontsCss },
       preloadFont(frauncesLatin),
       preloadFont(literataLatin),
-      preloadFont(plexMonoLatin),
+      preloadFont(dmMonoLatin),
       { rel: 'stylesheet', href: vfxCss },
       { rel: 'stylesheet', href: rmhtechCss },
     ],

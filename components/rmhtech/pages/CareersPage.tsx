@@ -109,7 +109,7 @@ export default function CareersPage() {
   const open = (id: TermId) => setActive(id);
 
   return (
-    <AiPage id="careers" className="cr">
+    <AiPage id="careers" ground="paper" className="cr">
       <div className="cr-stage">
         <div className="cr-left">
           <header className="cr-head">

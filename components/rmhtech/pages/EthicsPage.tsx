@@ -96,7 +96,7 @@ export default function EthicsPage() {
   ];
 
   return (
-    <AiPage id="ethics" className="et">
+    <AiPage id="ethics" ground="screen" className="et">
       <header className="et-head">
         <p className="et-kicker">{t('ethics.kicker', { defaultValue: 'Five sentences, one at a time' })}</p>
         <h1 className="et-title">{t('ethics.hero.title', { defaultValue: 'Ethics' })}</h1>

@@ -55,7 +55,7 @@ export default function ContactPage() {
   const lines = FIELDS.filter((f) => values[f].trim()).map((f) => `${labels[f]}: ${values[f].trim()}`);
 
   return (
-    <AiPage id="contact" className="ct">
+    <AiPage id="contact" ground="paper" className="ct">
       <div className="ct-stage">
         <header className="ct-head">
           <p className="ct-kicker">{t('contact.kicker', { defaultValue: 'Call slip' })}</p>

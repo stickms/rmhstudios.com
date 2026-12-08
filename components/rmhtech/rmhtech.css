@@ -1,25 +1,13 @@
-/* Adaptive Intelligence: the base every page stands on, scoped under .tmc-root. Each page sets its own ground, ink and
-   face through AiPage (Shell.tsx) and its own stylesheet; this file holds only the root, the resets and MathML. */
+/* Adaptive Intelligence: the base every page stands on, scoped under .tmc-root. The scheme (grounds, inks, faces, bar,
+   head recipe) is in shell.css; this file holds the root, the resets and MathML. */
 
 .tmc-root {
-  --k-abyss: #070b0a;
-  --k-deep: #0e1d19;
-  --k-floor: #030504;
-  --k-ink: #d9d2bd;
-  --k-lume: #3df2ff;
-  --k-lume-dim: #43b39a;
-  --k-nav-h: 0px; /* the bar is in the flow */
-  --k-display: 'Fraunces', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
-  --k-text: 'Literata', 'Iowan Old Style', Georgia, serif;
-
+  --ai-root-bg: #08100c; /* the screen, so an overscroll or a short page never shows another colour */
   position: relative;
   isolation: isolate;
-  background:
-    radial-gradient(90% 60% at 70% -10%, rgba(67, 179, 154, 0.16), transparent 60%),
-    radial-gradient(70% 50% at 0% 40%, rgba(200, 121, 74, 0.05), transparent 60%),
-    linear-gradient(180deg, var(--k-deep) 0%, var(--k-abyss) 30%, var(--k-abyss) 75%, var(--k-floor) 100%);
-  color: var(--k-ink);
-  font-family: var(--k-text);
+  background: var(--ai-root-bg);
+  color: #e4efe7;
+  font-family: 'Literata', 'Iowan Old Style', Georgia, serif;
   font-size: 17px;
   line-height: 1.7;
   -webkit-font-smoothing: antialiased;
@@ -29,23 +17,6 @@
   overflow-x:clip;
   min-height: 100vh;
   min-height: 100svh;
-  color-scheme: dark;
-}
-/* Sparks: a sparse field of specks over the whole document, drawn once. */
-.tmc-root::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  opacity: 0.5;
-  background-image:
-    radial-gradient(1px 1px at 12% 18%, rgba(240, 233, 211, 0.5), transparent 60%),
-    radial-gradient(1px 1px at 68% 42%, rgba(61, 242, 255, 0.55), transparent 60%),
-    radial-gradient(1.5px 1.5px at 33% 77%, rgba(240, 233, 211, 0.35), transparent 60%),
-    radial-gradient(1px 1px at 88% 86%, rgba(61, 242, 255, 0.4), transparent 60%),
-    radial-gradient(1px 1px at 52% 6%, rgba(240, 233, 211, 0.4), transparent 60%);
-  background-size: 340px 420px;
 }
 .tmc-root *,
 .tmc-root *::before,
@@ -63,18 +34,13 @@
   padding: 0;
 }
 .tmc-root :focus-visible {
-  outline: 2px solid var(--k-lume);
+  outline: 2px solid #7be3b0;
   outline-offset: 3px;
-}
-.tmc-root ::selection {
-  background: var(--k-lume);
-  color: var(--k-abyss);
 }
 .tmc-root main {
   display: block;
 }
 
-/* ── type ──────────────────────────────────────────────────────────────── */
 /* Equations without a number (Compute) */
 .tmc-root .k-eq {
   padding: 18px clamp(12px, 3vw, 28px);

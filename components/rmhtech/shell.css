@@ -1,19 +1,52 @@
 /* ════════════════════════════════════════════════════════════════════════
-   Adaptive Intelligence: the chrome (bar, Index, footer, route wipe) and the defaults every page inherits.
-   The chrome is always ink (#0b0b0c) with warm white text (#f2efe6, 17.1:1) and muted #a9a79f (8.2:1), so the visitor
-   always knows which site they are on. Inside <main> each page sets its own variable group on `.ai-p-<id>`:
-     --p-bg --p-ink --p-mute --p-accent --p-rule (and --p-display where it has a face of its own).
-   Logical properties only, so Arabic mirrors.
+   Adaptive Intelligence: the one scheme, "the recording".
+   The site is a laboratory that records neurons. Every page is either a sheet of instrument chart paper with a printed
+   grid, or the screen of the instrument that draws on it, written in the same two pens. Three grounds, nothing else:
+     paper   #dbe9de  chart paper (the main ground), carries the printed grid
+     sheet   #f5f7f3  a plain sheet laid on the paper, always with a 1px rule at its edge
+     screen  #08100c  the scope screen: bar, Index, footer, the dark pages
+   Pen 1 is verdigris on paper (phosphor on screen); pen 2 is indigo on paper (periwinkle on screen). Fraunces sets every
+   title, Literata every paragraph, DM Mono every figure, label and readout.
+   Every text pair (WCAG 2.x): on paper ink 14.18, ink-2 7.47, meta 5.50, verdigris 6.12, indigo 7.45; on sheet ink 16.52,
+   ink-2 8.70, meta 6.40, verdigris 7.13, indigo 8.68; on screen text 16.33, muted 8.85, phosphor 12.35, periwinkle 9.99;
+   on screen-2 14.28, 7.74, 10.80, 8.74. On the darkest pixel the printed grid can make (#c2d8cd, where a major and a
+   minor line cross) ink is 11.87, ink-2 6.25, meta 4.60, verdigris 5.13, indigo 6.24.
+   Logical properties only, so Arabic mirrors. No page sets a colour or a face of its own: pages read the --p-* names
+   that `data-ground` binds below.
    ════════════════════════════════════════════════════════════════════════ */
 
 .tmc-root {
-  --ai-ink: #0b0b0c;
-  --ai-paper: #f2efe6;
-  --ai-mute: #a9a79f;
+  --ai-paper: #dbe9de;
+  --ai-sheet: #f5f7f3;
+  --ai-screen: #08100c;
+  --ai-screen-2: #122019;
+
+  --ai-ink: #0f1a15;
+  --ai-ink-2: #3a4a42;
+  --ai-meta: #4c5e56;
+  --ai-verdigris: #0b5e50;
+  --ai-indigo: #3b3a98;
+  --ai-edge: #6c8076;
+
+  --ai-on-screen: #e4efe7;
+  --ai-muted: #9fb5a8;
+  --ai-phosphor: #7be3b0;
+  --ai-peri: #b3b4ff;
+  --ai-edge-s: #56786a;
+
   --ai-text: 'Literata', 'Iowan Old Style', Georgia, serif;
-  --ai-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --ai-mono: 'DM Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
   --ai-wordmark: 'Fraunces', 'Iowan Old Style', Georgia, serif;
+  --ai-display: var(--ai-wordmark);
   --ai-bar-h: 56px;
+
+  /* the scale, declared once */
+  --ai-fs-display: clamp(48px, 9vw, 144px);
+  --ai-fs-h2: clamp(28px, 3.2vw, 40px);
+  --ai-fs-h3: 20px;
+  --ai-fs-body: 17px;
+  --ai-fs-data: 14px;
+  --ai-fs-label: 12px;
 }
 
 .ai-skip {
@@ -26,38 +59,116 @@
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
-  background: var(--ai-paper);
-  color: var(--ai-ink);
+  background: var(--ai-phosphor);
+  color: var(--ai-screen);
   font: 500 14px/1 var(--ai-mono);
   transform: translateY(-200%);
 }
 .ai-skip:focus-visible {
   transform: none;
-  outline: 2px solid var(--ai-ink);
+  outline: 2px solid var(--ai-phosphor);
   outline-offset: 2px;
+}
+
+/* ── the three grounds: the names every page reads ─────────────────────── */
+:where(.ai-page[data-ground='paper'], .ai-page[data-ground='sheet']) {
+  --p-bg: var(--ai-paper);
+  --p-ink: var(--ai-ink);
+  --p-ink-2: var(--ai-ink-2);
+  --p-mute: var(--ai-meta);
+  --p-accent: var(--ai-verdigris);
+  --p-accent-2: var(--ai-indigo);
+  --p-on-accent: var(--ai-sheet);
+  --p-edge: var(--ai-edge);
+  --p-rule: rgba(15, 26, 21, 0.3);
+  --p-sheet: var(--ai-sheet);
+  --p-well: var(--ai-sheet);
+  --p-display: var(--ai-display);
+  --plot-line: var(--ai-verdigris);
+  --plot-b: var(--ai-indigo);
+  --plot-c: var(--ai-ink);
+  --plot-axis: var(--ai-ink);
+  --plot-text: var(--ai-meta);
+  --plot-grid: rgba(15, 26, 21, 0.12);
+  --ai-focus: var(--ai-verdigris);
+  --ai-sheet-shadow: 0 1px 0 #0f1a1522, 0 8px 18px -10px #0f1a1555;
+  color-scheme: light;
+}
+:where(.ai-page[data-ground='sheet']) {
+  --p-bg: var(--ai-sheet);
+  --p-sheet: var(--ai-paper);
+}
+:where(.ai-page[data-ground='screen']) {
+  --p-bg: var(--ai-screen);
+  --p-ink: var(--ai-on-screen);
+  --p-ink-2: var(--ai-muted);
+  --p-mute: var(--ai-muted);
+  --p-accent: var(--ai-phosphor);
+  --p-accent-2: var(--ai-peri);
+  --p-on-accent: var(--ai-screen);
+  --p-edge: var(--ai-edge-s);
+  --p-rule: var(--ai-edge-s);
+  --p-sheet: var(--ai-screen-2);
+  --p-well: var(--ai-screen-2);
+  --p-display: var(--ai-display);
+  --plot-line: var(--ai-phosphor);
+  --plot-b: var(--ai-peri);
+  --plot-c: var(--ai-on-screen);
+  --plot-axis: var(--ai-muted);
+  --plot-text: var(--ai-muted);
+  --plot-grid: rgba(86, 120, 106, 0.55);
+  --ai-focus: var(--ai-phosphor);
+  --ai-sheet-shadow: none;
+  color-scheme: dark;
 }
 
 /* ── defaults for a page ───────────────────────────────────────────────── */
 .tmc-root .ai-page {
   position: relative;
-  background: var(--p-bg);
+  background-color: var(--p-bg);
   color: var(--p-ink);
   font-family: var(--ai-text);
-  font-size: 17px;
+  font-size: var(--ai-fs-body);
   line-height: 1.6;
   min-block-size: calc(100svh - var(--ai-bar-h));
   overflow-x: clip;
+}
+/* The printed grid: minor lines every 8px at 4% verdigris, major every 40px at 8%, painted once. Off in print, for
+   prefers-contrast: more and under forced colours. */
+.ai-page[data-ground='paper'] {
+  background-image:
+    repeating-linear-gradient(to right, rgba(11, 94, 80, 0.08) 0 1px, transparent 1px 40px),
+    repeating-linear-gradient(to bottom, rgba(11, 94, 80, 0.08) 0 1px, transparent 1px 40px),
+    repeating-linear-gradient(to right, rgba(11, 94, 80, 0.04) 0 1px, transparent 1px 8px),
+    repeating-linear-gradient(to bottom, rgba(11, 94, 80, 0.04) 0 1px, transparent 1px 8px);
+}
+[dir='rtl'] .ai-page[data-ground='paper'] {
+  background-image:
+    repeating-linear-gradient(to left, rgba(11, 94, 80, 0.08) 0 1px, transparent 1px 40px),
+    repeating-linear-gradient(to bottom, rgba(11, 94, 80, 0.08) 0 1px, transparent 1px 40px),
+    repeating-linear-gradient(to left, rgba(11, 94, 80, 0.04) 0 1px, transparent 1px 8px),
+    repeating-linear-gradient(to bottom, rgba(11, 94, 80, 0.04) 0 1px, transparent 1px 8px);
+}
+@media print, (prefers-contrast: more), (forced-colors: active) {
+  .ai-page[data-ground='paper'],
+  [dir='rtl'] .ai-page[data-ground='paper'] {
+    background-image: none;
+  }
 }
 .tmc-root .ai-page a {
   color: inherit;
 }
 .tmc-root .ai-page :focus-visible {
-  outline: 2px solid currentColor;
+  outline: 2px solid var(--ai-focus, currentColor);
   outline-offset: 2px;
 }
 .tmc-root .ai-page ::selection {
-  background: var(--p-accent);
-  color: var(--p-bg);
+  background: var(--ai-verdigris);
+  color: var(--ai-sheet);
+}
+.tmc-root .ai-page[data-ground='screen'] ::selection {
+  background: var(--ai-phosphor);
+  color: var(--ai-screen);
 }
 .tmc-root .ai-page :where(h1, h2, h3, p, ol, ul, dl, dd, figure, pre, table) {
   margin: 0;
@@ -81,12 +192,189 @@
   white-space: nowrap;
 }
 
+/* ── the head recipe: kicker, title, spike rule ────────────────────────── */
+.tmc-root .ai-page .ai-kicker {
+  margin: 0 0 10px;
+  font: 400 var(--ai-fs-label) / 1.4 var(--ai-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--p-mute);
+}
+.tmc-root .ai-page :where(h1, h2, h3):lang(ar) {
+  font-family: 'IBM Plex Sans Arabic', var(--ai-text);
+}
+
+/* The spike rule: a 1px line with one action potential drawn near its inline start. On first paint a second spike runs
+   once along the rule, 560ms, one transform on one element; it never loops. Still path: the rule at rest. */
+.ai-spike {
+  --spike-w: 40px;
+  --spike-h: 14px;
+  --dir: 1;
+  position: relative;
+  container-type: inline-size;
+  block-size: calc(var(--spike-h) + 1px);
+  margin-block: 14px 20px;
+  color: var(--p-ink);
+}
+.ai-page[data-ground='screen'] .ai-spike {
+  color: var(--ai-phosphor);
+}
+[dir='rtl'] .ai-spike {
+  --dir: -1;
+}
+.ai-spike::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  block-size: 1px;
+  background: currentColor;
+}
+.ai-spike-rest,
+.ai-spike-run {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 6px;
+  inline-size: var(--spike-w);
+  block-size: var(--spike-h);
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.ai-spike-run {
+  inset-inline-start: 0;
+  stroke: var(--p-accent);
+  stroke-width: 2;
+  opacity: 0;
+  animation: ai-spike-fire 560ms cubic-bezier(0.2, 0.7, 0.1, 1) 120ms both;
+}
+@keyframes ai-spike-fire {
+  0% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(calc(var(--dir) * (100cqw - var(--spike-w))));
+  }
+}
+[dir='rtl'] .tmc-root .ai-page .ai-spike svg {
+  direction: rtl;
+}
+/* a rule between sections: the same line without the spike */
+.ai-rule {
+  block-size: 1px;
+  margin-block: 32px;
+  border: 0;
+  background: var(--p-ink);
+  opacity: 0.55;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-spike-run {
+    display: none;
+  }
+}
+
+/* ── scale ticks: the recipe the decade ruler, the recorder margin and every framed picture share ── */
+.ai-ticks-x,
+.ai-ticks-y {
+  --tick: var(--p-mute);
+  pointer-events: none;
+}
+.ai-ticks-x {
+  block-size: 9px;
+  background:
+    repeating-linear-gradient(to right, var(--tick) 0 1px, transparent 1px 40px) 0 0 / 100% 9px no-repeat,
+    repeating-linear-gradient(to right, var(--tick) 0 1px, transparent 1px 8px) 0 0 / 100% 5px no-repeat;
+}
+.ai-ticks-y {
+  inline-size: 9px;
+  background:
+    repeating-linear-gradient(to bottom, var(--tick) 0 1px, transparent 1px 40px) 0 0 / 9px 100% no-repeat,
+    repeating-linear-gradient(to bottom, var(--tick) 0 1px, transparent 1px 8px) 100% 0 / 5px 100% no-repeat;
+}
+[dir='rtl'] .ai-ticks-x {
+  background:
+    repeating-linear-gradient(to left, var(--tick) 0 1px, transparent 1px 40px) 100% 0 / 100% 9px no-repeat,
+    repeating-linear-gradient(to left, var(--tick) 0 1px, transparent 1px 8px) 100% 0 / 100% 5px no-repeat;
+}
+
+/* ── a framed picture: label above, print on a 1px rule, ticks on two edges, one source line below ── */
+.ai-fig {
+  display: grid;
+  grid-template-columns: 9px minmax(0, 1fr);
+  grid-template-areas: 'label label' 'yt print' '. xt' 'src src';
+  column-gap: 4px;
+  max-inline-size: 100%;
+}
+.ai-fig-label {
+  grid-area: label;
+  padding-block-end: 6px;
+  font: 400 var(--ai-fs-label) / 1.4 var(--ai-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--p-mute);
+}
+.ai-fig-print {
+  grid-area: print;
+  display: block;
+  line-height: 0;
+  border: 1px solid var(--p-mute);
+  background: var(--ai-sheet);
+}
+.ai-fig-print img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+.ai-fig .ai-ticks-y {
+  grid-area: yt;
+}
+.ai-fig .ai-ticks-x {
+  grid-area: xt;
+  margin-block-start: 4px;
+}
+.ai-fig-src {
+  grid-area: src;
+  margin: 8px 0 0;
+  font: 400 var(--ai-fs-label) / 1.5 var(--ai-mono);
+  color: var(--p-mute);
+}
+
+/* ── buttons: one per ground ───────────────────────────────────────────── */
+.tmc-root .ai-page .ai-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 44px;
+  padding-inline: 20px;
+  border: 1px solid var(--p-accent);
+  border-radius: 0;
+  background: var(--p-accent);
+  color: var(--p-on-accent);
+  font: 500 13px/1.2 var(--ai-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+}
+.tmc-root .ai-page .ai-btn:hover {
+  background: transparent;
+  color: var(--p-accent);
+}
+
 /* ── the bar ───────────────────────────────────────────────────────────── */
 .ai-bar {
   position: relative;
   z-index: 60;
-  background: var(--ai-ink);
-  color: var(--ai-paper);
+  background: var(--ai-screen);
+  color: var(--ai-on-screen);
   font-family: var(--ai-mono);
 }
 .ai-bar-in {
@@ -130,16 +418,16 @@
   font-size: 12px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--ai-mute);
+  color: var(--ai-muted);
   white-space: nowrap;
 }
 .ai-bar-no {
-  color: var(--ai-mute);
+  color: var(--ai-muted);
   margin-inline-end: 0.5ch;
 }
 .ai-bar-link:hover,
 .ai-bar-link[aria-current='page'] {
-  color: var(--ai-paper);
+  color: var(--ai-on-screen);
 }
 .ai-bar-link[aria-current='page'] {
   text-decoration: underline !important;
@@ -150,10 +438,10 @@
   min-inline-size: 72px;
   min-block-size: 44px;
   padding-inline: 16px;
-  border: 1px solid #8b897f;
+  border: 1px solid var(--ai-edge-s);
   border-radius: 0;
   background: transparent;
-  color: var(--ai-paper);
+  color: var(--ai-on-screen);
   font: 500 12px/1 var(--ai-mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -161,18 +449,19 @@
 }
 .ai-bar-btn:hover,
 .ai-bar-btn[aria-expanded='true'] {
-  background: var(--ai-paper);
-  color: var(--ai-ink);
+  background: var(--ai-phosphor);
+  color: var(--ai-screen);
+  border-color: var(--ai-phosphor);
 }
 .ai-bar :focus-visible,
 .ai-index :focus-visible,
 .ai-foot :focus-visible {
-  outline: 2px solid var(--ai-paper);
+  outline: 2px solid var(--ai-phosphor);
   outline-offset: 2px;
 }
 .ai-bar-rule {
   block-size: 3px;
-  background: var(--p-accent, var(--ai-paper));
+  background: var(--ai-phosphor);
 }
 @media (min-width: 1100px) {
   .ai-bar-nav {
@@ -212,8 +501,8 @@
   inset: 0;
   z-index: 70;
   padding-block-start: calc(var(--ai-bar-h) + 3px);
-  background: var(--ai-ink);
-  color: var(--ai-paper);
+  background: var(--ai-screen);
+  color: var(--ai-on-screen);
   overflow-y: auto;
   font-family: var(--ai-mono);
 }
@@ -228,7 +517,7 @@
 .ai-index-lede {
   max-inline-size: 52ch;
   margin: 0 0 24px;
-  color: var(--ai-mute);
+  color: var(--ai-muted);
   font-size: 13px;
   line-height: 1.6;
 }
@@ -236,69 +525,74 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  border-block-start: 1px solid #3a3a37;
+  border-block-start: 1px solid var(--ai-edge-s);
 }
 .ai-index-row {
   display: grid;
   grid-template-columns: 3ch minmax(0, 1fr) auto;
-  grid-template-areas: 'no name sw' '. face state';
+  grid-template-areas: 'no name sw' '. figure state';
   align-items: baseline;
   column-gap: 16px;
   min-block-size: 44px;
   padding-block: 12px;
-  border-block-end: 1px solid #3a3a37;
+  border-block-end: 1px solid var(--ai-edge-s);
 }
 .ai-index-no {
   grid-area: no;
-  color: var(--ai-mute);
+  color: var(--ai-muted);
   font-size: 12px;
 }
 .ai-index-name {
   grid-area: name;
   font-family: var(--ai-wordmark);
-  font-style: italic;
-  font-weight: 700;
-  font-size: clamp(22px, 3vw, 36px);
+  font-weight: 600;
+  font-size: clamp(22px, 3vw, 34px);
   line-height: 1.1;
 }
-.ai-index-face {
-  grid-area: face;
-  color: var(--ai-mute);
+.ai-index-figure {
+  grid-area: figure;
+  color: var(--ai-muted);
   font-size: 12px;
+  letter-spacing: 0.04em;
 }
+/* the glyph of the ground: a grid square for paper, a filled square for the screen, a plain one for a sheet */
 .ai-index-sw {
   grid-area: sw;
-  display: inline-flex;
+  display: inline-block;
   align-self: center;
+  inline-size: 20px;
+  block-size: 20px;
+  border: 1px solid var(--ai-muted);
 }
-.ai-index-sw i {
-  display: block;
-  inline-size: 28px;
-  block-size: 28px;
-  border: 1px solid #8b897f;
+.ai-index-sw[data-ground='paper'] {
+  background:
+    linear-gradient(to right, transparent 9px, var(--ai-muted) 9px 10px, transparent 10px),
+    linear-gradient(to bottom, transparent 9px, var(--ai-muted) 9px 10px, transparent 10px);
 }
-.ai-index-sw i + i {
-  margin-inline-start: -1px;
+.ai-index-sw[data-ground='screen'] {
+  background: var(--ai-phosphor);
+  border-color: var(--ai-phosphor);
 }
 .ai-index-state {
   grid-area: state;
-  color: var(--ai-mute);
+  color: var(--ai-muted);
   font-size: 12px;
   text-align: end;
 }
 .ai-index-row:hover .ai-index-name,
 .ai-index-row[aria-current='page'] .ai-index-name {
   text-decoration: underline;
+  text-decoration-color: var(--ai-phosphor);
   text-decoration-thickness: 2px;
   text-underline-offset: 6px;
 }
 .ai-index-row[aria-current='page'] .ai-index-state {
-  color: var(--ai-paper);
+  color: var(--ai-phosphor);
 }
 @media (min-width: 900px) {
   .ai-index-row {
-    grid-template-columns: 3ch minmax(0, 1fr) 20ch 64px 16ch;
-    grid-template-areas: 'no name face sw state';
+    grid-template-columns: 3ch minmax(0, 1fr) 20ch 40px 16ch;
+    grid-template-areas: 'no name figure sw state';
     align-items: center;
   }
 }
@@ -308,44 +602,20 @@
   min-block-size: 44px;
   margin-block-start: 32px;
   padding-inline: 20px;
-  background: var(--ai-paper);
-  color: var(--ai-ink) !important;
+  background: var(--ai-phosphor);
+  color: var(--ai-screen) !important;
   font-size: 12px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 .ai-index-cta:focus-visible {
-  outline-color: var(--ai-paper);
   outline-offset: 3px;
-}
-
-/* ── route wipe: the arriving page's ground, 240ms ─────────────────────── */
-.ai-wipe {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  pointer-events: none;
-  animation: ai-wipe 240ms cubic-bezier(0.22, 0.8, 0.3, 1) both;
-}
-html.ios-webkit .ai-wipe {
-  display: none;
-}
-@keyframes ai-wipe {
-  0% {
-    clip-path: inset(0 0 100% 0);
-  }
-  45% {
-    clip-path: inset(0);
-  }
-  100% {
-    clip-path: inset(100% 0 0 0);
-  }
 }
 
 /* ── footer: a colophon ────────────────────────────────────────────────── */
 .ai-foot {
-  background: var(--ai-ink);
-  color: var(--ai-mute);
+  background: var(--ai-screen);
+  color: var(--ai-muted);
   font-family: var(--ai-mono);
   font-size: 13px;
   line-height: 1.6;
@@ -367,7 +637,7 @@ html.ios-webkit .ai-wipe {
 }
 .ai-foot-name {
   margin: 0 0 8px;
-  color: var(--ai-paper);
+  color: var(--ai-on-screen);
   font-family: var(--ai-wordmark);
   font-style: italic;
   font-weight: 900;
@@ -383,13 +653,13 @@ html.ios-webkit .ai-wipe {
   font-weight: 400;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--ai-mute);
+  color: var(--ai-muted);
 }
 .ai-foot-link {
   display: flex;
   align-items: center;
   min-block-size: 44px;
-  color: var(--ai-paper);
+  color: var(--ai-on-screen);
   overflow-wrap: anywhere;
 }
 .ai-foot-link:hover {
@@ -399,7 +669,7 @@ html.ios-webkit .ai-wipe {
   max-inline-size: 78ch;
   margin: 40px 0 0;
   padding-block-start: 20px;
-  border-block-start: 1px solid #3a3a37;
+  border-block-start: 1px solid var(--ai-edge-s);
 }
 .ai-foot-base {
   display: flex;
@@ -418,10 +688,4 @@ html.ios-webkit .ai-wipe {
   max-inline-size: 78ch;
   margin: 12px 0 0;
   font-size: 12px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ai-wipe {
-    display: none;
-  }
 }

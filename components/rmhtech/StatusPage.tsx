@@ -92,7 +92,7 @@ export function AiNotFoundPage() {
     setFiring(true);
   };
   return (
-    <AiPage id="status">
+    <AiPage id="status" ground="screen">
       <section className="ai-status">
         <Trace firing={firing} onDone={firing ? go : undefined} />
         <div className="ai-status-copy">
@@ -130,7 +130,7 @@ export function AiErrorPage({ error, reset }: { error: unknown; reset?: () => vo
   }, [error]);
 
   return (
-    <AiPage id="status">
+    <AiPage id="status" ground="screen">
       <section className="ai-status" role="alert">
         <Trace firing={false} />
         <div className="ai-status-copy">

@@ -176,7 +176,7 @@ export default function OpenProblemsPage() {
   };
 
   return (
-    <AiPage id="open" className="op">
+    <AiPage id="open" ground="paper" className="op">
       <header className="op-head">
         <figure className="op-plate">
           <img

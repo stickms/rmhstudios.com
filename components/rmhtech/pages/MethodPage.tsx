@@ -202,7 +202,7 @@ export default function MethodPage() {
   const num = () => String(++n).padStart(2, '0');
 
   return (
-    <AiPage id="method" className="mt">
+    <AiPage id="method" ground="paper" className="mt">
       <header className="mt-hero">
         <p className="mt-kicker">{t('method.hero.title', { defaultValue: 'Method and validation' })}</p>
         <h1 className="mt-word">

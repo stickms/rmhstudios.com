@@ -280,7 +280,7 @@ export default function NeuromorphicPage() {
   ];
 
   return (
-    <AiPage id="neuro" className="nm">
+    <AiPage id="neuro" ground="screen" className="nm">
       <div ref={root} className="nm-root">
         <div ref={track} className={`nm-track${pinned ? ' is-pinned' : ''}`}>
           <div ref={stage} className="nm-stage" style={{ '--nm-p': 0 } as CSSProperties}>

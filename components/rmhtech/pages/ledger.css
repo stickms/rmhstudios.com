@@ -1,15 +1,8 @@
-/* /adaptive-intelligence/ledger: a bound account book on green paper. Ruled register, double rule at the margin, red ink
-   for what no longer matches. Contrast on #dde8dc: ink #14261a 12.6, muted #44594a 6.0, red #a02a24 5.8.
-   On the flash tint #ead0c9: ink 10.9. */
+/* /adaptive-intelligence/ledger: a bound account book on chart paper (the site scheme: shell.css). The register is a sheet with
+   ruled rows and a double rule at the margin. What no longer matches is marked indigo (the second pen) with the word
+   "altered" and a glyph. Fraunces 400 italic for the title and entries, DM Mono for cells, Literata for footnote rows. */
 .ai-p-ledger {
-  --p-bg: #dde8dc;
-  --p-ink: #14261a;
-  --p-mute: #44594a;
-  --p-accent: #a02a24;
-  --p-rule: #8fa595;
-  --p-tint: #ead0c9;
-  --p-display: 'Radley', 'Iowan Old Style', Georgia, serif;
-  color-scheme: light;
+  --p-tint: rgba(59, 58, 152, 0.14);
 }
 .tmc-root .ai-p-ledger :where(h1, h2) {
   font-family: var(--p-display);
@@ -47,6 +40,8 @@
 }
 .tmc-root .ai-p-ledger .lg-title {
   font-style: italic;
+  font-weight: 400;
+  font-variation-settings: 'opsz' 144;
   font-size: clamp(60px, 9vw, 124px);
   line-height: 0.95;
   letter-spacing: -0.01em;
@@ -113,12 +108,15 @@
   color: var(--p-ink);
 }
 .lg-status[data-broken] .lg-status-mark {
-  color: var(--p-accent);
+  color: var(--p-accent-2);
 }
 
 /* the register */
 .lg-scroll {
   overflow-x: auto;
+  background: var(--ai-sheet);
+  border: 1px solid var(--p-mute);
+  box-shadow: var(--ai-sheet-shadow);
 }
 .lg-reg {
   inline-size: 100%;
@@ -135,9 +133,9 @@
   font-weight: 400;
 }
 .lg-reg thead th {
-  font-family: var(--p-display);
+  font-family: var(--ai-mono);
   font-size: 12px;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--p-mute);
   border-block-end: 2px solid var(--p-ink);
@@ -154,7 +152,7 @@
   position: relative;
   padding-inline-start: 40px;
   inline-size: 4.5rem;
-  border-inline-end: 3px double var(--p-accent);
+  border-inline-end: 3px double var(--p-accent-2);
   font-weight: 500;
 }
 .lg-knot {
@@ -178,18 +176,18 @@
 }
 .lg-row[data-state='edited'] .lg-knot,
 .lg-row[data-state='altered'] .lg-knot {
-  background: var(--p-accent);
+  background: var(--p-accent-2);
 }
 .lg-row[data-state='edited'] .lg-knot::after,
 .lg-row[data-state='altered'] .lg-knot::after {
-  background: var(--p-accent);
-  border-color: var(--p-accent);
+  background: var(--p-accent-2);
+  border-color: var(--p-accent-2);
 }
 .lg-row[data-state='edited'] .lg-c-run,
 .lg-row[data-state='edited'] .lg-c-model,
 .lg-row[data-state='edited'] .lg-c-params,
 .lg-row[data-state='edited'] .lg-c-outputs {
-  color: var(--p-accent);
+  color: var(--p-accent-2);
 }
 .lg-c-run {
   font-weight: 500;
@@ -208,10 +206,10 @@
   display: block;
   color: var(--p-mute);
   text-decoration-thickness: 2px;
-  text-decoration-color: var(--p-accent);
+  text-decoration-color: var(--p-accent-2);
 }
 .lg-new {
-  color: var(--p-accent);
+  color: var(--p-accent-2);
   font-weight: 500;
   animation: lg-flash 400ms ease-out;
 }
@@ -229,7 +227,7 @@
   font-size: 11px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--p-accent);
+  color: var(--p-accent-2);
   font-weight: 500;
 }
 .lg-flag--ok {
@@ -243,7 +241,7 @@
   padding: 0 8px;
   font: inherit;
   color: var(--p-ink);
-  background: #f3f8f2;
+  background: var(--ai-sheet);
   border: 1.5px solid var(--p-ink);
 }
 .lg-c-params .lg-in {
@@ -271,11 +269,11 @@
   font-family: var(--p-display);
   font-style: italic;
   font-size: 20px;
-  color: var(--p-accent);
+  color: var(--p-accent-2);
   text-align: center;
   padding-inline: 14px;
   inline-size: 4.5rem;
-  border-inline-end: 3px double var(--p-accent);
+  border-inline-end: 3px double var(--p-accent-2);
 }
 .lg-note td strong {
   font-weight: 700;
@@ -346,7 +344,7 @@
   text-decoration-thickness: 1.5px;
 }
 .lg-links a:hover {
-  color: var(--p-accent);
+  color: var(--p-accent-2);
 }
 
 /* phone: each line is a small block with its cells labelled */
@@ -370,7 +368,7 @@
     padding-block: 10px;
     padding-inline-start: 36px;
     border-block-end: 2px solid var(--p-ink);
-    border-inline-start: 3px double var(--p-accent);
+    border-inline-start: 3px double var(--p-accent-2);
   }
   .lg-reg .lg-row th,
   .lg-reg .lg-row td {

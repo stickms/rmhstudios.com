@@ -4,6 +4,8 @@ Art direction for a redesign of every page of the microsite, committed with chun
 were written against `main` before any code changed; section 5 records the programme decisions and what chunk 1 shipped.
 Written 2026-12-07 against `main` as served at localhost:7100. Base screenshots were contact sheets at 1280 and 390, one instance per template, kept outside the repo.
 
+> **Superseded in part (2026-12-07).** The owner asked for one consistent scheme per venture. The per-page palettes, faces and accents in this document are replaced by [the site scheme](2026-12-07-adaptive-intelligence-site-scheme.md); the concepts, grammars and metaphors stay.
+
 ## 0. Where it stands now, and what repeats
 
 Files: `app/routes/adaptive-intelligence.tsx` (layout route, head links, error/404), `app/routes/adaptive-intelligence/**`
