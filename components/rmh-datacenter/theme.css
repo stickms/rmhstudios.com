@@ -187,11 +187,11 @@
 .rmhdc-root .dcb-desks ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px 24px; margin-block-start: 10px; }
 .rmhdc-root .dcb-desks li { display: grid; gap: 2px; padding-block-start: 10px; border-block-start: 1px solid var(--dcb-border); }
 .rmhdc-root .dcb-desks li span { font-family: var(--dcb-mono); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--dcb-muted); }
-.rmhdc-root .dcb-desks a { font-family: var(--dcb-mono); font-size: 14px; overflow-wrap: anywhere; min-block-size: 24px; }
+.rmhdc-root .dcb-desks a { display: inline-flex; align-items: center; font-family: var(--dcb-mono); font-size: 14px; overflow-wrap: anywhere; min-block-size: 44px; margin-block: -10px; }
 .rmhdc-root .dcb-desks a:hover, .rmhdc-root .dcb-foot-base a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .rmhdc-root .dcb-foot-base { display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 14px; color: var(--dcb-muted); padding-block-start: 16px; border-block-start: 1px solid var(--dc-hair); }
 .rmhdc-root .dcb-foot-base span { margin-inline-end: auto; }
-.rmhdc-root .dcb-foot-base a { display: inline-flex; align-items: center; min-block-size: 44px; margin-block: -10px; color: var(--dcb-text); }
+.rmhdc-root .dcb-foot-base a { display: inline-flex; align-items: center; min-block-size: 44px; min-inline-size: 44px; justify-content: center; margin-block: -10px; color: var(--dcb-text); }
 
 /* ── the 404 and the error page: neutral ground, whatever page the reader came from ── */
 .rmhdc-root .dcb-status {

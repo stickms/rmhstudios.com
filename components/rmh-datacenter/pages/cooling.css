@@ -156,7 +156,7 @@
   padding: 2px 5px;
   background: rgb(16 18 20 / 72%);
   color: var(--dcp-text);
-  font: 500 clamp(9px, 1.05vw, 13px) / 1.2 var(--co-mono);
+  font: 500 clamp(11px, 1.05vw, 13px) / 1.2 var(--co-mono);
   font-variant-numeric: tabular-nums;
 }
 .co-page .co-cell.is-over .co-fig {
@@ -531,7 +531,7 @@
     grid-row: calc(var(--c) + 1);
   }
   .co-page .co-fig {
-    font-size: 10px;
+    font-size: 11px;
     padding: 1px 3px;
   }
   .co-page .co-osd {

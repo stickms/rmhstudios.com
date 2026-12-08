@@ -1,28 +1,20 @@
 /* ════════════════════════════════════════════════════════════════════════
    /rmh-datacenter/facilities: a flat-file drawer of six plan sheets, all drawn at one scale.
-   Paper #ece6d8, ink #14233a (12.7:1), muted ink #4a566a (5.9:1), stamp red #a82e14 (5.5:1, the committed stamp only).
-   Display: Asap Condensed 600 caps for sheet titles; Plex Mono for the title-block fields; DM Sans body. No serif.
-   Paper grain is an SVG feTurbulence in a data URI (original, no asset).
+   Graphite like every page: the plan sheets are panels, drawn in light linework (ink #eef1f3, secondary #a3acb3). The
+   committed stamp is an amber outline with the word. Display: Anybody 700 at 75% width, caps, for sheet titles; Plex
+   Mono for the title-block fields; Atkinson Hyperlegible for reading.
    ════════════════════════════════════════════════════════════════════════ */
 
 [data-dcp='facilities'] {
-  --dcp-bg: #ece6d8;
-  --dcp-surface: #f4efe3;
-  --dcp-text: #14233a;
-  --dcp-muted: #4a566a;
-  --dcp-accent: #14233a;
-  --dcp-accent-fg: #ece6d8;
-  --dcp-rule: #14233a;
-  --fs-stamp: #a82e14;
-  --fs-display: 'Asap Condensed', 'Arial Narrow', 'DM Sans', system-ui, sans-serif;
-  --fs-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --fs-stamp: var(--dc-amber);
+  --fs-display: var(--dc-display);
+  --fs-mono: var(--dc-mono);
   --fs-pad: clamp(16px, 4vw, 48px);
 }
 
 .fs-page {
   padding: calc(var(--dcb-h) + env(safe-area-inset-top, 0px) + clamp(20px, 4vw, 40px)) var(--fs-pad) 0;
   background-color: var(--dcp-bg);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.08 0 0 0 0 0.14 0 0 0 0 0.23 0 0 0 0.07 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
   color: var(--dcp-text);
   overflow-x: clip;
 }
@@ -32,11 +24,12 @@
   display: grid;
   gap: 10px;
   padding-block-end: clamp(18px, 3vw, 32px);
-  border-block-end: 2px solid var(--dcp-text);
+  border-block-end: 1px solid var(--dc-hair);
 }
 .fs-h1 {
   font: 600 clamp(48px, 9vw, 112px)/0.95 var(--fs-display);
-  letter-spacing: 0.04em;
+  font-stretch: 75%;
+  letter-spacing: 0.01em;
   text-transform: uppercase;
   margin: 0;
 }
@@ -66,6 +59,7 @@
 .fs-label-line dd {
   margin: 0;
   font: 600 28px/1 var(--fs-display);
+  font-stretch: 75%;
   letter-spacing: 0.04em;
 }
 
@@ -94,8 +88,9 @@
   padding: 0 16px;
   background: transparent;
   color: var(--dcp-text);
-  border: 1.5px solid var(--dcp-text);
+  border: 1px solid var(--dc-edge);
   font: 600 18px/1 var(--fs-display);
+  font-stretch: 75%;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   cursor: pointer;
@@ -148,7 +143,7 @@
 .fs-sheet {
   position: relative;
   background: var(--dcp-surface);
-  border: 1.5px solid var(--dcp-text);
+  border: 1px solid var(--dc-edge);
   transition:
     translate 160ms ease,
     box-shadow 160ms ease;
@@ -172,15 +167,13 @@
 }
 .fs-title {
   font: 600 40px/1.05 var(--fs-display);
+  font-stretch: 75%;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   padding-block-start: 10px;
 }
 .fs-city {
-  font:
-    500 15px/1.4 'DM Sans',
-    system-ui,
-    sans-serif;
+  font: 400 15px/1.4 var(--dc-sans);
   color: var(--dcp-muted);
 }
 .fs-art {
@@ -219,14 +212,14 @@
   position: absolute;
   inset-inline-end: 4%;
   inset-block-end: 8%;
-  rotate: -3deg;
-  font: 600 22px/1 var(--fs-display);
+    font: 600 22px/1 var(--fs-display);
+  font-stretch: 75%;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--fs-stamp);
   border: 2.5px solid var(--fs-stamp);
   padding: 4px 10px;
-  background: rgb(244 239 227 / 0.8);
+  background: rgb(27 31 35 / 0.88);
 }
 .fs-block {
   display: grid;
@@ -281,7 +274,7 @@
 .fs-sheet:hover,
 .fs-sheet:focus-within {
   translate: 0 -6px;
-  box-shadow: 0 6px 0 var(--dcp-text);
+  box-shadow: 0 6px 0 var(--dc-panel-2);
 }
 .fs-sheet:hover .fs-more,
 .fs-sheet:focus-within .fs-more {
@@ -338,7 +331,7 @@
   display: grid;
   gap: 28px;
   padding-block: clamp(28px, 5vw, 64px);
-  border-block-start: 2px solid var(--dcp-text);
+  border-block-start: 1px solid var(--dc-hair);
 }
 @media (min-width: 960px) {
   .fs-security {
@@ -357,6 +350,7 @@
 .fs-h2 {
   margin: 0 0 20px;
   font: 600 clamp(32px, 5vw, 56px)/1 var(--fs-display);
+  font-stretch: 75%;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -375,6 +369,7 @@
 .fs-layers h3 {
   margin: 0;
   font: 600 22px/1.1 var(--fs-display);
+  font-stretch: 75%;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -414,6 +409,7 @@
 }
 .fs-band-t {
   font: 600 22px var(--fs-display);
+  font-stretch: 75%;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   fill: var(--dcp-text);
@@ -433,7 +429,7 @@
   display: grid;
   gap: 4px;
   padding-block: clamp(28px, 5vw, 64px) clamp(36px, 6vw, 80px);
-  border-block-start: 2px solid var(--dcp-text);
+  border-block-start: 1px solid var(--dc-hair);
 }
 .fs-cta-body {
   margin: 0 0 18px;
@@ -452,10 +448,11 @@
   align-items: center;
   min-block-size: 48px;
   padding: 0 22px;
-  border: 2px solid var(--dcp-text);
+  border: 1px solid var(--dc-edge);
   color: var(--dcp-text);
   text-decoration: none;
   font: 600 18px/1 var(--fs-display);
+  font-stretch: 75%;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }

@@ -185,8 +185,10 @@ export default function HomePage() {
   useEffect(() => {
     const weak = isLowEndCapability();
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    setStill(weak);
-    setLive(!weak && !reduced);
+    // Nothing is sticky below 900px: a phone keeps the still poster and the stops as a plain list.
+    const narrow = !window.matchMedia('(min-width: 900px)').matches;
+    setStill(weak || narrow);
+    setLive(!weak && !reduced && !narrow);
     params.rtl = getComputedStyle(document.documentElement).direction === 'rtl';
   }, [params]);
 

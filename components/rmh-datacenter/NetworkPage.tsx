@@ -115,13 +115,13 @@ const LAYOUTS: Record<'wide' | 'tall', Layout> = {
   },
 };
 
-/** Line letters, colours (ColorBrewer Dark2 hues, darkened) and the white centre marking that tells lines apart without colour. */
+/** Line letters, colours (the dark campus codes of each line's far campus) and the graphite centre marking that tells lines apart without colour. */
 const LINES = [
-  { id: 'A', key: 'ASH-01|PDX-01', color: '#d95f02', mark: '' },
-  { id: 'B', key: 'ASH-01|DUB-02', color: '#1f5fbf', mark: 'dash' },
-  { id: 'C', key: 'DUB-02|FRA-03', color: '#7570b3', mark: 'dot' },
-  { id: 'D', key: 'FRA-03|SIN-01', color: '#e7298a', mark: 'dash' },
-  { id: 'E', key: 'ASH-01|GRU-01', color: '#4c8a14', mark: 'dot' },
+  { id: 'A', key: 'ASH-01|PDX-01', color: '#7be0e0', mark: '' },
+  { id: 'B', key: 'ASH-01|DUB-02', color: '#5fe0a0', mark: 'dash' },
+  { id: 'C', key: 'DUB-02|FRA-03', color: '#ffd166', mark: 'dot' },
+  { id: 'D', key: 'FRA-03|SIN-01', color: '#ff8f6b', mark: 'dash' },
+  { id: 'E', key: 'ASH-01|GRU-01', color: '#e08bd0', mark: 'dot' },
 ] as const;
 
 const keyOf = (a: string, b: string) => [a, b].sort().join('|');

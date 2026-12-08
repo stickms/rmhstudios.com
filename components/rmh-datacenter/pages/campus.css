@@ -313,7 +313,7 @@
 }
 .cm-rs-n {
   fill: var(--dcp-muted);
-  font: 500 10px var(--cm-mono);
+  font: 500 11px var(--cm-mono);
 }
 .cm-grid-badge {
   display: inline-block;
@@ -380,7 +380,7 @@
 .cm-motif .m-t {
   fill: var(--dcp-muted);
   stroke: none;
-  font: 500 9.5px var(--cm-mono);
+  font: 500 11px var(--cm-mono);
   letter-spacing: 0.06em;
 }
 .cm-motif .m-t-s {
@@ -394,7 +394,7 @@
 }
 .cm-motif .cm-m-dim text {
   fill: var(--dcp-muted);
-  font: 500 9.5px var(--cm-mono);
+  font: 500 11px var(--cm-mono);
   letter-spacing: 0.06em;
 }
 .cm-cool-name {
@@ -577,7 +577,7 @@
   fill: var(--dcp-text);
 }
 .cm-dial-n {
-  font: 500 9px var(--cm-mono);
+  font: 500 11px var(--cm-mono);
   fill: var(--dcp-muted);
 }
 @media (prefers-reduced-motion: reduce) {

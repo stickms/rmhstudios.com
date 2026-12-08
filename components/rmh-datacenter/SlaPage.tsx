@@ -50,8 +50,8 @@ function MonthGrid({ downSeconds, days, label }: { downSeconds: number; days: nu
     const ctx = cv?.getContext('2d');
     if (!cv || !ctx) return;
     const css = getComputedStyle(cv);
-    const ink = css.getPropertyValue('--sl-ink').trim() || '#2a1215';
-    const red = css.getPropertyValue('--sl-red').trim() || '#a31f17';
+    const ink = css.getPropertyValue('--sl-ink').trim() || '#eef1f3';
+    const red = css.getPropertyValue('--sl-red').trim() || '#ffb347';
     // Two canvas pixels to a minute: the dot is the top-left pixel of its cell, the blot fills the cell.
     ctx.clearRect(0, 0, cv.width, cv.height);
     ctx.globalAlpha = 0.34;
@@ -74,8 +74,8 @@ function MonthGrid({ downSeconds, days, label }: { downSeconds: number; days: nu
     const ctx = cv?.getContext('2d');
     if (!cv || !ctx) return;
     const css = getComputedStyle(cv);
-    const ink = css.getPropertyValue('--sl-ink').trim() || '#2a1215';
-    const red = css.getPropertyValue('--sl-red').trim() || '#a31f17';
+    const ink = css.getPropertyValue('--sl-ink').trim() || '#eef1f3';
+    const red = css.getPropertyValue('--sl-red').trim() || '#ffb347';
     const cell = 12;
     ctx.clearRect(0, 0, cv.width, cv.height);
     for (let r = 0; r < LOUPE_ROWS; r++) {

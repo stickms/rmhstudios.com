@@ -1,39 +1,26 @@
 /* ════════════════════════════════════════════════════════════════════════
    /rmh-datacenter/sla: what we sign, set out as the form it is: a three-part carbonless schedule.
-   Ground carbonless pink #f6d9d4. The top sheet is white-pink paper #fff6f3 with ink #2a1215 (16.0:1), muted #6b3a3f
-   (7.9:1 on the sheet), credit red #a31f17 (7.3:1 on the sheet), and the blue-copy ink #1f3b8c (9.0:1) for what the
-   reader types or the calculator computes, so "yours" and "ours" differ by colour and by face (typewriter mono against
-   the serif and sans). Two sheets peek out beneath: canary #f4e3a1 and pink #eec2ba. Display: Ibarra Real Nova.
+   Graphite like every page. The form is a panel sheet (ink 14.6:1, muted 7.2:1, amber 9.3:1) with two copy edges showing
+   behind it in panel-2 #262b30 and #30363c, labelled COPY 2 · NOC and COPY 3 · FINANCE. What the reader types or the
+   calculator computes is set in Plex Mono, ours in Atkinson, so "yours" and "ours" differ by face. Display: Anybody 600.
    No loops, no motion: the page is its own still path.
    ════════════════════════════════════════════════════════════════════════ */
 
 [data-dcp='sla'] {
-  --dcp-bg: #f6d9d4;
-  --dcp-surface: #fff6f3;
-  --dcp-text: #2a1215;
-  --dcp-muted: #6b3a3f;
-  --dcp-accent: #a31f17;
-  --dcp-accent-fg: #fff6f3;
-  --dcp-rule: #2a1215;
-  --sl-ink: #2a1215;
-  --sl-red: #a31f17;
-  --sl-blue: #1f3b8c;
-  --sl-paper: #fff6f3;
-  --sl-canary: #f4e3a1;
-  --sl-copy: #eec2ba;
-  --sl-display: 'Ibarra Real Nova', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
-  --sl-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --sl-ink: var(--dc-ink);
+  --sl-red: var(--dc-amber);
+  --sl-blue: var(--dc-ink);
+  --sl-paper: var(--dc-panel);
+  --sl-canary: var(--dc-panel-2);
+  --sl-copy: #30363c;
+  --sl-display: var(--dc-display);
+  --sl-mono: var(--dc-mono);
   --sl-top: calc(var(--dcb-h) + env(safe-area-inset-top, 0px));
-  /* carbonless grain: feTurbulence, original to the project */
-  --sl-grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.16  0 0 0 0 0.07  0 0 0 0 0.08  0 0 0 0.09 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>");
-}
-[data-dcp='sla'] .dcb-foot {
-  border-block-start-color: #2a1215;
 }
 
 .sl-page {
   padding: calc(var(--sl-top) + clamp(20px, 4vw, 48px)) clamp(10px, 3vw, 32px) clamp(40px, 6vw, 72px);
-  background: var(--dcp-bg) var(--sl-grain);
+  background: var(--dcp-bg);
   color: var(--dcp-text);
 }
 .sl-page .sl-mono {
@@ -48,25 +35,25 @@
   max-inline-size: 760px;
   margin-inline: auto;
   padding: clamp(24px, 5vw, 56px) clamp(18px, 5vw, 64px) 0;
-  background: var(--sl-paper) var(--sl-grain);
+  background: var(--sl-paper);
   box-shadow:
     8px 8px 0 -1px var(--sl-canary),
-    8px 8px 0 0 rgb(42 18 21 / 28%),
+    8px 8px 0 0 var(--dc-hair),
     16px 16px 0 -1px var(--sl-copy),
-    16px 16px 0 0 rgb(42 18 21 / 28%);
+    16px 16px 0 0 var(--dc-hair);
 }
 [dir='rtl'] .sl-page .sl-form {
   box-shadow:
     -8px 8px 0 -1px var(--sl-canary),
-    -8px 8px 0 0 rgb(42 18 21 / 28%),
+    -8px 8px 0 0 var(--dc-hair),
     -16px 16px 0 -1px var(--sl-copy),
-    -16px 16px 0 0 rgb(42 18 21 / 28%);
+    -16px 16px 0 0 var(--dc-hair);
 }
 
 .sl-page .sl-formno {
   margin: 0 0 clamp(20px, 4vw, 40px);
   padding-block-end: 10px;
-  border-block-end: 2px solid var(--sl-ink);
+  border-block-end: 1px solid var(--dc-edge);
   font-size: 12px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -74,15 +61,15 @@
 }
 .sl-page .sl-h1 {
   margin: 0;
-  font: 500 clamp(44px, 9vw, 88px) / 0.98 var(--sl-display);
-  letter-spacing: -0.02em;
+  font: 600 clamp(44px, 9vw, 88px) / 0.98 var(--sl-display);
+  letter-spacing: -0.015em;
   text-wrap: balance;
 }
 .sl-page .sl-h1 em {
   display: block;
   margin-block-start: 0.08em;
-  font-style: italic;
-  font-weight: 400;
+  font-style: normal;
+  font-weight: 600;
   font-size: 0.62em;
   line-height: 1.04;
   letter-spacing: -0.01em;
@@ -141,7 +128,7 @@
 }
 .sl-page .sl-part-title {
   margin: 0 0 0.35em;
-  font: italic 500 clamp(30px, 5.4vw, 52px) / 1.04 var(--sl-display);
+  font: 600 clamp(30px, 5.4vw, 52px) / 1.04 var(--sl-display);
   letter-spacing: -0.012em;
   text-wrap: balance;
 }
@@ -155,7 +142,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  border-block-start: 2px solid var(--sl-ink);
+  border-block-start: 1px solid var(--dc-edge);
 }
 .sl-page .sl-row {
   display: grid;
@@ -163,7 +150,7 @@
   gap: 4px 12px;
   align-items: baseline;
   padding-block: 14px;
-  border-block-end: 1px solid rgb(42 18 21 / 45%);
+  border-block-end: 1px solid var(--dc-hair);
   margin: 0;
 }
 .sl-page .sl-rn {
@@ -203,7 +190,7 @@
 .sl-page .sl-table {
   inline-size: 100%;
   border-collapse: collapse;
-  border-block-start: 2px solid var(--sl-ink);
+  border-block-start: 1px solid var(--dc-edge);
 }
 .sl-page .sl-table caption {
   position: absolute;
@@ -215,7 +202,7 @@
 .sl-page .sl-table th,
 .sl-page .sl-table td {
   padding: 12px 0;
-  border-block-end: 1px solid rgb(42 18 21 / 45%);
+  border-block-end: 1px solid var(--dc-hair);
   text-align: start;
   font-weight: 400;
 }
@@ -241,14 +228,14 @@
   margin-inline: calc(-1 * clamp(18px, 5vw, 64px));
   margin-block-start: clamp(40px, 7vw, 72px);
   padding: clamp(30px, 5vw, 48px) clamp(18px, 5vw, 64px) clamp(28px, 5vw, 48px);
-  background: var(--sl-paper) var(--sl-grain);
+  background: var(--sl-paper);
 }
 .sl-page .sl-perf {
   position: absolute;
   inset-inline: 0;
   inset-block-start: -1px;
   block-size: 0;
-  border-block-start: 2px dashed var(--sl-ink);
+  border-block-start: 1px dashed var(--dc-edge);
 }
 .sl-page .sl-perf::before,
 .sl-page .sl-perf::after {
@@ -260,7 +247,7 @@
   border-radius: 50%;
   corner-shape: round;
   background: var(--dcp-bg);
-  box-shadow: inset 0 0 0 1px rgb(42 18 21 / 40%);
+  box-shadow: inset 0 0 0 1px var(--dc-hair);
 }
 .sl-page .sl-perf::before {
   inset-inline-start: -10px;
@@ -302,7 +289,7 @@
   border: 0;
   border-block-end: 2px solid var(--sl-ink);
   border-radius: 0;
-  background: rgb(31 59 140 / 7%);
+  background: rgb(255 179 71 / 8%);
   color: var(--sl-blue);
   font-size: 22px;
   font-weight: 500;
@@ -332,7 +319,7 @@
   margin: 0;
   position: relative;
   padding: 6px;
-  border: 1px solid rgb(42 18 21 / 55%);
+  border: 1px solid var(--dc-edge);
 }
 .sl-page .sl-month canvas {
   display: block;
@@ -353,7 +340,7 @@
 .sl-page .sl-loupe {
   margin: 0;
   padding: 6px;
-  border: 2px solid var(--sl-ink);
+  border: 1px solid var(--dc-edge);
 }
 .sl-page .sl-loupe canvas {
   display: block;
@@ -374,7 +361,7 @@
   gap: 16px 24px;
   margin: 28px 0 0;
   padding-block-start: 16px;
-  border-block-start: 2px solid var(--sl-ink);
+  border-block-start: 1px solid var(--dc-edge);
 }
 .sl-page .sl-out dd {
   margin: 4px 0 0;
@@ -406,7 +393,7 @@
 }
 .sl-page .sl-sign-h {
   margin: 0 0 8px;
-  font: italic 500 clamp(26px, 4.4vw, 40px) / 1.1 var(--sl-display);
+  font: 600 clamp(26px, 4.4vw, 40px) / 1.1 var(--sl-display);
   text-wrap: balance;
 }
 .sl-page .sl-sign-row {
@@ -421,14 +408,14 @@
   gap: 12px;
   min-block-size: 56px;
   padding-inline: 24px;
-  background: var(--sl-ink);
-  color: var(--sl-paper);
+  background: var(--dcp-accent);
+  color: var(--dcp-accent-fg);
   font-weight: 700;
-  border: 2px solid var(--sl-ink);
+  border: 1px solid var(--dc-edge);
 }
 .sl-page .sl-btn:hover {
-  background: var(--sl-red);
-  border-color: var(--sl-red);
+  background: #ffc674;
+  border-color: #ffc674;
 }
 .sl-page .sl-link {
   display: inline-flex;
@@ -462,9 +449,9 @@
   .sl-page .sl-form {
     box-shadow:
       6px 6px 0 -1px var(--sl-canary),
-      6px 6px 0 0 rgb(42 18 21 / 28%),
+      6px 6px 0 0 var(--dc-hair),
       12px 12px 0 -1px var(--sl-copy),
-      12px 12px 0 0 rgb(42 18 21 / 28%);
+      12px 12px 0 0 var(--dc-hair);
     margin-inline-end: 12px;
     inline-size: auto;
   }
