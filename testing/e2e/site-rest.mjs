@@ -1,13 +1,13 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// The still path, in a browser: under reduced motion the site tier asks for no frame at rest, and the phone globe
-// opens and closes. (Until 2026-12-06 this was steel-rest.mjs, the Steel section 17 check.)
+// The still path, in a browser: under the Globe motion setting Still the site tier asks for no frame at rest, and the
+// phone globe opens and closes. (Until 2026-12-06 this was steel-rest.mjs, the Steel section 17 check.)
 //
 //   pnpm build && PORT=7005 node .output/server/index.mjs
 //   BASE_URL=http://localhost:7005 node testing/e2e/site-rest.mjs
 //   CHROMIUM_PATH=/path/to/chrome …           # optional: a specific browser
 //
-// For `/`, `/terms` and `/settings`, under `prefers-reduced-motion: reduce`, with the window sampled over 1.5 s once
-// the page has settled:
+// For `/`, `/terms` and `/settings`, under the Globe motion setting Still (stored as a returning visitor's choice),
+// with the window sampled over 1.5 s once the page has settled:
 //   still    no requestAnimationFrame callback is pending and none is requested. This is what every motion owes a
 //            reader who asked for stillness (design.md section 1, docs/design-sources.md SR3). It is not a rule that
 //            nothing moves: Steel R5 said that, and the owner retired it on 2026-12-06.
@@ -15,7 +15,7 @@
 //            and none; a design may use more and states their cost in its pull request (SR3).
 // Then with motion allowed, on `/`:
 //   drift    the globe's idle drift is a low tick (at most 36 frames a second), not a frame loop
-// Then at 390 x 844, on `/`, under reduced motion:
+// Then at 390 x 844, on `/`, under Still:
 //   globe    the docked globe is a button with aria-expanded=false that controls a nav; a tap opens it (aria-expanded
 //            flips, data-open is set, the pins are visible and inside the viewport); Escape closes it and focus returns
 //            to the button; once the move is over, frames stop again (nothing pending, nothing requested)
@@ -33,6 +33,18 @@ import { chromium } from 'playwright';
 const BASE = (process.env.BASE_URL ?? 'http://localhost:7005').replace(/\/$/, '');
 const ROUTES = ['/', '/terms', '/settings'];
 const WINDOW_MS = 1500;
+
+/**
+ * Runs before any page script: a returning visitor's stored Globe motion choice, Still (lib/prepaint/theme.ts reads
+ * it).
+ */
+function stillOn() {
+  try {
+    localStorage.setItem('rmh-jelly-motion', 'still');
+  } catch {
+    /* storage blocked */
+  }
+}
 
 /** Runs before any page script: counts frames asked for, WebGL contexts, workers and observers. */
 function instrument() {
@@ -133,9 +145,10 @@ const browser = await chromium.launch({
 try {
   // ── At rest, on three pages ────────────────────────────────────────────────
   for (const route of ROUTES) {
-    // Reduced motion: whatever a page moves by itself (the globe's idle drift in lib/globe, a 15 Hz tick, is one such
+    // Still: whatever a page moves by itself (the globe's idle drift in lib/globe, a 15 Hz tick, is one such
     // thing) must stop here. The drift itself is bounded in its own block below.
-    const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    await context.addInitScript(stillOn);
     await context.addInitScript(instrument);
     const page = await context.newPage();
     await page.goto(BASE + route, { waitUntil: 'load' });
@@ -150,8 +163,8 @@ try {
       `${route.padEnd(10)} rAF requested ${rest.requested}, max pending ${rest.maxPending}, ` +
         `webgl contexts ${stats.contexts.length}, workers ${stats.workers}`,
     );
-    assert.equal(rest.requested, 0, `${route}: ${rest.requested} requestAnimationFrame calls at rest under reduced motion`);
-    assert.equal(rest.maxPending, 0, `${route}: a requestAnimationFrame callback was pending at rest under reduced motion`);
+    assert.equal(rest.requested, 0, `${route}: ${rest.requested} requestAnimationFrame calls at rest under Still`);
+    assert.equal(rest.maxPending, 0, `${route}: a requestAnimationFrame callback was pending at rest under Still`);
     await context.close();
   }
 
@@ -240,12 +253,12 @@ try {
 
   // ── The phone globe ────────────────────────────────────────────────────────
   const phone = await browser.newContext({
-    reducedMotion: 'reduce',
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: 2,
     isMobile: true,
     hasTouch: true,
   });
+  await phone.addInitScript(stillOn);
   await phone.addInitScript(instrument);
   const page = await phone.newPage();
   await page.goto(BASE + '/', { waitUntil: 'load' });

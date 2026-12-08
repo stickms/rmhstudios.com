@@ -198,7 +198,7 @@ Work through this for every new or edited page.
 
 ### Motion and accessibility
 
-- [ ] Motion has a still path: under `prefers-reduced-motion` and the Globe motion setting Still the page is still and
+- [ ] Motion has a still path: under the Globe motion setting Still the page is still and
       loses nothing. A loop stops when the tab is hidden, when it is off screen and when nothing moves. Durations and
       curves are tokens from `lib/motion.ts`; add one if none fits.
 - [ ] Icon-only controls have `aria-label` or `sr-only` text; decorative icons `aria-hidden`.
@@ -240,7 +240,7 @@ replaces the others.
 | `lib/__tests__/ios-edge-contract.test.ts`                                                                                                  | same                                                                                                                      | the iOS edge contract: no `theme-color` on iOS, no full-viewport fixed decoration, nothing pinned flush to the top or bottom (what makes Safari paint a coloured band behind its status bar and tab bar), and a **ratchet** against any new `fixed` or `sticky` layer pinned to an edge                                                                |
 | `lib/__tests__/site-tokens.test.ts`, `deleted-tokens.test.ts`                                                                              | same                                                                                                                      | wrong token values or a text pair under 4.5:1 in Day or Night; a deleted token anywhere                                                                                                                                                                                                                                                                |
 | **`pnpm audit:pages`** (`scripts/audit-pages.mjs`)                                                                                         | on demand, before and after any change to the shell, page frame, tabs or global CSS; against a running app (`--base-url`) | in a real browser with an iPhone Safari user-agent: every visible fixed or sticky element touching a screen edge, and the page anatomy: a `PageLayout` heading, and the heading, tab strip and search field starting and ending on the same edges. `--full` adds desktop and Day. `--strict` fails on anything not in `docs/page-audit-allowlist.json` |
-| `testing/e2e/site-rest.mjs`                                                                                                                | the `site-rest` CI job                                                                                                    | the still path: no animation frame at rest under reduced motion; the globe opens and closes                                                                                                                                                                                                                                                            |
+| `testing/e2e/site-rest.mjs`                                                                                                                | the `site-rest` CI job                                                                                                    | the still path: no animation frame at rest under Still; the globe opens and closes                                                                                                                                                                                                                                                                     |
 | **iOS Safari screenshots** (`.github/workflows/ios-safari-screenshots.yml`, [`docs/ios-safari-screenshots.md`](ios-safari-screenshots.md)) | on demand (manual workflow, macOS runner)                                                                                 | the real Safari status-bar and tab-bar strips in an iOS simulator, Day and Night, with the globe open: the one place a coloured band or a white strip is visible                                                                                                                                                                                       |
 
 Rules of the road:
@@ -269,7 +269,7 @@ the exact drift that tier exists to prevent.
 - `components/shared/GameLoadingFallback.tsx` and `components/shared/GameErrorBoundary.tsx` (strings in the `shared`
   namespace).
 - Auth via the same session (`useSession()` from `@/components/Providers`, or a `beforeLoad` redirect).
-- Reduced-motion respect where feasible (canvas/WebGL excluded).
+- A still path under the Globe motion setting Still where feasible (canvas/WebGL excluded).
 - The theme class is _suppressed_ on game routes (`THEME_EXCLUDED_ROUTES` in `components/Providers.tsx`) — game UIs use
   their own palettes, often defined as dedicated variable groups in `globals.css` (e.g. `--temple-*`, `--slice-*`,
   `--neon-*`).

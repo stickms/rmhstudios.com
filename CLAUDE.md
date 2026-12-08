@@ -41,11 +41,11 @@ guides, use `rg -n '^##' <guide>` to find the relevant section.
   [page consistency](docs/page-consistency.md). The site has no house style (owner, 2026-12-06): Steel is retired and
   its [plan](docs/archive/2026/plans/2026-11-11-steel-design-implementation.md) is archived, so nothing in it is a rule.
   What every page still owes the reader is in design.md section 1: 4.5:1 text contrast, state never by colour alone, a
-  visible focus ring, 44px touch targets, a still path under reduced motion, every theme, every language through `t()`,
-  and a stated cost for anything that paints every frame. Colours and radii come from the `--site-*` tokens on the site
-  tier and the app theme on full-screen routes; use the shared controls and page frame. A small edit follows the page it
-  is on. Check Day and Night at 390px and 1280px, plus Arabic. For changes affecting Safari's bars use the
-  [iOS screenshot workflow](docs/ios-safari-screenshots.md).
+  visible focus ring, 44px touch targets, a still path under the Still motion setting, every theme, every language
+  through `t()`, and a stated cost for anything that paints every frame. Colours and radii come from the `--site-*`
+  tokens on the site tier and the app theme on full-screen routes; use the shared controls and page frame. A small edit
+  follows the page it is on. Check Day and Night at 390px and 1280px, plus Arabic. For changes affecting Safari's bars
+  use the [iOS screenshot workflow](docs/ios-safari-screenshots.md).
 - A UI brief handed to a subagent names the design.md sections that apply (3 Type, 6 Words, 8 Sources, and 9 for a
   full-screen app) and links the file, so the builder reads design.md itself and not a summary of it.
 - A redesign, a new page recipe, a new visual treatment or a new full-screen screen starts from
