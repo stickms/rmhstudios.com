@@ -635,6 +635,11 @@ html[lang='ar'] .rmhc-root .rc-endp {
 }
 .rmhc-root .rc-endp-copy {
   grid-column: 7 / span 3;
+  text-wrap: balance;
+}
+/* The flag names the end panel; its own tick would stand alone above the foot. */
+.rmhc-root .rc-endp > .rc-tick {
+  display: none;
 }
 .rmhc-root .rc-endp-back {
   grid-column: 10 / -1;

@@ -182,7 +182,7 @@
       content: ',';
     }
     .rmhc-root:lang(ar) .rc-tape[data-live] .rc-bizs-caps li:not(:last-child)::after {
-      content: '0C';
+      content: '\060C';
     }
     .rmhc-root .rc-tape[data-live] .rc-bizs-open {
       margin-block-start: auto;

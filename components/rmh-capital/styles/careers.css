@@ -282,7 +282,7 @@
 /* The closing screen's text is set at the lede's size: four short blocks and one paragraph carry the screen. */
 .rmhc-root :is(.rc-careers-offer-item dd, .rc-careers-apply-body) {
   max-inline-size: 30rem;
-  font-size: clamp(1rem, calc(var(--rc-h) * 0.024), 1.375rem);
+  font-size: clamp(1rem, calc(var(--rc-h) * 0.03), 1.75rem);
   line-height: 1.45;
 }
 .rmhc-root .rc-careers-apply-body {

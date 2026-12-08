@@ -27,6 +27,12 @@
   font-size: clamp(2.5rem, calc(var(--rc-h) * 0.14), 7rem);
   text-wrap: balance;
 }
+@media (max-width: 819px) {
+  .rmhc-root .rc-st-lead-claim {
+    max-inline-size: none;
+    font-size: clamp(1.75rem, 9vw, 2.75rem);
+  }
+}
 
 /* ── the shared 12-column grid of a one-screen panel ──────────────────────────────────────────────────────── */
 .rmhc-root .rc-st-grid {
@@ -94,7 +100,7 @@
 .rmhc-root .rc-st-claim {
   margin: 0;
   color: var(--rc-ink);
-  font-size: clamp(1.125rem, calc(var(--rc-h) * 0.033), 1.875rem);
+  font-size: clamp(1rem, calc(var(--rc-h) * 0.028), 1.75rem);
   line-height: 1.4;
   text-wrap: pretty;
 }
@@ -115,7 +121,7 @@
 }
 .rmhc-root .rc-st-commits dd {
   color: var(--rc-ink-2);
-  font-size: clamp(1rem, calc(var(--rc-h) * 0.022), 1.375rem);
+  font-size: clamp(0.9375rem, calc(var(--rc-h) * 0.02), 1.375rem);
   line-height: 1.5;
 }
 .rmhc-root .rc-st-wrong {
@@ -127,7 +133,7 @@
 }
 .rmhc-root .rc-st-wrong-dd {
   max-inline-size: 24ch;
-  font-size: clamp(1.375rem, calc(var(--rc-h) * 0.048), 2.5rem);
+  font-size: clamp(1.125rem, calc(var(--rc-h) * 0.04), 2.25rem);
   font-stretch: 108%;
   font-weight: 540;
   line-height: 1.15;
@@ -182,8 +188,9 @@
     flex: 1 1 0;
   }
   .rmhc-root .rc-tape[data-live] .rc-st-wrong {
-    flex: 1 1 0;
+    flex: 0 0 auto;
     justify-content: flex-end;
+    min-block-size: 40%;
   }
   .rmhc-root .rc-tape[data-live] .rc-st-theses .rc-stack-link {
     font-size: 1rem;
@@ -211,9 +218,9 @@
   border-collapse: collapse;
 }
 .rmhc-root .rc-st-table :is(th, td) {
-  padding-block: 9px;
+  padding-block: clamp(3px, calc(var(--rc-h) * 0.0095), 9px);
   border-block-end: 1px solid var(--rc-line);
-  font-size: 1.0625rem;
+  font-size: clamp(0.9375rem, calc(var(--rc-h) * 0.021), 1.0625rem);
   font-weight: 450;
   text-align: start;
 }

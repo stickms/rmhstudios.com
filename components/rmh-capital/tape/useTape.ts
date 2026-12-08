@@ -544,6 +544,9 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
     const updateStack = (s: StackRef, p: number): StackState => {
       const m = s.mark;
       if (!(m.run > 0)) {
+        // A stack whose column fits its window has no run and never scrolls its items into view one by one, so its
+        // items are all seen at once (the entrance styles hide an item until it is marked seen).
+        for (const it of s.items) if (!it.hasAttribute('data-rc-seen')) it.setAttribute('data-rc-seen', '');
         if (s.current !== -1) {
           for (const it of s.items) it.removeAttribute('data-rc-current');
           for (const a of s.links) a.removeAttribute('aria-current');

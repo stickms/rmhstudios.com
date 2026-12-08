@@ -32,6 +32,9 @@ export function Plate({ name, alt, sizes = '(min-width: 820px) 40vw, 92vw', load
       loading={loading}
       decoding="async"
       draggable={false}
+      // The site's media-reveal script stamps `data-loaded` on an <img> as it loads, which can happen before
+      // hydration for a picture on the first screen. Expected.
+      suppressHydrationWarning
     />
   );
 }

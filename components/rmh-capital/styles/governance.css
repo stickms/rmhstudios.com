@@ -528,13 +528,13 @@
   .rmhc-root .rc-gov-org--full .rc-gov-org-board,
   .rmhc-root .rc-gov-org--full .rc-gov-org-ceo,
   .rmhc-root .rc-gov-org--full .rc-gov-ln--ceo {
-    grid-column: 4 / 10;
+    grid-column: 1 / 8;
   }
   .rmhc-root .rc-gov-org--full .rc-gov-ln--arc {
     display: none;
   }
   .rmhc-root .rc-gov-org--full .rc-gov-org-arc {
-    grid-column: 10 / 13;
+    grid-column: 8 / 13;
   }
   .rmhc-root .rc-gov-rule-list {
     flex: 1 1 auto;
@@ -572,5 +572,28 @@
   }
   .rmhc-root .rc-gov-person {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Short screens (a laptop at 1366x650): the lead's drawing tightens so the frames clear the rail. */
+@media (pointer: fine) and (min-width: 820px) and (max-height: 760px) {
+  .rmhc-root .rc-gov-lede {
+    grid-area: 1 / 6 / 2 / 13;
+    max-inline-size: 46rem;
+  }
+  .rmhc-root .rc-gov-lead {
+    row-gap: 28px;
+  }
+  .rmhc-root .rc-gov-org--full {
+    font-size: 0.8125rem;
+    grid-template-rows: auto minmax(14px, 1fr) auto minmax(14px, 1fr) auto;
+  }
+  .rmhc-root .rc-gov-org--full :is(.rc-gov-box, .rc-gov-seat) {
+    min-block-size: 1.9em;
+    padding-block: 0.2em;
+  }
+  .rmhc-root .rc-gov-org--full .rc-gov-group {
+    gap: 0.4em;
+    padding: 0.6em;
   }
 }

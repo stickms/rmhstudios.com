@@ -21,6 +21,7 @@ import { Panel } from './tape/Panel';
 import { Stack, StackItem } from './tape/Stack';
 import { Tape } from './tape/Tape';
 import { CapLink } from './ui/CapLink';
+import type { CapTo } from './ui/CapLink';
 import { arcColor } from './ui/arc-math';
 
 /** Share of the firm's own equity capital allocated to each business, end of 2026 (sums to 100). Largest first. */
@@ -231,7 +232,7 @@ export default function StrategyPage() {
     t('hb-st-not-4', { defaultValue: 'Publish forecasts of markets, rates or returns.' }),
     t('hb-st-not-5', { defaultValue: 'Open a seventh business before the six are one firm.' }),
   ];
-  const reads = [
+  const reads: { to: CapTo; title: string; line: string }[] = [
     {
       to: '/rmh-capital/insights/letter-to-partners-2026',
       title: t('hb-st-close-letter', { defaultValue: 'The 2026 letter' }),

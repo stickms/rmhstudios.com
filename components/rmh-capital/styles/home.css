@@ -83,7 +83,12 @@
 .rmhc-root .rc-home-figures .rc-figure {
   display: flex;
   flex-direction: column;
+  flex: 1;
   gap: 8px;
+}
+/* The label takes the spare height, so the scale notes of figures with a shorter label still sit on one line. */
+.rmhc-root .rc-home-figures .rc-figure-k {
+  flex: 1;
 }
 .rmhc-root .rc-home-figures .rc-figure-n {
   font-size: var(--rc-home-big);

@@ -118,19 +118,18 @@ describe('server HTML', () => {
     expect(out).toContain('href="/rmh-capital/governance"');
     // Firm
     expect(s).toContain('A firm built around the client, not the product.');
-    expect(s).toContain('How the platform compounds.');
-    expect(s).toContain('The principles behind every decision.');
+    expect(s).toContain('The platform');
+    expect(s).toContain('One client record');
+    expect(s).toContain('Our principles');
     // Businesses: each station keeps the id the old in-page links used
     expect(s).toContain('Six businesses. One continuous relationship.');
-    expect(s).toContain('The advantage is in the connections.');
     for (const id of BUSINESS_IDS) {
       expect(out).toContain(`id="${id}"`);
       expect(out).toContain(`href="/rmh-capital/businesses/${id}"`);
     }
     // Deals: the axis, every tombstone at its id, the deal book
     expect(s).toContain('Transactions');
-    expect(s).toContain('No transactions in this range.');
-    expect(s).toContain('The deal book.');
+    expect(s).toContain('The deal book');
     for (const id of DEAL_IDS) {
       expect(out).toContain(`id="${id}"`);
       expect(out).toContain(`href="/rmh-capital/deals/${id}"`);
@@ -146,26 +145,27 @@ describe('server HTML', () => {
     expect(out).toContain('class="rc-rail rc-glass rc-glass--bar"');
     // The readout is the first panel's tick, so nothing flashes on hydration; the count starts at the first stop.
     expect(out).toMatch(/data-rc-readout="">Overview</);
-    expect(out).toMatch(/data-rc-count="" aria-hidden="true">1 \/ 47</);
-    expect(out).toMatch(/<span class="rc-rail-label">The company arc, then the firm<\/span>/);
+    expect(out).toMatch(/data-rc-count="" aria-hidden="true">1 \/ 27</);
+    expect(out).toMatch(/<span class="rc-rail-label">RMH Capital<\/span>/);
     // The end panel is the track's last panel, before the rail, and nothing follows it in the track.
     const end = out.indexOf('data-rc-end-panel=""');
     expect(end).toBeGreaterThan(out.indexOf('data-rc-chapter="deals"'));
     expect(end).toBeLessThan(out.indexOf('class="rc-rail'));
     expect(out.slice(end, out.indexOf('class="rc-rail')).match(/data-rc-panel=""/g)).toBeNull();
-    // The end panel holds the wordmark in ink, the hexagon mark, the site index and the only satire notice.
+    // The end panel holds the wordmark in ink, the hexagon mark (its still), the site index and the only satire notice.
     expect(out).toMatch(/<p [^>]*class="[^"]*rc-end-word[^"]*"[^>]*>(?:(?!<\/p>)[\s\S])*RMH(?:(?!<\/p>)[\s\S])*Capital/);
-    expect(out).toContain('class="rc-mark rc-endp-mark"');
+    expect(out).toMatch(/class="rc-scene rc-scene--square rc-endp-hex" data-rc-scene="hex"/);
     expect(out.match(/class="rc-notice /g)?.length ?? 0).toBeGreaterThanOrEqual(1);
     // Opened at the start: no chapter asks the browser to scroll to it.
     expect(out).not.toContain('scroll-initial-target');
   });
 
   it.each([
-    // [chapter, rail label, first readout, stop count]: opening 12 stops, firm 13, businesses 9, deals 12, the end 1.
-    ['firm', 'How the firm is built', 'Overview', '13 / 47'],
-    ['businesses', 'The company arc', 'Businesses', '26 / 47'],
-    ['deals', 'US dollars, log scale', 'Overview', '35 / 47'],
+    // [chapter, rail label, first readout, stop count]: the opening is 1 stop, the firm 7 (four screens and the
+    // four-item stack), businesses 7, deals 11, the end panel 1: 27 in all.
+    ['firm', 'The firm', 'The firm', '2 / 27'],
+    ['businesses', 'Stage of a company', 'Businesses', '9 / 27'],
+    ['deals', 'US dollars, log scale', 'Overview', '16 / 27'],
   ] as const)('opens the journey at the %s chapter: its axis, its readout, the count so far', (id, label, readout, count) => {
     pathname.value = `/rmh-capital/${id}`;
     const out = journey(id);
@@ -260,8 +260,13 @@ describe('server HTML', () => {
 
   it('renders the not-found page inside the microsite', () => {
     const out = html(createElement(CapitalNotFoundPage));
-    expect(text(out)).toContain('Off the chart.');
+    expect(text(out)).toContain('Page not found');
     expect(out).toContain('href="/rmh-capital"');
+    // The arc ribbon, with the six businesses named under it, each a link to its page.
+    expect(out).toContain('rc-status-ribbon');
+    for (const id of BUSINESS_IDS) expect(out).toContain(`href="/rmh-capital/businesses/${id}"`);
+    expect(out.match(/class="rc-status-station-link/g)?.length).toBe(BUSINESS_IDS.length);
+    expect(out.match(/work of satire/g)?.length).toBe(1);
   });
 
   it('marks only the page being read as current, never the wordmark, and keeps the chrome out of the reading order', () => {
@@ -284,8 +289,8 @@ describe('server HTML', () => {
   it('names each transaction slip by its parties and dates it with <time>', () => {
     const out = journey();
     const slips = out.match(/<a [^>]*class="rc-ticket[^"]*"[^>]*>/g) ?? [];
-    // The opening's four slips and the deals chapter's four.
-    expect(slips.length).toBe(2 * DEAL_IDS.length);
+    // One slip per deal, in the deals chapter; the opening has none.
+    expect(slips.length).toBe(DEAL_IDS.length);
     for (const a of slips) {
       const by = /aria-labelledby="([^"]+)"/.exec(a)?.[1];
       expect(by).toBeTruthy();

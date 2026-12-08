@@ -12,7 +12,7 @@
 
 /* ── the lead: the name at the top, the lede at the foot ───────────────────────────────────────────────────── */
 .rmhc-root .rc-hist-lead {
-  inline-size: 56vw;
+  inline-size: 50vw;
 }
 .rmhc-root .rc-hist-h1 {
   font-size: min(clamp(4rem, calc(var(--rc-h) * 0.26), 13rem), 12vw);
@@ -75,11 +75,11 @@
   max-inline-size: 38rem;
 }
 .rmhc-root .rc-hist-h {
-  font-size: clamp(1.125rem, calc(var(--rc-h) * 0.03), 1.5rem);
+  font-size: clamp(1.125rem, calc(var(--rc-h) * 0.031), 1.75rem);
 }
 .rmhc-root .rc-hist-body {
   color: var(--rc-ink-2);
-  font-size: clamp(0.9375rem, calc(var(--rc-h) * 0.021), 1.125rem);
+  font-size: clamp(0.9375rem, calc(var(--rc-h) * 0.022), 1.3125rem);
   line-height: 1.5;
   text-wrap: pretty;
 }
