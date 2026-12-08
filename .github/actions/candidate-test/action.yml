@@ -1,0 +1,102 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# The candidate images' tests, shared by candidate-image.yml's two paths:
+#   - `test` (same-repository pull requests): the images were pushed, and are pulled here by the digests `build`
+#     reported. The job's token can read packages and write nothing.
+#   - `build` on a fork's pull request: the images were --load'ed into this runner's daemon as
+#     `<image>:candidate-<tree>`, and no digest is given. A fork's token is read-only.
+# Steps: the smoke test's Postgres, setup-deps (node_modules for the integration suite), the production smoke
+# (scripts/ci/candidate-smoke.sh), the exchange image's refusal without its secret, and the integration suite
+# against the web image (scripts/ci/integration-against-image.sh). This is where dependency code runs, so it must
+# never be used in a job whose token can push packages or post statuses on a same-repository pull request.
+# Needs actions/checkout first, and IMAGE_WEB, IMAGE_FULL and IMAGE_EXCHANGE in the environment.
+# ─────────────────────────────────────────────────────────────────────────────
+name: Test the candidate images
+description: Smoke, exchange check and integration suite against candidate-image.yml's images
+
+inputs:
+  tree:
+    description: The tree of the merge ref the images were built from (40 hex)
+    required: true
+  web-digest:
+    description: The pushed web image's digest; empty for --load'ed images
+    default: ''
+  full-digest:
+    description: The pushed full image's digest; empty for --load'ed images
+    default: ''
+  exchange-digest:
+    description: The pushed exchange image's digest; empty for --load'ed images
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - name: Name the images under test
+      id: refs
+      shell: bash
+      env:
+        TREE: ${{ inputs.tree }}
+        WEB_DIGEST: ${{ inputs.web-digest }}
+        FULL_DIGEST: ${{ inputs.full-digest }}
+        EXCHANGE_DIGEST: ${{ inputs.exchange-digest }}
+      run: |
+        set -euo pipefail
+        : "${IMAGE_WEB:?}" "${IMAGE_FULL:?}" "${IMAGE_EXCHANGE:?}"
+        [[ "$TREE" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::unexpected tree '$TREE'"; exit 1; }
+        given=0
+        for digest in "$WEB_DIGEST" "$FULL_DIGEST" "$EXCHANGE_DIGEST"; do
+          [ -z "$digest" ] && continue
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::unexpected digest '$digest'"; exit 1; }
+          given=$((given + 1))
+        done
+        case "$given" in
+          3) web="${IMAGE_WEB}@${WEB_DIGEST}"; full="${IMAGE_FULL}@${FULL_DIGEST}"; exchange="${IMAGE_EXCHANGE}@${EXCHANGE_DIGEST}"; pull=true ;;
+          0) web="${IMAGE_WEB}:candidate-${TREE}"; full="${IMAGE_FULL}:candidate-${TREE}"; exchange="${IMAGE_EXCHANGE}:candidate-${TREE}"; pull=false ;;
+          *) echo "::error::give all three digests or none"; exit 1 ;;
+        esac
+        {
+          echo "git_sha=candidate-${TREE}"
+          echo "web=${web}"
+          echo "full=${full}"
+          echo "exchange=${exchange}"
+          echo "pull=${pull}"
+        } >> "$GITHUB_OUTPUT"
+    - name: Start the smoke test's database
+      shell: bash
+      env:
+        GIT_SHA: ${{ steps.refs.outputs.git_sha }}
+      run: nohup bash scripts/ci/candidate-smoke.sh prepare > "$RUNNER_TEMP/candidate-pg.log" 2>&1 &
+    # Pushed images are not in the local daemon: start pulling them now, while setup-deps runs. The smoke test
+    # and the integration run find them (or join the pull) instead of starting a cold one each.
+    - name: Start pulling the pushed images
+      if: steps.refs.outputs.pull == 'true'
+      shell: bash
+      env:
+        WEB: ${{ steps.refs.outputs.web }}
+        FULL: ${{ steps.refs.outputs.full }}
+        EXCHANGE: ${{ steps.refs.outputs.exchange }}
+      run: |
+        for ref in "$WEB" "$FULL" "$EXCHANGE"; do nohup docker pull -q "$ref" > /dev/null 2>&1 & done
+    # node_modules for the integration suite, which runs from the runner. The ARM tree is saved on main by
+    # build-cache.yml (setup-deps saves only on main), and the key carries runner.arch.
+    - uses: ./.github/actions/setup-deps
+    - name: Boot the ARM64 Alpine candidate through its production primary
+      shell: bash
+      env:
+        GIT_SHA: ${{ steps.refs.outputs.git_sha }}
+        WEB_DIGEST: ${{ inputs.web-digest }}
+        FULL_DIGEST: ${{ inputs.full-digest }}
+      run: bash scripts/ci/candidate-smoke.sh
+    - name: The exchange image runs (rmx-server refuses to start without its secret)
+      shell: bash
+      env:
+        REF: ${{ steps.refs.outputs.exchange }}
+      run: |
+        set -u
+        out=$(docker run --rm "$REF" 2>&1) && { echo "expected a refusal, got: $out"; exit 1; }
+        echo "$out" | grep -q 'RMX_INTERNAL_SECRET is required' || { echo "unexpected output: $out"; exit 1; }
+        docker image ls --digests "${IMAGE_EXCHANGE}" --format 'exchange image: {{.Size}}'
+    - name: Integration suite against the web image
+      shell: bash
+      env:
+        WEB_REF: ${{ steps.refs.outputs.web }}
+      run: bash scripts/ci/integration-against-image.sh

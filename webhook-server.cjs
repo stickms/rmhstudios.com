@@ -32,6 +32,17 @@ function readState(dir, name) {
 }
 const acceptedReleases = new Map();
 
+/* The GHCR repositories a prefetch pulls from. Only from this listener's own environment, never from a request: they
+   are the names deploy.sh pulls (same variables, same defaults; deploy.sh inherits this environment), and a signed
+   request names only digests. */
+const PREFETCH_IMAGES = {
+  web: process.env.GHCR_IMAGE || 'ghcr.io/stickms/rmhstudios-app',
+  full: process.env.GHCR_IMAGE_FULL || 'ghcr.io/stickms/rmhstudios-app-full',
+  exchange: process.env.GHCR_IMAGE_EXCHANGE || 'ghcr.io/stickms/rmhstudios-exchange',
+};
+const DIGEST_PATTERN = /^sha256:[0-9a-f]{64}$/;
+const prefetchRequests = new Set();
+
 /* A fixed PATH for the deploy (no inherited surprises), plus the directory of
    the node running THIS listener first: deploy.sh runs node for the release
    journal, and node is often not in the system directories (nvm/fnm/volta/tarball
@@ -47,6 +58,20 @@ const DEPLOY_PATH = [
 ]
   .filter((dir, index, all) => all.indexOf(dir) === index)
   .join(path.delimiter);
+
+/* `name` as found in one of the deploy PATH's directories (executable), or ''. */
+function onPath(name) {
+  for (const dir of DEPLOY_PATH.split(path.delimiter)) {
+    const file = path.join(dir, name);
+    try {
+      fs.accessSync(file, fs.constants.X_OK);
+      return file;
+    } catch {
+      /* not here */
+    }
+  }
+  return '';
+}
 
 function logMsg(msg) {
   const line = `[${new Date().toISOString()}] ${msg}\n`;
@@ -116,6 +141,81 @@ http
           res.writeHead(503);
           return res.end('Release status unavailable');
         }
+      }
+
+      /* CI pushed a release's images: pull them now (deploy/prefetch-images.sh), so the deploy that follows minutes
+         later, after the CI gate and the integration suite, finds them on disk instead of spending ~50 s pulling.
+         Best effort and fire-and-forget: the script waits its turn behind another prefetch, skips when disk is short,
+         never touches a container or a release tag, and records nothing in the release journal. Only the digests
+         come from the request (strictly validated); the repositories are this listener's own (PREFETCH_IMAGES). */
+      if (payload.action === 'prefetch') {
+        const digests = [
+          ['web', payload.web_digest],
+          ['full', payload.full_digest],
+          ['exchange', payload.exchange_digest],
+        ];
+        for (const [name, digest] of digests) {
+          const optional = name === 'exchange';
+          if (optional && (digest === undefined || digest === null || digest === '')) continue;
+          if (typeof digest !== 'string' || !DIGEST_PATTERN.test(digest)) {
+            res.writeHead(400);
+            return res.end(`A valid ${name} image digest is required`);
+          }
+        }
+        if (prefetchRequests.has(releaseId)) {
+          res.writeHead(202);
+          return res.end('Prefetch already requested');
+        }
+        const script = process.env.PREFETCH_SCRIPT || path.join(PROJECT_DIR, 'deploy/prefetch-images.sh');
+        if (!fs.existsSync(script)) {
+          logMsg(`Prefetch ${releaseId} ignored: ${script} is not in this checkout yet`);
+          res.writeHead(503);
+          return res.end('Prefetch is not available on this host yet');
+        }
+        const refs = digests
+          .filter(([, digest]) => typeof digest === 'string' && DIGEST_PATTERN.test(digest))
+          .map(([name, digest]) => `${PREFETCH_IMAGES[name]}@${digest}`);
+        const runId = (/^release-prefetch-(\d{1,18})-\d+$/.exec(releaseId) || [])[1] || '0';
+        /* Lower priority for the script and the docker CLI. The download and extraction run inside dockerd, which
+           neither reaches; what keeps a prefetch light is the script itself (one pull at a time, nothing to do when
+           the images are on disk). */
+        const shell = process.env.DEPLOY_SHELL || 'bash';
+        const nice = onPath('nice');
+        const ionice = onPath('ionice');
+        const argv = [
+          ...(ionice ? [ionice, '-c', '3'] : []),
+          ...(nice ? [nice, '-n', '10'] : []),
+          shell,
+          script,
+          ...refs,
+        ];
+        prefetchRequests.add(releaseId);
+        if (prefetchRequests.size > 256) prefetchRequests.delete(prefetchRequests.values().next().value);
+        logMsg(`Prefetch ${releaseId}: pulling ${refs.join(' ')}`);
+        const logFd = fs.openSync(LOG_FILE, 'a');
+        const child = spawn(argv[0], argv.slice(1), {
+          detached: true,
+          stdio: ['ignore', logFd, logFd],
+          cwd: PROJECT_DIR,
+          env: {
+            ...process.env,
+            PATH: DEPLOY_PATH,
+            PREFETCH_RUN_ID: runId,
+          },
+        });
+        fs.closeSync(logFd);
+        child.once('error', (error) => {
+          prefetchRequests.delete(releaseId);
+          logMsg(`Prefetch process failed to start: ${error.message}`);
+          res.writeHead(503);
+          res.end('Prefetch process failed to start');
+        });
+        child.once('spawn', () => {
+          res.writeHead(202);
+          res.end('Prefetching');
+          child.unref();
+        });
+        return;
       }
 
       /* Post-deploy verification failed (CI runs the slow suites AFTER the release

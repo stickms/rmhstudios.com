@@ -37,13 +37,31 @@
  *    if the manifest doesn't know about an image, it is served as-is exactly
  *    like before.
  *
- * Idempotent: a variant whose file is newer than its source is left alone, so
- * re-runs in a warm Docker layer cost nothing.
+ * Incremental: a variant file that already exists is left alone. Its name carries
+ * the content hash of its master, so an existing file IS the encode of exactly
+ * those bytes — with THIS script's widths and encoder settings and the installed
+ * sharp. That is what lets the Docker build seed `_variants/` from the previous
+ * build's output (Dockerfile `variants-seed`) and encode only new or changed
+ * masters; the seed's cache key therefore includes this file and
+ * scripts/media/pnpm-lock.yaml, so a seed never crosses encoder versions.
+ *
+ * `--prune` deletes every file under `_variants/` that this run's manifest does
+ * not name (a renamed, edited or deleted master's old variants, which a seed
+ * carries forward), so the output is the same set of files a cold run writes.
  *
  * Run: `pnpm images:variants` (and automatically as part of `pnpm build`).
  */
 
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  rmdirSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { createHash } from 'node:crypto';
 import { availableParallelism } from 'node:os';
 import { dirname, extname, join, relative, sep } from 'node:path';
@@ -102,6 +120,54 @@ const MIN_SOURCE_WIDTH = 400;
  * game's art without regenerating can't silently ship the full-size master.
  */
 const check = process.argv.includes('--check');
+
+/**
+ * `--prune`: after encoding, delete every file under `_variants/` that the fresh
+ * manifest does not name, and the directories that leaves empty. The Docker
+ * image-variants stage runs with it because its `_variants/` starts as a SEED of
+ * the previous build's files: without pruning, the variants of a master that was
+ * since edited, renamed or deleted would ride along into every later image (and
+ * the seed would only ever grow). Not the default, so a local `pnpm images:variants`
+ * keeps the files of a branch you switch back to. Ignored with `--check`, which
+ * writes nothing.
+ */
+const prune = process.argv.includes('--prune') && !check;
+
+const VARIANTS_DIR = join(PUBLIC_IMAGES, '_variants');
+
+/** Every file under `dir`, as absolute paths. */
+function listFiles(dir: string, out: string[] = []): string[] {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) listFiles(full, out);
+    else out.push(full);
+  }
+  return out;
+}
+
+/** Removes the empty directories below `dir` (not `dir` itself), deepest first. Returns true if `dir` is now empty. */
+function removeEmptyDirs(dir: string): boolean {
+  let empty = true;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory() && removeEmptyDirs(full)) rmdirSync(full);
+    else empty = false;
+  }
+  return empty;
+}
+
+/** Deletes every file under `_variants/` not in `keep`. Returns how many it deleted. */
+function pruneVariants(keep: ReadonlySet<string>): number {
+  if (!existsSync(VARIANTS_DIR)) return 0;
+  let removed = 0;
+  for (const file of listFiles(VARIANTS_DIR)) {
+    if (keep.has(file)) continue;
+    rmSync(file, { force: true });
+    removed++;
+  }
+  removeEmptyDirs(VARIANTS_DIR);
+  return removed;
+}
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -201,6 +267,8 @@ async function main() {
   let savedBytes = 0;
   const encodes: Array<() => Promise<void>> = [];
   const smallestVariants: Array<{ source: string; smallest: string }> = [];
+  // Every variant file this run's manifest names, for --prune.
+  const keep = new Set<string>();
 
   for (const absolute of sources) {
     const src = publicPath(absolute);
@@ -245,7 +313,10 @@ async function main() {
           'public',
           variantPath(src, hash, width, format).replace(/^\//, ''),
         );
-        if (existsSync(formatOut)) {
+        keep.add(formatOut);
+        // A zero-byte file is not an encode (an interrupted write, or a seed that
+        // lost its contents): encode it again rather than ship an empty variant.
+        if (existsSync(formatOut) && statSync(formatOut).size > 0) {
           skipped++;
           continue;
         }
@@ -279,6 +350,8 @@ async function main() {
   }
 
   await runPool(encodes, CONCURRENCY);
+
+  const pruned = prune ? pruneVariants(keep) : 0;
 
   // After the pool, so a variant written by this run is counted too.
   for (const { source, smallest } of smallestVariants) {
@@ -402,7 +475,9 @@ export function iconVariantUrl(src: string, width: number): string {
   // Build scripts report to the build log; this is the only output it produces.
   // eslint-disable-next-line no-console
   console.log(
-    `[images] ${entries.length} images with variants · ${written} written, ${skipped} up to date · ` +
+    `[images] ${entries.length} images with variants · ${written} written, ${skipped} up to date` +
+      (prune ? `, ${pruned} pruned` : '') +
+      ' · ' +
       `smallest variant saves ~${(savedBytes / 1024 / 1024).toFixed(1)} MB vs originals`,
   );
 }

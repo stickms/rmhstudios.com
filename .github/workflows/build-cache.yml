@@ -14,11 +14,19 @@ jobs:
   reusable-stages:
     if: github.ref == 'refs/heads/main'
     runs-on: ${{ vars.ARM64_BUILD_RUNNER || 'ubuntu-24.04-arm' }}
-    timeout-minutes: 25
+    # 35 (was 25): it also restores, and on a miss installs, the ARM node_modules (setup-deps, below).
+    timeout-minutes: 35
     steps:
+      # Blobless, without docs/ (.dockerignore drops it from the context); the workspace manifests stay for pnpm.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/docs/
+            /docs/*/build/package.json
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         with:
           cleanup: false
@@ -26,10 +34,43 @@ jobs:
         env:
           GHCR_TOKEN: ${{ github.token }}
         run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      # The same seed the image builds restore (deploy.yml, candidate-image.yml): cache-media then re-encodes only the
+      # masters that changed (it took 443 s cold), and the stage cache it publishes is keyed on the seed pull
+      # requests will restore next.
+      - name: Restore the image-variant seed
+        id: variants-seed
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/variants-seed
+          key: image-variants-arm-v1-${{ hashFiles('scripts/gen-image-variants.ts', 'scripts/media/pnpm-lock.yaml') }}-${{ hashFiles('public/images/**') }}
+          restore-keys: |
+            image-variants-arm-v1-${{ hashFiles('scripts/gen-image-variants.ts', 'scripts/media/pnpm-lock.yaml') }}-
       # Fingerprints are BuildKit's complete input graph, not HEAD^1. An earlier
       # cancelled update therefore cannot leave the cache permanently stale.
       - name: Publish reusable stage caches (no Vite build)
         # The same compression as the image build, so the cached layers need no conversion when they are exported.
         env:
           IMAGE_COMPRESSION: ${{ vars.DEPLOY_IMAGE_COMPRESSION || 'zstd' }}
-        run: docker buildx bake -f docker-bake.hcl cache-deps cache-prisma cache-prod cache-media cache-vibe cache-go cache-exchange
+          VARIANTS_SEED: ${{ steps.variants-seed.outputs.cache-matched-key != '' && '.cache/variants-seed' || '' }}
+        run: docker buildx bake -f docker-bake.hcl cache-deps cache-prisma cache-prod cache-media cache-vibe cache-go cache-exchange variants-export
+      # A push whose images were promoted (deploy.yml) built no variants, so this is where its tree's seed is saved;
+      # after a normal build deploy.yml usually saved it first and the restore above was exact.
+      - name: Replace the image-variant seed with these variants
+        id: variants-new
+        if: steps.variants-seed.outputs.cache-hit != 'true'
+        run: |
+          if [ -z "$(ls -A .cache/variants-export 2>/dev/null)" ]; then echo "No variants were exported; nothing to save."; exit 0; fi
+          rm -rf .cache/variants-seed && mv .cache/variants-export .cache/variants-seed
+          echo "save=true" >> "$GITHUB_OUTPUT"
+      - name: Save the image-variant seed
+        if: steps.variants-new.outputs.save == 'true'
+        continue-on-error: true # deploy.yml may have saved the same key first
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/variants-seed
+          key: ${{ steps.variants-seed.outputs.cache-primary-key }}
+      # The ARM node_modules tree. candidate-image.yml runs the integration suite from an ARM runner, and setup-deps
+      # saves a tree only from main (its key carries runner.arch), where no other job runs on ARM. This job runs on
+      # main after every image build and nightly, so a lockfile or schema change is installed and saved here once and
+      # every later pull request restores it (~25 s) instead of installing (2-3 min). A hit restores and saves nothing.
+      - uses: ./.github/actions/setup-deps

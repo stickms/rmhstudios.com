@@ -18,6 +18,9 @@ Terraform DNS config.
 | -------------------------------- | ------------------------------------------------------------------- |
 | `apache/`                        | vhosts (`rmhstudios.conf` — the front door + security headers/CSP) + the active-web-port include the hotswap flips |
 | `hotswap-web.sh`                 | blue/green web swap: start new container on the spare port (7005 ⇄ 7015), health-gate, flip Apache, smoke-test + bake, auto-rollback on sustained failure, then remove the old one |
+| `prefetch-images.sh`             | pulls a release's images by digest before its deploy (CI's `prefetch` request, or a deploy waiting for the lock) and tags them `prefetch-*`; never cleans up or touches containers |
+| `migrate-policy.sh`              | when `deploy.sh` may skip the Prisma migration check (no migration changed since the last successful release) |
+| `bake-policy.sh`                 | the bake's rollback policy, and when a waiting newer release may cut the bake short |
 | `smoke-test.sh`                  | post-deploy smoke test of the real user path through Apache (`/`, `/api/ready`, RSS, sitemap — content-asserted); run by the hotswap, or by hand |
 | `docker/`                        | Docker daemon config / helpers                                      |
 | `postgres/`                      | Postgres tuning + host setup (DB runs on the host, reached via `host.docker.internal`) |
@@ -53,6 +56,37 @@ Terraform DNS config.
    `prisma migrate deploy` in a throwaway container → `docker compose up -d
    --scale web=0` (everything except web) → **blue/green web hotswap**
    (`hotswap-web.sh`) → health checks → prune stale/rollback images.
+
+### Faster releases: prefetch, the migration skip and a shorter bake
+
+Three things keep merge-to-live short without weakening a gate:
+
+- **Prefetch.** As soon as the build job has pushed the images, CI sends a signed `prefetch` request
+  (`node .github/scripts/release-webhook.mjs prefetch`, with `WEB_DIGEST`, `FULL_DIGEST` and optionally
+  `EXCHANGE_DIGEST`). The listener checks the digests (`sha256:` + 64 hex), takes the repository names from its own
+  environment (`GHCR_IMAGE`, `GHCR_IMAGE_FULL`, `GHCR_IMAGE_EXCHANGE`, the same names `deploy.sh` pulls; never from the
+  request), answers 202 and starts `deploy/prefetch-images.sh` detached under `nice`/`ionice`. The script pulls one
+  image at a time by digest, tags each `<repo>:prefetch-<run id>-<epoch>-<digest 12 hex>` so the deploy's
+  `image prune -f` cannot take it as dangling, and skips (it never cleans up) when free disk is under
+  `DEPLOY_HEADROOM_GB + DEPLOY_PULL_RESERVE_GB`. It never touches a container or the `:latest`, `:rollback` or SHA tags.
+  A deploy that has to wait for the lock behind a running release, and is queued (below), starts the same script for its
+  own digests, so its pull stage is a manifest check (about 1 s against GHCR) instead of a cold pull. `deploy.sh` drops a prefetch tag once a
+  release has used it, when it belongs to an older CI run, or after `PREFETCH_TAG_TTL_SECONDS` (2 h); prefetch tags never
+  count as rollback images. The request is best effort: it never fails the build, and it records nothing in the release
+  journal. `DEPLOY_PREFETCH_WHILE_QUEUED=0` turns off the deploy-side prefetch.
+
+  **Restart the listener once from this checkout to enable it.** A listener started before this change answers the
+  `prefetch` request `200 Ignored`, and CI's step then prints a warning saying so; deploys are unaffected either way.
+  Copy `webhook-server.cjs` over and restart its unit **between deploys**, as described in step 2 above.
+- **The migration check is skipped when no migration changed.** `deploy/migrate-policy.sh` lets `deploy.sh` skip
+  `prisma migrate status`/`deploy` (a 1.2 GB container start: 2-4 s idle, 33-36 s during a deploy) only when the last
+  release to reach the migrate stage is the last successful one and `git diff <its sha> <target> -- prisma/migrations`
+  is empty. Every doubt runs the check as before: no successful release on record, a later release that migrated and
+  did not succeed, a commit missing from the clone, a diff error, or `DEPLOY_FORCE_MIGRATE_CHECK=1`. The check also
+  proved the database reachable before any service restarted; when it is skipped, the pool-sizing step that follows
+  must reach the database (`db-budget: max_connections=` in its output), or the full check runs after all. The
+  hotswap's `/api/ready` gate and the smoke test's DB-backed routes still prove it for the new web.
+- **A newer release may cut the bake short.** See *Rollback* below.
 
 `deploy.sh` takes `production` and an optional SHA (no SHA deploys
 the branch tip). It can also be run directly on the VPS.
@@ -149,6 +183,49 @@ It will not flip back to an old container that is not itself healthy (that point
 one stays live and the deploy fails as "ROLLBACK FAILED"). The new container also gets `HEALTH_TIMEOUT` (120 s) to start
 before the deploy gives up on it, which moves no traffic. It is web-only and runs after migrations: keep each release's
 schema change backward-compatible with the previous web (expand/contract). `BAKE_SECONDS=0` skips the bake.
+
+The deploy lock is held through the bake, so a release pushed meanwhile waits for it. A request that finds the lock
+held writes the deploy queue file (`/tmp/autodeploy-production.queue`) on arrival, replacing whatever was there, and
+blocks on the lock. Once it holds the lock it deploys only if the queue file still names it; otherwise a newer request
+replaced it, whether that request still waits or has already run, and it exits superseded (journal phase
+`superseded`). So the newest arrival runs next, and every older waiter is superseded, whichever takes the lock first.
+Nothing removes the queue file: the request that runs leaves its entry, so a newer request that writes the file while
+it deploys keeps its place (removing the file after the read used to drop that entry, and the newest commit then exited
+as superseded). A request that finds the file gone after the lock refuses to deploy and exits with a failure, since it
+cannot tell whether a newer request was dropped. A request that gives up on the lock (`DEPLOY_LOCK_WAIT_SECONDS`, 2700)
+removes only its own temp file, never a newer request's entry. The checks
+that end a request, a stale rollback (`DEPLOY_EXPECT_LIVE_ID` is no longer the live release) and a late push (the
+commit is an ancestor of the live release), run only after the lock, since the running deploy can still change `live`.
+When `deploy.sh` changes in the pull and re-execs itself, it keeps the lock: fd 200 stays open across the exec, and the
+new process uses it instead of reopening the file, so no waiter can take the lock in between.
+
+The queue file has four lines, written to a temp file beside it and renamed over it: the waiting `deploy.sh`'s PID,
+the commit it asks for (`DEPLOY_TARGET_SHA`, empty for a branch-tip run), its kind (`rollback` when
+`DEPLOY_EXPECT_LIVE_ID` or `ALLOW_OLDER_DEPLOY=1` is set, as the webhook's rollback action and the post-deploy guard do,
+else `push`), and the epoch second its lock wait runs out (arrival plus `DEPLOY_LOCK_WAIT_SECONDS`).
+
+`bake_policy_preempt` ends the bake early, **as a pass**, only when the release that runs next is sure to replace this
+one, the bake has run `BAKE_PREEMPT_MIN_SECONDS` (default: the grace window plus two probe intervals, 130 s), the last
+probe round was OK, and there has been no counted failure after the grace window (not one failed round past
+`BAKE_GRACE_SECONDS`, even one an OK round followed; the container not seen down; no restart at all). The lock holder
+decides what "sure to replace" means, since it holds the lock and knows its own commit: `deploy.sh` gives
+`hotswap-web.sh` the commit it reset to (`DEPLOY_HOLDER_SHA`), and `bake_newer_release_waiting` counts a waiter only
+when the queue file names a running `deploy.sh` other than this one, its kind is `push`, its commit is a full 40-hex SHA,
+this deploy's commit is a strict ancestor of it, and at least `BAKE_PREEMPT_WAITER_MIN_LOCK_SECONDS` (900 s) of its
+lock wait is left, so it does not give up on the lock while this deploy runs its health checks. A commit the clone lacks is fetched once
+(`timeout 20 git fetch origin <sha>`, safe under the lock and touching no worktree), the verdict is cached per waiting
+PID and SHA, and any failure means a full bake. So a late push for an older commit, a duplicate for the same commit, an
+unrelated commit, a branch-tip run, any rollback and a waiter about to give up on the lock all get the full bake; the log says once why a waiting request did
+not count. The log, the Discord checklist line ("bake cut short at 2m 10s: a newer release is waiting") and the release
+journal (phase `bake-cut-short`) say when a bake was cut. The waiting release then runs its own smoke gate and full
+bake. `BAKE_PREEMPT=0` always runs the full bake.
+
+The residual risks: the descendant push that cut the bake can still fail before it moves traffic (a fetch, pull or
+migration error, or its lock wait running out after all because this deploy's post-bake steps took longer than
+`BAKE_PREEMPT_WAITER_MIN_LOCK_SECONDS`), and a request that arrives after the cut, before this deploy releases the lock, replaces it in the
+queue file and runs instead (a late push for an older commit is then skipped once it holds the lock). In both cases
+nothing replaces the release whose bake was cut, and only the post-deploy guard watches it for the rest of what would
+have been its bake.
 
 **Automatic (everything else):** `deploy.sh` health-checks the hubs (`/health`, `HTTP_HEALTH_TRIES` x 5 s, 5 minutes)
 and watches the workers for a crash loop. A failed wave is not final: it watches `HEALTH_RECHECK_SECONDS` (90) more
