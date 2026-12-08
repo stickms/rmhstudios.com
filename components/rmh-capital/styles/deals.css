@@ -177,7 +177,10 @@
    to time, so it is the same under reduced motion and Still. */
 @supports (animation-timeline: view()) {
   .rmhc-root .rc-tape[data-live] :is(.rc-deals-decade-n, .rc-deals .rc-break-label) {
-    animation: rc-deals-whole linear both;
+    /* Longhands: the minifier folds a timeline into the `animation` shorthand, which browsers then drop. */
+    animation-name: rc-deals-whole;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
     animation-timeline: view(inline);
     animation-range: entry 0% exit 100%;
   }
