@@ -230,6 +230,7 @@ export function ListingForm({ listing, pending = false }: ListingFormProps) {
   };
   const draft: Draft = {
     listingType,
+    propertyType,
     price,
     beds,
     baths,

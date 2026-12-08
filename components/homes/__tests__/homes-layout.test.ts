@@ -89,6 +89,15 @@ describe('Homes: the six pages', () => {
     expect(read('../index/map-style.ts')).toContain('SURVEY_GROUND');
   });
 
+  it('lets no page sheet set its own ground, inks or faces', () => {
+    for (const file of ['index', 'listing', 'compare', 'submit', 'manage', 'rent-split']) {
+      const css = read(`../pages/${file}.css`);
+      expect(css, file).not.toMatch(/\.hm-p-[a-z]+\s*\{[^}]*--p-/);
+      expect(css, file).not.toMatch(/--site-(bg|text|accent):/);
+      expect(css, file).not.toMatch(/'(Gelasio|Spline Sans|Kumbh Sans|Bowlby One|Hepta Slab|DM Sans)'/);
+    }
+  });
+
   it('loads both faces of the site once, in the layout, and no page links a face of its own', () => {
     const layout = read('../../../app/routes/homes.tsx');
     expect(layout).toContain('familjenLatin');

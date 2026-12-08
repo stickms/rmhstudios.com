@@ -400,7 +400,7 @@ export function SplitSheet({ initial, onChange }: { initial: RentSplitState; onC
                 <span className="sp-foot-u"> / {tc('sp-month', { defaultValue: 'month' })}</span>
                 {ok && <span className="sp-foot-ok"> {tc('sp-adds-up', { defaultValue: '✓ adds up' })}</span>}
               </div>
-              <CopyButton value={m.shareUrl} label={t('rs-copy', { defaultValue: 'Copy share link' })} toastOnCopy className="sp-copy">
+              <CopyButton value={m.shareUrl} label={t('rs-copy', { defaultValue: 'Copy share link' })} toastOnCopy variant="default" className="sp-copy">
                 {t('rs-copy', { defaultValue: 'Copy share link' })}
               </CopyButton>
             </div>
