@@ -1,0 +1,9 @@
+/* stix-two-math-dl-400-normal */
+@font-face {
+  font-family: 'STIX Two Math';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url(./files/stix-two-math-dl-400-normal.woff2) format('woff2');
+  unicode-range: U+0020-007E,U+00A0-00FF,U+0391-03C9,U+2002-200A,U+2010-2015,U+2032-2034,U+2070-209F,U+2190-2194,U+21D2,U+21D4,U+2200-22FF,U+2308-230B,U+23B4-23B5,U+23DC-23DF,U+27E8-27E9,U+1D400-1D467,U+1D49C-1D4CF,U+1D538-1D56B,U+1D6E2-1D71B,U+210E,U+2102,U+211D,U+2115,U+2124;
+}

@@ -41,9 +41,16 @@ export const MED_CARD_VERSION = 'med-1';
  */
 export const POST_CARD_VERSION = 'post-1';
 
+/**
+ * The RMH Deeplink card in the lapis look (`lib/og/deeplink-card.server.tsx`), 2026-12-07: hatched lapis, gilt frame,
+ * IM Fell title and the Zaman astrolabe.
+ */
+export const DEEPLINK_CARD_VERSION = 'dl-1';
+
 /** By section card file or dynamic card kind; everything else is `OG_CARD_VERSION`. */
 const CARD_VERSIONS: Readonly<Record<string, string>> = {
   post: POST_CARD_VERSION,
+  deeplink: DEEPLINK_CARD_VERSION,
   med: MED_CARD_VERSION,
   'med-live': MED_CARD_VERSION,
   'med-school': MED_CARD_VERSION,

@@ -4,6 +4,7 @@ import { STATIC_CARDS } from '@/lib/og/static-cards';
 import { liveStatsFor } from '@/lib/og/live-stats.server';
 import { renderPageCard } from '@/lib/og/page-card.server';
 import { renderMedSectionCard } from '@/lib/og/med-card.server';
+import { renderDeeplinkCard } from '@/lib/og/deeplink-card.server';
 import { apps } from '@/lib/catalog';
 import { shuffle } from '@/lib/core/rng';
 
@@ -44,6 +45,16 @@ export const route = apiRoute('/api/og/section/$file', {
       const med = MED_SECTION_KIND[card.file];
       if (med) {
         const png = await renderMedSectionCard({ kind: med, title: card.title, subtitle: card.subtitle });
+        return new Response(new Uint8Array(png), {
+          headers: {
+            'Content-Type': 'image/png',
+            'Cache-Control': 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800',
+          },
+        });
+      }
+      // RMH Deeplink too: the lapis card (`lib/og/deeplink-card.server.tsx`).
+      if (card.file === 'deeplink') {
+        const png = await renderDeeplinkCard({ eyebrow: card.eyebrow, title: card.title, subtitle: card.subtitle });
         return new Response(new Uint8Array(png), {
           headers: {
             'Content-Type': 'image/png',
