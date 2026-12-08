@@ -74,9 +74,11 @@ BAKE_INTERVAL="${BAKE_INTERVAL:-20}"
 # grace has failed. deploy.sh passes its queue file, its own PID and the commit it shipped
 # (DEPLOY_HOLDER_SHA); without them (a hand run) nothing is ever waiting and the bake runs in full.
 # Only a push of a commit that descends from DEPLOY_HOLDER_SHA counts as waiting
-# (bake_newer_release_waiting), never a rollback, a late or duplicate push or a branch-tip run. That
-# waiter is the one that runs next, but it can still fail before it moves traffic (a fetch, pull or
-# migration error); then only the post-deploy guard covers the shortened bake.
+# (bake_newer_release_waiting), never a rollback, a late or duplicate push, a branch-tip run or a
+# waiter with under BAKE_PREEMPT_WAITER_MIN_LOCK_SECONDS (900 s) of its lock wait left. That waiter is
+# the one that runs next, but it can still fail before it moves traffic (a fetch, pull or migration
+# error, or its lock wait running out after all if this deploy's health checks run long); then only
+# the post-deploy guard covers the shortened bake.
 DEPLOY_QUEUE_FILE="${DEPLOY_QUEUE_FILE:-}"
 DEPLOY_PID="${DEPLOY_PID:-}"
 DEPLOY_HOLDER_SHA="${DEPLOY_HOLDER_SHA:-}"

@@ -28,10 +28,12 @@
 # replaces it minutes later, and that release runs its own smoke gate and bake. Only a waiter
 # that is sure to replace this release counts (bake_newer_release_waiting): a push of a commit
 # that descends from the one this deploy shipped. Not a rollback, not a late push for an older
-# commit, not a duplicate of this one, not a branch-tip run. The waiter can still fail before it
-# moves traffic (a fetch, pull or migration error), or a request that arrives after the cut
-# replaces it in the queue file and runs instead; then nothing may replace this release, and only
-# the post-deploy guard watches it for the rest of what would have been its bake.
+# commit, not a duplicate of this one, not a branch-tip run, and not one whose lock wait would
+# run out before this deploy is likely to finish. The waiter can still fail before it moves
+# traffic (a fetch, pull or migration error), time out on the lock all the same (this deploy's
+# post-bake steps ran longer than BAKE_PREEMPT_WAITER_MIN_LOCK_SECONDS), or a request that arrives
+# after the cut replaces it in the queue file and runs instead; then nothing may replace this
+# release, and only the post-deploy guard watches it for the rest of what would have been its bake.
 #
 # The counters are globals and the reason comes back in BAKE_REASON, so call these directly (not inside
 # `$(...)`, whose subshell would throw the counters away).
@@ -45,6 +47,11 @@ BAKE_RESTARTS_TOLERATED="${BAKE_RESTARTS_TOLERATED:-1}"
 # intervals (90 + 2 x 20 = 130 s at the defaults), so at least two counted rounds have run.
 BAKE_PREEMPT="${BAKE_PREEMPT:-1}"
 BAKE_PREEMPT_MIN_SECONDS="${BAKE_PREEMPT_MIN_SECONDS:-$(( BAKE_GRACE_SECONDS + 2 * ${BAKE_INTERVAL:-20} ))}"
+# The least lock-wait budget a waiting request must have left for it to cut the bake short. A waiter
+# gives up on the lock DEPLOY_LOCK_WAIT_SECONDS (2700 s) after it arrived, and this deploy still has
+# its health checks (up to five minutes, plus a 90 s second look) and clean-up to run after the bake;
+# a waiter that would time out before this deploy releases the lock never ships.
+BAKE_PREEMPT_WAITER_MIN_LOCK_SECONDS="${BAKE_PREEMPT_WAITER_MIN_LOCK_SECONDS:-900}"
 
 bake_policy_init() {
     BAKE_REASON=""
@@ -136,7 +143,8 @@ bake_policy_preempt() {
 # that finds the lock held writes the queue file and blocks on the lock (deploy.sh), and the newest one
 # to arrive replaces it; once it holds the lock, a request the queue file does not name exits
 # superseded, so the request named there is the one that runs next. Lines: 1 its PID, 2 its
-# DEPLOY_TARGET_SHA (empty for a branch-tip run), 3 its kind (push or rollback). All of these must hold:
+# DEPLOY_TARGET_SHA (empty for a branch-tip run), 3 its kind (push or rollback), 4 the epoch second its
+# lock wait runs out (deploy.sh's `flock -w`). All of these must hold:
 #   - line 1 is a LIVE deploy.sh other than this deploy (a PID that is gone, or reused by some other
 #     program, checked through /proc where there is one, does not count);
 #   - line 3 is `push`: a rollback ships only if the release it names is still live, and that
@@ -144,7 +152,9 @@ bake_policy_preempt() {
 #   - line 2 is a full 40-hex SHA, and this deploy's commit is a strict ancestor of it. A late push
 #     for an older commit, a duplicate for this one, an unrelated commit and a branch-tip run never
 #     count: deploy.sh may skip them once it holds the lock, or ship something this release did not
-#     contain.
+#     contain;
+#   - line 4 is at least BAKE_PREEMPT_WAITER_MIN_LOCK_SECONDS from now: a waiter that would give up on
+#     the lock before this deploy finishes its health checks never ships. Checked on every call.
 # A waiting commit that is not in the clone is fetched once (`timeout 20 git fetch origin <sha>`: this
 # deploy holds the lock, and a fetch touches no worktree). The verdict of that check is kept per waiting
 # PID and SHA (BAKE_WAITER_KEY, BAKE_WAITER_VERDICT), so each waiter costs at most one fetch; liveness
@@ -153,10 +163,10 @@ bake_policy_preempt() {
 # a hand-run hotswap has no queue. Call it directly, not in `$(...)`, or the cache is thrown away.
 # shellcheck disable=SC2034  # BAKE_WAITER_NOTE is read by hotswap-web.sh
 bake_newer_release_waiting() {
-    local queue=$1 self=$2 holder=${3:-} repo=${4:-.} pid="" sha="" kind="" cmd key
+    local queue=$1 self=$2 holder=${3:-} repo=${4:-.} pid="" sha="" kind="" deadline="" cmd key left
     BAKE_WAITER_NOTE=""
     [ -n "$queue" ] && [ -r "$queue" ] || return 1
-    { IFS= read -r pid; IFS= read -r sha; IFS= read -r kind; } < "$queue" 2>/dev/null || true
+    { IFS= read -r pid; IFS= read -r sha; IFS= read -r kind; IFS= read -r deadline; } < "$queue" 2>/dev/null || true
     [[ "$pid" =~ ^[0-9]+$ ]] || return 1
     [ "$pid" != "$self" ] || return 1
     kill -0 "$pid" 2>/dev/null || return 1
@@ -179,6 +189,16 @@ bake_newer_release_waiting() {
     fi
     if [ "$sha" = "$holder" ]; then
         BAKE_WAITER_NOTE="the waiting request is for this same commit"
+        return 1
+    fi
+    if ! [[ "$deadline" =~ ^[0-9]{1,12}$ ]]; then
+        BAKE_WAITER_NOTE="the waiting request's lock deadline is unknown"
+        return 1
+    fi
+    left=$(( deadline - $(date +%s) ))
+    if [ "$left" -lt "$BAKE_PREEMPT_WAITER_MIN_LOCK_SECONDS" ]; then
+        # No seconds count in the note: hotswap-web.sh logs it again only when it changes.
+        BAKE_WAITER_NOTE="the waiting request gives up on the lock in less than the ${BAKE_PREEMPT_WAITER_MIN_LOCK_SECONDS}s this deploy may still need"
         return 1
     fi
     key="${pid}:${sha}"

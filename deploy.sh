@@ -75,6 +75,7 @@ release_event() {
 
 LOCKFILE="${DEPLOY_LOCKFILE:-/tmp/autodeploy-${ENVIRONMENT}.lock}"
 QUEUE_FILE="${DEPLOY_QUEUE_FILE:-/tmp/autodeploy-${ENVIRONMENT}.queue}"
+LOCK_WAIT_SECONDS="${DEPLOY_LOCK_WAIT_SECONDS:-2700}"
 DEPLOY_LOG="/tmp/autodeploy-${ENVIRONMENT}-$$.log"
 DISCORD_WEBHOOK="${DISCORD_WEBHOOK_URL:-}"
 
@@ -790,18 +791,25 @@ skip_if_older_than_live() {
 
 # The queue file names the request that runs next: the newest one to find the lock held. Every such
 # request writes it on arrival, replacing the one before, and once a request holds the lock it
-# deploys only if the queue file still names it (below). Three lines, so the running deploy's bake can
-# tell what is waiting (bake_newer_release_waiting in deploy/bake-policy.sh, which cuts the bake short
-# only for a push of a commit that descends from the one this deploy shipped):
+# deploys only if the queue file still names it (below). Nothing removes it: a request that runs
+# leaves its own entry, so one still waiting behind it reads that PID and is superseded, and a
+# newer request that wrote it meanwhile keeps its place (removing it after the read used to drop
+# such an entry, and that newer request then exited as superseded, with nothing newer to run).
+# Four lines, so the running deploy's bake can tell what is waiting (bake_newer_release_waiting in
+# deploy/bake-policy.sh, which cuts the bake short only for a push of a commit that descends from
+# the one this deploy shipped, with enough lock wait left to deploy after it):
 #   1. the waiting deploy.sh's PID (the only line older readers look at);
 #   2. its DEPLOY_TARGET_SHA, empty for a branch-tip run;
 #   3. its kind: `rollback` when DEPLOY_EXPECT_LIVE_ID or ALLOW_OLDER_DEPLOY=1 is set (the webhook's rollback
-#      action and the post-deploy guard set them), else `push`.
+#      action and the post-deploy guard set them), else `push`;
+#   4. the epoch second its lock wait runs out (arrival + DEPLOY_LOCK_WAIT_SECONDS; it starts waiting a
+#      moment later, so the real deadline is no earlier).
 # Written to a temp file in the same directory and renamed over it, so a reader never sees half of it.
 write_queue_entry() {
-    local kind=push tmp="${QUEUE_FILE}.$$"
+    local kind=push tmp="${QUEUE_FILE}.$$" deadline
     if [ -n "${DEPLOY_EXPECT_LIVE_ID:-}" ] || [ "${ALLOW_OLDER_DEPLOY:-0}" = 1 ]; then kind=rollback; fi
-    { printf '%s\n%s\n%s\n' "$$" "$DEPLOY_TARGET_SHA" "$kind" > "$tmp" && mv -f "$tmp" "$QUEUE_FILE"; } || {
+    deadline=$(( $(date +%s) + LOCK_WAIT_SECONDS ))
+    { printf '%s\n%s\n%s\n%s\n' "$$" "$DEPLOY_TARGET_SHA" "$kind" "$deadline" > "$tmp" && mv -f "$tmp" "$QUEUE_FILE"; } || {
         rm -f "$tmp"
         log "FATAL: cannot write the deploy queue file $QUEUE_FILE."
         exit 1
@@ -846,16 +854,26 @@ if ! flock -n 200; then
     # (the exit trap reports it) instead of leaving it "queued" forever. A request that
     # gives up removes only its own temp file: the queue file may name a newer request by now.
     # (The running deploy's bake may end early for this request: bake_newer_release_waiting.)
-    if ! flock -w "${DEPLOY_LOCK_WAIT_SECONDS:-2700}" 200; then
-        log "FATAL: Failed to acquire deploy lock within ${DEPLOY_LOCK_WAIT_SECONDS:-2700}s — another deploy is wedged (see 'fuser $LOCKFILE')."
+    if ! flock -w "$LOCK_WAIT_SECONDS" 200; then
+        log "FATAL: Failed to acquire deploy lock within ${LOCK_WAIT_SECONDS}s — another deploy is wedged (see 'fuser $LOCKFILE')."
         rm -f "${QUEUE_FILE}.$$"
         stop_queued_prefetch
         exit 1
     fi
 
     # Check if we're still the most recent queued instance. A newer request replaced this one in the
-    # queue file, or has already run and removed it: either way this one is superseded.
+    # queue file, whether it is still waiting or has run since (it leaves its entry): either way this
+    # one is superseded.
     queued_pid=""
+    if [ ! -e "$QUEUE_FILE" ]; then
+        # Nothing in this version removes it, so something else did (a hand clean-up of /tmp, or a holder
+        # still running an older deploy.sh that removed it after its read). Whether a newer request
+        # wrote it is unknown: deploying could run an older commit after a newer one, so stop, and say so.
+        stop_queued_prefetch
+        log "FATAL: the deploy queue file $QUEUE_FILE vanished while this request waited; not deploying. If it is the newest commit, deploy it again."
+        discord_close 16711680 "⚠️ queue file vanished while queued; not deployed — re-run if this is the newest commit"
+        exit 1
+    fi
     read -r queued_pid 2>/dev/null < "$QUEUE_FILE" || true
     if [ "$queued_pid" != "$$" ]; then
         stop_queued_prefetch
@@ -865,10 +883,9 @@ if ! flock -n 200; then
         exit 0
     fi
 
-    # We're the latest — clear queue and proceed. A prefetch still running is left to finish: the pull stage's
-    # `docker pull` of the same digest waits on the layer downloads already in flight in the daemon instead of
-    # starting them over.
-    rm -f "$QUEUE_FILE"
+    # We're the latest: proceed, leaving the entry in place (see write_queue_entry). A prefetch still running
+    # is left to finish: the pull stage's `docker pull` of the same digest waits on the layer downloads already
+    # in flight in the daemon instead of starting them over.
     log "=== Queued deploy now executing ==="
 fi
 
@@ -1536,7 +1553,8 @@ export HEALTH_RESULT_FILE=$(mktemp)
 # The deploy flock is held through the bake, so a newer push queues behind it; it
 # is given the queue file, this deploy's PID and the commit it shipped
 # (DEPLOY_HOLDER_SHA), and once a push of a commit that descends from that one
-# waits there and the bake has had BAKE_PREEMPT_MIN_SECONDS of clean rounds (130 s
+# waits there, with at least BAKE_PREEMPT_WAITER_MIN_LOCK_SECONDS of its lock
+# wait left (line 4 of the queue file), and the bake has had BAKE_PREEMPT_MIN_SECONDS of clean rounds (130 s
 # by default) it ends the bake early as a pass (bake_newer_release_waiting and
 # bake_policy_preempt in deploy/bake-policy.sh, BAKE_PREEMPT=0 to turn off). The
 # checklist line and the journal (phase bake-cut-short) say so.

@@ -92,14 +92,15 @@ exit 0
   return { dir, result, out: result.stdout + result.stderr };
 }
 
-// A stand-in for the deploy waiting on the lock: deploy.sh writes its PID, target commit and kind to the queue file.
-function queuedDeploy(sha = CHILD, kind = 'push') {
+// A stand-in for the deploy waiting on the lock: deploy.sh writes its PID, target commit, kind and lock deadline (epoch
+// seconds; a full 2700 s wait from now by default) to the queue file.
+function queuedDeploy(sha = CHILD, kind = 'push', lockLeft = 2700) {
   const d = mkdtempSync(join(tmpdir(), 'rmh-hotswap-queue-'));
   dirs.push(d);
   const waiting = spawn('/bin/bash', ['-c', 'exec -a deploy.sh sleep 60'], { stdio: 'ignore' });
   children.push(waiting);
   const queue = join(d, 'queue');
-  writeFileSync(queue, `${waiting.pid}\n${sha}\n${kind}\n`);
+  writeFileSync(queue, `${waiting.pid}\n${sha}\n${kind}\n${Math.floor(Date.now() / 1000) + lockLeft}\n`);
   return { queue, pid: String(waiting.pid) };
 }
 // This deploy shipped PARENT.
@@ -144,16 +145,23 @@ describe.skipIf(process.platform !== 'linux')('hotswap bake: a newer release cut
   }, 45_000);
 
   it('runs the full bake, and says why, when the waiting request will not replace this release', () => {
-    const cases: Array<{ sha: string; kind: string; why: string }> = [
+    const cases: Array<{ sha: string; kind: string; why: string; holder?: string; lockLeft?: number }> = [
       // A late push for an older commit: this deploy shipped CHILD, the waiter asks for its parent.
       { sha: PARENT, kind: 'push', why: 'does not descend from' },
       { sha: CHILD, kind: 'push', why: 'is for this same commit' },
       { sha: PARENT, kind: 'rollback', why: 'is a rollback, not a push' },
       { sha: '', kind: 'push', why: 'names no commit: a branch-tip run' },
+      // A descendant push that would give up on the lock before this deploy finishes its health checks.
+      { sha: CHILD, kind: 'push', why: 'gives up on the lock in less than', holder: PARENT, lockLeft: 300 },
     ];
     for (const c of cases) {
-      const { queue } = queuedDeploy(c.sha, c.kind);
-      const r = harness({ BAKE_SECONDS: '3', DEPLOY_QUEUE_FILE: queue, DEPLOY_PID: '1', DEPLOY_HOLDER_SHA: CHILD });
+      const { queue } = queuedDeploy(c.sha, c.kind, c.lockLeft);
+      const r = harness({
+        BAKE_SECONDS: '3',
+        DEPLOY_QUEUE_FILE: queue,
+        DEPLOY_PID: '1',
+        DEPLOY_HOLDER_SHA: c.holder ?? CHILD,
+      });
       expect(r.result.status, r.out).toBe(0);
       expect(r.out).toContain('a request waits for the deploy lock, but the bake runs in full');
       expect(r.out).toContain(c.why);

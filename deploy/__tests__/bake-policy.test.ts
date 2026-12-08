@@ -219,6 +219,9 @@ describe.skipIf(process.platform !== 'linux')('bake policy: is a newer release w
     return String(p.pid);
   };
   const waiter = deploy();
+  // Line 4: the waiter's lock deadline, a full lock wait (2700 s) from now.
+  const at = (secondsFromNow: number) => String(Math.floor(Date.now() / 1000) + secondsFromNow);
+  const T = at(2700);
   let n = 0;
   const queue = (content: string) => {
     const file = join(root, `queue-${n++}`);
@@ -239,43 +242,64 @@ describe.skipIf(process.platform !== 'linux')('bake policy: is a newer release w
 
   it('cuts the bake for a push of a descendant commit, fetching it once if the clone lacks it', () => {
     const before = fetches();
-    expect(ask(queue(`${waiter}\n${C}\npush\n`), B, { calls: 3 })).toBe('waiting\nwaiting\nwaiting');
+    expect(ask(queue(`${waiter}\n${C}\npush\n${T}\n`), B, { calls: 3 })).toBe('waiting\nwaiting\nwaiting');
     expect(fetches() - before).toBe(1);
     // In the clone already: no fetch at all.
-    expect(ask(queue(`${waiter}\n${B}\npush\n`), A)).toBe('waiting');
+    expect(ask(queue(`${waiter}\n${B}\npush\n${T}\n`), A)).toBe('waiting');
     expect(fetches() - before).toBe(1);
   });
 
   it('runs the full bake for a late push of an older commit, the same commit, or an unrelated one', () => {
-    expect(ask(queue(`${waiter}\n${A}\npush\n`), B)).toMatch(/^none\|the waiting \w+ does not descend from/);
-    expect(ask(queue(`${waiter}\n${B}\npush\n`), B)).toBe('none|the waiting request is for this same commit');
-    expect(ask(queue(`${waiter}\n${U}\npush\n`), B)).toMatch(/^none\|the waiting \w+ does not descend from/);
+    expect(ask(queue(`${waiter}\n${A}\npush\n${T}\n`), B)).toMatch(/^none\|the waiting \w+ does not descend from/);
+    expect(ask(queue(`${waiter}\n${B}\npush\n${T}\n`), B)).toBe('none|the waiting request is for this same commit');
+    expect(ask(queue(`${waiter}\n${U}\npush\n${T}\n`), B)).toMatch(/^none\|the waiting \w+ does not descend from/);
   });
 
   it('runs the full bake when the waiting commit is not in the clone and cannot be fetched, and asks only once', () => {
     const before = fetches();
-    expect(ask(queue(`${waiter}\n${C}\npush\n`), B, { repo: offline, calls: 2 })).toMatch(
+    expect(ask(queue(`${waiter}\n${C}\npush\n${T}\n`), B, { repo: offline, calls: 2 })).toMatch(
       /^none\|the waiting \w+ does not descend from .*\nnone\|/,
     );
     expect(fetches() - before).toBe(1);
     // A commit that exists nowhere.
-    expect(ask(queue(`${waiter}\n${'e'.repeat(40)}\npush\n`), B)).toMatch(/^none\|.*could not be fetched/);
+    expect(ask(queue(`${waiter}\n${'e'.repeat(40)}\npush\n${T}\n`), B)).toMatch(/^none\|.*could not be fetched/);
   });
 
   it('runs the full bake for a rollback, a branch-tip run, an old one-line queue file or an unknown holder commit', () => {
-    expect(ask(queue(`${waiter}\n${C}\nrollback\n`), B)).toBe('none|the waiting request is a rollback, not a push');
-    expect(ask(queue(`${waiter}\n\npush\n`), B)).toBe('none|the waiting request names no commit: a branch-tip run');
+    expect(ask(queue(`${waiter}\n${C}\nrollback\n${T}\n`), B)).toBe('none|the waiting request is a rollback, not a push');
+    expect(ask(queue(`${waiter}\n\npush\n${T}\n`), B)).toBe('none|the waiting request names no commit: a branch-tip run');
     expect(ask(queue(`${waiter}\n`), B)).toMatch(/^none\|the waiting request is a request of unknown kind/);
-    expect(ask(queue(`${waiter}\n${C.slice(0, 12)}\npush\n`), B)).toMatch(/^none\|the waiting request names no commit/);
-    expect(ask(queue(`${waiter}\n${C}\npush\n`), '')).toBe("none|this deploy's commit is unknown");
+    expect(ask(queue(`${waiter}\n${C.slice(0, 12)}\npush\n${T}\n`), B)).toMatch(/^none\|the waiting request names no commit/);
+    expect(ask(queue(`${waiter}\n${C}\npush\n${T}\n`), '')).toBe("none|this deploy's commit is unknown");
+  });
+
+  it('runs the full bake for a waiter whose lock wait runs out before this deploy may finish, or is unknown', () => {
+    // 900 s by default: a waiter that would give up on the lock during this deploy's health checks never ships.
+    expect(ask(queue(`${waiter}\n${C}\npush\n${at(600)}\n`), B)).toBe(
+      'none|the waiting request gives up on the lock in less than the 900s this deploy may still need',
+    );
+    expect(ask(queue(`${waiter}\n${C}\npush\n${at(-5)}\n`), B)).toMatch(/^none\|the waiting request gives up/);
+    expect(ask(queue(`${waiter}\n${C}\npush\n${at(1000)}\n`), B)).toBe('waiting');
+    // A three-line entry (no deadline) or a garbled one.
+    expect(ask(queue(`${waiter}\n${C}\npush\n`), B)).toBe("none|the waiting request's lock deadline is unknown");
+    expect(ask(queue(`${waiter}\n${C}\npush\nsoon\n`), B)).toBe("none|the waiting request's lock deadline is unknown");
+    // The margin is configurable, and checked on every call although the ancestry verdict is cached.
+    expect(
+      run(
+        `f=${queue(`${waiter}\n${C}\npush\n${at(400)}\n`)}\n` +
+          `bake_newer_release_waiting $f 1 ${B} ${clone} && echo waiting || echo none\n` +
+          `BAKE_PREEMPT_WAITER_MIN_LOCK_SECONDS=300\n` +
+          `bake_newer_release_waiting $f 1 ${B} ${clone} && echo waiting || echo none`,
+      ).out,
+    ).toBe('none\nwaiting');
   });
 
   it('ignores this deploy itself, a dead PID, a PID reused by another program, garbage and a missing file', () => {
-    expect(ask(queue(`${waiter}\n${C}\npush\n`), B, { self: waiter })).toBe('none|');
-    expect(ask(queue(`999999999\n${C}\npush\n`), B)).toBe('none|');
+    expect(ask(queue(`${waiter}\n${C}\npush\n${T}\n`), B, { self: waiter })).toBe('none|');
+    expect(ask(queue(`999999999\n${C}\npush\n${T}\n`), B)).toBe('none|');
     const other = spawn('/bin/sleep', ['30'], { stdio: 'ignore' });
     children.push(other);
-    expect(ask(queue(`${other.pid}\n${C}\npush\n`), B)).toBe('none|');
+    expect(ask(queue(`${other.pid}\n${C}\npush\n${T}\n`), B)).toBe('none|');
     expect(ask(queue('not-a-pid\n'), B)).toBe('none|');
     expect(ask(join(root, 'no-such-queue-file'), B)).toBe('none|');
     expect(run(`bake_newer_release_waiting "" 1 && echo waiting || echo none`).out).toBe('none');
@@ -284,7 +308,7 @@ describe.skipIf(process.platform !== 'linux')('bake policy: is a newer release w
   it('stops counting a waiter once it has gone, though its verdict is cached', () => {
     const gone = spawn('/bin/bash', ['-c', 'exec -a deploy.sh sleep 60'], { stdio: 'ignore' });
     children.push(gone);
-    const file = queue(`${gone.pid}\n${C}\npush\n`);
+    const file = queue(`${gone.pid}\n${C}\npush\n${T}\n`);
     const out = run(
       `bake_newer_release_waiting ${file} 1 ${B} ${clone} && echo waiting || echo none\n` +
         `kill ${gone.pid}; wait ${gone.pid} 2>/dev/null; sleep 0.2\n` +
