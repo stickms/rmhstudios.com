@@ -76,7 +76,7 @@ One restaurant, five different tables, no shared figure:
 | Page | Grammar | Figure | Display |
 | --- | --- | --- | --- |
 | House | crane ride, horizontal | years hung from the hook as lilac cards on cables; the ribbed rule is the rail; A-A wipe in silver, violet handle | Besley 900 years, italic for the kept things |
-| Rooms | drawing sheet and schedule | Prussian `#0c3558` print inside its frame on the steel, candle flames, violet dimension lines | Besley 600 capitals, +0.06em |
+| Rooms | drawing sheet and schedule | ink drawing on the plate `#221c2c` inside its frame on the steel (ink, muted hairlines, no blue), candle flames, violet dimension lines and chosen room | Besley 600 capitals, +0.06em |
 | Private dining | tablescape on plate beside one card letter | table from above, ink dishes, candles | Besley 600 total, 400 heads |
 | Reservations | the book on one card, margin on steel | tally ledger | Besley 700 dates |
 | Visit | board of card and plate panels, 4 px gutters | lit sign lamp (candle as background), hatched weighbridge apron, violet chevrons | Besley 900 capitals |
