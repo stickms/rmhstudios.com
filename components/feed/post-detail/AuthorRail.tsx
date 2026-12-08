@@ -111,9 +111,11 @@ function AuthorRailBody({ user }: { user: AuthorRailUser }) {
       {data ? (
         <p className="site-margin__row-meta site-margin__author-counts">
           <bdi>
-            {t('author-rail-counts', {
+            {t('author-rail-follower-counts', {
+              count: followers,
               followers: fmt.number(followers),
               following: fmt.number(data.followingCount),
+              defaultValue_one: '{{followers}} follower · {{following}} following',
               defaultValue: '{{followers}} followers · {{following}} following',
             })}
           </bdi>

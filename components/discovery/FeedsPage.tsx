@@ -248,11 +248,11 @@ export function FeedsPage({
           <EmptyState
             title={t('feeds-signin', { defaultValue: 'Sign in to build and follow feeds' })}
             action={
-              <Link to="/login" search={{ callbackURL: '/feeds' }}>
-                <Button variant="default">
+              <Button asChild variant="default">
+                <Link to="/login" search={{ callbackURL: '/feeds' }}>
                   {t('feeds-signin-cta', { defaultValue: 'Sign in' })}
-                </Button>
-              </Link>
+                </Link>
+              </Button>
             }
           />
         ) : tab === 'lists' ? (
@@ -277,6 +277,14 @@ export function FeedsPage({
               <FeedSectionsSkeleton label={t('feeds-loading', { defaultValue: 'Loading feeds…' })} />
             ) : (
               <div className={cn('space-y-6', arrival)}>
+                {lists.mine.length + lists.subscribed.length + lists.popular.length === 0 && !creating ? (
+                  <EmptyState
+                    title={t('feeds-empty', { defaultValue: 'No feeds yet' })}
+                    description={t('feeds-empty-body', {
+                      defaultValue: 'A feed gathers posts by people, tags and words you choose. Make the first one.',
+                    })}
+                  />
+                ) : null}
                 <Section title={t('feeds-mine', { defaultValue: 'Your feeds' })} items={lists.mine} />
                 <Section
                   title={t('feeds-subscribed', { defaultValue: 'Subscribed' })}

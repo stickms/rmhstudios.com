@@ -63,7 +63,7 @@ function AiPracticesPage() {
   const { t } = useTranslation('f-dev-ai');
   return (
     <PageLayout title={t('title', { defaultValue: 'Coding with AI' })} backTo="/developer">
-      <article className="mx-auto max-w-[68ch] space-y-8 px-4 pt-4 pb-12">
+      <article className="max-w-[68ch] space-y-8 pb-12">
         <p className="text-lg leading-relaxed text-site-text">
           {t('lede', {
             defaultValue:

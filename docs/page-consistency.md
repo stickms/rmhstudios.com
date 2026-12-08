@@ -62,8 +62,10 @@ function ExamplePage() {
 
 `PageLayout` (`components/feed/PageLayout.tsx`) supplies the title block (`t-title`, no kicker above it; in the Meniscus
 shell a 32px 600 title with the description in the muted ink and the back link a quiet pill), an optional description,
-an optional back link (`backTo`/`backLabel`), optional breadcrumbs, a `headerRight` slot and the content column at the
-right measure. There is no app-frame edge, no in-page sidebar and no fixed header: the shell owns navigation (the
+an optional back link (`backTo`/`backLabel`), optional breadcrumbs (drawn only when at least one crumb links somewhere:
+a single unlinked crumb would repeat the title), a `headerRight` slot and the content column at the right measure. The
+column already carries the page gutter, so `children` add no `px-*`/`mx-auto` inset of their own; `PageFrame` has no
+gutter and its pages pad themselves. There is no app-frame edge, no in-page sidebar and no fixed header: the shell owns navigation (the
 sidebar on desktop, the docked globe on a phone) and the page title scrolls with the page.
 
 `rightSidebar` is not an in-page column: it is portalled into the shell's margin column, which exists only on wide

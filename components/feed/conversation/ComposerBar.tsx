@@ -205,8 +205,7 @@ export function ComposerBar({
                   rows={1}
                   maxLength={MESSAGE_MAX_LENGTH}
                   {...savedReplies.fieldProps}
-                  className="surface-field text-site-text placeholder:text-site-text-muted text-sm rounded-site px-3 py-2 resize-none max-h-32 overflow-y-auto"
-                  style={{ minHeight: '42px' }}
+                  className="surface-field text-site-text placeholder:text-site-text-muted text-sm rounded-site px-3 py-2 min-h-11 resize-none max-h-32 overflow-y-auto"
                 />
                 {shortcodes.menu}
                 {slash.popover}

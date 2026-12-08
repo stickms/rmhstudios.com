@@ -2,7 +2,6 @@ import { useRefusalText } from '@/components/errors/useRefusalText';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { UserPlus, Users, X } from 'lucide-react';
-import { IconButton } from '@/components/ui/icon-button';
 import { Button } from '@/components/ui/button';
 import { useArrival } from '@/components/ui/arrive';
 import { SkeletonText } from '@/components/ui/skeleton';
@@ -143,9 +142,11 @@ export function GroupChatsColumn({
           className={arrival}
           title={t('sign-in-to-use-group-chats', { defaultValue: 'Sign in to use group chats' })}
           action={
-            <Link to="/login" search={{ callbackURL: '/groups' }}>
-              <Button variant="default">{t('sign-in', { defaultValue: 'Sign in' })}</Button>
-            </Link>
+            <Button asChild variant="default">
+              <Link to="/login" search={{ callbackURL: '/groups' }}>
+                {t('sign-in', { defaultValue: 'Sign in' })}
+              </Link>
+            </Button>
           }
         />
       </>
@@ -160,19 +161,18 @@ export function GroupChatsColumn({
       {!embedded && (
         <h1 className="t-title pb-3">{t('group-chats', { defaultValue: 'Group chats' })}</h1>
       )}
-      <div className="flex flex-wrap items-center gap-2 pb-3">
+      {/* Search and the labelled New action share one row at every width (page-consistency, "The New action"). */}
+      <div className="flex items-center gap-2 pb-3">
         <SearchField
-          containerClassName="min-w-full sm:min-w-48 sm:flex-1"
+          containerClassName="min-w-0 flex-1"
           value={query}
           onValueChange={setQuery}
           placeholder={t('search-groups-placeholder', { defaultValue: 'Search groups…' })}
           aria-label={t('search-groups', { defaultValue: 'Search groups' })}
         />
-        <IconButton
-          icon={UserPlus}
-          label={t('new-group', { defaultValue: 'New group' })}
-          onClick={() => setShowForm((v) => !v)}
-        />
+        <Button variant="default" size="sm" className="shrink-0" aria-expanded={showForm} onClick={() => setShowForm((v) => !v)}>
+          <UserPlus aria-hidden /> {t('new-group', { defaultValue: 'New group' })}
+        </Button>
       </div>
       <ChatFolderBar value={folder} onChange={setFolder} />
 

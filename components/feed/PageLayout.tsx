@@ -163,7 +163,8 @@ export function PageLayout({
             </div>
           )}
 
-          {breadcrumbs && breadcrumbs.length > 0 && (
+          {/* A trail of one unlinked crumb is the page's own title said twice above it: drawn only when it leads somewhere. */}
+          {breadcrumbs && breadcrumbs.some((b) => b.to) && (
             <Breadcrumbs items={breadcrumbs} className="page-heading__breadcrumbs" />
           )}
 

@@ -84,7 +84,7 @@ export default function ExchangeDetail({ id }: { id: string }) {
   if (isLoading) {
     return (
       <div
-        className="space-y-4 px-4 pt-4 pb-12"
+        className="space-y-4 pb-12"
         role="status"
         aria-label={t('detail-loading', { defaultValue: 'Loading the exchange…' })}
       >
@@ -121,7 +121,7 @@ export default function ExchangeDetail({ id }: { id: string }) {
   }[ex.status];
 
   return (
-    <div className={cn('space-y-4 px-4 pt-4 pb-12', arrival)}>
+    <div className={cn('space-y-4 pb-12', arrival)}>
       <header className="space-y-3 p-4">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-lg font-semibold">{ex.title}</h2>

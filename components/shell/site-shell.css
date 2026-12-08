@@ -466,7 +466,7 @@
 /* A short window: the 96px ball, on the same centre, with 28px of the ball's room above it, so every place still
    fits. The bulb keeps its whole circle (a stem-wide square, so neither the caustic nor Night's rings are cut) and
    rises behind the last places by what the shorter room leaves over: it takes 76px above the centre of the flow. */
-@media (min-width: 1024px) and (max-height: 860px) {
+@media (min-width: 1024px) and (max-height: 884px), (min-width: 1600px) and (max-height: 908px) {
   .site-sidebar__brand {
     block-size: 56px;
   }

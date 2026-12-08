@@ -335,7 +335,11 @@ export function ProfileHero({
       <div className="lq-profile__stats" aria-label={t('profile-stats', { defaultValue: 'Profile stats' })}>
         <SocialCount
           value={profile.followerCount}
-          label={t('followers-label', { defaultValue: 'Followers' })}
+          label={t('followers-count-label', {
+            count: profile.followerCount,
+            defaultValue_one: 'Follower',
+            defaultValue: 'Followers',
+          })}
           format={count}
           onOpen={profile.canSeeFollowLists === false ? undefined : () => onShowSocial('followers')}
         />
@@ -347,7 +351,11 @@ export function ProfileHero({
         />
         <span>
           <AnimatedCount value={profile.rmharkCount} format={count} className="font-semibold text-site-text" />{' '}
-          <span className="text-site-text-muted">{t('rmharks-label', { defaultValue: 'RMHarks' })}</span>
+          <span className="text-site-text-muted">{t('rmharks-count-label', {
+              count: profile.rmharkCount,
+              defaultValue_one: 'RMHark',
+              defaultValue: 'RMHarks',
+            })}</span>
         </span>
       </div>
 

@@ -141,7 +141,7 @@ function BuildPage() {
       backLabel={t('back-to-games', { defaultValue: 'Back to games' })}
       wide
     >
-      <div className="space-y-[var(--site-section-gap)] px-4 pt-4 pb-12">
+      <div className="space-y-[var(--site-section-gap)] pb-12">
         {(build.status || build.tags.length > 0) && (
           <div className="flex flex-wrap items-center gap-2">
             {build.status && <Badge variant="default">{build.status}</Badge>}

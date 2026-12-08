@@ -189,7 +189,7 @@ and each has its own document.
   it is the stem and one fluid column. Wherever the margin is not displayed, the stem's brand row carries search and the
   account beside the mark (the studio's name gives them its room), so they cost the places no height. The stem is a
   sticky sheet 16px inside the window that pours from 1% of the ink at its top to the full pool at its foot, where it
-  closes in a bulb whose radius is half the stem's width; the globe (124px, 96px below 860px of height) sits concentric
+  closes in a bulb whose radius is half the stem's width; the globe (124px, 96px below 884px of height, 908px beside the wide stem, where the places would not all fit beside the bigger ball) sits concentric
   in the bulb, and in Night two hairline rings and an 8% rim echo the sphere; on a short window the bulb rises behind
   the last places rather than being cut. Rows are 38px pills (44px under a coarse pointer) with a 20px line icon and the
   focus ring inside them; the current one is a pearl droplet (the surface, lifted to 8% ink in Night, inside a 1px rim

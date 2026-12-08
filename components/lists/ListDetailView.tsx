@@ -23,6 +23,7 @@ import { api } from '@/lib/contract/client';
 import { deleteListApi, listFeedApi, updateListApi } from '@/lib/lists/lists.contract';
 import { ARRIVE, useArrival, useArrivingKeys } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
+import { Handle } from '@/components/ui/handle';
 
 export function ListDetailView({ list, members }: { list: ListView; members: ResolvedUser[] }) {
   const { t, i18n } = useTranslation('c-lists');
@@ -180,7 +181,7 @@ export function ListDetailView({ list, members }: { list: ListView; members: Res
                         <span dir="auto" className="block truncate text-body leading-[22px] font-semibold text-site-text">
                           {m.name ?? m.handle}
                         </span>
-                        {m.handle ? <span className="t-meta block truncate">@{m.handle}</span> : null}
+                        {m.handle ? <span className="t-meta block truncate"><Handle handle={m.handle} /></span> : null}
                       </span>
                     </Link>
                   </li>

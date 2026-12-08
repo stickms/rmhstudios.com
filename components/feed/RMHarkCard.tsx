@@ -290,7 +290,7 @@ export function RMHarkCard({ item }: RMHarkCardProps) {
       )}
       {freshRepostedBy && (
         <p className="t-meta mb-2">
-          <Link to={userProfileHref(freshRepostedBy)} className="hover:underline">
+          <Link to={userProfileHref(freshRepostedBy)} className="hit-slop hover:underline">
             {t('reposted-by-label', {
               name:
                 freshRepostedBy.name ||
@@ -320,7 +320,7 @@ export function RMHarkCard({ item }: RMHarkCardProps) {
               <ProfileHoverCard userId={item.user.handle || item.user.id}>
                 <Link
                   to={userProfileHref(item.user)}
-                  className="flex min-w-0 items-center gap-1.5 hover:underline"
+                  className="hit-slop flex min-w-0 items-center gap-1.5 hover:underline"
                 >
                   <span
                     data-slot="author-name"
@@ -538,7 +538,7 @@ export function RMHarkCard({ item }: RMHarkCardProps) {
                 {freshOriginalUser ? (
                   <Link
                     to={userProfileHref(freshOriginalUser)}
-                    className="flex min-w-0 items-center gap-1.5 hover:underline"
+                    className="hit-slop flex min-w-0 items-center gap-1.5 hover:underline"
                   >
                     <span className="truncate font-semibold text-site-text">
                       {freshOriginalUser.name || t('unknown-user', { defaultValue: 'Unknown' })}

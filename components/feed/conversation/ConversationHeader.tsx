@@ -57,7 +57,7 @@ export function ConversationHeader({
         {otherUser && !isSavedChat && (
           <Link
             to={`/u/${(otherUser as { handle?: string | null }).handle || otherUser.id}` as string}
-            className="flex min-w-0 flex-1 items-center gap-2.5"
+            className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5"
           >
             <UserAvatar
               src={otherUser.image ?? undefined}

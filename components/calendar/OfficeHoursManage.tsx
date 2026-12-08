@@ -138,8 +138,8 @@ export default function OfficeHoursManage() {
   const publicUrl = `${SITE_URL}/office-hours/${userId}`;
 
   return (
-    <div className={cn('space-y-[var(--site-section-gap)] px-4 pt-4 pb-12', arrival)}>
-      <form onSubmit={save} className="space-y-4 py-5">
+    <div className={cn('space-y-[var(--site-section-gap)] pb-12', arrival)}>
+      <form onSubmit={save} className="space-y-4">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-lg font-medium text-site-text">
             {t('oh-manage-title', { defaultValue: 'Your office hours' })}
@@ -360,8 +360,8 @@ function OfficeHoursManageSkeleton() {
   const { t } = useTranslation('f-calendar');
   const field = <Skeleton className="h-10 w-full" />;
   return (
-    <div className="space-y-[var(--site-section-gap)] px-4 pt-4 pb-12" aria-busy="true">
-      <div className="space-y-4 py-5">
+    <div className="space-y-[var(--site-section-gap)] pb-12" aria-busy="true">
+      <div className="space-y-4">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-lg font-medium text-site-text">
             {t('oh-manage-title', { defaultValue: 'Your office hours' })}

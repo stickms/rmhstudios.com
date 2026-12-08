@@ -28,6 +28,8 @@
   "feeds-create": "Create feed",
   "feeds-create-failed": "Could not create the feed",
   "feeds-desc": "Build a feed from tags, people and keywords, or subscribe to one someone else made.",
+  "feeds-empty": "No feeds yet",
+  "feeds-empty-body": "A feed gathers posts by people, tags and words you choose. Make the first one.",
   "feeds-hub-desc": "Feeds, lists of accounts, saved searches and keyword alerts: everything you follow by person, tag or term.",
   "feeds-hub-title": "Feeds",
   "feeds-load-failed": "Could not load feeds",

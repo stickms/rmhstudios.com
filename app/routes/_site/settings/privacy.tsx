@@ -87,7 +87,7 @@ function PrivacySettingsPage() {
         ) : (
           <>
             <p className="t-body">
-              <Link to="/settings/preview" className="underline underline-offset-2">
+              <Link to="/settings/preview" className="hit-slop underline underline-offset-2">
                 {t('preview-link', {
                   ns: 'profile-preview',
                   defaultValue: 'See your profile as someone signed out, or not following you, sees it.',

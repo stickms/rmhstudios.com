@@ -179,7 +179,11 @@ export function RMHarkActions({ item, onUpdate, className, onReply }: RMHarkActi
     e?.stopPropagation();
     const url = `${window.location.origin}/u/${item.user?.handle || item.user?.id}/post/${actualId}`;
     if (typeof navigator.share === 'function') {
-      await navigator.share({ url }).catch(() => {});
+      try {
+        await navigator.share({ url });
+      } catch {
+        // The reader closed the share sheet (AbortError): nothing went wrong.
+      }
       return;
     }
     try {

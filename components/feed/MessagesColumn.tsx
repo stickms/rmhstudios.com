@@ -365,8 +365,8 @@ export function MessagesColumn({
           containerClassName="lq-inbox-bar__search"
           value={query}
           onValueChange={setQuery}
-          placeholder={t('search-messages-placeholder', {
-            defaultValue: 'Search people or chats…',
+          placeholder={t('search-chats-placeholder', {
+            defaultValue: 'Search chats…',
           })}
           aria-label={t('search-messages', { defaultValue: 'Search messages' })}
         />

@@ -386,7 +386,7 @@ export function CommentItem({
         <div className="min-w-0">
           <Link
             to={`/u/${freshCommentUser.handle || freshCommentUser.id}` as string}
-            className="t-body flex items-center gap-1 font-semibold text-site-text hover:underline"
+            className="hit-slop t-body flex items-center gap-1 font-semibold text-site-text hover:underline"
           >
             <bdi className="truncate">{displayName}</bdi>
             {freshCommentUser.isVerified && (
