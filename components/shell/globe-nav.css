@@ -154,6 +154,12 @@ html.ios-webkit .site-main:has(~ .globe-nav[data-open]) {
    of calm, concentric with it (44 = 32 + 12), so the page passes under a small pool of stillness rather than under a
    bare ball. It is drawn by the dock's own box, not by a full-width layer, so nothing is painted along the bottom edge
    (iOS edge contract); it fades as the globe leaves for the middle of the screen. */
+/* How far above the bottom edge (past the safe area and Safari's toolbar) a bottom-centre notice must stand to clear
+   the dish: the ball's 18px and 64px, the dish's 12px past the ball, and 28px for the halo. site-shell.css lifts the
+   cookie notice by it. Set on the shell, the ancestor both share. */
+.site-shell {
+  --globe-dish-clear: calc(18px + 64px + 12px + 28px);
+}
 @media (max-width: 1023.98px) {
   .globe-nav__dock::before {
     content: '';

@@ -91,7 +91,7 @@ designed from references (SR1) and put to the owner in its pull request.
 | Settings and forms                                     | Settings: stations per group, each setting a row (name, one-line explanation, control at the end) (`SettingsSection`)                  |
 | Search and discovery                                   | Explore: the edition's hero, a numbered index and the web (design-language.md §11)                                                     |
 | Everything else (wallet, store, admin, library, tools) | A titled page of rows on rules, built from the dividers in `components/ui/rules.tsx`                                                   |
-| A group that stands apart (a profile's head, a card)   | A Meniscus pool: `lq-pool` (the ink at 3.5% over the page, 28px radius, no border, no shadow) (design-language.md §11)                 |
+| A group that stands apart (a profile's head, a card)   | A Meniscus pool: `var(--lq-pool)` on `var(--site-radius-pool)` (ink at 3.5%, no border, no shadow) (design-language.md §11)           |
 | A switcher, a field, an action                         | `<Tabs>` (a capsule on the site tier), `Input` (a pool pill), `Button` (ink droplet for the one primary, quiet pills for the rest)     |
 
 ## 3. The consistency checklist

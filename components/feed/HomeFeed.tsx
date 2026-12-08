@@ -280,9 +280,9 @@ function FeedSkeletonRows() {
 }
 
 /**
- * The home page (Steel section 10, Home; X1): the feed, with nothing above it. The title "Today" is on a phone only (on
- * desktop the sidebar already says where you are, so the heading stays for screen readers alone), then the tabs
- * "For you / Following", then the feed on its spine, led on desktop by the one-line composer. The first page streams in
+ * The home page (Meniscus header, spec decision 4): the title "Home" at every width, with the tabs capsule "For you /
+ * Following" beside it on desktop and under it on a phone (signed in only: signed out there is one feed, and a
+ * one-segment control is a pill pretending to be a choice), then the feed on its spine, led on desktop by the one-line composer. The first page streams in
  * from the route loader; more pages load as you reach the end.
  */
 export function HomeFeed({ initialFeed }: { initialFeed?: Promise<InitialFeed> | null }) {
@@ -303,24 +303,29 @@ export function HomeFeed({ initialFeed }: { initialFeed?: Promise<InitialFeed> |
 
   return (
     <section data-slot="site-main-column" aria-labelledby="home-title">
-      <h1 id="home-title" data-slot="home-title" className="t-title lg:sr-only">
-        {t('feed-today', { defaultValue: 'Today' })}
-      </h1>
-      <div className="mt-4 mb-3 lg:mt-0">
-        <Tabs
-          tabs={[
-            { id: 'all', label: t('feed-for-you', { defaultValue: 'For you' }) },
-            ...(session
-              ? [{ id: 'friends', label: t('feed-following', { defaultValue: 'Following' }) }]
-              : []),
-          ]}
-          value={tab}
-          onChange={(id) => setFilter(id === 'friends' ? 'friends' : 'all')}
-          idBase="home"
-          aria-label={t('feed-view-heading-rewrite', { defaultValue: 'Choose your feed' })}
-        />
+      <div className="home-head">
+        <h1 id="home-title" data-slot="home-title" className="home-head__title">
+          {t('feed-home-title', { defaultValue: 'Home' })}
+        </h1>
+        {/* A choice needs two: signed out there is only "For you", so the title stands alone. */}
+        {session && (
+          <Tabs
+            tabs={[
+              { id: 'all', label: t('feed-for-you', { defaultValue: 'For you' }) },
+              { id: 'friends', label: t('feed-following', { defaultValue: 'Following' }) },
+            ]}
+            value={tab}
+            onChange={(id) => setFilter(id === 'friends' ? 'friends' : 'all')}
+            idBase="home"
+            aria-label={t('feed-view-heading-rewrite', { defaultValue: 'Choose your feed' })}
+          />
+        )}
       </div>
-      <div role="tabpanel" id={`home-panel-${tab}`} aria-labelledby={`home-tab-${tab}`}>
+      <div
+        role={session ? 'tabpanel' : undefined}
+        id={`home-panel-${tab}`}
+        aria-labelledby={session ? `home-tab-${tab}` : undefined}
+      >
         {storeHasFeed ? (
           <FeedBody initial={NO_STREAMED_PAGE} />
         ) : initialFeed ? (

@@ -8,6 +8,15 @@ interface UserAvatarProps {
   size?: number;
   className?: string;
   fallbackName?: string;
+  /** With no picture: the default avatar (the default), or the name's initials on a pool (`.lq-initials`, liquid.css),
+   *  for a list of people where one repeated stamp would read as a template. */
+  fallback?: 'image' | 'initials';
+}
+
+/** "Marta Ruiz" -> "MR", "dele" -> "D": the first letter of the first two words, by grapheme, upper-cased. */
+function initialsOf(name: string): string {
+  const words = name.trim().replace(/^@/, '').split(/\s+/).filter(Boolean).slice(0, 2);
+  return words.map((w) => Array.from(w)[0] ?? '').join('').toLocaleUpperCase();
 }
 
 const DEFAULT_AVATAR = '/images/social/default_avatar.png';
@@ -20,7 +29,7 @@ const DEFAULT_AVATAR = '/images/social/default_avatar.png';
  * Steel K11: a circle. No ring, no glow, no status dot. When the avatar is a control, the button or link around
  * it is the control.
  */
-export function UserAvatar({ src, alt, size = 32, className = '', fallbackName }: UserAvatarProps) {
+export function UserAvatar({ src, alt, size = 32, className = '', fallbackName, fallback = 'image' }: UserAvatarProps) {
   // When the (possibly proxied) avatar fails to load — e.g. a 502 from the
   // image proxy or a dead remote avatar — fall back to the default avatar.
   const [imgError, setImgError] = useState(false);
@@ -30,6 +39,25 @@ export function UserAvatar({ src, alt, size = 32, className = '', fallbackName }
   // `img { height: auto }` in the base reset, so a non-square source rendered at
   // its own aspect ratio — a 40px circle came out a 40×21 lozenge — and an
   // avatar is a circle at every call site.
+  if ((!src || imgError) && fallback === 'initials' && fallbackName && initialsOf(fallbackName)) {
+    return (
+      <span
+        data-slot="avatar"
+        role={alt ? 'img' : undefined}
+        aria-label={alt || undefined}
+        aria-hidden={alt ? undefined : true}
+        className={`lq-initials ${className}`}
+        style={{
+          width: size,
+          height: size,
+          fontSize: Math.round(size * 0.38),
+        }}
+      >
+        {initialsOf(fallbackName)}
+      </span>
+    );
+  }
+
   if (!src || imgError) {
     return (
       <img

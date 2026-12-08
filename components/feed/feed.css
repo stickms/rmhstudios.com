@@ -68,6 +68,29 @@
 .page-heading__back:hover {
   background: var(--lq-pool-2, var(--site-bg-subtle));
 }
+/* Home's head: "Home" at 26px, the tabs capsule beside it from 1024px and under it on a phone. */
+.home-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  margin-block: 8px 16px;
+}
+.home-head__title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 32px;
+  letter-spacing: -0.02em;
+}
+@media (min-width: 1024px) {
+  .home-head {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-block: 8px 20px;
+  }
+}
 .page-heading__back svg {
   inline-size: 16px;
   block-size: 16px;

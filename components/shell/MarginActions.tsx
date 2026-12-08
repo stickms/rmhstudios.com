@@ -52,7 +52,7 @@ export function MarginActions({ past }: { past: boolean }) {
             e.preventDefault();
             setComposeOpen(true);
           }}
-          className="flex size-11 shrink-0 items-center justify-center rounded-full text-site-text hover:bg-site-bg-subtle"
+          className="flex size-11 shrink-0 items-center justify-center rounded-full text-site-text"
         >
           <PenLine className="h-5 w-5 shrink-0" aria-hidden />
         </Link>
@@ -66,7 +66,7 @@ export function MarginActions({ past }: { past: boolean }) {
         inert={!past}
         aria-label={topLabel}
         title={topLabel}
-        className="site-margin__to-top flex h-11 items-center justify-center rounded-full text-site-text hover:bg-site-bg-subtle"
+        className="site-margin__to-top flex h-11 items-center justify-center rounded-full text-site-text"
       >
         <ArrowUp className="h-5 w-5 shrink-0" aria-hidden />
       </button>

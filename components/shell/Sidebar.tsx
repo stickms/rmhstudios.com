@@ -1,11 +1,10 @@
-import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { MoreHorizontal } from 'lucide-react';
-import { useResolvedUser, useSession } from '@/components/Providers';
-import { Button } from '@/components/ui/button';
-import { UserAvatar } from '@/components/ui/UserAvatar';
-import { SIDEBAR_SECTIONS, currentSection, isViewerPath, viewerPathFor } from './sections';
+import { Search } from 'lucide-react';
+import { useSession } from '@/components/Providers';
+import { SIDEBAR_SECTIONS, currentSection, viewerPathFor } from './sections';
+import { ShellAccount } from './ShellAccount';
 import { usePathname, useRenderedPathname } from './shell-router-state';
 import { useSectionLabels } from './use-section-labels';
 import { useInboxCount } from './use-inbox-count';
@@ -14,26 +13,16 @@ import { clusterPlaces, isNavGroup, isNavLeafActive, navIconFor, sidebarPlaces }
 import { useLayoutStore } from '@/stores/layoutStore';
 import { useRiskSurfacesHidden } from '@/hooks/useRiskSurfacesHidden';
 import { isRiskSurfacePath } from '@/lib/economy/risk-surfaces';
-import { useArrival } from '@/components/ui/arrive';
-import { cn } from '@/lib/utils';
-import { Handle } from '@/components/ui/handle';
-
-/** The handle's menu is a lazy chunk: nothing in it is needed until it is opened. */
-const AccountMenu = lazy(() =>
-  import('./AccountMenu').then((m) => ({
-    default: m.AccountMenu,
-  })),
-);
 
 /**
  * The desktop STEM (Meniscus, 2026-12-08), top to bottom: the studio's mark and name, the four section words (Feed,
  * Inbox, Explore, Create), the places in three groups (play and read; buy and trade; what the studio builds), each
- * an icon and a word on one left edge, and at the foot the BULB where the globe sits. Between 1024 and 1279 the
- * account row sits above the bulb; from 1280 the margin carries it. The current place is a pearl droplet. It never
- * scrolls: the bulb keeps its place and the lists give way, a whole link at a time.
+ * an icon and a word on one left edge, and at the foot the BULB where the globe sits. The current place is a pearl
+ * droplet. It never scrolls: the bulb keeps its place and the lists give way, a whole link at a time.
  *
- * THE ACCOUNT ROW IS "YOU" (owner, 2026-11-13). The avatar and handle are one link to the viewer's own profile, marked
- * current there; the three dots beside it open the account menu. Signed out, the row is "Sign in".
+ * Wherever the margin is not displayed (1024 to 1279, and a page with no margin), the brand row carries what the margin
+ * would: search and the account (ShellAccount: the avatar opens the menu whose first item is "You", or "Sign in").
+ * The studio's name gives them its room there, and stays the link's accessible name. They cost the places no height.
  *
  * It is plain markup with links, so it is complete with scripting off (B1). Below 1024px it is not displayed
  * (site-shell.css) and the phone bar and the globe navigate.
@@ -42,9 +31,6 @@ export function Sidebar() {
   const { t } = useTranslation('feed');
   const pathname = usePathname();
   const { data: session, isPending: sessionUnknown } = useSession();
-  // Steel M9: when the session resolves on the client, the account block replaces its empty slot.
-  const accountArrival = useArrival(!sessionUnknown);
-  const { resolved } = useResolvedUser();
   const user = session?.user as
     | {
         id: string;
@@ -133,26 +119,10 @@ export function Sidebar() {
     };
   }, [more]);
 
-  const menuAnchor = useRef<HTMLButtonElement | null>(null);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [menuMounted, setMenuMounted] = useState(false);
-  const toggleMenu = () => {
-    setMenuMounted(true);
-    setMenuOpen((open) => !open);
-  };
-
-  const handle = resolved?.handle || user?.handle || null;
-  const name =
-    resolved?.name ||
-    user?.name ||
-    t('shell-you-fallback', {
-      defaultValue: 'You',
-    });
-
   return (
     <aside className="site-sidebar">
       <div ref={innerRef} className="site-sidebar__inner">
-        <p className="site-sidebar__brand">
+        <div className="site-sidebar__brand">
           <Link
             to="/"
             className="lq-brand"
@@ -160,12 +130,26 @@ export function Sidebar() {
               defaultValue: 'RMH Studios front page',
             })}
           >
-            <img className="lq-mark" src="/favicon.svg" alt="" width={30} height={30} decoding="async" />
-            {t('shell-brand', {
-              defaultValue: 'RMH Studios',
-            })}
+            <span className="lq-mark" aria-hidden />
+            <span className="site-sidebar__brand-name">
+              {t('shell-brand', {
+                defaultValue: 'RMH Studios',
+              })}
+            </span>
           </Link>
-        </p>
+          <div className="site-sidebar__tools">
+            <Link
+              to="/explore"
+              search={{ q: '', tab: 'top' }}
+              className="lq-act"
+              aria-label={t('shell-search', { defaultValue: 'Search' })}
+              title={t('shell-search', { defaultValue: 'Search' })}
+            >
+              <Search aria-hidden />
+            </Link>
+            <ShellAccount />
+          </div>
+        </div>
 
         <nav
           className="site-sidebar__sections"
@@ -215,7 +199,7 @@ export function Sidebar() {
               defaultValue: 'More places',
             })}
           >
-            <ul className="site-sidebar__list site-sidebar__list--more">
+            <ul className="site-sidebar__list">
               {clusterPlaces(more).flatMap((group) =>
                 group.map((leaf, i) => {
                   const Icon = leaf.icon;
@@ -252,65 +236,6 @@ export function Sidebar() {
           </nav>
         )}
 
-        {user ? (
-          <div className={cn('site-sidebar__account', accountArrival)}>
-            <Link
-              to={viewerPath ?? '/login'}
-              className="site-sidebar__handle"
-              aria-label={t('shell-your-profile', {
-                defaultValue: 'Your profile, {{name}}',
-                name: handle ? `@${handle}` : name,
-              })}
-              aria-current={isViewerPath(pathname, viewerPath) ? 'page' : undefined}
-            >
-              <UserAvatar src={resolved?.image || user.image} alt="" size={28} fallbackName={name} />
-              <span className="site-sidebar__handle-text">{handle ? <Handle handle={handle} /> : name}</span>
-            </Link>
-            <Button
-              ref={menuAnchor}
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              aria-label={t('shell-account-menu', {
-                defaultValue: 'More',
-              })}
-              title={t('shell-account-menu', {
-                defaultValue: 'More',
-              })}
-              aria-haspopup="menu"
-              aria-expanded={menuOpen}
-              onClick={toggleMenu}
-            >
-              <MoreHorizontal className="size-4" aria-hidden />
-            </Button>
-            {menuMounted && (
-              <Suspense fallback={null}>
-                <AccountMenu
-                  open={menuOpen}
-                  onClose={() => setMenuOpen(false)}
-                  anchorRef={menuAnchor}
-                  profileHref={viewerPath ?? '/login'}
-                />
-              </Suspense>
-            )}
-          </div>
-        ) : sessionUnknown ? (
-          <div className="site-sidebar__account" aria-hidden />
-        ) : (
-          <div className={cn('site-sidebar__account', accountArrival)}>
-            <Link
-              to="/login"
-              search={{
-                callbackURL: undefined,
-              }}
-              className="site-sidebar__handle"
-            >
-              {t('shell-sign-in', {
-                defaultValue: 'Sign in',
-              })}
-            </Link>
-          </div>
-        )}
         {/* The globe itself is GlobeNav's (one element for phone and desktop); this is the bulb it sits in. */}
         <div className="site-sidebar__globe-space" aria-hidden />
 

@@ -1,6 +1,7 @@
 import { lazy, useId, type FormEvent } from 'react';
 import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { Search } from 'lucide-react';
 import { ArrivalSuspense } from '@/components/ui/arrive';
 import { useScrolledPast } from '@/components/ui/back-to-top';
 import { Input } from '@/components/ui/input';
@@ -19,7 +20,7 @@ const MARGIN_SCROLL_THRESHOLD = 600;
 const MarginLists = lazy(() => import('./MarginLists'));
 
 /**
- * The margin column (Meniscus): the search capsule and the account, then at most two short lists (Trending, Who to
+ * The margin column (Meniscus): the search capsule (a glyph, the field and its "/" key) and the account, then at most two short lists (Trending, Who to
  * follow), then whatever the page portals in (`ContextRail`). Nothing here is a card; the only pictures are the avatars.
  *
  * The search field is a real GET form to `/explore`, so it works with scripting off; with scripting it navigates in
@@ -98,7 +99,14 @@ export function MarginColumn() {
             room and never lands on them (owner, 2026-12-06: "right sidebar also has a lot of overlap"). */}
         <div ref={trackNotesMore} className="site-margin__notes">
           <div className="site-margin__top">
-            <form role="search" action="/explore" method="get" className="site-margin__search" onSubmit={submit}>
+            <form
+              role="search"
+              action="/explore"
+              method="get"
+              className="site-margin__search lq-capsule"
+              onSubmit={submit}
+            >
+              <Search aria-hidden />
               <label htmlFor={fieldId} className="sr-only">
                 {t('search', {
                   defaultValue: 'Search',
@@ -110,10 +118,14 @@ export function MarginColumn() {
                 name="q"
                 autoComplete="off"
                 aria-keyshortcuts="/"
+                className="lq-capsule__field field-bare"
                 placeholder={t('search-site', {
                   defaultValue: 'Search RMH Studios',
                 })}
               />
+              <kbd className="lq-kbd" aria-hidden>
+                /
+              </kbd>
             </form>
             <ShellAccount />
           </div>

@@ -116,9 +116,18 @@ export function WritingRow({ post }: { post: DiscoveryBlogPost }) {
 }
 
 /**
- * A Follow button for a suggested person: optimistic, undone if the request fails. Signed out, it sends you to sign in.
+ * A Follow button for a suggested person: optimistic, undone if the request fails. Signed out, it sends you to sign in
+ * and back to `callbackURL`. `size` is the Button's (the margin's quiet pill is `sm`).
  */
-export function FollowButton({ userId }: { userId: string }) {
+export function FollowButton({
+  userId,
+  size,
+  callbackURL = '/explore',
+}: {
+  userId: string;
+  size?: 'sm';
+  callbackURL?: string;
+}) {
   const { t } = useTranslation('feed');
   const { data: session } = useSession();
   const [following, setFollowing] = useState(false);
@@ -126,8 +135,8 @@ export function FollowButton({ userId }: { userId: string }) {
 
   if (!session) {
     return (
-      <Button asChild variant="default">
-        <Link to="/login" search={{ callbackURL: '/explore' }}>
+      <Button asChild variant="default" size={size}>
+        <Link to="/login" search={{ callbackURL }}>
           {t('follow', { defaultValue: 'Follow' })}
         </Link>
       </Button>
@@ -136,6 +145,7 @@ export function FollowButton({ userId }: { userId: string }) {
   return (
     <Button
       variant="default"
+      size={size}
       aria-pressed={following}
       disabled={busy}
       onClick={async () => {

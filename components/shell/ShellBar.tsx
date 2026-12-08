@@ -20,7 +20,7 @@ export function ShellBar() {
   return (
     <header className="lq-bar">
       <Link to="/" className="lq-brand" aria-label={t('shell-home-aria', { defaultValue: 'RMH Studios front page' })}>
-        <img className="lq-mark" src="/favicon.svg" alt="" width={30} height={30} decoding="async" />
+        <span className="lq-mark" aria-hidden />
         {t('shell-brand', { defaultValue: 'RMH Studios' })}
       </Link>
       <Link
@@ -33,8 +33,10 @@ export function ShellBar() {
         <Search aria-hidden />
       </Link>
       {session && (
-        <Link to="/messages" className="lq-act lq-bar__inbox" aria-label={inboxLabel} title={inboxLabel}>
+        // Named by its content, not `aria-label` (which would replace it): "Inbox", then the badge's "3 unread".
+        <Link to="/messages" className="lq-act lq-bar__inbox" title={inboxLabel}>
           <Inbox aria-hidden />
+          <span className="sr-only">{inboxLabel}</span>
           {inbox > 0 && (
             <span className="lq-badge">
               <span aria-hidden>{inbox > 99 ? '99+' : inbox}</span>

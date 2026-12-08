@@ -17,24 +17,23 @@
    the tab droplet's fill, all transform, opacity or colour; nothing runs at rest. */
 
 :root {
-  --lq-pool: color-mix(in oklab, var(--site-text) 3.5%, var(--site-bg));
-  --lq-pool-2: color-mix(in oklab, var(--site-text) 6.5%, var(--site-bg));
-  --lq-pool-3: color-mix(in oklab, var(--site-text) 10%, var(--site-bg));
+  /* Poured against transparent, not the ground: a bought theme's glow wash (on <body>) shows through every pool, so a
+     surface is the page with a little ink in it rather than a flat slab cut out of the glow. Over the plain ground the
+     result is the same tint. */
+  --lq-pool: color-mix(in oklab, var(--site-text) 3.5%, transparent);
+  --lq-pool-2: color-mix(in oklab, var(--site-text) 6.5%, transparent);
+  --lq-pool-3: color-mix(in oklab, var(--site-text) 10%, transparent);
   --lq-sheet: var(--site-surface);
   --lq-rule: color-mix(in oklab, var(--site-text) 8%, transparent);
-  /* Release pools (studio announcements) take a warm hearth; people's posts stay neutral (Albers: figure and ground). */
-  --lq-hearth: color-mix(in oklab, var(--site-bg) 94%, var(--site-warning) 6%);
   --lq-media-radius: calc(var(--site-radius-pool) - 8px);
-  --lq-rim: conic-gradient(
-    from 200deg,
-    color-mix(in oklab, var(--site-text) 22%, var(--site-bg)) 0deg,
-    color-mix(in oklab, var(--site-text) 6%, var(--site-bg)) 60deg,
-    var(--site-surface) 110deg,
-    color-mix(in oklab, var(--site-text) 14%, var(--site-bg)) 170deg,
-    color-mix(in oklab, var(--site-text) 30%, var(--site-bg)) 215deg,
-    color-mix(in oklab, var(--site-text) 8%, var(--site-bg)) 280deg,
-    var(--site-surface) 320deg,
-    color-mix(in oklab, var(--site-text) 22%, var(--site-bg)) 360deg
+  /* The pearl rim: an even hairline of ink at 12% (never fading to the bare surface, so a long pill keeps its whole
+     edge), with a soft highlight along the top and a slightly firmer foot, as light lies on a meniscus. Linear, not
+     conic: a conic rim sampled from a wide pill's centre spends its whole top edge in one narrow band of angles. */
+  --lq-rim: linear-gradient(
+    color-mix(in oklab, var(--site-text) 22%, transparent),
+    color-mix(in oklab, var(--site-text) 12%, transparent) 40%,
+    color-mix(in oklab, var(--site-text) 12%, transparent) 75%,
+    color-mix(in oklab, var(--site-text) 16%, transparent)
   );
   /* A spring with one 4% overshoot (damping ratio 0.716), sampled at 21 points; settles inside 0.3% by the end. */
   --lq-spring: linear(
@@ -62,33 +61,25 @@
   );
   --lq-out: var(--m4-curve);
 }
-/* Night: deeper pours (a few percent of light reads as less on a dark ground), and a brighter rim. */
+/* Night: deeper pours (a few percent of light reads as less on a dark ground), a droplet lifted clearly off the pour,
+   and a brighter rim. Keyed on `.style-graphite`, which every dark edition carries (a dark bought theme gets it from
+   `editionForBackground` in lib/themes); a future dark scheme must carry it too, or these stay at their Day values. */
 .style-graphite {
-  --lq-pool: color-mix(in oklab, var(--site-text) 7%, var(--site-bg));
-  --lq-pool-2: color-mix(in oklab, var(--site-text) 10%, var(--site-bg));
-  --lq-pool-3: color-mix(in oklab, var(--site-text) 14%, var(--site-bg));
-  --lq-sheet: color-mix(in oklab, var(--site-text) 3%, var(--site-surface));
+  --lq-pool: color-mix(in oklab, var(--site-text) 7%, transparent);
+  --lq-pool-2: color-mix(in oklab, var(--site-text) 10%, transparent);
+  --lq-pool-3: color-mix(in oklab, var(--site-text) 14%, transparent);
+  --lq-sheet: color-mix(in oklab, var(--site-text) 8%, var(--site-surface));
   --lq-rule: color-mix(in oklab, var(--site-text) 10%, transparent);
-  --lq-hearth: color-mix(in oklab, var(--site-bg) 92%, var(--site-warning) 8%);
-  --lq-rim: conic-gradient(
-    from 200deg,
-    color-mix(in oklab, var(--site-text) 34%, var(--site-bg)) 0deg,
-    color-mix(in oklab, var(--site-text) 8%, var(--site-bg)) 60deg,
-    color-mix(in oklab, var(--site-text) 16%, var(--site-bg)) 110deg,
-    color-mix(in oklab, var(--site-text) 6%, var(--site-bg)) 170deg,
-    color-mix(in oklab, var(--site-text) 26%, var(--site-bg)) 215deg,
-    color-mix(in oklab, var(--site-text) 7%, var(--site-bg)) 280deg,
-    color-mix(in oklab, var(--site-text) 14%, var(--site-bg)) 320deg,
-    color-mix(in oklab, var(--site-text) 34%, var(--site-bg)) 360deg
+  --lq-rim: linear-gradient(
+    color-mix(in oklab, var(--site-text) 30%, transparent),
+    color-mix(in oklab, var(--site-text) 14%, transparent) 40%,
+    color-mix(in oklab, var(--site-text) 14%, transparent) 75%,
+    color-mix(in oklab, var(--site-text) 18%, transparent)
   );
 }
 
 /* ── The parts ─────────────────────────────────────────────────────────────────────────────────────────────────── */
 
-.lq-pool {
-  background: var(--lq-pool);
-  border-radius: var(--site-radius-pool);
-}
 /* The pearl rim: one boundary, a 1px border-box gradient under the fill. `--lq-fill` picks the fill. */
 .lq-pearl {
   border: 1px solid transparent;
@@ -96,8 +87,7 @@
     linear-gradient(var(--lq-fill, var(--lq-sheet)), var(--lq-fill, var(--lq-sheet))) padding-box,
     var(--lq-rim) border-box;
 }
-/* The ink droplet, the quiet pill and the round icon act. 44px tall (a `--sm` pill is 36 with a 44px hit area). */
-.lq-drop,
+/* The quiet pill and the round icon act (the ink droplet is Button's primary, below). 44px tall (a `--sm` pill is 36 with a 44px hit area). */
 .lq-quiet,
 .lq-act {
   position: relative;
@@ -113,11 +103,6 @@
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
-}
-.lq-drop {
-  padding-inline: 22px;
-  background: var(--site-text);
-  color: var(--site-bg);
 }
 .lq-quiet {
   padding-inline: 20px;
@@ -138,7 +123,6 @@
   color: var(--site-text);
 }
 .lq-act svg,
-.lq-drop svg,
 .lq-quiet svg {
   inline-size: 20px;
   block-size: 20px;
@@ -155,30 +139,62 @@
   position: absolute;
   inset: -4px;
 }
-/* The input capsule: a pool, 44px (56 on a search page). Its focus ring is the global one. */
+/* The input capsule: a pool pill holding a glyph, a bare field and a key hint. The field is `field-bare` (no ring of
+   its own) and the capsule draws the ring on its edge (components/CLAUDE.md, bare-field-focus-ring). */
 .lq-capsule {
   display: flex;
   align-items: center;
   gap: 10px;
   min-block-size: 44px;
-  padding-inline: 16px;
+  padding-inline: 16px 10px;
   border-radius: var(--site-radius-pill);
   background: var(--lq-pool);
   color: var(--site-text-muted);
 }
+.lq-capsule:has(.lq-capsule__field:focus-visible) {
+  outline: 2px solid var(--site-text);
+  outline-offset: -2px;
+}
+.lq-capsule > svg {
+  flex: none;
+  inline-size: 18px;
+  block-size: 18px;
+  stroke-width: 1.5;
+}
+.site-shell .lq-capsule .lq-capsule__field {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  block-size: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--site-text);
+  font-size: 14.5px;
+}
+.lq-capsule .lq-capsule__field::placeholder {
+  color: var(--site-text-muted);
+}
 /* A small mark on a key (the search capsule's "/"). */
 .lq-kbd {
-  margin-inline-start: auto;
+  flex: none;
   padding: 1px 7px;
   border-radius: var(--site-radius-sm);
   background: var(--lq-pool-2);
   color: var(--site-text-muted);
   font: 500 12px/18px var(--site-font-body);
 }
-/* The one hairline, from the text column: 1px of ink at 8% (Night 10%). */
-.lq-rule {
-  border: 0;
-  border-block-start: 1px solid var(--lq-rule);
+/* A face with no picture: the initials on a deeper pool, so a list of people does not read as one grey stamp. */
+.lq-initials {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--lq-pool-2);
+  color: var(--site-text);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  user-select: none;
 }
 /* Unread: the fixed notify pink, a 20px capsule. The count is its text; the label is beside it for a reader. */
 .lq-badge {
@@ -229,7 +245,7 @@
 }
 
 /* Press: in at 90ms to .97, out on the spring. Transform only, so nothing lays out. */
-.site-shell :is([data-slot='button'], .lq-drop, .lq-quiet, .lq-act) {
+.site-shell :is([data-slot='button'], .lq-quiet, .lq-act) {
   transition:
     background-color 90ms ease,
     border-color 90ms ease,
@@ -237,7 +253,7 @@
     opacity 90ms ease,
     transform 320ms var(--lq-spring);
 }
-.site-shell :is([data-slot='button'], .lq-drop, .lq-quiet, .lq-act):active:not(:disabled) {
+.site-shell :is([data-slot='button'], .lq-quiet, .lq-act):active:not(:disabled) {
   transform: scale(0.97);
   transition-duration: 90ms;
   transition-timing-function: var(--lq-out);
@@ -270,8 +286,13 @@
   border: 1px solid transparent;
   border-radius: var(--site-radius-pill);
   padding-inline: 16px;
-  min-block-size: 40px;
   transition: background-color 140ms ease;
+}
+/* 40px under a fine pointer; a touch screen keeps the tab's own 44px (`pointer-coarse:min-h-11`). */
+@media (pointer: fine) {
+  .site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] > * {
+    min-block-size: 40px;
+  }
 }
 .site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] > *::after {
   display: none;
@@ -300,19 +321,17 @@
 
 /* The still path: no press scale, colour changes only. */
 @media (prefers-reduced-motion: reduce) {
-  .site-shell :is([data-slot='button'], .lq-drop, .lq-quiet, .lq-act):active:not(:disabled) {
+  .site-shell :is([data-slot='button'], .lq-quiet, .lq-act):active:not(:disabled) {
     transform: none;
   }
 }
-html[data-jelly-motion='still'] .site-shell :is([data-slot='button'], .lq-drop, .lq-quiet, .lq-act):active:not(:disabled) {
+html[data-jelly-motion='still'] .site-shell :is([data-slot='button'], .lq-quiet, .lq-act):active:not(:disabled) {
   transform: none;
 }
 
 @media (forced-colors: active) {
   .lq-pearl,
-  .lq-pool,
   .lq-capsule,
-  .lq-drop,
   .lq-quiet {
     border: 1px solid CanvasText;
   }

@@ -20,8 +20,10 @@
 //            flips, data-open is set, the pins are visible and inside the viewport); Escape closes it and focus returns
 //            to the button; once the move is over, frames stop again (nothing pending, nothing requested)
 // Then the scroll budget, on `/` (Meniscus: the stem's sticky pour, the bulb and the docked globe ride every scroll):
-//   budget   a scripted scroll: p95 of the frame deltas <= 16.7 ms at 1280 x 800, <= 20 ms at 390 x 844 under 4x CPU
-//            throttling (reported always, asserted with SITE_REST_STRICT_FRAMES=1: a software-GL box renders slower)
+//   budget   a scripted scroll, always asserted: at most 2% of frames dropped (a delta over 25 ms, i.e. a missed 60 Hz
+//            vsync and then some) and p95 <= 18 ms at 1280 x 800; at 390 x 844 under 4x CPU throttling, at most 5%
+//            dropped and p95 <= 22 ms. p95 alone at 16.7 ms is the vsync quantum itself, which ordinary rAF jitter
+//            crosses. SITE_REST_FRAME_SLACK=<factor> (say 2 on a software-GL box) loosens both limits; it never skips.
 //
 // Exits 1 on the first failure.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -172,7 +174,7 @@ try {
   // Restored 2026-12-08 (it went with the flyover pass): the shell's sticky stem, its bulb and the docked globe move
   // with every scroll, so a frame budget for scrolling the feed is held here.
   {
-    const strict = Boolean(process.env.SITE_REST_STRICT_FRAMES);
+    const slack = Math.max(1, Number(process.env.SITE_REST_FRAME_SLACK) || 1);
     const scrollFrames = (page, ms) =>
       page.evaluate(
         (ms) =>
@@ -190,7 +192,13 @@ try {
               if (t - start < ms) requestAnimationFrame(step);
               else {
                 const sorted = deltas.slice(1).sort((a, b) => a - b);
-                resolve({ n: sorted.length, p50: sorted[Math.floor(sorted.length * 0.5)] ?? 0, p95: sorted[Math.floor(sorted.length * 0.95)] ?? 0 });
+                const dropped = sorted.filter((d) => d > 25).length;
+                resolve({
+                  n: sorted.length,
+                  p50: sorted[Math.floor(sorted.length * 0.5)] ?? 0,
+                  p95: sorted[Math.floor(sorted.length * 0.95)] ?? 0,
+                  dropped: sorted.length ? dropped / sorted.length : 0,
+                });
               }
             };
             requestAnimationFrame(step);
@@ -198,8 +206,8 @@ try {
         ms,
       );
     const cases = [
-      { name: '1280', ctx: { viewport: { width: 1280, height: 800 } }, throttle: 1, limit: 16.7 },
-      { name: '390', ctx: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, throttle: 4, limit: 20 },
+      { name: '1280', ctx: { viewport: { width: 1280, height: 800 } }, throttle: 1, p95: 18, drop: 0.02 },
+      { name: '390', ctx: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, throttle: 4, p95: 22, drop: 0.05 },
     ];
     for (const c of cases) {
       const context = await browser.newContext(c.ctx);
@@ -218,9 +226,14 @@ try {
       if (c.throttle > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: c.throttle });
       const ft = await scrollFrames(page, 4000);
       if (c.throttle > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
-      log(`scroll     ${c.name}: p50 ${ft.p50.toFixed(1)} ms, p95 ${ft.p95.toFixed(1)} ms over ${ft.n} frames (limit ${c.limit})`);
+      const p95Limit = c.p95 * slack;
+      const dropLimit = Math.min(1, c.drop * slack);
+      log(
+        `scroll     ${c.name}: p50 ${ft.p50.toFixed(1)} ms, p95 ${ft.p95.toFixed(1)} ms, ${(ft.dropped * 100).toFixed(1)}% dropped over ${ft.n} frames (limits ${p95Limit.toFixed(1)} ms, ${(dropLimit * 100).toFixed(0)}%)`,
+      );
       assert.ok(ft.n > 0, `scroll ${c.name}: no frame was measured`);
-      if (strict) assert.ok(ft.p95 <= c.limit, `scroll ${c.name}: p95 ${ft.p95.toFixed(1)} ms over ${c.limit}`);
+      assert.ok(ft.p95 <= p95Limit, `scroll ${c.name}: p95 ${ft.p95.toFixed(1)} ms over ${p95Limit.toFixed(1)}`);
+      assert.ok(ft.dropped <= dropLimit, `scroll ${c.name}: ${(ft.dropped * 100).toFixed(1)}% of frames dropped, over ${(dropLimit * 100).toFixed(0)}%`);
       await context.close();
     }
   }

@@ -186,17 +186,24 @@ and each has its own document.
 - **Meniscus (owner, 2026-12-08; `components/ui/liquid.css`, `components/shell/site-shell.css`).** Liquid poured into
   soft containers, in the theme's own ink. From 1280px the frame is three tracks, `208 / minmax(0, 592) / 344` with a
   40px gap, centred (232 / 640 / 360 and 56 from 1600px; a `NoMargin` page runs fluid to 1680px); from 1024px to 1279px
-  it is the stem and one fluid column, and the stem carries the account row. The stem is a sticky sheet 16px inside the
+  it is the stem and one fluid column. Wherever the margin is not displayed, the stem's brand row carries search and
+  the account beside the mark (the studio's name gives them its room), so they cost the places no height. The stem is a sticky sheet 16px inside the
   window that pours from 1% of the ink at its top to the full pool at its foot, where it closes in a bulb whose radius
   is half the stem's width; the globe (124px, 96px below 860px of height) sits concentric in the bulb, and in Night two
-  hairline rings and an 8% rim echo the sphere. Rows are 38px pills with a 20px line icon; the current one is a pearl
-  droplet (the page ground, a 1px conic rim, 600). The places below the four sections are one list in three groups
-  (play, trade, build) opened by a hairline. The margin starts with a search capsule and the account, then the lists and
-  the footer links. On a phone a 56px bar carries the mark, search, the inbox and the account, and the docked globe sits
-  in a dish of page ground with a soft halo, the only shadow in the system. The primary button is a flat ink droplet;
+  hairline rings and an 8% rim echo the sphere; on a short window the bulb rises behind the last places rather than
+  being cut. Rows are 38px pills (44px under a coarse pointer) with a 20px line icon and the focus ring inside them; the
+  current one is a pearl droplet (the surface, lifted to 8% ink in Night, inside a 1px rim of ink at 12% with a soft top
+  highlight, 600). The places below the four sections are one list in three groups
+  (play, trade, build) opened by a hairline. The margin starts with a search capsule (a glyph, the field and its "/" key)
+  and the account, then the lists (a person with initials when they have no picture, and a quiet Follow pill) and,
+  right under them, the footer links. Pools are mixed over transparent, so a bought theme's glow runs through them. On a phone a 56px bar carries the mark, search, the inbox and the account, and the docked globe sits
+  in a dish of page ground with a soft halo, the only shadow in the system; the cookie notice rides above the dish
+  (`--globe-dish-clear`). The mark is the studio's flower cut heavy enough for 30px, as a mask in the ground's colour on
+  an ink disc. The primary button is a flat ink droplet;
   the others are quiet pills (`--lq-pool-2`); a press scales to 0.97 and springs back (none under Still or reduced
   motion). Fields are pool pills, a rule tab strip is a capsule with the active tab as a droplet, and a floating overlay
-  is a pearl sheet with no shadow. A page head is a 32px 600 title with the description in the muted ink. A profile's
+  is a pearl sheet with no shadow. A page head is a 32px 600 title with the description in the muted ink; Home's is "Home" at 26px, with the
+  For you / Following capsule beside it (under it on a phone) for a signed-in reader only. A profile's
   head, a community's header and a profile's activity are pools. The control restyles are scoped to `.site-shell`, so
   the venture and service pages with their own schemes keep theirs.
 

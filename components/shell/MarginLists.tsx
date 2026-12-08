@@ -12,6 +12,8 @@ import { useMarginRefreshOnFollow } from '@/hooks/useMarginRefreshOnFollow';
 import type { ExploreResult } from '@/lib/explore.server';
 import { useIdleReady } from '@/hooks/useIdleReady';
 import { useFreshUser } from '@/stores/userDisplayStore';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
+import { FollowButton } from '@/components/feed/explore-rows';
 
 type SuggestedUser = ExploreResult['suggestedUsers'][number];
 
@@ -26,6 +28,7 @@ const TTL = 5 * 60_000;
  */
 export default function MarginLists() {
   const { t } = useTranslation('feed');
+  const fmt = useLocaleFormat();
   const idle = useIdleReady();
   // The suggestions leave out whoever this viewer follows, so the cache entry belongs to them
   // (lib/discovery/margin-query.ts); a follow elsewhere on the site marks it stale.
@@ -67,8 +70,9 @@ export default function MarginLists() {
                   <span className="site-margin__row-meta">
                     {t('margin-trend-posts', {
                       count: entry.count,
-                      defaultValue_one: '{{count}} post',
-                      defaultValue_other: '{{count}} posts',
+                      formatted: fmt.number(entry.count),
+                      defaultValue_one: '{{formatted}} post',
+                      defaultValue_other: '{{formatted}} posts',
                     })}
                   </span>
                 </Link>
@@ -137,18 +141,23 @@ function SuggestedPerson({ person }: { person: SuggestedUser }) {
     }
   }
 
+  // The row is the link to the person; Follow is its own control beside it (a button cannot sit inside a link).
   return (
-    <Link to={`/u/${person.handle || person.id}` as string} className="site-margin__row site-margin__person">
-      <UserAvatar src={fresh.image} alt="" size={40} fallbackName={name ?? undefined} />
-      <span className="site-margin__person-text">
-        <span className="site-margin__row-title block truncate">{name}</span>
-        {person.handle && (
-          <span className="site-margin__row-meta block truncate">
-            <bdi>@{person.handle}</bdi>
-          </span>
-        )}
-        {why && <span className="site-margin__row-meta block">{why}</span>}
-      </span>
-    </Link>
+    <div className="site-margin__row site-margin__person">
+      <Link to={`/u/${person.handle || person.id}` as string} className="site-margin__person-link">
+        <UserAvatar src={fresh.image} alt="" size={40} fallbackName={name ?? undefined} fallback="initials" />
+        <span className="site-margin__person-text">
+          {/* Isolated, so a Latin name keeps its own order in Arabic chrome. */}
+          <bdi className="site-margin__row-title block truncate">{name}</bdi>
+          {person.handle && (
+            <span className="site-margin__row-meta block truncate">
+              <bdi>@{person.handle}</bdi>
+            </span>
+          )}
+          {why && <span className="site-margin__row-meta block">{why}</span>}
+        </span>
+      </Link>
+      <FollowButton userId={person.id} size="sm" callbackURL="/" />
+    </div>
   );
 }

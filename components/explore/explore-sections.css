@@ -287,10 +287,10 @@
      negative end margin), under the sections. */
   .xs-stage {
     position: sticky;
-    inset-block-start: var(--ed-bar, 50px);
+    inset-block-start: 16px;
     z-index: 0;
-    block-size: calc(100vh - var(--ed-bar, 50px));
-    margin-block-end: calc(var(--ed-bar, 50px) - 100vh);
+    block-size: calc(100vh - 16px);
+    margin-block-end: calc(16px - 100vh);
     overflow: hidden;
     background: var(--xw-panel);
   }
@@ -308,7 +308,7 @@
      the window keeps its 3:2. */
   html:not(.ios-webkit, [data-jelly-motion='still']) .xs-window {
     aspect-ratio: auto;
-    block-size: calc(100vh - var(--ed-bar, 50px));
+    block-size: calc(100vh - 16px);
   }
   html:not(.ios-webkit, [data-jelly-motion='still']) .xs[data-zoom] .xs-stage {
     display: block;
