@@ -67,8 +67,8 @@ and how CI gates them.
 - **API input** is validated with zod and rate-limited (`lib/rate-limit.ts`) where it writes, uploads, or costs money
   (AI).
 - **i18n.** User-facing strings use `t(...)`, never hardcoded English. Check coverage with `pnpm i18n:coverage`.
-- **Accessibility.** Prefer native/Radix elements; interactive UI must be keyboard-operable and labeled; honor
-  `prefers-reduced-motion` (there's a global CSS gate and a `useReducedMotion()` hook).
+- **Accessibility.** Prefer native/Radix elements; interactive UI must be keyboard-operable and labeled; honor the Globe
+  motion setting Still. `prefers-reduced-motion` is no longer required.
 - **Security headers / CSP** live in the Apache vhost (`deploy/apache/rmhstudios.conf`, the production front door), with
   a Nitro `security-headers` startup plugin (`server/nitro/security-headers.ts`) adding defense-in-depth headers. (The
   old Helm/Traefik middleware was removed.)

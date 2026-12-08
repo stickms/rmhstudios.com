@@ -16,13 +16,13 @@ import { join, posix } from 'node:path';
  * (docs/design-sources.md SR3). A loop that spins while nothing moves or nobody can see it is still refused.
  *   - IDLE-AT-REST — a loop that answers input stops when the response ends.
  *   - IDLE-WHEN-UNSEEN — a loop that moves by itself stops when the tab is hidden or unfocused, when it is off
- *     screen, and under Still or reduced motion. Three files take it today. The second is the RMH PMC microsite's WebGL mount
+ *     screen, and under Still. Three files take it today. The second is the RMH PMC microsite's WebGL mount
  *     (`components/rmh-pmc/motion/webgl/mount.ts`, owner's call for the 2026-12-05 award pass): see its ALLOW entry.
  *     The third is its copy in the venture microsites' effects kit (`components/venture-fx/webgl/mount.ts`, the
  *     same owner request for the ten venture sites, 2026-12-06), which also rests when its effect does.
  *     The first is the chrome globe's idle drift (`lib/globe/view.ts`):
  *     a 15 Hz tick (7 on handhelds) that stops when the tab is hidden or unfocused, the globe is off screen, or
- *     motion is Still or reduced (Steel G5a, bounded by `testing/e2e/site-rest.mjs`). This test
+ *     motion is Still (Steel G5a, bounded by `testing/e2e/site-rest.mjs`). This test
  * enumerates every source that calls `requestAnimationFrame` and asserts the set
  * exactly matches {@link ALLOW}. When it fails:
  *   - a NEW file appears → prove it has a settle/stop condition (idle-at-rest for

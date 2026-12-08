@@ -17,7 +17,7 @@ Before you design, brief or build anything a reader sees:
 Before you commit:
 
 5. Run `pnpm check:consistency`. It holds the references file, the type caps and the words checks (section 5).
-6. Look at Day and Night at 390px and 1280px, in Arabic, and with reduced motion on.
+6. Look at Day and Night at 390px and 1280px, in Arabic, and with Globe motion set to Still.
 7. State the cost of anything that paints every frame, and credit every new face, picture or asset beside it (SR4).
 
 There is no house style. A page, a game or a feature is designed for what it is, from references, and is expected to do
@@ -49,7 +49,7 @@ a rule.
 | **Not colour alone**      | A state (on, unread, error, live) is never shown by colour alone: it has a glyph, a label, a weight or a position too. The colour-vision modes retint success and danger.                                                                                                                                               |
 | **Keyboard and reader**   | Everything a pointer can do, a keyboard can do. Every control has a name for a screen reader. The focus ring (`outline: 2px solid var(--site-text); outline-offset: 2px`) is visible on whatever it lands on and is never suppressed. The skip link stays the first focusable element.                                  |
 | **Touch**                 | A touch target is 44 by 44px, even where the visible control is smaller. One exception, for a fine pointer only: rows in a dense list that touch one another (the desktop stem's places, 38px, 34px on a short window) may take their pitch as the target, which stays over WCAG 2.5.8's 24px; under `(pointer: coarse)` they are 44px. |
-| **A still path**          | Under `prefers-reduced-motion` and the Globe motion setting Still (`motionStill()` in `lib/appearance/prefs.ts`) the page is still and complete: nothing is lost with the motion. A loop stops when the tab is hidden, when it is off screen and when nothing is moving.                                                |
+| **A still path**          | Under the Globe motion setting Still (`motionStill()` in `lib/appearance/prefs.ts`) the page is still and complete: nothing is lost with the motion. A loop stops when the tab is hidden, when it is off screen and when nothing is moving.                                                                             |
 | **Every theme**           | Colours and radii come from tokens (section 2), so Day, Night, every bought theme and the colour-vision modes reach the page. A design that needs its own palette defines a scoped variable group and binds it in `@theme inline`; it does not type colours into class strings.                                         |
 | **Every language**        | Every string goes through `t()` with a literal `defaultValue`, and a change of wording is a new key. Layout uses logical properties (`ps-*`, `ms-*`, `border-s`, `inset-inline-start`) so `ar` mirrors.                                                                                                                 |
 | **A cost that is stated** | What a feature adds in bytes, frame time and long tasks is measured and written in its pull request, and the budgets hold (`scripts/check-bundle-budget.ts`, `performance-guardrails.test.ts`, `filter-cost-budget.test.ts`). WebGL and canvas have a fallback for no context and for a weak device (`lib/low-end.ts`). |

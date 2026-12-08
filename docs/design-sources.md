@@ -26,9 +26,9 @@ features", with a "backbone of assets and ideas to pull from" for "future ui ove
 - SR3. **Push the design.** A reference is there to raise the work, and the whole shelf (type, colour, motion, 3D,
   shaders, sound) is open to every page, not only to games. Aim past the reference, not level with it. What holds a
   feature back is the reader, never house style: it stays usable with a keyboard and a screen reader, it has a still
-  path for reduced motion, it holds its contrast, and its cost in bytes and frame time is measured and stated (section
-  3). A gate that stands in the way of such a feature is changed, with the rule's text, in the same commit, and the
-  commit message gives the reason. It is not worked around.
+  path under the Still motion setting, it holds its contrast, and its cost in bytes and frame time is measured and
+  stated (section 3). A gate that stands in the way of such a feature is changed, with the rule's text, in the same
+  commit, and the commit message gives the reason. It is not worked around.
 - SR4. **Everything taken has a record.** Every asset arrives with a row in a provenance file beside it (`CREDITS.md`,
   or the folder's existing record): the source, the author, the licence, the link, the date and what was changed. The
   project's own work and machine-made work are recorded the same way, so a missing row always means "not checked". A
@@ -302,7 +302,7 @@ Nothing on the shelf is reserved for games. What a feature owes is to the person
 
 | It uses                      | It carries                                                                                                                                                             |
 | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Motion, scroll effects       | A still path under `prefers-reduced-motion` and the Globe motion setting (`motionStill()` in `lib/appearance/prefs.ts`). No frame loop left running when nothing moves |
+| Motion, scroll effects       | A still path under the Globe motion setting Still (`motionStill()` in `lib/appearance/prefs.ts`). No frame loop left running when nothing moves                        |
 | WebGL, shaders, canvas       | A fallback when there is no context or the device is weak (`lib/low-end.ts`), a clamped pixel ratio, and a frame time measured on a phone                              |
 | A new face                   | Self-hosted files with their licence text, loaded so text is readable before the face arrives                                                                          |
 | Colour beyond the tokens     | Text contrast of 4.5:1 in every theme it appears in, and state never shown by colour alone                                                                             |
