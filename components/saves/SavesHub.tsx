@@ -225,7 +225,7 @@ export function SavesHub({ initial }: { initial: HubData }) {
           })}
           action={
             <Button asChild variant="default" size="sm">
-              <Link to="/explore">{t('empty-explore', { defaultValue: 'Explore' })}</Link>
+              <Link to="/explore" search={{ q: '', tab: 'top' }}>{t('empty-explore', { defaultValue: 'Explore' })}</Link>
             </Button>
           }
         />

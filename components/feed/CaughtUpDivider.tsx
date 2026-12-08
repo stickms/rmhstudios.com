@@ -139,7 +139,7 @@ export function FeedState({
         </Button>
       ) : (
         <Button asChild variant="primary" size="sm">
-          <Link to="/explore">{t('feed-find-people', { defaultValue: 'Find people to follow' })}</Link>
+          <Link to="/explore" search={{ q: '', tab: 'top' }}>{t('feed-find-people', { defaultValue: 'Find people to follow' })}</Link>
         </Button>
       )}
     </div>
