@@ -110,7 +110,13 @@ vi.mock('@/components/messages/MuteConversationControl', () => ({
   MutedUntilHeaderLine: () => null,
 }));
 // s14-12: the pin button needs a query client, like the mute control above; it has its own test.
-vi.mock('@/components/messages/PinConversationItem', () => ({ PinConversationItem: () => null }));
+vi.mock('@/components/messages/PinConversationItem', () => ({
+  PinConversationItem: () => null,
+}));
+// The phone `…` (pin, mute, group call, chat options) has hooks of its own; the head's markup is what is pinned here.
+vi.mock('@/components/feed/conversation/ConversationPhoneMenu', () => ({
+  ConversationPhoneMenu: marker('ConversationPhoneMenu'),
+}));
 vi.mock('@/components/call/CallButton', () => ({ CallButton: marker('CallButton') }));
 vi.mock('@/components/groupcall/GroupCallButton', () => ({
   GroupCallButton: marker('GroupCallButton'),

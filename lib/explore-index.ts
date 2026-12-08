@@ -5,7 +5,7 @@
  * twice from it: as SVG in the markup (`components/explore/ExploreIndex.tsx`), which is the web without script, and on
  * a canvas over it (`components/explore/web/`) once that has loaded.
  *
- * Positions are in a fixed coordinate space, 1000 wide by `WIDE_H` (from 720px) or `TALL_H` (phone) tall. The links,
+ * Positions are in a fixed coordinate space, 1000 wide by `WIDE_H` (from 360px) or `TALL_H` (the narrowest phones) tall. The links,
  * the SVG and the canvas all fit that space into the map's box with one scale on both axes, centred (the links' `--k`,
  * the SVG's `xMidYMid meet`, the canvas's `projection`), so a link and the end of its line always meet and a cluster
  * stays round on a box of any shape. The layout is deterministic: the same input draws the same graph on the server and
@@ -22,13 +22,6 @@ export type HubId = (typeof HUB_IDS)[number];
  */
 export const WIDE_H = 1000;
 export const TALL_H = 1500;
-
-/**
- * How close Explore's sections come to their hub: the cluster fills the window at three times the hero's scale, centred
- * on the hub's wide seat. The sections' canvas flies there (`components/explore/web/draw.ts`, `sectionCamera`), and
- * each section's still drawing (`ExploreSections`) shows the same view.
- */
-export const SECTION_ZOOM = 3;
 
 export interface IndexLeafInput {
   key: string;

@@ -133,23 +133,27 @@ export function CommunityComposer({
           </div>
         </div>
       )}
-      <ComposeBox
-        communityId={communityId}
-        requireImageAlt={extras?.requireImageAlt ?? false}
-        extraBody={{
-          ...(flairId
-            ? {
-                flairId,
-              }
-            : {}),
-          ...(challengeId
-            ? {
-                challengeId,
-              }
-            : {}),
-        }}
-        onPosted={handlePosted}
-      />
+      {/* The feed's composer sheet (Meniscus spec decision 5): the pearl-rimmed sheet, quiet at rest. */}
+      <div className="home-composer" data-slot="community-composer">
+        <ComposeBox
+          variant="row"
+          communityId={communityId}
+          requireImageAlt={extras?.requireImageAlt ?? false}
+          extraBody={{
+            ...(flairId
+              ? {
+                  flairId,
+                }
+              : {}),
+            ...(challengeId
+              ? {
+                  challengeId,
+                }
+              : {}),
+          }}
+          onPosted={handlePosted}
+        />
+      </div>
     </div>
   );
 }

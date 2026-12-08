@@ -32,6 +32,7 @@
 
 import type { ReactNode } from 'react';
 import { Tabs, type TabItem, type TabRenderProps } from '@/components/ui/tabs';
+import { cn } from '@/lib/utils';
 
 interface PageTabsProps {
   tabs: TabItem[];
@@ -57,6 +58,12 @@ interface PageTabsProps {
   'aria-label'?: string;
   /** Optional search field, rendered in a matching gutter below the strip. */
   search?: ReactNode;
+  /**
+   * The page's one "New …" quiet pill, for a tab with no search or filter row of its own (a tab that has one puts
+   * "New" at that row's end instead). It sits at the end of the strip's row, and drops under it, still at the end,
+   * when the two cannot share the line (page-consistency, "The New action").
+   */
+  action?: ReactNode;
 }
 
 export function PageTabs({
@@ -67,10 +74,11 @@ export function PageTabs({
   renderTab,
   'aria-label': ariaLabel,
   search,
+  action,
 }: PageTabsProps) {
   return (
     <div data-slot="page-controls" className="page-controls">
-      <div className={search ? 'mb-2' : 'mb-3'}>
+      <div className={cn(search ? 'mb-2' : 'mb-3', action && 'flex flex-wrap items-center gap-2 [&>:first-child]:min-w-0')}>
         <Tabs
           tabs={tabs}
           value={value}
@@ -79,6 +87,7 @@ export function PageTabs({
           renderTab={renderTab}
           aria-label={ariaLabel}
         />
+        {action && <div className="ms-auto shrink-0">{action}</div>}
       </div>
       {search && <div className="mb-3">{search}</div>}
     </div>

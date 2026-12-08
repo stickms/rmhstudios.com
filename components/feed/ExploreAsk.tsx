@@ -9,6 +9,8 @@ import { cn } from '@/lib/utils';
 import { AI_TIMEOUT_MS, api } from '@/lib/contract/client';
 import { askFeedApi, aiSearchApi } from '@/lib/feed/compose-assist.contract';
 import { Input } from '@/components/ui/input';
+import { isolateText } from '@/lib/i18n/user-text';
+import { Sparkles } from 'lucide-react';
 /**
  * The Explore page's AI slot — one place, directly under the search field, in
  * two forms.
@@ -96,6 +98,7 @@ function AskTheFeed() {
   const [sourceCount, setSourceCount] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
+  const [open, setOpen] = useState(false);
 
   const ask = useCallback(async () => {
     const q = question.trim();
@@ -116,6 +119,19 @@ function AskTheFeed() {
 
   if (!session) return null;
 
+  // At rest the slot is one quiet pill under the search capsule, not a second field stacked on it (Explore's head is
+  // the search capsule, then the page); pressing it opens the question field.
+  if (!open && answer === null && !loading && !error) {
+    return (
+      <AskShell>
+        <Button variant="ghost" size="sm" onClick={() => setOpen(true)} aria-expanded={false} aria-controls="ask-feed">
+          <Sparkles aria-hidden />
+          {t('ask-the-feed', { defaultValue: 'Ask the feed' })}
+        </Button>
+      </AskShell>
+    );
+  }
+
   return (
     <AskShell>
       <label htmlFor="ask-feed" className="t-label mb-2 block">
@@ -133,15 +149,16 @@ function AskTheFeed() {
      onChange={(e) => setQuestion(e.target.value)}
      onKeyDown={(e) => e.key === 'Enter' && ask()}
      placeholder={t('ask-placeholder', { defaultValue: "What's everyone talking about?" })}
-     className="w-full min-w-0 flex-1"
-     style={{ minHeight: 40 }}
+     className="h-11 w-full min-w-0 flex-1"
+     // Opened by the reader's own press, so the field takes the focus it was opened for.
+     autoFocus
     />
         <Button
           variant="default"
           onClick={ask}
           loading={loading}
           disabled={question.trim().length < 3}
-          className="shrink-0"
+          className="h-11 shrink-0"
         >
           {t('ask-button', { defaultValue: 'Ask' })}
         </Button>
@@ -227,12 +244,14 @@ function AskAboutQuery({ query }: { query: string }) {
 
   if (!session) return null;
 
+  // The resting link's `dir="auto"`: an English fallback on an Arabic page keeps its quotes the right way round; the
+  // query is isolated.
   return (
     <AskShell>
       {answer === null && !loading && !error ? (
         <Button variant="ghost" size="sm" onClick={ask}>
-          <span className="truncate">
-            {t('ask-ai-about', { query, defaultValue: 'Ask AI about “{{query}}”' })}
+          <span className="truncate" dir="auto">
+            {t('ask-ai-about', { query: isolateText(query), defaultValue: 'Ask AI about “{{query}}”' })}
           </span>
         </Button>
       ) : (

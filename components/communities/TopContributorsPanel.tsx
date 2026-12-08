@@ -68,7 +68,7 @@ export default function TopContributorsPanel({ slug }: { slug: string }) {
           defaultValue: 'Ranked by hall of fame posts and challenge wins, not post counts. Updated daily.',
         })}
       </p>
-      <ol className="divide-y divide-site-border overflow-hidden">
+      <ol className="divide-y divide-(--lq-rule) overflow-hidden">
         {rows.map((r, i) => {
           const name =
             r.user.name ||

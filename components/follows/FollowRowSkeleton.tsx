@@ -1,8 +1,8 @@
 import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 
 /**
- * One `FollowRow` before it arrives, in the row's own classes: the `border-b py-3` list item that wraps, the checkbox
- * slot, the 40px avatar beside a `t-body` name over a `t-meta` handle line, the `t-meta` last-active line and one `sm`
+ * One `FollowRow` before it arrives, in the row's own classes: the `border-b py-3` list item that wraps, the 44px
+ * checkbox slot, the 40px avatar beside a `t-body` name over a `t-meta` handle line, the `t-meta` last-active line and one `sm`
  * button (36px, 44px on touch). Rules, not boxes.
  */
 export function FollowRowSkeleton({ name = '40%' }: { name?: string }) {
@@ -10,9 +10,11 @@ export function FollowRowSkeleton({ name = '40%' }: { name?: string }) {
     <li
       aria-hidden
       data-slot="follow-row-skeleton"
-      className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-site-border py-3"
+      className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-(--lq-rule) py-3"
     >
-      <Skeleton className="size-4 shrink-0 rounded-site-sm" />
+      <span className="-ms-3 grid size-11 shrink-0 place-items-center">
+        <Skeleton className="size-5 rounded-site-sm" />
+      </span>
       <div className="flex min-w-0 flex-1 basis-48 items-center gap-3">
         <Skeleton className="size-10 shrink-0 rounded-full" />
         <div className="min-w-0 flex-1">

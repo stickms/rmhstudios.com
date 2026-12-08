@@ -79,8 +79,8 @@ describe('careers page', () => {
 
   it('shows a picture of people at work on the lead, with alt text and no caption', () => {
     expect(page.match(/<img /g)?.length).toBe(1);
-    expect(page).toMatch(/<img [^>]*src="[^"]*gen-management-consulting-1024\.webp"/);
-    expect(page).toMatch(/<img [^>]*alt="Four consultants[^"]+"/);
+    expect(page).toMatch(/<img [^>]*src="[^"]*photo-careers-1024\.webp"/);
+    expect(page).toMatch(/<img [^>]*alt="A person in a suit striding across[^"]+"/);
     expect(page).not.toContain('<figcaption');
   });
 

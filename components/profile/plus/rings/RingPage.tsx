@@ -115,7 +115,7 @@ export default function RingPage({ slug }: { slug: string }) {
   }
 
   return (
-    <div className={cn('mx-auto max-w-2xl space-y-[var(--site-section-gap)] px-4 pt-4 pb-12', arrival)}>
+    <div className={cn('mx-auto max-w-2xl space-y-[var(--site-section-gap)] pt-2 pb-12', arrival)}>
       <header className="space-y-2">
         <h2 className="text-2xl font-semibold text-site-text">{ring.name}</h2>
         {ring.description ? (

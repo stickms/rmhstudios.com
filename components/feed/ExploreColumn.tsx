@@ -30,7 +30,6 @@ import { ExploreIndex, sectionFromHash } from '@/components/explore/ExploreIndex
 import { ExploreSections, ExploreSidebarIndex } from '@/components/explore/ExploreSections';
 import { DeferOnNavigate, isPageSwitch } from '@/components/ui/defer-on-navigate';
 import type { ExploreIndexModel } from '@/lib/explore-index';
-import { useMediaQuery } from '@/hooks/useMediaQuery';
 import {
   SEARCH_TAB_KINDS,
   SEARCH_TABS,
@@ -154,38 +153,9 @@ export function ExploreColumn({
   // Discards responses that arrive after a newer request was issued.
   const requestId = useRef(0);
 
-  /**
-   * Focus the field only where a keyboard is already attached.
-   *
-   * `autoFocus` was right for a page whose only purpose was searching. This one
-   * is also the browse destination — the nav's "Explore" — so on a phone that
-   * same prop would throw the on-screen keyboard over the recommendations
-   * someone came to read, on every visit. Imperative rather than a conditional
-   * `autoFocus` because the prop only acts on the initial mount, and the media
-   * query does not resolve until after hydration (`useMediaQuery` reports false
-   * on the server so it can't mismatch).
-   *
-   * After the arriving page has painted, not in the effect itself: `focus()`
-   * needs up-to-date style and layout, so calling it straight after a page
-   * switch's commit laid out the whole incoming page synchronously — ~55ms of
-   * the switch's one long task at 4× CPU (docs/archive/2026/performance-audit-2026-10-21.md
-   * §Navigation commit). One frame later that layout already exists and the
-   * call is free. `preventScroll`, because the field is at the top of the page
-   * and a back/forward arrival has just had its scroll position restored.
-   */
+  // The field is not focused on arrival, on any pointer: focus on load stole the reader's place from the skip link and
+  // the route announcer (a screen reader landed mid-page) and painted the ring on every visit. `/` focuses it.
   const fieldRef = useRef<HTMLInputElement | null>(null);
-  const hasKeyboard = useMediaQuery('(pointer: fine)');
-  useEffect(() => {
-    if (!hasKeyboard) return;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const frame = requestAnimationFrame(() => {
-      timer = setTimeout(() => fieldRef.current?.focus({ preventScroll: true }), 0);
-    });
-    return () => {
-      cancelAnimationFrame(frame);
-      clearTimeout(timer);
-    };
-  }, [hasKeyboard]);
 
   // A page switch to a section (`/explore#explore-games`): the sections are built in the arrival commit, not deferred
   // to a placeholder, so the router's hash scroll finds the section, and it is brought into view again once it has
@@ -297,7 +267,7 @@ export function ExploreColumn({
   const arrival = useArrival(!hasQuery || !(loading && !hasResults));
 
   return (
-    <div className="explore-column" data-flyover-surface="discovery">
+    <div className="explore-column">
       {/* Tabs first, then the field — the shared page order (`PageTabs`). The
           field is an ordinary control that filters within whichever tab is
           selected, not the page's header; the title is `PageLayout`'s. */}
@@ -312,6 +282,7 @@ export function ExploreColumn({
             <SearchField
               ref={fieldRef}
               containerClassName="min-w-0 flex-1"
+              aria-keyshortcuts="/"
               value={query}
               onValueChange={setQuery}
               aria-label={t('search-input-aria-label', {

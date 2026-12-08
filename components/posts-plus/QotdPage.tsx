@@ -44,8 +44,7 @@ export function QotdPage({ day }: { day?: string }) {
       <h1 className="sr-only">{t('qotd-page-title', { defaultValue: 'Question of the day' })}</h1>
       {threadQ.isPending ? (
         // The post page's own frame with the post reserved, the same shape PostDetail keeps while the post's body loads,
-        // so the wait for the day's thread and the wait for its post are one loading shape. Its root is 20's thread
-        // surface, which the flyover may check while this is still showing (V-25).
+        // so the wait for the day's thread and the wait for its post are one loading shape.
         <PostPagePending />
       ) : thread ? (
         <PostDetail key={thread.postId} postId={thread.postId} />

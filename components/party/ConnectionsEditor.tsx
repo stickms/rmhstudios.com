@@ -114,7 +114,7 @@ export function ConnectionsEditor({ gridId, draft, initial, onSaved, onCancel }:
 
   const editing = !!gridId;
   return (
-    <div className="space-y-[var(--site-section-gap)] px-4 pt-4 pb-12">
+    <div className="space-y-[var(--site-section-gap)] pb-12">
       <Input
         value={title}
         maxLength={80}

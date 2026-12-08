@@ -43,7 +43,7 @@ import { castTakeVote, getTakeState } from '@/lib/feed/take.server';
 import { setReplyHidden } from '@/lib/feed/hidden-replies.server';
 import { altTextViolation } from '@/lib/feed/alt-text.server';
 import { missingAltIndexes } from '@/lib/feed/alt-text';
-import { caughtUpBoundary, newestSeen } from '@/lib/feed/caught-up';
+import { caughtUpBoundary, newestSeen, nextVisitMarker, readVisitMarker } from '@/lib/feed/caught-up';
 import type { FeedItem } from '@/lib/feed-types';
 
 const take = {
@@ -282,5 +282,27 @@ describe('caught-up divider (X7)', () => {
       ...items,
     ];
     expect(newestSeen(withTemp)).toBe('2026-10-12T10:00:00Z');
+  });
+
+  it('prints when the reader left, not the newest post they had loaded', () => {
+    // The newest post was from 09:12; the reader was here until 18:00. The line must say 18:00.
+    const loaded = [post('p', '2026-10-12T09:12:00Z')];
+    const left = nextVisitMarker({ seenThrough: null, leftAt: null }, loaded, new Date('2026-10-12T18:00:00Z'));
+    expect(left).toEqual({ seenThrough: '2026-10-12T09:12:00Z', leftAt: '2026-10-12T18:00:00.000Z' });
+    expect(readVisitMarker(JSON.stringify(left)).leftAt).toBe('2026-10-12T18:00:00.000Z');
+  });
+
+  it('moves the visit time on a quiet day but never moves the boundary back', () => {
+    const stored = { seenThrough: '2026-10-12T09:12:00Z', leftAt: '2026-10-12T18:00:00.000Z' };
+    const older = [post('o', '2026-10-11T08:00:00Z')];
+    const next = nextVisitMarker(stored, older, new Date('2026-10-14T07:00:00Z'));
+    expect(next.seenThrough).toBe('2026-10-12T09:12:00Z');
+    expect(next.leftAt).toBe('2026-10-14T07:00:00.000Z');
+  });
+
+  it('reads a v1 marker as a boundary with no visit time, and garbage as no visit', () => {
+    expect(readVisitMarker(null, '2026-10-11T12:00:00Z')).toEqual({ seenThrough: '2026-10-11T12:00:00Z', leftAt: null });
+    expect(readVisitMarker('{not json', 'nope')).toEqual({ seenThrough: null, leftAt: null });
+    expect(readVisitMarker(JSON.stringify({ seenThrough: 5, leftAt: 'x' }))).toEqual({ seenThrough: null, leftAt: null });
   });
 });

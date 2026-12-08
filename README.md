@@ -1,200 +1,103 @@
-# rmhstudios.com
+# RMH Studios
 
-**A single social + gaming + apps platform**
+[rmhstudios.com](https://rmhstudios.com) is a social site with games and apps built in. The home page is a feed of short
+posts, called RMHarks, with profiles, threads, communities, direct messages and calls around it. The same account plays
+23 browser games and uses about 15 apps, from a watch-together room and a typing racer to a browser music studio and a
+D&D character builder. One coin wallet works across all of them. The site runs in 9 languages, Arabic right-to-left
+included, in Day and Night.
 
-rmhstudios.com is one large, high-performance web platform: a social feed
-(RMHarks), ~20 browser games (several multiplayer/3D), a suite of full apps, a
-blog/news/library system, a coin economy with Stripe memberships, and a scoped
-developer API — served by a React SSR tier with Node realtime hubs and a Go
-worker fleet behind it. It features a dynamic, animated UI (7 themes + accent
-presets, 9 locales) alongside real-time multiplayer.
+![The home feed in Day on a desktop, with the section index on the left ending in the liquid globe](docs/images/readme/home-day.webp)
 
-## Features
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/readme/home-night.webp" alt="The home feed in Night on a desktop, with trending tags and people to follow in the margin"></td>
+    <td width="50%"><img src="docs/images/readme/globe-open.webp" alt="The globe navigator opened over the page, with a pin for each section: Feed, Explore, Create, Library and Games and Apps"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><img src="docs/images/readme/home-phone.webp" width="560" alt="The home feed on a phone in Day and Night, with the globe floating in its dish at the bottom of the screen"></td>
+  </tr>
+</table>
 
--   **Games Library**: ~20 original games ready to play directly in the browser:
-    -   *Slice It!* (swipe-slicing arcade with custom song uploads)
-    -   *RMHBox* (multiplayer party-minigame lobby — Rhyme Time, Emoji Cinema, Undercover Editor, and more)
-    -   *Altair* (multiplayer strategy game)
-    -   *VELUM 2099* (3D sci-fi action) · *Hearthworks* (cozy town, farming and cooking builder) · *Void Breaker* (brick-breaker) · *Kowloon Knockout* (pixel fighter)
-    -   *Synapse Storm* (multiplayer trivia) · *Dream Rift* (co-op bullet hell)
-    -   *Daily Puzzles* hub (Lights Out, Alibi, Chainlink, Impostor, Outcast, Spectrum) · *Strategies* (coalition meta-game)
-    -   *Signal Forge*, *Cursed Logic*, *Project Vega* (listed library games), plus *Temple of Joy*, *Neon Driftway*, *House Always Wins*, *Laundry Sort*, *Versecraft*, and more
--   **Apps**: RMHTube (watch videos in sync), RMHMusic (learn piano and guitar), RMHType (typing races), RMHStudy (synced Pomodoro rooms), RMHCode (installable coding CLI + tokens), RMHLadder (early-career job board), plus the RMHVibe / Creator Studio AI page builder.
--   **Social & Economy**: Social feed (RMHarks), messaging & group chats, communities, profiles, achievements/quests, a coin economy (wallet, shop, market, staking, battle pass, tips), tournaments/ranked/wager, and Stripe-backed memberships.
--   **Authentication (RMH Auth)**: Secure login powered by Better Auth — Discord and GitHub OAuth plus passkeys and email/password (Google sign-in is switched off).
--   **Developer API**: A scoped, versioned public API (`/api/v1`), documented at [docs.rmhstudios.com](https://docs.rmhstudios.com/en/latest/developer-api/index.html) with an OpenAPI 3.1 spec at `/api/v1/openapi.json`.
--   **Modern UI/UX**: Built with **Tailwind CSS v4** and **Framer Motion** for smooth animations, complex transitions, and a premium aesthetic (`liquid-glass` is the default theme).
--   **Immersive Audio & 3D**: Games powered by `howler`/`tone` for audio and `@react-three/fiber` / `@react-three/rapier` for 3D physics.
--   **Blog / News / Library**: Blog, news, and a document library (DB-backed, covers served from R2).
+## What's on the site
 
-## Tech Stack
+- **Feed and social.** Posts with pictures, link cards and polls; replies and threads; explore, search, tags, custom
+  feeds, lists and saves; profiles at `/u/<handle>`; communities at `/c/<slug>`; messages and voice and video calls.
+- **Games.** 23 browser games, from party games for a room of friends to arcade, strategy, cozy and daily puzzles, with
+  shared leaderboards, seasons, tournaments, replays and cloud saves. Several are multiplayer and several are 3D.
+- **Apps.** About 15, among them RMHTube (watch together), RMH Type (typing races), RMH Studio (a browser DAW), RMH Music,
+  RMH Study, RMHCharacters (D&D 5e and Pathfinder 2e) and RMexcHange (a simulated exchange).
+- **Ventures and services.** Studio microsites at [`/ventures`](https://rmhstudios.com/ventures) and
+  [`/services`](https://rmhstudios.com/services), each with its own look.
+- **Economy.** One coin wallet: a store with site themes, a market, predictions, quests, achievements and memberships.
+  Members can design and sell their own themes.
+- **Developer API.** A scoped, versioned public API under `/api/v1`, with an OpenAPI spec, an explorer at
+  [`/developer/explorer`](https://rmhstudios.com/developer/explorer) and a TypeScript SDK.
 
--   **Framework**: [TanStack Start](https://tanstack.com/start) + [Vite](https://vite.dev/)
--   **Language**: [TypeScript](https://www.typescriptlang.org/)
--   **Styling**: [Tailwind CSS v4](https://tailwindcss.com/)
--   **Animations**: [Framer Motion](https://www.framer.com/motion/)
--   **SSR / Server**: [Nitro](https://nitro.build/) (server runtime), Socket.io (real-time WebSocket servers)
--   **Database**: PostgreSQL, [Prisma Client](https://www.prisma.io/)
--   **Authentication**: [Better Auth](https://better-auth.com/)
--   **WebGL / Audio**: React Three Fiber, Rapier Physics, Pixi.js, Howler.js
--   **WebAssembly**: AssemblyScript kernels for liquid-globe physics and Peirce projection baking, with JavaScript fallbacks. See [frontend WebAssembly](docs/frontend-webassembly.md).
--   **State**: Zustand, TanStack React Query
--   **Backend services**: Go (`go-services/`) — built with [Bazel](https://bazel.build/) (+ gazelle)
+The site's look is called **Meniscus**: soft poured surfaces and continuous curves, taking their material from the liquid
+chrome globe the site uses to navigate. Click the globe and it opens into a sphere with a pin for every section. Games and
+full-screen apps keep their own looks.
 
-## Service topology (Node + Go)
+## For developers
 
-Production is a **hybrid runtime** (Docker Compose on a VPS behind
-Apache/Cloudflare). **Node** runs the web SSR tier, every user-facing realtime
-hub, and every background worker (the `jobs` worker also hosts the Discord
-bot); **Go** runs the status dashboard and the asset streamer. All container ports bind to
-`127.0.0.1`; Apache is the only front door. See
-[`docs/architecture.md`](docs/architecture.md) for the full picture.
+### Run it locally
 
-**Node services** (`server/`)
-
-| Service | Port | Role |
-|---|---|---|
-| `web` (Nitro SSR) | 7005 (blue/green spare 7015) | React SSR app + API routes |
-| `socket` | 7001 | Games realtime hub (Socket.IO) |
-| `rmhbox` | 7676 | Party-game lobby hub (Socket.IO) |
-| `rmhtube` | 7003 | Watch-together hub (Socket.IO) |
-| `ladder-worker` | — | RMHLadder job-discovery cron (pg-boss queue `ladder.pipeline`) |
-| `medschools-worker` | — | RMH Med Schools CycleTrack ingest (pg-boss queues `medschools.cycletrack`, `medschools.backfill`) |
-| `jobs` | — | Durable async backbone (pg-boss): progression, event reminders, weekly digest, the ported Go workers and the Discord bot |
-
-**Go services** (`go-services/`)
-
-| Service | Port | Role |
-|---|---|---|
-| `status` | 7008 | Standalone health dashboard (`/`, `/api/status`); survives outages |
-| `assets` | 7007 | Range-aware S3/R2 streaming for `/library` `/music` `/models` `/sprites` |
-
-> The earlier full-Go realtime topology (a `gateway` fronting Go `gamehub` /
-> `rmhbox` / `rmhtube` hubs with a Redis backplane, plus its
-> Helm/k3s charts) was **removed in the rewrite** — it never served production
-> traffic and duplicated the Node hubs. Recover it from git history (tag
-> `pre-rewrite-go-realtime`) if it is ever revived.
-
-Build & test the Go fleet (from the repo root):
+You need Node 26 (see `.nvmrc`), pnpm (pinned in `package.json`) and PostgreSQL.
 
 ```bash
-make gazelle        # regenerate Bazel BUILD files after adding Go files
-make test           # bazel test //go-services/... (+ vitest)
-make build          # bazel build //go-services/cmd/...
+git clone https://github.com/stickms/rmhstudios.com.git
+cd rmhstudios.com
+cp .env.example .env   # set DATABASE_URL and BETTER_AUTH_SECRET at least
+pnpm install           # also generates the Prisma client
+pnpm db:push           # create the schema in a local, disposable database
+pnpm dev               # http://localhost:7005
 ```
 
-In production the Go binaries are compiled by the root `Dockerfile`'s
-`go-builder` stage (plain `go build ./cmd/...`) into the `rmhstudios-app-full`
-image — Bazel is the CI unit-test gate, not the production build. `docker-compose.yml`
-runs everything from two images built off that one `Dockerfile` (`rmhstudios-app`
-slim for the Node services, `rmhstudios-app-full` for the Go services +
-git; the slim image also carries Chromium for the jobs worker's vibe thumbnails). MinIO provides the S3-compatible bucket the `assets` service
-streams from locally.
+`pnpm dev` starts the TanStack Start app with its Socket.IO hubs and background workers. `pnpm test <path>`,
+`pnpm typecheck` and `pnpm lint` check a change, and `pnpm check:consistency` is the gate to run before every commit.
 
-## Project Structure
+### Where to read next
 
-```bash
-├── app/                  # TanStack Start routes (file-based routing)
-│   ├── routes/           # All page and API routes
-│   │   ├── _site/        # Public site routes (home, news, blog, profiles, etc.)
-│   │   ├── api/          # Server API routes
-│   │   ├── rmhbox/       # RMHBox minigame routes
-│   │   ├── altair/       # Altair game routes
-│   │   └── ...           # Other game/app routes
-│   └── globals.css       # Global styles and theme definitions
-├── components/           # React components organized by feature (~860 files)
-├── lib/                  # Utility functions, schemas, and shared logic (~950 files; *.server.ts = server-only)
-├── server/               # Node service tier (Nitro plugins, WebSocket hubs, cron/async workers)
-├── go-services/          # Go services: status + assets (Bazel + gazelle)
-├── stores/               # Zustand state management
-├── hooks/                # Custom React hooks
-├── prisma/               # Database schema (234 models) and migrations
-├── data/                 # Static JSON (RMHBox content packs, library metadata)
-├── scripts/              # Utility scripts (seeding, i18n pipeline, OG/icon gen, ladder pipeline)
-├── public/               # Static assets (images, sprites, music)
-├── deploy/               # Apache vhosts, blue/green hotswap, Postgres/backups, Terraform DNS, runbooks
-├── testing/              # Vitest test files
-├── docker-compose.yml    # Container topology (Node + Go services + Redis + MinIO)
-└── deploy.sh             # Deployment script (blue/green web hotswap)
+| You want to…                                    | Read                                                                                                     |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Find where a change belongs and what to rerun   | [CLAUDE.md](CLAUDE.md), the map for people and agents alike (also linked from [AGENTS.md](AGENTS.md))    |
+| See every doc and which are current             | [docs/README.md](docs/README.md)                                                                         |
+| Understand the services and how they fit        | [docs/architecture.md](docs/architecture.md)                                                             |
+| Add a page or an API route                      | [app/CLAUDE.md](app/CLAUDE.md), [components/CLAUDE.md](components/CLAUDE.md)                             |
+| Build or change a game or app                   | [features/CLAUDE.md](features/CLAUDE.md)                                                                 |
+| Work with stored data and shared logic          | [lib/CLAUDE.md](lib/CLAUDE.md)                                                                           |
+| Work on realtime hubs, workers or Go services   | [server/CLAUDE.md](server/CLAUDE.md), [go-services/CLAUDE.md](go-services/CLAUDE.md)                     |
+| Change the UI                                   | [design.md](design.md), then [docs/design-language.md](docs/design-language.md) and [docs/page-consistency.md](docs/page-consistency.md) |
+| Use design references and assets                | [docs/design-sources.md](docs/design-sources.md) (rules and the shelf of licensed sources)               |
+| Run the right tests                             | [docs/testing.md](docs/testing.md)                                                                       |
+| Add or change wording                           | [docs/translations.md](docs/translations.md)                                                             |
+| Build on the public API                         | [docs/developer-api](docs/developer-api/index.md) and the SDK in [packages/sdk](packages/sdk)            |
+| Deploy or operate production                    | [deploy/README.md](deploy/README.md)                                                                     |
+
+### How it is built
+
+TanStack Start and React render the site on a Node (Nitro) server, with Prisma on PostgreSQL. Node also runs the
+Socket.IO hubs and the pg-boss workers. Go runs the status dashboard and the asset streamer, and Rust runs the
+RMexcHange matching engine. Production is Docker Compose on a VPS behind Apache and Cloudflare. A push to `main` builds
+the images and deploys with a blue/green swap of the web container. Details are in
+[docs/architecture.md](docs/architecture.md).
+
+```text
+app/           Routes (app/routes/_site holds the pages in the site shell)
+features/<id>/ Self-contained games and apps
+components/    Shared React components
+lib/           Shared logic and domains (*.server.ts is server-only)
+server/        Node hubs and workers
+go-services/   Go status and assets services
+exchange/      Rust exchange engine
+prisma/        Database schema and migrations
+packages/sdk/  Generated developer SDK
+docs/          Reference docs, runbooks and design docs
+deploy/        Apache, blue/green swap, Postgres, backups
 ```
 
-## Development Setup
+## Credits
 
-### Prerequisites
-
--   **Node.js**: v20 or higher recommended.
--   **Package Manager**: `pnpm` (required).
--   **Database**: A running instance of PostgreSQL.
-
-### Environment Variables (.env)
-
-Create a `.env` file in the root of the project. See `.env.example` for all available variables. Minimum required:
-
-```env
-# Database Configuration
-DATABASE_URL=postgresql://postgres:password@localhost:5432/rmhstudios
-
-# Better Auth Configuration
-BETTER_AUTH_SECRET=generate_a_secure_random_string
-BETTER_AUTH_URL=http://localhost:7005/
-
-# Socket Server
-VITE_SOCKET_URL=http://localhost:7001
-SOCKET_CORS_ORIGIN=http://localhost:7005
-```
-
-### Installation & Running Locally
-
-1.  Clone the repository and install dependencies:
-    ```bash
-    git clone https://github.com/stickms/rmhstudios.com.git
-    cd rmhstudios.com
-    pnpm install
-    ```
-
-2.  Setup the database:
-    ```bash
-    pnpm run db:push
-    ```
-
-3.  Run the development server (runs Vite plus the socket/rmhbox/rmhtube hubs and the ladder/medschools/jobs workers concurrently):
-    ```bash
-    pnpm dev
-    ```
-
-4.  Open [http://localhost:7005](http://localhost:7005) in your browser.
-
-## Build & Deployment
-
-The application is deployed to a VPS with **Docker Compose** behind
-Apache/Cloudflare. The web container deploys blue/green with a health-gated
-port flip (`deploy/hotswap-web.sh`). Full pipeline details:
-[`docs/architecture.md`](docs/architecture.md).
-
-1.  **To create a production build:**
-    ```bash
-    pnpm build
-    ```
-    This compiles the Vite/Nitro app, builds the globe's WebAssembly assets through
-    the Vite plugin, and bundles the WebSocket servers via esbuild. The pinned npm
-    compiler also works on the ARM64 deployment runner; no native SDK is needed.
-
-2.  **Deployment:**
-    Pushing to `main` triggers `.github/workflows/deploy.yml`, which builds
-    the two images on a native ARM64 runner, pushes them to GHCR, then POSTs
-    an HMAC-signed request to the VPS webhook receiver (`webhook-server.cjs`).
-    That runs `./deploy.sh production <sha>`, which pulls those images →
-    prisma migrate → compose up → blue/green web hotswap. `deploy.sh` can
-    also be run manually on the VPS. See
-    [`deploy/README.md`](deploy/README.md) for setup.
-
-    WebAssembly activation requires the updated Apache CSP to be installed and
-    reloaded once on the host. `deploy.sh` warns if the permission is missing;
-    the globe uses JavaScript until it is applied. Follow the
-    [WebAssembly deployment instructions](docs/frontend-webassembly.md#apache-policy-one-time-host-configuration).
-
-## Documentation
-
-- **Coding agents / contributors start here:** [`CLAUDE.md`](CLAUDE.md) (or [`AGENTS.md`](AGENTS.md)) — repo-wide conventions, plus per-directory guides in `app/`, `components/`, `lib/`, `server/`, and `go-services/`.
-- **Docs index:** [`docs/README.md`](docs/README.md) — reference docs, runbooks, design docs, and known-stale docs.
-- **Design language:** [`design.md`](design.md) — what the design *is* and why (start here) · [`docs/design-language.md`](docs/design-language.md) — the build contract: tokens, primitives, definition of done · **Page consistency:** [`docs/page-consistency.md`](docs/page-consistency.md) · **Runtime & deploy:** [`docs/architecture.md`](docs/architecture.md)
+Design assets and their licences: [docs/design-sources.md](docs/design-sources.md). Game art:
+[docs/game-art-credits.md](docs/game-art-credits.md). README screenshots:
+[docs/images/readme/CREDITS.md](docs/images/readme/CREDITS.md). The repository is private and carries no open-source
+licence.

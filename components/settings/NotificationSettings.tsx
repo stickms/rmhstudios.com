@@ -199,7 +199,7 @@ export function NotificationSettings() {
                 <span className="settings-row__text">
                   <span className="settings-row__name block">{name}</span>
                 </span>
-                <span className="flex shrink-0 items-center gap-5">
+                <span className="flex shrink-0 items-center gap-4">
                   {CHANNELS.map((c) => {
                     const channel = channelLabel(t, c);
                     return (

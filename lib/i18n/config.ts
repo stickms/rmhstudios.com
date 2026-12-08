@@ -249,7 +249,6 @@ export const NAMESPACES = [
   "fix-notices",
   "flag-targeting",
   "flashcard-types",
-  "flyover-settings",
   "follow-list-privacy",
   "follows",
   "friend-ghosts",

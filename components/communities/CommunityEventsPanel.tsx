@@ -37,7 +37,7 @@ export function CommunityEventRows({
   return (
     <ul className={className}>
       {events.map((event) => (
-        <li key={eventRowKey(event)} className="border-b border-site-border">
+        <li key={eventRowKey(event)} className="border-b border-(--lq-rule)">
           <EventCard event={event} {...(onRsvpRefused ? { onRsvpRefused } : {})} />
         </li>
       ))}
@@ -98,7 +98,7 @@ export function CommunityEventsView({
         <CommunityEventRows events={events} onRsvpRefused={onRsvpRefused} />
       )}
 
-      <section aria-label={t('past-label', { defaultValue: 'Past events' })} className="border-t border-site-border">
+      <section aria-label={t('past-label', { defaultValue: 'Past events' })} className="border-t border-(--lq-rule)">
         <div className="flex items-center justify-between gap-3 px-4 py-3">
           <h3 className="t-label">{t('past-heading', { defaultValue: 'Past events' })}</h3>
           {!pastOpen && (

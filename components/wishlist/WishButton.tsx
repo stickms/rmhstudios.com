@@ -14,20 +14,11 @@ import type { WishlistEntityType } from '@/lib/wishlist/types';
  * caller passes the known `initialWished` state. Reusable across shop items,
  * market cosmetics, and creator-builds follow.
  */
-export function WishButton({
-  entityType,
-  entityId,
-  initialWished = false,
-  label,
-  className,
-}: {
-  entityType: WishlistEntityType;
-  entityId: string;
-  initialWished?: boolean;
-  /** Optional visible text (e.g. "Notify me"); icon-only when omitted. */
-  label?: string;
-  className?: string | undefined;
-}) {
+/**
+ * The wish toggle's state, for a host that draws its own control (the profile's "…" menu row). Optimistic, as the
+ * button is.
+ */
+export function useWishToggle(entityType: WishlistEntityType, entityId: string, initialWished = false) {
   const { t } = useTranslation('c-wishlist');
   const [wished, setWished] = useState(initialWished);
   const [busy, setBusy] = useState(false);
@@ -61,6 +52,26 @@ export function WishButton({
       setBusy(false);
     }
   }
+
+  return { wished, busy, toggle };
+}
+
+export function WishButton({
+  entityType,
+  entityId,
+  initialWished = false,
+  label,
+  className,
+}: {
+  entityType: WishlistEntityType;
+  entityId: string;
+  initialWished?: boolean;
+  /** Optional visible text (e.g. "Notify me"); icon-only when omitted. */
+  label?: string;
+  className?: string | undefined;
+}) {
+  const { t } = useTranslation('c-wishlist');
+  const { wished, busy, toggle } = useWishToggle(entityType, entityId, initialWished);
 
   return (
     <Button

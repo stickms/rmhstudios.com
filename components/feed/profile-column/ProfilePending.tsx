@@ -28,7 +28,8 @@ export function ProfilePending() {
   const viewer = session?.user as { id?: string; handle?: string | null } | undefined;
   const key = userid?.replace(/^@/, '').toLowerCase();
   // The row is on every profile but the viewer's own (signed out included), as in ProfileHero.
-  const ownProfile = !!viewer && key !== undefined && (key === viewer.id?.toLowerCase() || key === viewer.handle?.toLowerCase());
+  const ownProfile =
+    !!viewer && key !== undefined && (key === viewer.id?.toLowerCase() || key === viewer.handle?.toLowerCase());
   const kudosTabLabel = useKudosTabLabel();
   return (
     <div className="flex flex-col" aria-busy="true">
@@ -87,7 +88,7 @@ export function ProfilePending() {
         />
       </div>
       <Spine>
-        <SpineStationSkeleton numbered />
+        <SpineStationSkeleton />
         <RMHarkCardSkeletons count={4} />
       </Spine>
     </div>

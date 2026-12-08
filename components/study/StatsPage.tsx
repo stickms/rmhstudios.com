@@ -196,9 +196,9 @@ export function StatsPage({
               defaultValue: 'Review some cards and your statistics appear here.',
             })}
             action={
-              <Link to="/study">
-                <Button variant="default">{t('empty-action', { defaultValue: 'Go to decks' })}</Button>
-              </Link>
+              <Button asChild variant="default">
+                <Link to="/study">{t('empty-action', { defaultValue: 'Go to decks' })}</Link>
+              </Button>
             }
           />
         ) : (

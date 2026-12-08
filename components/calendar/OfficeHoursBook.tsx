@@ -82,7 +82,7 @@ export default function OfficeHoursBook({ hostId }: { hostId: string }) {
   // instead of one 256px block.
   if (state === 'loading') {
     return (
-      <div className="space-y-[var(--site-section-gap)] px-4 pt-4 pb-12" aria-busy="true">
+      <div className="space-y-[var(--site-section-gap)] pb-12" aria-busy="true">
         <div aria-hidden className="flex items-start gap-3">
           <Skeleton className="size-12 shrink-0 rounded-full" />
           <div className="min-w-0 flex-1">
@@ -166,7 +166,7 @@ export default function OfficeHoursBook({ hostId }: { hostId: string }) {
   };
 
   return (
-    <div className={cn('space-y-[var(--site-section-gap)] px-4 pt-4 pb-12', arrival)}>
+    <div className={cn('space-y-[var(--site-section-gap)] pb-12', arrival)}>
       <header className="flex items-start gap-3">
         <UserAvatar src={view.host.image} alt="" size={48} />
         <div className="min-w-0">

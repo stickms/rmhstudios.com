@@ -31,7 +31,7 @@ a rule.
 | **Readable**              | Every text pair holds 4.5:1 against what it sits on, and every control boundary 3:1, in every theme the page appears in. Text over a picture, a gradient or a canvas is measured at its worst point.                                                                                                                    |
 | **Not colour alone**      | A state (on, unread, error, live) is never shown by colour alone: it has a glyph, a label, a weight or a position too. The colour-vision modes retint success and danger.                                                                                                                                               |
 | **Keyboard and reader**   | Everything a pointer can do, a keyboard can do. Every control has a name for a screen reader. The focus ring (`outline: 2px solid var(--site-text); outline-offset: 2px`) is visible on whatever it lands on and is never suppressed. The skip link stays the first focusable element.                                  |
-| **Touch**                 | A touch target is 44 by 44px, even where the visible control is smaller.                                                                                                                                                                                                                                                |
+| **Touch**                 | A touch target is 44 by 44px, even where the visible control is smaller. One exception, for a fine pointer only: rows in a dense list that touch one another (the desktop stem's places, 38px, 34px on a short window) may take their pitch as the target, which stays over WCAG 2.5.8's 24px; under `(pointer: coarse)` they are 44px. |
 | **A still path**          | Under `prefers-reduced-motion` and the Globe motion setting Still (`motionStill()` in `lib/appearance/prefs.ts`) the page is still and complete: nothing is lost with the motion. A loop stops when the tab is hidden, when it is off screen and when nothing is moving.                                                |
 | **Every theme**           | Colours and radii come from tokens (section 2), so Day, Night, every bought theme and the colour-vision modes reach the page. A design that needs its own palette defines a scoped variable group and binds it in `@theme inline`; it does not type colours into class strings.                                         |
 | **Every language**        | Every string goes through `t()` with a literal `defaultValue`, and a change of wording is a new key. Layout uses logical properties (`ps-*`, `ms-*`, `border-s`, `inset-inline-start`) so `ar` mirrors.                                                                                                                 |
@@ -73,8 +73,20 @@ The values live in `app/globals/tokens-themes.css` and are pinned, with the cont
 | `--site-success`       | `#167d3a` | `#3fb26b` | Confirmation                            |
 | `--site-radius`        | `8px`     | `8px`     | Controls, pictures                      |
 | `--site-radius-sm`     | `4px`     | `4px`     | Tags, small chips                       |
+| `--site-radius-pool`   | `28px`    | `28px`    | Meniscus pools and sheets               |
+| `--site-radius-pill`   | `999px`   | `999px`   | Meniscus pills, capsules, droplets      |
 | `--chrome-flat`        | `#737c87` | `#6b7480` | A chrome thumb at rest                  |
 | `--chrome-1` to `-6`   | see sheet | see sheet | The six stops of the chrome gradient    |
+
+Meniscus (owner, 2026-12-08) mixes its fills from these tokens rather than adding colours: `components/ui/liquid.css`
+defines `--lq-pool` (the ink at 3.5% over transparent in Day, 7% in Night, so a bought theme's glow shows through),
+`--lq-pool-2` and `--lq-pool-3` for hover and press, `--lq-sheet`, the selected tab's droplet `--lq-thumb` (the sheet in
+Day, ink at 17% over the surface in Night), `--lq-rule`, the pearl rim `--lq-rim` (a 1px hairline of ink at 12%, 14% in
+Night, never fading to the bare surface, with a soft highlight along its top), `--lq-media-radius` (the pool radius less
+8px), `--lq-squircle` (an app icon's corner as a share of its side), the warm release pool `--lq-hearth` (the ground
+with 6% of `--site-warning` mixed in, 7% in Night) and the press spring `--lq-spring`. The two radii above are on
+`:root` only, so Night inherits them; markup reads them as `rounded-[var(--site-radius-pool)]`
+(`local/no-hardcoded-radius` accepts any token).
 
 A design adds tokens when it needs them: a shadow, a second accent, a larger radius, a palette of its own. It gives them
 new names. The old glass, jelly, arc and shadow tokens and the opaque-surface, bright-border, dim-text and dim-accent

@@ -1,7 +1,7 @@
 /**
  * The theme picker (Steel section 10, Settings; owner 2026-11-18, design
  * docs/superpowers/specs/2026-11-18-theme-carousel-design.md). One row: Day, Night and every theme the account owns,
- * as a carousel of the store's own preview (`ThemeMiniShell`), with "Show all" opening the same cards as a grid in
+ * as a carousel of wordless Meniscus previews (`ThemeDrop`), with "Show all" opening the same cards as a grid in
  * place. Choosing a card applies it at once. There is no separate edition: a bought theme is light or dark by its own
  * background (`editionForBackground`), and each card says which.
  *
@@ -9,15 +9,39 @@
  * ring for its hidden input.
  */
 import './settings.css';
-import { useId, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from '@tanstack/react-router';
 import { Check, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { HorizontalScroller } from '@/components/ui/horizontal-scroller';
-import { ThemeMiniShell } from '@/components/themes/ThemeMiniShell';
 import { editionForBackground, useThemeStore, type SiteStyle } from '@/stores/themeStore';
-import { deriveAppliedTheme, type ThemeTokens, type UserThemeView } from '@/lib/themes/tokens';
+import { deriveAppliedTheme, themeCssVars, type ThemeTokens, type UserThemeView } from '@/lib/themes/tokens';
+import { cn } from '@/lib/utils';
+
+/**
+ * A wordless picture of the site in one theme, drawn in Meniscus from that theme's own tokens: the stem pouring into
+ * its bulb, a title, two pools and the one ink droplet. The store's `ThemeMiniShell` stays for the shop and editor;
+ * this card needs no text, so nothing in it is under 12px. Decorative: the card's name and scheme say what it is.
+ */
+function ThemeDrop({ tokens, edition }: { tokens?: ThemeTokens; edition?: SiteStyle }) {
+  const vars = useMemo(() => (tokens ? themeCssVars(tokens) : undefined), [tokens]);
+  return (
+    <span aria-hidden style={vars as React.CSSProperties} className={cn('theme-drop', !tokens && edition && `style-${edition}`)}>
+      <span className="theme-drop__stem">
+        <span className="theme-drop__bulb" />
+      </span>
+      <span className="theme-drop__page">
+        <span className="theme-drop__title" />
+        <span className="theme-drop__pool" />
+        <span className="theme-drop__pool theme-drop__pool--short">
+          <span className="theme-drop__link" />
+        </span>
+        <span className="theme-drop__ink" />
+      </span>
+    </span>
+  );
+}
 
 type Choice =
   | {
@@ -89,7 +113,7 @@ export function ThemePicker({ owned = [] }: { owned?: UserThemeView[] }) {
       <label key={c.id} data-slot="theme-choice" data-on={on || undefined} className="theme-choice">
         <input type="radio" name={group} value={c.id} checked={on} onChange={() => choose(c)} className="sr-only" />
         <span className="theme-choice__picture">
-          {c.kind === 'owned' ? <ThemeMiniShell tokens={c.tokens} /> : <ThemeMiniShell edition={c.id} />}
+          {c.kind === 'owned' ? <ThemeDrop tokens={c.tokens} /> : <ThemeDrop edition={c.id} />}
         </span>
         <span className="theme-choice__name">
           <span className="t-body truncate">{c.name}</span>

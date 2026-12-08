@@ -322,7 +322,7 @@ export function FollowManager({ query, onQueryChange }: FollowManagerProps) {
   const filtered = filter !== 'all' || q !== '';
 
   return (
-    <div data-flyover-surface="profile" className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4">
       <p className="t-meta">
         {t('not-block', {
           defaultValue:
@@ -386,8 +386,8 @@ export function FollowManager({ query, onQueryChange }: FollowManagerProps) {
           // The list's own frame: the select-all row (inert until there is something to select) over rows on rules.
           <div aria-busy="true">
             <LoadingStatus label={t('loading-list', { defaultValue: 'Loading this list…' })} />
-            <label className="t-label mb-1 flex items-center gap-3 border-b border-site-border pb-2">
-              <Checkbox checked={false} disabled onChange={() => {}} className="shrink-0" />
+            <label className="t-label mb-1 flex min-h-11 items-center gap-3 border-b border-(--lq-rule)">
+              <Checkbox checked={false} disabled onChange={() => {}} className="size-5 shrink-0" />
               {t('select-page', { defaultValue: 'Select all on this page' })}
             </label>
             <ul>
@@ -418,11 +418,11 @@ export function FollowManager({ query, onQueryChange }: FollowManagerProps) {
           />
         ) : (
           <div className={arrival}>
-            <label className="t-label mb-1 flex items-center gap-3 border-b border-site-border pb-2">
+            <label className="t-label mb-1 flex min-h-11 cursor-pointer items-center gap-3 border-b border-(--lq-rule)">
               <Checkbox
                 checked={allSelected}
                 onChange={(e) => setSelected(e.target.checked ? new Set(rows.map((r) => r.id)) : new Set())}
-                className="shrink-0"
+                className="size-5 shrink-0"
               />
               {t('select-page', { defaultValue: 'Select all on this page' })}
             </label>
@@ -435,7 +435,6 @@ export function FollowManager({ query, onQueryChange }: FollowManagerProps) {
                   selected={selected.has(row.id)}
                   busy={busy.has(row.id) || bulkBusy}
                   className={isNew(row.id) ? ARRIVE : undefined}
-                  flyLetter={sort === 'name' ? letterOf(displayName(row)) : undefined}
                   onSelect={onSelect}
                   onUnfollow={unfollowOne}
                   onFollowBack={followBack}
@@ -479,12 +478,6 @@ export function FollowManager({ query, onQueryChange }: FollowManagerProps) {
       </div>
     </div>
   );
-}
-
-/** The alphabet letter a name files under (the first letter, upper-cased in the page's locale), or `#` for anything else. */
-function letterOf(name: string): string {
-  const first = Array.from(name.trim())[0] ?? '';
-  return /\p{L}/u.test(first) ? first.toLocaleUpperCase() : '#';
 }
 
 function displayName(row: FollowRowData): string {

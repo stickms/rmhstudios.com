@@ -44,7 +44,7 @@ function ColorField({
           aria-label={t('contrast-picker', { defaultValue: '{{label}} picker', label })}
           value={parsed ? toHex(parsed) : DEFAULT_BACKGROUND}
           onChange={(e) => onChange(e.target.value)}
-          className="h-10 w-12 shrink-0 cursor-pointer rounded-site border border-site-border bg-site-surface"
+          className="h-10 w-12 shrink-0 pointer-coarse:h-11 cursor-pointer rounded-site border border-site-border bg-site-surface"
         />
         <Input
           id={id}

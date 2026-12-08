@@ -1,0 +1,431 @@
+/* Meniscus: the shared liquid parts (design.md section 2; docs/design-language.md section 11).
+
+   The whole site tier borrows its material from the liquid globe. Surfaces are POURED, not boxed: ink is mixed into
+   the ground at a few percent and set with round, continuous curves, and nothing carries a border and a shadow at
+   once. Three static materials do all of it, and each is built once, here:
+
+     pool      a colour-mix tint with no border (the stem, the margin's search, a quiet pill, a capsule's track)
+     pearl     a 1px conic-gradient rim, a frozen reflection of the page like the globe's limb. Used on three things
+               only: the selected droplet (index, tabs), the composer sheet, and the phone globe's dish
+     ink drop  the one filled primary per view: flat ink with the ground as its text, no gloss and no shadow
+
+   Every value is mixed from the theme's --site-* tokens with color-mix, so Day, Night, every bought theme and every
+   colour-vision mode carry it unchanged. Radii are the four steps: --site-radius-sm (chips), 20px media (the pool less
+   its 8px inset, written as that calc so the curves stay concentric), --site-radius-pool (28px) and --site-radius-pill.
+
+   Cost: every paint here is static and rasterised once. The only motion is a press (90ms in, a 320ms spring out) and
+   the tab droplet's fill, all transform, opacity or colour; nothing runs at rest. */
+
+:root {
+  /* Poured against transparent, not the ground: a bought theme's glow wash (on <body>) shows through every pool, so a
+     surface is the page with a little ink in it rather than a flat slab cut out of the glow. Over the plain ground the
+     result is the same tint. */
+  --lq-pool: color-mix(in oklab, var(--site-text) 3.5%, transparent);
+  --lq-pool-2: color-mix(in oklab, var(--site-text) 6.5%, transparent);
+  --lq-pool-3: color-mix(in oklab, var(--site-text) 10%, transparent);
+  /* The pool made opaque, for what must be solid (a canvas's ground, a ring that has to hide what is under it). */
+  --lq-pool-solid: color-mix(in oklab, var(--site-text) 3.5%, var(--site-bg));
+  --lq-sheet: var(--site-surface);
+  /* A capsule's selected droplet: the sheet, lifted further off its pool track in Night (below). */
+  --lq-thumb: var(--lq-sheet);
+  --lq-rule: color-mix(in oklab, var(--site-text) 8%, transparent);
+  --lq-media-radius: calc(var(--site-radius-pool) - 8px);
+  /* An app icon's corner as a share of its side, so a 40px and a 96px icon are the same shape. */
+  --lq-squircle: 26%;
+  /* The hearth: the studio's own releases are poured warm (spec decision 6), the ground with a little of the warning
+     hue in it, opaque so an icon's collar can be cut from it. People's posts stay on the cool ground (Albers). Muted
+     text on it measures 5.0:1 in Day and 6.1:1 in Night. */
+  --lq-hearth: color-mix(in oklab, var(--site-bg) 94%, var(--site-warning) 6%);
+  /* The pearl rim: an even hairline of ink at 12% (never fading to the bare surface, so a long pill keeps its whole
+     edge), with a soft highlight along the top and a slightly firmer foot, as light lies on a meniscus. Linear, not
+     conic: a conic rim sampled from a wide pill's centre spends its whole top edge in one narrow band of angles. */
+  --lq-rim: linear-gradient(
+    color-mix(in oklab, var(--site-text) 22%, transparent),
+    color-mix(in oklab, var(--site-text) 12%, transparent) 40%,
+    color-mix(in oklab, var(--site-text) 12%, transparent) 75%,
+    color-mix(in oklab, var(--site-text) 16%, transparent)
+  );
+  /* A spring with one 4% overshoot (damping ratio 0.716), sampled at 21 points; settles inside 0.3% by the end. */
+  --lq-spring: linear(
+    0,
+    0.107,
+    0.326,
+    0.557,
+    0.75,
+    0.888,
+    0.975,
+    1.02,
+    1.038,
+    1.039,
+    1.032,
+    1.023,
+    1.014,
+    1.007,
+    1.003,
+    1,
+    0.999,
+    0.998,
+    0.999,
+    0.999,
+    1
+  );
+  --lq-out: var(--m4-curve);
+}
+/* Night: deeper pours (a few percent of light reads as less on a dark ground), a droplet lifted clearly off the pour,
+   and a brighter rim. Keyed on `.style-graphite`, which every dark edition carries (a dark bought theme gets it from
+   `editionForBackground` in lib/themes); a future dark scheme must carry it too, or these stay at their Day values. */
+.style-graphite {
+  --lq-pool: color-mix(in oklab, var(--site-text) 7%, transparent);
+  --lq-pool-2: color-mix(in oklab, var(--site-text) 10%, transparent);
+  --lq-pool-3: color-mix(in oklab, var(--site-text) 14%, transparent);
+  --lq-pool-solid: color-mix(in oklab, var(--site-text) 7%, var(--site-bg));
+  --lq-sheet: color-mix(in oklab, var(--site-text) 8%, var(--site-surface));
+  --lq-thumb: color-mix(in oklab, var(--site-text) 17%, var(--site-surface));
+  --lq-rule: color-mix(in oklab, var(--site-text) 10%, transparent);
+  --lq-hearth: color-mix(in oklab, var(--site-bg) 93%, var(--site-warning) 7%);
+  --lq-rim: linear-gradient(
+    color-mix(in oklab, var(--site-text) 30%, transparent),
+    color-mix(in oklab, var(--site-text) 14%, transparent) 40%,
+    color-mix(in oklab, var(--site-text) 14%, transparent) 75%,
+    color-mix(in oklab, var(--site-text) 18%, transparent)
+  );
+}
+
+/* ── The parts ─────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+/* The pearl rim: one boundary, a 1px border-box gradient under the fill. `--lq-fill` picks the fill. */
+.lq-pearl {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(var(--lq-fill, var(--lq-sheet)), var(--lq-fill, var(--lq-sheet))) padding-box,
+    var(--lq-rim) border-box;
+}
+/* The quiet pill and the round icon act (the ink droplet is Button's primary, below). 44px tall (a `--sm` pill is 36 with a 44px hit area). */
+.lq-quiet,
+.lq-act {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-block-size: 44px;
+  border-radius: var(--site-radius-pill);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.lq-quiet {
+  padding-inline: 20px;
+  background: var(--lq-pool-2);
+  color: var(--site-text);
+}
+.lq-quiet:hover {
+  background: var(--lq-pool-3);
+}
+.lq-act {
+  min-inline-size: 44px;
+  padding-inline: 10px;
+  color: var(--site-text-muted);
+  font-weight: 500;
+}
+.lq-act:hover {
+  background: var(--lq-pool);
+  color: var(--site-text);
+}
+.lq-act svg,
+.lq-quiet svg {
+  inline-size: 20px;
+  block-size: 20px;
+  flex: none;
+  stroke-width: 1.5;
+}
+.lq-sm {
+  min-block-size: 36px;
+  padding-inline: 16px;
+  font-size: 14px;
+}
+.lq-sm::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+/* The input capsule: a pool pill holding a glyph, a bare field and a key hint. The field is `field-bare` (no ring of
+   its own) and the capsule draws the ring on its edge (components/CLAUDE.md, bare-field-focus-ring). */
+.lq-capsule {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-block-size: 44px;
+  padding-inline: 16px 10px;
+  border-radius: var(--site-radius-pill);
+  background: var(--lq-pool);
+  color: var(--site-text-muted);
+}
+.lq-capsule:has(.lq-capsule__field:focus-visible) {
+  outline: 2px solid var(--site-text);
+  outline-offset: -2px;
+}
+.lq-capsule > svg {
+  flex: none;
+  inline-size: 18px;
+  block-size: 18px;
+  stroke-width: 1.5;
+}
+.site-shell .lq-capsule .lq-capsule__field {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  block-size: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--site-text);
+  font-size: 14.5px;
+}
+.lq-capsule .lq-capsule__field::placeholder {
+  color: var(--site-text-muted);
+}
+/* A small mark on a key (the search capsule's "/"). */
+.lq-kbd {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: var(--site-radius-sm);
+  background: var(--lq-pool-2);
+  color: var(--site-text-muted);
+  font: 500 12px/18px var(--site-font-body);
+}
+/* A face with no picture: the initials on a deeper pool, so a list of people does not read as one grey stamp. */
+.lq-initials {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--lq-pool-2);
+  color: var(--site-text);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  user-select: none;
+}
+/* Unread: the fixed notify pink, a 20px capsule. The count is its text; the label is beside it for a reader. */
+.lq-badge {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 20px;
+  block-size: 20px;
+  padding-inline: 6px;
+  border-radius: var(--site-radius-pill);
+  background: var(--site-notify);
+  color: var(--site-notify-fg);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── The shared controls, poured (site tier only) ──────────────────────────────────────────────────────────────── */
+
+/* Buttons: the primary is the ink droplet; default, outline and secondary are quiet pills; danger is a quiet pill in
+   the danger ink. Ghost buttons keep their flush form (steel-surfaces.css) and only take the round end. */
+.site-shell [data-slot='button'] {
+  border-radius: var(--site-radius-pill);
+}
+.site-shell [data-slot='button'][data-variant='primary'] {
+  background: var(--site-text);
+  color: var(--site-bg);
+  font-weight: 600;
+}
+.site-shell [data-slot='button'][data-variant='primary']:hover {
+  opacity: 0.9;
+}
+.site-shell [data-slot='button']:is([data-variant='default'], [data-variant='outline'], [data-variant='secondary']),
+.site-shell [data-slot='button'][data-variant='danger'] {
+  border-color: transparent;
+  background: var(--lq-pool-2);
+  color: var(--site-text);
+  font-weight: 600;
+}
+.site-shell [data-slot='button'][data-variant='danger'] {
+  color: var(--site-danger);
+}
+.site-shell
+  [data-slot='button']:is(
+    [data-variant='default'],
+    [data-variant='outline'],
+    [data-variant='secondary'],
+    [data-variant='danger']
+  ):hover {
+  background: var(--lq-pool-3);
+}
+.site-shell
+  [data-slot='button']:not([data-variant='ghost']):is([data-size='default'], [data-size='sm'], [data-size='lg']) {
+  padding-inline: 18px;
+}
+
+/* The switch's off track: the pool-3 pour with a 1px ring in the muted ink, so the track is visible against the ground
+   (at least 3:1, WCAG 1.4.11) and not the 1.2:1 hairline grey it was. On, it is ink (`--site-text`) on the site
+   tier, so the one accent stays for links and focus. */
+.site-shell [data-slot='switch'][aria-checked='false'] {
+  background: var(--lq-pool-3);
+  box-shadow: inset 0 0 0 1px var(--site-text-muted);
+}
+
+/* Every shared button keeps a 44px target on every pointer (spec decision 9), whatever it paints: a 36px pill or icon,
+   a 32px compact tool or a flush ghost word takes the rest on a centred ::after (the hit-slop technique of
+   base-interaction.css, here on fine pointers too). The painted size is unchanged. */
+.site-shell [data-slot='button']::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  inline-size: 100%;
+  block-size: 100%;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+}
+
+/* Press: in at 90ms to .97, out on the spring. Transform only, so nothing lays out. */
+.site-shell :is([data-slot='button'], .lq-quiet, .lq-act) {
+  transition:
+    background-color 90ms ease,
+    border-color 90ms ease,
+    color 90ms ease,
+    opacity 90ms ease,
+    transform 320ms var(--lq-spring);
+}
+.site-shell :is([data-slot='button'], .lq-quiet, .lq-act):active:not(:disabled) {
+  transform: scale(0.97);
+  transition-duration: 90ms;
+  transition-timing-function: var(--lq-out);
+}
+
+/* Fields: a pool capsule. A single-line field is a pill; a multi-line one is the 20px media curve. The text field's
+   focus ring stays where design-language section 8 puts it. */
+.site-shell :is([data-slot='input'], [data-slot='select-trigger'], [data-slot='select']),
+.site-shell .surface-field {
+  border-color: transparent;
+  background: var(--lq-pool);
+  border-radius: var(--site-radius-pill);
+}
+/* A single-line field or a select is a 44px target, the same height as the pills beside it (spec decision 9). */
+.site-shell :is(input[data-slot='input'], [data-slot='select-trigger'], [data-slot='select']) {
+  min-block-size: 44px;
+}
+.site-shell :is(textarea[data-slot], textarea.surface-field) {
+  border-radius: var(--lq-media-radius);
+}
+/* The search field (components/ui/search-field.tsx) is the same pool capsule, 44px. */
+.site-shell [data-slot='search-field'] > input {
+  block-size: 44px;
+  border-color: transparent;
+  background: var(--lq-pool);
+  border-radius: var(--site-radius-pill);
+}
+
+/* Tabs: a segmented capsule. The track is a pool; the selected tab is a pearl droplet with the ink at 600, so the
+   choice is weight and shape as well as tone (never colour alone). The rule under the words is gone. */
+.site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] {
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  gap: 0;
+  padding: 4px;
+  border: 0;
+  border-radius: var(--site-radius-pill);
+  background: var(--lq-pool);
+}
+/* Every segment is a 44px target, under a mouse too (design.md section 1); the track is 52 with its 4px inset. The
+   16px of inline room belongs to the tab or link itself (tabs.tsx), so the whole pill is its hit area. */
+.site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] > * {
+  border: 1px solid transparent;
+  border-radius: var(--site-radius-pill);
+  min-block-size: 44px;
+  transition: background-color 140ms ease;
+}
+.site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] > *::after {
+  display: none;
+}
+.site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] > [data-tab-active='true'] {
+  background:
+    linear-gradient(var(--lq-thumb), var(--lq-thumb)) padding-box,
+    var(--lq-rim) border-box;
+  font-weight: 600;
+}
+.site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] > [data-tab-active='true'] * {
+  font-weight: 600;
+}
+
+/* Menus, popovers and dialogs: a sheet with the pearl rim, on the 20px curve. No shadow (one boundary each). */
+@layer components {
+  html:not(.app-route) .surface-overlay {
+    border: 1px solid transparent;
+    border-radius: var(--lq-media-radius);
+    background:
+      linear-gradient(var(--lq-sheet), var(--lq-sheet)) padding-box,
+      var(--lq-rim) border-box;
+    box-shadow: none;
+  }
+}
+
+/* Meta in the body face at the meta size, 13.6/20, on every site-tier page (spec decision 13: DM Mono is for code
+   only). Steel's `t-meta` set times, kinds and handles in mono; a bespoke scope outside the shell keeps its own. */
+.site-shell .t-meta {
+  font-family: var(--site-font-body);
+  font-size: 13.6px;
+  line-height: 20px;
+}
+
+/* An empty state (components/ui/empty-state.tsx) is the feed's ripple (feed.css): three hairline rings round an 8px ink
+   droplet, above centred words and the one next move. One gradient on the block's own ::before, so the markup is
+   unchanged and a bespoke scope's empty state keeps its own form. Static: one paint. */
+.site-shell [data-slot='empty-state'] {
+  --r: color-mix(in oklab, var(--site-text) 13%, transparent);
+  align-items: center;
+  padding-block: 32px 48px;
+  text-align: center;
+}
+.site-shell [data-slot='empty-state']::before {
+  content: '';
+  inline-size: 96px;
+  block-size: 96px;
+  margin-block-end: 8px;
+  background: radial-gradient(var(--site-text) 0 3.5px, transparent 4px 17.5px, var(--r) 18px 19px, transparent 19.5px 31.5px, var(--r) 32px 33px, transparent 33.5px 46.5px, var(--lq-rule) 47px 48px, transparent 0);
+}
+.site-shell [data-slot='empty-state'] > p {
+  margin-inline: auto;
+  text-wrap: balance;
+}
+
+/* A tag on the site tier is a small droplet, not a hairline box: 12px text, a pill, and the plain label sits on pool-2.
+   Status tags keep their coloured rim and glyph. */
+.site-shell [data-slot='badge'] {
+  border-radius: var(--site-radius-pill);
+  padding: 2px 8px;
+  font-size: 12px;
+  line-height: 16px;
+}
+.site-shell [data-variant='default'][data-slot='badge'] {
+  border-color: transparent;
+  background: var(--lq-pool-2);
+}
+
+/* The still path: no press scale, colour changes only. */
+@media (prefers-reduced-motion: reduce) {
+  .site-shell :is([data-slot='button'], .lq-quiet, .lq-act):active:not(:disabled) {
+    transform: none;
+  }
+}
+html[data-jelly-motion='still'] .site-shell :is([data-slot='button'], .lq-quiet, .lq-act):active:not(:disabled) {
+  transform: none;
+}
+
+@media (forced-colors: active) {
+  .lq-pearl,
+  .lq-capsule,
+  .lq-quiet {
+    border: 1px solid CanvasText;
+  }
+}
