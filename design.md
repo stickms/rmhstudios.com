@@ -3,6 +3,23 @@
 > **Direction (owner, 2026-12-06).** "We've moved on from Steel": RMH Studios "is now a design forward company,
 > implementing a variety of boundary pushing design features".
 
+## Before you build, and before you commit
+
+Before you design, brief or build anything a reader sees:
+
+1. Read this file. At least sections 1 (what every page owes), 3 (type), 6 (words) and 8 (sources); for a full-screen
+   app, section 9 says which sections bind it.
+2. Name three references and what each gives, in the unit's `REFERENCES.md` (SR1, section 8).
+3. Keep the unit to three font families and three widths at most (section 3).
+4. A brief for another agent or person names the sections that apply, by number, and links this file. Builders read the
+   file, not a summary of it.
+
+Before you commit:
+
+5. Run `pnpm check:consistency`. It holds the references file, the type caps and the words checks (section 5).
+6. Look at Day and Night at 390px and 1280px, in Arabic, and with reduced motion on.
+7. State the cost of anything that paints every frame, and credit every new face, picture or asset beside it (SR4).
+
 There is no house style. A page, a game or a feature is designed for what it is, from references, and is expected to do
 things other sites do not. Two things hold across all of it:
 
@@ -102,7 +119,8 @@ the owner's 2026-11-19 decision for that catalogue: at most three colours, neigh
 
 ## 3. Type
 
-The shared faces are **DM Sans** and **DM Mono** for timestamps, counts and small data (owner, 2026-11-23). A reader may
+On the site tier the shared faces are **DM Sans** and **DM Mono** for timestamps, counts and small data (owner,
+2026-11-23). A reader may
 choose their own main, reading and mono faces from the catalogue in `lib/appearance/fonts.ts`; post and article text
 (`t-post`, `t-prose`) is set in `--site-font-reading`, which follows the main face unless they split them. Seven classes
 carry the shared scale (`app/styles/steel-type.css`):
@@ -117,11 +135,23 @@ carry the shared scale (`app/styles/steel-type.css`):
 | `t-label`   | 13 / 1.3       | 600, muted | 0        | A group heading, a small head |
 | `t-meta`    | 12 / 1.3, mono | 400, muted | 0        | Time, kind, handle metadata   |
 
-These are the defaults a page gets, and what body copy, controls and data are set in. A design may go past them for
-display type: another face, any weight, any tracking, capitals. A new face is self-hosted with its licence text and
+These are the defaults a site page gets, and what its body copy, controls and data are set in. A design may go past them
+for display type: another face, any weight, any tracking, capitals. A new face is self-hosted with its licence text and
 loaded so text is readable before it arrives (SR3). A new size is a step added to the scale, not a number typed into a
 class (`local/no-arbitrary-type-size`). Body text keeps a readable measure and line height whatever the design. Links
 inside running text are underlined, so a link is never marked by colour alone.
+
+**A full-screen app may bring its own faces**, for body copy, controls and data too: RMH Capital sets everything in Mona
+Sans, and Elections replaces the text face. What holds for every unit, site page or app:
+
+- **Three families and three widths at most.** A unit (a feature, or a microsite with its own route) uses at most three
+  font families (the first face each declaration names; fallbacks do not count) and at most three distinct widths
+  (`font-stretch` values, or `wdth` in `font-variation-settings`).
+  One variable family at a dozen widths reads as a dozen faces. `lib/__tests__/type-ratchet.test.ts` counts both;
+  units over the cap today are listed in its baseline, and their counts may only go down.
+- **Self-hosted, credited, readable before it arrives.** A new face is vendored with its licence text, gets a row in
+  `app/fonts/CREDITS.md` (SR4) and loads with `font-display: swap` and a metric-matched fallback.
+- **The reading rules.** A readable measure and line height, and underlined links in running text, whatever the face.
 
 ## 4. The shared kit
 
@@ -162,6 +192,10 @@ the work again.
   overlay role, the token contract in stylesheets, the shared page frame), `appearance-contrast.test.ts`,
   `color-vision-a11y.test.ts`, `ios-edge-contract.test.ts`, `raf-loop-allowlist.test.ts` (every frame loop has a stop
   condition), `filter-cost-budget.test.ts`, `performance-guardrails.test.ts` and the i18n gates.
+- Three gates hold the parts of this file that used to be remembered: `design-references.test.ts` (every unit has a
+  `REFERENCES.md` naming three references, section 8), `type-ratchet.test.ts` (three families and three widths per
+  unit, section 3) and `words-ratchet.test.ts` (the patterns section 6 bans, in the English catalogs). Each has a
+  baseline of what was already there on 2026-12-08, and a baseline only shrinks.
 - The lint rules `local/no-raw-palette-color` (colours come from tokens or a scoped variable group),
   `local/no-hardcoded-radius` (radii come from tokens), `local/no-arbitrary-type-size`, `local/no-inline-motion`,
   `local/no-transition-all` and `local/no-dead-animate-classes`. The files that still break the first two are in
@@ -174,9 +208,32 @@ the work again.
 
 ## 6. Words
 
-Say the specific thing in short sentences. No exclamation marks, no "seamless / powerful / unleash", no emoji in site
-chrome, no invented numbers. Buttons are a verb or a verb and a noun ("Post", "Write a post", "Join"). An error says
-what happened and what to do next. Every string goes through `t()` with a new key when the wording changes.
+Say the specific thing in short sentences. Every string goes through `t()` with a new key when the wording changes.
+
+**Checked by `words-ratchet.test.ts`** in `locales/en/`. A pattern's count per namespace may only go down:
+
+- No em dashes. Use a full stop, a comma or brackets.
+- No exclamation marks.
+- No hype: seamless, powerful, unleash, supercharge, revolutionary, game-changing, effortless.
+- No "not X but Y". Say what it is.
+- No colon in the middle of a sentence. A colon introduces a list or a label, not the second half of a thought.
+- No text that explains the interface ("click here", "the button below", "this page shows"). Name the thing instead.
+
+**Checked by a reviewer:**
+
+- No emoji in site chrome, and no invented numbers.
+- An error says what happened and what to do next.
+- Budgets: a button is a verb or a verb and a noun, three words at most ("Post", "Write a post"). A heading is eight
+  words at most, a label four, a toast or an empty state two short sentences, an error two sentences.
+
+**Glossary.** The catalogs already settle these; keep them:
+
+| Write        | Not                          | Why                                                            |
+| ------------ | ---------------------------- | -------------------------------------------------------------- |
+| Sign in, out | Log in, log out, login       | "Sign in" is in 252 strings and "Log in" in none               |
+| Email        | E-mail                       | One spelling                                                   |
+| Settings     | Preferences, options         | The page is called Settings                                    |
+| Delete       | Remove, when it is destroyed | Delete destroys; Remove takes a thing out of a list or a place |
 
 ## 7. Link previews
 
@@ -219,5 +276,25 @@ picture libraries, each with its licence and what may be done with it. It also s
 - **Bring it in, and keep the shelf** (SR6, SR7). Assets are committed or published to the site's own asset channels and
   pass through its pipelines, never hot-linked; a new source joins the shelf in the same commit.
 
+SR1 has a file. A unit's references live in `REFERENCES.md` in its `features/<name>/` or `components/<name>/` folder:
+at least three list items, each with an `https` link and what was taken from it, from three different sites. A unit is a
+feature folder or a microsite with its own route; `lib/__tests__/design-units.ts` lists them, and a microsite whose
+folder name differs from its route is added to its table. `lib/__tests__/design-references.test.ts`
+fails a unit without one; the units that had none on 2026-12-08 are in its baseline, which only shrinks.
+
 `lib/__tests__/design-sources.test.ts` holds the shelf's shape and fails a new asset folder under `public/` that has no
 record.
+
+## 9. Full-screen apps
+
+Games, microsites with their own shell (RMH Capital, Elections, Cars and the rest) and the `--app-*` apps sit outside
+the site shell. Not all of this file binds them:
+
+| Section                        | Binds a full-screen app?                                                                       |
+| ------------------------------ | ---------------------------------------------------------------------------------------------- |
+| 1. What every page owes        | Yes, except that its colours come from the app's own theme and its controls may be its own     |
+| 2. Tokens, 4. The shared kit   | No. The app uses its own theme (`components/shared/app-theme.css` or its own variable group)   |
+| 3. Type                        | The rules do (three families, three widths, self-hosted, credited, readable); the faces do not |
+| 6. Words                       | Yes                                                                                            |
+| 7. Link previews               | Yes, for every public route                                                                    |
+| 8. Sources and `REFERENCES.md` | Yes                                                                                            |

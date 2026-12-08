@@ -566,10 +566,13 @@ art, though not pixel-art lists.
   number of files it held. The list only shrinks. A listed folder that gains files fails until it has a record: the new
   files get their rows, and the record says which older files nobody has checked yet. A listed folder that loses files
   fails until its number is lowered, so the room cannot be filled again.
+- Every unit (a feature folder, or a microsite with its own route) has a `REFERENCES.md` naming three references, each
+  with an `https` link and what was taken (`lib/__tests__/design-references.test.ts`, design.md section 8). The units
+  that had none on 2026-12-08 are in its baseline, which only shrinks.
 - A pull request that changes only this guide, or a credits document the gate reads, still runs the tests in CI
   (`.github/scripts/classify-change.mjs`).
 
 The gate sees `public/` only. Assets in `app/fonts/`, in a feature's own folder and in R2 are a reviewer's to check. It
 checks that a record exists, not that it is whole or true, and it cannot see one file swapped for another in a listed
-folder. Whether three references were named, whether anything was copied from one, and whether a source that was used is
-on the shelf are a reviewer's to check as well.
+folder. Whether anything was copied from a reference, and whether a source that was used is on the shelf, are a
+reviewer's to check as well.
