@@ -9,9 +9,6 @@ export function prefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-/** Where the home page sets its headline on one line: room for it, and a pointer that reads sideways. */
-export const WIDE_QUERY = '(min-width: 820px) and (min-height: 560px)';
-
 /** True when `query` matches now. False on the server. */
 export function matches(query: string): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;

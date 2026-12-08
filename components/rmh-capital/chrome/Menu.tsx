@@ -1,17 +1,17 @@
 /**
- * The menu: a full-screen dialog on the deep tone listing every page as a large row, with that page's axis at the
- * row's inline end. Rendered only while open. Focus moves to the first row and returns to the Menu button; Tab
+ * The menu: a full-screen dialog on the deep tone listing every page as a large row; on the journey the chapter under the
+ * marker is the current row, and a chapter's row closes the menu and travels the tape there. Rendered only while open. Focus moves to the first row and returns to the Menu button; Tab
  * cycles inside; Escape closes; everything behind it is `inert` (set on the client only, so server HTML never
  * carries it). Rows widen on hover (font-stretch); the open is a short GSAP wipe, none under reduced motion.
  */
 import { useCallback, useEffect, useRef } from 'react';
 import type { RefObject } from 'react';
-import { useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { gsap } from '../tape/gsap';
 import { prefersReducedMotion } from '../tape/prefers';
-import { CapLink, isCurrent } from '../ui/CapLink';
-import { useAllPages, useAxes } from './axes';
+import { useGlass } from '../glass/useGlass';
+import { CapLink } from '../ui/CapLink';
+import { useAllPages, useCurrentLink } from './axes';
 import { Mark } from './Mark';
 
 const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -19,10 +19,11 @@ const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1
 export function Menu({ onClose, toggleRef }: { onClose: () => void; toggleRef: RefObject<HTMLButtonElement | null> }) {
   const { t } = useTranslation('c-rmh-capital');
   const pages = useAllPages();
-  const axes = useAxes();
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const current = useCurrentLink();
   const ref = useRef<HTMLDivElement>(null);
   const closing = useRef(false);
+  const closeBtn = useRef<HTMLButtonElement>(null);
+  useGlass(closeBtn, 'control');
 
   const close = useCallback(() => {
     const el = ref.current;
@@ -106,7 +107,7 @@ export function Menu({ onClose, toggleRef }: { onClose: () => void; toggleRef: R
           <Mark />
           <span className="rc-brand-word">{t('ax-chrome-wordmark', { defaultValue: 'RMH Capital' })}</span>
         </span>
-        <button type="button" className="rc-menu-btn" onClick={close}>
+        <button ref={closeBtn} type="button" className="rc-menu-btn rc-glass rc-glass--line" onClick={close}>
           {t('close-menu', { defaultValue: 'Close' })}
         </button>
       </div>
@@ -114,14 +115,8 @@ export function Menu({ onClose, toggleRef }: { onClose: () => void; toggleRef: R
         <ul className="rc-menu-list">
           {pages.map((p) => (
             <li key={p.to}>
-              <CapLink to={p.to} className="rc-menu-row" aria-current={isCurrent(pathname, p.to)} onClick={onClose}>
+              <CapLink to={p.to} className="rc-menu-row" aria-current={current(p.to)} onClick={onClose}>
                 <span className="rc-menu-name">{p.label}</span>
-                <span className="rc-menu-axis rc-t-axis">
-                  <span className="rc-menu-x" aria-hidden="true">
-                    x
-                  </span>
-                  <span>{axes[p.page]}</span>
-                </span>
               </CapLink>
             </li>
           ))}
