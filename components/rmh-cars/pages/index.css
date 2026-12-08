@@ -9,10 +9,10 @@
    ════════════════════════════════════════════════════════════════════════ */
 
 .rmhc-root .mh-index {
-  --mh-serif: var(--c-heading);
-  --mh-sc: var(--c-display);
-  --mh-text: var(--c-text);
-  --mh-mono: var(--site-font-mono, 'DM Mono'), ui-monospace, monospace;
+  --mh-serif: var(--c-font-heading);
+  --mh-sc: var(--c-font-display);
+  --mh-text: var(--c-font-text);
+  --mh-mono: var(--c-font-mono);
   --mh-line: rgb(212 175 90 / 0.4);
   --mh-board: var(--c-claret);
   --mh-paint: #e9c773;
@@ -167,13 +167,27 @@
   --open: 1;
   --door-paint: var(--livery-x);
 }
-.rmhc-root .mh-door[data-model='x'] { --door-paint: var(--livery-x); }
-.rmhc-root .mh-door[data-model='comfort'] { --door-paint: var(--livery-comfort); }
-.rmhc-root .mh-door[data-model='black'] { --door-paint: var(--livery-black); }
-.rmhc-root .mh-door[data-model='green'] { --door-paint: var(--livery-green); }
-.rmhc-root .mh-door[data-model='xl'] { --door-paint: var(--livery-xl); }
-.rmhc-root .mh-door[data-model='bike'] { --door-paint: var(--livery-bike); }
-.rmhc-root .mh-door[data-model='heli'] { --door-paint: var(--livery-heli); }
+.rmhc-root .mh-door[data-model='x'] {
+  --door-paint: var(--livery-x);
+}
+.rmhc-root .mh-door[data-model='comfort'] {
+  --door-paint: var(--livery-comfort);
+}
+.rmhc-root .mh-door[data-model='black'] {
+  --door-paint: var(--livery-black);
+}
+.rmhc-root .mh-door[data-model='green'] {
+  --door-paint: var(--livery-green);
+}
+.rmhc-root .mh-door[data-model='xl'] {
+  --door-paint: var(--livery-xl);
+}
+.rmhc-root .mh-door[data-model='bike'] {
+  --door-paint: var(--livery-bike);
+}
+.rmhc-root .mh-door[data-model='heli'] {
+  --door-paint: var(--livery-heli);
+}
 .rmhc-root .mh-door-link {
   display: grid;
   inline-size: calc(var(--k) * var(--dm));
@@ -188,7 +202,7 @@
   outline: 1px solid var(--c-gilt);
   outline-offset: calc(var(--k) * -0.07);
   border-radius: calc(var(--k) * 1.1) calc(var(--k) * 1.1) 0 0;
-    background: var(--door-paint);
+  background: var(--door-paint);
   box-shadow:
     inset 0 1px 0 #ffffff14,
     0 18px 28px -10px rgb(0 0 0 / 0.7);
@@ -199,8 +213,7 @@
   position: absolute;
   inset: 0;
   overflow: clip;
-  background:
-    var(--door-paint);
+  background: var(--door-paint);
 }
 .rmhc-root .mh-door-plate {
   position: absolute;
@@ -219,7 +232,9 @@
     inset 0 1px 0 #ffffff14,
     inset 0 0 0 calc(var(--k) * 0.09) var(--door-paint),
     inset 0 0 0 calc(var(--k) * 0.09 + 1px) var(--c-gilt);
-  transition: transform 520ms cubic-bezier(0.3, 0.7, 0.2, 1), filter 520ms linear;
+  transition:
+    transform 520ms cubic-bezier(0.3, 0.7, 0.2, 1),
+    filter 520ms linear;
   /* a leaf opens inward, into the room, and stands edge-on in its own jamb: it never reaches the next door */
   filter: brightness(calc(1 - var(--open) * 0.4));
 }
@@ -548,20 +563,20 @@
 
 /* ── wide, motion allowed: pinned, the doors travel, the pointer is a lantern ── */
 @media (min-width: 900px) and (min-height: 560px) and (prefers-reduced-motion: no-preference) {
-  .rmhc-root .mh-index {
+  html:not([data-jelly-motion='still']) .rmhc-root .mh-index {
     --k: clamp(34px, 7.2vh, 66px);
   }
-  .rmhc-root .mh-wall {
+  html:not([data-jelly-motion='still']) .rmhc-root .mh-wall {
     block-size: 100svh;
   }
-  .rmhc-root .mh-stage {
+  html:not([data-jelly-motion='still']) .rmhc-root .mh-stage {
     overflow: clip;
     scroll-snap-type: none;
   }
-  .rmhc-root .mh-doors {
+  html:not([data-jelly-motion='still']) .rmhc-root .mh-doors {
     will-change: transform;
   }
-  .rmhc-root .mh-brick-lit {
+  html:not([data-jelly-motion='still']) .rmhc-root .mh-brick-lit {
     opacity: 1;
     -webkit-mask-image:
       radial-gradient(ellipse 46% 52% at var(--pool-x) 22%, #000 0%, transparent 72%),
@@ -570,7 +585,7 @@
       radial-gradient(ellipse 46% 52% at var(--pool-x) 22%, #000 0%, transparent 72%),
       radial-gradient(circle 300px at var(--lx) var(--ly), #000 0%, transparent 100%);
   }
-  .rmhc-root .mh-lamp {
+  html:not([data-jelly-motion='still']) .rmhc-root .mh-lamp {
     display: block;
     position: absolute;
     inset: 0;
@@ -581,10 +596,10 @@
   }
 }
 @media (min-width: 900px) and (min-height: 560px) and (prefers-reduced-motion: no-preference) and (max-height: 760px) {
-  .rmhc-root .mh-fascia-kicker {
+  html:not([data-jelly-motion='still']) .rmhc-root .mh-fascia-kicker {
     display: none;
   }
-  .rmhc-root .mh-door-meta {
+  html:not([data-jelly-motion='still']) .rmhc-root .mh-door-meta {
     display: none;
   }
 }
@@ -592,4 +607,9 @@
   .rmhc-root .mh-leaf {
     transition: none;
   }
+}
+
+/* The same still path under the Globe motion setting Still. */
+html[data-jelly-motion='still'] .rmhc-root .mh-leaf {
+  transition: none;
 }

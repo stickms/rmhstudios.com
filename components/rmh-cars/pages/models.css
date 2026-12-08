@@ -5,8 +5,8 @@
    ════════════════════════════════════════════════════════════════════════ */
 
 .rmhc-root .ms-page {
-  --ms-sans: var(--c-display);
-  --ms-mono: var(--site-font-mono, 'DM Mono'), ui-monospace, monospace;
+  --ms-sans: var(--c-font-display);
+  --ms-mono: var(--c-font-mono);
   --ms-row-h: 148px;
   padding-block-end: 0;
 }
@@ -143,7 +143,9 @@
   place-items: center;
   background: var(--livery);
   color: #f2ead6;
-  box-shadow: inset 0 0 0 3px var(--livery), inset 0 0 0 4px var(--c-gilt);
+  box-shadow:
+    inset 0 0 0 3px var(--livery),
+    inset 0 0 0 4px var(--c-gilt);
 }
 .rmhc-root .ms-car {
   inline-size: 100%;
@@ -410,4 +412,10 @@
   .rmhc-root .ms-bar {
     transition: none;
   }
+}
+
+/* The same still path under the Globe motion setting Still. */
+html[data-jelly-motion='still'] .rmhc-root .ms-row,
+html[data-jelly-motion='still'] .rmhc-root .ms-bar {
+  transition: none;
 }

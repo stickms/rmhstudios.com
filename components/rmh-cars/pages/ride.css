@@ -25,9 +25,9 @@
   --site-radius-sm: 2px;
   --site-control-radius: 2px;
   --site-media-ink: var(--pg-ink);
-  --rd-sans: var(--c-text);
-  --rd-display: var(--c-display);
-  --rd-mono: var(--site-font-mono, 'DM Mono'), ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --rd-sans: var(--c-font-text);
+  --rd-display: var(--c-font-display);
+  --rd-mono: var(--c-font-mono);
   position: relative;
   display: grid;
   grid-template-columns: var(--rd-sheet-w) minmax(0, 1fr);
@@ -58,7 +58,12 @@
   padding: calc(var(--c-nav-h) + env(safe-area-inset-top, 0px) + 40px) 20px 56px;
   background: var(--pg-bg);
   color: var(--pg-ink);
-  font-family: var(--c-text);
+  font-family: var(--c-font-text);
+}
+
+/* The sign-in link wraps the button; as a block it takes the button's 44px instead of a 22px line box. */
+.rmhc-root :is(.rd-bare, .dv-bare) a {
+  display: inline-flex;
 }
 
 /* ── the sheet ── */
@@ -185,7 +190,10 @@
   background: var(--pg-panel);
   border: 1px solid var(--pg-line);
   cursor: pointer;
-  transition: transform 160ms ease, border-color 160ms ease, background-color 160ms ease;
+  transition:
+    transform 160ms ease,
+    border-color 160ms ease,
+    background-color 160ms ease;
 }
 
 .rmhc-root .rd-class:hover {
@@ -665,4 +673,9 @@
   .rmhc-root .rd-class {
     transition: none;
   }
+}
+
+/* The same still path under the Globe motion setting Still. */
+html[data-jelly-motion='still'] .rmhc-root .rd-class {
+  transition: none;
 }

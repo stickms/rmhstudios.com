@@ -6,8 +6,8 @@
    ════════════════════════════════════════════════════════════════════════ */
 
 .rmhc-root .rk-page {
-  --rk-paint-font: var(--c-display);
-  --rk-mono: var(--site-font-mono, 'DM Mono'), ui-monospace, monospace;
+  --rk-paint-font: var(--c-font-display);
+  --rk-mono: var(--c-font-mono);
   --pg-paint: rgb(242 234 214 / 0.85);
   --pg-kerb: var(--pg-panel);
   --cw-m: 24px;
@@ -538,6 +538,10 @@
   }
 }
 
+/* The same still path under the Globe motion setting Still. */
+html[data-jelly-motion='still'] .rmhc-root .rk-car {
+  transition: none;
+}
 
 /* A livery roof on lacquer tarmac: a thin gilt keyline lifts the black paint off the road. */
 .rmhc-root .rk-page svg.cw-plan .pl-ink {

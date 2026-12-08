@@ -41,12 +41,13 @@
   --chrome-muted: #c2b39a;
   --chrome-gilt: #d4af5a;
   --c-radius: 2px;
-  --c-display: 'Marcellus SC', 'Marcellus', 'Noto Naskh Arabic', Georgia, serif;
-  --c-heading: 'Marcellus', 'Noto Naskh Arabic', Georgia, serif;
-  --c-text: 'Lora', 'Noto Naskh Arabic', Georgia, serif;
+  --c-font-display: 'Marcellus SC', 'Marcellus', 'Noto Naskh Arabic', Georgia, serif;
+  --c-font-heading: 'Marcellus', 'Noto Naskh Arabic', Georgia, serif;
+  --c-font-text: 'Lora', 'Noto Naskh Arabic', Georgia, serif;
+  --c-font-mono: var(--site-font-mono, 'DM Mono'), ui-monospace, 'SFMono-Regular', Menlo, monospace;
   --c-ease: cubic-bezier(0.22, 0.8, 0.24, 1);
 
-  font-family: var(--c-text);
+  font-family: var(--c-font-text);
   font-size: 18px;
   line-height: 1.65;
   color: var(--c-ivory);
@@ -55,13 +56,15 @@
   /* Spelled without spaces: lib/__tests__/responsive-layout-contract.test.ts
      looks for these two declarations literally. Clip, not hidden, so the page
      never becomes a scroll root. */
-  overflow-x:clip;
+  overflow-x: clip;
   min-height: 100vh;
   min-height: 100svh;
   color-scheme: dark;
 }
 
-.rmhc-root *, .rmhc-root *::before, .rmhc-root *::after {
+.rmhc-root *,
+.rmhc-root *::before,
+.rmhc-root *::after {
   box-sizing: border-box;
 }
 
@@ -70,7 +73,13 @@
   text-decoration: none;
 }
 
-.rmhc-root p, .rmhc-root h1, .rmhc-root h2, .rmhc-root h3, .rmhc-root dl, .rmhc-root dd, .rmhc-root figure {
+.rmhc-root p,
+.rmhc-root h1,
+.rmhc-root h2,
+.rmhc-root h3,
+.rmhc-root dl,
+.rmhc-root dd,
+.rmhc-root figure {
   margin: 0;
 }
 
@@ -109,16 +118,16 @@
   padding: 10px 16px;
   background: var(--c-gilt);
   color: var(--c-lacquer);
-  font-family: var(--c-display);
+  font-family: var(--c-font-display);
   border-radius: var(--c-radius);
 }
 
 .rmhc-root .rmhc-skip:focus {
-  inset-block-start: calc(8px + env(safe-area-inset-top,0px));
+  inset-block-start: calc(8px + env(safe-area-inset-top, 0px));
 }
 
 .rmhc-root .rmhc-title {
-  font-family: var(--c-display);
+  font-family: var(--c-font-display);
   font-weight: 400;
   font-size: clamp(30px, 4.6vw, 64px);
   line-height: 1.08;
@@ -145,14 +154,14 @@
   inline-size: 100%;
   padding-block-start: 12px;
   border-block-start: 1px solid var(--c-gilt);
-  font-family: var(--c-display);
+  font-family: var(--c-font-display);
   font-size: 13px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--c-muted);
 }
 .rmhc-root .rmhc-head-title {
-  font-family: var(--c-display);
+  font-family: var(--c-font-display);
   font-weight: 400;
   font-size: clamp(44px, 8vw, 128px);
   line-height: 0.95;
@@ -168,7 +177,8 @@
   padding-block-end: 2px;
 }
 
-.rmhc-root .rmhc-link:hover, .rmhc-root .rmhc-link:focus-visible {
+.rmhc-root .rmhc-link:hover,
+.rmhc-root .rmhc-link:focus-visible {
   background-size: 100% 1px;
 }
 
@@ -183,7 +193,7 @@
   gap: 10px;
   min-block-size: 48px;
   padding-inline: 26px;
-  font-family: var(--c-display);
+  font-family: var(--c-font-display);
   font-size: 14px;
   letter-spacing: 0.12em;
   border-radius: var(--c-radius);
@@ -274,7 +284,9 @@
   gap: 28px;
 }
 
-.rmhc-root .rmhc-nav :focus-visible, .rmhc-root .rmhc-menu :focus-visible, .rmhc-root .rmhc-footer :focus-visible {
+.rmhc-root .rmhc-nav :focus-visible,
+.rmhc-root .rmhc-menu :focus-visible,
+.rmhc-root .rmhc-footer :focus-visible {
   outline-color: var(--chrome-gilt);
 }
 
@@ -283,7 +295,7 @@
   align-items: center;
   gap: 10px;
   margin-inline-end: auto;
-  font-family: var(--c-display);
+  font-family: var(--c-font-display);
   font-size: 19px;
   letter-spacing: 0.14em;
   color: var(--chrome-ink);
@@ -298,7 +310,7 @@
 .rmhc-root .rmhc-nav-links {
   display: flex;
   gap: 22px;
-  font-family: var(--c-display);
+  font-family: var(--c-font-display);
   font-size: 14px;
   letter-spacing: 0.14em;
 }
@@ -350,7 +362,7 @@
   color: var(--chrome-ink);
   border: 1px solid var(--chrome-gilt);
   border-radius: var(--c-radius);
-  font-family: var(--c-display);
+  font-family: var(--c-font-display);
   font-size: 14px;
   letter-spacing: 0.14em;
   cursor: pointer;
@@ -360,23 +372,20 @@
   background: rgb(212 175 90 / 0.14);
 }
 
-@media (min-width: 1180px)  {
-
-.rmhc-root .rmhc-nav-toggle {
+@media (min-width: 1180px) {
+  .rmhc-root .rmhc-nav-toggle {
     display: none;
   }
 }
 
-@media (max-width: 1179px)  {
-
-.rmhc-root .rmhc-nav-links {
+@media (max-width: 1179px) {
+  .rmhc-root .rmhc-nav-links {
     display: none;
   }
 }
 
-@media (max-width: 639px)  {
-
-.rmhc-root .rmhc-nav-cta {
+@media (max-width: 639px) {
+  .rmhc-root .rmhc-nav-cta {
     display: none;
   }
 }
@@ -397,7 +406,7 @@
   display: none;
 }
 
-@keyframes rmhc-door-open  {
+@keyframes rmhc-door-open {
   from {
     clip-path: inset(0 50% 0 50%);
   }
@@ -418,7 +427,7 @@
 .rmhc-root .rmhc-menu-link {
   display: inline-flex;
   align-items: center;
-  font-family: var(--c-display);
+  font-family: var(--c-font-display);
   font-size: clamp(28px, 7vw, 44px);
   letter-spacing: 0.06em;
   line-height: 1.2;
@@ -505,7 +514,7 @@
   border-inline-start: 1px solid var(--chrome-gilt);
 }
 
-@keyframes rmhc-wipe-hold  {
+@keyframes rmhc-wipe-hold {
   from {
     opacity: 1;
   }
@@ -514,7 +523,7 @@
   }
 }
 
-@keyframes rmhc-wipe-door  {
+@keyframes rmhc-wipe-door {
   0% {
     inline-size: 0;
   }
@@ -536,9 +545,8 @@
   place-items: center;
 }
 
-@media (min-width: 640px)  {
-
-.rmhc-root .rmhc-turntable-fallback {
+@media (min-width: 640px) {
+  .rmhc-root .rmhc-turntable-fallback {
     aspect-ratio: 2 / 1;
   }
 }
@@ -565,7 +573,7 @@
 }
 
 .rmhc-root .rmhc-livery-h {
-  font-family: var(--c-display);
+  font-family: var(--c-font-display);
   font-size: 12px;
   letter-spacing: 0.22em;
   text-transform: uppercase;
@@ -581,18 +589,23 @@
   gap: 0 26px;
 }
 
-.rmhc-root .rmhc-livery-models .rmhc-link, .rmhc-root .rmhc-livery-links .rmhc-link, .rmhc-root .rmhc-livery-tariff .rmhc-link {
+.rmhc-root .rmhc-livery-models .rmhc-link,
+.rmhc-root .rmhc-livery-links .rmhc-link,
+.rmhc-root .rmhc-livery-tariff .rmhc-link {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   min-block-size: 44px;
+  min-inline-size: 44px;
   color: var(--chrome-ink);
   text-decoration: underline;
   text-decoration-color: rgb(212 175 90 / 0.45);
   text-underline-offset: 4px;
 }
 
-.rmhc-root .rmhc-livery-models .rmhc-link:hover, .rmhc-root .rmhc-livery-links .rmhc-link:hover, .rmhc-root .rmhc-livery-tariff .rmhc-link:hover {
+.rmhc-root .rmhc-livery-models .rmhc-link:hover,
+.rmhc-root .rmhc-livery-links .rmhc-link:hover,
+.rmhc-root .rmhc-livery-tariff .rmhc-link:hover {
   text-decoration-color: var(--chrome-gilt);
 }
 
@@ -645,24 +658,37 @@
 }
 
 /* ── motion preferences ── */
-@media (prefers-reduced-motion: reduce)  {
-
-.rmhc-root .rmhc-wipe {
+@media (prefers-reduced-motion: reduce) {
+  .rmhc-root .rmhc-wipe {
     display: none;
   }
 
-.rmhc-root .rmhc-menu {
+  .rmhc-root .rmhc-menu {
     animation: none;
   }
 
-.rmhc-root .rmhc-nav .rmhc-link, .rmhc-root .rmhc-cta, .rmhc-root .rmhc-link {
+  .rmhc-root .rmhc-nav .rmhc-link,
+  .rmhc-root .rmhc-cta,
+  .rmhc-root .rmhc-link {
     transition: none;
   }
 }
 
-@media (max-width: 639px)  {
+/* The same still path under the Globe motion setting Still. */
+html[data-jelly-motion='still'] .rmhc-root .rmhc-wipe {
+  display: none;
+}
+html[data-jelly-motion='still'] .rmhc-root .rmhc-menu {
+  animation: none;
+}
+html[data-jelly-motion='still'] .rmhc-root .rmhc-nav .rmhc-link,
+html[data-jelly-motion='still'] .rmhc-root .rmhc-cta,
+html[data-jelly-motion='still'] .rmhc-root .rmhc-link {
+  transition: none;
+}
 
-.rmhc-root {
+@media (max-width: 639px) {
+  .rmhc-root {
     --c-nav-h: 64px;
   }
 }
@@ -697,19 +723,33 @@
   padding-block-start: calc(var(--c-nav-h) + env(safe-area-inset-top, 0px));
   background: var(--pg-bg);
   color: var(--pg-ink);
-  font-family: var(--c-text);
+  font-family: var(--c-font-text);
   font-size: 17px;
   line-height: 1.6;
   min-block-size: 70svh;
 }
 
-.rmhc-root [data-model='x'] { --livery: var(--livery-x); }
-.rmhc-root [data-model='comfort'] { --livery: var(--livery-comfort); }
-.rmhc-root [data-model='black'] { --livery: var(--livery-black); }
-.rmhc-root [data-model='green'] { --livery: var(--livery-green); }
-.rmhc-root [data-model='xl'] { --livery: var(--livery-xl); }
-.rmhc-root [data-model='bike'] { --livery: var(--livery-bike); }
-.rmhc-root [data-model='heli'] { --livery: var(--livery-heli); }
+.rmhc-root [data-model='x'] {
+  --livery: var(--livery-x);
+}
+.rmhc-root [data-model='comfort'] {
+  --livery: var(--livery-comfort);
+}
+.rmhc-root [data-model='black'] {
+  --livery: var(--livery-black);
+}
+.rmhc-root [data-model='green'] {
+  --livery: var(--livery-green);
+}
+.rmhc-root [data-model='xl'] {
+  --livery: var(--livery-xl);
+}
+.rmhc-root [data-model='bike'] {
+  --livery: var(--livery-bike);
+}
+.rmhc-root [data-model='heli'] {
+  --livery: var(--livery-heli);
+}
 
 .rmhc-root .rmhc-pg ::selection {
   background: var(--pg-fill);
@@ -764,7 +804,7 @@
   --site-radius-sm: 2px;
   --site-control-radius: 2px;
   --site-media-ink: var(--pg-ink);
-  --site-font-ui: var(--c-text);
+  --site-font-ui: var(--c-font-text);
   color: var(--pg-ink);
 }
 
@@ -783,45 +823,168 @@
 .rmhc-root svg[data-livery] * {
   vector-effect: non-scaling-stroke;
 }
-.rmhc-root svg[data-livery] .cw-body { fill: var(--cw-body); }
-.rmhc-root svg[data-livery] .cw-roof { fill: var(--cw-roof, var(--cw-body)); }
-.rmhc-root svg[data-livery] .cw-sill { fill: var(--cw-sill, var(--cw-body)); }
-.rmhc-root svg[data-livery] .cw-glass { fill: var(--cw-glass); stroke: var(--cw-ink); stroke-width: 0.8; }
-.rmhc-root svg[data-livery] .cw-arch { fill: var(--cw-arch); }
-.rmhc-root svg[data-livery] .cw-ink { fill: none; stroke: var(--cw-ink); stroke-width: 0.9; stroke-linejoin: round; stroke-linecap: round; }
-.rmhc-root svg[data-livery] .cw-outline { stroke-width: 1.2; }
-.rmhc-root svg[data-livery] .cw-cut { stroke-width: 0.6; opacity: 0.8; }
-.rmhc-root svg[data-livery] .cw-belt { stroke-width: 0.6; opacity: 0.6; }
-.rmhc-root svg[data-livery] .cw-line { fill: none; stroke: var(--cw-line); stroke-width: 1.1; }
-.rmhc-root svg[data-livery] .cw-lamp { fill: #f7e3a1; stroke: var(--cw-ink); stroke-width: 0.7; }
-.rmhc-root svg[data-livery] .cw-shadow { fill: #000; opacity: 0.38; }
-.rmhc-root svg[data-livery] .cw-tyre { fill: var(--cw-tyre); stroke: var(--cw-ink); stroke-width: 0.8; }
-.rmhc-root svg[data-livery] .cw-rim { fill: none; stroke: var(--cw-rim); stroke-width: 0.9; }
-.rmhc-root svg[data-livery] .cw-spoke { stroke: var(--cw-rim); stroke-width: 0.45; }
-.rmhc-root svg[data-livery] .cw-hub { fill: var(--cw-rim); stroke: var(--cw-ink); stroke-width: 0.5; }
-.rmhc-root svg[data-livery] .cw-guard { fill: none; stroke: var(--cw-guard, var(--cw-line)); stroke-width: 2; }
-.rmhc-root svg[data-livery] .cw-blade { stroke-width: 1.4; }
-.rmhc-root svg[data-livery='x'] { --cw-body: var(--livery-x); --cw-sill: #1a1412; --cw-line: #d4af5a; }
-.rmhc-root svg[data-livery='comfort'] { --cw-body: var(--livery-comfort); --cw-sill: var(--livery-comfort); --cw-line: #d4af5a; }
-.rmhc-root svg[data-livery='black'] { --cw-body: var(--livery-black); --cw-line: #d4af5a; --cw-glass: #8f9aa0; }
-.rmhc-root svg[data-livery='green'] { --cw-body: var(--livery-green); --cw-line: #d4af5a; --cw-glass: #d7e5da; }
-.rmhc-root svg[data-livery='xl'] { --cw-body: var(--livery-xl); --cw-line: #d4af5a; }
-.rmhc-root svg[data-livery='bike'] { --cw-body: var(--livery-bike); --cw-guard: #d4af5a; --cw-line: #d4af5a; }
-.rmhc-root svg[data-livery='heli'] { --cw-body: var(--livery-heli); --cw-line: #d4af5a; --cw-glass: #aeb9c4; }
+.rmhc-root svg[data-livery] .cw-body {
+  fill: var(--cw-body);
+}
+.rmhc-root svg[data-livery] .cw-roof {
+  fill: var(--cw-roof, var(--cw-body));
+}
+.rmhc-root svg[data-livery] .cw-sill {
+  fill: var(--cw-sill, var(--cw-body));
+}
+.rmhc-root svg[data-livery] .cw-glass {
+  fill: var(--cw-glass);
+  stroke: var(--cw-ink);
+  stroke-width: 0.8;
+}
+.rmhc-root svg[data-livery] .cw-arch {
+  fill: var(--cw-arch);
+}
+.rmhc-root svg[data-livery] .cw-ink {
+  fill: none;
+  stroke: var(--cw-ink);
+  stroke-width: 0.9;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.rmhc-root svg[data-livery] .cw-outline {
+  stroke-width: 1.2;
+}
+.rmhc-root svg[data-livery] .cw-cut {
+  stroke-width: 0.6;
+  opacity: 0.8;
+}
+.rmhc-root svg[data-livery] .cw-belt {
+  stroke-width: 0.6;
+  opacity: 0.6;
+}
+.rmhc-root svg[data-livery] .cw-line {
+  fill: none;
+  stroke: var(--cw-line);
+  stroke-width: 1.1;
+}
+.rmhc-root svg[data-livery] .cw-lamp {
+  fill: #f7e3a1;
+  stroke: var(--cw-ink);
+  stroke-width: 0.7;
+}
+.rmhc-root svg[data-livery] .cw-shadow {
+  fill: #000;
+  opacity: 0.38;
+}
+.rmhc-root svg[data-livery] .cw-tyre {
+  fill: var(--cw-tyre);
+  stroke: var(--cw-ink);
+  stroke-width: 0.8;
+}
+.rmhc-root svg[data-livery] .cw-rim {
+  fill: none;
+  stroke: var(--cw-rim);
+  stroke-width: 0.9;
+}
+.rmhc-root svg[data-livery] .cw-spoke {
+  stroke: var(--cw-rim);
+  stroke-width: 0.45;
+}
+.rmhc-root svg[data-livery] .cw-hub {
+  fill: var(--cw-rim);
+  stroke: var(--cw-ink);
+  stroke-width: 0.5;
+}
+.rmhc-root svg[data-livery] .cw-guard {
+  fill: none;
+  stroke: var(--cw-guard, var(--cw-line));
+  stroke-width: 2;
+}
+.rmhc-root svg[data-livery] .cw-blade {
+  stroke-width: 1.4;
+}
+.rmhc-root svg[data-livery='x'] {
+  --cw-body: var(--livery-x);
+  --cw-sill: #1a1412;
+  --cw-line: #d4af5a;
+}
+.rmhc-root svg[data-livery='comfort'] {
+  --cw-body: var(--livery-comfort);
+  --cw-sill: var(--livery-comfort);
+  --cw-line: #d4af5a;
+}
+.rmhc-root svg[data-livery='black'] {
+  --cw-body: var(--livery-black);
+  --cw-line: #d4af5a;
+  --cw-glass: #8f9aa0;
+}
+.rmhc-root svg[data-livery='green'] {
+  --cw-body: var(--livery-green);
+  --cw-line: #d4af5a;
+  --cw-glass: #d7e5da;
+}
+.rmhc-root svg[data-livery='xl'] {
+  --cw-body: var(--livery-xl);
+  --cw-line: #d4af5a;
+}
+.rmhc-root svg[data-livery='bike'] {
+  --cw-body: var(--livery-bike);
+  --cw-guard: #d4af5a;
+  --cw-line: #d4af5a;
+}
+.rmhc-root svg[data-livery='heli'] {
+  --cw-body: var(--livery-heli);
+  --cw-line: #d4af5a;
+  --cw-glass: #aeb9c4;
+}
 
 /* Plan view (components/rmh-cars/Plan.tsx): the same liveries, seen from above. */
 .rmhc-root svg.cw-plan {
   inline-size: calc(var(--cw-m, 40px) * var(--pw, 2));
   aspect-ratio: calc(var(--pw, 2) / var(--ph, 5));
 }
-.rmhc-root svg.cw-plan .pl-body { fill: var(--cw-body); }
-.rmhc-root svg.cw-plan .pl-roof { fill: var(--cw-roof, var(--cw-body)); stroke: var(--cw-ink); stroke-width: 0.7; }
-.rmhc-root svg.cw-plan .pl-glass { fill: var(--cw-glass); stroke: var(--cw-ink); stroke-width: 0.7; }
-.rmhc-root svg.cw-plan .pl-ink { fill: none; stroke: var(--cw-ink); stroke-width: 1.1; stroke-linejoin: round; }
-.rmhc-root svg.cw-plan .pl-tyre { fill: var(--cw-tyre); stroke: #000; stroke-width: 0.6; }
-.rmhc-root svg.cw-plan .pl-lamp { fill: #f7e3a1; stroke: var(--cw-ink); stroke-width: 0.6; }
-.rmhc-root svg.cw-plan .pl-tail { fill: #c9302c; }
-.rmhc-root svg.cw-plan .pl-bars { stroke: var(--cw-guard, var(--cw-line)); stroke-width: 2.4; stroke-linecap: round; }
-.rmhc-root svg.cw-plan .pl-rotor { fill: rgb(230 235 240 / 0.14); stroke: var(--cw-glass); stroke-width: 1; }
-.rmhc-root svg.cw-plan .pl-rotor line { stroke-width: 1.4; }
-.rmhc-root svg.cw-plan .pl-hub { fill: var(--cw-ink); stroke: var(--cw-glass); }
+.rmhc-root svg.cw-plan .pl-body {
+  fill: var(--cw-body);
+}
+.rmhc-root svg.cw-plan .pl-roof {
+  fill: var(--cw-roof, var(--cw-body));
+  stroke: var(--cw-ink);
+  stroke-width: 0.7;
+}
+.rmhc-root svg.cw-plan .pl-glass {
+  fill: var(--cw-glass);
+  stroke: var(--cw-ink);
+  stroke-width: 0.7;
+}
+.rmhc-root svg.cw-plan .pl-ink {
+  fill: none;
+  stroke: var(--cw-ink);
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+}
+.rmhc-root svg.cw-plan .pl-tyre {
+  fill: var(--cw-tyre);
+  stroke: #000;
+  stroke-width: 0.6;
+}
+.rmhc-root svg.cw-plan .pl-lamp {
+  fill: #f7e3a1;
+  stroke: var(--cw-ink);
+  stroke-width: 0.6;
+}
+.rmhc-root svg.cw-plan .pl-tail {
+  fill: #c9302c;
+}
+.rmhc-root svg.cw-plan .pl-bars {
+  stroke: var(--cw-guard, var(--cw-line));
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+.rmhc-root svg.cw-plan .pl-rotor {
+  fill: rgb(230 235 240 / 0.14);
+  stroke: var(--cw-glass);
+  stroke-width: 1;
+}
+.rmhc-root svg.cw-plan .pl-rotor line {
+  stroke-width: 1.4;
+}
+.rmhc-root svg.cw-plan .pl-hub {
+  fill: var(--cw-ink);
+  stroke: var(--cw-glass);
+}

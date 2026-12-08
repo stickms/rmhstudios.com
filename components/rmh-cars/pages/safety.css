@@ -12,9 +12,9 @@
    ════════════════════════════════════════════════════════════════════════ */
 
 .rmhc-root .sf-page {
-  --sf-font: var(--c-text);
-  --sf-legend: var(--c-display);
-  --sf-mono: var(--site-font-mono, 'DM Mono'), ui-monospace, monospace;
+  --sf-font: var(--c-font-text);
+  --sf-legend: var(--c-font-display);
+  --sf-mono: var(--c-font-mono);
   --sf-paint: rgb(242 234 214 / 0.7);
   --sf-steel: #3b2a30;
   --sf-board-w: min(1120px, 86vw);
@@ -289,7 +289,9 @@
   font-size: 16px;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 120ms linear, color 120ms linear;
+  transition:
+    background-color 120ms linear,
+    color 120ms linear;
 }
 .rmhc-root .sf-btn:hover:not(:disabled) {
   background: var(--pg-ink);
@@ -435,8 +437,10 @@
   background:
     linear-gradient(var(--sf-paint), var(--sf-paint)) 1080px 0 / 12px 100% no-repeat,
     linear-gradient(var(--sf-paint), var(--sf-paint)) 1908px 0 / 12px 100% no-repeat,
-    repeating-linear-gradient(to bottom, var(--sf-paint) 0 100px, transparent 100px 400px) 1356px 0 / 10px 100% no-repeat,
-    repeating-linear-gradient(to bottom, var(--sf-paint) 0 100px, transparent 100px 400px) 1634px 0 / 10px 100% no-repeat,
+    repeating-linear-gradient(to bottom, var(--sf-paint) 0 100px, transparent 100px 400px) 1356px 0 / 10px 100%
+      no-repeat,
+    repeating-linear-gradient(to bottom, var(--sf-paint) 0 100px, transparent 100px 400px) 1634px 0 / 10px 100%
+      no-repeat,
     linear-gradient(#22121a, #22121a) 1080px 0 / 840px 100% no-repeat,
     #10070a;
 }

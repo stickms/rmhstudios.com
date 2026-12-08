@@ -11,6 +11,7 @@ import { Link, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { MODEL_CLASS, MODEL_SLUGS, type ModelSlug, type PageSlug } from '@/lib/rmh-cars/site';
 import { Crown } from './ornament';
+import { isStill } from './motion/still';
 import { modelCopy } from './models';
 import { getRideClass } from '@/lib/rideshare/classes';
 import { FARE_RATES, formatUsd } from '@/lib/rideshare/geo';
@@ -79,7 +80,7 @@ export function PageWipe() {
       first.current = false;
       return;
     }
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (isStill()) return;
     setKey((k) => k + 1);
     const timer = window.setTimeout(() => setKey(0), 600);
     return () => window.clearTimeout(timer);

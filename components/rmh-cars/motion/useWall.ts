@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import type { RefObject } from 'react';
 import { gsap, ScrollTrigger } from './gsap';
+import { useStill } from './still';
 
 /** Wide enough to pin, motion allowed. Below it, or under reduced motion, the wall is a strip you swipe along. */
 export const WALL_QUERY = '(min-width: 900px) and (min-height: 560px) and (prefers-reduced-motion: no-preference)';
@@ -17,6 +18,8 @@ export const WALL_QUERY = '(min-width: 900px) and (min-height: 560px) and (prefe
  *  - Elsewhere (touch, narrow, reduced motion) nothing closes and nothing is pinned.
  */
 export function useWall(wall: RefObject<HTMLElement | null>) {
+  // Under Still (the Globe motion setting, or the OS preference) the wall is the swiped strip and nothing is pinned.
+  const still = useStill();
   useEffect(() => {
     const root = wall.current;
     if (!root) return;
@@ -84,7 +87,7 @@ export function useWall(wall: RefObject<HTMLElement | null>) {
     document.addEventListener('visibilitychange', attach);
 
     const setMode = () => {
-      if (fine.matches && motion.matches) {
+      if (fine.matches && motion.matches && !still) {
         root.dataset.mode = 'lit';
         paint();
       } else {
@@ -111,7 +114,7 @@ export function useWall(wall: RefObject<HTMLElement | null>) {
 
     /* ── the sideways travel ── */
     const mm = gsap.matchMedia();
-    mm.add(WALL_QUERY, () => {
+    if (!still) mm.add(WALL_QUERY, () => {
       const dist = () => Math.max(0, track.scrollWidth - root.clientWidth + 48);
       const sign = rtl ? 1 : -1;
       const tween = gsap.to(track, {
@@ -164,5 +167,5 @@ export function useWall(wall: RefObject<HTMLElement | null>) {
       delete root.dataset.mode;
       mm.revert();
     };
-  }, [wall]);
+  }, [wall, still]);
 }

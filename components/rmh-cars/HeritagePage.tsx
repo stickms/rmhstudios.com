@@ -16,6 +16,7 @@ import { Plan } from './Plan';
 import { useModels } from './models';
 import { LINEAGE } from './lineage';
 import { ANCESTOR, pictureCaption } from './ancestors';
+import { useStill } from './motion/still';
 
 /** The road under each milestone, in px: wide for a coach road, a footpath for the draisine, a thin flight path for the balloon. */
 const ROAD: Record<ModelSlug, number> = { x: 44, black: 50, heli: 3, bike: 10, comfort: 26, green: 38, xl: 58 };
@@ -32,10 +33,11 @@ function lead(text: string): [string, string] {
  * screen. One rAF-throttled scroll handler, attached only while the road is on screen; nothing under reduced motion.
  */
 function useRoad(root: React.RefObject<HTMLElement | null>, onIndex: (i: number) => void) {
+  const still = useStill();
   useEffect(() => {
     const el = root.current;
     if (!el) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (still) return;
     const stones = Array.from(el.querySelectorAll<HTMLElement>('.hr-stone'));
     let queued = 0;
     let visible = true;
@@ -72,7 +74,7 @@ function useRoad(root: React.RefObject<HTMLElement | null>, onIndex: (i: number)
       if (queued) cancelAnimationFrame(queued);
       delete el.dataset.road;
     };
-  }, [root, onIndex]);
+  }, [root, onIndex, still]);
 }
 
 export function HeritagePage() {

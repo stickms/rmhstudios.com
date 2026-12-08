@@ -9,6 +9,7 @@ import { ensureMaplibreWorker, registerMapRedraw } from '@/lib/maplibre';
 import type { LatLng, RidePlace } from '@/lib/rideshare/geo';
 import { api } from '@/lib/contract/client';
 import { rideDirectionsApi } from '@/lib/rideshare/rideshare.contract';
+import { motionStill } from '@/lib/appearance/prefs';
 
 interface RideMapProps {
   pickup: RidePlace | null;
@@ -134,7 +135,8 @@ export function RideMap({ pickup, dropoff, driverLocation, className, fill }: Ri
     setDrawn(false);
     const map = mapRef.current?.getMap();
     if (!route || !map) return;
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Still: the Globe motion setting, or the OS preference.
+    const still = typeof window === 'undefined' || motionStill() || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const paint = (p: number) => {
       if (!map.getLayer('route-line')) return;
       map.setPaintProperty('route-line', 'line-gradient', ['step', ['line-progress'], '#d4af5a', p, 'rgba(212,175,90,0)']);

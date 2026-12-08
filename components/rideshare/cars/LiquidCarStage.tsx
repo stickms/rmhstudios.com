@@ -33,6 +33,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { VelocityTracker } from '@/lib/fluid';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { motionStill } from '@/lib/appearance/prefs';
 import { probeGpu } from '@/lib/render/probe';
 import { TIER_QUALITY, detectTier } from '@/lib/render/tier';
 import type { CarBodySpec } from '@/lib/rideshare/cars';
@@ -56,7 +57,7 @@ const NUDGE = Math.PI / 4;
 
 export function LiquidCarStage({ spec, name, description }: LiquidCarStageProps) {
   const { t } = useTranslation('c-rideshare');
-  const reduced = useReducedMotion();
+  const reduced = useStillStage(useReducedMotion());
   const hostRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const sceneRef = useRef<LiquidCarScene | null>(null);
@@ -366,4 +367,18 @@ function readPaint(host: HTMLElement): CarPaint {
     parallel: readAlpha(cs, '--rmhcar-cage-parallel', 0.2),
     major: readAlpha(cs, '--rmhcar-cage-major', 0.52),
   };
+}
+
+/** True under the Globe motion setting Still (`html[data-jelly-motion='still']`): the car stands as a still picture. */
+function useStillStage(reduced: boolean): boolean {
+  const [still, setStill] = useState(false);
+  useEffect(() => {
+    const read = () => setStill(motionStill());
+    read();
+    if (typeof MutationObserver === 'undefined') return;
+    const obs = new MutationObserver(read);
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-jelly-motion'] });
+    return () => obs.disconnect();
+  }, []);
+  return reduced || still;
 }

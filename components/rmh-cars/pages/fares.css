@@ -5,8 +5,8 @@
    ════════════════════════════════════════════════════════════════════════ */
 
 .rmhc-root .fr-page {
-  --fr-mono: var(--site-font-mono, 'DM Mono'), ui-monospace, 'Courier New', monospace;
-  --fr-display: var(--c-display);
+  --fr-mono: var(--c-font-mono);
+  --fr-display: var(--c-font-display);
   font-family: var(--fr-mono);
 }
 .rmhc-root .fr-desk {
@@ -51,7 +51,7 @@
   text-wrap: balance;
 }
 .rmhc-root .fr-sum {
-  font-family: var(--c-text);
+  font-family: var(--c-font-text);
   font-size: 16px;
   line-height: 1.5;
   color: var(--pg-ink);
@@ -290,7 +290,7 @@
 }
 .rmhc-root .fr-note,
 .rmhc-root .fr-term-body {
-  font-family: var(--c-text);
+  font-family: var(--c-font-text);
   color: var(--pg-paper-muted);
   font-size: 16px;
   text-wrap: pretty;
@@ -373,6 +373,15 @@
     transition: none;
   }
 }
+
+/* The same still path under the Globe motion setting Still. */
+html[data-jelly-motion='still'] .rmhc-root .fr-strip {
+  animation: none;
+}
+html[data-jelly-motion='still'] .rmhc-root .fr-seg {
+  transition: none;
+}
+
 /* The receipt is paper with its keyline down the long edges only (the torn foot has no room for a full inset line). */
 .rmhc-root .fr-strip::before {
   display: none;

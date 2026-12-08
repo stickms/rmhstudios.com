@@ -5,8 +5,8 @@
    ════════════════════════════════════════════════════════════════════════ */
 
 .rmhc-root .ow-page {
-  --ow-display: var(--c-display);
-  --ow-mono: var(--site-font-mono, 'DM Mono'), ui-monospace, monospace;
+  --ow-display: var(--c-font-display);
+  --ow-mono: var(--c-font-mono);
   --ow-rule: color-mix(in srgb, var(--pg-paper-line) 55%, transparent);
 }
 .rmhc-root .ow-head {
@@ -134,7 +134,11 @@
   padding: clamp(16px, 2.4vw, 28px);
   border: 3px double var(--pg-paper-line);
   background:
-    repeating-linear-gradient(0deg, transparent 0 31px, color-mix(in srgb, var(--pg-paper-line) 14%, transparent) 31px 32px),
+    repeating-linear-gradient(
+      0deg,
+      transparent 0 31px,
+      color-mix(in srgb, var(--pg-paper-line) 14%, transparent) 31px 32px
+    ),
     var(--pg-paper);
 }
 .rmhc-root .ow-form-head {
@@ -231,7 +235,7 @@
   background: color-mix(in srgb, var(--pg-paper) 40%, transparent);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .rmhc-root .ow-approved {
+  html:not([data-jelly-motion='still']) .rmhc-root .ow-approved {
     filter: var(--ow-ink, none);
     animation: ow-approve 180ms cubic-bezier(0.2, 0.8, 0.3, 1) 260ms both;
   }
@@ -398,7 +402,7 @@
   text-transform: uppercase;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .rmhc-root .ow-stamp {
+  html:not([data-jelly-motion='still']) .rmhc-root .ow-stamp {
     filter: var(--ow-ink, none);
     animation: ow-stamp 160ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
     animation-delay: calc(var(--i) * 140ms);
@@ -424,7 +428,7 @@
 }
 .rmhc-root .ow-close-line {
   font-family: var(--ow-display);
-  font-family: var(--c-heading);
+  font-family: var(--c-font-heading);
   font-size: clamp(30px, 4.6vw, 62px);
   line-height: 1.02;
   max-inline-size: 18ch;
@@ -445,4 +449,3 @@
     border-block-end: 0;
   }
 }
-

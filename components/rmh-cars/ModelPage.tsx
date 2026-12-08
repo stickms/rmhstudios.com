@@ -17,6 +17,7 @@ import { Turntable } from './Turntable';
 import { useModels } from './models';
 import { SAMPLE_TRIPS, tripLabel } from './trips';
 import { ANCESTOR, pictureCaption } from './ancestors';
+import { useStill } from './motion/still';
 
 /** How each body's poster differs: the layout flag the stylesheet reads from `data-variant`. */
 export const POSTER_VARIANT: Record<ModelSlug, 'plain' | 'vertical' | 'narrow' | 'seats' | 'double'> = {
@@ -36,11 +37,11 @@ export function nameLines(name: string): string[] {
 
 /** Writes the scroll progress (0 to 1) to `--mp-p` on the page root; nothing runs under reduced motion. */
 function useScrollProgress(ref: React.RefObject<HTMLElement | null>) {
+  const still = useStill();
   useEffect(() => {
     const el = ref.current;
     if (!el || typeof window === 'undefined') return;
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    if (mq.matches) {
+    if (still) {
       el.style.setProperty('--mp-p', '1');
       return;
     }
@@ -57,7 +58,7 @@ function useScrollProgress(ref: React.RefObject<HTMLElement | null>) {
       window.removeEventListener('scroll', update);
       window.removeEventListener('resize', update);
     };
-  }, [ref]);
+  }, [ref, still]);
 }
 
 export function ModelPage({ slug }: { slug: ModelSlug }) {

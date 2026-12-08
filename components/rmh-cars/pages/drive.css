@@ -24,12 +24,12 @@
   --site-radius-sm: 2px;
   --site-control-radius: 2px;
   --site-media-ink: var(--pg-ink);
-  --dv-mono: var(--site-font-mono, 'DM Mono'), ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --dv-mono: var(--c-font-mono);
   --rd-mono: var(--dv-mono);
-  --rd-sans: var(--c-text, Georgia, serif);
+  --rd-sans: var(--c-font-text, Georgia, serif);
   background: var(--pg-bg);
   color: var(--pg-ink);
-  font-family: var(--c-text, Georgia, serif);
+  font-family: var(--c-font-text, Georgia, serif);
   font-size: 15px;
   line-height: 1.5;
   box-sizing: border-box;
@@ -353,7 +353,7 @@
 }
 
 .rmhc-root .dv-row-for {
-  font-family: var(--c-text, Georgia, serif);
+  font-family: var(--c-font-text, Georgia, serif);
   font-weight: 400;
   font-size: 13px;
   color: var(--pg-muted);
@@ -480,7 +480,7 @@
 }
 
 .rmhc-root .dv-log-sub {
-  font-family: var(--c-text, Georgia, serif);
+  font-family: var(--c-font-text, Georgia, serif);
   font-size: 13px;
   font-weight: 400;
   letter-spacing: 0;
@@ -696,4 +696,9 @@
   .rmhc-root .dv-strip {
     transition: none;
   }
+}
+
+/* The same still path under the Globe motion setting Still. */
+html[data-jelly-motion='still'] .rmhc-root .dv-strip {
+  transition: none;
 }

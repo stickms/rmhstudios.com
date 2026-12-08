@@ -6,8 +6,8 @@
    ════════════════════════════════════════════════════════════════════════ */
 
 .rmhc-root .hr-page {
-  --hr-display: var(--c-heading);
-  --hr-mono: var(--site-font-mono, 'DM Mono'), ui-monospace, monospace;
+  --hr-display: var(--c-font-heading);
+  --hr-mono: var(--c-font-mono);
   --road-w: 56px;
   --hr-rule: var(--c-gilt-line);
   padding-block-end: 0;
@@ -180,7 +180,9 @@
   inline-size: 18px;
   block-size: 18px;
   background: var(--livery);
-  box-shadow: 0 0 0 2px var(--pg-paper), 0 0 0 3px var(--c-gilt);
+  box-shadow:
+    0 0 0 2px var(--pg-paper),
+    0 0 0 3px var(--c-gilt);
   border-radius: 50%;
   corner-shape: round;
   z-index: 1;
@@ -259,7 +261,7 @@
 }
 .rmhc-root .hr-fig figcaption {
   margin-block-start: 8px;
-  font-family: var(--c-text);
+  font-family: var(--c-font-text);
   font-style: italic;
   font-size: 15px;
   line-height: 1.5;
@@ -329,7 +331,7 @@
   border-block-end: 1px solid var(--hr-rule);
 }
 .rmhc-root .hr-gloss dt {
-  font-family: var(--c-text);
+  font-family: var(--c-font-text);
   font-style: italic;
   font-weight: 600;
   font-size: 26px;

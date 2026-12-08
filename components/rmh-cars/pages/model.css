@@ -6,8 +6,8 @@
    ════════════════════════════════════════════════════════════════════════ */
 
 .rmhc-root .mp-page {
-  --mp-display: var(--c-display);
-  --mp-mono: var(--site-font-mono, 'DM Mono'), ui-monospace, monospace;
+  --mp-display: var(--c-font-display);
+  --mp-mono: var(--c-font-mono);
   --mp-pane-bg: color-mix(in srgb, var(--pg-bg) 86%, #000);
   --mp-rule: var(--c-gilt-line);
 }
@@ -80,7 +80,7 @@
   white-space: nowrap;
 }
 .rmhc-root .mp-tagline {
-  font-family: var(--c-text);
+  font-family: var(--c-font-text);
   font-style: italic;
   font-size: clamp(22px, 2.4vw, 28px);
   line-height: 1.2;
@@ -408,6 +408,14 @@
   }
 }
 
+/* The same still path under the Globe motion setting Still. */
+html[data-jelly-motion='still'] .rmhc-root .mp-ghost {
+  opacity: 0.5;
+}
+html[data-jelly-motion='still'] .rmhc-root .mp-stage .rmhcar-stage {
+  opacity: 1;
+}
+
 /* ── the ancestor's picture, with its caption set beneath it on the field (never over the print) ── */
 .rmhc-root .mp-fig {
   margin: 18px 0 0;
@@ -426,7 +434,7 @@
 }
 .rmhc-root .mp-fig figcaption {
   margin-block-start: 8px;
-  font-family: var(--c-text);
+  font-family: var(--c-font-text);
   font-style: italic;
   font-size: 15px;
   line-height: 1.5;

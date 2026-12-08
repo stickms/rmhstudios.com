@@ -16,6 +16,7 @@ import { useTranslation } from 'react-i18next';
 import { RIDE_REPORT_WINDOW_DAYS } from '@/lib/rideshare/report-window';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { Cta } from './shared';
+import { useStill } from './motion/still';
 
 /** Wide and tall enough to pin, motion allowed. Otherwise the signs are stacked. */
 export const GANTRY_QUERY = '(min-width: 1000px) and (min-height: 720px) and (prefers-reduced-motion: no-preference)';
@@ -32,6 +33,7 @@ const smooth = (x: number) => {
  * reach everything.
  */
 function useGantry(root: React.RefObject<HTMLElement | null>) {
+  const still = useStill();
   useEffect(() => {
     const el = root.current;
     if (!el) return;
@@ -64,7 +66,7 @@ function useGantry(root: React.RefObject<HTMLElement | null>) {
       window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY + (i / (STOPS - 1)) * span() + 2 });
     };
     const apply = () => {
-      on = mq.matches;
+      on = mq.matches && !still;
       if (on) {
         el.dataset.scene = 'on';
         io.observe(el);
@@ -93,7 +95,7 @@ function useGantry(root: React.RefObject<HTMLElement | null>) {
       if (queued) cancelAnimationFrame(queued);
       delete el.dataset.scene;
     };
-  }, [root]);
+  }, [root, still]);
 }
 
 /** A sign arrow: a slim shaft and a long head, as on a motorway gantry. Ahead, or ahead-left for the verge. */
