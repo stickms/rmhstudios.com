@@ -10,7 +10,9 @@
  *  - `test` pulls those digests and runs the production smoke, the exchange check and the integration suite.
  *  - Only when `build` and `test` both succeeded does the final `candidate-image` job post three commit statuses on
  *    the pull request's head commit: ci/candidate-web, ci/candidate-full and ci/candidate-exchange, each with the
- *    description `tree <tree> <digest>`.
+ *    description `tree <tree> <digest>` and the run attempt as its target URL. The builds are not reproducible, so a
+ *    re-run posts a new set with new digests; the newest status of each context counts, and the three must come
+ *    from the same attempt.
  *  - web-ci's required-checks, after typecheck, lint, the unit tests and the migration gate pass on the same merge
  *    ref, posts ci/verified-tree with the description `tree <tree>` on the same head commit.
  *  - The ruleset requires both checks with strict, up-to-date branches, so a pull request merges only when its
@@ -31,8 +33,15 @@
  *    packages and contents and write nothing. `build`, which can push packages, runs no dependency code on the
  *    runner: its host steps use node builtins and git only, and its registry login lives in a DOCKER_CONFIG under
  *    RUNNER_TEMP that only setup-buildx and the bake read and that is deleted right after. Dockerfile RUN steps run
- *    inside BuildKit containers, which never see the runner's credentials. A dependency compromised in one pull
- *    request can therefore neither post a status nor push an image, and so cannot get another tree promoted.
+ *    inside BuildKit containers, which never see the runner's credentials.
+ *  - No job that can write packages or statuses restores an Actions cache. Dependency code in any job of a pull
+ *    request (web-ci, `test`) can save entries in that pull request's cache scope, and actions/cache extracts a tar
+ *    that can write outside its path, so a restore there would run that code with the write token. The image-variant
+ *    seed is restored by candidate-image `seed`, which holds no write token, and reaches `build` as an artifact
+ *    (download-artifact refuses entries outside its directory); its files only reach the BuildKit context of the
+ *    pull request's own image. The test pins this too.
+ *  - A dependency compromised in one pull request can therefore neither post a status nor push an image, and so
+ *    cannot get another tree promoted.
  *  - Anyone who can write `packages` can move a tag, but not what a digest names, so the tags are not evidence.
  *  - A fork's token is read-only whatever a workflow asks for: a fork pushes nothing, posts nothing and never
  *    promotes.
@@ -48,7 +57,10 @@
  *  - the month's Chromium refresh, which only selects the newest Alpine package and is not compared.
  *
  * Any doubt, error or missing piece answers `promoted=false`, which is the full path: build, smoke and check on
- * main. This script never fails the job.
+ * main. This script never fails the job. Each answer also says whether it is `certain`: a no that rests only on
+ * evidence that does not change after the push (the event, the pull request, its statuses, the tree) is certain; a
+ * no from an error, the registry, the catalogs or the variables is not, because deploy.yml may have read them
+ * differently a moment earlier. ci-after-promotion.yml runs the full suite unless the answer is a certain no.
  */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -67,30 +79,37 @@ const SHA = /^[0-9a-f]{40}$/;
 const CANDIDATE_DESCRIPTION = /^tree ([0-9a-f]{40}) (sha256:[0-9a-f]{64})$/;
 
 /**
- * @typedef {{ context?: string, state?: string, description?: string | null, creator?: { login?: string } | null }} Status
+ * @typedef {{ id?: number, context?: string, state?: string, description?: string | null, target_url?: string | null,
+ *             creator?: { login?: string } | null }} Status
  * The digests the three candidate statuses name for `tree`, or why they cannot be used. Every status for a
- * candidate context must come from STATUS_CREATOR; a re-run may repeat one, but two that disagree are refused.
+ * candidate context must come from STATUS_CREATOR. The newest of each context counts (the highest id; the API lists
+ * newest first, which breaks ties): each is posted only after build and test passed for the digest it names, and a
+ * re-run builds new digests. The three newest must name the same run attempt (target_url), so the set shipped is one
+ * run's tested set and never a mix of two.
  * @param {Status[]} statuses
  * @param {string} tree
  * @returns {{ digests: Record<string, string> } | { reason: string }}
  */
 export function candidateDigests(statuses, tree) {
   const digests = {};
+  const runs = new Set();
   for (const name of IMAGE_NAMES) {
     const context = CANDIDATE_CONTEXTS[name];
     const mine = statuses.filter((status) => status.context === context);
     if (!mine.length) return { reason: `no ${context} status` };
     const foreign = mine.find((status) => status.creator?.login !== STATUS_CREATOR);
     if (foreign) return { reason: `${context} was posted by ${foreign.creator?.login || '(unknown)'}, not ${STATUS_CREATOR}` };
-    if (new Set(mine.map((status) => `${status.state} ${status.description}`)).size > 1)
-      return { reason: `${context} has conflicting statuses` };
-    const [status] = mine;
+    // A stable sort: statuses without an id keep the API's newest-first order.
+    const [status] = [...mine].sort((a, b) => (Number.isInteger(b.id) ? b.id : 0) - (Number.isInteger(a.id) ? a.id : 0));
     if (status.state !== 'success') return { reason: `${context} is ${status.state}` };
     const match = CANDIDATE_DESCRIPTION.exec(status.description ?? '');
     if (!match) return { reason: `${context} has a malformed description` };
     if (match[1] !== tree) return { reason: `${context} names tree ${match[1]}, not ${tree}` };
+    if (!status.target_url) return { reason: `${context} names no run` };
+    runs.add(status.target_url);
     digests[name] = match[2];
   }
+  if (runs.size > 1) return { reason: `the newest candidate statuses come from different runs (${[...runs].join(', ')})` };
   return { digests };
 }
 
@@ -106,10 +125,13 @@ export function candidateDigests(statuses, tree) {
  *   expectedConfigHash?: string | null,
  *   expectedCompression?: string | null,
  * }} evidence `images` is what the registry holds at the digests the candidate statuses name.
- * @returns {{ promoted: boolean, reason: string, pull?: number, digests?: Record<string, string> }}
+ * @returns {{ promoted: boolean, certain: boolean, reason: string, pull?: number, digests?: Record<string, string> }}
+ * `certain` is false for a no that rests on evidence read from the registry, the catalogs branch or the variables,
+ * which may have read differently in deploy.yml's run (see the header).
  */
 export function decidePromotion(evidence) {
-  const no = (reason) => ({ promoted: false, reason });
+  const no = (reason) => ({ promoted: false, certain: true, reason });
+  const unsure = (reason) => ({ promoted: false, certain: false, reason });
   if (evidence.eventName !== 'push') return no(`a ${evidence.eventName} run builds its own images`);
   if (evidence.ref !== 'refs/heads/main') return no(`${evidence.ref} is not main`);
   if (!SHA.test(evidence.sha) || !SHA.test(evidence.tree)) return no('the commit or its tree is unknown');
@@ -136,24 +158,24 @@ export function decidePromotion(evidence) {
   if (!('digests' in candidate)) return no(`#${pull.number}: ${candidate.reason}`);
   const { digests } = candidate;
   for (const name of IMAGE_NAMES) {
-    if (evidence.images[name]?.digest !== digests[name]) return no(`${name} ${digests[name]} is not in the registry`);
+    if (evidence.images[name]?.digest !== digests[name]) return unsure(`${name} ${digests[name]} is not in the registry`);
   }
   const compression = evidence.expectedCompression;
-  if (!compression || !COMPRESSIONS.includes(compression)) return no(`the expected layer compression ${compression || '(unset)'} is not zstd or gzip`);
+  if (!compression || !COMPRESSIONS.includes(compression)) return unsure(`the expected layer compression ${compression || '(unset)'} is not zstd or gzip`);
   for (const name of IMAGE_NAMES) {
     const built = evidence.images[name]?.compression;
-    if (built !== compression) return no(`${name} has ${built || 'unknown'} layers, main builds ${compression}`);
+    if (built !== compression) return unsure(`${name} has ${built || 'unknown'} layers, main builds ${compression}`);
   }
-  if (!evidence.catalogsHead || !SHA.test(evidence.catalogsHead)) return no('the i18n/catalogs head is unknown');
+  if (!evidence.catalogsHead || !SHA.test(evidence.catalogsHead)) return unsure('the i18n/catalogs head is unknown');
   for (const name of ['web', 'full']) {
     const catalogs = evidence.images[name]?.catalogs;
     if (catalogs !== evidence.catalogsHead)
-      return no(`${name} was built with catalogs ${catalogs || '(unrecorded)'}, i18n/catalogs is now ${evidence.catalogsHead}`);
+      return unsure(`${name} was built with catalogs ${catalogs || '(unrecorded)'}, i18n/catalogs is now ${evidence.catalogsHead}`);
   }
   const built = evidence.images.web?.configHash;
   if (!built || !evidence.expectedConfigHash || built !== evidence.expectedConfigHash)
-    return no('the production build variables differ from the ones the candidate was built with');
-  return { promoted: true, reason: `#${pull.number} tested tree ${evidence.tree}`, pull: pull.number, digests };
+    return unsure('the production build variables differ from the ones the candidate was built with');
+  return { promoted: true, certain: true, reason: `#${pull.number} tested tree ${evidence.tree}`, pull: pull.number, digests };
 }
 
 /* ------------------------------------------------------------------ I/O ------------------------------------------------------------------ */
@@ -271,7 +293,7 @@ export async function gatherAndDecide(env, io = {}) {
   const head = pulls.find((pr) => pr.merged_at && pr.merge_commit_sha === base.sha)?.head?.sha;
   // A direct push (no pull request) stops here, before any registry request.
   if (!head || !SHA.test(head)) return { tree: base.tree, ...decidePromotion({ ...base, pulls, statuses: [], images: {} }) };
-  // Every status on the head commit, re-runs included (candidateDigests refuses two that disagree).
+  // Every status on the head commit, re-runs included (candidateDigests takes the newest set of one run attempt).
   const statuses = [];
   for (let page = 1; page <= 10; page++) {
     const batch = await api(`commits/${head}/statuses?per_page=100&page=${page}`);
@@ -301,23 +323,42 @@ export async function gatherAndDecide(env, io = {}) {
   return { tree: base.tree, ...decidePromotion({ ...base, pulls, statuses, images, catalogsHead, expectedConfigHash: configHash }) };
 }
 
-if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
-  const env = process.env;
-  let result;
+/**
+ * gatherAndDecide, never throwing: an error is a no that is not certain (a request deploy.yml's run may have
+ * answered). `io` as for gatherAndDecide.
+ */
+export async function decideSafely(env, io = {}) {
   try {
-    result = await gatherAndDecide(env);
+    return await gatherAndDecide(env, io);
   } catch (error) {
     let tree = '';
     try {
-      tree = execFileSync('git', ['rev-parse', 'HEAD^{tree}'], { encoding: 'utf8' }).trim();
+      tree = (io.tree ?? (() => execFileSync('git', ['rev-parse', 'HEAD^{tree}'], { encoding: 'utf8' }).trim()))();
     } catch {
       /* no tree */
     }
-    result = { tree, promoted: false, reason: `could not gather the evidence (${error instanceof Error ? error.message : error})` };
+    return { tree, promoted: false, certain: false, reason: `could not gather the evidence (${error instanceof Error ? error.message : error})` };
   }
-  process.stdout.write(`Promotion: ${result.promoted ? 'yes' : 'no'} (${result.reason})\n`);
-  const lines = [`promoted=${result.promoted}`, `tree=${result.tree}`, `reason=${result.reason.replace(/\n/g, ' ')}`];
+}
+
+/** The step outputs deploy.yml `changes` and ci-after-promotion.yml `decide` read. */
+export function outputLines(result) {
+  const lines = [
+    `promoted=${result.promoted}`,
+    `certain=${result.certain}`,
+    `tree=${result.tree}`,
+    `reason=${result.reason.replace(/[\r\n]+/g, ' ')}`,
+  ];
   for (const name of IMAGE_NAMES) lines.push(`${name}=${result.digests?.[name] ?? ''}`);
-  if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, `${lines.join('\n')}\n`);
-  if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, `Image promotion: **${result.promoted ? 'yes' : 'no'}**, ${result.reason}\n`);
+  return lines;
+}
+
+if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
+  const env = process.env;
+  const result = await decideSafely(env);
+  const sure = result.promoted || result.certain ? '' : ' (not certain)';
+  process.stdout.write(`Promotion: ${result.promoted ? 'yes' : 'no'}${sure} (${result.reason})\n`);
+  if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, `${outputLines(result).join('\n')}\n`);
+  if (env.GITHUB_STEP_SUMMARY)
+    appendFileSync(env.GITHUB_STEP_SUMMARY, `Image promotion: **${result.promoted ? 'yes' : 'no'}**${sure}, ${result.reason}\n`);
 }

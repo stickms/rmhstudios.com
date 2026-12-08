@@ -16,9 +16,11 @@ import {
   CANDIDATE_CONTEXTS,
   candidateDigests,
   decidePromotion,
+  decideSafely,
   expectedConfigHash,
   gatherAndDecide,
   layerCompression,
+  outputLines,
   readImage,
   STATUS_CONTEXT,
   STATUS_CREATOR,
@@ -46,10 +48,12 @@ const catalogs = 'd'.repeat(40);
 const digest = (c: string) => `sha256:${c.repeat(64)}`;
 const repository = 'owner/repo';
 const bot = { login: STATUS_CREATOR };
+const runUrl = (run: number, attempt = 1) => `https://github.com/${repository}/actions/runs/${run}/attempts/${attempt}`;
 const candidateStatus = (name: 'web' | 'full' | 'exchange', d: string, overrides: Record<string, unknown> = {}) => ({
   context: CANDIDATE_CONTEXTS[name],
   state: 'success',
   description: `tree ${tree} ${d}`,
+  target_url: runUrl(1),
   creator: bot,
   ...overrides,
 });
@@ -87,6 +91,7 @@ describe('the promotion decision', () => {
   it('promotes when every piece of evidence names this tree, and hands over the digests the statuses name', () => {
     expect(decidePromotion(evidence())).toEqual({
       promoted: true,
+      certain: true,
       reason: `#7 tested tree ${tree}`,
       pull: 7,
       digests: { web: digest('1'), full: digest('2'), exchange: digest('3') },
@@ -112,9 +117,20 @@ describe('the promotion decision', () => {
     ['a web-ci status someone else posted', { statuses: replaceStatus(0, { ...statuses()[0], creator: { login: 'mallory' } }) }, 'has no ci/verified-tree'],
     ['a missing candidate status', { statuses: statuses().filter((s) => s.context !== CANDIDATE_CONTEXTS.full) }, 'no ci/candidate-full status'],
     [
-      'two candidate statuses that disagree',
-      { statuses: [...statuses(), candidateStatus('exchange', digest('9'))] },
-      'ci/candidate-exchange has conflicting statuses',
+      'a newest set that mixes two runs',
+      { statuses: [{ ...candidateStatus('exchange', digest('9'), { target_url: runUrl(2) }), id: 9 }, ...statuses()] },
+      'the newest candidate statuses come from different runs',
+    ],
+    [
+      'a newest set that mixes two attempts of one run',
+      { statuses: [candidateStatus('web', digest('9'), { target_url: runUrl(1, 2) }), ...statuses()] },
+      'come from different runs',
+    ],
+    ['a candidate status that names no run', { statuses: replaceStatus(2, candidateStatus('full', digest('2'), { target_url: null })) }, 'ci/candidate-full names no run'],
+    [
+      'a malformed newest status beside a good older one',
+      { statuses: [{ ...candidateStatus('web', 'sha256:short'), id: 20 }, ...statuses().map((st, i) => ({ ...st, id: i + 1 }))] },
+      'ci/candidate-web has a malformed description',
     ],
     ['a malformed candidate status', { statuses: replaceStatus(1, candidateStatus('web', 'sha256:short')) }, 'ci/candidate-web has a malformed description'],
     ['a candidate status with no description', { statuses: replaceStatus(1, candidateStatus('web', '', { description: null })) }, 'malformed'],
@@ -156,6 +172,34 @@ describe('the promotion decision', () => {
     expect(decision.reason).toContain(reason);
   });
 
+  it('ships the newest complete set when a re-run posted new digests', () => {
+    // The API lists newest first; the ids decide whatever the order.
+    const older = statuses().map((st, i) => ({ ...st, id: i + 1 }));
+    const newer = [
+      { ...candidateStatus('web', digest('4'), { target_url: runUrl(2) }), id: 11 },
+      { ...candidateStatus('full', digest('5'), { target_url: runUrl(2) }), id: 12 },
+      { ...candidateStatus('exchange', digest('6'), { target_url: runUrl(2) }), id: 13 },
+    ];
+    const images = {
+      web: { digest: digest('4'), catalogs, configHash: 'hash', compression: 'zstd' },
+      full: { digest: digest('5'), catalogs, compression: 'zstd' },
+      exchange: { digest: digest('6'), compression: 'zstd' },
+    };
+    for (const list of [[...newer.reverse(), ...older], [...older, ...newer]])
+      expect(decidePromotion(evidence({ statuses: list, images }))).toMatchObject({
+        promoted: true,
+        digests: { web: digest('4'), full: digest('5'), exchange: digest('6') },
+      });
+    // A re-run attempt of the same run counts as another run.
+    const attempt2 = newer.map((st) => ({ ...st, target_url: runUrl(1, 2) }));
+    expect(decidePromotion(evidence({ statuses: [...older, ...attempt2], images })).promoted).toBe(true);
+  });
+
+  it('still refuses a foreign status that is older than the bot’s', () => {
+    const list = [...statuses().map((st, i) => ({ ...st, id: i + 10 })), { ...candidateStatus('exchange', digest('3'), { creator: { login: 'mallory' } }), id: 1 }];
+    expect(decidePromotion(evidence({ statuses: list })).reason).toContain('posted by mallory');
+  });
+
   it('accepts the statuses among others, whatever their order, and a re-run that repeats one', () => {
     const all = [
       { context: 'deploy/production', state: 'success', description: 'Deployed', creator: bot },
@@ -164,6 +208,21 @@ describe('the promotion decision', () => {
       ...statuses().reverse(),
     ];
     expect(decidePromotion(evidence({ statuses: all })).promoted).toBe(true);
+  });
+
+  it.each([
+    ['a direct push', { pulls: [] }, true],
+    ['no web-ci status', { statuses: statuses().slice(1) }, true],
+    ['a missing candidate status', { statuses: statuses().filter((s) => s.context !== CANDIDATE_CONTEXTS.full) }, true],
+    ['a candidate status naming another tree', { tree: 'f'.repeat(40) }, true],
+    ['a digest the registry does not have', { images: { ...evidence().images, exchange: {} } }, false],
+    ['catalogs that moved since the build', { catalogsHead: 'e'.repeat(40) }, false],
+    ['catalogs that are unknown', { catalogsHead: null }, false],
+    ['changed production variables', { expectedConfigHash: 'other' }, false],
+    ['an unknown config hash', { expectedConfigHash: null }, false],
+    ['another layer compression', { expectedCompression: 'gzip' }, false],
+  ])('calls a no for %s certain: %s', (_label, overrides, certain) => {
+    expect(decidePromotion(evidence(overrides))).toMatchObject({ promoted: false, certain });
   });
 
   it('reads the digests from the statuses alone', () => {
@@ -340,6 +399,33 @@ describe('gathering the evidence', () => {
     expect(urls.some((url) => url.includes('ghcr.io'))).toBe(false);
   });
 
+  it('answers an uncertain no when a request fails, and never throws', async () => {
+    const { fake } = world();
+    const failing = (async (url: string) => {
+      if (url.includes('ghcr.io')) throw new Error('The operation was aborted due to timeout');
+      return fake(url);
+    }) as typeof fetch;
+    const result = await decideSafely(env(), { fetch: failing, tree: () => tree, configHash: () => 'hash' });
+    expect(result).toMatchObject({ tree, promoted: false, certain: false });
+    expect(result.reason).toContain('could not gather the evidence (The operation was aborted due to timeout)');
+    const lines = outputLines(result);
+    expect(lines).toContain('promoted=false');
+    expect(lines).toContain('certain=false');
+    expect(lines.filter((line) => line.startsWith('reason='))).toHaveLength(1);
+  });
+
+  it('answers a certain no for a push with no pull request, before reading the registry', async () => {
+    const urls: string[] = [];
+    const none = (async (url: string) => {
+      urls.push(url);
+      return new Response('[]', { status: 200 });
+    }) as typeof fetch;
+    const result = await decideSafely(env(), { fetch: none, tree: () => tree });
+    expect(result).toMatchObject({ promoted: false, certain: true });
+    expect(outputLines(result)).toContain('certain=true');
+    expect(urls).toEqual([`https://api.github.com/repos/${repository}/commits/${sha}/pulls`]);
+  });
+
   it('refuses images whose layers are not the compression main would build', async () => {
     const { fake } = world({ compression: 'gzip' });
     const result = await gatherAndDecide(env('zstd'), { fetch: fake, tree: () => tree, configHash: () => 'hash' });
@@ -361,8 +447,9 @@ describe('candidate-image.yml: build, test, then the required check', () => {
   const buildStep = (name: string) => build.steps!.find((s) => s.name === name || s.id === name)!;
 
   it('keeps the required check’s job id, and asks for writes only at job level', () => {
-    expect(Object.keys(candidate.jobs)).toEqual(['build', 'test', 'candidate-image']);
+    expect(Object.keys(candidate.jobs)).toEqual(['seed', 'build', 'test', 'candidate-image']);
     expect(candidate.permissions).toEqual({ contents: 'read' });
+    expect(candidate.jobs.seed!.permissions).toEqual({ contents: 'read' });
     expect(build.permissions).toEqual({ contents: 'read', packages: 'write' });
     expect(test.permissions).toEqual({ contents: 'read', packages: 'read' });
     expect(final.permissions).toEqual({ contents: 'read', packages: 'write', statuses: 'write' });
@@ -377,6 +464,28 @@ describe('candidate-image.yml: build, test, then the required check', () => {
     const local = build.steps!.filter((s) => s.uses?.startsWith('./'));
     expect(local.map((s) => s.uses)).toEqual(['./.github/actions/candidate-test']);
     expect(local[0]!.if).toBe("steps.classify.outputs.candidate == 'true' && steps.classify.outputs.push == 'false'");
+  });
+
+  it('restores the image-variant seed in a job without a write token, and hands it to build as an artifact', () => {
+    const seed = candidate.jobs.seed!;
+    expect(build.needs).toBe('seed');
+    const restore = seed.steps!.find((s) => s.uses?.startsWith('actions/cache/restore@'))!;
+    const deployRestore = workflow('.github/workflows/deploy.yml').jobs.build!.steps!.find((s) => s.id === 'variants-seed')!;
+    expect(restore.with).toEqual(deployRestore.with);
+    const upload = seed.steps!.find((s) => s.id === 'upload')!;
+    expect(upload.uses).toMatch(/^actions\/upload-artifact@[0-9a-f]{40}$/);
+    expect(upload.with).toMatchObject({ name: 'variants-seed', path: restore.with!.path });
+    expect(seed.outputs?.found).toBe("${{ steps.upload.outcome == 'success' }}");
+    const fetchSeed = buildStep('variants-seed');
+    expect(fetchSeed.uses).toMatch(/^actions\/download-artifact@[0-9a-f]{40}$/);
+    expect(fetchSeed.with).toEqual({ name: 'variants-seed', path: '.cache/variants-seed' });
+    expect(fetchSeed.if).toBe("steps.classify.outputs.candidate == 'true' && needs.seed.outputs.found == 'true'");
+    // Fetched before any credential exists on the runner.
+    const steps = build.steps!;
+    expect(steps.indexOf(fetchSeed)).toBeLessThan(steps.indexOf(buildStep('Make a private Docker config for the build')));
+    expect(buildStep('images').env?.VARIANTS_SEED).toBe("${{ steps.variants-seed.outcome == 'success' && '.cache/variants-seed' || '' }}");
+    const buildx = steps.find((s) => s.uses?.startsWith('docker/setup-buildx-action@'))!;
+    expect(buildx.with?.['cache-binary']).toBe(false);
   });
 
   it('runs host scripts in build that import nothing outside node builtins and the repository', () => {
@@ -489,6 +598,8 @@ describe('candidate-image.yml: build, test, then the required check', () => {
       EXCHANGE: '${{ needs.build.outputs.exchange }}',
     });
     expect(post.run).toContain('-f state=success -f context="ci/candidate-${name}" -f description="tree ${TREE} ${digest}"');
+    // The run attempt, which promotion uses to keep one attempt's set together.
+    expect(post.env?.TARGET_URL).toBe('${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}');
     for (const pattern of ['[[ "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]', '[[ "$TREE" =~ ^[0-9a-f]{40}$ ]]', '[[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]'])
       expect(post.run).toContain(pattern);
     expect(Object.values(CANDIDATE_CONTEXTS)).toEqual(['ci/candidate-web', 'ci/candidate-full', 'ci/candidate-exchange']);
@@ -560,6 +671,19 @@ describe('no pull_request job that runs dependency code can write packages or st
 
   it('lists exactly the jobs that may', () => {
     expect(writers.sort()).toEqual(['candidate-image.yml:build', 'candidate-image.yml:candidate-image', 'web-ci.yml:required-checks']);
+  });
+
+  // Dependency code in any job of the pull request can save entries in its cache scope, and a restore extracts a tar
+  // that may write anywhere on the runner: a cache restored in a writer would run that code with the write token.
+  it('restores or saves no Actions cache in those jobs', () => {
+    for (const id of writers) {
+      const [file, job] = id.split(':') as [string, string];
+      const steps = workflow(`.github/workflows/${file}`).jobs[job]!.steps ?? [];
+      expect(steps.filter((s) => s.uses?.startsWith('actions/cache')).map((s) => s.name ?? s.uses), id).toEqual([]);
+      // A local action could restore one inside; the only one a writer uses runs on a fork, whose token is read-only.
+      for (const step of steps.filter((s) => s.uses?.startsWith('./')))
+        expect(step.if, `${id} ${step.uses}`).toContain("steps.classify.outputs.push == 'false'");
+    }
   });
 
   it('keeps web-ci’s required-checks free of checkouts, actions and installs', () => {
@@ -663,10 +787,13 @@ describe('ci-after-promotion.yml runs the whole suite after a promoted push', ()
     expect(decide.outputs?.promoted).toBe("${{ steps.promotion.outputs.promoted == 'true' }}");
   });
 
-  it('calls every check, every unit test, only when promoted', () => {
+  it('calls every check, every unit test, unless promotion answered a certain no', () => {
     const checks = after.jobs.checks!;
     expect(checks.needs).toBe('decide');
-    expect(checks.if).toBe("needs.decide.outputs.promoted == 'true'");
+    expect(checks.if).toBe("needs.decide.outputs.run_checks == 'true'");
+    expect(after.jobs.decide!.outputs?.run_checks).toBe(
+      "${{ steps.promotion.outcome != 'skipped' && (steps.promotion.outputs.promoted == 'true' || steps.promotion.outputs.certain != 'true') }}",
+    );
     expect(checks.uses).toBe('./.github/workflows/ci-checks.yml');
     expect(checks.with).toEqual({ checks: true, 'test-scope': 'all', frontend: false });
     expect(checks.permissions).toEqual({ contents: 'read' });

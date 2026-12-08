@@ -10,7 +10,11 @@
 #     successful deploy) and dora-metrics.yml (change failure rate) read.
 #
 # `decide` reruns deploy.yml `changes`'s classification and promotion with the same inputs and environment, so it
-# reaches the same answer from the same evidence; keep its two steps in step with deploy.yml's.
+# reaches the same answer from the same evidence; keep its two steps in step with deploy.yml's. It reads that evidence
+# again a little later, though, and a request can fail or i18n/catalogs can move in between. So it fails toward
+# testing: `checks` runs unless promotion.mjs answered a certain no (no pull request, missing or mismatched statuses,
+# another tree; see its header). An uncertain no for a push deploy.yml did not promote runs the suite a second time,
+# which costs a run and never hides one.
 name: ci-after-promotion
 
 on:
@@ -40,6 +44,10 @@ jobs:
       statuses: read # its ci/verified-tree and ci/candidate-* statuses
     outputs:
       promoted: ${{ steps.promotion.outputs.promoted == 'true' }}
+      # A skipped promotion step (no image can change) is deploy.yml's skip too, so it runs nothing here.
+      run_checks:
+        ${{ steps.promotion.outcome != 'skipped' && (steps.promotion.outputs.promoted == 'true' ||
+        steps.promotion.outputs.certain != 'true') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -74,7 +82,7 @@ jobs:
   # main, so ci-checks.yml's typecheck saves its build info for the pull requests that follow.
   checks:
     needs: decide
-    if: needs.decide.outputs.promoted == 'true'
+    if: needs.decide.outputs.run_checks == 'true'
     uses: ./.github/workflows/ci-checks.yml
     with:
       checks: true

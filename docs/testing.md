@@ -532,7 +532,9 @@ misses fails there.
 **Promotion: main ships what the pull request tested.** For a same-repository pull request, candidate-image's `build`
 pushes its images as `candidate-<tree>` (the merge ref's `git rev-parse HEAD^{tree}`). Only after `test` passes against
 those digests does the final `candidate-image` job, which checks out nothing, post three commit statuses on the pull
-request's head: `ci/candidate-web`, `ci/candidate-full` and `ci/candidate-exchange`, each `tree <tree> <digest>`. It
+request's head: `ci/candidate-web`, `ci/candidate-full` and `ci/candidate-exchange`, each `tree <tree> <digest>`, with
+the run attempt as the target URL. The image builds are not reproducible, so a re-run posts new digests: promotion reads
+the newest status of each context and refuses three that come from different attempts. It
 also tags the images `tree-<tree>`, for people reading the registry; nothing trusts those tags. web-ci's
 `required-checks`, once everything it requires passed, posts `ci/verified-tree` (`tree <tree>`) on the same head. On a
 push to main, `deploy.yml`'s `changes` job (`.github/scripts/promotion.mjs`) finds the merged pull request and promotes
@@ -543,7 +545,10 @@ GHCR (fetched by digest and hashed), and the production build variables, the lay
 create`, registry side), the deploy gate, assets, Go tests and release completion run as before, and
 `ci-after-promotion.yml` runs the whole check set beside the release. That is a workflow of its own, with one
 concurrency group per commit and no cancelling, so a later push cannot stop it and its result does not fail the deploy
-run (which the asset syncs and the delivery metrics read). Strict up-to-date branches make the tested tree the landed
+run (which the asset syncs and the delivery metrics read). Its `decide` job reads the evidence again a little after
+`deploy.yml` did, so it fails toward testing: it skips the suite only on a certain no from `promotion.mjs` (no pull
+request, missing or mismatched statuses, another tree), and runs it after a request error or a catalogs, registry or
+variable mismatch. Strict up-to-date branches make the tested tree the landed
 tree; a fork's read-only token can neither push an image nor post a status, so a fork never promotes; any missing piece
 takes the full build path. The trust model, including which jobs can write the evidence, is in the header of
 `promotion.mjs`.
@@ -556,7 +561,11 @@ those book images (the suite reads `public/` and `docs/` as data); the image bui
 
 **Image variants are seeded.** Every image build restores `.cache/variants-seed` (actions cache
 `image-variants-arm-v1-<encoder hash>-<public/images hash>`, falling back to the newest seed of the same encoder) and
-passes it to the image-variants stage, so only new or changed masters are encoded. On main, a build that did not
+passes it to the image-variants stage, so only new or changed masters are encoded. In candidate-image the restore runs
+in its own `seed` job, which holds no write token, and reaches `build` as an artifact: a pull request's cache scope can
+be written by its own dependency code (any job that runs `pnpm install`), and an actions/cache restore can write outside
+its path, so no job that can push packages or post statuses restores a cache (`lib/__tests__/ci-promotion.test.ts`
+pins it). On main, a build that did not
 restore the exact set saves its own export (`variants-export`) as the next seed; `build-cache.yml` does the same after a
 promoted push. **The VPS prefetches**: as soon as main's images are in GHCR (pushed or promoted) the build job calls
 `release-webhook.mjs prefetch`, so the host pulls while the rest of CI finishes. `build-cache.yml` also saves the ARM

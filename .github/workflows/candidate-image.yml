@@ -2,14 +2,19 @@
 # pull request) records the tested digests so deploy.yml can ship them without building again. The job id and name
 # `candidate-image` (the last job here) are a required status check in the repository ruleset; keep them.
 #
+#   seed             restores main's image-variant seed from the Actions cache and hands it to `build` as an
+#                    artifact of this run. A pull request's cache scope can be written by any job of the same pull
+#                    request that runs its dependency code (web-ci, `test`), and actions/cache extracts a tar that may
+#                    write outside its path, so no job that can write packages or statuses restores a cache. This job
+#                    holds no write token; download-artifact refuses entries outside its directory.
 #   build            the production build config, exactly as deploy.yml's build job builds main (vars.PROD_* ->
 #                    VITE_*, the same STATIC_ASSET_VERSIONS, catalogs and layer compression), so the image under test
 #                    is the image main would ship. Same-repository pull requests push `<image>:candidate-<tree>` and
 #                    hand the three pushed digests to the next jobs. This job can push packages, so it runs no
 #                    dependency code on the runner: no setup-deps, pnpm, npx or node_modules, only node builtins, git
-#                    and docker. Its registry login lives in a DOCKER_CONFIG under RUNNER_TEMP that only setup-buildx
-#                    and the bake read, deleted right after the bake. Dockerfile RUN steps run inside BuildKit
-#                    containers, which never see the runner's credentials.
+#                    and docker, and it restores no cache. Its registry login lives in a DOCKER_CONFIG under
+#                    RUNNER_TEMP that only setup-buildx and the bake read, deleted right after the bake. Dockerfile RUN
+#                    steps run inside BuildKit containers, which never see the runner's credentials.
 #   test             pulls those digests and runs the production smoke (scripts/ci/candidate-smoke.sh), the exchange
 #                    check and the integration suite against the web image (scripts/ci/integration-against-image.sh),
 #                    through .github/actions/candidate-test. setup-deps' install and the suite run here, with a token
@@ -37,7 +42,65 @@ env:
   IMAGE_FULL: ghcr.io/stickms/rmhstudios-app-full
   IMAGE_EXCHANGE: ghcr.io/stickms/rmhstudios-exchange
 jobs:
+  # The image-variants stage re-encoded every image (388 s) whenever any file under public/images changed, because it
+  # always started empty. The seed is the variant set main last built (saved by deploy.yml and build-cache.yml; an
+  # entry saved on main is readable here), so only new or changed masters are encoded. The key's first hash is the
+  # encoder: a seed from another encoder or sharp version is never used. A pull request never saves one, so it does not
+  # build the variants-export target either. Restored here, never in `build` (see the header).
+  seed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      found: ${{ steps.upload.outcome == 'success' }}
+    steps:
+      # The classifier's script and what the cache key hashes. Blobless: the classifier diffs trees only.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/scripts/
+            /scripts/gen-image-variants.ts
+            /scripts/media/pnpm-lock.yaml
+            /public/images/
+      - name: Determine whether an image can change
+        id: classify
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$BASE_SHA" || true
+          git config diff.renames false
+          node .github/scripts/classify-change.mjs
+      - name: Restore the image-variant seed
+        id: restore
+        if: steps.classify.outputs.candidate == 'true'
+        continue-on-error: true
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/variants-seed
+          key: image-variants-arm-v1-${{ hashFiles('scripts/gen-image-variants.ts', 'scripts/media/pnpm-lock.yaml') }}-${{ hashFiles('public/images/**') }}
+          restore-keys: |
+            image-variants-arm-v1-${{ hashFiles('scripts/gen-image-variants.ts', 'scripts/media/pnpm-lock.yaml') }}-
+      # Encoded images do not compress further. A seed that fails to upload only means a cold encode.
+      - name: Hand the seed to the build
+        id: upload
+        if: steps.restore.outputs.cache-matched-key != ''
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: variants-seed
+          path: .cache/variants-seed
+          include-hidden-files: true
+          compression-level: 0
+          retention-days: 1
+          overwrite: true # a re-run of this job replaces the earlier attempt's seed
+
   build:
+    needs: seed
     # The same runner as deploy's image build (vars.ARM64_BUILD_RUNNER), so a larger ARM runner
     # speeds up this PR check, the slowest one, as well as the release build.
     runs-on: ${{ vars.ARM64_BUILD_RUNNER || 'ubuntu-24.04-arm' }}
@@ -87,6 +150,15 @@ jobs:
           [[ "$tree" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::unexpected tree '$tree'"; exit 1; }
           echo "tree=${tree}" >> "$GITHUB_OUTPUT"
           if [ "$SAME_REPO" = true ]; then echo "push=true"; else echo "push=false"; fi >> "$GITHUB_OUTPUT"
+      # The seed `seed` restored. Before the registry login: nothing written here runs with the credentials.
+      - name: Fetch the image-variant seed
+        id: variants-seed
+        if: steps.classify.outputs.candidate == 'true' && needs.seed.outputs.found == 'true'
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: variants-seed
+          path: .cache/variants-seed
       # The registry credentials live only here, never in ~/.docker: setup-buildx (whose builder records live under
       # DOCKER_CONFIG too), the login and the bake set DOCKER_CONFIG to this directory, and the step after the bake
       # deletes it whatever happened.
@@ -101,6 +173,8 @@ jobs:
           DOCKER_CONFIG: ${{ runner.temp }}/candidate-docker-config
         with:
           cleanup: false
+          # The runner's own buildx; never one from the Actions cache.
+          cache-binary: false
       - name: Log in to GHCR
         if: steps.classify.outputs.candidate == 'true' && steps.classify.outputs.push == 'true'
         env:
@@ -111,20 +185,6 @@ jobs:
       - name: Pull translation catalogs
         if: steps.classify.outputs.candidate == 'true'
         run: bash scripts/i18n-pull.sh
-      # The image-variants stage re-encoded every image (388 s) whenever any file under public/images changed, because
-      # it always started empty. The seed is the variant set main last built (saved by deploy.yml and build-cache.yml;
-      # an entry saved on main is readable here), so only new or changed masters are encoded. The key's first hash is
-      # the encoder: a seed from another encoder or sharp version is never used. A pull request never saves one, so it
-      # does not build the variants-export target either.
-      - name: Restore the image-variant seed
-        id: variants-seed
-        if: steps.classify.outputs.candidate == 'true'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .cache/variants-seed
-          key: image-variants-arm-v1-${{ hashFiles('scripts/gen-image-variants.ts', 'scripts/media/pnpm-lock.yaml') }}-${{ hashFiles('public/images/**') }}
-          restore-keys: |
-            image-variants-arm-v1-${{ hashFiles('scripts/gen-image-variants.ts', 'scripts/media/pnpm-lock.yaml') }}-
       # The same build as deploy.yml's build job: the same bake targets, variables and build arguments. Only the tag
       # differs (CANDIDATE_TAG: candidate-<tree> and nothing else, so nothing here can move `latest` or a SHA tag),
       # and web and full carry the catalogs commit they were built with (promotion compares it with i18n/catalogs).
@@ -137,7 +197,7 @@ jobs:
           GIT_SHA: ${{ github.sha }}
           CANDIDATE_TAG: candidate-${{ steps.classify.outputs.tree }}
           PUSH: ${{ steps.classify.outputs.push }}
-          VARIANTS_SEED: ${{ steps.variants-seed.outputs.cache-matched-key != '' && '.cache/variants-seed' || '' }}
+          VARIANTS_SEED: ${{ steps.variants-seed.outcome == 'success' && '.cache/variants-seed' || '' }}
           COMPOSE_PROJECT_NAME: rmhstudios-prod
           DATABASE_URL: postgresql://ci-build:ci-build@localhost:5432/ci-build
           BETTER_AUTH_SECRET: ci-build-not-a-runtime-secret-000000000000
@@ -289,7 +349,7 @@ jobs:
           WEB: ${{ needs.build.outputs.web }}
           FULL: ${{ needs.build.outputs.full }}
           EXCHANGE: ${{ needs.build.outputs.exchange }}
-          TARGET_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TARGET_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}
         run: |
           set -euo pipefail
           [[ "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::unexpected head commit '$HEAD_SHA'"; exit 1; }
