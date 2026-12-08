@@ -99,7 +99,7 @@ export function ProfilePostsPanel({
       )}
 
       {!hasMore && items.length > 0 && (
-        <div className={cn('t-meta py-6', endArrival)}>
+        <div className={cn('lq-profile-end', endArrival)}>
           {t('reached-the-end', { defaultValue: "You've reached the end" })}
         </div>
       )}

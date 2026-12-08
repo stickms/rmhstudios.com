@@ -89,7 +89,7 @@ designed from references (SR1) and put to the owner in its pull request.
 | Reading                                                | Article: the table of contents is the spine; each section heading is a station, paragraphs are dotless `t-prose` items (`ArticleBody`)  |
 | Messages and notifications                             | Conversation: 20px bubbles, yours in ink and theirs in pool. Notifications: day groups, a glyph badge per kind, unread as tint plus dot |
 | Settings and forms                                     | Settings: stations per group, each setting a row (name, one-line explanation, control at the end) (`SettingsSection`)                   |
-| Search and discovery                                   | Explore: section heads with a quiet "See all", art tiles in a sideways row, the web in a pool (design-language.md §11)                  |
+| Search and discovery                                   | Explore: section heads with a quiet "See all", art tiles in a sideways row, the margin rail as index (design-language.md §11)           |
 | Everything else (wallet, store, admin, library, tools) | A titled page of rows on rules, built from the dividers in `components/ui/rules.tsx`                                                    |
 | A group that stands apart (a profile's head, a card)   | A Meniscus pool: `var(--lq-pool)` on `var(--site-radius-pool)` (ink at 3.5%, no border, no shadow) (design-language.md §11)             |
 | A switcher, a field, an action                         | `<Tabs>` (a capsule on the site tier), `Input` (a pool pill), `Button` (ink droplet for the one primary, quiet pills for the rest)      |

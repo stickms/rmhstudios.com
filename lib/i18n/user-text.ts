@@ -47,6 +47,7 @@ export const USER_TEXT_RENDERERS: readonly UserTextRenderer[] = [
   { file: 'components/feed/HomeComposerSignedIn.tsx', kind: 'input' },
   { file: 'components/feed/profile-edit/IdentitySection.tsx', kind: 'input' },
   { file: 'components/profile/ProfileHero.tsx', kind: 'block' },
+  { file: 'components/feed/post-detail/AuthorRail.tsx', kind: 'block' },
   { file: 'components/settings/ProfilePreview.tsx', kind: 'block' },
   { file: 'components/profile/plus/rings/RingsIndex.tsx', kind: 'block' },
   { file: 'components/profile/plus/rings/RingPage.tsx', kind: 'block' },

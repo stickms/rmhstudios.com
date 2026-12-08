@@ -69,12 +69,12 @@ export function TagColumn({
  <div>
  <ColumnHeader
  title={
- <>
- <span className="text-site-text-muted">
- #
- </span>
- <bdi>{tag}</bdi>
- </>
+ // The whole token is one isolate with the "#" inside it, so it reads "#hearthworks" on an Arabic page too
+ // (the "#" no longer lands after a Latin tag); an Arabic tag resolves to its own direction.
+ <bdi dir="auto">
+ <span className="text-site-text-muted">#</span>
+ {tag}
+ </bdi>
  }
  />
 

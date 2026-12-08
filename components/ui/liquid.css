@@ -23,6 +23,8 @@
   --lq-pool: color-mix(in oklab, var(--site-text) 3.5%, transparent);
   --lq-pool-2: color-mix(in oklab, var(--site-text) 6.5%, transparent);
   --lq-pool-3: color-mix(in oklab, var(--site-text) 10%, transparent);
+  /* The pool made opaque, for what must be solid (a canvas's ground, a ring that has to hide what is under it). */
+  --lq-pool-solid: color-mix(in oklab, var(--site-text) 3.5%, var(--site-bg));
   --lq-sheet: var(--site-surface);
   /* A capsule's selected droplet: the sheet, lifted further off its pool track in Night (below). */
   --lq-thumb: var(--lq-sheet);
@@ -76,6 +78,7 @@
   --lq-pool: color-mix(in oklab, var(--site-text) 7%, transparent);
   --lq-pool-2: color-mix(in oklab, var(--site-text) 10%, transparent);
   --lq-pool-3: color-mix(in oklab, var(--site-text) 14%, transparent);
+  --lq-pool-solid: color-mix(in oklab, var(--site-text) 7%, var(--site-bg));
   --lq-sheet: color-mix(in oklab, var(--site-text) 8%, var(--site-surface));
   --lq-thumb: color-mix(in oklab, var(--site-text) 17%, var(--site-surface));
   --lq-rule: color-mix(in oklab, var(--site-text) 10%, transparent);
@@ -260,6 +263,28 @@
 .site-shell
   [data-slot='button']:not([data-variant='ghost']):is([data-size='default'], [data-size='sm'], [data-size='lg']) {
   padding-inline: 18px;
+}
+
+/* The switch's off track: the pool-3 pour with a 1px ring in the muted ink, so the track is visible against the ground
+   (at least 3:1, WCAG 1.4.11) and not the 1.2:1 hairline grey it was. On it is the accent fill. */
+.site-shell [data-slot='switch'][aria-checked='false'] {
+  background: var(--lq-pool-3);
+  box-shadow: inset 0 0 0 1px var(--site-text-muted);
+}
+
+/* Every shared button keeps a 44px target on every pointer (spec decision 9), whatever it paints: a 36px pill or icon,
+   a 32px compact tool or a flush ghost word takes the rest on a centred ::after (the hit-slop technique of
+   base-interaction.css, here on fine pointers too). The painted size is unchanged. */
+.site-shell [data-slot='button']::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  inline-size: 100%;
+  block-size: 100%;
+  min-inline-size: 44px;
+  min-block-size: 44px;
 }
 
 /* Press: in at 90ms to .97, out on the spring. Transform only, so nothing lays out. */

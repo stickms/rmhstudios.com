@@ -4,16 +4,12 @@
  * draws (`./stage`, with `./draw`) loads on the first canvas that mounts, off the critical path, and it is also what lets a reader drag the map's nodes with a
  * mouse; the server render and a browser without script keep the SVG web, where the canvas is an empty, transparent
  * box.
- *
- * The sections' canvas (`ExploreSections`) zooms only on a wide window with motion on and not on iOS (`./zoom`), so
- * a phone, iOS or a reader who asked for less motion never loads the stage for it: the sections keep their still
- * drawings. A window that later widens loads it then.
+
  */
 import type { ExploreIndexModel } from '@/lib/explore-index';
 import { orFallback } from '@/lib/errors/settle';
-import { ZOOM_MEDIA } from './zoom';
 
-type Mode = 'hero' | 'sections';
+type Mode = 'hero';
 type CanvasRef = (canvas: HTMLCanvasElement | null) => (() => void) | undefined;
 
 type Stage = typeof import('./stage');
@@ -47,22 +43,7 @@ export function webCanvas(model: ExploreIndexModel, mode: Mode): CanvasRef {
         if (s && !gone && !release) release = s.register(canvas, model, mode);
       });
     };
-    if (mode === 'hero') load();
-    else if (!document.documentElement.classList.contains('ios-webkit')) {
-      const zoom = matchMedia(ZOOM_MEDIA);
-      const onChange = () => {
-        if (!zoom.matches) return;
-        zoom.removeEventListener('change', onChange);
-        load();
-      };
-      zoom.addEventListener('change', onChange);
-      onChange();
-      return () => {
-        gone = true;
-        zoom.removeEventListener('change', onChange);
-        release?.();
-      };
-    }
+    load();
     return () => {
       gone = true;
       release?.();

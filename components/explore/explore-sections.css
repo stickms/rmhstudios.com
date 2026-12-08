@@ -119,13 +119,48 @@
   scrollbar-width: none;
   margin-inline: -4px;
   padding: 4px 4px 8px;
+}
+/* The inline-end fade says there is more: only while there is (ArtRowArrows marks `data-end` at the end), so the last
+   tile is never faded or its focus ring clipped. Without script there is no mark and the fade stays, as before. */
+.xs-cards--art:not([data-end]) {
   mask-image: linear-gradient(to right, black calc(100% - 48px), transparent);
 }
-[dir='rtl'] .xs-cards--art {
+[dir='rtl'] .xs-cards--art:not([data-end]) {
   mask-image: linear-gradient(to left, black calc(100% - 48px), transparent);
 }
 .xs-cards--art::-webkit-scrollbar {
   display: none;
+}
+/* A mouse: a thin scrollbar too, so the row reads as scrollable. */
+@media (pointer: fine) {
+  .xs-cards--art {
+    scrollbar-width: thin;
+  }
+  .xs-cards--art::-webkit-scrollbar {
+    display: block;
+    block-size: 6px;
+  }
+}
+/* The row's previous and next acts (ArtRowArrows): round 44px pool acts beside "See all", from 1024px with a fine
+   pointer only. Elsewhere they are not drawn, and so not in the accessibility tree either. */
+.xs-arrows {
+  display: none;
+}
+@media (min-width: 1024px) and (pointer: fine) {
+  .xs-arrows {
+    display: inline-flex;
+    gap: 8px;
+    order: 2;
+  }
+  .site-shell .xs-arrows [data-slot='button'] {
+    inline-size: 44px;
+    block-size: 44px;
+    border-radius: 50%;
+    corner-shape: round;
+  }
+  .xs-head__all {
+    order: 1;
+  }
 }
 .xs-cards--art > li {
   flex: none;
@@ -220,34 +255,23 @@
   .site-sidebar__local .xs-rail .xi-index__row {
     position: relative;
     justify-content: flex-start;
-    gap: 8px;
-    min-block-size: 0;
-    padding-block: 3px;
-    padding-inline: 0 22px;
-    border-radius: 0;
+    min-block-size: 28px;
+    margin-inline-start: -8px;
+    padding-block: 4px;
+    padding-inline: 8px;
+    border-radius: var(--site-radius-pill);
     background: none;
     font-weight: 400;
     line-height: 20px;
     color: var(--site-text-muted);
   }
-  .site-sidebar__local .xs-rail .xi-index__num {
-    display: none;
+  /* A 44px target on a 28px row, inside the rail's column. */
+  .site-sidebar__local .xs-rail .xi-index__row::before {
+    inset: -8px 0;
   }
-  /* The dot sits beside the stem's link rows (site-shell.css). */
-  .site-sidebar__local .xs-rail .xi-index__row::after {
-    content: '';
-    position: absolute;
-    inset-inline-end: 12px;
-    inset-block-start: 50%;
-    inline-size: 4px;
-    block-size: 4px;
-    margin-block-start: -2px;
-    border: 1px solid currentColor;
-    border-radius: 50%;
-    corner-shape: round;
-  }
-  /* The current section (`trackSections` writes its hub on the sections' root): its word in the ink and its dot filled,
-     as the sidebar marks the page you are on. Read from the root, so a row the portal mounts later is marked too. */
+  /* The current section (`trackSections` writes its hub on the sections' root, and aria-current on its link): its word
+     in the ink at 600 on the pool droplet, as the index marks the page you are on. No ornament dot. Read from the root,
+     so a row the portal mounts later is marked too. */
   .site-shell:has(.xs[data-current='games']) .xs-rail li[data-hub='games'] .xi-index__row,
   .site-shell:has(.xs[data-current='apps']) .xs-rail li[data-hub='apps'] .xi-index__row,
   .site-shell:has(.xs[data-current='people']) .xs-rail li[data-hub='people'] .xi-index__row,
@@ -256,28 +280,19 @@
   .site-shell:has(.xs[data-current='library']) .xs-rail li[data-hub='library'] .xi-index__row,
   .site-shell:has(.xs[data-current='writing']) .xs-rail li[data-hub='writing'] .xi-index__row,
   .site-shell:has(.xs[data-current='posts']) .xs-rail li[data-hub='posts'] .xi-index__row {
+    background: var(--lq-pool-2);
     color: var(--site-text);
+    font-weight: 600;
   }
   /* Its own rule, so a browser without `:has()` (which drops the list above whole) keeps the hover. */
   .site-sidebar__local .xs-rail .xi-index__row:hover {
     color: var(--site-text);
   }
-  .site-shell:has(.xs[data-current='games']) .xs-rail li[data-hub='games'] .xi-index__row::after,
-  .site-shell:has(.xs[data-current='apps']) .xs-rail li[data-hub='apps'] .xi-index__row::after,
-  .site-shell:has(.xs[data-current='people']) .xs-rail li[data-hub='people'] .xi-index__row::after,
-  .site-shell:has(.xs[data-current='communities']) .xs-rail li[data-hub='communities'] .xi-index__row::after,
-  .site-shell:has(.xs[data-current='tags']) .xs-rail li[data-hub='tags'] .xi-index__row::after,
-  .site-shell:has(.xs[data-current='library']) .xs-rail li[data-hub='library'] .xi-index__row::after,
-  .site-shell:has(.xs[data-current='writing']) .xs-rail li[data-hub='writing'] .xi-index__row::after,
-  .site-shell:has(.xs[data-current='posts']) .xs-rail li[data-hub='posts'] .xi-index__row::after {
-    background: currentColor;
-  }
-  /* Without `:has()`: the row `trackSections` marked itself. Its own rules, so the lists above stay valid there. */
+  /* Without `:has()`: the row `trackSections` marked itself. Its own rule, so the list above stays valid there. */
   .xs-rail li[data-current] .xi-index__row {
+    background: var(--lq-pool-2);
     color: var(--site-text);
-  }
-  .xs-rail li[data-current] .xi-index__row::after {
-    background: currentColor;
+    font-weight: 600;
   }
 }
 

@@ -8,7 +8,7 @@
    column beside the square map.
 
    Map positions arrive as unitless numbers in the layout's space (1000 wide by --h tall; lib/explore-index.ts), wide
-   from 720px and tall below; a link at (--x, --y) sits on the end of its line because the nodes, the SVG and the web's
+   from 360px and tall below; a link at (--x, --y) sits on the end of its line because the nodes, the SVG and the web's
    canvas (components/explore/web/) all fit that space into the map's box with the same single scale, centred (--k on
    .xi-node). The canvas is the one script here, and the page is whole without it: the SVG is the web until the canvas
    has drawn.
@@ -30,14 +30,11 @@
    (web/draw.ts `readPalette`). */
 .xi-map,
 [data-xw-canvas] {
-  --xw-panel: color-mix(in oklab, var(--site-text) 3.5%, var(--site-bg));
+  --xw-panel: var(--lq-pool-solid);
   --xw-hub: var(--site-text);
   --xw-spoke: color-mix(in oklab, var(--site-text) 40%, var(--site-bg));
   --xw-lit: var(--site-accent);
   --xw-label: var(--site-text);
-}
-.style-graphite :is(.xi-map, [data-xw-canvas]) {
-  --xw-panel: color-mix(in oklab, var(--site-text) 7%, var(--site-bg));
 }
 
 .xi {
@@ -46,10 +43,6 @@
   gap: 12px;
   margin-block: 8px 12px;
   container-type: inline-size;
-}
-/* The Editions name up the side: decoration only, and not drawn. The page's own <h1> is the title. */
-.xi-title {
-  display: none;
 }
 .xi-kicker {
   margin: 0;
@@ -89,9 +82,6 @@
 .xi-index__row:hover {
   background: var(--lq-pool-3);
 }
-.xi-index__num {
-  display: none;
-}
 
 /* The numbers: one plain line in tabular figures, each caption saying its own number. The large copy is gone. */
 .xi-stats {
@@ -111,13 +101,13 @@
   line-height: 20px;
   font-variant-numeric: tabular-nums;
 }
-.xi-stat__value {
-  display: none;
-}
 
 /* The map: a pool on the 28px curve, inked in the theme's own colours (the palette above). */
 .xi-map {
   --h: 1500;
+  /* The drawing's inner safe area: the space is fitted 16px in from each side (the nodes' --k, the SVG's box and the
+     canvas's box all take it off), so no spoke or leaf touches the pool's 28px curve. */
+  --xi-safe: 16px;
   position: relative;
   aspect-ratio: 1000 / 1500;
   border-radius: var(--site-radius-pool);
@@ -133,8 +123,8 @@
 /* The web's canvas: over the SVG web, under the links. Empty and transparent until the stage draws it. */
 .xi-canvas {
   position: absolute;
-  inset: 0;
-  width: 100%;
+  inset: 0 var(--xi-safe);
+  width: calc(100% - 2 * var(--xi-safe));
   height: 100%;
   pointer-events: none;
 }
@@ -153,10 +143,10 @@
 .xi-lines,
 .xi-ties {
   position: absolute;
-  inset: 0;
-  width: 100%;
+  inset: 0 var(--xi-safe);
+  width: calc(100% - 2 * var(--xi-safe));
   height: 100%;
-  height: calc(var(--h) * 100cqi / 1000);
+  height: calc(var(--h) * (100cqi - 2 * var(--xi-safe)) / 1000);
   margin-block: auto;
   pointer-events: none;
   fill: none;
@@ -202,7 +192,7 @@
    share is not taken into a min() here: `cqb` reads 0 inside this map in Chromium, whose height comes from a
    `min-block-size` in container units. */
 .xi-node {
-  --k: calc(100cqi / 1000);
+  --k: calc((100cqi - 2 * var(--xi-safe)) / 1000);
   position: absolute;
   left: calc(50% + (var(--tx) - 500) * var(--k));
   top: calc(50% + (var(--ty) - var(--h) / 2) * var(--k));
@@ -252,11 +242,10 @@
   right: calc(50% + 6px);
 }
 .xi-hub__count {
-  /* Raised by the label's top alignment rather than by an offset, so it stays inside the label's box and the panel's
-     colour behind the words covers it too. */
-  position: static;
-  font-size: 0.7em;
-  line-height: 1;
+  /* Inline after the name at the 12px floor, muted, on the label's baseline: not a superscript. */
+  font-size: 12px;
+  font-weight: 500;
+  vertical-align: baseline;
   color: color-mix(in oklab, var(--xw-label) 62%, var(--xw-panel));
 }
 
@@ -392,11 +381,12 @@
   user-select: none;
 }
 
-/* From 720px the map takes its wide layout. */
-@media (min-width: 720px) {
+/* From 360px the map takes its wide (square) layout: in a 4:5 box on a phone, so the map is about half a screen rather
+   than 1.3 screens of the tall layout, and square from 720px. The tall layout is kept for the narrowest screens. */
+@media (min-width: 360px) {
   .xi-map {
     --h: 1000;
-    aspect-ratio: 1000 / 1000;
+    aspect-ratio: 4 / 5;
   }
   .xi-lines--wide {
     display: block;
@@ -426,6 +416,12 @@
   }
 }
 
+@media (min-width: 720px) {
+  .xi-map {
+    aspect-ratio: 1000 / 1000;
+  }
+}
+
 /* Wide: the head, the pills and the numbers in a column at the inline start, the square map beside it. */
 @media (min-width: 1024px) {
   .xi {
@@ -447,8 +443,9 @@
     line-height: 28px;
     letter-spacing: -0.01em;
   }
-  .xi-index {
-    grid-area: index;
+  /* From 1024px the stem's rail under "Explore" is the index (ExploreSidebarIndex), so the hero does not repeat it. */
+  .explore-column .xi > .xi-index {
+    display: none;
   }
   .xi-stats {
     grid-area: stats;
@@ -475,6 +472,12 @@
   padding-inline-start: 52px;
   font-size: 17px;
 }
+.site-shell .explore-column [data-slot='search-field'] > input:focus-visible {
+  border-color: transparent;
+  box-shadow: none;
+  outline: 2px solid var(--site-accent);
+  outline-offset: 3px;
+}
 .explore-column [data-slot='search-field'] > svg:first-child {
   inset-inline-start: 20px;
   inline-size: 20px;
@@ -484,6 +487,7 @@
   inline-size: 56px;
   block-size: 56px;
   border-radius: 50%;
+  corner-shape: round;
 }
 
 /* A search result (components/search/SearchHitRow.tsx): the title at 16/600, its kind as a small chip on the pool (the
@@ -521,9 +525,10 @@
   color: var(--site-text-muted);
   font-size: 15px;
   line-height: 22px;
-  text-align: start;
-  unicode-bidi: plaintext;
 }
+/* The title, its line and its snippet are isolated in a `<bdi>` (a Latin handle on an Arabic page stays "@dele") inside
+   a paragraph in the page's direction, so all three share the page's start edge. `dir="auto"` on the paragraph, or
+   `unicode-bidi: plaintext`, would align each line to its own text's start instead. */
 .lq-hit:hover .lq-hit__title {
   text-decoration: underline;
   text-underline-offset: 3px;

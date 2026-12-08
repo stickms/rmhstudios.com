@@ -15,6 +15,15 @@
 
 /* ── Meniscus: the profile pool (docs/design-language.md section 11, "Profile") ───────────────────────────────── */
 
+/* The bar above the pool (the mock's): Back at the start, the one "…" at the end. */
+.lq-profile-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-block-end: 12px;
+}
+
 /* The pool's fill, curve and 24px foot are site-shell.css's (`.profile-head`); its padding and contents are here. */
 .site-shell .lq-profile {
   --lq-profile-pad: 20px;
@@ -66,7 +75,7 @@
   font-size: 15px;
   line-height: 20px;
 }
-/* The song, the share card and the link copy, at the row's end. */
+/* The profile song, at the row's end. */
 .lq-profile__tools {
   display: flex;
   flex-direction: column;
@@ -97,20 +106,26 @@
   line-height: 20px;
 }
 /* The counts: one plain line in tabular figures (spec decision 12), each a word after its number, never a bordered
-   table. A count that opens its list keeps a 44px row for the finger. */
+   table. The line stays 20px tall; a count that opens its list takes a 44px hit area on a ::after, so a wrap costs
+   4px, not a 44px row. */
 .lq-profile__stats {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  column-gap: 24px;
-  margin-block-start: 6px;
+  gap: 4px 24px;
+  margin-block-start: 16px;
   font-size: 15.5px;
   line-height: 20px;
   font-variant-numeric: tabular-nums;
 }
-.lq-profile__stats > * {
-  padding-block: 12px;
+.lq-profile__count {
+  position: relative;
   text-decoration: none;
+}
+.lq-profile__count::after {
+  content: '';
+  position: absolute;
+  inset: -12px -6px;
 }
 .lq-profile__stats > :is(button, a):hover .text-site-text-muted {
   color: var(--site-text);
@@ -120,13 +135,11 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-block-start: 8px;
+  margin-block-start: 20px;
 }
-.lq-profile__acts {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  color: var(--site-text-muted);
+/* Follow and Message are the full 44px pills (spec decision 9), not the small size. */
+.site-shell .lq-profile__actions > [data-slot='button'] {
+  min-block-size: 44px;
 }
 .lq-profile__links {
   display: flex;
@@ -136,33 +149,24 @@
   font-size: 15px;
   line-height: 24px;
 }
-/* The quieter asks (notify about builds, add to a list): small pills, 36px with a 44px hit area. */
-.lq-profile__more {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-block-start: 16px;
-}
-.site-shell .lq-profile__more [data-slot='button'] {
-  position: relative;
-  min-block-size: 36px;
-  block-size: 36px;
-  padding-inline: 14px;
-  font-size: 14px;
-}
-.site-shell .lq-profile__more [data-slot='button']::after {
-  content: '';
-  position: absolute;
-  inset: -4px 0;
-}
 @media (max-width: 639.98px) {
-  /* A phone: the two pills share the row, the icon acts take the next, starting at the pool's edge. */
+  /* A phone (the mock's 390): the pool runs nearer the edge, 8px from the screen on its 24px curve, with 16px inside;
+     the face is 72px in its moat; the counts close up so three fit on one line at 360; the two pills share the row. */
+  .site-shell .lq-profile {
+    --lq-profile-pad: 16px;
+    margin-inline: -8px;
+    border-radius: calc(var(--site-radius-pool) - 4px);
+  }
+  .lq-profile__pic {
+    inline-size: 72px;
+    block-size: 72px;
+    font-size: 26px;
+  }
+  .lq-profile__stats {
+    column-gap: 16px;
+  }
   .lq-profile__actions > [data-slot='button'] {
     flex: 1 1 0;
-  }
-  .lq-profile__acts {
-    flex-basis: 100%;
-    margin-inline-start: -10px;
   }
 }
 @media (min-width: 640px) {
@@ -177,9 +181,6 @@
     block-size: 112px;
     font-size: 40px;
   }
-  .lq-profile__acts {
-    margin-inline-start: 4px;
-  }
 }
 /* The hero size, on the wide frame only (direction.md, type scale). */
 @media (min-width: 1024px) {
@@ -189,20 +190,18 @@
   }
 }
 
-/* The tab track under the pool: 24px of clear ground above it (the pool's foot), and on a wide column the capsule runs
-   the column's width with even segments, as the mock sets Posts, Replies, Media and Likes. On a phone it keeps its own
-   width and scrolls. */
+/* The tab track under the pool: 24px of clear ground above it (the pool's foot). The capsule runs the column's width
+   with even segments at every width, as the mock sets Posts, Replies, Media and Likes; only tabs that cannot fit at
+   their own width scroll (the segments then keep their content width). */
 #profile-tabs {
   padding-block: 0 8px;
 }
-@media (min-width: 640px) {
-  .site-shell #profile-tabs [data-slot='liquid-tabs'][data-tab-appearance='rule'] {
-    inline-size: 100%;
-  }
-  .site-shell #profile-tabs [data-slot='liquid-tabs'][data-tab-appearance='rule'] > * {
-    flex: 1 1 0;
-    justify-content: center;
-  }
+.site-shell #profile-tabs [data-slot='liquid-tabs'][data-tab-appearance='rule'] {
+  inline-size: 100%;
+}
+.site-shell #profile-tabs [data-slot='liquid-tabs'][data-tab-appearance='rule'] > * {
+  flex: 1 0 auto;
+  justify-content: center;
 }
 /* An equipped point-shop theme writes its accent over the profile column (profileThemeStyle). Steel draws the active
    tab's underline in ink, which no longer follows the accent, so on a themed profile the underline takes it back: a
@@ -239,6 +238,7 @@
 .site-shell .profile-themed .profile-head::before {
   inset: 0;
   border-radius: inherit;
+  corner-shape: inherit;
   opacity: 0.06;
 }
 /* Membership and tip goal: a heading and a line under a rule, not a card. */
@@ -248,9 +248,16 @@
   border-block-start: 1px solid var(--lq-rule);
 }
 
-/* The posting activity, on the ground under the pool: a quiet line in the body face and the weeks as small ink pours. */
-.lq-activity {
-  margin-block: 0 24px;
+/* The posting activity: the pool's last row, under a rule, so the ground between the pool and the tab track stays
+   clear (spec decision 12). The chart is as wide as its grid, so the legend lines up with the grid's start; the cells
+   are small round pours (30% corners), echoes of the droplets rather than a square checkerboard. */
+.lq-activity-slot {
+  margin-block-start: 20px;
+  padding-block-start: 16px;
+  border-block-start: 1px solid var(--lq-rule);
+}
+.lq-activity-slot:empty {
+  display: none;
 }
 .lq-activity__line {
   margin: 0 0 8px;
@@ -258,13 +265,38 @@
   font-size: 13.6px;
   line-height: 20px;
 }
+.lq-activity__chart {
+  inline-size: fit-content;
+  max-inline-size: 100%;
+}
+.lq-activity__grid {
+  display: grid;
+  gap: 3px;
+  max-inline-size: 100%;
+}
+.lq-activity__grid > * {
+  display: grid;
+  gap: 3px;
+}
+.lq-activity__cell {
+  border-radius: var(--site-radius-sm);
+}
 .lq-activity__legend {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: flex-start;
   gap: 4px;
   margin-block-start: 8px;
   color: var(--site-text-muted);
   font-size: 12px;
   line-height: 16px;
+}
+
+/* The end of a person's posts: a quiet line in the body face at the meta size (13.6/20), not mono. */
+.lq-profile-end {
+  padding-block: 24px;
+  color: var(--site-text-muted);
+  font-size: 13.6px;
+  line-height: 20px;
+  text-align: center;
 }

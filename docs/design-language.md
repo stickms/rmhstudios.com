@@ -258,19 +258,28 @@ and each has its own document.
 - **Meniscus pages (owner, 2026-12-08; chunk 3).** A profile's head is one pool (20px in, 32px from 640px): a 112px face
   in a pearl moat (76px on a phone; initials when the person has no picture of their own; an equipped frame paints the
   moat), the name at 26.6px (33.2px from 1024px) and the handle with "Follows you" when it is true, then the bio, the
-  facts (place, an accent website link, joined), one tabular line of counts, Follow as the ink droplet, Message as a
-  quiet pill and the rest as round icon acts; on a phone the two pills share the row. The banner is inset 8px at 20px.
-  The profile's tabs are a full-width capsule of equal segments from 640px. Posting activity is a pool whose cells are
-  the ink, never the accent. A post page names its author in the margin (`AuthorRail`). Explore's page title shows; its
-  sections head at 21.25/600 with a muted count and a quiet "See all"; games and apps run as a sideways row of 4:5 art
-  tiles that fades at the inline end; the web map is a pool whose `--xw-*` palette now derives from the theme (pool,
-  ink, accent), which supersedes the navy panel of the 2026-12-05 edition spec. Search is a 56px capsule; a hit is a
-  title, a kind chip and a muted line. Notifications group by day (Today, Yesterday, then the weekday and date) under a
-  plain toolbar (filter, Unread, a quiet "Mark all read"); each row is the actor's face with a 20px glyph badge for the
-  kind, and an unread row is a pool tint plus an accent dot and the words "Unread" for a screen reader. A conversation's
-  bubbles are 20px with a 6px tail at the speaker's corner, yours in ink and theirs in pool; the composer is a pearl
-  sheet. Sections is two pool lists of 56px rows with a 20px glyph and hairlines; a tag page's title is a muted "#" and
-  the tag.
+  facts (place, an accent website link, joined), one tabular line of counts, then Follow as the ink droplet and Message
+  as a quiet pill (Edit profile on your own); on a phone the two pills share the row and the pool runs 8px wider. Every
+  other action (call, office hours, compare, tip, gift, notify, add to list, copy link; analytics, customization,
+  preview and share card on your own) is a named row in the one `…` menu on a bar above the pool, beside Back
+  (`ProfileMoreMenu`, review c3, 2026-12-08: a row of unlabelled round glyphs was a guessing game). Posting activity
+  sits inside the head's pool under a hairline, cells the ink, never the accent. The banner is inset 8px at 20px. The
+  profile's tabs are a full-width capsule of equal segments at every width. A post page names its author in the margin
+  (`AuthorRail`: face, name, bio, counts and a quiet Follow). Explore's page title shows; its sections head at 21.25/600
+  with a muted count and a quiet "See all"; games and apps run as a sideways row of 4:5 art tiles that fades at the
+  inline end until it is scrolled there, with Previous and Next pills beside "See all" on a fine pointer from 1024px; on
+  the desktop the margin rail is the page's index (the current section a pool droplet with `aria-current`) and the
+  hero's own index hides, so the index is met once; the web map is a pool whose `--xw-*` palette now derives from the
+  theme (pool, ink, accent), which supersedes the navy panel of the 2026-12-05 edition spec. Search is a 56px capsule; a
+  hit is a title, a kind chip and a muted line. Notifications group by day (Today, Yesterday, then the weekday and date)
+  under a plain toolbar (filter, Unread, a quiet "Mark all read"); each row is the actor's face with a 20px glyph badge
+  for the kind, and an unread row is a pool tint plus an accent dot and the words "Unread" for a screen reader; a run of
+  unread rows joins into one pool parted by hairlines. Messages is one row: search, an Unread switch (folder tabs
+  instead when the reader has folders) and a `…` for New chat, Mark all read, Away message and Manage folders. On a
+  phone a conversation's head keeps the call button and folds pin, mute, group call and chat options into a `…`; the
+  thread scrolls inside its column and never moves the page. A conversation's bubbles are 20px with a 6px tail at the
+  speaker's corner, yours in ink and theirs in pool; the composer is a pearl sheet. Sections is two pool lists of 56px
+  rows with a 20px glyph and hairlines; a tag page's title is a muted "#" and the tag.
 - **MJify** (`docs/superpowers/specs/2026-12-06-mjify-design.md`, `features/mjify/`). After 10 s without input (the page
   is prepared from 8 s) the centre of the screen morphs; any input reverses it within 700 ms. It does not run under
   Still or reduced motion, Data Saver, low-end hardware or an automated browser.

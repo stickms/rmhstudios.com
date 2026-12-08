@@ -60,9 +60,6 @@ export function ExploreIndexSkeleton() {
   const { t } = useTranslation('site');
   return (
     <section className="xi xm-skeleton" aria-busy="true" aria-labelledby="explore-modal-loading">
-      <p className="xi-title" aria-hidden="true">
-        {t('explore-title', { defaultValue: 'Explore' })}
-      </p>
       <h2 id="explore-modal-loading" className="xi-kicker">
         {t('explore-modal-loading', { defaultValue: 'Loading the map of the site' })}
       </h2>
@@ -71,7 +68,6 @@ export function ExploreIndexSkeleton() {
           <li key={id} style={{ '--i': i } as CSSProperties}>
             <div className="xi-index__row">
               <Skeleton className="h-3" style={{ inlineSize: `${44 + ((i * 17) % 36)}%` }} />
-              <span className="xi-index__num">{String(i + 1).padStart(2, '0')}</span>
             </div>
           </li>
         ))}
@@ -81,7 +77,6 @@ export function ExploreIndexSkeleton() {
         {[0, 1, 2].map((i) => (
           <li key={i} className="xi-stat">
             <Skeleton className="h-3 w-3/4" />
-            <Skeleton className="h-9 w-1/2" />
           </li>
         ))}
       </ul>

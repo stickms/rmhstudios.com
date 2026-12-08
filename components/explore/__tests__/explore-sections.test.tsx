@@ -98,11 +98,12 @@ describe('ExploreSections', () => {
     expect(html).not.toContain('xs-rail');
     const index = renderToString(<ExploreSidebarIndex model={model} />);
     expect(index).toContain(`<span data-room="${model.hubs.length}"></span>`);
-    const at = index.indexOf('<div data-sidebar-local="explore"><div class="xs-rail" aria-hidden="true">');
+    const at = index.indexOf('<div data-sidebar-local="explore"><div class="xs-rail">');
     expect(at).toBeGreaterThan(-1);
     const rail = index.slice(at, index.indexOf('</ol>', at));
-    // The pointer's copy of the index: out of the tab order (the hero's index is the keyboard's).
-    expect(rail.match(/tabindex="-1"/g)).toHaveLength(4);
+    // The desktop's one index (the hero's own hides from 1024px): in the tab order and read by a screen reader.
+    expect(rail).not.toContain('tabindex="-1"');
+    expect(rail).not.toContain('aria-hidden');
     expect([...rail.matchAll(/href="([^"]+)"/g)].map((m) => m[1])).toEqual([
       '#explore-games',
       '#explore-people',

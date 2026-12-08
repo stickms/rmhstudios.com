@@ -9,7 +9,8 @@ import { cn } from '@/lib/utils';
 /** Opacity of the accent per shade; 0 is the empty-cell wash. */
 // Ink, not the accent (the accent is for links, tags, the live dot and focus only): poured at five strengths, the empty
 // day the ground's own pool-2.
-const LEVEL_MIX = [6.5, 22, 42, 66, 90] as const;
+// The empty day is the faintest pour, so the grid reads as a few marks on the pool rather than a checkerboard.
+const LEVEL_MIX = [5, 22, 42, 66, 90] as const;
 
 /**
  * Posts-per-day grid for a profile (last 26 weeks). Decorative cells are
@@ -109,9 +110,9 @@ export default function ProfileActivityHeatmap({
           })}
         </p>
       ) : null}
-      <div aria-hidden>
+      <div aria-hidden className="lq-activity__chart">
         <div
-          className="grid max-w-full gap-0.5"
+          className="lq-activity__grid"
           style={{
             gridTemplateColumns: `repeat(${weeks.length || 1}, minmax(0, 14px))`,
           }}
@@ -121,7 +122,7 @@ export default function ProfileActivityHeatmap({
               {week.map((cell) => (
                 <div
                   key={cell.date}
-                  className="aspect-square w-full rounded-xs"
+                  className="lq-activity__cell aspect-square w-full"
                   style={{
                     background: `color-mix(in oklab, var(--site-text) ${LEVEL_MIX[cell.level]}%, transparent)`,
                   }}
@@ -140,7 +141,7 @@ export default function ProfileActivityHeatmap({
           {LEVEL_MIX.map((mix) => (
             <span
               key={mix}
-              className="size-2.5 rounded-xs"
+              className="lq-activity__cell size-2.5"
               style={{
                 background: `color-mix(in oklab, var(--site-text) ${mix}%, transparent)`,
               }}

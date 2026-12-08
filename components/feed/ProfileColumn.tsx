@@ -142,6 +142,15 @@ export function ProfileColumn({
         onJoinMembership={actions.handleJoinMembership}
         onShowSocial={setSocialModal}
         onViewerChange={(patch) => setProfile((prev) => applyViewerChange(prev, patch))}
+        activity={
+          // The pool's last row, so it must not arrive late: the loader sends its data with the page (and a person
+          // with no posts in the window gets nothing, decided on the server). Only a client refetch fetches it.
+          profile.activity ? (
+            <ProfileActivity userId={profile.id} activity={profile.activity} />
+          ) : (
+            <ProfileActivityFetched userId={profile.id} />
+          )
+        }
         onShowAchievements={() => {
           // Open the person's Achievements tab and bring it into view: the badge sits in the head, the tab far below.
           scrollToTabsRef.current = true;
@@ -168,14 +177,6 @@ export function ProfileColumn({
           }}
         />
       </div>
-
-      {/* Above the tab bar, so it must not arrive late: the loader sends its data with the page (and a person with no
-          posts in the window gets nothing, decided on the server). Only a client refetch of the profile fetches it. */}
-      {profile.activity ? (
-        <ProfileActivity userId={profile.id} activity={profile.activity} />
-      ) : (
-        <ProfileActivityFetched userId={profile.id} />
-      )}
 
       <ProfileTabBar
         profile={profile}

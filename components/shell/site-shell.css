@@ -587,6 +587,28 @@
 .site-margin__page {
   margin-block-start: 28px;
 }
+/* A page's first group sits one group gap under the lists, not two (the slot's own gap is that gap). */
+.site-margin__page [data-slot='context-rail'] > .site-margin__group:first-child {
+  margin-block-start: 0;
+}
+/* The post page's author (AuthorRail): their bio line and counts under the person row, on the text column. */
+.site-margin__author-bio {
+  display: -webkit-box;
+  margin: 4px 0 0;
+  padding-inline: 4px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  color: var(--site-text);
+  font-size: 14px;
+  line-height: 20px;
+  text-align: start;
+  unicode-bidi: plaintext;
+}
+.site-margin__author-counts {
+  margin: 4px 0 0;
+  padding-inline: 4px;
+}
 /* Nothing portalled in: the slot takes no room, so the foot sits right under the lists. */
 .site-margin__page:empty {
   display: none;
@@ -920,6 +942,14 @@
   }
   .site-shell:has([data-shell-globe='off']) {
     --float-lift-hub: 0px;
+  }
+}
+
+/* A chat (conversation.css) is exactly one window tall on the desktop too: `.site-main` gives up its 96px foot for
+   16px, the same as above the head, so the window never scrolls and only the thread does. */
+@media (min-width: 1024px) {
+  .site-shell .site-main:has(.conversation) {
+    padding-block-end: 16px;
   }
 }
 

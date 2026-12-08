@@ -609,7 +609,7 @@ export function NotificationsColumn({
                 ? tn('day-today', { defaultValue: 'Today' })
                 : day.bucket === 'yesterday'
                   ? tn('day-yesterday', { defaultValue: 'Yesterday' })
-                  : fmt.date(day.at, { weekday: 'long', month: 'long', day: 'numeric' })}
+                  : <bdi>{fmt.date(day.at, { weekday: 'long', month: 'long', day: 'numeric' })}</bdi>}
             </h2>
           {day.items.map((g) => {
             const n = g.newest;
@@ -682,7 +682,7 @@ export function NotificationsColumn({
                       )}
                       <div className="min-w-0 flex-1">
                         {noticeLed ? (
-                          <p className="t-body font-semibold text-site-text">
+                          <p dir="auto" className="t-body font-semibold text-site-text">
                             {previewText || sys?.label}
                           </p>
                         ) : (
@@ -694,7 +694,8 @@ export function NotificationsColumn({
                               </span>
                             </p>
                             {previewText && (
-                              <p className="t-body mt-0.5 line-clamp-2 text-site-text-muted">
+                              // A person's words keep their own direction (an English post in an Arabic inbox).
+                              <p dir="auto" className="t-body mt-0.5 line-clamp-2 text-site-text-muted">
                                 {previewText}
                               </p>
                             )}
@@ -707,13 +708,18 @@ export function NotificationsColumn({
                               <span className="sr-only">{tn('unread-sr', { defaultValue: 'Unread' })}</span>
                             </>
                           )}
-                          {fmt.relative(new Date(n.createdAt))}
+                          {/* Under "Today" the relative time; under an older day head the clock time, so the row does
+                              not repeat its head ("yesterday" under "Yesterday"). */}
+                          <bdi>
+                            {day.bucket === 'today'
+                              ? fmt.relative(new Date(n.createdAt))
+                              : fmt.time(new Date(n.createdAt), { hour: 'numeric', minute: '2-digit' })}
+                          </bdi>
                         </p>
                       </div>
                     </button>
                     <IconButton
                       icon={Bell}
-                      size="icon-xs"
                       onClick={snooze}
                       label={t('snooze', { defaultValue: 'Later' })}
                     />

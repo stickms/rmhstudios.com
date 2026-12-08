@@ -183,9 +183,10 @@ export function PageLayout({
                   id={descriptionId}
                   data-slot="page-description"
                   className="t-body"
-                  dir={userText ? 'auto' : undefined}
                 >
-                  {description}
+                  {/* Isolated: a sentence still in English on an Arabic page (the catalog not landed yet) keeps its own
+                      punctuation, and the paragraph keeps the page's direction, so it aligns to the page's start. */}
+                  <bdi>{description}</bdi>
                 </p>
               )}
             </div>

@@ -1,8 +1,7 @@
-import { useState } from 'react';
-import { OfficeHoursProfileButton } from '@/components/calendar/OfficeHoursProfileButton';
+import { useState, type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { BadgeCheck, CalendarDays, ChartColumn, Coins, Eye, Gift, Link2, MapPin, MessageCircle, Palette, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, BadgeCheck, CalendarDays, Link2, MapPin, MessageCircle, ShieldCheck } from 'lucide-react';
 import { AutomatedBadge } from '@/components/feed/AutomatedBadge';
 
 import { AchievementBadgeStrip } from '@/components/feed/AchievementBadgeStrip';
@@ -10,35 +9,27 @@ import { EmojiText } from '@/components/ui/emoji';
 import { StatusBadge } from '@/components/feed/StatusBadge';
 import { StatusEditor } from '@/components/feed/StatusEditor';
 import { VinylRecord } from '@/components/feed/VinylRecord';
-import { AddToListSheet } from '@/components/lists/AddToListSheet';
-import { WishButton } from '@/components/wishlist/WishButton';
 import { AnimatedCount } from '@/components/ui/AnimatedCount';
 import { Button } from '@/components/ui/button';
-import { IconButton } from '@/components/ui/icon-button';
-import { CallButton } from '@/components/call/CallButton';
-import { GroupCallButton } from '@/components/groupcall/GroupCallButton';
-import { CopyButton } from '@/components/ui/copy-button';
 import { ProfileStorefrontStrip } from '@/components/profile/ProfileStorefrontStrip';
 import { buildOptimizedUrl } from '@/components/ui/OptimizedImage';
 import { safeHref } from '@/lib/url-safety';
 import { getFeaturedProfileLink } from '@/lib/profile/featured-links';
 import { SITE_URL } from '@/lib/seo';
-import { ProfileIdentityExtras, ProfileShareCardButton } from './plus/ProfileIdentityExtras';
-import { Tooltip } from '@/components/ui/Tooltip';
+import { ProfileIdentityExtras } from './plus/ProfileIdentityExtras';
 import { PresenceDot } from './PresenceDot';
 import { AwayStatusLine } from '@/components/messages/AwayLine';
 import { BadgeMark } from '@/components/shop/art/BadgeMark';
 import { PetMark } from '@/components/shop/art/PetMark';
-import { CompareProfileLink } from '@/components/achievements/CompareProfileLink';
 import type { ProfileData, ProfileViewerPatch } from './profile-types';
-import { ProfileMenu } from './ProfileMenu';
+import { ProfileMoreMenu } from './ProfileMoreMenu';
 import { ProfileBanner } from './ProfileBanner';
 import './profile.css';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
-import { useRiskSurfacesHidden } from '@/hooks/useRiskSurfacesHidden';
 
 import { Handle } from '@/components/ui/handle';
 import { initialsOf } from '@/components/ui/UserAvatar';
+import { isolateText } from '@/lib/i18n/user-text';
 const DEFAULT_AVATAR = '/images/social/default_avatar.png';
 
 /**
@@ -137,6 +128,8 @@ export interface ProfileHeroProps {
   onShowAchievements: () => void;
   /** The profile menu changed the viewer's mute or block of this account (the page's copy of the profile follows). */
   onViewerChange?: (patch: ProfileViewerPatch) => void;
+  /** The posting activity: the pool's last row, under a rule, so the tab track keeps its 24px of clear ground. */
+  activity?: ReactNode;
 }
 
 /** A public count. It opens its list only when `onOpen` is given: a viewer who may not browse the list sees the number as text. */
@@ -158,7 +151,7 @@ function SocialCount({
     </>
   );
   return onOpen ? (
-    <button type="button" onClick={onOpen} className="text-start">
+    <button type="button" onClick={onOpen} className="lq-profile__count text-start">
       {body}
     </button>
   ) : (
@@ -185,10 +178,10 @@ export function ProfileHero({
   onShowSocial,
   onShowAchievements,
   onViewerChange,
-}: ProfileHeroProps) { const fmt = useLocaleFormat(); 
+  activity,
+}: ProfileHeroProps) {
+  const fmt = useLocaleFormat();
   const { t } = useTranslation('feed');
-  // The coin count links to the coin hub; a self-excluded viewer sees it as text only (W8).
-  const riskHidden = useRiskSurfacesHidden();
   const name = displayName || profile.username || t('user', { defaultValue: 'User' });
   // The banner box holds the uploaded picture; without one, the equipped banner cosmetic, or else the equipped theme's
   // backdrop. Steel phase 5 dropped the element that drew this value and left the line that computed it.
@@ -219,6 +212,33 @@ export function ProfileHero({
   // tabular line, and the actions: Follow is the page's one ink droplet, Message a quiet pill, the rest round icon acts.
   // What the person has added (status, links, badges, shop, membership) follows inside the pool, quieter.
   return (
+    <>
+    {/* The page's bar (the mock's): the way back, and at its end the one "…" that holds every other act. */}
+    <div className="lq-profile-bar">
+      <Link
+        to="/"
+        className="page-heading__back"
+        onClick={(e) => {
+          // Back where the reader came from when there is somewhere on the site to go back to; else Home.
+          if (window.history.length > 1) {
+            e.preventDefault();
+            window.history.back();
+          }
+        }}
+      >
+        <ArrowLeft aria-hidden />
+        <span>{t('back', { defaultValue: 'Back' })}</span>
+      </Link>
+      <ProfileMoreMenu
+        profile={profile}
+        name={name}
+        shareUrl={shareUrl}
+        signedIn={signedIn}
+        onTip={onTip}
+        onGift={onGift}
+        onChange={onViewerChange}
+      />
+    </div>
     <header className="profile-head lq-profile">
       {profile.bannerUrl || headerBackdrop ? (
         <ProfileBanner src={profile.bannerUrl} backdrop={headerBackdrop} className="profile-head__banner" />
@@ -254,6 +274,7 @@ export function ProfileHero({
           ) : null}
           {profile.isOwnProfile ? null : <AwayStatusLine userId={profile.id} context="profile" />}
         </div>
+        {profile.profileSongSpotifyId && profile.profileSongAlbumArt ? (
         <div className="lq-profile__tools">
           {profile.profileSongSpotifyId && profile.profileSongAlbumArt ? (
             <VinylRecord
@@ -264,20 +285,8 @@ export function ProfileHero({
               onToggle={onTogglePlay}
             />
           ) : null}
-          {/* The two icon actions share one row; each names itself in a tooltip. */}
-          <div className="flex items-center">
-            <ProfileShareCardButton profile={profile} />
-            <Tooltip content={t('copy-profile-link-short', { defaultValue: 'Copy link' })}>
-              <CopyButton
-                value={shareUrl}
-                icon={Link2}
-                variant="ghost"
-                label={t('copy-profile-link-short', { defaultValue: 'Copy link' })}
-                title={undefined}
-              />
-            </Tooltip>
-          </div>
         </div>
+        ) : null}
       </div>
 
       {profile.bio ? (
@@ -318,7 +327,8 @@ export function ProfileHero({
         ) : null}
         <span className="inline-flex items-center gap-1.5">
           <CalendarDays aria-hidden className="size-4 shrink-0" />
-          {t('joined-date', { date: joined, defaultValue: 'Joined {{date}}' })}
+          {/* The date is isolated, so an Arabic month in an English fallback sentence keeps its own order. */}
+          <span dir="auto">{t('joined-date', { date: isolateText(joined), defaultValue: 'Joined {{date}}' })}</span>
         </span>
       </div>
 
@@ -339,54 +349,17 @@ export function ProfileHero({
           <AnimatedCount value={profile.rmharkCount} format={count} className="font-semibold text-site-text" />{' '}
           <span className="text-site-text-muted">{t('rmharks-label', { defaultValue: 'RMHarks' })}</span>
         </span>
-        {(() => {
-          const coins = (
-            <>
-              <AnimatedCount value={profile.coins} format={count} className="font-semibold text-site-text" />{' '}
-              <span className="text-site-text-muted">{t('rmh-coins-label', { defaultValue: 'coins' })}</span>
-            </>
-          );
-          const coinsTitle = t('rmh-coins-count', {
-            count: profile.coins,
-            defaultValue: '{{count}} RMH Coins',
-          });
-          return riskHidden ? (
-            <span title={coinsTitle}>{coins}</span>
-          ) : (
-            <Link to="/predictions" className="lq-profile__count" title={coinsTitle}>
-              {coins}
-            </Link>
-          );
-        })()}
       </div>
 
       <div className="lq-profile__actions">
         {profile.isOwnProfile ? (
-          <>
-            <Button variant="default" onClick={onEdit}>
-              {t('edit-profile', { defaultValue: 'Edit profile' })}
-            </Button>
-            <IconButton asChild label={t('creator-analytics', { defaultValue: 'Creator analytics' })}>
-              <Link to="/analytics">
-                <ChartColumn aria-hidden />
-              </Link>
-            </IconButton>
-            <IconButton asChild label={t('profile-cosmetics-title', { defaultValue: 'Profile customization' })}>
-              <Link to="/settings/profile">
-                <Palette aria-hidden />
-              </Link>
-            </IconButton>
-            <IconButton
-              asChild
-              label={t('preview-profile', { ns: 'profile-preview', defaultValue: 'Preview as others see it' })}
-            >
-              <Link to="/settings/preview">
-                <Eye aria-hidden />
-              </Link>
-            </IconButton>
-          </>
+          <Button variant="default" onClick={onEdit}>
+            {t('edit-profile', { defaultValue: 'Edit profile' })}
+          </Button>
         ) : signedIn ? (
           <>
+            {/* The two choices most people make (Hick): Follow, the page's one ink droplet until you follow, and
+                Message, a quiet pill. Every other act is a named row in the "…" above the pool. */}
             <Button
               variant={profile.isFollowing ? 'default' : 'primary'}
               onClick={onFollow}
@@ -400,37 +373,6 @@ export function ProfileHero({
               <MessageCircle aria-hidden />
               {t('message', { defaultValue: 'Message' })}
             </Button>
-            {/* The rest are round icon acts in one quiet row: the two pills above are the choice most people make. */}
-            <span className="lq-profile__acts">
-              {/* Voice call. Hides itself when a call can't be placed; the server still decides whether this person
-                  takes calls from you. */}
-              <CallButton
-                user={{
-                  id: profile.id,
-                  name: profile.name ?? null,
-                  image: profile.image ?? null,
-                  handle: profile.handle ?? null,
-                }}
-              />
-              <GroupCallButton
-                seedUser={{
-                  id: profile.id,
-                  name: profile.name ?? null,
-                  handle: profile.handle ?? null,
-                  image: profile.image ?? null,
-                }}
-              />
-              <OfficeHoursProfileButton userId={profile.id} />
-              <CompareProfileLink handle={profile.handle} id={profile.id} />
-              <IconButton icon={Coins} label={t('send-a-tip', { defaultValue: 'Send a tip' })} onClick={onTip} />
-              <IconButton
-                icon={Gift}
-                label={t('gift-a-membership', { defaultValue: 'Gift a membership' })}
-                onClick={onGift}
-              />
-              {/* Mute, block, report and "pretending to be someone": someone else's profile only. */}
-              <ProfileMenu profile={profile} name={name} signedIn={signedIn} onChange={onViewerChange} />
-            </span>
           </>
         ) : (
           <Button asChild variant="primary">
@@ -488,17 +430,6 @@ export function ProfileHero({
           onShowAll={onShowAchievements}
         />
       </div>
-
-      {!profile.isOwnProfile ? (
-        <div className="lq-profile__more">
-          <WishButton
-            entityType="creator_builds"
-            entityId={profile.id}
-            label={t('notify-builds', { defaultValue: 'Notify me about builds' })}
-          />
-          <AddToListSheet targetUserId={profile.id} />
-        </div>
-      ) : null}
 
       <ProfileStorefrontStrip
         userKey={profile.handle || profile.id}
@@ -568,6 +499,9 @@ export function ProfileHero({
           </div>
         </section>
       ) : null}
+
+      {activity}
     </header>
+    </>
   );
 }

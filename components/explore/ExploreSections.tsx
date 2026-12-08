@@ -6,9 +6,9 @@
  * (`components/feed/explore-rows.tsx`); the posts people are talking about are feed rows. The map is the hero's alone:
  * the per-section windows onto it and the camera that flew between them were the Editions look and are gone.
  *
- * From 1024px the hero's index is repeated under "Explore" in the site's sidebar (`ExploreSidebarIndex`), its rows links
- * to the sections for the pointer (the hero's index is the keyboard's and the screen reader's copy); `trackSections`
- * (`./rail`) marks the current one. Each section is a landmark named by its real `h2`.
+ * From 1024px the index is under "Explore" in the site's sidebar (`ExploreSidebarIndex`) instead of in the hero, its rows
+ * links to the sections; `trackSections` (`./rail`) marks the current one. Each section is a landmark named by its real
+ * `h2`.
  */
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -25,6 +25,7 @@ import type {
 import { HubIndex, NodeLink, sectionId, useHubLabels } from './ExploreIndex';
 import { SidebarLocal, SidebarLocalRoom } from '@/components/shell/sidebar-slot';
 import { trackSections } from './rail';
+import { ArtRowArrows } from './ArtRowArrows';
 import './explore-sections.css';
 
 /** A game, an app or a build: a pool tile at 4:5, its art a concentric square inside it, its name under the art. */
@@ -89,7 +90,7 @@ function Cards({ hub, data }: { hub: IndexHub; data: SectionsData }) {
       const official = hub.id === 'apps' ? officialBuilds.filter((b) => !catalog.has(b.href)) : [];
       const community = hub.id === 'apps' ? userBuilds : [];
       return (
-        <ul className="xs-cards xs-cards--art">
+        <ul className="xs-cards xs-cards--art" id={`${sectionId(hub.id)}-row`}>
           {hub.leaves.map((leaf) => (
             <li key={leaf.key}>
               <ArtTile href={leaf.href} title={leaf.title} image={leaf.image} />
@@ -198,8 +199,9 @@ export function ExploreSections({
               <div className="xs-band">
                 <div className="xs-head">
                   <h2 id={nameId} className="xs-head__name">
-                    {labels[hub.id]} <sup className="xs-head__count">{formatCount(hub.total)}</sup>
+                    {labels[hub.id]} <span className="xs-head__count">{formatCount(hub.total)}</span>
                   </h2>
+                  {hub.id === 'games' || hub.id === 'apps' ? <ArtRowArrows rowId={`${sectionId(hub.id)}-row`} /> : null}
                   <NodeLink href={hub.href} className="xs-head__all" aria-describedby={nameId}>
                     {t('explore-section-see-all', { defaultValue: 'See all' })}
                   </NodeLink>
@@ -215,11 +217,11 @@ export function ExploreSections({
 }
 
 /**
- * Explore's index again, under "Explore" in the site's sidebar (owner, 2026-12-06: one index beside the page, not a
- * second rail beside the sidebar), on every view of Explore: on the landing view its rows jump to the sections, on any
- * other they lead back to them (`sectionsHref`). It is for the pointer: the hero's index and the sections' headings are
- * the keyboard's and the screen reader's way through, so this copy is out of both. Its room is reserved in the server's
- * HTML (`SidebarLocalRoom`), so the sidebar's words do not move when the portal fills on the client.
+ * Explore's index under "Explore" in the site's sidebar (owner, 2026-12-06: one index beside the page, not a second rail
+ * beside the sidebar), on every view of Explore: on the landing view its rows jump to the sections, on any other they
+ * lead back to them (`sectionsHref`). From 1024px it is the page's index (the hero's pills are not drawn there), so it
+ * is a real list in the tab order. Its room is reserved in the server's HTML (`SidebarLocalRoom`), so the sidebar's
+ * words do not move when the portal fills on the client.
  */
 export function ExploreSidebarIndex({ model, sectionsHref = '' }: { model: ExploreIndexModel; sectionsHref?: string }) {
   const labels = useHubLabels();
@@ -228,8 +230,10 @@ export function ExploreSidebarIndex({ model, sectionsHref = '' }: { model: Explo
     <>
       <SidebarLocalRoom rows={model.hubs.length} />
       <SidebarLocal section="explore">
-        <div className="xs-rail" aria-hidden="true">
-          <HubIndex model={model} labels={labels} echo sectionsHref={sectionsHref} />
+        {/* From 1024px this is the page's index (the hero's pills are not drawn there), so it is a real list in the tab
+            order, its current row marked with aria-current (rail.ts). */}
+        <div className="xs-rail">
+          <HubIndex model={model} labels={labels} sectionsHref={sectionsHref} />
         </div>
       </SidebarLocal>
     </>

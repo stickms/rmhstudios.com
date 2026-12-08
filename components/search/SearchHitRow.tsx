@@ -151,19 +151,19 @@ export function SearchHitRow({ hit, showKind = true }: { hit: SearchHit; showKin
   const body = (
     <>
       <div className="flex items-center gap-2">
-        <p dir="auto" className="lq-hit__title truncate">
-          {hit.title}
+        <p className="lq-hit__title truncate">
+          <bdi>{hit.title}</bdi>
         </p>
         {showKind && <span className="lq-hit__kind">{kindLabel(hit.kind)}</span>}
       </div>
       {hit.subtitle && (
-        <p dir="auto" className="lq-hit__sub truncate">
-          {hit.subtitle}
+        <p className="lq-hit__sub truncate">
+          <bdi>{hit.subtitle}</bdi>
         </p>
       )}
       {hit.snippet && (
-        <p dir="auto" className="lq-hit__snippet line-clamp-2">
-          {hit.snippet}
+        <p className="lq-hit__snippet line-clamp-2">
+          <bdi>{hit.snippet}</bdi>
         </p>
       )}
     </>

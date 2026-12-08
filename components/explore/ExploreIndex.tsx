@@ -154,7 +154,6 @@ export function HubIndex({
         <li key={hub.id} data-hub={hub.id} style={{ '--i': i } as CSSProperties}>
           <a href={`${sectionsHref}#${sectionId(hub.id)}`} className="xi-index__row" tabIndex={echo ? -1 : undefined}>
             <span>{labels[hub.id]}</span>
-            <span className="xi-index__num">{String(i + 1).padStart(2, '0')}</span>
           </a>
         </li>
       ))}
@@ -176,7 +175,7 @@ function Cluster({ hub, label }: { hub: IndexHub; label: string }) {
       >
         <span className="xi-hub__mark" aria-hidden />
         <span className="xi-hub__label">
-          {label} <sup className="xi-hub__count">{formatCount(hub.total)}</sup>
+          {label} <span className="xi-hub__count">{formatCount(hub.total)}</span>
         </span>
       </NodeLink>
       {hub.leaves.map((leaf) => (
@@ -257,11 +256,6 @@ export function ExploreIndex({
   if (model.hubs.length === 0) return null;
   return (
     <section className="xi" aria-labelledby="explore-index-title">
-      {/* The page's name again, set up the side of the hero on a wide screen like the title of the edition's base page,
-          and across the top of it on a phone. The page's own <h1> stays the heading; this copy is decoration. */}
-      <p className="xi-title" aria-hidden="true">
-        {t('explore-title', { defaultValue: 'Explore' })}
-      </p>
       <h2 id="explore-index-title" className="xi-kicker">
         {t('explore-index-title', { defaultValue: 'Everything on RMH Studios' })}
       </h2>
@@ -288,9 +282,6 @@ export function ExploreIndex({
           {model.stats.map((stat) => (
             <li key={stat.id} className="xi-stat" data-stat={stat.id}>
               <p className="xi-stat__caption">{caption(stat)}</p>
-              <p className="xi-stat__value" aria-hidden="true">
-                {formatCount(stat.value)}
-              </p>
             </li>
           ))}
         </ul>
