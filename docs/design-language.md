@@ -265,7 +265,7 @@ and each has its own document.
   (`ProfileMoreMenu`, review c3, 2026-12-08: a row of unlabelled round glyphs was a guessing game). Posting activity
   sits inside the head's pool under a hairline, cells the ink, never the accent. The banner is inset 8px at 20px. The
   profile's tabs are a full-width capsule of equal segments at every width. A post page names its author in the margin
-  (`AuthorRail`: face, name, bio, counts and a quiet Follow). Explore's page title shows; its sections head at 21.25/600
+  (`AuthorRail`: face, name, bio, counts and a quiet Follow). Explore and Library are not `wide`: they take the reading column and keep the margin, so they start and end where the feed does (owner, 2026-12-08: they read as wider than normal); Explore's hero stacks, its square map across the column with the numbers under it. Explore's page title shows; its sections head at 21.25/600
   with a muted count and a quiet "See all"; games and apps run as a sideways row of 4:5 art tiles that fades at the
   inline end until it is scrolled there, with Previous and Next pills beside "See all" on a fine pointer from 1024px; on
   the desktop the margin rail is the page's index (the current section a pool droplet with `aria-current`) and the

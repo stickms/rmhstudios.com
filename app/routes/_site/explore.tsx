@@ -9,7 +9,6 @@ import { getRequestSession } from '@/lib/auth-session.server';
 import { listExplore } from '@/lib/explore.server';
 import { buildExploreIndex } from '@/lib/explore-index.server';
 import { getExploreStats } from '@/lib/explore-stats.server';
-import { NoMargin } from '@/components/shell/NoMargin';
 import { getSidebarData } from '@/lib/sidebar-data';
 import { isExploreTab, type ExploreTabId } from '@/components/feed/explore-tabs';
 
@@ -80,25 +79,24 @@ function ExplorePage() {
 
   // No `rightSidebar`. `PageLayout` portals one into the shell's live rail
   // (components/shell/margin-slot.tsx), and the rail is not empty to begin with —
-  // it already carries Trending and "Who to follow". Handing it `RightSidebar`
-  // put a second, differently-titled copy of the same recommendations
-  // ("Recommended Users") in a panel nested inside the rail, above an "Explore
-  // everything" link pointing at this very page. The third copy was in the main
-  // column: `ExploreRecommendations` renders official builds, user builds,
-  // people and writing per tab, which is what this page is FOR. Discovery on the
+  // it already carries search, Trending and "Who to follow". Handing it
+  // `RightSidebar` put a second, differently-titled copy of the same
+  // recommendations in a panel nested inside the rail. Discovery on the
   // discovery page belongs in the column; the rail's ambient half stands alone.
+  //
+  // Not `wide`, and the margin stays (owner, 2026-12-08: "I don't like how the
+  // explore and library pages are wider than normal"). Explore used to drop the
+  // margin and fill a 1680px frame, so its column started and ended somewhere no
+  // other page did. It now takes the reading column every margin page has (592px
+  // at 1280, 640px from 1600, the same left edge as the feed), and the hero is
+  // laid out for that measure (explore-index.css).
   return (
     <PageLayout
-      wide
       title={t('explore-title', { defaultValue: 'Explore' })}
       description={t('explore-subtitle', {
         defaultValue: 'Search people, posts, builds and writing across RMH Studios.',
       })}
     >
-      {/* The index needs the width, as Shopify's does: no margin column, and the column fills the window (wide). Search
-          results keep a reading measure (explore-index.css). The margin's Trending and "Who to follow" are drawn in the
-          index itself. */}
-      <NoMargin />
       <SavedSearches currentQuery={q} />
       <ExploreColumn
         index={index}
