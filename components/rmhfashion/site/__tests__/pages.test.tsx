@@ -237,3 +237,16 @@ describe('scenes and assets', () => {
     expect(existsSync(join(process.cwd(), 'public', ROBE.src))).toBe(true);
   });
 });
+
+describe('one scheme', () => {
+  it('has no mono face, no gilt and no per-page display face left in the site sheets', async () => {
+    const { readFileSync, readdirSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const dir = join(process.cwd(), 'components/rmhfashion/site');
+    for (const f of readdirSync(dir).filter((n) => n.endsWith('.css'))) {
+      const css = readFileSync(join(dir, f), 'utf8');
+      expect(css, f).not.toMatch(/DM Mono|Italiana|Tenor Sans|Prata|Yeseva|Rufina|Lustria|Urbanist|#b8893a/i);
+    }
+  });
+
+});

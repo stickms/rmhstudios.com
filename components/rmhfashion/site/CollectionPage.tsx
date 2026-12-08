@@ -2,8 +2,9 @@
  * /rmh-fashion/collections/$id — "The album sheet". Each collection is a printed fashion-plate album: one look per
  * sheet with its plate number, and the cross-section of the clothes laid out as a thickness ladder (a real table,
  * innermost layer first, each bar its distance off the skin in millimetres). Four instances share this template and
- * differ by their scene (palette, in fashion-house.css) and by their own rules in fashion-album.css: Glaces mirrors,
- * Trianon is a ruled ledger, Fêtes de nuit is gold line art under a firework field, Orangerie is the thickest stack.
+ * differ by their dye (`--p-dye`, from the scene in fashion-house.css): the outlined numeral, the silk swatch and the
+ * ladder's header rule. Fêtes de nuit alone opens on a night band. Glaces keeps its seventeen ticks, Trianon its ruled
+ * ledger.
  *
  * Server HTML is the finished page. The sheets slide in and the bars grow once, when they first enter the viewport,
  * and only where motion is allowed (`data-pending` is set on the client after hydration, never on the server).
@@ -20,7 +21,7 @@ import { FLink } from './shared';
 import { FashionPlate } from './FashionPlate';
 import { PLATES, SILKS } from './plates';
 
-/** Twenty-four points of gold for the fireworks of Fêtes de nuit: fixed, so server and client agree. */
+/** Twenty-four points of rose for the fireworks of Fêtes de nuit: fixed, so server and client agree. */
 const STARS = Array.from({ length: 24 }, (_, i) => ({
   x: (i * 37 + 11) % 97,
   y: (i * 53 + 7) % 91,
@@ -33,7 +34,12 @@ function useEnter() {
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     const el = ref.current;
-    if (!el || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || typeof IntersectionObserver === 'undefined') return;
+    if (
+      !el ||
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
+      typeof IntersectionObserver === 'undefined'
+    )
+      return;
     if (el.getBoundingClientRect().top < window.innerHeight * 0.9) return;
     el.setAttribute('data-pending', 'true');
     const io = new IntersectionObserver(
@@ -72,32 +78,55 @@ export default function CollectionPage({ id }: { id: CollectionId }) {
 
   return (
     <div className="al" data-album={id}>
-      <header className="al-head fx-wrap">
-        <div className="al-head-copy">
-          <p className="fx-mono al-season">{c.copy.season}</p>
-          <h1 className="al-title">{c.copy.name}</h1>
-          <p className="al-motto">{c.copy.motto}</p>
-          <p className="al-lede">{c.copy.lede}</p>
-          <p className="al-silk fx-mono">
-            <img suppressHydrationWarning src={SILKS[id]} width={40} height={40} alt="" decoding="async" />
-            <span>{t('album.silk', { defaultValue: 'The silk of {{name}}', name: c.copy.name })}</span>
-          </p>
-        </div>
-        <figure className="al-print">
-          <div className="al-print-pair">
-            <img suppressHydrationWarning src={plate.src} width={plate.width} height={plate.height} alt={t('album.print-alt', { defaultValue: 'A hand-coloured fashion plate from the 1790s, a lady in a long white dress', })} decoding="async" fetchPriority="high" />
+      <div className={`al-band${id === 'fetes-de-nuit' ? ' fx-night' : ''}`}>
+        {id === 'fetes-de-nuit' ? (
+          <span className="al-stars al-stars-band" aria-hidden="true">
+            {STARS.map((s, i) => (
+              <i
+                key={i}
+                style={{ left: `${s.x}%`, top: `${s.y}%`, width: s.s + 1, height: s.s + 1, animationDelay: `${s.d}ms` }}
+              />
+            ))}
+          </span>
+        ) : null}
+        <header className="al-head fx-wrap">
+          <div className="al-head-copy">
+            <p className="fx-caps al-season">{c.copy.season}</p>
+            <h1 className="al-title">{c.copy.name}</h1>
+            <p className="al-motto">{c.copy.motto}</p>
+            <p className="al-lede">{c.copy.lede}</p>
+            <p className="al-silk fx-caps">
+              <img suppressHydrationWarning src={SILKS[id]} width={40} height={40} alt="" decoding="async" />
+              <span>{t('album.silk', { defaultValue: 'The silk of {{name}}', name: c.copy.name })}</span>
+            </p>
           </div>
-          <figcaption className="al-print-cap">
-            {t('album.print-cap', {
-              defaultValue: 'Fashion plate by Nicolaus Heideloff, {{year}}. The Metropolitan Museum of Art, Open Access.',
-              year: plate.year,
-            })}
-          </figcaption>
-        </figure>
-      </header>
+          <figure className="al-print fx-mount">
+            <div className="al-print-pair fx-mount-frame">
+              <img
+                suppressHydrationWarning
+                src={plate.src}
+                width={plate.width}
+                height={plate.height}
+                alt={t('album.print-alt', {
+                  defaultValue: 'A hand-coloured fashion plate from the 1790s, a lady in a long white dress',
+                })}
+                decoding="async"
+                fetchPriority="high"
+              />
+            </div>
+            <figcaption className="al-print-cap">
+              {t('album.print-cap', {
+                defaultValue:
+                  'Fashion plate by Nicolaus Heideloff, {{year}}. The Metropolitan Museum of Art, Open Access.',
+                year: plate.year,
+              })}
+            </figcaption>
+          </figure>
+        </header>
+      </div>
 
       <section className="al-story fx-wrap" aria-labelledby="rmhf-story">
-        <h2 id="rmhf-story" className="fx-mono al-kicker">
+        <h2 id="rmhf-story" className="fx-caps al-kicker">
           {t('collection.story', { defaultValue: 'The story' })}
         </h2>
         <div className="al-story-cols">
@@ -109,12 +138,20 @@ export default function CollectionPage({ id }: { id: CollectionId }) {
 
       <div className="al-sheets" aria-label={t('collection.looks-label', { defaultValue: 'The looks' })} role="group">
         {rows.map((r) => (
-          <Sheet key={r.look.id} id={id} r={r} total={rows.length} scale={scale} garments={garments} swatches={swatches} />
+          <Sheet
+            key={r.look.id}
+            id={id}
+            r={r}
+            total={rows.length}
+            scale={scale}
+            garments={garments}
+            swatches={swatches}
+          />
         ))}
       </div>
 
       <section className="al-next fx-wrap" aria-labelledby="rmhf-next">
-        <p className="fx-mono al-kicker">{t('collection.next', { defaultValue: 'Next collection' })}</p>
+        <p className="fx-caps al-kicker">{t('collection.next', { defaultValue: 'Next collection' })}</p>
         <h2 id="rmhf-next" className="al-next-name">
           <FLink to={`/rmh-fashion/collections/${next.id}`} className="fx-link">
             {next.copy.name}
@@ -143,7 +180,13 @@ function Sheet({
   swatches,
 }: {
   id: CollectionId;
-  r: { look: { id: string; figure: { height: number } }; copy: { name: string; note: string }; index: number; worn: { item: { garment: string; swatch: SwatchId }; mm: number }[]; outer: number };
+  r: {
+    look: { id: string; figure: { height: number } };
+    copy: { name: string; note: string };
+    index: number;
+    worn: { item: { garment: string; swatch: SwatchId }; mm: number }[];
+    outer: number;
+  };
   total: number;
   scale: number;
   garments: Record<string, string>;
@@ -169,20 +212,23 @@ function Sheet({
           {id === 'fetes-de-nuit' ? (
             <span className="al-stars" aria-hidden="true">
               {STARS.map((s, i) => (
-                <i key={i} style={{ left: `${s.x}%`, top: `${s.y}%`, width: s.s, height: s.s, animationDelay: `${s.d}ms` }} />
+                <i
+                  key={i}
+                  style={{ left: `${s.x}%`, top: `${s.y}%`, width: s.s, height: s.s, animationDelay: `${s.d}ms` }}
+                />
               ))}
             </span>
           ) : null}
         </div>
       </div>
       <div className="al-tech">
-        <p className="fx-mono al-plate-no">
+        <p className="fx-caps al-plate-no">
           {t('look.number', { defaultValue: 'Look {{n}}', n: r.index + 1 })} / {total}
         </p>
         <h3 className="al-look">{r.copy.name}</h3>
         <p className="al-note">{r.copy.note}</p>
         <table className="al-ladder">
-          <caption className="fx-mono">{t('look.garments-label', { defaultValue: 'Worn, innermost first' })}</caption>
+          <caption className="fx-caps">{t('look.garments-label', { defaultValue: 'Worn, innermost first' })}</caption>
           <tbody>
             {r.worn.map(({ item, mm }) => (
               <tr key={item.garment} onMouseEnter={() => setHot(item.garment)} onMouseLeave={() => setHot(null)}>
@@ -194,7 +240,13 @@ function Sheet({
                   })}
                 </th>
                 <td className="al-track">
-                  <span className="al-bar" style={{ ['--w' as string]: `${(mm / scale) * 100}%`, ['--dye' as string]: `var(${swatchVar(item.swatch)})` }} />
+                  <span
+                    className="al-bar"
+                    style={{
+                      ['--w' as string]: `${(mm / scale) * 100}%`,
+                      ['--dye' as string]: `var(${swatchVar(item.swatch)})`,
+                    }}
+                  />
                 </td>
                 <td className="al-mm">{t('home.thick.mm', { defaultValue: '{{mm}} mm', mm })}</td>
               </tr>

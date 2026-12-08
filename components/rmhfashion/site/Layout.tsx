@@ -4,7 +4,8 @@
  * stitch, the page and the care-label footer. `children` stands in for the page when the route's error or
  * not-found page renders.
  *
- * Scenes: each page has its own palette group in fashion-house.css; an address that is no page falls to `status`.
+ * Scenes are hooks, not palettes: the site has one scheme (fashion-house.css); a scene names the page for its own figures,
+ * and an album scene carries its dye tint. An address that is no page falls to `status`.
  */
 import type { ReactNode } from 'react';
 import { Outlet, useRouterState } from '@tanstack/react-router';
