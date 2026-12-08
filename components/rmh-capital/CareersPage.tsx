@@ -306,7 +306,7 @@ export default function CareersPage() {
         size="screen"
         className="rc-careers-close"
         labelledBy="rc-careers-offer-title"
-        tick={t('ax-careers-tick-offer', { defaultValue: 'What we offer' })}
+        tick={t('ax-careers-tick-offer-apply', { defaultValue: 'What we offer and applying' })}
       >
         <div className="rc-careers-offer">
           <Ink as="h2" id="rc-careers-offer-title" className="rc-t-display">

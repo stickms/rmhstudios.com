@@ -31,7 +31,7 @@
   color: var(--rc-ink-2);
 }
 .rmhc-root .rc-biz-short {
-  margin-block-start: auto;
+  margin-block-start: calc(var(--rc-step) * 2);
   max-inline-size: 34rem;
   color: var(--rc-ink-2);
   font-size: clamp(1.0625rem, calc(var(--rc-h) * 0.03), 1.625rem);
@@ -51,7 +51,7 @@
 .rmhc-root .rc-biz-figs {
   grid-area: 2 / 1 / 3 / 3;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--rc-figs, 3), minmax(0, 1fr));
   align-items: start;
   gap: calc(2 * var(--rc-pad));
   padding-block-start: calc(var(--rc-step) * 1.2);
@@ -238,6 +238,8 @@
 .rmhc-root .rc-biz-neigh {
   grid-area: nav;
   align-self: end;
+  /* The rail's flag hangs at the foot of the panel: the names stand clear of it. */
+  margin-block-end: 2.5rem;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: calc(2 * var(--rc-pad));

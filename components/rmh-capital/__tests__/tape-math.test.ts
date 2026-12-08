@@ -44,6 +44,7 @@ import {
   skipsBlocks,
   sliderMove,
   stackShifts,
+  footCut,
   stopIndex,
   stopTarget,
   stopTargets,
@@ -350,25 +351,48 @@ describe('stacks', () => {
     expect(headShift([{ top: 28 }, { top: 240 }], 1)).toBe(240 - ITEM_LEAD);
   });
 
-  it('holds the last items at the column foot, each a stop of its own, never one alone at the window top', () => {
-    // The firm's platform at 1600x900: a 1049px column in a 662px window, items at 28/267/539/811. The foot is 387: the
-    // third and fourth items are read there together, the fourth 28px on, so the count keeps one stop per item.
+  it('lets every item head the window, the last ones past the column foot, never two stops a lead apart', () => {
+    // The firm's platform at 1600x900: a 1049px column in a 662px window, items at 28/267/539/811. The foot is 387; the
+    // run goes on past it so 'One incentive' and 'The three together' each head the window, and no stop starts the
+    // window inside an item.
     const geo = [28, 267, 539, 811].map((top, i, a) => ({ top, h: (a[i + 1] ?? 1049 - 56) - top - 40 }));
     const sh = stackShifts(geo, 1049, 662);
-    expect(sh).toEqual([0, 239, 387, 387 + ITEM_LEAD]);
+    expect(sh).toEqual([0, 239, 511, 783]);
     const over = stackOver(1049, 662, sh[sh.length - 1]!);
-    expect(over).toBe(387 + ITEM_LEAD);
+    expect(over).toBe(783);
     const s: StackMark = { start: 0, run: over, over, win: 662, items: geo, shifts: sh };
     const st = itemStops(s);
     expect(st).toHaveLength(3);
-    for (let i = 1; i < st.length; i += 1) expect(st[i]! - st[i - 1]!).toBeGreaterThan(STOP_EPS);
+    for (let i = 1; i < st.length; i += 1) expect(st[i]! - st[i - 1]!).toBeGreaterThan(100);
     for (let i = 0; i < geo.length; i += 1) expect(stackCurrent(s, itemStop(s, i))).toBe(i);
-    // The last stop: the column's end no more than a lead past the window's foot, never the last item at the top.
-    expect(itemTranslate(s, 3)).toBeLessThan(811 - ITEM_LEAD);
+    // Each item's top sits at the lead at its own stop.
+    for (let i = 1; i < geo.length; i += 1) expect(geo[i]!.top - itemTranslate(s, i)).toBe(ITEM_LEAD);
     // A column that fits: no shifts, no run.
     expect(stackShifts(geo, 600, 662)).toEqual([0, 0, 0, 0]);
-    // A long column whose items all head the window before the foot: each item's own head shift.
+    // A long column: each item's own head shift.
     expect(stackShifts([{ top: 28 }, { top: 500 }, { top: 1000 }], 3000, 600)).toEqual([0, 472, 972]);
+    // Careers at 1600: five items in a 640px window whose last two would have clamped 28px apart at the foot.
+    const cg = [28, 260, 492, 724, 956].map((top) => ({ top, h: 192 }));
+    const csh = stackShifts(cg, 1204, 640);
+    expect(csh).toEqual([0, 232, 464, 696, 928]);
+  });
+
+  it('finds the item the window foot cuts, so it can be hidden whole', () => {
+    const items = [
+      { top: 28, h: 200 },
+      { top: 268, h: 200 },
+      { top: 508, h: 200 },
+    ];
+    // Window 600 with a 56px foot band: the third item (508..708) is cut; its top is where the window stops showing.
+    expect(footCut(items, 0, 600, 56)).toBe(508);
+    // Moved 240: the second heads, the third (268..468 shown) sits whole above the band.
+    expect(footCut(items, 240, 600, 56)).toBeNull();
+    // An item whose bottom sits in the fade band is cut too.
+    expect(footCut(items, 140, 600, 56)).toBe(368);
+    // An item taller than the window is never hidden.
+    expect(footCut([{ top: 28, h: 900 }], 0, 600, 56)).toBeNull();
+    // An item beyond the window is not cut.
+    expect(footCut([{ top: 28, h: 100 }, { top: 700, h: 100 }], 0, 600, 56)).toBeNull();
   });
 
   it('puts every item at the window top less the lead, each at a stop of its own', () => {

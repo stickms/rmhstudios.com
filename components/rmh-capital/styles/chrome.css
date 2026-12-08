@@ -159,6 +159,12 @@
   clip-path: polygon(0 0, 100% 50%, 0 100%);
   transform: scaleX(var(--rc-dir));
 }
+/* A phone's pad is narrow: the marker sits closer so it stays clear of the screen's edge. */
+@media (max-width: 819px) {
+  .rmhc-root .rc-menu-row:is([aria-current='page'], [aria-current='true']) .rc-menu-name::before {
+    inset-inline-start: -14px;
+  }
+}
 .rmhc-root .rc-rail-x {
   color: var(--rc-ink);
   font-stretch: 100%;

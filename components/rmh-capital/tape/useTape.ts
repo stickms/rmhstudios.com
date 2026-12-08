@@ -84,6 +84,7 @@ import {
   itemTranslate,
   skipsBlocks,
   stackShifts,
+  footCut,
   ITEM_LEAD,
   currentAt,
   stopIndex,
@@ -173,6 +174,8 @@ const STACK_FOCUS_MARGIN = 72;
 const STACK_K = 1;
 /** Run per card in a `cards` stack: at least 480px, or half a screen. */
 const CARD_RUN = (viewport: number) => Math.max(480, viewport * 0.5);
+/** The fade at the foot of a pinned stack's window, px (styles/stack.css: the column's foot padding). */
+const STACK_FOOT = 56;
 /** Text the reading-edge rule skips: hidden from everyone, or a tick label the live tape does not print. */
 const NOT_READ = '[aria-hidden="true"], .rc-tick, .rc-visually-hidden, script, style';
 /** Things kept whole as one box: pictures, figures, 3D scenes, tickets, and anything a page marks `data-rc-block`. */
@@ -200,10 +203,17 @@ interface StackRef {
   /** Native mode: each item's top in the stack's own scroll box, and the room above the first line. */
   ntops: number[];
   npad: number;
+  /** Native mode: the room an item may move up into under the top bar, and where the box's clear view ends. */
+  nslack: number;
+  nroom: number;
+  /** Native mode: the scroll the box was last sent to. */
+  wantTop: number;
   /** Native mode: the item the box was last sent to (-1 for none). */
   want: number;
   sp: number;
   current: number;
+  /** The window-relative top of the item the window's foot cuts (hidden whole), or -1 for none. */
+  cut: number;
 }
 
 /**
@@ -379,7 +389,11 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
         // Native mode: the items' places in the stack's own scroll box (the frame is its content, at the top).
         const frameTop = frame?.offsetTop ?? 0;
         const ntops = pinned ? [] : items.map((it) => frameTop + it.offsetTop);
-        const npad = pinned || !frame ? 0 : parseFloat(getComputedStyle(frame).paddingBlockStart) || 0;
+        const fcs = pinned || !frame ? null : getComputedStyle(frame);
+        const npad = fcs ? parseFloat(fcs.paddingBlockStart) || 0 : 0;
+        // The box's clear view: below the top bar's fade, above the foot's (the rail and its flag; styles/stack.css).
+        const nslack = fcs ? Math.max(0, npad - (parseFloat(fcs.getPropertyValue('--rc-bt')) || 0) - 24) : 0;
+        const nroom = fcs ? el.clientHeight - (parseFloat(fcs.paddingBlockEnd) || 0) - 20 : 0;
         return {
           el,
           id: el.id,
@@ -395,9 +409,13 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
           heights: items.map((it) => it.offsetHeight),
           ntops,
           npad,
+          nslack,
+          nroom,
+          wantTop: old?.wantTop ?? -1,
           want: old?.want ?? -1,
           sp: old?.sp ?? -1,
           current: old?.current ?? -1,
+          cut: old?.cut ?? -1,
         };
       });
       return changed;
@@ -474,18 +492,32 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
      * Native mode: the scroll of a stack's own box that puts item `i` where the first line sits at the top (below the
      * top bar), held inside what the box can scroll.
      */
-    const nativeTop = (s: StackRef, i: number): number => {
+    const nativeTop = (s: StackRef, i: number): number => (i === 0 ? 0 : nativeRest(s, i));
+    /**
+     * The scroll that rests item `i` at the top of the box. An item whose end would sit under the foot's fade (the
+     * rail and its flag) rests higher, by as much as the room under the top bar allows, so its last line clears it.
+     */
+    const nativeRest = (s: StackRef, i: number): number => {
       const top = s.ntops[i];
-      if (top === undefined || i === 0) return 0;
-      return clampTravel(top - s.npad, 0, Math.max(0, s.el.scrollHeight - s.el.clientHeight));
+      if (top === undefined) return 0;
+      const over = s.npad + (s.heights[i] ?? 0) - s.nroom;
+      const lift = over > 0 ? Math.min(over, s.nslack) : 0;
+      return clampTravel(top - s.npad + lift, 0, Math.max(0, s.el.scrollHeight - s.el.clientHeight));
     };
-    const scrollNative = (s: StackRef, i: number, instant = false) => {
+    /**
+     * Whether the stack's first item needs a rest of its own after the stack's start: at the start the aside heads the
+     * box and the first item's end is under the foot, so it would never be seen whole.
+     */
+    const nativeLead = (s: StackRef): boolean =>
+      !s.pinned && s.ntops.length > 1 && (s.ntops[0] ?? 0) + (s.heights[0] ?? 0) > s.nroom + 1 && nativeRest(s, 0) > 1;
+    const scrollNativeTo = (s: StackRef, i: number, to: number, instant = false) => {
       // The item asked for is the current one once the box is there, even where it shares that scroll with the next.
       s.want = i;
-      const to = nativeTop(s, i);
+      s.wantTop = to;
       if (Math.abs(s.el.scrollTop - to) < 1) return;
       s.el.scrollTo({ top: to, behavior: instant || prefersReducedMotion() ? 'auto' : 'smooth' });
     };
+    const scrollNative = (s: StackRef, i: number, instant = false) => scrollNativeTo(s, i, nativeTop(s, i), instant);
 
     /** The logical extents of reading blocks (text by its lines, pictures and tickets by their boxes). */
     const readBlocks = (stackIndex: Map<HTMLElement, number>): Block[] => {
@@ -931,6 +963,17 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
       setCurrent(s, cur);
       // Seen: any part inside the window while the frame is on screen. Seen stays seen.
       const onScreen = p > m.start - viewport && p < m.start + m.run + viewport;
+      if (onScreen && !m.cards && s.win) {
+        // The foot cut: an item the window's foot would cut mid-line is hidden whole (styles/stack.css masks the
+        // window from its top), so a stop never rests on half a line of the next item.
+        const geo = m.items.map((it, i) => ({ top: it.top, h: s.heights[i] ?? 0 }));
+        const c = footCut(geo, sp * m.over, m.win, STACK_FOOT) ?? -1;
+        if (c !== s.cut) {
+          s.cut = c;
+          if (c < 0) s.win.style.removeProperty('--rc-cut');
+          else s.win.style.setProperty('--rc-cut', `${c}px`);
+        }
+      }
       if (onScreen) {
         const shown = sp * m.over;
         s.items.forEach((it, i) => {
@@ -956,8 +999,7 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
         // scroll an item was sent to, that item (the last items may share the end of what the box can scroll).
         const tops = s.ntops.map((_, i) => nativeTop(s, i));
         const top = s.el.scrollTop;
-        const want = s.want >= 0 ? tops[s.want] : undefined;
-        s.mark.at = want !== undefined && Math.abs(want - top) < 2 ? s.want : currentAt(tops, top);
+        s.mark.at = s.want >= 0 && Math.abs(s.wantTop - top) < 2 ? s.want : currentAt(tops, top);
       }
     };
 
@@ -970,9 +1012,14 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
       let total = counted.length;
       for (const s of stacks) {
         if (s.pinned || s.items.length < 2) continue;
-        total += s.items.length - 1;
-        if (p > s.mark.start + STOP_EPS) at += s.items.length - 1;
-        else if (p >= s.mark.start - STOP_EPS) at += s.mark.at ?? 0;
+        // The first item's own rest, where it has one, is counted too.
+        const lead = nativeLead(s) ? 1 : 0;
+        total += s.items.length - 1 + lead;
+        if (p > s.mark.start + STOP_EPS) at += s.items.length - 1 + lead;
+        else if (p >= s.mark.start - STOP_EPS) {
+          const cur = s.mark.at ?? 0;
+          at += cur + (lead && (cur > 0 || s.el.scrollTop >= nativeRest(s, 0) - 2) ? 1 : 0);
+        }
       }
       return [at, total];
     };
@@ -1029,7 +1076,11 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
         const s = stacks[i]!;
         const st = updateStack(s, p);
         states[s.id || `stack-${i}`] = st;
-        if (st.pinned) pinnedStack = s;
+        // The frame holds the screen from the run's first stop to its last, both included: the rail says y, and the
+        // stack's own y-axis shows (styles/stack.css), never a sliver of it at a screen edge.
+        const held = s.pinned && p >= s.mark.start - 1 && p <= s.mark.start + s.mark.run + 1;
+        if (held !== s.el.hasAttribute('data-rc-held')) s.el.toggleAttribute('data-rc-held', held);
+        if (st.pinned || held) pinnedStack = s;
       }
       const pinned = pinnedStack !== undefined;
       if (pinned !== lastPinned) {
@@ -1168,9 +1219,21 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
         if (s) {
           const cur = s.mark.at ?? 0;
           const top = s.el.scrollTop;
+          // The first item's own rest, between the stack's start and the second item, where it has one.
+          const lead = nativeLead(s) ? nativeRest(s, 0) : -1;
           let to = -1;
+          if (kind === 'next' && cur === 0 && lead > 0 && top < lead - 1) {
+            scrollNativeTo(s, 0, lead);
+            update();
+            return;
+          }
           if (kind === 'next' && cur + 1 < s.items.length) to = cur + 1;
           else if (kind === 'previous') to = nativeTop(s, cur) < top - 1 ? cur : cur > 0 ? cur - 1 : -1;
+          if (kind === 'previous' && to === 0 && lead > 0 && top > lead + 1 && cur > 0) {
+            scrollNativeTo(s, 0, lead);
+            update();
+            return;
+          }
           if (to >= 0) {
             scrollNative(s, to);
             update();

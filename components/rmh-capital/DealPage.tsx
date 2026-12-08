@@ -66,6 +66,14 @@ export function DealPage({ id }: { id: DealId }) {
 
   const storyName = t('ax-deal-tick-transaction', { defaultValue: 'The transaction' });
   const termsHeading = t('hb-deal-terms', { defaultValue: 'Terms' });
+  // The quotation names the RMHCombinator partner; the Board term says the role, so the person is named once.
+  const boardKey = t('deals-rmhs-term-board', { defaultValue: 'Board' });
+  const termValue = (term: { k: string; v: string }) =>
+    id === 'rmh-studios' && term.k === boardKey
+      ? t('ax-deal-board-observer', {
+          defaultValue: 'No board seat; the general managing partner joins as an observer',
+        })
+      : term.v;
   const othersName = t('hb-deal-others', { defaultValue: 'Other transactions' });
   /** The aside shows what the lead and the toy do not already carry: not the amount, not the role. */
   const asideFigures = d.figures.filter(
@@ -210,7 +218,7 @@ export function DealPage({ id }: { id: DealId }) {
             {d.terms.map((term, k) => (
               <div key={k}>
                 <dt className="rc-t-head">{term.k}</dt>
-                <dd>{term.v}</dd>
+                <dd>{termValue(term)}</dd>
               </div>
             ))}
           </dl>

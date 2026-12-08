@@ -78,6 +78,12 @@
 html[dir='rtl'] .rmhc-root {
   --rc-dir: -1;
 }
+/* A right-to-left page may set text from the English catalog (the Arabic one does not hold every string yet): each
+   block of text takes its direction from its own first words, so English keeps its punctuation and number order
+   inside the mirrored layout, and Arabic text stays right to left. The layout itself still follows the page. */
+html[dir='rtl'] .rmhc-root :where(p, h1, h2, h3, h4, h5, h6, li, dt, dd, label, blockquote, figcaption, td, th, caption, legend, button) {
+  unicode-bidi: plaintext;
+}
 /* The ground under an overscroll bounce, and the colour iOS Safari takes for its bars (body's), match the page. The
    document never scrolls here, so the site's reserved scrollbar gutter would only show as a dark strip down the
    inline end: give it back. `:root` lifts these over the site's own html and body rules. */

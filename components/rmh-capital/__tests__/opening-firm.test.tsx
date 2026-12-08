@@ -57,7 +57,7 @@ const count = (s: string, re: RegExp) => s.match(re)?.length ?? 0;
 const ticks = (s: string) => [...s.matchAll(/data-tick="([^"]*)"/g)].map((m) => m[1]);
 
 describe('the opening', () => {
-  it('is one screen: the only h1 in ink, one sentence, two ways in, a picture and three figures', () => {
+  it('is one screen: the only h1 in ink, one sentence, two ways in, a picture and one figure', () => {
     expect(opening.length).toBeGreaterThan(0);
     expect(count(out, /<h1[\s>]/g)).toBe(1);
     expect(opening).toMatch(
@@ -69,10 +69,11 @@ describe('the opening', () => {
     expect(opening).toMatch(/<img class="rc-plate"[^>]*src="\/rmh-capital\/plates\/gen-investment-banking-1024.webp"/);
     expect(opening).toMatch(/alt="Bankers and lawyers around a boardroom table[^"]*"[^>]*loading="eager"/);
     expect(opening).not.toMatch(/<figcaption/);
-    // Three figures, in one row.
-    expect(count(opening, /class="rc-home-fig"/g)).toBe(3);
+    // The one firm-level figure: the deals' amounts are said once, in the Deals chapter.
+    expect(count(opening, /class="rc-home-fig"/g)).toBe(1);
     const s = text(opening);
-    for (const f of ['20+', '$955 billion', '$35 million']) expect(s).toContain(f);
+    expect(s).toContain('20+');
+    for (const f of ['$955 billion', '$35 million']) expect(s).not.toContain(f);
     // Two ways in, along the tape: the firm and the deals.
     expect(opening).toMatch(/href="\/rmh-capital\/firm"[^>]*>(?:(?!<\/a>)[\s\S])*Our firm/);
     expect(opening).toMatch(/href="\/rmh-capital\/deals"[^>]*>(?:(?!<\/a>)[\s\S])*Our deals/);
@@ -109,7 +110,9 @@ describe('the firm', () => {
     expect(firm).toMatch(/<img class="rc-plate"[^>]*src="\/rmh-capital\/plates\/gen-corporate-banking-1024.webp"/);
     expect(firm).toMatch(/alt="Bankers in suits meeting clients[^"]*"[^>]*loading="lazy"/);
     const s = text(firm);
-    for (const h of ['The platform', 'Our principles', 'How the firm is run', 'Further reading']) expect(s).toContain(h);
+    for (const h of ['The platform', 'Our principles', 'How the firm is run']) expect(s).toContain(h);
+    // The links to read next are names only: no heading above them.
+    expect(s).not.toContain('Further reading');
   });
 
   it('says the lifecycle line and the platform claims once', () => {

@@ -1,9 +1,8 @@
 /* RMH Capital: the journey's opening (journey/OpeningChapter.tsx). One screen on the content box's 12 columns.
 
-   Wide: the headline, the sentence and the ways in fill columns 1 to 6 from the top line down to the picture's foot;
-   the picture fills columns 7 to 12 over the same height; the four figures run under both, three columns each, so the
-   third figure starts on the picture's edge. Three type sizes: the headline and the figures share one, the sentence
-   is the body size, the figure labels the small size.
+   Wide: the headline, the sentence and the ways in fill columns 1 to 6 with the one figure under them on a rule; the
+   picture fills columns 7 to 12 over the whole height. Three type sizes: the headline and the figure share one, the
+   sentence is the body size, the figure's label the small size.
 
    A phone (or a short screen): two screens. The headline, the sentence and the ways in; then the picture above the
    figures, two by two. */
@@ -53,7 +52,7 @@
 /* ── the picture: covers its cell, from the headline's top line to the figures ──────────────────────────────── */
 .rmhc-root .rc-home-pic {
   position: relative;
-  grid-area: 1 / 7 / 2 / 13;
+  grid-area: 1 / 7 / 3 / 13;
   min-block-size: 0;
 }
 .rmhc-root .rc-home-pic .rc-plate {
@@ -64,14 +63,14 @@
 
 /* ── the figures: one row under both, on the same columns ───────────────────────────────────────────────────── */
 .rmhc-root .rc-home-figures {
-  grid-area: 2 / 1 / 3 / 13;
+  grid-area: 2 / 1 / 3 / 7;
   display: grid;
   grid-template-columns: subgrid;
   padding-block-start: calc(var(--rc-step) * 1.2);
   border-block-start: 1px solid var(--rc-line);
 }
 .rmhc-root .rc-home-fig {
-  grid-column: span 4;
+  grid-column: 1 / -1;
   display: flex;
   flex-direction: column;
   gap: 8px;

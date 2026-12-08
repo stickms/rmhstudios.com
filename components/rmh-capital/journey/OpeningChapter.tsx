@@ -4,8 +4,9 @@
  *
  * One panel, one screen wide, composed on the content box's 12 columns: the headline in ink, one sentence and the two
  * ways in on the left seven; a picture of people at work on the right five, from the headline's top line to the
- * figures; the three figures as one row across all twelve, a scale note under each money figure. On a phone the panel
- * is two screens: the headline, the sentence and the ways in; then the picture above the figures.
+ * foot; the one firm-level figure under the sentence on the left six. The deals' amounts are not here: the Deals
+ * chapter says them once. On a phone the panel is two screens: the headline, the sentence and the ways in; then the
+ * picture above the figure.
  *
  * Nothing here is said again further along the journey: the businesses, the deals, the firm's links and careers each
  * live in their own chapter or page.
@@ -18,7 +19,6 @@ import { Panel } from '../tape/Panel';
 import { Cta } from '../ui/Cta';
 import { Figure } from '../ui/Figure';
 import { Plate } from '../ui/Plate';
-import { ScaleNote } from '../ui/ScaleNote';
 
 export function OpeningChapter() {
   const { t } = useTranslation('c-rmh-capital');
@@ -30,24 +30,6 @@ export function OpeningChapter() {
       value: '20+',
       amount: 20,
       label: t('stat-3', { defaultValue: 'Markets served across the Americas, Europe, and Asia' }),
-    },
-    {
-      id: 'nvidiamd',
-      value: '$955',
-      unit: t('tomb-unit-billion', { defaultValue: 'billion' }),
-      amount: 955e9,
-      usd: 955e9,
-      label: t('home-fig-nvidiamd', { defaultValue: 'AMD and Nvidia, combined to form NvidiAMD' }),
-    },
-    {
-      id: 'tibet',
-      value: '$35',
-      unit: t('tomb-unit-million', { defaultValue: 'million' }),
-      amount: 35e6,
-      usd: 35e6,
-      label: t('home-fig-acquisition', {
-        defaultValue: "Facility for Bain Capital's acquisition of Tibetan Buddhism",
-      }),
     },
   ];
 
@@ -95,8 +77,7 @@ export function OpeningChapter() {
           <ul className="rc-home-figures">
             {figures.map((f) => (
               <li key={f.id} className="rc-home-fig">
-                <Figure value={f.value} unit={f.unit} amount={f.amount} label={f.label} size="medium" />
-                {f.usd ? <ScaleNote usd={f.usd} className="rc-home-scale" /> : null}
+                <Figure value={f.value} amount={f.amount} label={f.label} size="medium" />
               </li>
             ))}
           </ul>

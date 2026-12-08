@@ -94,9 +94,9 @@ export const ITEM_LEAD = 28;
  *   screen's edge), and is then moved, never so far that the marker leaves the panel, to the nearest place where no
  *   reading block straddles either screen edge ({@link cleanStop}). On touch the panel's snap point is moved with it.
  * - A pinned stack's items each have a stop of their own ({@link stackShifts}): an item's top at the window's top less
- *   `ITEM_LEAD`, the items above it wholly above the window, until the column's end meets the window's foot; the
- *   items past that point are read there together, their stops `ITEM_LEAD` apart, so the last stop never leaves one
- *   item alone at the top of an empty window, and the count keeps one stop per item.
+ *   `ITEM_LEAD`, the items above it wholly above the window. The run goes on past the column's foot when it must, so
+ *   the last item heads the window too: no stop rests with an item cut by the window's top, and no two stops of a
+ *   stack are a few px apart. An item cut by the window's foot at a stop is hidden there (useTape's foot cut).
  * - The count is one per place the tape rests at (the stops, merged within `STOP_EPS`): every Forward adds one, and
  *   the total is the number of Forward moves from the start to the end plus one. The server prints one per stop panel
  *   and stack item; the two agree wherever no two panels rest at one place.
@@ -130,25 +130,35 @@ export function stackOver(colHeight: number, winHeight: number, lastShift: numbe
 }
 
 /**
- * How far a pinned column moves for each item's stop. Each item heads the window ({@link headShift}), but never past
- * the place where the column's end meets the window's foot (`colHeight - winHeight`): the last items are read
- * together there, with the column's foot in view, never one item alone at the top of an empty window. Items that
- * would go past it are held there, each `ITEM_LEAD` further than the one before, so every item keeps a stop of its
- * own. 0 throughout for a column that fits its window.
+ * How far a pinned column moves for each item's stop: each item heads the window ({@link headShift}), the last ones
+ * included, so every stop starts the window on an item's first line and two items never share a stop a few px apart.
+ * Past the column's foot the window shows the column's last items over empty room. 0 throughout for a column that
+ * fits its window.
  */
 export function stackShifts(items: StackMark['items'], colHeight: number, winHeight: number): number[] {
   if (!(colHeight - winHeight > 1)) return items.map(() => 0);
-  const foot = Math.round(colHeight - winHeight);
   const out: number[] = [];
   for (let i = 0; i < items.length; i += 1) {
-    if (i === 0) {
-      out.push(0);
-      continue;
-    }
-    const want = Math.min(Math.round(headShift(items, i)), foot);
-    out.push(Math.max(want, out[i - 1]! + ITEM_LEAD));
+    out.push(i === 0 ? 0 : Math.max(Math.round(headShift(items, i)), out[i - 1]!));
   }
   return out;
+}
+
+/**
+ * Where the window cuts off the column at its foot when the column has moved `shown` px: the window-relative top of
+ * the first item that the foot band (`foot` px, the fade) or the window's end cuts, so the item can be hidden whole
+ * rather than read as half a line; `null` when no item is cut there. An item too tall for the window is never hidden.
+ */
+export function footCut(items: { top: number; h: number }[], shown: number, win: number, foot: number, lead = ITEM_LEAD): number | null {
+  for (const it of items) {
+    const top = it.top - shown;
+    const bottom = top + it.h;
+    if (bottom <= win - foot + 1 || top >= win) continue;
+    if (it.h > win - foot - lead) continue;
+    if (top < lead - 1) continue;
+    return Math.round(top);
+  }
+  return null;
 }
 
 /** How far the column has moved when item `i` heads the window (0 for the first), held inside the run. */

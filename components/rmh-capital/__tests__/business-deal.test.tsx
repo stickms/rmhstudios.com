@@ -63,14 +63,23 @@ const text = (s: string) =>
     .replace(/&quot;/g, '"')
     .replace(/\s+/g, ' ');
 
-/** The money figures on each business page: each carries a scale strip under it. */
+/** The money figures on each business page: each carries a scale strip under it. A sum that is also a ticket is not one. */
 const MONEY_FIGURES: Record<string, number> = {
-  'venture-capital': 1,
+  'venture-capital': 0,
   'corporate-banking': 0,
   'investment-banking': 0,
   markets: 1,
-  'management-consulting': 1,
+  'management-consulting': 0,
   'private-equity': 0,
+};
+/** The figures along each page's foot: a sum that is also one of its transactions is said once, on the ticket. */
+const FIGURES: Record<string, number> = {
+  'venture-capital': 2,
+  'corporate-banking': 3,
+  'investment-banking': 3,
+  markets: 3,
+  'management-consulting': 2,
+  'private-equity': 3,
 };
 /** The transaction slips on each business page. */
 const SLIPS: Record<string, number> = {
@@ -92,8 +101,8 @@ describe('the business page', () => {
     );
     // The picture is the business's own, loaded at once, and carries no caption.
     expect(out).toMatch(new RegExp(`<img class="rc-plate" src="/rmh-capital/plates/gen-${id}-1024.webp"[^>]*loading="eager"`));
-    // Three figures along the foot, a scale strip under each money figure.
-    expect(out.match(/<li><span class="rc-figure rc-figure--large/g)?.length).toBe(3);
+    // The figures along the foot, a scale strip under each money figure.
+    expect(out.match(/<li><span class="rc-figure rc-figure--large/g)?.length).toBe(FIGURES[id]);
     expect(out.match(/class="rc-scale-note"/g)?.length ?? 0).toBe(MONEY_FIGURES[id]);
     // Plain names for the two sections.
     expect(text(out)).toContain('How it works');

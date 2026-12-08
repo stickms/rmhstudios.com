@@ -102,11 +102,11 @@ describe('the governance page', () => {
     for (const name of [...OFFICERS, ...HEADS]) expect(drawn).not.toContain(name);
   });
 
-  it('says each line of report once, on the first person it covers', () => {
-    expect(count('Reports to the Board')).toBe(1);
-    expect(count('Risk, Legal and Compliance report to the Chief Executive')).toBe(1);
-    expect(count('Everyone from here on reports to the Chief Executive')).toBe(1);
-    expect(count('class="rc-gov-to"')).toBe(3);
+  it('shows the lines of report in the drawing only, not again in the list', () => {
+    expect(count('Reports to the Board')).toBe(0);
+    expect(count('Risk, Legal and Compliance report to the Chief Executive')).toBe(0);
+    expect(count('Everyone from here on reports to the Chief Executive')).toBe(0);
+    expect(count('class="rc-gov-to"')).toBe(0);
   });
 
   it('makes the roster one stack whose index seats link to its sixteen items, in order', () => {

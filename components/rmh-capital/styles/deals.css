@@ -52,6 +52,14 @@
   align-items: flex-end;
 }
 @media (min-width: 820px) {
+  /* The heading with its sentence and the four figures stand as one group, centred in the screen with a fixed gap
+     between them, so a tall screen has even margins and no hole between the two. */
+  .rmhc-root .rc-deals-lead {
+    justify-content: center;
+  }
+  .rmhc-root .rc-deals-jump {
+    margin-block-start: calc(3 * var(--rc-step));
+  }
   /* The four figures and the three gaps between them stay inside the lead's 80vw (the number is about 11 em wide
      in all). */
   .rmhc-root .rc-deals-jump .rc-figure--large .rc-figure-n {
@@ -90,6 +98,7 @@
     flex-direction: column;
     align-items: stretch;
     inline-size: 100%;
+    margin-block-start: auto;
   }
   .rmhc-root .rc-deals-jump > .rc-col {
     inline-size: auto;

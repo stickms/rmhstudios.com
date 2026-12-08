@@ -179,13 +179,14 @@
   }
   .rmhc-root .rc-tape[data-live] .rc-contact-where {
     grid-area: where;
-    align-self: end;
+    align-self: start;
   }
   .rmhc-root .rc-tape[data-live] .rc-contact-pic {
     grid-area: pic;
     max-inline-size: none;
-    aspect-ratio: auto;
-    block-size: 100%;
+    aspect-ratio: 4 / 5;
+    block-size: auto;
+    align-self: start;
   }
   .rmhc-root .rc-tape[data-live] .rc-contact-city {
     font-size: clamp(2rem, calc(var(--rc-h) * 0.062), 3.5rem);
@@ -227,7 +228,7 @@
     'intro name email'
     'intro org phone'
     'intro message message'
-    'intro submit note';
+    'note submit submit';
   gap: var(--rc-step) clamp(24px, 3vw, 64px);
   align-items: start;
   padding-block-start: 28px;
@@ -265,7 +266,7 @@
 }
 .rmhc-root .rc-contact-f-note {
   grid-area: note;
-  align-self: center;
+  align-self: end;
   color: var(--rc-ink-2);
   text-wrap: pretty;
 }
@@ -345,7 +346,7 @@ html[dir='rtl'] .rmhc-root .rc-field select {
       'intro type name email'
       'intro org org phone'
       'intro message message message'
-      'intro submit note note';
+      'note submit submit submit';
     gap: 10px clamp(20px, 2.4vw, 40px);
     padding-block-start: 20px;
     padding-block-end: 44px;
@@ -362,8 +363,7 @@ html[dir='rtl'] .rmhc-root .rc-field select {
   }
 }
 
-/* ── a phone: the lead is one screen; the stack scrolls down; the form is two screens wide, the heading and the
-   first fields on the first, the rest and the message on the second ────────────────────────────────────────── */
+/* ── a phone: the lead is one screen; the stack scrolls down; the form is one screen wide, in one column ────────────────────────────────────────── */
 @media (max-width: 819px) {
   .rmhc-root .rc-contact-lead {
     inline-size: 100vw;
@@ -380,20 +380,12 @@ html[dir='rtl'] .rmhc-root .rc-field select {
     gap: 0;
   }
   .rmhc-root .rc-contact-formpanel {
-    inline-size: 200vw;
+    inline-size: 100vw;
   }
   .rmhc-root .rc-contact-form {
-    grid-template-columns: repeat(2, calc(100vw - 2 * var(--rc-pad)));
-    grid-template-rows: auto auto auto auto auto auto minmax(0, 1fr);
-    grid-template-areas:
-      'intro org'
-      'intro phone'
-      'type message'
-      'name message'
-      'email message'
-      '. submit'
-      '. note';
-    column-gap: calc(2 * var(--rc-pad));
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas: 'intro' 'type' 'name' 'email' 'org' 'phone' 'message' 'submit' 'note';
     padding-block: 0;
   }
   .rmhc-root .rc-contact-form-h {

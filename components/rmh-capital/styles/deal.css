@@ -480,6 +480,37 @@ p.rc-deal-body {
   }
 }
 
+/* From 1280px wide the closing screen keeps the laptop composition at every height: the quotation and the lead
+   business in the left four columns, the other transactions in the right eight, all on one top line. */
+@media (min-width: 1280px) {
+  .rmhc-root .rc-deal-end {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas:
+      'said others'
+      'biz others';
+  }
+  .rmhc-root .rc-deal-end--bare {
+    grid-template-areas:
+      'biz others'
+      '. others';
+  }
+  .rmhc-root .rc-deal-said .rc-quote-text p {
+    font-size: clamp(1.375rem, calc(var(--rc-h) * 0.034), 2.5rem);
+  }
+  .rmhc-root .rc-deal-biz {
+    align-self: end;
+    padding-inline-start: 0;
+    border-inline-start: 0;
+  }
+  .rmhc-root .rc-deal-end--bare .rc-deal-biz {
+    align-self: start;
+  }
+  .rmhc-root .rc-deal-others ul {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 /* ── a phone: the lead is two screens (the words, then the toy), the stack scrolls down, the end is two screens ── */
 @media (max-width: 819px) {
   .rmhc-root .rc-deal-lead {

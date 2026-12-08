@@ -124,8 +124,12 @@ export function DealsChapter() {
 
   /** One decade stretch: its figure and its minor ticks. */
   const decadeMarks = (from: number) => [
-    <span key={`n${from}`} className="rc-deals-decade-n" aria-hidden="true">
-      <Figure {...moneyParts(10 ** from)} magnitude={from / DECADES} size="small" />
+    // The label is a reading block (`data-rc-block`) so the tape never rests with it cut by the screen's edge; the
+    // block is outside the aria-hidden wrapper because the tape skips whatever is hidden from assistive tech.
+    <span key={`n${from}`} className="rc-deals-decade-n" data-rc-block="">
+      <span aria-hidden="true">
+        <Figure {...moneyParts(10 ** from)} magnitude={from / DECADES} size="small" />
+      </span>
     </span>,
     ...MINOR.map((m) => (
       <span key={`m${from}-${m}`} className="rc-deals-minor" data-mid={m === MINOR[3] ? '' : undefined} style={at(m)} aria-hidden="true" />
@@ -167,7 +171,15 @@ export function DealsChapter() {
 
   /** The decade stretch at `from`, one decade wide. The first one also holds the coin columns and the compare rig. */
   const decadePanel = (from: number, children?: ReactNode, extra?: ReactNode) => (
-    <Panel key={from} as="div" tone="deep" className="rc-deals-decade" x={from} tick={money(10 ** from)}>
+    <Panel
+      key={from}
+      as="div"
+      tone="deep"
+      className="rc-deals-decade"
+      x={from}
+      tick={money(10 ** from)}
+      stop={Boolean(extra || children || inDecade(from).length)}
+    >
       {extra}
       {decadeMarks(from)}
       {inDecade(from).map((deal) => pin(deal, from))}
@@ -284,7 +296,7 @@ export function DealsChapter() {
             })}
           </p>
         </div>
-        <Columns as="ol" className="rc-deals-jump rc-end" label={t('ax-deals-jump-label', { defaultValue: 'Go to a transaction on the axis' })}>
+        <Columns as="ol" className="rc-deals-jump" label={t('ax-deals-jump-label', { defaultValue: 'Go to a transaction on the axis' })}>
           {bySize.map((d) => (
             <Column as="li" size="narrow" key={d.id}>
               <a href={`#${d.id}`} className="rc-deals-jump-link">
@@ -298,14 +310,16 @@ export function DealsChapter() {
 
       {/* 2. The axis, $1 to $10 trillion */}
       {decades}
-      <Panel as="div" tone="deep" className="rc-deals-decade rc-deals-end" x={DECADES} tick={money(10 ** DECADES)}>
-        <span className="rc-deals-decade-n rc-deals-decade-n--end" aria-hidden="true">
-          <Figure {...moneyParts(10 ** DECADES)} magnitude={1} size="small" />
+      <Panel as="div" tone="deep" className="rc-deals-decade rc-deals-end" x={DECADES} tick={money(10 ** DECADES)} stop={false}>
+        <span className="rc-deals-decade-n rc-deals-decade-n--end" data-rc-block="">
+          <span aria-hidden="true">
+            <Figure {...moneyParts(10 ** DECADES)} magnitude={1} size="small" />
+          </span>
         </span>
       </Panel>
 
       {/* 3. The deal book */}
-      <Panel tone="deep" size="screen" className="rc-deals-book" labelledBy="rc-deals-book-title" tick={t('ax-deals-tick-book', { defaultValue: 'The deal book' })}>
+      <Panel tone="deep" size="screen" rest="edge" className="rc-deals-book" labelledBy="rc-deals-book-title" tick={t('ax-deals-tick-book', { defaultValue: 'The deal book' })}>
         <Ink as="h2" id="rc-deals-book-title" tone="deep" className="rc-t-display rc-deals-book-h">
           {t('ax-deals-book-title', { defaultValue: 'The deal book' })}
         </Ink>

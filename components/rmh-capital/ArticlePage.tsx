@@ -27,6 +27,7 @@ import { Quote } from './ui/Quote';
 const CHARS_PER_PAGE = 700;
 const COUNT_VAR = '--rc-art-n';
 const PUSH_VAR = '--rc-art-push';
+const FIT_VAR = '--rc-art-k';
 
 /**
  * Counts the columns the article really fills and writes the number back, so the container is as wide as its pages;
@@ -43,15 +44,32 @@ function useColumns(ref: RefObject<HTMLElement | null>, onCount: (n: number) => 
       if (!end || !head) return;
       const style = getComputedStyle(el);
       const rtl = style.direction === 'rtl';
-      const col = head.getBoundingClientRect().width;
+      let col = head.getBoundingClientRect().width;
       const gap = parseFloat(style.columnGap) || 0;
       if (!col) return;
       // Measure without the push: it never adds a column, but it would hide where the text really ends.
       el.style.setProperty(PUSH_VAR, '0px');
+      // How many columns the text fills at a given page count per screen.
+      const count = () => {
+        const box = el.getBoundingClientRect();
+        const er = end.getBoundingClientRect();
+        const w = head.getBoundingClientRect().width || col;
+        const offset = rtl ? box.right - er.right : er.left - box.left;
+        return Math.max(1, Math.floor(Math.max(0, offset) / (w + gap) + 1e-3) + 1);
+      };
+      // A short article fills its screen: with fewer pages than the screen shows, the pages widen to meet it (never
+      // under two on a wide screen). Each step can only lower the count, so this settles.
+      el.style.removeProperty(FIT_VAR);
+      let n = count();
+      const fit = Math.round(Number(style.getPropertyValue(FIT_VAR)) || 1);
+      for (let k = fit; k > 2 && n < k; ) {
+        k = Math.max(2, n);
+        el.style.setProperty(FIT_VAR, String(k));
+        el.style.setProperty(COUNT_VAR, String(n));
+        n = count();
+      }
+      col = head.getBoundingClientRect().width || col;
       const box = el.getBoundingClientRect();
-      const er = end.getBoundingClientRect();
-      const offset = rtl ? box.right - er.right : er.left - box.left;
-      const n = Math.max(1, Math.floor(Math.max(0, offset) / (col + gap) + 1e-3) + 1);
       onCount(n);
       // The distance between one page's edge and the next: the tape's stops can rest on whole pages with it.
       el.dataset.rcPitch = String(Math.round((col + gap) * 100) / 100);
@@ -62,15 +80,14 @@ function useColumns(ref: RefObject<HTMLElement | null>, onCount: (n: number) => 
       }
       if (!next) return;
       const before = next.getBoundingClientRect();
-      // A margin is dropped at the head of a page: if the block opens one, the spacer in front of it brings it back.
-      const lead = before.top - box.top < 1 ? parseFloat(getComputedStyle(next).marginBlockStart) || 0 : 0;
-      const room = Math.floor(box.bottom - before.bottom - lead);
+      const room = Math.floor(box.bottom - before.bottom);
       if (room <= 1) return;
       // Under about eight lines of text in the last column, the next article follows it: pushed to the foot it would
       // leave a stray line above a hole.
+      // When it opens a page of its own (text is 0), it stands at that page's top line.
       const text = before.top - box.top;
       const line = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.6;
-      if (text >= 1 && text < 8 * line) return;
+      if (text < 8 * line) return;
       el.style.setProperty(PUSH_VAR, `${room}px`);
       // If the push sent the block on to another column, it stays where the text left it.
       if (Math.abs(next.getBoundingClientRect().left - before.left) > 1) el.style.setProperty(PUSH_VAR, '0px');
@@ -114,7 +131,6 @@ export function ArticlePage({ slug }: { slug: InsightSlug }) {
     a.dek.length +
     (a.pull?.length ?? 0) +
     next.title.length +
-    next.dek.length +
     a.sections.reduce((n, s) => n + (s.heading?.length ?? 0) + s.paras.reduce((m, p) => m + p.length, 0), 0);
   const estimate = Math.ceil(chars / CHARS_PER_PAGE) + 1;
 
@@ -190,13 +206,9 @@ export function ArticlePage({ slug }: { slug: InsightSlug }) {
           ) : null}
 
           <span className="rc-art-push" aria-hidden="true" />
-          <nav className="rc-art-next" aria-labelledby="rc-art-next-h">
-            <h2 id="rc-art-next-h" className="rc-art-next-label rc-t-small">
-              {t('hb-art-next-label', { defaultValue: 'Next article' })}
-            </h2>
+          <nav className="rc-art-next" aria-label={t('ax-article-next-nav', { defaultValue: 'Next article' })}>
             <CapLink to={`/rmh-capital/insights/${next.slug}`} className="rc-art-next-link">
               <span className="rc-art-next-title">{next.title}</span>
-              <span className="rc-art-next-dek">{next.dek}</span>
             </CapLink>
             <div className="rc-actions">
               <Cta to="/rmh-capital/insights" variant="line">

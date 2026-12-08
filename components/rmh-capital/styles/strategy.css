@@ -14,11 +14,12 @@
 }
 .rmhc-root .rc-st-h1 {
   grid-column: 1 / -1;
+  font-size: min(clamp(4rem, calc(var(--rc-h) * 0.34), 22rem), 17vw);
 }
 .rmhc-root .rc-st-lead-claim {
   grid-column: 1 / span 12;
-  max-inline-size: 34ch;
-  font-size: clamp(2.25rem, calc(var(--rc-h) * 0.07), 4.5rem);
+  max-inline-size: 40ch;
+  font-size: clamp(2.25rem, calc(var(--rc-h) * 0.08), 5.5rem);
   text-wrap: balance;
 }
 @media (max-width: 819px) {
@@ -32,6 +33,9 @@
   .rmhc-root .rc-st-lead-claim {
     max-inline-size: none;
     font-size: clamp(1.75rem, 9vw, 2.75rem);
+  }
+  .rmhc-root .rc-st-h1 {
+    font-size: clamp(3.5rem, 18vw, 5rem);
   }
 }
 
@@ -185,6 +189,7 @@
   grid-column: 1 / span 5;
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
   gap: var(--rc-step);
   min-inline-size: 0;
 }
@@ -266,10 +271,14 @@
   min-inline-size: 0;
 }
 .rmhc-root .rc-st-not-list {
-  align-self: start;
+  align-self: stretch;
+  display: grid;
+  grid-auto-rows: 1fr;
   border-block-start: 1px solid var(--rc-line-strong);
 }
 .rmhc-root .rc-st-not {
+  display: flex;
+  align-items: center;
   padding-block: var(--rc-step);
   border-block-end: 1px solid var(--rc-line);
   font-size: clamp(1.25rem, calc(var(--rc-h) * 0.044), 2.5rem);
@@ -288,7 +297,7 @@
 }
 .rmhc-root .rc-st-read-list {
   grid-row: 2;
-  align-self: start;
+  align-self: end;
   border-block-start: 1px solid var(--rc-line-strong);
 }
 .rmhc-root .rc-st-read-list li {
@@ -323,22 +332,34 @@
     border-inline-start: 0;
     border-block-start: 1px solid var(--rc-line);
   }
-  .rmhc-root :is(.rc-st-alloc, .rc-st-nots) {
-    inline-size: auto;
-  }
   .rmhc-root .rc-st-grid {
     display: flex;
-    gap: calc(2 * var(--rc-pad));
-    inline-size: auto;
+    flex-direction: column;
+    gap: calc(1.5 * var(--rc-step));
+    inline-size: 100%;
   }
   .rmhc-root .rc-st-grid > * {
     flex: none;
-    inline-size: calc(100vw - 2 * var(--rc-pad));
+    inline-size: 100%;
+  }
+  .rmhc-root .rc-st-alloc-text {
+    justify-content: flex-start;
+  }
+  .rmhc-root .rc-st-not-main {
+    display: block;
+  }
+  .rmhc-root .rc-st-not-list {
+    display: block;
+  }
+  .rmhc-root .rc-st-read-list {
+    align-self: auto;
   }
   .rmhc-root .rc-st-table :is(th, td) {
     padding-block: 8px;
   }
   .rmhc-root .rc-st-not {
-    font-size: 1.125rem;
+    display: block;
+    padding-block: 10px;
+    font-size: 1rem;
   }
 }

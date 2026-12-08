@@ -12,6 +12,12 @@
   inherits: true;
   initial-value: 0;
 }
+/* The foot cut (useTape, on a pinned window): the top of the item the window's foot would cut, hidden whole. */
+@property --rc-cut {
+  syntax: '<length-percentage>';
+  inherits: false;
+  initial-value: 100%;
+}
 
 /* ── native mode (the base) ─────────────────────────────────────────────────────────────────────────────────── */
 .rmhc-root .rc-stack {
@@ -190,6 +196,12 @@
     display: block;
     inline-size: 1px;
     background: var(--rc-line-strong);
+    transition: opacity 240ms var(--rc-ease);
+  }
+  /* The axis shows while the frame holds the screen (useTape's data-rc-held): a stop that shows the aside beside the
+     panel before never leaves the axis and its ticks cut by the screen's edge. */
+  .rmhc-root .rc-tape[data-live] .rc-stack:not([data-rc-held]) .rc-stack-y {
+    opacity: 0;
   }
   .rmhc-root .rc-stack-y::before {
     content: '';
@@ -211,13 +223,26 @@
   }
 
   /* The window: clip, not hidden, so the browser's focus scroll can never move it out of step with the run; a soft
-     fade at its top and bottom says the column goes on. */
+     fade at its top and bottom says the column goes on. An item the foot would cut mid-line is masked whole from its
+     top (--rc-cut), so a resting window never shows half a line. */
   .rmhc-root .rc-tape[data-live] .rc-stack-window {
     position: relative;
     min-block-size: 0;
     overflow: clip;
-    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 28px, #000 calc(100% - 56px), transparent);
-    mask-image: linear-gradient(to bottom, transparent 0, #000 28px, #000 calc(100% - 56px), transparent);
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      transparent 0,
+      #000 28px,
+      #000 min(calc(100% - 56px), calc(var(--rc-cut) - 16px)),
+      transparent min(100%, var(--rc-cut))
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      transparent 0,
+      #000 28px,
+      #000 min(calc(100% - 56px), calc(var(--rc-cut) - 16px)),
+      transparent min(100%, var(--rc-cut))
+    );
   }
   .rmhc-root .rc-tape[data-live] .rc-stack-col {
     position: relative;
@@ -260,6 +285,9 @@
       transition:
         color 200ms var(--rc-ease),
         font-stretch 200ms var(--rc-ease);
+    }
+    html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-stack-window {
+      transition: --rc-cut 320ms var(--rc-ease);
     }
   }
 }

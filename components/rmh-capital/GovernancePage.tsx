@@ -7,8 +7,7 @@
  *    structure, drawn once, as roles and bodies (no names): the Board and its Audit & Risk Committee, the Chief
  *    Executive, the Executive committee, the six business heads and the lines of report. It is the stack's index: each
  *    seat links to its person, the seat of the person at the top of the window is lit and so is that person's line of
- *    report. Each line of report is said once, on the first person it covers (CEO to the Board; the three control
- *    officers; everyone after them). The links to read next close the last item.
+ *    report. The drawing is the only place the lines of report are shown. The links to read next close the last item.
  *
  * Each person is named exactly once on the page: in their item's heading. Ticks, the index and the drawing name roles,
  * functions and businesses. These people are fiction; titles are exactly as `docs/people.md` writes them.
@@ -45,8 +44,6 @@ interface Person extends Seat {
   /** The role line links to a business page (business heads). */
   to?: CapTo;
   remit: string;
-  /** A line of report said once, on the first person it covers. */
-  reports?: string;
 }
 
 /**
@@ -178,15 +175,6 @@ export default function GovernancePage() {
   const indexRef = useRef<HTMLDivElement>(null);
   useLitSeat('leadership', indexRef);
 
-  /** Said once each: on the first person of the group the line covers. */
-  const toControl = t('ax-gov-grp-control', {
-    defaultValue:
-      'Risk, Legal and Compliance report to the Chief Executive, and directly to the Board’s Audit & Risk Committee.',
-  });
-  const toCeo = t('ax-gov-grp-ceo', {
-    defaultValue: 'Everyone from here on reports to the Chief Executive.',
-  });
-
   const ceo: Person = {
     id: 'gov-ceo',
     seat: t('ax-gov-seat-ceo', { defaultValue: 'Chief Executive' }),
@@ -197,7 +185,6 @@ export default function GovernancePage() {
       defaultValue:
         'The platform thesis: one firm following a client across the whole arc. Chairs the Executive committee.',
     }),
-    reports: t('ax-gov-to-board', { defaultValue: 'Reports to the Board' }),
   };
   /** The control functions first: they sit on the top row of the drawing, on the line to the Board. */
   const exco: Person[] = [
@@ -210,7 +197,6 @@ export default function GovernancePage() {
       remit: t('hb-gov-r-iwasaki', {
         defaultValue: 'The single risk framework across advising, markets, lending and investing.',
       }),
-      reports: toControl,
     },
     {
       id: 'gov-legal',
@@ -242,7 +228,6 @@ export default function GovernancePage() {
       remit: t('hb-gov-r-lindqvist', {
         defaultValue: 'Runs the firm day to day: operations, the operating plan and the seams between businesses.',
       }),
-      reports: toCeo,
     },
     {
       id: 'gov-finance',
@@ -357,7 +342,6 @@ export default function GovernancePage() {
       <div className="rc-gov-what">
         <p className="rc-t-body rc-gov-remit">{p.remit}</p>
       </div>
-      {p.reports ? <p className="rc-gov-to">{p.reports}</p> : null}
       {p.id === last ? (
         <nav className="rc-gov-next" aria-label={t('ax-gov-next-label', { defaultValue: 'Read next' })}>
           <ul>

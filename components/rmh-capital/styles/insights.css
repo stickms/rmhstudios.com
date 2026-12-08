@@ -353,7 +353,8 @@
 }
 
 /* ── tall screens and phones: a card is one column, its dek under its headline ──────────────────────────────── */
-@media (min-width: 820px) and (min-height: 980px) {
+/* The lead keeps its two columns from 1800px wide: its panel is then wide enough for the dek beside the opening. */
+@media (min-width: 820px) and (max-width: 1799px) and (min-height: 980px) {
   .rmhc-root .rc-ins-card--lead {
     inline-size: max(28rem, calc(100vw - var(--rc-ins-lead) - 4 * var(--rc-pad) - 1px));
     grid-template-columns: 1fr;

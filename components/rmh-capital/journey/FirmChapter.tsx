@@ -247,10 +247,7 @@ export function FirmChapter() {
               })}
             </p>
           </div>
-          <nav className="rc-firm-reading" aria-labelledby="rc-firm-reading-title">
-            <h3 id="rc-firm-reading-title" className="rc-firm-mid rc-firm-reading-title">
-              {t('ax-firm-reading-title', { defaultValue: 'Further reading' })}
-            </h3>
+          <nav className="rc-firm-reading" aria-labelledby="rc-firm-people-title">
             <ul className="rc-firm-rows">
               {reading.map((l) => (
                 <li key={l.to} className="rc-firm-row">

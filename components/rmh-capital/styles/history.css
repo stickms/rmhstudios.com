@@ -43,15 +43,13 @@
   display: block;
   line-height: 0.9;
 }
-/* The picture takes the room between the year and the text, the full width of the text, cropped at most to 5:4 so a
-   city stays a city. A tall page (a title page, an act) fills the same frame, cropped to its upper part. */
+/* The picture is one fixed height, the full width of the text, so every panel's heading sits on the same line. A tall
+   page (a title page, an act) fills the same frame, cropped to its upper part. */
 .rmhc-root .rc-hist-pic {
   display: flex;
-  align-items: flex-start;
-  flex: 1 1 0;
+  flex: none;
   align-self: stretch;
-  min-block-size: 0;
-  container-type: size;
+  block-size: calc(var(--rc-h) * 0.42);
 }
 .rmhc-root .rc-hist-pic .rc-plate {
   display: block;
@@ -59,7 +57,7 @@
 }
 .rmhc-root .rc-hist-pic .rc-plate {
   inline-size: 100%;
-  block-size: min(100cqb, 80cqi, calc(var(--rc-h) * 0.42));
+  block-size: 100%;
   object-fit: cover;
   object-position: center 30%;
 }
@@ -182,8 +180,7 @@
     .rc-tape[data-live]
     :is(
       .rc-hist-ours[data-rc-current='0'] :is(.rc-hist-mk-s1, .rc-hist-mk-s2, .rc-hist-mk-s3),
-      .rc-hist-ours[data-rc-current='1'] :is(.rc-hist-mk-s2, .rc-hist-mk-s3),
-      .rc-hist-ours[data-rc-current='2'] .rc-hist-mk-s3
+      .rc-hist-ours[data-rc-current='1'] :is(.rc-hist-mk-s2, .rc-hist-mk-s3)
     ):is(.rc-hist-mk-line) {
     stroke-dashoffset: 1;
   }
@@ -192,8 +189,7 @@
     .rc-tape[data-live]
     :is(
       .rc-hist-ours[data-rc-current='0'] :is(.rc-hist-mk-s1, .rc-hist-mk-s2, .rc-hist-mk-s3),
-      .rc-hist-ours[data-rc-current='1'] :is(.rc-hist-mk-s2, .rc-hist-mk-s3),
-      .rc-hist-ours[data-rc-current='2'] .rc-hist-mk-s3
+      .rc-hist-ours[data-rc-current='1'] :is(.rc-hist-mk-s2, .rc-hist-mk-s3)
     ):is(.rc-hist-mk-node) {
     opacity: 0;
     scale: 0;
@@ -212,6 +208,21 @@
 }
 .rmhc-root .rc-hist-own:last-child {
   border-block-end: 0;
+}
+/* The last two years in one item: it stands one window tall less the column's padding, so it heads the window at the
+   column's end and nothing of the item before it shows. */
+.rmhc-root .rc-hist-pair {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: calc(1.5 * var(--rc-step));
+  inline-size: 100%;
+  max-inline-size: 64rem;
+}
+@media (pointer: fine) and (min-width: 820px) and (min-height: 31.25em) {
+  .rmhc-root .rc-tape[data-live] .rc-hist-pair {
+    min-block-size: calc(var(--rc-h) - var(--rc-pt) - var(--rc-foot) - 84px);
+  }
 }
 .rmhc-root .rc-hist-own-year {
   line-height: 0.9;
@@ -245,6 +256,19 @@
   .rmhc-root .rc-hist-lead,
   .rmhc-root .rc-hist-ev {
     inline-size: 100vw;
+  }
+  .rmhc-root .rc-hist-lead {
+    justify-content: center;
+  }
+  .rmhc-root .rc-hist-lead .rc-hist-h1 {
+    font-size: clamp(3.5rem, 18vw, 5rem);
+  }
+  .rmhc-root .rc-hist-lead .rc-hist-lede.rc-end {
+    margin-block-start: calc(2 * var(--rc-step));
+  }
+  /* The year labels would sit under the rail's flag, so the ruler keeps its ticks and the flag names the year. */
+  .rmhc-root .rc-hist-tk-n {
+    display: none;
   }
   .rmhc-root .rc-hist-own {
     grid-template-columns: minmax(0, 1fr);

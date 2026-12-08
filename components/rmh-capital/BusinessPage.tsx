@@ -128,6 +128,11 @@ export function BusinessPage({ id }: { id: BusinessId }) {
   const billion = t('tomb-unit-billion', { defaultValue: 'billion' });
   const million = t('tomb-unit-million', { defaultValue: 'million' });
   const howName = t('ax-business-how-title', { defaultValue: 'How it works' });
+  // A sum that is also one of this page's transactions is said once, on its ticket.
+  const figures = b.figures.filter((f) => {
+    const usd = dollars(f.value, f.unit, billion, million);
+    return usd === undefined || !deals.some((d) => DEAL_AMOUNT_USD[d.id] === usd);
+  });
   const aroundName = t('ax-business-around-title', { defaultValue: 'Around this business' });
 
   return (
@@ -159,8 +164,12 @@ export function BusinessPage({ id }: { id: BusinessId }) {
             sizes="(min-width: 820px) 46vw, 92vw"
           />
         </div>
-        <ul className="rc-biz-figs" aria-label={t('ax-business-figures-label', { defaultValue: 'Figures' })}>
-          {b.figures.map((f) => {
+        <ul
+          className="rc-biz-figs"
+          aria-label={t('ax-business-figures-label', { defaultValue: 'Figures' })}
+          style={{ '--rc-figs': figures.length } as CSSProperties}
+        >
+          {figures.map((f) => {
             const usd = dollars(f.value, f.unit, billion, million);
             return (
               <li key={f.label}>
