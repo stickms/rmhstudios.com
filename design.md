@@ -166,7 +166,9 @@ What exists for every page to build on. Using it is how a page gets theming, mir
 the work again.
 
 - **The shell.** Every `_site` page sits in `components/shell/SiteShell.tsx`: the sections and the docked globe at the
-  window's edge on desktop, the globe on a phone, an optional margin; `/sections` is the no-script list. `PageLayout`
+  window's edge on desktop, the globe on a phone, an optional margin; `/sections` is the no-script list. On desktop
+  every page has the same column, centred on the window between the stem and an end track of the same width (the
+  margin's, empty under `NoMargin`); a page does not widen it (`components/shell/site-shell.css`). `PageLayout`
   supplies the title block and the content column, `PageFrame` the column alone. A page adds no `px-*` wrapper under
   them: the frame already pads it (`lib/__tests__/page-gutter.test.ts`).
 - **Controls** (`components/ui/`). Button (`default`, `primary`, `ghost`, `danger`), IconButton, Input, Select,

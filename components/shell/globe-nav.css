@@ -29,7 +29,7 @@
 /* DESKTOP (owner, 2026-11-12: the globe is the liquid globe on desktop too, larger, and it expands when clicked).
    Docked it is a 124px ball held in the BULB at the stem's foot (Meniscus, 2026-12-08; site-shell.css "THE BULB"):
    centred across the stem's width, and its centre half the stem's width above the stem's bottom, so the bulb's curve
-   and the ball's run parallel with 42px of calm between them. Open it travels to the middle of the window and grows
+   and the ball's run parallel with 42px of calm between them (54px on the 232px stem from 1280). Open it travels to the middle of the window and grows
    to 440px. The stem's words still navigate (G9); the globe carries every destination.
 
    THE DOCK IS NOT FIXED HERE (owner, 2026-11-13: "globe doesn't seem to follow page overscrolling properly and floats
@@ -39,13 +39,13 @@
    the top, `100dvh - 32px` tall), and the dock and the pin anchor are placed inside it. The two boxes are the same
    box, so whatever the stem does (stick, scroll, bounce) the globe does with it. `--globe-bottom` is the ball's
    distance from the bottom of the window: the stem's 16px, then half the stem's width less half the ball, which is
-   58px for the 208px stem and the 124px ball; the opening move is computed from it. `--frame-start` is the stem's
+   58px for the 208px stem and the 124px ball (70px for 232px); the opening move is computed from it. `--frame-start` is the stem's
    distance from the window's edge (site-shell.css). The box takes no pointer; the ball does. The veil stays fixed. */
 @media (min-width: 1024px) {
   .globe-nav {
     --globe-d: 124px;
     --globe-open-d: 440px;
-    --globe-start: calc(var(--frame-start, 24px) + (var(--shell-nav, 208px) - var(--globe-d)) / 2);
+    --globe-start: calc(var(--frame-start, 16px) + (var(--shell-nav, 208px) - var(--globe-d)) / 2);
     --globe-bottom: 58px;
     --globe-shift: calc(50vw - var(--globe-start) - var(--globe-d) / 2);
     --globe-travel: calc(50dvh - var(--globe-bottom) - var(--globe-d) / 2);
@@ -81,20 +81,20 @@
   }
 }
 /* A short window takes the 96px ball, still on the bulb's centre: one where the places would not all fit beside the
-   124px ball (884px of height; 908px beside the wide stem's 232px bulb). A wide one has the 232px stem. */
-@media (min-width: 1024px) and (max-height: 884px), (min-width: 1600px) and (max-height: 908px) {
+   124px ball (884px of height; 908px beside the 232px stem's bulb). From 1280 the stem is 232px wide. */
+@media (min-width: 1024px) and (max-height: 884px), (min-width: 1280px) and (max-height: 908px) {
   .globe-nav {
     --globe-d: 96px;
     --globe-scale: 4.583;
     --globe-bottom: 72px;
   }
 }
-@media (min-width: 1600px) {
+@media (min-width: 1280px) {
   .globe-nav {
     --globe-bottom: 70px;
   }
 }
-@media (min-width: 1600px) and (max-height: 908px) {
+@media (min-width: 1280px) and (max-height: 908px) {
   .globe-nav {
     --globe-bottom: 84px;
   }

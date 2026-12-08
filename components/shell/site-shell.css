@@ -10,13 +10,23 @@
 
    DESKTOP (>= 1024px): no top bar. The STEM is the column of places, a poured surface that deepens from almost no
    ink at its top to a full pool at its foot, where it ends in a round BULB. The globe sits in the bulb on the same
-   centre: the bulb's radius is half the stem's width (104px), the docked globe's is 62px, so a 42px ring of calm runs
-   parallel around it. 1024 to 1279 is the stem and the column; from 1280 the margin (search, trending, who to follow,
-   the foot) joins at 208 / 592 / 344 with 40px gutters, centred in the window; from 1600, 232 / 640 / 360 with 56px.
-   A page that fills its column (`data-wide`) or has no margin takes the fluid middle track, up to a 1680px frame.
+   centre: the bulb's radius is half the stem's width, the docked globe's is 62px, so a ring of calm runs parallel
+   around it (42px on the 208px stem, 54px on the 232px one).
 
-   A page opts out of the margin by rendering <NoMargin /> (components/shell/NoMargin.tsx), a marker this file reads
-   with :has(), so the server HTML already has the right frame. */
+   ONE FRAME FOR EVERY PAGE (owner, 2026-12-08: "make sure the content is always centered", "all the main pages have
+   that same width"). The frame is three tracks with EQUAL FLANKS: the stem, the reading column, and an end track exactly
+   as wide as the stem, with the same gutter on both sides of the column, so the column is centred on the window and its
+   two edges are the same on every page at a given width.
+     1024-1279: 208 | column | 208, 24px gutters, 16px from the window's edges (the phone's gutter), the column 520
+                to 640. It keeps a 520px floor: should a window leave less (a classic scrollbar at 1024 does, by 2px),
+                the end track gives way first and the column sits that little toward the end. The end track is
+                empty.
+     1280-1599: 232 | 640 | 232, 40px gutters, the frame centred in the window. The margin (search, trending, who to
+                follow, the foot) fills the end track.
+     >= 1600:   232 | 640 | 232, 56px gutters.
+   A page that renders <NoMargin /> (components/shell/NoMargin.tsx, a marker this file reads with :has(), so the server
+   HTML already has the right frame) keeps the same frame with the end track empty. There is no wider column: every
+   page reads in the same 640px measure. */
 
 .site-shell {
   position: relative;
@@ -78,10 +88,16 @@
   inset-block-start: auto;
 }
 
-/* The reading column: a page's measure, centred in its track. A page that fills its track says so with `wide`. */
-.site-main [data-slot='site-main-column']:not([data-wide]) {
+/* The reading column: a page's measure, centred in its track. Every page has the same one. */
+.site-main [data-slot='site-main-column'] {
   max-inline-size: 640px;
   margin-inline: auto;
+}
+/* The in-shell 404 (components/errors/NotFound.tsx) has no PageLayout; it takes the same column. */
+.site-main .error-page {
+  max-inline-size: 640px;
+  margin-inline: auto;
+  padding-inline: 0;
 }
 
 /* ── The brand: the studio's mark in an ink disc, then the name ───────────────────────────────────────────────── */
@@ -176,12 +192,17 @@
   }
   .site-shell__frame {
     --shell-nav: 208px;
-    --frame-start: 24px;
+    --shell-gap: 24px;
+    --frame-start: 16px;
     display: grid;
-    grid-template-columns: var(--shell-nav) minmax(0, 1fr);
-    column-gap: 40px;
+    /* The end track matches the stem, so the column is centred, unless that would leave the column under 520px: then
+       the end track gives way first (only a 1024px window with a classic scrollbar, by 2px). */
+    grid-template-columns:
+      var(--shell-nav) minmax(0, 1fr)
+      clamp(0px, 100% - var(--shell-nav) - 2 * var(--shell-gap) - 520px, var(--shell-nav));
+    column-gap: var(--shell-gap);
     min-block-size: 100dvh;
-    padding-inline: 24px;
+    padding-inline: 16px;
   }
   /* The columns are placed by name, not by order: the globe's box (globe-nav.css "DESKTOP") is a fourth grid item laid
      over the sidebar's cell, and auto-placement would otherwise move the sidebar out from under it. */
@@ -233,32 +254,23 @@
    `100vw` counts a classic scrollbar (Windows, Linux), which puts this half a scrollbar past the stem's real start. That
    is left as it is on purpose: the opening move (globe-nav.css `--globe-shift`) is `50vw` less this, so the two halves
    cancel and the open globe lands on the centre of the visible page. The docked ball is placed in the stem's cell and
-   does not read it. */
+   does not read it. Every page has this frame: <NoMargin /> only leaves the end track empty, and `wide` changes
+   nothing. */
 @media (min-width: 1280px) {
-  .site-shell__frame:not(:has([data-shell-margin='off'])) {
-    --frame-start: calc(max(0px, (100vw - 1280px) / 2) + 28px);
-    grid-template-columns: var(--shell-nav) minmax(0, 592px) 344px;
+  .site-shell__frame {
+    --shell-nav: 232px;
+    --shell-gap: 40px;
+    /* 232 + 640 + 232 + two 40px gutters + two 28px edges. */
+    --frame-start: calc(max(0px, (100vw - 1240px) / 2) + 28px);
+    grid-template-columns: var(--shell-nav) minmax(0, 640px) var(--shell-nav);
     justify-content: center;
     padding-inline: 28px;
   }
-  .site-shell__frame:not(:has([data-shell-margin='off'])) .site-main [data-slot='site-main-column']:not([data-wide]) {
-    max-inline-size: none;
-  }
-  /* A page with no margin (every <NoMargin /> page) or one that fills its column (`wide`) takes the fluid track,
-     with an empty end column as wide as the stem so its content centres on the window. */
-  .site-shell__frame:has([data-shell-margin='off']),
-  .site-shell__frame:not(:has([data-shell-margin='off'])):has([data-slot='site-main-column'][data-wide]) {
-    --frame-start: calc(max(0px, (100vw - 1680px) / 2) + 28px);
-    max-inline-size: 1680px;
-    margin-inline: auto;
-    padding-inline: 28px;
-  }
-  .site-shell__frame:has([data-shell-margin='off']) {
-    grid-template-columns: var(--shell-nav) minmax(0, 1fr) var(--shell-nav);
-  }
-  .site-shell__frame:not(:has([data-shell-margin='off'])):has([data-slot='site-main-column'][data-wide]) {
-    grid-template-columns: var(--shell-nav) minmax(0, 1fr) 344px;
-  }
+  /* The margin is sticky and one window tall. Its box reaches 16px past its track on both sides (into the gutter and
+     the window's edge, both empty) and pads that back, so what it clips at is 16px outside the content: the rows'
+     hover pools (10px), a row's focus ring (the row's 10px bleed plus a 2px ring at 2px offset: 14px), the Follow
+     pill's and Sign in's rings (4px) and the foot links' targets stand in that room, uncut, in every engine (no
+     overflow-clip-margin, which Safari lacks). */
   .site-shell__frame:not(:has([data-shell-margin='off'])) .site-margin {
     display: flex;
     flex-direction: column;
@@ -266,21 +278,17 @@
     inset-block-start: 16px;
     align-self: start;
     margin-block-start: 16px;
+    margin-inline: -16px;
+    padding-inline: 16px;
     block-size: calc(100dvh - 32px);
     overflow: hidden;
   }
 }
 @media (min-width: 1600px) {
   .site-shell__frame {
-    --shell-nav: 232px;
-  }
-  .site-shell__frame:not(:has([data-shell-margin='off'])) {
-    --frame-start: calc(max(0px, (100vw - 1400px) / 2) + 28px);
-    grid-template-columns: var(--shell-nav) minmax(0, 640px) 360px;
-    column-gap: 56px;
-  }
-  .site-shell__frame:not(:has([data-shell-margin='off'])):has([data-slot='site-main-column'][data-wide]) {
-    grid-template-columns: var(--shell-nav) minmax(0, 1fr) 360px;
+    --shell-gap: 56px;
+    /* 232 + 640 + 232 + two 56px gutters + two 28px edges. */
+    --frame-start: calc(max(0px, (100vw - 1272px) / 2) + 28px);
   }
 }
 
@@ -466,7 +474,7 @@
 /* A short window: the 96px ball, on the same centre, with 28px of the ball's room above it, so every place still
    fits. The bulb keeps its whole circle (a stem-wide square, so neither the caustic nor Night's rings are cut) and
    rises behind the last places by what the shorter room leaves over: it takes 76px above the centre of the flow. */
-@media (min-width: 1024px) and (max-height: 884px), (min-width: 1600px) and (max-height: 908px) {
+@media (min-width: 1024px) and (max-height: 884px), (min-width: 1280px) and (max-height: 908px) {
   .site-sidebar__brand {
     block-size: 56px;
   }
@@ -501,6 +509,11 @@
   flex-direction: column;
   flex: 0 1 auto;
   min-block-size: 0;
+  /* Reaches into the margin's 16px of padding and pads it back, so the scroller clips 16px outside the content (rows'
+     hover pools and focus rings stay whole), and never scrolls sideways. */
+  margin-inline: -16px;
+  padding-inline: 16px;
+  overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
@@ -516,6 +529,10 @@
   flex: 1 1 auto;
   min-inline-size: 0;
   margin: 0;
+}
+/* The margin is as wide as the stem, so a long placeholder (or query) ends in an ellipsis rather than cut mid-letter. */
+.site-shell .site-margin__search .lq-capsule__field {
+  text-overflow: ellipsis;
 }
 .site-margin__group {
   margin-block-start: 28px;
@@ -550,7 +567,17 @@
 .site-margin__row:hover {
   background-color: var(--lq-pool);
 }
+/* The shared row fill (app/styles/steel-surfaces.css) reaches 8px past a row's content; this row already bleeds 10px
+   (margin-inline above) and pools itself, so the fill is the row's own box and shape, which the margin's 16px of room
+   holds whole. */
+.site-shell .site-margin__row::before {
+  inset: 0;
+  border-radius: inherit;
+  corner-shape: inherit;
+}
 .site-margin__row-title {
+  /* A long unbroken tag breaks rather than running under the margin's edge. A person's name truncates instead. */
+  overflow-wrap: anywhere;
   font-size: 15px;
   font-weight: 600;
   line-height: 22px;
@@ -566,15 +593,25 @@
 .site-margin__person {
   flex-direction: row;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   padding-block: 8px;
-  padding-inline-end: 8px;
+  /* The Follow pill ends on the margin's edge, where the search field ends, with its ring in the margin's padding. */
+  padding-inline-end: 10px;
+}
+/* A button never truncates: the name gives way, the Follow pill keeps its size. In a margin as wide as the stem the pill
+   is set 6px tighter each side so a name keeps about 100px. */
+.site-margin__person > :not(.site-margin__person-link) {
+  flex: none;
+}
+/* Outranks the shell's 18px button padding (components/ui/liquid.css); the 44px target is that file's ::after. */
+.site-shell .site-margin .site-margin__person > [data-slot='button'][data-size] {
+  padding-inline: 12px;
 }
 .site-margin__person-link {
   display: flex;
   flex: 1 1 0;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   min-inline-size: 0;
   min-block-size: 44px;
   color: inherit;
@@ -586,6 +623,14 @@
 }
 .site-margin__page {
   margin-block-start: 28px;
+}
+/* A page's rail (ContextRail) flows in the margin's notes, which already scroll: its own sticky scroll box
+   (components/feed/feed/base.css) would clip at the content edge and cut the rows' pools and the Follow pill's ring. */
+.site-margin__page [data-slot='context-rail'] {
+  position: static;
+  max-block-size: none;
+  overflow: visible;
+  padding-block-end: 0;
 }
 /* A page's first group sits one group gap under the lists, not two (the slot's own gap is that gap). */
 .site-margin__page [data-slot='context-rail'] > .site-margin__group:first-child {

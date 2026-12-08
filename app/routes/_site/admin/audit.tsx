@@ -73,9 +73,9 @@ function AuditLogPage() { const fmt = useLocaleFormat();
   }, [query]);
 
   return (
-    <PageLayout title={t('audit-log', { defaultValue: 'Audit Log' })} wide backTo="/admin">
+    <PageLayout title={t('audit-log', { defaultValue: 'Audit Log' })} backTo="/admin">
       <AdminBody width="narrow">
-        <div className="grid grid-cols-2 gap-2 lg:grid-cols-5">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,9.5rem),1fr))] gap-2">
           <Input
             value={action}
             onChange={(e) => setAction(e.target.value)}

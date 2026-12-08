@@ -4,7 +4,6 @@ import { ArrowLeft } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Breadcrumbs, type BreadcrumbItem } from '@/components/ui/breadcrumbs';
 import { cn } from '@/lib/utils';
-import { DEFAULT_WIDTH, WIDE_WIDTH } from '@/lib/layout-width';
 import { AnimatedMain } from './AnimatedMain';
 import { ContextRail } from './ContextRail';
 
@@ -15,7 +14,6 @@ interface PageFrameProps {
    * wide screens and dropped entirely on narrow ones — supplementary only.
    */
   rightSidebar?: React.ReactNode;
-  wide?: boolean;
   /**
    * Extra classes for the scrolling column. The frame always supplies
    * `w-full min-w-0`; pass `noDockPadding` rather than fighting `pb-dock` here.
@@ -40,7 +38,8 @@ interface PageFrameProps {
  * the arithmetic. Which meant the frame — the measure, the `pb-dock` inset, the
  * rail reservation — was written out 26 more times and drifted: three widths,
  * two rail spellings, and 21 files still importing a `targetWidth` constant the
- * API had stopped taking.
+ * API had stopped taking. There is one measure: every page's column has the same
+ * box (site-shell.css, "ONE FRAME FOR EVERY PAGE"); no page opts into a wider one.
  *
  * So: `PageLayout` when the page needs a title, `PageFrame` when its content
  * already has one. Nothing under `app/routes/_site/` should import
@@ -50,18 +49,12 @@ interface PageFrameProps {
 export function PageFrame({
   children,
   rightSidebar,
-  wide,
   className,
   noDockPadding,
 }: PageFrameProps) {
-  const targetWidth = wide ? WIDE_WIDTH : DEFAULT_WIDTH;
   return (
     <>
-      <AnimatedMain
-        className={cn('w-full min-w-0', !noDockPadding && 'pb-dock', className)}
-        targetWidth={targetWidth}
-        wide={wide}
-      >
+      <AnimatedMain className={cn('w-full min-w-0', !noDockPadding && 'pb-dock', className)}>
         {children}
       </AnimatedMain>
       <ContextRail>{rightSidebar}</ContextRail>
@@ -79,7 +72,6 @@ interface PageLayoutProps {
    */
   rightSidebar?: React.ReactNode;
   headerRight?: React.ReactNode;
-  wide?: boolean;
   /**
    * Where the back link goes. It may carry a query (`/compete?tab=wagers`) so a
    * detail page returns to the tab of the hub it belongs to; the query is handed
@@ -123,7 +115,6 @@ export function PageLayout({
   children,
   rightSidebar,
   headerRight,
-  wide,
   backTo,
   backLabel,
   breadcrumbs,
@@ -132,14 +123,9 @@ export function PageLayout({
 }: PageLayoutProps) {
   const { t } = useTranslation('feed');
   const descriptionId = useId();
-  // The shell's frame owns the rail track now, so a page's own width no longer
-  // depends on whether it supplies rail content — `wide` alone decides whether
-  // the column takes its reading measure or the whole content track.
-  const targetWidth = wide ? WIDE_WIDTH : DEFAULT_WIDTH;
-
   return (
     <>
-      <AnimatedMain className="w-full min-w-0 pb-dock" targetWidth={targetWidth} wide={wide}>
+      <AnimatedMain className="w-full min-w-0 pb-dock">
         <header
           data-slot="page-header"
           className="page-heading"

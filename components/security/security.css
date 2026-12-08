@@ -514,7 +514,7 @@ a.sec-card:hover .sec-card__tag--link { color: var(--site-accent-hover); }
 .sec-bounty-table { width: 100%; min-width: 640px; border-collapse: collapse; font-size: 0.9rem; }
 .sec-bounty-table th,
 .sec-bounty-table td {
-  text-align: left;
+  text-align: start;
   padding: 14px clamp(18px, 3vw, 26px);
   vertical-align: top;
   border-top: 1px solid var(--site-border);
@@ -710,22 +710,28 @@ a.sec-card:hover .sec-card__tag--link { color: var(--site-accent-hover); }
 .sec-faq__a a { color: var(--site-accent); text-underline-offset: 3px; }
 
 /* ─── /security inside the shared legal frame ────────────────────────────────
-   /security renders in LegalLayout's reading column (max-w-3xl, 720px of
-   content) rather than the full-bleed 1120px marketing shell, so the grids that
-   were sized for 1120 step down. Scoped to `.legal-content__body` so /optimization,
+   /security renders in LegalLayout's reading column (the site's 640px column)
+   rather than the full-bleed 1120px marketing shell, so the grids that were
+   sized for 1120 step down. The tiers go one to a row with the label above a
+   fixed-size amount, so "$500,000–$5,000,000" stays on one line (the 2-up grid
+   and the viewport-keyed font wrapped it, and left the fifth tier alone). Scoped to `.legal-content__body` so /optimization,
    /breaches and /black-lives-matter keep their own proportions. */
 .legal-content__body .sec-stats { grid-template-columns: repeat(2, 1fr); gap: 12px; }
 .legal-content__body .sec-stat { padding: 1.5rem 1rem; }
 .legal-content__body .sec-stat__num { font-size: 2rem; }
-.legal-content__body .sec-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
-.legal-content__body .sec-card { padding: 1.5rem; }
+.legal-content__body .sec-grid { grid-template-columns: repeat(2, 1fr); gap: 0 32px; }
+/* Cards and tiers have no surface here (no fill, no rim), so their text starts on the column's edge with the title. */
+.legal-content__body .sec-card { padding: 1.5rem 0; }
+.legal-content__body .sec-tier { padding: 1.25rem 0; }
 .legal-content__body .sec-features { grid-template-columns: repeat(2, 1fr); gap: 1.5rem; }
 .legal-content__body .sec-rules { grid-template-columns: 1fr; gap: 12px; }
-.legal-content__body .sec-tiers { gap: 12px; margin-bottom: 1rem; }
+.legal-content__body .sec-tiers { grid-template-columns: 1fr; gap: 12px; margin-bottom: 1rem; }
+.legal-content__body .sec-tier__head { flex-direction: column; align-items: flex-start; gap: 4px; }
+.legal-content__body .sec-tier__reward { font-size: 1.6rem; }
 .legal-content__body .sec-bounty-table-wrap { margin-bottom: 1rem; }
 .legal-content__body .sec-disclosure {
   padding: 1.5rem;
-  text-align: left;
+  text-align: start;
 }
 .legal-content__body .sec-disclosure .sec-form { margin: 1.5rem 0 0.5rem; }
 .legal-content__body .sec-disclosure__meta { margin: 1.5rem 0 0; max-width: none; }

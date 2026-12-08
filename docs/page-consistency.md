@@ -65,19 +65,23 @@ shell a 32px 600 title with the description in the muted ink and the back link a
 an optional back link (`backTo`/`backLabel`), optional breadcrumbs (drawn only when at least one crumb links somewhere:
 a single unlinked crumb would repeat the title), a `headerRight` slot and the content column at the right measure. The
 column already carries the page gutter, so `children` add no `px-*`/`mx-auto` inset of their own; `PageFrame` has no
-gutter and its pages pad themselves. There is no app-frame edge, no in-page sidebar and no fixed header: the shell owns navigation (the
-sidebar on desktop, the docked globe on a phone) and the page title scrolls with the page.
+gutter and its pages pad themselves. There is no app-frame edge, no in-page sidebar and no fixed header: the shell owns
+navigation (the sidebar on desktop, the docked globe on a phone) and the page title scrolls with the page.
 
 `rightSidebar` is not an in-page column: it is portalled into the shell's margin column, which exists only on wide
 desktop. Treat it as supplementary; anything load-bearing belongs in `children`. A page that needs no margin renders
-`<NoMargin />`.
+`<NoMargin />`: the margin's track stays, empty, so the column does not move or widen.
 
-Props: `title`, `children`, `rightSidebar?`, `headerRight?`, `wide?`, `backTo?`, `backLabel?`, `breadcrumbs?`,
-`wrapTitle?`.
+Every page has the same column at a given window width (one frame, `components/shell/site-shell.css` header): 640px from
+1280px, centred on the window between a stem and an end track of the same width. There is no `wide` option: a page with
+grids or tables fits them to the column (auto-fill grids, a labelled scrolling region such as `AdminScroll` for a wide
+table) rather than asking for a wider one.
+
+Props: `title`, `children`, `rightSidebar?`, `headerRight?`, `backTo?`, `backLabel?`, `breadcrumbs?`, `wrapTitle?`.
 
 A page whose content already names itself (a profile, a thread, a conversation) uses `PageFrame`, the same column with
-no header, rather than importing `AnimatedMain` directly. Widths come from `lib/layout-width.ts` (`DEFAULT_WIDTH`,
-`WIDE_WIDTH`); reading content is capped at 640px. Do not invent column widths.
+no header, rather than importing `AnimatedMain` directly. Neither takes a width: reading content is capped at 640px on
+every page by the shell. Do not invent column widths.
 
 ## Which pattern
 
@@ -108,12 +112,12 @@ Work through this for every new or edited page.
       extra padding indents the content a second time.
 - [ ] No sidebars or navigation re-implemented; the shell owns them. A new layer pinned to a screen edge is a design
       decision with an iOS cost: see "Rules of the road" below.
-- [ ] The page's **New** action (New list, New feed, New folder) is a labelled button at the end of the row it acts
-      on: `PageTabs`' `action` slot, or the end of the filter row. Not an unlabelled plus, and not a second header.
+- [ ] The page's **New** action (New list, New feed, New folder) is a labelled button at the end of the row it acts on:
+      `PageTabs`' `action` slot, or the end of the filter row. Not an unlabelled plus, and not a second header.
 - [ ] A filter inside a tab is `FilterChips` (`components/ui/filter-chips.tsx`), not a second `Tabs` bar: two stacked
       segmented bars read as two levels of navigation.
-- [ ] A directory row (communities, spaces, lists) is `DirectoryItem` with `DIRECTORY_ROW_CLASS`, so every list has
-      the same tile, hairline inset and 44px target.
+- [ ] A directory row (communities, spaces, lists) is `DirectoryItem` with `DIRECTORY_ROW_CLASS`, so every list has the
+      same tile, hairline inset and 44px target.
 
 ### Surfaces and tokens (design-language.md §0, §4)
 
@@ -292,7 +296,7 @@ These are the mistakes that make a page feel "off"; reviewers flag them:
    watch layout properties). Name what moves (`transition-colors`, `transition-[a,b]`). CI-enforced (§13 rule 8). If a
    layout property is what you want to animate, reach for a transform.
 3. A custom page header instead of `PageLayout`'s, or a sticky one. The title scrolls with the page.
-4. Arbitrary column widths instead of `lib/layout-width.ts`.
+4. Arbitrary column widths, or a page that widens, narrows or shifts the shell's one column (site-shell.css).
 5. Hand-rolled modals, spinners, empty states or copy buttons instead of the `components/ui/` primitives, or native
    `window.confirm` instead of `useConfirm`.
 6. Untranslated strings (missing `t()`), or `t()` without `defaultValue`.

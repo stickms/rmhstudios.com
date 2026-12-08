@@ -23,7 +23,7 @@ function JamPage() {
   const { slug } = Route.useParams();
   const { t } = useTranslation('f-competitive');
   return (
-    <PageLayout title={t('jam-page-title', { defaultValue: 'Game jam' })} backTo="/jams" wide>
+    <PageLayout title={t('jam-page-title', { defaultValue: 'Game jam' })} backTo="/jams">
       <JamDetail slug={slug} />
     </PageLayout>
   );

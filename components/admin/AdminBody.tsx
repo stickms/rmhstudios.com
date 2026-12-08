@@ -6,8 +6,8 @@ const WIDTHS = {
   narrow: 'max-w-3xl',
   /** The default admin measure: stat grids, lists, panels. */
   default: 'max-w-4xl',
-  /** Wide data views (charts, dense tables). */
-  wide: 'max-w-6xl',
+  // No `wide`: every admin page reads in the shell's one 640px column (site-shell.css, "ONE FRAME FOR EVERY PAGE").
+  // Dense tables scroll inside their own labelled region (AdminTableScroll) and grids auto-fill instead.
 } as const;
 
 /**

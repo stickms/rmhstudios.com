@@ -25,7 +25,7 @@ function PredictionsRoute() {
   const { t } = useTranslation('site');
   const notice = Route.useLoaderData();
   return (
-    <PageLayout title={t('predictions-title', { defaultValue: 'Predictions' })} wide>
+    <PageLayout title={t('predictions-title', { defaultValue: 'Predictions' })}>
       {notice.excluded ? <ExcludedNotice until={notice.until} /> : <RMHCoinsPage />}
     </PageLayout>
   );

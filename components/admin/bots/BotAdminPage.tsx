@@ -239,7 +239,6 @@ export function BotAdminPage() {
       title={t('bots-title', {
         defaultValue: 'AI Bots',
       })}
-      wide
       backTo="/admin"
     >
       <AdminBody>

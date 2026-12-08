@@ -61,7 +61,6 @@ export function AdminPatchNotes() {
       title={t('admin-title', {
         defaultValue: 'Patch notes',
       })}
-      wide
       backTo="/admin"
       backLabel={t('back-to-admin', {
         defaultValue: 'Back to admin',

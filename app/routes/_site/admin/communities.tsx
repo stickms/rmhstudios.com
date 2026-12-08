@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { AdminBody } from '@/components/admin/AdminBody';
 import { CommunitiesAdmin } from '@/components/admin/CommunitiesAdmin';
 import { PageLayout } from '@/components/feed/PageLayout';
-import { NoMargin } from '@/components/shell/NoMargin';
 import { COMMUNITY_FILTERS, type CommunityFilter } from '@/lib/admin/communities';
 
 export const Route = createFileRoute('/_site/admin/communities')({
@@ -31,11 +30,9 @@ function AdminCommunitiesPage() {
         defaultValue:
           'Open reports, quiet moderators and fast growth for every community. Take one out of discovery with a reason its moderators read.',
       })}
-      wide
       backTo="/admin"
     >
-      <NoMargin />
-      <AdminBody width="wide">
+      <AdminBody>
         <CommunitiesAdmin filter={filter} onFilterChange={(next) => void navigate({ search: { filter: next } })} />
       </AdminBody>
     </PageLayout>

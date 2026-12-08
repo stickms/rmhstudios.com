@@ -70,7 +70,7 @@ export function NewsFront({ data, search }: { data: NewsFrontData; search: NewsF
   });
 
   return (
-    <PageLayout title={t('rmh-news-title', { defaultValue: 'RMH News' })} wide>
+    <PageLayout title={t('rmh-news-title', { defaultValue: 'RMH News' })}>
       <PageTabs
         tabs={tabs}
         value={search.category ?? 'all'}

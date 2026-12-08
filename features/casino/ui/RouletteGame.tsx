@@ -85,7 +85,7 @@ export function RouletteGame({ coins, setCoins }: Props) {
   // Lobby view
   if (viewMode === 'lobby' || !roomInfo) {
     return (
-      <div className="flex flex-col gap-4 px-3 sm:px-4 py-4 sm:py-6">
+      <div className="flex flex-col gap-4 py-4 sm:py-6">
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-bold text-site-text">{t("roulette-rooms", { defaultValue: "Roulette Rooms" })}</h3>
           <Circle className={`h-3 w-3 fill-current ${statusColor}`} />
@@ -103,8 +103,10 @@ export function RouletteGame({ coins, setCoins }: Props) {
     if (sock) sock.emit(C2S.LEAVE_ROOM);
   };
 
+  // The table and its controls sit side by side only where the page column is wide enough for both (a container
+  // query: the site column is 640px on desktop, so at that width they stack, table first).
   return (
-    <div className="flex flex-col gap-4 px-3 sm:px-4 py-4 sm:py-6">
+    <div className="@container flex flex-col gap-4 py-4 sm:py-6">
       {/* Room header */}
       <div className="flex items-center justify-between gap-2 min-w-0">
         <div className="flex items-center gap-2 min-w-0">
@@ -127,11 +129,11 @@ export function RouletteGame({ coins, setCoins }: Props) {
         </div>
       </div>
 
-      <div className="w-full flex flex-col lg:flex-row lg:items-start gap-4">
+      <div className="w-full flex flex-col @3xl:flex-row @3xl:items-start gap-4">
         <div className="flex-1 min-w-0 p-3 sm:p-5">
           <RouletteTable coins={coins} />
         </div>
-        <div className="w-full lg:w-80 shrink-0 p-3 sm:p-4">
+        <div className="w-full @3xl:w-80 shrink-0 p-3 sm:p-4">
           <RouletteControls coins={coins} />
         </div>
       </div>

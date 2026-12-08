@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { AdminScroll } from '@/components/admin/AdminRows';
 import { toast } from '@/lib/toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -133,7 +134,7 @@ function TraderBotsForm({ data, onSaved }: { data: TraderAdminData; onSaved: (d:
               : t('bot-traders-off', { defaultValue: 'Trading is off (kill switch)' })}
           </Label>
         </div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,12rem),1fr))] gap-4">
           {TRADER_NUMERIC_FIELDS.map((f) => {
             const { min, max } = TRADER_SETTINGS_BOUNDS[f];
             const id = `bot-traders-${f}`;
@@ -178,7 +179,7 @@ function TraderBotsForm({ data, onSaved }: { data: TraderAdminData; onSaved: (d:
           })}
         </p>
       ) : (
-        <div className="overflow-x-auto">
+        <AdminScroll label={t('bot-traders-table-label', { defaultValue: 'Trader bots' })}>
           <table className="t-body w-full min-w-[40rem] text-start">
             <thead className="text-site-text-muted">
               <tr className="border-b border-site-border">
@@ -239,7 +240,7 @@ function TraderBotsForm({ data, onSaved }: { data: TraderAdminData; onSaved: (d:
               ))}
             </tbody>
           </table>
-        </div>
+        </AdminScroll>
       )}
     </section>
   );

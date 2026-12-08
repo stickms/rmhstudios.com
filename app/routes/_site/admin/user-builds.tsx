@@ -105,7 +105,6 @@ function AdminUserBuildsPage() {
       description={t("user-builds-description", { defaultValue: "Search, moderate, and manage all user-submitted builds." })}
       backTo="/admin"
       backLabel={t("back-to-admin", { defaultValue: "Back to admin" })}
-      wide
     >
       <AdminBody>
         <SearchField
