@@ -39,5 +39,7 @@ export const blogPostSchema = z.object({
     .nullish(),
   // Keep the Log off the main site and publish it only in its business's newsroom (`newsroomOnlyRefusal`).
   newsroomOnly: z.boolean().default(false),
+  // Announce sitewide without emailing the `announcements` list (lib/blog/announcement-email.server.ts).
+  announcementNoEmail: z.boolean().default(false),
   ...saveAnnouncementFieldsSchema.shape,
 });
