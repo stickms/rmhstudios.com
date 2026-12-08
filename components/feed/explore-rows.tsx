@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { api } from '@/lib/contract/client';
 import { notifyFollowChanged } from '@/lib/discovery/margin-query';
 import { toggleFollowApi } from '@/lib/profile/follow.contract';
-import { useSession } from '@/components/Providers';
+import { useSession } from '@/components/session/session-context';
 import { Button } from '@/components/ui/button';
 import { UserAvatar } from '@/components/ui/UserAvatar';
 import { WhyTrending } from '@/components/discovery/WhyTrending';
