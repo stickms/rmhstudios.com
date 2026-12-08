@@ -204,6 +204,8 @@ interface StackRef {
   /** Native mode: each item's top in the stack's own scroll box, and the room above the first line. */
   ntops: number[];
   npad: number;
+  /** Native mode: each item's own blocks (its children), as [top, bottom] from the item's top. */
+  nparts: [number, number][][];
   /** Native mode: the room an item may move up into under the top bar, and where the box's clear view ends. */
   nslack: number;
   nroom: number;
@@ -215,6 +217,12 @@ interface StackRef {
   current: number;
   /** The window-relative top of the item the window's foot cuts (hidden whole), or -1 for none. */
   cut: number;
+}
+
+/** Native mode: a rest of a stack's own box (its scroll) and the item read there. */
+interface NativeRest {
+  top: number;
+  item: number;
 }
 
 /**
@@ -395,6 +403,15 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
         // The box's clear view: below the top bar's fade, above the foot's (the rail and its flag; styles/stack.css).
         const nslack = fcs ? Math.max(0, npad - (parseFloat(fcs.getPropertyValue('--rc-bt')) || 0) - 24) : 0;
         const nroom = fcs ? el.clientHeight - (parseFloat(fcs.paddingBlockEnd) || 0) - 20 : 0;
+        const nparts = pinned
+          ? []
+          : items.map((it) => {
+              const t0 = it.getBoundingClientRect().top;
+              return Array.from(it.children).map((c): [number, number] => {
+                const r = c.getBoundingClientRect();
+                return [r.top - t0, r.bottom - t0];
+              });
+            });
         return {
           el,
           id: el.id,
@@ -410,6 +427,7 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
           heights: items.map((it) => it.offsetHeight),
           ntops,
           npad,
+          nparts,
           nslack,
           nroom,
           wantTop: old?.wantTop ?? -1,
@@ -419,6 +437,19 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
           cut: old?.cut ?? -1,
         };
       });
+      // Native mode: tail room under the column (styles/stack.css) so the last rests can head the box too, rather than
+      // meet at the end of what it scrolls with an item before them cut by the top bar.
+      for (const s of stacks) {
+        const had = parseFloat(s.el.style.getPropertyValue('--rc-tail')) || 0;
+        let tail = 0;
+        if (!s.pinned && s.ntops.length > 1) {
+          const need = nativeRests(s, Number.POSITIVE_INFINITY).reduce((m, r) => Math.max(m, r.top), 0);
+          tail = Math.max(0, Math.ceil(need - (nativeMax(s) - had)));
+        }
+        if (tail === had) continue;
+        if (tail > 0) s.el.style.setProperty('--rc-tail', `${tail}px`);
+        else s.el.style.removeProperty('--rc-tail');
+      }
       return changed;
     };
 
@@ -504,39 +535,47 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
      * The scroll that rests item `i` at the top of the box. An item whose end would sit under the foot's fade (the
      * rail and its flag) rests higher, by as much as the room under the top bar allows, so its last line clears it.
      */
-    const nativeRest = (s: StackRef, i: number): number => {
+    const nativeRest = (s: StackRef, i: number, cap = nativeMax(s)): number => {
       const top = s.ntops[i];
       if (top === undefined) return 0;
       const over = s.npad + (s.heights[i] ?? 0) - s.nroom;
       const lift = over > 0 ? Math.min(over, s.nslack) : 0;
-      return clampTravel(top - s.npad + lift, 0, Math.max(0, s.el.scrollHeight - s.el.clientHeight));
+      return clampTravel(top - s.npad + lift, 0, cap);
     };
+    /** Native mode: what the stack's own box can scroll. */
+    const nativeMax = (s: StackRef): number => Math.max(0, s.el.scrollHeight - s.el.clientHeight);
     /**
-     * Whether the stack's first item needs a rest of its own after the stack's start: at the start the aside heads the
-     * box and the first item's end is under the foot, so it would never be seen whole.
+     * Native mode: every rest of the stack's own box, in order, from its start (the aside heads it, item 0 read).
+     * Each item rests at the top; an item still too tall for the room rests again where its first block the foot would
+     * cut heads the box, so all of it is read; the first item has a rest of its own where its end is under the foot at
+     * the start. Rests that meet (at the end of what the box can scroll) are one, read as the last item. `cap`
+     * (Infinity) gives the rests the box would need, for its tail room.
      */
-    const nativeLead = (s: StackRef): boolean =>
-      !s.pinned && s.ntops.length > 1 && (s.ntops[0] ?? 0) + (s.heights[0] ?? 0) > s.nroom + 1 && nativeRest(s, 0) > 1;
-    /**
-     * Native mode: whether item `i` (1 on) rests where the rest before it does (the last items can share the end of
-     * what the box can scroll). Such items are one stop, read together as the last of them.
-     */
-    const nativeSame = (s: StackRef, i: number): boolean => {
-      if (i < 1) return false;
-      const before = i === 1 ? (nativeLead(s) ? nativeRest(s, 0) : 0) : nativeTop(s, i - 1);
-      return Math.abs(nativeTop(s, i) - before) < 2;
-    };
-    /** Native mode: the last item that rests where item `i` does. */
-    const nativeLast = (s: StackRef, i: number): number => {
-      let j = i;
-      while (j + 1 < s.items.length && nativeSame(s, j + 1)) j += 1;
-      return j;
-    };
-    /** Native mode: the rests items 1 to `i` add, items that share one counted once. */
-    const nativeRank = (s: StackRef, i: number): number => {
-      let n = 0;
-      for (let k = 1; k <= i; k += 1) if (!nativeSame(s, k)) n += 1;
-      return n;
+    const nativeRests = (s: StackRef, cap = nativeMax(s)): NativeRest[] => {
+      const out: NativeRest[] = [{ top: 0, item: 0 }];
+      const clear = Math.max(0, s.npad - s.nslack);
+      const add = (to: number, item: number) => {
+        const top = clampTravel(to, 0, cap);
+        const last = out[out.length - 1]!;
+        if (Math.abs(top - last.top) < 2) last.item = Math.max(last.item, item);
+        else if (top > last.top) out.push({ top, item });
+      };
+      for (let i = 0; i < s.ntops.length; i += 1) {
+        const start = s.ntops[i]!;
+        const h = s.heights[i] ?? 0;
+        if (i > 0 || start + h > s.nroom + 1) add(nativeRest(s, i, cap), i);
+        let at = nativeRest(s, i, Infinity);
+        // The item's blocks, item-relative: the first one the foot cuts at this rest heads the next one.
+        // (An end a few px into the foot's fade, a control's edge, is not worth a rest.)
+        for (let n = 0; n < 8 && start + h - at > s.nroom + 8; n += 1) {
+          // It heads the box's clear view, so the block before it is under the top bar's fade, not cut by it.
+          const part = (s.nparts[i] ?? []).find(([t, b]) => start + t - at > clear + 1 && start + b - at > s.nroom + 1);
+          if (!part) break;
+          at = start + part[0] - clear;
+          add(at, i);
+        }
+      }
+      return out;
     };
     /**
      * The box-relative top of the first block inside `el` that ends past `limit` (descending into a cut block to its
@@ -554,8 +593,8 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
     /**
      * Native mode, at rest (the box's start, or a rest Back or Forward sent it to): where the foot's fade (the rail and
      * its flag) would cut text, the box is masked from there (styles/stack.css), as the pinned window's foot cut does.
-     * An item after the one read is hidden whole; the one read, or one too tall for the box, from its first cut block.
-     * Cleared while the reader scrolls the box by hand.
+     * An item after the one read is hidden whole, or from its first cut block when it is too tall for the box. The item
+     * a rest sent the box to is never cut. Cleared while the reader scrolls the box by hand.
      */
     const nativeCut = (s: StackRef) => {
       let c = -1;
@@ -571,6 +610,8 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
           const h = s.heights[i] ?? 0;
           if (t >= s.el.clientHeight) break;
           if (t + h <= s.nroom + 1) continue;
+          // The item a rest sent the box to heads it: never cut into it (one taller than the room reads on by hand).
+          if (atWant && i <= read) break;
           if (i > read && h <= s.nroom - clear) c = Math.round(t);
           else {
             boxTop ??= s.el.getBoundingClientRect().top;
@@ -681,6 +722,31 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
         if (cur) keep(cur);
       }
       return out;
+    };
+
+    /**
+     * The logical extent of a panel's own reading (its reading boxes and lines of text, wherever they sit along the
+     * tape), or null where it has none or it is wider than a screen.
+     */
+    const ownExtent = (el: HTMLElement): Block | null => {
+      let lo = Number.POSITIVE_INFINITY;
+      let hi = Number.NEGATIVE_INFINITY;
+      const take = (r: DOMRect) => {
+        if (r.width < 2 || r.height < 2) return;
+        const a = logicalStart(r);
+        lo = Math.min(lo, a);
+        hi = Math.max(hi, a + r.width);
+      };
+      for (const b of el.querySelectorAll(READING_BOXES)) if (!b.closest(NOT_READ)) take(b.getBoundingClientRect());
+      const range = document.createRange();
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        if (!n.textContent?.trim() || n.parentElement?.closest(NOT_READ)) continue;
+        range.selectNodeContents(n);
+        for (const r of range.getClientRects()) take(r);
+      }
+      if (!Number.isFinite(lo) || hi - lo > viewport - 2 * EDGE_GUTTER) return null;
+      return [lo, hi];
     };
 
     /** The bottom of a panel's content, from the top of its padding box (scrolled content counted). */
@@ -845,6 +911,19 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
         const whole = Math.max(0, (Number.isFinite(end) ? end + EDGE_GUTTER : p.start + p.width) - viewport);
         const wideHi = Math.min(max, p.start);
         let st = panelStop(want, lo, hi, Math.max(whole, last + minHop), wideHi, viewport, blocks, p.start);
+        // Touch: where the nearest clean place leaves the panel's own reading (its tickets, notes) off screen or cut,
+        // a clean place that shows all of it whole, when one is a hop on from the stop before.
+        if (coarse) {
+          const own = ownExtent(panelEls[i]!);
+          if (own && (own[0] < st + EDGE_GUTTER - 0.5 || own[1] > st + viewport - EDGE_GUTTER + 0.5)) {
+            const oLo = Math.max(0, own[1] + EDGE_GUTTER - viewport, last + minHop);
+            const oHi = Math.min(max, own[0] - EDGE_GUTTER);
+            if (oLo <= oHi) {
+              const o = cleanStop(clampTravel(want, oLo, oHi), oLo, oHi, viewport, blocks);
+              if (edgeCost(o, viewport, blocks) === 0) st = o;
+            }
+          }
+        }
         // Still cut: a shorter hop (a twentieth of a screen) to a clean place that shows the panel whole keeps the
         // panel a stop of its own.
         const nearHop = Math.max(STOP_EPS * 6, viewport * 0.05);
@@ -1090,14 +1169,13 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
       let total = rests.length;
       for (const s of stacks) {
         if (s.pinned || s.items.length < 2) continue;
-        // The first item's own rest, where it has one, is counted too.
-        const lead = nativeLead(s) ? 1 : 0;
-        const rests = nativeRank(s, s.items.length - 1);
-        total += rests + lead;
-        if (p > s.mark.start + STOP_EPS) at += rests + lead;
+        // Each rest of its own box after its start is counted (the start is the tape's stop).
+        const own = nativeRests(s);
+        total += own.length - 1;
+        if (p > s.mark.start + STOP_EPS) at += own.length - 1;
         else if (p >= s.mark.start - STOP_EPS) {
-          const cur = s.mark.at ?? 0;
-          at += nativeRank(s, cur) + (lead && (cur > 0 || s.el.scrollTop >= nativeRest(s, 0) - 2) ? 1 : 0);
+          const top = s.el.scrollTop;
+          for (let k = 1; k < own.length; k += 1) if (own[k]!.top <= top + 2) at += 1;
         }
       }
       return [at, total];
@@ -1344,37 +1422,14 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
           (st) =>
             !st.pinned && st.ntops.length > 1 && Math.abs(clampTravel(st.mark.start, 0, max) - b) <= STOP_EPS,
         );
-        // One rest at a time: items that share the end of what the box can scroll are one rest, read as the last.
+        // One rest of its own box at a time (nativeRests), then the tape moves.
         if (s) {
-          const cur = s.mark.at ?? 0;
           const top = s.el.scrollTop;
-          // The first item's own rest, between the stack's start and the second item, where it has one.
-          const lead = nativeLead(s) ? nativeRest(s, 0) : -1;
-          let to = -1;
-          if (kind === 'next' && cur === 0 && lead > 0 && top < lead - 1) {
-            scrollNativeTo(s, 0, lead);
-            update();
-            return;
-          }
-          if (kind === 'next') {
-            let j = cur + 1;
-            while (j < s.items.length && Math.abs(nativeTop(s, j) - top) < 2) j += 1;
-            if (j < s.items.length) to = nativeLast(s, j);
-          } else if (kind === 'previous') {
-            if (nativeTop(s, cur) < top - 1) to = cur;
-            else {
-              let k = cur - 1;
-              while (k > 0 && Math.abs(nativeTop(s, k) - top) < 2) k -= 1;
-              to = k >= 0 && Math.abs(nativeTop(s, k) - top) >= 2 ? k : -1;
-            }
-          }
-          if (kind === 'previous' && to === 0 && lead > 0 && top > lead + 1 && cur > 0) {
-            scrollNativeTo(s, 0, lead);
-            update();
-            return;
-          }
-          if (to >= 0) {
-            scrollNative(s, to);
+          const own = nativeRests(s);
+          const r =
+            kind === 'next' ? own.find((x) => x.top > top + 1) : own.filter((x) => x.top < top - 1).pop();
+          if (r) {
+            scrollNativeTo(s, r.item, r.top);
             update();
             return;
           }

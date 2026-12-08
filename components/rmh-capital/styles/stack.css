@@ -64,6 +64,8 @@
   display: flex;
   flex-direction: column;
   gap: clamp(40px, calc(var(--rc-h) * 0.08), 88px);
+  /* Tail room (useTape, native mode only) so the last item can rest at the top of the box. */
+  padding-block-end: var(--rc-tail, 0px);
 }
 .rmhc-root .rc-stack-item {
   display: flex;
@@ -99,15 +101,15 @@
 .rmhc-root .rc-stack:is(.rc-tone-paper, .rc-tone-tint) {
   -webkit-mask-image: linear-gradient(
     to bottom,
-    transparent calc(var(--rc-bt) - 4px),
-    #000 calc(var(--rc-bt) + 20px),
+    transparent calc(var(--rc-bt) + 2px),
+    #000 calc(var(--rc-bt) + 24px),
     #000 min(calc(100% - var(--rc-bb) - var(--rc-foot) - 20px), calc(var(--rc-cut) - 16px)),
     transparent min(calc(100% - var(--rc-bb) - var(--rc-foot) + 4px), var(--rc-cut))
   );
   mask-image: linear-gradient(
     to bottom,
-    transparent calc(var(--rc-bt) - 4px),
-    #000 calc(var(--rc-bt) + 20px),
+    transparent calc(var(--rc-bt) + 2px),
+    #000 calc(var(--rc-bt) + 24px),
     #000 min(calc(100% - var(--rc-bb) - var(--rc-foot) - 20px), calc(var(--rc-cut) - 16px)),
     transparent min(calc(100% - var(--rc-bb) - var(--rc-foot) + 4px), var(--rc-cut))
   );

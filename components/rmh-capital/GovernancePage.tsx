@@ -21,7 +21,6 @@ import { Ink } from './ink/Ink';
 import { Panel } from './tape/Panel';
 import { Stack, StackItem } from './tape/Stack';
 import { Tape } from './tape/Tape';
-import { ITEM_LEAD } from './tape/tape-math';
 import { tapeStore } from './tape/store';
 import type { TapeState } from './tape/store';
 import { CapLink } from './ui/CapLink';
@@ -109,40 +108,21 @@ function Org({
 }
 
 /**
- * The roster's lit seat: the person at the top of the window, the item a Forward stop or an index click brings there.
- * The engine marks the item on its reading line, a third of the way down, which in a column of short items is the
- * next person; here the seat follows the stop instead. Written as `aria-current="step"` on the seat (over the
- * engine's own mark, every time the store changes) and as `data-at` on the drawing, which lights that person's line
- * of report. Native (unpinned) stacks light nothing, as the engine does.
+ * The roster's lit seat: the person the engine marks current, the one the rail and the stack's index name at every
+ * stop (where the last people share a stop, the last of them). Written as `aria-current="step"` on the seat (over
+ * the engine's own mark, every time the store changes) and as `data-at` on the drawing, which lights that person's
+ * line of report. Native (unpinned) stacks light nothing, as the engine does.
  */
 function useLitSeat(stackId: string, orgRef: RefObject<HTMLDivElement | null>) {
   useEffect(() => {
     const org = orgRef.current;
     const stack = document.getElementById(stackId);
-    const frame = stack?.querySelector<HTMLElement>(':scope > .rc-stack-frame');
-    const win = stack?.querySelector<HTMLElement>('.rc-stack-window');
-    const col = stack?.querySelector<HTMLElement>('.rc-stack-col');
-    if (!org || !stack || !frame || !win || !col) return;
+    if (!org || !stack) return;
     const seats = Array.from(org.querySelectorAll<HTMLAnchorElement>('a.rc-gov-seat'));
-    let tops: number[] = [];
-    let pinned = false;
-    const measure = () => {
-      tops = Array.from(col.querySelectorAll<HTMLElement>(':scope > [data-rc-item]')).map((it) => it.offsetTop);
-      pinned = getComputedStyle(frame).position === 'sticky';
-    };
     const apply = (s: TapeState) => {
       const st = s.stacks[stackId];
-      let cur = -1;
-      if (st && pinned) {
-        // The column moves by the run's progress times the engine's own run length (--rc-over on the stack), which
-        // can differ from the column's overflow when the last items share a stop.
-        const over = Number.parseFloat(stack.style.getPropertyValue('--rc-over')) || 0;
-        const shown = st.p * over;
-        cur = 0;
-        tops.forEach((top, i) => {
-          if (top - ITEM_LEAD <= shown + 2) cur = i;
-        });
-      }
+      // Pinned: the engine's own current item (tape/useTape writes the run on the stack only then).
+      const cur = st && stack.style.getPropertyValue('--rc-run') ? st.current : -1;
       seats.forEach((a, i) => {
         if (i === cur) {
           if (a.getAttribute('aria-current') !== 'step') a.setAttribute('aria-current', 'step');
@@ -154,19 +134,8 @@ function useLitSeat(stackId: string, orgRef: RefObject<HTMLDivElement | null>) {
         else delete org.dataset.at;
       }
     };
-    measure();
     apply(tapeStore.get());
-    const ro = new ResizeObserver(() => {
-      measure();
-      apply(tapeStore.get());
-    });
-    ro.observe(col);
-    ro.observe(win);
-    const off = tapeStore.subscribe(apply);
-    return () => {
-      off();
-      ro.disconnect();
-    };
+    return tapeStore.subscribe(apply);
   }, [stackId, orgRef]);
 }
 
