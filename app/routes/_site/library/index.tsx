@@ -425,7 +425,6 @@ function Library() {
       <VibeStyles />
       <LibraryStyles />
       <PageLayout
-        wide
         title={t('library-heading', { defaultValue: 'Library' })}
         description={t('archive-description', {
           defaultValue:

@@ -4,8 +4,8 @@
    as one plain tabular line, and the site's map poured in a pool on the 28px curve: the web drawn in the theme's ink
    on the pool, hubs as ink droplets, leaves as small squircles, the pointed-at cluster in the accent while the rest
    dims. The Editions treatment (the name set sideways up the hero, mono index and stat cards, the fixed navy panel) is
-   gone; the page's own title is PageLayout's. On a phone it stacks; from 1024px the head, pills and numbers stand in a
-   column beside the square map.
+   gone; the page's own title is PageLayout's. It stacks at every width: the head, the pills (the stem's rail carries
+   them from 1024px), the map across the column, then the numbers.
 
    Map positions arrive as unitless numbers in the layout's space (1000 wide by --h tall; lib/explore-index.ts), wide
    from 360px and tall below; a link at (--x, --y) sits on the end of its line because the nodes, the SVG and the web's
@@ -16,13 +16,6 @@
    Interaction is CSS only: pointing at or focusing anything in a cluster (or its pill) lights the cluster and dims the
    others. Opacity and colour only, under 200 ms, and nothing moves at rest. A node dragged with the mouse
    (web/stage.ts) moves the web while it is held, which springs back to its layout and then stops. */
-
-/* Explore's column fills the wide frame for the hero; the rest (the AI slot, results, recommendations) keeps a measure
-   that reads as rows, centred under the hero so the page stays centred as it scrolls (owner, 2026-12-05). */
-.explore-column > :not(.xi, .xs, [data-slot='page-controls']) {
-  max-inline-size: 880px;
-  margin-inline: auto;
-}
 
 /* The web's palette, derived from the theme (so Day, Night, every bought theme and every colour-vision mode carry it):
    the pool's colour made opaque (the canvas and the labels' backing need a solid), the ink for hubs and labels, the
@@ -422,9 +415,32 @@
   }
 }
 
-/* Wide: the head, the pills and the numbers in a column at the inline start, the square map beside it. */
+/* Desktop. On the page the hero is in the reading column (592px, 640px from 1600; Explore is not `wide`, owner
+   2026-12-08), so it stacks as it does on a phone over the whole measure: the head, the square map at the column's
+   width, and the numbers on one line under it as its caption. A map beside the head left it 320px across there. The
+   `~` modal (explore-modal.css) is wider than the column and keeps the side-by-side layout: the head and the numbers
+   in a column at the inline start, the square map beside it. */
 @media (min-width: 1024px) {
-  .xi {
+  .xi-kicker {
+    padding-block-start: 8px;
+    font-size: 21.25px;
+    line-height: 28px;
+    letter-spacing: -0.01em;
+  }
+  /* From 1024px the stem's rail under "Explore" is the index (ExploreSidebarIndex), so the hero does not repeat it. */
+  .explore-column .xi > .xi-index {
+    display: none;
+  }
+  .xi-map {
+    aspect-ratio: 1;
+  }
+  .explore-column .xi {
+    row-gap: 8px;
+  }
+  .explore-column .xi-map {
+    margin-block-start: 8px;
+  }
+  .xm .xi {
     grid-template-columns: minmax(0, 0.72fr) minmax(0, 1fr);
     grid-template-rows: auto auto auto minmax(0, 1fr);
     grid-template-areas:
@@ -436,24 +452,15 @@
     row-gap: 16px;
     align-items: start;
   }
-  .xi-kicker {
+  .xm .xi-kicker {
     grid-area: kicker;
-    padding-block-start: 8px;
-    font-size: 21.25px;
-    line-height: 28px;
-    letter-spacing: -0.01em;
   }
-  /* From 1024px the stem's rail under "Explore" is the index (ExploreSidebarIndex), so the hero does not repeat it. */
-  .explore-column .xi > .xi-index {
-    display: none;
-  }
-  .xi-stats {
+  .xm .xi-stats {
     grid-area: stats;
     flex-direction: column;
   }
-  .xi-map {
+  .xm .xi-map {
     grid-area: map;
-    aspect-ratio: 1;
   }
 }
 

@@ -244,7 +244,7 @@
   .site-shell__frame:not(:has([data-shell-margin='off'])) .site-main [data-slot='site-main-column']:not([data-wide]) {
     max-inline-size: none;
   }
-  /* A page with no margin (Explore, and every <NoMargin /> page) or one that fills its column takes the fluid track,
+  /* A page with no margin (every <NoMargin /> page) or one that fills its column (`wide`) takes the fluid track,
      with an empty end column as wide as the stem so its content centres on the window. */
   .site-shell__frame:has([data-shell-margin='off']),
   .site-shell__frame:not(:has([data-shell-margin='off'])):has([data-slot='site-main-column'][data-wide]) {
