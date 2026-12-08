@@ -24,8 +24,6 @@ export interface AppearancePrefs {
   readableFont: boolean;
   colorVision: string | null;
   jellyMotion: string | null;
-  /** Flyover: 'on' | 'off'; null = never chosen (On). */
-  flyover: string | null;
   /** The reader's fonts (lib/appearance/fonts.ts); null = never chosen. */
   fontMain: string | null;
   fontReading: string | null;

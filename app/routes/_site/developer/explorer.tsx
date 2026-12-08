@@ -34,7 +34,6 @@ function ExplorerPage() {
       })}
       backTo="/developer"
       backLabel={t('page-back', { defaultValue: 'Developer API' })}
-      wide
     >
       <ApiExplorer
         op={op}

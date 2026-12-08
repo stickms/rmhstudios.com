@@ -96,7 +96,7 @@ export function MetricsSection() {
         <div
           role="status"
           aria-label={t('metrics-loading', { defaultValue: 'Loading the metrics' })}
-          className="mt-3 grid gap-3 xl:grid-cols-2"
+          className="mt-3 grid gap-3"
         >
           {Array.from({ length: 4 }, (_, i) => (
             <div key={i} aria-hidden className="min-w-0">
@@ -111,7 +111,7 @@ export function MetricsSection() {
         </div>
       ) : (
         // Keep the previous charts on screen (dimmed) while a new range loads.
-        <div className={cn('mt-3 grid gap-3 xl:grid-cols-2', loading && 'opacity-60', arrival)}>
+        <div className={cn('mt-3 grid gap-3', loading && 'opacity-60', arrival)}>
           {series.map((s) => (
             <MetricChart key={s.key} series={s} deploys={deploys} withDate={range === '7d'} />
           ))}

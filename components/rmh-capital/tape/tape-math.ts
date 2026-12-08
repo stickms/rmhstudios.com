@@ -42,14 +42,228 @@ export function progress(pos: number, max: number): number {
   return max > 0 ? clampTravel(pos / max, 0, 1) : 0;
 }
 
-/** One panel as the rail sees it. `anchor` is where its tick sits (logical px), `width` its inline size. */
+/**
+ * One panel as the rail sees it. `anchor` is where its tick sits (logical px), `width` its inline size. `xEnd` is
+ * the axis value at the panel's inline end, for a panel that stands for a span of the axis (an axis break): the
+ * readout runs from `x` to `xEnd` across it. `stack` is the index of the stack this panel is, in the stack list.
+ */
 export interface PanelMark {
   anchor: number;
   start: number;
   width: number;
   tick?: string;
   x?: number;
+  xEnd?: number;
   stop: boolean;
+  stack?: number;
+  /** The panel's stop puts its start at the screen's edge, not its tick at the marker (`data-rc-rest="edge"`). */
+  edge?: boolean;
+}
+
+/**
+ * One pinned stack as the tape sees it (all px, logical). The stack's frame is pinned while the tape is between
+ * `start` and `start + run`; over that run its column moves up by `over`. `win` is the window's height, and each item's
+ * `top` is its offset in the column (unaffected by the column's translate).
+ */
+export interface StackMark {
+  start: number;
+  run: number;
+  over: number;
+  win: number;
+  /** Each item's top in the column, and its height where measured (so the item before can clear the window). */
+  items: { top: number; h?: number; tick?: string; x?: number }[];
+  /** `cards`: one item at a time, switched at the midpoints between item stops. */
+  cards?: boolean;
+  /** A stack that scrolls natively (no run): the item its own vertical scroll shows. */
+  at?: number;
+  /** Each item's column shift at its stop ({@link stackShifts}); without it, {@link headShift} held inside the run. */
+  shifts?: number[];
+}
+
+/** The room above an item in the window, so a stop never rests with the item's first line under the top fade. */
+export const ITEM_LEAD = 28;
+
+/*
+ * THE STOP MODEL
+ *
+ * A stop is a tape position the tape rests at: after Back, Forward, PageUp, PageDown or Space, an index link, a hash
+ * or keyboard focus. Every stop keeps one invariant: no text is cut by either screen edge, and every stack item can
+ * be seen whole at a stop of its own.
+ *
+ * - A panel's stop puts its tick at the marker when the panel then fits ({@link stopTarget}; on touch its start at the
+ *   screen's edge), and is then moved, never so far that the marker leaves the panel, to the nearest place where no
+ *   reading block straddles either screen edge ({@link cleanStop}). On touch the panel's snap point is moved with it.
+ * - A pinned stack's items each have a stop of their own ({@link stackShifts}): an item's top at the window's top less
+ *   `ITEM_LEAD`, the items above it wholly above the window, until the items left all fit the window: they are read
+ *   together, whole, at that item's stop, which ends the run. No stop rests with an item cut by the window's top, no
+ *   two stops of a stack are a few px apart, and the last stop never leaves one short item over an empty window. An
+ *   item cut by the window's foot at a stop is hidden there (useTape's foot cut).
+ * - The count is one per place the tape rests at (the stops, merged within `STOP_EPS`): every Forward adds one, and
+ *   the total is the number of Forward moves from the start to the end plus one. The server prints one per stop panel
+ *   and stack item; the two agree wherever no two panels rest at one place.
+ * - Inside paginated columns (an article, {@link pageHop}) Back and Forward rest on whole columns.
+ * - A page move goes straight to the next stop unless it would pass over a reading block the reader never sees whole
+ *   ({@link skipsBlocks}); only then is it capped at `pageReach`, on a clean place.
+ * - The current item at a run position switches halfway between two item stops ({@link stackCurrent}), so at every
+ *   item stop the item at the window's top is the current one, the one the index marks and the rail names.
+ */
+
+/**
+ * How far the column moves for item `i` to head the window: its top at the window's top less the lead, or, where the
+ * gap above it is narrower than the lead, just far enough that the item before it has wholly left the window (no
+ * line of it rests under the top fade). Never past the item's own top. Unclamped by the run.
+ */
+export function headShift(items: StackMark['items'], i: number): number {
+  const it = items[i];
+  if (!it || i === 0) return 0;
+  const prev = items[i - 1]!;
+  const clear = prev.h !== undefined ? prev.top + prev.h + 1 : -Infinity;
+  return Math.max(0, Math.min(it.top, Math.max(it.top - ITEM_LEAD, clear)));
+}
+
+/**
+ * How far a pinned stack's column moves over its run: nothing when the column fits its window; else enough to show
+ * the column's foot, and at least enough for the last item to head the window ({@link headShift}).
+ */
+export function stackOver(colHeight: number, winHeight: number, lastShift: number, held = false): number {
+  if (!(colHeight - winHeight > 1)) return 0;
+  // The last items read together at one stop (stackShifts): the run ends there, not at the column's padding.
+  if (held) return Math.max(0, Math.round(lastShift));
+  return Math.max(0, Math.round(Math.max(colHeight - winHeight, lastShift)));
+}
+
+/**
+ * How far a pinned column moves for each item's stop: each item heads the window ({@link headShift}), so every stop
+ * starts the window on an item's first line and two items never share a stop a few px apart. Once the items from one
+ * on to the column's last all fit the window above its foot band (`foot` px), that item's stop is the last: the
+ * trailing items are read there together, whole, rather than the last one alone over an empty window. 0 throughout
+ * for a column that fits its window.
+ */
+export function stackShifts(items: StackMark['items'], colHeight: number, winHeight: number, foot = 0): number[] {
+  if (!(colHeight - winHeight > 1)) return items.map(() => 0);
+  const out: number[] = [];
+  for (let i = 0; i < items.length; i += 1) {
+    out.push(i === 0 ? 0 : Math.max(Math.round(headShift(items, i)), out[i - 1]!));
+  }
+  const last = items[items.length - 1];
+  if (last?.h !== undefined) {
+    const end = last.top + last.h;
+    const k = out.findIndex((s) => end - s <= winHeight - foot);
+    if (k >= 0) for (let j = k + 1; j < out.length; j += 1) out[j] = out[k]!;
+  }
+  return out;
+}
+
+/** Whether a column's last items share their stop ({@link stackShifts}): its run then ends at that stop. */
+export function stackHeld(shifts: number[]): boolean {
+  return shifts.length > 1 && shifts[shifts.length - 1] === shifts[shifts.length - 2];
+}
+
+/**
+ * Where the window cuts off the column at its foot when the column has moved `shown` px: the window-relative top of
+ * the first item that the foot band (`foot` px, the fade) or the window's end cuts, so the item can be hidden whole
+ * rather than read as half a line; `null` when no item is cut there. An item too tall for the window is never hidden.
+ */
+export function footCut(items: { top: number; h: number }[], shown: number, win: number, foot: number, lead = ITEM_LEAD): number | null {
+  for (const it of items) {
+    const top = it.top - shown;
+    const bottom = top + it.h;
+    if (bottom <= win - foot + 1 || top >= win) continue;
+    if (it.h > win - foot - lead) continue;
+    if (top < lead - 1) continue;
+    return Math.round(top);
+  }
+  return null;
+}
+
+/** How far the column has moved when item `i` heads the window (0 for the first), held inside the run. */
+export function itemTranslate(s: Pick<StackMark, 'over' | 'items' | 'shifts'>, i: number): number {
+  if (!s.items[i] || i === 0 || !(s.over > 0)) return 0;
+  return clampTravel(s.shifts?.[i] ?? headShift(s.items, i), 0, s.over);
+}
+
+/**
+ * Whether a move from `from` straight to `to` would pass over something the reader never sees whole: a reading block
+ * that fits a screen, lies between the two screens' starts, and is whole on neither. A page move is capped at a
+ * screen only when it would.
+ */
+export function skipsBlocks(blocks: Block[], from: number, to: number, viewport: number): boolean {
+  const lo = Math.min(from, to);
+  const hi = Math.max(from, to);
+  for (const [a, b] of blocks) {
+    if (b - a > viewport - 2 * EDGE_GUTTER) continue;
+    if (b <= lo + viewport || a >= hi) continue;
+    const seen = (at: number) => a >= at - 0.5 && b <= at + viewport + 0.5;
+    if (!seen(lo) && !seen(hi)) return true;
+  }
+  return false;
+}
+
+/** How far through a stack's run the tape is at `pos`, 0 to 1 (0 for a stack that does not pin). */
+export function stackProgress(pos: number, s: Pick<StackMark, 'start' | 'run'>): number {
+  if (!(s.run > 0)) return 0;
+  return clampTravel((pos - s.start) / s.run, 0, 1);
+}
+
+/** The run fraction at which an item at `top` reaches the window's top (less the lead), 0 to 1. */
+export function itemFraction(top: number, over: number, lead = ITEM_LEAD): number {
+  if (!(over > 0)) return 0;
+  return clampTravel((top - lead) / over, 0, 1);
+}
+
+/** The tape position at which item `i` of a stack is at the window's top. */
+export function itemStop(s: StackMark, i: number): number {
+  const it = s.items[i];
+  if (!it || i === 0 || !(s.over > 0)) return s.start;
+  return s.start + (itemTranslate(s, i) / s.over) * s.run;
+}
+
+/** The stops a stack's items add, after the stack's own (item 0 is at the stack's start). */
+export function itemStops(s: StackMark): number[] {
+  if (!(s.run > 0)) return [];
+  const out: number[] = [];
+  for (let i = 1; i < s.items.length; i += 1) out.push(itemStop(s, i));
+  return out;
+}
+
+/**
+ * The current item when the column has moved `shift` px: the last item whose stop the column has passed by more than
+ * half the way from the item before it. At every item's own stop that item is current.
+ */
+export function currentAt(translates: number[], shift: number): number {
+  let cur = 0;
+  for (let i = 1; i < translates.length; i += 1) {
+    const a = translates[i - 1]!;
+    const b = translates[i]!;
+    if (shift >= a + (b - a) / 2 - 0.5) cur = i;
+  }
+  return cur;
+}
+
+/** The item of stack `s` current at tape position `pos` (see {@link currentAt}). */
+export function stackCurrent(s: StackMark, pos: number): number {
+  const shift = stackProgress(pos, s) * s.over;
+  return currentAt(
+    s.items.map((_, i) => itemTranslate(s, i)),
+    shift,
+  );
+}
+
+
+/**
+ * The tape position that shows the column span `top..bottom` inside the window with `margin` to spare, starting from
+ * the tape at `pos`. An element taller than the room shows its top. Always inside the stack's run, so the frame is
+ * pinned on screen afterwards.
+ */
+export function revealInStack(top: number, bottom: number, s: StackMark, pos: number, margin = 32): number {
+  if (!(s.run > 0) || !(s.over > 0)) return clampTravel(pos, s.start, s.start);
+  const m = Math.max(0, Math.min(margin, s.win / 4));
+  const shown = stackProgress(pos, s) * s.over;
+  let off = shown;
+  if (bottom - top > s.win - 2 * m || top - shown < m) off = top - m;
+  else if (bottom - shown > s.win - m) off = bottom - (s.win - m);
+  if (Math.abs(off - shown) < 0.5 && pos >= s.start && pos <= s.start + s.run) return pos;
+  return s.start + clampTravel(off / s.over, 0, 1) * s.run;
 }
 
 /**
@@ -62,48 +276,257 @@ export function stopTarget(start: number, width: number, viewport: number, mark:
   return Math.max(0, start - lead);
 }
 
-/** The scroll positions of the stops, in order, clamped to the travel. Non-decreasing by construction. */
-export function stopTargets(panels: PanelMark[], viewport: number, mark: number, max: number): number[] {
-  const out: number[] = [];
-  for (const p of panels) {
-    if (!p.stop) continue;
-    const pad = p.anchor - p.start;
-    out.push(clampTravel(stopTarget(p.start, p.width, viewport, mark, pad), 0, max));
-  }
-  return out;
-}
-
 /** Slack, in px, so a position a hair short of a stop still counts as at it. */
 export const STOP_EPS = 4;
 
 /**
- * The next stop after `pos`, or the end. `reach` caps the move, so a panel wider than the screen is read a screen
- * at a time instead of skipped.
+ * The scroll positions of the stops, in order, clamped to the travel: the panels' stops and every stack item's,
+ * merged, sorted and with stops closer than `STOP_EPS` counted once (two items that both clamp to the end of a run
+ * are one stop). `adjust` may move a panel's stop (a reading-edge rule); it is not applied to stacks.
  */
-export function nextStop(stops: number[], pos: number, max: number, reach = Infinity, eps = STOP_EPS): number {
+export function stopTargets(
+  panels: PanelMark[],
+  viewport: number,
+  mark: number,
+  max: number,
+  stacks: StackMark[] = [],
+  adjust?: (target: number, panel: PanelMark, index: number) => number,
+): number[] {
+  const all: number[] = [];
+  panels.forEach((p, i) => {
+    if (!p.stop) return;
+    const pad = p.anchor - p.start;
+    let at = stopTarget(p.start, p.width, viewport, mark, pad);
+    if (adjust && p.stack === undefined) at = adjust(at, p, i);
+    all.push(clampTravel(at, 0, max));
+  });
+  for (const s of stacks) for (const at of itemStops(s)) all.push(clampTravel(at, 0, max));
+  all.sort((a, b) => a - b);
+  const out: number[] = [];
+  for (const v of all) if (!out.length || v - out[out.length - 1]! > STOP_EPS) out.push(v);
+  return out;
+}
+
+/** A reading block: the logical `[start, end]` of a run of text, a picture or a ticket that must never be cut. */
+export type Block = [number, number];
+
+/** The gap kept between a screen edge and a block it leaves whole. */
+export const EDGE_GUTTER = 8;
+
+/**
+ * How badly the screen at `at` cuts the blocks: 2 for a block cut by its inline start (the reader starts mid-line),
+ * 1 for one cut by its inline end, 3 for both, 0 for neither. A block wider than the room is never counted: no
+ * place could show it whole.
+ */
+export function edgeCost(at: number, viewport: number, blocks: Block[]): number {
+  let cost = 0;
+  const end = at + viewport;
+  for (const [a, b] of blocks) {
+    if (b - a > viewport - 2 * EDGE_GUTTER) continue;
+    // Half a pixel of slack only (sub-pixel layout): a block one pixel past an edge already loses its first glyph.
+    if (a < at - 0.5 && b > at + 0.5) cost |= 2;
+    if (a < end - 0.5 && b > end + 0.5) cost |= 1;
+    if (cost === 3) break;
+  }
+  return cost;
+}
+
+/**
+ * The reading-edge rule: the place between `lo` and `hi` nearest to `target` where no block straddles either
+ * screen edge. Where there is none, the nearest place that at least keeps the inline start clean, else `target`.
+ * Candidates are the target, the range's ends, and each block's edges with `EDGE_GUTTER` to spare at either screen
+ * edge (the block whole, or wholly off the screen).
+ */
+export function cleanStop(target: number, lo: number, hi: number, viewport: number, blocks: Block[]): number {
+  if (!blocks.length || hi < lo) return target;
+  const t = clampTravel(target, lo, hi);
+  if (edgeCost(t, viewport, blocks) === 0) return t;
+  const best = nearestClean(t, lo, hi, viewport, blocks, EDGE_GUTTER);
+  // Two blocks closer than two gutters (tickets side by side): failing a place with a gutter, the edge in the gap.
+  const cost = edgeCost(best, viewport, blocks);
+  if (cost === 0) return best;
+  const tight = nearestClean(t, lo, hi, viewport, blocks, 1);
+  const tc = edgeCost(tight, viewport, blocks);
+  if (tc < cost) return tight;
+  // Equally cut: the gap's edge only where it hides clearly less (more than the gutter it gives up, twice over).
+  return tc === cost && hiddenPx(tight, viewport, blocks) + 2 * EDGE_GUTTER < hiddenPx(best, viewport, blocks) ? tight : best;
+}
+
+/** {@link cleanStop}'s search with gutter `g`: the cleanest candidate, the nearest to `t` among equals. */
+function nearestClean(t: number, lo: number, hi: number, viewport: number, blocks: Block[], g: number): number {
+  const cands = [t, lo, hi];
+  for (const [a, b] of blocks) {
+    if (b < lo - g || a > hi + viewport + g) continue;
+    cands.push(a - g, b + g, a - g - viewport, b + g - viewport);
+  }
+  let best = t;
+  let bestCost = edgeCost(t, viewport, blocks);
+  let bestHid = bestCost ? hiddenPx(t, viewport, blocks) : 0;
+  let bestD = 0;
+  for (const c of cands) {
+    if (c < lo - 0.5 || c > hi + 0.5) continue;
+    const cost = edgeCost(c, viewport, blocks);
+    const hid = cost ? hiddenPx(c, viewport, blocks) : 0;
+    const d = Math.abs(c - t);
+    // Cleaner first (a start cut, 2, is worse than an end cut, 1); where every place cuts, the one that hides least
+    // of what it cuts; among the equal, the nearest.
+    if (cost < bestCost || (cost === bestCost && (hid < bestHid - 0.5 || (Math.abs(hid - bestHid) <= 0.5 && d < bestD)))) {
+      best = c;
+      bestCost = cost;
+      bestHid = hid;
+      bestD = d;
+    }
+  }
+  return best;
+}
+
+/** How much of the blocks the screen at `at` cuts is off it (px, summed), for blocks that fit a screen. */
+function hiddenPx(at: number, viewport: number, blocks: Block[]): number {
+  const end = at + viewport;
+  let n = 0;
+  for (const [a, b] of blocks) {
+    if (b - a > viewport - 2 * EDGE_GUTTER) continue;
+    if (a < at - 0.5 && b > at + 0.5) n += at - a;
+    if (a < end - 0.5 && b > end + 0.5) n += b - end;
+  }
+  return n;
+}
+
+/**
+ * A panel's stop under the reading-edge rule: the clean place in `lo..hi` (where the marker stays inside the panel)
+ * nearest `want`. Where that range has none (a screen-wide panel just after it, columns that do not divide the screen),
+ * the clean place nearest `want` in `wideLo..wideHi`, the places that show the panel whole: the marker may then rest
+ * on the panel before, and such a stop may fall on the stop before it (the two merge, and the panel is read there).
+ * Where neither has one, the place in `lo..hi` that cuts least ({@link cleanStop}). Given `edge` (the panel's start),
+ * a wanted place that cuts gives way first to `edge` when that is in `lo..hi` and clean.
+ */
+export function panelStop(
+  want: number,
+  lo: number,
+  hi: number,
+  wideLo: number,
+  wideHi: number,
+  viewport: number,
+  blocks: Block[],
+  edge?: number,
+): number {
+  // Where the wanted place cuts, the panel's own start at the screen's edge comes next, when it is clean: its text then
+  // sits the page's padding in from the edge, not a gutter's width.
+  const t = clampTravel(want, lo, hi);
+  if (
+    edge !== undefined &&
+    edgeCost(t, viewport, blocks) !== 0 &&
+    edge >= lo - 0.5 &&
+    edge <= hi + 0.5 &&
+    edgeCost(edge, viewport, blocks) === 0
+  )
+    return edge;
+  const near = cleanStop(want, lo, hi, viewport, blocks);
+  if (edgeCost(near, viewport, blocks) === 0 || !(wideHi >= wideLo)) return near;
+  const wide = cleanStop(want, wideLo, wideHi, viewport, blocks);
+  return edgeCost(wide, viewport, blocks) === 0 ? wide : near;
+}
+
+/** The part of a capped move left over; a remainder under this share of the reach is taken in the same move. */
+export const SLIVER = 0.3;
+
+/**
+ * Where a page move that the reach cuts short lands: given the capped place `at` and the range it may use (`lo` to
+ * `hi`, both short of the next stop), the clean place there ({@link cleanStop}). Without one, `at` itself; or, given
+ * `far` (a whole screen on, still short of the next stop), a clean place between the reach and `far`.
+ */
+export type Settle = (at: number, lo: number, hi: number, far?: number) => number;
+
+/** The share of a screen a page move may go (pageReach); a capped move may still go a whole screen to a clean place. */
+export const PAGE_SHARE = 0.8;
+
+/**
+ * The next stop after `pos`, or the end. `reach` caps the move, so a panel wider than the screen is read a screen
+ * at a time instead of skipped; `settle` moves such a capped move onto a place that cuts no text.
+ */
+export function nextStop(
+  stops: number[],
+  pos: number,
+  max: number,
+  reach = Infinity,
+  eps = STOP_EPS,
+  settle?: Settle,
+): number {
   let to = max;
   for (const s of stops)
     if (s > pos + eps) {
       to = s;
       break;
     }
-  return Math.min(to, pos + reach, max);
+  to = Math.min(to, max);
+  // No sliver: a remainder after the cap smaller than a third of a reach is taken now, not as a hop of its own.
+  if (to - (pos + reach) < SLIVER * reach) return to;
+  const at = pos + reach;
+  if (!settle) return at;
+  // At least 40% of a reach, at most the reach (a page move always moves, and never past what the reader just saw);
+  // where that has no clean place, at most a whole screen, still short of the next stop.
+  const far = Math.max(at, Math.min(to - eps, pos + reach / PAGE_SHARE));
+  return clampTravel(settle(at, pos + 0.4 * reach, at, far), pos + 0.4 * reach, far);
 }
 
-/** The stop before `pos`, or the start; `reach` caps the move as for {@link nextStop}. */
-export function previousStop(stops: number[], pos: number, reach = Infinity, eps = STOP_EPS): number {
+/** The stop before `pos`, or the start; `reach` and `settle` as for {@link nextStop}. */
+export function previousStop(
+  stops: number[],
+  pos: number,
+  reach = Infinity,
+  eps = STOP_EPS,
+  settle?: Settle,
+): number {
   let to = 0;
   for (let i = stops.length - 1; i >= 0; i -= 1)
     if (stops[i]! < pos - eps) {
       to = stops[i]!;
       break;
     }
-  return Math.max(to, pos - reach, 0);
+  to = Math.max(to, 0);
+  if (pos - reach - to < SLIVER * reach) return to;
+  const at = pos - reach;
+  if (!settle) return at;
+  const far = Math.min(at, Math.max(to + eps, pos - reach / PAGE_SHARE));
+  return clampTravel(settle(at, at, pos - 0.4 * reach, far), far, pos - 0.4 * reach);
+}
+
+/**
+ * A panel paginated into columns (an article): column k sits at the page's padding from the screen's edge when the
+ * tape is at `origin + k * pitch`. `end` is where the panel ends (the next panel, the end panel, starts there).
+ */
+export interface Pages {
+  origin: number;
+  pitch: number;
+  end: number;
+}
+
+/**
+ * One Back or Forward move inside paginated columns: the place `origin + k * pitch` furthest along within `reach`
+ * (at least one column on), so the last column on screen is whole; never a place that shows part of the panel after
+ * (`origin + k * pitch + viewport` past `end`). Null where no such place lies ahead (forward) or behind (back): the move
+ * then goes to the next or previous stop as usual.
+ */
+export function pageHop(dir: 1 | -1, pos: number, reach: number, viewport: number, pages: Pages, eps = STOP_EPS): number | null {
+  const { origin, pitch, end } = pages;
+  if (!(pitch > 0)) return null;
+  const kMax = Math.floor((end - viewport - origin + 0.5) / pitch);
+  if (kMax < 0) return null;
+  if (dir > 0) {
+    const kLo = Math.max(0, Math.floor((pos + eps - origin) / pitch) + 1);
+    if (kLo > kMax) return null;
+    const kReach = Math.floor((pos + reach - origin) / pitch);
+    return origin + clampTravel(kReach, kLo, kMax) * pitch;
+  }
+  const kHi = Math.min(kMax, Math.ceil((pos - eps - origin) / pitch) - 1);
+  if (kHi < 0) return null;
+  const kReach = Math.ceil((pos - reach - origin) / pitch);
+  return origin + clampTravel(kReach, 0, kHi) * pitch;
 }
 
 /** How far one Back/Forward or page key may move: most of a screen, so the last lines stay in view. */
 export function pageReach(viewport: number): number {
-  return Math.max(1, viewport * 0.8);
+  return Math.max(1, viewport * PAGE_SHARE);
 }
 
 /** Which stop the tape is at, counted from 1: the stops at or before the position. Never below 1. */
@@ -113,11 +536,25 @@ export function stopIndex(stops: number[], pos: number, eps = STOP_EPS): number 
   return Math.max(1, n);
 }
 
-/** The panel under the marker: the last one whose tick is at or before it. -1 for an empty tape. */
+/**
+ * Slack, in px, for a tick that sits exactly at the marker: a tape placed on a panel lands with its tick at the marker
+ * give or take the scroller's rounding, and that panel (not the one before it) is the one being read.
+ */
+export const TICK_EPS = 1;
+
+/** The panel under the marker: the last one whose tick is at or before it (within `TICK_EPS`). -1 for an empty tape. */
 export function panelAt(panels: PanelMark[], m: number): number {
   if (!panels.length) return -1;
   let i = 0;
-  for (let k = 0; k < panels.length; k += 1) if (panels[k]!.anchor <= m) i = k;
+  for (let k = 0; k < panels.length; k += 1) if (panels[k]!.anchor <= m + TICK_EPS) i = k;
+  return i;
+}
+
+/** The panel whose box holds logical position `at` (the last one starting at or before it). -1 for an empty tape. */
+export function panelUnder(panels: Pick<PanelMark, 'start'>[], at: number): number {
+  if (!panels.length) return -1;
+  let i = 0;
+  for (let k = 0; k < panels.length; k += 1) if (panels[k]!.start <= at) i = k;
   return i;
 }
 
@@ -125,26 +562,121 @@ export function panelAt(panels: PanelMark[], m: number): number {
  * The axis value at the marker: `x` of the panel under it, moved toward the next panel's `x` in proportion to how
  * far the marker has travelled between their ticks. Held at the panel's own value when the next panel has none.
  */
-export function xAt(a: { anchor: number; x: number }, b: { anchor: number; x?: number } | undefined, m: number): number {
+export function xAt(
+  a: { anchor: number; x: number; xEnd?: number; start?: number; width?: number },
+  b: { anchor: number; x?: number } | undefined,
+  m: number,
+): number {
+  // A panel that stands for a span (an axis break) runs from x to xEnd across its own width, then on to the next.
+  if (a.xEnd !== undefined && a.start !== undefined && a.width !== undefined) {
+    const end = a.start + a.width;
+    if (m <= end) return a.x + (a.xEnd - a.x) * clampTravel((m - a.anchor) / Math.max(1, end - a.anchor), 0, 1);
+    if (!b || b.x === undefined || b.anchor <= end) return a.xEnd;
+    return a.xEnd + (b.x - a.xEnd) * clampTravel((m - end) / (b.anchor - end), 0, 1);
+  }
   if (!b || b.x === undefined || b.anchor <= a.anchor) return a.x;
   const f = clampTravel((m - a.anchor) / (b.anchor - a.anchor), 0, 1);
   return a.x + (b.x - a.x) * f;
 }
 
 /**
+ * The readout inside a stack at tape position `pos`: the current item's `x` moved toward the next item's by how far
+ * the run has gone between their stops (when the items carry x and the page has a readout), else the current item's
+ * tick, else `fallback` (the stack's own tick).
+ */
+export function stackReadout(s: StackMark, pos: number, readout?: (x: number) => string, fallback = ''): string {
+  if (!s.items.length) return fallback;
+  const cur = s.items[stackCurrent(s, pos)]!;
+  if (cur.x !== undefined && readout) {
+    // Interpolated from the last item whose stop the tape has reached toward the next one's.
+    let i = 0;
+    for (let k = 1; k < s.items.length; k += 1) if (itemStop(s, k) <= pos + 0.5) i = k;
+    const it = s.items[i]!;
+    if (it.x === undefined) return readout(cur.x);
+    const nx = s.items[i + 1];
+    if (!nx || nx.x === undefined || !(s.run > 0)) return readout(it.x);
+    const a = itemStop(s, i);
+    const b = itemStop(s, i + 1);
+    const f = b > a ? clampTravel((pos - a) / (b - a), 0, 1) : 0;
+    return readout(it.x + (nx.x - it.x) * f);
+  }
+  return cur.tick || fallback;
+}
+
+/**
  * What the rail prints at marker position `m`: `readout(x)` for a panel with an `x` (when the page gave a readout),
  * else its tick, else the nearest earlier tick. Empty when there is nothing to say.
  */
-export function readoutAt(panels: PanelMark[], m: number, readout?: (x: number) => string): string {
+export function readoutAt(
+  panels: PanelMark[],
+  m: number,
+  readout?: (x: number) => string,
+  stacks: StackMark[] = [],
+  mark = 0,
+): string {
   const i = panelAt(panels, m);
   if (i < 0) return '';
   const p = panels[i]!;
-  if (p.x !== undefined && readout) return readout(xAt({ anchor: p.anchor, x: p.x }, panels[i + 1], m));
+  // Inside a stack the readout is its items': the stack's progress comes from the tape position (marker less mark).
+  const s = p.stack !== undefined ? stacks[p.stack] : undefined;
+  if (s && s.items.length && s.run > 0) return stackReadout(s, m - mark, readout, p.tick ?? '');
+  // A stack that scrolls natively names the item its own scroll shows.
+  if (s && s.items.length && s.at !== undefined) {
+    const it = s.items[clampTravel(s.at, 0, s.items.length - 1)]!;
+    if (it.x !== undefined && readout) return readout(it.x);
+    if (it.tick) return it.tick;
+  }
+  if (p.x !== undefined && readout) return readout(xAt({ ...p, x: p.x }, panels[i + 1], m));
   for (let k = i; k >= 0; k -= 1) {
     const tick = panels[k]!.tick;
     if (tick) return tick;
   }
   return '';
+}
+
+/** One chapter of a tape as the tape sees it: where it begins and ends (logical px). */
+export interface ChapterMark {
+  start: number;
+  end: number;
+}
+
+/**
+ * The chapter under the marker `m`: the last one that begins at or before it. The first chapter before the first
+ * begins (a gap at the track's start), the last one past the last's end (the end panel belongs to the last chapter).
+ * -1 for a tape without chapters.
+ */
+export function chapterAt(chapters: ChapterMark[], m: number): number {
+  if (!chapters.length) return -1;
+  let i = 0;
+  for (let k = 0; k < chapters.length; k += 1) if (chapters[k]!.start <= m + 0.5) i = k;
+  return i;
+}
+
+/** Where travel to a chapter lands: its start at the screen's inline start, held inside the travel. */
+export function chapterTarget(c: ChapterMark, max: number): number {
+  return clampTravel(c.start, 0, max);
+}
+
+/**
+ * How long a link's travel along the tape takes, in seconds: about `base` for three screens, growing with the
+ * square root of the distance (a long trip is quicker per screen), between 0.45 and 1.5. 0 for no distance.
+ */
+export function travelDuration(distance: number, viewport: number, base = 0.9): number {
+  if (!(Math.abs(distance) > 0.5)) return 0;
+  const screens = Math.abs(distance) / Math.max(1, viewport);
+  return clampTravel(base * Math.sqrt(screens / 3), 0.45, 1.5);
+}
+
+/**
+ * The stop count's first number on the server for a tape opened at chapter `i`: every stop of the chapters before
+ * it, plus its own first stop when its first panel is one. `stops[k]` is chapter k's stop count, `leads[k]` whether
+ * its first panel is a stop. Never below 1.
+ */
+export function chapterStopIndex(stops: number[], leads: boolean[], i: number): number {
+  let n = 0;
+  for (let k = 0; k < i && k < stops.length; k += 1) n += stops[k]!;
+  if (leads[i]) n += 1;
+  return Math.max(1, n);
 }
 
 /** Wheel deltas arrive in pixels, lines or pages (`deltaMode` 0, 1, 2). */
@@ -213,14 +745,21 @@ export function keyMove(key: string, shift: boolean, sign: DirSign): KeyMove | n
 }
 
 /** Where a key move lands, clamped to the travel. */
-export function keyTarget(move: KeyMove, pos: number, stops: number[], max: number, reach = Infinity): number {
+export function keyTarget(
+  move: KeyMove,
+  pos: number,
+  stops: number[],
+  max: number,
+  reach = Infinity,
+  settle?: Settle,
+): number {
   switch (move.kind) {
     case 'by':
       return clampTravel(pos + move.px, 0, max);
     case 'next':
-      return nextStop(stops, pos, max, reach);
+      return nextStop(stops, pos, max, reach, STOP_EPS, settle);
     case 'previous':
-      return previousStop(stops, pos, reach);
+      return previousStop(stops, pos, reach, STOP_EPS, settle);
     case 'start':
       return 0;
     case 'end':
@@ -251,4 +790,61 @@ export function revealBy(start: number, end: number, viewport: number, margin: n
   if (start >= m && end <= viewport - m) return 0;
   if (start < m || end - start > viewport - 2 * m) return start - m;
   return end - (viewport - m);
+}
+
+/**
+ * Whether a scroll event at `scrollLeft` was the engine's own: it lands where the engine last wrote (`wrote`, NaN
+ * before the first write), give or take the browser's rounding. Any other scroll (a script, the scrollbar, the
+ * browser bringing focus into view, scroll restoration) is the reader's place now, and releases the opening hold.
+ */
+export function engineScrolled(scrollLeft: number, wrote: number): boolean {
+  return Math.abs(scrollLeft - wrote) <= 1.5;
+}
+
+/**
+ * The part of the tape on screen, as fractions of the track's `length` (for the minimap's window): where it starts
+ * and how wide it is. An empty or unmeasured tape shows the whole of itself.
+ */
+export function mapWindow(pos: number, viewport: number, length: number): { start: number; size: number } {
+  if (!(length > 0) || !(viewport > 0)) return { start: 0, size: 1 };
+  const size = clampTravel(viewport / length, 0, 1);
+  return { start: clampTravel(pos / length, 0, 1 - size), size };
+}
+
+/**
+ * The tape position for a point of the minimap: `f` is the point as a fraction of the map's width (logical), `grab`
+ * the fraction of the window left of the point (a drag keeps the window where it was taken; a click centres it).
+ */
+export function posFromMap(f: number, grab: number, length: number, max: number): number {
+  return clampTravel((f - grab) * length, 0, max);
+}
+
+/** A point of the minimap as a fraction of its width, logical (0 at the inline start, under RTL too). */
+export function mapFractionAt(clientX: number, left: number, width: number, sign: DirSign): number {
+  if (!(width > 0)) return 0;
+  return clampTravel(sign > 0 ? (clientX - left) / width : (left + width - clientX) / width, 0, 1);
+}
+
+/**
+ * What a key does to the minimap's slider, or null when it is not the slider's (PageUp and PageDown keep the tape's
+ * own meaning): one stop on (the forward arrow, up), one stop back (the other arrow, down), or an end. Forward is
+ * right in a left-to-right page and left in a right-to-left one.
+ */
+export function sliderMove(key: string, sign: DirSign): KeyMove | null {
+  switch (key) {
+    case 'ArrowRight':
+      return sign > 0 ? { kind: 'next' } : { kind: 'previous' };
+    case 'ArrowLeft':
+      return sign > 0 ? { kind: 'previous' } : { kind: 'next' };
+    case 'ArrowUp':
+      return { kind: 'next' };
+    case 'ArrowDown':
+      return { kind: 'previous' };
+    case 'Home':
+      return { kind: 'start' };
+    case 'End':
+      return { kind: 'end' };
+    default:
+      return null;
+  }
 }

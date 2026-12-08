@@ -693,5 +693,5 @@ describe('site pages take the shared frame', () => {
  *  - "no debossed surfaces" (audit, 2026-10-09; Steel R1): no `shadow-inner` or dark inset shadow;
  *  - "no framer gesture transform" (N11; Steel M6): no `whileHover` / `whileTap` scale, x or y, with its debt list.
  * Type, shadow and motion are a design's to choose now. What it still owes the reader is in design.md section 1:
- * contrast, a still path under reduced motion, and a cost that is measured.
+ * contrast, a still path under the Globe motion setting Still, and a cost that is measured.
  */

@@ -1,49 +1,47 @@
-/* RMH Capital: the contact page (ContactPage.tsx). x is longitude, west to east. */
+/* RMH Capital: the contact page (ContactPage.tsx). x is longitude, west to east. Three screens: the lead, "Our offices"
+   (a `scenes` stack whose pinned side holds the turning globe) and the form. */
 
-@media (max-width: 819px) {
-  .rmhc-root .rc-contact-end {
-    margin-block-start: auto;
-  }
-}
-
-/* ── 1. the lead ────────────────────────────────────────────────────────────────────────────────────────────── */
+/* ── 1. the lead ────────────────────────────────────────────────────────────────────────────────────────────────
+   As wide as the screen less the stack's aside (5/12 of the frame's grid), so at rest the lead and the aside fill
+   one screen between them. */
 .rmhc-root .rc-contact-lead {
-  inline-size: max(44rem, 56vw);
+  --rc-contact-gap: clamp(24px, 3vw, 64px);
+  --rc-contact-aside: calc((100vw - 2 * var(--rc-pad) - 2 * var(--rc-contact-gap) - 1px) * 5 / 12);
+  inline-size: calc(100vw - 2 * var(--rc-pad) - var(--rc-contact-aside));
+  container-type: inline-size;
 }
 .rmhc-root .rc-contact-h1 {
   max-inline-size: 100%;
-  margin-inline-start: -0.04em;
+  font-size: max(2.5rem, min(calc(var(--rc-h) * 0.15), 20cqi, 9.5rem));
 }
+/* The sentence and the addresses stand on the foot line, level with the foot of the aside's index. */
 .rmhc-root .rc-contact-lead-foot {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--rc-step);
-  margin-block-start: calc(2 * var(--rc-step));
-}
-@media (max-width: 819px) {
-  .rmhc-root .rc-contact-lead {
-    inline-size: 100vw;
-  }
-  .rmhc-root .rc-contact-lead-foot {
-    margin-block-start: auto;
-  }
+  gap: calc(var(--rc-step) * 1.5);
+  margin-block-start: auto;
+  max-inline-size: min(100%, 46rem);
+  inline-size: 100%;
 }
 .rmhc-root .rc-contact-lede {
   color: var(--rc-ink-2);
-}
-.rmhc-root .rc-contact-axis-note {
-  max-inline-size: 26rem;
-  color: var(--rc-ink-3);
+  font-size: clamp(1.125rem, 0.55rem + 0.75vw, 1.5rem);
+  line-height: 1.5;
+  text-wrap: pretty;
 }
 .rmhc-root .rc-contact-mail {
+  inline-size: 100%;
+  border-block-start: 1px solid var(--rc-line);
+}
+.rmhc-root .rc-contact-mail > div {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--rc-step) calc(2 * var(--rc-gap));
-  margin-block-start: 4px;
-  padding-block-start: var(--rc-step);
-  border-block-start: 1px solid var(--rc-line);
-  align-self: stretch;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px var(--rc-gap);
+  padding-block: calc(var(--rc-step) * 0.7);
+  border-block-end: 1px solid var(--rc-line);
 }
 .rmhc-root .rc-contact-mail dt {
   color: var(--rc-ink-2);
@@ -51,90 +49,230 @@
 .rmhc-root .rc-contact-mail dd {
   margin: 0;
 }
-/* A touch target is 44px tall. */
-@media (max-width: 819px) {
-  .rmhc-root .rc-contact-mail a {
-    display: inline-flex;
-    align-items: center;
-    min-block-size: 44px;
-  }
+.rmhc-root .rc-contact-mail a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  overflow-wrap: anywhere;
 }
 
-/* ── 2. the offices: a panel is as wide as the distance to the next office, half a rem to a degree ──────────── */
+/* ── 2. our offices ─────────────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-contact-stack .rc-stack-head {
+  max-inline-size: none;
+}
+/* The globe has a host of its own, with a definite size: it fills 90% of the shorter side and sits in the middle. */
+/* The section's heading stands above its items: larger than a city's name (clamped on the pinned screen below), but
+   not so large that it shrinks the globe on a laptop. */
+.rmhc-root .rc-stack-aside .rc-contact-offices-h {
+  font-size: clamp(2.5rem, calc(var(--rc-h) * 0.08), 5rem);
+  line-height: 1;
+}
+.rmhc-root .rc-contact-globe {
+  position: relative;
+  inline-size: min(100%, 22rem);
+  aspect-ratio: 1;
+}
+
 .rmhc-root .rc-contact-office {
-  inline-size: calc(var(--rc-span) * 0.5rem);
-  min-inline-size: min(20rem, 100vw);
-  gap: calc(0.6 * var(--rc-step));
-}
-/* The city's name is wider than the shortest stretch of longitude: the panel is never narrower than its name. */
-@media (min-width: 820px) {
-  .rmhc-root .rc-contact-office {
-    min-inline-size: max-content;
-  }
-}
-.rmhc-root .rc-contact-role {
-  color: var(--rc-ink-2);
-  margin-block-start: var(--rc-step);
-}
-.rmhc-root .rc-contact-address {
-  color: var(--rc-ink-2);
-  max-inline-size: 22rem;
-}
-.rmhc-root .rc-contact-foot {
-  align-self: stretch;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  /* The ruler's baseline sits on the tick band's line, so the office's tick rises out of it. */
-  margin-block-end: calc(18px - var(--rc-foot));
+  gap: var(--rc-step);
 }
-.rmhc-root .rc-contact-clock {
+.rmhc-root .rc-contact-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 12px;
+  align-items: flex-start;
+  gap: 4px var(--rc-gap);
+  min-inline-size: 0;
+}
+.rmhc-root .rc-contact-city {
+  overflow-wrap: anywhere;
+}
+/* The local time sits beside the city's name at the top of the item. The server prints the zone's name only. */
+.rmhc-root .rc-contact-clock {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   color: var(--rc-ink-2);
-  min-block-size: 2.2rem;
 }
 .rmhc-root .rc-contact-time {
-  min-inline-size: 4.2ch;
+  min-inline-size: 4.6ch;
   color: var(--rc-ink);
-  font-size: clamp(1.5rem, calc(var(--rc-h) * 0.06), 2.25rem);
+  font-size: clamp(1.25rem, calc(var(--rc-h) * 0.04), 1.75rem);
   font-stretch: 100%;
+  font-variant-numeric: tabular-nums;
 }
 .rmhc-root .rc-contact-time:empty {
   min-inline-size: 0;
 }
-.rmhc-root .rc-contact-ruler {
-  display: block;
-  inline-size: calc(100% + 2 * var(--rc-pad));
-  margin-inline-end: calc(-2 * var(--rc-pad));
-  block-size: 12px;
-  overflow: visible;
-  transform: scaleX(var(--rc-dir));
-  transform-origin: 0 50%;
+.rmhc-root .rc-contact-where {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--rc-step) * 0.4);
+  min-inline-size: 0;
 }
-.rmhc-root .rc-contact-ruler path {
-  fill: none;
-  stroke: var(--rc-line-strong);
-  stroke-width: 1px;
-  vector-effect: non-scaling-stroke;
+.rmhc-root .rc-contact-role,
+.rmhc-root .rc-contact-address {
+  color: var(--rc-ink-2);
 }
-html[dir='rtl'] .rmhc-root .rc-contact-ruler {
-  transform-origin: 100% 50%;
+.rmhc-root .rc-contact-pic {
+  position: relative;
+  overflow: hidden;
+  inline-size: 100%;
+  max-inline-size: 26rem;
+  aspect-ratio: 1;
+  border-radius: 6px;
+}
+.rmhc-root .rc-contact-plate {
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: 0;
 }
 
-/* ── 3. the form: two or three columns along the axis, so it never scrolls down ──────────────────────────── */
-.rmhc-root .rc-contact-formrow {
-  display: flex;
-  align-items: flex-start;
-  gap: calc(1.5 * var(--rc-pad));
+/* Pinned: the globe takes the aside's free height; each office is one window, the text on the start side and the
+   picture standing the full height of the item on the end side. */
+@media (pointer: fine) and (min-width: 820px) and (min-height: 31.25em) {
+  .rmhc-root .rc-tape[data-live] .rc-contact-lead {
+    padding-block: calc(var(--rc-bt) + var(--rc-pt) + 28px) calc(var(--rc-bb) + var(--rc-foot) + 56px);
+  }
+  .rmhc-root .rc-tape[data-live] .rc-contact-stack .rc-stack-aside {
+    gap: var(--rc-step);
+    padding-block: 28px 56px;
+  }
+  .rmhc-root .rc-tape[data-live] .rc-contact-stack .rc-stack-head {
+    flex: 1 1 auto;
+    min-block-size: 0;
+    align-items: stretch;
+  }
+  .rmhc-root .rc-tape[data-live] .rc-contact-globe {
+    flex: 1 1 0;
+    min-block-size: 120px;
+    inline-size: 100%;
+    aspect-ratio: auto;
+  }
+  .rmhc-root .rc-tape[data-live] .rc-contact-stack .rc-stack-index {
+    margin-block-start: 0;
+  }
+
+  .rmhc-root .rc-tape[data-live] .rc-contact-stack .rc-stack-window {
+    container-type: size;
+  }
+  .rmhc-root .rc-tape[data-live] .rc-contact-stack .rc-stack-col {
+    gap: 80px;
+  }
+  .rmhc-root .rc-tape[data-live] .rc-contact-office {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      'head pic'
+      'where pic';
+    column-gap: clamp(24px, 2.4vw, 48px);
+    row-gap: var(--rc-step);
+    inline-size: 100%;
+    max-inline-size: none;
+    block-size: calc(100cqb - 80px);
+  }
+  .rmhc-root .rc-tape[data-live] .rc-contact-head {
+    grid-area: head;
+    align-self: start;
+  }
+  .rmhc-root .rc-tape[data-live] .rc-contact-where {
+    grid-area: where;
+    align-self: start;
+  }
+  .rmhc-root .rc-tape[data-live] .rc-contact-pic {
+    grid-area: pic;
+    max-inline-size: none;
+    aspect-ratio: 4 / 5;
+    block-size: auto;
+    max-block-size: 100%;
+    align-self: start;
+  }
+  .rmhc-root .rc-tape[data-live] .rc-contact-city {
+    font-size: clamp(2rem, calc(var(--rc-h) * 0.062), 3.5rem);
+    line-height: 1;
+  }
+  .rmhc-root .rc-tape[data-live] .rc-contact-role {
+    font-size: clamp(1.25rem, calc(var(--rc-h) * 0.034), 1.75rem);
+  }
+  .rmhc-root .rc-tape[data-live] .rc-contact-address {
+    font-size: clamp(1rem, calc(var(--rc-h) * 0.024), 1.25rem);
+  }
+}
+
+/* The picture settles as its office comes to the reading line. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-contact-plate {
+    scale: 1.08;
+    transition: scale 900ms var(--rc-ease);
+  }
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-contact-office[data-rc-current] .rc-contact-plate {
+    scale: 1;
+  }
+}
+
+/* ── 3. the form: one screen, the heading and the team on the start side, the fields in two columns ─────────── */
+.rmhc-root .rc-contact-formpanel {
+  inline-size: 100vw;
+  container-type: inline-size;
+}
+.rmhc-root .rc-contact-form {
+  display: grid;
+  flex: 1 1 auto;
+  inline-size: 100%;
+  min-block-size: 0;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 3.5fr) minmax(0, 3.5fr);
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'intro type type'
+    'intro name email'
+    'intro org phone'
+    'intro message message'
+    'note submit submit';
+  gap: var(--rc-step) clamp(24px, 3vw, 64px);
+  align-items: start;
+  padding-block-start: 28px;
+  padding-block-end: 56px;
 }
 .rmhc-root .rc-contact-intro {
+  grid-area: intro;
+  align-self: stretch;
   display: flex;
   flex-direction: column;
   gap: var(--rc-step);
-  inline-size: min(15rem, calc(100vw - 2 * var(--rc-pad)));
+  min-inline-size: 0;
+}
+.rmhc-root .rc-contact-form-h {
+  font-size: max(2.5rem, min(calc(var(--rc-h) * 0.13), 15cqi, 8rem));
+  line-height: 0.95;
+}
+.rmhc-root .rc-contact-f-type { grid-area: type; }
+.rmhc-root .rc-contact-f-name { grid-area: name; }
+.rmhc-root .rc-contact-f-email { grid-area: email; }
+.rmhc-root .rc-contact-f-org { grid-area: org; }
+.rmhc-root .rc-contact-f-phone { grid-area: phone; }
+.rmhc-root .rc-contact-f-message {
+  grid-area: message;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+}
+.rmhc-root .rc-contact-f-message textarea {
+  flex: 1 1 auto;
+}
+.rmhc-root .rc-contact-f-submit {
+  grid-area: submit;
+  align-self: center;
+}
+.rmhc-root .rc-contact-f-note {
+  grid-area: note;
+  align-self: end;
+  color: var(--rc-ink-2);
+  text-wrap: pretty;
+}
+.rmhc-root .rc-contact-status:empty {
+  display: none;
 }
 .rmhc-root .rc-contact-success {
   padding-block-start: 12px;
@@ -142,59 +280,9 @@ html[dir='rtl'] .rmhc-root .rc-contact-ruler {
   color: var(--rc-emerald);
   font-weight: 560;
 }
-.rmhc-root .rc-contact-status:empty {
-  display: none;
-}
 .rmhc-root .rc-contact-success:focus-visible {
   outline: 2px solid var(--rc-ink);
   outline-offset: 4px;
-}
-.rmhc-root .rc-contact-form {
-  display: grid;
-  grid-template-columns: repeat(3, min(17rem, 78vw));
-  grid-template-areas:
-    'type email submit'
-    'name phone note'
-    'org message note';
-  gap: var(--rc-step) var(--rc-gap);
-  align-items: start;
-}
-.rmhc-root .rc-contact-f-type { grid-area: type; }
-.rmhc-root .rc-contact-f-name { grid-area: name; }
-.rmhc-root .rc-contact-f-org { grid-area: org; }
-.rmhc-root .rc-contact-f-email { grid-area: email; }
-.rmhc-root .rc-contact-f-phone { grid-area: phone; }
-.rmhc-root .rc-contact-f-message { grid-area: message; }
-.rmhc-root .rc-contact-f-submit { grid-area: submit; align-self: end; }
-.rmhc-root .rc-contact-f-note { grid-area: note; }
-.rmhc-root .rc-contact-note {
-  color: var(--rc-ink-2);
-}
-/* On a phone: two columns, the message tall, so the screen is used top to bottom. */
-@media (max-width: 819px) {
-  .rmhc-root .rc-contact-formrow {
-    gap: var(--rc-pad);
-  }
-  .rmhc-root .rc-contact-form {
-    grid-template-columns: repeat(2, min(17rem, 78vw));
-    grid-template-areas:
-      'type message'
-      'name message'
-      'org message'
-      'email submit'
-      'phone note';
-  }
-  .rmhc-root .rc-contact-f-message {
-    align-self: stretch;
-    display: flex;
-    flex-direction: column;
-  }
-  .rmhc-root .rc-contact-f-message textarea {
-    flex: 1 1 auto;
-  }
-  .rmhc-root .rc-contact-f-submit {
-    align-self: start;
-  }
 }
 
 .rmhc-root .rc-field {
@@ -213,14 +301,12 @@ html[dir='rtl'] .rmhc-root .rc-contact-ruler {
   font-weight: 450;
   color: var(--rc-ink-3);
 }
+/* The look of a field (frost, rim, radius) comes from `rc-glass rc-glass--field` (styles/glass.css). */
 .rmhc-root .rc-field :is(input, select, textarea) {
   inline-size: 100%;
   min-block-size: 46px;
   padding: 10px 14px;
-  border: 1px solid var(--rc-line-strong);
-  border-radius: 14px;
-  background: var(--rc-card);
-  color: var(--rc-ink);
+  border: 1px solid var(--rc-gl-edge);
   font-size: 1rem;
   line-height: 1.35;
 }
@@ -238,15 +324,7 @@ html[dir='rtl'] .rmhc-root .rc-contact-ruler {
 html[dir='rtl'] .rmhc-root .rc-field select {
   background-position: left 14px center;
 }
-.rmhc-root .rc-field ::placeholder {
-  color: var(--rc-ink-3);
-  opacity: 1;
-}
-.rmhc-root .rc-field :is(input, select, textarea):hover {
-  border-color: var(--rc-ink);
-}
 .rmhc-root .rc-field :is(input, select, textarea)[aria-invalid='true'] {
-  border-color: var(--rc-signal);
   border-width: 2px;
   padding: 9px 13px;
 }
@@ -256,75 +334,70 @@ html[dir='rtl'] .rmhc-root .rc-field select {
   color: var(--rc-ink);
   font-weight: 560;
 }
-.rmhc-root .rc-field :is(input, select, textarea):focus-visible {
-  outline: 2px solid var(--rc-ink);
-  outline-offset: 2px;
-  border-color: var(--rc-ink);
-}
 .rmhc-root .rc-contact-f-submit .rc-cta {
-  padding-inline: 26px;
+  padding-inline: 24px;
 }
 
-/* A phone is tall and narrow: display type is sized from the width as well as the height. */
-@media (max-width: 819px) {
-  .rmhc-root :is(.rc-contact-h1, .rc-contact-city) {
-    font-size: min(calc(var(--rc-h) * 0.13), 11.5vw);
-  }
-}
-
-/* A short screen: the form keeps its three columns however narrow the screen is (the tape moves sideways, so
-   width costs nothing), the fields give back some height, and the lead sets its mail beside its text. */
-@media (max-height: 31.25em) {
+/* A laptop screen (under 760px tall): the fields take three columns so the form still fits one screen. */
+@media (min-width: 820px) and (max-height: 760px) {
   .rmhc-root .rc-contact-form {
-    grid-template-columns: repeat(3, min(17rem, 78vw));
+    grid-template-columns: minmax(0, 3fr) repeat(3, minmax(0, 3fr));
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
     grid-template-areas:
-      'type email submit'
-      'name phone note'
-      'org message note';
-    gap: 8px var(--rc-gap);
-  }
-  .rmhc-root .rc-contact-f-message {
-    align-self: start;
-    display: flex;
-    flex-direction: column;
-  }
-  .rmhc-root .rc-contact-f-submit {
-    align-self: end;
+      'intro type name email'
+      'intro org org phone'
+      'intro message message message'
+      'note submit submit submit';
+    gap: 10px clamp(20px, 2.4vw, 40px);
+    padding-block-start: 20px;
+    padding-block-end: 44px;
   }
   .rmhc-root .rc-field {
     gap: 4px;
   }
   .rmhc-root .rc-field :is(input, select, textarea) {
-    min-block-size: 40px;
-    padding-block: 6px;
+    min-block-size: 42px;
+    padding-block: 7px;
   }
   .rmhc-root .rc-field textarea {
     min-block-size: 56px;
-    block-size: 56px;
   }
+}
+
+/* ── a phone: the lead is one screen; the stack scrolls down; the form is one screen wide, in one column ────────────────────────────────────────── */
+@media (max-width: 819px) {
   .rmhc-root .rc-contact-lead {
-    inline-size: max(48rem, 80vw);
+    inline-size: 100vw;
   }
-  .rmhc-root .rc-contact-lead-foot {
-    display: grid;
-    grid-template-columns: minmax(0, 30rem) auto;
-    column-gap: calc(2 * var(--rc-gap));
-    row-gap: 6px;
-    align-items: start;
-    margin-block-start: var(--rc-step);
+  .rmhc-root .rc-contact-h1 {
+    font-size: min(calc(var(--rc-h) * 0.15), 21vw);
   }
-  .rmhc-root .rc-contact-lede,
-  .rmhc-root .rc-contact-axis-note {
-    grid-column: 1;
+  .rmhc-root .rc-contact-lede {
+    font-size: 1.3125rem;
   }
-  .rmhc-root .rc-contact-mail {
-    grid-column: 2;
-    grid-row: 1 / span 2;
+  .rmhc-root .rc-contact-mail > div {
     flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+  .rmhc-root .rc-contact-formpanel {
+    inline-size: 100vw;
+  }
+  .rmhc-root .rc-contact-form {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas: 'intro' 'type' 'name' 'email' 'org' 'phone' 'message' 'submit' 'note';
+    /* grows to its rows, so the end padding is inside the panel's scroll and the note clears the rail's flag */
+    flex: 0 0 auto;
+    padding-block: 0 var(--rc-pad);
+  }
+  .rmhc-root .rc-contact-form-h {
+    font-size: min(calc(var(--rc-h) * 0.1), 14vw);
+  }
+  .rmhc-root .rc-contact-f-submit {
     align-self: start;
-    margin-block-start: 0;
-    padding-block-start: 0;
-    border-block-start: 0;
-    gap: 8px;
+  }
+  .rmhc-root .rc-contact-f-note {
+    align-self: start;
   }
 }

@@ -12,6 +12,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { FavoriteButton } from '@/components/homes/FavoriteButton';
 import { FavoriteNote } from '@/components/homes/FavoriteNote';
+import { SheetRef } from '@/components/homes/chrome/SheetRef';
 import { api, apiQuery } from '@/lib/contract/client';
 import {
   deleteHomeListingApi,
@@ -79,6 +80,7 @@ export function CabinetGhost({ children }: { children: ReactNode }) {
   return (
     <div className="hm-page hm-p-manage km">
       <div className="km-in">
+        <SheetRef page="manage" />
         <header className="km-head">
           <h1 className="km-h1">{ts('homes-manage-title', { defaultValue: 'Your homes' })}</h1>
         </header>
@@ -88,7 +90,7 @@ export function CabinetGhost({ children }: { children: ReactNode }) {
               <div key={id} className={`km-row km-row-${id}`}>
                 <div className="km-plate">
                   <span>{name}</span>
-                  <b>·</b>
+                  <b>—</b>
                 </div>
                 <div className="km-rail">
                   <div className="km-bar" />
@@ -249,6 +251,7 @@ export function KeyCabinet({ tab, onTab }: { tab: ManageTab; onTab: (t: ManageTa
   return (
     <div className="hm-page hm-p-manage km">
       <div className="km-in">
+        <SheetRef page="manage" />
         <header className="km-head">
           <h1 className="km-h1">{ts('homes-manage-title', { defaultValue: 'Your homes' })}</h1>
           <Link to="/homes/submit" className="km-new">

@@ -9,9 +9,6 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { RentSplitPage } from '@/components/homes/RentSplitPage';
 import type { RentSplitSearch } from '@/lib/homes/rent-split-url';
 import splitCss from '@/components/homes/pages/rent-split.css?url';
-import fontsCss from '@/app/fonts/homes-rent-split.css?url';
-import kumbhLatin from '@/app/fonts/vendor/@fontsource-variable/kumbh-sans/files/kumbh-sans-latin-wght-normal.woff2?url';
-import { preloadFont } from '@/lib/fonts/self-hosted';
 import { buildCanonical, buildMeta } from '@/lib/seo';
 
 export const Route = createFileRoute('/homes/rent-split')({
@@ -28,7 +25,7 @@ export const Route = createFileRoute('/homes/rent-split')({
         'Split rent by room size and features, with every number explained and a link to share.',
       path: '/homes/rent-split',
     }),
-    links: [buildCanonical('/homes/rent-split'), { rel: 'stylesheet', href: fontsCss }, preloadFont(kumbhLatin), { rel: 'stylesheet', href: splitCss }],
+    links: [buildCanonical('/homes/rent-split'), { rel: 'stylesheet', href: splitCss }],
   }),
   component: RentSplitRoute,
 });

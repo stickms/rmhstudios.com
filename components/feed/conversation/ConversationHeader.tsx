@@ -15,6 +15,7 @@ import { MuteConversationControl, MutedUntilHeaderLine } from '@/components/mess
 import { PinConversationItem } from '@/components/messages/PinConversationItem';
 import { Handle } from '@/components/ui/handle';
 import type { OtherUser } from './conversation-state';
+import { ConversationPhoneMenu } from './ConversationPhoneMenu';
 
 // P4 — "It's 2:14 AM for Ana": a tiny lazy chunk, fetched after the header is idle.
 const DmLocalTime = lazy(() => import('@/components/profile/plus/LocalTime'));
@@ -41,7 +42,7 @@ export function ConversationHeader({
   const { t } = useTranslation('feed');
   return (
     <>
-      <div className="conversation__head flex-wrap">
+      <div className="conversation__head">
         <Button
           asChild
           variant="ghost"
@@ -56,7 +57,7 @@ export function ConversationHeader({
         {otherUser && !isSavedChat && (
           <Link
             to={`/u/${(otherUser as { handle?: string | null }).handle || otherUser.id}` as string}
-            className="flex min-w-0 flex-1 items-center gap-2.5"
+            className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5"
           >
             <UserAvatar
               src={otherUser.image ?? undefined}
@@ -79,13 +80,15 @@ export function ConversationHeader({
           </Link>
         )}
         {/* Voice call. Renders nothing when a call can't be placed (signed out, no WebRTC); the server is still the
-            authority on whether this person accepts calls from you. On a phone these controls take their own row under
-            the name: with 44px touch targets, five controls and the back button leave the name no room on one line. The
-            chat settings are the row's last item, so the tab order is the order on screen. */}
+            authority on whether this person accepts calls from you. From 640px the head shows its five acts on the
+            name's row; on a phone it keeps Call and one "…" (Pin, Mute, Group call, Chat options), so the head stays one
+            row. The chat settings are the row's last item, so the tab order is the order on screen. */}
         {otherUser && !isSavedChat && (
-          <div className="order-last flex basis-full justify-end gap-2 sm:order-none sm:ms-auto sm:basis-auto">
-            <PinConversationItem conversationId={conversationId} />
-            <MuteConversationControl conversationId={conversationId} />
+          <div className="ms-auto flex shrink-0 items-center gap-1 sm:gap-2">
+            <span className="hidden sm:contents">
+              <PinConversationItem conversationId={conversationId} />
+              <MuteConversationControl conversationId={conversationId} />
+            </span>
             <CallButton
               user={{
                 id: otherUser.id,
@@ -96,17 +99,33 @@ export function ConversationHeader({
               conversationId={conversationId}
               viewerId={viewerId ?? null}
             />
-            <GroupCallButton
-              conversationId={conversationId}
-              viewerId={viewerId ?? null}
-              seedUser={{
+            <span className="hidden sm:contents">
+              <GroupCallButton
+                conversationId={conversationId}
+                viewerId={viewerId ?? null}
+                seedUser={{
                 id: otherUser.id,
                 name: otherUser.name ?? null,
                 handle: (otherUser as { handle?: string | null }).handle ?? null,
                 image: otherUser.image ?? null,
               }}
-            />
-            <ChatHeaderPlus chat={chatRef} />
+              />
+              <ChatHeaderPlus chat={chatRef} />
+            </span>
+            <span className="contents sm:hidden">
+              {/* The disappearing-timer chip still shows on a phone; the options themselves are in the menu. */}
+              <ChatHeaderPlus chat={chatRef} className="empty:hidden [&>button]:hidden" />
+              <ConversationPhoneMenu
+                conversationId={conversationId}
+                chat={chatRef}
+                person={{
+                id: otherUser.id,
+                name: otherUser.name ?? null,
+                handle: (otherUser as { handle?: string | null }).handle ?? null,
+                image: otherUser.image ?? null,
+              }}
+              />
+            </span>
           </div>
         )}
         {(isSavedChat || !otherUser) && <ChatHeaderPlus chat={chatRef} className="ms-auto" />}

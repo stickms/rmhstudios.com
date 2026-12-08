@@ -25,7 +25,7 @@ export interface PrepaintRun {
   now?: Date;
   /** Omit the config block from the document entirely. */
   noConfigBlock?: boolean;
-  /** `prefers-reduced-motion: reduce` answer (the flyover step). */
+  /** `prefers-reduced-motion: reduce` answer. */
   reducedMotion?: boolean;
   /** Make localStorage unusable (every access throws). */
   brokenStorage?: boolean;

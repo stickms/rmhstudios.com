@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { COMMITTED_YEARS, eraColorFor } from './roadmap-model';
+import { COMMITTED_YEARS, eraKindFor } from './roadmap-model';
 import { roadmap } from './roadmap-data';
 
 describe('roadmap model', () => {
-  it('colours committed eras with the warning token and the rest with the accent', () => {
-    for (const y of COMMITTED_YEARS) expect(eraColorFor(y)).toBe('var(--site-warning)');
-    expect(eraColorFor('Years 6–7')).toBe('var(--site-accent)');
+  it('marks the committed eras apart from the aspirational ones', () => {
+    for (const y of COMMITTED_YEARS) expect(eraKindFor(y)).toBe('committed');
+    expect(eraKindFor('Years 6–7')).toBe('aspirational');
   });
   it('keeps the chronology whole and ordered', () => {
     expect(roadmap).toHaveLength(31);

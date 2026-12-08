@@ -45,7 +45,6 @@ function AdminDashboardPage() {
       description={t('admin-dashboard-subtitle', {
         defaultValue: 'Manage users, builds, and site content.',
       })}
-      wide
       backTo="/"
     >
       <AdminBody>

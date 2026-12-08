@@ -1,33 +1,37 @@
 /**
- * RMH Capital, one transaction (`/rmh-capital/deals/$id`). x is the transaction's own sequence, read left to right:
+ * RMH Capital, one transaction (`/rmh-capital/deals/$id`). Three stretches, then the end panel:
  *
- * 1. The lead: the heading, the announced line, and the tombstone: the amount as a giant figure (it travels here
- *    from the transaction's ticket), the parties, what it was, the firm and its role, the record line, and a strip
- *    of the Deals page's log axis with this transaction marked among the others, to scale.
- * 2. The announcement: the lede and the body, a reading column each. 3. The figures.
- * 4. Ownership on completion, where there is one: one bar split to scale.
- * 5. The terms, a column each. 6. The timetable, where there is one: the steps in order along the axis.
- * 7. Each business's part, where listed, with its desks. 8. On the record: the quotation, the record line, the fine
- *    print and the satire notice. 9. The other transactions, and the lead business.
+ * 1. The lead: the headline (in ink) with the lede under it, the amount as a giant figure with its `<ScaleNote>`
+ *    (the other transactions as hollow dots), the parties, what it was, the firm, its role and the date, and the
+ *    deal toy (`<Tombstone>`: 3D on a fine pointer, a flat card everywhere else). The toy is decorative to assistive
+ *    tech: the page prints every string the engraving carries.
+ * 2. "The announcement": one column stack. The aside holds the figures; the items are the story, the ownership on
+ *    completion (a bar that draws to scale as it arrives), the terms, and on the NvidiAMD transaction the timetable
+ *    (a line that draws down its steps) and each business's part.
+ * 3. The quotation, the lead business and "Other transactions", on one screen.
+ *
+ * The page carries no satire notice, forward-looking statement or "matter of record" line: the end panel carries the
+ * one notice.
  */
 import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAxes } from './chrome/axes';
+import { DEAL_AMOUNT_USD } from './content/amounts';
 import { BUSINESS_IDS, businessName, getBusiness } from './content/businesses';
 import type { BusinessId } from './content/businesses';
-import { DEAL_AMOUNT_USD } from './content/amounts';
 import { DEAL_IDS, getDeal } from './content/deals';
 import type { DealId } from './content/deals';
 import type { Figure as FigureData } from './content/t';
+import { Ink } from './ink/Ink';
+import { Tombstone } from './scene/tombstone/Tombstone';
 import { Panel } from './tape/Panel';
+import { Stack, StackItem } from './tape/Stack';
 import { Tape } from './tape/Tape';
 import { CapLink } from './ui/CapLink';
-import { Column, Columns } from './ui/Columns';
 import { Cta } from './ui/Cta';
 import { Figure } from './ui/Figure';
-import { DECADES } from './ui/magnitude';
 import { Quote } from './ui/Quote';
-import { SatireNotice } from './ui/SatireNotice';
+import { ScaleNote } from './ui/ScaleNote';
 import { Ticket } from './ui/Ticket';
 
 /** The lead business on each transaction: the firm named on its tombstone (Leveraged Finance, for the
@@ -60,289 +64,253 @@ export function DealPage({ id }: { id: DealId }) {
   /** A role's business, when its name is a business's name. */
   const roleBusiness = (name: string) => BUSINESS_IDS.find((b) => businessName(t, b) === name);
 
-  const termsHeading =
-    id === 'nvidiamd'
-      ? t('deals-nv-terms-heading', { defaultValue: 'Transaction details' })
-      : t('hb-deal-terms', { defaultValue: 'Terms' });
-  const pos = (n: number) => ({ '--p': Math.round((Math.log10(n) / DECADES) * 10000) / 100 }) as CSSProperties;
-  const trillion = t('amount-unit-trillion', { defaultValue: 'trillion' });
+  const storyName = t('ax-deal-tick-transaction', { defaultValue: 'The transaction' });
+  const termsHeading = t('hb-deal-terms', { defaultValue: 'Terms' });
+  // The quotation names the RMHCombinator partner; the Board term says the role, so the person is named once.
+  const boardKey = t('deals-rmhs-term-board', { defaultValue: 'Board' });
+  const termValue = (term: { k: string; v: string }) =>
+    id === 'rmh-studios' && term.k === boardKey
+      ? t('ax-deal-board-observer', {
+          defaultValue: 'No board seat; the general managing partner joins as an observer',
+        })
+      : term.v;
+  const othersName = t('hb-deal-others', { defaultValue: 'Other transactions' });
+  /** The aside shows what the lead and the toy do not already carry: not the amount, not the role. */
+  const asideFigures = d.figures.filter(
+    (f) =>
+      !(f.value === d.tomb.amount.value && f.unit === d.tomb.amount.unit) &&
+      !d.tomb.role.toLowerCase().includes(f.value.toLowerCase()),
+  );
+  const toy = {
+    title: d.tomb.parties,
+    amount: d.tomb.amount.value,
+    unit: d.tomb.amount.unit,
+    what: d.tomb.what,
+    firm: d.tomb.firm,
+    role: d.tomb.role,
+    date: d.tomb.date,
+    iso: d.iso,
+  };
 
   return (
     <Tape axis={{ label: axes.deal }} className="rc-deal">
-      {/* 1. The lead: heading and tombstone */}
-      <Panel size="lead" className="rc-deal-lead" labelledBy="rc-deal-title" tick={d.tomb.date}>
-        <div className="rc-deal-lead-text">
-          <h1 id="rc-deal-title" className="rc-t-display rc-deal-h1">
+      {/* 1. The lead: headline, lede, the amount and the toy */}
+      <Panel
+        size="lead"
+        className="rc-deal-lead"
+        labelledBy="rc-deal-title"
+        tick={t('ax-deal-tick-lead', { defaultValue: 'Overview' })}
+      >
+        <div className="rc-deal-text">
+          <Ink as="h1" id="rc-deal-title" className="rc-t-display rc-deal-h1">
             {d.heading}
-          </h1>
-          <p className="rc-t-small rc-deal-announced">{d.announced}</p>
-        </div>
-        <div className="rc-deal-tomb rc-end">
-          <Figure
-            className="rc-deal-amount"
-            value={d.tomb.amount.value}
-            unit={d.tomb.amount.unit}
-            amount={DEAL_AMOUNT_USD[id]}
-            size="giant"
-            shift
-            transitionName={`rc-deal-${id}`}
-          />
-          <div className="rc-deal-tomb-data">
-            <p className="rc-t-head">{d.tomb.parties}</p>
-            <p className="rc-t-small rc-deal-tomb-what">{d.tomb.what}</p>
-            <p className="rc-t-small rc-deal-tomb-role">
-              <span className="rc-deal-tomb-firm">{d.tomb.firm}</span> <span>{d.tomb.role}</span>
-            </p>
-            <p className="rc-t-small rc-deal-tomb-record">{d.tomb.record}</p>
+          </Ink>
+          {d.lede ? <p className="rc-deal-lede">{d.lede}</p> : null}
+          <div className="rc-deal-foot">
+            <div className="rc-deal-amount">
+              <Figure
+                value={d.tomb.amount.value}
+                unit={d.tomb.amount.unit}
+                amount={DEAL_AMOUNT_USD[id]}
+                size="giant"
+                shift
+                transitionName={`rc-deal-${id}`}
+              />
+              <ScaleNote usd={DEAL_AMOUNT_USD[id]} others={others.map((o) => DEAL_AMOUNT_USD[o.id])} />
+            </div>
+            <div className="rc-deal-facts rc-visually-hidden">
+              <p className="rc-t-head">{d.tomb.parties}</p>
+              <p className="rc-t-small rc-deal-what">{d.tomb.what}</p>
+              <p className="rc-t-small rc-deal-role">
+                <span className="rc-deal-firm">{d.tomb.firm}</span> <span>{d.tomb.role}</span>
+                {', '}
+                <time dateTime={d.iso}>{d.tomb.date}</time>
+              </p>
+            </div>
           </div>
-          <CapLink to="/rmh-capital/deals" hash={id} className="rc-deal-scale">
-            <span className="rc-deal-scale-axis" aria-hidden="true">
-              {Array.from({ length: DECADES + 1 }, (_, k) => (
-                <span
-                  key={k}
-                  className="rc-deal-scale-tick"
-                  style={{ '--p': Math.round((k / DECADES) * 10000) / 100 } as CSSProperties}
-                />
-              ))}
-              {DEAL_IDS.map((o) => (
-                <span
-                  key={o}
-                  className="rc-deal-scale-dot"
-                  data-this={o === id ? '' : undefined}
-                  style={pos(DEAL_AMOUNT_USD[o])}
-                />
-              ))}
-            </span>
-            <span className="rc-deal-scale-ends rc-t-axis" aria-hidden="true">
-              <span>{t('ax-deal-scale-from', { defaultValue: '$1' })}</span>
-              <span>{t('ax-deal-scale-to', { defaultValue: '$10 {{unit}}', unit: trillion })}</span>
-            </span>
-            <span className="rc-t-small rc-deal-scale-label">
-              {t('ax-deal-scale', { defaultValue: 'See it to scale, among the others' })}
-            </span>
-          </CapLink>
+        </div>
+        <div className="rc-deal-toy">
+          <Tombstone className="rc-tomb--fit-height" tone="paper" decorative {...toy} />
         </div>
       </Panel>
 
-      {/* 2. The announcement */}
-      <Panel
+      {/* 2. The announcement: the figures in the aside, the story, ownership, terms, timetable and roles in the column */}
+      <Stack
+        id="rc-deal-story"
         className="rc-deal-story"
-        label={t('ax-deal-tick-story', { defaultValue: 'The announcement' })}
-        tick={t('ax-deal-tick-story', { defaultValue: 'The announcement' })}
-      >
-        <div className="rc-prose-split rc-deal-story-cols">
-          <div className="rc-prose rc-prose--read">
-            <p className="rc-deal-lede">{d.lede}</p>
-          </div>
-          {d.body.map((p, k) => (
-            <div className="rc-prose rc-prose--read" key={k}>
-              <p>{p}</p>
-            </div>
-          ))}
-        </div>
-      </Panel>
-
-      {/* 3. The figures */}
-      <Panel
-        tone="tint"
-        className="rc-deal-figures"
-        label={t('ax-deal-tick-figures', { defaultValue: 'In figures' })}
-        tick={t('ax-deal-tick-figures', { defaultValue: 'In figures' })}
-      >
-        <Columns as="ul" className="rc-deal-figure-cols">
-          {d.figures.map((f, k) => {
-            const n = dollars(f);
-            return (
-              <Column as="li" key={k} className="rc-deal-figure">
-                <Figure
-                  value={f.value}
-                  unit={f.unit}
-                  label={f.label}
-                  amount={n}
-                  magnitude={n === undefined ? 0.5 : undefined}
-                  size={/\d/.test(f.value) ? 'large' : 'medium'}
-                />
-              </Column>
-            );
-          })}
-        </Columns>
-      </Panel>
-
-      {/* 4. Ownership on completion */}
-      {d.ownership ? (
-        <Panel className="rc-deal-own" labelledBy="rc-deal-own-title" tick={d.ownership.heading}>
-          <h2 id="rc-deal-own-title" className="rc-t-title">
-            {d.ownership.heading}
-          </h2>
-          <p className="rc-t-body rc-deal-own-text">{d.ownership.text}</p>
-          <div
-            className="rc-deal-own-chart rc-end"
-            style={{ '--a': d.ownership.a.pct, '--b': d.ownership.b.pct } as CSSProperties}
-          >
-            <span className="rc-deal-own-bar" aria-hidden="true">
-              <span className="rc-deal-own-a" />
-              <span className="rc-deal-own-b" />
-            </span>
-            <dl className="rc-deal-own-key">
-              <div>
-                <dt className="rc-t-figure rc-deal-own-pct">{d.ownership.a.pct}%</dt>
-                <dd className="rc-t-small">{d.ownership.a.who}</dd>
-              </div>
-              <div>
-                <dt className="rc-t-figure rc-deal-own-pct">{d.ownership.b.pct}%</dt>
-                <dd className="rc-t-small">{d.ownership.b.who}</dd>
-              </div>
-            </dl>
-          </div>
-        </Panel>
-      ) : null}
-
-      {/* 5. The terms */}
-      <Panel className="rc-deal-terms" labelledBy="rc-deal-terms-title" tick={termsHeading}>
-        <div className="rc-deal-row">
-          <h2 id="rc-deal-terms-title" className="rc-t-title rc-deal-intro">
-            {termsHeading}
-          </h2>
-          <Columns as="dl" className="rc-deal-term-cols">
-            {d.terms.map((term, k) => (
-              <Column key={k} className="rc-deal-term">
-                <dt className="rc-t-head">{term.k}</dt>
-                <dd className="rc-t-small rc-deal-term-v">{term.v}</dd>
-              </Column>
-            ))}
-          </Columns>
-        </div>
-      </Panel>
-
-      {/* 6. The timetable */}
-      {d.steps ? (
-        <Panel
-          tone="tint"
-          className="rc-deal-steps"
-          labelledBy="rc-deal-steps-title"
-          tick={t('deals-nv-steps-heading', { defaultValue: 'From announcement to closing' })}
-        >
-          <h2 id="rc-deal-steps-title" className="rc-t-title">
-            {t('deals-nv-steps-heading', { defaultValue: 'From announcement to closing' })}
-          </h2>
-          <ol className="rc-deal-step-list rc-end">
-            {d.steps.map((s, k) => (
-              <li key={k} className="rc-deal-step">
-                <p className="rc-t-title rc-deal-step-when">{s.when}</p>
-                <h3 className="rc-t-head">{s.what}</h3>
-                <p className="rc-t-small rc-deal-step-text">{s.text}</p>
-              </li>
-            ))}
-          </ol>
-        </Panel>
-      ) : null}
-
-      {/* 7. Each business's part */}
-      {d.roles ? (
-        <Panel className="rc-deal-roles" labelledBy="rc-deal-roles-title" tick={d.roles.heading}>
-          <div className="rc-deal-row">
-            <div className="rc-deal-intro">
-              <h2 id="rc-deal-roles-title" className="rc-t-title">
-                {d.roles.heading}
-              </h2>
-              <p className="rc-t-body rc-deal-muted">{d.roles.intro}</p>
-            </div>
-            <ul className="rc-cols rc-deal-role-list">
-              {d.roles.list.map((r) => {
-                const b = roleBusiness(r.name);
+        labelledBy="rc-deal-story-title"
+        tick={storyName}
+        aside={
+          <>
+            <Ink as="h2" id="rc-deal-story-title" className="rc-t-display">
+              {storyName}
+            </Ink>
+            <ul className="rc-deal-figs" aria-label={t('ax-deal-tick-figures', { defaultValue: 'In figures' })}>
+              {asideFigures.map((f, k) => {
+                const n = dollars(f);
                 return (
-                  <li key={r.name} className={`rc-col rc-deal-role${r.desks ? ' rc-deal-role--desks' : ''}`}>
-                    <div className="rc-deal-role-main">
-                      <h3 className="rc-t-head">
-                        {b ? (
-                          <CapLink to={`/rmh-capital/businesses/${b}`} className="rc-link">
-                            {r.name}
-                          </CapLink>
-                        ) : (
-                          r.name
-                        )}
-                      </h3>
-                      <p className="rc-t-small rc-deal-muted">{r.text}</p>
-                    </div>
-                    {r.desks ? (
-                      <dl className="rc-deal-desks">
-                        {r.desks.map((desk) => (
-                          <div key={desk.k} className="rc-deal-desk">
-                            <dt className="rc-t-small rc-deal-desk-k">{desk.k}</dt>
-                            <dd className="rc-t-small rc-deal-muted">{desk.v}</dd>
-                          </div>
-                        ))}
-                      </dl>
-                    ) : null}
+                  <li key={k}>
+                    <Figure
+                      value={f.value}
+                      unit={f.unit}
+                      label={f.label}
+                      amount={n}
+                      magnitude={n === undefined ? 0.5 : undefined}
+                      size={/\d/.test(f.value) ? 'large' : 'medium'}
+                    />
                   </li>
                 );
               })}
             </ul>
-          </div>
-        </Panel>
-      ) : null}
-
-      {/* 8. On the record */}
-      <Panel
-        tone="tint"
-        className="rc-deal-record"
-        label={t('ax-deal-tick-record', { defaultValue: 'On the record' })}
-        tick={t('ax-deal-tick-record', { defaultValue: 'On the record' })}
+          </>
+        }
       >
-        <div className="rc-deal-row rc-deal-record-row">
-          {d.quote || d.record ? (
-            <div className="rc-deal-said">
-              {d.quote ? <Quote text={d.quote.text} by={d.quote.by} /> : null}
-              {d.record ? <p className="rc-t-head rc-deal-record-line">{d.record}</p> : null}
+        <StackItem
+          id="rc-deal-body"
+          tick={t('ax-deal-story-tick', { defaultValue: 'The story' })}
+          ariaLabel={t('ax-deal-story-tick', { defaultValue: 'The story' })}
+          className="rc-deal-item"
+        >
+          <div className="rc-deal-body">
+            {d.body.map((p, k) => (
+              <p key={k}>{p}</p>
+            ))}
+          </div>
+        </StackItem>
+
+        {d.ownership ? (
+          <StackItem
+            id="rc-deal-own"
+            tick={d.ownership.heading}
+            labelledBy="rc-deal-own-h"
+            className="rc-deal-item rc-deal-own"
+          >
+            <h3 id="rc-deal-own-h" className="rc-t-title">
+              {d.ownership.heading}
+            </h3>
+            <div
+              className="rc-deal-own-chart"
+              style={{ '--a': d.ownership.a.pct, '--b': d.ownership.b.pct } as CSSProperties}
+            >
+              <span className="rc-deal-own-bar" aria-hidden="true">
+                <span className="rc-deal-own-a" />
+                <span className="rc-deal-own-b" />
+              </span>
+              <dl className="rc-deal-own-key">
+                <div>
+                  <dt className="rc-t-figure rc-deal-own-pct">{d.ownership.a.pct}%</dt>
+                  <dd className="rc-t-small">{d.ownership.a.who}</dd>
+                </div>
+                <div>
+                  <dt className="rc-t-figure rc-deal-own-pct">{d.ownership.b.pct}%</dt>
+                  <dd className="rc-t-small">{d.ownership.b.who}</dd>
+                </div>
+              </dl>
             </div>
-          ) : null}
-          <div className="rc-deal-fine">
-            {d.fine ? (
-              <p className="rc-t-small rc-deal-fine-text">
-                {d.fine.heading ? <b>{d.fine.heading} </b> : null}
-                {d.fine.text}
-              </p>
-            ) : null}
-            <SatireNotice />
-          </div>
-        </div>
-      </Panel>
+          </StackItem>
+        ) : null}
 
-      {/* 9. The other transactions, and the lead business */}
+        <StackItem id="rc-deal-terms" tick={termsHeading} labelledBy="rc-deal-terms-h" className="rc-deal-item">
+          <h3 id="rc-deal-terms-h" className="rc-t-title">
+            {termsHeading}
+          </h3>
+          <dl className="rc-deal-terms">
+            {d.terms.map((term, k) => (
+              <div key={k}>
+                <dt className="rc-t-head">{term.k}</dt>
+                <dd>{termValue(term)}</dd>
+              </div>
+            ))}
+          </dl>
+        </StackItem>
+
+        {d.steps ? (
+          <StackItem
+            id="rc-deal-steps"
+            tick={t('deals-nv-steps-heading', { defaultValue: 'From announcement to closing' })}
+            labelledBy="rc-deal-steps-h"
+            className="rc-deal-item rc-deal-steps"
+          >
+            <h3 id="rc-deal-steps-h" className="rc-t-title">
+              {t('deals-nv-steps-heading', { defaultValue: 'From announcement to closing' })}
+            </h3>
+            <ol className="rc-deal-step-list">
+              {d.steps.map((s, k) => (
+                <li key={k} className="rc-deal-step">
+                  <p className="rc-t-head rc-deal-step-when">{s.when}</p>
+                  <h4 className="rc-t-head">{s.what}</h4>
+                  {s.text ? <p className="rc-deal-step-text">{s.text}</p> : null}
+                </li>
+              ))}
+            </ol>
+          </StackItem>
+        ) : null}
+
+        {d.roles ? (
+          <StackItem id="rc-deal-roles" tick={d.roles.heading} labelledBy="rc-deal-roles-h" className="rc-deal-item">
+            <h3 id="rc-deal-roles-h" className="rc-t-title">
+              {d.roles.heading}
+            </h3>
+            <p className="rc-deal-body">{d.roles.intro}</p>
+          </StackItem>
+        ) : null}
+
+        {d.roles?.list.map((r, k) => {
+          const b = roleBusiness(r.name);
+          return (
+            <StackItem
+              key={r.name}
+              id={`rc-deal-role-${k}`}
+              tick={r.name}
+              labelledBy={`rc-deal-role-${k}-h`}
+              className="rc-deal-item rc-deal-role-item"
+            >
+              <h3 id={`rc-deal-role-${k}-h`} className="rc-t-title">
+                {b ? (
+                  <CapLink to={`/rmh-capital/businesses/${b}`} className="rc-link">
+                    {r.name}
+                  </CapLink>
+                ) : (
+                  r.name
+                )}
+              </h3>
+              <p className="rc-deal-body rc-deal-role-text">{r.text}</p>
+            </StackItem>
+          );
+        })}
+      </Stack>
+
+      {/* 3. The quotation, the lead business and the other transactions */}
       <Panel
-        as="nav"
-        className="rc-deal-others"
+        size="screen"
+        className={`rc-deal-end${d.quote ? '' : ' rc-deal-end--bare'}`}
         labelledBy="rc-deal-others-title"
-        tick={t('hb-deal-others', { defaultValue: 'Other transactions' })}
+        tick={othersName}
       >
-        <div className="rc-deal-row">
-          <div className="rc-deal-intro">
-            <h2 id="rc-deal-others-title" className="rc-t-title">
-              {t('hb-deal-others', { defaultValue: 'Other transactions' })}
-            </h2>
-            <Cta to="/rmh-capital/contact" search={{ type: 'Investment Banking' }}>
-              {t('deals-cta', { defaultValue: 'Discuss a transaction' })}
-            </Cta>
+        {d.quote ? (
+          <div className="rc-deal-said">
+            <Quote text={d.quote.text} by={d.quote.by} />
           </div>
-          <ul className="rc-deal-tickets">
+        ) : null}
+        <div className="rc-deal-biz">
+          <h2 className="rc-t-title">{acted.alias ?? acted.name}</h2>
+          <p className="rc-deal-biz-short">{acted.short}</p>
+          <Cta to={`/rmh-capital/businesses/${acted.id}`} variant="line">
+            {t('hb-biz-enter', { defaultValue: 'Enter {{name}}', name: acted.name })}
+          </Cta>
+        </div>
+        <nav className="rc-deal-others" aria-labelledby="rc-deal-others-title">
+          <h2 id="rc-deal-others-title" className="rc-t-title">
+            {othersName}
+          </h2>
+          <ul>
             {others.map((o) => (
               <li key={o.id}>
-                <Ticket deal={o} />
+                <Ticket deal={o} heading="h3" />
               </li>
             ))}
           </ul>
-          <div className="rc-deal-acted">
-            <h2 className="rc-t-title">{t('ax-deal-lead-business', { defaultValue: 'The lead business' })}</h2>
-            <p className="rc-t-head">
-              {acted.name}
-              {acted.alias ? <span className="rc-deal-muted"> {acted.alias}</span> : null}
-            </p>
-            <p className="rc-t-small rc-deal-muted">{acted.short}</p>
-            <Cta to={`/rmh-capital/businesses/${acted.id}`} variant="line">
-              {t('hb-biz-enter', { defaultValue: 'Enter {{name}}', name: acted.name })}
-            </Cta>
-          </div>
-        </div>
+        </nav>
       </Panel>
     </Tape>
   );

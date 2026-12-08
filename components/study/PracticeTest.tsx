@@ -89,9 +89,9 @@ export function PracticeTest({ deckId, data }: { deckId: string; data: PracticeT
       <EmptyState
         title={t('deck-not-found', { defaultValue: 'Deck not found' })}
         action={
-          <Link to="/study">
-            <Button variant="default">{t('back-to-decks', { defaultValue: 'Back to decks' })}</Button>
-          </Link>
+          <Button asChild variant="default">
+            <Link to="/study">{t('back-to-decks', { defaultValue: 'Back to decks' })}</Link>
+          </Button>
         }
       />
     );

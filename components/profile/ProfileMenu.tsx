@@ -3,7 +3,7 @@
  * someone". Until now a member could do these only from one of the account's posts. It does not appear on one's own
  * profile or for a signed-out visitor.
  */
-import { lazy, Suspense, useRef, useState } from 'react';
+import { lazy, Suspense, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Ban, Flag, MoreHorizontal, UserRoundX, Volume2, VolumeX } from 'lucide-react';
 import { useRefusalText } from '@/components/errors/useRefusalText';
@@ -88,11 +88,18 @@ export function ProfileMenuRows({
   );
 }
 
+/**
+ * The profile's other actions, drawn above the moderation rows (Meniscus: the head keeps Follow and Message, and every
+ * other act is a named row here). Called with the function that closes the menu.
+ */
+export type ProfileMenuExtraRows = (close: () => void) => ReactNode;
+
 export function ProfileMenu({
   profile,
   name,
   signedIn,
   onChange,
+  extraRows,
 }: {
   profile: MenuProfile;
   /** The name the page shows for this account; it names the button. */
@@ -100,19 +107,33 @@ export function ProfileMenu({
   signedIn: boolean;
   /** Called with what changed, so the page's copy of the profile follows. */
   onChange?: ((patch: ProfileViewerPatch) => void) | undefined;
+  extraRows?: ProfileMenuExtraRows | undefined;
 }) {
-  if (!profileMenuVisible(signedIn, profile)) return null;
-  return <ProfileMenuControl profile={profile} name={name} onChange={onChange} />;
+  const moderation = profileMenuVisible(signedIn, profile);
+  if (!moderation && !extraRows) return null;
+  return (
+    <ProfileMenuControl
+      profile={profile}
+      name={name}
+      onChange={onChange}
+      extraRows={extraRows}
+      moderation={moderation}
+    />
+  );
 }
 
 function ProfileMenuControl({
   profile,
   name,
   onChange,
+  extraRows,
+  moderation,
 }: {
   profile: MenuProfile;
   name: string;
   onChange?: ((patch: ProfileViewerPatch) => void) | undefined;
+  extraRows?: ProfileMenuExtraRows | undefined;
+  moderation: boolean;
 }) {
   const { t } = useTranslation('profile-reports');
   const refusalText = useRefusalText();
@@ -217,31 +238,35 @@ function ProfileMenuControl({
         onClose={() => setMenuOpen(false)}
         anchorRef={triggerRef}
         label={t('menu-label', { defaultValue: 'Profile actions' })}
-        className="w-60"
+        className="w-64"
       >
-        <ProfileMenuRows
-          profile={profile}
-          onMute={() => {
-            setMenuOpen(false);
-            setDurationOpen(true);
-          }}
-          onUnmute={() => {
-            setMenuOpen(false);
-            void unmute();
-          }}
-          onBlockToggle={() => {
-            setMenuOpen(false);
-            void toggleBlock();
-          }}
-          onReport={() => {
-            setMenuOpen(false);
-            setReportOpen(true);
-          }}
-          onImpersonation={() => {
-            setMenuOpen(false);
-            setImpersonationOpen(true);
-          }}
-        />
+        {extraRows?.(() => setMenuOpen(false))}
+        {moderation && extraRows ? <MenuSeparator /> : null}
+        {moderation ? (
+          <ProfileMenuRows
+            profile={profile}
+            onMute={() => {
+              setMenuOpen(false);
+              setDurationOpen(true);
+            }}
+            onUnmute={() => {
+              setMenuOpen(false);
+              void unmute();
+            }}
+            onBlockToggle={() => {
+              setMenuOpen(false);
+              void toggleBlock();
+            }}
+            onReport={() => {
+              setMenuOpen(false);
+              setReportOpen(true);
+            }}
+            onImpersonation={() => {
+              setMenuOpen(false);
+              setImpersonationOpen(true);
+            }}
+          />
+        ) : null}
       </AnchoredMenu>
 
       <MuteDurationChoices

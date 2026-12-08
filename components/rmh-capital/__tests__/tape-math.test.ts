@@ -1,30 +1,62 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ITEM_LEAD,
   KEY_STEP,
+  STOP_EPS,
+  TICK_EPS,
   canScrollBy,
+  chapterAt,
+  chapterStopIndex,
+  chapterTarget,
   clampTravel,
+  cleanStop,
+  currentAt,
+  edgeCost,
+  EDGE_GUTTER,
+  itemTranslate,
+  headShift,
+  stackHeld,
+  stackOver,
+  itemFraction,
+  itemStop,
+  itemStops,
+  revealInStack,
+  stackCurrent,
+  stackProgress,
+  stackReadout,
   dirSign,
+  engineScrolled,
   hashId,
   keyMove,
   keyTarget,
+  mapFractionAt,
+  mapWindow,
   maxScroll,
   nextStop,
+  pageHop,
   pageReach,
   panelAt,
+  panelStop,
+  posFromMap,
   previousStop,
   progress,
   readoutAt,
   revealBy,
+  skipsBlocks,
+  sliderMove,
+  stackShifts,
+  footCut,
   stopIndex,
   stopTarget,
   stopTargets,
   takesWheel,
   toLogical,
   toPhysical,
+  travelDuration,
   wheelPixels,
   xAt,
 } from '../tape/tape-math';
-import type { PanelMark } from '../tape/tape-math';
+import type { PanelMark, StackMark } from '../tape/tape-math';
 import { magnitudeOf } from '../ui/magnitude';
 import { usdInWords, usdParts } from '../content/amounts';
 
@@ -124,8 +156,12 @@ describe('stops', () => {
 describe('the readout at the marker', () => {
   it('names the last panel whose tick is at or before the marker', () => {
     expect(panelAt(PANELS, 0)).toBe(0);
-    expect(panelAt(PANELS, 439)).toBe(0);
+    expect(panelAt(PANELS, 438)).toBe(0);
     expect(panelAt(PANELS, 440)).toBe(1);
+    // A tape placed on a panel lands with its tick at the marker give or take the scroller's rounding (a cold load
+    // of /rmh-capital/businesses#markets): within TICK_EPS that panel is the one read, not the one before it.
+    expect(panelAt(PANELS, 440 - TICK_EPS)).toBe(1);
+    expect(panelAt(PANELS, 439.4)).toBe(1);
     expect(panelAt(PANELS, 5000)).toBe(3);
     expect(panelAt([], 5)).toBe(-1);
   });
@@ -264,5 +300,546 @@ describe('dollars in words', () => {
     expect(usdInWords(t, 955e9, 'en')).toBe('$955 billion');
     expect(usdInWords(t, 3249, 'fr')).toBe('$3,2 thousand');
     expect(usdInWords(t, 3249, 'de')).toBe('$3,2 thousand');
+  });
+});
+
+/**
+ * A stack at 1000px with a 600px window and four items: its run (k = 1) is long enough for the last item (top 1500)
+ * to rise to the window's top less the lead, so every item has a stop of its own.
+ */
+const STACK: StackMark = {
+  start: 1000,
+  run: 1472,
+  over: 1472,
+  win: 600,
+  items: [
+    { top: 28, tick: 'One client record', x: 0 },
+    { top: 628, tick: 'One risk framework', x: 1 },
+    { top: 1300, tick: 'One incentive', x: 2 },
+    { top: 1500, tick: 'Six businesses', x: 3 },
+  ],
+};
+
+describe('stacks', () => {
+  it('measures the progress through a run: 0 before, 1 after, 0 for a stack that does not pin', () => {
+    expect(stackProgress(900, STACK)).toBe(0);
+    expect(stackProgress(1000, STACK)).toBe(0);
+    expect(stackProgress(1736, STACK)).toBe(0.5);
+    expect(stackProgress(2472, STACK)).toBe(1);
+    expect(stackProgress(9000, STACK)).toBe(1);
+    expect(stackProgress(1600, { start: 1000, run: 0 })).toBe(0);
+  });
+
+  it('runs a column far enough for its last item to reach the window top, and not at all when it fits', () => {
+    // The firm's platform at 1600x900: a 1049px column in a 662px window, items at 28/267/539/811. The old run (387)
+    // left 'One incentive' and 'The three together' sharing its end.
+    expect(stackOver(1049, 662, 811 - ITEM_LEAD)).toBe(811 - ITEM_LEAD);
+    // A long last item: the column's foot decides.
+    expect(stackOver(3000, 600, 1500 - ITEM_LEAD)).toBe(2400);
+    expect(stackOver(600, 600, 400)).toBe(0);
+    expect(stackOver(500, 600, 400)).toBe(0);
+  });
+
+  it('moves an item to the top far enough that the item before it has left the window when their gap is short', () => {
+    // A 40px gap: the item's top at the lead, and the one before is already gone.
+    expect(headShift([{ top: 28, h: 200 }, { top: 268, h: 100 }], 1)).toBe(268 - ITEM_LEAD);
+    // A 12px gap (a list of capabilities): the item before must clear the top, so the item rests 11px down.
+    expect(headShift([{ top: 28, h: 200 }, { top: 240, h: 100 }], 1)).toBe(229);
+    // Never past the item's own top, and nothing for the first.
+    expect(headShift([{ top: 28, h: 300 }, { top: 240, h: 100 }], 1)).toBe(240);
+    expect(headShift([{ top: 28, h: 300 }], 0)).toBe(0);
+    // Without heights: the lead alone.
+    expect(headShift([{ top: 28 }, { top: 240 }], 1)).toBe(240 - ITEM_LEAD);
+  });
+
+  it('lets every item head the window until the rest fit whole, which they read together at the last stop, never two stops a lead apart', () => {
+    // The firm's platform at 1600x900: a 1049px column in a 662px window, items at 28/267/539/811. The foot is 387; the
+    // last two items fit the window together from item 2's stop, so they share it: the run ends there, not past the
+    // foot over an empty window, and no stop starts the window inside an item.
+    const geo = [28, 267, 539, 811].map((top, i, a) => ({ top, h: (a[i + 1] ?? 1049 - 56) - top - 40 }));
+    const sh = stackShifts(geo, 1049, 662);
+    expect(sh).toEqual([0, 239, 511, 511]);
+    expect(stackHeld(sh)).toBe(true);
+    const over = stackOver(1049, 662, sh[sh.length - 1]!, true);
+    expect(over).toBe(511);
+    const s: StackMark = { start: 0, run: over, over, win: 662, items: geo, shifts: sh };
+    const st = itemStops(s);
+    expect(st).toHaveLength(3);
+    // The held items share a stop (merged into one rest by the tape); the others are far apart.
+    expect(st[2]).toBe(st[1]);
+    expect(st[1]! - st[0]!).toBeGreaterThan(100);
+    for (let i = 0; i < 2; i += 1) expect(stackCurrent(s, itemStop(s, i))).toBe(i);
+    // At the shared stop the later of the two held items is the current one.
+    expect(stackCurrent(s, itemStop(s, 2))).toBe(3);
+    // Each item's top sits at the lead at its own stop.
+    for (let i = 1; i < 3; i += 1) expect(geo[i]!.top - itemTranslate(s, i)).toBe(ITEM_LEAD);
+    // A column that fits: no shifts, no run.
+    expect(stackShifts(geo, 600, 662)).toEqual([0, 0, 0, 0]);
+    // A long column: each item's own head shift.
+    expect(stackShifts([{ top: 28 }, { top: 500 }, { top: 1000 }], 3000, 600)).toEqual([0, 472, 972]);
+    // Careers at 1600: five items in a 640px window whose last two would have clamped 28px apart at the foot.
+    const cg = [28, 260, 492, 724, 956].map((top) => ({ top, h: 192 }));
+    const csh = stackShifts(cg, 1204, 640);
+    expect(csh).toEqual([0, 232, 464, 696, 696]);
+  });
+
+  it('finds the item the window foot cuts, so it can be hidden whole', () => {
+    const items = [
+      { top: 28, h: 200 },
+      { top: 268, h: 200 },
+      { top: 508, h: 200 },
+    ];
+    // Window 600 with a 56px foot band: the third item (508..708) is cut; its top is where the window stops showing.
+    expect(footCut(items, 0, 600, 56)).toBe(508);
+    // Moved 240: the second heads, the third (268..468 shown) sits whole above the band.
+    expect(footCut(items, 240, 600, 56)).toBeNull();
+    // An item whose bottom sits in the fade band is cut too.
+    expect(footCut(items, 140, 600, 56)).toBe(368);
+    // An item taller than the window is never hidden.
+    expect(footCut([{ top: 28, h: 900 }], 0, 600, 56)).toBeNull();
+    // An item beyond the window is not cut.
+    expect(footCut([{ top: 28, h: 100 }, { top: 700, h: 100 }], 0, 600, 56)).toBeNull();
+  });
+
+  it('puts every item at the window top less the lead, each at a stop of its own', () => {
+    expect(itemFraction(ITEM_LEAD, 1200)).toBe(0);
+    expect(itemFraction(628, 1200)).toBe(0.5);
+    expect(itemFraction(1500, 1200)).toBe(1);
+    expect(itemFraction(500, 0)).toBe(0);
+    expect(STACK.items.map((_, i) => itemTranslate(STACK, i))).toEqual([0, 600, 1272, 1472]);
+    expect(itemStop(STACK, 0)).toBe(1000);
+    expect(itemStop(STACK, 1)).toBe(1600);
+    expect(itemStops(STACK)).toEqual([1600, 2272, 2472]);
+    expect(itemStops({ ...STACK, run: 0 })).toEqual([]);
+    // Every stop is distinct, so the four items are four stops.
+    const st = itemStops(STACK);
+    for (let i = 1; i < st.length; i += 1) expect(st[i]! - st[i - 1]!).toBeGreaterThan(STOP_EPS);
+  });
+
+  it('merges panel and item stops, sorted, one stop per item', () => {
+    const panels: PanelMark[] = [
+      { start: 0, anchor: 40, width: 1000, tick: 'Lead', stop: true },
+      { start: 1000, anchor: 1000, width: 2752, tick: 'The platform', stop: true, stack: 0 },
+      { start: 3752, anchor: 3792, width: 400, tick: 'After', stop: true },
+    ];
+    const stops = stopTargets(panels, 1280, 384, 5000, [STACK]);
+    expect(stops).toEqual([0, 1000, 1600, 2272, 2472, 3752 - 344]);
+    // Stepping through: the count never skips.
+    expect(stops.map((p) => stopIndex(stops, p))).toEqual([1, 2, 3, 4, 5, 6]);
+  });
+
+  it('makes the item at the window top current at its stop, switching halfway between stops', () => {
+    expect(currentAt([0, 600, 1272, 1472], 0)).toBe(0);
+    expect(currentAt([0, 600, 1272, 1472], 299)).toBe(0);
+    expect(currentAt([0, 600, 1272, 1472], 300)).toBe(1);
+    expect(currentAt([0, 600, 1272, 1472], 1472)).toBe(3);
+    for (let i = 0; i < STACK.items.length; i += 1) expect(stackCurrent(STACK, itemStop(STACK, i))).toBe(i);
+    expect(stackCurrent(STACK, 1000)).toBe(0);
+    expect(stackCurrent(STACK, 1900)).toBe(1);
+    expect(stackCurrent(STACK, 2400)).toBe(3);
+    // The careers process at 2000x1120: short items, all of which used to sit above a third of the window at the start
+    // of the run, so the index marked the second while the first headed the column.
+    const process: StackMark = {
+      start: 0,
+      run: 500,
+      over: 500,
+      win: 800,
+      items: [28, 190, 352, 528].map((top) => ({ top })),
+    };
+    expect(stackCurrent(process, 0)).toBe(0);
+    for (let i = 0; i < 4; i += 1) expect(stackCurrent(process, itemStop(process, i))).toBe(i);
+  });
+
+  it('names the item a native stack shows from its own scroll', () => {
+    const tops = [200, 900, 1600, 2300];
+    // Scrolls that put each item at the top, the last two held at the end of what the box can scroll (1900).
+    const scrolls = [0, 700, 1400, 1900];
+    expect(currentAt(scrolls, 0)).toBe(0);
+    expect(currentAt(scrolls, 700)).toBe(1);
+    expect(currentAt(scrolls, 1900)).toBe(3);
+    // Through readoutAt: the stack's readout is that item's.
+    const s: StackMark = { start: 400, run: 0, over: 0, win: 0, at: 2, items: tops.map((top, i) => ({ top, tick: `Item ${i}` })) };
+    const panels: PanelMark[] = [
+      { start: 0, anchor: 40, width: 400, tick: 'Lead', stop: true },
+      { start: 400, anchor: 400, width: 400, tick: 'Stack', stop: true, stack: 0 },
+    ];
+    expect(readoutAt(panels, 500, undefined, [s], 100)).toBe('Item 2');
+  });
+
+  it('switches cards at the midpoints between their stops', () => {
+    const cards: StackMark = {
+      start: 0,
+      run: 960,
+      over: 960,
+      win: 500,
+      cards: true,
+      items: [0, 1, 2].map((i) => ({ top: i * 480 + ITEM_LEAD })),
+    };
+    expect(stackCurrent(cards, 239)).toBe(0);
+    expect(stackCurrent(cards, 241)).toBe(1);
+    expect(stackCurrent(cards, 960)).toBe(2);
+  });
+
+  it('reads out the current item inside a run, or x interpolated between items by the run', () => {
+    expect(stackReadout(STACK, 1000)).toBe('One client record');
+    expect(stackReadout(STACK, 1700)).toBe('One risk framework');
+    const fmt = (x: number) => x.toFixed(2);
+    expect(stackReadout(STACK, 1000, fmt)).toBe('0.00');
+    // Halfway between item 0's stop (1000) and item 1's (1600): halfway between their x.
+    expect(stackReadout(STACK, 1300, fmt)).toBe('0.50');
+    expect(stackReadout(STACK, 1600, fmt)).toBe('1.00');
+    expect(stackReadout(STACK, 1936, fmt)).toBe('1.50');
+    // Through readoutAt: a stack panel's readout is its items', from the tape position (marker less mark).
+    const panels: PanelMark[] = [
+      { start: 0, anchor: 40, width: 1000, tick: 'Lead', stop: true },
+      { start: 1000, anchor: 1000, width: 2752, tick: 'The platform', stop: true, stack: 0 },
+    ];
+    expect(readoutAt(panels, 1600 + 384, undefined, [STACK], 384)).toBe('One risk framework');
+    expect(readoutAt(panels, 500, undefined, [STACK], 384)).toBe('Lead');
+  });
+
+  it('brings an element into the window with a margin, showing the top of one taller than the window', () => {
+    const s: StackMark = { ...STACK, run: 1200, over: 1200 };
+    // At the start of the run the window shows column 0..600.
+    expect(revealInStack(100, 200, s, 1000)).toBe(1000);
+    // Below the window: its bottom lands 32px above the window's foot.
+    expect(revealInStack(900, 1000, s, 1000)).toBe(1000 + (1000 - 568));
+    // Above the window (the column moved past it): its top lands 32px below the window's top.
+    expect(revealInStack(300, 400, s, 2200)).toBe(1000 + 268);
+    // Taller than the window: its top.
+    expect(revealInStack(700, 1500, s, 1000)).toBe(1000 + 668);
+    // From outside the run, the result is inside it, so the frame is pinned on screen.
+    expect(revealInStack(100, 200, s, 200)).toBe(1000);
+    // A 2237px-deep link in a long column lands inside the run.
+    const long: StackMark = { ...STACK, run: 3000, over: 3000 };
+    const to = revealInStack(2237, 2260, long, 1000);
+    expect(to - 1000 + 600 - 32).toBeGreaterThanOrEqual(2260 - 1);
+    expect(to).toBeLessThanOrEqual(4000);
+  });
+});
+
+describe('page moves that skip nothing', () => {
+  it('goes straight on when everything between is seen whole at one end or the other', () => {
+    // A 300px ticket wholly on the first screen and one wholly on the second: nothing is passed over.
+    expect(skipsBlocks([[100, 400], [1500, 1800]], 0, 1000, 1000)).toBe(false);
+    // A ticket between the two screens, whole on neither: the move is capped.
+    expect(skipsBlocks([[900, 1200]], 0, 1000, 1000)).toBe(true);
+    // A block wider than a screen is never whole anywhere and never holds a move back.
+    expect(skipsBlocks([[100, 1900]], 0, 1000, 1000)).toBe(false);
+    // Backwards the same.
+    expect(skipsBlocks([[900, 1200]], 1000, 0, 1000)).toBe(true);
+  });
+});
+
+describe('the end of a move', () => {
+  it('takes a sliver left after the reach cap in the same move (the 1280 firm numbers)', () => {
+    const reach = pageReach(1280);
+    expect(reach).toBe(1024);
+    // Before: 7766, 8790, 8895 (a 105px hop). Now straight to the stop.
+    expect(nextStop([7766, 8895], 7766, 9500, reach)).toBe(8895);
+    expect(previousStop([7766, 8895], 8895, reach)).toBe(7766);
+    // A remainder of a third of a reach or more is still its own move.
+    expect(nextStop([0, 2000], 0, 5000, reach)).toBe(1024);
+    expect(nextStop([0, 1400], 0, 5000, reach)).toBe(1024);
+    expect(nextStop([0, 1300], 0, 5000, reach)).toBe(1300);
+  });
+});
+
+describe('axis breaks', () => {
+  it('runs the readout across a break from its x to its xEnd, then on to the next panel', () => {
+    const before = { start: 0, anchor: 40, width: 600, x: 1397, stop: true };
+    const brk = { start: 600, anchor: 600, width: 400, x: 1400, xEnd: 1700, stop: false };
+    const after = { start: 1000, anchor: 1040, width: 600, x: 1721, stop: true };
+    const panels: PanelMark[] = [before, brk, after];
+    const year = (x: number) => String(Math.round(x));
+    expect(readoutAt(panels, 600, year)).toBe('1400');
+    expect(readoutAt(panels, 800, year)).toBe('1550');
+    expect(readoutAt(panels, 1000, year)).toBe('1700');
+    expect(readoutAt(panels, 1020, year)).toBe('1711');
+    expect(xAt(brk, after, 1040)).toBe(1721);
+  });
+});
+
+describe('reading-edge stops', () => {
+  it('counts a cut at the inline start worse than one at the end, and ignores a block wider than the room', () => {
+    expect(edgeCost(0, 1000, [[100, 400]])).toBe(0);
+    expect(edgeCost(200, 1000, [[100, 400]])).toBe(2);
+    expect(edgeCost(0, 1000, [[900, 1200]])).toBe(1);
+    expect(edgeCost(200, 1000, [[100, 400], [1100, 1300]])).toBe(3);
+    expect(edgeCost(200, 1000, [[100, 1300]])).toBe(0);
+  });
+
+  it('counts a block one pixel past an edge as cut (its first glyph is lost), but not sub-pixel slack', () => {
+    // The Insights column at 3012 with the screen at 3013 (1600x900).
+    expect(edgeCost(3013, 1600, [[3012, 3588]])).toBe(2);
+    expect(edgeCost(3012.3, 1600, [[3012, 3588]])).toBe(0);
+    expect(cleanStop(3013, 2900, 3100, 1600, [[3012, 3588]])).toBe(3012 - 8);
+  });
+
+  it('leaves a clean stop alone', () => {
+    expect(cleanStop(500, 300, 800, 1000, [[100, 400], [600, 1400]])).toBe(500);
+  });
+
+  it('moves a stop that cuts a block at the start to the nearest clean place in its range (the firm hand-over)', () => {
+    // The further-reading column (7728..8188) cut at the left by the 7958 stop; the lead panel starts at 8387.
+    const blocks: [number, number][] = [
+      [7728, 8188],
+      [8438, 9000],
+    ];
+    const at = cleanStop(7958, 7958 - 50, 8387, 1600, blocks);
+    expect(at).toBe(8188 + EDGE_GUTTER);
+    expect(edgeCost(at, 1600, blocks)).toBe(0);
+  });
+
+  it('moves a stop that cuts a block at the end back before it when that is nearer', () => {
+    expect(cleanStop(1200, 900, 1400, 1000, [[2150, 2400]])).toBe(2150 - EDGE_GUTTER - 1000);
+  });
+
+  it('rests a panel that cannot be clean with the marker on it where it shows whole (a decade before the deal book)', () => {
+    // Viewport 1600. The decade panel at 19472..19920 (tick at 19520); a screen-wide book starts at 20325 with its
+    // heading at 20371..21500. Every place keeping the marker (480) on the decade cuts the heading at the end.
+    const blocks: [number, number][] = [
+      [19000, 19400],
+      [19520, 19880],
+      [20371, 21500],
+    ];
+    const near = cleanStop(19040, 19040, 19472, 1600, blocks);
+    expect(edgeCost(near, 1600, blocks)).not.toBe(0);
+    const at = panelStop(19040, 19040, 19472, 19920 - 1600, 19472, 1600, blocks);
+    expect(at).toBe(20371 - EDGE_GUTTER - 1600);
+    expect(edgeCost(at, 1600, blocks)).toBe(0);
+  });
+
+  it('keeps the near place when the whole-panel range has no clean place either, or is empty', () => {
+    const blocks: [number, number][] = [[950, 1150], [20, 300]];
+    expect(panelStop(50, 0, 100, 0, 100, 1000, blocks)).toBe(cleanStop(50, 0, 100, 1000, blocks));
+    expect(panelStop(50, 0, 100, 200, 100, 1000, blocks)).toBe(cleanStop(50, 0, 100, 1000, blocks));
+    // A clean near place is kept even where the wide range has a nearer one.
+    expect(panelStop(500, 300, 800, 0, 2000, 1000, [[100, 400], [600, 1400]])).toBe(500);
+  });
+
+  it('keeps the start clean when no place is clean at both edges, else the target', () => {
+    // Every place in 0..100 cuts the block at 950..1150 at the end; 12 (8px before the 20..300 block) keeps the start clean.
+    expect(cleanStop(50, 0, 100, 1000, [[950, 1150], [20, 300]])).toBe(20 - EDGE_GUTTER);
+    expect(cleanStop(50, 0, 100, 1000, [])).toBe(50);
+    // An empty range: the target.
+    expect(cleanStop(50, 100, 0, 1000, [[20, 300]])).toBe(50);
+  });
+
+  it('rests an edge in a gap narrower than two gutters when nothing else is clean (tickets side by side)', () => {
+    // Two 248px tickets 4px apart on a 390px phone: the first whole, its edge in the gap, the second wholly off.
+    const at = cleanStop(5226, 5140, 5400, 390, [[5416, 5664], [5668, 5916]]);
+    expect(edgeCost(at, 390, [[5416, 5664], [5668, 5916]])).toBe(0);
+    expect(at + 390).toBeGreaterThanOrEqual(5664);
+    expect(at + 390).toBeLessThanOrEqual(5668);
+  });
+
+  it('reads the same in logical positions whatever the direction', () => {
+    expect(cleanStop(1200, 900, 1400, 1000, [[2150, 2400]])).toBe(cleanStop(1200, 900, 1400, 1000, [[2150, 2400]]));
+    expect(toLogical(toPhysical(42, -1), -1)).toBe(42);
+  });
+
+  it('lands a page move the reach cuts short on a clean place, never short of 40% of a reach', () => {
+    const reach = pageReach(1600);
+    const blocks: [number, number][] = [[1100, 1500]];
+    const settle = (at: number, lo: number, hi: number) => cleanStop(at, lo, hi, 1600, blocks);
+    // From 0 the cap is 1280, which cuts the 1100..1500 block at the start: back to before it.
+    const to = nextStop([0, 4000], 0, 5000, reach, STOP_EPS, settle);
+    expect(to).toBe(1100 - EDGE_GUTTER);
+    expect(to).toBeGreaterThanOrEqual(0.4 * reach);
+    // Without a clean place it keeps the cap.
+    const none = nextStop([0, 4000], 0, 5000, reach, STOP_EPS, () => 1280);
+    expect(none).toBe(1280);
+    const back = previousStop([0, 4000], 4000, reach, STOP_EPS, (at, lo, hi) => cleanStop(at, lo, hi, 1600, [[2600, 2800]]));
+    expect(back).toBe(2800 + EDGE_GUTTER);
+  });
+
+  it('lets a capped move go a whole screen to a clean place when none is in reach (a panel two screens wide)', () => {
+    // Two 600px columns of text in a 1280px panel on a 640px screen: nothing up to the reach (512) is clean; 640 is.
+    const blocks: [number, number][] = [[40, 600], [680, 1240]];
+    const settle = (at: number, lo: number, hi: number, far?: number) => {
+      const near = cleanStop(at, lo, hi, 640, blocks);
+      if (far === undefined || edgeCost(near, 640, blocks) === 0) return near;
+      const whole = cleanStop(at, Math.min(far, at), Math.max(far, at), 640, blocks);
+      return edgeCost(whole, 640, blocks) === 0 ? whole : near;
+    };
+    const to = nextStop([0, 1280], 0, 5000, pageReach(640), STOP_EPS, settle);
+    expect(edgeCost(to, 640, blocks)).toBe(0);
+    expect(to).toBeLessThanOrEqual(640);
+    expect(to).toBeGreaterThan(pageReach(640));
+  });
+});
+
+describe('a panel resting at its own edge', () => {
+  it("prefers the panel's start to a nudged place when the wanted place cuts", () => {
+    // Insights at 1600: 800px columns from 1600. The tick at the marker (1171) cuts the columns either side; the
+    // column's start at the screen's edge (1600) shows two columns whole, the text a padding in.
+    const blocks: [number, number][] = [
+      [600, 1550],
+      [1651, 2349],
+      [2451, 3149],
+      [3251, 3949],
+    ];
+    expect(edgeCost(1171, 1600, blocks)).not.toBe(0);
+    expect(panelStop(1171, 192, 1600, 192, 1600, 1600, blocks, 1600)).toBe(1600);
+  });
+
+  it('keeps a clean wanted place, and ignores an edge outside the range or one that cuts', () => {
+    const blocks: [number, number][] = [[100, 400]];
+    expect(panelStop(500, 300, 800, 0, 800, 1000, blocks, 700)).toBe(500);
+    // The edge (900) is past hi: not taken.
+    expect(panelStop(250, 0, 800, 0, 800, 1000, blocks, 900)).toBe(cleanStop(250, 0, 800, 1000, blocks));
+    // The edge (250) cuts the block itself: not taken.
+    expect(panelStop(250, 0, 800, 0, 800, 1000, blocks, 250)).toBe(cleanStop(250, 0, 800, 1000, blocks));
+  });
+});
+
+describe('paginated columns', () => {
+  // The letter at 1600x900: pitch 533.82, the article panel 0..2135, the end panel from 2135.
+  const pages = { origin: 0, pitch: 533.82, end: 2135 };
+  const reach = pageReach(1600);
+
+  it('moves forward a whole number of columns, never showing part of the panel after', () => {
+    // Two columns are in reach (1067.6), but there the end panel would show 533px: one column, the last place.
+    expect(pageHop(1, 0, reach, 1600, pages)).toBeCloseTo(533.82);
+    // From the last whole place: none ahead, the move goes to the next stop (the end panel).
+    expect(pageHop(1, 533.82, reach, 1600, pages)).toBeNull();
+  });
+
+  it('moves back to the column place nearest a reach back, else the last place before', () => {
+    // From the end panel (2135) the reach (855) asks for column 2, which would show the end panel: column 1.
+    expect(pageHop(-1, 2135, reach, 1600, pages)).toBeCloseTo(533.82);
+    expect(pageHop(-1, 533.82, reach, 1600, pages)).toBe(0);
+    expect(pageHop(-1, 0, reach, 1600, pages)).toBeNull();
+  });
+
+  it('steps every whole place at 1366 (two columns a screen) and none in a panel a screen wide', () => {
+    const at1366 = { origin: 0, pitch: 683.49, end: 2734 };
+    const r = pageReach(1366);
+    const fwd: number[] = [0];
+    for (let at = pageHop(1, 0, r, 1366, at1366); at !== null; at = pageHop(1, at, r, 1366, at1366)) fwd.push(at);
+    expect(fwd.map(Math.round)).toEqual([0, 683, 1367]);
+    for (const at of fwd) expect(at + 1366).toBeLessThanOrEqual(at1366.end + 0.5);
+    // At 2000 the article is one screen: no place inside it but its start.
+    expect(pageHop(1, 0, pageReach(2000), 2000, { origin: 0, pitch: 667.33, end: 2002 })).toBeNull();
+  });
+
+  it('rounds a hop from a place a pixel off a column to the column grid', () => {
+    expect(pageHop(1, 1, reach, 1600, pages)).toBeCloseTo(533.82);
+    expect(pageHop(-1, 535, reach, 1600, pages)).toBe(0);
+    // No pitch: no column moves.
+    expect(pageHop(1, 0, reach, 1600, { origin: 0, pitch: 0, end: 5000 })).toBeNull();
+  });
+});
+
+describe('chapters', () => {
+  // The journey at 1600x900: where the marker enters each chapter (its first panel's tick).
+  const chapters = [
+    { start: 40, end: 15228 },
+    { start: 15268, end: 26230 },
+    { start: 26270, end: 33475 },
+    { start: 33515, end: 45614 },
+  ];
+
+  it('finds the chapter under the marker: the last one it has entered', () => {
+    expect(chapterAt([], 100)).toBe(-1);
+    expect(chapterAt(chapters, 480)).toBe(0);
+    // Before the first chapter's first tick (a gap at the start) still reads the first chapter.
+    expect(chapterAt(chapters, 0)).toBe(0);
+    expect(chapterAt(chapters, 15267)).toBe(0);
+    expect(chapterAt(chapters, 15268)).toBe(1);
+    expect(chapterAt(chapters, 33475 + 480)).toBe(3);
+    // The end panel, past the last chapter, belongs to the last chapter: the address stays on Deals.
+    expect(chapterAt(chapters, 47000)).toBe(3);
+    // Half a pixel of rounding still counts as inside.
+    expect(chapterAt(chapters, 26269.6)).toBe(2);
+  });
+
+  it('travels to a chapter at its start, held inside the travel', () => {
+    expect(chapterTarget({ start: 26230, end: 33475 }, 45614)).toBe(26230);
+    expect(chapterTarget({ start: 0, end: 15228 }, 45614)).toBe(0);
+    // A last chapter shorter than the screen stops at the end of the travel.
+    expect(chapterTarget({ start: 45000, end: 45500 }, 44800)).toBe(44800);
+  });
+
+  it('times a travel: about 0.9s for three screens, longer for further, within 0.45 to 1.5s', () => {
+    expect(travelDuration(0, 1600)).toBe(0);
+    expect(travelDuration(0.2, 1600)).toBe(0);
+    expect(travelDuration(4800, 1600)).toBeCloseTo(0.9, 5);
+    // Backward is the same as forward.
+    expect(travelDuration(-4800, 1600)).toBeCloseTo(0.9, 5);
+    expect(travelDuration(400, 1600)).toBe(0.45);
+    expect(travelDuration(33475, 1600)).toBe(1.5);
+    expect(travelDuration(9600, 1600)).toBeGreaterThan(travelDuration(4800, 1600));
+  });
+
+  it('counts the server stops through the chapters before the one the tape opens at', () => {
+    // Opening 12 stops, firm 13, businesses 9, deals 12; every chapter's first panel is a stop.
+    const stops = [12, 13, 9, 12];
+    const leads = [true, true, true, true];
+    expect(chapterStopIndex(stops, leads, 0)).toBe(1);
+    expect(chapterStopIndex(stops, leads, 1)).toBe(13);
+    expect(chapterStopIndex(stops, leads, 3)).toBe(35);
+    // A chapter whose first panel is not a stop opens at the last stop before it; never below 1.
+    expect(chapterStopIndex(stops, [true, false, true, true], 1)).toBe(12);
+    expect(chapterStopIndex([0, 3], [false, true], 0)).toBe(1);
+  });
+});
+
+describe('the opening hold', () => {
+  it("keeps the tape's place only for the engine's own writes", () => {
+    // The engine wrote 4800: its own scroll event (rounded by the browser) keeps the hold.
+    expect(engineScrolled(4800, 4800)).toBe(true);
+    expect(engineScrolled(4801, 4800)).toBe(true);
+    // A script, the scrollbar or a restore put the tape elsewhere (seen: a scripted scrollLeft across a chapter
+    // boundary, then the address change's re-measure put the tape back at 0). That is the reader's place now.
+    expect(engineScrolled(9000, 4800)).toBe(false);
+    expect(engineScrolled(0, 4800)).toBe(false);
+    // Before the engine has written anything, every scroll is someone else's.
+    expect(engineScrolled(0, Number.NaN)).toBe(false);
+  });
+});
+
+describe('the minimap', () => {
+  it('draws the window as the part on screen, held inside the map', () => {
+    expect(mapWindow(0, 1600, 16000)).toEqual({ start: 0, size: 0.1 });
+    expect(mapWindow(8000, 1600, 16000)).toEqual({ start: 0.5, size: 0.1 });
+    // At the end the window's far edge is the map's.
+    expect(mapWindow(14400, 1600, 16000)).toEqual({ start: 0.9, size: 0.1 });
+    expect(mapWindow(20000, 1600, 16000).start).toBeCloseTo(0.9, 10);
+    // Unmeasured, or a tape that does not scroll: the whole map.
+    expect(mapWindow(0, 1600, 0)).toEqual({ start: 0, size: 1 });
+    expect(mapWindow(0, 1600, 1200)).toEqual({ start: 0, size: 1 });
+  });
+
+  it('turns a point of the map into a tape position, keeping where the window was taken', () => {
+    // Pressed beside the window: centred on the point.
+    expect(posFromMap(0.5, 0.05, 16000, 14400)).toBe(7200);
+    // Dragged from a point 2% into the window.
+    expect(posFromMap(0.5, 0.02, 16000, 14400)).toBe(7680);
+    // Held inside the travel at both ends.
+    expect(posFromMap(0.01, 0.05, 16000, 14400)).toBe(0);
+    expect(posFromMap(1, 0.05, 16000, 14400)).toBe(14400);
+  });
+
+  it('reads a point logically, from the inline start, under RTL too', () => {
+    expect(mapFractionAt(150, 100, 400, 1)).toBe(0.125);
+    expect(mapFractionAt(150, 100, 400, -1)).toBe(0.875);
+    expect(mapFractionAt(50, 100, 400, 1)).toBe(0);
+    expect(mapFractionAt(900, 100, 400, 1)).toBe(1);
+    expect(mapFractionAt(150, 100, 0, 1)).toBe(0);
+  });
+
+  it('steps a stop with the arrows (mirrored under RTL), and goes to the ends with Home and End', () => {
+    expect(sliderMove('ArrowRight', 1)).toEqual({ kind: 'next' });
+    expect(sliderMove('ArrowLeft', 1)).toEqual({ kind: 'previous' });
+    expect(sliderMove('ArrowRight', -1)).toEqual({ kind: 'previous' });
+    expect(sliderMove('ArrowLeft', -1)).toEqual({ kind: 'next' });
+    expect(sliderMove('ArrowUp', -1)).toEqual({ kind: 'next' });
+    expect(sliderMove('ArrowDown', 1)).toEqual({ kind: 'previous' });
+    expect(sliderMove('Home', 1)).toEqual({ kind: 'start' });
+    expect(sliderMove('End', -1)).toEqual({ kind: 'end' });
+    // PageUp and PageDown keep the tape's own meaning.
+    expect(sliderMove('PageDown', 1)).toBeNull();
   });
 });

@@ -29,7 +29,6 @@ function AdminEmailPage() {
       backLabel={t('back-to-admin', {
         defaultValue: 'Back to admin',
       })}
-      wide
     >
       <AdminBody width="narrow">
         <EmailComposer />

@@ -16,6 +16,7 @@ import { ColumnHeader } from'./ColumnHeader';
 import { DraftEditDialog } from './DraftEditDialog';
 import { canEditDraft } from './draft-edit';
 import { Spinner } from'@/components/ui/spinner';
+import { Link } from '@tanstack/react-router';
 import { EmptyState } from'@/components/ui/empty-state';
 import { Button } from'@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
@@ -131,7 +132,7 @@ export function DraftsColumn({
  // The column's own title is there from the first frame; only its body waits.
  if (loading) {
  return (
- <div data-flyover-surface="collection">
+ <div>
  <ColumnHeader
  icon={FileText}
  title={t('drafts-and-scheduled', { defaultValue:'Drafts & Scheduled'})}
@@ -146,7 +147,7 @@ export function DraftsColumn({
  const empty = drafts.length === 0 && scheduled.length === 0;
 
  return (
- <div className={arrival} data-flyover-surface="collection">
+ <div className={arrival}>
  <ColumnHeader
  icon={FileText}
  title={t('drafts-and-scheduled', { defaultValue:'Drafts & Scheduled'})}
@@ -155,10 +156,15 @@ export function DraftsColumn({
  {empty ? (
  <div>
  <EmptyState
- description={t('no-drafts-yet', {
- defaultValue:
-'No drafts yet. Use the"Save as draft"or"Schedule"options in the composer.',
+ title={t('drafts-empty-title', { defaultValue: 'No drafts yet' })}
+ description={t('drafts-empty-line', {
+ defaultValue: 'Choose “Save as draft” or “Schedule” in the composer, and the post waits here.',
  })}
+ action={
+ <Button asChild variant="default" size="sm">
+ <Link to="/">{t('drafts-empty-write', { defaultValue: 'Write a post' })}</Link>
+ </Button>
+ }
  />
  </div>
  ) : (

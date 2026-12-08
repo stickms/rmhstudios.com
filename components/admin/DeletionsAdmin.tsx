@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { AdminScroll } from '@/components/admin/AdminRows';
 import { toast } from '@/lib/toast';
 import { Button } from '@/components/ui/button';
 import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
@@ -155,7 +156,7 @@ export function DeletionsAdmin() {
             })}
           />
         ) : (
-          <div className="overflow-x-auto">
+          <AdminScroll label={t('waiting-caption', { defaultValue: 'Deletions waiting' })}>
             <table className="w-full min-w-[48rem] border-collapse text-start">
               <caption className="sr-only">{t('waiting-caption', { defaultValue: 'Deletions waiting' })}</caption>
               <thead>
@@ -179,7 +180,7 @@ export function DeletionsAdmin() {
               </thead>
               <tbody className={arrival}>{data ? waitingRows(data.waiting) : bodySkeleton(5)}</tbody>
             </table>
-          </div>
+          </AdminScroll>
         )}
       </section>
 
@@ -203,7 +204,7 @@ export function DeletionsAdmin() {
             description={t('overdue-empty-description', { defaultValue: 'Every due deletion has been carried out.' })}
           />
         ) : (
-          <div className="overflow-x-auto">
+          <AdminScroll label={t('overdue-caption', { defaultValue: 'Overdue deletions' })}>
             <table className="w-full min-w-[48rem] border-collapse text-start">
               <caption className="sr-only">{t('overdue-caption', { defaultValue: 'Overdue deletions' })}</caption>
               <thead>
@@ -253,7 +254,7 @@ export function DeletionsAdmin() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </AdminScroll>
         )}
       </section>
 

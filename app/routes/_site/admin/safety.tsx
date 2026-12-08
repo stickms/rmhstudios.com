@@ -18,7 +18,6 @@ function AdminSafetyPage() {
   return (
     <PageLayout
       title={t('admin-title', { defaultValue: 'Safety Tools' })}
-      wide
       backTo="/admin"
       backLabel={t('back-to-admin', { defaultValue: 'Back to admin' })}
     >

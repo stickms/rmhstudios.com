@@ -4,13 +4,19 @@
  * old page slides toward the inline start, the new one in from the inline end; styles/motion.css), except under
  * reduced motion or "Motion: Still" and for a change of hash only.
  *
+ * A plain click on a link to one of the journey's chapters while the journey is mounted does not navigate: the
+ * journey eases its tape to that chapter (or to the element `hash` names in it) and then changes the address
+ * (tape/store `chapterTravel`, tape/Chapter.tsx). From any other page the link navigates, and the journey opens at
+ * that chapter.
+ *
  * `aria-current` is only ever the one the caller passes (the top bar and the menu pass `isCurrent(...)`). The
  * router's own active marking would put `aria-current="page"` on every link to an ancestor of the address (the
  * wordmark and "Home" on every page, "Deals" from inside a deal); the anchor drops it.
  */
-import type { AnchorHTMLAttributes, Ref } from 'react';
+import type { AnchorHTMLAttributes, MouseEvent, Ref } from 'react';
 import { createLink } from '@tanstack/react-router';
 import { prefersReducedMotion } from '../tape/prefers';
+import { chapterTravel } from '../tape/store';
 
 export type CapStaticTo =
   | '/rmh-capital'
@@ -74,9 +80,16 @@ const VIEW_TRANSITION = {
   },
 };
 
-export function CapLink({ to, search, hash, 'aria-current': current, ...rest }: CapLinkProps) {
+export function CapLink({ to, search, hash, 'aria-current': current, onClick, ...rest }: CapLinkProps) {
   const vt = VIEW_TRANSITION;
-  const own = { rcCurrent: current, activeProps: NO_PROPS, viewTransition: vt, hash, ...rest };
+  // Runs before the router's own click handler, which navigates only if this one did not prevent it.
+  const travel = (e: MouseEvent<HTMLAnchorElement>) => {
+    onClick?.(e);
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (rest.target && rest.target !== '_self') return;
+    if (chapterTravel.to?.(to, hash)) e.preventDefault();
+  };
+  const own = { rcCurrent: current, activeProps: NO_PROPS, viewTransition: vt, hash, ...rest, onClick: travel };
   const biz = /^\/rmh-capital\/businesses\/([^/]+)$/.exec(to);
   if (biz) return <RouterLink to="/rmh-capital/businesses/$id" params={{ id: biz[1]! }} {...own} />;
   const deal = /^\/rmh-capital\/deals\/([^/]+)$/.exec(to);

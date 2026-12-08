@@ -18,7 +18,7 @@ export function MyFeedbackList() {
   const arrival = useArrival(!isPending);
 
   const sendLink = (
-    <SendFeedback className="t-body font-medium underline">
+    <SendFeedback className="hit-slop t-body font-medium underline">
       {t('send-feedback', {
         defaultValue: 'Send feedback',
       })}

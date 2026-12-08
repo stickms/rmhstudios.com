@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import { PageLayout } from '@/components/feed/PageLayout';
 import { EmptyState } from '@/components/ui/empty-state';
 import { useArrival } from '@/components/ui/arrive';
-import { cn } from '@/lib/utils';
 import { Swords } from 'lucide-react';
 import { useSession } from '@/components/Providers';
 import { WagerCard, WagerCardSkeleton } from '@/components/wager/WagerCard';
@@ -47,7 +46,7 @@ function WagerDetailPage() {
       backTo="/compete?tab=wagers"
       backLabel={t('back', { defaultValue: 'Back to wagers' })}
     >
-      <div className={cn('max-w-xl', arrival)}>
+      <div className={arrival}>
         {loading ? (
           <div role="status" aria-label={t('loading-match', { defaultValue: 'Loading the match…' })}>
             <WagerCardSkeleton />

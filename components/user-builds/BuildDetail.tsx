@@ -374,7 +374,7 @@ export function BuildDetail({ build: initialBuild }: BuildDetailProps) {
             fit="cover"
             width={1280}
             quality={85}
-            sizes="100vw"
+            sizes="(min-width: 1024px) 640px, 100vw"
             className="w-full"
             imgClassName="w-full"
             priority

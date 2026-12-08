@@ -8,7 +8,7 @@
  */
 import { createFileRoute } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { NoMargin } from '@/components/shell/NoMargin';
+import { PageLayout } from '@/components/feed/PageLayout';
 import { SectionsList } from '@/components/shell/SectionsList';
 import { buildCanonical, buildMeta } from '@/lib/seo';
 
@@ -26,11 +26,10 @@ export const Route = createFileRoute('/_site/sections')({
 
 function SectionsPage() {
   const { t } = useTranslation('feed');
+  // The normal page frame and its margin, like every other page: the list reads in the one 640px column.
   return (
-    <div data-slot="site-main-column">
-      <NoMargin />
-      <h1 className="t-title">{t('shell-sections-title', { defaultValue: 'Sections' })}</h1>
+    <PageLayout title={t('shell-sections-title', { defaultValue: 'Sections' })}>
       <SectionsList />
-    </div>
+    </PageLayout>
   );
 }

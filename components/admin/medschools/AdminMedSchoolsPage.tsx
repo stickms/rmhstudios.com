@@ -34,7 +34,6 @@ export function AdminMedSchoolsPage({ tab = 'aliases' }: { tab?: AdminTab }) {
   return (
     <PageLayout
       title={t('admin-title', { defaultValue: 'Med Schools' })}
-      wide
       backTo="/admin"
       backLabel={t('back', { defaultValue: 'Back to admin' })}
     >

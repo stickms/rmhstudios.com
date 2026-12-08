@@ -91,7 +91,6 @@ function AdminEconomyPage() {
         defaultValue:
           'Coins created versus destroyed. If faucets outrun sinks for long, prices drift and the shop stops being a goal.',
       })}
-      wide
       backTo="/admin"
     >
       <PageTabs
@@ -199,7 +198,7 @@ function AdminEconomyPage() {
                   {t('economy-no-flow', { defaultValue: 'No coin movement in this window.' })}
                 </p>
               ) : (
-                <AdminScroll>
+                <AdminScroll label={t('economy-by-type', { defaultValue: 'Flow by transaction type' })}>
                   <table className="t-body w-full">
                     <thead>
                       <tr className="t-label text-start">

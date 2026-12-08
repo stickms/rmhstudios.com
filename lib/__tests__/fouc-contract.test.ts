@@ -595,7 +595,10 @@ describe('FOUC contract: fonts', () => {
     // `choice-rules.css` maps the reader's chosen faces to variables and declares none; the faces themselves live in
     // app/fonts/choice/ (not scanned here) and are `swap` behind a metric-matched fallback by design (owner,
     // 2026-11-23): lib/__tests__/font-choice-assets.test.ts holds that contract.
-    for (const file of readdirSync(dir).filter((f) => f.endsWith('.css') && f !== 'choice-rules.css')) {
+    // `rmh-capital.css` is `swap` behind a metric-matched 'Mona Sans Fallback' (owner decision, 2026-12-07: `optional`
+    // dropped the brand face for the whole visit on a slow first load); the next test holds that contract.
+    const exempt = new Set(['choice-rules.css', 'rmh-capital.css']);
+    for (const file of readdirSync(dir).filter((f) => f.endsWith('.css') && !exempt.has(f))) {
       const css = readFileSync(join(dir, file), 'utf8');
       const faces = css.match(/@font-face\s*\{[^}]*\}/g) ?? [];
       expect(faces.length, `${file} declares no faces`).toBeGreaterThan(0);
@@ -603,6 +606,21 @@ describe('FOUC contract: fonts', () => {
         expect(face, `${file}: a display face that can swap`).toMatch(/font-display:\s*optional;/);
       }
     }
+  });
+});
+
+describe('FOUC contract: RMH Capital swaps behind a metric-matched fallback', () => {
+  it('Mona Sans faces are swap and a Mona Sans Fallback face carries size and metric overrides', () => {
+    const css = readFileSync(join(REPO, 'app/fonts/rmh-capital.css'), 'utf8');
+    const faces = css.match(/@font-face\s*\{[^}]*\}/g) ?? [];
+    const mona = faces.filter((f) => /font-family:\s*'Mona Sans';/.test(f));
+    expect(mona.length).toBeGreaterThan(0);
+    for (const face of mona) expect(face).toMatch(/font-display:\s*swap;/);
+    const fallback = faces.find((f) => /font-family:\s*'Mona Sans Fallback';/.test(f));
+    expect(fallback, 'missing the Mona Sans Fallback face').toBeDefined();
+    expect(fallback).toMatch(/size-adjust:/);
+    expect(fallback).toMatch(/ascent-override:/);
+    expect(fallback).toMatch(/descent-override:/);
   });
 });
 

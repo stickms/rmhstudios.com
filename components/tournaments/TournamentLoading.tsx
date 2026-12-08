@@ -26,11 +26,10 @@ export function TournamentLoading({ meta }: { meta: TournamentMeta }) {
       title={meta?.name ?? t('title-tournaments-id', { defaultValue: 'Tournament' })}
       backTo="/compete?tab=tournaments"
       backLabel={t('back', { defaultValue: 'Back to tournaments' })}
-      wide
       headerRight={<Skeleton className="h-5 w-20" aria-hidden />}
     >
       <div
-        className="max-w-4xl space-y-4"
+        className="space-y-4"
         role="status"
         aria-label={t('loading-tournament', { defaultValue: 'Loading the tournament…' })}
       >

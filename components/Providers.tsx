@@ -49,14 +49,8 @@ import {
   DEFAULT_JELLY_MOTION,
   isJellyMotion,
   applyJellyMotion,
-  FLYOVER_KEY,
-  DEFAULT_FLYOVER,
-  isFlyoverSetting,
-  applyFlyover,
-  flyoverOffBeforePaint,
 } from '@/lib/appearance/prefs';
 
-const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 import { APPEARANCE_SYNC_COOKIE, APPEARANCE_SYNC_KEY, FONT_KEYS, isFontFor } from '@/lib/appearance/fonts';
 import { applyFonts } from '@/lib/appearance/apply-fonts';
 import { useSpatialParallax } from '@/hooks/useSpatialParallax';
@@ -194,7 +188,6 @@ export function Providers({
   const readableFont = useThemeStore((s) => s.readableFont);
   const colorVision = useThemeStore((s) => s.colorVision);
   const jellyMotion = useThemeStore((s) => s.jellyMotion);
-  const flyover = useThemeStore((s) => s.flyover);
   const fonts = useThemeStore((s) => s.fonts);
   const appearanceSync = useThemeStore((s) => s.appearanceSync);
   const appearanceHydrated = useThemeStore((s) => s.appearanceHydrated);
@@ -355,11 +348,11 @@ export function Providers({
     if (isColorVisionMode(cv)) st.setColorVision(cv);
     const jm = readString(JELLY_MOTION_KEY);
     if (isJellyMotion(jm)) st.setJellyMotion(jm);
-    const fl = readString(FLYOVER_KEY);
-    if (isFlyoverSetting(fl)) st.setFlyover(fl);
     // The globe cursor and its per-device settings were removed (2026-11-08): drop the stale key so devices do not keep
     // dead data. Nothing reads it any more. Safe to delete once every device that ever stored it has loaded the site.
     removeKey('rmh-globe-cursor');
+    // The flyover and its setting were removed (2026-12-08): drop the stale keys it left on this device.
+    for (const k of ['rmh-flyover', 'rmh-flyover-failed', 'rmh-flyover-note', 'rmh-flyover-best']) removeKey(k);
     // The settings Steel retired (page eversion, always-evert, eversion level, electric arcs): drop their cached values.
     for (const key of [
       'rmh-nav-transition',
@@ -515,29 +508,6 @@ export function Providers({
     userThemePreview,
   ]);
 
-  // ── Flyover (Sprint 16, 03) ──────────────────────────────────────────────
-  // `html[data-flyover='off']` is "off before paint": the setting is Off, the OS asks for reduced motion, or Globe
-  // motion is Still. The pre-paint step stamped it already; this keeps it live (a `change` of the OS signal, the
-  // Appearance row), and the flyover's stylesheet follows the attribute at once. The key holds the
-  // setting only, never a reduced-motion or Still state, so turning those back restores the member's own choice.
-  // Nothing runs before the hydration effect has read storage (the store holds the defaults until then).
-  useEffect(() => {
-    if (!appearanceHydrated) return;
-    const html = document.documentElement;
-    const mq = window.matchMedia?.(REDUCED_MOTION_QUERY);
-    const sync = () => {
-      applyFlyover(
-        html,
-        flyoverOffBeforePaint({ setting: flyover, reducedMotion: !!mq?.matches, still: jellyMotion === 'still' }),
-      );
-    };
-    if (flyover !== DEFAULT_FLYOVER) writeString(FLYOVER_KEY, flyover);
-    else removeKey(FLYOVER_KEY);
-    sync();
-    mq?.addEventListener('change', sync);
-    return () => mq?.removeEventListener('change', sync);
-  }, [flyover, jellyMotion, appearanceHydrated]);
-
   // ── The reader's fonts (lib/appearance/fonts.ts) ─────────────────────────
   // Stamped on <html> (choice-rules.css maps the attributes), cached in localStorage for the pre-paint step and in the
   // `rmh-fonts` cookie so the server renders the same faces next time, and each face in use links its own sheet. The
@@ -600,7 +570,6 @@ export function Providers({
       if (typeof remote.readableFont === 'boolean') store.setReadableFont(remote.readableFont);
       if (isColorVisionMode(remote.colorVision)) store.setColorVision(remote.colorVision);
       if (isJellyMotion(remote.jellyMotion)) store.setJellyMotion(remote.jellyMotion);
-      if (isFlyoverSetting(remote.flyover)) store.setFlyover(remote.flyover);
       // The reader's fonts: an explicit id on the account (defaults included) wins; null leaves the device's own.
       const columns = { main: remote.fontMain, reading: remote.fontReading, mono: remote.fontMono } as const;
       for (const slot of ['main', 'reading', 'mono'] as const) {

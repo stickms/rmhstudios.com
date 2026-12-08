@@ -1,0 +1,94 @@
+/* The live shader ink over rc-shift text (ink/). The still state is the CSS gradient in motion.css; everything live
+   here waits for `html.rc-ink-live` (the field has copied a first frame) and the element's own `data-rc-live` (its
+   canvas holds a copy and its blend lands on a painted ground).
+
+   How it works: the heading is its own isolation group, a white box with black glyphs (on deep: a black box with white
+   glyphs). Its copy canvas screens onto that (on deep: multiplies), which leaves the field in the glyphs and white
+   (black) around them, and the group multiplies onto paper (screens onto deep), where white (black) is neutral. The
+   text stays real text: selection, find, translation and screen readers see the DOM. */
+
+/* The still state pads the box on every side for glyph overhang (motion.css); the live state keeps that box, so
+   switching between them does not move the text, and its 0.3em bleed covers whatever overhangs further. */
+
+/* ── live ───────────────────────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-ink-cv {
+  display: none;
+}
+
+@media screen and (forced-colors: none) {
+  /* :is() forgives a browser without :active-view-transition: there, the rule still applies. */
+  :where(html.rc-ink-live:not(:is(:active-view-transition))) .rmhc-root .rc-ink[data-rc-live] {
+    position: relative;
+  }
+  html.rc-ink-live:not(:is(:active-view-transition)) .rmhc-root .rc-shift.rc-ink[data-rc-live] {
+    --rc-bleed: 0.3em;
+    background-color: #fff;
+    background-image: none;
+    -webkit-background-clip: border-box;
+    background-clip: border-box;
+    color: #000;
+    -webkit-text-fill-color: #000;
+    isolation: isolate;
+    mix-blend-mode: multiply;
+    box-shadow: 0 0 0 var(--rc-bleed) #fff;
+    animation-name: none;
+  }
+  html.rc-ink-live:not(:is(:active-view-transition)) .rmhc-root .rc-shift.rc-ink[data-rc-live] * {
+    color: inherit;
+    -webkit-text-fill-color: inherit;
+  }
+  html.rc-ink-live:not(:is(:active-view-transition)) .rmhc-root .rc-ink[data-rc-live] > .rc-ink-cv {
+    display: block;
+    position: absolute;
+    inset-block-start: calc(2px - var(--rc-bleed));
+    inset-inline-start: calc(2px - var(--rc-bleed));
+    inline-size: calc(100% + 2 * var(--rc-bleed) - 4px);
+    block-size: calc(100% + 2 * var(--rc-bleed) - 4px);
+    mix-blend-mode: screen;
+    pointer-events: none;
+  }
+  html.rc-ink-live:not(:is(:active-view-transition)) .rmhc-root .rc-shift.rc-ink[data-rc-live][data-rc-tone='deep'] {
+    background-color: #000;
+    color: #fff;
+    -webkit-text-fill-color: #fff;
+    mix-blend-mode: screen;
+    box-shadow: 0 0 0 var(--rc-bleed) #000;
+  }
+  html.rc-ink-live:not(:is(:active-view-transition)) .rmhc-root .rc-ink[data-rc-live][data-rc-tone='deep'] > .rc-ink-cv {
+    mix-blend-mode: multiply;
+  }
+
+  /* The browser's white-on-blue selection would screen the glyphs away: a pale (on deep, dark) selection keeps them
+     inked and readable. */
+  html.rc-ink-live .rmhc-root .rc-ink[data-rc-live]::selection,
+  html.rc-ink-live .rmhc-root .rc-ink[data-rc-live] *::selection {
+    background-color: #b9e3d2;
+    color: #000;
+    -webkit-text-fill-color: #000;
+  }
+  html.rc-ink-live .rmhc-root .rc-ink[data-rc-live][data-rc-tone='deep']::selection,
+  html.rc-ink-live .rmhc-root .rc-ink[data-rc-live][data-rc-tone='deep'] *::selection {
+    background-color: #2b4a7a;
+    color: #fff;
+    -webkit-text-fill-color: #fff;
+  }
+}
+
+/* ── forced colours and print: plain text in the system's (the page's) colour ────────────────────────────────── */
+@media (forced-colors: active) {
+  .rmhc-root .rc-shift {
+    background-image: none;
+    color: CanvasText;
+    -webkit-text-fill-color: CanvasText;
+    /* The gradient's descender padding would put the text's backplate over the line below. */
+    padding-block-end: 0;
+    margin-block-end: 0;
+  }
+}
+@media print {
+  .rmhc-root .rc-shift {
+    background-image: none;
+    color: var(--rc-emerald);
+    -webkit-text-fill-color: currentColor;
+  }
+}

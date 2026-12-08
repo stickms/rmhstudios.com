@@ -24,7 +24,8 @@ interface NewsPictureProps {
 export function NewsPicture({ src, alt = '', className, eager = false }: NewsPictureProps) {
   const [failed, setFailed] = useState(false);
   return (
-    <div className={cn('overflow-hidden rounded-site border border-site-border bg-site-bg-subtle', className)}>
+    // A photograph on the media curve (Meniscus spec 7: 20px). No frame: the ground is the mat.
+    <div className={cn('overflow-hidden rounded-(--lq-media-radius) bg-(--lq-pool-2)', className)}>
       {src && !failed ? (
         <img
           src={src}

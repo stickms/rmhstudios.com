@@ -207,15 +207,6 @@ export const DEVICE_STORES: readonly DeviceStore[] = [
       'rmh-font-scale',
       'rmh-readable-font',
       'rmh-jelly-motion',
-      // Flyover: the stored setting, 'off' or absent for On (FLYOVER_KEY in lib/flyover/keys.ts).
-      'rmh-flyover',
-      // Written by the retired script engine (Sprint 16): a failure flag, a console-note flag and the Spine Run best
-      // times. Nothing writes them now; they stay listed so a device that still holds them can clear them.
-      'rmh-flyover-failed',
-      'rmh-flyover-note',
-      'rmh-flyover-best',
-      // The world: the pages read flat this session after Back (sessionStorage, lib/world/where.ts).
-      'rmh-world-flat',
       // The reader's fonts (rmh-font-main/-reading/-mono) and this device's appearance sync switch and last change.
       'rmh-font-',
       'rmh-appearance-',

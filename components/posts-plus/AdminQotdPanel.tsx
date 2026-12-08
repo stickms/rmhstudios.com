@@ -134,7 +134,6 @@ export function AdminQotdPanel() {
         defaultValue:
           'Prompts run oldest first, one per UTC day. With an empty queue the built-in list covers the day.',
       })}
-      wide
       backTo="/admin"
       backLabel={t('back-to-admin', {
         defaultValue: 'Back to admin',

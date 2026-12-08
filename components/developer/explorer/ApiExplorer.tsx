@@ -171,7 +171,11 @@ function Workbench({ endpoint, apiKey, includeKey, onIncludeKey, focusOnMount }:
   );
 }
 
-/** The explorer: endpoint list on the left, the selected endpoint's workbench on the right (one column on a phone). */
+/**
+ * The explorer: the endpoint list, then the selected endpoint's workbench. They sit side by side only where the page
+ * column is wide enough for both (a container query); in the site's 640px column the list is a short scrolling box
+ * above the workbench, so the request form and its response keep the column's full width.
+ */
 export function ApiExplorer({ op, onSelect }: ApiExplorerProps) {
   const { t } = useTranslation('dev-explorer');
   const groups = useMemo(() => endpointsByGroup(), []);
@@ -203,38 +207,40 @@ export function ApiExplorer({ op, onSelect }: ApiExplorerProps) {
   }
 
   return (
-    <div className="grid gap-8 px-4 pt-4 pb-12 lg:grid-cols-[22rem_minmax(0,1fr)] lg:gap-0">
-      <div className="lg:pe-6">
-        <EndpointList
-          groups={groups}
-          selectedId={endpoint?.operationId ?? null}
-          filter={filter}
-          onFilter={setFilter}
-          onSelect={(id) => {
-            picked.current = true;
-            onSelect(id);
-          }}
-        />
-      </div>
-      <div className="space-y-6 lg:border-s lg:border-site-border lg:ps-6">
-        <KeyPanel value={apiKey} onChange={changeKey} isTest={isTestKey(apiKey)} keep={keep} onKeep={changeKeep} />
-        {endpoint ? (
-          <Workbench
-            key={endpoint.operationId}
-            endpoint={endpoint}
-            apiKey={apiKey}
-            includeKey={includeKey}
-            onIncludeKey={setIncludeKey}
-            focusOnMount={picked.current}
+    <div className="@container">
+      <div className="grid gap-8 pb-12 @4xl:grid-cols-[22rem_minmax(0,1fr)] @4xl:gap-0">
+        <div className="@4xl:pe-6">
+          <EndpointList
+            groups={groups}
+            selectedId={endpoint?.operationId ?? null}
+            filter={filter}
+            onFilter={setFilter}
+            onSelect={(id) => {
+              picked.current = true;
+              onSelect(id);
+            }}
           />
-        ) : (
-          <EmptyState
-            title={t('empty-title', { defaultValue: 'Choose an endpoint' })}
-            description={t('empty-description', {
-              defaultValue: 'Pick one from the list to fill in its parameters and send a request.',
-            })}
-          />
-        )}
+        </div>
+        <div className="space-y-6 border-t border-site-border pt-6 @4xl:border-t-0 @4xl:border-s @4xl:pt-0 @4xl:ps-6">
+          <KeyPanel value={apiKey} onChange={changeKey} isTest={isTestKey(apiKey)} keep={keep} onKeep={changeKeep} />
+          {endpoint ? (
+            <Workbench
+              key={endpoint.operationId}
+              endpoint={endpoint}
+              apiKey={apiKey}
+              includeKey={includeKey}
+              onIncludeKey={setIncludeKey}
+              focusOnMount={picked.current}
+            />
+          ) : (
+            <EmptyState
+              title={t('empty-title', { defaultValue: 'Choose an endpoint' })}
+              description={t('empty-description', {
+                defaultValue: 'Pick one from the list to fill in its parameters and send a request.',
+              })}
+            />
+          )}
+        </div>
       </div>
     </div>
   );

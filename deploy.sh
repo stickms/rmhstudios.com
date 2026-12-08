@@ -1646,15 +1646,15 @@ fi
 #  reference for what they should say is deploy/apply-cloudflare-cache-rules.sh, which nothing runs any more.)
 
 # The webhook cannot edit the host vhost. Keep the Wasm policy prerequisite
-# visible after deploy; JS remains functional until an operator applies it.
+# visible after deploy; games that load WebAssembly need it.
 if [ "$ENVIRONMENT" = "production" ]; then
     {
         _wasm_csp=$(curl -fsSI --max-time 5 -H 'Host: rmhstudios.com' http://127.0.0.1/ \
             | tr -d '\r' | grep -i '^content-security-policy:' || true)
         if [ -n "$_wasm_csp" ] && ! printf '%s\n' "$_wasm_csp" \
             | grep -Eiq "script-src[^;]*'wasm-unsafe-eval'"; then
-            log "WARNING: the live Apache CSP does not allow WebAssembly; the globe is using its JavaScript fallback."
-            log "Sync deploy/apache/rmhstudios.conf to the host vhost and validate/reload Apache (docs/frontend-webassembly.md)."
+            log "WARNING: the live Apache CSP does not allow WebAssembly; games that load it in the browser will fail to start."
+            log "Sync deploy/apache/rmhstudios.conf to the host vhost and validate/reload Apache (docs/architecture.md, section 3)."
         fi
     } 2>/dev/null || true
 fi

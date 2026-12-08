@@ -1,5 +1,6 @@
 import { Rss } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { MenuItem } from '@/components/ui/menu';
 import { cn } from '@/lib/utils';
 
 /**
@@ -20,5 +21,15 @@ export function RssLink({ href, className }: { href: string; className?: string 
       <Rss size={16} aria-hidden="true" />
       {t('link', { defaultValue: 'RSS' })}
     </a>
+  );
+}
+
+/** The feed as a row of an `AnchoredMenu`. A full navigation, not a router one: the feed is a server route. */
+export function RssMenuItem({ href }: { href: string }) {
+  const { t } = useTranslation('rss-feeds');
+  return (
+    <MenuItem icon={Rss} onSelect={() => window.location.assign(href)}>
+      {t('link', { defaultValue: 'RSS' })}
+    </MenuItem>
   );
 }

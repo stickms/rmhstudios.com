@@ -1,5 +1,5 @@
 /**
- * Explore as a modal over the page being read (docs/flyover.md, "Explore over any page"): `~`
+ * Explore as a modal over the page being read (docs/explore-modal.md): `~`
  * (`lib/shortcuts/registry.ts`) asks for it through one event, and `components/explore/ExploreModalHost.tsx`, mounted
  * once with the shell's overlays, answers it. A module with no imports, so the shortcut registry reaches it without
  * loading the modal.

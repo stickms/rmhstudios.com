@@ -69,14 +69,16 @@ export function ReplyList({
     // As many rows as the post says it has replies, up to about one screen; three when the count is not known yet.
     return <ReplyListSkeleton count={expectedCount == null ? 3 : Math.min(expectedCount, 4)} />;
   }
+  // The empty lines sit in a `bdi`: an English fallback on an Arabic page keeps its own punctuation and still aligns to
+  // the page's start.
   return arrive(
     comments.length === 0 ? (
       <SpineItem dot={false}>
         <p className="t-body font-semibold">
-          {t('no-replies-title', { defaultValue: 'No replies yet' })}
+          <bdi>{t('no-replies-title', { defaultValue: 'No replies yet' })}</bdi>
         </p>
         <p className="t-body mt-1 text-site-text-muted">
-          {t('no-replies-hint', { defaultValue: 'Be the first to reply.' })}
+          <bdi>{t('no-replies-hint', { defaultValue: 'Be the first to reply.' })}</bdi>
         </p>
       </SpineItem>
     ) : (

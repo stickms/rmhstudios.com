@@ -97,7 +97,6 @@ function AdminAlbumsPage() {
           'Create an album, then bulk-upload photos and videos. Images are compressed to WebP and videos transcoded before being stored in object storage.',
       })}
       backLabel={t('back-to-admin', { defaultValue: 'Back to admin' })}
-      wide
     >
       <AdminBody>
         {/* Create — a singular action panel gets the L2 glass pane. */}

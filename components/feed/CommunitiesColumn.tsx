@@ -11,6 +11,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { useArrival } from '@/components/ui/arrive';
 import {
   DIRECTORY_LIST_CLASS,
+  DIRECTORY_ROW_CLASS,
   DirectoryFact,
   DirectoryItem,
   DirectoryTag,
@@ -144,7 +145,7 @@ export function CommunitiesColumn({
         // row, the same shape the Inbox uses. It used to be a title-less header
         // holding only the button, a hairline, the search, and another
         // hairline: two dividers and a whole row spent on one button.
-        <div className="flex items-center gap-2 px-4 pb-3">
+        <div className="flex items-center gap-2 pb-3">
           <SearchField
             containerClassName="flex-1"
             value={query}
@@ -171,7 +172,7 @@ export function CommunitiesColumn({
               )
             }
           />
-          <div className="px-4 pb-3">
+          <div className="pb-3">
             <SearchField
               value={query}
               onValueChange={setQuery}
@@ -247,11 +248,10 @@ export function CommunitiesColumn({
                     ? t('joined-badge', { defaultValue: 'Joined' })
                     : null;
             return (
-              <li key={c.id} className="rule-row">
+              <li key={c.id} className={DIRECTORY_ROW_CLASS}>
                 <DirectoryItem
                   to={`/c/${c.slug}`}
-                  media={c.icon || '👥'}
-                  mediaStyle={{ background: (c.color || 'var(--site-accent)') + '22' }}
+                  media={c.icon || <span aria-hidden>{Array.from(c.name.trim())[0]?.toUpperCase()}</span>}
                   title={c.name}
                   tag={roleLabel && <DirectoryTag>{roleLabel}</DirectoryTag>}
                   description={c.description}
@@ -259,18 +259,20 @@ export function CommunitiesColumn({
                     <>
                       <DirectoryFact>
                         <Users className="h-3.5 w-3.5" />
-                        {t('members-stat', {
+                        {t('members-count', {
                           count: c.memberCount,
                           formatted: formatCount(c.memberCount),
-                          defaultValue: '{{formatted}} members',
+                          defaultValue_one: '{{formatted}} member',
+                          defaultValue_other: '{{formatted}} members',
                         })}
                       </DirectoryFact>
                       <DirectoryFact>
                         <MessageSquare className="h-3.5 w-3.5" />
-                        {t('posts-stat', {
+                        {t('posts-count', {
                           count: c.postCount,
                           formatted: formatCount(c.postCount),
-                          defaultValue: '{{formatted}} posts',
+                          defaultValue_one: '{{formatted}} post',
+                          defaultValue_other: '{{formatted}} posts',
                         })}
                       </DirectoryFact>
                     </>

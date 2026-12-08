@@ -2,6 +2,7 @@ import { RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from '@/lib/toast';
+import { AdminScroll } from '@/components/admin/AdminRows';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { SkeletonText } from '@/components/ui/skeleton';
@@ -153,10 +154,15 @@ export function CohortsTab() { const fmt = useLocaleFormat();
           )}
         />
       ) : (
-        <div
-          className="overflow-x-auto py-4"
-          role={loading ? 'status' : undefined}
-          aria-label={loading ? t('cohorts-loading', { defaultValue: 'Loading cohorts' }) : undefined}
+        <AdminScroll
+          className="py-4"
+          role={loading ? 'status' : 'region'}
+          tabIndex={loading ? undefined : 0}
+          label={
+            loading
+              ? t('cohorts-loading', { defaultValue: 'Loading cohorts' })
+              : t('cohorts-table-label', { defaultValue: 'Weekly retention by cohort' })
+          }
         >
           <table className="w-full min-w-[40rem] border-separate border-spacing-1 text-center t-meta">
             <thead>
@@ -293,7 +299,7 @@ export function CohortsTab() { const fmt = useLocaleFormat();
               )}
             </tbody>
           </table>
-        </div>
+        </AdminScroll>
       )}
     </section>
   );

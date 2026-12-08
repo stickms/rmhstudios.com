@@ -16,6 +16,7 @@
  */
 import { HALL_RACKS, HALL_ROWS } from '@/lib/datacenter/thermal';
 import { IRON_MAX_C, IRON_MIN_C, IRON_STOPS } from '@/lib/datacenter/iron';
+import { registerCanvasRedraw } from '@/lib/render/canvas-redraw';
 
 const VERT = `#version 300 es
 void main() {
@@ -225,6 +226,10 @@ export function createThermalField(
     e.preventDefault();
   };
   canvas.addEventListener('webglcontextlost', onLost);
+  // The idle takeover's capture reads the canvas, which keeps no picture between frames.
+  const releaseRedraw = registerCanvasRedraw(canvas, () => {
+    if (!destroyed) draw(performance.now());
+  });
   resize();
 
   return {
@@ -246,6 +251,7 @@ export function createThermalField(
     wake,
     destroy() {
       destroyed = true;
+      releaseRedraw();
       if (raf) cancelAnimationFrame(raf);
       io.disconnect();
       ro.disconnect();

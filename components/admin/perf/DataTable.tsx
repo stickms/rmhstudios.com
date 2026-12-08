@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp } from 'lucide-react';
+import { AdminScroll } from '@/components/admin/AdminRows';
 import { useArrival } from '@/components/ui/arrive';
 import { SkeletonText } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
@@ -38,11 +39,16 @@ interface DataTableProps<T> {
   skeletonRows?: number;
   /** Already translated: the accessible name of the loading table ("Loading slow queries"). */
   loadingLabel?: string;
+  /**
+   * Already translated: what the table lists, the name of its scrolling region. Without one the region is named by
+   * its column headers.
+   */
+  label?: string;
 }
 
 /**
- * A sortable table inside a horizontal scroller, so a wide table scrolls on a
- * phone instead of widening the page. Headers of sortable columns are buttons
+ * A sortable table inside a horizontal scroller (`AdminScroll`), so a wide
+ * table scrolls in the column instead of widening the page. Headers of sortable columns are buttons
  * carrying `aria-sort` on the `<th>`.
  */
 export function DataTable<T>({
@@ -56,6 +62,7 @@ export function DataTable<T>({
   loading = false,
   skeletonRows = 5,
   loadingLabel,
+  label,
 }: DataTableProps<T>) {
   const [sort, setSort] = useState(initialSort ?? null);
   // The rows replace the placeholder rows the reader saw: they fade in (M9); the header never moved.
@@ -79,10 +86,10 @@ export function DataTable<T>({
   }
 
   return (
-    <div
-      className="-mx-[var(--site-page-gutter)] overflow-x-auto px-[var(--site-page-gutter)]"
-      role={loading ? 'status' : undefined}
-      aria-label={loading ? loadingLabel : undefined}
+    <AdminScroll
+      role={loading ? 'status' : 'region'}
+      tabIndex={loading ? undefined : 0}
+      label={(loading ? loadingLabel : label) ?? columns.map((c) => c.header).join(', ')}
     >
       <table className="t-body w-full min-w-max">
         <thead>
@@ -168,6 +175,6 @@ export function DataTable<T>({
           ))}
         </tbody>
       </table>
-    </div>
+    </AdminScroll>
   );
 }

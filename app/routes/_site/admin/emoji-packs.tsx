@@ -123,7 +123,6 @@ function AdminEmojiPacksPage() {
       })}
       backTo="/admin"
       backLabel={t('back-to-admin', { defaultValue: 'Back to admin' })}
-      wide
     >
       <AdminBody width="narrow">
         {loading ? (

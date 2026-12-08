@@ -109,7 +109,7 @@ export function WikiHistory({ pageId, updatedAt, canEdit }: WikiHistoryProps) {
           const shown = open === revision.id;
           const editorName = revision.editor?.name ?? revision.editor?.handle;
           return (
-            <li key={revision.id} className="border-b border-site-border py-3">
+            <li key={revision.id} className="border-b border-(--lq-rule) py-3">
               <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                 <p className="t-body">
                   <bdi className="font-medium">{editorName ?? t('deleted-user', { defaultValue: 'Deleted user' })}</bdi>{' '}
