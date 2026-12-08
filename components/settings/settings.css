@@ -92,6 +92,11 @@
   inline-size: 0;
   overflow-wrap: anywhere;
 }
+/* A row whose words should not break mid-word (an email address) keeps fourteen rems for them, so on a phone its
+   controls move under the words instead. */
+.settings-row--long-text > .settings-row__text {
+  min-inline-size: min(14rem, 100%);
+}
 .settings-row > :last-child:not(.settings-row__text) {
   margin-inline-start: auto;
 }
