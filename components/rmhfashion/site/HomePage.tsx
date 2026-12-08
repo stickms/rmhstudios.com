@@ -52,7 +52,7 @@ function Spot({ collection, lookId, className = '' }: { collection: CollectionId
       </FLink>
       <figcaption className="ix-cap">
         <span className="fx-caps">{look.copy.name}</span>
-        <span className="ix-cap-mm">{t('home.spot.mm', { defaultValue: '{{mm}} mm off the skin', mm: outerMm(lookId) })}</span>
+        <bdi className="ix-cap-mm">{t('home.spot.mm', { defaultValue: '{{mm}} mm off the skin', mm: outerMm(lookId) })}</bdi>
       </figcaption>
     </figure>
   );

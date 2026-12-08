@@ -1,7 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import MaisonPage from '@/components/rmhfashion/site/MaisonPage';
 import maisonCss from '@/components/rmhfashion/site/fashion-maison.css?url';
-// Yeseva One (the fat-face headline) and Great Vibes (the one signature) load on this route only.
 import { buildCanonical, buildMeta } from '@/lib/seo';
 
 const PATH = '/rmh-fashion/maison';

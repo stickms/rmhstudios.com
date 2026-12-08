@@ -286,9 +286,9 @@ export default function MaisonPage() {
             {t('maison.dyes-title', { defaultValue: 'The dye book' })}
           </h2>
           <p className="mf-text">
-            {t('maison.dyes-body', {
+            {t('maison.dyes-body-rose', {
               defaultValue:
-                'Un rouge reste rouge: a red coat is red in every light. The house dyes are fixed colours, not a theme, so the swatch you choose in the studio and the cloth on the figure are the same value, and turning the lights down never re-dyes anybody’s clothes. The one exception is gilt, which follows the house gold.',
+                'Un rouge reste rouge: a red coat is red in every light. The house dyes are fixed colours, not a theme, so the swatch you choose in the studio and the cloth on the figure are the same value, and turning the lights down never re-dyes anybody’s clothes. The twelfth dye is the house rose, the colour of the house itself.',
             })}
           </p>
           <div className="mf-lining">

@@ -33,6 +33,17 @@
 }
 .al-band .al-stars-band {
   inset: 0;
+  z-index: 0;
+}
+/* The stars sit under the copy and the mounted print: a found picture is printed as published, nothing over it. */
+.al-band .al-head {
+  position: relative;
+  z-index: 1;
+}
+.al-band .al-print .fx-mount-frame {
+  position: relative;
+  isolation: isolate;
+  background: var(--f-sheet);
 }
 .al-head {
   display: grid;
@@ -184,7 +195,7 @@
 }
 .al-stars {
   position: absolute;
-  inset: -4% -16%;
+  inset: 0;
   pointer-events: none;
 }
 .al-stars i {

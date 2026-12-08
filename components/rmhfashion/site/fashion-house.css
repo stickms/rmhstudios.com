@@ -24,6 +24,8 @@
   --rmhfash-swatch-plum: #6d4266;
   --rmhfash-swatch-rose: #c98a91;
   --rmhfash-swatch-ochre: #c2913c;
+  /* The twelfth dye is the house rose, not the main site's accent (which resolves at the document root). */
+  --rmhfash-swatch-accent: var(--f-rose);
   --fx-nav-h: 60px;
   --fx-pad: clamp(20px, 5vw, 72px);
 
@@ -154,6 +156,11 @@
   line-height: 1.4;
   font-style: italic;
   color: var(--f-ink-2);
+}
+.fx-night .fx-mount figcaption,
+.fx-night .fx-mount .fx-credit,
+.fx-night .al-print-cap {
+  color: var(--f-night-muted);
 }
 .fx-mount .fx-credit {
   display: block;
@@ -576,7 +583,7 @@
 .fx-piece-sub {
   font-family: var(--f-text);
   font-weight: 600;
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   background: var(--f-sheet);

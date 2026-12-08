@@ -108,7 +108,7 @@ function ChalkMarks({ geo, outfit }: { geo: PlateGeometry; outfit: Outfit }) {
     tape.push(<path key={i} d={`M${-20 - (long ? 9 : 5)} ${y.toFixed(1)}H-20`} />);
     if (long && i > 0)
       nums.push(
-        <T key={i} x={-33} y={y + 3.4} anchor="end" size={11.5}>
+        <T key={i} x={-33} y={y + 3.4} anchor="end" size={12}>
           {i * 5}
         </T>,
       );
@@ -184,16 +184,16 @@ function ChalkMarks({ geo, outfit }: { geo: PlateGeometry; outfit: Outfit }) {
           <T x={L + 16} y={146}>
             {t('atelier.ws.shirt', { defaultValue: 'shirt' })}
           </T>
-          <T x={L + 16} y={162} size={11.5}>
+          <T x={L + 16} y={162} size={12}>
             {t('atelier.ws.torso-arms', { defaultValue: 'torso + arms' })}
           </T>
-          <T x={L + 16} y={178} size={11.5}>
+          <T x={L + 16} y={178} size={12}>
             {t('atelier.ws.mm', { defaultValue: '{{mm}} mm', mm: shirt })}
           </T>
           <T x={L + 16} y={296}>
             {t('atelier.ws.trousers', { defaultValue: 'trousers' })}
           </T>
-          <T x={L + 16} y={312} size={11.5}>
+          <T x={L + 16} y={312} size={12}>
             {t('atelier.ws.legs', { defaultValue: 'thighs + shins' })}
           </T>
         </>,
@@ -214,7 +214,7 @@ function ChalkMarks({ geo, outfit }: { geo: PlateGeometry; outfit: Outfit }) {
           <T x={L} y={292}>
             {t('atelier.ws.diff', { defaultValue: '{{diff}} mm', diff: jumper - shirt })}
           </T>
-          <T x={L} y={308} size={11.5}>
+          <T x={L} y={308} size={12}>
             {t('atelier.ws.between', { defaultValue: 'between them' })}
           </T>
         </>,
@@ -226,16 +226,16 @@ function ChalkMarks({ geo, outfit }: { geo: PlateGeometry; outfit: Outfit }) {
           <T x={L} y={210}>
             {t('atelier.ws.coat-mm', { defaultValue: 'coat {{mm}} mm', mm: coat })}
           </T>
-          <T x={L} y={246} size={11.5}>
+          <T x={L} y={246} size={12}>
             {t('atelier.ws.stations', { defaultValue: '8 to 26 stations' })}
           </T>
-          <T x={L} y={261} size={11.5}>
+          <T x={L} y={261} size={12}>
             {t('atelier.ws.per-segment', { defaultValue: 'a segment,' })}
           </T>
-          <T x={L} y={276} size={11.5}>
+          <T x={L} y={276} size={12}>
             {t('atelier.ws.loft', { defaultValue: 'lofted through' })}
           </T>
-          <T x={L} y={291} size={11.5}>
+          <T x={L} y={291} size={12}>
             {t('atelier.ws.rings', { defaultValue: 'the rings' })}
           </T>
         </>,
@@ -247,19 +247,19 @@ function ChalkMarks({ geo, outfit }: { geo: PlateGeometry; outfit: Outfit }) {
           <T x={L} y={176}>
             {t('atelier.ws.coat-off', { defaultValue: 'coat' })}
           </T>
-          <T x={L} y={192} size={11.5}>
+          <T x={L} y={192} size={12}>
             {t('atelier.ws.rail', { defaultValue: 'back on the rail' })}
           </T>
           <T x={L} y={236}>
             {t('atelier.ws.parka-on', { defaultValue: 'parka' })}
           </T>
-          <T x={L} y={252} size={11.5}>
+          <T x={L} y={252} size={12}>
             {t('atelier.ws.outer', { defaultValue: 'outer layer' })}
           </T>
-          <T x={L} y={286} size={11.5}>
+          <T x={L} y={286} size={12}>
             {t('atelier.ws.slot', { defaultValue: 'one place,' })}
           </T>
-          <T x={L} y={301} size={11.5}>
+          <T x={L} y={301} size={12}>
             {t('atelier.ws.thing', { defaultValue: 'one thing' })}
           </T>
         </>,
@@ -275,7 +275,7 @@ function ChalkMarks({ geo, outfit }: { geo: PlateGeometry; outfit: Outfit }) {
           <T x={L} y={190}>
             {t('atelier.ws.dyes', { defaultValue: 'twelve fixed dyes,' })}
           </T>
-          <T x={L} y={206} size={11.5}>
+          <T x={L} y={206} size={12}>
             {t('atelier.ws.same-shape', { defaultValue: 'the shape unchanged' })}
           </T>
         </>,

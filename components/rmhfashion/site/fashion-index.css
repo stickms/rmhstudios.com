@@ -43,6 +43,29 @@
   color: inherit;
   cursor: crosshair;
 }
+/* The hero stage is real night: the figure is printed on night paper in night text, and only the beam lifts it. */
+.ix-spot {
+  --f-plate-paper: var(--f-night);
+  --f-plate-ink: var(--f-night-text);
+  box-shadow: 0 0 0 1px var(--f-night-rule);
+}
+/* Below the hero there is no night: the figure is a sheet plate with the 1px ink mount, and the beam is only a pool of light. */
+.ix-fig-rules .ix-spot,
+.ix-fig-cols .ix-spot {
+  --p-bg: var(--f-sheet);
+  --f-plate-paper: var(--f-sheet);
+  --f-plate-ink: var(--f-ink);
+  background: var(--f-sheet);
+  box-shadow: 0 0 0 1px var(--f-ink);
+}
+.ix-fig-rules .ix-dark,
+.ix-fig-cols .ix-dark,
+.ix-fig-rules .ix-beam,
+.ix-fig-cols .ix-beam,
+.ix-fig-rules .ix-pool,
+.ix-fig-cols .ix-pool {
+  display: none;
+}
 .ix-spot .plate {
   position: absolute;
   inset: 0;
@@ -432,7 +455,7 @@
   }
   .ix-facts dt {
     max-inline-size: none;
-    font-size: 11px;
+    font-size: 12px;
   }
   .ix-index-link {
     grid-template-columns: 2.4em minmax(0, 1fr) 56px;

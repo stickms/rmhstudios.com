@@ -115,6 +115,20 @@
   outline-offset: -10px;
 }
 
+/* Wardrobe chips read as buttons: 14px, a 1px rule on every one; the worn one is ink at 600 with a check, so state is never colour alone. */
+.sv .rmhf-studio button[aria-pressed]:not(.rmhfash-chip) {
+  font-size: 14px !important;
+  border: 1px solid var(--f-rule);
+  color: var(--f-ink) !important;
+}
+.sv .rmhf-studio button[aria-pressed='true']:not(.rmhfash-chip) {
+  font-weight: 600;
+  border-color: var(--f-ink);
+}
+.sv .rmhf-studio button[aria-pressed='true']:not(.rmhfash-chip)::before {
+  content: '\2713\00a0';
+}
+
 /* on wide screens the stage stays in view beside the long wardrobe */
 @media (min-width: 1024px) {
   .sv .rmhf-studio section:has(> * .rmhfash-stage),
