@@ -214,8 +214,9 @@
 .rmhc-root .rc-st-table tbody tr:last-child {
   border-block-end: 0;
 }
+/* The rows' own padding is small enough that six rows fit the shortest frame; the stretched table shares the rest. */
 .rmhc-root .rc-st-table :is(th, td) {
-  padding-block: var(--rc-step);
+  padding-block: calc(0.6 * var(--rc-step));
   font-weight: 560;
   text-align: start;
   vertical-align: middle;
@@ -273,7 +274,7 @@
 .rmhc-root .rc-st-not-list {
   align-self: stretch;
   display: grid;
-  grid-auto-rows: 1fr;
+  grid-auto-rows: auto;
   border-block-start: 1px solid var(--rc-line-strong);
 }
 .rmhc-root .rc-st-not {
@@ -355,7 +356,17 @@
     align-self: auto;
   }
   .rmhc-root .rc-st-table :is(th, td) {
-    padding-block: 8px;
+    padding-block: 4px;
+  }
+  /* The six rows fit under the heading and the lede in one phone screen. */
+  .rmhc-root .rc-st-table .rc-num {
+    font-size: 1.75rem;
+  }
+  .rmhc-root .rc-st-row-name {
+    margin-block-end: 0.35em;
+  }
+  .rmhc-root .rc-st-not-list {
+    margin-block-start: var(--rc-step);
   }
   .rmhc-root .rc-st-not {
     display: block;

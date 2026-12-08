@@ -243,7 +243,6 @@ export default function HistoryPage() {
     firstOwn,
   );
   const lastOwn = ours[ours.length - 1]!.year;
-  const pair = ours.slice(-2);
 
   return (
     <Tape axis={{ label: axes.history, readout: (x) => String(Math.floor(x + 1e-6)) }} className="rc-hist">
@@ -333,7 +332,7 @@ export default function HistoryPage() {
           </>
         }
       >
-        {ours.slice(0, -2).map((o) => (
+        {ours.map((o) => (
           <StackItem
             key={o.year}
             id={`y${o.year}`}
@@ -346,37 +345,20 @@ export default function HistoryPage() {
               {o.year}
             </Ink>
             <p className="rc-hist-own-text">{o.text}</p>
+            {o.year === lastOwn ? (
+              <nav className="rc-hist-next" aria-label={t('ax-history-read-title', { defaultValue: 'Read next' })}>
+                <div className="rc-actions">
+                  <Cta to="/rmh-capital/insights/integrated-platform">
+                    {t('hb-hi-close-cta', { defaultValue: 'The integrated platform' })}
+                  </Cta>
+                  <Cta to="/rmh-capital/strategy" variant="line">
+                    {t('nav-strategy', { defaultValue: 'Strategy' })}
+                  </Cta>
+                </div>
+              </nav>
+            ) : null}
           </StackItem>
         ))}
-        {/* The last two years share one item, so the column ends on an item that heads the window whole. */}
-        <StackItem
-          id={`y${pair[0]!.year}`}
-          tick={String(pair[0]!.year)}
-          x={pair[0]!.year}
-          labelledBy={`y${pair[0]!.year}-h`}
-          className="rc-hist-pair"
-        >
-          {pair.map((o) => (
-            <div key={o.year} id={o.year === lastOwn ? `y${o.year}` : undefined} className="rc-hist-own">
-              <Ink as="time" id={`y${o.year}-h`} className="rc-t-display rc-hist-own-year" dateTime={String(o.year)}>
-                {o.year}
-              </Ink>
-              <p className="rc-hist-own-text">{o.text}</p>
-              {o.year === lastOwn ? (
-                <nav className="rc-hist-next" aria-label={t('ax-history-read-title', { defaultValue: 'Read next' })}>
-                  <div className="rc-actions">
-                    <Cta to="/rmh-capital/insights/integrated-platform">
-                      {t('hb-hi-close-cta', { defaultValue: 'The integrated platform' })}
-                    </Cta>
-                    <Cta to="/rmh-capital/strategy" variant="line">
-                      {t('nav-strategy', { defaultValue: 'Strategy' })}
-                    </Cta>
-                  </div>
-                </nav>
-              ) : null}
-            </div>
-          ))}
-        </StackItem>
       </Stack>
     </Tape>
   );

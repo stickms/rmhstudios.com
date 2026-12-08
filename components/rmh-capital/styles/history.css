@@ -180,7 +180,8 @@
     .rc-tape[data-live]
     :is(
       .rc-hist-ours[data-rc-current='0'] :is(.rc-hist-mk-s1, .rc-hist-mk-s2, .rc-hist-mk-s3),
-      .rc-hist-ours[data-rc-current='1'] :is(.rc-hist-mk-s2, .rc-hist-mk-s3)
+      .rc-hist-ours[data-rc-current='1'] :is(.rc-hist-mk-s2, .rc-hist-mk-s3),
+      .rc-hist-ours[data-rc-current='2'] .rc-hist-mk-s3
     ):is(.rc-hist-mk-line) {
     stroke-dashoffset: 1;
   }
@@ -189,7 +190,8 @@
     .rc-tape[data-live]
     :is(
       .rc-hist-ours[data-rc-current='0'] :is(.rc-hist-mk-s1, .rc-hist-mk-s2, .rc-hist-mk-s3),
-      .rc-hist-ours[data-rc-current='1'] :is(.rc-hist-mk-s2, .rc-hist-mk-s3)
+      .rc-hist-ours[data-rc-current='1'] :is(.rc-hist-mk-s2, .rc-hist-mk-s3),
+      .rc-hist-ours[data-rc-current='2'] .rc-hist-mk-s3
     ):is(.rc-hist-mk-node) {
     opacity: 0;
     scale: 0;
@@ -207,22 +209,8 @@
   border-block-end: 1px solid var(--rc-line);
 }
 .rmhc-root .rc-hist-own:last-child {
+  padding-block-end: 0;
   border-block-end: 0;
-}
-/* The last two years in one item: it stands one window tall less the column's padding, so it heads the window at the
-   column's end and nothing of the item before it shows. */
-.rmhc-root .rc-hist-pair {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: calc(1.5 * var(--rc-step));
-  inline-size: 100%;
-  max-inline-size: 64rem;
-}
-@media (pointer: fine) and (min-width: 820px) and (min-height: 31.25em) {
-  .rmhc-root .rc-tape[data-live] .rc-hist-pair {
-    min-block-size: calc(var(--rc-h) - var(--rc-pt) - var(--rc-foot) - 84px);
-  }
 }
 .rmhc-root .rc-hist-own-year {
   line-height: 0.9;
@@ -237,8 +225,6 @@
   display: flex;
   flex-direction: column;
   margin-block-start: calc(1.5 * var(--rc-step));
-  padding-block-start: var(--rc-step);
-  border-block-start: 1px solid var(--rc-line);
 }
 
 /* ── a short screen: smaller year and text, so an event still fits between the bars ────────────────────────── */
@@ -248,6 +234,13 @@
   }
   .rmhc-root .rc-hist-body {
     line-height: 1.42;
+  }
+  /* The last two years and their links fit one window together, so the stack ends on both rather than one alone. */
+  .rmhc-root .rc-hist-own {
+    padding-block-end: calc(0.75 * var(--rc-step));
+  }
+  .rmhc-root .rc-hist-next {
+    margin-block-start: calc(0.5 * var(--rc-step));
   }
 }
 
@@ -265,6 +258,17 @@
   }
   .rmhc-root .rc-hist-lead .rc-hist-lede.rc-end {
     margin-block-start: calc(2 * var(--rc-step));
+  }
+  /* One event to a screen: the picture takes the room the text leaves, so a long text never runs past the ruler. */
+  .rmhc-root .rc-hist-pic {
+    flex: 1 1 0;
+    align-items: flex-start;
+    block-size: auto;
+    min-block-size: 0;
+    container-type: size;
+  }
+  .rmhc-root .rc-hist-pic .rc-plate {
+    block-size: min(100cqb, 80cqi, calc(var(--rc-h) * 0.42));
   }
   /* The year labels would sit under the rail's flag, so the ruler keeps its ticks and the flag names the year. */
   .rmhc-root .rc-hist-tk-n {

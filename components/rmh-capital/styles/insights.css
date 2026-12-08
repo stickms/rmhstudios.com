@@ -370,6 +370,15 @@
     grid-row: 5;
   }
 }
+/* A large screen sets the lead's dek and opening larger, so its two columns fill the panel's height. */
+@media (min-width: 1800px) and (min-height: 980px) {
+  .rmhc-root .rc-ins-card--lead .rc-ins-dek {
+    font-size: clamp(1.375rem, calc(var(--rc-h) * 0.026), 1.75rem);
+  }
+  .rmhc-root .rc-ins-card--lead .rc-ins-open {
+    font-size: clamp(1.0625rem, calc(var(--rc-h) * 0.0185), 1.3125rem);
+  }
+}
 @media (min-width: 820px) and (min-height: 980px), (max-width: 819px) {
   .rmhc-root .rc-ins-col > .rc-ins-card {
     grid-template-columns: minmax(0, 1fr);

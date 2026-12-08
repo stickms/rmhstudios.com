@@ -94,22 +94,28 @@
     calc(100% - 4px) calc(var(--rc-bt) + 20px);
 }
 /* What scrolls past the content box fades out before the foot band (the rail's flag) and under the top bar. Paper and
-   tint stacks only: a mask also fades the ground, and the tape's ground under them is paper. */
+   tint stacks only: a mask also fades the ground, and the tape's ground under them is paper. At a rest Back or Forward
+   sent the box to, an item the foot would cut is hidden whole from its top (--rc-cut, written by useTape). */
 .rmhc-root .rc-stack:is(.rc-tone-paper, .rc-tone-tint) {
   -webkit-mask-image: linear-gradient(
     to bottom,
     transparent calc(var(--rc-bt) - 4px),
     #000 calc(var(--rc-bt) + 20px),
-    #000 calc(100% - var(--rc-bb) - var(--rc-foot) - 20px),
-    transparent calc(100% - var(--rc-bb) - var(--rc-foot) + 4px)
+    #000 min(calc(100% - var(--rc-bb) - var(--rc-foot) - 20px), calc(var(--rc-cut) - 16px)),
+    transparent min(calc(100% - var(--rc-bb) - var(--rc-foot) + 4px), var(--rc-cut))
   );
   mask-image: linear-gradient(
     to bottom,
     transparent calc(var(--rc-bt) - 4px),
     #000 calc(var(--rc-bt) + 20px),
-    #000 calc(100% - var(--rc-bb) - var(--rc-foot) - 20px),
-    transparent calc(100% - var(--rc-bb) - var(--rc-foot) + 4px)
+    #000 min(calc(100% - var(--rc-bb) - var(--rc-foot) - 20px), calc(var(--rc-cut) - 16px)),
+    transparent min(calc(100% - var(--rc-bb) - var(--rc-foot) + 4px), var(--rc-cut))
   );
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-stack:is(.rc-tone-paper, .rc-tone-tint) {
+    transition: --rc-cut 320ms var(--rc-ease);
+  }
 }
 /* The native stack scrolls down: its tick sits at the foot of its content rather than riding up over its text. */
 .rmhc-root .rc-stack-frame > .rc-tick {

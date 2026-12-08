@@ -145,7 +145,7 @@ describe('server HTML', () => {
     expect(out).toContain('class="rc-rail rc-glass rc-glass--bar"');
     // The readout is the first panel's tick, so nothing flashes on hydration; the count starts at the first stop.
     expect(out).toMatch(/data-rc-readout="">Overview</);
-    expect(out).toMatch(/data-rc-count="" aria-hidden="true">1 \/ 26</);
+    expect(out).toMatch(/data-rc-count="" aria-hidden="true">1 \/ 23</);
     expect(out).toMatch(/<span class="rc-rail-label">Home<\/span>/);
     // The end panel is the track's last panel, before the rail, and nothing follows it in the track.
     const end = out.indexOf('data-rc-end-panel=""');
@@ -162,10 +162,10 @@ describe('server HTML', () => {
 
   it.each([
     // [chapter, rail label, first readout, stop count]: the opening is 1 stop, the firm 7 (four screens and the
-    // four-item stack), businesses 7, deals 10 (its close is a stop of its own), the end panel 1: 26 in all.
-    ['firm', 'Our firm', 'The firm', '2 / 26'],
-    ['businesses', 'Stage of a company', 'Businesses', '9 / 26'],
-    ['deals', 'US dollars, log scale', 'Overview', '16 / 26'],
+    // four-item stack), businesses 7, deals 7 (a decade stretch rests only where a transaction stands, and its close is a stop of its own), the end panel 1: 23 in all.
+    ['firm', 'Our firm', 'The firm', '2 / 23'],
+    ['businesses', 'Stage of a company', 'Businesses', '9 / 23'],
+    ['deals', 'US dollars, log scale', 'Overview', '16 / 23'],
   ] as const)('opens the journey at the %s chapter: its axis, its readout, the count so far', (id, label, readout, count) => {
     pathname.value = `/rmh-capital/${id}`;
     const out = journey(id);

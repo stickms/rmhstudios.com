@@ -172,6 +172,36 @@
 .rmhc-root .rc-deals-decade-n--end {
   position: static;
 }
+/* A decade's figure, and the break's words, show only while wholly on the screen: the tape keeps the tickets and
+   notes whole, and a label the screen's edge would cut fades out over its last few pixels instead. Keyed to the tape's position, not
+   to time, so it is the same under reduced motion and Still. */
+@supports (animation-timeline: view()) {
+  .rmhc-root .rc-tape[data-live] :is(.rc-deals-decade-n, .rc-deals .rc-break-label) {
+    animation: rc-deals-whole linear both;
+    animation-timeline: view(inline);
+    animation-range: entry 0% exit 100%;
+  }
+}
+@keyframes rc-deals-whole {
+  entry 0% {
+    opacity: 0;
+  }
+  entry 97% {
+    opacity: 0;
+  }
+  entry 100% {
+    opacity: 1;
+  }
+  exit 0% {
+    opacity: 1;
+  }
+  exit 3% {
+    opacity: 0;
+  }
+  exit 100% {
+    opacity: 0;
+  }
+}
 .rmhc-root .rc-deals .rc-deals-decade-n .rc-figure-n {
   color: var(--rc-ink-2);
   font-size: var(--rc-num);
@@ -323,6 +353,22 @@
 }
 .rmhc-root .rc-deals :is(.rc-deals-note, .rc-deals-range) .rc-figure-k {
   inline-size: min(12rem, 60vw);
+}
+@media (max-width: 819px) {
+  /* A phone screen is a decade and a quarter: the range's words (from $1 billion) and the $5 billion note (0.7 of a
+     decade on) are narrow enough to be read whole on one screen. */
+  .rmhc-root .rc-deals :is(.rc-deals-note, .rc-deals-range) .rc-figure-k {
+    inline-size: 9rem;
+  }
+  /* The break's words in two short lines at the start of its stretch, so they are read whole beside the ticket just
+     before them. */
+  .rmhc-root .rc-deals .rc-break-label {
+    box-sizing: border-box;
+    inset-inline-end: auto;
+    inline-size: 52%;
+    padding-inline-end: 0;
+    text-align: start;
+  }
 }
 
 /* The coin columns stand on the foot band under the tickets (scene-coins.css sizes and seats the strip). The tickets

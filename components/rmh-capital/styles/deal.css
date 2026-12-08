@@ -510,6 +510,14 @@ p.rc-deal-body {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+/* With no quotation the screen holds one row: on a tall screen it stands in the middle, not huddled at the top. */
+@media (min-width: 1280px) and (min-height: 720px) {
+  .rmhc-root .rc-deal-end--bare {
+    grid-template-rows: auto;
+    grid-template-areas: 'biz others';
+    align-content: center;
+  }
+}
 
 /* ── a phone: the lead is two screens (the words, then the toy), the stack scrolls down, the end is two screens ── */
 @media (max-width: 819px) {

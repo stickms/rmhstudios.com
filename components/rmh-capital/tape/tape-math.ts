@@ -94,9 +94,10 @@ export const ITEM_LEAD = 28;
  *   screen's edge), and is then moved, never so far that the marker leaves the panel, to the nearest place where no
  *   reading block straddles either screen edge ({@link cleanStop}). On touch the panel's snap point is moved with it.
  * - A pinned stack's items each have a stop of their own ({@link stackShifts}): an item's top at the window's top less
- *   `ITEM_LEAD`, the items above it wholly above the window. The run goes on past the column's foot when it must, so
- *   the last item heads the window too: no stop rests with an item cut by the window's top, and no two stops of a
- *   stack are a few px apart. An item cut by the window's foot at a stop is hidden there (useTape's foot cut).
+ *   `ITEM_LEAD`, the items above it wholly above the window, until the items left all fit the window: they are read
+ *   together, whole, at that item's stop, which ends the run. No stop rests with an item cut by the window's top, no
+ *   two stops of a stack are a few px apart, and the last stop never leaves one short item over an empty window. An
+ *   item cut by the window's foot at a stop is hidden there (useTape's foot cut).
  * - The count is one per place the tape rests at (the stops, merged within `STOP_EPS`): every Forward adds one, and
  *   the total is the number of Forward moves from the start to the end plus one. The server prints one per stop panel
  *   and stack item; the two agree wherever no two panels rest at one place.
@@ -124,24 +125,38 @@ export function headShift(items: StackMark['items'], i: number): number {
  * How far a pinned stack's column moves over its run: nothing when the column fits its window; else enough to show
  * the column's foot, and at least enough for the last item to head the window ({@link headShift}).
  */
-export function stackOver(colHeight: number, winHeight: number, lastShift: number): number {
+export function stackOver(colHeight: number, winHeight: number, lastShift: number, held = false): number {
   if (!(colHeight - winHeight > 1)) return 0;
+  // The last items read together at one stop (stackShifts): the run ends there, not at the column's padding.
+  if (held) return Math.max(0, Math.round(lastShift));
   return Math.max(0, Math.round(Math.max(colHeight - winHeight, lastShift)));
 }
 
 /**
- * How far a pinned column moves for each item's stop: each item heads the window ({@link headShift}), the last ones
- * included, so every stop starts the window on an item's first line and two items never share a stop a few px apart.
- * Past the column's foot the window shows the column's last items over empty room. 0 throughout for a column that
- * fits its window.
+ * How far a pinned column moves for each item's stop: each item heads the window ({@link headShift}), so every stop
+ * starts the window on an item's first line and two items never share a stop a few px apart. Once the items from one
+ * on to the column's last all fit the window above its foot band (`foot` px), that item's stop is the last: the
+ * trailing items are read there together, whole, rather than the last one alone over an empty window. 0 throughout
+ * for a column that fits its window.
  */
-export function stackShifts(items: StackMark['items'], colHeight: number, winHeight: number): number[] {
+export function stackShifts(items: StackMark['items'], colHeight: number, winHeight: number, foot = 0): number[] {
   if (!(colHeight - winHeight > 1)) return items.map(() => 0);
   const out: number[] = [];
   for (let i = 0; i < items.length; i += 1) {
     out.push(i === 0 ? 0 : Math.max(Math.round(headShift(items, i)), out[i - 1]!));
   }
+  const last = items[items.length - 1];
+  if (last?.h !== undefined) {
+    const end = last.top + last.h;
+    const k = out.findIndex((s) => end - s <= winHeight - foot);
+    if (k >= 0) for (let j = k + 1; j < out.length; j += 1) out[j] = out[k]!;
+  }
   return out;
+}
+
+/** Whether a column's last items share their stop ({@link stackShifts}): its run then ends at that stop. */
+export function stackHeld(shifts: number[]): boolean {
+  return shifts.length > 1 && shifts[shifts.length - 1] === shifts[shifts.length - 2];
 }
 
 /**

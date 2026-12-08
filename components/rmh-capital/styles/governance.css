@@ -396,21 +396,20 @@
 .rmhc-root .rc-gov-remit {
   color: var(--rc-ink-2);
 }
-/* The close: the links to read next, under the last person, across both columns. */
+/* The close: the links to read next, under the last person, across both columns, on one line between two rules, so
+   the last person and the links fit under the person before them in the shortest window. */
 .rmhc-root .rc-gov-next {
   grid-column: 1 / -1;
   margin-block-start: var(--rc-step);
 }
-.rmhc-root .rc-gov-next li {
-  border-block-start: 1px solid var(--rc-line);
-}
-.rmhc-root .rc-gov-next li:last-child {
-  border-block-end: 1px solid var(--rc-line);
+.rmhc-root .rc-gov-next ul {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: calc(var(--rc-step) * 2.5);
+  border-block: 1px solid var(--rc-line);
 }
 .rmhc-root .rc-gov-next .rc-gov-next-link {
   display: flex;
-  justify-content: space-between;
-  inline-size: 100%;
   min-block-size: 0;
   padding-block: calc(var(--rc-step) * 0.9);
   font-size: clamp(1.375rem, calc(var(--rc-h) * 0.036), 1.875rem);
@@ -447,7 +446,14 @@
     justify-content: center;
   }
   .rmhc-root .rc-gov-h1 {
-    font-size: clamp(3.5rem, 17vw, 5rem);
+    font-size: clamp(3rem, 14vw, 5rem);
+  }
+  /* On a phone the links to read next stand one to a line. */
+  .rmhc-root .rc-gov-next ul {
+    flex-direction: column;
+  }
+  .rmhc-root .rc-gov-next li + li {
+    border-block-start: 1px solid var(--rc-line);
   }
   /* The rules take the height they need and are set small enough to clear the rail's marker; they do not shrink
      into the foot of the screen. */

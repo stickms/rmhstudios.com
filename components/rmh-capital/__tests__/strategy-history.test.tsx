@@ -104,10 +104,9 @@ describe('the history page', () => {
 
   it('keeps the firm’s own years in one stack, with what to read next in its last entry', () => {
     expect(out.match(/data-rc-stack="column"/g)?.length).toBe(1);
-    // Two items of one year each, then the last two years sharing one so the column ends on an item that heads the window.
-    expect(out.match(/class="rc-stack-item rc-hist-own"/g)?.length).toBe(2);
-    expect(out.match(/class="rc-stack-item rc-hist-pair"/g)?.length).toBe(1);
-    expect(out.match(/class="rc-hist-own"/g)?.length).toBe(2);
+    // One item per year; the tape reads the last ones together at one stop, so none is merged into another.
+    expect(out.match(/class="rc-stack-item rc-hist-own"/g)?.length).toBe(4);
+    expect(out.match(/class="rc-stack-item rc-hist-pair"/g)?.length ?? 0).toBe(0);
     const last = body(out).slice(out.indexOf('id="y2026"'));
     expect(last).toContain('The integrated platform');
     expect(last).toContain('href="/rmh-capital/strategy"');

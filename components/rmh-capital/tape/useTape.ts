@@ -84,6 +84,7 @@ import {
   itemTranslate,
   skipsBlocks,
   stackShifts,
+  stackHeld,
   footCut,
   ITEM_LEAD,
   currentAt,
@@ -339,10 +340,10 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
             run = items.length > 1 ? Math.round((items.length - 1) * CARD_RUN(viewport)) : 0;
             over = run;
           } else {
-            // Every item a stop of its own, the last ones read together with the column's foot in view (tape-math).
+            // Every item heads the window at its stop, the last ones read together once they fit it (tape-math).
             const geo = items.map((it) => ({ top: it.offsetTop, h: it.offsetHeight }));
-            shifts = stackShifts(geo, col.offsetHeight, winH);
-            over = stackOver(col.offsetHeight, winH, shifts[shifts.length - 1] ?? 0);
+            shifts = stackShifts(geo, col.offsetHeight, winH, STACK_FOOT);
+            over = stackOver(col.offsetHeight, winH, shifts[shifts.length - 1] ?? 0, stackHeld(shifts));
             run = Math.round(over * STACK_K);
           }
         }
@@ -425,6 +426,12 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
     let coarse = false;
     /** Each panel's own stop (NaN for a panel that is not one), in panel order, for resize and focus. */
     let panelStops: number[] = [];
+    /**
+     * Every place Forward rests at from the start to the end (`counted`, plus the moves a screen at a time that
+     * `tapeTarget` makes over a block never seen whole), so each Forward adds one to the count. Read on first use
+     * after a measure.
+     */
+    let rests: number[] | null = null;
     /** Touch: the snap points pages set inside their panels (logical px). */
     let innerSnaps: number[] = [];
     /** The places the count numbers: the stops, and on touch the inner snap points Back and Forward rest at too. */
@@ -510,6 +517,74 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
      */
     const nativeLead = (s: StackRef): boolean =>
       !s.pinned && s.ntops.length > 1 && (s.ntops[0] ?? 0) + (s.heights[0] ?? 0) > s.nroom + 1 && nativeRest(s, 0) > 1;
+    /**
+     * Native mode: whether item `i` (1 on) rests where the rest before it does (the last items can share the end of
+     * what the box can scroll). Such items are one stop, read together as the last of them.
+     */
+    const nativeSame = (s: StackRef, i: number): boolean => {
+      if (i < 1) return false;
+      const before = i === 1 ? (nativeLead(s) ? nativeRest(s, 0) : 0) : nativeTop(s, i - 1);
+      return Math.abs(nativeTop(s, i) - before) < 2;
+    };
+    /** Native mode: the last item that rests where item `i` does. */
+    const nativeLast = (s: StackRef, i: number): number => {
+      let j = i;
+      while (j + 1 < s.items.length && nativeSame(s, j + 1)) j += 1;
+      return j;
+    };
+    /** Native mode: the rests items 1 to `i` add, items that share one counted once. */
+    const nativeRank = (s: StackRef, i: number): number => {
+      let n = 0;
+      for (let k = 1; k <= i; k += 1) if (!nativeSame(s, k)) n += 1;
+      return n;
+    };
+    /**
+     * The box-relative top of the first block inside `el` that ends past `limit` (descending into a cut block to its
+     * first cut line, a row or a paragraph), or -1 for none.
+     */
+    const firstCut = (el: Element, boxTop: number, limit: number): number => {
+      for (const c of Array.from(el.children)) {
+        const r = c.getBoundingClientRect();
+        if (r.height < 1 || r.bottom - boxTop <= limit + 1) continue;
+        const inner = c.children.length ? firstCut(c, boxTop, limit) : -1;
+        return inner >= 0 ? inner : r.top - boxTop;
+      }
+      return -1;
+    };
+    /**
+     * Native mode, at rest (the box's start, or a rest Back or Forward sent it to): where the foot's fade (the rail and
+     * its flag) would cut text, the box is masked from there (styles/stack.css), as the pinned window's foot cut does.
+     * An item after the one read is hidden whole; the one read, or one too tall for the box, from its first cut block.
+     * Cleared while the reader scrolls the box by hand.
+     */
+    const nativeCut = (s: StackRef) => {
+      let c = -1;
+      const top = s.el.scrollTop;
+      const atWant = s.want >= 0 && Math.abs(s.wantTop - top) < 2;
+      if (atWant || top < 1) {
+        // At the box's start the first item is the one read (the aside heads the box above it).
+        const read = atWant ? s.want : 0;
+        const clear = Math.max(0, s.npad - s.nslack);
+        let boxTop: number | null = null;
+        for (let i = 0; i < s.ntops.length; i += 1) {
+          const t = s.ntops[i]! - top;
+          const h = s.heights[i] ?? 0;
+          if (t >= s.el.clientHeight) break;
+          if (t + h <= s.nroom + 1) continue;
+          if (i > read && h <= s.nroom - clear) c = Math.round(t);
+          else {
+            boxTop ??= s.el.getBoundingClientRect().top;
+            const at = firstCut(s.items[i]!, boxTop, s.nroom);
+            if (at > Math.max(t, clear) + 1) c = Math.round(at);
+          }
+          break;
+        }
+      }
+      if (c === s.cut) return;
+      s.cut = c;
+      if (c < 0) s.el.style.removeProperty('--rc-cut');
+      else s.el.style.setProperty('--rc-cut', `${c}px`);
+    };
     const scrollNativeTo = (s: StackRef, i: number, to: number, instant = false) => {
       // The item asked for is the current one once the box is there, even where it shares that scroll with the next.
       s.want = i;
@@ -825,6 +900,7 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
         }
       innerSnaps.sort((a, b) => a - b);
       counted = innerSnaps.length ? [...stops, ...innerSnaps].sort((a, b) => a - b) : stops;
+      rests = null;
       // Paginated columns: where column 0 rests at the panel's padding, and the distance between two columns.
       pages = [];
       panelEls.forEach((el, i) => {
@@ -946,6 +1022,7 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
         for (const it of s.items) if (!it.hasAttribute('data-rc-seen')) it.setAttribute('data-rc-seen', '');
         // Native mode: its own vertical scroll says which item is being read (readNative, before any write).
         if (m.at !== undefined) {
+          nativeCut(s);
           setCurrent(s, m.at);
           return { p: 0, current: m.at, pinned: false };
         }
@@ -1008,17 +1085,19 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
      * Forward adds one), with a native stack's items counted as the stops they are when it pins.
      */
     const countAt = (p: number): [number, number] => {
-      let at = stopIndex(counted, p);
-      let total = counted.length;
+      rests ??= forwardRests();
+      let at = stopIndex(rests, p);
+      let total = rests.length;
       for (const s of stacks) {
         if (s.pinned || s.items.length < 2) continue;
         // The first item's own rest, where it has one, is counted too.
         const lead = nativeLead(s) ? 1 : 0;
-        total += s.items.length - 1 + lead;
-        if (p > s.mark.start + STOP_EPS) at += s.items.length - 1 + lead;
+        const rests = nativeRank(s, s.items.length - 1);
+        total += rests + lead;
+        if (p > s.mark.start + STOP_EPS) at += rests + lead;
         else if (p >= s.mark.start - STOP_EPS) {
           const cur = s.mark.at ?? 0;
-          at += cur + (lead && (cur > 0 || s.el.scrollTop >= nativeRest(s, 0) - 2) ? 1 : 0);
+          at += nativeRank(s, cur) + (lead && (cur > 0 || s.el.scrollTop >= nativeRest(s, 0) - 2) ? 1 : 0);
         }
       }
       return [at, total];
@@ -1203,6 +1282,57 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
       go(base() + dy);
     };
 
+    /** Walk Forward once over the tape (stacks' own items aside, counted apart) and keep every place it rests at. */
+    const forwardRests = (): number[] => {
+      if (!(max > 0)) return counted;
+      const out = [...counted];
+      let b = 0;
+      for (let n = 0; n < 1000 && b < max - STOP_EPS; n += 1) {
+        const to = tapeTarget('next', b);
+        if (!(to > b + 0.5)) break;
+        if (!out.some((x) => Math.abs(x - to) <= STOP_EPS)) out.push(to);
+        b = to;
+      }
+      return out.sort((x, y) => x - y);
+    };
+
+    /**
+     * Where one tape move from `b` rests (the rail's buttons, PageUp, PageDown, Space, Home, End), once any native stack
+     * on screen has stepped through its own items. Pure: Forward's rests are read from it for the count.
+     */
+    const tapeTarget = (kind: 'next' | 'previous' | 'start' | 'end', b: number): number => {
+      // Straight to the next stop, unless that passes over something never seen whole: then a screen at a time.
+      const plain = keyTarget({ kind }, b, stops, max);
+      // On touch a wide panel's own snap points (a phone screen of it each) come between its stops.
+      if (coarse && (kind === 'next' || kind === 'previous')) {
+        let inner: number | undefined;
+        for (const x of innerSnaps) {
+          if (kind === 'next' && x > b + STOP_EPS && x < plain - STOP_EPS) {
+            inner = x;
+            break;
+          }
+          if (kind === 'previous' && x < b - STOP_EPS && x > plain + STOP_EPS) inner = x;
+        }
+        if (inner !== undefined) return inner;
+      }
+      // Inside paginated columns: whole columns at a time, never resting with the panel after half on screen.
+      if (!coarse && (kind === 'next' || kind === 'previous')) {
+        const dir = kind === 'next' ? 1 : -1;
+        const pg = pages.find((g) => b >= g.origin - STOP_EPS && b <= g.end + STOP_EPS);
+        const hop = pg ? pageHop(dir, b, pageReach(viewport), viewport, pg) : null;
+        if (hop !== null && (hop - plain) * dir < -STOP_EPS) return hop;
+        if (pg) return plain;
+      }
+      const reach =
+        (kind === 'next' || kind === 'previous') && skipsBlocks(blocks, b, plain, viewport) ? pageReach(viewport) : Infinity;
+      let to = keyTarget({ kind }, b, stops, max, reach, settle);
+      // A move cut short never leaves the end panel part on screen: it stops just short of it, or goes on to it.
+      const cap = endStart - viewport;
+      if (to > cap + STOP_EPS && to < endStart - STOP_EPS)
+        to = kind === 'next' ? (b < cap - STOP_EPS ? cap : endStart) : b > endStart + STOP_EPS ? endStart : Math.max(0, cap);
+      return to;
+    };
+
     /**
      * One stop on or back, or an end: the rail's buttons, PageUp, PageDown, Space, Home, End and the minimap's keys.
      * A native stack on screen steps through its own items first (they are stops when it pins), then the tape moves.
@@ -1214,8 +1344,7 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
           (st) =>
             !st.pinned && st.ntops.length > 1 && Math.abs(clampTravel(st.mark.start, 0, max) - b) <= STOP_EPS,
         );
-        // One item at a time, even where the last items share the end of what the box can scroll (each is current
-        // in turn there, so none is skipped).
+        // One rest at a time: items that share the end of what the box can scroll are one rest, read as the last.
         if (s) {
           const cur = s.mark.at ?? 0;
           const top = s.el.scrollTop;
@@ -1227,8 +1356,18 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
             update();
             return;
           }
-          if (kind === 'next' && cur + 1 < s.items.length) to = cur + 1;
-          else if (kind === 'previous') to = nativeTop(s, cur) < top - 1 ? cur : cur > 0 ? cur - 1 : -1;
+          if (kind === 'next') {
+            let j = cur + 1;
+            while (j < s.items.length && Math.abs(nativeTop(s, j) - top) < 2) j += 1;
+            if (j < s.items.length) to = nativeLast(s, j);
+          } else if (kind === 'previous') {
+            if (nativeTop(s, cur) < top - 1) to = cur;
+            else {
+              let k = cur - 1;
+              while (k > 0 && Math.abs(nativeTop(s, k) - top) < 2) k -= 1;
+              to = k >= 0 && Math.abs(nativeTop(s, k) - top) >= 2 ? k : -1;
+            }
+          }
           if (kind === 'previous' && to === 0 && lead > 0 && top > lead + 1 && cur > 0) {
             scrollNativeTo(s, 0, lead);
             update();
@@ -1242,46 +1381,7 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
         }
       }
       if (max <= 0) return;
-      const b = base();
-      // Straight to the next stop, unless that passes over something never seen whole: then a screen at a time.
-      const plain = keyTarget({ kind }, b, stops, max);
-      // On touch a wide panel's own snap points (a phone screen of it each) come between its stops.
-      if (coarse && (kind === 'next' || kind === 'previous')) {
-        let inner: number | undefined;
-        for (const x of innerSnaps) {
-          if (kind === 'next' && x > b + STOP_EPS && x < plain - STOP_EPS) {
-            inner = x;
-            break;
-          }
-          if (kind === 'previous' && x < b - STOP_EPS && x > plain + STOP_EPS) inner = x;
-        }
-        if (inner !== undefined) {
-          go(inner);
-          return;
-        }
-      }
-      // Inside paginated columns: whole columns at a time, never resting with the panel after half on screen.
-      if (!coarse && (kind === 'next' || kind === 'previous')) {
-        const dir = kind === 'next' ? 1 : -1;
-        const pg = pages.find((g) => b >= g.origin - STOP_EPS && b <= g.end + STOP_EPS);
-        const hop = pg ? pageHop(dir, b, pageReach(viewport), viewport, pg) : null;
-        if (hop !== null && (hop - plain) * dir < -STOP_EPS) {
-          go(hop);
-          return;
-        }
-        if (pg) {
-          go(plain);
-          return;
-        }
-      }
-      const reach =
-        (kind === 'next' || kind === 'previous') && skipsBlocks(blocks, b, plain, viewport) ? pageReach(viewport) : Infinity;
-      let to = keyTarget({ kind }, b, stops, max, reach, settle);
-      // A move cut short never leaves the end panel part on screen: it stops just short of it, or goes on to it.
-      const cap = endStart - viewport;
-      if (to > cap + STOP_EPS && to < endStart - STOP_EPS)
-        to = kind === 'next' ? (b < cap - STOP_EPS ? cap : endStart) : b > endStart + STOP_EPS ? endStart : Math.max(0, cap);
-      go(to);
+      go(tapeTarget(kind, base()));
     };
 
     const onKey = (e: KeyboardEvent) => {

@@ -124,12 +124,10 @@ export function DealsChapter() {
 
   /** One decade stretch: its figure and its minor ticks. */
   const decadeMarks = (from: number) => [
-    // The label is a reading block (`data-rc-block`) so the tape never rests with it cut by the screen's edge; the
-    // block is outside the aria-hidden wrapper because the tape skips whatever is hidden from assistive tech.
-    <span key={`n${from}`} className="rc-deals-decade-n" data-rc-block="">
-      <span aria-hidden="true">
-        <Figure {...moneyParts(10 ** from)} magnitude={from / DECADES} size="small" />
-      </span>
+    // The labels repeat every decade, so no place on the axis keeps them all whole: they are not reading blocks (the
+    // tape keeps the tickets and notes whole), and a label the screen's edge would cut is hidden (styles/deals.css).
+    <span key={`n${from}`} className="rc-deals-decade-n" aria-hidden="true">
+      <Figure {...moneyParts(10 ** from)} magnitude={from / DECADES} size="small" />
     </span>,
     ...MINOR.map((m) => (
       <span key={`m${from}-${m}`} className="rc-deals-minor" data-mid={m === MINOR[3] ? '' : undefined} style={at(m)} aria-hidden="true" />
@@ -169,7 +167,9 @@ export function DealsChapter() {
     );
   };
 
-  /** The decade stretch at `from`, one decade wide. The first one also holds the coin columns and the compare rig. */
+  /** The decade stretch at `from`, one decade wide. The first one also holds the coin columns and the compare rig. A
+   *  stretch is a stop only where a transaction stands: a note or the coins are read at the stop of the ticket beside
+   *  them, and a stop of its own would rest a few px from that one (or, on the last, with the deal book half shown). */
   const decadePanel = (from: number, children?: ReactNode, extra?: ReactNode) => (
     <Panel
       key={from}
@@ -178,7 +178,7 @@ export function DealsChapter() {
       className="rc-deals-decade"
       x={from}
       tick={money(10 ** from)}
-      stop={Boolean(extra || children || inDecade(from).length)}
+      stop={inDecade(from).length > 0}
     >
       {extra}
       {decadeMarks(from)}
@@ -311,10 +311,8 @@ export function DealsChapter() {
       {/* 2. The axis, $1 to $10 trillion */}
       {decades}
       <Panel as="div" tone="deep" className="rc-deals-decade rc-deals-end" x={DECADES} tick={money(10 ** DECADES)} stop={false}>
-        <span className="rc-deals-decade-n rc-deals-decade-n--end" data-rc-block="">
-          <span aria-hidden="true">
-            <Figure {...moneyParts(10 ** DECADES)} magnitude={1} size="small" />
-          </span>
+        <span className="rc-deals-decade-n rc-deals-decade-n--end" aria-hidden="true">
+          <Figure {...moneyParts(10 ** DECADES)} magnitude={1} size="small" />
         </span>
       </Panel>
 

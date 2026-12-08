@@ -368,6 +368,8 @@ html .rmhc-root .rc-careers-close h2.rc-ink {
   .rmhc-root .rc-careers-apply-cta {
     margin-block-start: auto;
     inline-size: 100%;
+    /* air between the action and the rail's flag below it */
+    padding-block-end: var(--rc-step);
   }
 }
 

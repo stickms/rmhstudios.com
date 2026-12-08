@@ -20,6 +20,10 @@
   min-block-size: 0;
   /* Exactly as wide as its pages: n columns and the gaps between them. On a phone a page is one screen. */
   inline-size: calc(var(--rc-art-n, 1) * (var(--rc-art-col) + var(--rc-art-gap)) - var(--rc-art-gap) + 2px);
+  /* The 2px of slack keep the columns from rounding into one more, and spread over the n pages. The panel is cut back
+     by the share of the k pages a screen shows, so the last stop ends exactly on the panel's end: no sliver of the
+     next panel at the edge, and that stop is still reached. */
+  margin-inline-end: calc(-2px * var(--rc-art-k) / var(--rc-art-n, 1));
   flex-shrink: 0;
   column-width: var(--rc-art-col);
   column-gap: var(--rc-art-gap);
@@ -151,6 +155,12 @@
   block-size: var(--rc-art-push, 0px);
   break-inside: avoid;
 }
+/* On a phone a page is one screen: the next article follows the text, clear of the rail's flag at the foot. */
+@media (max-width: 819px) {
+  .rmhc-root .rc-art-push {
+    block-size: 0;
+  }
+}
 .rmhc-root .rc-art-next {
   display: flex;
   flex-direction: column;
@@ -159,10 +169,6 @@
   padding-block-start: var(--rc-step);
   border-block-start: 1px solid var(--rc-line-strong);
   break-inside: avoid;
-}
-.rmhc-root .rc-art-next-label {
-  color: var(--rc-ink-2);
-  font-weight: 560;
 }
 .rmhc-root .rc-art-next-link {
   display: flex;
@@ -183,10 +189,6 @@
   text-decoration: underline;
   text-decoration-thickness: 2px;
   text-underline-offset: 0.12em;
-}
-.rmhc-root .rc-art-next-dek {
-  color: var(--rc-ink-2);
-  text-wrap: pretty;
 }
 .rmhc-root .rc-art-end {
   display: block;

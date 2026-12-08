@@ -15,6 +15,7 @@ import {
   EDGE_GUTTER,
   itemTranslate,
   headShift,
+  stackHeld,
   stackOver,
   itemFraction,
   itemStop,
@@ -351,22 +352,27 @@ describe('stacks', () => {
     expect(headShift([{ top: 28 }, { top: 240 }], 1)).toBe(240 - ITEM_LEAD);
   });
 
-  it('lets every item head the window, the last ones past the column foot, never two stops a lead apart', () => {
+  it('lets every item head the window until the rest fit whole, which they read together at the last stop, never two stops a lead apart', () => {
     // The firm's platform at 1600x900: a 1049px column in a 662px window, items at 28/267/539/811. The foot is 387; the
-    // run goes on past it so 'One incentive' and 'The three together' each head the window, and no stop starts the
-    // window inside an item.
+    // last two items fit the window together from item 2's stop, so they share it: the run ends there, not past the
+    // foot over an empty window, and no stop starts the window inside an item.
     const geo = [28, 267, 539, 811].map((top, i, a) => ({ top, h: (a[i + 1] ?? 1049 - 56) - top - 40 }));
     const sh = stackShifts(geo, 1049, 662);
-    expect(sh).toEqual([0, 239, 511, 783]);
-    const over = stackOver(1049, 662, sh[sh.length - 1]!);
-    expect(over).toBe(783);
+    expect(sh).toEqual([0, 239, 511, 511]);
+    expect(stackHeld(sh)).toBe(true);
+    const over = stackOver(1049, 662, sh[sh.length - 1]!, true);
+    expect(over).toBe(511);
     const s: StackMark = { start: 0, run: over, over, win: 662, items: geo, shifts: sh };
     const st = itemStops(s);
     expect(st).toHaveLength(3);
-    for (let i = 1; i < st.length; i += 1) expect(st[i]! - st[i - 1]!).toBeGreaterThan(100);
-    for (let i = 0; i < geo.length; i += 1) expect(stackCurrent(s, itemStop(s, i))).toBe(i);
+    // The held items share a stop (merged into one rest by the tape); the others are far apart.
+    expect(st[2]).toBe(st[1]);
+    expect(st[1]! - st[0]!).toBeGreaterThan(100);
+    for (let i = 0; i < 2; i += 1) expect(stackCurrent(s, itemStop(s, i))).toBe(i);
+    // At the shared stop the later of the two held items is the current one.
+    expect(stackCurrent(s, itemStop(s, 2))).toBe(3);
     // Each item's top sits at the lead at its own stop.
-    for (let i = 1; i < geo.length; i += 1) expect(geo[i]!.top - itemTranslate(s, i)).toBe(ITEM_LEAD);
+    for (let i = 1; i < 3; i += 1) expect(geo[i]!.top - itemTranslate(s, i)).toBe(ITEM_LEAD);
     // A column that fits: no shifts, no run.
     expect(stackShifts(geo, 600, 662)).toEqual([0, 0, 0, 0]);
     // A long column: each item's own head shift.
@@ -374,7 +380,7 @@ describe('stacks', () => {
     // Careers at 1600: five items in a 640px window whose last two would have clamped 28px apart at the foot.
     const cg = [28, 260, 492, 724, 956].map((top) => ({ top, h: 192 }));
     const csh = stackShifts(cg, 1204, 640);
-    expect(csh).toEqual([0, 232, 464, 696, 928]);
+    expect(csh).toEqual([0, 232, 464, 696, 696]);
   });
 
   it('finds the item the window foot cuts, so it can be hidden whole', () => {

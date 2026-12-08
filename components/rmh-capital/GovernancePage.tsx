@@ -122,20 +122,21 @@ function useLitSeat(stackId: string, orgRef: RefObject<HTMLDivElement | null>) {
     const frame = stack?.querySelector<HTMLElement>(':scope > .rc-stack-frame');
     const win = stack?.querySelector<HTMLElement>('.rc-stack-window');
     const col = stack?.querySelector<HTMLElement>('.rc-stack-col');
-    if (!org || !frame || !win || !col) return;
+    if (!org || !stack || !frame || !win || !col) return;
     const seats = Array.from(org.querySelectorAll<HTMLAnchorElement>('a.rc-gov-seat'));
     let tops: number[] = [];
-    let over = 0;
     let pinned = false;
     const measure = () => {
       tops = Array.from(col.querySelectorAll<HTMLElement>(':scope > [data-rc-item]')).map((it) => it.offsetTop);
-      over = Math.max(0, col.offsetHeight - win.clientHeight);
       pinned = getComputedStyle(frame).position === 'sticky';
     };
     const apply = (s: TapeState) => {
       const st = s.stacks[stackId];
       let cur = -1;
       if (st && pinned) {
+        // The column moves by the run's progress times the engine's own run length (--rc-over on the stack), which
+        // can differ from the column's overflow when the last items share a stop.
+        const over = Number.parseFloat(stack.style.getPropertyValue('--rc-over')) || 0;
         const shown = st.p * over;
         cur = 0;
         tops.forEach((top, i) => {

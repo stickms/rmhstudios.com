@@ -5,7 +5,7 @@
    sentence is the body size, the figure's label the small size.
 
    A phone (or a short screen): two screens. The headline, the sentence and the ways in; then the picture above the
-   figures, two by two. */
+   figure (on a phone the picture fills the screen down to it). */
 
 .rmhc-root .rc-home-lead {
   --rc-home-big: min(calc(var(--rc-h) * 0.1), 4vw);
@@ -155,6 +155,19 @@
   }
   .rmhc-root .rc-home-figures .rc-figure-n {
     font-size: min(calc(var(--rc-h) * 0.075), 9vw);
+  }
+}
+/* A phone's second screen holds the picture and the one figure: the picture takes the height the figure leaves, so
+   the screen is filled from the top bar to the figure's rule rather than ending half way. */
+@media (max-width: 819px) and (min-height: 31.26em) {
+  .rmhc-root .rc-home-grid {
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .rmhc-root .rc-home-pic .rc-plate {
+    position: absolute;
+    inset: 0;
+    block-size: 100%;
+    aspect-ratio: auto;
   }
 }
 /* On a short screen the picture gives its height back to the figures. */
