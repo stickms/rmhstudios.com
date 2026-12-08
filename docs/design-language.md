@@ -191,8 +191,9 @@ and each has its own document.
   on every page. 1024 to 1279: `208 / column / 208` with 24px gutters and 16px from the window's edges, the column 520
   to 640 (should a window leave under 520, the end track gives way first); from 1280: `232 / 640 / 232` with 40px
   gutters, centred, the margin in the end track; from 1600 the gutters are 56px. A `NoMargin` page keeps the same frame
-  with the end track empty; there is no wider column. The margin's box reaches 12px past its track and pads it back, so
-  rows' hover pools and focus rings stand whole inside its clip. Wherever the margin is not displayed, the stem's brand
+  with the end track empty; there is no wider column. The margin's box reaches 16px past its track and pads it back, so
+  rows' hover pools (10px) and focus rings (14px) stand whole inside its clip; a page's rail flows in it rather than
+  scrolling in a box of its own. Wherever the margin is not displayed, the stem's brand
   row carries search and the account beside the mark (the studio's name gives them its room), so they cost the places no
   height. The stem is a sticky sheet 16px inside the window that pours from 1% of the ink at its top to the full pool at
   its foot, where it closes in a bulb whose radius is half the stem's width; the globe (124px, 96px below 884px of

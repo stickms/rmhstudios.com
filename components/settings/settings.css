@@ -178,15 +178,17 @@ button.settings-row {
    focus rings and pills are cut 12px outside them, never at their edge; it never scrolls sideways. */
 .settings-nav__pool {
   position: sticky;
-  inset-block-start: 16px;
-  max-block-size: calc(100dvh - 32px);
+  /* 4px of top padding (pinned and placed 4px higher, so the rows have not moved) keeps the first row's ring whole. */
+  inset-block-start: 12px;
+  max-block-size: calc(100dvh - 24px);
+  margin-block-start: -4px;
   margin-inline: -12px;
   padding-inline: 12px;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
-  padding-block: 0 24px;
+  padding-block: 4px 24px;
   mask-image: linear-gradient(to bottom, black calc(100% - 24px), transparent);
 }
 .settings-nav__home {

@@ -93,6 +93,12 @@
   max-inline-size: 640px;
   margin-inline: auto;
 }
+/* The in-shell 404 (components/errors/NotFound.tsx) has no PageLayout; it takes the same column. */
+.site-main .error-page {
+  max-inline-size: 640px;
+  margin-inline: auto;
+  padding-inline: 0;
+}
 
 /* ── The brand: the studio's mark in an ink disc, then the name ───────────────────────────────────────────────── */
 
@@ -260,10 +266,11 @@
     justify-content: center;
     padding-inline: 28px;
   }
-  /* The margin is sticky and one window tall. Its box reaches 12px past its track on both sides (into the gutter and
-     the window's edge, both empty) and pads that back, so what it clips at is 12px outside the content: the rows'
-     hover pools (10px), the Follow pill's and Sign in's focus rings (4px) and the foot links' targets stand in that
-     room, uncut, in every engine (no overflow-clip-margin, which Safari lacks). */
+  /* The margin is sticky and one window tall. Its box reaches 16px past its track on both sides (into the gutter and
+     the window's edge, both empty) and pads that back, so what it clips at is 16px outside the content: the rows'
+     hover pools (10px), a row's focus ring (the row's 10px bleed plus a 2px ring at 2px offset: 14px), the Follow
+     pill's and Sign in's rings (4px) and the foot links' targets stand in that room, uncut, in every engine (no
+     overflow-clip-margin, which Safari lacks). */
   .site-shell__frame:not(:has([data-shell-margin='off'])) .site-margin {
     display: flex;
     flex-direction: column;
@@ -271,8 +278,8 @@
     inset-block-start: 16px;
     align-self: start;
     margin-block-start: 16px;
-    margin-inline: -12px;
-    padding-inline: 12px;
+    margin-inline: -16px;
+    padding-inline: 16px;
     block-size: calc(100dvh - 32px);
     overflow: hidden;
   }
@@ -502,10 +509,10 @@
   flex-direction: column;
   flex: 0 1 auto;
   min-block-size: 0;
-  /* Reaches into the margin's 12px of padding and pads it back, so the scroller clips 12px outside the content (rows'
+  /* Reaches into the margin's 16px of padding and pads it back, so the scroller clips 16px outside the content (rows'
      hover pools and focus rings stay whole), and never scrolls sideways. */
-  margin-inline: -12px;
-  padding-inline: 12px;
+  margin-inline: -16px;
+  padding-inline: 16px;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -560,7 +567,16 @@
 .site-margin__row:hover {
   background-color: var(--lq-pool);
 }
+/* The shared row fill (app/styles/steel-surfaces.css) reaches 8px past a row's content; this row already bleeds 10px
+   (margin-inline above) and pools itself, so the fill is the row's own box and shape, which the margin's 16px of room
+   holds whole. */
+.site-shell .site-margin__row::before {
+  inset: 0;
+  border-radius: inherit;
+}
 .site-margin__row-title {
+  /* A long unbroken tag breaks rather than running under the margin's edge. A person's name truncates instead. */
+  overflow-wrap: anywhere;
   font-size: 15px;
   font-weight: 600;
   line-height: 22px;
@@ -576,20 +592,25 @@
 .site-margin__person {
   flex-direction: row;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   padding-block: 8px;
   /* The Follow pill ends on the margin's edge, where the search field ends, with its ring in the margin's padding. */
   padding-inline-end: 10px;
 }
-/* A button never truncates: the name gives way, the Follow pill keeps its size. */
+/* A button never truncates: the name gives way, the Follow pill keeps its size. In a margin as wide as the stem the pill
+   is set 6px tighter each side so a name keeps about 100px. */
 .site-margin__person > :not(.site-margin__person-link) {
   flex: none;
+}
+/* Outranks the shell's 18px button padding (components/ui/liquid.css); the 44px target is that file's ::after. */
+.site-shell .site-margin .site-margin__person > [data-slot='button'][data-size] {
+  padding-inline: 12px;
 }
 .site-margin__person-link {
   display: flex;
   flex: 1 1 0;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   min-inline-size: 0;
   min-block-size: 44px;
   color: inherit;
@@ -601,6 +622,14 @@
 }
 .site-margin__page {
   margin-block-start: 28px;
+}
+/* A page's rail (ContextRail) flows in the margin's notes, which already scroll: its own sticky scroll box
+   (components/feed/feed/base.css) would clip at the content edge and cut the rows' pools and the Follow pill's ring. */
+.site-margin__page [data-slot='context-rail'] {
+  position: static;
+  max-block-size: none;
+  overflow: visible;
+  padding-block-end: 0;
 }
 /* A page's first group sits one group gap under the lists, not two (the slot's own gap is that gap). */
 .site-margin__page [data-slot='context-rail'] > .site-margin__group:first-child {

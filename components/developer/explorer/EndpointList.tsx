@@ -55,7 +55,7 @@ export function EndpointList({ groups, selectedId, filter, onFilter, onSelect }:
           description={t('list-empty-description', { defaultValue: 'Try a shorter filter.' })}
         />
       ) : (
-        <div ref={scrollerRef} className="max-h-[22rem] space-y-4 overflow-y-auto px-1 @4xl:max-h-[calc(100dvh-16rem)]">
+        <div ref={scrollerRef} className="max-h-[22rem] space-y-4 overflow-y-auto rounded-site border border-site-border p-1 @4xl:max-h-[calc(100dvh-16rem)]">
           {shown.map(({ group, endpoints }) => (
             <section key={group} aria-label={group}>
               <h3 className="t-label pb-1">{group}</h3>
