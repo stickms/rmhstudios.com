@@ -1,29 +1,19 @@
 /* ════════════════════════════════════════════════════════════════════════
    /rmh-datacenter/platform: five products as five slabs of one stack.
-   Ground cobalt #1738e6, text #fff (7.65:1), light text #dfe6ff (6.16:1), signal yellow #ffe14d (5.88:1 on cobalt). The
-   datasheet drawer is paper #f4f1ea with ink #14161a (16.1:1) and cobalt on it (6.78:1). A slab is ours (filled
+   Site graphite. A slab is panel grey with a 1px edge (#6b747c, 3.5:1), or ours (filled amber, graphite linework). The
+   datasheet drawer is a panel (ink 14.6:1, amber 9.3:1). A slab is ours (filled
    yellow) or yours (outline), and the readout says so in words, so fill is never the only signal; the chosen slab is
-   pulled out of the stack and its tab is pressed. Display: Geologica 800. Motion: the pull-out is 220 ms and the stack
+   pulled out of the stack and its tab is pressed. Display: Anybody 800 at 110% width. Motion: the pull-out is 220 ms and the stack
    is one flat SVG in a low isometric projection (no CSS 3D); reduced motion skips the pull-out and the state still changes.
    ════════════════════════════════════════════════════════════════════════ */
 
 [data-dcp='platform'] {
-  --dcp-bg: #1738e6;
-  --dcp-surface: #f4f1ea;
-  --dcp-text: #ffffff;
-  --dcp-muted: #dfe6ff;
-  --dcp-accent: #ffe14d;
-  --dcp-accent-fg: #14161a;
-  --dcp-rule: #dfe6ff;
-  --pf-ink: #14161a;
-  --pf-paper: #f4f1ea;
-  --pf-display: 'Geologica', 'DM Sans', system-ui, sans-serif;
-  --pf-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --pf-ink: var(--dc-ink);
+  --pf-paper: var(--dc-panel);
+  --pf-display: var(--dc-display);
+  --pf-mono: var(--dc-mono);
   --pf-top: calc(var(--dcb-h) + env(safe-area-inset-top, 0px));
   --pf-pad: clamp(16px, 4vw, 56px);
-}
-[data-dcp='platform'] .dcb-foot {
-  border-block-start-color: #1738e6;
 }
 
 .pf-page {
@@ -43,19 +33,12 @@
   margin-inline: auto;
   padding: clamp(24px, 4vw, 44px) var(--pf-pad) clamp(12px, 2vw, 24px);
 }
-.pf-page .pf-kicker {
-  grid-column: 1 / -1;
-  margin: 0 0 10px;
-  font: 500 13px/1.2 var(--pf-mono);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--dcp-muted);
-}
 .pf-page .pf-h1 {
   margin: 0;
   max-inline-size: 18ch;
-  font: 800 clamp(30px, 4.6vw, 64px) / 1.02 var(--pf-display);
-  letter-spacing: -0.03em;
+  font: 800 var(--dc-fs-h1) / 1.02 var(--pf-display);
+  font-stretch: 110%;
+  letter-spacing: -0.015em;
   text-wrap: balance;
 }
 .pf-page .pf-intro {
@@ -106,42 +89,42 @@
 .pf-page .pf-top,
 .pf-page .pf-front,
 .pf-page .pf-side {
-  stroke: #dfe6ff;
+  stroke: var(--dc-edge);
   stroke-width: 1.5px;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
 .pf-page .pf-top {
-  fill: #2a4cf0;
+  fill: var(--dc-panel-2);
 }
 .pf-page .pf-front {
-  fill: #1f40e8;
+  fill: var(--dc-panel);
 }
 .pf-page .pf-side {
-  fill: #1a3add;
+  fill: #171a1d;
 }
 .pf-page .pf-slab[data-ours='true'] .pf-top {
-  fill: #ffe14d;
-  stroke: #14161a;
+  fill: var(--dc-amber);
+  stroke: var(--dc-graphite);
 }
 .pf-page .pf-slab[data-ours='true'] .pf-front {
-  fill: #e3c52e;
-  stroke: #14161a;
+  fill: #d9953a;
+  stroke: var(--dc-graphite);
 }
 .pf-page .pf-slab[data-ours='true'] .pf-side {
-  fill: #b99d12;
-  stroke: #14161a;
+  fill: #a8721f;
+  stroke: var(--dc-graphite);
 }
 .pf-page .pf-ring {
   fill: none;
-  stroke: #fff;
-  stroke-width: 7px;
+  stroke: var(--dc-ink);
+  stroke-width: 4px;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
 .pf-page .pf-pic {
   fill: none;
-  stroke: #dfe6ff;
+  stroke: var(--dc-muted);
   stroke-linejoin: round;
   stroke-linecap: round;
 }
@@ -150,16 +133,13 @@
   stroke-width: 1.5px;
 }
 .pf-page .pf-slab[data-ours='true'] .pf-pic {
-  stroke: #14161a;
+  stroke: var(--dc-graphite);
 }
 .pf-page .pf-no {
-  fill: #dfe6ff;
+  fill: var(--dcp-text);
   /* user units: the stack is drawn at about 0.6 of its size, so 19 reads as 11px or more */
   font: 500 19px var(--pf-mono);
   letter-spacing: 0.06em;
-}
-.pf-page .pf-slab[data-ours='true'] .pf-no {
-  fill: #14161a;
 }
 
 .pf-page .pf-control {
@@ -186,12 +166,24 @@
 .pf-page .pf-range {
   inline-size: 100%;
   min-block-size: 44px;
-  accent-color: #ffe14d;
+  accent-color: var(--dc-amber);
 }
 .pf-page .pf-readout {
   margin: 0;
   font: 800 clamp(22px, 2.6vw, 30px) / 1.1 var(--pf-display);
+  font-stretch: 110%;
   letter-spacing: -0.02em;
+}
+
+/* five segments (the shared .dc-led): the ones we own are lit, the key under them says whose count is whose */
+.pf-page .pf-led {
+  gap: 4px;
+}
+.pf-page .pf-led .dc-seg {
+  block-size: 10px;
+}
+.pf-page .pf-led-key {
+  margin: 8px 0 0;
 }
 
 /* the drawer */
@@ -201,12 +193,13 @@
 .pf-page .pf-drawer {
   background: var(--pf-paper);
   color: var(--pf-ink);
+  border: 1px solid var(--dc-hair);
   min-block-size: 560px;
 }
 .pf-page .pf-tabs {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  border-block-end: 3px solid var(--pf-ink);
+  border-block-end: 1px solid var(--dc-edge);
 }
 .pf-page .pf-tab {
   display: grid;
@@ -215,7 +208,7 @@
   min-block-size: 64px;
   padding: 8px 8px 10px;
   border: 0;
-  border-inline-end: 1px solid rgb(20 22 26 / 30%);
+  border-inline-end: 1px solid var(--dc-hair);
   background: transparent;
   color: var(--pf-ink);
   text-align: start;
@@ -225,24 +218,25 @@
   border-inline-end: 0;
 }
 .pf-page .pf-tab:hover {
-  background: rgb(23 56 230 / 8%);
+  background: rgb(255 179 71 / 8%);
 }
 .pf-page .pf-tab[aria-pressed='true'] {
-  background: var(--pf-ink);
-  color: var(--pf-paper);
+  background: var(--dcp-accent);
+  color: var(--dcp-accent-fg);
 }
 .pf-page .pf-tab-n {
   font: 700 12px/1 var(--pf-mono);
 }
 .pf-page .pf-tab-t {
   font: 700 13px/1.15 var(--pf-display);
+  font-stretch: 110%;
   overflow-wrap: anywhere;
 }
 .pf-page .pf-drawer :focus-visible {
-  outline-color: #1738e6;
+  outline-color: var(--dc-ink);
 }
 .pf-page .pf-tab[aria-pressed='true']:focus-visible {
-  outline-color: #1738e6;
+  outline-color: var(--dc-ink);
   outline-offset: -4px;
 }
 .pf-page .pf-sheet {
@@ -255,19 +249,21 @@
   margin: 0 0 6px;
   font: 600 13px/1 var(--pf-mono);
   letter-spacing: 0.1em;
-  color: #1738e6;
+  color: var(--dcp-accent);
 }
 .pf-page .pf-name {
   margin: 0;
   font: 800 clamp(40px, 5.4vw, 76px) / 0.96 var(--pf-display);
-  letter-spacing: -0.035em;
+  font-stretch: 110%;
+  letter-spacing: -0.02em;
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
 .pf-page .pf-sub {
   margin: 10px 0 0;
   font: 700 clamp(18px, 2vw, 22px) / 1.25 var(--pf-display);
-  color: #1738e6;
+  font-stretch: 110%;
+  color: var(--dcp-text);
   text-wrap: balance;
 }
 .pf-page .pf-lede {
@@ -278,17 +274,18 @@
 }
 .pf-page .pf-spec {
   margin: 24px 0 0;
-  border-block-start: 3px solid var(--pf-ink);
+  border-block-start: 1px solid var(--dc-edge);
 }
 .pf-page .pf-row {
   display: grid;
   grid-template-columns: minmax(110px, 160px) minmax(0, 1fr);
   gap: 6px 20px;
   padding-block: 14px;
-  border-block-end: 1px solid rgb(20 22 26 / 35%);
+  border-block-end: 1px solid var(--dc-hair);
 }
 .pf-page .pf-row dt {
   font: 700 15px/1.3 var(--pf-display);
+  font-stretch: 110%;
 }
 .pf-page .pf-row dd {
   margin: 0;
@@ -300,14 +297,14 @@
   margin-block-end: 2px;
   font: 600 12px/1 var(--pf-mono);
   letter-spacing: 0.08em;
-  color: #1738e6;
+  color: var(--dcp-accent);
 }
 .pf-page .pf-chip {
   display: inline-block;
   margin-block-start: 8px;
   margin-inline-end: 8px;
   padding: 3px 8px;
-  border: 1.5px solid var(--pf-ink);
+  border: 1px solid var(--dc-edge);
   font: 600 12px/1.3 var(--pf-mono);
 }
 .pf-page .pf-row dd .pf-chip {
@@ -323,7 +320,8 @@
 .pf-page .pf-cta-h {
   margin: 0;
   font: 800 clamp(40px, 8vw, 120px) / 0.94 var(--pf-display);
-  letter-spacing: -0.04em;
+  font-stretch: 110%;
+  letter-spacing: -0.02em;
   text-wrap: balance;
   max-inline-size: 14ch;
 }
@@ -346,13 +344,13 @@
   align-items: center;
   min-block-size: 56px;
   padding-inline: 28px;
-  background: #ffe14d;
-  color: #14161a;
+  background: var(--dcp-accent);
+  color: var(--dcp-accent-fg);
   font-weight: 700;
   font-size: 17px;
 }
 .pf-page .pf-btn:hover {
-  background: #fff;
+  background: var(--dc-amber-hover);
 }
 .pf-page .pf-link {
   display: inline-flex;
@@ -392,7 +390,7 @@
     padding-block-start: 6px;
   }
   .pf-page .pf-range {
-    min-block-size: 40px;
+    min-block-size: 44px;
   }
   .pf-page .pf-readout {
     font-size: 20px;

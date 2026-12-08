@@ -34,7 +34,7 @@ import {
 } from '@/lib/datacenter/thermal';
 import { isLowEndCapability } from '@/lib/low-end';
 import type { ThermalField } from './cooling/thermal-effect';
-import { DcLink } from './chrome';
+import { DcLink, PanelHead } from './chrome';
 import { useCampusNames } from './useCampusNames';
 import { useCampusCopy, useCoolingLabels } from './campus-copy';
 
@@ -363,7 +363,7 @@ export default function CoolingPage() {
   return (
     <div className="co-page">
       <header className="co-head">
-        <p className="co-kicker">{t('pow-s3-kicker', { defaultValue: 'Cooling' })}</p>
+        <PanelHead id="cooling" />
         <h1 className="co-h1">{t('pow-s3-heading', { defaultValue: 'Three loops, chosen by climate' })}</h1>
         <p className="co-lede">
           {t('pow-s3-lede', {
@@ -401,7 +401,7 @@ export default function CoolingPage() {
       </section>
 
       <section className="co-campuses">
-        <p className="co-kicker">{t('cool-campus-kicker', { defaultValue: 'By campus' })}</p>
+        <p className="dc-label co-kicker">{t('cool-campus-kicker', { defaultValue: 'By campus' })}</p>
         <h2 className="co-h2">{t('cool-campus-heading', { defaultValue: 'What each building was built around' })}</h2>
         <ul className="co-cards">
           {CAMPUSES.map((c) => (
@@ -441,7 +441,7 @@ export default function CoolingPage() {
       </section>
 
       <footer className="co-cta">
-        <p className="co-kicker">{t('cool-cta-kicker', { defaultValue: 'Dense racks' })}</p>
+        <p className="dc-label co-kicker">{t('cool-cta-kicker', { defaultValue: 'Dense racks' })}</p>
         <h2 className="co-cta-h">
           {t('cool-cta-heading', { defaultValue: 'Bring the 40 kW cabinet; we have the manifold' })}
         </h2>

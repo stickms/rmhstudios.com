@@ -451,75 +451,27 @@ const GROUPS: Group[] = [
   {
     out: 'app/fonts/dc-chrome.css',
     usedBy:
-      'app/routes/rmh-datacenter.tsx (IBM Plex Mono 400 and 600: the bar, the patch-panel menu and footer, and every page’s figures; the 600 Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource/ibm-plex-mono', css: ['400.css', '600.css'], family: 'IBM Plex Mono' }],
+      'app/routes/rmh-datacenter.tsx (IBM Plex Mono 400, 400 italic and 600: the bar, the patch-panel menu and footer, and every page’s figures; the 600 Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource/ibm-plex-mono', css: ['400.css', '600.css', '400-italic.css'], family: 'IBM Plex Mono' }],
   },
   {
-    out: 'app/fonts/dc-index.css',
-    usedBy: 'app/routes/rmh-datacenter/index.tsx (Unbounded: the night-side globe’s headline numeral; its Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource-variable/unbounded', css: ['wght.css'], family: 'Unbounded' }],
-  },
-  {
-    out: 'app/fonts/dc-facilities.css',
+    out: 'app/fonts/dc-display.css',
     usedBy:
-      'app/routes/rmh-datacenter/facilities/index.tsx (Asap Condensed: the plan-sheet titles; the 600 Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource/asap-condensed', css: ['500.css', '600.css', '700.css'], family: 'Asap Condensed' }],
-  },
-  {
-    out: 'app/fonts/dc-campus.css',
-    usedBy:
-      'app/routes/rmh-datacenter/facilities/$campus.tsx (Anybody: the campus code, its width axis set from the hall’s aspect; the Latin file is preloaded)',
+      'app/routes/rmh-datacenter.tsx (Anybody, weight and width axes: the one display face of the whole site, each page choosing its own width; the Latin file is preloaded)',
     sources: [{ pkg: '@fontsource-variable/anybody', css: ['wdth.css'], family: 'Anybody' }],
   },
   {
-    out: 'app/fonts/dc-power.css',
+    out: 'app/fonts/dc-text.css',
     usedBy:
-      'app/routes/rmh-datacenter/power.tsx (Big Shoulders Display: the one-line drawing’s station titles; its Latin file is preloaded)',
+      'app/routes/rmh-datacenter.tsx (Atkinson Hyperlegible 400 and 700, upright and italic: the body and UI face of the whole site, Latin; the 400 Latin file is preloaded)',
     sources: [
-      { pkg: '@fontsource-variable/big-shoulders-display', css: ['wght.css'], family: 'Big Shoulders Display' },
+      {
+        pkg: '@fontsource/atkinson-hyperlegible',
+        css: ['400.css', '700.css', '400-italic.css', '700-italic.css'],
+        family: 'Atkinson Hyperlegible',
+        latinOnly: true,
+      },
     ],
-  },
-  {
-    out: 'app/fonts/dc-sla.css',
-    usedBy:
-      'app/routes/rmh-datacenter/sla.tsx (Ibarra Real Nova, upright and italic: the part titles and the headline of the triplicate form; the upright Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource-variable/ibarra-real-nova', css: ['wght.css', 'wght-italic.css'], family: 'Ibarra Real Nova' }],
-  },
-  {
-    out: 'app/fonts/dc-network.css',
-    usedBy:
-      'app/routes/rmh-datacenter/network.tsx (Instrument Sans, width axis: the station names and the trip planner of the transit diagram; its Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource-variable/instrument-sans', css: ['wdth.css'], family: 'Instrument Sans' }],
-  },
-  {
-    out: 'app/fonts/dc-platform.css',
-    usedBy:
-      'app/routes/rmh-datacenter/platform.tsx (Geologica: the product names of the slab stack; its Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource-variable/geologica', css: ['wght.css'], family: 'Geologica' }],
-  },
-  {
-    out: 'app/fonts/dc-sustainability.css',
-    usedBy:
-      'app/routes/rmh-datacenter/sustainability.tsx (Young Serif: the chapter heads and pull-quotes of the long-read; its Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource/young-serif', css: ['400.css'], family: 'Young Serif' }],
-  },
-  {
-    out: 'app/fonts/dc-cooling.css',
-    usedBy:
-      'app/routes/rmh-datacenter/cooling.tsx (Martian Mono, width and weight axes: the thermal camera’s on-screen display; its Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource-variable/martian-mono', css: ['wdth.css'], family: 'Martian Mono' }],
-  },
-  {
-    out: 'app/fonts/dc-tour.css',
-    usedBy:
-      'app/routes/rmh-datacenter/tour.tsx (Lexend Giga: the door titles of the access sequence; its Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource-variable/lexend-giga', css: ['wght.css'], family: 'Lexend Giga' }],
-  },
-  {
-    out: 'app/fonts/dc-contact.css',
-    usedBy:
-      'app/routes/rmh-datacenter/contact.tsx (Recursive Mono, weight and MONO axes: the headline, the switchboard labels and the operator’s log-book line; its Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource-variable/recursive', css: ['mono.css'], family: 'Recursive' }],
   },
   {
     out: 'app/fonts/rmh-research.css',

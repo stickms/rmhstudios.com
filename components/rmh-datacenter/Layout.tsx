@@ -4,11 +4,11 @@
  * is in force from the first server-rendered byte: no flash, no class swap after hydration. `children` stands in for
  * the page when the route's error or not-found page renders, and those keep the neutral chrome ground.
  */
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { Outlet, useMatches } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { Footer, Nav, RouteLine } from './chrome';
+import { Footer, Nav, RouteLine, useLightOnView } from './chrome';
 
 /** Each page's route id and the palette it sets (`data-dcp`, pages/<page>.css). */
 const PAGE_OF_ROUTE: Record<string, string> = {
@@ -32,11 +32,13 @@ export default function RmhDatacenterLayout({ children }: { children?: ReactNode
   const { t } = useTranslation('c-rmh-datacenter');
   const inside = useContext(InsideLayout);
   const leaf = useMatches({ select: (ms) => ms[ms.length - 1]?.routeId ?? '' });
+  const rootRef = useRef<HTMLDivElement>(null);
+  useLightOnView(rootRef, leaf);
   const page = children ? 'chrome' : (PAGE_OF_ROUTE[leaf] ?? 'chrome');
   if (inside) return <>{children}</>;
   return (
     <InsideLayout.Provider value>
-      <div className="rmhdc-root" data-dcp={page}>
+      <div className="rmhdc-root" data-dcp={page} ref={rootRef}>
         <a className="dcb-skip" href="#main">
           {t('skip-to-content', { defaultValue: 'Skip to content' })}
         </a>

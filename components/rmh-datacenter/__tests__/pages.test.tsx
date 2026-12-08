@@ -159,7 +159,7 @@ describe('server-rendered pages', () => {
   it('sustainability: one waffle cell per contracted megawatt, São Paulo at 0%, every campus sourced', async () => {
     const html = await render('../SustainabilityPage');
     // Each chart is rendered inline and in the panel, so the cells appear twice.
-    expect((html.match(/class="su-cell"/g) ?? []).length).toBeGreaterThanOrEqual(TOTAL_MW);
+    expect((html.match(/class="su-cell dc-seg"/g) ?? []).length).toBeGreaterThanOrEqual(TOTAL_MW);
     expect(text(html)).toContain('0%');
     for (const c of CAMPUSES) expect(html).toContain(`href="/rmh-datacenter/facilities/${c.id}"`);
   });

@@ -1,30 +1,20 @@
 /* ════════════════════════════════════════════════════════════════════════
    /rmh-datacenter/sustainability: a short annual report written as a long-read that opens with the number we would
-   rather not print. Forest #0f2a1d, text #eef5e6 (13.8:1), muted #a9c2a8 (8.0:1), lime #c8f169 (11.9:1), sun #ffd23f
-   (10.6:1), water #6ec6ff (8.2:1). Supplies are told apart by pattern as well as colour (solid, hatched, crossed) and
-   named in a legend beside the chart. Display: Young Serif. A wide screen with motion gets a sticky chart panel that
+   rather not print. Site graphite, ink #eef1f3, amber #ffb347. In the waffle a renewable cell is ink, solar is amber and hydro is muted grey;
+   grid cells are outlined and hatched. Supplies are told apart by pattern as well as colour (solid, hatched, crossed) and
+   named in a legend beside the chart. Display: Anybody 600 at 100% width; the long-read body is Atkinson Hyperlegible. A wide screen with motion gets a sticky chart panel that
    swaps with the chapter (300 ms cross-fade); everything else gets each chart inline under its chapter. The cells of
    the waffle fill in as the chart scrolls into view (scroll-driven, where supported). No loops.
    ════════════════════════════════════════════════════════════════════════ */
 
 [data-dcp='sustainability'] {
-  --dcp-bg: #0f2a1d;
-  --dcp-surface: #17382a;
-  --dcp-text: #eef5e6;
-  --dcp-muted: #a9c2a8;
-  --dcp-accent: #c8f169;
-  --dcp-accent-fg: #0f2a1d;
-  --dcp-rule: #6f8f73;
-  --su-lime: #c8f169;
-  --su-sun: #ffd23f;
-  --su-water: #6ec6ff;
-  --su-serif: 'Young Serif', 'Iowan Old Style', Georgia, serif;
-  --su-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --su-wind: var(--dc-ink);
+  --su-solar: var(--dc-amber);
+  --su-hydro: var(--dc-muted);
+  --su-display: var(--dc-display);
+  --su-mono: var(--dc-mono);
   --su-top: calc(var(--dcb-h) + env(safe-area-inset-top, 0px));
   --su-pad: clamp(16px, 4vw, 56px);
-}
-[data-dcp='sustainability'] .dcb-foot {
-  border-block-start-color: #17382a;
 }
 
 .su-page {
@@ -40,13 +30,11 @@
 .su-page .su-mono {
   font-family: var(--su-mono);
 }
-.su-page .su-kicker,
+.su-page .su-kicker {
+  margin: 0 0 12px;
+}
 .su-page .su-no {
   margin: 0 0 12px;
-  font: 500 13px/1.3 var(--su-mono);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--dcp-muted);
 }
 
 /* the opening */
@@ -58,27 +46,31 @@
   margin-inline: auto;
   padding: clamp(24px, 4vw, 48px) var(--su-pad) 0;
 }
-.su-page .su-open .su-kicker {
-  grid-column: 1 / -1;
-}
 .su-page .su-zero {
-  grid-row: 2 / span 4;
   margin: 0;
-  font: 400 clamp(150px, 27vw, 400px) / 0.8 var(--su-serif);
+  font: 600 clamp(150px, 27vw, 400px) / 0.8 var(--su-display);
   letter-spacing: -0.05em;
-  color: var(--su-lime);
+  color: var(--dcp-accent);
   align-self: start;
+}
+/* wide: the left column carries the kicker, the numeral and what it means; the right carries the headline and lede */
+@media (min-width: 900px) {
+  .su-page .su-kicker-q { grid-column: 1; grid-row: 2; }
+  .su-page .su-zero { grid-column: 1; grid-row: 3; }
+  .su-page .su-open-line { grid-column: 1; grid-row: 4; margin-block-end: 0; }
+  .su-page .su-h1 { grid-column: 2; grid-row: 2 / span 2; }
+  .su-page .su-lede { grid-column: 2; grid-row: 4; align-self: start; margin-block-start: 0; }
 }
 .su-page .su-open-line {
   margin: 0 0 clamp(20px, 3vw, 36px);
   max-inline-size: 30ch;
-  font: 400 clamp(22px, 2.4vw, 30px) / 1.25 var(--su-serif);
+  font: 600 clamp(22px, 2.4vw, 30px) / 1.25 var(--su-display);
   text-wrap: balance;
 }
 .su-page .su-h1 {
   margin: 0;
   max-inline-size: 18ch;
-  font: 400 clamp(30px, 3.6vw, 52px) / 1.06 var(--su-serif);
+  font: 600 var(--dc-fs-h1) / 1.06 var(--su-display);
   letter-spacing: -0.012em;
   color: var(--dcp-muted);
   text-wrap: balance;
@@ -117,7 +109,7 @@
 }
 .su-page .su-fleet-figs dd {
   margin: 0;
-  font: 400 clamp(34px, 4vw, 56px) / 1.05 var(--su-serif);
+  font: 600 clamp(34px, 4vw, 56px) / 1.05 var(--su-display);
   font-variant-numeric: tabular-nums;
 }
 .su-page .su-fleet-figs dd.su-note {
@@ -140,14 +132,14 @@
 }
 .su-page .su-h2 {
   margin: 0 0 20px;
-  font: 400 clamp(34px, 4.4vw, 56px) / 1.04 var(--su-serif);
+  font: 600 clamp(34px, 4.4vw, 56px) / 1.04 var(--su-display);
   letter-spacing: -0.015em;
   text-wrap: balance;
 }
 .su-page .su-quote {
   margin: 0 0 28px;
-  font: 400 clamp(21px, 2.3vw, 30px) / 1.28 var(--su-serif);
-  color: var(--su-lime);
+  font: 600 clamp(21px, 2.3vw, 30px) / 1.28 var(--su-display);
+  color: var(--dcp-text);
   text-wrap: pretty;
 }
 .su-page .su-h3 {
@@ -174,7 +166,7 @@
 }
 .su-page .su-big {
   margin: 0 0 14px;
-  font: 400 clamp(56px, 7vw, 104px) / 0.95 var(--su-serif);
+  font: 600 clamp(56px, 7vw, 104px) / 0.95 var(--su-display);
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
 }
@@ -252,18 +244,18 @@
   stroke-width: 0;
 }
 .su-page .su-cell[data-kind='wind-ppa'] {
-  fill: var(--su-lime);
+  fill: var(--su-wind);
 }
 .su-page .su-cell[data-kind='solar-wind-ppa'] {
-  fill: var(--su-sun);
+  fill: var(--su-solar);
 }
 .su-page .su-cell[data-kind='solar-import'] {
   fill: url(#su-p-solar);
-  stroke: var(--su-sun);
+  stroke: var(--su-solar);
   stroke-width: 1.4px;
 }
 .su-page .su-cell[data-kind='hydro'] {
-  fill: var(--su-water);
+  fill: var(--su-hydro);
 }
 .su-page .su-cell[data-kind='spot-grid'] {
   fill: url(#su-p-spot);
@@ -296,31 +288,7 @@
   font: 600 13px var(--su-mono);
   margin-inline-end: 4px;
 }
-@media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    .su-page .su-waffle .su-cell {
-      animation-name: su-fill;
-      animation-timing-function: linear;
-      animation-fill-mode: both;
-      animation-timeline: view();
-      animation-range: entry calc(var(--k) * 0.25%) entry calc(30% + var(--k) * 0.25%);
-    }
-    @keyframes su-fill {
-      from {
-        opacity: 0;
-        transform: scale(0.4);
-        transform-origin: center;
-        transform-box: fill-box;
-      }
-      to {
-        opacity: 1;
-        transform: scale(1);
-        transform-origin: center;
-        transform-box: fill-box;
-      }
-    }
-  }
-}
+/* the cells light one after another on first view and stay lit: the shared .dc-seg rule in theme.css */
 
 .su-page .su-flow {
   display: block;
@@ -335,11 +303,11 @@
   stroke-width: 1.5;
 }
 .su-page .su-bar {
-  fill: var(--su-sun);
+  fill: var(--su-solar);
 }
 .su-page .su-arrow {
   fill: none;
-  stroke: var(--su-sun);
+  stroke: var(--su-solar);
   stroke-width: 2.5;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -380,24 +348,24 @@
   stroke-width: 1.5;
 }
 .su-page .su-fleet {
-  stroke: var(--su-sun);
+  stroke: var(--su-solar);
   stroke-width: 2;
   stroke-dasharray: 4 3;
 }
 .su-page .su-dot {
-  fill: var(--su-water);
+  fill: var(--su-hydro);
   stroke: var(--dcp-bg);
   stroke-width: 2;
 }
 .su-page .su-dot[data-worst='true'] {
-  fill: var(--su-sun);
+  fill: var(--su-solar);
   stroke: var(--dcp-text);
 }
 .su-page .su-code {
   font-size: 16px;
 }
 .su-page .su-worst {
-  fill: var(--su-sun);
+  fill: var(--su-solar);
   font-weight: 600;
 }
 .su-page .su-three {
@@ -418,7 +386,7 @@
 .su-page .su-three .su-big {
   margin: 0;
   font-size: clamp(56px, 6vw, 80px);
-  color: var(--su-lime);
+  color: var(--dcp-accent);
 }
 .su-page .su-three p:not(.su-big) {
   margin: 8px 0 0;
@@ -435,7 +403,7 @@
 .su-page .su-cta-h {
   margin: 0;
   max-inline-size: 16ch;
-  font: 400 clamp(40px, 7vw, 104px) / 0.98 var(--su-serif);
+  font: 600 clamp(40px, 7vw, 104px) / 0.98 var(--su-display);
   letter-spacing: -0.02em;
   text-wrap: balance;
 }
@@ -451,13 +419,13 @@
   align-items: center;
   min-block-size: 56px;
   padding-inline: 28px;
-  background: var(--su-lime);
-  color: #0f2a1d;
+  background: var(--dcp-accent);
+  color: var(--dcp-accent-fg);
   font-weight: 700;
   font-size: 17px;
 }
 .su-page .su-btn:hover {
-  background: #fff;
+  background: var(--dc-amber-hover);
 }
 .su-page .su-link-u {
   display: inline-flex;

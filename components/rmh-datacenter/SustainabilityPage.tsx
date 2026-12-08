@@ -23,7 +23,7 @@ import {
   TOTAL_MW,
   type PowerSupply,
 } from '@/lib/datacenter/campuses';
-import { DcLink } from './chrome';
+import { DcLink, PanelHead } from './chrome';
 import { useCampusNames } from './useCampusNames';
 import { useSupplyLabels } from './campus-copy';
 
@@ -58,6 +58,8 @@ function Waffle() {
     <div className="su-waffle-wrap">
       <svg
         className="su-waffle"
+        data-dc-light=""
+        style={{ '--dc-step': '8ms' } as CSSProperties}
         viewBox={`0 0 ${COLS * PITCH} ${rows * PITCH}`}
         role="img"
         aria-label={t('sus-waffle-alt', {
@@ -69,9 +71,9 @@ function Waffle() {
         {all.map((k, i) => (
           <rect
             key={i}
-            className="su-cell"
+            className="su-cell dc-seg"
             data-kind={k}
-            style={{ '--k': i } as CSSProperties}
+            style={{ '--i': i } as CSSProperties}
             x={(i % COLS) * PITCH + 2}
             y={Math.floor(i / COLS) * PITCH + 2}
             width={PITCH - 5}
@@ -105,6 +107,7 @@ function HeatFlow() {
       </p>
       <svg
         className="su-flow"
+        data-dc-light=""
         viewBox="0 0 480 120"
         role="img"
         aria-label={t('sus-flow-alt', {
@@ -118,7 +121,7 @@ function HeatFlow() {
           FRA-03
         </text>
         {Array.from({ length: TOTAL_HEAT_EXPORT_GWH }, (_, i) => (
-          <rect key={i} className="su-bar" x={100 + i * 20} y="42" width="15" height="36" />
+          <rect key={i} className="su-bar dc-seg" style={{ '--i': i } as CSSProperties} x={100 + i * 20} y="42" width="15" height="36" />
         ))}
         <path className="su-arrow" d="M392 60H414M404 50l12 10-12 10" />
         <text x="478" y="64" textAnchor="end" className="su-svgt">
@@ -282,21 +285,22 @@ export default function SustainabilityPage() {
       <svg className="su-defs" width="0" height="0" aria-hidden="true" focusable="false">
         <defs>
           <pattern id="su-p-solar" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-            <rect width="6" height="6" fill="#0f2a1d" />
-            <rect width="2.6" height="6" fill="#ffd23f" />
+            <rect width="6" height="6" fill="#101214" />
+            <rect width="2.6" height="6" fill="#ffb347" />
           </pattern>
           <pattern id="su-p-grid" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-            <rect width="6" height="6" fill="#0f2a1d" />
-            <rect width="2" height="6" fill="#a9c2a8" />
+            <rect width="6" height="6" fill="#101214" />
+            <rect width="2" height="6" fill="#a3acb3" />
           </pattern>
           <pattern id="su-p-spot" width="6" height="6" patternUnits="userSpaceOnUse">
-            <rect width="6" height="6" fill="#0f2a1d" />
-            <path d="M0 0L6 6M6 0L0 6" stroke="#a9c2a8" strokeWidth="1.4" />
+            <rect width="6" height="6" fill="#101214" />
+            <path d="M0 0L6 6M6 0L0 6" stroke="#a3acb3" strokeWidth="1.4" />
           </pattern>
         </defs>
       </svg>
       <header className="su-open">
-        <p className="su-kicker">{t('sus-open-kicker', { defaultValue: 'The number we would rather not print' })}</p>
+        <PanelHead id="sustainability" />
+        <p className="dc-label su-kicker su-kicker-q">{t('sus-open-kicker', { defaultValue: 'The number we would rather not print' })}</p>
         <p className="su-zero" aria-hidden="true">
           0%
         </p>
@@ -349,7 +353,7 @@ export default function SustainabilityPage() {
       <div className="su-grid">
         <div className="su-text">
           <section className="su-chapter" data-chapter="1" ref={ref(0)} aria-labelledby="su-c1">
-            <p className="su-no">{t('sus-ch-1', { defaultValue: 'Chapter one' })}</p>
+            <p className="dc-label su-no">{t('sus-ch-1', { defaultValue: 'Chapter one' })}</p>
             <h2 id="su-c1" className="su-h2">
               {t('sus-supply-heading', { defaultValue: 'Where each campus buys its electricity' })}
             </h2>
@@ -398,7 +402,7 @@ export default function SustainabilityPage() {
           </section>
 
           <section className="su-chapter" data-chapter="2" ref={ref(1)} aria-labelledby="su-c2">
-            <p className="su-no">{t('sus-ch-2', { defaultValue: 'Chapter two' })}</p>
+            <p className="dc-label su-no">{t('sus-ch-2', { defaultValue: 'Chapter two' })}</p>
             <h2 id="su-c2" className="su-h2">
               {t('pow-s4-heading', { defaultValue: 'The heat has somewhere to go' })}
             </h2>
@@ -421,7 +425,7 @@ export default function SustainabilityPage() {
           </section>
 
           <section className="su-chapter" data-chapter="3" ref={ref(2)} aria-labelledby="su-c3">
-            <p className="su-no">{t('sus-ch-3', { defaultValue: 'Chapter three' })}</p>
+            <p className="dc-label su-no">{t('sus-ch-3', { defaultValue: 'Chapter three' })}</p>
             <h2 id="su-c3" className="su-h2">
               {t('pow-heat-water', { defaultValue: 'Water, counted' })}
             </h2>
@@ -444,7 +448,7 @@ export default function SustainabilityPage() {
           </section>
 
           <section className="su-chapter" data-chapter="4" ref={ref(3)} aria-labelledby="su-c4">
-            <p className="su-no">{t('sus-ch-4', { defaultValue: 'Chapter four' })}</p>
+            <p className="dc-label su-no">{t('sus-ch-4', { defaultValue: 'Chapter four' })}</p>
             <h2 id="su-c4" className="su-h2">
               {t('sus-limits-heading', { defaultValue: 'The three numbers we would rather not print' })}
             </h2>
@@ -468,7 +472,7 @@ export default function SustainabilityPage() {
       </div>
 
       <footer className="su-cta">
-        <p className="su-kicker">{t('pow-cta-kicker', { defaultValue: 'Reporting' })}</p>
+        <p className="dc-label su-kicker">{t('pow-cta-kicker', { defaultValue: 'Reporting' })}</p>
         <h2 className="su-cta-h">{t('pow-cta-heading', { defaultValue: 'Your share of all of this, monthly' })}</h2>
         <p className="su-lede">
           {t('pow-cta-body', {

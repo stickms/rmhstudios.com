@@ -20,7 +20,7 @@ import { CAMPUSES } from '@/lib/datacenter/campuses';
 import { LAND_PATH } from '@/lib/datacenter/network-land';
 import { BACKBONE_GBPS, EXCHANGES, PEERS, SCRUB_TBPS, TRANSIT_PROVIDERS, rtt } from '@/lib/datacenter/network';
 import { bestRoute, trunks, type Route } from '@/lib/datacenter/network-route';
-import { DcLink } from './chrome';
+import { DcLink, PanelHead } from './chrome';
 import { useCampusNames } from './useCampusNames';
 
 type Pt = readonly [number, number];
@@ -115,13 +115,13 @@ const LAYOUTS: Record<'wide' | 'tall', Layout> = {
   },
 };
 
-/** Line letters, colours (ColorBrewer Dark2 hues, darkened) and the white centre marking that tells lines apart without colour. */
+/** Line letters, colours (the dark campus codes of each line's far campus) and the graphite centre marking that tells lines apart without colour. */
 const LINES = [
-  { id: 'A', key: 'ASH-01|PDX-01', color: '#d95f02', mark: '' },
-  { id: 'B', key: 'ASH-01|DUB-02', color: '#1f5fbf', mark: 'dash' },
-  { id: 'C', key: 'DUB-02|FRA-03', color: '#7570b3', mark: 'dot' },
-  { id: 'D', key: 'FRA-03|SIN-01', color: '#e7298a', mark: 'dash' },
-  { id: 'E', key: 'ASH-01|GRU-01', color: '#4c8a14', mark: 'dot' },
+  { id: 'A', key: 'ASH-01|PDX-01', color: '#7be0e0', mark: '' },
+  { id: 'B', key: 'ASH-01|DUB-02', color: '#5fe0a0', mark: 'dash' },
+  { id: 'C', key: 'DUB-02|FRA-03', color: '#ffd166', mark: 'dot' },
+  { id: 'D', key: 'FRA-03|SIN-01', color: '#ff8f6b', mark: 'dash' },
+  { id: 'E', key: 'ASH-01|GRU-01', color: '#e08bd0', mark: 'dot' },
 ] as const;
 
 const keyOf = (a: string, b: string) => [a, b].sort().join('|');
@@ -284,7 +284,7 @@ export default function NetworkPage() {
   return (
     <div className="nw-page">
       <header className="nw-head">
-        <p className="nw-kicker">{t('net-title', { defaultValue: 'Network' })}</p>
+        <PanelHead id="network" />
         <h1 className="nw-h1">
           {t('net-description', {
             defaultValue: 'One autonomous system across six campuses, and the latency between them.',
@@ -406,7 +406,7 @@ export default function NetworkPage() {
       </section>
 
       <section className="nw-sec nw-lines-sec" aria-labelledby="nw-s1">
-        <p className="nw-kicker">{t('net-s1-kicker', { defaultValue: 'Latency' })}</p>
+        <p className="dc-label nw-kicker">{t('net-s1-kicker', { defaultValue: 'Latency' })}</p>
         <h2 id="nw-s1" className="nw-h2">
           {t('net-s1-heading', { defaultValue: 'The matrix, measured rather than modelled' })}
         </h2>
@@ -465,7 +465,7 @@ export default function NetworkPage() {
       </section>
 
       <section className="nw-sec nw-service" aria-labelledby="nw-s2">
-        <p className="nw-kicker">{t('net-s2-kicker', { defaultValue: 'Connectivity' })}</p>
+        <p className="dc-label nw-kicker">{t('net-s2-kicker', { defaultValue: 'Connectivity' })}</p>
         <h2 id="nw-s2" className="nw-h2">
           {t('net-s2-heading', { defaultValue: 'How traffic actually leaves the building' })}
         </h2>
@@ -516,7 +516,7 @@ export default function NetworkPage() {
       </section>
 
       <section className="nw-sec nw-alerts" aria-labelledby="nw-s3">
-        <p className="nw-kicker">{t('net-s3-kicker', { defaultValue: 'Under attack' })}</p>
+        <p className="dc-label nw-kicker">{t('net-s3-kicker', { defaultValue: 'Under attack' })}</p>
         <h2 id="nw-s3" className="nw-h2">
           {t('net-s3-heading', { defaultValue: 'Mitigation that is on before the page loads' })}
         </h2>
@@ -566,7 +566,7 @@ export default function NetworkPage() {
       </section>
 
       <footer className="nw-peer">
-        <p className="nw-kicker">{t('net-cta-kicker', { defaultValue: 'Peering' })}</p>
+        <p className="dc-label nw-kicker">{t('net-cta-kicker', { defaultValue: 'Peering' })}</p>
         <h2 className="nw-h2">{t('net-cta-heading', { defaultValue: 'Open peering policy' })}</h2>
         <p className="nw-text">
           {t('net-cta-body', {

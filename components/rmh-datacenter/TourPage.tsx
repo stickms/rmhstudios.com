@@ -14,7 +14,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent, MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { DcLink } from './chrome';
+import { DcLink, PanelHead } from './chrome';
 
 type DoorId = 'lobby' | 'mantrap' | 'hall' | 'cage' | 'meetme' | 'electrical' | 'plant' | 'noc';
 
@@ -67,7 +67,7 @@ export default function TourPage() {
       }),
       photo: {
         src: '/rmh-datacenter/tour-lobby.webp',
-        alt: t('tour-1-photo', { defaultValue: 'A standing lobby desk with a brass lamp, beneath two glazed notice boards on a stone wall, printed in two tones.' }),
+        alt: t('tour-1-photo-2', { defaultValue: 'A standing lobby desk with a brass lamp, beneath two glazed notice boards on a stone wall.' }),
       },
     },
     {
@@ -80,7 +80,7 @@ export default function TourPage() {
       }),
       photo: {
         src: '/rmh-datacenter/tour-mantrap.webp',
-        alt: t('tour-2-photo', { defaultValue: 'A caged revolving turnstile and a keypad door in a white corridor, printed in two tones.' }),
+        alt: t('tour-2-photo-2', { defaultValue: 'A caged revolving turnstile and a keypad door in a white corridor.' }),
       },
     },
     {
@@ -93,7 +93,7 @@ export default function TourPage() {
       }),
       photo: {
         src: '/rmh-datacenter/tour-hall.webp',
-        alt: t('tour-3-photo', { defaultValue: 'A row of perforated-door cabinets receding down an aisle, printed in two tones.' }),
+        alt: t('tour-3-photo-2', { defaultValue: 'A row of perforated-door cabinets receding down an aisle.' }),
       },
     },
     {
@@ -106,7 +106,7 @@ export default function TourPage() {
       }),
       photo: {
         src: '/rmh-datacenter/tour-cage.webp',
-        alt: t('tour-4-photo', { defaultValue: 'A wire-mesh cage beside a row of locked cabinets, with a crash cart parked in front, printed in two tones.' }),
+        alt: t('tour-4-photo-2', { defaultValue: 'A wire-mesh cage beside a row of locked cabinets, with a crash cart parked in front.' }),
       },
     },
     {
@@ -119,7 +119,7 @@ export default function TourPage() {
       }),
       photo: {
         src: '/rmh-datacenter/tour-meetme.webp',
-        alt: t('tour-5-photo', { defaultValue: 'Racks of switches and routers with bundles of patch cables looking up the rack, printed in two tones.' }),
+        alt: t('tour-5-photo-2', { defaultValue: 'Racks of switches and routers with bundles of patch cables looking up the rack.' }),
       },
     },
     {
@@ -132,7 +132,7 @@ export default function TourPage() {
       }),
       photo: {
         src: '/rmh-datacenter/tour-electrical.webp',
-        alt: t('tour-6-photo', { defaultValue: 'A curved switchboard of round dials and breaker switches above an operator’s desk, printed in two tones.' }),
+        alt: t('tour-6-photo-2', { defaultValue: 'A curved switchboard of round dials and breaker switches above an operator’s desk.' }),
       },
     },
     {
@@ -145,7 +145,7 @@ export default function TourPage() {
       }),
       photo: {
         src: '/rmh-datacenter/tour-plant.webp',
-        alt: t('tour-7-photo', { defaultValue: 'A diesel generator set with its radiator and exhaust pipework in a plant room, printed in two tones.' }),
+        alt: t('tour-7-photo-2', { defaultValue: 'A diesel generator set with its radiator and exhaust pipework in a plant room.' }),
       },
     },
     {
@@ -158,7 +158,7 @@ export default function TourPage() {
       }),
       photo: {
         src: '/rmh-datacenter/tour-noc.webp',
-        alt: t('tour-8-photo', { defaultValue: 'A curved control-room wall of chart recorders and indicator panels around a central console, printed in two tones.' }),
+        alt: t('tour-8-photo-2', { defaultValue: 'A curved control-room wall of chart recorders and indicator panels around a central console.' }),
       },
     },
   ];
@@ -245,7 +245,7 @@ export default function TourPage() {
   return (
     <div className="tr-page" ref={root} data-cur={cur + 1}>
       <header className="tr-head">
-        <p className="tr-kicker">{t('nav-tour', { defaultValue: 'Hall tour' })}</p>
+        <PanelHead id="tour" />
         <h1 className="tr-h1">{t('tour-title-2', { defaultValue: 'From the front door to the NOC, in eight doors.' })}</h1>
         <p className="tr-lede">
           {t('tour-lede-2', {
@@ -257,6 +257,11 @@ export default function TourPage() {
 
       <div className="tr-walk">
         <aside className="tr-plan" aria-label={t('tour-plan-label', { defaultValue: 'Plan of the hall, with the eight stations' })}>
+          <div className="tr-badge" aria-hidden="true" key={cur}>
+            <span>{t('tour-badge', { defaultValue: 'ACCESS' })}</span>
+            <b>{String(cur + 1).padStart(2, '0')}</b>
+            <span>{`/ ${String(doors.length).padStart(2, '0')}`}</span>
+          </div>
           <p className="tr-now" role="status" aria-live="polite">
             <span className="tr-now-n">
               {t('tour-now', { defaultValue: 'Door {{n}} of {{total}}', n: cur + 1, total: doors.length })}
@@ -330,7 +335,7 @@ export default function TourPage() {
               style={{ '--i': i } as CSSProperties}
             >
               <div className="tr-media">
-                <img src={d.photo.src} alt={d.photo.alt} width={1000} height={625} loading={i === 0 ? undefined : 'lazy'} decoding="async" suppressHydrationWarning />
+                <img src={d.photo.src} alt={d.photo.alt} width={1440} height={900} loading={i === 0 ? undefined : 'lazy'} decoding="async" suppressHydrationWarning />
                 <Leaves second={d.id === 'mantrap'} />
               </div>
               <div className="tr-card">
@@ -372,20 +377,15 @@ export default function TourPage() {
               </DcLink>
             </div>
             <p className="tr-credit">
-              {t('tour-credit-2', {
+              {t('tour-credit-3', {
                 defaultValue:
-                  'The stills are found photographs, printed here in two tones: the hall, the cage and the meet-me room by Brett Sayles and Sergei Starostin (Pexels); the generator by Mikael Häggström (CC0); the lobby desk by Carol M. Highsmith, the turnstile, the switchboard and the control room from the Historic American Engineering Record (Library of Congress).',
+                  'The stills are found photographs, graded to one graphite tone: the hall, the cage and the meet-me room by Brett Sayles and Sergei Starostin (Pexels); the generator by Mikael Häggström (CC0); the lobby desk by Carol M. Highsmith, the turnstile, the switchboard and the control room from the Historic American Engineering Record (Library of Congress).',
               })}
             </p>
           </section>
         </div>
       </div>
 
-      <div className="tr-badge" aria-hidden="true" key={cur}>
-        <span>{t('tour-badge', { defaultValue: 'ACCESS' })}</span>
-        <b>{String(cur + 1).padStart(2, '0')}</b>
-        <span>{`/ ${String(doors.length).padStart(2, '0')}`}</span>
-      </div>
     </div>
   );
 }
