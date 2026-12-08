@@ -18,7 +18,7 @@ vi.mock('react', async (importOriginal) => {
     useState: ((init: unknown) => {
       if (forced.offer && init && typeof init === 'object' && 'raw' in init) return [forced.offer, () => {}];
       return real.useState(init as never);
-    }) as typeof real.useState,
+    }) as unknown as typeof real.useState,
   };
 });
 vi.mock('react-i18next', () => ({
