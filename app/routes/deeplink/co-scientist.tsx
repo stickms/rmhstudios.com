@@ -1,4 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
+import mathFont from '@/app/fonts/vendor/upstream/stix-two-math/files/stix-two-math-dl-400-normal.woff2?url';
+import { preloadFont } from '@/lib/fonts/self-hosted';
 import { CoScientistPage } from '@/components/deeplink/pages/CoScientistPage';
 import cosciCss from '@/components/deeplink/styles/cosci.css?url';
 import figuresCss from '@/components/deeplink/styles/figures.css?url';
@@ -25,6 +27,7 @@ export const Route = createFileRoute('/deeplink/co-scientist')({
     }),
     links: [
       buildCanonical(PATH),
+      preloadFont(mathFont),
       { rel: 'stylesheet', href: refsCss },
       { rel: 'stylesheet', href: figuresCss },
       { rel: 'stylesheet', href: cosciCss },

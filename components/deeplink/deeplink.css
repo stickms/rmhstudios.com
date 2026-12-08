@@ -2,10 +2,8 @@
    RMH Deeplink: the lapis thread. Loaded by every /deeplink URL.
 
    One material: hatched lapis, gilt, vellum plates, iron-gall ink; IM Fell for display, Deeplink Garamond (EB Garamond
-   with real small capitals) for text. The bar, menu and footer are lapis on every page. A page on the lapis scheme
-   (`data-dl-scheme='lapis'`) takes the ground, the --pg-* tokens and the type from this sheet; the pages of the second
-   chunk (capabilities, a capability, co-scientist, instrument, methods, ethics, open problems) still bind their own
-   --pg-* groups in their own sheets until they are redesigned, under the same chrome.
+   with real small capitals) for text. The bar, menu and footer are lapis on every page. Every page is on the lapis scheme
+   (`data-dl-scheme='lapis'`): the ground, the --pg-* tokens and the type come from this sheet, and a page's own sheet adds its object.
 
    Ratios (WCAG 2): text #efe4c6 on lapis-1 #0b1640 12.2, on the brightest bloom #182c74 8.0; text-soft #c9bf9f 9.5 / 6.4;
    gilt #d9b65c 8.97 / 6.5; gilt-hi #f6e3a1 13.65 on lapis-1; ink #2b1e10 on vellum #f1e6c8 13.04; ink-soft #5b4731 7.07;
@@ -117,13 +115,33 @@
 .dl-root :where(ol, ul) { padding: 0; list-style: none; }
 .dl-root :where(img, svg) { display: block; max-width: 100%; }
 .dl-root > main { flex: 1 0 auto; min-width: 0; }
-.dl-root math { font-family: 'Deeplink Garamond', 'EB Garamond', 'STIX Two Math', 'Cambria Math', math; }
+.dl-root math { font-family: 'STIX Two Math', 'Latin Modern Math', 'Cambria Math', math; font-size: 1.08em; }
+.dl-root math mtext { font-family: var(--dl-serif); }
 .dl-root ::selection { background: var(--dl-gilt); color: var(--dl-lapis-0); }
 .dl-root :where(a) { color: inherit; }
 .dl-root :where(:focus-visible) { outline: 2px solid var(--dl-gilt-hi); outline-offset: 3px; }
-.dl-root:not([data-dl-scheme='lapis']) :where(:focus-visible) { outline-color: var(--pg-ink); }
-.dl-root:not([data-dl-scheme='lapis']) .dl-bar { background: rgb(5 11 36 / 0.97); border-block-end: 3px solid var(--pg-rule); }
-.dl-root :where([data-dl-leaf]) :where(:focus-visible) { outline-color: var(--dl-ink); }
+/* The global ring (`a:focus-visible, button:focus-visible, ...`, specificity 0,1,1) is the page text colour, which is
+   near-black on the lapis (1.1:1). These out-rank it: gilt-hi on the lapis and enamel (13:1), ink on a vellum, buff or brass leaf (6:1 or better). */
+.dl-root :is(a, button, input, select, textarea, summary, [role='button'], [role='tab'], [tabindex]):focus-visible { outline: 2px solid var(--dl-gilt-hi); outline-offset: 3px; }
+.dl-root [data-dl-leaf]:not([data-dl-leaf='enamel']) :is(a, button, input, select, textarea, summary, [role='button'], [role='tab'], [tabindex]):focus-visible,
+.dl-root :is(a, button, input, select, textarea, summary, [role='button'], [role='tab'], [tabindex])[data-dl-leaf]:not([data-dl-leaf='enamel']):focus-visible { outline-color: var(--dl-ink); }
+.dl-root [data-dl-leaf='enamel'] :is(a, button, input, select, textarea, summary, [role='button'], [tabindex]):focus-visible { outline-color: var(--dl-gilt-hi); }
+/* Every page paints the root, so a short page and iOS rubber-band overscroll stay lapis, never the site's white. */
+html:has(.dl-root) { background: #050b24; }
+html:has(.dl-root) body { background: #050b24; }
+/* A scroller that holds something wider than the column (a block equation, a chart under 460px): shadows at the ends say there is more. */
+.dl-root .dl-scroll { overflow-x: auto; overscroll-behavior-x: contain; direction: ltr; }
+.dl-root .dl-scroll[data-overflow] {
+  background:
+    linear-gradient(to right, var(--dl-scroll-bg, var(--pg-bg)) 30%, transparent) 0 0 / 36px 100% no-repeat local,
+    linear-gradient(to left, var(--dl-scroll-bg, var(--pg-bg)) 30%, transparent) 100% 0 / 36px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgb(0 0 0 / 0.34), transparent) 0 0 / 14px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, rgb(0 0 0 / 0.34), transparent) 100% 0 / 14px 100% no-repeat scroll;
+}
+.dl-root [data-dl-leaf='buff'] .dl-scroll { --dl-scroll-bg: var(--dl-buff); }
+.dl-root .dl-scroll:focus-visible { outline-offset: -2px; }
+/* A value and its unit read as one run in either direction: never "kHz 7.00" in a right-to-left line. */
+.dl-root bdi, .dl-root .dl-iso { unicode-bidi: isolate; }
 .dl-root[data-dl-scheme='lapis'] :where(p a, li a, dd a):not([class]) { text-decoration: underline; text-underline-offset: 4px; color: var(--dl-gilt-hi); }
 .dl-root[data-dl-scheme='lapis'] :where([data-dl-leaf]) :where(p a, li a, dd a):not([class]) { color: var(--dl-ink); }
 

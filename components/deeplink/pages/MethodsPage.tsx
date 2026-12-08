@@ -20,8 +20,9 @@ import { plateNumeral } from '../palette';
 
 /* ── the test sheet ──────────────────────────────────────────────────────── */
 
-const SW = 640;
-const SH = 560;
+/** A 3:2 landscape plate: Fig. I to III down the start column, IV and V down the end column, VI the report line across the foot. */
+const SW = 720;
+const SH = 480;
 const SEED = 3;
 
 function useSheetData() {
@@ -50,80 +51,176 @@ const path = (v: ArrayLike<number>, x: (i: number) => number, y: (v: number) => 
 function TestSheet() {
   const { t } = useTranslation('c-deeplink');
   const d = useSheetData();
-  const px = (i: number) => 40 + (i / (d.pts.length - 1)) * (SW - 60);
-  const py = (v: number) => 108 - (v / 130) * 80;
+  // Two columns of 308px: start x 36 to 344, end x 396 to 700.
+  const L0 = 36;
+  const LW = 308;
+  const R0 = 396;
+  const RW = 304;
+  const px = (i: number) => L0 + (i / (d.pts.length - 1)) * LW;
+  const py = (v: number) => 104 - (v / 130) * 60;
   const n = 240;
-  const dx = (i: number) => 40 + (i / (n - 1)) * (SW - 60);
+  const dx = (i: number) => R0 + (i / (n - 1)) * RW;
   const mx = Math.max(...Array.from(d.demo.truth, Math.abs), 1e-9);
-  const dy = (v: number) => 372 - (v / mx) * 56;
+  const dy = (v: number) => 98 - (v / mx) * 52;
   const peak = Math.max(...d.bins, 1);
   const held0 = 140;
+  const fig = (n: string) => t('methods.sheet.fig', { defaultValue: 'Fig. {{n}}', n });
   return (
-    <figure className="mt-sheet dl-plate" data-dl-leaf="buff">
-      <div className="mt-sheet-scroll" tabIndex={0} role="region" aria-label={t('methods.sheet.scroll', { defaultValue: 'Test sheet: scroll sideways to read the whole plate' })}>
-      <svg viewBox={`0 0 ${SW} ${SH}`} role="img" aria-label={t('methods.sheet.aria', { defaultValue: 'Test sheet: one simulated voltage trace at the stage being read, from raw samples to the reported result' })}>
-        <g className="mt-sh-grid" aria-hidden="true">
-          {Array.from({ length: 13 }, (_, i) => (
-            <path key={i} d={`M${40 + i * 46.6} 28V${SH - 30}`} />
-          ))}
-          {Array.from({ length: 10 }, (_, i) => (
-            <path key={`h${i}`} d={`M40 ${28 + i * 56}H${SW - 20}`} />
-          ))}
-        </g>
-        <text className="mt-sh-tag" x="40" y="14">{t('methods.sheet.tp1', { defaultValue: 'TP1  spike band, µV' })}</text>
-        <path className="mt-sh-axis" d={`M40 108H${SW - 20}`} />
-        {/* layer 1: the raw trace and its noise band */}
-        <g className="mt-ly" data-from="1">
-          <rect className="mt-sh-band" x="40" y={py(d.rmsUv)} width={SW - 60} height={py(-d.rmsUv) - py(d.rmsUv)} />
-          <path className="mt-sh-trace" d={path(d.pts, px, py)} />
-          <text className="mt-sh-note" x={SW - 24} y={py(d.rmsUv) - 4} textAnchor="end">{t('methods.sheet.rms', { defaultValue: 'rms {{v}} µV', v: d.rmsUv.toFixed(1) })}</text>
-        </g>
-        {/* layer 2: the threshold and its crossings */}
-        <g className="mt-ly" data-from="2">
-          <path className="mt-sh-thr" d={`M40 ${py(d.thr)}H${SW - 20}`} />
-          <text className="mt-sh-note" x={SW - 24} y={py(d.thr) + 14} textAnchor="end">{t('methods.sheet.thr', { defaultValue: '−4.5 × median(|x|)/0.6745 = {{v}} µV', v: d.thr.toFixed(0) })}</text>
-          {d.cross.map((i) => (
-            <path key={i} className="mt-sh-tick" d={`M${px(i / 10)} 200v12`} />
-          ))}
-          <text className="mt-sh-tag" x="40" y="236">{t('methods.sheet.bins', { defaultValue: 'crossings per 50 ms' })}</text>
-          {d.bins.map((c, b) => (
-            <rect key={b} className="mt-sh-bin" x={40 + b * ((SW - 60) / 5) + 3} y={274 - (c / peak) * 26} width={(SW - 60) / 5 - 6} height={(c / peak) * 26 + 0.5} />
-          ))}
-        </g>
-        {/* layers 3 to 5: decoded and true velocity, the held-out block, the interval */}
-        <g className="mt-ly" data-from="3">
-          <text className="mt-sh-tag" x="40" y="306">{t('methods.sheet.vel', { defaultValue: 'U3  x-velocity, true and decoded' })}</text>
-          <path className="mt-sh-axis" d={`M40 ${dy(0)}H${SW - 20}`} />
-          <path className="mt-sh-truth" d={path(d.demo.truth.subarray(0, n), dx, dy)} />
-          <path className="mt-sh-trace" d={path(d.demo.decoded.subarray(0, n), dx, dy)} />
-        </g>
-        <g className="mt-ly" data-from="5">
-          <rect className="mt-sh-held" x={dx(held0)} y="314" width={SW - 20 - dx(held0)} height="120" />
-          <text className="mt-sh-note" x={SW - 24} y="330" textAnchor="end">{t('methods.sheet.held', { defaultValue: 'held out' })}</text>
-          <text className="mt-sh-note" x={dx(held0) - 6} y="330" textAnchor="end">{t('methods.sheet.fit', { defaultValue: 'fitted' })}</text>
-          <path className="mt-sh-whisk" d={`M${40 + d.ci.lo * (SW - 60)} 480H${40 + d.ci.hi * (SW - 60)}M${40 + d.ci.lo * (SW - 60)} 474v12M${40 + d.ci.hi * (SW - 60)} 474v12`} />
-          <circle className="mt-sh-dot" cx={40 + (d.hits / Math.max(d.cross.length, 1)) * (SW - 60)} cy="480" r="4.5" />
-          <text className="mt-sh-tag" x="40" y="462">{t('methods.sheet.prec', { defaultValue: 'crossings on a true spike, {{k}} of {{n}}, Wilson 95%', k: d.hits, n: d.cross.length })}</text>
-        </g>
-        {/* layer 6: the report line */}
-        <g className="mt-ly" data-from="6">
-          <rect className="mt-sh-report" x="40" y="506" width={SW - 60} height="38" />
-          <text className="mt-sh-rep" x="52" y="530">
-            {t('methods.sheet.report', {
-              defaultValue: 'seed {{seed}} · 30 kHz · R² {{r2}} held out · precision {{lo}} to {{hi}}',
-              seed: SEED,
-              r2: d.demo.r2.toFixed(2),
-              lo: `${Math.round(d.ci.lo * 100)}%`,
-              hi: `${Math.round(d.ci.hi * 100)}%`,
+    <figure className="mt-sheet-fig">
+      <div className="mt-sheet dl-plate" data-dl-leaf="buff">
+        <div
+          className="mt-sheet-scroll"
+          tabIndex={0}
+          role="region"
+          aria-label={t('methods.sheet.scroll', {
+            defaultValue: 'Test sheet: scroll sideways to read the whole plate',
+          })}
+        >
+          <svg
+            viewBox={`0 0 ${SW} ${SH}`}
+            role="img"
+            aria-label={t('methods.sheet.aria', {
+              defaultValue:
+                'Test sheet: one simulated voltage trace at the stage being read, from raw samples to the reported result',
             })}
-          </text>
-        </g>
-      </svg>
+          >
+            <defs>
+              {/* The engraver's 45 degree hatch, used on the highlighted spans only. */}
+              <pattern id="mt-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                <path d="M0 0V5" stroke="#2a6436" strokeWidth="1.2" />
+              </pattern>
+            </defs>
+            {/* layer 1: Fig. I, the raw trace and its noise band */}
+            <g className="mt-ly" data-from="1">
+              <text className="mt-sh-fig" x={L0} y="16">
+                {fig('I')}
+              </text>
+              <text className="mt-sh-tag" x={L0 + 44} y="16">
+                {t('methods.sheet.tp1', { defaultValue: 'TP1  spike band, µV' })}
+              </text>
+              <path className="mt-sh-axis" d={`M${L0} 104H${L0 + LW}`} />
+              <rect className="mt-sh-band" x={L0} y={py(d.rmsUv)} width={LW} height={py(-d.rmsUv) - py(d.rmsUv)} />
+              <path className="mt-sh-trace" d={path(d.pts, px, py)} />
+              <text className="mt-sh-key" x={L0 + 4} y="64">
+                a
+              </text>
+              <text className="mt-sh-key" x={L0 + 4} y="132">
+                b
+              </text>
+              <text className="mt-sh-note" x={L0 + LW} y={py(d.rmsUv) - 4} textAnchor="end">
+                {t('methods.sheet.rms', { defaultValue: 'rms {{v}} µV', v: d.rmsUv.toFixed(1) })}
+              </text>
+            </g>
+            {/* layer 2: Fig. II the threshold and its crossings; Fig. III the counts */}
+            <g className="mt-ly" data-from="2">
+              <path className="mt-sh-thr" d={`M${L0} ${py(d.thr)}H${L0 + LW}`} />
+              <text className="mt-sh-key" x={L0 + 4} y={py(d.thr) - 5}>
+                c
+              </text>
+              <text className="mt-sh-note" x={L0 + LW} y={py(d.thr) + 15} textAnchor="end">
+                {t('methods.sheet.thr', { defaultValue: '−4.5 × median(|x|)/0.6745 = {{v}} µV', v: d.thr.toFixed(0) })}
+              </text>
+              {d.cross.map((i) => (
+                <path key={i} className="mt-sh-tick" d={`M${px(i / 10)} 186v12`} />
+              ))}
+              <text className="mt-sh-fig" x={L0} y="226">
+                {fig('II')}
+              </text>
+              <text className="mt-sh-key" x={L0 + 44} y="226">
+                d
+              </text>
+              <text className="mt-sh-tag" x={L0 + 60} y="226">
+                {t('methods.sheet.crossings', { defaultValue: 'crossings, marked' })}
+              </text>
+              <text className="mt-sh-fig" x={L0} y="266">
+                {fig('III')}
+              </text>
+              <text className="mt-sh-tag" x={L0 + 50} y="266">
+                {t('methods.sheet.bins', { defaultValue: 'crossings per 50 ms' })}
+              </text>
+              {d.bins.map((c, b) => (
+                <rect
+                  key={b}
+                  className="mt-sh-bin"
+                  x={L0 + b * (LW / 5) + 3}
+                  y={350 - (c / peak) * 64}
+                  width={LW / 5 - 6}
+                  height={(c / peak) * 64 + 0.5}
+                />
+              ))}
+              <path className="mt-sh-axis" d={`M${L0} 350.5H${L0 + LW}`} />
+            </g>
+            {/* layers 3 to 5: Fig. IV decoded and true velocity with the held-out block; Fig. V the interval */}
+            <g className="mt-ly" data-from="3">
+              <text className="mt-sh-fig" x={R0} y="16">
+                {fig('IV')}
+              </text>
+              <text className="mt-sh-tag" x={R0 + 50} y="16">
+                {t('methods.sheet.vel', { defaultValue: 'U3  x-velocity, true and decoded' })}
+              </text>
+              <path className="mt-sh-axis" d={`M${R0} ${dy(0)}H${R0 + RW}`} />
+              <path className="mt-sh-truth" d={path(d.demo.truth.subarray(0, n), dx, dy)} />
+              <path className="mt-sh-trace" d={path(d.demo.decoded.subarray(0, n), dx, dy)} />
+              <text className="mt-sh-key" x={R0 + 4} y="170">
+                e
+              </text>
+            </g>
+            <g className="mt-ly" data-from="5">
+              <rect className="mt-sh-held" x={dx(held0)} y="30" width={R0 + RW - dx(held0)} height="134" />
+              <text className="mt-sh-note" x={R0 + RW - 4} y="44" textAnchor="end">
+                {t('methods.sheet.held', { defaultValue: 'held out' })}
+              </text>
+              <text className="mt-sh-note" x={dx(held0) - 6} y="44" textAnchor="end">
+                {t('methods.sheet.fit', { defaultValue: 'fitted' })}
+              </text>
+              <text className="mt-sh-fig" x={R0} y="226">
+                {fig('V')}
+              </text>
+              <text className="mt-sh-key" x={R0 + 40} y="226">
+                f
+              </text>
+              <text className="mt-sh-tag" x={R0 + 56} y="226">
+                {t('methods.sheet.prec-head', { defaultValue: 'precision' })}
+              </text>
+              <text className="mt-sh-note" x={R0} y="252">
+                {t('methods.sheet.prec', {
+                  defaultValue: 'crossings on a true spike, {{k}} of {{n}}, Wilson 95%',
+                  k: d.hits,
+                  n: d.cross.length,
+                })}
+              </text>
+              <path
+                className="mt-sh-whisk"
+                d={`M${R0 + d.ci.lo * RW} 300H${R0 + d.ci.hi * RW}M${R0 + d.ci.lo * RW} 294v12M${R0 + d.ci.hi * RW} 294v12`}
+              />
+              <circle className="mt-sh-dot" cx={R0 + (d.hits / Math.max(d.cross.length, 1)) * RW} cy="300" r="4.5" />
+            </g>
+            {/* layer 6: Fig. VI, the report line */}
+            <g className="mt-ly" data-from="6">
+              <text className="mt-sh-fig" x={L0} y="418">
+                {fig('VI')}
+              </text>
+              <rect className="mt-sh-report" x={L0} y="426" width={SW - 2 * L0} height="38" />
+              <text className="mt-sh-rep" x={L0 + 12} y="450">
+                {t('methods.sheet.report', {
+                  defaultValue: 'seed {{seed}} · 30 kHz · R² {{r2}} held out · precision {{lo}} to {{hi}}',
+                  seed: SEED,
+                  r2: d.demo.r2.toFixed(2),
+                  lo: `${Math.round(d.ci.lo * 100)}%`,
+                  hi: `${Math.round(d.ci.hi * 100)}%`,
+                })}
+              </text>
+            </g>
+          </svg>
+        </div>
       </div>
       <figcaption className="mt-sheet-cap">
         <span className="mt-stamp">{t('figure.simulated', { defaultValue: 'Simulated data' })}</span>{' '}
         <span className="mt-seed">{t('methods.tb.data-v', { defaultValue: 'simulated, seed 3' })}.</span>{' '}
-        {t('methods.sheet.cap', { defaultValue: 'One synthetic trace, 0.25 s at 30 kHz, two units. The stage you are reading lights the layers it adds.' })}
+        {t('methods.sheet.cap', {
+          defaultValue:
+            'One synthetic trace, 0.25 s at 30 kHz, two units. The stage you are reading lights the layers it adds.',
+        })}
       </figcaption>
     </figure>
   );
@@ -250,11 +347,13 @@ export function MethodsPage() {
             </MathBlock>
             <MathBlock
               label={t('methods.eq.quant', { defaultValue: 'Ideal quantisation SNR of an N-bit converter' })}
-              caption={t('methods.eq.quant-cap', { defaultValue: 'For a full-scale sine wave; real converters fall short of it.' })}
+              caption={t('methods.eq.quant-cap', {
+                defaultValue: 'For a full-scale sine wave; real converters fall short of it.',
+              })}
             >
               <QuantisationSnr />
             </MathBlock>
-            <AliasFigure n="VI.1" />
+            <AliasFigure n="VII.1" />
           </Stage>
 
           <Stage
@@ -273,7 +372,7 @@ export function MethodsPage() {
             <MathBlock label={t('methods.eq.mad', { defaultValue: 'Robust noise estimate' })}>
               <MedianNoise />
             </MathBlock>
-            <OscilloscopeFigure n="VI.2" />
+            <OscilloscopeFigure n="VII.2" />
             <p>
               {t('methods.detect.p2', {
                 defaultValue:
@@ -319,7 +418,12 @@ export function MethodsPage() {
                   'Once the decoded output is fed back to the user, the user corrects for the decoder’s errors and the brain’s activity adapts to the decoder. Offline accuracy then stops predicting online performance well. The co-scientist evaluates decoders with a simulated user in the loop before proposing any online comparison, and treats adaptation as part of the system rather than noise.',
               })}
             </p>
-            <p className="mt-aside">{t('methods.loop.sheet', { defaultValue: 'The test sheet is offline: nothing on it feeds back. That is the gap this stage is about.' })}</p>
+            <p className="mt-aside">
+              {t('methods.loop.sheet', {
+                defaultValue:
+                  'The test sheet is offline: nothing on it feeds back. That is the gap this stage is about.',
+              })}
+            </p>
           </Stage>
 
           <Stage
@@ -338,17 +442,20 @@ export function MethodsPage() {
               </li>
               <li>
                 {t('methods.eval.circ', {
-                  defaultValue: 'Circularity: selecting channels or features on the data used to test them inflates the result (double dipping).',
+                  defaultValue:
+                    'Circularity: selecting channels or features on the data used to test them inflates the result (double dipping).',
                 })}
               </li>
               <li>
                 {t('methods.eval.chance', {
-                  defaultValue: 'Chance: with a finite test set, the level a classifier must beat is above 1/classes. Compute it for the trials actually run.',
+                  defaultValue:
+                    'Chance: with a finite test set, the level a classifier must beat is above 1/classes. Compute it for the trials actually run.',
                 })}
               </li>
               <li>
                 {t('methods.eval.small', {
-                  defaultValue: 'Small samples: cross-validated accuracy on tens of trials has wide error bars. Report them.',
+                  defaultValue:
+                    'Small samples: cross-validated accuracy on tens of trials has wide error bars. Report them.',
                 })}
               </li>
               <li>
@@ -358,11 +465,11 @@ export function MethodsPage() {
                 })}
               </li>
             </ul>
-            <ChanceFigure n="VI.3" />
+            <ChanceFigure n="VII.3" />
             <MathBlock label={t('methods.eq.wilson', { defaultValue: 'Wilson score interval for a proportion' })}>
               <WilsonInterval />
             </MathBlock>
-            <IntervalFigure n="VI.4" />
+            <IntervalFigure n="VII.4" />
           </Stage>
 
           <Stage
@@ -389,7 +496,18 @@ export function MethodsPage() {
         <RefList
           className="mt-refs"
           title={t('methods.refs', { defaultValue: 'References for the methods' })}
-          ids={['buzsaki2012', 'quiroga2004', 'pachitariu2016', 'gilja2012', 'cunningham2011', 'kriegeskorte2009', 'combrisson2015', 'varoquaux2018', 'gebru2021', 'mitchell2019']}
+          ids={[
+            'buzsaki2012',
+            'quiroga2004',
+            'pachitariu2016',
+            'gilja2012',
+            'cunningham2011',
+            'kriegeskorte2009',
+            'combrisson2015',
+            'varoquaux2018',
+            'gebru2021',
+            'mitchell2019',
+          ]}
         />
         <p className="mt-next">
           <DlLink to="/deeplink/instrument">{t('methods.next-inst', { defaultValue: 'The instrument' })}</DlLink>

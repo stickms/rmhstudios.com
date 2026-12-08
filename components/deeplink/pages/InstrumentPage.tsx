@@ -19,6 +19,50 @@ import { TitleBand } from '../pieces';
 
 const HISTORY = 40;
 
+/**
+ * The mater's limb, drawn once: 360 ticks (every fifth longer, every tenth longer again, a numeral every thirty degrees),
+ * scale read inward from the rim, in a viewBox of 600 units. Proportions follow the Regiomontanus astrolabe (Met 923639): a
+ * graduated ring round a plain field. Flat gilt, no picture.
+ */
+const LIMB = (() => {
+  let minor = '';
+  let major = '';
+  const R = 296;
+  for (let deg = 0; deg < 360; deg++) {
+    const a = (deg * Math.PI) / 180;
+    const len = deg % 30 === 0 ? 24 : deg % 10 === 0 ? 17 : deg % 5 === 0 ? 12 : 6;
+    const x0 = Math.sin(a) * R;
+    const y0 = -Math.cos(a) * R;
+    const x1 = Math.sin(a) * (R - len);
+    const y1 = -Math.cos(a) * (R - len);
+    const seg = `M${x0.toFixed(1)} ${y0.toFixed(1)}L${x1.toFixed(1)} ${y1.toFixed(1)}`;
+    if (deg % 5 === 0) major += seg;
+    else minor += seg;
+  }
+  const numerals = Array.from({ length: 12 }, (_, i) => {
+    const deg = i * 30;
+    const a = (deg * Math.PI) / 180;
+    return { deg, x: Math.sin(a) * 262, y: -Math.cos(a) * 262 };
+  });
+  return { minor, major, numerals };
+})();
+
+function Limb() {
+  return (
+    <svg className="in-limb" viewBox="-300 -300 600 600" aria-hidden="true" focusable="false">
+      <circle className="in-limb-rim" r="298" />
+      <circle className="in-limb-inner" r="246" />
+      <path className="in-limb-minor" d={LIMB.minor} />
+      <path className="in-limb-major" d={LIMB.major} />
+      {LIMB.numerals.map((n) => (
+        <text key={n.deg} className="in-limb-num" x={n.x} y={n.y} textAnchor="middle" dominantBaseline="central">
+          {n.deg}
+        </text>
+      ))}
+    </svg>
+  );
+}
+
 /* ── the screen ──────────────────────────────────────────────────────────── */
 
 const css = (el: Element, name: string) => getComputedStyle(el).getPropertyValue(name).trim();
@@ -39,6 +83,7 @@ function paintScope(c: HTMLCanvasElement, scene: Scene) {
   const ink = css(c, '--pg-ink');
   const mute = css(c, '--pg-mute');
   const trace = css(c, '--in-trace');
+  const second = css(c, '--in-trace-2');
   const grid = css(c, '--in-grid');
   g.clearRect(0, 0, w, h);
   const ml = 12;
@@ -47,20 +92,28 @@ function paintScope(c: HTMLCanvasElement, scene: Scene) {
   const mb = 26;
   const pw = w - ml - mr;
   const ph = h - mt - mb;
+  // Gilt-lo hairlines only at the 25% stops, and a graduated edge (a tick every 5%, longer every 25%): the limb's graduation, not chart paper.
   g.lineWidth = 1;
   g.strokeStyle = grid;
-  for (let i = 0; i <= 10; i++) {
-    const x = Math.round(ml + (pw * i) / 10) + 0.5;
+  for (const f of [0.25, 0.5, 0.75]) {
+    const x = Math.round(ml + pw * f) + 0.5;
+    const y = Math.round(mt + ph * f) + 0.5;
     g.beginPath();
     g.moveTo(x, mt);
     g.lineTo(x, mt + ph);
-    g.stroke();
-  }
-  for (let i = 0; i <= 8; i++) {
-    const y = Math.round(mt + (ph * i) / 8) + 0.5;
-    g.beginPath();
     g.moveTo(ml, y);
     g.lineTo(ml + pw, y);
+    g.stroke();
+  }
+  for (let i = 0; i <= 20; i++) {
+    const len = i % 5 === 0 ? 8 : 4;
+    const x = Math.round(ml + (pw * i) / 20) + 0.5;
+    const y = Math.round(mt + (ph * i) / 20) + 0.5;
+    g.beginPath();
+    g.moveTo(x, mt + ph);
+    g.lineTo(x, mt + ph - len);
+    g.moveTo(ml, y);
+    g.lineTo(ml + len, y);
     g.stroke();
   }
   g.strokeStyle = mute;
@@ -80,7 +133,7 @@ function paintScope(c: HTMLCanvasElement, scene: Scene) {
     g.stroke();
     g.setLineDash([]);
   };
-  if (scene.ref) line(scene.ref, mute, 1.5, [6, 4]);
+  if (scene.ref) line(scene.ref, second, 1.5, [6, 4]);
   line(scene.main, trace, 2, []);
   g.font = '12px "JetBrains Mono", ui-monospace, monospace';
   g.textBaseline = 'alphabetic';
@@ -89,7 +142,7 @@ function paintScope(c: HTMLCanvasElement, scene: Scene) {
     g.textAlign = t.at < 0.04 ? 'left' : t.at > 0.96 ? 'right' : 'center';
     g.fillText(t.label, ml + t.at * pw, h - 8);
   }
-  g.strokeStyle = ink;
+  g.strokeStyle = mute;
   g.setLineDash([3, 3]);
   scene.cursors.forEach((cur, i) => {
     const x = Math.round(ml + cur.at * pw) + 0.5;
@@ -154,22 +207,31 @@ function Screen({ scene, rows, label, value, unit }: { scene: Scene; rows: Float
   }, [scene, rows]);
   return (
     <figure className="in-screen" data-dl-ornament="astrolabe-mater">
-      <span className="in-bezel in-bezel-top dl-sc" aria-hidden="true">
-        <span>{t('inst.bezel-v', { defaultValue: 'V/div' })}</span>
-        <span>{t('inst.bezel-t', { defaultValue: 'ms/div' })}</span>
-      </span>
-      <span className="in-bezel in-bezel-bottom dl-sc" aria-hidden="true">
-        <span>{t('inst.bezel', { defaultValue: 'RMH Deeplink, 0 to 20 kHz' })}</span>
-      </span>
       <figcaption className="in-screen-head">
         <span className="in-mode">{label}</span>
         <span className="in-big" aria-live="polite" aria-atomic="true">
-          {value}
-          <span className="in-big-unit"> {unit}</span>
+          <bdi dir="ltr">
+            {value}
+            <span className="in-big-unit"> {unit}</span>
+          </bdi>
         </span>
       </figcaption>
-      <canvas ref={a} className="in-scope" aria-hidden="true" />
-      <canvas ref={b} className="in-waterfall" aria-hidden="true" />
+      <div className="in-ring">
+        <Limb />
+        <span className="in-bezel in-bezel-v dl-sc" aria-hidden="true">
+          {t('inst.bezel-v', { defaultValue: 'V/div' })}
+        </span>
+        <span className="in-bezel in-bezel-t dl-sc" aria-hidden="true">
+          {t('inst.bezel-t', { defaultValue: 'ms/div' })}
+        </span>
+        <div className="in-glass">
+          <canvas ref={a} className="in-scope" aria-hidden="true" />
+          <canvas ref={b} className="in-waterfall" aria-hidden="true" />
+        </div>
+      </div>
+      <p className="in-bezel-engraving dl-sc" aria-hidden="true">
+        {t('inst.bezel', { defaultValue: 'RMH Deeplink, 0 to 20 kHz' })}
+      </p>
       <p className="in-axes">
         {t('inst.axes', { defaultValue: 'x: {{x}} · y: {{y}} · below: the last {{n}} settings, newest on top, opening with a run-in of P', x: scene.xUnit, y: scene.yUnit, n: HISTORY })}
       </p>
@@ -205,8 +267,10 @@ function Dial({
         {label}
       </label>
       <output htmlFor={id} className="in-dial-value">
-        {format(value)}
-        {unit ? <span className="in-dial-unit"> {unit}</span> : null}
+        <bdi dir="ltr">
+          {format(value)}
+          {unit ? <span className="in-dial-unit"> {unit}</span> : null}
+        </bdi>
       </output>
       <input id={id} className="in-dial-input" type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.currentTarget.value))} />
     </div>
@@ -220,7 +284,7 @@ function Readout({ items }: { items: { label: string; value: string; note?: stri
         <div key={it.label}>
           <dt>{it.label}</dt>
           <dd>
-            {it.value}
+            <bdi dir="ltr">{it.value}</bdi>
             {it.note ? <span className="in-readout-note">{it.note}</span> : null}
           </dd>
         </div>
@@ -289,7 +353,7 @@ export function InstrumentPage() {
   // The waterfall keeps the last settings of the module on the screen; a new module starts a clean one.
   // It opens with a run-in: the rate curve as accuracy P was brought up from chance, newest on top.
   const [rows, setRows] = useState<Float32Array[]>(() =>
-    Array.from({ length: 14 }, (_, i) => buildScene('itr', { itr: { n: 4, p: 0.83 - i * 0.02, secs: 3 } } as Params).main),
+    Array.from({ length: HISTORY - 1 }, (_, i) => buildScene('itr', { itr: { n: 4, p: 0.86 - i * 0.014, secs: 3 } } as Params).main),
   );
   const lastId = useRef<ModuleId>(active);
   useEffect(() => {

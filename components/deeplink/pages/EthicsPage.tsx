@@ -1,8 +1,9 @@
 /**
- * Ethics, neuro-rights and data governance, set as a government form. The sources (four proposed rights, four
- * priorities, an intergovernmental standard) and the co-scientist's six data rules are the numbered sections on the
- * start side; on the sticky end side is a data-use request a reader fills in: four things a lab might offer to
- * release, each answered at once by the rules. Nothing is sent or stored.
+ * Ethics, neuro-rights and data governance, set as a deed of data use. At the start, under the title, is the deed itself:
+ * the lab's request (four things it might offer to release, each answered at once by the rules) and a wax seal that is
+ * whole when nothing refused was offered and broken, with the word "Withheld", when something was. Nothing is sent or
+ * stored. Below the deed are the sources (four proposed rights, four priorities, an intergovernmental standard); the
+ * co-scientist's six data rules sit in the end column, sticky from 1000px wide, and under the deed on a phone.
  */
 import type { ReactNode } from 'react';
 import { useId, useState } from 'react';
@@ -63,11 +64,11 @@ function Release({ id, label, on, onChange, reason }: { id: ReleaseId; label: st
             <p>
               <strong>{word}.</strong> {reason}{' '}
               <span className="et-rules">
-                ({v.rules.length > 1 ? t('eth.rules-many', { defaultValue: 'rules' }) : t('eth.rule-one', { defaultValue: 'rule' })}{' '}
+                (
                 {v.rules.map((r, i) => (
                   <span key={r}>
                     {i ? ', ' : ''}
-                    <a href={`#et-rule-${r}`}>{r}</a>
+                    <a href={`#et-rule-${r}`}>{t('eth.rule-n', { defaultValue: 'rule {{n}}', n: r })}</a>
                   </span>
                 ))}
                 )
@@ -79,6 +80,25 @@ function Release({ id, label, on, onChange, reason }: { id: ReleaseId; label: st
         )}
       </div>
     </li>
+  );
+}
+
+/** The wax seal: whole and "Sealed" when nothing refused was offered; broken in two and "Withheld" otherwise. The word and the shape both say it. */
+function Seal({ sealed }: { sealed: boolean }) {
+  const { t } = useTranslation('c-deeplink');
+  const word = sealed ? t('eth.seal-sealed', { defaultValue: 'Sealed' }) : t('eth.seal-withheld', { defaultValue: 'Withheld' });
+  return (
+    <div className="et-seal" data-sealed={sealed}>
+      <span className="et-seal-ribbon" aria-hidden="true" />
+      <span className="et-seal-wax" aria-hidden="true">
+        <span className="et-seal-half et-seal-a" />
+        <span className="et-seal-half et-seal-b" />
+      </span>
+      <span className="et-seal-word dl-sc">{word}</span>
+      <p className="dl-sr" role="status" aria-live="polite">
+        {t('eth.seal-live', { defaultValue: 'Seal: {{state}}', state: word })}
+      </p>
+    </div>
   );
 }
 
@@ -117,7 +137,7 @@ export function EthicsPage() {
   return (
     <div className="et">
       <div className="et-grid">
-        <div className="et-doc">
+        <div className="et-main">
           <TitleBand
             className="et-head"
             size="lg"
@@ -129,6 +149,27 @@ export function EthicsPage() {
             })}
           />
 
+          <div className="et-deed-wrap">
+            <form className="et-form dl-plate" data-dl-leaf="vellum" aria-labelledby="et-req" onSubmit={(e) => e.preventDefault()}>
+              <p className="et-form-no">{t('eth.req-no', { defaultValue: 'Form DL-7A' })}</p>
+              <h2 id="et-req" className="et-req-title">
+                {t('eth.req-title', { defaultValue: 'Data use request' })}
+              </h2>
+              <p className="et-deed-open">{t('eth.deed-open', { defaultValue: 'This deed records what the lab would release and what the co-scientist would do with it.' })}</p>
+              <p className="et-req-lede">{t('eth.req-lede', { defaultValue: 'A lab asks the co-scientist to work on its data. Tick what the lab would release. The rules answer at once. Nothing is sent or stored.' })}</p>
+              <p className="et-req-q">{t('eth.req-q', { defaultValue: 'What the lab would release' })}</p>
+              <ul className="et-releases" aria-live="polite">
+                <Release id="raw" label={t('eth.rel.raw', { defaultValue: 'Raw recording' })} on={offer.raw} onChange={set('raw')} reason={reasons.raw} />
+                <Release id="derived" label={t('eth.rel.derived', { defaultValue: 'Derived features and labels' })} on={offer.derived} onChange={set('derived')} reason={reasons.derived} />
+                <Release id="ids" label={t('eth.rel.ids', { defaultValue: 'Participant identifiers' })} on={offer.ids} onChange={set('ids')} reason={reasons.ids} />
+                <Release id="times" label={t('eth.rel.times', { defaultValue: 'Per-trial timestamps' })} on={offer.times} onChange={set('times')} reason={reasons.times} />
+              </ul>
+              <p className="et-tally">{t('eth.tally', { defaultValue: 'Ruling: {{a}} accepted, {{r}} refused.', a: accepted, r: refused })}</p>
+            </form>
+            <Seal sealed={refused === 0} />
+          </div>
+
+          <div className="et-doc">
           <section className="et-sec" aria-labelledby="dl-eth-rights">
             <h2 id="dl-eth-rights" className="et-h2">
               <span className="et-sec-no">A</span> {t('eth.rights-title', { defaultValue: 'Four proposed rights' })}
@@ -183,6 +224,16 @@ export function EthicsPage() {
             </p>
           </section>
 
+          <RefList className="et-refs" title={t('eth.refs', { defaultValue: 'References' })} ids={['ienca2017', 'yuste2017', 'oecd2019', 'dwork2014', 'gebru2021']} />
+          <p className="et-next">
+            <DlLink to="/deeplink/charter">{t('eth.next-charter', { defaultValue: 'Charter' })}</DlLink>
+            {' · '}
+            <DlLink to="/deeplink/open-problems">{t('eth.next-open', { defaultValue: 'Open problems' })}</DlLink>
+          </p>
+          </div>
+        </div>
+
+        <aside className="et-side" aria-label={t('eth.rules-title', { defaultValue: 'The co-scientist’s data rules' })}>
           <section className="et-sec et-rules-sec" aria-labelledby="dl-eth-rules">
             <h2 id="dl-eth-rules" className="et-h2">
               <span className="et-sec-no">D</span> {t('eth.rules-title', { defaultValue: 'The co-scientist’s data rules' })}
@@ -197,32 +248,6 @@ export function EthicsPage() {
             </ol>
           </section>
 
-          <RefList className="et-refs" title={t('eth.refs', { defaultValue: 'References' })} ids={['ienca2017', 'yuste2017', 'oecd2019', 'dwork2014', 'gebru2021']} />
-          <p className="et-next">
-            <DlLink to="/deeplink/charter">{t('eth.next-charter', { defaultValue: 'Charter' })}</DlLink>
-            {' · '}
-            <DlLink to="/deeplink/open-problems">{t('eth.next-open', { defaultValue: 'Open problems' })}</DlLink>
-          </p>
-        </div>
-
-        <aside className="et-side" aria-labelledby="et-req">
-          <form className="et-form dl-plate" data-dl-leaf="vellum" onSubmit={(e) => e.preventDefault()}>
-            <p className="et-form-no">{t('eth.req-no', { defaultValue: 'Form DL-7A' })}</p>
-            <h2 id="et-req" className="et-req-title">
-              {t('eth.req-title', { defaultValue: 'Data use request' })}
-            </h2>
-            <p className="et-req-lede">{t('eth.req-lede', { defaultValue: 'A lab asks the co-scientist to work on its data. Tick what the lab would release. The rules answer at once. Nothing is sent or stored.' })}</p>
-            <p className="et-req-q">{t('eth.req-q', { defaultValue: 'What the lab would release' })}</p>
-            <ul className="et-releases" aria-live="polite">
-              <Release id="raw" label={t('eth.rel.raw', { defaultValue: 'Raw recording' })} on={offer.raw} onChange={set('raw')} reason={reasons.raw} />
-              <Release id="derived" label={t('eth.rel.derived', { defaultValue: 'Derived features and labels' })} on={offer.derived} onChange={set('derived')} reason={reasons.derived} />
-              <Release id="ids" label={t('eth.rel.ids', { defaultValue: 'Participant identifiers' })} on={offer.ids} onChange={set('ids')} reason={reasons.ids} />
-              <Release id="times" label={t('eth.rel.times', { defaultValue: 'Per-trial timestamps' })} on={offer.times} onChange={set('times')} reason={reasons.times} />
-            </ul>
-            <p className="et-tally">
-              {t('eth.tally', { defaultValue: 'Ruling: {{a}} accepted, {{r}} refused.', a: accepted, r: refused })}
-            </p>
-          </form>
         </aside>
       </div>
     </div>

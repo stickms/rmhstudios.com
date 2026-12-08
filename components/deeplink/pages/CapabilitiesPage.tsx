@@ -211,10 +211,10 @@ export function CapabilitiesPage({ readouts }: { readouts: RackReadouts }) {
                         {r.tag}
                       </span>
                       <span className="cb-val dl-fig" aria-hidden="true">
-                        {r.value}
+                        <bdi dir="ltr">{r.value}</bdi>
                       </span>
                       <span className="cb-unit dl-fig" aria-hidden="true">
-                        {r.unit}
+                        <bdi dir="ltr">{r.unit}</bdi>
                       </span>
                     </div>
                     <p className="cb-sim dl-sc" aria-hidden="true">
@@ -268,7 +268,9 @@ export function CapabilitiesPage({ readouts }: { readouts: RackReadouts }) {
                 </h2>
                 <p className="cb-row-motto">{c.motto}</p>
                 <p className="cb-row-read dl-fig">
-                  <span>{r.tag}</span> <b>{r.value}</b> <span>{r.unit}</span>
+                  <bdi dir="ltr">
+                    <span>{r.tag}</span> <b>{r.value}</b> <span>{r.unit}</span>
+                  </bdi>
                 </p>
               </li>
             );

@@ -103,6 +103,24 @@ describe('chunk B: the instruments and the folios', () => {
   it('keeps the ink and soft ink readable on buff', () => {
     expect(ratio(CORE.ink, '#e5d5aa')).toBeGreaterThanOrEqual(7);
   });
+  it('reads the figure labels and the "Simulated data" stamp on every lapis ground they sit on (chunk B review 3)', () => {
+    for (const bg of [CORE.lapis1, CORE.lapis2, '#050b24']) {
+      expect(ratio(CORE.textSoft, bg), `figure label on ${bg}`).toBeGreaterThanOrEqual(4.5);
+      expect(ratio(PIGMENTS.vermilion.lapis, bg), `stamp on ${bg}`).toBeGreaterThanOrEqual(4.5);
+    }
+    // The vellum values stay on vellum and buff, where the leaf scope sets them.
+    for (const bg of [CORE.vellum, CORE.buff]) expect(ratio(CORE.carmineInk, bg)).toBeGreaterThanOrEqual(4.5);
+  });
+  it('reads the focus ring and the Unsolved stamp: gilt-hi on lapis and enamel, ink on vellum, buff and brass', () => {
+    for (const bg of [CORE.lapis1, CORE.lapis2, CORE.enamel]) expect(ratio(CORE.giltHi, bg)).toBeGreaterThanOrEqual(3);
+    for (const bg of [CORE.vellum, CORE.buff, CORE.brassDarkest]) expect(ratio(CORE.ink, bg)).toBeGreaterThanOrEqual(3);
+    expect(ratio('#b5370a', CORE.vellumHi)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio('#b5370a', CORE.vellum)).toBeGreaterThanOrEqual(4.5);
+  });
+  it('keeps the focus rule above the global one (a deeper selector than a:focus-visible)', () => {
+    const css = readFileSync(new URL('../deeplink.css', import.meta.url), 'utf8');
+    expect(css).toMatch(/\.dl-root :is\(a, button, input, select, textarea, summary[^)]*\):focus-visible/);
+  });
   it('loads no page-only font file from the retired routes', () => {
     for (const r of ['capabilities/index', 'capabilities/$id', 'co-scientist', 'instrument', 'methods', 'ethics', 'open-problems']) {
       const src = readFileSync(new URL(`../../../app/routes/deeplink/${r}.tsx`, import.meta.url), 'utf8');

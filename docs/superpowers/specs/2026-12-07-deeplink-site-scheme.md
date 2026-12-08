@@ -67,10 +67,10 @@ budget.
 | Capabilities    | The cabinet: six vellum and brass leaves on lapis, one pigment each (`CAP_PIGMENT`); `?view=cabinet` or `?view=list`, the list by default under 600px.          |
 | Capability (6)  | The protocol folio: a vellum plate in the capability's pigment, numbered steps on a gilt rail, its figure on vellum (figure tokens scoped to the leaf).        |
 | Co-scientist    | The notebook: vellum pages on lapis, the demo's states marked by word and position as well as colour.                                                          |
-| Instrument      | The rack: a brass faceplate (`data-dl-leaf="brass"`, oxblood on brass at 4.5:1 or better), jacks, a gilt readout; the bezel is CSS ticks, not a picture.        |
-| Methods         | The engraved plate: stages under gilt numerals on a rail; a sticky buff plate (from 900px by 600px) shows the one trace at the stage being read.               |
-| Ethics          | The deed: lettered clauses between gilt rules, the data-use request as a vellum plate; verdicts carry an icon and a word.                                       |
-| Open problems   | Eight sheets, alternately vellum and buff, under their numerals; two per row from 1000px, plain blocks below, nothing sticks.                                  |
+| Instrument      | The astrolabe bench: a 4:3 enamel glass in the mater's limb (360 gilt ticks, scale read inward, a ring ≥600px and arcs under it); gilt-hi trace, verdigris second series, gilt-lo hairlines at the 25% stops; calculators as lapis-2 panels. |
+| Methods         | The engraved plate: stages under gilt numerals on a rail; a buff plate in Figs. I to VI with letter keys, no grid, the engraver's hatch on the highlighted span, every layer faint at rest; sticky from 900px by 600px unless motion is reduced. |
+| Ethics          | The deed: the data-use request as a 760px vellum deed at the start with its wax seal (whole, Sealed; broken, Withheld; announced in a status region) and the sources beneath it, the co-scientist's rules in the end column; the deed comes first under 1000px. |
+| Open problems   | Eight vellum cards (one material, no buff) under lapis fields holding a foil numeral, "Unsolved" stamped once on the title band and written on every card; two per row from 1000px, plain blocks below, nothing sticks. |
 
 Retired with the legacy plates: the aluminium, bench and board pictures, the old gray plates (now shelf recipes
 `deeplink-plate-lateral` and `-medial`), and the page-only faces (Antonio, Chivo Mono, Fira Sans, Zilla Slab, Michroma,

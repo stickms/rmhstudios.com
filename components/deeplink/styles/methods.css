@@ -14,22 +14,22 @@
 
 /* the board: stages at the start, the plate at the end */
 .mt-board { display: grid; gap: clamp(24px, 4vw, 64px); max-inline-size: 1600px; margin-inline: auto; padding: 0 var(--dl-pad) clamp(32px, 5vw, 72px); }
-@media (min-width: 900px) and (min-height: 600px) { .mt-board { grid-template-columns: minmax(0, 1fr) minmax(380px, 0.78fr); align-items: start; } }
+@media (min-width: 900px) and (min-height: 600px) { .mt-board { grid-template-columns: minmax(0, 1fr) minmax(440px, 1.2fr); align-items: start; } }
 .mt-stages { display: grid; gap: 0; --pg-bg: var(--dl-lapis-1); --dl-ink: var(--dl-text); --dl-vellum: var(--dl-lapis-1); --dl-s1: var(--dl-gilt); --dl-s2: #9cc0ff; --dl-s3: var(--dl-carmine-hi); }
 .mt-side { order: -1; min-inline-size: 0; }
 @media (min-width: 900px) and (min-height: 600px) { .mt-side { order: 0; position: sticky; top: var(--mt-top); } }
 
 .mt-stage { position: relative; display: grid; grid-template-columns: 76px minmax(0, 1fr); column-gap: clamp(14px, 2.4vw, 32px); padding-block: clamp(28px, 4vw, 52px); }
 /* the gilt rail, drawn as each stage is reached */
-.mt-stage::before { content: ''; position: absolute; inset-block: 0; inset-inline-start: 38px; inline-size: 2px; margin-inline-start: -1px; background: var(--dl-gilt-lo); transform-origin: top; transition: transform 700ms var(--dl-ease-draw); }
-.mt-stage:first-child::before { inset-block-start: 40px; }
+.mt-stage::before { content: ''; position: absolute; inset-block: 0; inset-block-start: calc(clamp(28px, 4vw, 52px) + 58px); inset-inline-start: 38px; inline-size: 2px; margin-inline-start: -1px; background: var(--dl-gilt-lo); transform-origin: top; transition: transform 700ms var(--dl-ease-draw); }
 .mt-stage:last-child::before { inset-block-end: auto; block-size: 90px; }
+.mt-stage:not(:last-child)::before { inset-block-end: calc(-1 * clamp(28px, 4vw, 52px)); }
 .mt-board[data-armed] .mt-stage:not([data-seen])::before { transform: scaleY(0); }
-.mt-fp { position: relative; z-index: 1; align-self: start; display: grid; justify-items: center; padding: 6px 0; background: var(--dl-lapis-1); }
+.mt-fp { position: relative; z-index: 1; align-self: start; display: grid; justify-items: center; padding: 6px 0; }
 .mt-numeral { font-family: var(--dl-fell); font-size: 40px; line-height: 1; color: var(--dl-gilt); font-variant-caps: normal; }
 .dl-root:lang(ar) .mt-numeral { font-family: var(--dl-serif); }
 .mt-stage[aria-current='step'] .mt-numeral { color: var(--dl-gilt-hi); }
-.mt-stage[aria-current='step']::after { content: ''; position: absolute; inset-inline-start: -10px; inset-block: 36px auto; block-size: 52px; inline-size: 2px; background: var(--dl-gilt); }
+.mt-stage[aria-current='step']::after { content: ''; position: absolute; inset-inline-start: -10px; inset-block-start: calc(clamp(28px, 4vw, 52px) + 6px); block-size: 46px; inline-size: 2px; background: var(--dl-gilt); }
 
 .mt-body { min-inline-size: 0; display: grid; gap: 16px; align-content: start; }
 .mt-body p { max-inline-size: 62ch; text-wrap: pretty; }
@@ -43,36 +43,40 @@
 .mt-limits li::before { content: 'R' counter(lim); position: absolute; inset-inline-start: 0; font-family: var(--dl-mono); font-size: 13px; color: var(--dl-gilt); padding-block-start: 0.4em; }
 .dl-root[data-dl-page='methods'] .dl-cite { color: var(--dl-gilt-hi); }
 .dl-root[data-dl-page='methods'] .dl-figure { border-color: var(--dl-gilt-lo); }
-.dl-root[data-dl-page='methods'] .dl-stamp { color: var(--dl-carmine-hi); }
+.dl-root[data-dl-page='methods'] .dl-stamp { color: #ff9d7a; }
 
 /* the plate */
-.mt-sheet { margin: 0; padding: 18px 18px 14px; display: grid; gap: 10px; }
+.mt-sheet-fig { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-inline-size: 0; }
+.mt-sheet { margin: 0; padding: 14px; min-inline-size: 0; }
+.mt-sheet > .dl-orn { display: none; }
 .mt-sheet-scroll { overflow-x: auto; overscroll-behavior-x: contain; }
 .mt-sheet svg { display: block; inline-size: 100%; block-size: auto; direction: ltr; }
-@media (max-width: 699px) { .mt-sheet svg { min-inline-size: 560px; } }
-.mt-sh-grid path { stroke: var(--dl-ink-soft); stroke-width: 1; fill: none; opacity: 0.22; }
+@media (max-width: 899px) { .mt-sheet svg { min-inline-size: 600px; } }
 .mt-sh-axis { stroke: var(--dl-ink-soft); stroke-width: 1; fill: none; }
 .mt-sh-trace { stroke: var(--dl-ink); stroke-width: 1.4; fill: none; stroke-linejoin: round; }
 .mt-sh-truth { stroke: var(--dl-ink-soft); stroke-width: 1.2; fill: none; stroke-dasharray: 5 4; }
-.mt-sh-band { fill: #2a6436; opacity: 0.2; }
+.mt-sh-band { fill: url(#mt-hatch); stroke: #2a6436; stroke-width: 0.6; }
 .mt-sh-thr { stroke: var(--dl-carmine-ink); stroke-width: 1.4; stroke-dasharray: 7 4; fill: none; }
 .mt-sh-tick { stroke: var(--dl-ink); stroke-width: 2.5; }
 .mt-sh-bin { fill: #2a6436; }
-.mt-sh-held { fill: var(--dl-ink); opacity: 0.07; }
+.mt-sh-held { fill: url(#mt-hatch); opacity: 0.55; }
 .mt-sh-whisk { stroke: var(--dl-ink); stroke-width: 2; fill: none; }
 .mt-sh-dot { fill: #2a6436; }
 .mt-sh-report { fill: none; stroke: var(--dl-ink); stroke-width: 1.5; }
-.mt-sh-tag, .mt-sh-note, .mt-sh-rep { font-family: var(--dl-fell); font-style: italic; fill: var(--dl-ink); font-size: 14.5px; paint-order: stroke; stroke: var(--dl-buff); stroke-width: 4px; stroke-linejoin: round; }
-.mt-sh-note { fill: var(--dl-ink-soft); font-size: 14px; }
-.mt-sh-rep { font-size: 14.5px; }
-.mt-sheet-cap { font-style: italic; font-size: 15px; line-height: 1.45; color: var(--dl-ink-soft); }
-.mt-stamp { font-style: normal; font-size: 14px; font-variant-caps: all-small-caps; font-feature-settings: 'smcp', 'c2sc'; letter-spacing: 0.08em; border: 1px solid var(--dl-carmine-ink); color: var(--dl-carmine-ink); padding: 0 6px; }
+.mt-sh-fig { font-family: var(--dl-fell); font-style: normal; fill: var(--dl-ink); font-size: 15px; paint-order: stroke; stroke: var(--dl-buff); stroke-width: 4px; }
+.mt-sh-key { font-family: var(--dl-fell); font-style: italic; fill: #2a6436; font-size: 16px; }
+.mt-sh-tag, .mt-sh-note, .mt-sh-rep { font-family: var(--dl-fell); font-style: italic; fill: var(--dl-ink); font-size: 15px; paint-order: stroke; stroke: var(--dl-buff); stroke-width: 4px; stroke-linejoin: round; }
+.mt-sh-note { fill: var(--dl-ink-soft); font-size: 14.5px; }
+.mt-sh-rep { font-size: 15px; }
+.mt-sheet-cap { font-style: italic; font-size: 16px; line-height: 1.45; color: var(--dl-text-soft); max-inline-size: 62ch; }
+.mt-stamp { font-style: normal; font-size: 14px; font-variant-caps: all-small-caps; font-feature-settings: 'smcp', 'c2sc'; letter-spacing: 0.08em; border: 1px solid #ff9d7a; color: #ff9d7a; padding: 0 6px; }
 .mt-ly { transition: opacity 360ms var(--dl-ease-draw); }
+/* Every layer is engraved faintly at rest; the stage you are reading brightens the layers it adds. */
 .mt-board[data-armed][data-stage='1'] .mt-ly:is([data-from='2'], [data-from='3'], [data-from='5'], [data-from='6']),
 .mt-board[data-armed][data-stage='2'] .mt-ly:is([data-from='3'], [data-from='5'], [data-from='6']),
 .mt-board[data-armed][data-stage='3'] .mt-ly:is([data-from='5'], [data-from='6']),
 .mt-board[data-armed][data-stage='4'] .mt-ly:is([data-from='5'], [data-from='6']),
-.mt-board[data-armed][data-stage='5'] .mt-ly[data-from='6'] { opacity: 0; }
+.mt-board[data-armed][data-stage='5'] .mt-ly[data-from='6'] { opacity: 0.3; }
 
 /* the foot */
 .mt-foot { max-inline-size: 1600px; margin-inline: auto; padding: 32px var(--dl-pad) clamp(40px, 6vw, 88px); display: grid; gap: 20px; border-block-start: 1px solid var(--dl-gilt-lo); --pg-bg: var(--dl-lapis-1); --pg-ink: var(--dl-text); --pg-mute: var(--dl-text-soft); }
@@ -86,3 +90,5 @@
   .mt-numeral { font-size: 30px; }
 }
 @media (prefers-reduced-motion: reduce) { .mt-stage::before, .mt-ly { transition: none; } }
+/* Under reduced motion the plate is not sticky: all six stages are drawn, and nothing follows the reader. */
+@media (prefers-reduced-motion: reduce) { .mt-side { position: static !important; } }

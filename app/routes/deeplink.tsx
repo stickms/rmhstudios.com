@@ -5,6 +5,7 @@ import deeplinkCss from '@/components/deeplink/deeplink.css?url';
 // Deeplink Garamond (text and small capitals), IM Fell English (titles and the wordmark) and JetBrains Mono (figures) are
 // self-hosted (app/fonts/deeplink.css); the Latin text and title files are preloaded. Every page's own display face and sheet are linked from its own route. See lib/fonts/self-hosted.ts.
 import fontsCss from '@/app/fonts/deeplink.css?url';
+import mathFontCss from '@/app/fonts/deeplink-math.css?url';
 import garamondLatin from '@/app/fonts/vendor/upstream/deeplink-garamond/files/deeplink-garamond-latin-wght-normal.woff2?url';
 import fellLatin from '@/app/fonts/vendor/@fontsource/im-fell-english/files/im-fell-english-latin-400-normal.woff2?url';
 import { preloadFont } from '@/lib/fonts/self-hosted';
@@ -18,6 +19,7 @@ export const Route = createFileRoute('/deeplink')({
     meta: [{ title: 'RMH Deeplink' }],
     links: [
       { rel: 'stylesheet', href: fontsCss },
+      { rel: 'stylesheet', href: mathFontCss },
       preloadFont(garamondLatin),
       preloadFont(fellLatin),
       { rel: 'stylesheet', href: deeplinkCss },

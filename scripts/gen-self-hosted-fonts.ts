@@ -238,6 +238,12 @@ const GROUPS: Group[] = [
     ],
   },
   {
+    out: 'app/fonts/deeplink-math.css',
+    usedBy:
+      'app/routes/deeplink.tsx (STIX Two Math, the one face with an OpenType MATH table: every MathML formula on the Capability folios, the Instrument, Methods and Co-scientist pages; the file is preloaded on those routes)',
+    sources: [{ pkg: 'upstream/stix-two-math', css: ['400.css'], family: 'STIX Two Math' }],
+  },
+  {
     out: 'app/fonts/deeplink-hero.css',
     usedBy: 'app/routes/deeplink/index.tsx (IM Fell French Canon, roman and italic: the hero, 57.6px and up; both Latin files are preloaded)',
     sources: [

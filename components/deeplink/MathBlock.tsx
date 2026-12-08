@@ -3,13 +3,14 @@
  * that explains it; `MathBlock` frames one as an engraved cartouche with its caption.
  */
 import type { ReactNode } from 'react';
+import { Scroller } from './pieces';
 
 export function MathBlock({ children, caption, label }: { children: ReactNode; caption?: ReactNode; label: string }) {
   return (
     <figure className="dl-eq" aria-label={label}>
-      <div className="dl-eq-body">
+      <Scroller className="dl-eq-body" label={label}>
         <math display="block">{children}</math>
-      </div>
+      </Scroller>
       {caption ? <figcaption className="dl-eq-caption">{caption}</figcaption> : null}
     </figure>
   );

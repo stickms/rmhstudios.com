@@ -33,14 +33,19 @@
   font-size: 18px;
 }
 .cs-spread > * { position: relative; }
+/* Openings: each is a pair of facing pages read left then right, about one or two screens tall, with the gutter repeated. The
+   references are one colophon across the foot, never crossing a gutter. Under 1100px the pages simply follow each other. */
+.cs-opening { display: grid; gap: clamp(28px, 4vw, 48px); position: relative; }
+.cs-opening + .cs-opening { margin-block-start: clamp(36px, 5vw, 64px); padding-block-start: clamp(36px, 5vw, 64px); border-block-start: 1px solid var(--dl-gilt-lo); }
+.cs-page { min-inline-size: 0; display: grid; gap: 0; align-content: start; }
+.cs-page > :first-child, .cs-page > .cs-cont > :first-child { margin-block-start: 0; }
+.cs-page > .cs-entry:first-child { border-block-start: 0; padding-block-start: 0; }
+.cs-cont { display: grid; }
 @media (min-width: 1100px) {
-  .dl-root .cs-spread { columns: 2; column-gap: 96px; padding-inline: 56px; }
-  .cs-spread::before { content: ''; position: absolute; inset-block: 8px; inset-inline-start: calc(50% - 28px); inline-size: 56px; background: linear-gradient(to right, transparent, rgb(91 71 49 / 0.16) 46%, rgb(91 71 49 / 0.3) 50%, rgb(91 71 49 / 0.16) 54%, transparent); pointer-events: none; }
-  .dl-root:dir(rtl) .cs-spread::before { inset-inline-start: auto; inset-inline-end: calc(50% - 28px); }
-  .cs-row, .cs-loop-list > li, .cs-entry-head, .cs-frontis { break-inside: avoid; }
-  .cs-entry-head, .cs-h2 { break-after: avoid; }
+  .cs-opening { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 96px; }
+  .cs-opening::before { content: ''; position: absolute; inset-block: -8px; inset-inline-start: calc(50% - 28px); inline-size: 56px; background: linear-gradient(to right, transparent, rgb(91 71 49 / 0.16) 46%, rgb(91 71 49 / 0.3) 50%, rgb(91 71 49 / 0.16) 54%, transparent); pointer-events: none; }
+  .dl-root:dir(rtl) .cs-opening::before { inset-inline-start: auto; inset-inline-end: calc(50% - 28px); }
 }
-@media (max-width: 1099px) { .cs-spread::before { content: none; } }
 
 .cs-frontis { margin: 0 0 24px; display: grid; gap: 6px; inline-size: min(280px, 100%); }
 .cs-frontis img { inline-size: 100%; block-size: auto; }
@@ -54,7 +59,7 @@
 .cs-p { font-size: 18px; line-height: 28px; max-inline-size: 62ch; text-wrap: pretty; hanging-punctuation: first; }
 
 .cs-loop, .cs-example { display: grid; gap: 6px; align-content: start; }
-.cs-example { margin-block-start: clamp(32px, 5vw, 56px); }
+.cs-example { margin-block-start: 0; }
 .cs-loop-list { display: grid; margin-block-start: 12px; border-block-start: 1px solid var(--dl-gilt-lo); }
 .cs-loop-list > li { border-block-end: 1px solid color-mix(in srgb, var(--dl-ink) 30%, transparent); padding-block: 14px; }
 .cs-row { display: grid; gap: 6px; }
@@ -100,7 +105,7 @@
 .cs-limits li::before { content: counter(lim) '.'; font-family: var(--dl-mono); font-size: 13px; color: var(--pg-accent); padding-block-start: 0.35em; }
 .cs-witness { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-block-start: 24px; }
 .cs-witness span { border-block-start: 1px solid var(--dl-ink); padding-block-start: 4px; font-size: 15px; font-variant-caps: all-small-caps; font-feature-settings: 'smcp', 'c2sc'; letter-spacing: 0.08em; color: var(--dl-ink-soft); }
-.cs-refs { margin-block-start: clamp(28px, 4vw, 44px); padding-block-start: 16px; border-block-start: 1px solid var(--dl-gilt-lo); column-span: all; }
+.cs-refs { margin-block-start: clamp(36px, 5vw, 64px); padding-block-start: 20px; border-block-start: 3px double var(--dl-gilt-lo); max-inline-size: none; }
 
 /* The pen plots as the page scrolls, where the browser can; elsewhere figures.css draws each trace once on load. */
 @media (prefers-reduced-motion: no-preference) {

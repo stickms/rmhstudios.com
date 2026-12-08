@@ -1,0 +1,3 @@
+upstream/stix-two-math: STIX Two Math 2.x from @fontsource/stix-two-math@5.3.1 (stixfonts, OFL-1.1, Reserved Font Name "STIX" applies: used with the name unchanged).
+Source file stix-two-math-latin-400-normal.woff2 sha256 8b2a6834cfe1f4e0f3724ffa59fe92000013fc5a4c41e6a3f438006c26c60f0d
+Subset: ASCII, Latin-1, Greek capitals and small, operators U+2200-22FF, arrows, sub/superscripts, math italic and bold, double-struck, script alphabets; layout features ssty,dtls,flac,kern,rtlm; the OpenType MATH table kept whole (radicals, fraction bars, script shifts, large operators). Made with fonttools pyftsubset 4.69.1; 86,604 bytes.

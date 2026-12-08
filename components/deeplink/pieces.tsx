@@ -2,7 +2,7 @@
  * RMH Deeplink's lapis pieces: counted ornament, the vellum plate and the title band. Everything renders complete in
  * server HTML.
  */
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 /** A counted piece of ornament: a found picture printed through a mask in gilt (deeplink.css, `.dl-orn`). */
 export function Ornament({ kind, className = '' }: { kind: 'corner' | 'rosette' | 'vine' | 'astrolabe'; className?: string }) {
@@ -87,6 +87,36 @@ export function ViewToggle<T extends string>({
           {o.label}
         </button>
       ))}
+    </div>
+  );
+}
+
+/**
+ * A sideways scroller for what is wider than its column (a block equation, a chart under 460px): shadows at the ends say
+ * there is more (`.dl-scroll`), and once it really overflows it takes a tab stop and a name so a keyboard reader can pan it.
+ */
+export function Scroller({ label, className = '', children }: { label: string; className?: string; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [overflows, setOverflows] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => setOverflows(el.scrollWidth > el.clientWidth + 1);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return (
+    <div
+      ref={ref}
+      className={`dl-scroll ${className}`.trim()}
+      data-overflow={overflows || undefined}
+      tabIndex={overflows ? 0 : undefined}
+      role={overflows ? 'group' : undefined}
+      aria-label={overflows ? label : undefined}
+    >
+      {children}
     </div>
   );
 }

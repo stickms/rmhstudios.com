@@ -1,7 +1,7 @@
 /**
- * Open problems: what nobody has solved, the co-scientist included, and what it can contribute to each. Eight sheets
- * stacked like a deck of marked-up cards; on a tall desktop screen each sheet sticks and the next slides over it, so
- * the title strip of every earlier sheet stays at the top (a link back to it). Anywhere else they are plain blocks.
+ * Open problems: what nobody has solved, the co-scientist included, and what it can contribute to each. Eight cards, one
+ * material (a vellum face under a lapis field that holds its foil numeral), two to a row from 1000px and one column
+ * below, none of them sticky. "Unsolved" is stamped once on the title band and written on every card.
  */
 import { useTranslation } from 'react-i18next';
 import type { CitationId } from '../data/citations';
@@ -108,29 +108,29 @@ export function OpenProblemsPage() {
         className="op-head"
         size="xl"
         title={t('open.title', { defaultValue: 'Open problems' })}
-        eyebrow={t('open.kicker', { defaultValue: 'Eight sheets, none of them closed' })}
-        lede={t('open.lede-2', {
-          defaultValue: 'None of these is solved, by the co-scientist or anyone else. Each sheet says why it is hard and what the co-scientist can usefully do in the meantime.',
+        eyebrow={t('open.kicker-cards', { defaultValue: 'Eight cards, none of them closed' })}
+        lede={t('open.lede-cards', {
+          defaultValue: 'None of these is solved, by the co-scientist or anyone else. Each card says why it is hard and what the co-scientist can usefully do in the meantime.',
         })}
-      />
+      >
+        <p className="op-stamp dl-sc">{t('open.stamp', { defaultValue: 'Unsolved' })}</p>
+      </TitleBand>
 
       <ol className="op-deck">
         {problems.map((p, i) => (
-          <li key={p.id} id={`p-${p.id}`} className="op-sheet dl-plate" data-dl-leaf={i % 2 ? 'buff' : 'vellum'}>
+          <li key={p.id} id={`p-${p.id}`} className="op-sheet dl-plate" data-dl-leaf="vellum">
             <a
               className="op-strip"
               href={`#p-${p.id}`}
               aria-label={t('open.back', { defaultValue: 'Back to problem {{n}}: {{title}}', n: i + 1, title: p.title })}
             >
-              <span className="op-count">{t('open.count', { defaultValue: '{{n}} of {{total}}', n: i + 1, total })}</span>
-              <span className="op-strip-title" aria-hidden="true">
-                {p.title}
+              <span className="op-num dl-foil-text" aria-hidden="true">
+                {plateNumeral(i + 1, i18n.language)}
               </span>
+              <span className="op-count">{t('open.count', { defaultValue: '{{n}} of {{total}}', n: i + 1, total })}</span>
             </a>
             <div className="op-body">
-              <p className="op-num" aria-hidden="true">
-                {plateNumeral(i + 1, i18n.language)}
-              </p>
+              <p className="op-unsolved dl-sc">{t('open.stamp', { defaultValue: 'Unsolved' })}</p>
               <div className="op-text">
                 <h2 className="op-h2">{p.title}</h2>
                 <div className="op-cols">

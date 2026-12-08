@@ -10,6 +10,7 @@
   --dl-s1: #2d4fa8;
   --dl-s2: var(--dl-carmine);
   --dl-s3: #8a4a00;
+  --dl-stamp: var(--dl-carmine-ink);
 }
 .dl-root [data-dl-leaf='buff'] {
   --pg-bg: var(--dl-buff);
@@ -19,21 +20,23 @@
 }
 .dl-root .dl-figure { display: grid; gap: 10px; padding-block: 14px; border-block: 1px solid var(--dl-gilt-lo); margin-block: 20px; color: var(--pg-ink); }
 .dl-root .dl-figure-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
-.dl-root .dl-figure-head .dl-sc { font-family: var(--dl-serif); font-size: 15px; color: var(--dl-ink-soft); font-weight: 500; }
+.dl-root .dl-figure-head .dl-sc { font-family: var(--dl-serif); font-size: 15px; color: var(--pg-mute); font-weight: 500; }
 .dl-root .dl-figure-title { font-weight: 600; font-size: 17px; line-height: 1.25; }
-.dl-root .dl-stamp { margin-inline-start: auto; font-family: var(--dl-mono); font-size: 12px; border: 1px solid currentColor; padding: 2px 8px; color: var(--dl-carmine-ink); }
-.dl-root .dl-figure-body svg { inline-size: 100%; block-size: auto; overflow: visible; }
+.dl-root .dl-stamp { margin-inline-start: auto; font-family: var(--dl-mono); font-size: 12px; border: 1px solid currentColor; padding: 2px 8px; color: var(--dl-stamp, #ff9d7a); }
+/* A chart never prints smaller than 460px wide (the 640-unit plot at 0.72), so its type, set in user units below, never prints under 12px. Narrower columns scroll the chart, with shadows at the ends. */
+.dl-root .dl-figure-body > svg { inline-size: 100%; min-inline-size: 460px; block-size: auto; overflow: visible; }
+.dl-root .dl-figure-body:focus-visible { outline-offset: -2px; }
 .dl-root .dl-figure-caption { font-size: 16px; line-height: 1.5; color: var(--pg-mute); max-inline-size: 62ch; text-wrap: pretty; }
 .dl-root .dl-figure-data summary { cursor: pointer; font-family: var(--dl-mono); font-size: 12px; letter-spacing: 0.04em; min-block-size: 44px; display: flex; align-items: center; }
 .dl-root .dl-axes { font-family: var(--dl-mono); }
 .dl-root .dl-grid { stroke: var(--pg-ink); stroke-opacity: 0.14; }
 .dl-root .dl-tickmark, .dl-root .dl-axis { stroke: var(--pg-ink); stroke-width: 1.2; fill: none; }
-.dl-root .dl-tick { font-size: 12px; fill: var(--pg-mute); }
-.dl-root .dl-axis-label { font-family: var(--dl-serif); font-style: italic; font-size: 14px; fill: var(--pg-ink); }
+.dl-root .dl-tick { font-size: 17px; fill: var(--pg-mute); }
+.dl-root .dl-axis-label { font-family: var(--dl-serif); font-style: italic; font-size: 20px; fill: var(--pg-ink); }
 .dl-root .dl-series { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .dl-root .dl-series-thin { stroke-width: 1; }
 .dl-root .dl-ref { stroke-width: 1.5; stroke-dasharray: 10 5; fill: none; }
-.dl-root .dl-direct { font-family: var(--dl-serif); font-size: 14px; fill: var(--pg-ink); paint-order: stroke; stroke: var(--pg-bg); stroke-width: 4px; stroke-linejoin: round; }
+.dl-root .dl-direct { font-family: var(--dl-serif); font-size: 19px; fill: var(--pg-ink); paint-order: stroke; stroke: var(--pg-bg); stroke-width: 4px; stroke-linejoin: round; }
 .dl-root .dl-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 15px; }
 .dl-root .dl-legend li { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .dl-root .dl-table-wrap { overflow-x: auto; }
@@ -43,7 +46,9 @@
 .dl-root .dl-table td { font-family: var(--dl-mono); font-size: 13px; }
 .dl-root .dl-table thead th { font-family: var(--dl-mono); font-size: 12px; letter-spacing: 0.04em; font-weight: 500; }
 .dl-root .dl-eq { display: grid; gap: 6px; padding-block: 12px; border-block-end: 1px solid color-mix(in srgb, var(--pg-ink) 30%, transparent); }
-.dl-root .dl-eq-body { font-size: clamp(18px, 1.8vw, 22px); direction: ltr; overflow-x: auto; }
+.dl-root .dl-eq { min-inline-size: 0; }
+.dl-root .dl-eq-body { font-size: clamp(18px, 1.8vw, 22px); min-inline-size: 0; padding-block: 4px; }
+.dl-root .dl-eq-body > math { padding-inline: 2px; }
 .dl-root .dl-eq-caption { font-size: 16px; color: var(--pg-mute); font-style: italic; max-inline-size: 60ch; text-wrap: pretty; }
 @media (prefers-reduced-motion: no-preference) {
   .dl-root .dl-trace { stroke-dasharray: var(--dl-len, 2400); stroke-dashoffset: var(--dl-len, 2400); animation: dl-plot 900ms var(--dl-ease-draw) 120ms forwards; }
