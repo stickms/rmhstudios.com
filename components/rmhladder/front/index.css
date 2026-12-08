@@ -1,59 +1,49 @@
 /**
- * /rmhladder: the board in the hall. Loaded by the index route only, with Fjalla One and DM Mono
- * (app/fonts/rmhladder-index.css).
+ * /rmhladder: the board in the lobby of the pink pages. Loaded by the index route only. The page is two grounds: a
+ * board band (the dark `--lxs-board`, flap cells on `--lxs-board-2`) with the headline, the next-run clock, the counts
+ * and the rows, then salmon newsprint for how a row gets on the board, the three numbers and the desk.
  *
- * Palette (--p-*): ground #0e0f0c, row surface #181a15, ink #f3efe3 (16.7:1 on ground), muted #a9a89a (8.0 on ground,
- * 7.3 on surface), amber #f2b134 (10.2 on ground; ground on amber 10.2), "needs a person" #ff8a73 (8.4). The seam
- * #6f7062 (3.8:1) is a non-text boundary. State is never colour alone: NEW and EXPIRING are words, and an expiring
- * row also carries a flag glyph and an underline.
+ * Every colour and face is the site's (rmhladder.css: the scheme tokens and the common --p-* names a `data-ground`
+ * binds); nothing here sets a ground, a hex or a font-family. Board ink 16.07:1, muted 8.66, orange 7.12 and blue-hi
+ * 10.01 on the board; on paper ink 13.15 and orange-ink 5.73. State is never colour alone: NEW and EXPIRING are words, an
+ * expiring row also carries a flag glyph and an underline, verified carries its word.
  *
  * Cost: the board is about 800 text tiles, transforms-free; the first-view shuffle is one rAF loop that edits text
  * nodes for about 1.6 s and then stops. Nothing runs at rest, off-screen or in a hidden tab.
  */
 
 .lxp-board {
-  --p-bg: #0e0f0c;
-  --p-surface: #181a15;
-  --p-ink: #f3efe3;
-  --p-muted: #a9a89a;
-  --p-accent: #f2b134;
-  --p-accent-ink: #0e0f0c;
-  --p-danger: #ff8a73;
-  --p-seam: #6f7062;
-  --p-line: #2b2d24;
-  --lxb-display: 'Fjalla One', 'Arial Narrow', Impact, sans-serif;
-  --lxb-mono: 'DM Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
-
+  --lxb-display: var(--lxs-cond);
+  --lxb-mono: var(--lxs-mono);
+  font-family: var(--lxs-sans);
+  font-size: var(--lxs-fs-body);
+  line-height: 1.55;
+  overflow-x: clip;
+  background: var(--lxs-paper);
+}
+.lxb-hall {
   min-block-size: calc(100svh - var(--lxc-bar-h));
   background: var(--p-bg);
   color: var(--p-ink);
-  font-family: var(--lx-sans);
-  font-size: 1.0625rem;
-  line-height: 1.55;
-  overflow-x: clip;
 }
-.lxp-board *:focus-visible {
-  outline: 2px solid var(--p-accent);
-  outline-offset: 2px;
-}
-.lxp-board ::selection {
-  background: var(--p-accent);
-  color: var(--p-accent-ink);
+.lxb-paper {
+  background: var(--p-bg);
+  color: var(--p-ink);
 }
 
 .lxb-label {
   margin: 0;
   font-family: var(--lxb-mono);
-  font-size: 0.75rem;
+  font-size: var(--lxs-fs-label);
   font-weight: 500;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--p-muted);
 }
 .lxb-fine {
   margin: 0;
   font-family: var(--lxb-mono);
-  font-size: 0.75rem;
+  font-size: var(--lxs-fs-label);
   letter-spacing: 0.04em;
   color: var(--p-muted);
 }
@@ -77,14 +67,14 @@
   align-content: start;
   gap: 0.6rem;
   padding-inline-start: clamp(1rem, 2.5vw, 2.5rem);
-  border-inline-start: 1px solid var(--p-line);
+  border-inline-start: 1px solid var(--p-hair);
 }
 .lxb-title {
   margin: 0.9rem 0 0;
   font-family: var(--lxb-display);
-  font-weight: 400;
-  font-size: clamp(3.5rem, 8.6vw, 8.25rem);
-  line-height: 0.88;
+  font-weight: 700;
+  font-size: var(--lxs-fs-board);
+  line-height: 0.92;
   letter-spacing: 0.005em;
   text-transform: uppercase;
   text-wrap: balance;
@@ -102,53 +92,33 @@
   gap: 0.75rem;
   margin-block-start: 1.5rem;
 }
-.lxb-btn {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: 48px;
-  padding-inline: 1.4rem;
-  border: 1px solid var(--p-seam);
-  background: transparent;
-  color: var(--p-ink);
-  font-family: var(--lxb-mono);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  text-decoration: none;
-  transition: background-color 120ms ease, border-color 120ms ease;
-}
-.lxb-btn:hover {
-  border-color: var(--p-ink);
-  background: var(--p-surface);
-}
-.lxb-btn[data-primary] {
-  border-color: var(--p-accent);
-  background: var(--p-accent);
-  color: var(--p-accent-ink);
-}
-.lxb-btn[data-primary]:hover {
-  background: #ffc95a;
-}
 
 /* ── Split-flap tiles ─────────────────────────────────────────────── */
 
 .lxb-cell {
   display: inline-flex;
+  flex-direction: column;
   gap: 1px;
   font-family: var(--lxb-mono);
   font-weight: 500;
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   line-height: 1;
   white-space: nowrap;
+}
+.lxb-cell__row {
+  display: inline-flex;
+  gap: 1px;
+}
+.lxb-plain {
+  display: none;
 }
 .lxb-fl {
   display: inline-grid;
   place-items: center;
-  inline-size: 0.82em;
-  block-size: 1.75em;
+  inline-size: 0.72em;
+  block-size: 1.7em;
   border-radius: 2px;
-  background-color: var(--p-surface);
+  background-color: var(--p-sheet);
   /* the flap seam: one dark hairline across the middle */
   background-image: linear-gradient(
     to bottom,
@@ -163,11 +133,11 @@
   color: transparent;
 }
 .lxb-fl[data-turn='1'] {
-  background-color: #23261c;
+  background-color: var(--lxs-board);
 }
 .lxb-fl--xl {
   font-family: var(--lxb-display);
-  font-weight: 400;
+  font-weight: 700;
   inline-size: 0.74em;
   block-size: 1.2em;
   font-size: clamp(3rem, 6.4vw, 5.5rem);
@@ -203,10 +173,10 @@
   font-family: var(--lxb-display);
   font-size: clamp(3rem, 6.4vw, 5.5rem);
   line-height: 1.1;
-  color: var(--p-accent);
+  color: var(--p-orange);
 }
 .lxb-next__tiles .lxb-fl--xl {
-  color: var(--p-accent);
+  color: var(--p-orange);
 }
 
 .lxb-counts {
@@ -215,7 +185,7 @@
   gap: 1rem 1.25rem;
   margin: 0.75rem 0 0;
   padding-block-start: 1rem;
-  border-block-start: 1px solid var(--p-line);
+  border-block-start: 1px solid var(--p-hair);
 }
 .lxb-counts__item {
   display: grid;
@@ -243,7 +213,10 @@
   text-underline-offset: 0.25em;
 }
 .lxb-link-inline:hover {
-  color: var(--p-accent);
+  color: var(--p-orange);
+}
+.lxb-paper .lxb-link-inline {
+  color: var(--p-blue);
 }
 
 /* ── The board ────────────────────────────────────────────────────── */
@@ -255,7 +228,7 @@
 }
 .lxb-board {
   overflow-x: auto;
-  border-block-start: 1px solid var(--p-seam);
+  border-block-start: 1px solid var(--p-edge);
 }
 .lxb-table {
   inline-size: 100%;
@@ -286,7 +259,7 @@
 .lxb-table tbody th[scope='row'] {
   padding: 0 1rem 0 0;
   block-size: 2.75rem;
-  border-block-end: 1px solid var(--p-line);
+  border-block-end: 1px solid var(--p-hair);
   text-align: start;
   font-weight: 400;
   vertical-align: middle;
@@ -303,23 +276,39 @@
 }
 .lxb-link:hover .lxb-fl,
 .lxb-link:focus-visible .lxb-fl {
-  color: var(--p-accent);
+  color: var(--p-orange);
+}
+.lxb-all {
+  margin: 1.25rem 0 0;
+  font-family: var(--lxb-mono);
+  font-size: var(--lxs-fs-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.lxb-all .lxb-link-inline {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  color: var(--p-blue);
 }
 .lxb-link:hover .lxb-cell {
   text-decoration: underline;
-  text-decoration-color: var(--p-accent);
+  text-decoration-color: var(--p-orange);
   text-underline-offset: 6px;
 }
 
 .lxb-st--new .lxb-fl {
-  background-color: var(--p-accent);
+  background-color: var(--p-orange);
   background-image: linear-gradient(
     to bottom,
     transparent calc(50% - 0.5px),
-    #b57d12 calc(50% - 0.5px) calc(50% + 0.5px),
+    var(--lxs-board) calc(50% - 0.5px) calc(50% + 0.5px),
     transparent calc(50% + 0.5px)
   );
-  color: var(--p-accent-ink);
+  color: var(--p-on-fill);
+}
+.lxb-st--verified .lxb-fl {
+  color: var(--p-blue);
 }
 .lxb-st--probable .lxb-fl {
   color: var(--p-muted);
@@ -335,11 +324,10 @@
   inset-block-start: 50%;
   translate: 0 -50%;
   font-size: 0.7rem;
-  color: var(--p-danger);
+  color: var(--p-orange);
 }
 .lxb-st--expiring .lxb-fl {
-  color: var(--p-danger);
-  box-shadow: inset 0 -2px 0 var(--p-danger);
+  color: var(--p-orange);
 }
 
 .lxb-pips {
@@ -353,7 +341,7 @@
   display: block;
   inline-size: 4px;
   block-size: 14px;
-  border: 1px solid var(--p-seam);
+  border: 1px solid var(--p-edge);
 }
 .lxb-pips i[data-on] {
   background: var(--p-ink);
@@ -364,7 +352,7 @@
 }
 
 .lxb-empty-row .lxb-fl {
-  color: var(--p-accent);
+  color: var(--p-orange);
 }
 .lxb-blank td {
   block-size: 2.75rem;
@@ -387,7 +375,7 @@
     padding-inline-start: 0;
     padding-block-start: 1.5rem;
     border-inline-start: 0;
-    border-block-start: 1px solid var(--p-line);
+    border-block-start: 1px solid var(--p-hair);
   }
   .lxb-counts {
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -414,7 +402,7 @@
     align-items: center;
     gap: 0.35rem 0.9rem;
     padding-block: 0.8rem;
-    border-block-end: 1px solid var(--p-line);
+    border-block-end: 1px solid var(--p-hair);
   }
   .lxb-table td,
   .lxb-table tbody th[scope='row'] {
@@ -426,22 +414,48 @@
   .lxb-c-status {
     order: 1;
   }
-  .lxb-c-prog {
-    order: 2;
-  }
   .lxb-c-score {
-    order: 3;
+    order: 2;
     margin-inline-start: auto;
   }
   .lxb-c-role {
-    order: 4;
+    order: 3;
     flex: 1 0 100%;
   }
   .lxb-c-company {
-    order: 5;
+    order: 4;
+    flex: 1 0 100%;
   }
+  /* Programme and city stay for a screen reader; the row itself is two lines. */
+  .lxb-c-prog,
   .lxb-c-city {
-    order: 6;
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .lxb-table tbody.lxb-top tr.lxb-row:nth-child(n + 7),
+  .lxb-table tbody.lxb-exp tr.lxb-row:nth-child(n + 4) {
+    display: none;
+  }
+  /* Company and role read as text, in full, wrapping; the tiles stay for the status and the fit. */
+  .lxb-cell[data-plain] {
+    display: none;
+  }
+  .lxb-plain {
+    display: block;
+    font-family: var(--lxs-cond);
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--p-ink);
+    text-wrap: balance;
+  }
+  .lxb-c-company .lxb-plain {
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: var(--p-muted);
   }
   .lxb-grp {
     display: block;
@@ -471,10 +485,37 @@
   max-inline-size: 90rem;
   margin-inline: auto;
   padding: clamp(2.5rem, 6vw, 5rem) var(--lx-gutter);
-  border-block-start: 1px solid var(--p-line);
 }
-.lxb-band__label {
-  margin-block-end: 1.75rem;
+.lxb-paper .lxb-band__label {
+  margin: 0 0 1.25rem;
+  font-family: var(--lxs-serif);
+  font-size: var(--lxs-fs-h2);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  text-transform: none;
+  color: var(--p-ink);
+}
+.lxb-band__label::after {
+  content: '';
+  display: block;
+  inline-size: 100%;
+  block-size: 6px;
+  margin-block-start: 0.9rem;
+  background:
+    linear-gradient(var(--lxs-orange-ink), var(--lxs-orange-ink)) 0 0 / 1px 6px no-repeat,
+    linear-gradient(var(--p-ink), var(--p-ink)) 0 0 / 100% 1px no-repeat,
+    linear-gradient(var(--p-ink), var(--p-ink)) 0 5px / 100% 1px no-repeat,
+    linear-gradient(90deg, var(--p-ink) 1px, transparent 1px) 0 0 / 32px 6px repeat-x;
+}
+.lxb-band__label:dir(rtl)::after {
+  background-position:
+    100% 0,
+    0 0,
+    0 5px,
+    100% 0;
+}
+.lxb-step__link:hover {
+  background: var(--p-inset);
 }
 
 .lxb-steps {
@@ -483,7 +524,9 @@
   list-style: none;
   margin: 0;
   padding: 0;
-  border-block-start: 1px solid var(--p-seam);
+}
+.lxb-band + .lxb-band {
+  padding-block-start: 0;
 }
 .lxb-step__link {
   display: grid;
@@ -491,7 +534,7 @@
   gap: 0.5rem;
   block-size: 100%;
   padding: 1.1rem 1.1rem 1.5rem;
-  border-inline-start: 1px solid var(--p-line);
+  border-inline-start: 1px solid var(--p-hair);
   color: inherit;
   text-decoration: none;
   transition: background-color 120ms ease;
@@ -501,16 +544,20 @@
   padding-inline-start: 0;
 }
 .lxb-step__link:hover {
-  background: var(--p-surface);
+  background: var(--p-sheet);
 }
 .lxb-step__n {
-  font-family: var(--lxb-mono);
-  font-size: 0.8125rem;
-  color: var(--p-accent);
+  font-family: var(--lxs-serif);
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--p-blue);
+  font-variant-numeric: lining-nums;
 }
 .lxb-step__name {
-  font-size: 1.0625rem;
-  font-weight: 600;
+  font-family: var(--lxs-serif);
+  font-size: 1.1875rem;
+  font-weight: 650;
   line-height: 1.25;
 }
 .lxb-step__line {
@@ -527,7 +574,7 @@
     padding-inline-start: 0;
   }
   .lxb-step:nth-child(n + 4) .lxb-step__link {
-    border-block-start: 1px solid var(--p-line);
+    border-block-start: 1px solid var(--p-hair);
   }
 }
 @media (max-width: 47.99rem) {
@@ -539,7 +586,7 @@
     grid-template-columns: 2.25rem 1fr;
     padding: 1rem 0;
     border-inline-start: 0;
-    border-block-start: 1px solid var(--p-line);
+    border-block-start: 1px solid var(--p-hair);
   }
   .lxb-step:first-child .lxb-step__link {
     border-block-start: 0;
@@ -562,14 +609,15 @@
 }
 .lxb-fig li {
   padding-block-start: 1rem;
-  border-block-start: 1px solid var(--p-seam);
+  border-block-start: 2px solid var(--lxs-orange-ink);
 }
 .lxb-fig__num {
   margin: 0;
   font-family: var(--lxb-display);
-  font-size: clamp(6rem, 13vw, 11.5rem);
+  font-weight: 700;
+  font-size: clamp(5rem, 11vw, 9.5rem);
   line-height: 0.9;
-  color: var(--p-accent);
+  color: var(--p-ink);
   font-variant-numeric: tabular-nums;
 }
 .lxb-fig__label {
@@ -625,21 +673,23 @@
   align-items: start;
   min-block-size: 5.5rem;
   padding-block: 1.1rem 1.25rem;
-  border-block-start: 1px solid var(--p-seam);
+  border-block-start: 1px solid var(--p-edge);
   color: inherit;
   text-decoration: none;
 }
 .lxb-tool__n {
   grid-area: n;
-  font-family: var(--lxb-mono);
-  font-size: 0.8125rem;
-  color: var(--p-accent);
+  font-family: var(--lxs-serif);
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--p-blue);
   padding-block-start: 0.25rem;
 }
 .lxb-tool__name {
   grid-area: name;
-  font-size: 1.15rem;
-  font-weight: 600;
+  font-family: var(--lxs-serif);
+  font-size: 1.25rem;
+  font-weight: 650;
 }
 .lxb-tool__line {
   grid-area: line;
@@ -659,12 +709,12 @@
 }
 .lxb-tool:hover .lxb-tool__name {
   text-decoration: underline;
-  text-decoration-color: var(--p-accent);
+  text-decoration-color: var(--p-orange);
   text-decoration-thickness: 2px;
   text-underline-offset: 0.25em;
 }
 .lxb-tool:hover .lxb-tool__go {
-  color: var(--p-accent);
+  color: var(--p-orange);
 }
 @media (max-width: 55.99rem) {
   .lxb-tools {

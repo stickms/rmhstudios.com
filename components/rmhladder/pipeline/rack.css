@@ -1,68 +1,24 @@
 /**
- * /rmhladder/pipeline: an equipment rack in a dark room. Loaded by this route only, with Sometype Mono
- * (app/fonts/rmhladder-pipeline.css; its Latin file is preloaded).
+ * /rmhladder/pipeline: seven shelves of strips, set on the pink pages. Loaded by this route only. A salmon paper head
+ * (kicker, Source Serif title, the rail rule, the exports) over a board band: the shelves are `--lxs-board-2` faces on the
+ * board, a shelf label is IBM Plex Sans Condensed 700 caps, the count and the lit shelf are orange. A strip is a sheet
+ * (ink on `--lxs-sheet`, DM Mono fields) laid on the shelf; it carries a stage glyph AND the shelf's word, and the
+ * selected strip carries a ▸ and aria-pressed as well as the orange ring. Ink on a strip is 15.79:1, meta 7.26.
  *
- * Palette (--p-*): ground #12161a over the rack-metal texture, ink #e8edf0 (14.8:1), muted #a9b4bc (8.2:1), faceplate
- * #1c242b, blade #222b33, rack rules #5d6a74 (3.4:1 on the faceplate), amber #f5b83d (10.4:1 on the ground; dark ink
- * #14181c on it is 10:1). Lamps are a shape as well as a colour (hollow square, hollow ring, solid dot, half dot,
- * solid dot with a bar, solid square) and the bay's plate always says the stage in words; the selected blade carries
- * a ▸ and aria-pressed as well as the amber ring.
- *
- * Cost: static CSS, no animation, no script of its own. Texture: one 4 KB webp tiled at 512px.
+ * Cost: static CSS, no animation, no script of its own, no texture.
  */
 
 .lxp-rack {
-  --p-ground: #12161a;
-  --p-face: #1c242b;
-  --p-blade: #222b33;
-  --p-blade-hi: #2c3742;
-  --p-ink: #e8edf0;
-  --p-muted: #a9b4bc;
-  --p-rule: #5d6a74;
-  --p-hair: #36424b;
-  --p-amber: #f5b83d;
-  --p-on-amber: #14181c;
-  --p-danger: #ff9f8a;
-  --lxr-mono: 'Sometype Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
-  --lxr-tex: url('/images/rmhladder/rack-metal.webp');
-
-  --lx-ink: var(--p-ink);
-  --lx-sepia: var(--p-muted);
-  --lx-rule: var(--p-rule);
-  --lx-hair: var(--p-hair);
-  --lx-paper: var(--p-ground);
-  --lx-paper-raised: var(--p-face);
-  --lx-paper-sunk: #0e1215;
-  --lx-sanguine: var(--p-amber);
-  --lx-sanguine-deep: #ffd37a;
-  --lx-on-accent: var(--p-on-amber);
-  --lx-carmine: var(--p-danger);
-  --lx-verdigris: #7fd6a2;
-  --lx-amber: var(--p-amber);
-  --site-bg: var(--p-ground);
-  --site-bg-subtle: #0e1215;
-  --site-text: var(--p-ink);
-  --site-text-muted: var(--p-muted);
-  --site-border: var(--p-rule);
-  --site-accent: var(--p-amber);
-  --site-accent-fg: var(--p-on-amber);
-  --site-danger: var(--p-danger);
-  --site-surface: var(--p-face);
-  --site-surface-hover: var(--p-blade-hi);
-  --focus-ring: var(--p-amber);
+  --lxr-mono: var(--lxs-mono);
+  --lxr-cond: var(--lxs-cond);
 
   min-block-size: calc(100svh - var(--lxc-bar-h) - 3rem);
-  padding-block: clamp(1.25rem, 3vw, 2.5rem) clamp(3rem, 7vw, 5rem);
-  background: var(--p-ground) var(--lxr-tex) 0 0 / 512px 512px;
-  color: var(--p-ink);
-  font-family: 'IBM Plex Sans', system-ui, sans-serif;
+  padding-block-start: clamp(1.25rem, 3vw, 2.5rem);
+  background: var(--lxs-paper);
+  color: var(--lxs-ink);
+  font-family: var(--lxs-sans);
   font-size: 0.9375rem;
-  color-scheme: dark;
   overflow-x: clip;
-}
-.lxp-rack *:focus-visible {
-  outline: 2px solid var(--p-amber);
-  outline-offset: 2px;
 }
 
 .lxr-wrap {
@@ -71,15 +27,16 @@
   padding-inline: var(--lx-gutter);
 }
 
-/* ── Head ─────────────────────────────────────────────────────────── */
+/* ── Head (paper) ─────────────────────────────────────────────────── */
 
+.lxr-paper {
+  padding-block-end: clamp(1.25rem, 3vw, 2rem);
+}
 .lxr-head {
   display: grid;
   gap: 1.25rem 2rem;
   align-items: end;
-  padding-block-end: 1.25rem;
-  margin-block-end: 1.5rem;
-  border-block-end: 1px solid var(--p-rule);
+  padding-block-end: 1rem;
 }
 @media (min-width: 60rem) {
   .lxr-head {
@@ -89,24 +46,25 @@
 .lxr-head__kicker {
   margin: 0;
   font-family: var(--lxr-mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.14em;
+  font-size: var(--lxs-fs-label);
+  font-weight: 500;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--p-amber);
+  color: var(--p-orange);
 }
 .lxr-head__title {
   margin: 0.4rem 0 0;
-  font-family: var(--lxr-mono);
-  font-weight: 700;
-  font-size: clamp(1.75rem, 4.6vw, 3.25rem);
-  line-height: 1.05;
-  letter-spacing: -0.03em;
+  font-family: var(--lxs-serif);
+  font-weight: 650;
+  font-size: clamp(2.25rem, 5vw, 3.75rem);
+  line-height: 1.02;
+  letter-spacing: -0.01em;
   text-wrap: balance;
 }
 .lxr-head__stats {
   margin: 0.75rem 0 0;
   font-family: var(--lxr-mono);
-  font-size: 0.875rem;
+  font-size: var(--lxs-fs-data);
   color: var(--p-muted);
 }
 .lxr-head__tools {
@@ -115,12 +73,22 @@
   gap: 0.5rem;
 }
 .lxr-error {
-  margin: 0 0 1rem;
-  color: var(--p-danger);
+  margin: 1rem 0 0;
+  color: var(--p-orange);
+  font-weight: 600;
+}
+.lxr-empty {
+  padding-block-end: clamp(2rem, 5vw, 3.5rem);
 }
 
-/* ── Layout ───────────────────────────────────────────────────────── */
+/* ── The board band ───────────────────────────────────────────────── */
 
+.lxr-band {
+  border-block-end: 1px solid var(--p-hair);
+  padding-block: clamp(1.5rem, 3.5vw, 2.5rem) clamp(3rem, 7vw, 5rem);
+  background: var(--p-bg);
+  color: var(--p-ink);
+}
 .lxr-layout {
   display: grid;
   gap: 1.5rem 2rem;
@@ -138,16 +106,16 @@
 }
 @media (min-width: 64rem) {
   .lxr-layout[data-open='false'] .lxr-rack {
-    grid-template-columns: minmax(0, 1fr) 14rem;
+    grid-template-columns: minmax(0, 1fr) 16rem;
   }
 }
 @media (min-width: 90rem) {
   .lxr-layout[data-open='true'] .lxr-rack {
-    grid-template-columns: minmax(0, 1fr) 14rem;
+    grid-template-columns: minmax(0, 1fr) 16rem;
   }
 }
 
-/* ── The rack ─────────────────────────────────────────────────────── */
+/* ── The shelves ──────────────────────────────────────────────────── */
 
 .lxr-frame {
   margin: 0;
@@ -155,20 +123,13 @@
   list-style: none;
   display: grid;
   gap: 3px;
-  padding: 0.5rem;
-  background: #0b0e11;
-  border: 2px solid #46525c;
-  border-radius: 3px;
-  box-shadow: 0 24px 40px -24px #000;
 }
 .lxr-bay {
   display: grid;
   grid-template-columns: 2.5rem minmax(0, 1fr);
   grid-template-areas: 'u plate' 'u face';
-  background: var(--p-face) var(--lxr-tex) 0 0 / 512px 512px;
-  background-blend-mode: soft-light;
-  border: 1px solid #3f4b55;
-  border-block-start-color: #566470;
+  background: var(--p-sheet);
+  border: 1px solid var(--p-hair);
   position: relative;
 }
 @media (min-width: 52rem) {
@@ -180,32 +141,22 @@
 .lxr-bay__u {
   grid-area: u;
   display: grid;
-  align-content: space-between;
+  align-content: start;
   justify-items: center;
-  padding-block: 0.5rem;
-  border-inline-end: 1px solid #3f4b55;
-  background: #151b20;
+  gap: 0.25rem;
+  padding-block: 0.6rem;
+  border-inline-end: 1px solid var(--p-hair);
   font-family: var(--lxr-mono);
-  font-size: 0.75rem;
-  font-weight: 600;
+  font-size: var(--lxs-fs-label);
+  font-weight: 500;
   color: var(--p-muted);
 }
-/* the mounting screws: two dots above and below the unit number, drawn once */
-.lxr-bay__u::before,
-.lxr-bay__u::after {
-  content: '';
-  inline-size: 0.5rem;
-  block-size: 0.5rem;
-  border-radius: 50%;
-  corner-shape: round;
-  background: radial-gradient(circle at 35% 35%, #8b98a2, #3a444d 70%);
-  box-shadow: inset 0 0 0 1px #0b0e11;
+.lxr-bay__rail {
+  inline-size: 0.9rem;
+  block-size: 1.25rem;
 }
-.lxr-bay__u::before {
-  grid-row: 1;
-}
-.lxr-bay__u::after {
-  grid-row: 3;
+.lxr-bay__n {
+  line-height: 1;
 }
 .lxr-bay__plate {
   grid-area: plate;
@@ -214,14 +165,13 @@
   justify-content: space-between;
   gap: 0.5rem;
   margin: 0.5rem 0 0 0.5rem;
-  padding: 0.35rem 0.6rem;
+  padding: 0.3rem 0.6rem;
   align-self: start;
-  background: #0f1418;
-  border: 1px solid var(--p-rule);
-  font-family: var(--lxr-mono);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  letter-spacing: 0.1em;
+  border-block-end: 1px solid var(--p-edge);
+  font-family: var(--lxr-cond);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 @media (min-width: 52rem) {
@@ -231,7 +181,7 @@
 }
 .lxr-bay__count {
   font-variant-numeric: tabular-nums;
-  color: var(--p-amber);
+  color: var(--p-orange);
 }
 .lxr-bay__face {
   grid-area: face;
@@ -248,30 +198,30 @@
   min-block-size: 2.75rem;
   padding-inline: 0.75rem;
   flex: 1 1 100%;
-  border: 1px dashed var(--p-hair);
+  border: 1px dashed var(--p-edge);
   font-family: var(--lxr-mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.1em;
+  font-size: var(--lxs-fs-label);
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--p-muted);
 }
-/* the top bay: Offer, lit */
+/* the top shelf: Offer, lit */
+.lxr-bay[data-stage='offer'] {
+  border-color: var(--lxs-orange);
+}
 .lxr-bay[data-stage='offer'] .lxr-bay__plate {
-  background: var(--p-amber);
-  border-color: var(--p-amber);
-  color: var(--p-on-amber);
+  background: var(--lxs-orange);
+  border-color: var(--lxs-orange);
+  color: var(--lxs-board);
 }
 .lxr-bay[data-stage='offer'] .lxr-bay__count {
-  color: var(--p-on-amber);
-}
-.lxr-bay[data-stage='offer'] {
-  border-color: var(--p-amber);
+  color: var(--lxs-board);
 }
 
-/* ── Blades ───────────────────────────────────────────────────────── */
+/* ── Strips: a sheet on the shelf ─────────────────────────────────── */
 
 .lxr-blade {
-  --lamp: var(--p-muted);
+  --lamp: var(--lxs-ink);
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
@@ -280,8 +230,8 @@
   max-inline-size: 26rem;
   min-block-size: 2.75rem;
   padding: 0.45rem 0.75rem;
-  background: var(--p-blade);
-  border: 1px solid #46525c;
+  background: var(--p-sheet);
+  border: 1px solid var(--p-edge);
   border-radius: 0;
   color: var(--p-ink);
   text-align: start;
@@ -289,20 +239,23 @@
   font: inherit;
 }
 .lxr-blade:hover {
-  background: var(--p-blade-hi);
+  background: var(--p-inset);
   border-color: var(--p-ink);
 }
 .lxr-blade[aria-pressed='true'] {
-  background: var(--p-blade-hi);
-  border-color: var(--p-amber);
-  box-shadow: inset 0 0 0 1px var(--p-amber);
+  border-color: var(--lxs-orange);
+  box-shadow: 0 0 0 2px var(--lxs-orange);
 }
 .lxr-blade[aria-pressed='true'] .lxr-blade__company::before {
   content: '▸ ';
-  color: var(--p-amber);
+  color: var(--p-orange);
 }
 [dir='rtl'] .lxr-blade[aria-pressed='true'] .lxr-blade__company::before {
   content: '◂ ';
+}
+.lx-root .lxr-blade[data-ground]:focus-visible {
+  outline: 2px solid var(--lxs-orange);
+  outline-offset: 3px;
 }
 .lxr-blade__lamp {
   display: block;
@@ -312,25 +265,20 @@
   border: 2px solid var(--lamp);
   box-sizing: border-box;
 }
-.lxr-blade[data-stage='not_applied'] { --lamp: #a9b4bc; }
+/* a stage glyph per strip: a shape (hollow square, hollow ring, ring, half ring, wide pill, ...), never a colour */
 .lxr-blade[data-stage='not_applied'] .lxr-blade__lamp { background: transparent; }
-.lxr-blade[data-stage='planning'] { --lamp: #f5b83d; }
 .lxr-blade[data-stage='planning'] .lxr-blade__lamp { background: transparent; border-radius: 50%; corner-shape: round; }
-.lxr-blade[data-stage='applied'] { --lamp: #7fd6a2; }
 .lxr-blade[data-stage='applied'] .lxr-blade__lamp { border-radius: 50%; corner-shape: round; }
-.lxr-blade[data-stage='networking'] { --lamp: #8cc8ff; }
 .lxr-blade[data-stage='networking'] .lxr-blade__lamp {
   border-radius: 50%;
   corner-shape: round;
   background: linear-gradient(90deg, var(--lamp) 50%, transparent 50%);
 }
-.lxr-blade[data-stage='interviewing'] { --lamp: #c9b3ff; }
 .lxr-blade[data-stage='interviewing'] .lxr-blade__lamp { inline-size: 1.1rem; }
-.lxr-blade[data-stage='final_round'] { --lamp: #ffd37a; }
-.lxr-blade[data-stage='offer'] { --lamp: #f5b83d; }
-.lxr-blade[data-stage='offer'] .lxr-blade__lamp { box-shadow: 0 0 0 2px var(--p-face), 0 0 0 3px var(--lamp); }
+.lxr-blade[data-stage='offer'] { --lamp: var(--lxs-orange-ink); }
+.lxr-blade[data-stage='offer'] .lxr-blade__lamp { box-shadow: 0 0 0 2px var(--p-sheet), 0 0 0 3px var(--lamp); }
 .lxr-blade[data-stage='rejected'],
-.lxr-blade[data-stage='withdrawn'] { --lamp: #8793a0; }
+.lxr-blade[data-stage='withdrawn'] { --lamp: var(--lxs-meta); }
 .lxr-blade[data-stage='rejected'] .lxr-blade__lamp,
 .lxr-blade[data-stage='withdrawn'] .lxr-blade__lamp {
   background: linear-gradient(45deg, transparent 42%, var(--lamp) 42% 58%, transparent 58%);
@@ -341,7 +289,7 @@
 }
 .lxr-blade__company {
   font-family: var(--lxr-mono);
-  font-size: 0.75rem;
+  font-size: var(--lxs-fs-label);
   color: var(--p-muted);
   overflow-wrap: anywhere;
 }
@@ -356,26 +304,27 @@
   justify-items: end;
   gap: 0.15rem;
   font-family: var(--lxr-mono);
-  font-size: 0.75rem;
+  font-size: var(--lxs-fs-label);
   color: var(--p-muted);
 }
 .lxr-blade__flag {
-  color: var(--p-amber);
+  color: var(--p-orange);
+  font-weight: 500;
 }
 
 /* ── Cold shelf ───────────────────────────────────────────────────── */
 
 .lxr-shelf {
   padding: 0.9rem;
-  background: #0f1418;
-  border: 1px dashed var(--p-rule);
+  background: var(--p-sheet);
+  border: 1px dashed var(--p-edge);
 }
 .lxr-shelf__head {
   margin: 0;
-  font-family: var(--lxr-mono);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  letter-spacing: 0.1em;
+  font-family: var(--lxr-cond);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 .lxr-shelf__sub {
@@ -397,8 +346,8 @@
 }
 .lxr-shelf__stage {
   font-family: var(--lxr-mono);
-  font-size: 0.6875rem;
-  letter-spacing: 0.1em;
+  font-size: var(--lxs-fs-label);
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--p-muted);
 }
@@ -414,9 +363,9 @@
   flex-direction: column;
   gap: 1rem;
   padding: 1rem;
-  background: var(--p-face);
-  border: 1px solid var(--p-rule);
-  border-block-start: 4px solid var(--p-amber);
+  background: var(--p-sheet);
+  border: 1px solid var(--p-edge);
+  border-block-start: 4px solid var(--lxs-orange);
   border-radius: 0;
 }
 @media (min-width: 62rem) {
@@ -430,16 +379,16 @@
 }
 .lxp-rack .rl-label {
   font-family: var(--lxr-mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.08em;
+  font-size: var(--lxs-fs-label);
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--p-muted);
 }
 .lxp-rack .rl-app-editor__title {
   margin: 0.25rem 0 0;
-  font-family: var(--lxr-mono);
-  font-size: 1.0625rem;
-  font-weight: 700;
+  font-family: var(--lxs-serif);
+  font-size: 1.25rem;
+  font-weight: 650;
   letter-spacing: -0.01em;
   text-transform: none;
   color: var(--p-ink);

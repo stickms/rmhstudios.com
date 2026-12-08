@@ -1,60 +1,25 @@
 /**
- * /rmhladder/offers: offer sheets pinned on a lime-plaster wall, read across. Loaded by this route only, with
- * Schibsted Grotesk (app/fonts/rmhladder-offers.css; its Latin file is preloaded).
+ * /rmhladder/offers: offer sheets pinned on the salmon paper and read across, set on the pink pages. Loaded by this route
+ * only. The wall is the site's paper; each offer is a sheet (lighter stock, one rule, one shadow, the re-mapped grain), with
+ * no pin or tape drawn. First-year totals are IBM Plex Sans Condensed 700; the title is Source Serif 650. The row labels stay
+ * aligned across sheets (CSS subgrid), so reading across a row compares one field. "Highest" is a word on the sheet in
+ * orange-ink (5.73:1 on paper, 6.88 on a sheet); an accepted sheet is stamped with the word, a declined one is struck down
+ * in tone and says so.
  *
- * Palette (--p-*): wall #c1cfc9 over the plaster texture, ink #1b2420 (10.6:1 on the wall), muted #36443d (6.6:1 on the
- * wall, 8.9:1 on a sheet), sheet #fbf6ea, vermilion #a3301a (6.3:1 on a sheet), rules #6c7a72 (3.1:1 on the wall).
- * The row labels stay aligned across sheets (CSS subgrid), so reading across a row compares one field. "Highest" is a
- * word on the sheet; an accepted sheet is stamped with the word, a declined one is struck down in tone and says so.
- *
- * Cost: static; one 2 KB texture tiled at 768px; no animation, no script.
+ * Cost: static; no texture beyond the shared 1.4 KB grain; no animation, no script.
  */
 
 .lxp-offers {
-  --p-wall: #c1cfc9;
-  --p-sheet: #fbf6ea;
-  --p-ink: #1b2420;
-  --p-muted: #36443d;
-  --p-rule: #6c7a72;
-  --p-hair: #d9d2bf;
-  --p-red: #a3301a;
-  --lxo-serif: 'Schibsted Grotesk', 'IBM Plex Sans', system-ui, sans-serif;
-
-  --lx-ink: var(--p-ink);
-  --lx-sepia: var(--p-muted);
-  --lx-rule: var(--p-rule);
-  --lx-hair: var(--p-hair);
-  --lx-paper: var(--p-sheet);
-  --lx-paper-raised: var(--p-sheet);
-  --lx-paper-sunk: #ece5d2;
-  --lx-sanguine: var(--p-red);
-  --lx-sanguine-deep: #7c2210;
-  --lx-on-accent: #fff;
-  --lx-carmine: var(--p-red);
-  --lx-verdigris: #1f5a3b;
-  --lx-amber: #7a4b00;
-  --site-bg: var(--p-wall);
-  --site-text: var(--p-ink);
-  --site-text-muted: var(--p-muted);
-  --site-border: var(--p-rule);
-  --site-accent: var(--p-red);
-  --site-accent-fg: #fff;
-  --site-danger: var(--p-red);
-  --site-surface: var(--p-sheet);
-  --site-surface-hover: #ece5d2;
-  --focus-ring: var(--p-red);
+  --lxo-serif: var(--lxs-cond);
+  --p-red: var(--p-orange);
 
   min-block-size: calc(100svh - var(--lxc-bar-h) - 3rem);
   padding-block: clamp(1.25rem, 3vw, 2.5rem) clamp(3rem, 7vw, 5rem);
-  background: var(--p-wall) url('/images/rmhladder/plaster-wall.webp') 0 0 / 768px 384px;
+  background: var(--p-bg);
   color: var(--p-ink);
-  font-family: 'IBM Plex Sans', system-ui, sans-serif;
+  font-family: var(--lxs-sans);
   font-size: 0.9375rem;
   overflow-x: clip;
-}
-.lxp-offers *:focus-visible {
-  outline: 2px solid var(--p-ink);
-  outline-offset: 2px;
 }
 .lxo-wrap {
   max-inline-size: 84rem;
@@ -64,25 +29,27 @@
 
 .lxo-head {
   padding-block-end: 1.25rem;
-  margin-block-end: 1.25rem;
-  border-block-end: 2px solid var(--p-ink);
 }
 .lxo-head__kicker {
   margin: 0;
-  font-size: 0.8125rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
+  font-family: var(--lxs-mono);
+  font-size: var(--lxs-fs-label);
+  font-weight: 500;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--p-muted);
+  color: var(--p-orange);
 }
 .lxo-head__title {
   margin: 0.35rem 0 0;
-  font-family: var(--lxo-serif);
-  font-weight: 800;
-  font-size: clamp(2.25rem, 7vw, 5rem);
-  line-height: 0.98;
-  letter-spacing: -0.02em;
+  font-family: var(--lxs-serif);
+  font-weight: 650;
+  font-size: var(--lxs-fs-paper);
+  line-height: 1.02;
+  letter-spacing: -0.01em;
   text-wrap: balance;
+}
+.lxo-wrap > .lxs-rule {
+  margin-block-end: 1.25rem;
 }
 .lxo-bar {
   display: flex;
@@ -104,9 +71,9 @@
 /* offers still to record */
 .lxo-pending__h {
   margin: 0 0 0.25rem;
-  font-family: var(--lxo-serif);
+  font-family: var(--lxs-serif);
   font-size: 1.5rem;
-  font-weight: 700;
+  font-weight: 650;
 }
 .lxo-pending__row {
   display: flex;
@@ -115,7 +82,7 @@
   justify-content: space-between;
   gap: 0.75rem;
   padding-block: 0.75rem;
-  border-block-end: 1px solid var(--p-rule);
+  border-block-end: 1px solid var(--p-hair);
 }
 
 /* ── The wall of sheets ───────────────────────────────────────────── */
@@ -139,29 +106,17 @@
   row-gap: 0;
   min-inline-size: 0;
   padding: 0 1.25rem 1rem;
-  background: var(--p-sheet);
-  border: 1px solid #b9b19b;
-  box-shadow: 0 1px 0 #fff inset, 0 14px 22px -16px rgb(27 36 32 / 0.6);
-}
-/* the strip of tape that holds it up */
-.lxo-sheet::before {
-  content: '';
-  position: absolute;
-  inset-block-start: -0.7rem;
-  inset-inline-start: 50%;
-  inline-size: 4.5rem;
-  block-size: 1.4rem;
-  translate: -50% 0;
-  background: rgb(246 240 220 / 0.82);
-  border-inline: 1px dashed #b9b19b;
+  background: var(--p-sheet) url('/images/rmhladder/paper-grain.webp') 0 0 / 512px 512px;
+  border: 1px solid var(--p-edge);
+  box-shadow: var(--lxs-shadow);
 }
 .lxo-sheet__head {
   padding-block: 1.25rem 0.75rem;
 }
 .lxo-sheet__company {
   margin: 0;
-  font-family: var(--lxo-serif);
-  font-weight: 800;
+  font-family: var(--lxs-serif);
+  font-weight: 650;
   font-size: 1.625rem;
   line-height: 1.1;
   overflow-wrap: anywhere;
@@ -177,17 +132,18 @@
 }
 .lxo-sheet__label {
   margin: 0;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
+  font-family: var(--lxs-mono);
+  font-size: var(--lxs-fs-label);
+  font-weight: 500;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--p-muted);
 }
 .lxo-sheet__figure {
   margin: 0.1rem 0 0;
   font-family: var(--lxo-serif);
-  font-weight: 800;
-  font-size: clamp(2rem, 4.5vw, 2.75rem);
+  font-weight: 700;
+  font-size: clamp(2.25rem, 4.5vw, 3rem);
   line-height: 1.05;
   font-variant-numeric: lining-nums tabular-nums;
   overflow-wrap: anywhere;
@@ -198,9 +154,10 @@
   padding: 0.1rem 0.55rem;
   border: 2px solid var(--p-red);
   color: var(--p-red);
-  font-size: 0.75rem;
-  font-weight: 800;
-  letter-spacing: 0.14em;
+  font-family: var(--lxs-cond);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 .lxo-row {
@@ -210,9 +167,10 @@
   min-inline-size: 0;
 }
 .lxo-row__k {
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
+  font-family: var(--lxs-mono);
+  font-size: var(--lxs-fs-label);
+  font-weight: 500;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--p-muted);
 }
@@ -229,13 +187,14 @@
   font-size: 0.8125rem;
 }
 .lxo-sheet .t-label {
-  font-weight: 800;
-  letter-spacing: 0.08em;
+  font-weight: 700;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   font-size: 0.75rem;
 }
 .lxo-sheet[data-state='declined'] {
-  background: #e4ddc9;
+  background-color: var(--p-inset);
+  background-image: none;
 }
 .lxo-sheet[data-state='declined'] .lxo-sheet__figure {
   text-decoration: line-through;

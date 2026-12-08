@@ -37,9 +37,8 @@ import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { arrivalWeeks, inWeek } from '@/lib/rmhladder/job-ledger';
 import { buildCanonical, buildMeta } from '@/lib/seo';
 import { preloadFont } from '@/lib/fonts/self-hosted';
+import serifLatin from '@/app/fonts/vendor/@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2?url';
 import ledgerCss from '@/components/rmhladder/jobs/ledger.css?url';
-import ledgerFonts from '@/app/fonts/rmhladder-jobs.css?url';
-import frankLatin from '@/app/fonts/vendor/@fontsource-variable/frank-ruhl-libre/files/frank-ruhl-libre-latin-wght-normal.woff2?url';
 import { useTranslation } from 'react-i18next';
 
 // ── Server functions ─────────────────────────────────────────────────────────
@@ -106,8 +105,7 @@ export const Route = createFileRoute('/rmhladder/jobs/')({
     }),
     links: [
       buildCanonical('/rmhladder/jobs'),
-      { rel: 'stylesheet', href: ledgerFonts },
-      preloadFont(frankLatin),
+      preloadFont(serifLatin),
       { rel: 'stylesheet', href: ledgerCss },
     ],
   }),
@@ -195,12 +193,13 @@ function JobsPage() {
   const today = fmt.date(new Date(), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
 
   return (
-    <div className="lxp-ledger lx-neutral">
+    <div className="lxp-ledger lx-neutral" data-ground="paper">
       <header className="lxl-mast">
         <div className="lxl-mast__line">
           <p className="lxl-mast__kicker">{t('jobs.kicker', { defaultValue: 'RMH Ladder · early-career roles' })}</p>
           <p className="lxl-mast__date">{today}</p>
         </div>
+        <hr className="lxs-rule" aria-hidden />
         <h1 className="lxl-mast__title">
           <span className="lxl-mast__n">
             {shown.length}

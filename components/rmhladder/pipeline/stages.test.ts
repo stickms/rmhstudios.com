@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLIMB_STAGES, nextStage, rackUnit, stageLabel } from './stages';
+import { CLIMB_STAGES, nextStage, rungNumber, stageLabel } from './stages';
 
 describe('stages', () => {
   it('moves one rung at a time and stops at the ends', () => {
@@ -13,9 +13,9 @@ describe('stages', () => {
     expect(nextStage('withdrawn', -1)).toBeNull();
   });
   it('numbers the bays from the bottom, offer on top', () => {
-    expect(rackUnit('not_applied')).toBe(1);
-    expect(rackUnit('offer')).toBe(CLIMB_STAGES.length);
-    expect(rackUnit('rejected')).toBe(0);
+    expect(rungNumber('not_applied')).toBe(1);
+    expect(rungNumber('offer')).toBe(CLIMB_STAGES.length);
+    expect(rungNumber('rejected')).toBe(0);
   });
   it('names a stage, and falls back to the raw value for an unknown one', () => {
     const t = ((_k: string, o: { defaultValue: string }) => o.defaultValue) as never;

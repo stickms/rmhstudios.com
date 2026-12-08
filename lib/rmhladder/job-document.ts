@@ -5,8 +5,8 @@
  *   of clauses) back into the seven checks that earn stamps in the document.
  * - `machineZone` builds the two-line machine-readable zone at the foot of the page in the shape of an ICAO Doc 9303
  *   TD3 passport (two lines of 44 characters), with the real check digits (weights 7, 3, 1).
- * - `companyAccent`, `documentClass` and `guillocheCurves` make each posting's page read a little differently: a
- *   stable hash of the company picks the accent, the programme type the document class, the job id the ornament.
+ * - `documentClass` and `guilloche` make each posting's page read a little differently: the programme type picks the
+ *   document class and the job id the ornament. (The site scheme retired the per-company accent colour.)
  */
 
 export type CheckId = 'sourced' | 'title' | 'company' | 'location' | 'apply' | 'requisition' | 'open';
@@ -130,15 +130,6 @@ export function hash32(text: string): number {
   return h >>> 0;
 }
 
-/**
- * Eight accents for the company, each at least 4.5:1 on the page paper (#e6eee9). They are set as custom properties by
- * name in the page's sheet (`--accent-0` … `--accent-7` under `.lxp-doc`); this returns the index.
- */
-export const ACCENT_COUNT = 8;
-export function companyAccent(company: string): number {
-  return hash32(company.trim().toLowerCase()) % ACCENT_COUNT;
-}
-
 /** The class letter printed in the corner and at the start of the zone, from the programme type. */
 const CLASS_LETTER: Record<string, string> = {
   internship: 'I',
@@ -182,8 +173,8 @@ export function guilloche(seed: number): Rosette {
   const rand = seeded(seed);
   const n1 = 5 + Math.floor(rand() * 5);
   const n2 = 3 + Math.floor(rand() * 4);
-  const a1 = 0.1 + rand() * 0.07;
-  const a2 = 0.05 + rand() * 0.06;
+  const a1 = 0.04 + rand() * 0.03;
+  const a2 = 0.02 + rand() * 0.025;
   const phase = rand() * Math.PI * 2;
   const steps = 300;
   let d = '';
@@ -192,7 +183,7 @@ export function guilloche(seed: number): Rosette {
     const r = 250 * (0.62 + a1 * Math.sin(n1 * t) + a2 * Math.sin(n2 * t + phase));
     d += `${i === 0 ? 'M' : 'L'}${(300 + r * Math.cos(t)).toFixed(1)} ${(300 + r * Math.sin(t)).toFixed(1)}`;
   }
-  return { d: `${d}Z`, copies: 12 + Math.floor(rand() * 8) };
+  return { d: `${d}Z`, copies: 24 + Math.floor(rand() * 12) };
 }
 
 /** A tilt in degrees for stamp `index`, between -5 and +5, stable for the job. */

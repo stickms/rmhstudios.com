@@ -228,67 +228,14 @@ const GROUPS: Group[] = [
   {
     out: 'app/fonts/rmhladder.css',
     usedBy:
-      'app/routes/rmhladder.tsx (IBM Plex Sans for controls and body, IBM Plex Sans Condensed for the wordmark, Source Serif 4 for reading text, Cinzel only for the app pages still in the older scheme: the whole microsite; the Plex Sans, Plex Condensed and Source Serif Latin files are preloaded)',
+      'app/routes/rmhladder.tsx (IBM Plex Sans for controls and body, IBM Plex Sans Condensed for the wordmark, Source Serif 4 for the paper’s voice, DM Mono for flap cells, strip fields and labels, Cinzel only for the app pages still in the older scheme: the whole microsite, one scheme; the Plex Sans, Plex Condensed and Source Serif Latin files are preloaded; the index route also preloads DM Mono 500)',
     sources: [
       { pkg: '@fontsource-variable/cinzel', css: ['wght.css'], family: 'Cinzel' },
       { pkg: '@fontsource-variable/source-serif-4', css: ['wght.css', 'wght-italic.css'], family: 'Source Serif 4' },
       { pkg: '@fontsource-variable/ibm-plex-sans', css: ['wght.css'], family: 'IBM Plex Sans' },
       { pkg: '@fontsource/ibm-plex-sans-condensed', css: ['400.css', '700.css'], family: 'IBM Plex Sans Condensed' },
-    ],
-  },
-  // RMH Ladder's four front pages each carry their own display face, linked only by that page's route head().
-  {
-    out: 'app/fonts/rmhladder-index.css',
-    usedBy: 'app/routes/rmhladder/index.tsx (Fjalla One caps for the board headline and flap numerals, DM Mono for board cells and labels; the Fjalla and DM Mono 500 Latin files are preloaded)',
-    sources: [
-      { pkg: '@fontsource/fjalla-one', css: ['400.css'], family: 'Fjalla One' },
       { pkg: '@fontsource/dm-mono', css: ['400.css', '500.css'], family: 'DM Mono' },
     ],
-  },
-  {
-    out: 'app/fonts/rmhladder-how.css',
-    usedBy: 'app/routes/rmhladder/$page.tsx, how-it-works only (Bona Nova, roman, bold and italic: the specimen sheet headings; the 400 Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource/bona-nova', css: ['400.css', '700.css', '400-italic.css'], family: 'Bona Nova' }],
-  },
-  {
-    out: 'app/fonts/rmhladder-rungs.css',
-    usedBy: 'app/routes/rmhladder/$page.tsx, rungs only (Smooch Sans, weight axis: the tall station numerals and pitch titles; its Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource-variable/smooch-sans', css: ['wght.css'], family: 'Smooch Sans' }],
-  },
-  {
-    out: 'app/fonts/rmhladder-faq.css',
-    usedBy: 'app/routes/rmhladder/$page.tsx, faq only (Libre Baskerville, weight axis: the exam paper; its Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource-variable/libre-baskerville', css: ['wght.css'], family: 'Libre Baskerville' }],
-  },
-  // Chunk 2 of the ladder: the jobs ledger, the job's travel document, the pipeline rack, the offers poster and the
-  // referral frame each link their own face from their route head(), Latin subset only.
-  {
-    out: 'app/fonts/rmhladder-jobs.css',
-    usedBy: 'app/routes/rmhladder/jobs/index.tsx (Frank Ruhl Libre, weight axis: the newsprint masthead and company names; its Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource-variable/frank-ruhl-libre', css: ['wght.css'], family: 'Frank Ruhl Libre', latinOnly: true }],
-  },
-  {
-    out: 'app/fonts/rmhladder-job.css',
-    usedBy: 'app/routes/rmhladder/jobs/$jobId.tsx (Source Sans 3, weight axis: the travel document’s field labels and bio data; Cousine for the machine-readable zone; the Source Sans Latin file is preloaded)',
-    sources: [
-      { pkg: '@fontsource-variable/source-sans-3', css: ['wght.css'], family: 'Source Sans 3', latinOnly: true },
-      { pkg: '@fontsource/cousine', css: ['400.css', '700.css'], family: 'Cousine', latinOnly: true },
-    ],
-  },
-  {
-    out: 'app/fonts/rmhladder-pipeline.css',
-    usedBy: 'app/routes/rmhladder/pipeline.tsx (Sometype Mono, weight axis: the strips and shelf names; its Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource-variable/sometype-mono', css: ['wght.css'], family: 'Sometype Mono', latinOnly: true }],
-  },
-  {
-    out: 'app/fonts/rmhladder-offers.css',
-    usedBy: 'app/routes/rmhladder/offers.tsx (Schibsted Grotesk, weight axis: the poster numerals and names; its Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource-variable/schibsted-grotesk', css: ['wght.css'], family: 'Schibsted Grotesk', latinOnly: true }],
-  },
-  {
-    out: 'app/fonts/rmhladder-referrals.css',
-    usedBy: 'app/routes/rmhladder/referrals.tsx (Vollkorn, weight axis, roman and italic: the pigeonhole labels and slips; its Latin roman file is preloaded)',
-    sources: [{ pkg: '@fontsource-variable/vollkorn', css: ['wght.css', 'wght-italic.css'], family: 'Vollkorn', latinOnly: true }],
   },
   {
     out: 'app/fonts/deeplink.css',

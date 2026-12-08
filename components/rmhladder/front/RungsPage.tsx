@@ -156,10 +156,14 @@ export function RungsPage() {
   const stations = pitches.map((p) => p.station);
 
   return (
-    <div className="lxp-topo">
+    <div className="lxp-topo" data-ground="paper">
       <aside className="lxr-panel" aria-label={t('rungs.panelLabel', { defaultValue: 'Route drawing' })}>
+        <hr className="lxs-rule" aria-hidden />
         <RouteDrawing active={active} names={names} tools={stations} />
         <RouteStrip active={active} names={names} />
+        <p className="lxr-credit">
+          {t('rungs.credit', { defaultValue: 'Rock face: Rock051, Lennart Demes, ambientCG, CC0' })}
+        </p>
       </aside>
       <div className="lxr-notes">
         <header className="lxr-head">
@@ -171,6 +175,7 @@ export function RungsPage() {
                 'Your pipeline is a ladder, not a list. Every application stands on one rung, moves up one at a time, and can step off. This is what each rung asks of you, and what the desk gives you there.',
             })}
           </p>
+          <hr className="lxs-rule" aria-hidden />
         </header>
         <ol
           ref={list}
@@ -182,6 +187,7 @@ export function RungsPage() {
             <li key={p.id} id={p.id} data-pitch={i} className="lxr-pitch" data-active={i === active ? '' : undefined}>
               <span className="lxr-pitch__n" aria-hidden>
                 {i + 1}
+                <span className="lxr-pitch__here">{t('rungs.here', { defaultValue: 'You are here' })}</span>
               </span>
               <div className="lxr-pitch__body">
                 <h2 className="lxr-pitch__title">{p.title}</h2>

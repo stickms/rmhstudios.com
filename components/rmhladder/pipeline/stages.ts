@@ -50,7 +50,7 @@ export function stageLabel(t: TFunction, stage: string): string {
   }
 }
 
-/** The rack unit number of a climb stage: the bottom bay is U1, Offer at the top is U7; off the ladder is 0. */
-export function rackUnit(stage: string): number {
+/** The rung number of a climb stage: Not applied is rung 1, Offer is rung 7; off the ladder is 0. */
+export function rungNumber(stage: string): number {
   return CLIMB_STAGES.indexOf(stage as ClimbStage) + 1;
 }
