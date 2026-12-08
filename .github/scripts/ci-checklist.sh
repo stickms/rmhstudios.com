@@ -10,6 +10,10 @@
 # and exactly one process — the `build` job's background watcher — edits the
 # message. `deploy-gate` renders it once more for the final red/blue state.
 #
+# After a promoted push (deploy.yml retags the pull request's tested images) `ci` and `integration` are skipped,
+# and their rows say so. The full check set then runs in ci-after-promotion.yml, a separate workflow run, so it
+# has no rows here: the embed tracks what the release waits on, and the release does not wait on that run.
+#
 # Usage:
 #   ci-checklist.sh fields   print {"fields":[…],"state":"running|success|failure"}
 #   ci-checklist.sh watch    poll every 10s, edit the embed when the checklist

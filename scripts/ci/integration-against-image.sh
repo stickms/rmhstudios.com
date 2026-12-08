@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The integration suite (vitest.integration.config.ts, testing/integration/) against a production web IMAGE, not a
-# runner build: candidate-image.yml runs it on the pull request's candidate, so a tree's `tree-<tree>` tag (which lets
-# deploy.yml ship those images without rebuilding) is only ever added to images this suite passed against.
+# runner build: candidate-image.yml runs it on the pull request's candidate, so the ci/candidate-* statuses (the digests
+# deploy.yml may ship without rebuilding) are only ever posted for images this suite passed against.
 #
 #   WEB_REF=ghcr.io/stickms/rmhstudios-app@sha256:… bash scripts/ci/integration-against-image.sh
 #

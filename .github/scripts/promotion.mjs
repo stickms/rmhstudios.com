@@ -1,31 +1,57 @@
 /**
  * May this push to main ship the images its pull request already built and tested, instead of building them again?
- * (deploy.yml `changes` job; the decision is `decidePromotion`, everything else here is I/O.)
+ * (deploy.yml `changes` job and ci-after-promotion.yml `decide`; the decision is `decidePromotion`, everything else
+ * here is I/O.)
  *
- * The trust model, in the order the evidence is produced:
- *  - candidate-image.yml builds the pull request's merge ref with the production build config and, for a
- *    same-repository pull request, pushes it as `<image>:candidate-<tree>`. A fork's token is read-only, so a fork
- *    can push nothing and post no status: it never promotes.
- *  - Only after the candidate's smoke test AND the integration suite against those exact digests pass does the job
- *    add `<image>:tree-<tree>` for web, full and exchange. A tree tag therefore means "this tree's images passed".
+ * The evidence, in the order it is produced:
+ *  - candidate-image.yml `build` builds the pull request's merge ref with the production build config and, for a
+ *    same-repository pull request, pushes web, full and exchange as `<image>:candidate-<tree>`, and hands the three
+ *    pushed digests to the next jobs as outputs.
+ *  - `test` pulls those digests and runs the production smoke, the exchange check and the integration suite.
+ *  - Only when `build` and `test` both succeeded does the final `candidate-image` job post three commit statuses on
+ *    the pull request's head commit: ci/candidate-web, ci/candidate-full and ci/candidate-exchange, each with the
+ *    description `tree <tree> <digest>`.
  *  - web-ci's required-checks, after typecheck, lint, the unit tests and the migration gate pass on the same merge
- *    ref, posts the `ci/verified-tree` status with the description `tree <tree>` on the pull request's head commit.
+ *    ref, posts ci/verified-tree with the description `tree <tree>` on the same head commit.
  *  - The ruleset requires both checks with strict, up-to-date branches, so a pull request merges only when its
  *    head contains main; the merge commit, squash or rebase that lands then has exactly the tested merge ref's tree.
  *    A tree is the content of every file, so the same tree is the same input to the image build.
- * The build also reads three inputs that are not in the tree; each is compared here, and any difference rebuilds:
+ * Promotion ships the digests named in the three statuses, retagging `<image>@<digest>`. It fetches each digest's
+ * manifest and config from GHCR and checks the bytes hash to that digest, so the image shipped is the image tested.
+ * The `tree-<tree>` tags the final job also adds are for people reading the registry; nothing here reads them.
+ *
+ * What the evidence proves, and who can write it:
+ *  - A status counts only if github-actions[bot] posted it, which means a workflow job in this repository whose
+ *    GITHUB_TOKEN had `statuses: write`. In pull_request workflows exactly two jobs hold that, and neither runs
+ *    dependency code: candidate-image.yml `candidate-image` (no checkout, no repository code) and web-ci.yml
+ *    `required-checks` (no checkout; an inline check of the needs). lib/__tests__/ci-promotion.test.ts pins both
+ *    and fails if any other pull_request job asks for `statuses: write` or `packages: write`. On main,
+ *    deploy.yml `release-completion` posts deploy/production.
+ *  - Dependency code (pnpm install, postinstall, the integration suite) runs only in `test`, whose token can read
+ *    packages and contents and write nothing. `build`, which can push packages, runs no dependency code on the
+ *    runner: its host steps use node builtins and git only, and its registry login lives in a DOCKER_CONFIG under
+ *    RUNNER_TEMP that only setup-buildx and the bake read and that is deleted right after. Dockerfile RUN steps run
+ *    inside BuildKit containers, which never see the runner's credentials. A dependency compromised in one pull
+ *    request can therefore neither post a status nor push an image, and so cannot get another tree promoted.
+ *  - Anyone who can write `packages` can move a tag, but not what a digest names, so the tags are not evidence.
+ *  - A fork's token is read-only whatever a workflow asks for: a fork pushes nothing, posts nothing and never
+ *    promotes.
+ *  - Same-repository writers are trusted as they are everywhere in this repository: they can already change the
+ *    workflows a pull request runs. So are the third-party actions the write jobs use, each pinned to a commit.
+ * The build also reads inputs that are not in the tree; each is compared here, and any difference rebuilds:
  *  - the production build variables (vars.PROD_*): the web image's `io.rmh.public-config-hash` label must equal
  *    the hash docker-bake.hcl computes from the variables main would build with;
  *  - the translation catalogs (the i18n/catalogs branch, pulled into every build): the `io.rmh.catalogs-commit`
  *    annotation candidate-image writes on web and full must be the branch's current head;
+ *  - the layer compression (vars.DEPLOY_IMAGE_COMPRESSION, zstd unless set): every layer of each image must use the
+ *    compression main would build with, so setting the variable to gzip as a rollback also stops zstd promotions;
  *  - the month's Chromium refresh, which only selects the newest Alpine package and is not compared.
- * Same-repository writers are trusted here as they are everywhere in this repository: they can already change the
- * workflows a pull request runs.
  *
- * Any doubt, error or missing piece answers `promoted=false`, which is today's full path: build, smoke and check on
+ * Any doubt, error or missing piece answers `promoted=false`, which is the full path: build, smoke and check on
  * main. This script never fails the job.
  */
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { appendFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -33,23 +59,53 @@ import { pathToFileURL } from 'node:url';
 export const STATUS_CONTEXT = 'ci/verified-tree';
 export const STATUS_CREATOR = 'github-actions[bot]';
 export const IMAGE_NAMES = ['web', 'full', 'exchange'];
+/** The statuses candidate-image.yml's final job posts, one per image. */
+export const CANDIDATE_CONTEXTS = { web: 'ci/candidate-web', full: 'ci/candidate-full', exchange: 'ci/candidate-exchange' };
+export const COMPRESSIONS = ['zstd', 'gzip'];
 const DIGEST = /^sha256:[0-9a-f]{64}$/;
 const SHA = /^[0-9a-f]{40}$/;
-
-/** The tag candidate-image.yml adds once a tree's images passed. */
-export const treeTag = (tree) => `tree-${tree}`;
+const CANDIDATE_DESCRIPTION = /^tree ([0-9a-f]{40}) (sha256:[0-9a-f]{64})$/;
 
 /**
- * @typedef {{ digest?: string, catalogs?: string, configHash?: string }} ImageEvidence
+ * @typedef {{ context?: string, state?: string, description?: string | null, creator?: { login?: string } | null }} Status
+ * The digests the three candidate statuses name for `tree`, or why they cannot be used. Every status for a
+ * candidate context must come from STATUS_CREATOR; a re-run may repeat one, but two that disagree are refused.
+ * @param {Status[]} statuses
+ * @param {string} tree
+ * @returns {{ digests: Record<string, string> } | { reason: string }}
+ */
+export function candidateDigests(statuses, tree) {
+  const digests = {};
+  for (const name of IMAGE_NAMES) {
+    const context = CANDIDATE_CONTEXTS[name];
+    const mine = statuses.filter((status) => status.context === context);
+    if (!mine.length) return { reason: `no ${context} status` };
+    const foreign = mine.find((status) => status.creator?.login !== STATUS_CREATOR);
+    if (foreign) return { reason: `${context} was posted by ${foreign.creator?.login || '(unknown)'}, not ${STATUS_CREATOR}` };
+    if (new Set(mine.map((status) => `${status.state} ${status.description}`)).size > 1)
+      return { reason: `${context} has conflicting statuses` };
+    const [status] = mine;
+    if (status.state !== 'success') return { reason: `${context} is ${status.state}` };
+    const match = CANDIDATE_DESCRIPTION.exec(status.description ?? '');
+    if (!match) return { reason: `${context} has a malformed description` };
+    if (match[1] !== tree) return { reason: `${context} names tree ${match[1]}, not ${tree}` };
+    digests[name] = match[2];
+  }
+  return { digests };
+}
+
+/**
+ * @typedef {{ digest?: string, catalogs?: string, configHash?: string, compression?: string }} ImageEvidence
  * @param {{
  *   eventName: string, ref: string, sha: string, tree: string, repository: string,
  *   pulls: Array<{ number: number, merged_at?: string | null, merge_commit_sha?: string | null,
  *                  base?: { ref?: string }, head?: { sha?: string, repo?: { full_name?: string } | null } }>,
- *   statuses: Array<{ context?: string, state?: string, description?: string | null, creator?: { login?: string } | null }>,
+ *   statuses: Status[],
  *   images: Record<string, ImageEvidence | undefined>,
  *   catalogsHead?: string | null,
  *   expectedConfigHash?: string | null,
- * }} evidence
+ *   expectedCompression?: string | null,
+ * }} evidence `images` is what the registry holds at the digests the candidate statuses name.
  * @returns {{ promoted: boolean, reason: string, pull?: number, digests?: Record<string, string> }}
  */
 export function decidePromotion(evidence) {
@@ -76,11 +132,17 @@ export function decidePromotion(evidence) {
       status.creator?.login === STATUS_CREATOR,
   );
   if (!vouched) return no(`#${pull.number} has no ${STATUS_CONTEXT} success for tree ${evidence.tree}`);
-  const digests = {};
+  const candidate = candidateDigests(evidence.statuses, evidence.tree);
+  if (!('digests' in candidate)) return no(`#${pull.number}: ${candidate.reason}`);
+  const { digests } = candidate;
   for (const name of IMAGE_NAMES) {
-    const digest = evidence.images[name]?.digest;
-    if (!digest || !DIGEST.test(digest)) return no(`${name} has no ${treeTag(evidence.tree)} image`);
-    digests[name] = digest;
+    if (evidence.images[name]?.digest !== digests[name]) return no(`${name} ${digests[name]} is not in the registry`);
+  }
+  const compression = evidence.expectedCompression;
+  if (!compression || !COMPRESSIONS.includes(compression)) return no(`the expected layer compression ${compression || '(unset)'} is not zstd or gzip`);
+  for (const name of IMAGE_NAMES) {
+    const built = evidence.images[name]?.compression;
+    if (built !== compression) return no(`${name} has ${built || 'unknown'} layers, main builds ${compression}`);
   }
   if (!evidence.catalogsHead || !SHA.test(evidence.catalogsHead)) return no('the i18n/catalogs head is unknown');
   for (const name of ['web', 'full']) {
@@ -102,6 +164,29 @@ const MANIFEST_TYPES = [
   'application/vnd.docker.distribution.manifest.list.v2+json',
   'application/vnd.docker.distribution.manifest.v2+json',
 ].join(', ');
+const ZSTD_LAYERS = new Set(['application/vnd.oci.image.layer.v1.tar+zstd']);
+const GZIP_LAYERS = new Set(['application/vnd.oci.image.layer.v1.tar+gzip', 'application/vnd.docker.image.rootfs.diff.tar.gzip']);
+
+/** `zstd` or `gzip` when every layer uses it; `mixed` or `unknown` otherwise. */
+export function layerCompression(layers) {
+  if (!Array.isArray(layers) || layers.length === 0) return 'unknown';
+  const kinds = new Set(
+    layers.map((layer) => (ZSTD_LAYERS.has(layer?.mediaType) ? 'zstd' : GZIP_LAYERS.has(layer?.mediaType) ? 'gzip' : 'unknown')),
+  );
+  if (kinds.has('unknown')) return 'unknown';
+  return kinds.size === 1 ? [...kinds][0] : 'mixed';
+}
+
+/** GET a content-addressed object and check its bytes hash to `digest`. A 404 answers null. */
+async function fetchByDigest(fetchImpl, url, digest, headers) {
+  const response = await fetchImpl(url, { headers, signal: AbortSignal.timeout(20_000) });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
+  const bytes = Buffer.from(await response.arrayBuffer());
+  const actual = `sha256:${createHash('sha256').update(bytes).digest('hex')}`;
+  if (actual !== digest) throw new Error(`${url}: the registry answered ${actual}`);
+  return JSON.parse(bytes.toString('utf8'));
+}
 
 async function json(fetchImpl, url, headers) {
   const response = await fetchImpl(url, { headers, signal: AbortSignal.timeout(20_000) });
@@ -110,32 +195,31 @@ async function json(fetchImpl, url, headers) {
 }
 
 /**
- * The evidence one tree tag carries: its digest, and from the platform manifest the catalogs annotation and the
- * config labels. `image` is `ghcr.io/<owner>/<name>`.
+ * What the registry holds at `<image>@<digest>`: the digest itself once the manifest is fetched and hashes to it, and
+ * from the arm64 platform manifest the catalogs annotation, the layers' compression and the config labels. `image`
+ * is `ghcr.io/<owner>/<name>`. A digest the registry does not have answers `{}`.
  */
-export async function readTreeImage(image, tree, token, fetchImpl = fetch) {
+export async function readImage(image, digest, token, fetchImpl = fetch) {
+  if (!DIGEST.test(digest ?? '')) return {};
   const [host, ...rest] = image.split('/');
   const name = rest.join('/');
   const auth = await json(fetchImpl, `https://${host}/token?service=${host}&scope=repository:${name}:pull`, {
     Authorization: `Basic ${Buffer.from(`x-access-token:${token}`).toString('base64')}`,
   });
   const bearer = { Authorization: `Bearer ${auth.body.token}` };
-  const top = await fetchImpl(`https://${host}/v2/${name}/manifests/${treeTag(tree)}`, {
-    headers: { ...bearer, Accept: MANIFEST_TYPES },
-    signal: AbortSignal.timeout(20_000),
-  });
-  if (top.status === 404) return {};
-  if (!top.ok) throw new Error(`${image}:${treeTag(tree)}: HTTP ${top.status}`);
-  const digest = top.headers.get('docker-content-digest') ?? undefined;
-  let manifest = await top.json();
+  const manifestAt = (d) => fetchByDigest(fetchImpl, `https://${host}/v2/${name}/manifests/${d}`, d, { ...bearer, Accept: MANIFEST_TYPES });
+  let manifest = await manifestAt(digest);
+  if (!manifest) return {};
   if (Array.isArray(manifest.manifests)) {
     // An index (bake's default provenance adds an attestation manifest): the image is the arm64 entry.
     const entry = manifest.manifests.find((m) => m.platform?.os === 'linux' && m.platform?.architecture === 'arm64');
-    if (!entry) return { digest };
-    manifest = (await json(fetchImpl, `https://${host}/v2/${name}/manifests/${entry.digest}`, { ...bearer, Accept: MANIFEST_TYPES })).body;
+    if (!entry || !DIGEST.test(entry.digest ?? '')) return { digest, compression: 'unknown' };
+    manifest = await manifestAt(entry.digest);
+    if (!manifest) return { digest, compression: 'unknown' };
   }
-  const config = manifest.config?.digest
-    ? (await json(fetchImpl, `https://${host}/v2/${name}/blobs/${manifest.config.digest}`, bearer)).body
+  const configDigest = manifest.config?.digest;
+  const config = DIGEST.test(configDigest ?? '')
+    ? ((await fetchByDigest(fetchImpl, `https://${host}/v2/${name}/blobs/${configDigest}`, configDigest, bearer)) ?? {})
     : {};
   const labels = config.config?.Labels ?? {};
   return {
@@ -143,6 +227,7 @@ export async function readTreeImage(image, tree, token, fetchImpl = fetch) {
     catalogs: manifest.annotations?.['io.rmh.catalogs-commit'],
     configHash: labels['io.rmh.public-config-hash'],
     staticAssetVersions: labels['io.rmh.static-asset-versions'],
+    compression: layerCompression(manifest.layers),
   };
 }
 
@@ -156,19 +241,28 @@ export function expectedConfigHash(staticAssetVersions, run = execFileSync) {
   return JSON.parse(printed).target?.web?.args?.PUBLIC_BUILD_CONFIG_HASH ?? null;
 }
 
-async function gatherAndDecide(env) {
+/**
+ * Reads the evidence for this run and decides. `io` replaces the network, the bake and git in tests.
+ * @param {Record<string, string | undefined>} env
+ * @param {{ fetch?: typeof fetch, tree?: () => string, configHash?: (staticAssetVersions: string) => string | null }} [io]
+ */
+export async function gatherAndDecide(env, io = {}) {
+  const fetchImpl = io.fetch ?? fetch;
+  const configHashOf = io.configHash ?? expectedConfigHash;
+  const treeOf = io.tree ?? (() => execFileSync('git', ['rev-parse', 'HEAD^{tree}'], { encoding: 'utf8' }).trim());
   const base = {
     eventName: env.GITHUB_EVENT_NAME ?? '',
     ref: env.GITHUB_REF ?? '',
     sha: env.GITHUB_SHA ?? '',
     repository: env.GITHUB_REPOSITORY ?? '',
-    tree: execFileSync('git', ['rev-parse', 'HEAD^{tree}'], { encoding: 'utf8' }).trim(),
+    tree: treeOf(),
+    expectedCompression: env.IMAGE_COMPRESSION ?? null,
   };
   // A manual run, a branch or an unreadable tree is decided without the network.
   if (base.eventName !== 'push' || base.ref !== 'refs/heads/main' || !SHA.test(base.sha) || !SHA.test(base.tree))
     return { tree: base.tree, ...decidePromotion({ ...base, pulls: [], statuses: [], images: {} }) };
   const api = (path) =>
-    json(fetch, `https://api.github.com/repos/${base.repository}/${path}`, {
+    json(fetchImpl, `https://api.github.com/repos/${base.repository}/${path}`, {
       Authorization: `Bearer ${env.GH_TOKEN}`,
       Accept: 'application/vnd.github+json',
       'X-GitHub-Api-Version': '2022-11-28',
@@ -176,10 +270,20 @@ async function gatherAndDecide(env) {
   const pulls = await api(`commits/${base.sha}/pulls`);
   const head = pulls.find((pr) => pr.merged_at && pr.merge_commit_sha === base.sha)?.head?.sha;
   // A direct push (no pull request) stops here, before any registry request.
-  if (!head) return { tree: base.tree, ...decidePromotion({ ...base, pulls, statuses: [], images: {} }) };
-  const statuses = await api(`commits/${head}/statuses?per_page=100`);
+  if (!head || !SHA.test(head)) return { tree: base.tree, ...decidePromotion({ ...base, pulls, statuses: [], images: {} }) };
+  // Every status on the head commit, re-runs included (candidateDigests refuses two that disagree).
+  const statuses = [];
+  for (let page = 1; page <= 10; page++) {
+    const batch = await api(`commits/${head}/statuses?per_page=100&page=${page}`);
+    statuses.push(...batch);
+    if (batch.length < 100) break;
+  }
+  const candidate = candidateDigests(statuses, base.tree);
   const images = {};
-  for (const name of IMAGE_NAMES) images[name] = await readTreeImage(env[`IMAGE_${name.toUpperCase()}`], base.tree, env.GH_TOKEN);
+  if ('digests' in candidate) {
+    for (const name of IMAGE_NAMES)
+      images[name] = await readImage(env[`IMAGE_${name.toUpperCase()}`], candidate.digests[name], env.GH_TOKEN, fetchImpl);
+  }
   let catalogsHead = null;
   try {
     catalogsHead = (await api('git/ref/heads/i18n/catalogs')).object?.sha ?? null;
@@ -189,7 +293,7 @@ async function gatherAndDecide(env) {
   let configHash = null;
   if (images.web?.staticAssetVersions) {
     try {
-      configHash = expectedConfigHash(images.web.staticAssetVersions);
+      configHash = configHashOf(images.web.staticAssetVersions);
     } catch {
       /* unknown: decidePromotion refuses */
     }

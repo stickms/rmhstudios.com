@@ -48,10 +48,10 @@ jobs:
         run: |
           git config diff.renames false
           node .github/scripts/classify-change.mjs
-      # The tree of the merge ref under test: what candidate-image tags `tree-<tree>` and what required-checks vouches
-      # for. A tree is content, not history, so the commit that lands on main carries the same one (see deploy.yml's
-      # promotion) whichever way the pull request is merged, as long as it was up to date with main (the ruleset's
-      # strict status checks).
+      # The tree of the merge ref under test: what required-checks vouches for, and what candidate-image's
+      # ci/candidate-* statuses name. A tree is content, not history, so the commit that lands on main carries the
+      # same one (see .github/scripts/promotion.mjs) whichever way the pull request is merged, as long as it was up to
+      # date with main (the ruleset's strict status checks).
       - name: Name the tree under test
         id: tree
         run: echo "tree=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
@@ -71,7 +71,7 @@ jobs:
       checks: ${{ needs.changes.outputs.checks == 'true' }}
       frontend: ${{ github.event_name != 'pull_request' && needs.changes.outputs.frontend == 'true' }}
       # Pull requests run the unit tests that can observe the change (scripts/ci/select-tests.mjs); main, the
-      # nightly run and the full run after a promoted merge (deploy.yml `ci-after-promotion`) run all of them.
+      # nightly run and the full run after a promoted merge (ci-after-promotion.yml) run all of them.
       test-scope: ${{ github.event_name == 'pull_request' && 'affected' || 'all' }}
       # A PR that touches no manifest, lockfile or patch cannot change the audit's answer; the nightly run still audits.
       audit: ${{ needs.changes.outputs.deps == 'true' || (github.event_name != 'pull_request' && github.event_name != 'merge_group') }}
@@ -171,6 +171,8 @@ jobs:
     if: always() && (github.event_name == 'pull_request' || github.event_name == 'merge_group')
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # This job can post statuses, so it checks out nothing and runs no dependency code: an inline check of `needs`
+    # and one `gh api` call (lib/__tests__/ci-promotion.test.ts pins both).
     permissions:
       contents: read
       statuses: write # the ci/verified-tree status below
@@ -194,8 +196,8 @@ jobs:
       # Promotion evidence for deploy.yml: "this tree passed web-ci". Posted only after the verification above, only
       # by a same-repository pull request (a fork's token is read-only and cannot post it), on the head commit, naming
       # the merge ref's tree. deploy.yml ships a tree's candidate images without rebuilding only when this status AND
-      # the candidate's tree-<tree> tags (pushed only after its smoke and integration runs passed) name the tree main
-      # now has. Best effort: a status that fails to post only means main builds the images itself.
+      # candidate-image's ci/candidate-* statuses (posted only after its smoke and integration runs passed) name the
+      # tree main now has. Best effort: a status that fails to post only means main builds the images itself.
       - name: Vouch for the tested tree
         if: success() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.tree != ''
         env:

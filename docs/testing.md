@@ -492,10 +492,10 @@ a cache keyed on the lockfile + Prisma schema + runner OS/arch and only installs
 | `ci-checks.yml` (`test (1/3)` … `test (3/3)`)        | `pnpm test --shard=N/3`; on a pull request only the affected test files (below), on main and nightly the whole suite         | **blocks**                                                                                |
 | `ci-checks.yml` (`audit`)                            | `pnpm audit --prod --audit-level=high`; on a pull request only when an install input changed                                 | blocks on high-severity prod advisories                                                   |
 | `ci-checks.yml` (`integration`)                      | x64 `build:frontend` → Postgres → migrate → boot `.output/server` → `pnpm test:integration`; main (unpromoted) and nightly   | **blocks**; see §8                                                                        |
-| `candidate-image.yml` (`candidate-image`)            | the production ARM images, built once with the production config → smoke → the integration suite against the web image      | **blocks** (required check); see below                                                    |
+| `candidate-image.yml` (`build`, `test`, `candidate-image`) | the production ARM images, built once with the production config → smoke → the integration suite against the web image | **blocks** (required check `candidate-image`); see below                                  |
 | `web-ci.yml` (`site-rest`)                           | checked build → serve → `testing/e2e/site-rest.mjs` (zero frames at rest with motion reduced, the globe)                     | non-blocking; **nightly + manual dispatch only** (not on PRs); see §6                     |
 | `deploy.yml` (`ci`, `integration`)                   | the same `ci-checks.yml` on the merged commit (skipped when the commit's images are promoted, below)                         | **block the deployment** (`deploy-gate`)                                                  |
-| `deploy.yml` (`ci-after-promotion`)                  | the whole of `ci-checks.yml`'s checks after a promoted push, beside the release                                              | turns main red; does not hold or roll back the release                                    |
+| `ci-after-promotion.yml` (`checks`)                  | the whole of `ci-checks.yml`'s checks after a promoted push, beside the release, in its own run that nothing cancels         | turns main red; does not hold, fail or roll back the release                              |
 | `epic-tests.yml`                                     | `playwright install chromium` → `pnpm test:epic`                                                                             | blocks; **path-filtered** to `scripts/epic/**`                                            |
 | `go-microservices.yml`                               | `bazelisk test --build_tests_only //go-services/...`, path-filtered to `go-services/**`                                      | blocks                                                                                    |
 | `toolbox-tests.yml`                                  | `pnpm test:toolbox` (vitest.toolbox.config.ts), path-filtered to `lib/toolbox/**`                                            | blocks                                                                                    |
@@ -505,11 +505,15 @@ The repository ruleset requires two checks, `required-checks` (web-ci) and `cand
 branches. There is no merge queue (the repository is not under a GitHub organization).
 
 **A pull request builds the frontend once, as the production image.** web-ci passes `frontend=false` on a pull request,
-so no x64 Vite build runs there. `candidate-image.yml` builds web, full and exchange with exactly the configuration
-`deploy.yml`'s build job uses (`vars.PROD_*`, `STATIC_ASSET_VERSIONS`, the translation catalogs), smoke-tests them
-(`scripts/ci/candidate-smoke.sh`), and runs the integration suite against the web image
-(`scripts/ci/integration-against-image.sh`: the integration job's Postgres, Redis, migration, environment and fake
-DeepSeek, with the app as the image's own process). The bundle budget and the entry-composition guard run inside the
+so no x64 Vite build runs there. `candidate-image.yml`'s `build` job builds web, full and exchange with exactly the
+configuration `deploy.yml`'s build job uses (`vars.PROD_*`, `STATIC_ASSET_VERSIONS`, the translation catalogs, the layer
+compression); its `test` job pulls them by digest, smoke-tests them (`scripts/ci/candidate-smoke.sh`), and runs the
+integration suite against the web image (`scripts/ci/integration-against-image.sh`: the integration job's Postgres,
+Redis, migration, environment and fake DeepSeek, with the app as the image's own process). Both test paths share
+`.github/actions/candidate-test`; a fork's images, which cannot be pushed, are tested inside `build`. `build` can push
+packages, so it runs no dependency code on the runner (no setup-deps, pnpm or `node_modules`), and its registry login
+lives in a private `DOCKER_CONFIG` that only the bake reads; the install and the suite run in `test`, whose token can
+only read. The bundle budget and the entry-composition guard run inside the
 image's Vite stage. The nightly and manual web-ci runs still build on x64 (with sourcemaps, both gates) and keep the
 build for `site-rest` and `payload-diagnostics`.
 
@@ -525,17 +529,24 @@ Vitest splits that list across the three shards; an empty list or shard passes. 
 all of them. main, the nightly run and the run after a promoted merge run the whole suite, so a test the selection
 misses fails there.
 
-**Promotion: main ships what the pull request tested.** For a same-repository pull request, `candidate-image` pushes
-its images as `candidate-<tree>` (the merge ref's `git rev-parse HEAD^{tree}`) and, only after the smoke test and the
-integration suite pass against those digests, tags them `tree-<tree>`. web-ci's `required-checks`, once everything it
-requires passed, posts the commit status `ci/verified-tree` (`tree <tree>`) on the pull request's head. On a push to
-main, `deploy.yml`'s `changes` job (`.github/scripts/promotion.mjs`) finds the merged pull request and promotes only if
-that status and all three tree tags name the tree main now has, and the production build variables and the catalogs
-commit are the ones the candidate was built with. Then `ci` and `integration` skip, the build job retags the tested
-digests as the commit SHA and `latest` (`docker buildx imagetools create`, registry side), the deploy gate, assets,
-Go tests and release completion run as before, and `ci-after-promotion` runs the whole check set beside the release.
-Strict up-to-date branches make the tested tree the landed tree; a fork's read-only token can neither push a tag nor
-post the status, so a fork never promotes; any missing piece takes the full build path.
+**Promotion: main ships what the pull request tested.** For a same-repository pull request, candidate-image's `build`
+pushes its images as `candidate-<tree>` (the merge ref's `git rev-parse HEAD^{tree}`). Only after `test` passes against
+those digests does the final `candidate-image` job, which checks out nothing, post three commit statuses on the pull
+request's head: `ci/candidate-web`, `ci/candidate-full` and `ci/candidate-exchange`, each `tree <tree> <digest>`. It
+also tags the images `tree-<tree>`, for people reading the registry; nothing trusts those tags. web-ci's
+`required-checks`, once everything it requires passed, posts `ci/verified-tree` (`tree <tree>`) on the same head. On a
+push to main, `deploy.yml`'s `changes` job (`.github/scripts/promotion.mjs`) finds the merged pull request and promotes
+only if all four statuses come from `github-actions[bot]` and name the tree main now has, the three digests exist in
+GHCR (fetched by digest and hashed), and the production build variables, the layer compression
+(`vars.DEPLOY_IMAGE_COMPRESSION`) and the catalogs commit are the ones the candidate was built with. Then `ci` and
+`integration` skip, the build job retags those digests as the commit SHA and `latest` (`docker buildx imagetools
+create`, registry side), the deploy gate, assets, Go tests and release completion run as before, and
+`ci-after-promotion.yml` runs the whole check set beside the release. That is a workflow of its own, with one
+concurrency group per commit and no cancelling, so a later push cannot stop it and its result does not fail the deploy
+run (which the asset syncs and the delivery metrics read). Strict up-to-date branches make the tested tree the landed
+tree; a fork's read-only token can neither push an image nor post a status, so a fork never promotes; any missing piece
+takes the full build path. The trust model, including which jobs can write the evidence, is in the header of
+`promotion.mjs`.
 
 **Lighter checkouts.** Jobs fetch trees without blobs (`filter: blob:none`) and check out only what they read
 (non-cone sparse patterns): typecheck and audit drop `public/` (357 MB; no tsconfig includes or imports it) and the book
@@ -549,11 +560,11 @@ passes it to the image-variants stage, so only new or changed masters are encode
 restore the exact set saves its own export (`variants-export`) as the next seed; `build-cache.yml` does the same after a
 promoted push. **The VPS prefetches**: as soon as main's images are in GHCR (pushed or promoted) the build job calls
 `release-webhook.mjs prefetch`, so the host pulls while the rest of CI finishes. `build-cache.yml` also saves the ARM
-`node_modules` tree that `candidate-image` restores for its integration run.
+`node_modules` tree that candidate-image's `test` restores for its integration run.
 
 **Where enforcement lives.** web-ci's Test step is a hard gate on the PR, and the deploy's own `ci` matrix re-runs the
-suite on the merge result as a hard gate too, unless the commit's images are promoted, when `ci-after-promotion` runs it
-without holding the release. It used to be advisory on the premise that `main` is reached only through a PR — but
+suite on the merge result as a hard gate too, unless the commit's images are promoted, when `ci-after-promotion.yml` runs
+it without holding the release. It used to be advisory on the premise that `main` is reached only through a PR — but
 nothing enforced that, so a direct push or a merge over a red PR could ship untested code. A direct push has no pull
 request, so it is never promoted and always takes the full path.
 

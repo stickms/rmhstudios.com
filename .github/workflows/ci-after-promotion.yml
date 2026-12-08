@@ -1,0 +1,84 @@
+# After a promoted push to main (deploy.yml shipped the pull request's tested images without rebuilding), the whole
+# check set still runs on main: the pull request ran only the unit tests its change can reach (web-ci test-scope:
+# affected), and main's caches (typecheck build info, node_modules) are saved by main's own runs.
+#
+# It is a workflow of its own, not a job in deploy.yml, for two reasons:
+#   - deploy.yml cancels in progress, so a later push (a docs-only one included) would cancel the run and leave a
+#     promoted tree never fully tested. Here every commit has its own concurrency group and nothing is cancelled.
+#   - its result is not the deploy's. A failure here turns main red; it does not stop or roll back the release, and
+#     it does not make the deploy run fail, which tf2-assets-sync.yml and csgo-assets-sync.yml (they run after a
+#     successful deploy) and dora-metrics.yml (change failure rate) read.
+#
+# `decide` reruns deploy.yml `changes`'s classification and promotion with the same inputs and environment, so it
+# reaches the same answer from the same evidence; keep its two steps in step with deploy.yml's.
+name: ci-after-promotion
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-after-promotion-${{ github.sha }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  IMAGE_WEB: ghcr.io/stickms/rmhstudios-app
+  IMAGE_FULL: ghcr.io/stickms/rmhstudios-app-full
+  IMAGE_EXCHANGE: ghcr.io/stickms/rmhstudios-exchange
+
+jobs:
+  decide:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      packages: read # read the promoted digests' manifests
+      pull-requests: read # which pull request merged as this commit
+      statuses: read # its ci/verified-tree and ci/candidate-* statuses
+    outputs:
+      promoted: ${{ steps.promotion.outputs.promoted == 'true' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: .github/scripts
+      - name: Classify the whole push
+        id: classify
+        env:
+          BASE_SHA: ${{ github.event.before }}
+        run: |
+          git config diff.renames false
+          if [ -n "$BASE_SHA" ]; then git fetch --no-tags --depth=1 --filter=blob:none origin "$BASE_SHA" || true; fi
+          node .github/scripts/classify-change.mjs
+      - name: Decide whether the pull request's tested images can ship
+        id: promotion
+        if: steps.classify.outputs.candidate == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE_COMPRESSION: ${{ vars.DEPLOY_IMAGE_COMPRESSION || 'zstd' }}
+          BETTER_AUTH_URL: ${{ vars.PROD_BETTER_AUTH_URL }}
+          VITE_BETTER_AUTH_URL: ${{ vars.PROD_VITE_BETTER_AUTH_URL }}
+          VITE_SOCKET_URL: ${{ vars.PROD_VITE_SOCKET_URL }}
+          VITE_RMHBOX_SOCKET_URL: ${{ vars.PROD_VITE_RMHBOX_SOCKET_URL }}
+          VITE_RMHTUBE_SOCKET_URL: ${{ vars.PROD_VITE_RMHTUBE_SOCKET_URL }}
+          VITE_DISCORD_ACTIVITY_CLIENT_ID: ${{ vars.PROD_VITE_DISCORD_ACTIVITY_CLIENT_ID }}
+          VITE_CDN_BASE_URL: ${{ vars.PROD_VITE_CDN_BASE_URL }}
+        run: node .github/scripts/promotion.mjs
+
+  # The same call deploy.yml's `ci` makes on an unpromoted push: every check, every unit test. A push event on
+  # main, so ci-checks.yml's typecheck saves its build info for the pull requests that follow.
+  checks:
+    needs: decide
+    if: needs.decide.outputs.promoted == 'true'
+    uses: ./.github/workflows/ci-checks.yml
+    with:
+      checks: true
+      test-scope: all
+      frontend: false
+    permissions:
+      contents: read
