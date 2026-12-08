@@ -249,6 +249,7 @@ export function JobDocument({
                     data-present={c.present ? 'true' : 'false'}
                     style={{ '--tilt': `${stampTilt(seed, i)}deg` } as React.CSSProperties}
                   >
+                    <StampShape id={c.id} />
                     <span className="lxd-stamp__mark" aria-hidden>
                       {c.present ? '✓' : '–'}
                     </span>
@@ -355,5 +356,29 @@ export function JobDocument({
         ) : null}
       </div>
     </div>
+  );
+}
+
+/** Each check keeps its own outline, so the seven stamps are told apart by shape as well as by word. */
+const STAMP_SHAPES: Record<CheckId, React.ReactNode> = {
+  sourced: (
+    <>
+      <rect x="1" y="1" width="98" height="38" />
+      <rect x="4.5" y="4.5" width="91" height="31" />
+    </>
+  ),
+  title: <ellipse cx="50" cy="20" rx="49" ry="19" />,
+  company: <polygon points="8,1 92,1 99,20 92,39 8,39 1,20" />,
+  location: <polygon points="1,1 86,1 99,20 86,39 1,39" />,
+  apply: <path d="M1 1H99V15a5 5 0 0 0 0 10V39H1V25a5 5 0 0 0 0-10Z" />,
+  requisition: <polygon points="1,39 1,13 50,1 99,13 99,39" />,
+  open: <polygon points="12,1 88,1 99,12 99,28 88,39 12,39 1,28 1,12" />,
+};
+
+function StampShape({ id }: { id: CheckId }) {
+  return (
+    <svg className="lxd-stamp__shape" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden focusable="false">
+      {STAMP_SHAPES[id]}
+    </svg>
   );
 }

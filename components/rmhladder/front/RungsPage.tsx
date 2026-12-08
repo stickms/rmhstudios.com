@@ -187,6 +187,7 @@ export function RungsPage() {
             <li key={p.id} id={p.id} data-pitch={i} className="lxr-pitch" data-active={i === active ? '' : undefined}>
               <span className="lxr-pitch__n" aria-hidden>
                 {i + 1}
+                <span className="lxr-pitch__here">{t('rungs.here', { defaultValue: 'You are here' })}</span>
               </span>
               <div className="lxr-pitch__body">
                 <h2 className="lxr-pitch__title">{p.title}</h2>

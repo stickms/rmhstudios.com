@@ -1,4 +1,5 @@
 {
+  "board.all": "Browse all verified jobs",
   "board.caption": "The board: top matches and roles expiring soon, from the last run",
   "board.col.city": "City",
   "board.col.company": "Company",
@@ -389,6 +390,7 @@
   "pipeline.inBay_one": "{{count}} application",
   "pipeline.inBay_other": "{{count}} applications",
   "pipeline.kicker": "Your applications",
+  "pipeline.rungNumber": "{{n}}",
   "pipeline.stage.applied": "Applied",
   "pipeline.stage.finalRound": "Final round",
   "pipeline.stage.interviewing": "Interviewing",
@@ -415,7 +417,8 @@
   "rungs.interviewing.text": "Each interview gets a prep sheet built from the posting: the questions it is likely to bring, sorted by kind, and why each one comes up.",
   "rungs.interviewing.title": "Interviewing — the long flight",
   "rungs.interviewing.tool": "Prep sheets on the application, and interview dates on your calendar feed.",
-  "rungs.key.climb": "The climb",
+  "rungs.key.ahead": "Still to climb",
+  "rungs.key.done": "Climbed",
   "rungs.key.here": "You are here",
   "rungs.key.off": "Off the ladder",
   "rungs.key.title": "Key",

@@ -105,7 +105,7 @@ describe('per-page variation', () => {
     const r = guilloche(hash32('job-1'));
     expect(r.d.startsWith('M')).toBe(true);
     expect(r.d.endsWith('Z')).toBe(true);
-    expect(r.copies).toBeGreaterThanOrEqual(12);
+    expect(r.copies).toBeGreaterThanOrEqual(24);
     for (let i = 0; i < 7; i++) expect(Math.abs(stampTilt(42, i))).toBeLessThanOrEqual(5);
     expect(stampTilt(42, 3)).toBe(stampTilt(42, 3));
   });

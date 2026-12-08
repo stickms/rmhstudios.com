@@ -70,15 +70,16 @@
 }
 .lxd-guil {
   position: absolute;
-  inset-block-start: -8%;
-  inset-inline-end: -14%;
+  /* a regular rosette centred on the top-inline-end corner: only the quarter in the head band shows */
+  inset-block-start: -8rem;
+  inset-inline-end: -8rem;
   z-index: -1;
-  inline-size: min(46rem, 120%);
+  inline-size: 16rem;
   block-size: auto;
   fill: none;
   stroke: var(--lxs-blue);
-  stroke-width: 0.6;
-  opacity: 0.18;
+  stroke-width: 0.5;
+  opacity: 0.2;
   pointer-events: none;
 }
 .lxd-guil__o {
@@ -108,6 +109,7 @@
   place-items: center;
   inline-size: 2.5rem;
   block-size: 2.5rem;
+  background: var(--p-sheet);
   border: 2px solid var(--p-blue);
   border-radius: 50%;
   corner-shape: round;
@@ -229,23 +231,41 @@
   list-style: none;
 }
 .lxd-stamp {
+  position: relative;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   grid-template-areas: 'mark text' 'mark state';
   column-gap: 0.6rem;
   align-items: center;
-  padding: 0.55rem 0.8rem;
-  border: 2px solid var(--p-blue);
-  border-radius: 6px;
+  min-block-size: 4rem;
+  padding: 0.7rem 1.3rem;
   color: var(--p-blue);
   transform: rotate(var(--tilt, 0deg));
-  background: color-mix(in srgb, var(--p-blue) 6%, transparent);
 }
 .lxd-stamp[data-present='false'] {
-  border: 2px dashed var(--p-rule);
   color: var(--p-muted);
-  background: transparent;
   transform: none;
+}
+/* The outline is the stamp's own shape, drawn per check (JobDocument.tsx); the tint is the "seen" fill. */
+.lxd-stamp__shape {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+  fill: color-mix(in srgb, var(--p-blue) 6%, transparent);
+  stroke: currentColor;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+}
+.lxd-stamp__shape * {
+  vector-effect: non-scaling-stroke;
+}
+.lxd-stamp[data-present='false'] .lxd-stamp__shape {
+  fill: none;
+  stroke: var(--p-rule);
+  stroke-dasharray: 6 4;
 }
 .lxd-stamp__mark {
   grid-area: mark;

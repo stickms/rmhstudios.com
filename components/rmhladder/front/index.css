@@ -92,51 +92,31 @@
   gap: 0.75rem;
   margin-block-start: 1.5rem;
 }
-.lxb-btn {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: 48px;
-  padding-inline: 1.4rem;
-  border: 1px solid var(--p-edge);
-  background: transparent;
-  color: var(--p-ink);
-  font-family: var(--lxs-cond);
-  font-size: 1rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  text-decoration: none;
-  transition: background-color 120ms ease, border-color 120ms ease;
-}
-.lxb-btn:hover {
-  border-color: var(--p-ink);
-  background: var(--p-sheet);
-}
-.lxb-btn[data-primary] {
-  border-color: var(--lxs-orange);
-  background: var(--lxs-orange);
-  color: var(--lxs-board);
-}
-.lxb-btn[data-primary]:hover {
-  background: #ff9863;
-}
 
 /* ── Split-flap tiles ─────────────────────────────────────────────── */
 
 .lxb-cell {
   display: inline-flex;
+  flex-direction: column;
   gap: 1px;
   font-family: var(--lxb-mono);
   font-weight: 500;
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   line-height: 1;
   white-space: nowrap;
+}
+.lxb-cell__row {
+  display: inline-flex;
+  gap: 1px;
+}
+.lxb-plain {
+  display: none;
 }
 .lxb-fl {
   display: inline-grid;
   place-items: center;
-  inline-size: 0.82em;
-  block-size: 1.75em;
+  inline-size: 0.72em;
+  block-size: 1.7em;
   border-radius: 2px;
   background-color: var(--p-sheet);
   /* the flap seam: one dark hairline across the middle */
@@ -298,6 +278,19 @@
 .lxb-link:focus-visible .lxb-fl {
   color: var(--p-orange);
 }
+.lxb-all {
+  margin: 1.25rem 0 0;
+  font-family: var(--lxb-mono);
+  font-size: var(--lxs-fs-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.lxb-all .lxb-link-inline {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  color: var(--p-blue);
+}
 .lxb-link:hover .lxb-cell {
   text-decoration: underline;
   text-decoration-color: var(--p-orange);
@@ -335,7 +328,6 @@
 }
 .lxb-st--expiring .lxb-fl {
   color: var(--p-orange);
-  box-shadow: inset 0 -2px 0 var(--p-orange);
 }
 
 .lxb-pips {
@@ -422,22 +414,48 @@
   .lxb-c-status {
     order: 1;
   }
-  .lxb-c-prog {
-    order: 2;
-  }
   .lxb-c-score {
-    order: 3;
+    order: 2;
     margin-inline-start: auto;
   }
   .lxb-c-role {
-    order: 4;
+    order: 3;
     flex: 1 0 100%;
   }
   .lxb-c-company {
-    order: 5;
+    order: 4;
+    flex: 1 0 100%;
   }
+  /* Programme and city stay for a screen reader; the row itself is two lines. */
+  .lxb-c-prog,
   .lxb-c-city {
-    order: 6;
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .lxb-table tbody.lxb-top tr.lxb-row:nth-child(n + 7),
+  .lxb-table tbody.lxb-exp tr.lxb-row:nth-child(n + 4) {
+    display: none;
+  }
+  /* Company and role read as text, in full, wrapping; the tiles stay for the status and the fit. */
+  .lxb-cell[data-plain] {
+    display: none;
+  }
+  .lxb-plain {
+    display: block;
+    font-family: var(--lxs-cond);
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--p-ink);
+    text-wrap: balance;
+  }
+  .lxb-c-company .lxb-plain {
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: var(--p-muted);
   }
   .lxb-grp {
     display: block;
@@ -506,7 +524,9 @@
   list-style: none;
   margin: 0;
   padding: 0;
-  border-block-start: 1px solid var(--p-edge);
+}
+.lxb-band + .lxb-band {
+  padding-block-start: 0;
 }
 .lxb-step__link {
   display: grid;

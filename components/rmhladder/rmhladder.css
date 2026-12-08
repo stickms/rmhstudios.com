@@ -43,6 +43,7 @@
   --lxs-b-text: #f2efe8;
   --lxs-b-muted: #aeb2b8;
   --lxs-orange: #ff7a3d;
+  --lxs-orange-hover: #ff9863;
   --lxs-blue-hi: #9cc0ff;
   --lxs-b-edge: #6b737c;
 
@@ -199,34 +200,47 @@
     linear-gradient(90deg, var(--p-ink) 1px, transparent 1px) 0 0 / 32px 6px repeat-x;
 }
 
-/* The one button: ink on orange, wherever it stands (7.12:1). A secondary is an ink outline. */
-.lx-root .lxs-btn {
+/* The one button, declared once: Plex Condensed capitals, ink on orange (7.12:1), a secondary is an ink outline.
+   The page buttons, the shared .lx-btn on every desk page and the 404 all take this face, so no page varies it. */
+.lx-root :is(.lxs-btn, .lxb-btn, .lxq-btn, .lxr-btn),
+.lx-neutral .lx-btn:not([data-variant='ghost']) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
   min-block-size: 44px;
-  padding-inline: 1.25rem;
+  padding: 0 1.4rem;
   border: 1px solid var(--p-ink, var(--lxs-ink));
   background: transparent;
+  box-shadow: none;
   color: var(--p-ink, var(--lxs-ink));
   font-family: var(--lxs-cond);
-  font-size: 0.9375rem;
+  font-size: 1rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   text-decoration: none;
   cursor: pointer;
 }
-.lx-root .lxs-btn:hover {
+.lx-root :is(.lxs-btn, .lxb-btn, .lxq-btn, .lxr-btn):hover,
+.lx-neutral .lx-btn:not([data-variant='ghost']):hover {
   background: var(--p-inset, var(--lxs-inset));
+  box-shadow: none;
 }
-.lx-root .lxs-btn[data-primary] {
+.lx-root :is(.lxs-btn, .lxb-btn, .lxq-btn, .lxr-btn)[data-primary],
+.lx-neutral .lx-btn[data-variant='danger'] {
+  border-color: var(--lx-carmine);
+  color: var(--lx-carmine);
+}
+.lx-neutral .lx-btn[data-variant='primary'] {
   border-color: var(--lxs-orange);
   background: var(--lxs-orange);
   color: var(--lxs-board);
 }
-.lx-root .lxs-btn[data-primary]:hover {
-  background: #ff9863;
+.lx-root :is(.lxs-btn, .lxb-btn, .lxq-btn, .lxr-btn)[data-primary]:hover,
+.lx-neutral .lx-btn[data-variant='primary']:hover {
+  border-color: var(--lxs-orange-hover);
+  background: var(--lxs-orange-hover);
 }
 
 /* ─── Palette, type, bridge ─────────────────────────────────────── */
@@ -727,7 +741,7 @@
   letter-spacing: 0.06em;
 }
 .lx-header__cta.lx-btn:hover {
-  background: #ff9863;
+  background: var(--lxs-orange-hover);
   box-shadow: none;
 }
 .lx-header__menu {
@@ -1005,6 +1019,7 @@
   padding: clamp(2.5rem, 7vw, 5rem) var(--lx-gutter);
   background: var(--lxc-bar);
   color: var(--lxc-ink);
+  border-block-end: 1px solid var(--lxc-line);
 }
 .lx-status__rail {
   inline-size: 100%;
@@ -1053,14 +1068,17 @@
   display: inline-flex;
   align-items: center;
   min-block-size: 44px;
-  padding-inline: 1.25rem;
+  justify-content: center;
+  padding-inline: 1.4rem;
   border: 1px solid var(--lxc-line);
   background: transparent;
   color: var(--lxc-ink);
-  font-family: var(--lxc-font);
-  font-size: 0.95rem;
+  /* the face is the one button's (see "The one button" above): same family, size, tracking and capitals */
+  font-family: var(--lxs-cond);
+  font-size: 1rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   text-decoration: none;
   cursor: pointer;
 }
@@ -1080,6 +1098,10 @@
   .lx-status {
     grid-template-columns: 1fr;
     justify-items: start;
+    align-content: start;
+    min-block-size: 0;
+    gap: 1.5rem;
+    padding-block: 2rem 2.5rem;
   }
   .lx-status__rail {
     inline-size: 6rem;
@@ -1157,7 +1179,7 @@
   box-shadow: none;
 }
 .lx-btn[data-variant='primary']:hover {
-  background: #ff9863;
+  background: var(--lxs-orange-hover);
   box-shadow: none;
 }
 .lx-btn[data-variant='ghost'] {
@@ -1983,39 +2005,11 @@
 /* A page that brings its own ground wears this class beside its scope. The scope re-binds the --lx-* names the shared
    controls read (--lx-ink, --lx-paper-raised, --lx-sanguine …); this class takes the engraver's finish off them: no
    inset double rule, no capitals, no gilt, square corners. */
-.lx-neutral .lx-btn {
-  min-block-size: 44px;
-  padding-inline: 1rem;
-  border-color: var(--lx-ink);
-  box-shadow: none;
-  font-family: var(--lx-ui, var(--lx-sans));
-  font-size: 0.875rem;
-  font-weight: 600;
-  letter-spacing: 0;
-  text-transform: none;
-}
-.lx-neutral .lx-btn:hover {
-  box-shadow: none;
-}
-.lx-neutral .lx-btn[data-variant='primary'] {
-  background: var(--lxs-orange);
-  border-color: var(--lxs-orange);
-  color: var(--lxs-board);
-  box-shadow: none;
-}
-.lx-neutral .lx-btn[data-variant='primary']:hover {
-  background: #ff9863;
-  box-shadow: none;
-}
 .lx-neutral .lx-btn[data-variant='ghost'] {
   border-color: transparent;
   background: transparent;
   padding-inline: 0.5rem;
   font-weight: 500;
-}
-.lx-neutral .lx-btn[data-size='xs'] {
-  min-block-size: 44px;
-  font-size: 0.8125rem;
 }
 .lx-neutral .lx-btn[aria-pressed='true'] {
   background: var(--lx-ink);

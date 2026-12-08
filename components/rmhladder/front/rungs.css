@@ -58,7 +58,6 @@
   block-size: 100%;
   min-block-size: 0;
   background: #14243d url('/images/rmhladder/rock-strata.webp') center / cover no-repeat;
-  border: 1px solid var(--p-ink);
 }
 .lxr-strip {
   display: none;
@@ -105,21 +104,17 @@
 }
 .lxr-offtxt {
   fill: var(--p-ink);
-  font: 600 30px var(--lx-sans);
-  paint-order: stroke;
-  stroke: var(--p-cream);
-  stroke-width: 7px;
-  stroke-linejoin: round;
+  fill: var(--p-cream);
+  font: 500 28px var(--lxs-cond);
+}
+.lxr-plate {
+  fill: var(--p-ink);
 }
 .lxr-off-head {
-  fill: var(--p-ink);
+  fill: var(--p-lit);
   font: 700 26px var(--lxr-display);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  paint-order: stroke;
-  stroke: var(--p-cream);
-  stroke-width: 7px;
-  stroke-linejoin: round;
 }
 
 .lxr-st-ring {
@@ -163,7 +158,7 @@
 }
 .lxr-tag-tool {
   fill: var(--p-cream);
-  font: 400 25px 'IBM Plex Sans Condensed', var(--lx-sans);
+  font: 400 25px var(--lxs-cond);
   opacity: 0.88;
 }
 [data-state='here'] .lxr-tag-name {
@@ -197,12 +192,22 @@
 }
 .lxr-key-t {
   fill: var(--p-cream);
-  font: 400 25px 'IBM Plex Sans Condensed', var(--lx-sans);
+  font: 400 25px var(--lxs-cond);
 }
-.lxr-key-rope {
+.lxr-key-case {
   stroke: var(--p-cream);
+  stroke-width: 15;
+  stroke-linecap: round;
+  opacity: 0.35;
+}
+.lxr-key-ahead,
+.lxr-key-done {
+  stroke: var(--p-lit);
   stroke-width: 7;
   stroke-linecap: round;
+}
+.lxr-key-ahead {
+  stroke-dasharray: 2 16;
 }
 .lxr-key-dash {
   stroke: var(--p-cream);
@@ -273,8 +278,27 @@
   font-variant-numeric: tabular-nums;
   color: var(--p-blue);
 }
-.lxr-pitch[data-active] .lxr-pitch__n {
-  color: var(--p-ink);
+.lxr-pitch__n {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 0.9rem;
+}
+/* the station you are on is named, not just inked: a small ink plate under the numeral, as on the topo */
+.lxr-pitch__here {
+  display: none;
+  padding: 0.2rem 0.5rem;
+  background: var(--p-ink);
+  color: var(--lxs-sheet);
+  font-family: var(--lxs-cond);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.lxr-pitch[data-active] .lxr-pitch__here {
+  display: inline-block;
 }
 .lxr-pitch__title {
   margin: 0;
@@ -412,30 +436,6 @@
   gap: 0.75rem;
   margin-block-start: 1.25rem;
 }
-.lxr-btn {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: 48px;
-  padding-inline: 1.4rem;
-  border: 1px solid var(--p-ink);
-  color: var(--p-ink);
-  font-family: var(--lxs-cond);
-  font-size: 1rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-decoration: none;
-}
-.lxr-btn:hover {
-  background: var(--p-inset);
-}
-.lxr-btn[data-primary] {
-  border-color: var(--lxs-orange);
-  background: var(--lxs-orange);
-  color: var(--lxs-board);
-}
-.lxr-btn[data-primary]:hover {
-  background: #ff9863;
-}
 
 /* ── Narrow: the drawing becomes a strip pinned under the bar ─────── */
 
@@ -540,6 +540,9 @@
   .lxr-notes {
     grid-column: 1;
     grid-row: 2;
+  }
+  .lxr-pitch[data-active] .lxr-pitch__here {
+    display: none;
   }
   .lxr-pitch {
     grid-template-columns: 4.25rem minmax(0, 1fr);

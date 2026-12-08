@@ -78,67 +78,62 @@
   color: var(--p-ink);
 }
 .lxh-hole {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  gap: 0.6rem;
   min-inline-size: 0;
-  min-block-size: 14rem;
-  padding: 0.9rem;
-  background: var(--p-sheet);
+  min-block-size: 15rem;
+  padding: 1rem;
+  background: var(--lxs-board-2);
   border: 1px solid var(--p-hair);
   color: var(--p-ink);
 }
-/* the label on the opening: orange, ink text */
-.lxh-hole > div:first-child {
-  align-self: flex-start;
+/* the opening: the company in Source Serif, the roles beneath; orange marks one thing, the spots left */
+.lxh-hole__head {
   display: grid;
-  gap: 0.1rem;
-  max-inline-size: 100%;
-  padding: 0.45rem 0.7rem;
-  background: var(--lxs-orange);
-  color: var(--lxs-board);
+  gap: 0.2rem;
+  justify-items: start;
 }
 .lxh-hole__company {
   font-family: var(--lxh-serif);
-  font-size: 1.25rem;
+  font-size: 1.375rem;
   font-weight: 650;
   line-height: 1.15;
+  color: var(--p-ink);
   overflow-wrap: anywhere;
 }
 .lxh-hole__roles {
-  font-size: 0.8125rem;
-  color: var(--lxs-board);
+  font-size: 0.875rem;
+  color: var(--p-muted);
   overflow-wrap: anywhere;
 }
-.lxh-hole > div:first-child .lx-badge {
-  justify-self: start;
-  margin-block-start: 0.3rem;
+.lxh-hole .lxh-hole__spots {
+  margin-block-start: 0.45rem;
+  background: transparent;
+  border-color: var(--lxs-orange);
+  color: var(--lxs-orange);
 }
+.lxh-hole__by,
 .lxh-hole > p {
   margin: 0;
   font-size: 0.875rem;
-  color: var(--p-ink2);
+  color: var(--p-muted);
 }
 .lxh-hole > p a {
-  color: var(--p-orange);
+  color: var(--lxs-blue-hi);
   text-decoration: underline;
   text-underline-offset: 0.18em;
 }
-.lxh-hole > div:last-child {
-  margin-block-start: auto;
-}
-.lxh-hole .lx-btn {
-  background: var(--lxs-sheet);
-  border-color: var(--lxs-sheet);
-  color: var(--lxs-board);
-}
-.lxh-hole .lx-btn:hover {
-  background: #fff;
+.lxh-hole__foot {
+  align-self: end;
+  min-block-size: 44px;
+  display: flex;
+  align-items: center;
 }
 .lxh-hole .lx-badge {
-  background: var(--lxs-sheet);
-  border-color: var(--lxs-sheet);
-  color: var(--lxs-board);
+  background: transparent;
+  border-color: var(--p-edge);
+  color: var(--p-ink);
 }
 .lxh-hole .lx-field,
 .lxh-hole textarea,
@@ -156,8 +151,33 @@
   padding: 1rem 1.1rem;
   background: var(--p-sheet) url('/images/rmhladder/paper-grain.webp') 0 0 / 512px 512px;
   border: 1px solid var(--p-edge);
-  border-inline-start: 6px solid var(--lxs-orange);
   box-shadow: var(--lxs-shadow);
+}
+.lxh-card__title {
+  display: grid;
+  gap: 0.1rem;
+}
+.lxh-card__company {
+  font-family: var(--lxh-serif);
+  font-size: 1.125rem;
+  font-weight: 650;
+}
+.lxh-card__roles {
+  font-size: 0.875rem;
+  color: var(--p-muted);
+}
+/* orange only where something waits on you */
+.lxh-card[data-action],
+.lxh-sent[data-action] {
+  border-inline-start: 4px solid var(--lxs-orange);
+}
+.lxh-person {
+  display: inline-block;
+  padding-block: 12px;
+  margin-block: -12px;
+}
+.lxh-head .lx-btn {
+  margin-block-start: 1.25rem;
 }
 .lxh-req {
   padding: 0.75rem;
@@ -168,14 +188,13 @@
   padding: 0.75rem 1rem;
   background: var(--p-sheet) url('/images/rmhladder/paper-grain.webp') 0 0 / 512px 512px;
   border: 1px solid var(--p-edge);
-  border-inline-start: 4px solid var(--lxs-orange);
   box-shadow: var(--lxs-shadow);
 }
 .lxp-holes .text-site-accent {
   color: var(--p-blue);
 }
 .lxh-hole .text-site-accent {
-  color: var(--p-orange);
+  color: var(--lxs-blue-hi);
 }
 .lxp-holes label > span.text-site-text-muted {
   color: var(--p-muted);

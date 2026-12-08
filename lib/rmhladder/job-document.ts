@@ -173,8 +173,8 @@ export function guilloche(seed: number): Rosette {
   const rand = seeded(seed);
   const n1 = 5 + Math.floor(rand() * 5);
   const n2 = 3 + Math.floor(rand() * 4);
-  const a1 = 0.1 + rand() * 0.07;
-  const a2 = 0.05 + rand() * 0.06;
+  const a1 = 0.04 + rand() * 0.03;
+  const a2 = 0.02 + rand() * 0.025;
   const phase = rand() * Math.PI * 2;
   const steps = 300;
   let d = '';
@@ -183,7 +183,7 @@ export function guilloche(seed: number): Rosette {
     const r = 250 * (0.62 + a1 * Math.sin(n1 * t) + a2 * Math.sin(n2 * t + phase));
     d += `${i === 0 ? 'M' : 'L'}${(300 + r * Math.cos(t)).toFixed(1)} ${(300 + r * Math.sin(t)).toFixed(1)}`;
   }
-  return { d: `${d}Z`, copies: 12 + Math.floor(rand() * 8) };
+  return { d: `${d}Z`, copies: 24 + Math.floor(rand() * 12) };
 }
 
 /** A tilt in degrees for stamp `index`, between -5 and +5, stable for the job. */

@@ -12,33 +12,66 @@ import { useEffect } from 'react';
 import type { RefObject } from 'react';
 import { calm } from './calm';
 
-export function fit(text: string, width: number): string[] {
+export function fit(text: string, width: number, lines = 1): string[][] {
   const t = text.toUpperCase().replace(/\s+/g, ' ').trim();
-  const cut = t.length > width ? `${t.slice(0, width - 1)}…` : t;
-  return cut.padEnd(width, ' ').split('');
+  const out: string[] = [];
+  let rest = t;
+  while (out.length < lines && rest.length > 0) {
+    if (rest.length <= width) {
+      out.push(rest);
+      rest = '';
+      break;
+    }
+    // break at the last space that fits; a single word longer than the width is cut
+    const at = rest.lastIndexOf(' ', width);
+    const cut = at > 0 ? at : width;
+    out.push(rest.slice(0, cut).trim());
+    rest = rest.slice(cut).trim();
+  }
+  if (rest.length > 0 && out.length > 0) {
+    const last = out[out.length - 1]!;
+    out[out.length - 1] = `${last.slice(0, Math.max(0, width - 1)).trimEnd()}…`;
+  }
+  if (out.length === 0) out.push('');
+  return out.map((l) => l.padEnd(width, ' ').split(''));
 }
 
 export function Cell({
   text,
   width,
+  lines = 1,
   className = '',
   full,
+  plain,
 }: {
   text: string;
   width: number;
+  /** How many rows of tiles the text may fill before an ellipsis marks the cut. */
+  lines?: number;
   className?: string;
   /** What a screen reader hears when it differs from the printed text (the uncut name). */
   full?: string;
+  /** Narrow screens set this cell as plain wrapping text instead of tiles (see index.css). */
+  plain?: boolean;
 }) {
   return (
     <>
-      <span className={`lxb-cell ${className}`} dir="ltr" aria-hidden>
-        {fit(text, width).map((ch, i) => (
-          <span key={i} className="lxb-fl" data-blank={ch === ' ' ? '' : undefined}>
-            {ch === ' ' ? ' ' : ch}
+      <span className={`lxb-cell ${className}`} dir="ltr" aria-hidden data-plain={plain ? '' : undefined}>
+        {fit(text, width, lines).map((row, r) => (
+          <span key={r} className="lxb-cell__row">
+            {row.map((ch, i) => (
+              <span key={i} className="lxb-fl" data-blank={ch === ' ' ? '' : undefined}>
+                {ch === ' ' ? ' ' : ch}
+              </span>
+            ))}
           </span>
         ))}
       </span>
+      {plain ? (
+        <span className="lxb-plain" aria-hidden>
+          {text}
+        </span>
+      ) : null}
       <span className="sr-only">{full ?? text}</span>
     </>
   );
