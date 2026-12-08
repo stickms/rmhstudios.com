@@ -527,9 +527,13 @@ RUN rm -rf /app/.output/public/models \
 #             Nitro's public-asset manifest, which records each public file's mtime
 #             at build time, and a fresh checkout or a new build gives every file a
 #             new one. Left in `output`, they made that ~300 MB layer new every time.
-#             The `mv` fails the build if a Nitro upgrade renames worker.mjs; if one
-#             moves the manifest elsewhere, `output` just goes back to changing on
-#             every build (find the file by diffing two builds' trees).
+#             worker.mjs exists only for the node-cluster preset (bake's default and
+#             production). For node-cluster a missing worker.mjs fails the build, so a
+#             Nitro upgrade that renames it is noticed. A node-server build (plain
+#             `docker build`, docker compose) keeps index.mjs in `output`, which then
+#             changes on every build. If an upgrade moves the manifest to another file,
+#             `output` silently goes back to changing on every build (find the file by
+#             diffing two builds' trees).
 # The trees never overlap, so together they are exactly the .output that was built.
 # Nitro serves public files from its build-time asset manifest (path, size, etag,
 # mtime) and reads each by path, so which layer a file came from does not matter.
@@ -539,7 +543,8 @@ RUN node scripts/docker/split-static-output.mjs /app/public /app/.output/public 
     && mkdir -p /app/.output/server/node_modules \
     && mv /layers/traced/app/.output/server/node_modules/.prisma /app/.output/server/node_modules/.prisma \
     && mv /app/.output/nitro.json /layers/nitro/app/.output/nitro.json \
-    && mv /app/.output/server/worker.mjs /layers/nitro/app/.output/server/worker.mjs \
+    && if [ -f /app/.output/server/worker.mjs ]; then mv /app/.output/server/worker.mjs /layers/nitro/app/.output/server/worker.mjs; \
+       elif [ "$NITRO_PRESET" = node-cluster ]; then echo 'worker.mjs missing from a node-cluster build (renamed by a Nitro upgrade?)' >&2; exit 1; fi \
     && mv /app/.output /layers/output/app/.output \
     && chown -R 1001:1001 /layers/static/app /layers/traced/app /layers/output/app /layers/nitro/app \
     && find /layers/static /layers/traced /layers/output /layers/nitro -exec touch -h -d @0 {} +
