@@ -119,8 +119,9 @@ export function MarginColumn() {
                 autoComplete="off"
                 aria-keyshortcuts="/"
                 className="lq-capsule__field field-bare"
-                placeholder={t('search-site', {
-                  defaultValue: 'Search RMH Studios',
+                // The margin is as wide as the stem, so the field's hint is the one word: "Search RMH Studios" was cut.
+                placeholder={t('search', {
+                  defaultValue: 'Search',
                 })}
               />
               <kbd className="lq-kbd" aria-hidden>

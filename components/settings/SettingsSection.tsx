@@ -11,9 +11,11 @@ import { settingsNavText } from './settings-nav-labels';
 /**
  * The one section grammar every `/settings/*` page shares (Meniscus, docs/design-language.md section 11, Settings).
  *
- * A settings page is two panes from 1024px: the list of every settings page in a stem-like pool on the inline-start
- * side ({@link SettingsNav}, the current page its pearl droplet), and the page's groups beside it. On a phone the list
- * is the Settings hub itself, so a page shows its groups alone under its Back pill.
+ * A settings page reads in the shell's one column, at the same start and end as the feed (site-shell.css, "ONE FRAME
+ * FOR EVERY PAGE"). From 1024px the list of every settings page ({@link SettingsNav}, the current page its pearl
+ * droplet) stands in the frame's end track, where the margin stands on other pages, so a settings page leaves the
+ * margin out. The hub is that list, so it has no second copy of it and keeps the margin. On a phone the list is the
+ * Settings hub itself, so a page shows its groups alone under its Back pill.
  *
  * Each {@link SettingsSection} is a group: a quiet heading, an optional one-line explanation, and its rows poured into
  * one pool. Each setting inside is a 56px row (name, optional one-line explanation, control at the end) on a hairline
@@ -25,11 +27,13 @@ import { settingsNavText } from './settings-nav-labels';
  *   words say what the section does).
  */
 export function SettingsPageBody({ children, className }: { children: React.ReactNode; className?: string }) {
-  // Settings has no margin column (L3): its own list of pages takes that room.
+  // A settings page's own list of pages takes the margin's track (L3); the hub, which is that list, keeps the margin.
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const hub = isSettingsHub(pathname);
   return (
     <>
-      <NoMargin />
-      <SettingsNav />
+      {hub ? null : <NoMargin />}
+      {hub ? null : <SettingsNav />}
       <Spine className={cn('settings-page', className)}>{children}</Spine>
     </>
   );
@@ -37,15 +41,18 @@ export function SettingsPageBody({ children, className }: { children: React.Reac
 
 const NAV_GROUPS: SettingsGroup[][] = [['personalization'], ['content', 'account']];
 
+function isSettingsHub(pathname: string) {
+  return pathname === '/settings' || pathname === '/settings/';
+}
+
 /**
- * Every settings page as one list, the index's language (icon and word, the current page a pearl droplet), in a pool
- * pinned beside the groups. Hidden on a phone (the hub is the list there) and on the hub itself, which is the list.
+ * Every settings page as one list, the index's language (icon and word, the current page a pearl droplet), pinned in
+ * the frame's end track beside the groups. Hidden on a phone (the hub is the list there); not rendered on the hub.
  */
 function SettingsNav() {
   const { t } = useTranslation('feed');
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { data: session } = useSession();
-  if (pathname === '/settings' || pathname === '/settings/') return null;
   const signedIn = !!session?.user;
   const text = settingsNavText(t);
   const visible = SETTINGS_DESTINATIONS.filter((d) => signedIn || !d.requiresAuth);

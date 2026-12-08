@@ -178,7 +178,7 @@ function TournamentDetailPage() {
   if (loading) return <TournamentLoading meta={meta} />;
   if (!tourney) {
     return (
-      <PageLayout title={t('title-tournaments-id', { defaultValue: 'Tournament' })} backTo="/compete?tab=tournaments" wide>
+      <PageLayout title={t('title-tournaments-id', { defaultValue: 'Tournament' })} backTo="/compete?tab=tournaments">
         <EmptyState
           className={arrival}
           icon={Trophy}
@@ -201,7 +201,6 @@ function TournamentDetailPage() {
       title={tourney.name}
       backTo="/compete?tab=tournaments"
       backLabel={t('back', { defaultValue: 'Back to tournaments' })}
-      wide
       headerRight={
         <Badge
           variant={
@@ -222,7 +221,7 @@ function TournamentDetailPage() {
         </Badge>
       }
     >
-      <div className={cn('max-w-4xl space-y-4', arrival)}>
+      <div className={cn('space-y-4', arrival)}>
         {/* Summary */}
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-site-border py-4">
           <div>
@@ -459,7 +458,7 @@ function TournamentDetailPage() {
                   </span>
                 )}
                 {(tourney.status === 'LIVE' || tourney.status === 'COMPLETE') && (
-                  <span className={cn('text-xs text-site-text-muted', tourney.status === 'COMPLETE' ? 'shrink-0' : 'ml-auto')}>
+                  <span className={cn('text-xs text-site-text-muted', tourney.status === 'COMPLETE' ? 'shrink-0' : 'ms-auto')}>
                     {e.wins}–{e.losses}
                   </span>
                 )}

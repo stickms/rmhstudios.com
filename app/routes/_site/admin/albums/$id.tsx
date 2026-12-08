@@ -187,7 +187,6 @@ function ManageAlbumPage() {
         title={t('manage-album', { defaultValue: 'Manage Album' })}
         backTo="/admin/albums"
         backLabel={t('back-to-albums', { defaultValue: 'All albums' })}
-        wide
       >
         <AdminBody width="narrow" className={arrival}>
           <EmptyState title={t('album-not-found', { defaultValue: 'Album not found.' })} />
@@ -203,7 +202,6 @@ function ManageAlbumPage() {
       title={album?.title ?? t('manage-album', { defaultValue: 'Manage Album' })}
       backTo="/admin/albums"
       backLabel={t('back-to-albums', { defaultValue: 'All albums' })}
-      wide
     >
       <AdminBody width="narrow">
         {/* Album details: fields on the page gutter. */}

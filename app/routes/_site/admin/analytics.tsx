@@ -27,7 +27,7 @@ function AnalyticsPage() {
   const maxCount = data ? Math.max(1, ...data.postsPerDay.map((d) => d.count)) : 1;
 
   return (
-    <PageLayout title={t('analytics', { defaultValue: 'Analytics' })} wide backTo="/admin">
+    <PageLayout title={t('analytics', { defaultValue: 'Analytics' })} backTo="/admin">
       <AdminBody>
         {loading ? (
           <p role="status" className="sr-only">

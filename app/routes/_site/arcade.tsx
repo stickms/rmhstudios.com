@@ -62,7 +62,6 @@ function ArcadePage() {
             </Link>
           </Button>
         }
-        wide
       >
         <div className="flex flex-col gap-3 pb-12">
           <PartyBar inline />

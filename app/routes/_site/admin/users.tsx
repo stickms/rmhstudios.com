@@ -210,7 +210,6 @@ function AdminUsersPage() { const fmt = useLocaleFormat();
     <PageLayout
       title={t("page-title", { defaultValue: "Manage Users" })}
       description={t("page-subtitle", { defaultValue: "Search users, verify accounts, and manage admin privileges." })}
-      wide
       backTo="/admin"
       backLabel={t("back-to-admin", { defaultValue: "Back to admin" })}
     >
@@ -224,7 +223,7 @@ function AdminUsersPage() { const fmt = useLocaleFormat();
           { id: 'bots', label: t("filter-bots", { defaultValue: "Bots" }), icon: Bot },
         ]}
       />
-      <AdminBody width="wide">
+      <AdminBody>
         <SearchField
           value={search}
           onValueChange={setSearch}
