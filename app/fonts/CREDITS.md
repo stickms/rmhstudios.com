@@ -34,3 +34,11 @@ No other route used them, so their vendor folders were deleted. Rozha One was re
 | STIX Two Math | `@fontsource/stix-two-math` (STIX Fonts Project) | 5.3.1, sha256 in `app/fonts/vendor/upstream/stix-two-math/VERSION` | OFL-1.1 (`OFL.txt` beside the file) | `/deeplink` capability folios, Instrument, Methods and Co-scientist: every MathML formula (the one face with an OpenType MATH table, so radicals, fraction bars and script shifts draw right) | ASCII, Latin-1, Greek, math operators, arrows, math alphanumerics; features `ssty`, `dtls`, `flac`, `kern`, `rtlm`; MATH table kept; 86 KB; `pyftsubset` | 2026-12-07 | Used under its own name; preloaded on the four routes that set formulas. |
 
 Retired from Deeplink in the lapis revision and removed from `app/fonts/vendor/`: DM Serif Display, Cardo, Old Standard TT, Bellefair, STIX Two Text and Brygada 1918 (chunk A). Antonio, Fira Sans, Zilla Slab, Michroma, Share Tech Mono, Oxanium and League Gothic left with chunk B (the pages that set type in them were redesigned); Public Sans stays vendored because `choice-rules.css` uses it.
+
+Fashion scheme (2026-12-07, `docs/superpowers/specs/2026-12-07-fashion-site-scheme.md`): the site now uses two faces,
+loaded once by `app/fonts/rmh-fashion.css`. Instrument Serif (`@fontsource/instrument-serif`, OFL-1.1; 400 and 400
+italic, Latin) is the display face, and Newsreader (`@fontsource-variable/newsreader`, OFL-1.1; wght axis, roman and
+italic) is the text face, the 600 capitals and the tabular figures. Removed from the Fashion routes: Italiana, Tenor
+Sans, Prata, Yeseva One, Rufina, Lustria, Urbanist and DM Mono. No other route used Italiana, Tenor Sans, Prata, Yeseva
+One, Rufina, Lustria or Urbanist, so their vendor folders were deleted; Great Vibes (`covid.css`) and Archivo
+(`rmh-pmc.css`) stay. Newsreader has `tnum` and `pnum` and no `lnum` (its default figures are lining).

@@ -546,10 +546,10 @@ export function useFashionLabels() {
         ),
       accent:
         t(
-          'swatch-accent-maison',
+          'swatch-accent-rose',
           {
             defaultValue:
-              'Maison gilt',
+              'Maison rose',
           },
         ),
     };

@@ -1,10 +1,9 @@
-/* RMH Fashion maison — "The house paper". Scene `maison` (palette in fashion-house.css): salmon broadsheet, oxblood
-   accent. Yeseva One fat face for the headline and rule titles, Newsreader justified text, DM Mono for the ledger,
-   Great Vibes for the one signature. */
+/* RMH Fashion maison: "The house paper". Rose paper, a broadsheet in the house's one scheme: Instrument Serif for the
+   masthead headline and rule titles, Newsreader columns and figures (tabular, lining). Rose accent; the dye fan is the
+   page's figure, and the founder's mark is a name over a short stitch. */
 
 .mf {
-  --mf-yeseva: 'Yeseva One', 'Playfair Display', 'Iowan Old Style', Georgia, serif;
-  --mf-sign: 'Great Vibes', 'Snell Roundhand', cursive;
+  --mf-display: var(--f-display);
   background: var(--p-bg);
   color: var(--p-ink);
   padding-block: clamp(24px, 4vw, 56px) clamp(56px, 8vw, 112px);
@@ -16,10 +15,10 @@
 }
 .mf-h2 {
   margin: 8px 0 0;
-  font-family: var(--mf-yeseva);
+  font-family: var(--mf-display);
   font-weight: 400;
-  font-size: clamp(28px, 4vw, 56px);
-  line-height: 1.05;
+  font-size: clamp(36px, 5vw, 72px);
+  line-height: 1;
   text-wrap: balance;
 }
 .mf-text {
@@ -44,10 +43,10 @@
 }
 .mf-headline {
   margin: clamp(18px, 3vw, 36px) 0 0;
-  font-family: var(--mf-yeseva);
+  font-family: var(--mf-display);
   font-weight: 400;
-  font-size: clamp(48px, 10.5vw, 168px);
-  line-height: 0.92;
+  font-size: clamp(60px, 12.5vw, 200px);
+  line-height: 0.88;
   letter-spacing: -0.02em;
   text-wrap: balance;
 }
@@ -71,11 +70,16 @@
 .mf-sign {
   margin: 0;
   justify-self: end;
-  font-family: var(--mf-sign);
-  font-size: clamp(44px, 6vw, 84px);
-  line-height: 1;
-  color: var(--p-accent);
-  rotate: -4deg;
+  font-family: var(--mf-display);
+  font-style: italic;
+  font-size: 32px;
+  line-height: 1.1;
+  color: var(--p-ink);
+  padding-block-end: 10px;
+  background: repeating-linear-gradient(90deg, var(--p-accent) 0 7px, transparent 7px 12px) 0 100% / 100% 2px no-repeat;
+}
+.rmhf-root:dir(rtl) .mf-sign {
+  background: repeating-linear-gradient(270deg, var(--p-accent) 0 7px, transparent 7px 12px) 100% 100% / 100% 2px no-repeat;
 }
 
 /* rules */
@@ -99,17 +103,17 @@
 }
 .mf-num {
   display: block;
-  font-family: var(--mf-yeseva);
-  font-size: clamp(56px, 7vw, 104px);
+  font-family: var(--mf-display);
+  font-size: clamp(64px, 8vw, 120px);
   line-height: 1;
   color: var(--p-accent);
 }
 .mf-rule-title {
   margin: 6px 0 12px;
-  font-family: var(--mf-yeseva);
+  font-family: var(--mf-display);
   font-weight: 400;
-  font-size: clamp(22px, 2.2vw, 30px);
-  line-height: 1.12;
+  font-size: clamp(28px, 2.8vw, 40px);
+  line-height: 1.05;
   text-wrap: balance;
 }
 
@@ -140,8 +144,8 @@
 }
 .mf-sheet dd {
   margin: 0;
-  font-family: var(--mf-yeseva);
-  font-size: clamp(26px, 3vw, 40px);
+  font-family: var(--mf-display);
+  font-size: clamp(32px, 3.4vw, 48px);
   line-height: 1;
   font-variant-numeric: lining-nums tabular-nums;
 }
@@ -150,22 +154,18 @@
   display: grid;
   gap: 10px;
 }
+.mf-ancestor .fx-mount-frame {
+  max-inline-size: 340px;
+}
 .mf-ancestor img {
   display: block;
-  inline-size: 100%;
-  max-inline-size: 340px;
-  block-size: auto;
-  border: 1px solid var(--p-ink);
 }
 .mf-ancestor figcaption {
   display: grid;
   gap: 4px;
-  font-size: 13px;
-  line-height: 1.45;
-  color: var(--p-muted);
-  max-inline-size: 38ch;
+  max-inline-size: 40ch;
 }
-.mf-ancestor figcaption .fx-mono {
+.mf-ancestor figcaption .fx-caps {
   color: var(--p-accent);
 }
 
@@ -197,13 +197,13 @@
   margin: 0;
   padding: 0;
   position: relative;
-  block-size: clamp(190px, 26vw, 280px);
+  block-size: clamp(250px, 26vw, 320px);
 }
 .mf-fan li {
   position: absolute;
   inset-inline-start: 50%;
   inset-block-end: 0;
-  inline-size: clamp(34px, 5vw, 56px);
+  inline-size: clamp(44px, 5vw, 56px);
   block-size: 100%;
   translate: -50% 0;
   rotate: calc((var(--i) - 5.5) * 11deg);
@@ -244,8 +244,9 @@
   border-block-start: 1px solid var(--p-ink);
 }
 .mf-cap-name {
-  font-family: var(--mf-yeseva);
-  font-size: 24px;
+  font-family: var(--mf-display);
+  font-size: 32px;
+  line-height: 1;
 }
 .mf-cap-hex {
   color: var(--p-muted);
@@ -259,7 +260,7 @@
   padding: 0;
   columns: 2;
   column-gap: 32px;
-  font-size: 15px;
+  font-size: 16px;
 }
 .mf-ledger li {
   display: flex;
@@ -312,8 +313,9 @@
   text-decoration: none;
 }
 .mf-room-name {
-  font-family: var(--mf-yeseva);
-  font-size: 24px;
+  font-family: var(--mf-display);
+  font-size: 34px;
+  line-height: 1;
 }
 .mf-room:hover .mf-room-name,
 .mf-room:focus-visible .mf-room-name {
@@ -347,6 +349,37 @@
   }
   .mf-room-list {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* Phones: the fan lies flat as two rows of six, each a 44px-or-larger target (a fan this tight has none). */
+@media (max-width: 560px) {
+  .mf-fan {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 8px;
+    block-size: auto;
+  }
+  .mf-fan li {
+    position: static;
+    inline-size: auto;
+    block-size: 112px;
+    translate: none;
+    rotate: none;
+    transition: none;
+  }
+  .mf-book[data-pending] .mf-fan li {
+    rotate: none;
+  }
+  .mf-sw {
+    border-radius: 0;
+  }
+  .mf-sw:hover,
+  .mf-sw:focus-visible,
+  .mf-sw[aria-pressed='true'] {
+    translate: none;
+  }
+  .mf-sw[aria-pressed='true'] {
+    outline-width: 3px;
   }
 }
 @media (max-width: 480px) {
