@@ -57,6 +57,13 @@ a rule.
 
 Everything else is the design's to decide: colour, depth, material, type, layout and motion.
 
+**Motion leads (owner, 2026-12-08).** The site should be "made off of well done interesting animations". Motion is a
+primary material, not a finish. A redesign says how the page moves (how it arrives, how it answers the pointer, how it
+changes with scroll, how one view becomes the next) as early as it says how the page looks. It takes timings and easings
+from references measured with the Awwwards MCP's motion tools, and builds with the motion rows and servers in
+[`docs/design-sources.md`](docs/design-sources.md). "Well done" is this section: the still path is whole, a loop stops
+when nobody can see it, and the cost in frame time is measured and stated.
+
 **Retired on 2026-12-06, with their gates.** A contributor who remembers these should know they no longer apply: flat
 first (no gradient, blur, glow, translucency or shadow), chrome in three places only, rules before boxes (no card or
 panel around a group), one ink primary per view, nothing moves at rest and every motion ends within 360 ms, weights of
@@ -273,6 +280,9 @@ picture libraries, each with its licence and what may be done with it. It also s
 - **Everything taken has a record, and its licence decides its use** (SR4, SR5). The record beside the asset
   (`CREDITS.md`, or the folder's existing record) names the source, author, licence and link, for the project's own and
   machine-made work too. A non-commercial, share-alike, custom or missing licence waits for the owner.
+- **Motion has its own tools.** Section 2 of the guide lists the MCP servers that help with motion (component
+  registries, current library documentation, performance traces), and section 4 has a table of animation libraries,
+  animated icons and loaders.
 - **Bring it in, and keep the shelf** (SR6, SR7). Assets are committed or published to the site's own asset channels and
   pass through its pipelines, never hot-linked; a new source joins the shelf in the same commit.
 

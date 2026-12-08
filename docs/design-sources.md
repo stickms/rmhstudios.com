@@ -136,6 +136,62 @@ motion, its 3D. Take the idea and the numbers, then build it ourselves and go fu
   `get_motion_dna`, `analyze_scroll_map` or `capture_pose_3d` to study how it moves. Build our own scene from the asset
   rows below, then `audit_url` on our build for frame time and long tasks.
 
+### Other MCP servers for motion work
+
+The direction of 2026-12-08 puts motion first (design.md section 1). These servers help an agent find, read and measure
+motion. Each was read at its source on 2026-12-08: its licence, its code where it is published, and what it sends over
+the network. None is in `.mcp.json`, because a server there is offered to everyone who opens the repository, and none
+has been started in this repository yet. To try one, add it to your own Claude Code config at the version given
+(`claude mcp add <name> -- npx -y <package@version>`) and report how it went. A server joins `.mcp.json` only when the
+owner agrees, pinned like the Awwwards MCP.
+
+**Free and worth adding.** No account or key is needed for what is described here.
+
+- [Magic UI MCP](https://github.com/magicuidesign/mcp), `@magicuidesign/mcp@2.1.1`, MIT. Two read-only tools that list
+  Magic UI's animated components and return one's source and install steps from magicui.design. The source it returns
+  is code from a live registry: read it before it is copied, as any shelf row (SR5).
+- [shadcn MCP](https://ui.shadcn.com/docs/mcp), `shadcn@4.24.1 mcp`, MIT. Browses and installs components from shadcn
+  registries, which many of the motion collections below publish to. Public registries need no key.
+- [Context7](https://github.com/upstash/context7), `@upstash/context7-mcp@4.9.8`, MIT. Current documentation for a
+  library at the version in use: Motion, GSAP, three.js, react-spring. It runs without a key at a lower rate limit; a
+  free key raises it, and paid plans exist.
+- [Chrome DevTools MCP](https://github.com/ChromeDevTools/chrome-devtools-mcp),
+  `chrome-devtools-mcp@1.15.0 --no-usage-statistics --no-performance-crux`, Apache-2.0. Records a performance trace of
+  our own page, which is how an animation's frame time and long tasks are measured for its pull request (section 1 of
+  design.md, "A cost that is stated"). It needs a local Chrome. The two flags turn off its usage statistics and its
+  lookups of field data for the page's address.
+- [Playwright MCP](https://github.com/microsoft/playwright-mcp), `@playwright/mcp@0.0.86`, Apache-2.0. Drives a browser
+  through our own pages, so a reviewer can see the moving page and the still one before a pull request.
+
+**Worth a look, with care.**
+
+- [threejs-devtools-mcp](https://github.com/DmitriyGolub/threejs-devtools-mcp), `threejs-devtools-mcp@0.5.0`, MIT.
+  Inspects a running three.js scene through a local proxy, in any browser; its headless mode launches Chrome.
+- [LottieFiles generative icons](https://github.com/LottieFiles/generative-icons), `generative-icons@0.1.2`, MIT.
+  Searches and builds animated Lottie icons. Its MCP server runs on macOS and Linux only, and building an icon needs a
+  LottieFiles sign-in.
+- [Framelens](https://github.com/Makkov-design/framelens), `framelens@2.3.0`, MIT. Reads a motion clip frame by frame:
+  timings, style and tracking. Its local tools need no key; five tools, and a fallback for YouTube transcripts, call
+  Gemini with your own key. What it reads from someone else's video is a measurement (SR2), never an asset.
+- The GSAP MCP servers (`@vinhnguyen/gsap-mcp@1.1.2`, `@osaidrajput9/gsap-mcp@2.0.5`). Small, one author each, and
+  they return fixed GSAP snippets chosen by keyword. Context7 gives the current GSAP documentation instead.
+
+**Not for this site.**
+
+- **21st (Magic MCP).** Needs a 21st.dev account. The free plan allows two component copies a day; unlimited
+  retrieval through the MCP needs the paid Builder plan, and generation needs paid AI credits.
+- **Remotion MCP.** The MCP package is MIT, but Remotion itself is under the Remotion License, which asks a for-profit
+  company of more than three people to buy a licence. `ask` (SR5).
+- **rive-mcp.** Freeware, not open source: free to use, but modifying, forking or redistributing it needs the author's
+  written permission.
+- **Annnimate** ([gsap-annnimate](https://github.com/drivex-studio/gsap-annnimate)). A library of GSAP components for
+  React, Vue and HTML. Its README advertises an MCP server, but no server code or package is published; it says "All
+  rights reserved", there is no licence file, and its site (anm.drivexstore.shop) did not answer on 2026-12-08. It is on
+  the shelf as `ask`.
+- **Others looked at.** An anime.js server with no licence and no published package, an Animotion server whose source
+  repository does not exist, two React Bits servers whose package and repository belong to different people, and a
+  Manim server that needs an ElevenLabs key.
+
 ## 3. Using the shelf
 
 ### The five uses
@@ -263,12 +319,12 @@ reason in the commit message (SR3). It does not shrink to fit, and it does not g
 
 ## 4. The shelf
 
-Every row is a source, what it offers, its licence as read on 2026-12-06 or, for the 55 rows added then, 2026-12-07,
-from each repository's own licence file (a note says where a page would not load), its use and a note. The gate reads
-these tables: keep the five columns, one link in the first, and one of the five uses in the fourth. Write a licence by
-its short name (`MIT`, `Apache-2.0`, `CC BY 4.0`, `CC0-1.0`, `OFL-1.1`). Where a source has more than one, start each
-part with the name and split the parts with semicolons (`MIT code; CC0 models`); a comma splits parts too, so keep
-conditions and prices out of the cell and in the note.
+Every row is a source, what it offers, its licence as read on 2026-12-06 or, for the 55 rows added then, 2026-12-07, or
+for the motion rows, 2026-12-08, from each repository's own licence file (a note says where a page would not load), its
+use and a note. The gate reads these tables: keep the five columns, one link in the first, and one of the five uses in
+the fourth. Write a licence by its short name (`MIT`, `Apache-2.0`, `CC BY 4.0`, `CC0-1.0`, `OFL-1.1`). Where a source
+has more than one, start each part with the name and split the parts with semicolons (`MIT code; CC0 models`); a comma
+splits parts too, so keep conditions and prices out of the cell and in the note.
 
 ### References: galleries and collections
 
@@ -364,6 +420,46 @@ adding to it.
 | [Leonardo](https://github.com/adobe/leonardo)                            | Palettes generated from a target contrast ratio                                          | Apache-2.0                                                                                 | `ship`     | Set the contrast first and let it find the colours, light and dark                                                                    |
 | [bezier-easing](https://github.com/gre/bezier-easing)                    | Cubic Bézier easing functions, the same curves CSS uses                                  | MIT                                                                                        | `ship`     | For a canvas or WebGL animation that must match a CSS easing                                                                          |
 | [APCA](https://github.com/Myndex/apca-w3)                                | A contrast measure built for screens, proposed for WCAG 3                                | A custom licence; patent pending                                                           | `ask`      | Its licence allows only code that complies with its terms. Read the method; measure against WCAG 2 for the gate                       |
+
+### Motion and animation
+
+Animation libraries, text splitting, animated icons and loaders, and motion collections, read on 2026-12-08. The
+servers that help with motion are in section 2.
+
+| Source                                                                           | Offers                                                              | Licence             | Use    | Notes                                                                                                                             |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| [react-spring](https://github.com/pmndrs/react-spring)                           | Spring-physics animation for React, the DOM, three and native       | MIT                 | `ship` | Springs that keep their velocity when interrupted. Pairs with react-three-fiber                                                   |
+| [Popmotion](https://github.com/Popmotion/popmotion)                              | Spring, keyframe and decay animation functions                      | MIT                 | `look` | The repository root has no licence file; the package says MIT. Motion carries this work on, so read the maths here and use Motion |
+| [react-flip-toolkit](https://github.com/aholachek/react-flip-toolkit)            | FLIP layout and shared-element transitions with springs and stagger | MIT                 | `ship` | List reorders and one view becoming the next. Motion layout animations cover some of the same                                     |
+| [scroll-timeline](https://github.com/flackr/scroll-timeline)                     | A polyfill for CSS scroll-driven animations                         | Apache-2.0          | `ship` | Scroll-linked motion written in CSS, for browsers that lack it natively                                                           |
+| [Splitting](https://github.com/shshaw/Splitting)                                 | Splits text, grids and images into parts indexed by CSS variables   | MIT                 | `ship` | Per-letter and per-word stagger driven from CSS. Keep the whole text readable to a screen reader                                  |
+| [SplitType](https://github.com/lukePeavey/SplitType)                             | Splits text into lines, words and characters for animation          | ISC (package only)  | `ask`  | No licence file in the repository; its package says ISC                                                                           |
+| [Animata](https://github.com/codse/animata)                                      | Animated React and Tailwind components to copy in                   | MIT                 | `ship` | Hover, text and card micro-interactions                                                                                           |
+| [ui-layouts](https://github.com/ui-layouts/uilayouts)                            | Animated React components and page sections built on Motion         | MIT                 | `ship` | Scroll, gallery and layout sections. Check what each one pulls in before copying                                                  |
+| [Animate UI](https://github.com/imskyleen/animate-ui)                            | Animated React components built on Motion                           | MIT; Commons Clause | `ask`  | The Commons Clause limits selling the software. The owner reads it before anything is copied                                      |
+| [mo.js](https://github.com/mojs/mojs)                                            | Motion graphics: bursts, shapes, curves and timelines               | MIT                 | `ship` | Small celebratory bursts for a like, a win or a finish                                                                            |
+| [Vivus](https://github.com/maxwellito/vivus)                                     | Draws SVG paths as if by hand                                       | MIT                 | `ship` | Quiet since 2022. A CSS stroke-dashoffset animation does the same with no dependency                                              |
+| [flubber](https://github.com/veltman/flubber)                                    | Smooth interpolation between two unlike shapes                      | MIT                 | `ship` | Logo and icon morphs. Its code is unchanged since 2019 and stable                                                                 |
+| [tsParticles](https://github.com/tsparticles/tsparticles)                        | Particles, confetti and fireworks for the web                       | MIT                 | `ship` | Import a slim bundle, stop it off screen, and state its cost (SR3)                                                                |
+| [WebGL Fluid Simulation](https://github.com/PavelDoGreat/WebGL-Fluid-Simulation) | A pointer-driven fluid simulation in WebGL                          | MIT                 | `ship` | Ink and smoke under the pointer. Needs a still fallback and a weak-device check                                                   |
+| [Two.js](https://github.com/jonobr1/two.js)                                      | A two-dimensional drawing API that renders to SVG, canvas or WebGL  | MIT                 | `ship` | Animated vector illustration with crisp output                                                                                    |
+| [Paper.js](https://github.com/paperjs/paper.js)                                  | Vector graphics scripting on canvas: paths, booleans and smoothing  | MIT                 | `ship` | Organic shapes and path morphs that SVG tweening cannot do. GitHub does not detect the licence; the file says MIT                 |
+| [curtains.js](https://github.com/martinlaxenaire/curtainsjs)                     | Turns page images and videos into WebGL planes with shaders         | MIT                 | `ship` | Shader hover and scroll distortion while the image stays a real element in the page                                               |
+| [hover-effect](https://github.com/robin-dela/hover-effect)                       | An image-to-image displacement hover in three.js                    | MIT                 | `look` | Quiet since 2023. The clearest small example of the technique; write it again on our three.js                                     |
+| [Blotter](https://github.com/bradley/Blotter)                                    | Shader effects on display type                                      | MIT                 | `look` | GitHub does not detect the licence; the file says MIT. Unchanged since 2020: a reference for warped type only                     |
+| [Vanta](https://github.com/tengbao/vanta)                                        | Animated WebGL backgrounds in a few lines                           | MIT                 | `look` | Read how an effect is made and write it again, rather than taking the dependency                                                  |
+| [Motion Canvas](https://github.com/motion-canvas/motion-canvas)                  | Animation written as code with a live editor, rendered to video     | MIT                 | `ship` | Explainer clips and motion studies for a page                                                                                     |
+| [Zdog](https://github.com/metafizzy/zdog)                                        | A small pseudo-3D engine for SVG and canvas                         | MIT (package only)  | `ask`  | No licence file in the repository; its package says MIT                                                                           |
+| [lucide-animated](https://github.com/pqoqubbw/icons)                             | Lucide icons that animate on hover, built on Motion                 | MIT                 | `ship` | Matches the Lucide icons already on the shelf                                                                                     |
+| [itshover](https://github.com/itshover/itshover)                                 | Animated icons that move on hover                                   | Apache-2.0          | `ship` | A second animated set. Check each icon still reads at rest                                                                        |
+| [react-useanimations](https://github.com/useanimations/react-useanimations)      | Animated Lottie icons for state changes                             | MIT                 | `ship` | Menu, like, bookmark and the like. Uses a Lottie runtime                                                                          |
+| [fancy components](https://github.com/danielpetho/fancy)                         | Unusual React components for text, cursor and layout motion         | MIT                 | `ship` | Leans toward odd, designed interactions rather than stock effects                                                                 |
+| [SVG Spinners](https://github.com/n3r4zzurr0/svg-spinners)                       | Small animated SVG spinners                                         | MIT                 | `ship` | No fill is set: inline them with fill: currentColor and they follow the theme                                                     |
+| [CSS Loaders](https://github.com/lukehaas/css-loaders)                           | Loaders in plain CSS                                                | MIT                 | `ship` | No dependency; restyle with tokens                                                                                                |
+| [SpinKit](https://github.com/tobiasahlin/SpinKit)                                | Loaders in plain CSS                                                | MIT                 | `ship` | Quiet since 2020; still the common reference for loader timing                                                                    |
+| [Whirl](https://github.com/jh3y/whirl)                                           | CSS loaders tuned with custom properties                            | MIT                 | `ship` | Fits token-based styling                                                                                                          |
+| [Uiverse](https://github.com/uiverse-io/galaxy)                                  | Thousands of community UI elements in HTML and CSS                  | MIT                 | `look` | Uneven in quality. Browse for ideas                                                                                               |
+| [Annnimate](https://github.com/drivex-studio/gsap-annnimate)                     | GSAP components for React, Vue and HTML                             | No licence file     | `ask`  | Its README says all rights reserved and it has no licence file. Section 2 says more                                               |
 
 ### Shaders and WebGL
 
