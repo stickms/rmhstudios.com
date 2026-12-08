@@ -3,6 +3,10 @@
 Scope: `/rmh-fashion` and everything under it. Owner files: `app/routes/rmh-fashion.tsx`, `app/routes/rmh-fashion/**`,
 `components/rmhfashion/**`, `lib/fashion/**`. Chunks 1 and 2 are built: every page of the site now has its own identity.
 
+> **Superseded in part (2026-12-07):** the site now has one scheme, in
+> [2026-12-07-fashion-site-scheme.md](2026-12-07-fashion-site-scheme.md). Where this file gives a page its own ground,
+> palette or display face, that file wins; the page concepts below still hold.
+
 ## Decisions folded in (programme and face registry, 2026-12-07)
 
 These override anything below that disagrees.

@@ -16,3 +16,11 @@ redesign of RMH Elections on 2026-12-07. Faces vendored earlier have no row here
 Removed from the Elections routes on 2026-12-07 (scheme pass, `docs/superpowers/specs/2026-12-07-elections-site-scheme.md`):
 Space Grotesk, Alumni Sans, Epilogue, Domine, Overpass, Inconsolata, Alfa Slab One, Podkova, Oswald and Noticia Text.
 No other route used them, so their vendor folders were deleted. Rozha One was removed earlier, in Elections chunk 3.
+
+Fashion scheme (2026-12-07, `docs/superpowers/specs/2026-12-07-fashion-site-scheme.md`): the site now uses two faces,
+loaded once by `app/fonts/rmh-fashion.css`. Instrument Serif (`@fontsource/instrument-serif`, OFL-1.1; 400 and 400
+italic, Latin) is the display face, and Newsreader (`@fontsource-variable/newsreader`, OFL-1.1; wght axis, roman and
+italic) is the text face, the 600 capitals and the tabular figures. Removed from the Fashion routes: Italiana, Tenor
+Sans, Prata, Yeseva One, Rufina, Lustria, Urbanist and DM Mono. No other route used Italiana, Tenor Sans, Prata, Yeseva
+One, Rufina, Lustria or Urbanist, so their vendor folders were deleted; Great Vibes (`covid.css`) and Archivo
+(`rmh-pmc.css`) stay. Newsreader has `tnum` and `pnum` and no `lnum` (its default figures are lining).
