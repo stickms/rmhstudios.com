@@ -55,7 +55,9 @@ export function ReservationsPage() {
             {facts.map(([label, value]) => (
               <div key={label}>
                 <dt>{label}</dt>
-                <dd>{value}</dd>
+                <dd>
+                  <bdi>{value}</bdi>
+                </dd>
               </div>
             ))}
           </dl>
@@ -71,23 +73,23 @@ export function ReservationsPage() {
                 'You do not need an account to book. If you are signed in to RMH Studios, the table also appears in your notifications with a calendar file, and you can release it here.',
             })}
           </p>
-          <section aria-labelledby="rp-rules" className="rp-rules">
-            <h2 id="rp-rules" className="rp-kicker">
-              {t('book.rulesTitle', { defaultValue: 'Five rules, briefly.' })}
-            </h2>
-            <ol>
-              {POLICY_IDS.map((id) => {
-                const p = policyText(id, t);
-                return (
-                  <li key={id}>
-                    <h3>{p.title}</h3>
-                    <p>{p.body}</p>
-                  </li>
-                );
-              })}
-            </ol>
-          </section>
         </aside>
+        <section aria-labelledby="rp-rules" className="rp-rules">
+          <h2 id="rp-rules" className="rp-kicker">
+            {t('book.rulesTitle', { defaultValue: 'Five rules, briefly.' })}
+          </h2>
+          <ol>
+            {POLICY_IDS.map((id) => {
+              const p = policyText(id, t);
+              return (
+                <li key={id}>
+                  <h3>{p.title}</h3>
+                  <p>{p.body}</p>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
       </div>
     </div>
   );

@@ -16,6 +16,8 @@ import { useKronor } from './shared';
 const MAIL = 'bord@rebarochrutabaga.se';
 const MAX_PLACES = 22;
 const MAX_CANDLES = 6;
+/** The shop table fills its plate: the viewBox is cut to the table, its places and the ruler, so the label is legible. */
+const SHOP_VIEW = '30 100 660 236';
 
 function Tablescape({ mode, guests }: { mode: DiningMode; guests: number }) {
   const { t } = useTranslation('c-rebar-rutabaga');
@@ -25,7 +27,7 @@ function Tablescape({ mode, guests }: { mode: DiningMode; guests: number }) {
   return (
     <svg
       className="rp-scape"
-      viewBox={`0 0 ${SVG_W} ${SVG_H}`}
+      viewBox={mode === 'patterns' ? SHOP_VIEW : `0 0 ${SVG_W} ${SVG_H}`}
       data-mode={mode}
       role="img"
       aria-label={

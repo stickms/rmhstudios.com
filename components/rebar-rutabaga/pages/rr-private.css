@@ -60,11 +60,11 @@
 .rp-ruler path {
   fill: none;
   stroke: var(--p-muted);
-  stroke-width: 1.2;
+  stroke-width: 2;
 }
 .rp-ruler text {
   font-family: var(--p-mono);
-  font-size: 13px;
+  font-size: 27px;
   fill: var(--p-muted);
 }
 .rp-place {

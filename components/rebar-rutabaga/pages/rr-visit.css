@@ -79,7 +79,7 @@
 }
 .rv-lamp[data-lit='true'] {
   border-color: transparent;
-  background: radial-gradient(circle, #fff3dc 0 22%, var(--rr-candle) 26% 100%);
+  background: var(--p-ink);
 }
 .rv-sign-main {
   font-family: var(--p-display);
@@ -115,7 +115,7 @@
   font-weight: 900;
   font-size: clamp(48px, 5.4vw, 76px);
   line-height: 0.92;
-  letter-spacing: -0.01em;
+  letter-spacing: 0.02em;
 }
 .rv-hours-s {
   font-family: var(--p-mono);
@@ -236,7 +236,7 @@
   font-size: 32px;
 }
 .rv-lab .rv-lab-b {
-  font-size: 24px;
+  font-size: 26px;
   paint-order: stroke;
   stroke: var(--rr-plate);
   stroke-width: 8px;

@@ -280,7 +280,6 @@
 .rp-place {
   display: block;
   margin-block-start: 4px;
-  font-variant-caps: all-small-caps;
   letter-spacing: 0.08em;
   font-size: 18px;
   color: var(--p-muted);

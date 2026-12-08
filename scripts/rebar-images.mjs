@@ -8,7 +8,7 @@
  * writes WebP only into `public/images/rebar-rutabaga/`; the licence, author and treatment of each file are the row
  * beside it in that folder's CREDITS.md. Sharp does the work; the two small helpers below are the whole toolkit:
  * `reproject` turns a 360-degree equirectangular frame into the rectilinear view a lens would have made, and
- * `silver` maps luminance onto steel and silver (with a little grain), so every picture belongs to the site.
+ * `silver` maps luminance onto steel and silver , so every picture belongs to the site.
  */
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -73,7 +73,7 @@ const hex = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16));
  * black point 4%, gamma 0.9, then the tones are mapped from tempered steel #161220 at black to silver #d9d3c7 at white.
  * `top` scales the white end for stills that stand in for a dimmed live scene. A hard edge: no frame, no vignette.
  */
-async function silver(img, { top = 1, grain = 0.02 } = {}) {
+async function silver(img, { top = 1, grain = 0 } = {}) {
   const { data, info } = await img.greyscale().normalise({ lower: 1, upper: 99 }).raw().toBuffer({ resolveWithObject: true });
   const [d, l] = [hex('#161220'), hex('#d9d3c7')];
   const out = Buffer.alloc(info.width * info.height * 3);
@@ -97,16 +97,16 @@ const RECIPES = {
   async hall() {
     const foundry = await fetchOnce('industrial_workshop_foundry.jpg', PH('industrial_workshop_foundry'));
     for (const [w, name, q] of [[4096, 'hall-4096.webp', 72], [2048, 'hall-2048.webp', 74]]) {
-      await save(await silver(sharp(foundry).resize(w, w / 2)), name, q);
+      await save(await silver(sharp(foundry).resize(w, w / 2), { grain: 0.02 }), name, q);
     }
     const view = await reproject(foundry, { yaw: 28, pitch: 10, fov: 78, w: 1600, h: 900 });
-    await save(await silver(view, { top: 0.6 }), 'hall-1600.webp', 70);
+    await save(await silver(view, { top: 0.6, grain: 0.02 }), 'hall-1600.webp', 70);
   },
   // The cellar: the vault above the old oil store, and the slab the gauge is set on.
   async cellar() {
     const vault = await fetchOnce('castle_zavelstein_cellar.jpg', PH('castle_zavelstein_cellar'));
     const view = await reproject(vault, { yaw: 36, pitch: 6, fov: 72, w: 1600, h: 1000 });
-    await save(await silver(view, { top: 0.7 }), 'cellar-vault-1600.webp', 68);
+    await save(await silver(view, { top: 0.7, grain: 0.02 }), 'cellar-vault-1600.webp', 68);
     const slab = await fetchOnce('hangar_concrete_floor_diff_1k.jpg', 'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/hangar_concrete_floor/hangar_concrete_floor_diff_1k.jpg');
     await save(await silver(sharp(slab).resize(512, 512), { top: 0.8, grain: 0.04 }), 'cellar-slab-512.webp', 40);
   },
@@ -114,18 +114,18 @@ const RECIPES = {
   // on the one silver recipe, so the wipe halves differ in the room and not in the grade.
   async house() {
     const foundry = await fetchOnce('industrial_workshop_foundry.jpg', PH('industrial_workshop_foundry'));
-    const room = await fetchOnce('bush_restaurant.jpg', PH('bush_restaurant'));
+    const room = await fetchOnce('events_hall_interior.jpg', PH('events_hall_interior'));
     const then = await reproject(foundry, { yaw: 40, pitch: 14, fov: 78, w: 1200, h: 750 });
     await save(await silver(then), 'house-hall-then-1200.webp', 66);
-    const now = await reproject(room, { yaw: -62, pitch: -9, fov: 62, w: 1200, h: 750 });
-    await save(await silver(now, { grain: 0.03 }), 'house-hall-now-1200.webp', 66);
+    const now = await reproject(room, { yaw: 300, pitch: -6, fov: 62, w: 1200, h: 750 });
+    await save(await silver(now), 'house-hall-now-1200.webp', 66);
     const tex = (n) => `https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/${n}/${n}_diff_1k.jpg`;
-    const slab = await fetchOnce('hangar_concrete_floor_diff_1k.jpg', tex('hangar_concrete_floor'));
     const cage = await fetchOnce('rebar_reinforced_concrete_diff_1k.jpg', tex('rebar_reinforced_concrete'));
-    const iron = await fetchOnce('corrugated_iron_diff_1k.jpg', tex('corrugated_iron'));
-    await save(await silver(sharp(slab).resize(800, 800), { grain: 0.03 }), 'house-slab-800.webp', 60);
-    await save(await silver(sharp(cage).resize(800, 800), { grain: 0.03 }), 'house-1963-800.webp', 60);
-    await save(await silver(sharp(iron).resize(800, 800), { grain: 0.03 }), 'house-1998-800.webp', 38);
+    await save(await silver(sharp(cage).resize(800, 800)), 'house-1963-800.webp', 60);
+    // The 1998 plate and the slab are second cuts from the foundry frame, not texture maps: a flat diffuse map stretched
+    // to full range is noise, so only real photographs go through `silver`.
+    await save(await silver(await reproject(foundry, { yaw: 200, pitch: 6, fov: 70, w: 800, h: 800 })), 'house-1998-800.webp', 62);
+    await save(await silver(await reproject(foundry, { yaw: 0, pitch: -40, fov: 80, w: 800, h: 800 })), 'house-slab-800.webp', 62);
   },
 };
 

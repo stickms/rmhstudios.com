@@ -67,7 +67,18 @@
   margin-inline: auto;
 }
 .rp-res-main {
+  grid-column: 1;
   padding: clamp(18px, 3vw, 40px);
+}
+/* the margin runs the height of the card and the five rules, so the steel under the card is the rules' */
+.rp-margin {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+.rp-res-body > .rp-rules {
+  grid-column: 1;
+  font-size: 17px;
+  color: var(--p-ink);
 }
 .rp-margin {
   display: grid;
@@ -184,7 +195,6 @@
   font-size: 12px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  font-variant-caps: all-small-caps;
   color: var(--p-muted);
 }
 .rp-nights {
@@ -236,12 +246,12 @@
 }
 .rp-cell:hover:not(:disabled) {
   border-color: var(--p-ink);
-  background: #e6e2ec;
+  background: var(--rr-card-hover);
 }
 .rp-cell[aria-pressed='true'] {
   border-color: var(--p-ink);
   border-style: solid;
-  background: #e6e2ec;
+  background: var(--rr-card-hover);
   box-shadow: inset 0 -3px 0 var(--p-accent);
 }
 .rp-cell:disabled {
@@ -428,6 +438,12 @@
   }
   .rp-res-body {
     grid-template-columns: 1fr;
+  }
+  .rp-res-main,
+  .rp-margin,
+  .rp-res-body > .rp-rules {
+    grid-column: 1;
+    grid-row: auto;
   }
   .rp-margin {
     padding-inline-start: 18px;

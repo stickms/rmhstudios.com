@@ -173,7 +173,7 @@ function Street({ marching }: { marching: boolean }) {
     <svg
       className="rv-street"
       data-march={marching ? 'true' : 'false'}
-      viewBox="0 0 800 520"
+      viewBox="100 40 610 460"
       role="img"
       aria-label={t('visit.planAlt', {
         defaultValue:
@@ -209,20 +209,20 @@ function Street({ marching }: { marching: boolean }) {
         <text x="255" y="96" textAnchor="middle">
           {t('visit.planPatterns', { defaultValue: 'Pattern shop' })}
         </text>
-        <text x="208" y="372" className="rv-lab-b">
+        <text x="203" y="372" className="rv-lab-b">
           {t('visit.planBridge', { defaultValue: 'Weighbridge' })}
         </text>
         <text x="530" y="414" textAnchor="middle">
           P
         </text>
-        <text x="110" y="458" className="rv-lab-road">
-          Verkstadsgatan
+        <text x="112" y="472" className="rv-lab-road">
+          {t('visit.planStreet', { defaultValue: 'Verkstadsgatan' })}
         </text>
         <text
-          x="670"
+          x="688"
           y="210"
           textAnchor="middle"
-          transform="rotate(-90 670 210)"
+          transform="rotate(-90 688 210)"
           className="rv-lab-road"
           dominantBaseline="middle"
         >

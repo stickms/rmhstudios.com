@@ -191,7 +191,7 @@ function Sheet({
           className="rp-hair"
         />
         <rect className="rp-furn rp-draw rp-l2" x={PASS.x} y={PASS.y} width={PASS.w} height={PASS.h} pathLength={1} />
-        <text className="rp-note" x={bath.x + 0.3} y={bath.y + bath.h + 0.7}>
+        <text className="rp-note" x={bath.x + 0.3} y={bath.y + bath.h + 1.15}>
           {t('rooms.sheetBath', { defaultValue: 'Calcium bath, 4 °C, behind glass' })}
         </text>
         <text className="rp-note" x={PASS.x} y={PASS.y + PASS.h + 0.7}>
@@ -243,7 +243,7 @@ function Sheet({
         <text className="rp-label" x={sp.x + 0.6} y={sp.y + sp.h + 0.9}>
           {t('rooms.patternsTitle', { defaultValue: 'The pattern shop' })}
         </text>
-        <text className="rp-note" x={sp.x + 0.7} y={sp.y + 1.5}>
+        <text className="rp-note" x={sp.x} y={sp.y - 0.6}>
           {t('rooms.sheetTemplates', { defaultValue: '212 templates on the walls' })}
         </text>
       </g>
@@ -518,7 +518,9 @@ export function RoomsPage() {
               <p className="rp-note-body">{room.body}</p>
               <p className="rp-meta">
                 {room.meta.map((m) => (
-                  <span key={m}>{m}</span>
+                  <span key={m}>
+                    <bdi>{m}</bdi>
+                  </span>
                 ))}
               </p>
             </li>

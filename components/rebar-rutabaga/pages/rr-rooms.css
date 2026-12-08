@@ -269,6 +269,11 @@
   letter-spacing: 0.04em;
   text-transform: uppercase;
   fill: var(--p-muted);
+  /* a halo of the sheet's own blue, so a note breaks the furniture lines behind it instead of crossing them */
+  paint-order: stroke;
+  stroke: var(--p-bg);
+  stroke-width: calc(var(--k) * 4px);
+  stroke-linejoin: round;
 }
 .rp-dim path {
   fill: none;
@@ -444,7 +449,7 @@
 .rp-ref {
   font-family: var(--p-mono);
   font-size: 13px;
-  color: var(--rr-violet);
+  color: var(--p-muted);
   white-space: nowrap;
 }
 
