@@ -116,6 +116,55 @@ function load(path: string, deps: ImageFetchDeps): Promise<string | null> {
   return pending;
 }
 
+const CSS_URL = /url\((['"]?)([^'")]+)\1\)/g;
+
+/**
+ * The addresses of the images that the rules of a sheet draw with the given properties, each once: not a data URL,
+ * and not a reference into the document (`url("#clip")`).
+ */
+export function cssImageUrls(css: string, properties: readonly string[]): string[] {
+  const urls = new Set<string>();
+  for (const [, property, value] of css.matchAll(/([a-z-]+)\s*:\s*([^;{}]*url\([^;{}]*)/g)) {
+    if (!properties.includes(property!)) continue;
+    for (const [, , url] of value!.matchAll(CSS_URL)) {
+      if (!url!.startsWith('data:') && !url!.startsWith('#')) urls.add(url!);
+    }
+  }
+  return [...urls];
+}
+
+/**
+ * A sheet with the images of its rules as data URLs. The library embeds the images of a clone's own style; the
+ * style of a generated box is a rule in the picture's sheet, which it leaves alone, and a picture cannot load an
+ * address: a `::before` with a background image came out empty. `fetchImage` is the capture's (see
+ * createImageFetch); what it leaves to the library is loaded here. An image that does not load keeps its address.
+ */
+export async function embedCssImages(
+  css: string,
+  properties: readonly string[],
+  fetchImage: (url: string) => Promise<string | false>,
+  deps: ImageFetchDeps = browserDeps(),
+): Promise<string> {
+  const urls = cssImageUrls(css, properties);
+  if (!urls.length) return css;
+  const loaded = await Promise.all(
+    urls.map(async (url) => {
+      const given = await fetchImage(url);
+      if (given !== false) return given;
+      try {
+        return await load(new URL(url, deps.baseUrl).href, deps);
+      } catch {
+        return null;
+      }
+    }),
+  );
+  const data = new Map(urls.map((url, i) => [url, loaded[i]]));
+  return css.replace(CSS_URL, (whole, _quote: string, url: string) => {
+    const image = data.get(url);
+    return image ? `url("${image}")` : whole;
+  });
+}
+
 function browserDeps(): ImageFetchDeps {
   return {
     fetch: (path) => fetch(path),
