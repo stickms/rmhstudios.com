@@ -24,7 +24,10 @@ export function Ripple({ rings = 3, dashed = false }: { rings?: 1 | 3; dashed?: 
   );
 }
 
-/** "09:12" today, "Mon 09:12" within the week, else the date: when the previous visit was, in the reader's locale. */
+/**
+ * "9:12 AM" (or "09:12" where the locale keeps a 24-hour clock) today, "Mon 9:12 AM" within the week, else the date:
+ * when the previous visit ended, in the reader's locale. `hour: 'numeric'`, so a 12-hour clock has no leading zero.
+ */
 export function useVisitTime(since: string | null): string | null {
   const fmt = useLocaleFormat();
   if (!since) return null;
@@ -33,34 +36,32 @@ export function useVisitTime(since: string | null): string | null {
   const now = new Date();
   const sameDay = at.toDateString() === now.toDateString();
   const withinWeek = now.getTime() - at.getTime() < 6 * 24 * 3600_000;
-  if (sameDay) return fmt.time(at, { hour: '2-digit', minute: '2-digit' });
-  if (withinWeek) return fmt.dateTime(at, { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+  if (sameDay) return fmt.time(at, { hour: 'numeric', minute: '2-digit' });
+  if (withinWeek) return fmt.dateTime(at, { weekday: 'short', hour: 'numeric', minute: '2-digit' });
   return fmt.date(at, { day: 'numeric', month: 'short' });
 }
 
-/** "Since your visit at 09:12 · 14 new posts": the one line the head and the divider share (spec decisions 4 and 8). */
+/**
+ * "Since your visit at 9:12 AM · 14 new posts": the one line the head and the divider share (spec decisions 4 and 8).
+ * One sentence in one key, so a language can put the count before the time. Drawn only when there is something new
+ * since a visit whose time is known: "Since your visit" with nothing after it says nothing.
+ */
 export function VisitLine({ since, newCount, className }: { since: string | null; newCount: number; className?: string }) {
   const { t } = useTranslation('f-feed-plus');
   const fmt = useLocaleFormat();
   const time = useVisitTime(since);
-  if (!time) return null;
+  if (!time || newCount < 1) return null;
   // Isolated (FSI … PDI): an Arabic "05:24 ص" inside an English line, or the reverse, keeps its own order and does not
   // pull the count after it into its run.
-  const when = `\u2068${time}\u2069`;
   return (
     <p className={className}>
-      {t('visit-since', { when, defaultValue: 'Since your visit at {{when}}' })}
-      {newCount > 0 ? (
-        <>
-          {' · '}
-          {t('visit-new-posts', {
-            count: newCount,
-            formatted: fmt.number(newCount),
-            defaultValue_one: '{{formatted}} new post',
-            defaultValue_other: '{{formatted}} new posts',
-          })}
-        </>
-      ) : null}
+      {t('visit-line', {
+        when: `\u2068${time}\u2069`,
+        count: newCount,
+        formatted: fmt.number(newCount),
+        defaultValue_one: 'Since your visit at {{when}} · {{formatted}} new post',
+        defaultValue_other: 'Since your visit at {{when}} · {{formatted}} new posts',
+      })}
     </p>
   );
 }
@@ -82,6 +83,10 @@ export function CaughtUpDivider({ since = null, newCount = 0 }: { since?: string
       <Ripple />
       <span className="lq-caught__title">{t('caught-up', { defaultValue: "You're all caught up" })}</span>
       <VisitLine since={since} newCount={newCount} className="lq-caught__line" />
+      {/* The boundary, not an ending: a hairline label says the column goes on. */}
+      <span className="lq-caught__earlier" aria-hidden>
+        {t('caught-up-earlier', { defaultValue: 'Earlier posts' })}
+      </span>
     </SpineItem>
   );
 }

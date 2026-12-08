@@ -24,6 +24,8 @@
   --lq-pool-2: color-mix(in oklab, var(--site-text) 6.5%, transparent);
   --lq-pool-3: color-mix(in oklab, var(--site-text) 10%, transparent);
   --lq-sheet: var(--site-surface);
+  /* A capsule's selected droplet: the sheet, lifted further off its pool track in Night (below). */
+  --lq-thumb: var(--lq-sheet);
   --lq-rule: color-mix(in oklab, var(--site-text) 8%, transparent);
   --lq-media-radius: calc(var(--site-radius-pool) - 8px);
   /* An app icon's corner as a share of its side, so a 40px and a 96px icon are the same shape. */
@@ -75,6 +77,7 @@
   --lq-pool-2: color-mix(in oklab, var(--site-text) 10%, transparent);
   --lq-pool-3: color-mix(in oklab, var(--site-text) 14%, transparent);
   --lq-sheet: color-mix(in oklab, var(--site-text) 8%, var(--site-surface));
+  --lq-thumb: color-mix(in oklab, var(--site-text) 17%, var(--site-surface));
   --lq-rule: color-mix(in oklab, var(--site-text) 10%, transparent);
   --lq-hearth: color-mix(in oklab, var(--site-bg) 93%, var(--site-warning) 7%);
   --lq-rim: linear-gradient(
@@ -296,18 +299,16 @@
   padding-inline: 16px;
   transition: background-color 140ms ease;
 }
-/* 40px under a fine pointer; a touch screen keeps the tab's own 44px (`pointer-coarse:min-h-11`). */
-@media (pointer: fine) {
-  .site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] > * {
-    min-block-size: 40px;
-  }
+/* Every segment is a 44px target, under a mouse too (design.md section 1); the track is 52 with its 4px inset. */
+.site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] > * {
+  min-block-size: 44px;
 }
 .site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] > *::after {
   display: none;
 }
 .site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] > [data-tab-active='true'] {
   background:
-    linear-gradient(var(--lq-sheet), var(--lq-sheet)) padding-box,
+    linear-gradient(var(--lq-thumb), var(--lq-thumb)) padding-box,
     var(--lq-rim) border-box;
   font-weight: 600;
 }

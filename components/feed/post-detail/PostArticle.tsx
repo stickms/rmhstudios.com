@@ -177,7 +177,7 @@ export function PostArticle({
 
       {/* Context notes (X3): a button until opened; open straight away when a note is visible */}
       {!post.locked && (
-        <div className="mt-3">
+        <div className="lq-focal__notes mt-3">
           <ContextNotesLazy postId={postId} hasNote={post.hasNote} />
         </div>
       )}
@@ -245,23 +245,24 @@ export function PostArticle({
         </div>
       )}
 
-      {/* The full time */}
-      <p className="t-meta mt-3">
-        {formatFullDate(post.createdAt, locale)}
-        {post.edited && !post.deletedAt ? <EditHistoryButton postId={postId} /> : null}
-      </p>
-
-      {/* The action words. "Reply" takes you to the field below instead of reloading this page. */}
-      {!post.deletedAt && (
-        <RMHarkActions
-          item={post}
-          onReply={() => document.getElementById(REPLY_INPUT_ID)?.focus()}
-          onUpdate={(_, updates) => {
-            setPost((prev) => (prev ? { ...prev, ...updates } : prev));
-            syncToFeed(updates);
-          }}
-        />
-      )}
+      {/* The full time and the counts, in one pool strip (Meniscus thread). "Reply" takes you to the field below
+          instead of reloading this page. */}
+      <div className="lq-focal__strip">
+        <p className="t-meta">
+          {formatFullDate(post.createdAt, locale)}
+          {post.edited && !post.deletedAt ? <EditHistoryButton postId={postId} /> : null}
+        </p>
+        {!post.deletedAt && (
+          <RMHarkActions
+            item={post}
+            onReply={() => document.getElementById(REPLY_INPUT_ID)?.focus()}
+            onUpdate={(_, updates) => {
+              setPost((prev) => (prev ? { ...prev, ...updates } : prev));
+              syncToFeed(updates);
+            }}
+          />
+        )}
+      </div>
     </SpineItem>
   );
 }

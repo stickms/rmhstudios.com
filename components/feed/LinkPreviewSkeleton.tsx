@@ -4,8 +4,8 @@ import { cn } from '@/lib/utils';
 
 /**
  * A link card before its page is read: the words-only card's own pool (`lq-link`, LinkPreview), with host, title and a
- * description line. Most links unfurl to that card, so they land without moving the row; a page with an `og:image`
- * still grows into the pictured card, because the post does not know that before the page is read. Its own module, so
+ * description line. Every card is that height (a picture is a 72px thumbnail at the inline end, not a banner above), so
+ * the card lands without moving the row. Its own module, so
  * the feed row's Suspense fallback does not pull in the card's code.
  */
 export function LinkPreviewSkeleton({ className, ref }: { className?: string; ref?: Ref<HTMLElement> }) {

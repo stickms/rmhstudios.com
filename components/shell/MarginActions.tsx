@@ -11,8 +11,8 @@ import { LazyComposeModal, composeIntentProps, useWarmComposeModal } from '@/com
 const ComposeModal = LazyComposeModal;
 
 /**
- * The desktop's two floating-style actions, "Write a post" and "Back to top", as icons in a row at the foot of the
- * margin column, above `MarginFooter` (owner, 2026-11-28: they replace the sidebar's "Write a post" button). The phone
+ * The desktop's two floating-style actions at the foot of the margin column: "Write a post" as a quiet pill with its
+ * words (Meniscus: an unlabelled pencil alone in the margin read as a stray glyph), and "Back to top" as an icon, above `MarginFooter` (owner, 2026-11-28: they replace the sidebar's "Write a post" button). The phone
  * has the same two in `FabLane`; this is displayed from 1280px, where the margin is.
  *
  * "Write a post" is for a signed-in viewer only, as on the phone (`FabLane`): `/share` renders nothing without a session,
@@ -45,16 +45,15 @@ export function MarginActions({ past }: { past: boolean }) {
         <Link
           to={WRITE_HREF}
           {...composeIntentProps}
-          aria-label={writeLabel}
-          title={writeLabel}
           onClick={(e) => {
             if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
             e.preventDefault();
             setComposeOpen(true);
           }}
-          className="flex size-11 shrink-0 items-center justify-center rounded-full text-site-text"
+          className="site-margin__write"
         >
           <PenLine className="h-5 w-5 shrink-0" aria-hidden />
+          <span>{writeLabel}</span>
         </Link>
       )}
       <button

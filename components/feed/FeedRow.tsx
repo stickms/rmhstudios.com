@@ -1,4 +1,4 @@
-import { Suspense, lazy, memo, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, memo, useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { BadgeCheck } from 'lucide-react';
@@ -31,6 +31,31 @@ const LinkPreview = lazy(() =>
 );
 const FeedRowMenu = lazy(loadFeedRowMenu);
 
+const TAG_OR_MENTION = /([@#][A-Za-z0-9_]+)/;
+
+/**
+ * The body text with its #tags and @mentions as links (the accent goes on tags, spec decision 13), each in a `<bdi>`.
+ * They sit above the row's stretch link (feed.css), so a press on a tag opens the tag and a press anywhere else opens
+ * the post. Web addresses stay text: the first one is the link card under the post.
+ */
+function linkifyTags(text: string): React.ReactNode {
+  const parts = text.split(TAG_OR_MENTION);
+  if (parts.length === 1) return text;
+  return parts.map((part, i) => {
+    if (i % 2 === 0) return part;
+    const name = part.slice(1);
+    return part.startsWith('#') ? (
+      <Link key={i} to={`/tag/${name}` as string} className="lq-post__tag">
+        <bdi>{part}</bdi>
+      </Link>
+    ) : (
+      <Link key={i} to="/u/$userid" params={{ userid: name }} className="lq-post__tag">
+        <bdi>{part}</bdi>
+      </Link>
+    );
+  });
+}
+
 function hrefFor(item: FeedItem): string {
   if (item.href) return item.href;
   if (item.type === 'rmhark' && item.user) {
@@ -45,8 +70,10 @@ function hrefFor(item: FeedItem): string {
  * (`dir="auto"`, `unicode-bidi: plaintext`) and capped at 34em, the picture on the 20px curve, and the action row. No
  * box: posts are separated by one hairline that starts at the text column.
  *
- * A post is the avatar, author, text and media inside ONE link to the thread, with the action row beside it, never inside
- * it (an anchor cannot hold buttons). The three dots at the top end open the post's menu (owner, 2026-11-13): the same
+ * A post is ONE stretch link to the thread laid over the avatar, author, text and media (`lq-post__hit`), named by the
+ * byline and the text so a screen reader hears "Ines Carvalho @ines 1h Walked up…" and not the avatar's initials. The
+ * #tags and @mentions in the text are links of their own raised above it, and the action row is beside it, never
+ * inside it (an anchor cannot hold buttons). The three dots at the top end open the post's menu (owner, 2026-11-13): the same
  * menu the post card and the post page have, in a chunk of its own (`FeedRowMenu`) so the feed does not pay for it. A
  * studio release (a game, an app, an article) is a warm pool instead, at the density the feed gives it (`FeedRelease`).
  *
@@ -58,8 +85,11 @@ function hrefFor(item: FeedItem): string {
 export const FeedRow = memo(function FeedRow({
   item,
   density = 'compact',
+  first = false,
 }: {
   item: FeedItem;
+  /** The feed's first row: its picture is above the fold and loads eagerly (FeedMedia `priority`). */
+  first?: boolean;
   /** A studio release's size (FeedRelease): the home feed picks it from the release's place in the feed. */
   density?: ReleaseDensity;
 }) {
@@ -81,6 +111,10 @@ export const FeedRow = memo(function FeedRow({
     ? (item.content ?? '')
     : textWithoutPreviewedLink(item.content ?? '', linkPreviewUrl && !item.pending ? linkPreviewUrl : null);
   const href = hrefFor(item);
+  const rowId = useId();
+  const nameId = `${rowId}-n`;
+  const metaId = `${rowId}-m`;
+  const textId = `${rowId}-b`;
   const external = href.startsWith('http');
   // An optimistic post has a temporary id: there is nothing to open and nothing to like until the server answers.
   const pending = Boolean(item.pending);
@@ -124,9 +158,12 @@ export const FeedRow = memo(function FeedRow({
       : undefined;
   const postFlair = cosmetics?.postFlair?.gradient ?? cosmetics?.postFlair?.color ?? null;
 
+  // The stretch link's name: who, when, and what they said (the text is clamped visually, not for a screen reader).
+  const linkName = [nameId, metaId, bodyText && !covered ? textId : null].filter(Boolean).join(' ');
+
   const body = isRmhark ? (
     <>
-      <span className="lq-post__ava">
+      <span className="lq-post__ava" aria-hidden>
         <UserAvatar
           src={item.user?.image ?? undefined}
           alt=""
@@ -137,7 +174,7 @@ export const FeedRow = memo(function FeedRow({
       </span>
       <div className="lq-post__main">
         <span className="lq-post__by">
-          <bdi className="lq-post__name" style={nameStyle} data-slot="author-name">
+          <bdi id={nameId} className="lq-post__name" style={nameStyle} data-slot="author-name">
             {displayName}
           </bdi>
           <BadgeMark
@@ -153,7 +190,7 @@ export const FeedRow = memo(function FeedRow({
             </>
           ) : null}
           {item.user?.isBot ? <AutomatedBadge /> : null}
-          <span className="lq-post__meta">
+          <span id={metaId} className="lq-post__meta">
             {item.user?.handle ? <bdi>{`@${item.user.handle}`}</bdi> : ''}
             {item.createdAt ? (
               <>
@@ -168,8 +205,13 @@ export const FeedRow = memo(function FeedRow({
           // no button here: the post page has the reveal.
           <CoveredLine reason={warning.reason} className="lq-post__body break-words" />
         ) : bodyText ? (
-            <p ref={contentRef as React.Ref<HTMLParagraphElement>} dir="auto" className="lq-post__body line-clamp-5 break-words whitespace-pre-wrap">
-            {bodyText}
+          <p
+            id={textId}
+            ref={contentRef as React.Ref<HTMLParagraphElement>}
+            dir="auto"
+            className="lq-post__body line-clamp-5 break-words whitespace-pre-wrap"
+          >
+            {linkifyTags(bodyText)}
           </p>
         ) : null}
         {clamped && !covered ? (
@@ -192,6 +234,7 @@ export const FeedRow = memo(function FeedRow({
             gifUrl={item.gifUrl}
             gifAlt={item.gifAlt}
             sensitive={item.isSensitive}
+            priority={first}
           />
         )}
       </div>
@@ -222,16 +265,23 @@ export const FeedRow = memo(function FeedRow({
       {postFlair ? <span aria-hidden className="post-flair" style={{ background: postFlair }} /> : null}
       {!isRmhark ? (
         <FeedRelease item={item} density={density} />
-      ) : pending ? (
-        <div className="lq-post__link">{body}</div>
-      ) : external ? (
-        <a href={href} className="lq-post__link" target="_blank" rel="noopener noreferrer">
-          {body}
-        </a>
       ) : (
-        <Link to={href} className="lq-post__link">
+        <div className="lq-post__link">
+          {pending ? null : external ? (
+            // The stretch link is empty by design: aria-labelledby names it from the byline and the text.
+            // eslint-disable-next-line jsx-a11y/anchor-has-content
+            <a
+              href={href}
+              className="lq-post__hit"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-labelledby={linkName}
+            />
+          ) : (
+            <Link to={href} className="lq-post__hit" aria-labelledby={linkName} />
+          )}
           {body}
-        </Link>
+        </div>
       )}
       {hasMenu ? (
         <div className="feed-row__menu">

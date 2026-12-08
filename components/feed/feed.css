@@ -47,7 +47,7 @@
   margin-block-end: 12px;
 }
 
-.page-heading__back {
+.site-shell .page-heading__back {
   position: relative;
   gap: 6px;
   min-block-size: 36px;
@@ -63,7 +63,7 @@
 .page-heading__back::after {
   content: '';
   position: absolute;
-  inset: -4px;
+  inset: -5px; /* from the padding box, inside the 1px border */
 }
 .page-heading__back:hover {
   background: var(--lq-pool-2, var(--site-bg-subtle));
@@ -104,15 +104,16 @@
   }
 }
 /* The tabs capsule: two equal segments and ONE pearl droplet that springs between them (340ms, --lq-spring; Tabs writes
-   the selected index as --tab-i). The droplet is the list's ::before, so the selected tab itself takes no fill. */
-.site-shell .home-head [data-slot='liquid-tabs'][data-tab-appearance='rule'] {
+   the selected index as --tab-i). The droplet is the list's ::before, so the selected tab itself takes no fill. It is
+   as wide as its words at every width (two segments, never a full-width bar on a phone). */
+.home-head [data-slot='liquid-tabs'] {
   position: relative;
   display: inline-grid;
   grid-auto-columns: 1fr;
   grid-auto-flow: column;
   isolation: isolate;
 }
-.site-shell .home-head [data-slot='liquid-tabs'][data-tab-appearance='rule']::before {
+.home-head [data-slot='liquid-tabs']::before {
   content: '';
   position: absolute;
   z-index: -1;
@@ -122,32 +123,25 @@
   border: 1px solid transparent;
   border-radius: var(--site-radius-pill);
   background:
-    linear-gradient(var(--lq-sheet), var(--lq-sheet)) padding-box,
+    linear-gradient(var(--lq-thumb), var(--lq-thumb)) padding-box,
     var(--lq-rim) border-box;
   transform: translateX(calc(var(--tab-i, 0) * 100%));
   transition: transform 340ms var(--lq-spring);
 }
-[dir='rtl'] .site-shell .home-head [data-slot='liquid-tabs'][data-tab-appearance='rule']::before {
+[dir='rtl'] .home-head [data-slot='liquid-tabs']::before {
   transform: translateX(calc(var(--tab-i, 0) * -100%));
 }
-.site-shell .home-head [data-slot='liquid-tabs'][data-tab-appearance='rule'] > [data-tab-active='true'] {
+.site-shell .home-head [data-slot='liquid-tabs'][data-tab-appearance] > [data-tab-active] {
+  min-inline-size: 112px;
   background: none;
 }
-.site-shell .home-head [data-slot='liquid-tabs'][data-tab-appearance='rule'] > * {
-  padding-inline: 20px;
-}
-@media (max-width: 1023.98px) {
-  .site-shell .home-head [data-slot='liquid-tabs'][data-tab-appearance='rule'] {
-    inline-size: 100%;
-  }
+html[data-jelly-motion='still'] .home-head [data-slot='liquid-tabs']::before {
+  transition: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  .site-shell .home-head [data-slot='liquid-tabs'][data-tab-appearance='rule']::before {
+  .home-head [data-slot='liquid-tabs']::before {
     transition: none;
   }
-}
-html[data-jelly-motion='still'] .site-shell .home-head [data-slot='liquid-tabs'][data-tab-appearance='rule']::before {
-  transition: none;
 }
 .page-heading__back svg {
   inline-size: 16px;
@@ -353,10 +347,23 @@ html[data-jelly-motion='still'] .site-shell .home-head [data-slot='liquid-tabs']
   margin-block-start: 4px;
   padding-inline-start: 44px;
 }
+/* Every tool is a 44px round act; Post is a 36px pill whose ::after reaches the 44px target (design.md section 1). */
 .home-composer__tools [data-size='icon-compact'] {
-  inline-size: 40px;
-  block-size: 40px;
+  inline-size: 44px;
+  block-size: 44px;
   border-radius: var(--site-radius-pill);
+}
+.home-composer__tools [data-variant='primary'] {
+  position: relative;
+  min-block-size: 36px;
+  padding-inline: 18px;
+  border-radius: var(--site-radius-pill);
+}
+.home-composer__tools [data-variant='primary']::after {
+  content: '';
+  position: absolute;
+  /* The pseudo is placed from the padding box, inside the 1px border: -5px reaches 44px. */
+  inset: -5px;
 }
 .home-composer:not(:focus-within):not(:has(textarea:not(:placeholder-shown)))
   .home-composer__tools
@@ -374,6 +381,16 @@ html[data-jelly-motion='still'] .site-shell .home-head [data-slot='liquid-tabs']
   color: var(--site-text-muted);
   font-size: 17px;
   line-height: 28px;
+}
+/* Signed out the prompt itself is the way in: one line that is a link, no pill (the bar has the Sign in pill). */
+a.home-composer__prompt {
+  display: flex;
+  align-items: center;
+  min-block-size: 44px;
+  text-decoration: none;
+}
+a.home-composer__prompt:hover {
+  color: var(--site-text);
 }
 @media (max-width: 1023.98px) {
   .site-shell .home-composer {
@@ -393,9 +410,27 @@ html[data-jelly-motion='still'] .site-shell .home-head [data-slot='liquid-tabs']
   .home-composer__tools {
     padding-inline-start: 38px;
   }
-  .home-composer__tools [data-size='icon-compact'] {
-    inline-size: 44px;
-    block-size: 44px;
+}
+/* A phone at rest: one row (avatar, prompt, the picture tool). Post and the other tools come with focus or text, so the
+   first post sits a row higher; nothing is lost, as Post does nothing until there are words. */
+@media (max-width: 639.98px) {
+  .site-shell .home-composer:not(:focus-within):not(:has(textarea:not(:placeholder-shown))) {
+    padding-block-end: 12px;
+  }
+  .home-composer:not(:focus-within):not(:has(textarea:not(:placeholder-shown))) .home-composer__body {
+    flex-direction: row;
+    align-items: center;
+  }
+  .home-composer:not(:focus-within):not(:has(textarea:not(:placeholder-shown))) .home-composer__row--field {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+  }
+  .home-composer:not(:focus-within):not(:has(textarea:not(:placeholder-shown))) .home-composer__tools {
+    margin: 0;
+    padding: 0;
+  }
+  .home-composer:not(:focus-within):not(:has(textarea:not(:placeholder-shown))) .home-composer__tools [data-variant='primary'] {
+    display: none;
   }
 }
 
@@ -491,12 +526,28 @@ html[data-jelly-motion='still'] .site-shell .home-head [data-slot='liquid-tabs']
   display: none;
 }
 .lq-post__link {
+  position: relative;
   display: grid;
   grid-template-columns: 40px minmax(0, 1fr);
   column-gap: 14px;
+}
+/* The row's one stretch link, laid over the avatar, byline, text and media; tags and mentions rise above it. */
+.lq-post__hit {
+  position: absolute;
+  z-index: 1;
+  inset: -4px -8px;
   border-radius: var(--lq-media-radius);
-  color: inherit;
-  text-decoration: none;
+}
+.lq-post__tag {
+  position: relative;
+  z-index: 2;
+  color: var(--site-accent);
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+.lq-post__tag:hover {
+  text-decoration-thickness: 2px;
 }
 .lq-post__ava {
   display: block;
@@ -579,6 +630,7 @@ html[data-jelly-motion='still'] .site-shell .home-head [data-slot='liquid-tabs']
 /* The three dots: a 44px round act at the byline's end. */
 .lq-post > .feed-row__menu {
   position: absolute;
+  z-index: 2;
   inset-block-start: 8px;
   inset-inline-end: -10px;
   display: flex;
@@ -621,9 +673,12 @@ html[data-jelly-motion='still'] .site-shell .home-head [data-slot='liquid-tabs']
   }
 }
 
-/* The action row as round acts (a 44px pill each, a pool on hover), counts in tabular figures beside the glyph. */
+/* The action row as round acts (a 44px pill each, a pool on hover), counts in tabular figures beside the glyph: reply,
+   like and repost from the text column's start, then the views as muted meta and share at the inline end. Only the
+   leading edge bleeds (the first glyph lines up with the text); the trailing end stays inside the gutter. */
 .site-shell .feed-actions {
-  column-gap: 0;
+  flex-wrap: nowrap;
+  gap: 4px;
   margin-block-start: 4px;
   margin-inline-start: -12px;
   font-size: 13.6px;
@@ -650,10 +705,8 @@ html[data-jelly-motion='still'] .site-shell .home-head [data-slot='liquid-tabs']
 .site-shell .feed-actions__slot > .feed-action:hover {
   background: var(--lq-pool);
 }
-.site-shell .feed-actions > .feed-action:active,
-.site-shell .feed-actions__slot > .feed-action:active {
-  transform: scale(0.97);
-  transition-duration: 90ms;
+.site-shell .feed-actions > .feed-action:last-child {
+  margin-inline-end: -12px;
 }
 .site-shell .feed-actions .feed-action__icon {
   inline-size: 18px;
@@ -664,52 +717,87 @@ html[data-jelly-motion='still'] .site-shell .home-head [data-slot='liquid-tabs']
   margin-inline: 12px 4px;
   margin-block: 14px;
 }
+/* The views: a fact in the body face at the meta step, never mono or letterspaced. */
 .site-shell .feed-actions .feed-actions__views {
-  padding-inline-end: 4px;
+  margin-inline-start: auto;
+  font-family: var(--site-font-body);
   font-size: 13.6px;
+  letter-spacing: 0;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
-@media (max-width: 1023.98px) {
-  .site-shell .lq-post .feed-actions {
-    justify-content: space-between;
-    margin-inline-end: -12px;
+@media (max-width: 639.98px) {
+  .site-shell .feed-actions {
+    gap: 0;
   }
-}
-@media (prefers-reduced-motion: reduce) {
-  .site-shell .feed-actions > .feed-action:active,
-  .site-shell .feed-actions__slot > .feed-action:active {
-    transform: none;
+  .site-shell .feed-actions > .feed-action,
+  .site-shell .feed-actions__slot > .feed-action {
+    padding-inline: 10px;
+  }
+  .site-shell .feed-actions > .feed-action:last-child {
+    margin-inline-end: -10px;
   }
 }
 
+/* Press (spec decision 14): 90ms in to .97, out on the 320ms spring. Transform only; none under the still path. */
+.site-shell :is(.feed-actions .feed-action, .lq-release__pool, .lq-shelf__tile, .lq-chip, .lq-qotd__pool, .lq-link) {
+  transition:
+    background-color 90ms ease,
+    color 90ms ease,
+    transform 320ms var(--lq-spring);
+}
+.site-shell :is(.feed-actions .feed-action, .lq-release__pool, .lq-shelf__tile, .lq-chip, .lq-qotd__pool, .lq-link):active,
+.site-shell .home-composer__tools [data-variant='primary']:active {
+  transform: scale(0.97);
+  transition-duration: 90ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-shell :is(.feed-actions .feed-action, .lq-release__pool, .lq-shelf__tile, .lq-chip, .lq-qotd__pool, .lq-link, .home-composer__tools [data-variant='primary']):active {
+    transform: none;
+  }
+}
+html[data-jelly-motion='still'] .site-shell :is(.feed-actions .feed-action, .lq-release__pool, .lq-shelf__tile, .lq-chip, .lq-qotd__pool, .lq-link, .home-composer__tools [data-variant='primary']):active {
+  transform: none;
+}
+
 /* Studio releases (spec decision 6): warm hearth pools at three densities, the whole pool one link. Concentric curves:
-   the banner's 20 is the pool's 28 less its 8px inset. */
+   the banner's 20 is the pool's 28 less its 8px inset. The densities share one set of custom properties
+   (--rel-pad, --rel-icon, --rel-title) that the phone overrides once. */
+.lq-release {
+  --rel-icon: 64px;
+  --rel-title: 1.6625rem;
+  --rel-title-lh: 32px;
+  --rel-radius: var(--site-radius-pool);
+}
 .site-shell .lq-release {
   padding-block: 8px 20px;
   border-block-end: 0;
 }
 .lq-release__pool {
   display: block;
-  border-radius: var(--site-radius-pool);
+  border-radius: var(--rel-radius);
   background: var(--lq-hearth);
   color: var(--site-text);
   text-decoration: none;
-  transition: background-color 90ms ease;
 }
 .lq-release__pool:hover {
   background: color-mix(in oklab, var(--lq-hearth), var(--site-text) 3%);
 }
 .lq-release__kicker {
   display: block;
+  overflow: hidden;
   color: var(--site-text-muted);
   font-size: 13.6px;
   line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .lq-release__title {
   display: block;
-  font-size: 1.328rem;
+  font-size: var(--rel-title);
   font-weight: 600;
-  line-height: 28px;
-  letter-spacing: -0.012em;
+  line-height: var(--rel-title-lh);
+  letter-spacing: -0.02em;
 }
 .lq-release__lede {
   display: -webkit-box;
@@ -726,12 +814,8 @@ html[data-jelly-motion='still'] .site-shell .home-head [data-slot='liquid-tabs']
   align-items: center;
   gap: 8px;
 }
-.lq-release__meta {
-  margin-inline-start: auto;
-  color: var(--site-text-muted);
-  font-size: 13.6px;
-}
-/* The call to action is the link's visual end: a quiet pill, or the ink droplet on the lead. */
+/* The call to action is the link's visual end: a quiet pill, or the ink droplet on the lead. The lead gives its ink up
+   while the composer holds words, so the page never shows two ink pills (spec decision 5). */
 .lq-release__cta {
   display: inline-flex;
   flex: none;
@@ -750,30 +834,34 @@ html[data-jelly-motion='still'] .site-shell .home-head [data-slot='liquid-tabs']
   background: var(--site-text);
   color: var(--site-bg);
 }
+.site-shell:has(.home-composer textarea:not(:placeholder-shown)) .lq-release__cta--ink {
+  background: var(--lq-pool-2);
+  color: var(--site-text);
+}
 .lq-release__cta svg {
   inline-size: 18px;
   block-size: 18px;
   stroke-width: 1.5;
 }
-.lq-release__cta--ink svg {
+.lq-release__cta--ink svg:not(.flip) {
   fill: currentColor;
 }
 [dir='rtl'] .lq-release__cta .flip {
   transform: scaleX(-1);
 }
-.lq-release__icon {
+/* The squircle: the catalog icon (its own rounded corners clipped by the same superellipse) or a letter glyph. */
+.lq-release__icon,
+.lq-shelf__icon {
   display: block;
   flex: none;
   overflow: hidden;
-  inline-size: 64px;
-  block-size: 64px;
+  inline-size: var(--rel-icon);
+  block-size: var(--rel-icon);
   border-radius: var(--lq-squircle);
   corner-shape: superellipse(1.6);
   background: var(--lq-pool-2);
 }
-.lq-release__icon img,
-.lq-release__banner img,
-.lq-release__cover img {
+:is(.lq-release__icon, .lq-shelf__icon, .lq-release__banner, .lq-release__cover) img {
   display: block;
   inline-size: 100%;
   block-size: 100%;
@@ -785,7 +873,16 @@ html[data-jelly-motion='still'] .site-shell .home-head [data-slot='liquid-tabs']
   font-size: 26px;
   font-weight: 600;
 }
-/* Lead: the banner inset 8px, the squircle in a 4px collar of the pool overlapping its foot by 44px. */
+.lq-release__words {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+/* Lead: the banner inset 8px; the squircle overlaps its foot by 44px, set off by a 4px collar poured from the pool
+   itself (a box-shadow of the hearth colour, so there is no second edge to read as an outline). */
+.lq-release--lead {
+  --rel-icon: 72px;
+}
 .lq-release--lead .lq-release__pool {
   padding: 8px 8px 20px;
 }
@@ -798,7 +895,7 @@ html[data-jelly-motion='still'] .site-shell .home-head [data-slot='liquid-tabs']
 }
 .lq-release__head {
   display: grid;
-  grid-template-columns: 72px minmax(0, 1fr);
+  grid-template-columns: var(--rel-icon) minmax(0, 1fr);
   column-gap: 16px;
   align-items: end;
   margin-block-start: 12px;
@@ -806,35 +903,24 @@ html[data-jelly-motion='still'] .site-shell .home-head [data-slot='liquid-tabs']
 }
 .lq-release__head > .lq-release__icon {
   align-self: start;
-  inline-size: 72px;
-  block-size: 72px;
   margin-block-start: -44px;
-  padding: 4px;
-  background: var(--lq-hearth);
+  box-shadow: 0 0 0 4px var(--lq-hearth);
 }
-.lq-release__head > .lq-release__icon > * {
-  display: block;
-  overflow: hidden;
-  inline-size: 100%;
-  block-size: 100%;
-  border-radius: calc(var(--lq-squircle) - 4%);
-  corner-shape: superellipse(1.6);
-}
-.lq-release--lead .lq-release__title {
-  font-size: 1.6625rem;
-  line-height: 32px;
-  letter-spacing: -0.022em;
-}
-.lq-release--lead .lq-release__lede {
+.lq-release--lead .lq-release__lede,
+.lq-release--lead .lq-release__row {
   margin: 12px 16px 0;
 }
 .lq-release--lead .lq-release__row {
-  margin: 16px 16px 0;
+  margin-block-start: 16px;
 }
-/* Compact: a row. */
+/* Compact: a row; the lede runs to two lines where there is room. */
+.lq-release--compact {
+  --rel-title: 1.328rem;
+  --rel-title-lh: 28px;
+}
 .lq-release--compact .lq-release__pool {
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr) auto;
+  grid-template-columns: var(--rel-icon) minmax(0, 1fr) auto;
   gap: 16px;
   align-items: center;
   padding: 12px 16px 12px 12px;
@@ -843,7 +929,6 @@ html[data-jelly-motion='still'] .site-shell .home-head [data-slot='liquid-tabs']
   color: var(--site-text-muted);
   font-size: 15px;
   line-height: 22px;
-  -webkit-line-clamp: 1;
 }
 /* Poster: words beside the 2:3 cover. */
 .lq-release--poster .lq-release__pool {
@@ -852,20 +937,12 @@ html[data-jelly-motion='still'] .site-shell .home-head [data-slot='liquid-tabs']
   gap: 20px;
   padding: 8px;
 }
-.lq-release__words {
-  display: flex;
-  flex-direction: column;
-  min-inline-size: 0;
-}
 .lq-release--poster .lq-release__words {
-  padding-block: 16px 8px;
-  padding-inline-start: 16px;
+  padding: 16px 0 8px 16px;
+  padding-inline: 16px 0;
 }
 .lq-release--poster .lq-release__title {
   margin-block-start: 4px;
-  font-size: 1.6625rem;
-  line-height: 32px;
-  letter-spacing: -0.022em;
 }
 .lq-release--poster .lq-release__lede {
   margin-block-start: 8px;
@@ -882,9 +959,104 @@ html[data-jelly-motion='still'] .site-shell .home-head [data-slot='liquid-tabs']
   border-radius: var(--lq-media-radius);
   background: var(--lq-pool-2);
 }
+
+/* "From the studio": a run of releases as one hearth pool with a sideways row of tiles (squircle, title, genre), a fade
+   at the inline end as on the chips. Each tile is a link; the row scrolls on its own, snapping to tiles. */
+.lq-shelf {
+  padding-block: 20px;
+  border-radius: var(--rel-radius);
+  background: var(--lq-hearth);
+}
+.lq-shelf__head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  padding-inline: 20px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 24px;
+}
+.lq-shelf__count {
+  color: var(--site-text-muted);
+  font-size: 13.6px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.lq-shelf__list {
+  display: flex;
+  gap: 4px;
+  margin: 12px 0 0;
+  padding: 0 40px 0 12px;
+  overflow-x: auto;
+  list-style: none;
+  overscroll-behavior-inline: contain;
+  scroll-padding-inline: 12px;
+  scroll-snap-type: inline mandatory;
+  scrollbar-width: none;
+  mask-image: linear-gradient(to right, black calc(100% - 40px), transparent);
+}
+[dir='rtl'] .lq-shelf__list {
+  mask-image: linear-gradient(to left, black calc(100% - 40px), transparent);
+}
+.lq-shelf__list::-webkit-scrollbar {
+  display: none;
+}
+.lq-shelf__list > li {
+  flex: none;
+  scroll-snap-align: start;
+}
+.lq-shelf__tile {
+  --rel-icon: 112px;
+  display: flex;
+  flex-direction: column;
+  inline-size: 136px;
+  padding: 12px;
+  border-radius: var(--lq-media-radius);
+  color: var(--site-text);
+  text-decoration: none;
+}
+.lq-shelf__tile:hover {
+  background: color-mix(in oklab, var(--lq-hearth), var(--site-text) 4%);
+}
+.lq-shelf__title {
+  overflow: hidden;
+  margin-block-start: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lq-shelf__genre {
+  overflow: hidden;
+  color: var(--site-text-muted);
+  font-size: 13.6px;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (min-width: 640px) {
+  .lq-release--compact .lq-release__lede {
+    -webkit-line-clamp: 2;
+  }
+}
+@media (max-width: 639.98px) {
+  .lq-release__from {
+    display: none;
+  }
+  .lq-release--compact .lq-release__lede {
+    -webkit-line-clamp: 1;
+  }
+}
 @media (max-width: 1023.98px) {
-  .lq-release__pool {
-    border-radius: calc(var(--site-radius-pool) - 4px);
+  .lq-release {
+    --rel-title: 1.328rem;
+    --rel-title-lh: 28px;
+    --rel-radius: calc(var(--site-radius-pool) - 4px);
+  }
+  .lq-release--lead {
+    --rel-icon: 64px;
   }
   .lq-release--lead .lq-release__pool {
     padding: 6px 6px 16px;
@@ -894,51 +1066,27 @@ html[data-jelly-motion='still'] .site-shell .home-head [data-slot='liquid-tabs']
     border-radius: calc(var(--site-radius-pool) - 10px);
   }
   .lq-release__head {
-    grid-template-columns: 64px minmax(0, 1fr);
     column-gap: 12px;
     margin-block-start: 10px;
     padding-inline: 12px;
   }
-  .lq-release__head > .lq-release__icon {
-    inline-size: 64px;
-    block-size: 64px;
-  }
-  .lq-release--lead .lq-release__title,
-  .lq-release--poster .lq-release__title {
-    font-size: 1.328rem;
-    line-height: 28px;
+  .lq-release--lead .lq-release__lede,
+  .lq-release--lead .lq-release__row {
+    margin-inline: 12px;
   }
   .lq-release--lead .lq-release__lede {
-    margin-inline: 12px;
     font-size: 15px;
     line-height: 22px;
   }
-  .lq-release--lead .lq-release__row {
-    margin-inline: 12px;
-  }
-  .lq-release--lead .lq-release__row {
-    flex-wrap: wrap;
-  }
-  .lq-release--lead .lq-release__cta {
-    flex: 1 1 auto;
-  }
-  .lq-release--lead .lq-release__meta {
-    order: 3;
-    inline-size: 100%;
-    margin: 0;
+  .lq-release--compact {
+    --rel-icon: 56px;
+    --rel-title: 17px;
+    --rel-title-lh: 24px;
   }
   .lq-release--compact .lq-release__pool {
-    grid-template-columns: 56px minmax(0, 1fr);
+    grid-template-columns: var(--rel-icon) minmax(0, 1fr);
     gap: 8px 12px;
     padding: 10px;
-  }
-  .lq-release--compact .lq-release__icon {
-    inline-size: 56px;
-    block-size: 56px;
-  }
-  .lq-release--compact .lq-release__title {
-    font-size: 17px;
-    line-height: 24px;
   }
   .lq-release--compact .lq-release__cta {
     grid-column: 1 / -1;
@@ -949,8 +1097,21 @@ html[data-jelly-motion='still'] .site-shell .home-head [data-slot='liquid-tabs']
     padding: 6px;
   }
   .lq-release--poster .lq-release__words {
-    padding-block: 10px 6px;
-    padding-inline-start: 10px;
+    padding: 10px 0 6px;
+    padding-inline: 10px 0;
+  }
+  .lq-shelf {
+    padding-block: 16px;
+  }
+  .lq-shelf__head {
+    padding-inline: 16px;
+  }
+  .lq-shelf__list {
+    padding-inline: 8px 40px;
+  }
+  .lq-shelf__tile {
+    --rel-icon: 96px;
+    inline-size: 120px;
   }
 }
 
@@ -1037,6 +1198,34 @@ html[data-jelly-motion='still'] .site-shell .home-head [data-slot='liquid-tabs']
 .lq-caught--state .lq-caught__line {
   margin-block-end: 20px;
 }
+/* Mid-feed, the divider is a boundary, not an ending: under it a hairline label says older posts follow. */
+.lq-caught__earlier {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-self: stretch;
+  margin-block-start: 32px;
+  color: var(--site-text-muted);
+  font-size: 13.6px;
+  line-height: 20px;
+}
+.lq-caught__earlier::before,
+.lq-caught__earlier::after {
+  content: '';
+  flex: 1;
+  border-block-start: 1px solid var(--lq-rule);
+}
+.site-shell .lq-caught:has(.lq-caught__earlier) {
+  padding-block: 40px 8px;
+}
+@media (max-width: 639.98px) {
+  .site-shell .lq-caught {
+    padding-block: 32px 48px;
+  }
+  .lq-ripple {
+    zoom: 0.8;
+  }
+}
 .site-shell .lq-caught--end {
   padding-block: 40px 24px;
 }
@@ -1062,13 +1251,18 @@ html[data-jelly-motion='still'] .site-shell .home-head [data-slot='liquid-tabs']
 a.lq-link:hover {
   background: var(--lq-pool-2);
 }
-.lq-link__image {
+/* The page's own picture, small: a 72px squircle at the card's inline end (never a banner over the words). */
+.lq-link__thumb {
   display: block;
-  grid-column: 1 / -1;
-  aspect-ratio: 1.91 / 1;
+  overflow: hidden;
+  inline-size: 72px;
+  block-size: 72px;
+  margin-inline-end: 12px;
+  border-radius: var(--lq-squircle);
+  corner-shape: superellipse(1.6);
   background: var(--lq-pool-2);
 }
-.lq-link__image img {
+.lq-link__thumb img {
   display: block;
   inline-size: 100%;
   block-size: 100%;
@@ -1081,9 +1275,6 @@ a.lq-link:hover {
   min-inline-size: 0;
   padding-block: 14px 16px;
   padding-inline-start: 18px;
-}
-.lq-link--large .lq-link__text {
-  padding-block-start: 10px;
 }
 figure.lq-link .lq-link__text {
   grid-column: 1 / -1;
@@ -1149,25 +1340,71 @@ figure.lq-link .lq-link__text {
   transform: scaleX(-1);
 }
 
-/* Today's question in the feed (QotdCard): the studio asking, so a hearth pool like the releases, in the body face. */
+/* Today's question in the feed (QotdCard): an invitation to people's words, so the cool pool, not the warm hearth.
+   The kicker, the question at title size and a quiet pill are one link; "Hide" is a 44px round act at the inline end. */
 .site-shell .lq-qotd {
-  margin-block: 8px 20px;
-  padding: 20px 24px;
+  position: relative;
+  padding-block: 8px 20px;
   border-block-end: 0;
+}
+.lq-qotd__pool {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 20px 24px;
   border-radius: var(--site-radius-pool);
-  background: var(--lq-hearth);
+  background: var(--lq-pool);
+  color: var(--site-text);
+  text-decoration: none;
 }
-.site-shell .lq-qotd .t-meta {
+.lq-qotd__pool:hover {
+  background: var(--lq-pool-2);
+}
+.lq-qotd__kicker,
+.lq-qotd__facts {
   color: var(--site-text-muted);
-  font-family: var(--site-font-body);
   font-size: 13.6px;
-  letter-spacing: 0;
+  line-height: 20px;
 }
-.site-shell .lq-qotd .t-heading {
+.lq-qotd__kicker {
+  padding-inline-end: 40px;
+}
+.lq-qotd__q {
+  margin: 0;
   font-size: 1.328rem;
   font-weight: 600;
   line-height: 28px;
   letter-spacing: -0.012em;
+  text-align: start;
+  text-wrap: pretty;
+  unicode-bidi: plaintext;
+}
+.lq-qotd__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-block-start: 12px;
+}
+.lq-qotd__hide {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 16px;
+  inset-inline-end: 8px;
+  color: var(--site-text-muted);
+}
+.site-shell .lq-qotd__hide .feed-action {
+  justify-content: center;
+  inline-size: 44px;
+  block-size: 44px;
+  border-radius: 50%;
+  corner-shape: round;
+}
+.site-shell .lq-qotd__hide .feed-action::after {
+  display: none;
+}
+.site-shell .lq-qotd__hide .feed-action:hover {
+  background: var(--lq-pool-2);
 }
 
 /* A post on a thread, profile or tag page (RMHarkCard in VirtualPostList), and the post page's focal post: the home
@@ -1209,8 +1446,8 @@ figure.lq-link .lq-link__text {
   border-radius: var(--lq-media-radius);
 }
 .site-shell .lq-focal {
-  padding-block: 8px 16px;
-  border-block-end: 1px solid var(--lq-rule);
+  padding-block: 8px 0;
+  border-block-end: 0;
 }
 @media (max-width: 1023.98px) {
   .site-shell .lq-card::after {
@@ -1225,9 +1462,127 @@ figure.lq-link .lq-link__text {
     line-height: 28px;
   }
 }
+/* The thread (PostDetail): the full time and the counts in one pool strip under the focal post; the reply composer is
+   the composer's sheet, its counter in the body face, Reply a quiet pill until there are words, every tool 44px. */
+.lq-focal__strip {
+  margin-block-start: 16px;
+  padding: 10px 16px 2px;
+  border-radius: var(--lq-media-radius);
+  background: var(--lq-pool);
+}
+.lq-focal__notes [data-slot='button']::after,
+.lq-reply__tools [data-variant='primary']::after {
+  content: '';
+  position: absolute;
+  inset: -10px 0;
+}
+/* The focal author's name: a 44px target around one line of text. */
+.lq-focal a[href^='/u/'] {
+  position: relative;
+}
+.lq-focal a[href^='/u/']::after {
+  content: '';
+  position: absolute;
+  inset: -12px 0;
+}
+.site-shell .lq-reply {
+  margin-block: 16px;
+  padding: 16px 16px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--site-radius-pool);
+  background:
+    linear-gradient(var(--lq-sheet), var(--lq-sheet)) padding-box,
+    var(--lq-rim) border-box;
+}
+.lq-reply__tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-block-start: 8px;
+}
+.lq-reply__tools > div {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.lq-reply__count {
+  color: var(--site-text-muted);
+  font-size: 13.6px;
+  font-variant-numeric: tabular-nums;
+}
+.lq-reply__tools button:not([data-variant]) {
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+}
+.lq-reply__tools [data-variant='primary'] {
+  border-radius: var(--site-radius-pill);
+}
+.site-shell .lq-reply__tools [data-variant='primary']:disabled {
+  background: var(--lq-pool-2);
+  color: var(--site-text-muted);
+  opacity: 1;
+}
+/* The thread's other rows (the empty state, the related posts' station) carry no full-width rule either. */
+.site-shell .post-page .spine-item {
+  border-block-end: 0;
+}
+/* A reply on the thread: the hairline starts at its text column (avatar 32 + gap 10), as the feed's does. */
+.site-shell .lq-comment {
+  border-block-end: 0;
+}
+.site-shell .lq-comment + .lq-comment::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 42px 0;
+  border-block-start: 1px solid var(--lq-rule);
+}
 /* The meta line on posts is the body face at the meta size (spec decision 13: DM Mono is for code only). */
-.site-shell :is(.lq-card, .lq-focal, .lq-qotd) .t-meta {
+.site-shell :is(.lq-card, .lq-focal, .lq-comment) .t-meta {
   font-family: var(--site-font-body);
   font-size: 14px;
   letter-spacing: 0;
+}
+
+/* Arrivals in the feed (spec decision 14): a row that lands after the view has painted rises 10px as it fades in, over
+   340ms on the spring; a page of rows arriving together staggers 24ms apart, the first six only. Transform and opacity,
+   once, nothing pending after. Reduced motion and the still setting keep a 120ms opacity fade (the global `arrive`). */
+@keyframes lq-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.lq-stream > .arrive-group > *,
+.lq-stream.arrive > * {
+  animation: lq-arrive 340ms var(--lq-spring) backwards;
+}
+.lq-stream.arrive {
+  animation-name: none;
+}
+.lq-stream.arrive > :nth-child(2) {
+  animation-delay: 24ms;
+}
+.lq-stream.arrive > :nth-child(3) {
+  animation-delay: 48ms;
+}
+.lq-stream.arrive > :nth-child(4) {
+  animation-delay: 72ms;
+}
+.lq-stream.arrive > :nth-child(5) {
+  animation-delay: 96ms;
+}
+.lq-stream.arrive > :nth-child(n + 6) {
+  animation-delay: 120ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lq-stream.arrive > *,
+  .lq-stream > .arrive-group > * {
+    animation: arrive 120ms ease backwards;
+  }
+}
+html[data-jelly-motion='still'] :is(.lq-stream.arrive > *, .lq-stream > .arrive-group > *) {
+  animation: arrive 120ms ease backwards;
 }

@@ -8,6 +8,7 @@
   "alt-setting-title": "Require alt text",
   "caught-up": "You're all caught up",
   "caught-up-aria": "You are caught up. Older posts follow.",
+  "caught-up-earlier": "Earlier posts",
   "feed-empty-following": "Posts from people you follow will show up here.",
   "feed-empty-line": "Follow a few people and their posts will show up here.",
   "feed-empty-title": "Nothing here yet",
@@ -59,7 +60,6 @@
   "thread-too-long": "A thread can have at most {{max}} posts. Shorten the draft.",
   "thread-too-long_one": "A thread can have at most {{max}} post. Shorten the draft.",
   "thread-too-long_other": "A thread can have at most {{max}} posts. Shorten the draft.",
-  "visit-new-posts_one": "{{formatted}} new post",
-  "visit-new-posts_other": "{{formatted}} new posts",
-  "visit-since": "Since your visit at {{when}}"
+  "visit-line_one": "Since your visit at {{when}} · {{formatted}} new post",
+  "visit-line_other": "Since your visit at {{when}} · {{formatted}} new posts"
 }

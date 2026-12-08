@@ -631,6 +631,26 @@
 .site-margin__actions > :hover {
   background-color: var(--lq-pool);
 }
+.site-margin__actions:has(> .site-margin__write) {
+  margin-inline-start: 0;
+}
+.site-margin__write {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 44px;
+  padding-inline: 14px 18px;
+  border-radius: var(--site-radius-pill);
+  background: var(--lq-pool);
+  color: var(--site-text);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.site-margin__actions > .site-margin__write:hover {
+  background: var(--lq-pool-2);
+}
 /* "Back to top" grows out of the compose icon once the page is scrolled (MarginActions; the phone's pill does the same in
    comfort-suite.css `.fab-lane__top`): the slot widens from nothing on the compose icon's trailing side in M3's 280 ms,
    its 4px gap with it, while the icon fades in M5's 160 ms. `overflow: hidden` clips the arrow while the slot is narrow. */
@@ -660,14 +680,21 @@
 .site-margin__foot {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 14px;
+  gap: 0 14px;
   padding: 10px 4px 0;
   font-size: 12.5px;
-  line-height: 20px;
+  line-height: 32px;
 }
+/* Each link's target reaches 44px tall (design.md section 1) without spreading the small foot apart. */
 .site-margin__foot-link {
+  position: relative;
   color: var(--site-text-muted);
   text-decoration: none;
+}
+.site-margin__foot-link::after {
+  content: '';
+  position: absolute;
+  inset: -6px -7px;
 }
 .site-margin__foot-link:hover {
   color: var(--site-text);

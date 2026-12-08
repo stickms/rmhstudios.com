@@ -37,7 +37,7 @@ export function ComposerRow({
   footer?: ReactNode;
 } & Omit<ComponentProps<'div'>, 'children' | 'className'>) {
   return (
-    <div className="relative flex flex-col gap-1" {...root}>
+    <div className="home-composer__body relative flex flex-col gap-1" {...root}>
       <div className="home-composer__row home-composer__row--field">
         <UserAvatar src={image} alt="" size={40} fallback="initials" fallbackName={name ?? undefined} />
         <div className="min-w-0 flex-1">{field}</div>

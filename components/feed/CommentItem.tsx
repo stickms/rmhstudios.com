@@ -374,7 +374,7 @@ export function CommentItem({
   return (
     // A reply is a spine item (Steel section 10, Post and replies): one dot, no card. The replies under it are ONE nested
     // spine inside this row, indented 8px (P2), flattened however deep they were written.
-    <SpineItem as="article" {...(comment.deletedAt || comment.pending ? {} : reactionTrigger)}>
+    <SpineItem as="article" className="lq-comment" {...(comment.deletedAt || comment.pending ? {} : reactionTrigger)}>
       {pinnedHere && (
         <p className="t-meta mb-2 flex items-center gap-1">
           <Pin className="size-3 shrink-0" aria-hidden />

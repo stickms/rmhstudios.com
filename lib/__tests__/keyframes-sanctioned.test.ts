@@ -27,6 +27,8 @@ const ROOT = process.cwd();
 export const SANCTIONED: Record<string, string> = {
   // --- app/globals.css: site-wide ---------------------------------------------------------------
   arrive: 'content that arrives after the view has painted fades in, 160 ms opacity (components/ui/arrive.tsx)',
+  'lq-arrive':
+    'Meniscus feed arrivals: a row landing after paint rises 10px and fades in once, 340ms on the spring, staggered 24ms (components/feed/feed.css, spec decision 14)',
   'motion-presence': 'no-op presence animation so Radix keeps a [data-motion] node until its exit transition ends',
   'vinyl-spin': 'feed VinylRecord while playing (components/feed/VinylRecord.tsx)',
   // Game / arm effects whose classes live in the global sheet (owner is the game, not the site):

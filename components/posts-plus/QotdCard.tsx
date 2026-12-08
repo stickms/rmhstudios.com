@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from '@tanstack/react-router';
+import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { FeedAction } from '@/components/ui/feed-action';
 import { SpineItem } from '@/components/ui/spine';
@@ -65,33 +66,42 @@ export default function QotdCard() {
     }
   };
 
-  // The row reads like any post or announcement in the feed (FeedRow): a label, the question, a line of facts and one
-  // underlined way in, all one link to the question's page, where an answer is a reply. The only other control is the
-  // one that does something else: hiding it for the day.
+  // Meniscus: the question is an invitation to people's words, so it sits in the cool pool (releases are the warm
+  // studio voice). The kicker, the question at title size, a line of facts and a quiet pill are ONE link to the
+  // question's page, where an answer is a reply. Hiding it for the day is the only other control: a 44px round act at
+  // the inline end, like a post's three dots.
   const answered = today.myAnswers > 0;
   const cta = answered
     ? t('qotd-see-replies', { defaultValue: 'See the replies' })
     : today.answerCount > 0
       ? t('qotd-answer', { defaultValue: 'Answer' })
       : t('qotd-be-first', { defaultValue: 'Be the first to answer' });
+  const facts =
+    today.answerCount > 0
+      ? t('qotd-answer-count', {
+          count: Number(today.answerCount),
+          defaultValue_one: '{{n}} answer',
+          defaultValue: '{{n}} answers',
+          n: today.answerCount,
+        })
+      : t('qotd-no-answers', { defaultValue: 'No answers yet' });
   return (
-    <SpineItem as="article" className={cn('lq-qotd', arrival)}>
-      <Link to="/qotd" className="block">
-        <span className="t-meta block">{t('qotd-card-label', { defaultValue: 'Question of the day' })}</span>
-        <h3 className="t-heading mt-1">{today.text}</h3>
-        <p className="t-body mt-1 text-site-text-muted">
-          {t('qotd-answer-count', {
-            count: Number(today.answerCount),
-            defaultValue_one: '{{n}} answer',
-            defaultValue: '{{n}} answers',
-            n: today.answerCount,
-          })}
-          {answered ? ` · ${t('qotd-answered', { defaultValue: 'You answered today' })}` : ''}
-        </p>
-        <span className="t-body mt-1 block font-medium underline">{cta}</span>
+    <SpineItem as="article" dot={false} className={cn('lq-qotd', arrival)}>
+      <Link to="/qotd" className="lq-qotd__pool">
+        <span className="lq-qotd__kicker">{t('qotd-card-label', { defaultValue: 'Question of the day' })}</span>
+        <h3 className="lq-qotd__q" dir="auto">
+          {today.text}
+        </h3>
+        <span className="lq-qotd__row">
+          <span className="lq-release__cta">{cta}</span>
+          <span className="lq-qotd__facts">
+            {facts}
+            {answered ? ` · ${t('qotd-answered', { defaultValue: 'You answered today' })}` : ''}
+          </span>
+        </span>
       </Link>
-      <div className="mt-2">
-        <FeedAction onClick={dismiss}>{t('qotd-dismiss', { defaultValue: "Hide today's question" })}</FeedAction>
+      <div className="lq-qotd__hide">
+        <FeedAction icon={X} label={t('qotd-dismiss', { defaultValue: "Hide today's question" })} onClick={dismiss} />
       </div>
     </SpineItem>
   );

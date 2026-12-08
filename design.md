@@ -80,11 +80,13 @@ The values live in `app/globals/tokens-themes.css` and are pinned, with the cont
 
 Meniscus (owner, 2026-12-08) mixes its fills from these tokens rather than adding colours: `components/ui/liquid.css`
 defines `--lq-pool` (the ink at 3.5% over transparent in Day, 7% in Night, so a bought theme's glow shows through),
-`--lq-pool-2` and `--lq-pool-3` for hover and press, `--lq-sheet`, `--lq-rule`, the pearl rim `--lq-rim` (a 1px hairline
-of ink at 12%, 14% in Night, never fading to the bare surface, with a soft highlight along its top), `--lq-media-radius`
-(the pool radius less 8px), `--lq-squircle` (an app icon's corner as a share of its side), the warm release pool
-`--lq-hearth` (the ground with 6% of `--site-warning` mixed in, 7% in Night) and the press spring `--lq-spring`. The two radii above are on `:root` only, so Night
-inherits them; markup reads them as `rounded-[var(--site-radius-pool)]` (`local/no-hardcoded-radius` accepts any token).
+`--lq-pool-2` and `--lq-pool-3` for hover and press, `--lq-sheet`, the selected tab's droplet `--lq-thumb` (the sheet in
+Day, ink at 17% over the surface in Night), `--lq-rule`, the pearl rim `--lq-rim` (a 1px hairline of ink at 12%, 14% in
+Night, never fading to the bare surface, with a soft highlight along its top), `--lq-media-radius` (the pool radius less
+8px), `--lq-squircle` (an app icon's corner as a share of its side), the warm release pool `--lq-hearth` (the ground
+with 6% of `--site-warning` mixed in, 7% in Night) and the press spring `--lq-spring`. The two radii above are on
+`:root` only, so Night inherits them; markup reads them as `rounded-[var(--site-radius-pool)]`
+(`local/no-hardcoded-radius` accepts any token).
 
 A design adds tokens when it needs them: a shadow, a second accent, a larger radius, a palette of its own. It gives them
 new names. The old glass, jelly, arc and shadow tokens and the opaque-surface, bright-border, dim-text and dim-accent

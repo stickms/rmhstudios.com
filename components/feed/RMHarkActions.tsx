@@ -1,4 +1,4 @@
-import { Heart, MessageCircle, Repeat2 } from 'lucide-react';
+import { Heart, MessageCircle, Repeat2, Share } from 'lucide-react';
 import { FeedAction } from '@/components/ui/feed-action';
 import { useNavigate } from '@tanstack/react-router';
 import { lazy, Suspense, useState, useRef } from 'react';
@@ -173,6 +173,24 @@ export function RMHarkActions({ item, onUpdate, className, onReply }: RMHarkActi
   usePostAction(item.id, 'reply', handleCommentClick, actable);
   usePostAction(item.id, 'save', toggleSave, actable);
 
+  // Share, the row's fourth act (Meniscus direction): the system share sheet where there is one, else the link is
+  // copied. No dialog and no extra chunk; the post menu keeps the full share panel (QR, embed).
+  const share = async (e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    const url = `${window.location.origin}/u/${item.user?.handle || item.user?.id}/post/${actualId}`;
+    if (typeof navigator.share === 'function') {
+      await navigator.share({ url }).catch(() => {});
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success(t('post-link-copied', { defaultValue: 'Link copied' }));
+    } catch {
+      toast.error(t('post-link-copy-failed', { defaultValue: 'Could not copy the link' }));
+    }
+  };
+  const shareLabel = t('action-share', { defaultValue: 'Share' });
+
   const repostLabel = t('action-repost', { defaultValue: 'Repost' });
   const likeLabel = t('like', { defaultValue: 'Like' });
   const replyLabel = t('reply', { defaultValue: 'Reply' });
@@ -257,12 +275,20 @@ export function RMHarkActions({ item, onUpdate, className, onReply }: RMHarkActi
         </Suspense>
       )}
 
-      {/* Views are a fact, not an action: metadata at the inline end of the row, in `t-meta`. */}
-      {(viewCount ?? 0) > 0 && (
-        <span className="feed-actions__views t-meta">
-          {t('post-views', { n: formatCount(viewCount), count: Number(formatCount(viewCount)), defaultValue_one: '{{n}} view', defaultValue: '{{n}} views' })}
-        </span>
+      {/* Views are a fact, not an action: muted meta pushed to the inline end, beside share, in the body face. */}
+      {(viewCount ?? 0) > 0 ? (
+        <bdi className="feed-actions__views">
+          {t('post-views', {
+            n: formatCount(viewCount),
+            count: viewCount ?? 0,
+            defaultValue_one: '{{n}} view',
+            defaultValue: '{{n}} views',
+          })}
+        </bdi>
+      ) : (
+        <span className="feed-actions__views" aria-hidden />
       )}
+      <FeedAction icon={Share} label={shareLabel} onClick={(e) => void share(e)} />
     </div>
   );
 }

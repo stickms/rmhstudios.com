@@ -5,6 +5,7 @@ import { ArchivedCopyLabel } from '@/components/posts-plus/ArchivedCopyLabel';
 import { api } from '@/lib/contract/client';
 import { ogOembedApi } from '@/lib/unfurl/oembed.contract';
 import { hostOf } from '@/lib/unfurl/parse';
+import { tidyLinkTitle } from '@/lib/unfurl/title';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { LinkPreviewSkeleton } from './LinkPreviewSkeleton';
@@ -33,9 +34,10 @@ interface LinkPreviewProps {
 
 /**
  * The card under a post for its first link (Meniscus, spec decision 7): a pool on the 20px media curve, the only common
- * region inside a post. A page with an `og:image` shows it on top at 1.91:1 (the Open Graph shape); a page without one
- * is words only, never a stand-in thumbnail. The host is in the body face at the meta size, not mono. Hover deepens the
- * pool.
+ * region inside a post. Words lead: the host (in the body face at the meta size, not mono), the title without the site's
+ * name repeated, one line of deck. The page's own `og:image` is a 72px squircle at the inline end, never a full-width
+ * marketing picture over the words; a page without one ends in the 44px arrow droplet, never a stand-in thumbnail.
+ * Hover deepens the pool.
  */
 export function LinkPreview({ url, className = '', onUnavailable }: LinkPreviewProps) {
   // Don't fetch the OG data until the card nears the viewport — a first feed
@@ -98,7 +100,8 @@ export function LinkPreview({ url, className = '', onUnavailable }: LinkPreviewP
   if (!data || empty) return null;
 
   const host = hostOf(url) || data.siteName;
-  const large = !!data.image && !imgError;
+  const thumb = !!data.image && !imgError;
+  const title = data.title ? tidyLinkTitle(data.title, data.siteName, host) : null;
   const href = data.archivedUrl ?? url;
 
   // One card, Meniscus's link pool: the page's own picture on top when it has one (never a stand-in), then the
@@ -110,19 +113,8 @@ export function LinkPreview({ url, className = '', onUnavailable }: LinkPreviewP
       target="_blank"
       rel="noopener noreferrer"
       onClick={(e) => e.stopPropagation()}
-      className={cn('lq-link', large && 'lq-link--large', className, arrival)}
+      className={cn('lq-link', className, arrival)}
     >
-      {large ? (
-        <span className="lq-link__image">
-          <img
-            src={data.image ?? undefined}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            onError={() => setImgError(true)}
-          />
-        </span>
-      ) : null}
       <span className="lq-link__text">
         {data.archivedUrl && <ArchivedCopyLabel archivedAt={data.archivedAt} />}
         <span className="lq-link__host">
@@ -133,9 +125,9 @@ export function LinkPreview({ url, className = '', onUnavailable }: LinkPreviewP
           )}
           <bdi>{host}</bdi>
         </span>
-        {data.title && (
+        {title && (
           <span dir="auto" className="lq-link__title">
-            {data.title}
+            {title}
           </span>
         )}
         {data.description && (
@@ -144,9 +136,21 @@ export function LinkPreview({ url, className = '', onUnavailable }: LinkPreviewP
           </span>
         )}
       </span>
-      <span className="lq-link__go" aria-hidden>
-        <ArrowUpRight />
-      </span>
+      {thumb ? (
+        <span className="lq-link__thumb">
+          <img
+            src={data.image ?? undefined}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            onError={() => setImgError(true)}
+          />
+        </span>
+      ) : (
+        <span className="lq-link__go" aria-hidden>
+          <ArrowUpRight />
+        </span>
+      )}
     </a>
   );
 }

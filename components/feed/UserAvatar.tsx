@@ -1,7 +1,7 @@
 import { memo } from'react';
 import { Link } from'@tanstack/react-router';
 import { useTranslation } from'react-i18next';
-import { UserAvatar as AvatarImage } from'@/components/ui/UserAvatar';
+import { UserAvatar as AvatarImage, initialsOf } from'@/components/ui/UserAvatar';
 import type { FeedItemUser } from'@/lib/feed-types';
 
 interface UserAvatarProps {
@@ -42,7 +42,7 @@ function UserAvatarImpl({ user, size ='md', linkToProfile = true }: UserAvatarPr
  size={sizePx[size]}
  />
  ) : (
- (user.name?.[0] ||'U').toUpperCase()
+ initialsOf(user.name || '') || 'U'
  )}
  </div>
  );

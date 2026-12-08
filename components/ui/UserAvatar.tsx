@@ -14,7 +14,7 @@ interface UserAvatarProps {
 }
 
 /** "Marta Ruiz" -> "MR", "dele" -> "D": the first letter of the first two words, by grapheme, upper-cased. */
-function initialsOf(name: string): string {
+export function initialsOf(name: string): string {
   const words = name.trim().replace(/^@/, '').split(/\s+/).filter(Boolean).slice(0, 2);
   return words.map((w) => Array.from(w)[0] ?? '').join('').toLocaleUpperCase();
 }

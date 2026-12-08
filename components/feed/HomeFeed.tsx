@@ -17,7 +17,7 @@ import { QotdCardLazy } from '@/components/posts-plus/QotdCardLazy';
 import type { FeedItem } from '@/lib/feed-types';
 import type { SitewideAnnouncementResponse } from '@/lib/sitewide-announcement';
 import { CaughtUpDivider, FeedEnd, FeedState, VisitLine } from './CaughtUpDivider';
-import { releaseDensity } from './FeedRelease';
+import { isRelease, releaseDensity, ReleaseShelf } from './FeedRelease';
 import { FeedRow } from './FeedRow';
 import { HomeComposer } from './HomeComposer';
 import { ResumeRail } from './ResumeRail';
@@ -87,6 +87,60 @@ export function shouldUseStreamedPage({
 type Entry = { id: string; node: React.ReactNode };
 
 /**
+ * The feed's rows in order (Meniscus, spec decision 6). People's posts are rows. A release standing alone between posts
+ * is a pool at the density its turn gives it (`releaseDensity`: the first leads). A run of two or more releases in a
+ * row is folded into ONE "From the studio" shelf, so the studio never fills the screen with a wall of identical tiles;
+ * if the run holds the feed's first release, that one still leads and the rest of the run makes the shelf. Today's
+ * question follows the `qotdAfter`-th post, the caught-up divider goes before the previous visit's first post.
+ */
+export function buildEntries(
+  items: readonly FeedItem[],
+  {
+    caughtUpBeforeId,
+    divider,
+    qotdAfter,
+  }: { caughtUpBeforeId: string | null; divider: () => React.ReactNode; qotdAfter: number | null },
+): Entry[] {
+  const out: Entry[] = [];
+  let releases = 0;
+  let posts = 0;
+  let run: FeedItem[] = [];
+  const single = (item: FeedItem) => {
+    out.push({ id: item.id, node: <FeedRow item={item} density={releaseDensity(item, releases++)} /> });
+  };
+  const flush = () => {
+    if (run.length === 0) return;
+    let rest = run;
+    if (releases === 0 && releaseDensity(rest[0], 0) === 'lead') {
+      single(rest[0]);
+      rest = rest.slice(1);
+    }
+    if (rest.length === 1) single(rest[0]);
+    else if (rest.length > 1) {
+      out.push({ id: `shelf:${rest[0].id}`, node: <ReleaseShelf items={rest} /> });
+      releases += rest.length;
+    }
+    run = [];
+  };
+  for (const item of items) {
+    if (isRelease(item)) {
+      run.push(item);
+      continue;
+    }
+    flush();
+    if (item.id === caughtUpBeforeId) out.push({ id: 'caught-up-divider', node: divider() });
+    out.push({ id: item.id, node: <FeedRow item={item} first={out.length === 0} /> });
+    posts++;
+    // X4: today's question lands a random number of posts down, never first. It mounts after idle, and anything that
+    // appears after paint at the top of the feed shoves the column down; this far in, it only moves what is below the
+    // fold.
+    if (qotdAfter !== null && posts === qotdAfter) out.push({ id: 'qotd-card', node: <QotdCardLazy /> });
+  }
+  flush();
+  return out;
+}
+
+/**
  * The live feed. It renders off the shared `feedStore`, so every existing feed behaviour keeps working: the streamed
  * first page hydrates the store, live SSE ticks flow through (`useFeedSSE`), and reaching the end of the loaded set
  * fetches the next page.
@@ -138,14 +192,16 @@ function FeedBody({ initial, onCaughtUp }: { initial: InitialFeed; onCaughtUp?: 
 
   // X7: the "You're all caught up" row goes before the first post from the previous visit. Plain For You home only: a
   // filtered or searched surface has no "new since last time".
-  const caught = useCaughtUpMarker(items, filter === 'all' && !search);
+  // Signed in only: a signed-out visitor never chose to be remembered, and their visit line would come from an
+  // anonymous marker.
+  const { data: session } = useSession();
+  const caught = useCaughtUpMarker(items, !!session && filter === 'all' && !search);
   const caughtUpBeforeId = caught.beforeId;
   // The head's live line reads the same visit (HomeFeed). Reported after mount only, so SSR and hydration agree.
   useEffect(() => {
     onCaughtUp?.(caught);
   }, [caught, onCaughtUp]);
   // X4 slot only for signed-in members on the plain For You view: signed-out visitors can't answer.
-  const { data: session } = useSession();
   const showQotd = !!session && filter === 'all' && !search;
   // Chosen after mount so server and client render the same feed; the card itself only mounts after idle anyway.
   const [qotdAfter, setQotdAfter] = useState<number | null>(null);
@@ -153,30 +209,15 @@ function FeedBody({ initial, onCaughtUp }: { initial: InitialFeed; onCaughtUp?: 
     setQotdAfter(QOTD_AFTER_MIN + Math.floor(Math.random() * (QOTD_AFTER_MAX - QOTD_AFTER_MIN + 1)));
   }, []);
 
-  const entries = useMemo<Entry[]>(() => {
-    // Releases take turns at three densities (FeedRelease): the first leads, every third with a cover is a poster.
-    let releases = 0;
-    return items.flatMap((item, i) => {
-        const density = item.type === 'rmhark' ? undefined : releaseDensity(item, releases++);
-        const row: Entry = { id: item.id, node: <FeedRow item={item} density={density} /> };
-        const out: Entry[] =
-          item.id === caughtUpBeforeId
-            ? [
-                {
-                  id: 'caught-up-divider',
-                  node: <CaughtUpDivider since={caught.since} newCount={caught.newCount} />,
-                },
-                row,
-              ]
-            : [row];
-        // X4: today's question lands a random number of posts down, never first. It mounts after idle, and anything
-        // that appears after paint at the top of the feed shoves the column down; this far in, it only moves what is
-        // below the fold.
-        if (showQotd && qotdAfter !== null && i === qotdAfter - 1)
-          out.push({ id: 'qotd-card', node: <QotdCardLazy /> });
-        return out;
-      });
-  }, [items, caughtUpBeforeId, caught.since, caught.newCount, showQotd, qotdAfter]);
+  const entries = useMemo<Entry[]>(
+    () =>
+      buildEntries(items, {
+        caughtUpBeforeId,
+        divider: () => <CaughtUpDivider since={caught.since} newCount={caught.newCount} />,
+        qotdAfter: showQotd ? qotdAfter : null,
+      }),
+    [items, caughtUpBeforeId, caught.since, caught.newCount, showQotd, qotdAfter],
+  );
 
   // On a page switch, the first screen of the feed is built in the click's own commit and the rest a moment later in a
   // transition React time-slices. Never on first load or back/forward, see `useDeferOnNavigate`.
@@ -344,7 +385,7 @@ export function HomeFeed({ initialFeed }: { initialFeed?: Promise<InitialFeed> |
           </h1>
           {/* Spec decision 4: one live line, only after a previous visit, bookending the caught-up divider. No
               greeting. */}
-          {caught?.since && tab === 'all' ? (
+          {session && caught?.since && caught.newCount > 0 && tab === 'all' ? (
             <VisitLine since={caught.since} newCount={caught.newCount} className="home-head__live" />
           ) : null}
         </div>

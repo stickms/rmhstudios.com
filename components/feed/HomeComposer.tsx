@@ -76,7 +76,7 @@ export function ComposerRowPlaceholder() {
 
 /**
  * The home composer row: the first item on the spine, dotless (P3). Signed out it is a one-line sign-in prompt in the
- * same place and the same height (plan section 18, D6), and the sign-in button is that view's one primary (R4). Signed
+ * same place and the same height (plan section 18, D6): the prompt itself is the link to sign in. Signed
  * in it is the composer, described on ./HomeComposerSignedIn.tsx. While the session is still unknown (only when the
  * server could not resolve it: a signed-in visitor's session is known on the server's first frame) the row holds the
  * sign-in prompt's height empty, which is what a visitor with no session sees on that path.
@@ -128,15 +128,11 @@ export function HomeComposer() {
         </div>
       ) : (
         <div className={cn('home-composer__row', arrival)}>
-          <p className="home-composer__prompt">
+          {/* The prompt is the link (no pill): the bar already holds the view's Sign in pill, and a second and third
+              one on the same screen said the same thing three times. */}
+          <Link to="/login" search={{ callbackURL: undefined }} className="home-composer__prompt">
             {t('sign-in-prompt', { defaultValue: 'Sign in to post RMHarks' })}
-          </p>
-          {/* A quiet pill: the bar's own Sign in and the lead release's droplet are the view's ink (one per view). */}
-          <Button asChild variant="default">
-            <Link to="/login" search={{ callbackURL: undefined }}>
-              {t('sign-in', { defaultValue: 'Sign in' })}
-            </Link>
-          </Button>
+          </Link>
         </div>
       )}
     </SpineItem>

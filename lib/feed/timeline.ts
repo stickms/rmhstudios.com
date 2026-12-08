@@ -477,7 +477,16 @@ async function getStaticAnnouncementItems(filter: FeedFilter): Promise<FeedItem[
 }
 
 async function buildStaticAnnouncementItems(filter: FeedFilter): Promise<FeedItem[]> {
-  const { games, apps } = await import('../catalog');
+  const [{ games, apps }, { catalogIconPath }, { iconVariantUrl }] = await Promise.all([
+    import('../catalog'),
+    import('../catalog/icons'),
+    import('../images/icon-variants.gen'),
+  ]);
+  // The icon is drawn at 56-72 CSS px, so the 160w file covers a 2x screen; a path with no variants passes through.
+  const releaseIcon = (entry: { id: string; iconPath?: string }) => {
+    const path = catalogIconPath(entry);
+    return path ? iconVariantUrl(path, 160) : undefined;
+  };
   const items: FeedItem[] = [];
 
   if (filter === 'all' || filter === 'app' || filter === 'game') {
@@ -492,6 +501,7 @@ async function buildStaticAnnouncementItems(filter: FeedFilter): Promise<FeedIte
           href: g.href,
           imagePath: g.imagePath,
           bannerPath: g.bannerPath,
+          iconPath: releaseIcon(g),
           tags: g.tags,
           gradient: g.gradient,
           iconName: g.iconName,
@@ -510,6 +520,7 @@ async function buildStaticAnnouncementItems(filter: FeedFilter): Promise<FeedIte
           href: a.href,
           imagePath: a.imagePath,
           bannerPath: a.bannerPath,
+          iconPath: releaseIcon(a),
           tags: a.tags,
           gradient: a.gradient,
           iconName: a.iconName,

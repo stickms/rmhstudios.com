@@ -1,7 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSession } from '@/components/Providers';
 import type { FeedItem } from '@/lib/feed-types';
-import { caughtUpBoundary, caughtUpKey, newSinceCount, newestSeen } from '@/lib/feed/caught-up';
+import {
+  caughtUpBoundary,
+  caughtUpKey,
+  caughtUpLegacyKey,
+  newSinceCount,
+  nextVisitMarker,
+  readVisitMarker,
+  type VisitMarker,
+} from '@/lib/feed/caught-up';
 
 /**
  * X7 — where to draw "You're all caught up" in the home timeline.
@@ -9,8 +17,8 @@ import { caughtUpBoundary, caughtUpKey, newSinceCount, newestSeen } from '@/lib/
  * Returns the id of the first post from the member's previous visit (the
  * divider goes right before it), or null, with the visit's time and the count
  * of posts since (the home head's live line, Meniscus spec decision 4). The previous visit's marker is read
- * ONCE after mount; the new one is written when the tab is hidden or closed,
- * and only if the feed has moved on — so a session costs at most a couple of
+ * ONCE after mount; the new one (the boundary, and the time the member left) is
+ * written when the tab is hidden or closed, so a session costs a couple of
  * localStorage writes and the server is never involved. localStorage can throw
  * or be empty (private windows, blocked storage); every access is guarded and
  * the feed simply renders without a divider.
@@ -19,7 +27,7 @@ import { caughtUpBoundary, caughtUpKey, newSinceCount, newestSeen } from '@/lib/
 export interface CaughtUp {
   /** The id of the first post from the previous visit (the divider goes right before it), or null. */
   beforeId: string | null;
-  /** The previous visit's marker (ISO), or null when there was none. Read after mount, so never during SSR. */
+  /** When the previous visit ended (ISO), or null when unknown. Read after mount, so never during SSR. */
   since: string | null;
   /** Settled posts in the loaded feed newer than the marker. */
   newCount: number;
@@ -29,7 +37,8 @@ export function useCaughtUpMarker(items: readonly FeedItem[], enabled: boolean):
   const { data: session } = useSession();
   const userId = session?.user?.id ?? null;
   const key = caughtUpKey(userId);
-  const [seenThrough, setSeenThrough] = useState<string | null>(null);
+  const legacyKey = caughtUpLegacyKey(userId);
+  const [visit, setVisit] = useState<VisitMarker>({ seenThrough: null, leftAt: null });
   const latest = useRef(items);
   latest.current = items;
 
@@ -37,25 +46,22 @@ export function useCaughtUpMarker(items: readonly FeedItem[], enabled: boolean):
   useEffect(() => {
     if (!enabled) return;
     try {
-      setSeenThrough(window.localStorage.getItem(key));
+      const ls = window.localStorage;
+      setVisit(readVisitMarker(ls.getItem(key), ls.getItem(legacyKey)));
     } catch {
-      setSeenThrough(null);
+      setVisit({ seenThrough: null, leftAt: null });
     }
-  }, [enabled, key]);
+  }, [enabled, key, legacyKey]);
 
   // Persist what this session saw when the member leaves it.
   useEffect(() => {
     if (!enabled) return;
-    let written: string | null = null;
     const flush = () => {
-      const newest = newestSeen(latest.current);
-      if (!newest || newest === written) return;
+      if (latest.current.length === 0) return;
       try {
-        const stored = window.localStorage.getItem(key);
-        if (!stored || Date.parse(newest) > Date.parse(stored)) {
-          window.localStorage.setItem(key, newest);
-        }
-        written = newest;
+        const ls = window.localStorage;
+        const stored = readVisitMarker(ls.getItem(key), ls.getItem(legacyKey));
+        ls.setItem(key, JSON.stringify(nextVisitMarker(stored, latest.current, new Date())));
       } catch {
         /* storage unavailable — no divider next time, nothing else lost */
       }
@@ -70,17 +76,18 @@ export function useCaughtUpMarker(items: readonly FeedItem[], enabled: boolean):
       window.removeEventListener('pagehide', flush);
       flush();
     };
-  }, [enabled, key]);
+  }, [enabled, key, legacyKey]);
 
+  const { seenThrough, leftAt } = visit;
   return useMemo(
     () =>
       enabled
         ? {
             beforeId: caughtUpBoundary(items, seenThrough),
-            since: seenThrough,
+            since: leftAt,
             newCount: newSinceCount(items, seenThrough),
           }
         : { beforeId: null, since: null, newCount: 0 },
-    [enabled, items, seenThrough],
+    [enabled, items, seenThrough, leftAt],
   );
 }

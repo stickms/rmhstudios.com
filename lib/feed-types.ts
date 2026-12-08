@@ -193,6 +193,8 @@ export interface FeedItem {
   imagePath?: string;
   /** A game's or app's wide banner (about 3:1), from its catalog entry: the art of the lead release pool. */
   bannerPath?: string;
+  /** A game's or app's square icon (rounded corners baked in), from its catalog entry: the release pool's squircle. */
+  iconPath?: string;
   tags?: string[];
   gradient?: string;
   iconName?: string;
