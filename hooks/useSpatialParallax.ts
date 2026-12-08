@@ -12,7 +12,7 @@ import { useEffect } from 'react';
  * gate entry, because a selector that never matches is a slower `querySelector`
  * and a false suggestion that the surface exists.
  */
-const CONSUMERS = '.rmhp-root, .rmhc-root, .rmht, .spatial-design-hero';
+const CONSUMERS = '.rmhp-root, .rmht, .spatial-design-hero';
 
 /**
  * Drives the restrained background parallax used by the spatial-minimal shell.

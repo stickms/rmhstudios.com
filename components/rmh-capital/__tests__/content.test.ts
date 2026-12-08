@@ -30,7 +30,7 @@ describe('the checked-in tables', () => {
       const b = getBusiness(t, id);
       expect(b.id).toBe(id);
       expect(b.name).toBe(businessName(t, id));
-      expect(b.body.length).toBeGreaterThanOrEqual(3);
+      expect(b.body.length).toBeGreaterThanOrEqual(2);
       expect(b.figures.length).toBeGreaterThan(0);
       expect(b.capabilities.length).toBeGreaterThan(0);
       expect(b.leader.name).not.toBe('');

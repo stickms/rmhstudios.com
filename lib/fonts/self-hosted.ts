@@ -2,7 +2,10 @@
  * Preloading a self-hosted display face.
  *
  * Every display family the site uses is self-hosted with `font-display:
- * optional` (`scripts/gen-self-hosted-fonts.ts`, `app/fonts/`): the face gets a
+ * optional` (`scripts/gen-self-hosted-fonts.ts`, `app/fonts/`), except RMH
+ * Capital's Mona Sans, which is `swap` behind a metric-matched local fallback
+ * (owner decision, 2026-12-07: `optional` dropped the brand face on slow first
+ * loads). For the `optional` faces, the face gets a
  * ~100ms window and, if it misses, the fallback stays for the rest of that page
  * view — no swap, ever. That trade only stays invisible if the face usually
  * MAKES the window, so a route whose first screen is set in one preloads it: the

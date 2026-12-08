@@ -1,0 +1,101 @@
+/* RMH Capital: the globe scene (scene/globe/). Rules are scoped under .rmhc-root and prefixed rc-. */
+
+/* The wrapper takes the page's sizing class (rc-scene--square, rc-scene--fill or its own); the scene fills it. */
+.rmhc-root .rc-globe {
+  position: relative;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* The live globe can be nudged with a mouse drag. */
+.rmhc-root .rc-globe:has(> .rc-scene[data-live]) {
+  cursor: grab;
+}
+.rmhc-root .rc-globe[data-dragging]:has(> .rc-scene[data-live]) {
+  cursor: grabbing;
+}
+
+/* The still: the same globe, flat. */
+.rmhc-root .rc-globe-still-body {
+  fill: var(--rc-card);
+}
+.rmhc-root .rc-globe-still-night {
+  fill: var(--rc-deep);
+  fill-opacity: 0.07;
+}
+.rmhc-root .rc-globe-still-grid {
+  fill: none;
+  stroke: var(--rc-deep);
+  stroke-opacity: 0.17;
+  stroke-width: 0.6;
+}
+.rmhc-root .rc-globe-still-meridian {
+  fill: none;
+  stroke: var(--rc-emerald);
+  stroke-opacity: 0.7;
+  stroke-width: 0.9;
+}
+.rmhc-root .rc-globe-still-land path {
+  fill: none;
+  stroke-linecap: round;
+}
+.rmhc-root .rc-globe-still-day {
+  stroke: var(--rc-emerald);
+  stroke-opacity: 0.8;
+}
+.rmhc-root .rc-globe-still-dark {
+  stroke: var(--rc-deep);
+  stroke-opacity: 0.42;
+}
+.rmhc-root .rc-globe-still-edge {
+  stroke-opacity: 0.26;
+}
+.rmhc-root .rc-globe-still-outline {
+  fill: none;
+  stroke: var(--rc-line-strong);
+  stroke-width: 0.8;
+}
+.rmhc-root .rc-globe-still-route path {
+  fill: none;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.rmhc-root .rc-globe-still-pin path {
+  stroke: var(--rc-ink);
+  stroke-width: 1;
+}
+.rmhc-root .rc-globe-still-pin circle {
+  fill: var(--rc-ink);
+}
+.rmhc-root .rc-globe-still-pin--on path {
+  stroke: var(--rc-signal);
+}
+.rmhc-root .rc-globe-still-pin--on circle {
+  fill: var(--rc-signal);
+}
+
+@media (forced-colors: active) {
+  .rmhc-root .rc-globe-still-body {
+    fill: Canvas;
+  }
+  .rmhc-root .rc-globe-still-night {
+    fill: none;
+  }
+  .rmhc-root .rc-globe-still-grid,
+  .rmhc-root .rc-globe-still-outline,
+  .rmhc-root .rc-globe-still-meridian,
+  .rmhc-root .rc-globe-still-route path,
+  .rmhc-root .rc-globe-still-pin path,
+  .rmhc-root .rc-globe-still-day,
+  .rmhc-root .rc-globe-still-dark {
+    stroke: CanvasText;
+  }
+  .rmhc-root .rc-globe-still-pin circle {
+    fill: Highlight;
+  }
+}

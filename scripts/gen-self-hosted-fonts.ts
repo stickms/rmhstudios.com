@@ -68,6 +68,11 @@ interface Group {
   /** Who loads it — written into the header so the file explains itself. */
   usedBy: string;
   sources: Source[];
+  /**
+   * A metric-matched local stand-in for a `swap` face, appended after the faces: the family's CSS lists it second,
+   * so a late swap changes the letterforms and nothing else. Numbers from scripts/gen-font-metrics.ts against Arial.
+   */
+  fallback?: { family: string; local: string[]; sizeAdjust: string; ascent: string; descent: string; lineGap: string };
 }
 
 const GROUPS: Group[] = [
@@ -276,7 +281,17 @@ const GROUPS: Group[] = [
   {
     out: 'app/fonts/rmh-capital.css',
     usedBy: 'app/routes/rmh-capital.tsx (Mona Sans, weight and width axes: the whole microsite in one family at three widths; its Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource-variable/mona-sans', css: ['wdth.css'], family: 'Mona Sans' }],
+    // swap, not optional: on a slow first load `optional` gave up on the face for the whole visit and the owner saw
+    // the system font. The fallback below keeps the swap from moving the layout.
+    sources: [{ pkg: '@fontsource-variable/mona-sans', css: ['wdth.css'], family: 'Mona Sans', display: 'swap' }],
+    fallback: {
+      family: 'Mona Sans Fallback',
+      local: ['Arial', 'Helvetica Neue', 'Helvetica', 'Liberation Sans', 'Roboto'],
+      sizeAdjust: '102.45%',
+      ascent: '106.40%',
+      descent: '31.24%',
+      lineGap: '0.00%',
+    },
   },
   {
     out: 'app/fonts/elections.css',
@@ -517,6 +532,23 @@ function render(group: Group): string {
     }
     const choice = FONT_CATALOGUE.find((f) => group.out === `app/fonts/choice/${f.id}.css`);
     if (choice && choice.kind !== 'mono') faces.push(fallbackFace(choice.id, choice.family));
+  }
+  if (group.fallback) {
+    const f = group.fallback;
+    faces.push(
+      [
+        `/* ${f.family}: metric-matched local fallback (scripts/gen-font-metrics.ts against Arial) */`,
+        '@font-face {',
+        `  font-family: '${f.family}';`,
+        `  src: ${f.local.map((l) => `local('${l}')`).join(', ')};`,
+        `  size-adjust: ${f.sizeAdjust};`,
+        `  ascent-override: ${f.ascent};`,
+        `  descent-override: ${f.descent};`,
+        `  line-gap-override: ${f.lineGap};`,
+        `  unicode-range: ${LATIN_RANGE};`,
+        '}',
+      ].join('\n'),
+    );
   }
   const display = group.sources.some((x) => x.display === 'swap') ? 'swap' : 'optional';
   return [

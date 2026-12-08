@@ -9,7 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Map, { Marker, type MapRef } from 'react-map-gl/maplibre';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useTranslation } from 'react-i18next';
-import { ensureMaplibreWorker } from '@/lib/maplibre';
+import { ensureMaplibreWorker, registerMapRedraw } from '@/lib/maplibre';
 import { currentDocumentLocale, formatNumber } from '@/lib/core/format';
 import { motionStill } from '@/lib/appearance/prefs';
 import { LOT_CODES } from '@/lib/homes/lot';
@@ -52,7 +52,18 @@ function pinName(l: Listing, lot: number, label: (key: 'month' | 'sale') => stri
   return `Lot ${lot}, ${price} ${label(l.listingType === 'RENT' ? 'month' : 'sale')}, ${beds}, ${propertyTypeLabel(l.propertyType).toLowerCase()}`;
 }
 
-export default function PlatMap({ listings, center, activeId, onActive, onSelect, lotNumber, onView, compact, bottomInset = 0, className }: PlatMapProps) {
+export default function PlatMap({
+  listings,
+  center,
+  activeId,
+  onActive,
+  onSelect,
+  lotNumber,
+  onView,
+  compact,
+  bottomInset = 0,
+  className,
+}: PlatMapProps) {
   const { t } = useTranslation('c-homes');
   const mapRef = useRef<MapRef | null>(null);
   const frame = useRef<HTMLDivElement>(null);
@@ -77,7 +88,10 @@ export default function PlatMap({ listings, center, activeId, onActive, onSelect
 
   const bounds = useMemo(() => {
     if (located.length === 0) return null;
-    let minLng = Infinity, minLat = Infinity, maxLng = -Infinity, maxLat = -Infinity;
+    let minLng = Infinity,
+      minLat = Infinity,
+      maxLng = -Infinity,
+      maxLat = -Infinity;
     for (const l of located) {
       minLng = Math.min(minLng, l.lng);
       maxLng = Math.max(maxLng, l.lng);
@@ -122,7 +136,10 @@ export default function PlatMap({ listings, center, activeId, onActive, onSelect
     if (bounds.point) map.easeTo({ center: [bounds.minLng, bounds.minLat], zoom: compact ? 15 : 13, duration });
     else
       map.fitBounds(
-        [[bounds.minLng, bounds.minLat], [bounds.maxLng, bounds.maxLat]],
+        [
+          [bounds.minLng, bounds.minLat],
+          [bounds.maxLng, bounds.maxLat],
+        ],
         { padding: compact ? 40 : { top: 72, left: 56, right: 56, bottom: 72 + bottomInset }, duration, maxZoom: 15 },
       );
     settleSoon();
@@ -147,7 +164,10 @@ export default function PlatMap({ listings, center, activeId, onActive, onSelect
   const showBins = !compact && proj != null && zoom < PIN_ZOOM;
   // On a phone every bin is a 44px touch target in the data too (not only in the CSS), so each holds its count and none overlap.
   const minBin = box.w > 0 && box.w < 1024 ? 44 : 0;
-  const bins = useMemo(() => (showBins && proj ? binPoints(proj.points, Math.max(binSize(proj.zoom), minBin)) : []), [showBins, proj, minBin]);
+  const bins = useMemo(
+    () => (showBins && proj ? binPoints(proj.points, Math.max(binSize(proj.zoom), minBin)) : []),
+    [showBins, proj, minBin],
+  );
   const pins = useMemo(() => (!showBins && proj ? resolvePins(proj.points) : null), [showBins, proj]);
 
   const initialCenter = center ?? { lat: 39.5, lng: -98.35 };
@@ -159,12 +179,22 @@ export default function PlatMap({ listings, center, activeId, onActive, onSelect
       {mounted ? (
         <Map
           ref={mapRef}
-          onLoad={() => setReady(true)}
+          onLoad={(e) => {
+            // The idle takeover's capture reads the map's canvas, which keeps no picture between frames.
+            registerMapRedraw(e.target);
+            setReady(true);
+          }}
           onMoveEnd={settleSoon}
           mapStyle={PLAT_STYLE}
           initialViewState={
             bounds && !bounds.point
-              ? { bounds: [[bounds.minLng, bounds.minLat], [bounds.maxLng, bounds.maxLat]], fitBoundsOptions: { padding: compact ? 40 : 72, maxZoom: 15 } }
+              ? {
+                  bounds: [
+                    [bounds.minLng, bounds.minLat],
+                    [bounds.maxLng, bounds.maxLat],
+                  ],
+                  fitBoundsOptions: { padding: compact ? 40 : 72, maxZoom: 15 },
+                }
               : bounds
                 ? { longitude: bounds.minLng, latitude: bounds.minLat, zoom: compact ? 15 : 13 }
                 : { longitude: initialCenter.lng, latitude: initialCenter.lat, zoom: center ? 11 : 3.5 }
@@ -207,7 +237,18 @@ export default function PlatMap({ listings, center, activeId, onActive, onSelect
             if (!l) return null;
             return (
               <Marker key={`d-${p.id}`} longitude={l.lng} latitude={l.lat} anchor="center" style={{ zIndex: 1 }}>
-                <button type="button" className="ix-dot" data-lot={l.id} aria-label={pinName(l, lotNumber(l.id), monthWord)} onMouseEnter={() => onActive(l.id)} onMouseLeave={() => onActive(null)} onClick={(e) => { e.stopPropagation(); onSelect?.(l.id); }} />
+                <button
+                  type="button"
+                  className="ix-dot"
+                  data-lot={l.id}
+                  aria-label={pinName(l, lotNumber(l.id), monthWord)}
+                  onMouseEnter={() => onActive(l.id)}
+                  onMouseLeave={() => onActive(null)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onSelect?.(l.id);
+                  }}
+                />
               </Marker>
             );
           })}

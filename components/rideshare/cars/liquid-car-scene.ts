@@ -47,6 +47,7 @@ import {
 } from '@/lib/render/glass-cage';
 import { FLEET_HEIGHT, FLEET_RADIUS, type CarBodySpec } from '@/lib/rideshare/cars';
 import { buildHull, buildRotor, buildWheels, rotorHub, type HullGrid } from '@/lib/rideshare/car-hull';
+import { registerCanvasRedraw } from '@/lib/render/canvas-redraw';
 
 /* ── Framing ─────────────────────────────────────────────────────────────── */
 
@@ -204,6 +205,7 @@ export class LiquidCarScene {
 
   private lastFrame = 0;
   private lost = false;
+  private readonly releaseRedraw: () => void;
 
   constructor(opts: LiquidCarSceneOptions) {
     this.reduced = opts.reducedMotion;
@@ -218,6 +220,11 @@ export class LiquidCarScene {
     // a rectangle of its own. That is the whole reason this is a `<canvas>` with
     // `alpha: true` rather than a scene with a background colour of its own.
     this.renderer.setClearAlpha(0);
+    // The loop stops when nothing moves and WebGL keeps no picture between frames, so a reader (the idle takeover's
+    // capture) asks for the scene as it stands.
+    this.releaseRedraw = registerCanvasRedraw(opts.canvas, () => {
+      if (!this.lost) this.renderer.render(this.scene, this.camera);
+    });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, opts.maxDpr));
 
     this.camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 200);
@@ -760,6 +767,7 @@ export class LiquidCarScene {
 
   dispose(): void {
     this.renderer.domElement.removeEventListener('webglcontextlost', this.handleContextLost);
+    this.releaseRedraw();
     this.body?.dispose();
     this.body = null;
     this.ring.geometry.dispose();

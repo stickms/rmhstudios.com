@@ -21,6 +21,8 @@ model BlogPost {
   // When the announcement was sent to the `announcements` mailing list (lib/blog/announcement-email.server.ts); null
   // until then. Set once: a post is emailed at most once, even if it is announced again.
   announcementEmailedAt DateTime?
+  // The admin chose not to email this announcement: the mailing job leaves it out. The sitewide banner is unchanged.
+  announcementNoEmail   Boolean   @default(false)
   // Legacy: the announcer-authored RMHark older announcements were discussed under. Nothing creates, backfills or
   // links to it any more (the discussion is `comments` below); the column stays so no data changes.
   announcementPostId    String?

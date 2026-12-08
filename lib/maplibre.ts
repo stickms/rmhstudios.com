@@ -25,6 +25,7 @@
  * Drop this module (and the vite.config entry) once upstream emits a statically
  * analyzable worker URL.
  */
+import { registerCanvasRedraw } from '@/lib/render/canvas-redraw';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 
 let ready: Promise<void> | null = null;
@@ -39,4 +40,14 @@ export function ensureMaplibreWorker(): Promise<void> {
     setWorkerUrl(workerUrl);
   });
   return ready;
+}
+
+/**
+ * Lets a reader ask a loaded map for a frame it can read in the same task (lib/render/canvas-redraw.ts). The map's
+ * WebGL canvas keeps no pixels between frames, so read cold it is blank. Call it from the map's `onLoad`.
+ */
+export function registerMapRedraw(map: { getCanvas(): HTMLCanvasElement; redraw(): unknown }): void {
+  registerCanvasRedraw(map.getCanvas(), () => {
+    map.redraw();
+  });
 }

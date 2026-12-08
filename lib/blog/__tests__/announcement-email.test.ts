@@ -80,6 +80,17 @@ describe('emailLiveAnnouncement', () => {
     expect(createCampaignMock).not.toHaveBeenCalled();
   });
 
+  it('reads only a post not marked "don\'t email", and sends nothing when it is marked', async () => {
+    prismaMock.blogPost.findFirst.mockResolvedValueOnce(null);
+    expect(await emailLiveAnnouncement()).toBeNull();
+    expect(prismaMock.blogPost.findFirst.mock.calls[0]![0].where).toMatchObject({
+      id: 'post1',
+      announcementNoEmail: false,
+    });
+    expect(prismaMock.blogPost.updateMany).not.toHaveBeenCalled();
+    expect(createCampaignMock).not.toHaveBeenCalled();
+  });
+
   it('sends nothing when no admin is recorded as the editor', async () => {
     prismaMock.blogPost.findFirst.mockResolvedValueOnce({ announcementEmailedAt: null, updatedById: null });
     expect(await emailLiveAnnouncement()).toBeNull();
