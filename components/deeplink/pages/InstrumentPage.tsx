@@ -306,7 +306,7 @@ export function Module({
   title: string;
   active: boolean;
   onSelect: (id: ModuleId) => void;
-  children: ReactNode;
+  children?: ReactNode;
 }) {
   const { t } = useTranslation('c-deeplink');
   const hid = useId();
