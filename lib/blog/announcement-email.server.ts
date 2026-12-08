@@ -34,14 +34,14 @@ export function announcementEmailDraft(a: Pick<CurrentAnnouncement, 'title' | 'd
 
 /**
  * Mail the live announcement if it has not been mailed. Returns the campaign id, or null when there is nothing to send
- * (no live announcement, already mailed, or nobody recorded as its editor).
+ * (no live announcement, already mailed, marked "don't email", or nobody recorded as its editor).
  */
 export async function emailLiveAnnouncement(): Promise<string | null> {
   const a = await getCurrentAnnouncement();
   if (!a) return null;
-  // Still published now (the cached announcement can trail an unpublish by its TTL).
+  // Still published now (the cached announcement can trail an unpublish by its TTL), and not marked "don't email".
   const post = await prisma.blogPost.findFirst({
-    where: { id: a.id, ...publishedLogWhere(new Date()) },
+    where: { id: a.id, announcementNoEmail: false, ...publishedLogWhere(new Date()) },
     select: { announcementEmailedAt: true, updatedById: true },
   });
   if (!post || post.announcementEmailedAt !== null || !post.updatedById) return null;
