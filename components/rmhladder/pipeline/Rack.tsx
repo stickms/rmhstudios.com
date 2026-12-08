@@ -45,6 +45,7 @@ function Blade({
     <button
       type="button"
       className="lxr-blade"
+      data-ground="paper"
       data-app-id={app.id as string}
       data-stage={app.status as string}
       aria-pressed={selected}

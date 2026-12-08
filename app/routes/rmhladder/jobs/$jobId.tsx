@@ -7,11 +7,10 @@ import {
 } from '@/lib/rmhladder/server-fn-schemas.server';
 import { JobDocument } from '@/components/rmhladder/jobs/JobDocument';
 import { preloadFont } from '@/lib/fonts/self-hosted';
+import serifLatin from '@/app/fonts/vendor/@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2?url';
 import documentCss from '@/components/rmhladder/jobs/document.css?url';
-import documentFonts from '@/app/fonts/rmhladder-job.css?url';
-import sansLatin from '@/app/fonts/vendor/@fontsource-variable/source-sans-3/files/source-sans-3-latin-wght-normal.woff2?url';
 
-const documentLinks = [{ rel: 'stylesheet', href: documentFonts }, preloadFont(sansLatin), { rel: 'stylesheet', href: documentCss }];
+const documentLinks = [preloadFont(serifLatin), { rel: 'stylesheet', href: documentCss }];
 import { auth } from '@/lib/auth';
 import { getRequestSession } from '@/lib/auth-session.server';
 import { prisma } from '@/lib/prisma.server';

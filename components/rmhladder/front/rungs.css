@@ -1,45 +1,32 @@
 /**
- * /rmhladder/rungs: a climbing-guidebook topo of the pipeline. Loaded by this page only, with Smooch Sans
- * (app/fonts/rmhladder-rungs.css); body text is IBM Plex Sans.
+ * /rmhladder/rungs: a climbing-guidebook topo of the pipeline, set on the pink pages. Loaded by this page only.
+ * The page is salmon paper (`data-ground="paper"`); the topo is a figure: the rock face (ambientCG Rock051, CC0) printed
+ * in the site's one image recipe, oxford-blue black to sheet, runs inside a 1px ink frame under a rail rule, with a
+ * DM Mono source line. The route line and the station you are on are orange on it, the markers ink with their numbers.
+ * Station numerals and pitch heads are IBM Plex Sans Condensed 700. State is never colour alone: the station you are on
+ * has a doubled ring and the diamond; stations behind you are filled, those ahead are dark.
  *
- * Palette (--p-*): sandstone #d9c9a8, ink #1b2430 (9.6:1), muted #43403a (6.3), burnt orange #8f3405 (4.8 on the
- * sandstone). On the dark cartouches: cream #f2e9d6 on #1b2430 is 13.0:1 and orange #ff8a3d is 6.7:1. The rock is
- * ambientCG Rock051 (CC0), duotoned into ink and sandstone and kept mid-light so the rope reads on every part of it.
- * State is never colour alone: the station you are on has a doubled ring and the diamond; stations behind you are
- * filled, those ahead are dark.
- *
- * Cost: one 122 KB image, an SVG of about 60 elements and one rAF tween per pitch change. Nothing runs at rest.
+ * Cost: one 114 KB image, an SVG of about 60 elements and one rAF tween per pitch change. Nothing runs at rest.
  */
 
 .lxp-topo {
-  --p-bg: #d9c9a8;
-  --p-ink: #1b2430;
-  --p-muted: #43403a;
-  --p-accent: #8f3405;
-  --p-lit: #ff8a3d;
-  --p-cream: #f2e9d6;
-  --lxr-display: 'Smooch Sans', 'Arial Narrow', 'Roboto Condensed', sans-serif;
+  --p-cream: var(--lxs-sheet);
+  --p-lit: var(--lxs-orange);
+  --p-accent: var(--p-orange);
+  --lxr-display: var(--lxs-cond);
 
   display: grid;
   grid-template-columns: minmax(0, 54fr) minmax(0, 46fr);
   min-block-size: calc(100svh - var(--lxc-bar-h));
   background: var(--p-bg);
   color: var(--p-ink);
-  font-family: var(--lx-sans);
-  font-size: 1.0625rem;
+  font-family: var(--lxs-sans);
+  font-size: var(--lxs-fs-body);
   line-height: 1.6;
   overflow-x: clip;
 }
-.lxp-topo *:focus-visible {
-  outline: 2px solid var(--p-ink);
-  outline-offset: 3px;
-}
-.lxp-topo ::selection {
-  background: var(--p-ink);
-  color: var(--p-cream);
-}
 
-/* ── The sticky drawing ───────────────────────────────────────────── */
+/* ── The sticky figure ────────────────────────────────────────────── */
 
 .lxr-panel {
   grid-column: 2;
@@ -47,14 +34,31 @@
   position: sticky;
   inset-block-start: var(--lxc-bar-h);
   block-size: calc(100svh - var(--lxc-bar-h));
-  background: #6c6a5e url('/images/rmhladder/rock-strata.webp') center / cover no-repeat;
-  border-inline-start: 1px solid var(--p-ink);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  padding: clamp(1.25rem, 3vw, 2.25rem) var(--lx-gutter) 1rem;
+  background: var(--p-bg);
   overflow: hidden;
 }
+.lxr-credit {
+  margin: 0;
+  font-family: var(--lxs-mono);
+  font-size: var(--lxs-fs-label);
+  letter-spacing: 0.04em;
+  color: var(--p-muted);
+}
+.lxr-strip {
+  display: none;
+}
+
 .lxr-drawing {
   display: block;
   inline-size: 100%;
   block-size: 100%;
+  min-block-size: 0;
+  background: #14243d url('/images/rmhladder/rock-strata.webp') center / cover no-repeat;
+  border: 1px solid var(--p-ink);
 }
 .lxr-strip {
   display: none;
@@ -78,7 +82,7 @@
 }
 .lxr-rope {
   fill: none;
-  stroke: var(--p-cream);
+  stroke: var(--p-lit);
   stroke-width: 7;
   stroke-linecap: round;
   stroke-dasharray: 2 16;
@@ -219,20 +223,24 @@
 }
 .lxr-kicker {
   margin: 0;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  letter-spacing: 0.14em;
+  font-family: var(--lxs-mono);
+  font-size: var(--lxs-fs-label);
+  font-weight: 500;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--p-accent);
+  color: var(--p-orange);
+}
+.lxr-head .lxs-rule {
+  margin-block-start: clamp(1.25rem, 3vw, 2rem);
 }
 .lxr-title {
   margin: 0.6rem 0 0;
   max-inline-size: 14ch;
   font-family: var(--lxr-display);
-  font-weight: 800;
-  font-size: clamp(3.75rem, 8vw, 7rem);
-  line-height: 0.88;
-  letter-spacing: 0;
+  font-weight: 700;
+  font-size: clamp(3.25rem, 6.4vw, 5.75rem);
+  line-height: 0.92;
+  letter-spacing: -0.005em;
   text-wrap: balance;
 }
 .lxr-lede {
@@ -259,11 +267,11 @@
 }
 .lxr-pitch__n {
   font-family: var(--lxr-display);
-  font-weight: 800;
+  font-weight: 700;
   font-size: clamp(6rem, 14vw, 12.5rem);
   line-height: 0.74;
   font-variant-numeric: tabular-nums;
-  color: var(--p-accent);
+  color: var(--p-blue);
 }
 .lxr-pitch[data-active] .lxr-pitch__n {
   color: var(--p-ink);
@@ -287,13 +295,14 @@
   gap: 0.2rem;
   margin: 1.1rem 0 0;
   padding-inline-start: 0.9rem;
-  border-inline-start: 4px solid var(--p-ink);
+  border-inline-start: 4px solid var(--lxs-orange-ink);
   max-inline-size: 46ch;
 }
 .lxr-pitch__carry {
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.12em;
+  font-family: var(--lxs-mono);
+  font-size: var(--lxs-fs-label);
+  font-weight: 500;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--p-muted);
 }
@@ -301,7 +310,7 @@
   display: inline-block;
   min-block-size: 44px;
   padding-block: 0.4rem 0.5rem;
-  color: var(--p-accent);
+  color: var(--p-blue);
   font-weight: 500;
   text-decoration: underline;
   text-decoration-thickness: 1px;
@@ -316,7 +325,11 @@
   max-inline-size: 52ch;
   margin-block-start: 1.5rem;
   padding: 1.25rem 1.4rem;
-  border: 2px dashed var(--p-ink);
+  background-color: var(--p-sheet);
+  background-image: url('/images/rmhladder/paper-grain.webp');
+  background-size: 512px 512px;
+  border: 1px solid var(--p-edge);
+  box-shadow: var(--lxs-shadow);
 }
 .lxr-aside__title {
   margin: 0 0 0.5rem;
@@ -336,8 +349,8 @@
 .lxr-off__title {
   margin: 0;
   font-family: var(--lxr-display);
-  font-weight: 800;
-  font-size: clamp(2.5rem, 5vw, 4rem);
+  font-weight: 700;
+  font-size: clamp(2.25rem, 4.4vw, 3.5rem);
   line-height: 0.95;
 }
 .lxr-off__line {
@@ -349,14 +362,14 @@
   gap: 0;
   margin: 1.25rem 0 0;
   max-inline-size: 56ch;
-  border-block-start: 2px dashed var(--p-ink);
+  border-block-start: 1px solid var(--p-ink);
 }
 .lxr-off__list > div {
   display: grid;
   grid-template-columns: 7.5rem minmax(0, 1fr);
   gap: 1rem;
   padding-block: 1rem;
-  border-block-end: 2px dashed var(--p-ink);
+  border-block-end: 1px solid var(--p-ink);
 }
 .lxr-off__list dt {
   font-family: var(--lxr-display);
@@ -384,8 +397,8 @@
   margin: 0;
   max-inline-size: 14ch;
   font-family: var(--lxr-display);
-  font-weight: 800;
-  font-size: clamp(2.75rem, 5.5vw, 4.5rem);
+  font-weight: 700;
+  font-size: clamp(2.5rem, 4.8vw, 4rem);
   line-height: 0.92;
   text-wrap: balance;
 }
@@ -404,24 +417,24 @@
   align-items: center;
   min-block-size: 48px;
   padding-inline: 1.4rem;
-  border: 2px solid var(--p-ink);
+  border: 1px solid var(--p-ink);
   color: var(--p-ink);
-  font-size: 0.9rem;
-  font-weight: 600;
+  font-family: var(--lxs-cond);
+  font-size: 1rem;
+  font-weight: 700;
   letter-spacing: 0.04em;
   text-decoration: none;
 }
 .lxr-btn:hover {
-  background: var(--p-ink);
-  color: var(--p-cream);
+  background: var(--p-inset);
 }
 .lxr-btn[data-primary] {
-  background: var(--p-ink);
-  color: var(--p-cream);
+  border-color: var(--lxs-orange);
+  background: var(--lxs-orange);
+  color: var(--lxs-board);
 }
 .lxr-btn[data-primary]:hover {
-  background: var(--p-accent);
-  border-color: var(--p-accent);
+  background: #ff9863;
 }
 
 /* ── Narrow: the drawing becomes a strip pinned under the bar ─────── */
@@ -434,11 +447,15 @@
     grid-column: 1;
     grid-row: 1;
     block-size: 8.5rem;
-    border-inline-start: 0;
+    display: block;
+    padding: 0;
+    background: var(--p-bg);
     border-block-end: 1px solid var(--p-ink);
     z-index: 3;
   }
-  .lxr-drawing {
+  .lxr-drawing,
+  .lxr-panel .lxs-rule,
+  .lxr-credit {
     display: none;
   }
   .lxr-strip {
@@ -454,7 +471,7 @@
     background: var(--p-ink);
     color: var(--p-lit);
     font-family: var(--lxr-display);
-    font-weight: 800;
+    font-weight: 700;
     font-size: 6.25rem;
     line-height: 0.95;
     font-variant-numeric: tabular-nums;

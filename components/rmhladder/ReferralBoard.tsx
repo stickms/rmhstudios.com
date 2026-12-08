@@ -100,7 +100,7 @@ export function ReferralBoard() {
   };
 
   return (
-    <div className="lxp-holes lx-neutral">
+    <div className="lxp-holes lx-neutral" data-ground="paper">
     <div className="lxh-wrap space-y-6">
       <header className="lxh-head space-y-3">
         <p className="lxh-head__kicker">{t('rb-kicker', { defaultValue: 'Referral board' })}</p>
@@ -129,6 +129,7 @@ export function ReferralBoard() {
           />
         )}
       </header>
+      <hr className="lxs-rule" aria-hidden />
 
       {isLoading || !data ? (
         // The open-offers board is always there, so its heading and filter render over offer rows in the row's shape
@@ -313,7 +314,7 @@ export function ReferralBoard() {
                 })}
               />
             ) : (
-              <ul className="lxh-cabinet">
+              <ul className="lxh-cabinet" data-ground="board">
                 {data.offers.map((o) => (
                   <li key={o.id} className="lxh-hole">
                     <div className="flex flex-wrap items-center gap-2">

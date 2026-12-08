@@ -1,68 +1,28 @@
 /**
- * /rmhladder/jobs/$jobId: the data page of a travel document. Loaded by this route only, with Source Sans 3 and
- * Cousine (app/fonts/rmhladder-job.css; the Source Sans Latin file is preloaded).
+ * /rmhladder/jobs/$jobId: the data page of a travel document, set on the pink pages. Loaded by this route only. The
+ * document is a sheet on the salmon paper (lighter stock, one rule, one shadow, the re-mapped grain); field labels are
+ * meta, values ink, the company Source Serif 650, the machine-readable zone DM Mono. A check that was seen is a blue
+ * stamp with a tick and the word "seen"; one not seen is a dashed ink outline with a dash and "not seen": state is never
+ * colour alone. The guilloché is drawn in blue at 18% and orange-ink at 12%, under no text darker than its own rule.
  *
- * Palette (--p-*): security paper #e6eee9 under the security-paper texture (darkest #cddcd3: ink 11:1, muted 6.3:1), ink #14221c (14.6:1), muted #435148 (7.0:1), rules #6f8076 (3.6:1 borders).
- * Eight accents chosen per company by hash (data-accent 0 to 7); each is at least 5:1 on the paper. A present check is
- * an inked stamp with a tick and the word "seen"; an absent one is a dashed outline with a dash and "not seen": state
- * is never colour alone. The machine-readable zone is decoration (aria-hidden).
- *
- * Cost: a static page. One inline SVG of about 4 KB drawn once (the guilloche) and nothing animated.
+ * Cost: a static page. One inline SVG of about 4 KB drawn once (the guilloché) and nothing animated.
  */
 
 .lxp-doc {
-  --p-paper: #e6eee9;
-  --p-sheet: #f1f6f3;
-  --p-ink: #14221c;
-  --p-muted: #435148;
-  --p-rule: #6f8076;
-  --p-hair: #b8c7be;
-  --p-accent: #1f4e8c;
-  --lxd-sans: 'Source Sans 3', system-ui, sans-serif;
-  --lxd-mono: 'Cousine', ui-monospace, 'Courier New', monospace;
-
-  --lx-ink: var(--p-ink);
-  --lx-sepia: var(--p-muted);
-  --lx-rule: var(--p-rule);
-  --lx-hair: var(--p-hair);
-  --lx-paper-raised: var(--p-sheet);
-  --lx-paper-sunk: #dbe6df;
-  --lx-sanguine: var(--p-accent);
-  --lx-sanguine-deep: var(--p-ink);
-  --lx-on-accent: #fff;
-  --lx-carmine: #8a1f1f;
-  --lx-verdigris: var(--p-accent);
-  --lx-amber: #6b4a00;
-  --site-text: var(--p-ink);
-  --site-text-muted: var(--p-muted);
-  --site-border: var(--p-rule);
-  --site-accent: var(--p-accent);
-  --site-danger: #8a1f1f;
-  --site-surface: var(--p-sheet);
-  --site-surface-hover: #dbe6df;
-  --focus-ring: var(--p-accent);
+  --lxd-sans: var(--lxs-sans);
+  --lxd-mono: var(--lxs-mono);
+  --p-paper: var(--p-bg);
+  --p-rule: var(--p-edge);
+  --p-accent: var(--p-blue);
 
   min-block-size: calc(100svh - var(--lxc-bar-h) - 3rem);
   padding-block: clamp(1rem, 3vw, 2.5rem) clamp(3rem, 7vw, 5rem);
-  background: var(--p-paper) url('/images/rmhladder/security-paper.webp') 0 0 / 640px 375px;
+  background: var(--p-bg);
   color: var(--p-ink);
   font-family: var(--lxd-sans);
   font-size: 1rem;
   line-height: 1.5;
   overflow-x: clip;
-}
-.lxp-doc[data-accent='0'] { --p-accent: #7a1f2b; }
-.lxp-doc[data-accent='1'] { --p-accent: #14566b; }
-.lxp-doc[data-accent='2'] { --p-accent: #4a3b8c; }
-.lxp-doc[data-accent='3'] { --p-accent: #7a4a0a; }
-.lxp-doc[data-accent='4'] { --p-accent: #1f6b3a; }
-.lxp-doc[data-accent='5'] { --p-accent: #8a2a5a; }
-.lxp-doc[data-accent='6'] { --p-accent: #1f4e8c; }
-.lxp-doc[data-accent='7'] { --p-accent: #5e5300; }
-
-.lxp-doc *:focus-visible {
-  outline: 2px solid var(--p-accent);
-  outline-offset: 2px;
 }
 
 .lxd-wrap {
@@ -104,10 +64,9 @@
   isolation: isolate;
   overflow: hidden;
   padding: clamp(1.25rem, 3.5vw, 2.5rem);
-  background: var(--p-sheet);
+  background: var(--p-sheet) url('/images/rmhladder/paper-grain.webp') 0 0 / 512px 512px;
   border: 1px solid var(--p-rule);
-  border-block-start: 6px solid var(--p-accent);
-  box-shadow: 0 1px 0 #fff inset, 0 18px 40px -28px rgba(20, 34, 28, 0.55);
+  box-shadow: var(--lxs-shadow);
 }
 .lxd-guil {
   position: absolute;
@@ -117,10 +76,14 @@
   inline-size: min(46rem, 120%);
   block-size: auto;
   fill: none;
-  stroke: var(--p-accent);
+  stroke: var(--lxs-blue);
   stroke-width: 0.6;
-  opacity: 0.15;
+  opacity: 0.18;
   pointer-events: none;
+}
+.lxd-guil__o {
+  stroke: var(--lxs-orange-ink);
+  opacity: 0.67;
 }
 .lxd-head {
   display: flex;
@@ -132,10 +95,12 @@
 }
 .lxd-head__issuer {
   margin: 0;
-  font-size: 0.8125rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
+  font-family: var(--lxs-mono);
+  font-size: var(--lxs-fs-label);
+  font-weight: 500;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
+  color: var(--p-orange);
 }
 .lxd-head__class {
   margin: 0;
@@ -143,12 +108,13 @@
   place-items: center;
   inline-size: 2.5rem;
   block-size: 2.5rem;
-  border: 2px solid var(--p-accent);
+  border: 2px solid var(--p-blue);
   border-radius: 50%;
   corner-shape: round;
-  color: var(--p-accent);
+  color: var(--p-blue);
+  font-family: var(--lxs-cond);
   font-size: 1.25rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
 }
 
@@ -164,19 +130,21 @@
 }
 .lxd-id__k {
   margin: 0;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
+  font-family: var(--lxs-mono);
+  font-size: var(--lxs-fs-label);
+  font-weight: 500;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--p-muted);
 }
 .lxd-id__company {
   margin: 0 0 1rem;
+  font-family: var(--lxs-serif);
   font-size: clamp(1.75rem, 5vw, 2.75rem);
-  font-weight: 800;
+  font-weight: 650;
   line-height: 1.05;
   letter-spacing: -0.01em;
-  color: var(--p-accent);
+  color: var(--p-ink);
   overflow-wrap: anywhere;
 }
 .lxd-id__title {
@@ -207,9 +175,10 @@
   grid-column: 1 / -1;
 }
 .lxd-f__k {
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
+  font-family: var(--lxs-mono);
+  font-size: var(--lxs-fs-label);
+  font-weight: 500;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--p-muted);
 }
@@ -223,10 +192,11 @@
   font-weight: 700;
 }
 .lxd-score {
-  font-family: var(--lxd-mono);
-  font-size: 1.5rem;
+  font-family: var(--lxs-cond);
+  font-size: 1.625rem;
   font-weight: 700;
-  color: var(--p-accent);
+  font-variant-numeric: tabular-nums;
+  color: var(--p-blue);
 }
 .lxd-score__of,
 .lxd-score__word {
@@ -238,9 +208,10 @@
 
 .lxd-h {
   margin: 0 0 0.6rem;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
+  font-family: var(--lxs-mono);
+  font-size: var(--lxs-fs-label);
+  font-weight: 500;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--p-muted);
 }
@@ -264,11 +235,11 @@
   column-gap: 0.6rem;
   align-items: center;
   padding: 0.55rem 0.8rem;
-  border: 2px solid var(--p-accent);
+  border: 2px solid var(--p-blue);
   border-radius: 6px;
-  color: var(--p-accent);
+  color: var(--p-blue);
   transform: rotate(var(--tilt, 0deg));
-  background: color-mix(in srgb, var(--p-accent) 6%, transparent);
+  background: color-mix(in srgb, var(--p-blue) 6%, transparent);
 }
 .lxd-stamp[data-present='false'] {
   border: 2px dashed var(--p-rule);
@@ -285,20 +256,22 @@
   border: 2px solid currentColor;
   border-radius: 50%;
   corner-shape: round;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
 }
 .lxd-stamp__text {
   grid-area: text;
-  font-size: 0.9375rem;
+  font-family: var(--lxs-cond);
+  font-size: 1rem;
   font-weight: 700;
   line-height: 1.2;
 }
 .lxd-stamp__state {
   grid-area: state;
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
+  font-family: var(--lxs-mono);
+  font-size: var(--lxs-fs-label);
+  font-weight: 500;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 .lxd-evidence {
@@ -342,9 +315,9 @@
   color: var(--site-danger);
 }
 .lxp-doc .lxd-apply {
-  background: var(--p-accent);
-  border-color: var(--p-accent);
-  color: #fff;
+  background: var(--lxs-orange);
+  border-color: var(--lxs-orange);
+  color: var(--lxs-board);
 }
 
 /* ── Machine-readable zone ────────────────────────────────────────── */
@@ -355,9 +328,10 @@
   margin: 0.5rem calc(clamp(1.25rem, 3.5vw, 2.5rem) * -1) calc(clamp(1.25rem, 3.5vw, 2.5rem) * -1);
   padding: 0.9rem clamp(1.25rem, 3.5vw, 2.5rem);
   background: var(--p-paper);
-  border-block-start: 1px dashed var(--p-rule);
+  border-block-start: 1px solid var(--p-rule);
   font-family: var(--lxd-mono);
-  font-size: clamp(0.5rem, 2.35vw, 1rem);
+  font-weight: 500;
+  font-size: clamp(0.6875rem, 2.35vw, 1rem);
   line-height: 1.5;
   letter-spacing: 0;
   white-space: nowrap;

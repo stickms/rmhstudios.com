@@ -3,7 +3,7 @@
  * it serves; the 404 draws the ladder with one rung missing and the error page with one rung snapped. Original
  * drawing for the project (public/images/rmhladder/CREDITS.md lists it as ours).
  *
- * A lit rung is longer, thicker and reaches past the rails, so it is not told apart by colour alone.
+ * The lit rung is one element that moves (CSS transition on transform) rather than a rung that is redrawn. A lit rung is longer, thicker and reaches past the rails, so it is not told apart by colour alone.
  */
 
 const RUNGS = [1, 2, 3, 4, 5, 6, 7] as const;
@@ -46,12 +46,17 @@ export function RailMark({
             </g>
           );
         }
-        return n === lit ? (
-          <path key={n} className="lx-rail__rung lx-rail__rung--lit" d={`M1.2 ${y}H18.8`} />
-        ) : (
-          <path key={n} className="lx-rail__rung" d={`M3.5 ${y}H16.5`} />
-        );
+        return <path key={n} className="lx-rail__rung" d={`M3.5 ${y}H16.5`} />;
       })}
+      {lit > 0 ? (
+        // One lit rung that slides to the page's rung when the route changes (transform, 220ms; stilled by reduced
+        // motion). It is longer, thicker and reaches past the rails, so it is not told apart by colour alone.
+        <path
+          className="lx-rail__rung lx-rail__rung--lit"
+          d={`M1.2 ${rungY(1)}H18.8`}
+          style={{ transform: `translateY(${rungY(lit) - rungY(1)}px)` }}
+        />
+      ) : null}
     </svg>
   );
 }

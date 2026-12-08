@@ -5,8 +5,8 @@
  *   of clauses) back into the seven checks that earn stamps in the document.
  * - `machineZone` builds the two-line machine-readable zone at the foot of the page in the shape of an ICAO Doc 9303
  *   TD3 passport (two lines of 44 characters), with the real check digits (weights 7, 3, 1).
- * - `companyAccent`, `documentClass` and `guillocheCurves` make each posting's page read a little differently: a
- *   stable hash of the company picks the accent, the programme type the document class, the job id the ornament.
+ * - `documentClass` and `guilloche` make each posting's page read a little differently: the programme type picks the
+ *   document class and the job id the ornament. (The site scheme retired the per-company accent colour.)
  */
 
 export type CheckId = 'sourced' | 'title' | 'company' | 'location' | 'apply' | 'requisition' | 'open';
@@ -128,15 +128,6 @@ export function hash32(text: string): number {
     h = Math.imul(h, 0x01000193);
   }
   return h >>> 0;
-}
-
-/**
- * Eight accents for the company, each at least 4.5:1 on the page paper (#e6eee9). They are set as custom properties by
- * name in the page's sheet (`--accent-0` … `--accent-7` under `.lxp-doc`); this returns the index.
- */
-export const ACCENT_COUNT = 8;
-export function companyAccent(company: string): number {
-  return hash32(company.trim().toLowerCase()) % ACCENT_COUNT;
 }
 
 /** The class letter printed in the corner and at the start of the zone, from the programme type. */

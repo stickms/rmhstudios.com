@@ -1,64 +1,24 @@
 /**
- * /rmhladder/referrals: a wall of pigeonholes, the cabinet of a sorting room. Loaded by this route only, with Vollkorn
- * (app/fonts/rmhladder-referrals.css; the roman Latin file is preloaded, the italic is for the member's own note).
+ * /rmhladder/referrals: pigeonholes, the cabinet of a sorting room, set on the pink pages. Loaded by this route only. The
+ * page is salmon paper; the cabinet is a board band (`data-ground="board"`) whose pigeonholes are `--lxs-board-2` openings,
+ * each with an orange label (ink text, 7.12:1) in place of the old brass tab. Your offers, your requests and what you sent
+ * are sheets on the paper. Heads and card names are Source Serif 4. The row of small envelopes in a hole is the number of
+ * spots left; the words "N spots left" sit beside it, so the count is never only a shape.
  *
- * Palette (--p-*): room #e8dcc4, ink #24160e (13.2:1 on the room), muted #55432f (7.0:1 on the room, 8.8:1 on a card),
- * cabinet #3a2518 with openings #1d110a, label card #f6ecd8, brass #8a5a12 on cards (5.2:1) and #e3b05a on the cabinet
- * (7.9:1), seal #8f2d1c (6.8:1 on a card). The row of small envelopes in a hole is the number of spots left; the words
- * "N spots left" sit beside it, so the count is never only a shape.
- *
- * Cost: static, no texture, no script, no animation.
+ * Cost: static, no texture beyond the shared grain on sheets, no script, no animation.
  */
 
 .lxp-holes {
-  --p-room: #e8dcc4;
-  --p-ink: #24160e;
-  --p-muted: #55432f;
-  --p-cab: #3a2518;
-  --p-open: #1d110a;
-  --p-card: #f6ecd8;
-  --p-brass: #8a5a12;
-  --p-brass-lt: #e3b05a;
-  --p-seal: #8f2d1c;
-  --p-rule: #7a6446;
-  --p-hair: #d4c3a2;
-  --lxh-serif: 'Vollkorn', 'Source Serif 4', Georgia, serif;
-
-  --lx-ink: var(--p-ink);
-  --lx-sepia: var(--p-muted);
-  --lx-rule: var(--p-rule);
-  --lx-hair: var(--p-hair);
-  --lx-paper: var(--p-room);
-  --lx-paper-raised: var(--p-card);
-  --lx-paper-sunk: #efe3cb;
-  --lx-sanguine: var(--p-seal);
-  --lx-sanguine-deep: #6c1f12;
-  --lx-on-accent: #fff;
-  --lx-carmine: var(--p-seal);
-  --lx-verdigris: #1f5a3b;
-  --lx-amber: var(--p-brass);
-  --site-bg: var(--p-room);
-  --site-text: var(--p-ink);
-  --site-text-muted: var(--p-muted);
-  --site-border: var(--p-rule);
-  --site-accent: var(--p-seal);
-  --site-accent-fg: #fff;
-  --site-danger: var(--p-seal);
-  --site-surface: var(--p-card);
-  --site-surface-hover: #efe3cb;
-  --focus-ring: var(--p-seal);
+  --lxh-serif: var(--lxs-serif);
+  --p-seal: var(--p-orange);
 
   min-block-size: calc(100svh - var(--lxc-bar-h) - 3rem);
   padding-block: clamp(1.25rem, 3vw, 2.5rem) clamp(3rem, 7vw, 5rem);
-  background: var(--p-room);
+  background: var(--p-bg);
   color: var(--p-ink);
-  font-family: 'IBM Plex Sans', system-ui, sans-serif;
+  font-family: var(--lxs-sans);
   font-size: 0.9375rem;
   overflow-x: clip;
-}
-.lxp-holes *:focus-visible {
-  outline: 2px solid var(--p-seal);
-  outline-offset: 2px;
 }
 .lxh-wrap {
   max-inline-size: 80rem;
@@ -68,24 +28,28 @@
 
 .lxh-head__kicker {
   margin: 0;
-  font-size: 0.8125rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
+  font-family: var(--lxs-mono);
+  font-size: var(--lxs-fs-label);
+  font-weight: 500;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--p-brass);
+  color: var(--p-orange);
+}
+.lxh-wrap > .lxs-rule {
+  margin-block: 0;
 }
 .lxh-head__title {
   margin: 0.35rem 0 0;
   max-inline-size: 18ch;
   font-family: var(--lxh-serif);
-  font-weight: 700;
-  font-size: clamp(2.25rem, 6.4vw, 4.5rem);
-  line-height: 1;
+  font-weight: 650;
+  font-size: clamp(2.25rem, 5vw, 3.75rem);
+  line-height: 1.04;
   letter-spacing: -0.015em;
   text-wrap: balance;
 }
 .lxh-intro {
-  margin: 0;
+  margin: 0.9rem 0 0;
   max-inline-size: 42rem;
   font-size: 1.0625rem;
   line-height: 1.55;
@@ -94,8 +58,8 @@
 .lxh-h {
   margin: 0;
   font-family: var(--lxh-serif);
-  font-size: 1.5rem;
-  font-weight: 700;
+  font-size: var(--lxs-fs-h2);
+  font-weight: 650;
   letter-spacing: 0;
   text-transform: none;
   color: var(--p-ink);
@@ -110,9 +74,8 @@
   margin: 1rem 0 0;
   padding: 10px;
   list-style: none;
-  background: var(--p-cab);
-  border: 2px solid #1d110a;
-  box-shadow: 0 22px 30px -24px rgb(36 22 14 / 0.8);
+  background: var(--p-bg);
+  color: var(--p-ink);
 }
 .lxh-hole {
   display: flex;
@@ -121,32 +84,30 @@
   min-inline-size: 0;
   min-block-size: 14rem;
   padding: 0.9rem;
-  background: var(--p-open);
-  /* the inside of the pigeonhole: a darker top edge and a lit floor */
-  box-shadow: inset 0 10px 14px -8px #000, inset 0 -3px 0 #5a3a24;
-  color: #f6ecd8;
+  background: var(--p-sheet);
+  border: 1px solid var(--p-hair);
+  color: var(--p-ink);
 }
-/* the label card in the brass holder */
+/* the label on the opening: orange, ink text */
 .lxh-hole > div:first-child {
   align-self: flex-start;
   display: grid;
   gap: 0.1rem;
   max-inline-size: 100%;
   padding: 0.45rem 0.7rem;
-  background: var(--p-card);
-  border: 2px solid var(--p-brass-lt);
-  color: var(--p-ink);
+  background: var(--lxs-orange);
+  color: var(--lxs-board);
 }
 .lxh-hole__company {
   font-family: var(--lxh-serif);
   font-size: 1.25rem;
-  font-weight: 700;
+  font-weight: 650;
   line-height: 1.15;
   overflow-wrap: anywhere;
 }
 .lxh-hole__roles {
   font-size: 0.8125rem;
-  color: var(--p-muted);
+  color: var(--lxs-board);
   overflow-wrap: anywhere;
 }
 .lxh-hole > div:first-child .lx-badge {
@@ -156,10 +117,10 @@
 .lxh-hole > p {
   margin: 0;
   font-size: 0.875rem;
-  color: #e6d9bf;
+  color: var(--p-ink2);
 }
 .lxh-hole > p a {
-  color: var(--p-brass-lt);
+  color: var(--p-orange);
   text-decoration: underline;
   text-underline-offset: 0.18em;
 }
@@ -167,52 +128,54 @@
   margin-block-start: auto;
 }
 .lxh-hole .lx-btn {
-  background: var(--p-card);
-  border-color: var(--p-card);
-  color: var(--p-ink);
+  background: var(--lxs-sheet);
+  border-color: var(--lxs-sheet);
+  color: var(--lxs-board);
 }
 .lxh-hole .lx-btn:hover {
   background: #fff;
 }
 .lxh-hole .lx-badge {
-  background: var(--p-card);
-  border-color: var(--p-card);
-  color: var(--p-ink);
+  background: var(--lxs-sheet);
+  border-color: var(--lxs-sheet);
+  color: var(--lxs-board);
 }
 .lxh-hole .lx-field,
 .lxh-hole textarea,
 .lxh-hole input {
-  background: #fff;
-  color: var(--p-ink);
+  background: var(--lxs-sheet);
+  color: var(--lxs-ink);
 }
 .lxh-hole label span {
-  color: #e6d9bf;
+  color: var(--p-ink2);
 }
 
 /* ── Your offers, your requests ───────────────────────────────────── */
 
 .lxh-card {
   padding: 1rem 1.1rem;
-  background: var(--p-card);
-  border: 1px solid var(--p-rule);
-  border-inline-start: 6px solid var(--p-brass);
+  background: var(--p-sheet) url('/images/rmhladder/paper-grain.webp') 0 0 / 512px 512px;
+  border: 1px solid var(--p-edge);
+  border-inline-start: 6px solid var(--lxs-orange);
+  box-shadow: var(--lxs-shadow);
 }
 .lxh-req {
   padding: 0.75rem;
-  background: #efe3cb;
+  background: var(--p-inset);
   border: 1px solid var(--p-hair);
 }
 .lxh-sent {
   padding: 0.75rem 1rem;
-  background: var(--p-card);
-  border: 1px solid var(--p-hair);
-  border-inline-start: 4px solid var(--p-brass);
+  background: var(--p-sheet) url('/images/rmhladder/paper-grain.webp') 0 0 / 512px 512px;
+  border: 1px solid var(--p-edge);
+  border-inline-start: 4px solid var(--lxs-orange);
+  box-shadow: var(--lxs-shadow);
 }
 .lxp-holes .text-site-accent {
-  color: var(--p-seal);
+  color: var(--p-blue);
 }
 .lxh-hole .text-site-accent {
-  color: var(--p-brass-lt);
+  color: var(--p-orange);
 }
 .lxp-holes label > span.text-site-text-muted {
   color: var(--p-muted);

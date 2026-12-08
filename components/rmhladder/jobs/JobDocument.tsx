@@ -2,7 +2,7 @@
  * The job as a travel document: the data page of a passport for one posting. The company is the holder's surname, the
  * role the given names; the seven verification checks are stamped on the page (a present check is an inked stamp, an
  * absent one a dashed outline that says "not seen"); the foot carries a two-line machine-readable zone with real
- * ICAO 9303 check digits. Each page reads a little differently: the company picks the accent, the programme type the
+ * ICAO 9303 check digits. Each page reads a little differently: the programme type the
  * class letter, the job the guilloché. Everything the old page did stays: apply, the three tracking actions, sign-in,
  * a member's own-job controls, interview reports.
  */
@@ -14,7 +14,6 @@ import type { JobActionValue } from '@/lib/rmhladder/server/actions';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { isOwnJob } from '@/lib/rmhladder/own-jobs';
 import {
-  companyAccent,
   documentClass,
   entryChecks,
   guilloche,
@@ -104,7 +103,6 @@ export function JobDocument({
 
   const checks = useMemo(() => entryChecks(evidence), [evidence]);
   const official = isOfficialFeed(evidence);
-  const accent = companyAccent(companyName);
   const klass = documentClass(programType);
   const seed = hash32(id);
   const rosette = useMemo(() => guilloche(seed), [seed]);
@@ -155,7 +153,7 @@ export function JobDocument({
   const stampT = (k: string, o: Record<string, unknown>) => t(k, { ns: 'c-rmhladder', ...o }) as string;
 
   return (
-    <div className="lxp-doc lx-neutral" data-accent={accent}>
+    <div className="lxp-doc lx-neutral" data-ground="paper">
       <div className="lxd-wrap">
         <nav className="lxd-back" aria-label={t('doc.backNav', { ns: 'c-rmhladder', defaultValue: 'Back' })}>
           <Link to="/rmhladder/jobs" className="lxd-back__link">
@@ -169,7 +167,12 @@ export function JobDocument({
               <path id={rosetteId} d={rosette.d} />
             </defs>
             {Array.from({ length: rosette.copies }, (_, i) => (
-              <use key={i} href={`#${rosetteId}`} transform={`rotate(${(i * 360) / rosette.copies / 2} 300 300)`} />
+              <use
+                key={i}
+                href={`#${rosetteId}`}
+                className={i % 2 ? 'lxd-guil__o' : undefined}
+                transform={`rotate(${(i * 360) / rosette.copies / 2} 300 300)`}
+              />
             ))}
           </svg>
 
