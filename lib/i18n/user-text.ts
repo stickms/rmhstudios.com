@@ -395,7 +395,6 @@ export const USER_TEXT_EXEMPT: Readonly<Record<string, string>> = {
   'components/rmh-cars/RidesharePage.tsx': 'page copy is written by the site',
   'components/rmh-cars/ShowroomPage.tsx': 'page copy is written by the site',
   'components/rmh-cars/Turntable.tsx': 'page copy is written by the site',
-  'components/rmh-cars/motion/PinnedChapters.tsx': 'page copy is written by the site',
   'components/rmh-cars/shared.tsx': 'page copy is written by the site',
   'components/rmh-pmc/': 'page copy is written by the site',
   'components/deeplink/': 'page copy is written by the site',

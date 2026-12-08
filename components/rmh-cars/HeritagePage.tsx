@@ -91,31 +91,36 @@ export function HeritagePage() {
     {
       word: t('word-coach', { defaultValue: 'Coach' }),
       gloss: t('word-coach-gloss', {
-        defaultValue: 'From Kocs, a village in Hungary whose wheelwrights built a light, sprung carriage in the fifteenth century. The kocsi szekér, the cart of Kocs, gave the word to most of Europe.',
+        defaultValue:
+          'From Kocs, a village in Hungary whose wheelwrights built a light, sprung carriage in the fifteenth century. The kocsi szekér, the cart of Kocs, gave the word to most of Europe.',
       }),
     },
     {
       word: t('word-cab', { defaultValue: 'Cab' }),
       gloss: t('word-cab-gloss', {
-        defaultValue: 'Short for cabriolet, a light two-wheeled carriage with a folding hood, let out for hire in Paris and then in London.',
+        defaultValue:
+          'Short for cabriolet, a light two-wheeled carriage with a folding hood, let out for hire in Paris and then in London.',
       }),
     },
     {
       word: t('word-dashboard', { defaultValue: 'Dashboard' }),
       gloss: t('word-dashboard-gloss', {
-        defaultValue: 'A board across the front of a carriage that stopped the mud dashed up by the horses’ hooves. The name moved to the panel in front of the driver when the horses went.',
+        defaultValue:
+          'A board across the front of a carriage that stopped the mud dashed up by the horses’ hooves. The name moved to the panel in front of the driver when the horses went.',
       }),
     },
     {
       word: t('word-chauffeur', { defaultValue: 'Chauffeur' }),
       gloss: t('word-chauffeur-gloss', {
-        defaultValue: 'French for one who heats: the stoker who kept up steam in an early steam car. The job outlived the boiler.',
+        defaultValue:
+          'French for one who heats: the stoker who kept up steam in an early steam car. The job outlived the boiler.',
       }),
     },
     {
       word: t('word-limousine', { defaultValue: 'Limousine' }),
       gloss: t('word-limousine-gloss', {
-        defaultValue: 'From the Limousin region of France, whose shepherds wore a hooded cloak. The covered compartment of the first limousines was thought to resemble it.',
+        defaultValue:
+          'From the Limousin region of France, whose shepherds wore a hooded cloak. The covered compartment of the first limousines was thought to resemble it.',
       }),
     },
   ];
@@ -123,12 +128,13 @@ export function HeritagePage() {
 
   return (
     <div className="rmhc-pg hr-page" data-pg="heritage">
-      <header className="hr-head">
-        <p className="hr-kicker">{t('heritage-kicker', { defaultValue: 'Heritage' })}</p>
-        <h1 className="hr-title">{t('heritage-title', { defaultValue: 'From coach-house to kerb' })}</h1>
+      <header className="hr-head rmhc-head">
+        <p className="rmhc-head-kicker">{t('heritage-kicker', { defaultValue: 'Heritage' })}</p>
+        <h1 className="rmhc-head-title">{t('heritage-title', { defaultValue: 'From coach-house to kerb' })}</h1>
         <p className="hr-line">
           {t('heritage-line', {
-            defaultValue: 'A mews was the row of stables and coach-houses behind a great house. Every body in ours is named for the carriage that did its job first.',
+            defaultValue:
+              'A mews was the row of stables and coach-houses behind a great house. Every body in ours is named for the carriage that did its job first.',
           })}
         </p>
         <p className="hr-hint" aria-hidden="true">
@@ -136,73 +142,105 @@ export function HeritagePage() {
         </p>
       </header>
 
-      <div ref={road} className="hr-road-wrap">
-        <div className="hr-traveller" aria-hidden="true">
-          <Plan spec={current.body} livery={current.slug} className="hr-traveller-car" />
+      <div className="hr-book rmhc-paper">
+        <div ref={road} className="hr-road-wrap">
+          <div className="hr-traveller" aria-hidden="true">
+            <Plan spec={current.body} livery={current.slug} className="hr-traveller-car" />
+          </div>
+          <ol
+            className="hr-road"
+            aria-label={t('heritage-chapters-label', { defaultValue: 'The lineage, in date order' })}
+          >
+            {LINEAGE.map(({ slug, mark }) => {
+              const m = models.find((x) => x.slug === slug)!;
+              const hall = halls.find((h) => h.marks[0] === mark);
+              const photo = ANCESTOR[slug];
+              const [first, rest] = lead(m.copy.ancestry);
+              return (
+                <li
+                  key={slug}
+                  className="hr-stone"
+                  data-model={slug}
+                  style={{ ['--road' as string]: `${ROAD[slug]}px` }}
+                >
+                  <svg
+                    className="hr-seg hr-seg-route"
+                    viewBox="0 0 60 100"
+                    preserveAspectRatio="none"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path className="hr-route" d="M30 0C30 24 16 30 30 50S44 76 30 100" />
+                  </svg>
+                  <svg
+                    className="hr-seg hr-seg-drawn"
+                    viewBox="0 0 60 100"
+                    preserveAspectRatio="none"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path className="hr-edge" d="M30 0C30 24 16 30 30 50S44 76 30 100" />
+                    <path className="hr-bed" d="M30 0C30 24 16 30 30 50S44 76 30 100" />
+                    <path className="hr-centre" d="M30 0C30 24 16 30 30 50S44 76 30 100" />
+                  </svg>
+                  <span className="hr-marker" aria-hidden="true">
+                    <Plan spec={m.body} livery={slug} className="hr-parked" />
+                  </span>
+                  <div className="hr-plate">
+                    {hall ? <p className="hr-hall">{hall.title}</p> : null}
+                    <p className="hr-ghost" aria-hidden="true">
+                      {mark}
+                    </p>
+                    <p className="hr-date">{mark}</p>
+                    <h2 className="hr-name">{m.copy.ancestor}</h2>
+                    <figure className="hr-fig">
+                      <img
+                        src={photo.src}
+                        alt=""
+                        width={photo.w}
+                        height={photo.h}
+                        loading="lazy"
+                        decoding="async"
+                        suppressHydrationWarning
+                      />
+                      <figcaption>{pictureCaption(t, slug)}</figcaption>
+                    </figure>
+                    <p className="hr-text">
+                      <span className="hr-sc">{first}</span>
+                      {rest}
+                    </p>
+                    <CarsLink to={`/rmh-cars/models/${slug}`} className="hr-became">
+                      {t('heritage-became', { defaultValue: 'Became {{name}}', name: m.info.name })}
+                    </CarsLink>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
         </div>
-        <ol className="hr-road" aria-label={t('heritage-chapters-label', { defaultValue: 'The lineage, in date order' })}>
-          {LINEAGE.map(({ slug, mark }) => {
-            const m = models.find((x) => x.slug === slug)!;
-            const hall = halls.find((h) => h.marks[0] === mark);
-            const photo = ANCESTOR[slug];
-            const [first, rest] = lead(m.copy.ancestry);
-            return (
-              <li key={slug} className="hr-stone" data-model={slug} style={{ ['--road' as string]: `${ROAD[slug]}px` }}>
-                <svg className="hr-seg hr-seg-route" viewBox="0 0 60 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-                  <path className="hr-route" d="M30 0C30 24 16 30 30 50S44 76 30 100" />
-                </svg>
-                <svg className="hr-seg hr-seg-drawn" viewBox="0 0 60 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-                  <path className="hr-edge" d="M30 0C30 24 16 30 30 50S44 76 30 100" />
-                  <path className="hr-bed" d="M30 0C30 24 16 30 30 50S44 76 30 100" />
-                  <path className="hr-centre" d="M30 0C30 24 16 30 30 50S44 76 30 100" />
-                </svg>
-                <span className="hr-marker" aria-hidden="true">
-                  <Plan spec={m.body} livery={slug} className="hr-parked" />
-                </span>
-                <div className="hr-plate">
-                  {hall ? <p className="hr-hall">{hall.title}</p> : null}
-                  <p className="hr-ghost" aria-hidden="true">
-                    {mark}
-                  </p>
-                  <p className="hr-date">{mark}</p>
-                  <h2 className="hr-name">{m.copy.ancestor}</h2>
-                  <figure className="hr-fig">
-                    <img src={photo.src} alt="" width={photo.w} height={photo.h} loading="lazy" decoding="async" suppressHydrationWarning />
-                    <figcaption>{pictureCaption(t, slug)}</figcaption>
-                  </figure>
-                  <p className="hr-text">
-                    <span className="hr-sc">{first}</span>
-                    {rest}
-                  </p>
-                  <CarsLink to={`/rmh-cars/models/${slug}`} className="hr-became">
-                    {t('heritage-became', { defaultValue: 'Became {{name}}', name: m.info.name })}
-                  </CarsLink>
-                </div>
-              </li>
-            );
-          })}
-        </ol>
+
+        <section className="hr-lexicon" aria-labelledby="hr-words-h">
+          <div className="hr-lex-head">
+            <p className="hr-kicker">{t('heritage-words-kicker', { defaultValue: 'Lexicon' })}</p>
+            <h2 className="hr-lex-title" id="hr-words-h">
+              {t('heritage-words-title', { defaultValue: 'Words the coach-house left behind' })}
+            </h2>
+          </div>
+          <dl className="hr-glosses">
+            {words.map((w) => (
+              <div key={w.word} className="hr-gloss">
+                <dt>{w.word}</dt>
+                <dd>{w.gloss}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
       </div>
 
-      <section className="hr-lexicon" aria-labelledby="hr-words-h">
-        <div className="hr-lex-head">
-          <p className="hr-kicker">{t('heritage-words-kicker', { defaultValue: 'Lexicon' })}</p>
-          <h2 className="hr-lex-title" id="hr-words-h">
-            {t('heritage-words-title', { defaultValue: 'Words the coach-house left behind' })}
-          </h2>
-        </div>
-        <dl className="hr-glosses">
-          {words.map((w) => (
-            <div key={w.word} className="hr-gloss">
-              <dt>{w.word}</dt>
-              <dd>{w.gloss}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-
       <footer className="hr-close">
-        <p className="hr-close-line">{t('heritage-closing', { defaultValue: 'The horses have gone. The coach still comes to the door.' })}</p>
+        <p className="hr-close-line">
+          {t('heritage-closing', { defaultValue: 'The horses have gone. The coach still comes to the door.' })}
+        </p>
         <div className="hr-actions">
           <Cta to="/rmh-cars/models">{t('cta-showroom', { defaultValue: 'Tour the showroom' })}</Cta>
           <Cta to="/rmh-cars/ride" variant="line">

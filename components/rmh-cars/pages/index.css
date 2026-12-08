@@ -1,6 +1,6 @@
 /* ════════════════════════════════════════════════════════════════════════
-   RMH Cars index: the wall of the coach-houses at night. Palette data-pg="index" (rmh-cars.css).
-   Loaded by app/routes/rmh-cars/index.tsx only. Cormorant (rmh-cars-index.css) for the fascia and the door names.
+   RMH Cars index: the wall of the coach-houses at night. The site group (rmh-cars.css).
+   Loaded by app/routes/rmh-cars/index.tsx only. Marcellus (SC) for the fascia and door names, Lora italic for the epithets (the site faces, rmh-cars.css).
 
    Wide, motion allowed: .mh-wall is pinned, scroll walks .mh-doors sideways (components/rmh-cars/motion/useWall.ts),
    the pointer is a lantern (--lx, --ly) and lights one door, which swings open (data-mode="lit", .is-lit).
@@ -9,12 +9,13 @@
    ════════════════════════════════════════════════════════════════════════ */
 
 .rmhc-root .mh-index {
-  --mh-serif: 'Cormorant', 'Noto Naskh Arabic', Georgia, serif;
+  --mh-serif: var(--c-heading);
+  --mh-sc: var(--c-display);
+  --mh-text: var(--c-text);
   --mh-mono: var(--site-font-mono, 'DM Mono'), ui-monospace, monospace;
-  --mh-line: rgb(246 198 103 / 0.4);
-  --mh-board: #34101a;
+  --mh-line: rgb(212 175 90 / 0.4);
+  --mh-board: var(--c-claret);
   --mh-paint: #e9c773;
-  --mh-stone: #17120f;
   --k: 40px;
   --pool-x: 86%;
   padding-block-start: 0;
@@ -38,7 +39,7 @@
   display: flex;
   flex-direction: column;
   padding-block-start: calc(var(--c-nav-h) + env(safe-area-inset-top, 0px) + 18px);
-  background: #1b1416;
+  background: var(--c-lacquer);
   --lx: 32%;
   --ly: 50%;
 }
@@ -78,44 +79,45 @@
   align-items: end;
   margin-inline: var(--c-pad);
   padding: 20px clamp(20px, 3vw, 40px) 18px;
-  background:
-    linear-gradient(180deg, rgb(255 255 255 / 0.05), transparent 30%, rgb(0 0 0 / 0.28)),
-    var(--mh-board);
+  background: var(--mh-board);
+  border: 1px solid var(--c-gilt);
   box-shadow:
     0 14px 30px rgb(0 0 0 / 0.55),
-    inset 0 1px 0 rgb(255 255 255 / 0.1);
-  outline: 1px solid rgb(233 199 115 / 0.55);
-  outline-offset: -9px;
+    inset 0 1px 0 #ffffff14;
+}
+.rmhc-root .mh-fascia::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 1px solid var(--c-gilt);
+  pointer-events: none;
 }
 .rmhc-root .mh-fascia-kicker {
   grid-column: 1 / -1;
-  font-family: var(--mh-mono);
-  font-size: 12px;
-  letter-spacing: 0.2em;
+  font-family: var(--mh-sc);
+  font-size: 13px;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--mh-paint);
+  color: var(--pg-muted);
 }
 .rmhc-root .mh-fascia-name {
-  font-family: var(--mh-serif);
-  font-weight: 600;
+  font-family: var(--mh-sc);
+  font-weight: 400;
   font-size: clamp(54px, 11vh, 118px);
-  line-height: 0.92;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--mh-paint);
-  /* the painter's shadow: one hard offset, no blur */
-  text-shadow: 0.035em 0.04em 0 #0d0407;
+  line-height: 0.95;
+  letter-spacing: 0.04em;
+  color: var(--pg-ink);
   margin: 0;
   white-space: nowrap;
 }
 .rmhc-root .mh-fascia-tag {
-  font-family: var(--mh-serif);
+  font-family: var(--mh-text);
   font-style: italic;
   font-weight: 500;
-  font-size: clamp(20px, 2.3vw, 30px);
+  font-size: clamp(18px, 2vw, 26px);
   line-height: 1.15;
   max-inline-size: 24ch;
-  color: #f4ead6;
+  color: var(--pg-ink);
   text-wrap: balance;
   padding-block-end: 6px;
 }
@@ -163,30 +165,32 @@
   flex: none;
   scroll-snap-align: start;
   --open: 1;
-  --door-paint: #5a1613;
+  --door-paint: var(--livery-x);
 }
-.rmhc-root .mh-door[data-model='x'] { --door-paint: #5c1714; }
-.rmhc-root .mh-door[data-model='comfort'] { --door-paint: #3d1020; }
-.rmhc-root .mh-door[data-model='black'] { --door-paint: #161310; }
-.rmhc-root .mh-door[data-model='green'] { --door-paint: #123a28; }
-.rmhc-root .mh-door[data-model='xl'] { --door-paint: #17305a; }
-.rmhc-root .mh-door[data-model='bike'] { --door-paint: #705412; }
-.rmhc-root .mh-door[data-model='heli'] { --door-paint: #26384a; }
+.rmhc-root .mh-door[data-model='x'] { --door-paint: var(--livery-x); }
+.rmhc-root .mh-door[data-model='comfort'] { --door-paint: var(--livery-comfort); }
+.rmhc-root .mh-door[data-model='black'] { --door-paint: var(--livery-black); }
+.rmhc-root .mh-door[data-model='green'] { --door-paint: var(--livery-green); }
+.rmhc-root .mh-door[data-model='xl'] { --door-paint: var(--livery-xl); }
+.rmhc-root .mh-door[data-model='bike'] { --door-paint: var(--livery-bike); }
+.rmhc-root .mh-door[data-model='heli'] { --door-paint: var(--livery-heli); }
 .rmhc-root .mh-door-link {
   display: grid;
   inline-size: calc(var(--k) * var(--dm));
-  color: #f4ead6;
+  color: var(--pg-ink);
 }
 /* The opening: a stone surround (heavier lintel, plain jambs), the lit room, and two boarded leaves in front. */
 .rmhc-root .mh-opening {
   position: relative;
   display: block;
   block-size: calc(var(--k) * var(--dh));
-  border: calc(var(--k) * 0.14) solid #6f655a;
-  border-block-start-width: calc(var(--k) * 0.34);
-  background: #0c0907;
+  border: calc(var(--k) * 0.14) solid var(--door-paint);
+  outline: 1px solid var(--c-gilt);
+  outline-offset: calc(var(--k) * -0.07);
+  border-radius: calc(var(--k) * 1.1) calc(var(--k) * 1.1) 0 0;
+    background: var(--door-paint);
   box-shadow:
-    0 0 0 2px #14100d,
+    inset 0 1px 0 #ffffff14,
     0 18px 28px -10px rgb(0 0 0 / 0.7);
   perspective: 1100px;
   overflow: clip;
@@ -196,7 +200,7 @@
   inset: 0;
   overflow: clip;
   background:
-    radial-gradient(ellipse 80% 70% at 50% 24%, #efe0b8 0%, #bfae85 52%, #7b6d55 100%);
+    var(--door-paint);
 }
 .rmhc-root .mh-door-plate {
   position: absolute;
@@ -210,11 +214,11 @@
   position: absolute;
   inset-block: 0;
   inline-size: 50%;
-  background:
-    linear-gradient(90deg, rgb(255 226 160 / 0.12), transparent 45%, rgb(0 0 0 / 0.3)),
-    repeating-linear-gradient(90deg, transparent 0 calc(25% - 1.5px), rgb(0 0 0 / 0.5) calc(25% - 1.5px) 25%),
-    var(--door-paint);
-  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.55);
+  background: var(--door-paint);
+  box-shadow:
+    inset 0 1px 0 #ffffff14,
+    inset 0 0 0 calc(var(--k) * 0.09) var(--door-paint),
+    inset 0 0 0 calc(var(--k) * 0.09 + 1px) var(--c-gilt);
   transition: transform 520ms cubic-bezier(0.3, 0.7, 0.2, 1), filter 520ms linear;
   /* a leaf opens inward, into the room, and stands edge-on in its own jamb: it never reaches the next door */
   filter: brightness(calc(1 - var(--open) * 0.4));
@@ -235,7 +239,8 @@
   inline-size: 84%;
   block-size: max(5px, calc(var(--k) * 0.13));
   margin-block-start: calc(var(--k) * -0.065);
-  background: linear-gradient(180deg, #34302b, #0b0a09 60%);
+  background: rgb(0 0 0 / 0.35);
+  border-block: 1px solid rgb(212 175 90 / 0.5);
   clip-path: polygon(0 0, 90% 0, 100% 50%, 90% 100%, 0 100%);
 }
 .rmhc-root .mh-leaf-a .mh-strap {
@@ -251,11 +256,11 @@
   inset-block-start: 22%;
   text-align: center;
   font-family: var(--mh-serif);
-  font-weight: 700;
+  font-weight: 400;
   font-size: calc(var(--k) * 1.1);
   line-height: 1;
   font-variant-numeric: lining-nums;
-  color: #f1e6c8;
+  color: var(--mh-paint);
   /* Painted on the closed leaf; edge-on and unreadable once it swings, so it goes with it. */
   opacity: calc(0.92 * (1 - var(--open)));
 }
@@ -265,7 +270,7 @@
   inset-inline-start: 0;
   inline-size: calc(var(--k) * 0.26);
   block-size: calc(var(--k) * 0.26);
-  border: 2px solid #b9a77a;
+  border: 2px solid var(--c-gilt);
   border-radius: 50%;
   corner-shape: round;
 }
@@ -280,15 +285,15 @@
   justify-items: start;
   margin-block-start: 14px;
   padding: 10px 14px 12px;
-  background: #15100d;
-  border-block-start: 2px solid var(--mh-paint);
+  background: var(--c-lacquer);
+  border-block-start: 1px solid var(--c-gilt);
 }
 .rmhc-root .mh-door-no {
   position: absolute;
   inset-block-start: 8px;
   inset-inline-end: 14px;
   font-family: var(--mh-serif);
-  font-weight: 700;
+  font-weight: 400;
   font-size: 30px;
   line-height: 1;
   font-variant-numeric: lining-nums;
@@ -296,17 +301,18 @@
 }
 .rmhc-root .mh-door-name {
   font-family: var(--mh-serif);
-  font-weight: 500;
-  font-size: 34px;
+  font-weight: 400;
+  font-size: 30px;
   line-height: 1;
-  color: #f4ead6;
+  letter-spacing: 0.02em;
+  color: var(--pg-ink);
 }
 .rmhc-root .mh-door-epithet {
-  font-family: var(--mh-serif);
+  font-family: var(--mh-text);
   font-style: italic;
   font-weight: 500;
-  font-size: 20px;
-  color: var(--mh-paint);
+  font-size: 18px;
+  color: var(--pg-muted);
 }
 .rmhc-root .mh-door-meta {
   display: grid;
@@ -314,7 +320,7 @@
   font-family: var(--mh-mono);
   font-size: 12px;
   line-height: 1.5;
-  color: #c9bfae;
+  color: var(--pg-muted);
 }
 .rmhc-root .mh-door-link:hover .mh-door-name,
 .rmhc-root .mh-door-link:focus-visible .mh-door-name {
@@ -341,32 +347,15 @@
   justify-content: space-between;
   gap: 12px 32px;
   padding: 14px var(--c-pad) calc(14px + env(safe-area-inset-bottom, 0px));
-  background: linear-gradient(180deg, #2a2420, #171310);
-  border-block-start: 4px solid #4a4038;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
+  background: var(--chrome-bg);
+  border-block-start: 1px solid var(--c-gilt);
 }
 .rmhc-root .mh-plinth-line {
   max-inline-size: 58ch;
   font-size: 15px;
   line-height: 1.5;
-  color: #d3c9b8;
+  color: var(--pg-muted);
   text-wrap: pretty;
-}
-.rmhc-root .mh-index .rmhc-cta {
-  background: var(--pg-accent);
-  color: var(--pg-accent-ink);
-  border-color: var(--pg-accent);
-  font-family: var(--mh-mono);
-  font-size: 13px;
-  letter-spacing: 0.08em;
-}
-.rmhc-root .mh-index .rmhc-cta.rmhc-cta-line {
-  background: transparent;
-  color: var(--pg-ink);
-  border-color: var(--pg-accent);
-}
-.rmhc-root .mh-index .rmhc-cta:hover {
-  filter: brightness(1.08);
 }
 
 /* ── below the wall: plain text on the night ground ── */
@@ -392,23 +381,25 @@
   min-inline-size: 0;
 }
 .rmhc-root .mh-kicker {
-  font-family: var(--mh-mono);
-  font-size: 12px;
-  letter-spacing: 0.16em;
+  font-family: var(--mh-sc);
+  font-size: 13px;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--pg-accent);
+  color: var(--pg-muted);
+  padding-block-start: 10px;
+  border-block-start: 1px solid var(--c-gilt);
 }
 .rmhc-root .mh-h2 {
   font-family: var(--mh-serif);
-  font-weight: 500;
+  font-weight: 400;
   font-size: clamp(34px, 3.8vw, 54px);
   line-height: 1;
-  letter-spacing: -0.01em;
+  letter-spacing: 0.02em;
   text-wrap: balance;
 }
 .rmhc-root .mh-h3 {
   font-family: var(--mh-serif);
-  font-weight: 600;
+  font-weight: 400;
   font-size: 26px;
   line-height: 1.1;
   margin-block-end: 6px;
@@ -432,16 +423,17 @@
   align-items: center;
   min-block-size: 44px;
   justify-self: start;
-  color: var(--pg-accent);
-  font-family: var(--mh-mono);
-  font-size: 13px;
-  letter-spacing: 0.08em;
+  color: var(--pg-ink);
+  font-family: var(--mh-sc);
+  font-size: 14px;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   text-decoration: underline;
-  text-underline-offset: 5px;
+  text-decoration-color: var(--c-gilt);
+  text-underline-offset: 6px;
 }
 .rmhc-root .mh-more:hover {
-  color: var(--pg-ink);
+  text-decoration-thickness: 2px;
 }
 .rmhc-root .mh-links {
   display: flex;
@@ -449,12 +441,12 @@
   gap: 0 24px;
 }
 .rmhc-root .mh-equation {
-  font-family: var(--mh-serif);
+  font-family: var(--mh-text);
   font-style: italic;
   font-weight: 500;
   font-size: clamp(28px, 3.2vw, 46px);
   line-height: 1.15;
-  color: var(--pg-accent);
+  color: var(--pg-ink);
   font-variant-numeric: lining-nums;
   max-inline-size: 24ch;
 }
@@ -484,16 +476,16 @@
   gap: 12px;
   min-block-size: 44px;
   padding-block: 10px;
-  border-block-end: 1px solid rgb(246 198 103 / 0.22);
+  border-block-end: 1px solid rgb(212 175 90 / 0.3);
 }
 .rmhc-root .mh-lineage-name {
   font-family: var(--mh-serif);
-  font-weight: 600;
+  font-weight: 400;
   font-size: 24px;
 }
 .rmhc-root .mh-lineage-rule {
   flex: 1;
-  border-block-end: 1px dotted rgb(246 198 103 / 0.5);
+  border-block-end: 1px dotted rgb(212 175 90 / 0.5);
   min-inline-size: 16px;
 }
 .rmhc-root .mh-lineage-ancestor {
@@ -502,10 +494,12 @@
   text-align: end;
 }
 .rmhc-root .mh-lineage-row:hover .mh-lineage-name {
-  color: var(--pg-accent);
+  text-decoration: underline;
+  text-decoration-color: var(--c-gilt);
+  text-underline-offset: 6px;
 }
 .rmhc-root .mh-coach {
-  font-family: var(--mh-serif);
+  font-family: var(--mh-text);
   font-style: italic;
   font-weight: 500;
   font-size: clamp(32px, 4vw, 56px);
@@ -542,7 +536,7 @@
   }
   .rmhc-root .mh-fascia-name {
     font-size: clamp(44px, 14vw, 64px);
-    letter-spacing: 0.1em;
+    letter-spacing: 0.04em;
   }
   .rmhc-root .mh-lantern {
     display: none;

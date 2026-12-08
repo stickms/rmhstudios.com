@@ -75,7 +75,7 @@ export function RidesharePage() {
           </div>
         </div>
 
-        <div className="rk-meter">
+        <div className="rk-meter rmhc-site-tokens">
           <label className="rk-meter-label" htmlFor="rk-km">
             {t('estimator-distance', { defaultValue: 'Trip distance' })}
           </label>

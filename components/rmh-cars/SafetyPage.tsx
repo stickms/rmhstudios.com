@@ -359,9 +359,9 @@ export function SafetyPage() {
         <div className="sf-stage">
           <div className="sf-sky" aria-hidden="true" />
           <div className="sf-ground" aria-hidden="true" />
-          <header className="sf-head">
-            <p className="sf-kicker">{t('safety-kicker', { defaultValue: 'Safety' })}</p>
-            <h1 className="sf-title">{t('safety-title', { defaultValue: 'Safe conduct' })}</h1>
+          <header className="sf-head rmhc-head">
+            <p className="rmhc-head-kicker">{t('safety-kicker', { defaultValue: 'Safety' })}</p>
+            <h1 className="rmhc-head-title">{t('safety-title', { defaultValue: 'Safe conduct' })}</h1>
             <p className="sf-line">
               {t('safety-line', {
                 defaultValue: 'A coach used to travel under a letter of safe conduct. Ours is a set of rules built into the rideshare itself, before, during and after every trip.',

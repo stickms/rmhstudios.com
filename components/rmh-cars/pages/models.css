@@ -1,11 +1,11 @@
 /* ════════════════════════════════════════════════════════════════════════
-   RMH Cars showroom: a drawing office. Palette data-pg="models" (rmh-cars.css): pale blue-print paper, navy ink.
-   Loaded by app/routes/rmh-cars/models/index.tsx only. Pathway Extreme (rmh-cars-models.css), set condensed, for
-   the title, zone letters and names; figures in the site mono; reading in Lora.
+   RMH Cars showroom: a drawing office. The sheet is one buff document with a gilt keyline on the lacquer page (the
+   site scheme, rmh-cars.css). Loaded by app/routes/rmh-cars/models/index.tsx only. Marcellus SC for the zone
+   letters, names and chips; dimensions and figures in DM Mono; reading in Lora.
    ════════════════════════════════════════════════════════════════════════ */
 
 .rmhc-root .ms-page {
-  --ms-sans: 'Pathway Extreme', 'Noto Sans Arabic', 'Arial Narrow', system-ui, sans-serif;
+  --ms-sans: var(--c-display);
   --ms-mono: var(--site-font-mono, 'DM Mono'), ui-monospace, monospace;
   --ms-row-h: 148px;
   padding-block-end: 0;
@@ -19,10 +19,8 @@
 }
 .rmhc-root .ms-head {
   display: grid;
-  gap: 12px;
   max-inline-size: 72ch;
 }
-.rmhc-root .ms-kicker,
 .rmhc-root .ms-block-h,
 .rmhc-root .ms-sheetnote {
   font-family: var(--ms-mono);
@@ -31,55 +29,49 @@
   text-transform: uppercase;
   color: var(--pg-muted);
 }
-.rmhc-root .ms-title {
-  font-family: var(--ms-sans);
-  font-weight: 700;
-  font-stretch: 75%;
-  font-size: clamp(52px, 8vw, 104px);
-  line-height: 0.92;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: var(--pg-ink);
-}
-.rmhc-root .ms-lede {
-  max-inline-size: 60ch;
-  text-wrap: pretty;
-}
+
 .rmhc-root .ms-h2 {
   font-family: var(--ms-sans);
-  font-weight: 700;
-  font-stretch: 75%;
+  font-weight: 400;
   font-size: clamp(22px, 2.4vw, 30px);
   letter-spacing: 0.04em;
-  text-transform: uppercase;
   line-height: 1.1;
 }
 
-/* ── the sheet ── */
+/* ── the sheet: one buff document, a gilt keyline 6px inside its edge. Inside it the page variables read as paper. ── */
 .rmhc-root .ms-sheet {
+  --pg-bg: var(--pg-paper);
+  --pg-ink: var(--pg-paper-ink);
+  --pg-muted: var(--pg-paper-muted);
+  --pg-accent: var(--pg-paper-claret);
+  --pg-line: var(--pg-paper-line);
+  --pg-grid: rgb(138 106 40 / 0.4);
   position: relative;
-  border: 2px solid var(--pg-ink);
+  border: 1px solid var(--pg-paper-line);
+  color: var(--pg-ink);
   background:
     linear-gradient(var(--pg-grid) 1px, transparent 1px) 0 0 / 32px 32px,
     linear-gradient(90deg, var(--pg-grid) 1px, transparent 1px) 0 0 / 32px 32px,
     var(--pg-bg);
   display: grid;
 }
+.rmhc-root .ms-sheet :focus-visible {
+  outline-color: var(--pg-paper-claret);
+}
 .rmhc-root .ms-sheet::after {
   content: '';
   position: absolute;
   inset: 6px;
-  border: 1px solid var(--pg-ink);
+  border: 1px solid var(--pg-paper-line);
   pointer-events: none;
 }
 .rmhc-root .ms-zones {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  border-block-end: 1px solid var(--pg-ink);
+  border-block-end: 1px solid var(--pg-paper-line);
   background: var(--pg-bg);
   font-family: var(--ms-sans);
-  font-stretch: 75%;
-  font-weight: 700;
+  font-weight: 400;
   font-size: 13px;
   letter-spacing: 0.04em;
   color: var(--pg-muted);
@@ -99,7 +91,7 @@
   gap: 14px 28px;
   padding: 16px clamp(16px, 3vw, 32px);
   background: var(--pg-bg);
-  border-block-end: 1px solid var(--pg-ink);
+  border-block-end: 1px solid var(--pg-paper-line);
 }
 .rmhc-root .ms-controls .ms-h2 {
   margin-inline-end: auto;
@@ -130,7 +122,7 @@
   inset-block-start: calc(var(--ms-i) * var(--ms-row-h));
   block-size: var(--ms-row-h);
   display: grid;
-  grid-template-columns: 52px minmax(0, 1fr) minmax(150px, 210px) minmax(120px, 190px);
+  grid-template-columns: 56px minmax(0, 1fr) minmax(150px, 210px) minmax(120px, 190px);
   align-items: center;
   gap: 0 18px;
   padding-inline-end: clamp(14px, 2vw, 28px);
@@ -143,10 +135,15 @@
 .rmhc-root .ms-zone {
   justify-self: center;
   font-family: var(--ms-sans);
-  font-stretch: 75%;
-  font-weight: 700;
-  font-size: 30px;
-  color: var(--pg-accent);
+  font-weight: 400;
+  font-size: 22px;
+  inline-size: 40px;
+  block-size: 40px;
+  display: grid;
+  place-items: center;
+  background: var(--livery);
+  color: #f2ead6;
+  box-shadow: inset 0 0 0 3px var(--livery), inset 0 0 0 4px var(--c-gilt);
 }
 .rmhc-root .ms-car {
   inline-size: 100%;
@@ -169,12 +166,10 @@
 }
 .rmhc-root .ms-name-main {
   font-family: var(--ms-sans);
-  font-stretch: 75%;
-  font-weight: 700;
+  font-weight: 400;
   font-size: 28px;
   line-height: 1;
   letter-spacing: 0.02em;
-  text-transform: uppercase;
 }
 .rmhc-root .ms-name-epithet {
   font-style: italic;
@@ -189,7 +184,7 @@
   display: block;
   block-size: 6px;
   inline-size: calc(var(--ms-bar) * 100%);
-  background: var(--pg-accent);
+  background: var(--pg-paper-claret);
   transition: inline-size 520ms cubic-bezier(0.3, 0.7, 0.2, 1);
 }
 .rmhc-root .ms-value {
@@ -203,7 +198,7 @@
   text-transform: none;
   letter-spacing: 0.02em;
   background: var(--pg-bg);
-  border-block-start: 1px solid var(--pg-ink);
+  border-block-start: 1px solid var(--pg-paper-line);
 }
 
 /* ── overlay at one scale ── */
@@ -271,53 +266,54 @@
   background: transparent;
   color: var(--pg-ink);
   border: 1px solid var(--pg-accent);
+  border-radius: var(--c-radius);
   font-family: var(--ms-sans);
-  font-stretch: 75%;
-  font-weight: 700;
-  font-size: 16px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 14px;
+  letter-spacing: 0.08em;
   cursor: pointer;
 }
 .rmhc-root .ms-pick:hover {
-  background: rgb(28 79 209 / 0.08);
+  background: rgb(212 175 90 / 0.12);
 }
 .rmhc-root .ms-pick[aria-checked='true'] {
-  background: var(--pg-accent);
-  color: var(--pg-accent-ink);
+  background: var(--pg-fill);
+  color: var(--pg-fill-ink);
 }
 .rmhc-root .ms-pick-tick {
   font-size: 11px;
 }
 .rmhc-root .ms-stage {
-  border: 1px solid var(--pg-ink);
+  border: 1px solid var(--c-gilt-line);
   padding: 12px;
-  background:
-    linear-gradient(var(--pg-grid) 1px, transparent 1px) 0 0 / 32px 32px,
-    linear-gradient(90deg, var(--pg-grid) 1px, transparent 1px) 0 0 / 32px 32px,
-    var(--pg-bg);
+  background: var(--pg-panel);
 }
 .rmhc-root .ms-block {
+  position: relative;
   display: grid;
   gap: 10px;
-  padding: 16px 18px 20px;
-  border: 2px solid var(--pg-ink);
-  background: var(--pg-bg);
+  padding: 20px 22px 24px;
+  background: var(--pg-board);
+  border: 1px solid var(--pg-accent);
+  box-shadow: inset 0 1px 0 #ffffff14;
   align-content: start;
+}
+.rmhc-root .ms-block::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 1px solid var(--pg-accent);
+  pointer-events: none;
 }
 .rmhc-root .ms-block-name {
   font-family: var(--ms-sans);
-  font-stretch: 75%;
-  font-weight: 700;
   font-size: 40px;
   line-height: 1;
-  text-transform: uppercase;
   color: var(--pg-ink);
 }
 .rmhc-root .ms-block-epithet {
   font-style: italic;
   font-size: 18px;
-  color: var(--pg-accent);
+  color: var(--pg-muted);
 }
 .rmhc-root .ms-block-blurb {
   font-size: 16px;
@@ -327,11 +323,11 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   margin: 0;
-  border-block-start: 1px solid var(--pg-ink);
+  border-block-start: 1px solid var(--c-gilt-line);
 }
 .rmhc-root .ms-block-grid > div {
   padding: 8px 10px 8px 0;
-  border-block-end: 1px solid var(--pg-grid);
+  border-block-end: 1px solid var(--c-gilt-line);
 }
 .rmhc-root .ms-block-grid dt {
   font-family: var(--ms-mono);
@@ -346,37 +342,19 @@
   font-size: 15px;
   color: var(--pg-ink);
 }
-.rmhc-root .ms-block .rmhc-cta,
-.rmhc-root .ms-close .rmhc-cta {
-  background: var(--pg-accent);
-  color: var(--pg-accent-ink);
-  border-color: var(--pg-accent);
-  font-family: var(--ms-sans);
-  font-stretch: 75%;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  border-radius: 0;
+.rmhc-root .ms-block .rmhc-cta {
   justify-self: start;
-}
-.rmhc-root .ms-block .rmhc-cta-line,
-.rmhc-root .ms-close .rmhc-cta-line {
-  background: transparent;
-  color: var(--pg-ink);
-  border-color: var(--pg-accent);
 }
 .rmhc-root .ms-close {
   display: grid;
   gap: 10px;
   padding-block-start: 24px;
-  border-block-start: 2px solid var(--pg-ink);
+  border-block-start: 1px solid var(--pg-accent);
 }
 .rmhc-root .ms-close-line {
   font-family: var(--ms-sans);
-  font-stretch: 75%;
-  font-weight: 700;
+  font-weight: 400;
   font-size: clamp(28px, 3vw, 40px);
-  text-transform: uppercase;
   line-height: 1;
 }
 .rmhc-root .ms-close-actions {
