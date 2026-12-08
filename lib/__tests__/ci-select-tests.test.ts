@@ -4,7 +4,7 @@
  * a file, and the selection must include the test for it.
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -64,7 +64,21 @@ const repo: Record<string, string> = {
   'lib/__tests__/computed.test.ts': "import { load } from '../computed';\nit('loads', () => expect(load).toBeTruthy());",
   'lib/__tests__/proc.test.ts': "import { rss } from '../proc';\nit('rss', () => expect(rss).toBeTruthy());",
   'lib/__tests__/uses-reader.test.ts': "import { read } from '../repo-reader';\nit('reads', () => expect(read).toBeTruthy());",
-  'lib/__tests__/reads-data.test.ts': "import { readFileSync } from 'node:fs';\nit('reads', () => expect(readFileSync('docs/x.md', 'utf8')).toBeTruthy());",
+  // A reader names its data by a path from its own directory, by repository path, or by base name beside it.
+  'lib/__tests__/reads-data.test.ts': [
+    "import { readFileSync } from 'node:fs';",
+    "import { join } from 'node:path';",
+    "it('reads', () => expect(readFileSync('docs/x.md', 'utf8')).toBeTruthy());",
+    "const BASELINE = join(import.meta.dirname, 'baseline.json');",
+    "const FAR = readFileSync('lib/pages/fixtures/far.json', 'utf8');",
+    "const UP = readFileSync(join(import.meta.dirname, '../pages/fixtures/up.json'), 'utf8');",
+  ].join('\n'),
+  'lib/__tests__/baseline.json': '{}',
+  'lib/pages/fixtures/far.json': '{}',
+  'lib/pages/fixtures/up.json': '{}',
+  // Not a reader: a library loads the fixture by the name the test gives it.
+  'lib/__tests__/loads-golden.test.ts': "import { fixture } from './helpers/load';\nit('loads', () => expect(fixture('lib/pages/fixtures/golden.txt')).toBeTruthy());",
+  'lib/__tests__/helpers/load.ts': 'export const fixture = (name: string) => name;',
   'lib/__tests__/mock.test.ts': "vi.mock('../mocked', () => ({ real: false }));\nit('mocks', () => {});",
   'lib/__tests__/gone.test.ts': "import { gone } from '../gone';\nit('gone', () => expect(gone).toBe(1));",
   'lib/__tests__/prose.test.ts': "import { prose } from '../prose';\nit('prose', () => expect(prose).toBe(1));",
@@ -72,9 +86,29 @@ const repo: Record<string, string> = {
   'lib/__tests__/prepaint.test.ts': "import { run } from './prepaint-harness';\nit('runs', () => expect(run()).toBeTruthy());",
   'lib/__tests__/feature-loader.test.ts': "import { load } from '../feature-loader';\nit('loads', () => expect(load).toBeTruthy());",
   'lib/__tests__/__snapshots__/math.test.ts.snap': 'exports[`adds 1`] = `3`;',
-  'lib/__tests__/helpers/fixture.ts': "import { readdirSync } from 'node:fs';\nexport const list = () => readdirSync('lib');",
+  // A reader that names a file of the same base name elsewhere: it does not observe lib/pages/fixtures/golden.txt.
+  'lib/__tests__/helpers/fixture.ts': "import { readdirSync } from 'node:fs';\nexport const list = () => readdirSync('lib');\nexport const other = 'golden.txt';",
   'lib/__tests__/uses-helper.test.ts': "import { list } from './helpers/fixture';\nit('lists', () => expect(list()).toBeTruthy());",
   'lib/other-suite/__tests__/engine.test.ts': "import { add } from '../../math';\nit('adds', () => expect(add(1, 1)).toBe(2));",
+  // JSX text is not code: a `/*` or a lone backtick in it must not hide the imports after it.
+  'components/upload.tsx': [
+    "import { lazy } from 'react';",
+    'export const Hint = () => <p>Accepts image/* files up to 10 MB</p>;',
+    "export const Open = () => <button onClick={() => import('./heavy-editor')}>Edit</button>;",
+    '/** Help text. Call import (name) to load one. */',
+    'export const help = 1;',
+  ].join('\n'),
+  'components/heavy-editor.tsx': 'export default () => null;',
+  'components/keys.tsx': [
+    "import { lazy } from 'react';",
+    'export const Key = () => <p>Press ` key</p>;',
+    'const s = `a/*b`;',
+    "export const C = lazy(() => import('./C'));",
+    '/* end */',
+  ].join('\n'),
+  'components/C.tsx': 'export default () => null;',
+  'components/__tests__/upload.test.tsx': "import { Open } from '../upload';\nit('opens', () => expect(Open).toBeTruthy());",
+  'components/__tests__/keys.test.tsx': "import { C } from '../keys';\nit('loads', () => expect(C).toBeTruthy());",
   'scripts/vitest-global-gen.ts': "import { gen } from './gen-routes';\nexport default () => gen();",
   'scripts/gen-routes.ts': 'export const gen = () => {};',
   'docs/x.md': '# data',
@@ -136,10 +170,30 @@ describe('what a change selects', () => {
   });
 
   it('selects the test a snapshot belongs to, and the tests near a data file nothing imports', () => {
-    expect(select(['lib/__tests__/__snapshots__/math.test.ts.snap']).tests).toContain('lib/__tests__/math.test.ts');
-    expect(select(['lib/pages/fixtures/golden.txt']).tests).toEqual(withAlways('lib/pages/__tests__/golden.test.ts'));
+    // Only the owner: the tests beside a snapshot do not read it.
+    expect(select(['lib/__tests__/__snapshots__/math.test.ts.snap']).tests).toEqual(withAlways('lib/__tests__/math.test.ts'));
+    // The tests near it, and a test that names it without reading it. A reader elsewhere that names another
+    // golden.txt (helpers/fixture.ts) does not stop the widening.
+    expect(select(['lib/pages/fixtures/golden.txt']).tests).toEqual(
+      withAlways('lib/pages/__tests__/golden.test.ts', 'lib/__tests__/loads-golden.test.ts'),
+    );
     expect(select(['lib/pages/fixtures/notes.md']).tests).toEqual(withAlways());
     expect(select(['public/pages/fixtures/golden.txt']).tests).toEqual(withAlways());
+  });
+
+  it('does not widen for a data file a reader that runs names: by base name beside it, by path, or relatively', () => {
+    for (const data of ['lib/__tests__/baseline.json', 'lib/pages/fixtures/far.json', 'lib/pages/fixtures/up.json'])
+      expect(select([data]).tests).toEqual(withAlways());
+    // A reader no test reaches observes nothing: the widening stays.
+    const unreached = new Map([...sources].filter(([file]) => file !== 'lib/__tests__/reads-data.test.ts'));
+    unreached.set('scripts/reads-far.ts', "import { readFileSync } from 'node:fs';\nconst root = process.cwd();\nexport const far = readFileSync('lib/pages/fixtures/far.json');");
+    expect(select(['lib/pages/fixtures/far.json'], { sources: unreached }).tests).toContain('lib/pages/__tests__/golden.test.ts');
+  });
+
+  it('reads the imports a `/*` or a lone backtick in JSX text would blank, without taking comment prose for code', () => {
+    expect(select(['components/heavy-editor.tsx']).tests).toContain('components/__tests__/upload.test.tsx');
+    expect(select(['components/C.tsx']).tests).toContain('components/__tests__/keys.test.tsx');
+    expect(select(['docs/x.md']).tests).not.toContain('components/__tests__/upload.test.tsx');
   });
 
   it('counts a file whose text does not lex as reading the repository', () => {
@@ -256,6 +310,7 @@ describe('the pieces', () => {
     expect(blanked('a = 1 / 2; // c').text).toBe('a = 1 / 2;     ');
     expect(blanked('}\n/re/.test(x) // c').text).toBe('}\n/re/.test(x)     ');
     expect(blanked('import {\n  a, // the a\n} from "./a";').text).toBe('import {\n  a,         \n} from "./a";');
+    expect(blankComments('a = 1; /* b */ c(); // d').comments).toEqual(['/* b */', '// d']);
     expect(blanked('a = 1; /* open').ok).toBe(false);
     expect(blanked('a = `open ${b}').ok).toBe(false);
   });
@@ -363,6 +418,17 @@ describe('in the real repository', () => {
   it('selects the importers of a deleted catalog through the glob that matched it', async () => {
     const gone = 'locales/en/achievement-compare.json';
     expect((await selectWithout([gone], [gone])).tests).toContain('components/feed/__tests__/HomeComposer.test.tsx');
+  }, 60_000);
+
+  it('runs a ratchet baseline’s reader and a snapshot’s owner, not every test beside them', () => {
+    const beside = readdirSync(join(root, 'lib/__tests__')).filter((file) => /\.test\.tsx?$/.test(file));
+    const besideIn = (selected: string[]) => selected.filter((file) => /^lib\/__tests__\/[^/]+$/.test(file)).length;
+    const baseline = run('lib/__tests__/ui-handrolled-baseline.json');
+    expect(baseline).toContain('lib/__tests__/ui-handrolled-ratchet.test.ts');
+    expect(besideIn(baseline)).toBeLessThan(beside.length * 0.8);
+    const snapshot = run('lib/__tests__/__snapshots__/catalog-contract.test.ts.snap');
+    expect(snapshot).toContain('lib/__tests__/catalog-contract.test.ts');
+    expect(besideIn(snapshot)).toBeLessThan(beside.length * 0.8);
   }, 60_000);
 
   it('selects the test each snapshot belongs to', () => {

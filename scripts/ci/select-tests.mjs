@@ -23,12 +23,15 @@
  *    import (`import(\`../features/${id}/feature\`)`) is expanded the way Vite does, as a glob; a computed one that
  *    cannot be (`import(name)`) makes its module unknowable, which is treated like reading the repository (3), and
  *    so does a file whose text does not lex. References are read with the comments blanked by a lexer that knows
- *    strings, templates and regular expressions (`blankComments`), so a `/*` in a string cannot hide an import.
- *    A specifier that resolves to no file (a deleted module) still matches the changed path it named, and a glob
- *    still matches a changed path that is no longer on disk. A generated module that is built from its inputs
- *    rather than importing them (`GENERATED_FROM`) is a node that imports them, whether or not it is on disk.
- *    A changed `__snapshots__/<name>.snap` selects the test `<name>` beside the directory, and a changed data file
- *    (not code, not under public/) that nothing imports selects the tests in its directory and its parent's.
+ *    strings, templates and regular expressions (`blankComments`), so a `/*` in a string cannot hide an import. In a
+ *    .tsx or .jsx file the references inside comments are edges too, since JSX text (`image/*`) can look like a
+ *    comment's start to the lexer. A specifier that resolves to no file (a deleted module) still matches the
+ *    changed path it named, and a glob still matches a changed path that is no longer on disk. A generated module
+ *    that is built from its inputs rather than importing them (`GENERATED_FROM`) is a node that imports them,
+ *    whether or not it is on disk. A changed `__snapshots__/<name>.snap` selects the test `<name>` beside the
+ *    directory. A changed data file (not code, not Markdown, not under public/) that nothing imports selects the
+ *    modules that name it in a string, and, unless one of them is a reader that runs (3), the tests in its
+ *    directory and its parent's.
  * 3. Plus every test that can reach a module which reads the repository as data, at any depth: the import graph
  *    cannot see a file opened with `readFileSync`, listed with `readdirSync`/`globSync`, or a command run with
  *    `execSync`/`spawnSync`, so those tests run whatever changed. The detection is a pattern, like
@@ -100,17 +103,23 @@ const isSpace = (code) => code === 32 || code === 9 || code === 10 || code === 1
  * `ok` is false when the text does not lex (an unterminated comment or template): the caller then treats the file as
  * one the graph cannot see into, which widens the answer. A quote that does not close on its line ends at the line
  * break (JSX text such as `Don't` is not a string), so a misread can only reach the end of that line.
+ *
+ * `comments` is the original text of each blanked comment. JSX text is not code (`<p>Accepts image/* files</p>`), so
+ * in a .tsx file a `/*` there, or a lone backtick that shifts which `/*` is read as code, blanks code up to the next
+ * comment end; the caller reads references from these too (`selectTests`).
  * @param {string} source
- * @returns {{ text: string, ok: boolean }}
+ * @returns {{ text: string, ok: boolean, comments: string[] }}
  */
 export function blankComments(source) {
   const n = source.length;
   const parts = [];
+  const comments = [];
   let last = 0;
   let commentStart = -1;
   let commentEnd = -1;
   const blank = (start, end) => {
     const comment = source.slice(start, end);
+    comments.push(comment);
     parts.push(source.slice(last, start), /[\r\n]/.test(comment) ? comment.replace(/[^\r\n]/g, ' ') : ' '.repeat(comment.length));
     last = end;
     commentStart = start;
@@ -240,7 +249,7 @@ export function blankComments(source) {
   }
   if (braces.length) ok = false;
   parts.push(source.slice(last));
-  return { text: parts.join(''), ok };
+  return { text: parts.join(''), ok, comments };
 }
 
 /** Whether a module's own text makes it read the repository as data. */
@@ -361,6 +370,9 @@ export const GENERATED_FROM = {
 };
 
 const CODE_EXTENSION = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs|json)$/;
+const JSX = /\.(tsx|jsx)$/;
+/** A quoted string with no space in it: a candidate file name or path. */
+const PATH_LITERAL = /(['"`])([^'"`\s\\]+)\1/g;
 const SNAPSHOT = /^(.*\/)?__snapshots__\/([^/]+)\.snap$/;
 /** The directory a path's tests sit in, or beside: `` for the repository root. */
 const dirOf = (file) => {
@@ -406,12 +418,23 @@ export function selectTests({ changed, sources, files, aliases = {}, exclude = [
 
   const readers = new Set();
   for (const [file, text] of sources) {
-    const { text: source, ok } = blankComments(text);
+    const { text: source, ok, comments } = blankComments(text);
     // Text that does not lex cannot be read for references: count it as a reader, which runs its tests always.
     if (!ok) readers.add(file);
     if (readsRepository(file, source)) readers.add(file);
     const { specifiers, globs, templates, computed } = extractReferences(source);
     if (computed) readers.add(file);
+    // In JSX the lexer can take text for a comment's start and blank real code (`blankComments`), so the references
+    // written in a .tsx file's comments are edges too. Only edges: a comment's prose never makes the file a reader.
+    // A commented-out import costs one extra edge.
+    if (JSX.test(file)) {
+      for (const comment of comments) {
+        const more = extractReferences(comment);
+        specifiers.push(...more.specifiers);
+        globs.push(...more.globs);
+        templates.push(...more.templates);
+      }
+    }
     for (const spec of specifiers) {
       const hit = resolve(file, spec);
       if (!hit) continue;
@@ -460,6 +483,35 @@ export function selectTests({ changed, sources, files, aliases = {}, exclude = [
     });
   };
 
+  /** Every module that reads the repository or reaches one that does: the tests among them run whatever changed. */
+  const readerReach = reach(readers);
+  /** Whether a module runs whatever changed: it reaches a reader, and an in-suite test reaches it. */
+  const alwaysRuns = (file) => readerReach.has(file) && [...reach([file])].some(inSuite);
+  /**
+   * The modules that name a data file in a string: by its repository path, by a path that resolves to it from the
+   * module's directory, or, from a module in the directories the widening below would run, by its base name. A
+   * basename alone elsewhere in the repository may name another file of that name, so it does not count.
+   */
+  const namersOf = (file) => {
+    const base = path.posix.basename(file);
+    const dir = dirOf(file);
+    const near = new Set([dir, dir ? `${dir}/__tests__` : '__tests__']);
+    if (dir) for (const up of [dirOf(dir), dirOf(dir) ? `${dirOf(dir)}/__tests__` : '__tests__']) near.add(up);
+    const out = [];
+    for (const [module, text] of sources) {
+      if (!text.includes(base)) continue;
+      for (const m of blankComments(text).text.matchAll(PATH_LITERAL)) {
+        const literal = m[2];
+        if (path.posix.basename(literal) !== base) continue;
+        if (literal === file || path.posix.join(dirOf(module), literal) === file || (literal === base && near.has(dirOf(module)))) {
+          out.push(module);
+          break;
+        }
+      }
+    }
+    return out;
+  };
+
   const changedRoots = [];
   for (const file of changed) {
     changedRoots.push(file);
@@ -483,17 +535,23 @@ export function selectTests({ changed, sources, files, aliases = {}, exclude = [
     // A data file nothing imports may still be read by a test near it without the test's own code reading it (a
     // file snapshot, a fixture a library loads by name): run the tests in its directory and its parent's, each with
     // its __tests__. Not Markdown: prose is observed only by a test that reads it (a reader, run always) or
-    // imports it (`?raw`, an edge), and a guide's edit would otherwise run every test beside it.
-    if (!referenced && !CODE.test(file) && !file.endsWith('.md') && !file.startsWith('public/')) {
-      const dir = dirOf(file);
-      changedRoots.push(...testsIn(dir));
-      if (dir) changedRoots.push(...testsIn(dirOf(dir)));
+    // imports it (`?raw`, an edge), and a guide's edit would otherwise run every test beside it. Not a snapshot,
+    // whose owner is a root above. Not a file a reader that runs names (a ratchet's baseline JSON): that reader runs
+    // whatever changed, and the modules that name it are roots.
+    if (!referenced && !snapshot && !CODE.test(file) && !file.endsWith('.md') && !file.startsWith('public/')) {
+      const namers = namersOf(file);
+      changedRoots.push(...namers);
+      if (!namers.some(alwaysRuns)) {
+        const dir = dirOf(file);
+        changedRoots.push(...testsIn(dir));
+        if (dir) changedRoots.push(...testsIn(dirOf(dir)));
+      }
     }
   }
   const selected = new Set();
   for (const file of reach(changedRoots)) if (inSuite(file)) selected.add(file);
   const fromChanges = selected.size;
-  for (const file of reach(readers)) if (inSuite(file)) selected.add(file);
+  for (const file of readerReach) if (inSuite(file)) selected.add(file);
   if (!selected.size) return { mode: 'none', reason: 'no test reaches a changed file', tests: [] };
   if (selected.size >= allTests.length * maxShare)
     return { mode: 'all', reason: `${selected.size} of ${allTests.length} test files are affected`, tests: [] };
