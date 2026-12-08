@@ -211,7 +211,6 @@ function AdminRidesharePage() { const fmt = useLocaleFormat();
         defaultValue: 'Review and verify community drivers, and browse every ride placed across the community.',
       })}
       backLabel={t('back-to-admin', { defaultValue: 'Back to admin' })}
-      wide
     >
       <PageTabs
         value={view}

@@ -219,7 +219,7 @@ export function ProcessesTab({ overview }: { overview: PerfOverview }) {
           ))}
         </div>
       )}
-      <div className="grid gap-3 lg:grid-cols-2">
+      <div className="grid gap-3">
         {all.map((p) => (
           <ProcessCard key={`${p.service}:${p.hostname}:${p.pid}`} p={p} />
         ))}

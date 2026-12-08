@@ -18,8 +18,8 @@ function AlarmsPage() {
   const { t } = useTranslation('f-oncall');
   const { alarm } = Route.useSearch();
   return (
-    <PageLayout title={t('page-title', { defaultValue: 'On-call alarms' })} wide backTo="/admin">
-      <AdminBody width="wide">
+    <PageLayout title={t('page-title', { defaultValue: 'On-call alarms' })} backTo="/admin">
+      <AdminBody>
         <AlarmsPanel focusKey={alarm} />
       </AdminBody>
     </PageLayout>

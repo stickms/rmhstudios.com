@@ -1,7 +1,7 @@
 /* Settings, in Meniscus (docs/design-language.md section 11, Settings).
 
-   Two panes from 1024px: the list of settings pages in a stem-like pool (SettingsNav, the current page its pearl
-   droplet), and the page's groups. A group is a quiet heading, a one-line explanation, and its rows poured into one
+   From 1024px the page's groups read in the shell's one column and the list of settings pages (SettingsNav, the
+   current page its pearl droplet) stands in the frame's end track, where the margin stands on other pages. A group is a quiet heading, a one-line explanation, and its rows poured into one
    pool on the 28px curve. A row is 56px: the name and an optional explanation at the start, the control at the end,
    with a hairline from the text column between rows. Nothing has a border and a shadow; nothing moves at rest. */
 
@@ -140,19 +140,20 @@ button.settings-row {
 .settings-nav {
   display: none;
 }
+/* The column keeps the shell's box (site-shell.css, "ONE FRAME FOR EVERY PAGE"): the same start and end as the feed.
+   The list stands in the frame's end track, one gutter past the column's inline end, where the margin stands on other
+   pages (the page renders <NoMargin />, so that track is empty). The track is the stem's width from 1280px; below that
+   it is at least 206px (a 1024px window with a classic scrollbar), so the list takes 200px there. */
 @media (min-width: 1024px) {
   .site-shell .site-main [data-slot='site-main-column']:has(.settings-nav) {
     position: relative;
-    max-inline-size: 984px;
     min-block-size: calc(100dvh - 40px);
-    margin-inline: auto;
-    padding-inline-start: 228px;
   }
   .settings-nav {
     display: block;
     position: absolute;
     inset-block: 0;
-    inset-inline-start: 0;
+    inset-inline-start: calc(100% + var(--shell-gap, 24px));
     inline-size: 200px;
   }
   /* The list says where you are, so the Back pill gives way to it. */
@@ -166,29 +167,22 @@ button.settings-row {
   display: none;
 }
 @media (min-width: 1280px) {
-  /* With no margin, the end column the frame keeps for centring is given to the list, or on the hub (which is the
-     list) to an even field the hub's column centres in. */
-  .site-shell .site-shell__frame:has(.settings-page) {
-    grid-template-columns: var(--shell-nav) minmax(0, 1fr);
-  }
-  .site-shell .site-main [data-slot='site-main-column']:has(.settings-page):not(:has(.settings-nav)) {
-    max-inline-size: 720px;
-    margin-inline: auto;
-  }
-  .site-shell .site-main [data-slot='site-main-column']:has(.settings-nav) {
-    padding-inline-start: 300px;
-  }
   .settings-nav {
-    inline-size: 264px;
+    inline-size: var(--shell-nav, 232px);
   }
 }
 /* The index's own rows (site-shell.css) on the bare ground, so the stem stays the one tinted column; pinned 16px under
    the window's top as the groups scroll. A list taller than the window scrolls in itself and fades out over its last
-   24px, with 24px of room after the last row so scrolling to the end shows that row whole, never cut in half. */
+   24px, with 24px of room after the last row so scrolling to the end shows that row whole, never cut in half. The
+   scroller reaches 12px past the list on both sides and pads that back (as the shell's margin does), so the rows'
+   focus rings and pills are cut 12px outside them, never at their edge; it never scrolls sideways. */
 .settings-nav__pool {
   position: sticky;
   inset-block-start: 16px;
   max-block-size: calc(100dvh - 32px);
+  margin-inline: -12px;
+  padding-inline: 12px;
+  overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;

@@ -22,7 +22,7 @@ function InsightsPage() {
   const { t } = useTranslation('f-ops');
   const [tab, setTab] = useState<TabId>('cohorts');
   return (
-    <PageLayout title={t('page-title', { defaultValue: 'Insights' })} wide backTo="/admin">
+    <PageLayout title={t('page-title', { defaultValue: 'Insights' })} backTo="/admin">
       <AdminBody>
         <Tabs
           aria-label={t('page-tabs', { defaultValue: 'Insight tools' })}

@@ -8,33 +8,32 @@ import './lockdown.css';
  * The one document frame for /terms, /privacy, /cookies, /copyright and /security. They are pages of the site, inside
  * the Steel shell like every other (sidebar, margin, page title from `PageLayout`), and their body is prose on the page
  * ground: no panel, no page chrome of their own. `children` is the document's headings, paragraphs and lists, styled by
- * `.legal-content__body` (lockdown.css); the security page passes `wide`, which uses the full content column and stacks
- * its own sections with a gap.
+ * `.legal-content__body` (lockdown.css); the security page passes `stacked`, which stacks its own sections with a gap.
+ * Every document sits in the shell's one reading column; none takes a wider frame.
  */
 export function LegalLayout({
   title,
   updatedDate,
-  wide,
+  stacked,
   children,
 }: {
   title: string;
   updatedDate?: string;
-  /** Use the whole content column instead of the 640px reading measure. */
-  wide?: boolean;
+  /** Stack the document's own sections with a gap (the security page), instead of running them as one prose flow. */
+  stacked?: boolean;
   children: ReactNode;
 }) {
   const { t } = useTranslation('c-lockdown');
   return (
     <PageLayout
       title={title}
-      wide={wide}
       description={
         updatedDate
           ? t('last-updated', { defaultValue: 'Last updated: {{date}}', date: updatedDate })
           : undefined
       }
     >
-      <article className={cn('legal-content__body', wide && 'flex flex-col gap-8')}>{children}</article>
+      <article className={cn('legal-content__body', stacked && 'flex flex-col gap-8')}>{children}</article>
     </PageLayout>
   );
 }

@@ -56,7 +56,6 @@ function BuildIssuesPage() {
       description={build.title}
       backTo={`/builds/${build.slug}`}
       backLabel={t('back-to-build', { defaultValue: 'Back to the build' })}
-      wide
     >
       <div className="pt-2 pb-12">
         <BuildIssues buildId={build.id} />

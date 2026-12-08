@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { AdminBody } from '@/components/admin/AdminBody';
 import { DailyPuzzlesAdmin } from '@/components/admin/DailyPuzzlesAdmin';
 import { PageLayout } from '@/components/feed/PageLayout';
-import { NoMargin } from '@/components/shell/NoMargin';
 
 export const Route = createFileRoute('/_site/admin/daily-puzzles')({
   head: () => ({
@@ -21,11 +20,9 @@ function AdminDailyPuzzlesPage() {
         defaultValue:
           'The coming puzzles with their answers, what players reported, and a way to replace one before its day starts.',
       })}
-      wide
       backTo="/admin"
     >
-      <NoMargin />
-      <AdminBody width="wide">
+      <AdminBody>
         <DailyPuzzlesAdmin />
       </AdminBody>
     </PageLayout>

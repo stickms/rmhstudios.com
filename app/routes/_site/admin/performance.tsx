@@ -45,7 +45,7 @@ function PerformancePage() {
   const arrival = useArrival(!(loading && !data));
 
   return (
-    <PageLayout title={t('page-title', { defaultValue: 'Performance' })} wide backTo="/admin">
+    <PageLayout title={t('page-title', { defaultValue: 'Performance' })} backTo="/admin">
       <PageTabs
         aria-label={t('page-tabs', { defaultValue: 'Performance views' })}
         value={tab}
@@ -68,7 +68,7 @@ function PerformancePage() {
           { id: 'profiler', label: t('tab-profiler', { defaultValue: 'Profiler' }), icon: Flame },
         ]}
       />
-      <AdminBody width="wide">
+      <AdminBody>
         <div className="flex flex-wrap items-center gap-3">
           <label className="flex items-center gap-2 t-body text-site-text-muted">
             <Switch

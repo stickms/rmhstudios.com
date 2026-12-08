@@ -514,7 +514,7 @@ a.sec-card:hover .sec-card__tag--link { color: var(--site-accent-hover); }
 .sec-bounty-table { width: 100%; min-width: 640px; border-collapse: collapse; font-size: 0.9rem; }
 .sec-bounty-table th,
 .sec-bounty-table td {
-  text-align: left;
+  text-align: start;
   padding: 14px clamp(18px, 3vw, 26px);
   vertical-align: top;
   border-top: 1px solid var(--site-border);
@@ -725,7 +725,7 @@ a.sec-card:hover .sec-card__tag--link { color: var(--site-accent-hover); }
 .legal-content__body .sec-bounty-table-wrap { margin-bottom: 1rem; }
 .legal-content__body .sec-disclosure {
   padding: 1.5rem;
-  text-align: left;
+  text-align: start;
 }
 .legal-content__body .sec-disclosure .sec-form { margin: 1.5rem 0 0.5rem; }
 .legal-content__body .sec-disclosure__meta { margin: 1.5rem 0 0; max-width: none; }

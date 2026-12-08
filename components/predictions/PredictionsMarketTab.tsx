@@ -82,7 +82,7 @@ export function PredictionsMarketTab({ coins, setCoins, signedIn }: Props) {
   ];
 
   return (
-    <div className="flex flex-col gap-4 px-4 pb-12">
+    <div className="flex flex-col gap-4 pb-12">
       {/* Filter row + create. The filters were a hand-rolled row of tinted
           buttons with no tab semantics and their own active style — a third
           switcher look on the same page as the Markets/Games strip above it.

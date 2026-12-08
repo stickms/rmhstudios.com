@@ -26,7 +26,6 @@ export function CanvasAdminPage() {
       description={t('admin-page-desc', {
         defaultValue: 'Schedule community canvas events and moderate context notes on posts.',
       })}
-      wide
       backTo="/admin"
     >
       <AdminBody>

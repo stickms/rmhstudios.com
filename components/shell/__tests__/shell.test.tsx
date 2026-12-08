@@ -143,7 +143,7 @@ describe('the sidebar never scrolls: the lists give way to the globe and the foo
   });
 
   it('keeps the bulb a whole circle on a short window: it rises behind the last places instead of being cut', () => {
-    const short = /@media \(min-width: 1024px\) and \(max-height: 884px\), \(min-width: 1600px\) and \(max-height: 908px\) \{([\s\S]*?)\n\}\n/.exec(shell)![1]!;
+    const short = /@media \(min-width: 1024px\) and \(max-height: 884px\), \(min-width: 1280px\) and \(max-height: 908px\) \{([\s\S]*?)\n\}\n/.exec(shell)![1]!;
     expect(short).toMatch(/\.site-sidebar__globe-space \{\s*margin-block-start: calc\(76px - var\(--shell-nav, 208px\) \/ 2\);/);
     expect(short).not.toMatch(/globe-space \{[^}]*block-size/);
     // Under the stem's contents and never taking their clicks.

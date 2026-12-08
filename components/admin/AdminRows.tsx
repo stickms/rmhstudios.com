@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 /**
@@ -46,13 +46,37 @@ export function AdminSection({
 }
 
 /**
- * The one place an admin page may scroll sideways: a table too wide for a
- * phone scrolls inside this, to the screen edge, and the page itself never
- * does. The negative margin lets the table use the gutter while it scrolls.
+ * The one place an admin page may scroll sideways: a table wider than the
+ * column scrolls inside this and the page itself never does. Every admin page
+ * reads in the shell's one 640px column (site-shell.css, "ONE FRAME FOR EVERY
+ * PAGE"), so on a desktop too a dense table scrolls here rather than widening
+ * the page. Below 1024px the negative margin lets the table use the phone's
+ * gutter while it scrolls; from 1024px it stays inside the column box, the same
+ * start and end as every page. The box is a named region in the tab order, so a
+ * keyboard can scroll it (arrow keys once focused) and a screen reader says
+ * what it holds. `label` is already translated: what the table lists.
  */
-export function AdminScroll({ className, children }: { className?: string; children: ReactNode }) {
+export function AdminScroll({
+  label,
+  className,
+  children,
+  ...rest
+}: {
+  label: string;
+  className?: string;
+  children: ReactNode;
+} & Omit<ComponentProps<'div'>, 'className' | 'children' | 'aria-label'>) {
   return (
-    <div className={cn('-mx-[var(--site-page-gutter)] overflow-x-auto px-[var(--site-page-gutter)]', className)}>
+    <div
+      role="region"
+      aria-label={label}
+      tabIndex={0}
+      {...rest}
+      className={cn(
+        '-mx-[var(--site-page-gutter)] overflow-x-auto px-[var(--site-page-gutter)] lg:mx-0 lg:px-0',
+        className,
+      )}
+    >
       {children}
     </div>
   );

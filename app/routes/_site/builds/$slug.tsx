@@ -89,14 +89,15 @@ export const Route = createFileRoute('/_site/builds/$slug')({
               },
             ]
           : []),
-        // The hero is this page's LCP element on both branches — a full-bleed
-        // 1280px image, the only large graphic above the fold — and the loader
+        // The hero is this page's LCP element on both branches — the column's
+        // width (640px on desktop, the screen on a phone; 1280px covers 2x), the
+        // only large graphic above the fold — and the loader
         // resolved its URL, so the fetch can start from the HTML. Both branches
         // render it at the same width/quality/sizes, so one descriptor covers
         // them; `blurImagePreload` derives the candidate list from the same
         // helpers `BlurImage` uses, so nothing is downloaded twice.
         ...(thumb
-          ? [blurImagePreload({ src: thumb, width: 1280, quality: 85, sizes: '100vw' })]
+          ? [blurImagePreload({ src: thumb, width: 1280, quality: 85, sizes: '(min-width: 1024px) 640px, 100vw' })]
           : []),
       ],
     };
@@ -117,7 +118,6 @@ function BuildPage() {
         description={build.description}
         backTo="/create/builds"
         backLabel={backLabel}
-        wide
       >
         <div className="pt-2 pb-12">
           <BuildDetail build={build} />
@@ -139,7 +139,6 @@ function BuildPage() {
       description={build.longDescription}
       backTo="/games"
       backLabel={t('back-to-games', { defaultValue: 'Back to games' })}
-      wide
     >
       <div className="space-y-[var(--site-section-gap)] pb-12">
         {(build.status || build.tags.length > 0) && (
@@ -168,7 +167,7 @@ function BuildPage() {
               fit="cover"
               width={1280}
               quality={85}
-              sizes="100vw"
+              sizes="(min-width: 1024px) 640px, 100vw"
               className="w-full"
               imgClassName="w-full"
               // The one priority image on the official-build page; the
