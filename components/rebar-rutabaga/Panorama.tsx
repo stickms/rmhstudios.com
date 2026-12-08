@@ -13,6 +13,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isLowEndCapability } from '@/lib/low-end';
+import { registerCanvasRedraw } from '@/lib/render/canvas-redraw';
 import { prefersReducedMotion } from './motion/prefers';
 
 const TEX_4K = '/images/rebar-rutabaga/hall-4096.webp';
@@ -243,6 +244,8 @@ export function Panorama({ hostRef }: { hostRef: React.RefObject<HTMLElement | n
     });
 
     canvas.addEventListener('webglcontextlost', onLost);
+    // The idle takeover's capture reads the canvas, which keeps no picture between frames.
+    const releaseRedraw = registerCanvasRedraw(canvas, () => draw(performance.now()));
     host.addEventListener('pointermove', onMove);
     host.addEventListener('pointerdown', onDown);
     window.addEventListener('pointerup', onUp);
@@ -275,6 +278,7 @@ export function Panorama({ hostRef }: { hostRef: React.RefObject<HTMLElement | n
 
     return () => {
       dead = true;
+      releaseRedraw();
       cancelAnimationFrame(raf);
       io.disconnect();
       ro.disconnect();

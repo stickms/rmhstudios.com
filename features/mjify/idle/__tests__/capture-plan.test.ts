@@ -18,6 +18,8 @@ import {
   laidOutInDevicePixels,
   layoutPx,
   layoutSizesIn,
+  measuredOffset,
+  withVariables,
   measuredPx,
   nearSide,
   localReferences,
@@ -414,6 +416,13 @@ describe('fontFaceRules', () => {
     );
   });
   it('returns the text unchanged when no face failed', () => expect(withFailedFontFaces(css, () => false)).toBe(css));
+  it('makes a face the page draws with wait for its font', () => {
+    const optional = `@font-face { font-family: "Sofia Sans"; font-display: optional; font-weight: 1 1000; src: url("data:font/woff2;base64,DDDD"); }`;
+    const fallback = optional.replace('optional', 'fallback').replace('Sofia Sans', 'Familjen');
+    expect(withFailedFontFaces(`${optional}\n${fallback}`, () => false)).toBe(
+      `${optional.replace('optional', 'block')}\n${fallback.replace('fallback', 'block')}`,
+    );
+  });
 });
 
 describe('localReferences', () => {
@@ -439,6 +448,17 @@ describe('firstLetterHosts', () => {
     expect(firstLetterHosts('.a ::first-letter')).toEqual(['.a *']);
   });
   it('has no hosts for other rules', () => expect(firstLetterHosts('p::first-line, p::before')).toEqual([]));
+  it('names the boxes of any pseudo-element', () =>
+    expect(firstLetterHosts('.sp-range input::-webkit-slider-thumb, .a::before', '::-webkit-slider-thumb')).toEqual([
+      '.sp-range input',
+    ]));
+  it('names the boxes whose first line a rule styles', () => {
+    expect(firstLetterHosts('.ch-article::first-line, p::first-letter, .x:first-line', '::first-line')).toEqual([
+      '.ch-article',
+      '.x',
+    ]);
+    expect(firstLetterHosts('.a > ::first-line', '::first-line')).toEqual(['.a > *']);
+  });
 });
 
 describe('nestedSelector', () => {
@@ -537,6 +557,37 @@ describe('layoutSizesIn', () => {
       '.a::after{width:40.3334px;height:40.3334px !important}',
     );
   });
+});
+
+describe('withVariables', () => {
+  const vars: Record<string, string> = { '--ink': '#111', '--accent': ' rgb(0, 150, 160)', '--pad': 'var(--gap)' };
+  const read = (name: string) => vars[name] ?? '';
+  it('writes the values in for the variables', () =>
+    expect(withVariables('background: var(--accent); border: 2px solid var(--ink);', read)).toBe(
+      'background: rgb(0, 150, 160); border: 2px solid #111;',
+    ));
+  it('takes the fallback of a variable that is not set, and of one inside it', () =>
+    expect(withVariables('width: var(--none, calc(var(--ink2, 3px) * 2));', read)).toBe('width: calc(3px * 2);'));
+  it('leaves a value whose variable is neither set nor given a fallback', () =>
+    expect(withVariables('color: var(--none);', read)).toBe('color: var(--none);'));
+});
+
+describe('measuredOffset', () => {
+  it('gives the place of a box whose offset on the grid is reported rounded down', () => {
+    // 23028/64 = 359.8125 is reported as 359.812px, which reads back as 23027/64.
+    const exact = measuredOffset('359.812px', 23028 / 64);
+    expect(Math.floor(Number.parseFloat(exact!) * 64)).toBe(23028);
+  });
+  it('leaves an offset that reads back as the place', () => {
+    expect(measuredOffset('359.813px', 23028 / 64)).toBeNull();
+    expect(measuredOffset('0px', 0)).toBeNull();
+  });
+  it('leaves an offset off the grid, which the copy cuts down as the page did', () =>
+    // 3.4cqw of 1162.5px is 39.525px, laid out at 2529/64 = 39.515625.
+    expect(measuredOffset('39.525px', 2529 / 64)).toBeNull());
+  it('leaves an offset measured from another box than the one it is given from', () =>
+    expect(measuredOffset('359.812px', 23028 / 64 + 12)).toBeNull());
+  it('leaves a negative offset', () => expect(measuredOffset('-359.812px', -23028 / 64)).toBeNull());
 });
 
 describe('measuredPx', () => {

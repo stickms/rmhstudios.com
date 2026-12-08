@@ -28,6 +28,7 @@ import {
   baseOverLayer,
   coverHidesLayer,
   firstLetterHosts,
+  type FirstPseudo,
   fontFaceRules,
   faceIdentity,
   familiesNotDrawn,
@@ -42,6 +43,8 @@ import {
   laidOutInDevicePixels,
   layoutPx,
   layoutSizesIn,
+  measuredOffset,
+  withVariables,
   measuredPx,
   nearSide,
   leadingWebFamilies,
@@ -127,6 +130,12 @@ interface GroupWalk {
   sizes: Map<Element, string>;
   /** The offsets to make `auto` on clones, by the element on the page (see nearSide). */
   holds: Map<Element, string>;
+  /** The scrolling boxes whose scrollbars take no room on the page (see barless). */
+  bare: Set<Element>;
+  /** The pruned boxes whose generated box would, emptied, carry its margin out through them (see opened). */
+  sealed: Set<Element>;
+  /** The children of a scrolled box that the library does not move by its scroll, and how far it is scrolled. */
+  shifts: Map<Element, string>;
 }
 
 const MARK = 'data-mjify-cap';
@@ -135,9 +144,12 @@ const PIN = 'data-mjify-pin';
 const AUTO = 'data-mjify-auto';
 /** On a box that reaches behind the viewer: the part in front and the box's size, for planeAsPicture. */
 const PLANE = 'data-mjify-plane';
-/** On a box whose `::first-letter` the capture reproduces: its index in the capture's list. Stays on the clone. */
+/**
+ * On a box whose `::first-letter` or `::first-line` the capture reproduces: its indices in the capture's list,
+ * space-separated. Stays on the clone.
+ */
 const LETTER = 'data-mjify-letter';
-/** On a form field: the index of the part the page styles (see controlParts). */
+/** On a form field: the indices of the parts the page styles, space-separated (see controlParts). */
 const PART = 'data-mjify-part';
 const FAMILY = 'data-mjify-family';
 /** The line height the page lays the box out with, where the copied one would be laid out differently. */
@@ -151,8 +163,16 @@ const SIZE = 'data-mjify-size';
 const LOGICAL_INSETS = ['inset-block-start', 'inset-block-end', 'inset-inline-start', 'inset-inline-end'];
 /** On a tick box, a radio button or an option whose state is not its attribute's: `on` or `off` (see fieldStates). */
 const STATE = 'data-mjify-state';
-/** The offsets to leave to the layout, where the opposite one places the box more finely (see nearSide). */
+/**
+ * The offsets to leave to the layout, where the opposite one places the box more finely (see nearSide), and as
+ * `side=value` those to give as the box is placed (see measuredOffset).
+ */
 const HOLD = 'data-mjify-hold';
+/** On a scrolling box whose scrollbars take no room on the page: the copy draws it without them (see barless). */
+const BARE = 'data-mjify-bare';
+const SEAL = 'data-mjify-seal';
+/** On a child of a scrolled box: the box's scroll, `left top`, which the copy moves it back by. */
+const SHIFT = 'data-mjify-shift';
 /** Each pair of opposite offsets, with the margins beside them, the size between them and the borders they start at. */
 const HOLDS = [
   ['top', 'bottom', 'margin-top', 'margin-bottom', 'height', 'border-top-width', 'border-bottom-width'],
@@ -609,6 +629,8 @@ const FIRST_LETTER_STYLE = [
   'font-stretch',
   'line-height',
   'letter-spacing',
+  'font-variant-caps',
+  'font-feature-settings',
   'text-transform',
   'text-decoration-line',
   'text-shadow',
@@ -627,14 +649,50 @@ const FIRST_LETTER_STYLE = [
   ]),
 ];
 
-/** The first-letter selectors of a stylesheet, kept until its rule count changes. */
-const firstLetterSheets = new WeakMap<CSSStyleSheet, { rules: number; hosts: string[] }>();
+/**
+ * What a `::first-line` rule may set and a capture reproduces: a lede whose first line is set in small capitals, in
+ * another colour, wraps its paragraph at other words without it.
+ */
+const FIRST_LINE_STYLE = [
+  'font-family',
+  'font-size',
+  'font-weight',
+  'font-style',
+  'font-stretch',
+  'font-variant-caps',
+  'font-feature-settings',
+  'font-variation-settings',
+  'line-height',
+  'letter-spacing',
+  'word-spacing',
+  'text-transform',
+  'text-decoration-line',
+  'text-decoration-style',
+  'text-decoration-color',
+  'text-shadow',
+  'color',
+  'background-color',
+  'background-image',
+];
 
-function collectFirstLetterHosts(rules: CSSRuleList, parent: string, into: string[]): void {
+const FIRST_STYLE: Record<FirstPseudo, string[]> = {
+  '::first-letter': FIRST_LETTER_STYLE,
+  '::first-line': FIRST_LINE_STYLE,
+};
+
+type FirstHost = [selector: string, pseudo: FirstPseudo];
+
+/** The first-letter and first-line selectors of a stylesheet, kept until its rule count changes. */
+const firstLetterSheets = new WeakMap<CSSStyleSheet, { rules: number; hosts: FirstHost[] }>();
+
+function collectFirstLetterHosts(rules: CSSRuleList, parent: string, into: FirstHost[]): void {
   for (const rule of rules) {
     if (rule instanceof CSSStyleRule) {
       const selector = nestedSelector(rule.selectorText, parent);
-      if (selector.includes('first-letter')) into.push(...firstLetterHosts(selector));
+      for (const pseudo of ['::first-letter', '::first-line'] as const) {
+        if (!selector.includes(pseudo.slice(2))) continue;
+        for (const host of firstLetterHosts(selector, pseudo)) into.push([host, pseudo]);
+      }
       if (rule.cssRules?.length) collectFirstLetterHosts(rule.cssRules, selector, into);
     } else if (rule instanceof CSSImportRule) {
       try {
@@ -650,7 +708,8 @@ function collectFirstLetterHosts(rules: CSSRuleList, parent: string, into: strin
 
 interface FirstLetter {
   el: Element;
-  /** The declarations of its `::first-letter`. */
+  pseudo: FirstPseudo;
+  /** The declarations of the pseudo-element. */
   css: string;
   families: string[];
   /** The box's text fill is its text colour, in the box and in its first letter. */
@@ -744,6 +803,79 @@ function fieldStates(root: Element): Map<Element, 'on' | 'off'> {
   return out;
 }
 
+/** The parts of a slider the page draws itself (`appearance: none`). */
+const RANGE_PARTS = ['::-webkit-slider-runnable-track', '::-webkit-slider-thumb'];
+
+interface PartRule {
+  /** The selectors of the boxes the rule styles the part of. */
+  hosts: string[];
+  pseudo: string;
+  /** Its declarations. */
+  css: string;
+  /** The media and support conditions it is inside, as `media` or `supports` and the condition. */
+  conditions: [kind: 'media' | 'supports', condition: string][];
+}
+
+/** The rules of a stylesheet that style a slider's parts, kept until its rule count changes. */
+const partSheets = new WeakMap<CSSStyleSheet, { rules: number; found: PartRule[] }>();
+
+function collectPartRules(rules: CSSRuleList, parent: string, conditions: PartRule['conditions'], into: PartRule[]) {
+  for (const rule of rules) {
+    if (rule instanceof CSSStyleRule) {
+      const selector = nestedSelector(rule.selectorText, parent);
+      for (const pseudo of RANGE_PARTS) {
+        if (!selector.includes(pseudo)) continue;
+        const hosts = firstLetterHosts(selector, pseudo);
+        // An image by address could not be loaded inside the picture.
+        if (hosts.length && !rule.style.cssText.includes('url(')) {
+          into.push({ hosts, pseudo, css: rule.style.cssText, conditions });
+        }
+      }
+      if (rule.cssRules?.length) collectPartRules(rule.cssRules, selector, conditions, into);
+    } else if (rule instanceof CSSImportRule) {
+      try {
+        if (rule.styleSheet) collectPartRules(rule.styleSheet.cssRules, parent, conditions, into);
+      } catch {
+        // A stylesheet of another origin cannot be read.
+      }
+    } else if (rule instanceof CSSMediaRule) {
+      collectPartRules(rule.cssRules, parent, [...conditions, ['media', rule.media.mediaText]], into);
+    } else if (rule instanceof CSSSupportsRule) {
+      collectPartRules(rule.cssRules, parent, [...conditions, ['supports', rule.conditionText]], into);
+    } else if ('cssRules' in rule) {
+      collectPartRules((rule as CSSGroupingRule).cssRules, parent, conditions, into);
+    }
+  }
+}
+
+/**
+ * The rules that style a slider's track and thumb. The browser reports those parts' style as the slider's own, so
+ * they are read from the sheets, in their order, and those whose conditions do not hold are left out.
+ */
+function partRules(): PartRule[] {
+  const out: PartRule[] = [];
+  for (const sheet of [...document.styleSheets, ...(document.adoptedStyleSheets ?? [])]) {
+    let rules: CSSRuleList;
+    try {
+      rules = sheet.cssRules;
+    } catch {
+      continue;
+    }
+    let known = partSheets.get(sheet);
+    if (!known || known.rules !== rules.length) {
+      known = { rules: rules.length, found: [] };
+      collectPartRules(rules, '', [], known.found);
+      partSheets.set(sheet, known);
+    }
+    out.push(...known.found);
+  }
+  return out.filter((rule) =>
+    rule.conditions.every(([kind, condition]) =>
+      kind === 'media' ? !condition || window.matchMedia(condition).matches : CSS.supports(condition),
+    ),
+  );
+}
+
 /** The fields whose editable part Chromium gives a width of its own (see zoomShortfall). */
 const DATE_FIELDS = new Set(['date', 'time', 'datetime-local', 'month', 'week']);
 
@@ -784,18 +916,41 @@ function zoomShortfall(el: HTMLInputElement, zoom: number): number {
  * The form fields in the window that show a part the page can style and the library does not clone: the placeholder
  * of an empty text field and the button of a file field. Without this a placeholder is set upright in the field's own
  * text colour (the clone fixes the field's text fill, which the placeholder inherits) and a file field gets the
- * browser's own button back. And, in a copy laid out under `zoom`, the editable part of a date or time field, which
+ * browser's own button back; so does a slider the page draws, its track and its thumb. And, in a copy laid out under `zoom`, the editable part of a date or time field, which
  * is given back the width the zoom costs it (see zoomShortfall).
  */
 function controlParts(zoom: number): ControlPart[] {
   const out: ControlPart[] = [];
+  let sliders: PartRule[] | null = null;
   for (const el of document.body.querySelectorAll('input, textarea')) {
     if (out.length >= CAPTURE_MAX_CONTROL_PARTS) break;
     const file = el instanceof HTMLInputElement && el.type === 'file';
     const dated = zoom !== 1 && el instanceof HTMLInputElement && DATE_FIELDS.has(el.type);
-    if (!file && !dated && !el.matches(':placeholder-shown')) continue;
+    const range = el instanceof HTMLInputElement && el.type === 'range' && getComputedStyle(el).appearance === 'none';
+    if (!file && !dated && !range && !el.matches(':placeholder-shown')) continue;
     const rect = el.getBoundingClientRect();
     if (!hasArea(rect) || rect.bottom < 0 || rect.top > window.innerHeight) continue;
+    if (range) {
+      sliders ??= partRules();
+      const own = getComputedStyle(el);
+      for (const pseudo of RANGE_PARTS) {
+        let css = '';
+        for (const rule of sliders) {
+          if (rule.pseudo !== pseudo) continue;
+          const applies = rule.hosts.some((host) => {
+            try {
+              return el.matches(host);
+            } catch {
+              return false;
+            }
+          });
+          if (applies) css += rule.css;
+        }
+        css = withVariables(css, (name) => own.getPropertyValue(name));
+        if (css) out.push({ el, pseudo, css, families: [] });
+      }
+      continue;
+    }
     if (dated) {
       const short = zoomShortfall(el, zoom);
       // The part's own width is its content's, so the padding is added to it.
@@ -818,15 +973,16 @@ function controlParts(zoom: number): ControlPart[] {
 }
 
 /**
- * The boxes in or near the window whose first letter the page styles apart (a drop capital), with that style. The
- * library clones `::before` and `::after` only, so without this a floated initial is set as plain text and its
- * paragraph wraps differently. Where no rule applies the pseudo-element reports its box's own style, which is how a
- * selector that matches under a media query that does not hold is told apart.
+ * The boxes in or near the window whose first letter the page styles apart (a drop capital), or whose first line (a
+ * lede in small capitals), with that style. The library clones `::before` and `::after` only, so without this a
+ * floated initial is set as plain text and its paragraph wraps differently. Where no rule applies the pseudo-element
+ * reports its box's own style, which is how a selector that matches under a media query that does not hold is told
+ * apart.
  */
 function firstLetters(): FirstLetter[] {
   // A box this far outside the window does not reach into it with a floated initial.
   const reach = window.innerHeight;
-  const hosts = new Set<string>();
+  const hosts = new Map<string, FirstHost>();
   for (const sheet of [...document.styleSheets, ...(document.adoptedStyleSheets ?? [])]) {
     let rules: CSSRuleList;
     try {
@@ -840,34 +996,36 @@ function firstLetters(): FirstLetter[] {
       collectFirstLetterHosts(rules, '', known.hosts);
       firstLetterSheets.set(sheet, known);
     }
-    for (const host of known.hosts) hosts.add(host);
+    for (const host of known.hosts) hosts.set(host.join(''), host);
   }
   const out: FirstLetter[] = [];
-  const seen = new Set<Element>();
-  for (const host of hosts) {
+  const seen = { '::first-letter': new Set<Element>(), '::first-line': new Set<Element>() };
+  for (const [host, pseudo] of hosts.values()) {
     let found: NodeListOf<Element>;
     try {
       found = document.body.querySelectorAll(host);
     } catch {
       continue;
     }
+    const styled = FIRST_STYLE[pseudo];
     for (const el of found) {
-      if (seen.has(el)) continue;
-      seen.add(el);
+      if (seen[pseudo].has(el)) continue;
+      seen[pseudo].add(el);
       const rect = el.getBoundingClientRect();
       if (rect.bottom < -reach || rect.top > window.innerHeight + reach) continue;
       if (out.length >= CAPTURE_MAX_FIRST_LETTERS) return out;
       const own = getComputedStyle(el);
-      const letter = getComputedStyle(el, '::first-letter');
-      if (!FIRST_LETTER_STYLE.some((prop) => letter.getPropertyValue(prop) !== own.getPropertyValue(prop))) continue;
+      const letter = getComputedStyle(el, pseudo);
+      if (!styled.some((prop) => letter.getPropertyValue(prop) !== own.getPropertyValue(prop))) continue;
       let css = '';
-      for (const prop of FIRST_LETTER_STYLE) {
+      for (const prop of styled) {
         const value = letter.getPropertyValue(prop);
         if (value) css += `${prop}:${value};`;
       }
       const fill = '-webkit-text-fill-color';
       out.push({
         el,
+        pseudo,
         css,
         families: fontFamilyNames(letter.fontFamily),
         fillFollowsColor: own.getPropertyValue(fill) === own.color && letter.getPropertyValue(fill) === letter.color,
@@ -1294,11 +1452,6 @@ const BORDER_WIDTHS = [
   'column-rule-width',
 ];
 const TURNING = ['transform', 'translate', 'rotate', 'scale'];
-const atRest = (s: CSSStyleDeclaration) =>
-  (s.transform === 'none' || s.transform === 'matrix(1, 0, 0, 1, 0, 0)') &&
-  s.translate === 'none' &&
-  s.rotate === 'none' &&
-  s.scale === 'none';
 
 /**
  * A box with a transform animation gets a layer of its own even while the animation leaves it alone (a row that
@@ -1316,7 +1469,7 @@ function originSnaps(): Map<Element, { x: number; y: number }> {
   const snaps = new Map<Element, { x: number; y: number }>();
   const grid = window.devicePixelRatio || 1;
   next: for (const el of ordered) {
-    if (!atRest(getComputedStyle(el))) continue;
+    if (!stillTransform(getComputedStyle(el))) continue;
     let x = 0;
     let y = 0;
     for (let at = el.parentElement; at; at = at.parentElement) {
@@ -1324,7 +1477,7 @@ function originSnaps(): Map<Element, { x: number; y: number }> {
       if (above) {
         x += above.x;
         y += above.y;
-      } else if (!atRest(getComputedStyle(at))) continue next;
+      } else if (!stillTransform(getComputedStyle(at))) continue next;
     }
     const rect = el.getBoundingClientRect();
     const left = rect.left + x;
@@ -1359,12 +1512,81 @@ function sharesBorders(el: Element, style: CSSStyleDeclaration, square: Square):
 }
 
 /**
+ * The height an emptied group of rows of a table with collapsed borders needs to reach the next group. A wide border
+ * between two groups can lie partly outside both boxes (the ledger's head had a 2 px rule under it, and its body
+ * started 1 px under the head's box); emptied, the group has no cells to draw it with, and the groups under it would
+ * rise by that much. Null when the next group starts where the box ends.
+ */
+function rowGroupReach(el: Element, rect: DOMRect, style: CSSStyleDeclaration): string | null {
+  const grouping = (display: string) => ROW_DISPLAYS.has(display) && display !== 'table-row';
+  // A footer group is laid out last, wherever it stands.
+  if (style.borderCollapse !== 'collapse' || !grouping(style.display) || style.display === 'table-footer-group') {
+    return null;
+  }
+  for (let at = el.nextElementSibling; at; at = at.nextElementSibling) {
+    const display = getComputedStyle(at).display;
+    if (!grouping(display) || display === 'table-footer-group') continue;
+    const reach = at.getBoundingClientRect().top - rect.top;
+    return reach - rect.height > 0.01 ? `${reach}px` : null;
+  }
+  return null;
+}
+
+/**
+ * A pruned block whose `::after` would, in the copy, be its first content: on the page its text or children come
+ * first, and the generated box's top margin stays inside it; emptied, that margin collapses through the box's top and
+ * moves it and everything after it down (a heading's rule, `margin-block-start: 0.9rem`, under a label).
+ */
+function opened(el: Element, style: CSSStyleDeclaration): boolean {
+  if ((style.display !== 'block' && style.display !== 'list-item') || !el.hasChildNodes() || hasFlowBefore(el)) {
+    return false;
+  }
+  if (px(style.paddingTop) || px(style.borderTopWidth)) return false;
+  const after = getComputedStyle(el, '::after');
+  return (
+    after.content !== 'none' &&
+    after.content !== 'normal' &&
+    !after.display.startsWith('inline') &&
+    (after.position === 'static' || after.position === 'relative') &&
+    after.cssFloat === 'none' &&
+    px(after.marginTop) !== 0
+  );
+}
+
+/**
+ * Whether a box's transforms leave it where its offsets put it: none, or what an animation that ends where it began
+ * leaves (`scale: 1`).
+ */
+function stillTransform(style: CSSStyleDeclaration): boolean {
+  const zero = (v: string) => v.split(' ').every((part) => Number.parseFloat(part) === 0);
+  return (
+    (style.transform === 'none' || new DOMMatrixReadOnly(style.transform).isIdentity) &&
+    (style.translate === 'none' || zero(style.translate)) &&
+    (style.scale === 'none' || style.scale.split(' ').every((part) => Number.parseFloat(part) === 1)) &&
+    (style.rotate === 'none' || zero(style.rotate.split(' ').at(-1) ?? ''))
+  );
+}
+
+/**
+ * A box that scrolls, on a page whose scrollbars take no room in it: they overlay the content (a phone, a touch screen,
+ * an overlay setting) or the page hides them. The copy is drawn as a picture, which gives every scrolling box a
+ * scrollbar that takes room: a strip of cards aligned to its bottom would rise by the scrollbar's height.
+ */
+function barless(el: Element, style: CSSStyleDeclaration): boolean {
+  const scrolls = (v: string) => v === 'auto' || v === 'scroll';
+  if (!(el instanceof HTMLElement) || !(scrolls(style.overflowX) || scrolls(style.overflowY))) return false;
+  const across = el.offsetWidth - el.clientWidth - px(style.borderLeftWidth) - px(style.borderRightWidth);
+  const down = el.offsetHeight - el.clientHeight - px(style.borderTopWidth) - px(style.borderBottomWidth);
+  return across < 1 && down < 1;
+}
+
+/**
  * True when the element, or a box it sits in, is moved, turned or sized by a transform. One that changes nothing
  * (a script's `translate(0px, 0px)` on a box it pins) does not count: the browser lays such a box out where it is.
  */
 function carried(el: Element): boolean {
   for (let at: Element | null = el; at; at = at.parentElement) {
-    if (!atRest(getComputedStyle(at))) return true;
+    if (!stillTransform(getComputedStyle(at))) return true;
   }
   return false;
 }
@@ -1470,6 +1692,9 @@ function walkGroup(
     texts: [],
     sizes: new Map(),
     holds: new Map(),
+    bare: new Set(),
+    sealed: new Set(),
+    shifts: new Map(),
   };
   const placeOf = new Map<Element, number>();
   const noteText = (el: Element, style: CSSStyleDeclaration) => {
@@ -1500,30 +1725,40 @@ function walkGroup(
   };
   // An offset of a thousand pixels is reported as coarsely as a size is. A box held from both sides is placed as well
   // by the nearer one alone, which is reported finely: unless the page set both and the size, and ignores that one.
-  const noteHold = (el: Element, style: CSSStyleDeclaration) => {
+  // An offset on the grid that its six digits round down reads back a step short at any length, and is given as the
+  // box is placed (see measuredOffset).
+  const noteHold = (el: Element, rect: DOMRect, style: CSSStyleDeclaration) => {
     if (style.position !== 'absolute') return;
-    let room: { box: DOMRect; style: CSSStyleDeclaration } | null | undefined;
+    // The box it is placed in: the nearest that is placed itself. A wrong guess fails the sums below. The group's own
+    // box is not placed in its picture, where its clone has the picture's size and not its own.
+    let within = el.parentElement;
+    while (within && within !== root && getComputedStyle(within).position === 'static') within = within.parentElement;
+    if (!within || within === root) return;
+    const room = { box: within.getBoundingClientRect(), style: getComputedStyle(within) };
     const loose: string[] = [];
     const sum = (of: CSSStyleDeclaration, ...props: string[]) =>
       props.reduce((total, prop) => total + px(of.getPropertyValue(prop)), 0);
     for (const [a, b, before, after, size, start, end] of HOLDS) {
       const keep = nearSide(style.getPropertyValue(a), style.getPropertyValue(b), grid);
       if (keep === null) continue;
-      if (room === undefined) {
-        // The box it is placed in: the nearest that is placed itself. A wrong guess fails the sum below. The group's
-        // own box is not placed in its picture, where its clone has the picture's size and not its own.
-        let within = el.parentElement;
-        while (within && within !== root && getComputedStyle(within).position === 'static') {
-          within = within.parentElement;
-        }
-        room =
-          within && within !== root ? { box: within.getBoundingClientRect(), style: getComputedStyle(within) } : null;
-      }
-      if (!room) break;
       const inner = style.boxSizing !== 'border-box';
       const own = inner ? sum(style, start, end, `padding-${a}`, `padding-${b}`) : 0;
       const taken = sum(style, a, b, before, after, size) + own;
       if (Math.abs(room.box[size] - sum(room.style, start, end) - taken) <= 0.06) loose.push(keep === 0 ? b : a);
+    }
+    // Where a transform moves the box, its rectangle is not where its offsets put it.
+    const moved = !stillTransform(style);
+    if (!moved) {
+      for (const [side, edge, margin, border] of [
+        ['left', 'left', 'margin-left', 'border-left-width'],
+        ['top', 'top', 'margin-top', 'border-top-width'],
+      ] as const) {
+        if (loose.includes(side)) continue;
+        const measured =
+          rect[edge] - room.box[edge] - px(room.style.getPropertyValue(border)) - px(style.getPropertyValue(margin));
+        const exact = measuredOffset(style.getPropertyValue(side), measured, grid);
+        if (exact) loose.push(`${side}=${exact}`);
+      }
     }
     if (loose.length) walk.holds.set(el, loose.join(' '));
   };
@@ -1564,6 +1799,9 @@ function walkGroup(
     };
     // A generated box before the first child is a line the walk cannot see.
     if (flow && hasFlowBefore(parent)) note(LINE, null);
+    // The library moves the children of a scrolled box by its scroll on the base alone, and only those that are HTML:
+    // a plan drawn in an `svg` inside a strip panned sideways would show the strip's start.
+    const scrolled = parent.scrollLeft || parent.scrollTop ? `${parent.scrollLeft} ${parent.scrollTop}` : null;
     for (const node of parent.childNodes) {
       if (node.nodeType === 3) {
         if (flow && /\S/.test((node as Text).data)) note(LINE, null);
@@ -1596,10 +1834,12 @@ function walkGroup(
       }
       const autos = autoMargins(el);
       if (autos) walk.autos.set(el, autos);
+      if (barless(el, style)) walk.bare.add(el);
+      if (scrolled && (!base || !(el instanceof HTMLElement))) walk.shifts.set(el, scrolled);
       const rect = el.getBoundingClientRect();
       if (!warped) {
         noteSize(el, rect, style);
-        noteHold(el, style);
+        noteHold(el, rect, style);
       }
       note(flowChild(style, rect), el);
       const keep =
@@ -1636,6 +1876,9 @@ function walkGroup(
           if (stuckAway) walk.hide.push(el);
           if (!keep && !sharesBorders(el, style, square)) {
             walk.pruned.add(el);
+            if (opened(el, style)) walk.sealed.add(el);
+            const reach = rowGroupReach(el, rect, style);
+            if (reach) walk.sizes.set(el, `${walk.sizes.get(el)?.split(',')[0] ?? ''},${reach}`);
             continue;
           }
           if (!visit(el, style, keep, warped || !drawnAtLaidOutSize(style))) return false;
@@ -1805,6 +2048,9 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
       el.removeAttribute(SIZE);
       el.removeAttribute(HOLD);
       el.removeAttribute(STATE);
+      el.removeAttribute(BARE);
+      el.removeAttribute(SEAL);
+      el.removeAttribute(SHIFT);
     }
     marked.length = 0;
   };
@@ -2014,8 +2260,9 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
           if (shielded !== value) inline.setProperty(prop, shielded, inline.getPropertyPriority(prop));
         }
       }
-      const letter = letters[Number(el.getAttribute(LETTER) ?? -1)];
-      if (letter && cloning) {
+      for (const index of el.getAttribute(LETTER)?.split(' ') ?? []) {
+        const letter = letters[Number(index)];
+        if (!letter || !cloning) continue;
         for (const name of letter.families) {
           if (!cloning.fontFamilies.has(name)) cloning.fontFamilies.set(name, new Set());
         }
@@ -2023,8 +2270,9 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
         // the page's follows the text colour the clone's must too, or the letter keeps its paragraph's colour.
         if (letter.fillFollowsColor) (el as HTMLElement).style.setProperty('-webkit-text-fill-color', 'currentcolor');
       }
-      const part = parts[Number(el.getAttribute(PART) ?? -1)];
-      if (part && cloning) {
+      for (const index of el.getAttribute(PART)?.split(' ') ?? []) {
+        const part = parts[Number(index)];
+        if (!part || !cloning) continue;
         for (const name of part.families) {
           if (!cloning.fontFamilies.has(name)) cloning.fontFamilies.set(name, new Set());
         }
@@ -2061,6 +2309,23 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
             .join(' '),
         );
       }
+      if (el.hasAttribute(BARE)) {
+        el.removeAttribute(BARE);
+        (el as HTMLElement).style.setProperty('scrollbar-width', 'none', 'important');
+      }
+      const shift = el.getAttribute(SHIFT);
+      if (shift !== null) {
+        el.removeAttribute(SHIFT);
+        const style = (el as HTMLElement).style;
+        const [left, top] = shift.split(' ').map(Number);
+        const own = style.transform && style.transform !== 'none' ? ` ${style.transform}` : '';
+        style.setProperty('transform', `translate(${-left}px, ${-top}px)${own}`);
+      }
+      if (el.hasAttribute(SEAL)) {
+        el.removeAttribute(SEAL);
+        const style = (el as HTMLElement).style;
+        style.setProperty('display', style.display === 'list-item' ? 'list-item flow-root' : 'flow-root');
+      }
       const state = el.getAttribute(STATE);
       if (state !== null) {
         el.removeAttribute(STATE);
@@ -2073,7 +2338,10 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
       if (hold !== null) {
         el.removeAttribute(HOLD);
         const style = (el as HTMLElement).style;
-        for (const side of hold.split(' ')) style.setProperty(side, 'auto');
+        for (const side of hold.split(' ')) {
+          const [name, value] = side.split('=');
+          style.setProperty(name!, value ?? 'auto');
+        }
         // As with the margins: the logical offsets come after the physical ones and would win.
         for (const prop of LOGICAL_INSETS) style.removeProperty(prop);
       }
@@ -2180,19 +2448,25 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
               const used = facesInUse(unjudged);
               for (const rule of unjudged) inUse.set(faceKey(rule), used.has(rule));
             }
-            if (style && rules.some((rule) => !inUse.get(faceKey(rule)))) {
-              style.textContent = withFailedFontFaces(text, (rule) => !inUse.get(faceKey(rule)));
+            if (style && rules.length) {
+              const settled = withFailedFontFaces(text, (rule) => !inUse.get(faceKey(rule)));
+              if (settled !== text) style.textContent = settled;
             }
             let letterCss = '';
+            const styled = new Set<string>();
             for (const el of svg.querySelectorAll(`[${LETTER}]`)) {
-              const index = el.getAttribute(LETTER);
-              const css = letters[Number(index)]?.css;
-              if (css) letterCss += `[${LETTER}="${index}"]::first-letter{${css}}\n`;
+              for (const index of el.getAttribute(LETTER)?.split(' ') ?? []) {
+                const letter = letters[Number(index)];
+                if (!letter?.css || styled.has(index)) continue;
+                styled.add(index);
+                letterCss += `[${LETTER}~="${index}"]${letter.pseudo}{${letter.css}}\n`;
+              }
             }
             for (const el of svg.querySelectorAll(`[${PART}]`)) {
-              const index = el.getAttribute(PART);
-              const part = parts[Number(index)];
-              if (part?.css) letterCss += `[${PART}="${index}"]${part.pseudo}{${part.css}}\n`;
+              for (const index of el.getAttribute(PART)?.split(' ') ?? []) {
+                const part = parts[Number(index)];
+                if (part?.css) letterCss += `[${PART}~="${index}"]${part.pseudo}{${part.css}}\n`;
+              }
             }
             if (letterCss) {
               const sheet =
@@ -2242,6 +2516,18 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
           el.setAttribute(HOLD, sides);
           marked.push(el);
         }
+        for (const el of w.bare) {
+          el.setAttribute(BARE, '');
+          marked.push(el);
+        }
+        for (const el of w.sealed) {
+          el.setAttribute(SEAL, '');
+          marked.push(el);
+        }
+        for (const [el, shift] of w.shifts) {
+          el.setAttribute(SHIFT, shift);
+          marked.push(el);
+        }
         for (const [el, state] of fieldStates(group)) {
           el.setAttribute(STATE, state);
           marked.push(el);
@@ -2277,12 +2563,14 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
         }
         letters.forEach((letter, index) => {
           if (!group.contains(letter.el)) return;
-          letter.el.setAttribute(LETTER, String(index));
+          const had = letter.el.getAttribute(LETTER);
+          letter.el.setAttribute(LETTER, had === null ? String(index) : `${had} ${index}`);
           marked.push(letter.el);
         });
         parts.forEach((part, index) => {
           if (!group.contains(part.el)) return;
-          part.el.setAttribute(PART, String(index));
+          const had = part.el.getAttribute(PART);
+          part.el.setAttribute(PART, had === null ? String(index) : `${had} ${index}`);
           marked.push(part.el);
         });
         return await guard(domToCanvas(context));

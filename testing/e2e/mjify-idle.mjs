@@ -60,8 +60,9 @@
 //            so does the place where a bar stuck to the bottom of the window and a banner fixed there, both outside
 //            the square, would be drawn if they kept to the bottom of the capture's own picture
 // phone      in a browser with three device pixels to the CSS pixel (a 390 x 844 window): the held first frame on
-//            /adaptive-intelligence/simulations scrolled 2900 px differs from the page by <= 1.5 / 255 and on
-//            /deeplink/co-scientist scrolled 5870 px by <= 0.4; and on ROUTE scrolled, no more than 100 pixels
+//            /adaptive-intelligence/simulations scrolled 2900 px differs from the page by <= 1.5 / 255, on
+//            /deeplink/co-scientist scrolled 5870 px by <= 0.4 and on /homes/rent-split at the top (faces loaded
+//            with font-display: optional) by <= 0.5; and on ROUTE scrolled, no more than 100 pixels
 //            differ around each part of a fixture: twelve boxes with a border of 1.5 px over a band, the second
 //            row of a table with collapsed borders whose first row is above the square, 192 lines of a numeric
 //            line height that each hold a mark, a fixed box at a fraction of a pixel with a transform that moves
@@ -71,7 +72,12 @@
 //            with a background image that a box above the square, inside one that clips sideways, carries
 //            into it, and a tick box ticked, an option chosen and a text area filled in since the page was
 //            made, with a time field shaped as the site's, and a box with a depth that moves nothing in its plane
-//            under a margin that collapsed out of the box above it; and on
+//            under a margin that collapsed out of the box above it, a strip that scrolls sideways with its
+//            content at its foot and a scrollbar that takes no room on the page, and a table with collapsed
+//            borders whose head, out of the square, has a wider rule than its rows, over a group of rows that is
+//            out of the square too, a heading out of the square whose rule under its text has a top margin, a
+//            strip panned sideways whose content is an svg, and a box at a fraction of a pixel that an animation
+//            grew and left at scale 1; and on
 //            /rmh-research/authors the held first frame of a second takeover, 2972 px down from the first,
 //            differs from the page by <= 1.0
 // unfocused  with document.hasFocus() false the takeover still appears; a blur event leaves it up; a focus event on
@@ -106,8 +112,11 @@ const DENSE_DIFF = 1.0;
 // At three device pixels to the CSS pixel. A font measured in another text mode than its text is drawn in gave 3.3
 // on /adaptive-intelligence/simulations scrolled 2900 px, where the capture's own is 0.7. A web font drawn where the
 // page had not taken it up gave 0.8 on /deeplink/co-scientist scrolled 5870 px, where the capture's own is 0.05
-// (the page takes the font up when it arrives in time, and the check then passes either way).
-const PHONE_DIFF = { '/adaptive-intelligence/simulations': 1.5, '/deeplink/co-scientist': 0.4 };
+// (the page takes the font up when it arrives in time, and the check then passes either way). Faces the page loads
+// with `font-display: optional` and draws with, embedded as they are, set /homes/rent-split's title and labels in the
+// next family: 2.5, where the capture's own is 0.02.
+const PHONE_DIFF = { '/adaptive-intelligence/simulations': 1.5, '/deeplink/co-scientist': 0.4, '/homes/rent-split': 0.5 };
+const PHONE_SCROLL = { '/deeplink/co-scientist': 5870, '/homes/rent-split': 0 };
 // Pixels around one part of the fixture that differ by more than 48 / 255. Each fault moves an edge by a device
 // pixel or more and measured 144 or over; the capture's own is 0.
 const PHONE_PIXELS = 100;
@@ -978,7 +987,8 @@ try {
     await closeChecked(context, page, 'under');
   }
 
-  // ── What a clone does not carry over by itself: a drop capital, a shared gradient, an exact row ────────────
+  // ── What a clone does not carry over by itself: a drop capital, a first line, a slider's thumb, a shared gradient,
+  //    an exact row ────────────────────────────────────────────────────────────────────────────────────────────
   {
     const { context, page } = await newPage(browser);
     await context.addInitScript(holdFirstFrame);
@@ -993,11 +1003,17 @@ try {
         <style>
           #__idle_cap::first-letter { float: left; font-size: 80px; line-height: 80px; padding: 0 24px;
             color: rgb(220, 40, 40); background: rgb(220, 40, 40); }
+          #__idle_line::first-line { color: rgb(0, 90, 200); background: rgb(0, 90, 200); }
+          #__idle_range::-webkit-slider-thumb { appearance: none; width: 40px; height: 40px; border: 0;
+            background: var(--idle-thumb); }
         </style>
         <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
           <linearGradient id="__idle_grad"><stop offset="0" stop-color="rgb(0,160,255)"/>
             <stop offset="1" stop-color="rgb(0,160,255)"/></linearGradient></defs></svg>
         <p id="__idle_cap" style="margin:0 auto;width:320px;height:120px">Wide open spaces follow the first letter.</p>
+        <p id="__idle_line" style="margin:0 auto;width:320px;height:40px;font:20px/24px sans-serif">MMMMMMMM MMMM</p>
+        <input id="__idle_range" type="range" min="0" max="100" value="50"
+          style="display:block;margin:0 auto;width:320px;height:40px;appearance:none;background:transparent;--idle-thumb:rgb(0,150,60)">
         <div style="text-align:center;height:60px"><div id="__idle_row"
           style="display:inline-flex;flex-wrap:wrap;gap:18px;background:rgb(0,0,0)">
           <div style="width:274.140625px;height:40px;background:rgb(0,150,60)"></div>
@@ -1020,6 +1036,8 @@ try {
       };
       return {
         capital: at('__idle_cap', 10, 40),
+        line: at('__idle_line', 10, 12),
+        thumb: at('__idle_range', 160, 20),
         gradient: at('__idle_layer', 60, 60),
         rowEnd: at('__idle_row_end', -20, 20),
         rowWidth: getComputedStyle(document.getElementById('__idle_row')).width,
@@ -1030,7 +1048,7 @@ try {
       const shot = await page.screenshot({ clip: { x, y, width: 1, height: 1 } });
       return [...(await sharp(shot).removeAlpha().raw().toBuffer())];
     };
-    const want = { capital: [220, 40, 40], gradient: [0, 160, 255], rowEnd: [200, 0, 200] };
+    const want = { capital: [220, 40, 40], line: [0, 90, 200], thumb: [0, 150, 60], gradient: [0, 160, 255], rowEnd: [200, 0, 200] };
     const onPage = {};
     for (const key of Object.keys(want)) {
       const point = points[key];
@@ -1442,7 +1460,7 @@ try {
     const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 };
     try {
       for (const [route, limit] of Object.entries(PHONE_DIFF)) {
-        const scroll = route === '/deeplink/co-scientist' ? 5870 : 2900;
+        const scroll = PHONE_SCROLL[route] ?? 2900;
         const { context, page } = await newPage(dense, phone);
         await context.addInitScript(holdFirstFrame);
         await page.goto(BASE + route, { waitUntil: 'load' });
@@ -1507,9 +1525,14 @@ try {
         const border = '<div style="height:2px;border-top:1.5px solid rgb(0,90,200)"></div>';
         const row = (inner) => `<tr><td style="border:6px solid rgb(90,90,90);padding:0;height:14px">${inner}</td></tr>`;
         const band = '<div style="margin-top:10.1px;height:8px;background:rgb(0,90,200)"></div>';
+        const cell = (colour) =>
+          `<tr><td style="padding:0;border-bottom:1px solid rgb(90,90,90);background:${colour}"><div style="height:9px"></div></td></tr>`;
+        const stripe = cell('rgb(0,120,200)') + cell('rgb(250,200,0)');
         box.innerHTML = `
           <style>
             #__idle_phone_hang::after{content:"";position:absolute;left:0;top:52px;width:80px;height:6px;background:rgb(200,0,200)}
+            @keyframes __idle_grow{from{scale:0.9}to{scale:1}}
+            #__idle_phone_label h2::after{content:"";display:block;height:4px;margin-top:14px;background:rgb(200,0,60)}
             #__idle_phone_drift::after{content:"";position:absolute;left:0;top:0;width:80px;height:12px;background-image:url(/__idle_tile.svg);transform:translateY(440px)}
           </style>
           <div id="__idle_phone_lines" style="position:absolute;left:0;top:0;width:80px;font:14.08px/1.62 monospace;white-space:pre;color:transparent">${mark.repeat(192)}</div>
@@ -1534,6 +1557,27 @@ try {
             <div><div style="height:20px;margin-bottom:16px;background:rgb(60,60,200)"></div></div>
             <div style="height:20px;background:rgb(200,120,0);transform:matrix3d(1,0,0,0,0,1,0,0,0,0,1,-0.00125,0,0,0,1)"></div>
           </div>
+          <div id="__idle_phone_strip" style="position:absolute;left:300px;top:${K + 170}px;width:60px;height:60px;display:flex;align-items:flex-end;overflow-x:auto;overflow-y:hidden">
+            <div style="flex:none;width:120px;height:24px;background:rgb(0,120,200)"></div>
+          </div>
+          <div style="position:absolute;left:82px;top:${K - 230}px;width:6px;height:0">
+          <table id="__idle_phone_ledger" style="width:6px;border-collapse:collapse;border-spacing:0;margin:0">
+            <caption style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">Ledger</caption>
+            <thead><tr><td style="padding:0;border-bottom:2px solid rgb(0,0,0)"><div style="height:10px"></div></td></tr></thead>
+            <tbody>${stripe.repeat(3)}</tbody>
+            <tbody>${stripe.repeat(5)}</tbody>
+          </table>
+          </div>
+          <div id="__idle_phone_pan" style="position:absolute;left:185px;top:${K - 95}px;width:70px;height:40px;overflow-x:auto;overflow-y:hidden">
+            <svg width="210" height="40" style="display:block"><rect width="70" height="40" fill="rgb(0,90,200)"/><rect x="70" width="70" height="40" fill="rgb(200,0,60)"/><rect x="140" width="70" height="40" fill="rgb(0,150,60)"/></svg>
+          </div>
+          <div id="__idle_phone_grown" style="position:absolute;left:300.17px;top:${K - 118.17}px;width:60px;height:24px;padding:1.5px;box-sizing:border-box;animation:__idle_grow 1ms both;transform-origin:0 0">
+            <div style="height:100%;border:1px solid rgb(0,0,0);background:rgb(250,200,0)"></div>
+          </div>
+          <div id="__idle_phone_label" style="position:absolute;left:100px;top:${K - 200}px;width:70px">
+            <h2 style="margin:0;font:12px/20px sans-serif;color:rgb(0,0,0)">Label</h2>
+            <div style="height:30px;background:rgb(0,150,60)"></div>
+          </div>
           <div id="__idle_phone_long" style="position:absolute;left:264px;top:0;width:24px;height:4290px;box-sizing:border-box;border-bottom:3px solid rgb(120,0,160)">
             <div style="position:absolute;left:0;bottom:12px;width:100%;height:6px;background:rgb(0,160,160)"></div>
           </div>`;
@@ -1543,6 +1587,7 @@ try {
         fields.querySelector('input').checked = true;
         fields.querySelector('select').selectedIndex = 1;
         fields.querySelector('textarea').value = 'MMMM\nMMMM';
+        document.getElementById('__idle_phone_pan').scrollLeft = 70;
         // The lines' last 150 px are in the square, and the table's first row is above it.
         const root = document.documentElement;
         const size = Math.min(root.clientWidth, root.clientHeight);
@@ -1582,6 +1627,17 @@ try {
             fields: rect(part('fields')),
             // A margin that collapsed out of a box, above a box with a depth that moves nothing in its plane.
             tilt: rect(part('tilt')),
+            // A strip that scrolls sideways with its content at its foot, whose scrollbar takes no room on the page.
+            strip: rect(part('strip')),
+            // A table with collapsed borders: its head, out of the square with a wider rule than the rows', and a group
+            // of rows under it, out of the square, over the rows that reach into it.
+            ledger: rect(part('ledger')),
+            // A heading out of the square, over a box in it, with a rule under its text whose margin stays inside it.
+            label: rect(part('label')),
+            // A strip panned sideways, whose content is a drawing rather than HTML.
+            pan: rect(part('pan')),
+            // A box at a fraction of a pixel that an animation grew, and left at its own size.
+            grown: rect(part('grown')),
             // The generated box, 440 px under the box that carries it.
             drift: { ...drift, top: drift.top + 440, bottom: drift.top + 452 },
           },
@@ -1628,7 +1684,7 @@ try {
       const marks = await page.evaluate(
         () =>
           document.querySelectorAll(
-            '[data-mjify-cap], [data-mjify-pin], [data-mjify-render], [data-mjify-lead], [data-mjify-part], [data-mjify-family], [data-mjify-size], [data-mjify-hold], [data-mjify-state], mjify-probe',
+            '[data-mjify-cap], [data-mjify-pin], [data-mjify-render], [data-mjify-lead], [data-mjify-part], [data-mjify-family], [data-mjify-size], [data-mjify-hold], [data-mjify-state], [data-mjify-bare], [data-mjify-seal], [data-mjify-shift], mjify-probe',
           ).length,
       );
       log(

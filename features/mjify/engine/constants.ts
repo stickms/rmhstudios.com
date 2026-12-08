@@ -115,6 +115,7 @@ export const IDLE_STILL_SECTIONS = [
   '/games',
   '/rmh-capital',
   '/rmh-cars',
+  '/homes',
   '/rmh-datacenter',
   '/rmh-research',
   '/rmh-pmc',

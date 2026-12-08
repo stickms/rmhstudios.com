@@ -316,11 +316,13 @@ any input, any time after t=8 s -> RETURN: cells ease back (k = 0.22 per step, a
   shell takes part only when its path is in `IDLE_STILL_SECTIONS` (the games and apps catalog, every site the Ventures
   and Services hubs link to, and a few standalone pages), so a new game is out by default. The paths in
   `IDLE_SUPPRESSED_PATHS` (`/mjify`, and the games, live tools and sign-in steps inside the shell or a still section)
-  never take part. Matching is by whole path segment and ignores letter case, as the router does (`/Canvas` is the
-  canvas page). The site's static documents (`staticDocument: true`: `/terms`, `/privacy`, `/cookies`, `/copyright`,
-  `/quotes`, `/ventures`, `/services`, `/developer/ai-practices`) ship no script and the islands render no router, so
-  the takeover cannot mount on them. The mount lives in the chunk every hydrated route loads, so on a page that does
-  not take part it adds no listener and starts no timer.
+  never take part. A site that leaves the shell for a layout of its own has to join the still sections (RMH Homes
+  did, `/homes`); `idle/__tests__/routes.test.ts` checks every site the Services hub links to and every vertical.
+  Matching is by whole path segment and ignores letter case, as the router does (`/Canvas` is the canvas page). The
+  site's static documents (`staticDocument: true`: `/terms`, `/privacy`, `/cookies`, `/copyright`, `/quotes`,
+  `/ventures`, `/services`, `/developer/ai-practices`) ship no script and the islands render no router, so the takeover
+  cannot mount on them. The mount lives in the chunk every hydrated route loads, so on a page that does not take part it
+  adds no listener and starts no timer.
 - FR-I8. Preconditions, all required at t=8 s, otherwise re-arm for another full idle period: page visible (a window
   without focus still takes part; a hidden document cannot draw); no fullscreen element; no `<video>`/`<audio>` playing
   (a muted, looping video without controls is a backdrop, not something being watched, and does not count: RMH PMC's
@@ -405,7 +407,11 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
    the other way: on a phone the flyover's sky is two sheets of tiles, the main column's `::before` and `::after`,
    which a scroll animation carries down the page, and at the foot of a profile the column, the shell around it
    (`overflow-x: clip`) and the body all end above the square while the tiles fill it. They were missing from the
-   capture (0.77 / 255 on `/u/rmhqotd`, 0.02 now). A
+   capture (0.77 / 255 on `/u/rmhqotd`, 0.02 now). A pruned block whose `::after` has a top margin, and whose own
+   content came first on the page, has that box first in the copy, and its margin collapses out through the block:
+   RMH Ladder's band labels draw a rule 0.9rem under their text, and everything after a label above the square came
+   out 14.4 px lower (20.3 / 255 at three device pixels to the CSS pixel). Such a block carries `data-mjify-seal` and
+   its clone is laid out as `flow-root`, which keeps the margin inside it (`opened`). A
    box with `backface-visibility: hidden` that is turned away is hidden, and pruned too (below); a visible `<iframe>`
    intersecting the square gives up; anything else is kept and descended into. Two kinds of box that lie outside the
    square are placed, in the copy, against the copy's own picture and not against the window: a **fixed** box that is
@@ -417,7 +423,10 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
    (`sharesBorders`): the two rows share a border, half of which lies in each, and a row without cells gives its
    half up, which raised what the first row in the square holds by half the border's width. The row beside it is
    the nearest one that is shown, in the next group of rows where its own has no other, and a row is any box laid
-   out as one, whatever its tag.
+   out as one, whatever its tag. A wide border between two groups of rows can lie partly outside both boxes (RMH
+   Adaptive Intelligence's ledger: a 2 px rule under the head, and the body 1 px under the head's box); an emptied
+   group has no cells to draw it, so it is given the height that reaches the next group (`rowGroupReach`), where
+   the body and everything under it rose 1 px (7.9 at 1280 px).
    More than `CAPTURE_MAX_NODES` (1500) elements to clone, summed over every group, gives up. Pruning is what makes this
    affordable: cost is about 0.7 ms per cloned element. Two things keep the clone where the page is (measured on the
    live site on 2026-12-06: without them the capture sat 2 px off on every scrolled site page and 6 to 14 px off on
@@ -493,13 +502,15 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
    `data-mjify-pin="<margin-top>,<margin-bottom>"` (either may be empty), and so do auto margins
    (`data-mjify-auto="<sides>"`) and the boxes drawn as pictures (`data-mjify-plane="<part and size>"`, read once the
    SVG is built), a size measured on the page (`data-mjify-size="<width>,<height>"`, either may be empty), the
-   offsets to leave to the layout (`data-mjify-hold="<sides>"`) and the state of a field (`data-mjify-state="on"` or
-   `"off"`).
+   offsets to leave to the layout or to give exactly (`data-mjify-hold="<sides>"`, a side as `left=<px>` where it is
+   given), the state of a field (`data-mjify-state="on"` or `"off"`), a block to lay out as `flow-root`
+   (`data-mjify-seal`) and the scroll to move a child of a scrolled box back by (`data-mjify-shift="<left> <top>"`).
 7. **Canvases**. `redrawCanvasNow(canvas)` (`lib/render/canvas-redraw.ts`) runs right before a canvas is read: before
    the `drawImage` of a plate or a canvas layer, and inside `filter` for an in-flow canvas (the library reads it
    synchronously after `filter` returns). A WebGL canvas without a preserved buffer registers its redraw there
    (`registerCanvasRedraw`); the world does, and so do every venture effect (`components/venture-fx/webgl/mount.ts`
-   draws one frame with no time step), RMH PMC's effects, the RMH Cars turntable and the MapLibre maps of Homes
+   draws one frame with no time step), RMH PMC's effects, RMH Datacenter's thermal camera (blank on the cooling page
+   until it did), RMH Rebar's panorama, the RMH Cars turntable and the MapLibre maps of Homes
    (`components/homes/index/PlatMap.tsx`) and Rideshare (`registerMapRedraw` in `lib/maplibre.ts`). Plates are drawn
    with the canvas's own computed `opacity`.
 8. **DOM images**. The base is `domToCanvas(document.body)` at the full viewport (`clientWidth` x `clientHeight`; the
@@ -528,7 +539,14 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
      the logical offsets, which follow the physical ones in the copied style and would win, are removed. That is
      done only where the two offsets, the margins and the size add up to the box it is placed in, so that an
      offset the page ignores is never the one kept, and not where that box is the group's own, whose clone has
-     its picture's size. A border, an outline and a column rule are whole device pixels thick and are cut down to whole
+     its picture's size. An offset is reported to six digits as it was given and laid out cut down to a step, so one
+     on the grid that six digits round down reads back a step short at any length: RMH Research's field map places
+     its divisions 359.8125 px in, reported as `359.812px`, and their cards came out 1/64 px to the left. The walk
+     measures the offset of an absolutely placed box that no transform moves from its rectangle and its containing
+     block's, and gives it as `left=` or `top=` in `data-mjify-hold` where the report does not read back as it
+     (`measuredOffset`; not for an offset off the grid, which the copy cuts down as the page did, nor a negative one,
+     which is cut toward zero).
+     A border, an outline and a column rule are whole device pixels thick and are cut down to whole
      pixels again when read: four device pixels on a screen with three to the CSS pixel are reported as
      `1.33333px`, which is three, so twelve bordered rows came out 4 px shorter. Their widths are raised the same
      way, with a whole device pixel as the step, where the copy is laid out at a zoom. A generated box (`::before`,
@@ -591,7 +609,10 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
    - **Whole pixels**. A box with a transform animation has a layer of its own even while the animation leaves it
      alone, and the browser starts that layer on a whole device pixel; what it holds keeps its place from that
      corner. The clone of such a box is moved by the same fraction (`originSnaps`, as an inset on a relatively
-     positioned clone). A table cell's first box does not start at the cell's content edge (the cell's alignment and
+     positioned clone). An animation that has ended where it began leaves the box at rest with `scale: 1` (or a
+     transform with no effect), which counts as at rest (`stillTransform`): RMH Research's field cards grow in and
+     keep their layers, and were 1 px off at 1280 px (3.8 / 255, 0.9 now).
+     A table cell's first box does not start at the cell's content edge (the cell's alignment and
      half of a collapsed border set it down), so no margin is pinned from that edge (`marginPins` with a null
      content top).
    - **Properties**. A computed style lists the page's custom properties too (about 440 on this site), and the
@@ -599,13 +620,17 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
      capture of 3 to 5 s there. Nothing in a clone refers to one, since every value it is given is computed. The
      library is passed the list of standard properties only (`includeStyleProperties`), which made captures 2 to 4
      times faster. What a `<use>` draws is copied as written, so the custom properties it names are set on that copy.
-   - **First letters**. The library clones `::before` and `::after` only, so a floated drop capital came out as plain
-     text and its paragraph wrapped differently. The capture reads the `::first-letter` selectors of the page's
-     stylesheets (kept per stylesheet until its rule count changes; a nested rule's `&` is written out), finds the
-     boxes they match within one window height of the window (at most `CAPTURE_MAX_FIRST_LETTERS`, 64, of those whose
-     first letter is styled apart), and for each box whose `::first-letter` style differs from its own adds one rule to the SVG's stylesheet: `[data-mjify-letter="<n>"]::first-letter { … }` with the
-     computed font, color, float, line height, margins, padding, borders, background and shadow. The box carries the
-     attribute while its group is cloned and the clone keeps it. A first letter cannot be given a text fill color and
+   - **First letters and first lines**. The library clones `::before` and `::after` only, so a floated drop capital
+     came out as plain text and its paragraph wrapped differently, and Deeplink's charter, whose articles set their
+     first line in red small capitals, came out in plain text (4.0 / 255 at three device pixels to the CSS pixel). The
+     capture reads the `::first-letter` and `::first-line` selectors of the page's stylesheets (kept per stylesheet
+     until its rule count changes; a nested rule's `&` is written out), finds the boxes they match within one window
+     height of the window (at most `CAPTURE_MAX_FIRST_LETTERS`, 64, of those whose first letter or line is styled
+     apart), and for each box whose pseudo-element's style differs from its own adds one rule to the SVG's
+     stylesheet: `[data-mjify-letter~="<n>"]::first-letter { … }` (or `::first-line`) with the computed font (its
+     capitals and features too), color, float, line height, spacing, margins, padding, borders, background and
+     shadow. The box carries the attribute, with one index for each of its pseudo-elements, while its group is cloned
+     and the clone keeps it. A first letter cannot be given a text fill color and
      inherits its box's, which the clone fixes to a color; where the page's follows the text color the clone's is set
      to `currentcolor`.
    - **Parts of form fields**. The same holds for the placeholder of an empty text field and the button of a file
@@ -620,7 +645,14 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
      (`/tools/timecard`, 1.56 / 255). The capture lays two bare copies of the field out with no text size, at no zoom
      and at the copy's, and gives the part what the zoom costs it as end padding (`zoomShortfall`, a rule
      `[data-mjify-part="<n>"]::-webkit-datetime-edit { padding-inline-end: … }`); a browser that zooms the allowance
-     measures nothing. Text in a field set in a hinted system font can still stand a device pixel off: where its
+     measures nothing. A slider the page draws itself (`appearance: none`) came out with the browser's blue thumb and
+     no track (1.8 / 255 on `/adaptive-intelligence/compute`): the browser reports the style of a slider's track and
+     thumb as the slider's own, so their rules are read from the stylesheets (`partRules`, those whose media and
+     support conditions hold, in their order), the ones whose host selector matches the slider are joined, their
+     variables are written in from the slider's own (`withVariables`), and they are added as
+     `[data-mjify-part~="<n>"]::-webkit-slider-thumb { … }` and `…::-webkit-slider-runnable-track { … }`. A field
+     carries one index for each of its parts.
+     Text in a field set in a hinted system font can still stand a device pixel off: where its
      glyphs land depends on which copy of the font the browser made first, and the font probe (below) is placed in
      a box of its own for a field, where it measures another copy.
    - **State of form fields**. What a visitor does to a form is held apart from its attributes, which are all a clone
@@ -629,6 +661,16 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
      emoji picture among its children). Each tick box, radio button and option whose state is not its attribute's
      carries `data-mjify-state` (`fieldStates`), and the clone sets or removes `checked` or `selected` to match; a
      text area's clone is given its value as its text.
+   - **Scrollbars**. The copy is drawn as a picture, and in a picture every box that scrolls gets a scrollbar that
+     takes room, where on a phone, a touch screen or a page that hides them it takes none. RMH Cars' strip of doors
+     (aligned to its foot, scrolling sideways) rose 10 px at phone width and lost its door numbers (13.8 at two device
+     pixels to the CSS pixel). A box whose `overflow` is `auto` or `scroll` and whose scrollbars take no room on the
+     page (`barless`: its offset size less its client size and borders is under a pixel each way) carries
+     `data-mjify-bare`, and its clone gets `scrollbar-width: none`. Where they take room on the page, the picture
+     draws them as the page does. The library moves the children of a scrolled box back by its scroll on the base
+     only, and only those that are HTML: RMH Rebar's rooms page pans its plan, an `svg`, sideways inside a strip on a
+     phone, and the copy showed the strip's start (6.4 / 255). Every other child of a scrolled box (any child on a
+     layer) carries `data-mjify-shift` with the scroll, and its clone is translated back by it.
    - **SVG definitions**. A gradient, pattern or filter may be defined once for a page, outside the subtree a group
      clones (RMH Capital's pinned hero is filled from a shared `<defs>`). After the SVG is built the capture reads the
      ids its elements point at (`url(#id)` in a paint attribute or a style, `href="#id"` on SVG elements), and copies
@@ -689,7 +731,10 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
     sample and a few characters of the range, which says whether the family is drawn at all (`probeText`). A Latin
     sample alone would call every Cyrillic, Arabic or icon face unused. Such a rule is kept without its font (`src: local("mjify-unapplied")`, with its
     `unicode-range`), not removed: text that asks for a failed face falls to the next family of its list, while with
-    the rule gone the browser would slant or embolden another face of the family (`withFailedFontFaces`).
+    the rule gone the browser would slant or embolden another face of the family (`withFailedFontFaces`). The faces
+    the page draws with are made to wait for their font (`font-display: block`): a picture lays its text out before
+    an embedded font is ready, and a face that may give up on it (`optional`, `fallback`) set Homes' titles and room
+    labels in the next family for good (2.5 / 255 on `/homes/rent-split` at three device pixels to the CSS pixel).
     A browser applies a font embedded in an SVG image one task after the image first needs it, so each DOM image is
     drawn again `CAPTURE_REDRAW_MS` (20 ms) after its first draw where the library would not redraw it
     (`onCreateForeignObjectSvg` sets the library's `drawImageCount` and `drawImageInterval`). Measured on `/roadmap`
@@ -863,8 +908,15 @@ wall-clock assertions), so solver quality and timing live in a product test and 
    generated box with a background image that a box above the square, inside one that clips sideways, carries
    into it, and a tick box ticked, an option chosen and a text area filled in since the page was made, with a time
    field shaped as the site's, and a box with a depth that moves nothing in its plane under a margin that collapsed
-   out of the box above it. Each of those faults, put back, moves 144 pixels or more (the generated box's size in
-   the sheet 246, the time field 1295, the fields' state 4807, the text area 7662 and the depth 17280); and the held
+   out of the box above it, a strip that scrolls sideways with its content at its foot and a scrollbar that takes
+   no room on the page, and a table with collapsed borders whose head, out of the square, has a wider rule than its
+   rows, over a group of rows out of the square too, a heading out of the square whose rule under its text has a top
+   margin, over a box in the square, a strip panned sideways whose content is an `svg`, and a box at a fraction of a
+   pixel that an animation grew and left at `scale: 1`, with a box inside it. Each of those faults, put back, moves
+   144 pixels or more (the animated box 240, the generated box's size in the sheet 246, the ledger's head 1080, the
+   time field 1295, the strip's scrollbar 3600, the fields' state 4807, the heading's rule 6300, the text area 7662,
+   the panned strip 25200 and the depth 17280); `/homes/rent-split` at the top differs by at most 0.5 (2.4 with its
+   `optional` faces embedded as they are); and the held
    first frame of a second takeover on
    `/rmh-research/authors`, 2972 px down from the first, differs from the page by at most 1.0, where fonts kept
    from the first capture alone gave 4.6).

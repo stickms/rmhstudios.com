@@ -434,12 +434,19 @@ export function probeText(range: string, base: string, seen: Iterable<number>): 
 /**
  * The stylesheet text with the `@font-face` rules `failed` picks left without a font to load. Where a family has a
  * face for a style and the browser could not use it, text in that style falls to the next family of its list;
- * with the rule removed the browser would instead slant or embolden another face of the family.
+ * with the rule removed the browser would instead slant or embolden another face of the family. The other faces are
+ * ones the page draws with, and wait for their font: a picture lays its text out before an embedded font is ready,
+ * and a face that may give up on it (`font-display: optional` or `fallback`) sets the text in the next family for
+ * good.
  */
 export function withFailedFontFaces(css: string, failed: (rule: FontFaceRule) => boolean): string {
   let out = css;
   for (const rule of fontFaceRules(css)) {
-    if (!failed(rule)) continue;
+    if (!failed(rule)) {
+      const waiting = rule.text.replace(/(font-display\s*:\s*)(optional|fallback)\b/i, '$1block');
+      if (waiting !== rule.text) out = out.replace(rule.text, waiting);
+      continue;
+    }
     const range = rule.range;
     const stretch = descriptor(rule.text, 'font-stretch');
     out = out.replace(
@@ -551,7 +558,26 @@ export function nearSide(a: string, b: string, grid = 64): 0 | 1 | null {
  */
 export function measuredPx(reported: string, measured: number, grid = 64): string | null {
   const unit = reportedIn(reported);
-  if (unit === null || unit > grid || !Number.isFinite(measured)) return null;
+  if (unit === null || unit > grid) return null;
+  return readBack(reported, unit, measured, grid);
+}
+
+/**
+ * A computed offset in px as the page placed the box by it, where the value the browser reports does not read back
+ * as that place. An offset is reported to six digits as given, and laid out cut down to a step: one on the grid that
+ * is rounded down (359.8125px, reported as 359.812px) comes back a step short, at any length. `measured` is the
+ * offset the box has on the page, from its containing block's padding edge. Null when the report reads back as it,
+ * or when the two are further apart than the report's rounding (an offset off the grid, or a wrong containing block).
+ */
+export function measuredOffset(reported: string, measured: number, grid = 64): string | null {
+  const unit = reportedIn(reported);
+  // A negative offset is cut toward zero, and not down.
+  if (unit === null || Number.parseFloat(reported) < 0) return null;
+  return readBack(reported, unit, measured, grid);
+}
+
+function readBack(reported: string, unit: number, measured: number, grid: number): string | null {
+  if (!Number.isFinite(measured)) return null;
   const n = Number.parseFloat(reported);
   const step = Math.round(measured * grid);
   if (Math.abs(measured * grid - step) > 0.25 || Math.abs(step / grid - n) > 0.5 / unit + 1e-9) return null;
@@ -765,19 +791,40 @@ export function nestedSelector(selector: string, parent: string): string {
     .join(', ');
 }
 
-const FIRST_LETTER = /::?first-letter$/i;
+/** The pseudo-elements of a box's first letter and first line, which the library does not clone. */
+export type FirstPseudo = '::first-letter' | '::first-line';
 
 /**
- * The selectors of the boxes whose first letter a rule styles: each selector of the list that ends in
- * `::first-letter`, without it.
+ * The selectors of the boxes whose first letter (or first line, or another pseudo-element) a rule styles: each
+ * selector of the list that ends in the pseudo-element, without it.
  */
-export function firstLetterHosts(selector: string): string[] {
+export function firstLetterHosts(selector: string, pseudo: string = '::first-letter'): string[] {
+  const ending = new RegExp(`::?${pseudo.slice(2)}$`, 'i');
   return selectorParts(selector)
-    .filter((part) => FIRST_LETTER.test(part))
+    .filter((part) => ending.test(part))
     .map((part) => {
-      const host = part.replace(FIRST_LETTER, '');
+      const host = part.replace(ending, '');
       return host === '' || /[\s>+~]$/.test(host) ? `${host}*` : host;
     });
+}
+
+const VARIABLE = /var\(\s*(--[\w-]+)\s*(?:,\s*((?:[^()]|\([^()]*\))*?))?\s*\)/g;
+
+/**
+ * Declarations with the values of their variables written in, as `read` gives them (the box's own), and a variable
+ * that is not set given its fallback. A rule copied into the picture has none of the page's variables to read.
+ */
+export function withVariables(css: string, read: (name: string) => string): string {
+  let out = css;
+  for (let pass = 0; pass < 8; pass++) {
+    const next = out.replace(VARIABLE, (whole, name: string, fallback?: string) => {
+      const value = read(name).trim();
+      return value || (fallback === undefined ? whole : fallback.trim());
+    });
+    if (next === out) break;
+    out = next;
+  }
+  return out;
 }
 
 const PLAIN = (v: string) => v === '' || v === 'none';
