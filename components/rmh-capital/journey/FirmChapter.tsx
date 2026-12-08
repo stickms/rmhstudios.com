@@ -132,11 +132,11 @@ export function FirmChapter() {
         <div className="rc-firm-grid">
           <div className="rc-firm-pic">
             <Plate
-              name="gen-corporate-banking"
+              name="photo-firm"
               sizes="(min-width: 820px) 46vw, 92vw"
-              alt={t('ax-firm-plate-alt', {
+              alt={t('ax-firm-photo-alt', {
                 defaultValue:
-                  'Bankers in suits meeting clients at desks and talking in small groups in an open office with glass partitions.',
+                  'Three people in silhouette talking at a high table in front of a wall of windows, with a row of canal houses across the street.',
               })}
             />
           </div>

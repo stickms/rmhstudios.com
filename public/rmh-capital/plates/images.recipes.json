@@ -406,5 +406,149 @@
         }
       }
     ]
+  },
+  {
+    "id": "photo-opening",
+    "source": "public/rmh-capital/plates/photo-opening.jpg",
+    "width": 1600,
+    "seed": 11,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0,
+        "y": 0.06,
+        "w": 1,
+        "h": 0.84375
+      },
+      {
+        "op": "resize",
+        "width": 1024
+      },
+      {
+        "op": "levels",
+        "black": 8,
+        "white": 235,
+        "gamma": 1.15
+      },
+      {
+        "op": "duotone",
+        "shadow": "#0a1f1a",
+        "highlight": "#eef0eb"
+      },
+      {
+        "op": "grain",
+        "amount": 0.025,
+        "size": 1.1,
+        "seed": 5
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rmh-capital/plates/photo-opening",
+        "widths": [
+          512,
+          1024
+        ],
+        "quality": {
+          "webp": 68
+        }
+      }
+    ]
+  },
+  {
+    "id": "photo-firm",
+    "source": "public/rmh-capital/plates/photo-firm.jpg",
+    "width": 1600,
+    "seed": 11,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0,
+        "y": 0.12,
+        "w": 1,
+        "h": 0.84375
+      },
+      {
+        "op": "resize",
+        "width": 1024
+      },
+      {
+        "op": "levels",
+        "black": 8,
+        "white": 235,
+        "gamma": 1.15
+      },
+      {
+        "op": "duotone",
+        "shadow": "#0a1f1a",
+        "highlight": "#eef0eb"
+      },
+      {
+        "op": "grain",
+        "amount": 0.025,
+        "size": 1.1,
+        "seed": 5
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rmh-capital/plates/photo-firm",
+        "widths": [
+          512,
+          1024
+        ],
+        "quality": {
+          "webp": 68
+        }
+      }
+    ]
+  },
+  {
+    "id": "photo-careers",
+    "source": "public/rmh-capital/plates/photo-careers.jpg",
+    "width": 1600,
+    "seed": 11,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0,
+        "y": 0.25,
+        "w": 0.72,
+        "h": 0.6075
+      },
+      {
+        "op": "resize",
+        "width": 1024
+      },
+      {
+        "op": "levels",
+        "black": 8,
+        "white": 235,
+        "gamma": 1.15
+      },
+      {
+        "op": "duotone",
+        "shadow": "#0a1f1a",
+        "highlight": "#eef0eb"
+      },
+      {
+        "op": "grain",
+        "amount": 0.025,
+        "size": 1.1,
+        "seed": 5
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rmh-capital/plates/photo-careers",
+        "widths": [
+          512,
+          1024
+        ],
+        "quality": {
+          "webp": 68
+        }
+      }
+    ]
   }
 ]

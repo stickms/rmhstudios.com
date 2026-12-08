@@ -65,12 +65,12 @@ export function OpeningChapter() {
           </div>
           <div className="rc-home-pic">
             <Plate
-              name="gen-investment-banking"
+              name="photo-opening"
               loading="eager"
               sizes="(min-width: 820px) 42vw, 92vw"
-              alt={t('ax-home-plate-alt', {
+              alt={t('ax-home-photo-alt', {
                 defaultValue:
-                  'Bankers and lawyers around a boardroom table covered in papers, two of them shaking hands across it, with a city skyline behind the glass.',
+                  'Two colleagues in silhouette at a tall office window, each holding a coffee, one pointing out at a skyline of towers.',
               })}
             />
           </div>

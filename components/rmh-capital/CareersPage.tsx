@@ -197,10 +197,10 @@ export default function CareersPage() {
           </p>
         </div>
         <Plate
-          name="gen-management-consulting"
-          alt={t('ax-careers-plate-alt', {
+          name="photo-careers"
+          alt={t('ax-careers-photo-alt', {
             defaultValue:
-              'Four consultants standing at a whiteboard of charts, one pointing, with colleagues at laptops behind them.',
+              'A person in a suit striding across the polished floor of a glass lobby, with two people standing by the entrance doors in the distance.',
           })}
           sizes="(min-width: 820px) 58vw, 92vw"
           loading="eager"
