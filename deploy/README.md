@@ -187,10 +187,20 @@ schema change backward-compatible with the previous web (expand/contract). `BAKE
 The deploy lock is held through the bake, so a release pushed meanwhile waits for it. `bake_policy_preempt` ends the
 bake early, **as a pass**, only when a newer release is waiting (a live `deploy.sh` PID in the deploy queue file that
 is not this deploy), the bake has run `BAKE_PREEMPT_MIN_SECONDS` (default: the grace window plus two probe intervals,
-130 s), the last probe round was OK, and no failure streak is open (no counted failure since the last OK round, the
-container never seen down, no restart at all). The log, the Discord checklist line ("bake cut short at 2m 10s: a newer
-release is waiting") and the release journal (phase `bake-cut-short`) say so. The waiting release then runs its own
-smoke gate and full bake. `BAKE_PREEMPT=0` always runs the full bake.
+130 s), the last probe round was OK, and there has been no counted failure after the grace window (not one failed round
+past `BAKE_GRACE_SECONDS`, even one an OK round followed; the container not seen down; no restart at all). The log, the
+Discord checklist line ("bake cut short at 2m 10s: a newer release is waiting") and the release journal (phase
+`bake-cut-short`) say so. The waiting release then runs its own smoke gate and full bake. `BAKE_PREEMPT=0` always runs
+the full bake.
+
+Only a request that is going to ship is put in the queue file. Before queuing, `deploy.sh` runs cheap read-only
+versions of the checks it makes once it holds the lock, and exits without queuing when one says the request will not
+deploy: a stale rollback (`DEPLOY_EXPECT_LIVE_ID` no longer the live release; journal phase `superseded`), or a late
+push whose commit is already in the clone and is an ancestor of the live release (skipped, as after the lock). Nothing
+is fetched while another deploy holds the lock, so a commit the clone does not have yet is queued and checked after
+the fetch. The checks after the lock stay the authoritative gate. A waiter can still fail before it moves traffic (a
+fetch, pull or migration error); then nothing replaces the release whose bake was cut, and only the post-deploy guard
+watches it for the rest of what would have been its bake.
 
 **Automatic (everything else):** `deploy.sh` health-checks the hubs (`/health`, `HTTP_HEALTH_TRIES` x 5 s, 5 minutes)
 and watches the workers for a crash loop. A failed wave is not final: it watches `HEALTH_RECHECK_SECONDS` (90) more

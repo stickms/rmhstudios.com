@@ -17,14 +17,14 @@ afterEach(() => {
   for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
 });
 
-function harness(env: Record<string, string>) {
+function harness(env: Record<string, string>, smoke = '#!/bin/bash\nexit "${MOCK_SMOKE_RC:-0}"\n') {
   const dir = mkdtempSync(join(tmpdir(), 'rmh-hotswap-bake-'));
   dirs.push(dir);
   mkdirSync(join(dir, 'deploy'));
   mkdirSync(join(dir, 'bin'));
   copyFileSync(resolve('deploy/hotswap-web.sh'), join(dir, 'deploy/hotswap-web.sh'));
   copyFileSync(resolve('deploy/bake-policy.sh'), join(dir, 'deploy/bake-policy.sh'));
-  writeFileSync(join(dir, 'deploy/smoke-test.sh'), '#!/bin/bash\nexit "${MOCK_SMOKE_RC:-0}"\n', { mode: 0o755 });
+  writeFileSync(join(dir, 'deploy/smoke-test.sh'), smoke, { mode: 0o755 });
   writeFileSync(join(dir, 'bin/curl'), '#!/bin/bash\nexit 0\n', { mode: 0o755 });
   // Reload mode `root` runs apachectl itself, so the flip costs no wait for the reload unit.
   writeFileSync(join(dir, 'bin/apachectl'), '#!/bin/bash\nexit 0\n', { mode: 0o755 });
@@ -77,7 +77,7 @@ describe.skipIf(process.platform !== 'linux')('hotswap bake: a newer release cut
     const t0 = Date.now();
     const { result, out } = harness({ BAKE_SECONDS: '60', DEPLOY_QUEUE_FILE: queue, DEPLOY_PID: '1' });
     expect(result.status, out).toBe(0);
-    expect(out).toContain('a waiting newer release may end it after 2s of clean rounds');
+    expect(out).toContain('a waiting newer release may end it after 2s if no round has failed past the startup grace');
     expect(out).toMatch(/Bake passed early — bake cut short at \d+s: a newer release is waiting/);
     expect(out).toMatch(/^::deploy-note::bake cut short at \d+s: a newer release is waiting \(\d+\/\d+ probes ok\)$/m);
     expect(out).toMatch(/^::deploy-event::bake-cut-short$/m);
@@ -95,6 +95,18 @@ describe.skipIf(process.platform !== 'linux')('hotswap bake: a newer release cut
     expect(none.result.status, none.out).toBe(0);
     expect(none.out).toContain('Bake passed.');
     expect(none.out).not.toContain('bake-cut-short');
+  }, 45_000);
+
+  it('runs the full bake when a round past the grace failed, even though later rounds passed', () => {
+    const { queue } = queuedDeploy();
+    // Call 1 is the smoke gate right after the flip; call 2, the first bake round, is slow; every later round is OK.
+    const smoke =
+      '#!/bin/bash\nn=$(( $(cat "$REPO_DIR/smoke-calls" 2>/dev/null || echo 0) + 1 ))\necho "$n" > "$REPO_DIR/smoke-calls"\n[ "$n" != 2 ] || exit 2\nexit 0\n';
+    const r = harness({ BAKE_SECONDS: '5', DEPLOY_QUEUE_FILE: queue, DEPLOY_PID: '1' }, smoke);
+    expect(r.result.status, r.out).toBe(0);
+    expect(r.out).toContain('bake probe failed (slow or unreachable)');
+    expect(r.out).toContain('Bake passed.');
+    expect(r.out).not.toContain('bake-cut-short');
   }, 45_000);
 
   it('runs the full bake with BAKE_PREEMPT=0', () => {

@@ -739,12 +739,53 @@ start_queued_prefetch() {
     PREFETCH_RUN_ID="$run" PREFETCH_LOCK_WAIT_SECONDS=0 nice -n 10 bash "$script" "${refs[@]}" 200>&- &
     QUEUED_PREFETCH_PID=$!
 }
-# A release that will not deploy (superseded, or it gave up on the lock) stops its prefetch.
+# A release that will not deploy (superseded, or it gave up on the lock) stops its prefetch. Only while
+# the prefetch is still a running job of this shell: bash reaps it once it finishes, during the long
+# lock wait, and its PID may by now belong to some other process, which must not be signalled.
 stop_queued_prefetch() {
-    [ -n "$QUEUED_PREFETCH_PID" ] || return 0
-    pkill -TERM -P "$QUEUED_PREFETCH_PID" 2>/dev/null || true
-    kill "$QUEUED_PREFETCH_PID" 2>/dev/null || true
+    local pid="$QUEUED_PREFETCH_PID" cmd=""
     QUEUED_PREFETCH_PID=""
+    [ -n "$pid" ] || return 0
+    jobs -pr | grep -x "$pid" >/dev/null || return 0  # no -q: an early exit would SIGPIPE `jobs` under pipefail
+    if [ -r "/proc/$pid/cmdline" ]; then
+        cmd=$(tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null) || return 0
+        [[ "$cmd" == *prefetch-images.sh* ]] || return 0
+    fi
+    pkill -TERM -P "$pid" 2>/dev/null || true
+    kill "$pid" 2>/dev/null || true
+}
+
+# The two checks that end a request without deploying, run once it holds the lock (the authoritative
+# gate) and also before it queues (below), so a request that will not ship never waits in the queue.
+# A stale rollback: the post-deploy guard's (or an alarm's) rollback names the release it means to
+# replace in DEPLOY_EXPECT_LIVE_ID, and a newer release is serving by now.
+refuse_stale_rollback() {
+    [ -n "${DEPLOY_EXPECT_LIVE_ID:-}" ] || return 0
+    local current_live
+    current_live=$(node "$REPO_DIR/deploy/release-state.mjs" read "$DEPLOY_STATE_DIR" live id)
+    [ "$current_live" = "$DEPLOY_EXPECT_LIVE_ID" ] && return 0
+    release_event superseded
+    log "A newer release is serving; refusing stale rollback."
+    exit 0
+}
+# A late push: GitHub does not deliver push events in order, and the flock only serialises deploys,
+# so a webhook for an older commit can arrive after a newer one has deployed (#914 after #915 on
+# 2026-10-21, which silently reverted #915). A requested SHA that is a strict ancestor of the live
+# release is already contained in it: skip. An intentional rollback sets ALLOW_OLDER_DEPLOY=1. Needs
+# the commit in the local clone; one that is not is let through (the post-lock check runs after the fetch).
+skip_if_older_than_live() {
+    [ -n "$DEPLOY_TARGET_SHA" ] && [ "${ALLOW_OLDER_DEPLOY:-0}" != "1" ] || return 0
+    local live_sha target_sha
+    live_sha=$(node "$REPO_DIR/deploy/release-state.mjs" read "$DEPLOY_STATE_DIR" live sha)
+    target_sha=$("$GIT_BIN" rev-parse --verify --quiet "${DEPLOY_TARGET_SHA}^{commit}" 2>/dev/null || true)
+    if [ -n "$live_sha" ] && [ -n "$target_sha" ] && [ "$target_sha" != "$live_sha" ] \
+        && "$GIT_BIN" merge-base --is-ancestor "$target_sha" "$live_sha" 2>/dev/null; then
+        log "Requested ${target_sha:0:12} is OLDER than the live ${live_sha:0:12} (an ancestor of it) — skipping so a late webhook cannot roll production back."
+        log "  For an intentional rollback re-run with ALLOW_OLDER_DEPLOY=1."
+        discord_close 9807270 "⏭️ skipped — already contained in the live release"
+        exit 0
+    fi
+    return 0
 }
 
 # Acquire deploy lock via flock (fd 200) — per-environment lock
@@ -756,7 +797,16 @@ exec 200>>"$LOCKFILE"
 
 release_event queued
 if ! flock -n 200; then
-    # Another deploy is running — signal for redeploy with our PID
+    # Another deploy is running. Before queuing, the cheap read-only versions of the checks that would
+    # end this request once it holds the lock: a request in the queue file cuts the running release's
+    # bake short (bake_policy_preempt), so one that is not going to ship must never be there, and must
+    # not supersede a waiter that is. Nothing is fetched while another deploy holds the lock, so a target
+    # commit not yet in the clone passes here; the checks after the lock stay the authoritative gate.
+    refuse_stale_rollback
+    if [ -n "$DEPLOY_TARGET_SHA" ] && "$GIT_BIN" cat-file -e "${DEPLOY_TARGET_SHA}^{commit}" 2>/dev/null; then
+        skip_if_older_than_live
+    fi
+    # Signal for redeploy with our PID
     log "Deploy already in progress. Queuing for redeploy after current deploy finishes."
     discord_close 16776960 "⏳ queued behind the deploy in progress…"
     printf '%s\n' "$$" > "${QUEUE_FILE}.$$" && mv -f "${QUEUE_FILE}.$$" "$QUEUE_FILE"
@@ -766,7 +816,8 @@ if ! flock -n 200; then
     # for ~10-15 min; bound the wait so a wedged holder fails this release loudly
     # (the exit trap reports it) instead of leaving it "queued" forever. (The running
     # deploy's bake ends early once it sees this PID in the queue file: hotswap-web.sh,
-    # bake_policy_preempt.)
+    # bake_policy_preempt. This request can still fail before it moves traffic, a fetch, pull or
+    # migration error; then only the post-deploy guard watches the release whose bake was cut.)
     if ! flock -w "${DEPLOY_LOCK_WAIT_SECONDS:-2700}" 200; then
         log "FATAL: Failed to acquire deploy lock within ${DEPLOY_LOCK_WAIT_SECONDS:-2700}s — another deploy is wedged (see 'fuser $LOCKFILE')."
         rm -f "${QUEUE_FILE}.$$"
@@ -792,10 +843,7 @@ if ! flock -n 200; then
 fi
 
 release_event lock-acquired
-if [ -n "${DEPLOY_EXPECT_LIVE_ID:-}" ]; then
-    current_live=$(node "$REPO_DIR/deploy/release-state.mjs" read "$DEPLOY_STATE_DIR" live id)
-    [ "$current_live" = "$DEPLOY_EXPECT_LIVE_ID" ] || { release_event superseded; log "A newer release is serving; refusing stale rollback."; exit 0; }
-fi
+refuse_stale_rollback
 log "=== Deploy triggered ($ENVIRONMENT, branch=$BRANCH, release=$DEPLOY_RELEASE_ID) ==="
 DEPLOY_START_TIME=$(date +%s)
 
@@ -831,24 +879,9 @@ PRE_PULL_HASH=$(sha256sum "$DEPLOY_SCRIPT_PATH" | awk '{print $1}')
 
 "$GIT_BIN" checkout "$BRANCH" 2>/dev/null || "$GIT_BIN" checkout -b "$BRANCH" "$REMOTE_REPO/$BRANCH"
 
-# Never roll production back because a webhook arrived late. GitHub does not
-# deliver push events in order: on 2026-10-21 #914's run started 23 minutes after
-# its merge, AFTER #915's had deployed, and the flock below only serialises
-# deploys — so the older SHA went out last and silently reverted #915. HEAD here
-# is the commit the last deploy reset to. If the requested SHA is a strict
-# ancestor of it, it is already contained in what is live: skip. An intentional
-# rollback sets ALLOW_OLDER_DEPLOY=1.
-if [ -n "$DEPLOY_TARGET_SHA" ] && [ "${ALLOW_OLDER_DEPLOY:-0}" != "1" ]; then
-    LIVE_SHA=$(node "$REPO_DIR/deploy/release-state.mjs" read "$DEPLOY_STATE_DIR" live sha)
-    TARGET_FULL_SHA=$("$GIT_BIN" rev-parse --verify --quiet "${DEPLOY_TARGET_SHA}^{commit}" 2>/dev/null || true)
-    if [ -n "$LIVE_SHA" ] && [ -n "$TARGET_FULL_SHA" ] && [ "$TARGET_FULL_SHA" != "$LIVE_SHA" ] \
-        && "$GIT_BIN" merge-base --is-ancestor "$TARGET_FULL_SHA" "$LIVE_SHA" 2>/dev/null; then
-        log "Requested ${TARGET_FULL_SHA:0:12} is OLDER than the live ${LIVE_SHA:0:12} (an ancestor of it) — skipping so a late webhook cannot roll production back."
-        log "  For an intentional rollback re-run with ALLOW_OLDER_DEPLOY=1."
-        discord_close 9807270 "⏭️ skipped — already contained in the live release"
-        exit 0
-    fi
-fi
+# Never roll production back because a webhook arrived late (skip_if_older_than_live): after the
+# fetch, so a commit the pre-queue check could not see is checked here.
+skip_if_older_than_live
 
 # Deploy target: the exact commit CI built + pushed to GHCR (passed as $2), so
 # the checked-out code and the pulled image are the same SHA even if

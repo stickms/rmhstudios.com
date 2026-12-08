@@ -99,7 +99,8 @@ case "$1" in
     if [ "$3" = "${shaB}" ] && [ "\${MOCK_UNREACHABLE:-0}" = 1 ]; then exit 1; fi ;;
   checkout) ;;
   cat-file) [ "\${MOCK_UNREACHABLE:-0}" != 1 ] ;;
-  merge-base) exit 1 ;;
+  # MOCK_ANCESTOR=1: the requested commit is an ancestor of the live one (a late webhook).
+  merge-base) [ "\${MOCK_ANCESTOR:-0}" = 1 ] || exit 1 ;;
   # deploy/migrate-policy.sh: 1 = prisma/migrations changed (the check runs), 0 = unchanged.
   diff) exit "\${MOCK_MIGRATIONS_DIFF:-1}" ;;
   rev-parse)
@@ -861,6 +862,114 @@ describe('production deploy orchestration', () => {
       }
     },
     25_000,
+  );
+
+  // A running release holds the deploy lock (real flock(1)) for `seconds`; the deploy under test finds it held.
+  const lockHolder = (seconds: number) => {
+    let holder: ReturnType<typeof spawn> | undefined;
+    return {
+      beforeRun: (fixtureDir: string) => {
+        const lock = join(fixtureDir, 'lock');
+        holder = spawn('flock', [lock, 'sleep', String(seconds)], { stdio: 'ignore' });
+        for (let i = 0; i < 100 && spawnSync('flock', ['-n', lock, 'true']).status === 0; i++)
+          spawnSync('sleep', ['0.02']);
+      },
+      release: () => holder?.kill(),
+    };
+  };
+  const phases = (stateDir: string) =>
+    readState(stateDir, 'release-candidate')?.events.map((e: { phase: string }) => e.phase);
+  const digests = {
+    RELEASE_EXPECT_WEB_DIGEST: `sha256:${'1'.repeat(64)}`,
+    RELEASE_EXPECT_FULL_DIGEST: `sha256:${'2'.repeat(64)}`,
+  };
+
+  // A request in the queue file cuts the running release's bake short (bake_policy_preempt), so a request that will
+  // not ship must never get there. These end it before it queues, as the checks after the lock would.
+  describe.skipIf(process.platform === 'win32' || spawnSync('flock', ['-V']).error !== undefined)(
+    'requests that will not ship do not queue',
+    () => {
+      it('refuses a stale rollback before queuing, as it would once it held the lock', () => {
+        const lock = lockHolder(4);
+        try {
+          const t0 = Date.now();
+          // DEPLOY_LOCK_WAIT_SECONDS=1: a request that queued would give up on the lock and exit 1.
+          const { dir, result, stateDir, docker } = fixture(
+            { DEPLOY_EXPECT_LIVE_ID: 'release-obsolete', DEPLOY_LOCK_WAIT_SECONDS: '1', ...digests },
+            { realFlock: true, beforeRun: lock.beforeRun },
+          );
+          expect(result.status, result.stdout + result.stderr).toBe(0);
+          expect(Date.now() - t0).toBeLessThan(3_000);
+          expect(result.stdout).toContain('A newer release is serving; refusing stale rollback.');
+          expect(result.stdout).not.toContain('Queuing for redeploy');
+          expect(existsSync(join(dir, 'queue')), 'no queue file').toBe(false);
+          expect(existsSync(join(dir, 'prefetch.log')), 'no prefetch').toBe(false);
+          expect(docker).not.toContain('pull ');
+          expect(phases(stateDir)).toEqual(['queued', 'superseded']);
+          expect(readState(stateDir, 'live')?.sha).toBe(shaA);
+        } finally {
+          lock.release();
+        }
+        // The same request holding the lock: the same outcome, after the lock.
+        const after = fixture({ DEPLOY_EXPECT_LIVE_ID: 'release-obsolete' });
+        expect(after.result.status, after.result.stdout + after.result.stderr).toBe(0);
+        expect(after.result.stdout).toContain('A newer release is serving; refusing stale rollback.');
+        expect(phases(after.stateDir)).toEqual(['queued', 'lock-acquired', 'superseded']);
+      }, 25_000);
+
+      it('skips a late push for a commit older than live before queuing, as it would once it held the lock', () => {
+        const discord = { DISCORD_WEBHOOK_URL: 'https://discord.test/hook', DEPLOY_DISCORD_MSG_ID: '123456789' };
+        const skipped = 'is OLDER than the live aaaaaaaaaaaa (an ancestor of it)';
+        const lock = lockHolder(4);
+        try {
+          const t0 = Date.now();
+          const { dir, result, stateDir, docker } = fixture(
+            { MOCK_ANCESTOR: '1', DEPLOY_LOCK_WAIT_SECONDS: '1', ...digests, ...discord },
+            { realFlock: true, beforeRun: lock.beforeRun },
+          );
+          expect(result.status, result.stdout + result.stderr).toBe(0);
+          expect(Date.now() - t0).toBeLessThan(3_000);
+          expect(result.stdout).toContain(skipped);
+          expect(result.stdout).not.toContain('Queuing for redeploy');
+          expect(existsSync(join(dir, 'queue')), 'no queue file').toBe(false);
+          expect(existsSync(join(dir, 'prefetch.log')), 'no prefetch').toBe(false);
+          expect(docker).toBe('');
+          // Like the skip after the lock, it records no outcome; it never took the lock.
+          expect(phases(stateDir)).toEqual(['queued']);
+          const card = readFileSync(join(dir, 'discord.log'), 'utf8').trim().split('\n');
+          expect(card.at(-1)).toContain('skipped — already contained in the live release');
+          expect(card.join('\n')).not.toContain('queued behind the deploy in progress');
+        } finally {
+          lock.release();
+        }
+        const after = fixture({ MOCK_ANCESTOR: '1', ...discord });
+        expect(after.result.status, after.result.stdout + after.result.stderr).toBe(0);
+        expect(after.result.stdout).toContain(skipped);
+        expect(after.docker).toBe('');
+        expect(phases(after.stateDir)).toEqual(['queued', 'lock-acquired', 'fetch']);
+        expect(readFileSync(join(after.dir, 'discord.log'), 'utf8').trim().split('\n').at(-1)).toContain(
+          'skipped — already contained in the live release',
+        );
+      }, 25_000);
+
+      it('still queues a late push when the commit is not in the clone yet, or ALLOW_OLDER_DEPLOY=1', () => {
+        for (const extra of [{ MOCK_UNREACHABLE: '1' }, { ALLOW_OLDER_DEPLOY: '1' }]) {
+          const lock = lockHolder(4);
+          try {
+            const { result } = fixture(
+              { MOCK_ANCESTOR: '1', DEPLOY_LOCK_WAIT_SECONDS: '1', ...extra },
+              { realFlock: true, beforeRun: lock.beforeRun },
+            );
+            // It queued, then gave up on the lock the running release still holds.
+            expect(result.stdout).toContain('Queuing for redeploy');
+            expect(result.stdout).toContain('Failed to acquire deploy lock within 1s');
+            expect(result.status).toBe(1);
+          } finally {
+            lock.release();
+          }
+        }
+      }, 25_000);
+    },
   );
 
   it('fences a queued alarm rollback after a newer release takes over', () => {

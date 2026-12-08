@@ -70,8 +70,11 @@ ORIGIN_HOST="${ORIGIN_HOST:-rmhstudios.com}"
 BAKE_SECONDS="${BAKE_SECONDS:-300}"
 BAKE_INTERVAL="${BAKE_INTERVAL:-20}"
 # A newer release waiting for the deploy lock may cut the bake short (bake_policy_preempt in
-# deploy/bake-policy.sh; BAKE_PREEMPT=0 turns it off). deploy.sh passes its queue file and its
-# own PID; without them (a hand run) nothing is ever waiting and the bake runs in full.
+# deploy/bake-policy.sh; BAKE_PREEMPT=0 turns it off), if no probe round after the startup
+# grace has failed. deploy.sh passes its queue file and its own PID; without them (a hand run)
+# nothing is ever waiting and the bake runs in full. deploy.sh only queues a release its cheap
+# pre-checks say will ship, but the waiter can still fail before it moves traffic (a fetch,
+# pull or migration error); then only the post-deploy guard covers the shortened bake.
 DEPLOY_QUEUE_FILE="${DEPLOY_QUEUE_FILE:-}"
 DEPLOY_PID="${DEPLOY_PID:-}"
 # Exit codes deploy.sh tells apart: 1 = failed before traffic moved (old still
@@ -427,7 +430,7 @@ done
 log "Smoke gate passed."
 
 if [ "$BAKE_SECONDS" -gt 0 ] && "$DOCKER_BIN" inspect "$old_container" >/dev/null 2>&1; then
-    log "Baking ${target_color} for ${BAKE_SECONDS}s (probe every ${BAKE_INTERVAL}s; ${BAKE_GRACE_SECONDS}s startup grace, rollback after ${BAKE_FAIL_THRESHOLD} broken rounds or ${BAKE_SOFT_FAIL_THRESHOLD} slow ones in a row$([ "$BAKE_PREEMPT" != 0 ] && echo "; a waiting newer release may end it after ${BAKE_PREEMPT_MIN_SECONDS}s of clean rounds"))..."
+    log "Baking ${target_color} for ${BAKE_SECONDS}s (probe every ${BAKE_INTERVAL}s; ${BAKE_GRACE_SECONDS}s startup grace, rollback after ${BAKE_FAIL_THRESHOLD} broken rounds or ${BAKE_SOFT_FAIL_THRESHOLD} slow ones in a row$([ "$BAKE_PREEMPT" != 0 ] && echo "; a waiting newer release may end it after ${BAKE_PREEMPT_MIN_SECONDS}s if no round has failed past the startup grace"))..."
     restarts0=$("$DOCKER_BIN" inspect -f '{{.RestartCount}}' "$new_container" 2>/dev/null) || restarts0=""
     # A baseline we could not read is adopted from the first probe that can, so
     # it can never fabricate a "restart".
@@ -488,7 +491,7 @@ if [ "$BAKE_SECONDS" -gt 0 ] && "$DOCKER_BIN" inspect "$old_container" >/dev/nul
     if [ -n "${bake_cut_note:-}" ]; then
         # A pass, not a rollback: the release keeps traffic and deploy.sh goes on to the health checks. The
         # note and the event put the shortened bake on the Discord checklist and in the release journal.
-        log "Bake passed early — ${bake_cut_note}. The waiting release gets the deploy lock when this deploy finishes, and runs its own smoke gate and bake."
+        log "Bake passed early — ${bake_cut_note}. The waiting release gets the deploy lock when this deploy finishes, and runs its own smoke gate and bake; if it fails before moving traffic, only the post-deploy guard watches this release from here."
         progress_note "$bake_cut_note"
         echo '::deploy-event::bake-cut-short'
     else

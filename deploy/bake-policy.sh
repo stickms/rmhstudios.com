@@ -23,9 +23,12 @@
 # It also decides when the bake may END EARLY, as a pass (bake_policy_preempt). deploy.sh
 # holds the deploy flock through the whole bake, so a release pushed meanwhile waits up to
 # BAKE_SECONDS (300 s) for a container that has already proved itself. Once a newer release
-# is waiting and this one has been watched past its startup grace plus two clean probe
-# intervals, the rest of the bake buys little: the newer release replaces it minutes later,
-# and that release runs its own smoke gate and bake.
+# is waiting and this one has been watched past its startup grace plus two probe intervals
+# with no counted failure at all, the rest of the bake buys little: the newer release
+# replaces it minutes later, and that release runs its own smoke gate and bake. The waiter
+# can still fail before it moves traffic (a fetch, pull or migration error, or a check it
+# only makes once it holds the lock); then nothing replaces this release, and only the
+# post-deploy guard watches it for the rest of what would have been its bake.
 #
 # The counters are globals and the reason comes back in BAKE_REASON, so call these directly (not inside
 # `$(...)`, whose subshell would throw the counters away).
@@ -46,6 +49,9 @@ bake_policy_init() {
     BAKE_ANY_STREAK=0
     BAKE_DOWN_STREAK=0
     BAKE_RESTARTS_SEEN=0
+    # Every failed round after the grace window, never reset by an OK one. The streaks above
+    # decide a rollback; this one only stops a short bake (bake_policy_preempt).
+    BAKE_COUNTED_FAILS=0
 }
 
 # bake_policy_probe <smoke exit code: 0 ok | 1 broken | 2 slow/unreachable> <seconds since the bake began>
@@ -59,6 +65,7 @@ bake_policy_probe() {
     fi
     # The grace window neither counts a failure nor forgives the ones before it (there are none yet).
     [ "$elapsed" -ge "$BAKE_GRACE_SECONDS" ] || return 0
+    BAKE_COUNTED_FAILS=$((BAKE_COUNTED_FAILS + 1))
     BAKE_ANY_STREAK=$((BAKE_ANY_STREAK + 1))
     if [ "$rc" -eq 1 ]; then BAKE_HARD_STREAK=$((BAKE_HARD_STREAK + 1)); else BAKE_HARD_STREAK=0; fi
     if [ "$BAKE_HARD_STREAK" -ge "$BAKE_FAIL_THRESHOLD" ]; then
@@ -100,9 +107,11 @@ bake_policy_container() {
 #   - BAKE_PREEMPT is not 0;
 #   - a newer release is waiting for the deploy lock (bake_newer_release_waiting);
 #   - the bake has run at least BAKE_PREEMPT_MIN_SECONDS;
-#   - the last probe round was OK, and no failure streak is open: no counted failed round
-#     since the last OK one, the container was not seen down, and it has not restarted at
-#     all during the bake (one restart is tolerated for a full bake, never for a short one).
+#   - the last probe round was OK, and there has been no counted failure after the grace
+#     window: not one failed round past BAKE_GRACE_SECONDS, even one an OK round followed
+#     (a bake that failed at 100 s and 120 s and passed at 140 s has not proved itself), no
+#     failure streak open, the container not seen down now, and no restart at all during the
+#     bake (one restart is tolerated for a full bake, never for a short one).
 # Otherwise returns 1 and the bake goes on. Pure: it reads the counters bake_policy_probe and
 # bake_policy_container keep, and changes none of them.
 bake_policy_preempt() {
@@ -111,6 +120,7 @@ bake_policy_preempt() {
     [ "$waiting" = 1 ] || return 1
     [ "$elapsed" -ge "$BAKE_PREEMPT_MIN_SECONDS" ] || return 1
     [ "$rc" -eq 0 ] || return 1
+    [ "${BAKE_COUNTED_FAILS:-0}" -eq 0 ] || return 1
     [ "${BAKE_ANY_STREAK:-0}" -eq 0 ] && [ "${BAKE_HARD_STREAK:-0}" -eq 0 ] && [ "${BAKE_DOWN_STREAK:-0}" -eq 0 ] || return 1
     [ "${BAKE_RESTARTS_SEEN:-0}" -eq 0 ] || return 1
     BAKE_REASON="a newer release is waiting"

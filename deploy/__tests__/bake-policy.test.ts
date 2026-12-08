@@ -90,8 +90,8 @@ describe.skipIf(process.platform === 'win32')('bake policy: the container itself
 
 /**
  * bake_policy_preempt: a newer release waiting for the deploy lock may end the bake early, as a pass. It must only
- * ever shorten a bake that has been clean: never one inside its minimum, never right after a failed round, never with
- * a failure streak open or a restart seen.
+ * ever shorten a bake that has been clean: never one inside its minimum, never after any failed round past the grace
+ * window (even one an OK round followed), never with a failure streak open or a restart seen.
  */
 describe.skipIf(process.platform === 'win32')('bake policy: cutting the bake short for a waiting release', () => {
   // rounds: [smoke rc, seconds since the bake began]; then asks the preempt decision with `waiting`.
@@ -124,13 +124,34 @@ describe.skipIf(process.platform === 'win32')('bake policy: cutting the bake sho
     expect(decide(clean(120), 1)).toBe('keep');
   });
 
-  it('keeps baking when the last round failed, or a failure streak is open', () => {
+  it('keeps baking when the last round failed', () => {
     expect(decide([...clean(120), [2, 140]], 1)).toBe('keep');
-    expect(decide([...clean(120), [1, 140], [0, 160]], 1)).toBe('CUT: a newer release is waiting');
-    // A failure inside the grace window was not counted, so it opens no streak.
+  });
+
+  it('keeps baking after any counted failure, even one an OK round has since followed', () => {
+    // An OK round resets the rollback streaks, but the bake has not proved itself: a full bake would still be watching.
+    expect(decide([...clean(120), [1, 140], [0, 160]], 1)).toBe('keep');
+    expect(decide([...clean(120), [2, 140], [0, 160], [0, 180], [0, 200], [0, 220], [0, 240], [0, 260]], 1)).toBe(
+      'keep',
+    );
+    // Failed at 100 s and 120 s, after the 90 s grace, and passed once at 140 s.
+    expect(decide([[0, 20], [0, 40], [0, 60], [0, 80], [1, 100], [1, 120], [0, 140]], 1)).toBe('keep');
+  });
+
+  it('ignores a failure inside the grace window, which was not counted', () => {
     expect(decide([[2, 20], [0, 40], [0, 60], [0, 80], [0, 100], [0, 120], [0, 140]], 1)).toBe(
       'CUT: a newer release is waiting',
     );
+    expect(run('bake_policy_probe 2 20; bake_policy_probe 1 40; echo "$BAKE_COUNTED_FAILS"').out).toBe('0');
+  });
+
+  it('counts every failed round past the grace window and never resets the count', () => {
+    expect(
+      run('for r in 2:80 1:100 0:120 2:140 0:160; do bake_policy_probe "${r%%:*}" "${r##*:}"; done; echo "$BAKE_COUNTED_FAILS"')
+        .out,
+    ).toBe('2');
+    // bake_policy_init starts each bake from zero.
+    expect(run('bake_policy_probe 1 100; bake_policy_init; echo "$BAKE_COUNTED_FAILS"').out).toBe('0');
   });
 
   it('keeps baking once the container restarted or was seen down, which a full bake would still be watching', () => {
