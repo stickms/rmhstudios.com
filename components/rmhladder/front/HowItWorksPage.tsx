@@ -270,7 +270,7 @@ export function HowItWorksPage() {
   }, []);
 
   return (
-    <div className="lxp-report">
+    <div className="lxp-report" data-ground="paper">
       <header className="lxh-head">
         <p className="lxh-kicker">{t('how.kicker', { defaultValue: 'How it works' })}</p>
         <h1 className="lxh-title">{t('how.title', { defaultValue: 'The stair is built twice a day.' })}</h1>
@@ -280,6 +280,7 @@ export function HowItWorksPage() {
               'Seven steps between a company’s hiring system and your list. Each one is a rule you can read, with the numbers it uses.',
           })}
         </p>
+        <hr className="lxs-rule" aria-hidden />
       </header>
       <div className="lxh-sheet">
         <Specimen step={step} live={live} />

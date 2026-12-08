@@ -24,9 +24,8 @@ import {
 import { Rack } from '@/components/rmhladder/pipeline/Rack';
 import { ALL_STAGES, nextStage, stageLabel } from '@/components/rmhladder/pipeline/stages';
 import { preloadFont } from '@/lib/fonts/self-hosted';
+import serifLatin from '@/app/fonts/vendor/@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2?url';
 import rackCss from '@/components/rmhladder/pipeline/rack.css?url';
-import rackFonts from '@/app/fonts/rmhladder-pipeline.css?url';
-import monoLatin from '@/app/fonts/vendor/@fontsource-variable/sometype-mono/files/sometype-mono-latin-wght-normal.woff2?url';
 import { OfferForm, type OfferTarget } from '@/components/rmhladder/OfferForm';
 import { AddOwnJobButton } from '@/components/rmhladder/AddOwnJobButton';
 import { OwnJobControls } from '@/components/rmhladder/OwnJobControls';
@@ -96,8 +95,7 @@ export const Route = createFileRoute('/rmhladder/pipeline')({
       ...head,
       links: [
         ...((head as { links?: Array<Record<string, string>> }).links ?? []),
-        { rel: 'stylesheet', href: rackFonts },
-        preloadFont(monoLatin),
+        preloadFont(serifLatin),
         { rel: 'stylesheet', href: rackCss },
       ],
     };
@@ -174,8 +172,8 @@ function PipelinePage() {
   const offers = apps.filter((a) => a.status === 'offer').length;
 
   return (
-    <div className="lxp-rack lx-neutral">
-      <div className="lxr-wrap">
+    <div className="lxp-rack lx-neutral" data-ground="paper">
+      <div className="lxr-wrap lxr-paper">
         <header className="lxr-head">
           <div>
             <p className="lxr-head__kicker">{t('pipeline.kicker', { ns: 'c-rmhladder', defaultValue: 'Your applications' })}</p>
@@ -206,6 +204,7 @@ function PipelinePage() {
             </Button>
           </div>
         </header>
+        <hr className="lxs-rule" aria-hidden />
         <p ref={liveRef} aria-live="polite" className="rl-visually-hidden" />
         {saveError && (
           <p role="alert" className="lxr-error">
@@ -214,6 +213,7 @@ function PipelinePage() {
         )}
 
         {apps.length === 0 ? (
+          <div className="lxr-empty">
           <EmptyState
             icon={GitPullRequestArrow}
             title={t('ladder.pipeline.empty', { ns: 'site', defaultValue: 'No applications yet' })}
@@ -222,7 +222,13 @@ function PipelinePage() {
               defaultValue: 'Mark a job as applied from the Jobs page and it appears on the ladder.',
             })}
           />
-        ) : (
+          </div>
+        ) : null}
+      </div>
+
+      {apps.length > 0 ? (
+        <div className="lxr-band" data-ground="board">
+          <div className="lxr-wrap">
           <div className="lxr-layout" data-open={selected ? 'true' : 'false'}>
             <Rack
               applications={apps}
@@ -248,8 +254,11 @@ function PipelinePage() {
               />
             )}
           </div>
-        )}
+          </div>
+        </div>
+      ) : null}
 
+      <div className="lxr-wrap">
         {recording && (
           <OfferForm
             key={recording.applicationId}

@@ -1,43 +1,29 @@
 /**
- * /rmhladder/how-it-works: a condition report for one posting. Loaded by this page only, with Bona Nova
- * (app/fonts/rmhladder-how.css); body text is Source Serif 4, tables and the record are IBM Plex Sans Condensed.
- *
- * Palette (--p-*): sheet #edf0e8, ink #19221d (14.2:1), muted #4d5a52 (6.3), teal #0e6f68 (5.2) for links and the
- * verified mark, pencil vermilion #b8321a (5.2) for flags, white on teal 6.0. Hairlines #9fb0a4 (3.0:1) are borders
- * only. The gauge states are never colour alone: empty, hatched and solid are three different fills, and the legend
- * repeats them as a glyph.
+ * /rmhladder/how-it-works: a condition report for one posting, set on the pink pages. Loaded by this page only.
+ * Source Serif 4 for the title and the observation heads, Plex Sans for the record and the tables, DM Mono for labels;
+ * every colour is the site's (rmhladder.css, `data-ground="paper"`). The specimen is a sheet; verified is blue, the
+ * thresholds 60 and 85 are orange-ink with their numbers. The gauge states are never colour alone: empty, hatched and
+ * solid are three different fills, and the legend repeats them as a glyph.
  *
  * Cost: one sticky card and CSS transitions on opacity; the step state comes from an IntersectionObserver, not a
  * scroll listener. Without script the specimen shows its finished state.
  */
 
 .lxp-report {
-  --p-bg: #edf0e8;
-  --p-card: #f8faf5;
-  --p-ink: #19221d;
-  --p-muted: #4d5a52;
-  --p-accent: #0e6f68;
-  --p-flag: #b8321a;
-  --p-line: #9fb0a4;
-  --p-faint: #dfe6dc;
-  --lxh-display: 'Bona Nova', 'Iowan Old Style', Georgia, serif;
-  --lxh-cond: 'IBM Plex Sans Condensed', 'IBM Plex Sans', system-ui, sans-serif;
+  --lxh-display: var(--lxs-serif);
+  --lxh-cond: var(--lxs-cond);
+  --p-card: var(--p-sheet);
+  --p-faint: var(--p-inset);
+  --p-accent: var(--p-blue);
+  --p-flag: var(--p-orange);
 
   min-block-size: calc(100svh - var(--lxc-bar-h));
   background: var(--p-bg);
   color: var(--p-ink);
-  font-family: var(--lx-serif);
+  font-family: var(--lxs-serif);
   font-size: 1.125rem;
   line-height: 1.6;
   overflow-x: clip;
-}
-.lxp-report *:focus-visible {
-  outline: 2px solid var(--p-accent);
-  outline-offset: 2px;
-}
-.lxp-report ::selection {
-  background: var(--p-accent);
-  color: #fff;
 }
 
 .lxh-head,
@@ -52,10 +38,10 @@
 }
 .lxh-kicker {
   margin: 0;
-  font-family: var(--lxh-cond);
-  font-size: 0.8125rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
+  font-family: var(--lxs-mono);
+  font-size: var(--lxs-fs-label);
+  font-weight: 500;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--p-flag);
 }
@@ -63,11 +49,14 @@
   margin: 0.75rem 0 0;
   max-inline-size: 15ch;
   font-family: var(--lxh-display);
-  font-weight: 400;
-  font-size: clamp(2.5rem, 5.2vw, 4.75rem);
+  font-weight: 650;
+  font-size: var(--lxs-fs-paper);
   line-height: 1.02;
   letter-spacing: -0.01em;
   text-wrap: balance;
+}
+.lxh-head .lxs-rule {
+  margin-block-start: clamp(1.5rem, 3vw, 2.25rem);
 }
 .lxh-lede {
   margin: 1.25rem 0 0;
@@ -94,8 +83,11 @@
 }
 .lxh-record__card {
   padding: 1.1rem 1.25rem 1.25rem;
-  border: 1px solid var(--p-line);
-  background: var(--p-card);
+  border: 1px solid var(--p-edge);
+  background-color: var(--p-card);
+  background-image: url('/images/rmhladder/paper-grain.webp');
+  background-size: 512px 512px;
+  box-shadow: var(--lxs-shadow);
 }
 .lxh-record__tag {
   display: flex;
@@ -103,7 +95,7 @@
   gap: 1rem;
   margin: 0 0 0.9rem;
   padding-block-end: 0.5rem;
-  border-block-end: 1px dashed var(--p-line);
+  border-block-end: 1px dashed var(--p-edge);
   font-size: 0.75rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -150,7 +142,7 @@
   gap: 1rem;
   margin-block-start: 1.1rem;
   padding-block-start: 0.9rem;
-  border-block-start: 1px solid var(--p-line);
+  border-block-start: 1px solid var(--p-edge);
 }
 .lxh-step {
   display: grid;
@@ -442,27 +434,24 @@
   grid-template-columns: clamp(2.75rem, 5vw, 4.25rem) minmax(0, 1fr);
   gap: 0 1rem;
   padding-block: clamp(1.75rem, 4vw, 3rem);
-  border-block-start: 1px solid var(--p-line);
+  border-block-start: 1px solid var(--p-edge);
   scroll-margin-block-start: calc(var(--lxc-bar-h) + 4.5rem);
 }
 .lxh-ob:last-child {
-  border-block-end: 1px solid var(--p-line);
+  border-block-end: 1px solid var(--p-edge);
 }
 .lxh-ob__n {
   font-family: var(--lxh-display);
-  font-weight: 700;
+  font-weight: 600;
   font-size: clamp(2.5rem, 4.2vw, 3.75rem);
   line-height: 0.9;
-  font-variant-numeric: tabular-nums;
-  color: var(--p-muted);
-}
-.lxh-ob[data-active] .lxh-ob__n {
-  color: var(--p-accent);
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--p-blue);
 }
 .lxh-ob__title {
   margin: 0;
   font-family: var(--lxh-display);
-  font-weight: 700;
+  font-weight: 650;
   font-size: clamp(1.4rem, 2.2vw, 1.75rem);
   line-height: 1.15;
   text-wrap: balance;
@@ -521,7 +510,7 @@
 .lxh-table th,
 .lxh-table td {
   padding: 0.5rem 0.75rem 0.5rem 0;
-  border-block-end: 1px solid var(--p-line);
+  border-block-end: 1px solid var(--p-edge);
   text-align: start;
   font-weight: 400;
   vertical-align: top;
@@ -547,8 +536,8 @@
 .lxh-foot__title {
   margin: 0;
   font-family: var(--lxh-display);
-  font-weight: 400;
-  font-size: clamp(2rem, 4vw, 3.25rem);
+  font-weight: 650;
+  font-size: var(--lxs-fs-h2);
   line-height: 1.05;
 }
 .lxh-foot__line {
@@ -563,7 +552,7 @@
   margin-block-start: 1.25rem;
   padding-inline: 1.4rem;
   background: var(--p-accent);
-  color: #fff;
+  color: var(--lxs-sheet);
   font-family: var(--lxh-cond);
   font-size: 0.95rem;
   font-weight: 700;
@@ -572,7 +561,7 @@
   text-decoration: none;
 }
 .lxh-foot__link:hover {
-  background: #0a5a54;
+  background: var(--p-ink);
 }
 
 /* ── Narrow: the record folds to a strip under the bar ────────────── */
@@ -586,7 +575,7 @@
     inset-block-start: var(--lxc-bar-h);
     margin-inline: calc(var(--lx-gutter) * -1);
     background: var(--p-bg);
-    border-block-end: 1px solid var(--p-line);
+    border-block-end: 1px solid var(--p-edge);
   }
   .lxh-record__card {
     padding: 0.5rem var(--lx-gutter) 0.7rem;

@@ -1,41 +1,29 @@
 /**
- * /rmhladder/faq: an exam paper. Loaded by this page only, with Libre Baskerville (app/fonts/rmhladder-faq.css).
+ * /rmhladder/faq: an exam paper, set on the pink pages. Loaded by this page only. The desk is the site's salmon
+ * newsprint; the exam is a sheet (lighter stock, one rule, one shadow, the re-mapped Paper002 grain, CC0). Question text
+ * is Source Serif 4 400, paper heads 650; answers are blue ("pen") and the examiner's marks, in brackets, orange-ink.
+ * An open answer is told from a closed one by its label, its indent and the control's words ("Show answer" / "Hide
+ * answer"), not by the pen colour.
  *
- * Palette (--p-*): paper #f6f1e3 with the Paper002 grain (ambientCG, CC0; baked into a 512px tile), ink #14110f
- * (16.7:1), blue pen #1f3a9e for answers (8.6), examiner red #b3261e for marks (5.8), muted #5b5448 (6.6). The desk
- * behind the sheet is #d8d0bb. An open answer is told from a closed one by its label, its indent and the control's
- * words ("Show answer" / "Hide answer"), not by the pen colour.
- *
- * Cost: one 38 KB tile, one block-size transition per open or close. Reduced motion: instant. Print opens every answer.
+ * Cost: one 1.4 KB tile, one block-size transition per open or close. Reduced motion: instant. Print opens every answer.
  */
 
 .lxp-exam {
-  --p-desk: #d8d0bb;
-  --p-paper: #f6f1e3;
-  --p-ink: #14110f;
-  --p-pen: #1f3a9e;
-  --p-red: #b3261e;
-  --p-muted: #5b5448;
-  --p-rule: rgb(31 58 158 / 0.28);
-  --lxq-serif: 'Libre Baskerville', 'Baskerville', 'Iowan Old Style', Georgia, serif;
+  --p-paper: var(--p-sheet);
+  --p-pen: var(--p-blue);
+  --p-red: var(--p-orange);
+  --p-rule: color-mix(in srgb, var(--lxs-blue) 28%, transparent);
+  --lxq-serif: var(--lxs-serif);
   --lxq-gutter: 3.5rem;
 
   min-block-size: calc(100svh - var(--lxc-bar-h));
-  background: var(--p-desk);
+  background: var(--p-bg);
   color: var(--p-ink);
   font-family: var(--lxq-serif);
   font-size: 1.0625rem;
   line-height: 1.6;
   interpolate-size: allow-keywords;
   overflow-x: clip;
-}
-.lxp-exam *:focus-visible {
-  outline: 2px solid var(--p-pen);
-  outline-offset: 3px;
-}
-.lxp-exam ::selection {
-  background: var(--p-pen);
-  color: var(--p-paper);
 }
 
 .lxq-layout {
@@ -50,29 +38,27 @@
 
 .lxq-sheet {
   padding: clamp(1.5rem, 5vw, 4rem) clamp(1.25rem, 4vw, 3.5rem) clamp(2rem, 5vw, 3.5rem);
-  /* the grain sits under a 72% wash of the paper colour: a sheet, not granite */
-  background:
-    linear-gradient(color-mix(in oklab, var(--p-paper) 72%, transparent), color-mix(in oklab, var(--p-paper) 72%, transparent)),
-    var(--p-paper) url('/images/rmhladder/paper-grain.webp') 0 0 / 512px 512px;
-  border: 1px solid var(--p-ink);
-  border-block-end-width: 3px;
+  background: var(--p-paper) url('/images/rmhladder/paper-grain.webp') 0 0 / 512px 512px;
+  border: 1px solid var(--p-edge);
+  box-shadow: var(--lxs-shadow);
 }
 
 /* ── Cover sheet ──────────────────────────────────────────────────── */
 
 .lxq-kicker {
   margin: 0;
-  font-size: 0.8125rem;
-  font-weight: 700;
-  letter-spacing: 0.18em;
+  font-family: var(--lxs-mono);
+  font-size: var(--lxs-fs-label);
+  font-weight: 500;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--p-red);
 }
 .lxq-title {
   margin: 0.75rem 0 0;
-  font-weight: 700;
-  font-size: clamp(2.75rem, 8vw, 5.5rem);
-  line-height: 0.95;
+  font-weight: 650;
+  font-size: var(--lxs-fs-paper);
+  line-height: 1.02;
   letter-spacing: -0.01em;
   text-wrap: balance;
 }
@@ -81,6 +67,9 @@
   max-inline-size: 52ch;
   color: var(--p-muted);
   text-wrap: pretty;
+}
+.lxq-cover .lxs-rule {
+  margin-block-start: 1.5rem;
 }
 .lxq-front {
   display: grid;
@@ -122,13 +111,13 @@
 .lxq-paper {
   margin-block-start: clamp(2.5rem, 6vw, 4rem);
   padding-block-start: 1.5rem;
-  border-block-start: 4px double var(--p-ink);
+  border-block-start: 1px solid var(--p-ink);
   scroll-margin-block-start: calc(var(--lxc-bar-h) + 1rem);
 }
 .lxq-paper__title {
   margin: 0;
-  font-size: clamp(1.75rem, 3.4vw, 2.5rem);
-  font-weight: 700;
+  font-size: var(--lxs-fs-h2);
+  font-weight: 650;
   line-height: 1.1;
 }
 .lxq-paper__title span {
@@ -167,14 +156,15 @@
 .lxq-q__n {
   grid-area: n;
   font-size: 1.5rem;
-  font-weight: 700;
+  font-weight: 600;
+  color: var(--p-blue);
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
 }
 .lxq-q__text {
   grid-area: text;
   font-size: 1.25rem;
-  font-weight: 700;
+  font-weight: 400;
   line-height: 1.45;
   text-wrap: balance;
 }
@@ -313,7 +303,7 @@
 .lxq-close {
   margin-block-start: clamp(2.5rem, 6vw, 4rem);
   padding-block-start: 1.5rem;
-  border-block-start: 4px double var(--p-ink);
+  border-block-start: 1px solid var(--p-ink);
 }
 .lxq-close__title {
   margin: 0;
@@ -331,30 +321,6 @@
   gap: 0.75rem;
   margin-block-start: 1.25rem;
 }
-.lxq-btn {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: 48px;
-  padding-inline: 1.25rem;
-  border: 1px solid var(--p-ink);
-  color: var(--p-ink);
-  font-size: 0.875rem;
-  font-weight: 700;
-  text-decoration: none;
-}
-.lxq-btn:hover {
-  background: var(--p-ink);
-  color: var(--p-paper);
-}
-.lxq-btn[data-primary] {
-  background: var(--p-pen);
-  border-color: var(--p-pen);
-  color: var(--p-paper);
-}
-.lxq-btn[data-primary]:hover {
-  background: var(--p-ink);
-  border-color: var(--p-ink);
-}
 
 /* ── The slip at the side: papers, and how many questions you have read ── */
 
@@ -362,11 +328,9 @@
   position: sticky;
   inset-block-start: calc(var(--lxc-bar-h) + 1.25rem);
   padding: 1rem 1.1rem 1.1rem;
-  /* the grain sits under a 72% wash of the paper colour: a sheet, not granite */
-  background:
-    linear-gradient(color-mix(in oklab, var(--p-paper) 72%, transparent), color-mix(in oklab, var(--p-paper) 72%, transparent)),
-    var(--p-paper) url('/images/rmhladder/paper-grain.webp') 0 0 / 512px 512px;
-  border: 1px solid var(--p-ink);
+  background: var(--p-paper) url('/images/rmhladder/paper-grain.webp') 0 0 / 512px 512px;
+  border: 1px solid var(--p-edge);
+  box-shadow: var(--lxs-shadow);
   font-size: 0.875rem;
 }
 .lxq-slip__head {

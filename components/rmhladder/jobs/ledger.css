@@ -1,66 +1,30 @@
 /**
- * /rmhladder/jobs: the markets page of a financial paper. Loaded by this route only, with Frank Ruhl Libre
- * (app/fonts/rmhladder-jobs.css; its Latin file is preloaded).
- *
- * Palette (--p-*): newsprint #fbeee1, ink #2a2623 (13.2:1), muted #5f5650 (6.3:1), teal #0b5b57 (7.0:1), closing-soon
- * rust #9a3412 (6.4:1), rules #8c7a6b (3.6:1, borders), row hover #f4e1cd. Closing soon is a word and a day count, not a
- * colour; probable is a hatched bar and a word, not a paler one; a pressed control is inverted AND carries aria-pressed.
+ * /rmhladder/jobs: the markets page of a financial paper, and the source page of the site scheme. Loaded by this route
+ * only. Salmon newsprint (`data-ground="paper"`), Source Serif 4 for the masthead and job titles, Plex Sans for the
+ * figures (tabular). Verified is blue (a solid bar, with the word); probable is a hatched bar with its word; closing
+ * soon is orange-ink with a glyph and "closes in n days"; a pressed control is inverted AND carries aria-pressed.
  *
  * Cost: no script of its own beyond the strip's roving focus; no animation at rest (rows that "Load more" appends fade
  * in once, under the shared .arrive rule, which stills under reduced motion). The type is one variable Latin file.
  */
 
 .lxp-ledger {
-  --p-paper: #fbeee1;
-  --p-ink: #2a2623;
-  --p-muted: #5f5650;
-  --p-teal: #0b5b57;
-  --p-rust: #9a3412;
-  --p-rule: #8c7a6b;
-  --p-hair: #dcc6b0;
-  --p-hover: #f4e1cd;
-  --lxl-serif: 'Frank Ruhl Libre', 'Source Serif 4', Georgia, serif;
-  --lxl-news: 'Source Serif 4', Georgia, serif;
-  --lxl-fig: 'IBM Plex Sans Condensed', 'IBM Plex Sans', system-ui, sans-serif;
-
-  /* re-bind what the shared controls and the site's utilities read */
-  --lx-ink: var(--p-ink);
-  --lx-sepia: var(--p-muted);
-  --lx-rule: var(--p-rule);
-  --lx-hair: var(--p-hair);
-  --lx-paper-raised: #fff8f1;
-  --lx-paper-sunk: var(--p-hover);
-  --lx-sanguine: var(--p-teal);
-  --lx-sanguine-deep: #08403d;
-  --lx-on-accent: #fff;
-  --lx-carmine: var(--p-rust);
-  --lx-verdigris: var(--p-teal);
-  --lx-amber: #8a4b00;
-  --site-text: var(--p-ink);
-  --site-text-muted: var(--p-muted);
-  --site-border: var(--p-rule);
-  --site-accent: var(--p-teal);
-  --site-danger: var(--p-rust);
-  --site-surface: #fff8f1;
-  --site-surface-hover: var(--p-hover);
-  --focus-ring: var(--p-teal);
+  --lxl-serif: var(--lxs-serif);
+  --lxl-news: var(--lxs-serif);
+  --lxl-fig: var(--lxs-cond);
+  --p-teal: var(--p-blue);
+  --p-rust: var(--p-orange);
+  --p-rule: var(--p-edge);
+  --p-hover: var(--p-inset);
 
   min-block-size: calc(100svh - var(--lxc-bar-h) - 3rem);
   padding-block: clamp(1.25rem, 3vw, 2.5rem) clamp(3rem, 7vw, 5rem);
-  background: var(--p-paper);
+  background: var(--p-bg);
   color: var(--p-ink);
-  font-family: 'IBM Plex Sans', system-ui, sans-serif;
+  font-family: var(--lxs-sans);
   font-size: 0.9375rem;
   line-height: 1.45;
   overflow-x: clip;
-}
-.lxp-ledger *:focus-visible {
-  outline: 2px solid var(--p-teal);
-  outline-offset: 2px;
-}
-.lxp-ledger ::selection {
-  background: var(--p-teal);
-  color: #fff;
 }
 
 /* ── Masthead ─────────────────────────────────────────────────────── */
@@ -80,16 +44,21 @@
   justify-content: space-between;
   gap: 0.25rem 1rem;
   padding-block: 0.4rem;
-  border-block-start: 4px solid var(--p-ink);
-  border-block-end: 1px solid var(--p-ink);
-  font-family: var(--lxl-fig);
-  font-size: 0.8125rem;
-  letter-spacing: 0.08em;
+  font-family: var(--lxs-mono);
+  font-size: var(--lxs-fs-label);
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 .lxl-mast__kicker,
 .lxl-mast__date {
   margin: 0;
+}
+.lxl-mast__kicker {
+  color: var(--p-orange);
+}
+.lxl-mast > .lxs-rule {
+  grid-column: 1 / -1;
+  margin-block: 0.5rem 0.25rem;
 }
 .lxl-mast__date {
   font-variant-numeric: tabular-nums;
@@ -100,7 +69,7 @@
   font-family: var(--lxl-serif);
   font-weight: 700;
   font-size: clamp(2.5rem, 7vw, 5rem);
-  line-height: 0.95;
+  line-height: 1;
   letter-spacing: -0.015em;
   text-wrap: balance;
 }
@@ -390,7 +359,7 @@
   .lxl-row--head {
     display: grid;
     padding-block: 0.5rem;
-    border-block-end: 3px double var(--p-ink);
+    border-block-end: 2px solid var(--p-ink);
     font-family: var(--lxl-fig);
     font-size: 0.75rem;
     font-variant-caps: all-small-caps;
@@ -400,6 +369,9 @@
   }
 }
 .lxl-role {
+  display: inline-block;
+  padding-block: 0.75rem;
+  margin-block: -0.75rem;
   font-family: var(--lxl-serif);
   font-weight: 600;
   font-size: 1.0625rem;

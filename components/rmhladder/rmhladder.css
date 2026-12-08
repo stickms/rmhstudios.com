@@ -1,5 +1,12 @@
 /**
- * RMH Ladder — "Carceri / Scala Regia".
+ * RMH Ladder — "the pink pages" (site scheme: docs/superpowers/specs/2026-12-07-ladder-site-scheme.md).
+ *
+ * The scheme tokens (--lxs-*, below) are the site's one palette: salmon newsprint, lighter sheets, the dark board, one
+ * orange signal and one oxford blue. A scheme page sets `data-ground="paper|board"` on its root or band and reads the
+ * common --p-* names bound here. The Carceri layer further down (--lx-paper parchment, sanguine, gilt, vault) still
+ * dresses the member and staff pages that chunk 2 rebuilds; it is deleted with them.
+ *
+ * Legacy header, kept until then: RMH Ladder — "Carceri / Scala Regia".
  *
  * The ladder is its own site (app/routes/rmhladder.tsx). Everything is scoped under `.lx-root`: an engraver's
  * palette (bistre ink and sanguine on laid paper, gilt for ornament, a dark vault for the chiaroscuro bands), three
@@ -15,6 +22,226 @@
  * Logical properties throughout, so Arabic mirrors. `overflow-x: clip` on the root and
  * `env(safe-area-inset-top, 0px)` on the header are part of the responsive layout contract.
  */
+
+
+/* ─── The scheme: tokens, grounds, type, sheet, rail rule ───────────────────────────────────────────────────────
+   Pairs (WCAG 2.x, tested in __tests__/palette.test.ts): ink on paper 13.15, on sheet 15.79, on inset 11.44; ink-2 7.32;
+   meta 6.05 (the floor for text); orange-ink 5.73; blue 6.76 / 7.65; control edge 4.19 (non-text, 3:1). On the board:
+   text 16.07, muted 8.66, orange 7.12, blue-hi 10.01, edge 3.84. The one button is ink on orange, 7.12. */
+.lx-root {
+  --lxs-paper: #f9dcc8;
+  --lxs-sheet: #fdf4ec;
+  --lxs-board: #121417;
+  --lxs-board-2: #1d2024;
+  --lxs-inset: #f0ccb4;
+  --lxs-ink: #211a16;
+  --lxs-ink-2: #4f433b;
+  --lxs-meta: #5c4f46;
+  --lxs-orange-ink: #963505;
+  --lxs-blue: #1f4e8c;
+  --lxs-edge: #78665a;
+  --lxs-b-text: #f2efe8;
+  --lxs-b-muted: #aeb2b8;
+  --lxs-orange: #ff7a3d;
+  --lxs-orange-hover: #ff9863;
+  --lxs-blue-hi: #9cc0ff;
+  --lxs-b-edge: #6b737c;
+
+  --lxs-cond: 'IBM Plex Sans Condensed', 'IBM Plex Sans', system-ui, sans-serif;
+  --lxs-sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --lxs-serif: 'Source Serif 4', 'Source Serif Pro', Georgia, 'Times New Roman', serif;
+  --lxs-mono: 'DM Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+  --lxs-fs-board: clamp(3rem, 8vw, 6.5rem);
+  --lxs-fs-paper: clamp(2.5rem, 6vw, 5rem);
+  --lxs-fs-h2: clamp(1.625rem, 3vw, 2.25rem);
+  --lxs-fs-h3: 1.25rem;
+  --lxs-fs-body: 1.0625rem;
+  --lxs-fs-data: 0.875rem;
+  --lxs-fs-label: 0.75rem;
+
+  /* a sheet is an object on the paper: one rule, one shadow */
+  --lxs-shadow: 0 1px 0 #211a1622, 0 6px 14px -8px #211a164d;
+}
+
+/* Arabic: the Plex family's own Arabic for both roles, and no letterspacing on joined letters. */
+.lx-root:lang(ar) {
+  --lxs-cond: 'IBM Plex Sans Arabic', 'IBM Plex Sans Condensed', system-ui, sans-serif;
+  --lxs-sans: 'IBM Plex Sans Arabic', 'IBM Plex Sans', system-ui, sans-serif;
+  --lxs-serif: 'IBM Plex Sans Arabic', 'Source Serif 4', serif;
+}
+.lx-root:lang(ar) * {
+  letter-spacing: 0 !important;
+}
+
+/* The common names a scheme page reads. Pages bind nothing of their own: a ground sets these once, and the names the
+   shared controls and the site's utilities read (--lx-*, --site-*) follow from them. */
+.lx-root [data-ground],
+.lx-root[data-ground] {
+  --p-bg: var(--lxs-paper);
+  --p-sheet: var(--lxs-sheet);
+  --p-inset: var(--lxs-inset);
+  --p-ink: var(--lxs-ink);
+  --p-ink2: var(--lxs-ink-2);
+  --p-muted: var(--lxs-meta);
+  --p-orange: var(--lxs-orange-ink);
+  --p-blue: var(--lxs-blue);
+  --p-edge: var(--lxs-edge);
+  --p-hair: color-mix(in srgb, var(--lxs-ink) 22%, transparent);
+  --p-on-fill: var(--lxs-board);
+  --p-focus: var(--lxs-blue);
+
+  --lx-ink: var(--p-ink);
+  --lx-sepia: var(--p-ink2);
+  --lx-rule: var(--p-edge);
+  --lx-hair: var(--p-hair);
+  --lx-paper: var(--p-bg);
+  --lx-paper-raised: var(--p-sheet);
+  --lx-paper-sunk: var(--p-inset);
+  --lx-sanguine: var(--p-blue);
+  --lx-sanguine-deep: var(--p-ink);
+  --lx-on-accent: var(--p-on-fill);
+  --lx-carmine: var(--p-orange);
+  --lx-verdigris: var(--p-blue);
+  --lx-amber: var(--p-orange);
+  --lx-display: var(--lxs-serif);
+  --lx-ui: var(--lxs-sans);
+  --site-bg: var(--p-bg);
+  --site-bg-subtle: var(--p-inset);
+  --site-surface: var(--p-sheet);
+  --site-surface-hover: var(--p-inset);
+  --site-text: var(--p-ink);
+  --site-text-muted: var(--p-ink2);
+  --site-border: var(--p-edge);
+  --site-accent: var(--p-blue);
+  --site-accent-fg: var(--lxs-sheet);
+  --site-danger: var(--p-orange);
+  --focus-ring: var(--p-focus);
+  --chart-ink: var(--p-ink);
+  accent-color: var(--p-blue);
+}
+.lx-root [data-ground='board'],
+.lx-root[data-ground='board'] {
+  --p-bg: var(--lxs-board);
+  --p-sheet: var(--lxs-board-2);
+  --p-inset: var(--lxs-board-2);
+  --p-ink: var(--lxs-b-text);
+  --p-ink2: var(--lxs-b-muted);
+  --p-muted: var(--lxs-b-muted);
+  --p-orange: var(--lxs-orange);
+  --p-blue: var(--lxs-blue-hi);
+  --p-edge: var(--lxs-b-edge);
+  --p-hair: #2c3036;
+  --p-focus: var(--lxs-orange);
+  --lx-sanguine: var(--lxs-orange);
+  --site-accent: var(--lxs-orange);
+  --site-accent-fg: var(--lxs-board);
+  color-scheme: dark;
+}
+.lx-root [data-ground]:focus-visible,
+.lx-root [data-ground] *:focus-visible {
+  outline: 2px solid var(--p-focus);
+  outline-offset: 2px;
+}
+.lx-root [data-ground] ::selection {
+  background: var(--lxs-blue);
+  color: var(--lxs-sheet);
+}
+.lx-root [data-ground='board'] ::selection {
+  background: var(--lxs-orange);
+  color: var(--lxs-board);
+}
+
+/* A sheet: lighter stock on the paper, one control-edge rule and the one shadow. The grain is painted once, on sheets. */
+.lxs-sheet {
+  background-color: var(--lxs-sheet);
+  background-image: url('/images/rmhladder/paper-grain.webp');
+  background-size: 512px 512px;
+  border: 1px solid var(--lxs-edge);
+  box-shadow: var(--lxs-shadow);
+  color: var(--lxs-ink);
+}
+
+/* The head recipe: kicker (DM Mono caps), title, then the rail rule. */
+.lxs-kicker {
+  margin: 0;
+  font-family: var(--lxs-mono);
+  font-size: var(--lxs-fs-label);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--p-orange, var(--lxs-orange-ink));
+}
+.lxs-rule {
+  display: block;
+  inline-size: 100%;
+  block-size: 6px;
+  margin: 0;
+  border: 0;
+  /* two 1px rails 5px apart, a 1px rung tick every 32px, the first rung in orange-ink: the ladder's own mark */
+  background:
+    linear-gradient(var(--lxs-orange-ink), var(--lxs-orange-ink)) 0 0 / 1px 6px no-repeat,
+    linear-gradient(var(--p-ink, var(--lxs-ink)), var(--p-ink, var(--lxs-ink))) 0 0 / 100% 1px no-repeat,
+    linear-gradient(var(--p-ink, var(--lxs-ink)), var(--p-ink, var(--lxs-ink))) 0 5px / 100% 1px no-repeat,
+    linear-gradient(90deg, var(--p-ink, var(--lxs-ink)) 1px, transparent 1px) 0 0 / 32px 6px repeat-x;
+}
+.lxs-rule:dir(rtl) {
+  background-position:
+    100% 0,
+    0 0,
+    0 5px,
+    100% 0;
+}
+.lx-root [data-ground='board'] .lxs-rule {
+  background:
+    linear-gradient(var(--lxs-orange), var(--lxs-orange)) 0 0 / 1px 6px no-repeat,
+    linear-gradient(var(--p-ink), var(--p-ink)) 0 0 / 100% 1px no-repeat,
+    linear-gradient(var(--p-ink), var(--p-ink)) 0 5px / 100% 1px no-repeat,
+    linear-gradient(90deg, var(--p-ink) 1px, transparent 1px) 0 0 / 32px 6px repeat-x;
+}
+
+/* The one button, declared once: Plex Condensed capitals, ink on orange (7.12:1), a secondary is an ink outline.
+   The page buttons, the shared .lx-btn on every desk page and the 404 all take this face, so no page varies it. */
+.lx-root :is(.lxs-btn, .lxb-btn, .lxq-btn, .lxr-btn),
+.lx-neutral .lx-btn:not([data-variant='ghost']) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-block-size: 44px;
+  padding: 0 1.4rem;
+  border: 1px solid var(--p-ink, var(--lxs-ink));
+  background: transparent;
+  box-shadow: none;
+  color: var(--p-ink, var(--lxs-ink));
+  font-family: var(--lxs-cond);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+}
+.lx-root :is(.lxs-btn, .lxb-btn, .lxq-btn, .lxr-btn):hover,
+.lx-neutral .lx-btn:not([data-variant='ghost']):hover {
+  background: var(--p-inset, var(--lxs-inset));
+  box-shadow: none;
+}
+.lx-root :is(.lxs-btn, .lxb-btn, .lxq-btn, .lxr-btn)[data-primary],
+.lx-neutral .lx-btn[data-variant='danger'] {
+  border-color: var(--lx-carmine);
+  color: var(--lx-carmine);
+}
+.lx-neutral .lx-btn[data-variant='primary'] {
+  border-color: var(--lxs-orange);
+  background: var(--lxs-orange);
+  color: var(--lxs-board);
+}
+.lx-root :is(.lxs-btn, .lxb-btn, .lxq-btn, .lxr-btn)[data-primary]:hover,
+.lx-neutral .lx-btn[data-variant='primary']:hover {
+  border-color: var(--lxs-orange-hover);
+  background: var(--lxs-orange-hover);
+}
 
 /* ─── Palette, type, bridge ─────────────────────────────────────── */
 
@@ -56,9 +283,9 @@
   --site-border: var(--lx-rule);
   --site-text: var(--lx-ink);
   --site-text-muted: var(--lx-sepia);
-  --site-accent: var(--lx-sanguine);
+  --site-accent: var(--lxs-blue);
   --site-accent-fg: var(--lx-paper-raised);
-  --site-accent-hover: var(--lx-sanguine-deep);
+  --site-accent-hover: var(--lxs-ink);
   --site-success: var(--lx-verdigris);
   --site-success-fg: var(--lx-paper-raised);
   --site-danger: var(--lx-carmine);
@@ -76,7 +303,7 @@
   --site-section-gap: 1.5rem;
   --site-sticky-secondary-top: 1rem;
   --site-sticky-edge: 1rem;
-  --focus-ring: var(--lx-sanguine);
+  --focus-ring: var(--lxs-blue);
   --chart-ink: var(--lx-ink);
 
   position: relative;
@@ -92,17 +319,18 @@
   font-size: 1.0625rem;
   line-height: 1.6;
   font-optical-sizing: auto;
-  accent-color: var(--lx-sanguine);
+  accent-color: var(--lxs-blue);
   -webkit-font-smoothing: antialiased;
 }
 
 .lx-root *:focus-visible {
-  outline: 2px solid var(--lx-sanguine);
+  outline: 2px solid var(--lxs-blue);
   outline-offset: 2px;
 }
 
 .lx-root ::selection {
-  background: rgb(143 45 28 / 0.22);
+  background: var(--lxs-blue);
+  color: var(--lxs-sheet);
 }
 
 .lx-root a {
@@ -396,14 +624,14 @@
 
 /* ─── Chrome: the bar, the menu, the foot ───────────────────────────
    One constant dark bar (56px) and one dark foot on every page; everything between them is the page's own.
-   Text on the bar: #f2efe8 on #121417 is 16.4:1; muted #aeb2b8 is 8.6:1; the amber #f2b134 is 9.9:1. */
+   Text on the bar: #f2efe8 on #121417 is 16.4:1; muted #aeb2b8 is 8.6:1; the orange #ff7a3d is 7.1:1. */
 
 .lx-root {
   --lxc-bar: #121417;
   --lxc-ink: #f2efe8;
   --lxc-muted: #aeb2b8;
   --lxc-line: #5d646c;
-  --lxc-lit: #f2b134;
+  --lxc-lit: #ff7a3d;
   --lxc-bar-h: 3.5rem;
   --lxc-font: 'IBM Plex Sans Condensed', 'IBM Plex Sans', system-ui, sans-serif;
 }
@@ -427,6 +655,8 @@
 .lx-rail__rung--lit {
   stroke: var(--lxc-lit);
   stroke-width: 2.2;
+  /* "The rung lights": on a route change the lit rung slides from the old page's rung to the new one. */
+  transition: transform 220ms var(--lx-ease);
 }
 .lx-rail__ghost {
   stroke: currentColor;
@@ -511,7 +741,7 @@
   letter-spacing: 0.06em;
 }
 .lx-header__cta.lx-btn:hover {
-  background: #ffc95a;
+  background: var(--lxs-orange-hover);
   box-shadow: none;
 }
 .lx-header__menu {
@@ -789,6 +1019,7 @@
   padding: clamp(2.5rem, 7vw, 5rem) var(--lx-gutter);
   background: var(--lxc-bar);
   color: var(--lxc-ink);
+  border-block-end: 1px solid var(--lxc-line);
 }
 .lx-status__rail {
   inline-size: 100%;
@@ -837,14 +1068,17 @@
   display: inline-flex;
   align-items: center;
   min-block-size: 44px;
-  padding-inline: 1.25rem;
+  justify-content: center;
+  padding-inline: 1.4rem;
   border: 1px solid var(--lxc-line);
   background: transparent;
   color: var(--lxc-ink);
-  font-family: var(--lxc-font);
-  font-size: 0.95rem;
+  /* the face is the one button's (see "The one button" above): same family, size, tracking and capitals */
+  font-family: var(--lxs-cond);
+  font-size: 1rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   text-decoration: none;
   cursor: pointer;
 }
@@ -864,6 +1098,10 @@
   .lx-status {
     grid-template-columns: 1fr;
     justify-items: start;
+    align-content: start;
+    min-block-size: 0;
+    gap: 1.5rem;
+    padding-block: 2rem 2.5rem;
   }
   .lx-status__rail {
     inline-size: 6rem;
@@ -935,14 +1173,14 @@
   flex: none;
 }
 .lx-btn[data-variant='primary'] {
-  background: var(--lx-sanguine);
-  border-color: var(--lx-sanguine-deep);
-  color: var(--lx-paper-raised);
-  box-shadow: inset 0 0 0 3px var(--lx-sanguine), inset 0 0 0 4px rgb(247 241 227 / 0.45);
+  background: var(--lxs-orange);
+  border-color: var(--lxs-orange);
+  color: var(--lxs-board);
+  box-shadow: none;
 }
 .lx-btn[data-variant='primary']:hover {
-  background: var(--lx-sanguine-deep);
-  box-shadow: inset 0 0 0 3px var(--lx-sanguine-deep), inset 0 0 0 4px rgb(247 241 227 / 0.6);
+  background: var(--lxs-orange-hover);
+  box-shadow: none;
 }
 .lx-btn[data-variant='ghost'] {
   border-color: transparent;
@@ -967,22 +1205,22 @@
 .lx-btn[data-size='sm'],
 .lx-btn[data-size='lg'],
 .lx-btn[data-size='compact'] {
-  min-block-size: 2.5rem;
+  min-block-size: 44px;
   padding-inline: 1rem;
 }
 .lx-btn[data-size='xs'] {
-  min-block-size: 2rem;
+  min-block-size: 44px;
   padding-inline: 0.75rem;
   font-size: 0.7rem;
 }
 .lx-btn:is([data-size='icon'], [data-size='icon-sm'], [data-size='icon-lg'], [data-size='icon-compact']) {
-  inline-size: 2.5rem;
-  min-block-size: 2.5rem;
+  inline-size: 44px;
+  min-block-size: 44px;
   padding: 0;
 }
 .lx-btn[data-size='icon-xs'] {
-  inline-size: 2rem;
-  min-block-size: 2rem;
+  inline-size: 44px;
+  min-block-size: 44px;
   padding: 0;
 }
 @media (pointer: coarse) {
@@ -1719,12 +1957,12 @@
 /* ─── The desk strip, and the neutral kit for pages that bring their own ground ─────────────────────────────────
    A redesigned desk page (jobs, pipeline, offers, referrals) steps out of the old frame: the frame gives it this strip
    of tabs on the chrome's own dark, and the page sets its ground, type and title. Text on the strip: #f2efe8 on
-   #1b1e22 is 14.6:1; the current tab's lit rule is the chrome amber (#f2b134, 8.3:1). */
+   #121417 is 16.1:1; the current tab's lit rule is the chrome orange (#ff7a3d, 7.1:1). */
 .lx-app__bar-in {
   display: contents;
 }
 .lx-deskstrip {
-  background: #1b1e22;
+  background: var(--lxs-board);
   border-block-end: 1px solid #2c3036;
   color: var(--lxc-ink);
 }
@@ -1738,7 +1976,7 @@
   padding-inline: var(--lx-gutter);
 }
 .lx-deskstrip .lx-tabs__tab {
-  color: #b9bdc2;
+  color: var(--lxs-b-muted);
   font-family: var(--lxc-font);
   font-size: 0.8125rem;
   letter-spacing: 0.06em;
@@ -1767,39 +2005,11 @@
 /* A page that brings its own ground wears this class beside its scope. The scope re-binds the --lx-* names the shared
    controls read (--lx-ink, --lx-paper-raised, --lx-sanguine …); this class takes the engraver's finish off them: no
    inset double rule, no capitals, no gilt, square corners. */
-.lx-neutral .lx-btn {
-  min-block-size: 2.5rem;
-  padding-inline: 1rem;
-  border-color: var(--lx-ink);
-  box-shadow: none;
-  font-family: var(--lx-ui, var(--lx-sans));
-  font-size: 0.875rem;
-  font-weight: 600;
-  letter-spacing: 0;
-  text-transform: none;
-}
-.lx-neutral .lx-btn:hover {
-  box-shadow: none;
-}
-.lx-neutral .lx-btn[data-variant='primary'] {
-  background: var(--lx-sanguine);
-  border-color: var(--lx-sanguine);
-  color: var(--lx-on-accent, var(--lx-paper-raised));
-  box-shadow: none;
-}
-.lx-neutral .lx-btn[data-variant='primary']:hover {
-  background: var(--lx-sanguine-deep);
-  box-shadow: none;
-}
 .lx-neutral .lx-btn[data-variant='ghost'] {
   border-color: transparent;
   background: transparent;
   padding-inline: 0.5rem;
   font-weight: 500;
-}
-.lx-neutral .lx-btn[data-size='xs'] {
-  min-block-size: 2rem;
-  font-size: 0.8125rem;
 }
 .lx-neutral .lx-btn[aria-pressed='true'] {
   background: var(--lx-ink);

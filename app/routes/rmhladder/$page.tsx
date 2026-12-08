@@ -4,16 +4,11 @@ import { isFrontPage } from '@/lib/rmhladder/front-pages';
 import { breadcrumbSchema, jsonLdScript } from '@/lib/schema';
 import { buildCanonical, buildMeta, ogCardPath } from '@/lib/seo';
 import { preloadFont } from '@/lib/fonts/self-hosted';
-// Each front page has its own sheet and display face, linked by its slug here and nowhere else.
+import serifLatin from '@/app/fonts/vendor/@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2?url';
+// Each front page has its own sheet, linked by its slug here and nowhere else; the faces are the site's (rmhladder.tsx).
 import howCss from '@/components/rmhladder/front/how.css?url';
 import rungsCss from '@/components/rmhladder/front/rungs.css?url';
 import faqCss from '@/components/rmhladder/front/faq.css?url';
-import howFonts from '@/app/fonts/rmhladder-how.css?url';
-import rungsFonts from '@/app/fonts/rmhladder-rungs.css?url';
-import faqFonts from '@/app/fonts/rmhladder-faq.css?url';
-import bonaLatin from '@/app/fonts/vendor/@fontsource/bona-nova/files/bona-nova-latin-400-normal.woff2?url';
-import smoochLatin from '@/app/fonts/vendor/@fontsource-variable/smooch-sans/files/smooch-sans-latin-wght-normal.woff2?url';
-import baskervilleLatin from '@/app/fonts/vendor/@fontsource-variable/libre-baskerville/files/libre-baskerville-latin-wght-normal.woff2?url';
 
 // The public front pages: how it works, the rungs and the questions, one route over the FRONT_PAGES table
 // (lib/rmhladder/front-pages.ts). Static siblings (jobs, pipeline, …) always match first. The head keeps its
@@ -25,8 +20,7 @@ const HEADS = {
     description:
       'Seven steps from a company hiring system to your list: the boards read, the early-career classifier, 100 points of verification evidence, relevance, rechecks and alerts.',
     links: [
-      { rel: 'stylesheet', href: howFonts },
-      preloadFont(bonaLatin),
+      preloadFont(serifLatin),
       { rel: 'stylesheet', href: howCss },
     ],
   },
@@ -36,8 +30,6 @@ const HEADS = {
     description:
       'The seven rungs of an RMH Ladder pipeline, from not applied to offer: what each asks of you and the tool the desk gives you there.',
     links: [
-      { rel: 'stylesheet', href: rungsFonts },
-      preloadFont(smoochLatin),
       { rel: 'stylesheet', href: rungsCss },
     ],
   },
@@ -47,8 +39,7 @@ const HEADS = {
     description:
       'Where RMH Ladder jobs come from, what verified means, what happens to your resume, and what the ladder will never do.',
     links: [
-      { rel: 'stylesheet', href: faqFonts },
-      preloadFont(baskervilleLatin),
+      preloadFont(serifLatin),
       { rel: 'stylesheet', href: faqCss },
     ],
   },

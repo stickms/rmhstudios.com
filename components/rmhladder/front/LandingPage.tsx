@@ -168,125 +168,138 @@ export function LandingPage({ data }: { data: LedgerData | null }) {
 
   return (
     <div className="lxp-board">
-      <section className="lxb-head" aria-labelledby="lxb-title">
-        <div className="lxb-head__copy">
-          <p className="lxb-label">{t('board.kicker', { defaultValue: 'Verified early-career roles · United States' })}</p>
-          <h1 id="lxb-title" className="lxb-title">
-            {t('landing.title', { defaultValue: 'Every rung, verified.' })}
-          </h1>
-          <p className="lxb-lede">
-            {t('landing.lede', {
-              defaultValue:
-                'RMH Ladder reads internship, new-grad and early-career postings straight from company hiring systems twice a day, checks each one against its live page, and ranks what survives for you. No reposts, no expired ghosts, no senior roles dressed as entry level.',
+      <div className="lxb-hall" data-ground="board">
+        <section className="lxb-head" aria-labelledby="lxb-title">
+          <div className="lxb-head__copy">
+            <p className="lxb-label">
+              {t('board.kicker', { defaultValue: 'Verified early-career roles · United States' })}
+            </p>
+            <h1 id="lxb-title" className="lxb-title">
+              {t('landing.title', { defaultValue: 'Every rung, verified.' })}
+            </h1>
+            <p className="lxb-lede">
+              {t('landing.lede', {
+                defaultValue:
+                  'RMH Ladder reads internship, new-grad and early-career postings straight from company hiring systems twice a day, checks each one against its live page, and ranks what survives for you. No reposts, no expired ghosts, no senior roles dressed as entry level.',
+              })}
+            </p>
+            <div className="lxb-actions">
+              <Link to="/rmhladder/jobs" className="lxb-btn" data-primary>
+                {t('cta.browse', { defaultValue: 'Browse verified jobs' })}
+              </Link>
+              <Link to="/rmhladder/$page" params={{ page: 'how-it-works' }} className="lxb-btn">
+                {t('cta.how', { defaultValue: 'How the ladder is built' })}
+              </Link>
+            </div>
+          </div>
+          <aside
+            className="lxb-head__run"
+            aria-label={t('board.runLabel', { defaultValue: 'The next run and today’s counts' })}
+          >
+            <p className="lxb-label">{t('board.next.label', { defaultValue: 'Next run in · hours : minutes' })}</p>
+            <NextRun />
+            <p className="lxb-fine">{t('board.next.at', { defaultValue: 'Runs at 11:00 and 23:00 UTC' })}</p>
+            <dl className="lxb-counts">
+              {counts.map((c) => (
+                <div key={c.label} className="lxb-counts__item">
+                  <dt>
+                    {c.to ? (
+                      <Link to={c.to} className="lxb-link-inline">
+                        {c.label}
+                      </Link>
+                    ) : (
+                      c.label
+                    )}
+                  </dt>
+                  <dd>
+                    <BigCount value={c.value} />
+                    <span className="sr-only">{c.value}</span>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <p className="lxb-fine lxb-fine--run">
+              {data
+                ? lastRun
+                : t('board.unavailable.short', { defaultValue: 'The last run could not be read just now' })}
+            </p>
+          </aside>
+        </section>
+
+        <section className="lxb-boardwrap" aria-label={t('board.label', { defaultValue: 'The board' })}>
+          <Board data={data} />
+        </section>
+      </div>
+
+      <div className="lxb-paper" data-ground="paper">
+        <section className="lxb-band lxb-method" aria-labelledby="lxb-method-title">
+          <h2 id="lxb-method-title" className="lxb-label lxb-band__label">
+            {t('board.method.title', { defaultValue: 'How a row gets on the board' })}
+          </h2>
+          <ol className="lxb-steps">
+            {method.map((m, i) => (
+              <li key={m.name} className="lxb-step">
+                {m.id ? (
+                  <Link to="/rmhladder/$page" params={{ page: 'how-it-works' }} hash={m.id} className="lxb-step__link">
+                    <StepBody n={pad2(i + 1)} name={m.name} line={m.line} />
+                  </Link>
+                ) : (
+                  <Link to="/rmhladder/$page" params={{ page: 'rungs' }} className="lxb-step__link">
+                    <StepBody n={pad2(i + 1)} name={m.name} line={m.line} />
+                  </Link>
+                )}
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section className="lxb-band lxb-figures" aria-labelledby="lxb-figures-title">
+          <h2 id="lxb-figures-title" className="lxb-label lxb-band__label">
+            {t('landing.figures.title', { defaultValue: 'Three numbers hold it up' })}
+          </h2>
+          <ul className="lxb-fig">
+            {figures.map((f) => (
+              <li key={f.label}>
+                <p className="lxb-fig__num">{f.figure}</p>
+                <p className="lxb-fig__label">{f.label}</p>
+                <p className="lxb-fig__line">{f.line}</p>
+              </li>
+            ))}
+          </ul>
+          <p className="lxb-more">
+            <Link to="/rmhladder/$page" params={{ page: 'how-it-works' }} className="lxb-link-inline">
+              {t('landing.figures.more', { defaultValue: 'Read every rule the pipeline applies' })}
+            </Link>
+          </p>
+        </section>
+
+        <section className="lxb-band lxb-desk" aria-labelledby="lxb-desk-title">
+          <h2 id="lxb-desk-title" className="lxb-label lxb-band__label">
+            {t('landing.tools.title', { defaultValue: 'What you climb with' })}
+          </h2>
+          <p className="lxb-desk__lede">
+            {t('landing.tools.line', {
+              defaultValue: 'The board is public. The desk is yours once you sign in, and only you can see it.',
             })}
           </p>
-          <div className="lxb-actions">
-            <Link to="/rmhladder/jobs" className="lxb-btn" data-primary>
-              {t('cta.browse', { defaultValue: 'Browse verified jobs' })}
-            </Link>
-            <Link to="/rmhladder/$page" params={{ page: 'how-it-works' }} className="lxb-btn">
-              {t('cta.how', { defaultValue: 'How the ladder is built' })}
-            </Link>
-          </div>
-        </div>
-        <aside className="lxb-head__run" aria-label={t('board.runLabel', { defaultValue: 'The next run and today’s counts' })}>
-          <p className="lxb-label">{t('board.next.label', { defaultValue: 'Next run in · hours : minutes' })}</p>
-          <NextRun />
-          <p className="lxb-fine">{t('board.next.at', { defaultValue: 'Runs at 11:00 and 23:00 UTC' })}</p>
-          <dl className="lxb-counts">
-            {counts.map((c) => (
-              <div key={c.label} className="lxb-counts__item">
-                <dt>
-                  {c.to ? (
-                    <Link to={c.to} className="lxb-link-inline">
-                      {c.label}
-                    </Link>
-                  ) : (
-                    c.label
-                  )}
-                </dt>
-                <dd>
-                  <BigCount value={c.value} />
-                  <span className="sr-only">{c.value}</span>
-                </dd>
-              </div>
+          <ol className="lxb-tools">
+            {tools.map((tool, i) => (
+              <li key={tool.to}>
+                <Link to={tool.to} className="lxb-tool">
+                  <span className="lxb-tool__n" aria-hidden>
+                    {pad2(i + 1)}
+                  </span>
+                  <span className="lxb-tool__name">{tool.name}</span>
+                  <span className="lxb-tool__line">{tool.line}</span>
+                  <span className="lxb-tool__go" aria-hidden>
+                    →
+                  </span>
+                </Link>
+              </li>
             ))}
-          </dl>
-          <p className="lxb-fine lxb-fine--run">{data ? lastRun : t('board.unavailable.short', { defaultValue: 'The last run could not be read just now' })}</p>
-        </aside>
-      </section>
-
-      <section className="lxb-boardwrap" aria-label={t('board.label', { defaultValue: 'The board' })}>
-        <Board data={data} />
-      </section>
-
-      <section className="lxb-band lxb-method" aria-labelledby="lxb-method-title">
-        <h2 id="lxb-method-title" className="lxb-label lxb-band__label">
-          {t('board.method.title', { defaultValue: 'How a row gets on the board' })}
-        </h2>
-        <ol className="lxb-steps">
-          {method.map((m, i) => (
-            <li key={m.name} className="lxb-step">
-              {m.id ? (
-                <Link to="/rmhladder/$page" params={{ page: 'how-it-works' }} hash={m.id} className="lxb-step__link">
-                  <StepBody n={pad2(i + 1)} name={m.name} line={m.line} />
-                </Link>
-              ) : (
-                <Link to="/rmhladder/$page" params={{ page: 'rungs' }} className="lxb-step__link">
-                  <StepBody n={pad2(i + 1)} name={m.name} line={m.line} />
-                </Link>
-              )}
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <section className="lxb-band lxb-figures" aria-labelledby="lxb-figures-title">
-        <h2 id="lxb-figures-title" className="lxb-label lxb-band__label">
-          {t('landing.figures.title', { defaultValue: 'Three numbers hold it up' })}
-        </h2>
-        <ul className="lxb-fig">
-          {figures.map((f) => (
-            <li key={f.label}>
-              <p className="lxb-fig__num">{f.figure}</p>
-              <p className="lxb-fig__label">{f.label}</p>
-              <p className="lxb-fig__line">{f.line}</p>
-            </li>
-          ))}
-        </ul>
-        <p className="lxb-more">
-          <Link to="/rmhladder/$page" params={{ page: 'how-it-works' }} className="lxb-link-inline">
-            {t('landing.figures.more', { defaultValue: 'Read every rule the pipeline applies' })}
-          </Link>
-        </p>
-      </section>
-
-      <section className="lxb-band lxb-desk" aria-labelledby="lxb-desk-title">
-        <h2 id="lxb-desk-title" className="lxb-label lxb-band__label">
-          {t('landing.tools.title', { defaultValue: 'What you climb with' })}
-        </h2>
-        <p className="lxb-desk__lede">
-          {t('landing.tools.line', {
-            defaultValue: 'The board is public. The desk is yours once you sign in, and only you can see it.',
-          })}
-        </p>
-        <ol className="lxb-tools">
-          {tools.map((tool, i) => (
-            <li key={tool.to}>
-              <Link to={tool.to} className="lxb-tool">
-                <span className="lxb-tool__n" aria-hidden>
-                  {pad2(i + 1)}
-                </span>
-                <span className="lxb-tool__name">{tool.name}</span>
-                <span className="lxb-tool__line">{tool.line}</span>
-                <span className="lxb-tool__go" aria-hidden>
-                  →
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ol>
-      </section>
+          </ol>
+        </section>
+      </div>
     </div>
   );
 }

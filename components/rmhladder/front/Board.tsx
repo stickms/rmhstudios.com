@@ -96,24 +96,36 @@ export function Board({ data }: { data: LedgerData | null }) {
     t('board.col.score', { defaultValue: 'Fit' }),
   ];
 
+  // Column widths come from the rows themselves, so a short column gives its width to the long ones. Company and
+  // role may run to a second row of tiles before an ellipsis marks the cut.
+  const widest = (pick: (r: BoardRow) => string, min: number, max: number) =>
+    Math.min(max, Math.max(min, ...[...top, ...expiring].map((r) => pick(r).length)));
+  const w = {
+    status: 8,
+    company: widest((r) => r.company, 8, 18),
+    role: widest((r) => r.role, 12, 28),
+    program: widest((r) => r.program, 6, 14),
+    city: widest((r) => r.city || '—', 6, 13),
+  };
+
   const renderRow = (r: BoardRow) => (
-    <tr key={`${r.status}-${r.id}`} data-flip-row data-status={r.status}>
+    <tr key={`${r.status}-${r.id}`} className="lxb-row" data-flip-row data-status={r.status}>
       <td className="lxb-c-status">
-        <Cell text={statusLabel[r.status]} width={8} className={`lxb-st lxb-st--${r.status}`} />
+        <Cell text={statusLabel[r.status]} width={w.status} className={`lxb-st lxb-st--${r.status}`} />
       </td>
       <td className="lxb-c-company">
-        <Cell text={r.company} width={14} />
+        <Cell text={r.company} width={w.company} lines={2} plain />
       </td>
       <th scope="row" className="lxb-c-role">
         <Link to="/rmhladder/jobs/$jobId" params={{ jobId: r.id }} className="lxb-link">
-          <Cell text={r.role} width={22} full={`${r.role}, ${r.company}`} />
+          <Cell text={r.role} width={w.role} lines={2} plain full={`${r.role}, ${r.company}`} />
         </Link>
       </th>
       <td className="lxb-c-prog">
-        <Cell text={r.program} width={9} />
+        <Cell text={r.program} width={w.program} lines={2} />
       </td>
       <td className="lxb-c-city">
-        <Cell text={r.city || '—'} width={12} />
+        <Cell text={r.city || '—'} width={w.city} lines={2} />
       </td>
       <td className="lxb-c-score">
         <Cell text={String(r.score).padStart(3, ' ')} width={3} />
@@ -162,7 +174,7 @@ export function Board({ data }: { data: LedgerData | null }) {
         ) : (
           <>
             {top.length > 0 ? (
-              <tbody>
+              <tbody className="lxb-top">
                 <tr className="lxb-grp">
                   <th scope="rowgroup" colSpan={6}>
                     {data?.isAuthenticated
@@ -174,7 +186,7 @@ export function Board({ data }: { data: LedgerData | null }) {
               </tbody>
             ) : null}
             {expiring.length > 0 ? (
-              <tbody>
+              <tbody className="lxb-exp">
                 <tr className="lxb-grp">
                   <th scope="rowgroup" colSpan={6}>
                     {t('board.group.expiring', { defaultValue: 'Expiring soon' })}
@@ -186,6 +198,13 @@ export function Board({ data }: { data: LedgerData | null }) {
           </>
         )}
       </table>
+      {empty ? null : (
+        <p className="lxb-all">
+          <Link to="/rmhladder/jobs" className="lxb-link-inline">
+            {t('board.all', { defaultValue: 'Browse all verified jobs' })}
+          </Link>
+        </p>
+      )}
       {empty ? (
         <p className="lxb-empty">
           {data

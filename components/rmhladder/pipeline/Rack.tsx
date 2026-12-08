@@ -1,5 +1,5 @@
 /**
- * The pipeline as an equipment rack. Seven bays, bottom to top, numbered U1 to U7 on the rail; Offer is the top bay.
+ * The pipeline as an equipment rack. Seven bays, bottom to top, each marked with its rung number on a small rail mark; Offer is the top bay.
  * Each application is a blade slotted into the bay of its stage: a lamp, the company, the role and the date applied.
  * Rejected and withdrawn blades sit on a cold shelf beside the rack. Up and Down on a focused blade move it a bay.
  * A blade is a button (selecting it opens the drawer); the lamp is a shape and a word as well as a colour.
@@ -9,7 +9,8 @@ import { useTranslation } from 'react-i18next';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { isOwnJob } from '@/lib/rmhladder/own-jobs';
 import { YoursLabel } from '../YoursLabel';
-import { CLIMB_STAGES, OFF_LADDER, rackUnit, stageLabel } from './stages';
+import { RailMark } from '../site/RailMark';
+import { CLIMB_STAGES, OFF_LADDER, rungNumber, stageLabel } from './stages';
 
 type AnyRow = Record<string, unknown>;
 
@@ -45,6 +46,7 @@ function Blade({
     <button
       type="button"
       className="lxr-blade"
+      data-ground="paper"
       data-app-id={app.id as string}
       data-stage={app.status as string}
       aria-pressed={selected}
@@ -113,7 +115,10 @@ export function Rack({
           return (
             <li key={stage} className="lxr-bay" data-stage={stage} data-empty={apps.length === 0 ? 'true' : 'false'} aria-labelledby={headId}>
               <span className="lxr-bay__u" aria-hidden>
-                U{rackUnit(stage)}
+                <RailMark lit={rungNumber(stage)} className="lxr-bay__rail" />
+                <span className="lxr-bay__n">
+                  {t('pipeline.rungNumber', { ns: 'c-rmhladder', defaultValue: '{{n}}', n: rungNumber(stage) })}
+                </span>
               </span>
               <h2 id={headId} className="lxr-bay__plate">
                 <span className="lxr-bay__name">{stageLabel(t, stage)}</span>

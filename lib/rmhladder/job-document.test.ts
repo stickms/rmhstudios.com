@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ACCENT_COUNT,
   checkDigit,
-  companyAccent,
   documentClass,
   entryChecks,
   guilloche,
@@ -90,12 +88,6 @@ describe('machineZone', () => {
 });
 
 describe('per-page variation', () => {
-  it('picks a stable accent in range for a company, ignoring case and padding', () => {
-    const a = companyAccent('Marlowe & Pryce');
-    expect(a).toBeGreaterThanOrEqual(0);
-    expect(a).toBeLessThan(ACCENT_COUNT);
-    expect(companyAccent('  marlowe & pryce ')).toBe(a);
-  });
   it('maps programme types to a class letter', () => {
     expect(documentClass('summer_analyst')).toBe('S');
     expect(documentClass('mba')).toBe('M');
@@ -113,7 +105,7 @@ describe('per-page variation', () => {
     const r = guilloche(hash32('job-1'));
     expect(r.d.startsWith('M')).toBe(true);
     expect(r.d.endsWith('Z')).toBe(true);
-    expect(r.copies).toBeGreaterThanOrEqual(12);
+    expect(r.copies).toBeGreaterThanOrEqual(24);
     for (let i = 0; i < 7; i++) expect(Math.abs(stampTilt(42, i))).toBeLessThanOrEqual(5);
     expect(stampTilt(42, 3)).toBe(stampTilt(42, 3));
   });
