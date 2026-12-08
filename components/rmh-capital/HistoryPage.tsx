@@ -1,66 +1,133 @@
 /**
- * RMH Capital, History. x is time, in years, and until 2023 it is to scale: each date sits at its place on one ruler,
- * so the 324 years between 1609 and 1933 are as long to travel as they are to live, and the dimension line under each
- * stretch says so. The rail prints the year under the marker.
- *
- * The firm's own record is four years, and four years at that scale would be a sliver. So the ruler changes once, at
- * 2023, and the page says so there: from then on each year has a column of its own, with its twelve months marked.
- *
- * Server HTML is the whole page. The only motion is the kit's colour-shifting ink on the years.
+ * RMH Capital, History. x is the year, to scale: every event panel is eleven years of the axis wide (the gap from 1999
+ * to 2010, so those two dates sit exactly where they fall), and its ruler marks each of those years. A gap longer than
+ * a panel is crossed by a drawn axis break that says how many years it skips; the rail's readout runs through the
+ * skipped years across it. Then the firm's own four years, 2023 to 2026, as one pinned column with the year on its
+ * y-axis and the firm's mark building itself, year by year, in the aside; the last entry carries what to read next.
  */
 import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAxes } from './chrome/axes';
+import { Ink } from './ink/Ink';
+import { Break } from './tape/Break';
 import { Panel } from './tape/Panel';
+import { Stack, StackItem } from './tape/Stack';
 import { Tape } from './tape/Tape';
 import { Cta } from './ui/Cta';
-import { Prose } from './ui/Prose';
-import { SatireNotice } from './ui/SatireNotice';
+import { Plate } from './ui/Plate';
+import { PLATES } from './ui/plates';
+import type { PlateName } from './ui/plates';
 
-/** Centuries on the ruler are named unless an event's own label is this close (in years). */
-const LABEL_CLEARANCE = 2;
+/** Years one event panel stands for: the scale of the axis. */
+export const PANEL_YEARS = 11;
+
+export interface HistoryEvent {
+  id: string;
+  year: number;
+}
+
+/** What the axis shows after an event: the panel's own years, then a break for the rest of the gap, if any. */
+export interface Stretch {
+  /** The year at the panel's inline end. */
+  shown: number;
+  /** The break after the panel, or null when the next date follows at scale. */
+  gap: { from: number; to: number; years: number } | null;
+}
 
 /**
- * The ruler under a stretch of the scaled part: a tick for every decade, and the century named. Positions are in
- * years from the stretch's start, times the page's one scale (`--rc-hist-yr`).
+ * Lays the events out on the axis. Each panel shows `PANEL_YEARS` years; a gap of up to `PANEL_YEARS + slack` years
+ * is shown whole, to scale, by widening the panel (2010 to 2023 is thirteen years); anything longer ends the panel at
+ * `PANEL_YEARS` and draws a break for the rest. `end` is the year after the last event (the firm's first year).
  */
+export function stretches(years: number[], end: number, slack = 2): Stretch[] {
+  return years.map((y, i) => {
+    const next = i + 1 < years.length ? years[i + 1]! : end;
+    const span = next - y;
+    if (span <= PANEL_YEARS + slack) return { shown: next, gap: null };
+    const shown = y + PANEL_YEARS;
+    return { shown, gap: { from: shown, to: next, years: next - shown } };
+  });
+}
+
+/** The ruler along an event panel's axis: a tick a year, the decade named. Positions in percent of the panel. */
 function Ruler({ from, to }: { from: number; to: number }) {
   const ticks: number[] = [];
-  for (let y = Math.floor(from / 10) * 10 + 10; y < to; y += 10) ticks.push(y);
+  for (let y = from + 1; y < to; y++) ticks.push(y);
   return (
     <ol className="rc-hist-ruler" aria-hidden="true">
-      {ticks.map((y) => {
-        const century = y % 100 === 0;
-        const named = century && y - from >= LABEL_CLEARANCE && to - y >= LABEL_CLEARANCE;
-        return (
-          <li
-            key={y}
-            className={century ? 'rc-hist-tk rc-hist-tk--century' : 'rc-hist-tk'}
-            style={{ insetInlineStart: `calc(${y - from} * var(--rc-hist-yr))` }}
-          >
-            {named ? <span className="rc-hist-tk-n rc-t-axis">{y}</span> : null}
-          </li>
-        );
-      })}
+      {ticks.map((y) => (
+        <li
+          key={y}
+          className={y % 10 === 0 ? 'rc-hist-tk rc-hist-tk--decade' : 'rc-hist-tk'}
+          style={{ insetInlineStart: `${(((y - from) / (to - from)) * 100).toFixed(3)}%` }}
+        >
+          {y % 10 === 0 ? <span className="rc-hist-tk-n rc-t-axis">{y}</span> : null}
+        </li>
+      ))}
     </ol>
   );
 }
 
-/** The twelve months of one year of the firm's record, as ticks. */
-function Months() {
+/** The firm's hexagon: a corner for each business, numbered in the order they opened. */
+const HEX = Array.from({ length: 6 }, (_, k) => {
+  const a = ((-90 + 60 * k) * Math.PI) / 180;
+  return [100 + 80 * Math.cos(a), 100 + 80 * Math.sin(a)] as const;
+});
+/** The year (0 to 3, 2023 to 2026) from which each corner, side and spoke is drawn. */
+const CORNER_FROM = [0, 0, 1, 1, 1, 3];
+const SIDE_FROM = [0, 1, 1, 1, 3, 3];
+const SPOKE_FROM = [2, 2, 2, 2, 2, 3];
+
+/**
+ * The stack's one drawing: the firm's mark, built year by year. 2023, two businesses joined; 2024, five; 2025, the
+ * single client record, a spoke from every business to the centre; 2026, the sixth business closes the ring and the
+ * mark is whole. While the stack is pinned it follows the year on the reading line (`data-rc-current`); without the
+ * script, natively, under reduced motion and under Still it is the finished mark (styles/history.css).
+ */
+function OurMark() {
+  const line = (k: number) => {
+    const [x1, y1] = HEX[k]!;
+    const [x2, y2] = HEX[(k + 1) % 6]!;
+    return `M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}`;
+  };
   return (
-    <ol className="rc-hist-ruler rc-hist-ruler--months" aria-hidden="true">
-      {Array.from({ length: 11 }, (_, k) => (
-        <li key={k} className="rc-hist-tk" style={{ insetInlineStart: `${((k + 1) / 12) * 100}%` }} />
-      ))}
-    </ol>
+    <div className="rc-hist-mark">
+      <svg viewBox="0 0 200 200" aria-hidden="true" focusable="false">
+        {HEX.map(([x, y], k) => (
+          <path
+            key={`p${k}`}
+            className={`rc-hist-mk-line rc-hist-mk-spoke rc-hist-mk-s${SPOKE_FROM[k]}`}
+            pathLength={1}
+            d={`M100 100L${x.toFixed(1)} ${y.toFixed(1)}`}
+          />
+        ))}
+        {HEX.map((_, k) => (
+          <path
+            key={`s${k}`}
+            className={`rc-hist-mk-line rc-hist-mk-s${SIDE_FROM[k]}`}
+            pathLength={1}
+            d={line(k)}
+          />
+        ))}
+        <circle className="rc-hist-mk-node rc-hist-mk-s2" cx="100" cy="100" r="14" />
+        {HEX.map(([x, y], k) => (
+          <circle
+            key={`c${k}`}
+            className={`rc-hist-mk-node rc-hist-mk-s${CORNER_FROM[k]}`}
+            cx={x.toFixed(1)}
+            cy={y.toFixed(1)}
+            r="7"
+          />
+        ))}
+      </svg>
+    </div>
   );
 }
 
 export default function HistoryPage() {
   const { t } = useTranslation('c-rmh-capital');
   const axes = useAxes();
-  const idea = [
+  const events: (HistoryEvent & { title: string; body: string; plate: PlateName; alt: string })[] = [
     {
       id: 'y1397',
       year: 1397,
@@ -69,50 +136,75 @@ export default function HistoryPage() {
         defaultValue:
           'Giovanni di Bicci de’ Medici founds the bank that will finance popes and princes. Its branches, from London to Bruges to Geneva, are separate partnerships with their own capital and books, held together by the partners in Florence. A failing branch cannot sink the whole; no branch sees the whole client.',
       }),
+      plate: 'history-florence',
+      alt: t('ax-history-alt-florence', {
+        defaultValue: 'Florence in about 1470, seen from the hills: the walled city along the Arno, the cathedral dome at its centre',
+      }),
     },
     {
       id: 'y1494',
       year: 1494,
-      title: t('hb-hi-1494-title', { defaultValue: 'Venice: every entry has two sides' }),
+      title: t('ax-history-1494-title', { defaultValue: 'Venice: double-entry bookkeeping' }),
       body: t('hb-hi-1494-body', {
         defaultValue:
           'Luca Pacioli prints the method Venetian merchants had used for a century: double-entry bookkeeping, in his Summa de arithmetica. Every debit has a matching credit, and the books must balance. Our client record is kept the same way.',
+      }),
+      plate: 'history-venice',
+      alt: t('ax-history-alt-venice', {
+        defaultValue: 'The title page of Luca Pacioli’s Summa de arithmetica, inside a printed knotwork border',
       }),
     },
     {
       id: 'y1609',
       year: 1609,
-      title: t('hb-hi-1609-title', { defaultValue: 'Amsterdam: a bank you can trust with the clearing' }),
+      title: t('ax-history-1609-title', { defaultValue: 'Amsterdam: the Wisselbank' }),
       body: t('hb-hi-1609-body', {
         defaultValue:
           'The city founds the Wisselbank to end the chaos of debased coins. Merchants settle with each other on its books rather than in metal, and for most of two centuries its money is worth more than coin. Trust, it turns out, is an asset that compounds.',
+      }),
+      plate: 'history-amsterdam',
+      alt: t('ax-history-alt-amsterdam', {
+        defaultValue:
+          'An engraving of a crowd on the Dam in Amsterdam, before the old town hall that housed the Wisselbank and the weigh house',
       }),
     },
     {
       id: 'y1933',
       year: 1933,
-      title: t('hb-hi-1933-title', { defaultValue: 'Washington: the great separation' }),
+      title: t('ax-history-1933-title', { defaultValue: 'Washington: the Banking Act of 1933' }),
       body: t('hb-hi-1933-body', {
         defaultValue:
           'After the crash, the Banking Act of 1933, known as Glass–Steagall, divides commercial from investment banking in the United States. Deposits are protected from underwriting risk, and for sixty-six years no American firm can follow a client across both.',
+      }),
+      plate: 'history-washington',
+      alt: t('ax-history-alt-washington', {
+        defaultValue: 'The first page of the House engrossed copy of the Banking Act of 1933, H.R. 5661',
       }),
     },
     {
       id: 'y1999',
       year: 1999,
-      title: t('hb-hi-1999-title', { defaultValue: 'The wall comes down' }),
+      title: t('ax-history-1999-title', { defaultValue: 'The Gramm–Leach–Bliley Act' }),
       body: t('hb-hi-1999-body', {
         defaultValue:
           'The Gramm–Leach–Bliley Act repeals the separation. The universal banks that follow combine every product under one roof and, too often, one set of incentives, with the conflicts that the 1933 law had been written to prevent.',
+      }),
+      plate: 'history-1999',
+      alt: t('ax-history-alt-1999', {
+        defaultValue: 'The Marriner S. Eccles Building in Washington, home of the Federal Reserve Board',
       }),
     },
     {
       id: 'y2010',
       year: 2010,
-      title: t('hb-hi-2010-title', { defaultValue: 'Basel and Volcker: capital for every risk' }),
+      title: t('ax-history-2010-title', { defaultValue: 'Basel: Basel III and the Volcker Rule' }),
       body: t('hb-hi-2010-body', {
         defaultValue:
           'The Dodd–Frank Act, with the Volcker Rule, ends proprietary trading at deposit-taking banks, and the Basel Committee agrees Basel III. Each business must now hold capital for its own risk, which makes the old trade between integration and safety worth revisiting.',
+      }),
+      plate: 'history-2010',
+      alt: t('ax-history-alt-2010', {
+        defaultValue: 'The round tower of the Bank for International Settlements in Basel, where the Basel Committee meets',
       }),
     },
   ];
@@ -146,138 +238,129 @@ export default function HistoryPage() {
       }),
     },
   ];
-  // The scaled part ends where the firm's record begins.
-  const recordStart = ours[0]!.year;
-  const ends = [...idea.slice(1).map((e) => e.year), recordStart];
+  const firstOwn = ours[0]!.year;
+  const lay = stretches(
+    events.map((e) => e.year),
+    firstOwn,
+  );
+  const lastOwn = ours[ours.length - 1]!.year;
 
   return (
-    <Tape axis={{ label: axes.history, readout: (x) => String(Math.floor(x + 1e-6)) }}>
+    <Tape axis={{ label: axes.history, readout: (x) => String(Math.floor(x + 1e-6)) }} className="rc-hist">
       {/* The lead */}
       <Panel
-        size="lead"
         className="rc-hist-lead"
         labelledBy="rc-hist-title"
         tick={t('ax-history-tick-lead', { defaultValue: 'Overview' })}
       >
-        <h1 id="rc-hist-title" className="rc-t-display rc-hist-h1">
-          {t('hb-hi-title', { defaultValue: 'An old idea, kept in a new ledger.' })}
-        </h1>
-        <Prose
-          className="rc-hist-lede"
-          paras={[
-            t('ax-history-lede', {
-              defaultValue:
-                'Banks have argued for six centuries over whether one house should serve a client in everything. These dates are banking history, set to scale: the distance between two of them is the time between them. Our own record, at the far end, is short.',
-            }),
-          ]}
-        />
-        <h2 className="rc-t-title rc-hist-idea rc-end">
-          {t('hb-hi-idea-title', { defaultValue: 'Six centuries of the same question.' })}
-        </h2>
+        <Ink as="h1" id="rc-hist-title" className="rc-t-mega rc-hist-h1">
+          {t('ax-history-title', { defaultValue: 'History' })}
+        </Ink>
+        <p className="rc-hist-lede rc-end">
+          {t('ax-history-lede-2', {
+            defaultValue:
+              'Banks have argued for six centuries over whether one house should serve a client in everything. These are the dates that decided it, set to scale: where two dates are far apart, the axis breaks and says how many years it skips. The firm’s own four years come last.',
+          })}
+        </p>
       </Panel>
 
-      {/* The idea: every date at its place on one ruler */}
-      {idea.map((e, i) => {
-        const end = ends[i]!;
-        const span = end - e.year;
-        return (
+      {/* Six dates, to scale, with the long gaps broken */}
+      {events.flatMap((e, i) => {
+        const s = lay[i]!;
+        const { w, h } = PLATES[e.plate];
+        const out = [
           <Panel
             key={e.id}
             id={e.id}
             as="article"
             x={e.year}
             tick={String(e.year)}
-            className="rc-hist-pan"
+            className="rc-hist-ev"
             labelledBy={`${e.id}-h`}
-            style={{ inlineSize: `calc(${span} * var(--rc-hist-yr))` } as CSSProperties}
+            style={
+              {
+                '--rc-hist-yrs': s.shown - e.year,
+                '--rc-hist-ar': (w / h).toFixed(4),
+              } as CSSProperties
+            }
           >
-            <time className="rc-hist-year rc-t-figure rc-shift" dateTime={String(e.year)}>
+            <Ink as="time" className="rc-t-display rc-hist-year" dateTime={String(e.year)}>
               {e.year}
-            </time>
-            <div className="rc-hist-card rc-end">
-              <h2 id={`${e.id}-h`} className="rc-t-head">
+            </Ink>
+            <div className="rc-hist-pic" data-shape={w / h >= 1.3 ? 'wide' : 'tall'}>
+              <Plate name={e.plate} alt={e.alt} sizes="(min-width: 820px) 44vw, 92vw" />
+            </div>
+            <div className="rc-hist-text">
+              <h2 id={`${e.id}-h`} className="rc-t-head rc-hist-h">
                 {e.title}
               </h2>
               <p className="rc-hist-body">{e.body}</p>
             </div>
-            <p className="rc-hist-span rc-t-axis" aria-hidden="true">
-              <span>{t('ax-history-span', { defaultValue: '{{n}} years', n: span })}</span>
-            </p>
-            <Ruler from={e.year} to={end} />
-          </Panel>
-        );
+            <Ruler from={e.year} to={s.shown} />
+          </Panel>,
+        ];
+        if (s.gap) {
+          out.push(
+            <Break
+              key={`${e.id}-gap`}
+              className="rc-hist-gap"
+              from={s.gap.from}
+              to={s.gap.to}
+              label={t('ax-history-span', { defaultValue: '{{n}} years', n: s.gap.years })}
+            />,
+          );
+        }
+        return out;
       })}
 
-      {/* Where the ruler changes, and the firm's record begins */}
-      <Panel
+      {/* Our four years: one column, the year on the y-axis; the last entry carries what to read next */}
+      <Stack
         id="record"
-        size="read"
-        x={recordStart}
-        tick={t('ax-history-tick-record', { defaultValue: 'Our record' })}
-        className="rc-hist-break"
+        x={firstOwn}
+        className="rc-hist-ours"
         labelledBy="rc-hist-ours-h"
+        tick={t('ax-history-tick-ours', { defaultValue: 'Our four years' })}
+        axis={axes.history}
+        aside={
+          <>
+            <Ink as="h2" id="rc-hist-ours-h" className="rc-t-display">
+              {t('ax-history-ours-title', { defaultValue: 'Our four years' })}
+            </Ink>
+            <OurMark />
+          </>
+        }
       >
-        <div className="rc-hist-card">
-          <h2 id="rc-hist-ours-h" className="rc-t-title">
-            {t('hb-hi-ours-title', { defaultValue: 'Four years, written down.' })}
-          </h2>
-          <Prose
-            paras={[
-              t('ax-history-ours-lede', {
-                defaultValue: 'RMH Capital is fiction, and so is this record. The history before it is not.',
-              }),
-            ]}
-          />
-        </div>
-        <p className="rc-hist-note rc-t-small rc-end">
-          {t('ax-history-scale-note', {
-            defaultValue:
-              'The scale changes here. Until now a year was a sliver of the ruler; from here each year has a column of its own, marked in months.',
-          })}
-        </p>
-      </Panel>
-
-      {/* The firm's record: one column a year */}
-      {ours.map((o) => (
-        <Panel
-          key={o.year}
-          id={`y${o.year}`}
-          as="article"
-          x={o.year}
-          tick={String(o.year)}
-          className="rc-hist-pan rc-hist-rec"
-          labelledBy={`y${o.year}-h`}
-        >
-          <time id={`y${o.year}-h`} className="rc-hist-year rc-t-figure rc-shift" dateTime={String(o.year)}>
-            {o.year}
-          </time>
-          <div className="rc-hist-card rc-end">
-            <p className="rc-hist-body rc-hist-body--record">{o.text}</p>
-          </div>
-          <Months />
-        </Panel>
-      ))}
-
-      {/* The way on */}
-      <Panel
-        size="read"
-        tick={t('ax-history-tick-close', { defaultValue: 'Read next' })}
-        className="rc-hist-close"
-        labelledBy="rc-hist-close-h"
-      >
-        <h2 id="rc-hist-close-h" className="rc-t-title">
-          {t('hb-hi-close', { defaultValue: 'Read why the old trade can be broken now.' })}
-        </h2>
-        <div className="rc-actions">
-          <Cta to="/rmh-capital/insights/integrated-platform">
-            {t('hb-hi-close-cta', { defaultValue: 'The integrated platform' })}
-          </Cta>
-          <Cta to="/rmh-capital/strategy" variant="line">
-            {t('nav-strategy', { defaultValue: 'Strategy' })}
-          </Cta>
-        </div>
-        <SatireNotice className="rc-end" />
-      </Panel>
+        {ours.map((o) => (
+          <StackItem
+            key={o.year}
+            id={`y${o.year}`}
+            tick={String(o.year)}
+            x={o.year}
+            labelledBy={`y${o.year}-h`}
+            className="rc-hist-own"
+          >
+            <Ink as="time" id={`y${o.year}-h`} className="rc-t-display rc-hist-own-year" dateTime={String(o.year)}>
+              {o.year}
+            </Ink>
+            <p className="rc-hist-own-text">{o.text}</p>
+            {o.year === lastOwn ? (
+              <nav className="rc-hist-next" aria-labelledby="rc-hist-next-h">
+                <h3 id="rc-hist-next-h" className="rc-t-small rc-hist-next-h">
+                  {t('ax-history-read-title', { defaultValue: 'Read next' })}
+                </h3>
+                <div className="rc-actions">
+                  <Cta to="/rmh-capital/insights/integrated-platform">
+                    {t('hb-hi-close-cta', { defaultValue: 'The integrated platform' })}
+                  </Cta>
+                  <Cta to="/rmh-capital/strategy" variant="line">
+                    {t('nav-strategy', { defaultValue: 'Strategy' })}
+                  </Cta>
+                </div>
+              </nav>
+            ) : null}
+          </StackItem>
+        ))}
+      </Stack>
     </Tape>
   );
 }

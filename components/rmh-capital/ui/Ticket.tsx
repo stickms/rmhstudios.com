@@ -1,10 +1,12 @@
 /**
- * A transaction slip, built from a deal's tomb record: the date, the parties, the amount (width by magnitude), what
- * it was, the firm and its role, the record line, and the way in. The whole slip is one link to the deal's page.
- * Lifts 2px on hover. `id` keeps an old `#<dealId>` address working where the slip is the deal's place on a page.
+ * A transaction slip, built from a deal's tomb record, top to bottom on one column: the date, the parties, the amount
+ * (the largest thing on it; width by magnitude), what it was, the firm and its role, and the way in. The whole slip is
+ * one link to the deal's page. A rim drawn in CSS (a hairline and a light top edge, no glass); lifts 2px on hover.
+ * `id` keeps an old `#<dealId>` address working where the slip is the deal's place on a page.
  *
  * The link is named by its heading (the parties) alone, with the date, the amount, what it was and the role as its
- * description, so a list of slips reads as a list of transactions instead of a list of whole cards.
+ * description, so a list of slips reads as a list of transactions instead of a list of whole cards. The parties keep
+ * two lines' room, so the amounts of slips side by side sit on one line.
  */
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -53,11 +55,10 @@ export function Ticket({ deal, id, heading: H = 'h3', travel = true, className =
       <span id={`${uid}-what`} className="rc-ticket-what rc-t-small">
         {tb.what}
       </span>
-      <span id={`${uid}-role`} className="rc-ticket-role">
+      <span id={`${uid}-role`} className="rc-ticket-role rc-t-small">
         <span className="rc-ticket-firm">{tb.firm}</span>
-        <span className="rc-t-small">{tb.role}</span>
+        <span>{tb.role}</span>
       </span>
-      <span className="rc-ticket-record rc-t-small">{tb.record}</span>
       <span className="rc-ticket-go rc-t-small">
         <span>{t('tomb-read', { defaultValue: 'Read the transaction' })}</span>
         <CtaArrow />

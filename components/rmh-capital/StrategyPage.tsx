@@ -1,28 +1,30 @@
 /**
- * RMH Capital, Strategy. x is the strategy's own sequence: five theses, one after another.
+ * RMH Capital, Strategy. Four screens and the end panel:
  *
- * Each thesis is two stretches. The first is on paper: the heading set large, then what the thesis claims and what it
- * commits the firm to, in reading columns. The second is on the deep tone and holds one thing only: what would prove
- * the thesis wrong, set large, because that is what this page is for. Then where the firm's own equity sits: one bar,
- * 100% of it a fixed width, split to scale, with the same figures as a real table. Then the five refusals, one column
- * each, and the way on.
- *
- * Server HTML is the whole page. Nothing here moves except the kit's own scroll-driven classes.
+ * 1. The lead: the page's name in ink with what the page holds beside it, and the claim across the foot.
+ * 2. Our five theses: one stack of cards, one card at a time. The aside names the stack and shows the title of the thesis on the reading
+ *    line in ink, with the numbered index; each card in the column pairs the claim with what it commits the firm to,
+ *    and its deep lower half says what would prove the thesis wrong. Where the stack is not pinned (touch, phones,
+ *    short screens, before the script runs) each card carries its own title.
+ * 3. How the firm's capital is allocated: a treemap, every block's area to scale, sized to its half of the screen,
+ *    with the same figures as a table beside it. Its blocks grow in, largest first, as the panel arrives.
+ * 4. What we will not do: the list, and what to read next beside it.
  */
+import { useEffect, useRef } from 'react';
 import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAxes } from './chrome/axes';
 import { businessName } from './content/businesses';
 import type { BusinessId } from './content/businesses';
+import { Ink } from './ink/Ink';
 import { Panel } from './tape/Panel';
+import { Stack, StackItem } from './tape/Stack';
 import { Tape } from './tape/Tape';
 import { CapLink } from './ui/CapLink';
-import { Cta } from './ui/Cta';
-import { Prose } from './ui/Prose';
 import { arcColor } from './ui/arc-math';
 
-/** Share of the firm's own equity capital allocated to each business, end of 2026 (sums to 100). */
-const ALLOCATION: { id: BusinessId; pct: number }[] = [
+/** Share of the firm's own equity capital allocated to each business, end of 2026 (sums to 100). Largest first. */
+export const ALLOCATION: { id: BusinessId; pct: number }[] = [
   { id: 'corporate-banking', pct: 34 },
   { id: 'private-equity', pct: 28 },
   { id: 'markets', pct: 22 },
@@ -31,8 +33,101 @@ const ALLOCATION: { id: BusinessId; pct: number }[] = [
   { id: 'management-consulting', pct: 2 },
 ];
 
-/** The first three segments are wide enough to carry their own name. */
-const NAMED = 3;
+/** A block of the treemap, in percent of the map's width (x, w) and height (y, h). */
+export interface Block {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/**
+ * A squarified treemap (Bruls, Huizing and van Wijk) of `values`, largest first, in a box `width` by `height`.
+ * Returns each value's block in percent of the box, so the map can be drawn at any size: stretching a box along one
+ * axis scales every block's area by the same factor, so the areas stay to scale.
+ */
+export function treemap(values: number[], width: number, height: number): Block[] {
+  const total = values.reduce((s, v) => s + v, 0);
+  const out: Block[] = [];
+  let x = 0;
+  let y = 0;
+  let w = width;
+  let h = height;
+  // Areas in the box's own units.
+  const areas = values.map((v) => (v / total) * width * height);
+  const worst = (row: number[], side: number) => {
+    const s = row.reduce((a, b) => a + b, 0);
+    const max = Math.max(...row);
+    const min = Math.min(...row);
+    return Math.max((side * side * max) / (s * s), (s * s) / (side * side * min));
+  };
+  const place = (row: number[]) => {
+    const s = row.reduce((a, b) => a + b, 0);
+    if (w >= h) {
+      // A column along the left of what is left.
+      const cw = s / h;
+      let cy = y;
+      for (const a of row) {
+        const ch = a / cw;
+        out.push({ x, y: cy, w: cw, h: ch });
+        cy += ch;
+      }
+      x += cw;
+      w -= cw;
+    } else {
+      // A row along the top.
+      const rh = s / w;
+      let cx = x;
+      for (const a of row) {
+        const rw = a / rh;
+        out.push({ x: cx, y, w: rw, h: rh });
+        cx += rw;
+      }
+      y += rh;
+      h -= rh;
+    }
+  };
+  let row: number[] = [];
+  for (const a of areas) {
+    const side = Math.min(w, h);
+    if (row.length === 0 || worst([...row, a], side) <= worst(row, side)) {
+      row.push(a);
+    } else {
+      place(row);
+      row = [a];
+    }
+  }
+  if (row.length) place(row);
+  const pct = (n: number, of: number) => Math.round((n / of) * 10000) / 100;
+  return out.map((b) => ({ x: pct(b.x, width), y: pct(b.y, height), w: pct(b.w, width), h: pct(b.h, height) }));
+}
+
+/** The map's proportions on a wide screen (its half of the content box); a phone stretches it, areas still to scale. */
+const MAP_W = 7;
+const MAP_H = 6;
+
+/**
+ * Marks an element `data-rc-on` once half of it is on screen, so its drawing plays once as it arrives
+ * (styles/strategy.css). Its own observer: the engine's `.rc-draw` clips the element it observes.
+ */
+function useArrival<T extends Element>() {
+  const ref = useRef<T>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver !== 'function') return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        el.setAttribute('data-rc-on', '');
+        io.disconnect();
+      },
+      { threshold: 0.5 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return ref;
+}
 
 export default function StrategyPage() {
   const { t } = useTranslation('c-rmh-capital');
@@ -136,178 +231,228 @@ export default function StrategyPage() {
     t('hb-st-not-4', { defaultValue: 'Publish forecasts of markets, rates or returns.' }),
     t('hb-st-not-5', { defaultValue: 'Open a seventh business before the six are one firm.' }),
   ];
+  const reads = [
+    {
+      to: '/rmh-capital/insights/letter-to-partners-2026',
+      title: t('hb-st-close-letter', { defaultValue: 'The 2026 letter' }),
+      line: t('ax-strategy-read-letter', { defaultValue: 'How the five theses held up this year, in numbers.' }),
+    },
+    {
+      to: '/rmh-capital/governance',
+      title: t('nav-governance', { defaultValue: 'Governance' }),
+      line: t('ax-strategy-read-governance', {
+        defaultValue: 'Who decides, and the committees that keep these rules.',
+      }),
+    },
+    {
+      to: '/rmh-capital/history',
+      title: t('nav-history', { defaultValue: 'History' }),
+      line: t('ax-strategy-read-history', {
+        defaultValue: 'Six centuries of the argument over one house for every need.',
+      }),
+    },
+  ];
   const commitsLabel = t('hb-st-commits', { defaultValue: 'It commits us to' });
   const wrongLabel = t('hb-st-wrong', { defaultValue: 'It would be wrong if' });
-  const notTitle = t('hb-st-not-title', { defaultValue: 'What we will not do.' });
+  const blocks = treemap(
+    ALLOCATION.map((a) => a.pct),
+    MAP_W,
+    MAP_H,
+  );
+  const inkOf = (i: number) => arcColor(i, ALLOCATION.length - 1);
+  const mapRef = useArrival<HTMLOListElement>();
 
   return (
-    <Tape axis={{ label: axes.strategy }}>
-      {/* The lead */}
+    <Tape axis={{ label: axes.strategy }} className="rc-st">
+      {/* 1. The lead */}
       <Panel
-        size="lead"
+        size="screen"
         className="rc-st-lead"
         labelledBy="rc-st-title"
         tick={t('ax-strategy-tick-lead', { defaultValue: 'Overview' })}
       >
-        <h1 id="rc-st-title" className="rc-t-display rc-st-h1">
-          {t('hb-st-title', { defaultValue: 'Five theses, and what would prove us wrong.' })}
-        </h1>
-        <div className="rc-st-lede rc-end">
-          <Prose
-            paras={[
-              t('hb-st-lede', {
-                defaultValue:
-                  'A strategy that cannot be wrong is not a strategy. These are the beliefs the firm is built on, what each commits us to, and the evidence that would change our minds.',
-              }),
-            ]}
-          />
-          <p className="rc-st-howto rc-t-small">
-            {t('ax-strategy-howto', {
-              defaultValue: 'Each thesis ends on a dark stretch: the evidence that would prove it wrong.',
+        <div className="rc-st-lead-top">
+          <Ink as="h1" id="rc-st-title" className="rc-t-mega rc-st-h1">
+            {t('ax-strategy-title', { defaultValue: 'Strategy' })}
+          </Ink>
+          <p className="rc-st-lead-body">
+            {t('ax-strategy-lede-body', {
+              defaultValue:
+                'These are the five beliefs the firm is built on, what each one commits us to, and the evidence that would change our minds. After them: how the firm’s own capital is allocated across the six businesses, and what we will not do.',
             })}
           </p>
         </div>
+        <p className="rc-t-display rc-st-lead-claim rc-end">
+          {t('ax-strategy-lede-claim', { defaultValue: 'A strategy that cannot be wrong is not a strategy.' })}
+        </p>
       </Panel>
 
-      {/* The five theses: paper for the claim, deep for what would prove it wrong */}
-      {theses.flatMap((th) => [
-        <Panel key={th.id} id={th.id} tick={th.tick} className="rc-st-thesis" labelledBy={`${th.id}-h`}>
-          <div className="rc-st-row">
-            <h2 id={`${th.id}-h`} className="rc-st-head">
-              {th.title}
+      {/* 2. Our five theses */}
+      <Stack
+        id="theses"
+        variant="cards"
+        className="rc-st-theses"
+        labelledBy="rc-st-theses-h"
+        tick={t('ax-strategy-tick-theses', { defaultValue: 'Our five theses' })}
+        axis={t('ax-strategy-axis-theses', { defaultValue: 'Theses' })}
+        aside={
+          <>
+            <h2 id="rc-st-theses-h" className="rc-t-title">
+              {t('ax-strategy-theses-title', { defaultValue: 'Our five theses' })}
             </h2>
-            <div className="rc-st-text">
-              <Prose className="rc-st-claim" size="col" paras={[th.claim]} />
+            <div className="rc-st-now" aria-hidden="true">
+              {theses.map((th) => (
+                <Ink key={th.id} as="p" className="rc-st-now-t">
+                  {th.title}
+                </Ink>
+              ))}
+            </div>
+          </>
+        }
+      >
+        {theses.map((th) => (
+          <StackItem key={th.id} id={th.id} tick={th.tick} labelledBy={`${th.id}-h`} className="rc-st-card">
+            <div className="rc-st-card-top">
+              <h3 id={`${th.id}-h`} className="rc-t-title rc-st-card-h">
+                {th.title}
+              </h3>
+              <p className="rc-t-body rc-st-claim">{th.claim}</p>
               <dl className="rc-st-commits">
-                <dt className="rc-t-head">{commitsLabel}</dt>
+                <dt className="rc-t-small">{commitsLabel}</dt>
                 <dd className="rc-t-body">{th.commits}</dd>
               </dl>
             </div>
-          </div>
-        </Panel>,
-        <Panel key={`${th.id}-wrong`} tick={wrongLabel} tone="deep" size="read" className="rc-st-wrong" label={th.title}>
-          <dl className="rc-st-wrongdl">
-            <dt className="rc-t-head">{wrongLabel}</dt>
-            <dd className="rc-t-title">{th.wrong}</dd>
-          </dl>
-        </Panel>,
-      ])}
+            <dl className="rc-st-wrong rc-tone-deep">
+              <dt className="rc-t-small">{wrongLabel}</dt>
+              <dd className="rc-st-wrong-dd">{th.wrong}</dd>
+            </dl>
+          </StackItem>
+        ))}
+      </Stack>
 
-      {/* Where the firm's own equity sits: the bar, to scale */}
+      {/* 3. How the firm's capital is allocated: the treemap and the table, one screen */}
       <Panel
-        id="equity"
-        tick={t('hb-st-alloc-eyebrow', { defaultValue: 'The firm’s own capital' })}
+        id="capital"
+        size="screen"
         className="rc-st-alloc"
         labelledBy="rc-st-alloc-h"
+        tick={t('ax-strategy-tick-capital', { defaultValue: 'Capital allocation' })}
       >
-        <div className="rc-st-alloc-intro">
-          <h2 id="rc-st-alloc-h" className="rc-t-title">
-            {t('hb-st-alloc-title', { defaultValue: 'Where our equity sits.' })}
-          </h2>
-          <Prose
-            paras={[
-              t('hb-st-alloc-lede', {
+        <div className="rc-st-grid">
+          <div className="rc-st-alloc-text">
+            <h2 id="rc-st-alloc-h" className="rc-t-title">
+              {t('ax-strategy-alloc-title', { defaultValue: 'How the firm’s capital is allocated' })}
+            </h2>
+            <p className="rc-t-body rc-st-alloc-lede">
+              {t('hb-st-alloc-lede', {
                 defaultValue:
                   'Each business holds capital for its own risk. The lending and owning businesses take the most because they take the longest risks; advice takes almost none.',
-              }),
-            ]}
-          />
+              })}
+            </p>
+            <table className="rc-st-table">
+              <caption className="rc-visually-hidden">
+                {t('hb-st-alloc-caption', { defaultValue: 'Share of equity capital by business, end of 2026' })}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col" className="rc-t-small">
+                    {t('hb-st-alloc-col-biz', { defaultValue: 'Business' })}
+                  </th>
+                  <th scope="col" className="rc-t-small rc-num">
+                    {t('ax-strategy-alloc-col-share', { defaultValue: 'Share of equity, end of 2026' })}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {ALLOCATION.map((a, i) => (
+                  <tr key={a.id}>
+                    <th scope="row">
+                      <span
+                        className="rc-st-swatch"
+                        aria-hidden="true"
+                        style={{ '--rc-seg': inkOf(i) } as CSSProperties}
+                      />
+                      <CapLink to={`/rmh-capital/businesses/${a.id}`} className="rc-link">
+                        {businessName(t, a.id)}
+                      </CapLink>
+                    </th>
+                    <td className="rc-num">{a.pct}%</td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th scope="row">{t('hb-st-alloc-total', { defaultValue: 'Total' })}</th>
+                  <td className="rc-num">100%</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          <ol ref={mapRef} className="rc-st-map" aria-hidden="true">
+            {ALLOCATION.map((a, i) => {
+              const b = blocks[i]!;
+              return (
+                <li
+                  key={a.id}
+                  className="rc-st-block"
+                  style={
+                    {
+                      '--rc-seg': inkOf(i),
+                      '--i': i,
+                      insetInlineStart: `${b.x}%`,
+                      insetBlockStart: `${b.y}%`,
+                      inlineSize: `${b.w}%`,
+                      blockSize: `${b.h}%`,
+                    } as CSSProperties
+                  }
+                >
+                  <span className="rc-st-block-in">
+                    <span className="rc-st-block-n">{a.pct}%</span>
+                    <span className="rc-st-block-name">{businessName(t, a.id)}</span>
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
         </div>
-        <ol className="rc-st-bar rc-end" aria-hidden="true">
-          {ALLOCATION.map((a, i) => (
-            <li
-              key={a.id}
-              className="rc-st-seg"
-              style={{ '--rc-seg': a.pct, '--rc-ink-seg': arcColor(i, ALLOCATION.length - 1) } as CSSProperties}
-            >
-              <span className="rc-st-fill">
-                {i < NAMED ? <span className="rc-st-seg-name rc-t-small">{businessName(t, a.id)}</span> : null}
-              </span>
-              <span className="rc-st-seg-n rc-t-axis">{a.pct}%</span>
-            </li>
-          ))}
-        </ol>
       </Panel>
 
+      {/* 4. What we will not do, and what to read next */}
       <Panel
-        tick={t('ax-strategy-tick-table', { defaultValue: 'Share by business' })}
-        tone="tint"
-        size="read"
-        className="rc-st-table-panel"
+        id="limits"
+        size="screen"
+        className="rc-st-nots"
+        labelledBy="rc-st-not-h"
+        tick={t('ax-strategy-tick-limits', { defaultValue: 'What we will not do' })}
       >
-        <table className="rc-st-table">
-          <caption className="rc-t-small">
-            {t('hb-st-alloc-caption', { defaultValue: 'Share of equity capital by business, end of 2026' })}
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col" className="rc-t-axis">
-                {t('hb-st-alloc-col-biz', { defaultValue: 'Business' })}
-              </th>
-              <th scope="col" className="rc-t-axis rc-num">
-                {t('hb-st-alloc-col-pct', { defaultValue: 'Share' })}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {ALLOCATION.map((a, i) => (
-              <tr key={a.id}>
-                <th scope="row">
-                  <span
-                    className="rc-st-swatch"
-                    aria-hidden="true"
-                    style={{ '--rc-ink-seg': arcColor(i, ALLOCATION.length - 1) } as CSSProperties}
-                  />
-                  <CapLink to={`/rmh-capital/businesses/${a.id}`} className="rc-link">
-                    {businessName(t, a.id)}
+        <div className="rc-st-grid">
+          <div className="rc-st-not-main">
+            <h2 id="rc-st-not-h" className="rc-t-title">
+              {t('ax-strategy-not-title', { defaultValue: 'What we will not do' })}
+            </h2>
+            <ul className="rc-st-not-list">
+              {nots.map((n, i) => (
+                <li key={i} className="rc-st-not">
+                  {n}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <nav className="rc-st-read" aria-labelledby="rc-st-read-h">
+            <h2 id="rc-st-read-h" className="rc-t-small rc-st-read-h">
+              {t('ax-strategy-read-title', { defaultValue: 'Read next' })}
+            </h2>
+            <ul className="rc-st-read-list">
+              {reads.map((r) => (
+                <li key={r.to}>
+                  <CapLink to={r.to} className="rc-st-read-link">
+                    <span className="rc-st-read-t">{r.title}</span>
+                    <span className="rc-t-small rc-st-read-line">{r.line}</span>
                   </CapLink>
-                </th>
-                <td className="rc-num rc-t-figure">{a.pct}%</td>
-              </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            <tr>
-              <th scope="row">{t('hb-st-alloc-total', { defaultValue: 'Total' })}</th>
-              <td className="rc-num rc-t-figure">100%</td>
-            </tr>
-          </tfoot>
-        </table>
-      </Panel>
-
-      {/* What we will not do */}
-      <Panel id="refusals" tick={notTitle} className="rc-st-nots" labelledBy="rc-st-not-h">
-        <div className="rc-st-not-wrap">
-          <h2 id="rc-st-not-h" className="rc-st-not-h">
-            {notTitle}
-          </h2>
-          <ul className="rc-st-not-list">
-            {nots.map((n, i) => (
-              <li key={i} className="rc-st-not">
-                {n}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </Panel>
-
-      {/* The way on */}
-      <Panel
-        size="read"
-        tick={t('ax-strategy-tick-close', { defaultValue: 'Read next' })}
-        className="rc-st-close"
-        labelledBy="rc-st-close-h"
-      >
-        <h2 id="rc-st-close-h" className="rc-t-title">
-          {t('hb-st-close', { defaultValue: 'Read how it plays out.' })}
-        </h2>
-        <div className="rc-actions rc-end">
-          <Cta to="/rmh-capital/insights/letter-to-partners-2026">
-            {t('hb-st-close-letter', { defaultValue: 'The 2026 letter' })}
-          </Cta>
-          <Cta to="/rmh-capital/governance" variant="line">
-            {t('nav-governance', { defaultValue: 'Governance' })}
-          </Cta>
+                </li>
+              ))}
+            </ul>
+          </nav>
         </div>
       </Panel>
     </Tape>

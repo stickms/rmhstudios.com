@@ -1,0 +1,325 @@
+/**
+ * The live ink's loop, three-free. InkProvider starts it once. It decides whether ink may run (WebGL2, motion allowed,
+ * not Still, not forced colours, the tab visible), loads the field chunk after the first idle and only when the page
+ * has an ink element, and drives frames from gsap.ticker (never a hand-written animation frame loop):
+ * measure every visible element, render the field once, copy each element's rectangle.
+ *
+ * Ink as position: the noise phase is the drift plus the tape's position in screens, eased. While the tape moves the
+ * ink flows at full frame rate; at rest it eases down to a slow drift capped at 30 fps. Nothing runs while no ink
+ * element is near the screen or the tab is hidden.
+ */
+import { gsap } from '../tape/gsap';
+import { tapeStore } from '../tape/store';
+import { DEFAULT_PALETTE, readPalette } from './palette';
+import type { InkPalette } from './palette';
+import {
+  anyVisible,
+  armedStore,
+  canvasOf,
+  checkSafe,
+  clearLive,
+  copyRect,
+  fieldLayout,
+  heroRect,
+  onRegistryChange,
+  registered,
+  remeasure,
+  runFrame,
+  setLive,
+} from './registry';
+import type { CopyOp, FieldLayout, HeroOp, InkEntry } from './registry';
+import type { FieldHandle, FieldStats, HeroInput } from './types';
+
+/** Phase units per second at rest and while the tape moves; phase units per screen of travel. */
+const IDLE_RATE = 0.09;
+const FLOW_RATE = 0.22;
+const POS_GAIN = 0.32;
+const REST_FPS = 30;
+
+type Measured = { op: CopyOp | null; hero: HeroOp | null; rect: DOMRect };
+
+let started = false;
+let field: FieldHandle | null = null;
+let loading = false;
+let failed = false;
+let ticking = false;
+let palette: InkPalette = DEFAULT_PALETTE;
+
+let lastFrame = 0;
+let rate = IDLE_RATE;
+let drift = 0;
+let posPhase: number | null = null;
+let wake = false;
+
+let layout: FieldLayout | null = null;
+const pointer = { x: -1, y: -1, at: 0, tiltX: 0, tiltY: 0, glow: 0, gx: 0.5, gy: 0.5 };
+let pointerOn = false;
+
+const costs: number[] = [];
+let lastStats: FieldStats | null = null;
+let statsWanted = false;
+
+function mq(q: string): boolean {
+  return typeof matchMedia === 'function' && matchMedia(q).matches;
+}
+
+/** Whether ink may run right now. Read at the moment of acting: every input can change while the page is open. */
+export function inkEligible(): boolean {
+  if (typeof window === 'undefined' || failed) return false;
+  if (!('WebGL2RenderingContext' in window)) return false;
+  if (document.documentElement.dataset.jellyMotion === 'still') return false;
+  if (!mq('(prefers-reduced-motion: no-preference)')) return false;
+  if (mq('(forced-colors: active)')) return false;
+  return true;
+}
+
+function setHtmlLive(on: boolean) {
+  document.documentElement.classList.toggle('rc-ink-live', on);
+}
+
+function onPointer(e: PointerEvent) {
+  pointer.x = e.clientX;
+  pointer.y = e.clientY;
+  pointer.at = performance.now();
+}
+
+function heroEntry(): InkEntry | null {
+  for (const e of registered()) if (e.hero && e.visible) return e;
+  return null;
+}
+
+function syncPointer() {
+  const want = heroEntry() !== null;
+  if (want === pointerOn) return;
+  pointerOn = want;
+  if (want) window.addEventListener('pointermove', onPointer, { passive: true });
+  else window.removeEventListener('pointermove', onPointer);
+}
+
+/** Turns the ticker on or off and the canvases on or off to match the current state. */
+function update() {
+  const eligible = inkEligible();
+  armedStore.set(Boolean(field) && eligible);
+  if (!field || !eligible) {
+    setHtmlLive(false);
+    clearLive();
+  }
+  syncPointer();
+  const run = Boolean(field) && eligible && document.visibilityState === 'visible' && anyVisible();
+  if (run && !ticking) {
+    ticking = true;
+    lastFrame = 0;
+    gsap.ticker.add(tick);
+  } else if (!run && ticking) {
+    ticking = false;
+    gsap.ticker.remove(tick);
+  }
+  if (!field && !loading && eligible && registered().size > 0) scheduleLoad();
+}
+
+function scheduleLoad() {
+  loading = true;
+  const go = () => {
+    void load();
+  };
+  const idle = () => {
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(go, { timeout: 2500 });
+    else setTimeout(go, 600);
+  };
+  if (document.readyState === 'complete') idle();
+  else window.addEventListener('load', idle, { once: true });
+}
+
+async function load() {
+  try {
+    const mod = await import('./InkField');
+    if (failed || !inkEligible()) {
+      loading = false;
+      return;
+    }
+    palette = readPalette(document.querySelector('.rmhc-root'));
+    field = await mod.createField({ palette, onLost: fail });
+  } catch {
+    failed = true;
+  }
+  loading = false;
+  update();
+}
+
+/** Context lost or the chunk failed: back to the CSS gradient for the rest of the session. */
+function fail() {
+  failed = true;
+  const f = field;
+  field = null;
+  update();
+  try {
+    f?.dispose();
+  } catch {
+    /* the context is already gone */
+  }
+}
+
+function measure(e: InkEntry, L: FieldLayout): Measured | null {
+  if (!e.visible) return null;
+  const rect = e.el.getBoundingClientRect();
+  if (e.hero) return { op: null, hero: heroRect(rect, e.bleed, L), rect };
+  return { op: copyRect(rect, e.bleed, L, e.tone), hero: null, rect };
+}
+
+function paint(e: InkEntry, m: Measured, src: HTMLCanvasElement): boolean {
+  if (!checkSafe(e)) {
+    setLive(e, false);
+    return false;
+  }
+  const ctx = canvasOf(e);
+  const cv = e.canvas;
+  if (!ctx || !cv) return false;
+  if (m.hero) {
+    const h = m.hero;
+    if (cv.width !== h.cw || cv.height !== h.ch) {
+      cv.width = h.cw;
+      cv.height = h.ch;
+    }
+    ctx.drawImage(src, h.sx, h.sy, h.cw, h.ch, 0, 0, h.cw, h.ch);
+  } else {
+    const op = m.op;
+    if (!op) return false;
+    if (cv.width !== op.cw || cv.height !== op.ch) {
+      cv.width = op.cw;
+      cv.height = op.ch;
+    }
+    if (op.partial) {
+      const c = palette[e.tone][1];
+      ctx.fillStyle = `rgb(${c[0]} ${c[1]} ${c[2]})`;
+      ctx.fillRect(0, 0, op.cw, op.ch);
+    }
+    ctx.drawImage(src, op.sx, op.sy, op.sw, op.sh, op.dx, op.dy, op.dw, op.dh);
+  }
+  setLive(e, true);
+  return true;
+}
+
+function ease(cur: number, target: number, dt: number, tau: number) {
+  return cur + (target - cur) * (1 - Math.exp(-dt / tau));
+}
+
+function tick() {
+  const f = field;
+  if (!f) return;
+  const t0 = performance.now();
+  const s = tapeStore.get();
+  const screens = s.viewport > 0 ? s.pos / s.viewport : s.progress * 6;
+  const target = screens * POS_GAIN;
+  const settling = posPhase !== null && Math.abs(target - posPhase) > 0.002;
+  const hot = pointerOn && t0 - pointer.at < 1200;
+  const fast = s.moving || wake || settling || hot || rate > IDLE_RATE + 0.005;
+  if (!fast && lastFrame && t0 - lastFrame < 1000 / REST_FPS - 1.5) return;
+  const dt = lastFrame ? Math.min(0.1, (t0 - lastFrame) / 1000) : 1 / 60;
+  lastFrame = t0;
+  wake = false;
+
+  rate = ease(rate, s.moving ? FLOW_RATE : IDLE_RATE, dt, s.moving ? 0.25 : 0.9);
+  drift += rate * dt;
+  posPhase = posPhase === null ? target : ease(posPhase, target, dt, 0.18);
+  const phase = drift + posPhase;
+
+  const vw = document.documentElement.clientWidth || window.innerWidth;
+  const vh = window.innerHeight;
+  if (!layout || layout.vw !== vw || layout.vh !== vh) {
+    layout = fieldLayout(vw, vh);
+    remeasure();
+  }
+  const L = layout;
+
+  let painted = 0;
+  runFrame(
+    registered(),
+    (e) => measure(e, L),
+    (measured) => {
+      let paper = false;
+      let deep = false;
+      let hero: HeroInput | null = null;
+      for (const [e, m] of measured) {
+        if (m.hero) {
+          const r = m.rect;
+          const inside =
+            hot && pointer.x >= r.left && pointer.x <= r.right && pointer.y >= r.top - r.height * 0.3 && pointer.y <= r.bottom + r.height * 0.3;
+          const tx = hot ? (pointer.x / vw) * 2 - 1 : 0;
+          const ty = hot ? (pointer.y / vh) * 2 - 1 : 0;
+          pointer.tiltX = ease(pointer.tiltX, tx, dt, 0.2);
+          pointer.tiltY = ease(pointer.tiltY, ty, dt, 0.2);
+          pointer.glow = ease(pointer.glow, inside ? 1 : 0, dt, 0.35);
+          if (inside) {
+            pointer.gx = ease(pointer.gx, (pointer.x - r.left) / Math.max(1, r.width), dt, 0.12);
+            pointer.gy = ease(pointer.gy, 1 - (pointer.y - r.top) / Math.max(1, r.height), dt, 0.12);
+          }
+          hero = { op: m.hero, tone: e.tone, tiltX: pointer.tiltX, tiltY: pointer.tiltY, glow: pointer.glow, glowX: pointer.gx, glowY: pointer.gy };
+        } else if (m.op) {
+          if (e.tone === 'deep') deep = true;
+          else paper = true;
+        }
+      }
+      const st = f.frame({ phase, layout: L, paper, deep, hero }, statsWanted);
+      if (st) {
+        lastStats = st;
+        statsWanted = false;
+      }
+    },
+    (e, m) => {
+      if (paint(e, m, f.canvas)) painted++;
+    },
+  );
+  if (painted > 0) setHtmlLive(true);
+
+  costs.push(performance.now() - t0);
+  if (costs.length > 600) costs.shift();
+}
+
+/** Starts the controller once for the session. Returns a stop function (used by tests and hot reload). */
+export function startInk(): () => void {
+  if (started || typeof window === 'undefined') return () => {};
+  started = true;
+  const offRegistry = onRegistryChange(update);
+  const offTape = tapeStore.subscribe((s) => {
+    if (s.moving) wake = true;
+  });
+  const queries = ['(prefers-reduced-motion: no-preference)', '(forced-colors: active)'].map((q) => matchMedia(q));
+  for (const q of queries) q.addEventListener('change', update);
+  const mo = new MutationObserver(update);
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-jelly-motion'] });
+  document.addEventListener('visibilitychange', update);
+  const onResize = () => {
+    layout = null;
+    remeasure();
+  };
+  window.addEventListener('resize', onResize);
+  if (import.meta.env.DEV) {
+    (window as unknown as { __rcInk?: unknown }).__rcInk = {
+      costs: () => costs.slice(),
+      resetCosts: () => {
+        costs.length = 0;
+      },
+      requestStats: () => {
+        statsWanted = true;
+      },
+      stats: () => lastStats,
+      state: () => ({ field: Boolean(field), failed, ticking, eligible: inkEligible(), entries: registered().size, rate, drift }),
+      fail,
+      canvases: () => document.querySelectorAll('canvas').length,
+      tape: () => tapeStore.get(),
+      why: () => ({ wake, posPhase, rate, pointerOn, lastFrame }),
+    };
+  }
+  update();
+  return () => {
+    offRegistry();
+    offTape();
+    for (const q of queries) q.removeEventListener('change', update);
+    mo.disconnect();
+    document.removeEventListener('visibilitychange', update);
+    window.removeEventListener('resize', onResize);
+    if (ticking) gsap.ticker.remove(tick);
+    ticking = false;
+    started = false;
+  };
+}

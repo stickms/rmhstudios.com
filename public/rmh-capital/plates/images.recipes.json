@@ -1,0 +1,542 @@
+[
+  {
+    "id": "history-florence",
+    "source": "public/rmh-capital/plates/history-florence.jpg",
+    "width": 1600,
+    "seed": 11,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0,
+        "y": 0,
+        "w": 1,
+        "h": 1
+      },
+      {
+        "op": "resize",
+        "width": 1400
+      },
+      {
+        "op": "levels",
+        "black": 20,
+        "white": 235,
+        "gamma": 0.9
+      },
+      {
+        "op": "duotone",
+        "shadow": "#0a1f1a",
+        "highlight": "#eef0eb"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rmh-capital/plates/history-florence",
+        "widths": [
+          700,
+          1400
+        ],
+        "quality": {
+          "webp": 52
+        }
+      }
+    ]
+  },
+  {
+    "id": "history-venice",
+    "source": "public/rmh-capital/plates/history-venice.jpg",
+    "width": 1600,
+    "seed": 11,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.065,
+        "y": 0.03,
+        "w": 0.87,
+        "h": 0.94
+      },
+      {
+        "op": "resize",
+        "width": 800
+      },
+      {
+        "op": "levels",
+        "black": 50,
+        "white": 215,
+        "gamma": 0.9
+      },
+      {
+        "op": "duotone",
+        "shadow": "#0a1f1a",
+        "highlight": "#eef0eb"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rmh-capital/plates/history-venice",
+        "widths": [
+          440,
+          800
+        ],
+        "quality": {
+          "webp": 48
+        }
+      }
+    ]
+  },
+  {
+    "id": "history-amsterdam",
+    "source": "public/rmh-capital/plates/history-amsterdam.jpg",
+    "width": 1600,
+    "seed": 11,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.035,
+        "y": 0.055,
+        "w": 0.93,
+        "h": 0.89
+      },
+      {
+        "op": "resize",
+        "width": 1100
+      },
+      {
+        "op": "levels",
+        "black": 30,
+        "white": 225,
+        "gamma": 0.85
+      },
+      {
+        "op": "duotone",
+        "shadow": "#0a1f1a",
+        "highlight": "#eef0eb"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rmh-capital/plates/history-amsterdam",
+        "widths": [
+          600,
+          1100
+        ],
+        "quality": {
+          "webp": 50
+        }
+      }
+    ]
+  },
+  {
+    "id": "history-washington",
+    "source": "public/rmh-capital/plates/history-washington.jpg",
+    "width": 1600,
+    "seed": 11,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.07,
+        "y": 0.1,
+        "w": 0.86,
+        "h": 0.62
+      },
+      {
+        "op": "resize",
+        "width": 1280
+      },
+      {
+        "op": "levels",
+        "black": 40,
+        "white": 190,
+        "gamma": 0.8
+      },
+      {
+        "op": "duotone",
+        "shadow": "#0a1f1a",
+        "highlight": "#eef0eb"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rmh-capital/plates/history-washington",
+        "widths": [
+          640,
+          1280
+        ],
+        "quality": {
+          "webp": 64
+        }
+      }
+    ]
+  },
+  {
+    "id": "history-1999",
+    "source": "public/rmh-capital/plates/history-1999.jpg",
+    "width": 1600,
+    "seed": 11,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0,
+        "y": 0.28,
+        "w": 1,
+        "h": 0.68
+      },
+      {
+        "op": "resize",
+        "width": 1600
+      },
+      {
+        "op": "levels",
+        "black": 20,
+        "white": 235,
+        "gamma": 0.9
+      },
+      {
+        "op": "duotone",
+        "shadow": "#0a1f1a",
+        "highlight": "#eef0eb"
+      },
+      {
+        "op": "grain",
+        "amount": 0.025,
+        "size": 1.1,
+        "seed": 5
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rmh-capital/plates/history-1999",
+        "widths": [
+          800,
+          1600
+        ],
+        "quality": {
+          "webp": 64
+        }
+      }
+    ]
+  },
+  {
+    "id": "history-2010",
+    "source": "public/rmh-capital/plates/history-2010.jpg",
+    "width": 1600,
+    "seed": 11,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.03,
+        "y": 0.02,
+        "w": 0.86,
+        "h": 0.8
+      },
+      {
+        "op": "resize",
+        "width": 1280
+      },
+      {
+        "op": "levels",
+        "black": 20,
+        "white": 230,
+        "gamma": 0.85
+      },
+      {
+        "op": "duotone",
+        "shadow": "#0a1f1a",
+        "highlight": "#eef0eb"
+      },
+      {
+        "op": "grain",
+        "amount": 0.025,
+        "size": 1.1,
+        "seed": 5
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rmh-capital/plates/history-2010",
+        "widths": [
+          640,
+          1280
+        ],
+        "quality": {
+          "webp": 64
+        }
+      }
+    ]
+  },
+  {
+    "id": "office-new-york",
+    "source": "public/rmh-capital/plates/office-new-york.jpg",
+    "width": 1600,
+    "seed": 11,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.3,
+        "y": 0.05,
+        "w": 0.55,
+        "h": 0.748
+      },
+      {
+        "op": "resize",
+        "width": 960
+      },
+      {
+        "op": "levels",
+        "black": 20,
+        "white": 235,
+        "gamma": 0.9
+      },
+      {
+        "op": "duotone",
+        "shadow": "#0a1f1a",
+        "highlight": "#eef0eb"
+      },
+      {
+        "op": "grain",
+        "amount": 0.025,
+        "size": 1.1,
+        "seed": 5
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rmh-capital/plates/office-new-york",
+        "widths": [
+          480,
+          960
+        ],
+        "quality": {
+          "webp": 64
+        }
+      }
+    ]
+  },
+  {
+    "id": "office-london",
+    "source": "public/rmh-capital/plates/office-london-b.jpg",
+    "width": 1600,
+    "seed": 11,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0,
+        "y": 0.02,
+        "w": 1,
+        "h": 0.78
+      },
+      {
+        "op": "resize",
+        "width": 960
+      },
+      {
+        "op": "levels",
+        "black": 25,
+        "white": 235,
+        "gamma": 0.9
+      },
+      {
+        "op": "duotone",
+        "shadow": "#0a1f1a",
+        "highlight": "#eef0eb"
+      },
+      {
+        "op": "grain",
+        "amount": 0.025,
+        "size": 1.1,
+        "seed": 5
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rmh-capital/plates/office-london",
+        "widths": [
+          480,
+          960
+        ],
+        "quality": {
+          "webp": 64
+        }
+      }
+    ]
+  },
+  {
+    "id": "office-singapore",
+    "source": "public/rmh-capital/plates/office-singapore.jpg",
+    "width": 1600,
+    "seed": 11,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.17,
+        "y": 0,
+        "w": 0.56,
+        "h": 1
+      },
+      {
+        "op": "resize",
+        "width": 960
+      },
+      {
+        "op": "levels",
+        "black": 20,
+        "white": 235,
+        "gamma": 0.9
+      },
+      {
+        "op": "duotone",
+        "shadow": "#0a1f1a",
+        "highlight": "#eef0eb"
+      },
+      {
+        "op": "grain",
+        "amount": 0.025,
+        "size": 1.1,
+        "seed": 5
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rmh-capital/plates/office-singapore",
+        "widths": [
+          480,
+          960
+        ],
+        "quality": {
+          "webp": 64
+        }
+      }
+    ]
+  },
+  {
+    "id": "plate-reading-room",
+    "source": "public/rmh-capital/plates/plate-reading-room.jpg",
+    "width": 1600,
+    "seed": 11,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0,
+        "y": 0,
+        "w": 1,
+        "h": 1
+      },
+      {
+        "op": "resize",
+        "width": 1400
+      },
+      {
+        "op": "levels",
+        "black": 10,
+        "white": 225,
+        "gamma": 0.8
+      },
+      {
+        "op": "duotone",
+        "shadow": "#0a1f1a",
+        "highlight": "#eef0eb"
+      },
+      {
+        "op": "grain",
+        "amount": 0.025,
+        "size": 1.1,
+        "seed": 5
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rmh-capital/plates/plate-reading-room",
+        "widths": [
+          700,
+          1400
+        ],
+        "quality": {
+          "webp": 58
+        }
+      }
+    ]
+  },
+  {
+    "id": "plate-trading-floor",
+    "source": "public/rmh-capital/plates/plate-trading-floor.jpg",
+    "width": 1600,
+    "seed": 11,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.1,
+        "y": 0.1,
+        "w": 0.86,
+        "h": 0.46
+      },
+      {
+        "op": "resize",
+        "width": 1200
+      },
+      {
+        "op": "levels",
+        "black": 30,
+        "white": 215,
+        "gamma": 0.85
+      },
+      {
+        "op": "duotone",
+        "shadow": "#0a1f1a",
+        "highlight": "#eef0eb"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rmh-capital/plates/plate-trading-floor",
+        "widths": [
+          600,
+          1200
+        ],
+        "quality": {
+          "webp": 50
+        }
+      }
+    ]
+  },
+  {
+    "id": "plate-writing-master",
+    "source": "public/rmh-capital/plates/plate-writing-master.jpg",
+    "width": 1600,
+    "seed": 11,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.28,
+        "y": 0.42,
+        "w": 0.62,
+        "h": 0.45
+      },
+      {
+        "op": "resize",
+        "width": 1280
+      },
+      {
+        "op": "levels",
+        "black": 25,
+        "white": 215,
+        "gamma": 0.85
+      },
+      {
+        "op": "duotone",
+        "shadow": "#0a1f1a",
+        "highlight": "#eef0eb"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rmh-capital/plates/plate-writing-master",
+        "widths": [
+          640,
+          1280
+        ],
+        "quality": {
+          "webp": 64
+        }
+      }
+    ]
+  }
+]

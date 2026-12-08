@@ -1,0 +1,263 @@
+/* RMH Capital: the tombstone scene. Rules are scoped under .rmhc-root and prefixed rc-. */
+
+/* The host keeps the camera's 4:5 frame. By default it takes its container's width; `rc-tomb--fit-height` makes it
+   take its container's height instead (the width follows). */
+.rmhc-root .rc-tomb {
+  position: relative;
+  inline-size: 100%;
+  aspect-ratio: 4 / 5;
+  min-inline-size: 0;
+}
+.rmhc-root .rc-tomb--fit-height {
+  inline-size: auto;
+  block-size: 100%;
+}
+
+/* ── The still: the same block, face on ──────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-tomb-still {
+  position: absolute;
+  inset: 0;
+  --rc-tomb-band: linear-gradient(150deg, #d4efe2 0%, #86d3b1 42%, #c7e9d9 70%, #9ed9be 100%);
+  --rc-tomb-glass:
+    linear-gradient(112deg, transparent 34%, rgb(255 255 255 / 0.42) 41%, transparent 49%),
+    linear-gradient(170deg, #fbfdfb 0%, #eef8f2 55%, #e2f3ea 100%);
+  --rc-tomb-ink: #0b1411;
+  --rc-tomb-ink-2: #3f4c45;
+  --rc-tomb-rule: rgb(11 20 17 / 0.32);
+  --rc-tomb-dot: #0a6b4a;
+  --rc-tomb-shift: linear-gradient(100deg, #0a6b4a 0%, #0a6480 50%, #1b3fd6 100%);
+  --rc-tomb-floor: rgb(10 31 26 / 0.2);
+}
+.rmhc-root .rc-tomb-still[data-tone='deep'] {
+  --rc-tomb-band: linear-gradient(150deg, #1f5a45 0%, #5fcf9f 42%, #1b4a3a 70%, #3f9f7a 100%);
+  --rc-tomb-glass:
+    linear-gradient(112deg, transparent 34%, rgb(111 227 181 / 0.1) 41%, transparent 49%),
+    linear-gradient(170deg, #173a30 0%, #123128 55%, #0f2c24 100%);
+  --rc-tomb-ink: #eef0eb;
+  --rc-tomb-ink-2: #a9b8b0;
+  --rc-tomb-rule: rgb(238 240 235 / 0.34);
+  --rc-tomb-dot: #6fe3b5;
+  --rc-tomb-shift: linear-gradient(100deg, #6fe3b5 0%, #80cada 50%, #8fb0ff 100%);
+  --rc-tomb-floor: rgb(0 0 0 / 0.42);
+}
+
+/* The block's outline: a chamfer band (the edges, holding the green) around the clear face. */
+.rmhc-root .rc-tomb-card {
+  position: absolute;
+  inset-block: var(--rc-tomb-t) var(--rc-tomb-b);
+  inset-inline: var(--rc-tomb-l) var(--rc-tomb-r);
+  background: var(--rc-tomb-band);
+  clip-path: polygon(
+    calc(var(--rc-tomb-cx) * 1.6) 0,
+    calc(100% - var(--rc-tomb-cx) * 1.6) 0,
+    100% calc(var(--rc-tomb-cy) * 1.6),
+    100% calc(100% - var(--rc-tomb-cy) * 1.6),
+    calc(100% - var(--rc-tomb-cx) * 1.6) 100%,
+    calc(var(--rc-tomb-cx) * 1.6) 100%,
+    0 calc(100% - var(--rc-tomb-cy) * 1.6),
+    0 calc(var(--rc-tomb-cy) * 1.6)
+  );
+}
+.rmhc-root .rc-tomb-face {
+  position: absolute;
+  inset-block: var(--rc-tomb-cy);
+  inset-inline: var(--rc-tomb-cx);
+  background: var(--rc-tomb-glass);
+  clip-path: polygon(
+    var(--rc-tomb-cx) 0,
+    calc(100% - var(--rc-tomb-cx)) 0,
+    100% var(--rc-tomb-cy),
+    100% calc(100% - var(--rc-tomb-cy)),
+    calc(100% - var(--rc-tomb-cx)) 100%,
+    var(--rc-tomb-cx) 100%,
+    0 calc(100% - var(--rc-tomb-cy)),
+    0 var(--rc-tomb-cy)
+  );
+  container-type: inline-size;
+}
+/* The block's foot on the floor. */
+.rmhc-root .rc-tomb-shadow {
+  position: absolute;
+  inset-block-start: calc(100% - var(--rc-tomb-b) - 2.4%);
+  inset-inline: calc(var(--rc-tomb-l) - 8%) calc(var(--rc-tomb-r) - 8%);
+  block-size: 6%;
+  background: radial-gradient(closest-side, var(--rc-tomb-floor), transparent);
+}
+
+/* Where the 3D block can never load (coarse pointers, narrow screens: the wrapper's own rule), the flat card is
+   the whole picture, so it fills the host instead of keeping the camera's margins. A media query rather than a
+   prop, so the server's markup is already right. */
+@media not ((pointer: fine) and (min-width: 820px)) {
+  .rmhc-root .rc-tomb {
+    aspect-ratio: 4 / 5.3;
+  }
+  .rmhc-root .rc-tomb-card {
+    inset: 0 0 5.6% 0;
+  }
+  .rmhc-root .rc-tomb-shadow {
+    inset-block-start: auto;
+    inset-block-end: 0;
+    inset-inline: 4%;
+    block-size: 7%;
+  }
+}
+
+/* The engraving: sizes in face units (the face is 100cqi wide), the same numbers the 3D face is laid out with. */
+.rmhc-root .rc-tomb-in {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  block-size: 100%;
+  padding: 8.5cqi;
+  color: var(--rc-tomb-ink);
+  font-family: var(--rc-font);
+  text-align: start;
+}
+/* Zero specificity, so each line's own margin below wins. */
+.rmhc-root .rc-tomb-in :where(p) {
+  margin: 0;
+}
+.rmhc-root .rc-tomb-mark {
+  display: block;
+  inline-size: 7cqi;
+  block-size: 7cqi;
+  flex: none;
+}
+.rmhc-root .rc-tomb-mark-ring {
+  fill: var(--rc-tomb-ink);
+}
+.rmhc-root .rc-tomb-mark-dot {
+  fill: var(--rc-tomb-dot);
+}
+.rmhc-root .rc-tomb-title {
+  margin-block-start: calc(7.5cqi * var(--rc-tomb-k, 1));
+  font-size: calc(var(--rc-tomb-title) * 1cqi);
+  font-weight: 600;
+  line-height: 1.12;
+  overflow-wrap: break-word;
+}
+.rmhc-root .rc-tomb-amount {
+  margin-block-start: 2cqi;
+  line-height: 1;
+}
+.rmhc-root .rc-tomb-n {
+  /* The gradient box is padded so no glyph is cut at its ends. */
+  padding-inline: 0.04em;
+  margin-inline: -0.04em;
+  background: var(--rc-tomb-shift);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-size: calc(var(--rc-tomb-amount) * 1cqi);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.rmhc-root .rc-tomb-unit {
+  font-size: calc(var(--rc-tomb-unit, 7.4) * 1cqi);
+  font-weight: 560;
+}
+.rmhc-root .rc-tomb-amount[data-beside] .rc-tomb-unit {
+  margin-inline-start: 0.12em;
+}
+.rmhc-root .rc-tomb-amount:not([data-beside]) .rc-tomb-unit {
+  display: block;
+  margin-block-start: 1.6cqi;
+}
+.rmhc-root .rc-tomb-what {
+  margin-block-start: calc(4.6cqi * var(--rc-tomb-k, 1));
+  color: var(--rc-tomb-ink-2);
+  font-size: calc(var(--rc-tomb-what) * 1cqi);
+  font-weight: 430;
+  line-height: 1.35;
+}
+.rmhc-root .rc-tomb-foot {
+  margin-block-start: auto;
+  padding-block-start: 3.2cqi;
+  border-block-start: max(1px, 0.22cqi) solid var(--rc-tomb-rule);
+  font-size: calc(var(--rc-tomb-line) * 1cqi);
+  line-height: 1.35;
+}
+.rmhc-root .rc-tomb-firm {
+  font-weight: 600;
+}
+.rmhc-root .rc-tomb-role,
+.rmhc-root .rc-tomb-date {
+  color: var(--rc-tomb-ink-2);
+  font-weight: 430;
+}
+.rmhc-root .rc-tomb-scale {
+  margin-block-start: 5cqi;
+}
+.rmhc-root .rc-tomb-scale-axis {
+  position: relative;
+  display: block;
+  block-size: 2.3cqi;
+  border-block-end: max(1px, 0.2cqi) solid var(--rc-tomb-rule);
+}
+.rmhc-root .rc-tomb-scale-tick {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: var(--p);
+  inline-size: max(1px, 0.2cqi);
+  block-size: 0.9cqi;
+  background: var(--rc-tomb-rule);
+  translate: calc(-50% * var(--rc-dir, 1)) 0;
+}
+.rmhc-root .rc-tomb-scale-tick[data-major] {
+  block-size: 1.6cqi;
+}
+.rmhc-root .rc-tomb-scale-dot {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: var(--p);
+  inline-size: 2.3cqi;
+  block-size: 2.3cqi;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--rc-signal);
+  translate: calc(-50% * var(--rc-dir, 1)) 50%;
+}
+/* Arrival: an armed card parks the dot at $1; when it comes into view the dot runs to the deal's place. */
+.rmhc-root .rc-tomb-still[data-rc-armed] .rc-tomb-scale-dot {
+  transition: inset-inline-start 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) 0.3s;
+}
+.rmhc-root .rc-tomb-still[data-rc-armed]:not([data-rc-shown]) .rc-tomb-scale-dot {
+  inset-inline-start: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rmhc-root .rc-tomb-still[data-rc-armed] .rc-tomb-scale-dot {
+    transition: none;
+  }
+}
+html[data-jelly-motion='still'] .rmhc-root .rc-tomb-still[data-rc-armed] .rc-tomb-scale-dot {
+  transition: none;
+}
+
+.rmhc-root .rc-tomb-scale-ends {
+  display: flex;
+  justify-content: space-between;
+  margin-block-start: 1.6cqi;
+  color: var(--rc-tomb-ink-2);
+  font-size: 3.4cqi;
+  font-weight: 430;
+}
+
+@media (forced-colors: active) {
+  .rmhc-root .rc-tomb-card {
+    background: CanvasText;
+  }
+  .rmhc-root .rc-tomb-face {
+    background: Canvas;
+  }
+  .rmhc-root .rc-tomb-n {
+    background: none;
+    color: CanvasText;
+  }
+  .rmhc-root .rc-tomb-mark-ring,
+  .rmhc-root .rc-tomb-mark-dot {
+    fill: CanvasText;
+  }
+  .rmhc-root .rc-tomb-scale-dot {
+    background: Highlight;
+  }
+}

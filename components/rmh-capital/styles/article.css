@@ -1,43 +1,41 @@
 /* RMH Capital: an article (ArticlePage.tsx). x is pages: the text is one multi-column container, as tall as the
-   screen, that flows sideways. The column count is written to --rc-art-n (see the page's comment). */
+   screen, that flows sideways. The title, dek and byline open the first column and the text runs on under them; the
+   next article stands at the foot of the last column. --rc-art-n (the column count) and --rc-art-push (the room
+   above the next article) are written by the page (see its comment). */
 
 .rmhc-root .rc-art-panel {
   align-items: stretch;
 }
 .rmhc-root .rc-art {
+  /* A page's width grows a little with the screen, and the type with its height, so a large screen reads as full. */
+  --rc-art-col: min(clamp(34rem, 30vw, 38rem), calc(100vw - 2 * var(--rc-pad)));
   --rc-art-gap: calc(2 * var(--rc-pad));
   flex: 1 1 0;
   min-block-size: 0;
   /* Exactly as wide as its pages: n columns and the gaps between them. On a phone a page is one screen. */
-  inline-size: calc(var(--rc-art-n, 1) * (var(--rc-read) + var(--rc-art-gap)) - var(--rc-art-gap) + 2px);
+  inline-size: calc(var(--rc-art-n, 1) * (var(--rc-art-col) + var(--rc-art-gap)) - var(--rc-art-gap) + 2px);
   flex-shrink: 0;
-  column-width: var(--rc-read);
+  column-width: var(--rc-art-col);
   column-gap: var(--rc-art-gap);
   column-fill: auto;
   column-rule: 1px solid var(--rc-line);
-  font-size: 1.0625rem;
+  font-size: clamp(1.0625rem, calc(var(--rc-h) * 0.0195), 1.25rem);
   line-height: 1.6;
-  orphans: 2;
-  widows: 2;
+  /* No line left alone at a column's foot or head. */
+  orphans: 3;
+  widows: 3;
 }
 
-/* The first page: title at the top, the byline at the foot. */
+/* ── the head: title, dek and byline, kept together at the top of the first column ─────────────────────────── */
 .rmhc-root .rc-art-head {
   display: flex;
   flex-direction: column;
   gap: var(--rc-step);
-  block-size: 100%;
-  break-after: column;
+  margin-block-end: calc(1.5 * var(--rc-step));
   break-inside: avoid;
 }
-.rmhc-root .rc-art-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 14px;
-  color: var(--rc-ink-2);
-}
 .rmhc-root .rc-art-title {
-  font-size: clamp(2rem, calc(var(--rc-h) * 0.085), 3.5rem);
+  font-size: clamp(2rem, calc(var(--rc-h) * 0.08), 3.5rem);
   font-stretch: 114%;
   font-weight: 560;
   line-height: 1;
@@ -47,36 +45,45 @@
   hyphens: manual;
 }
 .rmhc-root .rc-art-dek {
-  color: var(--rc-ink-2);
-  font-size: clamp(1.0625rem, calc(var(--rc-h) * 0.034), 1.375rem);
+  color: var(--rc-ink);
+  font-size: clamp(1.125rem, calc(var(--rc-h) * 0.03), 1.375rem);
   line-height: 1.4;
   text-wrap: pretty;
 }
-.rmhc-root .rc-art-by,
-.rmhc-root .rc-art-sign {
+.rmhc-root .rc-art-by {
   display: flex;
   flex-direction: column;
-}
-.rmhc-root .rc-art-by {
-  padding-block-start: 10px;
-  border-block-start: 1px solid var(--rc-line);
+  padding-block: 10px;
+  border-block: 1px solid var(--rc-line);
 }
 .rmhc-root .rc-art-author {
   font-weight: 600;
 }
-.rmhc-root .rc-art-role {
+.rmhc-root .rc-art-role,
+.rmhc-root .rc-art-meta {
   color: var(--rc-ink-2);
 }
+.rmhc-root .rc-art-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin-block-start: 4px;
+}
 
-/* The text. Paragraphs run on from one page to the next; headings and quotes stay with what they introduce. */
+/* ── the text: paragraphs run on from one page to the next; a subhead never leaves its first paragraph ─────── */
 .rmhc-root .rc-art-section p {
   text-wrap: pretty;
 }
-.rmhc-root .rc-art-section p + p {
+.rmhc-root .rc-art-section > * + * {
   margin-block-start: 0.85em;
 }
 .rmhc-root .rc-art-section + .rc-art-section {
   margin-block-start: 1.6em;
+}
+/* A subhead keeps at least its first paragraph's first three lines (break-after: avoid, orphans: 3) without dragging
+   the whole paragraph to the next page. */
+.rmhc-root .rc-art-opening > p {
+  orphans: 3;
 }
 .rmhc-root .rc-art-h2 {
   margin-block-end: 0.5em;
@@ -92,48 +99,44 @@
   margin-block: 1.6em;
   break-inside: avoid;
 }
-.rmhc-root .rc-art-sign {
-  margin-block-start: 1.6em;
-  break-inside: avoid;
-}
 .rmhc-root .rc-art-related {
   margin-block-start: 1.2em;
   break-inside: avoid;
 }
-.rmhc-root .rc-art-notice {
-  margin-block-start: 1.6em;
-  padding-block-start: 12px;
-  border-block-start: 1px solid var(--rc-line);
-  color: var(--rc-ink-2);
+
+/* ── the next article, at the foot of the last column ──────────────────────────────────────────────────────── */
+/* Never split: when the next article already opens a page, the whole spacer goes there with it. */
+.rmhc-root .rc-art-push {
+  display: block;
+  block-size: var(--rc-art-push, 0px);
   break-inside: avoid;
 }
-.rmhc-root .rc-art-end {
-  display: block;
-  block-size: 0;
-  break-before: avoid;
-}
-
-/* The next article, after the last page. */
 .rmhc-root .rc-art-next {
+  display: flex;
+  flex-direction: column;
   gap: var(--rc-step);
-}
-.rmhc-root .rc-art-next > * {
-  max-inline-size: var(--rc-read);
+  margin-block-start: 1.6em;
+  padding-block-start: var(--rc-step);
+  border-block-start: 1px solid var(--rc-line-strong);
+  break-inside: avoid;
 }
 .rmhc-root .rc-art-next-label {
   color: var(--rc-ink-2);
+  font-weight: 560;
 }
 .rmhc-root .rc-art-next-link {
   display: flex;
   flex-direction: column;
-  gap: var(--rc-step);
+  gap: 8px;
+  color: inherit;
+  text-decoration: none;
 }
 .rmhc-root .rc-art-next-title {
-  font-size: clamp(1.75rem, calc(var(--rc-h) * 0.07), 2.75rem);
-  font-stretch: 112%;
+  font-size: clamp(1.5rem, calc(var(--rc-h) * 0.045), 2rem);
+  font-stretch: 110%;
   font-weight: 560;
-  line-height: 1.02;
-  letter-spacing: -0.025em;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
   text-wrap: balance;
 }
 .rmhc-root .rc-art-next-link:hover .rc-art-next-title {
@@ -144,4 +147,9 @@
 .rmhc-root .rc-art-next-dek {
   color: var(--rc-ink-2);
   text-wrap: pretty;
+}
+.rmhc-root .rc-art-end {
+  display: block;
+  block-size: 0;
+  break-before: avoid;
 }

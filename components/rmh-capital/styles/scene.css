@@ -1,0 +1,102 @@
+/* 3D scenes and their stills (scene/). The still is always laid out; the canvas sits over it, absolutely, so the
+   scene going live never moves a pixel of the page. */
+
+.rmhc-root .rc-scene {
+  position: relative;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 0;
+  contain: layout paint;
+}
+/* Shape helpers: the host takes a ratio instead of filling its container's height. */
+.rmhc-root .rc-scene--square {
+  block-size: auto;
+  aspect-ratio: 1;
+}
+.rmhc-root .rc-scene--wide {
+  block-size: auto;
+  aspect-ratio: 3 / 1;
+}
+.rmhc-root .rc-scene--strip {
+  block-size: auto;
+  aspect-ratio: 5 / 1;
+}
+.rmhc-root .rc-scene--fill {
+  position: absolute;
+  inset: 0;
+}
+
+.rmhc-root .rc-scene-still {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  transition: opacity 0.6s var(--rc-ease);
+}
+.rmhc-root .rc-scene-svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+/* The canvas (fiber's wrapper div) fades in over the still once its first frame is drawn. */
+.rmhc-root .rc-scene > .rc-scene-canvas {
+  opacity: 0;
+  transition: opacity 0.6s var(--rc-ease);
+}
+.rmhc-root .rc-scene[data-live] > .rc-scene-canvas {
+  opacity: 1;
+}
+.rmhc-root .rc-scene[data-live] > .rc-scene-still {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rmhc-root .rc-scene-still,
+  .rmhc-root .rc-scene > .rc-scene-canvas {
+    transition: none;
+  }
+}
+html[data-jelly-motion='still'] .rmhc-root .rc-scene-still,
+html[data-jelly-motion='still'] .rmhc-root .rc-scene > .rc-scene-canvas {
+  transition: none;
+}
+
+/* The hexagon mark, flat. */
+.rmhc-root .rc-hex-still-ring {
+  fill: var(--rc-ink);
+}
+.rmhc-root .rc-hex-still-dot {
+  fill: var(--rc-emerald);
+}
+.rmhc-root .rc-hex-still[data-tone='deep'] .rc-hex-still-ring {
+  fill: #0c7a53;
+}
+.rmhc-root .rc-hex-still[data-tone='deep'] .rc-hex-still-dot {
+  fill: var(--rc-mint);
+}
+
+/* The company arc, flat. */
+.rmhc-root .rc-arc-still-band {
+  fill: var(--rc-card);
+  stroke: #0f3b2e;
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+.rmhc-root .rc-arc-still-token {
+  fill: var(--rc-card);
+  stroke: #1d4a3c;
+  stroke-width: 1.5;
+}
+
+@media (forced-colors: active) {
+  .rmhc-root .rc-hex-still-ring,
+  .rmhc-root .rc-hex-still-dot {
+    fill: CanvasText;
+  }
+  .rmhc-root .rc-arc-still-band,
+  .rmhc-root .rc-arc-still-token {
+    fill: Canvas;
+    stroke: CanvasText;
+  }
+}

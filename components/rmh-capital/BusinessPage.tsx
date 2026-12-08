@@ -14,6 +14,7 @@ import { getBusiness } from './content/businesses';
 import type { BusinessId } from './content/businesses';
 import { getDeal } from './content/deals';
 import type { DealId } from './content/deals';
+import { Ink } from './ink/Ink';
 import { Panel } from './tape/Panel';
 import { Tape } from './tape/Tape';
 import { CapLink } from './ui/CapLink';
@@ -92,13 +93,14 @@ export function BusinessPage({ id }: { id: BusinessId }) {
         labelledBy="rc-biz-title"
         tick={t('ax-business-tick-lead', { defaultValue: 'Overview' })}
       >
-        <h1
+        <Ink
+          as="h1"
           id="rc-biz-title"
-          className="rc-t-mega rc-shift rc-biz-h1"
+          className="rc-t-mega rc-biz-h1"
           style={{ viewTransitionName: `rc-biz-${b.id}` } as CSSProperties}
         >
           {b.name}
-        </h1>
+        </Ink>
         <div className="rc-biz-under">
           <div className="rc-biz-id">
             {b.alias ? <p className="rc-t-title rc-biz-alias">{b.alias}</p> : null}

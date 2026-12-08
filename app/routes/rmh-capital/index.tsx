@@ -1,5 +1,4 @@
 import { createFileRoute } from '@tanstack/react-router';
-import HomePage from '@/components/rmh-capital/HomePage';
 import { buildMeta, buildCanonical } from '@/lib/seo';
 
 const PATH = '/rmh-capital';
@@ -12,5 +11,11 @@ export const Route = createFileRoute('/rmh-capital/')({
     meta: buildMeta({ title: TITLE, description: DESC, path: PATH }),
     links: [buildCanonical(PATH)],
   }),
-  component: HomePage,
+  // The journey shows this address: the RMH Capital layout renders it, open at the opening chapter, and keeps it
+  // mounted across the journey's four addresses (components/rmh-capital/Journey.tsx). The route itself renders nothing.
+  component: JourneyAddress,
 });
+
+function JourneyAddress() {
+  return null;
+}

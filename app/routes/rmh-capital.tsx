@@ -3,7 +3,8 @@ import RmhCapitalLayout from '@/components/rmh-capital/Layout';
 import { CapitalErrorPage, CapitalNotFoundPage } from '@/components/rmh-capital/StatusPage';
 import rmhCapitalCss from '@/components/rmh-capital/rmh-capital.css?url';
 // Mona Sans (variable, weight and width axes) sets the whole microsite in one family at three widths. It is
-// self-hosted (app/fonts/rmh-capital.css) with `font-display: optional`, and its Latin file is preloaded.
+// self-hosted (app/fonts/rmh-capital.css) with `font-display: swap` over a metric-matched local fallback ('Mona Sans
+// Fallback'), so a late arrival changes the letterforms and nothing else, and its Latin file is preloaded.
 // See lib/fonts/self-hosted.ts.
 import fontsCss from '@/app/fonts/rmh-capital.css?url';
 import monaLatin from '@/app/fonts/vendor/@fontsource-variable/mona-sans/files/mona-sans-latin-wdth-normal.woff2?url';

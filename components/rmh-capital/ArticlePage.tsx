@@ -1,13 +1,14 @@
 /**
  * RMH Capital, one letter or insight (`/rmh-capital/insights/$slug`). x is pages: the text is a CSS multi-column
  * container as tall as the screen, so it paginates sideways like an e-reader with no script, and the rail prints
- * "Page n of m". The title is the first column, then the sections, the pull quote and the notice; the next article
- * follows as the last panel before the footer.
+ * "Page n of m", n being the column under the rail's marker. The title, dek and byline open the first column and the text runs on under them; the next article
+ * stands at the foot of the last column, then the end panel.
  *
- * One thing CSS cannot do: a column container's own width does not grow with the columns it overflows, so the
- * panels after it would sit on top of its last pages. A ResizeObserver (no frame loop) counts the columns and
- * writes that count to `--rc-art-n`, which sizes the container. Server HTML carries an estimate, so without script
- * the pages still read and the panels after them clear the text.
+ * Two things CSS cannot do. A column container's own width does not grow with the columns it overflows, so the end
+ * panel would sit on top of its last pages: a ResizeObserver (no frame loop) counts the columns and writes the count
+ * to `--rc-art-n`, which sizes the container. And a block cannot be sent to the foot of a column: the same measure
+ * writes the room left under the next article to `--rc-art-push`, a spacer above it. Server HTML carries an estimate
+ * and no push, so without script the pages still read and the end panel clears the text.
  */
 import { useEffect, useRef } from 'react';
 import type { CSSProperties, RefObject } from 'react';
@@ -15,38 +16,56 @@ import { useTranslation } from 'react-i18next';
 import { useAxes } from './chrome/axes';
 import { INSIGHT_SLUGS, categoryLabel, getInsight } from './content/insights';
 import type { InsightSlug } from './content/insights';
+import { Ink } from './ink/Ink';
 import { Panel } from './tape/Panel';
 import { Tape } from './tape/Tape';
 import { CapLink } from './ui/CapLink';
 import { Cta } from './ui/Cta';
 import { Quote } from './ui/Quote';
-import { SatireNotice } from './ui/SatireNotice';
 
 /** A cautious pages-per-character estimate for the server's first paint: too many pages leaves white space at the end, too few would not clear the text. */
-const CHARS_PER_PAGE = 650;
+const CHARS_PER_PAGE = 700;
 const COUNT_VAR = '--rc-art-n';
+const PUSH_VAR = '--rc-art-push';
 
-/** Counts the columns the article really fills and writes the number back, so the container is as wide as its pages. */
-function useColumnCount(ref: RefObject<HTMLElement | null>) {
+/**
+ * Counts the columns the article really fills and writes the number back, so the container is as wide as its pages;
+ * then sends the next article to the foot of the last column.
+ */
+function useColumns(ref: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const el = ref.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
     const measure = () => {
       const end = el.querySelector<HTMLElement>('.rc-art-end');
       const head = el.firstElementChild as HTMLElement | null;
+      const next = el.querySelector<HTMLElement>('.rc-art-next');
       if (!end || !head) return;
-      const rtl = getComputedStyle(el).direction === 'rtl';
-      const box = el.getBoundingClientRect();
+      const style = getComputedStyle(el);
+      const rtl = style.direction === 'rtl';
       const col = head.getBoundingClientRect().width;
-      const gap = parseFloat(getComputedStyle(el).columnGap) || 0;
+      const gap = parseFloat(style.columnGap) || 0;
       if (!col) return;
+      // Measure without the push: it never adds a column, but it would hide where the text really ends.
+      el.style.setProperty(PUSH_VAR, '0px');
+      const box = el.getBoundingClientRect();
       const er = end.getBoundingClientRect();
       const offset = rtl ? box.right - er.right : er.left - box.left;
       const n = Math.max(1, Math.floor(Math.max(0, offset) / (col + gap) + 1e-3) + 1);
-      if (el.style.getPropertyValue(COUNT_VAR) === String(n)) return;
-      el.style.setProperty(COUNT_VAR, String(n));
-      // The rail's readout names the page count; ask it to read it again.
-      el.closest('[data-rc-scroller]')?.dispatchEvent(new Event('scroll'));
+      if (el.style.getPropertyValue(COUNT_VAR) !== String(n)) {
+        el.style.setProperty(COUNT_VAR, String(n));
+        // The rail's readout names the page count; ask it to read it again.
+        el.closest('[data-rc-scroller]')?.dispatchEvent(new Event('scroll'));
+      }
+      if (!next) return;
+      const before = next.getBoundingClientRect();
+      // A margin is dropped at the head of a page: if the block opens one, the spacer in front of it brings it back.
+      const lead = before.top - box.top < 1 ? parseFloat(getComputedStyle(next).marginBlockStart) || 0 : 0;
+      const room = Math.floor(box.bottom - before.bottom - lead);
+      if (room <= 1) return;
+      el.style.setProperty(PUSH_VAR, `${room}px`);
+      // If the push sent the block on to another column, it stays where the text left it.
+      if (Math.abs(next.getBoundingClientRect().left - before.left) > 1) el.style.setProperty(PUSH_VAR, '0px');
     };
     const ro = new ResizeObserver(measure);
     ro.observe(el);
@@ -56,6 +75,24 @@ function useColumnCount(ref: RefObject<HTMLElement | null>) {
   }, [ref]);
 }
 
+/**
+ * The page (column) under the rail's marker, counted from 1: the article is one panel, so the tape's own x cannot
+ * tell its pages apart. Page 1 on the server and before the article is laid out.
+ */
+function pageAtMarker(el: HTMLElement | null): number {
+  if (!el || typeof window === 'undefined') return 1;
+  const mark = el.closest('.rc-tape')?.querySelector<HTMLElement>('[data-rc-mark]');
+  const head = el.firstElementChild as HTMLElement | null;
+  if (!mark || !head) return 1;
+  const style = getComputedStyle(el);
+  const step = head.getBoundingClientRect().width + (parseFloat(style.columnGap) || 0);
+  if (!step) return 1;
+  const box = el.getBoundingClientRect();
+  const mr = mark.getBoundingClientRect();
+  const along = style.direction === 'rtl' ? box.right - mr.right : mr.left - box.left;
+  return Math.floor(Math.max(0, along) / step) + 1;
+}
+
 export function ArticlePage({ slug }: { slug: InsightSlug }) {
   const { t } = useTranslation('c-rmh-capital');
   const axes = useAxes();
@@ -63,23 +100,24 @@ export function ArticlePage({ slug }: { slug: InsightSlug }) {
   const sorted = INSIGHT_SLUGS.map((s) => getInsight(t, s)).sort((x, y) => y.iso.localeCompare(x.iso));
   const idx = sorted.findIndex((x) => x.slug === slug);
   const next = sorted[(idx + 1) % sorted.length]!;
-  const isLetter = a.category === 'letters';
 
   const chars =
     a.title.length +
     a.dek.length +
     (a.pull?.length ?? 0) +
+    next.title.length +
+    next.dek.length +
     a.sections.reduce((n, s) => n + (s.heading?.length ?? 0) + s.paras.reduce((m, p) => m + p.length, 0), 0);
-  const estimate = Math.ceil(chars / CHARS_PER_PAGE) + 2;
+  const estimate = Math.ceil(chars / CHARS_PER_PAGE) + 1;
 
   const ref = useRef<HTMLElement>(null);
-  useColumnCount(ref);
+  useColumns(ref);
   const pages = () => Number(ref.current?.style.getPropertyValue(COUNT_VAR)) || estimate;
-  const readout = (x: number) => {
+  const readout = () => {
     const m = pages();
     return t('ax-article-page-of', {
       defaultValue: 'Page {{n}} of {{m}}',
-      n: Math.min(m, Math.max(1, Math.floor(x * m) + 1)),
+      n: Math.min(m, Math.max(1, pageAtMarker(ref.current))),
       m,
     });
   };
@@ -97,35 +135,41 @@ export function ArticlePage({ slug }: { slug: InsightSlug }) {
       >
         <article ref={ref} className="rc-art" style={{ [COUNT_VAR]: estimate } as CSSProperties}>
           <header className="rc-art-head">
-            <h1 className="rc-art-title">{a.title}</h1>
+            <Ink as="h1" className="rc-art-title">
+              {a.title}
+            </Ink>
             <p className="rc-art-dek">{a.dek}</p>
-            <p className="rc-art-meta rc-t-small">
-              <span>{categoryLabel(t, a.category)}</span>
-              <time dateTime={a.iso}>{a.date}</time>
-              <span>{t('hb-ins-minutes', { defaultValue: '{{n}} min read', n: a.minutes })}</span>
-            </p>
-            <p className="rc-art-by rc-t-small rc-end">
+            <p className="rc-art-by rc-t-small">
               <span className="rc-art-author">{a.author.name}</span>
               <span className="rc-art-role">{a.author.title}</span>
+              <span className="rc-art-meta">
+                <span>{categoryLabel(t, a.category)}</span>
+                <time dateTime={a.iso}>{a.date}</time>
+                <span>{t('hb-ins-minutes', { defaultValue: '{{n}} min read', n: a.minutes })}</span>
+              </span>
             </p>
           </header>
 
-          {a.sections.map((s, k) => (
-            <section key={k} className="rc-art-section">
-              {s.heading ? <h2 className="rc-art-h2">{s.heading}</h2> : null}
-              {s.paras.map((p, j) => (
-                <p key={j}>{p}</p>
-              ))}
-              {k === 0 && a.pull ? <Quote text={a.pull} size="medium" className="rc-art-pull" /> : null}
-            </section>
-          ))}
+          {a.sections.map((s, k) => {
+            const [first, ...more] = s.paras;
+            return (
+              <section key={k} className="rc-art-section">
+                {s.heading ? (
+                  <div className="rc-art-opening">
+                    <h2 className="rc-art-h2">{s.heading}</h2>
+                    {first ? <p>{first}</p> : null}
+                  </div>
+                ) : first ? (
+                  <p>{first}</p>
+                ) : null}
+                {more.map((p, j) => (
+                  <p key={j}>{p}</p>
+                ))}
+                {k === 0 && a.pull ? <Quote text={a.pull} size="medium" className="rc-art-pull" /> : null}
+              </section>
+            );
+          })}
 
-          {isLetter ? (
-            <p className="rc-art-sign">
-              <span className="rc-art-author">{a.author.name}</span>
-              <span className="rc-art-role">{a.author.title}</span>
-            </p>
-          ) : null}
           {a.related?.kind === 'business' ? (
             <p className="rc-art-related">
               <CapLink to={`/rmh-capital/businesses/${a.related.id}`} className="rc-link">
@@ -133,36 +177,24 @@ export function ArticlePage({ slug }: { slug: InsightSlug }) {
               </CapLink>
             </p>
           ) : null}
-          <p className="rc-art-notice rc-t-small">
-            {t('hb-art-notice', {
-              defaultValue:
-                'The views here are the author’s and describe how RMH Capital works. They are not investment advice, a forecast or an offer of any security.',
-            })}
-          </p>
+
+          <span className="rc-art-push" aria-hidden="true" />
+          <nav className="rc-art-next" aria-labelledby="rc-art-next-h">
+            <h2 id="rc-art-next-h" className="rc-art-next-label rc-t-small">
+              {t('hb-art-next-label', { defaultValue: 'Next article' })}
+            </h2>
+            <CapLink to={`/rmh-capital/insights/${next.slug}`} className="rc-art-next-link">
+              <span className="rc-art-next-title">{next.title}</span>
+              <span className="rc-art-next-dek">{next.dek}</span>
+            </CapLink>
+            <div className="rc-actions">
+              <Cta to="/rmh-capital/insights" variant="line">
+                {t('all-insights', { defaultValue: 'All insights' })}
+              </Cta>
+            </div>
+          </nav>
           <span className="rc-art-end" aria-hidden="true" />
         </article>
-      </Panel>
-
-      <Panel
-        as="nav"
-        size="read"
-        tone="tint"
-        x={1}
-        className="rc-art-next"
-        tick={t('ax-article-tick-next', { defaultValue: 'Next' })}
-        label={t('hb-art-next-label', { defaultValue: 'Next article' })}
-      >
-        <p className="rc-t-small rc-art-next-label">{t('hb-art-next-label', { defaultValue: 'Next article' })}</p>
-        <CapLink to={`/rmh-capital/insights/${next.slug}`} className="rc-art-next-link">
-          <span className="rc-art-next-title">{next.title}</span>
-          <span className="rc-art-next-dek">{next.dek}</span>
-        </CapLink>
-        <div className="rc-actions">
-          <Cta to="/rmh-capital/insights" variant="line">
-            {t('all-insights', { defaultValue: 'All insights' })}
-          </Cta>
-        </div>
-        <SatireNotice className="rc-end" />
       </Panel>
     </Tape>
   );

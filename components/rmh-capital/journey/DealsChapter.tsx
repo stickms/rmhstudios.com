@@ -1,5 +1,6 @@
 /**
- * RMH Capital, Deals. x is US dollars on a log scale: every transaction sits at its announced amount, to scale.
+ * The journey's deals chapter (Journey.tsx; was DealsPage.tsx), at /rmh-capital/deals, in its own design: the deep
+ * log axis. x is US dollars on a log scale: every transaction sits at its announced amount, to scale.
  *
  * 1. The lead: the heading, the lede and the four transactions as a row of links, each figure as wide as its order
  *    of magnitude, each one jumping to its place on the axis.
@@ -11,25 +12,25 @@
  *    long, and one line rides along it at the marker: "No transactions in this range."
  * 3. The deal book as a real table, newest first. 4. The close, with the satire notice.
  *
- * The decade stretches carry no background of their own (the tape is the deep tone), so a ticket or a bracket that
+ * The decade stretches carry no background of their own (the chapter is the deep ground), so a ticket or a bracket that
  * runs past its decade into the next one is never painted over.
  */
 import type { CSSProperties, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useAxes } from './chrome/axes';
-import { getBusiness } from './content/businesses';
-import { DEAL_AMOUNT_USD, usdInWords } from './content/amounts';
-import { DEAL_IDS, getDeal } from './content/deals';
-import type { Deal } from './content/deals';
-import { Panel } from './tape/Panel';
-import { Tape } from './tape/Tape';
-import { CapLink } from './ui/CapLink';
-import { Column, Columns } from './ui/Columns';
-import { Cta } from './ui/Cta';
-import { Figure } from './ui/Figure';
-import { DECADES } from './ui/magnitude';
-import { SatireNotice } from './ui/SatireNotice';
-import { Ticket } from './ui/Ticket';
+import { useAxes } from '../chrome/axes';
+import { getBusiness } from '../content/businesses';
+import { DEAL_AMOUNT_USD, usdInWords } from '../content/amounts';
+import { DEAL_IDS, getDeal } from '../content/deals';
+import type { Deal } from '../content/deals';
+import { Chapter } from '../tape/Chapter';
+import { Panel } from '../tape/Panel';
+import { CapLink } from '../ui/CapLink';
+import { Column, Columns } from '../ui/Columns';
+import { Cta } from '../ui/Cta';
+import { Figure } from '../ui/Figure';
+import { DECADES } from '../ui/magnitude';
+import { SatireNotice } from '../ui/SatireNotice';
+import { Ticket } from '../ui/Ticket';
 
 /** The decades the empty stretch covers: $100 up to $10 million, where the next transaction sits. */
 const VOID_FROM = 2;
@@ -44,7 +45,7 @@ const SNAP = 0.006;
 /** A position along a decade stretch: `--f` decades from the stretch's tick. */
 const at = (f: number) => ({ '--f': Math.round(f * 10000) / 10000 }) as CSSProperties;
 
-export default function DealsPage() {
+export function DealsChapter() {
   const { t, i18n } = useTranslation('c-rmh-capital');
   const axes = useAxes();
   const money = (v: number) => usdInWords(t, v, i18n.language);
@@ -191,7 +192,14 @@ export default function DealsPage() {
   }
 
   return (
-    <Tape axis={{ label: axes.deals, readout }} tone="deep" className="rc-deals">
+    <Chapter
+      id="deals"
+      path="/rmh-capital/deals"
+      label={t('nav-deals', { defaultValue: 'Deals' })}
+      axis={{ label: axes.deals, readout }}
+      tone="deep"
+      className="rc-deals"
+    >
       {/* 1. The lead */}
       <Panel
         size="lead"
@@ -201,9 +209,9 @@ export default function DealsPage() {
         tick={t('ax-deals-tick-lead', { defaultValue: 'Overview' })}
       >
         <div className="rc-deals-lead-text">
-          <h1 id="rc-deals-title" className="rc-t-display rc-deals-h1">
+          <h2 id="rc-deals-title" className="rc-t-display rc-deals-h1">
             {t('deals-title', { defaultValue: 'Transactions' })}
-          </h1>
+          </h2>
           <p className="rc-t-body rc-deals-lede">
             {t('deals-lede', {
               defaultValue:
@@ -295,6 +303,6 @@ export default function DealsPage() {
           <SatireNotice />
         </div>
       </Panel>
-    </Tape>
+    </Chapter>
   );
 }

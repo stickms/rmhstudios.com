@@ -1,0 +1,380 @@
+/* Glass controls (glass/): `.rc-glass` and its modifiers. Frosted glass with a lit rim is the server-rendered look and
+   the whole look in Safari and Firefox. After hydration, in Chromium, GlassFilters sets
+   `.rmhc-root[data-rc-glass='refract']` and useGlass gives each control on screen (up to the live budget) its own SVG
+   filter, `--rc-glass-filter`, and `data-rc-glass-live`: the rim then bends what passes behind it, the centre stays
+   flat. Nothing is chained after url(): blur and saturation are inside the filter.
+
+   Alphas are floors measured against any backdrop from black to white and the site's palette (glass/contrast notes in
+   the research): ink on paper glass 4.97:1 at 0.55, paper on ink glass 10.2:1 at 0.84 (the floor is 0.72; higher
+   keeps the filled control reading as filled), paper on deep glass 5:1 at 0.7,
+   white on emerald 4.8:1 at 0.86, ink-2 on a paper bar 5.1:1 at 0.84, on-deep-2 on a deep bar 5.1:1 at 0.84. Raise
+   them, never lower them. */
+
+/* ── the grounds: what a control on paper or on deep is made of ─────────────────────────────────────────────────── */
+.rmhc-root,
+.rmhc-root :is(.rc-tone-paper, .rc-tone-tint) {
+  --rc-gl-clear: 238 240 235;
+  --rc-gl-clear-a: 0.62;
+  --rc-gl-clear-a-live: 0.55;
+  --rc-gl-clear-ink: #0b1411;
+  --rc-gl-solid: 11 20 17;
+  --rc-gl-solid-a: 0.88;
+  --rc-gl-solid-a-live: 0.84;
+  --rc-gl-solid-ink: #eef0eb;
+  --rc-gl-on: 10 107 74;
+  --rc-gl-on-ink: #ffffff;
+  --rc-gl-field: 248 249 246;
+  --rc-gl-field-ink-2: #44504a;
+  --rc-gl-bar: 238 240 235;
+  --rc-gl-bar-ink-2: #44504a;
+  --rc-gl-edge: #7b867f;
+  --rc-gl-ring: #0b1411;
+  /* the specular rim: lit top-start edge, dim catch at the bottom end */
+  --rc-gl-spec-hi: rgb(255 255 255 / 0.95);
+  --rc-gl-spec-mid: rgb(255 255 255 / 0.15);
+  --rc-gl-spec-lo: rgb(255 255 255 / 0.55);
+  --rc-gl-sheen: 0.45;
+  --rc-gl-lift:
+    inset 0 1px 0 rgb(255 255 255 / 0.85), inset 0 -1px 0 rgb(11 20 17 / 0.1), inset 0 0 0 1px rgb(255 255 255 / 0.35),
+    0 1px 0 rgb(11 20 17 / 0.05), 0 10px 26px -14px rgb(11 20 17 / 0.45);
+}
+.rmhc-root :is(.rc-tone-deep, .rc-tape[data-tone='deep'], .rc-tape[data-rc-end], .rc-menu),
+.rmhc-root .rc-rail[data-rc-ground='deep'],
+.rmhc-root:has(.rc-rail[data-rc-ground='deep']) .rc-top,
+.rmhc-root[data-tone='deep'] {
+  --rc-gl-clear: 16 42 35;
+  --rc-gl-clear-a: 0.74;
+  --rc-gl-clear-a-live: 0.7;
+  --rc-gl-clear-ink: #eef0eb;
+  /* on deep the filled control turns to paper glass with deep text (9.8:1) */
+  --rc-gl-solid: 238 240 235;
+  --rc-gl-solid-a: 0.86;
+  --rc-gl-solid-a-live: 0.82;
+  --rc-gl-solid-ink: #0a1f1a;
+  --rc-gl-on: 111 227 181;
+  --rc-gl-on-ink: #0a1f1a;
+  --rc-gl-field: 16 42 35;
+  --rc-gl-field-ink-2: #a9b8b0;
+  --rc-gl-bar: 10 31 26;
+  --rc-gl-bar-ink-2: #a9b8b0;
+  --rc-gl-edge: #6f867c;
+  --rc-gl-ring: #eef0eb;
+  --rc-gl-spec-hi: rgb(255 255 255 / 0.7);
+  --rc-gl-spec-mid: rgb(255 255 255 / 0.08);
+  --rc-gl-spec-lo: rgb(255 255 255 / 0.35);
+  --rc-gl-sheen: 0.25;
+  --rc-gl-lift:
+    inset 0 1px 0 rgb(255 255 255 / 0.35), inset 0 0 0 1px rgb(255 255 255 / 0.12), 0 12px 28px -14px rgb(0 0 0 / 0.7);
+}
+/* A paper panel inside a deep tape is paper again (it is nearer), and so is the rail over a paper ground: the bars
+   follow the ground under the middle of the screen (`data-rc-ground`), not the chapter at the marker. */
+.rmhc-root :is(.rc-tape[data-tone='deep'], .rc-tape[data-rc-end]) :is(.rc-tone-paper, .rc-tone-tint),
+.rmhc-root .rc-rail:not([data-rc-ground='deep']) {
+  --rc-gl-clear: 238 240 235;
+  --rc-gl-clear-a: 0.62;
+  --rc-gl-clear-a-live: 0.55;
+  --rc-gl-clear-ink: #0b1411;
+  --rc-gl-solid: 11 20 17;
+  --rc-gl-solid-a: 0.88;
+  --rc-gl-solid-a-live: 0.84;
+  --rc-gl-solid-ink: #eef0eb;
+  --rc-gl-on: 10 107 74;
+  --rc-gl-on-ink: #ffffff;
+  --rc-gl-field: 248 249 246;
+  --rc-gl-field-ink-2: #44504a;
+  --rc-gl-bar: 238 240 235;
+  --rc-gl-bar-ink-2: #44504a;
+  --rc-gl-edge: #7b867f;
+  --rc-gl-ring: #0b1411;
+  --rc-gl-spec-hi: rgb(255 255 255 / 0.95);
+  --rc-gl-spec-mid: rgb(255 255 255 / 0.15);
+  --rc-gl-spec-lo: rgb(255 255 255 / 0.55);
+  --rc-gl-sheen: 0.45;
+  --rc-gl-lift:
+    inset 0 1px 0 rgb(255 255 255 / 0.85), inset 0 -1px 0 rgb(11 20 17 / 0.1), inset 0 0 0 1px rgb(255 255 255 / 0.35),
+    0 1px 0 rgb(11 20 17 / 0.05), 0 10px 26px -14px rgb(11 20 17 / 0.45);
+}
+
+/* The shared filters: in the root grid but out of its flow. */
+.rmhc-root > .rc-glass-defs {
+  position: absolute;
+  inline-size: 0;
+  block-size: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* ── the material ───────────────────────────────────────────────────────────────────────────────────────────────── */
+/* Layout the element may already have (position, display) is set at zero specificity, so an adopting selector keeps
+   its own: the rail flag stays absolute. */
+:where(.rmhc-root .rc-glass:not(.rc-glass--bar)) {
+  position: relative;
+}
+.rmhc-root .rc-glass {
+  --rc-glass-tint: var(--rc-gl-clear);
+  --rc-glass-a: var(--rc-gl-clear-a);
+  --rc-glass-a-live: var(--rc-gl-clear-a-live);
+  isolation: isolate;
+  border-color: transparent;
+  background-color: rgb(var(--rc-glass-tint) / var(--rc-glass-a));
+  color: var(--rc-gl-clear-ink);
+  -webkit-backdrop-filter: blur(10px) saturate(1.6);
+  backdrop-filter: blur(10px) saturate(1.6);
+  box-shadow: var(--rc-gl-lift);
+}
+.rmhc-root .rc-glass:not(.rc-glass--bar, .rc-glass--field)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding: 1.25px;
+  border-radius: inherit;
+  background: linear-gradient(
+    calc(180deg - 45deg * var(--rc-dir)),
+    var(--rc-gl-spec-hi),
+    var(--rc-gl-spec-mid) 38%,
+    rgb(255 255 255 / 0) 55%,
+    var(--rc-gl-spec-lo)
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+.rmhc-root .rc-glass:not(.rc-glass--bar, .rc-glass--field)::after {
+  content: '';
+  position: absolute;
+  inset: 2px 10% auto;
+  z-index: -1;
+  block-size: 38%;
+  border-radius: 999px 999px 40% 40%;
+  background: linear-gradient(rgb(255 255 255 / 0.55), rgb(255 255 255 / 0));
+  opacity: var(--rc-gl-sheen);
+  pointer-events: none;
+}
+.rmhc-root .rc-glass:not(.rc-glass--bar, .rc-glass--field) > * {
+  position: relative;
+  z-index: 2;
+}
+/* Refracting: the url() alone, and the lighter tint that lets the bend show. Only on a control that holds a filter. */
+.rmhc-root[data-rc-glass='refract'] .rc-glass[data-rc-glass-live]:not(.rc-glass--field) {
+  --rc-glass-a: var(--rc-glass-a-live);
+  -webkit-backdrop-filter: var(--rc-glass-filter);
+  backdrop-filter: var(--rc-glass-filter);
+}
+
+/* ── modifiers ──────────────────────────────────────────────────────────────────────────────────────────────────── */
+/* solid: the one filled control in a view. Ink glass with paper text on paper; paper glass with deep text on deep. */
+.rmhc-root .rc-glass.rc-glass--solid {
+  --rc-glass-tint: var(--rc-gl-solid);
+  --rc-glass-a: var(--rc-gl-solid-a);
+  --rc-glass-a-live: var(--rc-gl-solid-a-live);
+  --rc-gl-sheen: 0.2;
+  color: var(--rc-gl-solid-ink);
+}
+/* line: clear glass with a hairline, the outlined control. */
+.rmhc-root .rc-glass.rc-glass--line {
+  border-color: var(--rc-gl-edge);
+}
+.rmhc-root .rc-glass.rc-glass--line:not([aria-disabled='true'], :disabled):hover {
+  border-color: var(--rc-gl-ring);
+}
+/* round: a 44px circle (rail Back and Forward), with the line's hairline so its edge shows on a plain ground. */
+.rmhc-root .rc-glass.rc-glass--round {
+  border-color: var(--rc-gl-edge);
+  border-radius: 50%;
+  corner-shape: round;
+  aspect-ratio: 1;
+  padding: 0;
+}
+/* chip: a filter or toggle pill; pressed or selected is the accent glass. The size is a default only (zero
+   specificity): a page's own chip rule keeps its size, as long as its inline padding stays at least the 10px bezel. */
+:where(.rmhc-root .rc-glass--chip) {
+  min-block-size: 44px;
+  padding-inline: 18px;
+}
+.rmhc-root .rc-glass.rc-glass--chip {
+  border-color: var(--rc-gl-edge);
+  border-radius: 999px;
+  corner-shape: round;
+  background-color: rgb(var(--rc-glass-tint) / var(--rc-glass-a));
+  color: var(--rc-gl-clear-ink);
+}
+.rmhc-root .rc-glass.rc-glass--chip:not([aria-disabled='true'], :disabled):hover {
+  border-color: var(--rc-gl-ring);
+}
+.rmhc-root
+  .rc-glass.rc-glass--chip:is(
+    [aria-pressed='true'],
+    [aria-selected='true'],
+    [aria-checked='true'],
+    [aria-current]:not([aria-current='false'])
+  ) {
+  --rc-glass-tint: var(--rc-gl-on);
+  --rc-glass-a: 0.86;
+  --rc-glass-a-live: 0.86;
+  border-color: transparent;
+  background-color: rgb(var(--rc-glass-tint) / var(--rc-glass-a));
+  color: var(--rc-gl-on-ink);
+}
+/* field: inputs, selects and text areas. Frost only, never displaced (text is typed across the whole surface), and
+   no pseudo-elements (inputs have none). The chevron of a select is a background image: only the colour changes. */
+.rmhc-root .rc-glass.rc-glass--field {
+  --rc-glass-tint: var(--rc-gl-field);
+  --rc-glass-a: 0.9;
+  border-color: var(--rc-gl-edge);
+  border-radius: 14px;
+  background-color: rgb(var(--rc-glass-tint) / var(--rc-glass-a));
+  color: var(--rc-gl-clear-ink);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.5),
+    inset 0 0 0 1px rgb(255 255 255 / 0.18);
+}
+.rmhc-root .rc-glass.rc-glass--field::placeholder {
+  color: var(--rc-gl-field-ink-2);
+  opacity: 1;
+}
+.rmhc-root .rc-glass.rc-glass--field:hover {
+  border-color: var(--rc-gl-ring);
+}
+.rmhc-root .rc-glass.rc-glass--field[aria-invalid='true'] {
+  border-color: var(--rc-signal, #e8430a);
+}
+.rmhc-root .rc-glass.rc-glass--field:focus-visible {
+  border-color: var(--rc-gl-ring);
+  outline: 2px solid var(--rc-gl-ring);
+  outline-offset: 2px;
+}
+/* bar: the top bar and the rail. Tinted with the bar's ground (`--rc-bar-ground`: paper, or deep once a deep ground
+   fills half the screen, chrome.css), frosted over whatever panel ground passes under, nearly opaque behind the text
+   (0.92, above the 0.84 floor at which ink-2 on it is 5.1:1 over black or white: as the tape crosses from paper to a
+   deep chapter, a deep bar over the paper still left on one side reads as one dark bar, not a muddy grey), thinner
+   along the inner edge (the 16px band that bends), where no text sits. The tint is a registered colour, so a change of ground eases (chrome.css sets the transition). The
+   top bar's inner edge is its foot, the rail's its head; [data-rc-edge] says which (default: the foot). No
+   pseudo-elements: the rail's own ::before and ::after are its axis and progress line. */
+@property --rc-bar-tint {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #eef0eb;
+}
+.rmhc-root .rc-glass.rc-glass--bar {
+  --rc-bar-tint: var(--rc-bar-ground, #eef0eb);
+  --rc-glass-a: 92%;
+  --rc-glass-a-rim: 40%;
+  --rc-ink: var(--rc-gl-clear-ink);
+  --rc-ink-2: var(--rc-gl-bar-ink-2);
+  --rc-ink-3: var(--rc-gl-bar-ink-2);
+  --rc-line-strong: var(--rc-gl-edge);
+  border-radius: 0;
+  background-color: transparent;
+  background-image: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--rc-bar-tint) var(--rc-glass-a), transparent) calc(100% - 16px),
+    color-mix(in srgb, var(--rc-bar-tint) var(--rc-glass-a-rim), transparent)
+  );
+  color: var(--rc-gl-clear-ink);
+  -webkit-backdrop-filter: blur(16px) saturate(1.5);
+  backdrop-filter: blur(16px) saturate(1.5);
+  box-shadow: inset 0 -1px 0 var(--rc-gl-spec-lo);
+}
+.rmhc-root .rc-glass.rc-glass--bar:is(.rc-rail, [data-rc-edge='top']) {
+  background-image: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--rc-bar-tint) var(--rc-glass-a), transparent) calc(100% - 16px),
+    color-mix(in srgb, var(--rc-bar-tint) var(--rc-glass-a-rim), transparent)
+  );
+  box-shadow: inset 0 1px 0 var(--rc-gl-spec-lo);
+}
+/* Refracting, a bar keeps its alpha (a percentage here, not the controls' fraction). */
+.rmhc-root[data-rc-glass='refract'] .rc-glass.rc-glass--bar[data-rc-glass-live] {
+  --rc-glass-a: 92%;
+}
+
+/* ── the liquid response: transform only, never under reduced motion or Still ──────────────────────────────────── */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-glass:not(.rc-glass--bar, .rc-glass--field) {
+    transition-property: transform, background-color, border-color;
+    transition-duration: 420ms, 200ms, 200ms;
+    transition-timing-function: cubic-bezier(0.3, 1.6, 0.4, 1), ease, ease;
+  }
+  html:not([data-jelly-motion='still'])
+    .rmhc-root
+    .rc-glass:not(.rc-glass--bar, .rc-glass--field, [aria-disabled='true'], :disabled):active {
+    transform: scale(0.96, 0.93);
+    transition-duration: 90ms, 200ms, 200ms;
+    /* The squash is the press feedback here: the site-wide tap dim (`a:active { opacity: 0.6 }` in the global sheet,
+       with a specificity no scoped rule reaches) would wash the glass out. Under reduced motion the dim stays. */
+    opacity: 1 !important;
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  html:not([data-jelly-motion='still'])
+    .rmhc-root
+    .rc-glass:not(.rc-glass--bar, .rc-glass--field, [aria-disabled='true'], :disabled):hover:not(:active) {
+    transform: scale(1.04);
+  }
+}
+
+/* ── focus: the site's ring, outside the glass, in the ground's ink ─────────────────────────────────────────────── */
+.rmhc-root .rc-glass:not(.rc-glass--field):focus-visible {
+  outline: 2px solid var(--rc-gl-ring);
+  outline-offset: 3px;
+}
+
+/* ── asked for less: opaque controls ────────────────────────────────────────────────────────────────────────────── */
+@media (prefers-reduced-transparency: reduce) {
+  .rmhc-root .rc-glass,
+  .rmhc-root[data-rc-glass='refract'] .rc-glass[data-rc-glass-live]:not(.rc-glass--field) {
+    --rc-glass-a: 1 !important;
+    --rc-glass-a-live: 1 !important;
+    --rc-glass-a-rim: 1 !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  /* The bars: their own ground, opaque, edge to edge. */
+  .rmhc-root .rc-glass.rc-glass--bar {
+    background: var(--rc-bar-tint) !important;
+  }
+  .rmhc-root .rc-glass:not(.rc-glass--bar, .rc-glass--field)::after {
+    display: none !important;
+  }
+}
+@media (forced-colors: active) {
+  .rmhc-root .rc-glass,
+  .rmhc-root[data-rc-glass='refract'] .rc-glass[data-rc-glass-live]:not(.rc-glass--field) {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    border: 1px solid ButtonText !important;
+    background-color: ButtonFace !important;
+    color: ButtonText !important;
+    box-shadow: none !important;
+    forced-color-adjust: auto !important;
+  }
+  .rmhc-root
+    .rc-glass.rc-glass--chip:is(
+      [aria-pressed='true'],
+      [aria-selected='true'],
+      [aria-checked='true'],
+      [aria-current]:not([aria-current='false'])
+    ) {
+    border-color: Highlight !important;
+    background: Highlight !important;
+    color: HighlightText !important;
+  }
+  .rmhc-root .rc-glass.rc-glass--field {
+    background-color: Field !important;
+    color: FieldText !important;
+  }
+  .rmhc-root .rc-glass.rc-glass--bar {
+    border: 0 !important;
+    background: Canvas !important;
+    color: CanvasText !important;
+  }
+  .rmhc-root .rc-glass:not(.rc-glass--bar, .rc-glass--field)::before,
+  .rmhc-root .rc-glass:not(.rc-glass--bar, .rc-glass--field)::after {
+    display: none !important;
+  }
+}

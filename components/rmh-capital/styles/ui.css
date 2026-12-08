@@ -19,6 +19,9 @@
   letter-spacing: -0.005em;
   white-space: nowrap;
 }
+/* Cta renders solid and line as glass (`rc-glass rc-glass--solid|line`, styles/glass.css), which sets their tint, text
+   and rim. These two rules are only the look of the bare class written by hand. The 22px inline padding is more than
+   the 14px bezel, so a label never sits in the bending rim. */
 .rmhc-root .rc-cta--solid {
   background: var(--rc-ink);
   color: var(--rc-on-ink);
@@ -51,28 +54,46 @@
 }
 
 /* ── Figure: width by magnitude ─────────────────────────────────────────────────────────────────────────────── */
+/* Every size is capped so the number fits the room it has: `--rc-fig-em` (set by Figure.tsx) is the number's width
+   in em, `--rc-fig-room` the width it may use. The room is the screen less the panel's padding, narrowed by a column
+   or a slip. At desktop sizes the cap is far above the size, so only a figure that would have run out of its box
+   changes. */
 .rmhc-root .rc-figure {
+  --rc-fig-room: calc(100vw - 2 * var(--rc-pad));
   display: flex;
   flex-direction: column;
   gap: 10px;
+  max-inline-size: 100%;
+}
+.rmhc-root .rc-col:not(.rc-col--narrow) .rc-figure {
+  --rc-fig-room: min(var(--rc-col), calc(100vw - 2 * var(--rc-pad)));
+}
+.rmhc-root .rc-col--read .rc-figure {
+  --rc-fig-room: var(--rc-read);
 }
 .rmhc-root .rc-figure-n {
+  --rc-fig-cap: calc(var(--rc-fig-room) / var(--rc-fig-em, 4));
   display: block;
   color: var(--rc-ink);
   line-height: 0.92;
   white-space: nowrap;
 }
+/* A figure that is a word ("Strategic advisor") wraps instead of running out of its box. */
+.rmhc-root .rc-figure[data-text] .rc-figure-n {
+  white-space: normal;
+  text-wrap: balance;
+}
 .rmhc-root .rc-figure--giant .rc-figure-n {
-  font-size: clamp(4rem, calc(var(--rc-h) * 0.3), 14rem);
+  font-size: min(clamp(4rem, calc(var(--rc-h) * 0.3), 14rem), var(--rc-fig-cap));
 }
 .rmhc-root .rc-figure--large .rc-figure-n {
-  font-size: clamp(2.5rem, calc(var(--rc-h) * 0.13), 5.5rem);
+  font-size: min(clamp(2.5rem, calc(var(--rc-h) * 0.13), 5.5rem), var(--rc-fig-cap));
 }
 .rmhc-root .rc-figure--medium .rc-figure-n {
-  font-size: clamp(2rem, calc(var(--rc-h) * 0.075), 3.25rem);
+  font-size: min(clamp(2rem, calc(var(--rc-h) * 0.075), 3.25rem), var(--rc-fig-cap));
 }
 .rmhc-root .rc-figure--small .rc-figure-n {
-  font-size: 1.75rem;
+  font-size: min(1.75rem, var(--rc-fig-cap));
 }
 .rmhc-root .rc-figure-unit {
   margin-inline-start: 0.02em;
@@ -83,34 +104,112 @@
 .rmhc-root .rc-figure-k {
   display: block;
   inline-size: min(13rem, 70vw);
+  max-inline-size: 100%;
   color: var(--rc-ink-2);
   font-size: 0.875rem;
   line-height: 1.45;
   text-wrap: pretty;
 }
 
+/* ── ScaleNote: the Deals axis in miniature, $1 to $10 trillion, under a money figure ───────────────────────── */
+/* The deal page's .rc-deal-scale, made one shared drawing: a hairline axis, a tick per power of ten (longer at each
+   thousand), the amount's dot in the signal colour, the end labels. As wide as its container, at least 10rem. */
+.rmhc-root .rc-scale-note {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  inline-size: auto;
+  min-inline-size: min(10rem, 100%);
+  max-inline-size: 100%;
+  color: var(--rc-ink-3);
+}
+.rmhc-root .rc-scale-note-axis {
+  position: relative;
+  display: block;
+  block-size: 9px;
+  margin-inline: 4px;
+  border-block-end: 1px solid var(--rc-line-strong);
+}
+.rmhc-root .rc-scale-note-tick {
+  position: absolute;
+  inset-inline-start: calc(var(--p) * 1%);
+  inset-block-end: 0;
+  inline-size: 1px;
+  block-size: 3px;
+  background: var(--rc-line-strong);
+}
+.rmhc-root .rc-scale-note-tick[data-major] {
+  block-size: 7px;
+}
+.rmhc-root .rc-scale-note-dot {
+  position: absolute;
+  inset-inline-start: calc(var(--p) * 1% - 4.5px);
+  inset-block-end: -5px;
+  inline-size: 9px;
+  block-size: 9px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--rc-signal);
+}
+.rmhc-root .rc-scale-note-dot--other {
+  inset-inline-start: calc(var(--p) * 1% - 3.5px);
+  inset-block-end: -4px;
+  inline-size: 7px;
+  block-size: 7px;
+  border: 1.5px solid var(--rc-ink-3);
+  background: none;
+}
+.rmhc-root .rc-scale-note-ends {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  white-space: nowrap;
+}
+@media (forced-colors: active) {
+  .rmhc-root .rc-scale-note-dot {
+    background: CanvasText;
+  }
+}
+
 /* ── Ticket: a transaction slip ─────────────────────────────────────────────────────────────────────────────── */
+/* One column on a 4px rhythm: date, parties (two lines' room, so slips side by side put their amounts on one line),
+   the amount, what it was, a hairline, the firm and its role, a hairline, the way in at the foot. The rim is a
+   hairline border and a light top edge, drawn in CSS: no glass on a card. The slip is an inline-size container, so
+   its amount fits whatever width a page gives the slip (100cqi is the slip's content box). */
 .rmhc-root .rc-ticket {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: 8px;
   inline-size: clamp(19rem, 25vw, 23rem);
   max-inline-size: calc(100vw - 2 * var(--rc-pad));
   block-size: 100%;
-  padding: 20px 22px 16px;
+  padding: 20px 22px 18px;
+  border: 1px solid var(--rc-line);
   border-radius: 14px;
   background: var(--rc-card);
-  box-shadow: var(--rc-shadow);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.7),
+    var(--rc-shadow);
   color: var(--rc-ink);
+}
+.rmhc-root .rc-tone-deep .rc-ticket {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.07),
+    var(--rc-shadow);
+}
+.rmhc-root .rc-ticket .rc-figure.rc-ticket-amount {
+  --rc-fig-room: 100cqi;
 }
 .rmhc-root .rc-ticket-date {
   color: var(--rc-ink-3);
 }
 .rmhc-root .rc-ticket-parties {
-  margin-block-start: 2px;
+  min-block-size: 2lh;
+  text-wrap: balance;
 }
 .rmhc-root .rc-ticket-amount {
-  padding-block: 6px 2px;
+  padding-block: 4px;
 }
 .rmhc-root .rc-ticket-what {
   color: var(--rc-ink-2);
@@ -120,19 +219,15 @@
   flex-direction: column;
   gap: 2px;
   margin-block-start: 4px;
-  padding-block-start: 10px;
+  padding-block-start: 12px;
   border-block-start: 1px solid var(--rc-line);
+  color: var(--rc-ink-2);
 }
 .rmhc-root .rc-ticket-firm {
+  color: var(--rc-ink);
   font-size: 0.9375rem;
   font-stretch: 105%;
   font-weight: 600;
-}
-.rmhc-root .rc-ticket-role .rc-t-small {
-  color: var(--rc-ink-2);
-}
-.rmhc-root .rc-ticket-record {
-  color: var(--rc-ink-3);
 }
 .rmhc-root .rc-ticket-go {
   display: flex;
@@ -140,7 +235,7 @@
   justify-content: space-between;
   gap: 12px;
   margin-block-start: auto;
-  padding-block-start: 10px;
+  padding-block-start: 12px;
   border-block-start: 1px solid var(--rc-line);
   font-weight: 560;
 }
@@ -151,6 +246,11 @@
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.22em;
+}
+@media (forced-colors: active) {
+  .rmhc-root .rc-ticket {
+    border-color: CanvasText;
+  }
 }
 
 /* ── Columns: items along the axis, a rule between ──────────────────────────────────────────────────────────── */
@@ -261,7 +361,7 @@
 .rmhc-root .rc-arc {
   position: absolute;
   inset-inline: var(--rc-pad) calc(-1 * var(--rc-pad));
-  inset-block-end: var(--rc-foot);
+  inset-block-end: calc(var(--rc-bb) + var(--rc-foot));
   block-size: var(--rc-band);
   pointer-events: none;
 }
@@ -290,4 +390,15 @@
   border-radius: 50%;
   corner-shape: round;
   box-shadow: 0 0 0 4px var(--rc-paper);
+}
+
+/* Plate: a picture. No caption, no credit line; the box is sized by the page, the image covers it. */
+.rmhc-root .rc-plate {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  object-fit: cover;
+  background: var(--rc-deep);
+  border-radius: 6px;
+  user-select: none;
 }
