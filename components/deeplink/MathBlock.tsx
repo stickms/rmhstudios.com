@@ -3,13 +3,26 @@
  * that explains it; `MathBlock` frames one as an engraved cartouche with its caption.
  */
 import type { ReactNode } from 'react';
+import { Scroller } from './pieces';
 
-export function MathBlock({ children, caption, label }: { children: ReactNode; caption?: ReactNode; label: string }) {
+/**
+ * `narrow` is the same equation broken into aligned rows. Both forms are in the page; the figure is a size container
+ * and shows the broken one below 440px (`styles/figures.css`), so a phone reads the formula without panning it. The
+ * other form is `display: none`, which also removes it from the accessibility tree.
+ */
+export function MathBlock({ children, caption, label, narrow }: { children: ReactNode; caption?: ReactNode; label: string; narrow?: ReactNode }) {
   return (
-    <figure className="dl-eq" aria-label={label}>
-      <div className="dl-eq-body">
-        <math display="block">{children}</math>
-      </div>
+    <figure className="dl-eq" aria-label={label} data-narrow={narrow ? '' : undefined}>
+      <Scroller className="dl-eq-body" label={label}>
+        <math display="block" className="dl-eq-wide">
+          {children}
+        </math>
+        {narrow ? (
+          <math display="block" className="dl-eq-narrow">
+            {narrow}
+          </math>
+        ) : null}
+      </Scroller>
       {caption ? <figcaption className="dl-eq-caption">{caption}</figcaption> : null}
     </figure>
   );
@@ -634,4 +647,173 @@ export const SmoothBatch = () => (
     <mspace width="0.1em" />
     <Sub base={<Hat><mi>θ</mi></Hat>} sub={<mtext>batch</mtext>} />
   </mrow>
+);
+
+/* Broken forms of the equations that outgrow a phone. Each is an `mtable` with the continuation aligned under the
+   first line's operator, so the sum still reads down the left edge. */
+const Row2 = ({ lead, children }: { lead?: ReactNode; children: ReactNode }) => (
+  <mtr>
+    <mtd>{lead ?? <mrow />}</mtd>
+    <mtd>
+      <mrow>{children}</mrow>
+    </mtd>
+  </mtr>
+);
+
+export const WolpawItrNarrow = () => (
+  <mtable columnalign="right left" columnspacing="0.3em">
+    <Row2 lead={<mi>B</mi>}>
+      <mo>=</mo>
+      <Log2 />
+      <mi>N</mi>
+      <mo>+</mo>
+      <mi>P</mi>
+      <Log2 />
+      <mi>P</mi>
+    </Row2>
+    <Row2>
+      <mo>+</mo>
+      <mo stretchy="false">(</mo>
+      <mn>1</mn>
+      <mo>−</mo>
+      <mi>P</mi>
+      <mo stretchy="false">)</mo>
+      <Log2 />
+      <mrow>
+        <mo>(</mo>
+        <mfrac>
+          <mrow>
+            <mn>1</mn>
+            <mo>−</mo>
+            <mi>P</mi>
+          </mrow>
+          <mrow>
+            <mi>N</mi>
+            <mo>−</mo>
+            <mn>1</mn>
+          </mrow>
+        </mfrac>
+        <mo>)</mo>
+      </mrow>
+    </Row2>
+  </mtable>
+);
+
+export const SnrDbNarrow = () => (
+  <mtable columnalign="right left" columnspacing="0.3em">
+    <Row2 lead={<Sub base={<mtext>SNR</mtext>} sub={<mtext>dB</mtext>} />}>
+      <mo>=</mo>
+      <mn>20</mn>
+      <Sub base={<mi>log</mi>} sub={<mn>10</mn>} />
+      <mfrac>
+        <Sub base={<mi>A</mi>} sub={<mtext>signal</mtext>} />
+        <Sub base={<mi>A</mi>} sub={<mtext>noise</mtext>} />
+      </mfrac>
+    </Row2>
+    <Row2>
+      <mo>=</mo>
+      <mn>10</mn>
+      <Sub base={<mi>log</mi>} sub={<mn>10</mn>} />
+      <mfrac>
+        <Sub base={<mi>P</mi>} sub={<mtext>signal</mtext>} />
+        <Sub base={<mi>P</mi>} sub={<mtext>noise</mtext>} />
+      </mfrac>
+    </Row2>
+  </mtable>
+);
+
+export const ChanceThresholdNarrow = () => (
+  <mtable columnalign="right left" columnspacing="0.3em">
+    <Row2 lead={<Sub base={<mi>k</mi>} sub={<mi>α</mi>} />}>
+      <mo>=</mo>
+      <mi>min</mi>
+      <mo stretchy="false">{'{'}</mo>
+      <mi>k</mi>
+      <mo>:</mo>
+    </Row2>
+    <Row2>
+      <munderover>
+        <mo>∑</mo>
+        <mrow>
+          <mi>j</mi>
+          <mo>=</mo>
+          <mi>k</mi>
+        </mrow>
+        <mi>n</mi>
+      </munderover>
+      <mrow>
+        <mo>(</mo>
+        <mfrac linethickness="0">
+          <mi>n</mi>
+          <mi>j</mi>
+        </mfrac>
+        <mo>)</mo>
+      </mrow>
+      <msup>
+        <mi>p</mi>
+        <mi>j</mi>
+      </msup>
+      <msup>
+        <mrow>
+          <mo stretchy="false">(</mo>
+          <mn>1</mn>
+          <mo>−</mo>
+          <mi>p</mi>
+          <mo stretchy="false">)</mo>
+        </mrow>
+        <mrow>
+          <mi>n</mi>
+          <mo>−</mo>
+          <mi>j</mi>
+        </mrow>
+      </msup>
+      <mo>≤</mo>
+      <mi>α</mi>
+      <mo stretchy="false">{'}'}</mo>
+    </Row2>
+    <Row2 lead={<mi>p</mi>}>
+      <mo>=</mo>
+      <mfrac>
+        <mn>1</mn>
+        <mi>c</mi>
+      </mfrac>
+    </Row2>
+  </mtable>
+);
+
+export const KalmanModelNarrow = () => (
+  <mtable columnalign="right left" columnspacing="0.3em">
+    <Row2 lead={<Sub base={<mi>x</mi>} sub={<T />} />}>
+      <mo>=</mo>
+      <mi>A</mi>
+      <Sub base={<mi>x</mi>} sub={<Tm1 />} />
+      <mo>+</mo>
+      <Sub base={<mi>w</mi>} sub={<T />} />
+    </Row2>
+    <Row2 lead={<Sub base={<mi>w</mi>} sub={<T />} />}>
+      <mo>∼</mo>
+      <mi mathvariant="script">N</mi>
+      <mo stretchy="false">(</mo>
+      <mn>0</mn>
+      <mo>,</mo>
+      <mi>W</mi>
+      <mo stretchy="false">)</mo>
+    </Row2>
+    <Row2 lead={<Sub base={<mi>y</mi>} sub={<T />} />}>
+      <mo>=</mo>
+      <mi>H</mi>
+      <Sub base={<mi>x</mi>} sub={<T />} />
+      <mo>+</mo>
+      <Sub base={<mi>q</mi>} sub={<T />} />
+    </Row2>
+    <Row2 lead={<Sub base={<mi>q</mi>} sub={<T />} />}>
+      <mo>∼</mo>
+      <mi mathvariant="script">N</mi>
+      <mo stretchy="false">(</mo>
+      <mn>0</mn>
+      <mo>,</mo>
+      <mi>Q</mi>
+      <mo stretchy="false">)</mo>
+    </Row2>
+  </mtable>
 );

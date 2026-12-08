@@ -293,90 +293,25 @@ const GROUPS: Group[] = [
   {
     out: 'app/fonts/deeplink.css',
     usedBy:
-      'app/routes/deeplink.tsx (EB Garamond for text and the wordmark, JetBrains Mono for data: the chrome of the whole microsite; the Latin EB Garamond file is preloaded)',
+      'app/routes/deeplink.tsx (Deeplink Garamond for text and small capitals, IM Fell English for titles and the wordmark, JetBrains Mono for figures: the lapis thread of the whole microsite; the Latin Deeplink Garamond and IM Fell English roman files are preloaded)',
     sources: [
-      { pkg: '@fontsource-variable/eb-garamond', css: ['wght.css', 'wght-italic.css'], family: 'EB Garamond' },
+      { pkg: 'upstream/deeplink-garamond', css: ['wght.css', 'wght-italic.css'], family: 'Deeplink Garamond', latinOnly: true },
+      { pkg: '@fontsource/im-fell-english', css: ['400.css', '400-italic.css'], family: 'IM Fell English', latinOnly: true },
       { pkg: '@fontsource-variable/jetbrains-mono', css: ['wght.css'], family: 'JetBrains Mono' },
     ],
   },
   {
-    out: 'app/fonts/deeplink-legacy.css',
+    out: 'app/fonts/deeplink-math.css',
     usedBy:
-      'app/routes/deeplink.$page.tsx, deeplink/atlas/$region.tsx and deeplink/capabilities/$id.tsx (IM Fell English and its small capitals: the pages not yet redesigned; deleted with the last of them)',
+      'app/routes/deeplink.tsx (STIX Two Math, the one face with an OpenType MATH table: every MathML formula on the Capability folios, the Instrument, Methods and Co-scientist pages; the file is preloaded on those routes)',
+    sources: [{ pkg: 'upstream/stix-two-math', css: ['400.css'], family: 'STIX Two Math' }],
+  },
+  {
+    out: 'app/fonts/deeplink-hero.css',
+    usedBy: 'app/routes/deeplink/index.tsx (IM Fell French Canon, roman and italic: the hero, 57.6px and up; both Latin files are preloaded)',
     sources: [
-      { pkg: '@fontsource/im-fell-english', css: ['400.css', '400-italic.css'], family: 'IM Fell English' },
-      { pkg: '@fontsource/im-fell-english-sc', css: ['400.css'], family: 'IM Fell English SC' },
+      { pkg: '@fontsource/im-fell-french-canon', css: ['400.css', '400-italic.css'], family: 'IM Fell French Canon', latinOnly: true },
     ],
-  },
-  {
-    out: 'app/fonts/deeplink-index.css',
-    usedBy: 'app/routes/deeplink/index.tsx (DM Serif Display, roman and italic: the poster headline; the Latin files are preloaded)',
-    sources: [{ pkg: '@fontsource/dm-serif-display', css: ['400.css', '400-italic.css'], family: 'DM Serif Display' }],
-  },
-  {
-    out: 'app/fonts/deeplink-bibliography.css',
-    usedBy: 'app/routes/deeplink/bibliography.tsx (STIX Two Text, roman and italic: journal text, real small caps)',
-    sources: [
-      { pkg: '@fontsource-variable/stix-two-text', css: ['wght.css', 'wght-italic.css'], family: 'STIX Two Text' },
-    ],
-  },
-  {
-    out: 'app/fonts/deeplink-glossary.css',
-    usedBy: 'app/routes/deeplink/glossary.tsx (Brygada 1918, roman and italic: dictionary headwords)',
-    sources: [
-      { pkg: '@fontsource-variable/brygada-1918', css: ['wght.css', 'wght-italic.css'], family: 'Brygada 1918' },
-    ],
-  },
-  {
-    out: 'app/fonts/deeplink-atlas.css',
-    usedBy: 'app/routes/deeplink/atlas/index.tsx (Cardo, roman, italic and bold: chart lettering; the Latin roman and italic files are preloaded)',
-    sources: [
-      { pkg: '@fontsource/cardo', css: ['400.css', '400-italic.css', '700.css'], family: 'Cardo', latinOnly: true },
-    ],
-  },
-  {
-    out: 'app/fonts/deeplink-region.css',
-    usedBy: 'app/routes/deeplink/atlas/$region.tsx (Old Standard TT: nineteenth-century plate captions; the Latin roman file is preloaded)',
-    sources: [
-      {
-        pkg: '@fontsource/old-standard-tt',
-        css: ['400.css', '400-italic.css', '700.css'],
-        family: 'Old Standard TT',
-        latinOnly: true,
-      },
-    ],
-  },
-  {
-    out: 'app/fonts/deeplink-capabilities.css',
-    usedBy: 'app/routes/deeplink/capabilities/index.tsx (Antonio silkscreen caps and Chivo Mono labels; the Latin files are preloaded)',
-    sources: [
-      { pkg: '@fontsource-variable/antonio', css: ['wght.css'], family: 'Antonio', latinOnly: true },
-      { pkg: '@fontsource-variable/chivo-mono', css: ['wght.css'], family: 'Chivo Mono', latinOnly: true },
-    ],
-  },
-  {
-    out: 'app/fonts/deeplink-capability.css',
-    usedBy: 'app/routes/deeplink/capabilities/$id.tsx (Fira Sans: protocol titles, step numerals and tabular figures; the Latin 700 file is preloaded)',
-    sources: [
-      {
-        pkg: '@fontsource/fira-sans',
-        css: ['400.css', '400-italic.css', '600.css', '700.css'],
-        family: 'Fira Sans',
-        latinOnly: true,
-      },
-    ],
-  },
-  {
-    out: 'app/fonts/deeplink-cosci.css',
-    usedBy: 'app/routes/deeplink/co-scientist.tsx (Zilla Slab: notebook heads; the Latin 700 file is preloaded)',
-    sources: [
-      { pkg: '@fontsource/zilla-slab', css: ['500.css', '700.css'], family: 'Zilla Slab', latinOnly: true },
-    ],
-  },
-  {
-    out: 'app/fonts/deeplink-charter.css',
-    usedBy: 'app/routes/deeplink/charter.tsx (Bellefair: inscriptional capitals; the Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource/bellefair', css: ['400.css'], family: 'Bellefair' }],
   },
   {
     out: 'app/fonts/rmh-fashion.css',
@@ -878,6 +813,8 @@ function vendor() {
   for (const [pkg, sheets] of wanted) {
     const from = join(ROOT, 'node_modules', pkg);
     const to = join(ROOT, VENDOR, pkg);
+    // A face committed by hand (upstream/...) or vendored earlier and since uninstalled stays as it is.
+    if (!existsSync(from) && (pkg.startsWith('upstream/') || existsSync(to))) continue;
     if (!existsSync(from)) throw new Error(`${pkg} is not installed: pnpm add -D ${pkg}, then re-run`);
     mkdirSync(join(to, 'files'), { recursive: true });
     for (const sheet of sheets) {

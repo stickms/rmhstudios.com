@@ -1,15 +1,14 @@
 import { createFileRoute, notFound } from '@tanstack/react-router';
+import mathFont from '@/app/fonts/vendor/upstream/stix-two-math/files/stix-two-math-dl-400-normal.woff2?url';
+import { preloadFont } from '@/lib/fonts/self-hosted';
 import { CapabilityPage } from '@/components/deeplink/pages/CapabilityPage';
 import { CAPABILITY_HEADS, deeplinkTitle, isCapabilityId } from '@/lib/deeplink/site';
 import capabilityCss from '@/components/deeplink/styles/capability.css?url';
 import figuresCss from '@/components/deeplink/styles/figures.css?url';
 import refsCss from '@/components/deeplink/styles/refs.css?url';
-import fontsCss from '@/app/fonts/deeplink-capability.css?url';
-import firaBold from '@/app/fonts/vendor/@fontsource/fira-sans/files/fira-sans-latin-700-normal.woff2?url';
-import { preloadFont } from '@/lib/fonts/self-hosted';
 import { buildCanonical, buildMeta, ogCardPath } from '@/lib/seo';
 
-// A laboratory protocol: Fira Sans for the heads and step numerals, linked here so no other page loads it.
+// A folio of the book of receipts; the face is the thread's.
 export const Route = createFileRoute('/deeplink/capabilities/$id')({
   beforeLoad: ({ params }) => {
     if (!isCapabilityId(params.id)) throw notFound();
@@ -27,8 +26,7 @@ export const Route = createFileRoute('/deeplink/capabilities/$id')({
       }),
       links: [
         buildCanonical(path),
-        { rel: 'stylesheet', href: fontsCss },
-        preloadFont(firaBold),
+        preloadFont(mathFont),
         { rel: 'stylesheet', href: refsCss },
         { rel: 'stylesheet', href: figuresCss },
         { rel: 'stylesheet', href: capabilityCss },

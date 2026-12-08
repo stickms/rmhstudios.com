@@ -1,148 +1,148 @@
-/* /deeplink — a print ground. DM Serif Display for the headline, EB Garamond for text, JetBrains Mono for data.
-   Ratios on bone #efeae0: ink #14110d 15.70:1, muted #5a544a 6.25:1, vermilion #b92d14 5.08:1 (text and the live tick);
-   #ffffff on vermilion 6.09:1. The strip chart's ticks (#8a8374) are decor: the DOM text never sits on one.
-   The ink band at the foot: bone on #14110d 15.70:1. */
+/* /deeplink: the frontispiece. Lapis ground (deeplink.css), the headline in foil (IM Fell French Canon) over a real
+   astrolabe, a vellum plate in the margin. Ratios: foil at its darkest texel #b8913e on the second bloom 4.33 (large text);
+   text #efe4c6 on lapis 12.2; ink #2b1e10 on vellum 13.04; carmine #b3263a on vellum 5.19; azurite #2d4fa8 on vellum 6.04.
+   Cost: the astrolabe is one mask-image (140 KB WebP at most) painted once; its turn is a scroll-driven animation on
+   the compositor (no script), only where the browser supports it and the reader allows motion. */
 
-.dl-root[data-dl-page='index'] {
-  --pg-bg: #efeae0;
-  --pg-ink: #14110d;
-  --pg-mute: #5a544a;
-  --pg-accent: #b92d14;
-  --pg-rule: #b92d14;
-  --pg-display: 'DM Serif Display', 'EB Garamond', Georgia, serif;
-  --ix-tick: #8a8374;
-  --ix-hot: #b92d14;
-  --ix-max: 1600px;
-}
-
+.dl-root[data-dl-page='index'] { --ix-max: 1600px; --ix-pad: var(--dl-pad); --ix-tick: #5b4731; --ix-hot: #b3263a; }
 .ix { --ix-pad: var(--dl-pad); }
-.ix-h2 { font-family: var(--dl-serif); font-variant-caps: all-small-caps; letter-spacing: 0.08em; font-weight: 600; font-size: 20px; line-height: 1.2; margin-block-end: 20px; }
+.ix-h2 { font-size: 19px; line-height: 1.2; margin-block-end: 20px; color: var(--dl-gilt); font-variant-caps: all-small-caps; font-feature-settings: 'smcp', 'c2sc'; font-synthesis-small-caps: none; letter-spacing: 0.08em; font-weight: 500; }
+.dl-root:lang(ar) .ix-h2 { font-variant-caps: normal; letter-spacing: 0; font-size: 20px; }
 
-/* ── the hero: the strip chart and the gap ────────────────────────────── */
+/* ── the hero ─────────────────────────────────────────────────────────── */
 
-.ix-hero {
-  position: relative; isolation: isolate; overflow: hidden;
-  min-block-size: min(calc(100svh - 59px - env(safe-area-inset-top,0px)), 900px);
-  display: flex; align-items: flex-end;
-  border-block-end: 1px solid var(--pg-ink);
+.ix-hero { position: relative; isolation: isolate; overflow-x: clip; max-inline-size: var(--ix-max); margin-inline: auto; padding: clamp(32px, 6vw, 72px) var(--ix-pad) clamp(32px, 5vw, 72px); display: grid; gap: clamp(20px, 3vw, 40px); }
+/* Under 1100px the instrument is a small object in the flow, after the buttons: never behind the eyebrow, title or lede. */
+.dl-root .ix-astro { order: 2; justify-self: end; inline-size: clamp(180px, 46vw, 260px); opacity: 0.8; margin-block: -4px; }
+
+@media (min-width: 1100px) {
+  /* The hero is one screen tall and clips at its foot, so the cut falls on the viewport edge; the plate hangs at the top
+     end and the instrument's face rises from the foot below and beside it. */
+  .ix-hero { overflow: clip; min-block-size: calc(100svh - var(--dl-bar-h)); padding-block-start: clamp(24px, 4vh, 48px); }
+  .dl-root .ix-astro { position: absolute; z-index: -1; order: 0; inset-inline-end: -5%; inset-block-start: 31%; inline-size: clamp(480px, 46vw, 640px); margin: 0; opacity: 0.66; }
 }
-.ix-raster { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; z-index: -1; }
-.ix-hero-inner { position: relative; inline-size: 100%; max-inline-size: var(--ix-max); margin-inline: auto; padding: clamp(48px, 10vw, 140px) var(--ix-pad) clamp(24px, 3.4vw, 48px); display: grid; gap: clamp(14px, 1.8vw, 22px); justify-items: start; }
-.ix-eyebrow { font-family: var(--dl-mono); font-size: 12px; letter-spacing: 0.06em; color: var(--pg-mute); }
-.ix-title {
-  font-family: var(--pg-display); font-weight: 400; font-size: clamp(72px, 11.5vw, 190px); line-height: 0.88; letter-spacing: -0.03em;
-  margin-inline-start: -0.04em; margin-block: 0.02em;
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .dl-root .ix-astro { animation-name: ix-turn; animation-timing-function: linear; animation-fill-mode: both; animation-timeline: scroll(root block); animation-range: 0 120vh; }
+    @keyframes ix-turn { to { rotate: 40deg; } }
+  }
 }
+.ix-hero-inner { display: grid; gap: clamp(14px, 1.8vw, 22px); justify-items: start; min-inline-size: 0; }
+.ix-eyebrow { font-size: 17px; color: var(--dl-gilt); }
+.dl-root .ix-title {
+  font-family: var(--dl-canon); font-weight: 400; font-size: clamp(3.6rem, 12.5vw, 11.5rem); line-height: 0.92; white-space: nowrap; letter-spacing: -0.01em; margin-block: 0.02em;
+  padding-block-end: 0.12em; margin-block-end: -0.12em; max-inline-size: 100%;
+}
+.dl-root:lang(ar) .ix-title { font-family: var(--dl-serif); line-height: 1.15; }
 .ix-line { display: inline-block; }
-.ix-is { font-style: italic; color: var(--pg-accent); }
-.ix-sub { font-style: italic; font-size: clamp(22px, 2.2vw, 28px); line-height: 1.25; max-inline-size: 28em; }
-.ix-ctas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; }
-.dl-root .ix-cta {
-  display: inline-flex; align-items: center; min-block-size: 48px; padding-inline: 22px; text-decoration: none;
-  background: var(--pg-ink); color: var(--pg-bg); font-family: var(--dl-mono); font-size: 13px; letter-spacing: 0.04em;
-  border: 1px solid var(--pg-ink);
+@media (min-width: 1100px) { .dl-root .ix-title { font-size: clamp(3.6rem, 9.4vw, 9rem); } }
+.ix-is { font-style: italic; display: block; }
+.ix-sub { font-family: var(--dl-fell); font-style: italic; color: var(--dl-vellum); font-size: clamp(22px, 2.4vw, 30px); line-height: 1.25; max-inline-size: 28em; }
+.dl-root:lang(ar) .ix-sub { font-family: var(--dl-serif); font-style: normal; }
+.ix-ctas { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; }
+@media (max-width: 599px) { .ix-ctas { display: grid; inline-size: 100%; gap: 12px; } .dl-root .ix-ctas .dl-btn { inline-size: 100%; } }
+
+/* the raster plate, in the margin at 1100px and wider, after the buttons below that */
+.dl-root .ix-marginalia { order: 3; margin: 0; inline-size: 100%; max-inline-size: 560px; padding: 22px; }
+.ix-raster-box { position: relative; block-size: 250px; background: var(--dl-vellum-hi); border: 1px solid var(--dl-gilt-lo); overflow: clip; }
+.ix-raster { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
+.ix-honest { font-style: italic; font-size: 16px; line-height: 1.4; color: var(--dl-ink-soft); margin-block-start: 10px; }
+@media (min-width: 1100px) {
+  .ix-hero { grid-template-columns: minmax(0, 1fr) 380px; align-items: center; }
+  .dl-root .ix-marginalia { justify-self: end; align-self: start; margin-block-start: 8px; }
 }
-.dl-root .ix-cta:hover { background: var(--pg-accent); border-color: var(--pg-accent); color: #ffffff; }
-.ix-cta-line { display: inline-flex; align-items: center; min-block-size: 48px; font-family: var(--dl-mono); font-size: 13px; letter-spacing: 0.04em; text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 1px; }
-.ix-cta-line:hover { text-decoration-thickness: 2px; color: var(--pg-accent); }
-.ix-honest { font-family: var(--dl-mono); font-size: 12px; color: var(--pg-mute); }
-.ix-cta:focus-visible, .ix-cta-line:focus-visible { outline: 3px solid var(--pg-accent); outline-offset: 3px; }
 
 /* ── the claim: 7 / 5 columns with marginal counts ───────────────────── */
 
 .ix-claim, .ix-decoder, .ix-caps, .ix-ruler { max-inline-size: var(--ix-max); margin-inline: auto; padding-inline: var(--ix-pad); }
-.ix-claim { display: grid; gap: 32px; padding-block: clamp(56px, 8vw, 120px) clamp(48px, 6vw, 96px); }
-@media (min-width: 960px) { .ix-claim { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: clamp(40px, 6vw, 96px); } }
-.ix-claim .ix-h2 { font-family: var(--pg-display); font-variant-caps: normal; letter-spacing: -0.015em; font-weight: 400; font-size: clamp(32px, 4.2vw, 60px); line-height: 1.04; margin-block-end: 28px; text-wrap: balance; max-inline-size: 16em; }
-.ix-cols { display: grid; gap: 1.1em; font-size: 20px; line-height: 1.55; max-inline-size: 60ch; text-wrap: pretty; }
-@media (min-width: 1200px) { .ix-cols { max-inline-size: none; display: block; column-count: 2; column-gap: 48px; } .ix-cols > p { margin-block-end: 1em; break-inside: avoid; } }
-.ix-pull { font-family: var(--pg-display); font-style: italic; font-size: clamp(30px, 3.4vw, 44px); line-height: 1.05; color: var(--pg-accent); letter-spacing: -0.01em; }
-.ix-margin { display: grid; align-content: start; gap: 0; border-block-start: 1px solid var(--pg-ink); }
-.ix-margin li { display: grid; grid-template-columns: 6.5em minmax(0, 1fr); gap: 12px; align-items: baseline; padding-block: 14px; border-block-end: 1px solid var(--pg-ink); font-size: 17px; line-height: 1.3; }
-.ix-n { font-family: var(--dl-mono); font-size: 13px; font-variant-numeric: tabular-nums; color: var(--pg-accent); font-weight: 600; white-space: nowrap; }
+.ix-claim { display: grid; gap: 32px; padding-block: clamp(40px, 6vw, 96px) clamp(40px, 5vw, 80px); border-block-start: 1px solid var(--dl-gilt-lo); }
 
-/* ── the decoder: two hairlines, one reading ─────────────────────────── */
+.ix-claim .ix-h2-big { font-family: var(--dl-fell); font-variant-caps: normal; font-feature-settings: normal; letter-spacing: -0.005em; font-weight: 400; font-size: clamp(30px, 4vw, 54px); line-height: 1.08; margin-block-end: 28px; text-wrap: balance; max-inline-size: 16em; color: var(--dl-gilt); }
+.dl-root:lang(ar) .ix-claim .ix-h2-big { font-family: var(--dl-serif); line-height: 1.3; }
+.ix-cols { display: grid; gap: 1.1em; font-size: 19px; line-height: 1.55; max-inline-size: 60ch; text-wrap: pretty; color: var(--dl-text); }
+@media (min-width: 960px) { .ix-cols { max-inline-size: none; display: block; column-count: 2; column-gap: 48px; } .ix-cols > p { margin-block-end: 1em; break-inside: avoid; } }
+/* the illuminated initial: a lapis square, gilt frame, carmine letter; the paragraph keeps its whole first word */
+.ix-cols > p:first-child::first-letter { float: inline-start; font-family: var(--dl-fell); font-size: 2.6em; line-height: 1; color: var(--dl-carmine-hi); padding: 0.1em 0.14em 0.04em; margin-inline-end: 0.12em; margin-block-start: 0.06em; background: var(--dl-lapis-0); border: 1px solid var(--dl-gilt); }
+.dl-root:lang(ar) .ix-cols > p:first-child::first-letter { float: none; font: inherit; color: inherit; padding: 0; margin: 0; background: none; border: 0; }
+.ix-pull { font-family: var(--dl-fell); font-style: italic; font-size: clamp(28px, 3.2vw, 40px); line-height: 1.1; color: var(--dl-carmine-hi); }
+.dl-root:lang(ar) .ix-pull { font-family: var(--dl-serif); font-style: normal; }
+.ix-margin { display: grid; align-content: start; border-block-start: 1px solid var(--dl-gilt-lo); }
+@media (min-width: 960px) { .ix-margin { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 28px; border-block-end: 1px solid var(--dl-gilt-lo); } .ix-claim .ix-margin li { grid-template-columns: 1fr; gap: 4px; border-block-end: 0; } }
+.ix-margin li { display: grid; grid-template-columns: 5.5em minmax(0, 1fr); gap: 12px; align-items: baseline; padding-block: 14px; border-block-end: 1px solid var(--dl-gilt-lo); font-size: 18px; line-height: 1.3; color: var(--dl-text); }
+.ix-n { font-family: var(--dl-mono); font-size: 14px; font-variant-numeric: tabular-nums; color: var(--dl-gilt); font-weight: 600; white-space: nowrap; }
 
-.ix-decoder { padding-block: clamp(32px, 4vw, 56px); border-block-start: 1px solid var(--pg-ink); }
-.ix-decoder-grid { display: grid; gap: 28px; }
-@media (min-width: 960px) { .ix-decoder-grid { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: clamp(40px, 6vw, 96px); align-items: center; } }
+/* ── the decoder: one vellum plate on the lapis ──────────────────────── */
+
+.ix-decoder { padding-block: clamp(32px, 4vw, 56px); }
+.dl-root .ix-decoder-grid { display: grid; gap: 28px; }
+@media (min-width: 960px) { .dl-root .ix-decoder-grid { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: clamp(32px, 5vw, 72px); align-items: center; } }
+.ix-plot { min-inline-size: 0; }
 .ix-plot svg { inline-size: 100%; block-size: auto; overflow: visible; }
-.ix-zero { stroke: var(--pg-mute); stroke-width: 1; stroke-dasharray: 2 4; }
-.ix-axisline { stroke: var(--pg-ink); stroke-width: 1; }
-.ix-tick { font-family: var(--dl-mono); font-size: 11px; fill: var(--pg-mute); }
-.ix-true { fill: none; stroke: var(--pg-ink); stroke-width: 1.4; stroke-linejoin: round; }
-.ix-decoded { fill: none; stroke: var(--pg-accent); stroke-width: 1.4; stroke-dasharray: 5 3; stroke-linejoin: round; }
-.ix-legend { display: flex; gap: 8px 28px; flex-wrap: wrap; margin-block-start: 8px; font-family: var(--dl-mono); font-size: 12px; }
-.ix-key::before { content: ''; display: inline-block; inline-size: 28px; vertical-align: middle; margin-inline-end: 8px; border-block-start: 2px solid var(--pg-ink); }
-.ix-key-decoded { color: var(--pg-accent); }
-.ix-key-decoded::before { border-block-start: 2px dashed var(--pg-accent); }
-.ix-reading { display: grid; gap: 10px; justify-items: start; }
-.ix-r2 { font-family: var(--dl-mono); display: flex; align-items: baseline; gap: 12px; }
-.ix-r2-label { font-size: 14px; color: var(--pg-mute); }
-.ix-r2-value { font-size: clamp(56px, 7vw, 88px); line-height: 1; font-weight: 500; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.ix-zero { stroke: var(--dl-ink-soft); stroke-width: 1; stroke-dasharray: 2 4; }
+.ix-axisline { stroke: var(--dl-ink); stroke-width: 1; }
+.ix-tick { font-family: var(--dl-serif); font-size: 12px; fill: var(--dl-ink-soft); }
+.ix-true { fill: none; stroke: #2d4fa8; stroke-width: 2; stroke-linejoin: round; }
+.ix-decoded { fill: none; stroke: var(--dl-carmine); stroke-width: 2; stroke-dasharray: 6 3; stroke-linejoin: round; }
+.ix-legend { display: flex; gap: 8px 28px; flex-wrap: wrap; margin-block-start: 8px; font-size: 16px; color: var(--dl-ink); }
+.ix-key::before { content: ''; display: inline-block; inline-size: 28px; vertical-align: middle; margin-inline-end: 8px; border-block-start: 2px solid #2d4fa8; }
+.ix-key-decoded::before { border-block-start: 2px dashed var(--dl-carmine); }
+.ix-reading { display: grid; gap: 10px; justify-items: start; min-inline-size: 0; color: var(--dl-ink); }
+.ix-r2 { display: flex; align-items: baseline; gap: 12px; }
+.ix-r2-label { font-size: 16px; color: var(--dl-ink-soft); font-style: italic; }
+.ix-r2-value { font-family: var(--dl-mono); font-size: clamp(48px, 7vw, 80px); line-height: 1; font-weight: 500; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
 .ix-reading-line { font-size: 18px; line-height: 1.45; max-inline-size: 36em; text-wrap: pretty; }
-.ix-seed {
-  min-block-size: 44px; padding-inline: 18px; margin-block-start: 6px; cursor: pointer; font-family: var(--dl-mono); font-size: 13px; letter-spacing: 0.04em;
-  background: transparent; color: var(--pg-ink); border: 1px solid var(--pg-ink);
-}
-.ix-seed:hover { background: var(--pg-ink); color: var(--pg-bg); }
-.ix-seed:focus-visible, .ix-more:focus-visible, .ix-row:focus-visible, .ix-tickslab:focus-visible { outline: 3px solid var(--pg-accent); outline-offset: 3px; }
-.ix-more { display: inline-flex; align-items: center; min-block-size: 44px; font-family: var(--dl-mono); font-size: 13px; text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; }
-.ix-more:hover { color: var(--pg-accent); text-decoration-thickness: 2px; }
+.dl-root .ix-seed { margin-block-start: 6px; }
+.dl-root .ix-more { display: inline-flex; align-items: center; min-block-size: 44px; font-size: 17px; color: var(--dl-ink); text-decoration: underline; text-underline-offset: 5px; }
+.dl-root .ix-more:hover { text-decoration-thickness: 2px; }
+.dl-root .ix-caps .ix-more, .dl-root .ix-not .ix-more { color: var(--dl-gilt-hi); }
 
-/* ── the capabilities: a ledger, not cards ───────────────────────────── */
+/* ── the capabilities: a ledger ─────────────────────────────────────── */
 
-.ix-caps { padding-block: clamp(32px, 4vw, 56px) clamp(48px, 6vw, 88px); border-block-start: 1px solid var(--pg-ink); }
-.ix-ledger { border-block-start: 1px solid var(--pg-ink); }
-.ix-row {
-  display: grid; gap: 4px 24px; padding-block: 18px; text-decoration: none; border-block-end: 1px solid var(--pg-ink);
-  grid-template-columns: 2.4em minmax(0, 1fr);
+.ix-caps { padding-block: clamp(32px, 4vw, 56px) clamp(40px, 5vw, 72px); }
+.ix-ledger { border-block-start: 1px solid var(--dl-gilt-lo); }
+.dl-root .ix-row {
+  display: grid; gap: 4px 24px; padding-block: 18px; text-decoration: none; border-block-end: 1px solid var(--dl-gilt-lo);
+  grid-template-columns: 2.4em minmax(0, 1fr); color: var(--dl-text);
 }
-@media (min-width: 960px) { .ix-row { grid-template-columns: 3em minmax(0, 4fr) minmax(0, 4fr) minmax(0, 5fr); align-items: baseline; } }
-.ix-row:hover { background: #e6e0d2; }
-.ix-row-n { font-family: var(--dl-mono); font-size: 12px; color: var(--pg-mute); font-variant-numeric: tabular-nums; }
-.ix-row-name { font-family: var(--pg-display); font-size: clamp(26px, 2.6vw, 36px); line-height: 1.1; letter-spacing: -0.01em; grid-column: 2; }
-.ix-row-motto { font-style: italic; color: var(--pg-accent); font-size: 19px; grid-column: 2; }
-.ix-row-summary { font-size: 17px; line-height: 1.45; color: var(--pg-ink); grid-column: 2; max-inline-size: 38em; text-wrap: pretty; }
+@media (min-width: 960px) { .dl-root .ix-row { grid-template-columns: 3em minmax(0, 4fr) minmax(0, 4fr) minmax(0, 5fr); align-items: baseline; } }
+.ix-row:hover { background: rgb(19 35 94 / 0.55); }
+.ix-row-n { font-size: 15px; color: var(--dl-text-soft); font-variant-numeric: lining-nums tabular-nums; }
+.ix-row-name { font-family: var(--dl-fell); font-size: clamp(24px, 2.6vw, 34px); line-height: 1.12; grid-column: 2; color: var(--dl-gilt-hi); }
+.dl-root:lang(ar) .ix-row-name { font-family: var(--dl-serif); }
+.ix-row-motto { font-style: italic; color: var(--dl-text); font-size: 19px; grid-column: 2; }
+.ix-row-summary { font-size: 17px; line-height: 1.45; color: var(--dl-text-soft); grid-column: 2; max-inline-size: 38em; text-wrap: pretty; }
 @media (min-width: 960px) { .ix-row-name, .ix-row-motto, .ix-row-summary { grid-column: auto; } }
 .ix-row:hover .ix-row-name { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px; }
-.ix-loop-line { margin-block-start: 18px; font-size: 19px; display: flex; flex-wrap: wrap; gap: 0 18px; align-items: center; max-inline-size: 60ch; }
+.ix-loop-line { margin-block-start: 18px; font-size: 19px; display: flex; flex-wrap: wrap; gap: 0 18px; align-items: center; max-inline-size: 60ch; color: var(--dl-text); }
 
-/* ── the contents ruler ──────────────────────────────────────────────── */
+/* ── the contents ruler: a gilt scale, a ledger on phones ─────────────── */
 
-.ix-ruler { padding-block: clamp(32px, 4vw, 56px) clamp(56px, 8vw, 112px); border-block-start: 1px solid var(--pg-ink); }
-.ix-ticks { display: grid; border-block-start: 1px solid var(--pg-ink); }
-.ix-tickslab { display: grid; grid-template-columns: 2.4em minmax(0, 1fr); align-items: center; gap: 12px; min-block-size: 48px; text-decoration: none; border-block-end: 1px solid var(--pg-ink); }
-.ix-tick-n { font-family: var(--dl-mono); font-size: 12px; color: var(--pg-mute); font-variant-numeric: tabular-nums; }
-.ix-tick-name { font-size: 22px; line-height: 1.2; }
-.ix-tickslab:hover .ix-tick-name { color: var(--pg-accent); text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; }
+.ix-ruler { padding-block: clamp(32px, 4vw, 56px) clamp(48px, 6vw, 96px); }
+.ix-ticks { display: grid; border-block-start: 1px solid var(--dl-gilt-lo); }
+.dl-root .ix-tickslab { display: grid; grid-template-columns: 2.4em minmax(0, 1fr); align-items: center; gap: 12px; min-block-size: 48px; text-decoration: none; border-block-end: 1px solid var(--dl-gilt-lo); color: var(--dl-text); }
+.ix-tick-n { font-size: 15px; color: var(--dl-text-soft); font-variant-numeric: lining-nums tabular-nums; }
+.ix-tick-name { font-size: 21px; line-height: 1.2; }
+.ix-tickslab:hover .ix-tick-name { color: var(--dl-gilt-hi); text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; }
 @media (min-width: 900px) {
-  .ix-ticks { grid-template-columns: repeat(10, minmax(44px, 1fr)); border-block-start: 0; border-block-end: 1px solid var(--pg-ink); }
-  .ix-tickslab {
+  .ix-ticks { grid-template-columns: repeat(10, minmax(44px, 1fr)); border-block-start: 0; border-block-end: 1px solid var(--dl-gilt); }
+  .dl-root .ix-tickslab {
     position: relative; grid-template-columns: 1fr; grid-template-rows: auto 1fr; justify-items: start; align-items: start; gap: 10px;
-    min-block-size: 292px; padding: 12px 0 14px 10px; border-block-end: 0; border-inline-start: 1px solid var(--pg-ink);
+    min-block-size: 260px; padding: 12px 0 14px 10px; border-block-end: 0; border-inline-start: 1px solid var(--dl-gilt);
   }
-  .ix-tickslab::before { content: ''; position: absolute; inset-inline-start: -1px; inset-block-start: 0; block-size: 16px; border-inline-start: 3px solid var(--pg-accent); }
+  .ix-tickslab::before { content: ''; position: absolute; inset-inline-start: -1px; inset-block-start: 0; block-size: 16px; border-inline-start: 3px solid var(--dl-gilt); }
   .ix-tick-name { writing-mode: vertical-rl; transform: rotate(180deg); align-self: end; font-size: 19px; white-space: nowrap; }
-  .ix-tickslab:hover { background: #e6e0d2; }
+  .dl-root:lang(ar) .ix-tick-name { writing-mode: horizontal-tb; transform: none; white-space: normal; }
+  .ix-tickslab:hover { background: rgb(19 35 94 / 0.55); }
 }
 
-/* ── what it will not do: an ink band ────────────────────────────────── */
+/* ── what it will not do: the deepest lapis ───────────────────────────── */
 
-.ix-not { background: #14110d; color: #efeae0; }
-.ix-not :focus-visible { outline-color: #efeae0; }
-.ix-not-inner { max-inline-size: var(--ix-max); margin-inline: auto; padding: clamp(48px, 7vw, 104px) var(--ix-pad); display: grid; gap: 28px; }
+.ix-not { background: var(--dl-lapis-0); border-block-start: 1px solid var(--dl-gilt); }
+.ix-not-inner { max-inline-size: var(--ix-max); margin-inline: auto; padding: clamp(40px, 6vw, 96px) var(--ix-pad); display: grid; gap: 28px; }
 @media (min-width: 960px) { .ix-not-inner { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: clamp(40px, 6vw, 96px); } .ix-not-link { grid-column: 2; } }
-.ix-not-title { font-family: var(--pg-display); font-weight: 400; font-style: italic; font-size: clamp(44px, 6vw, 96px); line-height: 0.95; letter-spacing: -0.02em; text-wrap: balance; }
-.ix-not-list { display: grid; gap: 0; counter-reset: not; border-block-start: 1px solid #efeae0; }
-.ix-not-list li { counter-increment: not; display: grid; grid-template-columns: 2.2em minmax(0, 1fr); padding-block: 14px; border-block-end: 1px solid #5a544a; font-size: 20px; line-height: 1.45; max-inline-size: 40em; }
-.ix-not-list li::before { content: counter(not, decimal-leading-zero); font-family: var(--dl-mono); font-size: 12px; line-height: 2.2; color: #efeae0; }
-.ix-not-link { display: inline-flex; align-items: center; min-block-size: 44px; justify-self: start; font-family: var(--dl-mono); font-size: 13px; color: #efeae0; text-underline-offset: 5px; text-decoration-thickness: 1px; }
-
-@media (max-width: 899px) {
-  .ix-hero { min-block-size: calc(100svh - 59px - env(safe-area-inset-top,0px)); }
-  .ix-ctas { gap: 0 20px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ix-row, .ix-cta { transition: none; }
-}
+.ix-not-title { font-family: var(--dl-fell); font-weight: 400; font-style: italic; font-size: clamp(36px, 6vw, 80px); line-height: 1; color: var(--dl-gilt); text-wrap: balance; overflow-wrap: anywhere; }
+.dl-root:lang(ar) .ix-not-title { font-family: var(--dl-serif); font-style: normal; line-height: 1.25; }
+.ix-not-list { display: grid; counter-reset: not; border-block-start: 1px solid var(--dl-gilt-lo); }
+.ix-not-list li { counter-increment: not; display: grid; grid-template-columns: 2.2em minmax(0, 1fr); padding-block: 14px; border-block-end: 1px solid var(--dl-gilt-lo); font-size: 19px; line-height: 1.45; max-inline-size: 40em; color: var(--dl-text); }
+.ix-not-list li::before { content: counter(not, decimal-leading-zero); font-size: 15px; line-height: 2; color: var(--dl-gilt); font-variant-numeric: lining-nums; }
+.dl-root .ix-not-link { display: inline-flex; align-items: center; min-block-size: 44px; justify-self: start; font-size: 17px; color: var(--dl-gilt-hi); text-underline-offset: 5px; }

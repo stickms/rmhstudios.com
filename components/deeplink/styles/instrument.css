@@ -1,0 +1,103 @@
+/* /deeplink/instrument: the astrolabe bench. A black enamel glass (#08101f) in the mater's limb (360 gilt ticks, scale read inward;
+   proportions from the Regiomontanus astrolabe, Met 923639), the calculators as lapis-2 panels with a 1px gilt edge. Enamel series:
+   the trace gilt-hi #f6e3a1 14.9, the second series verdigris #6fd3c8 10.7 dashed, gilt-lo hairlines at the 25% stops, axis text-soft 10.4.
+   The pressed module says "On screen" and carries a filled mark and a start bar, not colour alone. No picture. */
+
+.dl-root[data-dl-page='instrument'] {
+  --pg-accent: #6fd3c8;
+  --in-screen: #08101f;
+  --in-trace: var(--dl-gilt-hi);
+  --in-trace-2: #6fd3c8;
+  --in-grid: var(--dl-gilt-lo);
+  --in-top: calc(var(--dl-bar-h) + env(safe-area-inset-top, 0px) + 16px);
+}
+
+.in { padding-block-end: clamp(32px, 5vw, 72px); }
+.dl-root .in-head { max-inline-size: 1600px; padding-block-end: 8px; min-block-size: 0; }
+.in-h1 { font-size: 1.6rem; letter-spacing: 0.08em; font-weight: 500; }
+.dl-root .in-head .dl-band-title { font-family: var(--dl-serif); }
+.in-head .dl-band-lede { font-size: 19px; max-inline-size: 34em; }
+
+.in-bench { display: grid; gap: clamp(20px, 3vw, 40px); max-inline-size: 1600px; margin-inline: auto; padding: 0 var(--dl-pad); }
+@media (min-width: 900px) and (min-height: 600px) { .in-bench { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: start; } .in-stage { position: sticky; top: var(--in-top); } }
+.in-stage { z-index: 5; }
+@media (max-width: 1099px) { .in-axes { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
+
+/* The screen in its mater: a graduated gilt limb (360 ticks, scale read inward) round a 4:3 enamel glass. From 600px the ring
+   is whole in a square; under 600px the ring is larger than the box and the glass fills it, so the limb shows as arcs at the
+   edges, as through the window of a case. */
+.in-screen { position: relative; margin: 0; display: grid; gap: 10px; color: var(--dl-text); }
+.in-screen-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+.in-mode { font-size: 17px; color: var(--dl-text); }
+.in-big { font-family: var(--dl-mono); font-size: clamp(26px, 3vw, 34px); line-height: 1; color: var(--dl-gilt-hi); font-variant-numeric: tabular-nums; }
+.in-big-unit { font-size: 14px; color: var(--dl-text-soft); }
+.in-ring { --ring: 100%; --glass: 66%; position: relative; aspect-ratio: 1; overflow: hidden; container-type: inline-size; }
+.in-limb { position: absolute; inset-block-start: 50%; left: 50%; inline-size: var(--ring); aspect-ratio: 1; translate: -50% -50%; max-inline-size: none; overflow: visible; }
+.in-limb-rim { fill: none; stroke: var(--dl-gilt); stroke-width: 2; }
+.in-limb-inner { fill: none; stroke: var(--dl-gilt); stroke-width: 1.2; }
+.in-limb-minor { fill: none; stroke: var(--dl-gilt-lo); stroke-width: 1; }
+.in-limb-major { fill: none; stroke: var(--dl-gilt); stroke-width: 1.4; }
+.in-limb-num { font-family: var(--dl-mono); font-size: 16px; fill: var(--dl-gilt); }
+.in-glass {
+  position: absolute; inset-block-start: 50%; left: 50%; inline-size: var(--glass); aspect-ratio: 4 / 3; translate: -50% -50%;
+  display: grid; grid-template-rows: minmax(0, 1fr) 24%; gap: 5px; padding: 6px; background: var(--in-screen); border: 1px solid var(--dl-gilt); direction: ltr;
+  --pg-ink: var(--dl-text); --pg-mute: var(--dl-text-soft);
+}
+.in-scope, .in-waterfall { display: block; inline-size: 100%; block-size: 100%; background: var(--in-screen); min-block-size: 0; }
+.in-scope { border: 1px solid var(--dl-gilt-lo); }
+.in-waterfall { border: 1px solid var(--dl-gilt-lo); }
+.in-bezel { position: absolute; inset-block-start: 6px; font-size: 14px; color: var(--dl-gilt); line-height: 1; }
+.in-bezel-v { inset-inline-start: 4px; }
+.in-bezel-t { inset-inline-end: 4px; }
+.in-bezel-engraving { margin: 0; text-align: center; font-size: 15px; color: var(--dl-gilt); line-height: 1.2; }
+.dl-root:lang(ar) .in-bezel, .dl-root:lang(ar) .in-bezel-engraving { font-variant-caps: normal; letter-spacing: 0; }
+.in-axes { font-family: var(--dl-mono); font-size: 12px; color: var(--dl-text-soft); line-height: 1.4; }
+@media (max-width: 599px) {
+  .in-ring { --ring: 150%; --glass: 94%; aspect-ratio: 1 / 0.86; }
+  .in-bezel { display: none; }
+}
+
+/* The calculators: lapis-2 panels. */
+.in-panel { display: grid; gap: 14px; --pg-ink: var(--dl-text); --pg-mute: var(--dl-text-soft); --pg-bg: var(--dl-lapis-2); --pg-accent: var(--dl-gilt); --dl-ink: var(--dl-text); --dl-vellum: var(--dl-lapis-2); --dl-s1: #6fd3c8; --dl-s2: var(--dl-gilt-hi); --dl-s3: #d0a8ff; }
+.in-module { display: grid; gap: 14px; padding: clamp(16px, 2.2vw, 26px); background: var(--dl-lapis-2); border: 1px solid var(--dl-gilt); }
+.in-module[data-active] { box-shadow: inset 4px 0 0 var(--dl-gilt-hi); }
+.dl-root:dir(rtl) .in-module[data-active] { box-shadow: inset -4px 0 0 var(--dl-gilt-hi); }
+.in-module-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+@media (max-width: 599px) {
+  /* The button gets its own row under the title; the title stops tracking out into three and four lines of capitals. */
+  .in-module-head { grid-template-columns: auto minmax(0, 1fr); row-gap: 8px; }
+  .in-module-head .in-select { grid-column: 1 / -1; justify-self: start; }
+  .in-module-title { letter-spacing: 0.04em; }
+}
+.in-module-num { font-family: var(--dl-mono); font-size: 13px; color: var(--dl-text-soft); }
+.in-module-title { font-weight: 500; font-size: 19px; line-height: 1.25; color: var(--dl-gilt); font-variant-caps: all-small-caps; font-feature-settings: 'smcp', 'c2sc'; letter-spacing: 0.08em; text-wrap: balance; }
+.dl-root:lang(ar) .in-module-title { font-variant-caps: normal; letter-spacing: 0; }
+.in-select { min-block-size: 44px; padding-inline: 14px; cursor: pointer; background: transparent; color: var(--dl-gilt-hi); border: 1px solid var(--dl-gilt); font-family: var(--dl-serif); font-size: 16px; font-variant-caps: all-small-caps; font-feature-settings: 'smcp', 'c2sc'; letter-spacing: 0.08em; }
+.dl-root:lang(ar) .in-select { font-variant-caps: normal; letter-spacing: 0; }
+.in-select:hover { border-color: var(--dl-gilt-hi); }
+.in-select[aria-pressed='true'] { background: var(--dl-gilt); color: var(--dl-lapis-0); }
+.in-select[aria-pressed='true']::before { content: '\25CF\00a0'; }
+
+.in-dials { display: grid; gap: 6px; }
+.in-dial { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 12px; }
+.in-dial-label { font-size: 17px; color: var(--dl-text); }
+.in-dial-value { unicode-bidi: isolate; font-family: var(--dl-mono); font-size: 16px; color: var(--dl-gilt-hi); font-variant-numeric: tabular-nums; }
+.in-dial-unit { font-size: 13px; color: var(--dl-text-soft); }
+.in-dial-input { grid-column: 1 / -1; inline-size: 100%; block-size: 44px; margin: 0; background: transparent; accent-color: var(--dl-gilt); cursor: pointer; }
+.in-readout { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); border-block-start: 1px solid var(--dl-gilt-lo); border-inline-start: 1px solid var(--dl-gilt-lo); background: var(--in-screen); }
+.in-readout > div { padding: 10px 12px; display: grid; gap: 4px; align-content: start; border-block-end: 1px solid var(--dl-gilt-lo); border-inline-end: 1px solid var(--dl-gilt-lo); }
+.in-readout dt { font-size: 15px; color: var(--dl-gilt-hi); line-height: 1.25; }
+.in-readout dd { margin: 0; font-family: var(--dl-mono); font-size: 24px; line-height: 1; color: #f1e6c8; font-variant-numeric: tabular-nums; }
+.in-readout-note { display: block; margin-block-start: 6px; font-family: var(--dl-serif); font-size: 15px; line-height: 1.3; color: var(--dl-carmine-hi); }
+.in-note { font-size: 17px; line-height: 1.5; color: var(--dl-text); max-inline-size: 60ch; text-wrap: pretty; }
+.in-module .dl-cite { color: var(--dl-gilt-hi); }
+.in-module .dl-eq { border-block-end-color: var(--dl-gilt-lo); }
+.in-module .dl-eq-body { font-size: 19px; }
+.in-module, .in-curves { --dl-scroll-bg: var(--dl-lapis-2); }
+.in-curves { --dl-scroll-bg: var(--dl-lapis-1); }
+.in-module .dl-figure { border-color: var(--dl-gilt-lo); margin-block: 8px 0; }
+
+.in-curves { max-inline-size: 1600px; margin-inline: auto; padding: clamp(24px, 3vw, 40px) var(--dl-pad) 0; display: grid; gap: 12px; --pg-ink: var(--dl-text); --pg-mute: var(--dl-text-soft); --pg-bg: var(--dl-lapis-1); --pg-accent: var(--dl-gilt); --dl-ink: var(--dl-text); --dl-vellum: var(--dl-lapis-1); --dl-s1: #6fd3c8; --dl-s2: var(--dl-gilt-hi); --dl-s3: #d0a8ff; }
+.in-curves > * { max-inline-size: 980px; }
+.in-next { font-size: 17px; font-variant-caps: all-small-caps; font-feature-settings: 'smcp', 'c2sc'; letter-spacing: 0.08em; }
+.in-next a { display: inline-flex; align-items: center; min-block-size: 44px; color: var(--dl-gilt-hi); text-underline-offset: 5px; }

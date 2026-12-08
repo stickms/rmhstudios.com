@@ -254,3 +254,37 @@ describe('effects behave', () => {
     expect(r.left + r.width).toBeLessThanOrEqual(1000);
   });
 });
+
+describe('inkAlpha and seamless (the Deeplink tools)', () => {
+  it('inkAlpha: paper is clear, ink is solid, the ramp is monotone and the fill is set', () => {
+    const img = fx.newImg(3, 1);
+    [255, 128, 0].forEach((v, i) => {
+      img.px.set([v, v, v, 255], i * 4);
+    });
+    const out = fx.inkAlpha(img, 60, 200, fx.hexToRgb('#d9b65c'));
+    expect(out.px[3]).toBe(0);
+    expect(out.px[11]).toBe(255);
+    expect(out.px[7]).toBeGreaterThan(out.px[3] as number);
+    expect(out.px[7]).toBeLessThan(out.px[11] as number);
+    expect([out.px[8], out.px[9], out.px[10]]).toEqual([0xd9, 0xb6, 0x5c]);
+  });
+
+  it('seamless: the left and right columns, and the top and bottom rows, nearly meet on a smooth fixture', () => {
+    const img = fx.newImg(64, 64);
+    for (let y = 0; y < 64; y += 1) for (let x = 0; x < 64; x += 1) img.px.set([x * 2, y * 2, 120, 255], (y * 64 + x) * 4);
+    const out = fx.seamless(img, 0.12);
+    for (let i = 0; i < 64; i += 1) {
+      for (let c = 0; c < 3; c += 1) {
+        // Opposite edges of the tile are neighbours in the source: they differ by one pixel step of the ramp (2 levels).
+        expect(Math.abs((out.px[i * 64 * 4 + c] as number) - (out.px[(i * 64 + 63) * 4 + c] as number))).toBeLessThanOrEqual(2.01);
+        expect(Math.abs((out.px[i * 4 + c] as number) - (out.px[(63 * 64 + i) * 4 + c] as number))).toBeLessThanOrEqual(2.01);
+      }
+    }
+  });
+
+  it('seamless: a uniform picture is returned unchanged', () => {
+    const img = fx.newImg(16, 16);
+    for (let i = 0; i < 16 * 16; i += 1) img.px.set([90, 80, 70, 255], i * 4);
+    expect(fx.toRaw(fx.seamless(img, 0.12))).toEqual(fx.toRaw(img));
+  });
+});
