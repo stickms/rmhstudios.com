@@ -315,60 +315,16 @@ const GROUPS: Group[] = [
   },
   {
     out: 'app/fonts/rmh-fashion.css',
-    usedBy: 'app/routes/rmh-fashion.tsx (Italiana display, Great Vibes script, Newsreader text: the whole microsite; Italiana’s Latin file is preloaded)',
+    usedBy:
+      'app/routes/rmh-fashion.tsx (Instrument Serif display and Newsreader text, capitals and tabular figures: the whole microsite, one scheme; the Latin Instrument Serif roman file and the Newsreader roman file are preloaded)',
     sources: [
-      { pkg: '@fontsource/italiana', css: ['400.css'], family: 'Italiana' },
-      { pkg: '@fontsource/great-vibes', css: ['400.css'], family: 'Great Vibes', omit: ['-greek-ext-'] },
+      { pkg: '@fontsource/instrument-serif', css: ['400.css', '400-italic.css'], family: 'Instrument Serif', latinOnly: true },
       {
         pkg: '@fontsource-variable/newsreader',
         css: ['wght.css', 'wght-italic.css'],
         family: 'Newsreader',
       },
     ],
-  },
-  // RMH Fashion, one display face per page (programme face registry): each sheet is linked by its own route only.
-  {
-    out: 'app/fonts/rmh-fashion-index.css',
-    usedBy: 'app/routes/rmh-fashion/index.tsx (Instrument Serif, the poster headline; its Latin files are preloaded)',
-    sources: [{ pkg: '@fontsource/instrument-serif', css: ['400.css', '400-italic.css'], family: 'Instrument Serif' }],
-  },
-  {
-    out: 'app/fonts/rmh-fashion-plan.css',
-    usedBy: 'app/routes/rmh-fashion/collections/index.tsx (Tenor Sans, the plan’s engraved lettering)',
-    sources: [{ pkg: '@fontsource/tenor-sans', css: ['400.css'], family: 'Tenor Sans' }],
-  },
-  {
-    out: 'app/fonts/rmh-fashion-album.css',
-    usedBy: 'app/routes/rmh-fashion/collections/$id.tsx (Prata, the album sheet’s look names)',
-    sources: [{ pkg: '@fontsource/prata', css: ['400.css'], family: 'Prata' }],
-  },
-  {
-    out: 'app/fonts/rmh-fashion-maison.css',
-    usedBy: 'app/routes/rmh-fashion/maison.tsx (Yeseva One, the house paper’s fat-face headline; Great Vibes for the founder’s signature)',
-    sources: [
-      { pkg: '@fontsource/yeseva-one', css: ['400.css'], family: 'Yeseva One' },
-      { pkg: '@fontsource/great-vibes', css: ['400.css'], family: 'Great Vibes', omit: ['-greek-ext-'] },
-    ],
-  },
-  {
-    out: 'app/fonts/rmh-fashion-lookbook.css',
-    usedBy: 'app/routes/rmh-fashion/lookbook.tsx (Archivo, narrow and heavy: the contact sheet’s frame numerals and title; its Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource-variable/archivo', css: ['wdth.css'], family: 'Archivo' }],
-  },
-  {
-    out: 'app/fonts/rmh-fashion-atelier.css',
-    usedBy: 'app/routes/rmh-fashion/atelier.tsx (Rufina, the cutting mat’s step titles; its Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource/rufina', css: ['400.css', '700.css'], family: 'Rufina', omit: ['-latin-ext-'] }],
-  },
-  {
-    out: 'app/fonts/rmh-fashion-appointments.css',
-    usedBy: 'app/routes/rmh-fashion/appointments.tsx (Urbanist, the salon clocks’ cards and the slot table; its Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource-variable/urbanist', css: ['wght.css'], family: 'Urbanist' }],
-  },
-  {
-    out: 'app/fonts/rmh-fashion-studio.css',
-    usedBy: 'app/routes/rmh-fashion/studio.tsx (Lustria, the fitting viewport’s look names; Latin only, so its Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource/lustria', css: ['400.css'], family: 'Lustria' }],
   },
   {
     out: 'app/fonts/rmh-capital.css',

@@ -2,7 +2,7 @@
  * /rmh-fashion/collections — "The plan". The four collections are four places on the plan of a palace and its
  * gardens, and you read the season by walking the axis: an orthogonal site plan (the Hall of Mirrors with its
  * seventeen arches, a parterre, the Grand Canal as a cross, the Orangerie's curved wall, the Petit Trianon in the
- * park) with a vermilion path through 1 to 4 that draws as you scroll. Markers are real links; focusing or hovering
+ * park) with a rose path through 1 to 4 that draws as you scroll. Markers are real links; focusing or hovering
  * one lifts its Heideloff plate off the plan. Under the plan: the four rooms (the "fly through the galleries" control
  * stays), then the défilé, all sixteen looks in a native scroller.
  *
@@ -144,10 +144,10 @@ export default function CollectionsPage() {
   return (
     <div className="pl">
       <header className="pl-head fx-wrap">
-        <p className="fx-mono pl-kicker">{t('nav.collections', { defaultValue: 'Collections' })}</p>
-        <h1 className="pl-title">{t('collections.title', { defaultValue: 'Four rooms of a palace' })}</h1>
+        <p className="fx-caps pl-kicker">{t('nav.collections', { defaultValue: 'Collections' })}</p>
+        <h1 className="pl-title fx-stitch-under">{t('collections.title', { defaultValue: 'Four rooms of a palace' })}</h1>
         <div className="pl-head-row">
-          <p className="pl-sub fx-mono">{t('collections.script', { defaultValue: 'Quatre collections, seize silhouettes' })}</p>
+          <p className="pl-sub fx-caps">{t('collections.script', { defaultValue: 'Quatre collections, seize silhouettes' })}</p>
           <p className="pl-lede">
             {t('collections.lede', {
               defaultValue:
@@ -179,7 +179,7 @@ export default function CollectionsPage() {
                 </span>
                 <span className="pl-pop" aria-hidden="true">
                   <img suppressHydrationWarning src={PLATES[c.id].src} width={PLATES[c.id].width} height={PLATES[c.id].height} alt="" loading="lazy" decoding="async" />
-                  <span className="pl-pop-season fx-mono">{c.copy.season}</span>
+                  <span className="pl-pop-season fx-caps">{c.copy.season}</span>
                   <span className="pl-pop-motto">{c.copy.motto}</span>
                 </span>
               </FLink>
@@ -193,7 +193,7 @@ export default function CollectionsPage() {
                 {i + 1}
               </span>
               <div>
-                <p className="pl-legend-season fx-mono">{c.copy.season}</p>
+                <p className="pl-legend-season fx-caps">{c.copy.season}</p>
                 <FLink to={`/rmh-fashion/collections/${c.id}`} className="pl-legend-name fx-link">
                   {c.copy.name}
                 </FLink>
@@ -224,7 +224,7 @@ export default function CollectionsPage() {
                 decoding="async"
               />
               <div className="pl-room-copy">
-                <p className="fx-mono pl-room-meta">
+                <p className="fx-caps pl-room-meta">
                   {String(i + 1).padStart(2, '0')} · {c.copy.season}
                 </p>
                 <h2 className="pl-room-name">
@@ -245,7 +245,7 @@ export default function CollectionsPage() {
 
       <section className="pl-defile" aria-labelledby="rmhf-runway">
         <div className="fx-wrap">
-          <p className="fx-mono pl-kicker">{t('collections.runway-kicker', { defaultValue: 'The défilé' })}</p>
+          <p className="fx-caps pl-kicker">{t('collections.runway-kicker', { defaultValue: 'The défilé' })}</p>
           <h2 id="rmhf-runway" className="pl-h2">
             {t('collections.runway-heading', { defaultValue: 'Every look, in order.' })}
           </h2>
@@ -254,12 +254,12 @@ export default function CollectionsPage() {
           {collections.flatMap((c) => c.looks.map((l) => ({ c, l }))).map(({ c, l }, i) => (
             <li key={l.look.id}>
               <FLink to={`/rmh-fashion/collections/${c.id}`} hash={l.look.id} className="pl-look">
-                <span className="pl-look-no fx-mono">{String(i + 1).padStart(2, '0')}</span>
+                <span className="pl-look-no fx-caps">{String(i + 1).padStart(2, '0')}</span>
                 <span className="pl-look-frame">
                   <FashionPlate outfit={outfitForLook(l.look.id)} />
                 </span>
                 <span className="pl-look-name">{l.copy.name}</span>
-                <span className="pl-look-col fx-mono">{c.copy.name}</span>
+                <span className="pl-look-col fx-caps">{c.copy.name}</span>
               </FLink>
             </li>
           ))}

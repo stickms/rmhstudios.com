@@ -89,21 +89,6 @@ export function RouteStitch() {
 
 /* ── nav and menu ────────────────────────────────────────────────────────── */
 
-/** Each destination's own accent: the hatch on its pattern piece previews the page it opens. */
-const HUES: Record<string, string> = {
-  '/rmh-fashion/maison': '#6e1b26',
-  '/rmh-fashion/collections': '#a8321f',
-  '/rmh-fashion/atelier': '#1f4b39',
-  '/rmh-fashion/studio': '#2f5e86',
-  '/rmh-fashion/lookbook': '#b0300e',
-  '/rmh-fashion/appointments': '#7a5a12',
-  '/rmh-fashion': '#6e1b26',
-  'galerie-des-glaces': '#2f5e86',
-  'petit-trianon': '#4a5e2a',
-  'fetes-de-nuit': '#5a3f8a',
-  orangerie: '#7a3414',
-};
-
 /** The grain-line arrow every pattern piece carries. */
 function Grain() {
   return (
@@ -164,46 +149,51 @@ export function MenuOverlay({
     };
   }, [open, onClose]);
 
-  const piece = (to: FashionTo, hue: string, name: string, sub?: string, small?: boolean) => (
-    <li key={to}>
-      <FLink
-        to={to}
-        className={`fx-piece${small ? ' fx-piece-sm' : ''}`}
-        style={{ ['--hue' as string]: HUES[hue] }}
-        aria-current={pathname === to ? 'page' : undefined}
-        onClick={onClose}
-      >
-        <Grain />
-        <span className="fx-piece-name">{name}</span>
-        {sub ? <span className="fx-piece-sub">{sub}</span> : null}
-      </FLink>
-    </li>
-  );
+  const piece = (to: FashionTo, name: string, sub?: string, small?: boolean) => {
+    const here = pathname === to;
+    return (
+      <li key={to}>
+        <FLink
+          to={to}
+          className={`fx-piece${small ? ' fx-piece-sm' : ''}`}
+          aria-current={here ? 'page' : undefined}
+          onClick={onClose}
+        >
+          <Grain />
+          <span className="fx-piece-name">{name}</span>
+          {here ? (
+            <span className="fx-piece-sub">{t('nav.here', { defaultValue: 'You are here' })}</span>
+          ) : sub ? (
+            <span className="fx-piece-sub">{sub}</span>
+          ) : null}
+        </FLink>
+      </li>
+    );
+  };
 
   return (
     <div id="rmhf-menu" ref={menu} className="fx-menu" data-open={open ? 'true' : 'false'} hidden={!open}>
       <nav className="fx-menu-in" aria-label={t('nav.menu-label', { defaultValue: 'Menu' })}>
         <ul className="fx-pieces">
-          {items.map((item) => piece(item.to, item.to, item.label))}
-          {piece('/rmh-fashion', '/rmh-fashion', t('nav.home', { defaultValue: 'Home' }), undefined, true)}
+          {items.map((item) => piece(item.to, item.label))}
+          {piece('/rmh-fashion', t('nav.home', { defaultValue: 'Home' }), undefined, true)}
           {piece(
-            '/rmh-fashion/appointments',
             '/rmh-fashion/appointments',
             t('footer.appointments', { defaultValue: 'Salons and appointments' }),
             undefined,
             true,
           )}
         </ul>
-        <h2 className="fx-mono">{t('footer.collections', { defaultValue: 'Collections' })}</h2>
+        <h2 className="fx-caps">{t('footer.collections', { defaultValue: 'Collections' })}</h2>
         <ul className="fx-pieces">
-          {collections.map((c) => piece(`/rmh-fashion/collections/${c.id}`, c.id, c.copy.name, c.copy.season, true))}
+          {collections.map((c) => piece(`/rmh-fashion/collections/${c.id}`, c.copy.name, c.copy.season, true))}
         </ul>
       </nav>
     </div>
   );
 }
 
-/** The woven label: wordmark, five destinations, one filled control. It wears the page's ground and ink. */
+/** The woven label: wordmark, five destinations, one filled control. Blush and rose on every page. */
 export function Nav() {
   const { t } = useTranslation('c-rmhfashion');
   const items = useNavItems();
@@ -228,7 +218,10 @@ export function Nav() {
             <span className="fx-mono-mark" aria-hidden="true">
               RF
             </span>
-            <span>{t('brand', { defaultValue: 'RMH Fashion' })}</span>
+            <span className="fx-brand-word">
+              <span className="fx-brand-rmh">{t('brand-rmh', { defaultValue: 'RMH' })}</span>
+              <span className="fx-brand-name">{t('brand-name', { defaultValue: 'Fashion' })}</span>
+            </span>
           </Link>
           <nav className="fx-links" aria-label={t('nav.primary-label', { defaultValue: 'Primary' })}>
             {items.map((item) => (
@@ -304,7 +297,7 @@ export function Footer() {
             <CareMarks />
           </div>
           <div>
-            <h2 className="fx-mono">{t('footer.collections', { defaultValue: 'Collections' })}</h2>
+            <h2 className="fx-caps">{t('footer.collections', { defaultValue: 'Collections' })}</h2>
             <ul>
               {COLLECTION_IDS.map((id) => (
                 <li key={id}>
@@ -316,7 +309,7 @@ export function Footer() {
             </ul>
           </div>
           <div>
-            <h2 className="fx-mono">{t('footer.house', { defaultValue: 'The house' })}</h2>
+            <h2 className="fx-caps">{t('footer.house', { defaultValue: 'The house' })}</h2>
             <ul>
               <li>
                 <Link to="/rmh-fashion/maison" className="fx-link">
@@ -346,7 +339,7 @@ export function Footer() {
             </ul>
           </div>
           <div>
-            <h2 className="fx-mono">{t('footer.fibre', { defaultValue: 'Content' })}</h2>
+            <h2 className="fx-caps">{t('footer.fibre', { defaultValue: 'Content' })}</h2>
             <p className="fx-foot-note">
               {t('footer.note', {
                 defaultValue:

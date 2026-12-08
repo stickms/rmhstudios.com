@@ -204,10 +204,10 @@ export function FashionStudio({ initial, onMeasure }: { initial?: Outfit; onMeas
       <header className="flex flex-col gap-2">
         <p className="max-w-prose text-site-text-muted">
           {t(
-            'lede',
+            'lede-fit',
             {
               defaultValue:
-                'A wardrobe built around the person wearing it. Nothing here has a shape of its own — every garment is the part of the body it covers, plus its own thickness, so change the figure and the clothes change with it. Dress it, dye it, turn it, and poke it to send a wave across the whole outfit.',
+                'A wardrobe built around the person wearing it. Nothing here has a shape of its own: every garment is the part of the body it covers, plus its own thickness, so change the figure and the clothes change with it. Dress it, dye it, turn it, and poke it to send a wave across the whole outfit.',
             },
           )}
         </p>
