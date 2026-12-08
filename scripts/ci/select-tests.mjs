@@ -21,8 +21,14 @@
  *    `index` files and `?raw`-style queries. Static and dynamic imports, re-exports, `require`, `vi.mock` targets,
  *    `new URL(…, import.meta.url)` and `import.meta.glob` (expanded over the files on disk) are edges. A template
  *    import (`import(\`../features/${id}/feature\`)`) is expanded the way Vite does, as a glob; a computed one that
- *    cannot be (`import(name)`) makes its module unknowable, which is treated like reading the repository (3).
- *    A specifier that resolves to no file (a deleted module) still matches the changed path it named.
+ *    cannot be (`import(name)`) makes its module unknowable, which is treated like reading the repository (3), and
+ *    so does a file whose text does not lex. References are read with the comments blanked by a lexer that knows
+ *    strings, templates and regular expressions (`blankComments`), so a `/*` in a string cannot hide an import.
+ *    A specifier that resolves to no file (a deleted module) still matches the changed path it named, and a glob
+ *    still matches a changed path that is no longer on disk. A generated module that is built from its inputs
+ *    rather than importing them (`GENERATED_FROM`) is a node that imports them, whether or not it is on disk.
+ *    A changed `__snapshots__/<name>.snap` selects the test `<name>` beside the directory, and a changed data file
+ *    (not code, not under public/) that nothing imports selects the tests in its directory and its parent's.
  * 3. Plus every test that can reach a module which reads the repository as data, at any depth: the import graph
  *    cannot see a file opened with `readFileSync`, listed with `readdirSync`/`globSync`, or a command run with
  *    `execSync`/`spawnSync`, so those tests run whatever changed. The detection is a pattern, like
@@ -76,12 +82,165 @@ export const READS_REPOSITORY =
 export const NAMES_THE_CHECKOUT = /process\.cwd\(\)|import\.meta\.(dirname|filename|url)|\b__dirname\b|\b__filename\b|['"`]git\s/;
 const TEST_SIDE = /(^|\/)(__tests__|__mocks__|testing)\/|\.test\.(ts|tsx|mts|js|mjs)$/;
 
+/** In code, where the lexer has to look: a comment or regex start, a string, a template. Braces too inside `${}`. */
+const CODE_STOP = /[/'"`]/g;
+const CODE_STOP_IN_TEMPLATE = /[/'"`{}]/g;
+/** A `/` after one of these words starts a regular expression, not a division. */
+const REGEX_AFTER_WORD = new Set(['return', 'typeof', 'instanceof', 'in', 'of', 'new', 'delete', 'void', 'throw', 'case', 'do', 'else', 'yield', 'await']);
+const isWordChar = (code) =>
+  (code >= 48 && code <= 57) || (code >= 65 && code <= 90) || (code >= 97 && code <= 122) || code === 36 || code === 95 || code > 127;
+const isSpace = (code) => code === 32 || code === 9 || code === 10 || code === 13 || code === 11 || code === 12 || code === 0xa0 || code === 0xfeff;
+
 /**
- * The text without its comments, so prose that mentions `import (…)` or `git mv` is not read as code. Block
- * comments, and line comments that start a line; a trailing `// …` stays, which can only widen the answer.
+ * The text with every comment blanked, so prose that mentions `import (…)`, `git mv` or a `/*` glob is not read as
+ * code, and a comment inside an import's braces does not hide the import. A small lexer: it skips strings, template
+ * literals (with `${}` nesting) and regular expression literals, and replaces each comment's characters with spaces,
+ * keeping its line breaks, so offsets and lines stay where they were.
+ *
+ * `ok` is false when the text does not lex (an unterminated comment or template): the caller then treats the file as
+ * one the graph cannot see into, which widens the answer. A quote that does not close on its line ends at the line
+ * break (JSX text such as `Don't` is not a string), so a misread can only reach the end of that line.
+ * @param {string} source
+ * @returns {{ text: string, ok: boolean }}
  */
-export function stripComments(source) {
-  return source.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^[ \t]*\/\/.*$/gm, '');
+export function blankComments(source) {
+  const n = source.length;
+  const parts = [];
+  let last = 0;
+  let commentStart = -1;
+  let commentEnd = -1;
+  const blank = (start, end) => {
+    const comment = source.slice(start, end);
+    parts.push(source.slice(last, start), /[\r\n]/.test(comment) ? comment.replace(/[^\r\n]/g, ' ') : ' '.repeat(comment.length));
+    last = end;
+    commentStart = start;
+    commentEnd = end;
+  };
+  const lineEnd = (from) => {
+    const at = source.indexOf('\n', from);
+    return at < 0 ? n : at;
+  };
+  /** `${` depth stack: one entry per open substitution, counting the plain braces opened inside it. */
+  const braces = [];
+  /** From just inside a template's text: the index after its closing backtick or after a `${`, or -1. */
+  const template = (from) => {
+    for (let j = from; j < n; j++) {
+      const c = source.charCodeAt(j);
+      if (c === 92) j++; // backslash
+      else if (c === 96) return j + 1; // backtick
+      else if (c === 36 && source.charCodeAt(j + 1) === 123) {
+        braces.push(0);
+        return j + 2;
+      }
+    }
+    return -1;
+  };
+  /** Whether a `/` at `at` can start a regular expression, from the code before it. */
+  const regexAllowed = (at) => {
+    let k = at - 1;
+    for (;;) {
+      while (k >= 0 && isSpace(source.charCodeAt(k))) k--;
+      if (k >= commentStart && k < commentEnd) k = commentStart - 1;
+      else break;
+    }
+    if (k < 0) return true;
+    const code = source.charCodeAt(k);
+    if (isWordChar(code)) {
+      let start = k;
+      while (start > 0 && isWordChar(source.charCodeAt(start - 1))) start--;
+      return source.charCodeAt(start - 1) !== 46 && REGEX_AFTER_WORD.has(source.slice(start, k + 1));
+    }
+    // `)`/`]` end a value; a quote or backtick ends a string; `<` before `/` is a JSX closing tag. After `}` a
+    // regular expression starts a statement, on its own line; on the same line it is JSX text (`{a} / {b}`).
+    if (code === 125) return source.slice(k, at).includes('\n');
+    return !')]\'"`</'.includes(source[k]);
+  };
+  /** The index after a regular expression literal starting at `at`, or -1 when none closes on this line. */
+  const regex = (at) => {
+    let inClass = false;
+    for (let j = at + 1; j < n; j++) {
+      const c = source.charCodeAt(j);
+      if (c === 10 || c === 13) return -1;
+      if (c === 92) j++;
+      else if (c === 91) inClass = true;
+      else if (c === 93) inClass = false;
+      else if (c === 47 && !inClass) {
+        j++;
+        while (j < n && isWordChar(source.charCodeAt(j))) j++;
+        return j;
+      }
+    }
+    return -1;
+  };
+
+  let ok = true;
+  let i = 0;
+  if (source.startsWith('#!')) {
+    blank(0, lineEnd(0));
+    i = last;
+  }
+  while (i < n) {
+    const stop = braces.length ? CODE_STOP_IN_TEMPLATE : CODE_STOP;
+    stop.lastIndex = i;
+    const match = stop.exec(source);
+    if (!match) break;
+    i = match.index;
+    const c = source.charCodeAt(i);
+    if (c === 47) {
+      const next = source.charCodeAt(i + 1);
+      if (next === 47) {
+        blank(i, lineEnd(i));
+        i = last;
+      } else if (next === 42) {
+        const end = source.indexOf('*/', i + 2);
+        if (end < 0) {
+          ok = false;
+          break;
+        }
+        blank(i, end + 2);
+        i = last;
+      } else {
+        const end = regexAllowed(i) ? regex(i) : -1;
+        i = end > 0 ? end : i + 1;
+      }
+    } else if (c === 39 || c === 34) {
+      let j = i + 1;
+      for (; j < n; j++) {
+        const d = source.charCodeAt(j);
+        if (d === 92) j++;
+        else if (d === c) {
+          j++;
+          break;
+        } else if (d === 10) break;
+      }
+      i = j;
+    } else if (c === 96) {
+      i = template(i + 1);
+      if (i < 0) {
+        ok = false;
+        break;
+      }
+    } else if (c === 123) {
+      braces[braces.length - 1]++;
+      i++;
+    } else {
+      // `}`: closes a plain brace, or the innermost `${`, which resumes its template.
+      if (braces[braces.length - 1] > 0) {
+        braces[braces.length - 1]--;
+        i++;
+      } else {
+        braces.pop();
+        i = template(i + 1);
+        if (i < 0) {
+          ok = false;
+          break;
+        }
+      }
+    }
+  }
+  if (braces.length) ok = false;
+  parts.push(source.slice(last));
+  return { text: parts.join(''), ok };
 }
 
 /** Whether a module's own text makes it read the repository as data. */
@@ -108,20 +267,23 @@ function templateToGlob(body) {
 }
 
 /**
- * Every module reference in a source file.
+ * Every module reference in a source file, read from its text with the comments blanked (`blankComments`).
+ * `globs` are `import.meta.glob` patterns, matched as written; `templates` are template imports read as globs, which
+ * Vite also resolves without an extension or to an `index` file.
  * @param {string} source
- * @returns {{ specifiers: string[], globs: string[], computed: boolean }}
+ * @returns {{ specifiers: string[], globs: string[], templates: string[], computed: boolean }}
  */
 export function extractReferences(source) {
   const specifiers = [];
   const globs = [];
+  const templates = [];
   let computed = false;
   const add = (quote, body) => {
     if (quote !== '`') return void specifiers.push(body);
     const parsed = templateToGlob(body);
     if (!parsed) computed = true;
     else if (parsed.literal !== undefined) specifiers.push(parsed.literal);
-    else globs.push(parsed.glob);
+    else templates.push(parsed.glob);
   };
   for (const m of source.matchAll(/(?:^|[^.\w$])(?:import|export)\s*(?:[\w*{}\s,$]+?\s*from\s*)?(['"])([^'"\n]+)\1/g)) specifiers.push(m[2]);
   for (const m of source.matchAll(/(?:^|[^.\w$])(?:import|require)\s*\(\s*(['"`])((?:(?!\1)[^\\\n]|\\.)*)\1\s*[,)]/g)) add(m[1], m[2]);
@@ -132,7 +294,7 @@ export function extractReferences(source) {
   for (const m of source.matchAll(/import\.meta\.glob(?:<[^>]*>)?\s*\(\s*(\[[^\]]*\]|(['"`])[^'"`]*\2)/g)) {
     for (const lit of m[1].matchAll(/(['"`])([^'"`]*)\1/g)) if (!lit[2].startsWith('!')) globs.push(lit[2]);
   }
-  return { specifiers, globs, computed };
+  return { specifiers, globs, templates, computed };
 }
 
 /**
@@ -155,23 +317,56 @@ export function createResolver(files, aliases = {}, root = process.cwd()) {
     for (const ext of RESOLVE_EXTENSIONS) if (files.has(`${clean}/index${ext}`)) return `${clean}/index${ext}`;
     return null;
   };
-  return (from, specifier) => {
+  /** Where a specifier points, repository-relative, before any file is looked for; null for a package. */
+  const locate = (from, spec) => {
+    if (spec.startsWith('./') || spec.startsWith('../') || spec === '.' || spec === '..') return path.posix.join(path.posix.dirname(from), spec);
+    if (spec.startsWith('/')) return spec.slice(1);
+    for (const [key, dest] of aliasEntries) {
+      if (spec === key) return dest;
+      if (spec.startsWith(`${key}/`)) return path.posix.join(dest, spec.slice(key.length + 1));
+    }
+    return null;
+  };
+  const resolve = (from, specifier) => {
     const spec = specifier.split('?')[0];
     if (!spec) return null;
-    let target = null;
-    if (spec.startsWith('./') || spec.startsWith('../') || spec === '.' || spec === '..') target = path.posix.join(path.posix.dirname(from), spec);
-    else if (spec.startsWith('/')) target = spec.slice(1);
-    else {
-      for (const [key, dest] of aliasEntries) {
-        if (spec === key) { target = dest; break; }
-        if (spec.startsWith(`${key}/`)) { target = path.posix.join(dest, spec.slice(key.length + 1)); break; }
-      }
-    }
+    const target = locate(from, spec);
     if (target === null) return null; // a package: covered by the install inputs in GLOBAL
     if (target.startsWith('node_modules/') || target.includes('/node_modules/')) return null;
     return tryFile(target) ?? { missing: path.posix.normalize(target).replace(/\.(ts|tsx|mts|cts|js|jsx|mjs|cjs|json)$/, '') };
   };
+  /** A glob or template pattern made repository-relative, aliases included; a bare one reads as relative. */
+  resolve.pattern = (from, pattern) =>
+    path.posix.normalize(locate(from, pattern) ?? path.posix.join(path.posix.dirname(from), pattern));
+  return resolve;
 }
+
+/**
+ * Generated modules that no import links to what they are generated from: the generator reads its inputs from disk.
+ * Each is a node of the graph that imports its inputs (paths or globs), whether or not it is on disk; it is not in git,
+ * and on a node_modules cache hit no install has written it before the selection runs. A test that runs the generated
+ * code then reaches the sources it was built from.
+ *
+ * These are the outputs of `pnpm gen:code` and the main suite's global setup (scripts/vitest-global-gen.ts); the test
+ * checks the list against both. The other generated files are linked already: lib/api/route-table.server.ts, the
+ * i18n catalogs and lib/images/variants.gen.ts are committed (a stale one is in the diff, or a check test that reads
+ * the repository catches it), and docs/_generated/facts is only read with `readFileSync`, by modules that count as
+ * readers.
+ */
+export const GENERATED_FROM = {
+  // scripts/build-prepaint.ts bundles these two with esbuild; their imports carry the rest of lib/prepaint/.
+  'lib/prepaint/generated.ts': ['lib/prepaint/entry.ts', 'lib/prepaint/body-entry.ts'],
+  // scripts/gen-route-tree.ts: TanStack's generator over app/routes/ (it imports every route file when on disk).
+  'app/routeTree.gen.ts': ['app/routes/**'],
+};
+
+const CODE_EXTENSION = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs|json)$/;
+const SNAPSHOT = /^(.*\/)?__snapshots__\/([^/]+)\.snap$/;
+/** The directory a path's tests sit in, or beside: `` for the repository root. */
+const dirOf = (file) => {
+  const dir = path.posix.dirname(file);
+  return dir === '.' ? '' : dir;
+};
 
 /**
  * The decision, from the changed paths and the sources on disk.
@@ -195,27 +390,40 @@ export function selectTests({ changed, sources, files, aliases = {}, exclude = [
     if (!forward.has(from)) forward.set(from, new Set());
     forward.get(from).add(to);
   };
-  const readers = new Set();
+  /**
+   * Every glob with the module that holds it. A glob makes edges only to the files on disk, so a deleted file it
+   * matched is found here instead. `stem`: a template import, which also matches a path without its extension.
+   */
+  const globRecords = [];
   const fileList = [...files];
+  const addGlob = (glob, importer, stem) => {
+    const prefix = globPrefix(glob);
+    globRecords.push({ glob, importer, stem, prefix });
+    for (const candidate of fileList) if (candidate.startsWith(prefix) && globMatches(candidate, glob, stem)) edge(candidate, importer);
+  };
+  const generatedByStem = new Map(Object.keys(GENERATED_FROM).map((out) => [out.replace(CODE_EXTENSION, ''), out]));
+  for (const [out, inputs] of Object.entries(GENERATED_FROM)) for (const input of inputs) addGlob(input, out, false);
+
+  const readers = new Set();
   for (const [file, text] of sources) {
-    const source = stripComments(text);
+    const { text: source, ok } = blankComments(text);
+    // Text that does not lex cannot be read for references: count it as a reader, which runs its tests always.
+    if (!ok) readers.add(file);
     if (readsRepository(file, source)) readers.add(file);
-    const { specifiers, globs, computed } = extractReferences(source);
+    const { specifiers, globs, templates, computed } = extractReferences(source);
     if (computed) readers.add(file);
     for (const spec of specifiers) {
       const hit = resolve(file, spec);
       if (!hit) continue;
       if (typeof hit === 'string') edge(hit, file);
+      else if (generatedByStem.has(hit.missing)) edge(generatedByStem.get(hit.missing), file);
       else {
         if (!missingImporters.has(hit.missing)) missingImporters.set(hit.missing, new Set());
         missingImporters.get(hit.missing).add(file);
       }
     }
-    for (const pattern of globs) {
-      const base = pattern.startsWith('/') ? pattern.slice(1) : path.posix.join(path.posix.dirname(file), pattern);
-      const glob = path.posix.normalize(base);
-      for (const candidate of fileList) if (path.posix.matchesGlob(candidate, glob)) edge(candidate, file);
-    }
+    for (const pattern of globs) addGlob(resolve.pattern(file, pattern), file, false);
+    for (const pattern of templates) addGlob(resolve.pattern(file, pattern), file, true);
   }
 
   // The global setup's own imports are global too.
@@ -241,15 +449,47 @@ export function selectTests({ changed, sources, files, aliases = {}, exclude = [
     }
     return seen;
   };
+  const inSuite = (file) => TEST.test(file) && files.has(file) && !exclude.some((glob) => path.posix.matchesGlob(file, glob));
+  const allTests = fileList.filter(inSuite);
+  /** The in-suite tests in a directory and its `__tests__`. */
+  const testsIn = (dir) => {
+    const own = dir ? `${dir}/__tests__` : '__tests__';
+    return allTests.filter((test) => {
+      const at = dirOf(test);
+      return at === dir || at === own;
+    });
+  };
+
   const changedRoots = [];
   for (const file of changed) {
     changedRoots.push(file);
-    const stem = file.replace(/\.(ts|tsx|mts|cts|js|jsx|mjs|cjs|json)$/, '');
-    for (const from of missingImporters.get(stem) ?? []) changedRoots.push(from);
-    for (const from of missingImporters.get(stem.replace(/\/index$/, '')) ?? []) changedRoots.push(from);
+    let referenced = importers.has(file);
+    const stem = file.replace(CODE_EXTENSION, '');
+    for (const key of [stem, stem.replace(/\/index$/, '')]) {
+      for (const from of missingImporters.get(key) ?? []) {
+        changedRoots.push(from);
+        referenced = true;
+      }
+    }
+    // A glob that matched the path, whether the file is still on disk or was deleted.
+    for (const { glob, importer, stem: byStem, prefix } of globRecords) {
+      if (!file.startsWith(prefix) || !globMatches(file, glob, byStem)) continue;
+      changedRoots.push(importer);
+      referenced = true;
+    }
+    // A snapshot belongs to the test file beside its __snapshots__ directory.
+    const snapshot = SNAPSHOT.exec(file);
+    if (snapshot) changedRoots.push(`${snapshot[1] ?? ''}${snapshot[2]}`);
+    // A data file nothing imports may still be read by a test near it without the test's own code reading it (a
+    // file snapshot, a fixture a library loads by name): run the tests in its directory and its parent's, each with
+    // its __tests__. Not Markdown: prose is observed only by a test that reads it (a reader, run always) or
+    // imports it (`?raw`, an edge), and a guide's edit would otherwise run every test beside it.
+    if (!referenced && !CODE.test(file) && !file.endsWith('.md') && !file.startsWith('public/')) {
+      const dir = dirOf(file);
+      changedRoots.push(...testsIn(dir));
+      if (dir) changedRoots.push(...testsIn(dirOf(dir)));
+    }
   }
-  const inSuite = (file) => TEST.test(file) && files.has(file) && !exclude.some((glob) => path.posix.matchesGlob(file, glob));
-  const allTests = fileList.filter(inSuite);
   const selected = new Set();
   for (const file of reach(changedRoots)) if (inSuite(file)) selected.add(file);
   const fromChanges = selected.size;
@@ -262,6 +502,21 @@ export function selectTests({ changed, sources, files, aliases = {}, exclude = [
     reason: `${selected.size} of ${allTests.length} test files (${fromChanges} reach a changed file, the rest read the repository)`,
     tests: [...selected].sort(),
   };
+}
+
+/** The directories a glob names before its first pattern character: every path it matches starts with them. */
+function globPrefix(glob) {
+  const special = glob.search(/[*?[\]{}()!+@]/);
+  if (special < 0) return glob;
+  return glob.slice(0, glob.lastIndexOf('/', special) + 1);
+}
+
+/** Whether a path matches a glob; for a template import (`stem`), also the path without its extension or `/index`. */
+function globMatches(file, glob, stem) {
+  if (path.posix.matchesGlob(file, glob)) return true;
+  if (!stem || !CODE_EXTENSION.test(file)) return false;
+  const bare = file.replace(CODE_EXTENSION, '');
+  return path.posix.matchesGlob(bare, glob) || (bare.endsWith('/index') && path.posix.matchesGlob(bare.slice(0, -6), glob));
 }
 
 /** Every file on disk under `root`, repository-relative, minus dependencies and build output. */
