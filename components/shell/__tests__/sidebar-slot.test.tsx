@@ -209,8 +209,8 @@ describe('the current section (trackSections)', () => {
   });
 });
 
-describe('the reserved room (editions.css)', () => {
-  const css = read('components/shell/editions.css');
+describe('the reserved room (site-shell.css)', () => {
+  const css = read('components/shell/site-shell.css');
 
   it('is keyed on the page’s marker, which is in the server’s HTML, not on the portal’s contents', () => {
     expect(css).toContain('.site-shell:has([data-shell-sidebar-local]) .site-sidebar__inner {');

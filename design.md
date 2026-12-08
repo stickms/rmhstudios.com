@@ -73,8 +73,15 @@ The values live in `app/globals/tokens-themes.css` and are pinned, with the cont
 | `--site-success`       | `#167d3a` | `#3fb26b` | Confirmation                            |
 | `--site-radius`        | `8px`     | `8px`     | Controls, pictures                      |
 | `--site-radius-sm`     | `4px`     | `4px`     | Tags, small chips                       |
+| `--site-radius-pool`   | `28px`    | `28px`    | Meniscus pools and sheets               |
+| `--site-radius-pill`   | `999px`   | `999px`   | Meniscus pills, capsules, droplets      |
 | `--chrome-flat`        | `#737c87` | `#6b7480` | A chrome thumb at rest                  |
 | `--chrome-1` to `-6`   | see sheet | see sheet | The six stops of the chrome gradient    |
+
+Meniscus (owner, 2026-12-08) mixes its fills from these tokens rather than adding colours: `components/ui/liquid.css`
+defines `--lq-pool` (the ink at 3.5% over the page in Day, 7% in Night), `--lq-pool-2` and `--lq-pool-3` for hover and
+press, `--lq-sheet`, `--lq-rule`, the pearl rim `--lq-rim` (a 1px conic gradient), `--lq-media-radius` (the pool radius
+less 8px) and the press spring `--lq-spring`. The two radii above are on `:root` only, so Night inherits them.
 
 A design adds tokens when it needs them: a shadow, a second accent, a larger radius, a palette of its own. It gives them
 new names. The old glass, jelly, arc and shadow tokens and the opaque-surface, bright-border, dim-text and dim-accent

@@ -116,11 +116,11 @@ discrete item, a hollow dot per section heading, dotless items for prose and for
 
 ## 6. The shell
 
-`components/shell/SiteShell.tsx` mounts every `_site` page: a 176px column of the sections and the docked globe at the
-window's left edge on desktop, the page running the rest of the width, the docked globe alone on a phone, an optional
-320px margin (`NoMargin` opts a page out). Top-level routes (games, login, legal) are full-screen and outside it.
-`PageLayout` supplies the title block, the optional back link and breadcrumbs, and the content column; `PageFrame`
-supplies the column for a page whose content already names itself.
+`components/shell/SiteShell.tsx` mounts every `_site` page: from 1024px a 208px stem of the sections ending in the bulb
+that holds the docked globe, the page column beside it, and from 1280px a 344px margin (`NoMargin` opts a page out); on
+a phone a 56px bar (`ShellBar`) above the page and the docked globe in its dish (section 11, Meniscus). Top-level routes
+(games, login, legal) are full-screen and outside it. `PageLayout` supplies the title block, the optional back link and
+breadcrumbs, and the content column; `PageFrame` supplies the column for a page whose content already names itself.
 
 ## 7. Motion
 
@@ -183,14 +183,37 @@ the adapter that draws `surface-*` roles as app panels; `components/shared/AppSh
 Not rules: a description of the current look, so an edit to a shipped page can follow it. Each was the owner's request
 and each has its own document.
 
-- **Editions (owner, 2026-12-05 and 2026-12-06; `components/shell/editions.css`).** Every site page takes a layout after
-  shopify.com/editions (fall 2026), in RMH's own words and pictures: one bar across the top (`EditionsBar`, 50px, 60px
-  below 1024px; it scrolls away on iOS), and from 1024px the sections as a mono index at the left edge with a dot each.
-  The primary button is a pill in the ink; other buttons and a post's actions are quiet pills. A profile's head, a
-  community's header and a profile's activity are panels: the theme's ink at 6% mixed over its ground (opaque), a
-  hairline border, square corners. Every colour is mixed from the active theme's `--site-*` tokens (`--ed-*`,
-  `color-mix`), so every theme applies and the sheet writes no hex. Post body is 17/26 at 400 in the ink; meta is in the
-  muted token.
+- **Meniscus (owner, 2026-12-08; `components/ui/liquid.css`, `components/shell/site-shell.css`).** Liquid poured into
+  soft containers, in the theme's own ink. From 1280px the frame is three tracks, `208 / minmax(0, 592) / 344` with a
+  40px gap, centred (232 / 640 / 360 and 56 from 1600px; a `NoMargin` page runs fluid to 1680px); from 1024px to 1279px
+  it is the stem and one fluid column, and the stem carries the account row. The stem is a sticky sheet 16px inside the
+  window that pours from 1% of the ink at its top to the full pool at its foot, where it closes in a bulb whose radius
+  is half the stem's width; the globe (124px, 96px below 860px of height) sits concentric in the bulb, and in Night two
+  hairline rings and an 8% rim echo the sphere. Rows are 38px pills with a 20px line icon; the current one is a pearl
+  droplet (the page ground, a 1px conic rim, 600). The places below the four sections are one list in three groups
+  (play, trade, build) opened by a hairline. The margin starts with a search capsule and the account, then the lists and
+  the footer links. On a phone a 56px bar carries the mark, search, the inbox and the account, and the docked globe sits
+  in a dish of page ground with a soft halo, the only shadow in the system. The primary button is a flat ink droplet;
+  the others are quiet pills (`--lq-pool-2`); a press scales to 0.97 and springs back (none under Still or reduced
+  motion). Fields are pool pills, a rule tab strip is a capsule with the active tab as a droplet, and a floating overlay
+  is a pearl sheet with no shadow. A page head is a 32px 600 title with the description in the muted ink. A profile's
+  head, a community's header and a profile's activity are pools. The control restyles are scoped to `.site-shell`, so
+  the venture and service pages with their own schemes keep theirs.
+
+  References (SR1)
+
+  - kyh.io (Kaiyu Hsu, Awwwards nominee): took one object as the page's centre of gravity, here the globe in its bulb.
+    Left the squircle tiles' exact shape and the dark tile itself.
+  - pechschwarz (Awwwards nominee): took the pill-in-pill capsule (track as pool, thumb as droplet) and a Night that is
+    deep and soft, never black. Left the poured satin background and the brand's type.
+  - Content Software (Awwwards nominee): took the rounded sheet inset in its field with an even margin, the stem's 16px
+    of field all round. Left its iridescent colour entirely.
+  - Tirus (Awwwards nominee): took one tactile round object beside tight type and the brand row (round mark plus a 600
+    wordmark). Left the clay material.
+  - Siman Li (Awwwards nominee): took hairline-framed calm with small ambient facts. Left its layout and data widgets.
+  - Internal studies Living, Ma and Gallery (the owner's direction rounds, 2026-12-07): took the concentric rings around
+    the sphere (Living), the generous empty field (Ma) and the mat for a photograph in its pool (Gallery).
+
 - **The flyover and the 3D world were removed on 2026-12-08, at the owner's request.** The flyover was the sky canvas,
   the scroll-driven floor and the section gates behind the feed; the world was the three.js sheet `~` once opened. The
   feed and its rows (`HomeFeed`, `VirtualPostList`, `FeedRow`, `RMHarkCard`) are plain rows on the spine for now: their

@@ -89,9 +89,9 @@ describe('SiteShell renders complete without client hooks (B1, L1, L2)', () => {
     expect(out).toContain('data-chrome="ball"');
   });
 
-  it('has the words RMH Studios as the link home, room for the globe in the sidebar, and a search field in the margin', () => {
+  it('has the mark and the words RMH Studios as the link home, room for the globe in the sidebar, and a search field in the margin', () => {
     const out = html();
-    expect(out).toMatch(/site-sidebar__brand"><a [^>]*href="\/"[^>]*>RMH Studios<\/a>/);
+    expect(out).toMatch(/site-sidebar__brand"><a [^>]*href="\/"[^>]*><img [^>]*class="lq-mark"[^>]*\/?>RMH Studios<\/a>/);
     // The globe is ONE element for phone and desktop (GlobeNav); the sidebar only keeps its place.
     expect(out).toContain('site-sidebar__globe-space');
     expect(out.match(/data-chrome="ball"/g)).toHaveLength(1);
@@ -101,9 +101,10 @@ describe('SiteShell renders complete without client hooks (B1, L1, L2)', () => {
 
 describe('the sidebar never scrolls: the lists give way to the globe and the foot (owner, 2026-11-12)', () => {
   const shell = read('components/shell/site-shell.css');
-  it('is, top to bottom: the words, the other places, the globe, the handle', () => {
+  // Meniscus (owner, 2026-12-08): the account row sits above the bulb, which closes the stem at its foot.
+  it('is, top to bottom: the words, the other places, the handle, the bulb', () => {
     const out = html();
-    const order = ['site-sidebar__sections', 'site-sidebar__more', 'site-sidebar__globe-space', 'site-sidebar__account'].map(
+    const order = ['site-sidebar__sections', 'site-sidebar__more', 'site-sidebar__account', 'site-sidebar__globe-space'].map(
       (name) => out.indexOf(name),
     );
     expect(order.every((at) => at > 0)).toBe(true);
@@ -117,17 +118,18 @@ describe('the sidebar never scrolls: the lists give way to the globe and the foo
     // The second list takes what is left and the five words shrink only after it; the globe's place never shrinks.
     expect(shell).toMatch(/\.site-sidebar__more \{\s*flex: 1 1 0;/);
     expect(shell).toMatch(/\.site-sidebar__sections \{\s*flex: 0 1 auto;/);
-    expect(shell).toMatch(/\.site-sidebar__globe-space \{\s*flex: none;\s*block-size: 140px;/);
+    // The bulb is as tall as the stem is wide, so its round foot is concentric with the globe.
+    expect(shell).toMatch(/\.site-sidebar__globe-space \{[^}]*flex: none;\s*block-size: var\(--shell-nav, 208px\);/);
     expect(shell).toMatch(/flex-flow: column wrap;/);
   });
 
-  it('places the globe above the foot: 26px plus the handle and its gaps', () => {
+  it('centres the globe in the bulb: 16px of frame plus the bulb\'s radius less the globe\'s', () => {
     const css = read('components/shell/globe-nav.css');
     const desktop = /@media \(min-width: 1024px\) \{\s*\.globe-nav \{([^}]*)\}/.exec(css)![1]!;
-    expect(desktop).toContain('--globe-bottom: 94px');
+    // 16 + (208 - 124) / 2 = 58: the ball's centre is the bulb's centre.
+    expect(desktop).toContain('--globe-bottom: 58px');
     expect(shell).not.toContain('site-sidebar__write');
-    expect(shell).toMatch(/\.site-sidebar__account \{[^}]*margin-block-start: 14px;\s*block-size: 36px/);
-    expect(shell).toMatch(/\.site-sidebar__globe-space \{[^}]*margin-block-end: 18px/);
+    expect(shell).toMatch(/\.site-sidebar__account \{[^}]*margin-block-start: 8px;\s*block-size: 44px/);
   });
 });
 
@@ -176,14 +178,14 @@ describe('on desktop the docked globe is part of the sidebar, not a fixed layer 
 });
 
 describe('the sidebar lists the sections as words, and "You" is the account row (L4; owner, 2026-11-13)', () => {
-  it('Feed, Inbox, Explore, Create, as words, in that order: no "You", and Games leads the places below', () => {
+  it('Feed, Inbox, Explore, Create, in that order: no "You", and Games leads the places below', () => {
     // "You" is still a section (`/sections` lists it, and a profile knows where it is); the sidebar does not name it.
     // Games is a section too, but the sidebar lists it first among the places (owner, 2026-12-02).
     expect(SECTIONS.map((s) => s.id)).toEqual(['front', 'inbox', 'explore', 'create', 'games', 'you']);
     expect(SIDEBAR_SECTIONS.map((s) => s.id)).toEqual(['front', 'inbox', 'explore', 'create']);
     const out = html();
     const nav = /<nav class="site-sidebar__sections" aria-label="Sections">([\s\S]*?)<\/nav>/.exec(out)![1]!;
-    const labels = [...nav.matchAll(/<a [^>]*>([^<]+)</g)].map((m) => m[1]);
+    const labels = [...nav.matchAll(/<span class="site-sidebar__label">([^<]+)</g)].map((m) => m[1]);
     expect(labels).toEqual(['Feed', 'Inbox', 'Explore', 'Create']);
     // Nothing in the sidebar's lists is current on a profile: the account row is.
     expect(/<nav class="site-sidebar__sections"[\s\S]*?<\/nav>/.exec(html('/u/rmh'))![0]).not.toContain('aria-current');
@@ -202,7 +204,7 @@ describe('the sidebar lists the sections as words, and "You" is the account row 
     expect(isViewerPath('/u/rmh', null)).toBe(false);
   });
 
-  it('lists the other destinations as a second, quieter list of words', () => {
+  it('lists the other destinations as a second list, grouped by a hairline', () => {
     const out = html('/library');
     const nav = /<nav class="site-sidebar__more" aria-label="More places">([\s\S]*?)<\/nav>/.exec(out)![1]!;
     const hrefs = [...nav.matchAll(/<a [^>]*href="([^"]+)"/g)].map((m) => m[1]);
@@ -212,7 +214,9 @@ describe('the sidebar lists the sections as words, and "You" is the account row 
     // Nothing the four words already lead to, and nothing that needs an account or an admin when signed out.
     for (const href of ['/', '/explore', '/create', '/messages', '/admin']) expect(hrefs).not.toContain(href);
     expect(nav.match(/aria-current="page"/g)).toHaveLength(1);
-    expect(nav).not.toMatch(/<svg/);
+    // One list, its groups (play, trade, build) opened by `data-break`.
+    expect(nav.match(/<ul/g)).toHaveLength(1);
+    expect(nav.match(/data-break/g)!.length).toBeGreaterThanOrEqual(1);
   });
 
   it('marks the current section and no other', () => {
@@ -222,15 +226,17 @@ describe('the sidebar lists the sections as words, and "You" is the account row 
     expect(/href="\/explore"[^>]*aria-current="page"/.test(nav)).toBe(true);
   });
 
-  // The one top bar is the Editions bar (owner, 2026-12-05: "copy shopify 1:1"), as shopify.com/editions sets its own.
-  it('puts no icons beside the words, no sidebar button (it moved to the margin), and only the Editions bar on top', () => {
+  // Meniscus (owner, 2026-12-08): each row has a line icon (decorative, so aria-hidden), and the one top bar is the
+  // phone bar (`lq-bar`), hidden from 1024px where the stem carries the brand.
+  it('gives each row a hidden line icon, no sidebar button (it moved to the margin), and only the phone bar on top', () => {
     const out = html();
     const nav = /<nav class="site-sidebar__sections" aria-label="Sections">([\s\S]*?)<\/nav>/.exec(out)![1]!;
-    expect(nav).not.toContain('<svg');
+    expect(nav.match(/<svg/g)).toHaveLength(4);
+    expect(nav.match(/<svg[^>]*aria-hidden="true"/g)).toHaveLength(4);
     expect(out).toContain('site-margin__actions');
     expect(out).not.toMatch(/<a [^>]*data-variant="\w+"[^>]*>Write a post/);
     expect(out.match(/<header/g) ?? []).toHaveLength(1);
-    expect(out).toContain('<header class="ed-bar">');
+    expect(out).toContain('<header class="lq-bar">');
   });
 
   it('knows which pages own the primary button (R4)', () => {

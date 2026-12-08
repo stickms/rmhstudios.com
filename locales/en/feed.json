@@ -790,6 +790,8 @@
   "longest-label": "Longest",
   "lost": "Lost",
   "make-mod": "Make mod",
+  "margin-trend-posts_one": "{{count}} post",
+  "margin-trend-posts_other": "{{count}} posts",
   "mark-all-as-read": "Mark all as read",
   "mark-all-as-read-title": "Mark all conversations as read",
   "mark-all-read": "Mark all read",

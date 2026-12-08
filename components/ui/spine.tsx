@@ -57,7 +57,7 @@ export function SpineStation({
 }: {
   children: ReactNode;
   className?: string;
-  /** The edition's numbered section head (editions.css): only where the sections are a page's own, fixed contents. */
+  /** The edition's numbered section head (site-shell.css): only where the sections are a page's own, fixed contents. */
   numbered?: boolean;
 }) {
   return (

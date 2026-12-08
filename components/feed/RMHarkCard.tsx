@@ -487,7 +487,7 @@ export function RMHarkCard({ item }: RMHarkCardProps) {
               )}
 
               {/* Image / GIF: hidden behind a content warning when marked sensitive */}
-              {/* `post-media` lets a wide panel set the picture beside the words (components/shell/editions.css). */}
+              {/* `post-media` lets a wide panel set the picture beside the words. */}
               {(item.gifUrl || (item.imageUrls && item.imageUrls.length > 0)) && (
                 <div data-slot="post-media" className="mt-3">
                   <SensitiveMedia sensitive={item.isSensitive}>

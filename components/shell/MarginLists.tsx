@@ -18,8 +18,8 @@ type SuggestedUser = ExploreResult['suggestedUsers'][number];
 const TTL = 5 * 60_000;
 
 /**
- * The margin's two short lists (Steel L6): what is trending and who to follow, each under a `t-label` heading, rows on
- * rules. A person is a 32px avatar, the name, the handle and, when accounts the viewer follows already follow them, one
+ * The margin's two short lists (Meniscus): what is trending and who to follow, each under a 15/600 heading, rows that
+ * take a pool on hover. A person is a 40px avatar, the name, the handle and, when accounts the viewer follows already follow them, one
  * line saying who (owner, 2026-11-13: this replaces L6's "no pictures" for people; a tag still has none). It loads after
  * the main column, once the browser is idle, from the Explore data the old live rail used, and only at a width that
  * displays the margin (MarginColumn).
@@ -53,7 +53,7 @@ export default function MarginLists() {
     <>
       {tags.length > 0 && (
         <section className={cn('site-margin__group', arrival)}>
-          <h2 className="t-label">
+          <h2 className="site-margin__head">
             {t('trending', {
               defaultValue: 'Trending',
             })}
@@ -63,8 +63,14 @@ export default function MarginLists() {
               <li key={entry.tag}>
                 <Link to={`/tag/${entry.tag}` as string} className="site-margin__row">
                   {/* Isolated: a tag keeps its own direction, "#photography" in Arabic chrome, not "photography#". */}
-                  <bdi>#{entry.tag}</bdi>
-                  <span className="t-meta">{entry.count}</span>
+                  <bdi className="site-margin__row-title">#{entry.tag}</bdi>
+                  <span className="site-margin__row-meta">
+                    {t('margin-trend-posts', {
+                      count: entry.count,
+                      defaultValue_one: '{{count}} post',
+                      defaultValue_other: '{{count}} posts',
+                    })}
+                  </span>
                 </Link>
               </li>
             ))}
@@ -73,7 +79,7 @@ export default function MarginLists() {
       )}
       {people.length > 0 && (
         <section className={cn('site-margin__group', arrival)}>
-          <h2 className="t-label">
+          <h2 className="site-margin__head">
             {t('who-to-follow', {
               defaultValue: 'Who to follow',
             })}
@@ -133,15 +139,15 @@ function SuggestedPerson({ person }: { person: SuggestedUser }) {
 
   return (
     <Link to={`/u/${person.handle || person.id}` as string} className="site-margin__row site-margin__person">
-      <UserAvatar src={fresh.image} alt="" size={32} fallbackName={name ?? undefined} />
+      <UserAvatar src={fresh.image} alt="" size={40} fallbackName={name ?? undefined} />
       <span className="site-margin__person-text">
-        <span className="t-body block truncate font-semibold text-site-text">{name}</span>
+        <span className="site-margin__row-title block truncate">{name}</span>
         {person.handle && (
-          <span className="t-meta block truncate">
+          <span className="site-margin__row-meta block truncate">
             <bdi>@{person.handle}</bdi>
           </span>
         )}
-        {why && <span className="t-body mt-1 block text-site-text-muted">{why}</span>}
+        {why && <span className="site-margin__row-meta block">{why}</span>}
       </span>
     </Link>
   );

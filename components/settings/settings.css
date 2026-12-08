@@ -24,7 +24,7 @@
   color: var(--site-text-muted);
 }
 .settings-group[data-tone='danger'] .settings-group__title,
-/* The numbered station's ink (editions.css, 0,3,0) would tie with the rule above; [data-numbered] keeps the red. */
+/* The numbered station's ink (site-shell.css, 0,3,0) would tie with the rule above; [data-numbered] keeps the red. */
 .settings-group[data-tone='danger'] .settings-group__title[data-numbered] {
   color: var(--site-danger);
 }

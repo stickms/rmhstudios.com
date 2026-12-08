@@ -27,25 +27,26 @@
 }
 
 /* DESKTOP (owner, 2026-11-12: the globe is the liquid globe on desktop too, larger, and it expands when clicked).
-   Docked it is a 124px ball at the foot of the column of words: the frame starts at the window's edge and the column's
-   padding is 20px, so its left edge is that far in. Open it travels to the middle of the window and grows to 440px.
-   The sidebar's words still navigate (G9); the globe carries every destination.
+   Docked it is a 124px ball held in the BULB at the stem's foot (Meniscus, 2026-12-08; site-shell.css "THE BULB"):
+   centred across the stem's width, and its centre half the stem's width above the stem's bottom, so the bulb's curve
+   and the ball's run parallel with 42px of calm between them. Open it travels to the middle of the window and grows
+   to 440px. The stem's words still navigate (G9); the globe carries every destination.
 
    THE DOCK IS NOT FIXED HERE (owner, 2026-11-13: "globe doesn't seem to follow page overscrolling properly and floats
    above everything"). A fixed ball stays where it is while the page rubber-bands (a trackpad on macOS, a finger on an
-   iPad), and the sidebar it belongs to is sticky, so the sidebar's button and handle slid out from under it and back.
-   So .globe-nav is a grid item laid over the sidebar's cell with exactly the sticky geometry of .site-sidebar__inner
-   (site-shell.css: 16px off the top, `100dvh - 32px` tall), and the dock and the pin anchor are placed inside it. The
-   two boxes are the same box, so whatever the sidebar does (stick, scroll, bounce) the globe does with it. At rest the
-   ball is where it always was: `--globe-bottom` is still its distance from the bottom of the window, which the
-   opening move is computed from. The box takes no pointer; the ball does. The veil stays fixed: it covers the window. */
+   iPad), and the stem it belongs to is sticky, so the stem slid out from under it and back. So .globe-nav is a grid
+   item laid over the stem's cell with exactly the sticky geometry of .site-sidebar__inner (site-shell.css: 16px off
+   the top, `100dvh - 32px` tall), and the dock and the pin anchor are placed inside it. The two boxes are the same
+   box, so whatever the stem does (stick, scroll, bounce) the globe does with it. `--globe-bottom` is the ball's
+   distance from the bottom of the window: the stem's 16px, then half the stem's width less half the ball, which is
+   58px for the 208px stem and the 124px ball; the opening move is computed from it. `--frame-start` is the stem's
+   distance from the window's edge (site-shell.css). The box takes no pointer; the ball does. The veil stays fixed. */
 @media (min-width: 1024px) {
   .globe-nav {
     --globe-d: 124px;
     --globe-open-d: 440px;
-    --globe-start: 20px;
-    /* 26px off the edge, plus the sidebar's foot under it: the primary, the handle and their gaps (site-shell.css). */
-    --globe-bottom: 94px;
+    --globe-start: calc(var(--frame-start, 24px) + (var(--shell-nav, 208px) - var(--globe-d)) / 2);
+    --globe-bottom: 58px;
     --globe-shift: calc(50vw - var(--globe-start) - var(--globe-d) / 2);
     --globe-travel: calc(50dvh - var(--globe-bottom) - var(--globe-d) / 2);
     --globe-scale: 3.548;
@@ -64,7 +65,7 @@
   }
   .globe-nav .globe-nav__dock {
     position: absolute;
-    inset-inline-start: 20px;
+    inset-inline-start: calc((var(--shell-nav, 208px) - var(--globe-d)) / 2);
     /* The box ends 16px above the bottom of the window. */
     inset-block-end: calc(var(--globe-bottom) - 16px);
     translate: none;
@@ -75,8 +76,26 @@
   }
   .globe-nav .globe-nav__pins {
     position: absolute;
-    inset-inline-start: calc(24px + var(--globe-d) / 2);
+    inset-inline-start: calc(var(--shell-nav, 208px) / 2);
     inset-block-end: calc(var(--globe-bottom) - 16px + var(--globe-d) / 2);
+  }
+}
+/* A short window takes the 96px ball, still on the bulb's centre. A wide one has the 232px stem. */
+@media (min-width: 1024px) and (max-height: 860px) {
+  .globe-nav {
+    --globe-d: 96px;
+    --globe-scale: 4.583;
+    --globe-bottom: 72px;
+  }
+}
+@media (min-width: 1600px) {
+  .globe-nav {
+    --globe-bottom: 70px;
+  }
+}
+@media (min-width: 1600px) and (max-height: 860px) {
+  .globe-nav {
+    --globe-bottom: 84px;
   }
 }
 
@@ -130,6 +149,28 @@ html.ios-webkit .site-main:has(~ .globe-nav[data-open]) {
 }
 .globe-nav[data-open] .globe-nav__dock {
   z-index: var(--z-hub-orb-open);
+}
+/* THE DISH (phone, Meniscus): the docked ball sits in an 88px disc of the ground with the pearl rim and a 14px halo
+   of calm, concentric with it (44 = 32 + 12), so the page passes under a small pool of stillness rather than under a
+   bare ball. It is drawn by the dock's own box, not by a full-width layer, so nothing is painted along the bottom edge
+   (iOS edge contract); it fades as the globe leaves for the middle of the screen. */
+@media (max-width: 1023.98px) {
+  .globe-nav__dock::before {
+    content: '';
+    position: absolute;
+    inset: -12px;
+    border: 1px solid transparent;
+    border-radius: 50%;
+    background:
+      linear-gradient(var(--site-bg), var(--site-bg)) padding-box,
+      var(--lq-rim, var(--site-border)) border-box;
+    box-shadow: 0 0 18px 14px color-mix(in oklab, var(--site-bg) 82%, transparent);
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+  .globe-nav[data-open] .globe-nav__dock::before {
+    opacity: 0;
+  }
 }
 
 /* A control, so the doubled class: the base layer's button rules and the unlayered `:is(button, [role=button]) { border-radius }`
@@ -542,7 +583,8 @@ html.ios-webkit .site-main:has(~ .globe-nav[data-open]) {
   .globe-nav__veil,
   .globe-nav__pins,
   .globe-nav__bar,
-  .globe-nav__dot {
+  .globe-nav__dot,
+  .globe-nav__dock::before {
     transition: none;
   }
 }

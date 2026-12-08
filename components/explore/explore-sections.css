@@ -236,7 +236,7 @@
     order: -1;
     margin: 0;
   }
-  /* The dot sits in the sidebar's own column of dots (editions.css, `.site-sidebar__link::after`). */
+  /* The dot sits beside the stem's link rows (site-shell.css). */
   .site-sidebar__local .xs-rail .xi-index__row::after {
     content: '';
     position: absolute;

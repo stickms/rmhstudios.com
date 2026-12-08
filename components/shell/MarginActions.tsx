@@ -21,7 +21,7 @@ const ComposeModal = LazyComposeModal;
  *
  * "Back to top" is not there until the page is scrolled (`past`, from `MarginColumn`, which owns the sentinel). Then it
  * grows out of the compose icon, as it does on the phone: its slot widens from nothing in M3's 280 ms while its icon
- * fades in (M5), `.site-margin__top` in site-shell.css. Signed out there is no compose icon, so it is the row's only
+ * fades in (M5), `.site-margin__to-top` in site-shell.css. Signed out there is no compose icon, so it is the row's only
  * icon: it holds its place, at the same left edge the pen has, and just fades in (`data-solo`), like the phone's pill
  * does when it is alone. Hidden, it is `inert`, so it takes no tab stop and no press.
  */
@@ -66,7 +66,7 @@ export function MarginActions({ past }: { past: boolean }) {
         inert={!past}
         aria-label={topLabel}
         title={topLabel}
-        className="site-margin__top flex h-11 items-center justify-center rounded-full text-site-text hover:bg-site-bg-subtle"
+        className="site-margin__to-top flex h-11 items-center justify-center rounded-full text-site-text hover:bg-site-bg-subtle"
       >
         <ArrowUp className="h-5 w-5 shrink-0" aria-hidden />
       </button>

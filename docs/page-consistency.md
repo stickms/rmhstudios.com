@@ -60,10 +60,11 @@ function ExamplePage() {
 }
 ```
 
-`PageLayout` (`components/feed/PageLayout.tsx`) supplies the title block (`t-title`, no kicker above it), an optional
-description, an optional back link (`backTo`/`backLabel`), optional breadcrumbs, a `headerRight` slot and the content
-column at the right measure. There is no app-frame edge, no in-page sidebar and no fixed header: the shell owns
-navigation (the sidebar on desktop, the docked globe on a phone) and the page title scrolls with the page.
+`PageLayout` (`components/feed/PageLayout.tsx`) supplies the title block (`t-title`, no kicker above it; in the Meniscus
+shell a 32px 600 title with the description in the muted ink and the back link a quiet pill), an optional description,
+an optional back link (`backTo`/`backLabel`), optional breadcrumbs, a `headerRight` slot and the content column at the
+right measure. There is no app-frame edge, no in-page sidebar and no fixed header: the shell owns navigation (the
+sidebar on desktop, the docked globe on a phone) and the page title scrolls with the page.
 
 `rightSidebar` is not an in-page column: it is portalled into the shell's margin column, which exists only on wide
 desktop. Treat it as supplementary; anything load-bearing belongs in `children`. A page that needs no margin renders
@@ -84,12 +85,14 @@ designed from references (SR1) and put to the owner in its pull request.
 
 | Page family                                            | Shipped pattern                                                                                                                        |
 | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Feed, replies, a person's history                      | Home, Post and replies, Profile: one dot per post on a `Spine` of `RMHarkCard`s, drawn as panels (design-language.md §11)              |
+| Feed, replies, a person's history                      | Home, Post and replies, Profile: one dot per post on a `Spine` of `RMHarkCard`s (design-language.md §11)                               |
 | Reading                                                | Article: the table of contents is the spine; each section heading is a station, paragraphs are dotless `t-prose` items (`ArticleBody`) |
 | Messages                                               | Conversation and Inbox: one dot per message from the other person, or per unread thread                                                |
 | Settings and forms                                     | Settings: stations per group, each setting a row (name, one-line explanation, control at the end) (`SettingsSection`)                  |
 | Search and discovery                                   | Explore: the edition's hero, a numbered index and the web (design-language.md §11)                                                     |
 | Everything else (wallet, store, admin, library, tools) | A titled page of rows on rules, built from the dividers in `components/ui/rules.tsx`                                                   |
+| A group that stands apart (a profile's head, a card)   | A Meniscus pool: `lq-pool` (the ink at 3.5% over the page, 28px radius, no border, no shadow) (design-language.md §11)                 |
+| A switcher, a field, an action                         | `<Tabs>` (a capsule on the site tier), `Input` (a pool pill), `Button` (ink droplet for the one primary, quiet pills for the rest)     |
 
 ## 3. The consistency checklist
 

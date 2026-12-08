@@ -19,6 +19,9 @@
 //   globe    the docked globe is a button with aria-expanded=false that controls a nav; a tap opens it (aria-expanded
 //            flips, data-open is set, the pins are visible and inside the viewport); Escape closes it and focus returns
 //            to the button; once the move is over, frames stop again (nothing pending, nothing requested)
+// Then the scroll budget, on `/` (Meniscus: the stem's sticky pour, the bulb and the docked globe ride every scroll):
+//   budget   a scripted scroll: p95 of the frame deltas <= 16.7 ms at 1280 x 800, <= 20 ms at 390 x 844 under 4x CPU
+//            throttling (reported always, asserted with SITE_REST_STRICT_FRAMES=1: a software-GL box renders slower)
 //
 // Exits 1 on the first failure.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -163,6 +166,63 @@ try {
     // 15 ticks a second, each one frame of physics and one redraw of the ball.
     assert.ok(perSecond <= 36, `the idle drift asked for ${perSecond.toFixed(1)} frames a second (limit 36)`);
     await context.close();
+  }
+
+  // ── The scroll budget ──────────────────────────────────────────────────────
+  // Restored 2026-12-08 (it went with the flyover pass): the shell's sticky stem, its bulb and the docked globe move
+  // with every scroll, so a frame budget for scrolling the feed is held here.
+  {
+    const strict = Boolean(process.env.SITE_REST_STRICT_FRAMES);
+    const scrollFrames = (page, ms) =>
+      page.evaluate(
+        (ms) =>
+          new Promise((resolve) => {
+            const deltas = [];
+            const start = performance.now();
+            let last = start;
+            let dir = 8;
+            const step = (t) => {
+              deltas.push(t - last);
+              last = t;
+              const y = window.scrollY;
+              window.scrollBy(0, dir);
+              if (window.scrollY === y) dir = -dir;
+              if (t - start < ms) requestAnimationFrame(step);
+              else {
+                const sorted = deltas.slice(1).sort((a, b) => a - b);
+                resolve({ n: sorted.length, p50: sorted[Math.floor(sorted.length * 0.5)] ?? 0, p95: sorted[Math.floor(sorted.length * 0.95)] ?? 0 });
+              }
+            };
+            requestAnimationFrame(step);
+          }),
+        ms,
+      );
+    const cases = [
+      { name: '1280', ctx: { viewport: { width: 1280, height: 800 } }, throttle: 1, limit: 16.7 },
+      { name: '390', ctx: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, throttle: 4, limit: 20 },
+    ];
+    for (const c of cases) {
+      const context = await browser.newContext(c.ctx);
+      await context.addInitScript(() => {
+        try {
+          localStorage.setItem('rmh-welcome-seen-v1', '1');
+          localStorage.setItem('rmh-lang-picked-v1', '1');
+        } catch {
+          /* storage blocked */
+        }
+      });
+      const page = await context.newPage();
+      await page.goto(BASE + '/', { waitUntil: 'load' });
+      await page.waitForTimeout(2500);
+      const cdp = await context.newCDPSession(page);
+      if (c.throttle > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: c.throttle });
+      const ft = await scrollFrames(page, 4000);
+      if (c.throttle > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+      log(`scroll     ${c.name}: p50 ${ft.p50.toFixed(1)} ms, p95 ${ft.p95.toFixed(1)} ms over ${ft.n} frames (limit ${c.limit})`);
+      assert.ok(ft.n > 0, `scroll ${c.name}: no frame was measured`);
+      if (strict) assert.ok(ft.p95 <= c.limit, `scroll ${c.name}: p95 ${ft.p95.toFixed(1)} ms over ${c.limit}`);
+      await context.close();
+    }
   }
 
   // ── The phone globe ────────────────────────────────────────────────────────

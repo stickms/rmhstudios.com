@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { MarginActions } from './MarginActions';
 import { MarginFooter } from './MarginFooter';
+import { ShellAccount } from './ShellAccount';
 import { takeoverFor } from './margin-takeover';
 import { trackNotesMore } from './notes-more';
 import { useMarginSlotRef } from './margin-slot';
@@ -18,8 +19,8 @@ const MARGIN_SCROLL_THRESHOLD = 600;
 const MarginLists = lazy(() => import('./MarginLists'));
 
 /**
- * The margin column (Steel L6): a search field, then at most two short lists under `t-label` headings, then whatever
- * the page portals in (`ContextRail`). Nothing here is a card; the only pictures are the avatars in "Who to follow".
+ * The margin column (Meniscus): the search capsule and the account, then at most two short lists (Trending, Who to
+ * follow), then whatever the page portals in (`ContextRail`). Nothing here is a card; the only pictures are the avatars.
  *
  * The search field is a real GET form to `/explore`, so it works with scripting off; with scripting it navigates in
  * place. `/` still opens the command palette (KeyboardShortcuts).
@@ -96,23 +97,26 @@ export function MarginColumn() {
         {/* The notes scroll inside themselves when they are taller than the window, so the dock below keeps its own
             room and never lands on them (owner, 2026-12-06: "right sidebar also has a lot of overlap"). */}
         <div ref={trackNotesMore} className="site-margin__notes">
-          <form role="search" action="/explore" method="get" className="site-margin__search" onSubmit={submit}>
-            <label htmlFor={fieldId} className="sr-only">
-              {t('search', {
-                defaultValue: 'Search',
-              })}
-            </label>
-            <Input
-              id={fieldId}
-              type="search"
-              name="q"
-              autoComplete="off"
-              aria-keyshortcuts="/"
-              placeholder={t('search-site', {
-                defaultValue: 'Search RMH Studios',
-              })}
-            />
-          </form>
+          <div className="site-margin__top">
+            <form role="search" action="/explore" method="get" className="site-margin__search" onSubmit={submit}>
+              <label htmlFor={fieldId} className="sr-only">
+                {t('search', {
+                  defaultValue: 'Search',
+                })}
+              </label>
+              <Input
+                id={fieldId}
+                type="search"
+                name="q"
+                autoComplete="off"
+                aria-keyshortcuts="/"
+                placeholder={t('search-site', {
+                  defaultValue: 'Search RMH Studios',
+                })}
+              />
+            </form>
+            <ShellAccount />
+          </div>
           {displayed && (
             <ArrivalSuspense>
               <MarginLists />

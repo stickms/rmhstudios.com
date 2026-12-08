@@ -10,7 +10,7 @@ import { usePathname, useRenderedPathname } from './shell-router-state';
 import { useSectionLabels } from './use-section-labels';
 import { useInboxCount } from './use-inbox-count';
 import { useSidebarSlotRef } from './sidebar-slot';
-import { isNavGroup, isNavLeafActive, sidebarPlaces } from '@/lib/sidebar-nav';
+import { clusterPlaces, isNavGroup, isNavLeafActive, navIconFor, sidebarPlaces } from '@/lib/sidebar-nav';
 import { useLayoutStore } from '@/stores/layoutStore';
 import { useRiskSurfacesHidden } from '@/hooks/useRiskSurfacesHidden';
 import { isRiskSurfacePath } from '@/lib/economy/risk-surfaces';
@@ -26,16 +26,17 @@ const AccountMenu = lazy(() =>
 );
 
 /**
- * The desktop sidebar (Steel L4), top to bottom: the words "RMH Studios", the sections as words (Feed, Inbox, Explore,
- * Create), then Games and as many of the other places as the window's height leaves room for, the globe, the one ink primary, and at
- * the foot the account row (owner, 2026-11-12). It never scrolls: the globe and the foot keep their place and the lists
- * give way.
+ * The desktop STEM (Meniscus, 2026-12-08), top to bottom: the studio's mark and name, the four section words (Feed,
+ * Inbox, Explore, Create), the places in three groups (play and read; buy and trade; what the studio builds), each
+ * an icon and a word on one left edge, and at the foot the BULB where the globe sits. Between 1024 and 1279 the
+ * account row sits above the bulb; from 1280 the margin carries it. The current place is a pearl droplet. It never
+ * scrolls: the bulb keeps its place and the lists give way, a whole link at a time.
  *
  * THE ACCOUNT ROW IS "YOU" (owner, 2026-11-13). The avatar and handle are one link to the viewer's own profile, marked
- * current there; the three dots beside it open the account menu. Signed out, the row is "Sign in" ("All sections" is the last tab of Explore).
+ * current there; the three dots beside it open the account menu. Signed out, the row is "Sign in".
  *
  * It is plain markup with links, so it is complete with scripting off (B1). Below 1024px it is not displayed
- * (site-shell.css) and the phone globe is the navigator.
+ * (site-shell.css) and the phone bar and the globe navigate.
  */
 export function Sidebar() {
   const { t } = useTranslation('feed');
@@ -154,10 +155,12 @@ export function Sidebar() {
         <p className="site-sidebar__brand">
           <Link
             to="/"
+            className="lq-brand"
             aria-label={t('shell-home-aria', {
               defaultValue: 'RMH Studios front page',
             })}
           >
+            <img className="lq-mark" src="/favicon.svg" alt="" width={30} height={30} decoding="async" />
             {t('shell-brand', {
               defaultValue: 'RMH Studios',
             })}
@@ -175,6 +178,7 @@ export function Sidebar() {
               const label = labels[section.id];
               const active = current === section.id;
               const count = section.id === 'inbox' ? inbox : 0;
+              const Icon = navIconFor(section.href(null));
               return (
                 <li key={section.id}>
                   <Link
@@ -182,9 +186,11 @@ export function Sidebar() {
                     className="site-sidebar__link"
                     aria-current={active ? 'page' : undefined}
                   >
-                    {label}
+                    {Icon && <Icon aria-hidden />}
+                    <span className="site-sidebar__label">{label}</span>
                     {count > 0 && (
-                      <span className="site-sidebar__count">
+                      <span className="site-sidebar__count lq-badge">
+                        <span aria-hidden>{count > 99 ? '99+' : count}</span>
                         <span className="sr-only">
                           {t('shell-unread-count', {
                             count,
@@ -210,33 +216,41 @@ export function Sidebar() {
             })}
           >
             <ul className="site-sidebar__list site-sidebar__list--more">
-              {more.map((leaf) => (
-                <li key={leaf.id}>
-                  {leaf.external ? (
-                    <a href={leaf.href} className="site-sidebar__link">
-                      {t(leaf.tKey, {
-                        defaultValue: leaf.label,
-                      })}
-                    </a>
-                  ) : (
-                    <Link
-                      to={leaf.href}
-                      className="site-sidebar__link"
-                      aria-current={isNavLeafActive(pathname, leaf) ? 'page' : undefined}
-                    >
-                      {t(leaf.tKey, {
-                        defaultValue: leaf.label,
-                      })}
-                    </Link>
-                  )}
-                </li>
-              ))}
+              {clusterPlaces(more).flatMap((group) =>
+                group.map((leaf, i) => {
+                  const Icon = leaf.icon;
+                  const label = (
+                    <>
+                      <Icon aria-hidden />
+                      <span className="site-sidebar__label">
+                        {t(leaf.tKey, {
+                          defaultValue: leaf.label,
+                        })}
+                      </span>
+                    </>
+                  );
+                  return (
+                    <li key={leaf.id} data-break={i === 0 ? '' : undefined}>
+                      {leaf.external ? (
+                        <a href={leaf.href} className="site-sidebar__link">
+                          {label}
+                        </a>
+                      ) : (
+                        <Link
+                          to={leaf.href}
+                          className="site-sidebar__link"
+                          aria-current={isNavLeafActive(pathname, leaf) ? 'page' : undefined}
+                        >
+                          {label}
+                        </Link>
+                      )}
+                    </li>
+                  );
+                }),
+              )}
             </ul>
           </nav>
         )}
-
-        {/* The globe itself is GlobeNav's (one element for phone and desktop); this keeps its place at the foot. */}
-        <div className="site-sidebar__globe-space" aria-hidden />
 
         {user ? (
           <div className={cn('site-sidebar__account', accountArrival)}>
@@ -297,6 +311,9 @@ export function Sidebar() {
             </Link>
           </div>
         )}
+        {/* The globe itself is GlobeNav's (one element for phone and desktop); this is the bulb it sits in. */}
+        <div className="site-sidebar__globe-space" aria-hidden />
+
       </div>
     </aside>
   );

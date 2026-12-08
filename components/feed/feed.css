@@ -28,11 +28,12 @@
   padding-bottom: var(--site-page-bottom-space);
 }
 
-/* Page headers (Steel L1, L7, t-title). The title is the page's name, one per page, 28px at 600 (`t-title` on the h1).
-   Above it, only when the page has somewhere to go back to, one muted 13px word. Below it, one line of explanation in
-   muted body text. Nothing is boxed and nothing is sticky: the header scrolls with the page. */
+/* Page headers (Meniscus, 2026-12-08). The title is the page's name, one per page: 26.6px at 600, -0.022em, set on the
+   ground with no band behind it. Its tabs or action sit beside it on desktop and wrap under it on a phone. Above it,
+   only when the page has somewhere to go back to, a quiet back pill. Below it, one line of explanation in the muted
+   ink. Nothing is boxed and nothing is sticky: the header scrolls with the page. */
 .page-heading {
-  margin: 0 0 14px;
+  margin: 0 0 20px;
 }
 
 .page-heading__meta,
@@ -43,23 +44,34 @@
 }
 
 .page-heading__meta {
-  margin-block-end: 6px;
-  font-size: 13px;
-  font-weight: 500;
+  margin-block-end: 12px;
 }
 
 .page-heading__back {
+  position: relative;
   gap: 6px;
-  color: var(--site-text-muted);
-  min-block-size: 24px;
+  min-block-size: 36px;
+  padding-inline: 12px 16px;
+  border-radius: var(--site-radius-pill);
+  background: var(--lq-pool, var(--site-bg-subtle));
+  color: var(--site-text);
+  font-size: 14px;
+  font-weight: 600;
   text-decoration: none;
+  transition: background-color 90ms ease;
+}
+.page-heading__back::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
 }
 .page-heading__back:hover {
-  color: var(--site-text);
+  background: var(--lq-pool-2, var(--site-bg-subtle));
 }
 .page-heading__back svg {
-  inline-size: 13px;
-  block-size: 13px;
+  inline-size: 16px;
+  block-size: 16px;
+  stroke-width: 1.5;
 }
 [dir='rtl'] .page-heading__back svg {
   transform: scaleX(-1);
@@ -71,12 +83,25 @@
 
 .page-heading__content {
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px 16px;
   flex-wrap: wrap;
+  min-block-size: 48px;
 }
 
 .page-heading h1 {
   text-wrap: balance;
+}
+.site-shell .page-heading .t-title {
+  font-size: 1.66rem;
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: -0.022em;
+}
+.site-shell .page-heading [data-slot='page-description'] {
+  margin-block-start: 4px;
+  color: var(--site-text-muted);
+  font-size: 15px;
+  line-height: 22px;
 }
 
 .page-heading [data-slot='page-description'] {

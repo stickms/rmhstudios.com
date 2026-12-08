@@ -163,6 +163,10 @@ References (SR1)
 - ...
 ```
 
+The shell's Meniscus pass (2026-12-08) names its five references and three internal studies in
+[design-language.md §11](./design-language.md#11-what-the-pages-ship-today): kyh.io, pechschwarz, Content Software,
+Tirus and Siman Li, and Living, Ma and Gallery.
+
 Three at least. It helps when one is not a website of the same kind as ours: a game's menu for a game page, an open
 design system for a control.
 
