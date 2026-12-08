@@ -19,7 +19,7 @@ import {
   availability,
   creditFor,
 } from '@/lib/datacenter/sla';
-import { DcLink } from './chrome';
+import { DcLink, PanelHead } from './chrome';
 
 /** Availability as a percentage with enough places to tell 99.999 from 99.998. */
 function pct(a: number): string {
@@ -50,8 +50,8 @@ function MonthGrid({ downSeconds, days, label }: { downSeconds: number; days: nu
     const ctx = cv?.getContext('2d');
     if (!cv || !ctx) return;
     const css = getComputedStyle(cv);
-    const ink = css.getPropertyValue('--sl-ink').trim() || '#2a1215';
-    const red = css.getPropertyValue('--sl-red').trim() || '#a31f17';
+    const ink = css.getPropertyValue('--sl-ink').trim() || '#eef1f3';
+    const red = css.getPropertyValue('--sl-red').trim() || '#ffb347';
     // Two canvas pixels to a minute: the dot is the top-left pixel of its cell, the blot fills the cell.
     ctx.clearRect(0, 0, cv.width, cv.height);
     ctx.globalAlpha = 0.34;
@@ -74,8 +74,8 @@ function MonthGrid({ downSeconds, days, label }: { downSeconds: number; days: nu
     const ctx = cv?.getContext('2d');
     if (!cv || !ctx) return;
     const css = getComputedStyle(cv);
-    const ink = css.getPropertyValue('--sl-ink').trim() || '#2a1215';
-    const red = css.getPropertyValue('--sl-red').trim() || '#a31f17';
+    const ink = css.getPropertyValue('--sl-ink').trim() || '#eef1f3';
+    const red = css.getPropertyValue('--sl-red').trim() || '#ffb347';
     const cell = 12;
     ctx.clearRect(0, 0, cv.width, cv.height);
     for (let r = 0; r < LOUPE_ROWS; r++) {
@@ -316,7 +316,8 @@ export default function SlaPage() {
     <div className="sl-page">
       <div className="sl-form">
         <header className="sl-head">
-          <p className="sl-formno sl-mono">
+          <PanelHead id="sla" />
+          <p className="dc-label sl-formno sl-mono">
             {t('sla-form-no', { defaultValue: 'Schedule C · Service levels · In three parts' })}
           </p>
           <h1 className="sl-h1">

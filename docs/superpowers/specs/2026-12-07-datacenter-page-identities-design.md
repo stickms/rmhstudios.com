@@ -1,5 +1,8 @@
 # RMH Datacenter: design document (redesign of /rmh-datacenter)
 
+> Superseded in part (2026-12-07): the site now follows one scheme, [2026-12-07-datacenter-site-scheme.md](2026-12-07-datacenter-site-scheme.md): graphite on every page, Anybody, Atkinson Hyperlegible and IBM Plex Mono. The per-page palettes and faces below are historical; the per-page metaphors stand.
+
+
 Status: written 2026-12-07 for the owner's brief (every page and subpage a unique design identity), from `design.md`
 and `docs/design-sources.md` (SR1 to SR7). Chunk 1 is built: the chrome, the index, Facilities, the six campus pages and
 Power (section 7 records how they differ from this text). The other seven pages (network, cooling, platform, SLA,

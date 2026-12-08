@@ -9,7 +9,7 @@
  * Everything here renders complete in server HTML; scripts only add behaviour.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { AnchorHTMLAttributes, RefObject } from 'react';
+import type { AnchorHTMLAttributes, CSSProperties, RefObject } from 'react';
 import { Link, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { CAMPUSES } from '@/lib/datacenter/campuses';
@@ -95,16 +95,94 @@ function RackUnit() {
   );
 }
 
-/** Ten segments, lit for a 0..1 ratio, printed as a number beside it (never colour alone). */
+/** Ten segments, lit for a 0..1 ratio, printed as a number beside it (never colour alone). They light in order on first view (`.dc-led`, theme.css). */
 export function LedBar({ ratio, className = '' }: { ratio: number; className?: string }) {
   const lit = Math.round(Math.max(0, Math.min(1, ratio)) * 10);
   return (
-    <span className={`dcb-led ${className}`.trim()} aria-hidden="true">
+    <span className={`dc-led dcb-led ${className}`.trim()} data-dc-light="" aria-hidden="true">
       {Array.from({ length: 10 }, (_, i) => (
-        <i key={i} data-on={i < lit ? 'true' : 'false'} />
+        <i key={i} className="dc-seg" style={{ '--i': i } as CSSProperties} data-on={i < lit ? 'true' : 'false'} />
       ))}
     </span>
   );
+}
+
+export type HeadId =
+  | 'home' | 'facilities' | 'campus' | 'power' | 'cooling' | 'network' | 'platform' | 'sla' | 'sustainability' | 'tour'
+  | 'contact' | 'status';
+
+/**
+ * The panel head every page opens with (scheme 2.3): `RMH DATACENTER / <PAGE>` at the start, the source and period of
+ * the page's measured figure at the end, a 1px rule under, then the headline. The labels live here so the twelve
+ * templates cannot drift; `suffix` adds the campus code on a dossier.
+ */
+export function PanelHead({ id, suffix, className = '' }: { id: HeadId; suffix?: string; className?: string }) {
+  const { t } = useTranslation('c-rmh-datacenter');
+  const copy: Record<HeadId, [string, string]> = {
+    home: [t('head-page-home', { defaultValue: 'Overview' }), t('head-src-home', { defaultValue: 'Source: campus metering · TTM to 2026-11' })],
+    facilities: [t('head-page-facilities', { defaultValue: 'Facilities' }), t('head-src-facilities', { defaultValue: 'Source: campus metering · TTM to 2026-11' })],
+    campus: [t('head-page-campus', { defaultValue: 'Facilities' }), t('head-src-campus', { defaultValue: 'Source: campus metering · TTM to 2026-11' })],
+    power: [t('head-page-power', { defaultValue: 'Power' }), t('head-src-power', { defaultValue: 'Source: utility intake meters · TTM to 2026-11' })],
+    cooling: [t('head-page-cooling', { defaultValue: 'Cooling' }), t('head-src-cooling', { defaultValue: 'Source: hall loop sensors · TTM to 2026-11' })],
+    network: [t('head-page-network', { defaultValue: 'Network' }), t('head-src-network', { defaultValue: 'Source: round-trip probes · median, 2026-11' })],
+    platform: [t('head-page-platform', { defaultValue: 'Platform' }), t('head-src-platform', { defaultValue: 'Source: product specifications · rev. 2026-12' })],
+    sla: [t('head-page-sla', { defaultValue: 'Service levels' }), t('head-src-sla', { defaultValue: 'Source: facility metering · monthly' })],
+    sustainability: [t('head-page-sustainability', { defaultValue: 'Sustainability' }), t('head-src-sustainability', { defaultValue: 'Source: supply contracts and meters · TTM to 2026-11' })],
+    tour: [t('head-page-tour', { defaultValue: 'Hall tour' }), t('head-src-tour', { defaultValue: 'Source: site survey · eight doors, 2026-11' })],
+    contact: [t('head-page-contact', { defaultValue: 'Contact' }), t('head-src-contact', { defaultValue: 'Source: desk response times · schedule 1' })],
+    status: [t('head-page-status', { defaultValue: 'Port table' }), t('head-src-status', { defaultValue: 'Source: route table · live' })],
+  };
+  const [page, source] = copy[id];
+  return (
+    <p className={`dc-head dc-label ${className}`.trim()}>
+      <span>
+        {t('head-root', { defaultValue: 'RMH Datacenter' })} / <b>{suffix ? `${page} / ${suffix}` : page}</b>
+      </span>
+      <span>{source}</span>
+    </p>
+  );
+}
+
+/**
+ * Lights every `[data-dc-light]` readout once, the first time it is a quarter in view (the motion signature, theme.css).
+ * Mounted once by the layout; a MutationObserver picks up readouts a route renders later. Without the observer API the
+ * readouts are lit at once.
+ */
+export function useLightOnView(rootRef: RefObject<HTMLElement | null>, routeKey: string) {
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const light = (el: Element) => el.setAttribute('data-lit', 'true');
+    if (typeof IntersectionObserver === 'undefined') {
+      root.querySelectorAll('[data-dc-light]').forEach(light);
+      return;
+    }
+    const seen = new WeakSet<Element>();
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          light(e.target);
+          io.unobserve(e.target);
+        }
+      },
+      { threshold: 0.25 },
+    );
+    const scan = () => {
+      root.querySelectorAll('[data-dc-light]:not([data-lit])').forEach((el) => {
+        if (seen.has(el)) return;
+        seen.add(el);
+        io.observe(el);
+      });
+    };
+    scan();
+    const mo = new MutationObserver(scan);
+    mo.observe(root, { childList: true, subtree: true });
+    return () => {
+      io.disconnect();
+      mo.disconnect();
+    };
+  }, [rootRef, routeKey]);
 }
 
 /* ── route change ────────────────────────────────────────────────────────── */
