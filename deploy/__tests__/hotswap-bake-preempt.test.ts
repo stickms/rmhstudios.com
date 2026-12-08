@@ -7,8 +7,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 /**
  * The real deploy/hotswap-web.sh, with docker, curl and the smoke test stubbed, run through a flip and a bake with
  * one-second probe intervals. It checks the wiring around bake_policy_preempt: the bake ends early as a PASS only while
- * a newer deploy waits in deploy.sh's queue file, says so on the checklist note and in the journal event, and runs in
- * full otherwise.
+ * a push of a commit that descends from the one this deploy shipped (DEPLOY_HOLDER_SHA) waits in deploy.sh's queue
+ * file, says so on the checklist note and in the journal event, and runs in full otherwise. The repository is real:
+ * two empty commits with fixed dates, so every harness has the same SHAs, PARENT and CHILD.
  */
 const dirs: string[] = [];
 const children: ChildProcess[] = [];
@@ -17,9 +18,40 @@ afterEach(() => {
   for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
 });
 
+// Two empty commits with fixed identities and dates in `dir`: the same SHAs in every repository made this way.
+function commits(dir: string) {
+  const git = (...args: string[]) => {
+    const r = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...args], {
+      cwd: dir,
+      encoding: 'utf8',
+      env: {
+        PATH: '/usr/bin:/bin',
+        GIT_AUTHOR_DATE: '2026-01-01T00:00:00Z',
+        GIT_COMMITTER_DATE: '2026-01-01T00:00:00Z',
+      },
+    });
+    if (r.status !== 0) throw new Error(`git ${args.join(' ')}: ${r.stderr}`);
+    return r.stdout.trim();
+  };
+  git('init', '-q', '-b', 'main');
+  git('commit', '-q', '--allow-empty', '-m', 'parent');
+  const parent = git('rev-parse', 'HEAD');
+  git('commit', '-q', '--allow-empty', '-m', 'child');
+  return { parent, child: git('rev-parse', 'HEAD') };
+}
+const { parent: PARENT, child: CHILD } = (() => {
+  const d = mkdtempSync(join(tmpdir(), 'rmh-hotswap-shas-'));
+  try {
+    return commits(d);
+  } finally {
+    rmSync(d, { recursive: true, force: true });
+  }
+})();
+
 function harness(env: Record<string, string>, smoke = '#!/bin/bash\nexit "${MOCK_SMOKE_RC:-0}"\n') {
   const dir = mkdtempSync(join(tmpdir(), 'rmh-hotswap-bake-'));
   dirs.push(dir);
+  commits(dir);
   mkdirSync(join(dir, 'deploy'));
   mkdirSync(join(dir, 'bin'));
   copyFileSync(resolve('deploy/hotswap-web.sh'), join(dir, 'deploy/hotswap-web.sh'));
@@ -60,22 +92,24 @@ exit 0
   return { dir, result, out: result.stdout + result.stderr };
 }
 
-function queuedDeploy() {
+// A stand-in for the deploy waiting on the lock: deploy.sh writes its PID, target commit and kind to the queue file.
+function queuedDeploy(sha = CHILD, kind = 'push') {
   const d = mkdtempSync(join(tmpdir(), 'rmh-hotswap-queue-'));
   dirs.push(d);
-  // A stand-in for the deploy waiting on the lock: deploy.sh writes its PID to the queue file.
   const waiting = spawn('/bin/bash', ['-c', 'exec -a deploy.sh sleep 60'], { stdio: 'ignore' });
   children.push(waiting);
   const queue = join(d, 'queue');
-  writeFileSync(queue, `${waiting.pid}\n`);
+  writeFileSync(queue, `${waiting.pid}\n${sha}\n${kind}\n`);
   return { queue, pid: String(waiting.pid) };
 }
+// This deploy shipped PARENT.
+const shipped: Record<string, string> = { DEPLOY_PID: '1', DEPLOY_HOLDER_SHA: PARENT };
 
 describe.skipIf(process.platform !== 'linux')('hotswap bake: a newer release cuts it short', () => {
-  it('ends a clean bake early, as a pass, once the minimum has passed and a release waits', () => {
+  it('ends a clean bake early, as a pass, once the minimum has passed and a descendant push waits', () => {
     const { queue } = queuedDeploy();
     const t0 = Date.now();
-    const { result, out } = harness({ BAKE_SECONDS: '60', DEPLOY_QUEUE_FILE: queue, DEPLOY_PID: '1' });
+    const { result, out } = harness({ BAKE_SECONDS: '60', DEPLOY_QUEUE_FILE: queue, ...shipped });
     expect(result.status, out).toBe(0);
     expect(out).toContain('a waiting newer release may end it after 2s if no round has failed past the startup grace');
     expect(out).toMatch(/Bake passed early — bake cut short at \d+s: a newer release is waiting/);
@@ -87,7 +121,7 @@ describe.skipIf(process.platform !== 'linux')('hotswap bake: a newer release cut
 
   it('runs the full bake when nothing waits, or the waiting PID is this deploy', () => {
     const { queue, pid } = queuedDeploy();
-    const own = harness({ BAKE_SECONDS: '3', DEPLOY_QUEUE_FILE: queue, DEPLOY_PID: pid });
+    const own = harness({ BAKE_SECONDS: '3', DEPLOY_QUEUE_FILE: queue, DEPLOY_PID: pid, DEPLOY_HOLDER_SHA: PARENT });
     expect(own.result.status, own.out).toBe(0);
     expect(own.out).toContain('Bake passed.');
     expect(own.out).not.toContain('bake-cut-short');
@@ -102,16 +136,37 @@ describe.skipIf(process.platform !== 'linux')('hotswap bake: a newer release cut
     // Call 1 is the smoke gate right after the flip; call 2, the first bake round, is slow; every later round is OK.
     const smoke =
       '#!/bin/bash\nn=$(( $(cat "$REPO_DIR/smoke-calls" 2>/dev/null || echo 0) + 1 ))\necho "$n" > "$REPO_DIR/smoke-calls"\n[ "$n" != 2 ] || exit 2\nexit 0\n';
-    const r = harness({ BAKE_SECONDS: '5', DEPLOY_QUEUE_FILE: queue, DEPLOY_PID: '1' }, smoke);
+    const r = harness({ BAKE_SECONDS: '5', DEPLOY_QUEUE_FILE: queue, ...shipped }, smoke);
     expect(r.result.status, r.out).toBe(0);
     expect(r.out).toContain('bake probe failed (slow or unreachable)');
     expect(r.out).toContain('Bake passed.');
     expect(r.out).not.toContain('bake-cut-short');
   }, 45_000);
 
+  it('runs the full bake, and says why, when the waiting request will not replace this release', () => {
+    const cases: Array<{ sha: string; kind: string; why: string }> = [
+      // A late push for an older commit: this deploy shipped CHILD, the waiter asks for its parent.
+      { sha: PARENT, kind: 'push', why: 'does not descend from' },
+      { sha: CHILD, kind: 'push', why: 'is for this same commit' },
+      { sha: PARENT, kind: 'rollback', why: 'is a rollback, not a push' },
+      { sha: '', kind: 'push', why: 'names no commit: a branch-tip run' },
+    ];
+    for (const c of cases) {
+      const { queue } = queuedDeploy(c.sha, c.kind);
+      const r = harness({ BAKE_SECONDS: '3', DEPLOY_QUEUE_FILE: queue, DEPLOY_PID: '1', DEPLOY_HOLDER_SHA: CHILD });
+      expect(r.result.status, r.out).toBe(0);
+      expect(r.out).toContain('a request waits for the deploy lock, but the bake runs in full');
+      expect(r.out).toContain(c.why);
+      // Said once, not every round.
+      expect(r.out.split('a request waits for the deploy lock').length - 1).toBe(1);
+      expect(r.out).toContain('Bake passed.');
+      expect(r.out).not.toContain('bake-cut-short');
+    }
+  }, 60_000);
+
   it('runs the full bake with BAKE_PREEMPT=0', () => {
     const { queue } = queuedDeploy();
-    const off = harness({ BAKE_SECONDS: '3', DEPLOY_QUEUE_FILE: queue, DEPLOY_PID: '1', BAKE_PREEMPT: '0' });
+    const off = harness({ BAKE_SECONDS: '3', DEPLOY_QUEUE_FILE: queue, ...shipped, BAKE_PREEMPT: '0' });
     expect(off.result.status, off.out).toBe(0);
     expect(off.out).toContain('Bake passed.');
     expect(off.out).not.toContain('bake-cut-short');

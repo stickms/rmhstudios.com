@@ -25,11 +25,13 @@
 # BAKE_SECONDS (300 s) for a container that has already proved itself. Once a newer release
 # is waiting and this one has been watched past its startup grace plus two probe intervals
 # with no counted failure at all, the rest of the bake buys little: the newer release
-# replaces it minutes later, and that release runs its own smoke gate and bake. deploy.sh
-# queues only a request that ships whatever this release does next (queue_decision): not a
-# rollback, and not a commit this release or the live one already contains. The waiter can
-# still fail before it moves traffic (a fetch, pull or migration error); then nothing replaces
-# this release, and only the post-deploy guard watches it for the rest of what would have been its bake.
+# replaces it minutes later, and that release runs its own smoke gate and bake. Only a waiter
+# that is sure to replace this release counts (bake_newer_release_waiting): a push of a commit
+# that descends from the one this deploy shipped. Not a rollback, not a late push for an older
+# commit, not a duplicate of this one, not a branch-tip run. The waiter can still fail before it
+# moves traffic (a fetch, pull or migration error), or a request that arrives after the cut
+# replaces it in the queue file and runs instead; then nothing may replace this release, and only
+# the post-deploy guard watches it for the rest of what would have been its bake.
 #
 # The counters are globals and the reason comes back in BAKE_REASON, so call these directly (not inside
 # `$(...)`, whose subshell would throw the counters away).
@@ -128,17 +130,33 @@ bake_policy_preempt() {
     return 0
 }
 
-# bake_newer_release_waiting <deploy.sh's queue file> <this deploy's PID>
-# Returns 0 when the queue file names a LIVE deploy.sh process other than this deploy. A
-# deploy that finds the lock held, and is going to ship, writes its PID there (first line)
-# and blocks on the lock (deploy.sh), and the newest one to arrive replaces it, so a live PID
-# there is the release that runs next. A PID that is gone (it timed out, or died) or reused by some other program (checked
-# through /proc where there is one) does not count. Empty arguments mean "not waiting":
-# a hand-run hotswap has no queue.
+# bake_newer_release_waiting <deploy.sh's queue file> <this deploy's PID> <commit this deploy shipped> [repo dir]
+# Returns 0 when the release waiting for the deploy lock is sure to replace this one, so the bake may
+# be cut short. The lock holder decides, because it holds the lock and knows its own commit. A deploy
+# that finds the lock held writes the queue file and blocks on the lock (deploy.sh), and the newest one
+# to arrive replaces it; once it holds the lock, a request the queue file does not name exits
+# superseded, so the request named there is the one that runs next. Lines: 1 its PID, 2 its
+# DEPLOY_TARGET_SHA (empty for a branch-tip run), 3 its kind (push or rollback). All of these must hold:
+#   - line 1 is a LIVE deploy.sh other than this deploy (a PID that is gone, or reused by some other
+#     program, checked through /proc where there is one, does not count);
+#   - line 3 is `push`: a rollback ships only if the release it names is still live, and that
+#     depends on how this deploy ends;
+#   - line 2 is a full 40-hex SHA, and this deploy's commit is a strict ancestor of it. A late push
+#     for an older commit, a duplicate for this one, an unrelated commit and a branch-tip run never
+#     count: deploy.sh may skip them once it holds the lock, or ship something this release did not
+#     contain.
+# A waiting commit that is not in the clone is fetched once (`timeout 20 git fetch origin <sha>`: this
+# deploy holds the lock, and a fetch touches no worktree). The verdict of that check is kept per waiting
+# PID and SHA (BAKE_WAITER_KEY, BAKE_WAITER_VERDICT), so each waiter costs at most one fetch; liveness
+# is checked on every call. Any failure means "not waiting": the bake runs in full. BAKE_WAITER_NOTE
+# says why a live waiter does not count (empty when none waits). Empty arguments mean "not waiting":
+# a hand-run hotswap has no queue. Call it directly, not in `$(...)`, or the cache is thrown away.
+# shellcheck disable=SC2034  # BAKE_WAITER_NOTE is read by hotswap-web.sh
 bake_newer_release_waiting() {
-    local queue=$1 self=$2 pid cmd
+    local queue=$1 self=$2 holder=${3:-} repo=${4:-.} pid="" sha="" kind="" cmd key
+    BAKE_WAITER_NOTE=""
     [ -n "$queue" ] && [ -r "$queue" ] || return 1
-    read -r pid < "$queue" 2>/dev/null || return 1
+    { IFS= read -r pid; IFS= read -r sha; IFS= read -r kind; } < "$queue" 2>/dev/null || true
     [[ "$pid" =~ ^[0-9]+$ ]] || return 1
     [ "$pid" != "$self" ] || return 1
     kill -0 "$pid" 2>/dev/null || return 1
@@ -147,5 +165,43 @@ bake_newer_release_waiting() {
         cmd=$(tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null) || return 1
         [[ "$cmd" == *deploy.sh* ]] || return 1
     fi
+    if [ "$kind" != push ]; then
+        BAKE_WAITER_NOTE="the waiting request is a ${kind:-request of unknown kind}, not a push"
+        return 1
+    fi
+    if ! [[ "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+        BAKE_WAITER_NOTE="the waiting request names no commit${sha:+ (${sha})}: a branch-tip run"
+        return 1
+    fi
+    if ! [[ "$holder" =~ ^[0-9a-f]{40}$ ]]; then
+        BAKE_WAITER_NOTE="this deploy's commit is unknown"
+        return 1
+    fi
+    if [ "$sha" = "$holder" ]; then
+        BAKE_WAITER_NOTE="the waiting request is for this same commit"
+        return 1
+    fi
+    key="${pid}:${sha}"
+    if [ "$key" != "${BAKE_WAITER_KEY:-}" ]; then
+        BAKE_WAITER_KEY=$key
+        BAKE_WAITER_VERDICT=0
+        if bake_commit_descends "$holder" "$sha" "$repo"; then BAKE_WAITER_VERDICT=1; fi
+    fi
+    if [ "${BAKE_WAITER_VERDICT:-0}" != 1 ]; then
+        BAKE_WAITER_NOTE="the waiting ${sha:0:12} does not descend from this deploy's ${holder:0:12} (or could not be fetched)"
+        return 1
+    fi
     return 0
+}
+
+# bake_commit_descends <ancestor> <descendant> <repo dir>: true when <ancestor> is a strict ancestor of
+# <descendant>, both full SHAs. Fetches <descendant> once if the clone lacks it; any failure is false.
+bake_commit_descends() {
+    local older=$1 newer=$2 repo=$3 git="${GIT_BIN:-git}"
+    if ! "$git" -C "$repo" cat-file -e "${newer}^{commit}" 2>/dev/null; then
+        GIT_TERMINAL_PROMPT=0 timeout 20 "$git" -C "$repo" fetch --quiet origin "$newer" > /dev/null 2>&1 || return 1
+        "$git" -C "$repo" cat-file -e "${newer}^{commit}" 2>/dev/null || return 1
+    fi
+    [ "$older" != "$newer" ] || return 1
+    "$git" -C "$repo" merge-base --is-ancestor "$older" "$newer" > /dev/null 2>&1
 }

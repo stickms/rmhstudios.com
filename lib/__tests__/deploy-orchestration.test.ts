@@ -1,5 +1,14 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
@@ -23,21 +32,21 @@ const posix = (value: string) =>
 const quote = (value: string) => `'${value.replaceAll("'", "'\\''")}'`;
 const bash = process.platform === 'win32' ? 'C:/Program Files/Git/bin/bash.exe' : 'bash';
 
-function fixture(
-  extra: Record<string, string> = {},
-  options: {
-    realFlock?: boolean;
-    fakeDisk?: boolean;
-    /** Extra lines for `.env.production`. */
-    env?: string;
-    /** The host's Apache vhost: 'same' as the release, 'differs', or 'differs' with the root sync unit installed. */
-    apache?: 'same' | 'differs' | 'unit';
-    /** Runs with the fixture written, just before deploy.sh starts (journal entries, a lock holder). */
-    beforeRun?: (dir: string, stateDir: string) => void;
-    /** `docker images <repo>` answers, by the repository's last path segment. */
-    images?: Record<string, string>;
-  } = {},
-) {
+type FixtureOptions = {
+  realFlock?: boolean;
+  fakeDisk?: boolean;
+  /** Extra lines for `.env.production`. */
+  env?: string;
+  /** The host's Apache vhost: 'same' as the release, 'differs', or 'differs' with the root sync unit installed. */
+  apache?: 'same' | 'differs' | 'unit';
+  /** Runs with the fixture written, just before deploy.sh starts (journal entries, a lock holder). */
+  beforeRun?: (dir: string, stateDir: string) => void;
+  /** `docker images <repo>` answers, by the repository's last path segment. */
+  images?: Record<string, string>;
+};
+
+// Writes the hermetic host and returns how to start deploy.sh on it (`command(sha)`; '' is a branch-tip run).
+function prepare(extra: Record<string, string> = {}, options: FixtureOptions = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'rmh-deploy-orchestration-'));
   dirs.push(dir);
   mkdirSync(join(dir, 'deploy'));
@@ -80,8 +89,7 @@ if [ "\${MOCK_LATE_FAILURE:-0}" = 1 ]; then
   echo "\${MOCK_LATE_RESTARTS:-2}" > "$MOCK_ROOT/late-failure"
 fi
 echo swap >> "$MOCK_ROOT/swaps"
-printf '%s|%s\\n' "\${DEPLOY_QUEUE_FILE:-}" "\${DEPLOY_PID:-}" > "$MOCK_ROOT/hotswap-env"
-cp "$DEPLOY_HOLDER_FILE" "$MOCK_ROOT/holder-during-swap" 2>/dev/null || true
+printf '%s|%s|%s\\n' "\${DEPLOY_QUEUE_FILE:-}" "\${DEPLOY_PID:-}" "\${DEPLOY_HOLDER_SHA:-}" > "$MOCK_ROOT/hotswap-env"
 echo ::deploy-event::traffic-moved
 if [ "\${MOCK_BAKE_CUT:-0}" = 1 ]; then
   echo '::deploy-stage::bake'
@@ -97,7 +105,14 @@ exit "\${MOCK_SWAP_EXIT:-0}"
 set -e
 case "$1" in
   fetch)
-    if [ "$3" = "${shaB}" ] && [ "\${MOCK_UNREACHABLE:-0}" = 1 ]; then exit 1; fi ;;
+    if [ "$3" = "${shaB}" ] && [ "\${MOCK_UNREACHABLE:-0}" = 1 ]; then exit 1; fi
+    # MOCK_LOCK_WAITER=1: once this deploy holds the lock, another request blocks on it (flock(1) on the lock file, as
+    # a deploy.sh does) and records whether this deploy had already swapped when it got the lock.
+    if [ "\${MOCK_LOCK_WAITER:-0}" = 1 ] && [ ! -f "$MOCK_ROOT/waiter-started" ]; then
+      touch "$MOCK_ROOT/waiter-started"
+      ( exec 200>&-; flock "$DEPLOY_LOCKFILE" bash -c 'if [ -f "$MOCK_ROOT/swaps" ]; then echo after; else echo during; fi > "$MOCK_ROOT/waiter"; sleep 0.5' ) > /dev/null 2>&1 &
+      sleep 0.3
+    fi ;;
   checkout) ;;
   # MOCK_MISSING: commits the clone does not have (space-separated).
   cat-file) [ "\${MOCK_UNREACHABLE:-0}" != 1 ] && [[ " \${MOCK_MISSING:-} " != *" \${3%\\^*} "* ]] ;;
@@ -192,6 +207,15 @@ exit 0
       mode: 0o755,
     },
   );
+  // mv passes through; a move onto the queue file is logged with what the moved file held at that moment.
+  writeFileSync(
+    join(dir, 'bin/mv'),
+    `#!/bin/bash
+if [ "\${@: -1}" = "\${DEPLOY_QUEUE_FILE:-}" ]; then { printf '%s\\n' "$*"; cat "\${@: -2:1}"; } >> "$MOCK_ROOT/mv.log"; fi
+command -p mv "$@"
+`,
+    { mode: 0o755 },
+  );
   // The prefetch the deploy starts while it waits for the lock: records what it was asked for, and when.
   writeFileSync(
     join(dir, 'deploy/prefetch-images.sh'),
@@ -239,8 +263,6 @@ case "$*" in *--output=size*) printf 'Size\\n100G\\n' ;; *) printf 'Avail\\n%sG\
     DEPLOY_RELEASE_ID: 'release-candidate',
     DEPLOY_LOCKFILE: posix(join(dir, 'lock')),
     DEPLOY_QUEUE_FILE: posix(join(dir, 'queue')),
-    DEPLOY_HOLDER_FILE: posix(join(dir, 'holder')),
-    DEPLOY_QUEUE_POLL_SECONDS: '1',
     DISCORD_WEBHOOK_URL: '',
     GITHUB_TOKEN: '',
     INTERNAL_API_SECRET: '',
@@ -255,8 +277,14 @@ case "$*" in *--output=size*) printf 'Size\\n100G\\n' ;; *) printf 'Avail\\n%sG\
     ...extra,
   };
   options.beforeRun?.(dir, stateDir);
-  const command = `PATH=${quote(posix(join(dir, 'bin')))}:${quote(posix(dirname(process.execPath)))}:"$PATH"; export PATH; exec bash ${quote(posix(join(dir, 'deploy.sh')))} production ${shaB}`;
-  const result = spawnSync(bash, ['--noprofile', '--norc', '-c', command], {
+  const command = (sha: string) =>
+    `PATH=${quote(posix(join(dir, 'bin')))}:${quote(posix(dirname(process.execPath)))}:"$PATH"; export PATH; exec bash ${quote(posix(join(dir, 'deploy.sh')))} production ${quote(sha)}`;
+  return { dir, env, stateDir, command };
+}
+
+function fixture(extra: Record<string, string> = {}, options: FixtureOptions & { sha?: string } = {}) {
+  const { dir, env, stateDir, command } = prepare(extra, options);
+  const result = spawnSync(bash, ['--noprofile', '--norc', '-c', command(options.sha ?? shaB)], {
     env,
     encoding: 'utf8',
     timeout: 20_000,
@@ -809,16 +837,18 @@ describe('production deploy orchestration', () => {
     }, 25_000);
   });
 
-  it('gives the hotswap the queue file and its PID, and records a bake cut short on the checklist and journal', () => {
+  it('gives the hotswap the queue file, its PID and the commit it shipped, and records a bake cut short', () => {
     const { dir, result, stateDir } = fixture({
       MOCK_BAKE_CUT: '1',
       DISCORD_WEBHOOK_URL: 'https://discord.test/hook',
       DEPLOY_DISCORD_MSG_ID: '123456789',
     });
     expect(result.status, result.stdout + result.stderr).toBe(0);
-    const [queue, pid] = readFileSync(join(dir, 'hotswap-env'), 'utf8').trim().split('|');
+    const [queue, pid, holderSha] = readFileSync(join(dir, 'hotswap-env'), 'utf8').trim().split('|');
     expect(queue).toBe(posix(join(dir, 'queue')));
     expect(pid).toMatch(/^\d+$/);
+    // The HEAD it reset to: bake_newer_release_waiting cuts the bake only for a push that descends from it.
+    expect(holderSha).toBe(shaB);
     expect(readState(stateDir, 'release-candidate')?.events.map((e: { phase: string }) => e.phase)).toContain(
       'bake-cut-short',
     );
@@ -830,107 +860,72 @@ describe('production deploy orchestration', () => {
     expect(discord.at(-1)).toContain('deploy succeeded');
   }, 25_000);
 
-  // A deploy.sh that holds the deploy lock (real flock(1)) while the deploy under test arrives. It writes the holder
-  // file as the real one does after its fetch (`delay` seconds in, and not at all with `sha: null`), plays its journal
-  // moves (`start` when it begins, `end` when its bake ends), and records what its bake would have seen in the queue
-  // file: a live PID there is what cuts the bake short (bake_newer_release_waiting).
-  const runningDeploy = (
-    opts: {
-      sha?: string | null;
-      seconds?: number;
-      delay?: number;
-      start?: 'promote';
-      end?: 'promote' | 'restore';
-    } = {},
-  ) => {
-    let holder: ReturnType<typeof spawn> | undefined;
-    return {
-      beforeRun: (fixtureDir: string, stateDir: string) => {
-        const sha = opts.sha === undefined ? shaC : opts.sha;
-        recordRelease(stateDir, 'release-holder', shaC, 'queued');
-        recordRelease(stateDir, 'release-holder', shaC, 'lock-acquired');
-        mkdirSync(join(fixtureDir, 'running'));
-        const script = join(fixtureDir, 'running/deploy.sh');
-        writeFileSync(
-          script,
-          `#!/bin/bash
-rs() { node "$MOCK_ROOT/deploy/release-state.mjs" "$@"; }
-[ "$HOLDER_START" != promote ] || rs promote "$STATE" release-holder release-previous
-sleep "$HOLDER_DELAY"
-[ -z "$HOLDER_SHA" ] || printf '%s\\n%s\\n' $$ "$HOLDER_SHA" > "$MOCK_ROOT/holder"
-sleep "$HOLDER_SECONDS"
-[ ! -f "$MOCK_ROOT/queue" ] || cp "$MOCK_ROOT/queue" "$MOCK_ROOT/holder-saw-queue"
-case "$HOLDER_END" in
-  promote) rs promote "$STATE" release-holder release-previous ;;
-  restore) rs restore "$STATE" release-holder ;;
-esac
-rm -f "$MOCK_ROOT/holder"
-`,
-        );
-        const lock = join(fixtureDir, 'lock');
-        holder = spawn('flock', [lock, 'bash', posix(script)], {
-          stdio: 'ignore',
-          detached: true,
-          env: {
-            ...process.env,
-            PATH: `${dirname(process.execPath)}:${process.env.PATH ?? ''}`,
-            MOCK_ROOT: posix(fixtureDir),
-            STATE: posix(stateDir),
-            HOLDER_SHA: sha ?? '',
-            HOLDER_DELAY: String(opts.delay ?? 0),
-            HOLDER_SECONDS: String(opts.seconds ?? 3),
-            HOLDER_START: opts.start ?? '',
-            HOLDER_END: opts.end ?? '',
-          },
-        });
-        for (let i = 0; i < 100 && spawnSync('flock', ['-n', lock, 'true']).status === 0; i++)
-          spawnSync('sleep', ['0.02']);
-        // A journal move at the start lands before the deploy under test looks at `live`.
-        for (let i = 0; i < 100 && opts.start && readState(stateDir, 'live')?.id !== 'release-holder'; i++)
-          spawnSync('sleep', ['0.02']);
-      },
-      release: () => {
-        try {
-          if (holder?.pid) process.kill(-holder.pid);
-        } catch {
-          /* already gone */
-        }
-      },
-    };
-  };
-  const phases = (stateDir: string) =>
-    readState(stateDir, 'release-candidate')?.events.map((e: { phase: string }) => e.phase);
-  const digests = {
-    RELEASE_EXPECT_WEB_DIGEST: `sha256:${'1'.repeat(64)}`,
-    RELEASE_EXPECT_FULL_DIGEST: `sha256:${'2'.repeat(64)}`,
-  };
-  const saw = (dir: string) => {
-    const file = join(dir, 'holder-saw-queue');
-    return existsSync(file) ? readFileSync(file, 'utf8').split('\n')[0] : '';
-  };
-  const held = 'Waiting for the lock without queuing';
+  // bash leaves fd 200 open across exec, and the flock belongs to its open file description: what the self-restart
+  // relies on to keep the lock.
+  it.skipIf(process.platform !== 'linux' || spawnSync('flock', ['-V']).error !== undefined)(
+    'keeps a flock on fd 200 across exec in bash',
+    () => {
+      const dir = mkdtempSync(join(tmpdir(), 'rmh-deploy-fd200-'));
+      dirs.push(dir);
+      const lock = join(dir, 'lock');
+      const r = spawnSync(
+        'bash',
+        [
+          '-c',
+          `exec 200>>${quote(lock)}; flock -n 200 || exit 9
+exec bash -c '[ /proc/$$/fd/200 -ef ${quote(lock)} ] || exit 3; flock -n 200 || exit 4; flock -n ${quote(lock)} true && exit 5; echo kept'`,
+        ],
+        { encoding: 'utf8', timeout: 10_000 },
+      );
+      expect(r.status, r.stderr).toBe(0);
+      expect(r.stdout.trim()).toBe('kept');
+    },
+  );
 
-  it('tells the requests behind it which commit it ships, and clears that when it exits', () => {
-    const { dir, result } = fixture();
-    expect(result.status, result.stdout + result.stderr).toBe(0);
-    const [pid, sha] = readFileSync(join(dir, 'holder-during-swap'), 'utf8').trim().split('\n');
-    expect(pid).toMatch(/^\d+$/);
-    expect(sha).toBe(shaB);
-    expect(existsSync(join(dir, 'holder')), 'removed at exit').toBe(false);
-  }, 25_000);
-
-  // A request in the queue file cuts the running release's bake short (bake_policy_preempt), so only one that is going
-  // to ship whatever the running deploy does next may queue. The rest wait for the lock without queuing, and only the
-  // checks after the lock end a request: the running deploy can still change `live` until it ends.
+  // Requests that find the lock held. Every one writes the queue file on arrival (the newest replaces the one before),
+  // and once it holds the lock a request the queue file does not name exits superseded. Real flock(1) throughout.
   describe.skipIf(process.platform === 'win32' || spawnSync('flock', ['-V']).error !== undefined)(
     'requests that arrive while another deploy holds the lock',
     () => {
+      // A deploy holding the lock while the request under test arrives: `body` runs under the lock (MOCK_ROOT set).
+      const holdLock = (body: string) => {
+        let holder: ReturnType<typeof spawn> | undefined;
+        return {
+          beforeRun: (fixtureDir: string) => {
+            const script = join(fixtureDir, 'holder.sh');
+            writeFileSync(script, `#!/bin/bash\n${body}\n`);
+            const lock = join(fixtureDir, 'lock');
+            holder = spawn('flock', [lock, 'bash', posix(script)], {
+              stdio: 'ignore',
+              detached: true,
+              env: { ...process.env, MOCK_ROOT: posix(fixtureDir) },
+            });
+            for (let i = 0; i < 100 && spawnSync('flock', ['-n', lock, 'true']).status === 0; i++)
+              spawnSync('sleep', ['0.02']);
+          },
+          release: () => {
+            try {
+              if (holder?.pid) process.kill(-holder.pid);
+            } catch {
+              /* already gone */
+            }
+          },
+        };
+      };
+      const waitForQueue = 'for _ in $(seq 1 200); do [ -s "$MOCK_ROOT/queue" ] && break; sleep 0.05; done';
+      const phasesOf = (stateDir: string, id: string) =>
+        readState(stateDir, id)?.events.map((e: { phase: string }) => e.phase);
+      const digests: Record<string, string> = {
+        RELEASE_EXPECT_WEB_DIGEST: `sha256:${'1'.repeat(64)}`,
+        RELEASE_EXPECT_FULL_DIGEST: `sha256:${'2'.repeat(64)}`,
+      };
+
       it('pulls its images by digest while it waits for the lock, then deploys', () => {
-        const running = runningDeploy({ seconds: 2 });
+        const lock = holdLock(`${waitForQueue}\ncp "$MOCK_ROOT/queue" "$MOCK_ROOT/saw-queue"\nsleep 1`);
         try {
           const { dir, result, stateDir } = fixture(
             { DEPLOY_RELEASE_ID: 'release-777-2', ...digests },
-            { realFlock: true, beforeRun: running.beforeRun },
+            { realFlock: true, beforeRun: lock.beforeRun },
           );
           expect(result.status, result.stdout + result.stderr).toBe(0);
           expect(result.stdout).toContain('Queuing for redeploy');
@@ -946,234 +941,124 @@ rm -f "$MOCK_ROOT/holder"
             (e: { phase: string }) => e.phase === 'lock-acquired',
           )?.at;
           expect(Number(at)).toBeLessThan(lockAcquired);
-          // The running deploy's bake saw it waiting, and it cleared its entry once it ran.
-          expect(saw(dir)).toMatch(/^\d+$/);
+          // The running deploy saw it waiting, and it cleared its entry once it ran.
+          expect(readFileSync(join(dir, 'saw-queue'), 'utf8').split('\n')[0]).toMatch(/^\d+$/);
           expect(existsSync(join(dir, 'queue'))).toBe(false);
         } finally {
-          running.release();
+          lock.release();
         }
       }, 25_000);
 
-      // Review finding: a late webhook for a commit between live (A) and the deploy in flight (C), which has not
-      // promoted yet, used to pass a check against live alone, queue, cut C's bake and then be skipped.
-      it('does not queue a late push the running deploy already contains, though it has not promoted yet', () => {
-        const running = runningDeploy({ seconds: 3, end: 'promote' });
-        try {
-          const { dir, result, stateDir, docker } = fixture(
-            { MOCK_ANCESTOR_PAIRS: `${shaB}:${shaC}`, ...digests },
-            { realFlock: true, beforeRun: running.beforeRun },
-          );
-          expect(result.status, result.stdout + result.stderr).toBe(0);
-          expect(result.stdout).toContain(held);
-          expect(result.stdout).toContain(`${shaB.slice(0, 12)} is already contained in ${shaC.slice(0, 12)}`);
-          expect(result.stdout).not.toContain('Queuing for redeploy');
-          expect(saw(dir), 'the running bake never saw it waiting').toBe('');
-          expect(existsSync(join(dir, 'prefetch.log')), 'no prefetch').toBe(false);
-          // Once it holds the lock, C is live and the check after the fetch skips it.
-          expect(result.stdout).toContain(`is OLDER than the live ${shaC.slice(0, 12)}`);
-          expect(docker).toBe('');
-          expect(phases(stateDir)).toEqual(['queued', 'lock-acquired', 'fetch']);
-        } finally {
-          running.release();
-        }
-      }, 25_000);
-
-      // Review finding: the guard for A rolls A back while C is still before traffic. It must not cut C's bake.
-      it('does not queue a rollback while another deploy is in flight, and refuses it once that deploy is live', () => {
-        const running = runningDeploy({ seconds: 3, end: 'promote' });
-        try {
-          const { dir, result, stateDir, docker } = fixture(
-            { DEPLOY_EXPECT_LIVE_ID: 'release-previous', ...digests },
-            { realFlock: true, beforeRun: running.beforeRun },
-          );
-          expect(result.status, result.stdout + result.stderr).toBe(0);
-          expect(result.stdout).toContain(held);
-          expect(result.stdout).not.toContain('Queuing for redeploy');
-          expect(saw(dir)).toBe('');
-          expect(result.stdout).toContain('A newer release is serving; refusing stale rollback.');
-          expect(docker).not.toContain('pull ');
-          expect(phases(stateDir)).toEqual(['queued', 'lock-acquired', 'superseded']);
-          expect(readState(stateDir, 'live')?.id).toBe('release-holder');
-        } finally {
-          running.release();
-        }
-      }, 25_000);
-
-      // Review finding: `live` moves back when the running deploy's bake fails. A rollback of the release that is
-      // live again, or a late push the restored release does not contain, must not have been ended before the lock.
-      it('deploys a waiting rollback when the running deploy rolls itself back after the request arrived', () => {
-        const running = runningDeploy({ seconds: 3, start: 'promote', end: 'restore' });
-        try {
-          const { dir, result, stateDir } = fixture(
-            { DEPLOY_EXPECT_LIVE_ID: 'release-previous' },
-            { realFlock: true, beforeRun: running.beforeRun },
-          );
-          expect(result.status, result.stdout + result.stderr).toBe(0);
-          expect(result.stdout).toContain(held);
-          expect(saw(dir)).toBe('');
-          expect(result.stdout).not.toContain('refusing stale rollback');
-          expect(phases(stateDir)).toContain('success');
-          expect(readState(stateDir, 'live')?.sha).toBe(shaB);
-        } finally {
-          running.release();
-        }
-      }, 25_000);
-      it('deploys a waiting late push when the running deploy that contains it rolls itself back', () => {
-        const running = runningDeploy({ seconds: 3, start: 'promote', end: 'restore' });
-        try {
-          const { dir, result, stateDir } = fixture(
-            { MOCK_ANCESTOR_PAIRS: `${shaB}:${shaC}` },
-            { realFlock: true, beforeRun: running.beforeRun },
-          );
-          expect(result.status, result.stdout + result.stderr).toBe(0);
-          expect(result.stdout).toContain(held);
-          expect(saw(dir)).toBe('');
-          expect(result.stdout).not.toContain('is OLDER than the live');
-          expect(phases(stateDir)).toContain('success');
-          expect(readState(stateDir, 'live')?.sha).toBe(shaB);
-        } finally {
-          running.release();
-        }
-      }, 25_000);
-
-      it('does not queue a push the live release already contains', () => {
-        const running = runningDeploy({ seconds: 4 });
-        try {
-          const { dir, result } = fixture(
-            { MOCK_ANCESTOR_PAIRS: `${shaB}:${shaA}`, DEPLOY_LOCK_WAIT_SECONDS: '2' },
-            { realFlock: true, beforeRun: running.beforeRun },
-          );
-          expect(result.stdout).toContain(`${shaB.slice(0, 12)} is already contained in the live ${shaA.slice(0, 12)}`);
-          expect(result.stdout).toContain('Failed to acquire deploy lock within 2s');
-          expect(result.status).toBe(1);
-          expect(existsSync(join(dir, 'queue'))).toBe(false);
-        } finally {
-          running.release();
-        }
-      }, 25_000);
-
-      it('queues a push the clone does not have yet, or one with ALLOW_OLDER_DEPLOY=1', () => {
-        for (const extra of [{ MOCK_MISSING: shaB }, { MOCK_ANCESTOR: '1', ALLOW_OLDER_DEPLOY: '1' }] as Record<string, string>[]) {
-          const running = runningDeploy({ seconds: 4 });
+      // Line 1 the PID, line 2 the requested commit, line 3 the kind, written to a temp file beside it and renamed.
+      it('writes the queue file atomically: its PID, the commit it asks for, and push or rollback', () => {
+        const cases: Array<{ env: Record<string, string>; sha: string; kind: string }> = [
+          { env: {}, sha: shaB, kind: 'push' },
+          { env: { ALLOW_OLDER_DEPLOY: '1' }, sha: shaB, kind: 'rollback' },
+          { env: { DEPLOY_EXPECT_LIVE_ID: 'release-previous' }, sha: shaB, kind: 'rollback' },
+          { env: {}, sha: '', kind: 'push' },
+        ];
+        for (const c of cases) {
+          const lock = holdLock(`${waitForQueue}\ncp "$MOCK_ROOT/queue" "$MOCK_ROOT/saw-queue"`);
           try {
-            const { dir, result } = fixture(
-              { DEPLOY_LOCK_WAIT_SECONDS: '2', ...extra },
-              { realFlock: true, beforeRun: running.beforeRun },
-            );
-            // It queued, then gave up on the lock the running release still holds.
-            expect(result.stdout).toContain('Queuing for redeploy');
-            expect(result.stdout).toContain('Failed to acquire deploy lock within 2s');
-            expect(result.status).toBe(1);
-            // A request that gave up takes itself out of the queue file.
-            expect(existsSync(join(dir, 'queue'))).toBe(false);
-          } finally {
-            running.release();
-          }
-        }
-      }, 25_000);
-
-      it('looks again until the running deploy names its commit, and never queues while it has not', () => {
-        const late = runningDeploy({ seconds: 3, delay: 1 });
-        try {
-          const { dir, result } = fixture({}, { realFlock: true, beforeRun: late.beforeRun });
-          expect(result.status, result.stdout + result.stderr).toBe(0);
-          expect(result.stdout).toContain('Queuing for redeploy');
-          expect(saw(dir)).toMatch(/^\d+$/);
-        } finally {
-          late.release();
-        }
-        // A holder that never writes the holder file (an older deploy.sh): the request waits without queuing.
-        const silent = runningDeploy({ seconds: 4, sha: null });
-        try {
-          const { dir, result } = fixture(
-            { DEPLOY_LOCK_WAIT_SECONDS: '2' },
-            { realFlock: true, beforeRun: silent.beforeRun },
-          );
-          expect(result.stdout).not.toContain('Queuing for redeploy');
-          expect(result.stdout).toContain('Failed to acquire deploy lock within 2s');
-          expect(existsSync(join(dir, 'queue'))).toBe(false);
-        } finally {
-          silent.release();
-        }
-      }, 25_000);
-
-      // Another request already in the queue file, played by a live deploy.sh process: `arrived` is its second line.
-      const queued = (arrived: string) => {
-        let other: ReturnType<typeof spawn> | undefined;
-        return {
-          beforeRun: (fixtureDir: string) => {
-            mkdirSync(join(fixtureDir, 'queued'));
-            writeFileSync(join(fixtureDir, 'queued/deploy.sh'), 'sleep 20\n');
-            other = spawn('bash', [posix(join(fixtureDir, 'queued/deploy.sh'))], { stdio: 'ignore' });
-            writeFileSync(join(fixtureDir, 'queue'), `${other.pid}\n${arrived}\n`);
-            return String(other.pid);
-          },
-          release: () => other?.kill(),
-        };
-      };
-      it('a request that is not queued yields, once it holds the lock, to one that is', () => {
-        const running = runningDeploy({ seconds: 2 });
-        const other = queued('1');
-        let otherPid = '';
-        try {
-          const { dir, result, stateDir, docker } = fixture(
-            { MOCK_ANCESTOR_PAIRS: `${shaB}:${shaC}` },
-            {
-              realFlock: true,
-              beforeRun: (d, s) => {
-                otherPid = other.beforeRun(d);
-                running.beforeRun(d, s);
-              },
-            },
-          );
-          expect(result.status, result.stdout + result.stderr).toBe(0);
-          expect(result.stdout).toContain(held);
-          expect(result.stdout).toContain('Superseded by a newer deploy request');
-          expect(docker).toBe('');
-          expect(phases(stateDir)).toEqual(['queued', 'superseded']);
-          expect(readFileSync(join(dir, 'queue'), 'utf8').split('\n')[0]).toBe(otherPid);
-        } finally {
-          running.release();
-          other.release();
-        }
-      }, 25_000);
-      it('replaces an older queued request, but not one that arrived after it', () => {
-        for (const [arrived, replaces] of [
-          ['1', true],
-          ['9000000000000000000', false],
-        ] as const) {
-          const running = runningDeploy({ seconds: 2 });
-          const other = queued(arrived);
-          let otherPid = '';
-          try {
-            const { dir, result, stateDir } = fixture(
-              {},
-              {
-                realFlock: true,
-                beforeRun: (d, s) => {
-                  otherPid = other.beforeRun(d);
-                  running.beforeRun(d, s);
-                },
-              },
-            );
+            const { dir, result } = fixture(c.env, { realFlock: true, beforeRun: lock.beforeRun, sha: c.sha });
             expect(result.status, result.stdout + result.stderr).toBe(0);
-            if (replaces) {
-              // It arrived after the queued one, so it runs next (the older one is superseded at its own turn).
-              expect(result.stdout).toContain('Queuing for redeploy');
-              expect(saw(dir)).toMatch(/^\d+$/);
-              expect(saw(dir)).not.toBe(otherPid);
-              expect(phases(stateDir)).toContain('success');
-            } else {
-              expect(result.stdout).toContain('A request that arrived later is already queued');
-              expect(saw(dir)).toBe(otherPid);
-              expect(result.stdout).toContain('Superseded by a newer deploy request');
-              expect(phases(stateDir)).toEqual(['queued', 'superseded']);
-            }
+            const [pid, sha, kind, rest] = readFileSync(join(dir, 'saw-queue'), 'utf8').split('\n');
+            expect(pid).toMatch(/^\d+$/);
+            expect([sha, kind, rest]).toEqual([c.sha, c.kind, '']);
+            const queue = posix(join(dir, 'queue'));
+            expect(readFileSync(join(dir, 'mv.log'), 'utf8')).toBe(
+              `-f ${queue}.${pid} ${queue}\n${pid}\n${c.sha}\n${c.kind}\n`,
+            );
           } finally {
-            running.release();
-            other.release();
+            lock.release();
           }
         }
+      }, 60_000);
+
+      it('runs the newest waiter; an older one is superseded whichever of them takes the lock first', async () => {
+        const lock = holdLock(`while [ ! -f "$MOCK_ROOT/go" ]; do sleep 0.05; done`);
+        try {
+          const { dir, env, stateDir, command } = prepare({}, { realFlock: true, beforeRun: lock.beforeRun });
+          const queued = () => (existsSync(join(dir, 'queue')) ? readFileSync(join(dir, 'queue'), 'utf8').split('\n')[0] : '');
+          const launch = (id: string, sha: string) => {
+            const child = spawn(bash, ['--noprofile', '--norc', '-c', command(sha)], {
+              env: { ...env, DEPLOY_RELEASE_ID: id },
+              stdio: ['ignore', 'pipe', 'pipe'],
+            });
+            let out = '';
+            child.stdout?.on('data', (d) => (out += d));
+            child.stderr?.on('data', (d) => (out += d));
+            const done = new Promise<{ status: number | null; out: string }>((ok) =>
+              child.on('close', (status) => ok({ status, out })),
+            );
+            return { pid: String(child.pid), done };
+          };
+          const until = async (cond: () => boolean) => {
+            for (let i = 0; i < 250 && !cond(); i++) await new Promise((ok) => setTimeout(ok, 20));
+            expect(cond()).toBe(true);
+          };
+          const older = launch('release-older', shaB);
+          await until(() => queued() === older.pid);
+          const newer = launch('release-newer', shaC);
+          await until(() => queued() === newer.pid);
+          writeFileSync(join(dir, 'go'), '');
+          const [o, n] = await Promise.all([older.done, newer.done]);
+          expect(n.status, n.out).toBe(0);
+          expect(o.status, o.out).toBe(0);
+          expect(o.out).toContain('Superseded by a newer deploy request');
+          expect(phasesOf(stateDir, 'release-older')).toEqual(['queued', 'superseded']);
+          expect(phasesOf(stateDir, 'release-newer')).toContain('success');
+          expect(readState(stateDir, 'live')?.sha).toBe(shaC);
+          expect(readFileSync(join(dir, 'swaps'), 'utf8').trim().split('\n')).toHaveLength(1);
+        } finally {
+          lock.release();
+        }
+      }, 40_000);
+
+      // The newer request has already deployed and cleared the queue file when the older one gets the lock.
+      it('supersedes an older waiter after the newer one has run and cleared the queue file', () => {
+        const lock = holdLock(`${waitForQueue}\nrm -f "$MOCK_ROOT/queue"`);
+        try {
+          const { result, stateDir, docker } = fixture({}, { realFlock: true, beforeRun: lock.beforeRun });
+          expect(result.status, result.stdout + result.stderr).toBe(0);
+          expect(result.stdout).toContain('Superseded by a newer deploy request');
+          expect(phasesOf(stateDir, 'release-candidate')).toEqual(['queued', 'superseded']);
+          expect(docker).toBe('');
+        } finally {
+          lock.release();
+        }
+      }, 25_000);
+
+      it('gives up on a wedged lock without removing a newer request from the queue file', () => {
+        // A newer request (PID 4194300 here) replaces this one in the queue file while the lock stays held.
+        const lock = holdLock(`${waitForQueue}\nprintf '4194300\\n${shaC}\\npush\\n' > "$MOCK_ROOT/queue"\nsleep 4`);
+        try {
+          const { dir, result } = fixture(
+            { DEPLOY_LOCK_WAIT_SECONDS: '1', ...digests },
+            { realFlock: true, beforeRun: lock.beforeRun },
+          );
+          expect(result.stdout).toContain('Failed to acquire deploy lock within 1s');
+          expect(result.status).toBe(1);
+          expect(readFileSync(join(dir, 'queue'), 'utf8')).toBe(`4194300\n${shaC}\npush\n`);
+          expect(readdirSync(dir).filter((f) => f.startsWith('queue.'))).toEqual([]);
+        } finally {
+          lock.release();
+        }
+      }, 25_000);
+
+      // deploy.sh changes in the pull and re-execs itself. The lock must stay held through the exec: a request blocked
+      // on it (started once this deploy held the lock) gets it only after this deploy has swapped and exited.
+      it('keeps the lock through a self-restart', async () => {
+        const { dir, result, stateDir } = fixture({ MOCK_SELF_UPDATE: '1', MOCK_LOCK_WAITER: '1' }, { realFlock: true });
+        expect(result.status, result.stdout + result.stderr).toBe(0);
+        expect(result.stdout).toContain('deploy.sh was updated during pull — restarting with the new version.');
+        expect(result.stdout).toContain('keeping the deploy lock this process already holds');
+        expect(result.stdout).not.toContain('Deploy already in progress');
+        expect(existsSync(join(dir, 'queue'))).toBe(false);
+        expect(readState(stateDir, 'live')?.sha).toBe(shaB);
+        const waiter = join(dir, 'waiter');
+        for (let i = 0; i < 150 && !existsSync(waiter); i++) await new Promise((ok) => setTimeout(ok, 20));
+        expect(readFileSync(waiter, 'utf8').trim()).toBe('after');
       }, 25_000);
     },
   );

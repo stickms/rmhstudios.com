@@ -1,5 +1,5 @@
-import { spawn, spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -167,43 +167,129 @@ describe.skipIf(process.platform === 'win32')('bake policy: cutting the bake sho
   });
 });
 
+/**
+ * bake_newer_release_waiting: the lock holder cuts its bake short only for the request that runs next and is sure to
+ * replace it, a push of a commit that descends from the one it shipped. A real git repository: `origin` has the
+ * history A - B - C and an unrelated root U; the deploy's clones stop at B, so C and U must be fetched.
+ */
 describe.skipIf(process.platform !== 'linux')('bake policy: is a newer release waiting?', () => {
   const dirs: string[] = [];
+  const children: ChildProcess[] = [];
   afterAll(() => {
+    for (const c of children) c.kill();
     for (const d of dirs) rmSync(d, { recursive: true, force: true });
   });
+  const root = mkdtempSync(join(tmpdir(), 'rmh-bake-gate-'));
+  dirs.push(root);
+  const git = (cwd: string, ...args: string[]) => {
+    const r = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...args], {
+      cwd,
+      encoding: 'utf8',
+    });
+    if (r.status !== 0) throw new Error(`git ${args.join(' ')}: ${r.stderr}`);
+    return r.stdout.trim();
+  };
+  const origin = join(root, 'origin');
+  mkdirSync(origin);
+  git(origin, 'init', '-q', '-b', 'main');
+  const commit = (msg: string) => {
+    git(origin, 'commit', '-q', '--allow-empty', '-m', msg);
+    return git(origin, 'rev-parse', 'HEAD');
+  };
+  const A = commit('a');
+  const B = commit('b');
+  git(root, 'clone', '-q', origin, 'clone');
+  const clone = join(root, 'clone');
+  // A second clone at B whose origin is gone: a commit it lacks cannot be fetched.
+  git(root, 'clone', '-q', origin, 'offline');
+  const offline = join(root, 'offline');
+  git(offline, 'remote', 'set-url', 'origin', join(root, 'no-such-origin'));
+  const C = commit('c');
+  git(origin, 'checkout', '-q', '--orphan', 'other');
+  const U = commit('unrelated');
+  git(origin, 'checkout', '-q', 'main');
+  // Counts the fetches.
+  const wrapper = join(root, 'git-wrapper');
+  writeFileSync(wrapper, `#!/bin/bash\n[ "$3" != fetch ] || echo fetch >> ${root}/fetches\nexec git "$@"\n`, { mode: 0o755 });
+
+  // A stand-in for the waiting deploy: argv[0] says deploy.sh, as `bash /…/deploy.sh production <sha>` does.
+  const deploy = () => {
+    const p = spawn('/bin/bash', ['-c', 'exec -a deploy.sh sleep 60'], { stdio: 'ignore' });
+    children.push(p);
+    return String(p.pid);
+  };
+  const waiter = deploy();
+  let n = 0;
   const queue = (content: string) => {
-    const dir = mkdtempSync(join(tmpdir(), 'rmh-bake-queue-'));
-    dirs.push(dir);
-    const file = join(dir, 'queue');
+    const file = join(root, `queue-${n++}`);
     writeFileSync(file, content);
     return file;
   };
-  const waiting = (file: string, self = '1') =>
-    run(`bake_newer_release_waiting ${file} ${self} && echo waiting || echo none`).out;
+  // The verdict, then why a live waiter did not count. `calls` asks that many times in one shell (the cache).
+  const ask = (file: string, holder: string, opts: { self?: string; repo?: string; calls?: number } = {}) =>
+    run(
+      Array.from(
+        { length: opts.calls ?? 1 },
+        () =>
+          `if bake_newer_release_waiting ${file} ${opts.self ?? '1'} "${holder}" ${opts.repo ?? clone}; then echo waiting; else echo "none|$BAKE_WAITER_NOTE"; fi`,
+      ).join('\n'),
+      { GIT_BIN: wrapper },
+    ).out;
+  const fetches = () => (existsSync(join(root, 'fetches')) ? readFileSync(join(root, 'fetches'), 'utf8').split('\n').length - 1 : 0);
 
-  it('sees a live deploy.sh queued behind this one', () => {
-    // A stand-in for the queued deploy: argv[0] says deploy.sh, as `bash /…/deploy.sh production <sha>` does.
-    const queued = spawn('/bin/bash', ['-c', 'exec -a deploy.sh sleep 30'], { stdio: 'ignore' });
-    try {
-      expect(waiting(queue(`${queued.pid}\n`))).toBe('waiting');
-      // …but not itself.
-      expect(waiting(queue(`${queued.pid}\n`), String(queued.pid))).toBe('none');
-    } finally {
-      queued.kill();
-    }
+  it('cuts the bake for a push of a descendant commit, fetching it once if the clone lacks it', () => {
+    const before = fetches();
+    expect(ask(queue(`${waiter}\n${C}\npush\n`), B, { calls: 3 })).toBe('waiting\nwaiting\nwaiting');
+    expect(fetches() - before).toBe(1);
+    // In the clone already: no fetch at all.
+    expect(ask(queue(`${waiter}\n${B}\npush\n`), A)).toBe('waiting');
+    expect(fetches() - before).toBe(1);
   });
 
-  it('ignores a dead PID, a PID reused by another program, garbage and a missing file', () => {
+  it('runs the full bake for a late push of an older commit, the same commit, or an unrelated one', () => {
+    expect(ask(queue(`${waiter}\n${A}\npush\n`), B)).toMatch(/^none\|the waiting \w+ does not descend from/);
+    expect(ask(queue(`${waiter}\n${B}\npush\n`), B)).toBe('none|the waiting request is for this same commit');
+    expect(ask(queue(`${waiter}\n${U}\npush\n`), B)).toMatch(/^none\|the waiting \w+ does not descend from/);
+  });
+
+  it('runs the full bake when the waiting commit is not in the clone and cannot be fetched, and asks only once', () => {
+    const before = fetches();
+    expect(ask(queue(`${waiter}\n${C}\npush\n`), B, { repo: offline, calls: 2 })).toMatch(
+      /^none\|the waiting \w+ does not descend from .*\nnone\|/,
+    );
+    expect(fetches() - before).toBe(1);
+    // A commit that exists nowhere.
+    expect(ask(queue(`${waiter}\n${'e'.repeat(40)}\npush\n`), B)).toMatch(/^none\|.*could not be fetched/);
+  });
+
+  it('runs the full bake for a rollback, a branch-tip run, an old one-line queue file or an unknown holder commit', () => {
+    expect(ask(queue(`${waiter}\n${C}\nrollback\n`), B)).toBe('none|the waiting request is a rollback, not a push');
+    expect(ask(queue(`${waiter}\n\npush\n`), B)).toBe('none|the waiting request names no commit: a branch-tip run');
+    expect(ask(queue(`${waiter}\n`), B)).toMatch(/^none\|the waiting request is a request of unknown kind/);
+    expect(ask(queue(`${waiter}\n${C.slice(0, 12)}\npush\n`), B)).toMatch(/^none\|the waiting request names no commit/);
+    expect(ask(queue(`${waiter}\n${C}\npush\n`), '')).toBe("none|this deploy's commit is unknown");
+  });
+
+  it('ignores this deploy itself, a dead PID, a PID reused by another program, garbage and a missing file', () => {
+    expect(ask(queue(`${waiter}\n${C}\npush\n`), B, { self: waiter })).toBe('none|');
+    expect(ask(queue(`999999999\n${C}\npush\n`), B)).toBe('none|');
     const other = spawn('/bin/sleep', ['30'], { stdio: 'ignore' });
-    try {
-      expect(waiting(queue(`${other.pid}\n`))).toBe('none');
-    } finally {
-      other.kill();
-    }
-    expect(waiting(queue('999999999\n'))).toBe('none');
-    expect(waiting(queue('not-a-pid\n'))).toBe('none');
-    expect(waiting(join(tmpdir(), 'rmh-no-such-queue-file'))).toBe('none');
+    children.push(other);
+    expect(ask(queue(`${other.pid}\n${C}\npush\n`), B)).toBe('none|');
+    expect(ask(queue('not-a-pid\n'), B)).toBe('none|');
+    expect(ask(join(root, 'no-such-queue-file'), B)).toBe('none|');
     expect(run(`bake_newer_release_waiting "" 1 && echo waiting || echo none`).out).toBe('none');
+  });
+
+  it('stops counting a waiter once it has gone, though its verdict is cached', () => {
+    const gone = spawn('/bin/bash', ['-c', 'exec -a deploy.sh sleep 60'], { stdio: 'ignore' });
+    children.push(gone);
+    const file = queue(`${gone.pid}\n${C}\npush\n`);
+    const out = run(
+      `bake_newer_release_waiting ${file} 1 ${B} ${clone} && echo waiting || echo none\n` +
+        `kill ${gone.pid}; wait ${gone.pid} 2>/dev/null; sleep 0.2\n` +
+        `bake_newer_release_waiting ${file} 1 ${B} ${clone} && echo waiting || echo none`,
+    ).out;
+    expect(out).toBe('waiting\nnone');
   });
 });

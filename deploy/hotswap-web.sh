@@ -71,12 +71,15 @@ BAKE_SECONDS="${BAKE_SECONDS:-300}"
 BAKE_INTERVAL="${BAKE_INTERVAL:-20}"
 # A newer release waiting for the deploy lock may cut the bake short (bake_policy_preempt in
 # deploy/bake-policy.sh; BAKE_PREEMPT=0 turns it off), if no probe round after the startup
-# grace has failed. deploy.sh passes its queue file and its own PID; without them (a hand run)
-# nothing is ever waiting and the bake runs in full. deploy.sh only queues a release that ships
-# whatever this deploy does next (queue_decision), but the waiter can still fail before it moves
-# traffic (a fetch, pull or migration error); then only the post-deploy guard covers the shortened bake.
+# grace has failed. deploy.sh passes its queue file, its own PID and the commit it shipped
+# (DEPLOY_HOLDER_SHA); without them (a hand run) nothing is ever waiting and the bake runs in full.
+# Only a push of a commit that descends from DEPLOY_HOLDER_SHA counts as waiting
+# (bake_newer_release_waiting), never a rollback, a late or duplicate push or a branch-tip run. That
+# waiter is the one that runs next, but it can still fail before it moves traffic (a fetch, pull or
+# migration error); then only the post-deploy guard covers the shortened bake.
 DEPLOY_QUEUE_FILE="${DEPLOY_QUEUE_FILE:-}"
 DEPLOY_PID="${DEPLOY_PID:-}"
+DEPLOY_HOLDER_SHA="${DEPLOY_HOLDER_SHA:-}"
 # Exit codes deploy.sh tells apart: 1 = failed before traffic moved (old still
 # live), 3 = shipped, failed the smoke gate/bake, rolled back to the old
 # container, 4 = failed the bake AND the old container could not be brought back
@@ -441,6 +444,7 @@ if [ "$BAKE_SECONDS" -gt 0 ] && "$DOCKER_BIN" inspect "$old_container" >/dev/nul
     probes=0
     probes_ok=0
     bake_cut_note=""
+    waiter_note_logged=""
     while [ "$(date +%s)" -lt "$bake_end" ]; do
         sleep "$BAKE_INTERVAL"
         # Only a CONFIRMED answer from the Docker daemon counts. A daemon that is
@@ -477,11 +481,16 @@ if [ "$BAKE_SECONDS" -gt 0 ] && "$DOCKER_BIN" inspect "$old_container" >/dev/nul
         fi
         bake_policy_probe "$smoke_rc" "$elapsed" || rollback "$BAKE_REASON"
         progress_note "$(fmt_dur "$elapsed")/$(fmt_dur "$BAKE_SECONDS") · ${probes_ok}/${probes} probes ok"
-        # Look for a waiting release only once the policy could act on it (cheap either way: a file read and kill -0).
+        # Look for a waiting release only once the policy could act on it: a file read and kill -0, plus
+        # one ancestry check (and at most one fetch) per waiting request, which it caches.
         waiting=0
-        if [ "$BAKE_PREEMPT" != 0 ] && [ "$elapsed" -ge "$BAKE_PREEMPT_MIN_SECONDS" ] \
-            && bake_newer_release_waiting "$DEPLOY_QUEUE_FILE" "$DEPLOY_PID"; then
-            waiting=1
+        if [ "$BAKE_PREEMPT" != 0 ] && [ "$elapsed" -ge "$BAKE_PREEMPT_MIN_SECONDS" ]; then
+            if bake_newer_release_waiting "$DEPLOY_QUEUE_FILE" "$DEPLOY_PID" "$DEPLOY_HOLDER_SHA" "$PWD"; then
+                waiting=1
+            elif [ -n "$BAKE_WAITER_NOTE" ] && [ "$BAKE_WAITER_NOTE" != "${waiter_note_logged:-}" ]; then
+                log "  a request waits for the deploy lock, but the bake runs in full: ${BAKE_WAITER_NOTE}"
+            fi
+            waiter_note_logged=$BAKE_WAITER_NOTE
         fi
         if bake_policy_preempt "$waiting" "$elapsed" "$smoke_rc"; then
             bake_cut_note="bake cut short at $(fmt_dur "$elapsed"): ${BAKE_REASON} (${probes_ok}/${probes} probes ok)"

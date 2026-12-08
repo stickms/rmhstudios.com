@@ -184,39 +184,42 @@ one stays live and the deploy fails as "ROLLBACK FAILED"). The new container als
 before the deploy gives up on it, which moves no traffic. It is web-only and runs after migrations: keep each release's
 schema change backward-compatible with the previous web (expand/contract). `BAKE_SECONDS=0` skips the bake.
 
-The deploy lock is held through the bake, so a release pushed meanwhile waits for it. `bake_policy_preempt` ends the
-bake early, **as a pass**, only when a newer release is waiting (a live `deploy.sh` PID in the deploy queue file that
-is not this deploy), the bake has run `BAKE_PREEMPT_MIN_SECONDS` (default: the grace window plus two probe intervals,
-130 s), the last probe round was OK, and there has been no counted failure after the grace window (not one failed round
-past `BAKE_GRACE_SECONDS`, even one an OK round followed; the container not seen down; no restart at all). The log, the
-Discord checklist line ("bake cut short at 2m 10s: a newer release is waiting") and the release journal (phase
-`bake-cut-short`) say so. The waiting release then runs its own smoke gate and full bake. `BAKE_PREEMPT=0` always runs
-the full bake.
+The deploy lock is held through the bake, so a release pushed meanwhile waits for it. A request that finds the lock
+held writes the deploy queue file (`/tmp/autodeploy-production.queue`) on arrival, replacing whatever was there, and
+blocks on the lock. Once it holds the lock it deploys only if the queue file still names it; otherwise a newer request
+replaced it, or has already run and cleared the file, and it exits superseded (journal phase `superseded`). So the
+newest arrival runs next, and every older waiter is superseded, whichever takes the lock first. A request that gives up
+on the lock (`DEPLOY_LOCK_WAIT_SECONDS`, 2700) removes only its own temp file, never a newer request's entry. The checks
+that end a request, a stale rollback (`DEPLOY_EXPECT_LIVE_ID` is no longer the live release) and a late push (the
+commit is an ancestor of the live release), run only after the lock, since the running deploy can still change `live`.
+When `deploy.sh` changes in the pull and re-execs itself, it keeps the lock: fd 200 stays open across the exec, and the
+new process uses it instead of reopening the file, so no waiter can take the lock in between.
 
-Only a request that is going to ship, whatever the running deploy does next, is put in the queue file. The checks
-that end a request (a stale rollback: `DEPLOY_EXPECT_LIVE_ID` is no longer the live release; a late push: the commit is
-an ancestor of the live release) compare with `live`, and the running deploy can still change it: it promotes minutes
-after it takes the lock, and a failed bake restores the release before it. So those checks run only once a request
-holds the lock, and a request that finds the lock held decides only whether to queue (`queue_decision` in `deploy.sh`).
-Once the running deploy has fetched, it writes its PID and the commit it ships to the holder file
-(`/tmp/autodeploy-production.holder`, `DEPLOY_HOLDER_FILE`). A request then:
+The queue file has three lines, written to a temp file beside it and renamed over it: the waiting `deploy.sh`'s PID,
+the commit it asks for (`DEPLOY_TARGET_SHA`, empty for a branch-tip run), and its kind: `rollback` when
+`DEPLOY_EXPECT_LIVE_ID` or `ALLOW_OLDER_DEPLOY=1` is set (the webhook's rollback action and the post-deploy guard), else
+`push`.
 
-- **queues** when nothing after the lock would skip it: a manual run of the branch tip, `ALLOW_OLDER_DEPLOY=1`, a commit
-  the clone does not have yet (the clone has the running deploy's commit and all of its history, unless it is shallow),
-  or a commit that neither the running deploy's commit nor the live one contains;
-- **waits without queuing** (the running bake runs in full) when it is a rollback (`DEPLOY_EXPECT_LIVE_ID`, which ships
-  only if the running deploy leaves that release live), or its commit is already in the running deploy's commit or the
-  live one. The checks after the lock decide whether it deploys: a push the running deploy contained still deploys if
-  that deploy rolled itself back;
-- **looks again** every `DEPLOY_QUEUE_POLL_SECONDS` (5) while the holder file does not name a running `deploy.sh`, as in
-  the seconds before the running deploy's fetch, or behind a `deploy.sh` from before this file existed.
+`bake_policy_preempt` ends the bake early, **as a pass**, only when the release that runs next is sure to replace this
+one, the bake has run `BAKE_PREEMPT_MIN_SECONDS` (default: the grace window plus two probe intervals, 130 s), the last
+probe round was OK, and there has been no counted failure after the grace window (not one failed round past
+`BAKE_GRACE_SECONDS`, even one an OK round followed; the container not seen down; no restart at all). The lock holder
+decides what "sure to replace" means, since it holds the lock and knows its own commit: `deploy.sh` gives
+`hotswap-web.sh` the commit it reset to (`DEPLOY_HOLDER_SHA`), and `bake_newer_release_waiting` counts a waiter only
+when the queue file names a running `deploy.sh` other than this one, its kind is `push`, its commit is a full 40-hex SHA,
+and this deploy's commit is a strict ancestor of it. A commit the clone lacks is fetched once
+(`timeout 20 git fetch origin <sha>`, safe under the lock and touching no worktree), the verdict is cached per waiting
+PID and SHA, and any failure means a full bake. So a late push for an older commit, a duplicate for the same commit, an
+unrelated commit, a branch-tip run and any rollback all get the full bake; the log says once why a waiting request did
+not count. The log, the Discord checklist line ("bake cut short at 2m 10s: a newer release is waiting") and the release
+journal (phase `bake-cut-short`) say when a bake was cut. The waiting release then runs its own smoke gate and full
+bake. `BAKE_PREEMPT=0` always runs the full bake.
 
-The queue file's first line is the queued request's PID and its second line when it arrived. The newest request to
-arrive runs next: one that decides late does not replace one that arrived after it. Once it holds the lock, any request
-yields to a running `deploy.sh` named in the queue file other than itself (journal phase `superseded`), since that
-request deploys next and would replace it. A waiter can still fail before it moves traffic (a fetch, pull or migration
-error); then nothing replaces the release whose bake was cut, and only the post-deploy guard watches it for the rest of
-what would have been its bake.
+The residual risks: the descendant push that cut the bake can still fail before it moves traffic (a fetch, pull or
+migration error), and a request that arrives after the cut, before this deploy releases the lock, replaces it in the
+queue file and runs instead (a late push for an older commit is then skipped once it holds the lock). In both cases
+nothing replaces the release whose bake was cut, and only the post-deploy guard watches it for the rest of what would
+have been its bake.
 
 **Automatic (everything else):** `deploy.sh` health-checks the hubs (`/health`, `HTTP_HEALTH_TRIES` x 5 s, 5 minutes)
 and watches the workers for a crash loop. A failed wave is not final: it watches `HEALTH_RECHECK_SECONDS` (90) more
