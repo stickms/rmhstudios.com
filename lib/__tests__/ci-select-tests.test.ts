@@ -140,8 +140,8 @@ describe('the pieces', () => {
       import {
         c,
       } from './c';
-      export * from './d';
-      import './e.css';
+      // Kept on one line with the export: css-relative-imports reads a line-start CSS import as a real one.
+      export * from './d'; import './e.css';
       const f = await import('./f');
       const g = require('./g');
       vi.mock('./h', () => ({}));
