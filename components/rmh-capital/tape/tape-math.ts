@@ -56,6 +56,8 @@ export interface PanelMark {
   xEnd?: number;
   stop: boolean;
   stack?: number;
+  /** The panel's stop puts its start at the screen's edge, not its tick at the marker (`data-rc-rest="edge"`). */
+  edge?: boolean;
 }
 
 /**
@@ -95,8 +97,10 @@ export const ITEM_LEAD = 28;
  *   `ITEM_LEAD`, the items above it wholly above the window, until the column's end meets the window's foot; the
  *   items past that point are read there together, their stops `ITEM_LEAD` apart, so the last stop never leaves one
  *   item alone at the top of an empty window, and the count keeps one stop per item.
- * - The count is one per stop panel and per stack item, as the server prints it: two that rest at one place are both
- *   counted there, so the total never changes on hydration or with the screen's size.
+ * - The count is one per place the tape rests at (the stops, merged within `STOP_EPS`): every Forward adds one, and
+ *   the total is the number of Forward moves from the start to the end plus one. The server prints one per stop panel
+ *   and stack item; the two agree wherever no two panels rest at one place.
+ * - Inside paginated columns (an article, {@link pageHop}) Back and Forward rest on whole columns.
  * - A page move goes straight to the next stop unless it would pass over a reading block the reader never sees whole
  *   ({@link skipsBlocks}); only then is it capped at `pageReach`, on a clean place.
  * - The current item at a run position switches halfway between two item stops ({@link stackCurrent}), so at every
@@ -368,7 +372,8 @@ function hiddenPx(at: number, viewport: number, blocks: Block[]): number {
  * nearest `want`. Where that range has none (a screen-wide panel just after it, columns that do not divide the screen),
  * the clean place nearest `want` in `wideLo..wideHi`, the places that show the panel whole: the marker may then rest
  * on the panel before, and such a stop may fall on the stop before it (the two merge, and the panel is read there).
- * Where neither has one, the place in `lo..hi` that cuts least ({@link cleanStop}).
+ * Where neither has one, the place in `lo..hi` that cuts least ({@link cleanStop}). Given `edge` (the panel's start),
+ * a wanted place that cuts gives way first to `edge` when that is in `lo..hi` and clean.
  */
 export function panelStop(
   want: number,
@@ -378,7 +383,19 @@ export function panelStop(
   wideHi: number,
   viewport: number,
   blocks: Block[],
+  edge?: number,
 ): number {
+  // Where the wanted place cuts, the panel's own start at the screen's edge comes next, when it is clean: its text then
+  // sits the page's padding in from the edge, not a gutter's width.
+  const t = clampTravel(want, lo, hi);
+  if (
+    edge !== undefined &&
+    edgeCost(t, viewport, blocks) !== 0 &&
+    edge >= lo - 0.5 &&
+    edge <= hi + 0.5 &&
+    edgeCost(edge, viewport, blocks) === 0
+  )
+    return edge;
   const near = cleanStop(want, lo, hi, viewport, blocks);
   if (edgeCost(near, viewport, blocks) === 0 || !(wideHi >= wideLo)) return near;
   const wide = cleanStop(want, wideLo, wideHi, viewport, blocks);
@@ -447,6 +464,39 @@ export function previousStop(
   if (!settle) return at;
   const far = Math.min(at, Math.max(to + eps, pos - reach / PAGE_SHARE));
   return clampTravel(settle(at, at, pos - 0.4 * reach, far), far, pos - 0.4 * reach);
+}
+
+/**
+ * A panel paginated into columns (an article): column k sits at the page's padding from the screen's edge when the
+ * tape is at `origin + k * pitch`. `end` is where the panel ends (the next panel, the end panel, starts there).
+ */
+export interface Pages {
+  origin: number;
+  pitch: number;
+  end: number;
+}
+
+/**
+ * One Back or Forward move inside paginated columns: the place `origin + k * pitch` furthest along within `reach`
+ * (at least one column on), so the last column on screen is whole; never a place that shows part of the panel after
+ * (`origin + k * pitch + viewport` past `end`). Null where no such place lies ahead (forward) or behind (back): the move
+ * then goes to the next or previous stop as usual.
+ */
+export function pageHop(dir: 1 | -1, pos: number, reach: number, viewport: number, pages: Pages, eps = STOP_EPS): number | null {
+  const { origin, pitch, end } = pages;
+  if (!(pitch > 0)) return null;
+  const kMax = Math.floor((end - viewport - origin + 0.5) / pitch);
+  if (kMax < 0) return null;
+  if (dir > 0) {
+    const kLo = Math.max(0, Math.floor((pos + eps - origin) / pitch) + 1);
+    if (kLo > kMax) return null;
+    const kReach = Math.floor((pos + reach - origin) / pitch);
+    return origin + clampTravel(kReach, kLo, kMax) * pitch;
+  }
+  const kHi = Math.min(kMax, Math.ceil((pos - eps - origin) / pitch) - 1);
+  if (kHi < 0) return null;
+  const kReach = Math.ceil((pos - reach - origin) / pitch);
+  return origin + clampTravel(kReach, 0, kHi) * pitch;
 }
 
 /** How far one Back/Forward or page key may move: most of a screen, so the last lines stay in view. */

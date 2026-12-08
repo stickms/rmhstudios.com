@@ -244,7 +244,7 @@
   column-gap: calc(2 * var(--rc-gap));
   row-gap: var(--rc-step);
   flex: 1 1 auto;
-  inline-size: max(24rem, calc(100vw - var(--rc-ins-lead) - 4 * var(--rc-pad)));
+  inline-size: max(24rem, calc(100vw - var(--rc-ins-lead) - 4 * var(--rc-pad) - 1px));
 }
 .rmhc-root .rc-ins-card--lead > .rc-ins-meta,
 .rmhc-root .rc-ins-card--lead > .rc-ins-title {
@@ -281,6 +281,19 @@
 }
 .rmhc-root .rc-ins-card--lead::before {
   inset-inline-start: calc(-1 * var(--rc-pad) - 1.5px);
+}
+
+/* Column panels tile the screen: a panel is its column plus a pad on each side and the 1px rule, so the column is half
+   the viewport (a third from 1800px) less that, and a whole number of columns fills every rest stop. */
+@media (min-width: 820px) {
+  .rmhc-root .rc-ins {
+    --rc-ins-col: calc(50vw - 2 * var(--rc-pad) - 1px);
+  }
+}
+@media (min-width: 1800px) {
+  .rmhc-root .rc-ins {
+    --rc-ins-col: calc(100vw / 3 - 2 * var(--rc-pad) - 1px);
+  }
 }
 
 /* ── the columns ────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -341,11 +354,8 @@
 
 /* ── tall screens and phones: a card is one column, its dek under its headline ──────────────────────────────── */
 @media (min-width: 820px) and (min-height: 980px) {
-  .rmhc-root .rc-ins {
-    --rc-ins-col: clamp(24rem, 22vw, 28rem);
-  }
   .rmhc-root .rc-ins-card--lead {
-    inline-size: max(28rem, calc(100vw - var(--rc-ins-lead) - var(--rc-ins-col) - 6 * var(--rc-pad)));
+    inline-size: max(28rem, calc(100vw - var(--rc-ins-lead) - 4 * var(--rc-pad) - 1px));
     grid-template-columns: 1fr;
     grid-template-rows: auto auto auto auto 1fr;
   }

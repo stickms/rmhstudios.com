@@ -8,6 +8,8 @@
  *   that the panel does not also say.
  * - `x`: the axis value at the tick. The rail interpolates between consecutive panels' `x` and prints `readout(x)`.
  * - `stop`: Back/Forward, PageUp/PageDown and Space move between stops. Default: true with an `id` or a `tick`.
+ * - `rest`: where the panel's stop puts it. Default: its tick at the rail's marker. `edge`: its start at the screen's
+ *   edge, so its content sits the page's padding in (a run of list columns that divide the screen).
  * - `tone`: `paper` (default), `tint` or `deep`. Deep re-maps the ink tokens, so everything inside follows.
  * - `size`: `lead` (at least 72vw, the opening), `read` (a reading column), `col` (a list column), `screen`
  *   (100vw), `auto` (default: as wide as its content; give text inside an explicit inline size).
@@ -26,6 +28,7 @@ export interface PanelProps {
   tick?: string;
   x?: number;
   stop?: boolean;
+  rest?: 'edge';
   tone?: PanelTone;
   size?: PanelSize;
   className?: string;
@@ -47,6 +50,7 @@ export function Panel({
   tick,
   x,
   stop,
+  rest,
   tone = 'paper',
   size = 'auto',
   className = '',
@@ -67,6 +71,7 @@ export function Panel({
       data-tick={tick}
       data-x={x === undefined ? undefined : String(x)}
       data-stop={isStop ? '1' : undefined}
+      data-rc-rest={rest}
       data-rc-end-panel={end ? '' : undefined}
       aria-labelledby={labelledBy}
       aria-label={labelledBy ? undefined : label}

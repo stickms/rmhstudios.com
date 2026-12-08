@@ -32,6 +32,7 @@ import {
   mapWindow,
   maxScroll,
   nextStop,
+  pageHop,
   pageReach,
   panelAt,
   panelStop,
@@ -636,6 +637,68 @@ describe('reading-edge stops', () => {
     expect(edgeCost(to, 640, blocks)).toBe(0);
     expect(to).toBeLessThanOrEqual(640);
     expect(to).toBeGreaterThan(pageReach(640));
+  });
+});
+
+describe('a panel resting at its own edge', () => {
+  it("prefers the panel's start to a nudged place when the wanted place cuts", () => {
+    // Insights at 1600: 800px columns from 1600. The tick at the marker (1171) cuts the columns either side; the
+    // column's start at the screen's edge (1600) shows two columns whole, the text a padding in.
+    const blocks: [number, number][] = [
+      [600, 1550],
+      [1651, 2349],
+      [2451, 3149],
+      [3251, 3949],
+    ];
+    expect(edgeCost(1171, 1600, blocks)).not.toBe(0);
+    expect(panelStop(1171, 192, 1600, 192, 1600, 1600, blocks, 1600)).toBe(1600);
+  });
+
+  it('keeps a clean wanted place, and ignores an edge outside the range or one that cuts', () => {
+    const blocks: [number, number][] = [[100, 400]];
+    expect(panelStop(500, 300, 800, 0, 800, 1000, blocks, 700)).toBe(500);
+    // The edge (900) is past hi: not taken.
+    expect(panelStop(250, 0, 800, 0, 800, 1000, blocks, 900)).toBe(cleanStop(250, 0, 800, 1000, blocks));
+    // The edge (250) cuts the block itself: not taken.
+    expect(panelStop(250, 0, 800, 0, 800, 1000, blocks, 250)).toBe(cleanStop(250, 0, 800, 1000, blocks));
+  });
+});
+
+describe('paginated columns', () => {
+  // The letter at 1600x900: pitch 533.82, the article panel 0..2135, the end panel from 2135.
+  const pages = { origin: 0, pitch: 533.82, end: 2135 };
+  const reach = pageReach(1600);
+
+  it('moves forward a whole number of columns, never showing part of the panel after', () => {
+    // Two columns are in reach (1067.6), but there the end panel would show 533px: one column, the last place.
+    expect(pageHop(1, 0, reach, 1600, pages)).toBeCloseTo(533.82);
+    // From the last whole place: none ahead, the move goes to the next stop (the end panel).
+    expect(pageHop(1, 533.82, reach, 1600, pages)).toBeNull();
+  });
+
+  it('moves back to the column place nearest a reach back, else the last place before', () => {
+    // From the end panel (2135) the reach (855) asks for column 2, which would show the end panel: column 1.
+    expect(pageHop(-1, 2135, reach, 1600, pages)).toBeCloseTo(533.82);
+    expect(pageHop(-1, 533.82, reach, 1600, pages)).toBe(0);
+    expect(pageHop(-1, 0, reach, 1600, pages)).toBeNull();
+  });
+
+  it('steps every whole place at 1366 (two columns a screen) and none in a panel a screen wide', () => {
+    const at1366 = { origin: 0, pitch: 683.49, end: 2734 };
+    const r = pageReach(1366);
+    const fwd: number[] = [0];
+    for (let at = pageHop(1, 0, r, 1366, at1366); at !== null; at = pageHop(1, at, r, 1366, at1366)) fwd.push(at);
+    expect(fwd.map(Math.round)).toEqual([0, 683, 1367]);
+    for (const at of fwd) expect(at + 1366).toBeLessThanOrEqual(at1366.end + 0.5);
+    // At 2000 the article is one screen: no place inside it but its start.
+    expect(pageHop(1, 0, pageReach(2000), 2000, { origin: 0, pitch: 667.33, end: 2002 })).toBeNull();
+  });
+
+  it('rounds a hop from a place a pixel off a column to the column grid', () => {
+    expect(pageHop(1, 1, reach, 1600, pages)).toBeCloseTo(533.82);
+    expect(pageHop(-1, 535, reach, 1600, pages)).toBe(0);
+    // No pitch: no column moves.
+    expect(pageHop(1, 0, reach, 1600, { origin: 0, pitch: 0, end: 5000 })).toBeNull();
   });
 });
 

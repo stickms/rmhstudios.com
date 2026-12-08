@@ -387,6 +387,15 @@
     column-gap: calc(2 * var(--rc-pad));
   }
 }
+/* Each snap target's content fits one screen less the pad on both sides, so no word or box of it is cut at its stop. */
+@media (max-width: 819px), (max-height: 31.25em) {
+  .rmhc-root :is(.rc-firm-text, .rc-firm-pic, .rc-firm-people-text, .rc-firm-reading, .rc-firm-vhead, .rc-firm-val) {
+    box-sizing: border-box;
+    min-inline-size: 0;
+    max-inline-size: calc(100vw - 2 * var(--rc-pad));
+    overflow-wrap: break-word;
+  }
+}
 @media (max-width: 819px) and (pointer: coarse), (max-height: 31.25em) and (pointer: coarse) {
   .rmhc-root :is(.rc-firm-text, .rc-firm-pic, .rc-firm-people-text, .rc-firm-reading, .rc-firm-vhead),
   .rmhc-root .rc-firm-val:nth-child(4) {

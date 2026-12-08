@@ -29,6 +29,7 @@
 import { Children, Fragment, createContext, isValidElement, useContext, useEffect } from 'react';
 import type { CSSProperties, ReactElement, ReactNode, RefObject } from 'react';
 import { useRouter } from '@tanstack/react-router';
+import { orFallback } from '@/lib/errors/settle';
 import { JOURNEY } from '../journey/paths';
 import { Panel } from './Panel';
 import type { PanelProps, PanelTone } from './Panel';
@@ -261,7 +262,9 @@ export function useChapterAddress(controls: RefObject<TapeControls | null>, enab
     // Load the chapter routes now, so the address's replace navigation never waits on a chunk (a pending route
     // beside the journey would collapse the tape's scroll range).
     for (const c of JOURNEY) {
-      void router.preloadRoute({ to: c.path as '/rmh-capital' }).catch(() => undefined);
+      void orFallback(() => router.preloadRoute({ to: c.path as '/rmh-capital' }), undefined, {
+        source: 'rmh-capital:preload',
+      });
     }
 
     const go = (path: string, replace: boolean, hash?: string) => {

@@ -17,6 +17,8 @@
        each other (a ticket is about 250px wide on a phone, so a decade is at least 310px). */
     --rc-dec: 80vw;
     --rc-num: clamp(1.75rem, calc(var(--rc-h) * 0.05), 2.25rem);
+    /* A ticket is never wider than the decade it stands in, less the pad the axis starts with. */
+    --rc-tw: min(15.5rem, calc(var(--rc-dec) - var(--rc-pad)));
   }
 }
 
@@ -122,6 +124,12 @@
 .rmhc-root .rc-deals-decade.rc-deals-end {
   inline-size: auto;
   padding-inline-end: calc(2 * var(--rc-pad));
+}
+@media (max-width: 819px) {
+  /* The last stretch is at least one screen wide, so its stop shows a whole screen of axis and nothing is left cut. */
+  .rmhc-root .rc-deals-decade.rc-deals-end {
+    min-inline-size: 100vw;
+  }
 }
 
 /* The axis break: one decade of track for $100 to $10 million, its line on the axis. Its inline padding is the

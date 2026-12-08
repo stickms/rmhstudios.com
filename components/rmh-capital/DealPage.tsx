@@ -160,6 +160,7 @@ export function DealPage({ id }: { id: DealId }) {
         <StackItem
           id="rc-deal-body"
           tick={t('ax-deal-story-tick', { defaultValue: 'The story' })}
+          ariaLabel={t('ax-deal-story-tick', { defaultValue: 'The story' })}
           className="rc-deal-item"
         >
           <div className="rc-deal-body">

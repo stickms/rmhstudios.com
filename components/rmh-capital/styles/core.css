@@ -192,14 +192,12 @@ html[lang='ar'] .rmhc-root :is([class*='rc-t-'], .rc-menu-name, .rc-end-word, .r
 }
 
 /* Running-text links are underlined; everything else is a control with its own affordance. */
-.rmhc-root .rc-link,
-.rmhc-root .rc-prose a {
+.rmhc-root .rc-link {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
 }
-.rmhc-root .rc-link:hover,
-.rmhc-root .rc-prose a:hover {
+.rmhc-root .rc-link:hover {
   text-decoration-thickness: 2px;
 }
 

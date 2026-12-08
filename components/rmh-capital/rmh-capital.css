@@ -6,7 +6,7 @@
 
      styles/core.css     tokens, reset, type classes, the tape (scroller, track, panels, ticks), tones, focus
      styles/chrome.css   top bar, menu, axis rail, footer
-     styles/ui.css       the primitives in ui/ (Cta, Figure, Ticket, Columns, Prose, Quote, notice, arc)
+     styles/ui.css       the primitives in ui/ (Cta, Figure, Ticket, Columns, Quote, notice)
      styles/motion.css   scroll-driven utilities, view transitions, the reduced-motion and Still off-switches
      styles/stack.css    pinned vertical stacks (tape/Stack.tsx)
      styles/ink.css      the live shader ink over rc-shift text (ink/)

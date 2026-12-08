@@ -40,12 +40,23 @@ export interface StackItemProps {
   x?: number;
   /** The id of the item's heading. */
   labelledBy?: string;
+  /** The item's name for a screen reader, for an item with no heading of its own. */
+  ariaLabel?: string;
   as?: 'article' | 'section' | 'div';
   className?: string;
   children?: ReactNode;
 }
 
-export function StackItem({ id, tick, x, labelledBy, as: As = 'article', className = '', children }: StackItemProps) {
+export function StackItem({
+  id,
+  tick,
+  x,
+  labelledBy,
+  ariaLabel,
+  as: As = 'article',
+  className = '',
+  children,
+}: StackItemProps) {
   return (
     <As
       id={id}
@@ -54,6 +65,7 @@ export function StackItem({ id, tick, x, labelledBy, as: As = 'article', classNa
       data-tick={tick}
       data-x={x === undefined ? undefined : String(x)}
       aria-labelledby={labelledBy}
+      aria-label={labelledBy ? undefined : ariaLabel}
     >
       {children}
     </As>

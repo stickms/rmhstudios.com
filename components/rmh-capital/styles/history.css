@@ -69,6 +69,8 @@
   gap: 8px;
   inline-size: 100%;
   max-inline-size: 38rem;
+  /* The text ends a pad above the ruler's labels. */
+  padding-block-end: var(--rc-pad);
 }
 .rmhc-root .rc-hist-h {
   font-size: clamp(1.125rem, calc(var(--rc-h) * 0.031), 1.75rem);

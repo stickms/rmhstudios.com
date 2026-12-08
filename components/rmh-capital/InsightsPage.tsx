@@ -376,7 +376,16 @@ export default function InsightsPage() {
         lastMonth = col[col.length - 1]!.iso.slice(0, 7);
         const last = k === columns.length - 1;
         return (
-          <Panel key={head.slug} as="div" size="auto" className="rc-ins-col" x={dayOf(head.iso)} tick={tick} stop>
+          <Panel
+            key={head.slug}
+            as="div"
+            size="auto"
+            className="rc-ins-col"
+            x={dayOf(head.iso)}
+            tick={tick}
+            stop
+            rest="edge"
+          >
             {col.map(card)}
             {last ? (
               <section className="rc-ins-card rc-ins-letter" aria-labelledby="rc-ins-letter-h">

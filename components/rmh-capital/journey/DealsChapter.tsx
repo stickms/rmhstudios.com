@@ -104,8 +104,8 @@ export function DealsChapter() {
           a: names[a],
           b: names[b],
         });
-      return t('ax-deals-ratio', {
-        defaultValue: '{{big}} is {{ratio}} times {{small}}.',
+      return t('ax-deals-ratio-came', {
+        defaultValue: '{{big}} came to {{ratio}} times the size of {{small}}.',
         big: names[big!],
         small: names[small!],
         ratio: ratioWords(t, r.ratio, i18n.language),

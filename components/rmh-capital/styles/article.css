@@ -5,6 +5,8 @@
 
 .rmhc-root .rc-art-panel {
   align-items: stretch;
+  /* At least a screen wide: a short article never rests with the end panel after it half on screen. */
+  min-inline-size: 100vw;
 }
 .rmhc-root .rc-art {
   position: relative;

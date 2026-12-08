@@ -63,6 +63,7 @@ import {
   cleanStop,
   edgeCost,
   panelStop,
+  pageHop,
   dirSign,
   engineScrolled,
   hashId,
@@ -80,7 +81,6 @@ import {
   stackOver,
   stackProgress,
   itemStop,
-  itemStops,
   itemTranslate,
   skipsBlocks,
   stackShifts,
@@ -95,7 +95,7 @@ import {
   travelDuration,
   wheelPixels,
 } from './tape-math';
-import type { Block, ChapterMark, DirSign, PanelMark, Settle, StackMark } from './tape-math';
+import type { Block, ChapterMark, DirSign, PanelMark, Pages, Settle, StackMark } from './tape-math';
 
 export interface UseTapeOptions {
   /** Prints the axis value at the marker for panels that carry an `x`. */
@@ -175,8 +175,8 @@ const STACK_K = 1;
 const CARD_RUN = (viewport: number) => Math.max(480, viewport * 0.5);
 /** Text the reading-edge rule skips: hidden from everyone, or a tick label the live tape does not print. */
 const NOT_READ = '[aria-hidden="true"], .rc-tick, .rc-visually-hidden, script, style';
-/** Things kept whole as one box: pictures, figures, tickets, and anything a page marks `data-rc-block`. */
-const READING_BOXES = ':is(img, figure, [data-rc-block], .rc-deals-slip)';
+/** Things kept whole as one box: pictures, figures, 3D scenes, tickets, and anything a page marks `data-rc-block`. */
+const READING_BOXES = ':is(img, figure, [data-rc-scene], [data-rc-block], .rc-deals-slip)';
 /** Lines closer than this along the tape belong to one block (the same column). */
 const BLOCK_JOIN = 12;
 
@@ -270,6 +270,8 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
     /** The stacks in the track, in order. Rebuilt on every measure (cheap: a handful per page). */
     let stacks: StackRef[] = [];
     let endEl: HTMLElement | null = null;
+    /** Where the end panel starts (logical px), Infinity without one: it rests whole on screen or not at all. */
+    let endStart = Number.POSITIVE_INFINITY;
     /** The chapters in the track, in order, and the same for the store (a new array only when one moves). */
     let chapters: ChapterRef[] = [];
     let chapterStates: ChapterState[] = [];
@@ -407,8 +409,10 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
     let panelStops: number[] = [];
     /** Touch: the snap points pages set inside their panels (logical px). */
     let innerSnaps: number[] = [];
-    /** Every counted stop, two at one place both kept (the count matches the server's). */
-    let countStops: number[] = [];
+    /** The places the count numbers: the stops, and on touch the inner snap points Back and Forward rest at too. */
+    let counted: number[] = [];
+    /** The panels paginated into columns (`data-rc-pitch` inside them): Back and Forward rest on whole columns. */
+    let pages: Pages[] = [];
     /** The reading blocks (logical px), for the reading-edge rule on stops and on page moves. */
     let blocks: Block[] = [];
     /** A page move cut short by the reach lands where no text is cut (tape-math `cleanStop`). */
@@ -655,8 +659,11 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
           xEnd: num(el.dataset.xEnd),
           stop: el.dataset.stop === '1',
           stack: si,
+          edge: el.dataset.rcRest === 'edge',
         };
       });
+      const endIdx = endEl ? panelEls.indexOf(endEl) : -1;
+      endStart = endIdx >= 0 ? panels[endIdx]!.start : Number.POSITIVE_INFINITY;
       chapters = Array.from(track.querySelectorAll<HTMLElement>('[data-rc-chapter]')).map((el) => {
         const r = el.getBoundingClientRect();
         const start = logicalStart(r);
@@ -709,7 +716,9 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
         // of the ground before it. Otherwise its tick at the marker. Then the reading-edge rule, never moving so far
         // that the marker leaves the panel (the readout must name it).
         const prevTone = i > 0 ? tones[i - 1] : tones[i];
-        const want = coarse || prevTone !== tones[i] || (i > 0 && panels[i - 1]!.stack !== undefined) ? p.start : at;
+        // A panel that asks for it (`rest="edge"`, list columns) rests with its start at the screen's edge too.
+        const want =
+          coarse || p.edge || prevTone !== tones[i] || (i > 0 && panels[i - 1]!.stack !== undefined) ? p.start : at;
         // The marker stays inside the panel (the readout names it); a panel on a continuous axis (an `x`, read out by
         // interpolation, so any place reads true) may rest up to half the marker's room either side of that. On touch
         // the readout at a stop is the panel's own tick, so the panel may rest anywhere the marker is on it.
@@ -728,13 +737,23 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
         for (const [a, b] of blocks) if (a >= p.start - 0.5 && b <= p.start + p.width + 0.5 && b > end) end = b;
         const whole = Math.max(0, (Number.isFinite(end) ? end + EDGE_GUTTER : p.start + p.width) - viewport);
         const wideHi = Math.min(max, p.start);
-        let st = panelStop(want, lo, hi, Math.max(whole, last + minHop), wideHi, viewport, blocks);
+        let st = panelStop(want, lo, hi, Math.max(whole, last + minHop), wideHi, viewport, blocks, p.start);
         // Still cut: a shorter hop (a twentieth of a screen) to a clean place that shows the panel whole keeps the
         // panel a stop of its own.
         const nearHop = Math.max(STOP_EPS * 6, viewport * 0.05);
         if (edgeCost(st, viewport, blocks) !== 0 && last + nearHop <= wideHi) {
           const short = cleanStop(want, Math.max(whole, last + nearHop), wideHi, viewport, blocks);
           if (edgeCost(short, viewport, blocks) === 0) st = short;
+        }
+        // The end panel is seen whole or not at all: a stop before it never shows a part of it. Failing a clean place
+        // short of it, the panel is read at the stop before (when that shows it whole), else just short of the end.
+        const cap = endStart - viewport;
+        if (p.start < endStart - 0.5 && st > cap + 0.5) {
+          const under = cleanStop(Math.min(want, cap), Math.min(lo, cap), cap, viewport, blocks);
+          if (under > last + nearHop && edgeCost(under, viewport, blocks) === 0) st = under;
+          else if (Number.isFinite(last) && (last >= whole - 0.5 || cap <= last + STOP_EPS))
+            return (panelStops[i] = last);
+          else st = Math.max(0, cap);
         }
         // Still cut, while the stop before is clean and shows this panel whole: the panel is read there (both stops
         // rest at one place, and both are counted).
@@ -773,15 +792,17 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
           if (at > 0 && at < max && !stops.some((st) => Math.abs(st - at) < minHop)) innerSnaps.push(at);
         }
       innerSnaps.sort((a, b) => a - b);
-      // The count: one per stop panel and per item of a pinned stack, as the server counts them, even where two rest
-      // at one place (tape-math, "THE STOP MODEL").
-      countStops = [];
-      panels.forEach((p, i) => {
-        const st = panelStops[i]!;
-        if (p.stop && Number.isFinite(st)) countStops.push(clampTravel(st, 0, max));
+      counted = innerSnaps.length ? [...stops, ...innerSnaps].sort((a, b) => a - b) : stops;
+      // Paginated columns: where column 0 rests at the panel's padding, and the distance between two columns.
+      pages = [];
+      panelEls.forEach((el, i) => {
+        const pe = el.querySelector<HTMLElement>('[data-rc-pitch]');
+        const pitch = Number(pe?.dataset.rcPitch);
+        if (!pe || !(pitch > 0)) return;
+        const p = panels[i]!;
+        const origin = logicalStart(pe.getBoundingClientRect()) - (p.anchor - p.start);
+        pages.push({ origin, pitch, end: p.start + p.width });
       });
-      for (const s of stacks) for (const at of itemStops(s.mark)) countStops.push(clampTravel(at, 0, max));
-      countStops.sort((a, b) => a - b);
       const mapBlocks: MapBlock[] = panels.map((p, i) => ({
         start: Math.round(p.start),
         width: Math.round(p.width),
@@ -940,10 +961,13 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
       }
     };
 
-    /** The stop count, with a native stack's items counted as the stops they are when it pins. */
+    /**
+     * The stop count: one number per place the tape rests at (two panels read at one place share it, so every
+     * Forward adds one), with a native stack's items counted as the stops they are when it pins.
+     */
     const countAt = (p: number): [number, number] => {
-      let at = stopIndex(countStops, p);
-      let total = countStops.length;
+      let at = stopIndex(counted, p);
+      let total = counted.length;
       for (const s of stacks) {
         if (s.pinned || s.items.length < 2) continue;
         total += s.items.length - 1;
@@ -1173,9 +1197,28 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
           return;
         }
       }
+      // Inside paginated columns: whole columns at a time, never resting with the panel after half on screen.
+      if (!coarse && (kind === 'next' || kind === 'previous')) {
+        const dir = kind === 'next' ? 1 : -1;
+        const pg = pages.find((g) => b >= g.origin - STOP_EPS && b <= g.end + STOP_EPS);
+        const hop = pg ? pageHop(dir, b, pageReach(viewport), viewport, pg) : null;
+        if (hop !== null && (hop - plain) * dir < -STOP_EPS) {
+          go(hop);
+          return;
+        }
+        if (pg) {
+          go(plain);
+          return;
+        }
+      }
       const reach =
         (kind === 'next' || kind === 'previous') && skipsBlocks(blocks, b, plain, viewport) ? pageReach(viewport) : Infinity;
-      go(keyTarget({ kind }, b, stops, max, reach, settle));
+      let to = keyTarget({ kind }, b, stops, max, reach, settle);
+      // A move cut short never leaves the end panel part on screen: it stops just short of it, or goes on to it.
+      const cap = endStart - viewport;
+      if (to > cap + STOP_EPS && to < endStart - STOP_EPS)
+        to = kind === 'next' ? (b < cap - STOP_EPS ? cap : endStart) : b > endStart + STOP_EPS ? endStart : Math.max(0, cap);
+      go(to);
     };
 
     const onKey = (e: KeyboardEvent) => {
@@ -1479,13 +1522,29 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
             { root: scroller, threshold: 0.3 },
           )
         : null;
-    if (io) for (const el of track.querySelectorAll('.rc-arc-svg, .rc-draw')) io.observe(el);
+    if (io) for (const el of track.querySelectorAll('.rc-draw')) io.observe(el);
     // The writing direction can change without a resize (a language switch): re-measure, positions are logical.
     const mo = new MutationObserver(() => {
       measure();
       update();
     });
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['dir'] });
+    // A page may change which panels are stops (the Insights filter), or an article its column pitch, after mount:
+    // re-measure when either really changes.
+    const stopMo = new MutationObserver((records) => {
+      const changed = records.some(
+        (r) => r.attributeName && r.target instanceof Element && r.target.getAttribute(r.attributeName) !== r.oldValue,
+      );
+      if (!changed) return;
+      measure();
+      update();
+    });
+    stopMo.observe(track, {
+      subtree: true,
+      attributes: true,
+      attributeOldValue: true,
+      attributeFilter: ['data-stop', 'data-rc-rest', 'data-rc-pitch'],
+    });
     let alive = true;
     void document.fonts?.ready.then(() => {
       if (!alive) return;
@@ -1508,6 +1567,7 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
       ro.disconnect();
       io?.disconnect();
       mo.disconnect();
+      stopMo.disconnect();
       scroller.removeEventListener('scroll', onScroll);
       scroller.removeEventListener('pointerdown', stopTween);
       scroller.removeEventListener('touchstart', stopTween);
