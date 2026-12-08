@@ -46,6 +46,16 @@ export function minAvailableBytes(env = process.env) {
   return (Number.isFinite(mb) && mb > 0 ? mb : DEFAULT_MIN_AVAILABLE_MB) * MB;
 }
 
+/**
+ * The command's environment: the caller's, with the Go runtime's memory limit and collector target that CI uses filled
+ * in when unset (GOMEMLIMIT=6GiB, GOGC=25). The native compiler is a Go program; without them a cold `tsc -b`
+ * passes 13.5 GB and the kernel kills it on a 16 GB machine, which is what `pnpm typecheck` and the commit gate hit
+ * before they ran through this guard.
+ */
+export function childEnv(env = process.env) {
+  return { ...env, GOMEMLIMIT: env.GOMEMLIMIT || '6GiB', GOGC: env.GOGC || '25' };
+}
+
 /** Bytes a cgroup can still take before its limit: limit minus working set (usage less inactive file cache). */
 export function cgroupFree({ limit, usage, inactiveFile = 0 }) {
   return limit - Math.max(0, usage - inactiveFile);
@@ -155,7 +165,7 @@ function main(argv) {
   }
   const started = Date.now();
   // Its own process group, so the kill reaches the native compiler that the tsc wrapper starts.
-  const child = spawn(cmd[0], cmd.slice(1), { stdio: 'inherit', detached: guarded });
+  const child = spawn(cmd[0], cmd.slice(1), { stdio: 'inherit', detached: guarded, env: childEnv() });
   let peak = 0;
   let lowest = Infinity;
   let stopped = false;

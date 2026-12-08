@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import {
   DEFAULT_MIN_AVAILABLE_MB,
   cgroupFree,
   headroom,
   limitedCgroups,
   minAvailableBytes,
+  childEnv,
   parseMeminfo,
   shouldStop,
 } from '../../.github/scripts/tsc-memory-guard.mjs';
@@ -13,6 +16,16 @@ const GB = 1024 ** 3;
 const MB = 1024 ** 2;
 
 describe('tsc memory guard', () => {
+  it('gives the compiler the CI memory settings unless the caller set its own', () => {
+    expect(childEnv({ PATH: '/bin' })).toEqual({ PATH: '/bin', GOMEMLIMIT: '6GiB', GOGC: '25' });
+    expect(childEnv({ GOMEMLIMIT: '4GiB', GOGC: '50' })).toMatchObject({ GOMEMLIMIT: '4GiB', GOGC: '50' });
+  });
+
+  it('is how the local typecheck runs, single-threaded like CI', () => {
+    const pkg = JSON.parse(readFileSync(join(__dirname, '..', '..', 'package.json'), 'utf8'));
+    expect(pkg.scripts.typecheck).toContain('node .github/scripts/tsc-memory-guard.mjs -- node node_modules/typescript/bin/tsc -b --singleThreaded');
+  });
+
   it('reads /proc/meminfo fields in bytes', () => {
     const info = parseMeminfo('MemTotal:       16384000 kB\nMemAvailable:    2097152 kB\nHugePages_Total:       0\n');
     expect(info.MemAvailable).toBe(2 * GB);

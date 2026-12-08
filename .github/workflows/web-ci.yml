@@ -24,6 +24,7 @@ jobs:
       checks: ${{ steps.classify.outputs.checks }}
       frontend: ${{ steps.classify.outputs.frontend }}
       deps: ${{ steps.classify.outputs.deps }}
+      tree: ${{ steps.tree.outputs.tree }}
     steps:
       # Every other job waits on this one, and a full checkout of the ~19k-file tree took 22 s of
       # its 31 s. The classifier runs `git diff --name-only base HEAD`, which reads trees only, so
@@ -47,17 +48,31 @@ jobs:
         run: |
           git config diff.renames false
           node .github/scripts/classify-change.mjs
+      # The tree of the merge ref under test: what required-checks vouches for, and what candidate-image's
+      # ci/candidate-* statuses name. A tree is content, not history, so the commit that lands on main carries the
+      # same one (see .github/scripts/promotion.mjs) whichever way the pull request is merged, as long as it was up to
+      # date with main (the ruleset's strict status checks).
+      - name: Name the tree under test
+        id: tree
+        run: echo "tree=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
 
   # typecheck / lint+docs freshness / unit shards / audit / integration are
-  # defined once in ci-checks.yml (deploy.yml calls the same file). The frontend is
-  # built once, in the integration job, and that build also feeds the bundle budget and
-  # entry-composition gates (a separate `build` job used to repeat the same Vite build).
+  # defined once in ci-checks.yml (deploy.yml calls the same file).
+  # A pull request builds no x64 frontend any more: candidate-image.yml builds the production ARM image once, with
+  # the production build config, and runs the integration suite against that image (scripts/ci/integration-against-
+  # image.sh); the bundle budget and entry-composition guard run inside the image's Vite stage. The nightly and
+  # manual runs still build here (bundle-checks) and keep the build as `checked-frontend` for site-rest and
+  # payload-diagnostics. A merge-queue run (unused: the repository has no merge queue) keeps the old x64 path,
+  # because candidate-image does not run on merge_group.
   checks:
     needs: changes
     uses: ./.github/workflows/ci-checks.yml
     with:
       checks: ${{ needs.changes.outputs.checks == 'true' }}
-      frontend: ${{ needs.changes.outputs.frontend == 'true' }}
+      frontend: ${{ github.event_name != 'pull_request' && needs.changes.outputs.frontend == 'true' }}
+      # Pull requests run the unit tests that can observe the change (scripts/ci/select-tests.mjs); main, the
+      # nightly run and the full run after a promoted merge (ci-after-promotion.yml) run all of them.
+      test-scope: ${{ github.event_name == 'pull_request' && 'affected' || 'all' }}
       # A PR that touches no manifest, lockfile or patch cannot change the audit's answer; the nightly run still audits.
       audit: ${{ needs.changes.outputs.deps == 'true' || (github.event_name != 'pull_request' && github.event_name != 'merge_group') }}
       bundle-checks: true
@@ -156,6 +171,11 @@ jobs:
     if: always() && (github.event_name == 'pull_request' || github.event_name == 'merge_group')
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # This job can post statuses, so it checks out nothing and runs no dependency code: an inline check of `needs`
+    # and one `gh api` call (lib/__tests__/ci-promotion.test.ts pins both).
+    permissions:
+      contents: read
+      statuses: write # the ci/verified-tree status below
     steps:
       - name: Verify every applicable prerequisite
         env:
@@ -173,10 +193,26 @@ jobs:
           // verdict already expects 'success' exactly when the change touches the frontend.
           if (needs.checks.result !== 'success') throw new Error('checks: ' + needs.checks.result);
           NODE
+      # Promotion evidence for deploy.yml: "this tree passed web-ci". Posted only after the verification above, only
+      # by a same-repository pull request (a fork's token is read-only and cannot post it), on the head commit, naming
+      # the merge ref's tree. deploy.yml ships a tree's candidate images without rebuilding only when this status AND
+      # candidate-image's ci/candidate-* statuses (posted only after its smoke and integration runs passed) name the
+      # tree main now has. Best effort: a status that fails to post only means main builds the images itself.
+      - name: Vouch for the tested tree
+        if: success() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.tree != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TREE: ${{ needs.changes.outputs.tree }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          TARGET_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh api "repos/${GITHUB_REPOSITORY}/statuses/${HEAD_SHA}" \
+            -f state=success -f context=ci/verified-tree -f description="tree ${TREE}" -f target_url="$TARGET_URL" \
+            > /dev/null || echo "::warning::Could not post ci/verified-tree; main will build this tree's images itself."
 
   payload-diagnostics:
     needs: [changes, checks]
-    if: github.event_name != 'pull_request' && github.event_name != 'merge_group' && needs.changes.outputs.frontend == 'true' && !inputs.update-baselines
+    if: github.event_name != 'pull_request' && github.event_name != 'merge_group' && needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
