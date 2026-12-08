@@ -199,6 +199,8 @@ export const USER_TEXT_RENDERERS: readonly UserTextRenderer[] = [
   // s12-10 homes-compare
   { file: 'components/homes/FavoriteNote.tsx', kind: 'input' },
   { file: 'components/homes/CompareTable.tsx', kind: 'block' },
+  { file: 'components/homes/listing/ListingPage.tsx', kind: 'block' },
+  { file: 'components/homes/listing/FilmRoll.tsx', kind: 'inline' },
 
   // s12-14 admin-deletions
 
@@ -218,7 +220,7 @@ export const USER_TEXT_RENDERERS: readonly UserTextRenderer[] = [
 
   // s13-08 ladder-own-jobs
   { file: 'components/rmhladder/OwnJobDialog.tsx', kind: 'input' },
-  { file: 'components/rmhladder/PipelineLadder.tsx', kind: 'inline' },
+  { file: 'components/rmhladder/pipeline/Rack.tsx', kind: 'inline' },
 
   // s13-09 ladder-calendar
   { file: 'app/routes/_site/calendar.tsx', kind: 'inline' },
@@ -393,7 +395,6 @@ export const USER_TEXT_EXEMPT: Readonly<Record<string, string>> = {
   'components/rmh-cars/RidesharePage.tsx': 'page copy is written by the site',
   'components/rmh-cars/ShowroomPage.tsx': 'page copy is written by the site',
   'components/rmh-cars/Turntable.tsx': 'page copy is written by the site',
-  'components/rmh-cars/fx/effects.tsx': 'page copy is written by the site',
   'components/rmh-cars/motion/PinnedChapters.tsx': 'page copy is written by the site',
   'components/rmh-cars/shared.tsx': 'page copy is written by the site',
   'components/rmh-pmc/': 'page copy is written by the site',
@@ -401,6 +402,10 @@ export const USER_TEXT_EXEMPT: Readonly<Record<string, string>> = {
   'components/rmh-datacenter/': 'page copy is written by the site',
   'components/rmhtech/': 'page copy is written by the site',
   'components/elections/motion/': 'staged page copy written by the site',
+  'components/elections/site/BallotPage.tsx': 'page copy is written by the site',
+  'components/elections/site/CalendarPage.tsx': 'page copy is written by the site',
+  'components/elections/site/MethodologyPage.tsx': 'page copy is written by the site',
+  'components/elections/site/OverviewPage.tsx': 'page copy is written by the site',
   'components/rmhladder/front/': 'page copy is written by the site',
   'components/rmhladder/ui/': 'generic form and dialog primitives: the caller owns the text and its direction',
   'components/rmhfashion/site/': 'page copy is written by the site',
@@ -425,23 +430,17 @@ export const USER_TEXT_EXEMPT: Readonly<Record<string, string>> = {
   'components/homes/AffordabilityPanel.tsx': 'listings, a separate surface with its own review',
   'components/homes/DistanceFilter.tsx': 'listings, a separate surface with its own review',
   'components/homes/FavoriteButton.tsx': 'listings, a separate surface with its own review',
-  'components/homes/FiltersBar.tsx': 'listings, a separate surface with its own review',
   'components/homes/ImageUploader.tsx': 'listings, a separate surface with its own review',
   'components/homes/ListingCard.tsx': 'listings, a separate surface with its own review',
-  'components/homes/ListingDetailView.tsx': 'listings, a separate surface with its own review',
   'components/homes/ListingForm.tsx': 'listings, a separate surface with its own review',
   'components/homes/ListingGallery.tsx': 'listings, a separate surface with its own review',
   'components/homes/ListingGrid.tsx': 'listings, a separate surface with its own review',
-  'components/homes/ListingsMap.tsx': 'listings, a separate surface with its own review',
   'components/homes/LocationSearch.tsx': 'listings, a separate surface with its own review',
-  'components/homes/PriceHistory.tsx': 'listings, a separate surface with its own review',
   'components/homes/RentSplitCalculator.tsx': 'listings, a separate surface with its own review',
   'components/homes/RentSplitPage.tsx': 'listings, a separate surface with its own review',
   'components/homes/RentSplitPanel.tsx': 'listings, a separate surface with its own review',
   'components/homes/RoommateMatch.tsx': 'listings, a separate surface with its own review',
-  'components/homes/SavedShelf.tsx': 'listings, a separate surface with its own review',
   'components/homes/WatchButton.tsx': 'listings, a separate surface with its own review',
-  'components/homes/WatchManager.tsx': 'listings, a separate surface with its own review',
   'components/calendar/': 'poll text of a separate surface',
   'components/posts-plus/': "the member's own time capsules",
   'components/daily-puzzles/': 'app tier, numbers and names only',

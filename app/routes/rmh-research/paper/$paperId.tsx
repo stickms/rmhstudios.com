@@ -5,6 +5,7 @@ import { paperMeta } from '@/lib/rmh-research/meta.server';
 import { researchCardPath } from '@/lib/rmh-research/og';
 import { articleSchema, jsonLdScript } from '@/lib/schema';
 import { buildMeta, buildCanonical } from '@/lib/seo';
+import paperCss from '@/components/rmh-research/pages/paper.css?url';
 
 // The title and description come from the server: importing the catalogue here
 // would put the whole archive in the client entry (lib/rmh-research/meta.server.ts).
@@ -29,7 +30,7 @@ export const Route = createFileRoute('/rmh-research/paper/$paperId')({
         path,
         image: researchCardPath('paper', params.paperId),
       }),
-      links: [buildCanonical(path)],
+      links: [buildCanonical(path), { rel: 'stylesheet', href: paperCss }],
       // lib/schema has no ScholarlyArticle builder; its Article builder fits a paper.
       scripts: [
         jsonLdScript(

@@ -1,0 +1,392 @@
+/* RMH Fashion appointments: "The salon clocks". Rose paper; salon cards, the week table and the form on plate paper
+   with ink rules. The chosen salon is rose with its words ("✓ Chosen"), open is celadon with "● Open now", closed is
+   "○ Closed" in meta. Instrument Serif for the title and salon names, Newsreader for text and labels, tabular
+   Newsreader for times and the table. The hands sweep once on mount and stand still under reduced motion. */
+
+.ap {
+  --ap-font: var(--f-text);
+  --ap-display: var(--f-display);
+  --ap-paper: var(--f-sheet);
+  --ap-ink: var(--f-ink);
+  background: var(--p-bg);
+  color: var(--p-ink);
+  padding-block: clamp(28px, 4vw, 64px) clamp(56px, 8vw, 112px);
+  overflow-x: clip;
+}
+.ap > section {
+  margin-block-start: clamp(44px, 6vw, 96px);
+}
+.ap-kicker {
+  margin: 0;
+  color: var(--p-accent);
+}
+.ap-h2 {
+  margin: 0 0 22px;
+  font-family: var(--ap-display);
+  font-weight: 400;
+  font-size: clamp(36px, 4.4vw, 64px);
+  line-height: 1;
+  text-wrap: balance;
+}
+.ap-body {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.ap-head {
+  display: grid;
+  gap: 14px;
+}
+.ap-title {
+  margin: 6px 0 0;
+  font-family: var(--ap-display);
+  font-weight: 400;
+  font-size: clamp(56px, 11vw, 170px);
+  line-height: 0.88;
+  letter-spacing: -0.02em;
+  max-inline-size: 9ch;
+  text-wrap: balance;
+}
+.ap-lede {
+  margin: 8px 0 0;
+  max-inline-size: 52ch;
+  font-size: clamp(18px, 1.6vw, 22px);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+/* ── the clocks ── */
+.ap-clock-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(16px, 2.4vw, 36px);
+}
+.ap-clock {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 18px;
+}
+.ap-clock-face {
+  display: grid;
+  place-items: center;
+}
+.ap-dial {
+  inline-size: min(100%, 240px);
+  block-size: auto;
+  overflow: visible;
+}
+.ap-dial-rim {
+  fill: var(--ap-ink);
+}
+.ap-dial-face {
+  fill: var(--ap-paper);
+}
+.ap-dial-ticks line {
+  stroke: var(--ap-ink);
+}
+.ap-dial-num {
+  font-family: var(--ap-display);
+  font-size: 22px;
+  fill: var(--ap-ink);
+}
+.ap-hand {
+  transform-origin: 100px 100px;
+  transform-box: view-box;
+}
+.ap-hand path {
+  stroke: var(--ap-ink);
+  fill: none;
+}
+.ap-dial-pin {
+  fill: var(--f-rose);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ap-hand {
+    transition: transform 1.2s cubic-bezier(0.2, 0, 0, 1);
+  }
+}
+
+.ap-card {
+  background: var(--ap-paper);
+  color: var(--ap-ink);
+  border: 1px solid var(--ap-ink);
+  padding: 20px 22px 22px;
+  display: grid;
+  align-content: start;
+  gap: 6px;
+}
+.ap-clock[data-on='true'] .ap-card {
+  box-shadow: 0 0 0 3px var(--f-rose);
+  border-color: var(--f-rose);
+}
+.ap-city {
+  margin: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  color: var(--f-meta);
+}
+.ap-local {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.ap-name {
+  margin: 2px 0 0;
+  font-family: var(--ap-display);
+  font-weight: 400;
+  font-size: 32px;
+  line-height: 1;
+}
+.ap-state {
+  margin: 8px 0 0;
+  font-weight: 600;
+  font-size: 17px;
+  line-height: 1.3;
+  color: var(--f-meta);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.ap-clock[data-open='true'] .ap-state {
+  color: var(--f-celadon);
+}
+.ap-hours {
+  margin: 0;
+  font-size: 16px;
+  color: var(--f-ink-2);
+}
+.ap-card .ap-body {
+  margin-block-start: 10px;
+  font-size: 16px;
+  color: var(--f-ink-2);
+}
+.ap-choose {
+  justify-self: start;
+  margin-block-start: 14px;
+  min-block-size: 44px;
+  padding: 8px 18px;
+  background: transparent;
+  color: var(--ap-ink);
+  border: 1.5px solid var(--ap-ink);
+  border-radius: 0;
+  font: 600 12px/1.2 var(--ap-font);
+  letter-spacing: var(--f-track);
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    background-color 160ms,
+    color 160ms;
+}
+.ap-choose[aria-pressed='true'] {
+  background: var(--f-rose);
+  color: var(--f-sheet);
+  border-color: var(--f-rose);
+}
+.ap-choose:hover {
+  background: var(--ap-ink);
+  color: var(--ap-paper);
+  border-color: var(--ap-ink);
+}
+
+/* ── the week ── */
+.ap-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  background: var(--ap-paper);
+  color: var(--ap-ink);
+  border: 1px solid var(--ap-ink);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.ap-cap {
+  text-align: start;
+  padding-block-end: 12px;
+  font-style: italic;
+  font-size: 16px;
+  color: var(--f-ink-2);
+}
+.ap-table th,
+.ap-table td {
+  padding: 12px 14px;
+  text-align: start;
+  border-block-end: 1px solid var(--f-rule);
+  font-size: 17px;
+}
+.ap-table thead th {
+  font-family: var(--ap-display);
+  font-weight: 400;
+  font-size: 24px;
+  border-block-end: 2px solid var(--ap-ink);
+}
+.ap-table tbody th {
+  font-weight: 600;
+}
+.ap-table td[data-closed='true'] {
+  color: var(--f-meta);
+}
+.ap-table [data-on='true'] {
+  background: var(--f-blush);
+}
+.ap-table thead [data-on='true'] {
+  background: var(--f-rose);
+  color: var(--f-sheet);
+}
+.ap-table tr[data-today='true'] th {
+  box-shadow: inset 4px 0 0 var(--f-rose);
+}
+.ap-vh {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ── the book ── */
+.ap-book {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: clamp(24px, 5vw, 80px);
+  align-items: start;
+}
+.ap-book-intro {
+  display: grid;
+  gap: 4px;
+}
+.ap-paper {
+  background: var(--ap-paper);
+  color: var(--ap-ink);
+  border: 1px solid var(--ap-ink);
+  padding: clamp(20px, 3vw, 36px);
+}
+.ap-form {
+  display: grid;
+  gap: 18px;
+}
+.ap-field {
+  display: grid;
+  gap: 6px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
+}
+.ap-field > span,
+.ap-field > legend {
+  font-weight: 600;
+  font-size: 15px;
+  padding: 0;
+}
+.ap-field input:not([type='radio']),
+.ap-field select,
+.ap-field textarea {
+  min-block-size: 44px;
+  padding: 10px 12px;
+  background: var(--f-sheet);
+  color: var(--ap-ink);
+  border: 1.5px solid var(--f-rule);
+  border-radius: 0;
+  font: 400 17px/1.3 var(--ap-font);
+  inline-size: 100%;
+  box-sizing: border-box;
+}
+.ap-field textarea {
+  resize: vertical;
+}
+.ap-set {
+  gap: 2px;
+}
+.ap-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-block-size: 44px;
+  font-size: 16px;
+  cursor: pointer;
+}
+/* The radio is its own 44px target: the ring and the dot are drawn inside it. */
+.ap .ap-choice input {
+  appearance: none;
+  flex: none;
+  inline-size: 44px;
+  block-size: 44px;
+  margin: 0 -10px 0 -10px;
+  background: radial-gradient(circle closest-side, transparent 0 9.5px, var(--f-ink) 10px 11.5px, transparent 12px);
+}
+.ap .ap-choice input:checked {
+  background:
+    radial-gradient(circle closest-side, var(--f-rose) 0 5.5px, transparent 6px),
+    radial-gradient(circle closest-side, transparent 0 9.5px, var(--f-rose) 10px 11.5px, transparent 12px);
+}
+.ap-err {
+  margin: 0;
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--f-rose);
+}
+.ap-btn {
+  min-block-size: 48px;
+  padding: 12px 26px;
+  background: var(--f-rose);
+  color: var(--f-sheet);
+  border: 1.5px solid var(--f-rose);
+  border-radius: 0;
+  font: 600 12px/1.2 var(--ap-font);
+  letter-spacing: var(--f-track);
+  text-transform: uppercase;
+  cursor: pointer;
+  justify-self: start;
+  transition:
+    background-color 160ms,
+    color 160ms;
+}
+.ap-btn:hover {
+  background: var(--ap-ink);
+  border-color: var(--ap-ink);
+}
+.ap-btn-line {
+  background: transparent;
+  color: var(--ap-ink);
+  border-color: var(--ap-ink);
+  margin-block-start: 14px;
+}
+.ap-btn-line:hover {
+  background: var(--ap-ink);
+  color: var(--ap-paper);
+}
+.ap-done {
+  display: grid;
+  gap: 8px;
+}
+
+@media (max-width: 899px) {
+  .ap-clock-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ap-clock {
+    grid-template-columns: 148px minmax(0, 1fr);
+    grid-template-rows: auto;
+    align-items: start;
+  }
+  .ap-book {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 560px) {
+  .ap-clock {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ap-dial {
+    inline-size: 190px;
+  }
+  .ap-table th,
+  .ap-table td {
+    padding: 10px 8px;
+    font-size: 15px;
+  }
+  .ap-table thead th {
+    font-size: 20px;
+  }
+}

@@ -1,6 +1,7 @@
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { CampusPage } from '@/components/rmh-datacenter/CampusPage';
 import { CAMPUS_TITLES, isCampusId } from '@/lib/datacenter/campus-ids';
+import pageCss from '@/components/rmh-datacenter/pages/campus.css?url';
 import { buildCanonical, buildMeta, ogCardPath } from '@/lib/seo';
 
 // The head reads the slugs and English names from lib/datacenter/campus-ids.ts, not from campuses.ts: what a route
@@ -20,7 +21,10 @@ export const Route = createFileRoute('/rmh-datacenter/facilities/$campus')({
         path,
         image: ogCardPath('section', 'rmh-datacenter'),
       }),
-      links: [buildCanonical(path)],
+      links: [
+        { rel: 'stylesheet', href: pageCss },
+        buildCanonical(path),
+      ],
     };
   },
   component: Campus,

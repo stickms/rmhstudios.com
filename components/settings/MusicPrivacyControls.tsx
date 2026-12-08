@@ -85,7 +85,7 @@ export function MusicPrivacyControls() {
         defaultValue: 'Who sees your sight reading scores and your progress. Both are off until you turn them on.',
       })}
     >
-      <div className="chrome-row settings-row">
+      <div className="settings-row">
         <div className="settings-row__text">
           <p className="settings-row__name">
             {t('music-privacy-board', {
@@ -108,7 +108,7 @@ export function MusicPrivacyControls() {
           aria-describedby={boardHelp}
         />
       </div>
-      <div className="chrome-row settings-row">
+      <div className="settings-row">
         <div className="settings-row__text">
           <p className="settings-row__name">
             {t('music-privacy-friends', {

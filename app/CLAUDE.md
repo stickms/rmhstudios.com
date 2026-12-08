@@ -20,7 +20,7 @@ app/
     <game>.tsx       full-screen games/apps (top level, no shell)
     sitemap[.]xml.ts /sitemap.xml ([.]= escaped literal dot)
   globals.css        theme tokens: base + curated themes as .style-* classes (see design.md)
-  styles/            Steel sheets: steel-surfaces (flat role names), steel-type, steel-chrome, steel-overlay
+  styles/            Site sheets: steel-surfaces (surface role names), steel-type, steel-chrome, steel-overlay (file names kept)
   site-tier.css      entry sheet for _site pages: Tailwind + globals.css, minus game/app-only sources
   app-tier.css       entry sheet for full-screen routes: the superset (lib/style-tier.ts picks)
   router.tsx         router config: intent preloading, pending component timings
@@ -231,7 +231,7 @@ route that never mentions `defineHandler`, a page with no `head()`, a stale
 generated docs/site reference, a hand-edited `routeTree.gen.ts`. Confirm the
 rest yourself:
 
-- [ ] **Placement decides chrome.** `_site/` for a standard page (the Steel shell,
+- [ ] **Placement decides chrome.** `_site/` for a standard page (the site shell,
       `PageLayout`), top level for a full-screen experience. Games, `/login`,
       and `discord/*` are intentionally top-level.
 - [ ] **`head()` on every page** — at minimum `meta: [{ title: "X | RMH

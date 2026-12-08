@@ -5,7 +5,7 @@
  * navigation out of the world.
  */
 import { describe, expect, it } from 'vitest';
-import { followsOut, keyInWorld, keyScroll, wheelDown, worldStart, type NavClick, type ScrollKey, type ScrollWheel } from '../layer';
+import { followsOut, keyInWorld, keyScroll, wheelDown, worldClear, worldStart, type NavClick, type ScrollKey, type ScrollWheel } from '../layer';
 
 const box = (left: number, width: number) => ({ left, right: left + width, width });
 
@@ -141,5 +141,22 @@ describe('keyInWorld: which keys the shown world moves with', () => {
   });
   it('leaves a control in the layer that owns its keys', () => {
     expect(keyInWorld(press(node((s) => s === '[role="slider"]', true)), layer)).toBe(false);
+  });
+});
+
+describe('worldClear (iOS: the editions bar over the layer)', () => {
+  // The layer sits at document y `--world-top` plus `base`; on screen its top is that less the window's scroll.
+  const base = 0;
+  const rectTop = (worldTop: number, scrollY: number) => base + worldTop - scrollY;
+  it('clears the bar by its overlap at the scroll the layer is moved to', () => {
+    expect(worldClear(rectTop(0, 0), 0, 0, 50)).toBe(50);
+    expect(worldClear(rectTop(0, 0), 0, 0, NaN)).toBe(0);
+  });
+  it('stays put across a load-more jump: the page scrolled thousands of px since the last sync', () => {
+    const was = 120;
+    for (const y of [120, 3120, 9000, 0]) expect(worldClear(rectTop(was, y), was, y, 50)).toBe(50);
+  });
+  it('is right on mount when the window is already scrolled', () => {
+    expect(worldClear(rectTop(0, 2400), 0, 2400, 44)).toBe(44);
   });
 });

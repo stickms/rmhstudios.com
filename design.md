@@ -1,57 +1,68 @@
-# The RMH Studios Design Language
+# RMH Studios design
 
-**Steel.**
+> **Direction (owner, 2026-12-06).** "We've moved on from Steel": RMH Studios "is now a design forward company,
+> implementing a variety of boundary pushing design features".
 
-Steel is a flat, neutral page set in one typeface and divided by hairline rules. There are no cards, gradients, blurs or
-shadows on content. Polished chrome is the only material, and it appears in exactly three places: the navigation globe,
-the toggle thumb and the slider thumb. Content hangs on a thin vertical line, the spine. The result should read as a
-professional tool that happens to have one remarkable object in it.
+There is no house style. A page, a game or a feature is designed for what it is, from references, and is expected to do
+things other sites do not. Two things hold across all of it:
 
-This file is the short statement of the language. The single source for every value, rule and phase is
-[`docs/plans/2026-11-11-steel-design-implementation.md`](docs/plans/2026-11-11-steel-design-implementation.md) (the
-Steel plan). Where this file and the plan disagree, the plan wins and this file is the bug. Steel replaces Plasmatic
-Jelly and the Broadsheet brief; the documents that describe those
+1. **What every page owes the reader** (section 1). These are about the person using the page, not about how it looks,
+   and gates hold them.
+2. **Where design work starts** (section 8): [`docs/design-sources.md`](docs/design-sources.md), the shelf of references
+   and asset libraries, and its rules SR1 to SR7.
+
+Sections 2 to 4 describe the shared kit: the tokens, the type scale, the shell and the controls. The kit is how a theme,
+a language and a screen reader reach every page. It is not a look, and a design may add to it.
+[`docs/design-language.md`](docs/design-language.md) is the working reference: the definition of done, what the pages
+ship today, and the gates.
+
+Steel, the flat language of 2026-11-11, was retired on 2026-12-06. Its plan is kept as the record the shipped shell,
+controls, spine and globe were built to
+([`docs/archive/2026/plans/2026-11-11-steel-design-implementation.md`](docs/archive/2026/plans/2026-11-11-steel-design-implementation.md)),
+beside the languages before it
 ([`docs/archive/2026/plasmatic-jelly-design-language.md`](docs/archive/2026/plasmatic-jelly-design-language.md),
-[`docs/archive/2026/plasmatic-jelly-system.md`](docs/archive/2026/plasmatic-jelly-system.md)) are historical.
-[`docs/design-language.md`](docs/design-language.md) is the working reference: the definition of done and the gates.
+[`docs/archive/2026/plasmatic-jelly-system.md`](docs/archive/2026/plasmatic-jelly-system.md)). Nothing in the archive is
+a rule.
 
-The plan is executed one phase at a time (its section 16). Phases 1 to 7 are in: the values and type classes below are
-real; every `_site` page sits in `components/shell/SiteShell.tsx` (a sidebar of the sections on desktop, the docked
-globe on a phone, an optional margin; `/sections` is the no-script list); controls, overlays, the spine and the page
-recipes are built; phase 6 deleted the old material and shell (`components/radial/`, `lib/jelly/`, `lib/liquid/`,
-`lib/eversion/`, the WebAssembly kernels, the glass, jelly and arc stylesheets, the page entrances); and phase 7 removed
-the dead names it left (`data-jelly*` other than `data-jelly-motion`, the `Reveal` wrappers) and renamed the `glass-*`
-role classes to the plan's S6 names. A `_site` page writes only `surface-overlay`, `surface-field`, `surface-chrome` and
-`surface-press` (`app/styles/steel-surfaces.css`); `surface-card` and `surface-panel` remain on full-screen games and
-apps only, where `components/shared/app-theme.css` draws them (L8).
+## 1. What every page owes the reader
 
-## 1. The five rules
+| Owed                      | What it means                                                                                                                                                                                                                                                                                                           |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Readable**              | Every text pair holds 4.5:1 against what it sits on, and every control boundary 3:1, in every theme the page appears in. Text over a picture, a gradient or a canvas is measured at its worst point.                                                                                                                    |
+| **Not colour alone**      | A state (on, unread, error, live) is never shown by colour alone: it has a glyph, a label, a weight or a position too. The colour-vision modes retint success and danger.                                                                                                                                               |
+| **Keyboard and reader**   | Everything a pointer can do, a keyboard can do. Every control has a name for a screen reader. The focus ring (`outline: 2px solid var(--site-text); outline-offset: 2px`) is visible on whatever it lands on and is never suppressed. The skip link stays the first focusable element.                                  |
+| **Touch**                 | A touch target is 44 by 44px, even where the visible control is smaller.                                                                                                                                                                                                                                                |
+| **A still path**          | Under `prefers-reduced-motion` and the Globe motion setting Still (`motionStill()` in `lib/appearance/prefs.ts`) the page is still and complete: nothing is lost with the motion. A loop stops when the tab is hidden, when it is off screen and when nothing is moving.                                                |
+| **Every theme**           | Colours and radii come from tokens (section 2), so Day, Night, every bought theme and the colour-vision modes reach the page. A design that needs its own palette defines a scoped variable group and binds it in `@theme inline`; it does not type colours into class strings.                                         |
+| **Every language**        | Every string goes through `t()` with a literal `defaultValue`, and a change of wording is a new key. Layout uses logical properties (`ps-*`, `ms-*`, `border-s`, `inset-inline-start`) so `ar` mirrors.                                                                                                                 |
+| **A cost that is stated** | What a feature adds in bytes, frame time and long tasks is measured and written in its pull request, and the budgets hold (`scripts/check-bundle-budget.ts`, `performance-guardrails.test.ts`, `filter-cost-budget.test.ts`). WebGL and canvas have a fallback for no context and for a weak device (`lib/low-end.ts`). |
+| **The shared controls**   | A button, a field, a tab strip, a dialog, a menu and a toast come from `components/ui/`. A page does not hand-write a second copy; a design that needs a control the kit lacks adds it to the kit. A `_site` page sits in the shell and takes its frame from `PageLayout` or `PageFrame`.                               |
 
-| ID  | Rule                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| R1  | **Flat first.** Page, surfaces and content use solid colours from the tokens below. No gradient, blur, glow or translucency outside the chrome elements in R2. Amended 2026-11-17 (owner): a bought user theme may show its own colours as two quiet gradients, a faint glow wash behind the whole page ground (held to the viewport as the page scrolls) and a gentle sheen on the ink primary (`--site-theme-wash`, `--site-accent-fill`, derived only in `lib/themes/tokens.ts`), and on a profile an equipped shop theme's gradient as a quiet wash behind the header (`--profile-theme-gradient`, `components/profile/profile.css`). Without a user theme the page is flat. Amended 2026-11-19 (owner): purchased elements, a bought name colour and avatar frame, may be a gradient when it is subtle and gradual: at most three colours, neighbouring colours within 60° of hue (analogous, never a spectrum), never animated (`lib/shop/catalog.ts`, held by `lib/__tests__/cosmetic-gradients.test.ts`). |
-| R2  | **Chrome in three places.** The globe, the toggle thumb, the slider thumb. Nothing else is chrome: not buttons, bars, cards, avatars or icons.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| R3  | **Rules before boxes.** Separate things with a 1px rule or with space. A bordered box is for a control (button, field) or a picture, not for a group. The divider primitives in `components/ui/rules.tsx` (`Section`, `Columns`, `Cells`, `Notice`, `Definitions`; plan S7 to S11) set groups off.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| R4  | **One ink primary per view.** One solid-ink button marks the main action. Everything else is a bordered or borderless button.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| R5  | **Nothing moves at rest.** No idle animation, frame loop, canvas, worker or observer runs for decoration. Motion is a response to input and ends within 360 ms.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+Everything else is the design's to decide: colour, depth, material, type, layout and motion.
 
-The flyover (default on for long scrolling pages) tilts rows in the top and bottom edge bands on CSS scroll timelines. It
-amends R5 and the motion cap for itself only: see the plan's section "Flyover (owner, 2026-12-01; CSS since 2026-12-04)"
-and [`docs/flyover.md`](docs/flyover.md).
+**Retired on 2026-12-06, with their gates.** A contributor who remembers these should know they no longer apply: flat
+first (no gradient, blur, glow, translucency or shadow), chrome in three places only, rules before boxes (no card or
+panel around a group), one ink primary per view, nothing moves at rest and every motion ends within 360 ms, weights of
+400, 500 and 600 only, no letterspaced capitals or eyebrows, one typeface with no display face, and the ten fixed page
+recipes.
+
+**A page that has not been redesigned keeps its look.** A small edit follows the page it is on: it uses what that page
+already uses. A new look arrives as a redesign, with references (SR1), and is put to the owner in its pull request.
 
 ## 2. Tokens
 
-The `--site-*` names stay, so `bg-site-bg`, `text-site-text-muted`, `border-site-border` and `rounded-site` keep
-working; only the values changed. Day is `:root` and `.style-default`, Night is `.style-graphite`. The values live in
-`app/globals/tokens-themes.css` and are pinned, with the contrast pairs, by `lib/__tests__/steel-tokens.test.ts`.
+The `--site-*` names are the theme contract: `bg-site-bg`, `text-site-text-muted`, `border-site-border` and
+`rounded-site` follow whatever theme the reader chose. Day is `:root` and `.style-default`, Night is `.style-graphite`.
+The values live in `app/globals/tokens-themes.css` and are pinned, with the contrast pairs, by
+`lib/__tests__/site-tokens.test.ts`: change the value there and here together.
 
 | Token                  | Day       | Night     | Use                                     |
 | ---------------------- | --------- | --------- | --------------------------------------- |
 | `--site-bg`            | `#fafafa` | `#0b0d10` | The page                                |
-| `--site-surface`       | `#ffffff` | `#111418` | Controls and overlays only              |
+| `--site-surface`       | `#ffffff` | `#111418` | Controls and overlays                   |
 | `--site-bg-subtle`     | `#f0f2f4` | `#161a1f` | Hover fill, picture placeholder         |
 | `--site-surface-hover` | `#f0f2f4` | `#161a1f` | Same value, kept for existing utilities |
-| `--site-border`        | `#e3e6e9` | `#22272d` | Every rule and control border           |
+| `--site-border`        | `#e3e6e9` | `#22272d` | Rules and control borders               |
 | `--site-text`          | `#0b0d10` | `#eef1f4` | Ink                                     |
 | `--site-text-muted`    | `#606873` | `#8b949e` | Secondary text, inactive tabs           |
 | `--site-accent`        | `#2563eb` | `#6ea8fe` | The accent: blue (owner, 2026-11-19)    |
@@ -59,74 +70,95 @@ working; only the values changed. Day is `:root` and `.style-default`, Night is 
 | `--site-danger`        | `#c40016` | `#f2555a` | Errors, destructive actions             |
 | `--site-notify`        | `#ff5c7a` | `#ff5c7a` | Unread counts and dots, in every theme  |
 | `--site-notify-fg`     | `#0b0d10` | `#0b0d10` | Text on a notify fill                   |
-| `--site-success`       | `#167d3a` | `#3fb26b` | Confirmation only                       |
+| `--site-success`       | `#167d3a` | `#3fb26b` | Confirmation                            |
 | `--site-radius`        | `8px`     | `8px`     | Controls, pictures                      |
 | `--site-radius-sm`     | `4px`     | `4px`     | Tags, small chips                       |
 | `--chrome-flat`        | `#737c87` | `#6b7480` | A chrome thumb at rest                  |
-| `--chrome-1` to `-6`   | see plan  | see plan  | The six stops of the chrome gradient    |
+| `--chrome-1` to `-6`   | see sheet | see sheet | The six stops of the chrome gradient    |
 
-There are no shadow tokens: the only shadows are the globe's and an overlay's (`0 8px 24px rgba(0,0,0,.12)`, Night
-`.5`). The old glass, jelly, arc and shadow tokens are deleted, as are the opaque-surface, bright-border, dim-text and
-dim-accent tokens: use `--site-surface`, `--site-text`, `--site-text-muted` and `--site-bg-subtle` (Appendix A of the
-plan). Every text pair holds 4.5:1 in both editions. Do not introduce a lighter grey for text.
+A design adds tokens when it needs them: a shadow, a second accent, a larger radius, a palette of its own. It gives them
+new names. The old glass, jelly, arc and shadow tokens and the opaque-surface, bright-border, dim-text and dim-accent
+tokens were deleted on 2026-11-11 and are defined nowhere, so `lib/__tests__/deleted-tokens.test.ts` fails a reader of
+one. Every text pair in the table holds 4.5:1 in Day and Night. Do not introduce a lighter grey for text.
+
+A user theme may carry its own colours as gradients: a glow wash behind the page ground and a sheen on the primary
+(`--site-theme-wash`, `--site-accent-fill`, derived and safety-checked in `lib/themes/tokens.ts` and
+`lib/themes/validate.ts`), and on a profile an equipped shop theme's gradient behind the header
+(`--profile-theme-gradient`). A bought name colour or avatar frame in the shop catalogue is held to a subtle gradient by
+the owner's 2026-11-19 decision for that catalogue: at most three colours, neighbours within 60° of hue, not animated
+(`lib/shop/catalog.ts`, `lib/__tests__/cosmetic-gradients.test.ts`).
 
 ## 3. Type
 
-One family, **DM Sans** by default, with **DM Mono** for timestamps, counts and small data (owner, 2026-11-23, replacing
-Geist). A reader may choose their own main, reading and mono faces from the fixed catalogue in
-`lib/appearance/fonts.ts`; post and article text (`t-post`, `t-prose`) is set in `--site-font-reading`, which follows
-the main face unless they split them. There is no display face (`--site-font-display` is the body stack). Seven classes
-carry every size (`app/styles/steel-type.css`):
+The shared faces are **DM Sans** and **DM Mono** for timestamps, counts and small data (owner, 2026-11-23). A reader may
+choose their own main, reading and mono faces from the catalogue in `lib/appearance/fonts.ts`; post and article text
+(`t-post`, `t-prose`) is set in `--site-font-reading`, which follows the main face unless they split them. Seven classes
+carry the shared scale (`app/styles/steel-type.css`):
 
-| Class       | Size / line    | Weight     | Tracking | Use                                  |
-| ----------- | -------------- | ---------- | -------- | ------------------------------------ |
-| `t-title`   | 28 / 1.1       | 600        | -0.025em | The page's name. One per page.       |
-| `t-heading` | 17 / 1.3       | 600        | -0.01em  | A section inside a page              |
-| `t-body`    | 14 / 1.45      | 400        | 0        | Default text and controls            |
-| `t-post`    | 15 / 1.5       | 400        | 0        | Post text                            |
-| `t-prose`   | 16 / 1.6       | 400        | 0        | Long reading                         |
-| `t-label`   | 13 / 1.3       | 600, muted | 0        | Spine station, sidebar group heading |
-| `t-meta`    | 12 / 1.3, mono | 400, muted | 0        | Time, kind, handle metadata          |
+| Class       | Size / line    | Weight     | Tracking | Use                           |
+| ----------- | -------------- | ---------- | -------- | ----------------------------- |
+| `t-title`   | 28 / 1.1       | 600        | -0.025em | The page's name               |
+| `t-heading` | 17 / 1.3       | 600        | -0.01em  | A section inside a page       |
+| `t-body`    | 14 / 1.45      | 400        | 0        | Default text and controls     |
+| `t-post`    | 15 / 1.5       | 400        | 0        | Post text                     |
+| `t-prose`   | 16 / 1.6       | 400        | 0        | Long reading                  |
+| `t-label`   | 13 / 1.3       | 600, muted | 0        | A group heading, a small head |
+| `t-meta`    | 12 / 1.3, mono | 400, muted | 0        | Time, kind, handle metadata   |
 
-Weights are 400, 500 (controls) and 600, never 700 or above (Y1). No letterspaced capitals anywhere; labels are sentence
-case (Y2). Links inside running text are underlined, navigation words are not (Y3).
+These are the defaults a page gets, and what body copy, controls and data are set in. A design may go past them for
+display type: another face, any weight, any tracking, capitals. A new face is self-hosted with its licence text and
+loaded so text is readable before it arrives (SR3). A new size is a step added to the scale, not a number typed into a
+class (`local/no-arbitrary-type-size`). Body text keeps a readable measure and line height whatever the design. Links
+inside running text are underlined, so a link is never marked by colour alone.
 
-## 4. Surfaces, controls, structure
+## 4. The shared kit
 
-Content sits on `--site-bg`; a list is rows on 1px rules; columns are divided by a 1px vertical rule; pictures take
-`--site-bg-subtle`, a 1px border and 8px radius. Groups are set off with the divider primitives
-(`components/ui/rules.tsx`, plan S7 to S11): `Section` (a full-width rule above a `t-heading`; the first `Section` in
-its parent has none), `Columns` (side by side at `@3xl`, a 1px vertical rule centred in the gap between them), `Cells`
-(`<li>` children, rules between grid cells, none at the outer edge, one column below a 30rem container), `Notice` (an
-inline status on a rule, a 2px start edge in the danger or success colour) and `Definitions` (label and value rows on
-rules, a vertical rule at `@xl`). Rules are inset and floating (S12): they stop `--rule-inset` and `--rule-gap`
-(0.75rem) short of their block and never touch. A hand-written list row takes `.rule-row`. A page adds no `px-*` wrapper
-under `PageLayout` (S13). Catalogues are news-style rows (S14), hubs are `Cells` (S15). An overlay (menu, dialog,
-popover) is the only raised surface: `--site-surface`, 1px border, 8px radius, the overlay shadow, no blur; the scrim
-behind a dialog is `--site-bg` at 80%. Controls are 8px radius, 1px border, 500 weight, 14px text, 36px high (44px on
-touch). A ghost text button (K3) has no border or fill at rest, so its layout box carries no padding (`padding: 0`,
-`block-size: auto`): the words sit flush horizontally and vertically with surrounding copy and container edges, while
-its `--site-bg-subtle` hover/press fill and K10 focus ring overhang outside the container on `::before` (parents leave
-`overflow` unclipped). Toolbar, header and row utility actions with a clear glyph (Refresh, Edit, Delete, Settings,
-Analytics, Copy, Export, Preview) use `IconButton` with a tooltip instead of text (K8). The focus ring is
-`outline: 2px solid var(--site-text); outline-offset: 2px` on every focusable element (K10). A
-page's one structural signature is the spine, a 1px vertical line with a dot per item and a hollow dot per section
-heading. Phone navigation is the globe alone; desktop navigation is a word list in a left sidebar. Controls (plan
-section 6), the spine (7), the globe and shell (8, 9) and the page recipes (10) are specified in the plan.
+What exists for every page to build on. Using it is how a page gets theming, mirroring and accessibility without doing
+the work again.
+
+- **The shell.** Every `_site` page sits in `components/shell/SiteShell.tsx`: the sections and the docked globe at the
+  window's edge on desktop, the globe on a phone, an optional margin; `/sections` is the no-script list. `PageLayout`
+  supplies the title block and the content column, `PageFrame` the column alone. A page adds no `px-*` wrapper under
+  them: the frame already pads it (`lib/__tests__/page-gutter.test.ts`).
+- **Controls** (`components/ui/`). Button (`default`, `primary`, `ghost`, `danger`), IconButton, Input, Select,
+  Textarea, Tabs, Switch, Slider, Dialog, Sheet, Menu, EmptyState, Skeleton, `useConfirm`, toasts. A ghost text button
+  has no box at rest, so its words sit flush with the copy around it; it is underlined at rest so it reads as a control,
+  and its hover fill and focus ring overhang on `::before`. A toolbar, header or row action with a clear glyph (Refresh,
+  Edit, Delete, Settings, Copy, Export) is an `IconButton` with a tooltip.
+- **Dividers** (`components/ui/rules.tsx`). `Section`, `Columns`, `Cells`, `Notice`, `Definitions` and `.rule-row` set
+  groups off with inset rules. They are one way to structure a page, and the way most shipped pages use. A design may
+  use panels, cards or something else; a boxed surface is built once in `components/ui/` or in the feature's own
+  stylesheet, not hand-written at each call site.
+- **Surface roles** (`app/styles/steel-surfaces.css`). `surface-overlay` for floating UI (a menu, a dialog, a popover, a
+  toast), `surface-field` for a control's fill, `surface-chrome` for a bar, `surface-press` for a pressable host.
+- **The spine** (`components/ui/spine.tsx`). A vertical line with a dot per item and a hollow dot per section heading,
+  used by the feed, threads, profiles, articles and settings.
+- **The globe and the chrome material** (`lib/globe/`, `lib/chrome/`, `app/styles/steel-chrome.css`). The navigation
+  globe, and the toggle and slider thumbs, are polished chrome that reflects the page.
+- **Motion tokens** (`lib/motion.ts`). The shared durations and curves. A component names a token; a design that needs
+  another adds one there. Content that arrives after the view has painted fades in (`components/ui/arrive.tsx`).
+- **Full-screen tiers.** Games and the `--app-*` apps are outside the site shell and keep their own look
+  (`components/shared/app-theme.css`).
 
 ## 5. What the code enforces
 
-- `pnpm check:consistency` is the commit gate. Its executable gates are in `lib/__tests__/`: `steel-tokens.test.ts`
-  (exact token values, contrast, type classes), `steel-flat.test.ts` (no `backdrop-filter`, `filter` or gradient in
-  site-tier CSS except the chrome stylesheets, no deleted token anywhere), `steel-ghost-buttons.test.ts` (K3 flush
-  ghost-text CSS contract, no negative-margin bleed hacks, no icon-only ghost buttons on a text size),
-  `design-consistency.test.ts` (one tab-strip grammar, no eyebrows, CSS debt ratchets) and `ios-edge-contract.test.ts`.
-- The eslint rules `local/no-raw-palette-color` (only section-2 colours: no palette families, `white`, `black` or colour
-  literals), `local/no-hardcoded-radius` (only `rounded-site`, `rounded-site-sm`, `rounded-full`, `rounded-none`, or a
-  token), `local/no-transition-all` and `local/no-dead-animate-classes`. The files that still break the first two are in
-  `STEEL_PALETTE_BASELINE` in `eslint-local-rules/design-scope.js`, each with the phase that removes it.
-- Full-screen games and the `--app-*` apps are outside the site design and keep their own look (L8):
-  `components/shared/app-theme.css` carries the literal palette the app tier read from the old site tokens.
+- `pnpm check:consistency` is the commit gate. Its executable gates are in `lib/__tests__/`: `site-tokens.test.ts` (the
+  token values in section 2, the contrast pairs, the type classes), `deleted-tokens.test.ts` (no deleted token
+  anywhere), `page-gutter.test.ts` (no second gutter under the page frame), `ghost-buttons.test.ts` (the ghost text
+  button's contract, no icon-only ghost button on a text size), `ui-handrolled-ratchet.test.ts` (no hand-written control
+  or boxed surface outside `components/ui/`), `design-consistency.test.ts` (one tab-strip grammar, floating UI on the
+  overlay role, the token contract in stylesheets, the shared page frame), `appearance-contrast.test.ts`,
+  `color-vision-a11y.test.ts`, `ios-edge-contract.test.ts`, `raf-loop-allowlist.test.ts` (every frame loop has a stop
+  condition), `filter-cost-budget.test.ts`, `performance-guardrails.test.ts` and the i18n gates.
+- The lint rules `local/no-raw-palette-color` (colours come from tokens or a scoped variable group),
+  `local/no-hardcoded-radius` (radii come from tokens), `local/no-arbitrary-type-size`, `local/no-inline-motion`,
+  `local/no-transition-all` and `local/no-dead-animate-classes`. The files that still break the first two are in
+  `PALETTE_BASELINE` in `eslint-local-rules/design-scope.js`.
+- No build step rewrites a page's CSS for style. The hover plugin `lib/hover-css.ts`, which stripped `:hover`
+  transforms, shadows and filters from the built CSS on every tier, was removed on 2026-12-07 (owner): a hover effect
+  written in the source is the one that ships. `docs/design-language.md` section 7 says what that changed.
+- No gate holds a page to a look. `docs/design-language.md` section 13 lists every gate and what was removed on
+  2026-12-06.
 
 ## 6. Words
 
@@ -142,17 +174,38 @@ page, so its Open Graph data is part of the page's design, not metadata to fill 
 - **Personal.** The title and description name this page, in the page's own words, not the site's tagline. A page about
   one thing (a post, a profile, a game, a book, a deck) shows that thing: its card comes from `ogCardPath(kind, id)` or
   `definePage`'s `ogCard`, and draws the thing's own picture where it has one.
-- **Relevant.** Any other page resolves to a section card in `lib/og/static-cards.ts`: an eyebrow saying what kind of
-  page it is, a title and subtitle in the copy rules of §6, and the section's own picture where it has one. No public
-  page except the home page falls back to the site-wide default card.
+- **Relevant.** Any other page resolves to a section card in `lib/og/static-cards.ts`: a line saying what kind of page
+  it is, a title and subtitle in the copy rules of §6, and the section's own picture where it has one. No public page
+  except the home page falls back to the site-wide default card.
 - **One path.** `head()` goes through `buildMeta` (directly or through `definePage`, `gameRouteHead`, `appRouteHead`,
   `appHubHead`), which owns the whole `og:*` and `twitter:*` block. Never hand-roll those tags.
 - **Private pages are exempt.** Routes the sitemap excludes (admin, settings, composers, capability links) are not
   shared publicly; they set `noindex` instead.
-
-- **Drawn in Steel.** A card is this design on a 1200×630 page: flat `--site-bg`, the favicon as the mark, 1px rules
-  between the brand row, body and footer, DM Sans at 400/500/600, a picture in a bordered `--site-bg-subtle` box. The
-  renderers share one frame (`lib/og/chrome.server.tsx`), so a card type never improvises its own look.
+- **One frame.** The renderers share one frame (`lib/og/chrome.server.tsx`), drawn in the Day tokens: the page ground,
+  the favicon as the mark, rules between the brand row, body and footer, DM Sans, a picture in a bordered box. A card
+  type does not improvise its own; a redesign of the cards changes the shared frame.
 
 `lib/__tests__/og-page-coverage.test.ts` holds this for every route the sitemap lists as public, with a backlog that
 only shrinks. The card system itself is documented in [`docs/open-graph.md`](docs/open-graph.md).
+
+## 8. Sources
+
+Design work starts from references and a shelf of assets, not a blank page.
+[`docs/design-sources.md`](docs/design-sources.md) holds both: the Awwwards MCP for finding and measuring the best work
+on the web, the reference galleries and open design systems, and the code, shader, icon, font, model, texture, sound and
+picture libraries, each with its licence and what may be done with it. It also states the rules, SR1 to SR7:
+
+- **Start from the shelf** (SR1). A redesign, a new page pattern, a new visual treatment or a new full-screen screen
+  names at least three references and what it takes from each.
+- **Look, do not copy** (SR2). Ideas and measurements leave a reference. Its markup, styles, script, pictures, fonts,
+  copy, models and shaders do not.
+- **Push the design** (SR3). The whole shelf (type, colour, motion, 3D, shaders, sound) is open to every page, not only
+  to games. What a feature owes is to the reader: section 1 above.
+- **Everything taken has a record, and its licence decides its use** (SR4, SR5). The record beside the asset
+  (`CREDITS.md`, or the folder's existing record) names the source, author, licence and link, for the project's own and
+  machine-made work too. A non-commercial, share-alike, custom or missing licence waits for the owner.
+- **Bring it in, and keep the shelf** (SR6, SR7). Assets are committed or published to the site's own asset channels and
+  pass through its pipelines, never hot-linked; a new source joins the shelf in the same commit.
+
+`lib/__tests__/design-sources.test.ts` holds the shelf's shape and fails a new asset folder under `public/` that has no
+record.

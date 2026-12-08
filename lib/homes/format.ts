@@ -2,7 +2,8 @@
  * RMHHomes — presentation helpers (client-safe).
  */
 
-import type { Listing, ListingStatus, ListingType, PropertyType } from './types';
+import { currentDocumentLocale, formatNumber } from '@/lib/core/format';
+import type { Listing, ListingStatus, ListingType, PropertyType, Watch } from './types';
 
 const PROPERTY_LABELS: Record<PropertyType, string> = {
   APARTMENT: 'Apartment',
@@ -109,3 +110,28 @@ export const AMENITY_OPTIONS = [
   'EV charging',
   'Backyard',
 ];
+
+/** Whole-dollar currency in the reader's locale; a bad locale tag falls back to the plain number. */
+export function formatUsd(amount: number, locale: string): string {
+  try {
+    return new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(amount);
+  } catch {
+    return `$${Math.round(amount)}`;
+  }
+}
+
+/** One-line summary of a saved search's criteria: "For rent · Apartment · $1,000–$2,000 · 2+ bd · Pets". */
+export function summarizeWatch(w: Watch): string {
+  const parts: string[] = [];
+  parts.push(w.listingType === 'RENT' ? 'For rent' : w.listingType === 'SALE' ? 'For sale' : 'Any');
+  if (w.propertyTypes.length) parts.push(w.propertyTypes.map(propertyTypeLabel).join(', '));
+  if (w.minPrice != null || w.maxPrice != null) {
+    const locale = currentDocumentLocale();
+    const lo = w.minPrice != null ? formatNumber(w.minPrice, locale) : '0';
+    const hi = w.maxPrice != null ? formatNumber(w.maxPrice, locale) : '∞';
+    parts.push(`$${lo}–${hi}`);
+  }
+  if (w.minBeds != null) parts.push(`${w.minBeds}+ bd`);
+  if (w.petsRequired) parts.push('Pets');
+  return parts.join(' · ');
+}

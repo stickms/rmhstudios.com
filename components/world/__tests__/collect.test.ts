@@ -42,6 +42,24 @@ describe('flatScrollTop', () => {
     expect(flatScrollTop(450, [], 1000, H, () => null)).toBe(1000 + 450 - H / 2);
   });
   it('never scrolls above the page', () => expect(flatScrollTop(100, [], 0, H, () => null)).toBe(0));
+  it('keeps the reader on the same post, at the same part of it, when the window turned and the page was laid again', () => {
+    // Portrait to landscape: the column is wider, so every post is shorter and higher up the page. The camera was 3/4 of
+    // the way down b (row 600 of 300..700); b is now 200 tall at 260.
+    const tops = new Map<Element, number>([[a, 100], [b, 260], [c, 460]]);
+    const heights = new Map<Element, number>([[a, 160], [b, 200], [c, 120]]);
+    const W = 400;
+    const top = flatScrollTop(600, anchors, 100, W, (e) => tops.get(e) ?? null, (e) => heights.get(e) ?? 0);
+    expect(top + W / 2).toBe(260 + 150);
+    // Without the new heights the old offset (300 px into b) would land past b's end, in c.
+    const old = flatScrollTop(600, anchors, 100, W, (e) => tops.get(e) ?? null);
+    expect(old + W / 2).toBeGreaterThan(260 + 200);
+  });
+  it('with the page as it was read, the share is the same place', () => {
+    const colTop = 120;
+    const topOf = (e: Element) => colTop + anchors.find((x) => x.el === e)!.y;
+    const hOf = (e: Element) => anchors.find((x) => x.el === e)!.h;
+    for (const row of [400, 500, 850]) expect(flatScrollTop(row, anchors, colTop, H, topOf, hOf) + H / 2 - colTop).toBe(row);
+  });
 });
 
 /**
@@ -174,10 +192,10 @@ function feedRow({ handle = '@ada', time = '2h', text = 'Notes on\nthe engine', 
 }
 
 /** A post as `RMHarkCard` draws it: the name, the handle and the time are `t-meta` spans of one header line. */
-function card() {
+function card(attrs: Record<string, string> = {}) {
   return h(
     'article',
-    {},
+    attrs,
     h(
       'div',
       { class: 'flex gap-3' },
@@ -273,6 +291,17 @@ describe('collectPage', () => {
       h: 200,
     });
     expect(p.blocks[1].y).toBe(200);
+  });
+  it("links an RMHarkCard row to its thread (data-post-href), not to its author's link, the first in it", () => {
+    const row = card({ class: 'spine-item', 'data-feed-post': 'p9', 'data-post-href': '/u/ada/post/p9', 'data-box': '0 100 600 200' });
+    const main = h('main', { id: 'main-content', 'data-box': '0 100 600 2000' }, row);
+    const doc = {
+      defaultView: { scrollY: 0, innerHeight: 800 },
+      title: 'Ada',
+      querySelector: (sel: string) => (sel === '#main-content' || sel === 'main' ? main : null),
+      querySelectorAll: () => [],
+    } as unknown as Document;
+    expect(collectPage(doc)!.blocks[0]).toMatchObject({ kind: 'text', href: '/u/ada/post/p9', key: 'p9' });
   });
   it("opens at the page row under the layer's middle, below the bar it starts under", () => {
     // Column top 100 at scroll 0; the window is 800 tall and the layer starts 40px down: its middle is at 420.

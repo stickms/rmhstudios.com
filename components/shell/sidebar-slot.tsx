@@ -78,8 +78,23 @@ export function SidebarLocal({ section, children }: { section: SectionId; childr
 /**
  * The marker that reserves a local index's room in the server's HTML, as `<NoMargin />` marks a page with no margin:
  * editions.css reads it with `:has()` and gives the slot `rows` rows' height and the globe's room, so the sidebar's
- * words land where they will stay. Renders nothing visible.
+ * words land where they will stay. Renders nothing visible. A browser without `:has()` gets the same room once the
+ * page has hydrated: the marker writes its row count on the shell (`data-sidebar-local-rows`), which editions.css reads
+ * there instead, and takes it off again when the page goes.
  */
 export function SidebarLocalRoom({ rows }: { rows: number }) {
-  return <span hidden data-shell-sidebar-local={String(rows)} />;
+  const mark = useCallback(
+    (el: HTMLSpanElement | null) => {
+      const shell = el?.closest<HTMLElement>('.site-shell');
+      if (!shell) return undefined;
+      shell.dataset.sidebarLocalRows = String(rows);
+      shell.style.setProperty('--sidebar-local-rows', String(rows));
+      return () => {
+        delete shell.dataset.sidebarLocalRows;
+        shell.style.removeProperty('--sidebar-local-rows');
+      };
+    },
+    [rows],
+  );
+  return <span ref={mark} hidden data-shell-sidebar-local={String(rows)} />;
 }

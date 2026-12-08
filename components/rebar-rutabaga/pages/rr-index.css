@@ -1,0 +1,448 @@
+/* ==========================================================================
+   /rebar-rutabaga: nine per cent light. The site scheme (steel, ink, violet) with one candle drawn as light.
+   Display: Besley 500 italic, the poster; the rest of the page sets Besley upright at 400-500.
+   Grammar: scene poster, crane rail with the nine spheres, running figures, door rows.
+   ========================================================================== */
+
+.rp-p-index {
+  --p-rule: var(--rr-rule);
+}
+
+/* ── the scene ──────────────────────────────────────────────────────── */
+
+.rp-scene {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-block-size: calc(100svh - var(--rrx-nav-h, 56px));
+  isolation: isolate;
+  overflow: clip;
+  padding-inline: var(--p-gutter);
+  padding-block-end: 28px;
+}
+
+.rp-hall {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--rr-steel);
+}
+.rp-hall-still,
+.rp-hall-live,
+.rp-hall-canvas {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+.rp-hall-still {
+  object-fit: cover;
+  object-position: 62% 40%;
+}
+.rp-hall-live {
+  cursor: grab;
+  touch-action: pan-y;
+}
+.rp-hall-live[data-dragging='true'] {
+  cursor: grabbing;
+}
+.rp-hall-live:focus-visible {
+  outline-offset: -6px;
+}
+.rp-hall-canvas {
+  opacity: 0;
+  transition: opacity 700ms ease-out;
+}
+.rp-hall-live[data-live='true'] .rp-hall-canvas {
+  opacity: 1;
+}
+/* The still's candle: a pool of amber, there on first paint and gone once the live light replaces it. */
+.rp-hall-pool {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 62% 46%, rgb(242 162 74 / 0.3), rgb(242 140 60 / 0.08) 28%, transparent 46%);
+  mix-blend-mode: screen;
+  transition: opacity 700ms ease-out;
+}
+.rp-hall-live[data-live='true'] ~ .rp-hall-pool {
+  opacity: 0;
+}
+
+.rp-scene-text {
+  position: relative;
+  align-self: end;
+  max-inline-size: 1100px;
+  padding-block: 24px 20px;
+}
+/* The scrim: flat .74 black under all the type (ink stays above 7:1 on the brightest pixel), fading out to the right. */
+.rp-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(to top, rgb(22 18 32 / 0.8) 0, rgb(22 18 32 / 0.74) 150px, transparent 320px),
+    linear-gradient(to right, rgb(22 18 32 / 0.74) 0, rgb(22 18 32 / 0.74) 52%, transparent 92%);
+}
+.rp-scene-foot {
+  position: relative;
+}
+
+.rp-h1 {
+  margin-block: 14px 40px;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--p-display);
+  font-weight: 500;
+  font-style: italic;
+  font-size: var(--rr-fs-display);
+  line-height: 0.9;
+  letter-spacing: -0.02em;
+  text-transform: none;
+}
+.rp-h1 span {
+  display: block;
+}
+.rp-h1 .rp-amp {
+  font-style: italic;
+  font-weight: 500;
+  color: var(--p-accent);
+  padding-inline-start: 0.06em;
+}
+.rp-scene-lede {
+  max-inline-size: 52ch;
+  font-size: 21px;
+  line-height: 1.5;
+}
+
+.rp-readouts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 28px;
+  font-family: var(--p-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--p-muted);
+  padding-block-start: 14px;
+}
+.rp-scene-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 28px;
+  padding-block: 14px 8px;
+}
+.rp-caption {
+  max-inline-size: 70ch;
+  font-family: var(--p-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--p-muted);
+}
+
+/* ── premise ────────────────────────────────────────────────────────── */
+
+.rp-premise,
+.rp-rail,
+.rp-figures,
+.rp-doors,
+.rp-close {
+  padding-inline: var(--p-gutter);
+  max-inline-size: 1500px;
+  margin-inline: auto;
+}
+
+.rp-premise {
+  padding-block: clamp(72px, 12vw, 168px) clamp(48px, 8vw, 120px);
+}
+.rp-poster {
+  max-inline-size: 20ch;
+  font-family: var(--p-display);
+  font-weight: 500;
+  font-size: clamp(36px, 5.6vw, 84px);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+}
+.rp-story {
+  columns: 2 36ch;
+  column-gap: clamp(28px, 4vw, 64px);
+  max-inline-size: 90ch;
+  margin-block-start: clamp(40px, 6vw, 80px);
+  margin-inline-start: auto;
+  font-size: 19px;
+}
+.rp-story p + p {
+  margin-block-start: 1.1em;
+}
+.rp-story-link {
+  max-inline-size: 90ch;
+  margin-inline-start: auto;
+  margin-block-start: 20px;
+}
+
+/* ── the rail ───────────────────────────────────────────────────────── */
+
+.rp-rail {
+  padding-block: 0 clamp(48px, 7vw, 96px);
+}
+.rp-rail > .rp-rule,
+.rp-figures > .rp-rule,
+.rp-doors > .rp-rule {
+  margin-block-end: clamp(32px, 5vw, 64px);
+}
+.rp-rail-head {
+  display: grid;
+  gap: 14px;
+  max-inline-size: 70ch;
+}
+.rp-rail-title {
+  font-family: var(--p-display);
+  font-weight: 500;
+  font-size: var(--rr-fs-h2);
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+}
+.rp-rail-lede {
+  color: var(--p-muted);
+  max-inline-size: 56ch;
+}
+.rp-rail-scroll {
+  margin-block-start: 32px;
+  margin-inline: calc(var(--p-gutter) * -1);
+  padding-inline: var(--p-gutter);
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-color: var(--p-rule) transparent;
+}
+.rp-rail-track {
+  position: relative;
+  inline-size: max(100%, 1040px);
+  padding-block-end: 12px;
+  --at: 3;
+}
+.rp-rail-beam {
+  position: relative;
+  color: var(--p-muted);
+  block-size: 24px;
+}
+.rp-rail-beam svg {
+  display: block;
+}
+.rp-trolley {
+  position: absolute;
+  inset-block-start: -2px;
+  inset-inline-start: calc((var(--at) + 0.5) / 9 * 100%);
+  margin-inline-start: -16px;
+  inline-size: 32px;
+  block-size: 16px;
+  background: var(--p-accent);
+  transition: inset-inline-start 350ms cubic-bezier(0.22, 0.8, 0.24, 1);
+}
+.rp-rail-list {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  align-items: start;
+}
+.rp-hang {
+  scroll-snap-align: start;
+}
+.rp-hang-link {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-block-size: 44px;
+  padding-inline: 6px;
+  text-align: center;
+}
+.rp-cable {
+  display: block;
+  inline-size: 1px;
+  background: var(--p-muted);
+}
+.rp-sphere {
+  display: block;
+  flex: none;
+  border-radius: 50%;
+  corner-shape: round;
+  /* an ink line sphere: a hairline, a pearl of light from the upper left, no food colour on the home page */
+  background: radial-gradient(circle at 34% 30%, rgb(236 230 218 / 0.55) 0, transparent 22%), radial-gradient(circle at 40% 36%, var(--rr-plate), var(--rr-steel) 82%);
+  box-shadow: 0 0 0 1.5px var(--rr-ink);
+  transition: transform 220ms ease-out;
+}
+.rp-hang-link:hover .rp-sphere,
+.rp-hang-link:focus-visible .rp-sphere {
+  transform: translateY(4px);
+}
+.rp-hang-no {
+  margin-block-start: 14px;
+  font-family: var(--p-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--p-accent);
+}
+.rp-hang-name {
+  margin-block-start: 4px;
+  font-size: 16px;
+  line-height: 1.25;
+  max-inline-size: 14ch;
+}
+.rp-hang-spec {
+  margin-block-start: 6px;
+  font-family: var(--p-mono);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--p-muted);
+}
+
+/* ── figures ────────────────────────────────────────────────────────── */
+
+.rp-figures {
+  padding-block: 0 clamp(56px, 9vw, 128px);
+}
+.rp-sentence {
+  max-inline-size: 24ch;
+  margin-block: 24px 40px;
+  font-family: var(--p-display);
+  font-weight: 500;
+  font-size: clamp(34px, 5vw, 76px);
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+}
+.rp-sentence em {
+  font-style: italic;
+  color: var(--p-ink);
+}
+.rp-sentence sup {
+  font-family: var(--p-mono);
+  font-size: 12px;
+  line-height: 0;
+  letter-spacing: 0;
+  vertical-align: super;
+  margin-inline-start: 0.2em;
+}
+.rp-sentence sup a {
+  display: inline;
+  padding: 0;
+  position: relative;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* the 44px target comes from a pseudo-element so the marker keeps its natural width and the full stop sits against it */
+.rp-sentence sup a::after {
+  content: '';
+  position: absolute;
+  inset: -16px -12px;
+}
+.rp-notes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 20px 32px;
+  counter-reset: note;
+  max-inline-size: 1100px;
+}
+.rp-notes li {
+  counter-increment: note;
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--p-rule);
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--p-muted);
+}
+.rp-notes li::before {
+  content: counter(note) '  ';
+  font-family: var(--p-mono);
+  color: var(--p-muted);
+  white-space: pre;
+}
+
+/* ── doors ──────────────────────────────────────────────────────────── */
+
+.rp-doors {
+  padding-block: clamp(32px, 5vw, 64px) clamp(48px, 7vw, 96px);
+}
+.rp-doors ul {
+  margin-block-start: 20px;
+  border-block-start: 1px solid var(--p-rule);
+}
+.rp-doors {
+  padding-block-start: 0;
+}
+.rp-door {
+  display: grid;
+  grid-template-columns: minmax(0, 6fr) minmax(0, 5fr) auto;
+  align-items: baseline;
+  gap: 12px 40px;
+  padding-block: 28px;
+  border-block-end: 1px solid var(--p-rule);
+  transition: transform 240ms cubic-bezier(0.22, 0.8, 0.24, 1), border-color 240ms ease-out;
+}
+.rp-door:hover,
+.rp-door:focus-visible {
+  transform: translateX(12px);
+  border-color: var(--p-accent);
+}
+[dir='rtl'] .rp-door:hover,
+[dir='rtl'] .rp-door:focus-visible {
+  transform: translateX(-12px);
+}
+.rp-door-name {
+  font-family: var(--p-display);
+  font-weight: 500;
+  font-style: italic;
+  font-size: clamp(34px, 4.6vw, 64px);
+  line-height: 1;
+  letter-spacing: -0.015em;
+}
+.rp-door-body {
+  font-size: 17px;
+  color: var(--p-muted);
+}
+.rp-door-go {
+  font-family: var(--p-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--p-accent);
+  white-space: nowrap;
+}
+
+/* ── close ──────────────────────────────────────────────────────────── */
+
+.rp-close {
+  display: grid;
+  justify-items: start;
+  gap: 18px;
+  padding-block: clamp(48px, 8vw, 120px);
+}
+.rp-close-line {
+  max-inline-size: 22ch;
+  font-family: var(--p-display);
+  font-weight: 500;
+  font-size: clamp(30px, 4.4vw, 52px);
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+.rp-close-body {
+  color: var(--p-muted);
+  max-inline-size: 52ch;
+  margin-block-end: 10px;
+}
+
+/* ── small screens ──────────────────────────────────────────────────── */
+
+@media (max-width: 760px) {
+  .rp-door {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding-block: 22px;
+  }
+  .rp-scene-lede {
+    font-size: 18px;
+  }
+  .rp-story {
+    columns: 1;
+  }
+}

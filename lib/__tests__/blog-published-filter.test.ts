@@ -20,6 +20,8 @@ const ALLOWED = new Set([
   'lib/admin/lookup.server.ts',
   'lib/blog/publication.ts',
   'lib/blog/publication.server.ts',
+  // Logs queued in code: asks whether a slug exists at all, draft or not, so it never recreates one. Reads no content.
+  'lib/blog/queued-logs.server.ts',
 ]);
 
 /** Readers that must use the filter, named so that deleting one of them from the list is a visible decision. */
@@ -85,12 +87,12 @@ describe('Log readers use publishedLogWhere', () => {
     }
   });
 
-  it('raw SQL over blog_post (search) names the status and publication date', () => {
+  it('raw SQL over blog_post (search) names the status, publication date and newsroom-only flag', () => {
     const offenders: string[] = [];
     for (const file of sources()) {
       const src = readFileSync(resolve(ROOT, file), 'utf8');
       if (!/FROM\s+"blog_post"|table:\s*'blog_post'/.test(src)) continue;
-      if (!/status = 'published' AND "publishedAt" <= now\(\)/.test(src)) offenders.push(file);
+      if (!/status = 'published' AND "publishedAt" <= now\(\) AND "newsroomOnly" = false/.test(src)) offenders.push(file);
     }
     expect(offenders).toEqual([]);
   });

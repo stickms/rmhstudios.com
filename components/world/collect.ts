@@ -173,6 +173,7 @@ export function collectPage(doc: Document = document, { seen, maxLength = MAX_LE
     const title = tidy(heading ? textOf(heading) : '', 90) || tidy(text, 90);
     const link = (el.matches('a[href]') ? el : el.querySelector('a[href]')) as HTMLAnchorElement | null;
     const post = postParts(el);
+    const row = el.closest('[data-feed-post]') ?? el.querySelector('[data-feed-post]');
     // A post is text, however short: its face is the author line and the body, never its picture alone.
     const kind = post ? 'text' : kindOf(el, text, !!(avatar || photo));
     seen?.add(el);
@@ -191,8 +192,9 @@ export function collectPage(doc: Document = document, { seen, maxLength = MAX_LE
       words: words(text),
       image: photo,
       ...(avatar ? { avatar } : {}),
-      href: link?.getAttribute('href') ?? undefined,
-      key: (el.closest('[data-feed-post]') ?? el.querySelector('[data-feed-post]'))?.getAttribute('data-feed-post') ?? undefined,
+      // A post row that opens its thread by script names it in `data-post-href`; its first link is only its author's.
+      href: (post && row?.getAttribute('data-post-href')) || link?.getAttribute('href') || undefined,
+      key: row?.getAttribute('data-feed-post') ?? undefined,
       ...(kind === 'heading'
         ? { fontSize: parseFloat(getComputedStyle(el.querySelector('h1, h2, h3, .t-title') ?? el).fontSize) || 32, level: el.matches('h1, .page-heading') ? (1 as const) : (2 as const) }
         : {}),
@@ -253,6 +255,7 @@ export function flatScrollTop(
   colTop: number,
   innerHeight: number,
   topOf: (el: Element) => number | null,
+  heightOf?: (el: Element) => number,
 ): number {
   let above: { a: Anchor; top: number } | null = null;
   let under: { a: Anchor; top: number } | null = null;
@@ -269,6 +272,13 @@ export function flatScrollTop(
     above = { a, top };
   }
   const best = under ?? above;
-  const at = best ? best.top + (row - best.a.y) : colTop + row;
+  // The camera's place within its block, as a share of the block when the page has been laid out again since it was read
+  // (the window turned): the same post, the same part of it.
+  const into = (b: { a: Anchor; top: number }) => {
+    const off = row - b.a.y;
+    const h = heightOf?.(b.a.el);
+    return h !== undefined && h > 0 && b.a.h > 0 && b === under ? (off / b.a.h) * h : off;
+  };
+  const at = best ? best.top + into(best) : colTop + row;
   return Math.max(0, Math.round(at - innerHeight / 2));
 }

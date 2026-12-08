@@ -113,7 +113,7 @@ import { dataSaverFromRequest } from '../../lib/data-saver-request';
  *                   resolves no per-viewer edit rights, and `fetchPlaylists`
  *                   returns `null` outright for a signed-out visitor. This is
  *                   the entry to re-audit first if this list ever goes wrong.
- *   `/rmh-research/reports/optimization` app/routes/rmh-research_.reports.optimization.tsx — static `OptimizationPage`.
+ *   `/rmh-research/reports/optimization` app/routes/rmh-research/reports/optimization.tsx — static `OptimizationPage`.
  *   `/security`     app/routes/_site/security.tsx — static `SecurityPage`.
  *   `/privacy`      app/routes/_site/privacy.tsx ┐ all four are `LegalLayout` +
  *   `/terms`        app/routes/_site/terms.tsx   │ literal `t()` strings, no

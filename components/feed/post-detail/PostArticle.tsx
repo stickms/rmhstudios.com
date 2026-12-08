@@ -11,7 +11,7 @@ import { TradeShareCardLazy } from '@/components/feed/TradeShareCardLazy';
 import { PostPlusBadges } from '@/components/posts-plus/PostPlusBadges';
 import type { FeedItem, FeedItemUser } from '@/lib/feed-types';
 import { postMediaVTName } from '@/lib/view-transition';
-import { RMHarkOverflowMenu } from '../RMHarkOverflowMenu';
+import { RMHarkOverflowMenu, type PostRemoval } from '../RMHarkOverflowMenu';
 import { RMHarkActions } from '../RMHarkActions';
 import { RMHarkContent } from '../RMHarkContent';
 import { PollDisplay } from '../PollDisplay';
@@ -41,7 +41,7 @@ interface PostArticleProps {
   translation: PostTranslation;
   setPost: Dispatch<SetStateAction<FeedItem | null>>;
   syncToFeed: (updates: Partial<FeedItem>) => void;
-  onRemove: () => void;
+  onRemove: (why: PostRemoval) => void;
 }
 
 /**

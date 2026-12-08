@@ -1,0 +1,569 @@
+/* ════════════════════════════════════════════════════════════════════════
+   /rmh-datacenter/cooling: a thermal camera pointed at one hall. Site graphite, text #eef1f3, amber #ffb347. The field uses the iron ramp from lib/datacenter/iron.ts (#2a0a5e, #8a1c7c,
+   #e8553a, #ffb347, var(--dcp-text)); every rack prints its figure on a dark plate, so colour never carries a reading alone.
+   Display: Anybody 700; readouts: IBM Plex Mono. The shimmer is the only motion: it runs for five seconds after a
+   change and stops; reduced motion gets one still frame per change. Below 700px the hall is transposed to 6 x 12.
+   ════════════════════════════════════════════════════════════════════════ */
+
+[data-dcp='cooling'] {
+  --co-mono: var(--dc-mono);
+  --co-display: var(--dc-display);
+  --co-top: calc(var(--dcb-h) + env(safe-area-inset-top, 0px));
+  --co-pad: clamp(16px, 4vw, 56px);
+}
+
+.co-page {
+  padding-block-start: var(--co-top);
+  background: var(--dcp-bg);
+  color: var(--dcp-text);
+}
+.co-page .co-sr {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.co-page .co-kicker {
+  margin: 0 0 12px;
+}
+.co-page .co-head {
+  max-inline-size: 1360px;
+  margin-inline: auto;
+  padding: clamp(24px, 4vw, 48px) var(--co-pad) clamp(20px, 3vw, 32px);
+}
+.co-page .co-h1 {
+  margin: 0;
+  max-inline-size: 16ch;
+  font: 700 var(--dc-fs-h1) / 1 var(--co-display);
+  font-stretch: 100%;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.co-page .co-lede {
+  margin: 20px 0 0;
+  max-inline-size: 58ch;
+  font-size: 17px;
+  line-height: 1.65;
+  color: var(--dcp-muted);
+  text-wrap: pretty;
+}
+
+/* the camera */
+.co-page .co-stage {
+  max-inline-size: 1360px;
+  margin-inline: auto;
+  padding-inline: var(--co-pad);
+}
+.co-page .co-cam {
+  position: relative;
+  display: grid;
+  gap: 16px;
+  padding: clamp(12px, 2vw, 20px) clamp(12px, 4vw, 56px) clamp(14px, 2vw, 20px);
+  background: var(--dcp-surface);
+  border: 1px solid var(--dcp-rule);
+  overflow: hidden;
+  isolation: isolate;
+}
+.co-page .co-cam > :not(canvas) {
+  position: relative;
+  z-index: 1;
+}
+.co-page .co-canvas {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  display: none;
+}
+.co-page .co-cam.is-gl .co-canvas {
+  display: block;
+}
+.co-page .co-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.co-page .co-mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-block-size: 44px;
+  padding: 8px 16px 8px 10px;
+  background: rgb(16 18 20 / 80%);
+  color: var(--dcp-text);
+  border: 1px solid var(--dcp-rule);
+  font: 500 13px/1.25 var(--co-mono);
+  text-align: start;
+  cursor: pointer;
+}
+.co-page .co-mode-n {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 22px;
+  block-size: 22px;
+  border: 1px solid currentColor;
+  font-size: 12px;
+}
+.co-page .co-mode:hover {
+  border-color: var(--dcp-accent);
+}
+.co-page .co-mode[aria-pressed='true'] {
+  background: var(--dcp-accent);
+  color: var(--dcp-accent-fg);
+  border-color: var(--dcp-accent);
+  font-weight: 700;
+}
+.co-page .co-mode:focus-visible,
+.co-page .co-cell:focus-visible {
+  outline: 3px solid var(--dc-ink);
+  outline-offset: 2px;
+}
+
+/* the hall: 12 x 6 cells, each printing its inlet temperature */
+.co-page .co-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: repeat(6, minmax(0, 1fr));
+  aspect-ratio: 12 / 4.9;
+  inline-size: 100%;
+  margin-block: clamp(4px, 2vw, 24px);
+}
+.co-page .co-row {
+  display: contents;
+}
+.co-page .co-cell {
+  grid-column: calc(var(--c) + 1);
+  grid-row: calc(var(--r) + 1);
+  display: grid;
+  place-items: center;
+  position: relative;
+  min-inline-size: 0;
+  border: 1px solid rgb(16 18 20 / 45%);
+  background: var(--iron);
+  cursor: crosshair;
+}
+.co-page .co-cam.is-gl .co-cell {
+  background: transparent;
+  border-color: transparent;
+}
+.co-page .co-fig {
+  padding: 2px 5px;
+  background: rgb(16 18 20 / 72%);
+  color: var(--dcp-text);
+  font: 500 clamp(11px, 1.05vw, 13px) / 1.2 var(--co-mono);
+  font-variant-numeric: tabular-nums;
+}
+.co-page .co-cell.is-over .co-fig {
+  box-shadow: inset 0 -2px 0 var(--dcp-accent);
+  font-weight: 700;
+}
+.co-page .co-cell.is-dense::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 3px;
+  inset-inline-start: 3px;
+  inline-size: 5px;
+  block-size: 5px;
+  background: var(--dcp-text);
+  opacity: 0.8;
+}
+.co-page .co-cell.is-spot::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border: 2px solid var(--dcp-text);
+  box-shadow: 0 0 0 1px var(--dcp-bg);
+  pointer-events: none;
+}
+
+/* the readout strip */
+.co-page .co-osd {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 16px clamp(20px, 3vw, 48px);
+  align-items: end;
+  padding: 14px 16px;
+  background: rgb(16 18 20 / 86%);
+  border: 1px solid var(--dcp-rule);
+  font-family: var(--co-mono);
+}
+.co-page .co-read {
+  display: flex;
+  gap: clamp(16px, 3vw, 40px);
+  margin: 0;
+}
+.co-page .co-read dt {
+  margin: 0 0 4px;
+  max-inline-size: 18ch;
+  font-size: 11px;
+  line-height: 1.35;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--dcp-muted);
+}
+.co-page .co-read dd {
+  margin: 0;
+  font-size: clamp(22px, 2.6vw, 34px);
+  font-weight: 600;
+  line-height: 1;
+  color: var(--dcp-accent);
+  font-variant-numeric: tabular-nums;
+}
+.co-page .co-scale {
+  position: relative;
+  block-size: 52px;
+  min-inline-size: 140px;
+}
+.co-page .co-bar {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 14px;
+  block-size: 14px;
+  border: 1px solid var(--dcp-text);
+}
+.co-page .co-env {
+  position: absolute;
+  inset-block-start: 10px;
+  block-size: 22px;
+  border-inline: 2px solid var(--dc-ink);
+  border-block-start: 2px solid var(--dc-ink);
+  pointer-events: none;
+}
+.co-page .co-tick {
+  position: absolute;
+  inset-block-start: 4px;
+  block-size: 34px;
+  inline-size: 3px;
+  margin-inline-start: -1px;
+  background: var(--dc-ink);
+  box-shadow: 0 0 0 1px var(--dcp-bg);
+}
+.co-page .co-sc {
+  position: absolute;
+  inset-block-start: 34px;
+  font-size: 11px;
+  color: var(--dcp-muted);
+  transform: translateX(-50%);
+}
+.co-page .co-sc-d {
+  inset-inline-end: 0;
+  transform: none;
+}
+.co-page .co-sc-b,
+.co-page .co-sc-c {
+  color: var(--dcp-text);
+}
+.co-page .co-spot {
+  display: grid;
+  gap: 2px 14px;
+  grid-template-columns: auto auto;
+  margin: 0;
+  min-inline-size: 190px;
+  font-size: 12px;
+  color: var(--dcp-muted);
+}
+.co-page .co-spot-id {
+  grid-column: 1 / -1;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.co-page .co-spot-t {
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--dcp-text);
+  font-variant-numeric: tabular-nums;
+}
+.co-page .co-spot-kw {
+  align-self: end;
+  font-size: 14px;
+  color: var(--dcp-text);
+}
+.co-page .co-spot-band {
+  grid-column: 1 / -1;
+}
+.co-page .co-desc {
+  margin: 0;
+  max-inline-size: 72ch;
+  padding: 12px 14px;
+  background: rgb(16 18 20 / 86%);
+  border-inline-start: 3px solid var(--dcp-accent);
+  font-size: 16px;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+.co-page .co-caption {
+  margin: 14px 0 0;
+  max-inline-size: 80ch;
+  font: 400 13px/1.6 var(--co-mono);
+  color: var(--dcp-muted);
+}
+
+/* the three loops */
+.co-page .co-loops {
+  max-inline-size: 1360px;
+  margin-inline: auto;
+  padding: clamp(40px, 6vw, 88px) var(--co-pad) 0;
+}
+.co-page .co-loop-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block-start: 1px solid var(--dcp-rule);
+}
+.co-page .co-loop-list li {
+  padding: 20px clamp(14px, 2vw, 28px) 4px 0;
+}
+.co-page .co-loop-list li + li {
+  padding-inline-start: clamp(14px, 2vw, 28px);
+  border-inline-start: 1px solid var(--dcp-rule);
+}
+.co-page .co-code {
+  font: 500 13px/1 var(--co-mono);
+  color: var(--dcp-accent);
+}
+.co-page .co-h3 {
+  margin: 10px 0 8px;
+  font: 700 clamp(18px, 1.8vw, 24px) / 1.2 var(--co-display);
+  font-stretch: 100%;
+  letter-spacing: -0.02em;
+}
+.co-page .co-loop-list p {
+  margin: 0;
+  max-inline-size: 42ch;
+  color: var(--dcp-muted);
+  line-height: 1.65;
+}
+
+/* campuses */
+.co-page .co-campuses {
+  max-inline-size: 1360px;
+  margin-inline: auto;
+  padding: clamp(48px, 7vw, 104px) var(--co-pad) 0;
+}
+.co-page .co-h2 {
+  margin: 0 0 clamp(20px, 3vw, 36px);
+  max-inline-size: 22ch;
+  font: 700 clamp(26px, 3.6vw, 48px) / 1.05 var(--co-display);
+  font-stretch: 100%;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.co-page .co-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--dcp-rule);
+  border: 1px solid var(--dcp-rule);
+}
+.co-page .co-card {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 18px 20px 20px;
+  background: var(--dcp-bg);
+}
+.co-page .co-card-link {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-block-size: 44px;
+  align-items: center;
+}
+.co-page .co-card-code {
+  font: 500 13px/1 var(--co-mono);
+  color: var(--dcp-accent);
+}
+.co-page .co-card-name {
+  font: 700 20px/1.2 var(--co-display);
+  font-stretch: 100%;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+.co-page .co-card-cool {
+  margin: 0;
+  font-weight: 600;
+}
+.co-page .co-card-note {
+  margin: 0;
+  color: var(--dcp-muted);
+  font-size: 15px;
+  line-height: 1.55;
+}
+.co-page .co-card-fig {
+  display: flex;
+  gap: 28px;
+  margin: 8px 0 0;
+  padding-block-start: 12px;
+  border-block-start: 1px dashed var(--dcp-rule);
+  font-family: var(--co-mono);
+}
+.co-page .co-card-fig dt {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--dcp-muted);
+}
+.co-page .co-card-fig dd {
+  margin: 2px 0 0;
+  font-size: 26px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.co-page .co-fleet {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 28px 0 0;
+  font: 400 14px/1.4 var(--co-mono);
+  color: var(--dcp-muted);
+}
+.co-page .co-fleet strong {
+  color: var(--dcp-text);
+}
+.co-page .co-fleet-fig {
+  font-size: clamp(40px, 6vw, 80px);
+  font-weight: 600;
+  line-height: 1;
+  color: var(--dcp-accent);
+  letter-spacing: -0.04em;
+}
+.co-page .co-note {
+  margin: 12px 0 0;
+  max-inline-size: 64ch;
+  color: var(--dcp-muted);
+  line-height: 1.65;
+}
+
+/* closing */
+.co-page .co-cta {
+  max-inline-size: 1360px;
+  margin-inline: auto;
+  padding: clamp(40px, 6vw, 88px) var(--co-pad) clamp(56px, 8vw, 112px);
+}
+.co-page .co-cta-h {
+  margin: 0;
+  max-inline-size: 18ch;
+  font: 700 clamp(26px, 6vw, 84px) / 1 var(--co-display);
+  font-stretch: 100%;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.co-page .co-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 32px;
+  margin-block-start: 28px;
+}
+.co-page .co-btn {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 56px;
+  padding-inline: 28px;
+  background: var(--dcp-accent);
+  color: var(--dcp-accent-fg);
+  font: 700 15px/1.2 var(--co-mono);
+}
+.co-page .co-btn:hover {
+  background: var(--dc-ink);
+}
+.co-page .co-link-u {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.co-page a:focus-visible {
+  outline: 3px solid var(--dc-ink);
+  outline-offset: 3px;
+}
+
+@media (max-width: 1023px) {
+  .co-page .co-osd {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .co-page .co-spot {
+    grid-column: 1 / -1;
+    grid-template-columns: auto auto 1fr;
+    align-items: baseline;
+  }
+  .co-page .co-spot-id {
+    grid-column: auto;
+  }
+  .co-page .co-spot-band {
+    grid-column: auto;
+  }
+  .co-page .co-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* phone: the hall turns to stand up, 6 columns x 12 rows (the shader is told the same) */
+@media (max-width: 700px) {
+  .co-page .co-cam {
+    padding-inline: 10px;
+  }
+  .co-page .co-modes {
+    display: grid;
+  }
+  .co-page .co-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-rows: repeat(12, minmax(0, 1fr));
+    aspect-ratio: 6 / 8.4;
+  }
+  .co-page .co-cell {
+    grid-column: calc(var(--r) + 1);
+    grid-row: calc(var(--c) + 1);
+  }
+  .co-page .co-fig {
+    font-size: 11px;
+    padding: 1px 3px;
+  }
+  .co-page .co-osd {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .co-page .co-read {
+    flex-wrap: wrap;
+  }
+  .co-page .co-spot {
+    grid-template-columns: auto auto;
+  }
+  .co-page .co-spot-id,
+  .co-page .co-spot-band {
+    grid-column: 1 / -1;
+  }
+  .co-page .co-loop-list,
+  .co-page .co-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .co-page .co-loop-list li + li {
+    padding-inline-start: 0;
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--dcp-rule);
+    margin-block-start: 16px;
+    padding-block-start: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .co-page * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* the hall is a picture of a room: rack 1 stays on the same side as the shader's field in a right-to-left page */
+.co-page .co-grid {
+  direction: ltr;
+}

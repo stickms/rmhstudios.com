@@ -1,207 +1,243 @@
 /**
- * The atlas: an index of the eight plates around the engraved brain, and one plate per region (the signals recorded
- * there, what decoding work targets, what the literature shows, the caveats, and how the co-scientist treats claims
- * about it). Region boundaries on the engraving are approximate and for orientation only.
+ * One atlas plate: the engraved hemisphere (lateral or medial, by where the structure is) printed in gilt line on the
+ * lapis, inside a double gilt frame, with the region inked in its own pigment, held still on one side while the numbered notes scroll on the other.
+ * Odd plates put the specimen on the start side, even plates on the end side. The notes are what is recorded there, what
+ * decoding work targets, what the literature shows, the caveats, and what the co-scientist does about it. Region
+ * boundaries on the engraving are approximate and for orientation only.
  */
-import { Disintegrate, Flip3D } from '@/components/venture-fx';
-import { ClipReveal } from '@/components/venture-fx';
+import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { REGION_IDS } from '@/lib/deeplink/site';
 import type { RegionId } from '@/lib/deeplink/site';
-import { POSTER_URL } from '../brain/BrainTour';
-import { useRegionCopy, useRegionList } from '../data/regions';
-import { usePageMotion } from '../motion/usePageMotion';
-import { Astrolabe, PlateFrame, roman } from '../ornament';
-import { DlLink, NextPlates, PageHero, References, SectionHead } from '../shared';
+import { REGION_ACCENT } from '@/lib/deeplink/palette';
+import { PLATES, REGION_MARKS } from '../data/chart';
+import { plateNumeral } from '../palette';
+import { useRegionCopy } from '../data/regions';
+import { RefList } from '../RefList';
+import { Ornament } from '../pieces';
+import { DlLink } from '../shared';
 
-function Engraving({ caption }: { caption: string }) {
+function Specimen({ id, caption }: { id: RegionId; caption: string }) {
+  const { t } = useTranslation('c-deeplink');
+  const m = REGION_MARKS[id];
+  const g = PLATES[m.view];
+  const rot = `rotate(${m.rot} ${m.cx} ${m.cy})`;
   return (
-    <figure className="dl-engraving dl-rise">
-      <div className="dl-engraving-disc">
-        <Astrolabe className="dl-engraving-astrolabe" />
-        <ClipReveal shape="circle" fill>
-          <img src={POSTER_URL} width={640} height={640} alt="" loading="lazy" decoding="async" className="dl-engraving-img" />
-        </ClipReveal>
+    <figure className="rg-specimen">
+      <div className="rg-frame">
+        <Ornament kind="corner" />
+        <Ornament kind="corner" className="dl-orn-end" />
+        <svg className="rg-plate" viewBox={`0 0 ${g.w} ${g.h}`} role="img" aria-label={caption}>
+          <defs>
+            <mask id="rg-ink" maskUnits="userSpaceOnUse" x="0" y="0" width={g.w} height={g.imgH}>
+              <image href={g.src} x="0" y="0" width={g.w} height={g.imgH} />
+            </mask>
+            <clipPath id="rg-region">
+              <ellipse cx={m.cx} cy={m.cy} rx={m.rx} ry={m.ry} transform={rot} />
+            </clipPath>
+          </defs>
+          <rect className="rg-base" x="0" y="0" width={g.w} height={g.imgH} mask="url(#rg-ink)" />
+          <ellipse className="rg-wash" cx={m.cx} cy={m.cy} rx={m.rx} ry={m.ry} transform={rot} />
+          <rect
+            className="rg-lit"
+            x="0"
+            y="0"
+            width={g.w}
+            height={g.imgH}
+            mask="url(#rg-ink)"
+            clipPath="url(#rg-region)"
+          />
+          <ellipse
+            className="rg-outline"
+            data-deep={m.deep || undefined}
+            cx={m.cx}
+            cy={m.cy}
+            rx={m.rx}
+            ry={m.ry}
+            transform={rot}
+            pathLength={1}
+          />
+          <path className="rg-cross" d={`M${m.cx} 0V${g.h}M0 ${m.cy}H${g.w}`} />
+        </svg>
       </div>
-      <figcaption className="dl-figure-caption">{caption}</figcaption>
+      <figcaption className="rg-cap">
+        <span>{caption}</span>
+        <span>{t('rg.approx', { defaultValue: 'Region boundaries approximate' })}</span>
+        {m.deep ? (
+          <span className="rg-deep">{t('rg.deep', { defaultValue: 'Deep structure: dashed outline' })}</span>
+        ) : null}
+        {m.below ? (
+          <span className="rg-deep">{t('rg.below', { defaultValue: 'Lies below this plate: drawn beneath it' })}</span>
+        ) : null}
+      </figcaption>
     </figure>
   );
 }
 
 export function RegionPage({ id }: { id: RegionId }) {
-  const { t } = useTranslation('c-deeplink');
+  const { t, i18n } = useTranslation('c-deeplink');
+  const lang = i18n.language;
   const all = useRegionCopy();
   const r = all[id];
   const i = REGION_IDS.indexOf(id);
   const prev = all[REGION_IDS[(i + REGION_IDS.length - 1) % REGION_IDS.length]!];
   const next = all[REGION_IDS[(i + 1) % REGION_IDS.length]!];
-  const scope = usePageMotion<HTMLDivElement>([id]);
+  const view = REGION_MARKS[id].view;
   const sections = [
     { key: 'signals', label: t('atlas.h.signals', { defaultValue: 'What is recorded' }), body: r.signals },
     { key: 'targets', label: t('atlas.h.targets', { defaultValue: 'What decoding work targets' }), body: r.targets },
     { key: 'shown', label: t('atlas.h.shown', { defaultValue: 'What the literature shows' }), body: r.shown },
   ];
+  const vars = { '--pg-accent': REGION_ACCENT[id] } as CSSProperties;
+  const numeral = plateNumeral(i + 1, lang);
   return (
-    <div ref={scope} className="dl-page dl-region">
-      <PageHero
-        plate={t('atlas.plate', { defaultValue: 'Atlas plate {{n}} of {{total}}', n: roman(i + 1), total: roman(REGION_IDS.length) })}
-        label={r.theme}
-        title={r.name}
-        lede={r.lede}
-      />
-      <div className="dl-wrap dl-region-layout">
-        <div className="dl-region-text">
-          {sections.map((s, k) => (
-            <section key={s.key} className="dl-cap-section dl-rise" aria-labelledby={`dl-region-${s.key}`}>
-              <p className="dl-sc dl-cap-section-num">{roman(k + 1)}</p>
-              <h2 id={`dl-region-${s.key}`} className="dl-cap-section-title">
-                {s.label}
-              </h2>
-              <p>{s.body}</p>
-            </section>
-          ))}
-          <PlateFrame as="section" tone="lapis" className="dl-cap-limits dl-rise" labelledBy="dl-region-caveats">
-            <h2 id="dl-region-caveats" className="dl-cap-section-title">
-              {t('atlas.h.caveats', { defaultValue: 'Caveats' })}
-            </h2>
-            <p>{r.caveats}</p>
-          </PlateFrame>
-          <section className="dl-cap-section dl-rise" aria-labelledby="dl-region-co">
-            <p className="dl-sc dl-cap-section-num">{roman(4)}</p>
-            <h2 id="dl-region-co" className="dl-cap-section-title">
-              {t('atlas.h.co', { defaultValue: 'What the co-scientist does with claims about it' })}
-            </h2>
-            <p>{r.coScientist}</p>
-          </section>
-        </div>
-        <aside className="dl-region-aside">
-          <Engraving
-            caption={t('atlas.engraving', {
-              defaultValue: 'The engraved brain, lateral view. Region boundaries in the tour are approximate and for orientation only.',
-            })}
+    <article className="rg" data-side={i % 2 === 0 ? 'start' : 'end'} style={vars} data-region={id}>
+      <div className="rg-split">
+        <div className="rg-stage">
+          <Specimen
+            id={id}
+            caption={
+              view === 'lateral'
+                ? t('rg.view-lateral', { defaultValue: 'Left lateral view' })
+                : t('rg.view-medial', { defaultValue: 'Left medial view' })
+            }
           />
-        </aside>
-      </div>
-      <div className="dl-wrap">
-        <References title={t('atlas.refs', { defaultValue: 'References for this plate' })} ids={r.cites} />
-      </div>
-      <NextPlates
-        links={[
-          { to: `/deeplink/atlas/${prev.id}`, label: prev.name, line: prev.theme },
-          { to: '/deeplink/atlas', label: t('atlas.all', { defaultValue: 'The whole atlas' }), line: t('atlas.all-line', { defaultValue: 'All eight plates.' }) },
-          { to: `/deeplink/atlas/${next.id}`, label: next.name, line: next.theme },
-        ]}
-      />
-    </div>
-  );
-}
-
-export function AtlasIndex() {
-  const { t } = useTranslation('c-deeplink');
-  const regions = useRegionList();
-  const scope = usePageMotion<HTMLDivElement>();
-  return (
-    <div ref={scope} className="dl-page dl-atlas">
-      <PageHero
-        plate={t('atlas.index-plate', { defaultValue: 'Plate IV' })}
-        label={t('atlas.index-label', { defaultValue: 'Eight regions, engraved' })}
-        title={t('atlas.index-title', { defaultValue: 'The atlas' })}
-        lede={t('atlas.index-lede', {
-          defaultValue:
-            'Each plate describes what is recorded in a region, what decoding work there targets, what published studies show, and the caveats a careful reader should carry. It is an engineer’s atlas: signals and models, not anatomy lessons or medical claims.',
-        })}
-      />
-      <section className="dl-section dl-wrap" aria-labelledby="dl-atlas-list">
-        <SectionHead
-          id="dl-atlas-list"
-          label={t('atlas.list-label', { defaultValue: 'The plates' })}
-          title={t('atlas.list-title', { defaultValue: 'Choose a region' })}
-        />
-        <ol className="dl-atlas-grid">
-          {regions.map((r, i) => (
-            <li key={r.id} className="dl-rise">
-              <Flip3D
-                trigger="hover"
-                label={t('atlas.flip', { defaultValue: 'Turn the plate over: {{name}}', name: r.name })}
-                front={
-                  <PlateFrame as="div" className="dl-atlas-card">
-                    <p className="dl-sc dl-cap-num">{roman(i + 1)}</p>
-                    <h3 className="dl-cap-name">
-                      <DlLink to={`/deeplink/atlas/${r.id}`} className="dl-stretch">
-                        {r.name}
-                      </DlLink>
-                    </h3>
-                    <p className="dl-cap-motto">{r.theme}</p>
-                    <p className="dl-cap-summary">{r.lede}</p>
-                  </PlateFrame>
-                }
-                back={
-                  <PlateFrame as="div" tone="lapis" className="dl-atlas-card">
-                    <p className="dl-sc dl-cap-num">{t('atlas.verso', { defaultValue: 'Verso: caveats' })}</p>
-                    <p className="dl-cap-summary">{r.caveats}</p>
-                  </PlateFrame>
-                }
+          {id === 'cerebellum' ? (
+            <figure className="rg-inset">
+              <img
+                src="/deeplink/cajal-purkinje.webp"
+                width={432}
+                height={660}
+                loading="lazy"
+                decoding="async"
+                suppressHydrationWarning
+                alt={t('rg.cajal-alt', {
+                  defaultValue:
+                    'Ink drawing of two Purkinje cells with their branching dendrites among small granule cells',
+                })}
               />
+              <figcaption>
+                {t('rg.cajal', {
+                  defaultValue:
+                    'Purkinje and granule cells of the pigeon cerebellum, drawn by Santiago Ramón y Cajal in 1899.',
+                })}
+              </figcaption>
+            </figure>
+          ) : null}
+          {id === 'hippocampus' ? (
+            <figure className="rg-inset">
+              <img
+                src="/deeplink/cajal-ammon-432.webp"
+                srcSet="/deeplink/cajal-ammon-432.webp 432w, /deeplink/cajal-ammon-864.webp 864w"
+                sizes="110px"
+                width={432}
+                height={775}
+                loading="lazy"
+                decoding="async"
+                suppressHydrationWarning
+                alt={t('regions.hippocampus.inset-alt', {
+                  defaultValue:
+                    'Ink drawing by Cajal of a giant pyramidal cell of the hippocampus (Ammon’s horn), its apical dendrite rising through the layers',
+                })}
+              />
+              <figcaption>
+                {t('rg.cajal-ammon', {
+                  defaultValue: 'A giant cell of Ammon’s horn, drawn by Santiago Ramón y Cajal.',
+                })}{' '}
+                {t('credit.wellcome-cc-by', { defaultValue: 'Wellcome Collection, CC BY 4.0.' })}
+              </figcaption>
+            </figure>
+          ) : null}
+        </div>
+
+        <div className="rg-text">
+          <header className="rg-head">
+            <span className="rg-bignum" aria-hidden="true">
+              {numeral}
+            </span>
+            <p className="rg-plate-no dl-sc">
+              {t('rg.plate-of', {
+                defaultValue: 'Plate {{n}} of {{total}}',
+                n: plateNumeral(i + 1, lang),
+                total: plateNumeral(REGION_IDS.length, lang),
+              })}
+            </p>
+            <h1 className="rg-h1">{r.name}</h1>
+            <p className="rg-theme">{r.theme}</p>
+            <p className="rg-lede">{r.lede}</p>
+          </header>
+
+          <ol className="rg-notes">
+            {sections.map((s, k) => (
+              <li key={s.key} className="rg-note">
+                <span className="rg-note-n" aria-hidden="true">
+                  {plateNumeral(k + 1, lang)}
+                </span>
+                <section aria-labelledby={`rg-${s.key}`}>
+                  <h2 id={`rg-${s.key}`} className="rg-note-h">
+                    {s.label}
+                  </h2>
+                  <p className="rg-p">{s.body}</p>
+                </section>
+              </li>
+            ))}
+            <li className="rg-note rg-caveat-wrap">
+              <span className="rg-note-n" aria-hidden="true" />
+              <section className="rg-caveat" aria-labelledby="rg-caveats">
+                <h2 id="rg-caveats" className="rg-caveat-h dl-sc">
+                  <svg viewBox="0 0 20 18" width="20" height="18" aria-hidden="true" focusable="false">
+                    <path d="M10 1.5 19 17H1Z M10 7v5 M10 14.2v.6" />
+                  </svg>
+                  {t('mark.caveat', { defaultValue: 'Caveat' })}
+                </h2>
+                <p className="rg-p">{r.caveats}</p>
+              </section>
             </li>
-          ))}
-        </ol>
-      </section>
-      <Disintegrate
-        background="#050b24"
-        copyClassName="dl-disint-copy"
-        chapters={[
-          {
-            id: 'lapis',
-            image: '/deeplink/brain-plate.webp',
-            alt: t('atlas.d1-alt', { defaultValue: 'The engraved brain as gilt stipple on lapis' }),
-            content: (
-              <>
-                <p className="dl-sc">{t('atlas.d1-label', { defaultValue: 'Printing I' })}</p>
-                <h2 className="dl-cap-name">{t('atlas.d1-title', { defaultValue: 'Forty thousand points' })}</h2>
-                <p>{t('atlas.d1-body', { defaultValue: 'The atlas brain is a stipple of points sampled from a model surface and drawn in gilt. It is a drawing for orientation, with no scan data and no patient behind it.' })}</p>
-              </>
-            ),
-          },
-          {
-            id: 'vellum',
-            image: '/deeplink/brain-plate-vellum.webp',
-            alt: t('atlas.d2-alt', { defaultValue: 'The same stipple as ink on vellum' }),
-            content: (
-              <>
-                <p className="dl-sc">{t('atlas.d2-label', { defaultValue: 'Printing II' })}</p>
-                <h2 className="dl-cap-name">{t('atlas.d2-title', { defaultValue: 'The same points, another ground' })}</h2>
-                <p>{t('atlas.d2-body', { defaultValue: 'A figure should survive a change of ground. Every plot on this site is computed from its formula and redrawn on demand, so the picture is a function of the numbers and never the reverse.' })}</p>
-              </>
-            ),
-          },
-          {
-            id: 'carmine',
-            image: '/deeplink/brain-plate-carmine.webp',
-            alt: t('atlas.d3-alt', { defaultValue: 'The stipple in carmine' }),
-            content: (
-              <>
-                <p className="dl-sc">{t('atlas.d3-label', { defaultValue: 'Printing III' })}</p>
-                <h2 className="dl-cap-name">{t('atlas.d3-title', { defaultValue: 'Region boundaries are approximate' })}</h2>
-                <p>{t('atlas.d3-body', { defaultValue: 'The eight plates mark regions by rough position only. Real boundaries differ between people and between atlases, so treat the engraving as a map legend, not a measurement.' })}</p>
-              </>
-            ),
-          },
-        ]}
-      />
-      <NextPlates
-        links={[
-          {
-            to: '/deeplink',
-            label: t('atlas.next-tour', { defaultValue: 'The tour' }),
-            line: t('atlas.next-tour-line', { defaultValue: 'The same plates around the turning brain, on the frontispiece.' }),
-          },
-          {
-            to: '/deeplink/glossary',
-            label: t('atlas.next-glossary', { defaultValue: 'Glossary' }),
-            line: t('atlas.next-glossary-line', { defaultValue: 'The terms the plates use.' }),
-          },
-        ]}
-      />
-    </div>
+            <li className="rg-note">
+              <span className="rg-note-n" aria-hidden="true">
+                {plateNumeral(4, lang)}
+              </span>
+              <section aria-labelledby="rg-co">
+                <h2 id="rg-co" className="rg-note-h">
+                  {t('atlas.h.co', { defaultValue: 'What the co-scientist does with claims about it' })}
+                </h2>
+                <p className="rg-p">{r.coScientist}</p>
+              </section>
+            </li>
+          </ol>
+
+          <RefList
+            title={t('atlas.refs', { defaultValue: 'References for this plate' })}
+            ids={r.cites}
+            className="rg-refs"
+          />
+
+          <nav className="rg-pn" aria-label={t('rg.neighbours', { defaultValue: 'Neighbouring plates' })}>
+            <DlLink
+              to={`/deeplink/atlas/${prev.id}`}
+              rel="prev"
+              className="rg-pn-link"
+              style={{ '--nb': REGION_ACCENT[prev.id] } as CSSProperties}
+            >
+              <span className="rg-pn-k">{t('rg.prev', { defaultValue: 'Previous plate' })}</span>
+              <span className="rg-pn-v">{prev.name}</span>
+            </DlLink>
+            <DlLink to="/deeplink/atlas" className="rg-pn-link rg-pn-all">
+              <span className="rg-pn-k">{t('atlas.all', { defaultValue: 'The whole atlas' })}</span>
+              <span className="rg-pn-v">{t('atlas.all-line', { defaultValue: 'All eight plates.' })}</span>
+            </DlLink>
+            <DlLink
+              to={`/deeplink/atlas/${next.id}`}
+              rel="next"
+              className="rg-pn-link"
+              style={{ '--nb': REGION_ACCENT[next.id] } as CSSProperties}
+            >
+              <span className="rg-pn-k">{t('rg.next', { defaultValue: 'Next plate' })}</span>
+              <span className="rg-pn-v">{next.name}</span>
+            </DlLink>
+          </nav>
+        </div>
+      </div>
+    </article>
   );
 }

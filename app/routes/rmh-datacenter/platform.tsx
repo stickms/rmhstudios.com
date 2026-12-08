@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import PlatformPage from '@/components/rmh-datacenter/PlatformPage';
+import pageCss from '@/components/rmh-datacenter/pages/platform.css?url';
 import { buildMeta, buildCanonical } from '@/lib/seo';
 
 const PATH = '/rmh-datacenter/platform';
@@ -10,7 +11,10 @@ const DESC =
 export const Route = createFileRoute('/rmh-datacenter/platform')({
   head: () => ({
     meta: buildMeta({ title: TITLE, description: DESC, path: PATH }),
-    links: [buildCanonical(PATH)],
+    links: [
+      { rel: 'stylesheet', href: pageCss },
+      buildCanonical(PATH),
+    ],
   }),
   component: PlatformPage,
 });

@@ -7,6 +7,7 @@
  */
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Scroller } from '../pieces';
 
 export const SERIES = ['var(--dl-s1)', 'var(--dl-s2)', 'var(--dl-s3)'] as const;
 
@@ -132,7 +133,9 @@ export function Figure({
         <span className="dl-figure-title">{title}</span>
         {simulated ? <span className="dl-stamp">{t('figure.simulated', { defaultValue: 'Simulated data' })}</span> : null}
       </div>
-      <div className="dl-figure-body">{children}</div>
+      <Scroller className="dl-figure-body" label={t('figure.scroll', { defaultValue: '{{title}}: the chart scrolls sideways', title })}>
+        {children}
+      </Scroller>
       <figcaption className="dl-figure-caption">{caption}</figcaption>
       {table ? (
         <details className="dl-figure-data">

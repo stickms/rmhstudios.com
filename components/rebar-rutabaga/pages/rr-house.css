@@ -1,0 +1,699 @@
+/* ==========================================================================
+   /rebar-rutabaga/house: a crane rail ridden sideways. The site scheme: steel ground, the ribbed rule as the rail, each
+   load a lilac card hung on a cable (card ink 15.13:1). The years are Besley 900 in ink. The one accent is violet (the
+   A-A wipe handle and track, the progress bar). The pictures follow the site's silver recipe (scripts/rebar-images.mjs),
+   so both halves of the wipe are the same grade. Labels: DM Mono. Body: Alegreya.
+
+   Two layouts from one DOM. The base is the still path: a vertical list, a cable down the side, each load a dated card.
+   At 900px and wider with motion allowed the list becomes a tall block with a sticky stage and vertical scroll rides the
+   rail (scroll-driven animation, longhands only: the minifier folds a timeline into the shorthand and the browser drops
+   it, see lib/__tests__/scroll-timeline-minify.test.ts). Without scroll timelines HousePage.tsx pauses the same
+   keyframes and sets their delay from the scroll position.
+   ========================================================================== */
+
+@property --swing {
+  syntax: '<angle>';
+  inherits: true;
+  initial-value: 0deg;
+}
+
+.rp-p-house {
+  --swing: 0deg;
+  --dir: 1;
+  --nav-h: var(--rrx-nav-h, 56px);
+  --bay-h: max(600px, calc(100svh - var(--nav-h)));
+  --rib: rgb(236 230 218 / 0.4);
+  font-size: 18px;
+  min-block-size: 0;
+}
+.rp-p-house:dir(rtl) {
+  --dir: -1;
+}
+.rp-p-house .rp-kicker {
+  font-size: 12px;
+}
+.rp-track:focus-visible {
+  outline-offset: -4px;
+}
+
+/* ── the list (base) ───────────────────────────────────────────────────── */
+.rp-bays {
+  position: relative;
+  margin: 0;
+  padding-block: 28px 56px;
+  padding-inline: calc(var(--p-gutter) + 46px) var(--p-gutter);
+}
+/* the rail, standing: two flanges and a rebar-ribbed web, down the side */
+.rp-bays::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: var(--p-gutter);
+  inline-size: 22px;
+  border-inline: 2px solid var(--rib);
+  background: repeating-linear-gradient(28deg, transparent 0 6px, var(--rib) 6px 7px);
+  box-sizing: border-box;
+}
+.rp-bay {
+  position: relative;
+  padding-block: 30px 34px;
+  border-block-end: 1px solid var(--rr-rule);
+}
+.rp-bay:last-child {
+  border-block-end: 0;
+}
+.rp-trolley {
+  position: absolute;
+  inset-block-start: 40px;
+  inset-inline-start: -52px;
+  inline-size: 30px;
+  block-size: 28px;
+  background: var(--rr-plate);
+  border: 2px solid var(--p-ink);
+  z-index: 2;
+}
+.rp-trolley::before,
+.rp-trolley::after {
+  content: '';
+  position: absolute;
+  inset-block-end: -5px;
+  inline-size: 10px;
+  block-size: 10px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--p-ink);
+  border: 2px solid var(--p-bg);
+}
+.rp-trolley::before {
+  inset-inline-start: 2px;
+}
+.rp-trolley::after {
+  inset-inline-end: 2px;
+}
+.rp-year {
+  margin: 0 0 10px;
+  font-family: var(--p-display);
+  font-weight: 900;
+  font-size: clamp(96px, 28vw, 170px);
+  line-height: 0.8;
+  letter-spacing: -0.05em;
+  color: var(--p-ink);
+  white-space: nowrap;
+}
+.rp-year-kept {
+  font-style: italic;
+}
+.rp-load {
+  position: relative;
+  max-inline-size: 460px;
+}
+/* the load hangs from the rail by a cable that runs across to it */
+.rp-cable {
+  position: absolute;
+  inset-inline-end: 100%;
+  inset-block-start: 14px;
+  inline-size: 24px;
+  block-size: 2px;
+  background: var(--p-ink);
+}
+.rp-plate {
+  display: grid;
+  gap: 10px;
+  padding: 18px 20px 22px;
+}
+.rp-plate-img {
+  display: block;
+  inline-size: calc(100% + 40px);
+  max-inline-size: none;
+  margin: -18px -20px 6px;
+  justify-self: center;
+  block-size: 150px;
+  object-fit: cover;
+  background: var(--rr-plate);
+}
+.rp-tag {
+  font-family: var(--p-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--p-muted);
+}
+.rp-plate-title {
+  font-family: var(--p-display);
+  font-weight: 700;
+  font-size: 26px;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.rp-plate-body {
+  font-size: 19px;
+  line-height: 1.5;
+}
+
+.rp-h1 {
+  margin-block: 14px 22px;
+  font-family: var(--p-display);
+  font-weight: 700;
+  font-size: clamp(40px, 11vw, 88px);
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+  max-inline-size: 9ch;
+}
+.rp-p-house .rp-lede {
+  max-inline-size: 46ch;
+  font-size: 20px;
+}
+.rp-hint {
+  display: none;
+  margin-block-start: 22px;
+  align-items: center;
+  gap: 14px;
+  font-family: var(--p-mono);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.rp-hint-arrow,
+.rp-ctl-arrow {
+  display: inline-block;
+  inline-size: 48px;
+  block-size: 2px;
+  background: var(--p-ink);
+  position: relative;
+  flex: none;
+}
+.rp-hint-arrow::after,
+.rp-ctl-arrow::after {
+  content: '';
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-start: -5px;
+  inline-size: 10px;
+  block-size: 10px;
+  border-block-start: 2px solid var(--p-ink);
+  border-inline-end: 2px solid var(--p-ink);
+  rotate: 45deg;
+}
+.rp-hint-arrow:dir(rtl),
+.rp-ctl-arrow:dir(rtl) {
+  scale: -1 1;
+}
+.rp-h2 {
+  margin-block: 10px 16px;
+  font-family: var(--p-display);
+  font-weight: 600;
+  font-size: clamp(30px, 8vw, 48px);
+  line-height: 1.02;
+  letter-spacing: -0.015em;
+}
+.rp-aa {
+  display: grid;
+  gap: 22px;
+}
+.rp-aa-p {
+  max-inline-size: 40ch;
+  font-size: 18px;
+  line-height: 1.5;
+}
+.rp-aa-p + .rp-aa-p {
+  margin-block-start: 0.8em;
+}
+.rp-aa-live {
+  display: none;
+}
+.rp-aa-still {
+  display: grid;
+  gap: 14px;
+}
+.rp-aa-still figure {
+  display: grid;
+  gap: 6px;
+}
+.rp-aa-still img,
+.rp-wipe-img img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
+.rp-photo-note {
+  margin-block-start: 10px;
+  font-family: var(--p-mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--p-muted);
+  max-inline-size: 60ch;
+}
+@media (min-width: 640px) {
+  .rp-aa-still {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.rp-wipe-img {
+  position: relative;
+  overflow: hidden;
+  background: var(--rr-plate);
+}
+.rp-wipe-img img {
+  position: absolute;
+  inset: 0;
+  block-size: 100%;
+}
+.rp-wipe-img img:first-child {
+  position: static;
+}
+.rp-wipe-now {
+  clip-path: inset(0 0 0 var(--wipe, 50%));
+}
+.rp-wipe-img:dir(rtl) .rp-wipe-now {
+  clip-path: inset(0 var(--wipe, 50%) 0 0);
+}
+.rp-wipe-line {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: var(--wipe, 50%);
+  inline-size: 3px;
+  margin-inline-start: -1.5px;
+  background: var(--rr-violet);
+  box-shadow: 0 0 0 1px var(--rr-steel);
+}
+.rp-wipe {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  min-block-size: 48px;
+  font-family: var(--p-mono);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+}
+.rp-wipe input {
+  inline-size: 100%;
+  min-block-size: 44px;
+  accent-color: var(--rr-violet);
+  cursor: ew-resize;
+}
+
+.rp-closing {
+  max-inline-size: 13ch;
+  font-family: var(--p-display);
+  font-weight: 700;
+  font-size: clamp(34px, 9vw, 64px);
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.rp-end {
+  display: grid;
+  gap: 26px;
+}
+.rp-end-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 28px;
+}
+.rp-end-figs {
+  max-inline-size: 44ch;
+  font-family: var(--p-mono);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  color: var(--p-muted);
+}
+.rp-controls,
+.rp-prog {
+  display: none;
+}
+.rp-ctl {
+  inline-size: 56px;
+  block-size: 44px;
+  display: grid;
+  place-items: center;
+  background: var(--p-bg);
+  border: 1px solid var(--rr-edge);
+  cursor: pointer;
+  transition: background-color 140ms ease-out;
+}
+.rp-ctl:hover {
+  background: var(--p-ink);
+}
+.rp-ctl:hover .rp-ctl-arrow {
+  background: var(--p-bg);
+}
+.rp-ctl:hover .rp-ctl-arrow::after {
+  border-color: var(--p-bg);
+}
+.rp-ctl-arrow {
+  inline-size: 24px;
+}
+.rp-ctl-back {
+  scale: -1 1;
+}
+.rp-ctl-back:dir(rtl) {
+  scale: 1;
+}
+
+/* ── the ride: 900px and wider, motion allowed ─────────────────────────── */
+@media (min-width: 900px) and (prefers-reduced-motion: no-preference) {
+  .rp-p-house {
+    --w-i: 46cqw;
+    --w-a: calc(100cqw - 2 * var(--p-gutter));
+    --w-d: 66cqw;
+    --w-ki: 46cqw;
+    --w-k: 66cqw;
+    --w-e: calc(100cqw - 2 * var(--p-gutter));
+  }
+  .rp-tall {
+    position: relative;
+    /* one stage of height plus 56svh of scroll for each of the fourteen moves between the fifteen stops */
+    block-size: calc(var(--bay-h) + 14 * 56svh);
+    view-timeline-name: --rp-tall;
+    view-timeline-axis: block;
+  }
+  .rp-stage {
+    position: sticky;
+    inset-block-start: var(--nav-h);
+    block-size: var(--bay-h);
+    container-type: inline-size;
+    overflow: clip;
+  }
+  .rp-track {
+    block-size: 100%;
+    overflow: clip;
+  }
+  .rp-bays {
+    display: flex;
+    inline-size: max-content;
+    block-size: 100%;
+    padding-block: 0;
+    padding-inline: var(--p-gutter);
+    --o0: 0px;
+    --o1: var(--w-i);
+    --o2: calc(var(--o1) + var(--w-d));
+    --o3: calc(var(--o2) + var(--w-a));
+    --o4: calc(var(--o3) + var(--w-d));
+    --o5: calc(var(--o4) + var(--w-d));
+    --o6: calc(var(--o5) + var(--w-d));
+    --o7: calc(var(--o6) + var(--w-d));
+    --o8: calc(var(--o7) + var(--w-d));
+    --o9: calc(var(--o8) + var(--w-d));
+    --o10: calc(var(--o9) + var(--w-ki));
+    --o11: calc(var(--o10) + var(--w-k));
+    --o12: calc(var(--o11) + var(--w-k));
+    --o13: calc(var(--o12) + var(--w-k));
+    --o14: calc(var(--o13) + var(--w-k));
+    animation-name: rp-ride;
+    animation-duration: 1s;
+    animation-timing-function: cubic-bezier(0.55, 0, 0.3, 1);
+    animation-fill-mode: both;
+    animation-play-state: paused;
+  }
+  @supports (animation-timeline: view()) {
+    .rp-bays {
+      animation-duration: auto;
+      animation-play-state: running;
+      animation-timeline: --rp-tall;
+      /* from the stage reaching the bar under the nav, to the tall block's end reaching the stage's foot */
+      animation-range: cover calc(100vh - var(--nav-h)) cover calc(100% - var(--nav-h) - var(--bay-h));
+    }
+    .rp-prog > span {
+      animation-duration: auto;
+      animation-play-state: running;
+      animation-timeline: --rp-tall;
+      animation-range: cover calc(100vh - var(--nav-h)) cover calc(100% - var(--nav-h) - var(--bay-h));
+    }
+  }
+  .rp-bays::before {
+    inset-block: auto;
+    inset-block-start: 56px;
+    inset-inline: 0;
+    inline-size: auto;
+    block-size: 24px;
+    border-inline: 0;
+    border-block: 2px solid var(--rib);
+    background: repeating-linear-gradient(62deg, transparent 0 6px, var(--rib) 6px 7px);
+  }
+  .rp-bay {
+    flex: none;
+    block-size: 100%;
+    padding-block: 0;
+    border-block-end: 0;
+  }
+  .rp-bay-intro {
+    inline-size: var(--w-i);
+  }
+  .rp-bay-aa {
+    inline-size: var(--w-a);
+  }
+  .rp-bay-date,
+  .rp-bay-kept {
+    inline-size: var(--w-d);
+  }
+  .rp-bay-keptintro {
+    inline-size: var(--w-ki);
+  }
+  .rp-bay-end {
+    inline-size: var(--w-e);
+  }
+  .rp-trolley {
+    inset-block-start: 46px;
+    inset-inline-start: 74%;
+    translate: -50% 0;
+    inline-size: 44px;
+    block-size: 40px;
+  }
+  .rp-trolley::before,
+  .rp-trolley::after {
+    inline-size: 12px;
+    block-size: 12px;
+  }
+  .rp-trolley::before {
+    inset-inline-start: 4px;
+  }
+  .rp-trolley::after {
+    inset-inline-end: 4px;
+  }
+  .rp-load {
+    position: absolute;
+    inset-block-start: 84px;
+    inset-inline-start: calc(74% - 190px);
+    inline-size: 380px;
+    max-inline-size: none;
+    transform-origin: 50% 0;
+    rotate: calc(var(--swing) * (1 + var(--n, 0) * 0.04));
+    z-index: 1;
+  }
+  /* the first load hangs beside the intro, so the first screen already has text and a photograph */
+  .rp-bay-first .rp-load {
+    inset-inline-start: 6%;
+  }
+  .rp-bay-first .rp-trolley {
+    inset-inline-start: calc(6% + 190px);
+  }
+  .rp-bay-kept .rp-load {
+    inset-inline-start: calc(70% - 190px);
+  }
+  .rp-bay-kept .rp-trolley {
+    inset-inline-start: 70%;
+  }
+  .rp-cable {
+    position: static;
+    display: block;
+    margin-inline: auto;
+    inline-size: 2px;
+    block-size: 84px;
+  }
+  .rp-load::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: calc(50% - 7px);
+    inset-block-start: 78px;
+    inline-size: 14px;
+    block-size: 14px;
+    border-radius: 50%;
+    corner-shape: round;
+    background: var(--p-ink);
+  }
+  .rp-year {
+    position: absolute;
+    inset-inline-start: 0;
+    inset-block-end: 22px;
+    margin: 0;
+    font-size: clamp(104px, 17vw, 240px);
+  }
+  .rp-intro,
+  .rp-kept-head,
+  .rp-end {
+    position: absolute;
+    inset-block: 120px 40px;
+    inset-inline: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding-inline-end: 40px;
+  }
+  .rp-end {
+    gap: 26px;
+    padding-inline-end: 0;
+  }
+  .rp-hint {
+    display: flex;
+  }
+  .rp-aa {
+    position: absolute;
+    inset-block: 112px 28px;
+    inset-inline: 0;
+    grid-template-columns: minmax(250px, 0.34fr) minmax(0, 1fr);
+    gap: clamp(20px, 3vw, 48px);
+    align-items: center;
+  }
+  .rp-aa-live {
+    display: block;
+    margin: 0;
+  }
+  .rp-aa-still {
+    display: none;
+  }
+  .rp-wipe-img img {
+    max-block-size: calc(var(--bay-h) - 260px);
+  }
+  .rp-controls {
+    position: absolute;
+    inset-block-start: 6px;
+    inset-inline-end: 24px;
+    display: flex;
+    gap: 8px;
+    z-index: 3;
+  }
+  .rp-prog {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline: 0;
+    display: block;
+    block-size: 4px;
+    background: var(--rr-rule);
+  }
+  .rp-prog > span {
+    display: block;
+    block-size: 100%;
+    background: var(--rr-violet);
+    transform-origin: 0 50%;
+    scale: 0 1;
+    animation-name: rp-fill;
+    animation-duration: 1s;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-play-state: paused;
+  }
+  .rp-prog:dir(rtl) > span {
+    transform-origin: 100% 50%;
+  }
+}
+
+/* The list on a wide screen under reduced motion: the year on the left, its load on the right. */
+@media (min-width: 900px) and (prefers-reduced-motion: reduce) {
+  .rp-bay-date,
+  .rp-bay-kept {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 460px);
+    align-items: end;
+    gap: 32px;
+  }
+  .rp-bay-date .rp-year,
+  .rp-bay-kept .rp-year {
+    margin: 0;
+    font-size: clamp(120px, 16vw, 240px);
+  }
+  .rp-bay-date .rp-trolley,
+  .rp-bay-kept .rp-trolley {
+    inset-block-start: 56px;
+  }
+}
+
+/* No scroll timelines and no script: a native sideways scroller, nothing hidden. */
+@media (min-width: 900px) and (prefers-reduced-motion: no-preference) and (scripting: none) {
+  @supports not (animation-timeline: view()) {
+    .rp-tall {
+      block-size: var(--bay-h);
+    }
+    .rp-stage {
+      position: static;
+    }
+    .rp-track {
+      overflow-x: auto;
+    }
+    .rp-bays {
+      animation: none;
+    }
+  }
+}
+
+@keyframes rp-fill {
+  to {
+    scale: 1 1;
+  }
+}
+@keyframes rp-ride {
+  0%,
+  1.70% {
+    translate: calc(var(--o0) * -1 * var(--dir, 1)) 0;
+  }
+  5.44%,
+  8.84% {
+    translate: calc(var(--o1) * -1 * var(--dir, 1)) 0;
+  }
+  12.59%,
+  15.99% {
+    translate: calc(var(--o2) * -1 * var(--dir, 1)) 0;
+  }
+  19.73%,
+  23.13% {
+    translate: calc(var(--o3) * -1 * var(--dir, 1)) 0;
+  }
+  26.87%,
+  30.27% {
+    translate: calc(var(--o4) * -1 * var(--dir, 1)) 0;
+  }
+  34.01%,
+  37.41% {
+    translate: calc(var(--o5) * -1 * var(--dir, 1)) 0;
+  }
+  41.16%,
+  44.56% {
+    translate: calc(var(--o6) * -1 * var(--dir, 1)) 0;
+  }
+  48.30%,
+  51.70% {
+    translate: calc(var(--o7) * -1 * var(--dir, 1)) 0;
+  }
+  55.44%,
+  58.84% {
+    translate: calc(var(--o8) * -1 * var(--dir, 1)) 0;
+  }
+  62.59%,
+  65.99% {
+    translate: calc(var(--o9) * -1 * var(--dir, 1)) 0;
+  }
+  69.73%,
+  73.13% {
+    translate: calc(var(--o10) * -1 * var(--dir, 1)) 0;
+  }
+  76.87%,
+  80.27% {
+    translate: calc(var(--o11) * -1 * var(--dir, 1)) 0;
+  }
+  84.01%,
+  87.41% {
+    translate: calc(var(--o12) * -1 * var(--dir, 1)) 0;
+  }
+  91.16%,
+  94.56% {
+    translate: calc(var(--o13) * -1 * var(--dir, 1)) 0;
+  }
+  98.30%,
+  100% {
+    translate: calc(var(--o14) * -1 * var(--dir, 1)) 0;
+  }
+}

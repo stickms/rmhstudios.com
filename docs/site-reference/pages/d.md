@@ -37,8 +37,18 @@ Games, apps and standalone pages that intentionally render without the site shel
 | `/daily/stats` | — | public | `app/routes/daily/stats.tsx` |
 | `/deeplink` | — | public | `app/routes/deeplink/index.tsx` |
 | `/deeplink/:page` | — | public | `app/routes/deeplink.$page.tsx` |
+| `/deeplink/atlas` | — | public | `app/routes/deeplink/atlas/index.tsx` |
 | `/deeplink/atlas/:region` | — | public | `app/routes/deeplink/atlas/$region.tsx` |
+| `/deeplink/bibliography` | — | public | `app/routes/deeplink/bibliography.tsx` |
+| `/deeplink/capabilities` | — | public | `app/routes/deeplink/capabilities/index.tsx` |
 | `/deeplink/capabilities/:id` | — | public | `app/routes/deeplink/capabilities/$id.tsx` |
+| `/deeplink/charter` | — | public | `app/routes/deeplink/charter.tsx` |
+| `/deeplink/co-scientist` | — | public | `app/routes/deeplink/co-scientist.tsx` |
+| `/deeplink/ethics` | — | public | `app/routes/deeplink/ethics.tsx` |
+| `/deeplink/glossary` | — | public | `app/routes/deeplink/glossary.tsx` |
+| `/deeplink/instrument` | — | public | `app/routes/deeplink/instrument.tsx` |
+| `/deeplink/methods` | — | public | `app/routes/deeplink/methods.tsx` |
+| `/deeplink/open-problems` | — | public | `app/routes/deeplink/open-problems.tsx` |
 | `/design` | Spatial Minimalism | public | `app/routes/design.tsx` |
 | `/discord` | RMHBox | public | `app/routes/discord/index.tsx` |
 | `/discord/lights-out` | — | public | `app/routes/discord/lights-out.tsx` |

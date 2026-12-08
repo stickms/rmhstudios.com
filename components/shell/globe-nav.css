@@ -1,4 +1,4 @@
-/* The phone navigator (docs/plans/2026-11-11-steel-design-implementation.md section 8.1, G1 to G8).
+/* The phone navigator (docs/archive/2026/plans/2026-11-11-steel-design-implementation.md section 8.1, G1 to G8).
 
    The globe's dots and cage before the body draws are an inline SVG (GlobeFirstPaint.tsx). The globe's chrome comes from app/styles/steel-chrome.css (.chrome-globe, 4.2) and, once
    it has drawn, from the shared renderer (lib/chrome). Nothing here animates anything but `transform` and `opacity`

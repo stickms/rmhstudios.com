@@ -4,25 +4,13 @@
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { pageKeyFor, SHEET, SURVEY_GROUND, type HomesPageKey } from '@/lib/homes/pages';
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
-const index = read('../../../app/routes/_site/homes/index.tsx');
 const grid = read('../ListingGrid.tsx');
 const card = read('../ListingCard.tsx');
-const filters = read('../FiltersBar.tsx');
-const map = read('../ListingsMap.tsx');
-
-describe('Homes: the results toolbar', () => {
-  it('prints the count once ("1 1 home" was a bold number followed by a string that already held it)', () => {
-    expect(index.match(/t\('homes-count-noun'/g)).toHaveLength(1);
-    expect(index).not.toContain('total.toLocaleString()');
-  });
-
-  it('draws the view switch with the shared Tabs, and the page takes the two-column frame', () => {
-    expect(index).toContain('<Tabs');
-    expect(index).toContain('<NoMargin />');
-  });
-});
+const map = read('../index/map-style.ts');
+const mapView = read('../index/PlatMap.tsx');
 
 describe('Homes: the list', () => {
   it('sizes grid columns from the space the grid has, never from the viewport', () => {
@@ -44,18 +32,6 @@ describe('Homes: the list', () => {
   });
 });
 
-describe('Homes: the filter bar', () => {
-  it('uses the shared tab strip and Select, one size for every select', () => {
-    expect(filters).toContain('<PageTabs');
-    const selects = filters.slice(0, filters.indexOf('{advanced && (')).match(/<Select\b/g) ?? [];
-    const sized =
-      filters.slice(0, filters.indexOf('{advanced && (')).match(/controlSize="sm"/g) ?? [];
-    expect(selects).toHaveLength(2);
-    expect(sized).toHaveLength(2);
-    expect(filters).not.toContain('w-auto min-w-');
-  });
-});
-
 describe('Homes: the map', () => {
   it('fetches its tiles from a host both content security policies let it connect to', () => {
     // MapLibre loads raster tiles with fetch(), which `connect-src` governs, not `img-src`. The host was
@@ -71,24 +47,67 @@ describe('Homes: the map', () => {
       policySource.indexOf('export function buildFramePolicy'),
     );
     expect(sitePolicy.length).toBeGreaterThan(0);
-    const mirror = sitePolicy
-      .split('\n')
-      .filter((line) => line.includes('"connect-src '));
+    const mirror = sitePolicy.split('\n').filter((line) => line.includes('"connect-src '));
     expect(mirror).toHaveLength(1);
     expect(mirror[0]).toContain(host);
     const apache = read('../../../deploy/apache/rmhstudios.conf');
     const enforced = apache
       .split('\n')
-      .filter(
-        (line) =>
-          /^\s*Header\b.*Content-Security-Policy/.test(line) && line.includes('connect-src'),
-      );
+      .filter((line) => /^\s*Header\b.*Content-Security-Policy/.test(line) && line.includes('connect-src'));
     expect(enforced.length).toBeGreaterThan(0);
     for (const line of enforced) expect(connect(line)).toContain(host);
   });
 
-  it('is a framed picture while it loads, and refits once the map exists', () => {
-    expect(map).toContain('border border-site-border bg-site-bg-subtle');
-    expect(map).toContain('onLoad={() => setReady(true)}');
+  it('refits once the map exists', () => {
+    expect(mapView).toContain('setReady(true)');
+  });
+});
+
+describe('Homes: the six pages', () => {
+  const pages: HomesPageKey[] = ['index', 'listing', 'compare', 'submit', 'manage', 'split', 'status'];
+
+  it('maps every route id to its page, and anything else to the status page', () => {
+    expect(pageKeyFor('/homes/')).toBe('index');
+    expect(pageKeyFor('/homes/listing/$id')).toBe('listing');
+    expect(pageKeyFor('/homes/compare')).toBe('compare');
+    expect(pageKeyFor('/homes/rent-split')).toBe('split');
+    expect(pageKeyFor('/homes/nowhere')).toBe('status');
+    expect(pageKeyFor(undefined)).toBe('status');
+  });
+
+  it('numbers every page as a sheet of the atlas, the 404 as none', () => {
+    expect(SHEET.status).toBe(0);
+    const numbers = pages.filter((p) => p !== 'status').map((p) => SHEET[p]);
+    expect(new Set(numbers).size).toBe(6);
+    expect(Math.min(...numbers)).toBe(1);
+    expect(Math.max(...numbers)).toBe(6);
+  });
+
+  it('paints every page on one survey ground, the same value in the sheet, the html effect and the map', () => {
+    expect(SURVEY_GROUND).toBe('#f1e5bc');
+    expect(read('../homes.css')).toContain(`--hm-survey: ${SURVEY_GROUND};`);
+    expect(read('../index/map-style.ts')).toContain('SURVEY_GROUND');
+  });
+
+  it('lets no page sheet set its own ground, inks or faces', () => {
+    for (const file of ['index', 'listing', 'compare', 'submit', 'manage', 'rent-split']) {
+      const css = read(`../pages/${file}.css`);
+      expect(css, file).not.toMatch(/\.hm-p-[a-z]+\s*\{[^}]*--p-/);
+      expect(css, file).not.toMatch(/--site-(bg|text|accent):/);
+      expect(css, file).not.toMatch(/'(Gelasio|Spline Sans|Kumbh Sans|Bowlby One|Hepta Slab|DM Sans)'/);
+    }
+  });
+
+  it('loads both faces of the site once, in the layout, and no page links a face of its own', () => {
+    const layout = read('../../../app/routes/homes.tsx');
+    expect(layout).toContain('familjenLatin');
+    expect(layout).toContain('sofiaLatin');
+    expect(layout.match(/preloadFont\(/g)?.length).toBe(2);
+    for (const file of ['index', 'listing.$id', 'compare', 'submit', 'manage', 'rent-split']) {
+      const src = read(`../../../app/routes/homes/${file}.tsx`);
+      expect(src, file).not.toContain('app/fonts');
+      expect(src, file).not.toContain('preloadFont(');
+    }
+    expect(read('../../../app/fonts/homes.css')).toContain("font-family: 'Sofia Sans Extra Condensed'");
   });
 });

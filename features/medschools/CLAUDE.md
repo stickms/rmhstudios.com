@@ -52,9 +52,9 @@ row; the manifest has `catalog` unset and `listed: false`; `ui/ui-rules.test.ts`
 
 ## Design: a full-screen app (roadmap item 11, phase A)
 
-Owner-approved 2026-11-23 and moved up 2026-11-24 (roadmap item 11; Steel §18 D13 is answered by it). The pages left the
-`_site` Steel shell for the `--app-*` app tier, so the Steel content rules (rows on rules, no radius, no shadow) **no
-longer govern this feature**; the admin page does not move with it (`components/admin/medschools/`, still Steel). Plan:
+Owner-approved 2026-11-23 and moved up 2026-11-24 (roadmap item 11; the archived Steel plan's §18 D13 is answered by it). The pages left the
+`_site` Steel shell for the `--app-*` app tier, so the site tier's look (rows on rules, no radius, no shadow) does not
+apply to this feature; the admin page does not move with it (`components/admin/medschools/`, still a site-tier page). Plan:
 `docs/superpowers/plans/2026-11-24-rmh-medschool-redesign.md`.
 
 - **Routes.** `app/routes/med.tsx` is a top-level layout (`MedApp` around an `<Outlet/>`, its own `errorComponent` and
@@ -373,7 +373,9 @@ the facts query for it.
 ## Charts (`engine/chart-geometry.ts`, `ui/charts/`)
 
 React SVG, server-rendered (the charts are in the HTML with scripting off). **Owner O7 (2026-11-23)** supersedes O2's
-ink-only style for these pages; Steel §18 D13 carries the note, and D10 stays open for the rest of the site.
+ink-only style for these pages; the archived Steel plan's §18 D13 carries the note. That plan left chart styling for the rest of the site undecided
+(D10); Steel was retired on 2026-12-06, so a chart elsewhere is design work that starts from
+`docs/design-sources.md`.
 
 - **Colour (O7.1; status colours, owner 2026-11-24).** A category draws in its STATUS colour: `CATEGORY_COLOR` in
   `ui/charts/chartColors.ts` is `var(--app-med-<stem>-text)` (the stem from `ui/status/status.ts`), the token the row's
@@ -655,7 +657,7 @@ tab component in `ui/`. The Forecast tab is `ui/ForecastTab.tsx` with `ui/charts
   (`api/chances.server.ts`: the caller's own applications from `getTracker`, one `MedWaitCurve` row per school x
   program, no id parameter, never cached).
 - **Chart.** The observed line is the category's colour, solid 2px; the median is dashed 2px; the 10th and 90th
-  percentiles are 1px dotted boundaries; nothing is filled or translucent (R1). The x axis is calendar dates, the y axis
+  percentiles are 1px dotted boundaries; nothing is filled or translucent. The x axis is calendar dates, the y axis
   starts at 0 and tweens. `ui/charts/charts.test.tsx` holds the markup.
 - **Waves.** `waves` on the Activity response and `wave` on live rows come from `engine/stats/waves.ts` (server only).
   Ticks sit on `CategoryLines` (only while Interview is on) and `DailyBars` (Interview only); `WaveNote` is the
@@ -1231,7 +1233,7 @@ tracker dates; the member reviews a preview and presses "Add to my tracker". End
   date is kept unless that date carries `overwrite: true`; the same date is `unchanged`; an out-of-window date or a
   school that is not active is `invalid`. A cycle is created (unshared) only when the first school needs it.
 - **UI (`ui/tracker/import/`).** "Import from a file" on the tracker opens `TrackerImport` (a `lazy` chunk, so it is off
-  the tracker's critical path); while open it is the whole view, so "Add to my tracker" is the one ink primary (R4). The
+  the tracker's critical path); while open it is the whole view, so "Add to my tracker" is the one ink primary. The
   upload uses `api(parseMedImportFileApi, { body: FormData })` (`lib/contract/client.ts` sends multipart with no
   content-type), so no raw `fetch` was added. `model.ts` holds every rule the preview applies (pure, tested): which
   dates are new, same, conflicting or invalid, what `saveBody` writes (an unticked row or date is simply absent), and
@@ -1326,14 +1328,14 @@ while open, so "Add to list" is its one ink primary. Endpoints `POST me/lists/im
   follows a Day pass paints Day on the tracker and lists pages unless the account is set first
   (`PUT /api/preferences/appearance`; the script does). Nothing is wrong with Night on these routes: they were ordinary
   `_site` pages when this was written; since phase A they are an app route whose light/dark is `rmh-medschool-mode`, so
-  `visual-check.mjs` still asserts Steel R1 and edition classes and is due an update (phase B).
+  `visual-check.mjs` still asserts edition classes and is due an update (phase B).
 - **Ask pages in the visual pass (phase 6).** `visual-check.mjs --fake-ai` also shoots the Ask page (signed out, idle,
   answered, partial, declined, my-chance, the wait, the cap reached and the 429 refusal) and the school page's panel
   (idle, answered). It hosts the fake DeepSeek of `testing/integration/lib/fake-deepseek.ts` itself, so the app must be
   started with `DEEPSEEK_API_KEY=integration-fake DEEPSEEK_BASE_URL=http://127.0.0.1:7798/v1` and
   `RATE_LIMIT_MULTIPLIER=50`, and `DATABASE_URL` must name the scratch database (it clears and plants the member's
-  `ai_usage` rows). It asserts no sideways scroll, 44 px controls, and Steel R1 on the page content (no shadow,
-  gradient, filter or backdrop filter). Without the flag only the signed-out and idle pages run. It found that the
+  `ai_usage` rows). It asserts no sideways scroll and 44 px controls, and reports (without failing) content that
+  draws a shadow, gradient, filter or backdrop filter. Without the flag only the signed-out and idle pages run. It found that the
   grounding validator dropped every sentence naming "Admit.org" (a domain-shaped source name); a domain is now allowed
   when it is in our own fact text.
 - i18n: namespace `medschools`; new keys carry a prefix (`index-`, `live-`, `school-`, `chart-`, `event-`, `program-`,

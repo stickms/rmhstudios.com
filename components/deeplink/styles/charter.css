@@ -1,0 +1,80 @@
+/* /deeplink/charter: the illuminated leaf. A vellum column on the lapis, its border a lapis-2 band carrying a found gilt vine
+   (Geneva Latini, Cleveland, CC0) on all four sides with a gilt boss at each corner, the outer edge flat gilt.
+   Ratios on vellum: ink #2b1e10 13.04; ink-soft #5b4731 7.07; carmine #b3263a 5.19 (rubrics). Numerals: foil on lapis-1,
+   large text (over 24px), darkest texel #b8913e 4.6 on #0b1640; the flat gilt outline copy is 8.97. The leaf is one column
+   of 1100px at most; the band is 24px at 1280 and 12px at 390 (the canon's 1/12 would be 32px there, too heavy). */
+
+.dl-root[data-dl-page='charter'] { --pg-accent: #b3263a; --ch-band: 24px; }
+@media (max-width: 599px) { .dl-root[data-dl-page='charter'] { --ch-band: 14px; } }
+@media (max-width: 360px) { .ch-num > span { font-size: 80px; } }
+
+.ch { position: relative; padding-block-end: clamp(48px, 8vw, 112px); }
+.ch-cartouche { padding-block-end: 28px; }
+.ch-cartouche .dl-band-title { font-size: clamp(2.8rem, 9vw, 4.5rem); }
+
+/* The ruler along the inline start: nine ticks, the ones passed filled, the current one long. */
+.ch-ruler { display: none; }
+@media (min-width: 1280px) {
+  .ch-ruler { display: grid; gap: 10px; position: fixed; z-index: 10; inset-inline-start: clamp(10px, 1.6vw, 24px); top: 50%; translate: 0 -50%; pointer-events: none; }
+}
+.ch-tick { inline-size: 10px; block-size: 2px; background: rgb(246 227 161 / 0.4); transition: inline-size 300ms var(--dl-ease-draw), background-color 300ms; }
+.ch-tick[data-on='true'] { background: var(--dl-gilt); }
+.ch-tick[data-current='true'] { inline-size: 22px; block-size: 3px; background: var(--dl-gilt-hi); }
+
+/* The leaf: the band runs on all four sides. The side vines run down as cut; the top and bottom ones are the same strip
+   turned a quarter (an element as long as the leaf is wide, rotated about its foot). The four corners are plain gilt
+   bosses inside the band, one lozenge each: the found rosette is a ragged disc below 48px, so it is not used here. */
+.ch-leaf {
+  --ch-pad: clamp(14px, 4vw, 64px);
+  position: relative; inline-size: min(1100px, calc(100% - 2 * var(--dl-pad)));
+  margin-inline: auto; padding-inline: var(--ch-pad); container-type: inline-size;
+  border: var(--ch-band) solid var(--dl-lapis-2); background-clip: padding-box; box-shadow: 0 0 0 1px var(--dl-gilt);
+}
+.dl-root .ch-vine { position: absolute; inset-block: 0; inline-size: var(--ch-band); inset-inline-start: calc(var(--ch-band) * -1); mask-repeat: repeat-y; mask-size: 100% auto; mask-position: center top; -webkit-mask-repeat: repeat-y; -webkit-mask-size: 100% auto; }
+.dl-root .ch-vine-end { inset-inline-start: auto; inset-inline-end: calc(var(--ch-band) * -1); transform: scaleX(-1); }
+.dl-root .ch-vine-top, .dl-root .ch-vine-bottom { inset: 0 auto auto 0; block-size: calc(100cqw + 2 * var(--ch-pad)); transform-origin: 0 0; transform: rotate(-90deg); }
+.dl-root .ch-vine-bottom { inset-block-start: calc(100% + var(--ch-band)); }
+.ch-boss { position: absolute; inline-size: var(--ch-band); block-size: var(--ch-band); background: var(--dl-lapis-0); border: 1px solid var(--dl-gilt); z-index: 2; pointer-events: none; }
+.ch-boss::after { content: ''; position: absolute; inset: 2px; background: var(--dl-gilt); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.ch-boss-ts { inset-block-start: calc(var(--ch-band) * -1); inset-inline-start: calc(var(--ch-band) * -1); }
+.ch-boss-te { inset-block-start: calc(var(--ch-band) * -1); inset-inline-end: calc(var(--ch-band) * -1); }
+.ch-boss-bs { inset-block-end: calc(var(--ch-band) * -1); inset-inline-start: calc(var(--ch-band) * -1); }
+.ch-boss-be { inset-block-end: calc(var(--ch-band) * -1); inset-inline-end: calc(var(--ch-band) * -1); }
+
+.ch-band { display: grid; align-items: center; gap: clamp(16px, 3vw, 40px); padding-block: clamp(32px, 6vw, 72px); border-block-start: 1px solid var(--dl-gilt-lo); }
+.ch-open { border-block-start: 0; }
+/* A band is the numeral field and its sentence, with room to breathe: no minimum height (nine one-line bands made a long blank scroll). */
+.ch-articles > .ch-band { padding-block: clamp(20px, 3.4vw, 44px); }
+@media (min-width: 900px) { .ch-articles > .ch-band { grid-template-columns: minmax(0, 35%) minmax(0, 1fr); } }
+
+/* Numerals: on their own lapis-1 field; flat gilt outline below, foil fill wiped over it. The resting state is filled. */
+.ch-num { position: relative; display: grid; place-items: center; min-block-size: clamp(132px, 20vw, 230px); background: var(--dl-lapis-1); border: 1px solid var(--dl-gilt-lo); user-select: none; overflow: clip; min-inline-size: 0; }
+.ch-num > span { grid-area: 1 / 1; font-family: var(--dl-fell); font-size: clamp(96px, 17vw, 200px); line-height: 1; padding-block: 0.08em; letter-spacing: 0; }
+.dl-root:lang(ar) .ch-num > span { font-family: var(--dl-serif); }
+.ch-num-o { color: transparent; -webkit-text-stroke: 1.5px var(--dl-gilt); }
+.dl-root .ch-num-f { clip-path: inset(0); transition: clip-path 600ms var(--dl-ease-draw); }
+.ch[data-armed='true'] .ch-num:not([data-fill='true']) .ch-num-f { clip-path: inset(0 0 100% 0); }
+
+.ch-text { display: grid; gap: 14px; max-inline-size: 36em; min-inline-size: 0; }
+.ch-label { font-size: 19px; color: var(--dl-carmine); font-weight: 600; }
+.ch-prose { font-size: 20px; line-height: 1.55; text-wrap: pretty; color: var(--dl-ink); }
+.ch-article { font-size: clamp(21px, 2.3vw, 26px); line-height: 1.35; max-inline-size: 30ch; text-wrap: pretty; color: var(--dl-ink); }
+.ch-article::first-line { font-variant-caps: all-small-caps; font-feature-settings: 'smcp', 'c2sc'; letter-spacing: 0.06em; color: var(--dl-carmine); font-weight: 600; }
+.dl-root:lang(ar) .ch-article::first-line { font-variant-caps: normal; letter-spacing: 0; }
+.ch-mono { font-style: italic; font-size: 17px; line-height: 1.6; color: var(--dl-ink-soft); max-inline-size: 52em; }
+
+/* The last band: the line for the human author, drawn and left empty. */
+.ch-sign { align-items: end; min-block-size: min(50svh, 420px); }
+.ch-sign-rule { align-self: end; block-size: 1px; background: var(--dl-ink); margin-block-end: 14px; }
+.ch-sign-line { font-family: var(--dl-fell); font-weight: 400; font-size: clamp(24px, 3vw, 36px); line-height: 1.2; text-wrap: balance; color: var(--dl-ink); }
+.dl-root:lang(ar) .ch-sign-line { font-family: var(--dl-serif); }
+.ch-colophon { padding-block: clamp(32px, 5vw, 56px) clamp(40px, 6vw, 72px); align-items: start; }
+.ch-colophon-label { margin: 0; font-weight: 600; }
+
+@media (max-width: 899px) {
+  .ch-band { padding-block: clamp(28px, 8vw, 56px); }
+  .ch-sign-rule { margin-block-end: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ch-num-f, .ch-tick { transition: none; }
+}

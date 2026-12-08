@@ -510,4 +510,4 @@ export function kickPlayer(socketId: string): void {
 }
 
 /** Concurrent callers share one in-flight connect (see single-flight.ts). */
-export const connectSliceIt = singleFlight(connectSliceItInner);
+export const connectSliceIt: typeof connectSliceItInner = singleFlight(connectSliceItInner);

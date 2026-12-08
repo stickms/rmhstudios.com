@@ -499,9 +499,9 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
    the `drawImage` of a plate or a canvas layer, and inside `filter` for an in-flow canvas (the library reads it
    synchronously after `filter` returns). A WebGL canvas without a preserved buffer registers its redraw there
    (`registerCanvasRedraw`); the world does, and so do every venture effect (`components/venture-fx/webgl/mount.ts`
-   draws one frame with no time step), RMH PMC's effects, Deeplink's stipple brain, the RMH Cars turntable and the
-   MapLibre maps of Homes and Rideshare (`registerMapRedraw` in `lib/maplibre.ts`). Plates are drawn with the canvas's
-   own computed `opacity`.
+   draws one frame with no time step), RMH PMC's effects, the RMH Cars turntable and the MapLibre maps of Homes
+   (`components/homes/index/PlatMap.tsx`) and Rideshare (`registerMapRedraw` in `lib/maplibre.ts`). Plates are drawn
+   with the canvas's own computed `opacity`.
 8. **DOM images**. The base is `domToCanvas(document.body)` at the full viewport (`clientWidth` x `clientHeight`; the
    library forces the root to the output size, so a square output would clip the page), the root styled
    `transform: translate(-scrollX, -scrollY)`, `transform-origin: 0 0`, `overflow: visible`, its own computed `margin`

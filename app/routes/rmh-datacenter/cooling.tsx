@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import CoolingPage from '@/components/rmh-datacenter/CoolingPage';
+import pageCss from '@/components/rmh-datacenter/pages/cooling.css?url';
 import { buildMeta, buildCanonical } from '@/lib/seo';
 
 const PATH = '/rmh-datacenter/cooling';
@@ -10,7 +11,10 @@ const DESC =
 export const Route = createFileRoute('/rmh-datacenter/cooling')({
   head: () => ({
     meta: buildMeta({ title: TITLE, description: DESC, path: PATH }),
-    links: [buildCanonical(PATH)],
+    links: [
+      { rel: 'stylesheet', href: pageCss },
+      buildCanonical(PATH),
+    ],
   }),
   component: CoolingPage,
 });

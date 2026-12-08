@@ -1,22 +1,167 @@
 /**
- * /rmh-fashion/maison — the house: its three rules, its numbers, its dye book and its rooms.
+ * /rmh-fashion/maison — "The house paper". The house's charter and ledger, set as a broadsheet on rose paper: a
+ * masthead, a display headline, three numbered rules in justified columns, a ledger of figures counted from the
+ * wardrobe, the ancestor robe, and the dye book as a fan deck of the twelve house dyes (the second colour of each is
+ * its lining).
+ *
+ * Server HTML is the finished page: the deck is open, every dye named in the ledger below it. The fan closes and
+ * opens once, as it first enters the viewport, only where motion is allowed.
  */
+import { useEffect, useRef, useState } from 'react';
+import type { KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Genie, LiquidReveal } from '@/components/venture-fx';
 import { GARMENTS } from '@/lib/fashion/garments';
-import { SWATCHES, swatchVar } from '@/lib/fashion/palette';
+import { SWATCHES, swatchVar, type SwatchId } from '@/lib/fashion/palette';
 import { ALL_LOOKS, COLLECTION_IDS } from '@/lib/fashion/collections';
 import { useFashionLabels } from '../labels';
-import { Cta, FLink, PageHero } from './shared';
-import { Bow, Cartouche, GiltFrame, Initial, Rosette } from './ornament';
-import { FashionPage } from './motion/FashionPage';
+import { FLink } from './shared';
+import { ROBE } from './plates';
 
 /** Every place on the body that holds one thing (`Slot` in lib/fashion/garments.ts). */
 const SLOT_COUNT = new Set(GARMENTS.flatMap((g) => g.slots)).size;
 
-export default function MaisonPage() {
+/** The house's lining for each dye: what shows beneath where the outer layer opens. */
+const LINING: Record<SwatchId, SwatchId> = {
+  ink: 'sand',
+  bone: 'indigo',
+  slate: 'rose',
+  sand: 'ink',
+  clay: 'sky',
+  moss: 'bone',
+  sky: 'clay',
+  indigo: 'ochre',
+  plum: 'sand',
+  rose: 'moss',
+  ochre: 'plum',
+  accent: 'bone',
+};
+
+const hex = (rgb: string) => {
+  const m = /(\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(rgb);
+  return m
+    ? `#${[m[1], m[2], m[3]]
+        .map((n) => Number(n).toString(16).padStart(2, '0'))
+        .join('')
+        .toUpperCase()}`
+    : '';
+};
+
+function DyeBook() {
   const { t } = useTranslation('c-rmhfashion');
   const { swatches } = useFashionLabels();
+  const root = useRef<HTMLDivElement>(null);
+  const buttons = useRef<(HTMLButtonElement | null)[]>([]);
+  const [focus, setFocus] = useState(SWATCHES.indexOf('rose'));
+  const [pressed, setPressed] = useState<SwatchId | null>('rose');
+  const [peek, setPeek] = useState<SwatchId | null>(null);
+  const [printed, setPrinted] = useState('');
+  const shown: SwatchId = peek ?? pressed ?? SWATCHES[focus]!;
+
+  // The deck closes and opens once, as it first enters the viewport.
+  useEffect(() => {
+    const el = root.current;
+    if (
+      !el ||
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
+      typeof IntersectionObserver === 'undefined'
+    )
+      return;
+    if (el.getBoundingClientRect().top < window.innerHeight * 0.85) return;
+    el.setAttribute('data-pending', 'true');
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          el.removeAttribute('data-pending');
+          io.disconnect();
+        }
+      },
+      { rootMargin: '0px 0px -20% 0px' },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  // The printed hex is read from the dye's own value, so the page never keeps a second copy of the palette.
+  useEffect(() => {
+    const idx = SWATCHES.indexOf(shown);
+    const chip = root.current?.querySelectorAll('.mf-chip')[idx];
+    if (chip) setPrinted(hex(getComputedStyle(chip).backgroundColor));
+  }, [shown]);
+
+  const onKey = (e: KeyboardEvent<HTMLUListElement>) => {
+    const rtl = getComputedStyle(e.currentTarget).direction === 'rtl';
+    let next: number;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = focus + (rtl && e.key === 'ArrowRight' ? -1 : 1);
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = focus + (rtl && e.key === 'ArrowLeft' ? 1 : -1);
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = SWATCHES.length - 1;
+    else return;
+    e.preventDefault();
+    next = (next + SWATCHES.length) % SWATCHES.length;
+    setFocus(next);
+    buttons.current[next]?.focus();
+  };
+
+  return (
+    <div ref={root} className="mf-book">
+      <ul
+        className="mf-fan"
+        onKeyDown={onKey}
+        aria-label={t('maison.dyes-list', { defaultValue: 'The twelve house dyes' })}
+      >
+        {SWATCHES.map((s, i) => (
+          <li key={s} style={{ ['--i' as string]: i }}>
+            <button
+              ref={(el) => {
+                buttons.current[i] = el;
+              }}
+              type="button"
+              className="mf-sw"
+              style={{
+                ['--dye' as string]: `var(${swatchVar(s)})`,
+                ['--lining' as string]: `var(${swatchVar(LINING[s])})`,
+              }}
+              aria-pressed={pressed === s}
+              aria-label={swatches[s] ?? s}
+              tabIndex={focus === i ? 0 : -1}
+              onClick={() => {
+                setFocus(i);
+                setPressed((p) => (p === s ? null : s));
+              }}
+              onMouseEnter={() => setPeek(s)}
+              onMouseLeave={() => setPeek(null)}
+              onFocus={() => setPeek(s)}
+              onBlur={() => setPeek(null)}
+            />
+          </li>
+        ))}
+      </ul>
+      <p className="mf-caption" aria-live="polite">
+        <span className="mf-cap-name">{swatches[shown] ?? shown}</span>
+        <span className="mf-cap-hex fx-caps">{printed}</span>
+        <span className="mf-cap-lining">
+          {t('maison.fan-lining', {
+            defaultValue: 'Lined in {{dye}}.',
+            dye: (swatches[LINING[shown]] ?? LINING[shown]).toLowerCase(),
+          })}
+        </span>
+      </p>
+      <ul className="mf-ledger" aria-label={t('maison.fan-ledger', { defaultValue: 'Each dye and its lining' })}>
+        {SWATCHES.map((s) => (
+          <li key={s}>
+            <span className="mf-chip" aria-hidden="true" style={{ background: `var(${swatchVar(s)})` }} />
+            <span>{swatches[s] ?? s}</span>
+            <span className="mf-leader" aria-hidden="true" />
+            <span className="mf-lined">{swatches[LINING[s]] ?? LINING[s]}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export default function MaisonPage() {
+  const { t } = useTranslation('c-rmhfashion');
 
   const rules = [
     {
@@ -47,7 +192,10 @@ export default function MaisonPage() {
   ];
 
   const numbers = [
-    { value: GARMENTS.length, label: t('maison.num.garments', { defaultValue: 'garments and accessories on the rail' }) },
+    {
+      value: GARMENTS.length,
+      label: t('maison.num.garments', { defaultValue: 'garments and accessories on the rail' }),
+    },
     { value: SWATCHES.length, label: t('maison.num.dyes', { defaultValue: 'dyes in the dye book' }) },
     { value: SLOT_COUNT, label: t('maison.num.slots', { defaultValue: 'places on the body that hold one thing' }) },
     { value: COLLECTION_IDS.length, label: t('maison.num.collections', { defaultValue: 'collections' }) },
@@ -56,146 +204,153 @@ export default function MaisonPage() {
   ];
 
   return (
-    <FashionPage>
-      <PageHero
-        kicker={t('nav.maison', { defaultValue: 'The Maison' })}
-        title={t('maison.title', { defaultValue: 'A house with three rules' })}
-        script={t('maison.script', { defaultValue: 'Fondée sur le corps' })}
-        lede={t('maison.lede', {
-          defaultValue:
-            'RMH Fashion is the couture house of RMH Studios. It makes clothes the way a tailor measures: the person first, then the cloth, then the thickness of the cloth. Everything else on this site follows from three rules.',
-        })}
-      />
-
-      <section className="fsec" aria-labelledby="rmhf-rules">
-        <div className="fwrap">
-          <h2 id="rmhf-rules" className="f-title" data-rise>
-            {t('maison.rules-title', { defaultValue: 'The rules of the house' })}
-          </h2>
-          <ol className="rules" data-rise="stagger">
-            {rules.map((r) => (
-              <li key={r.n} className="rules-row">
-                <Cartouche className="rules-n">{r.n}</Cartouche>
-                <div>
-                  <h3 className="f-heading">{r.title}</h3>
-                  <p className="f-body">{r.body}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
+    <div className="mf">
+      <header className="mf-mast fx-wrap">
+        <div className="mf-mast-row fx-caps">
+          <span>{t('nav.maison', { defaultValue: 'The Maison' })}</span>
+          <span>{t('maison.script', { defaultValue: 'Fondée sur le corps' })}</span>
         </div>
+        <h1 className="mf-headline">{t('maison.title', { defaultValue: 'A house with three rules' })}</h1>
+        <div className="mf-intro">
+          <p className="mf-lede">
+            {t('maison.lede', {
+              defaultValue:
+                'RMH Fashion is the couture house of RMH Studios. It makes clothes the way a tailor measures: the person first, then the cloth, then the thickness of the cloth. Everything else on this site follows from three rules.',
+            })}
+          </p>
+          <p className="mf-sign" aria-hidden="true">
+            RMH Fashion
+          </p>
+        </div>
+      </header>
+
+      <section className="mf-rules fx-wrap" aria-labelledby="rmhf-rules">
+        <h2 id="rmhf-rules" className="fx-caps mf-kicker">
+          {t('maison.rules-title', { defaultValue: 'The rules of the house' })}
+        </h2>
+        <ol className="mf-cols">
+          {rules.map((r) => (
+            <li key={r.n}>
+              <span className="mf-num" aria-hidden="true">
+                {r.n}
+              </span>
+              <h3 className="mf-rule-title">{r.title}</h3>
+              <p className="mf-text">{r.body}</p>
+            </li>
+          ))}
+        </ol>
       </section>
 
-      <Bow />
-
-      <section className="fsec mirror-sec" aria-labelledby="rmhf-numbers">
-        <div className="fwrap">
-          <p className="f-kicker" data-rise>
-            {t('maison.numbers-kicker', { defaultValue: 'The house in numbers' })}
-          </p>
-          <h2 id="rmhf-numbers" className="f-title" data-rise>
+      <section className="mf-numbers fx-wrap" aria-labelledby="rmhf-numbers">
+        <div className="mf-numbers-copy">
+          <p className="fx-caps mf-kicker">{t('maison.numbers-kicker', { defaultValue: 'The house in numbers' })}</p>
+          <h2 id="rmhf-numbers" className="mf-h2">
             {t('maison.numbers-title', { defaultValue: 'Counted from the wardrobe itself.' })}
           </h2>
-          <Genie className="numbers-genie">
-          <ul className="numbers">
+          <dl className="mf-sheet">
             {numbers.map((n) => (
-              <li key={n.label} className="numbers-item">
-                <span className="numbers-value">{n.value}</span>
-                <span className="numbers-label">{n.label}</span>
-              </li>
+              <div key={n.label}>
+                <dt>{n.label}</dt>
+                <dd>{n.value}</dd>
+              </div>
             ))}
-          </ul>
-          </Genie>
+          </dl>
         </div>
+        <figure className="mf-ancestor fx-mount">
+          <div className="fx-mount-frame">
+            <img
+              suppressHydrationWarning
+              src={ROBE.src}
+              width={ROBE.width}
+              height={ROBE.height}
+              alt={t('maison.ancestor-alt', {
+                defaultValue: 'A robe à la française of the 1760s on a dress form, in pale silk with ruffled trim',
+              })}
+              loading="lazy"
+              decoding="async"
+            />
+          </div>
+          <figcaption>
+            <span className="fx-caps">{t('maison.ancestor-kicker', { defaultValue: 'The ancestor' })}</span>
+            {t('maison.ancestor-cap', {
+              defaultValue:
+                'A robe whose bodice is also a list of parts. Robe à la française, 1760–70, The Metropolitan Museum of Art, Open Access.',
+            })}
+          </figcaption>
+        </figure>
       </section>
 
-      <section className="fsec" aria-labelledby="rmhf-lining">
-        <div className="fwrap">
-          <LiquidReveal
-            base="/images/fashion/silk-rose.svg"
-            reveal="/images/fashion/silk-celadon.svg"
-            alt={t('maison.lining-alt', { defaultValue: 'Rose silk with a gold damask, and beneath it a celadon silk lining' })}
-            tint="#ecd391"
-            className="lining-reveal"
-          >
-            <div className="lining-copy">
-              <p className="f-kicker">{t('maison.lining-kicker', { defaultValue: 'The Hall of Mirrors' })}</p>
-              <h2 id="rmhf-lining" className="f-title">
-                {t('maison.lining-title', { defaultValue: 'Every outer layer has a second colour underneath.' })}
-              </h2>
-              <p className="f-body">
-                {t('maison.lining-body', {
-                  defaultValue:
-                    'Draw a hand across the silk to see the lining. In the studio each layer is dyed on its own, so a rose coat can be lined in celadon and the lining shows wherever the coat opens.',
-                })}
-              </p>
-            </div>
-          </LiquidReveal>
-        </div>
-      </section>
-
-      <section className="fsec" aria-labelledby="rmhf-dyes">
-        <div className="fwrap dye-grid">
-          <GiltFrame tone="celadon" className="dye-frame">
-            <h2 id="rmhf-dyes" className="f-title">
-              {t('maison.dyes-title', { defaultValue: 'The dye book' })}
-            </h2>
-            <p className="f-body f-dropcap">
-              <Initial letter="U" />
-              {t('maison.dyes-body', {
+      <section className="mf-dyes fx-wrap" aria-labelledby="rmhf-dyes">
+        <div className="mf-dyes-copy">
+          <h2 id="rmhf-dyes" className="mf-h2">
+            {t('maison.dyes-title', { defaultValue: 'The dye book' })}
+          </h2>
+          <p className="mf-text">
+            {t('maison.dyes-body-rose', {
+              defaultValue:
+                'Un rouge reste rouge: a red coat is red in every light. The house dyes are fixed colours, not a theme, so the swatch you choose in the studio and the cloth on the figure are the same value, and turning the lights down never re-dyes anybody’s clothes. The twelfth dye is the house rose, the colour of the house itself.',
+            })}
+          </p>
+          <div className="mf-lining">
+            <p className="fx-caps mf-kicker">{t('maison.lining-kicker', { defaultValue: 'The Hall of Mirrors' })}</p>
+            <h3 className="mf-rule-title">
+              {t('maison.lining-title', { defaultValue: 'Every outer layer has a second colour underneath.' })}
+            </h3>
+            <p className="mf-text">
+              {t('maison.lining-note', {
                 defaultValue:
-                  'Un rouge reste rouge: a red coat is red in every light. The house dyes are fixed colours, not a theme, so the swatch you choose in the studio and the cloth on the figure are the same value, and turning the lights down never re-dyes anybody’s clothes. The one exception is gilt, which follows the house gold.',
+                  'Press a dye to see its lining. In the studio each layer is dyed on its own, so a rose coat can be lined in another colour and the lining shows wherever the coat opens.',
               })}
             </p>
-          </GiltFrame>
-          <ul className="dyes" data-rise="stagger" aria-label={t('maison.dyes-list', { defaultValue: 'The twelve house dyes' })}>
-            {SWATCHES.map((s) => (
-              <li key={s} className="dye">
-                <span className="dye-chip" style={{ background: `var(${swatchVar(s)})` }} aria-hidden="true" />
-                <span>{swatches[s] ?? s}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      <section className="fsec rooms-sec" aria-labelledby="rmhf-rooms">
-        <div className="fwrap">
-          <Rosette className="rooms-rosette" />
-          <h2 id="rmhf-rooms" className="f-title" data-rise>
-            {t('maison.rooms-title', { defaultValue: 'The rooms of the house' })}
-          </h2>
-          <ul className="rooms" data-rise="stagger">
-            <li>
-              <FLink to="/rmh-fashion/atelier" className="room">
-                <span className="f-heading">{t('nav.atelier', { defaultValue: 'Atelier' })}</span>
-                <span className="f-body">{t('maison.room-atelier', { defaultValue: 'How a garment is made from a body, in six steps.' })}</span>
-              </FLink>
-            </li>
-            <li>
-              <FLink to="/rmh-fashion/studio" className="room">
-                <span className="f-heading">{t('nav.studio', { defaultValue: 'Studio' })}</span>
-                <span className="f-body">{t('maison.room-studio', { defaultValue: 'The fitting room: a figure you design and the whole wardrobe, in 3D.' })}</span>
-              </FLink>
-            </li>
-            <li>
-              <FLink to="/rmh-fashion/lookbook" className="room">
-                <span className="f-heading">{t('nav.lookbook', { defaultValue: 'Lookbook' })}</span>
-                <span className="f-body">{t('maison.room-lookbook', { defaultValue: 'All sixteen looks hung salon-style, floor to ceiling.' })}</span>
-              </FLink>
-            </li>
-            <li>
-              <FLink to="/rmh-fashion/appointments" className="room">
-                <span className="f-heading">{t('footer.appointments', { defaultValue: 'Salons and appointments' })}</span>
-                <span className="f-body">{t('maison.room-salons', { defaultValue: 'Three salons and a fitting book.' })}</span>
-              </FLink>
-            </li>
-          </ul>
-          <div className="center-cta">
-            <Cta to="/rmh-fashion/collections">{t('home.cta-collections', { defaultValue: 'See the collections' })}</Cta>
           </div>
         </div>
+        <DyeBook />
       </section>
-    </FashionPage>
+
+      <section className="mf-rooms fx-wrap" aria-labelledby="rmhf-rooms">
+        <h2 id="rmhf-rooms" className="mf-h2">
+          {t('maison.rooms-title', { defaultValue: 'The rooms of the house' })}
+        </h2>
+        <ul className="mf-room-list">
+          <li>
+            <FLink to="/rmh-fashion/atelier" className="mf-room">
+              <span className="mf-room-name">{t('nav.atelier', { defaultValue: 'Atelier' })}</span>
+              <span>
+                {t('maison.room-atelier', { defaultValue: 'How a garment is made from a body, in six steps.' })}
+              </span>
+            </FLink>
+          </li>
+          <li>
+            <FLink to="/rmh-fashion/studio" className="mf-room">
+              <span className="mf-room-name">{t('nav.studio', { defaultValue: 'Studio' })}</span>
+              <span>
+                {t('maison.room-studio', {
+                  defaultValue: 'The fitting room: a figure you design and the whole wardrobe, in 3D.',
+                })}
+              </span>
+            </FLink>
+          </li>
+          <li>
+            <FLink to="/rmh-fashion/lookbook" className="mf-room">
+              <span className="mf-room-name">{t('nav.lookbook', { defaultValue: 'Lookbook' })}</span>
+              <span>
+                {t('maison.room-lookbook', { defaultValue: 'All sixteen looks hung salon-style, floor to ceiling.' })}
+              </span>
+            </FLink>
+          </li>
+          <li>
+            <FLink to="/rmh-fashion/appointments" className="mf-room">
+              <span className="mf-room-name">
+                {t('footer.appointments', { defaultValue: 'Salons and appointments' })}
+              </span>
+              <span>{t('maison.room-salons', { defaultValue: 'Three salons and a fitting book.' })}</span>
+            </FLink>
+          </li>
+        </ul>
+        <FLink to="/rmh-fashion/collections" className="fx-btn fx-btn-solid">
+          {t('home.cta-collections', { defaultValue: 'See the collections' })}
+        </FLink>
+      </section>
+    </div>
   );
 }

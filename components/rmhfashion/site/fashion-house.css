@@ -1,0 +1,774 @@
+/* ════════════════════════════════════════════════════════════════════════
+   RMH Fashion: the house frame, one scheme "rose Pompadour" (2026-12-07).
+   Record: docs/superpowers/specs/2026-12-07-fashion-site-scheme.md.
+
+   Three grounds: cool rose paper (blush, G1), plate paper (sheet, G2), plum night (G3, the Index stage, the Studio
+   viewport and one band on Fêtes de nuit only). Two accents: rose and celadon. One display face (Instrument Serif),
+   one text face (Newsreader, whose capitals and tabular figures also do the work a mono would). No mono, no gilt.
+   The stitch draws: that is the site's one movement.
+
+   --p-bg --p-ink --p-muted --p-accent --p-on-accent --p-line stay as aliases of the site tokens, so page sheets read
+   the same names; a night scene is `.fx-night`, a dye tint is `--p-dye` (`data-scene` on .rmhf-root, from Layout).
+   ════════════════════════════════════════════════════════════════════════ */
+
+.rmhf-root {
+  /* Dyes are fixed colours, like a playing card's: the house never re-dyes anyone's clothes with the site's theme. */
+  --rmhfash-swatch-ink: #23262b;
+  --rmhfash-swatch-bone: #ece5da;
+  --rmhfash-swatch-slate: #5c6b7a;
+  --rmhfash-swatch-sand: #d8bd94;
+  --rmhfash-swatch-clay: #a5624a;
+  --rmhfash-swatch-moss: #5d7350;
+  --rmhfash-swatch-sky: #7fa8c9;
+  --rmhfash-swatch-indigo: #3c4a7d;
+  --rmhfash-swatch-plum: #6d4266;
+  --rmhfash-swatch-rose: #c98a91;
+  --rmhfash-swatch-ochre: #c2913c;
+  /* The twelfth dye is the house rose, not the main site's accent (which resolves at the document root). */
+  --rmhfash-swatch-accent: var(--f-rose);
+  --fx-nav-h: 60px;
+  --fx-pad: clamp(20px, 5vw, 72px);
+
+  /* The scheme (ratios in the site scheme record). Grounds: blush 14.00 ink, sheet 16.39 ink. */
+  --f-blush: #f6dfe3;
+  --f-sheet: #fbf5f0;
+  --f-night: #241329;
+  --f-night-2: #30193a;
+  --f-ink: #22141c;
+  --f-ink-2: #4f3a43;
+  --f-meta: #6b5059;
+  --f-rose: #9e2450;
+  --f-celadon: #3d6657;
+  --f-rule: #8a6e78;
+  --f-night-text: #f6e9e4;
+  --f-night-muted: #cdb6c0;
+  --f-rose-hi: #f2a7bd;
+  --f-celadon-hi: #a9d3c1;
+  --f-night-rule: #8f7a98;
+  /* Faces. Arabic and other scripts fall through per glyph to the system Naskh and serif. */
+  --f-display: 'Instrument Serif', 'Newsreader', 'Noto Naskh Arabic', 'Geeza Pro', 'Iowan Old Style', Georgia, serif;
+  --f-text: 'Newsreader', 'Noto Naskh Arabic', 'Geeza Pro', 'Iowan Old Style', Georgia, serif;
+  --f-track: 0.12em;
+  --f-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cg fill='%238a6e78' fill-opacity='.45'%3E%3Ccircle cx='24' cy='24' r='1'/%3E%3Ccircle cx='72' cy='24' r='1'/%3E%3Ccircle cx='24' cy='72' r='1'/%3E%3Ccircle cx='72' cy='72' r='1'/%3E%3Ccircle cx='48' cy='24' r='1'/%3E%3Ccircle cx='48' cy='72' r='1'/%3E%3Ccircle cx='24' cy='48' r='1'/%3E%3Ccircle cx='72' cy='48' r='1'/%3E%3C/g%3E%3Cpath d='M42 48h12M48 42v12' stroke='%238a6e78' stroke-opacity='.55' stroke-width='1' fill='none'/%3E%3C/svg%3E");
+  /* FashionPlate (the house's drawn figures) is printed on plate paper in plate ink, on every page. */
+  --f-plate-paper: var(--f-sheet);
+  --f-plate-ink: var(--f-ink);
+
+  --p-bg: var(--f-blush);
+  --p-ink: var(--f-ink);
+  --p-muted: var(--f-meta);
+  --p-accent: var(--f-rose);
+  --p-on-accent: var(--f-sheet);
+  --p-line: var(--f-rule);
+  --p-focus: var(--f-ink);
+  --p-dye: var(--f-rule);
+
+  font-family: var(--f-text);
+  font-size: 18px;
+  line-height: 1.62;
+  background: var(--p-bg);
+  color: var(--p-ink);
+  -webkit-font-smoothing: antialiased;
+  /* Spelled without spaces: lib/__tests__/responsive-layout-contract.test.ts looks for this declaration literally.
+     Clip, not hidden, so the page never becomes a scroll root. */
+  overflow-x: clip;
+  min-height: 100vh;
+  min-height: 100svh;
+  color-scheme: light;
+}
+.rmhf-root *,
+.rmhf-root *::before,
+.rmhf-root *::after {
+  box-sizing: border-box;
+}
+.rmhf-root a {
+  color: inherit;
+  text-decoration: none;
+}
+.rmhf-root img,
+.rmhf-root svg {
+  display: block;
+  max-width: 100%;
+}
+.rmhf-root main {
+  display: block;
+}
+
+/* ── scenes: the dye tint of an album, and the night group ── */
+.rmhf-root[data-scene='album-glaces'] {
+  --p-dye: var(--rmhfash-swatch-sky);
+}
+.rmhf-root[data-scene='album-trianon'] {
+  --p-dye: var(--rmhfash-swatch-moss);
+}
+.rmhf-root[data-scene='album-nuit'] {
+  --p-dye: var(--rmhfash-swatch-plum);
+}
+.rmhf-root[data-scene='album-orangerie'] {
+  --p-dye: var(--rmhfash-swatch-ochre);
+}
+
+/* Lights down: the Index stage, the Studio viewport, the Fêtes de nuit head band. Nowhere else. */
+.fx-night {
+  --p-bg: var(--f-night);
+  --p-ink: var(--f-night-text);
+  --p-muted: var(--f-night-muted);
+  --p-accent: var(--f-rose-hi);
+  --p-on-accent: var(--f-night);
+  --p-line: var(--f-night-rule);
+  --p-focus: var(--f-rose-hi);
+  background: var(--p-bg);
+  color: var(--p-ink);
+}
+
+.rmhf-root[data-scene] ::selection {
+  background: var(--f-rose);
+  color: var(--f-sheet);
+}
+.rmhf-root[data-scene] :focus-visible {
+  outline: 2px solid var(--p-focus);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--p-bg);
+}
+
+/* ── paper: a plate on the house paper, a picture in its mount, pattern paper ── */
+.fx-sheet {
+  background: var(--f-sheet);
+  color: var(--f-ink);
+  border: 1px solid var(--f-ink);
+}
+/* The mount: 12px of plate paper inside a 1px ink rule; the caption sits under it. */
+.fx-mount {
+  margin: 0;
+}
+.fx-mount-frame {
+  padding: 12px;
+  background: var(--f-sheet);
+  border: 1px solid var(--f-ink);
+}
+.fx-mount img {
+  inline-size: 100%;
+  block-size: auto;
+}
+.fx-mount figcaption {
+  margin-block-start: 10px;
+  font-size: 15px;
+  line-height: 1.4;
+  font-style: italic;
+  color: var(--f-ink-2);
+}
+.fx-night .fx-mount figcaption,
+.fx-night .fx-mount .fx-credit,
+.fx-night .al-print-cap {
+  color: var(--f-night-muted);
+}
+.fx-mount .fx-credit {
+  display: block;
+  font-style: normal;
+  font-size: 13px;
+  color: var(--f-meta);
+}
+/* Pattern paper: the dot-and-cross paper tailors draft on. A 96px tile, dots every 24px, a cross at the centre. */
+.fx-pattern-paper {
+  background-color: var(--f-sheet);
+  background-image: var(--f-pattern);
+  background-size: 96px 96px;
+}
+
+.fx-wrap {
+  width: 100%;
+  max-width: 1360px;
+  margin-inline: auto;
+  padding-inline: var(--fx-pad);
+}
+/* Labels, nav, kickers, plate numbers: Newsreader 600 capitals. Figures use .fx-fig. */
+.fx-caps {
+  font-family: var(--f-text);
+  font-weight: 600;
+  font-size: 12px;
+  line-height: 1.5;
+  letter-spacing: var(--f-track);
+  text-transform: uppercase;
+}
+.rmhf-root:lang(ar) {
+  --f-track: 0;
+}
+.fx-fig {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.rmhf-root .fx-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 48px;
+  padding-inline: 26px;
+  font-family: var(--f-text);
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  color: var(--p-ink);
+  background: transparent;
+  border: 1.5px solid var(--p-ink);
+  transition:
+    background-color 160ms,
+    color 160ms;
+}
+.rmhf-root .fx-btn:hover {
+  background: var(--p-ink);
+  color: var(--p-bg);
+}
+.rmhf-root .fx-btn-solid {
+  background: var(--p-accent);
+  color: var(--p-on-accent);
+  border-color: var(--p-accent);
+}
+.rmhf-root .fx-btn-solid:hover {
+  background: var(--p-ink);
+  border-color: var(--p-ink);
+  color: var(--p-bg);
+}
+.rmhf-root .fx-link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+}
+.rmhf-root .fx-link:hover {
+  text-decoration-thickness: 2px;
+}
+
+.rmhf-root .fskip {
+  position: fixed;
+  inset-inline-start: 12px;
+  inset-block-start: -80px;
+  z-index: 300;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  padding-inline: 16px;
+  background: var(--p-ink);
+  color: var(--p-bg);
+  font-family: var(--f-text);
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  transition: inset-block-start 90ms linear;
+}
+.rmhf-root .fskip:focus {
+  inset-block-start: calc(8px + env(safe-area-inset-top, 0px));
+}
+
+/* ── the stitch ── */
+.fx-stitch {
+  block-size: 2px;
+  background: repeating-linear-gradient(90deg, var(--p-accent) 0 7px, transparent 7px 12px);
+}
+.rmhf-root:dir(rtl) .fx-stitch {
+  background: repeating-linear-gradient(270deg, var(--p-accent) 0 7px, transparent 7px 12px);
+}
+.fx-run {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-start: calc(var(--fx-nav-h) + env(safe-area-inset-top, 0px) - 1px);
+  z-index: 140;
+  block-size: 4px;
+  background: var(--f-rose);
+  pointer-events: none;
+  transform-origin: 0 50%;
+  animation: fx-run 640ms cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+.rmhf-root:dir(rtl) .fx-run {
+  transform-origin: 100% 50%;
+}
+@keyframes fx-run {
+  0% {
+    transform: scaleX(0);
+    opacity: 1;
+  }
+  70% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fx-run {
+    animation: fx-run-still 160ms linear both;
+  }
+  @keyframes fx-run-still {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+}
+
+/* A page title sits on a stitch that draws once as the page opens (still and complete under reduced motion). */
+.fx-stitch-under {
+  background: repeating-linear-gradient(90deg, var(--p-accent) 0 7px, transparent 7px 12px) 0 100% / 100% 2px no-repeat;
+  padding-block-end: 18px;
+}
+.rmhf-root:dir(rtl) .fx-stitch-under {
+  background: repeating-linear-gradient(270deg, var(--p-accent) 0 7px, transparent 7px 12px) 100% 100% / 100% 2px no-repeat;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fx-stitch-under {
+    animation: fx-stitch-under 640ms cubic-bezier(0.2, 0, 0, 1) both;
+  }
+}
+@keyframes fx-stitch-under {
+  from {
+    background-size: 0 2px;
+  }
+  to {
+    background-size: 100% 2px;
+  }
+}
+
+/* ── nav: the woven label ── */
+.fx-nav,
+.fx-menu,
+.fx-foot {
+  --p-bg: var(--f-blush);
+  --p-ink: var(--f-ink);
+  --p-muted: var(--f-meta);
+  --p-accent: var(--f-rose);
+  --p-on-accent: var(--f-sheet);
+  --p-line: var(--f-rule);
+  --p-focus: var(--f-ink);
+}
+.fx-menu,
+.fx-foot {
+  --p-bg: var(--f-sheet);
+}
+.fx-nav {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 120;
+  background: var(--p-bg);
+  color: var(--p-ink);
+  padding-block-start: env(safe-area-inset-top, 0px);
+}
+.fx-nav-in {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  block-size: var(--fx-nav-h);
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-inline: var(--fx-pad);
+}
+.rmhf-root .fx-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-inline-end: auto;
+  white-space: nowrap;
+  min-block-size: 44px;
+  color: inherit;
+  text-decoration: none;
+}
+.fx-brand-word {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+}
+.fx-brand-rmh {
+  font-family: var(--f-text);
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: var(--f-track);
+  text-transform: uppercase;
+}
+.fx-brand-name {
+  font-family: var(--f-display);
+  font-size: 26px;
+  line-height: 1;
+  letter-spacing: 0.01em;
+}
+.fx-mono-mark {
+  display: grid;
+  place-items: center;
+  inline-size: 34px;
+  block-size: 34px;
+  font-family: var(--f-display);
+  font-size: 18px;
+  letter-spacing: 0.02em;
+  border: 1.5px solid currentColor;
+  border-radius: 2px;
+}
+.fx-links {
+  display: flex;
+  gap: 6px;
+}
+.rmhf-root .fx-link-nav {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  padding-inline: 10px;
+  font-family: var(--f-text);
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: inherit;
+  text-decoration: none;
+  background: linear-gradient(var(--p-accent), var(--p-accent)) 10px calc(50% + 13px) / 0 2px no-repeat;
+  transition: background-size 200ms ease;
+}
+.rmhf-root .fx-link-nav:hover {
+  background-size: calc(100% - 20px) 2px;
+}
+.rmhf-root .fx-link-nav[aria-current='page'] {
+  color: var(--f-rose);
+  background-image: linear-gradient(var(--f-rose), var(--f-rose));
+  background-size: calc(100% - 20px) 2px;
+}
+.rmhf-root .fx-book {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  padding-inline: 18px;
+  font-family: var(--f-text);
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--p-on-accent);
+  background: var(--p-accent);
+  text-decoration: none;
+  transition:
+    background-color 160ms,
+    color 160ms;
+}
+.rmhf-root .fx-book:hover {
+  background: var(--p-ink);
+  color: var(--p-bg);
+}
+.fx-end {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.fx-toggle {
+  display: none;
+  min-block-size: 44px;
+  min-inline-size: 64px;
+  padding-inline: 14px;
+  font-family: var(--f-text);
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--p-ink);
+  background: transparent;
+  border: 1.5px solid var(--p-ink);
+  cursor: pointer;
+}
+@media (max-width: 1080px) {
+  .fx-links {
+    display: none;
+  }
+  .fx-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+@media (max-width: 560px) {
+  .rmhf-root .fx-book {
+    display: none;
+  }
+  .fx-brand-name {
+    font-size: 23px;
+  }
+  .fx-nav-in {
+    gap: 12px;
+  }
+}
+
+/* ── menu: pattern pieces on tissue paper ── */
+.fx-menu {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  padding-block-start: calc(var(--fx-nav-h) + env(safe-area-inset-top, 0px) + 2px);
+  background: var(--f-sheet);
+  color: var(--f-ink);
+  overflow-y: auto;
+}
+.fx-menu[hidden] {
+  display: none;
+}
+.fx-menu-in {
+  display: grid;
+  gap: 14px;
+  max-width: 860px;
+  margin-inline: auto;
+  padding: 22px var(--fx-pad) 56px;
+}
+.fx-menu h2 {
+  margin: 10px 0 0;
+  color: var(--f-ink-2);
+  font-weight: 400;
+}
+.fx-pieces {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.rmhf-root .fx-piece {
+  --hue: var(--f-rose);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-block-size: 112px;
+  padding: 14px 44px 12px 14px;
+  color: var(--f-ink);
+  text-decoration: none;
+  border: 1.5px solid var(--f-ink);
+  background:
+    linear-gradient(90deg, transparent calc(100% - 30px), var(--f-sheet) calc(100% - 30px)),
+    repeating-linear-gradient(135deg, var(--hue) 0 1.5px, transparent 1.5px 7px);
+}
+.rmhf-root .fx-piece::before,
+.rmhf-root .fx-piece::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: 50%;
+  inline-size: 9px;
+  block-size: 9px;
+  background: var(--f-sheet);
+  border: 1.5px solid var(--f-ink);
+  rotate: 45deg;
+}
+.rmhf-root .fx-piece::before {
+  inset-block-start: -6px;
+  border-inline-end: 0;
+  border-block-end: 0;
+}
+.rmhf-root .fx-piece::after {
+  inset-block-end: -6px;
+  border-inline-start: 0;
+  border-block-start: 0;
+}
+.rmhf-root .fx-piece .fx-grain {
+  position: absolute;
+  inset-block: 14px 14px;
+  inset-inline-end: 14px;
+  inline-size: 12px;
+  color: var(--f-ink);
+}
+.fx-piece-name {
+  font-family: var(--f-display);
+  font-size: 28px;
+  line-height: 1.05;
+  background: var(--f-sheet);
+  padding-inline-end: 6px;
+  align-self: flex-start;
+}
+.fx-piece-sub {
+  font-family: var(--f-text);
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  background: var(--f-sheet);
+  color: var(--f-ink-2);
+  align-self: flex-start;
+}
+.rmhf-root .fx-piece[aria-current='page'] {
+  background: var(--f-rose);
+  color: var(--f-sheet);
+}
+.rmhf-root .fx-piece[aria-current='page'] .fx-piece-name,
+.rmhf-root .fx-piece[aria-current='page'] .fx-piece-sub {
+  background: transparent;
+  color: var(--f-sheet);
+}
+.fx-piece-sm {
+  min-block-size: 76px;
+}
+.fx-piece-sm .fx-piece-name {
+  font-size: 19px;
+}
+.fx-menu :focus-visible {
+  outline: 2px solid var(--f-ink);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 2px var(--f-sheet);
+}
+
+/* ── footer: the care label ── */
+.fx-foot {
+  background: var(--f-sheet);
+  color: var(--f-ink);
+  margin-block-start: 0;
+  border-block-start: 1px solid var(--f-ink);
+  padding-block: 0 calc(28px + env(safe-area-inset-bottom, 0px));
+  font-family: 'Newsreader', Georgia, serif;
+}
+.fx-foot .fx-stitch {
+  inline-size: calc(100% - 2 * var(--fx-pad));
+  margin-inline: auto;
+  transform: translateY(14px);
+}
+.fx-foot-in {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 1fr 1.2fr;
+  gap: 36px;
+  padding-block: 52px 8px;
+}
+.fx-foot h2 {
+  margin: 0 0 12px;
+  font-weight: 400;
+  color: var(--f-ink-2);
+}
+.fx-foot-line {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: clamp(30px, 3.2vw, 44px);
+  line-height: 1.05;
+  letter-spacing: 0;
+}
+.fx-foot ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0;
+}
+.rmhf-root .fx-foot li a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  font-size: 17px;
+  color: inherit;
+}
+.fx-foot-note {
+  margin: 0;
+  font-size: 15px;
+  font-style: italic;
+  color: var(--f-ink-2);
+  max-inline-size: 36ch;
+  text-wrap: pretty;
+}
+.fx-care {
+  display: flex;
+  gap: 14px;
+  margin-block-start: 22px;
+  color: var(--f-ink);
+}
+.fx-care svg {
+  inline-size: 26px;
+  block-size: 26px;
+}
+.fx-foot-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 24px;
+  padding-block-start: 18px;
+  font-size: 14px;
+  color: var(--f-ink-2);
+}
+.rmhf-root .fx-foot-bottom a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  color: inherit;
+}
+.fx-foot :focus-visible {
+  outline: 2px solid var(--f-ink);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--f-sheet);
+}
+@media (max-width: 899px) {
+  .fx-foot-in {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px;
+  }
+  .fx-foot-in > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 560px) {
+  .fx-pieces {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ── status: a dropped stitch ── */
+.fx-status {
+  min-block-size: calc(100svh - var(--fx-nav-h) - 280px);
+  padding-block: clamp(48px, 9vw, 120px) clamp(48px, 7vw, 96px);
+}
+.fx-status-line {
+  position: relative;
+  block-size: 150px;
+  margin-block-end: 28px;
+  max-inline-size: 760px;
+}
+.fx-status-line svg {
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+.fx-status h1 {
+  margin: 0;
+  font-family: var(--f-display);
+  font-weight: 400;
+  font-size: clamp(48px, 9vw, 120px);
+  line-height: 0.92;
+  letter-spacing: 0;
+  text-wrap: balance;
+  max-inline-size: 14ch;
+}
+.fx-status p {
+  margin: 18px 0 0;
+  max-inline-size: 52ch;
+  font-size: 19px;
+  text-wrap: pretty;
+}
+.fx-status .fx-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-block-start: 28px;
+}
+.fx-status-line .thread {
+  stroke-dasharray: 7 5;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fx-status-line .thread {
+    animation: fx-thread 1.3s cubic-bezier(0.65, 0, 0.35, 1) both;
+  }
+  @keyframes fx-thread {
+    from {
+      clip-path: inset(-10px 100% -10px 0);
+    }
+    to {
+      clip-path: inset(-10px 0 -10px 0);
+    }
+  }
+}
+.rmhf-root:dir(rtl) .fx-status-line svg {
+  transform: scaleX(-1);
+}
+
+/* ── the one place the old pages' main-site-width styling must not leak ── */
+.rmhf-root[data-scene] main {
+  background: var(--p-bg);
+}

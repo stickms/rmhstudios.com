@@ -1,0 +1,376 @@
+/* RMH Capital: the first page (HomePage.tsx). */
+
+/* ── 1. the lead ────────────────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-home-lead {
+  align-items: stretch;
+}
+/* One line, running for several screens. It holds the top of the stretch; nothing sits on it. */
+.rmhc-root .rc-home-h1 {
+  margin-inline-start: -0.045em;
+  white-space: nowrap;
+}
+.rmhc-root .rc-home-h1 .rc-word,
+.rmhc-root .rc-home-h1 .rc-word > span {
+  display: inline;
+}
+.rmhc-root .rc-home-h1.is-rising .rc-word {
+  display: inline-block;
+  /* The mask reaches below the descenders; the margins give the line its height back. */
+  overflow: clip;
+  padding-block: 0.06em 0.22em;
+  margin-block: -0.06em -0.22em;
+  vertical-align: top;
+}
+.rmhc-root .rc-home-h1.is-rising .rc-word > span {
+  display: inline-block;
+}
+/* Beneath it, along the same stretch: the statement and the ways in, the two paragraphs, the figures. Their first
+   lines share one baseline; the gaps share out whatever the headline leaves, so the last figure ends where the
+   headline ends. */
+.rmhc-root .rc-home-under {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: clamp(48px, 7vw, 140px);
+  margin-block-start: clamp(28px, calc(var(--rc-h) * 0.08), 84px);
+}
+.rmhc-root .rc-home-statement {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rc-step);
+  inline-size: min(23rem, calc(100vw - 2 * var(--rc-pad)));
+}
+.rmhc-root .rc-home-statement .rc-actions {
+  margin-block-start: 4px;
+}
+.rmhc-root .rc-home-para {
+  inline-size: min(29rem, calc(100vw - 2 * var(--rc-pad)));
+}
+.rmhc-root .rc-home-para--short {
+  inline-size: min(23rem, calc(100vw - 2 * var(--rc-pad)));
+}
+.rmhc-root .rc-home-figures .rc-figure-k {
+  inline-size: min(12rem, 60vw);
+}
+
+/* A narrow or short screen: the headline wraps on its own screen and the rest follow it along the axis, each as its
+   own column (and its own snap point on touch). */
+@media (max-width: 819px), (max-height: 559px) {
+  .rmhc-root .rc-home-lead {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: calc(2 * var(--rc-pad));
+  }
+  .rmhc-root .rc-home-h1 {
+    inline-size: calc(100vw - 2 * var(--rc-pad));
+    margin-inline-start: 0;
+    font-size: min(calc(var(--rc-h) * 0.13), 11.5vw);
+    line-height: 0.96;
+    letter-spacing: -0.03em;
+    white-space: normal;
+    text-wrap: balance;
+  }
+  .rmhc-root .rc-home-under {
+    display: contents;
+  }
+  .rmhc-root .rc-home-statement {
+    inline-size: min(22rem, calc(100vw - 2 * var(--rc-pad)));
+  }
+}
+@media (max-width: 819px) and (pointer: coarse), (max-height: 559px) and (pointer: coarse) {
+  .rmhc-root .rc-home-lead > *,
+  .rmhc-root .rc-home-under > * {
+    scroll-snap-align: start;
+    scroll-margin-inline-start: var(--rc-pad);
+  }
+}
+
+/* ── 2. the arc ─────────────────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-home-arc-intro {
+  gap: var(--rc-step);
+}
+.rmhc-root .rc-home-arc-lede {
+  color: var(--rc-ink-2);
+}
+.rmhc-root .rc-home-st-text {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  inline-size: var(--rc-col);
+}
+.rmhc-root .rc-home-st-name {
+  text-wrap: balance;
+}
+.rmhc-root .rc-home-st-alias {
+  color: var(--rc-ink-2);
+  font-stretch: 110%;
+  font-weight: 560;
+}
+.rmhc-root .rc-home-st-short {
+  margin-block-start: 4px;
+  color: var(--rc-ink-2);
+}
+
+/* ── 3 to 5: a heading block, then the items along the axis ─────────────────────────────────────────────────── */
+.rmhc-root .rc-home-row {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(1.5 * var(--rc-pad));
+}
+.rmhc-root .rc-home-intro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--rc-step);
+  inline-size: min(21rem, calc(100vw - 2 * var(--rc-pad)));
+}
+.rmhc-root .rc-home-intro .rc-t-body {
+  color: var(--rc-ink-2);
+}
+.rmhc-root .rc-home-tickets {
+  display: flex;
+  align-items: stretch;
+  gap: 20px;
+}
+.rmhc-root .rc-home-tickets > li {
+  display: flex;
+}
+.rmhc-root .rc-home-letter-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  color: var(--rc-ink-3);
+}
+/* The title is the way in: a hit area at least 44px tall, however short the title. */
+.rmhc-root .rc-home-letter-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+}
+.rmhc-root .rc-home-letter-link:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+.rmhc-root .rc-home-letter-dek {
+  color: var(--rc-ink-2);
+}
+.rmhc-root .rc-home-letter-by {
+  margin-block-start: auto;
+  color: var(--rc-ink-3);
+}
+.rmhc-root .rc-home-page-link {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  block-size: 100%;
+  min-block-size: 44px;
+}
+.rmhc-root .rc-home-page-line {
+  color: var(--rc-ink-2);
+}
+.rmhc-root .rc-home-page-link .rc-cta-arrow {
+  margin-block-start: auto;
+}
+.rmhc-root .rc-home-page-link:hover .rc-home-page-title {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.16em;
+}
+
+/* ── 6. careers ─────────────────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-home-careers {
+  gap: var(--rc-step);
+  inline-size: calc(min(46rem, 100vw - 2 * var(--rc-pad)) + 2 * var(--rc-pad));
+}
+.rmhc-root .rc-home-careers-desc {
+  color: var(--rc-ink-2);
+}
+.rmhc-root .rc-home-careers .rc-actions {
+  margin-block-start: 4px;
+}
+
+/* ── a phone held upright: each screen used from top to bottom ───────────────────────────────────────────────── */
+@media (max-width: 819px) and (min-height: 560px) {
+  /* The lead is three screens: the headline above the statement and its actions; the two paragraphs; the figures. */
+  .rmhc-root .rc-home-lead {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: calc(100vw - 2 * var(--rc-pad));
+    grid-template-rows: auto auto minmax(0, 1fr);
+    column-gap: calc(2 * var(--rc-pad));
+    align-content: stretch;
+    min-inline-size: 0;
+  }
+  .rmhc-root .rc-home-h1 {
+    grid-area: 1 / 1 / -1 / 1;
+    font-size: clamp(2.5rem, 13.5vw, 3.75rem);
+  }
+  .rmhc-root .rc-home-statement {
+    grid-area: 3 / 1;
+    align-self: end;
+    inline-size: auto;
+  }
+  .rmhc-root .rc-home-statement .rc-t-title {
+    font-size: clamp(1.5rem, 7vw, 2rem);
+  }
+  .rmhc-root .rc-home-para {
+    grid-column: 2;
+    inline-size: auto;
+  }
+  .rmhc-root .rc-home-para:not(.rc-home-para--short) {
+    grid-row: 1;
+  }
+  /* Spans into the free row, so its height never squeezes the statement's row on the first screen. */
+  .rmhc-root .rc-home-para--short {
+    grid-row: 2 / -1;
+    margin-block-start: calc(2 * var(--rc-step));
+  }
+  .rmhc-root .rc-home-para p {
+    font-size: clamp(1.0625rem, 5vw, 1.3125rem);
+    line-height: 1.45;
+  }
+  /* Two paragraphs and a free foot: the figures follow on their own screen, stacked, spaced down its height. */
+  .rmhc-root .rc-home-figures {
+    grid-area: 1 / 3 / -1 / 3;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: var(--rc-step);
+  }
+  .rmhc-root .rc-home-figures > .rc-col {
+    flex: none;
+    inline-size: auto;
+    max-inline-size: none;
+    padding-inline: 0;
+    padding-block-start: var(--rc-step);
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--rc-line);
+  }
+  .rmhc-root .rc-home-figures > .rc-col:first-child {
+    border-block-start: 0;
+    padding-block-start: 0;
+  }
+  .rmhc-root .rc-home-figures .rc-figure-n {
+    font-size: clamp(2.75rem, 16vw, 4.25rem);
+  }
+  .rmhc-root .rc-home-figures .rc-figure-k {
+    inline-size: min(18rem, 100%);
+  }
+
+  /* The arc's intro: heading on top, the lede at the foot. */
+  .rmhc-root .rc-home-arc-intro .rc-t-display {
+    font-size: clamp(2.25rem, 10.5vw, 3rem);
+    line-height: 1;
+  }
+  .rmhc-root .rc-home-arc-lede {
+    margin-block-start: auto;
+    max-inline-size: 28rem;
+  }
+  /* A station: the name at the top, what it does and the way in sit just above the arc. */
+  .rmhc-root .rc-home-st-text {
+    block-size: 100%;
+    padding-block-end: calc(var(--rc-band) + var(--rc-step));
+  }
+  .rmhc-root .rc-home-st-name {
+    font-size: clamp(2rem, 9vw, 2.5rem);
+  }
+  .rmhc-root .rc-home-st-short {
+    margin-block-start: auto;
+  }
+
+  /* Deals, insights, firm: the heading block holds a screen, its way in at the foot. */
+  .rmhc-root .rc-home-row {
+    block-size: 100%;
+    align-items: stretch;
+  }
+  .rmhc-root .rc-home-intro {
+    block-size: 100%;
+  }
+  .rmhc-root .rc-home-intro > :nth-child(3) {
+    margin-block-start: auto;
+  }
+  .rmhc-root .rc-home-intro .rc-t-title,
+  .rmhc-root .rc-home-careers-title {
+    font-size: clamp(2.25rem, 10.5vw, 3rem);
+  }
+  .rmhc-root .rc-home-careers-title {
+    line-height: 1;
+  }
+  .rmhc-root .rc-home-intro .rc-t-title {
+    font-stretch: 112%;
+  }
+  .rmhc-root .rc-home-tickets > li > .rc-ticket {
+    block-size: 100%;
+    padding-block-start: 28px;
+  }
+  .rmhc-root .rc-home-tickets .rc-ticket-amount .rc-figure-n {
+    font-size: clamp(3rem, 17vw, 4.5rem);
+  }
+  /* The four letters, two to a screen. */
+  .rmhc-root .rc-home-letters {
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    grid-auto-columns: var(--rc-col);
+    column-gap: calc(1.5 * var(--rc-pad));
+    row-gap: var(--rc-step);
+    block-size: 100%;
+  }
+  .rmhc-root .rc-home-letters > .rc-col {
+    inline-size: auto;
+    padding-inline: 0;
+    padding-block-start: var(--rc-step);
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--rc-line);
+  }
+  .rmhc-root .rc-home-letters > .rc-col:nth-child(odd) {
+    border-block-start: 0;
+    padding-block-start: 0;
+  }
+  /* The firm's three pages: stacked on one screen under their heading. */
+  .rmhc-root .rc-home-firm .rc-home-row {
+    flex-direction: column;
+    gap: calc(2 * var(--rc-step));
+  }
+  .rmhc-root .rc-home-firm .rc-home-intro {
+    block-size: auto;
+  }
+  .rmhc-root .rc-home-firm .rc-cols {
+    flex-direction: column;
+    flex: 1 1 0;
+    min-block-size: 0;
+    inline-size: min(28rem, calc(100vw - 2 * var(--rc-pad)));
+  }
+  .rmhc-root .rc-home-firm .rc-col {
+    flex: 1 1 0;
+    min-block-size: 0;
+    inline-size: auto;
+    padding-inline: 0;
+    padding-block: var(--rc-step);
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--rc-line);
+  }
+  .rmhc-root .rc-home-firm .rc-col:first-child {
+    border-block-start: 0;
+    padding-block-start: 0;
+  }
+  .rmhc-root .rc-home-firm .rc-col:last-child {
+    padding-block-end: 0;
+  }
+  .rmhc-root .rc-home-firm .rc-home-page-link {
+    gap: 6px;
+  }
+
+  /* Careers: the heading at the top, the paragraph and the two actions at the foot. */
+  .rmhc-root .rc-home-careers-desc {
+    margin-block-start: auto;
+  }
+}
+@media (max-width: 819px) and (min-height: 560px) and (pointer: coarse) {
+  .rmhc-root .rc-home-letters > .rc-col:nth-child(odd) {
+    scroll-snap-align: start;
+    scroll-margin-inline-start: var(--rc-pad);
+  }
+}

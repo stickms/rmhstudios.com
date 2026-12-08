@@ -1,6 +1,7 @@
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import CollectionPage from '@/components/rmhfashion/site/CollectionPage';
 import { isCollectionId } from '@/lib/fashion/collection-ids';
+import albumCss from '@/components/rmhfashion/site/fashion-album.css?url';
 import { buildCanonical, buildMeta, ogCardPath } from '@/lib/seo';
 
 // The head reads its English names from here, not from components/rmhfashion/site/copy.ts: what a route touches
@@ -26,7 +27,7 @@ export const Route = createFileRoute('/rmh-fashion/collections/$id')({
         path,
         image: ogCardPath('section', 'fashion'),
       }),
-      links: [buildCanonical(path)],
+      links: [buildCanonical(path), { rel: 'stylesheet', href: albumCss }],
     };
   },
   component: Collection,

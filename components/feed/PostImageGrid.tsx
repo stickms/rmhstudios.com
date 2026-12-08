@@ -147,7 +147,8 @@ function GridImage({
  aspectRatio={1}
  sizes="(max-width: 640px) 50vw, 300px"
  className="h-full w-full"
- imgClassName="transition-transform duration-site group-hover:scale-[1.02]"
+ // transition-transform stays: it replaces BlurImage's opacity transition, so a tile appears without a fade.
+ imgClassName="transition-transform duration-site"
  priority={priority}
  />
  {altChip && <AltChip alt={alt} />}

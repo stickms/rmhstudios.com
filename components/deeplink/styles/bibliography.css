@@ -1,0 +1,84 @@
+/* /deeplink/bibliography: the shelf list, printed on the lapis. The title band is a marbled endpaper (Beaumont and
+   Fletcher, 1647, public domain; duotoned lapis-0 to lapis-2), so every pair in the band is measured against lapis-2:
+   gilt 7.55, text-soft 8.00, histogram gilt 7.55. The list is vellum-coloured type on lapis-1: text #efe4c6 12.2, text-soft
+   #c9bf9f 9.5, gilt 8.97, murex #d0a8ff 8.92 ("Cited on" links, underlined and labelled). Chips: 1px gilt border, label
+   gilt-hi 13.65; selected chips are gilt-filled with a lapis-0 label 10.0 and a check, never colour alone. */
+
+.dl-root[data-dl-page='bib'] { --pg-accent: #d0a8ff; }
+
+.bb { max-inline-size: 1600px; margin-inline: auto; padding-inline: var(--dl-pad); padding-block-end: clamp(56px, 8vw, 112px); color: var(--dl-text); }
+
+/* The marbled band: bleeds to the page padding's edge, holds the title and the year strip. */
+.bb-marble { margin-inline: calc(var(--dl-pad) * -1); background: var(--dl-lapis-2) url('/deeplink/marble-curl.webp') center / cover no-repeat; border-block-end: 1px solid var(--dl-gilt); }
+.bb-marble .bb-title { padding-inline: var(--dl-pad); padding-block-end: 12px; }
+.bb-marble .bb-strip { padding-inline: var(--dl-pad); }
+.dl-root .bb-h1 { font-style: italic; font-size: clamp(2.2rem, 6vw, 3rem); }
+.dl-root:lang(ar) .bb-h1 { font-style: normal; }
+.bb-title .dl-band-lede { color: var(--dl-text); }
+
+/* The year strip: gilt bars on the marble. */
+.bb-strip { position: relative; padding-block-end: 30px; }
+.bb-bars { direction: ltr; display: flex; align-items: stretch; block-size: 56px; border-block-end: 1px solid var(--dl-gilt); }
+.bb-year { position: relative; flex: 1 1 0; min-inline-size: 0; display: flex; align-items: flex-end; justify-content: center; }
+.bb-bar { position: absolute; inset-block-end: 0; inline-size: max(60%, 2px); background: var(--dl-gilt); min-block-size: 0; }
+.bb-bars:has(.bb-bar-topic) .bb-bar-all { background: var(--dl-gilt-lo); }
+.bb-year[data-selected='true'] .bb-bar-all, .bb-year[data-selected='true'] .bb-bar-topic { background: var(--pg-accent); outline: 1px solid var(--dl-gilt-hi); }
+.bb-year[data-selected='true']::after { content: ''; position: absolute; inset-inline: 0; inset-block-end: -5px; block-size: 3px; background: var(--dl-gilt-hi); }
+.bb-axis { direction: ltr; position: absolute; inset-inline: var(--dl-pad); inset-block-end: 4px; block-size: 18px; font-family: var(--dl-mono); font-size: 12px; color: var(--dl-text-soft); }
+.bb-tick { position: absolute; inset-block-start: 0; padding-inline-start: 4px; border-inline-start: 1px solid var(--dl-gilt); line-height: 18px; font-variant-numeric: tabular-nums; }
+
+/* Filters */
+.bb-instrument { padding-block: 16px 12px; display: grid; gap: 12px; }
+.dl-root .dl-btn.bb-filter-toggle { justify-self: start; min-inline-size: 120px; }
+.bb-filter-toggle[aria-expanded='true'] { background: var(--dl-gilt); color: var(--dl-lapis-0); }
+.bb-controls { display: none; gap: 12px 24px; }
+.bb-controls[data-open='true'] { display: grid; }
+@media (min-width: 900px) {
+  .dl-root .dl-btn.bb-filter-toggle { display: none; }
+  .bb-controls { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 300px); grid-template-areas: 'dec search' 'top top'; align-items: start; gap: 16px 24px; }
+  .bb-decades { grid-area: dec; }
+  .bb-search { grid-area: search; }
+  .bb-topics { grid-area: top; }
+}
+.bb-decades, .bb-topics { display: flex; flex-wrap: wrap; gap: 6px; }
+.dl-root .bb-chip { min-block-size: 44px; padding-inline: 14px; cursor: pointer; font-family: var(--dl-serif); font-size: 16px; font-variant-caps: all-small-caps; font-feature-settings: 'smcp', 'c2sc'; letter-spacing: 0.06em; background: transparent; color: var(--dl-gilt-hi); border: 1px solid var(--dl-gilt); }
+.dl-root:lang(ar) .bb-chip { font-variant-caps: normal; letter-spacing: 0; }
+.bb-chip:hover { border-color: var(--dl-gilt-hi); }
+.bb-chip[aria-pressed='true'] { background: var(--dl-gilt); color: var(--dl-lapis-0); font-weight: 600; }
+.bb-chip[aria-pressed='true']::before { content: '\2713\00a0'; }
+.bb-decades .bb-chip { min-inline-size: 60px; padding-inline: 8px; font-variant-numeric: lining-nums; }
+.bb-search { display: grid; gap: 2px; }
+.bb-search-label { font-size: 15px; color: var(--dl-text-soft); }
+.dl-root .bb-search input { min-block-size: 44px; font: inherit; font-size: 17px; padding-inline: 10px; background: var(--dl-lapis-0); color: var(--dl-text); border: 1px solid var(--dl-gilt); border-radius: 0; inline-size: 100%; }
+.bb-readout { font-size: 16px; color: var(--dl-text); display: flex; flex-wrap: wrap; align-items: center; gap: 0 2px; }
+.bb-readout-n { font-weight: 600; font-variant-numeric: lining-nums tabular-nums; }
+.dl-root .bb-clear { margin-inline-start: 14px; min-block-size: 44px; padding-inline: 6px; background: none; border: 0; cursor: pointer; font: inherit; color: var(--dl-gilt-hi); text-decoration: underline; text-underline-offset: 3px; }
+
+/* The list: reference at the start, annotation at the end, topic as a 4px gilt rule plus its word. */
+.bb-topic { padding-block-start: clamp(28px, 4vw, 56px); }
+.bb-topic-head { display: grid; gap: 4px; border-block-end: 1px solid var(--dl-gilt); padding-block-end: 10px; }
+@media (min-width: 900px) { .bb-topic-head { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: baseline; column-gap: 48px; } }
+.bb-topic-title { font-size: 22px; font-weight: 500; line-height: 1.2; color: var(--dl-gilt); }
+.bb-topic-note { font-size: 17px; color: var(--dl-text-soft); max-inline-size: 40em; text-wrap: pretty; }
+.bb-list { counter-reset: bb; }
+.bb-row { padding-block: 14px; border-block-end: 1px solid var(--dl-gilt-lo); scroll-margin-block-start: calc(var(--dl-bar-h) + 24px); counter-increment: bb; display: grid; gap: 6px 48px; }
+@media (min-width: 900px) { .bb-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.bb-row:target { background: rgb(19 35 94 / 0.7); box-shadow: -8px 0 0 rgb(19 35 94 / 0.7), 8px 0 0 rgb(19 35 94 / 0.7); }
+.bb-ref { font-size: 18px; line-height: 1.45; border-inline-start: 4px solid var(--dl-gilt); padding-inline-start: 12px; text-wrap: pretty; overflow-wrap: anywhere; }
+.bb-authors { font-variant-caps: all-small-caps; font-feature-settings: 'smcp', 'c2sc'; font-synthesis-small-caps: none; letter-spacing: 0.06em; font-weight: 500; }
+.dl-root:lang(ar) .bb-authors { font-variant-caps: normal; letter-spacing: 0; }
+.bb-year-n { font-variant-numeric: oldstyle-nums; }
+.bb-work { font-style: italic; color: var(--dl-gilt-hi); }
+.bb-venue { font-style: normal; }
+.bb-note { font-size: 17px; line-height: 1.45; color: var(--dl-text-soft); display: grid; gap: 4px; align-content: start; }
+.bb-cited { font-size: 16px; display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.5em; }
+.bb-cited > span:not(.bb-cited-label) { display: inline-flex; align-items: center; }
+.dl-root .bb-cited a { display: inline-flex; align-items: center; min-block-size: 44px; min-inline-size: 44px; }
+.bb-cited-label { font-variant-caps: all-small-caps; font-feature-settings: 'smcp', 'c2sc'; letter-spacing: 0.08em; font-weight: 600; color: var(--dl-text); }
+.dl-root .bb-cited a { color: #d0a8ff; text-decoration: underline; text-underline-offset: 3px; }
+.bb-empty { padding-block: 48px; font-style: italic; font-size: 20px; }
+
+@keyframes bb-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@media (prefers-reduced-motion: no-preference) {
+  .bb-bar { transform-origin: bottom; animation: bb-grow 360ms var(--dl-ease-draw) both; }
+}

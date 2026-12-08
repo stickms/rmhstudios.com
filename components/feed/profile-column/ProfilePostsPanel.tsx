@@ -34,7 +34,7 @@ export function ProfilePostsPanel({
       {items.length === 0 && loadingItems && (
         <Spine aria-busy="true">
           <LoadingStatus label={t('loading-posts', { defaultValue: 'Loading posts…' })} />
-          <SpineStationSkeleton />
+          <SpineStationSkeleton numbered />
           <RMHarkCardSkeletons count={4} />
         </Spine>
       )}

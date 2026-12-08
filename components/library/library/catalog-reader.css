@@ -206,7 +206,12 @@
 .lib-coll-tile__btn:hover .lib-book__cover,
 .lib-coll-tile__btn:focus-visible .lib-book__cover {
   transform: translateY(-8px) rotateX(5deg) rotateY(-30deg);
-  /* Soft, straight-down depth that grows with the lift — no harsh diagonal blob. */
+}
+
+/* Soft, straight-down depth that grows with the lift — no harsh diagonal blob. Keyboard focus only: the pointer's
+   lift has shipped without it since 2026-10-22 (the build stripped hover shadows), and the shelf keeps that look. */
+.lib-book:focus-visible .lib-book__cover,
+.lib-coll-tile__btn:focus-visible .lib-book__cover {
   box-shadow:
     0 24px 46px rgba(2, 10, 28, 0.45),
     0 8px 16px rgba(2, 10, 28, 0.34);

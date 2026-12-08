@@ -1,0 +1,91 @@
+/* RMH Research, authors index: a walnut poster over a slopegraph, then the roll on vellum. Prefix `au-`. Linked only by
+   app/routes/rmh-research/authors/index.tsx. The figure reads left to right whatever the page direction; the poster is
+   cropped at the inline end. */
+
+.au { --pg-hi: var(--vellum-2); --pg-tint: var(--wax); font-size: 17px; line-height: 1.5; }
+.au a { color: inherit; }
+.au-wrap { max-width: 1240px; margin-inline: auto; padding-inline: var(--pad); }
+
+/* ── poster: one walnut scene, the head and the figure together ── */
+.au-scene { background: var(--walnut); color: var(--on-walnut); }
+.au-head { position: relative; overflow: hidden; padding-top: calc(var(--nav-h) + clamp(12px, 2vw, 24px)); }
+.au-poster {
+  font-family: var(--display); font-style: italic; font-weight: 900; text-transform: uppercase; color: var(--on-walnut);
+  font-size: clamp(72px, 19vw, 300px); line-height: 0.86; letter-spacing: -0.02em; white-space: normal; overflow-wrap: normal; margin-inline-start: -0.04em; padding-block-start: 0.04em; user-select: none;
+}
+.au-head-in { max-width: 1240px; margin-inline: auto; padding: clamp(18px, 2.6vw, 32px) var(--pad) clamp(36px, 5vw, 64px); display: grid; gap: 12px; justify-items: start; }
+.au-head .crumbs { margin-bottom: 4px; }
+.au-title { font-family: var(--display); font-weight: 700; font-size: clamp(32px, 4.4vw, 52px); line-height: 1.05; letter-spacing: -0.01em; }
+.au-head .folio-rule { --rule-w: 9rem; }
+.au-lede { max-width: 40ch; font-size: clamp(19px, 2vw, 23px); line-height: 1.4; font-style: italic; color: var(--on-walnut-2); text-wrap: balance; }
+.au-link { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; font-weight: 600; display: inline-flex; align-items: center; min-height: 44px; color: var(--wax-hi); }
+.au-link:hover { text-decoration-thickness: 2px; }
+
+/* ── the figure, on the same walnut ── */
+.au-band { border-top: 1px solid var(--walnut-3); padding-block: clamp(40px, 6vw, 84px); }
+.au-h2 { font-family: var(--display); font-weight: 700; font-size: clamp(36px, 5.4vw, 64px); line-height: 1; letter-spacing: -0.01em; text-wrap: balance; }
+.au-how { max-width: 52ch; margin-top: 14px; font-size: 17px; color: var(--on-walnut-2); }
+.au-key { display: none; flex-wrap: wrap; gap: 8px 24px; margin-top: 16px; font-size: 15px; }
+.au-key span { display: inline-flex; align-items: center; gap: 10px; }
+.au-key line { stroke: var(--on-walnut); stroke-width: 2.5; }
+.au-key .is-up line { stroke: var(--wax-hi); }
+.au-key .is-down line, .au-ln.is-down .au-path { stroke-dasharray: 7 5; }
+.au-key .is-level line, .au-ln.is-level .au-path { stroke-dasharray: 1.5 5; stroke-linecap: round; }
+.au-fig { direction: ltr; margin-top: 24px; display: none; }
+@media (min-width: 760px) { .au-fig { display: block; } .au-key, .au-caption { display: flex; } }
+.au-svg { display: block; width: 100%; height: auto; }
+.au-axis-t { fill: var(--on-walnut); font: 600 14px 'Spectral', Georgia, serif; letter-spacing: 0.14em; text-transform: lowercase; font-variant-caps: all-small-caps; }
+.au-tick line { stroke: var(--on-walnut); stroke-opacity: 0.16; }
+.au-tick text { fill: var(--on-walnut-2); font: 400 13px var(--mono); }
+.au-axis { stroke: var(--on-walnut-2); stroke-opacity: 0.7; stroke-width: 1.5; }
+.au-path { fill: none; stroke: var(--on-walnut-2); stroke-width: 1.6; }
+/* lines that rise (r above h) carry the one accent at rest; the rest stay quiet */
+.au-ln.is-up .au-path { stroke: var(--wax-hi); stroke-width: 1.8; }
+.au-hit { fill: none; stroke: transparent; stroke-width: 12; cursor: pointer; }
+.au-name { fill: var(--on-walnut); font: 500 13.5px 'Spectral', Georgia, serif; cursor: pointer; }
+.au-ln.is-dim .au-path { stroke-opacity: 0.12; }
+.au-ln.is-dim .au-name { fill-opacity: 0.12; }
+.au-fig[data-hot] .au-ln:not(.is-on) { opacity: 0.3; }
+.au-ln.is-on .au-path { stroke: var(--wax-hi); stroke-width: 3.4; }
+.au-ln.is-on .au-name { fill: var(--wax-hi); font-weight: 700; }
+.au-caption { display: none; min-height: 1.6em; margin-top: 14px; font-size: 18px; font-weight: 600; color: var(--on-walnut); }
+
+/* ── the roll ── */
+.au-roll { padding-block: clamp(36px, 5vw, 64px) clamp(56px, 8vw, 112px); }
+.au-controls { display: grid; gap: 18px; }
+.au-group { display: grid; gap: 8px; }
+.au-label { font-size: 14px; letter-spacing: 0.14em; text-transform: lowercase; font-variant-caps: all-small-caps; font-weight: 600; color: var(--sepia); }
+.au-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.au-chip { min-height: 44px; padding-inline: 14px; font: 700 14px 'Spectral', Georgia, serif; letter-spacing: 0.04em; background: transparent; color: var(--ink); border: 2px solid var(--ink); border-radius: 0; cursor: pointer; }
+.au-chip:hover { background: var(--pg-hi); }
+.au-chip[aria-pressed='true'] { background: var(--ink); color: var(--vellum); }
+.au-count { margin-top: 26px; margin-bottom: 10px; font-weight: 600; }
+.au-empty { padding-block: 32px; font-weight: 600; }
+.au-rowhead { display: none; }
+.au-rows { list-style: none; padding: 0; border-top: 1px solid var(--ink); }
+.au-row { position: relative; display: grid; grid-template-columns: 30px minmax(0, 1fr) auto auto 28px; gap: 2px 14px; align-items: center; padding-block: 12px; border-bottom: 1px solid var(--rule); }
+.au-row.is-on { background: var(--pg-hi); }
+.au-rank { font-weight: 700; font-size: 15px; }
+.au-who { display: grid; min-width: 0; }
+.au-name-link { font-family: var(--display); font-size: 20px; font-weight: 600; line-height: 1.25; text-decoration: none; }
+.au-name-link:hover { color: var(--wax); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.au-name-link { display: inline-flex; align-items: center; min-height: 44px; }
+.au-role { font-size: 14px; color: var(--sepia); }
+.au-field, .au-cell.au-opt { display: none; }
+.au-cell { display: flex; flex-direction: column; align-items: flex-end; font-size: 16px; }
+.au-k { font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--sepia); }
+.au-r { font-size: 19px; }
+.au-glyph { display: block; }
+.au-glyph line { stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }
+.au-glyph.is-down line { stroke-dasharray: 4 3; }
+.au-glyph.is-level line { stroke-dasharray: 0.5 3.5; }
+@media (min-width: 760px) {
+  .au-glyph { display: none; }
+  .au-rowhead, .au-row { grid-template-columns: 44px minmax(0, 1fr) 180px 72px 96px 56px 64px; gap: 0 16px; }
+  .au-rowhead { display: grid; padding-block: 10px; border-top: 3px solid var(--ink); font-size: 14px; letter-spacing: 0.14em; text-transform: lowercase; font-variant-caps: all-small-caps; font-weight: 600; color: var(--sepia); }
+  .au-rows { border-top: 1px solid var(--ink); }
+  .au-rowhead > :nth-child(n + 4) { text-align: end; }
+  .au-field { display: block; font-size: 15px; }
+  .au-cell, .au-cell.au-opt { display: block; text-align: end; }
+  .au-k { position: absolute; width: 1px; height: 1px; overflow: clip; clip-path: inset(50%); white-space: nowrap; }
+}

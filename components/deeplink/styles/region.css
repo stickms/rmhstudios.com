@@ -1,0 +1,68 @@
+/* /deeplink/atlas/$region: the specimen plate. Lapis-1 ground, the engraved hemisphere in gilt line inside a double gilt
+   frame, the region inked in its own pigment (components/deeplink/palette.ts; each 8.6 to 13.3 on lapis-1). The caveat is
+   lapis-2 with text 11.60 and a gilt start rule. Gilt #d9b65c 8.97 on lapis-1; text-soft #c9bf9f 9.5. */
+
+.dl-root[data-dl-page='region'] { --pg-accent: #ffb35c; }
+
+.rg { color: var(--dl-text); }
+.rg-split { max-inline-size: 1600px; margin-inline: auto; display: grid; }
+@media (min-width: 960px) {
+  .rg-split { grid-template-columns: 55fr 45fr; align-items: start; }
+  .rg[data-side='end'] .rg-split { grid-template-columns: 45fr 55fr; }
+  .rg[data-side='end'] .rg-stage { order: 2; }
+}
+
+/* The specimen: held in place while the notes pass, on a wide screen that is tall enough for it. */
+.rg-stage { padding: clamp(18px, 3vw, 48px) var(--dl-pad); display: grid; gap: 20px; align-content: start; min-inline-size: 0; }
+@media (min-width: 960px) and (min-height: 600px) { .rg-stage { position: sticky; inset-block-start: var(--dl-bar-h); min-block-size: calc(100svh - var(--dl-bar-h)); align-content: center; } }
+.rg-specimen { margin: 0; display: grid; gap: 12px; }
+.rg-frame { position: relative; padding: clamp(14px, 2.4vw, 32px); border: 4px double var(--dl-gilt); outline: 1px solid var(--dl-gilt-lo); outline-offset: -8px; background: rgb(5 11 36 / 0.45); }
+.rg-frame > .dl-orn-corner { inset-block-start: 8px; inset-inline-start: 8px; }
+.rg-frame > .dl-orn-corner.dl-orn-end { inset-inline-start: auto; inset-inline-end: 8px; transform: scaleX(-1); }
+.rg-plate { inline-size: 100%; block-size: auto; overflow: visible; }
+.rg-base { fill: var(--dl-gilt); opacity: 0.85; }
+.rg-wash { fill: var(--pg-accent); opacity: 0.16; }
+.rg-lit { fill: var(--pg-accent); }
+.rg-outline { fill: none; stroke: var(--pg-accent); stroke-width: 2; }
+.rg-outline[data-deep] { stroke-dasharray: 7 5; }
+.rg-cross { fill: none; stroke: var(--dl-gilt); stroke-width: 0.8; opacity: 0.35; vector-effect: non-scaling-stroke; }
+@media (prefers-reduced-motion: no-preference) {
+  .rg-outline:not([data-deep]) { stroke-dasharray: 1; stroke-dashoffset: 1; animation: rg-draw 900ms var(--dl-ease-draw) 150ms forwards; }
+  .rg-wash { animation: rg-wash 900ms ease 300ms both; }
+}
+@keyframes rg-draw { to { stroke-dashoffset: 0; } }
+@keyframes rg-wash { from { opacity: 0; } }
+.rg-cap { display: flex; flex-wrap: wrap; gap: 2px 18px; font-style: italic; font-size: 16px; color: var(--dl-text-soft); }
+.rg-cap span + span::before { content: '· '; }
+.rg-deep { color: var(--pg-accent); }
+.rg-inset { margin: 0; justify-self: start; display: grid; grid-template-columns: 110px minmax(0, 24ch); gap: 12px; align-items: end; }
+.rg-inset img { inline-size: 110px; block-size: auto; background: var(--dl-vellum); padding: 6px; outline: 1px solid var(--dl-gilt); outline-offset: -1px; box-shadow: inset 0 0 0 5px var(--dl-vellum), inset 0 0 0 6px var(--dl-gilt-lo); }
+.rg-inset figcaption { font-style: italic; font-size: 15px; color: var(--dl-text-soft); line-height: 1.35; }
+
+/* The notes */
+.rg-text { padding: clamp(24px, 4vw, 64px) var(--dl-pad) clamp(48px, 8vw, 112px); display: grid; gap: clamp(28px, 4vw, 48px); align-content: start; min-inline-size: 0; }
+.rg-head { position: relative; display: grid; gap: 8px; isolation: isolate; }
+.rg-bignum { position: absolute; inset-block-start: -0.12em; inset-inline-end: -0.04em; z-index: -1; font-family: var(--dl-fell); font-size: clamp(84px, 16vw, 240px); line-height: 0.8; color: transparent; -webkit-text-stroke: 1px color-mix(in srgb, var(--pg-accent) 28%, transparent); letter-spacing: -0.04em; pointer-events: none; user-select: none; }
+.rg-plate-no { font-size: 18px; color: var(--dl-gilt); }
+.rg-h1 { font-family: var(--dl-fell); font-weight: 400; font-size: clamp(2.6rem, 8vw, 4.5rem); line-height: 1.02; color: var(--dl-gilt); text-wrap: balance; overflow-wrap: anywhere; }
+.dl-root:lang(ar) .rg-h1, .dl-root:lang(ar) .rg-note-h, .dl-root:lang(ar) .rg-theme { font-family: var(--dl-serif); line-height: 1.3; }
+.rg-theme { font-family: var(--dl-fell); font-style: italic; font-size: clamp(20px, 2.2vw, 28px); color: var(--pg-accent); }
+.rg-lede { font-size: 20px; line-height: 1.5; max-inline-size: 34em; text-wrap: pretty; color: var(--dl-text); }
+.rg-notes { display: grid; gap: clamp(22px, 3vw, 36px); }
+.rg-note { display: grid; grid-template-columns: 3em minmax(0, 1fr); gap: 0 8px; border-block-start: 1px solid var(--dl-gilt-lo); padding-block-start: 14px; }
+.rg-note-n { font-family: var(--dl-fell); font-size: 20px; color: var(--dl-gilt); font-variant-numeric: lining-nums; }
+.rg-note-h { font-family: var(--dl-fell); font-weight: 400; font-size: 23px; line-height: 1.2; text-wrap: balance; margin-block-end: 6px; color: var(--dl-gilt-hi); }
+.rg-p { font-size: 19px; line-height: 1.58; max-inline-size: 60ch; text-wrap: pretty; }
+.rg-caveat-wrap { border-block-start: 0; padding-block-start: 0; }
+.rg-caveat { background: var(--dl-lapis-2); color: var(--dl-text); padding: 18px 20px; border-inline-start: 1px solid var(--dl-gilt); display: grid; gap: 6px; }
+.rg-caveat-h { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 500; color: var(--dl-gilt); }
+.rg-caveat-h svg { fill: none; stroke: var(--dl-gilt); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; flex: none; }
+.rg-refs { padding-block-start: 8px; }
+.rg-pn { display: grid; border-block: 1px solid var(--dl-gilt); }
+@media (min-width: 640px) { .rg-pn { grid-template-columns: 1fr 1fr 1fr; } .rg-pn-link + .rg-pn-link { border-inline-start: 1px solid var(--dl-gilt-lo); padding-inline-start: 16px; } }
+.dl-root .rg-pn-link { display: grid; gap: 2px; align-content: center; min-block-size: 80px; padding-block: 12px; text-decoration: none; }
+.rg-pn-k { font-size: 15px; font-variant-caps: all-small-caps; font-feature-settings: 'smcp', 'c2sc'; letter-spacing: 0.1em; color: var(--dl-text-soft); }
+.rg-pn-v { font-family: var(--dl-fell); font-size: 22px; line-height: 1.15; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; text-decoration-color: var(--nb, var(--dl-gilt)); color: var(--dl-gilt-hi); }
+.dl-root:lang(ar) .rg-pn-v { font-family: var(--dl-serif); }
+.rg-pn-all .rg-pn-v { text-decoration-color: var(--dl-gilt); }
+@media (max-width: 639px) { .rg-pn-link + .rg-pn-link { border-block-start: 1px solid var(--dl-gilt-lo); } }

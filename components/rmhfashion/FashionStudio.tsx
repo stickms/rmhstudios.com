@@ -20,6 +20,7 @@
 import {
   lazy,
   useCallback,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -81,7 +82,22 @@ const FashionStage =
  * `initial` is the outfit the stage opens with: a look from the collections (`?look=` on /rmh-fashion/studio), or
  * the default everyday outfit when it is left out.
  */
-export function FashionStudio({ initial }: { initial?: Outfit } = {}) {
+export interface StudioMeasure {
+  /** The figure's height in whole centimetres. */
+  heightCm: number;
+  /** The outermost garment's thickness off the skin in millimetres, 0 when nothing is worn. */
+  layerMm: number;
+  /** The id of that outermost garment, or null. */
+  layer: string | null;
+  /** How many garments are worn. */
+  count: number;
+}
+
+/**
+ * `onMeasure`, when given, is told the figure's height and its outermost layer whenever either changes. It is read-only:
+ * the page around the stage uses it to draw dimension lines, and nothing in the studio depends on it.
+ */
+export function FashionStudio({ initial, onMeasure }: { initial?: Outfit; onMeasure?: (m: StudioMeasure) => void } = {}) {
   const {
     t,
     garments,
@@ -108,6 +124,17 @@ export function FashionStudio({ initial }: { initial?: Outfit } = {}) {
         outfit,
       ],
     );
+  useEffect(() => {
+    if (!onMeasure) return;
+    const outer = worn[worn.length - 1];
+    onMeasure({
+      heightCm: Math.round(outfit.figure.height * 100),
+      layerMm: outer ? Math.round(outer.garment.offset * 1000) : 0,
+      layer: outer ? outer.garment.id : null,
+      count: worn.length,
+    });
+  }, [onMeasure, outfit.figure.height, worn]);
+
   const rail =
     useMemo(
       () =>
@@ -177,10 +204,10 @@ export function FashionStudio({ initial }: { initial?: Outfit } = {}) {
       <header className="flex flex-col gap-2">
         <p className="max-w-prose text-site-text-muted">
           {t(
-            'lede',
+            'lede-fit',
             {
               defaultValue:
-                'A wardrobe built around the person wearing it. Nothing here has a shape of its own — every garment is the part of the body it covers, plus its own thickness, so change the figure and the clothes change with it. Dress it, dye it, turn it, and poke it to send a wave across the whole outfit.',
+                'A wardrobe built around the person wearing it. Nothing here has a shape of its own: every garment is the part of the body it covers, plus its own thickness, so change the figure and the clothes change with it. Dress it, dye it, turn it, and poke it to send a wave across the whole outfit.',
             },
           )}
         </p>

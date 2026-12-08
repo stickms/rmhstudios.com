@@ -27,13 +27,13 @@ import {
   formatLocation,
   formatPostedAt,
   formatPrice,
+  formatUsd,
   formatSqft,
   propertyTypeLabel,
   statusLabel,
 } from '@/lib/homes/format';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
-import { formatUsd } from './PriceHistory';
 import { FavoriteButton } from './FavoriteButton';
 
 interface ListingCardProps {

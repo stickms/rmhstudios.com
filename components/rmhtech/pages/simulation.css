@@ -1,0 +1,384 @@
+/* /adaptive-intelligence/simulation/$simulation: a line-printer job listing on green-bar fanfold paper, on a dark desk.
+   The band tint is set per study on the wrapper (--lp-band). Contrast of ink #1b221e on every band tint >= 13; muted
+   #3d4a42 on the tints >= 7.4; red #a3281f >= 5.9 on paper #f4f6ee and on the tints. Every vertical measure is a
+   multiple of --lh so the three-line bands sit under the lines. */
+.ai-p-simulation {
+  --p-bg: #2a2d29;
+  --p-ink: #f1f3ea;
+  --p-mute: #b7bdb0;
+  --p-accent: #a3281f;
+  --lp-paper: #f4f6ee;
+  --lp-ink: #1b221e;
+  --lp-mute: #3d4a42;
+  --lp-band: #cfe8d3;
+  --lp-red: #a3281f;
+  --lh: 22px;
+  --feed: 44px;
+  --gutter: 56px;
+  --p-display: 'PT Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+.lp {
+  padding: clamp(16px, 3vw, 40px) clamp(8px, 2vw, 24px) 72px;
+}
+.lp-sheet {
+  position: relative;
+  max-inline-size: 1000px;
+  margin-inline: auto;
+  color: var(--lp-ink);
+  background-color: var(--lp-paper);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    var(--lp-band) 0,
+    var(--lp-band) calc(var(--lh) * 3),
+    transparent calc(var(--lh) * 3),
+    transparent calc(var(--lh) * 6)
+  );
+  font-family: 'PT Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  font-size: 13px;
+  line-height: var(--lh);
+}
+.lp-sheet :lang(ar) {
+  font-family: 'IBM Plex Sans Arabic', var(--ai-text);
+}
+.lp-feed {
+  position: absolute;
+  inset-block: 0;
+  inline-size: var(--feed);
+  background-color: rgba(27, 34, 30, 0.05);
+  background-image: radial-gradient(circle at 50% 50%, var(--p-bg) 0 6px, transparent 6.6px);
+  background-size: 100% 24px;
+  background-position: 0 6px;
+}
+.lp-feed--a {
+  inset-inline-start: 0;
+  border-inline-end: 1px dashed rgba(27, 34, 30, 0.5);
+}
+.lp-feed--b {
+  inset-inline-end: 0;
+  border-inline-start: 1px dashed rgba(27, 34, 30, 0.5);
+}
+.lp-page {
+  position: relative;
+  counter-reset: seq;
+  padding-block: calc(var(--lh) * 2) calc(var(--lh) * 2);
+  padding-inline: calc(var(--feed) + 24px);
+  text-shadow: 0.35px 0 0 currentColor;
+}
+.tmc-root .lp-page :where(h1, h2, p, ol, ul, dl, dd, dt, pre) {
+  font-family: inherit;
+  font-weight: 400;
+  font-size: inherit;
+  line-height: var(--lh);
+  margin: 0;
+  letter-spacing: 0;
+  text-transform: none;
+  text-wrap: wrap;
+}
+.lp-banner {
+  display: grid;
+  align-items: center;
+  justify-items: start;
+  block-size: calc(var(--lh) * var(--banner-lines, 8));
+  overflow: hidden;
+}
+.lp-banner-svg {
+  display: block;
+  inline-size: min(100%, calc(var(--cols) * 20px));
+  block-size: auto;
+  fill: var(--lp-ink);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lp-banner-svg rect {
+    animation: lp-print 1ms steps(1) both;
+    animation-delay: calc(var(--y) * 80ms + 60ms);
+  }
+  @keyframes lp-print {
+    from {
+      opacity: 0;
+    }
+  }
+}
+.lp-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 3ch;
+  position: relative;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+.lp-fold::after {
+  content: '';
+  position: absolute;
+  inset-inline: calc(-1 * (var(--feed) + 24px));
+  inset-block-end: 0;
+  border-block-end: 1px dashed rgba(27, 34, 30, 0.55);
+}
+.lp-link {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+.lp-link:hover {
+  color: var(--lp-red);
+}
+.lp-line .lp-link {
+  display: inline-block;
+  padding-block: calc(var(--lh) / 2);
+  min-block-size: 44px;
+  box-sizing: border-box;
+}
+.lp-sec {
+  display: block;
+  padding-block-end: var(--lh);
+}
+.lp-tag {
+  letter-spacing: 0.08em;
+  color: var(--lp-red);
+  padding-block-start: var(--lh);
+}
+.tmc-root .lp-page .lp-h1 {
+  font-size: clamp(19px, 2.4vw, 26px);
+  line-height: calc(var(--lh) * 2);
+  max-inline-size: 36ch;
+  text-wrap: balance;
+}
+.tmc-root .lp-page .lp-h2 {
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-size: 12px;
+  padding-block-start: var(--lh);
+}
+.lp-r {
+  position: relative;
+  counter-increment: seq 10;
+  padding-inline-start: var(--gutter);
+  max-inline-size: calc(var(--gutter) + 74ch);
+  overflow-wrap: anywhere;
+}
+.lp-r::before {
+  content: counter(seq);
+  content: counter(seq) / '';
+  position: absolute;
+  inset-inline-start: 0;
+  inline-size: calc(var(--gutter) - 14px);
+  text-align: end;
+  font-size: 11px;
+  color: var(--lp-mute);
+  text-shadow: none;
+}
+.lp-q-text {
+  font-size: 15px;
+}
+.lp-note {
+  color: var(--lp-mute);
+}
+.lp-fact {
+  display: grid;
+  grid-template-columns: 13ch minmax(0, 1fr);
+  column-gap: 2ch;
+}
+.lp-fact dt {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: 12px;
+}
+.lp-fact dt::after {
+  content: ' ................................................';
+  content: ' ................................................' / '';
+  color: var(--lp-mute);
+}
+.lp-step {
+  display: grid;
+  grid-template-columns: 8ch minmax(0, 1fr);
+  column-gap: 2ch;
+}
+.lp-step-n {
+  letter-spacing: 0.05em;
+  color: var(--lp-mute);
+}
+.lp-step strong {
+  font-weight: 400;
+  text-shadow: 0.7px 0 0 currentColor;
+}
+.lp-list .lp-r {
+  padding-inline-start: calc(var(--gutter) + 3ch);
+}
+.lp-list .lp-r::after {
+  content: '*';
+  position: absolute;
+  inset-inline-start: var(--gutter);
+}
+.lp-plot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-inline-start: var(--gutter);
+  block-size: calc(var(--lh) * var(--fig-lines, 16));
+  max-inline-size: 640px;
+  box-shadow: inset 0 0 0 1px var(--lp-ink);
+  padding-inline: 8px;
+  text-shadow: none;
+}
+.lp-fig {
+  display: block;
+  block-size: 100%;
+  inline-size: auto;
+  max-inline-size: 100%;
+  aspect-ratio: 400 / 260;
+  overflow: visible;
+}
+.lp-ax text {
+  font: 400 10px/1 'PT Mono', ui-monospace, monospace;
+  fill: var(--lp-ink);
+}
+.lp-ax line {
+  stroke: var(--lp-ink);
+  stroke-width: 1;
+}
+.lp-lab {
+  font: 400 11px/1 'PT Mono', ui-monospace, monospace;
+  fill: var(--lp-ink);
+}
+.lp-big {
+  font: 400 40px/1 'PT Mono', ui-monospace, monospace !important;
+}
+.lp-dot {
+  fill: var(--lp-ink);
+}
+.lp-dot--o {
+  fill: var(--lp-paper);
+  stroke: var(--lp-ink);
+  stroke-width: 1.5;
+}
+.lp-th {
+  stroke: var(--lp-ink);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+}
+.lp-bar {
+  fill: var(--lp-ink);
+}
+.lp-bar--i {
+  stroke: var(--lp-ink);
+  stroke-width: 1.2;
+}
+.lp-hatch {
+  stroke: var(--lp-ink);
+  stroke-width: 1.4;
+}
+.lp-node {
+  fill: var(--lp-ink);
+}
+.lp-trace {
+  fill: none;
+  stroke: var(--lp-ink);
+  stroke-width: 1.8;
+}
+.lp-trace--b {
+  stroke-dasharray: 6 3;
+}
+.lp-trace--q8 {
+  stroke-width: 1.2;
+}
+.lp-trace--q4 {
+  stroke-width: 1.4;
+  stroke-dasharray: 4 2;
+}
+.lp-trace--q2 {
+  stroke-width: 2.2;
+  stroke-dasharray: 1 3;
+  stroke-linecap: round;
+}
+.lp-pre {
+  display: block;
+  margin-inline-start: var(--gutter);
+  padding: var(--lh) 12px;
+  box-shadow: inset 0 0 0 1px var(--lp-ink);
+  overflow-x: auto;
+  white-space: pre;
+  font-size: 12.5px;
+  max-inline-size: 640px;
+}
+.lp-refs .lp-r {
+  font-size: 12.5px;
+}
+.lp-pager {
+  display: block;
+  padding-block-start: var(--lh);
+}
+.lp-pager a {
+  display: block;
+  padding-block: calc(var(--lh) / 2);
+  min-block-size: 44px;
+  box-sizing: border-box;
+  margin-inline-start: var(--gutter);
+  max-inline-size: 74ch;
+}
+.lp-pager-k {
+  display: inline-block;
+  min-inline-size: 9ch;
+  color: var(--lp-mute);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 11px;
+  text-decoration: none;
+}
+
+@media (max-width: 719px) {
+  .ai-p-simulation {
+    --lh: 20px;
+    --feed: 20px;
+    --gutter: 34px;
+    --banner-lines: 5;
+    --fig-lines: 13;
+  }
+  .lp-sheet {
+    font-size: 12px;
+  }
+  .lp-page {
+    padding-inline: calc(var(--feed) + 10px);
+  }
+  .lp-feed {
+    background-image: radial-gradient(circle at 50% 50%, var(--p-bg) 0 4px, transparent 4.6px);
+    background-size: 100% 18px;
+  }
+  .lp-r {
+    max-inline-size: none;
+  }
+  .lp-r::before {
+    inline-size: calc(var(--gutter) - 8px);
+    font-size: 9px;
+  }
+  .lp-fact {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lp-step {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lp-plot {
+    padding-inline: 4px;
+  }
+  .lp-fold::after {
+    inset-inline: calc(-1 * (var(--feed) + 10px));
+  }
+  .lp-pager a {
+    margin-inline-start: var(--gutter);
+  }
+}
+@media (min-width: 720px) {
+  .ai-p-simulation {
+    --banner-lines: 8;
+  }
+}
+
+/* figures are numeric and read left to right in every language: keeps SVG text anchors from mirroring */
+.ai-page svg {
+  direction: ltr;
+}

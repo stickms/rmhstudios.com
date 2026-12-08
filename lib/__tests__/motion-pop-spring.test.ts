@@ -8,7 +8,7 @@ const CSS = readCss(join(__dirname, '../../app/globals.css'));
 const DIALOG = readFileSync(join(__dirname, '../../components/ui/dialog.css'), 'utf8');
 
 describe('reversible floating surfaces', () => {
-  it('changes opacity alone (Steel M5: no scale, no slide) and never replaces positioning transforms', () => {
+  it('changes opacity alone (the shared overlay: no scale, no slide) and never replaces positioning transforms', () => {
     const start = CSS.indexOf('/* Transitions retarget');
     const end = CSS.indexOf('@keyframes motion-presence', start);
     const rules = CSS.slice(start, end);

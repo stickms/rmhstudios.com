@@ -21,7 +21,7 @@
  * `lib/catalog` publishes; it is duplicated here rather than
  * imported because those modules pull in far more than a static scan needs.
  *
- * `rmhcalculator` and `homes` are NOT listed: they are `usesSiteTheme`
+ * `rmhcalculator` is NOT listed (`homes` is, since its redesign): they are `usesSiteTheme`
  * apps and are held to the site contract. Nor are `shared` (the app-tier kit:
  * `AppShell`, `app-theme.css`), `studio` and `rmhcode` (redesign E3): an app is on
  * the same contract as a site page, with `--app-*` tokens and a palette override
@@ -122,6 +122,9 @@ export const FULLSCREEN_TIER_DIRS = new Set([
   // Rebar & Rutabaga: its own banquet site since 2026-12 (owner: each venture is its own site with its own
   // hyperbaroque scheme), drawn from a scoped `--rr-*` group in components/rebar-rutabaga/rebar-rutabaga.css.
   'rebar-rutabaga',
+  // RMHHomes: its own top-level layout route (`app/routes/homes.tsx`) since 2026-12-07, with a ground per page (`--p-*` groups
+  // in components/homes/pages/*.css that re-point `--site-*` for the shared controls). It left `_site` and the site contract.
+  'homes',
   // RMH Research is listed for its PINNED SCROLL SCENES (a sticky full-viewport frame and
   // scroll-driven keyframes, which the site-tier CSS gates rightly refuse), not for its look:
   // it is drawn in the site's own `--site-*` tokens, flat, and
@@ -146,8 +149,8 @@ export const FULLSCREEN_TIER_DIRS = new Set([
   'steam',
   // RMH Med Schools: a full-screen app, in the `--app-*` tier with its own paper palette (`--app-med-*`,
   // `features/medschools/ui/medschools.css`). Owner decision, roadmap item 11 (approved 2026-11-23, moved up and
-  // confirmed 2026-11-24): the redesign replaces the Steel treatment of these pages. The admin UI that used to share
-  // `features/medschools/ui/` moved to `components/admin/medschools/` and stays Steel.
+  // confirmed 2026-11-24): the redesign replaces the site-tier treatment of these pages. The admin UI that used to share
+  // `features/medschools/ui/` moved to `components/admin/medschools/` and stays on the site tier.
   'medschools',
 ]);
 
@@ -210,35 +213,32 @@ export function isSiteTier(file) {
 }
 
 /**
- * Steel phase 1 tightened `local/no-raw-palette-color` (now also `white`, `black` and colour literals in arbitrary
- * values) and `local/no-hardcoded-radius` (now also side variants and literal arbitrary radii), so that only the
- * section-2 tokens are allowed (docs/plans/2026-11-11-steel-design-implementation.md §17). These are the site-tier files
- * that already broke the tightened rules. The list is a ratchet, like the CSS debt in `design-consistency.test.ts`:
- * entries come OUT when the named phase rewrites the file, they never go in, and a new file is held to the rule from its
- * first line. The value says which phase removes the entry and why it is there. `lib/__tests__/steel-flat.test.ts`
- * fails when an entry no longer breaks a rule, so the list cannot go stale.
+ * `local/no-raw-palette-color` and `local/no-hardcoded-radius` hold the site tier to its tokens: a colour or a radius
+ * typed in by hand does not follow a theme (design.md §2). These are the site-tier files that broke the rules when they
+ * were tightened on 2026-11-11 (`white`, `black`, colour literals in arbitrary values, side variants and literal
+ * arbitrary radii). The list is a ratchet, like the CSS debt in `design-consistency.test.ts`: entries come OUT when the
+ * file is rewritten, they never go in, and a new file is held to the rule from its first line. The value says why the
+ * entry is there. `lib/__tests__/deleted-tokens.test.ts` fails when an entry no longer breaks a rule, so the list
+ * cannot go stale.
  */
-export const STEEL_PALETTE_BASELINE = {
-  // Phase 5 (recipes): the article and profile pages.
-  'components/blog/ShareButton.tsx': 'phase 5: article recipe',
-  'components/create/AnalyticsDashboard.tsx': 'phase 7: long tail (rounded-t-sm chart bars)',
-  'components/library/LibraryCollections.tsx': 'phase 5: catalogue recipe (book-spine radius)',
-  'app/routes/_site/library/index.tsx': 'phase 5: catalogue recipe (book-spine radius)',
-  // Phase 7 (long tail): pages with no recipe yet, and the app-tier kit that moves under L8.
-  'components/party/PhoneControllerHost.tsx': 'phase 7: long tail',
-  'components/rideshare/RideMap.tsx': 'phase 7: long tail',
-  'components/rideshare/RideChat.tsx': 'phase 7: long tail (rounded-br-sm bubble tails)',
-  'components/rmhcoins/PlinkoGame.tsx': 'phase 7: long tail (casino keeps its own scheme)',
-  'features/casino/ui/RouletteTable.tsx': 'phase 7: long tail (casino keeps its own scheme)',
-  'components/kaikai-debt/stats/RhythmHeatmap.tsx': 'phase 7: long tail',
-  'components/studio/plugins/FaderControl.tsx': 'phase 7: app tier (L8), moves under FULLSCREEN_TIER_DIRS',
-  'components/shared/ChatPanel.tsx': 'phase 7: app-tier kit (L8)',
-  'components/shared/DesktopControlsGate.tsx': 'phase 7: app-tier kit (L8)',
-  'components/shared/GameErrorBoundary.tsx': 'phase 7: app-tier kit (L8)',
-  'components/shared/GameLoadingFallback.tsx': 'phase 7: app-tier kit (L8)',
-  'components/shared/WebGLUnavailable.tsx': 'phase 7: app-tier kit (L8)',
-  'components/user-builds/TechBadges.tsx': 'phase 7: long tail',
-  'app/routes/v.$slug.tsx': 'phase 7: long tail (vibe player)',
+export const PALETTE_BASELINE = {
+  'components/blog/ShareButton.tsx': 'not yet moved to tokens',
+  'components/create/AnalyticsDashboard.tsx': 'rounded-t-sm chart bars',
+  'components/library/LibraryCollections.tsx': 'book-spine radius',
+  'app/routes/_site/library/index.tsx': 'book-spine radius',
+  'components/party/PhoneControllerHost.tsx': 'not yet moved to tokens',
+  'components/rideshare/RideChat.tsx': 'rounded-br-sm bubble tails',
+  'components/rmhcoins/PlinkoGame.tsx': 'the casino keeps its own scheme',
+  'features/casino/ui/RouletteTable.tsx': 'the casino keeps its own scheme',
+  'components/kaikai-debt/stats/RhythmHeatmap.tsx': 'not yet moved to tokens',
+  'components/studio/plugins/FaderControl.tsx': 'app tier: moves under FULLSCREEN_TIER_DIRS',
+  'components/shared/ChatPanel.tsx': 'app-tier kit',
+  'components/shared/DesktopControlsGate.tsx': 'app-tier kit',
+  'components/shared/GameErrorBoundary.tsx': 'app-tier kit',
+  'components/shared/GameLoadingFallback.tsx': 'app-tier kit',
+  'components/shared/WebGLUnavailable.tsx': 'app-tier kit',
+  'components/user-builds/TechBadges.tsx': 'not yet moved to tokens',
+  'app/routes/v.$slug.tsx': 'the vibe player',
 };
 
 /** Files the class-string rules that run on the WHOLE tree look at (`transition-all`, dead animate classes). */
@@ -253,5 +253,5 @@ export const FULLSCREEN_IGNORES = [
   ...[...FULLSCREEN_ROUTE_SEGMENTS].flatMap((s) => [`app/routes/${s}/**`, `app/routes/${s}.tsx`]),
 ];
 
-/** The Steel baseline as flat-config `ignores` for the two tightened rules. */
-export const STEEL_BASELINE_IGNORES = Object.keys(STEEL_PALETTE_BASELINE);
+/** The palette baseline as flat-config `ignores` for the two token rules. */
+export const PALETTE_BASELINE_IGNORES = Object.keys(PALETTE_BASELINE);

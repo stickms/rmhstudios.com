@@ -11,7 +11,7 @@ import { articleSchema, breadcrumbSchema, jsonLdScript } from '@/lib/schema';
 import { GAMES_INDEX_PATH } from '@/lib/seo-catalog';
 import { gamePagePending } from '@/components/steam/game-page-pending-route';
 
-interface GuidePayload {
+export interface GuidePayload {
   gameId: string;
   guide: GuideData | null; // null = "new" draft editor
 }

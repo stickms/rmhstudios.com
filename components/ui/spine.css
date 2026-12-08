@@ -1,4 +1,4 @@
-/* The spine (docs/plans/2026-11-11-steel-design-implementation.md section 7, P1 to P5).
+/* The spine (docs/archive/2026/plans/2026-11-11-steel-design-implementation.md section 7, P1 to P5).
 
    A 1px vertical line down the inline-start side of a content column. Items hang on it with a dot, stations (section
    headings) with a hollow dot. Pure CSS (P1): nothing here is measured and no script touches it. Logical properties

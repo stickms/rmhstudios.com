@@ -73,6 +73,15 @@ export function MDXEditor({ initialData, isEdit = false }: { initialData?: Initi
     isBusinessId(initialData?.business) ? initialData.business : DEFAULT_BUSINESS_ID,
   );
   const [expiresLocal, setExpiresLocal] = useState(isoToLocalInput(initialData?.announcementExpiresAt));
+  // An RMH PMC newsroom release: never on the main site, so never a sitewide announcement either.
+  const [newsroomOnly, setNewsroomOnly] = useState(initialData?.newsroomOnly === true);
+  const setNewsroomOnlyAndBusiness = (on: boolean) => {
+    setNewsroomOnly(on);
+    if (on) {
+      setBusiness('rmh-pmc');
+      setAnnouncement(false);
+    }
+  };
 
   const [previewContent, setPreviewContent] = useState<string | null>(null);
   const [isPreviewMode, setIsPreviewMode] = useState(false);
@@ -198,9 +207,10 @@ export function MDXEditor({ initialData, isEdit = false }: { initialData?: Initi
         isEdit,
         status: target,
         publishAt: target === 'scheduled' ? (publishAt ?? null) : null,
-        announcement,
-        business,
-        announcementExpiresAt: announcement && expiresLocal ? new Date(expiresLocal).toISOString() : null,
+        announcement: announcement && !newsroomOnly,
+        business: newsroomOnly ? 'rmh-pmc' : business,
+        newsroomOnly,
+        announcementExpiresAt: announcement && !newsroomOnly && expiresLocal ? new Date(expiresLocal).toISOString() : null,
       };
       try {
         await api(saveBlogPostApi, {
@@ -430,7 +440,9 @@ export function MDXEditor({ initialData, isEdit = false }: { initialData?: Initi
                       value={formData.slug}
                       onChange={handleChange}
                       placeholder="my-awesome-post"
-                      pattern="[a-z0-9-]+"
+                      // Browsers compile `pattern` with the `v` flag, where a bare `-` in a class is a syntax error
+                      // that throws from reportValidity; escaped, it is a literal hyphen.
+                      pattern="[a-z0-9\-]+"
                       title={t('slug-title', {
                         defaultValue: 'Only lowercase letters, numbers, and hyphens',
                       })}
@@ -524,6 +536,7 @@ export function MDXEditor({ initialData, isEdit = false }: { initialData?: Initi
                         id="announcement-switch"
                         checked={announcement}
                         onCheckedChange={setAnnouncement}
+                        disabled={newsroomOnly}
                         aria-labelledby="announcement-label"
                         aria-describedby="announcement-help"
                       />
@@ -585,6 +598,31 @@ export function MDXEditor({ initialData, isEdit = false }: { initialData?: Initi
                       </p>
                     )}
                   </fieldset>
+                </div>
+
+                <div className="border-t border-site-border pt-4">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="space-y-1">
+                      <Label id="newsroom-only-label" htmlFor="newsroom-only-switch">
+                        {t('newsroom-only-label', {
+                          defaultValue: 'RMH PMC newsroom only',
+                        })}
+                      </Label>
+                      <p id="newsroom-only-help" className="t-body text-site-text-muted">
+                        {t('newsroom-only-help', {
+                          defaultValue:
+                            'Published only at /rmh-pmc/newsroom. It stays off the blog, library, RSS, sitemap, search and feed, and cannot be announced.',
+                        })}
+                      </p>
+                    </div>
+                    <Switch
+                      id="newsroom-only-switch"
+                      checked={newsroomOnly}
+                      onCheckedChange={setNewsroomOnlyAndBusiness}
+                      aria-labelledby="newsroom-only-label"
+                      aria-describedby="newsroom-only-help"
+                    />
+                  </div>
                 </div>
               </form>
 

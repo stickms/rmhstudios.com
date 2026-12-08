@@ -9,6 +9,7 @@ import { api } from '@/lib/contract/client';
 import { getElectionMeasuresApi } from '@/lib/elections/elections.contract';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
+import { OvalMeasure } from './BallotOval';
 
 const PAGE = 18;
 
@@ -96,7 +97,7 @@ export function MeasureCard({ m }: { m: BallotMeasure }) {
 }
 
 /** Statewide and local ballot measures: live yes/no counts, what each needs to pass, and the night's tallies. */
-export function BallotMeasures({ cycle, live }: { cycle: string; live: boolean }) {
+export function BallotMeasures({ cycle, live, variant }: { cycle: string; live: boolean; variant?: 'ballot' }) {
   const { t } = useTranslation('c-elections');
   const { data, isLoading, isError } = useMeasures(cycle, live);
   const follow = useFollow();
@@ -211,7 +212,7 @@ export function BallotMeasures({ cycle, live }: { cycle: string; live: boolean }
       <p className="el-eyebrow" role="status">{t('measures.count', { count: Number(rows.length), defaultValue_one: '{{n}} measure', defaultValue: '{{n}} measures', n: rows.length })}</p>
       <div className="el-measure__grid">
         {rows.slice(0, shown).map((m) => (
-          <MeasureCard key={m.id} m={m} />
+          variant === 'ballot' ? <OvalMeasure key={m.id} m={m} /> : <MeasureCard key={m.id} m={m} />
         ))}
       </div>
       {rows.length > shown ? (

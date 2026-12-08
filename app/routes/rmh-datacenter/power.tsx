@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import PowerPage from '@/components/rmh-datacenter/PowerPage';
+import pageCss from '@/components/rmh-datacenter/pages/power.css?url';
 import { buildMeta, buildCanonical } from '@/lib/seo';
 
 const PATH = '/rmh-datacenter/power';
@@ -10,7 +11,10 @@ const DESC =
 export const Route = createFileRoute('/rmh-datacenter/power')({
   head: () => ({
     meta: buildMeta({ title: TITLE, description: DESC, path: PATH }),
-    links: [buildCanonical(PATH)],
+    links: [
+      { rel: 'stylesheet', href: pageCss },
+      buildCanonical(PATH),
+    ],
   }),
   component: PowerPage,
 });

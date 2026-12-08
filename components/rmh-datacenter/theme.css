@@ -1,0 +1,279 @@
+/* ════════════════════════════════════════════════════════════════════════
+   RMH Datacenter: the site scheme, "the control room at night" (docs/superpowers/specs/2026-12-07-datacenter-site-scheme.md).
+   Graphite #101214 on every page, one signal colour (amber), the six campus codes as the only other colours, Anybody for
+   display (each page chooses its width), Atkinson Hyperlegible for reading, IBM Plex Mono for every readout. A surface is
+   a matte panel with a 1px keyline and a 2px radius. Drawings are shown as the control room shows them: light linework
+   on a panel. Values arrive the way an instrument shows them: segments light in order (steps()), lines draw once.
+
+   Contrast (WCAG 2.x): #eef1f3 on graphite 16.5 and on panel 14.6; #a3acb3 8.1 and 7.2 (6.2 on panel-2); amber 10.5 and 9.3;
+   graphite on amber 10.5; control boundary #6b747c 3.9 on graphite and 3.5 on panel.
+
+   CONTRACT  --dcp-bg --dcp-surface --dcp-text --dcp-muted --dcp-accent --dcp-accent-fg --dcp-rule  (the same on every page)
+   CHROME    .dcb-bar .dcb-menu .dcb-foot .dcb-line .dcb-status
+   UTILITY   .dc-panel .dc-label .dc-led .dc-stripe .dc-head   (defined at the foot of this file; ports are the chrome's .dcb-port)
+   TYPE      --dc-fs-display --dc-fs-h1 --dc-fs-h2 --dc-fs-h3 --dc-fs-body --dc-fs-data --dc-fs-label: every page sets its
+             headline on one of these steps and varies only Anybody's width and weight
+   ════════════════════════════════════════════════════════════════════════ */
+
+.rmhdc-root {
+  /* the site tokens */
+  --dc-graphite: #101214;
+  --dc-panel: #1b1f23;
+  --dc-panel-2: #262b30;
+  --dc-ink: #eef1f3;
+  --dc-muted: #a3acb3;
+  --dc-hair: #3a4148; /* decorative rule */
+  --dc-edge: #6b747c; /* control boundary, 3:1 */
+  --dc-amber: #ffb347;
+  --dc-amber-hover: #ffc674;
+  --dc-radius: 2px;
+  /* the type scale, declared once: display for a word title, h1 for a sentence headline, h2 for a section head */
+  --dc-fs-display: clamp(56px, 10vw, 168px);
+  --dc-fs-h1: clamp(34px, 5vw, 64px);
+  --dc-fs-h2: clamp(28px, 3.2vw, 40px);
+  --dc-fs-h3: 20px;
+  --dc-fs-body: 17px;
+  --dc-fs-data: 14px;
+  --dc-fs-label: 12px;
+  --dc-ls-label: 0.08em;
+  --dc-step: 30ms; /* one LED segment lights every 30ms */
+  --dc-display: 'Anybody', 'Arial Narrow', system-ui, sans-serif;
+  --dc-sans: 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --dc-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* the contract every page sheet reads */
+  --dcp-bg: var(--dc-graphite);
+  --dcp-surface: var(--dc-panel);
+  --dcp-text: var(--dc-ink);
+  --dcp-muted: var(--dc-muted);
+  --dcp-accent: var(--dc-amber);
+  --dcp-accent-fg: var(--dc-graphite);
+  --dcp-rule: var(--dc-edge);
+
+  /* chrome, static whatever the page */
+  --dcb-bg: var(--dc-graphite);
+  --dcb-port: var(--dc-panel);
+  --dcb-text: var(--dc-ink);
+  --dcb-muted: var(--dc-muted);
+  --dcb-border: var(--dc-edge);
+  --dcb-accent: var(--dc-amber);
+  --dcb-h: 56px;
+  /* the campus colour code, site-wide: wherever a campus appears it takes its accent plus its code and name */
+  --dcb-c-ash: #6fb3ff;
+  --dcb-c-dub: #5fe0a0;
+  --dcb-c-sin: #ff8f6b;
+  --dcb-c-fra: #ffd166;
+  --dcb-c-pdx: #7be0e0;
+  --dcb-c-gru: #e08bd0;
+
+  --dcb-sans: var(--dc-sans);
+  --dcb-mono: var(--dc-mono);
+
+  font-family: var(--dcb-sans);
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--dcp-text);
+  background: var(--dcp-bg);
+  -webkit-font-smoothing: antialiased;
+  /* Clip, not hidden, so the page never becomes a scroll root (a pinned or sticky scene needs the document to scroll).
+     Spelled without spaces: lib/__tests__/responsive-layout-contract.test.ts looks for these declarations literally. */
+  overflow-x:clip;
+  padding-top: env(safe-area-inset-top,0px);
+  min-height: 100vh;
+  min-height: 100svh;
+  color-scheme: dark;
+}
+.rmhdc-root *,
+.rmhdc-root *::before,
+.rmhdc-root *::after { box-sizing: border-box; }
+.rmhdc-root a { color: inherit; text-decoration: none; }
+.rmhdc-root img, .rmhdc-root svg { display: block; max-width: 100%; }
+.rmhdc-root main { display: block; }
+.rmhdc-root p, .rmhdc-root h1, .rmhdc-root h2, .rmhdc-root h3, .rmhdc-root ul, .rmhdc-root ol, .rmhdc-root dl,
+.rmhdc-root dd, .rmhdc-root figure { margin: 0; }
+.rmhdc-root ul, .rmhdc-root ol { padding: 0; list-style: none; }
+.rmhdc-root button { font: inherit; color: inherit; }
+/* Inside a page the ring takes that page's text colour; on the chrome it is always the light one. */
+.rmhdc-root :focus-visible { outline: 2px solid var(--dcp-text); outline-offset: 2px; }
+.rmhdc-root .dcb-bar :focus-visible,
+.rmhdc-root .dcb-menu :focus-visible,
+.rmhdc-root .dcb-foot :focus-visible,
+.rmhdc-root .dcb-status :focus-visible,
+.rmhdc-root .dcb-skip:focus-visible { outline-color: #eef1f3; }
+.rmhdc-root ::selection { background: var(--dcp-accent); color: var(--dcp-accent-fg); }
+
+.rmhdc-root .dcb-skip {
+  position: fixed; inset-inline-start: 12px; top: -80px; z-index: 300;
+  background: var(--dcb-accent); color: #101214; padding: 12px 16px; font-weight: 700;
+}
+.rmhdc-root .dcb-skip:focus { top: calc(8px + env(safe-area-inset-top,0px)); }
+
+/* ── the route-change line ── */
+.rmhdc-root .dcb-line {
+  position: fixed; inset-inline: 0; top: 0; block-size: 2px; z-index: 400; pointer-events: none;
+  background: var(--dcb-accent); transform-origin: left center; animation: dcb-draw 180ms cubic-bezier(0.2, 0, 0, 1) both, dcb-gone 200ms 180ms linear forwards;
+}
+.rmhdc-root:dir(rtl) .dcb-line, [dir='rtl'] .rmhdc-root .dcb-line { transform-origin: right center; }
+@keyframes dcb-draw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes dcb-gone { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .rmhdc-root .dcb-line { display: none; } }
+
+/* ── the bar ── */
+.rmhdc-root .dcb-bar {
+  position: fixed; inset-inline: 0; top: 0; z-index: 100; block-size: calc(var(--dcb-h) + env(safe-area-inset-top,0px));
+  padding-top: env(safe-area-inset-top,0px); display: flex; align-items: stretch; gap: 8px;
+  padding-inline: clamp(12px, 2.4vw, 32px);
+  background: var(--dcb-bg); color: var(--dcb-text); border-block-end: 1px solid var(--dc-hair);
+  font-family: var(--dcb-sans);
+}
+.rmhdc-root .dcb-brand { display: flex; align-items: center; gap: 10px; min-inline-size: 44px; margin-inline-end: auto; color: var(--dcb-text); }
+.rmhdc-root .dcb-mark { inline-size: 28px; block-size: 20px; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; }
+.rmhdc-root .dcb-mark circle { fill: currentColor; stroke: none; }
+.rmhdc-root .dcb-word { display: inline-flex; gap: 0.5em; align-items: baseline; font-family: var(--dcb-mono); font-size: 14px; letter-spacing: 0.12em; white-space: nowrap; }
+.rmhdc-root .dcb-word b { font-weight: 600; }
+.rmhdc-root .dcb-word span { font-weight: 400; color: var(--dcb-muted); }
+.rmhdc-root .dcb-links { display: flex; align-items: stretch; }
+.rmhdc-root .dcb-link {
+  display: inline-flex; align-items: center; padding-inline: 10px; font-size: 14px; font-weight: 500; color: var(--dcb-muted);
+  white-space: nowrap; box-shadow: inset 0 -2px 0 0 transparent;
+}
+.rmhdc-root .dcb-link:hover { color: var(--dcb-text); }
+.rmhdc-root .dcb-link[aria-current='page'] { color: var(--dcb-text); box-shadow: inset 0 -2px 0 0 var(--dcb-accent); }
+.rmhdc-root .dcb-end { display: flex; align-items: center; gap: 10px; }
+.rmhdc-root .dcb-request {
+  display: inline-flex; align-items: center; justify-content: center; min-block-size: 44px; padding-inline: 16px;
+  background: var(--dcb-accent); color: #101214; font-weight: 700; font-size: 14px; white-space: nowrap;
+}
+.rmhdc-root .dcb-request:hover { background: var(--dc-amber-hover); }
+.rmhdc-root .dcb-toggle {
+  min-block-size: 44px; min-inline-size: 64px; padding-inline: 14px; background: transparent; border: 1px solid var(--dcb-border);
+  font-family: var(--dcb-mono); font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer;
+}
+.rmhdc-root .dcb-toggle:hover, .rmhdc-root .dcb-toggle[aria-expanded='true'] { border-color: var(--dcb-text); }
+@media (max-width: 1239px) { .rmhdc-root .dcb-links { display: none; } }
+@media (max-width: 560px) {
+  .rmhdc-root .dcb-end > .dcb-request { display: none; }
+  .rmhdc-root .dcb-word span { display: none; }
+  .rmhdc-root .dcb-word b { letter-spacing: 0.16em; }
+}
+
+/* ── the menu: a patch panel ── */
+.rmhdc-root .dcb-menu {
+  position: fixed; inset: calc(var(--dcb-h) + env(safe-area-inset-top,0px)) 0 0 0; z-index: 90; overflow-y: auto;
+  background: var(--dcb-bg); color: var(--dcb-text); padding: clamp(20px, 4vw, 48px) clamp(12px, 2.4vw, 32px) 48px;
+  overscroll-behavior: contain;
+}
+.rmhdc-root .dcb-menu[hidden] { display: none; }
+.rmhdc-root .dcb-panel { max-inline-size: 1160px; margin-inline: auto; display: grid; gap: 14px; }
+.rmhdc-root .dcb-label { font-family: var(--dcb-mono); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--dcb-muted); margin-block-start: 10px; }
+.rmhdc-root .dcb-ports { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.rmhdc-root .dcb-port {
+  position: relative; display: grid; align-content: start; gap: 2px; min-block-size: 64px; padding: 10px 10px 10px 14px;
+  background: var(--dcb-port); border: 1px solid var(--dcb-border); color: var(--dcb-text);
+  border-inline-start: 6px solid var(--dcb-campus, var(--dcb-border));
+}
+.rmhdc-root .dcb-port-page { border-inline-start-color: var(--dcb-border); }
+.rmhdc-root .dcb-port:hover { background: #262c31; }
+.rmhdc-root .dcb-port[aria-current='page'] { border-color: var(--dcb-text); box-shadow: inset 0 -3px 0 0 var(--dcb-accent); }
+.rmhdc-root .dcb-port-code { font-family: var(--dcb-mono); font-size: 12px; letter-spacing: 0.06em; color: var(--dcb-campus, var(--dcb-muted)); }
+.rmhdc-root .dcb-port-page .dcb-port-code { color: var(--dcb-muted); }
+.rmhdc-root .dcb-port-name { font-size: 14px; font-weight: 600; line-height: 1.2; }
+.rmhdc-root .dcb-port-num { font-family: var(--dcb-mono); font-size: 12px; color: var(--dcb-muted); }
+.rmhdc-root .dcb-port-blank { background: transparent; border-style: dashed; border-color: #3a4147; border-inline-start-width: 1px; min-block-size: 64px; }
+.rmhdc-root .dcb-led { margin-block: 6px 2px; }
+.rmhdc-root .dcb-run { block-size: 2px; margin-block: 14px 0; background: repeating-linear-gradient(90deg, var(--dcb-accent) 0 10px, transparent 10px 16px); opacity: 0.55; }
+.rmhdc-root .dcb-request-menu { justify-self: end; min-block-size: 48px; padding-inline: 22px; }
+@media (max-width: 860px) {
+  .rmhdc-root .dcb-ports { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rmhdc-root .dcb-port-blank { display: none; }
+  .rmhdc-root .dcb-request-menu { justify-self: stretch; }
+}
+
+/* ── the footer: the other end of the panel ── */
+.rmhdc-root .dcb-foot { background: var(--dcb-bg); color: var(--dcb-text); border-block-start: 1px solid var(--dc-hair); padding: clamp(28px, 5vw, 56px) clamp(12px, 2.4vw, 32px) calc(28px + env(safe-area-inset-bottom, 0px)); }
+.rmhdc-root .dcb-foot-in { max-inline-size: 1160px; margin-inline: auto; display: grid; gap: 28px; }
+.rmhdc-root .dcb-foot-ports { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.rmhdc-root .dcb-port-foot { min-block-size: 56px; }
+@media (max-width: 860px) { .rmhdc-root .dcb-foot-ports { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.rmhdc-root .dcb-desks ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px 24px; margin-block-start: 10px; }
+.rmhdc-root .dcb-desks li { display: grid; gap: 2px; padding-block-start: 10px; border-block-start: 1px solid var(--dcb-border); }
+.rmhdc-root .dcb-desks li span { font-family: var(--dcb-mono); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--dcb-muted); }
+.rmhdc-root .dcb-desks a { display: inline-flex; align-items: center; font-family: var(--dcb-mono); font-size: 14px; overflow-wrap: anywhere; min-block-size: 44px; margin-block: -10px; }
+.rmhdc-root .dcb-desks a:hover, .rmhdc-root .dcb-foot-base a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.rmhdc-root .dcb-foot-base { display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 14px; color: var(--dcb-muted); padding-block-start: 16px; border-block-start: 1px solid var(--dc-hair); }
+.rmhdc-root .dcb-foot-base span { margin-inline-end: auto; }
+.rmhdc-root .dcb-foot-base a { display: inline-flex; align-items: center; min-block-size: 44px; min-inline-size: 44px; justify-content: center; margin-block: -10px; color: var(--dcb-text); }
+
+/* ── the 404 and the error page: neutral ground, whatever page the reader came from ── */
+.rmhdc-root .dcb-status {
+  min-block-size: calc(100svh - var(--dcb-h)); padding: calc(var(--dcb-h) + clamp(40px, 8vw, 96px)) clamp(12px, 2.4vw, 32px) clamp(48px, 8vw, 96px);
+  display: grid; align-content: center; gap: clamp(28px, 5vw, 56px); max-inline-size: 1160px; margin-inline: auto;
+  background: var(--dcb-bg);
+}
+.rmhdc-root .dcb-status h1 { font-family: var(--dc-display); font-stretch: 100%; font-weight: 700; font-size: var(--dc-fs-h1); line-height: 0.98; letter-spacing: -0.02em; max-inline-size: 14ch; text-wrap: balance; }
+.rmhdc-root .dcb-status p { color: var(--dcb-muted); max-inline-size: 52ch; font-size: 18px; }
+.rmhdc-root .dcb-status-links { display: flex; flex-wrap: wrap; gap: 12px; }
+.rmhdc-root .dcb-status-links a, .rmhdc-root .dcb-status-links button {
+  display: inline-flex; align-items: center; min-block-size: 48px; padding-inline: 22px; border: 1px solid var(--dcb-border);
+  font-weight: 600; background: transparent; cursor: pointer;
+}
+.rmhdc-root .dcb-status-links .is-primary { background: var(--dcb-accent); color: #101214; border-color: var(--dcb-accent); }
+.rmhdc-root .dcb-unplugged { inline-size: 100%; max-inline-size: 640px; block-size: auto; fill: none; stroke: var(--dcb-border); stroke-width: 2; }
+.rmhdc-root .dcb-unplugged .cable { stroke: var(--dcb-accent); stroke-width: 3; stroke-linecap: round; }
+.rmhdc-root .dcb-unplugged text { fill: var(--dcb-muted); stroke: none; font: 11px var(--dcb-mono); letter-spacing: 0.08em; }
+.rmhdc-root .dcb-unplugged .cable-end { fill: url(#dcb-hazard); stroke: var(--dcb-accent); stroke-width: 2; }
+
+/* ════════════════════════════════════════════════════════════════════════
+   UTILITIES, shared by every page
+   ════════════════════════════════════════════════════════════════════════ */
+
+/* a matte panel: 1px keyline, 2px corners, no shadow */
+.rmhdc-root .dc-panel { background: var(--dc-panel); border: 1px solid var(--dc-hair); border-radius: var(--dc-radius); }
+
+/* silkscreen: Plex Mono caps, small, muted */
+.rmhdc-root .dc-label {
+  font-family: var(--dc-mono); font-size: var(--dc-fs-label); font-weight: 500; line-height: 1.3;
+  letter-spacing: var(--dc-ls-label); text-transform: uppercase; color: var(--dcp-muted);
+}
+
+/* the hazard stripe: only where something is live or dangerous */
+.rmhdc-root .dc-stripe { display: block; block-size: 8px; background: repeating-linear-gradient(45deg, var(--dc-amber) 0 8px, var(--dc-graphite) 8px 16px); }
+
+/* the panel head: every page opens with it. RMH DATACENTER / PAGE at the start, the figure's source at the end, a rule under */
+.rmhdc-root .dc-head {
+  grid-column: 1 / -1;
+  margin-block-start: 0;
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 24px;
+  padding-block-end: 10px; margin-block-end: clamp(18px, 3vw, 32px); border-block-end: 1px solid var(--dc-hair);
+}
+.rmhdc-root .dc-head b { font-weight: 600; color: var(--dcp-text); }
+.rmhdc-root .dc-head span { min-inline-size: 0; overflow-wrap: anywhere; }
+
+/* ── the motion signature: segments light ──
+   Values arrive as an instrument shows them. `.dc-led` marks a readout (`data-dc-light`, set in the server HTML); when it
+   first scrolls into view the layout sets `data-lit`, and its segments light in order, once, 30ms a segment, and stay lit.
+     - discrete segments:  <i style="--i:n">  (opacity steps, one per 30ms)
+     - a continuous fill:  .dc-fill with --n steps (a clip that opens in n steps)
+   Only with scripts on and no reduced-motion preference is anything held back before it is lit; without either, or
+   without JS, the final state is simply there. */
+@keyframes dc-seg { from { opacity: 0; } to { opacity: 1; } }
+@keyframes dc-fill-ltr { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes dc-fill-rtl { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0 0 0 0); } }
+@media (prefers-reduced-motion: no-preference) {
+  @media (scripting: enabled) {
+    .rmhdc-root [data-dc-light]:not([data-lit]) :is(.dc-seg:not([data-on='false']), .dc-fill) { opacity: 0; }
+    .rmhdc-root [data-dc-light][data-lit] .dc-seg:not([data-on='false']) {
+      animation: dc-seg var(--dc-step) steps(1, jump-start) both;
+      animation-delay: calc(var(--i, 0) * var(--dc-step));
+    }
+    .rmhdc-root [data-dc-light][data-lit] .dc-fill {
+      animation: dc-fill-ltr calc(var(--n, 10) * var(--dc-step)) steps(var(--n, 10), end) both;
+    }
+    .rmhdc-root:dir(rtl) [data-dc-light][data-lit] .dc-fill, [dir='rtl'] .rmhdc-root [data-dc-light][data-lit] .dc-fill {
+      animation-name: dc-fill-rtl;
+    }
+  }
+}
+.rmhdc-root .dc-led { display: flex; gap: 2px; }
+.rmhdc-root .dc-led .dc-seg { flex: 1; block-size: 8px; background: var(--dcb-campus, var(--dc-amber)); }
+.rmhdc-root .dc-led .dc-seg[data-on='false'] { background: transparent; box-shadow: inset 0 0 0 1px var(--dc-edge); }

@@ -84,13 +84,17 @@ A Vite plugin (`stubServerFiles()` in `vite.config.ts`) replaces any module matc
   `network-quality.ts` and `display-scale.ts` are the **core project** (`tsconfig.core.json`): they import each other
   and packages, never the rest of `lib/`. The Source-engine port (`tf2-game/`, `sp-game/`, `csgo-game/`, `tf2-hud/`,
   `tf2-loadout/`, without their `*.server.ts` files) is the **engine project** (`tsconfig.engine.json`): it imports
-  itself and core. Everything else is the site project. `pnpm typecheck` builds the three in order and skips a project
-  whose inputs did not change; an import that crosses the wrong way fails `tsc` (TS6307) and
-  `lib/__tests__/tsconfig-projects.test.ts`. A new module that belongs in core joins both `tsconfig.core.json`'s
-  `include` and `tsconfig.site.json`'s `exclude`; a new `*.server.ts` inside an engine directory goes in
-  `tsconfig.site.json`'s `files` (the test's failure message names it), and so does a test that imports one: name it
-  `*.server.test.ts`, or add it to `tsconfig.engine.json`'s `exclude` too. Tests under the core directories are site
-  files too.
+  itself and core. The rest of `lib/` and `stores/`, with each feature's engine, net code, top-level files and API
+  schemas, is the **lib project** (`tsconfig.lib.json`). Registered endpoints (`<domain>/api/**/*.server.ts`,
+  `api/routes/`), the route table and `server/` are the **backend project** (`tsconfig.backend.json`); the React app
+  (`app/`, `components/`, `hooks/`, feature UI) is the **site project**; tests are the **tests project**. Each imports
+  only the projects before it, so lib never imports an endpoint or a component: where it needs one, the layer above
+  registers it (`lib/route/route-query.ts` is given its in-process reader by `app/router.tsx`). `pnpm typecheck`
+  builds the six in order and skips a project whose inputs did not change; an import that crosses the wrong way fails
+  `tsc` (TS6307) and `lib/__tests__/tsconfig-projects.test.ts`, whose failure names the import. A new module that
+  belongs in core joins both `tsconfig.core.json`'s `include` and `tsconfig.lib.json`'s `exclude`; a new `*.server.ts`
+  inside an engine directory goes in `tsconfig.lib.json`'s `files`, and a test that imports one in
+  `tsconfig.tests.json`'s `files` (name it `*.server.test.ts`, or add it to `tsconfig.engine.json`'s `exclude` too).
 - **`shared/`:** the cross-app tier. `realtime/client.ts` is the socket.io factory every app's `socket.ts` builds on
   (fast reconnect, wake signals, per-attempt auth, an opt-in outbox); `realtime/types.ts` holds the `RealtimeStatus`
   contract and the 15s `PEER_GRACE_MS` that the server's `PresenceGrace` reads too. `platform.ts` wraps the browser APIs
@@ -102,9 +106,8 @@ A Vite plugin (`stubServerFiles()` in `vite.config.ts`) replaces any module matc
   `lib/globe/engine.ts` runs on; `lib/chrome/` is the one WebGL renderer. The old material's runtime (`jelly/`,
   `liquid/`, `eversion/`, `wasm/`) was deleted in Steel phase 6. `lib/low-end.ts` is the separate capability read
   (`isLowEndCapability()`, `softRenderDetected()`) for games and RUM; it is never a class on `<html>`
-  (`lib/__tests__/no-perf-lite.test.ts`). `lib/hover-css.ts` is the PostCSS plugin that strips hand-written hover lifts
-  and shadows. The Globe motion setting (`lib/appearance/prefs.ts`: `motionStill()`, `html[data-jelly-motion='still']`)
-  stops the globe's idle drift and the games' ambient canvases.
+  (`lib/__tests__/no-perf-lite.test.ts`). The Globe motion setting (`lib/appearance/prefs.ts`: `motionStill()`,
+  `html[data-jelly-motion='still']`) stops the globe's idle drift and the games' ambient canvases.
 - **Moderation/admin:** `moderation.server.ts`, `admin-audit.server.ts`, `admin-review.server.ts`,
   `security-reports.ts`.
 - **Webhooks (outbound developer API):** `webhooks/` (emit, events, signature).

@@ -1,135 +1,66 @@
 /**
- * The menu: the bill of fare as an engraved list, the nine pearls on the glass
- * globe set in a pewter charger (turn it, or pick from the list beside it,
- * which is the keyboard and screen-reader path), the bath (a pinned scene: a
- * drop falls, a skin forms, the clock runs), and the prices.
+ * The menu as an instrument plate, then a ledger: the nine spheres at true size on a millimetre ruler (Plate.tsx), a
+ * ruled table of the courses, the bath in three line drawings and what it costs set with leader dots.
+ * Steel ground; the plate and the ledger are one card laid on it; the one on the sign is deep violet.
  */
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { Link } from '@tanstack/react-router';
-import { COURSES } from '@/lib/rebar-rutabaga/menu';
-import { JUICE_PAIRING_SEK, MENU_PRICE_SEK, WINE_PAIRING_SEK } from '@/lib/rebar-rutabaga/prices';
+import { useTranslation } from 'react-i18next';
+import { COURSES, JUICE_PAIRING_SEK, MENU_PRICE_SEK, WINE_PAIRING_SEK } from '@/lib/rebar-rutabaga/menu';
 import { courseText, techniqueText } from './copy';
-import { MenuGlobe } from './MenuGlobe';
-import { Frame, Pearl, Rosette } from './ornament';
-import { ClosingBand, PageHead, RrLink, SectionHead, useKronor } from './shared';
-import { usePinnedScene } from './motion/useGsapScope';
-import { CourseCylinder, TurnCards } from './fx';
+import { Plate } from './Plate';
+import { RrLink, useKronor } from './shared';
 
-function BillOfFare() {
+function Ledger({ hot, onHot }: { hot: string | null; onHot: (id: string | null) => void }) {
   const { t } = useTranslation('c-rebar-rutabaga');
   return (
-    <section className="rr-section" aria-labelledby="rr-bill">
-      <div className="rr-wrap">
-        <Frame className="rr-bill">
-          <SectionHead
-            id="rr-bill"
-            kicker={t('menu.billKicker', { defaultValue: 'Winter, as served' })}
-            title={t('menu.billTitle', { defaultValue: 'The bill of fare' })}
-          />
-          <ol className="rr-bill-list">
-            {COURSES.map((c) => {
-              const text = courseText(c.id, t);
-              return (
-                <li key={c.id} className="rr-bill-row" data-rr-rise="">
-                  <span className="rr-course-no" aria-hidden="true">
-                    {c.no}
-                  </span>
-                  <h3 className="rr-bill-name">
-                    <RrLink to={`/rebar-rutabaga/menu/${c.id}`} className="rr-link">
-                      {text.name}
-                    </RrLink>
-                    {c.signature ? <span className="rr-bill-sig">{t('menu.signature', { defaultValue: 'The one on the sign' })}</span> : null}
-                  </h3>
-                  <p className="rr-bill-specs">
-                    <span>{techniqueText(c.technique, t).name}</span>
-                    <span>{t('site.course.mm', { defaultValue: '{{mm}} mm', mm: c.diameterMm })}</span>
-                    <span>{t('site.course.temp', { defaultValue: '{{temp}} °C', temp: c.tempC })}</span>
-                    <span>{text.pairing}</span>
-                  </p>
-                </li>
-              );
-            })}
-          </ol>
-        </Frame>
-      </div>
-    </section>
-  );
-}
-
-function GlobeSection() {
-  const { t } = useTranslation('c-rebar-rutabaga');
-  const [selected, setSelected] = useState(0);
-  const course = COURSES[selected] ?? COURSES[0]!;
-  const text = courseText(course.id, t);
-  return (
-    <section className="rr-section" aria-labelledby="rr-globe">
-      <div className="rr-wrap">
-        <SectionHead
-          id="rr-globe"
-          kicker={t('menu.globeKicker', { defaultValue: 'Turn the charger' })}
-          title={t('menu.globeTitle', { defaultValue: 'The menu is a sphere because the food is.' })}
-          lede={t('menu.globeLede', {
-            defaultValue:
-              'Every pearl on the glass is a course, drawn at the diameter it is served and in the colour it is. Drag the globe to turn it, press it to send a wave across the surface, or choose from the list.',
+    <section className="rp-ledger" aria-labelledby="rp-bill">
+      <h2 id="rp-bill" className="rp-kicker">
+        {t('menu.billTitle', { defaultValue: 'The bill of fare' })} · {t('menu.billKicker', { defaultValue: 'Winter, as served' })}
+      </h2>
+      <table className="rp-table" aria-label={t('menu.globeList', { defaultValue: 'The nine courses' })}>
+        <thead>
+          <tr>
+            <th scope="col">{t('menu.colNo', { defaultValue: 'No.' })}</th>
+            <th scope="col">{t('menu.colCourse', { defaultValue: 'Course' })}</th>
+            <th scope="col">{t('course.technique', { defaultValue: 'Technique' })}</th>
+            <th scope="col" className="rp-num">
+              {t('menu.colMm', { defaultValue: 'mm' })}
+            </th>
+            <th scope="col" className="rp-num">
+              {t('menu.colTemp', { defaultValue: '°C' })}
+            </th>
+            <th scope="col">{t('course.wine', { defaultValue: 'In the glass' })}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {COURSES.map((c) => {
+            const text = courseText(c.id, t);
+            return (
+              <tr key={c.id} data-hot={hot === c.id ? 'true' : 'false'} onMouseEnter={() => onHot(c.id)} onMouseLeave={() => onHot(null)}>
+                <td className="rp-t-no">{String(c.no).padStart(2, '0')}</td>
+                <th scope="row" className="rp-t-name">
+                  <RrLink to={`/rebar-rutabaga/menu/${c.id}`} onFocus={() => onHot(c.id)} onBlur={() => onHot(null)}>
+                    {text.name}
+                  </RrLink>
+                  {c.signature ? <span className="rp-sig">{t('menu.signature', { defaultValue: 'The one on the sign' })}</span> : null}
+                </th>
+                <td>{techniqueText(c.technique, t).name}</td>
+                <td className="rp-num" data-unit=" mm">{c.diameterMm}</td>
+                <td className="rp-num" data-unit=" °C">{c.tempC}</td>
+                <td>{text.pairing}</td>
+              </tr>
+            );
           })}
-        />
-        <div className="rr-globe-wrap">
-          <div className="rr-charger">
-            <div className="rr-charger-in">
-              <MenuGlobe selected={selected} onSelect={setSelected} />
-            </div>
-          </div>
-          <div>
-            <ul className="rr-globe-list" aria-label={t('menu.globeList', { defaultValue: 'The nine courses' })}>
-              {COURSES.map((c, i) => (
-                <li key={c.id}>
-                  <button type="button" className="rr-globe-btn" aria-pressed={i === selected} onClick={() => setSelected(i)}>
-                    <span className="rr-course-no" aria-hidden="true">
-                      {c.no}
-                    </span>
-                    <span>{courseText(c.id, t).name}</span>
-                    <span className="rr-small rr-num">{t('site.course.mm', { defaultValue: '{{mm}} mm', mm: c.diameterMm })}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-            <div className="rr-globe-detail" aria-live="polite">
-              <h3 className="rr-heading">{text.name}</h3>
-              <p className="rr-body" style={{ marginBlockStart: 10 }}>
-                {text.blurb}
-              </p>
-              <p style={{ marginBlockStart: 14 }}>
-                <RrLink to={`/rebar-rutabaga/menu/${course.id}`} className="rr-more rr-link">
-                  {t('menu.globeMore', { defaultValue: 'The course in full' })}
-                </RrLink>
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
+        </tbody>
+      </table>
     </section>
   );
 }
 
-/** The bath, pinned: a drop leaves the pipette, falls into calcium, grows a skin, and the clock runs. */
+/** Three line drawings, 1 px: a beaker of alginate, a drop into the bath, the rinse. */
 function Bath() {
   const { t } = useTranslation('c-rebar-rutabaga');
-  const ref = usePinnedScene<HTMLElement>((tl, root) => {
-    const q = (s: string) => root.querySelector(s);
-    const steps = root.querySelectorAll('.rr-step');
-    tl.fromTo(q('.rr-bath-drop'), { y: -150, scale: 0.7 }, { y: 0, scale: 1, duration: 0.3, ease: 'power2.in' }, 0)
-      .fromTo(
-        q('.rr-bath-ripple'),
-        { scale: 0.2, opacity: 0.9, transformOrigin: '50% 50%' },
-        { scale: 1.6, opacity: 0, duration: 0.25, immediateRender: false },
-        0.3,
-      )
-      .fromTo(q('.rr-bath-skin'), { strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.35 }, 0.42)
-      .fromTo(q('.rr-bath-clock'), { strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.45 }, 0.5)
-      .fromTo(steps, { opacity: 0.25 }, { opacity: 1, duration: 0.15, stagger: 0.32 }, 0);
-  }, '+=130%');
-
   const steps = [
     {
       n: 'I',
@@ -137,6 +68,14 @@ function Bath() {
       body: t('menu.bath1Body', {
         defaultValue: 'The liquid takes half a per cent of sodium alginate, blended and rested overnight so the air leaves it. Or, for reverse spheres, two per cent calcium lactate, which tastes of nothing.',
       }),
+      art: (
+        <>
+          <path d="M42 18H98M48 18L52 100H88L92 18" />
+          <path d="M50 52H90" strokeDasharray="3 3" />
+          <path d="M70 6V40M62 32L70 40L78 32" />
+          <path d="M46 44H54M46 70H54M46 96H54" />
+        </>
+      ),
     },
     {
       n: 'II',
@@ -144,6 +83,15 @@ function Bath() {
       body: t('menu.bath2Body', {
         defaultValue: 'A spoon or a pipette lowers it into the bath behind the glass: calcium chloride at half a per cent, held at 4 °C. The skin begins the instant the two touch.',
       }),
+      art: (
+        <>
+          <path d="M66 4H74V30L70 38L66 30Z" />
+          <path d="M20 58H120V108H20Z" />
+          <path d="M22 70H118" />
+          <circle cx="70" cy="86" r="12" />
+          <ellipse cx="70" cy="70" rx="26" ry="4" strokeDasharray="3 3" />
+        </>
+      ),
     },
     {
       n: 'III',
@@ -151,146 +99,109 @@ function Bath() {
       body: t('menu.bath3Body', {
         defaultValue: 'Forty-five seconds for a caviar pearl, three minutes for the rutabaga. Rinsed in cold water to stop the set, plated, and carried. At the table it holds for about four minutes.',
       }),
+      art: (
+        <>
+          <circle cx="70" cy="56" r="40" />
+          <path d="M70 56V22M70 56L92 66" />
+          <path d="M70 16V22M70 96V90M30 56H36M104 56H110" />
+          <path d="M52 112Q70 104 88 112" />
+        </>
+      ),
     },
   ];
-
   return (
-    <section className="rr-wrap rr-bath" ref={ref} aria-labelledby="rr-bath">
-      <div>
-        <SectionHead
-          id="rr-bath"
-          kicker={t('menu.bathKicker', { defaultValue: 'Behind the glass' })}
-          title={t('menu.bathTitle', { defaultValue: 'Every course starts in the same bath.' })}
-        />
-        <ol className="rr-steps">
-          {steps.map((s) => (
-            <li key={s.n} className="rr-step">
-              <span className="rr-step-n" aria-hidden="true">
-                {s.n}
-              </span>
-              <h3 className="rr-heading">{s.title}</h3>
-              <p className="rr-body">{s.body}</p>
-            </li>
-          ))}
-        </ol>
-      </div>
-      <div className="rr-bath-stage" aria-hidden="true">
-        <svg className="rr-bath-svg" viewBox="0 0 400 460">
-          {/* pipette */}
-          <path d="M188 0H212V70L204 96H196L188 70Z" fill="rgba(230,240,240,0.12)" stroke="url(#rr-gilt)" strokeWidth="1.4" />
-          {/* bath: a glass tank, liquid at 4 °C */}
-          <path d="M40 200H360V420C360 436 348 448 332 448H68C52 448 40 436 40 420Z" fill="rgba(170,200,210,0.08)" stroke="rgba(220,235,240,0.5)" strokeWidth="2" />
-          <path d="M44 250H356V420C356 434 346 444 332 444H68C54 444 44 434 44 420Z" fill="rgba(120,170,190,0.18)" />
-          <path d="M44 250H356" stroke="rgba(220,240,250,0.6)" strokeWidth="1.2" />
-          <ellipse className="rr-bath-ripple" cx="200" cy="250" rx="60" ry="8" fill="none" stroke="#e6f2f5" strokeWidth="1.4" />
-          {/* the drop, which becomes the sphere */}
-          <g className="rr-bath-drop" style={{ ['--pearl' as string]: 'var(--rebar-pearl-rutabaga)' }}>
-            <circle cx="200" cy="300" r="34" className="rr-pearl-body" />
-            <circle cx="200" cy="300" r="34" fill="url(#rr-shade)" />
-            <circle cx="200" cy="300" r="34" fill="url(#rr-sheen)" />
-            <circle className="rr-bath-skin" cx="200" cy="300" r="37" fill="none" stroke="#f6edd0" strokeWidth="2" pathLength={1} />
-          </g>
-          {/* the clock: three minutes */}
-          <circle cx="330" cy="130" r="34" fill="none" stroke="var(--rr-rule)" strokeWidth="4" />
-          <circle
-            className="rr-bath-clock"
-            cx="330"
-            cy="130"
-            r="34"
-            fill="none"
-            stroke="url(#rr-gilt)"
-            strokeWidth="4"
-            pathLength={1}
-            transform="rotate(-90 330 130)"
-          />
-          <text x="330" y="137" textAnchor="middle" fill="var(--rr-linen)" fontSize="20" fontStyle="italic">
-            3:00
-          </text>
-        </svg>
-      </div>
+    <section className="rp-bath" aria-labelledby="rp-bath">
+      <div className="rp-rule" aria-hidden="true" />
+      <h2 id="rp-bath" className="rp-h2">
+        {t('menu.bathTitle', { defaultValue: 'Every course starts in the same bath.' })}
+      </h2>
+      <p className="rp-kicker">{t('menu.bathKicker', { defaultValue: 'Behind the glass' })}</p>
+      <ol className="rp-steps">
+        {steps.map((s) => (
+          <li key={s.n}>
+            <svg viewBox="0 0 140 120" width="140" height="120" fill="none" stroke="currentColor" strokeWidth="1" aria-hidden="true">
+              {s.art}
+            </svg>
+            <p className="rp-step-n">{s.n}</p>
+            <h3 className="rp-h3">{s.title}</h3>
+            <p>{s.body}</p>
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }
 
-function Prices() {
+function Cost() {
   const { t } = useTranslation('c-rebar-rutabaga');
   const kr = useKronor();
+  const rows: [string, string][] = [
+    [t('menu.priceLabel', { defaultValue: 'The menu, per guest · nine courses' }), kr(MENU_PRICE_SEK)],
+    [t('book.wine', { defaultValue: 'Wine pairing' }), kr(WINE_PAIRING_SEK)],
+    [t('book.juice', { defaultValue: 'Juice pairing' }), kr(JUICE_PAIRING_SEK)],
+    [t('book.atTable', { defaultValue: 'At table' }), t('book.atTableValue', { defaultValue: '2 h 50 min' })],
+    [t('menu.service', { defaultValue: 'Service' }), t('menu.serviceValue', { defaultValue: 'Included' })],
+    [t('menu.changes', { defaultValue: 'Menu changes' }), t('menu.changesValue', { defaultValue: 'Four times a year' })],
+  ];
   return (
-    <section className="rr-section" aria-labelledby="rr-price">
-      <div className="rr-wrap rr-split rr-split-even">
-        <div>
-          <SectionHead kicker={t('menu.priceKicker', { defaultValue: 'One menu, one price' })} title={t('menu.priceTitle', { defaultValue: 'What it costs' })} />
-          <p id="rr-price" className="rr-price">
-            {kr(MENU_PRICE_SEK)}
-          </p>
-          <p className="rr-small" style={{ marginBlockStart: 10 }}>
-            {t('book.perGuest', { defaultValue: 'Per guest · nine courses' })}
-          </p>
-          <div className="rr-actions">
-            <Link to="/rebar-rutabaga/reservations" className="rr-btn rr-btn-gilt">
-              {t('menu.priceCta', { defaultValue: 'Take a table' })}
-            </Link>
-            <Link to="/rebar-rutabaga/cellar" className="rr-btn rr-btn-line">
-              {t('menu.cellarCta', { defaultValue: 'The pairings' })}
-            </Link>
-          </div>
+    <section className="rp-cost" aria-labelledby="rp-price">
+      <div className="rp-rule" aria-hidden="true" />
+      <div>
+        <p className="rp-kicker">{t('menu.priceKicker', { defaultValue: 'One menu, one price' })}</p>
+        <h2 id="rp-price" className="rp-h2">
+          {t('menu.priceTitle', { defaultValue: 'What it costs' })}
+        </h2>
+        <div className="rp-cost-actions">
+          <Link to="/rebar-rutabaga/reservations" className="rp-btn rp-btn-solid">
+            {t('menu.priceCta', { defaultValue: 'Take a table' })}
+          </Link>
+          <Link to="/rebar-rutabaga/cellar" className="rp-textlink">
+            {t('menu.cellarCta', { defaultValue: 'The pairings' })}
+          </Link>
         </div>
-        <dl className="rr-facts">
-          <div>
-            <dt>{t('book.wine', { defaultValue: 'Wine pairing' })}</dt>
-            <dd>{kr(WINE_PAIRING_SEK)}</dd>
-          </div>
-          <div>
-            <dt>{t('book.juice', { defaultValue: 'Juice pairing' })}</dt>
-            <dd>{kr(JUICE_PAIRING_SEK)}</dd>
-          </div>
-          <div>
-            <dt>{t('book.atTable', { defaultValue: 'At table' })}</dt>
-            <dd>{t('book.atTableValue', { defaultValue: '2 h 50 min' })}</dd>
-          </div>
-          <div>
-            <dt>{t('menu.service', { defaultValue: 'Service' })}</dt>
-            <dd>{t('menu.serviceValue', { defaultValue: 'Included' })}</dd>
-          </div>
-          <div>
-            <dt>{t('menu.changes', { defaultValue: 'Menu changes' })}</dt>
-            <dd>{t('menu.changesValue', { defaultValue: 'Four times a year' })}</dd>
-          </div>
-        </dl>
       </div>
+      <dl className="rp-leaders">
+        {rows.map(([k, v]) => (
+          <div key={k}>
+            <dt>{k}</dt>
+            <dd>
+              <bdi>{v}</bdi>
+            </dd>
+          </div>
+        ))}
+      </dl>
     </section>
   );
 }
 
 export function MenuPage() {
   const { t } = useTranslation('c-rebar-rutabaga');
+  const [hot, setHot] = useState<string | null>(null);
   return (
-    <>
-      <PageHead
-        kicker={t('menu.kicker', { defaultValue: 'The tasting menu' })}
-        title={t('menu.pageTitle', { defaultValue: 'Nine courses. All of them spheres.' })}
-        lede={t('menu.lede', {
-          defaultValue:
-            'One menu a night, the same for every table, in the same order. It runs from cold to hot to cold again, and from a pearl of two millimetres to a ravioli of thirty-eight. Tell us about allergies when you book.',
-        })}
-        aside={
-          <div className="rr-pearl-stand">
-            <Rosette />
-            <div className="rr-pearl-row">
-              {COURSES.map((c) => (
-                <Pearl key={c.id} course={c.id} style={{ width: `${10 + c.diameterMm}px` }} />
-              ))}
-            </div>
-          </div>
-        }
-      />
-      <BillOfFare />
-      <CourseCylinder />
-      <GlobeSection />
+    <div className="rp-page rp-site rp-p-menu">
+      <header className="rp-menu-head">
+        <div className="rp-rule" aria-hidden="true" />
+        <p className="rp-big-nine" aria-hidden="true">
+          9
+        </p>
+        <div>
+          <p className="rp-kicker">{t('menu.kicker', { defaultValue: 'The tasting menu' })}</p>
+          <h1 className="rp-menu-title">{t('menu.pageTitle', { defaultValue: 'Nine courses. All of them spheres.' })}</h1>
+          <p className="rp-menu-lede">
+            {t('menu.lede', {
+              defaultValue:
+                'One menu a night, the same for every table, in the same order. It runs from cold to hot to cold again, and from a pearl of two millimetres to a ravioli of thirty-eight. Tell us about allergies when you book.',
+            })}
+          </p>
+        </div>
+      </header>
+      <div className="rp-card rp-sheet">
+        <Plate hot={hot} onHot={setHot} />
+        <Ledger hot={hot} onHot={setHot} />
+      </div>
       <Bath />
-      <TurnCards />
-      <Prices />
-      <ClosingBand line={t('menu.closingLine', { defaultValue: 'Course three has been in the bath since you parked.' })} />
-    </>
+      <Cost />
+      <p className="rp-menu-close">{t('menu.closingLine', { defaultValue: 'Course three has been in the bath since you parked.' })}</p>
+    </div>
   );
 }

@@ -1,0 +1,486 @@
+/* RMH Fashion index: "Lights down". The poster is the one night scene (plum, rose-hi, one hard spot) and ends on a
+   stitch; below it the house is on its own rose paper, and each look stands on a small plum stage so the beam still
+   means something. Instrument Serif at poster scale, hung off the inline-start edge; no centred hero, no cards.
+   The beam is two variables (--sx --sy) on each [data-spot] link. */
+
+.ix {
+  --ix-serif: var(--f-display);
+  background: var(--p-bg);
+  color: var(--p-ink);
+  overflow-x: clip;
+}
+.ix-scene {
+  padding-block: clamp(56px, 9vw, 128px);
+}
+.ix-scene > .fx-stitch {
+  margin-block-end: clamp(48px, 8vw, 112px);
+  margin-block-start: calc(-1 * clamp(56px, 9vw, 128px));
+  inline-size: calc(100% - 2 * var(--fx-pad));
+  margin-inline: auto;
+}
+.ix-kicker {
+  margin: 0;
+  color: var(--p-accent);
+}
+
+/* ── the beam ── */
+.ix-fig {
+  margin: 0;
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+}
+.ix-spot {
+  --p-bg: var(--f-night);
+  background: var(--f-night);
+  --sx: 50%;
+  --sy: 34%;
+  position: relative;
+  display: block;
+  block-size: min(72svh, 660px);
+  aspect-ratio: 168 / 440;
+  touch-action: pan-y;
+  color: inherit;
+  cursor: crosshair;
+}
+/* The hero stage is real night: the figure is printed on night paper in night text, and only the beam lifts it. */
+.ix-spot {
+  --f-plate-paper: var(--f-night);
+  --f-plate-ink: var(--f-night-text);
+  box-shadow: 0 0 0 1px var(--f-night-rule);
+}
+/* Below the hero there is no night: the figure is a sheet plate with the 1px ink mount, and the beam is only a pool of light. */
+.ix-fig-rules .ix-spot,
+.ix-fig-cols .ix-spot {
+  --p-bg: var(--f-sheet);
+  --f-plate-paper: var(--f-sheet);
+  --f-plate-ink: var(--f-ink);
+  background: var(--f-sheet);
+  box-shadow: 0 0 0 1px var(--f-ink);
+}
+.ix-fig-rules .ix-dark,
+.ix-fig-cols .ix-dark,
+.ix-fig-rules .ix-beam,
+.ix-fig-cols .ix-beam,
+.ix-fig-rules .ix-pool,
+.ix-fig-cols .ix-pool {
+  display: none;
+}
+.ix-spot .plate {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  max-inline-size: none;
+}
+.ix-pool {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 50% 9% at 50% 95%, rgba(255, 246, 227, 0.22), transparent 100%);
+  pointer-events: none;
+}
+.ix-dark {
+  position: absolute;
+  inset: 0;
+  background: var(--p-bg);
+  opacity: 0.78;
+  -webkit-mask-image: radial-gradient(ellipse 64% 30% at var(--sx) var(--sy), transparent 0 42%, #000 100%);
+  mask-image: radial-gradient(ellipse 64% 30% at var(--sx) var(--sy), transparent 0 42%, #000 100%);
+  pointer-events: none;
+  transition: opacity 240ms ease;
+}
+.ix-beam {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 52% 24% at var(--sx) var(--sy), rgba(255, 246, 227, 0.3), transparent 100%);
+  mix-blend-mode: soft-light;
+  -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 55%, transparent 100%);
+  pointer-events: none;
+}
+.ix-spot:focus-visible .ix-dark,
+.ix-spot:hover .ix-dark {
+  opacity: 0.22;
+}
+.ix-cap {
+  display: grid;
+  gap: 2px;
+  color: var(--p-muted);
+}
+.ix-cap .fx-caps {
+  color: var(--p-ink);
+}
+.ix-cap-mm {
+  font-size: 15px;
+  font-style: italic;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* ── type ── */
+.ix-poster {
+  margin: 0;
+  font-family: var(--ix-serif);
+  font-weight: 400;
+  font-size: clamp(88px, 16vw, 260px);
+  line-height: 0.82;
+  letter-spacing: -0.03em;
+  text-transform: lowercase;
+}
+.ix-poster span {
+  display: block;
+}
+.ix-poster em {
+  font-style: italic;
+  color: var(--p-accent);
+}
+.ix-h2 {
+  margin: 0;
+  font-family: var(--ix-serif);
+  font-weight: 400;
+  font-size: clamp(40px, 5.4vw, 84px);
+  line-height: 0.96;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  max-inline-size: 16ch;
+}
+.ix-body {
+  margin: 0;
+  max-inline-size: 60ch;
+  font-size: 18px;
+  line-height: 1.62;
+  color: var(--p-muted);
+  text-wrap: pretty;
+}
+.ix-big {
+  margin: 18px 0 0;
+  max-inline-size: 36ch;
+  font-size: clamp(21px, 2vw, 28px);
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+.ix-lede {
+  margin: 0;
+  max-inline-size: 50ch;
+  font-size: clamp(18px, 1.5vw, 21px);
+  line-height: 1.55;
+  color: var(--p-muted);
+  text-wrap: pretty;
+}
+.ix-statement {
+  margin: 0;
+  font-family: var(--ix-serif);
+  font-style: italic;
+  font-size: clamp(26px, 3vw, 40px);
+  line-height: 1.1;
+  text-wrap: balance;
+  max-inline-size: 22ch;
+}
+.ix-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-block-start: 26px;
+}
+
+/* ── 1. the poster ── */
+.ix-hero {
+  position: relative;
+  padding-block: clamp(28px, 4vw, 56px) clamp(48px, 7vw, 96px);
+}
+/* The night ends with the stitch. */
+.ix-hero::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  block-size: 2px;
+  background: repeating-linear-gradient(90deg, var(--f-rose-hi) 0 7px, transparent 7px 12px);
+}
+.ix-hero:dir(rtl)::after {
+  background: repeating-linear-gradient(270deg, var(--f-rose-hi) 0 7px, transparent 7px 12px);
+}
+.ix-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'copy fig' 'text fig';
+  column-gap: clamp(24px, 4vw, 64px);
+  align-content: center;
+  min-block-size: calc(100svh - var(--fx-nav-h) - 80px);
+}
+.ix-hero-copy {
+  grid-area: copy;
+  align-self: end;
+  display: grid;
+  gap: 22px;
+}
+.ix-fig-hero {
+  grid-area: fig;
+  align-self: center;
+}
+.ix-hero-text {
+  grid-area: text;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas: 'st lede' 'acts acts';
+  gap: 14px clamp(24px, 4vw, 56px);
+  align-content: start;
+  margin-block-start: clamp(16px, 2.4vw, 32px);
+}
+.ix-hero-text .ix-statement {
+  grid-area: st;
+}
+.ix-hero-text .ix-lede {
+  grid-area: lede;
+  align-self: start;
+}
+.ix-hero-text .ix-acts {
+  grid-area: acts;
+  margin-block-start: 6px;
+}
+
+/* ── 2. the two rules ── */
+.ix-rules-grid,
+.ix-cols-grid,
+.ix-studio-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: clamp(32px, 7vw, 120px);
+  align-items: start;
+}
+.ix-rules-copy,
+.ix-cols-copy {
+  display: grid;
+  gap: 18px;
+  justify-items: start;
+}
+.ix-second {
+  margin-block-start: clamp(24px, 4vw, 56px);
+}
+.ix-rule {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  inline-size: min(100%, 560px);
+  border-block-start: 1px solid var(--p-line);
+}
+.ix-rule-row {
+  display: grid;
+  grid-template-columns: 7.2em minmax(0, 1fr) 4.2em;
+  align-items: center;
+  gap: 14px;
+  min-block-size: 40px;
+  border-block-end: 1px solid var(--p-line);
+}
+.ix-rule-name {
+  font-size: 17px;
+}
+.ix-rule-mm {
+  font-size: 16px;
+  text-align: end;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.ix-rule-bar {
+  position: relative;
+  block-size: 2px;
+  inline-size: var(--w);
+  background: var(--p-accent);
+}
+.ix-rule-bar::after {
+  content: '';
+  position: absolute;
+  inset-inline-end: -4px;
+  inset-block-start: -3px;
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--p-accent);
+}
+.ix-fig-rules {
+  position: sticky;
+  inset-block-start: calc(var(--fx-nav-h) + 24px);
+}
+
+/* ── 3. the collections ── */
+.ix-index {
+  list-style: none;
+  margin: 18px 0 0;
+  padding: 0;
+  inline-size: 100%;
+  border-block-start: 1px solid var(--p-line);
+  counter-reset: none;
+}
+.ix-index li {
+  border-block-end: 1px solid var(--p-line);
+}
+.ix-index-link {
+  position: relative;
+  display: grid;
+  grid-template-columns: 3em minmax(0, 1fr) 76px;
+  grid-template-areas: 'n name plate' 'n motto plate';
+  column-gap: 14px;
+  align-items: center;
+  min-block-size: 112px;
+  padding-block: 14px;
+  color: inherit;
+  text-decoration: none;
+}
+.ix-index-n {
+  grid-area: n;
+  color: var(--p-accent);
+  align-self: start;
+  padding-block-start: 14px;
+}
+.ix-index-name {
+  grid-area: name;
+  font-family: var(--ix-serif);
+  font-size: clamp(34px, 4.6vw, 68px);
+  line-height: 1;
+  letter-spacing: -0.015em;
+  transition: color 160ms;
+}
+.ix-index-motto {
+  grid-area: motto;
+  font-size: 16px;
+  font-style: italic;
+  color: var(--p-muted);
+  text-wrap: balance;
+}
+.ix-index-plate {
+  grid-area: plate;
+  inline-size: 76px;
+  block-size: 92px;
+  box-sizing: border-box;
+  object-fit: cover;
+  object-position: 50% 20%;
+  padding: 4px;
+  background: var(--f-sheet);
+  border: 1px solid var(--f-ink);
+  transition: transform 220ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.ix-index-link:hover .ix-index-name,
+.ix-index-link:focus-visible .ix-index-name {
+  color: var(--p-accent);
+}
+.ix-index-link:hover .ix-index-plate,
+.ix-index-link:focus-visible .ix-index-plate {
+  transform: translateY(-5px) rotate(-1.5deg);
+}
+
+/* ── 4. the studio and the fitting ── */
+.ix-studio-grid {
+  align-items: end;
+}
+.ix-studio-grid > div:first-child {
+  display: grid;
+  gap: 22px;
+  justify-items: start;
+}
+.ix-facts {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: clamp(20px, 4vw, 56px);
+  margin: 0;
+}
+.ix-facts div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 8px;
+}
+.ix-facts dd {
+  margin: 0;
+  font-family: var(--ix-serif);
+  font-size: clamp(64px, 8vw, 128px);
+  line-height: 0.9;
+  color: var(--p-accent);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.ix-facts dt {
+  max-inline-size: 16ch;
+  color: var(--p-muted);
+}
+.ix-close {
+  margin-block-start: clamp(72px, 11vw, 160px);
+  display: grid;
+  gap: 18px;
+  justify-items: start;
+}
+.ix-close-title {
+  margin: 0;
+  font-family: var(--ix-serif);
+  font-weight: 400;
+  font-size: clamp(44px, 8vw, 128px);
+  line-height: 0.92;
+  letter-spacing: -0.025em;
+  max-inline-size: 13ch;
+  text-wrap: balance;
+}
+
+/* ── phones and tablets: composed, not just stacked ── */
+@media (max-width: 899px) {
+  .ix-hero-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'copy' 'fig' 'text';
+    min-block-size: 0;
+  }
+  .ix-fig-hero {
+    justify-self: end;
+    margin-block: 8px 4px;
+  }
+  .ix-hero-text {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'st' 'lede' 'acts';
+  }
+  .ix-spot {
+    block-size: min(46svh, 420px);
+  }
+  .ix-fig-hero .ix-cap {
+    text-align: end;
+    justify-items: end;
+  }
+  .ix-rules-grid,
+  .ix-cols-grid,
+  .ix-studio-grid {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 40px;
+  }
+  .ix-fig-rules,
+  .ix-fig-cols {
+    justify-self: end;
+    position: static;
+  }
+  .ix-facts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .ix-facts dt {
+    max-inline-size: none;
+    font-size: 12px;
+  }
+  .ix-index-link {
+    grid-template-columns: 2.4em minmax(0, 1fr) 56px;
+  }
+  .ix-index-plate {
+    inline-size: 56px;
+    block-size: 68px;
+  }
+}
+@media (max-width: 560px) {
+  .ix-rule-row {
+    grid-template-columns: 6.4em minmax(0, 1fr) 3.8em;
+    gap: 10px;
+  }
+  .ix-rule-name {
+    font-size: 16px;
+  }
+}
+
+/* No motion, no beam: the figure is simply lit (the spot would otherwise stay parked on the shoulders). */
+@media (prefers-reduced-motion: reduce) {
+  .ix-dark {
+    opacity: 0.12;
+  }
+  .ix-beam {
+    display: none;
+  }
+}

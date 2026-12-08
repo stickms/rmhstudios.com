@@ -1,199 +1,180 @@
-/* RMH Research — r-index page sheet (rix-). Scoped under .rmhr-root; see ../rmh-research.css for the vocabulary.
-   Flow mode first: both scenes are ordinary stacked sections, and every figure is drawn from
-   --p / --te, which flow mode sets to their end state, so the figures render complete. The pin
-   and the stacking live in the gate at the foot. */
+/* RMH Research, the r-index. Prefix `rx-` (the kept archive and questions sections keep `rix-`). Linked only by
+   app/routes/rmh-research/r-index.tsx. The folio's own grounds: the essay and the head are vellum, and the sieve with its
+   beats is the page's one walnut scene (`.rx-band.walnut`). Tint: Prussian blue (the kicker's rule). On walnut the
+   figure draws in on-walnut, on-walnut-2 and wax-hi (8.2:1); rejected citations are outlines with an X (shape, not colour).
+   Labels and the formula are Courier Prime, titles Playfair, text Spectral. The sieve is SVG whose dots move by CSS
+   transition (an accelerating fall, no script loop); under reduced motion or on a weak device it is the finished state. */
 
-.rmhr-root .rix-head-stats { margin-top: 40px; }
-
-/* ── the two scenes (flow mode) ── */
-.rmhr-root .rix-pin { padding-block: clamp(64px, 10vw, 120px); }
-.rmhr-root :is(.rix-sift-grid, .rix-cut-grid) {
-  display: grid; gap: 28px clamp(28px, 5vw, 72px); grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: 'head' 'fig' 'steps';
+.rx {
+  --pg-tint: #2c4a7a; padding-top: var(--nav-h);
+  --pg-bg: var(--vellum); --pg-ink: var(--ink); --pg-mute: var(--sepia); --pg-accent: var(--wax); --pg-panel: var(--vellum-2); --pg-line: var(--rule);
 }
-.rmhr-root .rix-sift-head { grid-area: head; display: grid; gap: 12px; align-content: start; }
-.rmhr-root :is(.rix-sift-fig, .rix-cut-figs) { grid-area: fig; min-width: 0; }
-.rmhr-root .rix-sift-steps { grid-area: steps; min-width: 0; }
-@media (min-width: 900px) {
-  .rmhr-root :is(.rix-sift-grid, .rix-cut-grid) {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    grid-template-areas: 'head fig' 'steps fig';
-    grid-template-rows: auto 1fr;
-  }
-  /* Flow mode: the figure holds beside the steps as they scroll past. */
-  .rmhr-root :is(.rix-sift-fig, .rix-cut-figs) { position: sticky; top: calc(var(--nav-h) + 40px); align-self: start; }
-  .rmhr-root .rix-cut-figs .rix-plot { height: clamp(160px, 22svh, 240px); }
+/* the figure's own names, read only inside the band */
+.rx-band {
+  --pg-bg: var(--walnut); --pg-ink: var(--on-walnut); --pg-mute: var(--on-walnut-2); --pg-accent: var(--wax-hi);
+  --pg-panel: var(--walnut-2); --pg-line: #8e7b68;
+  border-block: 1px solid var(--walnut-3);
 }
-.rmhr-root .rix-scene-h2 { font-size: clamp(26px, 3.2vw, 40px); }
-.rmhr-root .rix-paper { display: grid; gap: 6px; margin-top: 4px; }
-.rmhr-root .rix-paper-title { font-size: 17px; line-height: 1.3; font-weight: 600; letter-spacing: -0.012em; color: var(--ink); text-wrap: pretty; }
-.rmhr-root .rix-paper-title:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
-.rmhr-root .rix-paper-meta { line-height: 1.5; }
-
-.rmhr-root .rix-step { padding-block: 24px; border-top: 1px solid var(--rule); }
-.rmhr-root .rix-step .h3 { margin-top: 4px; }
-.rmhr-root .rix-step .body { margin-top: 8px; max-width: 46ch; }
-.rmhr-root .rix-count {
-  display: block; font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: clamp(56px, 8vw, 112px);
-  line-height: 0.92; font-weight: 500; letter-spacing: -0.05em; color: var(--ink); white-space: nowrap;
+.rx-head, .rx-body, .rx-out { max-width: 1320px; margin-inline: auto; padding-inline: var(--pad); }
+.rx-head { display: grid; gap: 14px; padding-block: clamp(20px, 3vw, 40px) clamp(32px, 5vw, 64px); }
+.rx-kicker::after { content: ''; display: inline-block; width: 24px; height: 2px; margin-inline-start: 10px; vertical-align: middle; background: var(--pg-tint); }
+.rx-band .rx-label { color: var(--wax-hi); }
+.rx-gate-t, .rx-pick-l, .rx-chart-cap, .rx-legend, .rx-nums dt, .rx-trail { font: 400 13px/1.35 var(--mono); letter-spacing: 0.04em; text-transform: uppercase; }
+.rx-h1 { font-family: var(--display); font-weight: 700; font-size: clamp(44px, 8vw, 112px); line-height: 1; letter-spacing: -0.015em; color: var(--ink); text-wrap: balance; }
+.rx-head .folio-rule { --rule-w: 9rem; }
+.rx-lede { max-width: 56ch; font: 400 clamp(18px, 1.5vw, 22px)/1.55 var(--text); font-style: italic; color: var(--ink-2); text-wrap: pretty; }
+.rx-nums { display: flex; flex-wrap: wrap; gap: 8px 40px; margin: 8px 0 0; padding-top: 16px; border-top: 1px solid var(--rule); }
+.rx-nums > div { display: grid; gap: 4px; }
+.rx-nums dt { color: var(--sepia); max-width: 22ch; }
+.rx-print { max-width: 340px; }
+.rx-print .folio-mat img { aspect-ratio: 720 / 1013; object-fit: cover; }
+@media (max-width: 979px) { .rx-print { max-width: 100%; grid-template-columns: 112px minmax(0, 1fr); align-items: end; column-gap: 14px; } .rx-print .folio-mat { grid-row: 1 / span 2; } .rx-print .folio-mat img { aspect-ratio: 1; object-position: 50% 30%; } .rx-print .folio-cap { align-self: end; } .rx-print .folio-src { grid-column: 2; align-self: start; } }
+@media (min-width: 980px) {
+  .rx-head { grid-template-columns: minmax(0, 1fr) clamp(240px, 24vw, 340px); column-gap: clamp(36px, 5vw, 80px); align-content: start; }
+  .rx-head > * { grid-column: 1; }
+  .rx-head > .rx-print { grid-column: 2; grid-row: 1 / span 8; align-self: start; }
 }
-.rmhr-root .rix-count-k { font-size: 0.42em; letter-spacing: 0; color: var(--mute); margin-inline-end: 0.12em; }
-.rmhr-root .rix-count-k--gap { margin-inline-start: 0.5em; }
-.rmhr-root .rix-trail { display: flex; flex-wrap: wrap; gap: 4px 0; margin-block: 14px 12px; }
-.rmhr-root .rix-trail > li + li::before { content: '→'; margin-inline: 10px; color: var(--mute); }
-[dir='rtl'] .rmhr-root .rix-trail > li + li::before { content: '←'; }
-.rmhr-root .rix-trail > li.is-now { color: var(--ink); }
-.rmhr-root .rix-trail > li.is-later { display: none; }
-.rmhr-root .rix-scene-foot { display: none; }
+.rx-nums dd { margin: 0; font-family: var(--display); font-weight: 700; font-size: 40px; line-height: 1; font-variant-numeric: lining-nums tabular-nums; color: var(--ink); }
 
-/* ── sifting: one tile per citing paper. --k1/--k2/--k3 run 0→1 as steps 1, 2 and 3 arrive
-   (the five step windows are 20% of the pin each); in flow mode --p is 1, so all three are 1. ── */
-.rmhr-root .rix-sift-fig {
-  --k1: clamp(0, calc((var(--p) * 100 - 21) / 6), 1);
-  --k2: clamp(0, calc((var(--p) * 100 - 41) / 6), 1);
-  --k3: clamp(0, calc((var(--p) * 100 - 61) / 6), 1);
-  display: grid; gap: 16px; align-content: center;
+/* ── the two columns: the stage holds, the beats scroll ── */
+.rx-body { display: grid; gap: 0; grid-template-columns: minmax(0, 1fr); }
+.rx-stage { position: sticky; top: var(--nav-h); z-index: 3; display: grid; gap: 8px; align-content: start; background: var(--pg-bg); padding-block: 8px; border-bottom: 1px solid var(--pg-line); height: calc(44svh); min-height: 300px; grid-template-rows: minmax(0, 1fr) auto; }
+.rx-stage > :first-child { min-height: 0; }
+@media (min-width: 980px) {
+  .rx-body { grid-template-columns: minmax(0, 46fr) minmax(0, 54fr); gap: clamp(36px, 5vw, 80px); }
+  .rx-stage { height: calc(100svh - var(--nav-h) - 24px); min-height: 520px; border-bottom: 0; padding-block: 12px; }
 }
-.rmhr-root .rix-cites { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; }
-@media (min-width: 900px) {
-  .rmhr-root .rix-cites:not([data-dense]) { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }
-  .rmhr-root .rix-cites:not([data-dense]) .rix-cite { height: 68px; padding-inline: 12px; font-size: 13px; gap: 4px; }
-  .rmhr-root .rix-cites:not([data-dense]) .rix-cite-ink { padding-inline: 12px; gap: 4px; }
+.rx-sieve, .rx-cut { margin: 0; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 6px; }
+.rx-sieve svg { width: 100%; height: 100%; min-height: 0; display: block; }
+.rx-pick label { display: grid; gap: 4px; }
+.rx-pick-l { color: var(--pg-mute); }
+.rx-pick select { min-height: 44px; width: 100%; padding-inline: 10px; font: 500 15px/1.3 var(--text); color: var(--pg-ink); background: var(--pg-panel); border: 1.5px solid var(--pg-line); border-radius: 0; text-overflow: ellipsis; }
+.rx-pick select option, .rx-pick select optgroup { color: var(--ink); background: var(--vellum); }
+
+.rx-beats { display: grid; align-content: start; }
+.rx-beat { min-height: 62svh; display: grid; gap: 14px; align-content: start; padding-block: clamp(36px, 8svh, 96px); border-top: 1px solid var(--rule-soft); }
+.rx-beat:first-child { border-top: 0; }
+@media (max-width: 979px) { .rx-beat { min-height: 0; padding-block: 36px; } }
+.rx-h2 { font-family: var(--display); font-weight: 600; font-size: clamp(28px, 3vw, 42px); line-height: 1.1; letter-spacing: -0.01em; color: var(--ink); text-wrap: balance; }
+.rx-h3 { font-family: var(--display); font-weight: 600; font-size: 21px; line-height: 1.2; color: var(--ink); }
+.rx-p { max-width: 58ch; font-size: 18px; line-height: 1.6; color: var(--pg-ink); text-wrap: pretty; }
+.rx-three { display: grid; gap: 22px; margin: 8px 0 0; padding: 0; list-style: none; }
+.rx-three li { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr); gap: 4px 12px; }
+.rx-three-n { grid-row: span 2; font-weight: 700; font-size: 34px; line-height: 1; color: var(--pg-accent); }
+.rx-paper { display: grid; gap: 4px; }
+.rx-paper-title { font: 600 19px/1.3 var(--text); text-wrap: pretty; display: inline-block; min-height: 44px; padding-block: 8px; text-decoration: underline; text-decoration-color: var(--pg-line); text-underline-offset: 4px; }
+.rx-paper-meta { color: var(--pg-mute); font-size: 16px; line-height: 1.4; }
+.rx-count { font-family: var(--display); font-weight: 700; font-size: clamp(64px, 9vw, 120px); line-height: 0.9; letter-spacing: -0.03em; color: var(--pg-accent); font-variant-numeric: lining-nums tabular-nums; }
+.rx-count-k { font-size: 0.32em; margin-inline-end: 0.3em; letter-spacing: 0; color: var(--pg-ink); }
+.rx-count-k--gap { margin-inline-start: 0.7em; }
+.rx-trail { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; padding: 0; list-style: none; color: var(--pg-mute); }
+.rx-trail .is-now { color: var(--pg-accent); }
+.rx-trail .is-later { opacity: 0.6; }
+.rx-why { font-style: italic; padding-inline-start: 14px; border-inline-start: 3px solid var(--pg-accent); }
+
+/* ── the sieve ── */
+.rx-gate-t { fill: var(--pg-mute); font-size: 13px; letter-spacing: 0.06em; }
+@media (max-width: 700px) { .rx-gate-t { font-size: 14px; letter-spacing: 0; } }
+.rx-gate-n, .rx-gate-key, .rx-fig-static { display: none; }
+.rx-gate-n { fill: var(--pg-mute); font: 700 24px var(--mono); }
+.rx-gate.is-on .rx-gate-n { fill: var(--pg-ink); }
+.rx-gate-key { margin: 0; padding: 0; list-style: none; gap: 4px; color: var(--pg-mute); font: 400 13px/1.35 var(--mono); letter-spacing: 0.02em; text-transform: uppercase; }
+.rx-gate-key b { display: inline-block; min-width: 1.6em; color: var(--pg-ink); }
+.rx-gate-key .rx-gate-key-res { color: var(--pg-accent); }
+.rx-chart text { font-size: 18px; }
+/* phone: the figures are not pinned. The stage is an ordinary figure above the beats, the sieve's gate names move out of the drawing into a key at 13px, and the cut sits in its own beat. */
+@media (max-width: 599px) {
+  .rx-stage { position: static; height: auto; min-height: 0; }
+  .rx-stage .rx-cut { display: none; }
+  .rx-gate-long { display: none; }
+  .rx-gate-n { display: block; }
+  .rx-gate-key { display: grid; }
+  .rx-sieve { grid-template-rows: auto; }
+  .rx-sieve svg { height: auto; max-height: 56svh; }
+  .rx-fig-static { display: block; }
+  .rx-fig-static .rx-cut { grid-template-rows: auto auto; }
 }
-.rmhr-root .rix-cite {
-  position: relative; display: flex; flex-direction: column; justify-content: center; gap: 2px; height: 48px; padding-inline: 8px;
-  border: 1px solid var(--rule); border-radius: var(--r-sm); overflow: clip;
-  font-family: var(--mono); font-size: 12px; line-height: 1.2; color: var(--ink); opacity: calc(1 - 0.7 * var(--x, 0));
+.rx-res-t { fill: var(--pg-accent); }
+.rx-bar { stroke: var(--pg-ink); stroke-width: 3; opacity: 0.35; stroke-linecap: butt; fill: none; }
+.rx-peg { fill: var(--pg-ink); opacity: 0.35; }
+.rx-gate.is-on .rx-bar, .rx-gate.is-on .rx-peg { opacity: 0.95; }
+.rx-gate.is-on .rx-gate-t { fill: var(--pg-ink); }
+.rx-dot circle { fill: var(--pg-ink); stroke: var(--pg-ink); stroke-width: 1.5; }
+.rx-dot path { stroke: var(--pg-ink); stroke-width: 1.8; stroke-linecap: round; fill: none; }
+.rx-dot.is-out circle { fill: var(--pg-bg); }
+.rx-dot.is-pass circle { fill: var(--pg-accent); stroke: var(--pg-accent); }
+.rx-twin circle { fill: var(--pg-accent); stroke: var(--pg-ink); stroke-width: 1.5; }
+.rx-twin path { stroke: var(--walnut); stroke-width: 1.8; }
+@media (prefers-reduced-motion: no-preference) {
+  .rx[data-live] .rx-dot { transition: transform 780ms cubic-bezier(0.55, 0, 0.95, 0.5); }
+  .rx[data-live] .rx-dot circle { transition: fill 300ms 500ms, stroke 300ms 500ms; }
+  .rx[data-live] .rx-twin { animation: rx-twin 400ms 700ms both; }
 }
-.rmhr-root .rix-cite[data-k='self'] { --x: var(--k1); }
-.rmhr-root .rix-cite[data-k='dead'] { --x: var(--k2); }
-.rmhr-root .rix-cite-year { color: var(--mute); }
-/* a removed tile is struck through: level for "shares an author", slanted for "dead end" */
-.rmhr-root .rix-cite:is([data-k='self'], [data-k='dead'])::after {
-  content: ''; position: absolute; inset-inline: 4px; top: 50%; height: 1px; background: var(--ink);
-  transform-origin: left center; transform: scaleX(var(--x, 0));
-}
-.rmhr-root .rix-cite[data-k='dead']::after { inset-inline: -12px; transform-origin: center; transform: rotate(-28deg) scaleX(var(--x, 0)); }
-[dir='rtl'] .rmhr-root .rix-cite[data-k='self']::after { transform-origin: right center; }
-/* a carried tile fills with ink from the bottom and reads ×2 */
-.rmhr-root .rix-cite-ink {
-  position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding-inline: 8px;
-  background: var(--ink); color: var(--on-ink); clip-path: inset(calc((1 - var(--k3)) * 100%) 0 0 0);
-}
-.rmhr-root .rix-cite-ink .rix-cite-year { color: var(--on-ink); }
+@keyframes rx-twin { from { opacity: 0; } to { opacity: 1; } }
+.rx-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--pg-mute); font-size: 13px; }
+.rx-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.rx-key { display: inline-block; width: 14px; height: 14px; border: 1.5px solid var(--pg-ink); border-radius: 50%; corner-shape: round; background: var(--pg-bg); position: relative; }
+.rx-key.is-out::after { content: '×'; position: absolute; inset: -4px 0 0; text-align: center; font: 700 14px/14px var(--mono); color: var(--pg-ink); }
+.rx-key.is-pass { background: var(--pg-accent); border-color: var(--pg-accent); }
+.rx-key.is-twin { background: var(--pg-accent); border-color: var(--pg-ink); }
 
-.rmhr-root .rix-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; line-height: 1.5; }
-.rmhr-root .rix-legend > span { display: inline-flex; align-items: center; gap: 6px; }
-.rmhr-root .rix-key { position: relative; display: inline-block; width: 14px; height: 10px; border: 1px solid var(--rule); border-radius: 2px; overflow: clip; }
-.rmhr-root .rix-key:is([data-k='self'], [data-k='dead'])::after { content: ''; position: absolute; inset-inline: 1px; top: 50%; height: 1px; background: var(--ink); }
-.rmhr-root .rix-key[data-k='dead']::after { inset-inline: -2px; transform: rotate(-30deg); }
-.rmhr-root .rix-key[data-k='carried'] { border-color: var(--ink); background: var(--ink); }
+/* ── the cut ── */
+.rx-cut { grid-template-rows: 1fr 1fr; gap: 14px; }
+.rx-chart { margin: 0; display: grid; gap: 6px; align-content: center; transition: opacity 300ms; }
+.rx-chart.is-dim { opacity: 0.4; }
+.rx-chart svg { width: 100%; height: auto; max-height: 100%; }
+.rx-chart-cap { display: flex; justify-content: space-between; gap: 12px; color: var(--pg-mute); }
+.rx-chart-cap b { color: var(--pg-accent); font-size: 14px; }
+.rx-axis { stroke: var(--pg-line); stroke-width: 1.5; }
+.rx-b { fill: none; stroke: var(--pg-line); stroke-width: 1.5; }
+.rx-b.is-in { fill: var(--pg-accent); stroke: var(--pg-accent); }
+.rx-sq { fill: none; stroke: var(--pg-ink); stroke-width: 2; stroke-dasharray: 6 4; }
 
-/* ── the cut: bars sorted by value, the k×k square of the cut over them ── */
-.rmhr-root .rix-cut-figs { display: grid; gap: 48px; align-content: center; }
-.rmhr-root .rix-cut-fig { display: grid; gap: 10px; }
-.rmhr-root .rix-chart { display: grid; gap: 8px; }
-.rmhr-root .rix-chart-k { font-family: var(--mono); font-size: 22px; line-height: 1.1; font-weight: 500; letter-spacing: -0.03em; color: var(--ink); }
-.rmhr-root .rix-plot { position: relative; height: clamp(180px, 26vw, 300px); border-bottom: 1px solid var(--ink); }
-.rmhr-root .rix-bars { position: absolute; inset: 0; display: flex; align-items: flex-end; gap: 3px; }
-.rmhr-root .rix-bar {
-  flex: 1 1 0; min-width: 0; height: calc(var(--v) * 100%); background: var(--mute); border-radius: var(--r-sm) var(--r-sm) 0 0;
-  transform-origin: center bottom; transform: scaleY(var(--te));
-}
-/* The k×k square: an ink block over the first k bars up to height k. In flow mode it is simply
-   there; on scroll it fills upward after the bars have grown. Above it, the core bars' excess
-   shows in mute, so the block reads as "k papers with at least k". */
-.rmhr-root .rix-sq {
-  position: absolute; left: 0; bottom: 0; z-index: 1; pointer-events: none; background: var(--ink); border-radius: var(--r-sm) var(--r-sm) 0 0;
-  width: calc((100% - (var(--n) - 1) * 3px) * var(--k) / var(--n) + (var(--k) - 1) * 3px);
-  height: calc(var(--k) / var(--max) * 100%);
-  clip-path: inset(calc((1 - var(--te)) * 100%) 0 0 0);
-}
-.rmhr-root .rix-vals { display: flex; gap: 3px; }
-.rmhr-root .rix-vals > li { flex: 1 1 0; min-width: 0; text-align: center; }
+/* ── the kept sections: definition, h against r, questions ── */
+.rx-beat .kv, .rx-beat .prose { max-width: 58ch; }
+.rx-beat .kv > div { border-color: var(--rule-soft); }
+.rx .kv dt { font: 700 13px/1.4 var(--mono); font-style: normal; overflow-wrap: anywhere; color: var(--pg-accent); }
+@media (max-width: 479px) { .rx .kv > div { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
+.rix-formula { margin: 0; padding: 18px 20px; overflow-x: auto; background: var(--pg-panel); border: 1.5px solid var(--pg-line); }
+.rix-formula code { display: block; font: 400 clamp(13px, 1.35vw, 16px)/1.8 var(--mono); white-space: pre; color: var(--pg-ink); }
+.rx .sec { padding-block: clamp(48px, 7vw, 96px); }
+.rx .sec .wrap { max-width: 1320px; margin-inline: auto; padding-inline: var(--pad); }
+.rx-beats .sec { padding-block: clamp(36px, 6vw, 64px); }
+.rx-beats .sec .wrap { padding-inline: 0; }
+.rx-beats .split, .rx .rix-arc-grid { display: grid; gap: 28px clamp(28px, 5vw, 72px); grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 980px) { .rx .rix-arc-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.rx .sechead, .rx .split-aside { display: grid; gap: 10px; align-content: start; position: static; }
+.rx .sechead .label, .rx .split-aside .label { font: 600 14px/1.3 var(--text); letter-spacing: 0.14em; text-transform: lowercase; font-variant-caps: all-small-caps; color: var(--wax); }
+.rx-band .sechead .label, .rx-band .split-aside .label { color: var(--wax-hi); }
+.rx .stack-l, .rx .stack-s { display: grid; gap: 28px; }
+.rx .stack-s { gap: 10px; }
+.rx .rows .row, .rx .rows > li > .row { display: flex; justify-content: space-between; gap: 16px; padding-block: 14px; border-bottom: 1px solid var(--rule); }
+.rx .rows > .row { display: block; }
+.rx .meta { font: 400 13px/1.4 var(--mono); font-style: normal; letter-spacing: 0.03em; }
+.rix-q-sum { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 44px; cursor: pointer; list-style: none; }
+.rix-q-sum::-webkit-details-marker { display: none; }
+.rix-q-mark { flex: none; width: 14px; height: 14px; background: linear-gradient(var(--pg-accent), var(--pg-accent)) center / 100% 2px no-repeat, linear-gradient(var(--pg-accent), var(--pg-accent)) center / 2px 100% no-repeat; }
+details[open] > .rix-q-sum .rix-q-mark { background: linear-gradient(var(--pg-accent), var(--pg-accent)) center / 100% 2px no-repeat; }
+.rix-q-a { padding-bottom: 16px; }
+.rix-mover { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+.rix-mover-name { display: grid; gap: 2px; }
+.rix-mover-nums { display: flex; gap: 12px; white-space: nowrap; }
+.rix-mover:hover .ink { text-decoration: underline; }
+.rix-scatter { margin: 0; display: grid; gap: 10px; }
+.rix-scatter-frame { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; gap: 6px; }
+.rix-axis-y { writing-mode: vertical-rl; transform: rotate(180deg); text-align: center; }
+.rix-axis-x { grid-column: 2; text-align: center; }
+.rix-scatter-plot { position: relative; aspect-ratio: 1; background: var(--pg-panel); border: 1.5px solid var(--pg-line); }
+.rix-scatter-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.rix-grid { stroke: var(--pg-line); stroke-width: 0.3; opacity: 0.5; }
+.rix-diag { stroke: var(--pg-ink); stroke-width: 0.5; stroke-dasharray: 2 1.5; }
+.rix-dot { fill: var(--pg-accent); stroke: var(--pg-bg); stroke-width: 0.25; }
+.rix-zone { position: absolute; font-size: 13px; color: var(--pg-mute); }
+.rix-zone--above { inset-block-start: 8px; inset-inline-start: 10px; }
+.rix-zone--below { inset-block-end: 22px; inset-inline-end: 10px; }
+.rix-ticks-x, .rix-ticks-y { display: none; }
+.rix-scatter-cap { color: var(--pg-mute); }
 
-/* ── definition ── */
-.rmhr-root .rix-formula {
-  margin: 0; padding-block: 20px; border-block: 1px solid var(--rule); overflow-x: auto;
-  font-family: var(--mono); font-size: 13px; line-height: 1.75; color: var(--ink); white-space: pre; tab-size: 4;
-}
-
-@media (max-width: 520px) { .rmhr-root .rix-formula { font-size: 11.5px; } }
-
-/* ── across the archive ── */
-.rmhr-root .rix-arc-grid { display: grid; gap: 56px; grid-template-columns: minmax(0, 1fr); }
-@media (min-width: 1000px) { .rmhr-root .rix-arc-grid { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 72px; align-items: start; } }
-.rmhr-root .rix-scatter { display: grid; gap: 16px; }
-.rmhr-root .rix-scatter-frame { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 8px; max-width: 560px; }
-.rmhr-root .rix-axis-y { writing-mode: vertical-rl; rotate: 180deg; }
-.rmhr-root .rix-axis-x { grid-column: 2; justify-self: center; margin-top: 22px; }
-.rmhr-root .rix-scatter-plot { position: relative; aspect-ratio: 1; margin-inline-start: 22px; }
-.rmhr-root .rix-scatter-plot svg { width: 100%; height: 100%; overflow: visible; }
-.rmhr-root .rix-grid { stroke: var(--rule); stroke-width: 1; vector-effect: non-scaling-stroke; }
-.rmhr-root .rix-diag { stroke: var(--mute); stroke-width: 1; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
-.rmhr-root .rix-dot { fill: var(--ink); }
-.rmhr-root .rix-ticks-x > span { position: absolute; top: 100%; left: calc(var(--x) * 1%); translate: -50% 6px; }
-.rmhr-root .rix-ticks-y > span { position: absolute; right: 100%; top: calc(var(--y) * 1%); translate: -8px -50%; }
-.rmhr-root .rix-zone { position: absolute; background: var(--paper); padding-inline: 4px; }
-.rmhr-root .rix-zone--above { left: 8%; top: 8%; }
-.rmhr-root .rix-zone--below { right: 8%; bottom: 10%; }
-.rmhr-root .rix-scatter-cap { max-width: 56ch; line-height: 1.5; }
-
-.rmhr-root a.rix-mover { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block: 14px; min-height: 44px; }
-.rmhr-root .rix-mover-name { display: grid; gap: 2px; min-width: 0; font-size: 15px; font-weight: 500; }
-.rmhr-root .rix-mover-nums { display: flex; align-items: baseline; gap: 12px; flex: 0 0 auto; }
-.rmhr-root .rix-mover-nums b { font-weight: 500; min-width: 3ch; text-align: end; }
-.rmhr-root .rix-empty { padding-block: 16px; border-top: 1px solid var(--rule); }
-
-/* ── questions ── */
-.rmhr-root .rix-q { padding-block: 0; }
-.rmhr-root .rix-q-sum { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; padding-block: 14px; cursor: pointer; list-style: none; }
-.rmhr-root .rix-q-sum::-webkit-details-marker { display: none; }
-.rmhr-root .rix-q-sum:hover .h3 { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
-.rmhr-root .rix-q-mark { position: relative; flex: 0 0 auto; width: 14px; height: 14px; }
-.rmhr-root .rix-q-mark::before, .rmhr-root .rix-q-mark::after { content: ''; position: absolute; left: 0; top: 50%; width: 100%; height: 1.5px; margin-top: -0.75px; background: var(--ink); transition: rotate 140ms var(--ease); }
-.rmhr-root .rix-q-mark::after { rotate: 90deg; }
-.rmhr-root .rix-q[open] .rix-q-mark::after { rotate: 0deg; }
-.rmhr-root .rix-q-a { padding-bottom: 20px; }
-
-.rmhr-root .rix-out { display: grid; gap: 24px; justify-items: start; }
-
-/* ════ MOTION — the pinned scenes. ════ */
-/* Pinned layout: only while motion/Scene.tsx has armed the scene. */
-.rmhr-root .scene.is-armed {
-      .rix-pin { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 16px; padding-block: calc(var(--nav-h) + 28px) 20px; }
-      :is(.rix-sift-grid, .rix-cut-grid) { align-content: center; min-height: 0; }
-      .rix-sift-steps { align-self: start; }
-      .rix-step { padding-block: 0; border-top: 0; }
-      .rix-scene-foot { display: flex; align-items: center; gap: 16px; }
-      .rix-scene-foot .scene-rail { flex: 1 1 auto; }
-      :is(.rix-sift-fig, .rix-cut-figs) { position: static; align-self: center; gap: 0; }
-      .rix-sift-fig { gap: 16px; }
-      :is(.rix-plot, .rix-cut-figs .rix-plot) { height: clamp(160px, 34svh, 340px); }
-
-      @media (min-width: 900px) {
-        :is(.rix-sift-grid, .rix-cut-grid) { grid-template-rows: auto auto; }
-        .rix-sift-steps { margin-top: 24px; }
-      }
-      /* Phones: one column inside 100svh; the paper's byline and the legend's extras step back. */
-      @media (max-width: 899px) {
-        .rix-pin { padding-block: calc(var(--nav-h) + 22px) 14px; gap: 10px; }
-        :is(.rix-sift-grid, .rix-cut-grid) { gap: 16px; align-content: center; }
-        .rix-chart-head { display: none; }
-        .rix-sift-head { gap: 6px; }
-        .rix-scene-h2 { font-size: 24px; }
-        .rix-paper-title { font-size: 15px; }
-        .rix-paper-meta { display: none; }
-        .rix-cites { grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 4px; }
-        .rix-cite { height: 40px; padding-inline: 6px; font-size: 11px; gap: 0; }
-        .rix-cite-ink { padding-inline: 6px; gap: 0; }
-        .rix-sift-fig { gap: 10px; }
-        .rix-count { font-size: 60px; }
-        .rix-count-k { font-size: 0.42em; letter-spacing: 0; color: var(--mute); margin-inline-end: 0.12em; }
-.rix-count-k--gap { margin-inline-start: 0.5em; }
-.rix-trail { margin-block: 8px 6px; }
-        .rix-step .body { font-size: 14px; line-height: 1.5; margin-top: 4px; }
-        :is(.rix-plot, .rix-cut-figs .rix-plot) { height: clamp(120px, 24svh, 220px); }
-        .rix-cut-fig { gap: 6px; }
-      }
-}
+.rx-out { display: grid; gap: 16px; padding-block: clamp(40px, 6vw, 80px) clamp(64px, 9vw, 120px); border-top: 1px solid var(--rule-soft); }
+.rx-out-lede { font: 600 clamp(24px, 2.6vw, 36px)/1.2 var(--display); max-width: 30ch; text-wrap: balance; }
+.rx-out-links { display: flex; flex-wrap: wrap; gap: 12px; }

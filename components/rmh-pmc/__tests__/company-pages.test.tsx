@@ -30,10 +30,11 @@ describe('CareersPage SSR', () => {
     expect([...at].sort((a, b) => a - b)).toEqual(at);
   });
   it('has the headline and a Selection application link', () => {
-    expect(html).toContain('Standards are back. Nobody has passed.');
+    expect(html).toContain('The best operators. Taken from the best.');
     expect(html).toContain('/rmh-pmc/contact?type=Selection');
   });
   it('has no exclamation marks', () => expect(html).not.toContain('!'));
+  it('names no specific operation', () => expect(html).not.toMatch(/Los Sue(ñ|n)os/));
 });
 
 describe('CommandPage SSR', () => {
@@ -48,6 +49,7 @@ describe('CommandPage SSR', () => {
     expect(html).toContain('href="/rmh-pmc/contact"');
   });
   it('has no exclamation marks', () => expect(html).not.toContain('!'));
+  it('names no specific operation', () => expect(html).not.toMatch(/Los Sue(ñ|n)os/));
 });
 
 describe('ContactPage SSR', () => {
@@ -60,6 +62,9 @@ describe('ContactPage SSR', () => {
   it('lists Selection as an inquiry type and preselects ?type=', () => {
     const html = clean(renderToString(createElement(ContactPage, { initialType: 'Selection' })));
     expect(html).toMatch(/<option[^>]*value="Selection"[^>]*selected|<option[^>]*selected[^>]*value="Selection"/);
+  });
+  it('names no specific operation', () => {
+    expect(clean(renderToString(createElement(ContactPage, {})))).not.toMatch(/Los Sue(ñ|n)os/);
   });
   it('falls back to General for an unknown type', () => {
     const html = clean(renderToString(createElement(ContactPage, { initialType: 'Nonsense' })));

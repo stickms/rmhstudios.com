@@ -52,6 +52,16 @@ export function isFrontPath(pathname: string): boolean {
 
 const JOB_DETAIL = /^\/rmhladder\/jobs\/.+/;
 
+/**
+ * Pages that carry their own ground, type and title below the bar (the redesigned desk pages). They get the dark desk
+ * strip of tabs and nothing else from the app frame; the pages still on the older frame keep its title and parchment.
+ */
+const OWN_GROUND = /^\/rmhladder\/(jobs|pipeline|offers|referrals)(\/|$)/;
+
+export function ownsItsGround(pathname: string): boolean {
+  return OWN_GROUND.test(pathname.replace(/\/+$/, '') + '/');
+}
+
 export function isJobDetailPath(pathname: string): boolean {
   return JOB_DETAIL.test(pathname);
 }
@@ -59,4 +69,26 @@ export function isJobDetailPath(pathname: string): boolean {
 /** The app tab a pathname belongs to, if any. */
 export function activeAppTab(pathname: string, items: NavItem[]): NavItem | undefined {
   return items.find(({ to }) => pathname === to || pathname.startsWith(`${to}/`));
+}
+
+/**
+ * Which of the rail mark's seven rungs a page lights (the stage of the pipeline it serves, counted from the foot).
+ * The four front pages and the staff pages light none; 0 means "no rung".
+ */
+export function litRung(pathname: string): number {
+  const p = pathname.replace(/\/+$/, '');
+  const stage: Record<string, number> = {
+    '/rmhladder/jobs': 1,
+    '/rmhladder/resume': 2,
+    '/rmhladder/settings': 2,
+    '/rmhladder/alerts': 3,
+    '/rmhladder/pipeline': 4,
+    '/rmhladder/referrals': 5,
+    '/rmhladder/insights': 6,
+    '/rmhladder/offers': 7,
+  };
+  for (const [to, rung] of Object.entries(stage)) {
+    if (p === to || p.startsWith(`${to}/`)) return rung;
+  }
+  return 0;
 }

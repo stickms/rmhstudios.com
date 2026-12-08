@@ -1,5 +1,9 @@
 import { createFileRoute } from '@tanstack/react-router';
 import ArchivePage from '@/components/rmh-research/ArchivePage';
+import archiveCss from '@/components/rmh-research/pages/archive.css?url';
+import courierLatin from '@/app/fonts/vendor/@fontsource/courier-prime/files/courier-prime-latin-400-normal.woff2?url';
+import courierLatinBold from '@/app/fonts/vendor/@fontsource/courier-prime/files/courier-prime-latin-700-normal.woff2?url';
+import { preloadFont } from '@/lib/fonts/self-hosted';
 import { parseArchiveSearch, type ArchiveSearch } from '@/lib/rmh-research/params';
 import { buildMeta, buildCanonical } from '@/lib/seo';
 
@@ -17,7 +21,12 @@ export const Route = createFileRoute('/rmh-research/archive')({
   validateSearch: (search: Record<string, unknown>): ArchiveSearch => parseArchiveSearch(search),
   head: () => ({
     meta: buildMeta({ title: TITLE, description: DESC, path: PATH }),
-    links: [buildCanonical(PATH)],
+    links: [
+      buildCanonical(PATH),
+      preloadFont(courierLatin),
+      preloadFont(courierLatinBold),
+      { rel: 'stylesheet', href: archiveCss },
+    ],
   }),
   component: ArchivePage,
 });

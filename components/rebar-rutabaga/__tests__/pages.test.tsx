@@ -24,9 +24,6 @@ vi.mock('@tanstack/react-router', () => ({
   useRouter: () => ({ invalidate: () => Promise.resolve() }),
   Outlet: () => null,
 }));
-vi.mock('../motion/gsap', () => ({ gsap: { context: vi.fn(), matchMedia: vi.fn() }, ScrollTrigger: {} }));
-// The globe is a canvas: server HTML is the element only.
-vi.mock('../MenuGlobe', () => ({ MenuGlobe: () => createElement('canvas', { role: 'img' }) }));
 
 const text = (html: string) => html.replace(/<!-- -->/g, '').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&#x27;/g, "'").replace(/\s+/g, ' ');
 
@@ -40,7 +37,7 @@ const { CellarPage } = await import('../CellarPage');
 const { ReservationsPage } = await import('../ReservationsPage');
 const { PrivateDiningPage } = await import('../PrivateDiningPage');
 const { VisitPage } = await import('../VisitPage');
-const { Footer, Nav } = await import('../shared');
+const { Footer, Nav } = await import('../Chrome');
 const { RebarNotFoundPage } = await import('../StatusPage');
 const { COURSE_IDS } = await import('@/lib/rebar-rutabaga/course-ids');
 
@@ -64,6 +61,12 @@ describe('server HTML', () => {
     for (const name of ['Birch Sap Caviar', 'Oyster, Reverse-Spherified', 'Gravel', 'Cloudberry, Frozen Reverse']) expect(t).toContain(name);
     expect(t).toContain('Every course starts in the same bath.');
     expect(t).toContain('Wine pairing');
+    // the plate: nine discs at true size, each a link, with the sort and the vernier
+    const html = render(MenuPage);
+    for (const id of COURSE_IDS) expect(html).toContain(`href="/rebar-rutabaga/menu/${id}"`);
+    expect(html).toContain('type="range"');
+    expect(t).toContain('Running order');
+    expect(html).toContain('<table');
   });
 
   it('a course page has its name, specs, both pairings and its neighbours', () => {
@@ -106,10 +109,12 @@ describe('server HTML', () => {
 
   it('reservations: the form is in the HTML, with the house rules and the email for large parties', () => {
     const html = render(ReservationsPage);
-    expect(html).toContain('<form');
-    expect(html).toContain('type="email"');
+    // the entry form opens in place when a night is chosen; before that the book, the party size and the rules are there
+    expect(html).toContain('<select');
     expect(html).toContain('mailto:bord@rebarochrutabaga.se');
     expect(text(html)).toContain('Allergies');
+    expect(text(html)).toContain('Take a table.');
+    expect(text(html)).toContain('Next window opens');
   });
 
   it('nav and footer link the whole site, and back to RMH Studios', () => {
@@ -129,7 +134,7 @@ describe('server HTML', () => {
   });
 
   it('nothing is hidden before scripts arm the motion', () => {
-    for (const C of [HomePage, MenuPage, RoomsPage, KitchenPage]) {
+    for (const C of [HomePage, MenuPage, RoomsPage, KitchenPage, ReservationsPage]) {
       const html = render(C);
       expect(html).not.toContain('data-armed');
       expect(html).not.toMatch(/style="[^"]*opacity:\s*0[;"]/);
@@ -137,16 +142,12 @@ describe('server HTML', () => {
     }
   });
 
-  it('effects: each page keeps the effect sections readable in server HTML', () => {
-    expect(text(render(HomePage))).toContain('Draw the candle across the hall.');
-    expect(render(HomePage)).toContain('foundry.svg');
-    const menu = render(MenuPage);
-    expect(text(menu)).toContain('The nine, on a carousel.');
-    expect(text(menu)).toContain('Turn it over for the bath.');
-    const kitchen = text(render(KitchenPage));
-    expect(kitchen).toContain('One: a liquid.');
-    expect(kitchen).toContain('Three: a sphere.');
-    expect(text(render(CellarPage))).toContain('Pick up a bottle.');
-    expect(text(render(RoomsPage))).toContain('Fly through a night at the foundry.');
+  it('the front page keeps its still, its rail of nine and its figures in server HTML', () => {
+    const html = render(HomePage);
+    expect(html).toContain('hall-1600.webp');
+    expect(text(html)).toContain('Nine spheres, from two millimetres to thirty-eight.');
+    expect(text(html)).toContain('Poured in');
+    expect(text(html)).toContain('Two seatings a night. Twenty-two chairs. The candle is already lit.');
+    expect(html).toContain('href="/rebar-rutabaga/rooms"');
   });
 });

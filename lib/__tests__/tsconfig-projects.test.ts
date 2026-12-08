@@ -1,20 +1,28 @@
 /**
- * The TypeScript projects partition the source (third-pass audit AR1 steps 1 and 2, AR4).
+ * The TypeScript projects partition the source (third-pass audit AR1 steps 1 to 3, AR4).
  *
- * `pnpm typecheck` is `tsc -b` over three projects: tsconfig.core.json, tsconfig.engine.json and
- * tsconfig.site.json. A change in one rechecks that project and, when its declarations changed, the
- * projects above it; the site never compiles the engine's source. That only holds while:
+ * `pnpm typecheck` is `tsc -b` over six projects, each importing only those before it:
+ *
+ *   core     lib/core, lib/contract, lib/shared and four files
+ *   engine   the Source-engine port
+ *   lib      the shared logic: lib/, stores/, each feature's engine, net code, contracts and schemas
+ *   backend  the Node servers, every endpoint and the route table, each feature's server, the tools and root configs
+ *   site     the React app: the routes, components/, hooks/ and each feature's UI
+ *   tests    every test outside the engine's, and testing/
+ *
+ * A change in one rechecks that project and, when its declarations changed, the projects above it; no
+ * project compiles another's source, so no single program holds the whole repository (a 16 GB CI runner
+ * could no longer fit it). That only holds while:
  *
  *  1. every source file belongs to exactly one project. A file in none is not typechecked at all and
  *     no editor finds a project for it; a file in two is checked twice under two sets of inputs.
- *  2. core imports only core, and the engine only itself and core. `tsc` fails on this too (TS6307),
+ *  2. each project imports only itself and the projects below it. `tsc` fails on this too (TS6307),
  *     but it is not in the fast gate, and this failure names the import.
  *  3. the main vitest suite runs none of the engine project's tests (AR4's done-when), and the engine
  *     suite runs all of them.
  *
- * tsconfig.site.json cannot say "this directory except these files" with globs, so it excludes the
- * other projects' directories and names the files they leave behind in `files`. Check 1 is what keeps
- * that list honest: its failure message is the line to add or remove.
+ * Globs cannot say "this directory except these files", so a project excludes what another owns and
+ * that one names it in `files`. Check 1 is what keeps those lists honest: its failure names the file.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
@@ -53,7 +61,7 @@ function inProject(config: Tsconfig, file: string): boolean {
 /**
  * What no project checks, exactly as before the split: build output, generated copies and `scripts/`
  * (run with tsx, tested by their own suites). Pinned here so that a directory cannot leave the
- * typecheck by being added to tsconfig.site.json's `exclude`.
+ * typecheck by being added to a project's `exclude`.
  */
 const UNCHECKED = [
   'node_modules',
@@ -84,11 +92,16 @@ function sourceFiles(dir = root, out: string[] = []): string[] {
   return out;
 }
 
-const core = readConfig('tsconfig.core.json');
-const engine = readConfig('tsconfig.engine.json');
-const site = readConfig('tsconfig.site.json');
 const solution = readConfig('tsconfig.json');
-const projects = { core, engine, site } as const;
+/** In build order: each project may import itself and the ones before it. */
+const projects = {
+  core: readConfig('tsconfig.core.json'),
+  engine: readConfig('tsconfig.engine.json'),
+  lib: readConfig('tsconfig.lib.json'),
+  backend: readConfig('tsconfig.backend.json'),
+  site: readConfig('tsconfig.site.json'),
+  tests: readConfig('tsconfig.tests.json'),
+} as const;
 type ProjectName = keyof typeof projects;
 const NAMES = Object.keys(projects) as ProjectName[];
 
@@ -126,7 +139,10 @@ function resolve(from: string, spec: string): string | null {
   return null;
 }
 
-/** `file -> import` for every import of `name`'s files that lands outside the `allowed` projects. */
+/**
+ * `file -> import` for every import of `name`'s files that lands outside the `allowed` projects. The tests may import
+ * a file no project owns (a script under `scripts/`): their program is not composite, so it checks what it pulls in.
+ */
 function leaks(name: ProjectName, allowed: readonly ProjectName[]): string[] {
   const out: string[] = [];
   for (const file of filesOf(name)) {
@@ -134,6 +150,7 @@ function leaks(name: ProjectName, allowed: readonly ProjectName[]): string[] {
       const to = resolve(file, spec);
       if (!to) continue;
       const owner = owners.get(to)?.[0];
+      if (!owner && name === 'tests') continue;
       if (!owner || !allowed.includes(owner)) out.push(`${file} -> ${spec} (${owner ?? 'no project'})`);
     }
   }
@@ -145,41 +162,64 @@ describe('the TypeScript projects', () => {
     expect(files.length).toBeGreaterThan(5000);
     expect(filesOf('core').length).toBeGreaterThan(20);
     expect(filesOf('engine').length).toBeGreaterThan(500);
+    expect(filesOf('lib').length).toBeGreaterThan(3000);
+    expect(filesOf('backend').length).toBeGreaterThan(1000);
+    expect(filesOf('site').length).toBeGreaterThan(3000);
+    expect(filesOf('tests').length).toBeGreaterThan(2000);
   });
 
   it('puts every source file in exactly one project', () => {
     const orphans = files.filter((file) => owners.get(file)!.length === 0);
-    const shared = files.filter((file) => owners.get(file)!.length > 1).map((file) => `${file} (${owners.get(file)!.join(', ')})`);
-    // An orphan is a file a project's `exclude` leaves out of its directory: add it to `files` in
-    // tsconfig.site.json. A shared file is listed there but no longer excluded: remove it.
+    // An ambient declaration file (`declare module 'x'`) types an import only in a program that loads it, so each
+    // project whose files or whose dependencies' declarations import the module lists it.
+    const shared = files
+      .filter((file) => owners.get(file)!.length > 1 && !file.endsWith('.d.ts'))
+      .map((file) => `${file} (${owners.get(file)!.join(', ')})`);
+    // An orphan is in no project's `include`, or excluded by the one whose `include` it matches: add it to the
+    // `files` of the project its imports put it in. A shared file is listed in one project and still included by
+    // another: exclude it there.
     expect({ orphans, shared }).toEqual({ orphans: [], shared: [] });
   });
 
-  it('lists only files that exist in tsconfig.site.json', () => {
-    expect((site.files ?? []).filter((file) => !existsSync(path.join(root, file)))).toEqual([]);
+  it('lists only files that exist', () => {
+    const missing = NAMES.flatMap((name) => (projects[name].files ?? []).filter((file) => !existsSync(path.join(root, file))));
+    expect(missing).toEqual([]);
   });
 
-  it('builds all three from the root, in dependency order', () => {
+  it('builds them from the root, each after the ones it imports', () => {
     expect(solution.files).toEqual([]);
     expect(solution.include).toBeUndefined();
-    expect(solution.references?.map((ref) => ref.path)).toEqual([
-      './tsconfig.core.json',
-      './tsconfig.engine.json',
-      './tsconfig.site.json',
-    ]);
-    expect(core.references).toBeUndefined();
-    expect(engine.references?.map((ref) => ref.path)).toEqual(['./tsconfig.core.json']);
-    expect(site.references?.map((ref) => ref.path)).toEqual(['./tsconfig.core.json', './tsconfig.engine.json']);
-    expect(core.compilerOptions?.composite).toBe(true);
-    expect(engine.compilerOptions?.composite).toBe(true);
+    expect(solution.references?.map((ref) => ref.path)).toEqual(NAMES.map((name) => `./tsconfig.${name}.json`));
+    for (const [index, name] of NAMES.entries()) {
+      const below = NAMES.slice(0, index).map((lower) => `./tsconfig.${lower}.json`);
+      const refs = projects[name].references?.map((ref) => ref.path) ?? [];
+      // The engine needs only core; every project above it references all the projects below.
+      expect(refs, name).toEqual(name === 'engine' ? ['./tsconfig.core.json'] : below);
+      // Every project but the tests is a dependency of another, so it must emit declarations.
+      if (name !== 'tests') expect(projects[name].compilerOptions?.composite, name).toBe(true);
+    }
   });
 
-  it('keeps core free of the engine and the site', () => {
-    expect(leaks('core', ['core'])).toEqual([]);
+  it('keeps each project free of the ones above it', () => {
+    const allowed: Record<ProjectName, readonly ProjectName[]> = {
+      core: ['core'],
+      engine: ['core', 'engine'],
+      lib: ['core', 'engine', 'lib'],
+      backend: ['core', 'engine', 'lib', 'backend'],
+      site: ['core', 'engine', 'lib', 'backend', 'site'],
+      tests: NAMES,
+    };
+    const found = Object.fromEntries(NAMES.map((name) => [name, leaks(name, allowed[name])]));
+    // A leak is an import of a project this one builds before. Move the imported module down, or register it from
+    // above (lib/route/route-query.ts is registered by app/router.tsx), rather than move this file up.
+    expect(found).toEqual(Object.fromEntries(NAMES.map((name) => [name, []])));
   });
 
-  it('keeps the engine free of the site', () => {
-    expect(leaks('engine', ['engine', 'core'])).toEqual([]);
+  it('gives the tests the route tree the app registers', () => {
+    // The site's declarations carry app/router.tsx's `Register` only into a program that loads app/router; without
+    // it every link, navigation and search param in a test would be typed against no routes, with no error.
+    expect(projects.tests.include?.some((pattern) => matches('testing/router-register.ts', pattern))).toBe(true);
+    expect(readFileSync(path.join(root, 'testing/router-register.ts'), 'utf8')).toContain("from '@/app/router'");
   });
 });
 

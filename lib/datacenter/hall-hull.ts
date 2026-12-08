@@ -112,6 +112,8 @@ export interface HallWireframe {
   viewBox: string;
   /** Metres per viewBox unit, so a caller can label the drawing honestly. */
   scale: number;
+  /** The drawing's own projection for a point in hall space (metres: x along the aisle, y up, z across, origin mid-hall). */
+  project(x: number, y: number, z: number): [number, number];
 }
 
 export interface ProjectOptions {
@@ -237,5 +239,12 @@ export function hallWireframe(spec: HallSpec, options: ProjectOptions = {}): Hal
     wires,
     viewBox: `0 0 ${width.toFixed(1)} ${height.toFixed(1)}`,
     scale: spanX / (width - pad * 2),
+    project(x, y, z) {
+      const rx = x * cy + z * sy;
+      const rz = -x * sy + z * cy;
+      const px = rx;
+      const py = y * cp - rz * sp;
+      return [pad + (px - minX) * k, height - pad - (py - minY) * k];
+    },
   };
 }

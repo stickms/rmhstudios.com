@@ -1,0 +1,35 @@
+import { useEffect } from 'react';
+import type { RefObject } from 'react';
+import { motionStill } from '@/lib/appearance/prefs';
+import { prefersReducedMotion } from './prefers';
+
+/**
+ * First-sight rise for `[data-rise]` children of a page: 24px over 480ms, once. Elements already on screen at mount are
+ * shown at once (no flash), the rest are armed and released by an IntersectionObserver. Nothing is armed when stillness
+ * is wanted (reduced motion or the Globe motion setting), so the still path is the complete page.
+ */
+export function useReveal(root: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const el = root.current;
+    if (!el || prefersReducedMotion() || motionStill() || typeof IntersectionObserver === 'undefined') return;
+    const items = Array.from(el.querySelectorAll<HTMLElement>('[data-rise]'));
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          e.target.classList.add('is-in');
+          io.unobserve(e.target);
+        }
+      },
+      { rootMargin: '0px 0px -8% 0px' },
+    );
+    for (const item of items) {
+      if (item.getBoundingClientRect().top < window.innerHeight) item.classList.add('is-in');
+      else {
+        item.classList.add('is-armed');
+        io.observe(item);
+      }
+    }
+    return () => io.disconnect();
+  }, [root]);
+}

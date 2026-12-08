@@ -266,7 +266,7 @@ fi
   pass "no generated or secret files in the change"
 
 # ── 2. Design language (added lines) ─────────────────────────────────────────
-step "2. Design language — added lines (design.md; docs/plans/2026-11-11-steel-design-implementation.md)"
+step "2. Design language — added lines (design.md; docs/design-language.md)"
 BEFORE=$FAILED
 
 # Raw palette colours (§13 rule 5), hardcoded radii (rule 6), `transition-all` (rule 8) and dead
@@ -307,31 +307,10 @@ review_site "Hex colour literal" \
   '#[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]([^0-9a-fA-F]|$)' \
   'Site UI reads colour from --site-* tokens; a fixed-palette domain gets its own scoped variable group.'
 
-# Steel R5: nothing moves at rest, and the only pointer listener a decoration may have is the chrome renderer's one
-# passive `pointermove` (docs/plans/2026-11-11-steel-design-implementation.md V10). Games and gesture hooks retain their
-# own input semantics.
-review_site "Pointer-position effect (Steel R5, V10)" \
-  "(pointermove|mousemove)" \
-  'Decoration does not follow the pointer except the chrome renderer (lib/chrome, one passive listener). No per-card listeners, animated gradient centres or inherited root writes. Gesture/gameplay input remains local.'
-
-# Steel R1/R2/B2: the site tier is flat. Added lines only; steel-flat.test.ts is the authority for CSS.
-review_site "Gradient, blur, glow or mask in a class (Steel R1, B2)" \
-  'class.*(^|[^A-Za-z0-9:_-])(backdrop-blur|blur-|bg-gradient-|bg-linear-|bg-radial-|bg-conic-|mix-blend-|drop-shadow|shadow-(sm|md|lg|xl|2xl|inner))' \
-  'Steel has no gradient, blur, glow, blend or shadow on content: surfaces are solid colours from the section-2 tokens, an overlay is the one raised surface (docs/plans/2026-11-11-steel-design-implementation.md S5). Chrome lives in steel-chrome.css and globe-nav.css only (phases 2 and 3).'
-
-# Preview of the vitest gate (site-infinite-animation N3, design-consistency N11), scoped to added lines.
-# site-infinite-animation N3 pins the frozen list of loops that may remain and stays the authority.
-n3_hits=$(scan '^(app/([^/]*|globals/[^/]*)|components/(ui|feed|site|shell)/.*)\.css$' \
-  '(animation[^:;]*:[^;]*infinite|animation-iteration-count:[[:space:]]*infinite)' || true)
-if [ -n "$n3_hits" ]; then
-  fail "Perpetual CSS animation (N3)"
-  printf '%s\n' "$n3_hits"
-  printf '%s    → %s%s\n' "$dim" 'A free-standing infinite keyframe never stops (hidden tab, offscreen, degraded tiers); Steel R5 says nothing moves at rest — lib/__tests__/site-infinite-animation.test.ts.' "$off"
-fi
-
-review_site "Framer gesture transform on a site surface (N11)" \
-  'while(Hover|Tap)[[:space:]]*=[[:space:]]*\{[^}]*(scale|[^a-z]x|[^a-z]y)[[:space:]]*:' \
-  'Steel M6: no hover lifts, springs or press squash (docs/plans/2026-11-11-steel-design-implementation.md section 11).'
+# Removed 2026-12-06, when the owner retired Steel's style rules: the previews for a pointer-position effect (R5, V10),
+# a gradient, blur, glow or mask in a class (R1, B2), a perpetual CSS animation (N3) and a framer gesture transform
+# (N11, M6). A design may use all four. What it owes is in design.md section 1 and docs/design-sources.md SR3:
+# contrast, a still path under reduced motion, and a cost that is measured and stated.
 
 review "Per-frame write to a root custom property" \
   '^(components|app|hooks|lib)/.*\.tsx?$' \
@@ -477,13 +456,13 @@ else
     lib/__tests__/test-discovery.test.ts
     lib/__tests__/fouc-contract.test.ts
     lib/__tests__/handheld-tier.test.ts
-    lib/__tests__/steel-flat.test.ts
-    lib/__tests__/steel-tokens.test.ts
-    lib/__tests__/steel-rules.test.ts
-    lib/__tests__/steel-ghost-buttons.test.ts
+    lib/__tests__/deleted-tokens.test.ts
+    lib/__tests__/site-tokens.test.ts
+    lib/__tests__/page-gutter.test.ts
+    lib/__tests__/ghost-buttons.test.ts
     lib/__tests__/ui-handrolled-ratchet.test.ts
-    lib/__tests__/site-infinite-animation.test.ts
     lib/__tests__/doc-pointers.test.ts
+    lib/__tests__/design-sources.test.ts
     lib/__tests__/appearance-jelly-motion.test.ts
   )
   if [ "$FULL" = 1 ]; then
@@ -547,11 +526,11 @@ else
       # ship a `tsc` bin — `typescript` (7.x, the Go compiler) and `typescript-js`
       # (6.x, the JS API the ratchet tests walk ASTs with) — so
       # node_modules/.bin/tsc is whichever pnpm linked last. The script pins the
-      # native one by path. It is `tsc -b` over the three projects the root
-      # tsconfig.json lists (core, engine, site; audit AR1), each with its own
-      # .tsbuildinfo under .cache/tsc, so a project whose inputs did not change is
-      # not loaded at all.
-      GATE_STEP_HINT='A cold typecheck of the site project peaks near 10 GB (docs/testing.md, "The commit gate'"'"'s budget"); nothing else heavy can run beside it.'
+      # native one by path. It is `tsc -b` over the six projects the root
+      # tsconfig.json lists (core, engine, lib, backend, site, tests; audit AR1),
+      # one program at a time, each with its own .tsbuildinfo under .cache/tsc, so
+      # a project whose inputs did not change is not loaded at all.
+      GATE_STEP_HINT='A cold typecheck of the site project peaks near 11 GB (docs/testing.md, "The commit gate'"'"'s budget"); nothing else heavy can run beside it.'
       run_step "tsc -b" pnpm run typecheck
       case $? in
         0) pass_timed "tsc -b" ;;
@@ -614,21 +593,21 @@ fi
 step "5. Look at it (nothing below is automatable)"
 if has '\.(tsx|css)$'; then
   cat <<'EOF'
-  ● Both editions × two widths: Day (default, .style-default) and Night (.style-graphite),
-    at 390px and at 1280px; once in `ar` for the mirrored layout.
-    (docs/plans/2026-11-11-steel-design-implementation.md §12 A6)
-  ● Flat? Solid token colours only: no gradient, blur, glow, shadow (an overlay's
-    one shadow aside), no translucent surface, no card. Rules and space, not boxes
-    (R1, R3). One ink primary per view (R4).
-  ● Does anything move at rest? Nothing may. Hover and press fills 90 ms, the rest
-    per section 11, and none after the response ends (R5).
+  ● Day (default, .style-default) and Night (.style-graphite), at 390px and at
+    1280px; once in `ar` for the mirrored layout. (docs/design-language.md §8)
+  ● Does text hold 4.5:1 on what it sits on, in every theme it appears in? Is any
+    state shown by colour alone?
+  ● Motion: is there a still path under reduced motion and the Globe motion
+    setting, and does every loop stop when nothing can see it? (design.md §1)
+  ● A new look (a redesign, a new recipe, a new treatment): are three references
+    named, and is its cost stated? (docs/design-sources.md SR1, SR3)
   ● A role-less switcher that marks its active slot some other way (an accent
     pill, a segmented control, a flex-1 button row with an active tint) is
     still a tab strip and still belongs on <Tabs>. The gate cannot see
     those; you can.
   ● Reused a primitive rather than a second copy of one? (§0.3)
-  ● Keyboard path + focus ring (2px ink, K10) visible on the surface it lands on, in
-    both editions. (§0.8)
+  ● Keyboard path + focus ring (2px ink) visible on the surface it lands on, in
+    both editions. (§0.7)
 EOF
   REVIEWED=1
 else

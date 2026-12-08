@@ -1,0 +1,440 @@
+/* /elections/watch: the monitor wall, the newsroom screen. The bar's ink as ground (so the page reads as the bar
+ * extended), near-black monitors, a newsprint lower-third bar on every monitor and one yellow tally: a solid square
+ * plus ON AIR on the monitor that is live, a hollow square plus STBY on the rest. Franklin 700 caps for lower thirds,
+ * Space Mono for the clock and the slate. Contrast on #16181b: text #ebebe6 14.9, muted #a9adb0 7.9, yellow 10.8.
+ */
+[data-page='watch'] {
+  --pg-bg: #16181b;
+  --pg-ink: #ebebe6;
+  --pg-muted: #a9adb0; /* 7.9:1 on ink */
+  --pg-accent: var(--el-mark);
+  --pg-d: #8fb4ff;
+  --pg-r: #ff8a7a;
+  --pg-rule: #3a4148;
+  --pg-line: #8d969c;
+  --wt-black: #0d0f11;
+  --wt-tally: var(--el-mark);
+  /* the chat log paints with the older tokens inline; give it the wall's colours */
+  --el-paper-2: #0d0f11;
+  --el-ink: #a9adb0;
+}
+.el-root [data-page='watch'] h1,
+.el-root [data-page='watch'] h2 {
+  font-family: var(--pg-display);
+}
+.wt-page {
+  padding-block-end: 56px;
+}
+.wt-page .pg-ed {
+  margin-block-end: 12px;
+}
+.wt-head {
+  display: grid;
+  gap: 12px;
+  padding-block-end: 14px;
+  border-block-end: 1px solid var(--pg-rule);
+}
+.el-root [data-page='watch'] .wt-head h1 {
+  font: 900 var(--el-fs-display) / 0.92 var(--pg-display);
+  letter-spacing: -0.01em;
+}
+.wt-clock {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 0;
+}
+.wt-clock__t {
+  font: 700 22px/1 var(--pg-mono);
+  font-variant-numeric: tabular-nums;
+}
+.wt-clock__t small {
+  font-size: 12px;
+  color: var(--pg-muted);
+}
+.wt-clock__n {
+  font: 500 15px/1.2 var(--pg-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--wt-tally);
+}
+.wt-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 8fr) minmax(300px, 4fr);
+  gap: 0;
+  align-items: start;
+}
+.wt-wall {
+  padding-block: 20px;
+  padding-inline-end: clamp(12px, 2vw, 24px);
+  min-inline-size: 0;
+}
+.wt {
+  display: grid;
+  gap: 16px;
+}
+
+/* a monitor: black screen, white lower third with the tally */
+.wt-mon {
+  display: grid;
+  background: var(--wt-black);
+  border: 2px solid #3a4148;
+  min-inline-size: 0;
+}
+.wt-screen {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  display: grid;
+  place-items: center;
+  background: var(--wt-black);
+  color: var(--pg-ink);
+}
+.wt-mon--program .wt-screen iframe {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  border: 0;
+}
+.wt-slate {
+  max-inline-size: 44ch;
+  margin: 0;
+  padding: 16px;
+  text-align: center;
+  font: 400 16px/1.5 var(--pg-body);
+  color: var(--pg-muted);
+}
+.wt-lower {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  overflow-wrap: normal;
+  word-break: normal;
+  padding: 8px 12px;
+  background: var(--pg-ink);
+  color: var(--pg-bg);
+  font: 600 16px/1.2 var(--pg-display);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.wt-mon--program .wt-lower {
+  font-size: 22px;
+  padding-block: 10px;
+}
+.wt-lower b {
+  font-weight: 700;
+}
+.wt-lower__name {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  /* never split a word: break only between words, at most two lines, then cut with an ellipsis (full name in the title) */
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  line-height: 1.1;
+  overflow-wrap: normal;
+  word-break: normal;
+  text-wrap: balance;
+}
+.wt-mon {
+  container-type: inline-size;
+}
+.wt-mon:not(.wt-mon--program) .wt-lower {
+  /* tally and state on the first line, the source on its own line below: a name is never squeezed beside the chip */
+  flex-wrap: wrap;
+  font-size: 14px;
+  gap: 2px 8px;
+}
+.wt-mon:not(.wt-mon--program) .wt-lower__name {
+  order: 3;
+  flex: 1 1 100%;
+}
+.wt-mon:not(.wt-mon--program) .wt-live {
+  margin-inline-start: auto;
+}
+.wt-tally {
+  flex: none;
+  inline-size: 14px;
+  block-size: 14px;
+  box-sizing: border-box;
+  border: 2px solid var(--pg-bg);
+}
+.wt-mon[data-air] .wt-tally {
+  background: var(--wt-tally);
+  border-color: var(--wt-tally);
+  outline: 2px solid var(--pg-bg);
+  outline-offset: -4px;
+}
+.wt-mon[data-air] {
+  border-color: var(--wt-tally);
+}
+.wt-open,
+.wt-live {
+  font: 600 12px/1.2 var(--pg-body);
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--pg-bg);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-block-size: 44px;
+}
+.wt-live {
+  min-block-size: 0;
+  padding: 1px 6px;
+  border: 1.5px solid var(--pg-bg);
+  font-size: 12px;
+  text-transform: uppercase;
+}
+.wt-open {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.wt-previews {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+}
+.wt-cue {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
+  aspect-ratio: 16 / 9;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 6px;
+  padding: 10px;
+  background: var(--wt-black);
+  color: var(--pg-ink);
+  text-align: center;
+  cursor: pointer;
+}
+.wt-cam {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-start: 10px;
+  font: 600 12px/1 var(--pg-mono);
+  letter-spacing: 0.1em;
+  color: var(--pg-muted);
+}
+.wt-cue__name {
+  font: 600 22px/1.1 var(--pg-display);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.wt-cue__go {
+  font: 500 12px/1 var(--pg-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--wt-tally);
+}
+.wt-cue:hover {
+  background: #1f2326;
+}
+.wt-cue:focus-visible,
+.wt-add input:focus-visible,
+.wt-add button:focus-visible,
+.wt-open:focus-visible,
+.wt-together a:focus-visible,
+.wt-tabs button:focus-visible {
+  outline: 3px solid var(--pg-ink);
+  outline-offset: -3px;
+}
+.wt-add {
+  all: unset;
+  box-sizing: border-box;
+  aspect-ratio: 16 / 9;
+  display: grid;
+  align-content: center;
+  gap: 8px;
+  padding: 12px;
+  background: var(--wt-black);
+}
+.wt-add label {
+  font: 600 12px/1 var(--pg-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--pg-muted);
+}
+.wt-add input {
+  box-sizing: border-box;
+  min-block-size: 44px;
+  min-inline-size: 0;
+  padding: 0 8px;
+  background: #1f2326;
+  border: 1px solid var(--pg-line);
+  color: var(--pg-ink);
+  font: 400 15px var(--pg-body);
+}
+.wt-add input::placeholder {
+  color: var(--pg-muted);
+  opacity: 1;
+}
+.wt-add button {
+  min-block-size: 44px;
+  background: var(--wt-tally);
+  border: 0;
+  color: #16181b;
+  font: 600 16px/1 var(--pg-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.wt-add button:disabled {
+  background: transparent;
+  border: 1px solid var(--pg-line);
+  color: var(--pg-muted);
+  cursor: not-allowed;
+}
+.wt-add p {
+  margin: 0;
+  font-size: 13px;
+  color: #ff8a7a;
+}
+.wt-together {
+  margin: 0;
+}
+.wt-together a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  color: var(--pg-ink);
+  text-underline-offset: 3px;
+}
+
+/* the rail: chat above, the Briefing Room lobby below */
+.wt-rail {
+  border-inline-start: 1px solid var(--pg-rule);
+  padding-block: 20px 0;
+  padding-inline: clamp(12px, 2vw, 24px) 0;
+  display: grid;
+  gap: 28px;
+  min-inline-size: 0;
+}
+.wt-tabs {
+  display: none;
+}
+.wt-rooms h2 {
+  font: 800 28px/1.1 var(--pg-display);
+}
+.wt-rooms > p {
+  margin: 6px 0 16px;
+  font-size: 15px;
+  color: var(--pg-muted);
+}
+.el-root [data-page='watch'] .el-box.el-proj {
+  border-block-start: 1px solid var(--pg-rule);
+  padding-block: 12px;
+}
+.el-root [data-page='watch'] .el-drawer__title {
+  font: 700 20px/1.2 var(--pg-display) !important;
+}
+.el-root [data-page='watch'] .el-input {
+  min-block-size: 44px;
+  padding-inline: 8px;
+  background: #1f2326;
+  border: 1px solid var(--pg-line);
+  color: var(--pg-ink);
+}
+.el-root [data-page='watch'] .el-btn--pink {
+  background: var(--wt-tally);
+  border-color: var(--wt-tally);
+  color: #16181b;
+}
+.el-root [data-page='watch'] .el-btn {
+  min-block-size: 44px;
+}
+.el-root [data-page='watch'] .el-chip--ink {
+  background: var(--pg-ink);
+  color: var(--pg-bg);
+}
+.el-root [data-page='watch'] .el-race__foot,
+.el-root [data-page='watch'] .el-race__label {
+  color: var(--pg-ink);
+}
+
+@media (max-width: 1000px) {
+  .wt-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wt-wall {
+    padding-inline-end: 0;
+  }
+  .wt-rail {
+    padding-inline: 0;
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--pg-rule);
+    gap: 16px;
+  }
+  .wt-tabs {
+    display: flex;
+    gap: 0;
+  }
+  .wt-tabs button {
+    flex: 1;
+    min-block-size: 44px;
+    background: none;
+    border: 2px solid var(--pg-line);
+    color: var(--pg-ink);
+    font: 600 16px/1 var(--pg-display);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .wt-tabs button[aria-pressed='true'] {
+    background: var(--pg-ink);
+    color: var(--pg-bg);
+  }
+  .wt-rail[data-show='chat'] .wt-rooms,
+  .wt-rail[data-show='rooms'] .wt-chat {
+    display: none;
+  }
+  .wt-rooms h2 {
+    display: none;
+  }
+}
+@media (max-width: 600px) {
+  .wt-previews {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.el-root [data-page='watch'] .el-lobby {
+  grid-template-columns: minmax(0, 1fr);
+}
+.wt-mon--add {
+  grid-column: 1 / -1;
+}
+.wt-mon--add .wt-add {
+  aspect-ratio: auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+.wt-mon--add .wt-add p {
+  grid-column: 1 / -1;
+}
+.wt-mon--add .wt-add button {
+  padding-inline: 24px;
+}
+@media (max-width: 600px) {
+  .wt-mon--add .wt-add {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.wt-mon {
+  grid-template-columns: minmax(0, 1fr);
+}
+.el-root [data-page='watch'] .el-eyebrow {
+  opacity: 1;
+  color: var(--pg-muted);
+}

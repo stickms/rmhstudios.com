@@ -147,8 +147,9 @@ function NewsArticlePage() {
       title={article.title}
       backTo="/news"
       backLabel={tn('back-to-rmh-news', { defaultValue: 'Back to RMH News' })}
-      // A headline is a sentence, not a page name: it has to wrap.
+      // A headline is a sentence, not a page name: it has to wrap, and it takes its direction from its own words.
       wrapTitle
+      userText
     >
       <article className="space-y-6 pb-12">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2" style={{ viewTransitionName: liquidVTName('news', slug) }}>

@@ -142,6 +142,7 @@
 @source not "../features/rmhcharacters/ui";
 @source not "../features/rmexchange/engine";
 @source not "../features/rmexchange/ui";
+@source not "../components/homes";
 @source not "../components/optimization";
 @source not "../components/rebar-rutabaga";
 @source not "../components/render";
@@ -158,6 +159,9 @@
 @source not "../components/rmhfashion";
 @source not "../lib/fashion";
 @source not "../lib/loft";
+@source not "../lib/homes";
+@source not "../lib/rmhladder";
+@source not "../lib/router";
 @source not "../components/rmh-research";
 @source not "../lib/rmh-cars";
 @source not "../lib/datacenter";
@@ -382,8 +386,6 @@
 @source not "./routes/rmh-fashion";
 @source not "./routes/rmh-research.tsx";
 @source not "./routes/rmh-research";
-@source not "./routes/rmh-research_.reports.optimization.tsx";
-@source not "./routes/rmh-research_.reports.feature-leak.tsx";
 @source not "./routes/rmhbox.tsx";
 @source not "./routes/rmhbox";
 @source not "./routes/rmhcalculator.tsx";
@@ -397,6 +399,8 @@
 @source not "./routes/rmhtube";
 @source not "./routes/rmhtype.tsx";
 @source not "./routes/rmhtype";
+@source not "./routes/homes.tsx";
+@source not "./routes/homes";
 @source not "./routes/rebar-rutabaga.tsx";
 @source not "./routes/rebar-rutabaga";
 @source not "./routes/signal-forge.tsx";

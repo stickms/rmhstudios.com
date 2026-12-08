@@ -1,0 +1,293 @@
+/* RMHHomes: the site scheme (docs/superpowers/specs/2026-12-07-homes-site-scheme.md). Prefix `hm-`.
+   Linked by app/routes/homes.tsx. Every page is a sheet of one fire-insurance atlas: atlas manila under a light bar, teal
+   for the one action, survey red for the surveyor's pen, the Sanborn lot code as the data palette, Sofia Sans Extra
+   Condensed for every figure and Familjen Grotesk for everything else. The page sheets (pages/*.css) draw what is on
+   the sheet; they do not change the ground, the inks, the faces, the bar, the footer or the button. Logical properties
+   throughout, so Arabic mirrors. */
+
+.hm-root {
+  /* G1 the survey sheet (page ground), G2 the legend sheet (bar, menu, cards, tables, fields), the inset, G3 the ink */
+  --hm-survey: #f1e5bc;
+  --hm-sheet: #f5f0e2;
+  --hm-inset: #e8d9aa;
+  --hm-ink: #1c2733;
+  --hm-ink-ground: #1c2733;
+  --hm-raised: #263443;
+  /* inks on the light grounds (contrast on survey / sheet / inset in the scheme's table) */
+  --hm-muted: #4f5a63;
+  --hm-teal: #0b5f73;
+  --hm-teal-hover: #09505f;
+  --hm-red: #a3281d;
+  --hm-edge: #66717b;
+  /* inks on the ink ground */
+  --hm-paper: #f1ece0;
+  --hm-muted-hi: #b9c2c8;
+  --hm-teal-hi: #7fc6d6;
+  --hm-red-hi: #f2a08f;
+  --hm-edge-hi: #7d8d9c;
+  --nav-h: 56px;
+  --hm-body: 'Familjen Grotesk', system-ui, sans-serif;
+  --hm-word: var(--hm-body);
+  --hm-figure: 'Sofia Sans Extra Condensed', 'Arial Narrow', sans-serif;
+  --hm-mono: var(--font-dm-mono, 'DM Mono'), ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --hm-ease: cubic-bezier(0.2, 0, 0, 1);
+  /* The site's own controls (selects, checkboxes, dialogs, the grid view's cards) read the survey inks. */
+  --site-radius: 0; --site-radius-sm: 0;
+  --site-bg: var(--hm-sheet); --site-surface: #f9f5ea; --site-bg-subtle: var(--hm-survey); --site-surface-hover: var(--hm-inset); --site-surface-active: #dfcf98;
+  --site-border: var(--hm-edge); --site-text: var(--hm-ink); --site-text-muted: var(--hm-muted); --site-accent: var(--hm-teal); --site-accent-fg: #ffffff;
+  --site-accent-hover: var(--hm-teal-hover); --focus-ring: var(--hm-teal); --gel-ink: var(--hm-teal); --on-ink: #ffffff; color-scheme: light;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--hm-survey);
+  color: var(--hm-ink);
+  font-family: var(--hm-body);
+  font-size: 16px;
+  line-height: 1.55;
+}
+.hm-root :where(a) { color: inherit; text-decoration: none; }
+.hm-root ::selection { background: var(--hm-teal); color: #fff; }
+.hm-root :where(a, button, input, select, textarea, summary, [tabindex], [role='slider']):focus-visible { outline: 2px solid var(--hm-teal); outline-offset: 2px; }
+.hm-foot :where(a, button):focus-visible { outline-color: var(--hm-teal-hi); }
+
+/* The survey sheet: atlas manila with its paper grain, under every page (a 93% wash of the ground over a 160px tile). */
+.hm-main {
+  display: block; flex: 1 0 auto; padding-block-start: calc(var(--nav-h) + env(safe-area-inset-top, 0px));
+  background-color: var(--hm-survey);
+  background-image: linear-gradient(rgb(241 229 188 / 0.93), rgb(241 229 188 / 0.93)), url('/homes/paper-grain.webp');
+  background-size: auto, 160px;
+}
+@media (prefers-contrast: more) { .hm-main { background-image: none; } }
+
+/* A page sets nothing but what it draws: its tokens come from the site. */
+.hm-page {
+  --p-bg: var(--hm-survey); --p-sheet: var(--hm-sheet); --p-inset: var(--hm-inset); --p-ink: var(--hm-ink); --p-muted: var(--hm-muted);
+  --p-rule: color-mix(in srgb, var(--hm-ink) 28%, transparent); --p-edge: var(--hm-edge); --p-accent: var(--hm-teal); --p-accent-fg: #ffffff; --p-red: var(--hm-red);
+  --p-display: var(--hm-figure); --p-body: var(--hm-body); --p-mono: var(--hm-mono); --p-focus: var(--hm-teal);
+  color: var(--p-ink); font-family: var(--p-body);
+}
+.hm-page :where(a) { color: inherit; }
+.hm-main[data-routed] .hm-page, .hm-main[data-routed] .hm-status { animation: hm-fade 120ms linear both; }
+@keyframes hm-fade { from { opacity: 0; } to { opacity: 1; } }
+.hm-vh { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+.hm-skip {
+  position: fixed; inset-inline-start: 12px; top: -80px; z-index: 300; padding: 10px 16px;
+  background: var(--hm-teal); color: #fff; font-weight: 600;
+}
+.hm-skip:focus { top: 12px; }
+
+/* A sheet reference: DM Mono capitals, used by the menu, the footer and the top of every page. */
+.hm-ref { font-family: var(--hm-mono); font-size: 12px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; }
+/* One page head: the sheet reference over the 2px lot line, then a Familjen 600-700 h1 (Sofia is for figures and the sign's poster words). */
+.hm-sheetref { margin: 0 0 16px; padding-block-end: 8px; border-block-end: 2px solid var(--p-ink, var(--hm-ink)); color: var(--p-ink, var(--hm-ink)); }
+.hm-sheetref span { color: var(--p-muted, var(--hm-muted)); }
+
+/* ── the bar: a legend sheet with the mark's lot line along its foot, running past both ends with a tick at each ── */
+.hm-nav {
+  position: fixed; inset: 0 0 auto 0; z-index: 100; padding-block-start: env(safe-area-inset-top, 0px);
+  background: var(--hm-sheet); color: var(--hm-ink);
+}
+.hm-nav::after {
+  content: ''; position: absolute; inset-inline: 0; inset-block-end: 0; height: 12px; pointer-events: none;
+  background:
+    linear-gradient(var(--hm-ink), var(--hm-ink)) 0 100% / 100% 2px no-repeat,
+    linear-gradient(var(--hm-ink), var(--hm-ink)) 0 100% / 2px 12px no-repeat,
+    linear-gradient(var(--hm-ink), var(--hm-ink)) 100% 100% / 2px 12px no-repeat;
+}
+.hm-nav-in { position: relative; z-index: 60; height: var(--nav-h); display: flex; align-items: center; gap: 4px; padding-inline: clamp(12px, 2vw, 24px); }
+.hm-brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; margin-inline-end: clamp(8px, 3vw, 36px); }
+.hm-brand-mark { width: 30px; height: 30px; color: var(--hm-ink); flex: 0 0 auto; overflow: visible; }
+.hm-word { font-family: var(--hm-word); font-size: 20px; line-height: 1; letter-spacing: -0.02em; white-space: nowrap; }
+.hm-word span { font-weight: 500; }
+.hm-word b { font-weight: 700; }
+.hm-links { display: flex; align-items: center; gap: 2px; margin-inline-end: auto; }
+.hm-link { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding-inline: 12px; font-size: 15px; font-weight: 500; color: var(--hm-muted); }
+.hm-link::after { content: ''; position: absolute; inset-inline: 12px; bottom: 7px; height: 2px; background: var(--hm-teal); transform: scaleX(0); transform-origin: left; transition: transform 200ms var(--hm-ease); }
+[dir='rtl'] .hm-link::after { transform-origin: right; }
+.hm-link:hover { color: var(--hm-ink); }
+.hm-link:hover::after, .hm-link[aria-current='page']::after { transform: scaleX(1); }
+.hm-link[aria-current='page'] { color: var(--hm-ink); }
+.hm-post {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding-inline: 18px; margin-inline-start: auto;
+  background: var(--hm-teal); color: #fff; font-size: 15px; font-weight: 600; white-space: nowrap;
+}
+.hm-root a.hm-post { color: #fff; }
+.hm-links + .hm-post { margin-inline-start: 0; }
+.hm-post:hover { background: var(--hm-teal-hover); }
+.hm-post-short { display: none; }
+.hm-menu-btn {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 76px; padding-inline: 14px; margin-inline-start: 8px;
+  background: transparent; color: var(--hm-ink); border: 2px solid var(--hm-ink); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+}
+.hm-menu-btn:hover { background: var(--hm-survey); }
+@media (max-width: 880px) { .hm-links { display: none; } .hm-brand { margin-inline-end: auto; } .hm-post { margin-inline-start: 0; } }
+@media (max-width: 480px) {
+  .hm-post-long { display: none; } .hm-post-short { display: inline; } .hm-post { padding-inline: 14px; }
+  .hm-menu-btn { min-width: 64px; margin-inline-start: 4px; }
+  .hm-word { font-size: 18px; }
+}
+
+/* The pin drop: on a route change the roof lifts 4px and settles back onto its lot line. One transform, 220ms, one shot. */
+.hm-roof { transform-box: fill-box; }
+.hm-brand-mark.is-drop .hm-roof { animation: hm-drop 220ms var(--hm-ease) both; }
+@keyframes hm-drop { from { transform: translateY(-4px); } to { transform: translateY(0); } }
+
+/* ── the menu: the atlas's index sheet. Each page a numbered sheet, drawn as a small plan on survey paper. ── */
+.hm-menu { position: fixed; inset: 0; z-index: 50; overflow-y: auto; background: var(--hm-sheet); color: var(--hm-ink); }
+.hm-menu[hidden] { display: none; }
+.hm-menu-in { max-width: 1040px; margin-inline: auto; padding: calc(var(--nav-h) + env(safe-area-inset-top, 0px) + 28px) clamp(16px, 4vw, 40px) 56px; }
+.hm-menu-lede { max-width: 44ch; margin: 0 0 20px; font-size: 15px; color: var(--hm-muted); }
+.hm-mrows { list-style: none; margin: 0; padding: 0; border-block-start: 2px solid var(--hm-ink); }
+.hm-mrow {
+  display: grid; grid-template-columns: 7.5em minmax(0, 1fr) 48px; column-gap: 14px; align-items: center; min-height: 68px; padding-block: 8px;
+  border-block-end: 1px solid color-mix(in srgb, var(--hm-ink) 28%, transparent);
+}
+.hm-mrow-n { grid-row: 1 / span 2; color: var(--hm-muted); }
+.hm-mrow-name { grid-column: 2; font-family: var(--hm-word); font-size: 24px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.15; }
+.hm-mrow-line { grid-column: 2; grid-row: 2; font-size: 14px; color: var(--hm-muted); }
+.hm-mrow .hm-sw { grid-column: 3; grid-row: 1 / span 2; }
+.hm-mrow:hover .hm-mrow-name { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+.hm-mrow[aria-current='page'] .hm-mrow-name { text-decoration: underline; text-decoration-color: var(--hm-teal); text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.hm-menu-back { margin: 28px 0 0; font-size: 15px; }
+.hm-textlink { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+.hm-root a.hm-textlink { color: var(--hm-teal); }
+.hm-textlink:hover { text-decoration-thickness: 2px; }
+[dir='rtl'] .hm-arw { display: inline-block; scale: -1 1; }
+@media (max-width: 520px) {
+  .hm-mrow { grid-template-columns: minmax(0, 1fr) 48px; }
+  .hm-mrow-n { grid-column: 1; grid-row: 1; }
+  .hm-mrow-name { grid-column: 1; grid-row: 2; }
+  .hm-mrow-line { grid-column: 1; grid-row: 3; }
+  .hm-mrow .hm-sw { grid-column: 2; grid-row: 1 / span 3; }
+}
+
+/* Sheet 2 has no link: any listing is reached from a lot. Muted, no hover. */
+.hm-mrow-sub .hm-mrow-name { color: var(--hm-muted); font-size: 20px; }
+.hm-mrow-sub .hm-sw { opacity: 0.7; }
+.hm-menu-end { display: flex; align-items: center; gap: 10px; margin-block-start: 28px; color: var(--hm-muted); }
+.hm-menu-end svg { width: 28px; height: 28px; }
+/* The plan glyph: a page's one metaphor as ink linework on survey paper (a 48x32 plate). */
+.hm-sw { position: relative; display: block; width: 48px; height: 32px; background: var(--hm-survey); border: 1px solid var(--hm-ink); overflow: hidden; }
+.hm-sw u { position: absolute; display: block; text-decoration: none; box-sizing: border-box; color: var(--hm-ink); }
+/* Browse: four lots, one brick, one frame */
+.hm-sw-index u { inset-inline-start: 6px; inset-block-start: 6px; width: 15px; height: 8px; border: 1.5px solid currentColor; background: #e9a79a; box-shadow: 19px 0 0 0 currentColor, 0 12px 0 0 currentColor, 19px 12px 0 0 currentColor; }
+.hm-sw-index u::after { content: ''; position: absolute; inset-inline-start: 19px; inset-block-start: -1.5px; width: 15px; height: 8px; border: 1.5px solid currentColor; background: #ecd472; }
+/* Listing: a film strip, three frames between sprocket rows */
+.hm-sw-listing u { inset-inline-start: 5px; inset-block-start: 6px; width: 38px; height: 18px; background: var(--hm-ink); }
+.hm-sw-listing u::after { content: ''; position: absolute; inset-inline-start: 2px; inset-block-start: 4px; width: 10px; height: 10px; background: var(--hm-survey); box-shadow: 12px 0 0 var(--hm-survey), 24px 0 0 var(--hm-survey); }
+/* Compare: three columns of rows */
+.hm-sw-compare u { inset-inline-start: 7px; inset-block-start: 7px; width: 8px; height: 2px; background: currentColor; box-shadow: 14px 0 0 currentColor, 28px 0 0 currentColor, 0 6px 0 currentColor, 14px 6px 0 currentColor, 28px 6px 0 currentColor, 0 12px 0 currentColor, 14px 12px 0 currentColor, 28px 12px 0 currentColor; }
+/* Post: a sign on a post */
+.hm-sw-submit u { inset-inline-start: 10px; inset-block-start: 5px; width: 26px; height: 14px; border: 1.5px solid currentColor; background: linear-gradient(var(--hm-red), var(--hm-red)) 0 0 / 100% 4px no-repeat; }
+.hm-sw-submit u::after { content: ''; position: absolute; inset-inline-start: 11px; inset-block-start: 100%; width: 1.5px; height: 12px; background: currentColor; }
+/* Your homes: three hooks, one key */
+.hm-sw-manage u { inset-inline-start: 6px; inset-block-start: 9px; width: 34px; height: 1.5px; background: currentColor; box-shadow: 0 6px 0 currentColor, 0 12px 0 currentColor; }
+.hm-sw-manage u::after { content: ''; position: absolute; inset-inline-start: 8px; inset-block-start: 3px; width: 5px; height: 8px; border: 1.5px solid currentColor; background: var(--hm-sheet); }
+/* Rent split: a plan cut into rooms */
+.hm-sw-split u { inset-inline-start: 7px; inset-block-start: 5px; width: 32px; height: 20px; border: 1.5px solid currentColor; background: linear-gradient(currentColor, currentColor) 62% 0 / 1.5px 100% no-repeat, linear-gradient(currentColor, currentColor) 100% 55% / 38% 1.5px no-repeat; }
+
+/* ── the foot: the ink ground, the land-registry line ── */
+.hm-foot { flex: 0 0 auto; background: var(--hm-ink-ground); color: var(--hm-paper); }
+.hm-foot-rule { display: flex; align-items: center; color: var(--hm-teal-hi); }
+.hm-foot-rule::before { content: ''; flex: 1; height: 2px; background: var(--hm-teal-hi); }
+.hm-foot-rule svg { width: 28px; height: 28px; margin-inline: 12px; }
+.hm-foot-in {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px clamp(16px, 3vw, 40px); padding: 14px clamp(16px, 3vw, 32px) calc(20px + env(safe-area-inset-bottom, 0px));
+  font-family: var(--hm-mono); font-size: 12px; letter-spacing: 0.04em;
+}
+.hm-stamp { margin: 0; text-transform: uppercase; letter-spacing: 0.08em; color: var(--hm-muted-hi); }
+.hm-foot-links { display: flex; flex-wrap: wrap; gap: 0 clamp(4px, 1.4vw, 16px); margin-inline-end: auto; }
+.hm-foot-links a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 8px; }
+.hm-foot-links a:hover, .hm-credit a:hover { color: var(--hm-teal-hi); text-decoration: underline; text-underline-offset: 4px; }
+.hm-credit { margin: 0; color: var(--hm-muted-hi); }
+.hm-credit a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: 4px; }
+
+/* ── 404 and error: no house at this address ── */
+.hm-status { max-width: 720px; margin-inline: auto; padding: clamp(48px, 10vw, 120px) clamp(16px, 4vw, 40px) clamp(64px, 10vw, 140px); display: grid; gap: 18px; justify-items: start; color: var(--hm-ink); }
+.hm-status-lot { display: grid; place-items: center; width: clamp(140px, 24vw, 220px); aspect-ratio: 1; border: 2px solid var(--hm-red); }
+.hm-status-mark { width: 74%; height: auto; aspect-ratio: 1; color: var(--hm-ink); }
+.hm-status-addr { margin: 0; font-family: var(--hm-mono); font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--hm-red); font-weight: 500; }
+.hm-status-h { margin: 0; font-family: var(--hm-word); font-size: clamp(36px, 6vw, 64px); font-weight: 700; letter-spacing: -0.03em; line-height: 1.02; text-wrap: balance; }
+.hm-status-p { margin: 0; max-width: 52ch; font-size: 17px; line-height: 1.55; color: var(--hm-muted); text-wrap: pretty; overflow-wrap: anywhere; }
+.hm-status-links { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; margin: 8px 0 0; }
+.hm-btn {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding-inline: 20px; border: 0;
+  background: var(--hm-teal); color: #fff; font: inherit; font-weight: 600; cursor: pointer;
+}
+.hm-root a.hm-btn { color: #fff; }
+.hm-btn:hover { background: var(--hm-teal-hover); }
+
+/* ── the plat map (MapLibre + lot pins), shared by the index and the listing's plate. Pages give it `--p-*`; the listing
+   scopes paper values to its plate (`.lp-plate`). ── */
+.ix-plat { position: relative; flex: 1 1 auto; min-height: 0; background: var(--p-bg); overflow: hidden; }
+.ix-plat-wait { background: var(--p-bg); }
+.ix-plat.is-compact { min-height: 240px; }
+.ix-plat .maplibregl-map { font-family: inherit; }
+
+/* the survey grid: a rule every 96px, with references in the margin */
+.ix-surveygrid {
+  position: absolute; inset: 0; pointer-events: none; z-index: 0;
+  background-image:
+    repeating-linear-gradient(to right, transparent 0 95px, color-mix(in srgb, #1c2733 13%, transparent) 95px 96px),
+    repeating-linear-gradient(to bottom, transparent 0 95px, color-mix(in srgb, #1c2733 13%, transparent) 95px 96px);
+}
+.ix-ref { position: absolute; font-family: var(--p-mono); font-size: 12px; line-height: 1; color: var(--p-ink); padding: 2px 3px; background: color-mix(in srgb, #f1e5bc 88%, transparent); }
+.ix-ref-col { top: 0; }
+.ix-ref-row { left: 0; }  /* physical: the map does not mirror, so neither do its references */
+
+/* ── lot pins: the mark's roof, filled with what the lot is built of ── */
+.hm-lot-brick { --lot: #e9a79a; }
+.hm-lot-frame { --lot: #ecd472; }
+.hm-lot-stone { --lot: #a9c4d6; }
+.hm-lot-fire { --lot: #c9c5bd; }
+.ix-pin {
+  position: relative; display: block; height: 32px; min-width: 44px; padding: 0; border: 0; background: none; cursor: pointer;
+  font-family: var(--p-display); color: var(--p-ink);
+  animation: ix-rise 160ms var(--hm-ease) both; animation-delay: calc(var(--i, 0) * 12ms);
+  transition: transform 140ms var(--hm-ease);
+}
+.ix-pin-edge, .ix-pin-body { clip-path: polygon(50% 0, 100% 30%, 100% 100%, 0 100%, 0 30%); }
+.ix-pin-edge { position: absolute; inset: 0; background: var(--p-ink); }
+.ix-pin-body {
+  position: relative; display: flex; align-items: flex-end; gap: 4px; height: calc(100% - 3px); margin: 0 1.5px 1.5px; padding: 12px 7px 3px;
+  background: var(--lot, #c9c5bd); font-size: 15px; font-weight: 700; line-height: 1; letter-spacing: 0.01em; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.ix-pin-body small { align-self: flex-end; margin-inline-start: -2px; font-family: var(--p-mono); font-size: 11px; font-weight: 500; line-height: 1.5; opacity: 0.85; }
+.ix-pin-body i { align-self: flex-end; font-family: var(--p-mono); font-size: 11px; font-style: normal; font-weight: 500; line-height: 1; opacity: 0.85; }
+.ix-pin[data-active] { transform: translateY(-4px); }
+.ix-pin[data-active] .ix-pin-body { background: var(--p-accent); color: #fff; }
+.ix-pin:focus-visible { outline: none; }
+.ix-pin:focus-visible .ix-pin-edge { background: var(--p-accent); outline: 2px solid var(--p-ink); outline-offset: 2px; clip-path: none; }
+.ix-pin-lot {
+  position: absolute; inset-block-end: calc(100% + 6px); inset-inline-start: 50%; translate: -50% 0; padding: 3px 6px; background: var(--p-ink); color: #f5f0e2;
+  font-family: var(--p-mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; pointer-events: none;
+}
+.ix-dot { position: relative; width: 24px; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; }
+.ix-dot::before { content: ''; position: absolute; inset: 7px; border-radius: 50%; corner-shape: round; background: var(--p-ink); outline: 1.5px solid #f5f0e2; }
+.ix-dot:focus-visible { outline: 2px solid var(--p-ink); outline-offset: 0; }
+@keyframes ix-rise { from { opacity: 0; translate: 0 6px; } to { opacity: 1; translate: 0 0; } }
+html[data-jelly-motion='still'] .ix-pin { animation: none; }
+@media (prefers-reduced-motion: reduce) { .ix-pin { animation: none; transition: none; } }
+
+/* touch: pins and bins are 44px targets on a narrow screen */
+@media (max-width: 1023px) {
+  .ix-pin { height: 44px; }
+  .ix-pin-body { padding-block-start: 18px; }
+}
+
+/* lot-bins: a square grid, each square the colour of its commonest type */
+.ix-bin {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 0; cursor: pointer; overflow: hidden;
+  border: 1px solid var(--p-ink); background: color-mix(in srgb, var(--lot) 62%, transparent); color: var(--p-ink); font-family: var(--p-display);
+}
+.ix-bin b { font-size: 18px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.ix-bin span { font-family: var(--p-mono); font-size: 11px; line-height: 1; }
+.ix-bin:hover { background: color-mix(in srgb, var(--lot) 90%, transparent); }
+.ix-bin:focus-visible { outline: 2px solid var(--p-ink); outline-offset: 2px; }
+
+/* a photo that did not load (or never existed): the lot drawn instead, in the frame the photo would fill */
+.lp-img-fail { display: grid; place-items: center; align-content: center; gap: 6px; width: 100%; height: 100%; padding: 12px; color: var(--p-ink); background: repeating-linear-gradient(135deg, transparent 0 11px, color-mix(in srgb, var(--hm-paper) 5%, transparent) 11px 12px); }
+.lp-img-fail .lp-elev-svg { width: min(78%, 300px); }
+.lp-img-fail-note { max-width: 36ch; text-align: center; font-size: 12px; line-height: 1.35; color: var(--p-muted); }
+.lp-elev-svg { display: block; width: min(100%, 420px); height: auto; }

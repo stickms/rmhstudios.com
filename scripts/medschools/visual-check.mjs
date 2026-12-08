@@ -11,7 +11,7 @@
  * Phase 5 adds the Forecast tab (interview, acceptance, an empty PhD one, the signed-in one under the chart), the Activity
  * wave tick, the live feed's "Part of a wave" row and the tracker's invite chance (an estimate and a thin line). A page may
  * declare `expect.text` (regexes the page must show) and `expect.forecast` (its charts must draw no fill-opacity, gradient
- * or filter: Steel R1). Seed with seed-visual.ts first: it writes the wave, 24 sharing members at Duke and runs the forecast.
+ * or filter: the feature's own chart style). Seed with seed-visual.ts first: it writes the wave, 24 sharing members at Duke and runs the forecast.
  *
  * Phase 6 adds the Ask page and the school page's Ask panel: signed out (the sign-in prompt), idle, answered with citations,
  * partial (the removed-statement notice), declined, a "my chance" answer with the member's own estimate, the cap reached
@@ -834,7 +834,7 @@ function measure({ touch, narrow, forecast, flat, absent, present }) {
     : [];
   // A modal's scrim left over the page (a first-run dialog nobody dismissed) dims everything behind it in the shot.
   const scrims = [...document.querySelectorAll('.glass-scrim, [data-slot=dialog-overlay]')].filter(visible).length;
-  // The forecast chart draws no fill-opacity, gradient or filter (Steel R1): the range is two dotted boundaries.
+  // The forecast chart draws no fill-opacity, gradient or filter (the feature's own chart style): the range is two dotted boundaries.
   const translucent = forecast
     ? [...document.querySelectorAll('main svg *')].filter((e) => {
         const cs = getComputedStyle(e);
@@ -847,7 +847,8 @@ function measure({ touch, narrow, forecast, flat, absent, present }) {
         );
       }).length
     : 0;
-  // Steel R1: nothing in the page's content draws a shadow, gradient, filter or backdrop filter.
+  // What in the page's content draws a shadow, gradient, filter or backdrop filter. Reported, not a failure: Steel R1
+  // (flat first) was retired on 2026-12-06.
   const unflat = flat
     ? [...document.querySelectorAll('main *')]
         .filter((e) => {
@@ -978,7 +979,7 @@ async function main() {
         if (mode === 'day' && !(r.bodyLum !== null && r.bodyLum > 0.8))
           found.push(`Day painted dark (body luminance ${r.bodyLum}, html "${r.htmlClass}")`);
         if (lang === 'ar' && r.dir !== 'rtl') found.push(`ar is not right to left (dir "${r.dir}")`);
-        if (r.unflat.length) found.push(`not flat (R1): ${r.unflat.slice(0, 3).join(', ')}`);
+        if (r.unflat.length) console.log(`  note: ${r.unflat.length} element(s) draw a shadow, gradient or filter`);
         if (r.unexpected.length) found.push(`unexpected ${r.unexpected.join(', ')}`);
         if (r.missing.length) found.push(`missing ${r.missing.join(', ')}`);
         if (r.translucent) found.push(`${r.translucent} translucent or filtered chart element(s)`);

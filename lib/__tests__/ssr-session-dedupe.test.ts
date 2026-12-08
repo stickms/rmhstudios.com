@@ -111,7 +111,7 @@ describe('_site loaders resolve the session through getRequestSession', () => {
     'rmhladder/companies.tsx',
     'rmhladder/health.tsx',
     'rmhladder/index.tsx',
-    'rmhladder/jobs.tsx',
+    'rmhladder/jobs/index.tsx',
     'rmhladder/jobs/$jobId.tsx',
     'rmhladder/pipeline.tsx',
     'rmhladder/resume.tsx',

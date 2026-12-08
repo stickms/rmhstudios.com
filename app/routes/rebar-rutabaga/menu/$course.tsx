@@ -2,6 +2,8 @@ import { createFileRoute, notFound } from '@tanstack/react-router';
 import { CoursePage } from '@/components/rebar-rutabaga/CoursePage';
 import { isCourseId } from '@/lib/rebar-rutabaga/course-ids';
 import { buildCanonical, buildMeta, ogCardPath } from '@/lib/seo';
+import baseCss from '@/components/rebar-rutabaga/pages/rr-base.css?url';
+import pageCss from '@/components/rebar-rutabaga/pages/rr-course.css?url';
 
 // The head reads English names from here, not from components/rebar-rutabaga/copy.ts:
 // what a route touches outside its component lands in the entry bundle every page
@@ -32,7 +34,7 @@ export const Route = createFileRoute('/rebar-rutabaga/menu/$course')({
         path,
         image: ogCardPath('section', 'rebar-rutabaga'),
       }),
-      links: [buildCanonical(path)],
+      links: [buildCanonical(path), { rel: 'stylesheet', href: baseCss }, { rel: 'stylesheet', href: pageCss }],
     };
   },
   component: Course,

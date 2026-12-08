@@ -1,0 +1,108 @@
+/* RMHHomes, post a listing: the yard sign. Prefix `sg-`. Linked only by app/routes/homes/submit.tsx. Grounds, inks and
+   faces are the site's (homes.css). The poster half is the sign you are painting (a sheet-white face under a survey-red
+   band, lettered in Sofia Sans Extra Condensed), the other half the back room where you type, on legend sheets. Logical
+   properties throughout; the sign itself does not mirror. */
+
+.sg { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+
+/* ── the poster half ── */
+.sg-poster { position: sticky; inset-block-start: calc(var(--nav-h) + env(safe-area-inset-top, 0px)); block-size: calc(100dvh - var(--nav-h) - env(safe-area-inset-top, 0px)); display: grid; place-items: center; padding: clamp(16px, 3vw, 40px); }
+.sg-poster-in { block-size: 100%; max-block-size: 760px; aspect-ratio: 400 / 640; max-inline-size: 100%; }
+.sg-signwrap { block-size: 100%; inline-size: 100%; }
+.sg-svg { display: block; inline-size: 100%; block-size: 100%; direction: ltr; overflow: visible; }
+.sg-stake rect { fill: var(--p-ink); }
+.sg-boardface { fill: var(--p-sheet); stroke: var(--p-ink); stroke-width: 4; }
+.sg-band { fill: var(--p-red); stroke: var(--p-ink); stroke-width: 4; }
+.sg-board { animation: sg-settle 220ms var(--hm-ease) both; }
+@keyframes sg-settle { from { transform: translateY(-6px); } to { transform: translateY(0); } }
+.sg-svg text { font-family: var(--p-display); font-weight: 800; fill: var(--p-ink); }
+.sg-svg .sg-head { fill: var(--p-sheet); letter-spacing: 0.02em; }
+.sg-svg .sg-price { letter-spacing: 0; }
+.sg-svg .sg-mo { font-size: 44px; }
+.sg-svg .sg-title { font-family: var(--p-body); font-weight: 700; letter-spacing: 0.12em; }
+.sg-svg .sg-flag-word { font-family: var(--p-mono); font-weight: 500; letter-spacing: 0.06em; }
+.sg-svg .sg-chip-letter { font-family: var(--p-mono); font-weight: 600; }
+.sg-svg .is-blank { fill: var(--p-muted); }
+.sg-rule { fill: var(--p-ink); }
+.sg-flag { stroke: var(--p-ink); stroke-width: 1.5; }
+.sg-photo-frame { fill: var(--p-sheet); stroke: var(--p-ink); stroke-width: 2; }
+.sg-tape { fill: var(--p-inset); stroke: var(--p-ink); stroke-width: 1; }
+
+/* a phone gets a strip instead */
+.sg-strip, .sg-dialog { display: none; }
+
+/* ── the back room ── */
+.sg-main { padding: clamp(20px, 3vw, 40px) clamp(16px, 4vw, 56px) clamp(64px, 8vw, 112px) clamp(8px, 2vw, 24px); max-inline-size: 640px; min-inline-size: 0; }
+.sg-h1 { margin: 0 0 18px; font-family: var(--p-body); font-weight: 700; font-size: clamp(32px, 5.5vw, 52px); line-height: 1.05; letter-spacing: -0.02em; text-wrap: balance; }
+.sg-rail { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 18px; padding: 0; list-style: none; }
+.sg-step { display: inline-flex; align-items: center; gap: 8px; min-block-size: 44px; padding-inline: 10px 14px; border: 2px solid var(--p-ink); background: transparent; color: var(--p-ink); font-family: var(--p-mono); font-size: 12px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; }
+.sg-step b { display: grid; place-items: center; inline-size: 24px; block-size: 24px; background: var(--p-ink); color: var(--p-sheet); font-family: var(--p-display); font-size: 17px; font-weight: 800; line-height: 1; }
+.sg-step:hover { background: var(--p-sheet); }
+.sg-step[aria-current='step'] { background: var(--p-accent); border-color: var(--p-accent); color: #fff; font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.sg-step[aria-current='step'] b { background: #fff; color: var(--p-accent); }
+
+.sg-form { margin: 0; }
+.sg-fieldset { min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+.sg-panel { display: grid; gap: 18px; padding: clamp(16px, 3vw, 28px); background: var(--p-sheet); color: var(--p-ink); border: 1px solid var(--p-ink); }
+.sg-panel[hidden] { display: none; }
+.sg-t { margin: 0; font-family: var(--p-mono); font-size: 12px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--p-ink); padding-block-end: 8px; border-block-end: 2px solid var(--p-ink); }
+.sg-fl { display: grid; gap: 6px; min-inline-size: 0; }
+.sg-fl > label, .sg-lab { font-family: var(--p-mono); font-size: 12px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; }
+.sg-hint { margin: 0; font-size: 13px; line-height: 1.45; color: var(--p-muted); }
+.sg-two { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.sg-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.sg-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.sg-chip { display: inline-flex; align-items: center; gap: 6px; min-block-size: 44px; padding-inline: 12px; border: 1px solid var(--p-ink); background: transparent; color: var(--p-ink); font: inherit; font-size: 14px; cursor: pointer; }
+.sg-chip b { inline-size: 1em; text-align: center; }
+.sg-chip[aria-pressed='true'] { background: var(--p-ink); color: var(--p-sheet); font-weight: 600; }
+.sg-chip[aria-pressed='true']::after { content: '\2713'; }
+.sg-check { display: flex; align-items: center; gap: 10px; min-block-size: 44px; font-size: 15px; cursor: pointer; }
+.sg-error { padding: 12px 14px; margin-block-end: 14px; background: var(--p-sheet); color: var(--p-red); font-weight: 600; border: 2px solid var(--p-red); }
+
+.sg-review { margin: 0; display: grid; }
+.sg-review > div { display: grid; grid-template-columns: 9em minmax(0, 1fr) auto; align-items: baseline; gap: 4px 14px; padding-block: 10px; border-block-end: 1px solid var(--p-rule); }
+.sg-review dt { font-family: var(--p-mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--p-muted); }
+.sg-review dd { margin: 0; font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.sg-edit { min-block-size: 44px; padding-inline: 4px; border: 0; background: none; color: var(--p-accent); font: inherit; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+
+.sg-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-block-start: 18px; }
+.sg-btn { display: inline-flex; align-items: center; justify-content: center; min-block-size: 48px; padding-inline: 22px; border: 2px solid var(--p-accent); background: var(--p-accent); color: #fff; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.sg-btn:hover { background: var(--hm-teal-hover); border-color: var(--hm-teal-hover); }
+.sg-btn-quiet { background: transparent; color: var(--p-ink); border-color: var(--p-ink); }
+.sg-btn-quiet:hover { background: var(--p-sheet); }
+.sg-cancel { margin-inline-start: auto; }
+.sg-lede { margin: 0 0 18px; max-inline-size: 36ch; font-size: 18px; line-height: 1.45; }
+.hm-p-submit a.sg-btn { color: #fff; }
+.hm-p-submit a.sg-btn-quiet { color: var(--p-ink); }
+
+@media (prefers-reduced-motion: reduce) { .sg-board { animation: none; } }
+html[data-jelly-motion='still'] .sg-board { animation: none; }
+
+/* ── a phone: the sign is a strip under the bar that stays while the form scrolls ── */
+@media (max-width: 899px) {
+  .sg { display: block; }
+  .sg-poster { display: none; }
+  /* signed out or empty: no form, so the sign stays, under the message */
+  .sg:has(.sg-poster-solo) { display: flex; flex-direction: column; }
+  .sg-poster.sg-poster-solo { display: block; order: 2; position: static; block-size: auto; padding: 0 14px 56px; }
+  .sg-poster-solo .sg-poster-in { block-size: auto; inline-size: min(300px, 80%); margin-inline: auto; }
+  .sg-strip {
+    position: sticky; inset-block-start: calc(var(--nav-h) + env(safe-area-inset-top, 0px)); z-index: 30; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 2px 14px;
+    inline-size: 100%; min-block-size: 76px; padding: 8px 16px; border: 0; border-block-end: 2px solid var(--p-ink); background: var(--p-red); color: var(--p-sheet); font: inherit; text-align: start; cursor: pointer;
+  }
+  .sg-strip-head { grid-row: 1; font-family: var(--p-display); font-weight: 800; font-size: 38px; line-height: 1; text-transform: uppercase; }
+  .sg-strip-price { grid-row: 1; justify-self: end; font-family: var(--p-display); font-weight: 800; font-size: 38px; line-height: 1; font-variant-numeric: tabular-nums; }
+  .sg-strip-more { grid-column: 1 / -1; font-family: var(--p-mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; text-decoration: underline; text-underline-offset: 3px; }
+  .sg-dialog { display: block; }
+  .sg-dialog:not([open]) { display: none; }
+  .sg-dialog { inline-size: min(92vw, 420px); max-block-size: 92dvh; margin: auto; padding: 14px 14px 18px; border: 2px solid var(--p-ink); background: var(--p-bg); color: var(--p-ink); overflow: auto; }
+  .sg-dialog::backdrop { background: rgb(28 39 51 / 0.7); }
+  .sg-dialog .sg-signwrap { aspect-ratio: 400 / 640; max-block-size: 70dvh; margin-inline: auto; }
+  .sg-dialog .sg-btn { inline-size: 100%; margin-block-start: 12px; }
+  .sg-main { padding-inline: 14px; padding-block-start: 20px; }
+  .sg-three { gap: 8px; }
+  .sg-three-wide { grid-template-columns: 1fr 1fr; }
+  .sg-review > div { grid-template-columns: minmax(0, 1fr) auto; }
+  .sg-review dt { grid-column: 1 / -1; }
+  .sg-cancel { margin-inline-start: 0; }
+}

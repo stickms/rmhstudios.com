@@ -1,0 +1,16 @@
+[
+  {
+    "id": "atkins-plate",
+    "source": "public/images/adaptive-intelligence/atkins-plate.jpg",
+    "width": 1000,
+    "seed": 1843,
+    "steps": [
+      { "op": "crop", "x": 0.012, "y": 0.012, "w": 0.94, "h": 0.976 },
+      { "op": "resize", "width": 1000 },
+      { "op": "levels", "black": 80, "white": 222, "gamma": 0.62 },
+      { "op": "duotone", "shadow": "#0b2f7c", "highlight": "#f3f6ff" },
+      { "op": "grain", "amount": 0.03, "size": 1.1, "seed": 7 }
+    ],
+    "outputs": [{ "path": "public/images/adaptive-intelligence/atkins-plate", "widths": [1000], "quality": { "webp": 62 } }]
+  }
+]

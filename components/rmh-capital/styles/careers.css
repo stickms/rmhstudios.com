@@ -1,0 +1,280 @@
+/* RMH Capital: the careers page (CareersPage.tsx). x is the page's own sequence. */
+
+/* On a phone the screen is used top to bottom: the supporting block drops to the foot of its panel. */
+@media (max-width: 819px) {
+  .rmhc-root .rc-careers-end {
+    margin-block-start: auto;
+  }
+}
+
+/* ── 1. the lead ────────────────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-careers-h1 {
+  inline-size: min(58rem, calc(100vw - 2 * var(--rc-pad)));
+  margin-inline-start: -0.04em;
+}
+.rmhc-root .rc-careers-lead-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(1.5 * var(--rc-step));
+  margin-block-start: calc(2 * var(--rc-step));
+}
+.rmhc-root .rc-careers-lede {
+  color: var(--rc-ink-2);
+}
+@media (max-width: 819px) {
+  .rmhc-root .rc-careers-lead-foot {
+    margin-block-start: auto;
+  }
+}
+
+/* ── 2. why here ────────────────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-careers-why {
+  gap: calc(2 * var(--rc-step));
+}
+.rmhc-root .rc-careers-why-prose {
+  color: var(--rc-ink-2);
+  inline-size: min(var(--rc-read), 100%);
+}
+.rmhc-root .rc-careers-why-title {
+  font-size: clamp(2rem, calc(var(--rc-h) * 0.085), 3.75rem);
+  font-stretch: 116%;
+  line-height: 1;
+}
+@media (max-width: 819px) {
+  .rmhc-root .rc-careers-why-title {
+    font-size: min(clamp(2rem, calc(var(--rc-h) * 0.085), 3.75rem), 11vw);
+  }
+}
+
+/* ── 3. the four ways in: a hairline between them, each its own stop on the axis ───────────────────────────── */
+/* The heading and the first way share one panel: the heading beside it, and on a phone above it. */
+.rmhc-root :is(.rc-careers-ways-intro, .rc-careers-hire-intro) {
+  flex-direction: row;
+  gap: calc(2 * var(--rc-pad));
+}
+.rmhc-root .rc-careers-ways-title,
+.rmhc-root .rc-careers-hire-title {
+  inline-size: var(--rc-read);
+}
+.rmhc-root .rc-careers-way {
+  gap: calc(1.2 * var(--rc-step));
+}
+.rmhc-root .rc-careers-way::before {
+  content: '';
+  position: absolute;
+  inset-block: var(--rc-pt) var(--rc-foot);
+  inset-inline-start: 0;
+  inline-size: 1px;
+  background: var(--rc-line);
+}
+.rmhc-root .rc-careers-way--first {
+  position: static;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  inline-size: var(--rc-col);
+  padding-inline-start: var(--rc-pad);
+  border-inline-start: 1px solid var(--rc-line);
+}
+.rmhc-root .rc-careers-way--first::before {
+  content: none;
+}
+.rmhc-root .rc-careers-way-body {
+  color: var(--rc-ink-2);
+}
+@media (max-width: 819px) {
+  .rmhc-root :is(.rc-careers-ways-intro, .rc-careers-hire-intro) {
+    flex-direction: column;
+    inline-size: 100vw;
+    gap: calc(2 * var(--rc-step));
+  }
+  .rmhc-root .rc-careers-ways-title,
+  .rmhc-root .rc-careers-hire-title {
+    inline-size: min(var(--rc-read), 100%);
+  }
+  .rmhc-root .rc-careers-way--first {
+    align-self: flex-start;
+    inline-size: min(var(--rc-read), 100%);
+    padding-inline-start: 0;
+    border-inline-start: 0;
+    padding-block-start: var(--rc-step);
+    border-block-start: 1px solid var(--rc-line);
+  }
+}
+
+/* ── 4. how we hire: one line through four panels, a node and a number at each step ────────────────────────── */
+.rmhc-root .rc-careers-step {
+  gap: var(--rc-step);
+}
+.rmhc-root .rc-careers-step-inner {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--rc-step);
+  align-self: stretch;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+/* Step one shares its panel with the heading: its line starts at its own node, not under the heading. */
+.rmhc-root .rc-careers-hire-intro .rc-careers-step-inner {
+  inline-size: var(--rc-read);
+  align-self: stretch;
+}
+.rmhc-root .rc-careers-hire-intro .rc-careers-mark {
+  margin-inline-start: 0;
+  padding-inline-start: 0;
+}
+.rmhc-root .rc-careers-hire-intro .rc-careers-mark::after {
+  inset-inline-start: 0;
+}
+@media (max-width: 819px) {
+  .rmhc-root .rc-careers-hire-intro .rc-careers-step-inner {
+    flex: 1 1 auto;
+    inline-size: 100%;
+  }
+  .rmhc-root .rc-careers-hire-intro .rc-careers-mark {
+    margin-inline-start: calc(-1 * var(--rc-pad));
+    padding-inline-start: var(--rc-pad);
+  }
+  .rmhc-root .rc-careers-hire-intro .rc-careers-mark::after {
+    inset-inline-start: var(--rc-pad);
+  }
+}
+.rmhc-root .rc-careers-step-body {
+  color: var(--rc-ink-2);
+}
+/* The line bleeds to both edges of the panel, so it is continuous from one step to the next. */
+.rmhc-root .rc-careers-mark {
+  position: relative;
+  align-self: stretch;
+  margin-inline: calc(-1 * var(--rc-pad));
+  padding-inline: var(--rc-pad);
+  padding-block-end: 16px;
+  border-block-end: 1px solid var(--rc-line-strong);
+}
+.rmhc-root .rc-careers-mark::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: var(--rc-pad);
+  inset-block-end: -6px;
+  inline-size: 11px;
+  block-size: 11px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--rc-emerald);
+  box-shadow: 0 0 0 4px var(--rc-paper);
+  transform: translateX(calc(var(--rc-dir) * -5px));
+}
+.rmhc-root .rc-careers-n {
+  display: block;
+  font-size: clamp(3.5rem, calc(var(--rc-h) * 0.2), 9rem);
+  font-stretch: 118%;
+  line-height: 0.9;
+  color: var(--rc-emerald);
+}
+
+/* ── 5. what we offer ───────────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-careers-offer {
+  gap: calc(1.5 * var(--rc-step));
+}
+.rmhc-root .rc-careers-offer-list {
+  align-self: stretch;
+  margin-block-start: 0;
+}
+.rmhc-root .rc-careers-offer-item {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  gap: 4px var(--rc-gap);
+  padding-block: calc(0.7 * var(--rc-step));
+  border-block-start: 1px solid var(--rc-line);
+}
+.rmhc-root .rc-careers-offer-item dd {
+  margin: 0;
+  color: var(--rc-ink-2);
+}
+@media (max-width: 819px) {
+  .rmhc-root .rc-careers-offer-item {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ── 6. apply ───────────────────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-careers-apply {
+  gap: calc(1.5 * var(--rc-step));
+}
+.rmhc-root .rc-careers-apply-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(1.5 * var(--rc-step));
+  color: var(--rc-ink-2);
+}
+
+/* A short screen (a phone on its side, 200% zoom): read in two columns and give each stretch its height back. */
+@media (max-height: 31.25em) {
+  .rmhc-root .rc-careers-why {
+    inline-size: calc(1.6 * var(--rc-read) + 2 * var(--rc-pad));
+    gap: var(--rc-step);
+  }
+  .rmhc-root .rc-careers-why-title {
+    font-size: clamp(1.5rem, calc(var(--rc-h) * 0.1), 2.25rem);
+  }
+  .rmhc-root .rc-careers-why-prose {
+    inline-size: 100%;
+    column-count: 2;
+    column-gap: var(--rc-gap);
+  }
+  .rmhc-root .rc-careers-why-prose p {
+    max-inline-size: none;
+  }
+  .rmhc-root .rc-careers-offer {
+    inline-size: calc(1.6 * var(--rc-read) + 2 * var(--rc-pad));
+  }
+  .rmhc-root .rc-careers-offer-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--rc-gap);
+  }
+  .rmhc-root .rc-careers-offer-item {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: 8px;
+  }
+  .rmhc-root .rc-careers-lead-foot {
+    margin-block-start: var(--rc-step);
+  }
+  .rmhc-root .rc-careers-lead-foot {
+    gap: var(--rc-step);
+  }
+  .rmhc-root .rc-careers-offer-item {
+    padding-block: 4px;
+  }
+  /* The heading sits beside the first way, as on a wide screen, even where the screen is narrow. */
+  .rmhc-root :is(.rc-careers-ways-intro, .rc-careers-hire-intro) {
+    flex-direction: row;
+    inline-size: auto;
+    gap: calc(2 * var(--rc-pad));
+  }
+  .rmhc-root .rc-careers-ways-title,
+  .rmhc-root .rc-careers-hire-title {
+    inline-size: var(--rc-read);
+  }
+  .rmhc-root .rc-careers-way--first {
+    align-self: stretch;
+    inline-size: var(--rc-col);
+    padding-inline-start: var(--rc-pad);
+    padding-block-start: 0;
+    border-inline-start: 1px solid var(--rc-line);
+    border-block-start: 0;
+  }
+  .rmhc-root .rc-careers-hire-intro .rc-careers-step-inner {
+    inline-size: var(--rc-read);
+  }
+  .rmhc-root .rc-careers-hire-intro .rc-careers-mark {
+    margin-inline-start: 0;
+    padding-inline-start: 0;
+  }
+  .rmhc-root .rc-careers-hire-intro .rc-careers-mark::after {
+    inset-inline-start: 0;
+  }
+}

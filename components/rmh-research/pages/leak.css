@@ -1,0 +1,132 @@
+/* RMH Research, report: feature leak. Prefix `lk-`. Linked only by app/routes/rmh-research/reports/feature-leak.tsx.
+   A vellum leaf (head, key figures, contents), the page's one walnut scene (the light-box table: five numbered facts as
+   vellum prints on a back-lit table, the map plate in a vellum mat, nine departures as a contact strip), then the
+   chronology, ledger, cover-up and record on vellum, and the finding. Tint: vermilion earth (#a3301f, 5.9:1 on vellum).
+   Playfair 900 sets the title, Courier Prime the labels and notes, Spectral the reading text. On the table the figures
+   use on-walnut, on-walnut-2 and wax-hi only. No motion beyond the folio's "ink settles". */
+
+.rmhr-root[data-rmhr-page='leak'] { --pg-tint: #a3301f; }
+.lk { padding-top: var(--nav-h); }
+.lk-head, .lk-wrap { max-width: 1320px; margin-inline: auto; padding-inline: var(--pad); }
+.lk-head { display: grid; gap: 14px; justify-items: start; padding-block: clamp(20px, 3vw, 40px) clamp(32px, 5vw, 64px); }
+.lk-kicker::after, .lk-label::after { content: ''; display: inline-block; width: 24px; height: 2px; margin-inline-start: 10px; vertical-align: middle; background: var(--pg-tint); }
+.lk-band .lk-label { color: var(--wax-hi); }
+.lk-h1 { font-family: var(--display); font-weight: 900; font-size: clamp(54px, 13vw, 190px); line-height: 0.92; letter-spacing: -0.025em; color: var(--ink); text-wrap: balance; }
+.lk-head .folio-rule, .lk-finding .folio-rule { --rule-w: 12rem; }
+.lk-sub { font: italic 500 clamp(24px, 3.4vw, 44px)/1.1 var(--display); color: var(--ink-2); }
+.lk-sub em { color: var(--wax); font-weight: 700; }
+
+.lk-figures { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 18px 0 0; border-block: 1px solid var(--ink); }
+@media (min-width: 820px) { .lk-figures { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.lk-figures > div { display: grid; gap: 6px; align-content: start; padding: 16px; padding-inline-start: 0; }
+.lk-figures dt { order: 2; font: 400 13px/1.4 var(--mono); letter-spacing: 0.02em; text-transform: uppercase; color: var(--sepia); max-width: 26ch; }
+.lk-figures dd { order: 1; unicode-bidi: isolate; margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(40px, 5vw, 68px); line-height: 1; font-variant-numeric: lining-nums tabular-nums; color: var(--ink); }
+
+/* the contents, with leader dots */
+.lk-toc { width: 100%; max-width: 640px; margin-top: 6px; }
+.lk-toc ol { display: grid; }
+.lk-toc a { display: flex; align-items: baseline; gap: 10px; min-height: 44px; padding-block: 8px; font: 600 17px/1.2 var(--text); font-variant-caps: all-small-caps; letter-spacing: 0.08em; color: var(--ink); }
+.lk-lead { flex: 1 1 auto; border-bottom: 2px dotted var(--sepia); translate: 0 -4px; }
+.lk-toc-no { font-family: var(--display); font-weight: 600; font-size: 15px; letter-spacing: 0; font-variant-caps: normal; color: var(--gilt-lo); }
+.lk-toc a:hover > span:first-child { color: var(--wax); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.lk-sharebar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.lk-sharebar-k { font: 400 13px/1.3 var(--mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--sepia); }
+.lk-share { display: flex; gap: 4px; }
+.lk-share a { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--ink); }
+.lk-share a:hover { background: var(--ink); color: var(--vellum); }
+.lk-share svg { width: 20px; height: 20px; }
+
+/* ── the light-box table: the one walnut scene ── */
+.lk-band { border-block: 1px solid var(--walnut-3); padding-block: clamp(40px, 6vw, 88px); }
+.lk-table { max-width: 1320px; margin-inline: auto; padding-inline: var(--pad); display: grid; gap: clamp(32px, 5vw, 64px); }
+.lk-table-head { display: grid; gap: 12px; justify-items: start; }
+.lk-h2 { margin-top: 6px; max-width: 22ch; font-family: var(--display); font-weight: 800; font-size: clamp(32px, 4.8vw, 64px); line-height: 1.02; letter-spacing: -0.01em; color: var(--ink); text-wrap: balance; }
+.lk-h2--finding { max-width: 26ch; font-weight: 900; font-size: clamp(34px, 5.6vw, 76px); }
+.lk-h3 { font-family: var(--display); font-weight: 700; font-size: clamp(20px, 2vw, 26px); line-height: 1.15; color: var(--ink); }
+.lk-intro { max-width: 62ch; font: italic 400 clamp(18px, 1.5vw, 21px)/1.55 var(--text); color: var(--ink-2); text-wrap: pretty; }
+.lk-intro em { color: var(--wax-hi); }
+.lk-sec .lk-intro em { color: var(--wax); }
+.lk-intro b { font-style: normal; font-weight: 700; color: var(--ink); }
+
+/* five facts as prints, each numbered on a vertical scale printed on the table */
+.lk-facts { position: relative; display: grid; gap: 16px; padding-inline-start: 64px; }
+.lk-facts::before { content: ''; position: absolute; inset-block: 0; inset-inline-start: 20px; width: 1px; background: var(--on-walnut-2); }
+.lk-fact { position: relative; padding: 20px 24px; background: var(--vellum); color: var(--walnut); box-shadow: 0 1px 0 #00000033, 0 8px 18px -10px #000000b3; }
+.lk-fact p { font: 400 clamp(17px, 1.5vw, 20px)/1.55 var(--text); text-wrap: pretty; max-width: 62ch; }
+.lk-fact em { font-style: italic; font-weight: 600; color: var(--wax); }
+.lk-fact::before { content: ''; position: absolute; inset-inline-start: -44px; top: 29px; width: 44px; height: 1px; background: var(--on-walnut-2); }
+.lk-callout { position: absolute; inset-inline-start: -56px; top: 14px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; corner-shape: round; background: var(--walnut); border: 1.5px solid var(--wax-hi); font: 700 14px/1 var(--mono); color: var(--on-walnut); }
+
+/* the map plate, printed in ink on vellum in its mat */
+.lk-plate { max-width: 1100px; }
+.lk-plate-mat { position: relative; padding: 8px; overflow: hidden; }
+.lk-map { width: 100%; height: auto; aspect-ratio: 1600 / 720; display: block; }
+.lk-map-ground { fill: var(--vellum-2); }
+.lk-map-water { fill: var(--on-walnut-2); opacity: 0.7; }
+.lk-map-shore { fill: none; stroke: var(--walnut-3); stroke-width: 2; opacity: 0.6; }
+.lk-map-blocks rect { fill: var(--walnut-3); }
+.lk-map-route { stroke: var(--wax); stroke-width: 9; }
+.lk-map-pin { fill: var(--vellum); stroke: var(--wax); stroke-width: 6; }
+.lk-chip { position: absolute; display: inline-flex; align-items: center; gap: 8px; padding: 3px 8px; background: var(--vellum); border: 1px solid var(--walnut); color: var(--walnut); font: 700 13px/1.3 var(--mono); letter-spacing: 0.02em; text-transform: uppercase; white-space: nowrap; translate: 0 -50%; }
+.lk-chip-n, .lk-key { display: none; }
+@media (max-width: 600px) {
+  /* on a phone the chips shrink to numbered pins and the names move to a key under the plate */
+  .lk-chip { justify-content: center; width: 26px; height: 26px; padding: 0; border-radius: 50%; corner-shape: round; background: var(--wax); border-color: var(--vellum); color: var(--vellum); translate: -50% -50%; }
+  .lk-chip-n { display: block; }
+  .lk-chip-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .lk-key { display: grid; gap: 6px; margin-top: 10px; counter-reset: pin; }
+  .lk-key li { counter-increment: pin; display: flex; gap: 10px; align-items: baseline; font: 400 13px/1.35 var(--mono); letter-spacing: 0.02em; text-transform: uppercase; color: var(--on-walnut); }
+  .lk-key li::before { content: counter(pin); flex: 0 0 22px; display: grid; place-items: center; height: 22px; border-radius: 50%; corner-shape: round; background: var(--wax); color: var(--vellum); font-weight: 700; }
+}
+
+/* nine departures: a contact strip of cut-outs */
+.lk-nine { display: grid; gap: 8px; }
+.lk-nine-note { font: italic 400 16px/1.5 var(--text); color: var(--ink-2); }
+.lk-nine-tally { max-width: 62ch; font: 400 17px/1.5 var(--text); color: var(--on-walnut); }
+.lk-nine-tally .lk-nine-n { display: inline; font: 700 1.8em/1 var(--display); color: var(--wax-hi); margin-inline-end: 4px; font-variant-numeric: lining-nums; }
+.lk-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; max-width: 960px; }
+@media (min-width: 600px) { .lk-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.lk-frame { display: grid; gap: 6px; align-content: start; padding: 12px 14px 14px; background: var(--vellum); color: var(--walnut); box-shadow: 0 1px 0 #00000033, 0 8px 18px -10px #000000b3; }
+.lk-frame-no { font: 700 13px/1 var(--mono); letter-spacing: 0.04em; color: var(--walnut-3); }
+.lk-frame-day { font: 800 clamp(20px, 2.4vw, 26px)/1.05 var(--display); font-variant-numeric: lining-nums; }
+.lk-redact { display: block; height: 22px; background: var(--walnut); }
+.lk-frame-team { font: 600 16px/1.25 var(--text); overflow-wrap: anywhere; }
+.lk-frame-k { font: 400 13px/1.3 var(--mono); letter-spacing: 0.02em; text-transform: uppercase; color: var(--walnut-3); }
+
+/* ── vellum sections ── */
+.lk-sec, .lk-finding { position: relative; padding-block: clamp(48px, 7vw, 96px); border-top: 1px solid var(--ink); }
+.lk-sec::before, .lk-finding::before { content: ''; position: absolute; inset-inline: 0; top: 3px; height: 1px; background: var(--gilt); }
+.lk-sec--inset { background: var(--vellum-2); }
+.lk-sec .lk-wrap, .lk-finding .lk-wrap { display: grid; gap: 14px; justify-items: start; }
+.lk-chron { display: grid; width: 100%; border-top: 1px solid var(--ink); margin-top: 18px; }
+.lk-chron li { display: grid; gap: 6px 32px; padding-block: 22px; border-bottom: 1px solid var(--rule); }
+@media (min-width: 820px) { .lk-chron li { grid-template-columns: 11rem minmax(0, 1fr); } }
+.lk-chron-day { font: 700 13px/1.6 var(--mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--pg-tint); }
+.lk-chron p, .lk-row-body, .lk-rebuttal, .lk-finding-body p { font: 400 17px/1.6 var(--text); max-width: 62ch; text-wrap: pretty; }
+.lk-ledger-wrap { width: 100%; overflow-x: auto; background: linear-gradient(90deg, var(--vellum-2) 30%, transparent) 0 0 / 36px 100% local no-repeat, linear-gradient(270deg, var(--vellum-2) 30%, transparent) 100% 0 / 36px 100% local no-repeat, linear-gradient(90deg, rgb(29 23 18 / 0.2), transparent) 0 0 / 12px 100% scroll no-repeat, linear-gradient(270deg, rgb(29 23 18 / 0.2), transparent) 100% 0 / 12px 100% scroll no-repeat; border-top: 3px double var(--ink); margin-top: 12px; }
+.lk-ledger-wrap:focus-visible { outline: 2px solid var(--wax); outline-offset: 3px; }
+.lk-ledger { width: 100%; min-width: 680px; border-collapse: collapse; font: 400 16px/1.45 var(--text); }
+.lk-ledger caption { padding-block: 12px; text-align: start; caption-side: bottom; font: italic 400 15px/1.4 var(--text); color: var(--ink-2); }
+.lk-ledger th, .lk-ledger td { padding: 13px 16px; padding-inline-start: 0; text-align: start; border-bottom: 1px solid var(--rule); vertical-align: baseline; }
+.lk-ledger thead th { font: 400 13px/1.3 var(--mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--sepia); }
+.lk-ledger tbody th { font: 600 17px/1.3 var(--display); }
+.lk-ledger td { font-variant-numeric: lining-nums tabular-nums; }
+.lk-gap { font-weight: 700; }
+.lk-ledger tr[data-flag] th, .lk-ledger tr[data-flag] td { color: var(--wax); font-weight: 700; background: var(--vellum); }
+.lk-pull { width: 100%; margin: 12px 0 0; padding-inline-start: 22px; border-inline-start: 3px solid var(--wax); display: grid; gap: 12px; }
+.lk-pull blockquote { margin: 0; max-width: 28ch; font: italic 500 clamp(26px, 3.6vw, 46px)/1.15 var(--display); color: var(--ink); text-wrap: balance; }
+.lk-pull figcaption { max-width: 62ch; font: italic 400 15px/1.5 var(--text); color: var(--ink-2); }
+.lk-rebuttal code { font: 400 14px/1.4 var(--mono); padding: 1px 5px; background: var(--vellum-2); border: 1px solid var(--rule); }
+.lk-rows { display: grid; width: 100%; border-top: 1px solid var(--ink); margin-top: 12px; }
+.lk-row { display: grid; gap: 6px 32px; padding-block: 20px; border-bottom: 1px solid var(--rule); }
+@media (min-width: 820px) { .lk-row { grid-template-columns: minmax(0, 3fr) minmax(0, 9fr); } }
+.lk-row-term { font: 700 19px/1.3 var(--display); }
+.lk-row-body + .lk-row-body { margin-top: 10px; }
+.lk-row-body em { color: var(--wax); }
+.lk-finding { padding-bottom: clamp(64px, 9vw, 120px); }
+.lk-finding-body { display: grid; gap: 14px; margin-block: 8px; }
+.lk-docmeta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; width: 100%; max-width: 640px; margin: 18px 0 0; border-top: 1px solid var(--rule); }
+@media (min-width: 720px) { .lk-docmeta { grid-template-columns: repeat(4, auto); justify-content: space-between; max-width: none; } }
+.lk-docmeta > div { padding-block: 12px; display: grid; gap: 2px; }
+.lk-docmeta dt { font: 400 13px/1.3 var(--mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--sepia); }
+.lk-docmeta dd { margin: 0; font: 700 14px/1.3 var(--mono); }

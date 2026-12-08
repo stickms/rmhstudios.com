@@ -1,26 +1,24 @@
 /**
- * /rmh-research/archive — the archive, searched the way a scholar index is.
+ * /rmh-research/archive: a library's card catalogue drawer. Sheet: ./pages/archive.css (`ar-`).
  *
- * A working tool, so no pinned scenes. Every piece of state is in the URL
+ * A working tool, so no scenes. Every piece of state is in the URL
  * (`parseArchiveSearch` in lib/rmh-research/search.ts), so a search is a link,
  * renders on the server, and the forms work as plain GET forms before the page
- * hydrates. Filters are real links marked `aria-current`, not a tab strip.
+ * hydrates. Filters are real links marked `aria-current`: the twelve guide-card
+ * tabs across the top of the drawer are the field filter, the rail beside it
+ * holds the query, the year ruler (a histogram whose bars are links) and the
+ * rest. Each result is a typed catalogue card with a call number.
  */
-import { useMemo, type FormEvent, type ReactNode } from 'react';
+import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { ARCHIVE_STATS, getAuthor } from '@/lib/rmh-research/catalog';
+import { ARCHIVE_STATS, authorsOf, getAuthor, papersPerYear, resonanceOf } from '@/lib/rmh-research/catalog';
+import { authorLine } from '@/lib/rmh-research/cite';
+import { callNumber } from '@/lib/rmh-research/callnumber';
 import { FIELDS } from '@/lib/rmh-research/fields';
-import {
-  pageWindow,
-  paginate,
-  searchArchive,
-  type ArchiveSearch,
-  type ArchiveSort,
-} from '@/lib/rmh-research/search';
-import type { FieldId, PaperKind } from '@/lib/rmh-research/types';
-import { Cartouche } from './ornament';
-import { Crumbs, PaperRow, useFieldLabels, useNumber } from './shared';
+import { pageWindow, paginate, searchArchive, type ArchiveSearch, type ArchiveSort } from '@/lib/rmh-research/search';
+import type { FieldId, Paper, PaperKind } from '@/lib/rmh-research/types';
+import { Crumbs, PaperLink, useFieldLabels, useNumber } from './shared';
 
 const route = getRouteApi('/rmh-research/archive');
 const PATH = '/rmh-research/archive';
@@ -60,15 +58,9 @@ function Opt({ on, to, count, children }: { on: boolean; to: ArchiveSearch; coun
   const n = useNumber();
   return (
     <li>
-      <Link
-        className={`arc-opt${on ? ' is-on' : ''}${count === 0 ? ' is-empty' : ''}`}
-        to={PATH}
-        activeOptions={EXACT}
-        search={to}
-        aria-current={on ? 'true' : undefined}
-      >
-        <span className="arc-opt-k">{children}</span>
-        {count !== undefined ? <span className="arc-opt-n num">{n(count)}</span> : null}
+      <Link className={`ar-opt${on ? ' is-on' : ''}`} to={PATH} activeOptions={EXACT} search={to} aria-current={on ? 'true' : undefined}>
+        <span className="ar-opt-k">{children}</span>
+        {count !== undefined ? <span className="ar-opt-n num">{n(count)}</span> : null}
       </Link>
     </li>
   );
@@ -76,12 +68,43 @@ function Opt({ on, to, count, children }: { on: boolean; to: ArchiveSearch; coun
 
 function Group({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
-    <div className="arc-group" role="group" aria-labelledby={id}>
-      <h3 className="label arc-group-h" id={id}>
+    <div className="ar-group" role="group" aria-labelledby={id}>
+      <h3 className="ar-group-h" id={id}>
         {title}
       </h3>
       {children}
     </div>
+  );
+}
+
+/** One result: a typed catalogue card. */
+function Card({ paper }: { paper: Paper }) {
+  const { t } = useTranslation('c-rmh-research');
+  const n = useNumber();
+  const labels = useFieldLabels();
+  const res = resonanceOf(paper.id);
+  return (
+    <li className="ar-card">
+      <p className="ar-card-top">
+        {authorLine(paper, authorsOf(paper))} <span className="num">{paper.year}</span>.
+      </p>
+      <h2 className="ar-card-title">
+        <PaperLink paper={paper}>{paper.title}</PaperLink>
+      </h2>
+      <p className="ar-card-abs">{paper.abstract}</p>
+      <p className="ar-card-meta">
+        <span>{labels.name(paper.field)}</span>
+        {paper.kind === 'report' ? <b className="ar-flag">{t('kind-report', { defaultValue: 'Report' })}</b> : null}
+        <span>{paper.venue}</span>
+        <Link to="/rmh-research/paper/$paperId" params={{ paperId: paper.id }} hash="cited-by">
+          {t('cited-by-count', { defaultValue: 'Cited by {{count}}', count: res.raw, formatted: n(res.raw) })}
+        </Link>
+        <span>
+          {t('resonance-label', { defaultValue: 'Resonance' })} <b className="num">{n(res.score)}</b>
+        </span>
+      </p>
+      <p className="ar-card-call num">{callNumber(paper)}</p>
+    </li>
   );
 }
 
@@ -91,17 +114,10 @@ export default function ArchivePage() {
   const labels = useFieldLabels();
   const search = route.useSearch();
   const navigate = useNavigate();
+  const [railOpen, setRailOpen] = useState(false);
 
   const query = useMemo(
-    () => ({
-      q: search.q,
-      field: search.field,
-      author: search.author,
-      from: search.from,
-      to: search.to,
-      kind: search.kind,
-      sort: search.sort,
-    }),
+    () => ({ q: search.q, field: search.field, author: search.author, from: search.from, to: search.to, kind: search.kind, sort: search.sort }),
     [search.q, search.field, search.author, search.from, search.to, search.kind, search.sort],
   );
   const results = useMemo(() => searchArchive(query), [query]);
@@ -117,6 +133,9 @@ export default function ArchivePage() {
     return { all: all.length, paper: all.length - reports, report: reports };
   }, [query]);
   const anyField = useMemo(() => [...fieldCounts.values()].reduce((a, b) => a + b, 0), [fieldCounts]);
+  // The year ruler: papers per year for this query with the year range lifted.
+  const ruler = useMemo(() => papersPerYear(searchArchive({ ...query, from: undefined, to: undefined })), [query]);
+  const rulerMax = Math.max(1, ...ruler.map((r) => r.count));
 
   const { page, pages, start, end } = paginate(results.length, search.page ?? 1);
   const shown = results.slice(start, end);
@@ -164,35 +183,37 @@ export default function ArchivePage() {
     { id: 'paper', label: t('arc-type-papers', { defaultValue: 'Papers' }), count: kindCounts.paper },
     { id: 'report', label: t('arc-type-reports', { defaultValue: 'Reports' }), count: kindCounts.report },
   ];
+  const inRange = (y: number) => (search.from === undefined || y >= search.from) && (search.to === undefined || y <= search.to);
+  const barW = 16;
 
   return (
-    <>
-      <header className="pagehead arc-head">
-        <div className="wrap">
-          <Crumbs items={[{ label: t('nav-archive', { defaultValue: 'Archive' }) }]} />
-          <Cartouche className="pagehead-frame arc-frame" crest>
-            <p className="kicker">{t('arc-kicker', { defaultValue: 'The catalogue of the academy' })}</p>
-            <h1 className="h1 arc-title" data-rv="rise">
-              {t('arc-title', { defaultValue: 'Archive' })}
-            </h1>
-            <p className="lede">
-              {t('arc-lede', {
-                defaultValue: '{{papers}} papers in twelve fields, {{from}} to {{to}}. Search titles, authors, keywords and abstracts.',
-                papers: n(ARCHIVE_STATS.papers),
-                from: ARCHIVE_STATS.from,
-                to: ARCHIVE_STATS.to,
-              })}
-            </p>
-          </Cartouche>
-          <form className="arc-search" role="search" action={PATH} method="get" onSubmit={submitQuery}>
-            <label className="label" htmlFor="arc-q">
+    <div className="ar">
+      <header className="ar-head">
+        <Crumbs items={[{ label: t('nav-archive', { defaultValue: 'Archive' }) }]} />
+        <p className="kicker ar-kicker">{t('ar-kicker', { defaultValue: 'The card catalogue' })}</p>
+        <h1 className="ar-title settle-title">{t('ar-title', { defaultValue: 'Search the archive' })}</h1>
+        <span className="folio-rule" aria-hidden="true" />
+        <p className="ar-lede">
+          {t('arc-lede', {
+            defaultValue: '{{papers}} papers in twelve fields, {{from}} to {{to}}. Search titles, authors, keywords and abstracts.',
+            papers: n(ARCHIVE_STATS.papers),
+            from: ARCHIVE_STATS.from,
+            to: ARCHIVE_STATS.to,
+          })}
+        </p>
+      </header>
+
+      <div className="ar-layout">
+        <aside className="ar-rail" aria-label={t('arc-filters-title', { defaultValue: 'Filters' })}>
+          <form className="ar-search" role="search" action={PATH} method="get" onSubmit={submitQuery}>
+            <label className="ar-label" htmlFor="ar-q">
               {t('arc-search-label', { defaultValue: 'Search the archive' })}
             </label>
-            <div className="arc-search-row">
+            <div className="ar-search-row">
               <input
                 key={search.q ?? ''}
-                id="arc-q"
-                className="field field--lg"
+                id="ar-q"
+                className="ar-input"
                 type="search"
                 name="q"
                 defaultValue={search.q ?? ''}
@@ -202,237 +223,247 @@ export default function ArchivePage() {
                 maxLength={200}
               />
               <Hidden search={search} omit={['q', 'sort']} />
-              <button className="btn btn--lg" type="submit">
+              <button className="ar-btn" type="submit">
                 {t('arc-search-submit', { defaultValue: 'Search' })}
               </button>
             </div>
           </form>
-        </div>
-      </header>
 
-      <div className="wrap arc-layout">
-        <aside className="arc-filters" aria-labelledby="arc-filters-h">
-          <div className="arc-filters-head">
-            <h2 className="arc-vh" id="arc-filters-h">
-              {t('arc-filters-title', { defaultValue: 'Filters' })}
-            </h2>
+          <button type="button" className="ar-toggle" aria-expanded={railOpen} aria-controls="ar-rail-body" onClick={() => setRailOpen((o) => !o)}>
+            {t('ar-filter-drawer', { defaultValue: 'Filter the drawer' })}
+            <span aria-hidden="true">{railOpen ? '–' : '+'}</span>
+          </button>
+
+          <div className="ar-rail-body" id="ar-rail-body" data-open={railOpen ? 'true' : 'false'}>
             {filtered ? (
-              <Link className="btn-text arc-clear" to={PATH} activeOptions={EXACT} search={clean({ q: search.q, sort: search.sort })}>
+              <Link className="ar-clear" to={PATH} activeOptions={EXACT} search={clean({ q: search.q, sort: search.sort })}>
                 {t('arc-clear-filters', { defaultValue: 'Clear filters' })}
               </Link>
             ) : null}
+
+            <Group id="ar-g-years" title={t('ar-group-years', { defaultValue: 'Papers per year' })}>
+              <svg className="ar-ruler" viewBox={`0 0 ${ruler.length * barW} 64`} role="group" aria-label={t('ar-ruler-label', { defaultValue: 'Papers per year. Each bar sets that year.' })}>
+                {ruler.map((r, i) => {
+                  const h = r.count === 0 ? 0 : Math.max(3, (r.count / rulerMax) * 44);
+                  const on = inRange(r.year) && (search.from !== undefined || search.to !== undefined);
+                  return (
+                    <Link
+                      key={r.year}
+                      to={PATH}
+                      activeOptions={EXACT}
+                      search={withPatch(search, { from: r.year, to: r.year })}
+                      className={`ar-bar-link${on ? ' is-on' : ''}`}
+                      aria-label={t('ar-ruler-bar', { defaultValue: '{{year}}: {{count}} papers', year: r.year, count: r.count })}
+                    >
+                      <rect className="ar-hit" x={i * barW} y={0} width={barW} height={64} />
+                      <rect className="ar-bar" x={i * barW + 2.5} y={46 - h} width={barW - 5} height={h} />
+                      {i % 5 === 0 || i === ruler.length - 1 ? (
+                        <text className="ar-tick" x={i * barW + barW / 2} y={60} textAnchor="middle">
+                          {String(r.year).slice(2)}
+                        </text>
+                      ) : null}
+                    </Link>
+                  );
+                })}
+                <line className="ar-ruler-base" x1="0" x2={ruler.length * barW} y1="47" y2="47" />
+              </svg>
+            </Group>
+
+            <Group id="ar-g-time" title={t('arc-group-time', { defaultValue: 'Time' })}>
+              <ul className="ar-opts">
+                <Opt on={search.from === undefined && search.to === undefined} to={withPatch(search, { from: undefined, to: undefined })}>
+                  {t('arc-time-any', { defaultValue: 'Any time' })}
+                </Opt>
+                {presets.map((y) => (
+                  <Opt key={y} on={presetOn && search.from === y} to={withPatch(search, { from: y, to: undefined })}>
+                    {t('arc-time-since', { defaultValue: 'Since {{year}}', year: y })}
+                  </Opt>
+                ))}
+              </ul>
+              <details className="ar-custom" open={customOn}>
+                <summary className={`ar-opt${customOn ? ' is-on' : ''}`}>
+                  <span className="ar-opt-k">
+                    {customOn
+                      ? t('arc-time-custom-on', { defaultValue: '{{from}} to {{to}}', from: search.from ?? ARCHIVE_STATS.from, to: search.to ?? horizon })
+                      : t('arc-time-custom', { defaultValue: 'Custom range' })}
+                  </span>
+                </summary>
+                <form className="ar-range" action={PATH} method="get" onSubmit={submitRange}>
+                  <Hidden search={search} omit={['from', 'to']} />
+                  <label className="ar-range-f">
+                    <span>{t('arc-time-from', { defaultValue: 'From' })}</span>
+                    <input className="ar-input num" type="number" name="from" inputMode="numeric" min={1900} max={2100} placeholder={String(ARCHIVE_STATS.from)} defaultValue={search.from ?? ''} key={`f${search.from ?? ''}`} />
+                  </label>
+                  <label className="ar-range-f">
+                    <span>{t('arc-time-to', { defaultValue: 'To' })}</span>
+                    <input className="ar-input num" type="number" name="to" inputMode="numeric" min={1900} max={2100} placeholder={String(horizon)} defaultValue={search.to ?? ''} key={`t${search.to ?? ''}`} />
+                  </label>
+                  <button className="ar-btn ar-btn--quiet" type="submit">
+                    {t('arc-time-apply', { defaultValue: 'Apply' })}
+                  </button>
+                </form>
+              </details>
+            </Group>
+
+            <Group id="ar-g-sort" title={t('arc-group-sort', { defaultValue: 'Sort by' })}>
+              <ul className="ar-opts">
+                {sorts.map((s) => (
+                  <Opt key={s.id} on={sort === s.id} to={sortTo(s.id)}>
+                    {s.label}
+                  </Opt>
+                ))}
+              </ul>
+            </Group>
+
+            <Group id="ar-g-type" title={t('arc-group-type', { defaultValue: 'Type' })}>
+              <ul className="ar-opts">
+                {kinds.map((k) => (
+                  <Opt key={k.id ?? 'all'} on={search.kind === k.id} to={withPatch(search, { kind: k.id })} count={k.count}>
+                    {k.label}
+                  </Opt>
+                ))}
+              </ul>
+            </Group>
           </div>
-
-          <Group id="arc-g-field" title={t('arc-group-field', { defaultValue: 'Field' })}>
-            <ul className="arc-opts">
-              <Opt on={!search.field} to={withPatch(search, { field: undefined })} count={anyField}>
-                {t('arc-field-any', { defaultValue: 'Any field' })}
-              </Opt>
-              {FIELDS.map((f) => (
-                <Opt key={f.id} on={search.field === f.id} to={withPatch(search, { field: f.id })} count={fieldCounts.get(f.id) ?? 0}>
-                  {labels.name(f.id)}
-                </Opt>
-              ))}
-            </ul>
-          </Group>
-
-          <Group id="arc-g-time" title={t('arc-group-time', { defaultValue: 'Time' })}>
-            <ul className="arc-opts">
-              <Opt on={search.from === undefined && search.to === undefined} to={withPatch(search, { from: undefined, to: undefined })}>
-                {t('arc-time-any', { defaultValue: 'Any time' })}
-              </Opt>
-              {presets.map((y) => (
-                <Opt key={y} on={presetOn && search.from === y} to={withPatch(search, { from: y, to: undefined })}>
-                  {t('arc-time-since', { defaultValue: 'Since {{year}}', year: y })}
-                </Opt>
-              ))}
-            </ul>
-            <details className="arc-custom" open={customOn}>
-              <summary className={`arc-opt${customOn ? ' is-on' : ''}`}>
-                <span className="arc-opt-k">
-                  {customOn
-                    ? t('arc-time-custom-on', {
-                        defaultValue: '{{from}} to {{to}}',
-                        from: search.from ?? ARCHIVE_STATS.from,
-                        to: search.to ?? horizon,
-                      })
-                    : t('arc-time-custom', { defaultValue: 'Custom range' })}
-                </span>
-              </summary>
-              <form className="arc-range" action={PATH} method="get" onSubmit={submitRange}>
-                <Hidden search={search} omit={['from', 'to']} />
-                <label className="arc-range-f">
-                  <span className="meta">{t('arc-time-from', { defaultValue: 'From' })}</span>
-                  <input
-                    className="field num"
-                    type="number"
-                    name="from"
-                    inputMode="numeric"
-                    min={1900}
-                    max={2100}
-                    placeholder={String(ARCHIVE_STATS.from)}
-                    defaultValue={search.from ?? ''}
-                    key={`f${search.from ?? ''}`}
-                  />
-                </label>
-                <label className="arc-range-f">
-                  <span className="meta">{t('arc-time-to', { defaultValue: 'To' })}</span>
-                  <input
-                    className="field num"
-                    type="number"
-                    name="to"
-                    inputMode="numeric"
-                    min={1900}
-                    max={2100}
-                    placeholder={String(horizon)}
-                    defaultValue={search.to ?? ''}
-                    key={`t${search.to ?? ''}`}
-                  />
-                </label>
-                <button className="btn-quiet" type="submit">
-                  {t('arc-time-apply', { defaultValue: 'Apply' })}
-                </button>
-              </form>
-            </details>
-          </Group>
-
-          <Group id="arc-g-sort" title={t('arc-group-sort', { defaultValue: 'Sort by' })}>
-            <ul className="arc-opts">
-              {sorts.map((s) => (
-                <Opt key={s.id} on={sort === s.id} to={sortTo(s.id)}>
-                  {s.label}
-                </Opt>
-              ))}
-            </ul>
-          </Group>
-
-          <Group id="arc-g-type" title={t('arc-group-type', { defaultValue: 'Type' })}>
-            <ul className="arc-opts">
-              {kinds.map((k) => (
-                <Opt key={k.id ?? 'all'} on={search.kind === k.id} to={withPatch(search, { kind: k.id })} count={k.count}>
-                  {k.label}
-                </Opt>
-              ))}
-            </ul>
-          </Group>
         </aside>
 
-        <section className="arc-results" aria-labelledby="arc-results-h">
-          <h2 className="arc-vh" id="arc-results-h">
+        <section className="ar-drawer" aria-labelledby="ar-results-h">
+          <h2 className="vh" id="ar-results-h">
             {t('arc-results-title', { defaultValue: 'Results' })}
           </h2>
-          <div className="arc-bar">
-            <p className="meta arc-count" aria-live="polite">
-              {t('arc-results-count', {
-                count: results.length,
-                formatted: n(results.length),
-                defaultValue_one: '{{formatted}} result',
-                defaultValue: '{{formatted}} results',
-              })}
-              {pages > 1
-                ? ` · ${t('arc-results-range', { defaultValue: '{{from}}–{{to}} shown', from: n(start + 1), to: n(end) })}`
-                : null}
-            </p>
-            {search.author ? (
-              <Link
-                className="chip arc-author"
-                to={PATH}
-                activeOptions={EXACT}
-                search={withPatch(search, { author: undefined })}
-                aria-label={t('arc-author-remove', { defaultValue: 'Remove the author filter, {{name}}', name: authorName })}
-              >
-                <span className="arc-author-k">{t('arc-author-chip', { defaultValue: 'Author' })}</span>
-                <span className="arc-author-n">{authorName}</span>
-                <svg className="arc-author-x" viewBox="0 0 12 12" aria-hidden="true">
-                  <path d="M2 2 10 10M10 2 2 10" />
-                </svg>
-              </Link>
+          <nav className="ar-tabs-wrap" aria-label={t('ar-tabs-label', { defaultValue: 'Guide cards: filter by field' })}>
+            <ul className="ar-tabs">
+              <li>
+                <Link className={`ar-tab${!search.field ? ' is-on' : ''}`} to={PATH} activeOptions={EXACT} search={withPatch(search, { field: undefined })} aria-current={!search.field ? 'true' : undefined}>
+                  <span className="ar-tab-k">{t('ar-tab-all', { defaultValue: 'ALL' })}</span>
+                  <span className="ar-tab-n num">{n(anyField)}</span>
+                </Link>
+              </li>
+              {FIELDS.map((f) => (
+                <li key={f.id}>
+                  <Link
+                    className={`ar-tab${search.field === f.id ? ' is-on' : ''}${(fieldCounts.get(f.id) ?? 0) === 0 ? ' is-empty' : ''}`}
+                    to={PATH}
+                    activeOptions={EXACT}
+                    search={withPatch(search, { field: f.id })}
+                    aria-current={search.field === f.id ? 'true' : undefined}
+                    aria-label={`${labels.name(f.id)}, ${n(fieldCounts.get(f.id) ?? 0)}`}
+                    title={labels.name(f.id)}
+                  >
+                    <span className="ar-tab-k">{f.code}</span>
+                    <span className="ar-tab-n num">{n(fieldCounts.get(f.id) ?? 0)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          <div className="ar-drawer-body">
+            <div className="ar-bar-row">
+              <p className="ar-count" aria-live="polite">
+                {t('arc-results-count', { count: results.length, formatted: n(results.length), defaultValue_one: '{{formatted}} result', defaultValue: '{{formatted}} results' })}
+                {pages > 1 ? ` · ${t('arc-results-range', { defaultValue: '{{from}}–{{to}} shown', from: n(start + 1), to: n(end) })}` : null}
+              </p>
+              {search.author ? (
+                <Link
+                  className="ar-author"
+                  to={PATH}
+                  activeOptions={EXACT}
+                  search={withPatch(search, { author: undefined })}
+                  aria-label={t('arc-author-remove', { defaultValue: 'Remove the author filter, {{name}}', name: authorName })}
+                >
+                  <span className="ar-author-k">{t('arc-author-chip', { defaultValue: 'Author' })}</span>
+                  <span>{authorName}</span>
+                  <svg className="ar-author-x" viewBox="0 0 12 12" aria-hidden="true">
+                    <path d="M2 2 10 10M10 2 2 10" />
+                  </svg>
+                </Link>
+              ) : null}
+            </div>
+
+            {shown.length > 0 ? (
+              <ol className="ar-cards" start={start + 1}>
+                {shown.map((p) => (
+                  <Card key={p.id} paper={p} />
+                ))}
+              </ol>
+            ) : (
+              <div className="ar-empty">
+                <h3 className="ar-empty-h">{t('ar-empty-title', { defaultValue: 'No cards match. Try fewer words.' })}</h3>
+                <ul className="ar-empty-tips">
+                  {search.q ? <li>{t('arc-empty-tip-spelling', { defaultValue: 'Check the spelling, or use fewer words.' })}</li> : null}
+                  <li>{t('arc-empty-tip-prefix', { defaultValue: 'A word matches the start of a word: “reson” finds “resonance”.' })}</li>
+                  {filtered ? <li>{t('arc-empty-tip-filters', { defaultValue: 'Filters narrow every search. Lift one, or clear them all.' })}</li> : null}
+                </ul>
+                <div className="ar-empty-actions">
+                  {filtered ? (
+                    <Link className="ar-btn ar-btn--quiet" to={PATH} activeOptions={EXACT} search={clean({ q: search.q })}>
+                      {t('arc-clear-filters', { defaultValue: 'Clear filters' })}
+                    </Link>
+                  ) : null}
+                  {search.q || filtered ? (
+                    <Link className="ar-link" to={PATH} activeOptions={EXACT} search={{}}>
+                      {t('arc-empty-all', { defaultValue: 'Browse the whole archive' })}
+                    </Link>
+                  ) : null}
+                </div>
+              </div>
+            )}
+
+            {pages > 1 ? (
+              <nav className="ar-pager" aria-label={t('arc-pager-label', { defaultValue: 'Result pages' })}>
+                <p className="ar-pager-of">{t('ar-pager-of', { defaultValue: 'Drawer {{page}} of {{pages}}', page: n(page), pages: n(pages) })}</p>
+                <div className="ar-pager-row">
+                  {page > 1 ? (
+                    <Link className="ar-pg-step" to={PATH} activeOptions={EXACT} search={clean({ ...search, page: page - 1 > 1 ? page - 1 : undefined })} rel="prev">
+                      <span aria-hidden="true" className="ar-pg-arw">←</span>
+                      {t('arc-pager-prev', { defaultValue: 'Previous' })}
+                    </Link>
+                  ) : (
+                    <span className="ar-pg-step is-off" aria-hidden="true">
+                      <span className="ar-pg-arw">←</span>
+                      {t('arc-pager-prev', { defaultValue: 'Previous' })}
+                    </span>
+                  )}
+                  <ol className="ar-pages">
+                    {pageWindow(page, pages).map((p, i) =>
+                      p === null ? (
+                        <li key={`gap${i}`} className="ar-pg-gap" aria-hidden="true">
+                          …
+                        </li>
+                      ) : (
+                        <li key={p}>
+                          <Link
+                            className="ar-pg num"
+                            to={PATH}
+                            activeOptions={EXACT}
+                            search={clean({ ...search, page: p > 1 ? p : undefined })}
+                            aria-current={p === page ? 'page' : undefined}
+                            aria-label={t('arc-pager-page', { defaultValue: 'Page {{page}}', page: p })}
+                          >
+                            {n(p)}
+                          </Link>
+                        </li>
+                      ),
+                    )}
+                  </ol>
+                  {page < pages ? (
+                    <Link className="ar-pg-step" to={PATH} activeOptions={EXACT} search={clean({ ...search, page: page + 1 })} rel="next">
+                      {t('arc-pager-next', { defaultValue: 'Next' })}
+                      <span aria-hidden="true" className="ar-pg-arw">→</span>
+                    </Link>
+                  ) : (
+                    <span className="ar-pg-step is-off" aria-hidden="true">
+                      {t('arc-pager-next', { defaultValue: 'Next' })}
+                      <span className="ar-pg-arw">→</span>
+                    </span>
+                  )}
+                </div>
+              </nav>
             ) : null}
           </div>
-
-          {shown.length > 0 ? (
-            <ol className="arc-list" start={start + 1}>
-              {shown.map((p) => (
-                <PaperRow key={p.id} paper={p} abstract />
-              ))}
-            </ol>
-          ) : (
-            <div className="arc-empty">
-              <h3 className="h3">{t('arc-empty-title', { defaultValue: 'No papers match this search' })}</h3>
-              <ul className="arc-empty-tips body">
-                {search.q ? <li>{t('arc-empty-tip-spelling', { defaultValue: 'Check the spelling, or use fewer words.' })}</li> : null}
-                <li>{t('arc-empty-tip-prefix', { defaultValue: 'A word matches the start of a word: “reson” finds “resonance”.' })}</li>
-                {filtered ? <li>{t('arc-empty-tip-filters', { defaultValue: 'Filters narrow every search. Lift one, or clear them all.' })}</li> : null}
-              </ul>
-              <div className="actions">
-                {filtered ? (
-                  <Link className="btn-quiet" to={PATH} activeOptions={EXACT} search={clean({ q: search.q })}>
-                    {t('arc-clear-filters', { defaultValue: 'Clear filters' })}
-                  </Link>
-                ) : null}
-                {search.q || filtered ? (
-                  <Link className="btn-text" to={PATH} activeOptions={EXACT} search={{}}>
-                    {t('arc-empty-all', { defaultValue: 'Browse the whole archive' })}
-                  </Link>
-                ) : null}
-              </div>
-            </div>
-          )}
-
-          {pages > 1 ? (
-            <nav className="arc-pager" aria-label={t('arc-pager-label', { defaultValue: 'Result pages' })}>
-              {page > 1 ? (
-                <Link className="btn-text arc-pg-step" to={PATH} activeOptions={EXACT} search={clean({ ...search, page: page - 1 > 1 ? page - 1 : undefined })} rel="prev">
-                  <span aria-hidden="true" className="arc-pg-arw">
-                    ←
-                  </span>
-                  {t('arc-pager-prev', { defaultValue: 'Previous' })}
-                </Link>
-              ) : (
-                <span className="arc-pg-step is-off" aria-hidden="true">
-                  <span className="arc-pg-arw">←</span>
-                  {t('arc-pager-prev', { defaultValue: 'Previous' })}
-                </span>
-              )}
-              <ol className="arc-pages">
-                {pageWindow(page, pages).map((p, i) =>
-                  p === null ? (
-                    <li key={`gap${i}`} className="arc-pg-gap meta" aria-hidden="true">
-                      …
-                    </li>
-                  ) : (
-                    <li key={p}>
-                      <Link
-                        className="arc-pg num"
-                        to={PATH}
-                        activeOptions={EXACT}
-                        search={clean({ ...search, page: p > 1 ? p : undefined })}
-                        aria-current={p === page ? 'page' : undefined}
-                        aria-label={t('arc-pager-page', { defaultValue: 'Page {{page}}', page: p })}
-                      >
-                        {n(p)}
-                      </Link>
-                    </li>
-                  ),
-                )}
-              </ol>
-              {page < pages ? (
-                <Link className="btn-text arc-pg-step" to={PATH} activeOptions={EXACT} search={clean({ ...search, page: page + 1 })} rel="next">
-                  {t('arc-pager-next', { defaultValue: 'Next' })}
-                  <span aria-hidden="true" className="arc-pg-arw">
-                    →
-                  </span>
-                </Link>
-              ) : (
-                <span className="arc-pg-step is-off" aria-hidden="true">
-                  {t('arc-pager-next', { defaultValue: 'Next' })}
-                  <span className="arc-pg-arw">→</span>
-                </span>
-              )}
-            </nav>
-          ) : null}
         </section>
       </div>
-    </>
+    </div>
   );
 }

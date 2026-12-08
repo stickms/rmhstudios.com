@@ -1,0 +1,407 @@
+/* RMH Fashion lookbook: "The light table". Rose paper; the four rolls of film keep their ink rebate (sheet frame text,
+   rose-hi numerals); the grease pencil is a celadon ring plus the word "Marked". Instrument Serif for the title,
+   Newsreader for captions and the frame numerals (tabular). Four rolls of four frames; two across at phone width. */
+
+.lb {
+  --lb-film: var(--f-ink);
+  --lb-num: var(--f-rose-hi);
+  --lb-mute: var(--f-night-muted);
+  --lb-archivo: var(--f-display);
+  background: var(--p-bg);
+  color: var(--p-ink);
+  padding-block: clamp(28px, 4vw, 64px) clamp(56px, 8vw, 112px);
+  overflow-x: clip;
+}
+.lb :focus-visible {
+  outline-color: var(--p-accent);
+}
+.lb-roll :focus-visible {
+  outline: 3px solid var(--lb-num);
+  outline-offset: 3px;
+  box-shadow: none;
+}
+.lb-kicker {
+  margin: 0;
+  color: var(--p-accent);
+}
+
+/* ── head ── */
+.lb-title {
+  margin: 10px 0 0;
+  display: grid;
+  font-family: var(--lb-archivo);
+  font-weight: 400;
+  font-size: clamp(88px, 20vw, 340px);
+  line-height: 0.84;
+  letter-spacing: -0.03em;
+  color: var(--p-ink);
+}
+.lb-title span {
+  display: block;
+}
+.lb-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
+  column-gap: clamp(32px, 6vw, 96px);
+}
+.lb-kicker {
+  grid-column: 1 / -1;
+}
+.lb-title {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+.lb-legend-wrap {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: end;
+  z-index: 1;
+  padding-block-end: 0.4em;
+}
+.lb-lede {
+  grid-column: 1;
+  grid-row: 3;
+  margin: clamp(24px, 3.4vw, 48px) 0 0;
+  max-inline-size: 58ch;
+  font-size: clamp(18px, 1.5vw, 21px);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.lb-legend {
+  display: grid;
+  gap: 8px;
+  padding-block-start: 12px;
+  border-block-start: 2px solid var(--f-ink);
+  color: var(--p-muted);
+}
+.lb-legend p {
+  margin: 0;
+}
+.lb-legend ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--p-ink);
+}
+.lb-count {
+  color: var(--p-accent) !important;
+}
+
+/* ── the four silks, mounted as transparencies ── */
+.lb-silks {
+  margin-block-start: clamp(36px, 5vw, 72px);
+}
+.lb-silks-h {
+  margin: 0 0 12px;
+  color: var(--p-muted);
+}
+.lb-silk-row {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(10px, 1.6vw, 22px);
+}
+.lb-silk {
+  display: grid;
+  gap: 8px;
+  color: inherit;
+  text-decoration: none;
+}
+.lb-silk-mount {
+  display: block;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border: 9px solid var(--f-sheet);
+  outline: 1px solid var(--f-ink);
+  background: var(--f-sheet);
+}
+/* The swatch files are ambientCG's preview spheres on black; the mount crops to the cloth in the middle of the disc. */
+.lb-silk img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  scale: 1.5;
+}
+.lb-silk span {
+  color: var(--p-ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+  padding-block: 4px;
+}
+.lb-silk:hover span {
+  text-decoration-thickness: 2px;
+}
+
+/* ── the rolls ── */
+.lb-sheet {
+  margin-block-start: clamp(36px, 5vw, 72px);
+  display: grid;
+  gap: clamp(18px, 2.4vw, 34px);
+}
+.lb-roll {
+  --hole: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='24'%3E%3Crect x='9' y='6' width='16' height='12' rx='3' fill='%23f6dfe3'/%3E%3C/svg%3E");
+  background: var(--lb-film);
+  color: var(--f-sheet);
+  padding-block: 0 4px;
+}
+.lb-roll::before,
+.lb-roll::after {
+  content: '';
+  display: block;
+  block-size: 24px;
+  background: var(--hole) 0 0 / 34px 24px repeat-x;
+}
+.lb-edge {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0;
+  padding: 6px clamp(12px, 2vw, 24px) 0;
+  color: var(--lb-num);
+  font-size: 12px;
+}
+.lb-edge-link {
+  color: inherit;
+  text-decoration: none;
+  min-block-size: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.lb-edge-link:hover {
+  text-decoration: underline;
+}
+.lb-strip {
+  list-style: none;
+  margin: 0;
+  padding: 10px clamp(12px, 2vw, 24px) 18px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0 clamp(10px, 1.6vw, 22px);
+}
+
+.lb-frame {
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  align-content: start;
+  min-inline-size: 0;
+}
+.lb-no {
+  margin: 0 0 2px;
+  font-weight: 600;
+  font-size: 32px;
+  line-height: 1;
+  color: var(--lb-num);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.lb-frame[data-marked] .lb-no {
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 4px;
+}
+.lb-plate {
+  position: relative;
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 4 / 5;
+  padding: 0;
+  border: 0;
+  background: var(--f-plate-paper);
+  cursor: zoom-in;
+  color: var(--f-celadon);
+  overflow: hidden;
+}
+.lb-paper {
+  display: flex;
+  justify-content: center;
+  inline-size: 100%;
+  block-size: 100%;
+}
+.lb-paper .plate {
+  display: block;
+  block-size: 100%;
+  inline-size: auto;
+}
+.lb-ring {
+  position: absolute;
+  inset: 3% 5%;
+  inline-size: 90%;
+  block-size: 94%;
+  pointer-events: none;
+}
+
+/* the loupe: physical coordinates on purpose, they are the pointer's */
+.lb-lens {
+  position: absolute;
+  inset: 0 auto auto 0;
+  inline-size: 180px;
+  block-size: 180px;
+  translate: calc(var(--lx, 0px) - 90px) calc(var(--ly, 0px) - 90px);
+  border-radius: 50%;
+  corner-shape: round;
+  overflow: hidden;
+  background: var(--f-plate-paper);
+  box-shadow:
+    0 0 0 3px var(--lb-film),
+    0 0 0 5px var(--f-sheet),
+    0 8px 0 -2px rgba(34, 20, 28, 0.25);
+  z-index: 3;
+}
+.lb-paper-zoom {
+  position: absolute;
+  inset: 0 auto auto 0;
+  inline-size: calc(var(--fw, 100px) * 2.2);
+  block-size: calc(var(--fh, 125px) * 2.2);
+  translate: calc(90px - var(--lx, 0px) * 2.2) calc(90px - var(--ly, 0px) * 2.2);
+}
+.lb-lens [data-garment] {
+  transition: opacity 120ms linear;
+}
+.lb-lens:has([data-lit]) [data-garment]:not([data-lit]) {
+  opacity: 0.28;
+}
+.lb-read {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  padding: 5px 8px 8px;
+  text-align: center;
+  background: var(--lb-film);
+  color: var(--lb-num);
+  text-transform: none;
+  letter-spacing: 0.06em;
+}
+.lb-read:empty {
+  display: none;
+}
+
+.lb-cap {
+  display: grid;
+  gap: 4px;
+  padding-block-start: 10px;
+  align-content: start;
+}
+.lb-look {
+  margin: 0;
+  font-weight: 500;
+  font-size: 21px;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.lb-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+}
+.lb-link:hover {
+  text-decoration-thickness: 2px;
+}
+.lb-mm {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums lining-nums;
+  color: var(--lb-mute);
+  text-wrap: pretty;
+}
+.lb-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+}
+.lb-try {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  font-size: 15px;
+}
+.lb-flag {
+  color: var(--f-sheet);
+  background: var(--f-celadon);
+  padding: 3px 8px;
+  font-size: 12px;
+}
+
+/* develop: each frame comes up from black once, 40ms after the one before; on a view timeline where supported */
+@keyframes lb-develop {
+  from {
+    opacity: 0;
+    filter: brightness(0.15);
+  }
+  to {
+    opacity: 1;
+    filter: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lb-plate > .lb-paper {
+    animation: lb-develop 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: calc(var(--i, 0) * 40ms);
+  }
+  @supports (animation-timeline: view()) {
+    .lb-plate > .lb-paper {
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+      animation-delay: 0ms;
+      animation-duration: 1ms;
+      animation-fill-mode: both;
+    }
+  }
+}
+
+/* ── close ── */
+.lb-close {
+  margin-block-start: clamp(48px, 7vw, 104px);
+  display: grid;
+  gap: 22px;
+  justify-items: start;
+}
+.lb-close-h {
+  margin: 0;
+  font-family: var(--lb-archivo);
+  font-weight: 400;
+  font-size: clamp(64px, 12vw, 190px);
+  line-height: 0.88;
+  letter-spacing: -0.02em;
+  color: var(--p-ink);
+}
+.lb-close-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+@media (max-width: 900px) {
+  .lb-head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lb-legend-wrap {
+    grid-column: 1;
+    grid-row: 4;
+    margin-block-start: 28px;
+  }
+  .lb-silk-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 700px) {
+  .lb-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 26px;
+  }
+  .lb-edge {
+    flex-wrap: wrap;
+  }
+}

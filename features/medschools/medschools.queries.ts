@@ -56,6 +56,9 @@ const keeping = <O extends object, P>(options: O, placeholderData: P) => ({ ...o
  */
 const SCHOOL_STALE = 5 * 60_000;
 const SCHOOL_GC = 30 * 60_000;
+// Generic, like `keeping` and `schoolScoped`: a spread into an object literal at the call site would infer a type that
+// names TanStack Query's internal chunks, which the lib project's declaration emit cannot write (TS2883).
+const withGcTime = <O extends object>(options: O, gcTime: number) => ({ ...options, gcTime });
 const schoolScoped = <O extends object>(options: O, slug: string) => ({
   ...options,
   gcTime: SCHOOL_GC,
@@ -84,10 +87,11 @@ export const schoolsQuery = (q: IndexQuery) =>
     keepPreviousData,
   );
 
-export const schoolQuery = (slug: string) => ({
-  ...contractQuery(['medschools', 'school', slug], getMedSchoolApi, { params: { slug } }, { staleTime: SCHOOL_STALE }),
-  gcTime: SCHOOL_GC,
-});
+export const schoolQuery = (slug: string) =>
+  withGcTime(
+    contractQuery(['medschools', 'school', slug], getMedSchoolApi, { params: { slug } }, { staleTime: SCHOOL_STALE }),
+    SCHOOL_GC,
+  );
 
 export const activityQuery = (
   slug: string,
@@ -141,10 +145,11 @@ export const secondariesQuery = (slug: string, q: { program: MedProgramFilter })
   );
 
 /** The Facts tab: Admissions facts (the AAMC MSAR reports) and Curriculum (Admit.org). Public, so the loader prefetches the same key as anyone's. */
-export const schoolFactsQuery = (slug: string) => ({
-  ...contractQuery(['medschools', 'facts', slug], getMedSchoolFactsApi, { params: { slug } }, { staleTime: SCHOOL_GC }),
-  gcTime: SCHOOL_GC,
-});
+export const schoolFactsQuery = (slug: string) =>
+  withGcTime(
+    contractQuery(['medschools', 'facts', slug], getMedSchoolFactsApi, { params: { slug } }, { staleTime: SCHOOL_GC }),
+    SCHOOL_GC,
+  );
 
 export const arrivalsQuery = (slug: string, q: { program: MedProgramFilter; type: MedChartedTypeId }) =>
   schoolScoped(

@@ -1,0 +1,95 @@
+/* /deeplink/glossary: the lexicon, a thumb-tabbed codex. A vellum leaf on the lapis with a gilt frame on its start, top
+   and bottom sides; the end edge is a rail of lapis-2 tabs with gilt letters (7.55). The current tab is vellum with a
+   lapis-1 letter (14.04) and stands out 44px onto the lapis, so it is marked by position and by aria-current.
+   On vellum: ink #2b1e10 13.04, ink-soft #5b4731 7.07, gilt-ink #7a5a1c 5.11 (parts of speech, "see also" label),
+   rose madder #9b2d4a 5.89 (see-also links, underlined). Headwords are IM Fell English 22px. */
+
+.dl-root[data-dl-page='gloss'] { --pg-accent: #9b2d4a; --gl-top: calc(var(--dl-bar-h) + env(safe-area-inset-top,0px)); --gl-rail: 56px; --gl-stand: 44px; }
+@media (prefers-reduced-motion: no-preference) { html:has(.dl-root[data-dl-page='gloss']) { scroll-behavior: smooth; } }
+
+.gl-title .gl-h1 { display: block; }
+.dl-root .gl-title .dl-band-title { font-size: clamp(3rem, 14vw, 7rem); }
+.gl-count { color: var(--dl-gilt); font-size: 15px; }
+
+/* The running head: the corner of the leaf. Sticky only where the screen is big enough to spare the room. */
+.gl-runhead { display: none; }
+@media (min-width: 900px) and (min-height: 600px) {
+  .gl-runhead {
+    position: sticky; top: var(--gl-top); z-index: 20;
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: baseline; gap: 16px;
+    max-inline-size: 1600px; margin-inline: auto; padding: 0 calc(var(--dl-pad) + var(--gl-rail) + var(--gl-stand)) 0 var(--dl-pad);
+    block-size: 40px; line-height: 40px;
+    background: var(--dl-lapis-0); border-block: 1px solid var(--dl-gilt-lo); color: var(--dl-text);
+    font-family: var(--dl-fell); font-size: 16px; letter-spacing: 0.06em;
+  }
+  .gl-runhead-last { text-align: end; }
+  .gl-runhead-letter { font-size: 22px; letter-spacing: 0; color: var(--dl-gilt-hi); }
+  .gl-runhead-word { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+
+.gl-body { display: grid; max-inline-size: 1600px; margin-inline: auto; padding-inline: var(--dl-pad); min-inline-size: 0; }
+@media (min-width: 900px) { .gl-body { grid-template-columns: minmax(0, 1040px) var(--gl-rail); justify-content: center; padding-inline-end: calc(var(--dl-pad) + var(--gl-stand)); } }
+
+/* The leaf */
+.dl-root .gl-entries {
+  min-inline-size: 0; padding: clamp(20px, 3vw, 48px) clamp(16px, 3vw, 48px) clamp(40px, 6vw, 88px);
+  border: 4px double var(--dl-gilt); outline: 1px solid var(--dl-gilt-lo); outline-offset: -8px;
+}
+@media (min-width: 900px) { .dl-root .gl-entries { border-inline-end: 0; outline-offset: -8px; } }
+.gl-group { scroll-margin-block-start: calc(var(--gl-top) + 52px); display: grid; gap: 0 clamp(20px, 3vw, 40px); border-block-start: 1px solid var(--dl-gilt-lo); padding-block: 16px 8px; }
+.gl-group:first-child { border-block-start-width: 0; padding-block-start: 0; }
+@media (min-width: 900px) {
+  .gl-group { grid-template-columns: 76px minmax(0, 1fr); }
+  .gl-list { column-count: 2; column-gap: clamp(32px, 5vw, 64px); column-rule: 1px solid var(--dl-gilt-lo); }
+}
+/* The illuminated initial: lapis square, gilt frame, gilt letter. */
+.gl-letter { display: grid; place-items: center; inline-size: 64px; block-size: 64px; margin-block-end: 12px; align-self: start; background: #0b1640; color: var(--dl-gilt); border: 2px solid var(--dl-gilt); outline: 1px solid var(--dl-gilt); outline-offset: -6px; font-family: var(--dl-fell); font-weight: 400; font-size: 40px; line-height: 1; }
+.dl-root:lang(ar) .gl-letter { font-family: var(--dl-serif); }
+@media (min-width: 900px) and (min-height: 600px) { .gl-letter { position: sticky; inset-block-start: calc(var(--gl-top) + 52px); } }
+.gl-entry { margin-block-end: 22px; break-inside: avoid; scroll-margin-block-start: calc(var(--gl-top) + 64px); }
+.gl-head { font-family: var(--dl-fell); font-weight: 400; font-size: 22px; line-height: 1.2; text-wrap: balance; color: var(--dl-ink); overflow-wrap: anywhere; }
+.dl-root:lang(ar) .gl-head { font-family: var(--dl-serif); font-weight: 600; }
+.gl-def { font-size: 18px; line-height: 1.5; margin-block-start: 4px; max-inline-size: 34em; text-wrap: pretty; color: var(--dl-ink); }
+.gl-also { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.5em; margin-block-start: 2px; font-size: 17px; color: var(--dl-ink-soft); }
+.gl-also > span:not(.gl-also-label) { display: inline-flex; align-items: center; }
+.dl-root .gl-also a { display: inline-flex; align-items: center; min-block-size: 44px; min-inline-size: 44px; }
+.gl-also-label { font-weight: 600; color: var(--dl-gilt-ink); font-size: 1.05em; }
+.dl-root .gl-also a { color: #9b2d4a; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.gl-also a:hover { text-decoration-thickness: 2px; }
+.gl-entry:target .gl-head { background: linear-gradient(transparent 62%, rgb(155 45 74 / 0.22) 0); }
+.gl-letter:focus-visible { outline: 2px solid var(--dl-gilt-hi); outline-offset: 3px; }
+
+/* The tab rail. */
+.gl-thumbs { display: grid; align-self: start; }
+.gl-arrow { display: none; }
+@media (min-width: 900px) {
+  .gl-thumbs { position: sticky; inset-block-start: calc(var(--gl-top) + 40px); }
+  .gl-thumbs ol { display: grid; background: var(--dl-lapis-2); border-block: 1px solid var(--dl-gilt); }
+  .dl-root .gl-thumbs ol.dl-scroller { overflow: visible; }
+  .gl-tab { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding-inline: 8px; inline-size: 100%; min-block-size: 44px; text-decoration: none; color: var(--dl-gilt); border-block-end: 1px solid var(--dl-gilt-lo); font-family: var(--dl-fell); }
+  .gl-tab-letter { font-size: 22px; line-height: 1; }
+  .gl-tab-n { font-family: var(--dl-serif); font-size: 13px; color: var(--dl-text-soft); font-variant-numeric: lining-nums; }
+  .gl-tab:hover { background: var(--dl-lapis-3); }
+  .gl-tab[aria-current='true'] { background: var(--dl-vellum); color: #0b1640; inline-size: calc(100% + var(--gl-stand)); border-inline-start: 0; z-index: 1; }
+  .gl-tab[aria-current='true'] .gl-tab-n { color: var(--dl-ink-soft); }
+  .dl-root:dir(rtl) .gl-tab[aria-current='true'] { margin-inline-start: 0; }
+  .gl-tab:focus-visible { outline: 2px solid var(--dl-gilt-hi); outline-offset: -4px; z-index: 2; }
+  .gl-tab[aria-current='true']:focus-visible { outline-color: #2b1e10; }
+}
+/* On a phone the tabs are a strip above the leaf, scrolled sideways, with arrows. */
+@media (max-width: 899px) {
+  .gl-body { gap: 12px; }
+  .gl-group, .gl-entry { scroll-margin-block-start: 120px; }
+  .gl-thumbs { order: -1; position: sticky; inset-block-start: var(--gl-top); z-index: 30; min-block-size: 52px; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: stretch; background: var(--dl-lapis-2); border: 1px solid var(--dl-gilt); }
+  .gl-arrow { display: grid; place-items: center; min-inline-size: 44px; min-block-size: 44px; background: transparent; color: var(--dl-gilt-hi); border: 0; font-size: 28px; cursor: pointer; }
+  .dl-root:dir(rtl) .gl-arrow span { display: inline-block; transform: scaleX(-1); }
+  .gl-thumbs ol { display: flex; overflow-x: auto; scrollbar-width: none; }
+  .gl-thumbs li { flex: none; }
+  .gl-tab { display: flex; align-items: center; justify-content: center; min-inline-size: 44px; min-block-size: 44px; padding-inline: 4px; text-decoration: none; color: var(--dl-gilt); font-family: var(--dl-fell); }
+  .gl-tab-letter { font-size: 22px; }
+  .gl-tab-n { display: none; }
+  .gl-tab[aria-current='true'] { background: var(--dl-vellum); color: #0b1640; }
+  .gl-tab:focus-visible { outline: 2px solid var(--dl-gilt-hi); outline-offset: -4px; }
+  .gl-tab[aria-current='true']:focus-visible { outline-color: #2b1e10; }
+  .dl-root .gl-entries { padding-inline: 14px; }
+}

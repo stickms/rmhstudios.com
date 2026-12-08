@@ -25,7 +25,7 @@ import { SettingsPageBody } from '@/components/settings/SettingsSection';
 import { SignedOutPrompt } from '@/components/ui/signed-out-prompt';
 import { settingsPending } from '@/components/settings/settings-pending-route';
 
-interface SecuritySearch {
+export interface SecuritySearch {
   /** Set by Better Auth when connecting a sign-in method failed (`error` code). */
   error?: string;
 }

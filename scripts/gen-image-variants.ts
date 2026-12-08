@@ -85,7 +85,7 @@ const SOURCE_EXT = new Set(['.png', '.jpg', '.jpeg', '.webp']);
  * /login only. They are not run through the variant ladder, and their manifest rows would sit in the client entry on
  * every page of the site and put it over the bundle budget.
  */
-const EXCLUDED = ['_variants', 'og', 'social', 'icons', 'brand', 'site-history', 'medschools', 'login'];
+const EXCLUDED = ['_variants', 'og', 'social', 'icons', 'brand', 'site-history', 'medschools', 'login', 'rmhladder'];
 
 /** A source small enough that a 320w variant would not save anything. */
 const MIN_SOURCE_WIDTH = 400;

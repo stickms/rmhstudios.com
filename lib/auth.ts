@@ -3,6 +3,10 @@
 // server/nitro/reflect-metadata.ts — a source-level import here is tree-shaken
 // and reordered after the passkey chunk, so it must live in the startup plugin.
 import { betterAuth } from 'better-auth';
+// In scope so the declaration emit can name the Stripe types better-auth's Stripe plugin puts in this module's inferred
+// export types (`Stripe.Checkout.Session`, ...). Without it the lib project fails TS2883: they live in stripe's internal
+// modules, which no import specifier reaches. Re-exported at the end, since no code here uses it.
+import type Stripe from 'stripe';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { prisma } from '@/lib/prisma.server';
 import { generateHandle } from '@/lib/handle.server';
@@ -615,3 +619,6 @@ auth.api.getSession = (async (ctx: Parameters<GetSession>[0]) => {
     query: { ...(ctx as { query?: Record<string, unknown> }).query, disableCookieCache: true },
   } as Parameters<GetSession>[0]);
 }) as GetSession;
+
+/** The Stripe namespace this module's declarations name (see the import). */
+export type { Stripe };

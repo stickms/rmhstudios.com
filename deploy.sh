@@ -169,7 +169,13 @@ get_commit_info() {
     # The subject line only, like the CI card (deploy.yml `--pretty=%s`). The whole body is a squash merge's list of
     # every commit in the PR — 7-11 KB on 2026-10-29 — and Discord rejects an embed description over 4096 characters,
     # so the card for any such deploy never updated. Clipped as well, for a subject that is itself too long.
-    DEPLOY_COMMIT_MSG=$("$GIT_BIN" log -1 --pretty=%s "$rev" 2>/dev/null | cut -c1-300 || echo "(no commit message)")
+    # commit-summary.sh turns a PR merge into "[#N](…/pull/N) — PR title", the number linked to GitHub, matching the
+    # card Actions posted. The plain subject is the fallback while a checkout predates the helper.
+    local summary="$REPO_DIR/.github/scripts/commit-summary.sh"
+    DEPLOY_COMMIT_MSG=""
+    [ -f "$summary" ] && DEPLOY_COMMIT_MSG=$(bash "$summary" "$rev" 2>/dev/null || true)
+    [ -n "$DEPLOY_COMMIT_MSG" ] || \
+        DEPLOY_COMMIT_MSG=$("$GIT_BIN" log -1 --pretty=%s "$rev" 2>/dev/null | cut -c1-300 || echo "(no commit message)")
     DEPLOY_AUTHOR=$("$GIT_BIN" log -1 --pretty='%an' "$rev" 2>/dev/null || echo "unknown")
     # Escape special JSON characters and control characters
     DEPLOY_COMMIT_MSG=$(printf '%s' "$DEPLOY_COMMIT_MSG" | \
@@ -181,15 +187,27 @@ get_commit_info() {
         tr -d '\000-\011\013-\014\016-\037')
 }
 
+# The CI checklist Actions left on the embed, folded to one line (deploy/ci-summary.mjs), as a JSON field object.
+# Read once, before this script's first edit replaces the embed's fields; empty when there is none to keep.
+DEPLOY_CI_FIELD=""
+read_ci_field() {
+    [ -n "$DEPLOY_MSG_ID" ] && [ -f "$REPO_DIR/deploy/ci-summary.mjs" ] || return 0
+    # One short best-effort GET: a slow Discord only costs the CI line, never deploy time.
+    DEPLOY_CI_FIELD=$(curl -s --max-time 5 "${DISCORD_WEBHOOK}/messages/${DEPLOY_MSG_ID}" 2>/dev/null |
+        node "$REPO_DIR/deploy/ci-summary.mjs" 2>/dev/null || true)
+}
+
 send_deploy_started() {
     [ -z "$DISCORD_WEBHOOK" ] && return 0
     get_commit_info
+    read_ci_field
     local env_label
     env_label=$(echo "$ENVIRONMENT" | tr '[:lower:]' '[:upper:]')
     # Purple "picked up on the VPS" state (color 0x9B59B6).
     local payload
-    payload=$(printf '{"embeds":[{"title":"%s","description":"%s","color":%d,"footer":{"text":"%s"}}]}' \
-        "[$env_label] Commit $DEPLOY_SHORT_HASH - deploying on VPS (pulling images)…" "$DEPLOY_COMMIT_MSG" 10181046 "$DEPLOY_AUTHOR")
+    payload=$(printf '{"embeds":[{"title":"%s","description":"%s","color":%d,"fields":[%s],"footer":{"text":"%s"}}]}' \
+        "[$env_label] Commit $DEPLOY_SHORT_HASH - deploying on VPS (pulling images)…" "$DEPLOY_COMMIT_MSG" 10181046 \
+        "$DEPLOY_CI_FIELD" "$DEPLOY_AUTHOR")
 
     if [ -n "$DEPLOY_MSG_ID" ]; then
         # GitHub Actions already posted the build-phase message and handed us its
@@ -533,7 +551,7 @@ fmt_dur() {
     if [ "$1" -ge 60 ]; then printf '%dm %02ds' $(($1 / 60)) $(($1 % 60)); else printf '%ds' "$1"; fi
 }
 
-# stage_fields_json <running|success|fail|rolledback> — the embed's Pipeline field.
+# stage_fields_json <running|success|fail|rolledback> — the embed's fields: the kept CI line, then the Pipeline.
 stage_fields_json() {
     local state="$1" i icon line lines="" now
     now=$(date +%s)
@@ -552,7 +570,7 @@ stage_fields_json() {
         fi
         lines="${lines}${lines:+\\n}${line}"
     done
-    printf '[{"name":"Pipeline","value":"%s"}]' "$lines"
+    printf '[%s{"name":"Pipeline","value":"%s"}]' "${DEPLOY_CI_FIELD:+$DEPLOY_CI_FIELD,}" "$lines"
 }
 
 discord_progress() {

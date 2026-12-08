@@ -112,9 +112,8 @@ export function checkServiceDate(date: string, now: Date = new Date()): BookingR
   return null;
 }
 
-/** Every servable date in the currently open month, in order. */
-export function bookableDates(now: Date = new Date()): ServiceDate[] {
-  const ym = bookableMonth(now);
+/** Every servable date of a `YYYY-MM`, in order. */
+export function serviceDatesIn(ym: string): ServiceDate[] {
   const [y, m] = ym.split('-').map(Number);
   // Day 0 of the NEXT month is the last day of this one.
   const days = new Date(Date.UTC(y, m, 0)).getUTCDate();
@@ -124,6 +123,11 @@ export function bookableDates(now: Date = new Date()): ServiceDate[] {
     if (isServiceDay(date)) out.push(date);
   }
   return out;
+}
+
+/** Every servable date in the currently open month, in order. */
+export function bookableDates(now: Date = new Date()): ServiceDate[] {
+  return serviceDatesIn(bookableMonth(now));
 }
 
 /** Is this one of the two seatings? */
@@ -139,4 +143,43 @@ export function seatsLeft(booked: number): number {
 /** Can a party of `size` still be seated against `booked` covers? */
 export function fits(booked: number, size: number): boolean {
   return size >= 1 && size <= MAX_PARTY_SIZE && seatsLeft(booked) >= size;
+}
+
+/** Wall-clock parts of an instant in the restaurant's timezone. */
+function localParts(now: Date): { y: number; m: number } {
+  const [y, m] = new Intl.DateTimeFormat('en-CA', { timeZone: RESTAURANT_TZ, year: 'numeric', month: '2-digit' })
+    .format(now)
+    .slice(0, 7)
+    .split('-')
+    .map(Number);
+  return { y: y!, m: m! };
+}
+
+/**
+ * The next booking window: it opens at 09:00 on the first of next month in Stockholm and then offers the month after
+ * the one now open. `opensAt` is the instant (09:00 is 08:00 UTC in winter and 07:00 UTC in summer), `month` the
+ * `YYYY-MM` it will offer, `opensOn` the `YYYY-MM-DD` it opens on.
+ */
+export function nextWindow(now: Date = new Date()): { opensAt: Date; opensOn: ServiceDate; month: string } {
+  const { y, m } = localParts(now);
+  const zero = y * 12 + (m - 1) + 1;
+  const oy = Math.floor(zero / 12);
+  const om = (zero % 12) + 1;
+  const opensOn = `${String(oy).padStart(4, '0')}-${String(om).padStart(2, '0')}-01`;
+  let opensAt = new Date(Date.UTC(oy, om - 1, 1, 8));
+  const hour = new Intl.DateTimeFormat('en-GB', { timeZone: RESTAURANT_TZ, hour: '2-digit', hourCycle: 'h23' }).format(opensAt);
+  if (hour !== '09') opensAt = new Date(Date.UTC(oy, om - 1, 1, 7));
+  return { opensAt, opensOn, month: addMonths(bookableMonth(now), 1) };
+}
+
+/** Whole days and hours from `now` until `then`, floored at zero. */
+export function untilParts(now: Date, then: Date): { days: number; hours: number } {
+  const ms = Math.max(0, then.getTime() - now.getTime());
+  return { days: Math.floor(ms / 86_400_000), hours: Math.floor((ms % 86_400_000) / 3_600_000) };
+}
+
+/** Taken seats drawn as tally marks: how many full gates of five and how many loose strokes. */
+export function tallyGroups(taken: number): { gates: number; strokes: number } {
+  const n = Math.max(0, Math.min(COVERS_PER_SEATING, Math.floor(taken)));
+  return { gates: Math.floor(n / 5), strokes: n % 5 };
 }

@@ -203,7 +203,7 @@ export function NotificationSettings() {
                   {CHANNELS.map((c) => {
                     const channel = channelLabel(t, c);
                     return (
-                      <span key={c} className="chrome-row flex items-center gap-2">
+                      <span key={c} className="flex items-center gap-2">
                         <span className="t-meta" aria-hidden>
                           {channel}
                         </span>

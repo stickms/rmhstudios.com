@@ -3,6 +3,10 @@ import SectionPage from '@/components/rmh-research/SectionPage';
 import { isSectionId, type SectionId } from '@/lib/rmh-research/params';
 import { staticCardImageFor } from '@/lib/og/static-card-index';
 import { buildMeta, buildCanonical } from '@/lib/seo';
+import cabinetCss from '@/components/rmh-research/pages/cabinet.css?url';
+import academyCss from '@/components/rmh-research/pages/academy.css?url';
+import methodsCss from '@/components/rmh-research/pages/methods.css?url';
+import colophonCss from '@/components/rmh-research/pages/colophon.css?url';
 
 /**
  * The academy's section pages (`SECTION_IDS`): its history, its methods and
@@ -42,7 +46,16 @@ export const Route = createFileRoute('/rmh-research/$section')({
     const m = META[params.section];
     return {
       meta: buildMeta({ title: m.title, description: m.description, path, image: staticCardImageFor('rmh-research') }),
-      links: [buildCanonical(path)],
+      links:
+        params.section === 'cabinet'
+          ? [buildCanonical(path), { rel: 'stylesheet', href: cabinetCss }]
+          : params.section === 'academy'
+            ? [buildCanonical(path), { rel: 'stylesheet', href: academyCss }]
+            : params.section === 'methods'
+              ? [buildCanonical(path), { rel: 'stylesheet', href: methodsCss }]
+              : params.section === 'colophon'
+                ? [buildCanonical(path), { rel: 'stylesheet', href: colophonCss }]
+                : [buildCanonical(path)],
     };
   },
   component: SectionPage,

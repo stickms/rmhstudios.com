@@ -6,7 +6,9 @@
  * - A `popstate` listener on the window. The modal's host (`components/explore/ExploreModalHost.tsx`, a lazy chunk)
  *   hands it a handler. When the handler claims a step (onto or off the modal's own history entry, on the page the
  *   router is showing), the router never sees it, and so never loads the page again. A listener added later, even in
- *   the capture phase, runs after the router's.
+ *   the capture phase, runs after the router's. A post open over the 3D world
+ *   (`components/world/post-panel.ts`) has entries of its own and hands a second handler the same way
+ *   (`setWorldPostPopHandler`).
  * - `?explore` taken off the address, here rather than through the router, which would load every route again: on
  *   arrival (a shared link, a reload with the modal open) and on a step the handler leaves to the router (Back from
  *   another page onto the modal's entry over the page before it). The router only ever sees the page's own address,
@@ -26,11 +28,24 @@ export interface GuardWindow {
 }
 
 let handler: PopHandler | null = null;
+let worldPostHandler: PopHandler | null = null;
 let installed = false;
 let pendingOpen = false;
 
 export function setExplorePopHandler(next: PopHandler | null): void {
   handler = next;
+}
+
+/**
+ * The world's post panel (docs/world.md): its steps across its own entries, claimed as Explore's are. The result lets
+ * the handler go only while it is still the one set: an overlay fading out after a followed link goes after the next
+ * page's own has set its handler.
+ */
+export function setWorldPostPopHandler(next: PopHandler): () => void {
+  worldPostHandler = next;
+  return () => {
+    if (worldPostHandler === next) worldPostHandler = null;
+  };
 }
 
 /** Whether the address came with `?explore` since the host last asked; asking clears it. */
@@ -67,7 +82,7 @@ export function installExplorePopGuard(win: GuardWindow = window): void {
   installed = true;
   stripExploreParam(win);
   win.addEventListener('popstate', (event) => {
-    if (handler?.(event)) return event.stopImmediatePropagation();
+    if (handler?.(event) || worldPostHandler?.(event)) return event.stopImmediatePropagation();
     stripExploreParam(win);
   });
 }
@@ -76,5 +91,6 @@ export function installExplorePopGuard(win: GuardWindow = window): void {
 export function resetExplorePopGuard(): void {
   installed = false;
   handler = null;
+  worldPostHandler = null;
   pendingOpen = false;
 }

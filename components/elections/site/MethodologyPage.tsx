@@ -1,150 +1,278 @@
 /**
- * /elections/methodology — where every number on RMH Elections comes from, how
- * fresh it is, what a call means, and how swing, the predictor grade, league
- * ranks, the desk summary and the coin markets are computed. The figures quoted
- * here are the code's own constants (lib/elections/source.server.ts,
- * components/elections/hooks.ts, lib/elections/official.ts, predict.ts,
- * leagues.ts, markets.ts, ai.server.ts); change them there and here together.
+ * /elections/methodology: where every number on RMH Elections comes from, how fresh it is, what a call means, and how
+ * swing, the predictor grade, league ranks, the desk summary and the coin markets are computed. The figures quoted here
+ * are the code's own constants (lib/elections/source.server.ts, components/elections/hooks.ts, lib/elections/official.ts,
+ * predict.ts, leagues.ts, markets.ts, ai.server.ts); change them there and here together.
+ *
+ * Set as a chain of custody on a kraft evidence envelope: a luggage tag with a string tied through five numbered links
+ * (the string is drawn to the link you are reading as you scroll), each link stamped with its custody line, and the
+ * definitions after it as numbered clauses on a typed form. Server HTML and reduced motion get the finished page: the
+ * string fully drawn and every custody line printed.
  */
 import { useTranslation } from 'react-i18next';
 import { useElectionsLive } from './context';
-import { PageHead, Panel } from './PageHead';
-import { Cartouche, Escutcheon, Laurel, Rosette } from './ornament';
-import { PinnedSteps } from '../motion/PinnedSteps';
-import { useStage } from '../motion/useStage';
 import { ElLink } from './Layout';
-import { Flythrough, FlythroughSection, Tunnel } from '@/components/venture-fx';
+import { useGsapScope } from '../motion/useGsapScope';
+import { MOTION_QUERY } from '../motion/prefers';
+import { EditionHead } from './EditionHead';
 
-function Numeral({ n }: { n: string }) {
+/** Knot centres down the string, in the SVG's own units; the first and last are the ends of the drawn path. */
+const KNOT_Y = [72, 136, 200, 264, 328];
+const STRING_D = 'M12 11 C12 28 3 40 12 72 S21 104 12 136 S3 168 12 200 S21 232 12 264 S3 296 12 328';
+
+/**
+ * The luggage tag and its string. In motion mode a scrubbed ScrollTrigger sets the string's dash offset and the knots'
+ * `data-on` straight on the DOM (no React render per frame) and the label under the list; without motion nothing is set
+ * and the finished string is what the server drew.
+ */
+function CustodyTag({ stepsId, labels, foot, label }: { stepsId: string; labels: string[]; foot: (n: number) => string; label: string }) {
+  const ref = useGsapScope<HTMLDivElement>(({ gsap, ScrollTrigger, reduced }) => {
+    const root = ref.current;
+    const steps = document.getElementById(stepsId);
+    const path = root?.querySelector<SVGPathElement>('[data-string]');
+    if (!root || !steps || !path || reduced) return;
+    const mm = gsap.matchMedia();
+    mm.add(MOTION_QUERY, () => {
+      const len = path.getTotalLength();
+      const knots = Array.from(root.querySelectorAll<HTMLElement>('[data-knot]'));
+      const now = root.querySelector<HTMLElement>('[data-now]');
+      const stops = KNOT_Y.map((y) => (y - KNOT_Y[0] + 61) / (KNOT_Y[KNOT_Y.length - 1] - KNOT_Y[0] + 61));
+      gsap.set(path, { strokeDasharray: len, strokeDashoffset: len });
+      let last = -1;
+      ScrollTrigger.create({
+        trigger: steps,
+        start: 'top 62%',
+        end: 'bottom 62%',
+        scrub: true,
+        onUpdate: (self) => {
+          const p = self.progress;
+          path.style.strokeDashoffset = String(len * (1 - p));
+          let idx = -1;
+          knots.forEach((k, i) => {
+            const on = p >= stops[i]! - 0.001;
+            if (on) idx = i;
+            if (on) k.setAttribute('data-on', '');
+            else k.removeAttribute('data-on');
+          });
+          if (idx !== last && now) {
+            last = idx;
+            now.textContent = idx < 0 ? foot(0) : foot(idx + 1);
+          }
+        },
+      });
+      return () => {
+        path.style.strokeDasharray = '';
+        path.style.strokeDashoffset = '';
+        knots.forEach((k) => k.setAttribute('data-on', ''));
+        if (now) now.textContent = foot(0);
+      };
+    });
+    return () => mm.revert();
+  }, []);
+
   return (
-    <span className="el-numeral">
-      <Laurel className="el-numeral__laurel" />
-      <span className="el-numeral__n">{n}</span>
-    </span>
+    <div ref={ref} className="mt-tag">
+      <span className="mt-tag__eyelet" aria-hidden />
+      <nav className="mt-tag__chain" aria-label={label}>
+        <svg className="mt-tag__string" viewBox="0 0 24 340" aria-hidden focusable="false">
+          <path d={STRING_D} className="mt-tag__guide" />
+          <path d={STRING_D} className="mt-tag__twine" data-string />
+        </svg>
+        <ol>
+          {labels.slice(0, 5).map((l, i) => (
+            <li key={i}>
+              <a href={`#chain-${['feed', 'server', 'check', 'events', 'screen'][i]}`} data-knot data-on="">
+                <span className="mt-knot" aria-hidden>
+                  {i + 1}
+                </span>
+                <span className="mt-tag__lab">{l}</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+      <p className="mt-tag__now" data-now aria-hidden>
+        {foot(0)}
+      </p>
+    </div>
   );
 }
 
 export function MethodologyPage() {
   const { t } = useTranslation('c-elections');
   const live = useElectionsLive();
-  const ref = useStage<HTMLDivElement>();
-  const steps = [
+
+  const chain = [
     {
       id: 'chain-feed',
-      figure: <Numeral n="I" />,
-      content: (
-        <>
-          <h3 className="el-h3">{t('site.method.feed.title', { defaultValue: 'The results feed' })}</h3>
-          <p>
-            {t('site.method.feed.body', {
-              defaultValue:
-                'One free public results page per office per election day (President, Senate, House, Governors), the same data a national newsroom publishes. We read it, we do not scrape a page: the adapter turns each race into one shape (candidates, votes, share, expected vote in, rating, call) and nothing above it knows which feed it came from.',
-            })}
-          </p>
-        </>
-      ),
+      title: t('site.method.feed.title', { defaultValue: 'The results feed' }),
+      body: t('site.method.feed.body', {
+        defaultValue:
+          'One free public results page per office per election day (President, Senate, House, Governors), the same data a national newsroom publishes. We read it, we do not scrape a page: the adapter turns each race into one shape (candidates, votes, share, expected vote in, rating, call) and nothing above it knows which feed it came from.',
+      }),
+      line: t('site.method.line.feed', { defaultValue: 'Taken from the free public feed, one page per office' }),
     },
     {
       id: 'chain-server',
-      figure: <Numeral n="II" />,
-      content: (
-        <>
-          <h3 className="el-h3">{t('site.method.server.title', { defaultValue: 'Our server' })}</h3>
-          <p>
-            {t('site.method.server.body', {
-              defaultValue:
-                'Every viewer shares one upstream request (single-flight). The copy is kept 20 seconds while votes are coming in and 5 minutes otherwise. If the feed fails mid-count we keep serving the last good snapshot rather than blanking the board; a 404 for an office means its ballots are not published yet, and the page says so.',
-            })}
-          </p>
-        </>
-      ),
+      title: t('site.method.server.title', { defaultValue: 'Our server' }),
+      body: t('site.method.server.body', {
+        defaultValue:
+          'Every viewer shares one upstream request (single-flight). The copy is kept 20 seconds while votes are coming in and 5 minutes otherwise. If the feed fails mid-count we keep serving the last good snapshot rather than blanking the board; a 404 for an office means its ballots are not published yet, and the page says so.',
+      }),
+      line: t('site.method.line.server', { defaultValue: 'Held 20 seconds while counting, 5 minutes after' }),
     },
     {
       id: 'chain-check',
-      figure: <Numeral n="III" />,
-      content: (
-        <>
-          <h3 className="el-h3">{t('site.method.check.title', { defaultValue: 'The cross-check' })}</h3>
-          <p>
-            {t('site.method.check.body', {
-              defaultValue:
-                'Where a state election board publishes its own count (today North Carolina’s State Board of Elections), we set it beside the feed race by race. Within 1.5 points per candidate the two agree; past that the race card says they differ, so you know to wait.',
-            })}
-          </p>
-        </>
-      ),
+      title: t('site.method.check.title', { defaultValue: 'The cross-check' }),
+      body: t('site.method.check.body', {
+        defaultValue:
+          'Where a state election board publishes its own count (today North Carolina’s State Board of Elections), we set it beside the feed race by race. Within 1.5 points per candidate the two agree; past that the race card says they differ, so you know to wait.',
+      }),
+      line: t('site.method.line.check', { defaultValue: 'Counts agree within 1.5 points per candidate' }),
     },
     {
       id: 'chain-events',
-      figure: <Numeral n="IV" />,
-      content: (
-        <>
-          <h3 className="el-h3">{t('site.method.events.title', { defaultValue: 'Events' })}</h3>
-          <p>
-            {t('site.method.events.body', {
-              defaultValue:
-                'Each new snapshot is compared with the last. What changed becomes an event: a call, a flip, a lead change, polls closing, a chamber clinched, a headline. Event ids are deterministic, so two servers that see the same change publish the same id and you never see it twice. They stream to the ticker, the newswire and the Briefing Room.',
-            })}
-          </p>
-        </>
-      ),
+      title: t('site.method.events.title', { defaultValue: 'Events' }),
+      body: t('site.method.events.body', {
+        defaultValue:
+          'Each new snapshot is compared with the last. What changed becomes an event: a call, a flip, a lead change, polls closing, a chamber clinched, a headline. Event ids are deterministic, so two servers that see the same change publish the same id and you never see it twice. They stream to the ticker, the newswire and the Briefing Room.',
+      }),
+      line: t('site.method.line.events', { defaultValue: 'The same change always gets the same id' }),
     },
     {
       id: 'chain-screen',
-      figure: <Numeral n="V" />,
-      content: (
-        <>
-          <h3 className="el-h3">{t('site.method.screen.title', { defaultValue: 'Your screen' })}</h3>
-          <p>
-            {t('site.method.screen.body', {
-              defaultValue:
-                'This site asks for a fresh snapshot every 20 seconds on election night and every 5 minutes otherwise, once, for every page you open: moving from the map to the races does not start a second poll. When an event arrives the board refreshes within 4 seconds instead of waiting for the next poll.',
-            })}
-          </p>
-        </>
-      ),
+      title: t('site.method.screen.title', { defaultValue: 'Your screen' }),
+      body: t('site.method.screen.body', {
+        defaultValue:
+          'This site asks for a fresh snapshot every 20 seconds on election night and every 5 minutes otherwise, once, for every page you open: moving from the map to the races does not start a second poll. When an event arrives the board refreshes within 4 seconds instead of waiting for the next poll.',
+      }),
+      line: t('site.method.line.screen', { defaultValue: 'Asked every 20 seconds on the night, once for all pages' }),
     },
   ];
 
+  const swing = [
+    {
+      dt: t('site.method.swing.dt', { defaultValue: 'Swing from 2024' }),
+      dd: t('site.method.swing.dd', {
+        defaultValue:
+          'The free feed keeps only recent years, so the baseline is the 2024 vote: the state’s presidential margin for a Senate or governor race, the same district’s House margin for a House race. It says where that electorate stood, not that this is a rematch.',
+      }),
+    },
+    {
+      dt: t('site.method.ratings.dt', { defaultValue: 'Ratings' }),
+      dd: t('site.method.ratings.dd', {
+        defaultValue:
+          'Solid, likely, lean or toss-up, as the feed publishes them before the night. Before any votes, a hemicycle with no current tally is drawn from the seats not up plus these ratings, and labelled “projected from race ratings”.',
+      }),
+    },
+    {
+      dt: t('site.method.control.dt', { defaultValue: 'Control' }),
+      dd: t('site.method.control.dd', {
+        defaultValue:
+          'A party controls a body once its seats, held and won, reach the number needed (51 in the Senate, 218 in the House, 270 electoral votes). Where the feed gives no tally we count only races called so far and say so.',
+      }),
+    },
+  ];
+  const grade = [
+    {
+      dt: t('site.method.grade.dt', { defaultValue: 'Your grade' }),
+      dd: t('site.method.grade.dd', {
+        defaultValue:
+          'Each race you paint for a party scores once it is called: right or wrong. Accuracy is right ÷ (right + wrong). Toss-ups and blanks are abstentions and never count against you. Your map lives in your browser and in the share link, never in our database.',
+      }),
+    },
+    {
+      dt: t('site.method.league.dt', { defaultValue: 'League ranks' }),
+      dd: t('site.method.league.dd', {
+        defaultValue:
+          'Most correct calls first; ties break on fewest wrong. Equal scores share a rank. No coins are involved.',
+      }),
+    },
+    {
+      dt: t('site.method.markets.dt', { defaultValue: 'Coin markets' }),
+      dd: t('site.method.markets.dd', {
+        defaultValue:
+          'Trading closes at noon Eastern on Election Day, before the first polls close. A market settles no earlier than noon the day after, and only when its outcome is mathematically decided; anything ambiguous stays open and is retried.',
+      }),
+    },
+  ];
+  const limits = [
+    t('site.method.limits.l1', {
+      defaultValue:
+        'The feed is unofficial and can lag or differ from a state’s own tally. Your state election office is the authority.',
+    }),
+    t('site.method.limits.l2', {
+      defaultValue: 'Primaries, runoffs and specials appear only where a government feed covers that day.',
+    }),
+    t('site.method.limits.l3', {
+      defaultValue: 'The map gives every state an equal tile: it shows where races are, not how many people live there.',
+    }),
+    t('site.method.limits.l4', {
+      defaultValue: 'Headlines on the wire are other outlets’ reporting, linked as published.',
+    }),
+  ];
+
   return (
-    <div ref={ref} className="el-page el-page--method">
-      <PageHead
-        eyebrow={t('site.method.eyebrow', { defaultValue: 'The chain of custody' })}
-        title={
-          <>
+    <div className="pg" data-page="methodology">
+      <div className="pg__in">
+        <EditionHead page={t('site.nav.methodology', { defaultValue: 'Method' })} />
+        <header className="mt-head">
+          <h1>
             {t('site.method.title1', { defaultValue: 'How we' })}{' '}
             <em>{t('site.method.title2', { defaultValue: 'count' })}</em>
-          </>
-        }
-        lede={t('site.method.lede', {
-          defaultValue:
-            'Five links from the count to your screen, then what every figure on this site means. RMH Elections reports other people’s counts; it never makes a call of its own.',
-        })}
-      />
+          </h1>
+          <p className="mt-lede">
+            {t('site.method.lede', {
+              defaultValue:
+                'Five links from the count to your screen, then what every figure on this site means. RMH Elections reports other people’s counts; it never makes a call of its own.',
+            })}
+          </p>
+        </header>
 
-      <div className="el-wrap">
-        <PinnedSteps steps={steps} label={t('site.method.chain', { defaultValue: 'From the count to your screen' })} />
-      </div>
+        <div className="mt-chain">
+          <CustodyTag
+            stepsId="mt-steps"
+            label={t('site.method.tagNav', { defaultValue: 'Jump to a link in the chain' })}
+            labels={chain.map((c) => c.title)}
+            foot={(n) =>
+              n === 0
+                ? t('site.method.tagFoot', { defaultValue: 'Five links, count to screen' })
+                : t('site.method.tagNow', { defaultValue: 'Link {{n}} of 5', n })
+            }
+          />
+          <ol id="mt-steps" className="mt-steps" aria-label={t('site.method.chain', { defaultValue: 'From the count to your screen' })}>
+            {chain.map((c, i) => (
+              <li key={c.id} id={c.id} className="mt-step" aria-labelledby={`${c.id}-h`}>
+                <span className="mt-n" aria-hidden>
+                  {i + 1}
+                </span>
+                <div className="mt-step__body">
+                  <h2 id={`${c.id}-h`}>{c.title}</h2>
+                  <p>{c.body}</p>
+                  <p className="mt-stamp">
+                    <span className="el-sr">{t('site.method.lineLabel', { defaultValue: 'Custody line' })}: </span>
+                    {c.line}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
 
-      {/* 3D page flythrough: a toggle hangs the five parts of the method one behind another and flies through them. */}
-      <Flythrough
-        enterLabel={t('site.fx.fly.on', { defaultValue: 'Fly through the method' })}
-        exitLabel={t('site.fx.fly.off', { defaultValue: 'Back to the page' })}
-        navLabel={t('site.fx.fly.nav', { defaultValue: 'Parts of the method' })}
-        toggleClassName="el-btn el-btn--ghost el-fly-toggle"
-      >
-        <FlythroughSection
-          label={t('site.fx.fly.calls', { defaultValue: 'What a call means' })}
-          className="el-fly-plane"
-        >
-          <Panel
-            id="calls"
-            title={t('site.method.calls.title', { defaultValue: 'What a call means' })}
-            frame
-            tone="ivory"
-          >
-            <div className="el-prose">
-              <p className="el-illum">
+        <section className="mt-form" aria-labelledby="mt-form-h">
+          <h2 id="mt-form-h" className="mt-form__title">
+            {t('site.method.defs', { defaultValue: 'What the figures mean' })}
+          </h2>
+
+          <article id="calls" className="mt-clause" aria-labelledby="calls-h">
+            <h3 id="calls-h">
+              <span className="mt-cl-n" aria-hidden>
+                6
+              </span>
+              {t('site.method.calls.title', { defaultValue: 'What a call means' })}
+            </h3>
+            <div className="mt-clause__body">
+              <p>
                 {t('site.method.calls.p1', {
                   defaultValue:
                     'A call is a projection by the feed’s race-calling desk (the Associated Press) that one candidate will win once every ballot is counted. It is not a certification: states certify weeks later, and recounts and litigation happen after that. Where no desk calls a race, a final official count can settle it by rule, and the race card names which.',
@@ -157,87 +285,54 @@ export function MethodologyPage() {
                 })}
               </p>
             </div>
-          </Panel>
-        </FlythroughSection>
-        <FlythroughSection
-          label={t('site.fx.fly.swing', { defaultValue: 'Swing and ratings' })}
-          className="el-fly-plane"
-        >
-          <Panel id="swing" title={t('site.method.swing.title', { defaultValue: 'Swing, ratings and the chambers' })}>
-            <dl className="el-defs">
-              <div>
-                <dt>{t('site.method.swing.dt', { defaultValue: 'Swing from 2024' })}</dt>
-                <dd>
-                  {t('site.method.swing.dd', {
-                    defaultValue:
-                      'The free feed keeps only recent years, so the baseline is the 2024 vote: the state’s presidential margin for a Senate or governor race, the same district’s House margin for a House race. It says where that electorate stood, not that this is a rematch.',
-                  })}
-                </dd>
-              </div>
-              <div>
-                <dt>{t('site.method.ratings.dt', { defaultValue: 'Ratings' })}</dt>
-                <dd>
-                  {t('site.method.ratings.dd', {
-                    defaultValue:
-                      'Solid, likely, lean or toss-up, as the feed publishes them before the night. Before any votes, a hemicycle with no current tally is drawn from the seats not up plus these ratings, and labelled “projected from race ratings”.',
-                  })}
-                </dd>
-              </div>
-              <div>
-                <dt>{t('site.method.control.dt', { defaultValue: 'Control' })}</dt>
-                <dd>
-                  {t('site.method.control.dd', {
-                    defaultValue:
-                      'A party controls a body once its seats, held and won, reach the number needed (51 in the Senate, 218 in the House, 270 electoral votes). Where the feed gives no tally we count only races called so far and say so.',
-                  })}
-                </dd>
-              </div>
+          </article>
+
+          <article id="swing" className="mt-clause" aria-labelledby="swing-h">
+            <h3 id="swing-h">
+              <span className="mt-cl-n" aria-hidden>
+                7
+              </span>
+              {t('site.method.swing.title', { defaultValue: 'Swing, ratings and the chambers' })}
+            </h3>
+            <dl className="mt-clause__body mt-defs">
+              {swing.map((d, i) => (
+                <div key={i}>
+                  <dt>
+                    <span aria-hidden>7.{i + 1}</span> {d.dt}
+                  </dt>
+                  <dd>{d.dd}</dd>
+                </div>
+              ))}
             </dl>
-          </Panel>
-        </FlythroughSection>
-        <FlythroughSection
-          label={t('site.fx.fly.predictor', { defaultValue: 'Predictor and markets' })}
-          className="el-fly-plane"
-        >
-          <Panel
-            id="predictor"
-            tone="salon"
-            title={t('site.method.grade.title', { defaultValue: 'The predictor, leagues and markets' })}
-          >
-            <dl className="el-defs">
-              <div>
-                <dt>{t('site.method.grade.dt', { defaultValue: 'Your grade' })}</dt>
-                <dd>
-                  {t('site.method.grade.dd', {
-                    defaultValue:
-                      'Each race you paint for a party scores once it is called: right or wrong. Accuracy is right ÷ (right + wrong). Toss-ups and blanks are abstentions and never count against you. Your map lives in your browser and in the share link, never in our database.',
-                  })}
-                </dd>
-              </div>
-              <div>
-                <dt>{t('site.method.league.dt', { defaultValue: 'League ranks' })}</dt>
-                <dd>
-                  {t('site.method.league.dd', {
-                    defaultValue:
-                      'Most correct calls first; ties break on fewest wrong. Equal scores share a rank. No coins are involved.',
-                  })}
-                </dd>
-              </div>
-              <div>
-                <dt>{t('site.method.markets.dt', { defaultValue: 'Coin markets' })}</dt>
-                <dd>
-                  {t('site.method.markets.dd', {
-                    defaultValue:
-                      'Trading closes at noon Eastern on Election Day, before the first polls close. A market settles no earlier than noon the day after, and only when its outcome is mathematically decided; anything ambiguous stays open and is retried.',
-                  })}
-                </dd>
-              </div>
+          </article>
+
+          <article id="predictor" className="mt-clause" aria-labelledby="predictor-h">
+            <h3 id="predictor-h">
+              <span className="mt-cl-n" aria-hidden>
+                8
+              </span>
+              {t('site.method.grade.title', { defaultValue: 'The predictor, leagues and markets' })}
+            </h3>
+            <dl className="mt-clause__body mt-defs">
+              {grade.map((d, i) => (
+                <div key={i}>
+                  <dt>
+                    <span aria-hidden>8.{i + 1}</span> {d.dt}
+                  </dt>
+                  <dd>{d.dd}</dd>
+                </div>
+              ))}
             </dl>
-          </Panel>
-        </FlythroughSection>
-        <FlythroughSection label={t('site.fx.fly.desk', { defaultValue: 'The AI desk' })} className="el-fly-plane">
-          <Panel id="desk" title={t('site.method.desk.title', { defaultValue: 'The AI desk' })}>
-            <div className="el-prose">
+          </article>
+
+          <article id="desk" className="mt-clause" aria-labelledby="desk-h">
+            <h3 id="desk-h">
+              <span className="mt-cl-n" aria-hidden>
+                9
+              </span>
+              {t('site.method.desk.title', { defaultValue: 'The AI desk' })}
+            </h3>
+            <div className="mt-clause__body">
               <p>
                 {t('site.method.desk.p1', {
                   defaultValue:
@@ -245,71 +340,49 @@ export function MethodologyPage() {
                 })}
               </p>
             </div>
-          </Panel>
-        </FlythroughSection>
-        <FlythroughSection
-          label={t('site.fx.fly.limits', { defaultValue: 'Limits, plainly' })}
-          className="el-fly-plane"
-        >
-          <Panel id="limits" title={t('site.method.limits.title', { defaultValue: 'Limits, plainly' })} frame>
-            <ul className="el-prose el-limits">
-              <li>
-                {t('site.method.limits.l1', {
-                  defaultValue:
-                    'The feed is unofficial and can lag or differ from a state’s own tally. Your state election office is the authority.',
-                })}
-              </li>
-              <li>
-                {t('site.method.limits.l2', {
-                  defaultValue: 'Primaries, runoffs and specials appear only where a government feed covers that day.',
-                })}
-              </li>
-              <li>
-                {t('site.method.limits.l3', {
-                  defaultValue:
-                    'The map gives every state an equal tile: it shows where races are, not how many people live there.',
-                })}
-              </li>
-              <li>
-                {t('site.method.limits.l4', {
-                  defaultValue: 'Headlines on the wire are other outlets’ reporting, linked as published.',
-                })}
-              </li>
-            </ul>
-          </Panel>
-        </FlythroughSection>
-      </Flythrough>
+          </article>
 
-      {/* Hyperspace tunnel: the foot of the page, streaks in plum and gilt on vellum, resolving into the data links. */}
-      <Tunnel colors={['#5c2a4f', '#b08a2e', '#e7c873']} blend="normal" background="#f6efe0" className="el-fx-tunnel">
-        <section className="el-panel" aria-labelledby="el-dl-h">
-          <div className="el-wrap">
-            <Cartouche tone="ivory" crest={<Escutcheon size={44} />} className="el-downloads">
-              <h2 id="el-dl-h" className="el-h2">
-                {t('site.method.dl.title', { defaultValue: 'Take the data' })}
-              </h2>
-              <p>
-                {t('site.method.dl.body', {
-                  defaultValue:
-                    'Every race as a spreadsheet, or the summary as JSON, for the election this page is showing.',
-                })}
-              </p>
-              <p className="el-downloads__links">
-                <a className="el-btn" href={`/api/elections/races.csv?cycle=${live.param}`} download>
-                  {t('foot.csv', { defaultValue: 'Download every race as CSV' })}
-                </a>
-                <a className="el-btn el-btn--ghost" href={`/api/elections/public?cycle=${live.param}`}>
-                  {t('foot.json', { defaultValue: 'JSON summary' })}
-                </a>
-              </p>
-              <p className="el-downloads__back">
-                <Rosette size={28} />
-                <ElLink section={null}>{t('site.method.back', { defaultValue: 'Back to the live board' })}</ElLink>
-              </p>
-            </Cartouche>
-          </div>
+          <article id="limits" className="mt-clause" aria-labelledby="limits-h">
+            <h3 id="limits-h">
+              <span className="mt-cl-n" aria-hidden>
+                10
+              </span>
+              {t('site.method.limits.title', { defaultValue: 'Limits, plainly' })}
+            </h3>
+            <ol className="mt-clause__body mt-defs mt-limits">
+              {limits.map((l, i) => (
+                <li key={i}>
+                  <span aria-hidden>10.{i + 1}</span>
+                  <p>{l}</p>
+                </li>
+              ))}
+            </ol>
+          </article>
         </section>
-      </Tunnel>
+
+        <section className="mt-take" aria-labelledby="el-dl-h">
+          <div>
+            <h2 id="el-dl-h">{t('site.method.dl.title', { defaultValue: 'Take the data' })}</h2>
+            <p>
+              {t('site.method.dl.body', {
+                defaultValue:
+                  'Every race as a spreadsheet, or the summary as JSON, for the election this page is showing.',
+              })}
+            </p>
+          </div>
+          <p className="mt-take__links">
+            <a className="mt-btn mt-btn--solid" href={`/api/elections/races.csv?cycle=${live.param}`} download>
+              {t('foot.csv', { defaultValue: 'Download every race as CSV' })}
+            </a>
+            <a className="mt-btn" href={`/api/elections/public?cycle=${live.param}`}>
+              {t('foot.json', { defaultValue: 'JSON summary' })}
+            </a>
+            <ElLink section={null} className="mt-back">
+              {t('site.method.back', { defaultValue: 'Back to the live board' })}
+            </ElLink>
+          </p>
+        </section>
+      </div>
     </div>
   );
 }

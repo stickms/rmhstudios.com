@@ -1,16 +1,20 @@
 /**
- * Saved listings side by side (s12 10): a real `<table>`, one column per listing and one row per fact, with the row
- * names as row headers and the listing as the column header. Columns are divided by a 1px rule (Steel section 5), no
- * boxes. On a phone the table scrolls inside its own region, with the row names pinned at the start.
- *
- * Every cell arrives as data (`lib/homes/compare.ts`); the words, the money and the dates are made here, in the
- * reader's language. A listing that is no longer on the market keeps its column, marked "No longer listed".
+ * RMHHomes, compare: the specification sheet. A real `<table>` (one column per home, one row per fact, the row names
+ * as row headers) with a tape in every numeric cell: a bar as long as the value is large against the other homes, the
+ * best value marked by a glyph and hidden text, and the row's definition of "best" printed under its name. At phone
+ * width the sheet can be read column by column (columns snap) or "row by row", each fact a block with the homes
+ * stacked. Every cell arrives as data (`lib/homes/compare.ts`); the words, money and dates are made here.
  */
 import { Link } from '@tanstack/react-router';
 import { Check, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { Tabs, type TabItem } from '@/components/ui/tabs';
+import { FramePhoto } from '@/components/homes/listing/FilmRoll';
+import { LOT_CODES } from '@/lib/homes/lot';
+import { tapeFor, type Tape } from '@/lib/homes/compare-sheet';
 import { formatDistance, type DistanceUnit } from '@/lib/homes/distance';
 import type { CompareCell, CompareRowKey, ComparisonModel } from '@/lib/homes/compare';
 import type { Listing, PropertyType } from '@/lib/homes/types';
@@ -23,9 +27,6 @@ interface CompareTableProps {
   /** Take a listing out of the comparison. */
   onRemove?: (id: string) => void;
 }
-
-const RULE = 'border-s border-site-border';
-const CELL = 'px-3 py-2.5 align-top';
 
 function money(value: number, locale: string, fractionDigits: number): string {
   try {
@@ -146,7 +147,7 @@ function Cell({
       const perSqft = rowKey === 'perSqft';
       return (
         <>
-          <span className="whitespace-nowrap">{money(cell.value, locale, perSqft ? 2 : 0)}</span>
+          <span className="cs-nw">{money(cell.value, locale, perSqft ? 2 : 0)}</span>
           {!perSqft && listing.listingType === 'RENT' && (
             <span className="t-meta ms-1 whitespace-nowrap">{t('cell-per-month', { defaultValue: 'a month' })}</span>
           )}
@@ -205,118 +206,233 @@ function Cell({
   }
 }
 
+function useNarrow(): boolean {
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 719px)');
+    const on = () => setNarrow(mq.matches);
+    on();
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+  return narrow;
+}
+
+/** The bar and, for the best value, the glyph and its hidden words. */
+function Tapebar({ tape, i }: { tape: Tape; i: number }) {
+  const { t } = useTranslation('homes-compare');
+  const pct = tape.pct[i];
+  if (pct == null) return null;
+  const best = tape.best[i];
+  return (
+    <>
+      <span className={`cs-bar${best ? ' is-best' : ''}`} style={{ ['--v' as string]: pct, ['--c' as string]: i }} aria-hidden="true">
+        <i />
+      </span>
+      {best && (
+        <>
+          <span className="cs-best" aria-hidden="true" />
+          <span className="sr-only">{t('best-in-row', { defaultValue: 'Best in this row' })}</span>
+        </>
+      )}
+    </>
+  );
+}
+
+function noteFor(t: TFunction, tape: Tape | null): string | null {
+  if (!tape) return null;
+  return tape.better === 'low' ? t('note-low', { defaultValue: 'lower is better' }) : t('note-high', { defaultValue: 'higher is better' });
+}
+
 export function CompareTable({ model, unit, placeLabel, onRemove }: CompareTableProps) {
   const { t, i18n } = useTranslation('homes-compare');
   const locale = i18n.language || 'en';
   const { columns, rows, amenities } = model;
   const span = columns.length + 1;
+  const narrow = useNarrow();
+  // A phone reads the transposed sheet first (one home's column is wider than the screen); the strip switches it.
+  const [chosen, setView] = useState<'columns' | 'rows' | null>(null);
+  const view = chosen ?? (narrow ? 'rows' : 'columns');
+  const byRow = narrow && view === 'rows';
+  const tapes = rows.map((r) => tapeFor(r));
+  const views: TabItem[] = [
+    { id: 'columns', label: t('view-columns', { defaultValue: 'By home' }) },
+    { id: 'rows', label: t('view-rows', { defaultValue: 'Row by row' }) },
+  ];
+
+  const homeTag = (i: number) => t('home-n', { defaultValue: 'Home {{n}}', n: i + 1 });
 
   return (
-    <div
-      role="region"
-      tabIndex={0}
-      aria-label={t('table-region', { defaultValue: 'Saved homes side by side' })}
-      className="w-full overflow-x-auto overscroll-x-contain"
-    >
-      <table className="t-body w-full min-w-max border-collapse text-start">
-        <caption className="sr-only">{t('table-caption', { defaultValue: 'Saved homes side by side' })}</caption>
-        <thead>
-          <tr className="border-b border-site-border">
-            <th scope="col" className="sticky start-0 min-w-32 bg-site-bg px-3 py-2.5 text-start">
-              <span className="sr-only">{t('col-fact', { defaultValue: 'Fact' })}</span>
-            </th>
-            {columns.map((c) => (
-              <th key={c.id} scope="col" className={`${RULE} ${CELL} min-w-48 max-w-64 text-start font-normal`}>
-                <div className="flex items-start justify-between gap-2">
-                  <Link
-                    to="/homes/listing/$id"
-                    params={{ id: c.id }}
-                    className="t-heading min-w-0 break-words underline"
-                  >
-                    <span dir="auto">{c.listing.title}</span>
-                  </Link>
-                  {onRemove && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-xs"
-                      aria-label={t('remove-column', {
-                        defaultValue: 'Remove {{title}} from the comparison',
-                        title: c.listing.title,
-                      })}
-                      onClick={() => onRemove(c.id)}
-                    >
-                      <X aria-hidden />
-                    </Button>
-                  )}
-                </div>
-                <p className="t-meta mt-0.5" dir="auto">
-                  {[c.listing.city, c.listing.state].filter(Boolean).join(', ')}
-                </p>
-                {c.noLongerListed && (
-                  <p className="t-label mt-1">{t('no-longer-listed', { defaultValue: 'No longer listed' })}</p>
-                )}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.key} className="border-b border-site-border">
-              <th scope="row" className={`${CELL} t-label sticky start-0 min-w-32 max-w-40 bg-site-bg text-start`}>
-                {rowName(t, row.key, placeLabel)}
-              </th>
-              {row.cells.map((cell, i) => {
-                const column = columns[i];
-                if (!column) return null;
-                return (
-                  <td key={column.id} className={`${RULE} ${CELL}`}>
-                    <Cell rowKey={row.key} cell={cell} listing={column.listing} unit={unit} locale={locale} t={t} />
-                  </td>
-                );
-              })}
-            </tr>
-          ))}
-        </tbody>
-        {amenities.length > 0 && (
-          <tbody>
-            <tr className="border-b border-site-border">
-              <th scope="colgroup" colSpan={span} className="t-heading sticky start-0 px-3 pb-2 pt-5 text-start">
-                {t('amenities', { defaultValue: 'Amenities' })}
-              </th>
-            </tr>
-            {amenities.map((a) => (
-              <tr key={a.name} className="border-b border-site-border">
-                <th
-                  scope="row"
-                  className={`${CELL} t-body sticky start-0 min-w-32 max-w-40 bg-site-bg text-start font-normal`}
-                >
+    <div className="cs" style={{ ['--n' as string]: columns.length }}>
+      {narrow && (
+        <div className="cs-view">
+          <Tabs tabs={views} value={view} onChange={(v) => setView(v === 'rows' ? 'rows' : 'columns')} size="sm" aria-label={t('view-label', { defaultValue: 'How to read the sheet' })} />
+        </div>
+      )}
+      {byRow ? (
+        <div className="cs-rows">
+          {rows.map((row, ri) => {
+            const tape = tapes[ri] ?? null;
+            const note = noteFor(t, tape);
+            return (
+              <section key={row.key} className="cs-block" aria-labelledby={`cs-r-${row.key}`}>
+                <h3 id={`cs-r-${row.key}`} className="cs-rowname">
+                  {rowName(t, row.key, placeLabel)}
+                  {note && <small>{note}</small>}
+                </h3>
+                <ul>
+                  {row.cells.map((cell, i) => {
+                    const column = columns[i];
+                    if (!column) return null;
+                    return (
+                      <li key={column.id}>
+                        <span className="cs-who">
+                          <b>{homeTag(i)}</b> <span dir="auto">{column.listing.title}</span>
+                        </span>
+                        <span className="cs-val">
+                          <Cell rowKey={row.key} cell={cell} listing={column.listing} unit={unit} locale={locale} t={t} />
+                        </span>
+                        {tape && <Tapebar tape={tape} i={i} />}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            );
+          })}
+          {amenities.length > 0 && (
+            <section className="cs-block" aria-labelledby="cs-r-amen">
+              <h3 id="cs-r-amen" className="cs-rowname">{t('amenities', { defaultValue: 'Amenities' })}</h3>
+              {amenities.map((a) => (
+                <div key={a.name} className="cs-amen">
                   <span dir="auto">{a.name}</span>
+                  <span>
+                    {a.has.map((has, i) => (has ? homeTag(i) : null)).filter(Boolean).join(', ') || '—'}
+                  </span>
+                </div>
+              ))}
+            </section>
+          )}
+        </div>
+      ) : (
+        <div role="region" tabIndex={0} aria-label={t('table-region', { defaultValue: 'Saved homes side by side' })} className="cs-scroll overflow-x-auto">
+          <table className="cs-table">
+            <caption className="sr-only">{t('table-caption', { defaultValue: 'Saved homes side by side' })}</caption>
+            <thead>
+              <tr>
+                <th scope="col" className="cs-corner sticky start-0">
+                  <span className="sr-only">{t('col-fact', { defaultValue: 'Fact' })}</span>
                 </th>
-                {a.has.map((has, i) => {
-                  const column = columns[i];
-                  if (!column) return null;
+                {columns.map((c, i) => {
+                  const code = LOT_CODES[c.listing.propertyType];
                   return (
-                    <td key={column.id} className={`${RULE} ${CELL}`}>
-                      {has ? (
-                        <>
-                          <Check className="size-4" aria-hidden />
-                          <span className="sr-only">{t('amenity-yes', { defaultValue: 'Has it' })}</span>
-                        </>
-                      ) : (
-                        <>
-                          <span aria-hidden>{'—'}</span>
-                          <span className="sr-only">{t('amenity-no', { defaultValue: 'Does not have it' })}</span>
-                        </>
-                      )}
-                    </td>
+                    <th key={c.id} scope="col" className={`cs-head hm-lot-${code.fill}`}>
+                      <div className="cs-type">
+                        <span>{homeTag(i)}</span>
+                        <span className="cs-lot">
+                          <i className="cs-chip" aria-hidden="true">{code.letter}</i>
+                          {typeName(t, c.listing.propertyType)}
+                        </span>
+                      </div>
+                      <div className="cs-photo">
+                        <FramePhoto
+                          src={c.listing.images[0] ?? ''}
+                          alt=""
+                          eager
+                          type={c.listing.propertyType}
+                          fallbackLabel=""
+                          empty={c.listing.images.length === 0}
+                        />
+                      </div>
+                      <div className="cs-title">
+                        <Link to="/homes/listing/$id" params={{ id: c.id }}>
+                          <span dir="auto">{c.listing.title}</span>
+                        </Link>
+                        {onRemove && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-xs"
+                            aria-label={t('remove-column', { defaultValue: 'Remove {{title}} from the comparison', title: c.listing.title })}
+                            onClick={() => onRemove(c.id)}
+                          >
+                            <X aria-hidden />
+                          </Button>
+                        )}
+                      </div>
+                      <p className="cs-city" dir="auto">
+                        {[c.listing.city, c.listing.state].filter(Boolean).join(', ')}
+                      </p>
+                      {c.noLongerListed && <p className="cs-gone">{t('no-longer-listed', { defaultValue: 'No longer listed' })}</p>}
+                    </th>
                   );
                 })}
               </tr>
-            ))}
-          </tbody>
-        )}
-      </table>
+            </thead>
+            <tbody>
+              {rows.map((row, ri) => {
+                const tape = tapes[ri] ?? null;
+                const note = noteFor(t, tape);
+                return (
+                  <tr key={row.key}>
+                    <th scope="row" className="cs-label sticky start-0">
+                      {rowName(t, row.key, placeLabel)}
+                      {note && <small>{note}</small>}
+                    </th>
+                    {row.cells.map((cell, i) => {
+                      const column = columns[i];
+                      if (!column) return null;
+                      return (
+                        <td key={column.id} className={tape?.best[i] ? 'cs-win' : undefined}>
+                          <span className="cs-val">
+                            <Cell rowKey={row.key} cell={cell} listing={column.listing} unit={unit} locale={locale} t={t} />
+                          </span>
+                          {tape && <Tapebar tape={tape} i={i} />}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                );
+              })}
+            </tbody>
+            {amenities.length > 0 && (
+              <tbody>
+                <tr>
+                  <th scope="colgroup" colSpan={span} className="cs-group sticky start-0">
+                    {t('amenities', { defaultValue: 'Amenities' })}
+                  </th>
+                </tr>
+                {amenities.map((a) => (
+                  <tr key={a.name}>
+                    <th scope="row" className="cs-label cs-plain sticky start-0">
+                      <span dir="auto">{a.name}</span>
+                    </th>
+                    {a.has.map((has, i) => {
+                      const column = columns[i];
+                      if (!column) return null;
+                      return (
+                        <td key={column.id}>
+                          {has ? (
+                            <>
+                              <Check className="size-4" aria-hidden />
+                              <span className="sr-only">{t('amenity-yes', { defaultValue: 'Has it' })}</span>
+                            </>
+                          ) : (
+                            <>
+                              <span aria-hidden>{'—'}</span>
+                              <span className="sr-only">{t('amenity-no', { defaultValue: 'Does not have it' })}</span>
+                            </>
+                          )}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            )}
+          </table>
+        </div>
+      )}
     </div>
   );
 }

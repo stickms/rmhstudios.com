@@ -189,4 +189,4 @@ export function sendRelay(msg: RelayMsg): void {
 }
 
 /** Concurrent callers share one in-flight connect (see single-flight.ts). */
-export const connectDreamRift = singleFlight(connectDreamRiftInner);
+export const connectDreamRift: typeof connectDreamRiftInner = singleFlight(connectDreamRiftInner);
