@@ -66,8 +66,8 @@ describe('the opening', () => {
     expect(count(opening, /data-rc-panel=""/g)).toBe(1);
     expect(ticks(opening)).toEqual(['Overview']);
     // The picture of people at work, loaded eagerly, with alt text and no caption.
-    expect(opening).toMatch(/<img class="rc-plate"[^>]*src="\/rmh-capital\/plates\/gen-investment-banking-1024.webp"/);
-    expect(opening).toMatch(/alt="Bankers and lawyers around a boardroom table[^"]*"[^>]*loading="eager"/);
+    expect(opening).toMatch(/<img class="rc-plate"[^>]*src="\/rmh-capital\/plates\/photo-opening-1024.webp"/);
+    expect(opening).toMatch(/alt="Two colleagues in silhouette at a tall office window[^"]*"[^>]*loading="eager"/);
     expect(opening).not.toMatch(/<figcaption/);
     // The one firm-level figure: the deals' amounts are said once, in the Deals chapter.
     expect(count(opening, /class="rc-home-fig"/g)).toBe(1);
@@ -107,8 +107,8 @@ describe('the firm', () => {
       'Our principles',
       'How the firm is run',
     ]);
-    expect(firm).toMatch(/<img class="rc-plate"[^>]*src="\/rmh-capital\/plates\/gen-corporate-banking-1024.webp"/);
-    expect(firm).toMatch(/alt="Bankers in suits meeting clients[^"]*"[^>]*loading="lazy"/);
+    expect(firm).toMatch(/<img class="rc-plate"[^>]*src="\/rmh-capital\/plates\/photo-firm-1024.webp"/);
+    expect(firm).toMatch(/alt="Three people in silhouette talking at a high table[^"]*"[^>]*loading="lazy"/);
     const s = text(firm);
     for (const h of ['The platform', 'Our principles', 'How the firm is run']) expect(s).toContain(h);
     // The links to read next are names only: no heading above them.

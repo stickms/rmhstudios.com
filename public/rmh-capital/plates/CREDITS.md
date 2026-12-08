@@ -33,9 +33,15 @@ Every file is a WebP, written as `<name>-<width>.webp` at two widths. Every pict
 
 | Name | Slot | Largest px | Smallest px | Alt text |
 | ---- | ---- | ---------- | ----------- | -------- |
+| `photo-opening-*.webp` | Opening of the journey | 1024x576 | 512x288 | Two colleagues in silhouette at a tall office window, each holding a coffee, one pointing out at a skyline of towers. |
+| `photo-firm-*.webp` | Our firm, first screen | 1024x576 | 512x288 | Three people in silhouette talking at a high table in front of a wall of windows, with a row of canal houses across the street. |
+| `photo-careers-*.webp` | Careers | 1024x576 | 512x288 | A person in a suit striding across the polished floor of a glass lobby, with two people standing by the entrance doors in the distance. |
 | `gen-venture-capital-*.webp` | Venture capital | 1024x576 | 512x288 | Investors and founders around a table in a glass meeting room while one founder presents a chart on a screen. |
 | `gen-corporate-banking-*.webp` | Corporate banking | 1024x576 | 512x288 | Bankers in suits meeting clients at desks and talking in small groups in an open office with glass partitions. |
 | `gen-investment-banking-*.webp` | Investment banking | 1024x576 | 512x288 | Bankers and lawyers around a boardroom table covered in papers, two of them shaking hands across it, with a city skyline behind the glass. |
 | `gen-markets-*.webp` | Markets | 1024x576 | 512x288 | A crowded trading floor: traders at rows of screens, several on the phone, two standing with their arms raised. |
 | `gen-management-consulting-*.webp` | Management consulting | 1024x576 | 512x288 | Four consultants standing at a whiteboard of charts, one pointing, with colleagues at laptops behind them. |
 | `gen-private-equity-*.webp` | Private equity | 1024x576 | 512x288 | Four investors in suits and hard hats walking through a factory with the plant manager. |
+| `photo-opening-*.webp` | Pexels, 6457516 | Alexander Suhorucov | Pexels License | https://www.pexels.com/photo/black-woman-pointing-away-at-skyscrapers-and-talking-with-colleague-6457516/ | 2026-12-08 | cropped, resized, levels adjusted, duotone #0a1f1a/#eef0eb, grain 0.025; encoded as WEBP at 512, 1024 px. Recipe `photo-opening` |
+| `photo-firm-*.webp` | Pexels, 16585160 | Rodeo Software | Pexels License | https://www.pexels.com/photo/two-women-and-man-sitting-at-a-table-in-a-lobby-16585160/ | 2026-12-08 | cropped, resized, levels adjusted, duotone #0a1f1a/#eef0eb, grain 0.025; encoded as WEBP at 512, 1024 px. Recipe `photo-firm` |
+| `photo-careers-*.webp` | Pexels, 18592586 | Zerrin Velizade | Pexels License | https://www.pexels.com/photo/black-and-white-photo-of-people-walking-in-a-large-building-18592586/ | 2026-12-08 | cropped, resized, levels adjusted, duotone #0a1f1a/#eef0eb, grain 0.025; encoded as WEBP at 512, 1024 px. Recipe `photo-careers` |
