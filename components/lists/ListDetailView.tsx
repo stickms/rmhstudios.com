@@ -110,7 +110,7 @@ export function ListDetailView({ list, members }: { list: ListView; members: Res
   }
 
   return (
-    <div className="px-4 pt-4 pb-12" data-flyover-surface="collection">
+    <div className="px-4 pt-4 pb-12">
       <div className="mb-4">
         {list.isOwner ? (
           <div className="mb-3 flex items-center justify-end gap-2">
@@ -219,7 +219,7 @@ export function ListDetailView({ list, members }: { list: ListView; members: Res
 
       {cursor ? (
         <div className="mt-4 flex justify-center">
-          <Button variant="default" onClick={loadMore} data-world-more>
+          <Button variant="default" onClick={loadMore}>
             {t('load-more', {
               defaultValue: 'Load more',
             })}

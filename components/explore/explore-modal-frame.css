@@ -82,7 +82,7 @@ html.ios-webkit .xm-frame-scrim {
     animation: none;
   }
 }
-html[data-flyover='off'] :is(.xm, .xm-scrim) {
+html[data-jelly-motion='still'] :is(.xm, .xm-scrim) {
   transition: none;
   animation: none;
 }

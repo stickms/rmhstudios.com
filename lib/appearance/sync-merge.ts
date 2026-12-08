@@ -18,7 +18,6 @@ export interface AppearanceFields {
   /** For these, null = this device never chose (nothing stored), so it is never pushed. */
   colorVision: string | null;
   jellyMotion: string | null;
-  flyover: string | null;
   fontMain: string | null;
   fontReading: string | null;
   fontMono: string | null;
@@ -29,22 +28,12 @@ export interface AccountAppearance {
   readableFont?: boolean | null;
   colorVision?: string | null;
   jellyMotion?: string | null;
-  flyover?: string | null;
   fontMain?: string | null;
   fontReading?: string | null;
   fontMono?: string | null;
 }
 
-const FIELDS = [
-  'style',
-  'readableFont',
-  'colorVision',
-  'jellyMotion',
-  'flyover',
-  'fontMain',
-  'fontReading',
-  'fontMono',
-] as const;
+const FIELDS = ['style', 'readableFont', 'colorVision', 'jellyMotion', 'fontMain', 'fontReading', 'fontMono'] as const;
 
 export function mergeOnSyncEnable({
   device,

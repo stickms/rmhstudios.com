@@ -24,8 +24,7 @@
 //             then nothing is pending, the canvas count equals the count before, every WebGL context the feature
 //             created is lost and no iframe[id^="__SANDBOX__"] is left; again with a click on a link inside the square mid-morph, which
 //             must also navigate (AC-I5)
-// On /: the 3D world opens; the overlay appears, differs by <= 12 / 255 from the page just before, mouse.move
-// removes it. A key press at 9 s (during preparation) keeps the overlay away for the next 4 s, leaves no
+// A key press at 9 s (during preparation) keeps the overlay away for the next 4 s, leaves no
 // screenshot-library iframe, and a later takeover still appears (also at 8.3 s when the capture is done by 9 s);
 // outside    /games and /rmh-capital, pages outside the site shell that are listed as still sections: the overlay
 //            appears and a mouse move removes it
@@ -62,7 +61,6 @@ const APPEAR_BY_MS = 11_500 * SLOW;
 const STOP_WITHIN_MS = 40_000 * SLOW;
 const RESTORE_LIMIT_MS = 1500;
 const FIRST_FRAME_DIFF = 6;
-const WORLD_DIFF = 12;
 const MORPH_MIN_DIFF = 2.0;
 const MORPH_FIRST_FACTOR = 3;
 // The held first frame against the page under it; a 2 px shift of the fixture's rows is several times this.
@@ -634,44 +632,6 @@ try {
     log(`click      URL changed: ${before} -> ${page.url()}`);
     assert.notEqual(page.url(), before, 'the click did not reach the link');
     await closeChecked(context, page, 'click wake');
-  }
-
-  // ── Home: the 3D world opens on arrival ───────────────────────────────────────────────────────────────────
-  {
-    const { context, page } = await newPage(browser);
-    const t0 = Date.now();
-    await page.goto(BASE + '/', { waitUntil: 'load' });
-    const open = await page
-      .waitForFunction(() => document.documentElement.dataset.world === 'open', null, { timeout: 15_000 })
-      .then(() => true)
-      .catch(() => false);
-    log(`home       data-world="open" reached: ${open}`);
-    const square = await page.evaluate(() => {
-      const s = Math.min(document.documentElement.clientWidth, document.documentElement.clientHeight);
-      return {
-        x: Math.round((document.documentElement.clientWidth - s) / 2),
-        y: Math.round((document.documentElement.clientHeight - s) / 2),
-        width: s,
-        height: s,
-      };
-    });
-    const left = 7500 - (Date.now() - t0);
-    if (left > 0) await sleep(left);
-    const beforeShot = await page.screenshot({ clip: square });
-    save('home-1280-0-page.png', beforeShot);
-    await waitAppear(page, APPEAR_BY_MS + 5000);
-    const lag = await sinceAppeared(page);
-    if (lag < 300) await sleep(300 - lag);
-    const shot = await page.screenshot({ clip: square });
-    save('home-1280-1-first.png', shot);
-    const d = await meanDiff(beforeShot, shot);
-    log(`home       overlay appeared; first frame differs from the page by ${d.toFixed(2)} / 255 (limit ${WORLD_DIFF})`);
-    assert.ok(d <= WORLD_DIFF, `home first frame differs by ${d.toFixed(2)}`);
-    const restored = await wake(page, () => page.mouse.move(7, 7));
-    log(`home       mouse.move to canvas removed ${restored.toFixed(0)} ms`);
-    assert.ok(restored <= RESTORE_LIMIT_MS, `home restored in ${restored} ms`);
-    assert.equal(await overlayInfo(page), null);
-    await closeChecked(context, page, 'home');
   }
 
   // ── /explore: the takeover happens there (it does not check which element is focused) ──────────────────────

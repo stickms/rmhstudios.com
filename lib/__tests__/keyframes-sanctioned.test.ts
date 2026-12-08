@@ -26,8 +26,7 @@ const ROOT = process.cwd();
 /** keyframe name -> why it exists (owner). */
 export const SANCTIONED: Record<string, string> = {
   // --- app/globals.css: site-wide ---------------------------------------------------------------
-  arrive:
-    'content that arrives after the view has painted fades in, 160 ms opacity (components/ui/arrive.tsx)',
+  arrive: 'content that arrives after the view has painted fades in, 160 ms opacity (components/ui/arrive.tsx)',
   'motion-presence': 'no-op presence animation so Radix keeps a [data-motion] node until its exit transition ends',
   'vinyl-spin': 'feed VinylRecord while playing (components/feed/VinylRecord.tsx)',
   // Game / arm effects whose classes live in the global sheet (owner is the game, not the site):
@@ -67,17 +66,6 @@ export const SANCTIONED: Record<string, string> = {
   'vibe-pulse': 'RMHVibe pulse',
   'rmhtype-blink': 'RMHType caret blink',
   'rmhtube-reaction-float': 'RMHTube floating reaction',
-
-  // --- the flyover (docs/flyover.md) ---
-  // Scroll-driven, not timed: each runs on `animation-timeline: view()`, so its progress IS the scroll position and it
-  // cannot run at rest. A transition cannot be driven by a scroll timeline, so these must be keyframes.
-  'flyover-floor': 'flyover: a row lies back into the floor below the fold and stands up as it reaches it (scroll timeline)',
-  'flyover-rise': 'flyover: a section heading rises into place as it arrives (scroll timeline)',
-  'flyover-title': "flyover: a flying page's display title sinks back as it leaves the top edge (scroll timeline)",
-  'fly-gate-word': "flyover: a section's name comes out of the depth through its gate (scroll timeline)",
-  'fly-gate-solid': "flyover: a section's name turns from outline to solid as it lands (scroll timeline)",
-  'fly-sky-far': "flyover: the sky's far constellation drifts behind the page (root scroll timeline)",
-  'fly-sky-near': "flyover: the sky's near constellation drifts behind the page (root scroll timeline)",
 };
 
 const FILES = siteAppCssFiles();

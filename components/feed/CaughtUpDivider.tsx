@@ -10,7 +10,7 @@ export function CaughtUpDivider() {
   return (
     <SpineItem
       dot={false}
-      data-fly="station"
+
       role="separator"
       aria-label={t('caught-up-aria', { defaultValue: 'You are caught up. Older posts follow.' })}
     >

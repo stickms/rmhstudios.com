@@ -236,10 +236,8 @@ export function CommunityPlusBody({
       <Spinner />
     </div>
   );
-
-  // Flyover (21): the body's root carries the marker, so every tab and every state is the discovery surface.
   return (
-    <div data-flyover-surface="discovery">
+    <div>
       {community.role === 'MOD' && <HandoverBanner slug={slug} name={community.name} />}
       {extras?.delistedReason != null && (
         <p className={cn('t-meta border-b border-site-border py-2', extrasArrival)} dir="auto">

@@ -343,7 +343,7 @@ export function MessagesColumn({
   const hasUnread = conversations.some((c) => c.unreadCount > 0);
 
   return (
-    <div className="flex flex-col" data-flyover-surface="inbox">
+    <div className="flex flex-col">
       {/* The search field, and the actions as icons: New chat, Mark all as read, Set an away message. No primary here (section 10). */}
       <div className="flex flex-wrap items-center gap-2 pb-3">
         <SearchField

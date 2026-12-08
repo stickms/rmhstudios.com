@@ -39,8 +39,6 @@ export function FeedPage({ id }: { id: string }) {
   // Steel M9: the feed replaces the skeleton; "Load more" appends rows that fade one by one.
   const arrival = useArrival(!!view || missing);
   const isNew = useArrivingKeys(items.map((i) => i.id));
-  // Flyover (20): the list has nothing more to load once a page came back with no cursor.
-
   const load = useCallback(
     async (cursor?: string) => {
       try {
@@ -99,7 +97,7 @@ export function FeedPage({ id }: { id: string }) {
         {/* The marker is on the skeleton too (V-25): the engine follows the root when the loaded list replaces it. The
             feed's own shape: the description row (its text-sm line and an sm action, which one depends on who you are)
             over post cards. The title is the generic one until the feed's name arrives (PageLayout's title is text). */}
-        <Spine flyover="feed" className="pb-12" aria-busy="true">
+        <Spine className="pb-12" aria-busy="true">
           <LoadingStatus label={t('feed-loading', { defaultValue: 'Loading the feed…' })} />
           <SpineItem dot={false} className="flex flex-wrap items-center gap-3" aria-hidden>
             <div className="flex h-5 min-w-0 flex-1 items-center">
@@ -129,7 +127,7 @@ export function FeedPage({ id }: { id: string }) {
       backTo="/feeds"
       description={feed.description ?? undefined}
     >
-      <Spine flyover="feed" className={cn('pb-12', arrival)}>
+      <Spine className={cn('pb-12', arrival)}>
         <SpineItem dot={false} className="flex flex-wrap items-center gap-3">
           <p className="min-w-0 flex-1 text-sm text-site-text-muted">
             {[
@@ -243,7 +241,7 @@ export function FeedPage({ id }: { id: string }) {
               variant="default"
               size="sm"
               loading={loadingMore}
-              data-world-more
+
               onClick={async () => {
                 setLoadingMore(true);
                 try {

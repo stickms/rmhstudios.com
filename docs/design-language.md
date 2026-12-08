@@ -184,18 +184,18 @@ Not rules: a description of the current look, so an edit to a shipped page can f
 and each has its own document.
 
 - **Editions (owner, 2026-12-05 and 2026-12-06; `components/shell/editions.css`).** Every site page takes a layout after
-  shopify.com/editions (fall 2026), in RMH's own words and pictures. A post, an announcement and a link card are panels:
-  the theme's ink at 6% mixed over its ground (opaque), a hairline border, square corners, 16px apart, a 5px hollow
-  square at the start that fills on hover and focus. One bar runs across the top (`EditionsBar`, 50px, 60px below
-  1024px; it scrolls away on iOS). From 1024px the sections are a mono index at the left edge with a dot each. The
-  primary button is a pill in the ink; other buttons and a post's actions are quiet pills. Every colour is mixed from
-  the active theme's `--site-*` tokens (`--ed-*`, `color-mix`), so every theme applies and the sheet writes no hex.
-  Reading rules from the 2026-12-06 pass: post body 17/26 at 400 in the ink, stopping at 30em; meta in the muted token;
-  no word stands on the sky; a page that is not panels is one sheet of the ground.
-- **The flyover and the sky** ([`flyover.md`](./flyover.md)). Behind the page, from 1024px and not on iOS, a graph the
-  reader flies through, with leader lines to the panels; below the fold the feed's panels lie back into a floor. The
-  reading band stays flat and opaque.
-- **The world** ([`world.md`](./world.md)). `~` turns a site page into its own blocks on a bent sheet.
+  shopify.com/editions (fall 2026), in RMH's own words and pictures: one bar across the top (`EditionsBar`, 50px, 60px
+  below 1024px; it scrolls away on iOS), and from 1024px the sections as a mono index at the left edge with a dot each.
+  The primary button is a pill in the ink; other buttons and a post's actions are quiet pills. A profile's head, a
+  community's header and a profile's activity are panels: the theme's ink at 6% mixed over its ground (opaque), a
+  hairline border, square corners. Every colour is mixed from the active theme's `--site-*` tokens (`--ed-*`,
+  `color-mix`), so every theme applies and the sheet writes no hex. Post body is 17/26 at 400 in the ink; meta is in the
+  muted token.
+- **The flyover and the 3D world were removed on 2026-12-08, at the owner's request.** The flyover was the sky canvas,
+  the scroll-driven floor and the section gates behind the feed; the world was the three.js sheet `~` once opened. The
+  feed and its rows (`HomeFeed`, `VirtualPostList`, `FeedRow`, `RMHarkCard`) are plain rows on the spine for now: their
+  panels were keyed on the flyover's markers and went with them. The feed's new look is coming, and until it lands
+  nothing here describes it. `~` opens Explore's modal ([`explore-modal.md`](./explore-modal.md)).
 - **Explore** (`docs/superpowers/specs/2026-12-05-explore-edition-and-feed-world-design.md`). The edition's hero, a
   numbered index and the site's web on a navy panel. The web's five `oklch()` colours (`--xw-*`, defined once in
   `components/explore/explore-index.css`) are a scoped variable group that does not follow the theme.

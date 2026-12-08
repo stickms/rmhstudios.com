@@ -1,5 +1,5 @@
 /**
- * Explore over the page being read (docs/flyover.md, "Explore over any page"): Explore's landing view, the hero
+ * Explore over the page being read (docs/explore-modal.md): Explore's landing view, the hero
  * (`ExploreIndex`: the sideways name, the numbered index, the stat cards and the web on its navy panel) under a search
  * field, in a dialog on the overlay tier. `~` opens and closes it; so do Escape, the close button and Back
  * (`./ExploreModalHost`, which owns the history entry). It is the index, not the whole page: the sections and the

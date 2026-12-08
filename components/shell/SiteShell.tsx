@@ -1,7 +1,5 @@
 import type { ReactNode } from 'react';
 import { ShellLayoutContext } from '@/components/feed/shell-context';
-import { flyCanvas } from '@/components/flyover/canvas/ref';
-import { WorldHost } from '@/components/world/WorldHost';
 import { EditionsBar } from './EditionsBar';
 import { FabLane } from './FabLane';
 import { GlobeNav } from './GlobeNav';
@@ -42,8 +40,6 @@ export function SiteShell({ children, overlays }: SiteShellProps) {
           <div className="vibe-app site-shell">
             <SkipLink />
             <EditionsBar />
-            {/* The graph behind every page, flown through as it scrolls, and the index's leader lines (editions.css). */}
-            <canvas className="ed-sky" data-fly-canvas="sky" ref={flyCanvas} aria-hidden="true" />
             <div className="site-shell__frame">
               <Sidebar />
               <main id="main-content" tabIndex={-1} className="site-main page-root">
@@ -55,8 +51,6 @@ export function SiteShell({ children, overlays }: SiteShellProps) {
             </div>
             <ShellEffects />
             <FabLane />
-            {/* The page in 3D, on ~, ?world or Explore (components/world/, docs/world.md). Nothing until asked. */}
-            <WorldHost />
             {overlays}
           </div>
         </SidebarSlotProvider>

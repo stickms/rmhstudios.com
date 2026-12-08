@@ -67,7 +67,7 @@ export function TagColumn({
  };
 
  return (
- <div data-flyover-surface="discovery">
+ <div>
  <ColumnHeader icon={Hash} title={tag} />
 
  {loading && <VirtualPostListSkeleton label={t('loading-posts', { defaultValue: 'Loading posts…' })} />}
@@ -86,7 +86,7 @@ export function TagColumn({
 
  {hasMore && !loading && (
  <div className="flex justify-center px-4 pt-4 pb-12">
- <Button variant="default" size="sm" onClick={loadMore} loading={loadingMore} data-world-more>
+ <Button variant="default" size="sm" onClick={loadMore} loading={loadingMore}>
  {t('load-more', { defaultValue:'Load more'})}
  </Button>
  </div>

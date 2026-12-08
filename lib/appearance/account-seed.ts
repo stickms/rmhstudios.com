@@ -40,15 +40,12 @@
  */
 import {
   COLOR_VISION_KEY,
-  DEFAULT_FLYOVER,
   DEFAULT_JELLY_MOTION,
   DENSITY_KEY,
   FONT_SCALE_KEY,
-  FLYOVER_KEY,
   JELLY_MOTION_KEY,
   READABLE_FONT_KEY,
   isColorVisionMode,
-  isFlyoverSetting,
   isJellyMotion,
 } from '@/lib/appearance/prefs';
 import { SITE_STYLES } from '@/stores/themeStore';
@@ -65,7 +62,6 @@ export interface AccountAppearanceRow {
   readableFont?: boolean | null;
   colorVision?: string | null;
   jellyMotion?: string | null;
-  flyover?: string | null;
   fontMain?: string | null;
   fontReading?: string | null;
   fontMono?: string | null;
@@ -116,13 +112,6 @@ export function accountAppearanceSeed(row: AccountAppearanceRow | null | undefin
   // account never chose, so the device's value stands.
   if (isJellyMotion(row.jellyMotion)) {
     seed[JELLY_MOTION_KEY] = row.jellyMotion === DEFAULT_JELLY_MOTION ? null : row.jellyMotion;
-  }
-
-  // `if (isFlyoverSetting(r.flyover)) setFlyover(...)` — `on` is the default, which the script expresses by absence;
-  // a null column means the account never chose, so the device's value stands. The key holds the setting only, so
-  // the pre-paint step (lib/prepaint/flyover.ts) adds reduced motion and Still itself.
-  if (isFlyoverSetting(row.flyover)) {
-    seed[FLYOVER_KEY] = row.flyover === DEFAULT_FLYOVER ? null : row.flyover;
   }
 
   // The reader's fonts (lib/appearance/fonts.ts): a chosen face is written, a default (or `same`) is expressed by

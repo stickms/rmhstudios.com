@@ -322,7 +322,7 @@ export function FollowManager({ query, onQueryChange }: FollowManagerProps) {
   const filtered = filter !== 'all' || q !== '';
 
   return (
-    <div data-flyover-surface="profile" className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4">
       <p className="t-meta">
         {t('not-block', {
           defaultValue:
@@ -435,7 +435,6 @@ export function FollowManager({ query, onQueryChange }: FollowManagerProps) {
                   selected={selected.has(row.id)}
                   busy={busy.has(row.id) || bulkBusy}
                   className={isNew(row.id) ? ARRIVE : undefined}
-                  flyLetter={sort === 'name' ? letterOf(displayName(row)) : undefined}
                   onSelect={onSelect}
                   onUnfollow={unfollowOne}
                   onFollowBack={followBack}
@@ -479,12 +478,6 @@ export function FollowManager({ query, onQueryChange }: FollowManagerProps) {
       </div>
     </div>
   );
-}
-
-/** The alphabet letter a name files under (the first letter, upper-cased in the page's locale), or `#` for anything else. */
-function letterOf(name: string): string {
-  const first = Array.from(name.trim())[0] ?? '';
-  return /\p{L}/u.test(first) ? first.toLocaleUpperCase() : '#';
 }
 
 function displayName(row: FollowRowData): string {

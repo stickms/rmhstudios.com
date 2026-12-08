@@ -42,7 +42,7 @@ export function ComposerRowPlaceholder() {
     <ComposerTool icon={icon} label={label} tabIndex={-1} aria-hidden />
   );
   return (
-    <SpineItem dot={false} className="home-composer" data-slot="home-composer" data-fly="composer">
+    <SpineItem dot={false} className="home-composer" data-slot="home-composer">
       <LoadingStatus label={t('loading-composer', { defaultValue: 'Loading the composer…' })} />
       <ComposerRow
         image={image}
@@ -99,7 +99,7 @@ export function HomeComposer() {
             dot={false}
             className="home-composer"
             data-slot="home-composer"
-            data-fly="composer"
+
             suppressHydrationWarning
             dangerouslySetInnerHTML={{ __html: serverRow }}
           />
@@ -121,7 +121,7 @@ export function HomeComposer() {
   }
 
   return (
-    <SpineItem dot={false} className="home-composer" data-slot="home-composer" data-fly="composer">
+    <SpineItem dot={false} className="home-composer" data-slot="home-composer">
       {isPending ? (
         <div className="home-composer__row">
           <LoadingStatus />

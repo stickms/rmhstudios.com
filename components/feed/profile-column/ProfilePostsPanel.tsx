@@ -28,7 +28,7 @@ export function ProfilePostsPanel({
   const isNew = useArrivingKeys(items.map((i) => i.id));
   const endArrival = useArrival(!hasMore);
   return (
-    <div data-flyover-surface="profile">
+    <div>
       {/* The person's history is the spine: stations by period, posts hanging under them. Before the first page it is
           the same spine with a station and four cards reserved, so the posts land where their placeholders were. */}
       {items.length === 0 && loadingItems && (
@@ -105,7 +105,7 @@ export function ProfilePostsPanel({
         </div>
       )}
 
-      <div ref={sentinelRef} className="h-1" data-world-more={hasMore || undefined} />
+      <div ref={sentinelRef} className="h-1" />
     </div>
   );
 }

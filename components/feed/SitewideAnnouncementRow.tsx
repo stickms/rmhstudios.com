@@ -40,8 +40,8 @@ export function SitewideAnnouncementRow({
     <SpineItem
       as="section"
       dot={false}
-      data-fly="feature"
-      data-fly-feature="announcement"
+
+
       className={cn(arrival, className)}
       // The streamed page's class (`className`) is the server's; hydration renders without it and keeps it.
       suppressHydrationWarning

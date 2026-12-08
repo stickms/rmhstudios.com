@@ -76,7 +76,6 @@ function monthsBetween(a: string, b: string): number {
 export function SiteHistoryTimeline() {
   const { t, i18n } = useTranslation('site-history');
   const [filter, setFilter] = useState<Filter>('all');
-  // Flyover (26): the history is static, so the list has ended once the page has hydrated.
   const entries = useMemo(() => historyEntries(t), [t]);
 
   const kindLabel: Record<HistoryKind, string> = {
@@ -178,7 +177,7 @@ export function SiteHistoryTimeline() {
         id={`site-history-filter-panel-${filter}`}
         aria-labelledby={`site-history-filter-tab-${filter}`}
       >
-        <Spine flyover="reading">
+        <Spine>
           {months.map(({ month, items }, i) => {
             const prev = months[i - 1];
             const gap = prev ? monthsBetween(prev.month, month) - 1 : 0;

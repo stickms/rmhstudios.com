@@ -131,7 +131,7 @@ export function DraftsColumn({
  // The column's own title is there from the first frame; only its body waits.
  if (loading) {
  return (
- <div data-flyover-surface="collection">
+ <div>
  <ColumnHeader
  icon={FileText}
  title={t('drafts-and-scheduled', { defaultValue:'Drafts & Scheduled'})}
@@ -146,7 +146,7 @@ export function DraftsColumn({
  const empty = drafts.length === 0 && scheduled.length === 0;
 
  return (
- <div className={arrival} data-flyover-surface="collection">
+ <div className={arrival}>
  <ColumnHeader
  icon={FileText}
  title={t('drafts-and-scheduled', { defaultValue:'Drafts & Scheduled'})}

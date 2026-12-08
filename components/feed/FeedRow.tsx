@@ -172,7 +172,7 @@ export const FeedRow = memo(function FeedRow({ item }: { item: FeedItem }) {
         </p>
       ) : null}
       {clamped && !covered ? (
-        <span className="t-body mt-1 block font-medium underline" data-world-skip="">
+        <span className="t-body mt-1 block font-medium underline">
           {t('read-more', { defaultValue: 'Read more' })}
         </span>
       ) : null}
@@ -205,7 +205,7 @@ export const FeedRow = memo(function FeedRow({ item }: { item: FeedItem }) {
       {item.description ? (
         <p className="t-body mt-1 line-clamp-1 text-site-text-muted">{item.description}</p>
       ) : null}
-      <span className="t-body mt-1 block font-medium underline" data-world-skip="">
+      <span className="t-body mt-1 block font-medium underline">
         {t('read-more', { defaultValue: 'Read more' })}
       </span>
     </>

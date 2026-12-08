@@ -74,7 +74,7 @@ export default function QotdCard() {
       ? t('qotd-answer', { defaultValue: 'Answer' })
       : t('qotd-be-first', { defaultValue: 'Be the first to answer' });
   return (
-    <SpineItem as="article" data-fly="feature" data-fly-feature="qotd" className={arrival}>
+    <SpineItem as="article" className={arrival}>
       <Link to="/qotd" className="block">
         <span className="t-meta block">{t('qotd-card-label', { defaultValue: 'Question of the day' })}</span>
         <h3 className="t-heading mt-1">{today.text}</h3>

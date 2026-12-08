@@ -9,8 +9,7 @@
    the left like how shopify has it)"): the frame starts at the window's inline-start edge, as shopify.com/editions'
    does, not centred. A 176px column of words, the content, and (from 1280px, unless the page opts out) a 320px margin.
    No rules between the columns: the words hang at one edge of the window, the margin at the other, and the page runs
-   edge to edge between them. Reading content keeps its 640px measure (L5) at the start of its column; the flyover's sky
-   fills the rest.
+   edge to edge between them. Reading content keeps its 640px measure (L5) at the start of its column.
 
    A page opts out of the margin by rendering <NoMargin /> (components/shell/NoMargin.tsx), a marker this file reads
    with :has(), so the server HTML already has the two-column frame. */

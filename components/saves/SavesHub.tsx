@@ -162,7 +162,7 @@ export function SavesHub({ initial }: { initial: HubData }) {
   ];
 
   return (
-    <div className="px-4 pt-4 pb-12" data-flyover-surface="collection">
+    <div className="px-4 pt-4 pb-12">
       {/* Folder filter — mutually exclusive, so it is a tab strip (Tabs
           scrolls with an edge fade when the folders outgrow the row). */}
       <div className="mb-4 flex items-center gap-2">
@@ -238,7 +238,7 @@ export function SavesHub({ initial }: { initial: HubData }) {
 
       {filter === REMINDERS ? null : cursor ? (
         <div className="mt-4 flex justify-center">
-          <Button variant="default" onClick={() => load(filter, true, cursor)} loading={loading} data-world-more>
+          <Button variant="default" onClick={() => load(filter, true, cursor)} loading={loading}>
             {t('load-more', {
               defaultValue: 'Load more',
             })}

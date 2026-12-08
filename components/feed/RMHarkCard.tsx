@@ -2,8 +2,7 @@ import type { FeedItem, FeedItemUser } from '@/lib/feed-types';
 import { RMHarkActions } from './RMHarkActions';
 import { usePostAction } from './feed-nav';
 import { useEffect, useRef, useState, useMemo } from 'react';
-import { useRouter } from '@tanstack/react-router';
-import { usePostNavigate } from './post-open';
+import { useNavigate, useRouter } from '@tanstack/react-router';
 import { BadgeCheck, Pin, ShieldCheck } from 'lucide-react';
 import { AutomatedBadge } from './AutomatedBadge';
 import { toast } from '@/lib/toast';
@@ -72,8 +71,7 @@ export function RMHarkCard({ item }: RMHarkCardProps) {
   const locale = useLocaleStore((s) => s.locale);
   const viewTracked = useRef(false);
   const cardRef = useRef<HTMLDivElement>(null);
-  // Every way this card opens a post: the post's page, or the panel over the 3D world (post-open.tsx).
-  const openPost = usePostNavigate();
+  const navigate = useNavigate();
   const router = useRouter();
   const actualId = item.actualId ?? item.id;
   // Read the viewer from the ONE root-level session subscription (shared
@@ -236,7 +234,7 @@ export function RMHarkCard({ item }: RMHarkCardProps) {
     // `resetScroll: false` defers the scroll reset to the destination's commit (useScrollRestoration handles it) so the
     // feed doesn't visibly scroll up; going back then restores the exact feed position. No transition (M8): a route
     // change swaps content, and the speed comes from the preload above.
-    openPost(postHref(item.user, actualId), { resetScroll: false });
+    navigate({ to: postHref(item.user, actualId), resetScroll: false });
   };
 
   // Keyboard equivalent of the card click. Every `<Link>` inside a card points at
@@ -248,7 +246,7 @@ export function RMHarkCard({ item }: RMHarkCardProps) {
   usePostAction(
     item.id,
     'open',
-    () => openPost(postHref(item.user, actualId), { resetScroll: false }),
+    () => navigate({ to: postHref(item.user, actualId), resetScroll: false }),
     openable,
   );
   const handleCardKeyDown = (e: React.KeyboardEvent) => {
@@ -256,7 +254,7 @@ export function RMHarkCard({ item }: RMHarkCardProps) {
     // Let a focused link/button inside the card handle its own activation.
     if ((e.target as HTMLElement).closest('a, button, [role="button"]')) return;
     e.preventDefault();
-    openPost(postHref(item.user, actualId), { resetScroll: false });
+    navigate({ to: postHref(item.user, actualId), resetScroll: false });
   };
 
   return (
@@ -269,8 +267,6 @@ export function RMHarkCard({ item }: RMHarkCardProps) {
       role={openable ? 'link' : undefined}
       // The current post of the feed keys (j / k): a real focus target, in the Tab order when the card opens.
       data-feed-post={item.id}
-      // The row opens its thread by script, with no link to it: the 3D world reads its address from here.
-      data-post-href={openable && item.user ? postHref(item.user, actualId) : undefined}
       tabIndex={openable ? 0 : -1}
       className={item.pending ? 'pointer-events-none opacity-60 select-none' : 'cursor-pointer'}
       onClick={item.pending ? undefined : handleCardClick}
@@ -525,14 +521,14 @@ export function RMHarkCard({ item }: RMHarkCardProps) {
                 if (window.getSelection()?.toString()) return;
                 if ((e.target as HTMLElement).closest('a, button')) return;
                 if (freshOriginalUser && item.original) {
-                  openPost(postHref(freshOriginalUser, item.original.id), { resetScroll: false });
+                  navigate({ to: postHref(freshOriginalUser, item.original.id), resetScroll: false });
                 }
               }}
               onKeyDown={(e) => {
                 if ((e.key === 'Enter' || e.key === ' ') && freshOriginalUser && item.original) {
                   e.preventDefault();
                   e.stopPropagation();
-                  openPost(postHref(freshOriginalUser, item.original.id), { resetScroll: false });
+                  navigate({ to: postHref(freshOriginalUser, item.original.id), resetScroll: false });
                 }
               }}
               className="mt-3 cursor-pointer border-s-2 border-site-border ps-3"

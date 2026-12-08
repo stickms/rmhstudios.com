@@ -20,13 +20,6 @@
 //            flips, data-open is set, the pins are visible and inside the viewport); Escape closes it and focus returns
 //            to the button; once the move is over, frames stop again (nothing pending, nothing requested)
 //
-// Every check above runs with the flyover OFF (`localStorage['rmh-flyover'] = 'off'` before load). Then the flyover
-// pass, with the flyover ON (it is a stylesheet on the scroll timeline, components/flyover/flyover.css):
-//   still    at rest under reduced motion the page requests no frame, as with it off (the sheet runs no script)
-//   rows     on `/`, the surface's rows carry the scroll-driven animations, and the rows in the middle of the
-//            viewport are untransformed and fully opaque (readable)
-//   budget   a scripted scroll: p95 of the frame deltas <= 16.7 ms at 1280 x 800, <= 20 ms at 390 x 844 under 4x CPU
-//            throttling (reported always, asserted with SITE_REST_STRICT_FRAMES=1: a software-GL box renders slower)
 // Exits 1 on the first failure.
 // ─────────────────────────────────────────────────────────────────────────────
 import assert from 'node:assert/strict';
@@ -35,15 +28,6 @@ import { chromium } from 'playwright';
 const BASE = (process.env.BASE_URL ?? 'http://localhost:7005').replace(/\/$/, '');
 const ROUTES = ['/', '/terms', '/settings'];
 const WINDOW_MS = 1500;
-
-/** Runs before any page script: the flyover is OFF, so the original experience is what is measured. */
-function flyoverOff() {
-  try {
-    localStorage.setItem('rmh-flyover', 'off');
-  } catch {
-    /* storage blocked: the page still renders */
-  }
-}
 
 /** Runs before any page script: counts frames asked for, WebGL contexts, workers and observers. */
 function instrument() {
@@ -147,7 +131,6 @@ try {
     // Reduced motion: whatever a page moves by itself (the globe's idle drift in lib/globe, a 15 Hz tick, is one such
     // thing) must stop here. The drift itself is bounded in its own block below.
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
-    await context.addInitScript(flyoverOff);
     await context.addInitScript(instrument);
     const page = await context.newPage();
     await page.goto(BASE + route, { waitUntil: 'load' });
@@ -170,7 +153,6 @@ try {
   // ── The drift is a low tick, not a frame loop ──────────────────────────────
   {
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-    await context.addInitScript(flyoverOff);
     await context.addInitScript(instrument);
     const page = await context.newPage();
     await page.goto(BASE + '/', { waitUntil: 'load' });
@@ -183,100 +165,6 @@ try {
     await context.close();
   }
 
-  // ── The flyover pass (components/flyover/flyover.css) ──────────────────────────────────────────────────────
-  // With the flyover ON. Rest first, under reduced motion so the globe's drift is still, as for the flat pages above:
-  // reduced motion also stamps the flyover off, so the rest check is made with the stylesheet forced on (the
-  // attribute removed by hand) to hold that the sheet itself asks for nothing.
-  {
-    const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
-    await context.addInitScript(instrument);
-    const page = await context.newPage();
-    await page.goto(BASE + '/', { waitUntil: 'load' });
-    await page.evaluate(() => document.documentElement.removeAttribute('data-flyover'));
-    await page.waitForTimeout(4000);
-    const rest = await sampleRest(page, WINDOW_MS);
-    log(`flyover    at rest: rAF requested ${rest.requested}, max pending ${rest.maxPending}`);
-    assert.equal(rest.requested, 0, `flyover at rest: ${rest.requested} requestAnimationFrame calls`);
-    assert.equal(rest.maxPending, 0, 'flyover at rest: a requestAnimationFrame callback was pending');
-    await context.close();
-  }
-  {
-    const strict = Boolean(process.env.SITE_REST_STRICT_FRAMES);
-    const scrollFrames = (page, ms) =>
-      page.evaluate(
-        (ms) =>
-          new Promise((resolve) => {
-            const raf = window.__nativeRaf ?? window.requestAnimationFrame.bind(window);
-            const deltas = [];
-            const start = performance.now();
-            let last = start;
-            let dir = 8;
-            const step = (t) => {
-              deltas.push(t - last);
-              last = t;
-              const y = window.scrollY;
-              window.scrollBy(0, dir);
-              if (window.scrollY === y) dir = -dir;
-              if (t - start < ms) raf(step);
-              else {
-                const sorted = deltas.slice(1).sort((a, b) => a - b);
-                resolve({ n: sorted.length, p50: sorted[Math.floor(sorted.length * 0.5)] ?? 0, p95: sorted[Math.floor(sorted.length * 0.95)] ?? 0 });
-              }
-            };
-            raf(step);
-          }),
-        ms,
-      );
-    const cases = [
-      { name: '1280', ctx: { viewport: { width: 1280, height: 800 } }, throttle: 1, limit: 16.7 },
-      { name: '390', ctx: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, throttle: 4, limit: 20 },
-    ];
-    for (const c of cases) {
-      const context = await browser.newContext(c.ctx);
-      await context.addInitScript(instrument);
-      await context.addInitScript(() => {
-        try {
-          localStorage.setItem('rmh-welcome-seen-v1', '1');
-          localStorage.setItem('rmh-lang-picked-v1', '1');
-        } catch {
-          /* storage blocked */
-        }
-      });
-      const page = await context.newPage();
-      await page.goto(BASE + '/', { waitUntil: 'load' });
-      await page.waitForTimeout(2500);
-      const flying = await page.evaluate(() => document.documentElement.getAttribute('data-flyover') !== 'off');
-      assert.ok(flying, `flyover ${c.name}: html[data-flyover='off'] with motion allowed and the setting On`);
-      await page.evaluate(() => window.scrollTo(0, Math.round(document.documentElement.scrollHeight * 0.3)));
-      await page.waitForTimeout(400);
-      const rows = await page.evaluate(() => {
-        // Rows lie flat (Shopify's panels never turn); the depth is the sky canvas behind them (docs/flyover.md).
-        const els = [...document.querySelectorAll('[data-flyover-surface] .spine-item')];
-        const mid = els.filter((el) => {
-          const r = el.getBoundingClientRect();
-          return r.top > innerHeight * 0.3 && r.bottom < innerHeight * 0.7;
-        });
-        const bent = mid.filter((el) => {
-          const cs = getComputedStyle(el);
-          const t = cs.transform;
-          const identity = t === 'none' || /^matrix(3d)?\((1, 0, 0, 1, 0, 0|1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)\)$/.test(t);
-          return !identity || Number(cs.opacity) < 0.999;
-        });
-        return { rows: els.length, mid: mid.length, bent: bent.length };
-      });
-      log(`flyover    ${c.name}: ${rows.rows} rows, ${rows.mid} in the reading band, ${rows.bent} of those turned or faded`);
-      assert.ok(rows.rows > 0, `flyover ${c.name}: no row on the flying surface`);
-      assert.equal(rows.bent, 0, `flyover ${c.name}: a row in the reading band is turned or faded`);
-      const cdp = await context.newCDPSession(page);
-      if (c.throttle > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: c.throttle });
-      const ft = await scrollFrames(page, 4000);
-      if (c.throttle > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
-      log(`flyover    ${c.name}: scroll p50 ${ft.p50.toFixed(1)} ms, p95 ${ft.p95.toFixed(1)} ms over ${ft.n} frames (limit ${c.limit})`);
-      if (strict) assert.ok(ft.p95 <= c.limit, `flyover ${c.name}: scroll p95 ${ft.p95.toFixed(1)} ms over ${c.limit}`);
-      await context.close();
-    }
-  }
-
   // ── The phone globe ────────────────────────────────────────────────────────
   const phone = await browser.newContext({
     reducedMotion: 'reduce',
@@ -285,7 +173,6 @@ try {
     isMobile: true,
     hasTouch: true,
   });
-  await phone.addInitScript(flyoverOff);
   await phone.addInitScript(instrument);
   const page = await phone.newPage();
   await page.goto(BASE + '/', { waitUntil: 'load' });

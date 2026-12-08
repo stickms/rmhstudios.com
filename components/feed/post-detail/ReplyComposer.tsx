@@ -41,7 +41,7 @@ export function ReplyComposer({
 
   if (!sessionUser) {
     return (
-      <SpineItem dot={false} data-fly="composer" className="flex flex-wrap items-center justify-between gap-3">
+      <SpineItem dot={false} className="flex flex-wrap items-center justify-between gap-3">
         <p className="t-body text-site-text-muted">
           {t('sign-in-to-reply', { defaultValue: 'Sign in to reply' })}
         </p>
@@ -55,7 +55,7 @@ export function ReplyComposer({
   }
 
   return (
-    <SpineItem as="section" dot={false} data-fly="composer" aria-label={t('reply', { defaultValue: 'Reply' })}>
+    <SpineItem as="section" dot={false} aria-label={t('reply', { defaultValue: 'Reply' })}>
       {post?.replyControl && post.replyControl !== 'EVERYONE' && (
         <p className="t-meta mb-3">
           {post.replyControl === 'FOLLOWING'

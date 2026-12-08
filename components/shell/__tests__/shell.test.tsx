@@ -21,8 +21,6 @@ vi.mock('@tanstack/react-router', () => ({
     return createElement('a', { href: to, ...props }, children);
   },
   useNavigate: () => () => {},
-  // The world's host preloads Explore from the home page once idle (components/world/WorldHost.tsx).
-  useRouter: () => ({ preloadRoute: () => Promise.resolve() }),
   // No static document is matched here: the shell draws its normal, app-running form (lib/static-document.ts).
   useMatches: ({ select }: { select?: (matches: unknown[]) => unknown } = {}) => (select ? select([]) : []),
   useRouterState: ({ select }: { select: (s: unknown) => unknown }) =>

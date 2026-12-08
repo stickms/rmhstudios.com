@@ -37,7 +37,6 @@ const BESIDE_LEAD = 4;
  */
 export function NewsFront({ data, search }: { data: NewsFrontData; search: NewsFrontSearch }) {
   const { t } = useTranslation('c-news');
-  // Flyover (26): pages are links, so the list has ended once the page has hydrated.
   const navigate = useNavigate();
   const [query, setQuery] = useState(search.q ?? '');
   useEffect(() => setQuery(search.q ?? ''), [search.q]);
@@ -124,11 +123,7 @@ export function NewsFront({ data, search }: { data: NewsFrontData; search: NewsF
         // The lead and its four neighbours sit side by side only where the column is wide enough for both (a container
         // query: the shell's margin column takes the room a viewport breakpoint would assume); otherwise they stack.
         // Stacked, a rule divides the lead from the rows under it (R3); side by side, the vertical rule does.
-        <section
-          aria-label={t('top-stories-label', { defaultValue: 'Top stories' })}
-          className="@container"
-          data-flyover-surface="reading"
-        >
+        <section aria-label={t('top-stories-label', { defaultValue: 'Top stories' })} className="@container">
           <div className="border-b border-site-border pb-6 @3xl:grid @3xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] @3xl:gap-6">
             <Link to="/news/$slug" params={{ slug: lead.slug }} className="group block space-y-3 pt-4 pb-6 @3xl:pb-0">
               <NewsPicture src={lead.image} className="aspect-[16/9] w-full" eager />
@@ -146,11 +141,7 @@ export function NewsFront({ data, search }: { data: NewsFrontData; search: NewsF
       ) : null}
 
       {latest.length > 0 ? (
-        <section
-          aria-labelledby={lead ? 'news-latest' : undefined}
-          className={lead ? 'pt-6' : undefined}
-          data-flyover-surface="reading"
-        >
+        <section aria-labelledby={lead ? 'news-latest' : undefined} className={lead ? 'pt-6' : undefined}>
           {lead ? (
             <h2 id="news-latest" className="t-heading">
               {t('latest', { defaultValue: 'Latest' })}

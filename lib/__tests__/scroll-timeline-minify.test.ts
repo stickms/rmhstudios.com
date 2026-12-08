@@ -4,7 +4,7 @@
  * The build minifies CSS with Lightning CSS (Vite's default), which folds a rule's `animation` shorthand and a separate
  * `animation-timeline` into one shorthand: `animation: linear both x view()`. Browsers do not accept a timeline inside
  * the shorthand, so they drop the whole declaration and the element never animates. The source looks right and works
- * when it is loaded unminified, so only the built CSS shows it. That shipped once: the flyover's rows never moved
+ * when it is loaded unminified, so only the built CSS shows it. That shipped once: a page's scroll-driven rows never moved
  * (2026-12-05). Write the longhands (`animation-name`, `animation-timing-function`, `animation-fill-mode`,
  * `animation-timeline`, ...) in any rule that sets a timeline.
  *
@@ -37,7 +37,7 @@ const MERGED = /animation:[^;}]*(?:view\(|scroll\(|[\s,]--[\w-]+)[^;}]*/g;
 
 describe('scroll-driven animations after minifying', () => {
   it('finds the stylesheets that use them', () => {
-    expect(sheets).toContain('components/flyover/flyover.css');
+    expect(sheets.length).toBeGreaterThan(0);
   });
 
   it.each(sheets)('%s keeps its timelines out of the animation shorthand', (file) => {
@@ -48,15 +48,6 @@ describe('scroll-driven animations after minifying', () => {
       errorRecovery: true,
     }).code.toString();
     expect(code.match(MERGED) ?? []).toEqual([]);
-  });
-
-  it("gives the flyover's view timelines an explicit inset", () => {
-    // A bare `view()` takes the root's `scroll-padding` (114px at the top) as its inset, so a row near the top of a page
-    // counted as already leaving and lay folded at rest (2026-12-05). Strip the comments, then look at the timelines.
-    const css = readFileSync(join(root, 'components/flyover/flyover.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-    const timelines = [...css.matchAll(/animation-timeline:([^;{}]+);/g)].map((m) => m[1]!.trim());
-    expect(timelines.length).toBeGreaterThan(0);
-    expect(timelines.filter((t) => /view\(\s*\)/.test(t))).toEqual([]);
   });
 
   it('catches the shape that broke (the detector is not vacuous)', () => {

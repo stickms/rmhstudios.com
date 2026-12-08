@@ -297,7 +297,7 @@ export function ExploreColumn({
   const arrival = useArrival(!hasQuery || !(loading && !hasResults));
 
   return (
-    <div className="explore-column" data-flyover-surface="discovery">
+    <div className="explore-column">
       {/* Tabs first, then the field — the shared page order (`PageTabs`). The
           field is an ordinary control that filters within whichever tab is
           selected, not the page's header; the title is `PageLayout`'s. */}

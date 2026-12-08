@@ -229,7 +229,7 @@ export default function HomeComposerSignedIn({ arrival }: { arrival?: string }) 
       // client mount after the fallback (components/ui/arrive#useSuspenseArrival).
       suppressHydrationWarning
       data-slot="home-composer"
-      data-fly="composer"
+
       onPointerEnter={() => void loadComposeBox()}
       onFocus={() => void loadComposeBox()}
     >
@@ -345,7 +345,13 @@ export default function HomeComposerSignedIn({ arrival }: { arrival?: string }) 
             post={
               <>
                 {remaining <= 20 && <span className={`t-meta me-3 ${counterToneClass(remaining)}`}>{remaining}</span>}
-                <Button type="button" variant="primary" size="compact" disabled={!canSubmit} onClick={() => void handleSubmit()}>
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="compact"
+                  disabled={!canSubmit}
+                  onClick={() => void handleSubmit()}
+                >
                   {t('post-button', {
                     defaultValue: 'Post',
                   })}

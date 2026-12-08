@@ -15,8 +15,8 @@ html:has(.site-shell) {
   /* Meta (handles, times, counts, the foot) is the muted token, never a lighter grey: T1 and A1 hold under Editions.
      It stays a step quieter than the body by its size and face (12px mono), not by its colour. */
   --ed-faint: var(--site-text-muted);
-  /* Opaque: the same colour as the ink at 6% over the ground, so the sky passes behind a panel and never under its
-     words (FA7), as it already does behind the margin's notes. */
+  /* Opaque: the same colour as the ink at 6% over the ground, so a panel never lets what is behind it show through
+     its words (FA7), as the margin's notes do not. */
   --ed-panel: color-mix(in srgb, var(--site-text) 6%, var(--site-bg));
   --ed-hair: var(--site-border);
   --ed-hair-strong: color-mix(in srgb, var(--site-text) 28%, transparent);
@@ -320,10 +320,6 @@ html.ios-webkit .ed-bar {
 html:not(.ios-webkit):not(.app-route)
   .site-shell
   :is(
-    .site-main
-      [data-slot='site-main-column']:not([data-flyover-surface]:not([data-flyover-surface='reading'])):not(
-        :has([data-flyover-surface]:not([data-flyover-surface='reading']))
-      ),
     .site-margin__notes,
     .site-margin__dock,
     .site-margin__group,
@@ -337,42 +333,11 @@ html:not(.ios-webkit):not(.app-route)
   background-attachment: fixed;
 }
 
-/* ── The sky: a graph in depth behind the page ───────────────────────────────────────────────────────────────────── */
+/* ── The frame ────────────────────────────────────────────────────────────────────────────────────────────────────── */
 
-/* Shopify's panels lie flat over a graph the reader flies through (components/flyover/canvas/stage.ts, "Sky"). The
-   canvas covers the window behind the frame, from 1024px, while the flyover is on; it takes no pointer. iOS never
-   renders it (a fixed full-window layer tints Safari's bars) and keeps the sky's tiles, as do phones. */
 .site-shell {
   position: relative;
   isolation: isolate;
-}
-.ed-sky {
-  display: none;
-}
-@supports (animation-timeline: view()) {
-  @media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
-    html:not([data-flyover='off'], [data-flyover-page='off'], .ios-webkit) .ed-sky {
-      display: block;
-      position: fixed;
-      inset: 0;
-      z-index: -1;
-      inline-size: 100%;
-      block-size: 100%;
-      pointer-events: none;
-      color: var(--site-text);
-    }
-    html:not([data-flyover='off'], [data-flyover-page='off'], .ios-webkit)
-      .site-shell[data-fly-canvas-live]
-      .site-main::before,
-    html:not([data-flyover='off'], [data-flyover-page='off'], .ios-webkit)
-      .site-shell[data-fly-canvas-live]
-      .site-main::after {
-      display: none;
-    }
-  }
-}
-html.ios-webkit .ed-sky {
-  display: none;
 }
 
 /* ── Content: panels ──────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -384,37 +349,19 @@ html.ios-webkit .ed-sky {
   max-inline-size: 1080px;
   margin-inline: auto;
 }
-/* Only a page of panels (the feed, a profile, a thread, a collection: a `data-flyover-surface` other than reading) uses
-   that width. Every other page was laid out for Steel's reading measure (L5), so its content capped near 640px sat
-   against the start of a 1080px column. It takes a 720px column, centred, and its content centres with it (owner,
-   2026-12-05: "perform a sitewide centering audit"). Desktop only; a phone's column is the window. */
+/* From 1024px the column is a 720px measure, centred, and its content centres with it (owner, 2026-12-05: "perform a
+   sitewide centering audit"). A phone's column is the window. */
 @media (min-width: 1024px) {
-  .site-main
-    [data-slot='site-main-column']:not([data-wide]):not(
-      :has([data-flyover-surface]:not([data-flyover-surface='reading']))
-    ) {
+  .site-main [data-slot='site-main-column']:not([data-wide]) {
     max-inline-size: 720px;
   }
-}
-/* A page that is not panels (settings, a form, a list of rows on rules: no `data-flyover-surface` but reading) is one
-   sheet of the ground over the sky, so no line of the graph runs under its words (FA7; owner, 2026-12-06: "make
-   everything readable"). The sky still passes behind the index, the notes and the gutters, and between a feed's panels.
-   A spread shadow carries the ground 6px past the column, as the sky's own clearing does round a block of words
-   (components/flyover/canvas/stage.ts, CLEAR_PAD), so a line stops short of the text rather than at it. A shadow, not
-   an outline: forced colours drop shadows but would draw an outline as a 6px system-colour frame. */
-.site-main
-  [data-slot='site-main-column']:not([data-flyover-surface]:not([data-flyover-surface='reading'])):not(
-    :has([data-flyover-surface]:not([data-flyover-surface='reading']))
-  ) {
-  background: var(--ed-ground);
-  box-shadow: 0 0 0 6px var(--ed-ground);
 }
 .site-shell .t-title {
   font-weight: 500;
   letter-spacing: -0.02em;
 }
 /* The home feed's panels have their own title above them on a phone ("Today"): it stands on the ground too,
-   a sheet as wide as its word and 6px past it, so the sky's lines pass behind it rather than through it. */
+   a sheet as wide as its word and 6px past it. */
 @media (max-width: 1023.98px) {
   .site-main [data-slot='home-title'] {
     inline-size: fit-content;
@@ -466,7 +413,7 @@ html.ios-webkit .ed-sky {
 /* A numbered station (`data-numbered`: a profile's periods, a settings group) is the edition's section head: the
    number in the muted mono, the word in the ink, and a hairline running on to the column's end. Opt-in, because a
    station is also an article's `##`, a chat's day and a search group, where a number means nothing or changes as older
-   days load. It stands on the ground, so the sky passes behind the head and never under its words. Block, not flex, so
+   days load. It stands on the ground. Block, not flex, so
    a head with inline markup flows as text: the number is an inline box before the words, and the hairline an inline
    box after them, as wide as the column and clipped at its end. The number is decoration (its alternative text is
    empty): a reader hears the word alone. A browser without the alternative-text syntax keeps the first `content`. */
@@ -508,11 +455,8 @@ html.ios-webkit .ed-sky {
   vertical-align: middle;
 }
 
-/* A row is a panel: the ink at 6% over the ground, the border as its hairline, square corners, 24px in, 16px between.
-   A small hollow square marks it in the gutter, as the edition marks each of its panels. A page's own head (a profile,
-   a community) and a profile's activity are panels too, so the sky never passes behind their words either. */
-.site-shell [data-flyover-surface] .spine-item,
-.site-shell [data-flyover-surface] > article,
+/* A page's own head (a profile, a community) and a profile's activity are panels: the ink at 6% over the ground, the
+   border as its hairline, square corners. */
 .site-shell :is(.profile-head, [data-slot='community-header'], [data-slot='profile-activity']) {
   position: relative;
   margin-block-end: 16px;
@@ -521,215 +465,11 @@ html.ios-webkit .ed-sky {
   border: 1px solid var(--ed-hair);
   border-radius: 0;
 }
-.site-shell [data-flyover-surface] .spine-item:last-child {
-  border-block-end: 1px solid var(--ed-hair);
-}
-.site-shell [data-flyover-surface] .spine-item::after {
-  content: '';
-  position: absolute;
-  inset-inline-start: 9px;
-  inset-block-start: 29px;
-  inline-size: 5px;
-  block-size: 5px;
-  border: 1px solid var(--ed-ink);
-}
-/* The marker fills for the panel you are on (pointer over it, or focus in it, as j and k move it), as the index's dot
-   fills for the page you are on: a state, not a motion, and shape as well as colour (A2). */
-.site-shell [data-flyover-surface] .spine-item:is(:hover, :focus-within)::after {
-  background: var(--ed-ink);
-}
-.site-shell [data-flyover-surface] .spine-item .t-heading,
-.site-shell [data-flyover-surface] .spine-item [data-slot='author-name'] {
-  font-size: 18px;
-  font-weight: 500;
-  line-height: 22px;
-  letter-spacing: 0.01em;
-  color: var(--ed-ink);
-}
-/* Body text is set for reading (owner, 2026-12-06: "ensure pure readability"): a post runs to 280 characters, five
-   lines, not the edition's two-line blurb, so it takes 17/26 at 400 in the ink, a 1.53 ratio, and its lines stop at
-   30em, at most about 66 characters (62ch measured 84 in DM Sans, whose zero is wider than its average letter). Names
-   and titles above keep the edition's 18/22 500. A post follows its own script's direction, so an English post in
-   Arabic chrome starts at the left and clamps at its own end. */
-.site-shell [data-flyover-surface] .spine-item .t-post {
-  font-size: 17px;
-  font-weight: 400;
-  line-height: 26px;
-  letter-spacing: 0;
-  color: var(--ed-ink);
-}
-/* A body line in a panel (a translation, "Read more", "Show this thread", a quoted post, a row's description) takes
-   the post's size and leading only. Its weight and colour stay its own, so "Read more" keeps its 500, "Show this
-   thread" its 600 and a description its muted ink. */
-.site-shell [data-flyover-surface] .spine-item .t-body {
-  font-size: 17px;
-  line-height: 26px;
-  letter-spacing: 0;
-}
-.site-shell [data-flyover-surface] .spine-item .t-post {
-  max-inline-size: 30em;
-  /* With dir="auto" the block sits at its own script's start, not the page's: English in Arabic chrome hugs the left. */
-  margin-inline-end: auto;
-  unicode-bidi: plaintext;
-  /* Arabic chrome sets body { text-align: right } (page-motion.css), which a post would inherit literally. */
-  text-align: start;
-}
 /* The post page's own text (feed.css, 19px) is read like a post: at 400 with no tracking, not the shell's 500 at 0.01em,
    which is set for names and controls. */
 .site-shell .post-page__text {
   font-weight: 400;
   letter-spacing: 0;
-}
-/* RMHarkCard's anatomy as the home row's: the avatar beside the name line, the body under both at the panel's own
-   padding rather than hung beside a 40px avatar gutter (one post anatomy on the site). */
-.site-shell [data-flyover-surface] .spine-item [data-slot='post-anatomy'] {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  /* No row gap: each child already brings its own margin (mt-1, mt-2, mt-3), which a row gap would add to. */
-  gap: 0 12px;
-  align-items: center;
-}
-.site-shell [data-flyover-surface] .spine-item [data-slot='post-anatomy'] > :first-child {
-  align-self: center;
-}
-.site-shell [data-flyover-surface] .spine-item [data-slot='post-main'] {
-  display: contents;
-}
-.site-shell [data-flyover-surface] .spine-item [data-slot='post-main'] > * {
-  grid-column: 1 / -1;
-  min-inline-size: 0;
-}
-.site-shell [data-flyover-surface] .spine-item [data-slot='post-main'] > :first-child {
-  grid-column: 2;
-}
-.site-shell [data-flyover-surface] .spine-item [data-slot='avatar'] {
-  border-radius: 0;
-}
-/* The three dots sit in the panel's top corner, in its padding, as on the home row (feed.css, .feed-row__menu): every
-   panel's menu lines up at one edge, whether its post has a picture beside the words or not. */
-.site-shell [data-flyover-surface] .spine-item [data-slot='post-menu'] {
-  position: absolute;
-  inset-block-start: 22px;
-  inset-inline-end: 0;
-}
-/* From 1024px RMHarkCard's picture sits beside the words, as the home row's does: the words take the first half (the
-   avatar, the name line and the text under both), an 8px spacer and the gaps make the home row's 32px between the
-   halves, and the picture takes the second half. As on the home row, a fourth row soaks up the height only when the
-   picture is the taller side, and the actions run under both. */
-@media (min-width: 1024px) {
-  .site-shell
-    [data-flyover-surface]
-    .spine-item
-    [data-slot='post-anatomy']:has(> [data-slot='post-main'] [data-slot='post-media']) {
-    grid-template-columns: auto minmax(0, 1fr) 8px minmax(0, calc(50% - 16px));
-    grid-template-rows: auto auto auto 1fr;
-  }
-  /* A post with a content warning that is labelled, or covered and shown (ContentWarningCover), has its words and
-     picture inside the cover's boxes; those boxes give their children to the grid, so it is laid out the same. A
-     covered region that is still hidden keeps `hidden`. */
-  .site-shell
-    [data-flyover-surface]
-    .spine-item
-    [data-slot='post-main']:has([data-slot='post-media'])
-    > [data-slot='cw-wrap'],
-  .site-shell
-    [data-flyover-surface]
-    .spine-item
-    [data-slot='post-main']:has([data-slot='post-media'])
-    > [data-slot='cw-wrap']
-    > [data-slot='cw-region']:not([hidden]) {
-    display: contents;
-  }
-  .site-shell [data-flyover-surface] .spine-item [data-slot='post-main']:has([data-slot='post-media']) > *,
-  .site-shell
-    [data-flyover-surface]
-    .spine-item
-    [data-slot='post-main']:has([data-slot='post-media'])
-    > [data-slot='cw-wrap']
-    > :not([data-slot='post-media']),
-  .site-shell
-    [data-flyover-surface]
-    .spine-item
-    [data-slot='post-main']:has([data-slot='post-media'])
-    > [data-slot='cw-wrap']
-    > [data-slot='cw-region']
-    > :not([data-slot='post-media']) {
-    grid-column: 1 / 3;
-    align-self: start;
-  }
-  .site-shell [data-flyover-surface] .spine-item [data-slot='post-main']:has([data-slot='post-media']) > :first-child {
-    grid-column: 2;
-    align-self: center;
-  }
-  .site-shell [data-flyover-surface] .spine-item [data-slot='post-main'] [data-slot='post-media'] {
-    grid-column: 4;
-    grid-row: 1 / 5;
-    margin-block-start: 0;
-  }
-  .site-shell [data-flyover-surface] .spine-item [data-slot='post-main']:has([data-slot='post-media']) > .feed-actions {
-    grid-column: 1 / -1;
-  }
-}
-
-/* A post with a picture or a link card is two columns on a wide screen, words left and the picture right. */
-@media (min-width: 1024px) {
-  /* The words take the first three rows (author, text, Read more) and a fourth that soaks up the height only when the
-     picture is the taller side, so the actions follow the taller of the two with no empty band. */
-  .site-shell [data-flyover-surface] .spine-item:has([data-fly='media']) > a.block {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: auto auto auto 1fr;
-    column-gap: 32px;
-    align-items: start;
-  }
-  .site-shell [data-flyover-surface] .spine-item:has([data-fly='media']) > a.block > * {
-    grid-column: 1;
-  }
-  .site-shell [data-flyover-surface] .spine-item:has([data-fly='media']) > a.block > [data-fly='media'] {
-    grid-column: 2;
-    grid-row: 1 / 5;
-    margin-block-start: 0;
-  }
-}
-@media (min-width: 1024px) {
-  .site-shell
-    [data-flyover-surface]
-    .spine-item:has(> :is(.arrive-group:not(:empty), a.rounded-site)):not(:has([data-fly='media'])) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    column-gap: 32px;
-    align-items: start;
-  }
-  .site-shell
-    [data-flyover-surface]
-    .spine-item:has(> :is(.arrive-group:not(:empty), a.rounded-site)):not(:has([data-fly='media']))
-    > * {
-    grid-column: 1;
-  }
-  .site-shell
-    [data-flyover-surface]
-    .spine-item:not(:has([data-fly='media']))
-    > :is(.arrive-group:not(:empty), a.rounded-site) {
-    grid-column: 2;
-    grid-row: 1 / span 3;
-    margin-block-start: 0;
-  }
-  .site-shell [data-flyover-surface] .spine-item > :is(.arrive-group, a.rounded-site) > * {
-    margin-block-start: 0;
-  }
-}
-/* Square corners inside a panel, as the edition's pictures. */
-.site-shell
-  [data-flyover-surface]
-  .spine-item
-  :is(img:not(.emoji):not([data-slot='automated-badge'] *), video, .rounded-site, [class*='rounded-site']):not(
-    [data-slot='button']
-  ) {
-  border-radius: 0;
-}
-.site-shell [data-flyover-surface] .spine-item a.rounded-site :is(.t-body, .t-heading) {
-  font-size: 15px;
-  line-height: 19px;
 }
 
 /* Actions are the edition's dark pills. */
@@ -780,7 +520,7 @@ html.ios-webkit .ed-sky {
   border-color: var(--ed-hair-strong);
 }
 
-/* Tabs: monospace, a white rule under the current one. The strip stands on the ground, so the sky passes behind it. */
+/* Tabs: monospace, a white rule under the current one. The strip stands on the ground. */
 .site-shell [data-slot='liquid-tabs'] button {
   font-family: var(--site-font-mono);
   font-weight: 400;
@@ -788,14 +528,7 @@ html.ios-webkit .ed-sky {
 /* Only a strip that stands on the ground itself: one inside a panel keeps the panel's fill, not a ground band. */
 .site-main
   [data-slot='liquid-tabs']:not(
-    :is(
-        .spine-item,
-        [data-flyover-surface] > article,
-        .profile-head,
-        [data-slot='community-header'],
-        [data-slot='profile-activity']
-      )
-      *
+    :is(.spine-item, .profile-head, [data-slot='community-header'], [data-slot='profile-activity']) *
   ) {
   background: var(--site-bg);
 }
@@ -821,7 +554,7 @@ html.ios-webkit .ed-sky {
      a scrollbar. The dock no longer sticks over the notes (site-shell.css): the column itself is what stays in view.
 
      The notes are one sheet of the ground, gaps between them included, and so is the dock, each carried 6px past its
-     edge by a spread shadow as the sky's own clearing is (FA7). The sky runs in the column's gutters and in the room between the two. */
+     edge by a spread shadow (FA7). */
   .site-margin__notes {
     display: flex;
     flex-direction: column;
@@ -894,11 +627,11 @@ html.ios-webkit .ed-sky {
 .site-margin__group {
   padding: 8px 12px;
   border: 1px solid var(--ed-hair);
-  /* The notes are solid, as Shopify's are, so the sky's lines pass behind them and never under their words. */
+  /* The notes are solid, as Shopify's are, so nothing behind them shows through their words. */
   background: var(--site-bg);
 }
 
-/* The foot is a note like the others: solid, so the sky passes behind its links rather than through them, and its words
+/* The foot is a note like the others: solid, and its words
    start on the notes' own inner edge. Its two columns take their words' width, spread to the note's edges, so "Help and
    feedback" stays on one line inside the padding. */
 .site-margin__foot {

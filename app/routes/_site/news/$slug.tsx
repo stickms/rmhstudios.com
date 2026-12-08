@@ -120,8 +120,6 @@ function NewsArticlePage() {
   const article = Route.useLoaderData();
   const { slug } = Route.useParams();
   const { p: passage } = Route.useSearch();
-  // Flyover (26): a wire story's excerpt is its reading surface (an editorial story's is `ArticleBody`); nothing loads after hydration.
-
   if (!article) {
     return (
       <PageLayout
@@ -170,7 +168,7 @@ function NewsArticlePage() {
           <section
             aria-labelledby="news-excerpt-heading"
             className="space-y-3 border-t border-site-border pt-6"
-            data-flyover-surface="reading"
+
            
           >
             <h2 id="news-excerpt-heading" className="t-label">

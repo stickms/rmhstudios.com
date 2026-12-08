@@ -10,8 +10,6 @@ import { useResolvedUser, useSession } from '@/components/Providers';
 import { useFreshUser } from '@/stores/userDisplayStore';
 import { Link, useLocation, useNavigate, useParams } from '@tanstack/react-router';
 import { RelatedPosts } from './RelatedPosts';
-import type { PostRemoval } from './RMHarkOverflowMenu';
-import type { FeedItem } from '@/lib/feed-types';
 import { AdminModerateButton } from '@/components/moderation/moderation-ui';
 import { PostArticle } from './post-detail/PostArticle';
 import { PostArticleSkeleton, ReplyListSkeleton } from './post-detail/PostSkeleton';
@@ -29,13 +27,6 @@ interface PostDetailProps {
   postId: string;
   /** The author and the post's rough size, from the route loader: what the page draws while the body loads. */
   seed?: PostSeed | null;
-  /**
-   * The post left the reader's view from its menu (deleted, its author blocked or muted). The page goes home; a post
-   * open over the 3D world closes instead (components/world/WorldPost.tsx).
-   */
-  onRemove?: (why: PostRemoval, post: FeedItem) => void;
-  /** The post's own address, where the router's location is another page's (a post open over the 3D world). */
-  pathname?: string;
 }
 
 /**
@@ -54,7 +45,7 @@ export function PostPageFrame({
 }) {
   const { t } = useTranslation('feed');
   return (
-    <div className={cn('post-page', className)} data-slot="site-main-column" data-flyover-surface="thread">
+    <div className={cn('post-page', className)} data-slot="site-main-column">
       <h1 className="sr-only">{title}</h1>
       <div className="post-page__back">
         <button type="button" onClick={() => window.history.back()} className="page-heading__back">
@@ -62,7 +53,7 @@ export function PostPageFrame({
           <span>{t('back', { defaultValue: 'Back' })}</span>
         </button>
       </div>
-      <Spine flyover="thread">
+      <Spine>
         {children}
       </Spine>
     </div>
@@ -128,12 +119,10 @@ export function PostRoutePending() {
   );
 }
 
-export function PostDetail({ postId, seed, onRemove, pathname: ownPathname }: PostDetailProps) {
+export function PostDetail({ postId, seed }: PostDetailProps) {
   const { t } = useTranslation('feed');
   const navigate = useNavigate();
-  const routerPathname = useLocation({ select: (l) => l.pathname });
-  // Sign-in from the reply field comes back here.
-  const pathname = ownPathname ?? routerPathname;
+  const pathname = useLocation({ select: (l) => l.pathname });
   const { post, setPost, comments, setComments, loading, loadingComments, notFound } =
     usePostData(postId);
   const { data: session } = useSession();
@@ -148,8 +137,6 @@ export function PostDetail({ postId, seed, onRemove, pathname: ownPathname }: Po
   const freshOriginalUser = useFreshUser(post?.original?.user);
   // Steel M9: on a cold open the post replaces its skeleton and fades in; a warm open (seeded from the feed card) does not.
   const arrival = useArrival(!loading);
-  // Flyover (20): the replies arrive as one list, so the thread has nothing more to load once they have.
-
   if (!loading && (notFound || !post)) {
     return (
       <div
@@ -190,7 +177,7 @@ export function PostDetail({ postId, seed, onRemove, pathname: ownPathname }: Po
       translation={translation}
       setPost={setPost}
       syncToFeed={syncToFeed}
-      onRemove={(why) => (onRemove ? onRemove(why, p) : void navigate({ to: '/' }))}
+      onRemove={() => navigate({ to: '/' })}
     />
   );
 

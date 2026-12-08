@@ -64,7 +64,7 @@ design-language
 plasmatic-jelly-design-language
 plasmatic-jelly-system
 page-consistency
-flyover
+explore-modal
 people
 adsense
 albums-storage

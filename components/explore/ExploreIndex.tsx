@@ -256,7 +256,7 @@ export function ExploreIndex({
   const caption = useStatCaption();
   if (model.hubs.length === 0) return null;
   return (
-    <section className="xi" aria-labelledby="explore-index-title" data-fly="index">
+    <section className="xi" aria-labelledby="explore-index-title">
       {/* The page's name again, set up the side of the hero on a wide screen like the title of the edition's base page,
           and across the top of it on a phone. The page's own <h1> stays the heading; this copy is decoration. */}
       <p className="xi-title" aria-hidden="true">

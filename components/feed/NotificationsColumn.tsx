@@ -462,7 +462,7 @@ export function NotificationsColumn({
 
 
   return (
-    <div data-flyover-surface="inbox">
+    <div>
       {!embedded && (
         <h1 className="t-title pb-3">
           {t('notifications-heading', { defaultValue: 'Notifications' })}

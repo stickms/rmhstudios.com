@@ -83,7 +83,9 @@ describe('ExploreIndex', () => {
     const withTotal = layoutExploreIndex([
       { id: 'people', href: '/explore?tab=people', leaves: [{ key: 'u', title: 'Ana', href: '/u/ana' }], total: 24 },
     ]);
-    expect(renderToString(<ExploreIndex model={withTotal} />)).toMatch(/People(<!-- -->)? <sup class="xi-hub__count">24<\/sup>/);
+    expect(renderToString(<ExploreIndex model={withTotal} />)).toMatch(
+      /People(<!-- -->)? <sup class="xi-hub__count">24<\/sup>/,
+    );
   });
 
   it('draws a stat card for each known number, and no stats block without one', () => {
@@ -109,7 +111,6 @@ describe('ExploreIndex', () => {
 
   it('leaves the web canvas for its stage, with the SVG web as the fallback', () => {
     expect(html).toContain('<canvas class="xi-canvas" data-xw-canvas="hero" aria-hidden="true"></canvas>');
-    expect(html).not.toContain('data-fly-canvas');
     expect(html).toContain('class="xi-lines xi-lines--wide"');
   });
 });

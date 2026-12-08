@@ -142,7 +142,7 @@ export function ReadAlongPage({ data }: { data: ReadAlongPageDTO }) {
     );
 
   return (
-    <div data-flyover-surface="discovery" className="flex flex-col px-4 py-4">
+    <div className="flex flex-col px-4 py-4">
       <Link to="/c/$slug" params={{ slug: data.communitySlug }} className="t-meta underline">
         <bdi>{data.communityName}</bdi>
       </Link>
