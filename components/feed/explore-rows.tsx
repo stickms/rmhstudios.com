@@ -84,7 +84,7 @@ export function CommunityRow({ community: c }: { community: Community }) {
 export function TrendingTag({ tag }: { tag: Tag }) {
   return (
     <span className="inline-flex items-center gap-1.5">
-      <Link to={`/tag/${tag.tag}` as string} className="font-medium">
+      <Link to={`/tag/${tag.tag}` as string} className="hit-slop font-medium">
         #{tag.tag}
       </Link>
       <span className="t-meta">{tag.count}</span>

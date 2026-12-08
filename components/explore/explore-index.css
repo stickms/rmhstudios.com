@@ -192,12 +192,26 @@
   translate: -50% -50%;
   display: grid;
   place-items: center;
-  /* A 32px target around a small mark (the K6 floor is met by the index rows, which name every hub). */
+  /* A 32px box around a small mark, so the focus ring sits close to it; the hit area below takes the touch target to
+     44px (design.md section 1) without making the ring or the look any larger. */
   min-width: 32px;
   min-height: 32px;
   color: var(--xw-label);
   text-decoration: none;
   outline-offset: 2px;
+}
+/* The 44px hit area, centred on the mark. Where two nodes' areas overlap, the one drawn above (a hub, or the leaf
+   pointed at) takes the tap, as the marks themselves do. */
+.xi-node::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  translate: -50% -50%;
+  border-radius: 50%;
+  corner-shape: round;
 }
 
 .xi-hub {
