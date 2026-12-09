@@ -309,8 +309,8 @@ export function Footer() {
         <div className="rmhc-footer-bottom">
           <span>{t('copyright', { defaultValue: '© 2026 RMH Cars, a house of RMH Studios' })}</span>
           <span>
-            {t('footer-note', {
-              defaultValue: 'The coachbuilt fleet is a design study: riders travel in their drivers’ own cars, matched by class.',
+            {t('footer-note-v2', {
+              defaultValue: 'Riders travel in their drivers’ own cars, matched by class.',
             })}
           </span>
         </div>

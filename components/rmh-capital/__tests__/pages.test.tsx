@@ -152,10 +152,10 @@ describe('server HTML', () => {
     expect(end).toBeGreaterThan(out.indexOf('data-rc-chapter="deals"'));
     expect(end).toBeLessThan(out.indexOf('class="rc-rail'));
     expect(out.slice(end, out.indexOf('class="rc-rail')).match(/data-rc-panel=""/g)).toBeNull();
-    // The end panel holds the wordmark in ink, the hexagon mark (its still), the site index and the only satire notice.
+    // The end panel holds the wordmark in ink, the hexagon mark (its still) and the site index. No satire notice.
     expect(out).toMatch(/<p [^>]*class="[^"]*rc-end-word[^"]*"[^>]*>(?:(?!<\/p>)[\s\S])*RMH(?:(?!<\/p>)[\s\S])*Capital/);
     expect(out).toMatch(/class="rc-scene rc-scene--square rc-endp-hex" data-rc-scene="hex"/);
-    expect(out.match(/class="rc-notice /g)?.length ?? 0).toBeGreaterThanOrEqual(1);
+    expect(out).not.toContain('rc-notice');
     // Opened at the start: no chapter asks the browser to scroll to it.
     expect(out).not.toContain('scroll-initial-target');
   });
@@ -266,7 +266,7 @@ describe('server HTML', () => {
     expect(out).toContain('rc-status-ribbon');
     for (const id of BUSINESS_IDS) expect(out).toContain(`href="/rmh-capital/businesses/${id}"`);
     expect(out.match(/class="rc-status-station-link/g)?.length).toBe(BUSINESS_IDS.length);
-    expect(out.match(/work of satire/g)?.length).toBe(1);
+    expect(out).not.toMatch(/work of satire/);
   });
 
   it('marks only the page being read as current, never the wordmark, and keeps the chrome out of the reading order', () => {

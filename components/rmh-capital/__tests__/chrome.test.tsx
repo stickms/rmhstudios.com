@@ -60,9 +60,9 @@ describe('the end panel', () => {
     expect(out).not.toMatch(/data-rc-scene="hex"[^>]*role="img"/);
   });
 
-  it('carries the motto, the index, the disclaimer, the satire notice and the copyright, each once', () => {
+  it('carries the motto, the index, the disclaimer and the copyright, each once, and no satire notice', () => {
     expect(tx.match(/Capital at every scale\./g)).toHaveLength(1);
-    expect(tx.match(/work of satire/g)).toHaveLength(1);
+    expect(tx).not.toMatch(/work of (satire|fiction)/);
     expect(tx.match(/does not constitute an offer/g)).toHaveLength(1);
     expect(tx.match(/All rights reserved/g)).toHaveLength(1);
     for (const h of ['Firm', 'Record', 'Connect']) expect(out).toContain(`<h2 class="rc-endp-h rc-t-small">${h}</h2>`);

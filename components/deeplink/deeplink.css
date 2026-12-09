@@ -324,7 +324,6 @@ html:has(.dl-root) body { background: #050b24; }
 .dl-root .dl-footer-mark { width: 28px; height: 28px; color: var(--dl-gilt); }
 .dl-root .dl-footer-line { font-family: var(--dl-fell); font-size: clamp(24px, 3vw, 32px); line-height: 1.2; font-style: italic; color: var(--dl-gilt-hi); max-width: 16em; text-wrap: balance; }
 .dl-root:lang(ar) .dl-footer-line { font-family: var(--dl-serif); font-style: normal; }
-.dl-root .dl-footer-note { font-size: 16px; line-height: 1.5; color: var(--dl-text-soft); max-width: 38em; text-wrap: pretty; }
 .dl-root .dl-footer-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 24px 32px; align-content: start; }
 .dl-root .dl-footer-head { font-size: 15px; font-variant-caps: all-small-caps; font-feature-settings: 'smcp', 'c2sc'; font-synthesis-small-caps: none; letter-spacing: 0.12em; color: var(--dl-gilt); margin-block-end: 6px; }
 .dl-root:lang(ar) .dl-footer-head { font-variant-caps: normal; letter-spacing: 0; }

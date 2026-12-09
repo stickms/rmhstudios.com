@@ -311,9 +311,9 @@ export function Footer() {
           <span>{t('venture-credit-2', { defaultValue: 'A venture from RMH Studios' })}</span>
         </div>
         <p className="ai-foot-note">
-          {t('footer.note', {
+          {t('footer.note-v2', {
             defaultValue:
-              'Adaptive Intelligence is fictional; cited literature is real. Everything here is computational: models, numerics and software. Nothing on this site is medical, and no simulation described claims to be conscious.',
+              'Everything here is computational (models, numerics and software). Nothing on this site is medical, and no simulation described claims to be conscious.',
           })}
         </p>
       </div>

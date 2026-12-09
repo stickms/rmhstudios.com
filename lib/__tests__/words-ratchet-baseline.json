@@ -115,12 +115,10 @@
       "cap.decoder-design.evaluation",
       "cap.decoder-design.method",
       "caps.list-caption",
-      "charter.what",
       "co.frontis-credit",
       "co.s3.sanity",
       "cs.n.fell",
       "eth.lede",
-      "footer.fiction",
       "gl.kalman.def",
       "gl.refit.def",
       "home.figs-2",
@@ -419,7 +417,6 @@
   "c-rmh-cars": {
     "mid-colon": [
       "brand-home",
-      "footer-note",
       "fx-crest-lede",
       "home-tariff-lede",
       "overlay-note",

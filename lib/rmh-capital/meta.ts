@@ -48,19 +48,19 @@ const BUSINESSES: Record<BusinessId, [string, string]> = {
 const DEALS: Record<DealId, [string, string]> = {
   'rmh-studios': [
     'RMHCombinator leads $50 PIPE in RMH Studios',
-    'RMHCombinator leads a $50 private investment in public equity in RMH Studios. RMH Capital is a work of satire; the transaction is fictional.',
+    'RMHCombinator leads a $50 private investment in public equity in RMH Studios.',
   ],
   nvidiamd: [
     'AMD and Nvidia combine as NvidiAMD',
-    'RMHan Stanley advises on the $955 billion all-stock combination of AMD and Nvidia. RMH Capital is a work of satire; the transaction is fictional.',
+    'RMHan Stanley advises on the $955 billion all-stock combination of AMD and Nvidia.',
   ],
   'tibetan-buddhism': [
     'Bain Capital acquires Tibetan Buddhism',
-    'The $35 million Senior Secured Enlightenment Facility, oversubscribed within one kalpa. RMH Capital is a work of satire; the transaction is fictional.',
+    'The $35 million Senior Secured Enlightenment Facility, oversubscribed within one kalpa.',
   ],
   'university-of-minnesota': [
     'The University of Minnesota cuts $225 million',
-    'RMHcKinsey advises on a $225 million two-year operating budget reduction. RMH Capital is a work of satire; the engagement is fictional.',
+    'RMHcKinsey advises on a $225 million two-year operating budget reduction.',
   ],
 };
 

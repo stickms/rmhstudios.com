@@ -328,9 +328,8 @@ export default function AppointmentsPage({ salon }: { salon?: SalonId }) {
             {t('book.form-title', { defaultValue: 'Request an appointment' })}
           </h2>
           <p className="ap-body">
-            {t('book.form-note', {
-              defaultValue:
-                'The salons are fictional, and so is this book: the form checks what you enter and confirms on this page, and sends nothing anywhere.',
+            {t('book.form-note-v2', {
+              defaultValue: 'This form checks what you enter and confirms here. It sends nothing anywhere.',
             })}
           </p>
         </div>

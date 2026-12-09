@@ -307,14 +307,6 @@
   font-weight: 600;
 }
 
-/* ── the satire notice ──────────────────────────────────────────────────────────────────────────────────────── */
-.rmhc-root .rc-notice {
-  inline-size: min(24rem, calc(100vw - 2 * var(--rc-pad)));
-  padding-block-start: 12px;
-  border-block-start: 1px solid var(--rc-line);
-  color: var(--rc-ink-2);
-}
-
 /* Plate: a picture. No caption, no credit line; the box is sized by the page, the image covers it. */
 .rmhc-root .rc-plate {
   display: block;

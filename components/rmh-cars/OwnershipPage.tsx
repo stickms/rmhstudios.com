@@ -109,8 +109,8 @@ export function OwnershipPage() {
         <p className="rmhc-head-kicker">{t('ownership-kicker', { defaultValue: 'Ownership and service' })}</p>
         <h1 className="rmhc-head-title">{t('ownership-title', { defaultValue: 'Keeping a coach' })}</h1>
         <p className="ow-line">
-          {t('ownership-line', {
-            defaultValue: 'The coachbuilt bodies in the showroom are a design study. The car that carries a rider is the driver’s own, and this is what it takes to bring one into the Mews and keep it there.',
+          {t('ownership-line-v2', {
+            defaultValue: 'The car that carries a rider is the driver’s own. This is what it takes to bring one into the Mews and keep it there.',
           })}
         </p>
         <div className="ow-actions">
