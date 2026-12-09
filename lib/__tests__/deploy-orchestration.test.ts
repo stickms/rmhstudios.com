@@ -199,6 +199,11 @@ case "$*" in
   *'image inspect'*-exchange:latest*)
     [ "\${MOCK_NO_EXCHANGE_IMAGE:-0}" != 1 ] || exit 1 ;;
   *'builder prune -af'*) touch "$MOCK_ROOT/reclaimed" ;;
+  *'image prune -f'*)
+    # MOCK_PRUNE_WAITS_FOR_CARD=1: the prune (work after \`validated\`) waits up to 8 s for the success card.
+    if [ "\${MOCK_PRUNE_WAITS_FOR_CARD:-0}" = 1 ]; then
+      for _ in $(seq 1 400); do grep -q 'deploy succeeded' "$MOCK_ROOT/discord.log" 2>/dev/null && { touch "$MOCK_ROOT/card-before-prune"; break; }; sleep 0.02; done
+    fi ;;
   *'migrate deploy'*)
     # MOCK_MIGRATE_NOSTART=n: the first n containers never start (a daemon error, nothing from Prisma; n = always).
     if [ -n "\${MOCK_MIGRATE_NOSTART:-}" ]; then
@@ -244,6 +249,8 @@ case "$*" in
   *'{{.RestartCount}}'*) echo 0 ;;
   *'{{.State.Health.Status}}'*) echo "\${MOCK_WIKI_HEALTH:-healthy}" ;;
   *'--profile wiki build'*)
+    # MOCK_WIKI_BUILD_WAITER: a deploy queues (this queue file) while the build runs, and the build would take a minute.
+    if [ -n "\${MOCK_WIKI_BUILD_WAITER:-}" ]; then printf '%b' "$MOCK_WIKI_BUILD_WAITER" > "$DEPLOY_QUEUE_FILE"; exec sleep 60; fi
     if [ "\${MOCK_WIKI_FAIL:-0}" = 1 ]; then echo 'failed to solve: mediawiki:1.43: not found' >&2; exit 1; fi ;;
 esac
 `,
@@ -256,13 +263,11 @@ esac
     join(dir, 'bin/curl'),
     `#!/bin/bash
 case "$*" in *discord.test*) printf '%s\\n' "$*" >> "$MOCK_ROOT/discord.log"; printf '{"id":"1"}\\n200' ;; esac
-# MOCK_NOTIFY_PROBE=1: the success card records whether the deploy lock is free by then (waiting at most 5 s for it)
-# and what the log it attaches holds.
+# MOCK_NOTIFY_PROBE=1: the success card records what the log it attaches holds.
 if [ "\${MOCK_NOTIFY_PROBE:-0}" = 1 ]; then
   case "$*" in *'deploy succeeded'*)
-    if flock -w 5 "$DEPLOY_LOCKFILE" true; then echo lock-free; else echo lock-held; fi >> "$MOCK_ROOT/notify-probe"
     for a in "$@"; do case "$a" in file=@*) f="\${a#file=@}"; f="\${f%%;*}" ;; esac; done
-    if [ -s "\${f:-}" ] && grep -q 'Pruning stopped containers' "$f"; then echo log-attached; else echo log-missing; fi >> "$MOCK_ROOT/notify-probe" ;;
+    if [ -s "\${f:-}" ] && grep -q 'recorded as a success' "$f"; then echo log-attached; else echo log-missing; fi >> "$MOCK_ROOT/notify-probe" ;;
   esac
 fi
 exit 0
@@ -756,25 +761,93 @@ describe('production deploy orchestration', () => {
     expect(success).toBeLessThan(result.stdout.indexOf('Pruning stopped containers'));
     expect(readState(stateDir, 'release-candidate')?.phase).toBe('success');
   }, 25_000);
-  // The success card goes out from a background job, so the deploy releases its lock without waiting on Discord; it
-  // attaches a copy of the deploy log, which cleanup deletes at exit.
+  // The work after `validated` holds the deploy lock, and the post-deploy guard's rollback (or a newer push) waits for
+  // it: so it gives way as soon as one waits, leaving the wiki rebuild and the prunes to the next deploy.
+  describe('the work after validation gives way to a deploy waiting for the lock', () => {
+    const waiters: ReturnType<typeof spawn>[] = [];
+    afterEach(() => {
+      for (const w of waiters.splice(0)) w.kill();
+    });
+    const waiter = () => {
+      const w = spawn('sleep', ['30']);
+      waiters.push(w);
+      return w.pid!;
+    };
+
+    it('skips the wiki rebuild and the prunes when a rollback already waits', () => {
+      const pid = waiter();
+      const { result, docker, stateDir } = fixture({
+        MOCK_NEWER_QUEUED: `${pid}\n${shaA}\nrollback\n9999999999\n`,
+      });
+      expect(result.status, result.stdout + result.stderr).toBe(0);
+      expect(readState(stateDir, 'release-candidate')?.phase).toBe('success');
+      expect(result.stdout).toContain('Not rebuilding the wiki now (no healthy wiki build is recorded)');
+      expect(result.stdout).toContain(
+        'Leaving the image prunes and the disk reclaim to the next deploy: a rollback or a newer deploy is waiting',
+      );
+      expect(docker).not.toContain('build --pull');
+      expect(docker).not.toContain('image prune');
+      expect(docker).not.toContain('container prune');
+    }, 25_000);
+
+    it('stops a wiki build under way when a deploy queues during it', () => {
+      const pid = waiter();
+      const started = Date.now();
+      const { result, docker } = fixture({ MOCK_WIKI_BUILD_WAITER: `${pid}\\n${shaC}\\npush\\n9999999999\\n` });
+      expect(result.status, result.stdout + result.stderr).toBe(0);
+      // The build would have taken a minute.
+      expect(Date.now() - started).toBeLessThan(18_000);
+      expect(docker).toContain('build --pull mediawiki');
+      expect(result.stdout).toContain('The wiki build was stopped (a rollback or a newer deploy is waiting');
+      expect(docker).not.toContain('--profile wiki up -d mediawiki');
+      expect(docker).not.toContain('image prune');
+    }, 25_000);
+
+    it('still prunes when the queue names a request that is no longer running', () => {
+      const { result, docker } = fixture({ MOCK_NEWER_QUEUED: `999999999\n${shaC}\npush\n9999999999\n` });
+      expect(result.status, result.stdout + result.stderr).toBe(0);
+      expect(docker).toContain('image prune -f');
+      expect(docker).toContain('build --pull mediawiki');
+    }, 25_000);
+  });
+  // The success notifications go out the moment the release is recorded as a success, not after the work that
+  // follows it (a wiki rebuild, the prunes): a deploy killed during that work has still reported. The card goes from a
+  // background job, with a copy of the log up to that moment; the on-call resolves go inline, under the lock, so they
+  // can never land after a queued next deploy's own failure alert and clear it.
   it.skipIf(process.platform === 'win32' || spawnSync('flock', ['-V']).error !== undefined)(
-    'sends the success notifications after it has released the lock, with a copy of its log',
+    'sends the success notifications before the work after validation, the on-call resolves under the lock',
     async () => {
       const { dir, result } = fixture(
         {
           MOCK_NOTIFY_PROBE: '1',
+          MOCK_PRUNE_WAITS_FOR_CARD: '1',
           DISCORD_WEBHOOK_URL: 'https://discord.test/hook',
           DEPLOY_DISCORD_MSG_ID: '123456789',
         },
-        { realFlock: true },
+        {
+          realFlock: true,
+          beforeRun: (d) =>
+            writeFileSync(
+              join(d, 'deploy/oncall-send.sh'),
+              `#!/bin/bash
+if flock -n "$DEPLOY_LOCKFILE" true; then lock=lock-free; else lock=lock-held; fi
+if grep -q 'image prune' "$MOCK_ROOT/docker.log"; then when=after-prune; else when=before-prune; fi
+echo "$1 $2 $3 $lock $when" >> "$MOCK_ROOT/oncall.log"
+`,
+            ),
+        },
       );
       expect(result.status, result.stdout + result.stderr).toBe(0);
-      expect(result.stdout).toContain('Sending the success notifications in the background');
+      expect(result.stdout).toContain('Sending the success card in the background');
+      // The prune waited for the card: it went out while the work after validation was still running.
+      expect(existsSync(join(dir, 'card-before-prune')), 'the card must go out before the prunes end').toBe(true);
       const probe = await settled(join(dir, 'notify-probe'), (text) => text.includes('log-'));
-      expect(probe.trim().split('\n')).toEqual(['lock-free', 'log-attached']);
+      expect(probe.trim()).toBe('log-attached');
       const notifyLog = await settled(join(dir, '.deploy/notify.log'));
-      expect(notifyLog).toContain('success notifications for');
+      expect(notifyLog).toContain('success card for');
+      expect(readFileSync(join(dir, 'oncall.log'), 'utf8').trim().split('\n')).toEqual(
+        ['D01', 'D02', 'D03', 'D04'].map((id) => `alert resolved ${id} lock-held before-prune`),
+      );
     },
     25_000,
   );
@@ -837,6 +910,41 @@ describe('production deploy orchestration', () => {
       expect(names).toContain(name);
     for (const step of steps) expect(Number.isInteger(step.seconds)).toBe(true);
   }, 25_000);
+  // One node start for all of them, just before the result, instead of one read-modify-write (two fsyncs) per step on
+  // the path to `validated`.
+  it.skipIf(process.platform === 'win32')('journals every step in one write before the result', () => {
+    const { dir, result, stateDir } = fixture(
+      {},
+      {
+        beforeRun: (d) =>
+          writeFileSync(
+            join(d, 'bin/node'),
+            `#!/bin/bash\nprintf '%s\\n' "$*" >> "$MOCK_ROOT/node.log"\nexec ${quote(process.execPath)} "$@"\n`,
+            { mode: 0o755 },
+          ),
+      },
+    );
+    expect(result.status, result.stdout + result.stderr).toBe(0);
+    const calls = readFileSync(join(dir, 'node.log'), 'utf8').split('\n');
+    expect(calls.filter((c) => /release-state\.mjs step /.test(c))).toEqual([]);
+    expect(calls.filter((c) => /release-state\.mjs steps /.test(c))).toHaveLength(1);
+    const state = readState(stateDir, 'release-candidate');
+    const names = (state?.steps ?? []).map((s: { name: string }) => s.name);
+    expect(names).toContain('fetch-code');
+    expect(names).toContain('health-join');
+    // Each step keeps the time it ended, not the time of the write.
+    const at = (state?.steps ?? []).map((s: { at: number }) => s.at);
+    expect(at).toEqual([...at].sort((a, b) => a - b));
+    const validated = state?.events.find((e: { phase: string }) => e.phase === 'validated')?.at;
+    for (const t of at) expect(t).toBeLessThanOrEqual(validated);
+  }, 25_000);
+  it('journals the steps of a release that fails', () => {
+    const { result, stateDir } = fixture({ MOCK_MIGRATION_FAIL: '1' });
+    expect(result.status).not.toBe(0);
+    const state = readState(stateDir, 'release-candidate');
+    expect(state?.phase).toBe('fail');
+    expect((state?.steps ?? []).map((s: { name: string }) => s.name)).toContain('fetch-code');
+  }, 25_000);
   it('assigns a valid release identity to a manual deployment', () => {
     const { result, stateDir } = fixture({
       DEPLOY_RELEASE_ID: '',
@@ -859,6 +967,74 @@ describe('production deploy orchestration', () => {
     expect(readState(stateDir, 'last-successful')?.sha).toBe(shaA);
     expect(readState(stateDir, 'release-candidate')?.phase).toBe('rolledback');
   }, 25_000);
+  // The best-effort tail must never hold up a rollback: here it waits (up to 10 minutes) for a wiki stuck at
+  // 'starting', and the non-web rollback asks it to stop instead of waiting that out.
+  it('does not wait out the best-effort tail before rolling the non-web services back', () => {
+    const started = Date.now();
+    const { result, stateDir } = fixture(
+      {
+        MOCK_LATE_FAILURE: '1',
+        MOCK_LATE_RESTARTS: '2',
+        MOCK_LATE_GROWS: '1',
+        HEALTH_RECHECK_SECONDS: '1',
+        MOCK_WIKI_HEALTH: 'starting',
+        DEPLOY_WIKI_WAIT_SECONDS: '600',
+      },
+      { beforeRun: (_d, s) => writeFileSync(join(s, '..', 'wiki-built-tree'), `${shaB}\n`) },
+    );
+    expect(result.status, result.error?.message || result.stdout + result.stderr).toBe(1);
+    expect(Date.now() - started).toBeLessThan(18_000);
+    expect(result.stdout).toContain('Stopping the best-effort steps (rolling the non-web services back)');
+    expect(result.stdout).toContain('not waited for: rolling the non-web services back');
+    expect(result.stdout.indexOf('Stopping the best-effort steps')).toBeLessThan(
+      result.stdout.indexOf('Rolling back non-web services'),
+    );
+    expect(readState(stateDir, 'release-candidate')?.phase).toBe('rolledback');
+  }, 25_000);
+  // Nor an early exit, which holds the deploy lock until cleanup ends: a bake that rolled back kills a stalled Demucs
+  // model download (it used to be waited for, up to about an hour) and skips the steps after it.
+  it.skipIf(process.platform === 'win32')(
+    'kills a stalled Demucs download when the deploy exits early, and skips the rest of the tail',
+    () => {
+      const started = Date.now();
+      const { dir, result } = fixture(
+        {
+          MOCK_BAKE_UNTIL_TAIL: '1',
+          MOCK_SWAP_EXIT: '3',
+          CURL_BIN: 'stalled-curl',
+          DEMUCS_MODEL_DIR: 'models',
+          DEMUCS_MODEL_BYTES: '10',
+        },
+        {
+          env: 'RMX_INTERNAL_SECRET=fixture\n',
+          beforeRun: (d, s) => {
+            writeFileSync(join(s, '..', 'wiki-built-tree'), `${shaB}\n`);
+            copyFileSync(resolve('deploy/ensure-demucs-model.sh'), join(d, 'deploy/ensure-demucs-model.sh'));
+            // A download that never ends. Its start is recorded, so the hotswap can end the bake only once it runs.
+            writeFileSync(join(d, 'bin/stalled-curl'), `#!/bin/bash\ntouch "$MOCK_ROOT/download-started"\nexec sleep 60\n`, {
+              mode: 0o755,
+            });
+            writeFileSync(
+              join(d, 'deploy/hotswap-web.sh'),
+              readFileSync(join(d, 'deploy/hotswap-web.sh'), 'utf8').replace(
+                'echo swap >>',
+                'for _ in $(seq 1 500); do [ -f "$MOCK_ROOT/download-started" ] && break; sleep 0.02; done\necho swap >>',
+              ),
+            );
+          },
+        },
+      );
+      expect(result.status, result.stdout + result.stderr).toBe(1);
+      expect(Date.now() - started).toBeLessThan(18_000);
+      expect(existsSync(join(dir, 'download-started')), 'the download must have started').toBe(true);
+      expect(result.stdout).toContain('Stopping the best-effort steps (the deploy is exiting (exit 1))');
+      expect(result.stdout).toContain('Stopping the Demucs model check: the deploy is exiting');
+      expect(result.stdout).toContain('the Demucs model download failed');
+      expect(result.stdout).toContain('Skipped the exchange check: the deploy is exiting');
+      expect(readdirSync(join(dir, 'models')).filter((f) => f.endsWith('.part'))).toEqual([]);
+    },
+    25_000,
+  );
   // A worker that restarted twice and then settled is a busy host, not a bad release: the first wave fails it,
   // the second look (a fresh baseline, then a quiet window) forgives it, and nothing is rolled back.
   it('forgives a worker that flapped and then settled: no rollback after the second look', () => {

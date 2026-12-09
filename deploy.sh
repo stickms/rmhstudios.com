@@ -303,19 +303,26 @@ record_deploy_event() {
 }
 
 update_deploy_status() {
+    flush_deferred_steps
     release_event "$1"
     DEPLOY_REPORTED=1
     notify_deploy_status "$@"
 }
 
-# The people-facing half of a result: on-call, the graph marker, the Discord card with the deploy log attached. A
-# success sends it from a background job once the deploy's own work is done (the end of this script), so the lock is
-# not held while Discord answers; that job sets STAGE_NOW to the moment of success, so the card's times stop there.
+# The people-facing half of a result: on-call, the graph marker, the Discord card with the deploy log attached.
 notify_deploy_status() {
+    oncall_deploy "$1" "${2:-}"
+    notify_deploy_card "$@"
+}
+
+# The graph marker and the Discord card. A success sends them from a background job started the moment the release
+# is recorded as a success (the end of this script), with a copy of the log up to that moment, so neither the lock
+# nor the work after `validated` waits on Discord; that job sets STAGE_NOW to the moment of success, so the card's
+# times stop there. The success's on-call resolves are sent inline, under the lock (see the end of this script).
+notify_deploy_card() {
     local status="$1"  # "success", "fail", or "rolledback" (web auto-rolled back)
     local reason="${2:-}"  # optional failure reason
 
-    oncall_deploy "$status" "$reason"
     record_deploy_event "$status" "$reason"
 
     [ -z "$DISCORD_WEBHOOK" ] && return 0
@@ -663,17 +670,22 @@ total_disk_gb() {
 
 cleanup() {
     local rc=$?
-    if [ "$rc" -ne 0 ] && [ "$DEPLOY_REPORTED" = 0 ]; then release_event fail || true; fi
+    if [ "$rc" -ne 0 ] && [ "$DEPLOY_REPORTED" = 0 ]; then flush_deferred_steps || true; release_event fail || true; fi
     if [ -n "${BG_HEALTH_PID:-}" ]; then kill "$BG_HEALTH_PID" 2>/dev/null || true; wait "$BG_HEALTH_PID" 2>/dev/null || true; fi
     if [ -n "${POOL_PLAN_PID:-}" ]; then kill "$POOL_PLAN_PID" 2>/dev/null || true; wait "$POOL_PLAN_PID" 2>/dev/null || true; fi
     [ -z "${POOL_PLAN_FILE:-}" ] || rm -f "$POOL_PLAN_FILE" "${POOL_PLAN_FILE}.rc"
-    # The best-effort tail is waited for, not killed: it may be inside a `compose up`, and its own timeouts bound it.
-    if [ -n "${TAIL_PID:-}" ]; then
-        wait "$TAIL_PID" 2>/dev/null || true
-        log "Best-effort steps that ran beside the bake:"
-        sed 's/^/  /' "$TAIL_LOG" 2>/dev/null || true
+    # A deploy that ends early (a failed or rolled-back hotswap, any error) asks the best-effort tail to stop rather
+    # than waiting out a model download or a health wait while it holds the lock: the tail finishes only a
+    # `compose up` already under way (its own timeout bounds it) and skips the rest (join_best_effort_tail).
+    if [ -n "${TAIL_PID:-}" ] && declare -F join_best_effort_tail > /dev/null; then
+        join_best_effort_tail "the deploy is exiting (exit ${rc})" || true
     fi
-    [ -z "${TAIL_LOG:-}" ] || rm -f "$TAIL_LOG" "${TAIL_LOG}.wiki-rebuild"
+    [ -z "${TAIL_LOG:-}" ] || rm -f "$TAIL_LOG" "${TAIL_LOG}.wiki-rebuild" "${TAIL_LOG}.stop"
+    # Stopped between the success and the success notifications (a TERM in those few lines): send what is missing.
+    if [ -n "${SUCCESS_AT:-}" ]; then
+        [ "${SUCCESS_ONCALL_SENT:-0}" = 1 ] || oncall_deploy success "" || true
+        [ "${SUCCESS_CARD_SENT:-0}" = 1 ] || STAGE_NOW="$SUCCESS_AT" notify_deploy_card success "" || true
+    fi
     [ -z "${HEALTH_RESULT_FILE:-}" ] || rm -f "$HEALTH_RESULT_FILE" "${HEALTH_RESULT_FILE}.workers" "${HEALTH_RESULT_FILE}.second" "${HEALTH_RESULT_FILE}.second.tmp"
     # A deploy that announced itself but exits without a final status (an
     # unexpected `set -e` failure, a kill) would otherwise sit at "deploying"
@@ -691,11 +703,14 @@ cleanup() {
 trap cleanup EXIT
 
 # ── Helper: time a step, log its duration and journal it ─────────────────────
-# step_start <label> [key]: the key names the step in the release journal (deploy/release-state.mjs `step`, the
+# step_start <label> [key]: the key names the step in the release journal (deploy/release-state.mjs `steps`, the
 # release's `steps` list), so a slow stage can be attributed from the journal alone: the migrate stage is the
 # migration check plus the pool sizing, the health stage the join, the second look and the tail. Without a key the
-# label is slugged. Only this shell writes the journal (its writes are read-modify-write); a step timed in a
-# background job is appended to STEP_DEFER_FILE instead and journaled when the job is joined (flush_deferred_steps).
+# label is slugged. Every step, timed in this shell or in a background job, is appended to STEP_DEFER_FILE as
+# `<name> <seconds> <at ms>`, and flush_deferred_steps journals the file with ONE node start (one read-modify-write)
+# just before the result is recorded: before `validated`, or before the failure update_deploy_status or cleanup
+# records. A node start with two fsyncs per step used to sit on the path to `validated`, 12-15 times per deploy.
+# Without the file (mktemp failed) this shell journals each step at once, as before, and background jobs' are lost.
 # Nothing is journaled once the release has reported its result (the journal refuses writes after `success`).
 STEP_KEY=""
 STEP_DEFER_FILE=""
@@ -714,20 +729,24 @@ step_done() {
 journal_step() {
     local name="$1" seconds="$2" sha="${GIT_SHA_FULL:-$DEPLOY_TARGET_SHA}"
     [[ "$name" =~ ^[a-z][a-z0-9-]{0,47}$ && "$seconds" =~ ^[0-9]+$ ]] || return 0
-    if [ "${BASHPID:-$$}" != "$$" ]; then
-        [ -z "$STEP_DEFER_FILE" ] || printf '%s %s\n' "$name" "$seconds" >> "$STEP_DEFER_FILE" 2>/dev/null || true
+    if [ -n "$STEP_DEFER_FILE" ]; then
+        printf '%s %s %s\n' "$name" "$seconds" "$(date +%s%3N)" >> "$STEP_DEFER_FILE" 2>/dev/null || true
         return 0
     fi
-    [ "$DEPLOY_REPORTED" = 0 ] && [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || return 0
+    [ "${BASHPID:-$$}" = "$$" ] && [ "$DEPLOY_REPORTED" = 0 ] && [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || return 0
     node "$REPO_DIR/deploy/release-state.mjs" step "$DEPLOY_STATE_DIR" "$DEPLOY_RELEASE_ID" "$sha" "$name" "$seconds" 2>/dev/null || true
 }
 
-# Journals the steps a joined background job timed (see journal_step), then empties the file.
+# Journals every step timed so far (see journal_step) in one write. The file is renamed away first, so a background
+# job that times a step meanwhile starts a new file instead of losing its line to the truncation.
 flush_deferred_steps() {
-    local name seconds
+    local sha="${GIT_SHA_FULL:-$DEPLOY_TARGET_SHA}" batch
     [ -n "$STEP_DEFER_FILE" ] && [ -s "$STEP_DEFER_FILE" ] || return 0
-    while read -r name seconds; do journal_step "$name" "$seconds"; done < "$STEP_DEFER_FILE"
-    : > "$STEP_DEFER_FILE"
+    [ "${BASHPID:-$$}" = "$$" ] && [ "$DEPLOY_REPORTED" = 0 ] && [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || return 0
+    batch="${STEP_DEFER_FILE}.flush"
+    mv -f "$STEP_DEFER_FILE" "$batch" 2>/dev/null || return 0
+    node "$REPO_DIR/deploy/release-state.mjs" steps "$DEPLOY_STATE_DIR" "$DEPLOY_RELEASE_ID" "$sha" "$batch" 2>/dev/null || true
+    rm -f "$batch"
 }
 
 # One line of host pressure for the log: load, free memory, swap in use, and the kernel's I/O stall share when
@@ -1056,6 +1075,8 @@ if [ -z "${DEPLOY_SELF_RESTARTED:-}" ]; then
 fi
 
 # ── Step 1: Pull latest code ────────────────────────────────────────────────
+# Every step's timing collects here until the result is recorded (journal_step, flush_deferred_steps).
+STEP_DEFER_FILE=$(mktemp /tmp/deploy-steps.XXXXXX 2>/dev/null) || STEP_DEFER_FILE=""
 stage fetch
 step_start "Fetching latest code..." fetch-code
 
@@ -1117,6 +1138,8 @@ if [ "$PRE_PULL_HASH" != "$POST_PULL_HASH" ] && [ -z "${DEPLOY_SELF_RESTARTED:-}
     # moment, and a request blocked on it could deploy ahead of this one, or this one had to queue
     # behind the request it should have run before.
     export DEPLOY_SELF_RESTARTED=1
+    # The new process times the fetch again from the top, into its own file.
+    [ -z "$STEP_DEFER_FILE" ] || rm -f "$STEP_DEFER_FILE"
     exec bash "$DEPLOY_SCRIPT_PATH" "$ENVIRONMENT" "$DEPLOY_TARGET_SHA"
 fi
 
@@ -1141,8 +1164,6 @@ GIT_SHA_FULL=$("$GIT_BIN" rev-parse HEAD 2>/dev/null || echo "")
 release_event fetched
 send_deploy_started
 DEPLOY_IN_PROGRESS=1  # from here on, exiting without update_deploy_status is a D04 (cleanup)
-# Background jobs (the pool sizing, the health wave, the best-effort tail) time their steps here: journal_step.
-STEP_DEFER_FILE=$(mktemp /tmp/deploy-steps.XXXXXX 2>/dev/null) || STEP_DEFER_FILE=""
 
 # ── Step 1b: Disk check before the pull ─────────────────────────────────────
 # The heavy build now runs in GitHub Actions, so the old BuildKit-cache headroom
@@ -1754,10 +1775,15 @@ export HEALTH_RESULT_FILE=$(mktemp)
 # None of these can fail or roll back the release, so none of them stands between the bake and `validated` either.
 # They used to run one after another after the health checks, and every release waited for them: the exchange's
 # health, a wiki `build --pull`, a model download. They now run in one background job, niced, from the moment the
-# bake starts (stage bake), beside the bake and the health wave. Step 5 joins the job early when it has finished (its
-# step timings then reach the journal), and always before it rolls the non-web fleet back (no two `compose up`s at
-# once); otherwise the end of the deploy joins it after `validated`. Its log is printed where it is joined. A deploy
-# that exits early (a failed hotswap) waits for it in cleanup. The Apache vhost sync stays inline after the bake.
+# bake starts (stage bake), beside the bake and the health wave. Step 5 joins the job early when it has finished;
+# otherwise the end of the deploy joins it after `validated`. Its log is printed where it is joined.
+# The tail never holds up a rollback, a deploy that ends early or one waiting for the lock: before step 5 rolls
+# the non-web fleet back, when a deploy ends early (a failed or rolled-back hotswap, any error), and after `validated` once a
+# rollback or a newer deploy waits for the lock, the join asks it to stop (join_best_effort_tail <reason>: a reason
+# in TAIL_STOP_FILE). It then finishes only a `compose up` already under way, bounded by that step's own timeout (no
+# two `compose up`s at once), and skips everything else: the health waits end, the Demucs download is killed (its
+# partial file is discarded; the next deploy downloads again), the steps not yet started are skipped. After
+# DEPLOY_TAIL_STOP_WAIT_SECONDS (330) it is killed. The Apache vhost sync stays inline after the bake.
 #
 # The wiki image (docs/wiki.md) is built on the host from deploy/mediawiki/, not pulled from GHCR, and its service
 # sits behind the `wiki` compose profile so the pulls and the fleet `dc up` skip it. It is rebuilt (`build --pull`,
@@ -1785,14 +1811,30 @@ wiki_rebuild_reason() {
 # DEPLOY_WIKI_WAIT_SECONDS bounds the wait for health (default 3 minutes).
 deploy_wiki() {
     local mode="$1" _wiki_log _wiki_rc=0 _wiki_id _wiki_health _wiki_waited _wiki_restarts0 _wiki_state _wiki_restarts _wiki_tree
+    local _wiki_build _wiki_stop=""
     _wiki_log=$(mktemp /tmp/deploy-wiki.XXXXXX)
     if [ "$mode" = build ]; then
         # --pull re-checks the pinned base tag (deploy/mediawiki/Dockerfile pins one point release, since the
         # floating 1.43 tag once moved to an image whose update.php refuses to run); moving the pin is a deliberate
         # edit there, which changes the tree and so rebuilds.
+        # The build (up to 15 minutes) runs after `validated` with the deploy lock held, so it gives way the moment
+        # the deploy needs the host back (best_effort_stop_reason: a rollback from the post-deploy guard or a newer
+        # deploy waiting for the lock). A stopped build starts nothing: the running wiki stays as it was, no tree is
+        # recorded, and the next deploy builds again.
         timeout 900 "$DOCKER_BIN" compose -p "$PROJECT_NAME" --env-file "$ENV_FILE" \
-            --profile wiki build --pull mediawiki > "$_wiki_log" 2>&1 \
-            && timeout 300 "$DOCKER_BIN" compose -p "$PROJECT_NAME" --env-file "$ENV_FILE" \
+            --profile wiki build --pull mediawiki > "$_wiki_log" 2>&1 &
+        _wiki_build=$!
+        while kill -0 "$_wiki_build" 2>/dev/null; do
+            if _wiki_stop=$(best_effort_stop_reason); then kill -TERM "$_wiki_build" 2>/dev/null || true; break; fi
+            sleep 0.2
+        done
+        wait "$_wiki_build" 2>/dev/null || _wiki_rc=1
+        if [ -n "$_wiki_stop" ]; then
+            log "The wiki build was stopped (${_wiki_stop}); the running wiki is unchanged, and the next deploy builds it."
+            rm -f "$_wiki_log"
+            return 1
+        fi
+        [ "$_wiki_rc" != 0 ] || timeout 300 "$DOCKER_BIN" compose -p "$PROJECT_NAME" --env-file "$ENV_FILE" \
             --profile wiki up -d mediawiki >> "$_wiki_log" 2>&1 || _wiki_rc=1
     else
         timeout 300 "$DOCKER_BIN" compose -p "$PROJECT_NAME" --env-file "$ENV_FILE" \
@@ -1811,6 +1853,8 @@ deploy_wiki() {
             [ -n "$_wiki_id" ] || break
             _wiki_health=$("$DOCKER_BIN" inspect -f '{{.State.Health.Status}}' "$_wiki_id" 2>/dev/null || echo missing)
             [ "$_wiki_health" = "healthy" ] && break
+            # The deploy needs the host back (a rollback, a deploy ending early, one waiting for the lock): stop waiting.
+            if _wiki_stop=$(best_effort_stop_reason); then _wiki_health="${_wiki_health}, not waited for: ${_wiki_stop}"; break; fi
             # Waiting cannot fix a container that keeps dying: bootstrap.sh exits non-zero when update.php
             # fails and `restart: unless-stopped` brings it straight back, so it never turns healthy. That
             # used to cost the full wait on every deploy (webhook.log 2026-11-29: 182 s, three deploys running)
@@ -1859,10 +1903,46 @@ deploy_wiki() {
 
 TAIL_PID=""
 TAIL_LOG=""
+TAIL_STOP_FILE=""
 TAIL_STARTED=0
 WIKI_REBUILD_REASON=""
+# Set after `validated` (post_validated_work): from then on a rollback or deploy waiting for the lock stops the
+# best-effort work too.
+BEST_EFFORT_WATCH_QUEUE=0
+
+# deploy_waiting: 0 when another deploy.sh (a newer push, or the post-deploy guard's or the webhook's rollback) is
+# waiting for the lock. The queue file names the newest waiter's PID on its first line (write_queue_entry); this
+# deploy leaves its own entry there when it was queued, and a finished request's PID is no longer running.
+deploy_waiting() {
+    local pid=""
+    [ -n "${QUEUE_FILE:-}" ] && [ -r "$QUEUE_FILE" ] || return 1
+    read -r pid < "$QUEUE_FILE" 2>/dev/null || true
+    [[ "$pid" =~ ^[0-9]+$ ]] && [ "$pid" != "$$" ] && kill -0 "$pid" 2>/dev/null
+}
+
+# best_effort_stop_reason: prints why the best-effort work must stop now, and returns 0; returns 1 to go on.
+best_effort_stop_reason() {
+    if [ -n "$TAIL_STOP_FILE" ] && [ -s "$TAIL_STOP_FILE" ]; then
+        head -n1 "$TAIL_STOP_FILE" 2>/dev/null || echo "asked to stop"
+        return 0
+    fi
+    if [ "$BEST_EFFORT_WATCH_QUEUE" = 1 ] && deploy_waiting; then
+        echo "a rollback or a newer deploy is waiting for the deploy lock"
+        return 0
+    fi
+    return 1
+}
+
+# Skips a tail step, with a log line, when the tail has been asked to stop.
+tail_skip() {
+    local why
+    why=$(best_effort_stop_reason) || return 1
+    log "Skipped $1: ${why}."
+    return 0
+}
+
 best_effort_tail() {
-    if [ -z "$WIKI_REBUILD_REASON" ]; then
+    if [ -z "$WIKI_REBUILD_REASON" ] && ! tail_skip "the wiki start"; then
         {
             step_start "Starting the wiki from its image (best-effort; deploy/mediawiki unchanged)..." wiki
             deploy_wiki start || touch "${TAIL_LOG}.wiki-rebuild"
@@ -1875,11 +1955,29 @@ best_effort_tail() {
     # the feature off in the browser and is retried by the next deploy; it never fails or rolls back the site.
     # Apache must serve the directory (an Alias in deploy/apache/rmhstudios.conf), and the sandboxed deploy cannot
     # edit the vhost, so this also says so once when the live origin does not serve the file yet.
-    {
+    # The download (up to 4 x 900 s on a stalled link) runs in its own subshell, watched every 0.2 s: when the tail is
+    # asked to stop, its curl is killed, so ensure_demucs_model takes its "download failed" path (the partial file is
+    # removed, the next deploy downloads again).
+    tail_skip "the Demucs model check" || {
         step_start "Checking the Demucs model (best-effort)..." demucs
         if [ -f "$REPO_DIR/deploy/ensure-demucs-model.sh" ]; then
             . "$REPO_DIR/deploy/ensure-demucs-model.sh"
-            ensure_demucs_model
+            ensure_demucs_model &
+            _demucs_pid=$!
+            _demucs_stop=""
+            while kill -0 "$_demucs_pid" 2>/dev/null; do
+                if [ -z "$_demucs_stop" ] && _demucs_stop=$(best_effort_stop_reason); then
+                    log "Stopping the Demucs model check: ${_demucs_stop}."
+                    _demucs_stop_at=$(( $(date +%s) + 10 ))
+                fi
+                if [ -n "$_demucs_stop" ]; then
+                    # Its children (curl, a checksum), then the subshell itself if it lingers.
+                    pkill -TERM -P "$_demucs_pid" 2>/dev/null || true
+                    [ "$(date +%s)" -lt "$_demucs_stop_at" ] || kill -TERM "$_demucs_pid" 2>/dev/null || true
+                fi
+                sleep 0.2
+            done
+            wait "$_demucs_pid" 2>/dev/null || true
             _demucs_file=$(demucs_model_file)
             if [ -e "${DEMUCS_MODEL_DIR:-/home/rmhstudios/models/demucs}/$_demucs_file" ]; then
                 _demucs_code=$(curl -s -o /dev/null -w '%{http_code}' -I --max-time 8 -H 'Host: rmhstudios.com' \
@@ -1898,7 +1996,7 @@ best_effort_tail() {
     # it up, and it creates the container if that start failed. Then the job waits for its health. It recovers from
     # its latest snapshot and the journal. BEST-EFFORT: an exchange that does not come up healthy is logged and never fails or rolls back the site;
     # the site answers "Exchange offline" until it does. DEPLOY_EXCHANGE_WAIT_SECONDS bounds the wait (default 120).
-    if exchange_enabled; then
+    if exchange_enabled && ! tail_skip "the exchange check"; then
         {
             step_start "Checking the exchange engine (best-effort)..." exchange-health
             _ex_log=$(mktemp /tmp/deploy-exchange.XXXXXX)
@@ -1913,6 +2011,7 @@ best_effort_tail() {
                     [ -n "$_ex_id" ] || break
                     _ex_health=$("$DOCKER_BIN" inspect -f '{{.State.Health.Status}}' "$_ex_id" 2>/dev/null || echo missing)
                     [ "$_ex_health" = "healthy" ] && break
+                    if _ex_stop=$(best_effort_stop_reason); then _ex_health="${_ex_health}, not waited for: ${_ex_stop}"; break; fi
                     # A server that cannot start (no database, a journal it cannot replay) exits and is restarted:
                     # waiting longer cannot fix that.
                     read -r _ex_state _ex_restarts < <("$DOCKER_BIN" inspect -f '{{.State.Status}} {{.RestartCount}}' "$_ex_id" 2>/dev/null || echo 'missing 0')
@@ -1945,6 +2044,7 @@ start_best_effort_tail() {
     TAIL_STARTED=1
     WIKI_REBUILD_REASON=$(wiki_rebuild_reason)
     TAIL_LOG=$(mktemp /tmp/deploy-tail.XXXXXX) || return 0
+    TAIL_STOP_FILE="${TAIL_LOG}.stop"
     # fd 200 closed for the flock (see the log tee); stdin from /dev/null, since `stage bake` runs inside the hotswap's
     # read loop. Niced: the bake's smoke probes and the health wave come first. dockerd's own work is not niced.
     (
@@ -1957,9 +2057,29 @@ start_best_effort_tail() {
     log "Best-effort steps (wiki start, Demucs model, exchange health) running in the background, niced, beside the bake."
 }
 
-# Waits for the tail, prints its log and journals its step timings (the journal refuses them after `success`).
+# join_best_effort_tail [reason]: waits for the tail and prints its log. With a reason (a rollback, a deploy ending early),
+# or once best_effort_stop_reason has one (after `validated`, a deploy waiting for the lock), it first asks the tail
+# to stop (TAIL_STOP_FILE), so the wait is at most a `compose up` already under way; after
+# DEPLOY_TAIL_STOP_WAIT_SECONDS (330: that step's 300 s timeout and a margin) the tail is killed.
 join_best_effort_tail() {
+    local reason="${1:-}" stop_at=""
     [ -n "$TAIL_PID" ] || return 0
+    while kill -0 "$TAIL_PID" 2>/dev/null; do
+        if [ -z "$stop_at" ]; then
+            [ -n "$reason" ] || reason=$(best_effort_stop_reason) || reason=""
+            if [ -n "$reason" ]; then
+                log "Stopping the best-effort steps (${reason}): they finish a compose up already under way and skip the rest."
+                printf '%s\n' "$reason" > "$TAIL_STOP_FILE" 2>/dev/null || true
+                stop_at=$(( $(date +%s) + ${DEPLOY_TAIL_STOP_WAIT_SECONDS:-330} ))
+            fi
+        elif [ "$(date +%s)" -ge "$stop_at" ]; then
+            log "WARNING: the best-effort steps did not stop within ${DEPLOY_TAIL_STOP_WAIT_SECONDS:-330}s; killing them."
+            pkill -TERM -P "$TAIL_PID" 2>/dev/null || true
+            kill -TERM "$TAIL_PID" 2>/dev/null || true
+            break
+        fi
+        sleep 0.2
+    done
     wait "$TAIL_PID" 2>/dev/null || true
     TAIL_PID=""
     log "Best-effort steps that ran beside the bake:"
@@ -1967,8 +2087,8 @@ join_best_effort_tail() {
     if [ -e "${TAIL_LOG}.wiki-rebuild" ] && [ -z "$WIKI_REBUILD_REASON" ]; then
         WIKI_REBUILD_REASON="the wiki did not start from the image on disk"
     fi
-    rm -f "$TAIL_LOG" "${TAIL_LOG}.wiki-rebuild"
-    flush_deferred_steps
+    rm -f "$TAIL_LOG" "${TAIL_LOG}.wiki-rebuild" "$TAIL_STOP_FILE"
+    TAIL_STOP_FILE=""
 }
 
 # ── Step 4b: Zero-downtime hotswap of the web container ─────────────────────
@@ -2079,8 +2199,7 @@ stage health
 step_start "Joining service health checks (observed during web bake)..." health-join
 wait "$BG_HEALTH_PID" || true
 BG_HEALTH_PID=''
-flush_deferred_steps
-# A tail that has already finished is joined now, while its step timings can still reach the journal.
+# A tail that has already finished is joined now, so its log sits with the health stage.
 if [ -n "$TAIL_PID" ] && ! kill -0 "$TAIL_PID" 2>/dev/null; then join_best_effort_tail; fi
 first_wave=$(xargs < "$HEALTH_RESULT_FILE")
 # Re-probe readiness, and compare the workers against the newest baseline (the first wave's, or the second look's when
@@ -2122,7 +2241,9 @@ if [ -n "$failed_services" ]; then
     log "--- Container logs (${failed_services}) ---"
     # shellcheck disable=SC2086
     dc logs --tail=50 $failed_services 2>&1 || true
-    join_best_effort_tail
+    # The rollback does not wait out the tail's health waits or a model download: the tail is asked to stop, and only
+    # a `compose up` already under way is finished first (no two `compose up`s at once).
+    join_best_effort_tail "rolling the non-web services back"
     if rollback_non_web; then
         update_deploy_status rolledback "${failed_services} failed health checks — non-web services restored to the previous release (web stays on this one)"
         exit 1
@@ -2186,37 +2307,57 @@ fi
 
 # ── After `validated`: the tail, a wiki rebuild, the prunes, the host nags ──────
 # Everything here is best-effort and runs after the release is recorded as a success, so none of it delays the CI
-# status (release-completion waits for the journal's `success`). Still under the deploy lock: a newer deploy waits
-# for the prunes rather than pulling beside them. A failure here is a warning; it never changes the result.
+# status (release-completion waits for the journal's `success`). A failure here is a warning; it never changes the
+# result. It runs under the deploy lock, so a newer deploy never pulls beside the prunes, and the prunes never remove
+# the stopped container a newer deploy's bake keeps as its rollback target. But the post-deploy guard has started,
+# and its rollback (deploy.sh production <previous>) waits for this lock, as does a newer push: so the work GIVES
+# WAY the moment either waits (best_effort_stop_reason, BEST_EFFORT_WATCH_QUEUE=1). The tail is asked to stop, a
+# wiki build under way is stopped, and what has not started (the wiki rebuild, the prunes, the hard reclaim) is left
+# to the next deploy, which reclaims before its pull when the disk is short and rebuilds the wiki for the same reason.
+# The longest a waiting rollback then waits is a `compose up` or a prune already under way.
 post_validated_work() {
+    local why
+    BEST_EFFORT_WATCH_QUEUE=1
     join_best_effort_tail
     if [ -n "$WIKI_REBUILD_REASON" ] && [ "$ENVIRONMENT" = "production" ]; then
-        {
-            step_start "Building and starting the wiki (best-effort; ${WIKI_REBUILD_REASON})..." wiki-build
-            deploy_wiki build || true
-            step_done
-        } 2>/dev/null || log "WARNING: the wiki step failed; the site deploy is unaffected."
+        if why=$(best_effort_stop_reason); then
+            log "Not rebuilding the wiki now (${WIKI_REBUILD_REASON}): ${why}. The next deploy rebuilds it."
+        else
+            {
+                step_start "Building and starting the wiki (best-effort; ${WIKI_REBUILD_REASON})..." wiki-build
+                deploy_wiki build || true
+                step_done
+            } 2>/dev/null || log "WARNING: the wiki step failed; the site deploy is unaffected."
+        fi
     fi
 
-    # Step 6: prune stale images.
-    # The prefetch tags this release consumed, and superseded or expired ones (prune_prefetch_tags). A consumed image keeps
-    # its :latest and SHA tags; a superseded one whose prefetch tag was its last is removed with it.
-    prune_prefetch_tags consumed
-    log "Pruning stopped containers and dangling images..."
-    # The routine cleanup the pull stage runs only on a short disk (step 1b): stopped containers too.
-    "$DOCKER_BIN" container prune -f > /dev/null 2>&1 || true
-    "$DOCKER_BIN" image prune -f > /dev/null 2>&1 || true
+    if why=$(best_effort_stop_reason); then
+        log "Leaving the image prunes and the disk reclaim to the next deploy: ${why}."
+    else
+        # Step 6: prune stale images.
+        # The prefetch tags this release consumed, and superseded or expired ones (prune_prefetch_tags). A consumed
+        # image keeps its :latest and SHA tags; a superseded one whose prefetch tag was its last is removed with it.
+        prune_prefetch_tags consumed
+        log "Pruning stopped containers and dangling images..."
+        # The routine cleanup the pull stage runs only on a short disk (step 1b): stopped containers too.
+        "$DOCKER_BIN" container prune -f > /dev/null 2>&1 || true
+        "$DOCKER_BIN" image prune -f > /dev/null 2>&1 || true
 
-    # Keep at most 2 SHA-tagged images per environment for rollback.
-    prune_rollback_images 2
-    "$DOCKER_BIN" builder prune -f --filter "until=${DEPLOY_BUILD_CACHE_KEEP_HOURS:-72}h" > /dev/null 2>&1 || true
+        # Keep at most 2 SHA-tagged images per environment for rollback.
+        prune_rollback_images 2
+        "$DOCKER_BIN" builder prune -f --filter "until=${DEPLOY_BUILD_CACHE_KEEP_HOURS:-72}h" > /dev/null 2>&1 || true
 
-    # Headroom enforcement: if disk is still under the headroom, take everything that
-    # is not running or the one rollback image (all BuildKit cache, unused images).
-    if [ "$(free_disk_gb)" -lt "$DEPLOY_HEADROOM_GB" ]; then
-        log "Only $(free_disk_gb)G free (< ${DEPLOY_HEADROOM_GB}G headroom) — reclaiming everything not running."
-        reclaim_disk hard "$DEPLOY_HEADROOM_GB"
-        log "After reclaim: $(free_disk_gb)G disk free."
+        # Headroom enforcement: if disk is still under the headroom, take everything that
+        # is not running or the one rollback image (all BuildKit cache, unused images).
+        if [ "$(free_disk_gb)" -lt "$DEPLOY_HEADROOM_GB" ]; then
+            if why=$(best_effort_stop_reason); then
+                log "Only $(free_disk_gb)G free (< ${DEPLOY_HEADROOM_GB}G headroom), but ${why}: the next deploy reclaims before its pull."
+            else
+                log "Only $(free_disk_gb)G free (< ${DEPLOY_HEADROOM_GB}G headroom) — reclaiming everything not running."
+                reclaim_disk hard "$DEPLOY_HEADROOM_GB"
+                log "After reclaim: $(free_disk_gb)G disk free."
+            fi
+        fi
     fi
 
     # (Cloudflare cache rules are not applied from here: they are managed by hand in the Cloudflare dashboard. The
@@ -2271,17 +2412,23 @@ post_validated_work() {
 }
 
 # ── Done ─────────────────────────────────────────────────────────────────────
+# Every step timed so far reaches the journal in one write, before the result (the journal refuses steps after it).
+flush_deferred_steps
 release_event validated
 release_event success
 DEPLOY_REPORTED=1
 SUCCESS_AT=$(date +%s)
-log "Release validated and recorded as a success; the best-effort work, the cleanup and the notifications follow."
+log "Release validated and recorded as a success; the notifications, the best-effort work and the cleanup follow."
 
 # Watch the new release for 15 min and roll it back if the page/API 5xx or
-# latency alarms fire on its traffic (deploy/post-deploy-guard.sh). Detached,
-# so the deploy lock is released now; the guard stands down on a newer deploy.
+# latency alarms fire on its traffic (deploy/post-deploy-guard.sh). Detached;
+# the guard stands down on a newer deploy. Its rollback is a `deploy.sh
+# production <previous>` that waits for this deploy's lock, which is held
+# until post_validated_work below ends; that work gives way as soon as anything
+# waits for the lock (best_effort_stop_reason), so the rollback waits at most
+# for a step already under way.
 # Off for the redeploy the guard itself starts (POST_DEPLOY_GUARD=0).
-# `200>&-` is what actually releases the lock: a detached child inherits fd 200,
+# `200>&-` keeps the guard itself from holding the lock: a detached child inherits fd 200,
 # and the flock lives as long as any holder of that open file does — without it
 # the guard pinned the lock for its whole 15 minutes and every deploy pushed in
 # that window queued behind it (the guard only stands down once a newer release
@@ -2295,23 +2442,28 @@ if [ "${POST_DEPLOY_GUARD:-1}" = 1 ] && [ -x "${REPO_DIR}/deploy/post-deploy-gua
     log "Post-deploy guard started (15 min, rollback target ${PREV_DEPLOYED_SHA:0:12})."
 fi
 
-post_validated_work || log "WARNING: the work after validation stopped early; the release stands."
-
-log "=== Deployment complete ($ENVIRONMENT: web=$PORT_WEB, socket=$PORT_SOCKET, rmhbox=$PORT_RMHBOX, rmhtube=$PORT_RMHTUBE, status=$PORT_STATUS) ==="
-
-# The success notifications (on-call, the graph marker, the Discord card with this log) go out from a background job,
-# so the deploy exits, and releases its lock, without waiting on Discord's retries. The log is copied first: cleanup
-# deletes it at exit. The commit is read now, since the next deploy may reset the checkout while the job runs, and
-# STAGE_NOW stops the card's times at the moment of success. The job writes to DEPLOY_NOTIFY_LOG (.deploy/notify.log),
-# not to this script's output, which the webhook listener may have closed by then.
+# The success notifications go out now, not after the work below (which can take minutes: a wiki rebuild, the
+# prunes), so a deploy killed during that work has still reported its success.
+#   - The graph marker and the Discord card (notify_deploy_card) go from a background job, so nothing here waits on
+#     Discord's retries. It attaches a copy of the log up to this moment (cleanup deletes the log at exit); the work
+#     after it is in webhook.log. The commit is read now, since the next deploy may reset the checkout while the job
+#     runs, and STAGE_NOW stops the card's times at the moment of success. The job writes to DEPLOY_NOTIFY_LOG
+#     (.deploy/notify.log), not to this script's output, which the webhook listener may have closed by then.
+#   - The on-call resolves (D01-D04) are sent inline, while this deploy still holds the lock: from a background job
+#     they could land after a queued next deploy had taken the lock and fired its own D03, and clear it. They take
+#     about a second; oncall-send.sh bounds each at about 22 s when the endpoint does not answer.
 NOTIFY_LOG="${DEPLOY_NOTIFY_LOG:-$(dirname "$DEPLOY_STATE_DIR")/notify.log}"
 { mkdir -p "$(dirname "$NOTIFY_LOG")" && touch "$NOTIFY_LOG"; } 2>/dev/null || NOTIFY_LOG=/dev/null
-log "Sending the success notifications in the background (their log: ${NOTIFY_LOG})."
+log "Sending the success card in the background (its log: ${NOTIFY_LOG})."
 get_commit_info "${GIT_SHA_FULL:-HEAD}"
 NOTIFY_LOG_COPY=""
 if [ -f "$DEPLOY_LOG" ]; then
-    NOTIFY_LOG_COPY=$(mktemp /tmp/deploy-notify.XXXXXX 2>/dev/null) && cp "$DEPLOY_LOG" "$NOTIFY_LOG_COPY" 2>/dev/null \
-        || NOTIFY_LOG_COPY=""
+    if NOTIFY_LOG_COPY=$(mktemp /tmp/deploy-notify.XXXXXX 2>/dev/null) && cp "$DEPLOY_LOG" "$NOTIFY_LOG_COPY" 2>/dev/null; then
+        printf '\n(The work after validation, the best-effort steps, the wiki rebuild and the prunes, is in webhook.log.)\n' \
+            >> "$NOTIFY_LOG_COPY" 2>/dev/null || true
+    else
+        NOTIFY_LOG_COPY=""
+    fi
 fi
 (
     exec 200>&-
@@ -2319,7 +2471,14 @@ fi
     get_commit_info() { :; }
     DEPLOY_LOG="${NOTIFY_LOG_COPY:-/nonexistent}"
     STAGE_NOW="$SUCCESS_AT"
-    echo "[$(date '+%Y-%m-%d %H:%M:%S')] success notifications for ${DEPLOY_SHORT_HASH:-unknown} (release ${DEPLOY_RELEASE_ID:-?})"
-    notify_deploy_status success "" || true
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] success card for ${DEPLOY_SHORT_HASH:-unknown} (release ${DEPLOY_RELEASE_ID:-?})"
+    notify_deploy_card success "" || true
     [ -z "$NOTIFY_LOG_COPY" ] || rm -f "$NOTIFY_LOG_COPY"
 ) < /dev/null >> "$NOTIFY_LOG" 2>&1 &
+SUCCESS_CARD_SENT=1
+oncall_deploy success "" || true
+SUCCESS_ONCALL_SENT=1
+
+post_validated_work || log "WARNING: the work after validation stopped early; the release stands."
+
+log "=== Deployment complete ($ENVIRONMENT: web=$PORT_WEB, socket=$PORT_SOCKET, rmhbox=$PORT_RMHBOX, rmhtube=$PORT_RMHTUBE, status=$PORT_STATUS) ==="

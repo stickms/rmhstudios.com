@@ -55,8 +55,9 @@ Terraform DNS config.
    images →
    `prisma migrate deploy` in a throwaway container → `docker compose up -d
    --scale web=0` (everything except web) → **blue/green web hotswap**
-   (`hotswap-web.sh`) → health checks → Apache vhost sync → **validated** → the best-effort tail's join, a wiki rebuild
-   when one is due, prune stale/rollback images → success notifications (in the background).
+   (`hotswap-web.sh`) → health checks → Apache vhost sync → **validated** → success notifications (the card in the
+   background, the on-call resolves inline) → the best-effort tail's join, a wiki rebuild when one is due, prune
+   stale/rollback images (each giving way to a rollback or deploy waiting for the lock).
 
 ### Faster releases: prefetch, the migration skip and a shorter bake
 
@@ -113,24 +114,40 @@ Three things keep merge-to-live short without weakening a gate:
   not reachable". Any sign a migration started, a migration-state error (P3xxx), a lock timeout and Prisma output
   nobody has classified fail it at once as "database migration failed", never retried, because a failed migration can
   be partly applied.
-- **Every step is timed in the release journal.** `step_done` writes `{ name, seconds, at }` to the release's `steps`
-  list (`deploy/release-state.mjs step`), next to the phase events, so a slow stage can be attributed without
-  webhook.log: `migration-check` and `pool-sizing` make up the migrate stage, `health-join` and friends the health stage.
-  Steps timed in a background job are journaled when the job is joined; nothing is written after the release's result.
+- **Every step is timed in the release journal.** Each step adds `{ name, seconds, at }` to the release's `steps`
+  list, next to the phase events, so a slow stage can be attributed without webhook.log: `migration-check` and
+  `pool-sizing` make up the migrate stage, `health-join` and friends the health stage. The timings (this script's and
+  its background jobs') collect in a file and are journaled in one write (`deploy/release-state.mjs steps`, one node
+  start) just before the result: before `validated`, or before the failure. Nothing is written after the result.
 - **The best-effort tail runs beside the bake, and the cleanup after `validated`.** The wiki start, the Demucs model
   check and the exchange's health wait cannot fail a release, so they no longer stand before `validated`: one
   background job, under `nice`/`ionice` (dockerd's own work is not niced), starts when the bake starts (or after the
-  swap when no bake stage came). Step 5 joins it early if it has finished, and always before a rollback of the non-web
-  fleet; otherwise it is joined after the release is recorded as a success, and its log is printed there. The wiki's
+  swap when no bake stage came). Step 5 joins it early if it has finished; otherwise it is joined after the release is
+  recorded as a success, and its log is printed there. It never holds up a rollback: before step 5 rolls the non-web
+  fleet back, when the deploy exits early (a failed or rolled-back hotswap) and after `validated` once something waits
+  for the lock, it is asked to stop. It then finishes only a `compose up` already under way (bounded by that step's
+  300 s timeout, so no two `compose up`s overlap), ends its health waits, kills a Demucs download (the partial file is
+  discarded; the next deploy downloads again) and skips its other steps; after `DEPLOY_TAIL_STOP_WAIT_SECONDS` (330) it
+  is killed. The wiki's
   image is rebuilt (`build --pull`, after `validated`) only when `deploy/mediawiki` changed since the last healthy build
   (the tree hash in `.deploy/wiki-built-tree`), when that build is `DEPLOY_WIKI_REBUILD_DAYS` (7) old, which still
   re-checks the pinned base image weekly, or with `DEPLOY_WIKI_REBUILD=1`; otherwise the tail only runs
   `up -d --no-build` on the image on disk, and a failed start falls back to the rebuild. The prunes (step 6) and the
   CSP and host-tuning nags also run after `validated`. The Apache vhost sync stays before it, after the bake.
-- **The success notifications go out in the background.** On-call, the graph marker and the Discord card (with a copy
-  of the deploy log, which is deleted at exit) are sent by a detached job once the deploy's own work is done, so the
-  deploy releases its lock without waiting on Discord's retries. The job writes to `DEPLOY_NOTIFY_LOG`
-  (`.deploy/notify.log`), not webhook.log. Failures and rollbacks still notify inline.
+  This work still holds the deploy lock (so a newer deploy never pulls beside the prunes, and the prunes never remove
+  the stopped container a newer bake keeps for its rollback), but the post-deploy guard has already started, and its
+  rollback is a `deploy.sh` run that waits for that lock. So the work **gives way** as soon as any request waits for
+  the lock (the queue file names a running `deploy.sh` other than this one): the tail is asked to stop, a wiki
+  `build --pull` under way is stopped (it starts nothing; the running wiki stays, and the next deploy rebuilds), and
+  the rebuild, the prunes and the hard reclaim that have not started are left to the next deploy, which reclaims before
+  its pull when the disk is short. A waiting rollback then waits at most for a `compose up` or a prune under way.
+- **The success notifications go out at the success, not after the cleanup.** The moment the release is recorded as
+  a success, a detached job sends the graph marker and the Discord card (with a copy of the deploy log up to that
+  moment, since the log is deleted at exit; the rest is in webhook.log), so nothing waits on Discord's retries and a
+  deploy killed during the work after `validated` has still reported. The job writes to `DEPLOY_NOTIFY_LOG`
+  (`.deploy/notify.log`), not webhook.log. The on-call resolves (D01-D04) are sent inline, while the lock is still
+  held: from a background job they could land after a queued next deploy had fired its own D03 and clear it.
+  Failures and rollbacks still notify inline.
 - **A newer release may cut the bake short.** See *Rollback* below.
 
 `deploy.sh` takes `production` and an optional SHA (no SHA deploys

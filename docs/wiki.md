@@ -53,7 +53,9 @@ Two optional settings: `WIKI_PUBLIC_URL` (default `https://wiki.rmhstudios.com`)
 The deploy runs the wiki. Every production deploy (`deploy.sh`, the best-effort tail) starts it beside the web bake
 from the image on the host, and builds that image from `deploy/mediawiki/` (after the release is validated) when
 `deploy/mediawiki/` changed since the last healthy build, that build is a week old (`DEPLOY_WIKI_REBUILD_DAYS`), the
-start from the image on disk failed, or `DEPLOY_WIKI_REBUILD=1`:
+start from the image on disk failed, or `DEPLOY_WIKI_REBUILD=1`. Both give way to the site: a rollback or a newer
+deploy waiting for the deploy lock stops a build under way (the running wiki stays as it is, and the next deploy builds
+again) or the start's health wait.
 
 - On the first deploy, the container creates the `mediawiki` schema in the site's database, installs the wiki, imports
   the starter pages and the sidebar, and then serves.
@@ -202,8 +204,9 @@ from the files in `deploy/mediawiki/` and are edited on the wiki after that, lik
 
 ## Operations
 
-- **Upgrades.** The image is pinned to the 1.43 long-term-support line. Every deploy rebuilds it with `--pull`, so
-  MediaWiki's point releases (mostly security fixes) arrive with the next deploy after they are published. Moving to the
+- **Upgrades.** The image is pinned to the 1.43 long-term-support line. The weekly rebuild runs `build --pull`, so a
+  republished `1.43.x` base image arrives within a week; a new point release (mostly security fixes) is an edit of the
+  pin in `deploy/mediawiki/Dockerfile`, which changes the tree and so rebuilds on the next deploy. Moving to the
   next LTS is a change to the `FROM` line (and the compose image tag); the next deploy builds it and the first start
   runs `update.php`. An upgrade signs everyone out once, because `update.php` clears the sessions.
 - **Backups.** The wiki is in the site's database, so the nightly `deploy/backup/pg-backup.sh` dump includes it. The
