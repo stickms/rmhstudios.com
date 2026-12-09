@@ -108,7 +108,7 @@ func verdictSentences(v *View) []string {
 		return []string{esc(T("verdict.pending", total))}
 	}
 	up, _, _, _, _ := tally(v.Services)
-	out := []string{fmt.Sprintf(`%d of %d services responding · last checked <time datetime="%s">%s</time>.`, up, total, esc(v.CheckedAt), esc(checkedAt))}
+	out := []string{fmt.Sprintf(`%d of %d services responding · last checked <time datetime="%s">%s</time>.`, up, total, esc(v.CheckedAt), esc(checkedAt))}
 	now := v.GeneratedAt.UnixMilli()
 	if aff := affected(v); len(aff) > 0 {
 		out = append(out, warnSentence(aff, now, v.GeneratedAt))
@@ -277,10 +277,10 @@ func renderWarnings(v *View) string {
 		if s.Counters.ConsecFail > 0 {
 			parts = append(parts, fmt.Sprintf("failing for %d checks", s.Counters.ConsecFail))
 		}
-		fmt.Fprintf(&sb, `<li class="bull" data-status="%s"><p class="bull__label">%s</p><p class="bull__head" dir="auto">%s<b class="bull__name" dir="auto">%s</b> · %s</p>`,
+		fmt.Fprintf(&sb, `<li class="bull" data-status="%s"><p class="bull__label">%s</p><p class="bull__head" dir="auto">%s<b class="bull__name" dir="auto">%s</b> · %s</p>`,
 			s.Display, esc(T("warn.label")), stateSym(s.Display), esc(s.Name), esc(stateWord(s.Display)))
 		if len(parts) > 0 {
-			fmt.Fprintf(&sb, `<p class="bull__line" dir="auto">%s</p>`, strings.Join(parts, " · "))
+			fmt.Fprintf(&sb, `<p class="bull__line" dir="auto">%s</p>`, strings.Join(parts, " · "))
 		}
 		if latest != "" {
 			fmt.Fprintf(&sb, `<p class="bull__line dim" dir="auto">%s</p>`, esc(truncate(latest, 160)))
@@ -292,7 +292,7 @@ func renderWarnings(v *View) string {
 			break
 		}
 		n++
-		fmt.Fprintf(&sb, `<li class="bull" data-status="maintenance"><p class="bull__label">%s</p><p class="bull__head" dir="auto">%s<b class="bull__name" dir="auto">%s</b> · %s</p><p class="bull__line" dir="auto">%s until %s · ends in <span data-countdown="%d" data-prefix="">%s</span></p><p class="bull__line"><a href="#maintenance">%s</a></p></li>`,
+		fmt.Fprintf(&sb, `<li class="bull" data-status="maintenance"><p class="bull__label">%s</p><p class="bull__head" dir="auto">%s<b class="bull__name" dir="auto">%s</b> · %s</p><p class="bull__line" dir="auto">%s until %s · ends in <span data-countdown="%d" data-prefix="">%s</span></p><p class="bull__line"><a href="#maintenance">%s</a></p></li>`,
 			esc(T("notice.label")), stateSym(StatusMaintenance), esc(m.Title), esc(stateWord(StatusMaintenance)), esc(maintComponents(m)),
 			timeTag(m.EndsAt, layoutClock), m.EndsAt, dur(time.Duration(m.EndsAt-now)*time.Millisecond), esc(T("warn.details")))
 	}
@@ -489,7 +489,7 @@ func renderTiers(v *View) string {
 		if group != "" {
 			sum := fmt.Sprintf("%d of %d operational", healthy, len(rows))
 			if bad > 0 {
-				sum += " · affected first"
+				sum += " · affected first"
 			}
 			fmt.Fprintf(&sb, `<div class="tier__head"><h2 class="tier__label">%s</h2><span class="tier__sum">%s</span><button type="button" class="tier__toggle" data-js data-collapse="%s" aria-expanded="true">Fold</button></div>`,
 				esc(group), esc(sum), esc(slug))
@@ -639,7 +639,7 @@ func renderRail(v *View) string {
 			if g.Name == "" {
 				continue
 			}
-			fmt.Fprintf(&sb, `<li><a href="#tier-%s" data-status="%s">%s<span>%s <span class="rail__n">%d/%d · %s</span><span class="sr-only"> %s</span></span></a></li>`,
+			fmt.Fprintf(&sb, `<li><a href="#tier-%s" data-status="%s">%s<span>%s <span class="rail__n">%d/%d · %s</span><span class="sr-only"> %s</span></span></a></li>`,
 				esc(g.Slug), g.Display, stateSym(g.Display), esc(g.Name), g.Healthy, g.Services, fmtPct(g.Uptime24h), esc(stateWord(g.Display)))
 		}
 		sb.WriteString(`</ul>`)
@@ -684,10 +684,10 @@ func renderLogRow(inc Incident, now time.Time) string {
 	}
 	comps := ""
 	if len(inc.Components) > 0 {
-		comps = " · " + esc(strings.Join(inc.Components, ", "))
+		comps = " · " + esc(strings.Join(inc.Components, ", "))
 	}
 	kind := map[string]string{"auto": "Detected automatically", "manual": "Declared by the team"}[inc.Kind]
-	return fmt.Sprintf(`<li class="log" id="e-%s" data-impact="%s" data-state="%s" data-kind="%s"><p class="log__when">%s</p><p><span class="log__imp">%s%s</span> <a class="log__title" href="/incidents/%s" dir="auto">%s</a></p><p class="log__meta">%s%s%s · %s</p><p class="log__body" dir="auto">%s</p></li>`,
+	return fmt.Sprintf(`<li class="log" id="e-%s" data-impact="%s" data-state="%s" data-kind="%s"><p class="log__when">%s</p><p class="log__hl"><span class="log__imp">%s%s</span> <a class="log__title" href="/incidents/%s" dir="auto">%s</a></p><p class="log__meta">%s%s%s · %s</p><p class="log__body" dir="auto">%s</p></li>`,
 		esc(inc.ID), esc(inc.Impact), state, esc(inc.Kind), timeTag(inc.StartedAt, layoutDateTime), impactSym(inc.Impact), esc(impactWord(inc.Impact)),
 		esc(inc.ID), esc(inc.Title), lasted, end, comps, esc(kind), esc(truncate(latest, 300)))
 }
@@ -829,7 +829,7 @@ func renderFeeds(v *View) string {
 // ── Document ─────────────────────────────────────────────────────────────────
 
 func themeColorMeta() string {
-	return `<meta name="theme-color" content="#F4F1E8" media="(prefers-color-scheme: light)" />` +
+	return `<meta name="theme-color" content="#E3ECF6" media="(prefers-color-scheme: light)" />` +
 		`<meta name="theme-color" content="#0C171E" media="(prefers-color-scheme: dark)" />`
 }
 
@@ -848,15 +848,17 @@ func cssFor(surface string) string {
 func docHead(title, desc string, display Status, surface string, generated int64, skipTo string, toolset string) string {
 	tools := ""
 	if toolset != "" {
-		live := ""
+		live, compact := "", ""
 		if toolset == "full" {
+			compact = `<button type="button" class="tbtn" data-density aria-pressed="false">` + esc(T("disp.compact")) + `</button>`
 			live = `<button type="button" class="tbtn" data-js data-refresh>Refresh</button>` +
 				`<button type="button" class="tbtn" data-js data-pause aria-pressed="false">Pause</button>`
 		}
 		tools = `<nav class="tools" aria-label="Page controls">` + live +
 			`<button type="button" class="tbtn" data-js data-tz>UTC</button>` +
 			`<button type="button" class="tbtn" data-js data-theme-btn>Auto</button>` +
-			`<details class="disp" data-js><summary>Display</summary><div class="pop"><button type="button" class="tbtn" data-density aria-pressed="false">Compact rows</button></div></details>` +
+			`<details class="disp" data-js><summary>` + esc(T("disp.label")) + `</summary><div class="pop">` + compact +
+			`<button type="button" class="tbtn" data-still aria-pressed="false">` + esc(T("disp.still")) + `</button></div></details>` +
 			`<button type="button" class="tbtn" data-js data-help>Help</button></nav>`
 	}
 	return `<!doctype html>
@@ -887,9 +889,10 @@ func docHead(title, desc string, display Status, surface string, generated int64
 func issueLine(v *View, live bool) string {
 	t := timeTag(v.GeneratedAt.UnixMilli(), layoutIssue)
 	if !live {
-		return fmt.Sprintf(`<p class="issue">%s <b>%s</b> · %s</p>`, esc(T("issue.issued")), t, esc(T("issue.static")))
+		return fmt.Sprintf(`<p class="issue">%s <span><b>%s</b> ·</span> %s</p>`, esc(T("issue.issued")), t, esc(T("issue.static")))
 	}
-	return fmt.Sprintf(`<p class="issue">%s <b>%s</b><span class="issue__js" data-js><span class="issue__sep"> · </span><span class="issue__cd"><span data-countdown-refresh></span> · </span><span data-live-indicator></span></span></p>`, esc(T("issue.issued")), t)
+	// Each separator ends the item before it, so a wrapped line never starts with one.
+	return fmt.Sprintf(`<p class="issue">%s <span><b>%s</b><span class="issue__sep" data-js> ·</span></span><span class="issue__js" data-js><span class="issue__cd"><span data-countdown-refresh></span> · </span><span data-live-indicator></span></span></p>`, esc(T("issue.issued")), t)
 }
 
 func footerHTML(v *View) string {
@@ -904,23 +907,40 @@ func footerHTML(v *View) string {
 	return `<footer class="foot"><div class="wrap"><p data-live="foot">` + line + `</p><p><a href="/history">History</a><a href="/report">Uptime report</a><a href="/api/status">status.json</a><a href="/api/slo">slo.json</a><a href="/api/v2/summary.json">summary.json</a><a href="/feed.rss">RSS</a><a href="https://rmhstudios.com/">rmhstudios.com</a></p></div></footer>`
 }
 
-const helpDialog = `<div class="toast" role="status" aria-live="polite" data-toast hidden></div>
+// helpDialog lists only the shortcuts that do something on this surface:
+// search, issues, refresh and pause live on `/`; the strip range on `/` and
+// the station sheet; time, theme, motion and help everywhere.
+func helpDialog(surface string) string {
+	var sb strings.Builder
+	sb.WriteString(`<div class="toast" role="status" aria-live="polite" data-toast hidden></div>
 <dialog class="help" data-help-dialog aria-labelledby="help-h">
-<h2 id="help-h">Keyboard shortcuts</h2>
-<dl>
-<dt><kbd>/</kbd></dt><dd>Search services</dd>
-<dt><kbd>i</kbd></dt><dd>Only services with issues</dd>
-<dt><kbd>g</kbd></dt><dd>Hourly or daily strips</dd>
-<dt><kbd>r</kbd></dt><dd>Refresh now</dd>
-<dt><kbd>p</kbd></dt><dd>Pause or resume live updates</dd>
-<dt><kbd>z</kbd></dt><dd>UTC or local time</dd>
-<dt><kbd>t</kbd></dt><dd>Day, Night or Auto</dd>
-<dt><kbd>c</kbd></dt><dd>Compact rows</dd>
-<dt><kbd>?</kbd></dt><dd>This help</dd>
-</dl>
-<form method="dialog"><button class="btn" type="submit">Close</button></form>
+<h2 id="help-h">` + esc(T("help.h")) + `</h2>
+<dl>`)
+	row := func(k, key string) { sb.WriteString(`<dt><kbd>` + k + `</kbd></dt><dd>` + esc(T(key)) + `</dd>`) }
+	if surface == "home" {
+		row("/", "help.search")
+		row("i", "help.issues")
+	}
+	if surface == "home" || surface == "station" {
+		row("g", "help.range")
+	}
+	if surface == "home" {
+		row("r", "help.refresh")
+		row("p", "help.pause")
+	}
+	row("z", "help.tz")
+	row("t", "help.theme")
+	if surface == "home" {
+		row("c", "disp.compact")
+	}
+	row("m", "help.still")
+	row("?", "help.help")
+	sb.WriteString(`</dl>
+<form method="dialog"><button class="btn" type="submit">` + esc(T("help.close")) + `</button></form>
 </dialog>
-`
+`)
+	return sb.String()
+}
 
 // renderHTML renders the bulletin.
 func renderHTML(v *View) string {
@@ -947,7 +967,7 @@ func renderHTML(v *View) string {
 <section class="sec" id="incidents" aria-labelledby="inc-h"><h2 id="inc-h">` + esc(T("section.incidents")) + `</h2>
 <div class="seg incfilter" role="radiogroup" aria-label="Filter warnings"><input type="radio" name="incf" id="f-all" checked><label for="f-all">All</label><input type="radio" name="incf" id="f-open"><label for="f-open">Ongoing</label><input type="radio" name="incf" id="f-res"><label for="f-res">Resolved</label><input type="radio" name="incf" id="f-auto"><label for="f-auto">Automatic</label><input type="radio" name="incf" id="f-man"><label for="f-man">Declared</label></div>
 <div data-live="incidents">` + renderIncidentLog(v) + `</div>
-<p class="more"><a href="/history">Every incident on record</a> · <a href="/report">Monthly uptime report</a></p></section>
+<p class="more"><a href="/history">Every incident on record</a> · <a href="/report">Monthly uptime report</a></p></section>
 <section class="sec" id="maintenance" aria-labelledby="mt-h"><h2 id="mt-h">` + esc(T("section.maint")) + `</h2><div data-live="maintenance">` + renderMaintenanceList(v) + `</div>
 <p class="more"><a href="/maintenance.ics">Add maintenance to your calendar (iCal)</a></p></section>
 <section class="sec" id="calendar" aria-labelledby="cal-h"><h2 id="cal-h">` + esc(T("section.record")) + `</h2><div data-live="calendar">` + renderCalendar(v) + `</div></section>
@@ -958,7 +978,7 @@ func renderHTML(v *View) string {
 <section class="sec" id="developers" aria-labelledby="dev-h"><h2 id="dev-h">` + esc(T("section.feeds")) + `</h2>` + renderFeeds(v) + `</section>
 </div></div></div>
 </main>
-` + footerHTML(v) + helpDialog + `<script>` + enhanceJS + `</script>
+` + footerHTML(v) + helpDialog("home") + `<script>` + enhanceJS + `</script>
 </body>
 </html>`)
 	return b.String()
@@ -987,7 +1007,7 @@ func (d *dashboard) handleRoot(w http.ResponseWriter, r *http.Request) {
 			http.NotFound(w, r)
 			return
 		}
-		writeHTML(w, http.StatusNotFound, withDir(renderMissing(d.view(), "home", T("page.404"), T("page.404"), T("page.404.d"), ""), r))
+		writeHTML(w, http.StatusNotFound, withDir(renderMissing(d.view(), T("page.404"), T("page.404"), T("page.404.d"), ""), r))
 		return
 	}
 	writeHTML(w, http.StatusOK, withDir(renderHTML(d.view()), r))

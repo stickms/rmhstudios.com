@@ -663,7 +663,7 @@ func badgeTextWidth(s string) int {
 }
 
 const (
-	badgePaper = "#F4F1E8"
+	badgePaper = "#E3ECF6"
 	badgeInk   = "#13202A"
 )
 

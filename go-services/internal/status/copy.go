@@ -27,9 +27,9 @@ var copyText = map[string]string{
 	"warn.one":        "Warning in force: %s.",
 	"warn.many":       "Warnings in force: %s.",
 	"notice.maint":    "Notice: %s, until %s (ends in %s).",
-	"verdict.pending": "%d services registered · first check pending. First observations are being collected.",
+	"verdict.pending": "%d services registered · first check pending. First observations are being collected.",
 	"verdict.none":    "No services are configured. Add targets to the prober's configuration.",
-	"verdict.counted": "%d of %d services responding · last checked %s.",
+	"verdict.counted": "%d of %d services responding · last checked %s.",
 	"verdict.allbad":  "%d of %d down.",
 
 	"warn.count":    "%d services %s: %s.",
@@ -47,8 +47,8 @@ var copyText = map[string]string{
 	"issue.issued": "Issued",
 	"issue.next":   "next issue in",
 	"issue.static": "this page is not live",
-	"foot.checked": "Last checked %s · refreshes every 30 s",
-	"foot.never":   "Last checked never · refreshes every 30 s",
+	"foot.checked": "Last checked %s · refreshes every 30 s",
+	"foot.never":   "Last checked never · refreshes every 30 s",
 
 	"section.services":  "Services",
 	"section.notices":   "Notices",
@@ -69,8 +69,8 @@ var copyText = map[string]string{
 	// The archive.
 	"hist.title":     "Incident history",
 	"hist.desc":      "Every incident and maintenance window on record for RMH Studios services.",
-	"hist.kicker":    "Archive",
-	"hist.h1":        "Every incident and maintenance window",
+	"hist.kicker":    "History",
+	"hist.h1b":       "Incidents and maintenance",
 	"hist.count":     "%d incidents on record",
 	"hist.filter":    "Filter by service",
 	"hist.all":       "All services",
@@ -85,7 +85,7 @@ var copyText = map[string]string{
 	"rep.title":    "Uptime report · %s",
 	"rep.desc":     "Monthly uptime of every RMH Studios service against its target, day by day.",
 	"rep.kicker":   "Uptime report",
-	"rep.lede":     "Target %.2f%% per service · daily rollups (UTC) · maintenance excluded",
+	"rep.lede":     "Target %.2f%% per service · daily rollups (UTC) · maintenance excluded",
 	"rep.form":     "Uptime report form",
 	"rep.nav":      "Month",
 	"rep.prev":     "Previous month: %s",
@@ -98,12 +98,13 @@ var copyText = map[string]string{
 	"rep.empty":    "No data was recorded for %s.",
 	"rep.badmonth": "No month called %q. Showing %s.",
 	"rep.caption":  "Uptime of every service in %s",
-	"rep.sum":      "Platform uptime %s · %s checks · %d of %d services met target",
+	"rep.sum":      "Platform uptime %s · %s checks · %d of %d services met target",
 
 	// An incident.
 	"inc.missing":       "No incident with that ID.",
 	"inc.missing.title": "No such incident",
 	"inc.missing.d":     "It may have been removed. The history lists every incident on record.",
+	"inc.kicker":        "Incident",
 	"inc.auto":          "Detected automatically",
 	"inc.manual":        "Declared by the team",
 	"inc.duration":      "Duration",
@@ -113,6 +114,8 @@ var copyText = map[string]string{
 	"ruler.now":         "now",
 	"ruler.ongoing":     "ongoing",
 	"ruler.label":       "Timeline",
+	"link.all":          "All services",
+	"svc.kicker":        "Service",
 	"link.current":      "Current status",
 	"link.history":      "History",
 	"link.report":       "Uptime report",
@@ -123,6 +126,27 @@ var copyText = map[string]string{
 	"station.nosvc.d": "This service is not in the bulletin. These are:",
 	"page.404":        "No such page.",
 	"page.404.d":      "This address is not in the bulletin.",
+	"station.nosvc.t": "No such service",
+	"histo.one":       "All %s checks in the last 24 h answered in %s or less.",
+
+	// Automatic incidents. The cause is a category word, never a raw Go error.
+	"inc.auto.body": "Automated monitoring found a problem with %s, reported as %s. It has failed since %s.",
+
+	// The topbar's Display popover and the help dialog.
+	"disp.label":   "Display",
+	"disp.compact": "Compact rows",
+	"disp.still":   "Still motion",
+	"help.h":       "Keyboard shortcuts",
+	"help.close":   "Close",
+	"help.search":  "Search services",
+	"help.issues":  "Only services with issues",
+	"help.range":   "Hourly or daily strips",
+	"help.refresh": "Refresh now",
+	"help.pause":   "Pause or resume live updates",
+	"help.tz":      "UTC or local time",
+	"help.theme":   "Day, Night or Auto",
+	"help.still":   "Still or moving",
+	"help.help":    "This help",
 }
 
 // T returns the sentence for key, with args applied.

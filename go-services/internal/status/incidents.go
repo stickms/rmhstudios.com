@@ -277,16 +277,18 @@ func autoImpact(st Status, group string) string {
 	return ImpactMinor
 }
 
-// autoCause phrases a failure for a timeline: the probe's own detail, led by
-// the category only when the detail does not already say it.
-func autoCause(label, detail string) string {
-	switch {
-	case detail == "":
-		return strings.ToLower(label)
-	case label == "" || strings.Contains(strings.ToLower(detail), strings.ToLower(label)):
+// autoCause names a failure for a reader: the probe's category ("connection
+// refused"), else its short detail ("HTTP 503"), else the state word. A raw Go
+// error ("dial tcp …: connect: connection refused") never reaches the page;
+// the station sheet's "Last failure" keeps the full detail.
+func autoCause(category, detail string, st Status) string {
+	if l := CategoryLabel(category); l != "" {
+		return strings.ToLower(l)
+	}
+	if detail != "" && len(detail) <= 40 && !strings.Contains(detail, ": ") {
 		return detail
 	}
-	return strings.ToLower(label) + ": " + detail
+	return strings.ToLower(stateWord(st))
 }
 
 func autoTitle(service string, st Status) string {
@@ -326,10 +328,6 @@ func (s *Store) HandleEvents(events []Event) {
 			if open != nil {
 				continue
 			}
-			label := CategoryLabel(ev.Category)
-			if label == "" {
-				label = string(ev.Status)
-			}
 			inc := &Incident{
 				ID:           newID(),
 				Title:        autoTitle(ev.Service, ev.Status),
@@ -345,8 +343,7 @@ func (s *Store) HandleEvents(events []Event) {
 				Updates: []IncidentUpdate{{
 					At:    ev.Now,
 					State: StateInvestigating,
-					Body: fmt.Sprintf("Automated monitoring detected a problem with %s — %s. Failing since %s.",
-						ev.Service, autoCause(label, ev.Detail), time.UnixMilli(ev.At).UTC().Format("15:04:05 UTC")),
+					Body:  T("inc.auto.body", ev.Service, autoCause(ev.Category, ev.Detail, ev.Status), time.UnixMilli(ev.At).UTC().Format("15:04 UTC")),
 				}},
 			}
 			s.incidents = append(s.incidents, inc)
