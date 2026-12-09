@@ -26,12 +26,14 @@ export const route = apiRoute('/api/profile/$id/card', {
       const id = params.id.replace(/^@/, '');
       const select = {
         ...userDisplaySelect,
+        deletionScheduledAt: true,
         profile: { select: { displayName: true, customImage: true, bio: true } },
       };
       const user =
         (await prisma.user.findUnique({ where: { handle: id }, select })) ??
         (await prisma.user.findUnique({ where: { id }, select }));
-      if (!user) return new Response('Not found', { status: 404 });
+      // An account in its deletion grace period is hidden at once, like its profile page.
+      if (!user || user.deletionScheduledAt) return new Response('Not found', { status: 404 });
 
       const resolved = resolveUserDisplay(user);
       const handleOrId = user.handle ?? user.id;

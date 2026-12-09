@@ -70,7 +70,14 @@ export async function fanOutKeywordAlerts(post: {
   /** The post's content warning reason (sprint 06 #16): the preview shows it instead of the text. */
   contentWarning?: string | null;
   handle: string | null;
+  /**
+   * The post's paid-unlock price. A priced post is never matched: its text is what a reader pays for, so neither
+   * a preview of it nor a match against it (which would let an alert probe the locked body for words) may reach a
+   * member who has not unlocked it.
+   */
+  unlockPrice?: number | null;
 }): Promise<number> {
+  if ((post.unlockPrice ?? 0) > 0) return 0;
   const tokens = [...new Set(fold(post.content).match(/[\p{L}\p{N}]+/gu) ?? [])].slice(0, 400);
   if (!tokens.length) return 0;
   const candidates = await prisma.customFeed.findMany({

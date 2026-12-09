@@ -48,14 +48,26 @@ async function handlePostCreated(postId: string): Promise<void> {
       audience: true,
       deletedAt: true,
       communityId: true,
+      unlockPrice: true,
       community: { select: { isPrivate: true } },
       user: { select: { handle: true } },
     },
   });
   if (!post || post.deletedAt || post.audience !== 'PUBLIC') return;
   const handle = post.user.handle;
-  if (post.content.trim() && !post.community?.isPrivate) {
-    await fanOutKeywordAlerts({ id: post.id, userId: post.userId, content: post.content, contentWarning: post.contentWarning, handle });
+  // A paid post's text is what its readers pay for: it is never matched against keyword alerts (a match is itself a
+  // probe of the locked body), and a community watcher hears that it was posted, not what it says. The SSE create
+  // broadcast blanks it the same way (lib/feed/api/rmharks.server.ts).
+  const paid = (post.unlockPrice ?? 0) > 0;
+  if (!paid && post.content.trim() && !post.community?.isPrivate) {
+    await fanOutKeywordAlerts({
+      id: post.id,
+      userId: post.userId,
+      content: post.content,
+      contentWarning: post.contentWarning,
+      handle,
+      unlockPrice: post.unlockPrice,
+    });
   }
   if (post.communityId) {
     await watchCommunityPost({
@@ -65,6 +77,7 @@ async function handlePostCreated(postId: string): Promise<void> {
       content: post.content,
       contentWarning: post.contentWarning,
       handle,
+      unlockPrice: post.unlockPrice,
     });
   }
 }

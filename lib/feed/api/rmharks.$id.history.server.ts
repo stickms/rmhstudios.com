@@ -1,7 +1,10 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { prisma } from '@/lib/prisma.server';
-import { canViewPost } from '@/lib/feed/audience.server';
+import { refusalBody } from '@/lib/errors/codes';
+import { canReadThread } from '@/lib/feed/audience.server';
+import { isLocked } from '@/lib/feed/map-feed-item.server';
+import { isExpired } from '@/lib/posts-plus/constants';
 import { buildVersions } from '@/lib/feed/word-diff';
 import { postHistoryApi } from '@/lib/feed/rmhark-actions.contract';
 
@@ -12,8 +15,12 @@ import { postHistoryApi } from '@/lib/feed/rmhark-actions.contract';
  * component:
  *
  *  1. **History follows the post's visibility.** It runs through the same
- *     `canViewPost` predicate the post itself does, so a FOLLOWERS-only post's
- *     previous drafts are not a side door around the audience setting.
+ *     `canReadThread` predicate the thread does (audience, private community,
+ *     blocks), so a FOLLOWERS-only post's previous drafts are not a side door
+ *     around the audience setting. An expired post 404s like the post itself,
+ *     and a paid post the viewer has not unlocked answers POST_LOCKED before
+ *     any version is read: the current body is always the last version, so
+ *     this route would otherwise hand out the paywalled text for free.
  *  2. **A deleted post's history goes with it.** A tombstoned post 404s here
  *     even though the `RMHarkEdit` rows physically survive until the cascade —
  *     otherwise "delete" would leave every earlier version readable, which is
@@ -39,6 +46,9 @@ export const route = apiRoute('/api/rmharks/$id/history', {
           createdAt: true,
           editedAt: true,
           deletedAt: true,
+          expiresAt: true,
+          unlockPrice: true,
+          unlocks: { where: { userId: userId ?? '' }, select: { id: true } },
         },
       });
 
@@ -46,12 +56,25 @@ export const route = apiRoute('/api/rmharks/$id/history', {
         return Response.json({ error: 'Not found' }, { status: 404 });
       }
       if (
-        !(await canViewPost(
-          { userId: post.userId, audience: post.audience, communityId: post.communityId },
+        !(await canReadThread(
+          {
+            userId: post.userId,
+            audience: post.audience,
+            deletedAt: post.deletedAt,
+            communityId: post.communityId,
+          },
           userId,
         ))
       ) {
         return Response.json({ error: 'Not found' }, { status: 404 });
+      }
+      // posts-plus X8: a post past its TTL is gone at read time, as on GET /api/rmharks/:id.
+      if (isExpired(post.expiresAt)) {
+        return Response.json({ error: 'Not found' }, { status: 404 });
+      }
+      // Paywall: the versions include the current body, so a locked viewer gets none of them.
+      if (isLocked(post, userId)) {
+        return Response.json({ ...refusalBody('POST_LOCKED') }, { status: 403 });
       }
 
       const edits = await prisma.rMHarkEdit.findMany({

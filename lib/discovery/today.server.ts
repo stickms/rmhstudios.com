@@ -6,6 +6,7 @@ import { previewTextFor } from '@/lib/feed/content-warning';
 import type { PgBoss } from 'pg-boss';
 import { prisma } from '@/lib/prisma.server';
 import { cached } from '@/lib/cached.server';
+import { PUBLIC_POST_WHERE } from '@/lib/feed/rss.server';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
 import { utcDay, type DigestLink, type DigestPayload } from './schema';
 
@@ -21,10 +22,10 @@ export async function buildDigest(now = new Date()): Promise<DigestPayload> {
   const since = new Date(now.getTime() - DAY);
   const [posts, builds, docs, news, tags] = await Promise.all([
     prisma.rMHark.findMany({
+      // The shared stranger-readable predicate (PUBLIC, live, no community, no paid unlock): the
+      // public digest prints each post's opening, so a paid post is never listed.
       where: {
-        deletedAt: null,
-        audience: 'PUBLIC',
-        communityId: null,
+        ...PUBLIC_POST_WHERE,
         createdAt: { gte: since },
         likeCount: { gt: 0 },
         content: { not: '' },

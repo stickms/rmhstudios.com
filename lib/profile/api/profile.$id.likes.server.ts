@@ -3,6 +3,7 @@ import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
 import { prisma } from '@/lib/prisma.server';
 import { viewerVisiblePostWhere } from '@/lib/feed/audience.server';
+import { getBlockedAuthorIds } from '@/lib/moderation.server';
 import { mapRmharksWithBoundedReactions, rmharkIncludeLite } from '@/lib/feed/map-feed-item.server';
 import { isExpired } from '@/lib/posts-plus/constants';
 
@@ -17,6 +18,16 @@ export const route = apiRoute('/api/profile/$id/likes', {
     const { searchParams } = new URL(request.url);
     const cursor = searchParams.get('cursor');
     const limit = pageSize(searchParams.get('limit'), 20, 50);
+
+    // Blocks apply to the whole profile, as on its posts and activity tabs: a viewer who
+    // blocked this member, or was blocked by them, does not get their like history.
+    // (The block set is the cached one viewerVisiblePostWhere reads below.)
+    if (viewerId && viewerId !== profileUserId) {
+      const blocked = await getBlockedAuthorIds(viewerId);
+      if (blocked.includes(profileUserId)) {
+        return Response.json({ items: [], nextCursor: null, hasMore: false });
+      }
+    }
 
     // Fetch liked posts via RMHarkLike join. The post behind each like gets the
     // full visibility check (not deleted, audience, blocks, community) IN the

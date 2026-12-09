@@ -18,6 +18,7 @@ export const route = apiRoute('/api/og/profile/$id', {
       username: true,
       image: true,
       followerCount: true,
+      deletionScheduledAt: true,
       profile: { select: { displayName: true, customImage: true, bio: true } },
     } as const;
 
@@ -25,7 +26,8 @@ export const route = apiRoute('/api/og/profile/$id', {
       (await prisma.user.findUnique({ where: { handle: id }, select })) ??
       (await prisma.user.findUnique({ where: { id }, select }));
 
-    if (!user) {
+    // An account in its deletion grace period is hidden at once, like its profile page.
+    if (!user || user.deletionScheduledAt) {
       return new Response('Not found', { status: 404 });
     }
 
