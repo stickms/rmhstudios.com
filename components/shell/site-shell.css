@@ -28,6 +28,9 @@
    HTML already has the right frame) keeps the same frame with the end track empty. There is no wider column: every
    page reads in the same 640px measure. */
 
+/* The skip link's rules, shared with RMH Calculator's sheet (skip-link.css says why). */
+@import './skip-link.css';
+
 .site-shell {
   position: relative;
   isolation: isolate;

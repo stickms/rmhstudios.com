@@ -118,7 +118,7 @@ export type CalcStreamEvent =
 /**
  * The four pens of the plotting bench, assigned client-side by index so the look never depends on colours the model
  * might invent. Each is a token of the calculator's scheme (components/rmhcalculator/styles/base.css and
- * app/globals/tokens-themes.css): pen 1 is the theme's accent, pens 2 and 3 are fixed light-dark pairs, pen 4 is ink,
+ * app/palettes/rmhcalculator.css): pen 1 is the theme's accent, pens 2 and 3 are fixed light-dark pairs, pen 4 is ink,
  * and every one holds 3:1 against the plot sheet in Day, Night and every official theme
  * (components/rmhcalculator/__tests__/scheme-contrast.test.ts).
  */

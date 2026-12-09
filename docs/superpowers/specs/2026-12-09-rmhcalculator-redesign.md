@@ -173,9 +173,12 @@ because it is a scroll-jacked three.js desk whose rhythm could not be measured. 
 
 ### 3.1 Where they live
 
-- **Four fixed colours** go in `app/globals/tokens-themes.css` at `:root` (they hold in every theme, so they are not per
-  theme; `light-dark()` is keyed on each theme's `color-scheme`, Day `light` and `.style-graphite` `dark`, as in
-  `app/globals/loader-print-access.css`; the pre-paint sets `color-scheme` from a bought theme's ground the same way):
+- **Four fixed colours** go at `:root` in `app/palettes/rmhcalculator.css`, a token group beside the site's that only
+  this route's sheet imports (they hold in every theme, so they are not per theme; they are not in
+  `app/globals/tokens-themes.css` because only this route paints with them, and there they would cost every page's
+  render-blocking sheet and every island's sheet, which the bundle budget caught; `light-dark()` is keyed on each
+  theme's `color-scheme`, Day `light` and `.style-graphite` `dark`, as in `app/globals/loader-print-access.css`; the
+  pre-paint sets `color-scheme` from a bought theme's ground the same way):
 
   ```css
   --calc-signal: #ff7a2e;
@@ -320,10 +323,10 @@ Rules that fall out of the table:
    `--calc-signal-press`) and keeps its own legend colour when pressed. No pressed key borrows another tone's fill: an
    operator's inverse legend on the digit press fill was 1.23 (Day) and 1.68 (Night).
 6. **The test.** `components/rmhcalculator/__tests__/scheme-contrast.test.ts` (chunk 1) reads the three formula sets
-   from `styles/base.css` and the four fixed colours from `tokens-themes.css`, resolves them with a small OKLab
-   `color-mix` resolver (premultiplied against `transparent`, composited in sRGB), and asserts every row above over Day,
-   Night and every `OFFICIAL_SITE_THEMES` entry derived through `themeCssVars` (the Night set when the theme's ground
-   luminance is under 0.5, as the pre-paint chooses), each under no colour-vision mode and the two retints in
+   from `styles/base.css` and the four fixed colours from `app/palettes/rmhcalculator.css`, resolves them with a small
+   OKLab `color-mix` resolver (premultiplied against `transparent`, composited in sRGB), and asserts every row above
+   over Day, Night and every `OFFICIAL_SITE_THEMES` entry derived through `themeCssVars` (the Night set when the theme's
+   ground luminance is under 0.5, as the pre-paint chooses), each under no colour-vision mode and the two retints in
    `tokens-themes.css`. A formula change that puts any pair under its need fails the commit. `appearance-contrast` and
    `color-vision-a11y` still run, but neither resolves a `--calc-*` formula, so neither could catch this.
 7. **Community themes take the plain set.** A theme authored in the studio is held only to `--site-text` at 4.5:1 and
@@ -1265,7 +1268,9 @@ sections 1, 3, 6, 8 and 9 themselves. Nobody starts a second dev server; shots g
 
 Files owned:
 
-- `app/globals/tokens-themes.css` (the four fixed tokens, with a comment naming this spec).
+- `app/palettes/rmhcalculator.css` (new: the four fixed colours, 3.1).
+- `components/shell/skip-link.css` (new: the skip link's rules, imported by `site-shell.css` and by this route's sheet,
+  5.1).
 - `components/rmhcalculator/rmhcalculator.css` (becomes the entry: `@import` of `styles/base.css`,
   `styles/scientific.css`, `styles/graphing.css`, `styles/notebook.css`; the pattern of
   `components/dunesday/dunesday.css`).

@@ -1,0 +1,18 @@
+/* RMH Calculator, the plotting bench: the four colours that hold in every theme
+   (docs/superpowers/specs/2026-12-09-rmhcalculator-redesign.md section 3.1). Everything else the calculator paints is
+   mixed from `--site-*` in components/rmhcalculator/styles/base.css.
+
+   A scoped variable group of its own, as design.md section 2 asks of a domain-fixed value, kept out of app/globals/
+   (app/globals.css imports every partial there): only components/rmhcalculator/rmhcalculator.css imports it, because
+   only that route paints with these. In the global sheet they would cost every page's render-blocking CSS and every
+   game island's CSS (scripts/check-bundle-budget.ts).
+
+   `light-dark()` keys on each theme's own `color-scheme` (Day `light`, `.style-graphite` `dark`; the pre-paint sets it
+   from a bought theme's ground), so pens 2 and 3 take their Night value wherever the Night formulas apply.
+   components/rmhcalculator/__tests__/scheme-contrast.test.ts reads these. */
+:root {
+  --calc-signal: #ff7a2e;
+  --calc-signal-fg: #0b0d10;
+  --calc-pen-2: light-dark(#b02a73, #f28cc4);
+  --calc-pen-3: light-dark(#00786a, #45c9a8);
+}

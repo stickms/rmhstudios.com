@@ -20,6 +20,7 @@ const ROOT = process.cwd();
 const strip = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 const BASE = strip(readFileSync(join(ROOT, 'components/rmhcalculator/styles/base.css'), 'utf8'));
 const THEMES = strip(readFileSync(join(ROOT, 'app/globals/tokens-themes.css'), 'utf8'));
+const PALETTE = strip(readFileSync(join(ROOT, 'app/palettes/rmhcalculator.css'), 'utf8'));
 
 // ── Reading the stylesheets ─────────────────────────────────────────────────────────────────────────────────────────
 
@@ -38,7 +39,7 @@ function block(css: string, selector: string, probe: string): Record<string, str
 const DAY_SET = block(BASE, '.rmhcalc', '--calc-bench');
 const NIGHT_SET = block(BASE, '.style-graphite .rmhcalc', '--calc-sheet');
 const PLAIN_SET = block(BASE, "html[data-user-theme='community'] .rmhcalc", '--calc-bench');
-const FIXED = block(THEMES, ':root', '--calc-signal');
+const FIXED = block(PALETTE, ':root', '--calc-signal');
 const SITE_DAY = block(THEMES, ':root,\n.style-default', '--site-bg');
 const SITE_NIGHT = block(THEMES, '.style-graphite', '--site-bg');
 const CV_RG = block(

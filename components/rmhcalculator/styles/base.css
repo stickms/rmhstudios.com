@@ -12,7 +12,8 @@
        `.style-graphite` itself when a theme's ground is dark);
      - the plain set on `html[data-user-theme='community'] .rmhcalc`, because a community theme only promises its text.
    The four fixed colours (`--calc-signal`, `--calc-signal-fg`, `--calc-pen-2`, `--calc-pen-3`) are in
-   app/globals/tokens-themes.css. components/rmhcalculator/__tests__/scheme-contrast.test.ts resolves these formulas over
+   app/palettes/rmhcalculator.css, which only this route's sheet imports.
+   components/rmhcalculator/__tests__/scheme-contrast.test.ts resolves these formulas over
    Day, Night, every official theme and the colour-vision retints and holds every pair of section 3.3: change a share
    here and that test says whether the page is still readable. No hex and no colour in a class string.
 

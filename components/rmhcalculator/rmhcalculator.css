@@ -13,6 +13,10 @@
  *   styles/notebook.css    the Notebook panel.
  */
 
+/* The four fixed colours, a token group only this route loads. */
+@import '../../app/palettes/rmhcalculator.css';
+/* The skip link: the calculator renders it, and this route never loads the site shell's sheet. */
+@import '../shell/skip-link.css';
 @import './styles/base.css';
 @import './styles/scientific.css';
 @import './styles/graphing.css';
