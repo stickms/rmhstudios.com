@@ -425,6 +425,9 @@ prune_rollback_images() {
 #   - it was prefetched for an OLDER CI run than this release: that run's release is superseded, since deploy.sh never
 #     deploys an ancestor of the live release (run 0, a prefetch with no run id, is left to the age rule);
 #   - it is older than PREFETCH_TAG_TTL_SECONDS (default 7200), a prefetch whose release never came.
+# A pull request's prefetch tag (<repository>:prefetch-pr<n>-<epoch>-<digest 12 hex>, sent before its merge) carries no
+# run id, so only `consumed` and the age rule drop it here: other open pull requests' prefetches stay for their own
+# releases. deploy/prefetch-images.sh keeps at most a few of them and drops a closed pull request's.
 # A tag on this release's digests is never dropped before `consumed`, and one from a NEWER run (CI pushed the next
 # release while this one deployed) is kept for that release.
 prune_prefetch_tags() {
@@ -441,8 +444,14 @@ prune_prefetch_tags() {
     fi
     for repo in "$GHCR_IMAGE" "$GHCR_IMAGE_FULL" "$GHCR_IMAGE_EXCHANGE"; do
         while read -r tag id; do
-            [[ "$tag" =~ ^prefetch-([0-9]{1,18})-([0-9]{1,12})-([0-9a-f]{12})$ ]] || continue
-            run="${BASH_REMATCH[1]}"; epoch="${BASH_REMATCH[2]}"; hex="${BASH_REMATCH[3]}"
+            if [[ "$tag" =~ ^prefetch-pr[0-9]{1,10}-([0-9]{1,12})-([0-9a-f]{12})$ ]]; then
+                # A pull request's prefetch (candidate-image.yml): no run id, so only `consumed` and the age rule apply.
+                run=0; epoch="${BASH_REMATCH[1]}"; hex="${BASH_REMATCH[2]}"
+            elif [[ "$tag" =~ ^prefetch-([0-9]{1,18})-([0-9]{1,12})-([0-9a-f]{12})$ ]]; then
+                run="${BASH_REMATCH[1]}"; epoch="${BASH_REMATCH[2]}"; hex="${BASH_REMATCH[3]}"
+            else
+                continue
+            fi
             why=""
             if [ "$consumed" = consumed ] && { [[ "$own" == *" $hex "* ]] || [[ -n "$id" && "$ids" == *" $id "* ]]; }; then
                 why="consumed by this release"
@@ -721,8 +730,9 @@ cd "$REPO_DIR" || { echo "FATAL: Cannot cd to $REPO_DIR"; exit 1; }
 # deploy/prefetch-images.sh, so its pull stage finds them on disk. A running release holds the
 # lock through its 120 s bake, and the waiting one used to sleep through it. Only the pull runs
 # early: this release's tags, every prune and every container change still wait for the lock.
-# PREFETCH_LOCK_WAIT_SECONDS=0: when another prefetch is running it is most likely CI's for this
-# same release (sent when the images were pushed), so this one just skips. Fd 200 is closed in
+# PREFETCH_LOCK_WAIT_SECONDS=0: when another merge prefetch is running it is most likely CI's for
+# this same release (sent when the images were pushed), so this one just skips; a pull request's
+# speculative prefetch steps aside for it instead (the script waits for that). Fd 200 is closed in
 # the child, or it would hold the deploy lock once this shell takes it (see the log tee below).
 # DEPLOY_PREFETCH_WHILE_QUEUED=0 turns it off; a release without digests (a manual run) skips it.
 QUEUED_PREFETCH_PID=""

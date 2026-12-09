@@ -2,9 +2,31 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { awaitRelease, publishPhase } from '../../.github/scripts/release-webhook.mjs';
+import { awaitRelease, publishPhase, RELEASE_POLL_MS } from '../../.github/scripts/release-webhook.mjs';
 
 describe('awaitRelease (post-deploy verification waits for the host)', () => {
+  it('asks the host every 3 s by default, so the run ends within seconds of the release', async () => {
+    expect(RELEASE_POLL_MS).toBe(3_000);
+    const waits: number[] = [];
+    const realSetTimeout = globalThis.setTimeout;
+    const phases = ['queued', 'success'];
+    // Record the poll interval without waiting it out.
+    const fake = ((fn: () => void, ms?: number) => {
+      if (ms === RELEASE_POLL_MS) waits.push(ms);
+      return realSetTimeout(fn, 0);
+    }) as typeof setTimeout;
+    globalThis.setTimeout = fake;
+    try {
+      const state = await awaitRelease('release-1-1', {
+        request: async () => ({ status: 200, text: JSON.stringify({ phase: phases.shift(), events: [] }) }),
+      });
+      expect(state.phase).toBe('success');
+    } finally {
+      globalThis.setTimeout = realSetTimeout;
+    }
+    expect(waits).toEqual([RELEASE_POLL_MS]);
+  });
+
   it('polls through in-flight phases and returns the terminal state', async () => {
     const phases = ['queued', 'pulled', 'success'];
     const state = await awaitRelease('release-1-1', {

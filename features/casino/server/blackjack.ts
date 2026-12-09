@@ -6,6 +6,7 @@
  * 3:2 blackjack payout. 6-deck shoe, dealer hits soft 17.
  */
 
+import { casinoMs } from './clock';
 import { generateRoomId, getNextSeatIndex } from './room-seats';
 import { randomUUID } from 'crypto';
 import type { Server, Socket } from 'socket.io';
@@ -217,16 +218,16 @@ interface BlackjackRoom {
 
 const DEFAULT_MAX_PLAYERS = 6;
 const MAX_PLAYERS_CAP = 6;
-const BETTING_DURATION_MS = 15_000;
-const TURN_TIMEOUT_MS = 30_000;
-const RESULTS_DISPLAY_MS = 5_000;
+const BETTING_DURATION_MS = casinoMs(15_000);
+const TURN_TIMEOUT_MS = casinoMs(30_000);
+const RESULTS_DISPLAY_MS = casinoMs(5_000);
 // Client card-flip timing (kept in sync with BlackjackTable.tsx). The server
 // holds the round results until the dealer's cards have visually settled on
 // every client, so nobody sees the outcome before the flip animation finishes.
-const DEAL_STAGGER_MS = 200;
-const CARD_FLIP_MS = 500;
-const REVEAL_SETTLE_BUFFER_MS = 250;
-const INSURANCE_TIMEOUT_MS = 10_000;
+const DEAL_STAGGER_MS = casinoMs(200);
+const CARD_FLIP_MS = casinoMs(500);
+const REVEAL_SETTLE_BUFFER_MS = casinoMs(250);
+const INSURANCE_TIMEOUT_MS = casinoMs(10_000);
 const MIN_BET = 1;
 const RESHUFFLE_THRESHOLD = 75;
 // Maximum number of hands a single seat can hold via splitting (the original
@@ -235,10 +236,10 @@ const MAX_HANDS = 4;
 // Restored tables (durable tables only). Every phase clock restarts at its
 // full length. A round that was waiting on the dealer's reveal pays after this
 // delay instead of the card-flip delay, so a reconnecting player sees it.
-const RESTORE_SETTLE_DELAY_MS = 10_000;
+const RESTORE_SETTLE_DELAY_MS = casinoMs(10_000);
 // How long a restored seat is held for its player before the seat is treated
 // as a disconnect. One turn clock, so a round in progress is never cut short.
-const RESTORE_RECONNECT_MS = 30_000;
+const RESTORE_RECONNECT_MS = casinoMs(30_000);
 
 // ── State ──────────────────────────────────────────────────────────
 
