@@ -250,7 +250,11 @@ build-time WebAssembly kernels and their `scripts/build-wasm.mjs` step were remo
      `/api/ready` answers — a shared-dependency outage leaves the new one live and fails the deploy loudly instead). A
      restart the policy tolerates lengthens the bake to 5 minutes after it, so a slow crash loop is still caught. The deploy flock is held through the bake, so a newer push queues behind it.
    - parallel health checks, observed during the bake (a failed wave is re-checked for 90 s, also during the bake, before
-     the non-web services are rolled back); prune stale + rollback images
+     the non-web services are rolled back); beside the bake, a niced background job starts the wiki from its image,
+     checks the Demucs model and waits for the exchange's health (best-effort, never a gate)
+   - Apache vhost sync, then **validated**; after it: the wiki rebuild when `deploy/mediawiki` changed (or weekly),
+     prune stale + rollback images, and the success notifications from a background job, so the lock is released
+     without waiting on Discord
 3. **Rollback:** _web_ rolls back automatically during the bake (above) and the deploy reports "auto-rolled back" to
    Discord, and the commit status shows `failure` (set by Actions from the host's outcome). The rollback is web-only and runs after migrations, so a release must keep the old web
    compatible with its schema (expand/contract). Beyond the bake, previous SHA-tagged images are kept (one per env);

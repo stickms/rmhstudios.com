@@ -7,6 +7,7 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  utimesSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -92,6 +93,12 @@ fi
 if [ "\${MOCK_BAKE_UNTIL_SECOND_LOOK:-0}" = 1 ]; then
   for _ in $(seq 1 750); do [ -f "$HEALTH_RESULT_FILE.second" ] && break; sleep 0.02; done
   [ ! -f "$HEALTH_RESULT_FILE.second" ] || touch "$MOCK_ROOT/second-look-in-bake"
+fi
+# MOCK_BAKE_UNTIL_TAIL=1: the bake starts, and lasts until the best-effort tail has started the wiki (at most 10 s).
+if [ "\${MOCK_BAKE_UNTIL_TAIL:-0}" = 1 ]; then
+  echo '::deploy-stage::bake'
+  for _ in $(seq 1 500); do grep -q 'up -d --no-build mediawiki' "$MOCK_ROOT/docker.log" 2>/dev/null && break; sleep 0.02; done
+  ! grep -q 'up -d --no-build mediawiki' "$MOCK_ROOT/docker.log" 2>/dev/null || touch "$MOCK_ROOT/tail-in-bake"
 fi
 echo swap >> "$MOCK_ROOT/swaps"
 printf '%s|%s|%s\\n' "\${DEPLOY_QUEUE_FILE:-}" "\${DEPLOY_PID:-}" "\${DEPLOY_HOLDER_SHA:-}" > "$MOCK_ROOT/hotswap-env"
@@ -215,6 +222,8 @@ case "$*" in
       # A crash loop keeps restarting: every look at the container sees one more restart.
       [ "\${MOCK_LATE_GROWS:-0}" != 1 ] || echo $((n + 1)) > "$MOCK_ROOT/late-failure"
     else echo 'true 0'; fi ;;
+  *'--profile wiki up -d --no-build'*)
+    if [ "\${MOCK_WIKI_START_FAIL:-0}" = 1 ]; then echo 'no such image: rmhstudios-prod-mediawiki:latest' >&2; exit 1; fi ;;
   *' up -d '*)
     [ ! -f "$MOCK_ROOT/late-failure" ] || touch "$MOCK_ROOT/restored"
     # The non-web rollback's bring-up (the fleet's, after the flapping started) restores stable workers.
@@ -236,6 +245,15 @@ esac
     join(dir, 'bin/curl'),
     `#!/bin/bash
 case "$*" in *discord.test*) printf '%s\\n' "$*" >> "$MOCK_ROOT/discord.log"; printf '{"id":"1"}\\n200' ;; esac
+# MOCK_NOTIFY_PROBE=1: the success card records whether the deploy lock is free by then (waiting at most 5 s for it)
+# and what the log it attaches holds.
+if [ "\${MOCK_NOTIFY_PROBE:-0}" = 1 ]; then
+  case "$*" in *'deploy succeeded'*)
+    if flock -w 5 "$DEPLOY_LOCKFILE" true; then echo lock-free; else echo lock-held; fi >> "$MOCK_ROOT/notify-probe"
+    for a in "$@"; do case "$a" in file=@*) f="\${a#file=@}"; f="\${f%%;*}" ;; esac; done
+    if [ -s "\${f:-}" ] && grep -q 'Pruning stopped containers' "$f"; then echo log-attached; else echo log-missing; fi >> "$MOCK_ROOT/notify-probe" ;;
+  esac
+fi
 exit 0
 `,
     {
@@ -333,6 +351,16 @@ function fixture(extra: Record<string, string> = {}, options: FixtureOptions & {
     stateDir,
     docker: existsSync(join(dir, 'docker.log')) ? readFileSync(join(dir, 'docker.log'), 'utf8') : '',
   };
+}
+
+const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
+// Polls (up to 8 s) until the file exists and passes the check: for what a background job writes after deploy.sh exits.
+async function settled(path: string, ready: (text: string) => boolean = () => true) {
+  for (let i = 0; i < 400; i++) {
+    if (existsSync(path) && ready(readFileSync(path, 'utf8'))) break;
+    await pause(20);
+  }
+  return existsSync(path) ? readFileSync(path, 'utf8') : '';
 }
 
 describe('production deploy orchestration', () => {
@@ -629,6 +657,116 @@ describe('production deploy orchestration', () => {
     expect(result.stdout).toContain("WARNING: the wiki container is 'crash-looping (restarting, 3 restarts)' after 0s");
     expect(readState(stateDir, 'last-successful')?.sha).toBe(shaB);
   }, 25_000);
+  // The wiki image is rebuilt only when deploy/mediawiki changed since its last healthy build (the tree deploy.sh
+  // records beside the journal), once a week, or when asked; otherwise the tail starts the image already on disk.
+  describe('the wiki image', () => {
+    const marker = (stateDir: string) => join(stateDir, '..', 'wiki-built-tree');
+    // The git mock answers the HEAD commit for any revision, so the "tree" of this release is shaB.
+    const built = (when?: Date) => ({
+      beforeRun: (_dir: string, stateDir: string) => {
+        writeFileSync(marker(stateDir), `${shaB}\n`);
+        if (when) utimesSync(marker(stateDir), when, when);
+      },
+    });
+    it('records the tree of a healthy build, then only starts the image on disk while the tree is unchanged', () => {
+      const first = fixture();
+      expect(first.result.status, first.result.stdout + first.result.stderr).toBe(0);
+      expect(readFileSync(marker(first.stateDir), 'utf8').trim()).toBe(shaB);
+      const { result, docker } = fixture({}, built());
+      expect(result.status, result.stdout + result.stderr).toBe(0);
+      const wiki = wikiLines(docker);
+      expect(wiki.some((l) => l.includes(' build '))).toBe(false);
+      expect(wiki.some((l) => l.includes('up -d --no-build mediawiki'))).toBe(true);
+      expect(result.stdout).toContain('Starting the wiki from its image');
+    }, 25_000);
+    it('does not record a build that did not come up healthy', () => {
+      const { result, stateDir } = fixture({ MOCK_WIKI_HEALTH: 'unhealthy', DEPLOY_WIKI_WAIT_SECONDS: '5' });
+      expect(result.status, result.stdout + result.stderr).toBe(0);
+      expect(existsSync(marker(stateDir))).toBe(false);
+    }, 25_000);
+    it.each([
+      [
+        'deploy/mediawiki changed',
+        {},
+        { beforeRun: (_d: string, s: string) => writeFileSync(marker(s), 'f'.repeat(40)) },
+        'deploy/mediawiki changed since the last healthy build',
+      ],
+      [
+        'the last build is a week old',
+        {},
+        built(new Date(Date.now() - 8 * 86_400_000)),
+        'the last build is 8 days old',
+      ],
+      ['DEPLOY_WIKI_REBUILD=1', { DEPLOY_WIKI_REBUILD: '1' }, built(), 'DEPLOY_WIKI_REBUILD=1'],
+    ])(
+      'rebuilds it after the release is validated when %s',
+      (_name, extra, options, reason) => {
+        const { result, docker } = fixture(extra, options);
+        expect(result.status, result.stdout + result.stderr).toBe(0);
+        const wiki = wikiLines(docker);
+        expect(wiki.findIndex((l) => l.includes('build --pull mediawiki'))).toBe(0);
+        expect(wiki.some((l) => l.includes('--no-build'))).toBe(false);
+        expect(result.stdout).toContain(`Building and starting the wiki (best-effort; ${reason}`);
+        expect(result.stdout.indexOf('recorded as a success')).toBeLessThan(
+          result.stdout.indexOf('Building and starting the wiki'),
+        );
+      },
+      25_000,
+    );
+    it('falls back to the build when the image on disk will not start', () => {
+      const { result, docker } = fixture({ MOCK_WIKI_START_FAIL: '1' }, built());
+      expect(result.status, result.stdout + result.stderr).toBe(0);
+      expect(result.stdout).toContain(
+        'The wiki did not start from the image on disk; it is rebuilt after the release is validated.',
+      );
+      const wiki = wikiLines(docker);
+      expect(wiki.findIndex((l) => l.includes('build --pull mediawiki'))).toBeGreaterThan(
+        wiki.findIndex((l) => l.includes('--no-build')),
+      );
+      expect(result.stdout).toContain(
+        'Building and starting the wiki (best-effort; the wiki did not start from the image on disk)',
+      );
+    }, 25_000);
+  });
+  // The wiki start, the Demucs model and the exchange's health wait run beside the bake, not after it; the prunes
+  // and a wiki rebuild run after the release is recorded as a success.
+  it('runs the best-effort tail beside the bake and the cleanup after validation', () => {
+    const { dir, result, docker, stateDir } = fixture(
+      { MOCK_BAKE_UNTIL_TAIL: '1' },
+      { beforeRun: (_d, s) => writeFileSync(join(s, '..', 'wiki-built-tree'), `${shaB}\n`) },
+    );
+    expect(result.status, result.stdout + result.stderr).toBe(0);
+    expect(existsSync(join(dir, 'tail-in-bake')), 'the wiki must have started during the bake').toBe(true);
+    expect(result.stdout).toContain('running in the background, niced, beside the bake');
+    expect(result.stdout).toContain('Best-effort steps that ran beside the bake:');
+    expect(docker.indexOf('up -d --no-build mediawiki')).toBeLessThan(docker.indexOf('image prune -f'));
+    const success = result.stdout.indexOf('recorded as a success');
+    expect(success).toBeGreaterThan(0);
+    expect(success).toBeLessThan(result.stdout.indexOf('Pruning stopped containers'));
+    expect(readState(stateDir, 'release-candidate')?.phase).toBe('success');
+  }, 25_000);
+  // The success card goes out from a background job, so the deploy releases its lock without waiting on Discord; it
+  // attaches a copy of the deploy log, which cleanup deletes at exit.
+  it.skipIf(process.platform === 'win32' || spawnSync('flock', ['-V']).error !== undefined)(
+    'sends the success notifications after it has released the lock, with a copy of its log',
+    async () => {
+      const { dir, result } = fixture(
+        {
+          MOCK_NOTIFY_PROBE: '1',
+          DISCORD_WEBHOOK_URL: 'https://discord.test/hook',
+          DEPLOY_DISCORD_MSG_ID: '123456789',
+        },
+        { realFlock: true },
+      );
+      expect(result.status, result.stdout + result.stderr).toBe(0);
+      expect(result.stdout).toContain('Sending the success notifications in the background');
+      const probe = await settled(join(dir, 'notify-probe'), (text) => text.includes('log-'));
+      expect(probe.trim().split('\n')).toEqual(['lock-free', 'log-attached']);
+      const notifyLog = await settled(join(dir, '.deploy/notify.log'));
+      expect(notifyLog).toContain('success notifications for');
+    },
+    25_000,
+  );
   // Every journal write goes through node. Without it the release used to die
   // part-way through with only "node: command not found" in the listener log.
   it.skipIf(process.platform === 'win32')('refuses to start when node is not on PATH', () => {
@@ -1076,7 +1214,7 @@ describe('production deploy orchestration', () => {
     }, 25_000);
   });
 
-  it('gives the hotswap the queue file, its PID and the commit it shipped, and records a bake cut short', () => {
+  it('gives the hotswap the queue file, its PID and the commit it shipped, and records a bake cut short', async () => {
     const { dir, result, stateDir } = fixture({
       MOCK_BAKE_CUT: '1',
       DISCORD_WEBHOOK_URL: 'https://discord.test/hook',
@@ -1091,7 +1229,10 @@ describe('production deploy orchestration', () => {
     expect(readState(stateDir, 'release-candidate')?.events.map((e: { phase: string }) => e.phase)).toContain(
       'bake-cut-short',
     );
-    const discord = readFileSync(join(dir, 'discord.log'), 'utf8').trim().split('\n');
+    // The success card goes out from a background job after deploy.sh exits.
+    const discord = (await settled(join(dir, 'discord.log'), (text) => text.includes('deploy succeeded')))
+      .trim()
+      .split('\n');
     // The final card keeps the note on the bake line after the stage moved on.
     expect(discord.at(-1)).toContain(
       'Smoke test + bake (bake cut short at 2m 10s: a newer release is waiting (7/7 probes ok))',

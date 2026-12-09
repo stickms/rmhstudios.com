@@ -55,7 +55,8 @@ Terraform DNS config.
    images →
    `prisma migrate deploy` in a throwaway container → `docker compose up -d
    --scale web=0` (everything except web) → **blue/green web hotswap**
-   (`hotswap-web.sh`) → health checks → prune stale/rollback images.
+   (`hotswap-web.sh`) → health checks → Apache vhost sync → **validated** → the best-effort tail's join, a wiki rebuild
+   when one is due, prune stale/rollback images → success notifications (in the background).
 
 ### Faster releases: prefetch, the migration skip and a shorter bake
 
@@ -105,6 +106,20 @@ Three things keep merge-to-live short without weakening a gate:
   list (`deploy/release-state.mjs step`), next to the phase events, so a slow stage can be attributed without
   webhook.log: `migration-check` and `pool-sizing` make up the migrate stage, `health-join` and friends the health stage.
   Steps timed in a background job are journaled when the job is joined; nothing is written after the release's result.
+- **The best-effort tail runs beside the bake, and the cleanup after `validated`.** The wiki start, the Demucs model
+  check and the exchange's health wait cannot fail a release, so they no longer stand before `validated`: one
+  background job, under `nice`/`ionice` (dockerd's own work is not niced), starts when the bake starts (or after the
+  swap when no bake stage came). Step 5 joins it early if it has finished, and always before a rollback of the non-web
+  fleet; otherwise it is joined after the release is recorded as a success, and its log is printed there. The wiki's
+  image is rebuilt (`build --pull`, after `validated`) only when `deploy/mediawiki` changed since the last healthy build
+  (the tree hash in `.deploy/wiki-built-tree`), when that build is `DEPLOY_WIKI_REBUILD_DAYS` (7) old, which still
+  re-checks the pinned base image weekly, or with `DEPLOY_WIKI_REBUILD=1`; otherwise the tail only runs
+  `up -d --no-build` on the image on disk, and a failed start falls back to the rebuild. The prunes (step 6) and the
+  CSP and host-tuning nags also run after `validated`. The Apache vhost sync stays before it, after the bake.
+- **The success notifications go out in the background.** On-call, the graph marker and the Discord card (with a copy
+  of the deploy log, which is deleted at exit) are sent by a detached job once the deploy's own work is done, so the
+  deploy releases its lock without waiting on Discord's retries. The job writes to `DEPLOY_NOTIFY_LOG`
+  (`.deploy/notify.log`), not webhook.log. Failures and rollbacks still notify inline.
 - **A newer release may cut the bake short.** See *Rollback* below.
 
 `deploy.sh` takes `production` and an optional SHA (no SHA deploys
@@ -368,7 +383,8 @@ The exchange has one switch: a non-empty `RMX_INTERNAL_SECRET=<a long random str
 rmx-server share it. While it is empty, every `/api/v1/exchange/*` route answers 503, the page shows "Exchange
 offline", and deploy.sh leaves the `exchange` compose service alone (a failed exchange image pull only warns).
 
-Once it is set, every production deploy (deploy.sh step 5d, after the site is healthy):
+Once it is set, every production deploy (deploy.sh: the services stage starts it, and the best-effort tail, beside the
+bake, starts it again if that failed and waits for health):
 
 1. pulls the exchange image by its release digest with web and full. A failed pull now fails the deploy, as theirs do;
 2. runs `docker compose --profile exchange up -d --no-build exchange`. That starts the service the first time and
