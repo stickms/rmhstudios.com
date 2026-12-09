@@ -11,7 +11,7 @@ import type { Server, Socket } from 'socket.io';
 const state = vi.hoisted(() => {
   vi.stubEnv('DISCORD_ACTIVITY_CLIENT_ID', 'app-1');
   return {
-    linked: new Map<string, { userId: string; name: string | null; image: string | null }>(),
+    linked: new Map<string, { userId: string; name: string | null; image: string | null; bannedUntil?: Date | null }>(),
   };
 });
 
@@ -136,6 +136,26 @@ describe('RMHbox Discord token verification', () => {
     fetchMock.mockResolvedValueOnce(oauthInfo({ userId: '777' }));
     const guest = await runAuth({ discordToken: 'guest' });
     expect(guest.socket.data).toMatchObject({ userId: 'discord:777', discordId: '777' });
+  });
+
+  it('refuses a token whose linked account is under a site ban, with no transient identity either', async () => {
+    state.linked.set('555', {
+      userId: 'site-user',
+      name: 'Site Name',
+      image: null,
+      bannedUntil: new Date(Date.now() + 3600_000),
+    });
+    fetchMock.mockResolvedValue(oauthInfo({ userId: '555' }));
+    const { socket, error } = await runAuth({ discordToken: 'banned-linked' });
+    expect(error).toBe('AUTH_FAILED');
+    expect(socket.data.userId).toBeUndefined();
+    expect(socket.data.discordLinkedUserId).toBeUndefined();
+
+    // Lifted: the next handshake is seated at once (the banned verdict is not cached).
+    state.linked.set('555', { userId: 'site-user', name: 'Site Name', image: null, bannedUntil: null });
+    const again = await runAuth({ discordToken: 'banned-linked' });
+    expect(again.error).toBeUndefined();
+    expect(again.socket.data).toMatchObject({ userId: 'site-user', discordLinkedUserId: 'site-user' });
   });
 
   it('never takes the voice channel from the handshake', async () => {

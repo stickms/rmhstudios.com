@@ -5,6 +5,7 @@ import {
   clearActivityTokenCache,
   verifyDiscordActivityToken,
 } from '@/lib/discord/verify-activity-token.server';
+import { DISCORD_VERIFY_DENIED_PER_WINDOW, resetDiscordVerifyBudgetForTests } from '@/lib/discord/verify-budget.server';
 
 const info = (over: Record<string, unknown> = {}) => ({
   application: {
@@ -143,6 +144,51 @@ describe('verifyDiscordActivityToken abuse protection', () => {
     await verifyDiscordActivityToken('spray-0', '10.0.0.5');
     await verifyDiscordActivityToken('fresh', '10.0.0.6');
     expect(fetchMock).toHaveBeenCalledTimes(31);
+    warn.mockRestore();
+  });
+
+  it('refuses a value that cannot be a Discord access token without asking Discord', async () => {
+    fetchMock.mockResolvedValue(ok(info()));
+    for (const junk of ['x'.repeat(200), 'has space', 'a<b>', '']) {
+      expect(await verifyDiscordActivityToken(junk, '10.0.0.7')).toBeNull();
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('counts every address in one IPv6 /64 as one client', async () => {
+    fetchMock.mockResolvedValue({
+      ok: false,
+      status: 401,
+    });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    for (let i = 0; i < 40; i++) {
+      await verifyDiscordActivityToken(`v6-spray-${i}`, `2001:db8:1:2::${(i + 1).toString(16)}`);
+    }
+    expect(fetchMock).toHaveBeenCalledTimes(30);
+    // The next /64 has its own budget.
+    await verifyDiscordActivityToken('v6-fresh', '2001:db8:1:3::1');
+    expect(fetchMock).toHaveBeenCalledTimes(31);
+    warn.mockRestore();
+  });
+
+  // Last in the file: it spends the site-wide refusal budget for the rest of the window.
+  it('makes no call for a new token once refusals pass the site-wide cap, from any address', async () => {
+    fetchMock.mockResolvedValue({
+      ok: false,
+      status: 401,
+    });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    // Each token from its own address, so the per-address budget never applies.
+    for (let i = 0; i < DISCORD_VERIFY_DENIED_PER_WINDOW + 20; i++) {
+      await verifyDiscordActivityToken(`wide-${i}`, `198.51.${i >> 8}.${i & 255}`);
+    }
+    // Earlier cases already spent part of the budget, so the cap is reached within the loop.
+    expect(fetchMock.mock.calls.length).toBeLessThanOrEqual(DISCORD_VERIFY_DENIED_PER_WINDOW + 1);
+    const before = fetchMock.mock.calls.length;
+    fetchMock.mockResolvedValue(ok(info()));
+    expect(await verifyDiscordActivityToken('genuine-but-new', '192.0.2.200')).toBeNull();
+    expect(fetchMock.mock.calls.length).toBe(before);
+    resetDiscordVerifyBudgetForTests();
     warn.mockRestore();
   });
 });

@@ -10,8 +10,12 @@ const getSession = vi.fn();
 vi.mock('@/lib/auth', () => ({
   auth: { api: { getSession: (...a: unknown[]) => getSession(...a) } },
 }));
+const getActiveBan = vi.fn();
+vi.mock('@/lib/admin-audit.server', () => ({
+  getActiveBan: (...a: unknown[]) => getActiveBan(...a),
+}));
 
-import { defineHandler, isBanActive } from '@/lib/api/handler.server';
+import { bannedWriteRefusal, defineHandler, isBanActive } from '@/lib/api/handler.server';
 
 const HOUR = 3_600_000;
 const userWith = (bannedUntil: unknown, isAdmin = false) => ({
@@ -29,6 +33,7 @@ const ok = vi.fn(async () => Response.json({ ok: true }));
 
 beforeEach(() => {
   getSession.mockReset();
+  getActiveBan.mockReset();
   ok.mockClear();
 });
 
@@ -85,5 +90,70 @@ describe('defineHandler site-ban gate', () => {
     getSession.mockResolvedValue(userWith(new Date(Date.now() + HOUR), true));
     const res = await defineHandler({ auth: 'admin' }, ok)({ request: req('POST'), params: {} });
     expect(res.status).toBe(200);
+  });
+});
+
+describe('site-ban gate for a caller identified by alternateAuth', () => {
+  // A CLI or Discord Activity token: no session, so the wrapper reads the ban from the row.
+  const alt = async () => ({ userId: 'u1', rateScope: 'u1' });
+  const anon = (method: string) =>
+    new Request('https://rmhstudios.com/api/test', { method, headers: { 'cf-connecting-ip': `${Math.random()}` } });
+
+  it('refuses a banned token holder on a write and never runs the handler', async () => {
+    getSession.mockResolvedValue(null);
+    getActiveBan.mockResolvedValue({ until: new Date(Date.now() + HOUR), reason: 'spam' });
+    const res = await defineHandler(
+      { auth: 'optional', alternateAuth: alt },
+      ok,
+    )({ request: anon('POST'), params: {} });
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ code: 'ACCOUNT_SUSPENDED' });
+    expect(getActiveBan).toHaveBeenCalledWith('u1');
+    expect(ok).not.toHaveBeenCalled();
+  });
+
+  it('lets a token holder who is not banned write, and a banned one read', async () => {
+    getActiveBan.mockResolvedValue(null);
+    const write = await defineHandler(
+      { auth: 'optional', alternateAuth: alt },
+      ok,
+    )({
+      request: anon('DELETE'),
+      params: {},
+    });
+    expect(write.status).toBe(200);
+
+    getActiveBan.mockResolvedValue({ until: new Date(Date.now() + HOUR), reason: null });
+    const read = await defineHandler(
+      { auth: 'optional', alternateAuth: alt },
+      ok,
+    )({ request: anon('GET'), params: {} });
+    expect(read.status).toBe(200);
+    expect(getActiveBan).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not look up a ban for a guest with no user id', async () => {
+    const guest = async () => ({ userId: null, rateScope: 'discord:1' });
+    const res = await defineHandler(
+      { auth: 'optional', alternateAuth: guest },
+      ok,
+    )({
+      request: anon('POST'),
+      params: {},
+    });
+    expect(res.status).toBe(200);
+    expect(getActiveBan).not.toHaveBeenCalled();
+  });
+});
+
+describe('bannedWriteRefusal (route files that read the session themselves)', () => {
+  it('is the wrapper refusal for a banned member, null otherwise', async () => {
+    const refused = bannedWriteRefusal({ bannedUntil: new Date(Date.now() + HOUR) });
+    expect(refused?.status).toBe(403);
+    expect(await refused?.json()).toMatchObject({ code: 'ACCOUNT_SUSPENDED' });
+    expect(bannedWriteRefusal({ bannedUntil: new Date(Date.now() - HOUR) })).toBeNull();
+    expect(bannedWriteRefusal({ bannedUntil: null })).toBeNull();
+    expect(bannedWriteRefusal({ bannedUntil: new Date(Date.now() + HOUR), isAdmin: true })).toBeNull();
+    expect(bannedWriteRefusal(null)).toBeNull();
   });
 });

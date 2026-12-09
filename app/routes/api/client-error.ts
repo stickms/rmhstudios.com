@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { z } from 'zod';
 import { rateLimit, getClientIp } from '@/lib/rate-limit';
+import { readJsonLimited, RequestTooLargeError } from '@/lib/request-limits';
 import { recordClientError } from '@/lib/ops/error-inbox.server';
 import { scrubReportedUrl } from '@/lib/feedback-scrub';
 
@@ -14,6 +15,12 @@ import { scrubReportedUrl } from '@/lib/feedback-scrub';
  * `manualPureFunctions`), so these surface in the server logs and
  * are ready to forward to a hosted error tracker later.
  */
+
+/**
+ * The largest report body read. The schema's strings come to about 9.4 KB before JSON escaping; the cap keeps
+ * an anonymous caller from making the server buffer and parse a body of any size.
+ */
+const MAX_REPORT_BYTES = 32_768;
 
 const ErrorSchema = z.object({
   message: z.string().max(500),
@@ -39,9 +46,9 @@ export const Route = createFileRoute('/api/client-error')({
 
         let body: unknown;
         try {
-          body = await request.json();
-        } catch {
-          return new Response(null, { status: 400 });
+          body = await readJsonLimited(request, MAX_REPORT_BYTES);
+        } catch (err) {
+          return new Response(null, { status: err instanceof RequestTooLargeError ? 413 : 400 });
         }
 
         const parsed = ErrorSchema.safeParse(body);

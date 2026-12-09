@@ -2,7 +2,6 @@ import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@/lib/library/collections.contract';
 import { defineHandler } from '@/lib/api/handler.server';
-import { auth } from '@/lib/auth';
 import { rateLimit, getClientIp } from '@/lib/rate-limit';
 import {
   listCollectionsView,
@@ -16,21 +15,25 @@ import {
  *          `canEdit` flag for the current viewer.
  *   POST — create a collection owned by the signed-in user ({ title, description }).
  */
-async function getViewer(request: Request): Promise<Viewer> {
-  const session = await auth.api.getSession({ headers: request.headers });
-  if (!session) return null;
-  return { id: session.user.id, isAdmin: Boolean((session.user as { isAdmin?: boolean }).isAdmin) };
+/**
+ * The viewer the data layer checks ownership against, from the session the wrapper resolved (`auth: 'optional'`).
+ * Going through the wrapper's session, not a second `getSession`, is what puts these writes behind its site-ban
+ * gate and its cross-site cookie check.
+ */
+function viewerOf(user: { id: string } | null, isAdmin: boolean): Viewer {
+  return user ? { id: user.id, isAdmin } : null;
 }
 
 export const route = apiRoute('/api/library/collections', {
-  GET: implement(C.listLibraryCollectionsApi, { auth: 'none' }, async ({ request }) => {
-    const viewer = await getViewer(request);
+  GET: implement(C.listLibraryCollectionsApi, { auth: 'optional' }, async ({ user, isAdmin }) => {
+    const viewer = viewerOf(user, isAdmin);
     const collections = await listCollectionsView(viewer);
     return Response.json({ collections });
   }),
 
-  POST: defineHandler({ auth: 'none' }, async ({ request }) => {
-    const viewer = await getViewer(request);
+  // The cap bounds the body the handler reads itself (a title and a short description).
+  POST: defineHandler({ auth: 'optional', maxBodyBytes: 64 * 1024 }, async ({ request, user, isAdmin }) => {
+    const viewer = viewerOf(user, isAdmin);
     if (!viewer) return Response.json({ error: 'You must be signed in.' }, { status: 401 });
 
     const ip = getClientIp(request);

@@ -191,9 +191,6 @@ const KNOWN_BYPASSES_WRAPPER: readonly string[] = [
   'lib/api/routes/user-builds.$id.like.server.ts',
   'lib/api/routes/user-builds.$id.server.ts',
   'lib/api/routes/user-builds.server.ts',
-  'lib/library/api/library.collection.$id.items.server.ts',
-  'lib/library/api/library.collection.$id.server.ts',
-  'lib/library/api/library.collections.server.ts',
 ];
 
 const POINTER =

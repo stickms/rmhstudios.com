@@ -11,8 +11,14 @@
 
 import { createHash } from 'node:crypto';
 import { lruL1 } from '@/lib/cached.server';
-import { rateLimit } from '@/lib/rate-limit';
+import { checkRateLimit } from '@/lib/rate-limit.server';
+import { rateLimitAddress } from '@/lib/api/ip-allowlist';
 import { createSingleFlight } from '@/lib/single-flight';
+import {
+  discordVerifyClosed,
+  plausibleDiscordToken,
+  recordDiscordVerifyDenied,
+} from '@/lib/discord/verify-budget.server';
 
 const DISCORD_API = 'https://discord.com/api/v10';
 const VERIFY_TIMEOUT_MS = 5000;
@@ -21,7 +27,10 @@ const CACHE_TTL_MS = 5 * 60 * 1000;
 const CACHE_MAX = 1000;
 /** A token Discord refused is not asked about again for this long. */
 const DENIED_TTL_MS = 60 * 1000;
-/** Unseen-token verifications (each one is an outbound Discord call) allowed per IP per minute. */
+/**
+ * Unseen-token verifications (each one is an outbound Discord call) allowed per client address per minute,
+ * across every web process (Redis when configured). IPv6 is counted per /64.
+ */
 const VERIFY_PER_IP = 30;
 const VERIFY_WINDOW_MS = 60 * 1000;
 
@@ -127,31 +136,36 @@ async function lookup(token: string, appId: string): Promise<Verdict> {
  * The Discord identity behind a valid Activity token for our application, else null.
  *
  * `ip` is the caller's address: a cache hit (good or bad) costs nothing, but every token we have
- * not seen costs an outbound Discord call, so those are limited per IP before the call is made.
- * Over the limit the caller is simply anonymous.
+ * not seen costs an outbound Discord call, and a made-up one spends the egress address's Discord
+ * invalid-request budget (`verify-budget.server.ts`). So a token that cannot be one is refused with
+ * no call, unseen tokens are limited per address (IPv6 per /64) before the call is made, and no call
+ * is made at all while the site-wide refusal budget is spent. Over a limit the caller is simply
+ * anonymous.
  */
 export async function verifyDiscordActivityToken(
   token: string,
   ip = 'unknown',
 ): Promise<DiscordActivityIdentity | null> {
   const appId = process.env.DISCORD_ACTIVITY_CLIENT_ID;
-  if (!appId || !token) return null;
+  if (!appId || !plausibleDiscordToken(token)) return null;
 
   const key = tokenKey(token);
   const hit = cache.get<DiscordActivityIdentity>(key);
   if (hit) return hit;
   if (denied.get<true>(key)) return null;
+  if (discordVerifyClosed()) return null;
 
-  const limit = rateLimit(ip, {
+  const address = rateLimitAddress(ip);
+  const limit = await checkRateLimit(address, {
     limit: VERIFY_PER_IP,
     windowMs: VERIFY_WINDOW_MS,
     prefix: 'discord-activity-verify',
     applyMultiplier: false,
   });
   if (!limit.allowed) {
-    if (!limitLogged.get<true>(ip)) {
-      limitLogged.set(ip, true, VERIFY_WINDOW_MS);
-      console.warn(`[discord-activity] token verification rate limit hit for ${ip}`);
+    if (!limitLogged.get<true>(address)) {
+      limitLogged.set(address, true, VERIFY_WINDOW_MS);
+      console.warn(`[discord-activity] token verification rate limit hit for ${address}`);
     }
     return null;
   }
@@ -161,7 +175,10 @@ export async function verifyDiscordActivityToken(
     cache.set(key, verdict.identity, Math.min(verdict.identity.expiresAt - Date.now(), CACHE_TTL_MS));
     return verdict.identity;
   }
-  if (verdict.kind === 'denied') denied.set(key, true, DENIED_TTL_MS);
+  if (verdict.kind === 'denied') {
+    denied.set(key, true, DENIED_TTL_MS);
+    await recordDiscordVerifyDenied();
+  }
   return null;
 }
 

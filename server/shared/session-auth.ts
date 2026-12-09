@@ -233,7 +233,8 @@ export interface WatchedSocket {
  * expired or its account banned, `onRevoked` runs (the hubs disconnect the socket).
  * A read that fails, or a hub with no database, says nothing about the session and
  * is retried in the next window. Sockets with no session token (anonymous, Discord
- * Activity) are not watched.
+ * Activity) are not watched here; a Discord Activity socket that was given a linked
+ * site account is watched by `watchDiscordLinkedSocket` (discord-activity-auth.ts).
  *
  * No timer: an idle socket is checked on its next event, which is the first moment
  * a revoked session could do anything with it.
@@ -253,6 +254,30 @@ export function watchSocketSession(
 ): void {
   const token = socket.data.sessionToken;
   if (typeof token !== 'string' || !token) return;
+  watchSocketCredential(
+    socket,
+    async () => {
+      const result = await auth.resolveSocketSession({ auth: { token } });
+      return result.status === 'not_found' || result.status === 'expired' || result.status === 'banned'
+        ? result.status
+        : null;
+    },
+    onRevoked,
+  );
+}
+
+/**
+ * The re-check loop behind {@link watchSocketSession}, for any credential a socket
+ * authenticated with: `check` resolves to a revocation status, or null while the
+ * credential still stands, and throws on a transient failure (retried in the next
+ * window). Runs at most once per {@link AUTH_CACHE_TTL_MS}, in the background of the
+ * socket's own packets; `onRevoked` runs once.
+ */
+export function watchSocketCredential<S extends string>(
+  socket: WatchedSocket,
+  check: () => Promise<S | null>,
+  onRevoked: (status: S) => void,
+): void {
   let checkedAt = Date.now();
   let checking = false;
   let revoked = false;
@@ -260,12 +285,11 @@ export function watchSocketSession(
     next();
     if (revoked || checking || Date.now() - checkedAt < AUTH_CACHE_TTL_MS) return;
     checking = true;
-    auth
-      .resolveSocketSession({ auth: { token } })
-      .then((result) => {
-        if (result.status === 'not_found' || result.status === 'expired' || result.status === 'banned') {
+    check()
+      .then((status) => {
+        if (status) {
           revoked = true;
-          onRevoked(result.status);
+          onRevoked(status);
         }
       })
       .catch((error: unknown) => {
@@ -293,6 +317,8 @@ export const SOCKET_IDENTITY_KEYS = [
   'sessionToken',
   'discordId',
   'discordGuest',
+  // The site account a Discord Activity token resolved to (re-checked by watchDiscordLinkedSocket).
+  'discordLinkedUserId',
 ] as const;
 
 /** Drop any identity a recovered socket carried in, so only a credential checked now can attach one. */

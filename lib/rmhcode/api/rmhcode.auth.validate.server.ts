@@ -19,15 +19,14 @@ export const route = apiRoute('/api/rmhcode/auth/validate', {
     {
       auth: 'none',
       rateLimit: { limit: 100, windowMs: 60 * 1000, prefix: 'rmhcode-validate' },
+      // The wrapper reads the body with a byte cap (a 64-character token needs well under 4 KB); a body the
+      // handler read itself with `request.json()` was buffered whole, whatever its size, for anonymous callers.
+      body: validateTokenSchema,
+      maxBodyBytes: 4_096,
+      invalid: () => Response.json({ error: 'Invalid token format' }, { status: 400 }),
     },
-    async ({ request }) => {
-      const body = await request.json().catch(() => ({}));
-      const parsed = validateTokenSchema.safeParse(body);
-      if (!parsed.success) {
-        return Response.json({ error: 'Invalid token format' }, { status: 400 });
-      }
-
-      const { token } = parsed.data;
+    async ({ body }) => {
+      const { token } = body;
 
       // Find token by its hash (only hashes are stored).
       const tokenRecord = await prisma.rmhCodeToken.findUnique({

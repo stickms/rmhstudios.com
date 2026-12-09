@@ -7,9 +7,16 @@
  * presented any Discord token with `identify` (RMHbox did, until this module).
  *
  * The abuse protections live here once: a refused token is remembered for 60 s (keyed by sha256 of the
- * token, never the raw bearer), concurrent verifications of one token share one outbound call, unseen
- * tokens are limited per handshake IP before any call is made, transient failures (network, 5xx, 429)
- * are never remembered, and a positive verdict never outlives the token's own expiry.
+ * token, never the raw bearer), concurrent verifications of one token share one outbound call, a value
+ * that cannot be a Discord token is refused with no call, unseen tokens are limited per handshake
+ * address (IPv6 per /64) before any call is made, no call is made while the site-wide refusal budget
+ * is spent (`lib/discord/verify-budget.server.ts`, shared with the web tier: Discord blocks the one
+ * egress address past its invalid-request limit), transient failures (network, 5xx, 429) are never
+ * remembered, and a positive verdict never outlives the token's own expiry.
+ *
+ * A Discord account linked to a site account that is under a site ban resolves to `banned`, never to
+ * the site identity: the session check refuses that account (`session-auth.ts`), and this credential
+ * must not hand it back. A connected socket's link is re-checked by {@link watchDiscordLinkedSocket}.
  *
  * What a hub does with the identity (a guest with no user id on the games hub, a transient
  * `discord:<id>` identity on RMHbox) stays in the hub.
@@ -18,15 +25,38 @@
  */
 
 import { createHash } from 'node:crypto';
-import { createAuthCache } from './session-auth';
+import { createAuthCache, watchSocketCredential, type WatchedSocket } from './session-auth';
 import { createRateLimiter } from './rate-limit';
 import { createSingleFlight } from '../../lib/single-flight';
+import { rateLimitAddress } from '../../lib/api/ip-allowlist';
+import {
+  discordVerifyClosed,
+  plausibleDiscordToken,
+  recordDiscordVerifyDenied,
+  resetDiscordVerifyBudgetForTests,
+} from '../../lib/discord/verify-budget.server';
 
 /** The linked-account lookup's row. */
 export interface LinkedAccountRow {
   userId: string;
   name: string | null;
   image: string | null;
+  /** The site ban's end, when the account has one (a Date from pg, or text). */
+  bannedUntil?: Date | string | null;
+}
+
+/** The linked site account for a Discord user id, with the ban that decides whether it may be used. */
+const LINKED_ACCOUNT_SQL = `SELECT a."userId", u."name", u."image", u."bannedUntil"
+       FROM "account" a
+       JOIN "user" u ON u."id" = a."userId"
+       WHERE a."providerId" = 'discord' AND a."accountId" = $1
+       LIMIT 1`;
+
+/** True while a site ban is in force (the same rule as `isBanActive` in lib/api/handler.server.ts). */
+function banActive(bannedUntil: Date | string | null | undefined, now = Date.now()): boolean {
+  if (bannedUntil == null || bannedUntil === '') return false;
+  const until = bannedUntil instanceof Date ? bannedUntil.getTime() : new Date(bannedUntil).getTime();
+  return Number.isFinite(until) && until > now;
 }
 
 /** What the hub provides: the application id, the auth pool for the linked-account lookup, a logger. */
@@ -55,6 +85,11 @@ export interface DiscordIdentity {
   /** The Discord user id Discord returned for the token (never client-supplied). */
   discordId: string;
   userId: string | null;
+  /**
+   * The Discord account is linked to a site account under a site ban. `userId` is null then: the hub
+   * must not seat the person as that account, nor as a guest (the resolver answers `banned`).
+   */
+  banned?: true;
   name: string;
   avatarUrl: string | null;
   /** Absolute epoch-ms at which the Discord token itself stops being valid. */
@@ -152,16 +187,20 @@ export async function verifyDiscordActivityToken(
   // Linked account → a real site identity, indistinguishable downstream from a session login.
   const pool = deps.getPool();
   if (pool) {
-    const result = await pool.query(
-      `SELECT a."userId", u."name", u."image"
-       FROM "account" a
-       JOIN "user" u ON u."id" = a."userId"
-       WHERE a."providerId" = 'discord' AND a."accountId" = $1
-       LIMIT 1`,
-      [user.id],
-    );
+    const result = await pool.query(LINKED_ACCOUNT_SQL, [user.id]);
     if (result.rows.length > 0) {
       const row = result.rows[0];
+      // Under a site ban: never the site identity. The resolver does not cache this verdict.
+      if (banActive(row.bannedUntil)) {
+        return {
+          discordId: user.id,
+          userId: null,
+          banned: true,
+          name,
+          avatarUrl,
+          expiresAt,
+        };
+      }
       return {
         discordId: user.id,
         userId: row.userId,
@@ -183,7 +222,11 @@ export async function verifyDiscordActivityToken(
   };
 }
 
-/** One verification's outcome. `rate_limited` means no call was made: the caller's IP is over budget. */
+/**
+ * One verification's outcome. `rate_limited` means no call was made: the caller's address is over budget, or
+ * the site-wide refusal budget is spent. `banned` means the token is good but its linked site account is under
+ * a site ban: the hub must not seat that person.
+ */
 export type DiscordTokenVerdict =
   | {
       kind: 'ok';
@@ -191,6 +234,9 @@ export type DiscordTokenVerdict =
     }
   | {
       kind: 'denied';
+    }
+  | {
+      kind: 'banned';
     }
   | {
       kind: 'rate_limited';
@@ -212,7 +258,7 @@ export function createDiscordTokenResolver(): DiscordTokenResolver {
   const denied = createAuthCache<true>();
   // Throttles the over-limit log line to once per IP per cache TTL.
   const limitLogged = createAuthCache<true>();
-  // Unseen-token verifications (one outbound Discord call each) per handshake IP.
+  // Unseen-token verifications (one outbound Discord call each) per handshake address, IPv6 per /64.
   const limiter = createRateLimiter({
     'discord:verify': {
       max: 30,
@@ -223,6 +269,11 @@ export function createDiscordTokenResolver(): DiscordTokenResolver {
 
   return {
     async resolve(socket, token, deps) {
+      // Not a Discord token at all: refused with no call and nothing remembered.
+      if (!plausibleDiscordToken(token))
+        return {
+          kind: 'denied',
+        };
       const key = discordTokenKey(token);
       const cached = accepted.get(key);
       if (cached)
@@ -234,9 +285,14 @@ export function createDiscordTokenResolver(): DiscordTokenResolver {
         return {
           kind: 'denied',
         };
+      // The site-wide refusal budget is spent (verify-budget.server.ts): no call until the window ends.
+      if (discordVerifyClosed())
+        return {
+          kind: 'rate_limited',
+        };
 
-      // Per-IP budget BEFORE the outbound call.
-      const ip = handshakeIp(socket);
+      // Per-address budget BEFORE the outbound call. A host holding a whole IPv6 /64 is one address here.
+      const ip = rateLimitAddress(handshakeIp(socket));
       if (!limiter.check(ip, 'discord:verify')) {
         if (!limitLogged.get(ip)) {
           limitLogged.set(ip, true, Number.POSITIVE_INFINITY);
@@ -254,10 +310,16 @@ export function createDiscordTokenResolver(): DiscordTokenResolver {
       const identity = await flight(key, () => verifyDiscordActivityToken(token, deps));
       if (!identity) {
         denied.set(key, true, Number.POSITIVE_INFINITY);
+        await recordDiscordVerifyDenied();
         return {
           kind: 'denied',
         };
       }
+      // Not cached: a lifted ban takes effect on the next connect.
+      if (identity.banned)
+        return {
+          kind: 'banned',
+        };
       // The cache never outlives the Discord token's own expiry.
       accepted.set(key, identity, identity.expiresAt);
       return {
@@ -270,6 +332,57 @@ export function createDiscordTokenResolver(): DiscordTokenResolver {
       denied.clear();
       limitLogged.clear();
       limiter.reset();
+      resetDiscordVerifyBudgetForTests();
     },
   };
+}
+
+// ─── Re-checking a long-lived socket ────────────────────────────
+
+/** Where a socket's Discord-linked site identity stands now. `unavailable`: no database to ask. */
+export type DiscordLinkStatus = 'ok' | 'unlinked' | 'banned' | 'unavailable';
+
+/**
+ * Whether the site account a Discord Activity token resolved to is still that Discord user's, and not under a
+ * site ban. Uncached on purpose: it is the re-check. Throws when the lookup fails (transient).
+ */
+export async function checkDiscordLink(
+  discordId: string,
+  userId: string,
+  deps: Pick<DiscordActivityDeps, 'getPool'>,
+): Promise<DiscordLinkStatus> {
+  const pool = deps.getPool();
+  if (!pool) return 'unavailable';
+  const result = await pool.query(LINKED_ACCOUNT_SQL, [discordId]);
+  const row = result.rows[0];
+  if (!row || row.userId !== userId) return 'unlinked';
+  return banActive(row.bannedUntil) ? 'banned' : 'ok';
+}
+
+/**
+ * Keep re-checking the site account a socket was given through a Discord Activity token, so a ban, or the
+ * Discord link being removed, reaches a socket that is already open. The session watcher
+ * (`watchSocketSession`) does not cover these sockets: they carry no session token.
+ *
+ * Same cadence and rules as that watcher: at most once per auth-cache TTL, lazily on the socket's own packets,
+ * in the background; a failed read is retried in the next window. Reads `socket.data.discordId` and
+ * `socket.data.discordLinkedUserId`, which the hubs set only for a linked account; any other socket is not
+ * watched.
+ */
+export function watchDiscordLinkedSocket(
+  socket: WatchedSocket,
+  deps: Pick<DiscordActivityDeps, 'getPool'>,
+  onRevoked: (status: 'unlinked' | 'banned') => void,
+): void {
+  const discordId = socket.data.discordId;
+  const userId = socket.data.discordLinkedUserId;
+  if (typeof discordId !== 'string' || !discordId || typeof userId !== 'string' || !userId) return;
+  watchSocketCredential(
+    socket,
+    async () => {
+      const status = await checkDiscordLink(discordId, userId, deps);
+      return status === 'unlinked' || status === 'banned' ? status : null;
+    },
+    onRevoked,
+  );
 }

@@ -101,6 +101,19 @@ export function isBanActive(bannedUntil: unknown, now: number = Date.now()): boo
 /** Methods that only read; the site-ban gate never refuses them. */
 const READ_METHODS: ReadonlySet<string> = new Set(['GET', 'HEAD', 'OPTIONS']);
 
+/**
+ * The site-ban gate for a write handler that reads the session itself instead of going through the wrapper (a
+ * route file still on the adoption backlog). Returns the same 403 `ACCOUNT_SUSPENDED` the wrapper gives, or null
+ * to proceed. `user` is the session's user: a write's getSession skips the cookie cache (lib/auth.ts), so its
+ * `bannedUntil` is the row's current value (the session type does not name the custom user fields, so they are
+ * read as {@link ApiUser} reads them). Admins are never refused.
+ */
+export function bannedWriteRefusal(user: object | null | undefined): Response | null {
+  const fields = user as Pick<ApiUser, 'bannedUntil' | 'isAdmin'> | null | undefined;
+  if (!fields || fields.isAdmin || !isBanActive(fields.bannedUntil)) return null;
+  return Response.json(refusalBody('ACCOUNT_SUSPENDED'), { status: 403 });
+}
+
 /** How a route treats an unauthenticated caller. */
 export type AuthMode =
   /** Signed-in required; anonymous callers get 401. The default. */
@@ -780,6 +793,15 @@ export function defineHandler<
         isBanActive(user.bannedUntil)
       ) {
         return Response.json(refusalBody('ACCOUNT_SUSPENDED'), { status: 403 });
+      }
+      // The same for a caller `alternateAuth` identified (an rmhcode CLI token, a Discord Activity token): there is
+      // no session user to read `bannedUntil` from, so the row is read. Imported lazily for the reason given at the
+      // membership gate below (no Prisma in this module's import graph).
+      if (!user && userId && !options.allowBanned && !READ_METHODS.has(request.method.toUpperCase())) {
+        const { getActiveBan } = await import('@/lib/admin-audit.server');
+        if (await getActiveBan(userId)) {
+          return Response.json(refusalBody('ACCOUNT_SUSPENDED'), { status: 403 });
+        }
       }
 
       /* 1b. Membership gate ---------------------------------------------- */
