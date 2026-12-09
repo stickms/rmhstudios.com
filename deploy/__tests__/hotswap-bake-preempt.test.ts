@@ -240,13 +240,15 @@ describe.skipIf(process.platform !== 'linux')('hotswap rollback: slow answers an
  * still shows its second restart before the old container is removed.
  */
 describe.skipIf(process.platform !== 'linux')('hotswap bake: a restart lengthens it', () => {
-  // The new container's restart count, by bake round (one inspect per round): 0 in round 1, 1 from round 2, and 2 from
-  // round `second` (never, when 0).
+  // The new container's restart count, by bake round (one inspect per round): 0 at the bake's start (the baseline), 1
+  // from round 1, and 2 from round `second` (never, when 0). The first restart shows in round 1 because that is the one
+  // round a 2 s bake is sure to run: on a loaded machine round 1 alone can take the whole 2 s, and the bake then ends
+  // before a round 2 would have seen anything.
   const restarting = (second: number) => `#!/bin/bash
 case "$*" in
   *'{{.State.Running}} {{.RestartCount}}'*)
     n=$(( $(cat "$REPO_DIR/inspects" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$REPO_DIR/inspects"
-    if [ ${second} -gt 0 ] && [ "$n" -ge ${second} ]; then echo 'true 2'; elif [ "$n" -ge 2 ]; then echo 'true 1'; else echo 'true 0'; fi ;;
+    if [ ${second} -gt 0 ] && [ "$n" -ge ${second} ]; then echo 'true 2'; else echo 'true 1'; fi ;;
   *'{{.RestartCount}}'*) echo 0 ;;
   *'{{.State.Running}}'*) echo true ;;
   *'{{.Image}}'*) echo sha256:old ;;
@@ -265,13 +267,15 @@ exit 0
   }, 45_000);
 
   it('rolls back a crash loop whose second restart comes after the bake would have ended', () => {
-    // Round 1 sees no restart, round 2 sees one (the bake would end after it), round 5 sees the second. The watch is
-    // long enough to cover three rounds on a loaded machine; the rollback at round 5 ends the run either way.
-    const r = harness({ BAKE_SECONDS: '2', BAKE_RESTART_WATCH_SECONDS: '40' }, undefined, { docker: restarting(5) });
+    // Round 1 sees one restart, round 3 sees the second. A 2 s bake of 1 s rounds runs at most two rounds (each sleeps
+    // a full second first, and the bake ends at the first whole second 2 s past its start), however fast or loaded the
+    // machine, so without the watch the bake would have ended. The watch is long enough to cover two more rounds on a
+    // loaded machine; the rollback at round 3 ends the run either way.
+    const r = harness({ BAKE_SECONDS: '2', BAKE_RESTART_WATCH_SECONDS: '40' }, undefined, { docker: restarting(3) });
     expect(r.result.status, r.out).toBe(3);
     expect(r.out).toContain('restarted 2x during the bake');
     // Without the watch the same release passes: the 2 s bake ends before the second restart.
-    const off = harness({ BAKE_SECONDS: '2', BAKE_RESTART_WATCH_SECONDS: '0' }, undefined, { docker: restarting(5) });
+    const off = harness({ BAKE_SECONDS: '2', BAKE_RESTART_WATCH_SECONDS: '0' }, undefined, { docker: restarting(3) });
     expect(off.result.status, off.out).toBe(0);
   }, 60_000);
 });
