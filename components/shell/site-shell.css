@@ -723,30 +723,35 @@
 .site-margin__actions > .site-margin__write:hover {
   background: var(--lq-pool-2);
 }
-/* "Back to top" grows out of the compose icon once the page is scrolled (MarginActions; the phone's pill does the same in
-   comfort-suite.css `.fab-lane__top`): the slot widens from nothing on the compose icon's trailing side in M3's 280 ms,
-   its 4px gap with it, while the icon fades in M5's 160 ms. `overflow: hidden` clips the arrow while the slot is narrow. */
+/* "Back to top" comes out of the compose icon once the page is scrolled (MarginActions; the phone's pill does the same in
+   comfort-suite.css `.fab-lane__top`). Its 44px slot is always reserved (it is the row's last item, so the empty slot
+   moves nothing), and the arrow arrives on the compositor alone: it slides out from under the compose pill by 12px and
+   fades in, over M3's 280 ms on the M4 ease-out, the fade in M5's 160 ms. No layout property animates. Under Still
+   it simply appears. */
 .site-margin__to-top {
   flex: none;
-  overflow: hidden;
   inline-size: 44px;
   margin-inline-start: 4px;
   transition:
-    inline-size var(--m3) ease,
-    margin-inline-start var(--m3) ease,
+    translate var(--m3) var(--m4-curve),
     opacity var(--m5) ease;
 }
 .site-margin__to-top:first-child {
   margin-inline-start: 0;
 }
 .site-margin__to-top:not([data-shown]) {
-  inline-size: 0;
-  margin-inline-start: 0;
+  translate: -12px 0;
   opacity: 0;
 }
-/* Alone in the row (signed out: no compose icon) it keeps its 44px place and only fades, so its arrow never slides. */
+[dir='rtl'] .site-margin__to-top:not([data-shown]) {
+  translate: 12px 0;
+}
+/* Alone in the row (signed out: no compose icon) it keeps its place and only fades, so its arrow never slides. */
 .site-margin__to-top[data-solo]:not([data-shown]) {
-  inline-size: 44px;
+  translate: none;
+}
+html[data-jelly-motion='still'] .site-margin__to-top {
+  transition: none;
 }
 /* The foot: the pages a site has to carry, small and muted, wrapping on one line. */
 .site-margin__foot {

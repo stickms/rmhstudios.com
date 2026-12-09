@@ -329,6 +329,13 @@ html.ios-webkit .site-main:has(~ .globe-nav[data-open]) {
 [dir='rtl'] .globe-nav__pin {
   translate: 50% -50%;
 }
+/* A pin's opacity is written every frame the ball turns (how squarely it faces the viewer, lib/globe/view.ts), so the
+   site's interactive-element transition (`.vibe-app` `a[href]`: opacity on the old smooth curve) only chased it, one
+   120 ms transition restarted per frame, on every page. The value is already the animation; only the hover inks keep
+   M1's fade. Doubled class to outrank that rule. */
+.globe-nav .globe-nav__pin {
+  transition: color var(--m1) ease;
+}
 
 /* A PIN: a destination fixed on the sphere, placed by `transform` each frame the globe moves (lib/globe/view.ts). It is
    a 0 x 0 point; its dot is centred on it and its name hangs beneath, so the dot sits exactly where the sphere says. */
@@ -595,4 +602,11 @@ html.ios-webkit .site-main:has(~ .globe-nav[data-open]) {
   .globe-nav__dock::before {
     transition: none;
   }
+}
+/* The same under the site's own Still setting (design.md section 1), which is what the visitor sets here: the globe opens
+   and closes in one frame, complete, with no fly. */
+html[data-jelly-motion='still'] .globe-nav :is(.globe-nav__globe, .globe-nav__globe > canvas, .globe-nav__first, .globe-nav__first > svg, .globe-nav__veil, .globe-nav__pins, .globe-nav__bar, .globe-nav__dot),
+html[data-jelly-motion='still'] :is(.globe-nav__veil, .globe-nav__pins, .globe-nav__bar),
+html[data-jelly-motion='still'] .globe-nav__dock::before {
+  transition: none;
 }

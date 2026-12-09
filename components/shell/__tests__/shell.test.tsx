@@ -447,8 +447,9 @@ describe('the globe animates transform and opacity only, in 360 ms (G2, G6)', ()
     const props = [...css.matchAll(/transition:\s*([^;]+);/g)]
       .filter((m) => m[1]!.trim() !== 'none')
       .flatMap((m) => m[1]!.split(',').map((part) => part.trim().split(/\s+/)[0]));
-    // `background-color` is the hover fill on the bar's items (M1, 90 ms): a colour, not a move.
-    expect(new Set(props)).toEqual(new Set(['transform', 'opacity', 'visibility', 'background-color']));
+    // `background-color` is the hover fill on the bar's items (M1, 90 ms) and `color` a pin's hover ink (M1): colours,
+    // not moves. A pin's opacity is written per frame by the globe and is never transitioned.
+    expect(new Set(props)).toEqual(new Set(['transform', 'opacity', 'visibility', 'background-color', 'color']));
   });
 
   it('floats 18px above the bottom edge and follows Safari\'s toolbar and the inset in CSS', () => {
