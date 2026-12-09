@@ -516,9 +516,24 @@ Redis, migration, environment and fake DeepSeek, with the app as the image's own
 `.github/actions/candidate-test`; a fork's images, which cannot be pushed, are tested inside `build`. `build` can push
 packages, so it runs no dependency code on the runner (no setup-deps, pnpm or `node_modules`), and its registry login
 lives in a private `DOCKER_CONFIG` that only the bake reads; the install and the suite run in `test`, whose token can
-only read. The bundle budget and the entry-composition guard run inside the
-image's Vite stage. The nightly and manual web-ci runs still build on x64 (with sourcemaps, both gates) and keep the
+only read. The bundle budget and the entry-composition guard run in the image's
+`build-gates` stage, beside the runner. They read a hardlinked copy of the Vite output and its client maps, and the
+runner copies an empty directory from that stage, so a failing gate still means no image. The nightly and manual web-ci runs still build on x64 (with sourcemaps, both gates) and keep the
 build for `site-rest` and `payload-diagnostics`.
+
+**Image build gates.** That empty-directory edge keeps `build-gates` on the image's critical path: the exporter starts
+only when the whole runner graph is solved. After the Vite stage the image waits for the longer of the gates' RUN and
+the runner's three copies from `vite-builder` (traced, output, nitro), so the separate stage saves only the overlap with
+those copies, not the gates' whole time. Most of the drop from the ~13 s the gates took inline came from the budget
+script compressing each file once, in parallel (11.5 s to about 4 s). The gates' three checks (budget, entry
+composition, and the static layer's sha256 equality over ~310 MB, which the inline layout did not have) run side by
+side through `scripts/docker/parallel.mjs`, which fails the RUN if any of them fails, so the RUN takes about as long as
+the slowest one: measured locally on 4 cores (2026-12-09, warm cache) the budget took 3.0 s, entry composition 1.0 s and
+the static-layer check 0.5 s, 4.4 s in series and 3.1 s side by side. The pre-paint bundle and the island build run side
+by side the same way before `vite build` (in that build, pre-paint 5.5 s cold beside the islands' 23.7 s). On CI,
+compare `[web build-gates` with the runner's `--from=vite-builder` copies in the bake log to see which branch is longer.
+The server render must link only sheets the client build wrote: `scripts/check-ssr-css-hash.mjs` checks the two
+entry sheets by name and every other `/assets/*.css` the render references by existence.
 
 **Affected tests on a pull request.** With `test-scope: affected`, each shard runs `scripts/ci/select-tests.mjs`
 (about 3 s) against the base commit: a change to anything global (manifests, lockfile, patches, Vitest/Vite/TypeScript
@@ -580,6 +595,16 @@ restore the exact set saves its own export (`variants-export`) as the next seed;
 promoted push. **The VPS prefetches**: as soon as main's images are in GHCR (pushed or promoted) the build job calls
 `release-webhook.mjs prefetch`, so the host pulls while the rest of CI finishes. `build-cache.yml` also saves the ARM
 `node_modules` tree that candidate-image's `test` restores for its integration run.
+
+**The web image reuses its unchanged layers.** The static layer (the verbatim `public/` files and Nitro's `.gz` of
+them, about 310 MB) is built from `public/` and the variants in its own stage (`public-static`, saved by
+`build-cache.yml` as `cache-static`). A build after a code-only change finds it cached instead of gzipping it again.
+`build-gates` fails the image if that layer differs, file for file and by sha256, from what the Vite/Nitro build split
+out (`scripts/docker/static-layer.mjs verify`), so a Nitro change in what it compresses cannot ship a stale layer.
+The runner's other stable layers are cached inline in the image and read back from `latest` (`docker-bake.hcl`
+`web`). A hit reuses identical bytes only, and `force-compression` converts only blobs in another compression. The
+pins are in `lib/__tests__/dockerfile-stable-layers.test.ts`, `lib/__tests__/static-layer.test.ts` and
+`lib/__tests__/vite-build-config.test.ts`.
 
 **Where enforcement lives.** web-ci's Test step is a hard gate on the PR, and the deploy's own `ci` matrix re-runs the
 suite on the merge result as a hard gate too, unless the commit's images are promoted, when `ci-after-promotion.yml` runs

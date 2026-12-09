@@ -148,6 +148,12 @@ If a pull ever fails on zstd, `deploy.sh` stops at the pull step, before contain
 hint. Set `DEPLOY_IMAGE_COMPRESSION=gzip` (Settings → Variables) and re-run the deploy. The first zstd build also
 re-exports the cached layers, so it can be slower than later ones.
 
+The web image also carries its own layer cache (`cache-to = type=inline`), and the next build reads it back from
+`latest`. Unchanged runner layers then stay registry references, so the push and the VPS pull skip them. Its ~310 MB
+static layer is built from `public/` alone, in its own cached stage (`cache-static`, refreshed by `build-cache.yml`). A
+build checks that it equals the layer the Vite/Nitro output would give, or no image is made. After a switch of
+`DEPLOY_IMAGE_COMPRESSION`, the first build is slower: it converts the cached blobs to the new compression.
+
 Manual runs: Actions → deploy → "Run workflow" (rebuilds + re-triggers), or on the
 VPS directly `./deploy.sh production <sha>` (or with no SHA to deploy the branch
 tip). Deploy history + the build logs live in the Actions tab; the `deploy.sh`

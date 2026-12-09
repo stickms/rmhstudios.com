@@ -60,9 +60,9 @@ jobs:
   # defined once in ci-checks.yml (deploy.yml calls the same file).
   # A pull request builds no x64 frontend any more: candidate-image.yml builds the production ARM image once, with
   # the production build config, and runs the integration suite against that image (scripts/ci/integration-against-
-  # image.sh); the bundle budget and entry-composition guard run inside the image's Vite stage. The nightly and
-  # manual runs still build here (bundle-checks) and keep the build as `checked-frontend` for site-rest and
-  # payload-diagnostics. A merge-queue run (unused: the repository has no merge queue) keeps the old x64 path,
+  # image.sh); the bundle budget and entry-composition guard run in the image's build-gates stage (Dockerfile). The
+  # nightly and manual runs still build here (bundle-checks) and keep the build as `checked-frontend` for site-rest
+  # and payload-diagnostics. A merge-queue run (unused: the repository has no merge queue) keeps the old x64 path,
   # because candidate-image does not run on merge_group.
   checks:
     needs: changes
