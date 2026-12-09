@@ -8,13 +8,11 @@ import {
   GLOBE_FILL,
   GLOBE_OFFICES,
   GLOBE_TILT,
-  NUDGE_MAX,
   PIN_H,
   RIM,
   arcLift,
   dot,
   drawEase,
-  dragNudge,
   faceAt,
   facing,
   fitDistance,
@@ -38,6 +36,44 @@ import {
 } from '../scene/globe/globe-math';
 import type { Vec3 } from '../scene/globe/globe-math';
 import { LAND, WATER } from '../scene/globe/land';
+import { readFileSync } from 'node:fs';
+import { MAX_RIPPLES as ENGINE_MAX_RIPPLES, MAX_SPIN as ENGINE_MAX_SPIN, SETTLE_SPRING } from '@/lib/globe/engine';
+import { RIPPLE, rippleWave, spring } from '@/lib/fluid';
+import {
+  DIMPLE,
+  DROP_SCALE,
+  MAX_RIPPLES,
+  MAX_SPIN,
+  SETTLE,
+  WAVE_GLSL,
+  WAVE_SCALARS,
+  WOBBLE,
+  WOBBLE_MAX_DEG,
+  WOBBLE_PEAK,
+  arcBetween,
+  bandTilt,
+  capSpin,
+  dimpleHeight,
+  dimpleShape,
+  dragDegrees,
+  dragTurn,
+  fromView,
+  horizonPoint,
+  kickWobble,
+  limbScale,
+  newWobble,
+  placeRipple,
+  pokeKick,
+  releaseKick,
+  ripplesAlive,
+  settleStep,
+  stepDimple,
+  stepWobble,
+  surfaceHeight,
+  unbandTilt,
+  unprojectToSphere,
+} from '../scene/globe/liquid';
+import type { RippleSlot, Turn } from '../scene/globe/liquid';
 
 const close = (a: number, b: number, eps = 1e-9) => expect(Math.abs(a - b)).toBeLessThan(eps);
 const len = (v: Vec3) => Math.hypot(...v);
@@ -190,31 +226,384 @@ describe('the route drawing on', () => {
   });
 });
 
-describe('the pointer drag', () => {
-  it('is still without a drag and on an empty host', () => {
-    expect(dragNudge(0, 0, 400)).toEqual({ lon: 0, lat: 0 });
-    expect(dragNudge(50, 50, 0)).toEqual({ lon: 0, lat: 0 });
+describe('taking hold of the globe', () => {
+  it('turns by the arc under the pointer: a radius of drag is a radian at the middle of the ball', () => {
+    expect(dragDegrees(0, 0, 200)).toEqual({ lon: 0, lat: 0 });
+    expect(dragDegrees(50, 50, 0)).toEqual({ lon: 0, lat: 0 });
+    close(Math.abs(dragDegrees(200, 0, 200).lon), 180 / Math.PI, 1e-9);
+    // Dragging right brings the west into view, dragging down the north.
+    expect(dragDegrees(40, 30, 200).lon).toBeLessThan(0);
+    expect(dragDegrees(40, 30, 200).lat).toBeGreaterThan(0);
   });
 
-  it('brings the west into view dragging right and the north dragging down', () => {
-    const n = dragNudge(40, 30, 400);
-    expect(n.lon).toBeLessThan(0);
-    expect(n.lat).toBeGreaterThan(0);
+  it('turns freely in longitude, with no cap', () => {
+    const t = dragTurn({ lon: 10, rawLat: GLOBE_TILT }, -4000, 0, 200);
+    expect(t.lon).toBeGreaterThan(10 + 360);
   });
 
-  it('never turns the globe 15 degrees or more', () => {
-    for (const [dx, dy] of [
-      [400, 0],
-      [0, -400],
-      [3000, 3000],
-      [-1e6, 2],
-    ] as const) {
-      const n = dragNudge(dx, dy, 400);
-      expect(Math.hypot(n.lon, n.lat)).toBeLessThan(NUDGE_MAX + 1e-9);
+  it('keeps the tilt free within 50 degrees of the resting tilt and rubber-bands it past that', () => {
+    close(bandTilt(GLOBE_TILT + 49), GLOBE_TILT + 49);
+    close(bandTilt(GLOBE_TILT - 50), GLOBE_TILT - 50);
+    const over = bandTilt(GLOBE_TILT + 80);
+    expect(over).toBeGreaterThan(GLOBE_TILT + 50);
+    expect(over).toBeLessThan(GLOBE_TILT + 80);
+    expect(bandTilt(GLOBE_TILT + 4000)).toBeLessThan(GLOBE_TILT + 50 + 60);
+    // The inverse: taking hold mid-stretch does not jump.
+    for (const lat of [GLOBE_TILT + 70, GLOBE_TILT - 90, GLOBE_TILT + 10]) close(bandTilt(unbandTilt(lat)), lat, 1e-6);
+  });
+
+  it('caps a release at the liquid globe\'s MAX_SPIN as a vector', () => {
+    expect(capSpin(100, -50)).toEqual({ lon: 100, lat: -50 });
+    const c = capSpin(3000, 4000);
+    close(Math.hypot(c.lon, c.lat), MAX_SPIN, 1e-9);
+    close(c.lon / c.lat, 0.75, 1e-9);
+    expect(capSpin(Number.NaN, 5)).toEqual({ lon: 0, lat: 5 });
+  });
+
+  it('copies the liquid globe\'s own constants', () => {
+    expect(SETTLE).toEqual(SETTLE_SPRING);
+    expect(SETTLE).toEqual(spring(0.62, 0.1));
+    expect(MAX_SPIN).toBe(ENGINE_MAX_SPIN);
+    expect(MAX_SPIN).toBe(900);
+    expect(MAX_RIPPLES).toBe(ENGINE_MAX_RIPPLES);
+    expect(WOBBLE).toEqual(spring(0.78, 0.62));
+    expect(RIPPLE).toEqual({ speed: 3.4, width: 0.34, amplitude: 0.055, life: 1.15 });
+    expect(DIMPLE).toEqual({ width: 0.3, depth: 0.05, easeIn: 0.18, easeOut: 0.26 });
+  });
+});
+
+describe('settling on the page\'s meridian', () => {
+  const dt = 1 / 60;
+  const fresh = (lon: number, lat = GLOBE_TILT): Turn => ({
+    lon: { value: lon, velocity: 0 },
+    lat: { value: lat, velocity: 0 },
+  });
+  const run = (turn: Turn, face: number, frames: number, onFrame?: (i: number) => void) => {
+    let last = -1;
+    for (let i = 0; i < frames; i++) {
+      onFrame?.(i);
+      if (!settleStep(turn, face, GLOBE_TILT, dt)) {
+        last = i;
+        break;
+      }
     }
-    // A short drag is close to linear.
-    const small = dragNudge(10, 0, 400);
-    expect(small.lon).toBeCloseTo(-1.5, 1);
+    return last;
+  };
+
+  it('asks for no frame when it is already there', () => {
+    const t = fresh(104);
+    expect(settleStep(t, 104, GLOBE_TILT, dt)).toBe(false);
+    expect(t.lon).toEqual({ value: 104, velocity: 0 });
+  });
+
+  it('arrives exactly, with a small overshoot, and then stops asking', () => {
+    const t = fresh(0);
+    let peak = 0;
+    const done = run(t, 55, 600, () => {
+      peak = Math.max(peak, t.lon.value);
+    });
+    expect(done).toBeGreaterThan(10);
+    expect(done).toBeLessThan(150);
+    expect(t.lon.value).toBe(55);
+    expect(t.lat.value).toBe(GLOBE_TILT);
+    expect(peak).toBeGreaterThan(55);
+    // The overshoot is small: a few percent of the travel.
+    expect(peak).toBeLessThan(55 * 1.1);
+    expect(settleStep(t, 55, GLOBE_TILT, dt)).toBe(false);
+  });
+
+  it('takes the short way round the back', () => {
+    const t = fresh(170);
+    run(t, -170, 600);
+    expect(t.lon.value).toBe(-170);
+    const u = fresh(170);
+    settleStep(u, -170, GLOBE_TILT, dt);
+    expect(u.lon.value).toBeGreaterThan(170);
+  });
+
+  it('retargets mid-flight from where it is and how fast it goes, without a jump', () => {
+    const t = fresh(0);
+    for (let i = 0; i < 12; i++) settleStep(t, 100, GLOBE_TILT, dt);
+    const before = { ...t.lon };
+    expect(before.velocity).toBeGreaterThan(50);
+    settleStep(t, 20, GLOBE_TILT, 1e-6);
+    close(t.lon.value, before.value, 1e-2);
+    close(t.lon.velocity, before.velocity, 1);
+    // A step of a frame later is continuous in position too.
+    const a = t.lon.value;
+    settleStep(t, 20, GLOBE_TILT, dt);
+    expect(Math.abs(t.lon.value - a)).toBeLessThan(Math.abs(before.velocity) * dt * 1.5 + 1);
+    run(t, 20, 900);
+    expect(t.lon.value).toBe(20);
+  });
+
+  it('carries a hard flick and brings it home the short way, never more than one and a half turns', () => {
+    for (const sign of [1, -1]) {
+      const t = fresh(33);
+      t.lon.velocity = sign * MAX_SPIN;
+      t.lat.velocity = sign * MAX_SPIN * 0.5;
+      let travelled = 0;
+      let prev = t.lon.value;
+      let frames = 0;
+      while (settleStep(t, 33, GLOBE_TILT, dt) && frames++ < 2000) {
+        travelled += Math.abs(t.lon.value - prev);
+        prev = t.lon.value;
+      }
+      expect(frames).toBeLessThan(2000);
+      expect(travelled).toBeLessThan(540);
+      expect(t.lon.value).toBe(33);
+      expect(t.lat.value).toBe(GLOBE_TILT);
+    }
+  });
+
+  it('forgets whole turns the reader made once it is home', () => {
+    const t = fresh(33 + 720 + 4);
+    run(t, 33, 900);
+    expect(t.lon.value).toBe(33);
+  });
+});
+
+describe('the point under the pointer', () => {
+  const d = fitDistance(1, 20);
+  const heightPx = 400;
+  const radiusPx = (GLOBE_FILL * heightPx) / 2;
+
+  it('is the middle of the ball at the middle of the host, and nothing outside the outline', () => {
+    const c = unprojectToSphere(0, 0, heightPx, 20, d)!;
+    close(c[0], 0);
+    close(c[1], 0);
+    close(c[2], 1);
+    expect(unprojectToSphere(radiusPx * 1.02, 0, heightPx, 20, d)).toBeNull();
+    expect(unprojectToSphere(radiusPx * 0.98, 0, heightPx, 20, d)).not.toBeNull();
+    expect(unprojectToSphere(1000, 1000, heightPx, 20, d)).toBeNull();
+    expect(unprojectToSphere(0, 0, 0, 20, d)).toBeNull();
+  });
+
+  it('lands on the near side of the unit sphere, right and up as the pointer is', () => {
+    for (const [x, y] of [
+      [50, 30],
+      [-120, 80],
+      [0, -150],
+    ] as const) {
+      const v = unprojectToSphere(x, y, heightPx, 20, d)!;
+      close(Math.hypot(...v), 1, 1e-12);
+      expect(v[2]).toBeGreaterThan(0);
+      expect(Math.sign(v[0])).toBe(Math.sign(x));
+      expect(Math.sign(v[1])).toBe(Math.sign(y));
+    }
+  });
+
+  it('is the exact inverse of the camera: projecting the point back lands under the pointer', () => {
+    const halfV = (20 / 2) * (Math.PI / 180);
+    for (const [x, y] of [
+      [60, -40],
+      [-140, 100],
+    ] as const) {
+      const v = unprojectToSphere(x, y, heightPx, 20, d)!;
+      const px = (v[0] / (d - v[2])) * (heightPx / 2) / Math.tan(halfV);
+      const py = (v[1] / (d - v[2])) * (heightPx / 2) / Math.tan(halfV);
+      close(px, x, 1e-8);
+      close(py, y, 1e-8);
+    }
+  });
+
+  it('turns back into the globe\'s own coordinates, so a mark stays stuck to the ground as the globe turns', () => {
+    for (const [lon, lat] of [
+      [0, 22],
+      [104, -10],
+      [-170, 60],
+    ] as const) {
+      const v: Vec3 = [0.3, -0.2, Math.sqrt(1 - 0.13)];
+      const b = fromView(v, lon, lat);
+      close(len(b), 1, 1e-12);
+      toView(b, lon, lat).forEach((c, i) => close(c, v[i]!, 1e-12));
+    }
+    // A point struck under the pointer, then the globe turns: it is where the turn carries that ground.
+    const struck = unprojectToSphere(70, 20, 400, 20, fitDistance(1, 20))!;
+    const ground = fromView(struck, 10, 22);
+    const later = toView(ground, 40, 22);
+    expect(later[0]).toBeLessThan(struck[0]);
+    close(len(later), 1, 1e-12);
+  });
+});
+
+describe('the waves', () => {
+  const slot = (t0: number, k = 1): RippleSlot => ({ b: [0, 0, 1], t0, k });
+
+  it('puts a wave in a free slot, then over the oldest: a fourth replaces the first', () => {
+    const slots: (RippleSlot | null)[] = [null, null, null];
+    expect(placeRipple(slots, slot(0), 0)).toBe(0);
+    expect(placeRipple(slots, slot(0.1), 0.1)).toBe(1);
+    expect(placeRipple(slots, slot(0.2), 0.2)).toBe(2);
+    expect(placeRipple(slots, slot(0.3), 0.3)).toBe(0);
+    expect(slots[0]!.t0).toBe(0.3);
+    expect(placeRipple(slots, slot(0.4), 0.4)).toBe(1);
+    // A wave past its life leaves its slot free.
+    const old: (RippleSlot | null)[] = [slot(0), slot(5), slot(5)];
+    expect(placeRipple(old, slot(5.1), 5.1)).toBe(0);
+    expect(ripplesAlive([slot(0)], 0.5)).toBe(true);
+    expect(ripplesAlive([slot(0)], RIPPLE.life + 0.01)).toBe(false);
+    expect(ripplesAlive([null, null, null], 0)).toBe(false);
+  });
+
+  it('sums the site\'s own wave: the same numbers as rippleWave, at half strength for a drop', () => {
+    const slots: (RippleSlot | null)[] = [slot(0), slot(0.2, DROP_SCALE), null];
+    const dimple = { b: [0, 0, 1] as Vec3, amount: 0 };
+    for (const a of [0, 0.4, 0.9, 1.6, 2.8]) {
+      const n = toVec((a * 180) / Math.PI, 0);
+      const want =
+        rippleWave({ age: 0.5, distance: a }) +
+        rippleWave({ age: 0.3, distance: arcBetween(n, [0, 0, 1]) }, { amplitude: RIPPLE.amplitude * DROP_SCALE });
+      close(surfaceHeight(n, slots, 0.5, dimple), want, 1e-12);
+    }
+    expect(surfaceHeight([0, 1, 0], [null, null, null], 0, dimple)).toBe(0);
+  });
+
+  it('runs the GLSL wave to the same numbers as rippleWave at sample points', () => {
+    const body = WAVE_SCALARS.replace(/\bfloat\s+(\w+)\s*\(([^)]*)\)\s*\{/g, (_m, name: string, args: string) => `function ${name}(${args.replace(/float\s+/g, '')}) {`)
+      .replace(/\bfloat\s+(\w+)\s*=/g, 'const $1 =')
+      .replace(/\bexp\(/g, 'Math.exp(')
+      .replace(/\babs\(/g, 'Math.abs(');
+    const fns = new Function(`${body}; return { rcRipple, rcDimple };`)() as {
+      rcRipple: (d: number, age: number, k: number) => number;
+      rcDimple: (d: number, amount: number) => number;
+    };
+    let nonzero = 0;
+    for (let age = -0.2; age <= RIPPLE.life + 0.2; age += 0.0731) {
+      for (let d = 0; d <= Math.PI; d += 0.0617) {
+        for (const k of [1, DROP_SCALE]) {
+          const glsl = fns.rcRipple(d, age, k);
+          const site = rippleWave({ age, distance: d }, { amplitude: RIPPLE.amplitude * k });
+          close(glsl, site, 1e-12);
+          if (site !== 0) nonzero++;
+        }
+      }
+    }
+    expect(nonzero).toBeGreaterThan(200);
+    // The crest of a fresh full ripple is the site's amplitude, and the wave is gone when its life is up.
+    close(fns.rcRipple(RIPPLE.speed * 0.3, 0.3, 1), rippleWave({ age: 0.3, distance: RIPPLE.speed * 0.3 }), 1e-12);
+    expect(fns.rcRipple(0.5, RIPPLE.life, 1)).toBe(0);
+    expect(fns.rcRipple(0.5, -1, 1)).toBe(0);
+    for (let d = 0; d <= 1; d += 0.05) for (const a of [0, 0.5, 1]) close(fns.rcDimple(d, a), dimpleHeight(d, a), 1e-12);
+  });
+
+  it('interpolates the site\'s constants into the shader, so they cannot drift', () => {
+    for (const n of [RIPPLE.speed, RIPPLE.width, RIPPLE.amplitude, RIPPLE.life, DIMPLE.width, DIMPLE.depth]) {
+      expect(WAVE_GLSL).toContain(String(n));
+    }
+    expect(WAVE_GLSL).toContain(`uRip[${MAX_RIPPLES}]`);
+    // Every vertex shader of the scene takes the one chunk.
+    const src = readFileSync(new URL('../scene/globe/GlobeScene.tsx', import.meta.url), 'utf8');
+    expect(src.match(/\$\{WAVE_GLSL\}/g)?.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('is exactly nothing at rest, so the globe looks as it did', () => {
+    const rest = { b: [0, 0, 1] as Vec3, amount: 0 };
+    for (const o of GLOBE_OFFICES) expect(surfaceHeight(toVec(o.lon, o.lat), [null, null, null], 3, rest)).toBe(0);
+    expect(Math.abs(dimpleHeight(0.3, 0))).toBe(0);
+  });
+});
+
+describe('the held press', () => {
+  it('sinks into a Gaussian dimple at most 0.05 of the radius deep and 0.3 radians wide', () => {
+    close(dimpleHeight(0, 1), -0.05);
+    close(dimpleHeight(0.3, 1), -0.05 * Math.exp(-0.5), 1e-12);
+    expect(dimpleHeight(1.5, 1)).toBeGreaterThan(-1e-6);
+    expect(dimpleHeight(0, 0)).toBeCloseTo(0, 12);
+  });
+
+  it('eases in over about 180 ms and out over about 260 ms', () => {
+    let a = 0;
+    let t = 0;
+    while (a < 1) {
+      a = stepDimple(a, true, 1 / 60);
+      t += 1 / 60;
+    }
+    expect(t).toBeGreaterThan(0.17);
+    expect(t).toBeLessThan(0.2);
+    t = 0;
+    while (a > 0) {
+      a = stepDimple(a, false, 1 / 60);
+      t += 1 / 60;
+    }
+    expect(t).toBeGreaterThan(0.25);
+    expect(t).toBeLessThan(0.28);
+    expect(dimpleShape(0)).toBe(0);
+    expect(dimpleShape(1)).toBe(1);
+    expect(dimpleShape(0.5)).toBe(0.5);
+  });
+});
+
+describe('the rocking', () => {
+  const swing = (kick: { x: number; y: number }) => {
+    const w = newWobble();
+    kickWobble(w, kick);
+    let peak = 0;
+    let frames = 0;
+    while (stepWobble(w, 1 / 60) && frames++ < 1200) peak = Math.max(peak, Math.hypot(w.x.value, w.y.value));
+    return { peak, frames, w };
+  };
+
+  it('is an under-damped spring that settles on zero', () => {
+    expect(WOBBLE.damping / (2 * Math.sqrt(WOBBLE.stiffness * WOBBLE.mass))).toBeLessThan(1);
+    const { frames, w } = swing({ x: 40, y: -30 });
+    expect(frames).toBeLessThan(1200);
+    expect(w.x).toEqual({ value: 0, velocity: 0 });
+    expect(w.y).toEqual({ value: 0, velocity: 0 });
+  });
+
+  it('is nothing at the centre of the ball and about 4 degrees at the edge, about the axis of the poke', () => {
+    expect(pokeKick([0, 0, 1])).toEqual({ x: -0, y: 0 });
+    const right = pokeKick([0.98, 0, 0.2]);
+    expect(right.y).toBeGreaterThan(0);
+    close(right.x, 0);
+    const top = pokeKick([0, 0.98, 0.2]);
+    expect(top.x).toBeLessThan(0);
+    const { peak } = swing(pokeKick([0.98, 0, 0.2]));
+    expect(peak).toBeGreaterThan(3.5);
+    expect(peak).toBeLessThanOrEqual(WOBBLE_MAX_DEG + 1e-6);
+    expect(WOBBLE_PEAK).toBeGreaterThan(0);
+  });
+
+  it('kicks in proportion to the release speed, and never past the strongest poke', () => {
+    const slow = swing(releaseKick(100, 0)).peak;
+    const fast = swing(releaseKick(MAX_SPIN, 0)).peak;
+    expect(fast).toBeGreaterThan(slow * 5);
+    expect(fast).toBeLessThanOrEqual(WOBBLE_MAX_DEG);
+    const w = newWobble();
+    for (let i = 0; i < 6; i++) kickWobble(w, pokeKick([0.98, 0, 0.2]));
+    let peak = 0;
+    while (stepWobble(w, 1 / 60)) peak = Math.max(peak, Math.abs(w.y.value));
+    expect(peak).toBeLessThanOrEqual(WOBBLE_MAX_DEG + 1e-6);
+  });
+});
+
+describe('the outline', () => {
+  it('is the resting ring when the surface has not moved, and swells with the wave', () => {
+    const d = fitDistance(1, 20);
+    expect(limbScale(0, d)).toBe(1);
+    close(limbScale(0.05, d), 1.05, 0.003);
+    expect(limbScale(-0.03, d)).toBeLessThan(1);
+    expect(WAVE_GLSL).not.toContain('rcLimbScale');
+  });
+
+  it('samples the wave at the surface point on that part of the horizon', () => {
+    const d = fitDistance(1, 20);
+    for (const a of [0, 1, 2.5, 4]) {
+      const h = horizonPoint(a, d);
+      close(len(h), 1, 1e-12);
+      close(h[2], 1 / d, 1e-12);
+      close(Math.atan2(h[1], h[0]), wrap180((a * 180) / Math.PI) * (Math.PI / 180), 1e-9);
+    }
+  });
+});
+
+describe('the scene\'s files', () => {
+  it('asks for frames from the stage only, never its own requestAnimationFrame', () => {
+    for (const f of ['GlobeScene.tsx', 'Globe.tsx', 'liquid.ts', 'globe-math.ts']) {
+      const src = readFileSync(new URL(`../scene/globe/${f}`, import.meta.url), 'utf8');
+      expect(src).not.toContain('requestAnimationFrame');
+    }
   });
 });
 

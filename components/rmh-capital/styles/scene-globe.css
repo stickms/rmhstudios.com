@@ -11,12 +11,14 @@
   user-select: none;
   -webkit-user-select: none;
 }
-/* The live globe can be nudged with a mouse drag. */
-.rmhc-root .rc-globe:has(> .rc-scene[data-live]) {
-  cursor: grab;
-}
-.rmhc-root .rc-globe[data-dragging]:has(> .rc-scene[data-live]) {
-  cursor: grabbing;
+/* The live globe is the site's liquid globe (scene/globe/liquid.ts): a mouse or pen takes hold of it and turns it. */
+@media (pointer: fine) {
+  .rmhc-root .rc-globe:has(> .rc-scene[data-live]) {
+    cursor: grab;
+  }
+  .rmhc-root .rc-globe[data-dragging]:has(> .rc-scene[data-live]) {
+    cursor: grabbing;
+  }
 }
 
 /* The still: the same globe, flat. */

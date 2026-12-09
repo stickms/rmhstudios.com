@@ -46,8 +46,6 @@ export const GLOBE_OFFICES: readonly { id: OfficeId; lon: number; lat: number; f
 
 /** The latitude at the centre of the view: the offices lie between 1 and 52 degrees north. */
 export const GLOBE_TILT = 22;
-/** The most a pointer drag turns the globe, in degrees. */
-export const NUDGE_MAX = 15;
 /** The globe's diameter as a share of the host's shorter side. */
 export const GLOBE_FILL = 0.9;
 /** Spacing of the land dots, in degrees. */
@@ -176,18 +174,26 @@ export function drawEase(t: number): number {
   return x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2;
 }
 
+/** A pointer over the globe's host, in pixels from the host's centre (x right, y up), with the host's size. */
+export interface PointerAt {
+  ox: number;
+  oy: number;
+  w: number;
+  h: number;
+}
+
 /**
- * A pointer drag as a turn of the globe, in degrees: dragging right brings the west into view, dragging down the
- * north. Soft-limited so it never reaches `NUDGE_MAX` (a drag across the whole host comes close).
+ * What the wrapper (Globe.tsx) hands the live scene, mutated in place: presses not yet answered with a wave, the
+ * mouse or pen press that is being held, and how to wake the scene for a frame (the scene sets it).
  */
-export function dragNudge(dx: number, dy: number, size: number): { lon: number; lat: number } {
-  if (size <= 0) return { lon: 0, lat: 0 };
-  const lon = (-dx / size) * 60;
-  const lat = (dy / size) * 60;
-  const m = Math.hypot(lon, lat);
-  if (m === 0) return { lon: 0, lat: 0 };
-  const k = (NUDGE_MAX * Math.tanh(m / NUDGE_MAX)) / m;
-  return { lon: lon * k, lat: lat * k };
+export interface GlobeInput {
+  pokes: PointerAt[];
+  held: { start: PointerAt; now: PointerAt } | null;
+  wake: (() => void) | null;
+}
+
+export function createGlobeInput(): GlobeInput {
+  return { pokes: [], held: null, wake: null };
 }
 
 /**

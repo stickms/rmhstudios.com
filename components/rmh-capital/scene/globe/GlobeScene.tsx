@@ -6,9 +6,14 @@
  * awake.
  *
  * It turns so the meridian facing the reader is the one the page asks for: `lon`, else the stack's progress
- * through `stops` when `stackId` names a stack on the tape, else the `office`'s meridian. A pointer drag (the
- * wrapper writes `nudge`) turns it by up to 15 degrees; it springs back on release. It draws only while something
- * eases: at rest the stage asks for no frames.
+ * through `stops` when `stackId` names a stack on the tape, else the `office`'s meridian. It is the site's liquid
+ * globe in line drawing (liquid.ts holds the maths): a press and drag take hold of it and turn it freely, it
+ * coasts when let go and rides one spring back to the page's meridian (the same spring carries every turn the page
+ * asks for); a press sends the Ricker wave of `lib/fluid` over the surface from the spot under the pointer and
+ * rocks the ball a few degrees like jelly; a held press sinks into a soft dimple; each new city's pin drops a small
+ * wave of its own. The wave lifts everything on the surface by the same amount, in the vertex shaders (body, shade,
+ * graticule, meridian, land dots, route, outline) and on the CPU for the pins. It draws only while something moves:
+ * at rest the stage asks for no frames.
  *
  * Only Globe.tsx loads this module (lazily, through Scene). No text is drawn here: the office names and their
  * times are the page's own DOM.
@@ -20,22 +25,27 @@ import {
   CatmullRomCurve3,
   Color,
   CylinderGeometry,
+  Euler,
   Float32BufferAttribute,
   Line,
   LineBasicMaterial,
+  Matrix3,
+  Matrix4,
   MeshBasicMaterial,
   Points,
   Quaternion,
   ShaderMaterial,
   SphereGeometry,
   TubeGeometry,
+  Vector2,
   Vector3,
+  Vector4,
 } from 'three';
-import type { Group, Mesh, PerspectiveCamera } from 'three';
+import type { Group, Material, Mesh, PerspectiveCamera } from 'three';
+import { RIPPLE, VelocityTracker } from '@/lib/fluid';
 import { ARC_FROM, ARC_TO, arcColor } from '../../ui/arc-math';
 import { useScene } from '../context';
 import type { SceneProps } from '../context';
-import { damp } from '../pointer';
 import {
   DOT_STEP,
   DRAW_SECONDS,
@@ -51,7 +61,6 @@ import {
   graticule,
   landDots,
   limbCircle,
-  nearestTurn,
   officeFace,
   officeRoute,
   pinShows,
@@ -59,13 +68,31 @@ import {
   toVec,
   wrap180,
 } from './globe-math';
-import type { OfficeId } from './globe-math';
-
-/** The drag the wrapper writes and the scene reads every frame, in degrees. Mutated in place. */
-export interface GlobeNudge {
-  lon: number;
-  lat: number;
-}
+import type { GlobeInput, OfficeId, Vec3 } from './globe-math';
+import {
+  DROP_SCALE,
+  LIMB_GLSL,
+  MAX_RIPPLES,
+  STILL_PX,
+  WAVE_GLSL,
+  capSpin,
+  dragTurn,
+  horizonPoint,
+  kickWobble,
+  newWobble,
+  placeRipple,
+  pokeKick,
+  releaseKick,
+  ripplesAlive,
+  settleStep,
+  stepDimple,
+  stepWobble,
+  surfaceHeight,
+  unbandTilt,
+  unprojectToSphere,
+  dimpleShape,
+} from './liquid';
+import type { RippleSlot, Turn } from './liquid';
 
 export interface GlobeSceneProps extends SceneProps {
   /** The office drawn in signal orange; its meridian faces the reader unless `lon` or the stack says otherwise. */
@@ -78,8 +105,8 @@ export interface GlobeSceneProps extends SceneProps {
   stops?: readonly number[];
   /** Now, in ms since 1970, for the night side; leave it out to draw no night. */
   time?: number;
-  /** The pointer drag, written by the wrapper. */
-  nudge?: GlobeNudge;
+  /** The pointer's presses and holds, written by the wrapper (Globe.tsx). */
+  input?: GlobeInput;
 }
 
 const FOV = 20;
@@ -93,6 +120,7 @@ const NIGHT_OPACITY = 0.07;
 const DEFAULT_STOPS = GLOBE_OFFICES.map((o) => o.face);
 
 const DOT_VERT = /* glsl */ `
+  ${WAVE_GLSL}
   uniform vec3 uSun;
   uniform float uSize;
   varying float vDay;
@@ -101,7 +129,7 @@ const DOT_VERT = /* glsl */ `
     vec3 n = normalize(position);
     vDay = dot(n, uSun);
     vFace = normalize(normalMatrix * n).z;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position + n * rcHeight(n), 1.0);
     // Smaller toward the outline, as the rows close up there, so the edge never clots.
     gl_PointSize = uSize * (0.35 + 0.65 * clamp(vFace, 0.0, 1.0));
   }
@@ -128,6 +156,7 @@ const DOT_FRAG = /* glsl */ `
 // out (`uLimb` is the outline's angle from the camera), so it goes over the horizon instead of standing off the
 // edge in the air.
 const ARC_VERT = /* glsl */ `
+  ${WAVE_GLSL}
   attribute vec3 color;
   attribute float aF;
   varying vec3 vColor;
@@ -136,7 +165,8 @@ const ARC_VERT = /* glsl */ `
   void main() {
     vColor = color;
     vF = aF;
-    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    vec3 rn = normalize(position);
+    vec4 mv = modelViewMatrix * vec4(position + rn * rcHeight(rn), 1.0);
     vec3 c = (modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
     vAng = acos(clamp(dot(normalize(mv.xyz), normalize(c)), -1.0, 1.0));
     gl_Position = projectionMatrix * mv;
@@ -156,10 +186,11 @@ const ARC_FRAG = /* glsl */ `
   }
 `;
 const NIGHT_VERT = /* glsl */ `
+  ${WAVE_GLSL}
   varying vec3 vN;
   void main() {
     vN = normalize(position);
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position + vN * rcHeight(vN), 1.0);
   }
 `;
 const NIGHT_FRAG = /* glsl */ `
@@ -173,6 +204,39 @@ const NIGHT_FRAG = /* glsl */ `
     #include <colorspace_fragment>
   }
 `;
+
+/** The wave's uniforms, one object shared by every material: the ripples, the dimple and what the outline needs. */
+function makeWaveUniforms() {
+  return {
+    uRip: { value: Array.from({ length: MAX_RIPPLES }, () => new Vector4(0, 0, 1, -1)) },
+    uRipK: { value: Array.from({ length: MAX_RIPPLES }, () => 0) },
+    uDimple: { value: new Vector4(0, 0, 1, 0) },
+    uHorizon: { value: new Vector2(1, 0.15) },
+    uDist: { value: 6 },
+    uViewToBody: { value: new Matrix3() },
+  };
+}
+type WaveUniforms = ReturnType<typeof makeWaveUniforms>;
+
+/**
+ * Three's own line and basic materials, kept as they are (colour, opacity) with the surface lifted along its
+ * normal in the vertex shader. `limb` swells the screen-space outline ring instead.
+ */
+function waveMaterial<M extends Material>(mat: M, u: WaveUniforms, limb = false): M {
+  mat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, u);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>\n${WAVE_GLSL}${limb ? LIMB_GLSL : ''}`)
+      .replace(
+        '#include <begin_vertex>',
+        limb
+          ? '#include <begin_vertex>\ntransformed.xy *= rcLimbScale(position.xy);'
+          : '#include <begin_vertex>\nvec3 rcN = normalize(position);\ntransformed += rcN * rcHeight(rcN);',
+      );
+  };
+  mat.customProgramCacheKey = () => (limb ? 'rc-wave-limb' : 'rc-wave');
+  return mat;
+}
 
 function polylinesToSegments(lines: [number, number][][], r: number): BufferGeometry {
   const pos: number[] = [];
@@ -190,7 +254,8 @@ function useGlobeParts() {
   return useMemo(() => {
     const grid = graticule();
     const gridGeo = polylinesToSegments([...grid.meridians, ...grid.parallels], 1);
-    const gridMat = new LineBasicMaterial({ color: LINE, transparent: true, opacity: 0.17, depthWrite: false });
+    const wave = makeWaveUniforms();
+    const gridMat = waveMaterial(new LineBasicMaterial({ color: LINE, transparent: true, opacity: 0.17, depthWrite: false }), wave);
 
     const meridianGeo = GLOBE_OFFICES.map((o) => {
       const pts: number[] = [];
@@ -199,7 +264,10 @@ function useGlobeParts() {
       g.setAttribute('position', new Float32BufferAttribute(pts, 3));
       return g;
     });
-    const meridianMat = new LineBasicMaterial({ color: ARC_FROM, transparent: true, opacity: 0.7, depthWrite: false });
+    const meridianMat = waveMaterial(
+      new LineBasicMaterial({ color: ARC_FROM, transparent: true, opacity: 0.7, depthWrite: false }),
+      wave,
+    );
 
     const dots = landDots(DOT_STEP);
     const dotPos = new Float32Array(dots.length * 3);
@@ -212,6 +280,7 @@ function useGlobeParts() {
       transparent: true,
       depthWrite: false,
       uniforms: {
+        ...wave,
         uSun: { value: new Vector3(0, 0, 1) },
         uSize: { value: 4 },
         uDay: { value: new Color(ARC_FROM) },
@@ -222,7 +291,7 @@ function useGlobeParts() {
     });
 
     const bodyGeo = new SphereGeometry(0.994, 96, 64);
-    const bodyMat = new MeshBasicMaterial({ color: BODY });
+    const bodyMat = waveMaterial(new MeshBasicMaterial({ color: BODY }), wave);
     const nightGeo = new SphereGeometry(0.997, 96, 64);
     const nightMat = new ShaderMaterial({
       vertexShader: NIGHT_VERT,
@@ -230,6 +299,7 @@ function useGlobeParts() {
       transparent: true,
       depthWrite: false,
       uniforms: {
+        ...wave,
         uSun: { value: new Vector3(0, 0, 1) },
         uColor: { value: new Color(DEEP) },
         uOpacity: { value: 0 },
@@ -263,7 +333,7 @@ function useGlobeParts() {
       vertexShader: ARC_VERT,
       fragmentShader: ARC_FRAG,
       transparent: true,
-      uniforms: { uDraw: { value: 0 }, uLimb: { value: 0.16 } },
+      uniforms: { ...wave, uDraw: { value: 0 }, uLimb: { value: 0.16 } },
     });
 
     const stemGeo = new CylinderGeometry(0.0032, 0.0032, 1, 6);
@@ -278,7 +348,7 @@ function useGlobeParts() {
       ring.push(Math.cos(a), Math.sin(a), 0);
     }
     limbGeo.setAttribute('position', new Float32BufferAttribute(ring, 3));
-    const limbMat = new LineBasicMaterial({ color: OUTLINE });
+    const limbMat = waveMaterial(new LineBasicMaterial({ color: OUTLINE }), wave, true);
 
     const meridians = meridianGeo.map((g) => {
       const line = new Line(g, meridianMat);
@@ -292,6 +362,7 @@ function useGlobeParts() {
     const limb = new Line(limbGeo, limbMat);
 
     return {
+      wave,
       gridGeo,
       gridMat,
       meridians,
@@ -364,16 +435,32 @@ function nearestOffice(lon: number): OfficeId {
   return best.id;
 }
 
-export default function GlobeScene({ office, lon, stackId, stops = DEFAULT_STOPS, time, nudge }: GlobeSceneProps) {
+const PIN_NORMALS: Vec3[] = GLOBE_OFFICES.map((o) => toVec(o.lon, o.lat));
+
+export default function GlobeScene({ office, lon, stackId, stops = DEFAULT_STOPS, time, input }: GlobeSceneProps) {
   const ctx = useScene();
   const camera = useThree((s) => s.camera) as PerspectiveCamera;
   const size = useThree((s) => s.size);
   const dpr = useThree((s) => s.viewport.dpr);
   const parts = useGlobeParts();
   const globe = useRef<Group>(null);
-  const turn = useRef<{ lon: number; lat: number } | null>(null);
   const lit = useRef<OfficeId | undefined>(undefined);
   const pins = useRef<(Group | null)[]>([]);
+  // The liquid state, all mutated in place from the frame: the turn's springs, the grab, the waves, the dimple,
+  // the rocking, and the scene's own clock (seconds, advanced only by frames).
+  const live = useRef({
+    turn: null as Turn | null,
+    grab: null as null | { lon: number; rawLat: number; vLon: VelocityTracker; vLat: VelocityTracker },
+    slots: [null, null, null] as (RippleSlot | null)[],
+    dimple: { b: [0, 0, 1] as Vec3, amount: 0 },
+    wobble: newWobble(),
+    clock: 0,
+    inv: new Quaternion(),
+    qw: new Quaternion(),
+    eul: new Euler(0, 0, 0, 'YXZ'),
+    m4: new Matrix4(),
+    v: new Vector3(),
+  }).current;
   // The route draws on once, from Los Angeles to Tokyo, as the globe arrives on screen. When the scene loads with
   // the host already in view, the still has shown the whole route, so it stays whole.
   const drawT = useRef(0);
@@ -385,6 +472,17 @@ export default function GlobeScene({ office, lon, stackId, stops = DEFAULT_STOPS
   }, [ctx, parts]);
 
   useEffect(() => () => parts.dispose(), [parts]);
+
+  // The wrapper wakes the scene for a frame when the pointer presses, moves or lets go.
+  useEffect(() => {
+    if (!input) return;
+    input.wake = ctx.invalidate;
+    return () => {
+      input.wake = null;
+      input.held = null;
+      input.pokes.length = 0;
+    };
+  }, [input, ctx]);
 
   // A new office, meridian or stack asks for a frame: the turn then keeps asking until it settles.
   useEffect(() => {
@@ -417,47 +515,142 @@ export default function GlobeScene({ office, lon, stackId, stops = DEFAULT_STOPS
     // Seen from a finite distance the outline lies where a surface normal faces the camera by 1 / distance.
     parts.dotMat.uniforms.uLimb!.value = 1 / distance;
     parts.arcMat.uniforms.uLimb!.value = Math.asin(1 / distance);
+    // The surface point on the horizon, for the wave under each part of the outline.
+    const hz = horizonPoint(0, distance);
+    parts.wave.uHorizon.value.set(Math.hypot(hz[0], hz[1]), hz[2]);
+    parts.wave.uDist.value = distance;
     // A dot is a little under half the dot field's spacing, measured at the centre of the globe.
     const radiusPx = (GLOBE_FILL * Math.min(size.width, size.height)) / 2;
     parts.dotMat.uniforms.uSize!.value = Math.max(2, radiusPx * DOT_STEP * (Math.PI / 180) * 0.46 * dpr);
     ctx.invalidate();
   }, [camera, distance, size, dpr, parts, ctx]);
 
-  useFrame((_, dt) => {
+  useFrame((_, rawDt) => {
+    const dt = Math.min(rawDt, 0.1);
+    const L = live;
+    L.clock += dt;
+    const now = L.clock;
     const tape = ctx.tape();
     const stack = stackId ? tape.stacks[stackId] : undefined;
     const face = lon ?? (stack ? faceAt(stops, stack.p) : officeFace(office));
-    const n = nudge ?? { lon: 0, lat: 0 };
-    const cur = turn.current ?? { lon: face, lat: GLOBE_TILT };
-    const toLon = nearestTurn(cur.lon, face + n.lon);
-    const toLat = GLOBE_TILT + n.lat;
-    let nextLon = damp(cur.lon, toLon, 3.2, dt);
-    let nextLat = damp(cur.lat, toLat, 3.2, dt);
-    if (Math.abs(nextLon - toLon) < 0.01) nextLon = toLon;
-    if (Math.abs(nextLat - toLat) < 0.01) nextLat = toLat;
-    turn.current = { lon: wrap180(nextLon), lat: nextLat };
-    if (nextLon !== toLon || nextLat !== toLat) ctx.invalidate();
-    globe.current?.rotation.set((nextLat * Math.PI) / 180, (-nextLon * Math.PI) / 180, 0, 'XYZ');
-    // A pin shows while its office faces the reader; near the outline it would stand off the edge in the air.
+    const turn = (L.turn ??= { lon: { value: face, velocity: 0 }, lat: { value: GLOBE_TILT, velocity: 0 } });
+    const g = globe.current;
+    let busy = false;
+
+    // Presses: a wave from the exact spot under the pointer, in the globe's own coordinates so it stays with the
+    // surface as the globe turns, and a little rocking from the torque of the poke. A press off the ball does nothing.
+    if (input && input.pokes.length > 0) {
+      L.inv.copy(g ? g.quaternion : L.inv.identity()).invert();
+      for (const p of input.pokes.splice(0)) {
+        const hit = unprojectToSphere(p.ox, p.oy, p.h, FOV, distance);
+        if (!hit) continue;
+        L.v.set(hit[0], hit[1], hit[2]).applyQuaternion(L.inv);
+        placeRipple(L.slots, { b: [L.v.x, L.v.y, L.v.z], t0: now, k: 1 }, now);
+        kickWobble(L.wobble, pokeKick(hit));
+      }
+    }
+
+    // Taking hold: the point grabbed stays under the pointer; letting go keeps the release speed.
+    const held = input?.held ?? null;
+    if (held) {
+      if (!L.grab) {
+        L.grab = { lon: turn.lon.value, rawLat: unbandTilt(turn.lat.value), vLon: new VelocityTracker(), vLat: new VelocityTracker() };
+        turn.lon = { value: turn.lon.value, velocity: 0 };
+        turn.lat = { value: turn.lat.value, velocity: 0 };
+      }
+      const radius = (GLOBE_FILL * Math.min(held.now.w, held.now.h)) / 2;
+      const t = dragTurn(L.grab, held.now.ox - held.start.ox, -(held.now.oy - held.start.oy), radius);
+      turn.lon = { value: t.lon, velocity: 0 };
+      turn.lat = { value: t.lat, velocity: 0 };
+      const at = performance.now();
+      L.grab.vLon.add(t.lon, at);
+      L.grab.vLat.add(t.lat, at);
+      busy = true;
+    } else {
+      if (L.grab) {
+        const v = capSpin(L.grab.vLon.get(), L.grab.vLat.get());
+        turn.lon = { value: turn.lon.value, velocity: v.lon };
+        turn.lat = { value: turn.lat.value, velocity: v.lat };
+        kickWobble(L.wobble, releaseKick(v.lon, v.lat));
+        L.grab = null;
+      }
+      if (settleStep(turn, face, GLOBE_TILT, dt)) busy = true;
+    }
+    if (stepWobble(L.wobble, dt)) busy = true;
+
+    // The pose: the turn, then the rocking about the view's own axes.
+    g?.rotation.set((turn.lat.value * Math.PI) / 180, (-turn.lon.value * Math.PI) / 180, 0, 'XYZ');
+    if (g && (L.wobble.x.value !== 0 || L.wobble.y.value !== 0)) {
+      L.qw.setFromEuler(L.eul.set((L.wobble.x.value * Math.PI) / 180, (L.wobble.y.value * Math.PI) / 180, 0, 'YXZ'));
+      g.quaternion.premultiply(L.qw);
+    }
+    g?.updateMatrixWorld();
+    L.inv.copy(g ? g.quaternion : L.inv.identity()).invert();
+
+    // The held press sinks into a dimple that follows the pointer, until the press becomes a drag.
+    let pressing = false;
+    if (held) {
+      const travel = Math.hypot(held.now.ox - held.start.ox, held.now.oy - held.start.oy);
+      const hit = travel <= STILL_PX ? unprojectToSphere(held.now.ox, held.now.oy, held.now.h, FOV, distance) : null;
+      if (hit) {
+        pressing = true;
+        L.v.set(hit[0], hit[1], hit[2]).applyQuaternion(L.inv);
+        L.dimple.b = [L.v.x, L.v.y, L.v.z];
+      }
+    }
+    L.dimple.amount = stepDimple(L.dimple.amount, pressing, dt);
+    if (L.dimple.amount > 0) busy = true;
+
+    // The waves into the shared uniforms; the ones that have run their life leave their slot.
+    const w = parts.wave;
+    for (let i = 0; i < MAX_RIPPLES; i++) {
+      const slot = L.slots[i];
+      const age = slot ? now - slot.t0 : -1;
+      if (slot && age < RIPPLE.life) {
+        w.uRip.value[i]!.set(slot.b[0], slot.b[1], slot.b[2], age);
+        w.uRipK.value[i] = slot.k;
+      } else {
+        L.slots[i] = null;
+        w.uRip.value[i]!.w = -1;
+        w.uRipK.value[i] = 0;
+      }
+    }
+    if (ripplesAlive(L.slots, now)) busy = true;
+    w.uDimple.value.set(L.dimple.b[0], L.dimple.b[1], L.dimple.b[2], dimpleShape(L.dimple.amount));
+    w.uViewToBody.value.setFromMatrix4(L.m4.makeRotationFromQuaternion(L.inv));
+
+    // A pin rides up and down with the ground under its foot, and shows while its office faces the reader.
     GLOBE_OFFICES.forEach((o, i) => {
-      const g = pins.current[i];
-      if (g) g.visible = pinShows(o.lon, o.lat, nextLon, nextLat, lit.current === o.id);
+      const pin = pins.current[i];
+      if (!pin) return;
+      const n = PIN_NORMALS[i]!;
+      const h = surfaceHeight(n, L.slots, now, L.dimple);
+      pin.position.set(n[0], n[1], n[2]).multiplyScalar(1 + h);
+      pin.visible = pinShows(o.lon, o.lat, turn.lon.value, turn.lat.value, lit.current === o.id);
     });
 
     if (drawT.current < 1) {
       drawT.current = Math.min(1, drawT.current + Math.min(dt, 0.1) / DRAW_SECONDS);
       parts.arcMat.uniforms.uDraw!.value = drawEase(drawT.current);
-      ctx.invalidate();
+      busy = true;
     }
 
+    // The lit office follows the page. When it changes because the page moved on (not on the first frame), the new
+    // city drops a small wave of its own.
     const want = office ?? (stack ? nearestOffice(face) : undefined);
     if (want !== lit.current) {
+      const before = lit.current;
       lit.current = want;
       parts.meridians.forEach((m, i) => {
         m.visible = GLOBE_OFFICES[i]!.id === want;
       });
-      ctx.invalidate();
+      const at = GLOBE_OFFICES.findIndex((o) => o.id === want);
+      if (before !== undefined && at >= 0) {
+        placeRipple(L.slots, { b: PIN_NORMALS[at]!, t0: now, k: DROP_SCALE }, now);
+      }
+      busy = true;
     }
+    if (busy) ctx.invalidate();
   });
 
   return (
