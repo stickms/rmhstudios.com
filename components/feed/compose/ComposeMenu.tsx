@@ -25,7 +25,7 @@ import {
 } from '@/components/posts-plus/PostsPlusCompose';
 import { TakeMenuItem } from '../TakeCompose';
 import { MAX_IMAGES, type AudienceValue, type ReplyControlValue } from './compose-state';
-import { ComposerTool } from './ComposerRow';
+import { COMPOSER_NARROW_ROW_CLASS, ComposerTool } from './ComposerRow';
 import { useAudienceOptions, useReplyOptions } from './compose-options';
 
 /**
@@ -35,7 +35,8 @@ import { useAudienceOptions, useReplyOptions } from './compose-options';
  *
  * In the home composer (`variant="row"`) the trigger is the three dots at the end of the quick actions and the menu is
  * a dropdown under them. A picture, a GIF and a poll have their own buttons in that row, so their rows are left out
- * here, and the emoji picker, which has no button there, gets one.
+ * here (the GIF and poll rows show only under 380px, where those two buttons leave the row), and the emoji picker,
+ * which has no button there, gets one.
  *
  * The panel is an AnchoredMenu: it portals to <body> (in place it is trapped
  * inside the page frame's stacking context, so the top bar and the floating
@@ -164,15 +165,38 @@ export function ComposeMenu({
         <PostsPlusMenuItems pp={postsPlus} onPick={() => setMenuOpen(false)} />
         <MenuSeparator />
         {variant === 'row' ? (
-          <MenuItem
-            icon={Smile}
-            onSelect={() => {
-              setMenuOpen(false);
-              onAddEmoji();
-            }}
-          >
-            {t('emoji-picker-open', { defaultValue: 'Add emoji' })}
-          </MenuItem>
+          <>
+            {/* Under 380px the GIF and poll tools leave the row for these two rows (ComposerRow). */}
+            <MenuItem
+              icon={GifIcon}
+              className={COMPOSER_NARROW_ROW_CLASS}
+              onSelect={() => {
+                setMenuOpen(false);
+                onAddGif();
+              }}
+            >
+              {t('menu-add-gif', { defaultValue: 'Add GIF' })}
+            </MenuItem>
+            <MenuItem
+              icon={BarChart3}
+              className={COMPOSER_NARROW_ROW_CLASS}
+              onSelect={() => {
+                onAddPoll();
+                setMenuOpen(false);
+              }}
+            >
+              {t('menu-create-poll', { defaultValue: 'Create Poll' })}
+            </MenuItem>
+            <MenuItem
+              icon={Smile}
+              onSelect={() => {
+                setMenuOpen(false);
+                onAddEmoji();
+              }}
+            >
+              {t('emoji-picker-open', { defaultValue: 'Add emoji' })}
+            </MenuItem>
+          </>
         ) : (
           <>
             <MenuItem

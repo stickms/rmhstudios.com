@@ -246,32 +246,33 @@ and each has its own document.
   after hydration, only on the unfiltered For you tab and only when the reader has a previous visit with new posts
   since; there is no greeting. The visit is when the reader last left (`leftAt` in `lib/feed/caught-up.ts`, a v2 marker
   that reads the v1 key once), and the "seen through" boundary only moves forward. The tab capsule's droplet slides on
-  the press spring (still under Still or reduced motion). The composer is a pearl sheet that is quiet at rest: the
-  avatar, the prompt "What are you making today?", the picture tool and a quiet Post pill; the other tools appear on
-  focus or once there is text, and Post turns ink only then, so a viewport carries at most one ink pill: the lead
-  release's ink "Play now" turns quiet while the composer holds text. On a phone at rest the composer is one row, the
-  avatar, the prompt and the picture tool, and Post appears once there is text. Signed out, the prompt is a link to sign
-  in. A post is one link: a 40px avatar, the byline 4px above a 17/28 body (`dir="auto"`, `unicode-bidi: plaintext`,
-  34em), photographs at 20px, a link card that is the page's own picture or nothing (the host in the body face, never a
-  mono URL), and the actions as 44px round pools ending in Share (the system share sheet, else copy the link) with the
-  view count in the body face; posts are parted by a hairline inset to the text. The link is an empty stretch anchor
-  (`lq-post__hit`) named by the byline and text, so hashtags and mentions in the text stay links of their own. A link
-  card is the tidied page title with the page's picture as a 72px thumbnail at the inline end, or an arrow droplet.
-  Arriving rows rise 10px on the spring (`lq-arrive`, staggered over the first six; a 120ms fade under Still or reduced
-  motion), and every pressable pool scales to .97. The studio's releases are poured warm, `--lq-hearth`, while people's
-  posts stay on the cool ground, in three densities: a lead pool with the banner and the app's squircle icon, a poster
-  tile with the 2:3 cover, and a compact row; a notice and the question of the day share the hearth. Each release shows
-  its catalog icon (`lib/catalog/icons.ts`) in a 4px hearth collar and a genre kicker; a run of two or more releases
-  after the lead folds into one "From the studio" shelf, a sideways row of icon tiles that snaps and fades at the inline
-  end. The question of the day is a cool pool with one pill and a hide action. The caught-up divider sits at the real
-  previous-visit boundary as three ripple rings and a droplet with "You're caught up", the visit line again and an
-  "Earlier posts" rule; the true end of the feed is one dashed ring. Skeleton rows are built from the post's own classes
-  and show only while a page loads. Empty and error are a title, a line and one button. Under 1280px the trending tags
-  become a sideways row of chips under the composer, faded at the inline end. A thread's or profile's card (`lq-card`)
-  and a post page's focal post (`lq-focal`) take the same type. On a post page the time and the actions sit in one pool
-  strip under the focal text, the reply composer is a pearl sheet whose Reply stays a quiet pill until there is text,
-  and replies are parted by a hairline from 42px. The selected tab's droplet is `--lq-thumb`, the sheet in Day and ink
-  at 17% over the surface in Night, so it reads against the capsule in both; tabs are 44px tall on every pointer.
+  the press spring (still under Still or reduced motion). The composer is a pearl sheet that shows every option at rest
+  (owner, 2026-12-09): the avatar, the prompt "What are you making today?", the picture, GIF, poll, AI and three dots
+  tools and a quiet Post pill. Focus and text change no layout; Post turns ink once there is text, so a viewport carries
+  at most one ink pill: the lead release's ink "Play now" turns quiet while the composer holds text. On a phone the
+  tools start under the avatar so the five and Post keep one line; under 380px the GIF and poll tools move into the
+  three dots' menu. Signed out, the prompt is a link to sign in. A post is one link: a 40px avatar, the byline 4px above
+  a 17/28 body (`dir="auto"`, `unicode-bidi: plaintext`, 34em), photographs at 20px, a link card that is the page's own
+  picture or nothing (the host in the body face, never a mono URL), and the actions as 44px round pools ending in Share
+  (the system share sheet, else copy the link) with the view count in the body face; posts are parted by a hairline
+  inset to the text. The link is an empty stretch anchor (`lq-post__hit`) named by the byline and text, so hashtags and
+  mentions in the text stay links of their own. A link card is the tidied page title with the page's picture as a 72px
+  thumbnail at the inline end, or an arrow droplet. Arriving rows rise 10px on the spring (`lq-arrive`, staggered over
+  the first six; a 120ms fade under Still or reduced motion), and every pressable pool scales to .97. The studio's
+  releases are poured warm, `--lq-hearth`, while people's posts stay on the cool ground, in three densities: a lead pool
+  with the banner and the app's squircle icon, a poster tile with the 2:3 cover, and a compact row; a notice and the
+  question of the day share the hearth. Each release shows its catalog icon (`lib/catalog/icons.ts`) in a 4px hearth
+  collar and a genre kicker; a run of two or more releases after the lead folds into one "From the studio" shelf, a
+  sideways row of icon tiles that snaps and fades at the inline end. The question of the day is a cool pool with one
+  pill and a hide action. The caught-up divider sits at the real previous-visit boundary as three ripple rings and a
+  droplet with "You're caught up", the visit line again and an "Earlier posts" rule; the true end of the feed is one
+  dashed ring. Skeleton rows are built from the post's own classes and show only while a page loads. Empty and error are
+  a title, a line and one button. Under 1280px the trending tags become a sideways row of chips under the composer,
+  faded at the inline end. A thread's or profile's card (`lq-card`) and a post page's focal post (`lq-focal`) take the
+  same type. On a post page the time and the actions sit in one pool strip under the focal text, the reply composer is a
+  pearl sheet whose Reply stays a quiet pill until there is text, and replies are parted by a hairline from 42px. The
+  selected tab's droplet is `--lq-thumb`, the sheet in Day and ink at 17% over the surface in Night, so it reads against
+  the capsule in both; tabs are 44px tall on every pointer.
 - **Meniscus pages (owner, 2026-12-08; chunk 3).** A profile's head is one pool (20px in, 32px from 640px): a 112px face
   in a pearl moat (76px on a phone; initials when the person has no picture of their own; an equipped frame paints the
   moat), the name at 26.6px (33.2px from 1024px) and the handle with "Follows you" when it is true, then the bio, the

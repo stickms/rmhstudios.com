@@ -11,7 +11,8 @@ import { lazy, useState, type ComponentType } from 'react';
  * This keeps the module once it has loaded and renders it directly, with no suspension. Each mount decides once
  * (`useState`), so an instance that mounted lazily stays lazy and never remounts, losing its state, when the chunk
  * lands under it. `preload()` starts the load and is safe to call any number of times; a failed load is forgotten so
- * the next call tries again.
+ * the next call tries again. `isLoaded()` says whether a mount now would render directly, so a caller can show it in an
+ * urgent update rather than a transition.
  */
 export function preloadable<P extends object>(load: () => Promise<{ default: ComponentType<P> }>) {
   let loaded: ComponentType<P> | null = null;
@@ -37,5 +38,5 @@ export function preloadable<P extends object>(load: () => Promise<{ default: Com
     return Direct ? <Direct {...props} /> : <Lazy {...props} />;
   }
 
-  return Object.assign(Preloadable, { preload });
+  return Object.assign(Preloadable, { preload, isLoaded: () => loaded !== null });
 }
