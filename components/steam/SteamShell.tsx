@@ -120,7 +120,7 @@ function SteamTopBar() {
         className="stm-logo"
         aria-label={t('steam-home', { defaultValue: 'RMH Studios home' })}
       >
-        <img src="/brand/rmh-studios-favicon.svg" alt="" width={36} height={36} />
+        <img src="/favicon.svg" alt="" width={36} height={36} />
         <span>RMH Studios</span>
       </Link>
 
@@ -163,7 +163,7 @@ function SteamTopBar() {
         <nav className="stm-drawer-panel" aria-label={t('steam-nav', { defaultValue: 'Main' })}>
           <div className="stm-drawer-head">
             <Link to="/" className="stm-logo" onClick={() => setOpen(false)}>
-              <img src="/brand/rmh-studios-favicon.svg" alt="" width={36} height={36} />
+              <img src="/favicon.svg" alt="" width={36} height={36} />
               <span>RMH Studios</span>
             </Link>
             <button

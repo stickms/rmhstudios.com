@@ -753,7 +753,7 @@ function LoginPage() {
           copy of the one in the sheet header, so it is hidden from assistive tech; from lg up only the sheet's copy shows. The
           "RMH Studios" name stays in the sheet: a flat veil could not keep it readable over every painting in Night. */}
       <img
-        src="/brand/rmh-studios-favicon.svg"
+        src="/favicon.svg"
         alt=""
         width={48}
         height={48}
@@ -776,7 +776,7 @@ function LoginPage() {
         <div aria-hidden="true" className="mx-auto mb-4 h-1 w-9 rounded-site-sm bg-site-border lg:hidden" />
         {/* Brand + heading */}
         <div className="mb-5 flex flex-col text-start lg:mb-6 lg:items-center lg:text-center">
-          <img src="/brand/rmh-studios-favicon.svg" alt="" width={48} height={48} className="mb-3 hidden size-12 lg:block" />
+          <img src="/favicon.svg" alt="" width={48} height={48} className="mb-3 hidden size-12 lg:block" />
           <p className="site-kicker">RMH Studios</p>
           <h1 className="font-display text-2xl font-bold tracking-tight text-site-text mt-1 lg:mt-2">
             {isSignUp

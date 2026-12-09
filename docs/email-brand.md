@@ -5,10 +5,9 @@ What the admin email designer (DeepSeek or Kimi) is told, and what the template 
 
 ## Logo
 
-A black six-petal rosette on a white disc. `public/favicon.svg` draws it in line; `public/brand/rmh-studios-favicon.svg`
-draws its small cut (filled petals with one slot each), which holds at small sizes. Emails use the PNG
-`public/brand/rmh-studios-mark.png` (144px, drawn at 36px, from the small cut) because most inboxes do not render SVG.
-The template places it; the model only chooses whether to show it.
+A black six-petal line rosette on a white disc: `public/favicon.svg`. Emails use the PNG
+`public/brand/rmh-studios-mark.png` (144px, drawn at 36px) because most inboxes do not render SVG. The template places
+it; the model only chooses whether to show it.
 
 There is no other logo. The purple "R" tile (`public/images/icons/icon-*.png`) is the PWA install icon and is not used
 in email.

@@ -45,7 +45,7 @@ export function writeTabBadgePref(on: boolean): void {
 
 // ─── Favicon ──────────────────────────────────────────────────────
 
-const FAVICON_SRC = '/brand/rmh-studios-favicon.svg';
+const FAVICON_SRC = '/favicon.svg';
 let baseIcon: HTMLImageElement | null = null;
 let baseIconReady: Promise<HTMLImageElement | null> | null = null;
 let currentBlobUrl: string | null = null;
