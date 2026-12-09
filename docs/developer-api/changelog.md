@@ -2,6 +2,9 @@
 
 ## Sprint 15 — 2027-02
 
+<!-- security idor-sweep comment-gate -->
+- `POST /api/v1/posts/{id}/comments` now runs the same checks as commenting on the site. A post whose author limits replies (to people they follow, or to people they mention) refuses anyone else with `403 forbidden`. `parent_id` must be a comment on the same post; any other id is `404 not_found` and nothing is written. On a community's post the community's verification and AutoMod rules apply: a comment AutoMod holds answers `202` with `{ "status": "held", "id": … }` and is published only if a moderator approves it, one it removes is `422 automod_removed`, and a verification refusal carries the gate's own `code`, as `POST /api/v1/posts` already does.
+
 <!-- s15-03 slice-api -->
 - Slice It! is now in the catalogue, the OpenAPI document and the SDK (group Slice It). `GET /api/v1/slice-it/charts` and `GET /api/v1/slice-it/leaderboard` were served but undocumented; their bodies are unchanged, and both now send `Cache-Control: private, max-age=30` like the new public reads (held by your client, never by a shared cache: every call is keyed and counted). In the SDK the leaderboard's `player` and `accuracy` are `string | null` and `number | null`, because they can be `null`.
 - New endpoints with `read:slice-it`: `GET /api/v1/slice-it/charts/{id}` (a public song's fields plus its published charts as `{ id, difficulty, noteCount, revision }` and `reviews` as `{ count, fit, fun }`; a private, taken-down or missing song is `404`) and `GET /api/v1/slice-it/players/{handle}` (career, best 20 rows on public songs and public uploads count; a member who left the leaderboards, is banned, has no handle or is blocked either way with the key owner is `404`). Both are answered with `Cache-Control: private, max-age=30`.
