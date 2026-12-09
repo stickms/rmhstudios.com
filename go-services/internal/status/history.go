@@ -178,15 +178,15 @@ func maintRow(m Maintenance, now time.Time) string {
 	countdown := ""
 	switch st {
 	case MaintScheduled:
-		countdown = fmt.Sprintf(` · <span data-countdown="%d" data-prefix="starts in">starts in %s</span>`, m.StartsAt, dur(time.Duration(m.StartsAt-nowMs)*time.Millisecond))
+		countdown = fmt.Sprintf(` · <span data-countdown="%d" data-prefix="starts in">starts in %s</span>`, m.StartsAt, dur(time.Duration(m.StartsAt-nowMs)*time.Millisecond))
 	case MaintInProgress:
-		countdown = fmt.Sprintf(` · <span data-countdown="%d" data-prefix="ends in">ends in %s</span>`, m.EndsAt, dur(time.Duration(m.EndsAt-nowMs)*time.Millisecond))
+		countdown = fmt.Sprintf(` · <span data-countdown="%d" data-prefix="ends in">ends in %s</span>`, m.EndsAt, dur(time.Duration(m.EndsAt-nowMs)*time.Millisecond))
 	}
 	desc := ""
 	if m.Description != "" {
 		desc = `<p class="log__body" dir="auto">` + esc(m.Description) + `</p>`
 	}
-	return fmt.Sprintf(`<li class="log" id="e-%s" data-status="maintenance"><p class="log__when">%s</p><p><span class="log__imp">%s%s</span> <span class="log__title" dir="auto">%s</span></p><p class="log__meta">%s to %s (%s)%s · %s</p>%s</li>`,
+	return fmt.Sprintf(`<li class="log" id="e-%s" data-status="maintenance"><p class="log__when">%s</p><p class="log__hl"><span class="log__imp">%s%s</span> <span class="log__title" dir="auto">%s</span></p><p class="log__meta">%s to %s (%s)%s · %s</p>%s</li>`,
 		esc(m.ID), timeTag(m.StartsAt, layoutDateTime), stateSym(StatusMaintenance), esc(titleCase(strings.ReplaceAll(st, "_", " "))), esc(m.Title),
 		timeTag(m.StartsAt, layoutDateTime), timeTag(m.EndsAt, layoutDateTime), dur(time.Duration(m.EndsAt-m.StartsAt)*time.Millisecond), countdown, esc(maintComponents(m)), desc)
 }
@@ -288,8 +288,8 @@ func (d *dashboard) handleHistoryPage(w http.ResponseWriter, r *http.Request) {
 	sort.Sort(sort.Reverse(sort.StringSlice(keys)))
 
 	var sb strings.Builder
-	sb.WriteString(`<header class="hx__head"><p class="kicker">` + esc(T("hist.kicker")) + `</p><h1 class="pg__h1">` + esc(T("hist.h1")) + `</h1>`)
-	fmt.Fprintf(&sb, `<p class="pg__lede">%s · <a href="/feed.rss">RSS</a> · <a href="/feed.atom">Atom</a> · <a href="/api/incidents">JSON</a></p>`, esc(T("hist.count", len(incidents))))
+	sb.WriteString(`<header class="hx__head"><p class="kicker">` + esc(T("hist.kicker")) + `</p><h1 class="pg__h1">` + esc(T("hist.h1b")) + `</h1>`)
+	fmt.Fprintf(&sb, `<p class="pg__lede">%s · <a href="/feed.rss">RSS</a> · <a href="/feed.atom">Atom</a> · <a href="/api/incidents">JSON</a></p>`, esc(T("hist.count", len(incidents))))
 	if notice != "" {
 		sb.WriteString(`<p class="pg__notice" role="status" dir="auto">` + esc(notice) + `</p>`)
 	}

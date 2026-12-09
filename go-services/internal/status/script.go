@@ -1,7 +1,7 @@
 package status
 
-// themeBootJS runs in <head>, before first paint, so a pinned theme, density or
-// history range never flashes the default first, and so the controls that need
+// themeBootJS runs in <head>, before first paint, so a pinned theme, density,
+// history range or Still motion never flashes the default first, and so the controls that need
 // a script are only shown when there is one (html.js). Storage can throw
 // (private mode, blocked site data); a page that fails to render over a
 // preference is worse than one that forgets it.
@@ -13,6 +13,10 @@ const themeBootJS = `(function () {
     if (t === 'light' || t === 'dark') d.setAttribute('data-theme', t);
     if (s.getItem('rmh-status:density') === 'compact') d.setAttribute('data-density', 'compact');
     if (s.getItem('rmh-status:range') === 'days') d.setAttribute('data-hist', 'days');
+    var q = /[?&]motion=(still|moving)/.exec(location.search);
+    if (q) s.setItem('rmh-status:motion', q[1]);
+    var m = s.getItem('rmh-status:motion');
+    if (m === 'still' || (m !== 'moving' && window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) d.setAttribute('data-motion', 'still');
   } catch (e) { document.documentElement.classList.add('js'); }
 })();`
 
@@ -30,7 +34,10 @@ const enhanceJS = `
   function set(k, v) { try { if (v == null) window.localStorage.removeItem(P + k); else window.localStorage.setItem(P + k, v); } catch (e) {} }
   function $(sel, ctx) { return (ctx || doc).querySelector(sel); }
   function $$(sel, ctx) { return Array.prototype.slice.call((ctx || doc).querySelectorAll(sel)); }
-  var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* Still is the reader's motion setting (html[data-motion='still']), set before
+     paint by themeBootJS from rmh-status:motion, ?motion=still|moving (how
+     rmhstudios.com hands its Globe setting across) or prefers-reduced-motion. */
+  function still() { return root.getAttribute('data-motion') === 'still'; }
 
   /* ── Toast and copy ────────────────────────────────────────────────── */
   var toastEl = $('[data-toast]'), toastTimer = 0;
@@ -103,6 +110,12 @@ const enhanceJS = `
     var b = $('[data-density]');
     if (b) b.setAttribute('aria-pressed', String(on));
   }
+  function setStill(on) {
+    if (on) root.setAttribute('data-motion', 'still'); else root.removeAttribute('data-motion');
+    set('motion', on ? 'still' : 'moving');
+    var b = $('[data-still]');
+    if (b) b.setAttribute('aria-pressed', String(on));
+  }
   function setRange(r) {
     if (r === 'days') root.setAttribute('data-hist', 'days'); else root.removeAttribute('data-hist');
     set('range', r === 'days' ? 'days' : null);
@@ -163,6 +176,7 @@ const enhanceJS = `
   var paused = get('paused') === '1', offline = false, failures = 0, inflight = false;
   var issueText = '';
   function tick() {
+    if (doc.hidden) return; /* nothing ticks unseen; visibilitychange catches up */
     var now = Date.now();
     $$('[data-ago]').forEach(function (el) { el.textContent = human(now - (+el.getAttribute('data-ago'))) + ' ago'; });
     $$('[data-countdown]').forEach(function (el) {
@@ -219,8 +233,8 @@ const enhanceJS = `
       if (before[k] && before[k].status !== after[k].status) { changes.push(after[k].name + ' is ' + (LABEL[after[k].status] || after[k].status)); changed.push(k); }
     });
     if (!changes.length) return;
-    /* The re-issue: a changed symbol fills in over 360 ms; under reduced motion it is an instant swap. */
-    if (!still) changed.forEach(function (k) {
+    /* The re-issue: a changed symbol fills in over 360 ms; under Still it is an instant swap. */
+    if (!still()) changed.forEach(function (k) {
       $$('[data-svc="' + k + '"] .sym').forEach(function (s) { s.classList.add('reissue'); setTimeout(function () { s.classList.remove('reissue'); }, 400); });
     });
     toast(changes.join(' · '));
@@ -256,7 +270,11 @@ const enhanceJS = `
         });
         var st = next.documentElement.getAttribute('data-status');
         if (st) root.setAttribute('data-status', st);
+        var was = issueText;
         afterSwap();
+        var it = $('.issue b');
+        if (it && !still() && it.textContent !== was) { it.classList.add('reissue'); setTimeout(function () { it.classList.remove('reissue'); }, 400); }
+        if (it) issueText = it.textContent;
         announce(before, snapshot());
         lastUpdate = Date.now(); offline = false; failures = 0;
       })
@@ -271,6 +289,7 @@ const enhanceJS = `
   }
   doc.addEventListener('visibilitychange', function () {
     if (!doc.hidden && live && !paused && Date.now() - lastUpdate > REFRESH) refresh();
+    else tick();
   });
   function afterSwap() {
     applyTZ(doc); applyView(); retitle(); paintFavicon();
@@ -290,6 +309,7 @@ const enhanceJS = `
     if (t.hasAttribute('data-theme-btn')) cycleTheme();
     else if (t.hasAttribute('data-tz')) toggleTZ();
     else if (t.hasAttribute('data-density')) setDensity(root.getAttribute('data-density') !== 'compact');
+    else if (t.hasAttribute('data-still')) setStill(!still());
     else if (t.hasAttribute('data-refresh')) { refresh(); toast('Refreshing'); }
     else if (t.hasAttribute('data-pause')) togglePause();
     else if (t.hasAttribute('data-help')) help();
@@ -324,7 +344,8 @@ const enhanceJS = `
       case 'p': if (live) togglePause(); break;
       case 'z': toggleTZ(); break;
       case 't': cycleTheme(); break;
-      case 'c': setDensity(root.getAttribute('data-density') !== 'compact'); break;
+      case 'c': if ($('[data-density]')) setDensity(root.getAttribute('data-density') !== 'compact'); break;
+      case 'm': setStill(!still()); break;
       case '?': help(); break;
     }
   });
@@ -340,6 +361,9 @@ const enhanceJS = `
   /* ── Boot ──────────────────────────────────────────────────────────── */
   applyTheme(get('theme') || 'auto');
   setRange(root.getAttribute('data-hist') === 'days' ? 'days' : 'hours');
+  var sb = $('[data-still]'); if (sb) sb.setAttribute('aria-pressed', String(still()));
+  /* The arrival plays once: after it, swapped regions do not print in again. */
+  setTimeout(function () { root.setAttribute('data-arrived', ''); }, 900);
   var db = $('[data-density]');
   if (db) db.setAttribute('aria-pressed', String(root.getAttribute('data-density') === 'compact'));
   var nb = $('[data-notify]'); if (nb) nb.checked = notifyOn;

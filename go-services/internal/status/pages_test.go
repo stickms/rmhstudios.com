@@ -146,7 +146,7 @@ func TestReportRegister(t *testing.T) {
 			t.Error("a row carries no target word")
 		}
 	}
-	if !regexp.MustCompile(`Platform uptime [\d.]+% · [\d,]+ checks · \d+ of \d+ services met target`).MatchString(out) {
+	if !regexp.MustCompile(`Platform uptime [\d.]+%\x{a0}· [\d,]+ checks\x{a0}· \d+ of \d+ services met target`).MatchString(out) {
 		t.Error("the footer sentence is missing or malformed")
 	}
 	_, bad := get(t, h, "/report?month=2026-13")

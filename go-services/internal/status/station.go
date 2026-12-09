@@ -25,7 +25,7 @@ func renderShell(v *View, title, surface string, display Status, body string) st
 func renderPage(v *View, title, desc, surface string, display Status, pre, body string) string {
 	var b strings.Builder
 	b.WriteString(docHead(title, desc, display, surface, v.GeneratedAt.UnixMilli(), "main-content", "prefs"))
-	b.WriteString(`<div class="wrap">` + issueLine(v, false) + `</div><main id="main-content">` + pre + `<div class="wrap">` + body + `</div></main>` + footerHTML(v) + helpDialog + `<script>` + enhanceJS + `</script>
+	b.WriteString(`<div class="wrap">` + issueLine(v, false) + `</div><main id="main-content">` + pre + `<div class="wrap">` + body + `</div></main>` + footerHTML(v) + helpDialog(surface) + `<script>` + enhanceJS + `</script>
 </body>
 </html>`)
 	return b.String()
@@ -41,7 +41,7 @@ func (d *dashboard) handleServicePage(w http.ResponseWriter, r *http.Request) {
 			fmt.Fprintf(&sb, `<li><a href="/services/%s" dir="auto">%s</a></li>`, esc(o.Slug), esc(o.Name))
 		}
 		sb.WriteString(`</ul>`)
-		writeHTML(w, http.StatusNotFound, withDir(renderMissing(v, "No such service", T("station.nosvc"), T("station.nosvc.d"), sb.String()), r))
+		writeHTML(w, http.StatusNotFound, withDir(renderMissing(v, T("station.nosvc.t"), T("station.nosvc"), T("station.nosvc.d"), sb.String()), r))
 		return
 	}
 	writeHTML(w, http.StatusOK, withDir(renderServicePage(v, s), r))
@@ -120,7 +120,7 @@ func renderRecent(samples []Sample, n int) string {
 			info = append(info, `<span dir="auto">`+esc(s.D)+`</span>`)
 		}
 		fmt.Fprintf(&sb, `<li data-status="%s">%s%s<span>%s</span><span class="checks__info">%s</span></li>`,
-			st, stateSym(st), timeTag(s.T, layoutTime), lat, strings.Join(info, " · "))
+			st, stateSym(st), timeTag(s.T, layoutTime), lat, strings.Join(info, " · "))
 	}
 	sb.WriteString(`</ol>`)
 	return sb.String()
@@ -135,7 +135,7 @@ func renderServicePage(v *View, s *ServiceView) string {
 	var sb strings.Builder
 
 	// Header: the name, the one-sentence state, the 30-day figure.
-	fmt.Fprintf(&sb, `<header class="st__head"><p class="kicker st__crumb">%s · <a href="/">%s</a> · <a href="/history?component=%s">%s</a></p><h1 class="pg__h1 st__h1" data-status="%s">%s<span dir="auto">%s</span></h1><p class="st__run" data-status="%s">%s</p>`,
+	fmt.Fprintf(&sb, `<header class="st__head"><p class="kicker st__crumb">%s · <a href="/">%s</a> · <a href="/history?component=%s">%s</a></p><h1 class="pg__h1 st__h1" data-status="%s">%s<span dir="auto">%s</span></h1><p class="st__run" data-status="%s">%s</p>`,
 		esc(T("svc.kicker")), esc(T("link.all")), esc(s.Slug), esc(T("link.history")), s.Display, stateSym(s.Display), esc(s.Name), s.Display, runIn(s, now))
 	if s.Description != "" {
 		fmt.Fprintf(&sb, `<p class="dim" dir="auto">%s</p>`, esc(s.Description))
@@ -194,7 +194,7 @@ func renderServicePage(v *View, s *ServiceView) string {
 	if s.UptimeDeltaPct != nil {
 		delta = fmt.Sprintf(`<p class="dim">The last 24 h against the 24 h before: %+.2f percentage points. Uptime counts a degraded check as failed; availability counts it as up.</p>`, *s.UptimeDeltaPct)
 	}
-	sb.WriteString(blk(1, "Uptime by window", "blk--2", t1.String()+`<div>`+delta+`</div>`))
+	sb.WriteString(blk(1, "Uptime by window", "", t1.String()+`<div>`+delta+`</div>`))
 
 	// 2 Response time.
 	var t2 strings.Builder
@@ -212,7 +212,7 @@ func renderServicePage(v *View, s *ServiceView) string {
 	if s.BudgetMs > 0 {
 		budget = fmt.Sprintf(" A check is degraded past %d ms.", s.BudgetMs)
 	}
-	sb.WriteString(blk(2, "Response time", "blk--2", t2.String()+fmt.Sprintf(`<p class="dim">Apdex counts a response under %d ms as satisfied.%s</p>`, s.ApdexTMs, budget)))
+	sb.WriteString(blk(2, "Response time", "", t2.String()+fmt.Sprintf(`<p class="dim">Apdex counts a response under %d ms as satisfied.%s</p>`, s.ApdexTMs, budget)))
 
 	// 3 The plots.
 	plots := renderLatencyPlot(s.Hourly, v.BucketDur, v.GeneratedAt, 48, s.BudgetMs)

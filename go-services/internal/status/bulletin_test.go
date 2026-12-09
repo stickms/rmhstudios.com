@@ -688,3 +688,38 @@ func TestIncidentRuleReadsImpact(t *testing.T) {
 		t.Error("the minor severity rule is not drawn in --warn")
 	}
 }
+
+// TestReviewFixes pins the second review's findings: the shared parts every
+// page needs live in the core sheet, the help lists only what works on the
+// page, the H1 has one recipe, Still is wired, and no em dash reaches a body.
+func TestReviewFixes(t *testing.T) {
+	for _, rule := range []string{".legend .keybar {", ".btn {", ".pg__lede a, a.svc__flag, .errpage .more a {", "--h1: clamp(2.75rem, 1.2rem + 6vw, 5.25rem);"} {
+		if !strings.Contains(styleCore, rule) {
+			t.Errorf("styleCore lacks %q (every page needs it)", rule)
+		}
+	}
+	for _, gone := range []string{"pg__h1--rp", ".hx__head .pg__h1 {", "prefers-reduced-motion: reduce) {\n  *,"} {
+		if strings.Contains(dashboardStyle, gone) {
+			t.Errorf("stylesheet still has %q", gone)
+		}
+	}
+	if !strings.Contains(styleCore, "html[data-motion='still'] *") || !strings.Contains(themeBootJS, "data-motion") || !strings.Contains(enhanceJS, "data-still") {
+		t.Error("the Still setting is not wired from boot to the stylesheet and the Display menu")
+	}
+	if strings.Contains(enhanceJS, "matchMedia('(prefers-reduced-motion") {
+		t.Error("the script reads the OS setting instead of Still")
+	}
+	home, hist := helpDialog("home"), helpDialog("history")
+	if !strings.Contains(home, "<kbd>/</kbd>") || strings.Contains(hist, "<kbd>/</kbd>") || strings.Contains(hist, "<kbd>r</kbd>") || strings.Contains(hist, "<kbd>c</kbd>") {
+		t.Error("the help dialog lists shortcuts that do nothing on the page")
+	}
+	if !strings.Contains(hist, "<kbd>m</kbd>") {
+		t.Error("the help dialog does not list the Still shortcut")
+	}
+	if b := T("inc.auto.body", "RMHbox", autoCause(CatRefused, "dial tcp: connect: connection refused", StatusDown), "00:41 UTC"); strings.Contains(b, "—") || strings.Contains(b, "dial tcp") {
+		t.Errorf("automatic incident body reads %q", b)
+	}
+	if got := autoCause("", "dial tcp 10.0.0.1:80: connect: connection refused", StatusDown); got != "down" {
+		t.Errorf("a raw Go error reached the body: %q", got)
+	}
+}

@@ -173,7 +173,7 @@ func renderRuler(inc Incident, now time.Time) string {
 func renderMissing(v *View, title, h1, lede string, extra string) string {
 	var sb strings.Builder
 	sb.WriteString(`<div class="errpage">` + sym("unknown") + `<h1>` + esc(h1) + `</h1><p class="lede" dir="auto">` + esc(lede) + `</p>` + extra +
-		`<p class="more"><a href="/">` + esc(T("link.current")) + `</a> · <a href="/history">` + esc(T("link.history")) + `</a> · <a href="/report">` + esc(T("link.report")) + `</a></p></div>`)
+		`<p class="more"><a href="/">` + esc(T("link.current")) + `</a> · <a href="/history">` + esc(T("link.history")) + `</a> · <a href="/report">` + esc(T("link.report")) + `</a></p></div>`)
 	return renderPage(v, title, lede, "error", v.Display, "", sb.String())
 }
 
@@ -199,13 +199,13 @@ func renderIncident(v *View, inc Incident) string {
 	if len([]rune(inc.Title)) > 38 {
 		titleCls += " pg__h1--long"
 	}
-	fmt.Fprintf(&sb, `<article class="inc" data-impact="%s" data-state="%s"><header class="inc__head"><p class="kicker">%s · %s · %s</p><h1 class="%s" dir="auto">%s</h1>`,
+	fmt.Fprintf(&sb, `<article class="inc" data-impact="%s" data-state="%s"><header class="inc__head"><p class="kicker">%s · %s · %s</p><h1 class="%s" dir="auto">%s</h1>`,
 		esc(inc.Impact), state, esc(T("inc.kicker")), esc(shortID(inc.ID)), esc(kind), titleCls, esc(inc.Title))
-	fmt.Fprintf(&sb, `<p class="pg__lede" dir="auto">%s · started %s`, esc(titleCase(inc.State)), timeTag(inc.StartedAt, layoutDateTime))
+	fmt.Fprintf(&sb, `<p class="pg__lede" dir="auto">%s · started %s`, esc(titleCase(inc.State)), timeTag(inc.StartedAt, layoutDateTime))
 	if inc.Resolved() {
-		fmt.Fprintf(&sb, ` · resolved %s · lasted %s`, timeTag(inc.ResolvedAt, layoutDateTime), dur(inc.Duration(now)))
+		fmt.Fprintf(&sb, ` · resolved %s · lasted %s`, timeTag(inc.ResolvedAt, layoutDateTime), dur(inc.Duration(now)))
 	} else {
-		fmt.Fprintf(&sb, ` · ongoing for %s`, dur(inc.Duration(now)))
+		fmt.Fprintf(&sb, ` · ongoing for %s`, dur(inc.Duration(now)))
 	}
 	sb.WriteString(`</p></header>`)
 
