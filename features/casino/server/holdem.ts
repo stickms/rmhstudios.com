@@ -195,6 +195,20 @@ function getSeatedPlayers(room: HoldemRoom): PlayerSeat[] {
     .sort((a, b) => a.seatIndex - b.seatIndex);
 }
 
+function isChipCount(n: number): boolean {
+  return Number.isSafeInteger(n) && n >= 0;
+}
+
+/** The pot and every seat's stack and bets are non-negative whole chips. */
+function chipsSane(room: HoldemRoom): boolean {
+  if (!isChipCount(room.pot)) return false;
+  for (const p of room.players.values()) {
+    if (!isChipCount(p.totalChips) || !isChipCount(p.currentBet)) return false;
+    if (!isChipCount(p.totalBetThisHand)) return false;
+  }
+  return true;
+}
+
 // ── Serialization ──────────────────────────────────────────────────
 
 function getVisibleHoleCards(
@@ -517,6 +531,7 @@ function nextPhase(room: HoldemRoom) {
     p.lastAction = null;
   }
   room.currentBet = 0;
+  // Each street's minimum raise starts again at the big blind.
   room.minRaise = room.bigBlind;
   room.lastRaiseAmount = room.bigBlind;
 
@@ -589,6 +604,45 @@ function endHand(room: HoldemRoom) {
   if (room.turnTimer) {
     clearTimeout(room.turnTimer);
     room.turnTimer = null;
+  }
+
+  // Defence in depth: chips only move from stacks into the pot, so a negative
+  // or fractional pot, stack or contribution means an action handler was
+  // fooled. Pay nothing out: void the hand, handing every seat back exactly
+  // what it put in (which also claws back a negative contribution), and alert.
+  if (!chipsSane(room)) {
+    logger.error({
+      event: 'holdem_invariant_violation',
+      roomId: room.roomId,
+      handNumber: room.handNumber,
+      pot: room.pot,
+      seats: Array.from(room.players.values()).map((p) => ({
+        userId: p.userId,
+        totalChips: p.totalChips,
+        currentBet: p.currentBet,
+        totalBetThisHand: p.totalBetThisHand,
+      })),
+    });
+    for (const p of room.players.values()) {
+      const restored = p.totalChips + p.totalBetThisHand;
+      p.totalChips = isChipCount(restored) ? restored : 0;
+      p.currentBet = 0;
+      p.totalBetThisHand = 0;
+    }
+    room.potAwarded = true;
+    ioRef.to(roomKey(room.roomId)).emit(S2C.HAND_RESULT, {
+      results: Array.from(room.players.values()).map((p) => ({
+        userId: p.userId,
+        payout: 0,
+        netGain: 0,
+        handRank: null,
+        bestHand: null,
+        holeCards: [],
+      })),
+      pot: 0,
+    });
+    finish();
+    return;
   }
 
   const active = activePlayers(room);
@@ -840,6 +894,17 @@ async function cashOutPlayerNow(room: HoldemRoom, player: PlayerSeat) {
   // Claim the chips synchronously: totalChips was never zeroed, so a second
   // cash-out (leave + disconnect, or the results sweep) credited them again.
   const amount = player.totalChips;
+  if (!isChipCount(amount)) {
+    // Never credit a corrupt stack to the real coin ledger.
+    player.totalChips = 0;
+    logger.error({
+      event: 'holdem_cashout_invalid_amount',
+      roomId: room.roomId,
+      userId: player.userId,
+      amount,
+    });
+    return;
+  }
   if (amount > 0) {
     player.totalChips = 0;
     try {
@@ -1425,12 +1490,15 @@ function onRaise(room: HoldemRoom, socket: Socket, userId: string, amount: numbe
   const player = room.players.get(userId);
   if (!player || player.folded) return;
 
-  const totalBet = amount; // total bet this round
-  if (!Number.isSafeInteger(totalBet)) {
-    socket.emit(S2C.ERROR, { message: `Minimum raise is ${room.minRaise}.` });
+  // The amount is the client's claimed total bet this round. It was trusted: a
+  // short all-in sent as a RAISE (below the current bet) lowered currentBet and
+  // set minRaise negative, and the next player's negative "raise" then moved
+  // chips OUT of the pot into their stack, which cash-out paid as real coins.
+  if (!Number.isSafeInteger(amount) || amount <= 0) {
+    socket.emit(S2C.ERROR, { message: 'Invalid raise amount.' });
     return;
   }
-
+  const totalBet = amount; // total bet this round
   const toAdd = totalBet - player.currentBet;
   if (toAdd > player.totalChips) {
     socket.emit(S2C.ERROR, { message: 'Not enough chips.' });
@@ -1440,7 +1508,7 @@ function onRaise(room: HoldemRoom, socket: Socket, userId: string, amount: numbe
   // bet to match and moves minRaise only on a full raise. A short all-in sent
   // here once set currentBet below the table's bet and minRaise negative, and
   // the next "raise" took chips back out of the pot.
-  if (toAdd === player.totalChips) {
+  if (toAdd > 0 && toAdd === player.totalChips) {
     onAllIn(room, userId);
     return;
   }
@@ -1457,14 +1525,8 @@ function onRaise(room: HoldemRoom, socket: Socket, userId: string, amount: numbe
   room.pot += toAdd;
   room.lastRaiseAmount = raiseBy;
   room.currentBet = totalBet;
-  room.minRaise = raiseBy;
-
-  if (player.totalChips === 0) {
-    player.allIn = true;
-    player.lastAction = 'all_in';
-  } else {
-    player.lastAction = 'raise';
-  }
+  room.minRaise = Math.max(raiseBy, room.bigBlind);
+  player.lastAction = 'raise';
 
   // Reopen action to all other players
   buildBettingRoundOrder(room);
@@ -1500,7 +1562,7 @@ function onAllIn(room: HoldemRoom, userId: string) {
     room.currentBet = newBet;
     if (raiseBy >= room.minRaise) {
       room.lastRaiseAmount = raiseBy;
-      room.minRaise = raiseBy;
+      room.minRaise = Math.max(raiseBy, room.bigBlind);
     }
     // Reopen action
     buildBettingRoundOrder(room);
@@ -1586,9 +1648,14 @@ export function registerHoldemHandlers(io: Server, socket: Socket): void {
     if (!roomId) return;
     const room = rooms.get(roomId);
     if (!room) return;
-    const raw = (payload as { amount?: unknown } | null)?.amount;
-    if (typeof raw !== 'number' || !Number.isFinite(raw)) return;
-    onRaise(room, socket, userId, Math.floor(raw));
+    // A positive whole number of chips, as the client sends (parseInt); never
+    // floored or defaulted into range.
+    const amount = (payload as { amount?: unknown } | null | undefined)?.amount;
+    if (typeof amount !== 'number' || !Number.isSafeInteger(amount) || amount <= 0) {
+      socket.emit(S2C.ERROR, { message: 'Invalid raise amount.' });
+      return;
+    }
+    onRaise(room, socket, userId, amount);
   });
 
   socket.on(C2S.ALL_IN, () => {

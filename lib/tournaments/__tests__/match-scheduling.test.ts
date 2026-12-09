@@ -1021,6 +1021,37 @@ describe('awarding an overdue match', () => {
   });
 });
 
+describe('a host who plays in the match', () => {
+  const late = new Date(T0.getTime() + 49 * H);
+  const when = new Date(T0.getTime() + 10 * H);
+
+  it('cannot award it or set its time; an admin can, and the host still runs the other matches', async () => {
+    const m = await liveFour();
+    state.tournament.createdById = 'u1'; // the host is e1, who plays at(1, 0)
+    await expect(
+      sched.awardWalkover({ ...base, matchId: m.id, byUserId: 'u1', winnerEntrantId: 'e1' }, db, late),
+    ).rejects.toMatchObject({ status: 403, code: 'HOST_IS_PLAYER' });
+    await expect(
+      sched.setTimeAsHost({ ...base, matchId: m.id, byUserId: 'u1', at: when }, db, T0),
+    ).rejects.toMatchObject({ status: 403, code: 'HOST_IS_PLAYER' });
+    expect(at(1, 0)).toMatchObject({ state: 'READY', scheduledAt: null });
+    expect(state.audit).toEqual([]);
+
+    // A match the host does not play in is still theirs to run.
+    const other = at(1, 1)!;
+    await sched.setTimeAsHost({ ...base, matchId: other.id, byUserId: 'u1', at: when }, db, T0);
+    expect(at(1, 1)!.scheduledAt).toEqual(when);
+
+    const res = await sched.awardWalkover(
+      { ...base, matchId: m.id, byUserId: 'u1', isAdmin: true, winnerEntrantId: 'e4' },
+      db,
+      late,
+    );
+    expect(res.settled).toBe(true);
+    expect(at(1, 0)).toMatchObject({ state: 'COMPLETE', winnerEntrantId: 'e4', resultSource: 'walkover' });
+  });
+});
+
 describe('reminders', () => {
   it('sends the 60-minute reminder once, even when two cron runs overlap', async () => {
     const m = await liveFour();

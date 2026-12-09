@@ -723,6 +723,53 @@ describe('the host', () => {
   });
 });
 
+describe('a host who plays in the match', () => {
+  beforeEach(() => {
+    state.tournament.createdById = 'uA'; // the host is entrant eA
+  });
+
+  it('reports a claim like any player: nothing settles, and the opponent can dispute it', async () => {
+    const res = await report('uA', 'eA');
+    expect(res).toMatchObject({ settled: false, claim: 'claimed' });
+    expect(settleSpy).not.toHaveBeenCalled();
+    expect(state.matches[0]).toMatchObject({ claimedWinnerId: 'eA', claimedById: 'uA' });
+    const disputed = await report('uB', 'eB');
+    expect(disputed).toMatchObject({ settled: false });
+    expect(state.matches[0]!.disputedAt).not.toBeNull();
+    expect(settleSpy).not.toHaveBeenCalled();
+  });
+
+  it('cannot decide the dispute; an admin can', async () => {
+    await report('uA', 'eA');
+    await report('uB', 'eB');
+    await expect(
+      results.decideDispute({ tournamentId: ids.t, matchId: ids.m, byUserId: 'uA', winnerEntrantId: 'eA' }, db),
+    ).rejects.toMatchObject({ status: 403, code: 'HOST_IS_PLAYER' });
+    expect(settleSpy).not.toHaveBeenCalled();
+    await results.decideDispute(
+      { tournamentId: ids.t, matchId: ids.m, byUserId: 'admin', isAdmin: true, winnerEntrantId: 'eB' },
+      db,
+    );
+    expect(settleSpy).toHaveBeenCalledTimes(1);
+    expect(settleSpy.mock.calls[0]![0]).toMatchObject({ winnerEntrantId: 'eB', source: 'admin' });
+  });
+
+  it('an admin who plays still settles directly', async () => {
+    const res = await report('uA', 'eA', { isAdmin: true });
+    expect(res).toMatchObject({ settled: true });
+    expect(settleSpy.mock.calls[0]![0]).toMatchObject({ winnerEntrantId: 'eA', source: 'admin' });
+  });
+});
+
+describe('a host who does not play in the match', () => {
+  it('settles it directly with source admin', async () => {
+    const res = await report('host', 'eB');
+    expect(res).toMatchObject({ settled: true });
+    expect(settleSpy).toHaveBeenCalledTimes(1);
+    expect(settleSpy.mock.calls[0]![0]).toMatchObject({ winnerEntrantId: 'eB', source: 'admin' });
+  });
+});
+
 describe('a direct settlement clears the claim', () => {
   it('an authoritative result removes a claim without notices', async () => {
     await report('uA', 'eA');

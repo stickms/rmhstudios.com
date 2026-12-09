@@ -3,11 +3,37 @@ import { defineHandler } from '@/lib/api/handler.server';
 import { prisma } from '@/lib/prisma.server';
 import { z } from 'zod';
 import { recordGamePlay } from '@/lib/quests/engine.server';
+import { ENEMIES } from '@features/altair/engine/data/enemies';
+import { getXPScale } from '@features/altair/engine/data/scaling';
+import { STAT_HARD_CAPS, xpRequired } from '@features/altair/engine/stores/game-store';
+
+/** The most raw XP one kill drops (a boss's gem is 25, below the richest enemy's). */
+const MAX_XP_PER_KILL = Math.max(25, ...ENEMIES.map((e) => e.xpDrop));
+/** The XP multiplier's hard cap. */
+const MAX_GROWTH = STAT_HARD_CAPS.growth ?? 5;
+
+/**
+ * The most `totalXP` a self-reported run can carry. The client sends the XP left inside the level it
+ * reached (`gameState.xp`), which is below that level's requirement, and the level is bounded by the XP
+ * the run could have gained: every kill at the richest drop, a generous allowance per second for props
+ * and boss gems, all at the growth hard cap.
+ */
+function maxPlausibleXp(timeSurvived: number, kills: number): number {
+  const xpPerKill = MAX_XP_PER_KILL * Math.max(1, getXPScale(timeSurvived / 60));
+  const gained = Math.ceil((kills * xpPerKill + timeSurvived * 10 + 500) * MAX_GROWTH);
+  let level = 1;
+  let spent = 0;
+  while (spent + xpRequired(level) <= gained) {
+    spent += xpRequired(level);
+    level++;
+  }
+  return Math.min(gained, xpRequired(level));
+}
 
 const altairScoreBody = z.object({
   timeSurvived: z.number().min(0).max(86400),
-  kills: z.number().min(0).max(1_000_000),
-  totalXP: z.number().min(0).max(100_000_000),
+  kills: z.number().int().min(0).max(1_000_000),
+  totalXP: z.number().int().min(0).max(100_000_000),
   // Out-of-range or non-numeric gold was never an error: it counted as 0.
   gold: z.unknown().optional(),
 });
@@ -49,7 +75,9 @@ export const route = apiRoute('/api/altair/score', {
       if (
         timeSurvived > sinceLast * 1.2 + 120 ||
         kills > timeSurvived * 40 + 50 ||
-        goldValue > timeSurvived * 12 + 200
+        goldValue > timeSurvived * 12 + 200 ||
+        // XP was only schema-capped (100M a request), so one request topped the totalXP board.
+        totalXP > maxPlausibleXp(timeSurvived, kills)
       ) {
         return Response.json({ error: 'Implausible run' }, { status: 400 });
       }
