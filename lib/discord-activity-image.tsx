@@ -2,6 +2,9 @@ import React from 'react';
 import satori from '@/lib/og/satori.server';
 import { Resvg } from '@resvg/resvg-js';
 import { OG_FONT_MONO, OG_FONT_SANS, satoriFontFaces } from '@/lib/og/fonts.server';
+import { lruL1 } from '@/lib/cached.server';
+import { readBytesCapped } from '@/lib/ssrf-guard.server';
+import { discardStream } from '@/lib/http-body.server';
 
 // ─── Fonts ───────────────────────────────────────────────────────────
 // Geist (400/700/800) and Geist Mono (the timing/move figures), read from disk —
@@ -16,65 +19,81 @@ function loadFonts(): Promise<void> {
 // Satori fetches images via HTTP during render — slow for Discord CDN.
 // Pre-fetch avatars as base64 data URIs so satori embeds them instantly.
 
-const avatarCache = new Map<string, { dataUri: string; ts: number }>();
-const AVATAR_CACHE_TTL = 10 * 60 * 1000; // 10 min
+// In-process on purpose: data URIs are render inputs for this process's satori calls, a miss is one CDN fetch, and
+// nothing about them needs to cross processes. Bounded by entries and bytes, unlike the Map it replaced, which only
+// evicted entries older than the TTL and so grew without limit inside any ten-minute window.
+const avatarCache = lruL1('discord-activity-avatar', { maxEntries: 300, maxBytes: 8 * 1024 * 1024 });
+const AVATAR_CACHE_MS = 10 * 60 * 1000; // 10 min
+/** A 64px avatar is a few KB; anything past this is not one. */
+const MAX_AVATAR_BYTES = 256 * 1024;
+const AVATAR_FETCH_TIMEOUT_MS = 3_000;
+/** A failed fetch is remembered briefly, so a bad avatar is not refetched on every render. */
+const AVATAR_MISS_MS = 60 * 1000;
+/** Drawn when an avatar cannot be fetched: a transparent pixel, so satori never goes to the network itself. */
+const AVATAR_PLACEHOLDER =
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 
+/** A Discord snowflake (user id). */
+export const DISCORD_ID_RE = /^\d{17,20}$/;
+/** A Discord avatar hash (`a_` prefix for animated). */
+export const DISCORD_AVATAR_HASH_RE = /^(a_)?[0-9a-f]{32}$/;
+
+/**
+ * The CDN URL of a Discord avatar. Both parts come from query strings, so each is checked before it goes into the
+ * path: a user id that is not a snowflake, or a hash that is not one, falls back to a default avatar rather than
+ * letting `?`, `/` or `..` reshape the URL (or `BigInt` throw on a non-number).
+ */
 function avatarUrl(userId: string, avatarHash: string | null): string {
-    if (avatarHash) {
+    const validId = DISCORD_ID_RE.test(userId);
+    if (avatarHash && validId && DISCORD_AVATAR_HASH_RE.test(avatarHash)) {
         return `https://cdn.discordapp.com/avatars/${userId}/${avatarHash}.png?size=64`;
     }
-    const index = Number(BigInt(userId) >> 22n) % 6;
+    const index = validId ? Number(BigInt(userId) >> 22n) % 6 : 0;
     return `https://cdn.discordapp.com/embed/avatars/${index}.png`;
 }
 
+/** Never hand satori a remote URL: it would fetch it again, unbounded, at render time. */
+function rememberMiss(url: string): string {
+    avatarCache.set(url, AVATAR_PLACEHOLDER, AVATAR_MISS_MS, AVATAR_PLACEHOLDER.length);
+    return AVATAR_PLACEHOLDER;
+}
+
 async function fetchAvatarDataUri(url: string): Promise<string> {
-    const now = Date.now();
-    const cached = avatarCache.get(url);
-    if (cached && now - cached.ts < AVATAR_CACHE_TTL) return cached.dataUri;
+    const cached = avatarCache.get<string>(url);
+    if (cached) return cached;
 
     try {
-        const res = await fetch(url);
-        if (!res.ok) throw new Error(`${res.status}`);
-        const buf = Buffer.from(await res.arrayBuffer());
-        const dataUri = `data:image/png;base64,${buf.toString('base64')}`;
-        avatarCache.set(url, { dataUri, ts: now });
-
-        // Evict old entries if cache grows too large
-        if (avatarCache.size > 200) {
-            for (const [key, entry] of avatarCache) {
-                if (now - entry.ts > AVATAR_CACHE_TTL) avatarCache.delete(key);
-            }
+        const res = await fetch(url, {
+            signal: AbortSignal.timeout(AVATAR_FETCH_TIMEOUT_MS),
+            redirect: 'error',
+        });
+        if (!res.ok || !(res.headers.get('content-type') ?? '').startsWith('image/')) {
+            await discardStream(res.body);
+            return rememberMiss(url);
         }
-
+        const buf = await readBytesCapped(res, MAX_AVATAR_BYTES, { deadlineMs: AVATAR_FETCH_TIMEOUT_MS });
+        if (!buf || buf.byteLength === 0) return rememberMiss(url);
+        const dataUri = `data:image/png;base64,${buf.toString('base64')}`;
+        avatarCache.set(url, dataUri, AVATAR_CACHE_MS, dataUri.length);
         return dataUri;
     } catch {
-        return url; // fallback to remote URL — satori will fetch it
+        return rememberMiss(url);
     }
 }
 
 // ─── PNG render cache (LRU by URL params) ────────────────────────────
 
-const pngCache = new Map<string, { png: Buffer; ts: number }>();
+// In-process on purpose: rendered PNGs are this process's satori output, and a miss is one render. Bounded by entries
+// and bytes, so unique query strings from the unauthenticated route cannot grow it.
+const pngCache = lruL1('discord-activity-png', { maxEntries: 100, maxBytes: 32 * 1024 * 1024 });
 const PNG_CACHE_TTL = 60 * 1000; // 1 min
-const PNG_CACHE_MAX = 100;
 
 function getCachedPng(key: string): Buffer | null {
-    const entry = pngCache.get(key);
-    if (!entry) return null;
-    if (Date.now() - entry.ts > PNG_CACHE_TTL) {
-        pngCache.delete(key);
-        return null;
-    }
-    return entry.png;
+    return pngCache.get<Buffer>(key) ?? null;
 }
 
 function setCachedPng(key: string, png: Buffer): void {
-    if (pngCache.size >= PNG_CACHE_MAX) {
-        // Evict oldest
-        const oldest = pngCache.keys().next().value;
-        if (oldest !== undefined) pngCache.delete(oldest);
-    }
-    pngCache.set(key, { png, ts: Date.now() });
+    pngCache.set(key, png, PNG_CACHE_TTL, png.length);
 }
 
 // ─── Render helper ───────────────────────────────────────────────────
@@ -218,25 +237,28 @@ export async function generateRaceImage(
     const hasResults = round > 0 && players.some(p => p.status === 'solved');
     const isTimed = raceMode !== 'moves';
 
-    // Pre-fetch all avatars in parallel
-    const avatarUrls = players.map(p => avatarUrl(p.userId, p.avatar));
+    const solved = players
+        .filter(p => p.status === 'solved')
+        .sort((a, b) =>
+            isTimed
+                ? ((a.finishedAt ?? 0) - (b.finishedAt ?? 0)) || (a.moves - b.moves)
+                : (a.moves - b.moves) || ((a.finishedAt ?? 0) - (b.finishedAt ?? 0))
+        );
+    const dnf = players.filter(p => p.status === 'dnf');
+    const ranked = [...solved, ...dnf].slice(0, 4);
+    const displayPlayers = players.slice(0, 6);
+
+    // Pre-fetch, in parallel, the avatars of the players actually drawn (at most 6), not of every player listed.
+    const drawn = hasResults ? ranked : displayPlayers;
+    const avatarUrls = [...new Set(drawn.map(p => avatarUrl(p.userId, p.avatar)))];
     const avatarDataUris = await Promise.all(avatarUrls.map(fetchAvatarDataUri));
     const avMap = new Map(avatarUrls.map((url, i) => [url, avatarDataUris[i]]));
 
-    const getAv = (userId: string, avatar: string | null) => avMap.get(avatarUrl(userId, avatar)) ?? avatarUrl(userId, avatar);
+    const getAv = (userId: string, avatar: string | null) => avMap.get(avatarUrl(userId, avatar)) ?? AVATAR_PLACEHOLDER;
 
     let element: React.ReactElement;
 
     if (hasResults) {
-        const solved = players
-            .filter(p => p.status === 'solved')
-            .sort((a, b) =>
-                isTimed
-                    ? ((a.finishedAt ?? 0) - (b.finishedAt ?? 0)) || (a.moves - b.moves)
-                    : (a.moves - b.moves) || ((a.finishedAt ?? 0) - (b.finishedAt ?? 0))
-            );
-        const dnf = players.filter(p => p.status === 'dnf');
-        const ranked = [...solved, ...dnf].slice(0, 4);
         const medalColors = ['#FFD700', '#C0C0C0', '#CD7F32']; // gold, silver, bronze
 
         element = (
@@ -311,8 +333,6 @@ export async function generateRaceImage(
             </div>
         );
     } else {
-        const displayPlayers = players.slice(0, 6);
-
         element = (
             <div style={{
                 display: 'flex',

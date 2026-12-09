@@ -42,7 +42,7 @@ hardened so an unauthenticated caller cannot drive outbound Discord calls:
   logged once per IP per minute.
 
 The hub keeps the Discord user id Discord returned on `socket.data.discordId`. A Discord-authenticated socket may only
-join the vibe room of an instance it is in: `server/socket-server/discord-instance.ts` asks
+join the vibe room of an instance it is in: `server/shared/discord-instance.ts` asks
 `GET /applications/{DISCORD_ACTIVITY_CLIENT_ID}/activity-instances/{instanceId}` with
 `Authorization: Bot $DISCORD_ACTIVITY_BOT_TOKEN` and checks `users`. Member lists are cached 30 s per instance (a user
 missing from a list older than 5 s triggers one refresh), an unknown instance (404) 60 s, the timeout is 5 s, each

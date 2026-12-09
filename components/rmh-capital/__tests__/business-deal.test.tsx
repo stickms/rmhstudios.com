@@ -76,10 +76,10 @@ const ARC: string[] = [
 const SLIPS: Record<string, number> = {
   'venture-capital': 1,
   'corporate-banking': 0,
-  'investment-banking': 2,
+  'investment-banking': 3,
   markets: 1,
-  'management-consulting': 2,
-  'private-equity': 1,
+  'management-consulting': 3,
+  'private-equity': 2,
 };
 
 describe('the business page', () => {
@@ -103,9 +103,14 @@ describe('the business page', () => {
     // "Around this business" is no longer a visible heading; the last screen opens with the section opener.
     expect(text(out)).not.toContain('Around this business');
     expect(out).toMatch(/<h2 [^>]*class="rc-shift rc-ink rc-t-section[^"]*"[^>]*>With the rest of the firm</);
-    expect(out).toContain('data-rc-stack="column"');
-    // Every business has four to six capabilities, each with its line; the leader's quotation is said once, on the overview, not as a stack item.
-    expect(out.match(/class="rc-stack-item/g)?.length).toBeGreaterThanOrEqual(4);
+    // The server renders a desktop: "What we do" is a panel with the services under its title and the transactions
+    // beside them, not a stack (a phone gets the stack once it hydrates).
+    expect(out).not.toContain('data-rc-stack=');
+    expect(out).toMatch(/<h2 [^>]*class="rc-shift rc-ink rc-t-section rc-biz-do-title"[^>]*>What we do</);
+    // Every business has four to six capabilities, each with its line; the leader's quotation is said once, on the overview.
+    const caps = /class="rc-biz-caps"[\s\S]*?<\/ul>/.exec(out)![0];
+    expect(caps.match(/<li class="rc-biz-cap">/g)?.length).toBeGreaterThanOrEqual(4);
+    expect(caps.match(/<h3 /g)?.length).toBe(caps.match(/<li /g)?.length);
     expect(out.match(/<blockquote/g)?.length).toBe(1);
     // The transactions link to their deal pages, once each.
     const slips = out.match(/<a [^>]*class="rc-ticket[^"]*"[^>]*>/g) ?? [];
@@ -124,13 +129,31 @@ describe('the business page', () => {
     expect(out.match(/class="rc-biz-neigh"/g)?.length).toBe(1);
     // One grid for all six: no variant by transaction count; a business with none shows a Contact us block with its line (Corporate Banking has no leader name).
     expect(out).not.toMatch(/rc-biz-around--n/);
-    expect(out).toContain('class="rc-biz-deals"');
+    expect(out).toMatch(/class="rc-biz-deals( rc-biz-deals--three)?"/);
     if (SLIPS[id] === 0) {
       expect(out).toContain('rc-biz-contact');
       expect(text(out)).toContain('Contact us');
     } else expect(out).not.toContain('rc-biz-contact');
-    // Three hand-offs, one line each.
-    expect(/class="rc-biz-hand"[\s\S]*?<\/ul>/.exec(out)![0].match(/<li>/g)?.length).toBe(3);
+    // Three hand-offs, one ruled row each (a desktop's rows take the title role; a phone's the page's own size).
+    expect(/class="rc-biz-hand"[\s\S]*?<\/ul>/.exec(out)![0].match(/<li[ >]/g)?.length).toBe(3);
+    // Previous and Next are the two large blocks on the right of the same screen, after the sentences.
+    const around = out.slice(out.indexOf('rc-biz-around'));
+    expect(around.indexOf('class="rc-biz-hand"')).toBeLessThan(around.indexOf('class="rc-biz-neigh"'));
+  });
+
+  it('RMH PMC is on three business pages, each ticket naming that business own role', () => {
+    const slip = (id: (typeof BUSINESS_IDS)[number]) => {
+      const out = text(html(createElement(BusinessPage, { id })));
+      return out.slice(out.indexOf('RMH PMC'), out.indexOf('RMH PMC') + 400);
+    };
+    expect(slip('private-equity')).toContain('RMHstone Lead investor, with Arasaka Corporation');
+    expect(slip('investment-banking')).toContain('RMHan Stanley Lead financial advisor');
+    expect(slip('management-consulting')).toContain('RMHcKinsey Commercial due diligence');
+    for (const id of ['venture-capital', 'corporate-banking', 'markets'] as (typeof BUSINESS_IDS)[number][])
+      expect(text(html(createElement(BusinessPage, { id })))).not.toContain('RMH PMC');
+    // Three tickets use the compact form.
+    expect(html(createElement(BusinessPage, { id: 'investment-banking' }))).toContain('rc-biz-deals rc-biz-deals--three');
+    expect(html(createElement(BusinessPage, { id: 'private-equity' }))).not.toContain('rc-biz-deals--three');
   });
 
   it.each(BUSINESS_IDS)('%s: no satire notice, no slogan headings, no second picture', (id) => {
@@ -179,16 +202,30 @@ describe('the deal page', () => {
     expect(body).not.toMatch(/not an offer to sell/i);
   });
 
-  it('NvidiAMD alone has the ownership bar, the timetable and each business\'s part', () => {
+  it('NvidiAMD alone has the timetable; it and RMH PMC have the ownership bar and each business part', () => {
     const nv = html(createElement(DealPage, { id: 'nvidiamd' }));
     expect(nv).toContain('rc-deal-own-bar');
     expect(nv).toContain('rc-deal-step-list');
     expect(nv).toContain('rc-deal-roles');
-    for (const id of DEAL_IDS.filter((x) => x !== 'nvidiamd')) {
+    const pmc = html(createElement(DealPage, { id: 'rmh-pmc' }));
+    expect(pmc).toContain('rc-deal-own-bar');
+    expect(pmc).toContain('rc-deal-roles');
+    expect(pmc).not.toContain('rc-deal-step-list');
+    for (const id of DEAL_IDS.filter((x) => x !== 'nvidiamd' && x !== 'rmh-pmc')) {
       const out = html(createElement(DealPage, { id }));
       expect(out).not.toContain('rc-deal-own-bar');
       expect(out).not.toContain('rc-deal-step-list');
     }
+  });
+
+  it('RMH PMC terms keep an investor and its amount on one line, and the pinned roles carry the heading with the first row', async () => {
+    const pmc = html(createElement(DealPage, { id: 'rmh-pmc' }));
+    expect(pmc).toContain('Arasaka\u00a0Corporation $120\u00a0million');
+    const { readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const src = readFileSync(join(__dirname, '..', 'DealPage.tsx'), 'utf8');
+    expect(src).toContain('rc-deal-role-row');
+    expect(src).toMatch(/r === 0 \? \(\s*<h3 id="rc-deal-roles-h"/);
   });
 
   it('a deal with a quotation sets it beside the lead business; one without leads with the business alone', () => {

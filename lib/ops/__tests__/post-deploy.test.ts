@@ -101,6 +101,7 @@ describe('post-deploy-guard.sh', () => {
       at: number;
       sha: string;
     },
+    opts: { defaultUrls?: boolean } = {},
   ) {
     const dir = mkdtempSync(join(tmpdir(), 'guard-'));
     tempDirectories.push(dir);
@@ -123,7 +124,8 @@ describe('post-deploy-guard.sh', () => {
     writeFileSync(join(dir, 'verdicts'), verdicts.join('\n') + '\n');
     stub(
       join(dir, 'bin/curl'),
-      `n=$(cat "$TEST_ROOT/n" 2>/dev/null || echo 0); n=$((n+1)); echo $n > "$TEST_ROOT/n";
+      `echo "$*" >> "$TEST_ROOT/curl-args";
+       n=$(cat "$TEST_ROOT/n" 2>/dev/null || echo 0); n=$((n+1)); echo $n > "$TEST_ROOT/n";
        ${headAfter ? `[ "$n" -ge ${headAfter.at} ] && printf '%s' '{"id":"release-new","sha":"${headAfter.sha}"}' > "$TEST_ROOT/ledger/live.json";` : ''}
        sed -n "\${n}p" "$TEST_ROOT/verdicts"`,
     );
@@ -132,6 +134,20 @@ describe('post-deploy-guard.sh', () => {
       join(dir, 'deploy.sh'),
       'echo "deploy $* POST_DEPLOY_GUARD=$POST_DEPLOY_GUARD ALLOW_OLDER_DEPLOY=$ALLOW_OLDER_DEPLOY WEB=$RELEASE_EXPECT_WEB_DIGEST ID=${DEPLOY_RELEASE_ID:-unset}" >> "$TEST_ROOT/log"',
     );
+    const env: NodeJS.ProcessEnv = {
+      ...process.env,
+      TEST_ROOT: shellPath(dir),
+      DEPLOY_STATE_DIR: shellPath(join(dir, 'ledger')),
+      DEPLOY_EXPECT_LIVE_ID: 'release-current',
+      DEPLOY_RELEASE_ID: 'release-current',
+      PREV_WEB_REF: `ghcr.io/test/web@sha256:${'a'.repeat(64)}`,
+      PREV_FULL_REF: `ghcr.io/test/full@sha256:${'b'.repeat(64)}`,
+      INTERNAL_API_SECRET: 's',
+      GUARD_URL: 'http://127.0.0.1:1/fixture-only',
+      GUARD_INTERVAL_SECONDS: '0',
+      GUARD_MINUTES: '6',
+    };
+    if (opts.defaultUrls) delete env.GUARD_URL;
     const out = execFileSync(
       process.platform === 'win32' ? 'C:/Program Files/Git/bin/bash.exe' : '/bin/bash',
       [
@@ -141,25 +157,15 @@ describe('post-deploy-guard.sh', () => {
         `PATH=${quote(shellPath(join(dir, 'bin')))}:${quote(shellPath(dirname(process.execPath)))}:"$PATH"; export PATH; exec bash ${quote(shellPath(join(dir, 'deploy/post-deploy-guard.sh')))} abc1234 prev999 1800000000`,
       ],
       {
-        env: {
-          ...process.env,
-          TEST_ROOT: shellPath(dir),
-          DEPLOY_STATE_DIR: shellPath(join(dir, 'ledger')),
-          DEPLOY_EXPECT_LIVE_ID: 'release-current',
-          DEPLOY_RELEASE_ID: 'release-current',
-          PREV_WEB_REF: `ghcr.io/test/web@sha256:${'a'.repeat(64)}`,
-          PREV_FULL_REF: `ghcr.io/test/full@sha256:${'b'.repeat(64)}`,
-          INTERNAL_API_SECRET: 's',
-          GUARD_URL: 'http://127.0.0.1:1/fixture-only',
-          GUARD_INTERVAL_SECONDS: '0',
-          GUARD_MINUTES: '6',
-        },
+        env,
       },
     ).toString();
     const log = existsSync(join(dir, 'log')) ? readFileSync(join(dir, 'log'), 'utf8') : '';
+    const curlArgs = existsSync(join(dir, 'curl-args')) ? readFileSync(join(dir, 'curl-args'), 'utf8') : '';
     return {
       out,
       log,
+      curlArgs,
     };
   }
   const ok = '{"rollback":false,"reasons":[]}';
@@ -169,6 +175,28 @@ describe('post-deploy-guard.sh', () => {
     const { log } = harness([ok, ok, ok, ok, ok, ok]);
     expect(log).not.toMatch(/^deploy /m);
     expect(log).toMatch(/send alert resolved D05/);
+  });
+
+  it('asks over loopback by default, so the internal secret never crosses Cloudflare', () => {
+    const { log, curlArgs } = harness([ok, ok, ok, ok, ok, ok], undefined, { defaultUrls: true });
+    const calls = curlArgs.trim().split('\n');
+    expect(calls).toHaveLength(6);
+    for (const call of calls) {
+      expect(call).toContain('http://127.0.0.1/api/internal/ops/post-deploy-health?since=1800000000');
+      expect(call).toContain('Host: rmhstudios.com');
+      expect(call).not.toContain('https://rmhstudios.com');
+      // The secret goes in through a process-substitution header file, never argv.
+      expect(call).not.toMatch(/x-internal-secret/i);
+    }
+    expect(log).toMatch(/send alert resolved D05/);
+  });
+
+  it('falls back to the public URL only when loopback gives no verdict', () => {
+    const { curlArgs } = harness(['<html>moved</html>', ok, ok, ok, ok, ok, ok], undefined, { defaultUrls: true });
+    const calls = curlArgs.trim().split('\n');
+    expect(calls[0]).toContain('http://127.0.0.1/');
+    expect(calls[1]).toContain('https://rmhstudios.com/api/internal/ops/post-deploy-health');
+    expect(calls.slice(2).every((c) => c.includes('http://127.0.0.1/'))).toBe(true);
   });
 
   it('two bad minutes after the minimum wait → page and redeploy the previous release, guard off', () => {

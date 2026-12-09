@@ -18,8 +18,12 @@ export const BUSINESS_IDS = [
 ] as const;
 export type BusinessId = (typeof BUSINESS_IDS)[number];
 
-export const DEAL_IDS = ['rmh-studios', 'nvidiamd', 'tibetan-buddhism', 'university-of-minnesota'] as const;
+export const DEAL_IDS = ['rmh-pmc', 'rmh-studios', 'nvidiamd', 'tibetan-buddhism', 'university-of-minnesota'] as const;
 export type DealId = (typeof DEAL_IDS)[number];
+
+/** The two application pages under Careers (`/careers/apply/$track`), one per door. */
+export const APPLY_TRACKS = ['students', 'experienced'] as const;
+export type ApplyTrack = (typeof APPLY_TRACKS)[number];
 
 export const INSIGHT_SLUGS = [
   'letter-to-partners-2026',
@@ -46,4 +50,5 @@ function oneOf<T extends string>(list: readonly T[], value: string): value is T 
 
 export const isBusinessId = (v: string): v is BusinessId => oneOf(BUSINESS_IDS, v);
 export const isDealId = (v: string): v is DealId => oneOf(DEAL_IDS, v);
+export const isApplyTrack = (v: string): v is ApplyTrack => oneOf(APPLY_TRACKS, v);
 export const isInsightSlug = (v: string): v is InsightSlug => oneOf(INSIGHT_SLUGS, v);

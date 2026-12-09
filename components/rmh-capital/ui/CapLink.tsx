@@ -33,11 +33,12 @@ export type CapTo =
   | CapStaticTo
   | `/rmh-capital/businesses/${string}`
   | `/rmh-capital/deals/${string}`
-  | `/rmh-capital/insights/${string}`;
+  | `/rmh-capital/insights/${string}`
+  | `/rmh-capital/careers/apply/${string}`;
 
 export type CapLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & {
   to: CapTo;
-  search?: { type?: string };
+  search?: { type?: string; program?: string };
   /** A fragment, without the `#`. */
   hash?: string;
   ref?: Ref<HTMLAnchorElement>;
@@ -94,9 +95,19 @@ export function CapLink({ to, search, hash, 'aria-current': current, onClick, ..
   if (biz) return <RouterLink to="/rmh-capital/businesses/$id" params={{ id: biz[1]! }} {...own} />;
   const deal = /^\/rmh-capital\/deals\/([^/]+)$/.exec(to);
   if (deal) return <RouterLink to="/rmh-capital/deals/$id" params={{ id: deal[1]! }} {...own} />;
+  const apply = /^\/rmh-capital\/careers\/apply\/([^/]+)$/.exec(to);
+  if (apply)
+    return (
+      <RouterLink
+        to="/rmh-capital/careers/apply/$track"
+        params={{ track: apply[1]! }}
+        search={{ program: search?.program }}
+        {...own}
+      />
+    );
   const ins = /^\/rmh-capital\/insights\/([^/]+)$/.exec(to);
   if (ins) return <RouterLink to="/rmh-capital/insights/$slug" params={{ slug: ins[1]! }} {...own} />;
-  if (to === '/rmh-capital/contact') return <RouterLink to="/rmh-capital/contact" search={search ?? {}} {...own} />;
+  if (to === '/rmh-capital/contact') return <RouterLink to="/rmh-capital/contact" search={{ type: search?.type }} {...own} />;
   return <RouterLink to={to as CapStaticTo} {...own} />;
 }
 

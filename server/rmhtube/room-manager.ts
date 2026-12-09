@@ -14,6 +14,7 @@ import { config } from './config';
 import { logger } from './logger';
 import { getPrismaClient } from './prisma-client';
 import { statsRecorder } from './stats-recorder';
+import { forgetPasswordRoom, tryRoomPassword } from './room-password';
 import { validated } from './schemas';
 import { C2S, S2C, ROOM_CLOSED_CHANNEL, MEMBER_ERASED_CHANNEL, DELETED_MEMBER_NAME } from '../../lib/rmhtube/events';
 import { redisSubscribe } from '../../lib/redis.server';
@@ -239,6 +240,7 @@ export class RoomManager {
       }
     }
     this.rooms.delete(roomId);
+    forgetPasswordRoom(roomId);
     statsRecorder.roomClosed(roomId);
 
     logger.info({
@@ -668,12 +670,28 @@ export class RoomManager {
       return;
     }
 
-    if (room.settings.password && room.settings.password !== payload.password) {
-      socket.emit(S2C.ERROR, {
-        code: 'WRONG_PASSWORD',
-        message: 'Incorrect room password.',
+    if (room.settings.password) {
+      // Counted per account and room (outlives the socket), per socket and per
+      // room, then compared in constant time: room-password.ts.
+      const verdict = tryRoomPassword(room.settings.password, payload.password, {
+        roomId: room.id,
+        userId,
+        socketId: socket.id,
       });
-      return;
+      if (verdict === 'rate-limited') {
+        socket.emit(S2C.ERROR, {
+          code: 'RATE_LIMITED',
+          message: 'Too many password attempts. Try again in a few minutes.',
+        });
+        return;
+      }
+      if (verdict === 'wrong') {
+        socket.emit(S2C.ERROR, {
+          code: 'WRONG_PASSWORD',
+          message: 'Incorrect room password.',
+        });
+        return;
+      }
     }
 
     const activeMembers = Array.from(room.members.values()).filter((m) => m.isConnected);
@@ -1427,6 +1445,7 @@ export class RoomManager {
     }
 
     this.rooms.delete(roomId);
+    forgetPasswordRoom(roomId);
     statsRecorder.roomClosed(roomId);
 
     // Mark as closed in DB

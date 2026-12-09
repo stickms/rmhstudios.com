@@ -47,6 +47,7 @@ import type { z } from 'zod';
 import { auth } from '@/lib/auth';
 import { measure } from '@/lib/otel/timing';
 import { hasSessionCookie } from '@/lib/session-cookie';
+import { isCrossSiteCookieMutation } from '@/lib/api/cross-site';
 import {
   responseCacheKey,
   responseCacheTtlMs,
@@ -55,10 +56,12 @@ import {
 import type { RateLimitPolicy, WithRateLimitOptions } from '@/lib/rate-limit';
 import { withRateLimitAsync } from '@/lib/rate-limit.server';
 import { canUse, upgradeRequiredBody, type MemberFeature } from '@/lib/entitlements/features';
-import { isAppError } from '@/lib/errors/codes';
+import { isAppError, refusalBody } from '@/lib/errors/codes';
 import { currentTraceId } from '@/lib/otel/trace';
 import { recordCounter, recordError } from '@/lib/perf/process-metrics';
 import { normalizeRoute } from '@/lib/perf/route-label';
+import { limitRequestBody, readTextBodyLimited, RequestBodyTooLargeError } from '@/lib/http-body.server';
+import { DEFAULT_JSON_LIMIT } from '@/lib/request-limits';
 
 /* -------------------------------------------------------------------------- */
 /* Session                                                                    */
@@ -75,7 +78,28 @@ export type ApiSession = Awaited<ReturnType<typeof auth.api.getSession>>;
 export type ApiUser = NonNullable<ApiSession>['user'] & {
   isAdmin?: boolean;
   username?: string | null;
+  /** A Date from the row; an ISO string when the session came from the cookie cache. */
+  bannedUntil?: Date | string | null;
 };
+
+/**
+ * True while a site ban set by a moderator is in force. Pure, so the gate below and its
+ * test read the same rule. Accepts the Date a database read gives and the string the
+ * cookie-cached session carries.
+ */
+export function isBanActive(bannedUntil: unknown, now: number = Date.now()): boolean {
+  if (bannedUntil == null || bannedUntil === '') return false;
+  const until =
+    bannedUntil instanceof Date
+      ? bannedUntil.getTime()
+      : typeof bannedUntil === 'string' || typeof bannedUntil === 'number'
+        ? new Date(bannedUntil).getTime()
+        : Number.NaN;
+  return Number.isFinite(until) && until > now;
+}
+
+/** Methods that only read; the site-ban gate never refuses them. */
+const READ_METHODS: ReadonlySet<string> = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 /** How a route treats an unauthenticated caller. */
 export type AuthMode =
@@ -117,8 +141,17 @@ export type RateLimitSpec =
 /* -------------------------------------------------------------------------- */
 
 /**
- * Declarative response caching. Omitted → the historical behaviour: no
- * `Cache-Control`, no `Vary`, no `ETag`, i.e. uncacheable at every layer.
+ * Declarative response caching. Omitted → no `Vary` and no `ETag` (unless
+ * `etag: true`), and a GET/HEAD that may carry a viewer's data (any route that
+ * resolves a session, or any request that carries a session cookie) gets
+ * {@link DEFAULT_PRIVATE_CACHE_CONTROL} when the handler set no `Cache-Control`
+ * of its own.
+ *
+ * A response with NO `Cache-Control` is not "uncacheable at every layer": a CDN
+ * rule that makes a path cache-eligible falls back to the CDN's default TTL for
+ * it (Cloudflare stores a 200 for about two hours). A per-user body must
+ * therefore say `private` itself, which is what that default does (web cache
+ * deception, security audit 2026-12).
  *
  * `visibility` is the safety-critical field and deliberately has **no default**:
  * a handler must SAY whether its response is per-user. `'private'` responses are
@@ -167,6 +200,29 @@ export interface CacheSpec {
  * where the guard should win.
  */
 const MAX_ETAG_BYTES = 256 * 1024;
+
+/**
+ * What a GET/HEAD that may carry a viewer's data gets when its route declares no
+ * `cache` and the handler set no `Cache-Control` itself: no shared cache may
+ * store it, and the browser does not keep a copy on disk either.
+ */
+export const DEFAULT_PRIVATE_CACHE_CONTROL = 'private, no-store';
+/**
+ * The same default for a route that opted into `etag` without a `cache` spec:
+ * `no-store` would stop the browser keeping the copy it revalidates, so the
+ * conditional request (and its 304) would never happen. `no-cache` keeps every
+ * shared cache out (`private`) while letting the browser revalidate.
+ */
+export const DEFAULT_PRIVATE_REVALIDATE_CACHE_CONTROL = 'private, no-cache';
+
+/**
+ * A response's `Vary` with `Cookie` added once (a `*` already covers it). The
+ * private default carries it too, for a cache that ignores `private`.
+ */
+function varyWithCookie(vary: string | null): string {
+  if (!vary) return 'Cookie';
+  return /(^|,)\s*(cookie|\*)\s*(,|$)/i.test(vary) ? vary : `${vary}, Cookie`;
+}
 
 /** Cacheable request methods — a mutation never gets a cache header. */
 function isCacheableMethod(method: string): boolean {
@@ -397,12 +453,36 @@ export interface HandlerOptions<
    * the wrapper only consults it for `'optional'`, so it would otherwise be silently ignored.
    */
   alternateAuth?: A extends 'optional' ? AlternateAuth : never;
+  /**
+   * Let a site-banned account call this write anyway. By default every non-GET request from a
+   * signed-in user whose `bannedUntil` is in the future is refused with a 403
+   * `ACCOUNT_SUSPENDED`, whatever the route: a ban ends the user's sessions, but signing in
+   * again is allowed (so they can read their standing and appeal), and before this gate each
+   * feature had to remember its own `getActiveBan` check. Set it only on what a banned member
+   * still needs: appealing a strike, deleting the account, withdrawing their own report,
+   * turning notifications off. Default false.
+   */
+  allowBanned?: boolean;
+  /**
+   * Other origins whose pages may call this route with the member's session cookie (a credentialed
+   * cross-origin request, e.g. the wiki's "Edit with AI"). Every other cross-origin mutation that carries the
+   * cookie is refused with a 403 (`'optional'`: served as anonymous) before the session is read; see
+   * `lib/api/cross-site.ts`. Read per request, so it may follow configuration.
+   */
+  trustedOrigins?: () => readonly string[];
   /** Zod schema for the JSON request body. Invalid/absent body → 400. */
   body?: B;
   /**
-   * Refuse a body larger than this many bytes with a 413. A declared `content-length`
-   * over the cap is refused before the body is read at all; a chunked body (no length)
-   * is checked once read. Set it where the schema cannot bound the payload (`z.unknown()`).
+   * Refuse a body larger than this many bytes with a 413. Defaults to
+   * {@link DEFAULT_MAX_BODY_BYTES} (1 MB) for every body the wrapper reads itself (the JSON
+   * `body`, an idempotent route's body); set it to override that default, lower where the
+   * schema cannot bound the payload (`z.unknown()`), higher for a route whose JSON is
+   * legitimately larger. A declared `content-length` over the cap is refused before the body
+   * is read at all, and a chunked body (no length) is read as a stream that stops at the cap.
+   * An explicit cap also holds for a handler that parses the body itself (`request.formData()`
+   * on a multipart upload, which otherwise buffers the whole body before any per-file size
+   * check can run): its `request` is a copy whose body errors past the cap, and the route
+   * answers 413 whatever the handler made of the error. Set it on every upload route.
    */
   maxBodyBytes?: number;
   /** Zod schema for `?query=params`, parsed from a flat string record. */
@@ -474,6 +554,9 @@ export interface HandlerOptions<
    *
    * Applied to **successful GET/HEAD responses only** — never to a mutation,
    * never to a 4xx/5xx. An invalid or unsafe declaration throws at module load.
+   * Omitted on a route that resolves a session (or on a request that carries a
+   * session cookie), a GET/HEAD the handler left without `Cache-Control` gets
+   * `private, no-store` (`private, no-cache` with `etag: true`).
    *
    * ```ts
    * GET: defineHandler(
@@ -546,6 +629,13 @@ export const unauthorized = () => apiError('Unauthorized', 401);
 export const forbidden = (message = 'Forbidden') => apiError(message, 403);
 export const notFound = (message = 'Not found') => apiError(message, 404);
 export const badRequest = (message = 'Invalid input') => apiError(message, 400);
+
+/**
+ * The body cap for a route that sets no `maxBodyBytes`: the JSON limit the hand-written
+ * readers already use (`lib/request-limits.ts`). Without a default, any route with a body
+ * schema buffered and `JSON.parse`d whatever it was sent, anonymous callers included.
+ */
+export const DEFAULT_MAX_BODY_BYTES = DEFAULT_JSON_LIMIT;
 
 /**
  * SHA-256 of the raw request body, for idempotency conflict detection.
@@ -632,14 +722,27 @@ export function defineHandler<
     !options.cache.vary?.length;
 
   return async ({ request, params }) => {
+    // Set when a `maxBodyBytes` cap stops a body mid-read; see step 3.
+    let bodyOverflow = false;
     try {
+      /* 0. Cross-site cookie mutations ------------------------------------ */
+      // SameSite=Lax lets any *.rmhstudios.com page send the session cookie, and a
+      // text/plain body needs no preflight, so a cookie on a mutation is believed
+      // only from this origin (or one the route names). 'optional' routes serve
+      // such a request as anonymous instead of refusing it.
+      const crossSite =
+        mode !== 'none' &&
+        !isInternalRequest(request) &&
+        isCrossSiteCookieMutation(request, options.trustedOrigins?.() ?? []);
+      if (crossSite && mode !== 'optional') return forbidden();
+
       /* 1. Session ------------------------------------------------------- */
       let session: ApiSession = null;
       // perf: no session cookie (and Better Auth reads no other credential — see
       // lib/session-cookie.ts) means definitely signed out, so skip the session +
       // user lookup and customSession tier resolution. 'required'/'admin' then fall
       // through to the same 401 below; 'optional' gets null as before.
-      if (mode !== 'none' && hasSessionCookie(request.headers)) {
+      if (mode !== 'none' && !crossSite && hasSessionCookie(request.headers)) {
         // A transport/DB hiccup in the session lookup must not 500 a route that
         // tolerates anonymous callers — it degrades to "signed out" instead.
         // Timed as the `sess` Server-Timing phase.
@@ -663,6 +766,21 @@ export function defineHandler<
 
       if ((mode === 'required' || mode === 'admin') && !userId) return unauthorized();
       if (mode === 'admin' && !isAdmin) return forbidden();
+
+      /* 1a. Site ban ----------------------------------------------------- */
+      // A banned member may sign in again (standing, appeal), so the ban is enforced on
+      // writes here rather than by each feature remembering to. A write's getSession
+      // skips the cookie cache (lib/auth.ts), so `bannedUntil` is the row's current value.
+      // Admins cannot be banned; `allowBanned` opts a route out (see its doc).
+      if (
+        user &&
+        !isAdmin &&
+        !options.allowBanned &&
+        !READ_METHODS.has(request.method.toUpperCase()) &&
+        isBanActive(user.bannedUntil)
+      ) {
+        return Response.json(refusalBody('ACCOUNT_SUSPENDED'), { status: 403 });
+      }
 
       /* 1b. Membership gate ---------------------------------------------- */
       if (options.feature) {
@@ -703,17 +821,32 @@ export function defineHandler<
       // read would throw, and re-serializing the parsed object would hash a
       // different string than the client sent (key order, number formatting).
       let rawBodyText: string | null = null;
+      // An explicit cap also guards a route that reads its own body (a declared length only).
       if (
         options.maxBodyBytes &&
         Number(request.headers.get('content-length')) > options.maxBodyBytes
       ) {
         return apiError('Request body too large', 413);
       }
+      // With a cap, every read of the body (the JSON read below, or the handler's own
+      // `formData()`) goes through a stream that stops at it, so a chunked body with no
+      // length cannot be buffered past the cap either.
+      const bodyRequest =
+        options.maxBodyBytes && request.body
+          ? limitRequestBody(request, options.maxBodyBytes, () => {
+              bodyOverflow = true;
+            })
+          : request;
       const needsBody = Boolean(options.body) || (options.idempotent && userId);
       if (needsBody) {
-        rawBodyText = await request.text().catch(() => null);
-        if (options.maxBodyBytes && rawBodyText && Buffer.byteLength(rawBodyText, 'utf8') > options.maxBodyBytes) {
-          return apiError('Request body too large', 413);
+        // Streamed with a running byte count: a chunked body has no length to check up
+        // front, and `request.text()` would buffer all of it before any check ran. The
+        // default cap applies only here, to the bodies the wrapper itself reads.
+        try {
+          rawBodyText = await readTextBodyLimited(bodyRequest, options.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES);
+        } catch (err) {
+          if (bodyOverflow || err instanceof RequestBodyTooLargeError) return apiError('Request body too large', 413);
+          rawBodyText = null;
         }
       }
 
@@ -784,7 +917,8 @@ export function defineHandler<
 
       /* 4. Handler ------------------------------------------------------- */
       const ctx: ApiCtx<A, B, Q> = {
-        request,
+        // A handler that reads the body itself gets the capped copy.
+        request: needsBody ? request : bodyRequest,
         params: (params ?? {}) as Record<string, string>,
         session: session as SessionFor<A>,
         user: user as ApiCtx<A, B, Q>['user'],
@@ -814,6 +948,13 @@ export function defineHandler<
         throw handlerError;
       }
 
+      // The cap stopped the body while the handler was reading it. Whatever it answered
+      // (a 400 for the form it could not parse, say), the honest answer is a 413.
+      if (bodyOverflow) {
+        if (response.body) void response.body.cancel().catch(() => {});
+        return apiError('Request body too large', 413);
+      }
+
       if (idemKey && userId) {
         // Buffer the body so it can be stored AND still returned. Cloning is
         // required: a Response body is a one-shot stream.
@@ -827,9 +968,28 @@ export function defineHandler<
       // error is the kind of bug that is invisible locally and permanent at the
       // edge, so the gate is the method AND the status, checked here rather than
       // trusted to each route.
+      //
+      // The one header added outside that gate is the private default: a GET/HEAD
+      // that may carry a viewer's data and says nothing about caching is marked
+      // `private` (whatever its status), so no CDN rule can store it under a URL
+      // an attacker chose (web cache deception). A header the handler set wins.
+      const privateDefault =
+        !options.cache &&
+        isCacheableMethod(request.method) &&
+        (mode !== 'none' || hasSessionCookie(request.headers)) &&
+        !response.headers.has('cache-control')
+          ? {
+              'cache-control': wantsEtag
+                ? DEFAULT_PRIVATE_REVALIDATE_CACHE_CONTROL
+                : DEFAULT_PRIVATE_CACHE_CONTROL,
+              vary: varyWithCookie(response.headers.get('vary')),
+            }
+          : null;
+      if (privateDefault) response = withHeaders(response, privateDefault);
+
       if (!isCacheableMethod(request.method) || !response.ok) return response;
 
-      const cacheHeaders = options.cache ? buildCacheHeaders(options.cache) : null;
+      const cacheHeaders = options.cache ? buildCacheHeaders(options.cache) : privateDefault;
 
       if (wantsEtag && response.status === 200) {
         const etag = await weakEtag(response);
@@ -856,6 +1016,11 @@ export function defineHandler<
       // strings and row contents.
       if (isAppError(error)) {
         return Response.json(error.toBody(), { status: error.status });
+      }
+      // A body cap (`maxBodyBytes`, or a handler's own `readRequestBodyLimited`) is a
+      // client error, not a server fault.
+      if (bodyOverflow || error instanceof RequestBodyTooLargeError) {
+        return apiError('Request body too large', 413);
       }
       const label = options.label ?? `${request.method} ${new URL(request.url).pathname}`;
       console.error(`[api] ${label} failed:`, error);

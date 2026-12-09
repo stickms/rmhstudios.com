@@ -79,7 +79,7 @@ if (!config.CORS_ORIGIN) {
 
 // ─── Auth middleware (soft — authenticates if token present) ─────
 
-import { createSessionAuth } from '../shared/session-auth';
+import { clearSocketIdentity, createSessionAuth, watchSocketSession } from '../shared/session-auth';
 import { applyDiscordActivityToken as applyDiscordToken } from './discord-activity';
 
 // The Better Auth session check (token -> session JOIN user, expiry, bounded
@@ -133,6 +133,9 @@ async function softAuthMiddleware(
   next: (err?: import('socket.io').ExtendedError) => void,
 ): Promise<void> {
   const discordToken = socket.handshake.auth?.discordToken;
+  // A socket resumed by connection-state recovery comes back with its old
+  // `socket.data`; only a credential that checks out NOW may attach an identity.
+  clearSocketIdentity(socket.data);
 
   try {
     await applySessionToken(socket);
@@ -204,7 +207,12 @@ const io = new Server(httpServer, {
   // full re-handshake: Socket.IO restores the socket's id, rooms, data, and
   // replays missed packets. rmhbox/rmhtube already enable this; socket-server
   // did not, so every blip forced a fresh connection + auth round-trip.
-  connectionStateRecovery: {},
+  // `skipMiddlewares: false` (as on rmhbox/rmhtube): a recovered socket goes
+  // through soft auth again, so a session revoked or banned during the drop
+  // does not come back attached to the restored `socket.data`.
+  connectionStateRecovery: {
+    skipMiddlewares: false,
+  },
 });
 
 // Opt-in Redis backplane (REDIS_URL); in-memory adapter otherwise. Awaited before listen().
@@ -227,6 +235,14 @@ io.on('connection', (socket) => {
   const userId = (socket.data.userId as string) || 'anonymous';
   const userName = (socket.data.userName as string) || 'Player';
   logger.info({ event: 'connection', userId, userName, socketId: socket.id });
+
+  // A ban or a revoked session reaches an open socket too, not just the next
+  // handshake. Handlers capture `socket.data.userId` at registration, so the
+  // socket is disconnected rather than demoted to anonymous in place.
+  watchSocketSession(socket, sessionAuth, (status) => {
+    logger.warn({ event: 'session_revoked_disconnect', userId, status, socketId: socket.id });
+    socket.disconnect(true);
+  });
 
   // Register all game handlers
   registerFeatureHandlers(io, socket, 'slice-it');

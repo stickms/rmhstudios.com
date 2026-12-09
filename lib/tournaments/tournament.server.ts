@@ -5,6 +5,7 @@ import { prisma } from '@/lib/prisma.server';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
 import { createNotification } from '@/lib/notifications.server';
 import { creditCoins, debitCoins, debitStake, EscrowError, recordWagerTxn } from '@/lib/wager/escrow.server';
+import { assertNoRecoveryHoldOn } from '@/lib/economy/recovery-hold-core';
 import { getWagerGame } from '@/lib/wager/eligible-games';
 import { TOURNAMENT_RAKE_BPS } from '@/lib/wager/constants';
 import { MIN_DOUBLE_ELIM_PLAYERS } from './tournament-schema';
@@ -74,7 +75,9 @@ export async function createTournament(
   try {
     const id = await db.$transaction(async (tx) => {
       if (seed > 0) {
-        // Creator escrows a guaranteed prize up front.
+        // Creator escrows a guaranteed prize up front. The pot is paid to other
+        // members, so the post-recovery hold refuses it as it does a stake.
+        await assertNoRecoveryHoldOn(tx, opts.createdById);
         await debitCoins(tx, opts.createdById, seed);
       }
       const t = await tx.tournament.create({

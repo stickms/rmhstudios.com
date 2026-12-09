@@ -69,6 +69,7 @@
     "i18n-runtime-aliases.mjs",
     "vitest.aliases.mjs",
     "vitest.engine-tests.mjs",
+    "vitest.sequencer.mjs",
     "scripts/static-asset-versions.mjs",
     "data/medschools/program-sites.json",
     "data/medschools/mdphd-programs.json",

@@ -297,3 +297,53 @@ describe('dispatch router in test mode', () => {
     expect(put).not.toHaveBeenCalled();
   });
 });
+
+describe('message deletes', () => {
+  function liveBot(watchUsers: string) {
+    vi.stubEnv('DISCORD_BOT_GUILD_ALLOWLIST', '');
+    vi.stubEnv('DISCORD_BOT_CHANNEL_ALLOWLIST', '');
+    vi.stubEnv('DISCORD_WATCH_USER_IDS', watchUsers);
+    const bot = new DiscordBot(
+      loadBotConfig({
+        DISCORD_BOT_TOKEN: 'x',
+      }),
+      null,
+    );
+    bot.onDispatch('READY', {
+      user: {
+        id: 'self',
+        username: 'Alex',
+      },
+      application: {
+        id: 'app',
+      },
+      guilds: [],
+    });
+    return bot;
+  }
+
+  it('drop a deleted message from Alex memory and the tracker', async () => {
+    const bot = liveBot('u1');
+    const forget = vi.spyOn(bot.chat, 'forgetChannelMessages').mockResolvedValue();
+    const watchForget = vi.spyOn(bot.watch!, 'handleMessageDelete').mockResolvedValue();
+    bot.onDispatch('MESSAGE_DELETE', {
+      id: '900',
+      channel_id: 'c',
+      guild_id: 'g',
+    });
+    await vi.waitFor(() => expect(forget).toHaveBeenCalledWith('c', ['900']));
+    await vi.waitFor(() => expect(watchForget).toHaveBeenCalledWith(['900']));
+  });
+
+  it('drop every id of a bulk delete, ignoring junk', async () => {
+    const bot = liveBot('none');
+    expect(bot.watch).toBeNull();
+    const forget = vi.spyOn(bot.chat, 'forgetChannelMessages').mockResolvedValue();
+    bot.onDispatch('MESSAGE_DELETE_BULK', {
+      ids: ['901', 902, '', '903'],
+      channel_id: 'c',
+      guild_id: 'g',
+    });
+    await vi.waitFor(() => expect(forget).toHaveBeenCalledWith('c', ['901', '903']));
+  });
+});

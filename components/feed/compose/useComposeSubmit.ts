@@ -10,6 +10,7 @@ import { api } from '@/lib/contract/client';
 import { HttpError } from '@/lib/http';
 import { createScheduledApi } from '@/lib/scheduled/scheduled.contract';
 import { useSanctionRefusal } from '@/components/communities/useSanctionRefusal';
+import { useSession } from '@/components/Providers';
 
 /**
  * Everything that sends the composer's contents somewhere: the optimistic home
@@ -45,6 +46,10 @@ export function useComposeSubmit<Draft>({
   const refusalText = useRefusalText();
   const sanctionRefusalText = useSanctionRefusal();
   const { prependItem, removeItem, reconcileItem } = useFeedStore();
+  // Stamped on every outbox write, so the service worker never replays a queued
+  // post under a different account that signs in on this browser later.
+  const { data: session } = useSession();
+  const author = session?.user?.id ?? null;
 
   // Idempotency key -> the optimistic card that is waiting on it (B10). A write
   // the service worker parked keeps its dimmed"posting"row on screen; when the
@@ -61,7 +66,9 @@ export function useComposeSubmit<Draft>({
     if (onPosted) {
       setSubmitting(true);
       try {
-        const { response, data, queued } = await postWithOutbox<Record<string, unknown>>('/api/rmharks', body);
+        const { response, data, queued } = await postWithOutbox<Record<string, unknown>>('/api/rmharks', body, {
+          author,
+        });
         if (queued) {
           toast.info(
             t('post-queued', {
@@ -128,6 +135,7 @@ export function useComposeSubmit<Draft>({
       const { response, data, queued, idempotencyKey } = await postWithOutbox<Record<string, unknown>>(
         '/api/rmharks',
         body,
+        { author },
       );
 
       // Parked by the service worker (B10). The optimistic card STAYS, still in

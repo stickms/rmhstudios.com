@@ -44,6 +44,7 @@ import { checkRateLimit } from '../rate-limit';
 import { partyGames, mintPartyTicket, PARTY_ROOM_GRACE_MS, type PartyMember } from '../party-contract';
 import { PARTY_C2S, PARTY_S2C } from '../../../lib/party/events';
 import { setPartyLookup } from './matchmaking';
+import { randomBytes } from 'node:crypto';
 
 const MAX_PARTY_SIZE = 8;
 
@@ -58,8 +59,19 @@ interface Party {
   id: string;
   leaderId: string;
   members: Map<string, PartyMemberState>; // keyed by userId
+  /**
+   * Who may join: invitee userId -> epoch-ms the invite lapses. The partyId is
+   * not a capability (every invitee and every kicked member has seen it, and it
+   * sits on the invite Notification row), so ACCEPT needs a live invite here.
+   */
+  invites: Map<string, number>;
+  /** Members the leader kicked: they cannot accept their way back in. */
+  kicked: Set<string>;
   createdAt: number;
 }
+
+/** How long an invite stays good (the invite toast is the only way to accept one). */
+export const PARTY_INVITE_LIFETIME_MS = 15 * 60_000;
 
 const parties = new Map<string, Party>();
 const userToParty = new Map<string, string>(); // userId -> partyId
@@ -124,7 +136,7 @@ function socketsForUser(io: Server, userId: string): Socket[] {
 }
 
 function newPartyId(): string {
-  return `pty_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+  return `pty_${Date.now().toString(36)}_${randomBytes(9).toString('base64url')}`;
 }
 
 type PartyMemberRemovedListener = (io: Server, partyId: string, userId: string) => void;
@@ -228,6 +240,8 @@ export function registerPartyHandlers(io: Server, socket: Socket, _ctx?: unknown
           },
         ],
       ]),
+      invites: new Map(),
+      kicked: new Set(),
       createdAt: Date.now(),
     };
     parties.set(id, party);
@@ -291,6 +305,21 @@ export function registerPartyHandlers(io: Server, socket: Socket, _ctx?: unknown
       return;
     }
 
+    // The party may have dissolved, or the inviter left it, during the lookup.
+    if (parties.get(party.id) !== party || !party.members.has(inviterId)) return;
+
+    // A kicked member comes back only if the leader asks them back.
+    if (party.kicked.has(targetId)) {
+      if (party.leaderId !== inviterId) {
+        socket.emit(PARTY_S2C.ERROR, {
+          message: 'Only the party leader can invite them back',
+        });
+        return;
+      }
+      party.kicked.delete(targetId);
+    }
+    party.invites.set(targetId, Date.now() + PARTY_INVITE_LIFETIME_MS);
+
     const invite = {
       partyId: party.id,
       from: {
@@ -331,12 +360,26 @@ export function registerPartyHandlers(io: Server, socket: Socket, _ctx?: unknown
       });
       return;
     }
-    if (party.members.size >= MAX_PARTY_SIZE && !party.members.has(userId)) {
+    const rejoining = party.members.has(userId);
+    if (!rejoining) {
+      // Only someone holding a live invite gets in; a kicked member never does.
+      const expires = party.invites.get(userId);
+      if (expires === undefined || expires <= Date.now() || party.kicked.has(userId)) {
+        if (expires !== undefined && expires <= Date.now()) party.invites.delete(userId);
+        socket.emit(PARTY_S2C.ERROR, {
+          message: 'That invite has expired',
+        });
+        return;
+      }
+    }
+    if (party.members.size >= MAX_PARTY_SIZE && !rejoining) {
       socket.emit(PARTY_S2C.ERROR, {
         message: 'Party is full',
       });
       return;
     }
+    // Single use.
+    party.invites.delete(userId);
 
     // Leave a different party if in one.
     const current = userToParty.get(userId);
@@ -376,6 +419,9 @@ export function registerPartyHandlers(io: Server, socket: Socket, _ctx?: unknown
     if (!party || party.leaderId !== userId || !targetId || targetId === userId) return;
     if (!party.members.has(targetId)) return;
 
+    // Remembered so the partyId they still hold does not let them straight back in.
+    party.kicked.add(targetId);
+    party.invites.delete(targetId);
     for (const s of socketsForUser(io, targetId)) {
       s.leave(roomName(party.id));
       s.emit(PARTY_S2C.DISBANDED, {

@@ -21,6 +21,7 @@ const h = vi.hoisted(() => ({
   rsvp: { groupBy: vi.fn(), findMany: vi.fn() },
   getSession: vi.fn(),
   transaction: vi.fn(),
+  watch: { deleteMany: vi.fn() },
 }));
 
 vi.mock('@/lib/prisma.server', () => ({
@@ -39,6 +40,8 @@ vi.mock('@/lib/prisma.server', () => ({
     eventCohost: { findMany: async () => [] },
     // s06-01: join checks for an active community ban or timeout first.
     communityBan: { findFirst: async () => null },
+    // Leaving a private community drops the member's watch of it in the same transaction.
+    watch: h.watch,
     $transaction: h.transaction,
   },
 }));
@@ -237,6 +240,9 @@ describe('members / announcements / join / pages routes', () => {
     const res = await POST({ params: { slug: 's' }, ...session('me') });
     expect(res.status).toBe(200);
     expect(h.transaction).toHaveBeenCalledTimes(1);
+    expect(h.watch.deleteMany).toHaveBeenCalledWith({
+      where: { userId: 'me', kind: 'community', targetId: expect.any(String) },
+    });
   });
 
   it('pages index + revisions: 404 for a non-member of a private community', async () => {

@@ -208,6 +208,12 @@ vi.mock('@/lib/feed-sse', () => ({
     publish: vi.fn(),
   },
 }));
+/** Block pairs, either direction: `getBlockedAuthorIds(u)` answers everyone u blocked or was blocked by. */
+const blocks = vi.hoisted(() => [] as { blockerId: string; blockedId: string }[]);
+vi.mock('@/lib/moderation.server', () => ({
+  getBlockedAuthorIds: async (userId: string | null) =>
+    blocks.flatMap((b) => (b.blockerId === userId ? [b.blockedId] : b.blockedId === userId ? [b.blockerId] : [])),
+}));
 
 const { createNotification } = await import('@/lib/notifications.server');
 const { notifyMentions } = await import('@/lib/feed/notify-mentions.server');
@@ -235,6 +241,7 @@ function setPref(userId: string, patch: Partial<PrefRow>) {
 beforeEach(() => {
   prefs.rows.clear();
   created.length = 0;
+  blocks.length = 0;
   posts.clear();
   posts.set(ROOT, {
     id: ROOT,
@@ -495,5 +502,64 @@ describe('@mentions fan out with one preference lookup', () => {
       targetUserIds: string[];
     };
     expect(toast.targetUserIds.sort()).toEqual(['open', 'quiet']);
+  });
+});
+
+describe('a block silences the blocked side', () => {
+  const mention = (content: string) =>
+    notifyMentions({
+      content,
+      author: { id: 'bob', name: null, image: null, handle: 'bob' },
+      postId: ROOT,
+      entityType: 'rmhark',
+      entityId: ROOT,
+      link: '/x',
+      timestamp: new Date().toISOString(),
+    });
+
+  // The handle lookup above always resolves `muted`, `open` and `quiet`.
+  it('an @mention reaches neither the live toast nor the notification centre of someone who blocked the author', async () => {
+    blocks.push({ blockerId: 'muted', blockedId: 'bob' });
+    await mention('hi @muted @open @quiet');
+    expect(created.map((c) => c.userId).sort()).toEqual(['open', 'quiet']);
+    const toast = vi.mocked(feedEventBus.publish).mock.calls[0]?.[0] as { targetUserIds: string[] };
+    expect(toast.targetUserIds.sort()).toEqual(['open', 'quiet']);
+  });
+
+  it('holds the other way round too: the author blocked the mentioned user', async () => {
+    blocks.push({ blockerId: 'bob', blockedId: 'open' });
+    await mention('hi @muted @open @quiet');
+    expect(created.map((c) => c.userId).sort()).toEqual(['muted', 'quiet']);
+    const toast = vi.mocked(feedEventBus.publish).mock.calls[0]?.[0] as { targetUserIds: string[] };
+    expect(toast.targetUserIds.sort()).toEqual(['muted', 'quiet']);
+  });
+
+  it('publishes nothing when every mentioned user is on the other side of a block', async () => {
+    blocks.push(
+      { blockerId: 'muted', blockedId: 'bob' },
+      { blockerId: 'bob', blockedId: 'open' },
+      { blockerId: 'quiet', blockedId: 'bob' },
+    );
+    await mention('hi @muted @open @quiet');
+    expect(created).toEqual([]);
+    expect(feedEventBus.publish).not.toHaveBeenCalled();
+  });
+
+  it('createNotification drops any actor-driven notice across a block, in either direction', async () => {
+    blocks.push({ blockerId: 'alice', blockedId: 'bob' });
+    for (const type of ['REPLY', 'COMMENT', 'LIKE', 'REPOST', 'FOLLOW', 'MENTION'] as const) {
+      await createNotification({ userId: 'alice', actorId: 'bob', type });
+      await createNotification({ userId: 'bob', actorId: 'alice', type });
+    }
+    expect(created).toEqual([]);
+    // An unblocked actor still gets through.
+    await createNotification({ userId: 'alice', actorId: 'carol', type: 'REPLY' });
+    expect(created).toEqual([{ userId: 'alice', type: 'REPLY' }]);
+  });
+
+  it('never drops a moderation notice, whoever is named as its actor', async () => {
+    blocks.push({ blockerId: 'alice', blockedId: 'mod' });
+    await createNotification({ userId: 'alice', actorId: 'mod', type: 'SYSTEM', entityType: 'moderation' });
+    expect(created).toEqual([{ userId: 'alice', type: 'SYSTEM' }]);
   });
 });

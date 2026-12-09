@@ -11,7 +11,8 @@ import { z } from 'zod';
 
 /**
  * PATCH  /api/communities/$slug/members/$userId — set a member's role (mods/admins
- *        may toggle MEMBER <-> MOD; the ADMIN creator is immutable here).
+ *        may promote MEMBER -> MOD; only the admin may demote a mod; the ADMIN
+ *        creator is immutable here).
  * DELETE /api/communities/$slug/members/$userId — remove a member (mods/admins;
  *        can't remove the creator, and mods can't remove other mods/admins).
  */
@@ -40,6 +41,11 @@ export const route = apiRoute('/api/communities/$slug/members/$userId', {
     if (!target) return Response.json({ ...refusalBody('COMMUNITY_NOT_A_MEMBER') }, { status: 404 });
     if (target.role === 'ADMIN')
       return Response.json({ ...refusalBody('COMMUNITY_ADMIN_ROLE_LOCKED') }, { status: 400 });
+    // Only the admin can demote a mod, as only the admin can remove or sanction one (DELETE below, bans.server.ts).
+    // Otherwise one mod could demote another and then remove or ban them as a plain member.
+    if (target.role === 'MOD' && actorRole !== 'ADMIN') {
+      return Response.json({ ...refusalBody('COMMUNITY_MOD_REMOVE_OWNER_ONLY') }, { status: 403 });
+    }
 
     await prisma.$transaction(async (tx) => {
       await tx.communityMember.update({
@@ -87,6 +93,12 @@ export const route = apiRoute('/api/communities/$slug/members/$userId', {
       // Remember the removal so a live invite link / instant re-request can't undo it.
       await markRemoved(tx, community.id, params.userId, session.user.id);
       await recordMemberEvent(tx, community.id, params.userId, 'removed');
+      // A private community's watch was granted for membership: it goes with it (watchCommunityPost re-checks too).
+      if (community.isPrivate) {
+        await tx.watch.deleteMany({
+          where: { userId: params.userId, kind: 'community', targetId: community.id },
+        });
+      }
       await logModAction(tx, {
         communityId: community.id,
         actorId: session.user.id,

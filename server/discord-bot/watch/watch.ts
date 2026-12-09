@@ -719,6 +719,18 @@ export class WatchService {
     });
   }
 
+  /**
+   * Messages deleted on Discord: their stored text is cleared so the AI summaries never quote
+   * them. Serialised with the inserts, so a delete that lands right after its create still wins.
+   */
+  async handleMessageDelete(messageIds: string[]): Promise<void> {
+    const ids = messageIds.filter((id) => typeof id === 'string' && id !== '');
+    if (ids.length === 0) return;
+    await this.mu.run(async () => {
+      await this.repo.forgetMessageContent(ids).catch((e) => this.warn('discord_bot.watch_forget_message_failed', e));
+    });
+  }
+
   /** Reactions both ways: given by him, or left on his recorded messages. */
   async handleReaction(e: { user_id?: string; message_id?: string }): Promise<void> {
     const userId = e.user_id ?? '';

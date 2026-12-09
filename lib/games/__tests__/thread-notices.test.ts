@@ -34,7 +34,15 @@ vi.mock('@/lib/prisma.server', async () => {
             .map((u) => ({ id: u!.id })),
       },
       userBlock: {
-        findMany: async ({ where }: { where: { OR: Row[] } }) => {
+        findMany: async ({ where }: { where: { OR?: Row[]; blockerId?: string; blockedId?: string } }) => {
+          // Delivery's block check (getBlockedAuthorIds) reads one side of the pair at a time.
+          if (!where.OR) {
+            return db.blocks.filter(
+              (x) =>
+                (where.blockerId === undefined || x.blockerId === where.blockerId) &&
+                (where.blockedId === undefined || x.blockedId === where.blockedId),
+            );
+          }
           const [a, b] = where.OR as [
             { blockerId: string; blockedId: { in: string[] } },
             { blockedId: string; blockerId: { in: string[] } },
@@ -102,6 +110,7 @@ vi.mock('@/lib/prisma.server', async () => {
   };
 });
 vi.mock('@/lib/cached.server', () => ({
+  cached: (_k: string, _t: number, load: () => Promise<unknown>) => load(),
   cachedNullable: (_k: string, _t: number, load: () => Promise<unknown>) => load(),
   invalidateCached: vi.fn(),
 }));

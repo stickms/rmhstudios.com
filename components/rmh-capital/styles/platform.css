@@ -315,3 +315,13 @@
     margin-block-start: calc(var(--rc-step) * 2.5);
   }
 }
+
+/* A short phone (375x667): three stacked ledger buttons need the room, so the rows above sit closer. */
+@media (max-width: 819px) and (max-height: 720px) {
+  .rmhc-root .rc-pl-beliefs {
+    gap: var(--rc-step);
+  }
+  .rmhc-root .rc-pl-actions {
+    margin-block-start: var(--rc-step);
+  }
+}

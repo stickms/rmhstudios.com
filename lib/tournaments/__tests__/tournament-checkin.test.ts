@@ -109,6 +109,8 @@ function makeDb() {
     },
     // No responsible-play limits set: the entry fee's W8 check passes (lib/wager/escrow.server.ts).
     userPlayLimits: { findUnique: async () => null },
+    // No password reset on record, so the post-recovery hold on stakes does not apply.
+    adminAuditLog: { findFirst: async () => null },
     userProfile: {
       upsert: async ({ where, create, update }: any) => {
         const cur = state.coins.get(where.userId);

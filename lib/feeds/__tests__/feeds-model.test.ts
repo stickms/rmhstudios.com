@@ -22,7 +22,7 @@ vi.mock('@/lib/notifications.server', () => ({ createNotification: h.notify }));
 vi.mock('@/lib/moderation.server', () => ({ getHiddenAuthorIds: async () => [] }));
 vi.mock('@/lib/feed/timeline', () => ({ getMutedWords: async () => [] }));
 
-import { readableByOthers, toFeedSource } from '@/lib/feeds/feeds.server';
+import { paywallReadableWhere, readableByOthers, toFeedSource } from '@/lib/feeds/feeds.server';
 import { fanOutKeywordAlerts } from '@/lib/discovery/alerts.server';
 
 beforeEach(() => {
@@ -85,5 +85,38 @@ describe('fanOutKeywordAlerts', () => {
     });
     expect(n).toBe(0);
     expect(h.hitCreate).not.toHaveBeenCalled();
+  });
+
+  it('never fans out a priced post: no match, no ledger row, no preview of the locked text', async () => {
+    h.feedFindMany.mockResolvedValue([{ ownerId: 'u2', query: 'the' }]);
+    h.hitCreate.mockResolvedValue([{ userId: 'u2' }]);
+    const n = await fanOutKeywordAlerts({
+      id: 'p3',
+      userId: 'u1',
+      content: 'the paid walkthrough text',
+      handle: 'alice',
+      unlockPrice: 50,
+    });
+    expect(n).toBe(0);
+    expect(h.feedFindMany).not.toHaveBeenCalled();
+    expect(h.hitCreate).not.toHaveBeenCalled();
+    expect(h.notify).not.toHaveBeenCalled();
+  });
+});
+
+describe('paywallReadableWhere', () => {
+  it('matches only free posts for an anonymous reader', () => {
+    expect(paywallReadableWhere(null)).toEqual({ OR: [{ unlockPrice: null }, { unlockPrice: { lte: 0 } }] });
+  });
+
+  it('adds the reader’s own posts and the ones they unlocked', () => {
+    expect(paywallReadableWhere('v1')).toEqual({
+      OR: [
+        { unlockPrice: null },
+        { unlockPrice: { lte: 0 } },
+        { userId: 'v1' },
+        { unlocks: { some: { userId: 'v1' } } },
+      ],
+    });
   });
 });

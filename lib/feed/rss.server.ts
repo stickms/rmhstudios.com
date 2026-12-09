@@ -127,7 +127,8 @@ export async function userFeedItems(
   handle: string,
 ): Promise<{ displayName: string; items: RssItem[] } | null> {
   const user = await prisma.user.findFirst({
-    where: { handle },
+    // An account in its deletion grace period is hidden at once: its feed 404s like a missing handle.
+    where: { handle, deletionScheduledAt: null },
     select: { id: true, name: true, handle: true },
   });
   if (!user) return null;

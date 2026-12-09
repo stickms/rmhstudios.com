@@ -280,7 +280,7 @@ describe('cache-control and vary', () => {
     expect(res.headers.get('vary')).toBe('Accept-Encoding, Accept-Language');
   });
 
-  it('emits nothing at all when the route declares no cache', async () => {
+  it('emits nothing at all for an anonymous caller of an auth:"none" route that declares no cache', async () => {
     const h = defineHandler(
       {
         auth: 'none',
@@ -290,10 +290,62 @@ describe('cache-control and vary', () => {
           ok: true,
         }),
     );
-    const res = await call(h);
+    const res = await call(
+      h,
+      req('https://rmhstudios.com/api/test', {
+        headers: {
+          cookie: '',
+        },
+      }),
+    );
     expect(res.headers.get('cache-control')).toBeNull();
     expect(res.headers.get('vary')).toBeNull();
     expect(res.headers.get('etag')).toBeNull();
+  });
+
+  it('marks a viewer-resolving GET with no declared policy private (web cache deception)', async () => {
+    // A response with no Cache-Control is stored by a Cloudflare rule using
+    // `respect_origin` for the default TTL, so `/api/x?y=/assets/1` once put a
+    // signed-in user's JSON in the shared cache.
+    for (const auth of ['required', 'optional', 'admin'] as const) {
+      getSession.mockResolvedValue({ user: { ...SIGNED_IN.user, isAdmin: true } });
+      const h = defineHandler({ auth }, async () => Response.json({ mine: true }));
+      const res = await call(h);
+      expect(res.status, auth).toBe(200);
+      expect(res.headers.get('cache-control'), auth).toBe('private, no-store');
+      expect(res.headers.get('vary'), auth).toBe('Cookie');
+    }
+  });
+
+  it('covers an error body from such a route too', async () => {
+    const h = defineHandler({}, async () => Response.json({ error: 'Not yours' }, { status: 404 }));
+    const res = await call(h);
+    expect(res.status).toBe(404);
+    expect(res.headers.get('cache-control')).toBe('private, no-store');
+  });
+
+  it("never overwrites a handler's own Cache-Control, and keeps its Vary", async () => {
+    const own = defineHandler({}, async () =>
+      Response.json({ ok: true }, { headers: { 'Cache-Control': 'private, max-age=30' } }),
+    );
+    expect((await call(own)).headers.get('cache-control')).toBe('private, max-age=30');
+
+    const varied = defineHandler({}, async () => Response.json({ ok: true }, { headers: { Vary: 'Accept-Language' } }));
+    const res = await call(varied);
+    expect(res.headers.get('cache-control')).toBe('private, no-store');
+    expect(res.headers.get('vary')).toBe('Accept-Language, Cookie');
+  });
+
+  it('uses no-cache when the route opted into ETags, so a 304 still works and repeats it', async () => {
+    const h = defineHandler({ etag: true }, async () => Response.json({ ok: true }));
+    const first = await call(h);
+    expect(first.headers.get('cache-control')).toBe('private, no-cache');
+    const second = await call(
+      h,
+      req('https://rmhstudios.com/api/test', { headers: { 'if-none-match': first.headers.get('etag')! } }),
+    );
+    expect(second.status).toBe(304);
+    expect(second.headers.get('cache-control')).toBe('private, no-cache');
   });
 
   it('a POST gets no cache headers even when the route declares them', async () => {
@@ -382,6 +434,110 @@ describe('cache-control and vary', () => {
     );
     const res = await call(h);
     expect(res.status).toBe(401);
+    expect(res.headers.get('cache-control')).toBeNull();
+  });
+});
+
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Web cache deception (security audit 2026-12). A response with NO Cache-Control
+ * is not "uncacheable at every layer": a CDN rule that makes its URL cache-eligible
+ * (the old Cloudflare `full_uri contains "/assets/"` rule matched
+ * `/api/messages?x=/assets/`) stores it for the CDN's default TTL and hands the
+ * signed-in caller's JSON to whoever asks next. So an undeclared route that may
+ * carry a viewer's data says `private` itself.
+ */
+describe('the private default for an undeclared route', () => {
+  it('marks a signed-in GET on an auth:"required" route private, no-store', async () => {
+    const h = defineHandler({}, async ({ userId }) =>
+      Response.json({
+        userId,
+      }),
+    );
+    const res = await call(h);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('cache-control')).toBe('private, no-store');
+    expect(res.headers.get('etag')).toBeNull();
+  });
+
+  it('marks an auth:"optional" GET private even for an anonymous caller', async () => {
+    getSession.mockResolvedValue(null);
+    const h = defineHandler(
+      {
+        auth: 'optional',
+      },
+      async () =>
+        Response.json({
+          ok: true,
+        }),
+    );
+    const res = await call(
+      h,
+      req('https://rmhstudios.com/api/test', {
+        headers: {
+          cookie: '',
+        },
+      }),
+    );
+    expect(res.headers.get('cache-control')).toBe('private, no-store');
+  });
+
+  it('marks an auth:"none" GET private when the request carries a session cookie', async () => {
+    const h = defineHandler(
+      {
+        auth: 'none',
+      },
+      async () =>
+        Response.json({
+          ok: true,
+        }),
+    );
+    expect((await call(h)).headers.get('cache-control')).toBe('private, no-store');
+  });
+
+  it('marks a non-OK GET private too — an error body can carry the viewer', async () => {
+    const h = defineHandler({}, async () =>
+      Response.json(
+        {
+          error: 'Not found',
+        },
+        {
+          status: 404,
+        },
+      ),
+    );
+    const res = await call(h);
+    expect(res.status).toBe(404);
+    expect(res.headers.get('cache-control')).toBe('private, no-store');
+  });
+
+  it('never overrides a Cache-Control the handler set itself', async () => {
+    const h = defineHandler(
+      {},
+      async () =>
+        new Response('{}', {
+          headers: {
+            'content-type': 'application/json',
+            'cache-control': 'private, max-age=5',
+          },
+        }),
+    );
+    expect((await call(h)).headers.get('cache-control')).toBe('private, max-age=5');
+  });
+
+  it('adds nothing to a mutation', async () => {
+    const h = defineHandler({}, async () =>
+      Response.json({
+        ok: true,
+      }),
+    );
+    const res = await call(
+      h,
+      req('https://rmhstudios.com/api/test', {
+        method: 'POST',
+      }),
+    );
     expect(res.headers.get('cache-control')).toBeNull();
   });
 });
@@ -530,10 +686,45 @@ describe('weak etag and 304', () => {
           ok: true,
         }),
     );
-    const first = await call(h);
+    const anon = (headers: Record<string, string> = {}) =>
+      req('https://rmhstudios.com/api/test', {
+        headers: {
+          cookie: '',
+          ...headers,
+        },
+      });
+    const first = await call(h, anon());
     const etag = first.headers.get('etag');
     expect(etag).toBeTruthy();
     expect(first.headers.get('cache-control')).toBeNull();
+
+    const second = await call(
+      h,
+      anon({
+        'if-none-match': etag!,
+      }),
+    );
+    expect(second.status).toBe(304);
+    // Nothing to repeat, and nothing invented: no policy was ever declared.
+    expect(second.headers.get('cache-control')).toBeNull();
+  });
+
+  it('keeps the private default revalidatable (no-cache, not no-store) and repeats it on the 304', async () => {
+    const h = defineHandler(
+      {
+        auth: 'optional',
+        etag: true,
+      },
+      async () =>
+        Response.json({
+          ok: true,
+        }),
+    );
+    const first = await call(h);
+    const etag = first.headers.get('etag');
+    expect(etag).toBeTruthy();
+    // `no-store` would stop the browser keeping the copy it revalidates.
+    expect(first.headers.get('cache-control')).toBe('private, no-cache');
 
     const second = await call(
       h,
@@ -544,8 +735,7 @@ describe('weak etag and 304', () => {
       }),
     );
     expect(second.status).toBe(304);
-    // Nothing to repeat, and nothing invented: no policy was ever declared.
-    expect(second.headers.get('cache-control')).toBeNull();
+    expect(second.headers.get('cache-control')).toBe('private, no-cache');
   });
 
   it('can be opted out per route while keeping the cache policy', async () => {

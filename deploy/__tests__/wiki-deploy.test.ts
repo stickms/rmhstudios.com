@@ -74,10 +74,13 @@ describe('mediawiki compose service', () => {
     expect(ports[0]).toContain("'127.0.0.1:${PORT_WIKI:-7010}:80'");
   });
 
-  it("gets the site's own database and auth secret, and nothing else from its env file", () => {
+  it("gets the site's own database and the two keys derived from its auth secret, and nothing else", () => {
     expect(wiki).toContain('DATABASE_URL: ${DATABASE_URL:-}');
     expect(wiki).toContain('DATABASE_DIRECT_URL: ${DATABASE_DIRECT_URL:-}');
-    expect(wiki).toContain('BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-}');
+    expect(wiki).toContain('WIKI_SECRET_KEY: ${WIKI_SECRET_KEY:-}');
+    expect(wiki).toContain('WIKI_LOGIN_KEY: ${WIKI_LOGIN_KEY:-}');
+    // BETTER_AUTH_SECRET signs every site session: a MediaWiki bug that reads the environment must not reach it.
+    expect(wiki).not.toContain('BETTER_AUTH_SECRET');
     expect(wiki).toContain('BETTER_AUTH_URL: ${BETTER_AUTH_URL:-https://rmhstudios.com}');
     expect(wiki).not.toContain('env_file');
     expect(wiki).not.toMatch(/MEDIAWIKI_|WIKIJS_/);
@@ -103,26 +106,45 @@ describe('mediawiki compose service', () => {
 });
 
 describe('deploy.sh', () => {
-  // The step itself, from its header to the next step's.
-  const start = deployScript.indexOf('# ── Step 5b: Wiki');
-  const step = deployScript.slice(start, deployScript.indexOf('# ── Step 6: Prune', start));
+  // The wiki's functions, in the best-effort tail that runs beside the bake (before step 4b).
+  const start = deployScript.indexOf('# ── The best-effort tail');
+  const step = deployScript.slice(start, deployScript.indexOf('# ── Step 4b', start));
+  // The work after the release is recorded as a success.
+  const after = deployScript.slice(deployScript.indexOf('post_validated_work() {'));
 
-  it('brings the wiki up after the site has passed its health checks, before pruning', () => {
-    expect(start).toBeGreaterThan(deployScript.indexOf('stage health'));
+  it('starts the wiki beside the bake, and rebuilds it only after the release is validated, before pruning', () => {
     expect(step.length).toBeGreaterThan(0);
+    expect(start).toBeLessThan(deployScript.indexOf('# ── Step 4b'));
+    expect(after.indexOf('deploy_wiki build')).toBeGreaterThan(0);
+    expect(after.indexOf('deploy_wiki build')).toBeLessThan(after.indexOf('prune_prefetch_tags consumed'));
+    expect(deployScript.indexOf('\npost_validated_work ||')).toBeGreaterThan(deployScript.indexOf('\nrelease_event success'));
   });
 
-  it('builds it with a fresh base image, then starts it, in production only', () => {
-    expect(step).toContain('if [ "$ENVIRONMENT" = "production" ]; then');
+  it('builds it with a fresh base image only when it must, then starts it, in production only', () => {
+    expect(step).toContain('[ "$TAIL_STARTED" = 0 ] && [ "$ENVIRONMENT" = production ] || return 0');
+    expect(after).toContain('if [ -n "$WIKI_REBUILD_REASON" ] && [ "$ENVIRONMENT" = "production" ]; then');
     expect(step).toContain('--profile wiki build --pull mediawiki');
     expect(step).toContain('--profile wiki up -d mediawiki');
     expect(step.indexOf('build --pull')).toBeLessThan(step.indexOf('up -d mediawiki'));
+    expect(step).toContain('--profile wiki up -d --no-build mediawiki');
+    expect(step).toContain('rev-parse HEAD:deploy/mediawiki');
   });
 
   it('never fails, stalls or rolls back the site deploy over the wiki', () => {
     expect(step).toMatch(/timeout \d+ "\$DOCKER_BIN" compose/);
     expect(step).toContain('} 2>/dev/null || log "WARNING: the wiki step failed; the site deploy is unaffected."');
+    expect(after).toContain('} 2>/dev/null || log "WARNING: the wiki step failed; the site deploy is unaffected."');
     expect(step).not.toMatch(/\bexit\b|update_deploy_status|rollback_non_web/);
+  });
+
+  it('derives the wiki keys before any wiki compose call, under the labels env.php uses', () => {
+    const fn = step.slice(step.indexOf('deploy_wiki() {'));
+    expect(fn.indexOf('wiki_export_keys')).toBeGreaterThan(0);
+    expect(fn.indexOf('wiki_export_keys')).toBeLessThan(fn.indexOf('--profile wiki'));
+    expect(step).toContain("wiki_derive_key \"$secret\" 'rmhstudios wiki secret key v1'");
+    expect(step).toContain("wiki_derive_key \"$secret\" 'rmhstudios wiki sign-in v1'");
+    expect(env).toContain("const RMH_WIKI_SECRET_LABEL = 'rmhstudios wiki secret key v1';");
+    expect(env).toContain("const RMH_WIKI_LOGIN_LABEL = 'rmhstudios wiki sign-in v1';");
   });
 
   it('reminds the operator of the one host step it cannot take', () => {
@@ -189,6 +211,10 @@ describe('env.php', () => {
 
   it('derives keys from BETTER_AUTH_SECRET, each under its own label', () => {
     expect(code).toContain("hash_hmac( 'sha256', $label, rmhWikiEnv( 'BETTER_AUTH_SECRET' ) )");
+    // ...but takes the keys deploy.sh derived when it has them, so production never passes the secret.
+    expect(code).toContain("RMH_WIKI_SECRET_LABEL => 'WIKI_SECRET_KEY'");
+    expect(code).toContain("RMH_WIKI_LOGIN_LABEL => 'WIKI_LOGIN_KEY'");
+    expect(code.indexOf('getenv( $name )')).toBeLessThan(code.indexOf("rmhWikiEnv( 'BETTER_AUTH_SECRET' )"));
     expect(code).toContain("const RMH_WIKI_SECRET_LABEL = 'rmhstudios wiki secret key v1';");
     expect(code).toContain("const RMH_WIKI_LOGIN_LABEL = 'rmhstudios wiki sign-in v1';");
   });

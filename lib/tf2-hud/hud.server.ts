@@ -120,6 +120,22 @@ function sha1Of(bytes: Uint8Array): string {
   return createHash('sha1').update(bytes).digest('hex');
 }
 
+/** Whether the stored blob holds exactly `bytes` (a missing or unreadable object counts as different). */
+async function storedBytesEqual(
+  blob: { storageKey: string; encoding: string; size: number },
+  bytes: Buffer,
+): Promise<boolean> {
+  if (blob.size !== bytes.length) return false;
+  const object = await getObject(blob.storageKey);
+  if (!object) return false;
+  try {
+    return decodeFromStorage(Buffer.from(object.body), blob.encoding, blob.size).equals(bytes);
+  } catch (e) {
+    if (e instanceof CodecError) return false;
+    throw e;
+  }
+}
+
 async function uniqueSlug(title: string): Promise<string> {
   const base = slugify(title).replace(/_/g, '-').slice(0, 40) || 'hud';
   for (let i = 0; i < 5; i++) {
@@ -246,8 +262,20 @@ export async function storeBlob(
     throw new HudError('Your HUD storage is full. Delete a HUD you no longer need.', 429);
   }
 
-  const existing = await prisma.tf2HudBlob.findUnique({ where: { sha1 }, select: { sha1: true } });
-  if (!existing) {
+  const existing = await prisma.tf2HudBlob.findUnique({
+    where: { sha1 },
+    select: { storageKey: true, encoding: true, size: true },
+  });
+  if (existing) {
+    // SHA-1 is not collision resistant (SHAttered, chosen-prefix collisions), so a matching hash alone must not link
+    // this uploader to someone else's bytes: whoever stored a colliding file first would have it served in place of
+    // theirs. Link only when the stored bytes are the uploaded bytes. missingBlobs() skips blobs the user already
+    // owns, so this read happens once per user per file.
+    if (!(await storedBytesEqual(existing, bytes))) {
+      console.warn(`[tf2-hud] blob ${sha1} upload by ${userId} differs from the stored bytes (possible SHA-1 collision)`);
+      throw new HudError('This file conflicts with a stored file', 409);
+    }
+  } else {
     const packed = encodeForStorage(bytes);
     const storageKey = `${BLOB_PREFIX}${sha1.slice(0, 2)}/${sha1}`;
     await putObject(storageKey, packed.body, 'application/octet-stream');

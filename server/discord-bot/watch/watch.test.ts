@@ -4,6 +4,7 @@
  * day arithmetic, the unions, the seal and the job-hunt rule are pinned exactly.
  */
 import { describe, expect, it } from 'vitest';
+import { Sql, type RawClient } from '../db';
 import { GatewayState } from '../state';
 import { dateKeyIn, zonedTime } from '../tz';
 import { analyzeMessage, matchesJobHunt, truncateRunes } from './analyze';
@@ -24,6 +25,7 @@ import {
   sumDays,
 } from './summary';
 import type { PresenceSession, StatusSession, TypingSession, VoiceSession, WatchMessage } from './types';
+import { WatchRepo } from './repo';
 import { bankFlags, bankPeers, clientsFrom, loadWatchConfig } from './watch';
 
 const NY = 'America/New_York';
@@ -733,5 +735,27 @@ describe('config and the gateway state lookups', () => {
     };
     expect([can('open'), can('locked'), can('mine')]).toEqual([true, false, true]);
     expect(s.channelPermissions('stranger', 'open')).toBeNull();
+  });
+});
+
+describe('deleted messages', () => {
+  it('clear their stored text, keeping the row and its counts', async () => {
+    const execs: Array<[string, unknown[]]> = [];
+    const repo = new WatchRepo(
+      new Sql({
+        $queryRawUnsafe: async () => [],
+        $executeRawUnsafe: async (sql: string, ...values: unknown[]) => {
+          execs.push([sql, values]);
+          return 1;
+        },
+      } as unknown as RawClient),
+    );
+    expect(await repo.forgetMessageContent([])).toBe(0);
+    expect(execs).toEqual([]);
+    await repo.forgetMessageContent(['1', '2']);
+    expect(execs).toHaveLength(1);
+    expect(execs[0]![0]).toMatch(/UPDATE "discord_watch_message" SET "content"=NULL/);
+    expect(execs[0]![0]).not.toMatch(/DELETE/);
+    expect(execs[0]![1]).toEqual([['1', '2']]);
   });
 });

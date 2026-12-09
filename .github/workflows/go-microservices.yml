@@ -2,7 +2,7 @@ name: go-microservices
 
 on:
   # Pull requests only: every push to main already runs the same `bazelisk test //go-services/...`
-  # in deploy.yml's `go-test` job, which also gates the release.
+  # in deploy.yml's `go-test` job (go-test.yml), which also gates the release.
   pull_request:
     paths:
       - "go-services/**"

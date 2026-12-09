@@ -125,7 +125,12 @@ export async function signUp(label: string): Promise<TestUser & { client: Client
   const client = new Client();
   const email = uniqueEmail(label);
   const name = `Integ ${label}`;
-  const res = await client.post('/api/auth/sign-up/email', { email, password: PASSWORD, name });
+  // Each sign-up comes from its own address, as real users do. The auth limiter allows 10 sign-ups a minute per address
+  // (lib/auth.ts), and the suite signs up 11 accounts in well under a minute; better-auth reads a single
+  // x-forwarded-for value as the client, which is how Apache hands the address over in production. 198.18.0.0/15 is
+  // reserved for benchmarking, so these addresses mean nothing anywhere.
+  const address = `198.18.${Math.floor(Math.random() * 256)}.${1 + Math.floor(Math.random() * 254)}`;
+  const res = await client.post('/api/auth/sign-up/email', { email, password: PASSWORD, name }, { 'x-forwarded-for': address });
   if (res.status !== 200 || !res.body?.user?.id) {
     throw new Error(`sign-up for ${label} failed: HTTP ${res.status} ${JSON.stringify(res.body)}`);
   }

@@ -214,6 +214,8 @@ const CONVERTED: [string, ErrorCode][] = [
   ['lib/feed/api/rmharks.$id.bookmark.server.ts', 'POST_NOT_FOUND'],
   ['lib/feed/api/rmharks.$id.comment.server.ts', 'POST_NOT_FOUND'],
   ['lib/feed/api/rmharks.$id.comment.server.ts', 'POST_REPLY_LIMITED'],
+  ['lib/feed/api/rmharks.$id.history.server.ts', 'POST_LOCKED'],
+  ['lib/feed/api/rmharks.$id.history.server.ts', 'POST_NOT_FOUND'],
   ['lib/feed/api/rmharks.$id.like.server.ts', 'POST_NOT_FOUND'],
   ['lib/feed/api/rmharks.$id.mute.server.ts', 'POST_NOT_FOUND'],
   ['lib/feed/api/rmharks.$id.quotes.server.ts', 'POST_NOT_FOUND'],

@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
+import { stringParams } from '@/lib/route/server-fn-input';
 import { getRequest } from '@tanstack/react-start/server';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -18,7 +19,7 @@ import { getInvitePreview, type InvitePreview } from '@/lib/communities/invite-p
 // Resolve the invite on the server so a bad code never renders anything about
 // the community, and a valid one renders the locked preview at first paint.
 const fetchInvite = createServerFn({ method: 'GET' })
-  .validator((input: { slug: string; code: string }) => input)
+  .validator(stringParams('slug', 'code'))
   .handler(async ({ data }): Promise<InvitePreview> => {
     const session = await getRequestSession();
     return getInvitePreview(getRequest(), data.slug, data.code, session?.user?.id ?? null);

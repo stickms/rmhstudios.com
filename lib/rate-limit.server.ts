@@ -21,6 +21,7 @@
  */
 
 import { redisRateLimit } from '@/lib/redis.server';
+import { rateLimitAddress } from '@/lib/api/ip-allowlist';
 import {
   rateLimit,
   getClientIp,
@@ -92,9 +93,11 @@ export function distributedLimitsAvailable(): boolean {
  *
  * `defineHandler` calls this instead of the synchronous `withRateLimit`, so
  * every wrapped route gets cross-process limiting without changing its own
- * code. The key is still always derived from `getClientIp(request)`; callers
- * get `scope` and nothing else, which is the invariant that stopped routes
- * reaching for the wrong request field in the first place.
+ * code. The key is still always derived from `getClientIp(request)` (IPv6
+ * grouped to its /64, as `rateLimitKey` in lib/rate-limit.ts), or is the
+ * `scope` alone when one is given; callers get `scope` and nothing else, which
+ * is the invariant that stopped routes reaching for the wrong request field in
+ * the first place.
  *
  * Returns a ready-to-return 429 `Response`, or `null` to proceed.
  */
@@ -104,8 +107,9 @@ export async function withRateLimitAsync(
   opts: WithRateLimitOptions = {},
 ): Promise<Response | null> {
   const preset = RATE_LIMIT_POLICIES[policy];
-  const ip = getClientIp(request);
-  const identity = opts.scope ? `${opts.scope}:${ip}` : ip;
+  // Same key as `rateLimitKey` (lib/rate-limit.ts), built here from the two primitives: a scope is the subject
+  // alone, never `subject:address`, so a member cannot refresh their limit by changing address.
+  const identity = opts.scope ? `u:${opts.scope}` : rateLimitAddress(getClientIp(request));
 
   const result = await checkRateLimit(identity, {
     limit: opts.limit ?? preset.limit,

@@ -64,9 +64,11 @@ BAKE_RESTART_WATCH_SECONDS="${BAKE_RESTART_WATCH_SECONDS:-300}"
 BAKE_PREEMPT="${BAKE_PREEMPT:-1}"
 BAKE_PREEMPT_MIN_SECONDS="${BAKE_PREEMPT_MIN_SECONDS:-$(( BAKE_GRACE_SECONDS + 2 * ${BAKE_INTERVAL:-20} ))}"
 # The least lock-wait budget a waiting request must have left for it to cut the bake short. A waiter
-# gives up on the lock DEPLOY_LOCK_WAIT_SECONDS (2700 s) after it arrived, and this deploy still has
-# its health checks (up to five minutes, plus a 90 s second look) and clean-up to run after the bake;
-# a waiter that would time out before this deploy releases the lock never ships.
+# gives up on the lock DEPLOY_LOCK_WAIT_SECONDS (2700 s) after it arrived. deploy.sh runs its health
+# checks (up to five minutes, plus a 90 s second look) beside the bake, but they can outlast it, and
+# its clean-up, success notifications and prunes run before it releases the lock (DEPLOY_ASYNC_BAKE=0
+# puts all of it after the bake); a waiter that would time out before this deploy releases the lock
+# never ships.
 BAKE_PREEMPT_WAITER_MIN_LOCK_SECONDS="${BAKE_PREEMPT_WAITER_MIN_LOCK_SECONDS:-900}"
 
 bake_policy_init() {

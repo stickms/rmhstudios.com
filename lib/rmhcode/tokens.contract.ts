@@ -56,6 +56,8 @@ export const revokeRmhCodeTokenApi = endpoint<{
 export const initiateRmhCodeAuthApi = endpoint<{
   body: {
     sessionId: string;
+    /** The CLI's loopback listener the page will redirect to; no token is minted for any other callback. */
+    callback: string;
   };
   res: {
     token: string;

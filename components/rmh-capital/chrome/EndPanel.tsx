@@ -8,7 +8,7 @@
  *   links (Firm, Record, Connect: named for assistive tech, printed with no heading), set at one size that follows the
  *   screen's height;
  * - the foot: the disclaimer, the satire notice (this is the only place it appears), the copyright line and "Back to
- *   RMH Studios", the screen's one hero glass control.
+ *   RMH Studios", a secondary ledger line.
  *
  * `<Tape>` renders it as the track's last panel. It is exactly one screen wide, so the tape's farthest position is
  * its start: End lands on it, Forward is then disabled and the count reads n / n. Once the rail's marker is over it,
@@ -16,10 +16,7 @@
  * phone it is one screen with nothing to scroll: the name, the motto with the satire notice under it, the links, the
  * copyright and the way back (the disclaimer too where the screen is tall enough).
  */
-import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { glassClass } from '../glass/Glass';
-import { useGlass } from '../glass/useGlass';
 import { Ink } from '../ink/Ink';
 import { HexMark } from '../scene/hex/HexMark';
 import { Panel } from '../tape/Panel';
@@ -35,14 +32,14 @@ function splitWord(word: string): [string, string] {
   return i > 0 ? [word.slice(0, i), word.slice(i + 1)] : [word, ''];
 }
 
-/** The way out of the microsite: a plain link (RMH Studios is not a route of this site), in solid hero glass. */
+/** The way out of the microsite: a plain link (RMH Studios is not a route of this site), as a secondary ledger line. */
 function BackToStudios() {
   const { t } = useTranslation('c-rmh-capital');
-  const ref = useRef<HTMLAnchorElement>(null);
-  useGlass(ref, 'cta-hero');
   return (
-    <a ref={ref} className={`rc-cta rc-cta--solid ${glassClass('solid')} rc-endp-back`} href="/">
-      <span className="rc-cta-label">{t('ax-chrome-back-studios', { defaultValue: 'Back to RMH Studios' })}</span>
+    <a className="rc-cta rc-cta--line rc-endp-back" href="/">
+      <span className="rc-cta-label rc-t-head">
+        {t('ax-chrome-back-studios', { defaultValue: 'Back to RMH Studios' })}
+      </span>
     </a>
   );
 }

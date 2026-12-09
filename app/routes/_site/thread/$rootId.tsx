@@ -1,5 +1,6 @@
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
+import { stringParam } from '@/lib/route/server-fn-input';
 import { ThreadView } from '@/components/feed/ThreadView';
 import { getRequestSession } from '@/lib/auth-session.server';
 import { getThread } from '@/lib/feed/thread.server';
@@ -7,7 +8,7 @@ import { OG_IMAGE_HEIGHT, OG_IMAGE_WIDTH, ogCardPath, SITE_URL } from '@/lib/seo
 import type { FeedItem } from '@/lib/feed-types';
 
 const fetchThread = createServerFn({ method: 'GET' })
-  .validator((rootId: string) => rootId)
+  .validator(stringParam)
   .handler(async ({ data: rootId }) => {
     const session = await getRequestSession();
     return getThread(rootId, session?.user.id ?? null);

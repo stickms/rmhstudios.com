@@ -38,7 +38,8 @@ export async function searchMentionUsers(q: string, viewerId: string | undefined
       LIMIT 50`);
     candidates = rows.length
       ? await prisma.user.findMany({
-          where: { id: { in: rows.map((r) => r.id) } },
+          // An account in its deletion grace period is hidden at once, so it is never suggested.
+          where: { id: { in: rows.map((r) => r.id) }, deletionScheduledAt: null },
           select: userDisplaySelect,
         })
       : [];
@@ -75,13 +76,13 @@ export async function searchMentionUsers(q: string, viewerId: string | undefined
       .slice(0, 50);
     candidates = graphIds.length
       ? await prisma.user.findMany({
-          where: { id: { in: graphIds }, handle: { not: null } },
+          where: { id: { in: graphIds }, handle: { not: null }, deletionScheduledAt: null },
           select: userDisplaySelect,
         })
       : [];
   } else {
     candidates = await prisma.user.findMany({
-      where: { handle: { not: null } },
+      where: { handle: { not: null }, deletionScheduledAt: null },
       select: userDisplaySelect,
       orderBy: [{ followerCount: 'desc' }, { id: 'asc' }],
       take: 50,

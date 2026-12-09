@@ -20,7 +20,7 @@ import { prisma } from '@/lib/prisma.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { createNotification } from '@/lib/notifications.server';
 import { recordAdminActionIn } from '@/lib/admin-audit.server';
-import { TournamentError } from './tournament-error';
+import { TournamentError, hostIsPlayerError } from './tournament-error';
 import { settleMatch } from './tournament.server';
 import { clearClaimAfterSettle } from './match-results.server';
 import {
@@ -126,9 +126,12 @@ function assertHost(
     isAdmin?: boolean;
   },
 ): void {
-  if (l.tournament.createdById !== opts.byUserId && !opts.isAdmin) {
+  if (opts.isAdmin) return;
+  if (l.tournament.createdById !== opts.byUserId) {
     throw new TournamentError('Only the host can do this', 'FORBIDDEN', 403);
   }
+  // A host who plays in this match cannot set its time or award it to themselves.
+  if ([...l.users.values()].includes(opts.byUserId)) throw hostIsPlayerError();
 }
 
 function link(tournamentId: string): string {

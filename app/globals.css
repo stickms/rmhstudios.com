@@ -36,21 +36,35 @@
 /* Tests never ship, and their fixtures are full of class-like strings. */
 @source not "../**/__tests__";
 @source not "../**/*.test.{ts,tsx}";
-/* MEASURED AND REJECTED (2026-08-13): also excluding `../locales`, `../data`,
-   `../prisma` and `../public`.
+/* The rest of the tree is excluded for the BUILD'S sake, not the sheet's. Each sheet's scan
+   walks the whole context (the Docker context has no .gitignore, so nothing else trims it):
+   20,525 files, 4,946 of them under public/, about 4.8 s of oxide scan per sheet on 4 cores.
+   With these lines a sheet scans about 6,000 to 11,000 files in 0.8 s (measured 2026-12-09:
+   the oxide Scanner set up as @tailwindcss/vite sets it up, over a copy of the image's
+   context).
 
-   The theory was sound and the arithmetic looked convincing: Tailwind's scanner
-   extracts candidate tokens from any text file, and it cannot tell a class name
-   from an English word — `locales/en` alone contains `start` (94×), `right`
-   (60), `left` (47), `table` (45), plus `block`, `grid`, `center`, `hidden`,
-   `invisible`, `static`, `auto`, `contents`, every one of them a real utility
-   name. Times 16 locales, all landing in the render-blocking sheet.
-
-   Built both ways: **477,274 → 477,237 bytes. 37 bytes.** Those directories
-   were contributing essentially nothing — every token they could mint is
-   already minted by a component that genuinely uses it, so the "extra"
-   utilities were never extra. Don't re-derive this from the word counts; they
-   are real and they still do not matter. */
+   It is NOT a byte saving, and was rejected as one (2026-08-13): excluding `../locales`,
+   `../data`, `../prisma` and `../public` changed the sheet by 37 bytes, because every word
+   they contain that is also a utility (`grid`, `hidden`, `block`, ...) is already minted by a
+   component that uses it. The 2026-12-09 audit of what these lines drop from either sheet
+   found only junk: arbitrary values the lint rules quote as examples of what they forbid
+   (eslint-local-rules: `bg-red-500`, `transition-all`, `rounded-[3px]`, `text-[rgb(0,0,0)]`
+   ...) and `grid!` from a locale string. No class is set from data/, server/, prisma/ or a
+   public/*.html page into a document that loads these sheets. A directory whose files DO
+   carry class names for the site (a component, a catalog entry) belongs under app/,
+   components/, features/, lib/, hooks/ or stores/, which stay scanned. */
+@source not "../public";
+@source not "../data";
+@source not "../locales";
+@source not "../prisma";
+@source not "../eslint-local-rules";
+@source not "../exchange";
+@source not "../packages";
+@source not "../patches";
+@source not "../vendor";
+@source not "../rmhcode";
+@source not "../bazel";
+@source not "../lint-baseline";
 
 @import './globals/tokens-themes.css';
 @import './globals/comfort-suite.css';

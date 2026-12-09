@@ -289,26 +289,52 @@ oncall_deploy() {
 # INTERNAL_API_SECRET from $ENV_FILE). Best effort: a few seconds at most, and
 # a failure only means no marker on the graphs.
 record_deploy_event() {
-    local status="$1" reason="$2" secret url
+    local status="$1" reason="$2" secret
     secret="${INTERNAL_API_SECRET:-}"
     [ -n "$secret" ] || secret=$(grep -E '^INTERNAL_API_SECRET=' "$ENV_FILE" 2>/dev/null | tail -n1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//' || true)
     [ -n "$secret" ] || return 0
-    url="${DEPLOY_EVENT_URL:-https://rmhstudios.com/api/internal/ops/deploy-event}"
     local body
     body=$(printf '{"sha":"%s","status":"%s","detail":"%s"}' "${DEPLOY_SHORT_HASH:-unknown}" "$status" \
         "$(printf '%s' "$reason" | tr -d '"\\' | tr '\n\t' '  ' | cut -c1-280)")
-    curl -fsS --max-time 8 -X POST "$url" -H 'content-type: application/json' \
-        -H @<(printf 'x-internal-secret: %s\n' "$secret") --data-binary "$body" >/dev/null 2>&1 \
-        || log "WARNING: could not record the deploy event (no marker on the graphs)."
+    # Over loopback through Apache by default (Host picks the vhost; Apache proxies to the live web colour), so
+    # INTERNAL_API_SECRET never crosses Cloudflare or the Cloudflare-to-origin hop. Only a 200 counts: an Apache
+    # redirect or error page falls back to the public URL. DEPLOY_EVENT_URL, when set, is the only URL used.
+    post_event() { # <url> [Host header value]
+        local code
+        code=$(curl -sS --max-time 8 --max-redirs 0 -o /dev/null -w '%{http_code}' -X POST "$1" \
+            ${2:+-H "Host: $2"} -H 'content-type: application/json' \
+            -H @<(printf 'x-internal-secret: %s\n' "$secret") --data-binary "$body" 2>/dev/null) || code=000
+        [ "$code" = 200 ]
+    }
+    if [ -n "${DEPLOY_EVENT_URL:-}" ]; then
+        post_event "$DEPLOY_EVENT_URL"
+    else
+        post_event "http://127.0.0.1/api/internal/ops/deploy-event" "${DEPLOY_EVENT_HOST:-rmhstudios.com}" \
+            || post_event "https://rmhstudios.com/api/internal/ops/deploy-event"
+    fi || log "WARNING: could not record the deploy event (no marker on the graphs)."
 }
 
 update_deploy_status() {
+    flush_deferred_steps
+    release_event "$1"
+    DEPLOY_REPORTED=1
+    notify_deploy_status "$@"
+}
+
+# The people-facing half of a result: on-call, the graph marker, the Discord card with the deploy log attached.
+notify_deploy_status() {
+    oncall_deploy "$1" "${2:-}"
+    notify_deploy_card "$@"
+}
+
+# The graph marker and the Discord card. A success sends them from a background job started the moment the release
+# is recorded as a success (the end of this script), with a copy of the log up to that moment, so neither the lock
+# nor the work after `validated` waits on Discord; that job sets STAGE_NOW to the moment of success, so the card's
+# times stop there. The success's on-call resolves are sent inline, under the lock (see the end of this script).
+notify_deploy_card() {
     local status="$1"  # "success", "fail", or "rolledback" (web auto-rolled back)
     local reason="${2:-}"  # optional failure reason
 
-    release_event "$status"
-    DEPLOY_REPORTED=1
-    oncall_deploy "$status" "$reason"
     record_deploy_event "$status" "$reason"
 
     [ -z "$DISCORD_WEBHOOK" ] && return 0
@@ -320,7 +346,7 @@ update_deploy_status() {
 
     if [ "$status" = "success" ]; then
         local elapsed mins secs
-        elapsed=$(( $(date +%s) - DEPLOY_START_TIME ))
+        elapsed=$(( ${STAGE_NOW:-$(date +%s)} - DEPLOY_START_TIME ))
         mins=$(( elapsed / 60 ))
         secs=$(( elapsed % 60 ))
         color=65280    # green
@@ -385,6 +411,109 @@ exchange_enabled() {
     [ -n "$(env_file_value RMX_INTERNAL_SECRET)" ]
 }
 
+# ── Helper: size the DB pools in the live web container ─────────────────────
+# Step 3b runs scripts/db-connection-budget.mjs, which reads the server's max_connections. It used to start a throwaway
+# container from the new web image for it: 2-4 s on an idle host, 33-36 s during a deploy while dockerd extracts the
+# pull, which was most of the migrate stage. The answer depends only on that server setting, the database settings
+# the web service is created with (env file, docker-compose.yml) and the script, so while those are the same this
+# asks the web container that is already serving instead (`docker exec`, about 1-2 s), in the
+# background from the start of the pull stage, and step 3b joins it. The script is this release's copy from the
+# checkout, piped in on stdin (the container's own is the previous release's); `pg` resolves from /app/node_modules.
+# The pool variables are passed as compose would set them for a NEW web container (shell environment, then the env
+# file, then the script's defaults, which are compose's): the live one may run with pools an earlier plan shrank.
+# Every doubt falls back to the throwaway container, as before: no running live container, an env file,
+# docker-compose.yml or hotswap-web.sh changed since that container was created, database settings in it that differ
+# from the env file (live_web_pool_refusal), an exec that fails or times out, or an answer
+# without a `db-budget:` line or with "could not read max_connections". DEPLOY_POOL_PLAN_LIVE=0 turns it off.
+ACTIVE_CONF="${ACTIVE_CONF:-/home/rmhstudios/rmhstudios-web-active.conf}"
+POOL_PLAN_PID=""
+POOL_PLAN_FILE=""
+POOL_PLAN_LIVE=""
+POOL_PLAN_FALLBACK_REASON="the live web container was not asked"
+# The web container Apache routes to, by deploy/hotswap-web.sh's rule: the port in ACTIVE_CONF, blue when there is none.
+live_web_container_name() {
+    local port="$PORT_WEB" p
+    if [ -f "$ACTIVE_CONF" ]; then
+        p=$(grep -oE 'WEB_UPSTREAM_PORT[[:space:]]+[0-9]+' "$ACTIVE_CONF" 2>/dev/null | grep -oE '[0-9]+' | head -n1 || true)
+        [ -z "$p" ] || port="$p"
+    fi
+    if [ "$port" = "$PORT_WEB" ]; then echo "${PROJECT_NAME}-web-blue"; else echo "${PROJECT_NAME}-web-green"; fi
+}
+# Why the live container cannot answer for a new one; nothing when it can. A container's environment, networks and
+# extra hosts are fixed when it is CREATED (by hotswap-web.sh's `compose run` of docker-compose.yml's web service,
+# with the env file); a restart (a reboot, dockerd, the hotswap's `docker start` of the old container on a rollback)
+# keeps them, so the times are compared with `.Created`, never `.State.StartedAt`. The live answer is refused when
+# the env file, docker-compose.yml or deploy/hotswap-web.sh changed after the container was created (git rewrites a
+# checked-out file only when its content changes, so this release changing either file, or any release since that
+# container, refuses it), and when the container's own DATABASE_URL / DATABASE_DIRECT_URL, the two values
+# db-connection-budget.mjs reads, differ from the env file's. Those values are compared here and never printed.
+live_web_pool_refusal() {
+    local name="$1" running="" created="" created_s file file_m line live_url="" live_direct=""
+    read -r running created < <("$DOCKER_BIN" inspect -f '{{.State.Running}} {{.Created}}' "$name" 2>/dev/null || true) || true
+    [ "$running" = true ] || { echo "no running live web container (${name})"; return 0; }
+    created_s=$(date -d "$created" +%s 2>/dev/null) || { echo "cannot read when ${name} was created (${created:-?})"; return 0; }
+    for file in "$ENV_FILE" "$REPO_DIR/docker-compose.yml" "$REPO_DIR/deploy/hotswap-web.sh"; do
+        file_m=$(stat -c %Y "$file" 2>/dev/null) || { echo "cannot read the time of ${file#"$REPO_DIR"/}"; return 0; }
+        [ "$file_m" -lt "$created_s" ] || { echo "${file#"$REPO_DIR"/} changed after ${name} was created"; return 0; }
+    done
+    while IFS= read -r line; do
+        case "$line" in
+            DATABASE_URL=*) live_url="${line#DATABASE_URL=}" ;;
+            DATABASE_DIRECT_URL=*) live_direct="${line#DATABASE_DIRECT_URL=}" ;;
+        esac
+    done < <("$DOCKER_BIN" inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$name" 2>/dev/null || true)
+    if [ "$live_url" != "$(env_file_value DATABASE_URL)" ] || [ "$live_direct" != "$(env_file_value DATABASE_DIRECT_URL)" ]; then
+        echo "${name} holds database settings that differ from ${ENV_FILE}"
+    fi
+    return 0
+}
+start_pool_plan_in_live_web() {
+    local script="$REPO_DIR/scripts/db-connection-budget.mjs" name why
+    [ "${DEPLOY_POOL_PLAN_LIVE:-1}" = 1 ] || { POOL_PLAN_FALLBACK_REASON="DEPLOY_POOL_PLAN_LIVE=0"; return 0; }
+    [ -f "$script" ] || return 0
+    name=$(live_web_container_name)
+    why=$(live_web_pool_refusal "$name")
+    if [ -n "$why" ]; then POOL_PLAN_FALLBACK_REASON="$why"; return 0; fi
+    POOL_PLAN_FILE=$(mktemp /tmp/deploy-pool-plan.XXXXXX) || return 0
+    local -a env_args=(
+        -e "DATABASE_POOL_SIZE=${DATABASE_POOL_SIZE:-$(env_file_value DATABASE_POOL_SIZE)}"
+        -e "NITRO_CLUSTER_WORKERS=${WEB_WORKERS:-$(env_file_value WEB_WORKERS)}"
+        -e "SERVER_DB_POOL_SIZE=$(env_file_value SERVER_DB_POOL_SIZE)"
+        -e "AUTH_DB_POOL_SIZE=$(env_file_value AUTH_DB_POOL_SIZE)"
+        -e "JOBS_DB_POOL_SIZE=$(env_file_value JOBS_DB_POOL_SIZE)"
+    )
+    POOL_PLAN_LIVE="$name"
+    log "Asking the live web container ${name} for the DB pool plan while the images pull..."
+    (
+        exec 200>&-
+        t0=$(date +%s); rc=0
+        timeout "${DEPLOY_POOL_PLAN_TIMEOUT_SECONDS:-60}" "$DOCKER_BIN" exec -i -w /app "${env_args[@]}" "$name" \
+            node --input-type=module - < "$script" > "$POOL_PLAN_FILE" 2>&1 || rc=$?
+        echo "$rc $(( $(date +%s) - t0 ))" > "${POOL_PLAN_FILE}.rc"
+    ) &
+    POOL_PLAN_PID=$!
+}
+# Waits for the live container's answer. Returns 0 with POOL_PLAN / POOL_PLAN_EXIT set when it is usable; 1 (with
+# POOL_PLAN_FALLBACK_REASON) when step 3b must ask a throwaway container instead.
+join_pool_plan_in_live_web() {
+    local rc=1 secs='?' out=""
+    [ -n "$POOL_PLAN_PID" ] || return 1
+    wait "$POOL_PLAN_PID" 2>/dev/null || true
+    POOL_PLAN_PID=""
+    [ ! -s "${POOL_PLAN_FILE}.rc" ] || read -r rc secs < "${POOL_PLAN_FILE}.rc" || true
+    out=$(cat "$POOL_PLAN_FILE" 2>/dev/null || true)
+    rm -f "$POOL_PLAN_FILE" "${POOL_PLAN_FILE}.rc"
+    if [ "$rc" = 0 ] && [[ "$out" == *"db-budget:"* ]] && [[ "$out" != *"could not read max_connections"* ]]; then
+        log "  The live web container ${POOL_PLAN_LIVE} answered in ${secs}s."
+        POOL_PLAN="$out"
+        POOL_PLAN_EXIT=0
+        return 0
+    fi
+    POOL_PLAN_FALLBACK_REASON="the live web container ${POOL_PLAN_LIVE} did not answer usably (exit ${rc}, ${secs}s)"
+    [ -z "$out" ] || printf '%s\n' "$out" | tail -n 5 | sed 's/^/    live: /'
+    return 1
+}
+
 # ── Helper: prune stale SHA-tagged rollback images ──────────────────────────
 # Each deploy tags ${IMAGE_NAME}:${GIT_SHA} for instant rollback. These images
 # are large (full node_modules + .output + Chromium on the slim image, multiple GB each) and
@@ -425,6 +554,9 @@ prune_rollback_images() {
 #   - it was prefetched for an OLDER CI run than this release: that run's release is superseded, since deploy.sh never
 #     deploys an ancestor of the live release (run 0, a prefetch with no run id, is left to the age rule);
 #   - it is older than PREFETCH_TAG_TTL_SECONDS (default 7200), a prefetch whose release never came.
+# A pull request's prefetch tag (<repository>:prefetch-pr<n>-<epoch>-<digest 12 hex>, sent before its merge) carries no
+# run id, so only `consumed` and the age rule drop it here: other open pull requests' prefetches stay for their own
+# releases. deploy/prefetch-images.sh keeps at most a few of them and drops a closed pull request's.
 # A tag on this release's digests is never dropped before `consumed`, and one from a NEWER run (CI pushed the next
 # release while this one deployed) is kept for that release.
 prune_prefetch_tags() {
@@ -441,8 +573,14 @@ prune_prefetch_tags() {
     fi
     for repo in "$GHCR_IMAGE" "$GHCR_IMAGE_FULL" "$GHCR_IMAGE_EXCHANGE"; do
         while read -r tag id; do
-            [[ "$tag" =~ ^prefetch-([0-9]{1,18})-([0-9]{1,12})-([0-9a-f]{12})$ ]] || continue
-            run="${BASH_REMATCH[1]}"; epoch="${BASH_REMATCH[2]}"; hex="${BASH_REMATCH[3]}"
+            if [[ "$tag" =~ ^prefetch-pr[0-9]{1,10}-([0-9]{1,12})-([0-9a-f]{12})$ ]]; then
+                # A pull request's prefetch (candidate-image.yml): no run id, so only `consumed` and the age rule apply.
+                run=0; epoch="${BASH_REMATCH[1]}"; hex="${BASH_REMATCH[2]}"
+            elif [[ "$tag" =~ ^prefetch-([0-9]{1,18})-([0-9]{1,12})-([0-9a-f]{12})$ ]]; then
+                run="${BASH_REMATCH[1]}"; epoch="${BASH_REMATCH[2]}"; hex="${BASH_REMATCH[3]}"
+            else
+                continue
+            fi
             why=""
             if [ "$consumed" = consumed ] && { [[ "$own" == *" $hex "* ]] || [[ -n "$id" && "$ids" == *" $id "* ]]; }; then
                 why="consumed by this release"
@@ -553,12 +691,26 @@ total_disk_gb() {
 
 cleanup() {
     local rc=$?
-    if [ "$rc" -ne 0 ] && [ "$DEPLOY_REPORTED" = 0 ]; then release_event fail || true; fi
+    # A web hotswap still running (its bake, under DEPLOY_ASYNC_BAKE, or a stop in the middle of the swap) ends before
+    # this script, and so before the deploy lock is released: a newer deploy would otherwise take the spare colour,
+    # which holds the bake's stopped rollback target. Its events are still journaled, and a bake that ends after the
+    # release's success is reported below.
+    if [ -n "${HOTSWAP_FD:-}" ] && [ "${HOTSWAP_DONE:-1}" = 0 ] && declare -F pump_hotswap > /dev/null; then
+        log "Waiting for the web hotswap to end before exiting (exit ${rc})..."
+        pump_hotswap || true
+    fi
+    # A prepared web container that was never flipped to is removed (the live one is never touched).
+    if [ "${WEB_FLIP_STARTED:-1}" = 0 ] && declare -F discard_web_prepare > /dev/null; then
+        discard_web_prepare "the deploy is exiting (exit ${rc}) before its flip" || true
+    fi
+    if [ "$rc" -ne 0 ] && [ "$DEPLOY_REPORTED" = 0 ]; then flush_deferred_steps || true; release_event fail || true; fi
     if [ -n "${BG_HEALTH_PID:-}" ]; then kill "$BG_HEALTH_PID" 2>/dev/null || true; wait "$BG_HEALTH_PID" 2>/dev/null || true; fi
-    [ -z "${HEALTH_RESULT_FILE:-}" ] || rm -f "$HEALTH_RESULT_FILE" "${HEALTH_RESULT_FILE}.workers"
+    if [ -n "${POOL_PLAN_PID:-}" ]; then kill "$POOL_PLAN_PID" 2>/dev/null || true; wait "$POOL_PLAN_PID" 2>/dev/null || true; fi
+    [ -z "${POOL_PLAN_FILE:-}" ] || rm -f "$POOL_PLAN_FILE" "${POOL_PLAN_FILE}.rc"
     # A deploy that announced itself but exits without a final status (an
     # unexpected `set -e` failure, a kill) would otherwise sit at "deploying"
-    # forever with nobody told.
+    # forever with nobody told. Sent before the tail is joined, which can wait for a
+    # `compose up` already under way.
     if [ "$DEPLOY_IN_PROGRESS" = 1 ] && [ "$DEPLOY_REPORTED" = 0 ] && [ -f "${REPO_DIR}/deploy/oncall-send.sh" ]; then
         bash "${REPO_DIR}/deploy/oncall-send.sh" alert firing D04 2 "Deploy died without reporting a result" \
             "Commit ${DEPLOY_SHORT_HASH:-unknown} on ${ENVIRONMENT}: deploy.sh exited $rc before a final status. Check webhook.log." || true
@@ -566,19 +718,76 @@ cleanup() {
     if [ "$DEPLOY_IN_PROGRESS" = 1 ] && [ "$DEPLOY_REPORTED" = 0 ]; then
         discord_close 16711680 "deploy died (exit $rc) without a result — check webhook.log" || true
     fi
+    # A deploy that ends early (a failed or rolled-back hotswap, any error) asks the best-effort tail to stop rather
+    # than waiting out a model download or a health wait while it holds the lock: the tail finishes only a
+    # `compose up` already under way (its own timeout bounds it) and skips the rest (join_best_effort_tail).
+    if [ -n "${TAIL_PID:-}" ] && declare -F join_best_effort_tail > /dev/null; then
+        join_best_effort_tail "the deploy is exiting (exit ${rc})" || true
+    fi
+    [ -z "${TAIL_LOG:-}" ] || rm -f "$TAIL_LOG" "${TAIL_LOG}.wiki-rebuild" "${TAIL_LOG}.stop"
+    # Stopped between the success and the success notifications (a TERM in those few lines): send what is missing.
+    if [ -n "${SUCCESS_AT:-}" ]; then
+        [ "${SUCCESS_ONCALL_SENT:-0}" = 1 ] || oncall_deploy success "" || true
+        [ "${SUCCESS_CARD_SENT:-0}" = 1 ] || STAGE_NOW="$SUCCESS_AT" notify_deploy_card success "" || true
+        # Stopped while the bake that outlived the success still ran (a TERM, an error after `success`): the bake has
+        # ended above, and how it ended is reported now, after the success notifications, as at the end of the
+        # script: its end journaled, or a rollback as the post-validated phase with its D02/D01 page and card.
+        if [ "${BAKE_PENDING_AT_SUCCESS:-0}" = 1 ] && [ "${HOTSWAP_DONE:-0}" = 1 ] && declare -F finish_late_bake > /dev/null; then
+            finish_late_bake || true
+        fi
+    fi
+    [ -z "${HEALTH_RESULT_FILE:-}" ] || rm -f "$HEALTH_RESULT_FILE" "${HEALTH_RESULT_FILE}.workers" "${HEALTH_RESULT_FILE}.second" "${HEALTH_RESULT_FILE}.second.tmp"
+    [ -z "$STEP_DEFER_FILE" ] || rm -f "$STEP_DEFER_FILE"
+    [ -z "${HOTSWAP_SPOOL:-}" ] || rm -f "$HOTSWAP_SPOOL"
     rm -f "$DEPLOY_LOG"
 }
 trap cleanup EXIT
 
-# ── Helper: time a step and log duration ─────────────────────────────────────
+# ── Helper: time a step, log its duration and journal it ─────────────────────
+# step_start <label> [key]: the key names the step in the release journal (deploy/release-state.mjs `steps`, the
+# release's `steps` list), so a slow stage can be attributed from the journal alone: the migrate stage is the
+# migration check plus the pool sizing, the health stage the join, the second look and the tail. Without a key the
+# label is slugged. Every step, timed in this shell or in a background job, is appended to STEP_DEFER_FILE as
+# `<name> <seconds> <at ms>`, and flush_deferred_steps journals the file with ONE node start (one read-modify-write)
+# just before the result is recorded: before `validated`, or before the failure update_deploy_status or cleanup
+# records. A node start with two fsyncs per step used to sit on the path to `validated`, 12-15 times per deploy.
+# Without the file (mktemp failed) this shell journals each step at once, as before, and background jobs' are lost.
+# Nothing is journaled once the release has reported its result (the journal refuses writes after `success`).
+STEP_KEY=""
+STEP_DEFER_FILE=""
 step_start() {
     STEP_START_TIME=$(date +%s)
+    STEP_KEY="${2:-$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+//' | cut -c1-48 | sed -E 's/-+$//')}"
     log "$1"
 }
 
 step_done() {
     local elapsed=$(( $(date +%s) - STEP_START_TIME ))
     log "  └─ done in ${elapsed}s"
+    journal_step "$STEP_KEY" "$elapsed"
+}
+
+journal_step() {
+    local name="$1" seconds="$2" sha="${GIT_SHA_FULL:-$DEPLOY_TARGET_SHA}"
+    [[ "$name" =~ ^[a-z][a-z0-9-]{0,47}$ && "$seconds" =~ ^[0-9]+$ ]] || return 0
+    if [ -n "$STEP_DEFER_FILE" ]; then
+        printf '%s %s %s\n' "$name" "$seconds" "$(date +%s%3N)" >> "$STEP_DEFER_FILE" 2>/dev/null || true
+        return 0
+    fi
+    [ "${BASHPID:-$$}" = "$$" ] && [ "$DEPLOY_REPORTED" = 0 ] && [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || return 0
+    node "$REPO_DIR/deploy/release-state.mjs" step "$DEPLOY_STATE_DIR" "$DEPLOY_RELEASE_ID" "$sha" "$name" "$seconds" 2>/dev/null || true
+}
+
+# Journals every step timed so far (see journal_step) in one write. The file is renamed away first, so a background
+# job that times a step meanwhile starts a new file instead of losing its line to the truncation.
+flush_deferred_steps() {
+    local sha="${GIT_SHA_FULL:-$DEPLOY_TARGET_SHA}" batch
+    [ -n "$STEP_DEFER_FILE" ] && [ -s "$STEP_DEFER_FILE" ] || return 0
+    [ "${BASHPID:-$$}" = "$$" ] && [ "$DEPLOY_REPORTED" = 0 ] && [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || return 0
+    batch="${STEP_DEFER_FILE}.flush"
+    mv -f "$STEP_DEFER_FILE" "$batch" 2>/dev/null || return 0
+    node "$REPO_DIR/deploy/release-state.mjs" steps "$DEPLOY_STATE_DIR" "$DEPLOY_RELEASE_ID" "$sha" "$batch" 2>/dev/null || true
+    rm -f "$batch"
 }
 
 # One line of host pressure for the log: load, free memory, swap in use, and the kernel's I/O stall share when
@@ -618,7 +827,7 @@ fmt_dur() {
 # stage_fields_json <running|success|fail|rolledback> — the embed's fields: the kept CI line, then the Pipeline.
 stage_fields_json() {
     local state="$1" i icon line lines="" now
-    now=$(date +%s)
+    now="${STAGE_NOW:-$(date +%s)}"
     for i in "${!STAGE_KEYS[@]}"; do
         if [ "$STAGE_CUR" -lt 0 ] || [ "$i" -gt "$STAGE_CUR" ]; then
             line="⬜ ${STAGE_LABELS[$i]}"
@@ -640,6 +849,9 @@ stage_fields_json() {
 discord_progress() {
     [ -n "$DISCORD_WEBHOOK" ] && [ -n "$DEPLOY_MSG_ID" ] && [ "$DEPLOY_ANNOUNCED" = 1 ] || return 0
     [ "$STAGE_CUR" -ge 0 ] || return 0
+    # Once the result is reported (the bake goes on after `validated`), a progress edit would turn the final card back
+    # into a running checklist.
+    [ "$DEPLOY_REPORTED" = 0 ] || return 0
     local env_label payload
     env_label=$(echo "$ENVIRONMENT" | tr '[:lower:]' '[:upper:]')
     payload=$(printf '{"embeds":[{"title":"%s","description":"%s","color":%d,"fields":%s,"footer":{"text":"%s · elapsed %s"}}]}' \
@@ -661,6 +873,8 @@ stage() {
         STAGE_T0=$now
         STAGE_NOTE=""
         discord_progress
+        # The best-effort tail runs beside the bake (start_best_effort_tail, defined before step 4b).
+        if [ "$1" = bake ] && declare -F start_best_effort_tail > /dev/null; then start_best_effort_tail; fi
         return 0
     done
 }
@@ -721,8 +935,9 @@ cd "$REPO_DIR" || { echo "FATAL: Cannot cd to $REPO_DIR"; exit 1; }
 # deploy/prefetch-images.sh, so its pull stage finds them on disk. A running release holds the
 # lock through its 120 s bake, and the waiting one used to sleep through it. Only the pull runs
 # early: this release's tags, every prune and every container change still wait for the lock.
-# PREFETCH_LOCK_WAIT_SECONDS=0: when another prefetch is running it is most likely CI's for this
-# same release (sent when the images were pushed), so this one just skips. Fd 200 is closed in
+# PREFETCH_LOCK_WAIT_SECONDS=0: when another merge prefetch is running it is most likely CI's for
+# this same release (sent when the images were pushed), so this one just skips; a pull request's
+# speculative prefetch steps aside for it instead (the script waits for that). Fd 200 is closed in
 # the child, or it would hold the deploy lock once this shell takes it (see the log tee below).
 # DEPLOY_PREFETCH_WHILE_QUEUED=0 turns it off; a release without digests (a manual run) skips it.
 QUEUED_PREFETCH_PID=""
@@ -905,8 +1120,10 @@ if [ -z "${DEPLOY_SELF_RESTARTED:-}" ]; then
 fi
 
 # ── Step 1: Pull latest code ────────────────────────────────────────────────
+# Every step's timing collects here until the result is recorded (journal_step, flush_deferred_steps).
+STEP_DEFER_FILE=$(mktemp /tmp/deploy-steps.XXXXXX 2>/dev/null) || STEP_DEFER_FILE=""
 stage fetch
-step_start "Fetching latest code..."
+step_start "Fetching latest code..." fetch-code
 
 # The release live before this deploy — the post-deploy guard's rollback
 # target. Exported so the self-restart below (HEAD already moved) keeps it.
@@ -966,6 +1183,8 @@ if [ "$PRE_PULL_HASH" != "$POST_PULL_HASH" ] && [ -z "${DEPLOY_SELF_RESTARTED:-}
     # moment, and a request blocked on it could deploy ahead of this one, or this one had to queue
     # behind the request it should have run before.
     export DEPLOY_SELF_RESTARTED=1
+    # The new process times the fetch again from the top, into its own file.
+    [ -z "$STEP_DEFER_FILE" ] || rm -f "$STEP_DEFER_FILE"
     exec bash "$DEPLOY_SCRIPT_PATH" "$ENVIRONMENT" "$DEPLOY_TARGET_SHA"
 fi
 
@@ -991,16 +1210,23 @@ release_event fetched
 send_deploy_started
 DEPLOY_IN_PROGRESS=1  # from here on, exiting without update_deploy_status is a D04 (cleanup)
 
-# ── Step 1b: Pre-pull cleanup ─────────────────────────────────────────────────
+# ── Step 1b: Disk check before the pull ─────────────────────────────────────
 # The heavy build now runs in GitHub Actions, so the old BuildKit-cache headroom
-# math is gone. We just need room for the incoming image layers: prune dangling
-# containers/images + stale SHA-tagged rollback images, then confirm there's
-# enough free space to pull. Thresholds are env-overridable.
+# math is gone. We just need room for the incoming image layers: confirm there's
+# enough free space to pull, and reclaim only when there is not. Thresholds are
+# env-overridable.
 #   DEPLOY_HEADROOM_GB     — free space the deploy must always leave (default 2)
 #   DEPLOY_PULL_RESERVE_GB — transient space the incoming image layers need (default 6)
+# The routine cleanup (`reclaim_disk gentle`: stopped containers, dangling images, old BuildKit cache, rollback images
+# beyond one) used to run here on every release. Its `rmi` of the older rollback image deleted overlay2 trees on the
+# disk the pull was extracting onto, at the moment the pull needed it most, while the same work runs again after the
+# release (step 6, which keeps two). Now it runs here only when free space is below what the pull needs, before the
+# hard ladder, which is unchanged. Between releases the disk holds the two SHA image sets step 6 keeps, so one more set
+# during the pull is what the free-space check above accounts for.
 stage pull
-step_start "Pre-pull disk cleanup..."
-reclaim_disk gentle
+step_start "Checking disk before the pull..." disk-check
+# The pool sizing (step 3b) asks the live web container while the pull runs; see start_pool_plan_in_live_web.
+start_pool_plan_in_live_web
 
 DEPLOY_HEADROOM_GB="${DEPLOY_HEADROOM_GB:-2}"
 DEPLOY_PULL_RESERVE_GB="${DEPLOY_PULL_RESERVE_GB:-6}"
@@ -1011,6 +1237,12 @@ DISK_TOTAL_GB=$(total_disk_gb)
 pull_need_gb() {
     if release_images_on_disk; then echo "$DEPLOY_HEADROOM_GB"; else echo $(( DEPLOY_HEADROOM_GB + DEPLOY_PULL_RESERVE_GB )); fi
 }
+NEED_FREE_GB=$(pull_need_gb)
+DISK_FREE_GB=$(free_disk_gb)
+if [ "${DISK_FREE_GB:-0}" -lt "$NEED_FREE_GB" ]; then
+    log "Disk: ${DISK_FREE_GB}G free, under the ${NEED_FREE_GB}G the pull needs — running the routine cleanup first."
+    reclaim_disk gentle
+fi
 NEED_FREE_GB=$(pull_need_gb)
 DISK_FREE_GB=$(free_disk_gb)
 if [ "$NEED_FREE_GB" = "$DEPLOY_HEADROOM_GB" ] && [ "$DEPLOY_PULL_RESERVE_GB" != 0 ]; then
@@ -1034,7 +1266,7 @@ if [ "${DISK_FREE_GB:-0}" -lt "$NEED_FREE_GB" ]; then
     fi
     log "After reclaim: ${DISK_FREE_GB}G free."
 else
-    log "Disk healthy."
+    log "Disk healthy (the routine cleanup runs after the release, step 6)."
 fi
 step_done
 
@@ -1056,7 +1288,7 @@ step_done
 # ${FULL_IMAGE_NAME}:latest), so the compose file and the blue/green hotswap need
 # no changes. This replaces the old on-host `vite build` entirely — no BuildKit,
 # no cache mounts, no build-disk gymnastics.
-step_start "Pulling images from GHCR (${GHCR_IMAGE}:${GIT_SHA_FULL})..."
+step_start "Pulling images from GHCR (${GHCR_IMAGE}:${GIT_SHA_FULL})..." pull-images
 
 if [ -z "$GIT_SHA_FULL" ]; then
     log "ERROR: could not determine the commit SHA to pull."
@@ -1107,6 +1339,17 @@ elif exchange_enabled; then
     EXCHANGE_PULL_OPTIONAL=1
     log "WARNING: this release carries no approved exchange digest (RELEASE_EXPECT_EXCHANGE_DIGEST is empty). CI sends one with every build, so the host's webhook listener (webhook-server.cjs) is probably stale: restart it from this checkout. Pulling ${EXCHANGE_PULL_REF} instead (best-effort)."
 fi
+# An image this release names by its approved digest that is already on disk (a prefetch pulled it, by that digest:
+# release_images_on_disk's test, per image) is not pulled again. `docker pull <repo>@<digest>` would only re-read the
+# manifest from GHCR, and Docker verified the content against that digest when it stored it. A tag (a manual run, the
+# exchange's best-effort fallback) is always pulled: what it names can move.
+pull_unless_on_disk() {
+    if [[ "$1" == *@sha256:* ]] && "$DOCKER_BIN" image inspect "$1" > /dev/null 2>&1; then
+        echo "$1 is already on disk (pulled by its digest before this release); not pulling it again."
+        return 0
+    fi
+    "$DOCKER_BIN" pull "$1"
+}
 # Sets web_pull_ok / full_pull_ok (0 = pulled) and PULL_NO_SPACE (1 = a pull died
 # because the disk filled, which reclaiming space can fix; anything else cannot).
 pull_images() {
@@ -1114,11 +1357,11 @@ pull_images() {
     web_log=$(mktemp /tmp/pull-web.XXXXXX)
     full_log=$(mktemp /tmp/pull-full.XXXXXX)
     exchange_log=$(mktemp /tmp/pull-exchange.XXXXXX)
-    "$DOCKER_BIN" pull "$WEB_PULL_REF"  > "$web_log" 2>&1 & local pull_web=$!
-    "$DOCKER_BIN" pull "$FULL_PULL_REF" > "$full_log" 2>&1 & local pull_full=$!
+    pull_unless_on_disk "$WEB_PULL_REF"  > "$web_log" 2>&1 & local pull_web=$!
+    pull_unless_on_disk "$FULL_PULL_REF" > "$full_log" 2>&1 & local pull_full=$!
     local pull_exchange=""
     if [ -n "$EXCHANGE_PULL_REF" ]; then
-        "$DOCKER_BIN" pull "$EXCHANGE_PULL_REF" > "$exchange_log" 2>&1 & pull_exchange=$!
+        pull_unless_on_disk "$EXCHANGE_PULL_REF" > "$exchange_log" 2>&1 & pull_exchange=$!
     fi
     web_pull_ok=0; full_pull_ok=0; exchange_pull_ok=0; PULL_NO_SPACE=0
     wait "$pull_web"  || web_pull_ok=1
@@ -1209,93 +1452,96 @@ step_done
 
 # ── Step 3: Run database migrations ───────────────────────────────────────────
 stage migrate
-step_start "Running database migrations..."
+step_start "Running database migrations..." migration-check
 
 # Extract DB host and port from DATABASE_URL for diagnostics
 DB_HOST=$(grep -oP '(?<=@)[^:/@]+(?=[:\/])' "$ENV_FILE" | head -1)
 DB_PORT=$(grep -oP '(?<=@)[^/]+' "$ENV_FILE" | head -1 | grep -oP ':\K[0-9]+')
 DB_PORT="${DB_PORT:-5432}"
 
-# The full check: wait for the database, ask Prisma for the migration state, and run
-# `migrate deploy` when something is pending. A function because a skipped check (below) can
-# still need it after the pool-sizing step.
+# The full check: one `prisma migrate deploy` container, which applies whatever is pending and
+# is a no-op ("No pending migrations to apply.") when the database is up to date. It used to be
+# `migrate status` first and `migrate deploy` only when something was pending: two container starts
+# from the web image, 33-36 s each while the host is still extracting the pull (webhook.log), when
+# deploy alone answers both questions. A function because a skipped check (below) can still need it
+# after the pool-sizing step.
+#
+# Its exit code is non-zero when the container did not start, when the database cannot be reached,
+# and when the migration state is wrong (a failed migration, P3009; one that failed now, P3018; a
+# lock_timeout). They are told apart by the output (migrate_failure_kind in deploy/migrate-policy.sh).
+# The first two are retried, MIGRATION_RETRIES times, as the old `migrate status` loop retried every
+# failure that had not reached the migrations, and then fail the release as "migration container did
+# not start" or "database not reachable". Any sign that a migration started, a migration-state error
+# and Prisma output nobody has classified fail it at once as "database migration failed", never
+# retried, because a failed migration can be partially applied.
+#
+# Migration lock safety (audit §1.7). Without a lock_timeout, a migration's ALTER/CREATE INDEX takes
+# an ACCESS EXCLUSIVE lock and — if the table is busy — can queue behind (and then block) ALL
+# reads/writes on that table for the migration's whole duration: an outage, not a blip, on a large
+# table. lock_timeout=5s makes a DDL that can't get its lock FAIL FAST (the deploy then reports
+# "database migration failed" and stops) instead of freezing the table indefinitely;
+# statement_timeout=0 leaves long-but-unblocked work (a legit big backfill) alone. PGOPTIONS passes
+# these as session GUCs to the migrate connection; scoped to THIS container via `-e` so it never
+# affects the running app. (If a future Prisma engine ignores PGOPTIONS, the equivalent is
+# `?options=-c%20lock_timeout%3D5s` on the migrate DATABASE_URL.)
 run_migration_check() {
-    # Wait for database to be reachable before running migrations.
-    # NOTE: `prisma migrate status` exits non-zero for BOTH connection failures AND
-    # failed/pending migrations. We distinguish by checking the output — if Prisma
-    # can talk to the DB (even to report a failed migration), connectivity is fine.
-    MIGRATION_RETRIES=10
-    MIGRATION_DELAY=5
+    local i t0 output rc prisma_err kind
+    local retries="${MIGRATION_RETRIES:-10}" delay="${MIGRATION_RETRY_DELAY_SECONDS:-5}"
     log "  host before the migration check: $(host_load_summary)"
-    for i in $(seq 1 $MIGRATION_RETRIES); do
-        _migrate_t0=$(date +%s)
-        # Disable set -e: prisma migrate status exits non-zero for both connection
-        # failures AND pending/failed migrations. We need to inspect the output to
-        # tell them apart, so we must capture the exit code manually.
+    for i in $(seq 1 "$retries"); do
+        t0=$(date +%s)
         set +e
-        MIGRATE_OUTPUT=$(dc run --rm --no-deps web sh -c 'node node_modules/prisma/build/index.js migrate status 2>&1')
-        MIGRATE_EXIT=$?
+        output=$(dc run --rm --no-deps \
+            -e PGOPTIONS='-c lock_timeout=5s -c statement_timeout=0' \
+            web sh -c 'node node_modules/prisma/build/index.js migrate deploy' 2>&1)
+        rc=$?
         set -e
-        log "  migrate status attempt ${i} took $(( $(date +%s) - _migrate_t0 ))s ($(host_load_summary))"
-
-        # Success, or non-zero but Prisma DID reach the DB (it reports migration state)
-        if [ $MIGRATE_EXIT -eq 0 ] || echo "$MIGRATE_OUTPUT" | grep -qE 'migration|Database schema'; then
-            log "Database is reachable."
-            break
+        log "  migrate deploy attempt ${i} took $(( $(date +%s) - t0 ))s ($(host_load_summary))"
+        if [ "$rc" -eq 0 ]; then
+            # Preserve the complete output for the release log.
+            printf '%s\n' "$output"
+            log "Database is reachable; migrations are up to date."
+            return 0
         fi
-
-        if [ "$i" -eq "$MIGRATION_RETRIES" ]; then
-            PRISMA_ERR=$(echo "$MIGRATE_OUTPUT" | grep -v '^npm notice' | grep -v '^$' | tail -5)
-            log "ERROR: Database not reachable after $MIGRATION_RETRIES attempts."
-            log "  Prisma output:"
-            echo "$PRISMA_ERR" | while IFS= read -r line; do log "    $line"; done
-            log "  DB target: ${DB_HOST}:${DB_PORT}"
-            update_deploy_status fail "database not reachable"
-            exit 1
-        fi
-        log "Database not reachable yet, retrying in ${MIGRATION_DELAY}s... ($i/$MIGRATION_RETRIES)"
-        sleep "$MIGRATION_DELAY"
-    done
-
-    # An up-to-date status avoids another Prisma container startup. Pending work
-    # runs migrate deploy; failed/partial migrations require deliberate recovery.
-    if [ "${MIGRATE_EXIT:-1}" -eq 0 ]; then
-        log "  Schema already up to date — skipping migrate deploy (no pending migrations)."
-    else
-        # Migration lock safety (audit §1.7). Without a lock_timeout, a migration's
-        # ALTER/CREATE INDEX takes an ACCESS EXCLUSIVE lock and — if the table is
-        # busy — can queue behind (and then block) ALL reads/writes on that table for
-        # the migration's whole duration: an outage, not a blip, on a large table.
-        # lock_timeout=5s makes a DDL that can't get its lock FAIL FAST (the deploy
-        # then reports "database migration failed" and stops) instead of freezing the
-        # table indefinitely; statement_timeout=0 leaves long-but-unblocked work (a
-        # legit big backfill) alone. PGOPTIONS passes these as session GUCs to the
-        # migrate connection; scoped to THIS container via `-e` so it never affects
-        # the running app. (If a future Prisma engine ignores PGOPTIONS, the
-        # equivalent is `?options=-c%20lock_timeout%3D5s` on the migrate DATABASE_URL.)
-        run_migrate_container() {
-            dc run --rm --no-deps \
-                -e PGOPTIONS='-c lock_timeout=5s -c statement_timeout=0' \
-                web sh -c "$1" 2>&1
-        }
-
-        # Preserve the complete failure output for the release log.
-        set +e
-        MIGRATE_DEPLOY_OUTPUT=$(run_migrate_container \
-            'node node_modules/prisma/build/index.js migrate deploy')
-        MIGRATE_DEPLOY_EXIT=$?
-        set -e
-        printf '%s\n' "$MIGRATE_DEPLOY_OUTPUT"
-
-        # A failed migration can be partially applied. Never automatically mark it
-        # rolled back or replay DDL based on error-message matching. Inspect its
-        # state and reconcile it through the migration recovery runbook.
-        if [ "$MIGRATE_DEPLOY_EXIT" -ne 0 ]; then
+        kind=failed
+        if declare -F migrate_failure_kind > /dev/null; then kind=$(migrate_failure_kind "$output"); fi
+        if [ "$kind" != unreachable ] && [ "$kind" != no-prisma ]; then
+            # A failed migration can be partially applied. Never automatically mark it
+            # rolled back or replay DDL based on error-message matching. Inspect its
+            # state and reconcile it through the migration recovery runbook.
+            printf '%s\n' "$output"
             log "ERROR: Database migration failed."
             update_deploy_status fail "database migration failed"
             exit 1
         fi
-    fi
+        if [ "$i" -eq "$retries" ]; then
+            # sed, not grep -v: a container killed before it printed anything leaves no line to select, and a
+            # failing grep would end the script here under pipefail before the report.
+            prisma_err=$(printf '%s\n' "$output" | sed -e '/^npm notice/d' -e '/^$/d' | tail -5)
+            if [ "$kind" = no-prisma ]; then
+                log "ERROR: The migration container did not start after ${retries} attempts (no output from Prisma)."
+                log "  Its output:"
+            else
+                log "ERROR: Database not reachable after ${retries} attempts."
+                log "  Prisma output:"
+            fi
+            printf '%s\n' "$prisma_err" | while IFS= read -r line; do log "    $line"; done
+            if [ "$kind" = no-prisma ]; then
+                update_deploy_status fail "migration container did not start"
+            else
+                log "  DB target: ${DB_HOST}:${DB_PORT}"
+                update_deploy_status fail "database not reachable"
+            fi
+            exit 1
+        fi
+        if [ "$kind" = no-prisma ]; then
+            log "The migration container did not start (no output from Prisma), retrying in ${delay}s... ($i/$retries)"
+            printf '%s\n' "$output" | sed -e '/^$/d' -e 's/^/    /' | tail -3
+        else
+            log "Database not reachable yet, retrying in ${delay}s... ($i/$retries)"
+        fi
+        sleep "$delay"
+    done
 }
 
 # Skip the check when no migration changed since the last successful release
@@ -1320,7 +1566,7 @@ if declare -F migrate_check_skippable > /dev/null \
         "$(migrate_last_migrating_release "$DEPLOY_STATE_DIR" "$DEPLOY_RELEASE_ID" 2>/dev/null || true)" \
         "$GIT_SHA_FULL"; then
     MIGRATE_CHECK_SKIPPED=1
-    log "Skipping prisma migrate status/deploy: ${MIGRATE_POLICY_REASON}."
+    log "Skipping prisma migrate deploy: ${MIGRATE_POLICY_REASON}."
     log "  (The pool-sizing step below must still reach the database, or the full check runs after all.)"
     stage_note "no migration changed: check skipped"
 else
@@ -1328,6 +1574,89 @@ else
     run_migration_check
 fi
 step_done
+
+# ── Helper: the web hotswap, in two halves ──────────────────────────────────
+# deploy/hotswap-web.sh `prepare` starts the new web container on the spare port and warms it (the boot, the worker
+# check, the cold /sitemap.xml and /blog/rss.xml) without touching Apache or the live container; `flip` moves traffic,
+# then runs the smoke gate and the bake. The prepare used to start only after the services stage. It needs a migrated
+# schema and the fitted DB pools (a container booted with the configured pools, beside the live web, is the peak the
+# pool sizing exists to keep under max_connections), so it starts once the pool-sizing step is done (and with it any
+# late migration check), and runs beside the other services' `compose up`; step 4b waits for it and flips. The
+# prepared container carries a hash of the pool settings, and `flip` prepares again when they differ, as it does for
+# a container that is missing, stopped, from another image or another release. A prepare that FAILS fails the release at step 4b exactly as a failed hotswap did (exit 1, old
+# web live, no traffic moved). A deploy that ends before its flip stops the prepare and removes its container
+# (discard_web_prepare, from cleanup). DEPLOY_WEB_PREPARE_EARLY=0 turns it off: step 4b then prepares and flips in one go.
+# run_hotswap [--exec] <mode>: --exec replaces the calling (sub)shell with hotswap-web.sh, so a background job's PID is
+# the script itself (start_web_prepare, for discard_web_prepare's TERM).
+run_hotswap() {
+    local launch=()
+    if [ "${1:-}" = --exec ]; then launch=(exec); shift; fi
+    PROJECT_NAME="$PROJECT_NAME" \
+     ENV_FILE="$ENV_FILE" \
+     IMAGE_NAME="$IMAGE_NAME" \
+     IMAGE_TAG="latest" \
+     BLUE_PORT="$PORT_WEB" \
+     GREEN_PORT="${PORT_WEB_GREEN:-$((PORT_WEB + 10))}" \
+     NETWORK="${PROJECT_NAME}_default" \
+     DOCKER_BIN="$DOCKER_BIN" \
+     DEPLOY_QUEUE_FILE="$QUEUE_FILE" \
+     DEPLOY_PID="$$" \
+     DEPLOY_HOLDER_SHA="$GIT_SHA_FULL" \
+     GIT_BIN="$GIT_BIN" \
+     "${launch[@]}" bash "${REPO_DIR}/deploy/hotswap-web.sh" "$@"
+}
+WEB_PREP_PID=""
+WEB_PREP_LOG=""
+WEB_FLIP_STARTED=0
+start_web_prepare() {
+    [ "${DEPLOY_WEB_PREPARE_EARLY:-1}" != 0 ] || return 0
+    WEB_PREP_LOG=$(mktemp /tmp/deploy-web-prepare.XXXXXX) || { WEB_PREP_LOG=""; return 0; }
+    # fd 200 closed for the flock (see the log tee). Its output is printed where step 4b joins it. The job is
+    # hotswap-web.sh itself (--exec), so WEB_PREP_PID is the process discard_web_prepare stops.
+    ( exec 200>&-; run_hotswap --exec prepare ) < /dev/null > "$WEB_PREP_LOG" 2>&1 &
+    WEB_PREP_PID=$!
+    log "Preparing the new web container in the background (hotswap-web.sh prepare), beside the services stage."
+}
+# Waits for the prepare and prints its log; returns its exit code.
+join_web_prepare() {
+    local rc=0
+    [ -n "$WEB_PREP_PID" ] || return 0
+    wait "$WEB_PREP_PID" || rc=$?
+    WEB_PREP_PID=""
+    if [ -n "$WEB_PREP_LOG" ]; then
+        cat "$WEB_PREP_LOG" 2>/dev/null || true
+        rm -f "$WEB_PREP_LOG"
+        WEB_PREP_LOG=""
+    fi
+    return "$rc"
+}
+# discard_web_prepare <reason>: stops a prepare still running and removes the container it started for this release
+# (hotswap-web.sh discard: never the live colour). TERM goes to hotswap-web.sh alone, never to its children: a
+# `compose run` already under way would otherwise go on to create and start the container after the discard found
+# nothing to remove. The script lets that command return, removes the container itself (its TERM trap) and exits; this
+# waits for that, up to DISCARD_PREPARE_WAIT_SECONDS (the longest command in a prepare is a 20 s warm-up request),
+# and only then discards. A prepare still running after that is killed with its children, and the discard removes
+# what it had created; one the daemon finishes creating even later is removed by the next deploy's prepare, which
+# starts by removing the spare colour.
+discard_web_prepare() {
+    local _i
+    [ -n "$WEB_PREP_PID" ] || [ -n "$WEB_PREP_LOG" ] || return 0
+    log "Discarding the prepared web container: $1."
+    if [ -n "$WEB_PREP_PID" ] && kill -0 "$WEB_PREP_PID" 2>/dev/null; then
+        kill -TERM "$WEB_PREP_PID" 2>/dev/null || true
+        for _i in $(seq 1 $(( ${DISCARD_PREPARE_WAIT_SECONDS:-60} * 5 ))); do
+            kill -0 "$WEB_PREP_PID" 2>/dev/null || break
+            sleep 0.2
+        done
+        if kill -0 "$WEB_PREP_PID" 2>/dev/null; then
+            log "WARNING: the web prepare did not stop within ${DISCARD_PREPARE_WAIT_SECONDS:-60}s of TERM; killing it."
+            pkill -KILL -P "$WEB_PREP_PID" 2>/dev/null || true
+            kill -KILL "$WEB_PREP_PID" 2>/dev/null || true
+        fi
+    fi
+    join_web_prepare > /dev/null 2>&1 || true
+    run_hotswap discard 2>&1 || true
+}
 
 # ── Step 3b: Fit the DB pools to the live max_connections ────────────────────
 # The fleet's pool sizes assume the tuned host (max_connections = 200), but that
@@ -1339,11 +1668,16 @@ step_done
 # sizes; they are exported here so `dc up` and hotswap-web.sh interpolate them
 # (docker-compose.yml `${…_POOL_SIZE:-default}`). Non-fatal by design: if the
 # server cannot be read, nothing is exported and pools stay as configured.
-step_start "Fitting DB pools to the live max_connections..."
-set +e
-POOL_PLAN=$(dc run --rm --no-deps -T web node scripts/db-connection-budget.mjs 2>&1)
-POOL_PLAN_EXIT=$?
-set -e
+# The plan normally came from the live web container during the pull (start_pool_plan_in_live_web); a throwaway
+# container from the new image asks only when that could not answer.
+step_start "Fitting DB pools to the live max_connections..." pool-sizing
+if ! join_pool_plan_in_live_web; then
+    log "  Asking a throwaway container from the new image: ${POOL_PLAN_FALLBACK_REASON}."
+    set +e
+    POOL_PLAN=$(dc run --rm --no-deps -T web node scripts/db-connection-budget.mjs 2>&1)
+    POOL_PLAN_EXIT=$?
+    set -e
+fi
 while IFS= read -r line; do
     case "$line" in
         POOL:*)
@@ -1368,6 +1702,7 @@ if [ "$MIGRATE_CHECK_SKIPPED" = 1 ] && [[ "$POOL_PLAN" != *"db-budget: max_conne
     run_migration_check
 fi
 step_done
+start_web_prepare
 
 # ── Step 4: Bring up containers (everything EXCEPT web) ─────────────────────
 # --no-build: image is already built in step 2, skip the build check.
@@ -1414,7 +1749,7 @@ retire_supervisor() {
 if exchange_enabled && [ -z "${STATUS_EXCHANGE_URL:-}" ] && [ -z "$(env_file_value STATUS_EXCHANGE_URL)" ]; then
     export STATUS_EXCHANGE_URL="http://exchange:$(env_file_value PORT_EXCHANGE | grep . || echo 7020)/health"
 fi
-step_start "Starting containers (all services except web)..."
+step_start "Starting containers (all services except web)..." services-up
 if ! retire_supervisor; then
     log "ERROR: could not remove the old supervisor container; starting jobs now would run two Discord bots."
     update_deploy_status fail "old supervisor container could not be removed"
@@ -1430,9 +1765,9 @@ step_done
 # RMexcHange starts here with the rest of the fleet, not only after the bake: on 2026-12-04 the deploy of 6fba84308
 # died during "Smoke test + bake", and the exchange, then started only at the tail, was never created. `up -d` creates
 # the container when it is missing and recreates it only when its image moved. BEST-EFFORT: a failure is logged, the
-# tail (step 5d) tries again and waits for health, and nothing here fails the web release.
+# best-effort tail (beside the bake) tries again and waits for health, and nothing here fails the web release.
 if exchange_enabled; then
-    step_start "Starting the exchange engine (best-effort)..."
+    step_start "Starting the exchange engine (best-effort)..." exchange-start
     _ex_log=$(mktemp /tmp/deploy-exchange.XXXXXX)
     if ! timeout 300 "$DOCKER_BIN" compose -p "$PROJECT_NAME" --env-file "$ENV_FILE" \
         --profile exchange up -d --no-build exchange > "$_ex_log" 2>&1; then
@@ -1497,6 +1832,10 @@ check_workers() {
                 fi ;;
             *) failed="$failed $svc" ;;
         esac
+        # Why a worker failed, in the log: "<running> <restartCount>" at the baseline and now. A baseline that is not
+        # "true N" (the container was not up yet when it was taken) fails the a-b test above as surely as a crash loop.
+        [[ " $failed " != *" $svc "* ]] || \
+            echo "[$(date '+%Y-%m-%d %H:%M:%S')] [$ENVIRONMENT] health: ${svc} failed: baseline '${before:-none}', now '${after}' (WORKER_RESTARTS_TOLERATED=${WORKER_RESTARTS_TOLERATED})" >&2
     done
     [ -z "$failed" ] || { echo "$failed"; return 1; }
 }
@@ -1536,239 +1875,269 @@ rollback_non_web() {
     [ -z "$still" ] || { log "Still unhealthy after rollback: $still"; return 1; }
 }
 
-export HEALTH_RESULT_FILE=$(mktemp)
-(exec 200>&-; run_health_checks > "$HEALTH_RESULT_FILE") & BG_HEALTH_PID=$!
-
-# ── Step 4b: Zero-downtime hotswap of the web container ─────────────────────
-# Runs the freshly built image as a second web container on the spare port,
-# waits until it actually serves traffic, then flips Apache to it with a
-# graceful reload and retires the old one. If the new container never becomes
-# healthy, traffic is never moved and the old container keeps serving — so a
-# bad build degrades to "old version stays up", never to an outage.
-#
-# After the flip it smoke-tests the real user path and BAKES (default 2 min,
-# BAKE_SECONDS, longer once the container restarts) with the old container stopped as a rollback target; sustained
-# failure flips traffic back automatically. Its exit code says which way it went
-# (see EXIT_* in hotswap-web.sh), so the report below names a rollback as one.
-# The deploy flock is held through the bake, so a newer push queues behind it; it
-# is given the queue file, this deploy's PID and the commit it shipped
-# (DEPLOY_HOLDER_SHA), and once a push of a commit that descends from that one
-# waits there, with at least BAKE_PREEMPT_WAITER_MIN_LOCK_SECONDS of its lock
-# wait left (line 4 of the queue file), and the bake has had BAKE_PREEMPT_MIN_SECONDS of clean rounds (70 s
-# by default) it ends the bake early as a pass (bake_newer_release_waiting and
-# bake_policy_preempt in deploy/bake-policy.sh, BAKE_PREEMPT=0 to turn off). The
-# checklist line and the journal (phase bake-cut-short) say so.
-stage swap
-step_start "Hotswapping web container (blue/green, smoke + bake)..."
-# hotswap-web.sh reports progress as `::deploy-stage::<key>` / `::deploy-note::<text>`
-# lines on its stdout; this loop turns them into checklist edits and passes every
-# other line through to the deploy log. Process substitution (not a pipe) so the
-# loop runs in THIS shell and its stage state survives; fd 200 is closed inside
-# for the same flock reason as the log tee above. The exit code rides out on the
-# last line because a process substitution's status is not otherwise visible.
-hotswap_rc=1
-while IFS= read -r line; do
-    case "$line" in
-        # stage() writes the journal too (release_event), and must not abort the
-        # loop either (see below). In a `||` list errexit is off inside stage, so
-        # a refused or failed write is reported by release-state.mjs on stderr
-        # and the loop keeps reading.
-        ::deploy-stage::*) stage "${line#::deploy-stage::}" || log "WARNING: release journal could not record stage ${line#::deploy-stage::}" ;;
-        ::deploy-note::*)  stage_note "${line#::deploy-note::}" ;;
-        # Journal writes here must never abort the loop: traffic has already
-        # moved (or moved back) when these arrive, and under `set -e` a failing
-        # node call used to kill deploy.sh mid-swap — orphaning hotswap-web.sh's
-        # bake and leaving `live` stale. Log loudly and keep reading instead.
-        ::deploy-event::traffic-moved)
-            node "$REPO_DIR/deploy/release-state.mjs" promote "$DEPLOY_STATE_DIR" "$DEPLOY_RELEASE_ID" "$PREV_RELEASE_ID" \
-                || log "WARNING: release journal promote failed for $DEPLOY_RELEASE_ID (traffic already moved; live record is stale)"
-            release_event traffic-moved || log "WARNING: release journal could not record traffic-moved" ;;
-        ::deploy-event::bake-cut-short)
-            # Keep the note on the checklist line once the stage moves on (stage() clears STAGE_NOTE).
-            if [ "$STAGE_CUR" -ge 0 ] && [ -n "$STAGE_NOTE" ]; then
-                STAGE_LABELS[STAGE_CUR]="${STAGE_LABELS[$STAGE_CUR]} (${STAGE_NOTE})"
-            fi
-            release_event bake-cut-short || log "WARNING: release journal could not record bake-cut-short" ;;
-        ::deploy-event::rolledback)
-            node "$REPO_DIR/deploy/release-state.mjs" restore "$DEPLOY_STATE_DIR" "$DEPLOY_RELEASE_ID" \
-                || log "WARNING: release journal restore failed for $DEPLOY_RELEASE_ID (traffic already rolled back)"
-            release_event rolledback || log "WARNING: release journal could not record rolledback" ;;
-        ::deploy-rc::*)    hotswap_rc="${line#::deploy-rc::}" ;;
-        *)                 printf '%s\n' "$line" ;;
-    esac
-done < <(
-    exec 200>&-
-    rc=0  # `|| rc=$?` keeps errexit (inherited here) from eating the exit code
-    PROJECT_NAME="$PROJECT_NAME" \
-     ENV_FILE="$ENV_FILE" \
-     IMAGE_NAME="$IMAGE_NAME" \
-     IMAGE_TAG="latest" \
-     BLUE_PORT="$PORT_WEB" \
-     GREEN_PORT="${PORT_WEB_GREEN:-$((PORT_WEB + 10))}" \
-     NETWORK="${PROJECT_NAME}_default" \
-     DOCKER_BIN="$DOCKER_BIN" \
-     DEPLOY_QUEUE_FILE="$QUEUE_FILE" \
-     DEPLOY_PID="$$" \
-     DEPLOY_HOLDER_SHA="$GIT_SHA_FULL" \
-     GIT_BIN="$GIT_BIN" \
-     bash "${REPO_DIR}/deploy/hotswap-web.sh" 2>&1 || rc=$?
-    echo "::deploy-rc::$rc"
-)
-case "$hotswap_rc" in
-    0) ;;
-    3)
-        log "ERROR: new web failed its smoke test / bake — AUTO-ROLLED BACK to the previous container."
-        update_deploy_status rolledback "web failed smoke/bake — previous release restored"
-        exit 1
-        ;;
-    4)
-        log "ERROR: new web failed its smoke test / bake and the rollback could not complete — NEW release still live. Investigate now."
-        update_deploy_status fail "web failed smoke/bake and ROLLBACK FAILED — needs a human"
-        exit 1
-        ;;
-    *)
-        log "ERROR: web hotswap failed."
-        update_deploy_status fail "web hotswap failed"
-        exit 1
-        ;;
-esac
-step_done
-
-# ── Step 5: Health checks (parallel) ────────────────────────────────────────
-# NOTE: web is intentionally NOT checked here — the hotswap in Step 4b already
-# proved the new web container serves traffic before flipping Apache to it, and
-# web now listens on the blue/green port, not the fixed $PORT_WEB.
-# The cron/queue workers (jobs — which also holds the Discord bot — ladder-worker,
-# medschools-worker) have no port: check_workers watches them for a crash-loop over the
-# same window. (The Go supervisor's in-container /health + /metrics gate went
-# with the supervisor, D3.)
-stage health
-step_start "Joining service health checks (observed during web bake)..."
-wait "$BG_HEALTH_PID"
-BG_HEALTH_PID=''
-failed_services=$(cat "$HEALTH_RESULT_FILE")
-# Re-probe readiness and compare against the original worker snapshot after bake.
-# This catches failures anywhere in the observation window without another sleep.
-late_failures=$(run_health_checks 0)
-failed_services=$(printf '%s %s' "$failed_services" "$late_failures" | xargs)
-# Do not roll back on the first failed wave. The release has already shipped and passed its smoke gate and bake;
-# a hub that was slow to answer, or a worker that restarted once under load, is far more often a busy host than
-# a bad release, and rolling the whole non-web fleet back is itself an outage-shaped event. So look again: a fresh
-# worker baseline taken NOW, then HEALTH_RECHECK_SECONDS of watching, so a worker that flapped and then settled
-# passes while one still restarting (a crash loop) or a hub still not answering does not. Set
-# HEALTH_RECHECK_SECONDS=0 to roll back on the first failure as before.
-if [ -n "$failed_services" ] && [ "${HEALTH_RECHECK_SECONDS:-90}" -gt 0 ]; then
-    log "WARNING: health checks failed for: ${failed_services}; watching ${HEALTH_RECHECK_SECONDS:-90}s more before deciding on a rollback..."
+# The health wave runs in the background while the web container swaps and bakes, and so does its second look.
+# Do not roll back on the first failed wave: the release has shipped and is passing its smoke gate and bake, and a
+# hub that was slow to answer, or a worker that restarted once under load, is far more often a busy host than a bad
+# release, while rolling the whole non-web fleet back is itself an outage-shaped event. So when the first wave fails,
+# this job takes a fresh worker baseline at once and watches HEALTH_RECHECK_SECONDS (90) more, so a worker that
+# flapped and then settled passes while one still restarting (a crash loop) or a hub still not answering does not.
+# That second look used to start only after the bake, and added its 90 s to every release whose first wave failed;
+# started here it ends inside the bake, and step 5 then only re-probes. Results: the first wave in HEALTH_RESULT_FILE,
+# the second look in HEALTH_RESULT_FILE.second (only when it ran). HEALTH_RECHECK_SECONDS=0 skips the second look.
+background_health_wave() {
+    local first second t0
+    t0=$(date +%s)
+    first=$(run_health_checks)
+    printf '%s\n' "$first" > "$HEALTH_RESULT_FILE"
+    journal_step health-first-wave $(( $(date +%s) - t0 ))
+    [ -n "$first" ] && [ "${HEALTH_RECHECK_SECONDS:-90}" -gt 0 ] || return 0
+    log "WARNING: health checks failed for: ${first}; watching ${HEALTH_RECHECK_SECONDS:-90}s more, during the web bake, before deciding on a rollback..."
     rm -f "${HEALTH_RESULT_FILE}.workers"
-    still_failed=$(run_health_checks "${HEALTH_RECHECK_SECONDS:-90}")
-    if [ -z "$still_failed" ]; then
-        log "Recovered: ${failed_services} answered the second look (workers stable for ${HEALTH_RECHECK_SECONDS:-90}s). Not rolling back."
-        failed_services=""
+    t0=$(date +%s)
+    second=$(run_health_checks "${HEALTH_RECHECK_SECONDS:-90}")
+    printf '%s\n' "$second" > "${HEALTH_RESULT_FILE}.second.tmp" && mv -f "${HEALTH_RESULT_FILE}.second.tmp" "${HEALTH_RESULT_FILE}.second"
+    journal_step health-second-look $(( $(date +%s) - t0 ))
+    if [ -n "$second" ]; then log "Second look (during the bake): still failing: ${second}"; else log "Second look (during the bake): ${first} recovered."; fi
+}
+export HEALTH_RESULT_FILE=$(mktemp)
+(exec 200>&-; background_health_wave) < /dev/null & BG_HEALTH_PID=$!
+
+# ── The best-effort tail: wiki, Demucs model, exchange health (production) ──
+# None of these can fail or roll back the release, so none of them stands between the bake and `validated` either.
+# They used to run one after another after the health checks, and every release waited for them: the exchange's
+# health, a wiki `build --pull`, a model download. They now run in one background job, niced, from the moment the
+# bake starts (stage bake), beside the bake and the health wave. Step 5 joins the job early when it has finished;
+# otherwise the end of the deploy joins it after `validated`. Its log is printed where it is joined.
+# The tail never holds up a rollback, a deploy that ends early or one waiting for the lock: before step 5 rolls
+# the non-web fleet back, when a deploy ends early (a failed or rolled-back hotswap, any error), and after `validated` once a
+# rollback or a newer deploy waits for the lock, the join asks it to stop (join_best_effort_tail <reason>: a reason
+# in TAIL_STOP_FILE). It then finishes only a `compose up` already under way, bounded by that step's own timeout (no
+# two `compose up`s at once), and skips everything else: the health waits end, the Demucs download is killed (its
+# partial file is discarded; the next deploy downloads again), the steps not yet started are skipped. After
+# DEPLOY_TAIL_STOP_WAIT_SECONDS (330) it is killed. The Apache vhost sync stays inline after the bake.
+#
+# The wiki image (docs/wiki.md) is built on the host from deploy/mediawiki/, not pulled from GHCR, and its service
+# sits behind the `wiki` compose profile so the pulls and the fleet `dc up` skip it. It is rebuilt (`build --pull`,
+# after `validated`) only when wiki_rebuild_reason says so: deploy/mediawiki changed since the last healthy build
+# (the tree recorded in .deploy/wiki-built-tree), that build is DEPLOY_WIKI_REBUILD_DAYS (7) days old, so the pinned
+# base tag is still re-checked weekly, DEPLOY_WIKI_REBUILD=1, or the tree cannot be read. Otherwise the tail only runs
+# `up -d --no-build` on the image already built (a no-op for a running wiki), and a start that fails is followed by
+# the rebuild after `validated`. The first deploy installs it into the `mediawiki` schema of the site's database.
+WIKI_TREE_MARKER="${DEPLOY_WIKI_MARKER:-$(dirname "$DEPLOY_STATE_DIR")/wiki-built-tree}"
+wiki_rebuild_reason() {
+    local tree built="" age
+    [ "${DEPLOY_WIKI_REBUILD:-0}" != 1 ] || { echo "DEPLOY_WIKI_REBUILD=1"; return 0; }
+    tree=$("$GIT_BIN" rev-parse HEAD:deploy/mediawiki 2>/dev/null || true)
+    [ -n "$tree" ] || { echo "the deploy/mediawiki tree could not be read"; return 0; }
+    [ -f "$WIKI_TREE_MARKER" ] || { echo "no healthy wiki build is recorded"; return 0; }
+    read -r built < "$WIKI_TREE_MARKER" || true
+    [ "$built" = "$tree" ] || { echo "deploy/mediawiki changed since the last healthy build"; return 0; }
+    age=$(( ( $(date +%s) - $(stat -c %Y "$WIKI_TREE_MARKER" 2>/dev/null || echo 0) ) / 86400 ))
+    [ "$age" -lt "${DEPLOY_WIKI_REBUILD_DAYS:-7}" ] || echo "the last build is ${age} days old; re-checking the pinned base image"
+}
+
+# The wiki container gets the two keys derived from BETTER_AUTH_SECRET (WIKI_SECRET_KEY, WIKI_LOGIN_KEY;
+# docker-compose.yml), never the secret itself: it signs every site session, and a MediaWiki bug that reads the
+# environment must not hand it over. Each key is HMAC-SHA256 of its label under the secret, hex: the same bytes as
+# deploy/mediawiki/env.php's hash_hmac() and lib/wiki/sso.server.ts, so nobody is signed out. openssl takes the key on
+# its argv for the instant it runs, as in deploy/oncall-send.sh. Returns 1, exporting nothing, when there is no secret
+# or no openssl, so deploy_wiki leaves the running wiki alone instead of starting one with no keys.
+wiki_derive_key() {
+    printf '%s' "$2" | openssl dgst -sha256 -hmac "$1" -r 2>/dev/null | cut -d' ' -f1
+}
+wiki_export_keys() {
+    local secret secret_key login_key
+    secret_key=${WIKI_SECRET_KEY:-$(env_file_value WIKI_SECRET_KEY)}
+    login_key=${WIKI_LOGIN_KEY:-$(env_file_value WIKI_LOGIN_KEY)}
+    if [ -z "$secret_key" ] || [ -z "$login_key" ]; then
+        # The env file's value first: it is the one the site's containers read (env_file), so the keys match theirs.
+        secret=$(env_file_value BETTER_AUTH_SECRET)
+        [ -n "$secret" ] || secret=${BETTER_AUTH_SECRET:-}
+        [ -n "$secret" ] && command -v openssl > /dev/null 2>&1 || return 1
+        secret_key=$(wiki_derive_key "$secret" 'rmhstudios wiki secret key v1')
+        login_key=$(wiki_derive_key "$secret" 'rmhstudios wiki sign-in v1')
+        [[ "$secret_key" =~ ^[0-9a-f]{64}$ && "$login_key" =~ ^[0-9a-f]{64}$ ]] || return 1
+    fi
+    export WIKI_SECRET_KEY="$secret_key" WIKI_LOGIN_KEY="$login_key"
+}
+
+# deploy_wiki <build|start>: `build` runs `build --pull` then `up -d` and records the tree once the wiki is healthy;
+# `start` runs `up -d --no-build` on the image already built. Returns 1 only when the wiki could not build or start
+# (a failed build leaves the running wiki as it was); a wiki that starts but is not healthy is a warning.
+# DEPLOY_WIKI_WAIT_SECONDS bounds the wait for health (default 3 minutes).
+deploy_wiki() {
+    local mode="$1" _wiki_log _wiki_rc=0 _wiki_id _wiki_health _wiki_waited _wiki_restarts0 _wiki_state _wiki_restarts _wiki_tree
+    local _wiki_build _wiki_stop=""
+    if ! wiki_export_keys; then
+        log "The wiki keys could not be derived (no BETTER_AUTH_SECRET in ${ENV_FILE}, or no openssl); the wiki is left as it was."
+        return 1
+    fi
+    _wiki_log=$(mktemp /tmp/deploy-wiki.XXXXXX)
+    if [ "$mode" = build ]; then
+        # --pull re-checks the pinned base tag (deploy/mediawiki/Dockerfile pins one point release, since the
+        # floating 1.43 tag once moved to an image whose update.php refuses to run); moving the pin is a deliberate
+        # edit there, which changes the tree and so rebuilds.
+        # The build (up to 15 minutes) runs after `validated` with the deploy lock held, so it gives way the moment
+        # the deploy needs the host back (best_effort_stop_reason: a rollback from the post-deploy guard or a newer
+        # deploy waiting for the lock). A stopped build starts nothing: the running wiki stays as it was, no tree is
+        # recorded, and the next deploy builds again.
+        timeout 900 "$DOCKER_BIN" compose -p "$PROJECT_NAME" --env-file "$ENV_FILE" \
+            --profile wiki build --pull mediawiki > "$_wiki_log" 2>&1 &
+        _wiki_build=$!
+        while kill -0 "$_wiki_build" 2>/dev/null; do
+            if _wiki_stop=$(best_effort_stop_reason); then kill -TERM "$_wiki_build" 2>/dev/null || true; break; fi
+            sleep 0.2
+        done
+        wait "$_wiki_build" 2>/dev/null || _wiki_rc=1
+        if [ -n "$_wiki_stop" ]; then
+            log "The wiki build was stopped (${_wiki_stop}); the running wiki is unchanged, and the next deploy builds it."
+            rm -f "$_wiki_log"
+            return 1
+        fi
+        [ "$_wiki_rc" != 0 ] || timeout 300 "$DOCKER_BIN" compose -p "$PROJECT_NAME" --env-file "$ENV_FILE" \
+            --profile wiki up -d mediawiki >> "$_wiki_log" 2>&1 || _wiki_rc=1
     else
-        log "Still failing after the second look: ${still_failed}"
-        failed_services="$still_failed"
+        timeout 300 "$DOCKER_BIN" compose -p "$PROJECT_NAME" --env-file "$ENV_FILE" \
+            --profile wiki up -d --no-build mediawiki > "$_wiki_log" 2>&1 || _wiki_rc=1
     fi
-fi
-if [ -n "$failed_services" ]; then
-    log "ERROR: health checks failed for: ${failed_services}"
-    log "--- Container logs (${failed_services}) ---"
-    # shellcheck disable=SC2086
-    dc logs --tail=50 $failed_services 2>&1 || true
-    if rollback_non_web; then
-        update_deploy_status rolledback "${failed_services} failed health checks — non-web services restored to the previous release (web stays on this one)"
-        exit 1
-    fi
-    update_deploy_status fail "${failed_services} failed health checks and ROLLBACK FAILED — needs a human"
-    exit 1
-fi
-
-step_done
-
-# ── Step 5b: Wiki (best-effort, production) ─────────────────────────────────
-# wiki.rmhstudios.com is MediaWiki (docs/wiki.md). Its image is built here on
-# the host from deploy/mediawiki/, not pulled from GHCR, and the service sits
-# behind the `wiki` compose profile so the pulls and the `dc up` above skip it
-# (a running profiled service is not an orphan to --remove-orphans). This brings
-# it up to date after the site is healthy: a rebuild from cache, and no restart
-# at all unless deploy/mediawiki/ or the MediaWiki 1.43 base image changed. The first deploy installs it
-# into the `mediawiki` schema of the site's database. It needs nothing beyond
-# .env.production. BEST-EFFORT: a wiki that fails to build or start is logged
-# and never fails or rolls back the site's deploy.
-if [ "$ENVIRONMENT" = "production" ]; then
-    {
-        step_start "Building and starting the wiki (best-effort)..."
-        _wiki_log=$(mktemp /tmp/deploy-wiki.XXXXXX)
-        # --pull re-checks the pinned base tag (deploy/mediawiki/Dockerfile pins one
-        # point release, since the floating 1.43 tag once moved to an image whose
-        # update.php refuses to run); moving the pin is a deliberate edit there.
-        # A failed build leaves the running wiki as it was.
-        if timeout 900 "$DOCKER_BIN" compose -p "$PROJECT_NAME" --env-file "$ENV_FILE" \
-            --profile wiki build --pull mediawiki > "$_wiki_log" 2>&1 \
-            && timeout 300 "$DOCKER_BIN" compose -p "$PROJECT_NAME" --env-file "$ENV_FILE" \
-            --profile wiki up -d mediawiki >> "$_wiki_log" 2>&1; then
-            # A first start installs the wiki before Apache serves (compose
-            # start_period 120s); an unchanged container is already healthy.
-            # DEPLOY_WIKI_WAIT_SECONDS bounds the wait (default 3 minutes).
-            _wiki_id=$("$DOCKER_BIN" compose -p "$PROJECT_NAME" --env-file "$ENV_FILE" \
-                --profile wiki ps -q mediawiki 2>/dev/null | head -n1)
-            _wiki_health=missing
-            _wiki_waited=0
-            _wiki_restarts0=$("$DOCKER_BIN" inspect -f '{{.RestartCount}}' "$_wiki_id" 2>/dev/null || echo 0)
-            for _ in $(seq 1 $(( ${DEPLOY_WIKI_WAIT_SECONDS:-180} / 5 ))); do
-                [ -n "$_wiki_id" ] || break
-                _wiki_health=$("$DOCKER_BIN" inspect -f '{{.State.Health.Status}}' "$_wiki_id" 2>/dev/null || echo missing)
-                [ "$_wiki_health" = "healthy" ] && break
-                # Waiting cannot fix a container that keeps dying: bootstrap.sh exits non-zero when update.php
-                # fails and `restart: unless-stopped` brings it straight back, so it never turns healthy. That
-                # used to cost the full wait on every deploy (webhook.log 2026-11-29: 182 s, three deploys running)
-                # and held back the "deployed" status behind it. A first install is `starting` with no restarts,
-                # so it still gets the whole wait.
-                read -r _wiki_state _wiki_restarts < <("$DOCKER_BIN" inspect -f '{{.State.Status}} {{.RestartCount}}' "$_wiki_id" 2>/dev/null || echo 'missing 0')
-                if [ "$_wiki_state" != "running" ] || [ $(( ${_wiki_restarts:-0} - ${_wiki_restarts0:-0} )) -ge 2 ]; then
-                    _wiki_health="crash-looping (${_wiki_state}, $(( ${_wiki_restarts:-0} - ${_wiki_restarts0:-0} )) restarts)"
-                    break
+    if [ "$_wiki_rc" = 0 ]; then
+        # A first start installs the wiki before Apache serves (compose
+        # start_period 120s); an unchanged container is already healthy.
+        # DEPLOY_WIKI_WAIT_SECONDS bounds the wait (default 3 minutes).
+        _wiki_id=$("$DOCKER_BIN" compose -p "$PROJECT_NAME" --env-file "$ENV_FILE" \
+            --profile wiki ps -q mediawiki 2>/dev/null | head -n1)
+        _wiki_health=missing
+        _wiki_waited=0
+        _wiki_restarts0=$("$DOCKER_BIN" inspect -f '{{.RestartCount}}' "$_wiki_id" 2>/dev/null || echo 0)
+        for _ in $(seq 1 $(( ${DEPLOY_WIKI_WAIT_SECONDS:-180} / 5 ))); do
+            [ -n "$_wiki_id" ] || break
+            _wiki_health=$("$DOCKER_BIN" inspect -f '{{.State.Health.Status}}' "$_wiki_id" 2>/dev/null || echo missing)
+            [ "$_wiki_health" = "healthy" ] && break
+            # The deploy needs the host back (a rollback, a deploy ending early, one waiting for the lock): stop waiting.
+            if _wiki_stop=$(best_effort_stop_reason); then _wiki_health="${_wiki_health}, not waited for: ${_wiki_stop}"; break; fi
+            # Waiting cannot fix a container that keeps dying: bootstrap.sh exits non-zero when update.php
+            # fails and `restart: unless-stopped` brings it straight back, so it never turns healthy. That
+            # used to cost the full wait on every deploy (webhook.log 2026-11-29: 182 s, three deploys running)
+            # and held back the "deployed" status behind it. A first install is `starting` with no restarts,
+            # so it still gets the whole wait.
+            read -r _wiki_state _wiki_restarts < <("$DOCKER_BIN" inspect -f '{{.State.Status}} {{.RestartCount}}' "$_wiki_id" 2>/dev/null || echo 'missing 0')
+            if [ "$_wiki_state" != "running" ] || [ $(( ${_wiki_restarts:-0} - ${_wiki_restarts0:-0} )) -ge 2 ]; then
+                _wiki_health="crash-looping (${_wiki_state}, $(( ${_wiki_restarts:-0} - ${_wiki_restarts0:-0} )) restarts)"
+                break
+            fi
+            sleep 5
+            _wiki_waited=$(( _wiki_waited + 5 ))
+        done
+        if [ "$_wiki_health" = "healthy" ]; then
+            log "Wiki is up (mediawiki, loopback port ${PORT_WIKI:-7010})."
+            if [ "$mode" = build ]; then
+                _wiki_tree=$("$GIT_BIN" rev-parse HEAD:deploy/mediawiki 2>/dev/null || true)
+                if [ -n "$_wiki_tree" ] && mkdir -p "$(dirname "$WIKI_TREE_MARKER")"; then
+                    printf '%s\n' "$_wiki_tree" > "${WIKI_TREE_MARKER}.tmp" && mv -f "${WIKI_TREE_MARKER}.tmp" "$WIKI_TREE_MARKER"
                 fi
-                sleep 5
-                _wiki_waited=$(( _wiki_waited + 5 ))
-            done
-            if [ "$_wiki_health" = "healthy" ]; then
-                log "Wiki is up (mediawiki, loopback port ${PORT_WIKI:-7010})."
-            else
-                log "WARNING: the wiki container is '${_wiki_health}' after ${_wiki_waited}s (waits at most ${DEPLOY_WIKI_WAIT_SECONDS:-180}s); the site deploy is unaffected. Its log:"
-                "$DOCKER_BIN" logs --tail=30 "$_wiki_id" 2>&1 | sed 's/^/    /' || true
             fi
         else
-            log "WARNING: the wiki did not build or start; the site deploy is unaffected. Last lines:"
-            tail -n 30 "$_wiki_log" | sed 's/^/    /' || true
+            log "WARNING: the wiki container is '${_wiki_health}' after ${_wiki_waited}s (waits at most ${DEPLOY_WIKI_WAIT_SECONDS:-180}s); the site deploy is unaffected. Its log:"
+            "$DOCKER_BIN" logs --tail=30 "$_wiki_id" 2>&1 | sed 's/^/    /' || true
         fi
-        rm -f "$_wiki_log"
-        # The vhost is the one host step this sandboxed deploy cannot take.
-        if command -v apache2ctl >/dev/null 2>&1 || command -v apachectl >/dev/null 2>&1; then
-            if [ ! -e /etc/apache2/sites-enabled/wiki.rmhstudios.com.conf ]; then
-                log "  ┌── wiki.rmhstudios.com is not served yet ─────────────────────────"
-                log "  │ The wiki runs, but Apache has no vhost for it. Once, as root:"
-                log "  │   sudo cp deploy/apache/wiki.rmhstudios.com.conf /etc/apache2/sites-available/"
-                log "  │   sudo a2ensite wiki.rmhstudios.com && sudo apachectl configtest && sudo systemctl reload apache2"
-                log "  └───────────────────────────────────────────────────────────────────"
-            fi
+    elif [ "$mode" = build ]; then
+        log "WARNING: the wiki did not build or start; the site deploy is unaffected. Last lines:"
+        tail -n 30 "$_wiki_log" | sed 's/^/    /' || true
+    else
+        log "The wiki did not start from the image on disk; it is rebuilt after the release is validated. Last lines:"
+        tail -n 30 "$_wiki_log" | sed 's/^/    /' || true
+    fi
+    rm -f "$_wiki_log"
+    # The vhost is the one host step this sandboxed deploy cannot take.
+    if command -v apache2ctl >/dev/null 2>&1 || command -v apachectl >/dev/null 2>&1; then
+        if [ ! -e /etc/apache2/sites-enabled/wiki.rmhstudios.com.conf ]; then
+            log "  ┌── wiki.rmhstudios.com is not served yet ─────────────────────────"
+            log "  │ The wiki runs, but Apache has no vhost for it. Once, as root:"
+            log "  │   sudo cp deploy/apache/wiki.rmhstudios.com.conf /etc/apache2/sites-available/"
+            log "  │   sudo a2ensite wiki.rmhstudios.com && sudo apachectl configtest && sudo systemctl reload apache2"
+            log "  └───────────────────────────────────────────────────────────────────"
         fi
-        step_done
-    } 2>/dev/null || log "WARNING: the wiki step failed; the site deploy is unaffected."
-fi
+    fi
+    return "$_wiki_rc"
+}
 
-# ── Step 5c: Demucs model (best-effort, production) ─────────────────────────
-# RMH Music's in-browser stem separation fetches a 180 MB ONNX model from /vendor/demucs/ on our own origin.
-# It lives on the VPS (not in git, the image or R2): deploy/ensure-demucs-model.sh downloads the pinned file
-# when it is missing, verifies its sha256 and size, and installs it atomically. A failed download only turns
-# the feature off in the browser and is retried by the next deploy; it never fails or rolls back the site.
-# Apache must serve the directory (an Alias in deploy/apache/rmhstudios.conf), and the sandboxed deploy cannot
-# edit the vhost, so this also says so once when the live origin does not serve the file yet.
-if [ "$ENVIRONMENT" = "production" ]; then
-    {
-        step_start "Checking the Demucs model (best-effort)..."
+TAIL_PID=""
+TAIL_LOG=""
+TAIL_STOP_FILE=""
+TAIL_STARTED=0
+WIKI_REBUILD_REASON=""
+# Set after `validated` (post_validated_work): from then on a rollback or deploy waiting for the lock stops the
+# best-effort work too.
+BEST_EFFORT_WATCH_QUEUE=0
+
+# deploy_waiting: 0 when another deploy.sh (a newer push, or the post-deploy guard's or the webhook's rollback) is
+# waiting for the lock. The queue file names the newest waiter's PID on its first line (write_queue_entry); this
+# deploy leaves its own entry there when it was queued, and a finished request's PID is no longer running.
+deploy_waiting() {
+    local pid=""
+    [ -n "${QUEUE_FILE:-}" ] && [ -r "$QUEUE_FILE" ] || return 1
+    read -r pid < "$QUEUE_FILE" 2>/dev/null || true
+    [[ "$pid" =~ ^[0-9]+$ ]] && [ "$pid" != "$$" ] && kill -0 "$pid" 2>/dev/null
+}
+
+# best_effort_stop_reason: prints why the best-effort work must stop now, and returns 0; returns 1 to go on.
+best_effort_stop_reason() {
+    if [ -n "$TAIL_STOP_FILE" ] && [ -s "$TAIL_STOP_FILE" ]; then
+        head -n1 "$TAIL_STOP_FILE" 2>/dev/null || echo "asked to stop"
+        return 0
+    fi
+    if [ "$BEST_EFFORT_WATCH_QUEUE" = 1 ] && deploy_waiting; then
+        echo "a rollback or a newer deploy is waiting for the deploy lock"
+        return 0
+    fi
+    return 1
+}
+
+# Skips a tail step, with a log line, when the tail has been asked to stop.
+tail_skip() {
+    local why
+    why=$(best_effort_stop_reason) || return 1
+    log "Skipped $1: ${why}."
+    return 0
+}
+
+best_effort_tail() {
+    if [ -z "$WIKI_REBUILD_REASON" ] && ! tail_skip "the wiki start"; then
+        {
+            step_start "Starting the wiki from its image (best-effort; deploy/mediawiki unchanged)..." wiki
+            deploy_wiki start || touch "${TAIL_LOG}.wiki-rebuild"
+            step_done
+        } 2>/dev/null || log "WARNING: the wiki step failed; the site deploy is unaffected."
+    fi
+    # RMH Music's in-browser stem separation fetches a 180 MB ONNX model from /vendor/demucs/ on our own origin.
+    # It lives on the VPS (not in git, the image or R2): deploy/ensure-demucs-model.sh downloads the pinned file
+    # when it is missing, verifies its sha256 and size, and installs it atomically. A failed download only turns
+    # the feature off in the browser and is retried by the next deploy; it never fails or rolls back the site.
+    # Apache must serve the directory (an Alias in deploy/apache/rmhstudios.conf), and the sandboxed deploy cannot
+    # edit the vhost, so this also says so once when the live origin does not serve the file yet.
+    # The download (up to 4 x 900 s on a stalled link) runs in its own subshell, watched every 0.2 s: when the tail is
+    # asked to stop, its curl is killed, so ensure_demucs_model takes its "download failed" path (the partial file is
+    # removed, the next deploy downloads again).
+    tail_skip "the Demucs model check" || {
+        step_start "Checking the Demucs model (best-effort)..." demucs
         if [ -f "$REPO_DIR/deploy/ensure-demucs-model.sh" ]; then
             . "$REPO_DIR/deploy/ensure-demucs-model.sh"
-            ensure_demucs_model
+            ensure_demucs_model &
+            _demucs_pid=$!
+            _demucs_stop=""
+            while kill -0 "$_demucs_pid" 2>/dev/null; do
+                if [ -z "$_demucs_stop" ] && _demucs_stop=$(best_effort_stop_reason); then
+                    log "Stopping the Demucs model check: ${_demucs_stop}."
+                    _demucs_stop_at=$(( $(date +%s) + 10 ))
+                fi
+                if [ -n "$_demucs_stop" ]; then
+                    # Its children (curl, a checksum), then the subshell itself if it lingers.
+                    pkill -TERM -P "$_demucs_pid" 2>/dev/null || true
+                    [ "$(date +%s)" -lt "$_demucs_stop_at" ] || kill -TERM "$_demucs_pid" 2>/dev/null || true
+                fi
+                sleep 0.2
+            done
+            wait "$_demucs_pid" 2>/dev/null || true
             _demucs_file=$(demucs_model_file)
             if [ -e "${DEMUCS_MODEL_DIR:-/home/rmhstudios/models/demucs}/$_demucs_file" ]; then
                 _demucs_code=$(curl -s -o /dev/null -w '%{http_code}' -I --max-time 8 -H 'Host: rmhstudios.com' \
@@ -1782,7 +2151,460 @@ if [ "$ENVIRONMENT" = "production" ]; then
         fi
         step_done
     } 2>/dev/null || log "WARNING: the Demucs model step failed; the site deploy is unaffected."
+    # rmx-server sits behind the `exchange` compose profile, so the fleet `dc up` never touches it; the services stage
+    # starts it right after (step 4). Here, beside the bake, `up -d` runs again: a no-op when the services stage got
+    # it up, and it creates the container if that start failed. Then the job waits for its health. It recovers from
+    # its latest snapshot and the journal. BEST-EFFORT: an exchange that does not come up healthy is logged and never fails or rolls back the site;
+    # the site answers "Exchange offline" until it does. DEPLOY_EXCHANGE_WAIT_SECONDS bounds the wait (default 120).
+    if exchange_enabled && ! tail_skip "the exchange check"; then
+        {
+            step_start "Checking the exchange engine (best-effort)..." exchange-health
+            _ex_log=$(mktemp /tmp/deploy-exchange.XXXXXX)
+            if timeout 300 "$DOCKER_BIN" compose -p "$PROJECT_NAME" --env-file "$ENV_FILE" \
+                --profile exchange up -d --no-build exchange > "$_ex_log" 2>&1; then
+                _ex_id=$("$DOCKER_BIN" compose -p "$PROJECT_NAME" --env-file "$ENV_FILE" \
+                    --profile exchange ps -q exchange 2>/dev/null | head -n1)
+                _ex_health=missing
+                _ex_waited=0
+                _ex_restarts0=$("$DOCKER_BIN" inspect -f '{{.RestartCount}}' "$_ex_id" 2>/dev/null || echo 0)
+                for _ in $(seq 1 $(( ${DEPLOY_EXCHANGE_WAIT_SECONDS:-120} / 5 ))); do
+                    [ -n "$_ex_id" ] || break
+                    _ex_health=$("$DOCKER_BIN" inspect -f '{{.State.Health.Status}}' "$_ex_id" 2>/dev/null || echo missing)
+                    [ "$_ex_health" = "healthy" ] && break
+                    if _ex_stop=$(best_effort_stop_reason); then _ex_health="${_ex_health}, not waited for: ${_ex_stop}"; break; fi
+                    # A server that cannot start (no database, a journal it cannot replay) exits and is restarted:
+                    # waiting longer cannot fix that.
+                    read -r _ex_state _ex_restarts < <("$DOCKER_BIN" inspect -f '{{.State.Status}} {{.RestartCount}}' "$_ex_id" 2>/dev/null || echo 'missing 0')
+                    if [ "$_ex_state" != "running" ] || [ $(( ${_ex_restarts:-0} - ${_ex_restarts0:-0} )) -ge 2 ]; then
+                        _ex_health="crash-looping (${_ex_state}, $(( ${_ex_restarts:-0} - ${_ex_restarts0:-0} )) restarts)"
+                        break
+                    fi
+                    sleep 5
+                    _ex_waited=$(( _ex_waited + 5 ))
+                done
+                if [ "$_ex_health" = "healthy" ]; then
+                    log "Exchange engine is up (rmx-server, loopback port ${PORT_EXCHANGE:-7020})."
+                else
+                    log "WARNING: the exchange container is '${_ex_health}' after ${_ex_waited}s (waits at most ${DEPLOY_EXCHANGE_WAIT_SECONDS:-120}s); the site deploy is unaffected. Its log:"
+                    "$DOCKER_BIN" logs --tail=30 "$_ex_id" 2>&1 | sed 's/^/    /' || true
+                fi
+            else
+                log "WARNING: the exchange did not start; the site deploy is unaffected. Last lines:"
+                tail -n 30 "$_ex_log" | sed 's/^/    /' || true
+            fi
+            rm -f "$_ex_log"
+            step_done
+        } 2>/dev/null || log "WARNING: the exchange step failed; the site deploy is unaffected."
+    fi
+}
+
+# Once per deploy, production only: from `stage bake`, or from step 5 when no bake stage came.
+start_best_effort_tail() {
+    [ "$TAIL_STARTED" = 0 ] && [ "$ENVIRONMENT" = production ] || return 0
+    TAIL_STARTED=1
+    WIKI_REBUILD_REASON=$(wiki_rebuild_reason)
+    TAIL_LOG=$(mktemp /tmp/deploy-tail.XXXXXX) || return 0
+    TAIL_STOP_FILE="${TAIL_LOG}.stop"
+    # fd 200 closed for the flock (see the log tee); stdin from /dev/null, since `stage bake` runs inside the hotswap's
+    # read loop. Niced: the bake's smoke probes and the health wave come first. dockerd's own work is not niced.
+    (
+        exec 200>&-
+        renice -n 10 -p "$BASHPID" > /dev/null 2>&1 || true
+        ionice -c 2 -n 7 -p "$BASHPID" > /dev/null 2>&1 || true
+        best_effort_tail
+    ) < /dev/null > "$TAIL_LOG" 2>&1 &
+    TAIL_PID=$!
+    log "Best-effort steps (wiki start, Demucs model, exchange health) running in the background, niced, beside the bake."
+}
+
+# join_best_effort_tail [reason]: waits for the tail and prints its log. With a reason (a rollback, a deploy ending early),
+# or once best_effort_stop_reason has one (after `validated`, a deploy waiting for the lock), it first asks the tail
+# to stop (TAIL_STOP_FILE), so the wait is at most a `compose up` already under way; after
+# DEPLOY_TAIL_STOP_WAIT_SECONDS (330: that step's 300 s timeout and a margin) the tail is killed.
+join_best_effort_tail() {
+    local reason="${1:-}" stop_at=""
+    [ -n "$TAIL_PID" ] || return 0
+    while kill -0 "$TAIL_PID" 2>/dev/null; do
+        if [ -z "$stop_at" ]; then
+            [ -n "$reason" ] || reason=$(best_effort_stop_reason) || reason=""
+            if [ -n "$reason" ]; then
+                log "Stopping the best-effort steps (${reason}): they finish a compose up already under way and skip the rest."
+                printf '%s\n' "$reason" > "$TAIL_STOP_FILE" 2>/dev/null || true
+                stop_at=$(( $(date +%s) + ${DEPLOY_TAIL_STOP_WAIT_SECONDS:-330} ))
+            fi
+        elif [ "$(date +%s)" -ge "$stop_at" ]; then
+            log "WARNING: the best-effort steps did not stop within ${DEPLOY_TAIL_STOP_WAIT_SECONDS:-330}s; killing them."
+            pkill -TERM -P "$TAIL_PID" 2>/dev/null || true
+            kill -TERM "$TAIL_PID" 2>/dev/null || true
+            break
+        fi
+        sleep 0.2
+    done
+    wait "$TAIL_PID" 2>/dev/null || true
+    TAIL_PID=""
+    log "Best-effort steps that ran beside the bake:"
+    sed 's/^/  /' "$TAIL_LOG" 2>/dev/null || true
+    if [ -e "${TAIL_LOG}.wiki-rebuild" ] && [ -z "$WIKI_REBUILD_REASON" ]; then
+        WIKI_REBUILD_REASON="the wiki did not start from the image on disk"
+    fi
+    rm -f "$TAIL_LOG" "${TAIL_LOG}.wiki-rebuild" "$TAIL_STOP_FILE"
+    TAIL_STOP_FILE=""
+}
+
+# ── Step 4b: Zero-downtime hotswap of the web container ─────────────────────
+# Runs the freshly built image as a second web container on the spare port,
+# waits until it actually serves traffic, then flips Apache to it with a
+# graceful reload and retires the old one. If the new container never becomes
+# healthy, traffic is never moved and the old container keeps serving — so a
+# bad build degrades to "old version stays up", never to an outage. The new
+# container was started and warmed in the background since the pool-sizing step
+# (start_web_prepare); this stage waits for that and flips.
+#
+# After the flip it smoke-tests the real user path and BAKES (default 2 min,
+# BAKE_SECONDS, longer once the container restarts) with the old container stopped as a rollback target; sustained
+# failure flips traffic back automatically. Its exit code says which way it went
+# (see EXIT_* in hotswap-web.sh), so the report below names a rollback as one.
+# The deploy flock is held through the bake, so a newer push queues behind it; it
+# is given the queue file, this deploy's PID and the commit it shipped
+# (DEPLOY_HOLDER_SHA), and once a push of a commit that descends from that one
+# waits there, with at least BAKE_PREEMPT_WAITER_MIN_LOCK_SECONDS of its lock
+# wait left (line 4 of the queue file), and the bake has had BAKE_PREEMPT_MIN_SECONDS of clean rounds (70 s
+# by default) it ends the bake early as a pass (bake_newer_release_waiting and
+# bake_policy_preempt in deploy/bake-policy.sh, BAKE_PREEMPT=0 to turn off). The
+# checklist line and the journal (phase bake-cut-short) say so.
+#
+# The bake no longer stands between the smoke gate and `validated` (DEPLOY_ASYNC_BAKE, on by default): once the
+# hotswap reports `smoke-gate-passed`, this script goes on to the health checks and records the release validated and
+# successful while the bake runs on. It still holds the deploy lock until the bake ends (the work after `validated`
+# waits for it, and the prunes never touch the stopped old container while it is the rollback target), and a bake
+# rollback after `validated` is still reported: the journal records the post-validated phase `bake-rolledback` (or
+# `bake-rollback-failed`) and the release is reported rolled back, paging D02 (or D01). A health failure before
+# `validated` waits for the bake to end first, so the web and non-web outcomes are decided in the order they were
+# before; and on the passing path a bake that has already rolled back, or is rolling back, by the time the release
+# would be validated is reported as a rollback before validation (the poll before `validated`), never as a success.
+# DEPLOY_ASYNC_BAKE=0 restores the bake before `validated`.
+stage swap
+step_start "Hotswapping web container (blue/green, smoke gate)..." swap
+# hotswap-web.sh reports progress as `::deploy-stage::<key>` / `::deploy-note::<text>`
+# lines on its stdout; pump_hotswap turns them into checklist edits and passes every
+# other line through to the deploy log. The script runs as a background job that writes
+# everything to a spool file (HOTSWAP_SPOOL), which this shell reads on its own fd
+# (HOTSWAP_FD), so the reading loop runs in THIS shell (its stage state survives) and can
+# stop at the smoke gate and resume later. A file, not a pipe: nothing reads the hotswap's
+# output for the whole health stage, and a full pipe (64 KiB) would block hotswap-web.sh in
+# the middle of a rollback, leaving the broken release serving until this script read again.
+# fd 200 is closed inside for the same flock reason as the log tee above. The exit code
+# rides out on the last line, `::deploy-rc::<rc>`.
+hotswap_rc=1
+HOTSWAP_FD=""
+HOTSWAP_PID=""
+HOTSWAP_SPOOL=""
+# 1 when no spool file could be made: the job writes to a process substitution, read without a stop at the gate.
+HOTSWAP_PIPE=0
+# A line the hotswap is still writing when the reader reaches the end of the spool.
+HOTSWAP_PARTIAL=""
+HOTSWAP_DONE=0
+HOTSWAP_BAKING=0
+# hotswap-web.sh said `rollback-started`: its outcome is a rollback (or a failed one) once it ends.
+HOTSWAP_ROLLING_BACK=0
+# hotswap-web.sh said `flip-revert-unproven`: its exit 4 is a flip that did not land, not a failed bake rollback.
+HOTSWAP_REVERT_UNPROVEN=0
+# The post-validated phase is recorded once, from the rolledback event or the exit code, whichever comes first.
+LATE_BAKE_PHASE_RECORDED=0
+# finish_late_bake runs once: at the end of this script, or from cleanup when the script stopped during the bake.
+LATE_BAKE_DONE=0
+BAKE_PENDING_AT_SUCCESS=0
+# A bake cut short by a waiting release after `validated` (journaled as the bake's end, `cut-short`).
+LATE_BAKE_CUT_SHORT=0
+# pump_hotswap [gate|poll]: reads the hotswap's lines. With `gate`, returns 0 at its smoke-gate-passed event. With
+# `poll`, reads what has been written so far and returns 2 while the hotswap is still running and has not started a
+# rollback (a rollback under way is waited for). Otherwise, and whenever the hotswap ends first, reads to the end,
+# closes the fd and returns 1.
+pump_hotswap() {
+    local mode="${1:-}" line ended=0
+    [ "$HOTSWAP_DONE" = 0 ] && [ -n "$HOTSWAP_FD" ] || return 1
+    while :; do
+        if IFS= read -r -u "$HOTSWAP_FD" line; then
+            line="${HOTSWAP_PARTIAL}${line}"
+            HOTSWAP_PARTIAL=""
+        else
+            # The end of what the hotswap has written so far; a half-written line waits for the rest of it.
+            HOTSWAP_PARTIAL+="$line"
+            # A pipe (the fallback below) is at its end only when the job has closed it.
+            [ "$HOTSWAP_PIPE" = 0 ] || break
+            # The job ended without its rc line (killed): one more pass took whatever it wrote before it ended.
+            [ "$ended" = 0 ] || break
+            if ! kill -0 "$HOTSWAP_PID" 2>/dev/null; then ended=1; continue; fi
+            if [ "$mode" = poll ] && [ "$HOTSWAP_ROLLING_BACK" = 0 ]; then return 2; fi
+            sleep 0.2
+            continue
+        fi
+        case "$line" in
+            # stage() writes the journal too (release_event), and must not abort the
+            # loop either (see below). In a `||` list errexit is off inside stage, so
+            # a refused or failed write is reported by release-state.mjs on stderr
+            # and the loop keeps reading.
+            ::deploy-stage::*) stage "${line#::deploy-stage::}" || log "WARNING: release journal could not record stage ${line#::deploy-stage::}" ;;
+            ::deploy-note::*)  stage_note "${line#::deploy-note::}" ;;
+            # Journal writes here must never abort the loop: traffic has already
+            # moved (or moved back) when these arrive, and under `set -e` a failing
+            # node call used to kill deploy.sh mid-swap — orphaning hotswap-web.sh's
+            # bake and leaving `live` stale. Log loudly and keep reading instead.
+            ::deploy-event::traffic-moved)
+                node "$REPO_DIR/deploy/release-state.mjs" promote "$DEPLOY_STATE_DIR" "$DEPLOY_RELEASE_ID" "$PREV_RELEASE_ID" \
+                    || log "WARNING: release journal promote failed for $DEPLOY_RELEASE_ID (traffic already moved; live record is stale)"
+                release_event traffic-moved || log "WARNING: release journal could not record traffic-moved" ;;
+            ::deploy-event::smoke-gate-passed)
+                [ "$mode" != gate ] || return 0 ;;
+            ::deploy-event::rollback-started)
+                HOTSWAP_ROLLING_BACK=1 ;;
+            # A flip that did not land, whose revert Apache did not confirm either: both web containers are left
+            # running (hotswap-web.sh exits 4), and report_hotswap_outcome says so.
+            ::deploy-event::flip-revert-unproven)
+                HOTSWAP_REVERT_UNPROVEN=1 ;;
+            ::deploy-event::bake-cut-short)
+                if [ "$DEPLOY_REPORTED" = 1 ]; then
+                    # The journal takes no phase after `success`: the bake's end (record_bake_end) says it.
+                    LATE_BAKE_CUT_SHORT=1
+                    log "The bake was cut short after the release was validated (${STAGE_NOTE:-a newer release is waiting})."
+                else
+                    # Keep the note on the checklist line once the stage moves on (stage() clears STAGE_NOTE).
+                    if [ "$STAGE_CUR" -ge 0 ] && [ -n "$STAGE_NOTE" ]; then
+                        STAGE_LABELS[STAGE_CUR]="${STAGE_LABELS[$STAGE_CUR]} (${STAGE_NOTE})"
+                    fi
+                    release_event bake-cut-short || log "WARNING: release journal could not record bake-cut-short"
+                fi ;;
+            ::deploy-event::rolledback)
+                node "$REPO_DIR/deploy/release-state.mjs" restore "$DEPLOY_STATE_DIR" "$DEPLOY_RELEASE_ID" \
+                    || log "WARNING: release journal restore failed for $DEPLOY_RELEASE_ID (traffic already rolled back)"
+                if [ "$DEPLOY_REPORTED" = 1 ]; then
+                    record_late_bake_phase bake-rolledback
+                else
+                    release_event rolledback || log "WARNING: release journal could not record rolledback"
+                fi ;;
+            # The last line the job writes.
+            ::deploy-rc::*)    hotswap_rc="${line#::deploy-rc::}"; break ;;
+            *)                 printf '%s\n' "$line" ;;
+        esac
+    done
+    [ -z "$HOTSWAP_PARTIAL" ] || printf '%s\n' "$HOTSWAP_PARTIAL"
+    HOTSWAP_PARTIAL=""
+    exec {HOTSWAP_FD}<&-
+    [ -z "$HOTSWAP_PID" ] || wait "$HOTSWAP_PID" 2>/dev/null || true
+    [ -z "$HOTSWAP_SPOOL" ] || rm -f "$HOTSWAP_SPOOL"
+    HOTSWAP_DONE=1
+    HOTSWAP_BAKING=0
+    HOTSWAP_ROLLING_BACK=0
+    return 1
+}
+# record_late_bake_phase <bake-rolledback|bake-rollback-failed>: the bake's outcome for a release already recorded as
+# a success (release-state.mjs POST_VALIDATED_PHASES).
+record_late_bake_phase() {
+    [ "$LATE_BAKE_PHASE_RECORDED" = 0 ] || return 0
+    LATE_BAKE_PHASE_RECORDED=1
+    release_event "$1" || log "WARNING: release journal could not record $1"
+}
+# The hotswap's outcome while the release is not yet validated: as before the bake ran beside validation.
+report_hotswap_outcome() {
+    case "$hotswap_rc" in
+        0) ;;
+        3)
+            log "ERROR: new web failed its smoke test / bake — AUTO-ROLLED BACK to the previous container."
+            update_deploy_status rolledback "web failed smoke/bake — previous release restored"
+            exit 1
+            ;;
+        4)
+            if [ "$HOTSWAP_REVERT_UNPROVEN" = 1 ]; then
+                log "ERROR: the web flip did not land, and Apache did not confirm the revert to the previous container — both web containers left running. Investigate now."
+                update_deploy_status fail "web flip did not land and Apache did not confirm the revert (ROLLBACK FAILED) — both web containers left running; needs a human"
+                exit 1
+            fi
+            log "ERROR: new web failed its smoke test / bake and the rollback could not complete — NEW release still live. Investigate now."
+            update_deploy_status fail "web failed smoke/bake and ROLLBACK FAILED — needs a human"
+            exit 1
+            ;;
+        *)
+            log "ERROR: web hotswap failed."
+            update_deploy_status fail "web hotswap failed"
+            exit 1
+            ;;
+    esac
+}
+# record_bake_end: the bake that went on after `success` passed, in full or cut short by a waiting release. The
+# journal's `bake` field says so (release-state.mjs recordBakeEnd); CI waits for it before it leaves
+# `deploy/production` at Deployed.
+record_bake_end() {
+    local sha="${GIT_SHA_FULL:-$DEPLOY_TARGET_SHA}" outcome=passed
+    [ "$LATE_BAKE_CUT_SHORT" = 0 ] || outcome=cut-short
+    [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || return 0
+    node "$REPO_DIR/deploy/release-state.mjs" bake-end "$DEPLOY_STATE_DIR" "$DEPLOY_RELEASE_ID" "$sha" "$outcome" \
+        || log "WARNING: release journal could not record the end of the bake"
+}
+# report_late_bake: a bake rollback after `success`. The journal gets the post-validated phase (`bake-rolledback`, or
+# `bake-rollback-failed` when the old container could not take traffic back), and the release is reported rolled back
+# like a bake rollback before validation (D02, or D01, and the Discord card), once the success card has gone out.
+report_late_bake() {
+    local status reason
+    case "$hotswap_rc" in
+        3)
+            record_late_bake_phase bake-rolledback
+            status=rolledback
+            reason="web failed its bake after the release was validated — previous release restored"
+            log "ERROR: new web failed its bake after the release was validated — AUTO-ROLLED BACK to the previous container." ;;
+        4)
+            record_late_bake_phase bake-rollback-failed
+            status=fail
+            reason="web failed its bake after the release was validated and ROLLBACK FAILED — needs a human"
+            log "ERROR: new web failed its bake after the release was validated and the rollback could not complete — NEW release still live. Investigate now." ;;
+        *)
+            record_late_bake_phase bake-rollback-failed
+            status=fail
+            reason="web bake ended abnormally (exit ${hotswap_rc}) after the release was validated — ROLLBACK FAILED or not attempted; needs a human"
+            log "ERROR: the web bake ended abnormally (exit ${hotswap_rc}) after the release was validated. Investigate now." ;;
+    esac
+    join_best_effort_tail "the web bake did not pass" || true
+    STAGE_NOTE="after validation: ${reason}"
+    # The success card first, so the rolled-back card is the one left standing.
+    [ -z "${SUCCESS_CARD_PID:-}" ] || wait "$SUCCESS_CARD_PID" 2>/dev/null || true
+    notify_deploy_status "$status" "$reason"
+}
+# finish_late_bake: waits for the bake still running after `success` and reports how it ended, once (the end of this
+# script, or cleanup when the script is stopping). Returns 1 after a rollback or a failed one, which it has reported.
+finish_late_bake() {
+    [ "$LATE_BAKE_DONE" = 0 ] || return 0
+    pump_hotswap || true
+    LATE_BAKE_DONE=1
+    if [ "$hotswap_rc" = 0 ]; then
+        log "Bake passed after validation."
+        record_bake_end
+        return 0
+    fi
+    report_late_bake
+    return 1
+}
+# Waits for a bake still running, before anything is reported, and reports a web rollback in it as before.
+finish_hotswap_unvalidated() {
+    [ "$HOTSWAP_BAKING" = 1 ] || return 0
+    log "Waiting for the web bake to end before deciding..."
+    pump_hotswap || true
+    report_hotswap_outcome
+}
+
+hotswap_args=()
+if [ -n "$WEB_PREP_PID" ] || [ -n "$WEB_PREP_LOG" ]; then
+    log "Waiting for the web container prepared in the background..."
+    prep_rc=0
+    join_web_prepare || prep_rc=$?
+    if [ "$prep_rc" -ne 0 ]; then
+        # As a failed hotswap before its flip: the old container never stopped serving.
+        log "ERROR: web hotswap failed: the new web container did not get ready (hotswap-web.sh prepare exited ${prep_rc}); no traffic moved."
+        update_deploy_status fail "web hotswap failed"
+        exit 1
+    fi
+    hotswap_args=(flip)
 fi
+WEB_FLIP_STARTED=1
+if HOTSWAP_SPOOL=$(mktemp /tmp/deploy-hotswap.XXXXXX 2>/dev/null) && exec {HOTSWAP_FD}< "$HOTSWAP_SPOOL"; then
+    (
+        exec 200>&-
+        rc=0  # `|| rc=$?` keeps errexit (inherited here) from eating the exit code
+        run_hotswap "${hotswap_args[@]}" >> "$HOTSWAP_SPOOL" 2>&1 || rc=$?
+        echo "::deploy-rc::$rc" >> "$HOTSWAP_SPOOL"
+    ) < /dev/null &
+    HOTSWAP_PID=$!
+else
+    # No spool file: read the hotswap through a pipe, to its end, before the health checks (the bake before
+    # `validated`, as with DEPLOY_ASYNC_BAKE=0), so the pipe is never left unread.
+    log "WARNING: could not make the hotswap's spool file; the bake ends before the release is validated."
+    [ -z "$HOTSWAP_SPOOL" ] || rm -f "$HOTSWAP_SPOOL"
+    HOTSWAP_SPOOL=""
+    HOTSWAP_PIPE=1
+    exec {HOTSWAP_FD}< <(
+        exec 200>&-
+        rc=0
+        run_hotswap "${hotswap_args[@]}" 2>&1 || rc=$?
+        echo "::deploy-rc::$rc"
+    )
+fi
+if [ "${DEPLOY_ASYNC_BAKE:-1}" != 0 ] && [ "$HOTSWAP_PIPE" = 0 ] && pump_hotswap gate; then
+    HOTSWAP_BAKING=1
+    log "Smoke gate passed; the bake goes on while the health checks finish (the deploy lock is held until it ends)."
+else
+    pump_hotswap || true
+    report_hotswap_outcome
+fi
+step_done
+
+# ── Step 5: Health checks (parallel) ────────────────────────────────────────
+# NOTE: web is intentionally NOT checked here — the hotswap in Step 4b already
+# proved the new web container serves traffic before flipping Apache to it, and
+# web now listens on the blue/green port, not the fixed $PORT_WEB.
+# The cron/queue workers (jobs — which also holds the Discord bot — ladder-worker,
+# medschools-worker) have no port: check_workers watches them for a crash-loop over the
+# same window. (The Go supervisor's in-container /health + /metrics gate went
+# with the supervisor, D3.)
+start_best_effort_tail
+stage health
+step_start "Joining service health checks (observed while web bakes)..." health-join
+wait "$BG_HEALTH_PID" || true
+BG_HEALTH_PID=''
+# A tail that has already finished is joined now, so its log sits with the health stage.
+if [ -n "$TAIL_PID" ] && ! kill -0 "$TAIL_PID" 2>/dev/null; then join_best_effort_tail; fi
+first_wave=$(xargs < "$HEALTH_RESULT_FILE")
+# Re-probe readiness, and compare the workers against the newest baseline (the first wave's, or the second look's when
+# it ran): this catches a failure anywhere in the rest of the window without another sleep.
+late_failures=$(run_health_checks 0)
+failed_services=""
+# Failures no second look has watched yet.
+pending=""
+if [ -f "${HEALTH_RESULT_FILE}.second" ]; then
+    still_failed=$(xargs < "${HEALTH_RESULT_FILE}.second")
+    if [ -n "$still_failed" ]; then
+        log "Still failing after the second look: ${still_failed}"
+        failed_services=$(printf '%s %s' "$still_failed" "$late_failures" | xargs -n1 | sort -u | xargs)
+    else
+        log "Recovered: ${first_wave} answered the second look (workers stable for ${HEALTH_RECHECK_SECONDS:-90}s, during the bake). Not rolling back."
+        pending="$late_failures"
+    fi
+else
+    pending=$(printf '%s %s' "$first_wave" "$late_failures" | xargs -n1 | sort -u | xargs)
+fi
+# A failure first seen after the bake (or one whose second look could not run) still gets the second look the
+# background job gives the first wave, here, before the rollback: a fresh worker baseline taken NOW, then
+# HEALTH_RECHECK_SECONDS of watching. Set HEALTH_RECHECK_SECONDS=0 to roll back on the first failure as before.
+if [ -n "$pending" ] && [ "${HEALTH_RECHECK_SECONDS:-90}" -gt 0 ]; then
+    log "WARNING: health checks failed for: ${pending}; watching ${HEALTH_RECHECK_SECONDS:-90}s more before deciding on a rollback..."
+    rm -f "${HEALTH_RESULT_FILE}.workers"
+    still_failed=$(run_health_checks "${HEALTH_RECHECK_SECONDS:-90}")
+    if [ -z "$still_failed" ]; then
+        log "Recovered: ${pending} answered the second look (workers stable for ${HEALTH_RECHECK_SECONDS:-90}s). Not rolling back."
+    else
+        log "Still failing after the second look: ${still_failed}"
+        failed_services=$(printf '%s %s' "$failed_services" "$still_failed" | xargs -n1 | sort -u | xargs)
+    fi
+elif [ -n "$pending" ]; then
+    failed_services=$(printf '%s %s' "$failed_services" "$pending" | xargs -n1 | sort -u | xargs)
+fi
+if [ -n "$failed_services" ]; then
+    log "ERROR: health checks failed for: ${failed_services}"
+    log "--- Container logs (${failed_services}) ---"
+    # shellcheck disable=SC2086
+    dc logs --tail=50 $failed_services 2>&1 || true
+    # The web bake still running (DEPLOY_ASYNC_BAKE) ends first, as it did when it ran before these checks: a web
+    # rollback in it is reported as one (and ends the deploy), and the non-web services roll back only after it passed.
+    finish_hotswap_unvalidated
+    # The rollback does not wait out the tail's health waits or a model download: the tail is asked to stop, and only
+    # a `compose up` already under way is finished first (no two `compose up`s at once).
+    join_best_effort_tail "rolling the non-web services back"
+    if rollback_non_web; then
+        update_deploy_status rolledback "${failed_services} failed health checks — non-web services restored to the previous release (web stays on this one)"
+        exit 1
+    fi
+    update_deploy_status fail "${failed_services} failed health checks and ROLLBACK FAILED — needs a human"
+    exit 1
+fi
+
+step_done
 
 # ── Step 5c2: Apache vhost sync (best-effort, production) ────────────────────
 # deploy/apache/rmhstudios.conf used to reach the host only by hand. This sandbox cannot write /etc or reload Apache,
@@ -1806,7 +2628,7 @@ if [ "$ENVIRONMENT" = "production" ]; then
             log "WARNING: ⚠ rmh-apache-sync.path is not installed, so it was NOT synced. Install it once (deploy/apache/README.md):"
             log "    sudo install -o root -g root -m 0755 deploy/apache/sync-vhost.sh /usr/local/sbin/rmh-apache-sync && sudo cp deploy/systemd/rmh-apache-sync.{path,service} /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now rmh-apache-sync.path"
         else
-            step_start "Syncing the Apache vhost (best-effort)..."
+            step_start "Syncing the Apache vhost (best-effort)..." apache-sync
             _ap_dir="${DEPLOY_RUN_DIR:-$REPO_DIR/.deploy-run}"
             mkdir -p "$_ap_dir"
             _ap_nonce=$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')
@@ -1835,130 +2657,150 @@ if [ "$ENVIRONMENT" = "production" ]; then
     } 2>/dev/null || log "WARNING: the Apache vhost sync step failed; the site deploy is unaffected."
 fi
 
-# ── Step 5d: RMexcHange engine (best-effort, production) ────────────────────
-# rmx-server sits behind the `exchange` compose profile, so the fleet `dc up` never touches it; the services stage
-# starts it right after (step 4). Here, after the site is healthy, `up -d` runs again: a no-op when the services
-# stage got it up, and it creates the container if that start failed. Then the deploy waits for its health. It recovers from its latest snapshot and the
-# journal. BEST-EFFORT: an exchange that does not come up healthy is logged and never fails or rolls back the site;
-# the site answers "Exchange offline" until it does. DEPLOY_EXCHANGE_WAIT_SECONDS bounds the wait (default 120).
-if [ "$ENVIRONMENT" = "production" ] && exchange_enabled; then
-    {
-        step_start "Checking the exchange engine (best-effort)..."
-        _ex_log=$(mktemp /tmp/deploy-exchange.XXXXXX)
-        if timeout 300 "$DOCKER_BIN" compose -p "$PROJECT_NAME" --env-file "$ENV_FILE" \
-            --profile exchange up -d --no-build exchange > "$_ex_log" 2>&1; then
-            _ex_id=$("$DOCKER_BIN" compose -p "$PROJECT_NAME" --env-file "$ENV_FILE" \
-                --profile exchange ps -q exchange 2>/dev/null | head -n1)
-            _ex_health=missing
-            _ex_waited=0
-            _ex_restarts0=$("$DOCKER_BIN" inspect -f '{{.RestartCount}}' "$_ex_id" 2>/dev/null || echo 0)
-            for _ in $(seq 1 $(( ${DEPLOY_EXCHANGE_WAIT_SECONDS:-120} / 5 ))); do
-                [ -n "$_ex_id" ] || break
-                _ex_health=$("$DOCKER_BIN" inspect -f '{{.State.Health.Status}}' "$_ex_id" 2>/dev/null || echo missing)
-                [ "$_ex_health" = "healthy" ] && break
-                # A server that cannot start (no database, a journal it cannot replay) exits and is restarted:
-                # waiting longer cannot fix that.
-                read -r _ex_state _ex_restarts < <("$DOCKER_BIN" inspect -f '{{.State.Status}} {{.RestartCount}}' "$_ex_id" 2>/dev/null || echo 'missing 0')
-                if [ "$_ex_state" != "running" ] || [ $(( ${_ex_restarts:-0} - ${_ex_restarts0:-0} )) -ge 2 ]; then
-                    _ex_health="crash-looping (${_ex_state}, $(( ${_ex_restarts:-0} - ${_ex_restarts0:-0} )) restarts)"
-                    break
-                fi
-                sleep 5
-                _ex_waited=$(( _ex_waited + 5 ))
-            done
-            if [ "$_ex_health" = "healthy" ]; then
-                log "Exchange engine is up (rmx-server, loopback port ${PORT_EXCHANGE:-7020})."
-            else
-                log "WARNING: the exchange container is '${_ex_health}' after ${_ex_waited}s (waits at most ${DEPLOY_EXCHANGE_WAIT_SECONDS:-120}s); the site deploy is unaffected. Its log:"
-                "$DOCKER_BIN" logs --tail=30 "$_ex_id" 2>&1 | sed 's/^/    /' || true
-            fi
+# ── After `validated`: the tail, a wiki rebuild, the prunes, the host nags ──────
+# Everything here is best-effort and runs after the release is recorded as a success, so none of it delays the CI
+# status (release-completion waits for the journal's `success`). A failure here is a warning; it never changes the
+# result. It runs under the deploy lock, so a newer deploy never pulls beside the prunes, and the prunes never remove
+# the stopped container a newer deploy's bake keeps as its rollback target. But the post-deploy guard has started,
+# and its rollback (deploy.sh production <previous>) waits for this lock, as does a newer push: so the work GIVES
+# WAY the moment either waits (best_effort_stop_reason, BEST_EFFORT_WATCH_QUEUE=1). The tail is asked to stop, a
+# wiki build under way is stopped, and what has not started (the wiki rebuild, the prunes, the hard reclaim) is left
+# to the next deploy, which reclaims before its pull when the disk is short and rebuilds the wiki for the same reason.
+# The longest a waiting rollback then waits is a `compose up` or a prune already under way.
+post_validated_work() {
+    local why
+    BEST_EFFORT_WATCH_QUEUE=1
+    join_best_effort_tail
+    if [ -n "$WIKI_REBUILD_REASON" ] && [ "$ENVIRONMENT" = "production" ]; then
+        if why=$(best_effort_stop_reason); then
+            log "Not rebuilding the wiki now (${WIKI_REBUILD_REASON}): ${why}. The next deploy rebuilds it."
         else
-            log "WARNING: the exchange did not start; the site deploy is unaffected. Last lines:"
-            tail -n 30 "$_ex_log" | sed 's/^/    /' || true
+            {
+                step_start "Building and starting the wiki (best-effort; ${WIKI_REBUILD_REASON})..." wiki-build
+                deploy_wiki build || true
+                step_done
+            } 2>/dev/null || log "WARNING: the wiki step failed; the site deploy is unaffected."
         fi
-        rm -f "$_ex_log"
-        step_done
-    } 2>/dev/null || log "WARNING: the exchange step failed; the site deploy is unaffected."
-fi
+    fi
 
-# ── Step 6: Prune stale images ───────────────────────────────────────────────
-# The prefetch tags this release consumed, and superseded or expired ones (prune_prefetch_tags). A consumed image keeps
-# its :latest and SHA tags; a superseded one whose prefetch tag was its last is removed with it.
-prune_prefetch_tags consumed
-log "Pruning dangling images..."
-"$DOCKER_BIN" image prune -f > /dev/null 2>&1 || true
+    if why=$(best_effort_stop_reason); then
+        log "Leaving the image prunes and the disk reclaim to the next deploy: ${why}."
+    else
+        # Step 6: prune stale images.
+        # The prefetch tags this release consumed, and superseded or expired ones (prune_prefetch_tags). A consumed
+        # image keeps its :latest and SHA tags; a superseded one whose prefetch tag was its last is removed with it.
+        prune_prefetch_tags consumed
+        log "Pruning stopped containers and dangling images..."
+        # The routine cleanup the pull stage runs only on a short disk (step 1b): stopped containers too.
+        "$DOCKER_BIN" container prune -f > /dev/null 2>&1 || true
+        "$DOCKER_BIN" image prune -f > /dev/null 2>&1 || true
 
-# Keep at most 2 SHA-tagged images per environment for rollback.
-prune_rollback_images 2
-"$DOCKER_BIN" builder prune -f --filter "until=${DEPLOY_BUILD_CACHE_KEEP_HOURS:-72}h" > /dev/null 2>&1 || true
+        # Keep at most 2 SHA-tagged images per environment for rollback.
+        prune_rollback_images 2
+        "$DOCKER_BIN" builder prune -f --filter "until=${DEPLOY_BUILD_CACHE_KEEP_HOURS:-72}h" > /dev/null 2>&1 || true
 
-# Headroom enforcement: if disk is still under the headroom, take everything that
-# is not running or the one rollback image (all BuildKit cache, unused images).
-if [ "$(free_disk_gb)" -lt "$DEPLOY_HEADROOM_GB" ]; then
-    log "Only $(free_disk_gb)G free (< ${DEPLOY_HEADROOM_GB}G headroom) — reclaiming everything not running."
-    reclaim_disk hard "$DEPLOY_HEADROOM_GB"
-    log "After reclaim: $(free_disk_gb)G disk free."
-fi
+        # Headroom enforcement: if disk is still under the headroom, take everything that
+        # is not running or the one rollback image (all BuildKit cache, unused images).
+        if [ "$(free_disk_gb)" -lt "$DEPLOY_HEADROOM_GB" ]; then
+            if why=$(best_effort_stop_reason); then
+                log "Only $(free_disk_gb)G free (< ${DEPLOY_HEADROOM_GB}G headroom), but ${why}: the next deploy reclaims before its pull."
+            else
+                log "Only $(free_disk_gb)G free (< ${DEPLOY_HEADROOM_GB}G headroom) — reclaiming everything not running."
+                reclaim_disk hard "$DEPLOY_HEADROOM_GB"
+                log "After reclaim: $(free_disk_gb)G disk free."
+            fi
+        fi
+    fi
 
-# (Cloudflare cache rules are not applied from here: they are managed by hand in the Cloudflare dashboard. The
-#  reference for what they should say is deploy/apply-cloudflare-cache-rules.sh, which nothing runs any more.)
+    # (Cloudflare cache rules are not applied from here: they are managed by hand in the Cloudflare dashboard. The
+    #  reference for what they should say is deploy/apply-cloudflare-cache-rules.sh, which nothing runs any more.)
 
-# The webhook cannot edit the host vhost. Keep the Wasm policy prerequisite
-# visible after deploy; games that load WebAssembly need it.
-if [ "$ENVIRONMENT" = "production" ]; then
+    # The webhook cannot edit the host vhost. Keep the Wasm policy prerequisite
+    # visible after deploy; games that load WebAssembly need it.
+    if [ "$ENVIRONMENT" = "production" ]; then
+        {
+            _wasm_csp=$(curl -fsSI --max-time 5 -H 'Host: rmhstudios.com' http://127.0.0.1/ \
+                | tr -d '\r' | grep -i '^content-security-policy:' || true)
+            if [ -n "$_wasm_csp" ] && ! printf '%s\n' "$_wasm_csp" \
+                | grep -Eiq "script-src[^;]*'wasm-unsafe-eval'"; then
+                log "WARNING: the live Apache CSP does not allow WebAssembly; games that load it in the browser will fail to start."
+                log "Sync deploy/apache/rmhstudios.conf to the host vhost and validate/reload Apache (docs/architecture.md, section 3)."
+            fi
+        } 2>/dev/null || true
+    fi
+
+    # ── Host perf-tuning preflight (non-fatal, perf audit §1.3/§1.4) ──────────────
+    # The Postgres + Apache tuning (deploy/postgres/postgresql.tuning.conf,
+    # deploy/apache/mpm_event.conf) is a HOST action this deploy CANNOT perform: the
+    # webhook runs sandboxed (ProtectSystem=strict — no /etc writes, no service
+    # restarts). We can still DETECT whether it was applied — apply-perf-tuning.sh
+    # installs two well-known files — and nag on every deploy until it is, so an
+    # untuned box (stock max_connections=100, Apache MaxRequestWorkers ~400) doesn't
+    # silently cap the whole fleet under load. Fully guarded: never affects the
+    # deploy result.
     {
-        _wasm_csp=$(curl -fsSI --max-time 5 -H 'Host: rmhstudios.com' http://127.0.0.1/ \
-            | tr -d '\r' | grep -i '^content-security-policy:' || true)
-        if [ -n "$_wasm_csp" ] && ! printf '%s\n' "$_wasm_csp" \
-            | grep -Eiq "script-src[^;]*'wasm-unsafe-eval'"; then
-            log "WARNING: the live Apache CSP does not allow WebAssembly; games that load it in the browser will fail to start."
-            log "Sync deploy/apache/rmhstudios.conf to the host vhost and validate/reload Apache (docs/architecture.md, section 3)."
+        _tuning_missing=0
+        # Host Postgres only (skip when the DB is external / not on this host).
+        if [ -d /etc/postgresql ]; then
+            ls /etc/postgresql/*/main/conf.d/rmhstudios-tuning.conf >/dev/null 2>&1 || _tuning_missing=1
+        fi
+        # Host Apache MPM tuning (a2enconf symlinks into conf-enabled).
+        if command -v apache2ctl >/dev/null 2>&1 || command -v apachectl >/dev/null 2>&1; then
+            [ -e /etc/apache2/conf-enabled/mpm-tuning.conf ] || _tuning_missing=1
+        fi
+        if [ "$_tuning_missing" = "1" ]; then
+            log "  ┌── ⚠  HOST PERF TUNING NOT FULLY APPLIED ──────────────────────────"
+            log "  │ Postgres max_connections and/or Apache MaxRequestWorkers look like"
+            log "  │ stock defaults (100 / ~400), which caps the fleet under load. This"
+            log "  │ sandboxed deploy cannot change host config. Apply ONCE on the host"
+            log "  │ (idempotent, needs root):"
+            log "  │     sudo bash deploy/apply-perf-tuning.sh"
+            log "  │ or enable the unit: deploy/systemd/rmhstudios-perf-tuning.service"
+            log "  └───────────────────────────────────────────────────────────────────"
+        else
+            log "Host perf tuning present (Postgres + Apache tuning files installed)."
         fi
     } 2>/dev/null || true
-fi
-
-# ── Host perf-tuning preflight (non-fatal, perf audit §1.3/§1.4) ──────────────
-# The Postgres + Apache tuning (deploy/postgres/postgresql.tuning.conf,
-# deploy/apache/mpm_event.conf) is a HOST action this deploy CANNOT perform: the
-# webhook runs sandboxed (ProtectSystem=strict — no /etc writes, no service
-# restarts). We can still DETECT whether it was applied — apply-perf-tuning.sh
-# installs two well-known files — and nag on every deploy until it is, so an
-# untuned box (stock max_connections=100, Apache MaxRequestWorkers ~400) doesn't
-# silently cap the whole fleet under load. Fully guarded: never affects the
-# deploy result.
-{
-    _tuning_missing=0
-    # Host Postgres only (skip when the DB is external / not on this host).
-    if [ -d /etc/postgresql ]; then
-        ls /etc/postgresql/*/main/conf.d/rmhstudios-tuning.conf >/dev/null 2>&1 || _tuning_missing=1
-    fi
-    # Host Apache MPM tuning (a2enconf symlinks into conf-enabled).
-    if command -v apache2ctl >/dev/null 2>&1 || command -v apachectl >/dev/null 2>&1; then
-        [ -e /etc/apache2/conf-enabled/mpm-tuning.conf ] || _tuning_missing=1
-    fi
-    if [ "$_tuning_missing" = "1" ]; then
-        log "  ┌── ⚠  HOST PERF TUNING NOT FULLY APPLIED ──────────────────────────"
-        log "  │ Postgres max_connections and/or Apache MaxRequestWorkers look like"
-        log "  │ stock defaults (100 / ~400), which caps the fleet under load. This"
-        log "  │ sandboxed deploy cannot change host config. Apply ONCE on the host"
-        log "  │ (idempotent, needs root):"
-        log "  │     sudo bash deploy/apply-perf-tuning.sh"
-        log "  │ or enable the unit: deploy/systemd/rmhstudios-perf-tuning.service"
-        log "  └───────────────────────────────────────────────────────────────────"
-    else
-        log "Host perf tuning present (Postgres + Apache tuning files installed)."
-    fi
-} 2>/dev/null || true
+}
 
 # ── Done ─────────────────────────────────────────────────────────────────────
+# A web bake still running beside the health checks (DEPLOY_ASYNC_BAKE) has written to its spool unread since the
+# smoke gate. It is read now, without waiting: a bake that has already ended in a rollback, or one whose rollback is
+# under way (`rollback-started`, which is waited for), is reported as a web rollback before validation, as if the bake
+# had ended before the health checks, and the release is never recorded validated. Only a rollback that starts after
+# this point is a post-validated one.
+if [ "$HOTSWAP_BAKING" = 1 ]; then
+    bake_poll=0
+    pump_hotswap poll || bake_poll=$?
+    if [ "$bake_poll" = 1 ]; then
+        if [ "$hotswap_rc" = 0 ]; then
+            log "The web bake has already passed."
+        else
+            log "The web bake ended before the release could be validated (exit ${hotswap_rc})."
+            report_hotswap_outcome
+        fi
+    fi
+fi
+# Every step timed so far reaches the journal in one write, before the result (the journal refuses steps after it).
+flush_deferred_steps
 release_event validated
-update_deploy_status success
+# A bake still running is journaled with the success (`bake: running`), so CI waits for its end (record_bake_end or a
+# post-validated phase) before it leaves `deploy/production` at Deployed.
+BAKE_PENDING_AT_SUCCESS="$HOTSWAP_BAKING"
+RELEASE_BAKE_PENDING="$BAKE_PENDING_AT_SUCCESS" release_event success
+DEPLOY_REPORTED=1
+SUCCESS_AT=$(date +%s)
+log "Release validated and recorded as a success; the notifications, the best-effort work and the cleanup follow."
 
 # Watch the new release for 15 min and roll it back if the page/API 5xx or
-# latency alarms fire on its traffic (deploy/post-deploy-guard.sh). Detached,
-# so the deploy lock is released now; the guard stands down on a newer deploy.
+# latency alarms fire on its traffic (deploy/post-deploy-guard.sh). Detached;
+# the guard stands down on a newer deploy. Its rollback is a `deploy.sh
+# production <previous>` that waits for this deploy's lock, which is held
+# until post_validated_work below ends; that work gives way as soon as anything
+# waits for the lock (best_effort_stop_reason), so the rollback waits at most
+# for a step already under way.
 # Off for the redeploy the guard itself starts (POST_DEPLOY_GUARD=0).
-# `200>&-` is what actually releases the lock: a detached child inherits fd 200,
+# `200>&-` keeps the guard itself from holding the lock: a detached child inherits fd 200,
 # and the flock lives as long as any holder of that open file does — without it
 # the guard pinned the lock for its whole 15 minutes and every deploy pushed in
 # that window queued behind it (the guard only stands down once a newer release
@@ -1971,5 +2813,56 @@ if [ "${POST_DEPLOY_GUARD:-1}" = 1 ] && [ -x "${REPO_DIR}/deploy/post-deploy-gua
         >> "${GUARD_LOG:-/home/rmhstudios/post-deploy-guard.log}" 2>&1 < /dev/null 200>&- &
     log "Post-deploy guard started (15 min, rollback target ${PREV_DEPLOYED_SHA:0:12})."
 fi
+
+# The success notifications go out now, not after the work below (which can take minutes: a wiki rebuild, the
+# prunes), so a deploy killed during that work has still reported its success.
+#   - The graph marker and the Discord card (notify_deploy_card) go from a background job, so nothing here waits on
+#     Discord's retries. It attaches a copy of the log up to this moment (cleanup deletes the log at exit); the work
+#     after it is in webhook.log. The commit is read now, since the next deploy may reset the checkout while the job
+#     runs, and STAGE_NOW stops the card's times at the moment of success. The job writes to DEPLOY_NOTIFY_LOG
+#     (.deploy/notify.log), not to this script's output, which the webhook listener may have closed by then.
+#   - The on-call resolves (D01-D04) are sent inline, while this deploy still holds the lock: from a background job
+#     they could land after a queued next deploy had taken the lock and fired its own D03, and clear it. They take
+#     about a second; oncall-send.sh bounds each at about 22 s when the endpoint does not answer.
+NOTIFY_LOG="${DEPLOY_NOTIFY_LOG:-$(dirname "$DEPLOY_STATE_DIR")/notify.log}"
+{ mkdir -p "$(dirname "$NOTIFY_LOG")" && touch "$NOTIFY_LOG"; } 2>/dev/null || NOTIFY_LOG=/dev/null
+log "Sending the success card in the background (its log: ${NOTIFY_LOG})."
+get_commit_info "${GIT_SHA_FULL:-HEAD}"
+NOTIFY_LOG_COPY=""
+if [ -f "$DEPLOY_LOG" ]; then
+    if NOTIFY_LOG_COPY=$(mktemp /tmp/deploy-notify.XXXXXX 2>/dev/null) && cp "$DEPLOY_LOG" "$NOTIFY_LOG_COPY" 2>/dev/null; then
+        printf '\n(The work after validation, the best-effort steps, the wiki rebuild and the prunes, is in webhook.log.)\n' \
+            >> "$NOTIFY_LOG_COPY" 2>/dev/null || true
+    else
+        NOTIFY_LOG_COPY=""
+    fi
+fi
+(
+    exec 200>&-
+    trap '' HUP
+    get_commit_info() { :; }
+    DEPLOY_LOG="${NOTIFY_LOG_COPY:-/nonexistent}"
+    STAGE_NOW="$SUCCESS_AT"
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] success card for ${DEPLOY_SHORT_HASH:-unknown} (release ${DEPLOY_RELEASE_ID:-?})"
+    notify_deploy_card success "" || true
+    [ -z "$NOTIFY_LOG_COPY" ] || rm -f "$NOTIFY_LOG_COPY"
+) < /dev/null >> "$NOTIFY_LOG" 2>&1 &
+SUCCESS_CARD_PID=$!
+SUCCESS_CARD_SENT=1
+oncall_deploy success "" || true
+SUCCESS_ONCALL_SENT=1
+
+# ── The rest of the web bake (DEPLOY_ASYNC_BAKE) ────────────────────────────
+# The release was validated at the smoke gate and the health checks; the bake goes on, under the deploy lock, with the
+# old container stopped as its rollback target. Nothing after this point runs until it ends: the prunes would remove
+# that stopped container, and a newer deploy (which waits for the lock) would take its colour. A rollback in it ends
+# the deploy here (finish_late_bake). The post-deploy guard started above stands down by itself after a rollback: the
+# journal's live release is the previous one again.
+if [ "$HOTSWAP_BAKING" = 1 ]; then
+    log "Waiting for the web bake to end (the release is validated; the lock is held until the bake ends, and a rollback in it is still reported)..."
+    finish_late_bake || exit 1
+fi
+
+post_validated_work || log "WARNING: the work after validation stopped early; the release stands."
 
 log "=== Deployment complete ($ENVIRONMENT: web=$PORT_WEB, socket=$PORT_SOCKET, rmhbox=$PORT_RMHBOX, rmhtube=$PORT_RMHTUBE, status=$PORT_STATUS) ==="

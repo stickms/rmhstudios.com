@@ -1,5 +1,6 @@
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
+import { stringParam } from '@/lib/route/server-fn-input';
 import { useTranslation } from 'react-i18next';
 import { RssLink } from '@/components/feed/RssLink';
 import { GameUpdates } from '@/components/steam/GameUpdates';
@@ -26,7 +27,7 @@ export interface UpdatesPayload {
 const fetchUpdates = createServerFn({
   method: 'GET',
 })
-  .validator((gameId: string) => gameId)
+  .validator(stringParam)
   .handler(async ({ data: gameId }): Promise<UpdatesPayload> => {
     const game = updatesGame(gameId);
     if (!game) throw notFound();

@@ -11,8 +11,11 @@
  * new connections outright ("sorry, too many clients already") and web, the
  * hubs and their auth lookups all fail at once: under load, the site errors.
  *
- * deploy.sh runs this once per deploy, inside the web image (it has `pg` and the
- * same env_file), BEFORE any service starts. It reads the live limit, adds up
+ * deploy.sh runs this once per deploy, BEFORE any service starts: piped into the
+ * live web container with `docker exec` (it has `pg` and the same env_file, and
+ * deploy.sh passes the pool variables as compose would set them for the new
+ * one), or, when there is no live container to ask, in a throwaway container
+ * from the new web image. It reads the live limit, adds up
  * the worst case — two web containers during the hotswap — and when that does
  * not fit, scales the pools that dominate it down proportionally. It only ever
  * SHRINKS a pool; a tuned host keeps today's sizes. A pool that waits (5s
@@ -173,6 +176,8 @@ async function main() {
   );
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+// Run as a file (`node scripts/db-connection-budget.mjs`), or read from stdin (`node --input-type=module - < it`):
+// deploy.sh pipes the release's copy into the LIVE web container, whose own copy is the previous release's.
+if (process.argv[1] === '-' || (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)) {
   await main();
 }

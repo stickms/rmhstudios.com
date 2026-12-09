@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeDora, renderMarkdown } from '../../.github/scripts/dora-metrics.mjs';
+import { classifyJobs, computeDora, computePromotion, parsePromotionNotice, renderMarkdown } from '../../.github/scripts/dora-metrics.mjs';
 
 const run = (conclusion: string, merged: string, finished: string) => ({
   conclusion,
@@ -45,5 +45,58 @@ describe('delivery metrics', () => {
     const metrics = computeDora([], 30);
     expect(metrics.changeFailureRate).toBeNull();
     expect(renderMarkdown(metrics)).toContain('n/a');
+  });
+});
+
+describe('image promotion rate', () => {
+  const job = (name: string, conclusion: string) => ({ name, conclusion });
+
+  it('tells a promoted release, a built one and a push that shipped nothing apart by their jobs', () => {
+    expect(classifyJobs([job('build', 'skipped'), job('release-promoted', 'success')])).toEqual({ promoted: true });
+    expect(classifyJobs([job('build', 'skipped'), job('release-promoted', 'failure')])).toEqual({ promoted: true });
+    expect(classifyJobs([job('build', 'success'), job('release-promoted', 'skipped')])).toEqual({ promoted: false });
+    expect(classifyJobs([job('build', 'skipped'), job('release-promoted', 'skipped')])).toEqual({ shipped: false });
+    // Runs from before release-promoted existed.
+    expect(classifyJobs([job('build', 'skipped')])).toEqual({ shipped: false });
+    expect(classifyJobs([job('build', 'success')])).toEqual({ promoted: false });
+    expect(classifyJobs([])).toEqual({});
+  });
+
+  it('reads the code from the changes job’s notice', () => {
+    const notice = (message: string) => ({ annotation_level: 'notice', message });
+    expect(parsePromotionNotice([notice('something else'), notice('promotion promoted=false certain=false code=catalogs reason=web was built with…')])).toEqual({
+      promoted: false,
+      certain: false,
+      code: 'catalogs',
+    });
+    expect(parsePromotionNotice([notice('promotion promoted=maybe')])).toBeNull();
+    expect(parsePromotionNotice(undefined)).toBeNull();
+  });
+
+  it('counts how often a release shipped the tested images, and why the others were built again', () => {
+    const promotion = computePromotion([
+      { promoted: true },
+      { promoted: true },
+      { promoted: false, promotionCode: 'catalogs' },
+      { promoted: false, promotionCode: 'not-vouched' },
+      { promoted: false, promotionCode: 'catalogs' },
+      { promoted: false },
+      { shipped: false },
+    ]);
+    expect(promotion).toEqual({
+      releases: 6,
+      promoted: 2,
+      rate: 0.333,
+      reasons: [
+        ['catalogs', 2],
+        ['not-vouched', 1],
+        ['unknown', 1],
+      ],
+    });
+    const markdown = renderMarkdown(computeDora([], 30), promotion);
+    expect(markdown).toContain('2 of 6 releases');
+    expect(markdown).toContain('| `catalogs` | 2 |');
+    expect(computePromotion([]).rate).toBeNull();
+    expect(renderMarkdown(computeDora([], 30))).not.toContain('Image promotion');
   });
 });

@@ -27,7 +27,7 @@ import {
 import { config } from '../config';
 import { logger } from '../logger';
 import { getPrismaClient } from '../prisma-client';
-import { createInstanceVerifier, type InstanceVerifier } from '../discord-instance';
+import { createInstanceVerifier, type InstanceVerifier } from '../../shared/discord-instance';
 import { checkRateLimit } from '../rate-limit';
 import { sanitizeString } from '../utils';
 

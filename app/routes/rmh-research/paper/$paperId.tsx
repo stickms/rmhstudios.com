@@ -1,5 +1,6 @@
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
+import { stringParam } from '@/lib/route/server-fn-input';
 import PaperPage from '@/components/rmh-research/PaperPage';
 import { paperMeta } from '@/lib/rmh-research/meta.server';
 import { researchCardPath } from '@/lib/rmh-research/og';
@@ -10,7 +11,7 @@ import paperCss from '@/components/rmh-research/pages/paper.css?url';
 // The title and description come from the server: importing the catalogue here
 // would put the whole archive in the client entry (lib/rmh-research/meta.server.ts).
 const fetchPaperMeta = createServerFn({ method: 'GET' })
-  .validator((id: string) => id)
+  .validator(stringParam)
   .handler(({ data }) => {
     const meta = paperMeta(data);
     if (!meta) throw notFound();

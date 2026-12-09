@@ -55,9 +55,18 @@ export function goQuote(s: string): string {
   return out + '"';
 }
 
-/** Trim, strip surrounding quotes the model adds, cap at 600 runes with an ellipsis. */
+/**
+ * Mass and role pings defused in model output: a zero-width space after the @ of @everyone and
+ * @here, and role mention tokens (<@&id>) dropped. The port's allowed_mentions default already stops
+ * them pinging; this keeps the text from reading as a ping too. User mentions are left alone.
+ */
+export function neutraliseMentions(s: string): string {
+  return s.replace(/@(everyone|here)\b/gi, '@\u200b$1').replace(/<@&\d+>/g, '');
+}
+
+/** Trim, strip surrounding quotes the model adds, defuse mass pings, cap at 600 runes with an ellipsis. */
 export function boundMessage(raw: string): string {
-  let s = raw
+  let s = neutraliseMentions(raw)
     .trim()
     .replace(/^"+|"+$/g, '')
     .trim();

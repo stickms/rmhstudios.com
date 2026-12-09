@@ -58,7 +58,6 @@ export function effectiveHidden(
  * conversation list or message page without being named here.
  */
 export const READ_RECEIPT_READ_PATHS = [
-  'lib/messages/api/messages.$conversationId.server.ts',
   'lib/messages/api/messages.$conversationId.read.server.ts',
   'lib/messages/api/messages.$conversationId.typing.server.ts',
   'lib/messages/api/messages.search.server.ts',

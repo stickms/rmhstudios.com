@@ -8,6 +8,9 @@
  *   const { allowed, retryAfter } = rateLimit(ip, { limit: 5, windowMs: 60_000 });
  */
 
+import { rangeMatcher, rateLimitAddress } from '@/lib/api/ip-allowlist';
+import { CLOUDFLARE_RANGES } from '@/lib/api/cloudflare-ranges';
+
 interface RateLimitEntry {
   count: number;
   resetAt: number;
@@ -107,18 +110,26 @@ export function rateLimit(ip: string, opts: RateLimitOptions): RateLimitResult {
   return { allowed: true, retryAfter: 0, limit, remaining, reset: entry.resetAt };
 }
 
+const isCloudflareEdge = rangeMatcher(CLOUDFLARE_RANGES);
+
 /**
  * Extract the client IP at a trusted reverse-proxy boundary.
  *
- * Production prefers Cloudflare's canonical header. For non-Cloudflare proxy
- * deployments, TRUST_PROXY_HOPS selects from the RIGHT side of X-Forwarded-For
- * (the side appended by trusted proxies), never the attacker-controlled leftmost
- * value. The origin firewall must still reject direct public traffic.
+ * The address comes from the RIGHT side of X-Forwarded-For: TRUST_PROXY_HOPS
+ * (default 1) selects the hop Apache's mod_proxy appended from the address it
+ * actually saw, never the attacker-controlled leftmost value. Cloudflare's
+ * `CF-Connecting-IP` is believed only when that hop is a Cloudflare edge
+ * (`CLOUDFLARE_RANGES`): with mod_remoteip on, Apache has already resolved the
+ * real client into the hop. The Apache vhost (deploy/apache/rmhstudios.conf,
+ * the mod_remoteip block) also OVERWRITES CF-Connecting-IP with the address
+ * mod_remoteip verified and drops X-Real-IP, so a direct client's copy never
+ * reaches here either. With no X-Forwarded-For at all (no proxy in front: local
+ * dev and tests; production always has Apache) the header is read as before.
+ * The origin firewall must still reject direct public traffic.
  */
 export function getClientIp(req: Request): string {
   const headers = req.headers;
   const cf = headers.get('cf-connecting-ip')?.trim();
-  if (cf) return cf;
 
   const forwarded =
     headers
@@ -129,10 +140,23 @@ export function getClientIp(req: Request): string {
   const configuredHops = Number.parseInt(process.env.TRUST_PROXY_HOPS ?? '1', 10);
   const trustedHops = Number.isFinite(configuredHops) ? Math.max(1, configuredHops) : 1;
   if (forwarded.length > 0) {
-    return forwarded[Math.max(0, forwarded.length - trustedHops)] ?? '127.0.0.1';
+    const hop = forwarded[Math.max(0, forwarded.length - trustedHops)] ?? '127.0.0.1';
+    return cf && isCloudflareEdge(hop) ? cf : hop;
   }
+  if (cf) return cf;
 
   return headers.get('x-real-ip')?.trim() || '127.0.0.1';
+}
+
+/**
+ * The key a rate limit counts this request against: the client address with
+ * IPv6 grouped to its /64 (`rateLimitAddress`), or, when `scope` is given, that
+ * subject alone. A scope (a user id) is never combined with the address, or the
+ * subject would get a fresh bucket from every address it can send from.
+ * `getClientIp` itself stays exact: allowlists and logs read it.
+ */
+export function rateLimitKey(request: Request, scope?: string): string {
+  return scope ? `u:${scope}` : rateLimitAddress(getClientIp(request));
 }
 
 /**
@@ -152,9 +176,11 @@ export type RateLimitPolicy = keyof typeof RATE_LIMIT_POLICIES;
 
 export interface WithRateLimitOptions {
   /**
-   * Adds a per-subject dimension so the limit is per-subject-per-IP (e.g. pass a
-   * user id). The IP half is ALWAYS derived here — this is the only knob a
-   * caller gets, precisely so no route can substitute the wrong request field.
+   * Keys the limit on this subject (e.g. a user id) instead of the client
+   * address, so a signed-in member cannot refresh their limit by changing
+   * address. Without it the key is ALWAYS derived from the request
+   * (`rateLimitKey`) — this is the only knob a caller gets, precisely so no
+   * route can substitute the wrong request field.
    */
   scope?: string;
   /** Override the policy's limit (rare — prefer a named policy). */
@@ -175,8 +201,9 @@ export interface WithRateLimitOptions {
 /**
  * The one correct rate-limit entry point for API routes.
  *
- * The key is ALWAYS derived from `getClientIp(request)` — callers cannot pass a
- * key, which is the whole point: the drift this consolidates was routes reaching
+ * The key is ALWAYS derived from `getClientIp(request)` (`rateLimitKey`: IPv6
+ * grouped to its /64, or the `scope` alone) — callers cannot pass a key, which
+ * is the whole point: the drift this consolidates was routes reaching
  * for the wrong request field (`request.ip`, raw `x-forwarded-for`) and sharing
  * one bucket behind the proxy. Returns a ready-to-return **429 `Response`** (with
  * `Retry-After` + `X-RateLimit-*` headers) when the limit is exceeded, or `null`
@@ -185,7 +212,7 @@ export interface WithRateLimitOptions {
  * ```ts
  * const limited = withRateLimit(request, 'write');
  * if (limited) return limited;
- * // per-user + per-IP:
+ * // per user, whatever address they send from:
  * const limited = withRateLimit(request, 'ai', { scope: session.user.id });
  * ```
  */
@@ -195,8 +222,7 @@ export function withRateLimit(
   opts: WithRateLimitOptions = {},
 ): Response | null {
   const preset = RATE_LIMIT_POLICIES[policy];
-  const ip = getClientIp(request);
-  const key = opts.scope ? `${opts.scope}:${ip}` : ip;
+  const key = rateLimitKey(request, opts.scope);
   const result = rateLimit(key, {
     limit: opts.limit ?? preset.limit,
     windowMs: opts.windowMs ?? preset.windowMs,

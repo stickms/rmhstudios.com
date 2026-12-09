@@ -100,6 +100,13 @@ export const ERROR_CODES = {
     i18n: 'errors:coolOff',
     text: "You're taking a break from staking coins",
   },
+  /// The 72-hour hold after a password reset (lib/economy/recovery-hold-core.ts).
+  /// The detail carries `until`, when it lifts.
+  RECOVERY_HOLD: {
+    http: 403,
+    i18n: 'errors:recoveryHold',
+    text: "This account's password was reset recently. Coin transfers, payout changes and redemptions are paused for 72 hours.",
+  },
   /// Monthly spending budget (s04-07). The detail carries `remaining`, which
   /// the catalog string interpolates; `text` is the fallback without it.
   SPEND_BUDGET_REACHED: {
@@ -595,6 +602,11 @@ export const ERROR_CODES = {
     http: 403,
     i18n: 'errors:buildScreenshotsOwnerOnly',
     text: 'Only the build’s owner can change screenshots',
+  },
+  BUILD_PRICE_CHANGED: {
+    http: 409,
+    i18n: 'errors:buildPriceChanged',
+    text: 'The price of this build changed. Check the new price and try again',
   },
   FILE_MISSING: {
     http: 400,

@@ -17,6 +17,7 @@ import { SignedOutPrompt } from '@/components/ui/signed-out-prompt';
 import { SkeletonText } from '@/components/ui/skeleton';
 import { BarChartSkeleton, DayHeatmapSkeleton } from '@/components/ui/chart-skeleton';
 import { useArrival } from '@/components/ui/arrive';
+import { cn } from '@/lib/utils';
 import { apiQuery } from '@/lib/contract/client';
 import { firstDayOfWeek } from '@/lib/locale-week';
 import { HEATMAP_DAYS, addDays, fillDays } from '@/lib/study/stats';
@@ -159,10 +160,12 @@ export function StatsPage({
         });
 
   return (
-    <div className={arrival}>
+    <div>
       {header}
       <ReminderSettings />
-      <div className="space-y-6 p-4">
+      {/* Only what replaced the skeleton fades (M9). The title, the tab strip and the reminder row were on screen
+          through the load, so they stay put: fading them blinked the strip the tab marker had just landed on. */}
+      <div className={cn('space-y-6 p-4', arrival)}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="t-meta">
             {stats.since

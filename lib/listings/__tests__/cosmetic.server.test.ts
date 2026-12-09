@@ -206,6 +206,8 @@ const db: any = {
   },
   // No play-limits row, so the ledger's spending-budget check finds no budget.
   userPlayLimits: { findUnique: async () => null },
+  // No recovery on record, so the ledger's post-recovery hold does not apply.
+  adminAuditLog: { findFirst: async () => null },
   userProfile: {
     findUnique: async ({ where }: any) => clone(store.state.profiles.get(where.userId)) ?? null,
     upsert: async ({ where, create, update }: any) => {

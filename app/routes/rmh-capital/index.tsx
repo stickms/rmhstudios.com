@@ -4,7 +4,7 @@ import { buildMeta, buildCanonical } from '@/lib/seo';
 const PATH = '/rmh-capital';
 const TITLE = 'RMH Capital';
 const DESC =
-  'RMH Capital is an investment bank for founders, boards and investors, with offices in New York, London and Singapore.';
+  'RMH Capital is an integrated advisory and financial services platform for founders, boards and investors, with offices in twelve cities.';
 
 export const Route = createFileRoute('/rmh-capital/')({
   head: () => ({

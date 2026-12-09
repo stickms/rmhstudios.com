@@ -151,11 +151,45 @@ Motion is a design's to choose. What it owes:
   (`static-backdrop.test.ts`: one perpetual full-viewport layer cost a whole CPU core at rest when it was measured).
 - **Tokens.** `lib/motion.ts` carries the shared durations, curves and springs; a component names one
   (`local/no-inline-motion`), and a design that needs another adds it there. The shipped controls use 90 ms for hover
-  and press fills, 140 ms for the tab underline and the toggle, 160 ms opacity for overlays, 280 ms for chrome
-  activation and 360 ms for the globe. These are the kit's values, not a cap.
+  and press fills, 140 ms for the toggle, 240 ms on the M4 ease-out for a tab strip's gliding marker, 160 ms opacity for
+  overlays, 280 ms for chrome activation and 360 ms for the globe. These are the kit's values, not a cap.
+- **Tab strips glide.** A tab strip's marker travels from the old tab to the new one (M8, `DURATION.glide`,
+  `EASE.glide`: 240 ms, `cubic-bezier(.2, 0, 0, 1)`), and the labels' ink moves with it. `Tabs` has one indicator per
+  strip (`components/ui/tab-glide.ts`): the droplet in `.site-shell`, the 2px ink rule elsewhere, in tablist and link
+  mode, LTR and RTL, riding the strip's own scroll. It moves by transform alone, in three slices so a droplet's round
+  ends never squash. A route strip that remounts with its page starts from where its predecessor's marker was. At rest,
+  under Still and with no script the active tab draws its own marker, so the server markup needs no measurement; the
+  indicator is shown only while it moves and hands back without a visible change. The marker sets off at the press, not
+  after the selection commits: the press measures the picked tab and starts the glide, a tablist hands the change to its
+  caller after the next paint (so the compositor already owns the animation while a heavy panel renders), and the glide
+  is held until the commit is measured, then retargeted from where it is if the tab moved. A glide that is already
+  running is never stopped by a commit; a second pick retargets it from its current point, on the same clock. The label
+  goes with the marker: a glide that leads the selection marks its tab `data-tab-led`, and while it runs that tab takes
+  the active ink and the still-selected tab the muted one, in the glide's first frame and with no colour transition (a
+  colour transition is main-thread work, and the commit that follows the press held it at its first frame, so the label
+  landed a commit after the marker). A strip that is not `Tabs` (a game's own, `FilterChips`) uses `useTabGlide` and
+  `GlideIndicator` from `components/ui/use-tab-glide.tsx` with its own line or droplet. The app tier's raised thumb
+  glides the same way (the active tab draws it at rest; the indicator is drawn from the same `--tab-thumb-*` material
+  and corner), with no framer-motion.
 - **Arrival.** Content that arrives after the view has painted fades in over 160 ms, opacity only (owner, 2026-11-14):
   `useArrival`, `ArrivalSuspense`, `useArrivingKeys` in `components/ui/arrive.tsx`, held by `arrival-coverage.test.ts`.
-  The loading state holds the content's shape so nothing shifts.
+  The loading state holds the content's shape so nothing shifts. A page arriving (a move to another place, or the
+  router's pending page giving way) takes ONE fade on its content column (`markRouteArrival`, `route-arrive`): it starts
+  at 40% so the frame that swaps the old page out is never blank, and the inner `arrive` fades and the swap reveal stand
+  down for that commit so two opacity fades never multiply. A block that mounts late (the library's reading strip) holds
+  its space from the first paint with a reserve of its own shape. A block that may turn out empty reserves only what
+  this device last saw (the library's Continue reading row draws its covers' placeholders only for a member it has seen
+  with books, and otherwise arrives with its own fade), so a placeholder never gives way to nothing and pulls the page
+  up. What was on screen through the load (a column's title, its tab strip) stays put: only what replaced the skeleton
+  fades. A placeholder that only gives way to another placeholder of the same shape (the reading strip's reserve, then
+  the challenge's own skeleton while its goal loads) takes no fade (`<ArrivalSuspense wrap={false}>`): its static
+  heading and links land solid (a fade from nothing there blanks them for the long frame that mounts the block), and the
+  goal alone fades, once, when it lands. Under Still nothing fades: `markRouteArrival` stamps nothing, and the `arrive`
+  fades and the image reveal are off (`html[data-jelly-motion='still']`).
+- **Page wipes.** A bespoke site's page wipe (RMH Cars' coach doors) runs in two halves: the doors close when the URL
+  moves, stay shut until the new page has committed and painted (the router's resolved location, then two frames), and
+  only then open. One keyframe for the whole wipe runs on the compositor ahead of a busy route commit and opens on the
+  old page. None under Still or reduced motion.
 - **Hover.** A hover effect written in the source ships as written; no build step rewrites it. Until 2026-12-07 the
   PostCSS plugin `lib/hover-css.ts` stripped a host's own `:hover` transform and any `:hover` shadow or filter from the
   built CSS on every tier, full-screen games and apps included. The owner chose to remove it and split what it had been
@@ -250,32 +284,33 @@ and each has its own document.
   after hydration, only on the unfiltered For you tab and only when the reader has a previous visit with new posts
   since; there is no greeting. The visit is when the reader last left (`leftAt` in `lib/feed/caught-up.ts`, a v2 marker
   that reads the v1 key once), and the "seen through" boundary only moves forward. The tab capsule's droplet slides on
-  the press spring (still under Still or reduced motion). The composer is a pearl sheet that is quiet at rest: the
-  avatar, the prompt "What are you making today?", the picture tool and a quiet Post pill; the other tools appear on
-  focus or once there is text, and Post turns ink only then, so a viewport carries at most one ink pill: the lead
-  release's ink "Play now" turns quiet while the composer holds text. On a phone at rest the composer is one row, the
-  avatar, the prompt and the picture tool, and Post appears once there is text. Signed out, the prompt is a link to sign
-  in. A post is one link: a 40px avatar, the byline 4px above a 17/28 body (`dir="auto"`, `unicode-bidi: plaintext`,
-  34em), photographs at 20px, a link card that is the page's own picture or nothing (the host in the body face, never a
-  mono URL), and the actions as 44px round pools ending in Share (the system share sheet, else copy the link) with the
-  view count in the body face; posts are parted by a hairline inset to the text. The link is an empty stretch anchor
-  (`lq-post__hit`) named by the byline and text, so hashtags and mentions in the text stay links of their own. A link
-  card is the tidied page title with the page's picture as a 72px thumbnail at the inline end, or an arrow droplet.
-  Arriving rows rise 10px on the spring (`lq-arrive`, staggered over the first six; a 120ms fade under Still or reduced
-  motion), and every pressable pool scales to .97. The studio's releases are poured warm, `--lq-hearth`, while people's
-  posts stay on the cool ground, in three densities: a lead pool with the banner and the app's squircle icon, a poster
-  tile with the 2:3 cover, and a compact row; a notice and the question of the day share the hearth. Each release shows
-  its catalog icon (`lib/catalog/icons.ts`) in a 4px hearth collar and a genre kicker; a run of two or more releases
-  after the lead folds into one "From the studio" shelf, a sideways row of icon tiles that snaps and fades at the inline
-  end. The question of the day is a cool pool with one pill and a hide action. The caught-up divider sits at the real
-  previous-visit boundary as three ripple rings and a droplet with "You're caught up", the visit line again and an
-  "Earlier posts" rule; the true end of the feed is one dashed ring. Skeleton rows are built from the post's own classes
-  and show only while a page loads. Empty and error are a title, a line and one button. Under 1280px the trending tags
-  become a sideways row of chips under the composer, faded at the inline end. A thread's or profile's card (`lq-card`)
-  and a post page's focal post (`lq-focal`) take the same type. On a post page the time and the actions sit in one pool
-  strip under the focal text, the reply composer is a pearl sheet whose Reply stays a quiet pill until there is text,
-  and replies are parted by a hairline from 42px. The selected tab's droplet is `--lq-thumb`, the sheet in Day and ink
-  at 17% over the surface in Night, so it reads against the capsule in both; tabs are 44px tall on every pointer.
+  the press spring (still under Still or reduced motion). The composer is a pearl sheet that shows every option at rest
+  (owner, 2026-12-09): the avatar, the prompt "What are you making today?", the picture, GIF, poll, AI and three dots
+  tools and a quiet Post pill. Focus and text change no layout; Post turns ink once there is text, so a viewport carries
+  at most one ink pill: the lead release's ink "Play now" turns quiet while the composer holds text. On a phone the
+  tools start under the avatar so the five and Post keep one line; under 380px the GIF and poll tools move into the
+  three dots' menu. Signed out, the prompt is a link to sign in. A post is one link: a 40px avatar, the byline 4px above
+  a 17/28 body (`dir="auto"`, `unicode-bidi: plaintext`, 34em), photographs at 20px, a link card that is the page's own
+  picture or nothing (the host in the body face, never a mono URL), and the actions as 44px round pools ending in Share
+  (the system share sheet, else copy the link) with the view count in the body face; posts are parted by a hairline
+  inset to the text. The link is an empty stretch anchor (`lq-post__hit`) named by the byline and text, so hashtags and
+  mentions in the text stay links of their own. A link card is the tidied page title with the page's picture as a 72px
+  thumbnail at the inline end, or an arrow droplet. Arriving rows rise 10px on the spring (`lq-arrive`, staggered over
+  the first six; a 120ms fade under Still or reduced motion), and every pressable pool scales to .97. The studio's
+  releases are poured warm, `--lq-hearth`, while people's posts stay on the cool ground, in three densities: a lead pool
+  with the banner and the app's squircle icon, a poster tile with the 2:3 cover, and a compact row; a notice and the
+  question of the day share the hearth. Each release shows its catalog icon (`lib/catalog/icons.ts`) in a 4px hearth
+  collar and a genre kicker; a run of two or more releases after the lead folds into one "From the studio" shelf, a
+  sideways row of icon tiles that snaps and fades at the inline end. The question of the day is a cool pool with one
+  pill and a hide action. The caught-up divider sits at the real previous-visit boundary as three ripple rings and a
+  droplet with "You're caught up", the visit line again and an "Earlier posts" rule; the true end of the feed is one
+  dashed ring. Skeleton rows are built from the post's own classes and show only while a page loads. Empty and error are
+  a title, a line and one button. Under 1280px the trending tags become a sideways row of chips under the composer,
+  faded at the inline end. A thread's or profile's card (`lq-card`) and a post page's focal post (`lq-focal`) take the
+  same type. On a post page the time and the actions sit in one pool strip under the focal text, the reply composer is a
+  pearl sheet whose Reply stays a quiet pill until there is text, and replies are parted by a hairline from 42px. The
+  selected tab's droplet is `--lq-thumb`, the sheet in Day and ink at 17% over the surface in Night, so it reads against
+  the capsule in both; tabs are 44px tall on every pointer.
 - **Meniscus pages (owner, 2026-12-08; chunk 3).** A profile's head is one pool (20px in, 32px from 640px): a 112px face
   in a pearl moat (76px on a phone; initials when the person has no picture of their own; an equipped frame paints the
   moat), the name at 26.6px (33.2px from 1024px) and the handle with "Follows you" when it is true, then the bio, the

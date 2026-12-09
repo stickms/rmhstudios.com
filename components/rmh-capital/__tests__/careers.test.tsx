@@ -23,7 +23,7 @@ interface MockLinkProps {
   to: string;
   params?: Record<string, string>;
   children?: ReactNode;
-  search?: { type?: string };
+  search?: { type?: string; program?: string };
   [attr: string]: unknown;
 }
 function linkProps({ to, params, search, hash: _hash, viewTransition: _vt, activeProps: _ap, ...rest }: MockLinkProps) {
@@ -31,7 +31,8 @@ function linkProps({ to, params, search, hash: _hash, viewTransition: _vt, activ
     ...rest,
     href:
       to.replace(/\$(\w+)/g, (_, k: string) => params?.[k] ?? '') +
-      (search?.type ? `?type=${encodeURIComponent(search.type)}` : ''),
+      (search?.type ? `?type=${encodeURIComponent(search.type)}` : '') +
+      (search?.program ? `?program=${encodeURIComponent(search.program)}` : ''),
   };
 }
 vi.mock('@tanstack/react-router', () => ({
@@ -93,8 +94,9 @@ describe('careers page', () => {
     expect(doors).toHaveLength(2);
     expect(text(doors[0]![1]!)).toMatch(/^\s*Students and graduates\s/);
     expect(text(doors[1]![1]!)).toMatch(/^\s*Experienced hires\s/);
+    expect(doors[0]![0]).toContain('href="/rmh-capital/careers/apply/students"');
+    expect(doors[1]![0]).toContain('href="/rmh-capital/careers/apply/experienced"');
     for (const d of doors) {
-      expect(d[0]).toContain('href="/rmh-capital/contact?type=Careers"');
       const line = text(d[1]!).trim().split(/\s{1}/);
       expect(line.length).toBeLessThanOrEqual(2 + 15 + 3);
     }
@@ -119,8 +121,13 @@ describe('careers page', () => {
   it('shows the three programs side by side, each with who it is for, the work and when', () => {
     const block = page.slice(page.indexOf('rc-careers-progs'), page.indexOf('rc-careers-process'));
     expect(block).not.toContain('data-rc-stack');
-    expect(block).not.toContain('<a ');
     expect(headings(block).slice(1)).toEqual(['Students and graduates', 'Experienced hires', 'Engineering']);
+    // Each program's name is a link to its application page; two of them preselect their program.
+    expect([...block.matchAll(/<a [^>]*href="([^"]+)"/g)].map((m) => m[1])).toEqual([
+      '/rmh-capital/careers/apply/students?program=campus',
+      '/rmh-capital/careers/apply/experienced',
+      '/rmh-capital/careers/apply/students?program=engineering',
+    ]);
     for (const label of ['For', 'Work', 'When'])
       expect(block.match(new RegExp(`<dt[^>]*>${label}</dt>`, 'g'))?.length).toBe(3);
     for (const m of block.matchAll(/<dd[^>]*>([^<]+)<\/dd>/g))
@@ -148,7 +155,7 @@ describe('careers page', () => {
     expect(text(page)).not.toMatch(/or office|first year/i);
     expect(text(page).match(/move to another/gi)).toHaveLength(1);
     expect(text(page)).not.toMatch(/one analyst in four|1 in 4|quarter|impact housing/i);
-    expect(text(block)).toContain('Choose the business you want to start in.');
+    expect(text(block)).toContain('We reply within three weeks.');
     expect(text(page)).not.toMatch(/Ownership|Six weeks|bonus/);
     expect(text(page)).toContain('Growth equity and affordable housing.');
   });
@@ -174,8 +181,14 @@ describe('careers page', () => {
     expect(words).toBeLessThanOrEqual(250);
   });
 
-  it('carries the apply action as one button and two doors, and no satire notice in the body', () => {
-    expect(page.match(/href="\/rmh-capital\/contact\?type=Careers"/g)?.length).toBe(3);
+  it('leads every way in to an application page, none to Contact, and has no satire notice in the body', () => {
+    expect(page).not.toContain('/rmh-capital/contact');
+    const apply = [...page.matchAll(/href="(\/rmh-capital\/careers\/apply\/[a-z]+)(\?[^"]*)?"/g)];
+    // Two doors, three program names, two buttons on the last screen.
+    expect(apply).toHaveLength(7);
+    const close = page.slice(page.indexOf('rc-careers-close'));
+    expect(close).toMatch(/href="\/rmh-capital\/careers\/apply\/students"[^>]*>[\s\S]*?Students/);
+    expect(close).toMatch(/href="\/rmh-capital\/careers\/apply\/experienced"[^>]*>[\s\S]*?Experienced hires/);
     expect(page).not.toContain('rc-notice');
     expect(text(page)).not.toMatch(/work of (fiction|satire)/i);
   });

@@ -43,6 +43,8 @@ const profileSelect = {
   isBot: true,
   createdAt: true,
   lastSeenAt: true,
+  // Read for the grace-period rule in getProfile; never part of the payload.
+  deletionScheduledAt: true,
   birthday: { select: { month: true, day: true } },
   profile: {
     select: {
@@ -222,6 +224,11 @@ export async function getProfile(
     });
   });
   if (!user) return null;
+  // An account in its 30-day deletion grace period is hidden at once (lib/account/deletion.server.ts, "signed out and
+  // hidden immediately"): it answers as not found to everyone but an admin. Signing back in cancels the deletion, so
+  // the member is never locked out of their own profile. Checked after the lookup, outside the negative cache, so a
+  // cancelled deletion shows the profile again on the next read.
+  if (user.deletionScheduledAt && !viewer.isAdmin && viewerId !== user.id) return null;
 
   const resolved = resolveUserDisplay(user);
   const isOwnProfile = viewerId === user.id;

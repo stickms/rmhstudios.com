@@ -150,8 +150,19 @@ target "web" {
   output = [
     "type=image,compression=${IMAGE_COMPRESSION},force-compression=true,oci-mediatypes=true",
   ]
-  cache-from = reusable_caches()
-  cache-to = []
+  # The runner's own layers are cached in the image itself (inline, like `full` and `exchange`), and the next build
+  # reads them back from the last release (`latest`, which promotion moves to a tested candidate built this way).
+  # Without it the runner's COPY steps were never cached: each build copied node_modules (pulling the cache-prod
+  # blob to do it), the Prisma client and the context files again, and then tarred and compressed every one of
+  # them only to find the digest it already had (`[web runner 1/13] COPY --link --from=prod-deps` 7.1 s and most
+  # of 'exporting layers 11.4s', CI run 48209012919). A hit keeps the layer a registry reference end to end. It can
+  # only ever reuse identical bytes: a hit means the same instruction over the same inputs, and the stable-layer
+  # pattern (Dockerfile, "Stable layers") gives those the same digest anyway. force-compression does not undo it:
+  # it converts only a blob whose compression differs, and these were written with this same IMAGE_COMPRESSION.
+  # A candidate image carries the metadata too (it is in the image config, not a tag), so a promoted candidate is
+  # as good a cache source as a main build.
+  cache-from = concat(reusable_caches(), ["type=registry,ref=${IMAGE_WEB}:latest"])
+  cache-to = ["type=inline"]
 }
 
 target "full" {
@@ -184,15 +195,20 @@ target "exchange" {
   cache-to   = ["type=inline"]
 }
 
+# The stage caches build-cache.yml exports after every main deploy. `:buildcache`, the mode=max export deploy.yml's
+# build used to write (docs/archive/2026/build-deploy-audit-2026-08-08.md), is not read any more: nothing writes it,
+# so its records are for inputs long gone, and every build still fetched its manifest and merged it into the graph.
+# A PR build's prisma-generate stage sometimes misses although its inputs match main's (bake-timing.mjs reports it).
+# Removing this ref is the first step of that investigation; the summary of later runs says whether it was enough.
 function "reusable_caches" {
   params = []
   result = [
-    "type=registry,ref=${IMAGE_WEB}:buildcache",
     "type=registry,ref=${IMAGE_WEB}:cache-deps",
     "type=registry,ref=${IMAGE_WEB}:cache-prisma",
     "type=registry,ref=${IMAGE_WEB}:cache-prod",
     "type=registry,ref=${IMAGE_WEB}:cache-media",
     "type=registry,ref=${IMAGE_WEB}:cache-vibe",
+    "type=registry,ref=${IMAGE_WEB}:cache-static",
   ]
 }
 target "_cache" {
@@ -234,6 +250,15 @@ target "variants-export" {
   target = "variants-export"
   contexts = variants_seed_context()
   output = ["type=local,dest=${VARIANTS_EXPORT_DIR}"]
+}
+# The static layer (Dockerfile public-static: public/, the variants and Nitro's gzip of them) and its sums file. Seeded
+# like cache-media, because public-static copies the image-variants output and its key includes the seed's files.
+# Target public-static-sums so mode=max carries both stages: the image build's check then pulls only the sums file.
+target "cache-static" {
+  inherits = ["_cache"]
+  target = "public-static-sums"
+  contexts = variants_seed_context()
+  cache-to = ["type=registry,ref=${IMAGE_WEB}:cache-static,mode=max,compression=${IMAGE_COMPRESSION},force-compression=true,image-manifest=true,oci-mediatypes=true"]
 }
 target "cache-vibe" {
   inherits = ["_cache"]

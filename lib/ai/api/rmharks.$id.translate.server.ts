@@ -2,15 +2,18 @@ import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { translatePostApi } from '@/lib/ai/ai.contract';
 import { prisma } from '@/lib/prisma.server';
-import { auth } from '@/lib/auth';
 import { rateLimit, getClientIp } from '@/lib/rate-limit';
 import { translateText, isAITextConfigured } from '@/lib/ai/text.server';
-import { canViewPost } from '@/lib/feed/audience.server';
+import { canReadThread } from '@/lib/feed/audience.server';
 import { isLocked } from '@/lib/feed/map-feed-item.server';
+import { isExpired } from '@/lib/posts-plus/constants';
+import { createHash } from 'node:crypto';
 
-// Cache translations per (post, language) — content is immutable enough for this.
+// Translations memoized per (post, language, text). The text hash is in the key
+// so an edited post is never served its old translation.
 const cache = new Map<string, { text: string; at: number }>();
 const TTL_MS = 60 * 60 * 1000;
+const MAX_MEMO = 2000;
 
 const ALLOWED_LANGS = new Set([
   'English',
@@ -49,7 +52,7 @@ const ALLOWED_LANGS = new Set([
 
 /** GET /api/rmharks/$id/translate?to=English — AI translation of a post. */
 export const route = apiRoute('/api/rmharks/$id/translate', {
-  GET: implement(translatePostApi, { auth: 'none' }, async ({ request, params }) => {
+  GET: implement(translatePostApi, { auth: 'optional' }, async ({ request, params, userId }) => {
     if (!isAITextConfigured())
       return Response.json({ error: 'Translation unavailable' }, { status: 503 });
     const ip = getClientIp(request);
@@ -63,8 +66,11 @@ export const route = apiRoute('/api/rmharks/$id/translate', {
     // Authorize the viewer BEFORE reading (or serving cached) content, mirroring
     // the gates on the canonical post-detail route. Without this, PRIVATE and
     // coins-paywalled posts leaked their substance through the translation.
-    const session = await auth.api.getSession({ headers: request.headers });
-    const viewerId = session?.user?.id ?? null;
+    // `canReadThread` also refuses a soft-deleted post (author deletion,
+    // moderator removal, AutoMod hold: all keep the original text) and a post
+    // by an author the viewer blocked or is blocked by; `canViewPost` alone
+    // checked neither, so removed content was readable here by anyone with the id.
+    const viewerId = userId;
     const post = await prisma.rMHark.findUnique({
       where: { id: params.id },
       select: {
@@ -72,14 +78,23 @@ export const route = apiRoute('/api/rmharks/$id/translate', {
         userId: true,
         audience: true,
         communityId: true,
+        deletedAt: true,
+        expiresAt: true,
         unlockPrice: true,
         unlocks: { where: { userId: viewerId ?? '' }, select: { id: true } },
       },
     });
     if (!post) return Response.json({ error: 'Post not found' }, { status: 404 });
+    // posts-plus X8: a post past its TTL is gone at read time, as on the post route.
+    if (isExpired(post.expiresAt)) return Response.json({ error: 'Post not found' }, { status: 404 });
     if (
-      !(await canViewPost(
-        { userId: post.userId, audience: post.audience, communityId: post.communityId },
+      !(await canReadThread(
+        {
+          userId: post.userId,
+          audience: post.audience,
+          communityId: post.communityId,
+          deletedAt: post.deletedAt,
+        },
         viewerId,
       ))
     ) {
@@ -89,16 +104,20 @@ export const route = apiRoute('/api/rmharks/$id/translate', {
       return Response.json({ error: 'This post is locked' }, { status: 403 });
     }
 
-    // The cache is keyed by (post, language); it's only reached after the
-    // per-viewer authorization above, so it can't serve restricted content.
-    const key = `${params.id}:${to}`;
+    // Only reached after the per-viewer authorization above, so it can't serve
+    // restricted content.
+    const key = `${params.id}:${to}:${createHash('sha1').update(post.content).digest('base64url')}`;
     const cached = cache.get(key);
     if (cached && Date.now() - cached.at < TTL_MS) {
       return Response.json({ text: cached.text, language: to, cached: true });
     }
 
     const text = await translateText(post.content, to);
-    if (text) cache.set(key, { text, at: Date.now() });
+    if (text) {
+      // Bounded: the memo used to grow for the life of the process.
+      if (cache.size >= MAX_MEMO) cache.delete(cache.keys().next().value as string);
+      cache.set(key, { text, at: Date.now() });
+    }
     return Response.json({ text, language: to });
   }),
 });

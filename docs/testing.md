@@ -113,7 +113,13 @@ project split (AR1 steps 3 and 4). A site change loads neither other project's s
 rechecks most of the site (a global `.d.ts` or `declare module` augmentation, a Prisma schema change, no restored cache)
 can exhaust the runner, which then stops answering until GitHub ends the job about 25 minutes later. The CI typecheck
 therefore runs under `.github/scripts/tsc-memory-guard.mjs`. It stops tsc while the machine or its cgroup still has
-1 GB free, which fails the job in minutes with an annotation, and it logs every run's peak memory.
+1 GB free, which fails the job in minutes with an annotation, and it logs every run's peak memory. The job restores
+the newest build info (`.cache/tsc`, keyed on the lockfile, `.npmrc` and the tsconfigs) and every passing run saves its
+own: a pull request's first push starts from main's, and each later push from its own previous passing push, in the
+pull request's cache scope, which no other pull request reads. An entry is about 7 MB. A pull request holds one at a
+time (web-ci's `prune-typecheck-cache` job deletes the entries a passing push supersedes) and none once it closes
+(`pr-cache-cleanup.yml`), so the typecheck adds about 7 MB per open pull request to the 10 GB repository cache, beside
+the `setup-deps` entries that only main saves.
 
 **Since 2026-12-07 the typecheck is six projects (AR1 step 3).** `tsconfig.json` lists core, engine, lib (the shared
 logic and each feature's engine and contracts), backend (`server/`, every endpoint and the route table), site (the
@@ -363,7 +369,9 @@ material they measured.
 `pnpm test:integration`. Black-box tests of real user flows against a **running, built** app and a **real** Postgres —
 the layer the main suite deliberately never touches. Blocking on every PR that can change an image, against the
 production web image (`candidate-image.yml`, `scripts/ci/integration-against-image.sh`), and on main and nightly
-against an x64 build (the `integration` job in `ci-checks.yml`).
+against an x64 build (the `integration` job in `ci-checks.yml`). `casino-restart.test.ts` is the exception: it never
+talks to the app, so `vitest.integration.config.ts` leaves it out and it runs from `vitest.casino-restart.config.ts`
+in the `casino-restart` job of `ci-checks.yml` (below).
 
 | File                     | Covers                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -375,7 +383,7 @@ against an x64 build (the `integration` job in `ci-checks.yml`).
 | `account-merge.test.ts`  | joining an empty account (lib/auth/consolidation.server.ts): an account with history is never offered it; a browser that did not start the merge, and a session older than the merge, cannot finish it; the real flow moves the sign-in and closes the empty account; no replay; placeholder addresses cannot be signed up or switched to; an old session cannot change sign-in methods                                                                                                                                                                                                                                                                                                                                                                          |
 | `public.test.ts`         | `/api/ready`, the OpenAPI 3.1 spec, `/` SSR and the sitemap — the deploy smoke probes, run before merge                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `medschools-ask.test.ts` | RMH Med Schools AI Q&A (phase 6): 401 and no public cache signed out; the daily cap, the shared budget and the in-flight lease (`MEDSCHOOLS_QA_BUSY`, reservation rows `medschools-qa-ask`) stop a question before any model call; citations name retrieved rows only; a suppressed RMH figure never reaches the prompt; an ungrounded number is dropped; planted text in a stored interview question is data and is never obeyed; the member's own estimate comes back beside the answer and is never shown to the model; the question is in no table. The model cases run against `lib/fake-deepseek.ts`, hosted by the test on `INTEGRATION_AI_FAKE_PORT` (the app gets `DEEPSEEK_API_KEY=integration-fake` and `DEEPSEEK_BASE_URL=http://127.0.0.1:<port>/v1`); CI sets both, and without the port those cases are skipped. The fake lives only while this file runs (files run one at a time); in CI the app is started pointing at it, so every other integration file sees an AI-configured app whose provider is a closed port. None of them calls an AI route (a test that does must host a fake of its own, or expect `AI_UNAVAILABLE`) |
-| `casino-restart.test.ts` | a deploy during an open blackjack round and during a baccarat deal (third-pass audit OP3): each settles to the same players with the cards, results, balances and ledger rows of the same round with no restart; an absent player is still paid. Baccarat takes about 45 s (real clocks). Not through the web app: see below                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `casino-restart.test.ts` | a deploy during an open blackjack round and during a baccarat deal (third-pass audit OP3): each settles to the same players with the cards, results, balances and ledger rows of the same round with no restart; an absent player is still paid. About 20 s on a quarter-speed table clock. Not through the web app: see below                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 
 How it works: `global-setup.ts` waits for `/api/ready`, then signs up the shared cast (`alice`, `bob`, `carol`) once and
 hands their cookies to the files via `inject()`. `lib/client.ts` is a cookie-jar `fetch` client (it sends the `Origin`
@@ -417,11 +425,21 @@ the hub's shutdown sequence (`CASINO_SHUTDOWN_REFUNDS`, `io.close()`, close the 
 `vi.resetModules()` and a second server that restores before it listens. It is not a second OS process, the hub's
 session middleware is replaced by one that reads the user id from the handshake, and the shoe is stacked so the two
 rounds can be compared card for card. The table store is Redis when `INTEGRATION_REDIS_STATE_URL` is set (the CI job
-starts a `redis:7.4-alpine` container and sets it; each simulated process opens its own connection) and one in-memory
+runs a `redis:7.4-alpine` service and sets it; each simulated process opens its own connection) and one in-memory
 store carried across otherwise; the describe title names the one that ran. If the variable is set and Redis is
 unreachable the test fails. Use a throwaway Redis: the test writes `casino:table:blackjack:*` and
-`casino:table:baccarat:*`. It seeds its own users directly, so it can be run without the web app by giving vitest a
-config with the same aliases and no `globalSetup`.
+`casino:table:baccarat:*`.
+
+It seeds its own users directly and needs no app, so it has its own config with the same aliases and no `globalSetup`:
+`DATABASE_URL=… INTEGRATION_REDIS_STATE_URL=… pnpm exec vitest run --config vitest.casino-restart.config.ts` against a
+migrated database. CI runs it in `ci-checks.yml`'s `casino-restart` job (a Postgres and a Redis service, a migration,
+then the file), wherever the checks run: every pull request that is not docs-only, main, the nightly run and the full
+run after a promoted merge. The candidate image's run does not include it: it proves nothing about the image, and it
+was 65 s of that 90 s suite. The tables run on their own clocks at a quarter of their length:
+`features/casino/server/clock.ts` scales every blackjack, baccarat and roulette phase timer by
+`CASINO_TEST_CLOCK_SCALE` (the test sets 0.25), so each round keeps the order of its events. Production ignores the
+variable (the hub runs with `NODE_ENV=production`) and keeps its 20 s betting window and 10 s restore delay; set
+`CASINO_TEST_CLOCK_SCALE=1` to run the test on the real clocks (about 65 s).
 
 Out of scope (each needs external services): live Stripe checkout, OAuth providers, the Socket.IO hubs other than the
 casino restart above, email delivery.
@@ -510,35 +528,100 @@ repository is not under a GitHub organization).
 **A pull request builds the frontend once, as the production image.** web-ci passes `frontend=false` on a pull request,
 so no x64 Vite build runs there. `candidate-image.yml`'s `build` job builds web, full and exchange with exactly the
 configuration `deploy.yml`'s build job uses (`vars.PROD_*`, `STATIC_ASSET_VERSIONS`, the translation catalogs, the layer
-compression); its `test` job pulls them by digest, smoke-tests them (`scripts/ci/candidate-smoke.sh`), and runs the
-integration suite against the web image (`scripts/ci/integration-against-image.sh`: the integration job's Postgres,
-Redis, migration, environment and fake DeepSeek, with the app as the image's own process). Both test paths share
-`.github/actions/candidate-test`; a fork's images, which cannot be pushed, are tested inside `build`. `build` can push
-packages, so it runs no dependency code on the runner (no setup-deps, pnpm or `node_modules`), and its registry login
-lives in a private `DOCKER_CONFIG` that only the bake reads; the install and the suite run in `test`, whose token can
-only read. The bundle budget and the entry-composition guard run inside the
-image's Vite stage. The nightly and manual web-ci runs still build on x64 (with sourcemaps, both gates) and keep the
+compression); its `test` job pulls them by digest and runs `scripts/ci/candidate-tests.sh`: the production smoke
+(`scripts/ci/candidate-smoke.sh`, on its own Postgres and ports, 5433 and 7006, in the background), the exchange image's
+refusal without its secret, and the integration suite against the web image (`scripts/ci/integration-against-image.sh`:
+the integration job's Postgres, migration, environment and fake DeepSeek, with the app as the image's own process), side
+by side, each with its own log and verdict. While `build` builds, `test` migrates the suite's Postgres with main's
+`latest` web image (`integration-against-image.sh prepare`), so the candidate's own `migrate deploy` applies only the pull
+request's new migrations, as on the production database; only when every file of main's `prisma/migrations` is in the
+checkout byte for byte, and a prepare that failed or never finished means a fresh database. The from-scratch migration
+still runs nightly in ci-checks' `integration` job. Both test paths share `.github/actions/candidate-test`; a fork's or
+Dependabot's images, which are never pushed, are tested inside `build-local`: the same steps as `build` (a YAML anchor)
+with a token that can only read, so a Dependabot action bump never runs new action code with `packages: write`
+(`.github/dependabot.yml` also holds every bump back for a 7-day cooldown). `build` can push packages, so it runs no
+dependency code on the runner (no setup-deps, pnpm or `node_modules`), and its registry login lives in a private
+`DOCKER_CONFIG` that only the BuildKit builder, the login and the image step read; the install and the suite run in
+`test`, whose token can only read.
+`build` and `test` both start with `seed`, not after it. `build` boots the BuildKit builder in the background before its
+checkout (`docker buildx create --bootstrap`, no setup-buildx-action), and fetches the catalogs in the background while
+it waits (at most a minute, then it encodes cold) for the seed; `test` starts the smoke's
+Postgres, pulls main's images (most of the candidate's layers) and installs, then waits for the `candidate-digests`
+artifact `build` uploads (`scripts/ci/await-run-artifact.mjs`, which polls the run's jobs and artifacts with
+`actions: read`). The run's API requests share the repository's 1,000 an hour with every other run, so the wait polls
+every 30 s (60 s after ten minutes), every 10 s from 90 to 330 s in (where `build`'s upload usually lands, so the tests
+start within seconds of it), reads the jobs only every third round while `build` runs, and waits for the limit's reset
+when the API refuses for it: about 55 requests for a 15-minute build, about 20 for a usual three-minute one. It waits 45 minutes, or longer while
+`build` still runs, until 2 minutes past build's own 50-minute limit. A build that succeeds without images (no image
+can change) ends `test` with nothing tested; a build that fails or is cancelled fails `test` too. `test` does not depend
+on `build`, so only then does "Re-run failed jobs" re-run both; a passing `test` would keep its first attempt's "nothing
+tested" and the check could never pass again. The digests artifact is kept 14 days, so `test` alone can be re-run
+after a flaky suite; past that it fails and says to re-run all jobs. `test` runs even when `seed` says no image can
+change, only without getting ready first: `build` classifies again for itself, and if its base fetch fails where
+`seed`'s did not, it builds and pushes images only `test` can test. The required check then requires that `test`
+tested exactly the tree and digests `build` reported. The bundle budget and the entry-composition guard run in the
+image's `build-gates` stage, beside the runner. They read a hardlinked copy of the Vite output and its client maps, and
+the runner copies an empty directory from that stage, so a failing gate still means no image.
+
+**A change no image can see reuses the base commit's images.** When every file a same-repository pull request changes
+is outside the build contexts (`.dockerignore`, and `exchange/.dockerignore` under `exchange/`, matched by BuildKit's own
+rules, `github.com/moby/patternmatcher`; a pattern it cannot reproduce exactly builds) and none defines or feeds the
+build (a Dockerfile, an ignore file, `docker-bake.hcl`, this workflow or `deploy.yml`, `static-asset-versions.mjs`,
+`i18n-pull.sh`, `public/music`, `public/sprites`), `build` reads the base commit's images (`<image>:<base sha>`, by
+the digest the tag names now) and reuses them only when they were built with this run's catalogs commit, layer
+compression, static asset versions, production variables (the config hash) and this month's Chromium refresh. Then it
+copies their manifests to `candidate-<tree>` instead of baking, and `test` and the statuses proceed exactly as for
+built images: the smoke and the integration suite still run against those digests. This covers pull requests that
+change only workflows, `deploy/` or `testing/`. Anything unknown or unreadable builds (`scripts/ci/reuse-base-images.mjs`,
+`lib/__tests__/ci-reuse-base-images.test.ts`). deploy.yml's own build records the catalogs commit on web and full as
+the candidate build does, so a base commit main built itself qualifies as well as a promoted one; images main built
+before that annotation are never reused. The nightly and manual web-ci runs still build on x64 (with sourcemaps, both gates) and keep the
 build for `site-rest` and `payload-diagnostics`.
 
-**Affected tests on a pull request.** With `test-scope: affected`, each shard runs `scripts/ci/select-tests.mjs`
-(about 3 s) against the base commit: a change to anything global (manifests, lockfile, patches, Vitest/Vite/TypeScript
-configuration, `.github/`, the global setup and what it imports, the Prisma schema) or an unreadable diff runs
-everything; otherwise the shards run the test files that reach a changed file through the import graph (static and
-dynamic imports, re-exports, `vi.mock` targets, `import.meta.glob` and template imports expanded over the files on disk,
-deleted modules), every test that reaches a module reading the repository as data (`readFileSync`, `readdirSync`,
-`globSync`, `execSync`, `git`, …; for a source module, only when the read names the checkout), and the changed tests.
-Vitest splits that list across the three shards; an empty list or shard passes. Measured 2026-12-08 on the
-2,247-file suite: a component change selects 612 files, a widely imported `lib/coins.server.ts` 955, a tsconfig change
-all of them. main, the nightly run and the run after a promoted merge run the whole suite, so a test the selection
-misses fails there.
+**Image build gates.** That empty-directory edge keeps `build-gates` on the image's critical path: the exporter starts
+only when the whole runner graph is solved. After the Vite stage the image waits for the longer of the gates' RUN and
+the runner's three copies from `vite-builder` (traced, output, nitro), so the separate stage saves only the overlap with
+those copies, not the gates' whole time. Most of the drop from the ~13 s the gates took inline came from the budget
+script compressing each file once, in parallel (11.5 s to about 4 s). The gates' three checks (budget, entry
+composition, and the static layer's sha256 equality over ~310 MB, which the inline layout did not have) run side by
+side through `scripts/docker/parallel.mjs`, which fails the RUN if any of them fails, so the RUN takes about as long as
+the slowest one: measured locally on 4 cores (2026-12-09, warm cache) the budget took 3.0 s, entry composition 1.0 s and
+the static-layer check 0.5 s, 4.4 s in series and 3.1 s side by side. The pre-paint bundle and the island build run side
+by side the same way before `vite build` (in that build, pre-paint 5.5 s cold beside the islands' 23.7 s). On CI,
+compare `[web build-gates` with the runner's `--from=vite-builder` copies in the bake log to see which branch is longer.
+The server render must link only sheets the client build wrote: `scripts/check-ssr-css-hash.mjs` checks the two
+entry sheets by name and every other `/assets/*.css` the render references by existence.
+
+**Affected tests on a pull request.** With `test-scope: affected`, each shard runs `scripts/ci/select-tests.mjs` (about
+3 s) against the base commit: a change to anything global (manifests, lockfile, patches, Vitest/Vite/TypeScript
+configuration, the unit-test workflows `web-ci.yml` and `ci-checks.yml` and the `setup-deps` action, the global setup
+and what it imports, the Prisma schema) or an unreadable diff runs everything; the rest of `.github/` is selected like
+any other file (its scripts through the import graph, its workflows by the tests that read them); otherwise the shards
+run the test files that reach a changed file through the import graph (static and dynamic imports, re-exports, `vi.mock`
+targets, `import.meta.glob` and template imports expanded over the files on disk, deleted modules), every test that
+reaches a module reading the repository as data (`readFileSync`, `readdirSync`, `globSync`, `execSync`, `git`, …; for a
+source module, only when the read names the checkout), and the changed tests. `vitest.sequencer.mjs` splits that list
+across the three shards (below); an empty list or shard passes. Measured 2026-12-08 on the 2,247-file suite: a component
+change selects 612 files, a widely imported `lib/coins.server.ts` 955, a tsconfig change all of them. main, the nightly
+run and the run after a promoted merge run the whole suite, so a test the selection misses fails there.
+
+**Shards are balanced by measured time.** `pnpm test --shard=N/3` uses `vitest.sequencer.mjs`, which gives the files out
+longest first, each to the shard with the least time so far, by the per-file durations in `vitest.timings.json` (a file
+it does not name costs the median). Vitest's own split cut a hash-ordered list into equal counts: on the 2026-12-09
+timings it would give the shards 628, 474 and 551 s of file time, against 551 s each. Every file lands in exactly one
+shard whatever the timings say (`lib/__tests__/vitest-sequencer.test.ts`), so stale timings cost balance, never
+coverage. Refresh them from a whole-suite run (main, nightly or ci-after-promotion): `gh run view <id> --log > run.log`,
+then `node scripts/ci/vitest-timings.mjs run.log --source "<id>"`. Both files match select-tests' global `vitest*` rule,
+so a change to either runs the whole suite. A test file that alone takes most of a shard (as
+`deploy-orchestration.test.ts` did, 174 s) is split into files instead: a file runs on one worker.
 
 **Promotion: main ships what the pull request tested.** For a same-repository pull request, candidate-image's `build`
 pushes its images as `candidate-<tree>` (the merge ref's `git rev-parse HEAD^{tree}`). Only after `test` passes against
 those digests does the final `candidate-image` job, which checks out nothing, post three commit statuses on the pull
 request's head: `ci/candidate-web`, `ci/candidate-full` and `ci/candidate-exchange`, each `tree <tree> <digest>`, with
 the run attempt as the target URL. The image builds are not reproducible, so a re-run posts new digests: promotion reads
-the newest status of each context and refuses three that come from different attempts. It
-also tags the images `tree-<tree>`, for people reading the registry; nothing trusts those tags. web-ci's
+the newest status of each context and refuses three that come from different attempts. A trailing `tree-tags` job, after
+the check, tags the images `tree-<tree>` for people reading the registry; nothing trusts those tags. web-ci's
 `required-checks`, once everything it requires passed, posts `ci/verified-tree` (`tree <tree>`) on the same head. On a
 push to main, `deploy.yml`'s `changes` job (`.github/scripts/promotion.mjs`) finds the merged pull request and promotes
 only if all four statuses come from `github-actions[bot]` and name the tree main now has, the three digests exist in
@@ -548,9 +631,25 @@ lands while the head's candidate-image run is still queued or running (and `ci/v
 `changes` waits for that run, polling every 20 s for up to `vars.DEPLOY_PROMOTION_WAIT_SECONDS` (1200 when unset, 0
 never waits, 1500 at most, inside the job's 30-minute timeout). The run has less left to do than a fresh build followed
 by the integration suite. Only this repository's runs count, a failed request during the wait is retried, whether a
-run exists or is still going is never evidence, and a wait that runs out takes the full path. Then `ci` and
-`integration` skip, the build job retags those digests as the commit SHA and `latest` (`docker buildx imagetools
-create`, registry side), the deploy gate, assets, Go tests and release completion run as before, and
+run exists or is still going is never evidence, and a wait that runs out takes the full path. Then `ci`,
+`integration`, `build` and `deploy-gate` skip, and one job, `release-promoted` (after `changes` and `go-test`, and
+after `assets` when that runs), releases the commit: it decides like the gate (`changes` and `go-test` passed, the
+assets synced or proven on the CDN, three well-formed digests), checks the deploy variables, posts the Discord embed,
+checks the static assets' completion markers on the CDN when `assets` was skipped, triggers the VPS with the promoted
+digests, and only then retags them as the commit SHA and `latest` (`docker buildx imagetools create`, registry side,
+three tries; a failure does not fail the run but is reported as an error annotation, in the summary and on Discord,
+because a digest-less `deploy.sh production <sha>` pulls `:<sha>`). Its decision step itself fails on a blocked push,
+so the Discord checklist's "Images promoted" row reads red. The markers recheck fails only on a definite miss (404, or
+a marker naming another namespace); a timeout, a 403 challenge or a 5xx only warns. It checks out `.github/scripts` alone and runs no dependency code, restores no cache and
+uses no local action, which `lib/__tests__/ci-promotion.test.ts` pins, since it holds the webhook secrets and a
+`packages: write` token. `release-completion` waits for whichever job triggered, when the listener accepted the
+release or its answer was lost (`delivery=unknown`), never for a release the listener refused; afterwards it asks the
+host to drop the merged pull request's pre-merge prefetch. The `assets` job runs for a promoted
+push only when `changes` could not read every namespace's completion marker on the public CDN
+(`.github/scripts/asset-markers.mjs probe`; `scripts/sync-static-assets-to-r2.mjs` writes `static/<hash>/<dir>.complete.json`
+after a full pass over that namespace); any doubt runs the full sync, as on an unpromoted push. `changes` also writes
+its answer as a stable `code` output and a `promotion promoted=… certain=… code=…` notice on the job, which the
+delivery-metrics workflow (`dora-metrics.mjs`) counts into a promotion rate with the reasons for each no.
 `ci-after-promotion.yml` runs the whole check set beside the release. That is a workflow of its own, with one
 concurrency group per commit and no cancelling, so a later push cannot stop it and its result does not fail the deploy
 run (which the asset syncs and the delivery metrics read). Its `decide` job reads the evidence again a little after
@@ -566,20 +665,44 @@ takes the full build path. The trust model, including which jobs can write the e
 **Lighter checkouts.** Jobs fetch trees without blobs (`filter: blob:none`) and check out only what they read
 (non-cone sparse patterns): typecheck and audit drop `public/` (357 MB; no tsconfig includes or imports it) and the book
 images under `docs/indonesia-history/assets/img/` (228 MB); lint, the unit shards and the x64 integration build drop only
-those book images (the suite reads `public/` and `docs/` as data); the image builds drop `docs/` (excluded by
-`.dockerignore`) except the workspace manifests pnpm needs. Each exclusion is justified in a comment beside it.
+those book images (the suite reads `public/` and `docs/` as data); the image builds drop what `.dockerignore` excludes
+anyway, `docs/` (except the workspace manifests pnpm needs), `data/balatro`, `testing/`, `deploy/` and the root `*.md`
+but `README.md` (a fork's build checks `testing/` and `deploy/` out again before it runs the tests);
+candidate-image's `test` drops `public/` and `data/balatro` (the suite talks to the image over HTTP). The static asset
+versions still read `public/music` and `public/sprites`, so the builds keep those. Each exclusion is justified in a
+comment beside it.
 
 **Image variants are seeded.** Every image build restores `.cache/variants-seed` (actions cache
 `image-variants-arm-v1-<encoder hash>-<public/images hash>`, falling back to the newest seed of the same encoder) and
 passes it to the image-variants stage, so only new or changed masters are encoded. In candidate-image the restore runs
-in its own `seed` job, which holds no write token, and reaches `build` as an artifact: a pull request's cache scope can
+in its own `seed` job, which holds no write token, and reaches `build` as an artifact (which `build` waits for, a minute
+at most): a pull request's cache scope can
 be written by its own dependency code (any job that runs `pnpm install`), and an actions/cache restore can write outside
 its path, so no job that can push packages or post statuses restores a cache (`lib/__tests__/ci-promotion.test.ts`
 pins it). On main, a build that did not
 restore the exact set saves its own export (`variants-export`) as the next seed; `build-cache.yml` does the same after a
-promoted push. **The VPS prefetches**: as soon as main's images are in GHCR (pushed or promoted) the build job calls
-`release-webhook.mjs prefetch`, so the host pulls while the rest of CI finishes. `build-cache.yml` also saves the ARM
+promoted push. **The VPS prefetches**: as soon as main's images are in GHCR the host is asked to pull them, so it pulls
+while the rest of CI finishes: from `changes` the moment promotion says yes, or from the build job once it pushed.
+Earlier still, candidate-image's final job asks for a pull request's tested images once they passed, when the pull
+request is approved or set to auto-merge (deploy/README.md, "Pre-merge prefetch"). **Go tests run only for Go
+changes**: `go-test` (its own reusable workflow, `go-test.yml`, whose check run is `go-test / go-test`) diffs the push
+against its `before` commit in a blobless clone first and skips the Bazel checkout and tests when nothing the Bazel test
+can read changed (`.github/scripts/go-changes.mjs`: `go-services/`, `bazel/`, the root BUILD/MODULE/WORKSPACE/`.bazel*`
+files with `.bazeliskrc`, `tools/bazel`, any BUILD or `.bzl` file, `scripts/preflight.sh` and `go-test.yml`;
+`ci-promotion.test.ts` pins the list and that every label under `go-services/` and `bazel/` stays inside it); a missing
+or unfetchable `before`, or any diff error, runs them. `deploy.yml` itself is not on the list, since it only calls
+`go-test.yml`: a push that edits its other jobs no longer holds a promoted release for the ~70 s Bazel run. `build-cache.yml` also saves the ARM
 `node_modules` tree that candidate-image's `test` restores for its integration run.
+
+**The web image reuses its unchanged layers.** The static layer (the verbatim `public/` files and Nitro's `.gz` of
+them, about 310 MB) is built from `public/` and the variants in its own stage (`public-static`, saved by
+`build-cache.yml` as `cache-static`). A build after a code-only change finds it cached instead of gzipping it again.
+`build-gates` fails the image if that layer differs, file for file and by sha256, from what the Vite/Nitro build split
+out (`scripts/docker/static-layer.mjs verify`), so a Nitro change in what it compresses cannot ship a stale layer.
+The runner's other stable layers are cached inline in the image and read back from `latest` (`docker-bake.hcl`
+`web`). A hit reuses identical bytes only, and `force-compression` converts only blobs in another compression. The
+pins are in `lib/__tests__/dockerfile-stable-layers.test.ts`, `lib/__tests__/static-layer.test.ts` and
+`lib/__tests__/vite-build-config.test.ts`.
 
 **Where enforcement lives.** web-ci's Test step is a hard gate on the PR, and the deploy's own `ci` matrix re-runs the
 suite on the merge result as a hard gate too, unless the commit's images are promoted, when `ci-after-promotion.yml` runs

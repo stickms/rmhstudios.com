@@ -8,6 +8,26 @@ import { notifyRider, notifyDriver } from '@/lib/rideshare/notify.server';
 import { formatUsd } from '@/lib/rideshare/geo';
 import { refuse, rideBlockedWith } from '@/lib/rideshare/safety.server';
 
+/**
+ * Forget a driver's last position once they have no live trip left. The position is one row per driver, so a point
+ * left behind after a ride ends would outlive the trip it was shared for. Best-effort: it never fails the action.
+ */
+async function clearDriverPositionIfIdle(driverId: string): Promise<void> {
+  try {
+    const live = await prisma.ride.findFirst({
+      where: { driverId, status: { in: ['ACCEPTED', 'IN_PROGRESS'] } },
+      select: { id: true },
+    });
+    if (live) return;
+    await prisma.rideshareDriver.updateMany({
+      where: { userId: driverId },
+      data: { lastLat: null, lastLng: null, locationUpdatedAt: null },
+    });
+  } catch (err) {
+    console.error('[rideshare] clearing the driver position failed:', err);
+  }
+}
+
 export const route = apiRoute('/api/rideshare/rides/$id', {
   POST: implement(
     C.rideActionApi,
@@ -102,6 +122,7 @@ export const route = apiRoute('/api/rideshare/rides/$id', {
         if (result.count === 0) {
           return refuse('RIDE_NOT_READY');
         }
+        await clearDriverPositionIfIdle(userId);
         await notifyRider(
           ride.riderId,
           userId,
@@ -131,6 +152,7 @@ export const route = apiRoute('/api/rideshare/rides/$id', {
         if (result.count === 0) {
           return refuse('RIDE_CLOSED');
         }
+        if (ride.driverId) await clearDriverPositionIfIdle(ride.driverId);
         // Tell the other party, if there is one.
         if (isRider && ride.driverId) {
           await notifyDriver(ride.driverId, userId, ride, notice('ride-cancelled-by-rider', {}));

@@ -70,6 +70,8 @@ const assist = defineHandler(
     rateLimit: 'ai',
     body: wikiAssistBody,
     label: 'POST /api/wiki/assist',
+    // The wiki is the one other origin whose pages send this the session cookie on purpose.
+    trustedOrigins: () => [wikiPublicUrl()],
   },
   async ({ request, userId, body }) => {
     if (foreignOrigin(request))

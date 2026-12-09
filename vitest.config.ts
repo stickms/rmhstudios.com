@@ -34,6 +34,7 @@ import { availableParallelism } from 'node:os';
 import { globSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { ENGINE_TESTS_FROM_MAIN_SUITE } from './vitest.engine-tests.mjs';
+import DurationSequencer from './vitest.sequencer.mjs';
 
 /**
  * Test files are import-bound more than CPU-bound — each one pays a transform +
@@ -63,7 +64,8 @@ export const EXCLUDE = [
   'scripts/epic/**',
   // The integration suite drives a RUNNING app and a real Postgres, so it
   // is its own suite: `pnpm test:integration` (vitest.integration.config.ts),
-  // gated by the `integration` job in .github/workflows/web-ci.yml.
+  // gated by candidate-image.yml and ci-checks.yml's `integration` job; its
+  // casino restart file runs from vitest.casino-restart.config.ts.
   'testing/integration/**',
   // The TF2 browser game is gameplay, not mission-critical, so it is its
   // own suite: `pnpm test:tf2` (vitest.tf2.config.ts), gated by
@@ -155,6 +157,8 @@ export default defineConfig({
     // than a child process.
     pool: 'threads',
     maxWorkers,
+    // `--shard=N/M` splits by measured duration (vitest.timings.json), not by file count: see vitest.sequencer.mjs.
+    sequence: { sequencer: DurationSequencer },
     env: {
       /**
        * Silence the structured server logger (server/shared/logger.ts).

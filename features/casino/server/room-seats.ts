@@ -1,8 +1,11 @@
+import { randomInt } from 'crypto';
+
 export function generateRoomId(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let id = '';
   for (let i = 0; i < 5; i++) {
-    id += chars[Math.floor(Math.random() * chars.length)];
+    // A CSPRNG: room IDs and join codes are shown to players, and Math.random's outputs would leak its state.
+    id += chars[randomInt(chars.length)];
   }
   return id;
 }

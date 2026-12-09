@@ -328,7 +328,6 @@ lib/prepaint/generated.ts
 /app/routes/api/rmhladder/resume/$id/analyze.ts
 /app/routes/api/rmhladder/resume/$id/confirm.ts
 /app/routes/api/rmhladder/resume/index.ts
-/app/routes/api/rmhtube/oembed.ts
 /app/routes/api/shop/purchase.ts
 /app/routes/api/slice-it/songs/stream/$id.ts
 /app/routes/api/sohumtracker/stream.ts

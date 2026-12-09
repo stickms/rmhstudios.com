@@ -6,6 +6,7 @@
  * blocks and mutes).
  */
 import { previewTextFor } from '@/lib/feed/content-warning';
+import { isLocked } from '@/lib/feed/map-feed-item.server';
 import { prisma } from '@/lib/prisma.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { isDeletedAccount } from '@/lib/account-lifecycle';
@@ -201,13 +202,14 @@ export async function replaceListMembers(ownerId: string, listId: string, userId
 
 /** Remove a member. The list owner may remove anyone; a member may remove themselves. */
 export async function removeMember(actorId: string, listId: string, userId: string): Promise<void> {
-  const list = await prisma.customFeed.findFirst({
-    where: { id: listId, kind: 'list' },
-    select: { ownerId: true },
+  if (typeof listId !== 'string' || typeof userId !== 'string') throw new ListError('NOT_FOUND');
+  const list = await prisma.customFeed.findUnique({
+    where: { id: listId },
+    select: { id: true, kind: true, ownerId: true },
   });
-  if (!list) throw new ListError('NOT_FOUND');
+  if (!list || list.kind !== 'list') throw new ListError('NOT_FOUND');
   if (list.ownerId !== actorId && userId !== actorId) throw new ListError('FORBIDDEN');
-  await prisma.customFeedMember.deleteMany({ where: { feedId: listId, userId } });
+  await prisma.customFeedMember.deleteMany({ where: { feedId: list.id, userId } });
 }
 
 export interface ListDetail {
@@ -215,15 +217,23 @@ export interface ListDetail {
   members: ResolvedUser[];
 }
 
-/** Resolve a list for a viewer, honoring visibility. Returns null if not visible. */
+/**
+ * Resolve a list for a viewer, honoring visibility. Returns null if not visible.
+ *
+ * The id is looked up with `findUnique` (whose `id` takes only a plain string) and the members are read by the id of
+ * the row that passed the visibility check, never the caller's value: an object id such as `{ not: '' }` reaching a
+ * `findFirst` / `findMany` filter would check one list's visibility and return the members of every feed it matched.
+ */
 export async function getListDetail(
   listId: string,
   viewerId: string | null,
 ): Promise<ListDetail | null> {
-  const list = await prisma.customFeed.findFirst({
-    where: { id: listId, kind: 'list' },
+  if (typeof listId !== 'string') return null;
+  const list = await prisma.customFeed.findUnique({
+    where: { id: listId },
     select: {
       id: true,
+      kind: true,
       ownerId: true,
       name: true,
       description: true,
@@ -233,12 +243,12 @@ export async function getListDetail(
       _count: { select: { members: true } },
     },
   });
-  if (!list) return null;
+  if (!list || list.kind !== 'list') return null;
   const isOwner = viewerId === list.ownerId;
   if (!isOwner && !readableByOthers(list)) return null;
 
   const memberRows = await prisma.customFeedMember.findMany({
-    where: { feedId: listId },
+    where: { feedId: list.id },
     orderBy: { addedAt: 'desc' },
     take: 200,
     select: { user: { select: userDisplaySelect } },
@@ -262,6 +272,9 @@ export interface ListTimelinePost {
   content: string;
   createdAt: string;
   author: ResolvedUser;
+  /** A priced post the viewer has not unlocked: `content` is empty, as on every other feed (`applyLock`). */
+  locked?: boolean;
+  unlockPrice?: number;
 }
 
 const TIMELINE_PAGE = 30;
@@ -284,20 +297,36 @@ export async function listTimeline(
   if (!page.length) return { items: [], nextCursor: null };
   const rows = await prisma.rMHark.findMany({
     where: { id: { in: page.map((p) => p.id) } },
-    select: { id: true, content: true, contentWarning: true, createdAt: true, user: { select: userDisplaySelect } },
+    select: {
+      id: true,
+      userId: true,
+      content: true,
+      contentWarning: true,
+      createdAt: true,
+      unlockPrice: true,
+      // The paywall check (`isLocked`): with no viewer, nothing is unlocked.
+      ...(viewerId ? { unlocks: { where: { userId: viewerId }, select: { id: true } } } : {}),
+      user: { select: userDisplaySelect },
+    },
   });
   const byId = new Map(rows.map((r) => [r.id, r]));
   return {
     items: page
       .map((p) => byId.get(p.id))
       .filter((r): r is NonNullable<typeof r> => !!r)
-      .map((r) => ({
-        id: r.id,
+      .map((r): ListTimelinePost => {
+        const base = {
+          id: r.id,
+          createdAt: r.createdAt.toISOString(),
+          author: resolveUser(r.user),
+        };
+        // A priced post the viewer has not bought carries no text, as on every other feed.
+        if (isLocked(r, viewerId)) {
+          return { ...base, content: '', locked: true, unlockPrice: r.unlockPrice ?? 0 };
+        }
         // A list row cannot be revealed: a content warning reason stands in for the text (sprint 06 #16).
-        content: previewTextFor(r) ?? '',
-        createdAt: r.createdAt.toISOString(),
-        author: resolveUser(r.user),
-      })),
+        return { ...base, content: previewTextFor(r) ?? '' };
+      }),
     nextCursor,
   };
 }

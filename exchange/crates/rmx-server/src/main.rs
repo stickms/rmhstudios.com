@@ -2,6 +2,8 @@
 //! (127.0.0.1; the Docker image sets 0.0.0.0 inside its private network), `RMX_SEASON_SEED` (optional),
 //! `RMX_ARCHIVE_DIR` (optional: record the research archive's book segments there), `RMX_FLOW_MULT`
 //! (optional: background flow level, 1 = original calibration, default 4, clamped to 0.5-10).
+//! Stream socket caps (optional, see [`rmx_server::ws::WsLimits`]): `RMX_WS_MAX_TOTAL` (1000; keep it below Apache's
+//! `MaxRequestWorkers`), `RMX_WS_MAX_PER_IP` (16 per IPv4 address or IPv6 /64), `RMX_WS_MAX_PER_NET48` (64 per IPv6 /48).
 //! `rmx-server health` probes a running server's `/health` on `RMX_PORT` (the distroless image has no
 //! curl for the compose healthcheck) and exits 0 when it answers 200.
 
@@ -49,13 +51,28 @@ async fn main() {
         p.parse().unwrap_or_else(|_| die("RMX_PORT must be a port"))
     });
     let bind = env("RMX_BIND").unwrap_or_else(|| "127.0.0.1".into());
+    let cap = |name: &str, default: usize| {
+        env(name).map_or(default, |v| {
+            v.parse()
+                .ok()
+                .filter(|n| *n > 0)
+                .unwrap_or_else(|| die(&format!("{name} must be a positive integer")))
+        })
+    };
+    let d = rmx_server::ws::WsLimits::default();
+    let ws = rmx_server::ws::WsLimits {
+        max_total: cap("RMX_WS_MAX_TOTAL", d.max_total),
+        max_per_ip: cap("RMX_WS_MAX_PER_IP", d.max_per_ip),
+        max_per_net48: cap("RMX_WS_MAX_PER_NET48", d.max_per_net48),
+        ..d
+    };
 
     let app = App::start(Config {
         database_url,
         secret,
         season_seed,
         ticking: true,
-        ws: Default::default(),
+        ws,
         archive_dir: env("RMX_ARCHIVE_DIR").map(Into::into),
     })
     .await

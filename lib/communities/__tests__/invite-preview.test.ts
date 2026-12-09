@@ -61,3 +61,33 @@ describe('getInvitePreview on a public community', () => {
     });
   });
 });
+
+describe('getInvitePreview with input that is not a string', () => {
+  // A server function's input is JSON the caller wrote: the TypeScript types are not a runtime check, and an object
+  // code reaching the invite lookup is a Prisma filter that matches any live invite.
+  it.each([
+    ['{ not: "" }', { not: '' }],
+    ['{ startsWith: "a" }', { startsWith: 'a' }],
+    ['an object carrying a length', { not: '', length: 20 }],
+    ['an array', ['x'.repeat(32)]],
+  ])('a code of %s is the generic invalid state, with no lookup', async (_label, code) => {
+    h.getCommunity.mockResolvedValue({ id: 'c', slug: 'secret', locked: true, joined: false });
+    h.isInviteUsable.mockResolvedValue(true);
+    expect(await getInvitePreview(req, 'secret', code as unknown as string, null)).toEqual({ state: 'invalid' });
+    expect(h.getCommunity).not.toHaveBeenCalled();
+    expect(h.isInviteUsable).not.toHaveBeenCalled();
+  });
+
+  it('a slug that is not a string is the generic invalid state, with no lookup', async () => {
+    expect(await getInvitePreview(req, { not: '' } as unknown as string, CODE, null)).toEqual({ state: 'invalid' });
+    expect(h.getCommunity).not.toHaveBeenCalled();
+  });
+
+  it('a real code on a private community still previews', async () => {
+    const community = { id: 'c', slug: 'secret', locked: true, joined: false };
+    h.getCommunity.mockResolvedValue(community);
+    h.isInviteUsable.mockResolvedValue(true);
+    expect(await getInvitePreview(req, 'secret', CODE, null)).toEqual({ state: 'valid', community });
+    expect(h.isInviteUsable).toHaveBeenCalledWith('c', CODE);
+  });
+});

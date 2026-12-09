@@ -47,12 +47,15 @@ jobs:
             image-variants-arm-v1-${{ hashFiles('scripts/gen-image-variants.ts', 'scripts/media/pnpm-lock.yaml') }}-
       # Fingerprints are BuildKit's complete input graph, not HEAD^1. An earlier
       # cancelled update therefore cannot leave the cache permanently stale.
+      # cache-static is the image's static layer (Dockerfile public-static: public/ and the variants, gzipped as
+      # Nitro does). Seeded like cache-media, and published here so an image build after a change outside public/
+      # finds it cached instead of gzipping ~310 MB again.
       - name: Publish reusable stage caches (no Vite build)
         # The same compression as the image build, so the cached layers need no conversion when they are exported.
         env:
           IMAGE_COMPRESSION: ${{ vars.DEPLOY_IMAGE_COMPRESSION || 'zstd' }}
           VARIANTS_SEED: ${{ steps.variants-seed.outputs.cache-matched-key != '' && '.cache/variants-seed' || '' }}
-        run: docker buildx bake -f docker-bake.hcl cache-deps cache-prisma cache-prod cache-media cache-vibe cache-go cache-exchange variants-export
+        run: docker buildx bake -f docker-bake.hcl cache-deps cache-prisma cache-prod cache-media cache-static cache-vibe cache-go cache-exchange variants-export
       # A push whose images were promoted (deploy.yml) built no variants, so this is where its tree's seed is saved;
       # after a normal build deploy.yml usually saved it first and the restore above was exact.
       - name: Replace the image-variant seed with these variants

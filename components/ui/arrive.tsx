@@ -5,8 +5,8 @@ import { createContext, Suspense, useContext, useState, type ReactNode } from 'r
  *
  * "Arrives" means it replaces a loading state the reader could see: a skeleton, a spinner, a Suspense fallback, a
  * blank gap, or the end of a list that more rows are appended to. Content that is there on the first paint (server
- * rendered, cached, or handed over by the route loader) never fades; that would be a page entrance (M6), and route
- * changes swap with no transition (M8).
+ * rendered, cached, or handed over by the route loader) never fades; that would be a page entrance (M6). A move to
+ * another place of the `_site` shell is the one page-level fade (`markRouteArrival`, from components/shell/ShellEffects).
  *
  * The motion itself is one class, `.arrive` (app/globals/components-reveal.css): a CSS animation that runs once when
  * the element is inserted or first gets the class, so there is no timer, no frame loop and nothing pending at rest
@@ -129,22 +129,8 @@ export function useSuspenseArrival(): string | undefined {
   return record?.shown ? ARRIVE : undefined;
 }
 
-let routeArrivalTimer: ReturnType<typeof setTimeout> | undefined;
-
 /**
- * The router's pending page (`RoutePending`) is giving way to the real one: fade the page in. Called from the pending
- * page's layout-effect cleanup, which runs in the same commit that inserts the page and before it paints. It stamps
- * `html[data-route-arrival]` for one window, during which the CSS runs the M9 fade on the content column of a `_site`
- * page (`'site'`) or on the whole document of a full-screen route (`'app'`), then removes it. Only after a pending page
- * the reader saw: a fast navigation never shows one, so it swaps with no transition (M8).
+ * A page arriving takes one fade (`html[data-route-arrival]`): lib/route-arrival.ts, where the swap reveal can reach it
+ * too. Re-exported here beside the other M9 tools.
  */
-export function markRouteArrival(kind: 'site' | 'app') {
-  if (typeof document === 'undefined') return;
-  const root = document.documentElement;
-  root.dataset.routeArrival = kind;
-  clearTimeout(routeArrivalTimer);
-  // Longer than the 160 ms fade: removing the attribute mid-animation would cut it short.
-  routeArrivalTimer = setTimeout(() => {
-    delete root.dataset.routeArrival;
-  }, 320);
-}
+export { markRouteArrival } from '@/lib/route-arrival';

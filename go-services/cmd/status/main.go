@@ -91,6 +91,7 @@ func main() {
 	bucketDur := time.Duration(config.GetInt("STATUS_BUCKET_MS", 60*60*1000)) * time.Millisecond
 	maxBuckets := config.GetInt("STATUS_MAX_BUCKETS", 90)
 
+	dbProbeLogger = logger.Logger
 	targets := buildTargets(urls, probeTimeout)
 
 	// Multi-window burn-rate alerting (E14). The defaults are the standard

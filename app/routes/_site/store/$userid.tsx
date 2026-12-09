@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
+import { stringParam } from '@/lib/route/server-fn-input';
 import { StorefrontColumn } from '@/components/feed/StorefrontColumn';
 import { getRequestSession } from '@/lib/auth-session.server';
 import { listStorefront } from '@/lib/listings/product.server';
@@ -9,7 +10,7 @@ import { listStorefront } from '@/lib/listings/product.server';
 // A missing creator yields `null` and the column falls back to its client path
 // (which renders the not-found state). Mutations still fetch.
 const fetchStorefront = createServerFn({ method: 'GET' })
-  .validator((userid: string) => userid)
+  .validator(stringParam)
   .handler(async ({ data: userid }) => {
     const session = await getRequestSession();
     return { data: await listStorefront(userid, session?.user?.id ?? null) };

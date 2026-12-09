@@ -64,20 +64,24 @@ describe('1:1 call busy claims', () => {
     mocks.prisma.user.findUnique.mockReset();
   });
 
-  it('cancels and rejects when the callee is claimed by a group call during permission lookup', async () => {
-    let resolvePermission!: (value: null) => void;
-    mocks.prisma.userBlock.findFirst.mockImplementation(
-      () =>
-        new Promise<null>((resolve) => {
-          resolvePermission = resolve;
-        }),
-    );
+  it('cancels and rejects when the callee is claimed by a group call while the call row is created', async () => {
+    // The callee busy check runs after the permission lookup (so a barred caller
+    // cannot probe it); the window left for a race is the row insert.
+    mocks.prisma.userBlock.findFirst.mockResolvedValue(null);
     mocks.prisma.notificationPreference.findUnique.mockResolvedValue({
       callPrivacy: 'everyone',
     });
     mocks.prisma.follow.findFirst.mockResolvedValue(null);
-    mocks.prisma.call.create.mockResolvedValue({
-      id: 'one-to-one-call',
+    let createStarted!: () => void;
+    const started = new Promise<void>((resolve) => {
+      createStarted = resolve;
+    });
+    let resolveCreate!: (value: { id: string }) => void;
+    mocks.prisma.call.create.mockImplementation(() => {
+      createStarted();
+      return new Promise<{ id: string }>((resolve) => {
+        resolveCreate = resolve;
+      });
     });
     mocks.prisma.call.update.mockResolvedValue({});
 
@@ -119,8 +123,11 @@ describe('1:1 call busy claims', () => {
       calleeId: 'callee',
     });
 
+    await started;
     expect(claimBusy('callee', 'gcall', 'group-call')).toBe(true);
-    resolvePermission(null);
+    resolveCreate({
+      id: 'one-to-one-call',
+    });
     await pending;
 
     expect(emitted).toContainEqual({
@@ -355,6 +362,7 @@ describe('automatic replies from the hub', () => {
   }
 
   it('asks for a "busy" reply when the callee is on another call', async () => {
+    permit();
     releaseBusy('callee', 'group-call');
     expect(claimBusy('callee', 'gcall', 'group-call')).toBe(true);
     const { invite, emitted } = harness();
@@ -374,6 +382,32 @@ describe('automatic replies from the hub', () => {
     });
     releaseBusy('callee', 'group-call');
   });
+
+  it.each([
+    ['blocked', () => mocks.prisma.userBlock.findFirst.mockResolvedValue({ blockerId: 'callee' })],
+    ['privacy', () => mocks.prisma.notificationPreference.findUnique.mockResolvedValue({ callPrivacy: 'nobody' })],
+  ] as const)(
+    'never tells a %s caller whether the callee is in a call',
+    async (reason, bar) => {
+      permit();
+      bar();
+      expect(claimBusy('callee', 'gcall', 'group-call')).toBe(true);
+      const { invite, emitted } = harness();
+      await invite({
+        calleeId: 'callee',
+      });
+      expect(emitted).toEqual([
+        {
+          event: CALL_S2C.REJECTED,
+          payload: {
+            reason,
+          },
+        },
+      ]);
+      expect(mocks.requestAutoReply).not.toHaveBeenCalled();
+      releaseBusy('callee', 'group-call');
+    },
+  );
 
   it('asks for nothing when it is the CALLER who is busy', async () => {
     expect(claimBusy('caller', 'gcall', 'group-call')).toBe(true);

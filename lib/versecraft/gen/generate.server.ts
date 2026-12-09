@@ -294,6 +294,50 @@ function sanitizeScene(sc: RawScene, world: GeneratedWorld, index: number, scene
   };
 }
 
+/**
+ * The opening scene a client hands back to be continued. It comes from the request body, so it is untrusted: it is
+ * parsed with caps (generous enough for any opening `generateChapterOpening` writes) and then run through the same
+ * sanitizer as a model scene, which re-derives its ids and whitelists speakers, environment, tones and affinity.
+ * Anything that does not parse is dropped, and the chapter is written from scratch.
+ */
+const OpeningSceneSchema = z.object({
+  environment: z.string().max(64),
+  timeOfDay: z.string().max(32).optional(),
+  charactersPresent: z.array(z.string().max(64)).max(16).default([]),
+  nodes: z
+    .array(
+      z.object({
+        speaker: z.string().max(64).nullable().optional(),
+        text: z.string().max(2000),
+        emotion: z.string().max(32).optional(),
+        choices: z
+          .array(
+            z.object({
+              text: z.string().max(400),
+              tone: z.string().max(32).optional(),
+              direction: z.string().max(400).optional(),
+              affinity: z.record(z.string().max(64), z.number().finite()).optional(),
+            }),
+          )
+          .max(4)
+          .optional(),
+      }),
+    )
+    .min(1)
+    .max(40),
+});
+
+/** A client-supplied opening scene, parsed and sanitized, or null when there is none or it does not parse. */
+export function sanitizeOpening(raw: unknown, world: GeneratedWorld, index: number): GenScene | null {
+  if (raw == null) return null;
+  const parsed = OpeningSceneSchema.safeParse(raw);
+  if (!parsed.success) return null;
+  const ids = new Set(world.characters.map((c) => c.id));
+  let seq = 0;
+  // The same id scheme `generateChapterOpening` used, so a genuine opening keeps the node ids the player is on.
+  return sanitizeScene(parsed.data, world, index, 0, ids, () => `ch${index}_n${seq++}`);
+}
+
 /** A short text digest of a scene, used to keep the streamed remainder coherent. */
 function sceneDigest(scene: GenScene): string {
   return scene.nodes.map(n => (n.speaker ? `${n.speaker}: ` : '') + n.text).join(' ').slice(0, 700);
@@ -357,13 +401,14 @@ export async function generateChapterOpening(
 
 export async function generateChapter(
   world: GeneratedWorld, index: number,
-  opts: { beat?: ChapterBeat; ledger?: LedgerEntry[]; context?: string; opening?: GenScene | null } = {},
+  /** `opening` is untrusted request data: it is parsed and sanitized here (`sanitizeOpening`) before any use. */
+  opts: { beat?: ChapterBeat; ledger?: LedgerEntry[]; context?: string; opening?: unknown } = {},
 ): Promise<GenChapter> {
   if (!isVersecraftAIConfigured()) return fallbackChapter(world, index);
 
   const routeBeat = beatFor(world, index);
   const ids = new Set(world.characters.map((c) => c.id));
-  const opening = opts.opening ?? null;
+  const opening = sanitizeOpening(opts.opening, world, index);
 
   try {
     const continuing = !!opening;

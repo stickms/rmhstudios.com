@@ -19,6 +19,7 @@ import { loadPeople } from './people.server';
 import { OVERRIDE_MARGIN_MS } from '@/lib/events/occurrences';
 import { overridesForEvents } from '@/lib/events/occurrences.server';
 import { latestUpdatesFor } from '@/lib/events/updates.server';
+import { eventCommunityVisibleWhere } from '@/lib/events.server';
 
 const DAY_MS = 86_400_000;
 
@@ -54,9 +55,13 @@ const feedEventSelect = {
 } as const;
 
 export async function myEventInputs(userId: string, from: Date, to: Date): Promise<FeedInput[]> {
+  // An RSVP outlives membership: an event of a private community the member has
+  // left, or was removed or banned from, drops off their calendar, as it does from
+  // listEvents('mine'). Nested under AND: liveWhere owns the top-level OR key.
+  const visible = eventCommunityVisibleWhere(userId);
   const inWindow = {
     visibility: { not: 'DRAFT' as const },
-    AND: [liveWhere(from), { startsAt: { lte: to } }],
+    AND: [liveWhere(from), { startsAt: { lte: to } }, visible],
   };
 
   const [answers, hosted, pollResponses] = await Promise.all([
@@ -85,7 +90,7 @@ export async function myEventInputs(userId: string, from: Date, to: Date): Promi
       },
     }),
     prisma.event.findMany({
-      where: { hostId: userId, kind: OFFICE_HOURS_KIND, startsAt: { gte: from, lte: to } },
+      where: { hostId: userId, kind: OFFICE_HOURS_KIND, startsAt: { gte: from, lte: to }, AND: [visible] },
       take: 100,
       select: {
         ...feedEventSelect,

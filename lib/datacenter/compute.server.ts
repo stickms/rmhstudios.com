@@ -8,6 +8,7 @@
  */
 
 import { prisma } from '@/lib/prisma.server';
+import { lockKey } from '@/lib/db/advisory-lock.server';
 import { debitCoins } from '@/lib/economy/ledger.server';
 import { AppError } from '@/lib/errors/codes';
 import {
@@ -39,6 +40,7 @@ export interface Meter {
  */
 export async function readLoad(now: Date = new Date()): Promise<Meter[]> {
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  const nextMonthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
 
   const [aiSpend, images, vibePages, grantedMicros] = await Promise.all([
     prisma.aiUsage.aggregate({
@@ -46,9 +48,12 @@ export async function readLoad(now: Date = new Date()): Promise<Meter[]> {
       _sum: { costMicros: true },
     }),
     // ImageGenBudget is keyed by UTC day with a `count`, not a running total,
-    // so the month's figure is a sum over this month's rows.
+    // so the month's figure is a sum over this month's rows. Bounded above as
+    // well: the table also holds per-member allowance rows (`user:<id>:<day>`,
+    // lib/rmhark-ai/image-budget.server.ts), which sort after every date key and
+    // would otherwise count each member image twice.
     prisma.imageGenBudget.aggregate({
-      where: { day: { gte: monthKey(now) } },
+      where: { day: { gte: monthKey(now), lt: monthKey(nextMonthStart) } },
       _sum: { count: true },
     }),
     prisma.vibePage.count(),
@@ -113,12 +118,23 @@ export async function buyPack(
   const month = monthKey(now);
 
   return prisma.$transaction(async (tx) => {
+    const holdings = async () => {
+      const rows = await tx.computeGrant.findMany({
+        where: { userId, month },
+        select: { aiMicros: true, imageGens: true, librarySlots: true },
+      });
+      return { packs: rows.length, ...totalGrants(rows) };
+    };
+
+    // One buyer at a time per member, so two purchases cannot both pass the
+    // monthly cap before either grant is written.
+    await lockKey(tx, `compute-pack:${userId}`);
     const held = await tx.computeGrant.count({ where: { userId, month } });
     if (held >= MAX_PACKS_PER_MONTH) {
       throw new AppError('QUOTA_EXCEEDED', { limit: MAX_PACKS_PER_MONTH });
     }
 
-    await debitCoins(userId, pack.coins, {
+    const debit = await debitCoins(userId, pack.coins, {
       tx,
       type: 'PURCHASE',
       entityType: 'compute-pack',
@@ -129,6 +145,10 @@ export async function buyPack(
       // two waits a minute, and nobody double-charges in the meantime.
       idempotencyKey: `compute:${userId}:${pack.id}:${Math.floor(now.getTime() / 60_000)}`,
     });
+    // A replayed key moved no coins: the duplicate submit gets what the member
+    // already holds and no second grant. Granting here regardless once handed
+    // out a free pack for every repeat inside the minute.
+    if (!debit.applied) return holdings();
 
     await tx.computeGrant.create({
       data: {
@@ -141,11 +161,7 @@ export async function buyPack(
       },
     });
 
-    const rows = await tx.computeGrant.findMany({
-      where: { userId, month },
-      select: { aiMicros: true, imageGens: true, librarySlots: true },
-    });
-    return { packs: rows.length, ...totalGrants(rows) };
+    return holdings();
   });
 }
 

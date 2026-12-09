@@ -18,6 +18,7 @@ import { getUserTier, invalidateUserTier } from '@/lib/entitlements';
 import { sendEmail } from '@/lib/email/send.server';
 import { createAuthMiddleware, APIError } from 'better-auth/api';
 import { isPlaceholderEmail } from '@/lib/auth/providers';
+import { USER_ADDITIONAL_FIELDS, refuseAdapterHandleWrite } from '@/lib/auth/user-fields';
 import { socialProviderConfig, steamApiKey } from '@/lib/auth/provider-config.server';
 import { steam } from '@/lib/auth/steam.server';
 import { consolidation } from '@/lib/auth/consolidation.server';
@@ -44,10 +45,17 @@ import {
   completedPasswordSignIn,
   noteTwoFactorVerifier,
 } from '@/lib/auth/two-factor.server';
-import { assertSignInAllowed, clearSignInFailures, recordSignInFailure } from '@/lib/auth/sign-in-throttle.server';
+import { clearSignInFailures, releaseSignInAttempt, reserveSignInAttempt } from '@/lib/auth/sign-in-throttle.server';
+import {
+  assertCodeMayConfirm,
+  onVerificationCodeRequested,
+  refuseCodeForAccount,
+} from '@/lib/auth/verification-code.server';
 import { TURNSTILE_ENDPOINTS } from '@/lib/auth/turnstile';
 import { turnstileSecretKey } from '@/lib/auth/turnstile.server';
 import { CREDENTIAL_PROVIDER_ID } from '@/lib/auth/providers';
+import { AUTH_IP_ADDRESS_OPTIONS } from '@/lib/auth/client-ip';
+import { assertAuthUserInput, keepEmailOnSignIn } from '@/lib/auth/user-writes.server';
 
 // The `!` here used to be load-bearing in the worst way. `new Stripe(undefined)`
 // throws "Neither apiKey nor config.authenticator provided" at CONSTRUCTION, and
@@ -143,7 +151,9 @@ function onSignedIn(session: { id: string; userId: string }, request: Request): 
 export const auth = betterAuth({
   // The email-OTP plugin brings passwordless sign-in, its own password reset and email change along with the
   // verification code. Only the code is wanted (verification by code, owner 2026-11-19): the rest would be a second
-  // way in that the recent-sign-in rule and the account-linking policy below were never written for.
+  // way in that the recent-sign-in rule and the account-linking policy below were never written for. The two code
+  // endpoints left only confirm the unconfirmed address of an account with a password and no second factor; any other
+  // account is mailed no code and refused by `/email-otp/verify-email` (lib/auth/verification-code.server.ts).
   disabledPaths: [
     '/sign-in/email-otp',
     '/email-otp/request-password-reset',
@@ -172,6 +182,9 @@ export const auth = betterAuth({
   ],
   advanced: {
     useSecureCookies: process.env.BETTER_AUTH_URL?.startsWith('https'),
+    // The client IP behind Cloudflare and Apache: the X-Forwarded-For hop Apache appended (lib/auth/client-ip.ts).
+    // Without it every visitor shared one rate-limit bucket per path.
+    ipAddress: AUTH_IP_ADDRESS_OPTIONS,
   },
   session: {
     // Signed session snapshot cached in the cookie so the common case
@@ -188,8 +201,10 @@ export const auth = betterAuth({
   },
   // Throttle auth endpoints to blunt credential stuffing / account enumeration.
   // Defaults cover all auth routes; the stricter custom rules target the
-  // sign-in/sign-up/forgot-password paths. Storage is in-memory per process;
-  // set BETTER_AUTH_RATE_LIMIT_DB=1 to coordinate across processes via the DB.
+  // sign-in/sign-up/forgot-password paths. Each rule is per client IP and path,
+  // the IP resolved by `advanced.ipAddress` above. Storage is in-memory per
+  // process (each worker counts on its own); set BETTER_AUTH_RATE_LIMIT_DB=1 to
+  // coordinate across processes via the DB.
   rateLimit: {
     enabled: true,
     window: 60, // seconds
@@ -267,10 +282,10 @@ export const auth = betterAuth({
         subject: 'Your RMH Studios password was changed',
         html: emailShell(
           'Your password was changed',
-          'The password for your RMH Studios account was just reset, and every device was signed out. Coin transfers and redemptions are paused for 72 hours as a precaution. If this was not you, reset it again now and review your security settings.',
+          'The password for your RMH Studios account was just reset, and every device was signed out. Coin transfers and redemptions are paused for 72 hours as a precaution. If this was not you, reset it again now, remove any passkey you do not recognise and review your security settings.',
           { label: 'Review security settings', url: `${process.env.BETTER_AUTH_URL?.replace(/\/$/, '') ?? ''}/settings/security` },
         ),
-        text: 'The password for your RMH Studios account was just reset. If this was not you, reset it again now and review your security settings.',
+        text: 'The password for your RMH Studios account was just reset. If this was not you, reset it again now, remove any passkey you do not recognise and review your security settings.',
       });
     },
     // The reset email goes through Resend (`sendEmail`). Better Auth calls this only for an address that has an
@@ -288,6 +303,9 @@ export const auth = betterAuth({
     // expired), and the login page asks for it. Rate-limited with /sign-in/email.
     sendOnSignIn: emailConfigured,
     autoSignInAfterVerification: true,
+    // A code never confirms (or opens) an account whose address is already confirmed, that has a second factor or that
+    // has no password (lib/auth/verification-code.server.ts), so this signs in only someone who just gave the password.
+    beforeEmailVerification: async (user) => assertCodeMayConfirm(user),
     // Confirming the account's own address is a six-digit code (owner, 2026-11-19), sent through the emailOTP plugin
     // below. The one link left is the email-change one: Better Auth sends it to the NEW address, which no account
     // holds yet, so a code typed for it could never be matched; that message keeps its link.
@@ -334,6 +352,10 @@ export const auth = betterAuth({
       trustedProviders: [],
       allowDifferentEmails: true,
     },
+    // Provider access/refresh/id tokens are stored encrypted (XChaCha20-Poly1305 under a key derived from
+    // BETTER_AUTH_SECRET), so a database dump or backup holds no working provider credential. Nothing in the site
+    // reads them; rows written before this switch are re-encrypted on the user's next provider sign-in.
+    encryptOAuthTokens: true,
   },
   user: {
     // Changing the email: the new address only takes effect when the link sent
@@ -355,29 +377,9 @@ export const auth = betterAuth({
         });
       },
     },
-    additionalFields: {
-      username: {
-        type: 'string',
-        required: false,
-        input: true,
-      },
-      handle: {
-        type: 'string',
-        required: false,
-      },
-      isAdmin: {
-        type: 'boolean',
-        required: false,
-        defaultValue: false,
-        input: false,
-      },
-      isVerified: {
-        type: 'boolean',
-        required: false,
-        defaultValue: false,
-        input: false,
-      },
-    },
+    // None of them can be set through sign-up or `/update-user`: a handle changes only through `changeHandle`
+    // (lib/auth/user-fields.ts, lib/auth/user-writes.server.ts).
+    additionalFields: USER_ADDITIONAL_FIELDS,
   },
   hooks: {
     // The placeholder domain belongs to accounts from providers that share no
@@ -390,8 +392,13 @@ export const auth = betterAuth({
       // Security log: remember who is acting before sign-out / revoke deletes the session.
       await captureSecurityActor(ctx);
       await noteTwoFactorVerifier(ctx);
-      // Per-address limit on wrong passwords, whatever the number of IPs guessing.
-      if (ctx.path === '/sign-in/email') await assertSignInAllowed((ctx.body as { email?: unknown } | undefined)?.email);
+      // Per-address limit on wrong passwords, whatever the number of IPs guessing. Reserves the attempt before the
+      // password is checked (hooks.after settles it), so it stays the last step that can throw for this path.
+      if (ctx.path === '/sign-in/email') await reserveSignInAttempt((ctx.body as { email?: unknown } | undefined)?.email);
+      // A code confirms the address of a password account; it never signs in to any other account.
+      await refuseCodeForAccount(ctx);
+      // Only a name and a site avatar path through Better Auth's own endpoints (lib/auth/user-writes.server.ts).
+      assertAuthUserInput(ctx.path, ctx.body);
       if (ctx.path !== '/sign-up/email' && ctx.path !== '/change-email') return;
       const body = ctx.body as { email?: unknown; newEmail?: unknown } | undefined;
       const claimed = ctx.path === '/sign-up/email' ? body?.email : body?.newEmail;
@@ -405,13 +412,16 @@ export const auth = betterAuth({
       if (ctx.path === '/sign-in/email') {
         const email = (ctx.body as { email?: unknown } | undefined)?.email;
         const returned = (ctx.context as { returned?: unknown }).returned;
-        // Only a wrong password counts against the address (not an unconfirmed email or a refusal).
-        if ((returned as { body?: { code?: unknown } } | undefined)?.body?.code === 'INVALID_EMAIL_OR_PASSWORD') {
-          void recordSignInFailure(email);
-        } else if (!(returned instanceof Error)) {
-          void clearSignInFailures(email);
+        // Only a wrong password counts against the address (not an unconfirmed email or a refusal): the attempt
+        // reserved in hooks.before stays counted for a wrong password and is given back for anything else.
+        const wrongPassword =
+          (returned as { body?: { code?: unknown } } | undefined)?.body?.code === 'INVALID_EMAIL_OR_PASSWORD';
+        if (!(returned instanceof Error)) {
+          await clearSignInFailures(email);
           const session = await completedPasswordSignIn(ctx);
           if (session && ctx.request) onSignedIn(session, ctx.request);
+        } else if (!wrongPassword) {
+          await releaseSignInAttempt(email);
         }
       }
       // A password changed from Settings retires any reset link still outstanding for the account.
@@ -481,6 +491,16 @@ export const auth = betterAuth({
           }
         },
       },
+      update: {
+        before: async (data, ctx) => {
+          // Handles change only through changeHandle(), which writes with Prisma; nothing that goes through
+          // Better Auth's adapter may set one (lib/auth/user-fields.ts).
+          refuseAdapterHandleWrite(data);
+          // A provider sign-in refreshes the name and avatar (`overrideUserInfoOnSignIn`, Steam's `overrideUserInfo`)
+          // but never the email: that goes through the change-email approval (lib/auth/user-writes.server.ts).
+          return keepEmailOnSignIn(data, ctx?.path);
+        },
+      },
     },
     session: {
       create: {
@@ -498,16 +518,16 @@ export const auth = betterAuth({
   plugins: [
     // Email verification by six-digit code instead of a link (owner, 2026-11-19). Hashed at rest, ten minutes, five
     // tries; a code is only ever sent for verification (the other kinds are disabled in `disabledPaths`, and this
-    // refuses them too). Not awaited, for the same timing reason as the reset email above.
+    // refuses them too), only to an account it can confirm, and at most `VERIFY_CODES_PER_HOUR` to one account.
+    // Not awaited, for the same timing reason as the reset email above.
     emailOTP({
       otpLength: 6,
       expiresIn: 600,
       allowedAttempts: 5,
       storeOTP: 'hashed',
       disableSignUp: true,
-      sendVerificationOTP: async ({ email, otp, type }) => {
-        if (type !== 'email-verification') return;
-        void sendEmail({ to: email, ...codeEmail(otp) });
+      sendVerificationOTP: async (data) => {
+        onVerificationCodeRequested(data, codeEmail);
       },
     }),
     // Steam sign-in (OpenID 2.0, so a plugin rather than a socialProviders

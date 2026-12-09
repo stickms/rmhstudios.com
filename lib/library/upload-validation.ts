@@ -40,15 +40,45 @@ export type ValidationResult =
       error: string;
     };
 
-/** True only if the buffer carries a `%PDF` signature near its start. */
+/**
+ * Magic bytes of compressed containers. None of them is a PDF or an EPUB, but each can carry `%PDF` in its first
+ * kilobyte (a gzip header's file name or comment field, for one). A gzip stream accepted as a "PDF" would be stored
+ * as-is and then inflated by the serve route, which recognises gzip by these same bytes.
+ */
+const COMPRESSED_MAGIC: readonly (readonly number[])[] = [
+  [0x1f, 0x8b], // gzip
+  [0x42, 0x5a, 0x68], // bzip2 "BZh"
+  [0xfd, 0x37, 0x7a, 0x58, 0x5a, 0x00], // xz
+  [0x28, 0xb5, 0x2f, 0xfd], // zstd
+  [0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c], // 7z
+  [0x04, 0x22, 0x4d, 0x18], // lz4 frame
+];
+
+function startsWithCompressedMagic(buffer: Buffer): boolean {
+  return COMPRESSED_MAGIC.some((magic) => buffer.length >= magic.length && magic.every((b, i) => buffer[i] === b));
+}
+
+function isZipLocalHeader(buffer: Buffer): boolean {
+  return buffer.length >= 4 && buffer[0] === 0x50 && buffer[1] === 0x4b && buffer[2] === 0x03 && buffer[3] === 0x04;
+}
+
+/**
+ * True when the buffer carries a `%PDF-` header in its first kilobyte (where readers look for it; some PDFs carry a
+ * few bytes of junk first) and is not a compressed container or a ZIP that merely mentions it.
+ */
+function looksLikePdf(buffer: Buffer): boolean {
+  if (startsWithCompressedMagic(buffer) || isZipLocalHeader(buffer)) return false;
+  return buffer.subarray(0, 1024).toString('latin1').includes('%PDF-');
+}
+
+/** True only if the buffer carries a `%PDF-` signature near its start (and is not a compressed container). */
 export function validatePdfBuffer(buffer: Buffer): ValidationResult {
   if (buffer.length === 0)
     return {
       ok: false,
       error: 'The file is empty.',
     };
-  const head = buffer.subarray(0, 1024).toString('latin1');
-  if (!head.includes('%PDF')) {
+  if (!looksLikePdf(buffer)) {
     return {
       ok: false,
       error: "That doesn't look like a PDF.",
@@ -66,9 +96,9 @@ export function validatePdfBuffer(buffer: Buffer): ValidationResult {
  */
 export function detectLibraryFormat(buffer: Buffer): LibraryFormat | null {
   if (buffer.length < 4) return null;
+  if (looksLikePdf(buffer)) return 'pdf';
   const head = buffer.subarray(0, 1024).toString('latin1');
-  if (head.includes('%PDF')) return 'pdf';
-  const isZip = buffer[0] === 0x50 && buffer[1] === 0x4b && buffer[2] === 0x03 && buffer[3] === 0x04;
+  const isZip = isZipLocalHeader(buffer);
   if (isZip && head.includes('application/epub+zip')) return 'epub';
   // Some EPUBs put the mimetype past our window or compress it; accept a ZIP that
   // also contains the OEBPS/container hint as a softer signal.

@@ -23,6 +23,7 @@ import type { ChatUpdate, SystemAction } from '@/lib/chat-plus/types';
 import { revokeInvitesOf } from '@/lib/group-chat/invites-revoke.server';
 import { applyCap, isGroupOwner, splitCandidates } from '@/lib/group-chat/manage';
 import { canManage, canRemoveMember, pickSuccessor, type ManagerNeed } from '@/lib/group-chat/roles';
+import { privacyAllows, type DmPrivacyValue } from '@/lib/messages/requests';
 
 type Db = Prisma.TransactionClient;
 
@@ -154,11 +155,65 @@ export async function announce(
   }
 }
 
-/** The people in `ids` who may join a group `adderId` is adding to: no block, no ban, no tombstone, known. */
+/**
+ * The ids among `candidates` whose DM privacy refuses `adderId`. Being put into someone's group reaches you the way a
+ * first message does, so it follows the same rule (`privacyAllows`, s04-16): Everyone allows, Followers only allows
+ * people they follow, Nobody refuses. An accepted message request between the pair lifts the rule, as it does for a DM.
+ * Reads nothing when every candidate is open to everyone (the default).
+ */
+async function closedByDmPrivacy(
+  adderId: string,
+  candidates: readonly { id: string; profile?: { dmPrivacy?: DmPrivacyValue | null } | null }[],
+  db: Pick<Db, 'follow' | 'messageRequest'>,
+): Promise<Set<string>> {
+  const privacyOf = (u: (typeof candidates)[number]): DmPrivacyValue => u.profile?.dmPrivacy ?? 'EVERYONE';
+  const guarded = candidates.filter((u) => u.id !== adderId && privacyOf(u) !== 'EVERYONE');
+  if (guarded.length === 0) return new Set();
+  const ids = guarded.map((u) => u.id);
+  const followersOnly = guarded.filter((u) => privacyOf(u) === 'FOLLOWERS').map((u) => u.id);
+  // Sequential, not Promise.all: `db` may be an interactive transaction.
+  // bounded: one follow edge per candidate, and the candidate list is capped by the request schema
+  const follows = followersOnly.length
+    ? await db.follow.findMany({
+        where: { followingId: adderId, followerId: { in: followersOnly } },
+        select: { followerId: true },
+      })
+    : [];
+  // bounded: a request belongs to the pair's one DM, so at most one per candidate
+  const accepted = await db.messageRequest.findMany({
+    where: {
+      status: 'accepted',
+      OR: [
+        { senderId: adderId, recipientId: { in: ids } },
+        { recipientId: adderId, senderId: { in: ids } },
+      ],
+    },
+    select: { senderId: true, recipientId: true },
+  });
+  const followsAdder = new Set(follows.map((f) => f.followerId));
+  const acceptedWith = new Set(accepted.map((r) => (r.senderId === adderId ? r.recipientId : r.senderId)));
+  return new Set(
+    guarded
+      .filter((u) => !acceptedWith.has(u.id) && !privacyAllows(privacyOf(u), followsAdder.has(u.id)))
+      .map((u) => u.id),
+  );
+}
+
+/**
+ * The people in `ids` who may join a group `adderId` is adding to: no block, no ban, no tombstone, known, and (unless
+ * `dmPrivacy: false`) open to a message from the adder.
+ */
 export async function refusedForGroup(
   adderId: string,
   idsOrHandles: readonly string[],
-  db: Pick<Db, 'user' | 'userBlock'> = prisma,
+  db: Pick<Db, 'user' | 'userBlock' | 'follow' | 'messageRequest'> = prisma,
+  opts: {
+    /**
+     * Apply the candidates' DM privacy (default). Off only where the candidate is the one asking to join, through an
+     * invite link: they chose the group, nobody put them in it.
+     */
+    dmPrivacy?: boolean;
+  } = {},
 ): Promise<{
   allowed: {
     id: string;
@@ -185,6 +240,7 @@ export async function refusedForGroup(
     },
     select: {
       ...userDisplaySelect,
+      profile: { select: { ...userDisplaySelect.profile.select, dmPrivacy: true } },
       bannedUntil: true,
     },
   });
@@ -222,13 +278,22 @@ export async function refusedForGroup(
     tombstoneId: DELETED_USER_ID,
     now: new Date(),
   });
+  const closed =
+    opts.dmPrivacy === false
+      ? new Set<string>()
+      : await closedByDmPrivacy(
+          adderId,
+          users.filter((u) => split.allowed.includes(u.id)),
+          db,
+        );
+  const allowed = closed.size ? split.allowed.filter((id) => !closed.has(id)) : split.allowed;
   const nameOf = new Map(users.map((u) => [u.id, displayName(u)]));
   return {
-    allowed: split.allowed.map((id) => ({
+    allowed: allowed.map((id) => ({
       id,
       name: nameOf.get(id) ?? null,
     })),
-    refused: split.refused + unknown.length,
+    refused: split.refused + unknown.length + closed.size,
   };
 }
 

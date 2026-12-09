@@ -543,82 +543,80 @@ html:has(.rmhc-root) [data-slot='button'][data-variant='primary'] {
   margin-block-start: 28px;
 }
 
-/* ── the coach door: the arrival and the page wipe, two leaves in the chrome colour; none under Still ── */
+/* ── the coach door: the arrival and the page wipe, two leaves in the chrome colour; none under Still ──
+   Each leaf is half the window wide and slides in from its own edge and back (transform only, so the door never
+   relays out the page under it). `--door-out` is the leaf's off-screen offset: toward its own edge, mirrored in RTL.
+   The resting state is open, so a visit without script or without animations is never covered.
+   The arrival (a direct load, or entering the site from elsewhere): the leaves stand shut at first paint, hold 80ms,
+   then part on --c-door in --c-t-door.
+   The page wipe runs in two halves, driven by PageWipe (shared.tsx): `data-phase="close"` shuts the doors in 110ms and
+   holds them shut; PageWipe switches to `open` only after the new page has committed and painted, and the doors part
+   in 130ms. One 240ms keyframe ran on the compositor ahead of a busy route commit and opened on the old page. */
 .rmhc-root .rmhc-wipe {
   position: fixed;
   inset: 0;
   z-index: 250;
   pointer-events: none;
-  animation: rmhc-wipe-hold var(--c-t-door) linear both;
 }
 
-/* Each leaf is half the screen wide and scales from its own edge: transform only, so the door costs no layout. */
 .rmhc-root .rmhc-wipe-door {
   position: absolute;
   inset-block: 0;
   inline-size: 50.5%;
   background: var(--chrome-bg);
-  transform: scaleX(0);
-  animation: rmhc-wipe-door var(--c-t-door) var(--c-door) both;
+  transform: translateX(var(--door-out));
 }
 
 .rmhc-root .rmhc-wipe-door-s {
+  --door-out: -100%;
   inset-inline-start: 0;
-  transform-origin: left center;
   border-inline-end: 1px solid var(--chrome-gilt);
 }
 
 .rmhc-root .rmhc-wipe-door-e {
+  --door-out: 100%;
   inset-inline-end: 0;
-  transform-origin: right center;
   border-inline-start: 1px solid var(--chrome-gilt);
 }
 
-.rmhc-root:dir(rtl) .rmhc-wipe-door-s {
-  transform-origin: right center;
+[dir='rtl'] .rmhc-root .rmhc-wipe-door-s,
+.rmhc-root[dir='rtl'] .rmhc-wipe-door-s {
+  --door-out: 100%;
 }
 
-.rmhc-root:dir(rtl) .rmhc-wipe-door-e {
-  transform-origin: left center;
+[dir='rtl'] .rmhc-root .rmhc-wipe-door-e,
+.rmhc-root[dir='rtl'] .rmhc-wipe-door-e {
+  --door-out: -100%;
 }
 
-/* The arrival: the leaves stand shut at first paint, hold a moment, then part. */
-.rmhc-root .rmhc-arrive {
-  animation-duration: calc(var(--c-t-door) + 80ms);
+.rmhc-root .rmhc-wipe[data-phase='close'] .rmhc-wipe-door {
+  animation: rmhc-wipe-close 110ms cubic-bezier(0.7, 0, 0.84, 0) forwards;
+}
+
+.rmhc-root .rmhc-wipe[data-phase='open'] .rmhc-wipe-door {
+  transform: none;
+  animation: rmhc-wipe-open 130ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .rmhc-root .rmhc-arrive .rmhc-wipe-door {
-  animation: rmhc-arrive-door var(--c-t-door) var(--c-door) 80ms both;
+  animation: rmhc-wipe-open var(--c-t-door) var(--c-door) 80ms both;
 }
 
-@keyframes rmhc-wipe-hold {
+@keyframes rmhc-wipe-close {
   from {
-    opacity: 1;
+    transform: translateX(var(--door-out));
   }
   to {
-    opacity: 1;
+    transform: none;
   }
 }
 
-@keyframes rmhc-wipe-door {
-  0% {
-    transform: scaleX(0);
-  }
-  45%,
-  55% {
-    transform: scaleX(1);
-  }
-  100% {
-    transform: scaleX(0);
-  }
-}
-
-@keyframes rmhc-arrive-door {
+@keyframes rmhc-wipe-open {
   from {
-    transform: scaleX(1);
+    transform: none;
   }
   to {
-    transform: scaleX(0);
+    transform: translateX(var(--door-out));
   }
 }
 

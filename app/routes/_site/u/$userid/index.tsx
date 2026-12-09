@@ -6,6 +6,7 @@
 import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
 import { PageFrame } from '@/components/feed/PageLayout';
 import { createServerFn } from '@tanstack/react-start';
+import { stringParam } from '@/lib/route/server-fn-input';
 import { ProfileColumn } from '@/components/feed/ProfileColumn';
 import { personSchema, jsonLdScript } from '@/lib/schema';
 import { OG_IMAGE_HEIGHT, OG_IMAGE_WIDTH, ogCardPath, SITE_URL } from '@/lib/seo';
@@ -15,10 +16,12 @@ import { listAchievements } from '@/lib/achievements.server';
 import { getProfileActivity } from '@/lib/profile/activity.server';
 import { pickAchievementStrip } from '@/lib/achievements/strip';
 import { prefetchProfilePosts } from '@/lib/feed/profile-prefetch';
+import { prefetchRouteQuery } from '@/lib/route/route-query';
+import { storefrontQuery } from '@/lib/storefront/storefront.queries';
 import { orFallback } from '@/lib/errors/settle';
 
 const fetchProfileData = createServerFn({ method: 'GET' })
-  .validator((id: string) => id)
+  .validator(stringParam)
   .handler(async ({ data: rawId }) => {
     const id = rawId.replace(/^@/, '');
     // Resolve the session once, then fetch the complete viewer-aware profile
@@ -93,7 +96,15 @@ export const Route = createFileRoute('/_site/u/$userid/')({
   beforeLoad: ({ params, preload }) => {
     if (!preload) prefetchProfilePosts(params.userid.replace(/^@/, ''));
   },
-  loader: ({ params }) => fetchProfileData({ data: params.userid }),
+  // The shop strip under the header reads the storefront query. Seeded alongside the profile, it is in the first
+  // paint instead of arriving a moment later and pushing the tabs down. A failed fetch leaves the strip's own path.
+  loader: async ({ params, context }) => {
+    const [data] = await Promise.all([
+      fetchProfileData({ data: params.userid }),
+      prefetchRouteQuery(context.queryClient, storefrontQuery(params.userid.replace(/^@/, ''))),
+    ]);
+    return data;
+  },
   head: ({ loaderData }) => ({
     meta: [
       { title: loaderData?.meta.title ?? 'Profile | RMH' },

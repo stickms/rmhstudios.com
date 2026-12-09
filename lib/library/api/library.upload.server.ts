@@ -15,9 +15,12 @@ import { logAdminAction } from '@/lib/admin-audit.server';
 import { pingIndexNow } from '@/lib/seo/indexnow.server';
 
 const COVER_MAX_BYTES = 2 * 1024 * 1024; // 2 MB
+/** The admin ceiling + cover + a little multipart overhead: the hard cap on the whole body. */
+const MAX_UPLOAD_BYTES = libraryPdfMaxBytes(true) + COVER_MAX_BYTES + 2 * 1024 * 1024;
 
 export const route = apiRoute('/api/library/upload', {
-  POST: implement(uploadLibraryBookApi, { auth: 'optional' }, async ({ request, session }) => {
+  // `maxBodyBytes` makes the wrapper stop reading a body (chunked ones included) at the cap.
+  POST: implement(uploadLibraryBookApi, { auth: 'optional', maxBodyBytes: MAX_UPLOAD_BYTES }, async ({ request, session }) => {
     if (!session) {
       return Response.json({ error: 'You must be signed in to upload.' }, { status: 401 });
     }
@@ -64,8 +67,7 @@ export const route = apiRoute('/api/library/upload', {
     // overhead is the hard cap; per-account limits are re-checked precisely
     // inside processLibraryUpload once the bytes are known.
     const declaredLength = Number(request.headers.get('content-length') ?? 0);
-    const maxUploadBytes = libraryPdfMaxBytes(true) + COVER_MAX_BYTES + 2 * 1024 * 1024;
-    if (Number.isFinite(declaredLength) && declaredLength > maxUploadBytes) {
+    if (Number.isFinite(declaredLength) && declaredLength > MAX_UPLOAD_BYTES) {
       return Response.json({ error: 'File too large.' }, { status: 413 });
     }
 

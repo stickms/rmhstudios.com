@@ -151,10 +151,10 @@ function buildInsight(t: CapT, slug: InsightSlug): Omit<Insight, 'short'> {
         iso: '2026-12-01',
         minutes: 1,
         title: t('ins-l26-title', { ns: 'c-rmh-capital', defaultValue: 'Letter to our partners, 2026' }),
-        dek: t('ax-ins-l26-dek-r3', {
+        dek: t('ax-ins-l26-dek-r4', {
           ns: 'c-rmh-capital',
           defaultValue:
-            'The four transactions of 2026, and what the firm will do next.',
+            'The transactions of 2026, and what the firm will do next.',
         }),
         author: OKPARA(t),
         sections: [

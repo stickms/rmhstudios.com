@@ -1,0 +1,31 @@
+# When a same-repository pull request closes, merged or not, delete the typecheck cache entry its passing pushes saved
+# (ci-checks.yml "Save typecheck cache"; web-ci.yml prune-typecheck-cache keeps it to one per pull request). Nothing
+# can restore an entry from a closed pull request's scope, so without this each one would sit in the 10 GB repository
+# cache for GitHub's 7-day expiry: about 7 MB for every pull request merged that week.
+#
+# It checks out nothing and runs no repository code. A fork's token cannot delete caches, so forks are skipped (their
+# entries expire on their own), and any error only leaves the entry to expire.
+name: pr-cache-cleanup
+on:
+  pull_request:
+    types: [closed]
+permissions: {}
+jobs:
+  delete:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      actions: write # delete this pull request's caches
+    steps:
+      - name: Delete this pull request's typecheck caches
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SCOPE: refs/pull/${{ github.event.pull_request.number }}/merge
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/caches?ref=$SCOPE&key=tsc-&per_page=100" \
+              --jq '.actions_caches[].id' > ids.txt
+          while read -r id; do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/caches/$id" && echo "Deleted cache $id."
+          done < ids.txt

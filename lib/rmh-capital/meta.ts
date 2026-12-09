@@ -9,8 +9,8 @@
  */
 import { notFound } from '@tanstack/react-router';
 import { buildMeta, ogCardPath } from '@/lib/seo';
-import { isBusinessId, isDealId, isInsightSlug } from './ids';
-import type { BusinessId, DealId, InsightSlug } from './ids';
+import { isApplyTrack, isBusinessId, isDealId, isInsightSlug } from './ids';
+import type { ApplyTrack, BusinessId, DealId, InsightSlug } from './ids';
 
 export interface CapitalHead {
   path: string;
@@ -46,6 +46,10 @@ const BUSINESSES: Record<BusinessId, [string, string]> = {
 };
 
 const DEALS: Record<DealId, [string, string]> = {
+  'rmh-pmc': [
+    'RMHstone and Arasaka Corporation invest $300 million in RMH PMC',
+    'RMHstone and Arasaka Corporation invest $300 million in RMH PMC at a $1.2 billion equity value. RMHan Stanley is lead financial advisor.',
+  ],
   'rmh-studios': [
     'RMHCombinator leads $50 PIPE in RMH Studios',
     'RMHCombinator leads a $50 private investment in public equity in RMH Studios.',
@@ -64,10 +68,21 @@ const DEALS: Record<DealId, [string, string]> = {
   ],
 };
 
+const APPLY: Record<ApplyTrack, [string, string]> = {
+  students: [
+    'Apply as a student or graduate',
+    'Apply to the RMH Capital summer internship and two-year analyst program, or to Engineering as a graduate.',
+  ],
+  experienced: [
+    'Apply as an experienced hire',
+    'Apply to join a team in one of the six businesses of RMH Capital. Roles are open all year.',
+  ],
+};
+
 const INSIGHTS: Record<InsightSlug, [string, string]> = {
   'letter-to-partners-2026': [
     'Letter to our partners, 2026',
-    'The four transactions of 2026, and what the firm will do next.',
+    'The transactions of 2026, and what the firm will do next.',
   ],
   'letter-to-partners-2025': [
     'Letter to our partners, 2025',
@@ -128,7 +143,7 @@ const INSIGHTS: Record<InsightSlug, [string, string]> = {
 };
 
 /** The head copy for a `$param` page, or `notFound()` for an unknown id. */
-export function capitalHead(kind: 'business' | 'deal' | 'insight', id: string): CapitalHead {
+export function capitalHead(kind: 'business' | 'deal' | 'insight' | 'apply', id: string): CapitalHead {
   if (kind === 'business' && isBusinessId(id)) {
     const [title, description] = BUSINESSES[id];
     return { path: `/rmh-capital/businesses/${id}`, title, description };
@@ -136,6 +151,10 @@ export function capitalHead(kind: 'business' | 'deal' | 'insight', id: string): 
   if (kind === 'deal' && isDealId(id)) {
     const [title, description] = DEALS[id];
     return { path: `/rmh-capital/deals/${id}`, title, description };
+  }
+  if (kind === 'apply' && isApplyTrack(id)) {
+    const [title, description] = APPLY[id];
+    return { path: `/rmh-capital/careers/apply/${id}`, title, description };
   }
   if (kind === 'insight' && isInsightSlug(id)) {
     const [title, description] = INSIGHTS[id];

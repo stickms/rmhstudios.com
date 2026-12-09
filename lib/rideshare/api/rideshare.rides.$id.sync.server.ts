@@ -82,8 +82,25 @@ export const route = apiRoute('/api/rideshare/rides/$id/sync', {
     const { riderId, driverId, ...rest } = ride;
     void riderId;
     void driverId;
+    const vehicle = rest.driver?.rideshareDriver ?? null;
+    // The driver's position is one row per driver, overwritten on every later trip. Only this trip's rider sees it,
+    // only while the trip is under way and neither party has blocked the other (exactly when chat is open), and only
+    // a point written after this trip was accepted, so a finished or cancelled ride never tracks the driver.
+    const showDriverLocation =
+      isRider &&
+      !chatClosed &&
+      !!vehicle?.locationUpdatedAt &&
+      !!ride.acceptedAt &&
+      vehicle.locationUpdatedAt.getTime() >= ride.acceptedAt.getTime();
+    const driver =
+      rest.driver && vehicle && !showDriverLocation
+        ? {
+            ...rest.driver,
+            rideshareDriver: { ...vehicle, lastLat: null, lastLng: null, locationUpdatedAt: null },
+          }
+        : rest.driver;
     return Response.json({
-      ride: { ...rest, chatClosed },
+      ride: { ...rest, driver, chatClosed },
       role: isRider ? 'rider' : 'driver',
     });
   }),

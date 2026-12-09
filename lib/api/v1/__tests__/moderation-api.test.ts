@@ -55,6 +55,7 @@ vi.mock('@/lib/prisma.server', () => {
         return { id: 7n };
       }),
     },
+    watch: { deleteMany: vi.fn(async () => ({ count: 0 })) },
   };
   return {
     prisma: {

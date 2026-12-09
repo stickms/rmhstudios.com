@@ -85,6 +85,10 @@ export const route = apiRoute('/api/communities/$slug/join', {
             data: { memberCount: { decrement: 1 } },
           }),
           recordMemberEvent(prisma, community.id, userId, 'leave'),
+          // A private community's watch was granted for membership: it goes with it.
+          ...(community.isPrivate
+            ? [prisma.watch.deleteMany({ where: { userId, kind: 'community', targetId: community.id } })]
+            : []),
         ]);
         return Response.json({ success: true, joined: false });
       }

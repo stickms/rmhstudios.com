@@ -1,5 +1,6 @@
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
+import { stringParams } from '@/lib/route/server-fn-input';
 import { PageFrame } from '@/components/feed/PageLayout';
 import { WikiPage } from '@/components/communities/wiki/WikiPage';
 import { getRequestSession } from '@/lib/auth-session.server';
@@ -19,7 +20,7 @@ export interface WikiPageData {
 // The guard is inside the handler (a server function is its own HTTP endpoint): a missing community, a private one
 // the viewer may not read and a missing page are the same null, and the loader's 404.
 const fetchWikiPage = createServerFn({ method: 'GET' })
-  .validator((input: { slug: string; page: string }) => input)
+  .validator(stringParams('slug', 'page'))
   .handler(async ({ data }): Promise<WikiPageData | null> => {
     const session = await getRequestSession();
     const viewerId = session?.user?.id ?? null;

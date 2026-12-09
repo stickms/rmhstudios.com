@@ -9,6 +9,7 @@
 import { previewTextFor } from '@/lib/feed/content-warning';
 import { prisma } from '@/lib/prisma.server';
 import { cached } from '@/lib/cached.server';
+import { PUBLIC_POST_WHERE } from '@/lib/feed/rss.server';
 import { getHiddenAuthorIds } from '@/lib/moderation.server';
 import { games, apps } from '@/lib/catalog';
 
@@ -121,7 +122,7 @@ async function buildItem(not?: string): Promise<Surprise | null> {
 
 async function postItem(viewerId: string | null, not?: string): Promise<Surprise | null> {
   const b = await bounds('discovery:b:post', async () => {
-    const live = { deletedAt: null, audience: 'PUBLIC' as const };
+    const live = PUBLIC_POST_WHERE;
     const [a, z] = await Promise.all([
       prisma.rMHark.findFirst({
         where: live,
@@ -138,10 +139,10 @@ async function postItem(viewerId: string | null, not?: string): Promise<Surprise
   });
   if (!b) return null;
   const hidden = await getHiddenAuthorIds(viewerId);
+  // The shared stranger-readable predicate (PUBLIC, live, no community, no paid unlock): the
+  // title below is the post's opening, so a paid post is never picked.
   const where = {
-    deletedAt: null,
-    audience: 'PUBLIC' as const,
-    communityId: null,
+    ...PUBLIC_POST_WHERE,
     content: { not: '' },
     ...(hidden.length ? { userId: { notIn: hidden } } : {}),
     ...(not ? { id: { not } } : {}),

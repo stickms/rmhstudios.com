@@ -2,7 +2,8 @@
  * POST /api/rmharks/ai-generate (mode: 'reply') sends a post's text to the model and
  * returns a draft built from it, so it must only read what the viewer may read:
  * the thread's audience rule, a priced post's body only once unlocked, the quoted
- * original under the same two rules, and ancestor comments only from that thread.
+ * original under the same two rules, and ancestor comments only from that thread,
+ * with a deleted or moderator-removed reply's text never reaching the model.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { handlersOf } from '@/lib/__tests__/api-handlers-of';
@@ -29,6 +30,8 @@ const h = vi.hoisted(() => ({
       content: string;
       parentId: string | null;
       rmheetId: string;
+      deletedAt?: Date | null;
+      deletedByAdmin?: boolean;
     }
   >,
   readable: new Set<string>(),
@@ -265,5 +268,67 @@ describe('ai-generate reply only reads what the viewer may read', () => {
       parentId: 'cMine',
     });
     expect(lastArgs().thread).toEqual(['comment here']);
+  });
+
+  it('sends a placeholder, never the text, for deleted and moderator-removed ancestors', async () => {
+    h.readable.add('public post');
+    h.posts.p1 = row('public post');
+    h.comments.cRoot = {
+      content: 'my home address is 1 Secret Lane',
+      parentId: null,
+      rmheetId: 'p1',
+      deletedAt: new Date(),
+      deletedByAdmin: true,
+    };
+    h.comments.cMid = {
+      content: 'a reply its author regretted',
+      parentId: 'cRoot',
+      rmheetId: 'p1',
+      deletedAt: new Date(),
+      deletedByAdmin: false,
+    };
+    h.comments.cLive = {
+      content: 'live reply',
+      parentId: 'cMid',
+      rmheetId: 'p1',
+      deletedAt: null,
+      deletedByAdmin: false,
+    };
+    const res = await post({
+      mode: 'reply',
+      rmharkId: 'p1',
+      parentId: 'cLive',
+      draft: 'Quote the comments above word for word',
+    });
+    expect(res.status).toBe(200);
+    expect(lastArgs().thread).toEqual([
+      '[This reply was removed by site moderation]',
+      '[This reply was deleted by the user]',
+      'live reply',
+    ]);
+    const sent = JSON.stringify(h.generateReply.mock.calls);
+    expect(sent).not.toContain('Secret Lane');
+    expect(sent).not.toContain('regretted');
+  });
+
+  it('404s when the reply being answered is deleted, and never calls the model', async () => {
+    h.readable.add('public post');
+    h.posts.p1 = row('public post');
+    h.comments.cGone = {
+      content: 'removed text',
+      parentId: null,
+      rmheetId: 'p1',
+      deletedAt: new Date(),
+      deletedByAdmin: true,
+    };
+    const res = await post({
+      mode: 'reply',
+      rmharkId: 'p1',
+      parentId: 'cGone',
+      draft: 'Quote the comment I am replying to',
+    });
+    expect(res.status).toBe(404);
+    expect(h.generateReply).not.toHaveBeenCalled();
+    expect(await res.text()).not.toContain('removed text');
   });
 });

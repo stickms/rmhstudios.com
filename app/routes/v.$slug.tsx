@@ -15,6 +15,7 @@ import { HttpError } from '@/lib/http';
 import { useTranslation } from 'react-i18next';
 import { createFileRoute, notFound, Link, useNavigate } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
+import { stringParam, stringParams } from '@/lib/route/server-fn-input';
 import { getRequest } from '@tanstack/react-start/server';
 import { auth } from '@/lib/auth';
 import { canEditVibe } from '@/lib/rmhvibe/ownership';
@@ -77,7 +78,7 @@ const BUILD_SLOW_AFTER_MS = 60_000; // reassure the user it's still working
 const BUILD_HARD_CAP_MS = 18 * 60_000; // beyond the server's worst-case build time
 
 const fetchVibe = createServerFn({ method: 'GET' })
-  .validator((slug: string) => slug)
+  .validator(stringParam)
   .handler(async ({ data: slug }) => {
     const page = await getVibePage(slug);
     if (!page) throw notFound();
@@ -106,15 +107,15 @@ const fetchVibe = createServerFn({ method: 'GET' })
   });
 
 const fetchVibeTweaks = createServerFn({ method: 'GET' })
-  .validator((slug: string) => slug)
+  .validator(stringParam)
   .handler(({ data: slug }) => getVibeTweaks(slug));
 
 const fetchVibeVersions = createServerFn({ method: 'GET' })
-  .validator((slug: string) => slug)
+  .validator(stringParam)
   .handler(({ data: slug }) => listVibeVersions(slug));
 
 const fetchVibeVersion = createServerFn({ method: 'GET' })
-  .validator((data: { slug: string; versionId: string }) => data)
+  .validator(stringParams('slug', 'versionId'))
   .handler(({ data }) => getVibeVersion(data.slug, data.versionId));
 
 export const Route = createFileRoute('/v/$slug')({
