@@ -325,11 +325,22 @@ COPY --from=image-variants /app/public/images/_variants/ /
 # that compresses differently, or a build step that rewrites a public/ file, cannot
 # ship a stale layer. The sums file rides in its own tiny stage, so that check does not
 # have to pull this one.
+#
+# ONE RUN, with public/, the variants and the script bind-mounted rather than COPYd. A
+# COPY layer followed by a RUN that chowns and touches every file would store each file
+# twice: an image layer cannot record a metadata-only change, so the RUN's layer carries
+# every file it touched in full. That doubled what cache-static (mode=max) stores and what
+# a build that misses the runner's cached copy pulls to rebuild this stage (~620 MB, not
+# ~310). The bind mounts are read-only and keyed on their content like a COPY, and the
+# copy, the compression, the owner and the mtimes land in a single layer.
 FROM deps AS public-static
-COPY public /layers/static/app/.output/public/
-COPY --from=image-variants /app/public/images/_variants /layers/static/app/.output/public/images/_variants/
-COPY scripts/docker/static-layer.mjs /opt/static-layer.mjs
-RUN node /opt/static-layer.mjs stage /layers/static/app/.output/public /static.sha256 \
+RUN --mount=type=bind,source=public,target=/src/public \
+    --mount=type=bind,from=image-variants,source=/app/public/images/_variants,target=/src/variants \
+    --mount=type=bind,source=scripts/docker/static-layer.mjs,target=/opt/static-layer.mjs \
+    mkdir -p /layers/static/app/.output/public/images/_variants \
+    && cp -a /src/public/. /layers/static/app/.output/public/ \
+    && cp -a /src/variants/. /layers/static/app/.output/public/images/_variants/ \
+    && node /opt/static-layer.mjs stage /layers/static/app/.output/public /static.sha256 \
     && chown -R 1001:1001 /layers/static/app \
     && find /layers/static -exec touch -h -d @0 {} +
 
@@ -494,12 +505,17 @@ ENV DATABASE_URL=${DATABASE_URL} \
 #   2. The islands (redesign audit B1, vite.islands.config.ts): the site build inlines
 #      their manifest into the server bundle and Nitro copies their output into
 #      .output/public/islands, so it must exist before `vite build` starts.
+#      1 and 2 run SIDE BY SIDE (scripts/docker/parallel.mjs, which fails the RUN if
+#      either fails): the island build never reads generated.ts (only
+#      lib/csp/policy.server.ts imports it, and that is server code), and `vite build`
+#      starts only once both are done.
 #   3. `vite build`, with CLIENT_SOURCEMAP=hidden: maps for the client only
 #      (vite.config.ts), which is all the entry-composition gate reads. `hidden`: the
 #      files are written but no `//# sourceMappingURL` comment is, so a browser never
 #      asks for one.
-#   4. check-ssr-css-hash: the server render links the entry sheets the client build
-#      wrote (Tailwind runs in the client build only; vite.config.ts).
+#   4. check-ssr-css-hash: every stylesheet the server render links is a file the
+#      client build wrote, the entry sheets by their exact name (Tailwind runs in the
+#      client build only; vite.config.ts).
 #   5. The bundle gates' input, set aside as HARD LINKS (no bytes copied) in /gates: the
 #      raw .output with its maps, and dist-islands. The gates themselves run in the
 #      `build-gates` stage below, beside the runner's copies instead of before them.
@@ -568,8 +584,9 @@ RUN rm -rf .output /gates /static-built \
     # were absent the art would not fall back to the master, it would fail
     # outright. That is why `pnpm build` chains images:variants before `vite
     # build`, and why the COPY above is not removable.
-    && pnpm exec tsx scripts/build-prepaint.ts \
-    && pnpm exec vite build -c vite.islands.config.ts \
+    && node scripts/docker/parallel.mjs \
+         'pnpm exec tsx scripts/build-prepaint.ts' \
+         'pnpm exec vite build -c vite.islands.config.ts' \
     && CLIENT_SOURCEMAP=hidden NODE_OPTIONS='--max-old-space-size=8192 --max-semi-space-size=64' pnpm exec vite build \
     && node scripts/check-ssr-css-hash.mjs \
     && test -f /app/.output/server/index.mjs \
@@ -603,17 +620,30 @@ RUN rm -rf .output /gates /static-built \
 # And the static layer's equality check (public-static above): the files the build
 # split out as verbatim public/ copies must be exactly the layer the runner ships.
 #
-# A stage of its own so these run BESIDE the runner's copies and not before them: they
-# used to share vite-builder's RUN and held up every layer behind them (~13 s: the budget
-# script 11.5 s, now ~4 s since it compresses each file once, in parallel). The image
-# still cannot be produced without them: the runner's last COPY takes this stage's empty
-# /layers/gates/, a build-graph edge, so a failure here fails the `web` target and
+# The image cannot be produced without them: the runner's last COPY takes this stage's
+# empty /layers/gates/, a build-graph edge, so a failure here fails the `web` target and
 # nothing is pushed, exactly as when they ran inline.
+#
+# What the separate stage does and does not save. That edge keeps this stage on the
+# image's critical path: the exporter starts only once the whole runner graph is solved.
+# After vite-builder's RUN the image waits for the LONGER of this RUN and the runner's
+# three copies from vite-builder (traced, output, nitro); the runner's other copies do not
+# depend on vite-builder and are done by then. So the stage saves the overlap with those
+# copies, not the gates' whole time. Most of the drop from the ~13 s the gates took inline
+# is the budget script compressing each file once, in parallel (11.5 s to ~4 s), not
+# this stage. The three checks run side by side (scripts/docker/parallel.mjs), so the
+# RUN takes about as long as the slowest one, the budget script, and not their sum; that
+# keeps the static-layer check (a sha256 of ~310 MB, which the inline layout did not
+# have) off the path. Moving that check into vite-builder's RUN instead would put it in
+# series with everything after the build. Measured locally (4 cores): see docs/testing.md
+# "Image build gates". On CI, compare `[web build-gates` with the runner's
+# `--from=vite-builder` copies in the bake log.
 FROM vite-builder AS build-gates
 RUN --mount=type=bind,from=public-static-sums,source=/static.sha256,target=/tmp/static.sha256 \
-    BUNDLE_BUDGET_ROOT=/gates/app pnpm run check:bundle-budget \
-    && BUNDLE_BUDGET_ROOT=/gates/app pnpm exec tsx scripts/check-entry-composition.ts --strict \
-    && node scripts/docker/static-layer.mjs verify /tmp/static.sha256 /static-built \
+    node scripts/docker/parallel.mjs \
+         'BUNDLE_BUDGET_ROOT=/gates/app pnpm run check:bundle-budget' \
+         'BUNDLE_BUDGET_ROOT=/gates/app pnpm exec tsx scripts/check-entry-composition.ts --strict' \
+         'node scripts/docker/static-layer.mjs verify /tmp/static.sha256 /static-built' \
     && mkdir -p /layers/gates \
     && chown -R 1001:1001 /layers/gates \
     && find /layers/gates -exec touch -h -d @0 {} +

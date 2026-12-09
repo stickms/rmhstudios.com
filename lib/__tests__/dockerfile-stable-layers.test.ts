@@ -25,7 +25,8 @@ function stage(name: string): string[] {
     .split('\n')
     .filter((l) => !/^\s*#/.test(l))
     .join('\n')
-    .replace(/\\\n\s*/g, ' ')
+    // `a \<newline>  b` joins as `a b`: the space before the backslash and the indent after it are one separator.
+    .replace(/[ \t]*\\\n\s*/g, ' ')
     .split('\n');
   const start = lines.findIndex((l) => new RegExp(`^FROM \\S+ AS ${name}$`).test(l.trim()));
   expect(start, `no stage ${name}`).toBeGreaterThan(-1);
@@ -148,11 +149,27 @@ describe('Dockerfile stable layers', () => {
   it("the static layer is built from public/ alone, by Nitro's own compression, and pruned like the build", () => {
     const body = stage('public-static');
     expect(dockerfile).toMatch(/^FROM deps AS public-static$/m);
-    expect(body).toContain('COPY public /layers/static/app/.output/public/');
-    expect(body).toContain(
-      'COPY --from=image-variants /app/public/images/_variants /layers/static/app/.output/public/images/_variants/',
-    );
-    expect(body.join('\n')).toContain('static-layer.mjs stage /layers/static/app/.output/public /static.sha256');
+    // ONE instruction and no COPY: a COPY layer under a RUN that chowns and touches every file stores each file twice
+    // (a layer cannot record a metadata-only change), doubling what cache-static holds and a cache miss pulls.
+    expect(body).toHaveLength(1);
+    const [run] = body;
+    expect(run).toMatch(/^RUN /);
+    for (const mount of [
+      '--mount=type=bind,source=public,target=/src/public',
+      '--mount=type=bind,from=image-variants,source=/app/public/images/_variants,target=/src/variants',
+      '--mount=type=bind,source=scripts/docker/static-layer.mjs,target=/opt/static-layer.mjs',
+    ])
+      expect(run, mount).toContain(mount);
+    // public/ first, then the variants over it, as vite-builder layers them; then stage, then owner and mtimes.
+    const order = [
+      'cp -a /src/public/. /layers/static/app/.output/public/',
+      'cp -a /src/variants/. /layers/static/app/.output/public/images/_variants/',
+      'static-layer.mjs stage /layers/static/app/.output/public /static.sha256',
+      'chown -R 1001:1001 /layers/static/app',
+      'find /layers/static -exec touch -h -d @0 {} +',
+    ].map((step) => run.indexOf(step));
+    expect(order.every((at) => at > -1), JSON.stringify(order)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
     // Its sums ride in a stage of their own, so the check below reads them without pulling the 310 MB layer.
     expect(stage('public-static-sums')).toEqual(['COPY --from=public-static /static.sha256 /static.sha256']);
   });
@@ -179,13 +196,15 @@ describe('vite-builder inputs', () => {
     ]);
   });
 
-  it('generates only the pre-paint bundle (vite build writes the route tree itself), before the islands', () => {
+  it('generates only the pre-paint bundle (vite build writes the route tree itself), beside the islands', () => {
     expect(run).not.toContain('gen:code');
     expect(run).not.toContain('gen:routes');
     expect(run).not.toContain('gen-route-tree');
-    const prepaint = run.indexOf('pnpm exec tsx scripts/build-prepaint.ts');
-    expect(prepaint).toBeGreaterThan(-1);
-    expect(run.indexOf('vite build -c vite.islands.config.ts')).toBeGreaterThan(prepaint);
+    // Side by side, through the helper that fails the RUN if either fails; both finish before the site build.
+    expect(run).toContain(
+      "node scripts/docker/parallel.mjs 'pnpm exec tsx scripts/build-prepaint.ts' 'pnpm exec vite build -c vite.islands.config.ts' &&",
+    );
+    expect(run.indexOf('scripts/docker/parallel.mjs')).toBeLessThan(run.indexOf('CLIENT_SOURCEMAP=hidden'));
   });
 
   it('gives V8 a larger young generation for the build', () => {
@@ -209,10 +228,13 @@ describe('Dockerfile bundle gates', () => {
 
   it('runs both gates and the static-layer check in build-gates, on the raw output set aside with its maps', () => {
     expect(dockerfile).toMatch(/^FROM vite-builder AS build-gates$/m);
-    expect(gates).toContain('BUNDLE_BUDGET_ROOT=/gates/app pnpm run check:bundle-budget');
-    expect(gates).toContain('BUNDLE_BUDGET_ROOT=/gates/app pnpm exec tsx scripts/check-entry-composition.ts --strict');
     expect(gates).toContain('--mount=type=bind,from=public-static-sums,source=/static.sha256,target=/tmp/static.sha256');
-    expect(gates).toContain('static-layer.mjs verify /tmp/static.sha256 /static-built');
+    // Side by side, so the RUN takes as long as the slowest check; the helper fails the RUN if any of them fails.
+    expect(gates).toContain(
+      "node scripts/docker/parallel.mjs 'BUNDLE_BUDGET_ROOT=/gates/app pnpm run check:bundle-budget' " +
+        "'BUNDLE_BUDGET_ROOT=/gates/app pnpm exec tsx scripts/check-entry-composition.ts --strict' " +
+        "'node scripts/docker/static-layer.mjs verify /tmp/static.sha256 /static-built' && mkdir -p /layers/gates",
+    );
     // Hard links (no bytes copied), made after the build and before the maps go.
     const aside = run.indexOf('cp -al /app/.output /app/dist-islands /gates/app/');
     expect(aside).toBeGreaterThan(run.lastIndexOf('pnpm exec vite build'));

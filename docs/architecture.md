@@ -217,10 +217,13 @@ The root `Dockerfile` builds both production images; `vite build` runs once:
 Inside `runner`, the Vite build (`vite-builder`) produces only the per-commit layers. The verbatim `public/` files
 and Nitro's `.gz` of them form the static layer, which comes from its own stage, `public-static`. That stage reads
 `public/` and the image variants, so it stays cached until they change. The bundle budget, the entry-composition guard
-and the check that the static layer equals what the build would have shipped all run in `build-gates`, a sibling stage
-of the runner. The runner copies one empty directory from it, so no image exists unless the gates pass. In the build,
-Tailwind runs in the client environment only, and the server bundles take the entry sheets' URLs from the client
-build (`vite.config.ts`). `scripts/check-ssr-css-hash.mjs` then checks the server render against the client output.
+and the check that the static layer equals what the build would have shipped all run side by side in `build-gates`, a
+sibling stage of the runner. The runner copies one empty directory from it, so no image exists unless the gates pass;
+that edge also keeps the gates on the image's critical path, overlapping only the runner's copies from `vite-builder`.
+In the build, Tailwind runs in the client environment only, and the server bundles take the entry sheets' URLs from the
+client build (`vite.config.ts`). Every environment keeps fonts out of stylesheets, so the other `*.css?url` sheets
+compile to the same bytes, and the same name, on client and server. `scripts/check-ssr-css-hash.mjs` then checks that
+every sheet the server render links exists in the client output.
 
 ## 3. Deploy pipeline (push → production)
 

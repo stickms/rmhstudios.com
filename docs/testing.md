@@ -521,6 +521,20 @@ only read. The bundle budget and the entry-composition guard run in the image's
 runner copies an empty directory from that stage, so a failing gate still means no image. The nightly and manual web-ci runs still build on x64 (with sourcemaps, both gates) and keep the
 build for `site-rest` and `payload-diagnostics`.
 
+**Image build gates.** That empty-directory edge keeps `build-gates` on the image's critical path: the exporter starts
+only when the whole runner graph is solved. After the Vite stage the image waits for the longer of the gates' RUN and
+the runner's three copies from `vite-builder` (traced, output, nitro), so the separate stage saves only the overlap with
+those copies, not the gates' whole time. Most of the drop from the ~13 s the gates took inline came from the budget
+script compressing each file once, in parallel (11.5 s to about 4 s). The gates' three checks (budget, entry
+composition, and the static layer's sha256 equality over ~310 MB, which the inline layout did not have) run side by
+side through `scripts/docker/parallel.mjs`, which fails the RUN if any of them fails, so the RUN takes about as long as
+the slowest one: measured locally on 4 cores (2026-12-09, warm cache) the budget took 3.0 s, entry composition 1.0 s and
+the static-layer check 0.5 s, 4.4 s in series and 3.1 s side by side. The pre-paint bundle and the island build run side
+by side the same way before `vite build` (in that build, pre-paint 5.5 s cold beside the islands' 23.7 s). On CI,
+compare `[web build-gates` with the runner's `--from=vite-builder` copies in the bake log to see which branch is longer.
+The server render must link only sheets the client build wrote: `scripts/check-ssr-css-hash.mjs` checks the two
+entry sheets by name and every other `/assets/*.css` the render references by existence.
+
 **Affected tests on a pull request.** With `test-scope: affected`, each shard runs `scripts/ci/select-tests.mjs`
 (about 3 s) against the base commit: a change to anything global (manifests, lockfile, patches, Vitest/Vite/TypeScript
 configuration, `.github/`, the global setup and what it imports, the Prisma schema) or an unreadable diff runs
