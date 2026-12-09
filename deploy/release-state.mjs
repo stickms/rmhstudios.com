@@ -95,7 +95,10 @@ export function recordSteps(dir, id, sha, lines, now = Date.now()) {
   for (const line of lines) {
     const [name, seconds, at] = String(line).trim().split(/\s+/);
     if (!/^[a-z][a-z0-9-]{0,47}$/.test(name ?? '') || !/^\d{1,6}$/.test(seconds ?? '')) continue;
-    steps.push({ name, seconds: Number(seconds), at: /^\d{1,15}$/.test(at ?? '') ? Number(at) : now });
+    // A step cannot have ended after the write that records it. The times come from `date` in other processes, and a
+    // wall clock adjusted between that reading and this one (NTP stepping a VM's clock) could otherwise put a step
+    // after the result recorded next.
+    steps.push({ name, seconds: Number(seconds), at: /^\d{1,15}$/.test(at ?? '') ? Math.min(Number(at), now) : now });
   }
   const state = readState(dir, id);
   if (!state) throw new Error('Unknown release');

@@ -164,6 +164,9 @@ describe('durable release fencing', () => {
       'health-join',
       'vhost-sync',
     ]);
+    // A time from another process's clock that is later than this write is recorded as this write's time.
+    recordSteps(dir, 'release-a', first, ['exchange-health 2 99999'], 10000);
+    expect(readState(dir, 'release-a')?.steps.at(-1)).toEqual({ name: 'exchange-health', seconds: 2, at: 10000 });
     expect(() => recordSteps(dir, 'release-a', second, ['x 1 1'])).toThrow('SHA cannot change');
     expect(() => recordSteps(dir, 'release-missing', first, ['x 1 1'])).toThrow('Unknown release');
     recordRelease(dir, 'release-a', first, 'fail');
