@@ -189,6 +189,7 @@
   margin: clamp(12px, 2vw, 24px) var(--c-pad) clamp(12px, 2vw, 24px) clamp(12px, 2vw, 24px);
   border: 1px solid var(--c-gilt);
   border-radius: min(50vw, 270px) min(50vw, 270px) 0 0;
+  corner-shape: round;
   background: var(--pg-panel);
   min-block-size: 320px;
   overflow: hidden;
