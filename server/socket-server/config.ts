@@ -126,6 +126,11 @@ export const config = {
     'rmhstudy:timer:start': { max: 10, windowMs: 60_000 },
     'rmhstudy:task:add': { max: 30, windowMs: 60_000 },
     'rmhstudy:chat:react': { max: 30, windowMs: 60_000 },
+    // Each of these re-sends the whole room state to every member (broadcastRoomState).
+    'rmhstudy:room:status': { max: 30, windowMs: 60_000 },
+    'rmhstudy:room:settings': { max: 60, windowMs: 60_000 },
+    'rmhstudy:task:toggle': { max: 60, windowMs: 60_000 },
+    'rmhstudy:task:delete': { max: 60, windowMs: 60_000 },
     'rmhstudy:quiz:start': { max: 5, windowMs: 60_000 },
     'rmhstudy:quiz:answer': { max: 60, windowMs: 60_000 },
     'rmhstudy:quiz:stop': { max: 10, windowMs: 60_000 },

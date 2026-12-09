@@ -36,11 +36,55 @@ const VIBE_BASE_ORIGIN = (() => {
 })();
 
 // Only these origins are reachable while rendering a page (defense-in-depth on
-// top of the page's own injected CSP). Everything else is aborted, which also
+// top of the page's CSP). Everything else is aborted, which also
 // speeds up captures by dropping stray requests. esm.sh/jsdelivr cover the
 // long-tail fallback packages (and legacy pages); VIBE_BASE_ORIGIN covers the
 // self-hosted ones.
 const ALLOWED_HOSTS = new Set(['esm.sh', 'cdn.jsdelivr.net']);
+
+// The page is served from this address by the route handler below, never fetched
+// (`.invalid` cannot resolve), so it can carry a policy in its response header.
+const THUMB_PAGE_URL = 'https://vibe-thumbnail.invalid/';
+
+/**
+ * The renderer's own Content-Security-Policy, sent as the page's response header.
+ * A header holds wherever the stored markup puts, or hides, its own meta policy
+ * (a legacy page could bury that in a comment), and it lists the same origins as
+ * ALLOWED_HOSTS + VIBE_BASE_ORIGIN, so a WebSocket, which `context.route` never
+ * sees, cannot reach anything else either. `sandbox` gives the page the opaque
+ * origin it has in the viewer's frame (lib/csp/policy.server.ts FRAME_SANDBOX).
+ */
+export function thumbnailPagePolicy(baseOrigin: string = VIBE_BASE_ORIGIN): string {
+  const code = `https://esm.sh https://cdn.jsdelivr.net ${baseOrigin}`;
+  return [
+    'sandbox allow-scripts',
+    "default-src 'none'",
+    "base-uri 'none'",
+    `script-src 'unsafe-inline' blob: ${code}`,
+    'worker-src blob:',
+    `style-src 'unsafe-inline' ${code}`,
+    `img-src data: blob: ${baseOrigin}`,
+    `font-src data: ${code}`,
+    `media-src data: blob: ${baseOrigin}`,
+    `connect-src ${code}`,
+    "form-action 'none'",
+  ].join('; ');
+}
+
+/**
+ * Runs before any page script in every frame: takes away WebRTC, which no CSP
+ * directive and no request route covers (ICE/STUN/TURN go straight to the network).
+ * Best effort: the launch flags below also keep it off non-proxied UDP.
+ */
+function disableWebRtc(): void {
+  for (const name of ['RTCPeerConnection', 'webkitRTCPeerConnection', 'RTCDataChannel', 'RTCIceTransport']) {
+    try {
+      Object.defineProperty(window, name, { value: undefined, configurable: false, writable: false });
+    } catch {
+      /* not defined in this engine */
+    }
+  }
+}
 
 // A single shared browser, launched lazily and reused across captures.
 let browserPromise: Promise<Browser> | null = null;
@@ -55,7 +99,14 @@ async function getBrowser(): Promise<Browser> {
       return chromium.launch({
         headless: true,
         // Container-safe flags; sandbox can't run as the unprivileged app user.
-        args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'],
+        args: [
+          '--no-sandbox',
+          '--disable-setuid-sandbox',
+          '--disable-dev-shm-usage',
+          // No WebRTC traffic outside a proxy (there is none here); see disableWebRtc.
+          '--force-webrtc-ip-handling-policy=disable_non_proxied_udp',
+          '--webrtc-ip-handling-policy=disable_non_proxied_udp',
+        ],
         // In prod we use the OS Chromium (Alpine musl) via this env var; locally
         // it's unset and Playwright uses its own downloaded browser.
         executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined,
@@ -107,9 +158,20 @@ export async function captureVibeThumbnail(
       bypassCSP: false,
     });
 
+    const body = tweakValues ? ensureBridgeRuntime(html) : html;
+
     // Block any origin we don't explicitly allow.
     await context.route('**/*', (route) => {
       const url = route.request().url();
+      // The page itself: answered here with the renderer's policy as a header, never fetched.
+      if (url === THUMB_PAGE_URL) {
+        return route.fulfill({
+          status: 200,
+          contentType: 'text/html; charset=utf-8',
+          headers: { 'Content-Security-Policy': thumbnailPagePolicy() },
+          body,
+        });
+      }
       if (url.startsWith('data:') || url.startsWith('blob:')) return route.continue();
       try {
         const parsed = new URL(url);
@@ -122,6 +184,9 @@ export async function captureVibeThumbnail(
       }
       return route.abort();
     });
+    // `route` never sees a WebSocket; the policy's connect-src refuses one first, and this closes any that gets by.
+    await context.routeWebSocket(/.*/, (ws) => ws.close());
+    await context.addInitScript(disableWebRtc);
 
     const page = await context.newPage();
     page.setDefaultTimeout(10_000);
@@ -129,7 +194,8 @@ export async function captureVibeThumbnail(
     try {
       // With saved knob values the page gets the bridge runtime, as in the viewer; the top-level
       // window is its own parent, so the same `tweaks` message the viewer posts reaches it.
-      await page.setContent(tweakValues ? ensureBridgeRuntime(html) : html, {
+      // Loaded by URL (not setContent) so the page carries the policy header above.
+      await page.goto(THUMB_PAGE_URL, {
         waitUntil: 'networkidle',
         timeout: 10_000,
       });

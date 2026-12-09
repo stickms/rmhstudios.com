@@ -1,6 +1,6 @@
 import { refusalBody } from '@/lib/errors/codes';
 import { restrictionResponse } from '@/lib/moderation/restrictions.server';
-import { REMOVED_REPLY_TEXT } from '@/lib/moderation/removed-text';
+import { deletedReplyText } from '@/lib/moderation/removed-text';
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
 import { Prisma } from '@prisma/client';
@@ -11,12 +11,11 @@ import { userDisplaySelect, resolveUser } from '@/lib/user-display';
 import { getActiveBan } from '@/lib/admin-audit.server';
 import { createComment } from '@/lib/social/engagement.server';
 import { groupReactions } from '@/lib/social/reactions';
-import { canReadPostThread, canReadThread } from '@/lib/feed/audience.server';
-import { canReplyToPost, type ReplyControl } from '@/lib/feed/reply-control.server';
+import { canReadPostThread } from '@/lib/feed/audience.server';
+import type { ReplyControl } from '@/lib/feed/reply-control.server';
+import { prepareComment } from '@/lib/feed/comment-gate.server';
 import { decodeCursor, encodeCursor, keysetWhere, type FeedCursor } from '@/lib/feed/cursor';
-import { gateCommunityContent, logRemoved } from '@/lib/communities/gate.server';
 import { recordModItem } from '@/lib/communities/automod.server';
-import { derivePostKind } from '@/lib/communities/automod';
 import { looksHostile } from '@/lib/safety/reconsider.server';
 import { noteReply } from '@/lib/safety/pile-on.server';
 import { recordLinkDomains } from '@/lib/safety/link-risk.server';
@@ -94,13 +93,10 @@ export const route = apiRoute('/api/rmharks/$id/comment', {
 
     const resolveComment = (c: CommentRow) => {
       const isDeleted = !!c.deletedAt;
-      const deletedMessage = c.deletedByAdmin
-        ? REMOVED_REPLY_TEXT
-        : '[This reply was deleted by the user]';
 
       return {
         id: c.id,
-        content: isDeleted ? deletedMessage : c.content,
+        content: isDeleted ? deletedReplyText(c.deletedByAdmin) : c.content,
         createdAt: c.createdAt,
         updatedAt: c.updatedAt,
         rmheetId: c.rmheetId,
@@ -293,119 +289,67 @@ export const route = apiRoute('/api/rmharks/$id/comment', {
 
       const { id } = params;
 
-      // Enforce the author's reply control (anti-harassment). The author can
-      // always reply to their own post.
-      const target = await prisma.rMHark.findUnique({
-        where: { id },
-        select: {
-          userId: true,
-          replyControl: true,
-          content: true,
-          communityId: true,
-          audience: true,
-          deletedAt: true,
-        },
+      // Visibility, the author's reply control (anti-harassment) and, on a
+      // community's post, the community gate (S2 verification, N4 AutoMod): one
+      // shared check, the same one the developer API's comment create runs.
+      const prepared = await prepareComment({
+        postId: id,
+        userId: session.user.id,
+        content: input.content,
+        parentId: input.parentId ?? null,
       });
-      // Visibility first: reply-control / community answers below would otherwise
-      // confirm that a post the viewer cannot see exists.
-      if (!target || !(await canReadThread(target, session.user.id))) {
+      if (prepared.kind === 'not_found') {
         return Response.json({ ...refusalBody('POST_NOT_FOUND') }, { status: 404 });
       }
-      const mayReply = await canReplyToPost(
-        {
-          userId: target.userId,
-          replyControl: target.replyControl as ReplyControl,
-          content: target.content,
-        },
-        session.user.id,
-      );
-      if (!mayReply) {
+      if (prepared.kind === 'reply_limited') {
+        return Response.json({ ...refusalBody('POST_REPLY_LIMITED') }, { status: 403 });
+      }
+      if (prepared.kind === 'refused') {
+        return Response.json(prepared.body, { status: prepared.status });
+      }
+      if (prepared.kind === 'removed') {
         return Response.json(
-          { ...refusalBody('POST_REPLY_LIMITED') },
-          { status: 403 },
+          {
+            error: `Your comment was removed by this community's AutoMod rule "${prepared.ruleName}".`,
+            code: 'automod_removed',
+          },
+          { status: 422 },
         );
       }
-
-      // Community gate (S2 verification, N4 AutoMod) for comments on a
-      // community's posts.
-      let flagRule: string | null = null;
-      if (target.communityId) {
-        const gate = await gateCommunityContent({
-          communityId: target.communityId,
-          userId: session.user.id,
-          target: 'comment',
-          content: input.content,
-          postKind: derivePostKind({ content: input.content }),
+      if (prepared.kind === 'held') {
+        // A held comment does not exist yet: the text waits in the mod queue
+        // and is created (with its notifications) only if a mod approves it.
+        const author = await prisma.user.findUnique({
+          where: { id: session.user.id },
+          select: userDisplaySelect,
         });
-        if (gate.kind === 'deny') {
-          return Response.json(
-            { error: gate.error, code: gate.code, ...(gate.endsAt !== undefined ? { endsAt: gate.endsAt } : {}) },
-            { status: gate.status },
-          );
-        }
-        if (gate.kind === 'remove') {
-          await logRemoved({
-            communityId: target.communityId,
-            entityType: 'comment',
-            postId: id,
-            authorId: session.user.id,
-            ruleName: gate.ruleName,
-            content: input.content,
-          });
-          return Response.json(
-            {
-              error: `Your comment was removed by this community's AutoMod rule "${gate.ruleName}".`,
-              code: 'automod_removed',
-            },
-            { status: 422 },
-          );
-        }
-        if (gate.kind === 'hold') {
-          // A held comment does not exist yet: the text waits in the mod queue
-          // and is created (with its notifications) only if a mod approves it.
-          const itemId = await recordModItem({
-            communityId: target.communityId,
-            entityType: 'comment',
-            entityId: null,
-            postId: id,
-            authorId: session.user.id,
-            action: 'hold',
-            ruleName: gate.ruleName,
-            snapshot: input.content,
-            payload: { content: input.content.trim(), parentId: input.parentId ?? null },
-          });
-          const author = await prisma.user.findUnique({
-            where: { id: session.user.id },
-            select: userDisplaySelect,
-          });
-          return Response.json(
-            {
-              id: `held_${itemId}`,
-              content: input.content.trim(),
-              createdAt: new Date().toISOString(),
-              updatedAt: new Date().toISOString(),
-              rmheetId: id,
-              parentId: input.parentId ?? null,
-              userId: session.user.id,
-              user: author ? resolveUser(author) : undefined,
-              likeCount: 0,
-              repostCount: 0,
-              viewCount: 0,
-              replyCount: 0,
-              liked: false,
-              reposted: false,
-              replies: [],
-              deletedAt: null,
-              deletedByAdmin: false,
-              reactions: [],
-              pending: true,
-              held: true,
-            },
-            { status: 201 },
-          );
-        }
-        if (gate.kind === 'allow' && gate.flag) flagRule = gate.flag.ruleName;
+        return Response.json(
+          {
+            id: `held_${prepared.itemId}`,
+            content: input.content.trim(),
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+            rmheetId: id,
+            parentId: input.parentId ?? null,
+            userId: session.user.id,
+            user: author ? resolveUser(author) : undefined,
+            likeCount: 0,
+            repostCount: 0,
+            viewCount: 0,
+            replyCount: 0,
+            liked: false,
+            reposted: false,
+            replies: [],
+            deletedAt: null,
+            deletedByAdmin: false,
+            reactions: [],
+            pending: true,
+            held: true,
+          },
+          { status: 201 },
+        );
       }
+      const { target, flagRule } = prepared;
 
       // S1: one soft "review before posting?" for replies triage reads as
       // hostile. Skipped when AI is off/slow; resending with the confirm

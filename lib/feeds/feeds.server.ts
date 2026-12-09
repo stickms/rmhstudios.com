@@ -78,6 +78,20 @@ interface Hit {
 }
 
 /**
+ * Posts whose text `viewerId` may read: free, their own, or unlocked by them.
+ * Nested under AND: the audience predicate already owns the top-level `OR` key.
+ */
+export function paywallReadableWhere(viewerId: string | null): Prisma.RMHarkWhereInput {
+  return {
+    OR: [
+      { unlockPrice: null },
+      { unlockPrice: { lte: 0 } },
+      ...(viewerId ? [{ userId: viewerId }, { unlocks: { some: { userId: viewerId } } }] : []),
+    ],
+  };
+}
+
+/**
  * One keyset page of a feed's post ids, newest first. The caller hydrates them
  * in whatever shape its surface renders.
  */
@@ -109,6 +123,11 @@ export async function readFeedPage(
   ];
   const top = { threadRootId: null, communityId: null } as const;
   const recent = { createdAt: { gte: new Date(Date.now() - KEYWORD_WINDOW_MS) } };
+  // Text search may only match posts the viewer can read in full: a priced post
+  // the viewer has not unlocked is matched by nobody, or a keyword feed becomes a
+  // substring oracle on locked text. People and tag sources keep priced posts;
+  // the caller's hydration blanks them (`isLocked` / `applyLock`).
+  const readableText = paywallReadableWhere(viewerId);
   const sel = { id: true, createdAt: true } as const;
   const order = [{ createdAt: 'desc' as const }, { id: 'desc' as const }];
   const take = opts.pageSize + 1;
@@ -142,6 +161,7 @@ export async function readFeedPage(
           AND: [
             ...and,
             recent,
+            readableText,
             {
               OR: src.keywords.map((k) => ({
                 content: { contains: k, mode: 'insensitive' as const },
@@ -165,7 +185,12 @@ export async function readFeedPage(
         .findMany({
           where: {
             ...top,
-            AND: [...and, recent, ...(first ? [{ content: { contains: first, mode: 'insensitive' as const } }] : [])],
+            AND: [
+              ...and,
+              recent,
+              readableText,
+              ...(first ? [{ content: { contains: first, mode: 'insensitive' as const } }] : []),
+            ],
           },
           orderBy: order,
           take: take * ALERT_SCAN,

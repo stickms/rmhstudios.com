@@ -8,6 +8,10 @@
  * account's balance to a seller whose sales then counted as redeemable
  * earnings. `transferCoinsOn` now calls {@link assertNoRecoveryHoldOn} for the
  * sender, inside the ledger's transaction, so every peer transfer is held.
+ * Escrow and sinks that end with another member were a second road: wager and
+ * tournament stakes (`debitStake` in `lib/wager/escrow.server.ts`), the
+ * tournament seed, and `GIFT` or `toMember` debits in `debitCoinsOn` (gifted
+ * memberships, scheduled gifts, hold'em buy-ins). Each calls it too.
  *
  * Same split as `spend-budget-core.ts`: the socket tier bundles `ledger-core.ts`,
  * so this module takes the client to use and imports no `.server` module, and

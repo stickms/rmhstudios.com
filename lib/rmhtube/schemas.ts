@@ -5,6 +5,9 @@
  */
 
 import { z } from 'zod';
+import { CHAT_REACTION_EMOJIS } from './constants';
+
+const CHAT_REACTIONS: ReadonlySet<string> = new Set<string>(CHAT_REACTION_EMOJIS);
 
 // ─── Room Settings (partial — for create/update) ─────────────────
 
@@ -167,9 +170,14 @@ export const ReactionSchema = z.object({
 
 // ─── Phase 1: Chat Reactions ─────────────────────────────────────
 
+// Only the chat's own reaction set: each emoji is kept per message and sent to the whole room.
 export const ChatReactSchema = z.object({
-  messageId: z.string(),
-  emoji: z.string().min(1).max(8),
+  messageId: z.string().max(64),
+  emoji: z
+    .string()
+    .min(1)
+    .max(8)
+    .refine((e) => CHAT_REACTIONS.has(e)),
 });
 
 // ─── Phase 1: Pin Message ────────────────────────────────────────

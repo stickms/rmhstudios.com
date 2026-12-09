@@ -754,6 +754,7 @@ async fn caps_sockets_per_address_and_in_total() {
         max_total: 3,
         max_per_ip: 2,
         idle_ms: 60_000,
+        ..Default::default()
     };
     let app = start_with(&db, limits).await;
     let url = serve(&app).await;
@@ -816,5 +817,105 @@ async fn closes_idle_sockets_with_no_subscriptions() {
     .await;
     let m = next(&mut busy).await;
     assert!(m.get("error").is_none(), "{m}");
+    app.stop(false).await;
+}
+
+/// A repeated subscribe builds no second snapshot, and unsubscribing from a channel never subscribed frees no slot.
+#[tokio::test]
+async fn a_repeated_subscribe_sends_one_snapshot() {
+    let Some(db) = fresh_db().await else { return };
+    let app = start(&db).await;
+    let url = serve(&app).await;
+    let mut ws = connect(&url).await;
+    send(
+        &mut ws,
+        json!({ "op": "subscribe", "channels": ["book:RMHC", "book:RMHC", "book:RMHC"] }),
+    )
+    .await;
+    let (mut snaps, mut dupes) = (0, 0);
+    for _ in 0..3 {
+        let m = next(&mut ws).await;
+        if m["type"] == "snapshot" {
+            assert_eq!(m["ch"], "book:RMHC");
+            snaps += 1;
+        } else {
+            assert_eq!(m["error"]["code"], "already_subscribed", "{m}");
+            dupes += 1;
+        }
+    }
+    assert_eq!((snaps, dupes), (1, 2));
+    // Unsubscribing from something this socket never had changes nothing: book:RMHC is still held.
+    send(
+        &mut ws,
+        json!({ "op": "unsubscribe", "channels": ["book:PEAR"] }),
+    )
+    .await;
+    send(
+        &mut ws,
+        json!({ "op": "subscribe", "channels": ["book:RMHC"] }),
+    )
+    .await;
+    assert_eq!(next(&mut ws).await["error"]["code"], "already_subscribed");
+    // A real unsubscribe, then a subscribe, gets a fresh snapshot.
+    send(
+        &mut ws,
+        json!({ "op": "unsubscribe", "channels": ["book:RMHC"] }),
+    )
+    .await;
+    send(
+        &mut ws,
+        json!({ "op": "subscribe", "channels": ["book:RMHC"] }),
+    )
+    .await;
+    let m = next(&mut ws).await;
+    assert_eq!(
+        (m["ch"].as_str(), m["type"].as_str()),
+        (Some("book:RMHC"), Some("snapshot"))
+    );
+    app.stop(false).await;
+}
+
+/// Subscription ops are metered per connection: an oversized message is refused, and a client that keeps sending
+/// past the burst is told so and closed with 4003.
+#[tokio::test]
+async fn a_subscription_flood_is_cut_off() {
+    let Some(db) = fresh_db().await else { return };
+    let app = start(&db).await;
+    let url = serve(&app).await;
+    let mut ws = connect(&url).await;
+    let too_many = vec!["news"; rmx_server::ws::MAX_CHANNELS + 1];
+    send(&mut ws, json!({ "op": "subscribe", "channels": too_many })).await;
+    assert_eq!(next(&mut ws).await["error"]["code"], "invalid_request");
+    // 100 entries a message: the third goes past the burst (240) before any refill to speak of.
+    let hundred = vec!["news"; 100];
+    for _ in 0..3 {
+        send(&mut ws, json!({ "op": "subscribe", "channels": hundred })).await;
+    }
+    let mut last = Value::Null;
+    let close = loop {
+        match tokio::time::timeout(Duration::from_secs(5), ws.next())
+            .await
+            .expect("closed in time")
+        {
+            Some(Ok(Message::Text(t))) => last = serde_json::from_str(&t).unwrap(),
+            Some(Ok(Message::Close(f))) => break f,
+            Some(Ok(_)) => {}
+            other => panic!("expected a close frame, got {other:?}"),
+        }
+    };
+    assert_eq!(last["error"]["code"], "rate_limited", "{last}");
+    let f = close.expect("close frame with a reason");
+    assert_eq!(
+        (u16::from(f.code), f.reason.as_str()),
+        (rmx_server::ws::RATE_CLOSE_CODE, "rate_limited")
+    );
+    // The server still serves everyone else.
+    let mut other = connect(&url).await;
+    send(
+        &mut other,
+        json!({ "op": "subscribe", "channels": ["ticker:RMHC"] }),
+    )
+    .await;
+    assert_eq!(next(&mut other).await["type"], "snapshot");
     app.stop(false).await;
 }

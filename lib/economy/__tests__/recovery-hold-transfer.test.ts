@@ -11,7 +11,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@/lib/prisma.server', () => ({ prisma: {} }));
 
 import { isAppError } from '@/lib/errors/codes';
-import { transferCoinsOn } from '@/lib/economy/ledger-core';
+import { debitCoinsOn, transferCoinsOn } from '@/lib/economy/ledger-core';
 import { RECOVERY_COMPLETED_ACTION, RECOVERY_HOLD_MS } from '@/lib/economy/recovery-hold-core';
 
 function makeDb(recoveries: Array<{ targetId: string; createdAt: Date }>) {
@@ -98,5 +98,57 @@ describe('transferCoinsOn and the post-recovery hold', () => {
     const res = await transferCoinsOn(client as never, 'held', 'seller', 100, { type: 'PURCHASE' });
     expect(res.applied).toBe(true);
     expect(profiles.get('seller')).toBe(100);
+  });
+});
+
+/**
+ * A sink can still hand value to another member: a gifted membership, a
+ * scheduled gift of a tradable item, chips lost to another seat at hold'em.
+ * Those never pass `transferCoinsOn`, so `debitCoinsOn` holds a `GIFT` debit and
+ * one marked `toMember`, and leaves an ordinary purchase alone.
+ */
+describe('debitCoinsOn and the post-recovery hold', () => {
+  const recentReset = () => [{ targetId: 'held', createdAt: new Date(Date.now() - 60_000) }];
+
+  it('refuses a GIFT debit (gifted membership, scheduled gift) before any coins move', async () => {
+    const { client, profiles, txns } = makeDb(recentReset());
+    const err = await debitCoinsOn(client as never, 'held', 900, {
+      type: 'GIFT',
+      entityType: 'membership',
+      entityId: 'pro',
+    }).catch((e: unknown) => e);
+    expect(isAppError(err) && err.code).toBe('RECOVERY_HOLD');
+    expect(isAppError(err) && err.status).toBe(403);
+    expect(profiles.get('held')).toBe(1_000);
+    expect(txns).toHaveLength(0);
+  });
+
+  it("refuses a toMember debit (a hold'em buy-in) before any coins move", async () => {
+    const { client, profiles, txns } = makeDb(recentReset());
+    const err = await debitCoinsOn(client as never, 'held', 200, {
+      type: 'WAGER',
+      toMember: true,
+      entityType: 'holdem',
+    }).catch((e: unknown) => e);
+    expect(isAppError(err) && err.code).toBe('RECOVERY_HOLD');
+    expect(profiles.get('held')).toBe(1_000);
+    expect(txns).toHaveLength(0);
+  });
+
+  it('lets a held account buy for itself', async () => {
+    const { client, profiles } = makeDb(recentReset());
+    const res = await debitCoinsOn(client as never, 'held', 100, { type: 'PURCHASE', entityType: 'shop' });
+    expect(res.applied).toBe(true);
+    expect(profiles.get('held')).toBe(900);
+  });
+
+  it('allows a GIFT debit once the 72 hours have passed, and for an account never reset', async () => {
+    const { client, profiles } = makeDb([
+      { targetId: 'held', createdAt: new Date(Date.now() - RECOVERY_HOLD_MS - 60_000) },
+    ]);
+    expect((await debitCoinsOn(client as never, 'held', 100, { type: 'GIFT' })).applied).toBe(true);
+    expect((await debitCoinsOn(client as never, 'buyer', 100, { type: 'GIFT' })).applied).toBe(true);
+    expect(profiles.get('held')).toBe(900);
+    expect(profiles.get('buyer')).toBe(900);
   });
 });

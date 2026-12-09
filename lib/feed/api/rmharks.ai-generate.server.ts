@@ -23,6 +23,7 @@ import { defineHandler } from '@/lib/api/handler.server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma.server';
 import { canReadThread } from '@/lib/feed/audience.server';
+import { deletedReplyText } from '@/lib/moderation/removed-text';
 import { rateLimit, getClientIp } from '@/lib/rate-limit';
 import {
   generatePost,
@@ -74,21 +75,40 @@ const bodySchema = z.union([
  * Walk up the comment parent chain, returning ancestor contents oldest → target.
  * Only comments on `rmharkId` count: the client sends both ids and nothing else
  * ties them, so a parent from another (possibly unreadable) thread is ignored.
+ *
+ * A deleted or moderator-removed reply keeps its text in the row, but the thread
+ * shows a placeholder in its place, so that placeholder is all the model gets: a
+ * draft must never be able to quote what a reply said once it is gone.
+ * `targetDeleted` is set when the reply being answered is itself deleted.
  */
-async function buildCommentChain(parentId: string, rmharkId: string): Promise<string[]> {
+async function buildCommentChain(
+  parentId: string,
+  rmharkId: string,
+): Promise<{ chain: string[]; targetDeleted: boolean }> {
   const chain: string[] = [];
+  let targetDeleted = false;
   let currentId: string | null = parentId;
   for (let depth = 0; currentId && depth < 6; depth++) {
-    const node: { content: string; parentId: string | null; rmheetId: string } | null =
-      await prisma.rMHarkComment.findUnique({
-        where: { id: currentId },
-        select: { content: true, parentId: true, rmheetId: true },
-      });
+    const node: {
+      content: string;
+      parentId: string | null;
+      rmheetId: string;
+      deletedAt: Date | null;
+      deletedByAdmin: boolean;
+    } | null = await prisma.rMHarkComment.findUnique({
+      where: { id: currentId },
+      select: { content: true, parentId: true, rmheetId: true, deletedAt: true, deletedByAdmin: true },
+    });
     if (!node || node.rmheetId !== rmharkId) break;
-    chain.unshift(node.content);
+    if (node.deletedAt) {
+      if (depth === 0) targetDeleted = true;
+      chain.unshift(deletedReplyText(node.deletedByAdmin));
+    } else {
+      chain.unshift(node.content);
+    }
     currentId = node.parentId;
   }
-  return chain;
+  return { chain, targetDeleted };
 }
 
 export const route = apiRoute('/api/rmharks/ai-generate', {
@@ -165,7 +185,14 @@ export const route = apiRoute('/api/rmharks/ai-generate', {
         post.original && unlocked(post.original) && (await canReadThread(post.original, userId))
           ? post.original
           : null;
-      const thread = data.parentId ? await buildCommentChain(data.parentId, data.rmharkId) : [];
+      const { chain: thread, targetDeleted } = data.parentId
+        ? await buildCommentChain(data.parentId, data.rmharkId)
+        : { chain: [], targetDeleted: false };
+      // A deleted reply has nothing live to answer (the thread hides its reply
+      // action), so there is no draft to write either.
+      if (targetDeleted) {
+        return Response.json({ ...refusalBody('POST_NOT_FOUND') }, { status: 404 });
+      }
       content = await generateReply({
         postContent: post.content,
         quotedPostContent: original?.content || undefined,

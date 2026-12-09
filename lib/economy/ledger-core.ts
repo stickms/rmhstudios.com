@@ -121,6 +121,15 @@ export interface LedgerOptions {
    * Credits only; ignored by debit and transfer.
    */
   onlyIfBalanceBelow?: number;
+  /**
+   * The debit pays for something another member ends up with: a buy-in at a
+   * table where the chips can be lost to another seat. Such a debit is refused
+   * during the post-recovery hold, like a transfer. A `GIFT` debit (a gifted
+   * membership, a scheduled gift, a pledge) is treated this way without it.
+   *
+   * Debits only; ignored by credit and transfer (a transfer is always held).
+   */
+  toMember?: boolean;
 }
 
 export interface LedgerResult {
@@ -298,6 +307,13 @@ function creditInner(
  *
  * Only debits are checked. A payout is a credit, and an excluded member is
  * still paid what a table owes them.
+ *
+ * ## Post-recovery hold (I3)
+ *
+ * A sink can still move value to another member: a gifted membership, a
+ * scheduled gift of a tradable item, chips lost to another seat. A `GIFT` debit,
+ * or one passed `toMember`, is refused with `RECOVERY_HOLD` for 72 hours after a
+ * password reset, before any coins move, as `transferCoinsOn` refuses a transfer.
  */
 export async function debitCoinsOn(
   client: Db & Partial<TxCapable>,
@@ -308,6 +324,9 @@ export async function debitCoinsOn(
   assertAmount(amount);
 
   return execute(client, opts, async (db) => {
+    // Post-recovery hold (I3): a debit that funds another member's gain is a
+    // transfer in all but name, so a held account cannot make it either.
+    if (opts.type === 'GIFT' || opts.toMember) await assertNoRecoveryHoldOn(db, userId);
     if (opts.type === 'WAGER') await assertPlayAllowedOn(db, userId, amount);
     // Spending budget (s04-07): the spend types only, under the member's lock.
     await assertSpendAllowedOn(db, userId, amount, opts.type ?? 'PURCHASE');
@@ -367,7 +386,10 @@ export async function transferCoinsOn(
   return execute(client, opts, async (db) => {
     // Post-recovery hold (I3): for 72 hours after a password reset the sender
     // cannot hand coins to another member, whatever route the transfer came
-    // through. Every peer transfer passes here, so no route can forget it.
+    // through. Every direct transfer passes here. Value that reaches another
+    // member by another road is held where it leaves the balance: a `GIFT` or
+    // `toMember` debit in `debitCoinsOn` above, and a wager or tournament stake
+    // or seed in `lib/wager/escrow.server.ts` (`debitStake`) and tournaments.
     await assertNoRecoveryHoldOn(db, fromUserId);
     // Spending budget (s04-07): the sender pays `amount` (fee included).
     await assertSpendAllowedOn(db, fromUserId, amount, opts.type ?? 'TIP');

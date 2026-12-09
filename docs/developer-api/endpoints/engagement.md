@@ -91,7 +91,7 @@ Top-level comments on a post, newest first.
 
 ### `POST /api/v1/posts/{id}/comments`
 
-Add a comment (or threaded reply) to a post.
+Add a comment (or threaded reply) to a post. The same rules apply as on the site: a post whose author limits replies (people they follow, or people they mention) refuses anyone else with `403 forbidden`, and `parent_id` must be a comment on this post (`404 not_found` otherwise). On a community’s post the community’s own rules apply (bans and timeouts, verification, AutoMod): a held comment answers `202` with `{ "status": "held", "id": … }` and is published only if a moderator approves it, an AutoMod removal `422 automod_removed` with the rule name, a ban or timeout `403 forbidden`, and any other refusal the gate’s own `code`.
 
 **Scope:** `write:comments` · **Success:** `201` · **Idempotent:** accepts `Idempotency-Key` · **Operation id:** `createComment`
 

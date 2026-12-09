@@ -344,6 +344,19 @@ export class WatchRepo {
     );
   }
 
+  /**
+   * Discord deleted these messages: clear their stored text so it never feeds a summary again.
+   * The row and its shape metrics stay (the message was sent; the day's counts are unchanged).
+   */
+  async forgetMessageContent(messageIds: string[]): Promise<number> {
+    if (!this.sql.enabled || messageIds.length === 0) return 0;
+    return this.sql.exec(
+      `UPDATE "discord_watch_message" SET "content"=NULL
+       WHERE "messageId" = ANY($1::text[]) AND "content" IS NOT NULL`,
+      messageIds,
+    );
+  }
+
   async messageAuthor(messageId: string): Promise<{
     author: string;
     sentAt: number;

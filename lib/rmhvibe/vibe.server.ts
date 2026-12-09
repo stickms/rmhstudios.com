@@ -35,7 +35,7 @@ import {
   buildVibePreview,
   hasConventionalVibeEntry,
   BundleError,
-  injectVibeStorageShim,
+  wrapLegacyVibeHtml,
 } from '@/lib/rmhvibe/vibe-bundle.server';
 import {
   applyVibeEdit,
@@ -356,22 +356,12 @@ const VIBE_CSP = [
   'connect-src https://esm.sh https://cdn.jsdelivr.net',
 ].join('; ');
 
-/** Force our CSP into the page <head>, replacing any the model may have added. */
+/**
+ * Force our CSP (and the storage shim) into the page's real <head>, ahead of the
+ * model's markup and replacing any CSP the model added (wrapLegacyVibeHtml).
+ */
 function injectCsp(html: string): string {
-  const meta = `<meta http-equiv="Content-Security-Policy" content="${VIBE_CSP}">`;
-  // Drop any model-supplied CSP so policies don't conflict (CSP intersects).
-  let out = html.replace(
-    /<meta[^>]+http-equiv=["']?content-security-policy["']?[^>]*>/gi,
-    '',
-  );
-  if (/<head[^>]*>/i.test(out)) {
-    out = out.replace(/(<head[^>]*>)/i, `$1\n${meta}`);
-  } else if (/<html[^>]*>/i.test(out)) {
-    out = out.replace(/(<html[^>]*>)/i, `$1<head>${meta}</head>`);
-  } else {
-    out = `${meta}\n${out}`;
-  }
-  return out;
+  return wrapLegacyVibeHtml(html, VIBE_CSP);
 }
 
 /** Normalise a model-suggested slug to our rules; empty string if unusable. */
@@ -702,9 +692,9 @@ async function materialize(content: string, edit?: EditBase): Promise<Materializ
   if (parsed.html && looksLikeHtmlDoc(parsed.html)) {
     return {
       ok: true,
-      // Storage shim first (so legacy pages can't crash on localStorage either),
-      // then our strict CSP — same crash-resistance as the bundled path.
-      html: injectCsp(injectVibeStorageShim(parsed.html)),
+      // Our strict CSP, then the storage shim (so legacy pages can't crash on
+      // localStorage either) — same crash-resistance as the bundled path.
+      html: injectCsp(parsed.html),
       slug: parsed.slug,
       title: parsed.title,
       description: parsed.description,

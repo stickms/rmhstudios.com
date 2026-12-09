@@ -246,6 +246,7 @@ export const CONTENT_WARNING_EXEMPT_PATHS: Readonly<Record<string, string>> = {
   'lib/feed/api/rmharks.$id.summary.server.ts':
     'a viewer-requested summary of a post the viewer has opened and revealed',
   'lib/feed/api/rmharks.ai-generate.server.ts': 'the author’s own drafting assistant',
+  'lib/feed/comment-gate.server.ts': 'reads text only to decide who may reply (a MENTIONED post), returns none',
   'lib/feed/conversation-controls.server.ts': 'reads text only to decide who may reply, returns none',
   'lib/feeds/feeds.server.ts':
     'custom feeds match on text and return posts through the feed mapper, which carries the reason',

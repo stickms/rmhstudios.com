@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client';
 import type { EscrowLedger } from '@/lib/economy/escrow-core';
 import { assertPlayAllowedOn } from '@/lib/economy/play-limits-core';
+import { assertNoRecoveryHoldOn } from '@/lib/economy/recovery-hold-core';
 
 // Shared coin-escrow primitives for wager matches and tournaments. Both features
 // move coins the same way, so the atomicity contract lives here once.
@@ -62,8 +63,14 @@ export async function debitCoins(tx: Tx, userId: string, amount: number): Promis
  * transaction, before the balance moves. A self-excluded member, one in a cool-off or one
  * past their daily cap is refused with the shared `AppError` codes (`SELF_EXCLUDED`,
  * `COOL_OFF_ACTIVE`, `STAKE_LIMIT_REACHED`), exactly as at a casino table.
+ *
+ * A stake is also a way to hand coins to another member: two accounts agree on a
+ * winner and the pot moves. So the post-recovery hold (`RECOVERY_HOLD`, 72 hours after
+ * a password reset) refuses it here too, as `transferCoinsOn` does for a transfer;
+ * without it a taken-over account could drain its balance to an alt through wagers.
  */
 export async function debitStake(tx: Tx, userId: string, amount: number): Promise<void> {
+  await assertNoRecoveryHoldOn(tx, userId);
   await assertPlayAllowedOn(tx, userId, amount);
   await debitCoins(tx, userId, amount);
 }

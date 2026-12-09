@@ -93,6 +93,12 @@ export const route = apiRoute('/api/communities/$slug/members/$userId', {
       // Remember the removal so a live invite link / instant re-request can't undo it.
       await markRemoved(tx, community.id, params.userId, session.user.id);
       await recordMemberEvent(tx, community.id, params.userId, 'removed');
+      // A private community's watch was granted for membership: it goes with it (watchCommunityPost re-checks too).
+      if (community.isPrivate) {
+        await tx.watch.deleteMany({
+          where: { userId: params.userId, kind: 'community', targetId: community.id },
+        });
+      }
       await logModAction(tx, {
         communityId: community.id,
         actorId: session.user.id,
