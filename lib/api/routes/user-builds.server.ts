@@ -15,7 +15,7 @@ import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma.server';
 import { rateLimit, getClientIp } from '@/lib/rate-limit';
 import { createBuildSchema } from '@/lib/user-builds-schema';
-import { buildCardSelect } from '@/lib/user-builds-list';
+import { buildCardSelect, cardGatedLinks } from '@/lib/user-builds-list';
 import { userDisplaySelect, resolveUser } from '@/lib/user-display';
 import { getAuthenticatedUser } from '@/lib/rmhcode-auth';
 import { getActiveBan } from '@/lib/admin-audit.server';
@@ -57,6 +57,8 @@ async function ensureUniqueSlug(baseSlug: string, excludeId?: string): Promise<s
 /** The card the list endpoint returns for one build row read with `buildCardSelect`. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the select is built per viewer, as it was inline
 function cardOf(build: any, currentUserId: string | null) {
+  // A paid build's repo and demo are what an unlock buys: null on a card unless the viewer owns or unlocked it.
+  const { repoUrl, demoUrl } = cardGatedLinks(build, currentUserId);
   return {
     id: build.id,
     slug: build.slug,
@@ -64,8 +66,8 @@ function cardOf(build: any, currentUserId: string | null) {
     description: build.description,
     thumbnailUrl: build.thumbnailUrl,
     thumbnailAlt: build.thumbnailAlt ?? null,
-    repoUrl: build.repoUrl,
-    demoUrl: build.demoUrl,
+    repoUrl,
+    demoUrl,
     visibility: build.visibility,
     featured: build.featured,
     technologies: build.technologies,
@@ -95,9 +97,11 @@ export const route = apiRoute('/api/user-builds', {
 
     // Get current user — session OR CLI token
     let currentUserId: string | null = null;
+    let viewerIsAdmin = false;
     try {
       const session = await auth.api.getSession({ headers: request.headers });
       currentUserId = session?.user?.id ?? null;
+      viewerIsAdmin = Boolean((session?.user as { isAdmin?: boolean } | undefined)?.isAdmin);
     } catch {
       // Not logged in via session
     }
@@ -108,8 +112,11 @@ export const route = apiRoute('/api/user-builds', {
       if (cliUser) currentUserId = cliUser.id;
     }
 
+    // UNLISTED means "anyone with the link", not "listed": the gallery, search and a member's
+    // list show PUBLIC builds only (as the featured list, the sitemap and the profile do).
+    // The owner's own list drops the filter below; the admin builds page keeps UNLISTED.
     const where: Record<string, unknown> = {
-      visibility: { in: ['PUBLIC', 'UNLISTED'] },
+      visibility: viewerIsAdmin ? { in: ['PUBLIC', 'UNLISTED'] } : 'PUBLIC',
       isCurated: false,
     };
 

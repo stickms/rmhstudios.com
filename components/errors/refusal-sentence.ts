@@ -336,6 +336,12 @@ function sentence(t: Translate, code: ErrorCode, p: Record<string, string | numb
         defaultValue: 'Only the build’s owner can change screenshots',
         ...p,
       });
+    case 'BUILD_PRICE_CHANGED':
+      return t('buildPriceChanged', {
+        ns: 'errors',
+        defaultValue: 'The price of this build changed. Check the new price and try again',
+        ...p,
+      });
     case 'FILE_MISSING':
       return t('fileMissing', { ns: 'errors', defaultValue: 'No file provided', ...p });
     case 'STUDY_DECK_FULL':
