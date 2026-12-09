@@ -1,0 +1,145 @@
+/* The hubs (/ventures, /services): RMH Studios' own directory pages, inside the site shell and set in the site's tokens,
+   DM Sans and DM Mono. The only colour of their own is each destination's, shown as evidence on its chip: ground, ink,
+   accent and wordmark (an outline in that site's own face), copied from that site's own scheme (registry in
+   app/styles/hub-chips.css). Linked from each hub route's head();
+   nothing here enters the site-wide entry.
+
+   Motion, shared by both hubs (the pages' own rules are in ventures.css and services.css):
+   - arrival: the shell's (AnimatedMain), nothing added;
+   - pointer: a state change over 160ms on an ease-out quad, the arrow leaning 8px toward its door over 120ms
+     (measured on Linear's changelog index, REFERENCES.md);
+   - scroll: each chip mounts as it enters (`view()`): its three swatches fill one after the other, then its drawing
+     strokes in. Ranges from the Chrome scroll-driven animation guide (REFERENCES.md).
+   Cost: about 6 KB of CSS for both pages, 0 KB of script, no frame loop: the timelines move only while the page
+   scrolls. The swatch fill (scale) is composited; the stroke draw (stroke-dashoffset) is a paint. Measured 2026-12-09 at
+   390x844 in Chromium, a full scroll in 12px steps: /ventures 351 frames at 16.7ms p95, 621 paints totalling 50ms
+   (0.14ms a frame) and 11.5ms of style; /services 311 frames at 16.7ms p95, no paint recorded; under Still neither
+   page paints while it scrolls. The still path (Globe motion Still, `html[data-jelly-motion='still']`) draws every
+   chip whole and switches every transition off; without `view()` support the chips are simply drawn. */
+
+/* THE WORDMARKS: each name drawn in its destination's own face, as an outline (components/hubs/wordmarks, made by
+   scripts/outline-wordmarks.mjs, credited there), so the hubs load no font of their own and the unit keeps to the
+   site's DM Sans and DM Mono (design.md section 3). A wordmark is sized in em like the text it stands for and sits on
+   its baseline (the box is 1.077em tall, 0.282em of it under the baseline). The plain name stays beside it, clipped,
+   for a screen reader, the find bar and a copy. */
+.hub-wm-sprite {
+  position: absolute;
+  inline-size: 0;
+  block-size: 0;
+  overflow: hidden;
+}
+.hub-wm {
+  display: inline-block;
+  position: relative;
+  max-inline-size: 100%;
+  vertical-align: -0.282em;
+  line-height: 0;
+}
+.hub-wm__art {
+  display: block;
+  inline-size: calc(var(--wm-w) * 1em);
+  max-inline-size: 100%;
+  block-size: auto;
+  overflow: visible;
+}
+.hub-wm__text {
+  position: absolute;
+  inset: 0;
+  /* clip-path alone hides it, overflow and all: no overflow box, so nothing reads as text cut off. */
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Text for a screen reader only, inside a box that sets `position`. */
+.hub-vh {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* THE SWATCH STRIP: the one ornament of both hubs. Three 12px squares (the ground with a keyline in its ink, the ink,
+   the accent), then the family name of the wordmark in DM Mono 12px, the chip's muted ink. */
+.hub-swatches {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-family: var(--site-font-mono, 'DM Mono'), ui-monospace, monospace;
+  font-size: 12px;
+  line-height: 1.2;
+  color: var(--chip-muted);
+  flex-wrap: wrap;
+}
+.hub-swatch {
+  inline-size: 12px;
+  block-size: 12px;
+  flex: none;
+}
+.hub-swatch--bg { background: var(--chip-bg); box-shadow: inset 0 0 0 1px var(--chip-ink); }
+.hub-swatch--ink { background: var(--chip-ink); }
+.hub-swatch--accent { background: var(--chip-accent); }
+.hub-swatch-name { margin-inline-start: 4px; white-space: nowrap; }
+
+/* THE FOCUS RING: the shell's own, drawn on the stretched link's box so it sits on the site ground outside the chip's
+   keyline. Each page's stretched link sets its own `inset`. */
+.hub-link {
+  color: inherit;
+  text-decoration: none;
+  /* The whole chip is the target (the stretched ::after); the anchor's own box is 44px tall too, so it is a full
+     target wherever a tool or a browser measures the element rather than its overlay. */
+  display: inline-block;
+  min-block-size: 44px;
+}
+.hub-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--site-radius);
+}
+.hub-link:focus-visible {
+  outline: none;
+}
+.hub-link:focus-visible::after {
+  outline: 2px solid var(--focus-ring, var(--site-text));
+  outline-offset: 3px;
+}
+
+/* THE MOUNT, on scroll: each chip's swatches fill in turn, then its strokes draw. Strokes are pathLength 1, so nothing
+   is measured. Never autonomous; inside `@supports`, and off under Still. */
+@supports (animation-timeline: view()) {
+  html:not([data-jelly-motion='still']) .hub-draw {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    /* Longhands, not the shorthand: minifying folds a shorthand and its timeline into one declaration, which breaks
+       it (lib/__tests__/scroll-timeline-minify.test.ts). */
+    animation-name: hub-draw;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: view();
+    animation-range: entry 10% cover 35%;
+  }
+  html:not([data-jelly-motion='still']) .hub-swatch {
+    animation-name: hub-swatch;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: view();
+  }
+  html:not([data-jelly-motion='still']) .hub-swatch--bg { animation-range: entry 20% entry 60%; }
+  html:not([data-jelly-motion='still']) .hub-swatch--ink { animation-range: entry 40% entry 80%; }
+  html:not([data-jelly-motion='still']) .hub-swatch--accent { animation-range: entry 60% entry 100%; }
+}
+@keyframes hub-draw {
+  to { stroke-dashoffset: 0; }
+}
+@keyframes hub-swatch {
+  from { scale: 1 0; }
+  to { scale: 1 1; }
+}
+
+/* The drawings are facts set in Latin (units, codes, campus names): they keep their own direction in Arabic, so an SVG
+   label anchored at its start does not run back over its tick. */
+:is(.hv-scene, .hs-motif) {
+  direction: ltr;
+}
