@@ -94,10 +94,11 @@ function collectedBy(config: string): string[] {
 
 describe('test discovery', () => {
   const onDisk = walk(ROOT).sort();
-  // Seven subprocesses, once for the file — each `vitest list` costs ~400ms.
+  // Nine subprocesses, once for the file — each `vitest list` costs ~400ms.
   const main = collectedBy('vitest.config.ts');
   const epic = collectedBy('vitest.epic.config.ts');
   const integration = collectedBy('vitest.integration.config.ts');
+  const casinoRestart = collectedBy('vitest.casino-restart.config.ts');
   const tf2 = collectedBy('vitest.tf2.config.ts');
   const balatro = collectedBy('vitest.balatro.config.ts');
   const balatroE2e = collectedBy('vitest.balatro-e2e.config.ts');
@@ -107,6 +108,7 @@ describe('test discovery', () => {
     ...main,
     ...epic,
     ...integration,
+    ...casinoRestart,
     ...tf2,
     ...balatro,
     ...balatroE2e,
@@ -152,6 +154,14 @@ describe('test discovery', () => {
     expect(epic.length).toBeGreaterThan(0);
     expect(epic.every((file) => file.startsWith('scripts/epic/'))).toBe(true);
     expect(main.some((file) => file.startsWith('scripts/epic/'))).toBe(false);
+  });
+
+  it('runs the casino restart test from its own config, outside the app-driven integration suite', () => {
+    // It needs Postgres and Redis but no running app, so the candidate image's integration run does not wait on it
+    // (vitest.casino-restart.config.ts, the casino-restart job in ci-checks.yml).
+    expect(casinoRestart).toEqual(['testing/integration/casino-restart.test.ts']);
+    expect(integration).not.toContain('testing/integration/casino-restart.test.ts');
+    expect(integration.length).toBeGreaterThan(0);
   });
 
   it('runs the Toolbox from its own config, and never twice', () => {

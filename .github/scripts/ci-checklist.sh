@@ -10,9 +10,11 @@
 # and exactly one process — the `build` job's background watcher — edits the
 # message. `deploy-gate` renders it once more for the final red/blue state.
 #
-# After a promoted push (deploy.yml retags the pull request's tested images) `ci` and `integration` are skipped,
-# and their rows say so. The full check set then runs in ci-after-promotion.yml, a separate workflow run, so it
-# has no rows here: the embed tracks what the release waits on, and the release does not wait on that run.
+# After a promoted push (deploy.yml's release-promoted ships the pull request's tested images) `ci`, `integration`
+# and `build` are skipped, and their rows say so; nothing watches in the background then (the release takes seconds),
+# and release-promoted renders the checklist once before its hand-off. The full check set then runs in
+# ci-after-promotion.yml, a separate workflow run, so it has no rows here: the embed tracks what the release waits on,
+# and the release does not wait on that run.
 #
 # Usage:
 #   ci-checklist.sh fields   print {"fields":[…],"state":"running|success|failure"}
@@ -72,9 +74,10 @@ def dur:
 ([.jobs[].name | select(startswith("ci / test (") and (contains("${{") | not))] | unique) as $shards
 # A promoted push (deploy.yml) skips `ci`, so its matrix is that one unexpanded job: the row shows it skipped.
 | ([.jobs[].name | select(startswith("ci / test ("))] | first) as $anyShard
-# A promoted push retags the pull request'"'"'s tested images instead of building; the Images row follows the step that ran.
-| ((.jobs | map(select(.name == "build")) | first // {steps: []}).steps // []
-   | map(select(.name == "Promote the pull request'"'"'s tested images" and .conclusion != "skipped")) | length > 0) as $promoted
+# A promoted push ships the pull request'"'"'s tested images from release-promoted instead of building (build is skipped);
+# the Images row then follows that job'"'"'s verdict step, which fails when the push is blocked (go-test, the assets or a
+# malformed digest) and comes before its hand-off to the VPS.
+| (.jobs | map(select(.name == "release-promoted" and .conclusion != "skipped")) | length > 0) as $promoted
 | [ row("Typecheck"; "ci / typecheck"; "Typecheck"; "step"),
   row("Lint"; "ci / lint"; "Lint"; "step"),
   row("Lint ratchets"; "ci / lint"; "Accessibility ratchet (jsx-a11y findings only go down)"; "step"),
@@ -86,7 +89,7 @@ def dur:
   row("Go tests"; "go-test"; "build + test (bazel)"; "job"),
   row("Candidate smoke"; "build"; "Smoke the published production images"; "step"),
   (if $promoted
-   then row("Images promoted (tested on the pull request)"; "build"; "Promote the pull request'"'"'s tested images"; "step")
+   then row("Images promoted (tested on the pull request)"; "release-promoted"; "Decide whether this push ships"; "step")
    else row("Images built + pushed"; "build"; "Build + push the images (bake, single graph; exchange is rmx-server)"; "step") end) ]
 | { fields: [{name: "CI", value: (map("\(icon) \(.label)\(dur)") | join("\n"))}],
     state: (if any(.[]; .status == "completed" and .conclusion != "success" and .conclusion != "skipped") then "failure"

@@ -63,7 +63,8 @@ export const EXCLUDE = [
   'scripts/epic/**',
   // The integration suite drives a RUNNING app and a real Postgres, so it
   // is its own suite: `pnpm test:integration` (vitest.integration.config.ts),
-  // gated by the `integration` job in .github/workflows/web-ci.yml.
+  // gated by candidate-image.yml and ci-checks.yml's `integration` job; its
+  // casino restart file runs from vitest.casino-restart.config.ts.
   'testing/integration/**',
   // The TF2 browser game is gameplay, not mission-critical, so it is its
   // own suite: `pnpm test:tf2` (vitest.tf2.config.ts), gated by
