@@ -94,6 +94,16 @@ throttle is per-user (`ALEX_MENTION_COOLDOWN`, default 3s) so one person can't s
 answered. Set `ALEX_MESSAGE_CONTENT=true` (and enable the Message Content intent in the Developer Portal) to give him
 full channel context for richer replies; without it he still replies, just with less surrounding context.
 
+Nothing Alex posts pings anyone by its text: the REST port (`server/discord-bot/discord.ts`) sends
+`allowed_mentions: { parse: [], replied_user: true }` unless a caller sets its own, so a member cannot steer the model
+into pinging `@everyone`, `@here` or a role; a reply still notifies the person it answers. `boundMessage` also defuses
+`@everyone` / `@here` and drops role tokens from model text.
+
+`/chat` and "Keep talking" are limited to 6 calls a minute per user and 30 per server (`CHAT_USER_RATE_LIMIT`,
+`CHAT_GUILD_RATE_LIMIT` in `chat.ts`), and a message is cut to 1000 characters. `DISCORD_BOT_AI_DAILY_USD` (optional,
+unset is no ceiling) caps the bot's DeepSeek spend per UTC day from the `AiUsage` ledger (`spend-cap.ts`); past it every
+bot AI call is refused and the static fallbacks are used. A failed `/chat` shows a fixed line, never the provider's error.
+
 The model is the site-wide `DEEPSEEK_FLASH_MODEL` (default `deepseek-flash`, sent with thinking off; see
 `lib/ai/deepseek-models.ts`).
 
