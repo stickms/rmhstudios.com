@@ -164,15 +164,52 @@
   box-shadow: none;
 }
 
+/* The thumb glides (M8, components/ui/tab-glide.ts), as the site's droplet does: while the selection changes the
+   active tab's own thumb steps aside and the strip's indicator, drawn here from the same material and corner, travels
+   to the new tab, then hands back. Three slices so the corners never stretch: two caps that only translate and a
+   middle that scales on x (its 1px top and bottom borders keep their thickness under an x scale). The middle tucks
+   1px under each cap, so the border is painted as a background layer that leaves each cap's inner 1px column to the
+   middle: a translucent border colour is drawn once there, never doubled into a notch. */
+[data-tab-appearance='thumb'] > [data-tab-indicator] > [data-tab-indicator-slice] {
+  display: block;
+  border: var(--site-border-width) solid transparent;
+  background:
+    linear-gradient(var(--tab-thumb-bg), var(--tab-thumb-bg)) padding-box,
+    linear-gradient(var(--tab-thumb-border), var(--tab-thumb-border)) border-box;
+}
+[data-tab-appearance='thumb'] > [data-tab-indicator] > [data-tab-indicator-slice='start'] {
+  border-right-width: 0;
+  border-radius: var(--tab-radius, var(--site-control-radius)) 0 0 var(--tab-radius, var(--site-control-radius));
+  background:
+    linear-gradient(var(--tab-thumb-bg), var(--tab-thumb-bg)) padding-box,
+    linear-gradient(var(--tab-thumb-border), var(--tab-thumb-border)) left top / calc(100% - 1px) 100% no-repeat
+      border-box;
+}
+[data-tab-appearance='thumb'] > [data-tab-indicator] > [data-tab-indicator-slice='mid'] {
+  border-inline-width: 0;
+}
+[data-tab-appearance='thumb'] > [data-tab-indicator] > [data-tab-indicator-slice='end'] {
+  border-left-width: 0;
+  border-radius: 0 var(--tab-radius, var(--site-control-radius)) var(--tab-radius, var(--site-control-radius)) 0;
+  background:
+    linear-gradient(var(--tab-thumb-bg), var(--tab-thumb-bg)) padding-box,
+    linear-gradient(var(--tab-thumb-border), var(--tab-thumb-border)) right top / calc(100% - 1px) 100% no-repeat
+      border-box;
+}
+[data-tab-appearance='thumb'][data-tab-gliding] [data-tab-capsule] {
+  visibility: hidden;
+}
+
 /* Ink on the thumb. Keyed on the thumb's PRESENCE, not on `aria-selected`: the
-   thumb is a separate element (framer-motion owns its projection), and on high
-   contrast a label in accent-fg with no thumb behind it once measured 1.0:1 — a
-   tab strip with no visible tabs. Keying the flip on the thumb means the failure
-   mode is "no highlight", never "no text". */
-[data-slot='liquid-tabs'] [data-tab-active='true']:has([data-tab-capsule]),
+   thumb is a separate element, and on high contrast a label in accent-fg with no
+   thumb behind it once measured 1.0:1 — a tab strip with no visible tabs. Keying
+   the flip on the thumb means the failure mode is "no highlight", never "no
+   text". While the thumb glides the label keeps the strip's own active ink, and
+   takes the thumb's when the thumb lands under it. */
+[data-slot='liquid-tabs']:not([data-tab-gliding]) [data-tab-active='true']:has([data-tab-capsule]),
 /* Link mode puts the thumb beside the control rather than inside it, so the
    ink has to reach one level down. */
-[data-slot='liquid-tabs']
+[data-slot='liquid-tabs']:not([data-tab-gliding])
   [data-tab-active='true']:has([data-tab-capsule])
   > :where(a, button) {
   color: var(--tab-thumb-ink);

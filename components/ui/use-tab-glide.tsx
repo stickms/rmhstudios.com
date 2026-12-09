@@ -10,7 +10,18 @@
  */
 import { useEffect, useLayoutEffect, useRef, type Ref, type RefObject } from 'react';
 import { motionStill } from '@/lib/appearance/prefs';
-import { canGlide, currentGeometry, glide, holdAt, measureTab, stopGlide, type TabGeometry } from './tab-glide';
+import {
+  canGlide,
+  glide,
+  holdAt,
+  holdGlide,
+  isGliding,
+  measureTab,
+  releaseGlide,
+  retarget,
+  stopGlide,
+  type TabGeometry,
+} from './tab-glide';
 
 /** The strip's one travelling marker: hidden except while the selection changes. */
 export function GlideIndicator({ ref }: { ref: Ref<HTMLSpanElement> }) {
@@ -57,13 +68,21 @@ export function useTabGlide(
     const strip = stripRef.current;
     const ind = indicatorRef.current;
     if (!strip || !ind) return;
-    const from = currentGeometry(ind) ?? geoRef.current;
-    if (!from || motionStill()) {
+    if (motionStill()) {
       stopGlide(strip, ind);
       return;
     }
-    // Writes only, in the commit: the new tab's line steps aside before any frame can show it.
-    holdAt(strip, ind, from);
+    // A glide still running keeps moving through the commit and is retargeted once measured (never pinned, which
+    // froze it); only when nothing runs is the indicator pinned where the marker was. Writes only, in the commit: the
+    // new tab's line steps aside before any frame can show it.
+    const running = isGliding(ind);
+    const from = running ? null : geoRef.current;
+    if (running) holdGlide(ind);
+    else if (from) holdAt(strip, ind, from);
+    else {
+      stopGlide(strip, ind);
+      return;
+    }
     const raf = requestAnimationFrame(() => {
       const active = strip.querySelector<HTMLElement>(selectorRef.current);
       if (!active || !canGlide(ind)) {
@@ -72,7 +91,10 @@ export function useTabGlide(
       }
       const to = measureTab(ind, active);
       geoRef.current = to;
-      if (!glide(strip, ind, from, to)) stopGlide(strip, ind);
+      if (running) {
+        retarget(strip, ind, to);
+        releaseGlide(strip, ind);
+      } else if (!glide(strip, ind, from!, to)) stopGlide(strip, ind);
     });
     return () => cancelAnimationFrame(raf);
   }, [value, stripRef, indicatorRef]);

@@ -35,6 +35,8 @@ interface Remembered {
   scrollAtRead: number;
   scroll: number;
   activeId: string;
+  /** The indicator's origin relative to the strip's visible box when `vis` was read, to place a glide's geometry. */
+  offset: { dx: number; dy: number };
   /** When the strip unmounted (performance.now()), or undefined while it is mounted. */
   leftAt?: number;
 }
@@ -55,13 +57,35 @@ export function stripKey(label: string | undefined, ids: readonly string[]): str
   return `${label ?? ''}|${ids.join(',')}`;
 }
 
-export function rememberStrip(key: string, activeId: string, vis: TabGeometry, scroll: number): void {
+export function rememberStrip(
+  key: string,
+  activeId: string,
+  vis: TabGeometry,
+  scroll: number,
+  offset: { dx: number; dy: number } = { dx: 0, dy: 0 },
+): void {
   remembered.set(key, {
     vis,
     scrollAtRead: scroll,
     scroll,
     activeId,
+    offset,
   });
+}
+
+/**
+ * The strip is leaving while its marker glides: remember where the indicator is (`geo`, in its own coordinates)
+ * rather than the tab it left, so the successor carries on from there instead of starting the glide over.
+ */
+export function noteStripGlide(key: string, geo: TabGeometry): void {
+  const entry = remembered.get(key);
+  if (!entry || entry.leftAt !== undefined) return;
+  entry.vis = {
+    ...geo,
+    // In the coordinates of the read, like `vis`: `recallStrip` moves it by the scroll since.
+    x: geo.x + entry.offset.dx,
+    y: geo.y + entry.offset.dy,
+  };
 }
 
 /** The strip scrolled: its remembered marker moved with it. */
@@ -132,16 +156,23 @@ export function originOffset(indicator: HTMLElement, strip: HTMLElement): { dx: 
 }
 
 /**
- * Which marker the strip draws: the droplet (its stylesheet shows the round caps, `.site-shell`) or the flat 2px rule.
- * Read once from the computed style after layout, then kept on the element so the commit-time hold never reads style.
+ * Which marker the strip draws: a rounded marker in three slices (its stylesheet shows the caps: the droplet in
+ * `.site-shell`, the app tier's raised thumb) or the flat 2px rule. Read once from the computed style after layout,
+ * then kept on the element so the commit-time hold never reads style.
  */
 function shapeOf(indicator: HTMLElement): 'drop' | 'rule' {
   const known = indicator.dataset.tabIndicatorShape;
   if (known === 'drop' || known === 'rule') return known;
   const cap = indicator.firstElementChild;
   const view = indicator.ownerDocument.defaultView;
-  const shape = cap && view && view.getComputedStyle(cap).display !== 'none' ? 'drop' : 'rule';
+  const capStyle = cap && view ? view.getComputedStyle(cap) : null;
+  const shape = capStyle && capStyle.display !== 'none' ? 'drop' : 'rule';
   indicator.dataset.tabIndicatorShape = shape;
+  if (shape === 'drop' && capStyle) {
+    // The cap's own corner: a pill's (the droplet: half the height) or the thumb's `--tab-radius`.
+    const radius = parseFloat(capStyle.borderTopLeftRadius);
+    if (Number.isFinite(radius)) indicator.dataset.tabCapRadius = String(radius);
+  }
   if (shape === 'rule' && view) {
     // A strip's own line: how thick it is and how far it hangs below the tab's box (`<Tabs>` sits its 2px on the
     // strip's 1px rule; a game's inset underline hangs 0).
@@ -163,9 +194,11 @@ function ruleOf(indicator: HTMLElement): RuleLine | null {
   };
 }
 
-/** The droplet's cap radius (half its height), or 0 for the rule. */
+/** The cap radius: the marker's corner, at most half its height (a pill's round end), or 0 for the rule. */
 function capRadius(indicator: HTMLElement, geo: TabGeometry): number {
-  return shapeOf(indicator) === 'drop' ? Math.min(geo.h / 2, geo.w / 2) : 0;
+  if (shapeOf(indicator) !== 'drop') return 0;
+  const corner = Number(indicator.dataset.tabCapRadius ?? Infinity);
+  return Math.max(0, Math.min(corner, geo.h / 2, geo.w / 2));
 }
 
 /** The middle slice's layout width; it is scaled from this, so a whole number keeps the scale factor readable. */
@@ -209,24 +242,59 @@ export function mixGeometry(a: TabGeometry, b: TabGeometry, t: number): TabGeome
 
 /** The glide's curve as CSS, from the `EASE.glide` token. */
 const GLIDE_EASING = `cubic-bezier(${EASE.glide.join(', ')})`;
+const GLIDE_MS = DURATION.glide * 1000;
+
+/** The glide's curve at time fraction `t`: the cubic-bezier's y where its x is `t` (bisection, ample for pixels). */
+export function glideEase(t: number): number {
+  if (t <= 0) return 0;
+  if (t >= 1) return 1;
+  const [x1, y1, x2, y2] = EASE.glide;
+  const at = (a: number, b: number, u: number) => 3 * a * u * (1 - u) ** 2 + 3 * b * u * u * (1 - u) + u ** 3;
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 24; i++) {
+    const mid = (lo + hi) / 2;
+    if (at(x1, x2, mid) < t) lo = mid;
+    else hi = mid;
+  }
+  return at(y1, y2, (lo + hi) / 2);
+}
 
 interface Running {
   from: TabGeometry;
   to: TabGeometry;
   animations: Animation[];
+  /** The marker stays with the indicator when the glide lands, until `releaseGlide` (the selection has not committed). */
+  held: boolean;
+  /** The animations have finished; the indicator rests on `to`. */
+  done: boolean;
+  /** When the glide set off, on the clock of `performance.now()` and the document timeline. */
+  startedAt: number;
 }
 const running = new WeakMap<HTMLElement, Running>();
 
 /**
  * Where the indicator is right now: mid-glide, the eased point between its ends (so a second click starts from where
- * the eye is, not from the tab it left); otherwise undefined.
+ * the eye is, not from the tab it left); landed but still held, its destination; otherwise undefined.
  */
 export function currentGeometry(indicator: HTMLElement): TabGeometry | undefined {
   const run = running.get(indicator);
   if (!run) return undefined;
-  const progress = run.animations[0]?.effect?.getComputedTiming().progress;
-  if (typeof progress !== 'number') return run.to;
-  return mixGeometry(run.from, run.to, progress);
+  if (run.done) return run.to;
+  // From the clock, not from the animation's own timing: the glide runs on the compositor, and while a long task holds
+  // the main thread the animation's main-thread time stands still (it may not even have learned its start time yet),
+  // so its computed progress lags what is on screen. Read that way, a retarget or a remount mid-glide stepped back.
+  const t = (now() - run.startedAt) / GLIDE_MS;
+  return mixGeometry(run.from, run.to, glideEase(t));
+}
+
+function now(): number {
+  return typeof performance === 'undefined' ? Date.now() : performance.now();
+}
+
+/** Whether the indicator owns the marker: a glide is running, or has landed and is held. */
+export function isGliding(indicator: HTMLElement): boolean {
+  return running.has(indicator);
 }
 
 function slices(indicator: HTMLElement): [HTMLElement, HTMLElement, HTMLElement] | null {
@@ -252,11 +320,28 @@ function place(
   return t;
 }
 
+export interface GlideOptions {
+  /** Keep the marker on the indicator after it lands, until `releaseGlide`: the selection has not committed yet. */
+  held?: boolean;
+  /**
+   * Start the animations at this time (`performance.now()`, the document timeline's clock) instead of at the next
+   * frame. A retarget passes the time its `from` was read at, so the compositor (which kept the old glide moving while
+   * the main thread worked) and the new glide agree on where the indicator is: no step back.
+   */
+  startTime?: number | null;
+}
+
 /**
  * Move the indicator from `from` to `to` and hand the marker back to the tab when it lands. `strip` carries
  * `data-tab-gliding` for the duration. Returns false when nothing glided (the tab's own marker simply switched).
  */
-export function glide(strip: HTMLElement, indicator: HTMLElement, from: TabGeometry, to: TabGeometry): boolean {
+export function glide(
+  strip: HTMLElement,
+  indicator: HTMLElement,
+  from: TabGeometry,
+  to: TabGeometry,
+  options: GlideOptions = {},
+): boolean {
   const parts = slices(indicator);
   if (!parts) return false;
   stopGlide(strip, indicator);
@@ -269,24 +354,35 @@ export function glide(strip: HTMLElement, indicator: HTMLElement, from: TabGeome
   const b = place(parts, to, r, rule);
   const [start, mid, end] = parts;
   const timing: KeyframeAnimationOptions = {
-    duration: DURATION.glide * 1000,
+    duration: GLIDE_MS,
     easing: GLIDE_EASING,
+    // A start time a moment ahead of the frame's (a retarget's, read from `performance.now()`) holds the origin, not
+    // the resting destination, until it begins.
+    fill: 'backwards',
   };
   const animations = [
     start.animate([{ transform: a.start }, { transform: b.start }], timing),
     mid.animate([{ transform: a.mid }, { transform: b.mid }], timing),
     end.animate([{ transform: a.end }, { transform: b.end }], timing),
   ];
+  // One clock for the three slices, so a stalled main thread can never start them a frame apart (a seam).
+  const startedAt = typeof options.startTime === 'number' ? options.startTime : now();
+  if (typeof options.startTime === 'number') for (const anim of animations) anim.startTime = options.startTime;
   strip.dataset.tabGliding = '';
   const run: Running = {
     from,
     to,
     animations,
+    held: Boolean(options.held),
+    done: false,
+    startedAt,
   };
   running.set(indicator, run);
   void animations[0].finished.then(
     () => {
       if (running.get(indicator) !== run) return;
+      run.done = true;
+      if (run.held) return;
       running.delete(indicator);
       delete strip.dataset.tabGliding;
     },
@@ -297,8 +393,57 @@ export function glide(strip: HTMLElement, indicator: HTMLElement, from: TabGeome
 }
 
 /**
+ * Point a running (or landed, held) glide at `to` without stopping it: from where the indicator is at this frame's
+ * time, on the same clock. A destination within half a pixel of the current one changes nothing. Returns false when
+ * no glide owns the marker.
+ */
+export function retarget(strip: HTMLElement, indicator: HTMLElement, to: TabGeometry): boolean {
+  const run = running.get(indicator);
+  if (!run) return false;
+  if (Math.abs(run.to.x - to.x) < 0.5 && Math.abs(run.to.y - to.y) < 0.5 && Math.abs(run.to.w - to.w) < 0.5) {
+    return true;
+  }
+  // Where the eye is now, and the new glide starts now on the same clock: no step back on the compositor.
+  const at = now();
+  const from = currentGeometry(indicator) ?? run.to;
+  const held = run.held;
+  if (!glide(strip, indicator, from, to, { held, startTime: run.done ? null : at })) {
+    // Already there. Held: rest on `to` and keep the marker; otherwise hand it back to the tab, which is at `to`.
+    if (held) {
+      holdAt(strip, indicator, to);
+      running.set(indicator, {
+        from: to,
+        to,
+        animations: [],
+        held,
+        done: true,
+        startedAt: at,
+      });
+    } else stopGlide(strip, indicator);
+  }
+  return true;
+}
+
+/** Keep the marker on the indicator when the running glide lands: the selection is committing, not yet measured. */
+export function holdGlide(indicator: HTMLElement): void {
+  const run = running.get(indicator);
+  if (run) run.held = true;
+}
+
+/** The selection has committed and been measured: the glide may hand the marker back when it lands (now, if it has). */
+export function releaseGlide(strip: HTMLElement, indicator: HTMLElement): void {
+  const run = running.get(indicator);
+  if (!run) return;
+  run.held = false;
+  if (!run.done) return;
+  running.delete(indicator);
+  delete strip.dataset.tabGliding;
+}
+
+/**
  * Pin the indicator at `geo` and take the marker from the tab, writing only (no layout read): for the commit in which
- * the selection changed, so the frame before the glide is measured never shows the new tab already marked.
+ * the selection changed while nothing was gliding, so the frame before the glide is measured never shows the new tab
+ * already marked. A running glide is never pinned: it keeps moving (`holdGlide`) and is retargeted once measured.
  */
 export function holdAt(strip: HTMLElement, indicator: HTMLElement, geo: TabGeometry): void {
   const parts = slices(indicator);

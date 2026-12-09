@@ -146,9 +146,15 @@ Motion is a design's to choose. What it owes:
   tablist and link mode, LTR and RTL, riding the strip's own scroll. It moves by transform alone, in three slices so a
   droplet's round ends never squash. A route strip that remounts with its page starts from where its predecessor's
   marker was. At rest, under Still and with no script the active tab draws its own marker, so the server markup needs no
-  measurement; the indicator is shown only while it moves and hands back without a visible change. A strip that is not
-  `Tabs` (a game's own, `FilterChips`) uses `useTabGlide` and `GlideIndicator` from `components/ui/use-tab-glide.tsx`
-  with its own line or droplet. The app tier's capsule keeps its framer-motion `layoutId` morph.
+  measurement; the indicator is shown only while it moves and hands back without a visible change. The marker sets off
+  at the press, not after the selection commits: the press measures the picked tab and starts the glide, a tablist hands
+  the change to its caller after the next paint (so the compositor already owns the animation while a heavy panel
+  renders), and the glide is held until the commit is measured, then retargeted from where it is if the tab moved. A
+  glide that is already running is never stopped by a commit; a second pick retargets it from its current point, on the
+  same clock. A strip that is not `Tabs` (a game's own, `FilterChips`) uses `useTabGlide` and `GlideIndicator` from
+  `components/ui/use-tab-glide.tsx` with its own line or droplet. The app tier's raised thumb glides the same way (the
+  active tab draws it at rest; the indicator is drawn from the same `--tab-thumb-*` material and corner), with no
+  framer-motion.
 - **Arrival.** Content that arrives after the view has painted fades in over 160 ms, opacity only (owner, 2026-11-14):
   `useArrival`, `ArrivalSuspense`, `useArrivingKeys` in `components/ui/arrive.tsx`, held by `arrival-coverage.test.ts`.
   The loading state holds the content's shape so nothing shifts.

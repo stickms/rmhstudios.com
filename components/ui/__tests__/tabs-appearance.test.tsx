@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { ReactNode } from 'react';
@@ -77,13 +79,16 @@ describe('Tabs (Steel K5)', () => {
     }
   });
 
-  it('draws no glide indicator on the app tier, where the capsule morphs (L8)', () => {
+  it('glides the app tier thumb on the same indicator, with no framer-motion capsule (L8, M8)', () => {
     const html = renderToStaticMarkup(
       <AppTierContext.Provider value={true}>
         <Tabs tabs={tabs} value="a" aria-label="t" />
       </AppTierContext.Provider>,
     );
-    expect(html).not.toContain('data-tab-indicator');
+    expect(html).toContain('data-tab-indicator');
+    // The active tab draws its own thumb at rest, in the server markup.
+    expect(html).toMatch(/data-tab-active="true"[^>]*>[\s\S]*?data-tab-thumb/);
+    expect(existsSync(join(__dirname, '..', 'tab-capsule.tsx'))).toBe(false);
   });
 
   it('keeps the raised thumb on a game/app route (L8)', () => {
