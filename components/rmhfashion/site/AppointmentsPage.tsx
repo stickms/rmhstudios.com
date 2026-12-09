@@ -3,8 +3,8 @@
  * wall time, with the next opening written on the card beneath it; the week's hours as a table under them; and the
  * fitting book as a paper form that takes the salon you choose.
  *
- * The salons and the booking are fiction, and the page says so: the form validates and confirms in the page and
- * sends nothing anywhere (no request, no storage). `?salon=` preselects a salon.
+ * The form validates and confirms in the page and sends nothing anywhere (no request, no storage). `?salon=`
+ * preselects a salon.
  *
  * Server HTML is complete without script or Intl: the clocks stand at their salon's opening time and the cards say
  * the hours in words. After mount the hands sweep to the real time, the cards say open or closed, and the minute is

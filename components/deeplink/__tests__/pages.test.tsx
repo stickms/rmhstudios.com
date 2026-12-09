@@ -108,7 +108,8 @@ describe('the bibliography', () => {
   const html = renderToString(createElement(BibliographyPage));
   it('lists works with their annotations and one h1', () => {
     expect(html.match(/<h1[ >]/g)).toHaveLength(1);
-    expect(text(html)).toContain('Every work this site cites is real and published.');
+    expect(text(html)).toContain('Every work this site cites is published.');
+    expect(text(html)).not.toContain('RMH Deeplink is not');
   });
 });
 

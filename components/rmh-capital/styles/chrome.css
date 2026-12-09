@@ -634,8 +634,8 @@ html[lang='ar'] .rmhc-root .rc-endp {
   text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
 }
-/* The foot: the disclaimer under the motto's and Firm's columns, the notice and the copyright under Record's, the way
-   back under Connect's, all on one top line. */
+/* The foot: the disclaimer under the motto's and Firm's columns, the copyright under Record's, the way back under
+   Connect's, all on one top line. */
 .rmhc-root .rc-endp-foot {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));

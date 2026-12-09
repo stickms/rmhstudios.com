@@ -70,7 +70,7 @@
   "bib.filter": "Filter",
   "bib.filters": "Filter the references",
   "bib.label": "The library of the cabinet",
-  "bib.lede": "Every work this site cites is real and published. RMH Deeplink is not. Check any claim here against the original before relying on it; where we were not sure of a volume or page number we left it out.",
+  "bib.lede-v2": "Every work this site cites is published. Check any claim here against the original before relying on it. Where we were not sure of a volume or page number we left it out.",
   "bib.next-methods": "Methods",
   "bib.next-methods-line": "How the works fit together.",
   "bib.next-open": "Open problems",
