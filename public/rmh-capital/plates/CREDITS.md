@@ -54,15 +54,15 @@ Every file is a WebP, written as `<name>-<width>.webp` at two widths. Every pict
 | `photo-opening-*.webp` | Opening of the journey | 1024x576 | 512x288 | Two colleagues in silhouette at a tall office window, each holding a coffee, one pointing out at a skyline of towers. |
 | `photo-firm-*.webp` | Our firm, first screen | 1024x576 | 512x288 | Three people in silhouette talking at a high table in front of a wall of windows, with a row of canal houses across the street. |
 | `photo-careers-*.webp` | Careers | 1024x576 | 512x288 | A person in a suit striding across the polished floor of a glass lobby, with two people standing by the entrance doors in the distance. |
-| `office-los-angeles-*.webp` | Contact, Los Angeles office | 960x960 | 480x480 | Downtown Los Angeles at dusk, seen across the city |
-| `office-chicago-*.webp` | Contact, Chicago office | 960x960 | 480x480 | The Chicago skyline at sunset above the rooftops |
-| `office-new-york-*.webp` | Contact, New York office | 960x960 | 480x480 | The Manhattan skyline at dusk |
-| `office-london-*.webp` | Contact, London office | 960x995 | 480x497 | Office towers in the City of London |
-| `office-zurich-*.webp` | Contact, Zurich office | 960x953 | 480x476 | The old town of Zurich along the Limmat river |
-| `office-tel-aviv-*.webp` | Contact, Tel Aviv office | 960x959 | 480x479 | Towers on the Tel Aviv waterfront, seen from the sea |
-| `office-riyadh-*.webp` | Contact, Riyadh office | 960x960 | 480x480 | The Kingdom Centre tower in Riyadh at dusk |
-| `office-dubai-*.webp` | Contact, Dubai office | 960x960 | 480x480 | The Dubai skyline across the water at night |
-| `office-singapore-*.webp` | Contact, Singapore office | 960x964 | 480x482 | Singapore's business district across Marina Bay at night |
-| `office-hong-kong-*.webp` | Contact, Hong Kong office | 960x967 | 480x483 | The towers of Central, Hong Kong, across Victoria Harbour at night |
-| `office-shanghai-*.webp` | Contact, Shanghai office | 960x964 | 480x482 | The Lujiazui skyline in Shanghai across the Huangpu River |
-| `office-tokyo-*.webp` | Contact, Tokyo office | 960x960 | 480x480 | Office towers in Marunouchi, Tokyo, over a line of pines |
+| `office-los-angeles-*.webp` | Contact, Los Angeles office; journey, Who we are (desktop) | 960x960 | 480x480 | Downtown Los Angeles at dusk, seen across the city |
+| `office-chicago-*.webp` | Contact, Chicago office; journey, Who we are (desktop) | 960x960 | 480x480 | The Chicago skyline at sunset above the rooftops |
+| `office-new-york-*.webp` | Contact, New York office; journey, Who we are (desktop) | 960x960 | 480x480 | The Manhattan skyline at dusk |
+| `office-london-*.webp` | Contact, London office; journey, Who we are (desktop) | 960x995 | 480x497 | Office towers in the City of London |
+| `office-zurich-*.webp` | Contact, Zurich office; journey, Who we are (desktop) | 960x953 | 480x476 | The old town of Zurich along the Limmat river |
+| `office-tel-aviv-*.webp` | Contact, Tel Aviv office; journey, Who we are (desktop) | 960x959 | 480x479 | Towers on the Tel Aviv waterfront, seen from the sea |
+| `office-riyadh-*.webp` | Contact, Riyadh office; journey, Who we are (desktop) | 960x960 | 480x480 | The Kingdom Centre tower in Riyadh at dusk |
+| `office-dubai-*.webp` | Contact, Dubai office; journey, Who we are (desktop) | 960x960 | 480x480 | The Dubai skyline across the water at night |
+| `office-singapore-*.webp` | Contact, Singapore office; journey, Who we are (desktop) | 960x964 | 480x482 | Singapore's business district across Marina Bay at night |
+| `office-hong-kong-*.webp` | Contact, Hong Kong office; journey, Who we are (desktop) | 960x967 | 480x483 | The towers of Central, Hong Kong, across Victoria Harbour at night |
+| `office-shanghai-*.webp` | Contact, Shanghai office; journey, Who we are (desktop) | 960x964 | 480x482 | The Lujiazui skyline in Shanghai across the Huangpu River |
+| `office-tokyo-*.webp` | Contact, Tokyo office; journey, Who we are (desktop) | 960x960 | 480x480 | Office towers in Marunouchi, Tokyo, over a line of pines |

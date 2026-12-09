@@ -35,7 +35,7 @@ export function nearestOfficeIndex(lon: number): number {
   return best;
 }
 
-/** The offices with their city names and roles in the reader's language. */
+/** The offices with their city names, their roles and what their pictures show, in the reader's language. */
 export function useOffices() {
   const { t } = useTranslation('c-rmh-capital');
   const city: Record<OfficeId, string> = {
@@ -66,7 +66,21 @@ export function useOffices() {
     shanghai: t('ax-office-shanghai-role', { defaultValue: 'Mainland China' }),
     tokyo: t('ax-office-tokyo-role', { defaultValue: 'Japan' }),
   };
-  return OFFICE_AXIS.map((o) => ({ ...o, city: city[o.id], role: role[o.id] }));
+  const alt: Record<OfficeId, string> = {
+    la: t('ax-contact-plate-la', { defaultValue: 'Downtown Los Angeles at dusk, seen across the city' }),
+    chicago: t('ax-contact-plate-chicago', { defaultValue: 'The Chicago skyline at sunset above the rooftops' }),
+    ny: t('ax-contact-plate-ny-v2', { defaultValue: 'The Manhattan skyline at dusk' }),
+    london: t('ax-contact-plate-london-v2', { defaultValue: 'Office towers in the City of London' }),
+    zurich: t('ax-contact-plate-zurich', { defaultValue: 'The old town of Zurich along the Limmat river' }),
+    telaviv: t('ax-contact-plate-telaviv', { defaultValue: 'Towers on the Tel Aviv waterfront, seen from the sea' }),
+    riyadh: t('ax-contact-plate-riyadh', { defaultValue: 'The Kingdom Centre tower in Riyadh at dusk' }),
+    dubai: t('ax-contact-plate-dubai', { defaultValue: 'The Dubai skyline across the water at night' }),
+    sg: t('ax-contact-plate-sg-v2', { defaultValue: "Singapore's business district across Marina Bay at night" }),
+    hk: t('ax-contact-plate-hk', { defaultValue: 'The towers of Central, Hong Kong, across Victoria Harbour at night' }),
+    shanghai: t('ax-contact-plate-shanghai', { defaultValue: 'The Lujiazui skyline in Shanghai across the Huangpu River' }),
+    tokyo: t('ax-contact-plate-tokyo', { defaultValue: 'Office towers in Marunouchi, Tokyo, over a line of pines' }),
+  };
+  return OFFICE_AXIS.map((o) => ({ ...o, city: city[o.id], role: role[o.id], alt: alt[o.id] }));
 }
 
 /** The time in a zone, formatted for the reader's language; empty until the page has mounted. */

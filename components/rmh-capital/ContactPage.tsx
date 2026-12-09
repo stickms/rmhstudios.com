@@ -182,78 +182,66 @@ export default function ContactPage({ initialType }: { initialType?: string }) {
   };
 
   const officesName = t('ax-contact-offices', { defaultValue: 'Our offices' });
-  const text: Record<OfficeId, { city: string; address: string; zoneName: string; alt: string }> = {
+  const text: Record<OfficeId, { city: string; address: string; zoneName: string }> = {
     la: {
       city: t('ax-office-la', { defaultValue: 'Los Angeles' }),
       address: t('ax-office-la-addr', { defaultValue: 'Bunker Hill Platform Tower, Downtown, Los Angeles, CA' }),
       zoneName: t('ax-contact-tz-la', { defaultValue: 'Pacific time' }),
-      alt: t('ax-contact-plate-la', { defaultValue: 'Downtown Los Angeles at dusk, seen across the city' }),
     },
     chicago: {
       city: t('ax-office-chicago', { defaultValue: 'Chicago' }),
       address: t('ax-office-chicago-addr', { defaultValue: 'LaSalle Platform Center, The Loop, Chicago, IL' }),
       zoneName: t('ax-contact-tz-chicago', { defaultValue: 'Central time' }),
-      alt: t('ax-contact-plate-chicago', { defaultValue: 'The Chicago skyline at sunset above the rooftops' }),
     },
     ny: {
       city: t('hb-office-ny', { defaultValue: 'New York' }),
       address: t('hb-office-ny-addr', { defaultValue: 'One Platform Plaza, New York, NY' }),
       zoneName: t('ax-contact-tz-ny', { defaultValue: 'Eastern time' }),
-      alt: t('ax-contact-plate-ny-v2', { defaultValue: 'The Manhattan skyline at dusk' }),
     },
     london: {
       city: t('hb-office-london', { defaultValue: 'London' }),
       address: t('hb-office-london-addr', { defaultValue: 'Threadneedle Court, London EC2' }),
       zoneName: t('ax-contact-tz-london', { defaultValue: 'UK time' }),
-      alt: t('ax-contact-plate-london-v2', { defaultValue: 'Office towers in the City of London' }),
     },
     zurich: {
       city: t('ax-office-zurich', { defaultValue: 'Zurich' }),
       address: t('ax-office-zurich-addr', { defaultValue: 'Limmatquai Exchange House, Altstadt, Zurich' }),
       zoneName: t('ax-contact-tz-zurich', { defaultValue: 'Central European time' }),
-      alt: t('ax-contact-plate-zurich', { defaultValue: 'The old town of Zurich along the Limmat river' }),
     },
     telaviv: {
       city: t('ax-office-telaviv', { defaultValue: 'Tel Aviv' }),
       address: t('ax-office-telaviv-addr', { defaultValue: 'Rothschild Platform House, Tel Aviv' }),
       zoneName: t('ax-contact-tz-telaviv', { defaultValue: 'Israel time' }),
-      alt: t('ax-contact-plate-telaviv', { defaultValue: 'Towers on the Tel Aviv waterfront, seen from the sea' }),
     },
     riyadh: {
       city: t('ax-office-riyadh', { defaultValue: 'Riyadh' }),
       address: t('ax-office-riyadh-addr', { defaultValue: 'Olaya Platform Tower, Al Olaya, Riyadh' }),
       zoneName: t('ax-contact-tz-riyadh', { defaultValue: 'Arabia time' }),
-      alt: t('ax-contact-plate-riyadh', { defaultValue: 'The Kingdom Centre tower in Riyadh at dusk' }),
     },
     dubai: {
       city: t('ax-office-dubai', { defaultValue: 'Dubai' }),
       address: t('ax-office-dubai-addr', { defaultValue: 'Marasi Platform Tower, Business Bay, Dubai' }),
       zoneName: t('ax-contact-tz-dubai', { defaultValue: 'Gulf time' }),
-      alt: t('ax-contact-plate-dubai', { defaultValue: 'The Dubai skyline across the water at night' }),
     },
     sg: {
       city: t('hb-office-sg', { defaultValue: 'Singapore' }),
       address: t('hb-office-sg-addr', { defaultValue: 'Marina Financial Centre, Singapore' }),
       zoneName: t('ax-contact-tz-sg', { defaultValue: 'Singapore time' }),
-      alt: t('ax-contact-plate-sg-v2', { defaultValue: "Singapore's business district across Marina Bay at night" }),
     },
     hk: {
       city: t('ax-office-hk', { defaultValue: 'Hong Kong' }),
       address: t('ax-office-hk-addr', { defaultValue: 'Harbour Exchange Tower, Central, Hong Kong' }),
       zoneName: t('ax-contact-tz-hk', { defaultValue: 'Hong Kong time' }),
-      alt: t('ax-contact-plate-hk', { defaultValue: 'The towers of Central, Hong Kong, across Victoria Harbour at night' }),
     },
     shanghai: {
       city: t('ax-office-shanghai', { defaultValue: 'Shanghai' }),
       address: t('ax-office-shanghai-addr', { defaultValue: 'Lujiazui Ring Tower, Pudong, Shanghai' }),
       zoneName: t('ax-contact-tz-shanghai', { defaultValue: 'China time' }),
-      alt: t('ax-contact-plate-shanghai', { defaultValue: 'The Lujiazui skyline in Shanghai across the Huangpu River' }),
     },
     tokyo: {
       city: t('ax-office-tokyo', { defaultValue: 'Tokyo' }),
       address: t('ax-office-tokyo-addr', { defaultValue: 'Marunouchi Platform Building, Chiyoda, Tokyo' }),
       zoneName: t('ax-contact-tz-tokyo', { defaultValue: 'Japan time' }),
-      alt: t('ax-contact-plate-tokyo', { defaultValue: 'Office towers in Marunouchi, Tokyo, over a line of pines' }),
     },
   };
   const roles = useOffices();
