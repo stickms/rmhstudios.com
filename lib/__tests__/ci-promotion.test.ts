@@ -825,8 +825,12 @@ describe('candidate-image.yml: build, test, then the required check', () => {
     expect(start.run).toContain('install -d -m 700 "$DOCKER_CONFIG"');
     expect(start.run).toMatch(/nohup bash -c 'docker buildx create --name candidate --driver docker-container --use --bootstrap/);
     expect(steps.filter((s) => s.uses?.startsWith('docker/setup-buildx-action@'))).toEqual([]);
-    // Collected before the seed's wait and the login, with a foreground create when the background one failed.
+    expect(start.run).toContain('echo "$!" > "$RUNNER_TEMP/buildx.pid"');
+    // Collected before the seed's wait and the login, with a foreground create only once the background one has
+    // ended without success: never a deadline, after which both would race for the same builder container.
     expect(collect.if).toBe("steps.classify.outputs.candidate == 'true'");
+    expect(collect.run).toContain('kill -0 "$pid"');
+    expect(collect.run).not.toMatch(/\bseq 1 \d+/);
     expect(steps.indexOf(collect)).toBeLessThan(steps.indexOf(buildStep('seed-wait')));
     expect(steps.indexOf(collect)).toBeLessThan(steps.indexOf(buildStep('Log in to GHCR')));
     expect(collect.run).toContain('[ "$(cat "$RUNNER_TEMP/buildx.status" 2>/dev/null)" != 0 ]');

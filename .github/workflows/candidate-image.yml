@@ -170,6 +170,7 @@ jobs:
           install -d -m 700 "$DOCKER_CONFIG"
           nohup bash -c 'docker buildx create --name candidate --driver docker-container --use --bootstrap \
             > "$RUNNER_TEMP/buildx.log" 2>&1; echo $? > "$RUNNER_TEMP/buildx.status"' > /dev/null 2>&1 &
+          echo "$!" > "$RUNNER_TEMP/buildx.pid"
       # Blobless, without what .dockerignore keeps out of the build context anyway: docs/ (272 MB, 232 MB of it
       # docs/indonesia-history), data/balatro (99 MB), testing/, deploy/ and the root *.md but README.md. A fork's
       # pull request tests here and checks those out again first (below). public/music and public/sprites stay:
@@ -218,14 +219,21 @@ jobs:
           nohup bash -c 'bash scripts/i18n-pull.sh > "$RUNNER_TEMP/i18n-pull.log" 2>&1; echo $? > "$RUNNER_TEMP/i18n-pull.status"' \
             > /dev/null 2>&1 &
       # The builder the first step started: the runner's own buildx, the docker-container driver. Created here instead
-      # when the background start failed or has not finished in two minutes. Before the login, like the seed's fetch.
+      # only when the background start failed, or its process ended without saying. No deadline, as setup-buildx had
+      # none (the job's timeout-minutes bounds it): a slow moby/buildkit pull only makes this slower, and a second
+      # create beside a live one would race it for the same buildx_buildkit_candidate0 container. Before the login,
+      # like the seed's fetch.
       - name: Wait for the BuildKit builder
         if: steps.classify.outputs.candidate == 'true'
         env:
           DOCKER_CONFIG: ${{ runner.temp }}/candidate-docker-config
         run: |
           set -euo pipefail
-          for _ in $(seq 1 120); do [ -s "$RUNNER_TEMP/buildx.status" ] && break; sleep 1; done
+          pid=$(cat "$RUNNER_TEMP/buildx.pid" 2>/dev/null || true)
+          # The status is written before that process exits, so it is read again after the last liveness check.
+          while [ ! -s "$RUNNER_TEMP/buildx.status" ] && [[ "$pid" =~ ^[0-9]+$ ]] && kill -0 "$pid" 2>/dev/null; do
+            sleep 1
+          done
           cat "$RUNNER_TEMP/buildx.log" 2>/dev/null || true
           if [ "$(cat "$RUNNER_TEMP/buildx.status" 2>/dev/null)" != 0 ]; then
             echo "::warning::The BuildKit builder did not start in the background; creating it now"
