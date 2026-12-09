@@ -1468,7 +1468,8 @@ describe('main ships promoted images through the same gate', () => {
         'continue-on-error'?: boolean;
       };
       expect(completion.steps!.indexOf(drop)).toBe(completion.steps!.length - 1);
-      expect(drop.if).toBe("${{ !cancelled() && steps.wait.outcome != 'skipped' && needs.changes.outputs.pull_request != '' }}");
+      // After the bake (the host refuses the drop while a deploy holds the lock), and on a run a newer push cancelled.
+      expect(drop.if).toBe("${{ always() && steps.wait.outcome != 'skipped' && needs.changes.outputs.pull_request != '' }}");
       expect(drop['continue-on-error']).toBe(true);
       expect(drop.env?.PR_NUMBER).toBe('${{ needs.changes.outputs.pull_request }}');
       expect(runs(completion)).not.toMatch(DEPENDENCY_CODE);
