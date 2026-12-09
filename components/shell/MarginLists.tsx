@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -16,7 +15,7 @@ import { useFreshUser } from '@/stores/userDisplayStore';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { FollowButton } from '@/components/feed/explore-rows';
 import { MARGIN_PEOPLE_ROWS, MARGIN_TAG_ROWS } from '@/lib/prepaint/margin-lists';
-import { rememberMarginLists } from './margin-lists-memory';
+import { useRememberMarginLists } from './margin-lists-memory';
 import { MarginListsReserve } from './MarginListsReserve';
 
 type SuggestedUser = ExploreResult['suggestedUsers'][number];
@@ -57,9 +56,7 @@ export default function MarginLists() {
   // from the shared cache they are just there.
   const arrival = useArrival(!!data);
   // The next page load reserves exactly these rows from its first frame (lib/prepaint/margin-lists.ts).
-  useEffect(() => {
-    if (data) rememberMarginLists(tags.length, people.length);
-  }, [data, tags.length, people.length]);
+  useRememberMarginLists(!!data, tags.length, people.length);
 
   // Until the data lands the lists hold their space (MarginColumn draws the same reserve while this chunk loads); a
   // failed fetch leaves them out.

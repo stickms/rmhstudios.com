@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { writeString } from '@/lib/core/persist';
 import { MARGIN_LISTS_KEY, MARGIN_PEOPLE_ROWS, MARGIN_TAG_ROWS } from '@/lib/prepaint/margin-lists';
 
@@ -11,4 +12,11 @@ export function rememberMarginLists(tags: number, people: number): void {
   writeString(MARGIN_LISTS_KEY, `${t}:${p}`);
   document.documentElement.setAttribute('data-margin-tags', t);
   document.documentElement.setAttribute('data-margin-people', p);
+}
+
+/** Remembers the lists' row counts once they have landed (`ready`), so the next load reserves exactly that shape. */
+export function useRememberMarginLists(ready: boolean, tags: number, people: number): void {
+  useEffect(() => {
+    if (ready) rememberMarginLists(tags, people);
+  }, [ready, tags, people]);
 }

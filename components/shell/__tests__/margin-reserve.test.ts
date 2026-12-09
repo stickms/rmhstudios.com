@@ -50,6 +50,9 @@ describe('margin lists: a reserve of the rows this device last saw, from the fir
     expect(column).toMatch(/\) : \(\s*<MarginListsReserve \/>\s*\)\)\}/);
     const lists = read('components/shell/MarginLists.tsx');
     expect(lists).toContain('if (!data) return isError ? null : <MarginListsReserve />;');
-    expect(lists).toContain('rememberMarginLists(tags.length, people.length)');
+    expect(lists).toContain('useRememberMarginLists(!!data, tags.length, people.length)');
+    // The write lives in the memory module's hook, so this component stays off the useEffect + /api ratchet.
+    expect(lists).not.toMatch(/\buseEffect\b/);
+    expect(read('components/shell/margin-lists-memory.ts')).toContain('if (ready) rememberMarginLists(tags, people);');
   });
 });
