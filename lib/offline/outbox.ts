@@ -206,7 +206,20 @@ export interface OutboxPostOptions {
   idempotencyKey?: string;
   signal?: AbortSignal;
   headers?: Record<string, string>;
+  /**
+   * The signed-in member's id. The worker stores it on a queued entry and never
+   * replays the entry while a DIFFERENT member is signed in (it drops it instead),
+   * so a post queued by one member is never published under the next account to
+   * sign in on this browser. Pass it on every write that may be queued.
+   */
+  author?: string | null;
 }
+
+/**
+ * Header that carries {@link OutboxPostOptions.author} to the service worker
+ * (`OUTBOX_AUTHOR_HEADER` in public/sw.js; both halves must agree).
+ */
+export const OUTBOX_AUTHOR_HEADER = 'X-RMH-Outbox-Author';
 
 /** True for the 202 receipt the worker returns for a parked write. */
 export function isQueuedResponse(response: Response, data: unknown): boolean {
@@ -243,6 +256,7 @@ export async function postWithOutbox<T = unknown>(
     headers: {
       'Content-Type': 'application/json',
       'Idempotency-Key': idempotencyKey,
+      ...(options.author ? { [OUTBOX_AUTHOR_HEADER]: options.author } : {}),
       ...options.headers,
     },
     body: JSON.stringify(body),

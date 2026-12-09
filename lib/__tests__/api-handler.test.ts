@@ -722,7 +722,9 @@ describe('conditional requests (ETag / 304)', () => {
     const h = defineHandler({ auth: 'none', etag: true }, async () => Response.json({ a: 1 }));
     const res = await h({ params: {}, request: req() });
     expect(res.headers.get('etag')).toMatch(/^W\/"/);
-    expect(res.headers.get('cache-control')).toBe(null);
+    // The request carries a session cookie, so the private default applies, in its
+    // revalidatable form so the etag still earns its 304s.
+    expect(res.headers.get('cache-control')).toBe('private, no-cache');
   });
 
   it('refuses to hash a streaming body — an SSE response would hang forever', async () => {

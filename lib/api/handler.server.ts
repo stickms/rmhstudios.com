@@ -141,8 +141,17 @@ export type RateLimitSpec =
 /* -------------------------------------------------------------------------- */
 
 /**
- * Declarative response caching. Omitted → the historical behaviour: no
- * `Cache-Control`, no `Vary`, no `ETag`, i.e. uncacheable at every layer.
+ * Declarative response caching. Omitted → no `Vary` and no `ETag` (unless
+ * `etag: true`), and a GET/HEAD that may carry a viewer's data (any route that
+ * resolves a session, or any request that carries a session cookie) gets
+ * {@link DEFAULT_PRIVATE_CACHE_CONTROL} when the handler set no `Cache-Control`
+ * of its own.
+ *
+ * A response with NO `Cache-Control` is not "uncacheable at every layer": a CDN
+ * rule that makes a path cache-eligible falls back to the CDN's default TTL for
+ * it (Cloudflare stores a 200 for about two hours). A per-user body must
+ * therefore say `private` itself, which is what that default does (web cache
+ * deception, security audit 2026-12).
  *
  * `visibility` is the safety-critical field and deliberately has **no default**:
  * a handler must SAY whether its response is per-user. `'private'` responses are
@@ -191,6 +200,20 @@ export interface CacheSpec {
  * where the guard should win.
  */
 const MAX_ETAG_BYTES = 256 * 1024;
+
+/**
+ * What a GET/HEAD that may carry a viewer's data gets when its route declares no
+ * `cache` and the handler set no `Cache-Control` itself: no shared cache may
+ * store it, and the browser does not keep a copy on disk either.
+ */
+export const DEFAULT_PRIVATE_CACHE_CONTROL = 'private, no-store';
+/**
+ * The same default for a route that opted into `etag` without a `cache` spec:
+ * `no-store` would stop the browser keeping the copy it revalidates, so the
+ * conditional request (and its 304) would never happen. `no-cache` keeps every
+ * shared cache out (`private`) while letting the browser revalidate.
+ */
+export const DEFAULT_PRIVATE_REVALIDATE_CACHE_CONTROL = 'private, no-cache';
 
 /** Cacheable request methods — a mutation never gets a cache header. */
 function isCacheableMethod(method: string): boolean {
@@ -522,6 +545,9 @@ export interface HandlerOptions<
    *
    * Applied to **successful GET/HEAD responses only** — never to a mutation,
    * never to a 4xx/5xx. An invalid or unsafe declaration throws at module load.
+   * Omitted on a route that resolves a session (or on a request that carries a
+   * session cookie), a GET/HEAD the handler left without `Cache-Control` gets
+   * `private, no-store` (`private, no-cache` with `etag: true`).
    *
    * ```ts
    * GET: defineHandler(
@@ -933,9 +959,27 @@ export function defineHandler<
       // error is the kind of bug that is invisible locally and permanent at the
       // edge, so the gate is the method AND the status, checked here rather than
       // trusted to each route.
+      //
+      // The one header added outside that gate is the private default: a GET/HEAD
+      // that may carry a viewer's data and says nothing about caching is marked
+      // `private` (whatever its status), so no CDN rule can store it under a URL
+      // an attacker chose (web cache deception). A header the handler set wins.
+      const privateDefault =
+        !options.cache &&
+        isCacheableMethod(request.method) &&
+        (mode !== 'none' || hasSessionCookie(request.headers)) &&
+        !response.headers.has('cache-control')
+          ? {
+              'cache-control': wantsEtag
+                ? DEFAULT_PRIVATE_REVALIDATE_CACHE_CONTROL
+                : DEFAULT_PRIVATE_CACHE_CONTROL,
+            }
+          : null;
+      if (privateDefault) response = withHeaders(response, privateDefault);
+
       if (!isCacheableMethod(request.method) || !response.ok) return response;
 
-      const cacheHeaders = options.cache ? buildCacheHeaders(options.cache) : null;
+      const cacheHeaders = options.cache ? buildCacheHeaders(options.cache) : privateDefault;
 
       if (wantsEtag && response.status === 200) {
         const etag = await weakEtag(response);
