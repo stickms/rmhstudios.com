@@ -18,6 +18,10 @@
  * only under it (components/feed/StudyPending.tsx, components/ui/RoutePending.tsx `HeldBodyPending`). That chrome was on
  * screen through the load, so it stays put: only what replaced the skeleton takes the fade. The column's held parts
  * are `.page-heading` and anything marked `data-route-held`; every other branch beside them takes the fade, as a whole.
+ *
+ * A held pending view reached from another place is that place's first frame, so the place's fade runs when it appears
+ * (`pendingPlaceArrives`), and the page that replaces it is `'held'`, not a second `'site'` fade: the shell's own fade
+ * on a change of place (`placeShown`) stands down for a place whose pending view already arrived.
  */
 import { motionStill } from '@/lib/appearance/prefs';
 import { DURATION } from '@/lib/motion';
@@ -107,4 +111,40 @@ export function markRouteArrival(kind: 'site' | 'app' | 'held') {
     delete root.dataset.routeArrival;
     clearParts();
   }, WINDOW_MS);
+}
+
+/** The top-level place a path is in (`/explore/games` and `/explore` are one place, `/u/marta` another). */
+export function placeOf(pathname: string): string {
+  return pathname.split('/')[1] ?? '';
+}
+
+/** The place the shell last drew, and a place whose held pending view is on screen ahead of its page. */
+let shownPlace: string | undefined;
+let pendingPlace: string | undefined;
+
+/**
+ * The shell's rendered place (components/shell/ShellEffects.tsx). True when that place's pending view already arrived
+ * and took the place's fade, so the shell does not fade the page a second time.
+ */
+export function placeShown(place: string): boolean {
+  const arrived = pendingPlace === place;
+  shownPlace = place;
+  pendingPlace = undefined;
+  return arrived;
+}
+
+/** A held pending view appears: from another place it is that place arriving, and takes the place's one fade. */
+export function pendingPlaceArrives(place: string) {
+  if (shownPlace === undefined || shownPlace === place) return;
+  pendingPlace = place;
+  markRouteArrival('site');
+}
+
+/**
+ * A held pending view goes. Its page replaces it (`'held'`); a navigation that went elsewhere instead (the address no
+ * longer in its place) leaves no claim behind for a later arrival there.
+ */
+export function pendingPlaceLeaves(place: string) {
+  if (typeof location !== 'undefined' && placeOf(location.pathname) !== place) pendingPlace = undefined;
+  markRouteArrival('held');
 }

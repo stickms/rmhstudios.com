@@ -7,7 +7,14 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ARRIVE_PART, arrivingParts, markRouteArrival } from '../route-arrival';
+import {
+  ARRIVE_PART,
+  arrivingParts,
+  markRouteArrival,
+  pendingPlaceArrives,
+  pendingPlaceLeaves,
+  placeShown,
+} from '../route-arrival';
 
 interface FakeEl {
   name: string;
@@ -106,6 +113,48 @@ describe("page arrival 'held': the chrome that was on screen through the load st
   });
 });
 
+describe('a held pending view reached from another place is the place arriving', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+  const stub = (pathname: string) => {
+    vi.useFakeTimers();
+    const root = { dataset: {} as Record<string, string>, getAttribute: () => null };
+    vi.stubGlobal('document', { documentElement: root, getElementById: () => null, body: null });
+    vi.stubGlobal('location', { pathname });
+    return root;
+  };
+
+  it('fades as it appears, then lands held, with no second fade from the shell', () => {
+    const root = stub('/study');
+    placeShown('news');
+    pendingPlaceArrives('study');
+    expect(root.dataset.routeArrival).toBe('site');
+    vi.advanceTimersByTime(320);
+    pendingPlaceLeaves('study');
+    expect(root.dataset.routeArrival).toBe('held');
+    expect(placeShown('study')).toBe(true);
+  });
+
+  it('within its own place, the view takes no fade of its own', () => {
+    const root = stub('/study/browse');
+    placeShown('study');
+    pendingPlaceArrives('study');
+    expect(root.dataset.routeArrival).toBeUndefined();
+    pendingPlaceLeaves('study');
+    expect(placeShown('study')).toBe(false);
+  });
+
+  it('a navigation that went elsewhere leaves no claim for a later arrival', () => {
+    stub('/news');
+    placeShown('news');
+    pendingPlaceArrives('study');
+    pendingPlaceLeaves('study');
+    expect(placeShown('study')).toBe(false);
+  });
+});
+
 describe('the study section and /create keep their title and strip through a slow load', () => {
   const read = (p: string) => readFileSync(join(__dirname, '../..', p), 'utf8');
   it('each study route with a strip has its own pending view, loaded lazily', () => {
@@ -118,7 +167,18 @@ describe('the study section and /create keep their title and strip through a slo
     }
     const pending = read('components/feed/StudyPending.tsx');
     expect(pending).toContain('<StudyTabs active={active} />');
-    expect(pending).toContain("markRouteArrival('held')");
+    expect(pending).toContain("pendingPlaceArrives('study');");
+    expect(pending).toContain("return () => pendingPlaceLeaves('study');");
+  });
+
+  it('their pending views load at startup, so none can suspend out of the shell', () => {
+    const router = read('app/router.tsx');
+    expect(router).toContain('void heldBodyPending.preload?.();');
+    expect(router).toContain('void preloadStudyPending();');
+    const route = read('components/feed/study-pending-route.ts');
+    for (const name of ['StudyDecksPending', 'StudyBrowsePending', 'StudyStatsPending']) {
+      expect(route).toContain(`${name}: lazyRouteComponent(load, '${name}')`);
+    }
   });
 
   it('the strips are held, and /create’s child routes draw rows only under the layout', () => {

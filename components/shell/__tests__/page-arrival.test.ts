@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { placeOf } from '../ShellEffects';
+import { placeOf } from '@/lib/route-arrival';
 
 const read = (p: string) => readFileSync(join(__dirname, '..', '..', '..', p), 'utf8');
 
