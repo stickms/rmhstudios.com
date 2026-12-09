@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { assignShards, readTimings, type Timings } from '../../vitest.sequencer.mjs';
-import { parseLogs } from '../../scripts/ci/vitest-timings.mjs';
+import { parseArguments, parseLogs } from '../../scripts/ci/vitest-timings.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const files = Array.from({ length: 50 }, (_, i) => `lib/__tests__/f${String(i).padStart(2, '0')}.test.ts`);
@@ -67,6 +67,16 @@ describe('the duration sequencer', () => {
       files: { 'lib/__tests__/a.test.ts': 3000, 'lib/b.test.tsx': 1000 },
       overheadMs: 2000,
     });
+  });
+
+  it('reads every log on the command line, with or without --source', () => {
+    expect(parseArguments(['one.log'])).toEqual({ logs: ['one.log'], source: '' });
+    expect(parseArguments(['one.log', 'two.log'])).toEqual({ logs: ['one.log', 'two.log'], source: '' });
+    expect(parseArguments(['one.log', '--source', '48266949541', 'two.log'])).toEqual({
+      logs: ['one.log', 'two.log'],
+      source: '48266949541',
+    });
+    expect(parseArguments(['--source=48266949541', 'one.log'])).toEqual({ logs: ['one.log'], source: '48266949541' });
   });
 
   it('is the sequencer of the main suite', () => {

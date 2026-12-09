@@ -15,6 +15,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { parseArgs } from 'node:util';
 
 // eslint-disable-next-line no-control-regex -- the logs carry the reporter's colour codes
 const ANSI = /\u001b\[[0-9;]*m/g;
@@ -59,10 +60,21 @@ export function parseLogs(texts) {
   return { files, overheadMs };
 }
 
+/**
+ * The log files and the `--source` label in the command line; `--source` is optional and may come anywhere.
+ * @param {string[]} argv
+ */
+export function parseArguments(argv) {
+  const { values, positionals } = parseArgs({
+    args: argv,
+    options: { source: { type: 'string', default: '' } },
+    allowPositionals: true,
+  });
+  return { logs: positionals, source: values.source };
+}
+
 function main(argv) {
-  const sourceAt = argv.indexOf('--source');
-  const source = sourceAt === -1 ? '' : argv[sourceAt + 1];
-  const logs = argv.filter((arg, i) => arg !== '--source' && i !== sourceAt + 1);
+  const { logs, source } = parseArguments(argv);
   if (logs.length === 0) {
     console.error('usage: vitest-timings.mjs <log file> [...] [--source "<run id>"]');
     process.exit(2);
