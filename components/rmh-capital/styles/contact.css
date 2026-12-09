@@ -372,6 +372,10 @@ html[dir='rtl'] .rmhc-root .rc-field select {
   .rmhc-root .rc-contact-h1 {
     font-size: min(calc(var(--rc-h) * 0.15), 21vw);
   }
+  /* The right-to-left face sets the word wider: a smaller size keeps it inside the page padding. */
+  html[dir='rtl'] .rmhc-root .rc-contact-h1 {
+    font-size: min(calc(var(--rc-h) * 0.15), 18.5vw);
+  }
   .rmhc-root .rc-contact-lede {
     font-size: 1.3125rem;
   }

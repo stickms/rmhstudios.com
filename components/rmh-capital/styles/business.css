@@ -564,3 +564,46 @@
     font-size: 1rem;
   }
 }
+
+/* Two tickets on a phone (Investment Banking, Management Consulting): closer cards, and the neighbours side by side
+   on one row, so the whole stop ends above the capsule. */
+@media (max-width: 819px) {
+  .rmhc-root .rc-biz-deals:has(> li + li) {
+    gap: 10px;
+  }
+  .rmhc-root .rc-biz-deals:has(> li + li) .rc-ticket {
+    padding: 14px 16px 12px;
+    row-gap: 4px;
+  }
+  .rmhc-root .rc-biz-deals:has(> li + li) .rc-ticket-parties {
+    font-size: 1.1875rem;
+  }
+  .rmhc-root .rc-biz-deals:has(> li + li) ~ .rc-biz-neigh {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 16px;
+    margin-block-start: 12px;
+  }
+  .rmhc-root .rc-biz-deals:has(> li + li) ~ .rc-biz-neigh .rc-biz-neighbour,
+  .rmhc-root .rc-biz-deals:has(> li + li) ~ .rc-biz-neigh .rc-biz-neighbour[rel='next'] {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-block-size: 44px;
+    padding-block: 8px 0;
+    border-block-start: 0;
+  }
+  .rmhc-root .rc-biz-deals:has(> li + li) ~ .rc-biz-neigh .rc-biz-neighbour[rel='next'] {
+    grid-column: 2;
+  }
+  .rmhc-root .rc-biz-deals:has(> li + li) ~ .rc-biz-neigh .rc-biz-neighbour-k {
+    inline-size: auto;
+  }
+  .rmhc-root .rc-biz-deals:has(> li + li) ~ .rc-biz-neigh .rc-biz-neighbour-name {
+    font-size: min(clamp(1.5rem, calc(var(--rc-h) * 0.06), 2.5rem), 11cqi);
+  }
+}
+@media (max-width: 819px) and (max-height: 719px) {
+  .rmhc-root .rc-biz-deals:has(> li + li) .rc-ticket-what {
+    display: none;
+  }
+}

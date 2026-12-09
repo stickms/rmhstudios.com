@@ -55,6 +55,7 @@
   inline-size: 13px;
   block-size: 13px;
   border-radius: 50%;
+  corner-shape: round;
   background: var(--rc-ink);
   box-shadow: 0 0 0 4px var(--rc-paper);
 }

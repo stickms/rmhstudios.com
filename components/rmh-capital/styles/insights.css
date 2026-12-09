@@ -57,6 +57,9 @@
 .rmhc-root .rc-ins-time-link {
   color: inherit;
   cursor: pointer;
+}
+/* The ring is drawn on the dot (below), so the link itself draws none. */
+.rmhc-root .rc-ins-time-link:focus-visible {
   outline: none;
 }
 .rmhc-root .rc-ins-time-hit {

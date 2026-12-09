@@ -290,7 +290,7 @@
   outline: 2px solid var(--rc-gl-ring);
   outline-offset: 1px;
 }
-.rmhc-root .rc-cap-mid[data-rc-pointer] {
+.rmhc-root .rc-cap-mid[data-rc-pointer]:focus {
   outline: none;
 }
 .rmhc-root .rc-cap-mid[data-rc-dragging] {
@@ -390,6 +390,7 @@
   inline-size: 8px;
   block-size: 8px;
   border-radius: 50%;
+  corner-shape: round;
   background: var(--rc-signal);
   box-shadow: 0 0 0 2px rgb(var(--rc-gl-clear));
   transform: translateX(calc(-4px * var(--rc-dir)));

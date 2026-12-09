@@ -78,6 +78,7 @@ html[dir='rtl'] .rmhc-root .rc-arc-line {
   inset-inline-start: 50%;
   inset-block-start: calc(var(--rc-y) * 1%);
   border-radius: 50%;
+  corner-shape: round;
   pointer-events: none;
 }
 .rmhc-root .rc-arc-dot {
