@@ -159,7 +159,6 @@ const KNOWN_UNWRAPPED: readonly string[] = [
   'app/routes/api/rmhladder/resume/$id/analyze.ts',
   'app/routes/api/rmhladder/resume/$id/confirm.ts',
   'app/routes/api/shop/purchase.ts',
-  'app/routes/api/spaces/$id/index.ts',
   'app/routes/api/tournaments/$id/cancel.ts',
   'app/routes/api/tournaments/$id/register.ts',
   'app/routes/api/tournaments/$id/start.ts',

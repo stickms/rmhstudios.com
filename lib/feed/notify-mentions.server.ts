@@ -20,6 +20,7 @@ import { parseHandles } from "@/lib/feed/mentions";
 import { canViewPost } from "@/lib/feed/audience.server";
 import { postConversationKey } from "@/lib/feed/conversation-controls.server";
 import { getConversationPrefs, shouldDeliver } from "@/lib/notify/conversation-prefs.server";
+import { getBlockedAuthorIds } from "@/lib/moderation.server";
 
 export interface MentionAuthor {
   id: string;
@@ -45,7 +46,14 @@ export async function notifyMentions(input: NotifyMentionsInput): Promise<void> 
   if (handles.length === 0) return;
 
   // perf: index-backed lower(handle) match instead of per-handle ILIKE (seq scan).
-  const mentioned = await findUsersByHandles(handles, { excludeUserId: input.author.id }); // never self-notify
+  const found = await findUsersByHandles(handles, { excludeUserId: input.author.id }); // never self-notify
+  if (found.length === 0) return;
+
+  // A block in either direction means the author cannot reach that user: drop them before the live toast as well
+  // as the stored notification (createNotification checks too, but the toast below does not go through it). One
+  // cached read of the author's block set covers every handle in the text.
+  const blocked = new Set(await getBlockedAuthorIds(input.author.id));
+  const mentioned = blocked.size ? found.filter((m) => !blocked.has(m.id)) : found;
   if (mentioned.length === 0) return;
 
   // A mention must not carry a post's text (preview + link) to someone who may not

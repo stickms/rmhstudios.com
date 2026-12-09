@@ -17,6 +17,9 @@ const src = (rel: string) => readFileSync(join(root, rel), 'utf8');
  * they write the flag, return a just-created (unread) message, or mark the viewer's own unread rows read.
  */
 const NOT_A_READ_PATH = new Set([
+  // Its page comes from `loadThreadPage` (mutations.server.ts, listed above), which masks receipts; the file itself
+  // only marks the viewer's own unread rows read.
+  'lib/messages/api/messages.$conversationId.server.ts',
   'lib/messages/send.server.ts',
   'lib/messages/voice.server.ts',
   'lib/messages/requests.server.ts',

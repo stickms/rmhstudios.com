@@ -77,6 +77,12 @@ export const RESTRICTION_ENFORCEMENT_PATHS: readonly RestrictionPath[] = [
     feature: 'message',
     via: { guard: 'guardGroupAccount', definedIn: 'lib/messages/send.server.ts' },
   },
+  // Creating a group writes its name and pulls the chosen members in.
+  {
+    path: 'lib/group-chat/api/group-chats.server.ts',
+    feature: 'message',
+    via: { guard: 'guardGroupAccount', definedIn: 'lib/messages/send.server.ts' },
+  },
   { path: 'lib/rideshare/api/rideshare.rides.$id.messages.server.ts', feature: 'message' },
   // An edit replaces what the other side reads.
   { path: 'lib/messages/api/messages.$conversationId.edit.server.ts', feature: 'message' },

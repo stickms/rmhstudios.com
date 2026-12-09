@@ -102,7 +102,6 @@ export const GIF_ALT_READ_PATHS: readonly string[] = [
   'lib/messages/voice.server.ts',
   'lib/messages/scheduled.server.ts',
   'lib/messages/api/messages.server.ts',
-  'lib/messages/api/messages.$conversationId.server.ts',
   'lib/group-chat/serialize.server.ts',
   'lib/group-chat/api/group-chats.$id.messages.server.ts',
   'lib/chat-plus/post.server.ts',
