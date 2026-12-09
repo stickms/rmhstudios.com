@@ -1,3 +1,4 @@
+import './shop.css';
 import { useRefusalText } from '@/components/errors/useRefusalText';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -124,17 +125,19 @@ export function ShopPanel({
 
   return (
     <div className="flex flex-col gap-4 pt-4">
-      <Tabs
-        aria-label={t('shop-categories-label', {
-          defaultValue: 'Shop categories',
-        })}
-        value={kind}
-        onChange={(id) => setKind(id as ShopItemKind)}
-        tabs={KIND_ORDER.map((k) => ({
-          id: k,
-          label: kindLabel(t, k),
-        }))}
-      />
+      <div className="shop-kinds">
+        <Tabs
+          aria-label={t('shop-categories-label', {
+            defaultValue: 'Shop categories',
+          })}
+          value={kind}
+          onChange={(id) => setKind(id as ShopItemKind)}
+          tabs={KIND_ORDER.map((k) => ({
+            id: k,
+            label: kindLabel(t, k),
+          }))}
+        />
+      </div>
 
       <div data-slot="page-controls" className="flex flex-wrap items-center gap-x-3 gap-y-2">
         {signedIn ? (

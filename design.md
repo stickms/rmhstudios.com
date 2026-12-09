@@ -43,17 +43,17 @@ a rule.
 
 ## 1. What every page owes the reader
 
-| Owed                      | What it means                                                                                                                                                                                                                                                                                                           |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Readable**              | Every text pair holds 4.5:1 against what it sits on, and every control boundary 3:1, in every theme the page appears in. Text over a picture, a gradient or a canvas is measured at its worst point.                                                                                                                    |
-| **Not colour alone**      | A state (on, unread, error, live) is never shown by colour alone: it has a glyph, a label, a weight or a position too. The colour-vision modes retint success and danger.                                                                                                                                               |
-| **Keyboard and reader**   | Everything a pointer can do, a keyboard can do. Every control has a name for a screen reader. The focus ring (`outline: 2px solid var(--site-text); outline-offset: 2px`) is visible on whatever it lands on and is never suppressed. The skip link stays the first focusable element.                                  |
-| **Touch**                 | A touch target is 44 by 44px, even where the visible control is smaller. One exception, for a fine pointer only: rows in a dense list that touch one another (the desktop stem's places, 38px, 34px on a short window) may take their pitch as the target, which stays over WCAG 2.5.8's 24px; under `(pointer: coarse)` they are 44px. |
-| **A still path**          | Under the Globe motion setting Still (`motionStill()` in `lib/appearance/prefs.ts`) the page is still and complete: nothing is lost with the motion. A loop stops when the tab is hidden, when it is off screen and when nothing is moving.                                                                             |
-| **Every theme**           | Colours and radii come from tokens (section 2), so Day, Night, every bought theme and the colour-vision modes reach the page. A design that needs its own palette defines a scoped variable group and binds it in `@theme inline`; it does not type colours into class strings.                                         |
-| **Every language**        | Every string goes through `t()` with a literal `defaultValue`, and a change of wording is a new key. Layout uses logical properties (`ps-*`, `ms-*`, `border-s`, `inset-inline-start`) so `ar` mirrors.                                                                                                                 |
-| **A cost that is stated** | What a feature adds in bytes, frame time and long tasks is measured and written in its pull request, and the budgets hold (`scripts/check-bundle-budget.ts`, `performance-guardrails.test.ts`, `filter-cost-budget.test.ts`). WebGL and canvas have a fallback for no context and for a weak device (`lib/low-end.ts`). |
-| **The shared controls**   | A button, a field, a tab strip, a dialog, a menu and a toast come from `components/ui/`. A page does not hand-write a second copy; a design that needs a control the kit lacks adds it to the kit. A `_site` page sits in the shell and takes its frame from `PageLayout` or `PageFrame`.                               |
+| Owed                      | What it means                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Readable**              | Every text pair holds 4.5:1 against what it sits on, and every control boundary 3:1, in every theme the page appears in. Text over a picture, a gradient or a canvas is measured at its worst point.                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| **Not colour alone**      | A state (on, unread, error, live) is never shown by colour alone: it has a glyph, a label, a weight or a position too. The colour-vision modes retint success and danger.                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| **Keyboard and reader**   | Everything a pointer can do, a keyboard can do. Every control has a name for a screen reader. The focus ring (`outline: 2px solid var(--site-text); outline-offset: 2px`) is visible on whatever it lands on and is never suppressed. The skip link stays the first focusable element.                                                                                                                                                                                                                                                                                                                                                         |
+| **Touch**                 | A touch target is 44 by 44px, even where the visible control is smaller. One exception, for a fine pointer only: rows in a dense list that touch one another (the desktop stem's places, 38px, 34px on a short window) may take their pitch as the target, which stays over WCAG 2.5.8's 24px; under `(pointer: coarse)` they are 44px. A second, for a map whose marks sit closer than 44px (Explore's web): each mark takes a 24px hit area and the node's own box takes no pointer, so the browser's touch adjustment picks the mark nearest the finger, and every mark is also a 44px row elsewhere on the page (WCAG 2.5.8's equivalent). |
+| **A still path**          | Under the Globe motion setting Still (`motionStill()` in `lib/appearance/prefs.ts`) the page is still and complete: nothing is lost with the motion. A loop stops when the tab is hidden, when it is off screen and when nothing is moving.                                                                                                                                                                                                                                                                                                                                                                                                    |
+| **Every theme**           | Colours and radii come from tokens (section 2), so Day, Night, every bought theme and the colour-vision modes reach the page. A design that needs its own palette defines a scoped variable group and binds it in `@theme inline`; it does not type colours into class strings.                                                                                                                                                                                                                                                                                                                                                                |
+| **Every language**        | Every string goes through `t()` with a literal `defaultValue`, and a change of wording is a new key. Layout uses logical properties (`ps-*`, `ms-*`, `border-s`, `inset-inline-start`) so `ar` mirrors.                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| **A cost that is stated** | What a feature adds in bytes, frame time and long tasks is measured and written in its pull request, and the budgets hold (`scripts/check-bundle-budget.ts`, `performance-guardrails.test.ts`, `filter-cost-budget.test.ts`). WebGL and canvas have a fallback for no context and for a weak device (`lib/low-end.ts`).                                                                                                                                                                                                                                                                                                                        |
+| **The shared controls**   | A button, a field, a tab strip, a dialog, a menu and a toast come from `components/ui/`. A page does not hand-write a second copy; a design that needs a control the kit lacks adds it to the kit. A `_site` page sits in the shell and takes its frame from `PageLayout` or `PageFrame`.                                                                                                                                                                                                                                                                                                                                                      |
 
 Everything else is the design's to decide: colour, depth, material, type, layout and motion.
 
@@ -127,10 +127,9 @@ the owner's 2026-11-19 decision for that catalogue: at most three colours, neigh
 ## 3. Type
 
 On the site tier the shared faces are **DM Sans** and **DM Mono** for timestamps, counts and small data (owner,
-2026-11-23). A reader may
-choose their own main, reading and mono faces from the catalogue in `lib/appearance/fonts.ts`; post and article text
-(`t-post`, `t-prose`) is set in `--site-font-reading`, which follows the main face unless they split them. Seven classes
-carry the shared scale (`app/styles/steel-type.css`):
+2026-11-23). A reader may choose their own main, reading and mono faces from the catalogue in `lib/appearance/fonts.ts`;
+post and article text (`t-post`, `t-prose`) is set in `--site-font-reading`, which follows the main face unless they
+split them. Seven classes carry the shared scale (`app/styles/steel-type.css`):
 
 | Class       | Size / line    | Weight     | Tracking | Use                           |
 | ----------- | -------------- | ---------- | -------- | ----------------------------- |
@@ -153,9 +152,9 @@ Sans, and Elections replaces the text face. What holds for every unit, site page
 
 - **Three families and three widths at most.** A unit (a feature, or a microsite with its own route) uses at most three
   font families (the first face each declaration names; fallbacks do not count) and at most three distinct widths
-  (`font-stretch` values, or `wdth` in `font-variation-settings`).
-  One variable family at a dozen widths reads as a dozen faces. `lib/__tests__/type-ratchet.test.ts` counts both;
-  units over the cap today are listed in its baseline, and their counts may only go down.
+  (`font-stretch` values, or `wdth` in `font-variation-settings`). One variable family at a dozen widths reads as a
+  dozen faces. `lib/__tests__/type-ratchet.test.ts` counts both; units over the cap today are listed in its baseline,
+  and their counts may only go down.
 - **Self-hosted, credited, readable before it arrives.** A new face is vendored with its licence text, gets a row in
   `app/fonts/CREDITS.md` (SR4) and loads with `font-display: swap` and a metric-matched fallback.
 - **The reading rules.** A readable measure and line height, and underlined links in running text, whatever the face.
@@ -168,9 +167,9 @@ the work again.
 - **The shell.** Every `_site` page sits in `components/shell/SiteShell.tsx`: the sections and the docked globe at the
   window's edge on desktop, the globe on a phone, an optional margin; `/sections` is the no-script list. On desktop
   every page has the same column, centred on the window between the stem and an end track of the same width (the
-  margin's, empty under `NoMargin`); a page does not widen it (`components/shell/site-shell.css`). `PageLayout`
-  supplies the title block and the content column, `PageFrame` the column alone. A page adds no `px-*` wrapper under
-  them: the frame already pads it (`lib/__tests__/page-gutter.test.ts`).
+  margin's, empty under `NoMargin`); a page does not widen it (`components/shell/site-shell.css`). `PageLayout` supplies
+  the title block and the content column, `PageFrame` the column alone. A page adds no `px-*` wrapper under them: the
+  frame already pads it (`lib/__tests__/page-gutter.test.ts`).
 - **Controls** (`components/ui/`). Button (`default`, `primary`, `ghost`, `danger`), IconButton, Input, Select,
   Textarea, Tabs, Switch, Slider, Dialog, Sheet, Menu, EmptyState, Skeleton, `useConfirm`, toasts. A ghost text button
   has no box at rest, so its words sit flush with the copy around it; it is underlined at rest so it reads as a control,
@@ -202,9 +201,9 @@ the work again.
   `color-vision-a11y.test.ts`, `ios-edge-contract.test.ts`, `raf-loop-allowlist.test.ts` (every frame loop has a stop
   condition), `filter-cost-budget.test.ts`, `performance-guardrails.test.ts` and the i18n gates.
 - Three gates hold the parts of this file that used to be remembered: `design-references.test.ts` (every unit has a
-  `REFERENCES.md` naming three references, section 8), `type-ratchet.test.ts` (three families and three widths per
-  unit, section 3) and `words-ratchet.test.ts` (the patterns section 6 bans, in the English catalogs). Each has a
-  baseline of what was already there on 2026-12-08, and a baseline only shrinks.
+  `REFERENCES.md` naming three references, section 8), `type-ratchet.test.ts` (three families and three widths per unit,
+  section 3) and `words-ratchet.test.ts` (the patterns section 6 bans, in the English catalogs). Each has a baseline of
+  what was already there on 2026-12-08, and a baseline only shrinks.
 - The lint rules `local/no-raw-palette-color` (colours come from tokens or a scoped variable group),
   `local/no-hardcoded-radius` (radii come from tokens), `local/no-arbitrary-type-size`, `local/no-inline-motion`,
   `local/no-transition-all` and `local/no-dead-animate-classes`. The files that still break the first two are in
@@ -288,11 +287,11 @@ picture libraries, each with its licence and what may be done with it. It also s
 - **Bring it in, and keep the shelf** (SR6, SR7). Assets are committed or published to the site's own asset channels and
   pass through its pipelines, never hot-linked; a new source joins the shelf in the same commit.
 
-SR1 has a file. A unit's references live in `REFERENCES.md` in its `features/<name>/` or `components/<name>/` folder:
-at least three list items, each with an `https` link and what was taken from it, from three different sites. A unit is a
+SR1 has a file. A unit's references live in `REFERENCES.md` in its `features/<name>/` or `components/<name>/` folder: at
+least three list items, each with an `https` link and what was taken from it, from three different sites. A unit is a
 feature folder or a microsite with its own route; `lib/__tests__/design-units.ts` lists them, and a microsite whose
-folder name differs from its route is added to its table. `lib/__tests__/design-references.test.ts`
-fails a unit without one; the units that had none on 2026-12-08 are in its baseline, which only shrinks.
+folder name differs from its route is added to its table. `lib/__tests__/design-references.test.ts` fails a unit without
+one; the units that had none on 2026-12-08 are in its baseline, which only shrinks.
 
 `lib/__tests__/design-sources.test.ts` holds the shelf's shape and fails a new asset folder under `public/` that has no
 record.
