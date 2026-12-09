@@ -24,6 +24,7 @@ import { cookieConsentStep } from './cookie-consent';
 import { delightStep } from './delight';
 import { fontsStep } from './fonts';
 import { localeStep } from './locale';
+import { marginListsStep } from './margin-lists';
 import { mediaRevealStep } from './media-reveal';
 import { platformStep } from './platform';
 import { themeStep } from './theme';
@@ -45,6 +46,8 @@ export const PREPAINT_STEPS: ReadonlyArray<{ name: string; run: PrepaintStep; di
     { name: 'delight', run: delightStep, discord: true },
     { name: 'locale', run: localeStep, discord: true },
     { name: 'cookie-consent', run: cookieConsentStep, discord: false },
+    // The margin's lists reserve the rows this device last saw (the Discord head has no margin).
+    { name: 'margin-lists', run: marginListsStep, discord: false },
   ];
 
 export function prepaint(ctx: PrepaintCtx): void {

@@ -164,7 +164,9 @@ Motion is a design's to choose. What it owes:
   router's pending page giving way) takes ONE fade on its content column (`markRouteArrival`, `route-arrive`): it starts
   at 40% so the frame that swaps the old page out is never blank, and the inner `arrive` fades and the swap reveal stand
   down for that commit so two opacity fades never multiply. A block that mounts late (the library's reading strip) holds
-  its space from the first paint with a reserve of its own shape. A block that may turn out empty reserves only what
+  its space from the first paint with a reserve of its own shape; where its size varies (the margin's Trending and Who
+  to follow) the server draws the reserve at its largest and a pre-paint step shows the rows this device last saw
+  (`lib/prepaint/margin-lists.ts`), so nothing under it moves when it lands. A block that may turn out empty reserves only what
   this device last saw (the library's Continue reading row draws its covers' placeholders only for a member it has seen
   with books, and otherwise arrives with its own fade), so a placeholder never gives way to nothing and pulls the page
   up. What was on screen through the load (a column's title, its tab strip) stays put: only what replaced the skeleton

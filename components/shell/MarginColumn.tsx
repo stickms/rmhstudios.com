@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { MarginActions } from './MarginActions';
 import { MarginFooter } from './MarginFooter';
+import { MarginListsReserve } from './MarginListsReserve';
 import { ShellAccount } from './ShellAccount';
 import { TakeoverRail, takeoverFor } from './margin-takeover';
 import { trackNotesMore } from './notes-more';
@@ -149,11 +150,19 @@ export function MarginColumn() {
             )}
             <ShellAccount />
           </div>
-          {displayed && !quiet && (
-            <ArrivalSuspense>
-              <MarginLists />
-            </ArrivalSuspense>
-          )}
+          {/* The lists' space is held from the first paint, on the server too (MarginListsReserve), and the lists take
+              it over in place: their chunk and their data land about 200ms after the page, and mounting into nothing
+              they pushed the dock under them down. The chunk is fetched only where the margin is displayed. The
+              reserve gives way to the lists' own reserve, so the swap takes no fade (`wrap={false}`); the rows fade
+              when the data lands (MarginLists). */}
+          {!quiet &&
+            (displayed ? (
+              <ArrivalSuspense fallback={<MarginListsReserve />} wrap={false}>
+                <MarginLists />
+              </ArrivalSuspense>
+            ) : (
+              <MarginListsReserve />
+            ))}
           <div ref={setSlot} className="site-margin__page" />
         </div>
         <MarginDock past={past} />
