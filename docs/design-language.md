@@ -157,7 +157,9 @@ Motion is a design's to choose. What it owes:
   landed a commit after the marker). A strip that is not `Tabs` (a game's own, `FilterChips`) uses `useTabGlide` and
   `GlideIndicator` from `components/ui/use-tab-glide.tsx` with its own line or droplet. The app tier's raised thumb
   glides the same way (the active tab draws it at rest; the indicator is drawn from the same `--tab-thumb-*` material
-  and corner), with no framer-motion.
+  and corner), with no framer-motion. A strip wider than its column brings a focused tab into view at once for the
+  keyboard, but not for a press: the press focuses the tab before its release, and scrolling a part-hidden edge tab
+  out from under the pointer lost the pick, so the pick's own smooth reveal brings it in after the click lands.
 - **Arrival.** Content that arrives after the view has painted fades in over 160 ms, opacity only (owner, 2026-11-14):
   `useArrival`, `ArrivalSuspense`, `useArrivingKeys` in `components/ui/arrive.tsx`, held by `arrival-coverage.test.ts`.
   The loading state holds the content's shape so nothing shifts. A page arriving (a move to another place, or the
