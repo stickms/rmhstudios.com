@@ -296,3 +296,62 @@ describe('safeFetch — redirect re-validation', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('safeFetch — the timeout covers the body', () => {
+  /** A body that sends one chunk and then nothing, erroring only when the request's signal aborts (as undici does). */
+  function stallingBody(signal: AbortSignal): ReadableStream<Uint8Array> {
+    return new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new Uint8Array([1]));
+        signal.addEventListener('abort', () => controller.error(new DOMException('aborted', 'AbortError')), {
+          once: true,
+        });
+      },
+    });
+  }
+
+  beforeEach(() => {
+    lookupMock.mockResolvedValue([{ address: '93.184.216.34', family: 4 }]);
+  });
+
+  it('aborts a body that trickles past the deadline after the headers arrived', async () => {
+    fetchMock.mockImplementation(async (_url: string, init: { signal: AbortSignal }) =>
+      res({ status: 200, body: stallingBody(init.signal) }),
+    );
+    const out = await safeFetch('https://slow.example/', { timeoutMs: 60 });
+    const started = Date.now();
+    await expect(out.arrayBuffer()).rejects.toThrow();
+    expect(Date.now() - started).toBeLessThan(2_000);
+  });
+
+  it('disarms the deadline once the body has been read', async () => {
+    let signal: AbortSignal | undefined;
+    fetchMock.mockImplementation(async (_url: string, init: { signal: AbortSignal }) => {
+      signal = init.signal;
+      return res({
+        status: 200,
+        body: new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.enqueue(new Uint8Array([1, 2, 3]));
+            controller.close();
+          },
+        }),
+      });
+    });
+    const out = await safeFetch('https://fast.example/', { timeoutMs: 40 });
+    expect(new Uint8Array(await out.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3]));
+    await new Promise((r) => setTimeout(r, 80));
+    expect(signal?.aborted).toBe(false);
+  });
+
+  it('forwards a caller abort to a body still being read', async () => {
+    fetchMock.mockImplementation(async (_url: string, init: { signal: AbortSignal }) =>
+      res({ status: 200, body: stallingBody(init.signal) }),
+    );
+    const caller = new AbortController();
+    const out = await safeFetch('https://slow.example/', { timeoutMs: 60_000, signal: caller.signal });
+    const reading = out.arrayBuffer();
+    caller.abort();
+    await expect(reading).rejects.toThrow();
+  });
+});

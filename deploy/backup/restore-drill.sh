@@ -12,8 +12,14 @@
 # Optional:
 #   RESTORE_PG_IMAGE   postgres image (default postgres:16-alpine)
 #   RESTORE_TMPDIR     scratch dir (default /var/tmp)
+#   BACKUP_AGE_IDENTITY  the age identity file (from `age-keygen -pq`) that
+#                      decrypts a `.dump.age` backup (pg-backup.sh with
+#                      BACKUP_AGE_RECIPIENTS_FILE). Required when the newest
+#                      dump is encrypted; keep it off the VPS and bring it only
+#                      to the machine that runs the drill.
 # ─────────────────────────────────────────────────────────────────────────────
 set -euo pipefail
+umask 077
 
 fail() { echo "restore-drill: FATAL: $*" >&2; exit 1; }
 
@@ -37,14 +43,23 @@ s3() { aws --endpoint-url "$ENDPOINT" s3 "$@"; }
 echo "restore-drill: locating newest daily dump…"
 LATEST="$(s3 ls "s3://${R2_BACKUP_BUCKET}/daily/" --recursive | sort | awk 'END {print $4}')"
 [[ -n "$LATEST" ]] || fail "no daily backups found under s3://${R2_BACKUP_BUCKET}/daily/"
-DUMP="${TMPDIR}/restore-drill.dump"
-echo "restore-drill: fetching ${LATEST}"
-s3 cp "s3://${R2_BACKUP_BUCKET}/${LATEST}" "$DUMP"
-
 CID="rmh-restore-drill-$$"
 PW="drill$$"
-cleanup() { docker rm -f "$CID" >/dev/null 2>&1 || true; rm -f "$DUMP"; }
+WORKDIR="$(mktemp -d "${TMPDIR}/restore-drill.XXXXXX")" || fail "could not create a scratch directory under ${TMPDIR}"
+chmod 700 "$WORKDIR"
+cleanup() { docker rm -f "$CID" >/dev/null 2>&1 || true; rm -rf -- "$WORKDIR"; }
 trap cleanup EXIT
+DUMP="${WORKDIR}/restore-drill.dump"
+echo "restore-drill: fetching ${LATEST}"
+if [[ "$LATEST" == *.age ]]; then
+  : "${BACKUP_AGE_IDENTITY:?the newest dump is age-encrypted: set BACKUP_AGE_IDENTITY to its identity file}"
+  command -v age >/dev/null || fail "age not found (age >= 1.3 decrypts the post-quantum recipient)"
+  s3 cp "s3://${R2_BACKUP_BUCKET}/${LATEST}" "${DUMP}.age"
+  age --decrypt -i "$BACKUP_AGE_IDENTITY" -o "$DUMP" "${DUMP}.age"
+  rm -f -- "${DUMP}.age"
+else
+  s3 cp "s3://${R2_BACKUP_BUCKET}/${LATEST}" "$DUMP"
+fi
 
 echo "restore-drill: starting throwaway ${PG_IMAGE} (container ${CID})"
 docker run -d --name "$CID" -e POSTGRES_PASSWORD="$PW" -e POSTGRES_DB=drill "$PG_IMAGE" >/dev/null

@@ -320,6 +320,9 @@ describe('every path that reveals who follows whom is gated', () => {
       'lib/feed/mention-search.server.ts',
       'lib/feed/page-reconcile.server.ts',
       'lib/gifting/birthday.server.ts',
+      // Which of the people being added to a group follow the adder (DM privacy "Followers only"): back-edges to the
+      // adder, answered only as a refusal count.
+      'lib/group-chat/manage.server.ts',
       'lib/playtime/playtime.server.ts',
       'lib/games/meta.server.ts',
       'features/slice-it/api/slice-it.leaderboard.server.ts',

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseCliCallback } from '@/lib/rmhcode/callback';
+import { cliCallbackProblem, parseCliCallback } from '@/lib/rmhcode/callback';
 
 describe('parseCliCallback', () => {
   it('accepts the http loopback URL the CLI builds', () => {
@@ -54,5 +54,14 @@ describe('parseCliCallback', () => {
     url!.searchParams.set('session', 'x//\n');
     expect(url!.protocol).toBe('http:');
     expect(url!.host).toBe('127.0.0.1:5555');
+  });
+});
+
+describe('cliCallbackProblem', () => {
+  it('names why the page refuses a callback', () => {
+    expect(cliCallbackProblem('http://127.0.0.1:1')).toBeNull();
+    expect(cliCallbackProblem('javascript://localhost/x')).toBe('not-loopback');
+    expect(cliCallbackProblem('http://127.0.0.1:1/#frag')).toBe('not-loopback');
+    expect(cliCallbackProblem('nope')).toBe('unparseable');
   });
 });

@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { PageFrame } from '@/components/feed/PageLayout';
 import { createServerFn } from '@tanstack/react-start';
+import { stringParam } from '@/lib/route/server-fn-input';
 import { TagColumn } from '@/components/feed/TagColumn';
 import { getRequestSession } from '@/lib/auth-session.server';
 import { listTagFeed, type TagFeedResult } from '@/lib/tags.server';
@@ -10,7 +11,7 @@ import { SITE_URL } from '@/lib/seo';
 // paint (SSR) and prefetched on hover intent instead of fetched client-side on
 // mount. Pagination still fetches client-side.
 const fetchTagFeed = createServerFn({ method: 'GET' })
-  .validator((tag: string) => tag)
+  .validator(stringParam)
   .handler(async ({ data: tag }): Promise<{ data: TagFeedResult }> => {
     const session = await getRequestSession();
     return { data: await listTagFeed(tag, { viewerId: session?.user?.id ?? null }) };

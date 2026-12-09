@@ -534,8 +534,11 @@ export async function canViewCommunityEvents(
   return !c.isPrivate || !!c.members?.length;
 }
 
-/** Prisma filter: events outside private communities, or in ones the viewer belongs to. */
-function eventCommunityVisibleWhere(viewerId: string | null) {
+/**
+ * Prisma filter: events outside private communities, or in ones the viewer belongs to.
+ * Exported for the member's calendar (`lib/calendar/my-events.server.ts`): an RSVP outlives membership.
+ */
+export function eventCommunityVisibleWhere(viewerId: string | null) {
   return {
     OR: [
       { communityId: null },

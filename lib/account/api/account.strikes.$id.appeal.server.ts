@@ -22,7 +22,8 @@ const schema = z.object({
 });
 
 export const route = apiRoute('/api/account/strikes/$id/appeal', {
-  POST: defineHandler({}, async ({ request, params, session }) => {
+  // A banned member must still be able to appeal the strike that banned them.
+  POST: defineHandler({ allowBanned: true }, async ({ request, params, session }) => {
     const limited = withRateLimit(request, 'write', {
       scope: session.user.id,
       limit: 5,

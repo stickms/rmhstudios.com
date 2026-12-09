@@ -7,6 +7,7 @@
 import { previewTextFor } from '@/lib/feed/content-warning';
 import { prisma } from '@/lib/prisma.server';
 import { cached } from '@/lib/cached.server';
+import { PUBLIC_POST_WHERE } from '@/lib/feed/rss.server';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
 import type { TrendingWhy } from './schema';
 
@@ -37,11 +38,11 @@ async function compute(tag: string): Promise<TrendingWhy | null> {
   ]);
   const posts = early.length
     ? await prisma.rMHark.findMany({
+        // The shared stranger-readable predicate (PUBLIC, live, no community, no paid unlock): the
+        // snippet below is post text served to anyone, so a paid post's opening must never reach it.
         where: {
           id: { in: early.map((e) => e.rmheetId) },
-          deletedAt: null,
-          audience: 'PUBLIC',
-          communityId: null,
+          ...PUBLIC_POST_WHERE,
         },
         orderBy: { createdAt: 'asc' },
         take: 3,

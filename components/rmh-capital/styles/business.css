@@ -71,8 +71,7 @@
   margin-block-start: calc(var(--rc-step) * 0.6);
 }
 
-/* ── 2. what we do: the heading level with the list's first rule, one capability to an item ─────────────────── */
-/* The window pads its column 28px, and each item's rule is at the item's top: the heading's capitals start there. */
+/* ── 2. what we do on a phone: one stack, one capability to an item. A desktop has its own panel (section 3). ───── */
 .rmhc-root .rc-biz-how .rc-stack-head .rc-t-section {
   margin-block-start: calc(28px - 0.2em);
 }
@@ -108,84 +107,86 @@
   text-wrap: pretty;
 }
 
-/* A desktop screen holds the whole list in one window: tighter rows, so no press moves it by a row. */
-@media (min-width: 820px) {
-  .rmhc-root .rc-biz-how .rc-stack-col {
-    gap: clamp(10px, calc(var(--rc-h) * 0.018), 24px);
-  }
-}
-@media (min-width: 820px) and (max-height: 719px) {
-  .rmhc-root .rc-biz-how .rc-stack-col {
-    gap: 10px;
-  }
-  .rmhc-root .rc-biz-cap {
-    gap: 2px;
-    padding-block-start: 10px;
-  }
-}
-
-/* In the pinned stack each line draws itself in, once, as its item arrives. */
-@media (pointer: fine) and (min-width: 820px) and (min-height: 31.25em) {
-  /* A stack whose column fits its window has no run: the tape never marks its items as seen, so they stay shown. */
-  .rmhc-root .rc-biz-how:not([style*='--rc-run']) .rc-stack-item {
-    opacity: 1 !important;
-    translate: none !important;
-  }
-}
-@media (pointer: fine) and (min-width: 820px) and (min-height: 31.25em) and (prefers-reduced-motion: no-preference) {
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-biz-cap::before {
-    transition: transform 1000ms var(--rc-ease) 150ms;
-  }
-  html:not([data-jelly-motion='still'])
-    .rmhc-root
-    .rc-tape[data-live][data-rc-entrance]
-    .rc-biz-how[style*='--rc-run']
-    .rc-biz-cap:not([data-rc-seen])::before {
-    transform: scaleX(0);
-  }
-}
-
-/* ── 3. with the rest of the firm: one 12-column grid for all six ─────────────────────────────────────────────── */
-/* Row 1: the opener over columns 1 to 7 and the "Transactions" head over 8 to 12. Row 2: the hand-offs and the cards,
-   top to top. Row 3 takes what is left. Row 4: the neighbours across all twelve columns, pushed down by the cards. */
+/* ── 3. a desktop: "What we do" and "With the rest of the firm" are two screens of one 12-column grid ───────────── */
+/* "What we do": the title, then the services under it, columns 1 to 7; the "Transactions" head and the tickets (or the
+   Contact block) in columns 8 to 12, top to top with them. */
+.rmhc-root .rc-biz-do,
 .rmhc-root .rc-biz-around {
   /* One size for every ticket and for the Contact us block, whichever business: it follows the screen's height. */
   --rc-biz-tk: clamp(8.75rem, calc(var(--rc-h) * 0.27), 15rem);
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
   align-items: start;
   column-gap: clamp(16px, 2vw, 32px);
+}
+.rmhc-root .rc-biz-do {
+  grid-template-rows: auto minmax(0, 1fr);
   row-gap: calc(var(--rc-step) * 1.2);
 }
-/* The opener may run past the seventh column: its ink box is padded, and set right to left it needs the room to stay
-   on one line (a second line would push the neighbours onto the capsule). The "Transactions" head is later in the
-   page, so it stays on top. */
-.rmhc-root .rc-biz-around-title {
-  grid-area: 1 / 1 / 2 / 9;
+.rmhc-root .rc-biz-do-title {
+  grid-area: 1 / 1 / 2 / 8;
   align-self: baseline;
 }
+.rmhc-root .rc-biz-caps {
+  grid-area: 2 / 1 / 3 / 8;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(10px, calc(var(--rc-h) * 0.02), 24px);
+  min-inline-size: 0;
+  list-style: none;
+}
+.rmhc-root .rc-biz-caps .rc-biz-cap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-block-start: clamp(10px, calc(var(--rc-h) * 0.018), 18px);
+}
+@media (min-width: 820px) and (max-height: 719px) {
+  .rmhc-root .rc-biz-caps {
+    gap: 8px;
+  }
+  .rmhc-root .rc-biz-caps .rc-biz-cap {
+    gap: 2px;
+    padding-block-start: 8px;
+  }
+}
 .rmhc-root .rc-biz-deals-head {
-  grid-area: 1 / 8 / 2 / 13;
   align-self: baseline;
   font-size: clamp(1.25rem, calc(var(--rc-h) * 0.03), 1.5rem);
+}
+.rmhc-root .rc-biz-do .rc-biz-deals-head {
+  grid-area: 1 / 8 / 2 / 13;
+}
+.rmhc-root .rc-biz-do .rc-biz-deals {
+  grid-area: 2 / 8 / 3 / 13;
+}
+/* "With the rest of the firm": the title, the sentences under it, the neighbours at the foot. */
+.rmhc-root .rc-biz-around {
+  grid-template-rows: auto minmax(0, 1fr);
+  align-content: start;
+  row-gap: calc(var(--rc-step) * 1.2);
+}
+/* The title may run past its column: its ink box is padded, and set right to left it needs the room to stay on one
+   line (a second line would push the neighbours onto the capsule). */
+.rmhc-root .rc-biz-around-title {
+  grid-area: 1 / 1 / 2 / 13;
+  align-self: baseline;
 }
 .rmhc-root .rc-biz-hand {
   grid-area: 2 / 1 / 3 / 8;
   display: flex;
   flex-direction: column;
+  gap: clamp(10px, calc(var(--rc-h) * 0.02), 24px);
   min-inline-size: 0;
   list-style: none;
 }
 .rmhc-root .rc-biz-hand li {
-  padding-block: calc(var(--rc-step) * 1.3);
+  padding-block: clamp(10px, calc(var(--rc-h) * 0.018), 18px) 0;
   border-block-start: 1px solid var(--rc-line);
-  font-size: clamp(1.25rem, calc(var(--rc-h) * 0.04), 2.25rem);
   line-height: 1.35;
   text-wrap: pretty;
 }
 .rmhc-root .rc-biz-deals {
-  grid-area: 2 / 8 / 3 / 13;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -290,33 +291,91 @@
   text-decoration-thickness: 2px;
 }
 
-/* The neighbours: one row across all twelve columns, the names on one line and one size. */
+@media (min-width: 820px) {
+  .rmhc-root .rc-biz-hand li {
+    border-block-start-color: var(--rc-line-strong);
+    line-height: 1.15;
+    text-wrap: pretty;
+  }
+}
+
+/* Three tickets (Investment Banking, Management Consulting): the compact form, so the column still ends above the
+   capsule. The ticket is as tall as its words; the description gives way on a short screen. */
+@media (min-width: 820px) {
+  .rmhc-root .rc-biz-deals--three {
+    gap: 10px;
+  }
+  .rmhc-root .rc-biz-deals--three .rc-ticket {
+    min-block-size: 0;
+    padding: 12px 20px 10px;
+    row-gap: 2px;
+  }
+  .rmhc-root .rc-biz-deals--three .rc-ticket-parties {
+    padding-block-end: 2px;
+  }
+  .rmhc-root .rc-biz-deals--three .rc-ticket-role,
+  .rmhc-root .rc-biz-deals--three .rc-ticket-go {
+    margin-block-start: 2px;
+    padding-block-start: 6px;
+  }
+}
+@media (min-width: 820px) and (max-height: 719px) {
+  .rmhc-root .rc-biz-deals--three .rc-ticket-what {
+    display: none;
+  }
+}
+
+/* The neighbours: on a desktop two large blocks stacked in columns 8 to 12, level with the first rule of the
+   sentences. Each block is the ticket's shell (hairline, rounded, card ground) with the small label over the name;
+   the whole block is the link. A phone has its own rows (section 4). */
 .rmhc-root .rc-biz-neigh {
-  grid-area: 4 / 1 / 5 / 13;
-  align-self: end;
+  grid-area: 2 / 8 / 3 / 13;
+  align-self: start;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: calc(2 * var(--rc-pad));
   border-block-start: 1px solid var(--rc-line);
+  min-inline-size: 0;
+}
+@media (min-width: 820px) {
+  .rmhc-root .rc-biz-neigh {
+    border-block-start: 0;
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: minmax(0, 1fr);
+    row-gap: 16px;
+    block-size: 100%;
+    max-block-size: calc(var(--rc-biz-tk) * 2 + 16px);
+  }
+  /* The first and the last business have one neighbour: one block's height, so the label and the name stay together. */
+  .rmhc-root .rc-biz-neigh:not(:has(> .rc-biz-neighbour + .rc-biz-neighbour)) {
+    max-block-size: var(--rc-biz-tk);
+  }
+  .rmhc-root .rc-biz-neighbour {
+    justify-content: space-between;
+    padding: clamp(14px, calc(var(--rc-h) * 0.025), 24px) 22px;
+    border: 1px solid var(--rc-line);
+    border-radius: 14px;
+    background: var(--rc-card);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.7),
+      var(--rc-shadow);
+  }
+  .rmhc-root .rc-biz-neighbour-name {
+    align-self: flex-start;
+  }
 }
 .rmhc-root .rc-biz-neighbour {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 8px;
   min-inline-size: 0;
   min-block-size: 44px;
-  padding-block: calc(var(--rc-step) * 1.2) 0;
   container-type: inline-size;
-}
-.rmhc-root .rc-biz-neighbour[rel='next'] {
-  grid-column: 2;
-  align-items: flex-end;
-  text-align: end;
 }
 .rmhc-root .rc-biz-neighbour-k {
   color: var(--rc-ink-3);
 }
-/* "Management Consulting" is about 13em across: the size gives way before the name wraps or meets its neighbour. */
+/* "Management Consulting" is about 13em across: the size gives way before the name wraps or meets the block's edge. */
 .rmhc-root .rc-biz-neighbour-name {
   white-space: nowrap;
   font-size: min(clamp(1.5rem, calc(var(--rc-h) * 0.06), 2.5rem), 7.2cqi);
@@ -332,45 +391,45 @@
   text-decoration-thickness: 2px;
 }
 
-/* A short screen (a laptop at 1366x650): the label stands beside the name, which gives the cards the height. */
+/* A short screen (a laptop at 1366x650): the label stands beside the name inside each block. */
 @media (min-width: 820px) and (max-height: 719px) {
   .rmhc-root .rc-biz-around {
     row-gap: 10px;
   }
+  .rmhc-root .rc-biz-neigh {
+    row-gap: 10px;
+  }
   .rmhc-root .rc-biz-neighbour {
-    flex-direction: row;
-    align-items: baseline;
-    gap: 12px;
-    padding-block-start: 10px;
-  }
-  .rmhc-root .rc-biz-neighbour[rel='next'] {
-    align-items: baseline;
-    justify-content: flex-end;
-  }
-  .rmhc-root .rc-biz-neighbour[rel='next'] .rc-biz-neighbour-k {
-    order: -1;
+    justify-content: center;
+    gap: 4px;
+    padding-block: 10px;
   }
   .rmhc-root .rc-biz-neighbour-name {
-    font-size: min(1.5rem, 4.2cqi);
+    font-size: min(1.5rem, 7.2cqi);
   }
   .rmhc-root .rc-biz-hand li {
-    padding-block: 10px;
+    padding-block-start: 8px;
+  }
+  .rmhc-root .rc-biz-hand {
+    gap: 8px;
   }
 }
 
 /* A narrower window: the cards take half the grid so each still has its room. */
 @media (min-width: 820px) and (max-width: 1099px) {
-  .rmhc-root .rc-biz-around-title {
-    grid-area: 1 / 1 / 2 / 7;
+  .rmhc-root .rc-biz-do-title,
+  .rmhc-root .rc-biz-caps {
+    grid-column: 1 / 7;
   }
-  .rmhc-root .rc-biz-deals-head {
-    grid-area: 1 / 7 / 2 / 13;
+  .rmhc-root .rc-biz-do .rc-biz-deals-head,
+  .rmhc-root .rc-biz-do .rc-biz-deals {
+    grid-column: 7 / 13;
   }
   .rmhc-root .rc-biz-hand {
-    grid-area: 2 / 1 / 3 / 7;
+    grid-column: 1 / 7;
   }
-  .rmhc-root .rc-biz-deals {
-    grid-area: 2 / 7 / 3 / 13;
+  .rmhc-root .rc-biz-neigh {
+    grid-column: 7 / 13;
   }
 }
 
@@ -436,6 +495,8 @@
     gap: 10px;
   }
   .rmhc-root .rc-biz-hand {
+    display: flex;
+    flex-direction: column;
     inline-size: 100%;
   }
   .rmhc-root .rc-biz-hand li {
@@ -605,5 +666,75 @@
 @media (max-width: 819px) and (max-height: 719px) {
   .rmhc-root .rc-biz-deals:has(> li + li) .rc-ticket-what {
     display: none;
+  }
+}
+
+/* Three tickets on a phone (Investment Banking, Management Consulting): the same compact form as two, and the
+   description gives way so the three slips and the neighbours rest on one screen at any phone height. The role
+   takes the whole foot line and the way in sits under it. */
+@media (max-width: 819px) {
+  .rmhc-root .rc-biz-deals--three {
+    gap: 8px;
+  }
+  .rmhc-root .rc-biz-deals--three .rc-ticket-what {
+    display: none;
+  }
+  .rmhc-root .rc-biz-deals--three .rc-ticket {
+    padding: 10px 16px 8px;
+    row-gap: 2px;
+  }
+  .rmhc-root .rc-biz-deals--three .rc-ticket .rc-figure.rc-ticket-amount {
+    --rc-fig-room: calc(100cqi * 0.36);
+  }
+  .rmhc-root .rc-biz-deals--three .rc-ticket-role,
+  .rmhc-root .rc-biz-deals--three .rc-ticket-go {
+    margin-block-start: 4px;
+    padding-block-start: 6px;
+  }
+  .rmhc-root .rc-biz-deals--three ~ .rc-biz-neigh {
+    margin-block-start: 8px;
+  }
+}
+@media (max-width: 819px) and (max-height: 719px) {
+  .rmhc-root .rc-biz-deals--three .rc-ticket {
+    grid-template-areas:
+      'date amount'
+      'parties parties'
+      'role role';
+  }
+  .rmhc-root .rc-biz-deals--three .rc-ticket-go {
+    display: none;
+  }
+  .rmhc-root .rc-biz-deals--three .rc-ticket-role {
+    padding-inline-end: 0;
+  }
+}
+@media (max-width: 819px) and (max-height: 719px) {
+  .rmhc-root .rc-biz-hand-panel,
+  .rmhc-root .rc-biz-deals-panel {
+    gap: 6px;
+  }
+  .rmhc-root .rc-biz-deals--three {
+    gap: 6px;
+  }
+  .rmhc-root .rc-biz-deals--three .rc-ticket {
+    padding: 8px 16px 6px;
+    row-gap: 0;
+  }
+  .rmhc-root .rc-biz-deals--three .rc-ticket-parties {
+    font-size: 1.0625rem;
+    line-height: 1.15;
+    min-block-size: 0;
+  }
+  .rmhc-root .rc-biz-deals--three .rc-ticket-role {
+    margin-block-start: 2px;
+    padding-block-start: 4px;
+  }
+  .rmhc-root .rc-biz-deals--three ~ .rc-biz-neigh {
+    margin-block-start: 4px;
+  }
+  .rmhc-root .rc-biz-deals--three ~ .rc-biz-neigh .rc-biz-neighbour {
+    padding-block-start: 4px;
+    gap: 0;
   }
 }

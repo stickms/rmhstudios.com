@@ -17,6 +17,7 @@ import { ListError, replaceListMembers } from '@/lib/lists/lists.server';
 import { MAX_MEMBERS } from '@/lib/lists/constants';
 import { getBlockedAuthorIds } from '@/lib/moderation.server';
 import { isDeletedAccount } from '@/lib/account-lifecycle';
+import { isLocked } from '@/lib/feed/map-feed-item.server';
 import { userDisplaySelect } from '@/lib/user-display';
 import { serializePublicPost } from '@/lib/api/serializers.server';
 import { TIMELINE_KINDS, decodeFeedsCursor, encodeFeedsCursor } from '@/lib/api/v1/feeds-schema';
@@ -77,7 +78,7 @@ export function serializeFeed(r: FeedRow) {
 }
 
 /** A member the key owner must not add or see posts from: banned now, deleted, or with a deletion scheduled. */
-function isHiddenAccount(u: {
+export function isHiddenAccount(u: {
   id?: string;
   banReason?: string | null;
   bannedUntil?: Date | null;
@@ -177,6 +178,9 @@ export async function getFeedPostsForKey(
       isSensitive: true,
       contentWarning: true,
       pinnedCommentId: true,
+      userId: true,
+      unlockPrice: true,
+      unlocks: { where: { userId }, select: { id: true } },
       user: { select: { ...userDisplaySelect, banReason: true, bannedUntil: true, deletionScheduledAt: true } },
     },
   });
@@ -185,6 +189,9 @@ export async function getFeedPostsForKey(
     .map((p) => byId.get(p.id))
     .filter((p): p is NonNullable<typeof p> => p !== undefined)
     .filter((p) => !isHiddenAccount(p.user))
+    // Audience access is not paid access: a priced post the key owner has not unlocked is left out, as
+    // GET /api/v1/posts/{id} refuses it and the site's reader blanks it (`applyLock`).
+    .filter((p) => !isLocked(p, userId))
     .map((p) => serializePublicPost(p, userId));
   return { ok: true, data, nextCursor };
 }

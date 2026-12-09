@@ -11,11 +11,13 @@
  * name-prefixed user turns under Alex's system prompt, the reply is bounded before it is posted,
  * and a custom /prompt is capped at 2000 characters.
  */
+import { rateLimit } from '../../lib/rate-limit';
 import { getDuration, getInt } from './config';
 import {
   CHANNEL_MEMORY_INJECT_MAX,
   channelMemoryTtl,
   cleanDiscordContent,
+  deletedInWindow,
   mergeTurns,
   messageToTurn,
   rememberedBeyond,
@@ -24,16 +26,26 @@ import {
   snowflakeTime,
   turnToChat,
   turnsFromMessages,
+  type LiveWindow,
   type StoredTurn,
 } from './chat-memory';
 import { type Sql } from './db';
-import { ROLE_ASSISTANT, ROLE_SYSTEM, ROLE_USER, type ChatMessage, type DeepSeekClient } from './deepseek';
+import {
+  ROLE_ASSISTANT,
+  ROLE_SYSTEM,
+  ROLE_USER,
+  SpendCapReached,
+  type ChatMessage,
+  type DeepSeekClient,
+} from './deepseek';
 import type { DiscordPort, Embed, Message } from './discord';
 import {
+  CHAT_MESSAGE_MAX_LEN,
   PROMPT_MAX_LEN,
   deferReply,
   interactionAvatar,
   interactionUser,
+  respondEphemeral,
   respondEphemeralEmbed,
   type Interaction,
 } from './interactions';
@@ -55,6 +67,28 @@ const ALEX_FIELD_NAME = '🤙 Alex';
 const CONTINUATION_FIELD_NAME = '​'; // zero-width space
 export const CHAT_EMBED_COLOR = 0xa855f7;
 export const CHAT_ERR_EMBED_COLOR = 0xef4444;
+
+/**
+ * Ceilings on /chat and "Keep talking": each is a paid model call carrying the whole session, so
+ * one member (or one server) cannot drain the DeepSeek balance the site's other AI features share.
+ * Per process, like the vibe limits; the bot runs in one process.
+ */
+export const CHAT_USER_RATE_LIMIT = {
+  limit: 6,
+  windowMs: 60_000,
+  prefix: 'discord-chat',
+  applyMultiplier: false,
+} as const;
+export const CHAT_GUILD_RATE_LIMIT = {
+  limit: 30,
+  windowMs: 60_000,
+  prefix: 'discord-chat-guild',
+  applyMultiplier: false,
+} as const;
+
+/** What a failed /chat says in the channel; the provider's error stays in the server log. */
+export const CHAT_FAILED_TEXT = "Alex can't talk right now, try again in a bit.";
+export const CHAT_CAPPED_TEXT = 'Alex is all talked out for today, try again tomorrow 🧋';
 
 const runes = (s: string): string[] => [...s];
 const runeLen = (s: string): number => runes(s).length;
@@ -322,8 +356,19 @@ export interface ChatServiceDeps {
   pet: PetService | null;
 }
 
+/**
+ * How long a deleted message's id is kept in process after Discord reports the delete: longer than
+ * any mention in flight (its model call and send), so a reply that loaded memory before the delete
+ * cannot save the message back when it finishes.
+ */
+const FORGOTTEN_HOLD_MS = 15 * 60_000;
+/** Cap on those ids, oldest dropped first (a bulk delete is at most 100). */
+const FORGOTTEN_MAX = 10_000;
+
 export class ChatService {
   private readonly cache = new Map<string, ChatSession>();
+  /** Recently deleted message id → when Discord reported it (insertion-ordered, oldest first). */
+  private readonly forgotten = new Map<string, number>();
   private readonly deepseek: DeepSeekClient;
   private readonly sql: Sql;
   private readonly port: DiscordPort;
@@ -389,6 +434,20 @@ export class ChatService {
   async handleChat(i: Interaction, message: string, isNew: boolean, signal?: AbortSignal): Promise<void> {
     const { id: userId, username } = interactionUser(i);
     const guildId = i.guild_id ?? '';
+    // Before anything is stored or deferred: a refused call costs nothing and changes no session.
+    const guildLimit = rateLimit(guildId || `dm:${userId}`, CHAT_GUILD_RATE_LIMIT);
+    if (!guildLimit.allowed) {
+      return respondEphemeral(
+        this.port,
+        i,
+        `Alex is getting a lot of messages here, try again in ${guildLimit.retryAfter}s 💬`,
+      );
+    }
+    const userLimit = rateLimit(userId, CHAT_USER_RATE_LIMIT);
+    if (!userLimit.allowed) {
+      return respondEphemeral(this.port, i, `Slow down a little, try again in ${userLimit.retryAfter}s 💬`);
+    }
+    if (runeLen(message) > CHAT_MESSAGE_MAX_LEN) message = runes(message).slice(0, CHAT_MESSAGE_MAX_LEN).join('');
     const persona = await this.effectivePrompt(guildId);
     let session: ChatSession;
     if (isNew) {
@@ -438,12 +497,13 @@ export class ChatService {
         userId,
         err: (err as Error).message,
       });
+      // A fixed line: the provider's error body (balance, key and account state) stays in the log.
       await this.port.editOriginal(i.token, {
         embeds: [
           {
             color: CHAT_ERR_EMBED_COLOR,
             title: '❌ bruh something broke no cap',
-            description: truncateHard((err as Error).message, 3900),
+            description: err instanceof SpendCapReached ? CHAT_CAPPED_TEXT : CHAT_FAILED_TEXT,
             footer: {
               text: username,
             },
@@ -575,9 +635,14 @@ export class ChatService {
         'Reply naturally and briefly (usually 1–2 sentences) to the most recent message. ' +
         "Don't prefix your reply with your name and don't use markdown headers.";
 
-      const gathered = await this.gatherMentionMessages(m);
-      const [liveTurns, liveIds] = turnsFromMessages(gathered, botId);
-      const remembered = await this.loadChannelMemory(m.channel_id);
+      const { messages: gathered, window } = await this.gatherMentionMessages(m);
+      const [fetchedTurns, liveIds] = turnsFromMessages(gathered, botId);
+      const liveTurns = fetchedTurns.filter((t) => !this.forgotten.has(t.id));
+      // A remembered message missing from the span the live fetch covers was deleted on Discord,
+      // as was one Discord reported deleted: neither is fed to the model nor saved again.
+      const loaded = await this.loadChannelMemory(m.channel_id);
+      const gone = deletedInWindow(loaded, window, m.id);
+      const remembered = loaded.filter((t) => !gone.has(t.id) && !this.forgotten.has(t.id));
 
       const msgs: ChatMessage[] = [
         {
@@ -641,7 +706,9 @@ export class ChatService {
       const newTurns = [...liveTurns];
       const own = messageToTurn(sent, botId);
       if (own) newTurns.push(own);
-      await this.saveChannelMemory(m.channel_id, m.guild_id ?? '', mergeTurns(remembered, newTurns)).catch((e: Error) =>
+      // Checked again here: a delete can arrive while the model call above is in flight.
+      const merged = mergeTurns(remembered, newTurns).filter((t) => !this.forgotten.has(t.id));
+      await this.saveChannelMemory(m.channel_id, m.guild_id ?? '', merged).catch((e: Error) =>
         this.logger.warn({
           event: 'discord_bot.mention_memory_save_failed',
           channelId: m.channel_id,
@@ -700,22 +767,32 @@ export class ChatService {
     }
   }
 
-  /** The recent window + the reply-chain ancestry + the trigger, deduped, oldest → newest. */
-  async gatherMentionMessages(m: Message): Promise<Message[]> {
+  /**
+   * The recent window + the reply-chain ancestry + the trigger, deduped, oldest → newest, and what
+   * the recent window proves about deletions (`null` when it could not be fetched).
+   */
+  async gatherMentionMessages(m: Message): Promise<{ messages: Message[]; window: LiveWindow | null }> {
     const byId = new Map<string, Message>();
+    let window: LiveWindow | null = null;
     try {
-      for (const h of await this.port.getMessages(m.channel_id, {
-        limit: mentionContextSize(),
+      const limit = mentionContextSize();
+      const recent = await this.port.getMessages(m.channel_id, {
+        limit,
         before: m.id,
-      })) {
-        if (h) byId.set(h.id, h);
+      });
+      const ids: string[] = [];
+      for (const h of recent) {
+        if (!h) continue;
+        byId.set(h.id, h);
+        ids.push(h.id);
       }
+      window = { ids, exhaustive: recent.length < limit };
     } catch {
       /* best-effort */
     }
     for (const anc of await this.replyChainMessages(m, mentionReplyChainDepth())) byId.set(anc.id, anc);
     byId.set(m.id, m);
-    return [...byId.keys()].sort(snowflakeCompare).map((id) => byId.get(id)!);
+    return { messages: [...byId.keys()].sort(snowflakeCompare).map((id) => byId.get(id)!), window };
   }
 
   /** Walk up the same-channel reply chain (nearest parent first), stopping at the first unreadable one. */
@@ -843,6 +920,43 @@ export class ChatService {
       guildId,
       serializeTurns(turns),
       new Date(),
+    );
+  }
+
+  /**
+   * Discord deleted these messages (MESSAGE_DELETE / MESSAGE_DELETE_BULK): drop them from the
+   * channel's memory, so nobody can ask Alex to repeat what a person or a moderator removed. One
+   * statement, so it cannot race a mention's load-and-save; the in-process note covers a mention
+   * already in flight, which would otherwise save them back when it finishes.
+   */
+  async forgetChannelMessages(channelId: string, ids: string[]): Promise<void> {
+    const list = ids.filter((id) => typeof id === 'string' && id !== '');
+    if (!channelId || list.length === 0) return;
+    const now = Date.now();
+    for (const id of list) {
+      this.forgotten.delete(id);
+      this.forgotten.set(id, now);
+    }
+    for (const [id, at] of this.forgotten) {
+      if (at > now - FORGOTTEN_HOLD_MS && this.forgotten.size <= FORGOTTEN_MAX) break;
+      this.forgotten.delete(id);
+    }
+    if (!this.sql.enabled) return;
+    await this.sql.exec(
+      `UPDATE "discord_alex_channel_memory"
+       SET "messages" = COALESCE((
+             SELECT jsonb_agg(e ORDER BY ord)
+             FROM jsonb_array_elements("messages") WITH ORDINALITY AS t(e, ord)
+             WHERE NOT ((e->>'id') = ANY($2::text[]))
+           ), '[]'::jsonb),
+           "updatedAt" = $3
+       WHERE "channelId" = $1
+         AND EXISTS (
+           SELECT 1 FROM jsonb_array_elements("messages") AS x(e) WHERE (x.e->>'id') = ANY($2::text[])
+         )`,
+      channelId,
+      list,
+      new Date(now),
     );
   }
 }

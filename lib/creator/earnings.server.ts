@@ -1,6 +1,7 @@
 import { notice } from '@/lib/notifications/notice-keys';
 import type { Prisma, PrismaClient, RedemptionRequest } from '@prisma/client';
 import { prisma } from '@/lib/prisma.server';
+import { lockKey } from '@/lib/db/advisory-lock.server';
 import { creditCoinsOn, debitCoinsOn, InsufficientFundsError } from '@/lib/economy/ledger-core';
 import { logAdminAction } from '@/lib/admin-audit.server';
 import { notifyAdminsOfReview } from '@/lib/admin-review.server';
@@ -14,6 +15,8 @@ import {
 } from './redemption-schema';
 
 type Db = PrismaClient;
+/** `getCreatorEarnings` also runs inside the redemption transaction. */
+type ReadDb = PrismaClient | Prisma.TransactionClient;
 
 export class RedemptionError extends Error {
   constructor(
@@ -45,7 +48,10 @@ export interface CreatorEarnings {
   spendable: number;
 }
 
-export async function getCreatorEarnings(userId: string, db: Db = prisma): Promise<CreatorEarnings> {
+export async function getCreatorEarnings(
+  userId: string,
+  db: Db | Prisma.TransactionClient = prisma,
+): Promise<CreatorEarnings> {
   const [tipsAndMemberships, purchases, redeemedAgg, profile] = await Promise.all([
     db.coinTransaction.aggregate({
       _sum: { amount: true },
@@ -77,6 +83,9 @@ export async function getCreatorEarnings(userId: string, db: Db = prisma): Promi
 
 // ─── Request ──────────────────────────────────────────────────────────────
 
+const EXCEEDS_EARNED_MESSAGE =
+  'You can only redeem coins earned from creator activity (tips, memberships, sales)';
+
 export async function requestRedemption(
   opts: { userId: string; input: RequestRedemptionInput; isVerified?: boolean },
   db: Db = prisma,
@@ -97,18 +106,19 @@ export async function requestRedemption(
     }
   }
 
-  const earnings = await getCreatorEarnings(opts.userId, db);
-  if (cost > earnings.redeemable) {
-    throw new RedemptionError(
-      'You can only redeem coins earned from creator activity (tips, memberships, sales)',
-      'EXCEEDS_EARNED',
-    );
-  }
-
   try {
     const request = await db.$transaction(async (tx) => {
-      // Burn the coins now (immediate sink) so they can't be double-spent while
-      // the request is pending. Refunded if an admin rejects it.
+      // The earned-only cap is checked inside the transaction that burns the
+      // coins, behind one lock per member. Checked before it, parallel requests
+      // all read the same `redeemable`, all passed, and together redeemed more
+      // than was earned. The second request now waits here, and its sum of
+      // redemptions (a fresh statement under READ COMMITTED) includes the first.
+      await lockKey(tx, `redeem:${opts.userId}`);
+      const earnings = await getCreatorEarnings(opts.userId, tx);
+      if (cost > earnings.redeemable) {
+        throw new RedemptionError(EXCEEDS_EARNED_MESSAGE, 'EXCEEDS_EARNED');
+      }
+
       // Burn the coins now (immediate sink) so they can't be double-spent
       // while the request is pending. Refunded if an admin rejects it.
       //
@@ -256,6 +266,24 @@ export async function reviewRedemption(
     // approve / fulfill → grant the value (coins already burned at request time).
     const terminal = opts.action === 'fulfill' || req.kind === 'SUB_CREDIT';
     if (!terminal && req.status === 'APPROVED') return 'APPROVED'; // already approved
+
+    // Defence in depth for the earned-coin rule: before value leaves PENDING,
+    // re-check under the same per-member lock requests take that this request
+    // and every other non-rejected one still fit inside lifetime creator
+    // earnings. `redeemed` already counts this request. A request queued past
+    // the cap (as parallel requests could before the cap was locked) is refused
+    // here, so the admin rejects it and the coins are refunded instead.
+    if (req.status === 'PENDING') {
+      await lockKey(tx, `redeem:${req.userId}`);
+      const earned = await getCreatorEarnings(req.userId, tx);
+      if (earned.redeemed > earned.lifetimeEarned) {
+        throw new RedemptionError(
+          'This request exceeds the coins the creator earned from creator activity. Reject it to refund them.',
+          'EXCEEDS_EARNED',
+          409,
+        );
+      }
+    }
     const { count } = await claim({
       status: terminal ? 'FULFILLED' : 'APPROVED',
       reviewedById: opts.adminId,

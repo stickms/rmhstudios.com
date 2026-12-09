@@ -43,6 +43,7 @@ import { AlexImager } from './pet-image';
 import { PetRepo } from './pet-repo';
 import { PetService, type BotLogger } from './pet-service';
 import { RETRY_GATEWAY, backoff, sleep } from './retry';
+import { DailySpendGate, dailyCapMicros } from './spend-cap';
 import { GatewayState, toActivities, toVoiceState } from './state';
 import { WatchRepo } from './watch/repo';
 import { WatchSummarizer } from './watch/summarizer';
@@ -144,7 +145,8 @@ export class DiscordBot {
     // opens (B07, 2026-11-18). The built-in fetch returns a real Response, which is all REST reads.
     this.rest = new REST({ version: '10', makeRequest: fetch as unknown as RESTOptions['makeRequest'] }).setToken(cfg.token);
     const sql = new Sql(raw, this.log);
-    const deepseek = new DeepSeekClient(cfg.deepseekKey, cfg.deepseekModel, this.log);
+    const spendGate = new DailySpendGate(sql, dailyCapMicros(process.env, this.log), this.log);
+    const deepseek = new DeepSeekClient(cfg.deepseekKey, cfg.deepseekModel, this.log, undefined, spendGate);
     const watchCfg = loadWatchConfig();
     const intents = intentsFor(cfg, watchCfg.userIds.length ? watchCfg : null);
 
@@ -293,6 +295,18 @@ export class DiscordBot {
       }
       case 'MESSAGE_CREATE':
         return this.onMessageCreate(data as Message);
+      case 'MESSAGE_DELETE':
+      case 'MESSAGE_DELETE_BULK': {
+        // A deleted message leaves Alex's channel memory and the tracker's stored text, so
+        // nobody can get it repeated back (GuildMessages, always on, delivers both events).
+        const channelId = typeof data.channel_id === 'string' ? data.channel_id : '';
+        const raw: unknown[] = t === 'MESSAGE_DELETE' ? [data.id] : Array.isArray(data.ids) ? data.ids : [];
+        const ids = raw.filter((id): id is string => typeof id === 'string' && id !== '');
+        if (ids.length === 0) return;
+        if (channelId) this.task('memory_forget', () => this.chat.forgetChannelMessages(channelId, ids));
+        if (this.watch) this.task('watch_forget', () => this.watch!.handleMessageDelete(ids));
+        return;
+      }
       case 'INTERACTION_CREATE':
         this.task('interaction', () => this.onInteraction(data as Interaction));
         return;

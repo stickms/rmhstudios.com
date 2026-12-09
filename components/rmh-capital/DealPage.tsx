@@ -5,7 +5,8 @@
  *    (`<Tombstone>`: 3D on a fine pointer, a flat card everywhere else), which carries the amount: the lead states it
  *    once, large. The toy is decorative to assistive tech: the page prints every string the engraving carries.
  * 2. "The transaction": one column stack. The aside holds the key figures; the items are the summary (one paragraph),
- *    the ownership on completion (a bar that draws to scale as it arrives), the terms, and on the NvidiAMD
+ *    the ownership on completion (a bar that draws to scale as it arrives), the valuation (when the record has one: on
+ *    a phone it follows the merged ownership and terms screen), the terms, and on the NvidiAMD
  *    transaction the timetable (a line that draws down its steps) and each business's part. On a desktop the window
  *    holds two blocks at a time.
  * 3. "Other transactions": the other three as cards across the top, then the quotation (if any) and the lead
@@ -36,6 +37,7 @@ import { Ticket } from './ui/Ticket';
 /** The lead business on each transaction: the firm named on its tombstone (Leveraged Finance, for the
  *  Tibetan Buddhism facility, sits in Investment Banking). */
 const ACTED: Record<DealId, BusinessId> = {
+  'rmh-pmc': 'private-equity',
   'rmh-studios': 'venture-capital',
   nvidiamd: 'investment-banking',
   'tibetan-buddhism': 'investment-banking',
@@ -53,9 +55,21 @@ const subscribePhone = (cb: () => void) => {
 const isPhone = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(PHONE).matches;
 const never = () => false;
 
+/** The pinned stack (a fine pointer, 820px and 31.25em or more): its roles stand two to a row, the heading with the first
+ *  row, so no stop ends on the heading alone. Elsewhere the heading travels with the first role. */
+const PINNED = '(pointer: fine) and (min-width: 820px) and (min-height: 31.25em)';
+const subscribePinned = (cb: () => void) => {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return () => {};
+  const q = window.matchMedia(PINNED);
+  q.addEventListener('change', cb);
+  return () => q.removeEventListener('change', cb);
+};
+const isPinned = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(PINNED).matches;
+
 export function DealPage({ id }: { id: DealId }) {
   const { t } = useTranslation('c-rmh-capital');
   const phone = useSyncExternalStore(subscribePhone, isPhone, never);
+  const pinned = useSyncExternalStore(subscribePinned, isPinned, never);
   const axes = useAxes();
   const d = getDeal(t, id);
   const others = DEAL_IDS.filter((x) => x !== id).map((x) => getDeal(t, x));
@@ -135,6 +149,47 @@ export function DealPage({ id }: { id: DealId }) {
       </dl>
     </>
   );
+
+  /** The valuation, a sum of parts: built like the terms, and its last row (the result) is set larger. */
+  const valuationEl = d.valuation ? (
+    <>
+      <h3 id="rc-deal-val-h" className="rc-t-title">
+        {d.valuation.heading}
+      </h3>
+      <dl className="rc-deal-terms rc-deal-val">
+        {d.valuation.rows.map((row, k, all) => (
+          <div key={k} className={k === all.length - 1 ? 'rc-deal-val-result' : undefined}>
+            <dt className="rc-t-head">{row.k}</dt>
+            <dd className={k === all.length - 1 ? 'rc-t-figure' : undefined}>{row.v}</dd>
+          </div>
+        ))}
+      </dl>
+    </>
+  ) : null;
+
+  /** One role: its business's name, what it did, and the way to that business. */
+  const roleBlock = (r: { name: string; text: string }, k: number, bare: boolean) => {
+    const b = roleBusiness(r.name);
+    const body = (
+      <>
+        <h3 id={`rc-deal-role-${k}-h`} className="rc-t-title">
+          {r.name}
+        </h3>
+        <p className="rc-deal-body rc-deal-role-text">{r.text}</p>
+        {b ? (
+          <CapLink to={`/rmh-capital/businesses/${b}`} className="rc-link rc-deal-role-link">
+            {t('ax-deal-open-biz-r5', { defaultValue: 'Open {{name}}', name: r.name })}
+          </CapLink>
+        ) : null}
+      </>
+    );
+    return bare ? body : (
+      <div key={r.name} className="rc-deal-role-block">
+        {body}
+      </div>
+    );
+  };
+  const roleRows = d.roles ? Array.from({ length: Math.ceil(d.roles.list.length / 2) }, (_, i) => d.roles!.list.slice(i * 2, i * 2 + 2)) : [];
 
   return (
     <Tape axis={{ label: axes.deal }} className="rc-deal">
@@ -219,6 +274,17 @@ export function DealPage({ id }: { id: DealId }) {
           </StackItem>
         ) : null}
 
+        {d.valuation && !merged ? (
+          <StackItem
+            id="rc-deal-val"
+            tick={d.valuation.heading}
+            labelledBy="rc-deal-val-h"
+            className="rc-deal-item rc-deal-val-item rc-stack-item--plain"
+          >
+            {valuationEl}
+          </StackItem>
+        ) : null}
+
         <StackItem
           id="rc-deal-terms"
           tick={merged ? ownTermsName : termsHeading}
@@ -228,6 +294,17 @@ export function DealPage({ id }: { id: DealId }) {
           {merged ? ownershipEl : null}
           {merged ? <div className="rc-deal-sub">{termsEl}</div> : termsEl}
         </StackItem>
+
+        {d.valuation && merged ? (
+          <StackItem
+            id="rc-deal-val"
+            tick={d.valuation.heading}
+            labelledBy="rc-deal-val-h"
+            className="rc-deal-item rc-deal-val-item rc-stack-item--plain"
+          >
+            {valuationEl}
+          </StackItem>
+        ) : null}
 
         {d.steps ? (
           <StackItem
@@ -251,7 +328,29 @@ export function DealPage({ id }: { id: DealId }) {
           </StackItem>
         ) : null}
 
-        {d.roles ? (
+        {d.roles && pinned
+          ? roleRows.map((row, r) => (
+              <StackItem
+                key={r}
+                id={`rc-deal-roles-${r}`}
+                tick={r === 0 ? d.roles!.heading : row[0]!.name}
+                labelledBy={r === 0 ? 'rc-deal-roles-h' : undefined}
+                ariaLabel={r === 0 ? undefined : row.map((x) => x.name).join(', ')}
+                className="rc-deal-item rc-deal-role-row rc-stack-item--plain"
+              >
+                {r === 0 ? (
+                  <h3 id="rc-deal-roles-h" className="rc-t-title">
+                    {d.roles!.heading}
+                  </h3>
+                ) : null}
+                <div className="rc-deal-role-pair">
+                  {row.map((x, k) => roleBlock(x, r * 2 + k, false))}
+                </div>
+              </StackItem>
+            ))
+          : null}
+
+        {d.roles && !pinned ? (
           <StackItem
             id="rc-deal-roles"
             tick={d.roles.heading}
@@ -264,33 +363,24 @@ export function DealPage({ id }: { id: DealId }) {
           </StackItem>
         ) : null}
 
-        {d.roles?.list.map((r, k) => {
-          const b = roleBusiness(r.name);
-          return (
-            <StackItem
-              key={r.name}
-              id={`rc-deal-role-${k}`}
-              tick={r.name}
-              labelledBy={`rc-deal-role-${k}-h`}
-              className="rc-deal-item rc-deal-role-item rc-stack-item--plain"
-            >
-              {k === 0 && d.roles ? (
-                <p className="rc-t-title rc-deal-roles-inline" aria-hidden="true">
-                  {d.roles.heading}
-                </p>
-              ) : null}
-              <h3 id={`rc-deal-role-${k}-h`} className="rc-t-title">
-                {r.name}
-              </h3>
-              <p className="rc-deal-body rc-deal-role-text">{r.text}</p>
-              {b ? (
-                <CapLink to={`/rmh-capital/businesses/${b}`} className="rc-link rc-deal-role-link">
-                  {t('ax-deal-open-biz-r5', { defaultValue: 'Open {{name}}', name: r.name })}
-                </CapLink>
-              ) : null}
-            </StackItem>
-          );
-        })}
+        {d.roles && !pinned
+          ? d.roles.list.map((r, k) => (
+              <StackItem
+                key={r.name}
+                id={`rc-deal-role-${k}`}
+                tick={r.name}
+                labelledBy={`rc-deal-role-${k}-h`}
+                className="rc-deal-item rc-deal-role-item rc-stack-item--plain"
+              >
+                {k === 0 ? (
+                  <p className="rc-t-title rc-deal-roles-inline" aria-hidden="true">
+                    {d.roles!.heading}
+                  </p>
+                ) : null}
+                {roleBlock(r, k, true)}
+              </StackItem>
+            ))
+          : null}
       </Stack>
 
       {/* 3. The other transactions, the quotation and the lead business */}

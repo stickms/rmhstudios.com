@@ -1,13 +1,10 @@
 /**
- * A call to action: a pill with its label. `solid` is the one
- * filled button in a view, `line` is the outlined one, `text` is a bare link. Without `to` it is a
- * button. `solid` and `line` are glass controls (glass/): frosted from the server, refracting after hydration where
- * the browser can. `hero` marks the single largest CTA of a view, which gets a faint colour fringe at its rim.
+ * A call to action: a label on a rule (the ledger line, styles/ui.css). `solid` is the primary, a 2px rule;
+ * `line` is the secondary, a 1px rule; `text` is a bare link. Without `to` it is a button. There is no box, fill or
+ * glass: on hover and keyboard focus a gradient rule draws over the resting one. `hero` marks the one largest
+ * CTA of a view; it is kept as a prop but looks the same as `solid`.
  */
-import { useRef } from 'react';
 import type { ReactNode } from 'react';
-import { glassClass } from '../glass/Glass';
-import { useGlass } from '../glass/useGlass';
 import { CapLink } from './CapLink';
 import type { CapTo } from './CapLink';
 
@@ -15,10 +12,10 @@ export type CtaVariant = 'solid' | 'line' | 'text';
 
 export interface CtaProps {
   to?: CapTo;
-  search?: { type?: string };
+  search?: { type?: string; program?: string };
   hash?: string;
   variant?: CtaVariant;
-  /** The one hero CTA in a view (adds chromatic aberration to its refraction). */
+  /** The one hero CTA in a view. */
   hero?: boolean;
   className?: string;
   onClick?: () => void;
@@ -30,24 +27,20 @@ export function Cta({
   search,
   hash,
   variant = 'solid',
-  hero = false,
   className = '',
   onClick,
   children,
 }: CtaProps) {
-  const glass = variant !== 'text';
-  const ref = useRef<HTMLAnchorElement & HTMLButtonElement>(null);
-  useGlass(ref, glass ? (hero ? 'cta-hero' : 'control') : null);
-  const cls = `rc-cta rc-cta--${variant}${glass ? ` ${glassClass(variant)}` : ''} ${className}`.trim();
-  const inner = <span className="rc-cta-label">{children}</span>;
+  const cls = `rc-cta rc-cta--${variant} ${className}`.trim();
+  const inner = <span className={`rc-cta-label${variant === 'text' ? '' : ' rc-t-head'}`}>{children}</span>;
   if (!to)
     return (
-      <button ref={ref} type="button" className={cls} onClick={onClick}>
+      <button type="button" className={cls} onClick={onClick}>
         {inner}
       </button>
     );
   return (
-    <CapLink ref={ref} to={to} search={search} hash={hash} className={cls} onClick={onClick}>
+    <CapLink to={to} search={search} hash={hash} className={cls} onClick={onClick}>
       {inner}
     </CapLink>
   );

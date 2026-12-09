@@ -171,13 +171,16 @@ export function StorefrontColumn({
     if (!ok) return;
     setBusy(`buy:${p.id}`);
     try {
-      await api(buyStorefrontProductApi, { params: { id: p.id } });
+      // The price confirmed above: the server refuses (409) rather than charge
+      // a price the seller changed since this page loaded.
+      await api(buyStorefrontProductApi, { params: { id: p.id }, body: { expectedPrice: p.price } });
       toast.success(t('storefront-bought', { title: p.title, defaultValue: 'Bought {{title}}' }));
       await load();
     } catch (e) {
       toast.error(
         refusalText.maybe(e) ?? t('storefront-buy-failed', { defaultValue: 'Purchase failed' }),
       );
+      if (e instanceof HttpError && e.status === 409) await load();
     } finally {
       setBusy(null);
     }

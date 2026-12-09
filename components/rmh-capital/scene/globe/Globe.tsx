@@ -24,11 +24,11 @@ export type { OfficeId } from './globe-math';
 export interface GlobeProps {
   /** The office whose pin is lit in signal orange and whose meridian faces the reader. */
   office?: OfficeId;
-  /** The meridian to face instead, degrees east (-74 New York, 0 London, 104 Singapore). */
+  /** The meridian to face instead, degrees east (-118 Los Angeles, -74 New York, 0 London, 104 Singapore, 140 Tokyo). */
   lon?: number;
   /** A stack on the tape: the live globe turns with its progress through `stops`. */
   stackId?: string;
-  /** The meridians of the stack's items, in order. Default: the three offices, west to east. */
+  /** The meridians of the stack's items, in order. Default: the offices, west to east. */
   stops?: readonly number[];
   /** Sizing: `rc-scene--square` or `rc-scene--fill` (styles/scene.css), or the page's own class. */
   className?: string;

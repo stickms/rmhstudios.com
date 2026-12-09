@@ -115,7 +115,10 @@ Consequences worth knowing:
 - The body is static and identical for everyone, `Cache-Control: public, max-age=300`; `anon-html-cache.ts` only touches
   allowlisted paths, so it leaves this alone.
 - Not covered: `components/admin/email/EmailDesigner.tsx` renders admin-authored email HTML in a `srcDoc` iframe with no
-  scripts. Server-side thumbnails (Playwright `setContent`) do not go through a host page.
+  scripts. Server-side thumbnails do not go through a host page: the jobs renderer
+  (`lib/rmhvibe/vibe-screenshot.server.ts`) answers a `.invalid` address with the stored page and its own header,
+  `thumbnailPagePolicy()` (sandboxed, connections only to its allowlist), closes every WebSocket and removes
+  `RTCPeerConnection`, so a page's own meta policy, wherever its markup puts it, is not what holds it.
 
 Proof: `pnpm exec tsx testing/e2e/vibe-frame-csp.mjs` (real Chromium, a host page with an enforced nonce-only policy)
 shows a srcdoc frame's inline scripts blocked and the loader frame running an import map, an inline module, an inline

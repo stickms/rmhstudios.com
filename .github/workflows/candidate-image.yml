@@ -14,7 +14,7 @@
 #                    hand the three pushed digests to the next jobs, as outputs and as the `candidate-digests`
 #                    artifact. This job can push packages, so it runs no dependency code on the runner: no setup-deps,
 #                    pnpm, npx or node_modules, only node builtins, git and docker, and it restores no cache. Its
-#                    registry login lives in a DOCKER_CONFIG under RUNNER_TEMP that only setup-buildx, the login and
+#                    registry login lives in a DOCKER_CONFIG under RUNNER_TEMP that only the builder, the login and
 #                    the image step read, deleted right after the image step. Dockerfile RUN steps run inside BuildKit
 #                    containers, which never see the runner's credentials. It starts with `seed`, not after it: it
 #                    waits for the seed (at most a minute, then builds cold) only once its own checkout, the BuildKit
@@ -23,8 +23,18 @@
 #                    BuildKit's own matching rules) and the base commit's images were built from the same inputs,
 #                    it retags those images for this tree instead of building (scripts/ci/reuse-base-images.mjs);
 #                    anything uncertain builds.
-#   test             starts with `seed` too, and gets ready while `build` builds: the smoke test's Postgres, main's
-#                    images pulled (most of their layers are the candidate's), setup-deps' install. Then it waits for
+#                    Never on a pull request Dependabot opened: its action bumps change the SHAs of the very actions
+#                    this job runs (checkout, download-artifact), and GitHub honours `packages: write`
+#                    for a Dependabot run, so the new, unreviewed action code would run with a token that can move
+#                    the cache and `latest` refs main's next build imports. Those go to `build-local`.
+#   build-local      the same steps as `build` (a YAML anchor), for a fork's or Dependabot's pull request, with a token
+#                    that can read packages and write nothing. Its classify step answers push=false (it keys on
+#                    github.job), so it --load's the images and runs .github/actions/candidate-test itself, and posts
+#                    nothing for promotion: main builds those images itself.
+#   test             starts with `seed` too, and gets ready while `build` builds: the smoke test's Postgres, the
+#                    integration suite's Postgres migrated with main's web image (the candidate then applies only its
+#                    own new migrations; scripts/ci/integration-against-image.sh prepare), main's images pulled (most
+#                    of their layers are the candidate's), setup-deps' install. Then it waits for
 #                    `build`'s candidate-digests artifact (scripts/ci/await-run-artifact.mjs) and runs, through
 #                    .github/actions/candidate-test, the production smoke, the exchange check and the integration
 #                    suite against those digests, side by side (scripts/ci/candidate-tests.sh). setup-deps' install
@@ -47,8 +57,9 @@
 #                    wait for three registry copies before its statuses; it checks out nothing either.
 #
 # A fork's token is read-only whatever is asked for here: a fork pushes nothing and posts nothing. Its images cannot
-# reach another runner, so `build` --load's them and runs .github/actions/candidate-test itself. Pull requests build
-# no x64 frontend any more (web-ci passes frontend=false); the bundle budget and entry-composition guard run in
+# reach another runner, so `build-local` --load's them and runs .github/actions/candidate-test itself. Dependabot's
+# pull requests take the same path (.github/dependabot.yml also holds every bump back for a cooldown). Pull requests
+# build no x64 frontend any more (web-ci passes frontend=false); the bundle budget and entry-composition guard run in
 # the image's build-gates stage (Dockerfile).
 name: candidate-image
 on:
@@ -123,6 +134,9 @@ jobs:
           overwrite: true # a re-run of this job replaces the earlier attempt's seed
 
   build:
+    # Same-repository pull requests a person opened. A fork's or Dependabot's runs `build-local` (below), the same
+    # steps without a write token: Dependabot's action bumps would otherwise run new, unreviewed action code here.
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]'
     # The same runner as deploy's image build (vars.ARM64_BUILD_RUNNER), so a larger ARM runner
     # speeds up this PR check, the slowest one, as well as the release build.
     runs-on: ${{ vars.ARM64_BUILD_RUNNER || 'ubuntu-24.04-arm' }}
@@ -133,17 +147,32 @@ jobs:
       # Reads this run's jobs and artifacts, to wait for `seed`'s seed without `needs: seed`.
       actions: read
       contents: read
-      # Same-repository pull requests push the candidate tags. A fork's GITHUB_TOKEN is read-only whatever is asked
-      # for here, which is what keeps a fork from ever producing promotable images.
+      # Same-repository pull requests push the candidate tags. Forks and Dependabot run `build-local` instead, whose
+      # token can only read; a fork's token is read-only whatever is asked for in any case.
       packages: write
-    outputs:
+    outputs: &build-outputs
       candidate: ${{ steps.classify.outputs.candidate }}
       push: ${{ steps.classify.outputs.push }}
       tree: ${{ steps.classify.outputs.tree }}
       web: ${{ steps.images.outputs.web }}
       full: ${{ steps.images.outputs.full }}
       exchange: ${{ steps.images.outputs.exchange }}
-    steps:
+    # Shared with `build-local` (an anchor, not a copy), so the two can never drift apart.
+    steps: &build-steps
+      # The registry credentials live only here, never in ~/.docker: the builder (whose records live under
+      # DOCKER_CONFIG too), the login and the image step set DOCKER_CONFIG to this directory, and the step after the
+      # image step deletes it whatever happened. Nothing is in it until the login.
+      # The BuildKit builder boots in the background before the checkout: it needs nothing from the repository or the
+      # credentials, and setup-buildx took 7-12 s after the 30 s checkout (docker info, the moby/buildkit pull, the
+      # boot). "Wait for the BuildKit builder" collects it. When no image can change it idles until the job ends.
+      - name: Make a private Docker config and start the BuildKit builder
+        env:
+          DOCKER_CONFIG: ${{ runner.temp }}/candidate-docker-config
+        run: |
+          install -d -m 700 "$DOCKER_CONFIG"
+          nohup bash -c 'docker buildx create --name candidate --driver docker-container --use --bootstrap \
+            > "$RUNNER_TEMP/buildx.log" 2>&1; echo $? > "$RUNNER_TEMP/buildx.status"' > /dev/null 2>&1 &
+          echo "$!" > "$RUNNER_TEMP/buildx.pid"
       # Blobless, without what .dockerignore keeps out of the build context anyway: docs/ (272 MB, 232 MB of it
       # docs/indonesia-history), data/balatro (99 MB), testing/, deploy/ and the root *.md but README.md. A fork's
       # pull request tests here and checks those out again first (below). public/music and public/sprites stay:
@@ -172,8 +201,9 @@ jobs:
         id: classify
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          # Only a pull request from this repository can push (and so promote); a fork builds and tests locally.
-          SAME_REPO: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+          # Only `build` can push (and so promote): a same-repository pull request a person opened. `build-local` (a
+          # fork's or Dependabot's) builds and tests locally.
+          SAME_REPO: ${{ github.job == 'build' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' }}
         run: |
           set -euo pipefail
           git config diff.renames false
@@ -182,31 +212,37 @@ jobs:
           [[ "$tree" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::unexpected tree '$tree'"; exit 1; }
           echo "tree=${tree}" >> "$GITHUB_OUTPUT"
           if [ "$SAME_REPO" = true ]; then echo "push=true"; else echo "push=false"; fi >> "$GITHUB_OUTPUT"
-      # The catalogs fetch (a shallow git fetch and an archive, 10-20 s) runs behind the builder's start and the seed's
-      # wait; "Wait for the translation catalogs" collects it before anything reads locales/. After the base fetch, so
-      # the two never hold the shallow file at once.
+      # The catalogs fetch (a shallow git fetch and an archive, 10-20 s) runs behind the seed's wait; "Wait for the
+      # translation catalogs" collects it before anything reads locales/. After the base fetch, so the two never hold
+      # the shallow file at once.
       - name: Start pulling translation catalogs
         if: steps.classify.outputs.candidate == 'true'
         run: |
           nohup bash -c 'bash scripts/i18n-pull.sh > "$RUNNER_TEMP/i18n-pull.log" 2>&1; echo $? > "$RUNNER_TEMP/i18n-pull.status"' \
             > /dev/null 2>&1 &
-      # The registry credentials live only here, never in ~/.docker: setup-buildx (whose builder records live under
-      # DOCKER_CONFIG too), the login and the image step set DOCKER_CONFIG to this directory, and the step after the
-      # image step deletes it whatever happened. Nothing is in it until the login.
-      - name: Make a private Docker config for the build
+      # The builder the first step started: the runner's own buildx, the docker-container driver. Created here instead
+      # only when the background start failed, or its process ended without saying. No deadline, as setup-buildx had
+      # none (the job's timeout-minutes bounds it): a slow moby/buildkit pull only makes this slower, and a second
+      # create beside a live one would race it for the same buildx_buildkit_candidate0 container. Before the login,
+      # like the seed's fetch.
+      - name: Wait for the BuildKit builder
         if: steps.classify.outputs.candidate == 'true'
         env:
           DOCKER_CONFIG: ${{ runner.temp }}/candidate-docker-config
-        run: install -d -m 700 "$DOCKER_CONFIG"
-      # First, so the BuildKit container boots while the seed and the catalogs arrive.
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-        if: steps.classify.outputs.candidate == 'true'
-        env:
-          DOCKER_CONFIG: ${{ runner.temp }}/candidate-docker-config
-        with:
-          cleanup: false
-          # The runner's own buildx; never one from the Actions cache.
-          cache-binary: false
+        run: |
+          set -euo pipefail
+          pid=$(cat "$RUNNER_TEMP/buildx.pid" 2>/dev/null || true)
+          # The status is written before that process exits, so it is read again after the last liveness check.
+          while [ ! -s "$RUNNER_TEMP/buildx.status" ] && [[ "$pid" =~ ^[0-9]+$ ]] && kill -0 "$pid" 2>/dev/null; do
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/buildx.log" 2>/dev/null || true
+          if [ "$(cat "$RUNNER_TEMP/buildx.status" 2>/dev/null)" != 0 ]; then
+            echo "::warning::The BuildKit builder did not start in the background; creating it now"
+            docker buildx rm --force candidate > /dev/null 2>&1 || true
+            docker buildx create --name candidate --driver docker-container --use --bootstrap
+          fi
+          docker buildx inspect candidate
       # `seed` runs beside this job. Its seed only saves encoding time, so the wait is short: a seed that is not
       # there after a minute (or a `seed` that ended without one) means a cold encode, never a failure. The wait reads
       # this run's jobs and artifacts (node builtins only), every 10 s: about a dozen of the API's shared requests.
@@ -317,8 +353,16 @@ jobs:
           # --push, not --push --load: with both exporters the metadata file reports the loaded image's digest, not
           # the pushed one (buildx 0.39, tried against a local registry). The test job pulls the pushed digests.
           if [ "$PUSH" = true ]; then output=--push; else output=--load; fi
+          # Each line goes to the step log as it comes, and to bake.log with the epoch time it was read at: the timing
+          # summary (.github/scripts/bake-timing.mjs) says from it when the Vite build started.
+          stamp() {
+            while IFS= read -r line || [ -n "$line" ]; do
+              printf '%s\n' "$line"
+              printf '%s %s\n' "$EPOCHREALTIME" "$line" >&3
+            done 3> "$RUNNER_TEMP/bake.log"
+          }
           docker buildx bake -f docker-bake.hcl --progress=plain --metadata-file "$RUNNER_TEMP/images.json" \
-            "$output" "${annotate[@]}" web full exchange 2>&1 | tee "$RUNNER_TEMP/bake.log"
+            "$output" "${annotate[@]}" web full exchange 2>&1 | stamp
           if [ "$PUSH" = true ]; then
             for name in web full exchange; do
               digest=$(jq -er --arg t "$name" '.[$t]["containerimage.digest"]' "$RUNNER_TEMP/images.json")
@@ -370,13 +414,27 @@ jobs:
         with:
           tree: ${{ steps.classify.outputs.tree }}
 
+  # `build`'s steps for a fork's or Dependabot's pull request, with a token that writes nothing. classify answers
+  # push=false here, so nothing is pushed or handed over, and the images are tested on this runner.
+  build-local:
+    if: github.event.pull_request.head.repo.full_name != github.repository || github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ${{ vars.ARM64_BUILD_RUNNER || 'ubuntu-24.04-arm' }}
+    timeout-minutes: 50
+    permissions:
+      actions: read # this run's jobs and artifacts: the wait for `seed`'s seed
+      contents: read
+      packages: read
+    outputs: *build-outputs
+    steps: *build-steps
+
   test:
     needs: seed
-    # Same-repository pull requests only (a fork's run tests inside `build`). Also when `seed` says no image can
-    # change: `build` decides again for itself, and if its base fetch failed where seed's did not, it builds and pushes
-    # images that only this job can test; then it gets ready after the wait instead of before (`eager` below).
+    # Same-repository pull requests a person opened only (a fork's or Dependabot's run tests inside `build-local`).
+    # Also when `seed` says no image can change: `build` decides again for itself, and if its base fetch failed where
+    # seed's did not, it builds and pushes images that only this job can test; then it gets ready after the wait
+    # instead of before (`eager` below).
     # `!cancelled()`: a `seed` that failed (its cache restore is best effort) must not skip the tests.
-    if: ${{ !cancelled() && github.event.pull_request.head.repo.full_name == github.repository }}
+    if: ${{ !cancelled() && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' }}
     # ARM64 images: the same runner family as the build.
     runs-on: ${{ vars.ARM64_BUILD_RUNNER || 'ubuntu-24.04-arm' }}
     # The wait for `build` (45 minutes, or while build runs, up to 2 minutes past its own 50 counted from its start),
@@ -420,8 +478,10 @@ jobs:
           GHCR_TOKEN: ${{ github.token }}
           ACTOR: ${{ github.actor }}
         run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
-      # While build builds: the smoke test's Postgres, and main's images, whose layers the candidate mostly shares, so
-      # the pulls by digest later fetch only what changed. Best effort: a failed pull only means a colder one later.
+      # While build builds: the smoke test's Postgres, the integration suite's Postgres migrated with main's web image
+      # (scripts/ci/integration-against-image.sh prepare: the candidate then applies only its own new migrations), and
+      # main's images, whose layers the candidate mostly shares, so the pulls by digest later fetch only what changed.
+      # Best effort: a failed pull only means a colder one later, a failed prepare a fresh database.
       # Not when seed said no image can change: build then almost always hands over nothing, and the candidate-test
       # action does both itself in the rare run where it does.
       - name: Get the smoke test's database and main's images ready
@@ -430,6 +490,8 @@ jobs:
           GIT_SHA: candidate-${{ steps.tree.outputs.tree }}
         run: |
           nohup bash scripts/ci/candidate-tests.sh prepare > "$RUNNER_TEMP/candidate-pg.log" 2>&1 &
+          nohup bash scripts/ci/integration-against-image.sh prepare "${IMAGE_WEB}:latest" \
+            > "$RUNNER_TEMP/integration-prepare.log" 2>&1 &
           for ref in "${IMAGE_WEB}:latest" "${IMAGE_FULL}:latest" "${IMAGE_EXCHANGE}:latest"; do
             nohup docker pull -q "$ref" > /dev/null 2>&1 &
           done
@@ -437,13 +499,18 @@ jobs:
       - uses: ./.github/actions/setup-deps
         if: needs.seed.outputs.candidate != 'false'
       # Every 30 s (60 after ten minutes), reading the jobs every third round: the run's API requests come out of the
-      # repository's shared 1,000 an hour, and a refusal for that limit waits for its reset. --job-timeout is build's
-      # timeout-minutes: a build still running is waited for until its own limit has passed.
+      # repository's shared 1,000 an hour, and a refusal for that limit waits for its reset. Every 10 s from 90 to 330 s
+      # into the wait, where build's upload lands when it builds (97-204 s in eight runs on 2026-12-09, seen 10-27 s
+      # late at 30 s): about 10 more requests in a usual run, about 20 when the build outlasts the window. Everything
+      # after this step is on the required check's path. --job-timeout is build's timeout-minutes: a build
+      # still running is waited for until its own limit has passed.
       - name: Wait for the build's digests
         id: wait
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/ci/await-run-artifact.mjs --job build --artifact candidate-digests --timeout 2700 --poll 30 --job-timeout 3000 --fresh
+        run: >-
+          node scripts/ci/await-run-artifact.mjs --job build --artifact candidate-digests --timeout 2700 --poll 30
+          --fast-after 90 --fast-until 330 --fast-poll 10 --job-timeout 3000 --fresh
       - name: Fetch the build's digests
         if: steps.wait.outputs.found == 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
@@ -507,7 +574,7 @@ jobs:
   # The check to require. Only this job can post the promotion evidence, and it runs no repository code: no checkout,
   # every value through env and checked against its format before use.
   candidate-image:
-    needs: [build, test]
+    needs: [build, build-local, test]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -517,12 +584,14 @@ jobs:
       pull-requests: read # whether the pull request is set to merge, for the pre-merge prefetch
     steps:
       - name: Require the build and its tests
+        # Exactly one of build and build-local runs (their `if`s are each other's negation); a skipped job's outputs
+        # are empty. Digests only ever come from `build`: build-local pushes nothing.
         env:
-          BUILD_RESULT: ${{ needs.build.result }}
+          BUILD_RESULT: ${{ needs.build.result == 'skipped' && needs.build-local.result || needs.build.result }}
           TEST_RESULT: ${{ needs.test.result }}
-          CANDIDATE: ${{ needs.build.outputs.candidate }}
-          PUSH: ${{ needs.build.outputs.push }}
-          TREE: ${{ needs.build.outputs.tree }}
+          CANDIDATE: ${{ needs.build.outputs.candidate || needs.build-local.outputs.candidate }}
+          PUSH: ${{ needs.build.outputs.push || needs.build-local.outputs.push }}
+          TREE: ${{ needs.build.outputs.tree || needs.build-local.outputs.tree }}
           WEB: ${{ needs.build.outputs.web }}
           FULL: ${{ needs.build.outputs.full }}
           EXCHANGE: ${{ needs.build.outputs.exchange }}
@@ -544,8 +613,8 @@ jobs:
               nothing_tested || fail "test: ${TEST_RESULT} (tested=${TESTED}) for a change that cannot touch an image"
               echo "No image can change; nothing was built." ;;
             true:false)
-              nothing_tested || fail "test: ${TEST_RESULT} (tested=${TESTED}) for a fork"
-              echo "A fork's images were tested inside build." ;;
+              nothing_tested || fail "test: ${TEST_RESULT} (tested=${TESTED}) for a fork or Dependabot"
+              echo "A fork's or Dependabot's images were tested inside build-local." ;;
             true:true)
               [ "$TEST_RESULT" = success ] || fail "test: ${TEST_RESULT}"
               [ "$TESTED" = true ] || fail "test tested nothing (an attempt older than build's? re-run all jobs)"

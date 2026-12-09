@@ -9,7 +9,19 @@
 import { LAND, WATER } from './land';
 
 export type Vec3 = [number, number, number];
-export type OfficeId = 'ny' | 'london' | 'sg';
+export type OfficeId =
+  | 'la'
+  | 'chicago'
+  | 'ny'
+  | 'london'
+  | 'zurich'
+  | 'telaviv'
+  | 'riyadh'
+  | 'dubai'
+  | 'sg'
+  | 'hk'
+  | 'shanghai'
+  | 'tokyo';
 
 const DEG = Math.PI / 180;
 
@@ -18,9 +30,18 @@ const DEG = Math.PI / 180;
  * ContactPage.tsx gives each office on its axis).
  */
 export const GLOBE_OFFICES: readonly { id: OfficeId; lon: number; lat: number; face: number }[] = [
+  { id: 'la', lon: -118.24, lat: 34.05, face: -118 },
+  { id: 'chicago', lon: -87.63, lat: 41.88, face: -88 },
   { id: 'ny', lon: -74.01, lat: 40.71, face: -74 },
   { id: 'london', lon: -0.13, lat: 51.51, face: 0 },
+  { id: 'zurich', lon: 8.54, lat: 47.37, face: 9 },
+  { id: 'telaviv', lon: 34.78, lat: 32.08, face: 35 },
+  { id: 'riyadh', lon: 46.68, lat: 24.71, face: 47 },
+  { id: 'dubai', lon: 55.27, lat: 25.2, face: 55 },
   { id: 'sg', lon: 103.82, lat: 1.35, face: 104 },
+  { id: 'hk', lon: 114.16, lat: 22.28, face: 114 },
+  { id: 'shanghai', lon: 121.5, lat: 31.24, face: 121 },
+  { id: 'tokyo', lon: 139.76, lat: 35.68, face: 140 },
 ];
 
 /** The latitude at the centre of the view: the offices lie between 1 and 52 degrees north. */
@@ -146,7 +167,7 @@ export function pinShows(lon: number, lat: number, viewLon: number, viewLat: num
   return shows(toView(toVec(lon, lat, 1 + PIN_H * (lit ? PIN_LIT : 1)), viewLon, viewLat));
 }
 
-/** How long the route takes to draw on, New York to Singapore, the first time the globe shows. */
+/** How long the route takes to draw on, Los Angeles to Tokyo, the first time the globe shows. */
 export const DRAW_SECONDS = 1.8;
 
 /** The share of the route drawn at `t` (0 to 1) of the draw-on: eased in and out, clamped. */
@@ -282,18 +303,19 @@ export function greatArc(a: Vec3, b: Vec3, n = 64): Vec3[] {
 }
 
 /**
- * The route New York to London to Singapore: one polyline per leg, each point with `f`, its share (0 to 1) of
- * the whole route's length, which picks its ink from emerald to cobalt.
+ * The route through the offices, west to east (Los Angeles to Tokyo): one
+ * polyline per leg, each point with `f`, its share (0 to 1) of the whole route's length, which picks its ink from
+ * emerald to cobalt.
  */
 export function officeRoute(n = 64): { points: Vec3[]; f: number[] }[] {
   const at = GLOBE_OFFICES.map((o) => toVec(o.lon, o.lat));
-  const legs = [greatArc(at[0]!, at[1]!, n), greatArc(at[1]!, at[2]!, n)];
+  const legs = at.slice(1).map((b, i) => greatArc(at[i]!, b, n));
   const lengths = legs.map((leg) => {
     let s = 0;
     for (let i = 1; i < leg.length; i++) s += Math.hypot(...(leg[i]!.map((c, k) => c - leg[i - 1]![k]!) as Vec3));
     return s;
   });
-  const total = lengths[0]! + lengths[1]!;
+  const total = lengths.reduce((a, b) => a + b, 0);
   let run = 0;
   return legs.map((leg, li) => {
     const f: number[] = [0];

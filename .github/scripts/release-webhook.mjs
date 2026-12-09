@@ -28,31 +28,73 @@ export async function webhookRequest(payload, env = process.env, { anyStatus = f
  * the host's verdict (it was 10 s: ~5 s late on average).
  */
 export const RELEASE_POLL_MS = 3_000;
+/**
+ * The phases a host release ends in (deploy/release-state.mjs TERMINAL_PHASES, plus `rolledback`, which deploy.sh
+ * always follows with its exit). `bake-rolledback` and `bake-rollback-failed` come after `success` when the web bake,
+ * which runs on after the release is validated, rolls back: a poll can see them without ever seeing the `success`.
+ */
+export const RELEASE_END_PHASES = new Set([
+  'success',
+  'fail',
+  'rolledback',
+  'superseded',
+  'bake-rolledback',
+  'bake-rollback-failed',
+]);
+/** A rollback in the bake that outlived the release's `success` (release-state.mjs POST_VALIDATED_PHASES). */
+export const BAKE_ROLLBACK_PHASES = new Set(['bake-rolledback', 'bake-rollback-failed']);
+async function readRelease(id, request) {
+  const result = await request({ action: 'status', release_id: id });
+  if (result.status !== 200) return null;
+  try {
+    return JSON.parse(result.text);
+  } catch {
+    throw new Error('Listener must be upgraded before enabling release completion tracking');
+  }
+}
+/** A journal value as one markdown table cell: the host validates what it records, but CI does not lean on that. */
+const cell = (value) => String(value ?? '').replace(/[|\r\n`<>]/g, ' ').slice(0, 96);
+const utc = (at) => (Number.isFinite(at) ? new Date(at).toISOString() : '');
+/**
+ * The step summary of a release that ended: its phases, then its timed steps (deploy/release-state.mjs recordSteps,
+ * deploy.sh step_start/step_done), so a slow stage reads off the run page without the host's webhook.log. A journal
+ * from before the steps field, or one with none recorded, gets the phase table alone.
+ */
+export function releaseSummary(id, state) {
+  const phases = (Array.isArray(state.events) ? state.events : []).map((event) => `| ${cell(event.phase)} | ${utc(event.at)} |`);
+  let text = `### Release ${cell(id)}\n\n| Phase | UTC |\n| --- | --- |\n${phases.join('\n')}\n`;
+  const steps = (Array.isArray(state.steps) ? state.steps : []).filter((step) => step && Number.isFinite(step.seconds));
+  if (steps.length > 0) {
+    const start = Number.isFinite(state.requestedAt) ? state.requestedAt : null;
+    const rows = steps.map((step) => {
+      const after = start !== null && Number.isFinite(step.at) ? `+${Math.max(0, Math.round((step.at - start) / 1000))}` : '';
+      return `| ${cell(step.name)} | ${step.seconds} | ${after} | ${utc(step.at)} |`;
+    });
+    text += `\n#### Steps on the host\n\n| Step | Seconds | Ended (s after request) | Ended (UTC) |\n| --- | --: | --: | --- |\n${rows.join('\n')}\n`;
+  }
+  return text;
+}
+/**
+ * Waits for the release's end phase. It logs only when the phase changes (with the seconds since the wait began), not
+ * every poll: a 3 s poll through a two-minute release used to print forty identical lines. On the end phase it writes
+ * releaseSummary to the step summary.
+ */
 export async function awaitRelease(
   id,
-  { timeoutMs = 15 * 60_000, pollMs = RELEASE_POLL_MS, request = webhookRequest } = {},
+  { timeoutMs = 15 * 60_000, pollMs = RELEASE_POLL_MS, request = webhookRequest, log = console.log, summaryFile = process.env.GITHUB_STEP_SUMMARY } = {},
 ) {
-  const deadline = Date.now() + timeoutMs;
+  const started = Date.now();
+  const deadline = started + timeoutMs;
+  let last;
   while (Date.now() < deadline) {
-    const result = await request({ action: 'status', release_id: id });
-    if (result.status === 200) {
-      let state;
-      try {
-        state = JSON.parse(result.text);
-      } catch {
-        throw new Error('Listener must be upgraded before enabling release completion tracking');
+    const state = await readRelease(id, request);
+    if (state) {
+      if (state.phase !== last) {
+        last = state.phase;
+        log(`Release ${id}: ${state.phase} (+${Math.round((Date.now() - started) / 1000)}s)`);
       }
-      console.log(`Release ${id}: ${state.phase}`);
-      if (['success', 'fail', 'rolledback', 'superseded'].includes(state.phase)) {
-        if (process.env.GITHUB_STEP_SUMMARY) {
-          const rows = state.events
-            .map((event) => `| ${event.phase} | ${new Date(event.at).toISOString()} |`)
-            .join('\n');
-          appendFileSync(
-            process.env.GITHUB_STEP_SUMMARY,
-            `### Release ${id}\n\n| Phase | UTC |\n| --- | --- |\n${rows}\n`,
-          );
-        }
+      if (RELEASE_END_PHASES.has(state.phase)) {
+        if (summaryFile) appendFileSync(summaryFile, releaseSummary(id, state));
         return state;
       }
     }
@@ -60,9 +102,52 @@ export async function awaitRelease(
   }
   throw new Error('Host release did not complete within 15 minutes');
 }
-/** Exposes the phase the host ended in as a step output, so the workflow can tell a success from a superseded release. */
+/**
+ * After a `success`, waits for the end of the web bake that may still be running (the journal's `bake: running`,
+ * deploy.sh DEPLOY_ASYNC_BAKE): until `bake` names its end (`passed`, `cut-short`) or the release moves on to a
+ * post-validated rollback phase. A journal without a running bake (the bake ended before `validated`, or a host from
+ * before the field) returns at once. Returns the last state read. Like awaitRelease it logs a change, not every poll,
+ * and it adds how the bake ended to the step summary.
+ */
+export async function awaitBake(
+  id,
+  { timeoutMs = 10 * 60_000, pollMs = 5_000, request = webhookRequest, log = console.log, summaryFile = process.env.GITHUB_STEP_SUMMARY } = {},
+) {
+  const started = Date.now();
+  const deadline = started + timeoutMs;
+  let last;
+  const end = (state, line) => {
+    log(line);
+    if (summaryFile) {
+      const at = Number.isFinite(state.bakeEndedAt) ? ` at ${utc(state.bakeEndedAt)}` : '';
+      appendFileSync(summaryFile, `\nWeb bake of ${cell(id)}: ${cell(state.bake ?? 'ended before validation')}${at} (phase ${cell(state.phase)}).\n`);
+    }
+    return state;
+  };
+  for (;;) {
+    const state = await readRelease(id, request);
+    if (state) {
+      if (BAKE_ROLLBACK_PHASES.has(state.phase))
+        return end(state, `Release ${id}: ${state.phase} (the web rolled back during its bake, after the release was validated)`);
+      if (state.bake !== 'running') return end(state, `Release ${id}: ${state.phase}, bake ${state.bake ?? 'ended before validation'}`);
+      const now = `${state.phase}/${state.bake}`;
+      if (now !== last) {
+        last = now;
+        log(`Release ${id}: ${state.phase}, bake still running (+${Math.round((Date.now() - started) / 1000)}s)`);
+      }
+    }
+    if (Date.now() >= deadline) throw new Error(`The web bake of ${id} did not end within ${Math.round(timeoutMs / 60_000)} minutes`);
+    await new Promise((done) => setTimeout(done, pollMs));
+  }
+}
+/**
+ * Exposes the phase the host ended in as a step output, so the workflow can tell a success from a superseded release,
+ * and the journal's `bake` field (`running` while the web bake outlives the success), so it posts `Deployed` only once
+ * that bake has ended.
+ */
 export function publishPhase(state, outputFile = process.env.GITHUB_OUTPUT) {
-  if (outputFile) appendFileSync(outputFile, `phase=${state.phase}\n`);
+  const bake = typeof state.bake === 'string' && /^[a-z-]{1,32}$/.test(state.bake) ? state.bake : '';
+  if (outputFile) appendFileSync(outputFile, `phase=${state.phase}\nbake=${bake}\n`);
 }
 /**
  * Asks the host to pull this run's images now (webhook-server.cjs `prefetch`, deploy/prefetch-images.sh), as soon as
@@ -217,15 +302,25 @@ async function main(action) {
         // A listener that predates the status action answers in plain text.
       }
       console.log(
-        `\n${rid}: HTTP ${result.status}, phase ${state ? state.phase : result.text.slice(0, 120)}`,
+        `\n${rid}: HTTP ${result.status}, phase ${state ? state.phase : result.text.slice(0, 120)}${state && state.bake ? `, bake ${state.bake}` : ''}`,
       );
       for (const event of (state && state.events) || [])
         console.log(`  ${new Date(event.at).toISOString()}  ${event.phase}`);
+      for (const step of (state && state.steps) || []) console.log(`  ${utc(step.at)}  step ${step.name} ${step.seconds}s`);
     }
     return;
   }
+  if (action === 'bake') {
+    // After `wait` returned success with the bake still running (the workflow posted "Validated; web bake running"):
+    // the bake that went on after validation. A rollback in it fails this step; the workflow sets the deploy status
+    // from its outcome and phase output.
+    const state = await awaitBake(id);
+    publishPhase(state);
+    if (BAKE_ROLLBACK_PHASES.has(state.phase)) throw new Error(`Host release ended after validation: ${state.phase}`);
+    return;
+  }
   if (action !== 'wait' && action !== 'rollback')
-    throw new Error('Expected trigger, wait, rollback, status, prefetch or drop-prefetch');
+    throw new Error('Expected trigger, wait, bake, rollback, status, prefetch or drop-prefetch');
   const state = await awaitRelease(id);
   publishPhase(state);
   if (action === 'wait') {

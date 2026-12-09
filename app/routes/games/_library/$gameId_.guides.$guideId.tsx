@@ -1,6 +1,7 @@
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { createServerFn } from '@tanstack/react-start';
+import { stringParams } from '@/lib/route/server-fn-input';
 import { SteamPane } from '@/components/steam/SteamPane';
 import { GuideView, type GuideData } from '@/components/games/GuideView';
 import { getRequestSession } from '@/lib/auth-session.server';
@@ -17,7 +18,7 @@ export interface GuidePayload {
 }
 
 const fetchGuide = createServerFn({ method: 'GET' })
-  .validator((input: { gameId: string; guideId: string }) => input)
+  .validator(stringParams('gameId', 'guideId'))
   .handler(async ({ data }): Promise<GuidePayload> => {
     const game = games.find((g) => g.id === data.gameId);
     if (!game) throw notFound();

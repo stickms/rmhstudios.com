@@ -92,10 +92,12 @@ describe('the end panel', () => {
     expect(hrefs).toContain('/rmh-capital/contact?type=Media');
   });
 
-  it('has one way out, the hero glass control, back to RMH Studios', () => {
-    const solid = out.match(/<a [^>]*class="[^"]*rc-glass--solid[^"]*"[^>]*>/g) ?? [];
-    expect(solid).toHaveLength(1);
-    expect(solid[0]).toContain('href="/"');
+  it('has one way out, a secondary ledger line, back to RMH Studios', () => {
+    const line = out.match(/<a [^>]*class="[^"]*rc-endp-back[^"]*"[^>]*>/g) ?? [];
+    expect(line).toHaveLength(1);
+    expect(line[0]).toContain('rc-cta--line');
+    expect(line[0]).not.toContain('rc-glass');
+    expect(line[0]).toContain('href="/"');
     expect(out).toContain('Back to RMH Studios');
   });
 });

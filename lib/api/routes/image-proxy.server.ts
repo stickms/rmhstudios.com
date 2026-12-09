@@ -3,13 +3,26 @@ import { defineHandler } from '@/lib/api/handler.server';
 import { parseFormat, negotiateFormat, variantCacheKey } from '@/lib/image-optimize';
 import { snapDimension, snapQuality } from '@/lib/images/variant-params';
 import { busyResponse, CpuGateFullError, getOrEncodeVariant } from '@/lib/images/variants.server';
-import { safeFetch, SsrfError } from '@/lib/ssrf-guard.server';
+import { createCpuGate } from '@/lib/images/cpu-gate.server';
+import { readBytesCapped, safeFetch, SsrfError } from '@/lib/ssrf-guard.server';
+import { discardStream } from '@/lib/http-body.server';
 import {
   isDiscordAvatarUrl,
   refreshDiscordAvatarFromBrokenUrl,
 } from '@/lib/discord-avatar-refresh.server';
 
 const MAX_UPSTREAM_BYTES = 10 * 1024 * 1024; // 10 MB
+/** The whole upstream fetch, headers and body, must finish inside this (safeFetch's deadline covers the body). */
+const UPSTREAM_TIMEOUT_MS = 10_000;
+
+/**
+ * Admission for upstream fetches, separate from the process-wide CPU gate. The upstream is whatever URL the caller
+ * named, so a fetch can be slow on purpose; on the CPU gate it would hold an encode slot that feed images and library
+ * covers also need. Here a slow upstream only waits on other proxy fetches, and the encode still goes through the CPU
+ * gate once the bytes are in. The limit also bounds how many source buffers (up to MAX_UPSTREAM_BYTES each) are alive
+ * at once: a load holds its slot until its encode finishes.
+ */
+const proxyFetchGate = createCpuGate(8, 64);
 
 // Origin-side cache of OPTIMIZED images, keyed by (url, w, h, q, format)
 // (perf audit §1.2). The proxy path has no file extension, so Cloudflare doesn't
@@ -22,8 +35,8 @@ const MAX_UPSTREAM_BYTES = 10 * 1024 * 1024; // 10 MB
 // replace — the recommended Cloudflare cache rule.
 //
 // Misses go through `getOrEncodeVariant` (lib/images/variants.server.ts):
-// concurrent requests for one key share one upstream fetch + encode, and the
-// encode itself is admitted through the CPU gate.
+// concurrent requests for one key share one upstream fetch + encode. The fetch
+// is admitted through `proxyFetchGate` and the encode through the CPU gate.
 
 export const route = apiRoute('/api/image-proxy', {
   GET: defineHandler(
@@ -60,15 +73,21 @@ export const route = apiRoute('/api/image-proxy', {
           height,
           quality,
           format,
-          // Runs once per key however many requests are waiting on it, and
-          // outside the CPU gate: it is a network fetch.
+          // Runs once per key however many requests are waiting on it, inside
+          // `proxyFetchGate` rather than the CPU gate: it is a network fetch.
+          loadGate: proxyFetchGate,
           load: async () => {
             // Fetch the upstream image (SSRF-guarded: https only, blocks private IPs)
             let upstream: Response;
             try {
               upstream = await safeFetch(src, {
-                headers: { 'User-Agent': 'RMHStudios-ImageProxy/1.0' },
-                timeoutMs: 10_000,
+                headers: {
+                  'User-Agent': 'RMHStudios-ImageProxy/1.0',
+                  // Images are already compressed; asking for identity keeps the
+                  // byte cap below about the bytes on the wire as well.
+                  'Accept-Encoding': 'identity',
+                },
+                timeoutMs: UPSTREAM_TIMEOUT_MS,
               });
             } catch (e) {
               if (e instanceof SsrfError) {
@@ -78,6 +97,7 @@ export const route = apiRoute('/api/image-proxy', {
             }
 
             if (!upstream.ok) {
+              await discardStream(upstream.body);
               // A stale Discord avatar (the hash changed after the user updated it).
               // Lazily refresh it from Discord in the background — guarded + rate-limited.
               if (isDiscordAvatarUrl(src)) {
@@ -90,17 +110,29 @@ export const route = apiRoute('/api/image-proxy', {
 
             const contentType = upstream.headers.get('content-type') || '';
             if (!contentType.startsWith('image/')) {
+              await discardStream(upstream.body);
               return {
                 fail: { status: 400, body: { error: 'URL does not point to an image' } },
               };
             }
 
-            const arrayBuffer = await upstream.arrayBuffer();
-            if (arrayBuffer.byteLength > MAX_UPSTREAM_BYTES) {
+            // Streamed with a byte cap: an oversized Content-Length is refused up
+            // front, and a chunked or lying upstream is cut off as soon as it passes
+            // the cap instead of being buffered whole first.
+            let bytes: Buffer | null;
+            try {
+              bytes = await readBytesCapped(upstream, MAX_UPSTREAM_BYTES);
+            } catch {
+              // Deadline passed or the upstream broke off mid-body.
+              return {
+                fail: { status: 502, body: { error: 'Failed to fetch upstream image' } },
+              };
+            }
+            if (!bytes) {
               return { fail: { status: 413, body: { error: 'Image too large' } } };
             }
 
-            return { bytes: Buffer.from(arrayBuffer) };
+            return { bytes };
           },
         });
       } catch (e) {

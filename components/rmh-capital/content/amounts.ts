@@ -13,6 +13,7 @@ import { formatNumber } from '@/lib/core/format';
 import type { CapT } from './t';
 
 export const DEAL_AMOUNT_USD: Record<DealId, number> = {
+  'rmh-pmc': 300e6,
   'rmh-studios': 50,
   nvidiamd: 955e9,
   'tibetan-buddhism': 35e6,

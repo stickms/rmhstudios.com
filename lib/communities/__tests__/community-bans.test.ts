@@ -114,6 +114,14 @@ vi.mock('@/lib/prisma.server', () => {
         };
       },
     },
+    watch: {
+      deleteMany: async () => {
+        h.calls.push('watch.deleteMany');
+        return {
+          count: 0,
+        };
+      },
+    },
     $transaction: async (cb: (tx: unknown) => unknown) => cb(prisma),
   };
   return {
@@ -327,7 +335,14 @@ describe('sanction', () => {
     expect(res.ok).toBe(true);
     expect(h.calls[0]).toBe('lock:community-ban:c1:u1');
     expect(h.calls.indexOf('lock:community-ban:c1:u1')).toBeLessThan(h.calls.indexOf('ban.create'));
-    for (const c of ['member.delete', 'community.update', 'markRemoved', 'event:removed', 'log:member_banned']) {
+    for (const c of [
+      'member.delete',
+      'community.update',
+      'markRemoved',
+      'event:removed',
+      'watch.deleteMany',
+      'log:member_banned',
+    ]) {
       expect(h.calls).toContain(c);
     }
   });
@@ -340,6 +355,7 @@ describe('sanction', () => {
     });
     expect(res.ok).toBe(true);
     expect(h.calls).not.toContain('member.delete');
+    expect(h.calls).not.toContain('watch.deleteMany');
     expect(h.calls).toContain('log:member_timed_out');
   });
 

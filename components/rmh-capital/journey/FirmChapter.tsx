@@ -2,20 +2,20 @@
  * The journey's last chapter (Journey.tsx), at /rmh-capital/firm: who the firm is, on paper ground. Three screens, each
  * composed on the content box's 12 columns.
  *
- * 1. Who we are: the section's plain name, one sentence about the offices and a picture of people at work, with the
- *    Careers line and its button as a band along the foot of the same panel.
+ * 1. Who we are: a picture of people at work, and beside it the section's plain name over the globe and the twelve
+ *    offices with their local times (FirmOffices.tsx). On a phone the offices have a screen of their own, "Our
+ *    offices", after the picture's.
  * 2. Our principles: the name at the top left, the six under it in three columns of two across the whole width (a
  *    phone: one column on one screen).
  * 3. How the firm is run: one sentence and the links to Team, Our platform, History and Insights on the left, each row
  *    with one muted line; beside it, across a hairline, the close, "Talk to us.", one line and the journey's one
  *    Contact us button (a panel of its own on a desktop, sharing the stop; on a tall phone it stands under the rows on
- *    the same screen; on a short phone it has a screen and a stop of its own, with the offices line).
+ *    the same screen; on a short phone it has a screen and a stop of its own).
  *    The end panel follows it.
  *
  * It neither lists nor counts the businesses (the chapter before the transactions does) and says nothing of risk
  * systems, incentives or who can overrule whom: the one mention of risk on the journey is the principle that
- * reads "We understand a risk before we take it." On a phone the first screen holds the text, the picture and the
- * careers band.
+ * reads "We understand a risk before we take it." On a phone the first screen holds the name and the picture.
  */
 import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -27,12 +27,13 @@ import { CapLink } from '../ui/CapLink';
 import type { CapStaticTo } from '../ui/CapLink';
 import { Cta } from '../ui/Cta';
 import { Plate } from '../ui/Plate';
+import { FirmOffices } from './FirmOffices';
 
 /**
  * The screen the chapter is composed for. A desktop is 820px wide and 31.25em tall or more; below it the chapter is
  * composed for a phone (the principles in one column on one screen). A tall phone (800px and up) has room for the close
- * under the rows of How the firm is run; a short one gives the close a screen of its own, with the offices line. The
- * server renders the desktop's.
+ * under the rows of How the firm is run; a short one gives the close a screen of its own. The server renders the
+ * desktop's.
  */
 type Screen = 'desktop' | 'phone' | 'short';
 const DESKTOP = '(min-width: 820px) and (not (max-height: 31.25em))';
@@ -128,13 +129,7 @@ export function FirmChapter() {
     },
   ];
 
-  const offices = (
-    <p className="rc-firm-para rc-firm-offices">
-      {t('ax-firm-offices-r4', {
-        defaultValue: 'Offices in New York, London and Singapore.',
-      })}
-    </p>
-  );
+  const officesName = t('ax-contact-offices', { defaultValue: 'Our offices' });
 
   /** The close: Talk to us, one line and the journey's one Contact button. On a desktop it is the panel beside the run
    *  of the firm; on a phone it stands under the rows, on the same screen. */
@@ -147,7 +142,6 @@ export function FirmChapter() {
       <Cta to="/rmh-capital/contact" hero>
         {t('contact-us', { defaultValue: 'Contact us' })}
       </Cta>
-      {screen === 'short' ? offices : null}
     </div>
   );
 
@@ -182,21 +176,20 @@ export function FirmChapter() {
             <Ink as="h2" id="rc-firm-title" className="rc-t-section">
               {t('ax-firm-h-who-r4', { defaultValue: 'Who we are' })}
             </Ink>
-            {screen === 'short' ? null : offices}
-          </div>
-          <div className="rc-firm-careers" role="group" aria-labelledby="rc-firm-careers-title">
-            <h3 id="rc-firm-careers-title" className="rc-t-title rc-firm-careers-h">
-              {t('nav-careers', { defaultValue: 'Careers' })}
-            </h3>
-            <p className="rc-firm-para rc-firm-careers-line">
-              {t('ax-firm-careers-line-r4', {
-                defaultValue: 'Start in one business. Move to another later.',
-              })}
-            </p>
-            <Cta to="/rmh-capital/careers">{t('ax-firm-careers-cta-r3', { defaultValue: 'Explore careers' })}</Cta>
+            {desktop ? <FirmOffices label={officesName} /> : null}
           </div>
         </div>
       </Panel>
+      {desktop ? null : (
+        <Panel size="screen" className="rc-firm-officesp" labelledBy="rc-firm-offices-title" tick={officesName}>
+          <div className="rc-firm-offices-col">
+            <Ink as="h2" id="rc-firm-offices-title" className="rc-t-section">
+              {officesName}
+            </Ink>
+            <FirmOffices label={officesName} />
+          </div>
+        </Panel>
+      )}
 
       {/* 2. Our principles: the name on the left, six on the right */}
       <Panel

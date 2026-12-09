@@ -113,4 +113,11 @@ describe('public post feed visibility', () => {
     findFirst.mockResolvedValueOnce(null);
     expect(await userFeedItems('nobody')).toBeNull();
   });
+
+  it('does not resolve an account in its deletion grace period (hidden at once, so the feed 404s)', async () => {
+    findFirst.mockClear();
+    await userFeedItems('a');
+    const call = findFirst.mock.calls.at(-1)?.[0] as { where: Record<string, unknown> };
+    expect(call.where).toMatchObject({ handle: 'a', deletionScheduledAt: null });
+  });
 });

@@ -120,6 +120,9 @@ function notifyEmbed(
     api(postDiscordEmbedApi, { body: {
             channelId: discord.channelId ?? null,
             guildId: discord.guildId ?? null,
+            // The server asks Discord where this instance runs (and that we are
+            // in it) before the bot posts anywhere; channelId/guildId are hints.
+            instanceId: discord.sdk.instanceId,
             action,
             dateKey,
             // Server verifies this token to derive the real Discord identity —
@@ -1086,8 +1089,13 @@ function RaceGame({ discord, onBack }: { discord: DiscordContext; onBack: () => 
             api(postDiscordEmbedApi, { body: {
                     channelId: discord.channelId ?? null,
                     guildId: discord.guildId ?? null,
+                    // Verified server-side: the token names the caller, and the
+                    // instance decides which channel the bot may post into.
+                    instanceId: discord.sdk.instanceId,
                     action: 'race_completed',
                     dateKey: new Date().toISOString().slice(0, 10),
+                    // The server posts race results only for a verified Discord identity.
+                    accessToken: discord.accessToken,
                     user: {
                         id: discord.user.id,
                         username: discord.user.global_name || discord.user.username,

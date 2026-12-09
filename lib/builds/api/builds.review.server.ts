@@ -48,7 +48,8 @@ const schema = z.object({
 });
 
 export const route = apiRoute('/api/builds/review', {
-  POST: defineHandler({ rateLimit: 'ai', body: schema }, async ({ userId, body }) => {
+  // 400,000 characters of source can pass the wrapper's 1 MB default once escaped as JSON.
+  POST: defineHandler({ rateLimit: 'ai', body: schema, maxBodyBytes: 2 * 1024 * 1024 }, async ({ userId, body }) => {
     if (!body.staticOnly) await assertAiBudget(userId);
 
     const review = await reviewBuild(body.source, {

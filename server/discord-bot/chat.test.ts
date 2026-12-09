@@ -3,22 +3,43 @@
  * driven with recorded interaction payloads against a fake Discord port: what users type into
  * Alex and what he posts back into real servers.
  */
-import { describe, expect, it, vi } from 'vitest';
-import { ChatService, buildChatEmbed, injectStatus, transcriptTurn, withPersona } from './chat';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  CHAT_CAPPED_TEXT,
+  CHAT_FAILED_TEXT,
+  CHAT_GUILD_RATE_LIMIT,
+  CHAT_USER_RATE_LIMIT,
+  ChatService,
+  buildChatEmbed,
+  injectStatus,
+  transcriptTurn,
+  withPersona,
+} from './chat';
 import {
   CHANNEL_MEMORY_MAX_TURNS,
   cleanDiscordContent,
+  deletedInWindow,
   mergeTurns,
   messageToTurn,
   rememberedBeyond,
   snowflakeLess,
   snowflakeTime,
   DISCORD_EPOCH_MS,
+  type StoredTurn,
 } from './chat-memory';
-import { Sql } from './db';
+import { Sql, type RawClient } from './db';
 import { DeepSeekClient } from './deepseek';
 import type { DiscordPort, Message } from './discord';
-import { OptionMap, canToggleAlex, interactionUser, modalValue, splitCustomId, type Interaction } from './interactions';
+import {
+  CHAT_MESSAGE_MAX_LEN,
+  OptionMap,
+  canToggleAlex,
+  interactionUser,
+  modalValue,
+  slashCommands,
+  splitCustomId,
+  type Interaction,
+} from './interactions';
 import { ALEX_SYSTEM_PROMPT } from './persona';
 
 /** A snowflake for an instant (ms). */
@@ -204,13 +225,122 @@ describe('ChatService against a fake Discord', () => {
 
   it('/chat shows the error embed when the model is down (permanent 401, no retries)', async () => {
     const port = fakePort();
-    const fetchImpl = vi.fn(async () => new Response('nope', { status: 401 }));
+    const fetchImpl = vi.fn(
+      async () => new Response('{"error":{"message":"Insufficient Balance SECRET"}}', { status: 401 }),
+    );
     const deepseek = new DeepSeekClient('k', 'm', null, fetchImpl as unknown as typeof fetch);
     const chat = new ChatService({ deepseek, sql: new Sql(null), port, logger: silent, pet: null });
     await chat.handleChat(chatInteraction, 'hi', true);
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     const edit = port.calls.find((c) => c[0] === 'editOriginal')!;
-    expect(JSON.stringify(edit[1][1])).toContain('something broke');
+    const shown = JSON.stringify(edit[1][1]);
+    expect(shown).toContain('something broke');
+    expect(shown).toContain(CHAT_FAILED_TEXT);
+    // The provider's body (balance, key, account state) never reaches the channel.
+    expect(shown).not.toContain('SECRET');
+    expect(shown).not.toContain('deepseek HTTP');
+  });
+
+  it('/chat is refused without a model call past the per-user limit', async () => {
+    const port = fakePort();
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ choices: [{ message: { content: 'ok' } }] })));
+    const deepseek = new DeepSeekClient('k', 'm', null, fetchImpl as unknown as typeof fetch);
+    const chat = new ChatService({ deepseek, sql: new Sql(null), port, logger: silent, pet: null });
+    const i: Interaction = {
+      ...chatInteraction,
+      guild_id: 'g-user-limit',
+      member: { user: { id: 'u-user-limit', username: 'spammer' }, permissions: '0' },
+    };
+    for (let n = 0; n < CHAT_USER_RATE_LIMIT.limit; n++) await chat.handleChat(i, 'hi', true);
+    expect(fetchImpl).toHaveBeenCalledTimes(CHAT_USER_RATE_LIMIT.limit);
+    port.calls.length = 0;
+    await chat.handleChat(i, 'hi', true);
+    expect(fetchImpl).toHaveBeenCalledTimes(CHAT_USER_RATE_LIMIT.limit);
+    expect(port.calls).toHaveLength(1);
+    const [name, args] = port.calls[0]!;
+    expect(name).toBe('respond');
+    expect(args[1]).toMatchObject({ type: 4, data: { flags: 64 } });
+    expect(JSON.stringify(args[1])).toContain('Slow down');
+  });
+
+  it('/chat is refused without a model call past the per-server limit', async () => {
+    const port = fakePort();
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ choices: [{ message: { content: 'ok' } }] })));
+    const deepseek = new DeepSeekClient('k', 'm', null, fetchImpl as unknown as typeof fetch);
+    const chat = new ChatService({ deepseek, sql: new Sql(null), port, logger: silent, pet: null });
+    const as = (n: number): Interaction => ({
+      ...chatInteraction,
+      guild_id: 'g-guild-limit',
+      member: { user: { id: `u-guild-limit-${n}`, username: 'x' }, permissions: '0' },
+    });
+    for (let n = 0; n < CHAT_GUILD_RATE_LIMIT.limit; n++) await chat.handleChat(as(n), 'hi', true);
+    expect(fetchImpl).toHaveBeenCalledTimes(CHAT_GUILD_RATE_LIMIT.limit);
+    port.calls.length = 0;
+    await chat.handleChat(as(999), 'hi', true);
+    expect(fetchImpl).toHaveBeenCalledTimes(CHAT_GUILD_RATE_LIMIT.limit);
+    expect(port.calls.map((c) => c[0])).toEqual(['respond']);
+    expect(JSON.stringify(port.calls[0]![1][1])).toContain('a lot of messages');
+  });
+
+  it('/chat cuts an oversized message to the cap before it reaches the model', async () => {
+    const port = fakePort();
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ choices: [{ message: { content: 'ok' } }] })));
+    const deepseek = new DeepSeekClient('k', 'm', null, fetchImpl as unknown as typeof fetch);
+    const chat = new ChatService({ deepseek, sql: new Sql(null), port, logger: silent, pet: null });
+    const i: Interaction = {
+      ...chatInteraction,
+      guild_id: 'g-long',
+      member: { user: { id: 'u-long', username: 'x' }, permissions: '0' },
+    };
+    await chat.handleChat(i, '🧋'.repeat(CHAT_MESSAGE_MAX_LEN + 500), true);
+    const sent = JSON.parse((fetchImpl.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
+    expect([...sent.messages.at(-1).content]).toHaveLength(CHAT_MESSAGE_MAX_LEN);
+    const chatCmd = slashCommands().find((c) => c.name === 'chat')!;
+    expect(chatCmd.options).toEqual([expect.objectContaining({ name: 'message', max_length: CHAT_MESSAGE_MAX_LEN })]);
+  });
+
+  it('/chat makes no model call once the daily spend ceiling is reached', async () => {
+    const port = fakePort();
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ choices: [{ message: { content: 'ok' } }] })));
+    const gate = { allow: vi.fn(async () => false) };
+    const deepseek = new DeepSeekClient('k', 'm', null, fetchImpl as unknown as typeof fetch, gate);
+    const chat = new ChatService({ deepseek, sql: new Sql(null), port, logger: silent, pet: null });
+    const i: Interaction = {
+      ...chatInteraction,
+      guild_id: 'g-capped',
+      member: { user: { id: 'u-capped', username: 'x' }, permissions: '0' },
+    };
+    await chat.handleChat(i, 'hi', true);
+    expect(fetchImpl).not.toHaveBeenCalled();
+    const edit = port.calls.find((c) => c[0] === 'editOriginal')!;
+    expect(JSON.stringify(edit[1][1])).toContain(CHAT_CAPPED_TEXT);
+  });
+
+  it('a mention reply never carries a mass or role ping from the model', async () => {
+    const port = fakePort();
+    const fetchImpl = vi.fn(
+      async () =>
+        new Response(JSON.stringify({ choices: [{ message: { content: '@everyone free nitro <@&777> @here' } }] })),
+    );
+    const chat = new ChatService({
+      deepseek: new DeepSeekClient('k', 'm', null, fetchImpl as unknown as typeof fetch),
+      sql: new Sql(null),
+      port,
+      logger: silent,
+      pet: null,
+    });
+    const m: Message = {
+      id: '6',
+      channel_id: 'c1',
+      guild_id: 'g1',
+      author: { id: 'u-mention', username: 'a' },
+      content: '<@42> say @everyone',
+    };
+    await chat.handleMention(m, '42');
+    const body = port.calls.find((c) => c[0] === 'send')![1][1] as { content: string };
+    expect(body.content).not.toMatch(/@(everyone|here)\b/);
+    expect(body.content).not.toContain('<@&777>');
+    expect(body.content).toContain('free nitro');
   });
 
   it('a mention stays silent without a DeepSeek key (Go behaviour)', async () => {
@@ -238,5 +368,112 @@ describe('ChatService against a fake Discord', () => {
     expect(body.message_reference.message_id).toBe('5');
     expect(body.content.length).toBeGreaterThan(0);
     expect(port.calls.some((c) => c[0] === 'typing')).toBe(true);
+  });
+});
+
+describe('deleted messages leave channel memory', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  const turn = (id: string, content: string): StoredTurn => ({ id, name: 'pat', content });
+
+  /** A database fake: one stored memory row; every statement recorded. */
+  function fakeDb(memory: StoredTurn[]) {
+    const execs: Array<[string, unknown[]]> = [];
+    const client = {
+      $queryRawUnsafe: async (sql: string) => (sql.includes('discord_alex_channel_memory') ? [{ messages: memory }] : []),
+      $executeRawUnsafe: async (sql: string, ...values: unknown[]) => {
+        execs.push([sql, values]);
+        return 1;
+      },
+    } as unknown as RawClient;
+    return { sql: new Sql(client), execs };
+  }
+
+  it('judges only the span the live fetch covers', () => {
+    const now = Date.now();
+    const old = flake(now - 3 * 3_600_000);
+    const w1 = flake(now - 60 * 60_000);
+    const gone = flake(now - 55 * 60_000);
+    const w2 = flake(now - 50 * 60_000);
+    const trigger = flake(now - 60_000);
+    const later = flake(now - 30_000);
+    const mem = [turn(old, 'a'), turn(w1, 'b'), turn(gone, 'c'), turn(w2, 'd'), turn(later, 'e')];
+    expect([...deletedInWindow(mem, { ids: [w2, w1], exhaustive: false }, trigger)]).toEqual([gone]);
+    // Fewer messages than asked for: everything before the trigger was returned.
+    expect([...deletedInWindow(mem, { ids: [w2, w1], exhaustive: true }, trigger)].sort()).toEqual([old, gone].sort());
+    // A failed or empty fetch (no history permission) proves nothing.
+    expect(deletedInWindow(mem, null, trigger).size).toBe(0);
+    expect(deletedInWindow(mem, { ids: [], exhaustive: true }, trigger).size).toBe(0);
+  });
+
+  it('removes deleted ids from the stored row in one statement', async () => {
+    const { sql, execs } = fakeDb([]);
+    const chat = new ChatService({ deepseek: new DeepSeekClient('', 'm'), sql, port: fakePort(), logger: silent, pet: null });
+    await chat.forgetChannelMessages('c1', []);
+    expect(execs).toEqual([]);
+    await chat.forgetChannelMessages('c1', ['111', '222']);
+    expect(execs).toHaveLength(1);
+    expect(execs[0]![0]).toMatch(/UPDATE "discord_alex_channel_memory"/);
+    expect(execs[0]![1].slice(0, 2)).toEqual(['c1', ['111', '222']]);
+  });
+
+  it('never feeds or re-saves a deleted message, including one deleted mid-reply', async () => {
+    vi.stubEnv('ALEX_MENTION_CONTEXT', '2');
+    const now = Date.now();
+    const older = flake(now - 3 * 3_600_000);
+    const reported = flake(now - 2 * 3_600_000);
+    const w1 = flake(now - 60 * 60_000);
+    const vanished = flake(now - 55 * 60_000);
+    const w2 = flake(now - 50 * 60_000);
+    const trigger = flake(now - 60_000);
+    const { sql, execs } = fakeDb([
+      turn(older, 'older chat'),
+      turn(reported, 'reported deleted words'),
+      turn(w1, 'first live'),
+      turn(vanished, 'vanished words'),
+      turn(w2, 'second live'),
+    ]);
+    const window: Message[] = [
+      { id: w2, channel_id: 'c1', author: { id: 'u2', username: 'pat' }, content: 'second live' },
+      { id: w1, channel_id: 'c1', author: { id: 'u2', username: 'pat' }, content: 'first live' },
+    ];
+    const port = fakePort({ getMessages: async () => window });
+    const ref: { chat?: ChatService } = {};
+    const fetchImpl = vi.fn(async () => {
+      // A moderator deletes a live message while the model is answering.
+      await ref.chat!.forgetChannelMessages('c1', [w1]);
+      return new Response(JSON.stringify({ choices: [{ message: { content: 'yo' } }] }));
+    });
+    const chat = new ChatService({
+      deepseek: new DeepSeekClient('k', 'm', null, fetchImpl as unknown as typeof fetch),
+      sql,
+      port,
+      logger: silent,
+      pet: null,
+    });
+    ref.chat = chat;
+    await chat.forgetChannelMessages('c1', [reported]);
+
+    const m: Message = { id: trigger, channel_id: 'c1', guild_id: 'g1', author: { id: 'u1', username: 'a' }, content: '<@42> what did pat say?' };
+    await chat.handleMention(m, '42');
+
+    const prompt = JSON.stringify(
+      JSON.parse((fetchImpl.mock.calls[0] as unknown as [string, RequestInit])[1].body as string).messages,
+    );
+    expect(prompt).toContain('older chat');
+    expect(prompt).toContain('second live');
+    expect(prompt).not.toContain('vanished words');
+    expect(prompt).not.toContain('reported deleted words');
+
+    const save = execs.find(([q]) => q.includes('INSERT INTO "discord_alex_channel_memory"'))!;
+    const saved = JSON.parse(save[1][2] as string) as StoredTurn[];
+    const savedIds = saved.map((t) => t.id);
+    expect(savedIds).toContain(older);
+    expect(savedIds).toContain(w2);
+    expect(savedIds).not.toContain(vanished);
+    expect(savedIds).not.toContain(reported);
+    expect(savedIds).not.toContain(w1);
   });
 });

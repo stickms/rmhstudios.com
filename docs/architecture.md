@@ -202,7 +202,7 @@ flowchart LR
   REL -->|"yes: HMAC webhook"| VPSD
 
   subgraph VPSD["VPS — deploy.sh (flock-serialized)"]
-    F["fetch + reset<br/>(self-restart if changed)"] --> P["pull images"] --> M["prisma migrate deploy"] --> S["start services"] --> SW["blue/green web swap"] --> BK["smoke test + 2-min bake"] --> H["health checks"]
+    F["fetch + reset<br/>(self-restart if changed)"] --> P["pull images"] --> M["prisma migrate deploy"] --> S["start services<br/>(new web prepared beside them)"] --> SW["blue/green web flip"] --> SG["smoke gate"] --> H["health checks"] --> V["validated"] --> BK["rest of the 2-min bake"]
     BK -->|"3 failures / crash"| RB["↩️ auto-rollback<br/>to previous web"]
   end
 
@@ -263,8 +263,16 @@ build-time WebAssembly kernels and their `scripts/build-wasm.mjs` step were remo
      last successful release, `deploy/migrate-policy.sh`); a container that did not start and a connection refused
      before any migration are retried, anything else fails the release at once
    - `docker compose up -d --scale web=0` — everything **except** web
-   - **blue/green web hotswap** (`deploy/hotswap-web.sh`): start the new web container on the spare port (7005 ⇄ 7015),
-     health-gate it, flip Apache's active-port include with a graceful reload, stop (not delete) the old container
+   - **blue/green web hotswap** (`deploy/hotswap-web.sh`), in two halves. `prepare` starts the new web container on the
+     spare port (7005 ⇄ 7015) and health-gates it in the background, once the DB pools are sized, while `docker compose up`
+     runs; a failed prepare leaves the old web live and fails the release. `flip` (after `up`) checks the prepared
+     container is still the right one (release, image, pool sizes, `/api/ready`; otherwise it prepares again inline),
+     flips Apache's active-port include with a graceful reload and proves the reload landed by polling Apache's
+     `X-RMH-Upstream` response header (loopback probes of `/__rmh-upstream`, which the vhost answers itself with a 204,
+     `deploy/apache/rmhstudios.conf`) until it names the new port.
+     A flip the header never confirms is reverted with the old container still running. While the live vhost lacks the
+     header, it falls back to the older proof (stop the old container, then probe). The old container is drained by
+     polling its established connections (`ss`) and then stopped (not deleted).
    - **smoke gate + bake** (`deploy/smoke-test.sh`, policy in `deploy/bake-policy.sh`): probe the real user path through
      Apache — `/` renders, `/api/ready` is 200, `/blog/rss.xml` and `/sitemap.xml` carry their XML — right after the flip
      (a 4-minute budget), then every 20s for `BAKE_SECONDS` (default 120) with the old container kept stopped as a rollback
@@ -272,17 +280,30 @@ build-time WebAssembly kernels and their `scripts/build-wasm.mjs` step were remo
      or the new container restarting more than once or staying down, **automatically flips traffic back** to the old
      container (only if the old one comes back healthy, and, when only slow or unreachable answers called it, its own
      `/api/ready` answers — a shared-dependency outage leaves the new one live and fails the deploy loudly instead). A
-     restart the policy tolerates lengthens the bake to 5 minutes after it, so a slow crash loop is still caught. The deploy flock is held through the bake, so a newer push queues behind it.
-   - parallel health checks, observed during the bake (a failed wave is re-checked for 90 s, also during the bake, before
-     the non-web services are rolled back); beside the bake, a niced background job starts the wiki from its image,
-     checks the Demucs model and waits for the exchange's health (best-effort, never a gate; a rollback or an early exit
-     asks it to stop instead of waiting for it)
-   - Apache vhost sync, then **validated**; then the success notifications (the Discord card and graph marker from a
-     background job, the on-call resolves inline, under the lock); after them the wiki rebuild when `deploy/mediawiki`
-     changed (or weekly) and the prunes of stale + rollback images, all of which give way to the post-deploy guard's
-     rollback or a newer deploy as soon as one waits for the lock
-3. **Rollback:** _web_ rolls back automatically during the bake (above) and the deploy reports "auto-rolled back" to
-   Discord, and the commit status shows `failure` (set by Actions from the host's outcome). The rollback is web-only and runs after migrations, so a release must keep the old web
+     restart the policy tolerates lengthens the bake to 5 minutes after it, so a slow crash loop is still caught. The bake
+     runs on while the deploy goes on to the health checks (`DEPLOY_ASYNC_BAKE=0` restores the old order). The deploy flock
+     is held until the bake ends, so a newer push queues behind it and can still preempt a clean bake.
+   - parallel health checks, observed while the bake runs (a failed wave is re-checked for 90 s before the non-web
+     services are rolled back; that path first waits for the bake's outcome); beside them, a niced background job starts
+     the wiki from its image, checks the Demucs model and waits for the exchange's health (best-effort, never a gate; a
+     rollback or an early exit asks it to stop instead of waiting for it)
+   - Apache vhost sync, then **validated** — once the smoke gate and the health checks pass, even if the bake is still
+     running (a bake that has already rolled back by then, or is rolling back, is reported as a web rollback instead,
+     never as a success); then the success notifications (the Discord card and graph marker from a background job, the
+     on-call resolves inline, under the lock).
+   - The deploy then waits for the bake, still under the lock: a bake that rolls web back after validated records the
+     post-validated terminal phase `bake-rolledback` in the release journal (`deploy/release-state.mjs`, which restores
+     the previous `last-successful` record), sets the deploy status to `rolledback`, pages as D02 does and exits 1; a
+     failed rollback records `bake-rollback-failed` and pages as D01. A bake that passes is journaled as ended
+     (`bake: passed`), which CI waits for before it posts `Deployed` (until then the status reads `Validated; web bake
+     running`; a CI run cancelled before the bake ended says its outcome is unknown there).
+   - Only after the bake: the wiki rebuild when `deploy/mediawiki` changed (or weekly) and the prunes of stale +
+     rollback images (which would remove the bake's stopped rollback target), all of which give way to the post-deploy
+     guard's rollback or a newer deploy as soon as one waits for the lock.
+3. **Rollback:** _web_ rolls back automatically during the bake (above), even after the release was validated, and the
+   deploy reports "auto-rolled back" to Discord. The commit status shows `failure`, set by Actions from the host's
+   outcome; after a rollback that came once the release was validated, the `release-completion` job, which waits for the
+   bake, turns its `Validated; web bake running` into `failure`. The rollback is web-only and runs after migrations, so a release must keep the old web
    compatible with its schema (expand/contract). Beyond the bake, previous SHA-tagged images are kept (one per env);
    replaced Node workers can be revived by restoring their compose command blocks (see
    `docs/runbooks/2026-06-22-go-runtime-cutover.md`).
@@ -300,6 +321,7 @@ the fleet was consolidated in the rewrite, and this table used to describe the ~
 | `web-ci.yml`                                                    | Frontend gate on PRs: `tsc -b` (`pnpm typecheck`) + `eslint` + docs freshness + `pnpm test` (check job — **all blocking**), `build:frontend:sourcemap` + the two size gates (build job), `pnpm audit --prod` (audit job), `pnpm test:integration` against the booted app + Postgres (integration job, blocking)                                      |
 | `epic-tests.yml`                                                | The epic content-build suite (`pnpm test:epic`) with a Chromium install; path-filtered to `scripts/epic/**`                                                                                                                                                                                                                                          |
 | `go-microservices.yml`                                          | Go fleet: `bazelisk test --build_tests_only //go-services/...`, path-filtered to `go-services/**`. (The Postgres-backed e2e + `helm lint` jobs were removed with the Go realtime/Helm topology — design §5.2.)                                                                                                                                       |
+| `go-test.yml`                                                   | Go fleet on `main`: the same Bazel test, called by `deploy.yml`'s `go-test` job (gates the release); skips the Bazel checkout and test (the job still succeeds) when `go-changes.mjs` finds no Go-relevant change                                                                                                                                                                                       |
 | `senior-review.yml`                                             | LLM review gate on PRs (Claude Opus over the diff; fails on a FAIL verdict; short-circuits green for non-owner authors)                                                                                                                                                                                                                              |
 | `synthetic-perf.yml`                                            | Lighthouse runs against the deployed site, scored by `scripts/ci/synthetic-perf-report.mjs`                                                                                                                                                                                                                                                          |
 | `i18n-translate.yml`                                            | Manual (Actions → Run workflow): machine-translates missing and changed `en` keys into the 8 other shipped locales and commits them to the `i18n/catalogs` branch (no PR), then redeploys `main`. Image builds copy that branch in with `scripts/i18n-pull.sh` (`docs/translations.md`)                                                              |

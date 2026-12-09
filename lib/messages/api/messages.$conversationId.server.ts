@@ -5,15 +5,11 @@ import { implement } from '@/lib/api/implement.server';
 import { sendToConversationApi } from '@/lib/messages/message-actions.contract';
 import { sendToConversationBody } from '@/lib/messages/message-actions-schema';
 import { prisma } from '@/lib/prisma.server';
-import { findDm } from '@/lib/chat/chat.server';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit.server';
 import { redisEnabled, redisGetJSON, redisIncrBy } from '@/lib/redis.server';
 import { readJsonLimited, RequestTooLargeError } from '@/lib/request-limits';
 import { guardDirect, sendDirectMessage } from '@/lib/messages/send.server';
-import { normalizeImageAlts } from '@/lib/messages/image-alts';
-import { liveMessages } from '@/lib/chat-plus/expiry.server';
-import { getPairPrivacy, maskReceipts } from '@/lib/chat-plus/receipts.server';
-import { hiddenFromRecipient, requestOut } from '@/lib/messages/requests';
+import { loadThreadPage } from '@/lib/messages/mutations.server';
 
 /**
  * Denormalized DM unread counter (per recipient) in Redis. Keeps the polled
@@ -50,67 +46,38 @@ export const route = apiRoute('/api/messages/$conversationId', {
   GET: defineHandler({}, async ({ request, params, session }) => {
     const { conversationId } = params;
     const userId = session.user.id;
+    const cursor = new URL(request.url).searchParams.get('cursor');
 
-    // Verify user is a participant
-    const conversation = await findDm(conversationId);
-
-    if (!conversation) {
+    // The same viewer-scoped page as `/thread`. This route used to select raw
+    // columns, so it handed a participant the text and images of a message that
+    // had been unsent or removed by a moderator, and resurrected anything the
+    // viewer had deleted for themselves. `loadThreadPage` checks participation
+    // (a stranger and a request waiting for this viewer both read as not found),
+    // drops expired and hidden rows, redacts tombstones through `toMessageView`
+    // and masks read receipts.
+    const page = await loadThreadPage({ conversationId, userId, cursor, limit: 50 });
+    if (!page) {
       return Response.json({ ...refusalBody('CONVERSATION_NOT_FOUND') }, { status: 404 });
     }
-
-    if (conversation.participantOneId !== userId && conversation.participantTwoId !== userId) {
-      return Response.json({ error: 'Forbidden' }, { status: 403 });
-    }
-
-    // A message request waiting for this viewer is read from the Requests folder only (s04-16).
-    if (hiddenFromRecipient(conversation.request, userId)) {
-      return Response.json({ ...refusalBody('CONVERSATION_NOT_FOUND') }, { status: 404 });
-    }
-
-    const url = new URL(request.url);
-    const cursor = url.searchParams.get('cursor');
-    const limit = 50;
-
-    const messages = await prisma.chatMessage.findMany({
-      where: { chatId: conversationId, AND: [liveMessages()] },
-      orderBy: { createdAt: 'desc' },
-      take: limit + 1,
-      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-      select: {
-        id: true,
-        content: true,
-        senderId: true,
-        read: true,
-        createdAt: true,
-        gifUrl: true,
-        gifAlt: true,
-        imageUrls: true,
-        imageAlts: true,
-        reactions: { select: { emoji: true, userId: true } },
-      },
-    });
-
-    const hasMore = messages.length > limit;
-    const items = hasMore ? messages.slice(0, limit) : messages;
 
     // Mark unread messages from the other person as read — fire-and-forget.
-    // The response returns each message's pre-update `read` value from `items`
-    // (fetched above), so the write's result is never used; awaiting it only
-    // added a write round-trip to every conversation open / scroll-back. We do
-    // read `count` off the batch payload (still non-blocking) to decrement the
-    // viewer's denormalized DM-unread counter by exactly the number marked read.
-    // perf: skip the write entirely when nothing on this page is an unread
-    // message from the other participant (the common case when scrolling back
-    // or re-opening a read thread). Same predicate as the updateMany below.
-    const hasUnreadFromOther = items.some((m) => !m.read && m.senderId !== userId);
-    if (hasUnreadFromOther)
+    // The response returns each message's pre-update `read` value, so the
+    // write's result is never used; awaiting it only added a write round-trip
+    // to every conversation open / scroll-back. We do read `count` off the
+    // batch payload (still non-blocking) to decrement the viewer's denormalized
+    // DM-unread counter by exactly the number marked read. The flag on another
+    // member's message is never masked, so it is safe to read here.
+    const unreadFromOther = page.messages
+      .filter((m) => !m.read && m.senderId !== userId)
+      .map((m) => m.id);
+    if (unreadFromOther.length > 0)
       void prisma.chatMessage
         .updateMany({
           where: {
             chatId: conversationId,
             senderId: { not: userId },
             read: false,
-            id: { in: items.map((m) => m.id) },
+            id: { in: unreadFromOther },
           },
           data: { read: true },
         })
@@ -119,32 +86,10 @@ export const route = apiRoute('/api/messages/$conversationId', {
         })
         .catch((e) => console.error('mark-as-read failed:', e));
 
-    const privacy = await getPairPrivacy(conversationId, [
-      conversation.participantOneId,
-      conversation.participantTwoId,
-    ]);
-    const masked = maskReceipts(
-      items.reverse(),
-      userId,
-      (privacy.receiptsHidden && conversation.participantOneId !== conversation.participantTwoId) ||
-        requestOut(conversation.request, userId),
-    );
-
     return Response.json({
-      messages: masked.map((m) => ({
-        id: m.id,
-        content: m.content,
-        senderId: m.senderId,
-        read: m.read,
-        createdAt: m.createdAt.toISOString(),
-        gifUrl: m.gifUrl,
-        gifAlt: m.gifAlt,
-        imageUrls: m.imageUrls,
-        imageAlts: normalizeImageAlts(m.imageUrls, m.imageAlts),
-        reactions: m.reactions,
-      })),
-      nextCursor: hasMore ? items[items.length - 1].id : null,
-      hasMore,
+      messages: page.messages,
+      nextCursor: page.nextCursor,
+      hasMore: page.hasMore,
     });
   }),
   POST: implement(sendToConversationApi, {}, async ({ request, params, session }) => {

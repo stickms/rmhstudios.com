@@ -126,8 +126,13 @@ export async function processLibraryUpload(deps: UploadDeps, input: UploadInput)
 
   // Compress before storage; record Content-Encoding so the serve route (and any
   // CDN in front of it) doesn't have to sniff the bytes to know it's gzipped.
+  // Only bytes the compressor produced are labelled gzip: `compress` hands back
+  // the input itself when gzip would not shrink it, and an upload is never
+  // labelled from its own magic bytes (validation already refuses one that
+  // starts as a gzip stream).
   const stored = deps.compress(input.file);
-  await deps.putObject(fileKey, stored, libraryContentType(format), isGzipped(stored) ? 'gzip' : undefined);
+  const gzipped = stored !== input.file && isGzipped(stored);
+  await deps.putObject(fileKey, stored, libraryContentType(format), gzipped ? 'gzip' : undefined);
   if (input.cover && coverKey) {
     await deps.putObject(coverKey, input.cover, 'image/jpeg');
   }

@@ -1,0 +1,11 @@
+{
+  "name": "rmh-oncall-watchdog",
+  "private": true,
+  "packageManager": "pnpm@10.34.6",
+  "devDependencies": {
+    "wrangler": "4.151.3"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": ["esbuild", "workerd"]
+  }
+}

@@ -46,6 +46,19 @@ export const CONVERSATIONAL_TEMPERATURE = 1.3;
 const DEEPSEEK_BASE_URL = 'https://api.deepseek.com';
 const ATTEMPT_TIMEOUT_MS = 60_000;
 
+/** Asked before every call; false refuses it (the daily spend ceiling, spend-cap.ts). */
+export interface SpendGate {
+  allow(): Promise<boolean>;
+}
+
+/** The bot's daily AI spend ceiling is reached (or its ledger could not be read): no call was made. */
+export class SpendCapReached extends Error {
+  constructor() {
+    super('discord bot daily AI spend ceiling reached');
+    this.name = 'SpendCapReached';
+  }
+}
+
 export class DeepSeekClient {
   readonly model: string;
   private readonly baseURL: string;
@@ -55,6 +68,7 @@ export class DeepSeekClient {
     model: string,
     private readonly logger: RetryLogger | null = null,
     private readonly fetchImpl: typeof fetch = meteredAiFetch('discord-bot'),
+    private readonly gate: SpendGate | null = null,
   ) {
     this.model = model || DEEPSEEK_FLASH.model;
     // Same override the web tier honours, so a dev/CI stand-in can replace the real API.
@@ -71,6 +85,8 @@ export class DeepSeekClient {
 
   async chatWith(messages: ChatMessage[], opts: ChatOptions = {}): Promise<string> {
     if (!this.apiKey) throw new Error('DEEPSEEK_API_KEY is not set');
+    // Every caller already degrades on a throw (fallback line, template, error embed).
+    if (this.gate && !(await this.gate.allow())) throw new SpendCapReached();
     const signals: AbortSignal[] = [];
     if (opts.signal) signals.push(opts.signal);
     if (opts.timeoutMs) signals.push(AbortSignal.timeout(opts.timeoutMs));

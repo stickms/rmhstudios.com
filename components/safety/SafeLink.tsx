@@ -45,9 +45,27 @@ function lookup(host: string, cb: (r: LinkRisk) => void) {
 }
 
 /**
+ * The href to render for an external destination in user content: the destination itself once its
+ * host is classified as fine, otherwise the /out interstitial. A web address whose host cannot be
+ * classified at all (`hostOfUrl` gives null) always goes through /out: failing open there let a
+ * denylisted domain be linked directly through a host label `normalizeHost` did not recognise.
+ */
+export function useSafeHref(href: string): string {
+  const host = hostOfUrl(href);
+  // Keyed by host, so a classification that lands for a previous href never applies to this one.
+  const [checked, setChecked] = useState<{ host: string; risk: LinkRisk } | null>(null);
+  useEffect(() => {
+    if (host) lookup(host, (risk) => setChecked({ host, risk }));
+  }, [host]);
+  const risk: LinkRisk = checked && checked.host === host ? checked.risk : 'ok';
+  return host !== null && risk === 'ok' ? href : outHref(href);
+}
+
+/**
  * An external link in user content. Renders the plain destination first (no
  * layout change, works without JS); once the host is classified, a denylisted
- * or newly seen domain is routed through the /out interstitial instead.
+ * or newly seen domain is routed through the /out interstitial instead. A
+ * destination whose host cannot be classified goes through /out from the start.
  */
 export function SafeLink({
   href,
@@ -58,14 +76,10 @@ export function SafeLink({
   className?: string;
   children: React.ReactNode;
 }) {
-  const [risk, setRisk] = useState<LinkRisk>('ok');
-  useEffect(() => {
-    const host = hostOfUrl(href);
-    if (host) lookup(host, setRisk);
-  }, [href]);
+  const safeHref = useSafeHref(href);
   return (
     <a
-      href={risk === 'ok' ? href : outHref(href)}
+      href={safeHref}
       target="_blank"
       rel="noopener noreferrer"
       onClick={(e) => e.stopPropagation()}

@@ -9,6 +9,16 @@ import { createComment } from '@/lib/social/engagement.server';
 import { MAX_COMMENT_LENGTH } from '@/lib/rmhark-schema';
 import { activeSanction } from '@/lib/communities/bans.server';
 import { denyText } from '@/lib/communities/bans';
+import { prepareComment } from '@/lib/feed/comment-gate.server';
+import { recordModItem } from '@/lib/communities/automod.server';
+import { refusalBody } from '@/lib/errors/codes';
+
+/** The envelope's `type` for a community gate refusal, by status (the gate's own codes are not in the catalog). */
+const REFUSAL_TYPE = {
+  400: 'invalid_request_error',
+  403: 'authorization_error',
+  404: 'not_found_error',
+} as const;
 
 const bodySchema = z.object({
   content: z.string().min(1).max(MAX_COMMENT_LENGTH),
@@ -58,7 +68,7 @@ export const Route = createFileRoute('/api/v1/posts/$id/comments')({
       POST: ({ request, params }) =>
         withDeveloperApi(
           request,
-          async ({ userId, json, error }) => {
+          async ({ userId, json, error, requestId }) => {
             // A moderator's timeout on replying holds for a key too (s14-17).
             const restricted = await restrictionMessage(userId, 'comment');
             if (restricted) return error('feature_restricted', restricted, 403);
@@ -77,9 +87,62 @@ export const Route = createFileRoute('/api/v1/posts/$id/comments')({
               if (sanction) return error('forbidden', denyText(sanction.kind, sanction.endsAt), 403);
             }
 
-            const result = await createComment({ userId, postId: params.id, content: parsed.data.content, parentId: parsed.data.parent_id ?? null });
+            // The same check the site's comment create runs: the thread is readable, the author's reply control
+            // lets this account in, and a community post's comment passes the community gate (verification,
+            // AutoMod hold / remove / flag). A key is not a way around any of them.
+            const parentId = parsed.data.parent_id ?? null;
+            const prepared = await prepareComment({ postId: params.id, userId, content: parsed.data.content, parentId });
+            if (prepared.kind === 'not_found') return error('not_found', 'Post not found.', 404);
+            if (prepared.kind === 'reply_limited') {
+              return error('forbidden', refusalBody('POST_REPLY_LIMITED').error, 403);
+            }
+            if (prepared.kind === 'refused') {
+              // The gate's own code and end time ride in the standard envelope, as on POST /api/v1/posts.
+              return json(
+                {
+                  error: {
+                    type: REFUSAL_TYPE[prepared.status],
+                    code: prepared.body.code,
+                    message: prepared.body.error,
+                    request_id: requestId,
+                    ...(prepared.body.endsAt !== undefined ? { endsAt: prepared.body.endsAt } : {}),
+                  },
+                },
+                prepared.status,
+              );
+            }
+            if (prepared.kind === 'removed') {
+              return json(
+                {
+                  error: {
+                    type: 'invalid_request_error',
+                    code: 'automod_removed',
+                    message: `Your comment was removed by this community's AutoMod rule "${prepared.ruleName}".`,
+                    request_id: requestId,
+                  },
+                },
+                422,
+              );
+            }
+            // Held for the community's moderators: created only if one approves it.
+            if (prepared.kind === 'held') return json({ status: 'held', id: prepared.itemId }, 202);
+
+            const result = await createComment({ userId, postId: params.id, content: parsed.data.content, parentId });
+            if (result.invalidParent) return error('invalid_request', 'parent_id is not a comment on this post.', 400);
             if (!result.found || !result.comment) return error('not_found', 'Post not found.', 404);
             const c = result.comment;
+            if (prepared.target.communityId && prepared.flagRule) {
+              await recordModItem({
+                communityId: prepared.target.communityId,
+                entityType: 'comment',
+                entityId: c.id,
+                postId: params.id,
+                authorId: userId,
+                action: 'flag',
+                ruleName: prepared.flagRule,
+                snapshot: c.content,
+              }).catch((e) => console.error('automod queue error:', e));
+            }
             return json({ id: c.id, content: c.content, createdAt: c.createdAt, parentId: c.parentId, author: serializeAuthor(c.user) }, 201);
           },
           { scope: 'write:comments', idempotent: true }

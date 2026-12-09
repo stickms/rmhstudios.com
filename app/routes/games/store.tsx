@@ -1,11 +1,18 @@
 import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
+import { objectInput, optionalStringParam } from '@/lib/route/server-fn-input';
 import { getStore } from '@/lib/games/store.server';
 import { StorePage } from '@/components/steam/StorePage';
 import { buildMeta, buildCanonical } from '@/lib/seo';
 
 const fetchStore = createServerFn({ method: 'GET' })
-  .validator((i: { tag?: string; q?: string }) => i)
+  .validator((i: { tag?: string; q?: string }) => {
+    const fields = objectInput(i);
+    return {
+      tag: optionalStringParam(fields.tag as string | undefined),
+      q: optionalStringParam(fields.q as string | undefined),
+    };
+  })
   .handler(async ({ data }) => getStore(data));
 
 export const Route = createFileRoute('/games/store')({

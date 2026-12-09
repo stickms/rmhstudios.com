@@ -13,10 +13,19 @@
  * without pulling in a native PDF toolchain.
  */
 import { gzipSync, gunzipSync } from 'node:zlib';
+import { LIBRARY_PDF_MAX_BYTES_ADMIN } from './upload-validation';
 
 /** Gzip magic bytes — `1f 8b`. A stored object starting with these is gzipped. */
 export function isGzipped(buf: Buffer): boolean {
   return buf.length >= 2 && buf[0] === 0x1f && buf[1] === 0x8b;
+}
+
+/** A stored object would inflate past the caller's ceiling: a decompression bomb, or a corrupt object. */
+export class InflateLimitError extends Error {
+  constructor(readonly maxOutputLength: number) {
+    super(`Stored object inflates past ${maxOutputLength} bytes`);
+    this.name = 'InflateLimitError';
+  }
 }
 
 /**
@@ -24,12 +33,22 @@ export function isGzipped(buf: Buffer): boolean {
  * return it unchanged. Lets the serve route hand the browser identity bytes
  * instead of relying on `Content-Encoding: gzip` passthrough — which a CDN or
  * proxy can strip or double-apply, leaving pdf.js with bytes it can't parse.
+ *
+ * The inflate is bounded: a few megabytes of gzip can expand to gigabytes, and
+ * this runs synchronously on a public, unauthenticated route. Past
+ * `maxOutputLength` it throws {@link InflateLimitError} rather than serving the
+ * raw bytes, so the caller can answer with an error and never cache it. The
+ * default is the largest book an admin may upload, which every object this
+ * module gzipped inflates to at most.
  */
-export function decompressStored(buf: Buffer): Buffer {
+export function decompressStored(buf: Buffer, maxOutputLength: number = LIBRARY_PDF_MAX_BYTES_ADMIN): Buffer {
   if (!isGzipped(buf)) return buf;
   try {
-    return gunzipSync(buf);
-  } catch {
+    return gunzipSync(buf, { maxOutputLength });
+  } catch (err) {
+    if (err instanceof RangeError || (err as { code?: string })?.code === 'ERR_BUFFER_TOO_LARGE') {
+      throw new InflateLimitError(maxOutputLength);
+    }
     return buf; // false-positive magic bytes / corrupt gzip — serve as-is
   }
 }

@@ -1,5 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { AUTH_CACHE_TTL_MS, createAuthCache, createSessionAuth, extractSessionToken } from '../session-auth';
+import {
+  AUTH_CACHE_TTL_MS,
+  clearSocketIdentity,
+  createAuthCache,
+  createSessionAuth,
+  extractSessionToken,
+  watchSocketSession,
+} from '../session-auth';
 
 const FUTURE = () => new Date(Date.now() + 3_600_000);
 
@@ -187,6 +194,42 @@ describe('resolveSocketSession', () => {
     expect(query).toHaveBeenCalledTimes(2);
   });
 
+  it('banned when the user is under a site ban, and is not cached', async () => {
+    const { auth, query } = makeAuth([
+      {
+        userId: 'u',
+        expiresAt: FUTURE(),
+        name: 'n',
+        image: null,
+        bannedUntil: FUTURE(),
+      },
+    ]);
+    const hs = {
+      auth: {
+        token: 'banned',
+      },
+    };
+    expect(await auth.resolveSocketSession(hs)).toEqual({
+      status: 'banned',
+    });
+    await auth.resolveSocketSession(hs);
+    expect(query).toHaveBeenCalledTimes(2);
+  });
+
+  it('ok once a ban has expired', async () => {
+    const { auth } = makeAuth([
+      {
+        userId: 'u',
+        expiresAt: FUTURE(),
+        name: 'n',
+        image: null,
+        bannedUntil: new Date(Date.now() - 1000),
+      },
+    ]);
+    const result = await auth.resolveSocketSession({ auth: { token: 'was-banned' } });
+    expect(result.status).toBe('ok');
+  });
+
   it('re-queries after the cache TTL', async () => {
     const { auth, query } = makeAuth([
       {
@@ -276,5 +319,109 @@ describe('createAuthCache', () => {
     expect(cache.size).toBe(10_000);
     expect(cache.get('k0')).toBeNull();
     expect(cache.get('k10000')).toBe(10_000);
+  });
+});
+
+describe('banned accounts', () => {
+  it('the session lookup refuses an account whose ban is in force', async () => {
+    const { auth, query } = makeAuth([]);
+    await auth.resolveSocketSession({ auth: { token: 'banned-token' } });
+    expect(String(query.mock.calls[0][0])).toMatch(/"bannedUntil" IS NULL OR u\."bannedUntil" <= now\(\)/);
+  });
+});
+
+describe('clearSocketIdentity', () => {
+  it('drops every identity a recovered socket carried in, and nothing else', () => {
+    const data: Record<string, unknown> = {
+      userId: 'u1',
+      userName: 'Old',
+      avatarUrl: 'x',
+      sessionToken: 'revoked',
+      discordId: 'd1',
+      discordGuest: { name: 'g' },
+      roomId: 'kept',
+    };
+    clearSocketIdentity(data);
+    expect(data).toEqual({ roomId: 'kept' });
+  });
+});
+
+describe('watchSocketSession', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  type Middleware = (packet: unknown[], next: (err?: Error) => void) => void;
+  function watched(token: string | undefined) {
+    let middleware: Middleware | null = null;
+    const socket = {
+      data: { userId: 'u1', sessionToken: token } as Record<string, unknown>,
+      use: (fn: Middleware) => {
+        middleware = fn;
+      },
+    };
+    const send = () => {
+      const next = vi.fn();
+      (middleware as Middleware | null)?.(['evt'], next);
+      expect(next).toHaveBeenCalledWith();
+    };
+    return { socket, send, installed: () => middleware !== null };
+  }
+  const settle = async () => {
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+  };
+
+  it('re-checks at most once per TTL and reports a deleted session', async () => {
+    const resolveSocketSession = vi.fn().mockResolvedValue({ status: 'ok' });
+    const onRevoked = vi.fn();
+    const w = watched('tok');
+    watchSocketSession(w.socket, { resolveSocketSession }, onRevoked);
+
+    w.send();
+    await settle();
+    expect(resolveSocketSession).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(AUTH_CACHE_TTL_MS + 1);
+    w.send();
+    w.send();
+    await settle();
+    expect(resolveSocketSession).toHaveBeenCalledTimes(1);
+    expect(resolveSocketSession).toHaveBeenCalledWith({ auth: { token: 'tok' } });
+    expect(onRevoked).not.toHaveBeenCalled();
+
+    resolveSocketSession.mockResolvedValue({ status: 'not_found' });
+    vi.advanceTimersByTime(AUTH_CACHE_TTL_MS + 1);
+    w.send();
+    await settle();
+    expect(onRevoked).toHaveBeenCalledWith('not_found');
+  });
+
+  it('a failed read is not a revocation', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const resolveSocketSession = vi.fn().mockRejectedValue(new Error('db down'));
+    const onRevoked = vi.fn();
+    const w = watched('tok');
+    watchSocketSession(w.socket, { resolveSocketSession }, onRevoked);
+    vi.advanceTimersByTime(AUTH_CACHE_TTL_MS + 1);
+    w.send();
+    await settle();
+    expect(resolveSocketSession).toHaveBeenCalledTimes(1);
+    expect(onRevoked).not.toHaveBeenCalled();
+  });
+
+  it('disconnects a socket whose account was banned while it was connected', async () => {
+    const resolveSocketSession = vi.fn().mockResolvedValue({ status: 'banned' });
+    const onRevoked = vi.fn();
+    const w = watched('tok');
+    watchSocketSession(w.socket, { resolveSocketSession }, onRevoked);
+    vi.advanceTimersByTime(AUTH_CACHE_TTL_MS + 1);
+    w.send();
+    await settle();
+    expect(onRevoked).toHaveBeenCalledWith('banned');
+  });
+
+  it('does not watch a socket with no session token', () => {
+    const w = watched(undefined);
+    watchSocketSession(w.socket, { resolveSocketSession: vi.fn() }, vi.fn());
+    expect(w.installed()).toBe(false);
   });
 });

@@ -29,7 +29,12 @@ PREVIOUS="${2:-}"
 SINCE="${3:?deploy finish epoch seconds}"
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ENV_FILE="${ENV_FILE:-$REPO_DIR/.env.production}"
-URL="${GUARD_URL:-https://rmhstudios.com/api/internal/ops/post-deploy-health}"
+# Asked over loopback through Apache by default (Host picks the vhost; Apache proxies to the live web colour),
+# so INTERNAL_API_SECRET never crosses Cloudflare or the Cloudflare-to-origin hop. The public URL is only a
+# fallback for a minute loopback gives no verdict. GUARD_URL, when set, is the only URL asked.
+LOCAL_URL="http://127.0.0.1/api/internal/ops/post-deploy-health"
+LOCAL_HOST="${GUARD_LOCAL_HOST:-rmhstudios.com}"
+PUBLIC_URL="https://rmhstudios.com/api/internal/ops/post-deploy-health"
 MINUTES="${GUARD_MINUTES:-15}"
 MIN_MINUTES="${GUARD_MIN_MINUTES:-3}"
 INTERVAL="${GUARD_INTERVAL_SECONDS:-60}"
@@ -38,6 +43,21 @@ PREV_WEB_REF="${PREV_WEB_REF:-}"
 PREV_FULL_REF="${PREV_FULL_REF:-}"
 
 log() { echo "[post-deploy-guard $(date -u +%H:%M:%S)] $*"; }
+
+# One health verdict on stdout, or a non-zero exit. A loopback answer counts only if it is a verdict (an Apache
+# redirect or error page is not), so a misrouted loopback falls back rather than reading as "healthy".
+fetch_verdict() {
+    local out
+    if [ -n "${GUARD_URL:-}" ]; then
+        curl -fsS --max-time 15 -H @<(printf 'x-internal-secret: %s\n' "$secret") "${GUARD_URL}?since=${SINCE}" 2>/dev/null
+        return
+    fi
+    out=$(curl -fsS --max-time 15 --max-redirs 0 -H "Host: ${LOCAL_HOST}" \
+        -H @<(printf 'x-internal-secret: %s\n' "$secret") "${LOCAL_URL}?since=${SINCE}" 2>/dev/null) || out=""
+    if [[ "$out" == *'"rollback":'* ]]; then printf '%s' "$out"; return 0; fi
+    log "loopback health check gave no verdict — asking the public URL" >&2
+    curl -fsS --max-time 15 -H @<(printf 'x-internal-secret: %s\n' "$secret") "${PUBLIC_URL}?since=${SINCE}" 2>/dev/null
+}
 
 [ -n "$PREVIOUS" ] || { log "no previous release recorded — guard off"; exit 0; }
 secret="${INTERNAL_API_SECRET:-}"
@@ -52,7 +72,7 @@ for minute in $(seq 1 "$MINUTES"); do
     if [ -z "${DEPLOY_EXPECT_LIVE_ID:-}" ] || [ "$live" != "$DEPLOY_EXPECT_LIVE_ID" ]; then
         log "a newer deploy (${live}) took over — standing down"; exit 0
     fi
-    verdict=$(curl -fsS --max-time 15 -H @<(printf 'x-internal-secret: %s\n' "$secret") "${URL}?since=${SINCE}" 2>/dev/null) \
+    verdict=$(fetch_verdict) \
         || { log "health endpoint unreachable — not rolling back blind"; bad=0; continue; }
     if printf '%s' "$verdict" | grep -q '"rollback":true'; then
         bad=$((bad + 1)); log "alarms firing (${bad}): ${verdict:0:300}"

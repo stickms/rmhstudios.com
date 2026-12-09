@@ -153,6 +153,54 @@
   .rmhc-root .rc-tape[data-live] .rc-contact-stack .rc-stack-index {
     margin-block-start: 0;
   }
+  /* Twelve names stand in the index: two columns, west to east down the first and then the second, leave the globe its room. */
+  .rmhc-root .rc-tape[data-live] .rc-contact-stack .rc-stack-index ol {
+    grid-auto-flow: column;
+    grid-template-rows: repeat(6, auto);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 32px;
+  }
+  @media (min-height: 761px) {
+    .rmhc-root .rc-tape[data-live] .rc-contact-stack .rc-stack-link {
+      min-block-size: 32px;
+    }
+  }
+  /* A short screen: the heading across the top, then the globe at the start side with the twelve names in two columns
+     beside it, so the globe keeps a size you can read. */
+  @media (max-height: 760px) {
+    .rmhc-root .rc-tape[data-live] .rc-contact-stack .rc-stack-aside {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr);
+      column-gap: 24px;
+      row-gap: var(--rc-step);
+    }
+    .rmhc-root .rc-tape[data-live] .rc-contact-stack .rc-stack-head {
+      display: contents;
+    }
+    .rmhc-root .rc-tape[data-live] .rc-contact-stack .rc-contact-offices-h {
+      grid-area: 1 / 1 / 2 / 3;
+    }
+    .rmhc-root .rc-tape[data-live] .rc-contact-stack .rc-contact-globe {
+      grid-area: 2 / 1;
+      align-self: center;
+      justify-self: start;
+      inline-size: 100%;
+      block-size: auto;
+      max-block-size: 100%;
+      aspect-ratio: 1;
+      min-block-size: 0;
+    }
+    .rmhc-root .rc-tape[data-live] .rc-contact-stack .rc-stack-index {
+      grid-area: 2 / 2;
+      align-self: center;
+      padding-block-start: 0;
+      border-block-start: 0;
+    }
+    .rmhc-root .rc-tape[data-live] .rc-contact-stack .rc-stack-index ol {
+      column-gap: 16px;
+    }
+  }
 
   .rmhc-root .rc-tape[data-live] .rc-contact-stack .rc-stack-window {
     container-type: size;
@@ -333,9 +381,6 @@ html[dir='rtl'] .rmhc-root .rc-field select {
   border-inline-start: 2px solid var(--rc-signal);
   color: var(--rc-ink);
   font-weight: 560;
-}
-.rmhc-root .rc-contact-f-submit .rc-cta {
-  padding-inline: 24px;
 }
 
 /* A laptop screen (under 760px tall): the fields take three columns so the form still fits one screen. */

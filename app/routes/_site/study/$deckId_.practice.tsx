@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
+import { stringParam } from '@/lib/route/server-fn-input';
 import { PageFrame } from '@/components/feed/PageLayout';
 import { PracticeTest } from '@/components/study/PracticeTest';
 import { getRequestSession } from '@/lib/auth-session.server';
@@ -10,7 +11,7 @@ import { noindexHead } from '@/lib/seo';
 // signed-in student's result is saved). A private deck of someone else loads as `null`, which the page
 // shows as not found.
 const fetchTestDeck = createServerFn({ method: 'GET' })
-  .validator((deckId: string) => deckId)
+  .validator(stringParam)
   .handler(async ({ data: deckId }) => {
     const session = await getRequestSession();
     const detail = await getDeck(deckId, { id: session?.user?.id ?? null });

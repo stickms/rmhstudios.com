@@ -2,7 +2,7 @@
 # ─────────────────────────────────────────────────────────────────────────────
 # The CI half of the deploy embed's checklist (deploy.yml).
 #
-# The checks run as PARALLEL jobs (`ci`, `integration`, `go-test`, `build`; the first two
+# The checks run as PARALLEL jobs (`ci`, `integration`, `go-test`, `build`; the first three
 # are reusable-workflow calls, whose jobs list as "<caller> / <job>", matched by full name), so no single
 # job knows the others' state — and several jobs editing one Discord message
 # would overwrite each other's partial views. Instead the checklist is rendered
@@ -86,7 +86,7 @@ def dur:
    else row("Unit tests"; ($anyShard // "ci / test (1/3)"); "Test"; "job") end),
   row("Dependency audit"; "ci / audit"; "Production dependency audit"; "step"),
   row("Integration tests"; "integration / integration"; "Integration tests"; "job"),
-  row("Go tests"; "go-test"; "build + test (bazel)"; "job"),
+  row("Go tests"; "go-test / go-test"; "build + test (bazel)"; "job"),
   row("Candidate smoke"; "build"; "Smoke the published production images"; "step"),
   (if $promoted
    then row("Images promoted (tested on the pull request)"; "release-promoted"; "Decide whether this push ships"; "step")

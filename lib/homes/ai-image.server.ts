@@ -14,7 +14,11 @@
  */
 
 import OpenAI from 'openai';
-import { tryConsumeImageBudget } from '@/lib/rmhark-ai/image-budget.server';
+import {
+  releaseUserImageBudget,
+  tryConsumeImageBudget,
+  tryConsumeUserImageBudget,
+} from '@/lib/rmhark-ai/image-budget.server';
 import { validateImageBuffer } from '@features/slice-it/engine/upload-validation';
 import { optimizeImage } from '@/lib/image-optimize';
 import { putObject } from '@/lib/storage/s3.server';
@@ -62,12 +66,18 @@ export async function generateListingImage(
     return { error: 'Describe the photo you want to generate (a few words is enough).' };
   }
 
-  // Reserve budget right before the paid call (shared global daily cap with the
-  // feed + avatar generators). Not refunded on failure — a hard spend ceiling.
+  // Reserve budget right before the paid call. The member's own daily allowance
+  // first, so one account cannot spend the global cap it shares with the feed
+  // and avatar generators; then the global cap. Neither is refunded when the
+  // generation itself fails — a hard spend ceiling — but the member's unit is
+  // given back when the global cap refuses, since nothing ran.
+  const dailyLimit = {
+    error: 'The daily AI-image limit has been reached. Try again later or upload a photo.',
+  };
+  if (!(await tryConsumeUserImageBudget(userId))) return dailyLimit;
   if (!(await tryConsumeImageBudget())) {
-    return {
-      error: 'The daily AI-image limit has been reached. Try again later or upload a photo.',
-    };
+    await releaseUserImageBudget(userId);
+    return dailyLimit;
   }
 
   try {

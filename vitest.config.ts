@@ -34,6 +34,7 @@ import { availableParallelism } from 'node:os';
 import { globSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { ENGINE_TESTS_FROM_MAIN_SUITE } from './vitest.engine-tests.mjs';
+import DurationSequencer from './vitest.sequencer.mjs';
 
 /**
  * Test files are import-bound more than CPU-bound — each one pays a transform +
@@ -156,6 +157,8 @@ export default defineConfig({
     // than a child process.
     pool: 'threads',
     maxWorkers,
+    // `--shard=N/M` splits by measured duration (vitest.timings.json), not by file count: see vitest.sequencer.mjs.
+    sequence: { sequencer: DurationSequencer },
     env: {
       /**
        * Silence the structured server logger (server/shared/logger.ts).

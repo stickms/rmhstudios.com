@@ -103,6 +103,39 @@ export function rememberedBeyond(remembered: StoredTurn[], liveIds: Set<string>,
   return max >= 0 && older.length > max ? older.slice(older.length - max) : older;
 }
 
+/**
+ * What one fetch of the channel's recent history proves: Discord returned every message from the
+ * oldest of `ids` up to (not including) the trigger, or, when `exhaustive`, every message before
+ * the trigger at all (it returned fewer than it was asked for). An empty fetch proves nothing:
+ * Discord answers a channel the bot may not read history in with no messages, not an error.
+ */
+export interface LiveWindow {
+  ids: readonly string[];
+  exhaustive: boolean;
+}
+
+/**
+ * Remembered turns the live window proves were deleted: inside the span the window covers (before
+ * `beforeId`) but missing from it. Such a turn did not age out of the window, it is gone from the
+ * channel, so it must not be fed back to the model or saved again. Turns older than the window, or
+ * newer than the trigger (a concurrent mention's), are not judged. A failed fetch (`null`) or an
+ * empty one proves nothing.
+ */
+export function deletedInWindow(remembered: StoredTurn[], window: LiveWindow | null, beforeId: string): Set<string> {
+  const gone = new Set<string>();
+  if (!window || window.ids.length === 0) return gone;
+  const inWindow = new Set(window.ids);
+  let oldest = window.ids[0]!;
+  for (const id of window.ids) if (snowflakeLess(id, oldest)) oldest = id;
+  for (const t of remembered) {
+    if (inWindow.has(t.id)) continue;
+    if (!snowflakeLess(t.id, beforeId)) continue;
+    if (!window.exhaustive && snowflakeLess(t.id, oldest)) continue;
+    gone.add(t.id);
+  }
+  return gone;
+}
+
 /** Dedup by id, drop past the TTL, order oldest → newest, cap to the newest MAX_TURNS. */
 export function mergeTurns(existing: StoredTurn[], incoming: StoredTurn[], now: number = Date.now()): StoredTurn[] {
   const byId = new Map<string, StoredTurn>();

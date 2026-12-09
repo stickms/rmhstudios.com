@@ -5,6 +5,7 @@
  * whole cost. Notifications are created in one batch per event.
  */
 import { previewTextFor } from '@/lib/feed/content-warning';
+import { activeWhere } from '@/lib/communities/sanction-read.server';
 import { activeMuteWhere } from '@/lib/moderation/mute-expiry';
 import { prisma } from '@/lib/prisma.server';
 import { createNotification } from '@/lib/notifications.server';
@@ -244,6 +245,36 @@ export async function watchMarketListing(listing: {
   });
 }
 
+/**
+ * Of `userIds` watching a community, the ones who may no longer hear about its posts: anyone under an active
+ * community ban, and, in a private community (or one that is gone), anyone who is not a current member. The watch is
+ * only checked against membership when it is set, and a kick, ban or leave can come later, so the read-time check here
+ * is the one that holds: a removed member must not keep receiving previews of members-only posts.
+ */
+async function communityWatchersToSkip(communityId: string, userIds: string[]): Promise<string[]> {
+  const [community, bans] = await Promise.all([
+    prisma.community.findUnique({ where: { id: communityId }, select: { isPrivate: true } }),
+    // bounded: active bans of the watchers in userIds, one or two rows per watcher at most
+    prisma.communityBan.findMany({
+      where: { communityId, userId: { in: userIds }, kind: 'ban', ...activeWhere(new Date()) },
+      select: { userId: true },
+    }),
+  ]);
+  const dropped = new Set(bans.map((b) => b.userId));
+  if (!community || community.isPrivate) {
+    // bounded: at most one membership row per watcher in userIds
+    const members = community
+      ? await prisma.communityMember.findMany({
+          where: { communityId, userId: { in: userIds } },
+          select: { userId: true },
+        })
+      : [];
+    const current = new Set(members.map((m) => m.userId));
+    for (const id of userIds) if (!current.has(id)) dropped.add(id);
+  }
+  return [...dropped];
+}
+
 /** Hook (post-created job): a new post in a community. Posts by mods/admins are important. */
 export async function watchCommunityPost(post: {
   id: string;
@@ -253,7 +284,10 @@ export async function watchCommunityPost(post: {
   /** The post's content warning reason (sprint 06 #16): the preview shows it instead of the text. */
   contentWarning?: string | null;
   handle: string | null;
+  /** The post's paid-unlock price: a priced post's preview never carries its text (the reader has not unlocked it). */
+  unlockPrice?: number | null;
 }): Promise<void> {
+  const paid = (post.unlockPrice ?? 0) > 0;
   await notifyWatchers({
     kind: 'community',
     targetId: post.communityId,
@@ -269,7 +303,9 @@ export async function watchCommunityPost(post: {
       });
       return !!m;
     },
-    preview: (previewTextFor(post) ?? '').replace(/\s+/g, ' ').trim().slice(0, 140) || 'New post',
+    preview: (paid ? '' : (previewTextFor(post) ?? '').replace(/\s+/g, ' ').trim().slice(0, 140)) || 'New post',
     link: `/u/${post.handle ?? post.userId}/post/${post.id}`,
+    skip: (userIds) => communityWatchersToSkip(post.communityId, userIds),
   });
 }
+

@@ -145,6 +145,25 @@ describe('processLibraryUpload', () => {
     expect(deps.putObject).not.toHaveBeenCalled();
   });
 
+  test('rejects a gzip stream disguised as a PDF with 415 and stores nothing', async () => {
+    const deps = makeDeps();
+    // gzip magic + FLG.FNAME, with the file name `%PDF-1.7.pdf` in the header.
+    const disguised = Buffer.concat([
+      Buffer.from([0x1f, 0x8b, 0x08, 0x08, 0, 0, 0, 0, 0x00, 0x03]),
+      Buffer.from('%PDF-1.7.pdf\0', 'latin1'),
+      Buffer.alloc(64),
+    ]);
+    const res = await processLibraryUpload(deps, {
+      ...input,
+      file: disguised,
+    });
+    expect(res).toMatchObject({
+      ok: false,
+      status: 415,
+    });
+    expect(deps.putObject).not.toHaveBeenCalled();
+  });
+
   test('rejects an empty title with 422', async () => {
     const deps = makeDeps();
     const res = await processLibraryUpload(deps, {

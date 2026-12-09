@@ -113,7 +113,13 @@ project split (AR1 steps 3 and 4). A site change loads neither other project's s
 rechecks most of the site (a global `.d.ts` or `declare module` augmentation, a Prisma schema change, no restored cache)
 can exhaust the runner, which then stops answering until GitHub ends the job about 25 minutes later. The CI typecheck
 therefore runs under `.github/scripts/tsc-memory-guard.mjs`. It stops tsc while the machine or its cgroup still has
-1 GB free, which fails the job in minutes with an annotation, and it logs every run's peak memory.
+1 GB free, which fails the job in minutes with an annotation, and it logs every run's peak memory. The job restores
+the newest build info (`.cache/tsc`, keyed on the lockfile, `.npmrc` and the tsconfigs) and every passing run saves its
+own: a pull request's first push starts from main's, and each later push from its own previous passing push, in the
+pull request's cache scope, which no other pull request reads. An entry is about 7 MB. A pull request holds one at a
+time (web-ci's `prune-typecheck-cache` job deletes the entries a passing push supersedes) and none once it closes
+(`pr-cache-cleanup.yml`), so the typecheck adds about 7 MB per open pull request to the 10 GB repository cache, beside
+the `setup-deps` entries that only main saves.
 
 **Since 2026-12-07 the typecheck is six projects (AR1 step 3).** `tsconfig.json` lists core, engine, lib (the shared
 logic and each feature's engine and contracts), backend (`server/`, every endpoint and the route table), site (the
@@ -526,17 +532,26 @@ compression); its `test` job pulls them by digest and runs `scripts/ci/candidate
 (`scripts/ci/candidate-smoke.sh`, on its own Postgres and ports, 5433 and 7006, in the background), the exchange image's
 refusal without its secret, and the integration suite against the web image (`scripts/ci/integration-against-image.sh`:
 the integration job's Postgres, migration, environment and fake DeepSeek, with the app as the image's own process), side
-by side, each with its own log and verdict. Both test paths share `.github/actions/candidate-test`; a fork's images,
-which cannot be pushed, are tested inside `build`. `build` can push packages, so it runs no dependency code on the
-runner (no setup-deps, pnpm or `node_modules`), and its registry login lives in a private `DOCKER_CONFIG` that only
-setup-buildx, the login and the image step read; the install and the suite run in `test`, whose token can only read.
-`build` and `test` both start with `seed`, not after it. `build` boots the BuildKit builder and fetches the catalogs in
-the background while it waits (at most a minute, then it encodes cold) for the seed; `test` starts the smoke's
+by side, each with its own log and verdict. While `build` builds, `test` migrates the suite's Postgres with main's
+`latest` web image (`integration-against-image.sh prepare`), so the candidate's own `migrate deploy` applies only the pull
+request's new migrations, as on the production database; only when every file of main's `prisma/migrations` is in the
+checkout byte for byte, and a prepare that failed or never finished means a fresh database. The from-scratch migration
+still runs nightly in ci-checks' `integration` job. Both test paths share `.github/actions/candidate-test`; a fork's or
+Dependabot's images, which are never pushed, are tested inside `build-local`: the same steps as `build` (a YAML anchor)
+with a token that can only read, so a Dependabot action bump never runs new action code with `packages: write`
+(`.github/dependabot.yml` also holds every bump back for a 7-day cooldown). `build` can push packages, so it runs no
+dependency code on the runner (no setup-deps, pnpm or `node_modules`), and its registry login lives in a private
+`DOCKER_CONFIG` that only the BuildKit builder, the login and the image step read; the install and the suite run in
+`test`, whose token can only read.
+`build` and `test` both start with `seed`, not after it. `build` boots the BuildKit builder in the background before its
+checkout (`docker buildx create --bootstrap`, no setup-buildx-action), and fetches the catalogs in the background while
+it waits (at most a minute, then it encodes cold) for the seed; `test` starts the smoke's
 Postgres, pulls main's images (most of the candidate's layers) and installs, then waits for the `candidate-digests`
 artifact `build` uploads (`scripts/ci/await-run-artifact.mjs`, which polls the run's jobs and artifacts with
 `actions: read`). The run's API requests share the repository's 1,000 an hour with every other run, so the wait polls
-every 30 s (60 s after ten minutes), reads the jobs only every third round while `build` runs, and waits for the
-limit's reset when the API refuses for it: about 35 requests for a 15-minute build. It waits 45 minutes, or longer while
+every 30 s (60 s after ten minutes), every 10 s from 90 to 330 s in (where `build`'s upload usually lands, so the tests
+start within seconds of it), reads the jobs only every third round while `build` runs, and waits for the limit's reset
+when the API refuses for it: about 55 requests for a 15-minute build, about 20 for a usual three-minute one. It waits 45 minutes, or longer while
 `build` still runs, until 2 minutes past build's own 50-minute limit. A build that succeeds without images (no image
 can change) ends `test` with nothing tested; a build that fails or is cancelled fails `test` too. `test` does not depend
 on `build`, so only then does "Re-run failed jobs" re-run both; a passing `test` would keep its first attempt's "nothing
@@ -577,17 +592,28 @@ compare `[web build-gates` with the runner's `--from=vite-builder` copies in the
 The server render must link only sheets the client build wrote: `scripts/check-ssr-css-hash.mjs` checks the two
 entry sheets by name and every other `/assets/*.css` the render references by existence.
 
-**Affected tests on a pull request.** With `test-scope: affected`, each shard runs `scripts/ci/select-tests.mjs`
-(about 3 s) against the base commit: a change to anything global (manifests, lockfile, patches, Vitest/Vite/TypeScript
-configuration, `.github/`, the global setup and what it imports, the Prisma schema) or an unreadable diff runs
-everything; otherwise the shards run the test files that reach a changed file through the import graph (static and
-dynamic imports, re-exports, `vi.mock` targets, `import.meta.glob` and template imports expanded over the files on disk,
-deleted modules), every test that reaches a module reading the repository as data (`readFileSync`, `readdirSync`,
-`globSync`, `execSync`, `git`, …; for a source module, only when the read names the checkout), and the changed tests.
-Vitest splits that list across the three shards; an empty list or shard passes. Measured 2026-12-08 on the
-2,247-file suite: a component change selects 612 files, a widely imported `lib/coins.server.ts` 955, a tsconfig change
-all of them. main, the nightly run and the run after a promoted merge run the whole suite, so a test the selection
-misses fails there.
+**Affected tests on a pull request.** With `test-scope: affected`, each shard runs `scripts/ci/select-tests.mjs` (about
+3 s) against the base commit: a change to anything global (manifests, lockfile, patches, Vitest/Vite/TypeScript
+configuration, the unit-test workflows `web-ci.yml` and `ci-checks.yml` and the `setup-deps` action, the global setup
+and what it imports, the Prisma schema) or an unreadable diff runs everything; the rest of `.github/` is selected like
+any other file (its scripts through the import graph, its workflows by the tests that read them); otherwise the shards
+run the test files that reach a changed file through the import graph (static and dynamic imports, re-exports, `vi.mock`
+targets, `import.meta.glob` and template imports expanded over the files on disk, deleted modules), every test that
+reaches a module reading the repository as data (`readFileSync`, `readdirSync`, `globSync`, `execSync`, `git`, …; for a
+source module, only when the read names the checkout), and the changed tests. `vitest.sequencer.mjs` splits that list
+across the three shards (below); an empty list or shard passes. Measured 2026-12-08 on the 2,247-file suite: a component
+change selects 612 files, a widely imported `lib/coins.server.ts` 955, a tsconfig change all of them. main, the nightly
+run and the run after a promoted merge run the whole suite, so a test the selection misses fails there.
+
+**Shards are balanced by measured time.** `pnpm test --shard=N/3` uses `vitest.sequencer.mjs`, which gives the files out
+longest first, each to the shard with the least time so far, by the per-file durations in `vitest.timings.json` (a file
+it does not name costs the median). Vitest's own split cut a hash-ordered list into equal counts: on the 2026-12-09
+timings it would give the shards 628, 474 and 551 s of file time, against 551 s each. Every file lands in exactly one
+shard whatever the timings say (`lib/__tests__/vitest-sequencer.test.ts`), so stale timings cost balance, never
+coverage. Refresh them from a whole-suite run (main, nightly or ci-after-promotion): `gh run view <id> --log > run.log`,
+then `node scripts/ci/vitest-timings.mjs run.log --source "<id>"`. Both files match select-tests' global `vitest*` rule,
+so a change to either runs the whole suite. A test file that alone takes most of a shard (as
+`deploy-orchestration.test.ts` did, 174 s) is split into files instead: a file runs on one worker.
 
 **Promotion: main ships what the pull request tested.** For a same-repository pull request, candidate-image's `build`
 pushes its images as `candidate-<tree>` (the merge ref's `git rev-parse HEAD^{tree}`). Only after `test` passes against
@@ -659,11 +685,13 @@ promoted push. **The VPS prefetches**: as soon as main's images are in GHCR the 
 while the rest of CI finishes: from `changes` the moment promotion says yes, or from the build job once it pushed.
 Earlier still, candidate-image's final job asks for a pull request's tested images once they passed, when the pull
 request is approved or set to auto-merge (deploy/README.md, "Pre-merge prefetch"). **Go tests run only for Go
-changes**: `go-test` diffs the push against its `before` commit in a blobless clone first and skips the Bazel checkout
-and tests when nothing the Bazel test can read changed (`.github/scripts/go-changes.mjs`: `go-services/`, `bazel/`, the
-root BUILD/MODULE/WORKSPACE/`.bazel*` files with `.bazeliskrc`, `tools/bazel`, any BUILD or `.bzl` file,
-`scripts/preflight.sh` and `deploy.yml`; `ci-promotion.test.ts` pins the list and that every label under `go-services/`
-and `bazel/` stays inside it); a missing or unfetchable `before`, or any diff error, runs them. `build-cache.yml` also saves the ARM
+changes**: `go-test` (its own reusable workflow, `go-test.yml`, whose check run is `go-test / go-test`) diffs the push
+against its `before` commit in a blobless clone first and skips the Bazel checkout and tests when nothing the Bazel test
+can read changed (`.github/scripts/go-changes.mjs`: `go-services/`, `bazel/`, the root BUILD/MODULE/WORKSPACE/`.bazel*`
+files with `.bazeliskrc`, `tools/bazel`, any BUILD or `.bzl` file, `scripts/preflight.sh` and `go-test.yml`;
+`ci-promotion.test.ts` pins the list and that every label under `go-services/` and `bazel/` stays inside it); a missing
+or unfetchable `before`, or any diff error, runs them. `deploy.yml` itself is not on the list, since it only calls
+`go-test.yml`: a push that edits its other jobs no longer holds a promoted release for the ~70 s Bazel run. `build-cache.yml` also saves the ARM
 `node_modules` tree that candidate-image's `test` restores for its integration run.
 
 **The web image reuses its unchanged layers.** The static layer (the verbatim `public/` files and Nitro's `.gz` of

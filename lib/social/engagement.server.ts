@@ -190,6 +190,12 @@ function createCommentRow(data: {
 export interface CreateCommentResult {
   ok: boolean;
   found: boolean;
+  /**
+   * The post exists and is readable, but `parentId` names no comment on it. A
+   * reply's parent always belongs to the same post: an id from another thread
+   * would notify that comment's author (whoever they block) and bump its count.
+   */
+  invalidParent?: boolean;
   comment?: CommentWithUser;
 }
 
@@ -222,6 +228,17 @@ export async function createComment(args: {
   // A thread the author cannot read cannot be written to either (404, same as missing).
   if (!post || !(await canReadThread(post, userId))) return { ok: false, found: false };
 
+  // The parent of a reply must be a comment on this same post. Read once here and
+  // reused below as the REPLY notification's target.
+  let parent: { userId: string } | null = null;
+  if (args.parentId) {
+    parent = await prisma.rMHarkComment.findFirst({
+      where: { id: args.parentId, rmheetId: postId },
+      select: { userId: true },
+    });
+    if (!parent) return { ok: false, found: true, invalidParent: true };
+  }
+
   // The transaction's update already returns the incremented count — capture it
   // instead of issuing a separate findUnique afterward.
   const [comment, updated] = await prisma.$transaction([
@@ -244,7 +261,7 @@ export async function createComment(args: {
   });
 
   // Notifications (best-effort) — deferred as a unit. This block is the bulk of
-  // the comment endpoint's cost: a parent-author lookup, up to two notification
+  // the comment endpoint's cost: up to two notification
   // chains (each a preference read + unread-dedupe findFirst + insert), and
   // mention resolution, all serial. Nothing below it reads their results and the
   // comment is already committed and broadcast on the feed bus above, so the
@@ -256,26 +273,20 @@ export async function createComment(args: {
       // Each member's mute / Mentions only for this conversation is applied inside createNotification.
       const conversationKey = postConversationKey(post);
       let parentAuthorId: string | null = null;
-      if (args.parentId) {
-        const parent = await prisma.rMHarkComment.findUnique({
-          where: { id: args.parentId },
-          select: { userId: true },
+      if (parent) {
+        parentAuthorId = parent.userId;
+        await createNotification({
+          userId: parent.userId,
+          actorId: userId,
+          type: 'REPLY',
+          entityType: 'comment',
+          entityId: comment.id,
+          preview: content,
+          link,
+          conversationKey,
+          // A direct reply to their reply: it addresses them, so Mentions only still lets it through.
+          addressed: true,
         });
-        if (parent) {
-          parentAuthorId = parent.userId;
-          await createNotification({
-            userId: parent.userId,
-            actorId: userId,
-            type: 'REPLY',
-            entityType: 'comment',
-            entityId: comment.id,
-            preview: content,
-            link,
-            conversationKey,
-            // A direct reply to their reply: it addresses them, so Mentions only still lets it through.
-            addressed: true,
-          });
-        }
       }
       if (post.userId !== parentAuthorId) {
         await createNotification({

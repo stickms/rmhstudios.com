@@ -112,6 +112,11 @@ const repo: Record<string, string> = {
   'scripts/vitest-global-gen.ts': "import { gen } from './gen-routes';\nexport default () => gen();",
   'scripts/gen-routes.ts': 'export const gen = () => {};',
   'docs/x.md': '# data',
+  // Outside the unit tests' own workflow, .github/ is selected like any other file.
+  '.github/scripts/hook.mjs': 'export const hook = () => 1;',
+  'lib/__tests__/hook.test.ts': "import { hook } from '../../.github/scripts/hook.mjs';\nit('hooks', () => expect(hook()).toBe(1));",
+  '.github/workflows/senior-review.yml': 'on: pull_request',
+  '.github/actions/candidate-test/action.yml': 'runs: { using: composite }',
 };
 const files = new Set(Object.keys(repo));
 const sources = new Map(Object.entries(repo).filter(([file]) => /\.(ts|tsx|mjs)$/.test(file)));
@@ -223,6 +228,14 @@ describe('what a change selects', () => {
     expect(select(['docs/x.md']).tests).not.toContain('lib/__tests__/prose.test.ts');
   });
 
+  it('selects a .github/ script by its importers, and a workflow the unit tests do not run under by its readers', () => {
+    expect(select(['.github/scripts/hook.mjs'])).toMatchObject({ mode: 'some', tests: withAlways('lib/__tests__/hook.test.ts') });
+    expect(select(['.github/workflows/senior-review.yml'])).toMatchObject({ mode: 'some', tests: withAlways() });
+    expect(select(['.github/actions/candidate-test/action.yml'])).toMatchObject({ mode: 'some', tests: withAlways() });
+    for (const changed of ['.github/workflows/ci-checks.yml', '.github/workflows/web-ci.yml', '.github/actions/setup-deps/action.yml'])
+      expect(select([changed]).mode, changed).toBe('all');
+  });
+
   it('runs everything for a global input, the global setup’s imports, an empty diff or a huge selection', () => {
     for (const changed of [['package.json'], ['scripts/gen-routes.ts'], []]) expect(select(changed).mode).toBe('all');
     expect(select(['lib/math.ts'], { maxShare: 0.1 }).mode).toBe('all');
@@ -245,12 +258,23 @@ describe('the pieces', () => {
     'vite.config.ts',
     'tsconfig.site.json',
     '.github/workflows/ci-checks.yml',
+    '.github/workflows/web-ci.yml',
+    '.github/actions/setup-deps/action.yml',
     '.npmrc',
     'prisma/schema/user.prisma',
     'testing/router-register.ts',
   ])('%s is global', (file) => expect(isGlobalChange(file)).toBe(true));
 
-  it.each(['lib/a.ts', 'components/b.tsx', 'docs/c.md', 'testing/integration/a.test.ts'])('%s is not global', (file) =>
+  it.each([
+    'lib/a.ts',
+    'components/b.tsx',
+    'docs/c.md',
+    'testing/integration/a.test.ts',
+    '.github/workflows/senior-review.yml',
+    '.github/workflows/deploy.yml',
+    '.github/scripts/release-webhook.mjs',
+    '.github/actions/candidate-test/action.yml',
+  ])('%s is not global', (file) =>
     expect(isGlobalChange(file)).toBe(false),
   );
 

@@ -1,5 +1,6 @@
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
+import { stringParam } from '@/lib/route/server-fn-input';
 import { DeckEditor } from '@/components/study/DeckEditor';
 import { getRequestSession } from '@/lib/auth-session.server';
 import { getDeck } from '@/lib/study.server';
@@ -7,7 +8,7 @@ import { getDeck } from '@/lib/study.server';
 // The owner and an accepted editor (s11-10): a signed-out visitor, someone else's deck, a member who has only been
 // invited and a missing deck all answer 404, so the editor's existence is not disclosed.
 const fetchOwnedDeck = createServerFn({ method: 'GET' })
-  .validator((deckId: string) => deckId)
+  .validator(stringParam)
   .handler(async ({ data: deckId }) => {
     const session = await getRequestSession();
     const userId = session?.user?.id ?? null;

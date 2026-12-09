@@ -1,5 +1,6 @@
-# rmh on-call watchdog — deploy with:
-#   npx wrangler@4 deploy --config deploy/oncall-watchdog/wrangler.toml
+# rmh on-call watchdog — deploy with the lockfile-pinned wrangler (README.md, step 4):
+#   pnpm install --dir deploy/oncall-watchdog --frozen-lockfile --ignore-workspace
+#   deploy/oncall-watchdog/node_modules/.bin/wrangler deploy --config deploy/oncall-watchdog/wrangler.toml
 # Setup order (prove the gates reject unsigned requests first): see README.md.
 
 name = "rmh-oncall-watchdog"

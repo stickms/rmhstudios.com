@@ -245,7 +245,10 @@ export class ChatHandler {
     // Ring buffer: trim to max history
     room.chat.push(message);
     if (room.chat.length > config.CHAT_HISTORY_LENGTH) {
-      room.chat.splice(0, room.chat.length - config.CHAT_HISTORY_LENGTH);
+      // The reactions of the lines that fall off go with them.
+      for (const gone of room.chat.splice(0, room.chat.length - config.CHAT_HISTORY_LENGTH)) {
+        room.chatReactions.delete(gone.id);
+      }
     }
 
     room.lastActivityAt = now;

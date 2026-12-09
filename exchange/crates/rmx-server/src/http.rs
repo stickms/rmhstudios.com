@@ -39,6 +39,9 @@ pub struct AppState {
     pub archive_dropped: Option<Arc<std::sync::atomic::AtomicU64>>,
     pub ws_limits: crate::ws::WsLimits,
     pub ws_conns: Mutex<crate::ws::WsConns>,
+    /// Stream jobs (subscribe, unsubscribe) allowed to wait for the engine thread at once, so stream traffic stays
+    /// a bounded queue in front of order flow ([`crate::ws::STREAM_JOBS`]).
+    pub stream_jobs: Arc<tokio::sync::Semaphore>,
 }
 
 /// Token bucket: `rate` per second, up to `burst`.

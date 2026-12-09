@@ -2,19 +2,19 @@
  * The journey's Transactions chapter (Journey.tsx), at /rmh-capital/deals, in its own design: the deep log axis. x is
  * US dollars on a log scale: every transaction sits at its announced amount, to scale.
  *
- * 1. The lead: the chapter's word at page-title size and the four amounts, largest first, as a row of links, each
- *    travelling to its ticket on the axis. No axis shows on it.
+ * 1. The lead: the chapter's word at page-title size and the five amounts, largest first (the largest on its own line,
+ *    the other four in a row under it), each a link travelling to its ticket on the axis. No axis shows on it.
  * 2. The axis: one stretch per decade, every decade the same width (`--rc-dec`). Each carries its decade as a small
  *    axis label just above the line at its tick, the minor log ticks along it, and whatever the site has published in
  *    that range: a transaction as a ticket on a short staff planted at log10(amount), or a published figure of that
- *    transaction (its market capitalization, the combined equity value) as a quiet note that hangs off its staff. The
- *    five empty decades from $100 to $10 million are one short axis break (--rc-brk), short enough that the three
+ *    transaction (the combined equity value) as a quiet note that hangs off its staff. The
+ *    five empty decades from $100 to $10 million are one short axis break (--rc-brk), short enough that the four
  *    smaller tickets stand whole on one desktop screen; the first stretch starts at the smallest transaction's own
  *    place. The chart carries its amounts and nothing else: no scale note, no reading instruction.
- *    On a desktop the stops are the overview, the three smaller tickets together (read as "$50 to $225 million"), the
- *    largest ticket (its amount) and the book; on a phone each ticket is a stop and its client is the readout.
- *    The $5 billion note of RMH Studios hangs 1.35 decades past the $225 million ticket, so no desktop rest shows it:
- *    a desktop does not render it, and a phone reads it above that ticket.
+ *    On a desktop the stops are the overview, the four smaller tickets together (read as "$50 to $300 million"), the
+ *    largest ticket (its amount) and the book; on a phone each ticket is a stop and
+ *    its client is the readout. A ticket and its staff show only once the ticket is wholly on the screen, so the first
+ *    stop never shows the next ticket cut at its edge (styles/deals.css).
  * 3. All transactions, newest first.
  *
  * The decade stretches carry no background of their own (the chapter is the deep ground), so a ticket that runs past
@@ -49,7 +49,7 @@ const FIRST_DECADE = 1;
 /** Under this width a stop shows one ticket, so its readout names one client. */
 const PHONE = 820;
 
-/** A desktop screen (820px and up) shows the three smaller tickets at once; a phone shows one. The server renders the
+/** A desktop screen (820px and up) shows the four smaller tickets at once; a phone shows one. The server renders the
  *  desktop's. */
 const DESKTOP = `(min-width: ${PHONE}px)`;
 const subscribe = (cb: () => void) => {
@@ -63,7 +63,11 @@ const isDesktop = () =>
 const always = () => true;
 
 /** How many transactions (the smallest first) one desktop stop shows together. */
-const TOGETHER = 3;
+const TOGETHER = 4;
+
+/** How far past the last of those (in decades) the rail still reads their range. The next ticket stands 3.5 decades
+ *  past it, and its own stop must read its own amount. */
+const GROUP_BEHIND = 0.5;
 
 /** A position along a decade stretch: `--f` decades from the stretch's tick. */
 const at = (f: number) => ({ '--f': Math.round(f * 10000) / 10000 }) as CSSProperties;
@@ -79,10 +83,33 @@ export function DealsChapter() {
     return { value, unit: rest.join(' ') || undefined };
   };
 
+  /** The range of two amounts as the rail reads it: the unit is said once when both share it ("$225 to $300 million"). */
+  const range = (lo: number, hi: number) => {
+    const a = moneyParts(lo);
+    const b = moneyParts(hi);
+    return t('ax-deals-range-r5', {
+      defaultValue: '{{a}} to {{b}}',
+      a: a.unit && a.unit === b.unit ? a.value : money(lo),
+      b: money(hi),
+    });
+  };
+
   // The book's order (newest first) and the axis's order (smallest first). The lead reads the other way, largest first.
   const book = DEAL_IDS.map((id) => getDeal(t, id));
   const bySize = [...book].sort((a, b) => DEAL_AMOUNT_USD[a.id] - DEAL_AMOUNT_USD[b.id]);
   const logOf = (d: Deal) => Math.log10(DEAL_AMOUNT_USD[d.id]);
+
+  /** Two tickets whose staffs stand closer than this (in decades) would lie over each other, so the smaller one is set
+   *  high on the screen and the larger low, each in its compact form (styles/deals.css). `gap` is the distance. */
+  const CLOSE = 0.3;
+  const tierOf = (deal: Deal): { tier: 'high' | 'low'; mate: Deal; gap: number } | undefined => {
+    const i = bySize.indexOf(deal);
+    const below = bySize[i - 1];
+    const above = bySize[i + 1];
+    if (above && logOf(above) - logOf(deal) < CLOSE) return { tier: 'high', mate: above, gap: logOf(above) - logOf(deal) };
+    if (below && logOf(deal) - logOf(below) < CLOSE) return { tier: 'low', mate: below, gap: logOf(deal) - logOf(below) };
+    return undefined;
+  };
 
   /** The client a stop is about, as the rail names it. */
   const who = (d: Deal) =>
@@ -90,7 +117,7 @@ export function DealsChapter() {
 
   /**
    * What the rail prints at place `x` on the axis. A phone's stop shows one ticket and names its client. A desktop
-   * shows the three smaller tickets at one stop, which reads as the range of their amounts, and the largest on its
+   * shows the four smaller tickets at one stop, which reads as the range of their amounts, and the largest on its
    * own, which reads as its amount. Between them, while the tape is moving across the break, it is the amount at that
    * place.
    */
@@ -102,24 +129,27 @@ export function DealsChapter() {
       const rest = bySize.slice(TOGETHER);
       const first = logOf(group[0]!);
       const last = logOf(group[group.length - 1]!);
-      if (x >= first - SEEN_AHEAD && x <= last + SEEN_BEHIND && group.length > 1)
-        return t('ax-deals-range-r5', {
-          defaultValue: '{{a}} to {{b}}',
-          a: money(DEAL_AMOUNT_USD[group[0]!.id]),
-          b: money(DEAL_AMOUNT_USD[group[group.length - 1]!.id]),
-        });
+      if (x >= first - SEEN_AHEAD && x <= last + GROUP_BEHIND && group.length > 1)
+        return range(DEAL_AMOUNT_USD[group[0]!.id], DEAL_AMOUNT_USD[group[group.length - 1]!.id]);
       const near = rest.find((d) => logOf(d) - SEEN_AHEAD <= x && x <= logOf(d) + SEEN_BEHIND);
       if (near) return money(DEAL_AMOUNT_USD[near.id]);
       return money(10 ** x);
     }
-    const names = seenAt(x, logs, false).map((id) => who(bySize.find((d) => d.id === id)!));
-    return names.length === 0 ? money(10 ** x) : names[0]!;
+    const seen = seenAt(x, logs, false).map((id) => bySize.find((d) => d.id === id)!);
+    const first = seen[0];
+    if (!first) return money(10 ** x);
+    // Two close tickets share one phone screen, so the rail reads their range.
+    const pair = tierOf(first);
+    if (pair)
+      return range(
+        DEAL_AMOUNT_USD[(pair.tier === 'high' ? first : pair.mate).id],
+        DEAL_AMOUNT_USD[(pair.tier === 'high' ? pair.mate : first).id],
+      );
+    return who(first);
   };
 
   // Published figures that fall on the axis, each taken from the record it belongs to.
-  const rmhs = book.find((d) => d.id === 'rmh-studios')!;
   const nv = book.find((d) => d.id === 'nvidiamd')!;
-  const capAtPricing = rmhs.figures.find((f) => f.value === '$5'); // RMH Studios' market capitalization at pricing
   const combined = nv.figures.find((f) => f.value === '$6.4'); // the combined company's equity value
 
   /** What lives in each decade (by its floor): tickets and notes. */
@@ -156,20 +186,6 @@ export function DealsChapter() {
     bySize.reduce((best, d) => (Math.abs(logOf(d) - Math.log10(v)) < Math.abs(logOf(best) - Math.log10(v)) ? d : best), bySize[0]!);
   const apart = (v: number, deal: Deal) => ({ '--dx': Math.round((Math.log10(v) - logOf(deal)) * 10000) / 10000 }) as CSSProperties;
   const notes: { to: Deal['id']; node: ReactNode }[] = [];
-  // The RMH Studios $5 billion note hangs 1.35 decades past the $225 million ticket, where no desktop rest shows it, so
-  // a desktop does not render it (a phone reads it above that ticket; the transaction's own page carries it too).
-  if (capAtPricing && !desktop) {
-    const to = nearest(5e9);
-    notes.push({
-      to: to.id,
-      node: (
-        <div key="cap" className="rc-deals-note" style={apart(5e9, to)}>
-          <span className="rc-t-axis rc-deals-note-who">{rmhs.tomb.parties}</span>
-          <Figure value={capAtPricing.value} unit={capAtPricing.unit} label={capAtPricing.label} amount={5e9} size="small" />
-        </div>
-      ),
-    });
-  }
   if (combined) {
     const to = nearest(6.4e12);
     notes.push({
@@ -185,19 +201,28 @@ export function DealsChapter() {
 
   /** A transaction: a staff planted at its amount, the ticket flying from its top like a flag. The staff carries the
    *  transaction's id (not the focusable ticket), so `#<id>` lands the staff on the marker. */
-  const pin = (deal: Deal, decade: number) => (
-    <div key={deal.id} id={deal.id} className="rc-deals-pin" style={at(logOf(deal) - decade)}>
+  const pin = (deal: Deal, decade: number) => {
+    const pair = tierOf(deal);
+    return (
+    <div
+      key={deal.id}
+      id={deal.id}
+      className="rc-deals-pin"
+      data-tier={pair?.tier}
+      style={{ ...at(logOf(deal) - decade), ...(pair ? { '--pair': Math.round(pair.gap * 10000) / 10000 } : null) } as CSSProperties}
+    >
       <div className="rc-deals-slip">
         <Ticket deal={deal} heading="h3" className="rc-deals-ticket" />
       </div>
       {notes.filter((n) => n.to === deal.id).map((n) => n.node)}
     </div>
-  );
+    );
+  };
 
   /** The decade stretch at `from`, one decade wide. A stretch is a stop only where a transaction stands: a note is read
    *  at the stop of the ticket beside it, and a stop of its own would rest a few px from that one (or, on the last,
    *  with the book half shown). */
-  /** Whether a decade stretch is a stop. On a phone: wherever a transaction stands. On a desktop the three smaller
+  /** Whether a decade stretch is a stop. On a phone: wherever a transaction stands. On a desktop the four smaller
    *  transactions share one stop (the first one's stretch, which starts at that transaction, so the others stand wholly
    *  on the screen it rests at), and every other transaction has its own. */
   const together = new Set(bySize.slice(0, TOGETHER).map((d) => d.id));
@@ -258,7 +283,7 @@ export function DealsChapter() {
       tone="deep"
       className="rc-deals"
     >
-      {/* 1. The lead: the chapter's word and the four amounts */}
+      {/* 1. The lead: the chapter's word and the five amounts */}
       <Panel
         size="lead"
         tone="deep"

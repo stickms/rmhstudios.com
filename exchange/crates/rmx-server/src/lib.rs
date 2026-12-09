@@ -159,6 +159,7 @@ impl App {
             archive_dropped,
             ws_limits: cfg.ws,
             ws_conns: Mutex::new(ws::WsConns::default()),
+            stream_jobs: Arc::new(tokio::sync::Semaphore::new(ws::STREAM_JOBS)),
         });
         let mut tasks = vec![persister];
         if cfg.ticking {

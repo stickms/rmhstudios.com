@@ -77,6 +77,12 @@ export const RESTRICTION_ENFORCEMENT_PATHS: readonly RestrictionPath[] = [
     feature: 'message',
     via: { guard: 'guardGroupAccount', definedIn: 'lib/messages/send.server.ts' },
   },
+  // Creating a group writes its name and pulls the chosen members in.
+  {
+    path: 'lib/group-chat/api/group-chats.server.ts',
+    feature: 'message',
+    via: { guard: 'guardGroupAccount', definedIn: 'lib/messages/send.server.ts' },
+  },
   { path: 'lib/rideshare/api/rideshare.rides.$id.messages.server.ts', feature: 'message' },
   // An edit replaces what the other side reads.
   { path: 'lib/messages/api/messages.$conversationId.edit.server.ts', feature: 'message' },
@@ -98,12 +104,19 @@ export const RESTRICTION_ENFORCEMENT_PATHS: readonly RestrictionPath[] = [
     via: { guard: 'requireChatText', definedIn: 'lib/chat-plus/route-helpers.server.ts' },
   },
   { path: 'lib/chat-plus/api/chats.forward.server.ts', feature: 'message' },
-  // A Space's chat (`postSpaceMessage`; checked where it writes, so any route that calls it inherits the check).
+  // An availability poll notifies its invitees and posts a line in its group chat in the creator's words; locking one
+  // in posts and notifies again.
+  { path: 'lib/calendar/api/when.server.ts', feature: 'message' },
+  { path: 'lib/calendar/api/when.$id.lock.server.ts', feature: 'message' },
+  // A Space's chat over HTTP (`postSpaceMessage`; checked where it writes, so any route that calls it inherits the
+  // check). Nothing calls it today: the live path is the socket hub's `space:chat`, listed below.
   { path: 'lib/spaces.server.ts', feature: 'message' },
   // The socket hubs read the timeout through `isRestrictedIn` (`lib/moderation/restrictions-core.ts`).
   { path: 'server/rmhtube/chat-handler.ts', feature: 'message' },
   { path: 'server/rmhbox/chat.ts', feature: 'message' },
   { path: 'server/socket-server/handlers/rmhstudy.ts', feature: 'message' },
+  // A live Space's chat (`space:chat`), broadcast and saved to the transcript when the host records chat.
+  { path: 'server/socket-server/handlers/spaces.ts', feature: 'message' },
   { path: 'server/rmhbox/restrictions.ts', feature: 'message' },
   {
     path: 'server/rmhbox/minigames/identity-crisis/handler.ts',
@@ -128,6 +141,7 @@ export const RESTRICTION_ENFORCEMENT_PATHS: readonly RestrictionPath[] = [
 /** The Prisma client accessors of rows that hold text one member wrote for others to read. */
 export const MEMBER_TEXT_MODELS: readonly string[] = [
   'achievementTip',
+  'availabilityPoll',
   'blogComment',
   'buildComment',
   'buildIssue',
@@ -260,6 +274,11 @@ export const RESTRICTION_WRITERS: readonly RestrictionWriter[] = [
     enforcedBy: { paths: ['server/rmhtube/chat-handler.ts'] },
   },
   {
+    path: 'server/socket-server/handlers/spaces.ts',
+    models: ['groupCallMessage'],
+    enforcedBy: { paths: ['server/socket-server/handlers/spaces.ts'] },
+  },
+  {
     path: 'lib/rmhark-ai/bot-queue.server.ts',
     models: ['rMHarkComment'],
     enforcedBy: { exempt: 'The RMHark bot accounts reply, not a member; there is no member to time out.' },
@@ -293,8 +312,9 @@ export const RESTRICTION_WRITERS: readonly RestrictionWriter[] = [
     enforcedBy: { paths: ['lib/messages/scheduled.server.ts'] },
   },
   {
-    // `postChatMessage` is called by the chat extras (all listed) and by lines the site writes for a member who is not
-    // typing them: an away reply, a call's auto-reply, a calendar poll's notice.
+    // `postChatMessage` is called by the chat extras (all listed), by a calendar poll's line in its group chat (which
+    // carries the creator's poll title; the poll routes are listed) and by lines the site writes for a member who is
+    // not typing them: an away reply, a call's auto-reply.
     path: 'lib/chat-plus/post.server.ts',
     models: ['chatMessage'],
     enforcedBy: {
@@ -303,8 +323,16 @@ export const RESTRICTION_WRITERS: readonly RestrictionWriter[] = [
         'lib/chat-plus/api/chats.$kind.$id.checklist.server.ts',
         'lib/chat-plus/api/chats.$kind.$id.command.server.ts',
         'lib/chat-plus/api/chats.forward.server.ts',
+        'lib/calendar/api/when.server.ts',
+        'lib/calendar/api/when.$id.lock.server.ts',
       ],
     },
+  },
+  {
+    // A poll's title and description are shown to its invitees, its group chat and anyone with the link.
+    path: 'lib/calendar/polls.server.ts',
+    models: ['availabilityPoll'],
+    enforcedBy: { paths: ['lib/calendar/api/when.server.ts'] },
   },
   {
     path: 'lib/spaces.server.ts',

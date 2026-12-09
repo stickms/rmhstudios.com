@@ -10,7 +10,10 @@
  *                                        tables live in their own `mediawiki`
  *                                        schema inside it
  *   BETTER_AUTH_SECRET                   the wiki's secret key and the sign-in
- *                                        pass key are derived from it
+ *                                        pass key are derived from it, OUTSIDE
+ *                                        the container: it gets the two keys as
+ *                                        WIKI_SECRET_KEY and WIKI_LOGIN_KEY
+ *                                        (rmhWikiKey below, deploy.sh)
  *   BETTER_AUTH_URL                      where "Log in" sends readers
  *
  * and WIKI_PUBLIC_URL, optional, for the wiki's own address.
@@ -60,11 +63,25 @@ function rmhWikiDatabase(): array {
 }
 
 /**
- * A key for one purpose, derived from the site's auth secret. The label keeps
- * keys for different purposes unrelated; lib/wiki/sso.server.ts derives the
- * sign-in key with the same label.
+ * A key for one purpose: HMAC-SHA256 of its label under the site's auth secret.
+ * The label keeps keys for different purposes unrelated; lib/wiki/sso.server.ts
+ * derives the sign-in key with the same label.
+ *
+ * The container is given the two derived keys (WIKI_SECRET_KEY, WIKI_LOGIN_KEY;
+ * deploy.sh derives them), never BETTER_AUTH_SECRET: that secret signs every
+ * session on rmhstudios.com, and a MediaWiki bug that reads the environment must
+ * not hand it over. When a derived key is not set (local development that passes
+ * BETTER_AUTH_SECRET by hand), it is derived here, to the same bytes.
  */
 function rmhWikiKey( string $label ): string {
+	$name = [
+		RMH_WIKI_SECRET_LABEL => 'WIKI_SECRET_KEY',
+		RMH_WIKI_LOGIN_LABEL => 'WIKI_LOGIN_KEY',
+	][ $label ] ?? null;
+	$given = $name === null ? false : getenv( $name );
+	if ( $given !== false && $given !== '' ) {
+		return $given;
+	}
 	return hash_hmac( 'sha256', $label, rmhWikiEnv( 'BETTER_AUTH_SECRET' ) );
 }
 

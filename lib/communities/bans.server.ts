@@ -196,6 +196,12 @@ export async function sanction(input: SanctionInput): Promise<SanctionResult> {
       await markRemoved(tx, community.id, targetUserId, actorId);
       await recordMemberEvent(tx, community.id, targetUserId, 'removed');
     }
+    if (input.kind === 'ban') {
+      // A banned member stops watching the community (watchCommunityPost also skips active bans at send time).
+      await tx.watch.deleteMany({
+        where: { userId: targetUserId, kind: 'community', targetId: community.id },
+      });
+    }
     await logModAction(tx, {
       communityId: community.id,
       actorId,

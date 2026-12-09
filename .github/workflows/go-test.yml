@@ -1,0 +1,77 @@
+# Go tests of a push to main: `bazelisk test //go-services/...`, called by deploy.yml's `go-test` job, whose result
+# gates the release (deploy-gate and release-promoted). It is a file of its own so that go-changes.mjs can count this
+# file, which defines what the job runs, as Go-relevant without counting deploy.yml: a push that edits only another
+# deploy.yml job then skips Bazel, instead of holding a promoted release for the ~70 s of the test (deploy run
+# 48273414318). A change to the caller's `uses` or `needs` only decides whether the job runs, which the release's own
+# `needs` show. Its check run is named `go-test / go-test` (ci-checklist.sh matches it by that name).
+name: go-test
+
+on:
+  workflow_call:
+    secrets:
+      BAZEL_REMOTE_CACHE:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  # On a push that touches no Go the job only proves that: a blobless checkout of .github/scripts (seconds, against
+  # ~14 s for the sparse tree below) and a tree diff. Only when Go changed, or anything about the diff is in doubt,
+  # does it check out the tree Bazel reads and run the tests. Either way the job succeeds or fails as before, so the
+  # gate and release-promoted read the same result.
+  go-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    env:
+      BAZEL_REMOTE_CACHE: ${{ secrets.BAZEL_REMOTE_CACHE }}
+    steps:
+      # Trees only: the diff below needs no blobs.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          filter: blob:none
+          sparse-checkout: .github/scripts
+      - name: Did this push touch Go?
+        id: changed
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -uo pipefail
+          if [ -z "${BEFORE:-}" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ] \
+             || ! git fetch --quiet --depth=1 --filter=blob:none origin "$BEFORE"; then
+            echo "go=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          # What the Bazel test can read (go-services/, bazel/, the root BUILD/MODULE/WORKSPACE/.bazel* files with
+          # .bazeliskrc, tools/bazel, any BUILD or .bzl file, scripts/preflight.sh and this workflow) is listed and
+          # pinned in go-changes.mjs. Any doubt, a failed diff included, answers go=true; so does a failing script.
+          node .github/scripts/go-changes.mjs "$BEFORE" || echo "go=true" >> "$GITHUB_OUTPUT"
+      # Bazel reads //go-services/..., what its BUILD files load (//bazel:defs.bzl; go:embed cannot leave a package),
+      # the root workspace files and scripts/preflight.sh: public/ (357 MB) and docs/ (272 MB) are never read.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.changed.outputs.go != 'false'
+        with:
+          fetch-depth: 2
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/public/
+            !/docs/
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.changed.outputs.go != 'false'
+        with:
+          path: ~/.cache/bazel-disk
+          key: bazel-disk-${{ runner.os }}-${{ hashFiles('go-services/go.sum', 'MODULE.bazel') }}
+          restore-keys: bazel-disk-${{ runner.os }}-
+      - name: bootstrap toolchain
+        if: steps.changed.outputs.go != 'false'
+        run: ./scripts/preflight.sh --guard
+      - name: configure remote cache (opt-in)
+        if: steps.changed.outputs.go != 'false' && env.BAZEL_REMOTE_CACHE != ''
+        run: echo "build --remote_cache=${BAZEL_REMOTE_CACHE}" >> .bazelrc
+      - name: build + test (bazel)
+        if: steps.changed.outputs.go != 'false'
+        run: bazelisk test --build_tests_only //go-services/...

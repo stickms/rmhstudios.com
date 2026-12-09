@@ -64,14 +64,21 @@ export async function classifyHosts(rawHosts: string[]): Promise<Record<string, 
   return out;
 }
 
-/** Called when a post/comment is created: remember when each linked domain first appeared. */
+/**
+ * Most distinct hosts recorded from one text. Above what a post or comment can hold (500 characters fit
+ * about 40 links), so filler domains placed first cannot push a real one out of the record and keep
+ * it from being warned about as new; the bound only guards a caller that passes longer text.
+ */
+export const MAX_RECORDED_HOSTS = 64;
+
+/** Called when a post/comment is created or edited: remember when each linked domain first appeared. */
 export async function recordLinkDomains(text: string): Promise<void> {
   try {
     const hosts = new Set<string>();
     for (const m of text.match(URL_IN_TEXT) ?? []) {
       const h = hostOfUrl(m);
       if (h && !isTrusted(h)) hosts.add(h);
-      if (hosts.size >= 10) break;
+      if (hosts.size >= MAX_RECORDED_HOSTS) break;
     }
     if (hosts.size === 0) return;
     await prisma.seenLinkDomain.createMany({

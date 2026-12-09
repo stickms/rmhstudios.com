@@ -49,6 +49,7 @@ Games, apps and standalone pages that intentionally render without the site shel
 | `/rmh-capital/businesses` | — | public | `app/routes/rmh-capital/businesses/index.tsx` |
 | `/rmh-capital/businesses/:id` | — | public | `app/routes/rmh-capital/businesses/$id.tsx` |
 | `/rmh-capital/careers` | — | public | `app/routes/rmh-capital/careers.tsx` |
+| `/rmh-capital/careers/apply/:track` | — | public | `app/routes/rmh-capital/careers_/apply/$track.tsx` |
 | `/rmh-capital/contact` | — | public | `app/routes/rmh-capital/contact.tsx` |
 | `/rmh-capital/deals` | — | public | `app/routes/rmh-capital/deals/index.tsx` |
 | `/rmh-capital/deals/:id` | — | public | `app/routes/rmh-capital/deals/$id.tsx` |

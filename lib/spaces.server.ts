@@ -19,8 +19,9 @@
  * not change with the table.
  *
  * Permission model: community-hosted spaces require the host to be a MOD/ADMIN
- * of that community; profile-hosted spaces (communityId null) are open to any
- * signed-in user.
+ * of that community, and the community to be public (a Space is a public
+ * room); profile-hosted spaces (communityId null) are open to any signed-in
+ * user.
  */
 
 import type { Prisma } from '@prisma/client';
@@ -133,6 +134,16 @@ export async function createSpace(input: CreateSpaceInput): Promise<SpaceView> {
   const { hostId, communityId, title } = input;
 
   if (communityId) {
+    const community = await prisma.community.findUnique({
+      where: { id: communityId },
+      select: { isPrivate: true },
+    });
+    if (!community) throw new SpaceError(404, 'Community not found');
+    // A Space is a public room: it is listed in "Live now", its page and transcript are readable signed out, and
+    // anyone may join its socket room. A private community's conversation cannot be held in one.
+    if (community.isPrivate) {
+      throw new SpaceError(403, 'Spaces cannot be hosted in a private community');
+    }
     const role = await getRole(communityId, hostId);
     if (!canModerate(role)) {
       throw new SpaceError(403, 'Only community mods can host a Space in this community');
@@ -236,7 +247,9 @@ export async function listLiveSpaces(limit = 20): Promise<LiveSpaceSummary[]> {
       status: 'ACTIVE',
       endedAt: null,
       OR: [
-        TITLED,
+        // A titled room of a private community (one made before creation refused them, or a community that went
+        // private since) is never listed: this feed is public and edge-cached.
+        { ...TITLED, OR: [{ communityId: null }, { community: { isPrivate: false } }] },
         {
           title: null,
           origin: 'COMMUNITY',
@@ -263,10 +276,22 @@ export async function listLiveSpaces(limit = 20): Promise<LiveSpaceSummary[]> {
 /**
  * Fetch one space for SSR. For an ENDED space with `recordChat`, includes the
  * persisted chat transcript (oldest first).
+ *
+ * A space hosted in a private community reads as not found to anyone but a
+ * member of it (`viewerId` null = signed out). Creation refuses private
+ * communities now, but a row made earlier, or a community that went private
+ * since, must not hand its title and transcript to a stranger.
  */
-export async function getSpace(id: string): Promise<SpaceView | null> {
+export async function getSpace(id: string, viewerId: string | null = null): Promise<SpaceView | null> {
   const row = await prisma.groupCall.findFirst({ where: { id, ...TITLED }, select: spaceSelect });
   if (!row) return null;
+  if (row.communityId) {
+    const community = await prisma.community.findUnique({
+      where: { id: row.communityId },
+      select: { isPrivate: true },
+    });
+    if (community?.isPrivate && (await getRole(row.communityId, viewerId)) === null) return null;
+  }
 
   const view = shapeSpace(row);
 

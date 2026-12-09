@@ -115,7 +115,14 @@ export const viewUserBuildApi = endpoint<{
   path: '/api/user-builds/$id/view',
 });
 
+/**
+ * Pay for a build. `expectedPrice` is the price the buyer was shown: the server charges only at that price, and
+ * answers a changed price with 409 `BUILD_PRICE_CHANGED` carrying the current `price`, charging nothing.
+ */
 export const unlockUserBuildApi = endpoint<{
+  body: {
+    expectedPrice: number;
+  };
   res: {
     success: true;
     readme: string | null;

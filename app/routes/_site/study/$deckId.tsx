@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { PageFrame } from '@/components/feed/PageLayout';
 import { createServerFn } from '@tanstack/react-start';
+import { stringParam } from '@/lib/route/server-fn-input';
 import { DeckStudyColumn } from '@/components/feed/DeckStudyColumn';
 import { getRequestSession } from '@/lib/auth-session.server';
 import { getDeck, type DeckDetail } from '@/lib/study.server';
@@ -10,7 +11,7 @@ import { buildCanonical, buildMeta } from '@/lib/seo';
 // column is present at first paint / prefetched on hover instead of fetched
 // client-side after mount. `null` means not-found / private for this viewer.
 const fetchDeck = createServerFn({ method: 'GET' })
-  .validator((deckId: string) => deckId)
+  .validator(stringParam)
   .handler(async ({ data: deckId }) => {
     const session = await getRequestSession();
     return { deck: await getDeck(deckId, { id: session?.user?.id ?? null }) };

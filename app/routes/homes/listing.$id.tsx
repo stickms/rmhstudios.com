@@ -7,6 +7,7 @@
  */
 import { createFileRoute } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
+import { stringParam } from '@/lib/route/server-fn-input';
 import { ListingPage } from '@/components/homes/listing/ListingPage';
 import listingCss from '@/components/homes/pages/listing.css?url';
 import { getListing } from '@/lib/homes/listings.server';
@@ -23,7 +24,7 @@ import { orFallback } from '@/lib/errors/settle';
  * `countView` is false: a crawler or an unfurl is not a viewing.
  */
 const fetchListingMeta = createServerFn({ method: 'GET' })
-  .validator((id: string) => id)
+  .validator(stringParam)
   .handler(async ({ data: id }) => {
     const listing = await orFallback(getListing(id, null, false), null, { source: 'route:homes-listing' });
     if (!listing) return null;

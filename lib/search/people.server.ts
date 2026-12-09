@@ -217,7 +217,8 @@ export async function searchPeopleScored(
   // must not be listed from a lagging replica, and a user missing here is dropped.
   const ids = scored.map((s) => s.row.id);
   const hydrated = await prisma.user.findMany({
-    where: { id: { in: ids } },
+    // An account in its deletion grace period is hidden at once, so it is not listed.
+    where: { id: { in: ids }, deletionScheduledAt: null },
     select: userDisplaySelect,
   });
   const byId = new Map(hydrated.map((u) => [u.id, u]));

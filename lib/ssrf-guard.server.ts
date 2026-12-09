@@ -21,6 +21,7 @@
 
 import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
+import { discardStream } from '@/lib/http-body.server';
 // undici ships as a transitive dependency (Node's global fetch uses an OLDER,
 // internal copy that is NOT importable, so we use undici's own fetch/Agent here
 // — the two versions are not dispatcher-compatible).
@@ -44,8 +45,20 @@ export interface SafeFetchOptions extends RequestInit {
   allowedHosts?: string[];
   /** Max redirects to follow manually. Default 3. */
   maxRedirects?: number;
-  /** Per-request timeout in ms. Default 5000. */
+  /**
+   * Per-request timeout in ms. Default 5000. It covers each hop up to its headers AND, for the response handed back,
+   * reading the body: the timer stays armed until the body is fully read, cancelled or errors, so an upstream that
+   * sends headers and then trickles the body cannot hold the caller past it.
+   */
   timeoutMs?: number;
+}
+
+/** Thrown by {@link readBytesCapped} when the body does not finish inside its deadline. */
+export class BodyTimeoutError extends Error {
+  constructor() {
+    super('Response body read timed out');
+    this.name = 'BodyTimeoutError';
+  }
 }
 
 /** A validated destination address, used to pin undici's connection (see `safeFetch`). */
@@ -224,10 +237,16 @@ type PinnedResponse = Awaited<ReturnType<typeof UndiciFetch>>;
 /**
  * Hand the pinned response back to the caller as a standard `Response`, tearing
  * down the per-request dispatcher once the body is fully read, canceled, or
- * errors — so the pinned connection is never leaked.
+ * errors — so the pinned connection is never leaked. `release` disarms the
+ * request's deadline timer at the same moment: until then the timer can still
+ * abort a body that is taking too long.
  */
-function finalizePinnedResponse(res: PinnedResponse, dispatcher: Agent): Response {
+function finalizePinnedResponse(res: PinnedResponse, dispatcher: Agent, release: () => void): Response {
+  let settled = false;
   const teardown = () => {
+    if (settled) return;
+    settled = true;
+    release();
     void dispatcher.destroy();
   };
   const headers = new Headers();
@@ -271,6 +290,10 @@ export async function safeFetch(urlStr: string, opts: SafeFetchOptions = {}): Pr
   const pinnedHosts = new Map<string, PinnedTarget>();
   const { Agent: UndiciAgent, fetch: undiciFetch } = await import('undici');
   const dispatcher = new UndiciAgent({
+    // undici's own idle limits, tied to the same budget: the deadline timer below is what bounds the whole body, but a
+    // dispatcher should never sit on a silent socket for undici's 300 s default either.
+    headersTimeout: timeoutMs,
+    bodyTimeout: timeoutMs,
     connect: {
       // undici's lookup shim mirrors dns.lookup(hostname, { all: true }, cb).
       lookup: (hostname, _lookupOpts, cb) => {
@@ -291,10 +314,21 @@ export async function safeFetch(urlStr: string, opts: SafeFetchOptions = {}): Pr
       const target = await assertSafeUrl(current, opts);
       pinnedHosts.set(new URL(current).hostname.toLowerCase(), target);
 
+      // One deadline per hop. For the hop whose response is returned it stays armed until the body settles (see
+      // finalizePinnedResponse), so `timeoutMs` bounds reading the body too, not just waiting for headers.
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeoutMs);
-      // Honor a caller-provided signal in addition to our timeout.
-      if (signal) signal.addEventListener('abort', () => controller.abort(), { once: true });
+      // Honor a caller-provided signal in addition to our timeout, and stop listening once this hop is done so a
+      // long-lived caller signal does not collect one listener per request.
+      const onCallerAbort = () => controller.abort();
+      if (signal) {
+        if (signal.aborted) controller.abort();
+        else signal.addEventListener('abort', onCallerAbort, { once: true });
+      }
+      const release = () => {
+        clearTimeout(timer);
+        signal?.removeEventListener('abort', onCallerAbort);
+      };
 
       let res: PinnedResponse;
       try {
@@ -304,23 +338,98 @@ export async function safeFetch(urlStr: string, opts: SafeFetchOptions = {}): Pr
           signal: controller.signal,
           dispatcher,
         } as Parameters<typeof UndiciFetch>[1]);
-      } finally {
-        clearTimeout(timer);
+      } catch (err) {
+        release();
+        throw err;
       }
 
       // Manually follow redirects so we can re-validate (and re-pin) each Location.
       if (res.status >= 300 && res.status < 400) {
         const location = res.headers.get('location');
-        if (!location) return finalizePinnedResponse(res, dispatcher);
-        await res.body?.cancel().catch(() => {}); // release the socket before the next hop
+        if (!location) return finalizePinnedResponse(res, dispatcher, release);
+        await discardStream(res.body); // release the socket before the next hop
+        release();
         current = new URL(location, current).toString();
         continue;
       }
-      return finalizePinnedResponse(res, dispatcher);
+      return finalizePinnedResponse(res, dispatcher, release);
     }
     throw new SsrfError('Too many redirects');
   } catch (err) {
     void dispatcher.destroy();
     throw err;
+  }
+}
+
+export interface ReadBytesCappedOptions {
+  /**
+   * Fail with {@link BodyTimeoutError} if the body has not finished after this many ms. `safeFetch` already bounds a
+   * body by its `timeoutMs`; this is for a response from elsewhere, or a tighter limit.
+   */
+  deadlineMs?: number;
+  /** Stop reading (rejecting with the signal's reason) when this aborts. */
+  signal?: AbortSignal;
+}
+
+/**
+ * Read a response body into a Buffer, refusing anything over `maxBytes`.
+ *
+ * Returns `null` when the body is larger than the cap: an oversized `Content-Length` is refused before a byte is read,
+ * and a body without one (chunked, or compressed so the header counts the wrong bytes) is cancelled the moment the
+ * DECODED total passes the cap. It never truncates: a cut-off image or document is useless, so the read fails instead.
+ * `res.arrayBuffer()` does the opposite, buffering everything an upstream cares to send before any size check can run.
+ *
+ * Throws on a stream error, on `deadlineMs` ({@link BodyTimeoutError}) and on `signal`. The reader is always cancelled
+ * on the way out, which for a `safeFetch` response also tears down its pinned connection.
+ */
+export async function readBytesCapped(
+  res: Response,
+  maxBytes: number,
+  opts: ReadBytesCappedOptions = {},
+): Promise<Buffer | null> {
+  const declared = Number(res.headers.get('content-length') ?? '');
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    await discardStream(res.body);
+    return null;
+  }
+  const body = res.body;
+  if (!body) return Buffer.alloc(0);
+
+  const reader = body.getReader();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let stopWith: ((reason: unknown) => void) | undefined;
+  // One promise that settles on the deadline or the caller's signal, raced against every read. It resolves with the
+  // reason rather than rejecting, so nothing has to observe it when the body finishes first.
+  const stop = new Promise<{ stopped: unknown }>((resolve) => {
+    stopWith = (reason) => resolve({ stopped: reason });
+  });
+  const onAbort = () => stopWith?.(opts.signal?.reason ?? new Error('Aborted'));
+  if (opts.deadlineMs !== undefined) {
+    timer = setTimeout(() => stopWith?.(new BodyTimeoutError()), opts.deadlineMs);
+  }
+  if (opts.signal) {
+    if (opts.signal.aborted) onAbort();
+    else opts.signal.addEventListener('abort', onAbort, { once: true });
+  }
+
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    for (;;) {
+      const next = await Promise.race([reader.read(), stop]);
+      if ('stopped' in next) throw next.stopped;
+      const { done, value } = next;
+      if (done) break;
+      if (!value || value.byteLength === 0) continue;
+      total += value.byteLength;
+      if (total > maxBytes) return null;
+      chunks.push(value);
+    }
+    return Buffer.concat(chunks, total);
+  } finally {
+    if (timer) clearTimeout(timer);
+    opts.signal?.removeEventListener('abort', onAbort);
+    // Releases the socket whether we finished, hit the cap, timed out or errored.
+    await discardStream(reader);
   }
 }

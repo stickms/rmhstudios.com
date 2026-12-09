@@ -158,6 +158,7 @@ interface OutboxEntry {
   createdAt: number;
   attempts?: number;
   needsAuth?: boolean;
+  author?: string | null;
 }
 
 interface ClientMessage {
@@ -185,9 +186,18 @@ interface Harness {
   seed: (entry: Partial<OutboxEntry>) => Promise<void>;
 }
 
+/** A `Request` that resolves a relative URL against the worker's origin, as one in a real worker does. */
+class WorkerRequest extends Request {
+  constructor(input: RequestInfo | URL, init?: RequestInit) {
+    super(typeof input === 'string' && input.startsWith('/') ? `https://rmhstudios.com${input}` : input, init);
+  }
+}
+
 function loadWorker(
   options: {
     badging?: boolean;
+    /** Replaces the default inert Cache Storage. */
+    caches?: Record<string, unknown>;
   } = {},
 ): Harness {
   const badging = options.badging ?? true;
@@ -243,7 +253,7 @@ function loadWorker(
           clearAppBadge,
         }
       : {},
-    caches: {
+    caches: options.caches ?? {
       open: () => Promise.resolve({}),
       keys: () => Promise.resolve([]),
       match: () => Promise.resolve(undefined),
@@ -252,7 +262,7 @@ function loadWorker(
     // so a no-op loader leaves self.RMHShareTarget unset and that branch off.
     importScripts: () => {},
     Response,
-    Request,
+    Request: WorkerRequest,
     Headers,
     URL,
     setTimeout,
@@ -301,6 +311,7 @@ function loadWorker(
         headers: {
           'content-type': 'application/json',
           'idempotency-key': entry.idempotencyKey ?? 'key-1',
+          ...(entry.author ? { 'x-rmh-outbox-author': entry.author } : {}),
         },
         body: entry.body ?? '{"content":"hello"}',
       });
@@ -561,6 +572,168 @@ describe('sw.js — offline outbox', () => {
       tag: 'something-else',
     });
     expect(sw.fetchMock.mock.calls.filter(([, init]) => init)).toHaveLength(0);
+  });
+});
+
+/*
+ * Auth rides the cookie at REPLAY time, so a post member A queued (or one kept
+ * after a 401) used to be published under member B's account once B signed in
+ * on the same browser (security audit 2026-12). The page now stamps the author
+ * on the write, and the worker checks who is signed in before replaying it.
+ */
+describe('sw.js — a queued write is only ever sent as its author', () => {
+  let sw: Harness;
+
+  beforeEach(() => {
+    sw = loadWorker();
+  });
+
+  const session = (id: string | null) =>
+    new Response(JSON.stringify(id ? { user: { id }, session: {} } : null), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    });
+
+  const urls = () => sw.fetchMock.mock.calls.map(([url]) => String(url));
+
+  it('stores the author the page sent, and never replays that header', async () => {
+    await sw.seed({ author: 'user-a' });
+    const [entry] = await sw.entries();
+    expect(entry.author).toBe('user-a');
+    expect(Object.keys(entry.headers)).not.toContain('x-rmh-outbox-author');
+  });
+
+  it('drops a write when a DIFFERENT member is signed in, without sending it', async () => {
+    await sw.seed({ author: 'user-a', idempotencyKey: 'key-a' });
+    sw.fetchMock.mockResolvedValueOnce(session('user-b'));
+
+    await sw.dispatch('sync', REPLAY_SYNC);
+
+    expect(await sw.entries()).toHaveLength(0);
+    // The only request after the seed is the session read: the post never left.
+    expect(urls().slice(1)).toEqual(['/api/auth/get-session']);
+    expect(sw.messages.find((m) => m.type === 'RMH_OUTBOX_FAILED')).toMatchObject({
+      key: 'key-a',
+      reason: 'rejected',
+      status: 409,
+    });
+  });
+
+  it('sends it when its author is the one signed in', async () => {
+    await sw.seed({ author: 'user-a' });
+    sw.fetchMock.mockResolvedValueOnce(session('user-a'));
+    sw.fetchMock.mockResolvedValueOnce(new Response('{"id":"1"}', { status: 201 }));
+
+    await sw.dispatch('sync', REPLAY_SYNC);
+
+    expect(await sw.entries()).toHaveLength(0);
+    expect(sw.messages.map((m) => m.type)).toContain('RMH_OUTBOX_SENT');
+  });
+
+  it('keeps it for its author when nobody is signed in (the 401 path)', async () => {
+    await sw.seed({ author: 'user-a' });
+    sw.fetchMock.mockResolvedValueOnce(session(null));
+    sw.fetchMock.mockResolvedValueOnce(new Response('', { status: 401 }));
+
+    await sw.dispatch('sync', REPLAY_SYNC);
+
+    const kept = await sw.entries();
+    expect(kept).toHaveLength(1);
+    expect(kept[0].needsAuth).toBe(true);
+  });
+
+  it('keeps it when the session cannot be read (still offline)', async () => {
+    await sw.seed({ author: 'user-a' });
+    sw.fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    sw.fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+
+    await sw.dispatch('sync', REPLAY_SYNC);
+
+    expect(await sw.entries()).toHaveLength(1);
+    expect(sw.messages.some((m) => m.type === 'RMH_OUTBOX_FAILED')).toBe(false);
+  });
+
+  it('does not read the session at all for entries without an author', async () => {
+    await sw.seed({});
+    sw.fetchMock.mockResolvedValueOnce(new Response('{"id":"1"}', { status: 201 }));
+
+    await sw.dispatch('sync', REPLAY_SYNC);
+
+    expect(urls()).not.toContain('/api/auth/get-session');
+    expect(await sw.entries()).toHaveLength(0);
+  });
+});
+
+/*
+ * `/offline` is an SSR page whose root loader serialises the signed-in member
+ * (id, email, handle, admin flag). The Cache API ignores `private, no-cache`, so
+ * a credentialed copy outlived sign-out and was served to the next person to go
+ * offline in that browser profile (security audit 2026-12).
+ */
+describe('sw.js — the cached offline page never carries an identity', () => {
+  function cacheStorage() {
+    const cache = {
+      add: vi.fn((_req: Request) => Promise.resolve()),
+      put: vi.fn((_key: unknown, _res: Response) => Promise.resolve()),
+      delete: vi.fn((_key: unknown) => Promise.resolve(true)),
+    };
+    return {
+      cache,
+      storage: {
+        open: () => Promise.resolve(cache),
+        keys: () => Promise.resolve([]),
+        match: () => Promise.resolve(undefined),
+      },
+    };
+  }
+
+  it('precaches it without credentials', async () => {
+    const { cache, storage } = cacheStorage();
+    const sw = loadWorker({ caches: storage });
+    await sw.dispatch('install', {});
+    expect(cache.add).toHaveBeenCalledTimes(1);
+    const request = cache.add.mock.calls[0][0];
+    expect(new URL(request.url).pathname).toBe('/offline');
+    expect(request.credentials).toBe('omit');
+  });
+
+  it('deletes an older copy when the precache fails, rather than keep a credentialed one', async () => {
+    const { cache, storage } = cacheStorage();
+    cache.add.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    const sw = loadWorker({ caches: storage });
+    await sw.dispatch('install', {});
+    expect(cache.delete).toHaveBeenCalledWith('/offline');
+  });
+
+  it('refreshes it from a credential-free fetch, never from the signed-in navigation', async () => {
+    const { cache, storage } = cacheStorage();
+    const sw = loadWorker({ caches: storage });
+    const signedIn = new Response('<html>member page</html>');
+    const anonymous = new Response('<html>signed-out page</html>');
+    sw.fetchMock.mockResolvedValueOnce(anonymous);
+
+    let responded: Promise<Response> | undefined;
+    await sw.dispatch('fetch', {
+      request: {
+        method: 'GET',
+        url: 'https://rmhstudios.com/offline',
+        mode: 'navigate',
+        headers: new Headers(),
+      },
+      preloadResponse: Promise.resolve(signedIn),
+      respondWith: (p: Promise<Response>) => {
+        responded = p;
+      },
+    });
+    expect(await responded).toBe(signedIn);
+    // The refresh is handed to waitUntil inside respondWith, after dispatch returned: let it run.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(sw.fetchMock).toHaveBeenCalledTimes(1);
+    const refresh = sw.fetchMock.mock.calls[0][0] as Request;
+    expect(refresh.credentials).toBe('omit');
+    expect(cache.put).toHaveBeenCalledTimes(1);
+    expect(cache.put.mock.calls[0][1]).toBe(anonymous);
   });
 });
 

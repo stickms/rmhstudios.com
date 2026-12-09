@@ -23,6 +23,7 @@ vi.mock('@tanstack/react-router', () => ({
 const { ScaleNote, scaleNotePosition } = await import('../ui/ScaleNote');
 const { Figure, figureEm } = await import('../ui/Figure');
 const { Ticket } = await import('../ui/Ticket');
+const { Cta } = await import('../ui/Cta');
 const { getDeal, DEAL_IDS } = await import('../content/deals');
 const { DEAL_AMOUNT_USD } = await import('../content/amounts');
 
@@ -127,5 +128,20 @@ describe('Ticket', () => {
     expect(renderToString(createElement(Ticket, { deal: d }))).toContain(`view-transition-name:rc-deal-${d.id}`);
     expect(renderToString(createElement(Ticket, { deal: d, travel: false }))).not.toContain('view-transition-name');
     expect(DEAL_AMOUNT_USD[d.id]).toBeGreaterThan(0);
+  });
+});
+
+describe('Cta', () => {
+  it('is a ledger line: a label on a rule, with no glass for solid or line', () => {
+    for (const variant of ['solid', 'line'] as const) {
+      const out = renderToString(<Cta to="/rmh-capital/firm" variant={variant}>Open</Cta>);
+      expect(out).toContain(`rc-cta rc-cta--${variant}`);
+      expect(out).toContain('<span class="rc-cta-label rc-t-head">Open</span>');
+      expect(out).not.toContain('rc-glass');
+    }
+  });
+  it('keeps the bare link a plain label', () => {
+    const out = renderToString(<Cta to="/rmh-capital/firm" variant="text">Open</Cta>);
+    expect(out).toContain('<span class="rc-cta-label">Open</span>');
   });
 });

@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
+import { stringParams } from '@/lib/route/server-fn-input';
 import { getRequest } from '@tanstack/react-start/server';
 import { getRequestSession } from '@/lib/auth-session.server';
 import { previewInviteForRequest, type InvitePreview } from '@/lib/group-chat/invites.server';
@@ -10,7 +11,7 @@ import { GroupInvitePage } from '@/components/feed/group-chat/GroupInvitePage';
 const fetchInvite = createServerFn({
   method: 'GET',
 })
-  .validator((input: { code: string }) => input)
+  .validator(stringParams('code'))
   .handler(async ({ data }): Promise<InvitePreview> => {
     const session = await getRequestSession();
     return previewInviteForRequest(getRequest(), data.code, session?.user?.id ?? null);

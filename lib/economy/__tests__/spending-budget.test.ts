@@ -79,6 +79,8 @@ function makeDb(initial: Partial<State> = {}, opts: { lockWorks?: boolean } = {}
         release.push(done);
         return 0;
       },
+      // No recovery on record, so the ledger's post-recovery hold does not apply.
+      adminAuditLog: { findFirst: async () => null },
       userPlayLimits: {
         findUnique: async ({ where }: Row) => {
           log.push('limits');

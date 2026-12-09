@@ -4,6 +4,7 @@
  * jobs run it, `build` with a write token, so it imports node builtins only.)
  *
  *   node scripts/ci/await-run-artifact.mjs --job <job> --artifact <name> --timeout <seconds> [--poll <seconds>]
+ *                                          [--fast-poll <seconds> --fast-after <seconds> [--fast-until <seconds>]]
  *                                          [--job-timeout <seconds>] [--fresh]
  *
  * It polls the run's artifacts and jobs (GET /actions/runs/{id}/artifacts and /jobs, which need `actions: read`)
@@ -91,7 +92,8 @@ export function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const flag = argv[i];
     if (flag === '--fresh') args.fresh = true;
-    else if (['--job', '--artifact', '--timeout', '--poll', '--job-timeout'].includes(flag)) args[flag.slice(2)] = argv[++i];
+    else if (['--job', '--artifact', '--timeout', '--poll', '--job-timeout', '--fast-poll', '--fast-after', '--fast-until'].includes(flag))
+      args[flag.slice(2)] = argv[++i];
     else throw new Error(`unknown argument ${flag}`);
   }
   if (!args.job || !args.artifact) throw new Error('--job and --artifact are required');
@@ -101,19 +103,58 @@ export function parseArgs(argv) {
   if (!Number.isFinite(poll) || poll < 1 || poll > SLOW_POLL_SECONDS) throw new Error(`bad --poll ${args.poll}`);
   const jobTimeout = Number(args['job-timeout'] ?? 0);
   if (!Number.isFinite(jobTimeout) || jobTimeout < 0) throw new Error(`bad --job-timeout ${args['job-timeout']}`);
-  return { job: args.job, artifact: args.artifact, timeout, poll, jobTimeout, fresh: args.fresh };
+  const fast = parseFastWindow(args);
+  return { job: args.job, artifact: args.artifact, timeout, poll, jobTimeout, fresh: args.fresh, ...fast };
+}
+
+/**
+ * The optional fast window: from --fast-after to --fast-until seconds into the wait (the slow switch at
+ * SLOW_AFTER_SECONDS by default), rounds come every --fast-poll seconds instead of every --poll. For a wait whose
+ * artifact usually lands at a known time (`test`'s wait for build's digests, about three minutes in), so the upload is
+ * seen within seconds without paying for fast rounds over the whole wait. --fast-poll and --fast-after go together.
+ */
+function parseFastWindow(args) {
+  const given = ['fast-poll', 'fast-after', 'fast-until'].filter((name) => args[name] !== undefined);
+  if (!given.length) return {};
+  if (args['fast-poll'] === undefined || args['fast-after'] === undefined) throw new Error('--fast-poll and --fast-after go together');
+  const fastPoll = Number(args['fast-poll']);
+  if (!Number.isFinite(fastPoll) || fastPoll < 1 || fastPoll > SLOW_POLL_SECONDS) throw new Error(`bad --fast-poll ${args['fast-poll']}`);
+  const fastAfter = Number(args['fast-after']);
+  if (!Number.isFinite(fastAfter) || fastAfter < 0) throw new Error(`bad --fast-after ${args['fast-after']}`);
+  const fastUntil = Number(args['fast-until'] ?? SLOW_AFTER_SECONDS);
+  if (!Number.isFinite(fastUntil) || fastUntil <= fastAfter || fastUntil > SLOW_AFTER_SECONDS)
+    throw new Error(`bad --fast-until ${args['fast-until']}`);
+  return { fastPoll, fastAfter, fastUntil };
+}
+
+/**
+ * The pause before the next round, in seconds, `waited` seconds into the wait (before a rate-limit wait or a
+ * finished job's grace): the fast window's pace inside it, `poll` before SLOW_AFTER_SECONDS, SLOW_POLL_SECONDS after.
+ * A pause never runs past the window's start, so the first fast round comes at --fast-after, not up to a poll later.
+ * @param {{ poll?: number, fastPoll?: number, fastAfter?: number, fastUntil?: number }} args
+ */
+export function pollPause(args, waited) {
+  const poll = args.poll ?? POLL_SECONDS;
+  if (waited >= SLOW_AFTER_SECONDS) return SLOW_POLL_SECONDS;
+  if (args.fastPoll === undefined || args.fastAfter === undefined) return poll;
+  const until = args.fastUntil ?? SLOW_AFTER_SECONDS;
+  if (waited >= args.fastAfter && waited < until) return Math.min(args.fastPoll, until - waited);
+  if (waited < args.fastAfter) return Math.min(poll, args.fastAfter - waited);
+  return poll;
 }
 
 /**
  * Polls until the artifact is there, the job ended without it, or the deadline (waitDeadline). Every `poll` seconds
- * (POLL_SECONDS unless given) for the first ten minutes, then every SLOW_POLL_SECONDS. The repository's GITHUB_TOKENs
+ * (POLL_SECONDS unless given) for the first ten minutes, then every SLOW_POLL_SECONDS; every `fastPoll` seconds inside
+ * the fast window when one is given (pollPause). The repository's GITHUB_TOKENs
  * share 1,000 API requests an hour with every other run (promotion's waits, the status posts), so a round reads the
  * artifacts, and the jobs only every JOBS_EVERY-th round while the job is known to be running: a 45-minute wait at
  * 30 s costs about 80 requests. The jobs are read every round while the job is not seen running, and again before a
  * "finished" can end the wait, so "finished" always comes from a job read before the artifact list.
  * A job that finished is read once more after FINISH_GRACE_SECONDS, so an upload the artifact list did not show yet
  * still counts.
- * @param {{ job: string, artifact: string, timeout: number, poll?: number, jobTimeout?: number, fresh: boolean }} args
+ * @param {{ job: string, artifact: string, timeout: number, poll?: number, jobTimeout?: number, fresh: boolean,
+ *           fastPoll?: number, fastAfter?: number, fastUntil?: number }} args
  * @param {Record<string, string | undefined>} env
  * @param {{ fetch?: typeof fetch, now?: () => number, sleep?: (ms: number) => Promise<void>, log?: (line: string) => void }} [io]
  */
@@ -170,7 +211,7 @@ export async function awaitArtifact(args, env, io = {}) {
       return { found: false, finished: false, reason: `no ${args.artifact} after ${waited} s (${verdict?.reason ?? 'the requests failed'})` };
     }
     const waited = (now() - start) / 1000;
-    let pause = (finishedOnce ? FINISH_GRACE_SECONDS : waited < 600 ? (args.poll ?? POLL_SECONDS) : SLOW_POLL_SECONDS) * 1000;
+    let pause = (finishedOnce ? FINISH_GRACE_SECONDS : pollPause(args, waited)) * 1000;
     if (retryIn !== null) pause = Math.max(pause, retryIn + 1000);
     if (!finishedOnce && retryIn === null) log(`Waiting for ${args.artifact} from ${args.job}: ${verdict?.reason ?? 'no answer yet'}`);
     await sleep(Math.min(pause, Math.max(0, deadline - now())));
@@ -179,6 +220,8 @@ export async function awaitArtifact(args, env, io = {}) {
 
 export const POLL_SECONDS = 5;
 export const SLOW_POLL_SECONDS = 60;
+/** How far into the wait rounds slow to SLOW_POLL_SECONDS. */
+export const SLOW_AFTER_SECONDS = 600;
 export const FINISH_GRACE_SECONDS = 5;
 /** While the job is running, its status is read every this many rounds (the artifacts every round). */
 export const JOBS_EVERY = 3;

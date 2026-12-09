@@ -328,6 +328,11 @@ export const DYNAMIC_ROUTE_FIXTURES = {
     fidelity: 'full',
     why: 'The six businesses are checked-in data (components/rmh-capital/content/businesses.ts), so the real page renders with no database.',
   },
+  '/rmh-capital/careers/apply/$track': {
+    path: '/rmh-capital/careers/apply/students',
+    fidelity: 'full',
+    why: 'The two application pages are checked-in copy and a form that sends nothing (components/rmh-capital/ApplyPage.tsx), so the real page renders with no database.',
+  },
   '/rmh-capital/deals/$id': {
     path: '/rmh-capital/deals/nvidiamd',
     fidelity: 'full',

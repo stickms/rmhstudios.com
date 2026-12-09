@@ -55,7 +55,13 @@ const OPTION_BOOLEAN = 5;
 /** The prompt length cap, also enforced by the /prompt option's max_length. */
 export const PROMPT_MAX_LEN = 2000;
 
-/** The slash commands, exactly as the Go bot registered them. */
+/**
+ * A /chat message's cap, the same as the "Keep talking" modal's: set as the option's max_length and
+ * enforced again by the handler, since every character is resent to the model on each later turn.
+ */
+export const CHAT_MESSAGE_MAX_LEN = 1000;
+
+/** The slash commands, exactly as the Go bot registered them (plus /chat's max_length). */
 export function slashCommands(): CommandDefinition[] {
   return [
     {
@@ -67,6 +73,7 @@ export function slashCommands(): CommandDefinition[] {
           name: 'message',
           description: 'What do you wanna say?',
           required: true,
+          max_length: CHAT_MESSAGE_MAX_LEN,
         },
       ],
     },

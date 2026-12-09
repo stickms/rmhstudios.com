@@ -53,11 +53,73 @@ Terraform DNS config.
    no longer leaves it uncreated.
 3. **`deploy.sh production <sha>`** (flock-serialized; reports to Discord): `git reset --hard <sha>` → **pull** the two GHCR
    images →
-   `prisma migrate deploy` in a throwaway container → `docker compose up -d
-   --scale web=0` (everything except web) → **blue/green web hotswap**
-   (`hotswap-web.sh`) → health checks → Apache vhost sync → **validated** → success notifications (the card in the
-   background, the on-call resolves inline) → the best-effort tail's join, a wiki rebuild when one is due, prune
-   stale/rollback images (each giving way to a rollback or deploy waiting for the lock).
+   `prisma migrate deploy` in a throwaway container → DB pool sizing → the new web container is **prepared** in the
+   background (`hotswap-web.sh prepare`) while `docker compose up -d --scale web=0` (everything except web) runs → **blue/green flip** (`hotswap-web.sh flip`) → smoke gate → health checks → Apache vhost sync →
+   **validated** → success notifications (the card in the background, the on-call resolves inline) → the rest of the
+   **bake** (still under the lock; a rollback in it is reported as one) → the best-effort tail's join, a wiki rebuild
+   when one is due, prune stale/rollback images (each giving way to a rollback or deploy waiting for the lock).
+
+### The swap: prepared early, flipped on Apache's word, validated at the smoke gate
+
+- **Prepare, then flip.** `hotswap-web.sh prepare` starts the new web container on the spare port, waits for
+  `/api/ready`, `/` and the worker check, and warms `/sitemap.xml` and `/blog/rss.xml`; it touches neither Apache nor
+  the live container. `deploy.sh` starts it once the migration step and the pool sizing are done (it needs a migrated
+  schema, and the fitted pools: a container booted with the configured pools beside the live web is the peak the pool
+  sizing keeps under `max_connections`) and it runs beside the services stage, where it used to start after it. Step 4b
+  waits for it and runs `hotswap-web.sh flip`, which first checks that the prepared container is the one it would
+  start now: running, from this image, labelled with this release, with the same pool settings (the container carries a hash of the
+  four pool variables the web service interpolates), answering `/api/ready`. When any of that fails it prepares again inline, which costs only the time saved.
+  A prepare that fails fails the release as a failed hotswap did (exit 1, the old web live, no traffic moved), and a
+  deploy that ends before its flip removes the prepared container (`hotswap-web.sh discard`, only a container labelled
+  with its own release, never the live colour). It stops a prepare still running with TERM to `hotswap-web.sh` alone
+  and waits for it (up to `DISCARD_PREPARE_WAIT_SECONDS`, 60 s): the script lets a `compose run` under way return,
+  removes the container that run started, and exits, so no container is created after the discard looked. The prepared container keeps compose's `restart: no` until the flip, so
+  a reboot never brings back an unrouted copy. The new web, the restarting hubs and an extraction compete for the four
+  cores meanwhile (web has `cpu_shares` 4096); the peak of two web containers was already in the pool budget.
+  `DEPLOY_WEB_PREPARE_EARLY=0` prepares and flips in one go at step 4b, as before.
+- **The flip is proven by Apache's answer.** The vhost names its upstream port in `X-RMH-Upstream` for a loopback
+  request that carries `X-RMH-Probe` (`deploy/apache/README.md`). The probe asks for `/__rmh-upstream`, which the vhost
+  answers itself (a 204, never proxied), so a freshly flipped container that is slow to answer cannot read as a flip
+  that did not land; on a vhost from before that path it reaches the app, as `/api/ready` did. When Apache names the live port before the flip, the
+  flip polls it until it names the new one (`FLIP_RELOAD_TIMEOUT`, 25 s): no fixed 3 s wait for the reload unit, and no
+  stopping the old container to see whether the site still answers. The old container then drains (the swap waits
+  until nothing is connected to its port, polled with `ss`, at most `DRAIN_SECONDS`, 8 s, instead of a fixed 8 s) and
+  is stopped beside the smoke gate; a rollback waits for that stop first. If Apache never names the new port, the
+  include is put back and the old container was never stopped; the new one is removed only once Apache names the old
+  port again. If it does not (a reload of the flip that landed late, after the wait gave up), both containers are left
+  running and the hotswap exits 4, as a failed rollback: the deploy fails "ROLLBACK FAILED" and pages D01. A flip back is proven by the header too: with the new
+  container still running, "Apache answers" alone would pass while it still routes to the new one. A vhost without the
+  header (not synced yet), or one naming a port ACTIVE_CONF does not hold, gets the older proof: wait for the reload,
+  stop the old container, probe Apache, restart the old one if the site stopped answering. `HOTSWAP_HEADER_PROOF=0`
+  always uses that. Without `ss` the drain waits its whole budget, as before.
+- **Validated at the smoke gate, baked after.** Once the smoke gate passes, `hotswap-web.sh` prints
+  `::deploy-event::smoke-gate-passed` and bakes on; `deploy.sh` stops reading its output there, finishes the health
+  checks and the vhost sync, and records the release `validated` and `success`, so CI's `deploy/production` status and
+  the success card no longer wait out the two-minute bake. The hotswap writes to a spool file (`/tmp/deploy-hotswap.*`)
+  that `deploy.sh` reads, never to a pipe, so its output left unread during the health stage can never block it (a
+  rollback that wrote the new container's logs to a full pipe used to wait for the deploy to read again). Just before
+  `validated`, `deploy.sh` reads what the bake has written so far: a bake that has already rolled back, or one whose
+  rollback is under way (`::deploy-event::rollback-started`, which it waits out), is reported as a web rollback before
+  validation (`rolledback`, D02, never a success). Only a rollback that starts after that is a post-validated one. The bake still runs under the deploy lock: nothing after the
+  success notifications (the best-effort tail's join, the wiki rebuild, the prunes, which would remove the stopped old
+  container) runs until it ends, a waiting release still gets the lock only after it, and preemption (`bake_policy_preempt`)
+  works as before. **A validated release can still roll back during its bake.** That is recorded as the post-validated
+  journal phase `bake-rolledback` (terminal, and only allowed right after `success`; `last-successful` goes back to the
+  release before, so the guard's rollback target and the migration policy never name it), reported rolled back
+  (D02, and the Discord card, after the success card has gone out), and the deploy exits 1. A bake whose rollback could
+  not complete is `bake-rollback-failed` (D01). A deploy stopped during that bake (a TERM, an error) still waits for it
+  in its exit trap and reports its outcome the same way. A health failure before `validated` waits for the bake to end
+  first, so the web and non-web outcomes are decided in the same order as before. A success whose bake still runs is
+  journaled with `bake: running`; the bake's end sets `bake: passed` (or `cut-short`, `release-state.mjs bake-end`) or
+  comes as the post-validated phase. CI's `release-completion` job sets `deploy/production` to `success` at the
+  success, described `Validated; web bake running` while the journal says `bake: running` (nothing requires that
+  context, so its state matters to no merge), then waits for the bake (`release-webhook.mjs bake`, up to 10 minutes)
+  and posts `Deployed` once it ends cleanly, or `failure` ("Rolled back during the bake, after validation") if it rolls
+  back; a poll that sees the post-validated phase first reports that directly. A run cancelled by a newer push (or
+  whose wait failed) before the bake ends says `Validated; bake outcome unknown`, pointing at the Discord card and the
+  `release-status` workflow, which are then the record. The merged pull request's prefetch drop runs after the bake (it
+  is refused while a deploy holds the lock) and on a cancelled run too. `DEPLOY_ASYNC_BAKE=0` restores the bake before
+  `validated`.
 
 ### Faster releases: prefetch, the migration skip and a shorter bake
 
@@ -125,6 +187,9 @@ Three things keep merge-to-live short without weakening a gate:
   `pool-sizing` make up the migrate stage, `health-join` and friends the health stage. The timings (this script's and
   its background jobs') collect in a file and are journaled in one write (`deploy/release-state.mjs steps`, one node
   start) just before the result: before `validated`, or before the failure. Nothing is written after the result.
+  deploy.yml's `release-completion` reads them back through the listener's `status` action and writes them as a table
+  to the run's step summary, beside the phases, once the release ends (`.github/scripts/release-webhook.mjs`
+  `releaseSummary`); its log prints a line per phase change, not per poll.
 - **The best-effort tail runs beside the bake, and the cleanup after `validated`.** The wiki start, the Demucs model
   check and the exchange's health wait cannot fail a release, so they no longer stand before `validated`: one
   background job, under `nice`/`ionice` (dockerd's own work is not niced), starts when the bake starts (or after the
@@ -345,6 +410,10 @@ answers within `ROLLBACK_READY_SECONDS` (30): a Redis outage fails `/api/ready` 
 renders on both, and flipping would blame a release that is fine. The new container also gets `HEALTH_TIMEOUT` (120 s) to start
 before the deploy gives up on it, which moves no traffic. It is web-only and runs after migrations: keep each release's
 schema change backward-compatible with the previous web (expand/contract). `BAKE_SECONDS=0` skips the bake.
+
+The release is reported validated once the smoke gate and the health checks pass, while the bake goes on (see *The
+swap* above), so a bake rollback can come after `validated`: it is the journal phase `bake-rolledback` (or
+`bake-rollback-failed`), pages D02 (or D01) like one before, and turns CI's `deploy/production` status to `failure`.
 
 The deploy lock is held through the bake, so a release pushed meanwhile waits for it. A request that finds the lock
 held writes the deploy queue file (`/tmp/autodeploy-production.queue`) on arrival, replacing whatever was there, and

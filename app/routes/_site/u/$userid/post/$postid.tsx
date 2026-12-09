@@ -5,6 +5,7 @@
 import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
 import { PageFrame } from '@/components/feed/PageLayout';
 import { createServerFn } from '@tanstack/react-start';
+import { stringParam } from '@/lib/route/server-fn-input';
 import { PostDetail } from '@/components/feed/PostDetail';
 import type { PostSeed } from '@/components/feed/post-detail/PostSkeleton';
 import { prisma } from '@/lib/prisma.server';
@@ -15,7 +16,7 @@ import { contentWarningNotice } from '@/lib/feed/content-warning';
 import { prefetchPostDetail } from '@/lib/feed/post-detail-prefetch';
 
 const fetchPostMeta = createServerFn({ method: 'GET' })
-  .validator((postid: string) => postid)
+  .validator(stringParam)
   .handler(async ({ data: postid }) => {
     const rmhark = await prisma.rMHark.findUnique({
       where: { id: postid },

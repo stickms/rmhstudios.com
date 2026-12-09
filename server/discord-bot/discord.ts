@@ -58,14 +58,42 @@ export interface Embed {
   };
 }
 
+/** Which mentions in `content` actually ping (Discord's allowed_mentions object). */
+export interface AllowedMentions {
+  parse?: Array<'users' | 'roles' | 'everyone'>;
+  users?: string[];
+  roles?: string[];
+  replied_user?: boolean;
+}
+
+/**
+ * The default for every post that does not choose its own: nothing in the text pings anyone, and a
+ * reply still notifies the author it answers. Model output (/chat, mention replies, prompt acks,
+ * proactive posts) is user-steerable, so without this a member could make the bot ping
+ * @everyone, @here or a role they cannot ping themselves. `replied_user` is spelled out because
+ * Discord turns it off once `allowed_mentions` is present.
+ */
+export function noPings(): AllowedMentions {
+  return {
+    parse: [],
+    replied_user: true,
+  };
+}
+
+/** A body with `noPings()` unless the caller chose its own allowed_mentions. */
+export function withSafeMentions<T extends { allowed_mentions?: AllowedMentions }>(b: T): T {
+  return b.allowed_mentions ? b : { ...b, allowed_mentions: noPings() };
+}
+
+/** Interaction callback types whose `data` is a message (content can ping). */
+const MESSAGE_CALLBACK_TYPES = new Set([4, 7]);
+
 export interface MessageBody {
   content?: string;
   embeds?: Embed[];
   components?: unknown[];
   flags?: number;
-  allowed_mentions?: {
-    parse: string[];
-  };
+  allowed_mentions?: AllowedMentions;
   message_reference?: MessageReference & {
     fail_if_not_exists?: boolean;
   };
@@ -199,7 +227,8 @@ export class RestDiscordPort implements DiscordPort {
   }
 
   private body<T extends MessageBody>(b: T): T {
-    return testMode(this.deps.guard) ? prefixTestContent(b) : b;
+    const safe = withSafeMentions(b);
+    return testMode(this.deps.guard) ? prefixTestContent(safe) : safe;
   }
 
   async respond(
@@ -212,8 +241,13 @@ export class RestDiscordPort implements DiscordPort {
   ): Promise<void> {
     const route = `/interactions/${i.id}/${i.token}/callback` as const;
     this.check('POST', route);
+    const data = response.data;
+    const body =
+      MESSAGE_CALLBACK_TYPES.has(response.type) && data && typeof data === 'object'
+        ? { ...response, data: withSafeMentions(data as MessageBody) }
+        : response;
     await this.deps.rest.post(route, {
-      body: response,
+      body,
       files: rawFiles(files),
       auth: false,
     });

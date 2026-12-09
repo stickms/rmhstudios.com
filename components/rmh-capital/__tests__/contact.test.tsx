@@ -48,6 +48,8 @@ vi.mock('@tanstack/react-router', () => ({
 vi.mock('../tape/gsap', () => ({ gsap: { context: vi.fn() } }));
 
 const { default: ContactPage, OFFICES_STACK_ID } = await import('../ContactPage');
+const { OFFICE_AXIS } = await import('../ui/offices');
+const CITIES = ['Los Angeles', 'Chicago', 'New York', 'London', 'Zurich', 'Tel Aviv', 'Riyadh', 'Dubai', 'Singapore', 'Hong Kong', 'Shanghai', 'Tokyo'];
 
 const html = (node: ReactNode) => renderToString(node);
 const text = (s: string) =>
@@ -77,25 +79,39 @@ describe('contact page', () => {
       expect(page.match(new RegExp(`href="mailto:${a}"`, 'g'))?.length).toBe(1);
   });
 
-  it('holds the three offices in one scenes stack, with the one globe in the aside', () => {
+  it('holds the twelve offices in one scenes stack, with the one globe in the aside', () => {
     expect(stack).toContain('data-rc-stack="scenes"');
-    expect(stack.match(/data-rc-item=""/g)?.length).toBe(3);
+    expect(stack.match(/data-rc-item=""/g)?.length).toBe(12);
     expect(page.match(/class="rc-globe /g)?.length).toBe(1);
     expect(stack.slice(0, stack.indexOf('rc-stack-window'))).toContain('class="rc-globe ');
-    for (const city of ['New York', 'London', 'Singapore']) expect(headings(stack)).toContain(city);
+    for (const city of CITIES) expect(headings(stack)).toContain(city);
+    expect(headings(stack).filter((h) => CITIES.includes(h))).toEqual(CITIES);
   });
 
   it('gives each office its role, address and picture, with the city before the time', () => {
-    for (const name of ['office-new-york', 'office-london', 'office-singapore'])
+    for (const name of OFFICE_AXIS.map((o) => o.plate))
       expect(page).toMatch(new RegExp(`<img [^>]*src="[^"]*${name}-960[.]webp"`));
     expect(page).not.toContain('<figcaption');
     const items = stack.match(/<article[^>]*data-rc-item[\s\S]*?<\/article>/g) ?? [];
-    expect(items).toHaveLength(3);
+    expect(items).toHaveLength(12);
     for (const item of items) {
       expect(item.indexOf('<h3')).toBeLessThan(item.indexOf('rc-contact-time'));
       expect(item.indexOf('rc-contact-time')).toBeLessThan(item.indexOf('rc-contact-address'));
     }
-    expect(text(items[0]!)).toContain('One Platform Plaza, New York, NY');
+    expect(text(items[0]!)).toContain('Bunker Hill Platform Tower, Downtown, Los Angeles, CA');
+    expect(text(items[0]!)).toContain('West Coast');
+    expect(text(items[2]!)).toContain('One Platform Plaza, New York, NY');
+    expect(text(items[3]!)).toContain('United Kingdom');
+    expect(text(items[4]!)).toContain('Limmatquai Exchange House, Altstadt, Zurich');
+    expect(text(items[5]!)).toContain('Israel time');
+    expect(text(items[6]!)).toContain('Olaya Platform Tower, Al Olaya, Riyadh');
+    expect(text(items[7]!)).toContain('Gulf');
+    expect(text(items[8]!)).toContain('Southeast Asia');
+    expect(text(items[9]!)).toContain('Hong Kong');
+    expect(text(items[10]!)).toContain('Lujiazui Ring Tower, Pudong, Shanghai');
+    expect(text(items[11]!)).toContain('Marunouchi Platform Building, Chiyoda, Tokyo');
+    // No office claims a region another office now covers.
+    expect(text(stack)).not.toMatch(/EMEA|APAC/);
   });
 
   it('builds the form from glass fields and keeps its behaviour hooks', () => {
@@ -105,7 +121,8 @@ describe('contact page', () => {
       for (const m of form.matchAll(new RegExp(`<${tag}\b[^>]*>`, 'g'))) expect(m[0]).toContain('rc-glass rc-glass--field');
     for (const id of ['inquiry-type', 'name', 'email', 'org', 'phone', 'message'])
       expect(form).toContain(`<label for="${id}"`);
-    expect(form).toMatch(/<button[^>]*type="submit"[^>]*class="[^"]*rc-glass--solid/);
+    expect(form).toMatch(/<button[^>]*type="submit"[^>]*class="rc-cta rc-cta--solid"/);
+    expect(form).not.toMatch(/<button[^>]*rc-glass/);
     expect(form).not.toContain('Our client relations team');
     expect(form).toContain('By submitting, you agree');
   });
@@ -129,7 +146,7 @@ describe('contact page', () => {
 
   it('describes what the office pictures show, and marks both optional fields', () => {
     expect(page).not.toMatch(/Colleagues at work/);
-    for (const alt of ['The Manhattan skyline at dusk', 'Office towers in the City of London', "Singapore&#x27;s business district"])
+    for (const alt of ['The Manhattan skyline at dusk', 'Office towers in the City of London', "Singapore&#x27;s business district", 'The towers of Central, Hong Kong', 'The Lujiazui skyline in Shanghai', 'Office towers in Marunouchi, Tokyo'])
       expect(page).toContain(`alt="${alt}`);
     const form = page.slice(page.indexOf('<form'), page.indexOf('</form>'));
     expect(form.match(/class="rc-contact-optional"/g)?.length).toBe(2);

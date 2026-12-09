@@ -8,6 +8,7 @@ import { hostOf } from '@/lib/unfurl/parse';
 import { tidyLinkTitle } from '@/lib/unfurl/title';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
+import { useSafeHref } from '@/components/safety/SafeLink';
 import { LinkPreviewSkeleton } from './LinkPreviewSkeleton';
 
 interface OgData {
@@ -86,6 +87,10 @@ export function LinkPreview({ url, className = '', onUnavailable }: LinkPreviewP
     };
   }, [visible, url]);
 
+  // The card is a second link to the same destination: it goes through the same denylist / new-domain
+  // check as the post's text link, or a flagged site would still be one click away.
+  const safeHref = useSafeHref(data?.archivedUrl ?? url);
+
   const empty = !data || (!data.title && !data.description);
   useEffect(() => {
     if (!loading && empty) onUnavailable?.();
@@ -102,14 +107,13 @@ export function LinkPreview({ url, className = '', onUnavailable }: LinkPreviewP
   const host = hostOf(url) || data.siteName;
   const thumb = !!data.image && !imgError;
   const title = data.title ? tidyLinkTitle(data.title, data.siteName, host) : null;
-  const href = data.archivedUrl ?? url;
 
   // One card, Meniscus's link pool: the page's own picture on top when it has one (never a stand-in), then the
   // favicon and host in the muted meta size, the title, one line of description, and a pearl droplet with an arrow
   // at the end, mirrored in RTL.
   return (
     <a
-      href={href}
+      href={safeHref}
       target="_blank"
       rel="noopener noreferrer"
       onClick={(e) => e.stopPropagation()}

@@ -15,6 +15,7 @@ import { config } from '../config';
 import { awardAppProgress } from '../economy';
 import { nextStudyStreak } from '../../../lib/rmhstudy/streak';
 import { isValidTimeZone } from '../../../lib/calendar/tz';
+import { CHAT_REACTION_EMOJIS } from '../../../lib/shared/chat-constants';
 import {
   REVEAL_MS,
   advance,
@@ -126,6 +127,14 @@ const MAX_CHAT_HISTORY = config.CHAT_HISTORY_LENGTH;
 const MAX_TASK_TEXT_LENGTH = 200;
 const MAX_TASKS_PER_MEMBER = 50;
 const TIMER_TICK_MS = 1000;
+/**
+ * The reactions the chat offers. Anything else is refused: a reaction is a key kept for the room's life and sent to
+ * every member, so an open string let one member grow the hub's memory and every broadcast without bound.
+ */
+const REACTION_EMOJIS: ReadonlySet<string> = new Set<string>(CHAT_REACTION_EMOJIS);
+const MAX_REACTION_LENGTH = 8;
+/** Longer than any id `generateId` makes (`st_` + 8 + a base-36 timestamp). */
+const MAX_ID_LENGTH = 64;
 
 const DEFAULT_SETTINGS: TimerSettings = {
   workDurationMs: 25 * 60 * 1000,
@@ -253,6 +262,16 @@ function emitError(socket: Socket, message: string, code?: string): void {
     message,
     ...(code ? { code } : {}),
   });
+}
+
+/**
+ * Charge `event` to the socket and, once it has joined as a member, to the account too, so reconnecting (a new
+ * socket id) does not hand the same member a fresh allowance.
+ */
+function withinRateLimit(socket: Socket, event: string): boolean {
+  if (!checkRateLimit(socket.id, event)) return false;
+  const userId = socketUserMap.get(socket.id);
+  return !userId || checkRateLimit(`rmhstudy-user:${userId}`, event);
 }
 
 // ─── Room Quiz (s11-15) ───
@@ -1139,9 +1158,11 @@ export function registerRmhStudyHandlers(io: Server, socket: Socket): void {
     };
 
     room.chat.push(chatMsg);
-    // Trim chat history
+    // Trim chat history, and the reactions of the lines that fall off with it (they can never be shown again).
     if (room.chat.length > MAX_CHAT_HISTORY) {
+      const dropped = room.chat.slice(0, room.chat.length - MAX_CHAT_HISTORY);
       room.chat = room.chat.slice(-MAX_CHAT_HISTORY);
+      for (const gone of dropped) room.chatReactions.delete(gone.id);
     }
 
     io.to(socketRoom(roomCode)).emit('rmhstudy:room:chat', chatMsg);
@@ -1149,13 +1170,20 @@ export function registerRmhStudyHandlers(io: Server, socket: Socket): void {
 
   // ─── Chat: React ───
   socket.on('rmhstudy:chat:react', (payload: { messageId?: string; emoji?: string }) => {
-    if (!checkRateLimit(socket.id, 'rmhstudy:chat:react')) {
+    if (!withinRateLimit(socket, 'rmhstudy:chat:react')) {
       emitError(socket, 'Rate limited.');
       return;
     }
 
-    const messageId = typeof payload?.messageId === 'string' ? payload.messageId : '';
-    const emoji = typeof payload?.emoji === 'string' ? payload.emoji : '';
+    const messageId =
+      typeof payload?.messageId === 'string' && payload.messageId.length <= MAX_ID_LENGTH ? payload.messageId : '';
+    // Only the chat's own reaction set: the emoji is kept as a key for the room's life and sent to every member.
+    const emoji =
+      typeof payload?.emoji === 'string' &&
+      payload.emoji.length <= MAX_REACTION_LENGTH &&
+      REACTION_EMOJIS.has(payload.emoji)
+        ? payload.emoji
+        : '';
     if (!messageId || !emoji) return;
 
     const userId = socketUserMap.get(socket.id);
@@ -1209,6 +1237,10 @@ export function registerRmhStudyHandlers(io: Server, socket: Socket): void {
 
   // ─── Update Settings (host only, idle only) ───
   socket.on('rmhstudy:room:settings', (payload: { roomCode?: string; settings?: Record<string, unknown> }) => {
+    if (!withinRateLimit(socket, 'rmhstudy:room:settings')) {
+      emitError(socket, 'Rate limited.');
+      return;
+    }
     const roomCode = (typeof payload?.roomCode === 'string' ? payload.roomCode : '').toUpperCase().trim();
     if (!roomCode) return;
 
@@ -1252,6 +1284,8 @@ export function registerRmhStudyHandlers(io: Server, socket: Socket): void {
 
   // ─── Member Status ───
   socket.on('rmhstudy:room:status', (payload: { roomCode?: string; status?: string }) => {
+    // Every change re-sends the whole room state to each member, so it is metered like the other writes.
+    if (!withinRateLimit(socket, 'rmhstudy:room:status')) return;
     const roomCode = (typeof payload?.roomCode === 'string' ? payload.roomCode : '').toUpperCase().trim();
     const status = payload?.status;
     if (!roomCode || !status) return;
@@ -1534,6 +1568,10 @@ export function registerRmhStudyHandlers(io: Server, socket: Socket): void {
 
   // ─── Task: Toggle ───
   socket.on('rmhstudy:task:toggle', (payload: { roomCode?: string; taskId?: string }) => {
+    if (!withinRateLimit(socket, 'rmhstudy:task:toggle')) {
+      emitError(socket, 'Rate limited.');
+      return;
+    }
     const roomCode = (typeof payload?.roomCode === 'string' ? payload.roomCode : '').toUpperCase().trim();
     const taskId = typeof payload?.taskId === 'string' ? payload.taskId : '';
     if (!roomCode || !taskId) return;
@@ -1560,6 +1598,10 @@ export function registerRmhStudyHandlers(io: Server, socket: Socket): void {
 
   // ─── Task: Delete ───
   socket.on('rmhstudy:task:delete', (payload: { roomCode?: string; taskId?: string }) => {
+    if (!withinRateLimit(socket, 'rmhstudy:task:delete')) {
+      emitError(socket, 'Rate limited.');
+      return;
+    }
     const roomCode = (typeof payload?.roomCode === 'string' ? payload.roomCode : '').toUpperCase().trim();
     const taskId = typeof payload?.taskId === 'string' ? payload.taskId : '';
     if (!roomCode || !taskId) return;

@@ -39,8 +39,9 @@
  *  - Dependency code (pnpm install, postinstall, the integration suite) runs only in `test`, whose token can read
  *    packages, contents and the run's actions and write nothing. `build`, which can push packages, runs no dependency
  *    code on the runner: its host steps use node builtins and git only, and its registry login lives in a
- *    DOCKER_CONFIG under RUNNER_TEMP that only setup-buildx, the login and the image step read and that is deleted
- *    right after. Dockerfile RUN steps run inside BuildKit containers, which never see the runner's credentials.
+ *    DOCKER_CONFIG under RUNNER_TEMP that only the BuildKit builder, the login and the image step read and that is
+ *    deleted right after. Dockerfile RUN steps run inside BuildKit containers, which never see the runner's
+ *    credentials.
  *    `test` reads the digests to test from a run artifact, which a job running dependency code could also write; the
  *    statuses always name `build`'s outputs, and the required check posts nothing unless `test` reports those very
  *    digests, so a forged artifact can only fail the check.
@@ -56,9 +57,13 @@
  *    cannot get another tree promoted.
  *  - Anyone who can write `packages` can move a tag, but not what a digest names, so the tags are not evidence.
  *  - A fork's token is read-only whatever a workflow asks for: a fork pushes nothing, posts nothing and never
- *    promotes.
+ *    promotes. A pull request Dependabot opened takes the same path (candidate-image `build-local`, read-only),
+ *    because GitHub does honour `packages: write` for its runs.
  *  - Same-repository writers are trusted as they are everywhere in this repository: they can already change the
- *    workflows a pull request runs. So are the third-party actions the write jobs use, each pinned to a commit.
+ *    workflows a pull request runs. So are the third-party actions the write jobs use, each pinned to a commit. An
+ *    action bump reaches a write job only once it is reviewed and merged: Dependabot's pull requests skip every
+ *    pull_request job that runs an action with a write token, and .github/dependabot.yml holds new releases back
+ *    for a cooldown first. lib/__tests__/ci-promotion.test.ts pins both.
  * The build also reads inputs that are not in the tree; each is compared here, and any difference rebuilds:
  *  - the production build variables (vars.PROD_*): the web image's `io.rmh.public-config-hash` label must equal
  *    the hash docker-bake.hcl computes from the variables main would build with;

@@ -1,9 +1,14 @@
 package main
 
 import (
+	"context"
+	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/rmhstudios/rmh-go/internal/status"
 )
@@ -357,5 +362,56 @@ func TestDiscordHeartbeatQuery(t *testing.T) {
 	t.Setenv("PGBOSS_SCHEMA", "bad; drop")
 	if discordHeartbeat("postgres://x", time.Second) != nil {
 		t.Fatal("a non-identifier schema must disable the read, never be interpolated")
+	}
+}
+
+// TestDatabaseProbeNeverPublishesTheConnectionError: the Database probe's
+// detail is served by the public /api/status and dashboard, and a pgx connect
+// error names the role, the database and the internal host. A real refused
+// connection (nothing listens on 127.0.0.1:1) must come back as a fixed string.
+func TestDatabaseProbeNeverPublishesTheConnectionError(t *testing.T) {
+	const dsn = "postgres://secretrole:secretpw@127.0.0.1:1/secretdb?connect_timeout=2&sslmode=disable"
+	res := newDBProbe(dsn, 3*time.Second)(context.Background())
+	if res.Status != status.StatusDown {
+		t.Fatalf("status = %q, want down", res.Status)
+	}
+	for _, leak := range []string{"secretrole", "secretpw", "secretdb", "127.0.0.1", "failed to connect"} {
+		if strings.Contains(res.Detail, leak) {
+			t.Fatalf("detail %q leaks %q", res.Detail, leak)
+		}
+	}
+	if res.Detail != "connection failed" && res.Detail != "timeout" {
+		t.Fatalf("detail = %q, want a fixed public string", res.Detail)
+	}
+
+	// The raw error really does carry those names: the mapping is what hides them.
+	_, err := pgconn.Connect(context.Background(), dsn)
+	if err == nil || !strings.Contains(err.Error(), "secretrole") {
+		t.Fatalf("expected a connect error naming the role, got %v", err)
+	}
+	if got := publicDBDetail(err); got != "connection failed" {
+		t.Fatalf("publicDBDetail(connect error) = %q", got)
+	}
+}
+
+func TestPublicDBDetail(t *testing.T) {
+	cases := []struct {
+		err  error
+		want string
+	}{
+		{context.DeadlineExceeded, "timeout"},
+		{fmt.Errorf("wrapped: %w", context.DeadlineExceeded), "timeout"},
+		{&pgconn.PgError{Code: "57P01", Message: `terminating connection for user "secretrole"`}, "query failed (SQLSTATE 57P01)"},
+		{errors.New(`dial tcp db.internal:5432: user "secretrole"`), "query failed"},
+	}
+	for _, c := range cases {
+		if got := publicDBDetail(c.err); got != c.want {
+			t.Fatalf("publicDBDetail(%v) = %q, want %q", c.err, got, c.want)
+		}
+	}
+	if _, err := pgconn.ParseConfig("postgres://secretrole@[bad"); err == nil {
+		t.Fatal("expected a parse error")
+	} else if got := publicDBDetail(err); got != "configuration error" {
+		t.Fatalf("publicDBDetail(parse error) = %q", got)
 	}
 }

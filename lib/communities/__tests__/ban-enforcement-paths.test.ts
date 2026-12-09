@@ -46,6 +46,12 @@ vi.mock('@/lib/social/engagement.server', () => ({
 vi.mock('@/lib/feed/audience.server', () => ({
   canReadThread: async () => true,
 }));
+// The community gate (verification, AutoMod) runs after the explicit sanction refusal under test; it lets this
+// suite's comments through (lib/feed/__tests__/comment-gate.test.ts covers it).
+vi.mock('@/lib/communities/gate.server', () => ({
+  gateCommunityContent: async () => ({ kind: 'allow' }),
+  logRemoved: async () => {},
+}));
 vi.mock('@/lib/api/serializers.server', () => ({
   apiAuthorSelect: {},
   serializeAuthor: () => ({}),

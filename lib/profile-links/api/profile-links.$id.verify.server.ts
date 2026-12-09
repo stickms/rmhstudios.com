@@ -11,7 +11,7 @@ import { toProfileLinkDTO } from '@/lib/profile-links/links.server';
  * **The rate limit is the security control here**, not politeness. Pressing this
  * button makes the server fetch a URL the caller chose: it is an SSRF surface
  * (closed by `safeFetch`) and a request-amplification surface (closed by this
- * bucket) at the same time. 6 per hour per user+IP is enough to set up five
+ * bucket) at the same time. 6 per hour per user is enough to set up five
  * links and retry a typo, and far too few to point the site at anything.
  */
 export const route = apiRoute('/api/profile-links/$id/verify', {

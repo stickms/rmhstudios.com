@@ -32,6 +32,7 @@ import anonHtmlCachePlugin, {
   carriesEnforcedNonce,
   decideCacheControl,
   isUncacheableAssetError,
+  privateFallbackCacheControl,
 } from '@/server/nitro/anon-html-cache';
 
 /** Cookie shapes Better Auth actually emits, plus the bare dev-mode name. */
@@ -76,6 +77,8 @@ function runPlugin(options: {
   existingCacheControl?: string;
   /** Extra response headers the handler set before the hook runs (e.g. a CSP). */
   responseHeaders?: Record<string, string>;
+  /** The request's Accept-Language (absent when omitted). */
+  acceptLanguage?: string | null;
 }): Headers {
   const resHeaders = new Headers();
   if (options.contentType !== null) {
@@ -88,6 +91,7 @@ function runPlugin(options: {
 
   const reqHeaders = new Headers();
   if (options.cookie) reqHeaders.set('cookie', options.cookie);
+  if (options.acceptLanguage) reqHeaders.set('accept-language', options.acceptLanguage);
 
   let handler: ((res: unknown, event: unknown) => void) | null = null;
   anonHtmlCachePlugin({
@@ -467,6 +471,171 @@ describe('anon-html-cache — the request-shape gates', () => {
   });
 });
 
+/**
+ * A cookie-less page renders in the locale its Accept-Language resolves to, and
+ * the edge cache key does not carry that header. If a non-default render could be
+ * the shared copy, one scripted `Accept-Language: ar` request per TTL would serve
+ * every signed-out visitor at that PoP an Arabic page (security audit 2026-12).
+ */
+describe('anon-html-cache — a non-default Accept-Language is never shared', () => {
+  const PRIVATE = 'private, no-cache, max-age=0, must-revalidate';
+  const PATHS = ['/', '/blog/a-post', '/news/a-post'];
+
+  it('renders a non-default locale privately, on every allowlisted shape', () => {
+    for (const acceptLanguage of ['ar', 'zh-CN', 'fr,en;q=0.5', 'de, ja']) {
+      for (const path of PATHS) {
+        const cc = cacheControl(
+          runPlugin({
+            path,
+            acceptLanguage,
+          }),
+        );
+        expect(cc, `${acceptLanguage} ${path}`).toBe(PRIVATE);
+        expect(cc).not.toContain('public');
+      }
+    }
+  });
+
+  it('still shares the default-locale render (English, an unsupported language, or none)', () => {
+    for (const acceptLanguage of ['en-US', 'en-GB,en;q=0.9', 'de', null]) {
+      for (const path of PATHS) {
+        expect(
+          cacheControl(
+            runPlugin({
+              path,
+              acceptLanguage,
+            }),
+          ),
+          `${acceptLanguage} ${path}`,
+        ).toContain('public');
+      }
+    }
+  });
+
+  it('decides the same way through the pure gate', () => {
+    expect(decideCacheControl('/', null, null, 'ar')).toEqual({
+      value: PRIVATE,
+      shared: false,
+    });
+    expect(decideCacheControl('/news/x', null, null, 'ja-JP')).toMatchObject({
+      shared: false,
+    });
+    expect(decideCacheControl('/', null, null, 'en-US')).toMatchObject({
+      shared: true,
+    });
+    // A non-allowlisted path is left alone whatever the language.
+    expect(decideCacheControl('/wallet', null, null, 'ar')).toBeNull();
+    // An explicit locale cookie is still the origin-rendered branch, as before.
+    expect(decideCacheControl('/', LOCALE_COOKIE, null, 'ar')).toBeNull();
+  });
+});
+
+/**
+ * Web cache deception (security audit 2026-12): a response with NO Cache-Control
+ * is stored by any CDN rule that makes its URL cache-eligible, so a non-HTML
+ * response that may carry a viewer's data must say `private` itself. The plugin
+ * is the backstop under `defineHandler` for Better Auth, server functions and raw
+ * route files.
+ */
+describe('anon-html-cache — a non-HTML response that may be personal is private', () => {
+  const JSON_TYPE = 'application/json';
+
+  it('marks a signed-in JSON response private, no-store, on any path', () => {
+    for (const path of ['/api/messages', '/api/auth/list-sessions', '/some/raw.json']) {
+      expect(
+        runPlugin({
+          path,
+          cookie: SESSION_COOKIES[0],
+          contentType: JSON_TYPE,
+        }).get('Cache-Control'),
+        path,
+      ).toBe('private, no-store');
+    }
+  });
+
+  it('marks every API and server-function response private even without a cookie', () => {
+    for (const path of ['/api/auth/list-sessions?c=/assets/', '/api/messages', '/_serverFn/abc123']) {
+      expect(
+        runPlugin({
+          path,
+          contentType: JSON_TYPE,
+        }).get('Cache-Control'),
+        path,
+      ).toBe('private, no-store');
+    }
+    // A redirect or empty body (no content type) is covered too.
+    expect(
+      runPlugin({
+        path: '/api/auth/callback/discord',
+        contentType: null,
+      }).get('Cache-Control'),
+    ).toBe('private, no-store');
+  });
+
+  it('keeps an etagged response revalidatable', () => {
+    expect(
+      runPlugin({
+        path: '/api/games',
+        contentType: JSON_TYPE,
+        responseHeaders: {
+          ETag: 'W/"abc"',
+        },
+      }).get('Cache-Control'),
+    ).toBe('private, no-cache');
+  });
+
+  it('never overrides a policy the route set (the image proxy, a declared cache spec)', () => {
+    for (const existing of ['public, max-age=31536000, immutable', 'public, max-age=60, s-maxage=300', 'no-store']) {
+      expect(
+        runPlugin({
+          path: '/api/image-proxy',
+          cookie: SESSION_COOKIES[0],
+          contentType: 'image/avif',
+          existingCacheControl: existing,
+        }).get('Cache-Control'),
+      ).toBe(existing);
+    }
+  });
+
+  it('leaves anonymous static files and build assets alone', () => {
+    expect(
+      runPlugin({
+        path: '/manifest.webmanifest',
+        contentType: 'application/manifest+json',
+      }).get('Cache-Control'),
+    ).toBeNull();
+    expect(
+      runPlugin({
+        path: '/assets/index-abc.js',
+        cookie: SESSION_COOKIES[0],
+        contentType: 'text/javascript',
+      }).get('Cache-Control'),
+    ).toBeNull();
+  });
+
+  it('also covers an HTML answer from an API URL, and leaves ordinary anonymous pages alone', () => {
+    expect(
+      runPlugin({
+        path: '/api/auth/error',
+      }).get('Cache-Control'),
+    ).toBe('private, no-store');
+    expect(
+      runPlugin({
+        path: '/wallet',
+      }).get('Cache-Control'),
+    ).toBeNull();
+  });
+
+  it('decides the same way through the pure helper', () => {
+    expect(privateFallbackCacheControl('/api/x', null, new Headers())).toBe('private, no-store');
+    expect(privateFallbackCacheControl('/feed.json', SESSION_COOKIES[1], new Headers())).toBe('private, no-store');
+    expect(privateFallbackCacheControl('/feed.json', null, new Headers())).toBeNull();
+    expect(
+      privateFallbackCacheControl('/api/x', null, new Headers({ 'cache-control': 'public, max-age=60' })),
+    ).toBeNull();
+  });
+});
+
 describe('anon-html-cache — decideCacheControl (the pure gate)', () => {
   it('reports a shared decision only for an anonymous allowlisted path', () => {
     expect(decideCacheControl('/', null)).toMatchObject({
@@ -720,10 +889,48 @@ describe('no static-asset cache rule may capture an HTML route', () => {
     ).toEqual([]);
   });
 
+  it('matches on the path alone, never the query string, and never with `contains`', () => {
+    // `http.request.full_uri contains "/assets/"` once sat in rule 1. Any URL
+    // satisfies it once a caller adds `?x=/assets/`, so a signed-in user lured to
+    // `/api/notifications?x=/assets/1` had their JSON stored at the edge for the
+    // attacker to read back (web cache deception). `http.request.full_uri` and
+    // `http.request.uri` both carry the query string; only `.path` does not.
+    const bad: string[] = [];
+    for (const rule of rules) {
+      const e = rule.expression;
+      if (/http\.request\.full_uri/.test(e)) bad.push(`${rule.description}: uses http.request.full_uri`);
+      if (/http\.request\.uri(?![.\w])/.test(e)) bad.push(`${rule.description}: uses http.request.uri (query-bearing)`);
+      if (/http\.request\.uri(?:\.\w+)?\s+(?:contains|matches|~)/.test(e)) {
+        bad.push(`${rule.description}: unanchored contains/matches on a URI field`);
+      }
+      if (/contains\s+"[^"]*\/(?:assets|api|music|sprites|images)\//.test(e)) {
+        bad.push(`${rule.description}: contains on a path-like string`);
+      }
+    }
+    expect(bad, 'A cache rule can be satisfied by a crafted query string.').toEqual([]);
+  });
+
+  it('anchors every non-HTML rule to a path prefix', () => {
+    const unanchored = rules
+      .filter((r) => !isHtmlRule(r))
+      .filter((r) => {
+        // Strip the anchored clauses; whatever is left must be only glue.
+        const rest = r.expression
+          .replace(/starts_with\(http\.request\.uri\.path,\s*"[^"]+"\)/g, '')
+          .replace(/http\.request\.uri\.path\s+in\s+\{[^}]*\}/g, '')
+          .replace(/\b(?:or|and)\b|[()\s]/g, '');
+        return rest !== '' || prefixesOf(r.expression).length === 0;
+      })
+      .map((r) => `${r.description}: ${r.expression}`);
+    expect(unanchored, 'Every non-HTML rule must match only `starts_with(http.request.uri.path, ...)`.').toEqual([]);
+  });
+
   it('every rule respects the origin Cache-Control in both directions', () => {
     // The origin is the final gate on what may be stored: it is what refuses to
     // share authenticated HTML. An explicit TTL override on any rule removes that
     // gate, which is what would promote a prefix overlap into a cross-user leak.
+    // `bypass_by_default` is the strictly safer sibling of `respect_origin`: it
+    // also obeys the origin's header, and stores nothing when there is none.
     const script = readFileSync(join(process.cwd(), 'deploy/apply-cloudflare-cache-rules.sh'), 'utf8');
     const body = script.replaceAll('\r\n', '\n').split("read -r -d '' BODY <<'JSON' || true\n")[1]?.split('\nJSON')[0];
     const parsed = JSON.parse(body ?? '{"rules":[]}').rules as {
@@ -742,7 +949,7 @@ describe('no static-asset cache rule may capture an HTML route', () => {
       (['edge_ttl', 'browser_ttl'] as const)
         .filter((key) => {
           const mode = rule.action_parameters?.[key]?.mode;
-          return mode !== undefined && mode !== 'respect_origin';
+          return mode !== undefined && mode !== 'respect_origin' && mode !== 'bypass_by_default';
         })
         .map((key) => `${rule.description}.${key}=${rule.action_parameters?.[key]?.mode}`),
     );
@@ -751,6 +958,47 @@ describe('no static-asset cache rule may capture an HTML route', () => {
       'A TTL override ignores the origin Cache-Control, including the `private, no-cache` ' +
         'that keeps authenticated HTML out of the shared cache.',
     ).toEqual([]);
+  });
+
+  // Web cache deception (security audit 2026-12). The first rule used to read
+  // `http.request.full_uri contains "/assets/"`: `full_uri` includes the query
+  // string and `contains` matches anywhere, so `/api/messages?x=/assets/` was
+  // cache-eligible and a signed-in member's JSON could be stored under a URL an
+  // attacker chose. The prefix checks above only parse `starts_with` terms, so
+  // that rule passed them unchecked.
+  it('every non-HTML rule is nothing but anchored path prefixes', () => {
+    const loose: string[] = [];
+    for (const rule of rules.filter((r) => !isHtmlRule(r))) {
+      const rest = rule.expression
+        .replaceAll(/starts_with\(http\.request\.uri\.path,\s*"[^"]+"\)/g, '')
+        .replaceAll(/\bor\b|[()\s]/g, '');
+      if (prefixesOf(rule.expression).length === 0 || rest !== '') {
+        loose.push(`${rule.description}: ${rule.expression}`);
+      }
+      if (/full_uri|http\.request\.uri(?!\.path)|\bcontains\b|\bmatches\b|ends_with|wildcard/.test(rule.expression)) {
+        loose.push(`${rule.description}: matches beyond an anchored path prefix`);
+      }
+    }
+    expect(
+      loose,
+      'A non-HTML rule must be OR-ed `starts_with(http.request.uri.path, "...")` terms only: ' +
+        'anything matched against the full URI or with `contains` lets a query string make a ' +
+        'per-user URL cache-eligible.',
+    ).toEqual([]);
+  });
+
+  it('no non-HTML rule can match an /api/ path other than the image transforms', () => {
+    const IMAGE_STEMS = new Set(['/api/image-proxy', '/api/feed/image/']);
+    const wide: string[] = [];
+    for (const rule of rules.filter((r) => !isHtmlRule(r))) {
+      for (const prefix of prefixesOf(rule.expression)) {
+        if ('/api/'.startsWith(prefix)) wide.push(`${rule.description}: "${prefix}" covers all of /api/`);
+        else if (prefix.startsWith('/api/') && !IMAGE_STEMS.has(prefix)) {
+          wide.push(`${rule.description}: "${prefix}"`);
+        }
+      }
+    }
+    expect(wide, 'Only the image endpoints, which are identical for every caller, may be edge-cached.').toEqual([]);
   });
 });
 
@@ -806,6 +1054,68 @@ describe('failed /assets lookups are never cacheable', () => {
     expect(isUncacheableAssetError('/nope', 404)).toBe(false);
     expect(isUncacheableAssetError('/assets/x.js', undefined)).toBe(false);
     expect(isUncacheableAssetError('/assets/x.js', 404)).toBe(true);
+  });
+});
+
+/*
+ * Web cache deception backstop. An API response with no Cache-Control is stored
+ * by a Cloudflare rule using `respect_origin` for the default TTL, so every
+ * `/api/` response without a policy of its own is marked private here, whether
+ * or not it went through defineHandler.
+ */
+describe('API responses without a policy are never shareable', () => {
+  function run(path: string, init: { status?: number; headers?: Record<string, string>; method?: string } = {}) {
+    const headers = new Headers({ 'content-type': 'application/json', ...(init.headers ?? {}) });
+    let handler: ((res: unknown, event: unknown) => void) | null = null;
+    anonHtmlCachePlugin({
+      hooks: {
+        hook: (name, fn) => {
+          if (name === 'response') handler = fn;
+        },
+      },
+    });
+    handler!(
+      { headers, status: init.status ?? 200 },
+      {
+        req: {
+          url: `http://rmhstudios.com${path}`,
+          method: init.method ?? 'GET',
+          headers: new Headers({ cookie: 'better-auth.session_token=abc' }),
+        },
+      },
+    );
+    return headers;
+  }
+
+  it('marks a bare API response private, query string or not', () => {
+    expect(run('/api/notifications?limit=50&x=/assets/1').get('cache-control')).toBe('private, no-store');
+    expect(run('/api/auth/get-session').get('cache-control')).toBe('private, no-store');
+  });
+
+  it('covers error statuses and mutations too', () => {
+    expect(run('/api/messages/inbox', { status: 404 }).get('cache-control')).toBe('private, no-store');
+    expect(run('/api/x', { status: 500, method: 'POST' }).get('cache-control')).toBe('private, no-store');
+  });
+
+  it('keeps ETag revalidation possible', () => {
+    expect(run('/api/x', { headers: { etag: 'W/"abc"' } }).get('cache-control')).toBe('private, no-cache');
+  });
+
+  it("never overrides a route's own policy, so the image endpoints stay edge-cacheable", () => {
+    const pub = 'public, max-age=31536000, immutable';
+    expect(run('/api/image-proxy?url=x', { headers: { 'cache-control': pub } }).get('cache-control')).toBe(pub);
+    expect(run('/api/feed/image/abc', { headers: { 'cache-control': pub } }).get('cache-control')).toBe(pub);
+  });
+
+  it('leaves non-API paths alone', () => {
+    expect(privateFallbackCacheControl('/apis', null, new Headers())).toBeNull();
+    expect(privateFallbackCacheControl('/assets/api/x.js', null, new Headers())).toBeNull();
+    // Public folders carry their route rule's policy (vite.config.ts routeRules), which is never overridden.
+    const media = 'public, max-age=2592000';
+    expect(
+      run('/music/track.mp3', { headers: { 'content-type': 'audio/mpeg', 'cache-control': media } }).get('cache-control'),
+    ).toBe(media);
+    expect(privateFallbackCacheControl('/api/x', null, new Headers())).toBe('private, no-store');
   });
 });
 

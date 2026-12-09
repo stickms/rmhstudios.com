@@ -1,7 +1,8 @@
 /**
  * RMH Capital, Careers. A tape of five screens: the lead (the claim, a picture and two doors to the apply action),
  * six places to start, the three programs side by side, what to expect (four numbered steps, one row each), and what
- * we offer beside the apply action. The twist is the firm itself: one platform, so an analyst can move between
+ * we offer beside the apply action. Every way in leads to an application page (`ApplyPage.tsx`): the two doors, the
+ * program names and the two buttons on the last screen. The twist is the firm itself: one platform, so an analyst can move between
  * businesses; the lede is the only place that says so. No screen scrolls or pins.
  *
  * design.md: section 1 (every screen full, nothing under the bar), section 3 (page title rc-t-display, section
@@ -63,6 +64,8 @@ export default function CareersPage() {
   const programs = [
     {
       id: 'campus',
+      to: '/rmh-capital/careers/apply/students' as const,
+      program: 'campus',
       name: t('ax-careers-prog-campus-r4', { defaultValue: 'Students and graduates' }),
       who: t('ax-careers-prog-campus-who-r3', { defaultValue: 'University students in their last two years' }),
       what: t('ax-careers-prog-campus-what-r3', { defaultValue: 'Summer internship, then a two-year analyst program' }),
@@ -70,6 +73,8 @@ export default function CareersPage() {
     },
     {
       id: 'experienced',
+      to: '/rmh-capital/careers/apply/experienced' as const,
+      program: undefined,
       name: t('ax-careers-prog-experienced', { defaultValue: 'Experienced hires' }),
       who: t('ax-careers-prog-experienced-who-r3', { defaultValue: 'Bankers, investors and consultants' }),
       what: t('ax-careers-prog-experienced-what-r3', { defaultValue: 'A team in one business' }),
@@ -77,6 +82,8 @@ export default function CareersPage() {
     },
     {
       id: 'engineering',
+      to: '/rmh-capital/careers/apply/students' as const,
+      program: 'engineering',
       name: t('ax-careers-prog-engineering', { defaultValue: 'Engineering' }),
       who: t('ax-careers-prog-engineering-who-r3', { defaultValue: 'Engineers, data scientists and designers' }),
       what: t('ax-careers-prog-engineering-what-r4', {
@@ -154,7 +161,7 @@ export default function CareersPage() {
           <ul className="rc-careers-doors">
             {doors.map((d) => (
               <li key={d.id}>
-                <CapLink to="/rmh-capital/contact" search={{ type: 'Careers' }} className="rc-careers-door">
+                <CapLink to={`/rmh-capital/careers/apply/${d.id}`} className="rc-careers-door">
                   <span className="rc-t-title rc-careers-door-name">{d.name}</span>
                   <span className="rc-t-body rc-careers-door-line">{d.line}</span>
                 </CapLink>
@@ -211,7 +218,9 @@ export default function CareersPage() {
           {programs.map((p) => (
             <section key={p.id} className="rc-careers-prog" aria-labelledby={`rc-careers-prog-${p.id}`}>
               <h3 id={`rc-careers-prog-${p.id}`} className="rc-t-title">
-                {p.name}
+                <CapLink to={p.to} search={{ program: p.program }} className="rc-careers-prog-link">
+                  {p.name}
+                </CapLink>
               </h3>
               <dl className="rc-careers-facts">
                 <div>
@@ -284,11 +293,14 @@ export default function CareersPage() {
             {t('ax-careers-apply', { defaultValue: 'Apply' })}
           </Ink>
           <p className="rc-t-title rc-careers-apply-body">
-            {t('ax-careers-apply-body-r5', { defaultValue: 'Choose the business you want to start in.' })}
+            {t('ax-careers-apply-body-r7', { defaultValue: 'We reply within three weeks.' })}
           </p>
           <div className="rc-actions rc-careers-apply-cta">
-            <Cta to="/rmh-capital/contact" search={{ type: 'Careers' }} hero>
-              {t('ax-careers-apply-cta', { defaultValue: 'Send an application' })}
+            <Cta to="/rmh-capital/careers/apply/students" hero>
+              {t('ax-careers-apply-students', { defaultValue: 'Students' })}
+            </Cta>
+            <Cta to="/rmh-capital/careers/apply/experienced" variant="line">
+              {t('ax-careers-apply-experienced', { defaultValue: 'Experienced hires' })}
             </Cta>
           </div>
         </section>
