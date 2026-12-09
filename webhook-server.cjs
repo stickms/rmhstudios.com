@@ -147,8 +147,57 @@ http
          later, after the CI gate and the integration suite, finds them on disk instead of spending ~50 s pulling.
          Best effort and fire-and-forget: the script waits its turn behind another prefetch, skips when disk is short,
          never touches a container or a release tag, and records nothing in the release journal. Only the digests
-         come from the request (strictly validated); the repositories are this listener's own (PREFETCH_IMAGES). */
+         come from the request (strictly validated); the repositories are this listener's own (PREFETCH_IMAGES).
+         Two kinds of request, told apart by the release id:
+           release-prefetch-<run>-<attempt>          a merge's release (deploy.yml);
+           release-prefetch-pr<n>-<run>-<attempt>    a pull request's tested candidate, before it merges
+                                                     (candidate-image.yml), tagged in that pull request's own namespace;
+           release-prefetch-pr<n>-drop-<run>-<attempt> with `drop: true`: the pull request closed unmerged
+                                                     (candidate-prefetch-drop.yml), or merged and its release ran
+                                                     (deploy.yml release-completion), so remove its prefetch tags.
+                                                     It removes nothing else and pulls nothing. */
       if (payload.action === 'prefetch') {
+        const prMatch = /^release-prefetch-pr(\d{1,10})-(drop-)?(\d{1,18})-\d{1,6}$/.exec(releaseId);
+        const runMatch = /^release-prefetch-(\d{1,18})-\d{1,6}$/.exec(releaseId);
+        const drop = payload.drop === true;
+        if (drop !== Boolean(prMatch && prMatch[2])) {
+          res.writeHead(400);
+          return res.end('A drop names a pull request (release-prefetch-pr<n>-drop-…) and only a drop does');
+        }
+        const script = process.env.PREFETCH_SCRIPT || path.join(PROJECT_DIR, 'deploy/prefetch-images.sh');
+        if (drop) {
+          if (prefetchRequests.has(releaseId)) {
+            res.writeHead(202);
+            return res.end('Drop already requested');
+          }
+          if (!fs.existsSync(script)) {
+            res.writeHead(503);
+            return res.end('Prefetch is not available on this host yet');
+          }
+          prefetchRequests.add(releaseId);
+          if (prefetchRequests.size > 256) prefetchRequests.delete(prefetchRequests.values().next().value);
+          logMsg(`Prefetch ${releaseId}: dropping pull request #${prMatch[1]}'s prefetch tags`);
+          const logFd = fs.openSync(LOG_FILE, 'a');
+          const child = spawn(process.env.DEPLOY_SHELL || 'bash', [script, '--drop-pr', prMatch[1]], {
+            detached: true,
+            stdio: ['ignore', logFd, logFd],
+            cwd: PROJECT_DIR,
+            env: { ...process.env, PATH: DEPLOY_PATH, PREFETCH_REPOSITORIES: Object.values(PREFETCH_IMAGES).join(' ') },
+          });
+          fs.closeSync(logFd);
+          child.once('error', (error) => {
+            prefetchRequests.delete(releaseId);
+            logMsg(`Prefetch drop failed to start: ${error.message}`);
+            res.writeHead(503);
+            res.end('Prefetch drop failed to start');
+          });
+          child.once('spawn', () => {
+            res.writeHead(202);
+            res.end('Dropping');
+            child.unref();
+          });
+          return;
+        }
         const digests = [
           ['web', payload.web_digest],
           ['full', payload.full_digest],
@@ -166,7 +215,6 @@ http
           res.writeHead(202);
           return res.end('Prefetch already requested');
         }
-        const script = process.env.PREFETCH_SCRIPT || path.join(PROJECT_DIR, 'deploy/prefetch-images.sh');
         if (!fs.existsSync(script)) {
           logMsg(`Prefetch ${releaseId} ignored: ${script} is not in this checkout yet`);
           res.writeHead(503);
@@ -175,10 +223,10 @@ http
         const refs = digests
           .filter(([, digest]) => typeof digest === 'string' && DIGEST_PATTERN.test(digest))
           .map(([name, digest]) => `${PREFETCH_IMAGES[name]}@${digest}`);
-        const runId = (/^release-prefetch-(\d{1,18})-\d+$/.exec(releaseId) || [])[1] || '0';
+        const runId = (prMatch ? prMatch[3] : runMatch && runMatch[1]) || '0';
         /* Lower priority for the script and the docker CLI. The download and extraction run inside dockerd, which
-           neither reaches; what keeps a prefetch light is the script itself (one pull at a time, nothing to do when
-           the images are on disk). */
+           neither reaches; what keeps a prefetch light is the script itself (one prefetch at a time, nothing to do
+           when the images are on disk, and pull requests' prefetches capped and removed when done). */
         const shell = process.env.DEPLOY_SHELL || 'bash';
         const nice = onPath('nice');
         const ionice = onPath('ionice');
@@ -201,6 +249,9 @@ http
             ...process.env,
             PATH: DEPLOY_PATH,
             PREFETCH_RUN_ID: runId,
+            // A pull request's prefetch: its own tag namespace, replaced by its next one, capped and dropped on close.
+            PREFETCH_PR: prMatch ? prMatch[1] : '',
+            PREFETCH_REPOSITORIES: Object.values(PREFETCH_IMAGES).join(' '),
           },
         });
         fs.closeSync(logFd);

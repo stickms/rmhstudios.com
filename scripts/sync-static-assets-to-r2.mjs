@@ -14,6 +14,12 @@
  * that were removed from public/. A run with no local changes transfers
  * nothing, so it's cheap to call on every deploy.
  *
+ * With STATIC_ASSET_VERSIONS (CI), each namespace goes under static/<content hash>/<dir>/ and, once every file of it
+ * is in the bucket, gets a completion marker (static/<hash>/<dir>.complete.json, .github/scripts/asset-markers.mjs).
+ * The marker is written last, only after a full pass over the namespace succeeded, so its presence means the whole
+ * namespace is there for good (the keys are content-addressed and never deleted). deploy.yml's promoted path reads
+ * the markers on the public CDN and skips this sync when every namespace of the release has one.
+ *
  * Reads the same S3_* credentials the app uses (R2 is S3-compatible). CI passes them
  * from the repository secrets; to run it by hand:
  *   set -a; . .env; set +a; PUBLIC_DIR=./public node scripts/sync-static-assets-to-r2.mjs
@@ -27,6 +33,8 @@ import {
 import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { assetMarkerBody, assetMarkerKey } from '../.github/scripts/asset-markers.mjs';
 import { staticAssetVersions, parseAssetVersions } from './static-asset-versions.mjs';
 
 // Docker's --env-file passes values literally, INCLUDING surrounding quotes
@@ -35,48 +43,6 @@ import { staticAssetVersions, parseAssetVersions } from './static-asset-versions
 // trailing slash + bucket segment some people paste from the R2 "S3 API" field
 // — the endpoint must be the bare account host; the SDK appends the bucket.
 const clean = (v) => (v == null ? v : v.trim().replace(/^(['"])([\s\S]*)\1$/, '$2'));
-
-// The R2 dashboard's "S3 API" field includes the bucket (…cloudflarestorage.com
-// /rmh-media), but the SDK endpoint must be the bare account host — it appends
-// the bucket itself. Normalize to origin so a pasted-with-bucket value works.
-let endpoint = clean(process.env.S3_ENDPOINT);
-if (endpoint) {
-  try {
-    endpoint = new URL(endpoint).origin;
-  } catch {
-    /* malformed — leave as-is so the SDK throws a clear error */
-  }
-}
-
-const S3_ENDPOINT = endpoint;
-const S3_REGION = clean(process.env.S3_REGION) || 'auto';
-const S3_ACCESS_KEY_ID = clean(process.env.S3_ACCESS_KEY_ID);
-const S3_SECRET_ACCESS_KEY = clean(process.env.S3_SECRET_ACCESS_KEY);
-const S3_BUCKET = clean(process.env.S3_BUCKET);
-const S3_FORCE_PATH_STYLE = clean(process.env.S3_FORCE_PATH_STYLE);
-
-if (!S3_ENDPOINT || !S3_ACCESS_KEY_ID || !S3_SECRET_ACCESS_KEY || !S3_BUCKET) {
-  if (process.env.STATIC_ASSET_VERSIONS)
-    throw new Error('S3 credentials are required to publish candidate assets');
-  console.log(
-    '[r2-sync] S3_* not fully configured (need S3_ENDPOINT / S3_ACCESS_KEY_ID / ' +
-      'S3_SECRET_ACCESS_KEY / S3_BUCKET) — skipping static asset sync.',
-  );
-  process.exit(0);
-}
-
-// Resolve relative to the repo's public/ dir (the checkout CI runs in). The app image
-// deliberately omits these heavy dirs; they are served from R2.
-const PUBLIC_DIR = path.resolve(process.env.PUBLIC_DIR || 'public');
-const versions = process.env.STATIC_ASSET_VERSIONS
-  ? parseAssetVersions(process.env.STATIC_ASSET_VERSIONS)
-  : {};
-if (
-  process.env.STATIC_ASSET_VERSIONS &&
-  JSON.stringify(staticAssetVersions(PUBLIC_DIR)) !== JSON.stringify(versions)
-) {
-  throw new Error('Host assets do not match the candidate image; refusing publication');
-}
 
 // Dirs that moved off the Apache self-hosted CDN into R2.
 //
@@ -87,12 +53,6 @@ if (
 // would wipe every uploaded book on each deploy. The library/ prefix is owned by
 // the app, not mirrored from public/.
 const ASSET_DIRS = ['music', 'models', 'sprites'];
-
-// Long-lived, content-addressed media: cache hard at the edge. Matches the
-// Cache-Control the old Apache vhost set for public/.
-const CACHE_CONTROL = process.env.STATIC_ASSET_VERSIONS
-  ? 'public, max-age=31536000, immutable'
-  : 'public, max-age=86400, stale-while-revalidate=604800';
 
 // How many uploads to run at once (first full sync is large; later runs tiny).
 const CONCURRENCY = 12;
@@ -118,17 +78,6 @@ const CONTENT_TYPES = {
 const contentType = (file) =>
   CONTENT_TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream';
 
-const client = new S3Client({
-  endpoint: S3_ENDPOINT,
-  region: S3_REGION,
-  // R2 uses virtual-hosted-style addressing (set S3_FORCE_PATH_STYLE=false).
-  forcePathStyle: S3_FORCE_PATH_STYLE ? S3_FORCE_PATH_STYLE !== 'false' : false,
-  credentials: {
-    accessKeyId: S3_ACCESS_KEY_ID,
-    secretAccessKey: S3_SECRET_ACCESS_KEY,
-  },
-});
-
 async function* walk(dir) {
   let entries;
   try {
@@ -143,26 +92,6 @@ async function* walk(dir) {
   }
 }
 
-/** key (posix, public/-relative) -> { size, etag } for everything under prefix. */
-async function listRemote(prefix) {
-  const map = new Map();
-  let token;
-  do {
-    const res = await client.send(
-      new ListObjectsV2Command({
-        Bucket: S3_BUCKET,
-        Prefix: prefix,
-        ContinuationToken: token,
-      }),
-    );
-    for (const obj of res.Contents || []) {
-      map.set(obj.Key, { size: obj.Size, etag: (obj.ETag || '').replace(/"/g, '') });
-    }
-    token = res.IsTruncated ? res.NextContinuationToken : undefined;
-  } while (token);
-  return map;
-}
-
 const md5 = (buf) => createHash('md5').update(buf).digest('hex');
 
 /** Run tasks with a bounded concurrency pool. */
@@ -174,62 +103,168 @@ async function pool(items, limit, worker) {
   await Promise.all(runners);
 }
 
-let uploaded = 0;
-let deleted = 0;
-let unchanged = 0;
+/**
+ * Mirrors public/{music,models,sprites} into the bucket. `client` is anything with the S3Client's `send(command)`.
+ * `versions` (parsed STATIC_ASSET_VERSIONS) makes each namespace content-addressed and ends it with its completion
+ * marker; a failed upload throws before that namespace's marker is written. Returns the counts.
+ * @param {{
+ *   client: { send: (command: any) => Promise<any> },
+ *   bucket: string,
+ *   publicDir: string,
+ *   versions?: Record<string, string> | null,
+ *   gc?: boolean,
+ *   log?: (line: string) => void,
+ * }} options
+ */
+export async function syncStaticAssets({ client, bucket, publicDir, versions = null, gc = false, log = console.log }) {
+  const versioned = versions !== null;
+  // Long-lived, content-addressed media: cache hard at the edge. Matches the
+  // Cache-Control the old Apache vhost set for public/.
+  const cacheControl = versioned
+    ? 'public, max-age=31536000, immutable'
+    : 'public, max-age=86400, stale-while-revalidate=604800';
 
-for (const dir of ASSET_DIRS) {
-  if (process.env.STATIC_ASSET_VERSIONS && !versions[dir]) continue;
-  const prefix = versions[dir] ? `static/${versions[dir]}/${dir}/` : `${dir}/`;
-  const root = path.join(PUBLIC_DIR, dir);
-  const remote = await listRemote(prefix);
-  const localKeys = new Set();
-
-  // Collect local files first so we know the full key set for this dir.
-  const files = [];
-  for await (const file of walk(root)) files.push(file);
-
-  await pool(files, CONCURRENCY, async (file) => {
-    const relative = path.relative(PUBLIC_DIR, file).split(path.sep).join('/');
-    const key = versions[dir] ? `static/${versions[dir]}/${relative}` : relative;
-    localKeys.add(key);
-    const body = await readFile(file);
-    const existing = remote.get(key);
-    if (existing && existing.size === body.length && existing.etag === md5(body)) {
-      unchanged++;
-      return;
-    }
-    await client.send(
-      new PutObjectCommand({
-        Bucket: S3_BUCKET,
-        Key: key,
-        Body: body,
-        ContentType: contentType(file),
-        CacheControl: CACHE_CONTROL,
-      }),
-    );
-    uploaded++;
-    console.log(`[r2-sync] ↑ ${key}`);
-  });
-
-  // Delete objects that no longer exist locally (makes the bucket mirror disk).
-  // Previous versions remain available to old tabs and rollback images.
-  // Deletion is a separate maintenance operation after the retention window.
-  const stale =
-    process.env.STATIC_ASSET_GC === '1' && !process.env.STATIC_ASSET_VERSIONS
-      ? [...remote.keys()].filter((k) => !localKeys.has(k))
-      : [];
-  for (let i = 0; i < stale.length; i += 1000) {
-    const batch = stale.slice(i, i + 1000);
-    await client.send(
-      new DeleteObjectsCommand({
-        Bucket: S3_BUCKET,
-        Delete: { Objects: batch.map((Key) => ({ Key })), Quiet: true },
-      }),
-    );
-    deleted += batch.length;
-    for (const k of batch) console.log(`[r2-sync] ✗ ${k}`);
+  /** key (posix, public/-relative) -> { size, etag } for everything under prefix. */
+  async function listRemote(prefix) {
+    const map = new Map();
+    let token;
+    do {
+      const res = await client.send(
+        new ListObjectsV2Command({
+          Bucket: bucket,
+          Prefix: prefix,
+          ContinuationToken: token,
+        }),
+      );
+      for (const obj of res.Contents || []) {
+        map.set(obj.Key, { size: obj.Size, etag: (obj.ETag || '').replace(/"/g, '') });
+      }
+      token = res.IsTruncated ? res.NextContinuationToken : undefined;
+    } while (token);
+    return map;
   }
+
+  let uploaded = 0;
+  let deleted = 0;
+  let unchanged = 0;
+  let markers = 0;
+
+  for (const dir of ASSET_DIRS) {
+    if (versioned && !versions[dir]) continue;
+    const prefix = versioned ? `static/${versions[dir]}/${dir}/` : `${dir}/`;
+    const root = path.join(publicDir, dir);
+    const remote = await listRemote(prefix);
+    const localKeys = new Set();
+
+    // Collect local files first so we know the full key set for this dir.
+    const files = [];
+    for await (const file of walk(root)) files.push(file);
+
+    await pool(files, CONCURRENCY, async (file) => {
+      const relative = path.relative(publicDir, file).split(path.sep).join('/');
+      const key = versioned ? `static/${versions[dir]}/${relative}` : relative;
+      localKeys.add(key);
+      const body = await readFile(file);
+      const existing = remote.get(key);
+      if (existing && existing.size === body.length && existing.etag === md5(body)) {
+        unchanged++;
+        return;
+      }
+      await client.send(
+        new PutObjectCommand({
+          Bucket: bucket,
+          Key: key,
+          Body: body,
+          ContentType: contentType(file),
+          CacheControl: cacheControl,
+        }),
+      );
+      uploaded++;
+      log(`[r2-sync] ↑ ${key}`);
+    });
+
+    // Every file of this namespace is in the bucket now (the pool above throws on any failed upload): record it, last.
+    if (versioned) {
+      const marker = assetMarkerKey(versions[dir], dir);
+      await client.send(
+        new PutObjectCommand({
+          Bucket: bucket,
+          Key: marker,
+          Body: JSON.stringify(assetMarkerBody(versions[dir], dir, files.length)),
+          ContentType: 'application/json',
+          CacheControl: cacheControl,
+        }),
+      );
+      markers++;
+      log(`[r2-sync] ✓ ${marker} (${files.length} files)`);
+    }
+
+    // Delete objects that no longer exist locally (makes the bucket mirror disk).
+    // Previous versions remain available to old tabs and rollback images.
+    // Deletion is a separate maintenance operation after the retention window.
+    const stale = gc && !versioned ? [...remote.keys()].filter((k) => !localKeys.has(k)) : [];
+    for (let i = 0; i < stale.length; i += 1000) {
+      const batch = stale.slice(i, i + 1000);
+      await client.send(
+        new DeleteObjectsCommand({
+          Bucket: bucket,
+          Delete: { Objects: batch.map((Key) => ({ Key })), Quiet: true },
+        }),
+      );
+      deleted += batch.length;
+      for (const k of batch) log(`[r2-sync] ✗ ${k}`);
+    }
+  }
+
+  log(`[r2-sync] done — uploaded ${uploaded}, deleted ${deleted}, unchanged ${unchanged}, markers ${markers}.`);
+  return { uploaded, deleted, unchanged, markers };
 }
 
-console.log(`[r2-sync] done — uploaded ${uploaded}, deleted ${deleted}, unchanged ${unchanged}.`);
+async function main() {
+  // The R2 dashboard's "S3 API" field includes the bucket (…cloudflarestorage.com
+  // /rmh-media), but the SDK endpoint must be the bare account host — it appends
+  // the bucket itself. Normalize to origin so a pasted-with-bucket value works.
+  let endpoint = clean(process.env.S3_ENDPOINT);
+  if (endpoint) {
+    try {
+      endpoint = new URL(endpoint).origin;
+    } catch {
+      /* malformed — leave as-is so the SDK throws a clear error */
+    }
+  }
+  const accessKeyId = clean(process.env.S3_ACCESS_KEY_ID);
+  const secretAccessKey = clean(process.env.S3_SECRET_ACCESS_KEY);
+  const bucket = clean(process.env.S3_BUCKET);
+  const forcePathStyle = clean(process.env.S3_FORCE_PATH_STYLE);
+
+  if (!endpoint || !accessKeyId || !secretAccessKey || !bucket) {
+    if (process.env.STATIC_ASSET_VERSIONS)
+      throw new Error('S3 credentials are required to publish candidate assets');
+    console.log(
+      '[r2-sync] S3_* not fully configured (need S3_ENDPOINT / S3_ACCESS_KEY_ID / ' +
+        'S3_SECRET_ACCESS_KEY / S3_BUCKET) — skipping static asset sync.',
+    );
+    return;
+  }
+
+  // Resolve relative to the repo's public/ dir (the checkout CI runs in). The app image
+  // deliberately omits these heavy dirs; they are served from R2.
+  const publicDir = path.resolve(process.env.PUBLIC_DIR || 'public');
+  const versions = process.env.STATIC_ASSET_VERSIONS ? parseAssetVersions(process.env.STATIC_ASSET_VERSIONS) : null;
+  if (versions && JSON.stringify(staticAssetVersions(publicDir)) !== JSON.stringify(versions)) {
+    throw new Error('Host assets do not match the candidate image; refusing publication');
+  }
+
+  const client = new S3Client({
+    endpoint,
+    region: clean(process.env.S3_REGION) || 'auto',
+    // R2 uses virtual-hosted-style addressing (set S3_FORCE_PATH_STYLE=false).
+    forcePathStyle: forcePathStyle ? forcePathStyle !== 'false' : false,
+    credentials: { accessKeyId, secretAccessKey },
+  });
+  await syncStaticAssets({ client, bucket, publicDir, versions, gc: process.env.STATIC_ASSET_GC === '1' });
+}
+
+if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url) {
+  await main();
+}
