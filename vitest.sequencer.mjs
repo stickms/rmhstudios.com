@@ -60,7 +60,11 @@ export function assignShards(files, timings, count) {
   byCost.sort((a, b) => b.cost - a.cost || (a.file < b.file ? -1 : a.file > b.file ? 1 : 0));
   for (const { file, cost: ms } of byCost) {
     let least = shards[0];
-    for (const shard of shards) if (shard.load < least.load) least = shard;
+    // Equal loads go to the shard with fewer files, so files that all cost nothing (an empty timings file with no
+    // overhead) still spread out: a shard with no files would make Vitest fail with "No test files found".
+    for (const shard of shards)
+      if (shard.load < least.load || (shard.load === least.load && shard.files.length < least.files.length))
+        least = shard;
     least.files.push(file);
     least.load += ms;
   }

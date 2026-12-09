@@ -26,8 +26,15 @@ describe('the duration sequencer', () => {
         expect(shards.flat().sort()).toEqual([...files].sort());
         // The same input, the same split: every shard job computes it on its own.
         expect(assignShards([...files].reverse(), timings, count)).toEqual(shards);
+        // Vitest fails a shard that has no files, so none is empty while there are files enough to go round.
+        for (const shard of shards) expect(shard.length).toBeGreaterThan(0);
       }
     });
+
+  it('spreads files that all cost nothing instead of piling them on the first shard', () => {
+    const shards = assignShards(files.slice(0, 9), { files: {} }, 3);
+    expect(shards.map((shard) => shard.length)).toEqual([3, 3, 3]);
+  });
 
   it('gives the slowest file a shard to itself before the rest share out', () => {
     const timings: Timings = {
