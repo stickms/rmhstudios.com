@@ -59,6 +59,7 @@ import {
   acceptInvite,
   createInvite,
   generateInviteCode,
+  isInviteUsable,
 } from '@/lib/communities/invites.server';
 import {
   CANCELLED_COOLDOWN_MS,
@@ -93,6 +94,23 @@ describe('invite codes', () => {
     h.invite.count.mockResolvedValue(INVITE_LIMITS.activePerCommunity);
     expect(await createInvite('c1', 'u1', {})).toEqual({ ok: false, reason: 'limit' });
     expect(h.invite.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('isInviteUsable', () => {
+  it('a code that is not a string (a Prisma filter such as { not: "" }) is unusable, with no query', async () => {
+    h.invite.findFirst.mockResolvedValue({ maxUses: null, uses: 0 });
+    for (const code of [{ not: '' }, { startsWith: 'a' }, ['x'.repeat(32)], 42, null]) {
+      expect(await isInviteUsable('c1', code as unknown as string)).toBe(false);
+    }
+    expect(await isInviteUsable({ not: '' } as unknown as string, 'x'.repeat(32))).toBe(false);
+    expect(h.invite.findFirst).not.toHaveBeenCalled();
+  });
+
+  it('a string code is looked up as a value, scoped to the community', async () => {
+    h.invite.findFirst.mockResolvedValue({ maxUses: 2, uses: 1 });
+    expect(await isInviteUsable('c1', 'CODE')).toBe(true);
+    expect(h.invite.findFirst.mock.calls[0][0].where).toMatchObject({ code: 'CODE', communityId: 'c1', revokedAt: null });
   });
 });
 

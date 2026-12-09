@@ -33,6 +33,7 @@ import type { CoinTxnType, Prisma, PrismaClient } from '@prisma/client';
 // specifier that esbuild could not map emitted a literal require() and killed the
 // whole hub on boot, with no build error.
 import { assertPlayAllowedOn } from './play-limits-core';
+import { assertNoRecoveryHoldOn } from './recovery-hold-core';
 import { assertSpendAllowedOn } from './spend-budget-core';
 
 /** Any Prisma client: the base client or an interactive-transaction client. */
@@ -364,6 +365,10 @@ export async function transferCoinsOn(
   const delivered = amount - fee;
 
   return execute(client, opts, async (db) => {
+    // Post-recovery hold (I3): for 72 hours after a password reset the sender
+    // cannot hand coins to another member, whatever route the transfer came
+    // through. Every peer transfer passes here, so no route can forget it.
+    await assertNoRecoveryHoldOn(db, fromUserId);
     // Spending budget (s04-07): the sender pays `amount` (fee included).
     await assertSpendAllowedOn(db, fromUserId, amount, opts.type ?? 'TIP');
     await ensureProfile(db, fromUserId);

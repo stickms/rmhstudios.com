@@ -11,6 +11,7 @@ Node web container and the realtime hubs.
 | `wiki.rmhstudios.com.conf` | The wiki subdomain's vhost (the MediaWiki `mediawiki` service on 7010; `docs/wiki.md`). | A human, by hand. |
 | `mpm_event.conf` | Worker/connection tuning. Paired with the Postgres tuning — see `deploy/postgres/`. | A human, by hand. |
 | `rmhstudios-web-active.conf.example` | Template for the blue/green port include. | Copied once; **rewritten by every deploy** thereafter. |
+| `rmhstudios-tls.conf.example` | The planned TLS 1.3 origin: the block that turns the :80 vhost into `*:443` with a Cloudflare Origin CA certificate, the `X25519MLKEM768` post-quantum group and Authenticated Origin Pulls, plus the deny-all :80 vhost for after the cutover. Today the Cloudflare → origin hop is plaintext; the plan is `docs/security/post-quantum.md`. | Nobody yet: a human, by hand, at the cutover. |
 
 ## The one thing to know
 

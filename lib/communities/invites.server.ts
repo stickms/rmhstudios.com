@@ -247,6 +247,8 @@ export async function acceptInvite(
 
 /** Whether `code` names a currently usable link for this community (for the invite page; consumes nothing). */
 export async function isInviteUsable(communityId: string, code: string): Promise<boolean> {
+  // A non-string `code` would be a Prisma filter (`{ not: '' }` matches every live invite), not a value.
+  if (typeof communityId !== 'string' || typeof code !== 'string') return false;
   const row = await prisma.communityInvite.findFirst({
     where: {
       code,

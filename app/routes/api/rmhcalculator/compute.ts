@@ -12,6 +12,9 @@ import { createFileRoute } from '@tanstack/react-router';
 import { defineHandler } from '@/lib/api/handler.server';
 import { auth } from '@/lib/auth';
 import { withRateLimit } from '@/lib/rate-limit';
+import { assertAiBudget } from '@/lib/ai/budget.server';
+import { withAiUser } from '@/lib/ai/metered-fetch.server';
+import { aiQuotaExceeded, envCap } from '@/lib/ai/quota.server';
 import { computeRequestSchema } from '@/lib/rmhcalculator/types';
 import {
   CalcEngineError,
@@ -40,8 +43,25 @@ export const Route = createFileRoute('/api/rmhcalculator/compute')({
           });
           if (limited) return limited;
 
+          // A paid model call: a per-account and a site-wide cap on the rate, the member's monthly AI budget on
+          // the total, and the spend (the stream's included) attributed to the member so the budget can see it.
+          const userId = session.user.id;
+          const quota = await aiQuotaExceeded(userId, {
+            prefix: 'rmhcalc',
+            perUserPerMinute: 20,
+            globalPerMinute: 300,
+            globalPerDay: envCap('RMHCALC_DAILY_CAP', 5_000),
+          });
+          if (quota) {
+            return Response.json(
+              { error: 'Too many requests' },
+              { status: 429, headers: { 'Retry-After': String(quota.retryAfter) } },
+            );
+          }
+          await assertAiBudget(userId);
+
           const encoder = new TextEncoder();
-          const stream = new ReadableStream({
+          const stream = withAiUser(userId, () => new ReadableStream({
             async start(controller) {
               const send = (data: unknown) =>
                 controller.enqueue(encoder.encode(`data: ${JSON.stringify(data)}\n\n`));
@@ -64,7 +84,7 @@ export const Route = createFileRoute('/api/rmhcalculator/compute')({
                 controller.close();
               }
             },
-          });
+          }));
 
           return new Response(stream, {
             headers: {

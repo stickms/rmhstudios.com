@@ -43,6 +43,7 @@ import { AlexImager } from './pet-image';
 import { PetRepo } from './pet-repo';
 import { PetService, type BotLogger } from './pet-service';
 import { RETRY_GATEWAY, backoff, sleep } from './retry';
+import { DailySpendGate, dailyCapMicros } from './spend-cap';
 import { GatewayState, toActivities, toVoiceState } from './state';
 import { WatchRepo } from './watch/repo';
 import { WatchSummarizer } from './watch/summarizer';
@@ -144,7 +145,8 @@ export class DiscordBot {
     // opens (B07, 2026-11-18). The built-in fetch returns a real Response, which is all REST reads.
     this.rest = new REST({ version: '10', makeRequest: fetch as unknown as RESTOptions['makeRequest'] }).setToken(cfg.token);
     const sql = new Sql(raw, this.log);
-    const deepseek = new DeepSeekClient(cfg.deepseekKey, cfg.deepseekModel, this.log);
+    const spendGate = new DailySpendGate(sql, dailyCapMicros(process.env, this.log), this.log);
+    const deepseek = new DeepSeekClient(cfg.deepseekKey, cfg.deepseekModel, this.log, undefined, spendGate);
     const watchCfg = loadWatchConfig();
     const intents = intentsFor(cfg, watchCfg.userIds.length ? watchCfg : null);
 

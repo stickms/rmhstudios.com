@@ -22,7 +22,8 @@ import { EMOJI_MAX_DIMENSION, STICKER_MAX_DIMENSION, ITEM_MAX_BYTES } from '@/li
 export const route = apiRoute('/api/emoji-packs/$slug/upload', {
   POST: implement(
     uploadPackItemImageApi,
-    { feature: 'sticker-packs', rateLimit: 'upload' },
+    // One item at its ceiling plus the multipart envelope: the body is never buffered past this.
+    { feature: 'sticker-packs', rateLimit: 'upload', maxBodyBytes: ITEM_MAX_BYTES + 256 * 1024 },
     async ({ request, userId }) => {
       const form = await request.formData();
       const file = form.get('image');

@@ -28,3 +28,14 @@ export function parseCliCallback(cb: unknown): URL | null {
   if (url.hash !== '') return null;
   return url;
 }
+
+/** Why a callback is refused, for the page's message: it is not a URL at all, or not a loopback listener. */
+export function cliCallbackProblem(callback: string): 'unparseable' | 'not-loopback' | null {
+  if (parseCliCallback(callback)) return null;
+  try {
+    new URL(callback);
+    return 'not-loopback';
+  } catch {
+    return 'unparseable';
+  }
+}

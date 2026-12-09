@@ -9,6 +9,7 @@
 import { createFileRoute, notFound, Link } from '@tanstack/react-router';
 import { PageLayout } from '@/components/feed/PageLayout';
 import { createServerFn } from '@tanstack/react-start';
+import { stringParam } from '@/lib/route/server-fn-input';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -26,7 +27,7 @@ const KIND_LABELS: Record<string, string> = {
 };
 
 const fetchMoment = createServerFn({ method: 'GET' })
-  .validator((id: string) => id)
+  .validator(stringParam)
   .handler(async ({ data: id }) => {
     const moment = await getMoment(id);
     if (!moment) throw notFound();

@@ -7,13 +7,14 @@
  */
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
+import { stringParam } from '@/lib/route/server-fn-input';
 import { useTranslation } from 'react-i18next';
 import { PageLayout } from '@/components/feed/PageLayout';
 import { BuildIssues } from '@/components/user-builds/BuildIssues';
 import { buildCanonical, buildMeta, ogCardPath } from '@/lib/seo';
 
 const fetchIssueBuild = createServerFn({ method: 'GET' })
-  .validator((slug: string) => slug)
+  .validator(stringParam)
   .handler(async ({ data: slug }) => {
     const { readIssueBuild } = await import('@/lib/builds/issues.server');
     const { getRequestSession } = await import('@/lib/auth-session.server');

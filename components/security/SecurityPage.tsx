@@ -124,8 +124,8 @@ const FEATURES: Feature[] = [
   },
   {
     icon: Server,
-    title: 'Encrypted at rest',
-    body: 'Your data lives in managed databases and object storage that are encrypted at rest, with access restricted by the principle of least privilege.',
+    title: 'Secrets protected at rest',
+    body: 'Passwords and API keys are stored only as hashes, two-factor secrets are encrypted, and uploaded files rest in object storage that is encrypted at rest. Access to production data is restricted by the principle of least privilege.',
   },
   {
     icon: LogOut,
@@ -231,7 +231,7 @@ interface DataPractice {
 
 const DATA_PRACTICES: DataPractice[] = [
   { icon: EyeOff, text: 'We collect the minimum we need to run the product — and we never sell your personal data.' },
-  { icon: Lock, text: 'Your data is encrypted in transit with TLS and at rest in our managed databases and object storage.' },
+  { icon: Lock, text: 'Your connection to us is encrypted with TLS; passwords and API keys are stored only as hashes, two-factor secrets are encrypted, and uploaded files rest in encrypted object storage.' },
   { icon: Database, text: 'Access to production data is restricted by the principle of least privilege, and admin actions are recorded in a tamper-evident audit log.' },
   { icon: Download, text: 'You can export your data whenever you want — it’s yours.' },
   { icon: Trash2, text: 'You can delete your account and its data on your terms, not ours.' },

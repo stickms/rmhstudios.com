@@ -1,5 +1,6 @@
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
+import { stringParams } from '@/lib/route/server-fn-input';
 import { useTranslation } from 'react-i18next';
 import { SteamPane } from '@/components/steam/SteamPane';
 import { GuideHistory } from '@/components/games/GuideHistory';
@@ -17,7 +18,7 @@ export interface GuideHistoryPayload {
 // A guide's earlier text is for its author (and admins): everyone else, signed out included, gets the 404 a missing
 // guide gets. The guard is inside the handler because a server function is its own HTTP endpoint.
 const fetchGuideHistory = createServerFn({ method: 'GET' })
-  .validator((input: { gameId: string; guideId: string }) => input)
+  .validator(stringParams('gameId', 'guideId'))
   .handler(async ({ data }): Promise<GuideHistoryPayload> => {
     const session = await requireSessionServerFn();
     if (!games.some((g) => g.id === data.gameId)) throw notFound();

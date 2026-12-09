@@ -5,7 +5,9 @@
  * `principal`, so the interest itself earns interest.
  */
 
+import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma.server';
+import { lockKey } from '@/lib/db/advisory-lock.server';
 import { MAX_TRANSACTION, creditCoins, debitCoins, getBalance } from '@/lib/economy/ledger.server';
 
 export const STAKING_APR = 0.12; // 12% annual, simple interest on principal
@@ -69,6 +71,18 @@ function roll(stake: StakeRow, now: number): { principal: number; accrued: numbe
   return { principal, accrued: stake.accrued + (grown - principal) };
 }
 
+/**
+ * Every vault write is read-roll-write on one row, and withdraw credits the
+ * wallet from what it read. Take one lock per member before the read, so two
+ * requests cannot both read the same principal and both pay it out. An advisory
+ * lock rather than `FOR UPDATE` covers the first deposit too, when no row exists
+ * yet. Under READ COMMITTED the read after the lock sees the earlier holder's
+ * committed write.
+ */
+function lockStake(tx: Prisma.TransactionClient, userId: string): Promise<void> {
+  return lockKey(tx, `staking:${userId}`);
+}
+
 function view(s: { principal: number; accrued: number; autoReinvest: boolean }): StakeView {
   return { principal: s.principal, accrued: s.accrued, apr: STAKING_APR, autoReinvest: s.autoReinvest };
 }
@@ -86,6 +100,7 @@ export async function deposit(userId: string, amount: number): Promise<StakeView
   // below into a credit (coin minting), so reject it here regardless of the route.
   if (!Number.isInteger(amount) || amount <= 0) throw new Error('INVALID_AMOUNT');
   return prisma.$transaction(async (tx) => {
+    await lockStake(tx, userId);
     const existing = await tx.coinStake.findUnique({ where: { userId } });
     const now = new Date();
     const rolled = existing ? roll(toRow(existing), now.getTime()) : { principal: 0, accrued: 0 };
@@ -119,6 +134,7 @@ export async function deposit(userId: string, amount: number): Promise<StakeView
  */
 export async function setAutoReinvest(userId: string, enabled: boolean): Promise<StakeView> {
   return prisma.$transaction(async (tx) => {
+    await lockStake(tx, userId);
     const existing = await tx.coinStake.findUnique({ where: { userId } });
     const now = new Date();
     if (!existing) {
@@ -152,6 +168,7 @@ export async function withdraw(
   amount: number
 ): Promise<{ balance: number; stake: StakeView; paidOut: number }> {
   return prisma.$transaction(async (tx) => {
+    await lockStake(tx, userId);
     const existing = await tx.coinStake.findUnique({ where: { userId } });
     if (!existing) throw new Error('NO_STAKE');
 

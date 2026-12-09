@@ -75,6 +75,13 @@ function sentence(t: Translate, code: ErrorCode, p: Record<string, string | numb
       return t('storageUnavailable', { ns: 'errors', defaultValue: 'Uploads are temporarily unavailable', ...p });
     case 'INTERNAL':
       return t('internal', { ns: 'errors', defaultValue: 'Something went wrong on our side', ...p });
+    case 'RECOVERY_HOLD':
+      return t('recoveryHold', {
+        ns: 'errors',
+        defaultValue:
+          "This account's password was reset recently. Coin transfers, payout changes and redemptions are paused for 72 hours.",
+        ...p,
+      });
     case 'SPEND_BUDGET_REACHED':
       return t('overBudget', {
         ns: 'spending-budget',
@@ -327,6 +334,12 @@ function sentence(t: Translate, code: ErrorCode, p: Record<string, string | numb
       return t('buildScreenshotsOwnerOnly', {
         ns: 'errors',
         defaultValue: 'Only the build’s owner can change screenshots',
+        ...p,
+      });
+    case 'BUILD_PRICE_CHANGED':
+      return t('buildPriceChanged', {
+        ns: 'errors',
+        defaultValue: 'The price of this build changed. Check the new price and try again',
         ...p,
       });
     case 'FILE_MISSING':

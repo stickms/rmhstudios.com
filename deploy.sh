@@ -289,17 +289,29 @@ oncall_deploy() {
 # INTERNAL_API_SECRET from $ENV_FILE). Best effort: a few seconds at most, and
 # a failure only means no marker on the graphs.
 record_deploy_event() {
-    local status="$1" reason="$2" secret url
+    local status="$1" reason="$2" secret
     secret="${INTERNAL_API_SECRET:-}"
     [ -n "$secret" ] || secret=$(grep -E '^INTERNAL_API_SECRET=' "$ENV_FILE" 2>/dev/null | tail -n1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//' || true)
     [ -n "$secret" ] || return 0
-    url="${DEPLOY_EVENT_URL:-https://rmhstudios.com/api/internal/ops/deploy-event}"
     local body
     body=$(printf '{"sha":"%s","status":"%s","detail":"%s"}' "${DEPLOY_SHORT_HASH:-unknown}" "$status" \
         "$(printf '%s' "$reason" | tr -d '"\\' | tr '\n\t' '  ' | cut -c1-280)")
-    curl -fsS --max-time 8 -X POST "$url" -H 'content-type: application/json' \
-        -H @<(printf 'x-internal-secret: %s\n' "$secret") --data-binary "$body" >/dev/null 2>&1 \
-        || log "WARNING: could not record the deploy event (no marker on the graphs)."
+    # Over loopback through Apache by default (Host picks the vhost; Apache proxies to the live web colour), so
+    # INTERNAL_API_SECRET never crosses Cloudflare or the Cloudflare-to-origin hop. Only a 200 counts: an Apache
+    # redirect or error page falls back to the public URL. DEPLOY_EVENT_URL, when set, is the only URL used.
+    post_event() { # <url> [Host header value]
+        local code
+        code=$(curl -sS --max-time 8 --max-redirs 0 -o /dev/null -w '%{http_code}' -X POST "$1" \
+            ${2:+-H "Host: $2"} -H 'content-type: application/json' \
+            -H @<(printf 'x-internal-secret: %s\n' "$secret") --data-binary "$body" 2>/dev/null) || code=000
+        [ "$code" = 200 ]
+    }
+    if [ -n "${DEPLOY_EVENT_URL:-}" ]; then
+        post_event "$DEPLOY_EVENT_URL"
+    else
+        post_event "http://127.0.0.1/api/internal/ops/deploy-event" "${DEPLOY_EVENT_HOST:-rmhstudios.com}" \
+            || post_event "https://rmhstudios.com/api/internal/ops/deploy-event"
+    fi || log "WARNING: could not record the deploy event (no marker on the graphs)."
 }
 
 update_deploy_status() {
@@ -1924,6 +1936,31 @@ wiki_rebuild_reason() {
     [ "$age" -lt "${DEPLOY_WIKI_REBUILD_DAYS:-7}" ] || echo "the last build is ${age} days old; re-checking the pinned base image"
 }
 
+# The wiki container gets the two keys derived from BETTER_AUTH_SECRET (WIKI_SECRET_KEY, WIKI_LOGIN_KEY;
+# docker-compose.yml), never the secret itself: it signs every site session, and a MediaWiki bug that reads the
+# environment must not hand it over. Each key is HMAC-SHA256 of its label under the secret, hex: the same bytes as
+# deploy/mediawiki/env.php's hash_hmac() and lib/wiki/sso.server.ts, so nobody is signed out. openssl takes the key on
+# its argv for the instant it runs, as in deploy/oncall-send.sh. Returns 1, exporting nothing, when there is no secret
+# or no openssl, so deploy_wiki leaves the running wiki alone instead of starting one with no keys.
+wiki_derive_key() {
+    printf '%s' "$2" | openssl dgst -sha256 -hmac "$1" -r 2>/dev/null | cut -d' ' -f1
+}
+wiki_export_keys() {
+    local secret secret_key login_key
+    secret_key=${WIKI_SECRET_KEY:-$(env_file_value WIKI_SECRET_KEY)}
+    login_key=${WIKI_LOGIN_KEY:-$(env_file_value WIKI_LOGIN_KEY)}
+    if [ -z "$secret_key" ] || [ -z "$login_key" ]; then
+        # The env file's value first: it is the one the site's containers read (env_file), so the keys match theirs.
+        secret=$(env_file_value BETTER_AUTH_SECRET)
+        [ -n "$secret" ] || secret=${BETTER_AUTH_SECRET:-}
+        [ -n "$secret" ] && command -v openssl > /dev/null 2>&1 || return 1
+        secret_key=$(wiki_derive_key "$secret" 'rmhstudios wiki secret key v1')
+        login_key=$(wiki_derive_key "$secret" 'rmhstudios wiki sign-in v1')
+        [[ "$secret_key" =~ ^[0-9a-f]{64}$ && "$login_key" =~ ^[0-9a-f]{64}$ ]] || return 1
+    fi
+    export WIKI_SECRET_KEY="$secret_key" WIKI_LOGIN_KEY="$login_key"
+}
+
 # deploy_wiki <build|start>: `build` runs `build --pull` then `up -d` and records the tree once the wiki is healthy;
 # `start` runs `up -d --no-build` on the image already built. Returns 1 only when the wiki could not build or start
 # (a failed build leaves the running wiki as it was); a wiki that starts but is not healthy is a warning.
@@ -1931,6 +1968,10 @@ wiki_rebuild_reason() {
 deploy_wiki() {
     local mode="$1" _wiki_log _wiki_rc=0 _wiki_id _wiki_health _wiki_waited _wiki_restarts0 _wiki_state _wiki_restarts _wiki_tree
     local _wiki_build _wiki_stop=""
+    if ! wiki_export_keys; then
+        log "The wiki keys could not be derived (no BETTER_AUTH_SECRET in ${ENV_FILE}, or no openssl); the wiki is left as it was."
+        return 1
+    fi
     _wiki_log=$(mktemp /tmp/deploy-wiki.XXXXXX)
     if [ "$mode" = build ]; then
         # --pull re-checks the pinned base tag (deploy/mediawiki/Dockerfile pins one point release, since the

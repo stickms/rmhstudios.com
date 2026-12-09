@@ -739,6 +739,7 @@ const DEPENDENCY_CODE = /\b(pnpm|npx|yarn|npm)\b|node_modules|setup-deps/;
 describe('candidate-image.yml: build, test, then the required check', () => {
   const candidate = workflow('.github/workflows/candidate-image.yml');
   const build = candidate.jobs.build!;
+  const buildLocal = candidate.jobs['build-local']!;
   const test = candidate.jobs.test!;
   const final = candidate.jobs['candidate-image']!;
   const treeTags = candidate.jobs['tree-tags']!;
@@ -746,15 +747,34 @@ describe('candidate-image.yml: build, test, then the required check', () => {
   const testStep = (name: string) => test.steps!.find((s) => s.name === name || s.id === name)!;
 
   it('keeps the required check’s job id, and asks for writes only at job level', () => {
-    expect(Object.keys(candidate.jobs)).toEqual(['seed', 'build', 'test', 'candidate-image', 'tree-tags']);
+    expect(Object.keys(candidate.jobs)).toEqual(['seed', 'build', 'build-local', 'test', 'candidate-image', 'tree-tags']);
     expect(candidate.permissions).toEqual({ contents: 'read' });
     expect(candidate.jobs.seed!.permissions).toEqual({ contents: 'read' });
     // actions: read lets build and test read this run's jobs and artifacts (the waits that replaced `needs:`).
     expect(build.permissions).toEqual({ actions: 'read', contents: 'read', packages: 'write' });
+    expect(buildLocal.permissions).toEqual({ actions: 'read', contents: 'read', packages: 'read' });
     expect(test.permissions).toEqual({ actions: 'read', contents: 'read', packages: 'read' });
     // pull-requests: read only for the pre-merge prefetch's check that the pull request is approved or set to merge.
     expect(final.permissions).toEqual({ contents: 'read', 'pull-requests': 'read', statuses: 'write' });
     expect(treeTags.permissions).toEqual({ contents: 'read', packages: 'write' });
+  });
+
+  // Dependabot's pull requests come from this repository, and GitHub honours a workflow's `permissions` for them, so a
+  // github-actions bump would run the new, unreviewed action SHA inside `build` with packages: write. They take
+  // build-local, which is `build`'s own steps with a token that writes nothing.
+  it('runs build only for a same-repository pull request a person opened, and the same steps read-only otherwise', () => {
+    const notDependabot = "github.event.pull_request.user.login != 'dependabot[bot]'";
+    expect(build.if).toBe(`github.event.pull_request.head.repo.full_name == github.repository && ${notDependabot}`);
+    expect(buildLocal.if).toBe(
+      "github.event.pull_request.head.repo.full_name != github.repository || github.event.pull_request.user.login == 'dependabot[bot]'",
+    );
+    expect(test.if).toContain(notDependabot);
+    expect(buildLocal.steps).toEqual(build.steps);
+    expect(buildLocal.outputs).toEqual(build.outputs);
+    expect(buildLocal['timeout-minutes']).toBe(build['timeout-minutes']);
+    // The shared classify step answers push=true only inside `build`.
+    expect(buildStep('classify').env?.SAME_REPO).toContain("github.job == 'build' && ");
+    expect(buildStep('classify').env?.SAME_REPO).toContain(notDependabot);
   });
 
   it('runs no dependency code in build, and checks out without persisted credentials', () => {
@@ -902,7 +922,9 @@ describe('candidate-image.yml: build, test, then the required check', () => {
 
   it('pushes only for a same-repository pull request, and hands over checked digests', () => {
     const classify = buildStep('classify');
-    expect(classify.env?.SAME_REPO).toBe('${{ github.event.pull_request.head.repo.full_name == github.repository }}');
+    expect(classify.env?.SAME_REPO).toBe(
+      "${{ github.job == 'build' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' }}",
+    );
     expect(classify.run).toContain('if [ "$SAME_REPO" = true ]; then echo "push=true"; else echo "push=false"; fi');
     expect(buildStep('images').run).toContain('[[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]');
     expect(build.outputs).toEqual({
@@ -972,7 +994,9 @@ describe('candidate-image.yml: build, test, then the required check', () => {
     expect(test.needs).toBe('seed');
     // Not gated on seed's classification: build classifies again, and when the two disagree (one base fetch failed)
     // build can push images that only this job can test.
-    expect(test.if).toBe('${{ !cancelled() && github.event.pull_request.head.repo.full_name == github.repository }}');
+    expect(test.if).toBe(
+      "${{ !cancelled() && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' }}",
+    );
     expect(candidate.jobs.seed!.outputs?.candidate).toBe('${{ steps.classify.outputs.candidate }}');
     expect(hasWrite(test.permissions, 'packages')).toBe(false);
     expect(test.steps!.find((s) => s.uses?.startsWith('actions/checkout@'))!.with?.['persist-credentials']).toBe(false);
@@ -1116,7 +1140,7 @@ describe('candidate-image.yml: build, test, then the required check', () => {
   });
 
   it('runs the required check without a checkout or repository code, as the only job here that posts statuses', () => {
-    expect(final.needs).toEqual(['build', 'test']);
+    expect(final.needs).toEqual(['build', 'build-local', 'test']);
     expect(final.if).toBe('always()');
     expect(usesSteps(final).filter(Boolean)).toEqual([]);
     expect(runs(final)).not.toContain('${{');
@@ -1253,6 +1277,37 @@ describe('no pull_request job that runs dependency code can write packages or st
       for (const step of steps.filter((s) => s.uses?.startsWith('./')))
         expect(step.if, `${id} ${step.uses}`).toContain("steps.classify.outputs.push == 'false'");
     }
+  });
+
+  // Dependabot opens its pull requests from branches of this repository, and GitHub honours a workflow's
+  // `permissions` for them. A github-actions bump changes the SHA a job's `uses:` runs, so in a job holding any write
+  // scope the new, unreviewed action code would run with that token before anyone reviews it. Such a job must not
+  // run on a pull request Dependabot opened (keyed on its author, not github.actor, which a re-run changes).
+  it('runs no action in a pull_request job with a write token on a pull request Dependabot opened', () => {
+    const guard = "github.event.pull_request.user.login != 'dependabot[bot]'";
+    const writing = (permissions: Job['permissions']) =>
+      permissions === undefined || permissions === 'write-all' || (typeof permissions === 'object' && Object.values(permissions).includes('write'));
+    const guarded: string[] = [];
+    for (const file of files) {
+      const wf = workflow(`.github/workflows/${file}`);
+      if (!onPullRequest(wf)) continue;
+      for (const [id, job] of Object.entries(wf.jobs)) {
+        const actions = job.uses ? [job.uses] : usesSteps(job).filter(Boolean);
+        if (!writing(job.permissions ?? wf.permissions) || actions.length === 0) continue;
+        expect(job.if ?? '', `${file}:${id} runs ${actions.join(', ')} with a write token`).toContain(guard);
+        guarded.push(`${file}:${id}`);
+      }
+    }
+    expect(guarded.sort()).toEqual(['candidate-image.yml:build', 'senior-review.yml:senior-swe-review']);
+  });
+
+  // A freshly published release (a hijacked action tag, a malicious npm or Go patch) is not proposed the day it
+  // appears: the cooldown gives the ecosystem time to notice and pull it first.
+  it('holds every Dependabot ecosystem back for a cooldown', () => {
+    const config = YAML.parse(read('.github/dependabot.yml')) as { updates: { 'package-ecosystem': string; cooldown?: { 'default-days'?: number } }[] };
+    for (const update of config.updates)
+      expect(update.cooldown?.['default-days'] ?? 0, update['package-ecosystem']).toBeGreaterThanOrEqual(7);
+    expect(config.updates.map((u) => u['package-ecosystem'])).toContain('github-actions');
   });
 
   it('keeps web-ci’s required-checks free of checkouts, actions and installs', () => {

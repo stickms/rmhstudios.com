@@ -14,6 +14,8 @@ import { nanoid } from '@/lib/toolbox/ids';
 import { config } from './config';
 import { PresenceGrace } from '../shared/presence-grace';
 import { logger } from './logger';
+import { checkRateLimit } from './rate-limit';
+import { verifiedVoiceChannel } from './discord-voice';
 import { generateRoomCode } from '../../lib/rmhbox/utils';
 import { S2C, C2S } from '../../lib/rmhbox/events';
 import { MINIGAME_REGISTRY } from '../../lib/rmhbox/minigame-registry';
@@ -368,7 +370,7 @@ export class LobbyManager {
       'rmhbox:lobby:join',
       validated(socket, 'rmhbox:lobby:join', JoinLobbySchema, (s, d) => this.joinLobby(s, d)),
     );
-    socket.on(C2S.LOBBY_AUTO_JOIN, () => this.autoJoinByChannel(socket));
+    socket.on(C2S.LOBBY_AUTO_JOIN, () => void this.autoJoinByChannel(socket));
     socket.on(
       'rmhbox:lobby:leave',
       validated(socket, 'rmhbox:lobby:leave', LeaveLobbySchema, (s, d) => this.leaveLobby(s, d)),
@@ -731,24 +733,45 @@ export class LobbyManager {
     return `${guildId ?? 'dm'}:${channelId}`;
   }
 
-  private autoJoinByChannel(socket: Socket): void {
+  /** Re-send the lobby a seated user is already in. True when they were seated. */
+  private resendIfSeated(socket: Socket, userId: string): boolean {
+    if (!this.userToLobby.has(userId)) return false;
+    const lobby = this.getLobbyByUserId(userId);
+    if (lobby) {
+      socket.emit(S2C.LOBBY_STATE_SNAPSHOT, this.buildClientState(lobby, userId));
+      this.notifyMemberResync(lobby, userId, socket);
+    }
+    return true;
+  }
+
+  private async autoJoinByChannel(socket: Socket): Promise<void> {
     const userId = socket.data.userId as string;
 
     // Already in a lobby (e.g. created/joined earlier, or reconnected) — just
     // re-send the current state so the client lands back where it belongs.
-    if (this.userToLobby.has(userId)) {
-      const lobby = this.getLobbyByUserId(userId);
-      if (lobby) {
-        socket.emit(S2C.LOBBY_STATE_SNAPSHOT, this.buildClientState(lobby, userId));
-        this.notifyMemberResync(lobby, userId, socket);
-      }
-      return;
-    }
+    if (this.resendIfSeated(socket, userId)) return;
 
-    const channelId = (socket.data.discordChannelId as string | null) ?? null;
-    if (!channelId) {
-      // No voice-channel context — nothing to auto-join. The client shows the
-      // lobby browser so the user can create or enter a code manually.
+    // Each call may cost one Discord lookup (cached and budgeted per Discord
+    // user in the verifier), so it is limited like every other inbound event.
+    if (!checkRateLimit(socket.id, C2S.LOBBY_AUTO_JOIN)) return;
+
+    // The voice channel is Discord's answer for this socket's verified Discord
+    // user and Activity instance, never the handshake's channelId/guildId: the
+    // channel is what seats a player in that channel's lobby, so a client that
+    // could name one could walk into any voice channel's lobby.
+    let location: { channelId: string; guildId: string | null } | null = null;
+    try {
+      location = await verifiedVoiceChannel(socket);
+    } catch (err) {
+      logger.warn({ event: 'voice_channel_verify_failed', userId, error: String(err) });
+    }
+    if (!socket.connected) return;
+    // A lobby may have been created or joined while Discord was asked.
+    if (this.resendIfSeated(socket, userId)) return;
+
+    if (!location) {
+      // No (verified) voice-channel context — nothing to auto-join. The client
+      // shows the lobby browser so the user can create or enter a code manually.
       socket.emit(S2C.ERROR, {
         code: 'NO_VOICE_CHANNEL',
         message: 'No voice channel to auto-join.',
@@ -756,7 +779,7 @@ export class LobbyManager {
       return;
     }
 
-    const key = this.channelKey((socket.data.discordGuildId as string | null) ?? null, channelId);
+    const key = this.channelKey(location.guildId, location.channelId);
 
     // Join the existing lobby for this voice channel, if one is live.
     const existingLobbyId = this.channelToLobby.get(key);

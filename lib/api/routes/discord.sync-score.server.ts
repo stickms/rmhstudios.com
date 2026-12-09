@@ -1,6 +1,8 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
 import { prisma } from '@/lib/prisma.server';
+import { getClientIp } from '@/lib/rate-limit';
+import { verifyDiscordActivityToken } from '@/lib/discord/verify-activity-token.server';
 
 /**
  * Discord Activity score sync endpoint.
@@ -22,17 +24,16 @@ export const route = apiRoute('/api/discord/sync-score', {
           return Response.json({ error: 'Invalid date' }, { status: 400 });
         }
 
-        // Verify the Discord token and get the Discord user ID
-        const userRes = await fetch('https://discord.com/api/v10/users/@me', {
-          headers: { Authorization: `Bearer ${accessToken}` },
-        });
-
-        if (!userRes.ok) {
+        // Verify the Discord token and get the Discord user ID. The token must be
+        // one Discord issued to OUR Activity application: `/users/@me` accepts any
+        // app's token, which would let any third-party "Login with Discord" site
+        // write scores to the linked RMH account. The shared verifier also caches
+        // by token hash, remembers refusals and budgets unseen tokens per IP.
+        const identity = await verifyDiscordActivityToken(accessToken, getClientIp(request));
+        if (!identity) {
           return Response.json({ error: 'Invalid Discord token' }, { status: 401 });
         }
-
-        const discordUser = await userRes.json();
-        const discordId = discordUser.id;
+        const discordId = identity.discordId;
 
         // Find the linked rmhstudios account
         const account = await prisma.account.findFirst({

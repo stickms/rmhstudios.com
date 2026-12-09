@@ -1,5 +1,6 @@
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
+import { stringParam } from '@/lib/route/server-fn-input';
 import { getRequestSession } from '@/lib/auth-session.server';
 import { getSteamProfile } from '@/lib/games/profile.server';
 import { ProfilePage } from '@/components/steam/ProfilePage';
@@ -7,7 +8,7 @@ import { noindexHead } from '@/lib/seo';
 import { gamePagePending } from '@/components/steam/game-page-pending-route';
 
 const fetchProfile = createServerFn({ method: 'GET' })
-  .validator((id: string) => id)
+  .validator(stringParam)
   .handler(async ({ data: id }) => {
     const session = await getRequestSession();
     const profile = await getSteamProfile(session?.user.id ?? null, id);

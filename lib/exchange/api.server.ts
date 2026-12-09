@@ -20,6 +20,10 @@ import { orFallback } from '@/lib/errors/settle';
 import { CORS_HEADERS } from '@/lib/api/developer-auth.server';
 import { withDeveloperApi } from '@/lib/api/with-developer-api.server';
 import { hasScope } from '@/lib/api/scopes';
+import { rateLimitAddress } from '@/lib/api/ip-allowlist';
+import { isCrossSiteCookieMutation } from '@/lib/api/cross-site';
+import { peekTextBodyLimited, RequestBodyTooLargeError } from '@/lib/http-body.server';
+import { DEFAULT_JSON_LIMIT } from '@/lib/request-limits';
 import { errorBody, defaultStatus } from '@/lib/api/errors';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit.server';
 import { claimIdempotency, hashBody, recordIdempotency, releaseIdempotency } from '@/lib/api/idempotency.server';
@@ -134,6 +138,22 @@ async function viaSession(
   const res = responder(`req_${randomBytes(12).toString('hex')}`);
   let userId: string | null = null;
   try {
+    // An order from another *.rmhstudios.com page would carry the member's cookie (SameSite is per site) and needs
+    // no preflight as text/plain: the cookie is believed on a write only from the site's own pages.
+    if (isCrossSiteCookieMutation(request)) {
+      return res.error('forbidden', 'Cross-site requests cannot use your session.', 403);
+    }
+    // The handlers read their own body; bound it first (a clone, read as a stream) so a chunked upload is cut off.
+    let bodyText = '';
+    if (request.method !== 'GET' && request.method !== 'HEAD') {
+      try {
+        bodyText = await peekTextBodyLimited(request, DEFAULT_JSON_LIMIT);
+      } catch (err) {
+        if (err instanceof RequestBodyTooLargeError) {
+          return res.error('payload_too_large', `Request body is larger than ${DEFAULT_JSON_LIMIT} bytes.`, 413);
+        }
+      }
+    }
     if (hasSessionCookie(request.headers)) {
       const session = await orFallback(auth.api.getSession({ headers: request.headers }), null, {
         source: 'exchange:session',
@@ -144,7 +164,7 @@ async function viaSession(
 
     const rl = userId
       ? await exchangeLimit(access, access, `user:${userId}`)
-      : await exchangeLimit('anonymous', access, `ip:${getClientIp(request)}`);
+      : await exchangeLimit('anonymous', access, `ip:${rateLimitAddress(getClientIp(request))}`);
     if (!rl.allowed)
       return res.error('rate_limited', 'Too many exchange requests. Slow down.', 429, {
         'Retry-After': String(rl.retryAfter),
@@ -153,7 +173,7 @@ async function viaSession(
     const idemKey = idempotent && userId ? request.headers.get('idempotency-key')?.trim() : null;
     const canTrade = userId !== null;
     if (!idemKey || !userId) return await run(handler, { userId, canTrade, request, params, ...res });
-    return await withSiteIdempotency(userId, idemKey, request, res, () =>
+    return await withSiteIdempotency(userId, idemKey, request, bodyText, res, () =>
       run(handler, { userId, canTrade, request, params, ...res }),
     );
   } catch (err) {
@@ -167,11 +187,12 @@ async function withSiteIdempotency(
   userId: string,
   key: string,
   request: Request,
+  bodyText: string,
   res: ReturnType<typeof responder>,
   act: () => Promise<Response>,
 ): Promise<Response> {
   const path = new URL(request.url).pathname;
-  const claim = await claimIdempotency(userId, key, request.method, path, hashBody(await request.clone().text()));
+  const claim = await claimIdempotency(userId, key, request.method, path, hashBody(bodyText));
   if (claim.kind === 'invalid')
     return res.error('invalid_request', 'Idempotency-Key must be at most 255 characters.', 400);
   if (claim.kind === 'conflict')

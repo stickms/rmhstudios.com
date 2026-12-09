@@ -296,6 +296,43 @@ export function ipAllowed(ip: string, entries: readonly string[]): boolean {
 }
 
 /**
+ * A matcher for a fixed list of ranges, parsed once (for a list read on every request, such as Cloudflare's edge
+ * ranges). Unlike `ipAllowed`, an empty list matches nothing, and an entry that does not parse is skipped.
+ */
+export function rangeMatcher(entries: readonly string[]): (ip: string) => boolean {
+  const ranges = entries.flatMap((entry) => {
+    const result = parseCidr(entry);
+    return result.ok ? [result.cidr] : [];
+  });
+  return (ip: string) => {
+    const address = parseAddress(ip.trim());
+    if (!address) return false;
+    return ranges.some(
+      (r) => r.version === address.version && networkOf(address.value, address.version, r.prefix) === r.network,
+    );
+  };
+}
+
+/**
+ * The address a rate limit counts a request against. IPv4 is itself (an IPv4-mapped IPv6 address folded to it);
+ * IPv6 is its /64 network, because one host is routinely given a whole /64 and could otherwise send every request
+ * from a fresh address and a fresh bucket (Better Auth's own limiter groups IPv6 the same way). Text that is not an
+ * address is returned trimmed and unchanged.
+ */
+export function rateLimitAddress(ip: string): string {
+  const text = typeof ip === 'string' ? ip.trim() : '';
+  const address = parseAddress(text);
+  if (!address) return text;
+  const v = address.value;
+  if (address.version === 4) {
+    return [24, 16, 8, 0].map((shift) => Number((v >> BigInt(shift)) & BigInt(255))).join('.');
+  }
+  const net = networkOf(v, 6, 64);
+  const group = (i: number) => Number((net >> BigInt(112 - 16 * i)) & BigInt(0xffff)).toString(16);
+  return `${group(0)}:${group(1)}:${group(2)}:${group(3)}::/64`;
+}
+
+/**
  * A client address with its identifying tail removed, for display and for the
  * refusal log: IPv4 loses its last octet (`203.0.113.x`), IPv6 its last 80 bits
  * (`2001:db8:1::x`). Null when the text is not an address, so junk is never stored.

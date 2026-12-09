@@ -3,9 +3,9 @@
  *
  * Role hierarchy: ADMIN (the creator) > MOD > MEMBER. Admins and mods can
  * moderate (post announcements, manage members). Both admins and mods may grant
- * or revoke the MOD role on other members ("owners and other mods can assign
- * mods"), but only the admin role is reserved to the creator and can't be
- * reassigned through the UI.
+ * the MOD role ("owners and other mods can assign mods"), but only the admin may
+ * revoke it, as only the admin may remove or sanction a mod. The admin role is
+ * reserved to the creator and can't be reassigned through the UI.
  */
 import { prisma } from '@/lib/prisma.server';
 

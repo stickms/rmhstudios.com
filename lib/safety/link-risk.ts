@@ -27,13 +27,22 @@ export const TRUSTED_DOMAINS = [
   'bsky.app',
 ] as const;
 
+/**
+ * A host as rules, the seen-domain record and the client batcher key it, or null. Accepts a bracketed
+ * IPv6 literal (as `URL.hostname` writes it) and DNS names whose labels use letters, digits, hyphens
+ * and underscores. Underscores are not valid in hostnames, but browsers open them (a wildcard DNS
+ * record answers), so `login_secure.evil.com` must classify under an `evil.com` DENY rule rather
+ * than fall out unchecked. A link whose host still comes back null is sent through /out by the
+ * renderer (fail closed), never linked directly.
+ */
 export function normalizeHost(input: string): string | null {
   const host = input
     .trim()
     .toLowerCase()
     .replace(/^www\./, '')
     .replace(/\.$/, '');
-  return /^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$/.test(host) && host.includes('.') ? host : null;
+  if (/^\[[0-9a-f:.]{2,45}\]$/.test(host)) return host;
+  return /^[a-z0-9_]([a-z0-9_.-]{0,251}[a-z0-9_])?$/.test(host) && host.includes('.') ? host : null;
 }
 
 export function hostOfUrl(url: string): string | null {
@@ -45,8 +54,9 @@ export function hostOfUrl(url: string): string | null {
   }
 }
 
-/** `a.b.evil.com` → [a.b.evil.com, b.evil.com, evil.com]. */
+/** `a.b.evil.com` → [a.b.evil.com, b.evil.com, evil.com]. An IPv6 literal has no parents: [itself]. */
 export function hostAndParents(host: string): string[] {
+  if (host.startsWith('[')) return [host];
   const parts = host.split('.');
   const out: string[] = [];
   for (let i = 0; i < parts.length - 1; i++) out.push(parts.slice(i).join('.'));

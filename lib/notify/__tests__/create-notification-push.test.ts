@@ -35,6 +35,8 @@ vi.mock('@/lib/push/send.server', () => ({
   pushActionsFor: () => undefined,
 }));
 vi.mock('@/lib/notify/held.server', () => ({ holdNotification }));
+// No blocks here; the block rule is held in post-conversation-mute.test.ts.
+vi.mock('@/lib/moderation.server', () => ({ getBlockedAuthorIds: async () => [] }));
 
 const { createNotification } = await import('@/lib/notifications.server');
 

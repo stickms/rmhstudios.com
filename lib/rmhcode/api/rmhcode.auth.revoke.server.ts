@@ -16,7 +16,8 @@ const revokeTokenSchema = z.object({
 export const route = apiRoute('/api/rmhcode/auth/revoke', {
   POST: implement(
     revokeRmhCodeTokenApi,
-    { body: revokeTokenSchema, allowEmptyBody: true, verboseValidationErrors: true },
+    // Revoking a CLI token only removes access; it stays open to a banned member.
+    { body: revokeTokenSchema, allowEmptyBody: true, verboseValidationErrors: true, allowBanned: true },
     async ({ session, body }) => {
       const { tokenId } = body;
 

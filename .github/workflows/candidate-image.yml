@@ -23,6 +23,14 @@
 #                    BuildKit's own matching rules) and the base commit's images were built from the same inputs,
 #                    it retags those images for this tree instead of building (scripts/ci/reuse-base-images.mjs);
 #                    anything uncertain builds.
+#                    Never on a pull request Dependabot opened: its action bumps change the SHAs of the very actions
+#                    this job runs (checkout, setup-buildx, download-artifact), and GitHub honours `packages: write`
+#                    for a Dependabot run, so the new, unreviewed action code would run with a token that can move
+#                    the cache and `latest` refs main's next build imports. Those go to `build-local`.
+#   build-local      the same steps as `build` (a YAML anchor), for a fork's or Dependabot's pull request, with a token
+#                    that can read packages and write nothing. Its classify step answers push=false (it keys on
+#                    github.job), so it --load's the images and runs .github/actions/candidate-test itself, and posts
+#                    nothing for promotion: main builds those images itself.
 #   test             starts with `seed` too, and gets ready while `build` builds: the smoke test's Postgres, main's
 #                    images pulled (most of their layers are the candidate's), setup-deps' install. Then it waits for
 #                    `build`'s candidate-digests artifact (scripts/ci/await-run-artifact.mjs) and runs, through
@@ -47,8 +55,9 @@
 #                    wait for three registry copies before its statuses; it checks out nothing either.
 #
 # A fork's token is read-only whatever is asked for here: a fork pushes nothing and posts nothing. Its images cannot
-# reach another runner, so `build` --load's them and runs .github/actions/candidate-test itself. Pull requests build
-# no x64 frontend any more (web-ci passes frontend=false); the bundle budget and entry-composition guard run in
+# reach another runner, so `build-local` --load's them and runs .github/actions/candidate-test itself. Dependabot's
+# pull requests take the same path (.github/dependabot.yml also holds every bump back for a cooldown). Pull requests
+# build no x64 frontend any more (web-ci passes frontend=false); the bundle budget and entry-composition guard run in
 # the image's build-gates stage (Dockerfile).
 name: candidate-image
 on:
@@ -123,6 +132,9 @@ jobs:
           overwrite: true # a re-run of this job replaces the earlier attempt's seed
 
   build:
+    # Same-repository pull requests a person opened. A fork's or Dependabot's runs `build-local` (below), the same
+    # steps without a write token: Dependabot's action bumps would otherwise run new, unreviewed action code here.
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]'
     # The same runner as deploy's image build (vars.ARM64_BUILD_RUNNER), so a larger ARM runner
     # speeds up this PR check, the slowest one, as well as the release build.
     runs-on: ${{ vars.ARM64_BUILD_RUNNER || 'ubuntu-24.04-arm' }}
@@ -133,17 +145,18 @@ jobs:
       # Reads this run's jobs and artifacts, to wait for `seed`'s seed without `needs: seed`.
       actions: read
       contents: read
-      # Same-repository pull requests push the candidate tags. A fork's GITHUB_TOKEN is read-only whatever is asked
-      # for here, which is what keeps a fork from ever producing promotable images.
+      # Same-repository pull requests push the candidate tags. Forks and Dependabot run `build-local` instead, whose
+      # token can only read; a fork's token is read-only whatever is asked for in any case.
       packages: write
-    outputs:
+    outputs: &build-outputs
       candidate: ${{ steps.classify.outputs.candidate }}
       push: ${{ steps.classify.outputs.push }}
       tree: ${{ steps.classify.outputs.tree }}
       web: ${{ steps.images.outputs.web }}
       full: ${{ steps.images.outputs.full }}
       exchange: ${{ steps.images.outputs.exchange }}
-    steps:
+    # Shared with `build-local` (an anchor, not a copy), so the two can never drift apart.
+    steps: &build-steps
       # Blobless, without what .dockerignore keeps out of the build context anyway: docs/ (272 MB, 232 MB of it
       # docs/indonesia-history), data/balatro (99 MB), testing/, deploy/ and the root *.md but README.md. A fork's
       # pull request tests here and checks those out again first (below). public/music and public/sprites stay:
@@ -172,8 +185,9 @@ jobs:
         id: classify
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          # Only a pull request from this repository can push (and so promote); a fork builds and tests locally.
-          SAME_REPO: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+          # Only `build` can push (and so promote): a same-repository pull request a person opened. `build-local` (a
+          # fork's or Dependabot's) builds and tests locally.
+          SAME_REPO: ${{ github.job == 'build' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' }}
         run: |
           set -euo pipefail
           git config diff.renames false
@@ -370,13 +384,27 @@ jobs:
         with:
           tree: ${{ steps.classify.outputs.tree }}
 
+  # `build`'s steps for a fork's or Dependabot's pull request, with a token that writes nothing. classify answers
+  # push=false here, so nothing is pushed or handed over, and the images are tested on this runner.
+  build-local:
+    if: github.event.pull_request.head.repo.full_name != github.repository || github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ${{ vars.ARM64_BUILD_RUNNER || 'ubuntu-24.04-arm' }}
+    timeout-minutes: 50
+    permissions:
+      actions: read # this run's jobs and artifacts: the wait for `seed`'s seed
+      contents: read
+      packages: read
+    outputs: *build-outputs
+    steps: *build-steps
+
   test:
     needs: seed
-    # Same-repository pull requests only (a fork's run tests inside `build`). Also when `seed` says no image can
-    # change: `build` decides again for itself, and if its base fetch failed where seed's did not, it builds and pushes
-    # images that only this job can test; then it gets ready after the wait instead of before (`eager` below).
+    # Same-repository pull requests a person opened only (a fork's or Dependabot's run tests inside `build-local`).
+    # Also when `seed` says no image can change: `build` decides again for itself, and if its base fetch failed where
+    # seed's did not, it builds and pushes images that only this job can test; then it gets ready after the wait
+    # instead of before (`eager` below).
     # `!cancelled()`: a `seed` that failed (its cache restore is best effort) must not skip the tests.
-    if: ${{ !cancelled() && github.event.pull_request.head.repo.full_name == github.repository }}
+    if: ${{ !cancelled() && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' }}
     # ARM64 images: the same runner family as the build.
     runs-on: ${{ vars.ARM64_BUILD_RUNNER || 'ubuntu-24.04-arm' }}
     # The wait for `build` (45 minutes, or while build runs, up to 2 minutes past its own 50 counted from its start),
@@ -507,7 +535,7 @@ jobs:
   # The check to require. Only this job can post the promotion evidence, and it runs no repository code: no checkout,
   # every value through env and checked against its format before use.
   candidate-image:
-    needs: [build, test]
+    needs: [build, build-local, test]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -517,12 +545,14 @@ jobs:
       pull-requests: read # whether the pull request is set to merge, for the pre-merge prefetch
     steps:
       - name: Require the build and its tests
+        # Exactly one of build and build-local runs (their `if`s are each other's negation); a skipped job's outputs
+        # are empty. Digests only ever come from `build`: build-local pushes nothing.
         env:
-          BUILD_RESULT: ${{ needs.build.result }}
+          BUILD_RESULT: ${{ needs.build.result == 'skipped' && needs.build-local.result || needs.build.result }}
           TEST_RESULT: ${{ needs.test.result }}
-          CANDIDATE: ${{ needs.build.outputs.candidate }}
-          PUSH: ${{ needs.build.outputs.push }}
-          TREE: ${{ needs.build.outputs.tree }}
+          CANDIDATE: ${{ needs.build.outputs.candidate || needs.build-local.outputs.candidate }}
+          PUSH: ${{ needs.build.outputs.push || needs.build-local.outputs.push }}
+          TREE: ${{ needs.build.outputs.tree || needs.build-local.outputs.tree }}
           WEB: ${{ needs.build.outputs.web }}
           FULL: ${{ needs.build.outputs.full }}
           EXCHANGE: ${{ needs.build.outputs.exchange }}
@@ -544,8 +574,8 @@ jobs:
               nothing_tested || fail "test: ${TEST_RESULT} (tested=${TESTED}) for a change that cannot touch an image"
               echo "No image can change; nothing was built." ;;
             true:false)
-              nothing_tested || fail "test: ${TEST_RESULT} (tested=${TESTED}) for a fork"
-              echo "A fork's images were tested inside build." ;;
+              nothing_tested || fail "test: ${TEST_RESULT} (tested=${TESTED}) for a fork or Dependabot"
+              echo "A fork's or Dependabot's images were tested inside build-local." ;;
             true:true)
               [ "$TEST_RESULT" = success ] || fail "test: ${TEST_RESULT}"
               [ "$TESTED" = true ] || fail "test tested nothing (an attempt older than build's? re-run all jobs)"

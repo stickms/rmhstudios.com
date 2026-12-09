@@ -2,9 +2,10 @@
  * Account consolidation, as a Better Auth plugin (design:
  * docs/superpowers/specs/2026-11-16-account-consolidation-design.md).
  *
- * 1. **Recent sign-in rule.** Connecting or removing a sign-in method, changing
- *    the email and starting a merge need a session created in the last ten
- *    minutes (`FRESH_SESSION_MS`). A stolen, older session cannot add a way in.
+ * 1. **Recent sign-in rule.** Connecting or removing a sign-in method, adding a
+ *    passkey, changing the email and starting a merge need a session created in
+ *    the last ten minutes (`FRESH_SESSION_MS`). A stolen, older session cannot
+ *    add a way in.
  * 2. **Empty-account merge.** A brand-new account with no history (see
  *    `account-history.server.ts`) can hand its sign-in methods to an existing
  *    account and be closed:
@@ -39,13 +40,19 @@ import {
   type MergeIntent,
 } from '@/lib/auth/merge-rules';
 
-/** Endpoints that change how an account signs in. */
-const NEEDS_RECENT_SIGN_IN = new Set([
+/**
+ * Endpoints that change how an account signs in. Registering a passkey is a way in that skips the password and
+ * the second factor and outlives a password reset, so both halves of it are here (the plugin's own fresh-session
+ * check is Better Auth's 24 hours).
+ */
+export const NEEDS_RECENT_SIGN_IN: ReadonlySet<string> = new Set([
   '/link-social',
   '/unlink-account',
   '/change-email',
   '/link/steam',
   '/account-merge/start',
+  '/passkey/generate-register-options',
+  '/passkey/verify-registration',
 ]);
 
 function sha256(value: string): string {

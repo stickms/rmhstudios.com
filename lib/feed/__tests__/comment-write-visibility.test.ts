@@ -18,6 +18,11 @@ const h = vi.hoisted(() => ({
   hidden: [] as string[],
   existing: false,
   writes: [] as string[],
+  /** Comments a reply may name as its parent, with the post each belongs to. */
+  comments: { c1: { userId: 'commenter', rmheetId: 'p1' }, elsewhere: { userId: 'victim', rmheetId: 'p2' } } as Record<
+    string,
+    { userId: string; rmheetId: string }
+  >,
 }));
 
 vi.mock('@/lib/auth', () => ({
@@ -73,6 +78,10 @@ vi.mock('@/lib/prisma.server', () => {
         userId: 'commenter',
         rmhark: h.post,
       }),
+      findFirst: async ({ where }: { where: { id: string; rmheetId: string } }) => {
+        const c = h.comments[where.id];
+        return c && c.rmheetId === where.rmheetId ? { userId: c.userId } : null;
+      },
       findMany: async () => [],
       create: write('comment.create'),
       update: write('comment.update'),
@@ -205,6 +214,24 @@ describe('createComment (the service behind the web route and the developer API)
     h.post = post;
     const r = await createComment({ userId: 'viewer', postId: 'p1', content: 'hi' });
     expect(r.found).toBe(false);
+    expect(h.writes).toEqual([]);
+  });
+
+  it('replies to a comment on the same post', async () => {
+    const r = await createComment({ userId: 'viewer', postId: 'p1', content: 'hi', parentId: 'c1' });
+    expect(r).toMatchObject({ ok: true, found: true });
+    expect(h.writes).toContain('transaction');
+  });
+
+  it('refuses a parent comment from another post (no reply notice to its author), and writes nothing', async () => {
+    const r = await createComment({ userId: 'viewer', postId: 'p1', content: 'hi', parentId: 'elsewhere' });
+    expect(r).toEqual({ ok: false, found: true, invalidParent: true });
+    expect(h.writes).toEqual([]);
+  });
+
+  it('refuses a parent comment that does not exist', async () => {
+    const r = await createComment({ userId: 'viewer', postId: 'p1', content: 'hi', parentId: 'nope' });
+    expect(r).toEqual({ ok: false, found: true, invalidParent: true });
     expect(h.writes).toEqual([]);
   });
 });

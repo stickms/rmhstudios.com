@@ -56,9 +56,13 @@
  *    cannot get another tree promoted.
  *  - Anyone who can write `packages` can move a tag, but not what a digest names, so the tags are not evidence.
  *  - A fork's token is read-only whatever a workflow asks for: a fork pushes nothing, posts nothing and never
- *    promotes.
+ *    promotes. A pull request Dependabot opened takes the same path (candidate-image `build-local`, read-only),
+ *    because GitHub does honour `packages: write` for its runs.
  *  - Same-repository writers are trusted as they are everywhere in this repository: they can already change the
- *    workflows a pull request runs. So are the third-party actions the write jobs use, each pinned to a commit.
+ *    workflows a pull request runs. So are the third-party actions the write jobs use, each pinned to a commit. An
+ *    action bump reaches a write job only once it is reviewed and merged: Dependabot's pull requests skip every
+ *    pull_request job that runs an action with a write token, and .github/dependabot.yml holds new releases back
+ *    for a cooldown first. lib/__tests__/ci-promotion.test.ts pins both.
  * The build also reads inputs that are not in the tree; each is compared here, and any difference rebuilds:
  *  - the production build variables (vars.PROD_*): the web image's `io.rmh.public-config-hash` label must equal
  *    the hash docker-bake.hcl computes from the variables main would build with;

@@ -74,10 +74,13 @@ describe('mediawiki compose service', () => {
     expect(ports[0]).toContain("'127.0.0.1:${PORT_WIKI:-7010}:80'");
   });
 
-  it("gets the site's own database and auth secret, and nothing else from its env file", () => {
+  it("gets the site's own database and the two keys derived from its auth secret, and nothing else", () => {
     expect(wiki).toContain('DATABASE_URL: ${DATABASE_URL:-}');
     expect(wiki).toContain('DATABASE_DIRECT_URL: ${DATABASE_DIRECT_URL:-}');
-    expect(wiki).toContain('BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-}');
+    expect(wiki).toContain('WIKI_SECRET_KEY: ${WIKI_SECRET_KEY:-}');
+    expect(wiki).toContain('WIKI_LOGIN_KEY: ${WIKI_LOGIN_KEY:-}');
+    // BETTER_AUTH_SECRET signs every site session: a MediaWiki bug that reads the environment must not reach it.
+    expect(wiki).not.toContain('BETTER_AUTH_SECRET');
     expect(wiki).toContain('BETTER_AUTH_URL: ${BETTER_AUTH_URL:-https://rmhstudios.com}');
     expect(wiki).not.toContain('env_file');
     expect(wiki).not.toMatch(/MEDIAWIKI_|WIKIJS_/);
@@ -132,6 +135,16 @@ describe('deploy.sh', () => {
     expect(step).toContain('} 2>/dev/null || log "WARNING: the wiki step failed; the site deploy is unaffected."');
     expect(after).toContain('} 2>/dev/null || log "WARNING: the wiki step failed; the site deploy is unaffected."');
     expect(step).not.toMatch(/\bexit\b|update_deploy_status|rollback_non_web/);
+  });
+
+  it('derives the wiki keys before any wiki compose call, under the labels env.php uses', () => {
+    const fn = step.slice(step.indexOf('deploy_wiki() {'));
+    expect(fn.indexOf('wiki_export_keys')).toBeGreaterThan(0);
+    expect(fn.indexOf('wiki_export_keys')).toBeLessThan(fn.indexOf('--profile wiki'));
+    expect(step).toContain("wiki_derive_key \"$secret\" 'rmhstudios wiki secret key v1'");
+    expect(step).toContain("wiki_derive_key \"$secret\" 'rmhstudios wiki sign-in v1'");
+    expect(env).toContain("const RMH_WIKI_SECRET_LABEL = 'rmhstudios wiki secret key v1';");
+    expect(env).toContain("const RMH_WIKI_LOGIN_LABEL = 'rmhstudios wiki sign-in v1';");
   });
 
   it('reminds the operator of the one host step it cannot take', () => {
@@ -198,6 +211,10 @@ describe('env.php', () => {
 
   it('derives keys from BETTER_AUTH_SECRET, each under its own label', () => {
     expect(code).toContain("hash_hmac( 'sha256', $label, rmhWikiEnv( 'BETTER_AUTH_SECRET' ) )");
+    // ...but takes the keys deploy.sh derived when it has them, so production never passes the secret.
+    expect(code).toContain("RMH_WIKI_SECRET_LABEL => 'WIKI_SECRET_KEY'");
+    expect(code).toContain("RMH_WIKI_LOGIN_LABEL => 'WIKI_LOGIN_KEY'");
+    expect(code.indexOf('getenv( $name )')).toBeLessThan(code.indexOf("rmhWikiEnv( 'BETTER_AUTH_SECRET' )"));
     expect(code).toContain("const RMH_WIKI_SECRET_LABEL = 'rmhstudios wiki secret key v1';");
     expect(code).toContain("const RMH_WIKI_LOGIN_LABEL = 'rmhstudios wiki sign-in v1';");
   });

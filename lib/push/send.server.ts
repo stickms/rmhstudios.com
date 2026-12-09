@@ -10,6 +10,31 @@
 import { sendNotification, setVapidDetails } from 'web-push';
 import { prisma } from '@/lib/prisma.server';
 import type { NotificationType } from '@prisma/client';
+import { isAllowedPushEndpoint } from '@/lib/push/push-endpoint';
+
+/** web-push's socket idle timeout for one send. */
+const PUSH_SOCKET_TIMEOUT_MS = 10_000;
+/**
+ * Hard ceiling on one send, however the push service behaves. web-push takes no AbortSignal and its idle timeout
+ * resets on every chunk, so this is what stops one slow subscription from holding up the caller (the held-notification
+ * flush and the streak sweep await these sends).
+ */
+const PUSH_SEND_DEADLINE_MS = 15_000;
+
+class PushDeadlineError extends Error {
+  constructor() {
+    super('Push send deadline exceeded');
+    this.name = 'PushDeadlineError';
+  }
+}
+
+function withDeadline<T>(work: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new PushDeadlineError()), ms);
+  });
+  return Promise.race([work, deadline]).finally(() => clearTimeout(timer));
+}
 
 let configured: boolean | null = null;
 
@@ -100,11 +125,17 @@ export async function sendPushToUser(userId: string, payload: PushPayload): Prom
     const body = JSON.stringify(payload);
     await Promise.all(
       subs.map(async (sub) => {
+        // A row stored before the endpoint check (or written around it) is never sent to: web-push would connect to
+        // whatever host it names. Skipped rather than deleted, so a push service added to the list later still works.
+        if (!isAllowedPushEndpoint(sub.endpoint)) return;
         try {
-          await sendNotification(
-            { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
-            body,
-            { TTL: 60 * 60 * 24 }
+          await withDeadline(
+            sendNotification(
+              { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+              body,
+              { TTL: 60 * 60 * 24, timeout: PUSH_SOCKET_TIMEOUT_MS }
+            ),
+            PUSH_SEND_DEADLINE_MS
           );
         } catch (err) {
           const status = (err as { statusCode?: number }).statusCode;

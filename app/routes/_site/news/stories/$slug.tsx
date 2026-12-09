@@ -6,12 +6,13 @@
 
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
+import { stringParam } from '@/lib/route/server-fn-input';
 import { StoryTimeline } from '@/components/reading/StoryTimeline';
 import { getStoryPage } from '@/lib/reading/stories.server';
 import { buildCanonical, buildMeta, ogCardPath, SITE_URL } from '@/lib/seo';
 
 const fetchStory = createServerFn({ method: 'GET' })
-  .validator((slug: string) => slug)
+  .validator(stringParam)
   .handler(async ({ data: slug }) => {
     const story = await getStoryPage(slug);
     if (!story) throw notFound();

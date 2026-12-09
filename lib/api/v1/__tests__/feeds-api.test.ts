@@ -332,6 +332,21 @@ describe('GET /api/v1/feeds/{id}/posts', () => {
     expect(body.data.map((p: { id: string }) => p.id)).toEqual(['ok']);
   });
 
+  it('leaves out a priced post the key owner has not unlocked, and keeps their own and unlocked ones', async () => {
+    h.feeds = [feed({ id: 'pub', ownerId: 'someone_else', isPublic: true, visibility: 'PUBLIC' })];
+    h.posts = [
+      post('free', { userId: 'author_1', unlockPrice: null, unlocks: [] }),
+      post('locked', { userId: 'author_1', unlockPrice: 50, unlocks: [] }),
+      post('unlocked', { userId: 'author_1', unlockPrice: 50, unlocks: [{ id: 'u1' }] }),
+      post('own', { userId: 'owner_1', unlockPrice: 50, unlocks: [] }),
+    ];
+    h.pageIds = ['free', 'locked', 'unlocked', 'own'];
+    const res = await get(routes.posts.GET!, '/api/v1/feeds/pub/posts', { id: 'pub' });
+    const body = await res.json();
+    expect(body.data.map((p: { id: string }) => p.id)).toEqual(['free', 'unlocked', 'own']);
+    expect(JSON.stringify(body)).not.toContain('text of locked');
+  });
+
   it('needs read:feeds and read:posts', async () => {
     h.feeds = [feed({ id: 'mine' })];
     h.scopes = ['read:feeds'];

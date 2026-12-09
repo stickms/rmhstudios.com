@@ -28,12 +28,20 @@
 // session or `rmh-lang` cookie is present and RESPECT the origin's Cache-Control
 // — so the narrow gate below is what actually decides what the edge stores.
 //
-// KNOWN TRADEOFF (unchanged by OPT-43, but it now applies to more pages): a
-// cookie-less visitor whose browser prefers a non-English language can be served
-// the cached English render on first paint, because the edge cache key cannot
-// vary on Accept-Language without an Enterprise custom cache key. Choosing a
-// language sets `rmh-lang` and bypasses the cache thereafter. Both parties are
-// anonymous, so this is a language mismatch, never a data leak.
+// LANGUAGE: a cookie-less request renders in the locale its Accept-Language
+// resolves to (app/routes/__root.tsx), and the edge cache key does not carry that
+// header (an Enterprise custom cache key would). So only a request that resolves
+// to the DEFAULT locale may produce the shared copy: any other one is rendered
+// privately and never stored, or one scripted `Accept-Language: ar` request per
+// TTL would serve every signed-out visitor at that PoP an Arabic page (security
+// audit 2026-12). The remaining tradeoff is the harmless direction: a non-English
+// visitor can be HANDED the cached English copy on a HIT until choosing a
+// language sets `rmh-lang`, which bypasses the cache thereafter.
+//
+// NON-HTML: a JSON / API / server-function response that may carry a viewer's
+// data and names no `Cache-Control` gets `private, no-store` here (see
+// `privateFallbackCacheControl`), so no CDN rule can store it under a URL an
+// attacker chose (web cache deception).
 
 /**
  * AUTHENTICATED HTML — never shared, never stale, still bfcache-eligible.
@@ -80,6 +88,8 @@ const AUTHENTICATED_CACHE_CONTROL = 'private, no-cache, max-age=0, must-revalida
 // the headers of the response that is actually being sent.
 import { responseHeaders } from './security-headers';
 import { dataSaverFromRequest } from '../../lib/data-saver-request';
+import { resolveLocale } from '../../lib/i18n/resolve';
+import { DEFAULT_LOCALE } from '../../lib/i18n/config';
 
 /**
  * Exact paths whose HTML is byte-identical for every signed-out, default-locale
@@ -275,6 +285,7 @@ export function decideCacheControl(
   pathname: string,
   cookieHeader: string | null | undefined,
   saveDataHeader?: string | null,
+  acceptLanguage?: string | null,
 ): CacheDecision | null {
   // Authenticated → guarantee no shared cache ever stores this personalized
   // HTML. Defense-in-depth beneath the edge rule's cookie bypass. Checked first
@@ -304,12 +315,51 @@ export function decideCacheControl(
   // And a returning visitor's plain-link render (see hasCssCookie).
   if (hasCssCookie(cookieHeader)) return null;
   const policy = anonCachePolicy(pathname);
-  return policy
-    ? {
-        value: policy,
-        shared: true,
-      }
-    : null;
+  if (!policy) return null;
+  // A cookie-less page renders in the locale its Accept-Language resolves to
+  // (same resolver as app/routes/__root.tsx), and the edge key does not carry the
+  // header. Only the default-locale render may be the shared copy. Any other one is
+  // marked private EXPLICITLY rather than left alone: the edge HTML rule still
+  // matches this request, and a response with no Cache-Control would fall back to
+  // the CDN's default TTL there.
+  if (resolveLocale({ cookie: null, acceptLanguage }) !== DEFAULT_LOCALE)
+    return {
+      value: AUTHENTICATED_CACHE_CONTROL,
+      shared: false,
+    };
+  return {
+    value: policy,
+    shared: true,
+  };
+}
+
+/**
+ * The `Cache-Control` for a NON-HTML response that named none of its own, or `null`
+ * to leave it alone.
+ *
+ * A response with no `Cache-Control` is not uncacheable: a CDN rule that makes its
+ * URL cache-eligible stores it for the CDN's default TTL. So anything that may carry
+ * a viewer's data (any request with a session cookie, and every API or server
+ * function response, whose callers may authenticate some other way) is marked
+ * `private` here, as a backstop beneath `defineHandler`'s own default. Covers what
+ * the wrapper does not: Better Auth's `/api/auth/*` (list-sessions returns raw
+ * session tokens with no header), TanStack server functions and raw route files.
+ *
+ * `private, no-cache` instead of `no-store` when the response carries an `ETag`, so
+ * the browser keeps the copy it revalidates. Build assets are never touched: their
+ * route rule always sets the immutable header, and their errors are handled above.
+ */
+export function privateFallbackCacheControl(
+  pathname: string,
+  cookieHeader: string | null | undefined,
+  responseHeaders: Pick<Headers, 'get'>,
+): string | null {
+  if (responseHeaders.get('Cache-Control')) return null;
+  if (pathname.startsWith('/assets/')) return null;
+  const mayBePersonal =
+    isAuthenticated(cookieHeader) || pathname.startsWith('/api/') || pathname.startsWith('/_serverFn/');
+  if (!mayBePersonal) return null;
+  return responseHeaders.get('ETag') ? 'private, no-cache' : 'private, no-store';
 }
 
 /**
@@ -398,27 +448,44 @@ export default function anonHtmlCachePlugin(nitroApp: {
         /* fall through to the document gate */
       }
 
-      // Only ever touch document (HTML) responses — never assets/API/JSON. This
-      // is also what keeps the RSS feeds under the `/blog/` and `/news/`
-      // prefixes out of the allowlist.
-      const contentType = headers.get('content-type') || '';
-      if (!contentType.includes('text/html')) return;
-
-      // Document renders are GETs; treat a missing method as GET, never cache
-      // non-GET/HEAD.
-      const method = (req.method || 'GET').toUpperCase();
-      if (method !== 'GET' && method !== 'HEAD') return;
-
       let pathname = '';
       try {
         pathname = new URL(req.url ?? '/', 'http://localhost').pathname;
       } catch {
         return;
       }
-
       const cookie = req.headers?.get?.('cookie') ?? null;
-      const decision = decideCacheControl(pathname, cookie, req.headers?.get?.('save-data') ?? null);
-      if (!decision) return;
+
+      // The shared policy below only ever touches document (HTML) responses —
+      // never assets/API/JSON. This is also what keeps the RSS feeds under the
+      // `/blog/` and `/news/` prefixes out of the allowlist. A non-HTML response
+      // only ever gains the private backstop, and only when it named no policy.
+      const contentType = headers.get('content-type') || '';
+      if (!contentType.includes('text/html')) {
+        const fallback = privateFallbackCacheControl(pathname, cookie, headers);
+        if (fallback) headers.set('Cache-Control', fallback);
+        return;
+      }
+
+      // Document renders are GETs; treat a missing method as GET, never cache
+      // non-GET/HEAD.
+      const method = (req.method || 'GET').toUpperCase();
+      if (method !== 'GET' && method !== 'HEAD') return;
+
+      const decision = decideCacheControl(
+        pathname,
+        cookie,
+        req.headers?.get?.('save-data') ?? null,
+        req.headers?.get?.('accept-language') ?? null,
+      );
+      if (!decision) {
+        // Not a page the shared policy governs. An HTML answer from an API or
+        // server-function URL (an OAuth error page, a confirmation) still gets the
+        // private backstop when it named no policy; anything else is left alone.
+        const fallback = privateFallbackCacheControl(pathname, cookie, headers);
+        if (fallback) headers.set('Cache-Control', fallback);
+        return;
+      }
 
       if (!decision.shared) {
         headers.set('Cache-Control', decision.value);

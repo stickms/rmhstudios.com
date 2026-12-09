@@ -80,7 +80,12 @@ export async function inviteEditor(
   // A copy gets the author's cards by sync: it takes no editors.
   if (deck.clonedFromId) return refuse(400, 'DECK_EDITOR_COPY');
 
-  const [match] = await findUsersByHandles([handle]);
+  // The lookup is case-insensitive and the unique index is not, so a legacy case
+  // variant ("Alice" beside "alice") can match too: never invite whichever row came
+  // first. Prefer the canonical lowercase handle; refuse a match that stays ambiguous.
+  const matches = await findUsersByHandles([handle]);
+  const canonical = matches.filter((m) => m.handle === handle.toLowerCase());
+  const match = matches.length === 1 ? matches[0] : canonical.length === 1 ? canonical[0] : undefined;
   if (!match) return NOT_FOUND;
   if (match.id === ownerId) return refuse(400, 'INVALID_INPUT');
   const target = await prisma.user.findUnique({

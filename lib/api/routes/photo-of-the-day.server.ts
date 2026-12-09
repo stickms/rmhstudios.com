@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
-import { ingest, IngestError } from '@/lib/media/ingest.server';
+import { ingest, IngestError, POLICIES } from '@/lib/media/ingest.server';
 import { nominate, photoPage } from '@/lib/delight/photo.server';
 
 /**
@@ -16,7 +16,11 @@ export const route = apiRoute('/api/photo-of-the-day', {
     }),
   ),
   POST: defineHandler(
-    { rateLimit: { limit: 5, windowMs: 60_000, prefix: 'potd-upload', scope: 'user' } },
+    {
+      rateLimit: { limit: 5, windowMs: 60_000, prefix: 'potd-upload', scope: 'user' },
+      // One image at the `post` policy's ceiling plus the caption and envelope: never buffered past this.
+      maxBodyBytes: POLICIES.post.maxBytes + 1024 * 1024,
+    },
     async ({ request, userId }) => {
       const form = await request.formData();
       const file = form.get('image');

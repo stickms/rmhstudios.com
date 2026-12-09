@@ -86,6 +86,9 @@ describe('transitions', () => {
     expect(canDecide(true, false)).toBe(true);
     expect(canDecide(false, true)).toBe(true);
     expect(canDecide(false, false)).toBe(false);
+    // A host who plays in the match does not judge it; an admin still may.
+    expect(canDecide(true, false, true)).toBe(false);
+    expect(canDecide(true, true, true)).toBe(true);
   });
 
   it('names the phase', () => {

@@ -9,12 +9,13 @@
 
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
+import { stringParam } from '@/lib/route/server-fn-input';
 import { getAlbumBySlug } from '@/lib/albums.server';
 import { AlbumViewer } from '@/components/library/AlbumViewer';
 import { buildCanonical, buildMeta, ogCardPath } from '@/lib/seo';
 
 const fetchAlbum = createServerFn({ method: 'GET' })
-  .validator((slug: string) => slug)
+  .validator(stringParam)
   .handler(async ({ data: slug }) => ({ album: await getAlbumBySlug(slug) }));
 
 export const Route = createFileRoute('/library/albums/$albumId')({
