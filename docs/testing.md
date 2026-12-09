@@ -685,11 +685,13 @@ promoted push. **The VPS prefetches**: as soon as main's images are in GHCR the 
 while the rest of CI finishes: from `changes` the moment promotion says yes, or from the build job once it pushed.
 Earlier still, candidate-image's final job asks for a pull request's tested images once they passed, when the pull
 request is approved or set to auto-merge (deploy/README.md, "Pre-merge prefetch"). **Go tests run only for Go
-changes**: `go-test` diffs the push against its `before` commit in a blobless clone first and skips the Bazel checkout
-and tests when nothing the Bazel test can read changed (`.github/scripts/go-changes.mjs`: `go-services/`, `bazel/`, the
-root BUILD/MODULE/WORKSPACE/`.bazel*` files with `.bazeliskrc`, `tools/bazel`, any BUILD or `.bzl` file,
-`scripts/preflight.sh` and `deploy.yml`; `ci-promotion.test.ts` pins the list and that every label under `go-services/`
-and `bazel/` stays inside it); a missing or unfetchable `before`, or any diff error, runs them. `build-cache.yml` also saves the ARM
+changes**: `go-test` (its own reusable workflow, `go-test.yml`, whose check run is `go-test / go-test`) diffs the push
+against its `before` commit in a blobless clone first and skips the Bazel checkout and tests when nothing the Bazel test
+can read changed (`.github/scripts/go-changes.mjs`: `go-services/`, `bazel/`, the root BUILD/MODULE/WORKSPACE/`.bazel*`
+files with `.bazeliskrc`, `tools/bazel`, any BUILD or `.bzl` file, `scripts/preflight.sh` and `go-test.yml`;
+`ci-promotion.test.ts` pins the list and that every label under `go-services/` and `bazel/` stays inside it); a missing
+or unfetchable `before`, or any diff error, runs them. `deploy.yml` itself is not on the list, since it only calls
+`go-test.yml`: a push that edits its other jobs no longer holds a promoted release for the ~70 s Bazel run. `build-cache.yml` also saves the ARM
 `node_modules` tree that candidate-image's `test` restores for its integration run.
 
 **The web image reuses its unchanged layers.** The static layer (the verbatim `public/` files and Nitro's `.gz` of

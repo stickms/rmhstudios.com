@@ -1,6 +1,6 @@
 /**
- * Did this push change anything `bazelisk test //go-services/...` can read? deploy.yml's go-test asks it to skip the
- * checkout, the cache and Bazel on a push that provably did not (it then still succeeds, so the gate and
+ * Did this push change anything `bazelisk test //go-services/...` can read? go-test.yml (deploy.yml's go-test) asks it
+ * to skip the checkout, the cache and Bazel on a push that provably did not (it then still succeeds, so the gate and
  * release-promoted read the same result).
  *
  * What the test reads, and so what counts (GO_PATHS below):
@@ -9,7 +9,9 @@
  *   - the workspace's own files at the root: MODULE.bazel (and its lock), BUILD.bazel, WORKSPACE*, REPO.bazel and every
  *     .bazel* file (.bazelrc, .bazelversion, and .bazeliskrc, whose USE_BAZEL_VERSION picks the Bazel that runs);
  *   - tools/bazel*: bazelisk runs a tools/bazel wrapper when there is one;
- *   - scripts/preflight.sh (the job's toolchain bootstrap) and this workflow, deploy.yml, which defines the job;
+ *   - scripts/preflight.sh (the job's toolchain bootstrap) and go-test.yml, the workflow that defines the job. Not
+ *     deploy.yml: it only calls go-test.yml, and its other jobs are not the test (a push that edited only those used to
+ *     hold a promoted release for the whole Bazel run);
  *   - any BUILD, BUILD.bazel or .bzl file anywhere: a load or a label can reach it.
  * A package outside these can only be read if one of these names it, so a push that adds such a reference changes one
  * of them. lib/__tests__/ci-promotion.test.ts pins the list and checks that every label under go-services/ and bazel/
@@ -33,7 +35,7 @@ export function goRelevant(path) {
     path.startsWith('bazel/') ||
     path.startsWith('tools/bazel') ||
     path === 'scripts/preflight.sh' ||
-    path === '.github/workflows/deploy.yml' ||
+    path === '.github/workflows/go-test.yml' ||
     base === 'BUILD' ||
     base === 'BUILD.bazel' ||
     base.endsWith('.bzl') ||

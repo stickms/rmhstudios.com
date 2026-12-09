@@ -1603,16 +1603,23 @@ describe('the Discord checklist on a promoted push', () => {
   });
   it.skipIf(spawnSync('jq', ['--version']).error !== undefined)('shows the Images row red when release-promoted blocked the push', () => {
     const blocked = checklist([
-      job('go-test', 'failure', [['build + test (bazel)', 'failure']]),
+      job('go-test / go-test', 'failure', [['build + test (bazel)', 'failure']]),
       job('release-promoted', 'failure', [['Decide whether this push ships', 'failure']]),
     ]);
     expect(blocked.fields[0]!.value).toContain('❌ Images promoted (tested on the pull request)');
     expect(blocked.state).toBe('failure');
     const shipped = checklist([
-      job('go-test', 'success', [['build + test (bazel)', 'success']]),
+      job('go-test / go-test', 'success', [['build + test (bazel)', 'success']]),
       job('release-promoted', 'success', [['Decide whether this push ships', 'success']]),
     ]);
     expect(shipped.fields[0]!.value).toContain('✅ Images promoted (tested on the pull request)');
+  });
+  // go-test is a reusable-workflow call (go-test.yml), so its check run is named "<caller> / <job>".
+  it.skipIf(spawnSync('jq', ['--version']).error !== undefined)('finds the Go tests under their reusable-workflow name', () => {
+    const skipped = checklist([job('go-test / go-test', 'success', [['build + test (bazel)', 'skipped']])]);
+    expect(skipped.fields[0]!.value).toContain('✅ Go tests (no changes)');
+    const failed = checklist([job('go-test / go-test', 'failure', [['build + test (bazel)', 'failure']])]);
+    expect(failed.fields[0]!.value).toContain('❌ Go tests');
   });
 });
 
@@ -1636,7 +1643,7 @@ describe('release-promoted’s gate', () => {
 });
 
 describe('go-test on a push that touches no Go', () => {
-  const job = workflow('.github/workflows/deploy.yml').jobs['go-test']!;
+  const job = workflow('.github/workflows/go-test.yml').jobs['go-test']!;
   const steps = job.steps!;
   const changed = steps.find((s) => s.id === 'changed')!;
   const repo = mkdtempSync(resolve(tmpdir(), 'go-diff-'));
@@ -1724,12 +1731,13 @@ describe('go-test on a push that touches no Go', () => {
       '.bazelignore',
       'tools/bazel',
       'scripts/preflight.sh',
-      '.github/workflows/deploy.yml',
+      '.github/workflows/go-test.yml',
       'public/BUILD',
       'some/where/rules.bzl',
     ])
       expect(goRelevant(path), path).toBe(true);
-    for (const path of ['README.md', 'package.json', 'pnpm-lock.yaml', 'app/routes/index.tsx', 'docs/bazel.md', 'scripts/frontend-build.sh', 'lib/bazelish.ts'])
+    // deploy.yml only calls go-test.yml: a push that edits its other jobs does not wait for Bazel.
+    for (const path of ['README.md', 'package.json', 'pnpm-lock.yaml', 'app/routes/index.tsx', 'docs/bazel.md', 'scripts/frontend-build.sh', 'lib/bazelish.ts', '.github/workflows/deploy.yml'])
       expect(goRelevant(path), path).toBe(false);
     expect(goAnswer(null)).toBe(true);
     expect(goAnswer([])).toBe(false);
@@ -1756,6 +1764,20 @@ describe('go-test on a push that touches no Go', () => {
         const inside = pkg === 'go-services' || pkg === 'bazel' || pkg!.startsWith('go-services/') || pkg!.startsWith('bazel/');
         expect(inside && goRelevant(`${pkg}/BUILD.bazel`), `${file} names //${pkg}`).toBe(true);
       }
+  });
+
+  it('is defined in go-test.yml, which deploy.yml calls with the remote-cache secret', () => {
+    const go = workflow('.github/workflows/go-test.yml');
+    expect(go.on).toEqual({ workflow_call: { secrets: { BAZEL_REMOTE_CACHE: { required: false } } } });
+    expect(go.permissions).toEqual({ contents: 'read' });
+    expect(Object.keys(go.jobs)).toEqual(['go-test']);
+    const caller = workflow('.github/workflows/deploy.yml').jobs['go-test']! as Job & { secrets?: unknown };
+    expect(caller.uses).toBe('./.github/workflows/go-test.yml');
+    expect(caller.needs).toBeUndefined();
+    expect(caller.if).toBeUndefined();
+    expect(caller.permissions).toEqual({ contents: 'read' });
+    expect(caller.secrets).toEqual({ BAZEL_REMOTE_CACHE: '${{ secrets.BAZEL_REMOTE_CACHE }}' });
+    expect(changed.env).toEqual({ BEFORE: '${{ github.event.before }}' });
   });
 
   it('skips the checkout, the cache and Bazel only on go=false, and the job still succeeds either way', () => {
