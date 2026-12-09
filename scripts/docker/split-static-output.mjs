@@ -1,13 +1,15 @@
 #!/usr/bin/env node
 /**
- * Moves the files of Nitro's `.output/public` that are verbatim copies of `public/` into a separate tree, so the
- * Dockerfile can ship them in their own image layer (vite-builder, runner `COPY --link --from=vite-builder
- * /layers/static/ /`).
+ * Moves the files of Nitro's `.output/public` that are verbatim copies of `public/` into a separate tree (Dockerfile
+ * vite-builder: `/static-built`), so they leave the `.output` the image ships.
  *
  * Why: `.output` used to be ONE layer of ~400 MB, and it changes on every commit because the server bundle and the
  * hashed client assets do. So every deploy pushed, and the VPS pulled, the ~350 MB of public/ art, fonts and media
- * that had not changed. Split out (and with their mtimes and owner fixed by the caller), those bytes produce the same
- * layer digest build after build, and only the per-commit remainder is new.
+ * that had not changed. Those bytes now ship in their own layer, built from public/ alone in the cached
+ * `public-static` stage (scripts/docker/static-layer.mjs), and the runner copies them from there. The tree this
+ * script writes does NOT ship: it is what the real build would have shipped, and the `build-gates` stage checks that
+ * the public-static layer equals it file for file (`static-layer.mjs verify`), so the definition below is still the
+ * one that decides what the static layer holds.
  *
  * A file counts as static when `public/<path>` exists and is byte-identical, which is the definition, not a
  * heuristic: anything the build transforms, renames or generates (hashed assets, islands, a service worker the build
