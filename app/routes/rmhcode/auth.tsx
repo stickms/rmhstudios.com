@@ -28,6 +28,8 @@ function AuthContent() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
 
+  const callbackOk = parseCliCallback(callback) !== null;
+
   useEffect(() => {
     if (callback) {
       // parseCliCallback checks the scheme too: `javascript://localhost/…` has hostname `localhost`.
@@ -150,7 +152,7 @@ function AuthContent() {
           {error && <Notice tone="danger" className="mb-6">{error}</Notice>}
           <div className="flex gap-3">
             <Button onClick={handleDeny} variant="default" className="flex-1" disabled={authorizing}>{t("deny", { defaultValue: "Deny" })}</Button>
-            <Button onClick={handleAuthorize} variant="default" className="flex-1" disabled={authorizing || !!error}>
+            <Button onClick={handleAuthorize} variant="default" className="flex-1" disabled={authorizing || !!error || !callbackOk}>
               {authorizing ? <Loader2 className="w-4 h-4 animate-spin" /> : t("authorize", { defaultValue: "Authorize" })}
             </Button>
           </div>

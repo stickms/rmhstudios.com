@@ -24,6 +24,7 @@ import {
   clearsDescription,
   communityGifAltMissing,
 } from '@/lib/communities/alt-required';
+import { recordLinkDomains } from '@/lib/safety/link-risk.server';
 import { resolveEditedGifAlt } from '@/lib/feed/gif-alt';
 import { resolveEditedContentWarning } from '@/lib/feed/content-warning';
 import { pollOptionCount, rankedPollFields } from '@/lib/feed/ranked-poll';
@@ -419,6 +420,9 @@ export const route = apiRoute('/api/rmharks/$id', {
         },
       }),
     ]);
+    // An edit can add a link the post never had: record its domain as a new post does, or the
+    // new-domain warning would never fire for it (S6). Never throws.
+    if (existing.content !== content) await recordLinkDomains(content);
 
     feedEventBus.publishPostEngagement(id, {
       type: 'rmhark.edited',
