@@ -1,33 +1,34 @@
 /**
- * Adaptive Intelligence: the chrome. A 56px ink bar with the wordmark, ten numbered page labels and the Index button; the
- * Index, a directory of the site's page templates that doubles as its contact sheet; the footer colophon; and the
- * 240ms wipe that changes ground on a route change. This is the brand thread: everything inside `<main>` belongs to
- * the page, which wraps itself in `AiPage` and brings its own palette.
+ * Adaptive Intelligence: the chrome. A 56px screen bar with the wordmark, ten numbered page labels and the Index button;
+ * the Index, a directory of the site's page templates; and the footer colophon. This is the brand thread: everything
+ * inside `<main>` belongs to the page, which wraps itself in `AiPage` and names its ground (paper, sheet or screen).
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode, RefObject } from 'react';
 import { Link, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { AI_PAGES, CHROME, pageFor } from './registry';
-import type { AiPageId } from './registry';
+import { AI_PAGES, pageFor } from './registry';
+import type { AiFigure, AiGround, AiPageId } from './registry';
 import { ACCESS_EMAIL } from './shared';
 import './shell.css';
 
 
-/** The wrapper every page renders inside `<main>`: its own ground, ink and accent as a scoped variable group. */
+/** The wrapper every page renders inside `<main>`: `ground` binds the site's tokens (shell.css): paper, sheet or screen. */
 export function AiPage({
   id,
+  ground,
   className = '',
   style,
   children,
 }: {
   id: string;
+  ground: AiGround;
   className?: string;
   style?: CSSProperties;
   children: ReactNode;
 }) {
   return (
-    <div className={`ai-page ai-p-${id} ${className}`.trim()} data-ai-page={id} style={style}>
+    <div className={`ai-page ai-p-${id} ${className}`.trim()} data-ai-page={id} data-ground={ground} style={style}>
       {children}
     </div>
   );
@@ -76,6 +77,26 @@ function useDirectoryNames(): Record<AiPageId, string> {
   };
 }
 
+/** What each page is, in the instrument's vocabulary; literal calls keep the extractor honest. */
+function useFigureNames(): Record<AiFigure, string> {
+  const { t } = useTranslation('c-rmhtech');
+  return {
+    plate: t('dir.figure.plate', { defaultValue: 'plate' }),
+    rack: t('dir.figure.rack', { defaultValue: 'rack' }),
+    datasheet: t('dir.figure.datasheet', { defaultValue: 'datasheet' }),
+    listing: t('dir.figure.listing', { defaultValue: 'listing' }),
+    recorder: t('dir.figure.recorder', { defaultValue: 'recorder' }),
+    verdict: t('dir.figure.verdict', { defaultValue: 'verdict' }),
+    register: t('dir.figure.register', { defaultValue: 'register' }),
+    nomogram: t('dir.figure.nomogram', { defaultValue: 'nomogram' }),
+    floorplan: t('dir.figure.floorplan', { defaultValue: 'floorplan' }),
+    statements: t('dir.figure.statements', { defaultValue: 'statements' }),
+    problems: t('dir.figure.problems', { defaultValue: 'problem set' }),
+    arbor: t('dir.figure.arbor', { defaultValue: 'arbor' }),
+    slip: t('dir.figure.slip', { defaultValue: 'call slip' }),
+  };
+}
+
 /* ── the Index (menu) ────────────────────────────────────────────────────── */
 
 function IndexMenu({
@@ -89,6 +110,7 @@ function IndexMenu({
 }) {
   const { t } = useTranslation('c-rmhtech');
   const names = useDirectoryNames();
+  const figures = useFigureNames();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const here = pageFor(pathname)?.page.id;
   const menu = useRef<HTMLDivElement>(null);
@@ -98,8 +120,12 @@ function IndexMenu({
     if (!open) return;
     const behind = Array.from(document.querySelectorAll<HTMLElement>('.tmc-root main, .tmc-root footer'));
     behind.forEach((el) => el.setAttribute('inert', ''));
+    // The bar's Close button is part of the loop: it sits above the menu, so a pointer or a Tab can reach it.
     const focusables = () =>
-      Array.from(menu.current?.querySelectorAll<HTMLElement>('a[href], button') ?? []).filter((el) => !el.hidden);
+      [
+        ...Array.from(menu.current?.querySelectorAll<HTMLElement>('a[href], button') ?? []),
+        ...(toggleRef.current ? [toggleRef.current] : []),
+      ].filter((el) => !el.hidden);
     (menu.current?.querySelector<HTMLElement>('[aria-current="page"]') ?? focusables()[0])?.focus();
     const toggle = toggleRef.current;
     const onKey = (e: KeyboardEvent) => {
@@ -132,8 +158,9 @@ function IndexMenu({
     <div id="ai-index" ref={menu} className="ai-index" hidden={!open}>
       <nav className="ai-index-in" aria-label={t('nav.index-label', { defaultValue: 'Index of pages' })}>
         <p className="ai-index-lede">
-          {t('dir.lede', {
-            defaultValue: 'Fourteen kinds of page, each with its own ground and its own type. The swatch is the ground and the accent.',
+          {t('dir.lede-2', {
+            defaultValue:
+              'Fourteen pages, one recording, on chart paper or on the instrument’s screen.',
           })}
         </p>
         <ol className="ai-index-list">
@@ -147,19 +174,10 @@ function IndexMenu({
               >
                 <span className="ai-index-no">{String(i + 1).padStart(2, '0')}</span>
                 <span className="ai-index-name">{names[p.id]}</span>
-                <span className="ai-index-face">
-                  {t('dir.set-in', { defaultValue: 'Set in {{face}}', face: p.face })}
-                </span>
-                <span className="ai-index-sw" aria-hidden="true">
-                  <i style={{ background: p.ground }} />
-                  <i style={{ background: p.accent }} />
-                </span>
+                <span className="ai-index-figure">{figures[p.figure]}</span>
+                <span className="ai-index-sw" data-ground={p.ground} aria-hidden="true" />
                 <span className="ai-index-state">
-                  {here === p.id
-                    ? t('dir.here', { defaultValue: 'You are here' })
-                    : p.shipped
-                      ? ''
-                      : t('dir.soon', { defaultValue: 'Redesign pending' })}
+                  {here === p.id ? t('dir.here', { defaultValue: 'You are here' }) : ''}
                 </span>
               </Link>
             </li>
@@ -179,7 +197,6 @@ export function Bar() {
   const { t } = useTranslation('c-rmhtech');
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const nav = useNav();
-  const accent = pageFor(pathname)?.accent ?? CHROME.text;
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
   const close = useCallback(() => setOpen(false), []);
@@ -187,7 +204,7 @@ export function Bar() {
 
   return (
     <>
-      <header className="ai-bar" style={{ '--p-accent': accent } as CSSProperties}>
+      <header className="ai-bar" data-open={open || undefined}>
         <div className="ai-bar-in">
           <Link
             className="ai-brand"
@@ -219,42 +236,13 @@ export function Bar() {
             {open ? t('nav.close', { defaultValue: 'Close' }) : t('nav.index', { defaultValue: 'Index' })}
           </button>
         </div>
-        <div className="ai-bar-rule" aria-hidden="true" />
+        <div className="ai-bar-rule" aria-hidden="true">
+          {/* Remounted per path, so the pulse runs once on every navigation (shell.css, the bar rule). */}
+          <span key={pathname} className="ai-bar-pulse" />
+        </div>
       </header>
       <IndexMenu open={open} onClose={close} toggleRef={toggle} />
     </>
-  );
-}
-
-/* ── route wipe ──────────────────────────────────────────────────────────── */
-
-/**
- * On a route change the arriving page's ground sweeps down from the bar for 240ms (CSS). Nothing renders on first load
- * and nothing under reduced motion, so server HTML is never covered; it removes itself when the animation ends.
- */
-export function RouteWipe() {
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const first = useRef(true);
-  const [wipe, setWipe] = useState<{ key: number; ground: string } | null>(null);
-  useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    setWipe((w) => ({ key: (w?.key ?? 0) + 1, ground: pageFor(pathname)?.page.ground ?? CHROME.ink }));
-    const timer = window.setTimeout(() => setWipe(null), 600);
-    return () => window.clearTimeout(timer);
-  }, [pathname]);
-  if (!wipe) return null;
-  return (
-    <div
-      key={wipe.key}
-      className="ai-wipe"
-      aria-hidden="true"
-      style={{ background: wipe.ground }}
-      onAnimationEnd={() => setWipe(null)}
-    />
   );
 }
 
@@ -307,9 +295,9 @@ export function Footer() {
           </nav>
         </div>
         <p className="ai-foot-set">
-          {t('footer.set', {
+          {t('footer.set-2', {
             defaultValue:
-              'Set in Fraunces for the name, Literata for running text and IBM Plex Mono for data. Every page template has a display face of its own; the Index names them.',
+              'Set in Fraunces, Literata and DM Mono.',
           })}
         </p>
         <div className="ai-foot-base">

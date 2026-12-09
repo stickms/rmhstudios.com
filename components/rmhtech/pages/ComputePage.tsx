@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { useRungText } from '../rungs';
 import { AiPage } from '../Shell';
+import { SpikeRule } from '../SpikeRule';
 import { Eq, Mi, Mn, Mo, Sub } from '../Math';
 import { Pow } from '../Pow';
 import { COMPUTE_DEFAULTS, RUNGS, estimateCompute, formatSi, rungEstimate } from '@/lib/adaptive-intelligence/compute';
@@ -264,12 +265,13 @@ export default function ComputePage() {
     </div>
   );
   return (
-    <AiPage id="compute">
+    <AiPage id="compute" ground="paper">
       <div className="cp">
         <header className="cp-head">
-          <h1 className="cp-title">
-            {t('compute.hero.title', { defaultValue: 'Compute budget' })}
-          </h1>
+          <div>
+            <h1 className="cp-title">{t('compute.hero.title', { defaultValue: 'Compute budget' })}</h1>
+            <SpikeRule />
+          </div>
           <p className="cp-lede">
             {t('compute.hero.line', {
               defaultValue:

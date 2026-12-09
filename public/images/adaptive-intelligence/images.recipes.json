@@ -1,5 +1,18 @@
 [
   {
+    "id": "cajal-purkinje",
+    "source": "public/images/adaptive-intelligence/cajal-purkinje.jpg",
+    "width": 440,
+    "seed": 1899,
+    "steps": [
+      { "op": "crop", "x": 0.245, "y": 0.012, "w": 0.715, "h": 0.97 },
+      { "op": "grayscale" },
+      { "op": "levels", "black": 40, "white": 150, "gamma": 0.8 },
+      { "op": "duotone", "shadow": "#0d2e27", "highlight": "#f5f7f3" }
+    ],
+    "outputs": [{ "path": "public/images/adaptive-intelligence/cajal-purkinje", "widths": [440], "quality": { "webp": 66 } }]
+  },
+  {
     "id": "atkins-plate",
     "source": "public/images/adaptive-intelligence/atkins-plate.jpg",
     "width": 1000,
@@ -7,10 +20,8 @@
     "steps": [
       { "op": "crop", "x": 0.012, "y": 0.012, "w": 0.94, "h": 0.976 },
       { "op": "resize", "width": 1000 },
-      { "op": "levels", "black": 80, "white": 222, "gamma": 0.62 },
-      { "op": "duotone", "shadow": "#0b2f7c", "highlight": "#f3f6ff" },
-      { "op": "grain", "amount": 0.03, "size": 1.1, "seed": 7 }
+      { "op": "levels", "black": 6, "white": 250, "gamma": 1 }
     ],
-    "outputs": [{ "path": "public/images/adaptive-intelligence/atkins-plate", "widths": [1000], "quality": { "webp": 62 } }]
+    "outputs": [{ "path": "public/images/adaptive-intelligence/atkins-plate", "widths": [1000], "quality": { "webp": 66 } }]
   }
 ]

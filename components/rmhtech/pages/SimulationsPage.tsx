@@ -11,6 +11,7 @@ import { useId } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { AiPage } from '../Shell';
+import { SpikeRule } from '../SpikeRule';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { useSimulations } from '../simulations';
 import { Pow } from '../Pow';
@@ -91,7 +92,7 @@ function Plate({
   // The sequence: networks of 1,000 synapses per neuron at 5 Hz, dt 0.1 ms: F = N (1e4 + 1000 * 5 * 10) = 6e4 N.
   const band = (off: number) => [X0, X1].map((x) => `${X(x).toFixed(1)} ${Y(x + Math.log10(6e4) + off).toFixed(1)}`);
   const open = [rungById('mouse'), rungById('human')].map((r) => ({ r, ...point(r, 0.1) }));
-  const fs = compact ? 10 : 11;
+  const fs = 11;
   const tx = (v: number) => (compact && v % 2 !== 0 ? null : <Pow n={v} />);
   const ty = (v: number) => (compact && v % 3 !== 1 ? null : <Pow n={v} />);
   return (
@@ -283,10 +284,14 @@ export default function SimulationsPage() {
   };
   const order: SimulationId[] = ['brunel-2000', 'potjans-diesmann', 'c-elegans', 'hh-dt-study', 'neuromorphic-port'];
   return (
-    <AiPage id="simulations">
+    <AiPage id="simulations" ground="paper">
       <div className="hr">
         <header className="hr-head">
-          <h1 className="hr-title">{t('sims.hero.title', { defaultValue: 'Simulations' })}</h1>
+          <div>
+            <p className="ai-kicker">{t('sims.kicker-2', { defaultValue: 'Size against cost' })}</p>
+            <h1 className="hr-title">{t('sims.hero.title', { defaultValue: 'Simulations' })}</h1>
+            <SpikeRule />
+          </div>
           <p className="hr-lede">
             {t('sims.hero.line', {
               defaultValue:
@@ -301,7 +306,7 @@ export default function SimulationsPage() {
             <Plate compact names={names} labels={labels} />
           </div>
           <figcaption className="hr-cap">
-            <span className="hr-cap-n">{t('simsidx.fig2', { defaultValue: 'Plate I.' })}</span>{' '}
+            <span className="hr-cap-n">{t('simsidx.fig2-b', { defaultValue: 'Fig. 1.' })}</span>{' '}
             {t('simsidx.cap2', {
               defaultValue:
                 'The five studies by size and cost. The dotted line is the scale ladder, one neuron to a human brain, and the band is the networks of 1,000 synapses per neuron at 5 Hz. Disc area grows with the memory the network needs; the open rings are rungs of the scale ladder with no study yet. Each study is placed at its rung’s network and its own time step; the hatched disc is the neuromorphic port, drawn at the Brunel network it starts from with a 1 ms chip step and one byte per synapse. The vertical line through the Hodgkin–Huxley disc spans its sweep of time steps, 0.2 to 0.01 ms.',
