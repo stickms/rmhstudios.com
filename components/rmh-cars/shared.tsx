@@ -109,6 +109,8 @@ export function Cta({ to, children, variant = 'gilt' }: { to: CarsTo; children: 
  * them. If the page takes longer than `WIPE_HOLD_MAX_MS` the doors open anyway, so a slow load never leaves them shut.
  * The open removes the wipe when it ends (with a 600ms backstop counted from the open, not from the close).
  */
+export const WIPE_HOLD_MAX_MS = 2500;
+
 export function PageWipe() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const rendered = useRouterState({ select: (s) => (s.resolvedLocation ?? s.location).pathname });
