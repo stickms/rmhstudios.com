@@ -12,15 +12,15 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
-import { motionStill } from '@/lib/appearance/prefs';
 import { RUNGS, formatSi, rungEstimate } from '@/lib/adaptive-intelligence/compute';
 import { BRUNEL_MINI, brunelRaster, hhRun } from '@/lib/adaptive-intelligence/neuro';
 import type { Raster } from '@/lib/adaptive-intelligence/neuro';
 import { AiPage } from '../Shell';
+import { PlateFigure, SpikeRule } from '../SpikeRule';
 import { Odometer, ODO_WHEELS, setOdometer } from '../Odometer';
 import { Plot } from '../plot';
 import { useReveal } from '../motion/useReveal';
-import { prefersReducedMotion } from '../motion/prefers';
+import { useStill } from '../motion/prefers';
 import { useRungText } from '../rungs';
 import { useSimulations } from '../simulations';
 import './home.css';
@@ -82,6 +82,7 @@ function Hero() {
           {t('home.hero-heading-count', { defaultValue: 'Eighty-six billion neurons.' })}{' '}
           <em>{t('home.hero-we-one', { defaultValue: 'We start with one.' })}</em>
         </h1>
+        <SpikeRule />
         <p className="ai-lede">
           {t('home.hero-sub', {
             defaultValue:
@@ -97,26 +98,22 @@ function Hero() {
           </Link>
         </p>
       </div>
-      <figure className="ai-plate">
-        <img
-          src="/images/adaptive-intelligence/cajal-purkinje.webp"
-          alt={t('home.plate.alt', {
-            defaultValue:
-              'Cajal’s ink drawing of two Purkinje cells, each a dark cell body with a dense fan of branches above it, among small granule cells.',
-          })}
-          width={432}
-          height={684}
-          fetchPriority="high"
-          decoding="async"
-          suppressHydrationWarning
-        />
-        <figcaption>
-          {t('home.plate.caption', {
-            defaultValue:
-              'Purkinje cells (A) and granule cells (B) of the pigeon cerebellum. Santiago Ramón y Cajal, 1899. Instituto Cajal, Madrid.',
-          })}
-        </figcaption>
-      </figure>
+      <PlateFigure
+        className="ai-plate"
+        label={t('home.plate.label', { defaultValue: 'Fig. 1 · Ch. 1' })}
+        src="/images/adaptive-intelligence/cajal-purkinje.webp"
+        alt={t('home.plate.alt', {
+          defaultValue:
+            'Cajal’s ink drawing of two Purkinje cells, each a dark cell body with a dense fan of branches above it, among small granule cells.',
+        })}
+        width={437}
+        height={694}
+        eager
+        source={t('home.plate.caption-2', {
+          defaultValue:
+            'Purkinje cells (A) and granule cells (B) of the pigeon cerebellum. Santiago Ramón y Cajal, 1899. Instituto Cajal, Madrid. Public domain.',
+        })}
+      />
       <div className="ai-hero-count">
         <Odometer className="ai-odo--hero" />
         <p className="ai-hero-unit">
@@ -240,14 +237,17 @@ function RasterPlot({ raster }: { raster: Raster }) {
   const Hh = 240;
   const from = raster.T - 200;
   const d = useMemo(() => {
-    const parts: string[] = [];
+    const exc: string[] = [];
+    const inh: string[] = [];
     for (const [time, i] of raster.spikes) {
       if (time < from || i % 3 !== 0) continue;
       const x = 46 + ((time - from) / 200) * (W - 46 - 12);
       const y = 12 + (i / raster.n) * (Hh - 12 - 36);
-      parts.push(`M${x.toFixed(1)} ${y.toFixed(1)}v1.6`);
+      // inhibitory cells (the last fifth) are the second pen: indigo, with a longer tick
+      if (i >= raster.nE) inh.push(`M${x.toFixed(1)} ${y.toFixed(1)}v3.4`);
+      else exc.push(`M${x.toFixed(1)} ${y.toFixed(1)}v1.6`);
     }
-    return parts.join('');
+    return { exc: exc.join(''), inh: inh.join('') };
   }, [raster, from]);
   return (
     <svg
@@ -273,7 +273,13 @@ function RasterPlot({ raster }: { raster: Raster }) {
           {t('home.raster.y', { defaultValue: 'neuron' })}
         </text>
       </g>
-      <path className="ai-raster" d={d} />
+      <path className="ai-raster" d={d.exc} />
+      <path className="ai-raster ai-raster--inh" d={d.inh} />
+      <g className="ai-plot-axis" aria-hidden="true">
+        <text x={W - 12} y="9" textAnchor="end" className="ai-raster-key">
+          {t('home.raster.key', { defaultValue: 'excitatory · inhibitory (long, indigo)' })}
+        </text>
+      </g>
     </svg>
   );
 }
@@ -508,11 +514,7 @@ function Close() {
 
 export default function HomePage() {
   const ref = useRef<HTMLDivElement>(null);
-  const [still, setStill] = useState(false);
-
-  useEffect(() => {
-    setStill(prefersReducedMotion() || motionStill());
-  }, []);
+  const still = useStill();
 
   useReveal(ref);
 
@@ -561,7 +563,7 @@ export default function HomePage() {
   }, [still]);
 
   return (
-    <AiPage id="index">
+    <AiPage id="index" ground="paper">
       <div ref={ref} className="ai-idx" data-still={still ? '' : undefined}>
         <Ruler />
         <div className="ai-idx-main">

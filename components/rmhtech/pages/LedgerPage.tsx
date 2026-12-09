@@ -12,6 +12,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { AiPage } from '../Shell';
+import { SpikeRule } from '../SpikeRule';
 import { useReveal } from '../motion/useReveal';
 import { LEDGER_HASHES, LEDGER_ROWS, chainHashes } from '@/lib/adaptive-intelligence/ledger';
 import type { LedgerRow } from '@/lib/adaptive-intelligence/ledger';
@@ -85,11 +86,14 @@ export default function LedgerPage() {
   );
 
   return (
-    <AiPage id="ledger">
+    <AiPage id="ledger" ground="paper">
       <div ref={root} className="lg">
         <header className="lg-head">
           <p className="lg-kicker">{t('ledger.kicker', { defaultValue: 'Account book of runs · append only' })}</p>
-          <h1 className="lg-title">{t('ledger.hero.title', { defaultValue: 'The Ledger' })}</h1>
+          <div>
+            <h1 className="lg-title">{t('ledger.hero.title', { defaultValue: 'The Ledger' })}</h1>
+            <SpikeRule />
+          </div>
           <p className="lg-lede">
             {t('ledger.hero.line', {
               defaultValue:

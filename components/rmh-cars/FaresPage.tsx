@@ -14,6 +14,7 @@ import { FARE_RATES, MAX_TIP_CENTS, PAYOUT_RATES, TIP_PERCENTS, fareBreakdown, f
 import { METER_DEFAULT, METER_LIMITS, SEGMENTS, meterDigits, meterReading } from '@/lib/rmh-cars/meter';
 import type { RideClassId } from '@/lib/rideshare/classes';
 import { Cta } from './shared';
+import { Crown } from './ornament';
 import { useModels } from './models';
 import { SAMPLE_TRIPS, tripLabel } from './trips';
 
@@ -144,7 +145,7 @@ export function FaresPage() {
         <header className="fr-head">
           <p className="fr-kicker">{t('fares-kicker', { defaultValue: 'The tariff' })}</p>
           <h1 className="fr-h1">{t('fares-h1', { defaultValue: 'RMH Cars hire tariff' })}</h1>
-          <p className="fr-sum">
+          <p className="fr-sum" dir="auto">
             {t('fares-line', {
               defaultValue: '({{base}} + {{perKm}} a km + {{perMin}} a minute) × the class, never less than {{min}}. Shown before you book, charged after you arrive.',
               base: formatUsd(FARE_RATES.baseCents),
@@ -226,8 +227,9 @@ export function FaresPage() {
           </div>
         </section>
 
-        <article className="fr-strip">
+        <article className="fr-strip rmhc-paper">
           <header className="fr-strip-head">
+            <Crown className="fr-crown" />
             <p className="fr-strip-title">{t('fares-strip-title', { defaultValue: 'Receipt' })}</p>
             <p>{t('fares-strip-sub', { defaultValue: 'Your trip, added up' })}</p>
           </header>

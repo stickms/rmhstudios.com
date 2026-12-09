@@ -201,9 +201,9 @@ export function BibliographyPage() {
           className="bb-title"
           eyebrow={t('bib.eyebrow', { defaultValue: 'References' })}
           title={<span className="bb-h1">{t('bib.title', { defaultValue: 'Annotated bibliography' })}</span>}
-          lede={t('bib.lede', {
+          lede={t('bib.lede-v2', {
             defaultValue:
-              'Every work this site cites is real and published. RMH Deeplink is not. Check any claim here against the original before relying on it; where we were not sure of a volume or page number we left it out.',
+              'Every work this site cites is published. Check any claim here against the original before relying on it. Where we were not sure of a volume or page number we left it out.',
           })}
         />
         {/* A picture, not a control: the decade chips below do the picking, so no 15px-wide bars to hit. */}

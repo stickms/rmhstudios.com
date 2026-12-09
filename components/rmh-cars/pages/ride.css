@@ -1,31 +1,33 @@
 /* RMH Cars rider app (/rmh-cars/ride), design doc 5.9. A night map fills the screen; one sheet carries the whole
    request. The fare is the biggest thing on it. Also loaded by the driver app, whose trip pane reuses the fare, pin and
-   map pieces below (they read --pg-* so they take the cockpit's palette there). Faces: DM Sans for the sheet, DM Mono
-   500 for figures. Both are preloaded by the route head; the fallbacks are metric-near system faces. */
+   map pieces below (they read --pg-* so they take the same site group there). The site scheme (rmh-cars.css): lacquer
+   ground, a panel sheet, a gilt route line, claret for the one action. Faces: Lora for controls, Marcellus SC for titles
+   and class names, DM Mono for figures. */
 
 .rmhc-root .rd-app {
   --rd-sheet-w: 420px;
   --site-bg: var(--pg-bg);
   --site-bg-subtle: var(--pg-panel);
   --site-surface: var(--pg-panel);
-  --site-surface-hover: #27394a;
-  --site-surface-active: #2f4458;
+  --site-surface-hover: #35242b;
+  --site-surface-active: #3f2c34;
   --site-border: var(--pg-line);
   --site-text: var(--pg-ink);
   --site-text-muted: var(--pg-muted);
-  --site-accent: var(--pg-accent);
-  --site-accent-hover: #ffd35c;
-  --site-accent-fg: var(--pg-accent-ink);
+  --site-accent: var(--pg-fill);
+  --site-accent-hover: #84192d;
+  --site-accent-fg: var(--pg-fill-ink);
   --site-success: var(--pg-ok);
-  --site-success-fg: #0b1a10;
+  --site-success-fg: #180a0e;
   --site-warning: var(--pg-accent);
   --site-danger: var(--pg-danger);
-  --site-radius: 0;
-  --site-radius-sm: 0;
-  --site-control-radius: 0;
+  --site-radius: 2px;
+  --site-radius-sm: 2px;
+  --site-control-radius: 2px;
   --site-media-ink: var(--pg-ink);
-  --rd-sans: 'DM Sans', 'Helvetica Neue', Arial, sans-serif;
-  --rd-mono: 'DM Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --rd-sans: var(--c-font-text);
+  --rd-display: var(--c-font-display);
+  --rd-mono: var(--c-font-mono);
   position: relative;
   display: grid;
   grid-template-columns: var(--rd-sheet-w) minmax(0, 1fr);
@@ -56,7 +58,7 @@
   padding: calc(var(--c-nav-h) + env(safe-area-inset-top, 0px) + 40px) 20px 56px;
   background: var(--pg-bg);
   color: var(--pg-ink);
-  font-family: 'DM Sans', 'Helvetica Neue', Arial, sans-serif;
+  font-family: var(--c-font-text);
 }
 
 /* ── the sheet ── */
@@ -83,21 +85,21 @@
 
 .rmhc-root .rd-title {
   margin: 0;
-  font-family: var(--rd-sans);
+  font-family: var(--rd-display);
   font-size: 28px;
-  font-weight: 700;
+  font-weight: 400;
   line-height: 1.1;
-  letter-spacing: -0.01em;
+  letter-spacing: 0.02em;
   color: var(--pg-ink);
 }
 
 .rmhc-root .rd-eyebrow {
   margin: 0 0 6px;
-  font-family: var(--rd-mono);
-  font-size: 12px;
-  font-weight: 500;
+  font-family: var(--rd-display);
+  font-size: 14px;
+  font-weight: 400;
   letter-spacing: 0.08em;
-  text-transform: uppercase;
+  text-transform: lowercase;
   color: var(--pg-muted);
 }
 
@@ -114,11 +116,11 @@
 .rmhc-root .rd-step > legend {
   margin: 0;
   padding: 0;
-  font-family: var(--rd-mono);
-  font-size: 12px;
-  font-weight: 500;
+  font-family: var(--rd-display);
+  font-size: 14px;
+  font-weight: 400;
   letter-spacing: 0.08em;
-  text-transform: uppercase;
+  text-transform: lowercase;
   color: var(--pg-muted);
 }
 
@@ -183,16 +185,19 @@
   background: var(--pg-panel);
   border: 1px solid var(--pg-line);
   cursor: pointer;
-  transition: transform 160ms ease, border-color 160ms ease, background-color 160ms ease;
+  transition:
+    transform var(--c-t-hover) var(--c-ease),
+    border-color var(--c-t-hover) var(--c-ease),
+    background-color var(--c-t-hover) var(--c-ease);
 }
 
 .rmhc-root .rd-class:hover {
-  background: #27394a;
+  background: #35242b;
 }
 
 .rmhc-root .rd-class[data-on='yes'] {
   transform: translateY(-4px);
-  background: #243747;
+  background: var(--pg-board);
   border-color: var(--pg-accent);
   box-shadow: inset 0 0 0 1px var(--pg-accent);
 }
@@ -212,7 +217,7 @@
   block-size: 20px;
   font-size: 13px;
   font-weight: 700;
-  color: var(--pg-accent-ink);
+  color: var(--pg-bg);
 }
 
 .rmhc-root .rd-class[data-on='yes'] .rd-class-tick {
@@ -227,14 +232,14 @@
   background: var(--pg-bg);
 }
 
-/* The class's ancestor picture, drawn to the app's two colours at build time (scripts/gen-rmh-cars-ride-cards.mjs). */
+/* The class's ancestor picture, toned to the albumen ramp at build time (scripts/gen-rmh-cars-pictures.mjs). */
 .rmhc-root .rd-class-car img {
   display: block;
   inline-size: 100%;
   block-size: 100%;
   object-fit: cover;
   opacity: 0.86;
-  transition: opacity 160ms ease;
+  transition: opacity var(--c-t-hover) var(--c-ease);
 }
 
 .rmhc-root .rd-class:hover .rd-class-car img,
@@ -244,8 +249,9 @@
 
 .rmhc-root .rd-class-name {
   margin-block-start: 8px;
-  font-weight: 700;
-  font-size: 15px;
+  font-family: var(--rd-display);
+  font-size: 14px;
+  letter-spacing: 0.06em;
 }
 
 .rmhc-root .rd-class-seats {
@@ -257,7 +263,7 @@
   font-family: var(--rd-mono);
   font-weight: 500;
   font-size: 15px;
-  color: var(--pg-accent);
+  color: var(--pg-ink);
   font-variant-numeric: tabular-nums;
 }
 
@@ -290,11 +296,11 @@
 
 .rmhc-root .rd-fare-label {
   margin: 0;
-  font-family: var(--rd-mono);
-  font-size: 12px;
-  font-weight: 500;
+  font-family: var(--rd-display);
+  font-size: 14px;
+  font-weight: 400;
   letter-spacing: 0.08em;
-  text-transform: uppercase;
+  text-transform: lowercase;
   color: var(--pg-muted);
 }
 
@@ -385,6 +391,17 @@
   border-block-start: 1px solid var(--pg-line);
 }
 
+/* The sheet scrolls under the fare: the last lines above it fade into the lacquer instead of being cut by the rule. */
+.rmhc-root .rd-request::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 100%;
+  block-size: 20px;
+  background: linear-gradient(to top, var(--pg-bg), rgb(24 10 14 / 0));
+  pointer-events: none;
+}
+
 .rmhc-root .rd-go {
   display: inline-flex;
   align-items: center;
@@ -393,15 +410,16 @@
   inline-size: 100%;
   min-block-size: 56px;
   padding: 0 20px;
-  font: 700 17px/1 var(--rd-sans);
-  color: var(--pg-accent-ink);
-  background: var(--pg-accent);
-  border: 0;
+  font: 400 15px/1 var(--rd-display);
+  letter-spacing: 0.1em;
+  color: var(--pg-fill-ink);
+  background: var(--pg-fill);
+  border: 1px solid var(--pg-accent);
   cursor: pointer;
 }
 
 .rmhc-root .rd-go:hover:not(:disabled) {
-  background: #ffd35c;
+  background: #84192d;
 }
 
 .rmhc-root .rd-go:disabled {
@@ -412,7 +430,7 @@
 }
 
 .rmhc-root .rd-go:focus-visible {
-  outline: 3px solid var(--pg-ink);
+  outline: 2px solid var(--pg-accent);
   outline-offset: 3px;
 }
 
@@ -499,7 +517,7 @@
   z-index: 1;
   min-inline-size: 0;
   min-block-size: 0;
-  background: #0f171e;
+  background: #100609;
 }
 
 .rmhc-root .rd-mapwrap > div {
@@ -507,7 +525,7 @@
 }
 
 .rmhc-root .rd-mapwrap .maplibregl-ctrl-attrib {
-  background: rgb(22 33 43 / 0.82);
+  background: rgb(24 10 14 / 0.85);
   color: var(--pg-muted);
 }
 
@@ -527,16 +545,16 @@
   border-radius: 50%;
   corner-shape: round;
   background: #7fe0a6;
-  border: 4px solid #0f171e;
+  border: 4px solid #180a0e;
   box-shadow: 0 0 0 2px #7fe0a6;
 }
 
 .rmhc-root .rd-pin-to {
   inline-size: 20px;
   block-size: 20px;
-  background: #ffc533;
-  border: 4px solid #0f171e;
-  box-shadow: 0 0 0 2px #ffc533;
+  background: #d4af5a;
+  border: 4px solid #180a0e;
+  box-shadow: 0 0 0 2px #d4af5a;
 }
 
 .rmhc-root .rd-pin-car {
@@ -544,10 +562,10 @@
   block-size: 30px;
   border-radius: 50%;
   corner-shape: round;
-  color: #16212b;
-  background: #ffffff;
-  border: 3px solid #16212b;
-  box-shadow: 0 0 0 2px #ffffff;
+  color: #180a0e;
+  background: #f2ead6;
+  border: 3px solid #180a0e;
+  box-shadow: 0 0 0 2px #f2ead6;
 }
 
 .rmhc-root .rd-map-live {
@@ -661,4 +679,9 @@
   .rmhc-root .rd-class {
     transition: none;
   }
+}
+
+/* The same still path under the Globe motion setting Still. */
+html[data-jelly-motion='still'] .rmhc-root .rd-class {
+  transition: none;
 }

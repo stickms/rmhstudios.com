@@ -5,7 +5,7 @@
  * would only re-throw it.
  */
 import { useCallback, useEffect, useRef } from 'react';
-import { useRouter } from '@tanstack/react-router';
+import { Link, useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { reportClientError } from '@/lib/client-errors';
 import { orFallback } from '@/lib/errors/settle';
@@ -15,7 +15,15 @@ import { Cta } from './shared';
 /** A coach door drawn in the chrome colours: shut with a keyhole, or ajar (the error page). */
 function DoorMark({ ajar = false }: { ajar?: boolean }) {
   return (
-    <svg className="rmhc-status-door" viewBox="0 0 120 160" aria-hidden="true" focusable="false" fill="none" stroke="#d4af5a" strokeWidth="1.5">
+    <svg
+      className="rmhc-status-door"
+      viewBox="0 0 120 160"
+      aria-hidden="true"
+      focusable="false"
+      fill="none"
+      stroke="#d4af5a"
+      strokeWidth="1.5"
+    >
       <path d="M12 156V52a48 48 0 0 1 96 0v104z" />
       <path d="M20 156V54a40 40 0 0 1 80 0v102" strokeOpacity="0.5" />
       {ajar ? (
@@ -48,7 +56,9 @@ export function CarsErrorPage({ error, reset }: { error: unknown; reset?: () => 
   resetRef.current = reset;
 
   const retry = useCallback(() => {
-    void orFallback(() => router.invalidate(), undefined, { source: 'rmh-cars:retry' }).then(() => resetRef.current?.());
+    void orFallback(() => router.invalidate(), undefined, { source: 'rmh-cars:retry' }).then(() =>
+      resetRef.current?.(),
+    );
   }, [router]);
 
   useEffect(() => {
@@ -61,7 +71,9 @@ export function CarsErrorPage({ error, reset }: { error: unknown; reset?: () => 
       <div className="rmhc-wrap">
         <div className="rmhc-frame rmhc-status-panel">
           <DoorMark ajar />
-          <h1 className="rmhc-title">{t('status-error-door', { defaultValue: 'The door is ajar, and something is wrong.' })}</h1>
+          <h1 className="rmhc-title">
+            {t('status-error-door', { defaultValue: 'The door is ajar, and something is wrong.' })}
+          </h1>
           <p className="rmhc-lede">
             {t('status-error-line', { defaultValue: 'This page failed to load. Try again, or return to the Mews.' })}
           </p>
@@ -89,7 +101,8 @@ export function CarsNotFoundPage() {
           <h1 className="rmhc-title">{t('status-missing-door', { defaultValue: 'The door is closed.' })}</h1>
           <p className="rmhc-lede">
             {t('status-missing-line-door', {
-              defaultValue: 'The page you asked for is not in the Mews. The yard and the showroom are both a door away.',
+              defaultValue:
+                'The page you asked for is not in the Mews. The yard and the showroom are both a door away.',
             })}
           </p>
           <div className="rmhc-hero-actions">
@@ -97,6 +110,42 @@ export function CarsNotFoundPage() {
             <Cta to="/rmh-cars/models" variant="line">
               {t('status-showroom', { defaultValue: 'Open the showroom' })}
             </Cta>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Ride and Drive signed out: the same shut coach door as the not-found page, with the one way in. The wording is the
+ * app's own (its keys stay in its namespace); the link carries the reader back to the app after signing in.
+ */
+export function CarsSignIn({
+  title,
+  description,
+  actionLabel,
+  callbackURL,
+  className,
+}: {
+  title: string;
+  description: string;
+  actionLabel?: string;
+  callbackURL: string;
+  className?: string;
+}) {
+  const { t } = useTranslation('common');
+  return (
+    <section className={`rmhc-status${className ? ` ${className}` : ''}`}>
+      <div className="rmhc-wrap">
+        <div className="rmhc-frame rmhc-status-panel">
+          <DoorMark />
+          <h1 className="rmhc-title">{title}</h1>
+          <p className="rmhc-lede">{description}</p>
+          <div className="rmhc-hero-actions">
+            <Link to="/login" search={{ callbackURL }} className="rmhc-cta rmhc-cta-gilt">
+              {actionLabel ?? t('sign-in', { defaultValue: 'Sign in' })}
+            </Link>
           </div>
         </div>
       </div>

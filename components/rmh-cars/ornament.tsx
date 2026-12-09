@@ -48,15 +48,15 @@ export function GiltDefs() {
 
 
 /** A coach-door crown: band, five points with pearls and a cross. */
-export function Crown({ className }: { className?: string }) {
+export function Crown({ className, solid = false }: { className?: string; solid?: boolean }) {
   return (
     <svg viewBox="0 0 64 44" className={className} aria-hidden="true" focusable="false">
-      <g fill="none" stroke="url(#rmhc-gilt)" strokeLinejoin="round" strokeLinecap="round">
+      <g fill="none" stroke={solid ? 'currentColor' : 'url(#rmhc-gilt)'} strokeLinejoin="round" strokeLinecap="round">
         <path d="M9 34 L5 15 L18 25 L24 10 L32 23 L40 10 L46 25 L59 15 L55 34 Z" strokeWidth="1.8" data-draw="" pathLength={1} />
         <path d="M9 34 H55 V40 H9 Z" strokeWidth="1.8" data-draw="" pathLength={1} />
         <path d="M32 2 V9 M28.5 5.5 H35.5" strokeWidth="1.6" data-draw="" pathLength={1} />
       </g>
-      <g fill="url(#rmhc-boss)">
+      <g fill={solid ? 'currentColor' : 'url(#rmhc-boss)'}>
         <circle cx="5" cy="15" r="2.4" />
         <circle cx="24" cy="10" r="2.4" />
         <circle cx="40" cy="10" r="2.4" />

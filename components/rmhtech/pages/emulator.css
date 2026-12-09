@@ -1,23 +1,21 @@
-/* /adaptive-intelligence/emulator: a strip-chart recorder. Instrument grey housing, a column of chart paper with a fine
-   grid, one signal blue. Contrast on housing #d6d6d2: ink #111 13.0, muted #4a4a47 6.1, blue #1740e0 5.1. On the paper
-   #f7f4ea: ink 16.7, muted 8.0, blue 6.6, white on blue 7.4. The chart grid is decoration. */
+/* /adaptive-intelligence/emulator: a strip-chart recorder (the site scheme: shell.css). The housing is the chart paper; the
+   chart is a sheet with a denser grid, 4px minor and 48px major in verdigris; stage keys are screen with phosphor for the
+   active stage (its number stays). Pen 1 verdigris draws the budget, pen 2 indigo the marked population of the raster.
+   Fraunces 800 for the title, DM Mono for annotations and the typed Ledger line. */
 .ai-p-emulator {
-  --p-bg: #d6d6d2;
-  --p-ink: #111111;
-  --p-mute: #4a4a47;
-  --p-accent: #1740e0;
-  --p-paper: #f7f4ea;
-  --p-pmute: #4a4a47;
-  --p-display: 'Overpass Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
-  color-scheme: light;
+  --p-paper: var(--ai-sheet);
+  --p-pmute: var(--ai-meta);
 }
-.tmc-root .ai-p-emulator :where(h1, h2),
+.tmc-root .ai-p-emulator :where(h1, h2) {
+  font-family: var(--p-display);
+  font-weight: 800;
+}
 .em-tick-chip,
 .em-keys a {
-  font-family: var(--p-display);
+  font-family: var(--ai-font-mono);
 }
 .tmc-root .ai-p-emulator :where(h1, h2):lang(ar) {
-  font-family: 'IBM Plex Sans Arabic', var(--ai-text);
+  font-family: var(--ai-font-arabic);
 }
 .em {
   max-inline-size: 1180px;
@@ -38,17 +36,17 @@
   }
 }
 .em-kicker {
-  font: 500 12px/1.4 var(--p-display);
+  font: 500 12px/1.4 var(--ai-font-mono);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--p-mute);
   padding-block-end: 10px;
 }
 .tmc-root .ai-p-emulator .em-title {
-  font-weight: 700;
-  font-size: clamp(36px, 6.4vw, 84px);
+  font-weight: 800;
+  font-size: clamp(40px, 7.4vw, 100px);
   line-height: 0.98;
-  text-transform: uppercase;
+  text-transform: none;
   letter-spacing: -0.01em;
   overflow-wrap: anywhere;
 }
@@ -61,14 +59,14 @@
   display: grid;
   margin: 0;
   border-block-start: 2px solid var(--p-ink);
-  font-family: var(--p-display);
+  font-family: var(--ai-font-mono);
 }
 .em-spec > div {
   display: grid;
   grid-template-columns: 8.5rem minmax(0, 1fr);
   gap: 12px;
   padding-block: 8px;
-  border-block-end: 1px solid rgba(17, 17, 17, 0.4);
+  border-block-end: 1px solid var(--p-rule);
 }
 .em-spec dt {
   font-size: 11px;
@@ -89,8 +87,8 @@
   inset-block-start: 8px;
   z-index: 20;
   margin-block: 8px 14px;
-  background: var(--p-ink);
-  color: #ffffff;
+  background: var(--ai-screen);
+  color: var(--ai-on-screen);
 }
 .em-keys ol {
   display: grid;
@@ -108,21 +106,28 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   text-decoration: none;
-  color: #ffffff;
-  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.3);
+  color: var(--ai-on-screen);
+  box-shadow: inset -1px 0 0 var(--ai-edge-s);
 }
 .em-keys li:last-child a {
   box-shadow: none;
 }
 .em-keys a[aria-current='step'] {
-  background: var(--p-accent);
-  font-weight: 700;
+  background: var(--ai-phosphor);
+  font-weight: 500;
 }
 .tmc-root .ai-p-emulator .em-keys a {
-  color: #ffffff;
+  color: var(--ai-on-screen);
+}
+.tmc-root .ai-p-emulator .em-keys a[aria-current='step'] {
+  color: var(--ai-screen);
 }
 .tmc-root .ai-p-emulator .em-keys a:hover:not([aria-current]) {
-  background: #2c2c2c;
+  background: var(--ai-screen-2);
+}
+.tmc-root .ai-p-emulator .em-keys :focus-visible {
+  outline-color: var(--ai-phosphor);
+  outline-offset: -3px;
 }
 .em-key-arrow {
   inline-size: 1ch;
@@ -130,7 +135,7 @@
 }
 @media (max-width: 560px) {
   .em-keys a {
-    font-size: 10px;
+    font-size: 11px;
     letter-spacing: 0;
     flex-direction: column;
     gap: 0;
@@ -143,24 +148,24 @@
 /* the chart */
 .em-slot {
   block-size: 16px;
-  background: #111111;
-  box-shadow: inset 0 -5px 0 #3a3a38;
+  background: var(--ai-screen);
+  box-shadow: inset 0 -5px 0 var(--ai-edge-s);
   margin-inline: -4px;
 }
 .em-chart {
   position: relative;
   background-color: var(--p-paper);
   background-image:
-    linear-gradient(rgba(190, 70, 50, 0.24) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(190, 70, 50, 0.24) 1px, transparent 1px),
-    linear-gradient(rgba(190, 70, 50, 0.09) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(190, 70, 50, 0.09) 1px, transparent 1px);
+    linear-gradient(rgba(11, 94, 80, 0.22) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(11, 94, 80, 0.22) 1px, transparent 1px),
+    linear-gradient(rgba(11, 94, 80, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(11, 94, 80, 0.08) 1px, transparent 1px);
   background-size:
     48px 48px,
     48px 48px,
-    8px 8px,
-    8px 8px;
-  box-shadow: inset 0 0 0 1px var(--p-ink);
+    4px 4px,
+    4px 4px;
+  box-shadow: inset 0 0 0 1px var(--p-mute), var(--ai-sheet-shadow);
   padding: 0 clamp(14px, 3vw, 32px) 24px;
 }
 .em-sec {
@@ -188,7 +193,7 @@
   flex: none;
   padding: 6px 12px;
   background: var(--p-accent);
-  color: #ffffff;
+  color: var(--p-on-accent);
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -224,7 +229,7 @@
   margin-block-start: 6px;
   padding-inline-start: 12px;
   border-inline-start: 3px solid var(--p-accent);
-  font: 500 13px/1.7 var(--p-display);
+  font: 500 13px/1.7 var(--ai-font-mono);
 }
 .em-typed-line {
   display: block;
@@ -280,7 +285,7 @@
 .em-lab,
 .em-num,
 .em-val {
-  font-family: var(--p-display);
+  font-family: var(--ai-font-mono);
   font-size: 11px;
   fill: var(--p-ink);
 }
@@ -289,9 +294,22 @@
   font-weight: 500;
 }
 .em-val {
-  font-weight: 700;
+  font-weight: 500;
   font-size: 12.5px;
   fill: var(--p-accent);
+}
+/* On a phone the 480-unit pen chart is drawn at about 300px, so its type is set larger in chart units to stay at
+   11px or more on screen. */
+@media (max-width: 640px) {
+  .em-pen .em-num,
+  .em-pen .em-lab,
+  .em-pen .em-val {
+    font-size: 18px;
+  }
+  /* the value moves under its lane, so the label above keeps the row to itself */
+  .em-pen .em-val {
+    transform: translateY(32px);
+  }
 }
 .em-ax line,
 .em-lane {
@@ -337,6 +355,9 @@
 .em-dot {
   fill: var(--p-ink);
 }
+.em-dot--i {
+  fill: var(--p-accent-2);
+}
 .em-penline {
   fill: none;
   stroke: var(--p-accent);
@@ -344,6 +365,7 @@
   stroke-linejoin: round;
 }
 .em-penline--1 {
+  stroke: var(--p-accent-2);
   stroke-dasharray: 7 4;
   stroke-width: 2;
 }
@@ -352,7 +374,7 @@
   padding: 14px 16px;
   background: var(--p-paper);
   box-shadow: inset 0 0 0 1.5px var(--p-ink);
-  font: 500 13px/1.7 var(--p-display);
+  font: 500 13px/1.7 var(--ai-font-mono);
   white-space: pre;
   overflow-x: auto;
   max-inline-size: 100%;
@@ -362,7 +384,7 @@
   display: inline-flex;
   align-items: center;
   min-block-size: 44px;
-  font: 500 13px/1 var(--p-display);
+  font: 500 13px/1 var(--ai-font-mono);
   letter-spacing: 0.04em;
   text-decoration: underline;
   text-underline-offset: 4px;
@@ -373,7 +395,7 @@
 .tmc-root .ai-p-emulator a.em-btn {
   padding-inline: 22px;
   background: var(--p-accent);
-  color: #ffffff;
+  color: var(--p-on-accent);
   text-decoration: none;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -440,7 +462,7 @@
   padding-block-start: 12px;
 }
 .em-close p {
-  font: 700 18px/1.3 var(--p-display);
+  font: 500 18px/1.3 var(--ai-font-mono);
   margin-inline-end: auto;
 }
 

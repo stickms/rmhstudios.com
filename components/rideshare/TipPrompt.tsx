@@ -34,8 +34,8 @@ export function TipPrompt({ fareCents, tipCents, onTip }: TipPromptProps) {
           })}
         </h3>
         <p className="mt-1 text-sm text-site-text-muted">
-          {t('driver-gets-all-thanks', {
-            defaultValue: 'Your driver gets 100% of it. Thanks for the love!',
+          {t('driver-gets-all', {
+            defaultValue: 'Your driver gets all of it.',
           })}
         </p>
       </Notice>

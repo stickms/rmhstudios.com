@@ -1,35 +1,37 @@
-/* RMH Cars driver app (/rmh-cars/drive), design doc 5.10: a cockpit. Near-black ground, phosphor green for good,
-   amber for "wants you", red for a fault, and every state is a shape and a word as well as a colour. One face for the
-   readouts, labels and lamps: B612 Mono 700 (the only weight loaded, and the one preloaded). Prose stays in the Mews'
-   Lora. Shares the fare, pin and map-caption pieces from ride.css, which read the --pg-* variables set here. */
+/* RMH Cars driver app (/rmh-cars/drive): the Royal Mews' signal room. Same lacquer, claret, gilt and Lora as the rest of
+   the coach-house; readouts in DM Mono, ivory digits in claret windows. Good is a green disc plus a word, "wants you" is
+   a gilt square plus a word, a fault is a red diamond plus a word, so no state rests on colour alone. Shares the fare,
+   pin and map-caption pieces from ride.css. */
 
 .rmhc-root .dv-app,
 .rmhc-root .dv-bare {
   --site-bg: var(--pg-bg);
   --site-bg-subtle: var(--pg-panel);
   --site-surface: var(--pg-panel);
-  --site-surface-hover: #14201a;
-  --site-surface-active: #1b2c23;
+  --site-surface-hover: #35242b;
+  --site-surface-active: #3f2c34;
   --site-border: var(--pg-line);
   --site-text: var(--pg-ink);
   --site-text-muted: var(--pg-muted);
-  --site-accent: var(--pg-accent);
-  --site-accent-hover: #9affc9;
-  --site-accent-fg: var(--pg-accent-ink);
-  --site-success: var(--pg-accent);
-  --site-success-fg: var(--pg-accent-ink);
-  --site-warning: var(--pg-amber);
-  --site-danger: var(--pg-alert);
-  --site-radius: 0;
-  --site-radius-sm: 0;
-  --site-control-radius: 0;
+  --site-accent: var(--pg-fill);
+  --site-accent-hover: #84192d;
+  --site-accent-fg: var(--pg-fill-ink);
+  --site-success: var(--pg-ok);
+  --site-success-fg: #180a0e;
+  --site-warning: var(--pg-accent);
+  --site-danger: var(--pg-danger);
+  --site-radius: 2px;
+  --site-radius-sm: 2px;
+  --site-control-radius: 2px;
   --site-media-ink: var(--pg-ink);
-  --dv-mono: 'B612 Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --dv-mono: var(--c-font-mono);
+  /* Names and labels are Marcellus SC, the house display; DM Mono is kept for figures alone. */
+  --dv-label: var(--c-font-display);
   --rd-mono: var(--dv-mono);
-  --rd-sans: var(--c-text, Georgia, serif);
+  --rd-sans: var(--c-font-text, Georgia, serif);
   background: var(--pg-bg);
   color: var(--pg-ink);
-  font-family: var(--c-text, Georgia, serif);
+  font-family: var(--c-font-text, Georgia, serif);
   font-size: 15px;
   line-height: 1.5;
   box-sizing: border-box;
@@ -71,11 +73,11 @@
 
 .rmhc-root .dv-title {
   margin: 0;
-  font-family: var(--dv-mono);
-  font-size: 26px;
-  font-weight: 700;
+  font-family: var(--dv-label);
+  font-size: 28px;
+  font-weight: 400;
   line-height: 1.1;
-  letter-spacing: -0.01em;
+  letter-spacing: 0.04em;
   color: var(--pg-ink);
 }
 
@@ -83,11 +85,11 @@
 .rmhc-root .dv-label,
 .rmhc-root .dv-app .site-section-label {
   margin: 0;
-  font-family: var(--dv-mono);
-  font-size: 12px;
-  font-weight: 700;
+  font-family: var(--dv-label);
+  font-size: 14px;
+  font-weight: 400;
   letter-spacing: 0.1em;
-  text-transform: uppercase;
+  text-transform: lowercase;
   color: var(--pg-muted);
 }
 
@@ -116,11 +118,11 @@
   gap: 12px;
   min-block-size: 48px;
   padding: 0 14px;
-  font-family: var(--dv-mono);
-  font-size: 13px;
-  font-weight: 700;
+  font-family: var(--dv-label);
+  font-size: 15px;
+  font-weight: 400;
   letter-spacing: 0.08em;
-  text-transform: uppercase;
+  text-transform: lowercase;
   color: var(--pg-ink);
   background: var(--pg-panel);
   border: 1px solid var(--pg-line);
@@ -150,22 +152,32 @@
   box-shadow: 0 0 10px var(--lamp);
 }
 
+/* A fault: a red diamond, the one lamp turned on its point, so it reads apart from the square that wants you. */
+.rmhc-root .dv-lamp[data-shape='diamond'] .dv-lamp-glyph {
+  inline-size: 12px;
+  block-size: 12px;
+  margin-inline: 2px;
+  background: var(--lamp);
+  box-shadow: 0 0 10px var(--lamp);
+  transform: rotate(45deg);
+}
+
 .rmhc-root .dv-lamp[data-tone='idle'] {
   --lamp: var(--pg-muted);
 }
 
 .rmhc-root .dv-lamp[data-tone='ok'] {
-  --lamp: var(--pg-accent);
+  --lamp: var(--pg-ok);
 }
 
 .rmhc-root .dv-lamp[data-tone='amber'] {
-  --lamp: var(--pg-amber);
-  border-color: var(--pg-amber);
+  --lamp: var(--pg-accent);
+  border-color: var(--pg-accent);
 }
 
 .rmhc-root .dv-lamp[data-tone='alert'] {
-  --lamp: var(--pg-alert);
-  border-color: var(--pg-alert);
+  --lamp: var(--pg-danger);
+  border-color: var(--pg-danger);
 }
 
 .rmhc-root .dv-duty {
@@ -179,11 +191,11 @@
 
 .rmhc-root .dv-duty-state {
   margin-inline-start: auto;
-  font-family: var(--dv-mono);
-  font-size: 13px;
-  font-weight: 700;
+  font-family: var(--dv-label);
+  font-size: 15px;
+  font-weight: 400;
   letter-spacing: 0.08em;
-  text-transform: uppercase;
+  text-transform: lowercase;
   color: var(--pg-ink);
 }
 
@@ -192,7 +204,7 @@
 }
 
 .rmhc-root .dv-duty [role='switch'][aria-checked='true'] {
-  background: var(--pg-accent);
+  background: var(--pg-fill);
   box-shadow: none;
 }
 
@@ -215,7 +227,7 @@
 .rmhc-root .dv-odo {
   margin: 0;
   font-family: var(--dv-mono);
-  font-weight: 700;
+  font-weight: 500;
   font-size: 64px;
   line-height: 1;
   color: var(--pg-ink);
@@ -237,7 +249,7 @@
   inline-size: 0.8em;
   block-size: var(--h);
   overflow: hidden;
-  background: #101a15;
+  background: var(--pg-fill);
   border: 1px solid var(--pg-line);
   margin-inline: 0.025em;
   text-align: center;
@@ -248,7 +260,7 @@
   display: flex;
   flex-direction: column;
   transform: translateY(calc(var(--d, 0) * var(--h) * -1));
-  transition: transform 720ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: transform var(--c-t-reveal) var(--c-ease);
 }
 
 .rmhc-root .dv-strip > span {
@@ -288,7 +300,7 @@
   margin: 0;
   font-family: var(--dv-mono);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--pg-muted);
 }
 
@@ -327,7 +339,7 @@
 .rmhc-root .dv-row-no {
   font-family: var(--dv-mono);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--pg-muted);
   padding-block-start: 2px;
 }
@@ -347,13 +359,14 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 10px;
-  font-family: var(--dv-mono);
-  font-size: 14px;
-  font-weight: 700;
+  font-family: var(--dv-label);
+  font-size: 16px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
 }
 
 .rmhc-root .dv-row-for {
-  font-family: var(--c-text, Georgia, serif);
+  font-family: var(--c-font-text, Georgia, serif);
   font-weight: 400;
   font-size: 13px;
   color: var(--pg-muted);
@@ -382,11 +395,11 @@
 .rmhc-root .dv-dot-from {
   border-radius: 50%;
   corner-shape: round;
-  background: var(--pg-accent);
+  background: var(--pg-ok);
 }
 
 .rmhc-root .dv-dot-to {
-  background: var(--pg-amber);
+  background: var(--pg-accent);
 }
 
 .rmhc-root .dv-row-notes {
@@ -403,7 +416,7 @@
   gap: 14px;
   font-family: var(--dv-mono);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--pg-muted);
 }
 
@@ -417,25 +430,26 @@
 .rmhc-root .dv-pay {
   font-family: var(--dv-mono);
   font-size: 22px;
-  font-weight: 700;
+  font-weight: 500;
   line-height: 1.1;
-  color: var(--pg-accent);
+  color: var(--pg-ink);
 }
 
 .rmhc-root .dv-pay-label {
-  font-family: var(--dv-mono);
-  font-size: 11px;
-  font-weight: 700;
+  font-family: var(--dv-label);
+  font-size: 13px;
+  font-weight: 400;
   letter-spacing: 0.08em;
-  text-transform: uppercase;
+  text-transform: lowercase;
   color: var(--pg-muted);
 }
 
 .rmhc-root .dv-accept {
   min-block-size: 44px;
   margin-block-start: 8px;
-  font-family: var(--dv-mono);
-  font-weight: 700;
+  font-family: var(--dv-label);
+  font-weight: 400;
+  letter-spacing: 0.06em;
 }
 
 /* ── the logbook drawer ── */
@@ -450,11 +464,11 @@
   gap: 12px;
   min-block-size: 52px;
   padding: 12px 14px;
-  font-family: var(--dv-mono);
-  font-size: 14px;
-  font-weight: 700;
+  font-family: var(--dv-label);
+  font-size: 16px;
+  font-weight: 400;
   letter-spacing: 0.08em;
-  text-transform: uppercase;
+  text-transform: lowercase;
   cursor: pointer;
   list-style: none;
 }
@@ -480,7 +494,7 @@
 }
 
 .rmhc-root .dv-log-sub {
-  font-family: var(--c-text, Georgia, serif);
+  font-family: var(--c-font-text, Georgia, serif);
   font-size: 13px;
   font-weight: 400;
   letter-spacing: 0;
@@ -503,7 +517,7 @@
   min-inline-size: 0;
   block-size: calc(100svh - var(--c-nav-h) - env(safe-area-inset-top, 0px));
   overflow-y: auto;
-  background: #0a110e;
+  background: var(--pg-bg);
 }
 
 .rmhc-root .dv-map {
@@ -511,7 +525,7 @@
   position: relative;
   block-size: 46%;
   min-block-size: 280px;
-  background: #0f171e;
+  background: var(--pg-panel);
   border-block-end: 1px solid var(--pg-line);
 }
 
@@ -545,13 +559,13 @@
 
 .rmhc-root .dv-standby-word {
   margin: 0;
-  font-family: var(--dv-mono);
-  font-size: clamp(56px, 8vw, 112px);
-  font-weight: 700;
+  font-family: var(--dv-label);
+  font-size: clamp(52px, 7.5vw, 104px);
+  font-weight: 400;
   line-height: 1;
-  letter-spacing: -0.04em;
-  text-transform: uppercase;
-  color: var(--pg-accent);
+  letter-spacing: 0.06em;
+  text-transform: lowercase;
+  color: var(--pg-ink);
 }
 
 .rmhc-root .dv-standby-line {
@@ -571,11 +585,11 @@
 }
 
 .rmhc-root .dv-standby-figs dt {
-  font-family: var(--dv-mono);
-  font-size: 11px;
-  font-weight: 700;
+  font-family: var(--dv-label);
+  font-size: 13px;
+  font-weight: 400;
   letter-spacing: 0.1em;
-  text-transform: uppercase;
+  text-transform: lowercase;
   color: var(--pg-muted);
 }
 
@@ -583,7 +597,7 @@
   margin: 4px 0 0;
   font-family: var(--dv-mono);
   font-size: 40px;
-  font-weight: 700;
+  font-weight: 500;
   line-height: 1;
 }
 
@@ -610,7 +624,9 @@
 
 .rmhc-root .dv-form h2,
 .rmhc-root .dv-form h3 {
-  font-family: var(--dv-mono);
+  font-family: var(--dv-label);
+  font-weight: 400;
+  letter-spacing: 0.04em;
 }
 
 /* ── one column on a narrow screen: lamps and odometer first, then the trip pane ── */
@@ -696,4 +712,9 @@
   .rmhc-root .dv-strip {
     transition: none;
   }
+}
+
+/* The same still path under the Globe motion setting Still. */
+html[data-jelly-motion='still'] .rmhc-root .dv-strip {
+  transition: none;
 }

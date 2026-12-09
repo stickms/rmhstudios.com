@@ -115,12 +115,10 @@
       "cap.decoder-design.evaluation",
       "cap.decoder-design.method",
       "caps.list-caption",
-      "charter.what",
       "co.frontis-credit",
       "co.s3.sanity",
       "cs.n.fell",
       "eth.lede",
-      "footer.fiction",
       "gl.kalman.def",
       "gl.refit.def",
       "home.figs-2",
@@ -398,16 +396,7 @@
     ]
   },
   "c-rideshare": {
-    "em-dash": [
-      "cars-heli-blurb",
-      "cars-lede",
-      "cars-x-blurb",
-      "cars-xl-blurb",
-      "chat-empty-hint",
-      "class-fare-none",
-      "tip-sent"
-    ],
-    "exclamation": ["driver-gets-all-thanks", "thanks-for-rating", "thanks-for-riding", "tip-sent"]
+    "em-dash": ["class-fare-none"]
   },
   "c-rmh-capital": {
     "em-dash": ["consulting-desc", "corp-desc", "form-success", "ib-desc", "markets-desc", "pe-desc", "vc-desc"],
@@ -428,7 +417,6 @@
   "c-rmh-cars": {
     "mid-colon": [
       "brand-home",
-      "footer-note",
       "fx-crest-lede",
       "home-tariff-lede",
       "overlay-note",
@@ -1250,18 +1238,6 @@
   },
   "read-receipts": {
     "mid-colon": ["reciprocal"]
-  },
-  "rideshare": {
-    "em-dash": ["driver-cta-body", "ride-accepted", "ride-classes-subtitle"],
-    "exclamation": [
-      "application-review-desc",
-      "application-submitted",
-      "no-open-requests",
-      "no-rides-placeholder",
-      "ride-accepted",
-      "success-ride-requested",
-      "success-ride-scheduled"
-    ]
   },
   "rmexchange": {
     "em-dash": ["offline.title"],

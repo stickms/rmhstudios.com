@@ -9,6 +9,7 @@ import type { CSSProperties } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { AiPage } from '../Shell';
+import { SpikeRule } from '../SpikeRule';
 import { CAREERS_EMAIL } from '../shared';
 import { growArbor } from '@/lib/adaptive-intelligence/arbor';
 import './careers.css';
@@ -109,20 +110,21 @@ export default function CareersPage() {
   const open = (id: TermId) => setActive(id);
 
   return (
-    <AiPage id="careers" className="cr">
+    <AiPage id="careers" ground="paper" className="cr">
       <div className="cr-stage">
         <div className="cr-left">
           <header className="cr-head">
             <p className="cr-kicker">{t('careers.kicker', { defaultValue: 'Six places to join' })}</p>
             <h1 className="cr-title">{t('careers.hero.title', { defaultValue: 'Careers' })}</h1>
+            <SpikeRule />
             <p className="cr-lede">
               {t('careers.hero.line', {
                 defaultValue:
                   'We are hiring founding engineers and scientists to build the simulator, the record and the validation behind a brain on a computer.',
               })}
             </p>
-            <p>
-              <a className="cr-cta" href={HIRING}>
+            <p className="cr-cta-wrap">
+              <a className="ai-btn" href={HIRING}>
                 {t('were-hiring', { defaultValue: "We're hiring" })}
               </a>
             </p>
