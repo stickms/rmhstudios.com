@@ -460,13 +460,36 @@ export function Tabs({
     el.addEventListener('scroll', onScroll, { passive: true });
     // A tab reached by the keyboard comes into view too, not only the selected one (a strip wider than the column
     // otherwise hides the focused tab under its edge).
+    // Not a tab a pointer pressed: its pointerdown (a touch's compatibility mousedown, after pointerup) focuses it, and
+    // an instant reveal then scrolled a part-hidden edge tab 40-60px out from under the press, so the release landed
+    // on its neighbour or on nothing and the pick was lost. The pick's own smooth reveal (`leadGlide`, the selection
+    // effect) brings it into view once the click has landed. The flag lives from the press to its click, or to the
+    // gesture's cancel (a pan), and any key clears it, so keyboard focus always reveals at once.
+    let pressed = false;
+    const onPress = () => {
+      pressed = true;
+    };
+    const onRelease = () => {
+      pressed = false;
+    };
     const onFocusIn = (event: FocusEvent) => {
       // While the marker glides, the glide brings its tab into view smoothly; an instant reveal would cut that short.
-      if (el.hasAttribute('data-tab-gliding')) return;
+      if (pressed || el.hasAttribute('data-tab-gliding')) return;
       const target = event.target as HTMLElement | null;
       if (target && target !== el && el.contains(target)) revealTab(target, false);
     };
+    el.addEventListener('pointerdown', onPress, true);
+    el.addEventListener('pointercancel', onRelease, true);
+    // After the click's own handlers (a bubbling listener on the strip): a selection's reveal reads no flag.
+    el.addEventListener('click', onRelease);
+    window.addEventListener('keydown', onRelease, true);
     el.addEventListener('focusin', onFocusIn);
+    const removePress = () => {
+      el.removeEventListener('pointerdown', onPress, true);
+      el.removeEventListener('pointercancel', onRelease, true);
+      el.removeEventListener('click', onRelease);
+      window.removeEventListener('keydown', onRelease, true);
+    };
     // Link mode: a plain press on a tab's link that stays in this window leads the marker there (`leadGlide` below).
     const onLinkClick = (event: MouseEvent) => {
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -489,6 +512,7 @@ export function Tabs({
         el.removeEventListener('scroll', onScroll);
         el.removeEventListener('focusin', onFocusIn);
         el.removeEventListener('click', onLinkClick);
+        removePress();
         window.removeEventListener('resize', syncEdges);
       };
     }
@@ -515,6 +539,7 @@ export function Tabs({
       el.removeEventListener('scroll', onScroll);
       el.removeEventListener('focusin', onFocusIn);
       el.removeEventListener('click', onLinkClick);
+      removePress();
       const key = keyRef.current;
       if (key) {
         // Leaving mid-glide (a route strip that unmounts with its page): the successor starts where the eye is.

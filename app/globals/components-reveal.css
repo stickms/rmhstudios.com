@@ -97,7 +97,10 @@ html.nav-restoring .feed-card-cv {
  * column (a `_site` page) or the whole document (a full-screen route) fades in.
  * It is the page's ONE fade: it starts at 40%, so the frame that swaps the old
  * page out is never blank, and `markRouteArrival` stands down the inner `arrive`
- * fades that would otherwise multiply with it. */
+ * fades that would otherwise multiply with it. A `'held'` arrival is a page
+ * whose pending view already drew its title and tab strip: they stay put, and
+ * only the parts that replaced the skeleton (`.route-arrive-part`, stamped by
+ * lib/route-arrival.ts for the window) take the fade. */
 :root {
   --motion-arrive: 0.16s;
 }
@@ -116,7 +119,8 @@ html.nav-restoring .feed-card-cv {
   animation: arrive var(--motion-arrive) ease backwards;
 }
 html[data-route-arrival='site'] #main-content > *,
-html[data-route-arrival='app'] body > * {
+html[data-route-arrival='app'] body > *,
+html[data-route-arrival='held'] .route-arrive-part {
   animation: route-arrive var(--motion-arrive) ease backwards;
 }
 /* Still (design.md section 1, a still path): the content is simply there. The

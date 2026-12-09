@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { PageFrame } from '@/components/feed/PageLayout';
+import { studyPending } from '@/components/feed/study-pending-route';
 import { StatsPage } from '@/components/study/StatsPage';
 import { noindexHead } from '@/lib/seo';
 
@@ -8,6 +9,8 @@ export const Route = createFileRoute('/_site/study/stats')({
   validateSearch: (search: Record<string, unknown>): { deck?: string } =>
     typeof search.deck === 'string' && search.deck.length > 0 && search.deck.length <= 64 ? { deck: search.deck } : {},
   component: StudyStatsRoute,
+  // The page's own title and strip while the loader or chunk loads (StudyPending.tsx), lazily.
+  pendingComponent: studyPending('StudyStatsPending'),
 });
 
 function StudyStatsRoute() {

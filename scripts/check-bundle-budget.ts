@@ -342,7 +342,12 @@ const BUDGETS = {
   // already put in the sheet, and the Rust core is excluded from the scan (app/site-tier.css), which took the growth
   // from 141 B to 74 B. Measured on a plain `vite build`: main at c42f8833 32,977 B -> this branch 33,051 B. The Docker
   // image build measures about 0.2% more (about 33,120 B), so the line keeps about 0.1 KB brotli over that.
-  siteCssBrotli: 33_200,
+  // Motion follow-ups (2026-12-09): site CSS brotli RAISED 33,200 -> 33,400 B (OPT-01 line). The features that bought
+  // the bytes are the margin lists' first-frame reserve (site-shell.css: show exactly the rows this device last saw, so
+  // "Write a post" no longer drops 124 px when Trending lands) and the Still rule that makes dialogs, scrims, sheets
+  // and menus appear and go at once (page-motion.css, design.md section 1). The Docker build measured 32.5 KB, about
+  // 100 B over the old line; the selectors were shortened first (about 13 B), and the line keeps about 0.1 KB over.
+  siteCssBrotli: 33_400,
   // RMH Med Schools design polish (2026-11-24): entry RAISED 716,000 -> 716,800 B (OPT-01, named in the PR body).
   // The feature that bought the bytes is "settings change in place": the four /med route loaders read
   // TanStack's `cause` and import `waitUnlessStay` (features/medschools/medschools.queries.ts), so a filter, tab or
@@ -749,7 +754,9 @@ export const ISLAND_BUDGETS: Readonly<Record<string, { jsBrotli: number; cssBrot
   // island's first load. JS re-measured + 3%: nightrail 257,072, signal-forge 151,112, vega 117,079,
   // void-breaker 304,606 B brotli. CSS unchanged.
   // 2026-11-25 (Steel K3): the flush ghost-button rules in steel-surfaces.css reach every island. CSS re-measured + 2.5%.
-  nightrail: { jsBrotli: 264_800, cssBrotli: 20_700 },
+  // 2026-12-09 (motion follow-ups): nightrail CSS RAISED 20,700 -> 20,800 B (OPT-01 line). The Still rule for dialogs,
+  // scrims, sheets and menus (page-motion.css) reaches every island; nightrail had the least headroom (+0.1%).
+  nightrail: { jsBrotli: 264_800, cssBrotli: 20_800 },
   // 2026-11-23: the Vault games joined the library (listed, own namespaces, the `/secret` frame gone,
   // a session hook mounted in each). Re-measured + 3%: cursed-logic (a new island) JS 125,440 / CSS
   // 19,471 B brotli; signal-forge CSS 19,958 and vega CSS 18,389 B brotli (JS unchanged). To be

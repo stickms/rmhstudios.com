@@ -51,6 +51,7 @@ export function StudyTabs({ active }: { active: '/study' | '/study/browse' | '/s
 
   return (
     <PageTabs
+      held
       tabs={tabs}
       value={active}
       aria-label={t('study-tabs-aria-label', {

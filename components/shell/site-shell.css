@@ -547,6 +547,25 @@
 .site-margin__group {
   margin-block-start: 28px;
 }
+/* The lists' reserve (MarginListsReserve): drawn by the server at the most rows each list can have, shown only as the
+   rows this device last saw (`data-margin-tags`, `data-margin-people`, set before the first frame by
+   lib/prepaint/margin-lists.ts). Nothing marked, nothing reserved. */
+.site-margin__reserve {
+  display: none;
+}
+html[data-margin-tags] .site-margin__reserve {
+  display: contents;
+}
+html[data-margin-tags='0'] [data-reserve='tags'],
+html[data-margin-people='0'] [data-reserve='people'],
+html[data-margin-tags='1'] [data-reserve='tags'] li:nth-child(n + 2),
+html[data-margin-tags='2'] [data-reserve='tags'] li:nth-child(n + 3),
+html[data-margin-tags='3'] [data-reserve='tags'] li:nth-child(n + 4),
+html[data-margin-tags='4'] [data-reserve='tags'] li:nth-child(n + 5),
+html[data-margin-people='1'] [data-reserve='people'] li:nth-child(n + 2),
+html[data-margin-people='2'] [data-reserve='people'] li:nth-child(n + 3) {
+  display: none;
+}
 .site-margin__head {
   display: flex;
   align-items: baseline;
