@@ -49,7 +49,9 @@ describe('where the dots are', () => {
 
   it('the feed row fetches the menu on first use, never with the feed', () => {
     const row = read('FeedRow.tsx');
-    expect(row).toMatch(/const loadFeedRowMenu = \(\) => import\('@\/components\/feed\/FeedRowMenu'\);/);
+    expect(row).toMatch(/const loadFeedRowMenu = \(\) => \{[^}]*return import\('@\/components\/feed\/FeedRowMenu'\);/);
+    // With the chunk come the namespaces its mute rows read, so the labels never flash their English fallback.
+    expect(row).toMatch(/loadNamespaces\(FEED_ROW_MENU_NAMESPACES\)/);
     expect(row).not.toMatch(/from '[^']*RMHarkOverflowMenu'/);
     expect(row).not.toMatch(/from '[^']*FeedRowMenu'/);
   });
@@ -96,7 +98,7 @@ describe('the action row leads with icons and keeps its names (K8 as amended)', 
       );
     }
     const action = readFileSync(join(__dirname, '..', '..', 'ui', 'feed-action.tsx'), 'utf8');
-    expect(action).toMatch(/<Icon className="feed-action__icon"[^>]*aria-hidden \/>/);
+    expect(action).toMatch(/<Icon\s+className="feed-action__icon"[^>]*aria-hidden\s*\/>/);
     expect(action).toMatch(/<span className="sr-only">\{label\}<\/span>/);
   });
 });

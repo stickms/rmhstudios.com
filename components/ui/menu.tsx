@@ -137,8 +137,12 @@ export const MenuItem = function MenuItem({
     <>
       {Icon ? <Icon className={cn('h-4 w-4 shrink-0', ICON_TONE[tone], iconClassName)} aria-hidden /> : null}
       {/* `min-w-0` + `truncate`: a menu is a fixed-width panel and a label can be
-          a username or a filename. Without this the row grows the panel instead. */}
-      <span className="min-w-0 flex-1 truncate">{children}</span>
+          a username or a filename. Without this the row grows the panel instead. `dir="auto"` so the ellipsis lands
+          at the end of the label's own script (a Latin name in an Arabic menu loses its tail, not its head), and
+          `match-parent` so the label still sits on the menu's start side. */}
+      <span dir="auto" className="min-w-0 flex-1 truncate [text-align:match-parent]">
+        {children}
+      </span>
       {hint ? <span className="shrink-0 text-xs tabular-nums text-site-text-muted">{hint}</span> : null}
       {checked ? <Check className="h-4 w-4 shrink-0 text-site-accent" aria-hidden /> : null}
     </>

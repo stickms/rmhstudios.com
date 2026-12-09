@@ -1,5 +1,5 @@
 import { Suspense, lazy, memo, useEffect, useId, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { getI18n, useTranslation } from 'react-i18next';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { BadgeCheck } from 'lucide-react';
 import { UserAvatar } from '@/components/ui/UserAvatar';
@@ -31,7 +31,13 @@ import { shouldSpeculate } from '@/lib/network-quality';
  * sooner if the reader reaches for a row's three dots (pointer over, focus, press), so a press opens the menu on the
  * next frame instead of starting a download.
  */
-const loadFeedRowMenu = () => import('@/components/feed/FeedRowMenu');
+// Its mute rows read three namespaces of their own; fetched with the chunk, so the rows do not render their English
+// fallback and then re-render in the reader's language a moment after the menu opens.
+const FEED_ROW_MENU_NAMESPACES = ['conversation-controls', 'repost-mutes', 'timed-mutes'];
+const loadFeedRowMenu = () => {
+  void getI18n()?.loadNamespaces(FEED_ROW_MENU_NAMESPACES);
+  return import('@/components/feed/FeedRowMenu');
+};
 // The link card loads with the first row that has a link, not with the feed.
 const LinkPreview = lazy(() =>
   import('@/components/feed/LinkPreview').then((m) => ({ default: m.LinkPreview })),
