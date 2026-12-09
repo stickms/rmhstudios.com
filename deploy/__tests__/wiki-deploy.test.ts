@@ -103,25 +103,34 @@ describe('mediawiki compose service', () => {
 });
 
 describe('deploy.sh', () => {
-  // The step itself, from its header to the next step's.
-  const start = deployScript.indexOf('# ── Step 5b: Wiki');
-  const step = deployScript.slice(start, deployScript.indexOf('# ── Step 6: Prune', start));
+  // The wiki's functions, in the best-effort tail that runs beside the bake (before step 4b).
+  const start = deployScript.indexOf('# ── The best-effort tail');
+  const step = deployScript.slice(start, deployScript.indexOf('# ── Step 4b', start));
+  // The work after the release is recorded as a success.
+  const after = deployScript.slice(deployScript.indexOf('post_validated_work() {'));
 
-  it('brings the wiki up after the site has passed its health checks, before pruning', () => {
-    expect(start).toBeGreaterThan(deployScript.indexOf('stage health'));
+  it('starts the wiki beside the bake, and rebuilds it only after the release is validated, before pruning', () => {
     expect(step.length).toBeGreaterThan(0);
+    expect(start).toBeLessThan(deployScript.indexOf('# ── Step 4b'));
+    expect(after.indexOf('deploy_wiki build')).toBeGreaterThan(0);
+    expect(after.indexOf('deploy_wiki build')).toBeLessThan(after.indexOf('prune_prefetch_tags consumed'));
+    expect(deployScript.indexOf('\npost_validated_work ||')).toBeGreaterThan(deployScript.indexOf('\nrelease_event success'));
   });
 
-  it('builds it with a fresh base image, then starts it, in production only', () => {
-    expect(step).toContain('if [ "$ENVIRONMENT" = "production" ]; then');
+  it('builds it with a fresh base image only when it must, then starts it, in production only', () => {
+    expect(step).toContain('[ "$TAIL_STARTED" = 0 ] && [ "$ENVIRONMENT" = production ] || return 0');
+    expect(after).toContain('if [ -n "$WIKI_REBUILD_REASON" ] && [ "$ENVIRONMENT" = "production" ]; then');
     expect(step).toContain('--profile wiki build --pull mediawiki');
     expect(step).toContain('--profile wiki up -d mediawiki');
     expect(step.indexOf('build --pull')).toBeLessThan(step.indexOf('up -d mediawiki'));
+    expect(step).toContain('--profile wiki up -d --no-build mediawiki');
+    expect(step).toContain('rev-parse HEAD:deploy/mediawiki');
   });
 
   it('never fails, stalls or rolls back the site deploy over the wiki', () => {
     expect(step).toMatch(/timeout \d+ "\$DOCKER_BIN" compose/);
     expect(step).toContain('} 2>/dev/null || log "WARNING: the wiki step failed; the site deploy is unaffected."');
+    expect(after).toContain('} 2>/dev/null || log "WARNING: the wiki step failed; the site deploy is unaffected."');
     expect(step).not.toMatch(/\bexit\b|update_deploy_status|rollback_non_web/);
   });
 

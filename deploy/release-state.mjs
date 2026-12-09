@@ -65,6 +65,47 @@ export function recordRelease(dir, id, sha, phase, now = Date.now()) {
   }
   return state;
 }
+/**
+ * One timed step of a release (deploy.sh's step_start/step_done), so a slow stage can be attributed without reading
+ * webhook.log: the migrate stage splits into the migration check and the pool sizing, the health stage into the join,
+ * the second look and the best-effort tail. Appended to `steps`, beside the phase events; it never changes the phase
+ * (`updatedAt` stays the time of the last phase), and like a phase it is refused once the release has ended.
+ */
+export function recordStep(dir, id, sha, name, seconds, now = Date.now()) {
+  if (!releaseIdPattern.test(id) || !id.startsWith('release-') || !shaPattern.test(sha)) throw new Error('Invalid release identity');
+  if (!/^[a-z][a-z0-9-]{0,47}$/.test(name)) throw new Error('Invalid step name');
+  if (!/^\d{1,6}$/.test(String(seconds))) throw new Error('Invalid step duration');
+  const state = readState(dir, id);
+  if (!state) throw new Error('Unknown release');
+  if (state.sha !== sha) throw new Error('Release SHA cannot change');
+  if (TERMINAL_PHASES.has(state.phase)) throw new Error(`Release already ended (${state.phase}); refusing step ${name}`);
+  state.steps = [...(state.steps ?? []), { name, seconds: Number(seconds), at: now }];
+  atomicWrite(dir, id, state);
+  return state;
+}
+/**
+ * Several timed steps in one write: deploy.sh collects its step timings in a file (`<name> <seconds> <at ms>` per line)
+ * and journals them with one node start just before `validated` (or the failure it reports), instead of one
+ * read-modify-write with two fsyncs per step on the path to `validated`. A malformed line is skipped, never the batch;
+ * the batch as a whole is refused, like a single step, once the release has ended.
+ */
+export function recordSteps(dir, id, sha, lines, now = Date.now()) {
+  if (!releaseIdPattern.test(id) || !id.startsWith('release-') || !shaPattern.test(sha)) throw new Error('Invalid release identity');
+  const steps = [];
+  for (const line of lines) {
+    const [name, seconds, at] = String(line).trim().split(/\s+/);
+    if (!/^[a-z][a-z0-9-]{0,47}$/.test(name ?? '') || !/^\d{1,6}$/.test(seconds ?? '')) continue;
+    steps.push({ name, seconds: Number(seconds), at: /^\d{1,15}$/.test(at ?? '') ? Number(at) : now });
+  }
+  const state = readState(dir, id);
+  if (!state) throw new Error('Unknown release');
+  if (state.sha !== sha) throw new Error('Release SHA cannot change');
+  if (TERMINAL_PHASES.has(state.phase)) throw new Error(`Release already ended (${state.phase}); refusing ${steps.length} steps`);
+  if (steps.length === 0) return state;
+  state.steps = [...(state.steps ?? []), ...steps];
+  atomicWrite(dir, id, state);
+  return state;
+}
 export function promoteRelease(dir, id, expectedLiveId) {
   const state = readState(dir, id);
   if (!state) throw new Error('Unknown release');
@@ -83,6 +124,8 @@ if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.m
   try {
     const [action, dir, id, sha, phase] = process.argv.slice(2);
     if (action === 'record') recordRelease(dir, id, sha, phase);
+    else if (action === 'step') recordStep(dir, id, sha, phase, process.argv[7]);
+    else if (action === 'steps') recordSteps(dir, id, sha, readFileSync(phase, 'utf8').split('\n').filter(Boolean));
     else if (action === 'promote') promoteRelease(dir, id, sha ?? '');
     else if (action === 'restore') restoreRelease(dir, id);
     else if (action === 'read') process.stdout.write(String(readState(dir, id)?.[sha] ?? ''));

@@ -55,7 +55,9 @@ Terraform DNS config.
    images →
    `prisma migrate deploy` in a throwaway container → `docker compose up -d
    --scale web=0` (everything except web) → **blue/green web hotswap**
-   (`hotswap-web.sh`) → health checks → prune stale/rollback images.
+   (`hotswap-web.sh`) → health checks → Apache vhost sync → **validated** → success notifications (the card in the
+   background, the on-call resolves inline) → the best-effort tail's join, a wiki rebuild when one is due, prune
+   stale/rollback images (each giving way to a rollback or deploy waiting for the lock).
 
 ### Faster releases: prefetch, the migration skip and a shorter bake
 
@@ -70,7 +72,9 @@ Three things keep merge-to-live short without weakening a gate:
   `image prune -f` cannot take it as dangling, and skips (it never cleans up) when free disk is under
   `DEPLOY_HEADROOM_GB + DEPLOY_PULL_RESERVE_GB`. It never touches a container or the `:latest`, `:rollback` or SHA tags.
   A deploy that has to wait for the lock behind a running release, and is queued (below), starts the same script for its
-  own digests, so its pull stage is a manifest check (about 1 s against GHCR) instead of a cold pull. `deploy.sh` drops a prefetch tag once a
+  own digests, so its pull stage finds them on disk instead of pulling cold: an image whose approved digest is already
+  local (`docker image inspect <repo>@<digest>`, the test `release_images_on_disk` makes) is not pulled at all, not
+  even for a manifest check; one named by a tag (a manual run) always is. `deploy.sh` drops a prefetch tag once a
   release has used it, when it belongs to an older CI run, or after `PREFETCH_TAG_TTL_SECONDS` (2 h); prefetch tags never
   count as rollback images. The request is best effort: it never fails the build, and it records nothing in the release
   journal. `DEPLOY_PREFETCH_WHILE_QUEUED=0` turns off the deploy-side prefetch.
@@ -79,13 +83,71 @@ Three things keep merge-to-live short without weakening a gate:
   `prefetch` request `200 Ignored`, and CI's step then prints a warning saying so; deploys are unaffected either way.
   Copy `webhook-server.cjs` over and restart its unit **between deploys**, as described in step 2 above.
 - **The migration check is skipped when no migration changed.** `deploy/migrate-policy.sh` lets `deploy.sh` skip
-  `prisma migrate status`/`deploy` (a 1.2 GB container start: 2-4 s idle, 33-36 s during a deploy) only when the last
+  `prisma migrate deploy` (a 1.2 GB container start: 2-4 s idle, 33-36 s during a deploy) only when the last
   release to reach the migrate stage is the last successful one and `git diff <its sha> <target> -- prisma/migrations`
   is empty. Every doubt runs the check as before: no successful release on record, a later release that migrated and
   did not succeed, a commit missing from the clone, a diff error, or `DEPLOY_FORCE_MIGRATE_CHECK=1`. The check also
   proved the database reachable before any service restarted; when it is skipped, the pool-sizing step that follows
   must reach the database (`db-budget: max_connections=` in its output), or the full check runs after all. The
   hotswap's `/api/ready` gate and the smoke test's DB-backed routes still prove it for the new web.
+  The pool sizing (`scripts/db-connection-budget.mjs`) no longer starts a container either: from the start of the pull
+  stage it runs, in the background, inside the **live** web container (`docker exec`, the one `ACTIVE_CONF` routes to,
+  as `hotswap-web.sh` finds it), with this release's script piped in and the pool variables set as compose would set
+  them for the new container; the migrate stage joins it. It falls back to the old throwaway container from the new
+  image when there is no running live container; when `.env.production`, `docker-compose.yml` or
+  `deploy/hotswap-web.sh` is newer than that container's **creation** (`.Created`: a container keeps the environment,
+  networks and extra hosts it was created with across a restart, a reboot or the hotswap's `docker start` of the old
+  container, so its start time proves nothing; git rewrites a checked-out file only when its content changes, so a
+  release that changes the compose file refuses it); when its own `DATABASE_URL` or `DATABASE_DIRECT_URL` differs from
+  `.env.production`'s (compared in the script, never logged); when the exec fails or times out
+  (`DEPLOY_POOL_PLAN_TIMEOUT_SECONDS`, 60); or when the answer has no `db-budget:` line or could not read
+  `max_connections`. The throwaway container uses the new image and the new compose file, so its answer is the
+  reachability proof whenever the live one is refused. `DEPLOY_POOL_PLAN_LIVE=0` turns it off.
+  When the check runs it is one `migrate deploy` container (it used to be `migrate status`, then a second container for
+  `deploy` when something was pending). Deploy applies what is pending and is a no-op when nothing is. A failure is
+  read from its output (`migrate_failure_kind` in `deploy/migrate-policy.sh`). Two kinds are retried up to
+  `MIGRATION_RETRIES` (10) times, 5 s apart, as the old `migrate status` loop retried every failure that had not
+  reached the migrations: a container that never started (no output from Prisma at all, e.g. a daemon error while the
+  pull is still extracting), which then fails the release as "migration container did not start", and a database that
+  refused the connection before any migration started (P1000-P1003, P1010, P1011, P1017, Postgres starting up (57P03)
+  or out of slots (53300), a refused or reset connection; no `Applying migration`), which then fails it as "database
+  not reachable". Any sign a migration started, a migration-state error (P3xxx), a lock timeout and Prisma output
+  nobody has classified fail it at once as "database migration failed", never retried, because a failed migration can
+  be partly applied.
+- **Every step is timed in the release journal.** Each step adds `{ name, seconds, at }` to the release's `steps`
+  list, next to the phase events, so a slow stage can be attributed without webhook.log: `migration-check` and
+  `pool-sizing` make up the migrate stage, `health-join` and friends the health stage. The timings (this script's and
+  its background jobs') collect in a file and are journaled in one write (`deploy/release-state.mjs steps`, one node
+  start) just before the result: before `validated`, or before the failure. Nothing is written after the result.
+- **The best-effort tail runs beside the bake, and the cleanup after `validated`.** The wiki start, the Demucs model
+  check and the exchange's health wait cannot fail a release, so they no longer stand before `validated`: one
+  background job, under `nice`/`ionice` (dockerd's own work is not niced), starts when the bake starts (or after the
+  swap when no bake stage came). Step 5 joins it early if it has finished; otherwise it is joined after the release is
+  recorded as a success, and its log is printed there. It never holds up a rollback: before step 5 rolls the non-web
+  fleet back, when the deploy exits early (a failed or rolled-back hotswap) and after `validated` once something waits
+  for the lock, it is asked to stop. It then finishes only a `compose up` already under way (bounded by that step's
+  300 s timeout, so no two `compose up`s overlap), ends its health waits, kills a Demucs download (the partial file is
+  discarded; the next deploy downloads again) and skips its other steps; after `DEPLOY_TAIL_STOP_WAIT_SECONDS` (330) it
+  is killed. The wiki's
+  image is rebuilt (`build --pull`, after `validated`) only when `deploy/mediawiki` changed since the last healthy build
+  (the tree hash in `.deploy/wiki-built-tree`), when that build is `DEPLOY_WIKI_REBUILD_DAYS` (7) old, which still
+  re-checks the pinned base image weekly, or with `DEPLOY_WIKI_REBUILD=1`; otherwise the tail only runs
+  `up -d --no-build` on the image on disk, and a failed start falls back to the rebuild. The prunes (step 6) and the
+  CSP and host-tuning nags also run after `validated`. The Apache vhost sync stays before it, after the bake.
+  This work still holds the deploy lock (so a newer deploy never pulls beside the prunes, and the prunes never remove
+  the stopped container a newer bake keeps for its rollback), but the post-deploy guard has already started, and its
+  rollback is a `deploy.sh` run that waits for that lock. So the work **gives way** as soon as any request waits for
+  the lock (the queue file names a running `deploy.sh` other than this one): the tail is asked to stop, a wiki
+  `build --pull` under way is stopped (it starts nothing; the running wiki stays, and the next deploy rebuilds), and
+  the rebuild, the prunes and the hard reclaim that have not started are left to the next deploy, which reclaims before
+  its pull when the disk is short. A waiting rollback then waits at most for a `compose up` or a prune under way.
+- **The success notifications go out at the success, not after the cleanup.** The moment the release is recorded as
+  a success, a detached job sends the graph marker and the Discord card (with a copy of the deploy log up to that
+  moment, since the log is deleted at exit; the rest is in webhook.log), so nothing waits on Discord's retries and a
+  deploy killed during the work after `validated` has still reported. The job writes to `DEPLOY_NOTIFY_LOG`
+  (`.deploy/notify.log`), not webhook.log. The on-call resolves (D01-D04) are sent inline, while the lock is still
+  held: from a background job they could land after a queued next deploy had fired its own D03 and clear it.
+  Failures and rollbacks still notify inline.
 - **A newer release may cut the bake short.** See *Rollback* below.
 
 `deploy.sh` takes `production` and an optional SHA (no SHA deploys
@@ -245,6 +307,11 @@ have been its bake.
 and watches the workers for a crash loop. A failed wave is not final: it watches `HEALTH_RECHECK_SECONDS` (90) more
 with a fresh worker baseline and only then restores the non-web services to the previous release, so a hub that was slow
 or a worker that flapped and settled is not rolled back. `HEALTH_RECHECK_SECONDS=0` restores the old first-failure rule.
+The first wave runs in the background from the start of the swap, and when it fails its second look starts at once, in
+the same job, so it ends inside the web bake; after the bake only a 0 s re-probe runs (against the second look's
+baseline) and the decision is made. A failure first seen in that re-probe still gets its own second look before any
+rollback, as before. Each failing worker's baseline and current `<running> <restarts>` are logged
+(`health: jobs failed: baseline 'true 0', now 'true 3'`), so the cause of a failed wave is in the deploy log.
 
 **Manual:** `deploy.sh` keeps the previous SHA-tagged images (one per env). To roll back,
 re-run `./deploy.sh <env> <previous-sha>` on the VPS — it pulls (or reuses) that
@@ -255,10 +322,13 @@ restoring their compose command blocks (see
 ## Disk usage on the VPS
 
 The heavy build runs in CI, so the VPS no longer keeps a BuildKit build cache
-— it only holds the **pulled** images. `deploy.sh` prunes dangling images and
-keeps at most **2** SHA-tagged rollback images per environment (dropping to 1 if
-free space falls under the headroom). Tune via `DEPLOY_HEADROOM_GB` (2) and
-`DEPLOY_PULL_RESERVE_GB` (6 — transient space the incoming image layers need).
+— it only holds the **pulled** images. After each release `deploy.sh` prunes stopped containers, dangling images and
+old BuildKit cache, and keeps at most **2** SHA-tagged rollback images per environment (dropping to 1 if free space
+falls under the headroom). Before the pull it only checks free space: the routine cleanup (`reclaim_disk gentle`, which
+trims rollback images to 1) runs there only when free space is under what the pull needs, because its `rmi` competes
+with the pull's extraction for the same disk. So during a pull the disk can hold one more image set than between
+releases, which the free-space check accounts for. Tune via `DEPLOY_HEADROOM_GB` (2) and `DEPLOY_PULL_RESERVE_GB` (6 —
+transient space the incoming image layers need).
 
 If the disk fills, find out what's actually using it before blaming Docker:
 
@@ -347,7 +417,8 @@ The exchange has one switch: a non-empty `RMX_INTERNAL_SECRET=<a long random str
 rmx-server share it. While it is empty, every `/api/v1/exchange/*` route answers 503, the page shows "Exchange
 offline", and deploy.sh leaves the `exchange` compose service alone (a failed exchange image pull only warns).
 
-Once it is set, every production deploy (deploy.sh step 5d, after the site is healthy):
+Once it is set, every production deploy (deploy.sh: the services stage starts it, and the best-effort tail, beside the
+bake, starts it again if that failed and waits for health):
 
 1. pulls the exchange image by its release digest with web and full. A failed pull now fails the deploy, as theirs do;
 2. runs `docker compose --profile exchange up -d --no-build exchange`. That starts the service the first time and
