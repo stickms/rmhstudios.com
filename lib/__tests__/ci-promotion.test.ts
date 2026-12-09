@@ -15,6 +15,7 @@ import YAML from 'yaml';
 import {
   CANDIDATE_CONTEXTS,
   candidateDigests,
+  chromiumRefresh,
   decidePromotion,
   decideSafely,
   expectedConfigHash,
@@ -22,6 +23,7 @@ import {
   layerCompression,
   outputLines,
   readImage,
+  readTag,
   STATUS_CONTEXT,
   STATUS_CREATOR,
   DEFAULT_WAIT_SECONDS,
@@ -329,6 +331,34 @@ describe('reading an image from the registry by digest', () => {
     const real = image({});
     objects.set(digest('6'), objects.get(real)!);
     await expect(readImage('ghcr.io/owner/app', digest('6'), 'token', serve(objects))).rejects.toThrow('the registry answered');
+  });
+
+  it('reads the Chromium refresh month the web image’s RUN history records', () => {
+    const run = (args: string) => ({ created_by: `RUN ${args} /bin/sh -c apk add --no-cache chromium # buildkit` });
+    expect(chromiumRefresh([{ created_by: 'COPY . /app' }, run('|1 CHROMIUM_REFRESH=2026-12'), run('|1 CHROMIUM_REFRESH=2026-12')])).toBe('2026-12');
+    expect(chromiumRefresh([run('|2 OTHER=x CHROMIUM_REFRESH=2027-01')])).toBe('2027-01');
+    // full and exchange take no such argument; two months, or none, is no answer.
+    expect(chromiumRefresh([{ created_by: 'RUN /bin/sh -c make' }])).toBeUndefined();
+    expect(chromiumRefresh([run('|1 CHROMIUM_REFRESH=2026-11'), run('|1 CHROMIUM_REFRESH=2026-12')])).toBeUndefined();
+    expect(chromiumRefresh(undefined)).toBeUndefined();
+  });
+
+  it('reads what a tag names now as the hash of the manifest bytes, and nothing for a missing tag', async () => {
+    const manifest = JSON.stringify({ manifests: [] });
+    const urls: string[] = [];
+    const fetchTag = (async (url: string) => {
+      urls.push(url);
+      if (url.includes('/token?')) return respond({ token: 't' });
+      if (url.endsWith(`/manifests/${sha}`)) return respond(manifest);
+      if (url.endsWith('/manifests/broken')) return respond({}, 500);
+      return respond({}, 404);
+    }) as typeof fetch;
+    expect(await readTag('ghcr.io/owner/app', sha, 'token', fetchTag)).toBe(`sha256:${createHash('sha256').update(manifest).digest('hex')}`);
+    expect(await readTag('ghcr.io/owner/app', 'missing', 'token', fetchTag)).toBeNull();
+    await expect(readTag('ghcr.io/owner/app', 'broken', 'token', fetchTag)).rejects.toThrow('HTTP 500');
+    const before = urls.length;
+    expect(await readTag('ghcr.io/owner/app', '../x', 'token', fetchTag)).toBeNull();
+    expect(urls.length).toBe(before);
   });
 
   it('reads the expected config hash from the bake file with the image’s own asset versions', () => {
@@ -702,6 +732,7 @@ describe('candidate-image.yml: build, test, then the required check', () => {
     expect(start.run).toContain('bash scripts/i18n-pull.sh');
     expect(steps.indexOf(buildStep('Fetch the base commit'))).toBeLessThan(steps.indexOf(start));
     expect(steps.indexOf(start)).toBeLessThan(steps.indexOf(buildStep('Make a private Docker config for the build')));
+    expect(steps.indexOf(collect)).toBeLessThan(steps.indexOf(buildStep('reuse')));
     expect(steps.indexOf(collect)).toBeLessThan(steps.indexOf(buildStep('images')));
     expect(collect.run).toContain('[ "$status" = 0 ] ||');
   });
@@ -729,9 +760,10 @@ describe('candidate-image.yml: build, test, then the required check', () => {
       '.github/scripts/bake-timing.mjs',
       '.github/scripts/classify-change.mjs',
       'scripts/ci/await-run-artifact.mjs',
+      'scripts/ci/reuse-base-images.mjs',
       'scripts/static-asset-versions.mjs',
     ]);
-    // What they import, and what that imports.
+    // What they import, and what that imports (reuse-base-images.mjs reads the registry through promotion.mjs).
     const seen = new Set<string>();
     const visit = (script: string) => {
       if (seen.has(script)) return;
@@ -744,6 +776,7 @@ describe('candidate-image.yml: build, test, then the required check', () => {
       }
     };
     for (const script of scripts) visit(script);
+    expect(seen).toContain('.github/scripts/promotion.mjs');
     // Shell scripts: the commands, not the comments (scripts/i18n-pull.sh mentions `pnpm dev` in its header).
     const shells = [...runs(build).matchAll(/\bbash (\S+\.sh)/g)].map((m) => m[1]!);
     expect(shells).toEqual(['scripts/i18n-pull.sh']);
@@ -773,9 +806,13 @@ describe('candidate-image.yml: build, test, then the required check', () => {
 
   it('builds with the production config the deploy build uses', () => {
     const bake = buildStep('images');
+    const reuse = buildStep('reuse');
     const deployBuild = workflow('.github/workflows/deploy.yml').jobs.build!.steps!.find((s) => s.id === 'images')!;
-    for (const name of Object.keys(deployBuild.env!).filter((key) => /^(VITE_|BETTER_AUTH|COMPOSE|DATABASE_URL|IMAGE_COMPRESSION)/.test(key)))
+    for (const name of Object.keys(deployBuild.env!).filter((key) => /^(VITE_|BETTER_AUTH|COMPOSE|DATABASE_URL|IMAGE_COMPRESSION)/.test(key))) {
       expect(bake.env?.[name], name).toBe(deployBuild.env![name]);
+      // The reuse decision computes the config hash the bake would, from the same variables.
+      expect(reuse.env?.[name], `reuse ${name}`).toBe(deployBuild.env![name]);
+    }
     expect(bake.run).toContain('STATIC_ASSET_VERSIONS=$(node scripts/static-asset-versions.mjs)');
     expect(bake.run).toContain('io.rmh.catalogs-commit');
     expect(bake.env?.CANDIDATE_TAG).toBe('candidate-${{ steps.classify.outputs.tree }}');
@@ -794,6 +831,59 @@ describe('candidate-image.yml: build, test, then the required check', () => {
       full: '${{ steps.images.outputs.full }}',
       exchange: '${{ steps.images.outputs.exchange }}',
     });
+  });
+
+  it('reuses the base commit’s images only for a same-repository change outside the contexts, by digest', () => {
+    const reuse = buildStep('reuse');
+    expect(reuse.if).toBe("steps.classify.outputs.candidate == 'true' && steps.classify.outputs.push == 'true'");
+    expect(reuse.run).toBe('node scripts/ci/reuse-base-images.mjs');
+    expect(reuse.env).toMatchObject({ GHCR_TOKEN: '${{ github.token }}', BASE_SHA: '${{ github.event.pull_request.base.sha }}' });
+    expect(reuse.env?.DOCKER_CONFIG).toBeUndefined();
+    const images = buildStep('images');
+    expect(images.env).toMatchObject({ REUSE: '${{ steps.reuse.outputs.reuse }}', REUSE_WEB: '${{ steps.reuse.outputs.web }}' });
+    expect(images.run).toContain('if [ "$PUSH" = true ] && [ "$REUSE" = true ]; then');
+    expect(images.run).toContain('docker buildx imagetools create --prefer-index=false -t "${image}:${CANDIDATE_TAG}" "${image}@${digest}"');
+    // The reused digests are build's outputs like built ones: test tests them and the statuses name them.
+    expect(images.run).toContain('echo "${name}=${digest}" >> "$GITHUB_OUTPUT"');
+  });
+
+  it('copies exactly the checked base digests, and builds when the decision is not a yes', () => {
+    const run = buildStep('images').run!;
+    const bin = mkdtempSync(resolve(tmpdir(), 'fake-docker-'));
+    writeFileSync(resolve(bin, 'docker'), '#!/bin/sh\nprintf "%s|" "$@" >> "$(dirname "$0")/calls"; echo >> "$(dirname "$0")/calls"\n', { mode: 0o755 });
+    writeFileSync(resolve(bin, 'node'), '#!/bin/sh\necho "{}"\n', { mode: 0o755 });
+    mkdirSync(resolve(bin, 'locales'));
+    writeFileSync(resolve(bin, 'locales/.catalogs-commit'), catalogs);
+    const calls = () => (existsSync(resolve(bin, 'calls')) ? readFileSync(resolve(bin, 'calls'), 'utf8').trim().split('\n') : []);
+    const output = resolve(bin, 'output');
+    const env = {
+      PATH: `${bin}:/usr/bin:/bin`,
+      GITHUB_OUTPUT: output,
+      RUNNER_TEMP: bin,
+      PUSH: 'true',
+      REUSE: 'true',
+      CANDIDATE_TAG: `candidate-${tree}`,
+      IMAGE_WEB: 'ghcr.io/o/app',
+      IMAGE_FULL: 'ghcr.io/o/app-full',
+      IMAGE_EXCHANGE: 'ghcr.io/o/exchange',
+      REUSE_WEB: digest('1'),
+      REUSE_FULL: digest('2'),
+      REUSE_EXCHANGE: digest('3'),
+    };
+    const exec = (overrides: Record<string, string>) => spawnSync('/bin/bash', ['-c', run], { env: { ...env, ...overrides }, encoding: 'utf8', cwd: bin }).status;
+    expect(exec({ REUSE_FULL: 'sha256:x; rm -rf /' })).toBe(1);
+    expect(calls()).toEqual([]);
+    expect(exec({})).toBe(0);
+    expect(calls()).toEqual([
+      `buildx|imagetools|create|--prefer-index=false|-t|ghcr.io/o/app:candidate-${tree}|ghcr.io/o/app@${digest('1')}|`,
+      `buildx|imagetools|create|--prefer-index=false|-t|ghcr.io/o/app-full:candidate-${tree}|ghcr.io/o/app-full@${digest('2')}|`,
+      `buildx|imagetools|create|--prefer-index=false|-t|ghcr.io/o/exchange:candidate-${tree}|ghcr.io/o/exchange@${digest('3')}|`,
+    ]);
+    expect(readFileSync(output, 'utf8')).toBe(`web=${digest('1')}\nfull=${digest('2')}\nexchange=${digest('3')}\n`);
+    // reuse=false (or a fork, whose step never ran): the bake.
+    writeFileSync(resolve(bin, 'calls'), '');
+    exec({ REUSE: 'false', PUSH: 'false' });
+    expect(calls().some((line) => line.startsWith('buildx|bake|'))).toBe(true);
   });
 
   it('starts the tests beside the build, in a job that can only read, and waits for the build’s digests', () => {

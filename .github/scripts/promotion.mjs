@@ -6,7 +6,9 @@
  * The evidence, in the order it is produced:
  *  - candidate-image.yml `build` builds the pull request's merge ref with the production build config and, for a
  *    same-repository pull request, pushes web, full and exchange as `<image>:candidate-<tree>`, and hands the three
- *    pushed digests to the next jobs as outputs and as an artifact of the run.
+ *    pushed digests to the next jobs as outputs and as an artifact of the run. When every changed file is outside the
+ *    build contexts and the base commit's images were built from the same inputs, it hands over those images' digests
+ *    instead, copied to `candidate-<tree>` (scripts/ci/reuse-base-images.mjs); everything below treats them alike.
  *  - `test` starts beside `build`, waits for that artifact, pulls those digests and runs the production smoke, the
  *    exchange check and the integration suite, and reports what it tested.
  *  - Only when `build` and `test` both succeeded, and `test` tested exactly the tree and digests `build` reported, does
@@ -254,19 +256,43 @@ async function json(fetchImpl, url, headers) {
   return { body: await response.json(), headers: response.headers };
 }
 
-/**
- * What the registry holds at `<image>@<digest>`: the digest itself once the manifest is fetched and hashes to it, and
- * from the arm64 platform manifest the catalogs annotation, the layers' compression and the config labels. `image`
- * is `ghcr.io/<owner>/<name>`. A digest the registry does not have answers `{}`.
- */
-export async function readImage(image, digest, token, fetchImpl = fetch) {
-  if (!DIGEST.test(digest ?? '')) return {};
+/** A pull token for `ghcr.io/<owner>/<name>`, and the host and repository name split out of `image`. */
+async function registryAccess(image, token, fetchImpl) {
   const [host, ...rest] = image.split('/');
   const name = rest.join('/');
   const auth = await json(fetchImpl, `https://${host}/token?service=${host}&scope=repository:${name}:pull`, {
     Authorization: `Basic ${Buffer.from(`x-access-token:${token}`).toString('base64')}`,
   });
-  const bearer = { Authorization: `Bearer ${auth.body.token}` };
+  return { host, name, bearer: { Authorization: `Bearer ${auth.body.token}` } };
+}
+
+/**
+ * The digest `<image>:<tag>` names now: the sha256 of the manifest bytes the registry answers, computed here rather
+ * than read from a header. A tag the registry does not have answers null. A tag is only a pointer (anyone who can
+ * write packages can move it), so a caller treats the answer as a digest to check, never as evidence. Used by
+ * scripts/ci/reuse-base-images.mjs, not by the promotion decision.
+ */
+export async function readTag(image, tag, token, fetchImpl = fetch) {
+  if (!/^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$/.test(tag ?? '')) return null;
+  const { host, name, bearer } = await registryAccess(image, token, fetchImpl);
+  const response = await fetchImpl(`https://${host}/v2/${name}/manifests/${tag}`, {
+    headers: { ...bearer, Accept: MANIFEST_TYPES },
+    signal: AbortSignal.timeout(20_000),
+  });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`${image}:${tag}: HTTP ${response.status}`);
+  return `sha256:${createHash('sha256').update(Buffer.from(await response.arrayBuffer())).digest('hex')}`;
+}
+
+/**
+ * What the registry holds at `<image>@<digest>`: the digest itself once the manifest is fetched and hashes to it, and
+ * from the arm64 platform manifest the catalogs annotation, the layers' compression, the config labels and the
+ * CHROMIUM_REFRESH month its RUN history records (docker-bake.hcl passes it to the web image only). `image` is
+ * `ghcr.io/<owner>/<name>`. A digest the registry does not have answers `{}`.
+ */
+export async function readImage(image, digest, token, fetchImpl = fetch) {
+  if (!DIGEST.test(digest ?? '')) return {};
+  const { host, name, bearer } = await registryAccess(image, token, fetchImpl);
   const manifestAt = (d) => fetchByDigest(fetchImpl, `https://${host}/v2/${name}/manifests/${d}`, d, { ...bearer, Accept: MANIFEST_TYPES });
   let manifest = await manifestAt(digest);
   if (!manifest) return {};
@@ -287,8 +313,24 @@ export async function readImage(image, digest, token, fetchImpl = fetch) {
     catalogs: manifest.annotations?.['io.rmh.catalogs-commit'],
     configHash: labels['io.rmh.public-config-hash'],
     staticAssetVersions: labels['io.rmh.static-asset-versions'],
+    chromiumRefresh: chromiumRefresh(config.history),
     compression: layerCompression(manifest.layers),
   };
+}
+
+/**
+ * The CHROMIUM_REFRESH value an image was built with, from its config history: BuildKit records the build arguments a
+ * RUN used in front of the command (`RUN |1 CHROMIUM_REFRESH=2026-12 /bin/sh -c …`). Undefined when no RUN names it
+ * (full and exchange take no such argument), or when two RUNs disagree.
+ */
+export function chromiumRefresh(history) {
+  if (!Array.isArray(history)) return undefined;
+  const months = new Set();
+  for (const entry of history) {
+    const match = /^RUN \|\d+ (?:\S+=\S* )*CHROMIUM_REFRESH=(\d{4}-\d{2}) /.exec(entry?.created_by ?? '');
+    if (match) months.add(match[1]);
+  }
+  return months.size === 1 ? [...months][0] : undefined;
 }
 
 /** PUBLIC_BUILD_CONFIG_HASH as docker-bake.hcl computes it from this job's environment (the production variables). */

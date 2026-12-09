@@ -19,6 +19,10 @@
 #                    containers, which never see the runner's credentials. It starts with `seed`, not after it: it
 #                    waits for the seed (at most a minute, then builds cold) only once its own checkout, the BuildKit
 #                    builder and the catalogs fetch are under way.
+#                    When every file the pull request changes is outside the build contexts (.dockerignore, by
+#                    BuildKit's own matching rules) and the base commit's images were built from the same inputs,
+#                    it retags those images for this tree instead of building (scripts/ci/reuse-base-images.mjs);
+#                    anything uncertain builds.
 #   test             starts with `seed` too, and gets ready while `build` builds: the smoke test's Postgres, main's
 #                    images pulled (most of their layers are the candidate's), setup-deps' install. Then it waits for
 #                    `build`'s candidate-digests artifact (scripts/ci/await-run-artifact.mjs) and runs, through
@@ -230,10 +234,32 @@ jobs:
           cat "$RUNNER_TEMP/i18n-pull.log" 2>/dev/null || true
           status=$(cat "$RUNNER_TEMP/i18n-pull.status" 2>/dev/null || echo timeout)
           [ "$status" = 0 ] || { echo "::error::scripts/i18n-pull.sh: ${status}"; exit 1; }
+      # Whether this tree's images are the base commit's (scripts/ci/reuse-base-images.mjs, which says why not). Same
+      # repository only: a fork's run builds. It reads the registry with this job's token and runs node builtins,
+      # git and `docker buildx bake --print` (the expected config hash), never the bake itself.
+      - name: Decide whether the base commit's images are this tree's
+        id: reuse
+        if: steps.classify.outputs.candidate == 'true' && steps.classify.outputs.push == 'true'
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          COMPOSE_PROJECT_NAME: rmhstudios-prod
+          DATABASE_URL: postgresql://ci-build:ci-build@localhost:5432/ci-build
+          BETTER_AUTH_SECRET: ci-build-not-a-runtime-secret-000000000000
+          BETTER_AUTH_URL: ${{ vars.PROD_BETTER_AUTH_URL }}
+          VITE_BETTER_AUTH_URL: ${{ vars.PROD_VITE_BETTER_AUTH_URL }}
+          VITE_SOCKET_URL: ${{ vars.PROD_VITE_SOCKET_URL }}
+          VITE_RMHBOX_SOCKET_URL: ${{ vars.PROD_VITE_RMHBOX_SOCKET_URL }}
+          VITE_RMHTUBE_SOCKET_URL: ${{ vars.PROD_VITE_RMHTUBE_SOCKET_URL }}
+          VITE_DISCORD_ACTIVITY_CLIENT_ID: ${{ vars.PROD_VITE_DISCORD_ACTIVITY_CLIENT_ID }}
+          VITE_CDN_BASE_URL: ${{ vars.PROD_VITE_CDN_BASE_URL }}
+          IMAGE_COMPRESSION: ${{ vars.DEPLOY_IMAGE_COMPRESSION || 'zstd' }}
+        run: node scripts/ci/reuse-base-images.mjs
       # The same build as deploy.yml's build job: the same bake targets, variables and build arguments. Only the tag
       # differs (CANDIDATE_TAG: candidate-<tree> and nothing else, so nothing here can move `latest` or a SHA tag),
       # and web and full carry the catalogs commit they were built with (promotion compares it with i18n/catalogs).
       # Host side it runs scripts/static-asset-versions.mjs (node builtins only) and docker; nothing from node_modules.
+      # With reuse, it copies the base commit's manifests to `candidate-<tree>` as they are (the same digests).
       - name: Build the production images
         id: images
         if: steps.classify.outputs.candidate == 'true'
@@ -242,6 +268,10 @@ jobs:
           GIT_SHA: ${{ github.sha }}
           CANDIDATE_TAG: candidate-${{ steps.classify.outputs.tree }}
           PUSH: ${{ steps.classify.outputs.push }}
+          REUSE: ${{ steps.reuse.outputs.reuse }}
+          REUSE_WEB: ${{ steps.reuse.outputs.web }}
+          REUSE_FULL: ${{ steps.reuse.outputs.full }}
+          REUSE_EXCHANGE: ${{ steps.reuse.outputs.exchange }}
           VARIANTS_SEED: ${{ steps.variants-seed.outcome == 'success' && '.cache/variants-seed' || '' }}
           COMPOSE_PROJECT_NAME: rmhstudios-prod
           DATABASE_URL: postgresql://ci-build:ci-build@localhost:5432/ci-build
@@ -256,6 +286,23 @@ jobs:
           IMAGE_COMPRESSION: ${{ vars.DEPLOY_IMAGE_COMPRESSION || 'zstd' }}
         run: |
           set -euo pipefail
+          if [ "$PUSH" = true ] && [ "$REUSE" = true ]; then
+            # Every digest is checked before the first copy, so a bad one copies none.
+            for digest in "$REUSE_WEB" "$REUSE_FULL" "$REUSE_EXCHANGE"; do
+              [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::reuse reported '$digest'"; exit 1; }
+            done
+            for name in web full exchange; do
+              case "$name" in
+                web) image=$IMAGE_WEB; digest=$REUSE_WEB ;;
+                full) image=$IMAGE_FULL; digest=$REUSE_FULL ;;
+                exchange) image=$IMAGE_EXCHANGE; digest=$REUSE_EXCHANGE ;;
+              esac
+              # `--prefer-index=false` copies the source manifest as it is, so the tag names the same digest.
+              docker buildx imagetools create --prefer-index=false -t "${image}:${CANDIDATE_TAG}" "${image}@${digest}"
+              echo "${name}=${digest}" >> "$GITHUB_OUTPUT"
+            done
+            exit 0
+          fi
           STATIC_ASSET_VERSIONS=$(node scripts/static-asset-versions.mjs)
           export STATIC_ASSET_VERSIONS
           catalogs=$(cat locales/.catalogs-commit)
@@ -301,7 +348,7 @@ jobs:
           retention-days: 1
           overwrite: true # a re-run of this job replaces the earlier attempt's digests
       - name: Summarize image build timing
-        if: always() && steps.classify.outputs.candidate == 'true'
+        if: always() && steps.classify.outputs.candidate == 'true' && steps.reuse.outputs.reuse != 'true'
         run: node .github/scripts/bake-timing.mjs "$RUNNER_TEMP/bake.log" || true
       # A fork's images are only in this runner's daemon, so they are tested here. Never on the push path: there,
       # dependency code runs only in `test`, whose token cannot write. The tests need testing/ and deploy/, which the

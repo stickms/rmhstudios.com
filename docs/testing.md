@@ -538,6 +538,20 @@ artifact `build` uploads (`scripts/ci/await-run-artifact.mjs`, which polls the r
 that `test` tested exactly the tree and digests `build` reported. The bundle budget and the entry-composition guard
 run inside the image's Vite stage.
 
+**A change no image can see reuses the base commit's images.** When every file a same-repository pull request changes
+is outside the build contexts (`.dockerignore`, and `exchange/.dockerignore` under `exchange/`, matched by BuildKit's own
+rules, `github.com/moby/patternmatcher`; a pattern it cannot reproduce exactly builds) and none defines or feeds the
+build (a Dockerfile, an ignore file, `docker-bake.hcl`, this workflow or `deploy.yml`, `static-asset-versions.mjs`,
+`i18n-pull.sh`, `public/music`, `public/sprites`), `build` reads the base commit's images (`<image>:<base sha>`, by
+the digest the tag names now) and reuses them only when they were built with this run's catalogs commit, layer
+compression, static asset versions, production variables (the config hash) and this month's Chromium refresh. Then it
+copies their manifests to `candidate-<tree>` instead of baking, and `test` and the statuses proceed exactly as for
+built images: the smoke and the integration suite still run against those digests. This covers pull requests that
+change only workflows, `deploy/` or `testing/`. Anything unknown or unreadable builds (`scripts/ci/reuse-base-images.mjs`,
+`lib/__tests__/ci-reuse-base-images.test.ts`). A base commit whose images main built itself (not promoted) carries no
+catalogs annotation, so it is never reused. The nightly and manual web-ci runs still build on x64 (with sourcemaps, both gates) and keep the
+build for `site-rest` and `payload-diagnostics`.
+
 **Affected tests on a pull request.** With `test-scope: affected`, each shard runs `scripts/ci/select-tests.mjs`
 (about 3 s) against the base commit: a change to anything global (manifests, lockfile, patches, Vitest/Vite/TypeScript
 configuration, `.github/`, the global setup and what it imports, the Prisma schema) or an unreadable diff runs
