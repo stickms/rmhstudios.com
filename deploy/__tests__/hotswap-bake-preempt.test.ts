@@ -310,6 +310,15 @@ exit 0
 `;
   const docker = dockerStubWith('echo "$*" >> "$REPO_DIR/docker.log"');
 
+  it('refuses to prepare over the spare colour while Apache still routes to it', () => {
+    // An earlier flip's revert was never confirmed: ACTIVE_CONF says blue (7005), Apache serves green (7015).
+    const r = harness({ BAKE_SECONDS: '0', MOCK_UPSTREAM_STUCK: '7015' }, undefined, { curl: apache, docker });
+    expect(r.result.status, r.out).toBe(1);
+    expect(r.out).toContain('Apache routes to 7015 (rmhstudios-prod-web-green)');
+    expect(dockerLog(r.dir)).not.toContain('rm -f rmhstudios-prod-web-green');
+    expect(dockerLog(r.dir)).not.toContain('run -d');
+  }, 45_000);
+
   it('moves traffic on the header, before the old container stops, then stops it as the rollback target', () => {
     const r = harness({ BAKE_SECONDS: '0' }, undefined, { curl: apache, docker });
     expect(r.result.status, r.out).toBe(0);

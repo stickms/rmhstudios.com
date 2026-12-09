@@ -341,7 +341,14 @@ prepare_env_hash() {
 # for blue/green containers living outside the normal compose lifecycle (and what
 # lets `prepare` run beside deploy.sh's `compose up` of the other services).
 prepare_new_container() {
-    local healthy=false warm_path
+    local healthy=false warm_path routed
+    # The spare colour is removed and recreated below. If Apache names the spare's port, a flip or rollback whose
+    # revert it never confirmed (exit 4, D01) left it serving from the container ACTIVE_CONF calls the spare: removing
+    # it would take the site down. Leave everything as it is for a human (docs/runbooks/oncall/D01.md).
+    routed=$(apache_upstream)
+    if [ -n "$routed" ] && [ "$routed" = "$target_port" ]; then
+        die "Apache routes to ${target_port} (${new_container}), but ${ACTIVE_CONF} says ${current_port} is live: an earlier flip or rollback was never confirmed. Not touching ${new_container}; no traffic moved (docs/runbooks/oncall/D01.md)."
+    fi
     log "Live port: ${current_port}. Bringing up ${target_color} on ${target_port} from ${image}."
     "$DOCKER_BIN" rm -f "$new_container" >/dev/null 2>&1 || true
     "$DOCKER_BIN" compose -p "$PROJECT_NAME" --env-file "$ENV_FILE" \
