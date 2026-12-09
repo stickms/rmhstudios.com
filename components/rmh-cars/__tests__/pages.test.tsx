@@ -21,7 +21,6 @@ vi.mock('@tanstack/react-router', () => ({
   useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { pathname: '/rmh-cars' } }),
   useRouter: () => ({ invalidate: vi.fn() }),
 }));
-vi.mock('../motion/gsap', () => ({ gsap: { context: vi.fn(), matchMedia: vi.fn() }, ScrollTrigger: {} }));
 
 const { HomePage } = await import('../HomePage');
 const { ShowroomPage } = await import('../ShowroomPage');

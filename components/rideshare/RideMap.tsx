@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import Map, { Marker, Source, Layer, type MapRef } from 'react-map-gl/maplibre';
 import type { StyleSpecification } from 'maplibre-gl';
 import { MapPin, Navigation, Car } from 'lucide-react';
+import { CARS_EASE } from '@/lib/rmh-cars/motion';
 import { animate } from 'framer-motion';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { ensureMaplibreWorker, registerMapRedraw } from '@/lib/maplibre';
@@ -147,7 +148,7 @@ export function RideMap({ pickup, dropoff, driverLocation, className, fill }: Ri
       return;
     }
     paint(0);
-    const run = animate(0, 1.001, { duration: 0.7, ease: 'easeInOut', onUpdate: paint, onComplete: () => setDrawn(true) });
+    const run = animate(0, 1.001, { duration: 0.7, ease: CARS_EASE, onUpdate: paint, onComplete: () => setDrawn(true) });
     return () => run.stop();
   }, [route, mounted]);
 

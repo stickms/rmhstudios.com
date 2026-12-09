@@ -290,8 +290,8 @@
   font-weight: 600;
   cursor: pointer;
   transition:
-    background-color 120ms linear,
-    color 120ms linear;
+    background-color var(--c-t-hover) var(--c-ease),
+    color var(--c-t-hover) var(--c-ease);
 }
 .rmhc-root .sf-btn:hover:not(:disabled) {
   background: var(--pg-ink);

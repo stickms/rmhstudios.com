@@ -189,7 +189,7 @@
   mask:
     conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 16px 8px repeat-x,
     linear-gradient(#000, #000) top / 100% calc(100% - 7px) no-repeat;
-  animation: fr-unroll 360ms cubic-bezier(0.3, 0.7, 0.2, 1) both;
+  animation: fr-unroll var(--c-t-reveal) var(--c-ease) both;
 }
 @keyframes fr-unroll {
   from {

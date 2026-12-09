@@ -2,7 +2,7 @@
    RMH Cars index: the wall of the coach-houses at night. The site group (rmh-cars.css).
    Loaded by app/routes/rmh-cars/index.tsx only. Marcellus (SC) for the fascia and door names, Lora italic for the epithets (the site faces, rmh-cars.css).
 
-   Wide, motion allowed: .mh-wall is pinned, scroll walks .mh-doors sideways (components/rmh-cars/motion/useWall.ts),
+   Wide, motion allowed: .mh-wall sticks inside .mh-run, scroll walks .mh-doors sideways (components/rmh-cars/motion/useWall.ts),
    the pointer is a lantern (--lx, --ly) and lights one door, which swings open (data-mode="lit", .is-lit).
    Otherwise: a strip you swipe or tab along, every door open, the wall fully lit.
    Door width = body width + a margin, in metres, at --k pixels a metre: the bicycle's door is a third of the helicopter's.
@@ -233,8 +233,8 @@
     inset 0 0 0 calc(var(--k) * 0.09) var(--door-paint),
     inset 0 0 0 calc(var(--k) * 0.09 + 1px) var(--c-gilt);
   transition:
-    transform 520ms cubic-bezier(0.3, 0.7, 0.2, 1),
-    filter 520ms linear;
+    transform var(--c-t-reveal) var(--c-door),
+    filter var(--c-t-reveal) var(--c-door);
   /* a leaf opens inward, into the room, and stands edge-on in its own jamb: it never reaches the next door */
   filter: brightness(calc(1 - var(--open) * 0.4));
 }
@@ -566,7 +566,13 @@
   html:not([data-jelly-motion='still']) .rmhc-root .mh-index {
     --k: clamp(34px, 7.2vh, 66px);
   }
+  /* The run is one travel (--run, set by useWall) taller than the screen; the wall sticks inside it. */
+  html:not([data-jelly-motion='still']) .rmhc-root .mh-run {
+    block-size: calc(100svh + var(--run, 0px));
+  }
   html:not([data-jelly-motion='still']) .rmhc-root .mh-wall {
+    position: sticky;
+    inset-block-start: 0;
     block-size: 100svh;
   }
   html:not([data-jelly-motion='still']) .rmhc-root .mh-stage {

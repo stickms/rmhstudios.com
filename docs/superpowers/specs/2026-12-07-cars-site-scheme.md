@@ -226,29 +226,46 @@ warm). This is a style property, not a re-hosted tile.
 
 ### 2.8 Motion signature
 
-One curve, `--c-ease: cubic-bezier(0.22, 0.8, 0.24, 1)` (kept), and one signature: **the coach door**. It is the
-two-leaf 240ms door on navigation and the menu, and the same opening on the Index doors. Everything else is
-interaction-driven and keeps its still path:
+Two curves, three durations and one signature: **the coach door**. The tokens are in `rmh-cars.css` (and, for script,
+`lib/rmh-cars/motion.ts`), and every transition and animation on the site goes through them:
 
-- the turntable;
-- the meter roll;
-- the road line drawn by scroll;
-- the licence stamp;
-- the gantry approach;
-- the rank pull-forward;
-- the app route.
+- `--c-ease`, `cubic-bezier(0.25, 0.74, 0.22, 0.99)`: every reveal and settle (the fare unroll, the showroom rows, the
+  rank pull-forward, the odometer, the route draw, the fare roll).
+- `--c-door`, `cubic-bezier(0.7, 0, 0.4, 1)`: every door leaf and wipe (the arrival, the page wipe, the menu, the index
+  doors' swing, the ownership stamps).
+- `--c-t-hover` 180ms (every hover and state change), `--c-t-door` 240ms (a coach door), `--c-t-reveal` 520ms (a
+  reveal, or a leaf the reader watches swing, such as the index doors).
 
-Nothing moves at rest. The Index lantern follows the pointer only, throttled, stopped off screen; its cost is
-already stated in `designs/cars.md` section 8.
+How a page moves:
 
-**Measured, and still under Still (2026-12-08).** The timings come from three live references, recorded in
+- **Arrives.** On a direct load, or on entering the site from elsewhere, two chrome-black leaves with gilt edges stand
+  shut at first paint, hold 80ms and part from the centre on `--c-door` over 240ms. They scale on the compositor, and
+  their resting state is open, so a visit without script is never covered.
+- **Becomes the next view.** On a navigation inside the site the same leaves close over the page and open on the next
+  (240ms on `--c-door`, closed for the middle tenth).
+- **Answers the pointer.** On the index the pointer is a lantern: the door it lights swings open (520ms on `--c-door`).
+  Links draw their gilt underline and the actions fill in 180ms on `--c-ease`.
+- **Changes with scroll.** The index wall sticks and the doors travel sideways, 1px for 1px of scroll, easing toward the
+  scroll position with a 120ms time constant; the safety gantry, the heritage road and the showroom rows follow scroll
+  too. Elsewhere interaction drives the turntable, the meter roll, the licence stamp and the app route.
+
+**Measured, and still under Still (2026-12-09).** The values come from three live references, recorded in
 `components/rmh-cars/REFERENCES.md`: the door's 240ms sits one beat under Coachman's 250-300ms menu and page
-transitions, `--c-ease` is Pyzhevsky's reveal curve and the door leaves its wipe curve (`0.7, 0, 0.2, 1`). The still
-path follows the Globe motion setting Still (`html[data-jelly-motion='still']`) as well as the OS preference
-(`components/rmh-cars/motion/still.ts`): no wipe, no pinned wall, no gantry camera, no road, no roll, no stamp, no
-route draw, and the turntable stands. Frame cost: 0 frame callbacks a second at rest on every Cars page except the
-wide index with motion on, where ScrollTrigger's own loop runs (60 a second, a no-op callback) while the pinned wall
-is mounted; GSAP is imported only there.
+transitions, `--c-ease` is Pyzhevsky's reveal curve and `--c-door` its wipe curve, both as measured, and the 180ms
+hover is the short end of Celebrity Hotels' 180-300ms. The still path follows the Globe motion setting Still
+(`html[data-jelly-motion='still']`) as well as the OS preference (`components/rmh-cars/motion/still.ts`): no arrival,
+no wipe, no sticky wall, no lantern, no gantry camera, no road, no roll, no stamp, no route draw, and the turntable
+stands.
+
+**Frame cost** (Chromium at 1280 by 800, dev build, 2026-12-09). At rest every Cars page runs 0 frame callbacks a second,
+the index included, at the top, mid-travel and past the wall. The index wall uses no animation library: a passive
+scroll listener asks for one frame, and the loop ends as soon as the doors are within half a pixel of the scroll
+position, and while the wall is off screen or the tab hidden nothing is asked for. While scrolling, a frame's callback
+takes 0.1ms at the median and 0.6ms at the 95th percentile, and style recalculation came to 0.09s over 1.8s of steady
+scrolling. The lantern writes its two variables only on the two layers that read them, and reads before it writes: a
+pointer frame costs 0.1ms at the median and 0.3ms at the 95th percentile, with 0.09s of style recalculation over 2.3s
+of continuous movement (it was 12.7ms a frame and 1.77s while the variables sat on the wall). The arrival and the page
+wipe are transform-only, 320ms and 240ms, once each.
 
 ### 2.9 What a page may vary
 

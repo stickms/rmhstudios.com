@@ -2,7 +2,8 @@
    RMH Cars rideshare: the cab rank from above at night. The tarmac is the site's lacquer, the kerbs are its panel
    colour, the bay markings are ivory paint at 85%, each car carries its livery on the roof and the chosen bay is
    framed in a double gilt line (the site scheme, rmh-cars.css). Loaded by app/routes/rmh-cars/$page.tsx for
-   rideshare only. Marcellus SC letters the road (stretched along the direction of travel), DM Mono sets the fares.
+   rideshare only. The head is the shared recipe; Marcellus SC letters the bays (only the bay names are stretched along
+   the direction of travel), DM Mono sets the fares.
    ════════════════════════════════════════════════════════════════════════ */
 
 .rmhc-root .rk-page {
@@ -27,21 +28,6 @@
   border-block-start: 1px solid var(--c-gilt);
   color: var(--pg-muted);
   margin: 0;
-}
-/* the title is painted on the carriageway: road lettering is stretched along the direction of travel */
-.rmhc-root .rk-title {
-  font-family: var(--rk-paint-font);
-  font-size: clamp(40px, 6.4vw, 92px);
-  line-height: 1;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  margin: 0;
-  color: var(--pg-paint);
-  text-wrap: balance;
-  scale: 1 1.5;
-  transform-origin: 0 0;
-  margin-block-end: 1.1em;
-  opacity: 0.94;
 }
 .rmhc-root .rk-line,
 .rmhc-root .rk-lede {
@@ -84,27 +70,19 @@
   white-space: nowrap;
 }
 
-/* ── the rank: the first screen. Intro and meter on the kerb, the seven bays, a double yellow line, the title painted on
-   the carriageway in front, then the chosen bay's detail ── */
+/* ── the rank: the first screen. The page head (the shared recipe), the meter, the seven bays, the kerb (a panel strip
+   between two gilt lines), then the chosen bay's detail. The ground is the site's lacquer like every other page ── */
 .rmhc-root .rk-rank {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(280px, 460px);
   column-gap: clamp(20px, 4vw, 64px);
   row-gap: 20px;
   padding: clamp(24px, 3vw, 40px) var(--c-pad) clamp(28px, 4vw, 56px);
-  background: var(--pg-kerb);
-}
-.rmhc-root .rk-rank > .rk-title {
-  grid-row: 1;
-  grid-column: 1;
-  align-self: start;
 }
 .rmhc-root .rk-intro {
   grid-row: 1;
-  grid-column: 2;
-  display: grid;
-  gap: 12px;
-  align-content: end;
+  grid-column: 1 / -1;
+  max-inline-size: 72ch;
 }
 .rmhc-root .rk-kerb {
   grid-row: 3;
@@ -112,6 +90,7 @@
   block-size: 14px;
   margin-block: 4px 12px;
   border-block: 4px double var(--pg-accent);
+  background: var(--pg-kerb);
 }
 .rmhc-root .rk-detail {
   grid-row: 5;
@@ -211,7 +190,7 @@
 .rmhc-root .rk-car {
   display: block;
   transform: translateY(0);
-  transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition: transform var(--c-t-reveal) var(--c-ease);
   padding-block-end: 24px;
 }
 .rmhc-root .rk-bay[data-on='yes'] .rk-car {
@@ -446,25 +425,22 @@
   .rmhc-root .rk-rank {
     grid-template-columns: minmax(0, 1fr);
   }
-  .rmhc-root .rk-rank > .rk-title {
-    grid-row: 1;
-  }
   .rmhc-root .rk-intro {
-    grid-row: 2;
+    grid-row: 1;
     grid-column: 1;
   }
   .rmhc-root .rk-bays {
-    grid-row: 3;
+    grid-row: 2;
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   .rmhc-root .rk-kerb {
-    grid-row: 4;
+    grid-row: 3;
   }
   .rmhc-root .rk-meter {
-    grid-row: 5;
+    grid-row: 4;
   }
   .rmhc-root .rk-detail {
-    grid-row: 6;
+    grid-row: 5;
     grid-template-columns: minmax(0, 1fr);
   }
   .rmhc-root .rk-bay {

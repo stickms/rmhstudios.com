@@ -182,7 +182,7 @@
   margin-block-start: 8px;
 }
 
-/* ── the pane: the car over its ghost ancestor ── */
+/* ── the pane: the body on its turntable, in an arched gilt mount ── */
 .rmhc-root .mp-pane {
   position: relative;
   /* An arched mount, as the index doors: lacquer inside a gilt keyline that follows the arch. */
@@ -196,22 +196,6 @@
   align-content: center;
   isolation: isolate;
 }
-.rmhc-root .mp-ghost {
-  position: absolute;
-  inset: 0;
-  margin: 0;
-  z-index: 0;
-  /* The carriage fades as the car arrives: 0.38 to 0 over the first 60% of the scroll. It carries no text. */
-  opacity: calc(0.5 - 0.5 * var(--mp-p, 0));
-  pointer-events: none;
-}
-.rmhc-root .mp-ghost picture,
-.rmhc-root .mp-ghost img {
-  display: block;
-  inline-size: 100%;
-  block-size: 100%;
-  object-fit: cover;
-}
 .rmhc-root .mp-stage {
   position: relative;
   z-index: 1;
@@ -220,7 +204,6 @@
 .rmhc-root .mp-stage .rmhcar-stage {
   aspect-ratio: 4 / 3;
   background: transparent;
-  opacity: calc(0.55 + 0.45 * var(--mp-p, 0));
 }
 .rmhc-root .mp-stage .rmhc-turntable-svg {
   color: var(--pg-ink);
@@ -326,7 +309,7 @@
   gap: 22px;
   padding-block-start: clamp(40px, 7vw, 96px);
 }
-/* The helicopter stands its name on the inline-start edge, and the pane is taller. */
+/* The helicopter's pane is taller, for the rotor. */
 .rmhc-root .mp-page[data-variant='vertical'] .mp-pane {
   min-block-size: 460px;
 }
@@ -357,27 +340,9 @@
     aspect-ratio: auto;
     block-size: min(70svh, 520px);
   }
-  .rmhc-root .mp-page[data-variant='vertical'] .mp-head {
-    grid-template-columns: auto minmax(0, 1fr);
-    column-gap: 28px;
-    align-items: start;
-  }
-  .rmhc-root .mp-page[data-variant='vertical'] .mp-head > * {
-    grid-column: 2;
-  }
-  .rmhc-root .mp-page[data-variant='vertical'] .mp-head > .mp-name {
-    grid-column: 1;
-    grid-row: 1 / span 6;
-    writing-mode: vertical-rl;
-    transform: rotate(180deg);
-    font-size: min(150px, 11cqi);
-    line-height: 0.95;
-    block-size: 100%;
-    justify-content: end;
-  }
 }
 @media (max-width: 899px) {
-  /* A single poster column: name, 3D with its ghost, then the figures. */
+  /* A single poster column: name, the body on its turntable, then the figures. */
   .rmhc-root .mp-split {
     grid-template-areas: 'head' 'pane' 'body';
   }
@@ -398,24 +363,6 @@
     text-align: start;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  /* The ancestor stands beside the car at full strength; nothing cross-fades. */
-  .rmhc-root .mp-ghost {
-    opacity: 0.5;
-  }
-  .rmhc-root .mp-stage .rmhcar-stage {
-    opacity: 1;
-  }
-}
-
-/* The same still path under the Globe motion setting Still. */
-html[data-jelly-motion='still'] .rmhc-root .mp-ghost {
-  opacity: 0.5;
-}
-html[data-jelly-motion='still'] .rmhc-root .mp-stage .rmhcar-stage {
-  opacity: 1;
-}
-
 /* ── the ancestor's picture, with its caption set beneath it on the field (never over the print) ── */
 .rmhc-root .mp-fig {
   margin: 18px 0 0;
@@ -442,7 +389,7 @@ html[data-jelly-motion='still'] .rmhc-root .mp-stage .rmhcar-stage {
   max-inline-size: 60ch;
   text-wrap: pretty;
 }
-/* The stage's own hint ("Drag to turn it") sits on a solid plate in the pane's ground, never on the print. */
+/* The stage's caption plate ("RMH-X on the turntable") sits on a solid plate in the pane's ground. */
 .rmhc-root .mp-stage .text-site-text-muted {
   inline-size: fit-content;
   padding: 6px 10px;

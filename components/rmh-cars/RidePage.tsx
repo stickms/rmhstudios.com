@@ -261,11 +261,11 @@ export function RidePage() {
       });
       toast.success(
         scheduleMode
-          ? t('success-ride-scheduled', {
-              defaultValue: "Ride scheduled! We'll match a driver near your pickup time.",
+          ? t('ride-scheduled-toast', {
+              defaultValue: 'Ride scheduled. A driver is matched near your pickup time.',
             })
-          : t('success-ride-requested', {
-              defaultValue: 'Ride requested! Hang tight while we find a driver.',
+          : t('ride-requested-toast', {
+              defaultValue: 'Ride requested. Finding you a driver.',
             }),
       );
       setPickup(null);
@@ -510,7 +510,7 @@ export function RidePage() {
                 title={
                   focusRideId || upcomingRides.length > 0
                     ? t('past-trips-placeholder', { defaultValue: 'Your past trips will appear here.' })
-                    : t('no-rides-placeholder', { defaultValue: 'No rides yet. Request your first ride!' })
+                    : t('no-rides-yet', { defaultValue: 'No rides yet.' })
                 }
               />
             ) : (

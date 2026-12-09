@@ -163,9 +163,9 @@ function PendingState() {
       <EmptyState
         icon={Clock}
         title={t('application-under-review', { defaultValue: 'Application under review' })}
-        description={t('application-review-desc', {
+        description={t('application-review-note', {
           defaultValue:
-            "Thanks for applying! Our team is reviewing your details and license number. You'll be able to accept rides as soon as you're approved.",
+            'A reviewer is checking your details and licence number. You can accept rides once you are approved.',
         })}
       />
     </motion.div>
@@ -208,7 +208,7 @@ function ApplicationForm({
     setSubmitting(true);
     try {
       await api(applyToDriveApi, { body: { ...form, vehicleClass } });
-      toast.success(t('application-submitted', { defaultValue: "Application submitted! We'll review it shortly." }));
+      toast.success(t('application-sent', { defaultValue: 'Application sent for review.' }));
       onApplied();
     } catch (e) {
       if (e instanceof HttpError) {
@@ -413,7 +413,7 @@ function DriverDashboard({
     setBusy(rideId);
     try {
       await api(rideActionApi, { params: { id: rideId }, body: { action: 'accept' } });
-      toast.success(t('ride-accepted', { defaultValue: 'Ride accepted — head to the pickup!' }));
+      toast.success(t('ride-claimed', { defaultValue: 'Ride accepted. Head to the pickup.' }));
       load();
     } catch (e) {
       if (e instanceof HttpError) {
@@ -518,7 +518,7 @@ function DriverDashboard({
             <EmptyState
               className={arrival}
               icon={Car}
-              title={t('no-open-requests', { defaultValue: 'No open requests right now. Check back soon!' })}
+              title={t('no-open-requests-now', { defaultValue: 'No open requests right now.' })}
             />
           ) : (
             <ol className="dv-ledger">

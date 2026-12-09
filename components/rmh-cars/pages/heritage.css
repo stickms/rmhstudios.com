@@ -24,10 +24,9 @@
   text-wrap: pretty;
 }
 .rmhc-root .hr-hint {
-  font-family: var(--hr-mono);
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-family: var(--c-font-text);
+  font-style: italic;
+  font-size: 16px;
   color: var(--pg-muted);
 }
 
@@ -206,7 +205,7 @@
   font-size: 12px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--pg-accent);
+  color: var(--pg-muted);
   border-block-end: 1px solid var(--hr-rule);
   padding-block-end: 8px;
   margin-block-end: 12px;
@@ -231,7 +230,7 @@
   font-weight: 500;
   font-size: 15px;
   letter-spacing: 0.1em;
-  color: var(--pg-accent);
+  color: var(--pg-ink);
   position: relative;
 }
 .rmhc-root .hr-name {
@@ -291,8 +290,9 @@
   font-size: 13px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--pg-accent);
+  color: var(--pg-ink);
   text-decoration: underline;
+  text-decoration-color: var(--pg-accent);
   text-underline-offset: 5px;
 }
 .rmhc-root .hr-became:hover {
@@ -336,7 +336,7 @@
   font-weight: 600;
   font-size: 26px;
   line-height: 1.1;
-  color: var(--pg-accent);
+  color: var(--pg-ink);
 }
 .rmhc-root .hr-gloss dd {
   margin: 0;

@@ -44,8 +44,15 @@
   --c-font-display: 'Marcellus SC', 'Marcellus', 'Noto Naskh Arabic', Georgia, serif;
   --c-font-heading: 'Marcellus', 'Noto Naskh Arabic', Georgia, serif;
   --c-font-text: 'Lora', 'Noto Naskh Arabic', Georgia, serif;
-  --c-font-mono: var(--site-font-mono, 'DM Mono'), ui-monospace, 'SFMono-Regular', Menlo, monospace;
-  --c-ease: cubic-bezier(0.22, 0.8, 0.24, 1);
+  --c-font-mono: 'DM Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  /* Motion (REFERENCES.md): reveals settle on --c-ease, door leaves and wipes cut on --c-door. Three durations: a hover
+     answers in --c-t-hover, a coach door opens in --c-t-door, a reveal or a swung leaf takes --c-t-reveal. The same two
+     curves for script are in lib/rmh-cars/motion.ts. */
+  --c-ease: cubic-bezier(0.25, 0.74, 0.22, 0.99);
+  --c-door: cubic-bezier(0.7, 0, 0.4, 1);
+  --c-t-hover: 180ms;
+  --c-t-door: 240ms;
+  --c-t-reveal: 520ms;
 
   font-family: var(--c-font-text);
   font-size: 18px;
@@ -60,6 +67,43 @@
   min-height: 100vh;
   min-height: 100svh;
   color-scheme: dark;
+}
+
+/* The document under a Cars route. Overscroll, the scrollbar and the browser bar show the coach-house chrome, never the
+   main site's Day or Night ground. !important: the theme effect writes the site's colour and scheme inline on <html>. */
+html:has(.rmhc-root),
+html:has(.rmhc-root) body {
+  background-color: #0b0809 !important;
+  color-scheme: dark !important;
+}
+
+/* Portalled kit pieces (the report dialog, toasts, menus) mount on <body>, outside .rmhc-root, and read --site-*.
+   On a Cars route they take the lacquer, the ivory ink, the gilt line and Lora, the same as the site group below. */
+html:has(.rmhc-root) body {
+  --site-bg: #180a0e;
+  --site-bg-subtle: #2a1b21;
+  --site-surface: #2a1b21;
+  --site-surface-hover: #33222a;
+  --site-surface-active: #3a2830;
+  --site-border: #7a6a58;
+  --site-text: #f2ead6;
+  --site-text-muted: #c2b39a;
+  --site-accent: #d4af5a;
+  --site-accent-hover: #d4af5a;
+  --site-accent-fg: #180a0e;
+  --site-radius: 2px;
+  --site-radius-sm: 2px;
+  --site-control-radius: 2px;
+  --site-font-body: 'Lora', 'Noto Naskh Arabic', Georgia, serif;
+  --site-font-display: 'Marcellus', 'Noto Naskh Arabic', Georgia, serif;
+}
+
+/* Gilt is a line, never a fill: a kit primary on a Cars route is the claret action with a gilt keyline (9.79:1). */
+html:has(.rmhc-root) [data-slot='button'][data-variant='primary'] {
+  background-color: #6e1424;
+  background-image: none;
+  color: #f2ead6;
+  box-shadow: inset 0 0 0 1px #d4af5a;
 }
 
 .rmhc-root *,
@@ -173,7 +217,7 @@
 /* ── links and calls to action ── */
 .rmhc-root .rmhc-link {
   background: linear-gradient(var(--c-gilt), var(--c-gilt)) 0 100% / 0 1px no-repeat;
-  transition: background-size 240ms var(--c-ease);
+  transition: background-size var(--c-t-hover) var(--c-ease);
   padding-block-end: 2px;
 }
 
@@ -201,8 +245,8 @@
   color: var(--c-ivory);
   cursor: pointer;
   transition:
-    background-color 160ms,
-    border-color 160ms;
+    background-color var(--c-t-hover) var(--c-ease),
+    border-color var(--c-t-hover) var(--c-ease);
 }
 
 /* The one filled action per view: claret, a gilt keyline, ivory type (9.79:1). */
@@ -326,7 +370,7 @@
   text-decoration-color: transparent;
   text-decoration-thickness: 2px;
   text-underline-offset: 8px;
-  transition: text-decoration-color 160ms;
+  transition: text-decoration-color var(--c-t-hover) var(--c-ease);
 }
 
 .rmhc-root .rmhc-nav .rmhc-link:hover {
@@ -399,7 +443,7 @@
   overscroll-behavior: contain;
   background: var(--chrome-bg);
   color: var(--chrome-ink);
-  animation: rmhc-door-open 240ms cubic-bezier(0.7, 0, 0.2, 1) both;
+  animation: rmhc-door-open var(--c-t-door) var(--c-door) both;
 }
 
 .rmhc-root .rmhc-menu[hidden] {
@@ -436,6 +480,18 @@
   text-decoration-color: transparent;
   text-decoration-thickness: 2px;
   text-underline-offset: 8px;
+}
+
+.rmhc-root .rmhc-menu-glyph {
+  flex: none;
+  inline-size: 0.8em;
+  block-size: 0.8em;
+  margin-inline-end: 0.45em;
+  fill: none;
+  stroke: var(--chrome-gilt);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .rmhc-root .rmhc-menu-link[aria-current='page'] {
@@ -487,31 +543,52 @@
   margin-block-start: 28px;
 }
 
-/* ── page wipe: two door leaves in the chrome colour, 240ms; none under reduced motion ── */
+/* ── the coach door: the arrival and the page wipe, two leaves in the chrome colour; none under Still ── */
 .rmhc-root .rmhc-wipe {
   position: fixed;
   inset: 0;
   z-index: 250;
   pointer-events: none;
-  animation: rmhc-wipe-hold 240ms linear both;
+  animation: rmhc-wipe-hold var(--c-t-door) linear both;
 }
 
+/* Each leaf is half the screen wide and scales from its own edge: transform only, so the door costs no layout. */
 .rmhc-root .rmhc-wipe-door {
   position: absolute;
   inset-block: 0;
-  inline-size: 0;
+  inline-size: 50.5%;
   background: var(--chrome-bg);
-  animation: rmhc-wipe-door 240ms cubic-bezier(0.7, 0, 0.2, 1) both;
+  transform: scaleX(0);
+  animation: rmhc-wipe-door var(--c-t-door) var(--c-door) both;
 }
 
 .rmhc-root .rmhc-wipe-door-s {
   inset-inline-start: 0;
+  transform-origin: left center;
   border-inline-end: 1px solid var(--chrome-gilt);
 }
 
 .rmhc-root .rmhc-wipe-door-e {
   inset-inline-end: 0;
+  transform-origin: right center;
   border-inline-start: 1px solid var(--chrome-gilt);
+}
+
+.rmhc-root:dir(rtl) .rmhc-wipe-door-s {
+  transform-origin: right center;
+}
+
+.rmhc-root:dir(rtl) .rmhc-wipe-door-e {
+  transform-origin: left center;
+}
+
+/* The arrival: the leaves stand shut at first paint, hold a moment, then part. */
+.rmhc-root .rmhc-arrive {
+  animation-duration: calc(var(--c-t-door) + 80ms);
+}
+
+.rmhc-root .rmhc-arrive .rmhc-wipe-door {
+  animation: rmhc-arrive-door var(--c-t-door) var(--c-door) 80ms both;
 }
 
 @keyframes rmhc-wipe-hold {
@@ -525,14 +602,23 @@
 
 @keyframes rmhc-wipe-door {
   0% {
-    inline-size: 0;
+    transform: scaleX(0);
   }
   45%,
   55% {
-    inline-size: 50.5%;
+    transform: scaleX(1);
   }
   100% {
-    inline-size: 0;
+    transform: scaleX(0);
+  }
+}
+
+@keyframes rmhc-arrive-door {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
   }
 }
 

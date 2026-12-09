@@ -370,7 +370,7 @@ export function SafetyPage() {
               })}
             </p>
             <p className="sf-hint" aria-hidden="true">
-              {t('safety-hint', { defaultValue: 'Scroll to drive under the signs' })}
+              {t('safety-sign-count', { defaultValue: '{{n}} signs on the road', n: stages.length })}
             </p>
           </header>
           <div className="sf-world">

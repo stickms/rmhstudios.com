@@ -145,7 +145,7 @@ export function FaresPage() {
         <header className="fr-head">
           <p className="fr-kicker">{t('fares-kicker', { defaultValue: 'The tariff' })}</p>
           <h1 className="fr-h1">{t('fares-h1', { defaultValue: 'RMH Cars hire tariff' })}</h1>
-          <p className="fr-sum">
+          <p className="fr-sum" dir="auto">
             {t('fares-line', {
               defaultValue: '({{base}} + {{perKm}} a km + {{perMin}} a minute) × the class, never less than {{min}}. Shown before you book, charged after you arrive.',
               base: formatUsd(FARE_RATES.baseCents),

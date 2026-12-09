@@ -127,7 +127,7 @@
   gap: 0 18px;
   padding-inline-end: clamp(14px, 2vw, 28px);
   border-block-end: 1px solid var(--pg-grid);
-  transition: inset-block-start 520ms cubic-bezier(0.3, 0.7, 0.2, 1);
+  transition: inset-block-start var(--c-t-reveal) var(--c-ease);
 }
 .rmhc-root .ms-row:last-child {
   border-block-end: 0;
@@ -187,7 +187,7 @@
   block-size: 6px;
   inline-size: calc(var(--ms-bar) * 100%);
   background: var(--pg-paper-claret);
-  transition: inline-size 520ms cubic-bezier(0.3, 0.7, 0.2, 1);
+  transition: inline-size var(--c-t-reveal) var(--c-ease);
 }
 .rmhc-root .ms-value {
   font-family: var(--ms-mono);

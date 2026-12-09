@@ -237,7 +237,7 @@
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-jelly-motion='still']) .rmhc-root .ow-approved {
     filter: var(--ow-ink, none);
-    animation: ow-approve 180ms cubic-bezier(0.2, 0.8, 0.3, 1) 260ms both;
+    animation: ow-approve var(--c-t-hover) var(--c-door) 260ms both;
   }
 }
 @keyframes ow-approve {
@@ -404,7 +404,7 @@
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-jelly-motion='still']) .rmhc-root .ow-stamp {
     filter: var(--ow-ink, none);
-    animation: ow-stamp 160ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+    animation: ow-stamp var(--c-t-hover) var(--c-door) both;
     animation-delay: calc(var(--i) * 140ms);
   }
 }

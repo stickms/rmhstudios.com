@@ -95,11 +95,11 @@
 
 .rmhc-root .rd-eyebrow {
   margin: 0 0 6px;
-  font-family: var(--rd-mono);
-  font-size: 12px;
-  font-weight: 500;
+  font-family: var(--rd-display);
+  font-size: 14px;
+  font-weight: 400;
   letter-spacing: 0.08em;
-  text-transform: uppercase;
+  text-transform: lowercase;
   color: var(--pg-muted);
 }
 
@@ -116,11 +116,11 @@
 .rmhc-root .rd-step > legend {
   margin: 0;
   padding: 0;
-  font-family: var(--rd-mono);
-  font-size: 12px;
-  font-weight: 500;
+  font-family: var(--rd-display);
+  font-size: 14px;
+  font-weight: 400;
   letter-spacing: 0.08em;
-  text-transform: uppercase;
+  text-transform: lowercase;
   color: var(--pg-muted);
 }
 
@@ -186,9 +186,9 @@
   border: 1px solid var(--pg-line);
   cursor: pointer;
   transition:
-    transform 160ms ease,
-    border-color 160ms ease,
-    background-color 160ms ease;
+    transform var(--c-t-hover) var(--c-ease),
+    border-color var(--c-t-hover) var(--c-ease),
+    background-color var(--c-t-hover) var(--c-ease);
 }
 
 .rmhc-root .rd-class:hover {
@@ -239,7 +239,7 @@
   block-size: 100%;
   object-fit: cover;
   opacity: 0.86;
-  transition: opacity 160ms ease;
+  transition: opacity var(--c-t-hover) var(--c-ease);
 }
 
 .rmhc-root .rd-class:hover .rd-class-car img,
@@ -296,11 +296,11 @@
 
 .rmhc-root .rd-fare-label {
   margin: 0;
-  font-family: var(--rd-mono);
-  font-size: 12px;
-  font-weight: 500;
+  font-family: var(--rd-display);
+  font-size: 14px;
+  font-weight: 400;
   letter-spacing: 0.08em;
-  text-transform: uppercase;
+  text-transform: lowercase;
   color: var(--pg-muted);
 }
 
@@ -389,6 +389,17 @@
   padding: 14px 22px calc(14px + env(safe-area-inset-bottom, 0px));
   background: var(--pg-bg);
   border-block-start: 1px solid var(--pg-line);
+}
+
+/* The sheet scrolls under the fare: the last lines above it fade into the lacquer instead of being cut by the rule. */
+.rmhc-root .rd-request::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 100%;
+  block-size: 20px;
+  background: linear-gradient(to top, var(--pg-bg), rgb(24 10 14 / 0));
+  pointer-events: none;
 }
 
 .rmhc-root .rd-go {

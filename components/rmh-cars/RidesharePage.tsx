@@ -57,11 +57,11 @@ export function RidesharePage() {
   return (
     <div className="rmhc-pg rk-page" data-pg="rideshare">
       <section className="rk-rank" aria-labelledby="rk-title">
-        <h1 className="rk-title" id="rk-title">
-          {t('rideshare-title', { defaultValue: 'The hire coach' })}
-        </h1>
-        <div className="rk-intro">
-          <p className="rk-kicker">{t('rideshare-kicker', { defaultValue: 'Rideshare' })}</p>
+        <header className="rk-intro rmhc-head">
+          <p className="rmhc-head-kicker">{t('rideshare-kicker', { defaultValue: 'Rideshare' })}</p>
+          <h1 className="rmhc-head-title" id="rk-title">
+            {t('rideshare-title', { defaultValue: 'The hire coach' })}
+          </h1>
           <p className="rk-line">
             {t('rideshare-line', {
               defaultValue: 'A ride from any member of the community who drives for the Mews, priced before you book and tracked on the map until you arrive.',
@@ -73,7 +73,7 @@ export function RidesharePage() {
               {t('cta-drive', { defaultValue: 'Drive with us' })}
             </Cta>
           </div>
-        </div>
+        </header>
 
         <div className="rk-meter rmhc-site-tokens">
           <label className="rk-meter-label" htmlFor="rk-km">

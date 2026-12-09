@@ -25,6 +25,8 @@
   --site-control-radius: 2px;
   --site-media-ink: var(--pg-ink);
   --dv-mono: var(--c-font-mono);
+  /* Names and labels are Marcellus SC, the house display; DM Mono is kept for figures alone. */
+  --dv-label: var(--c-font-display);
   --rd-mono: var(--dv-mono);
   --rd-sans: var(--c-font-text, Georgia, serif);
   background: var(--pg-bg);
@@ -71,11 +73,11 @@
 
 .rmhc-root .dv-title {
   margin: 0;
-  font-family: var(--dv-mono);
-  font-size: 26px;
-  font-weight: 500;
+  font-family: var(--dv-label);
+  font-size: 28px;
+  font-weight: 400;
   line-height: 1.1;
-  letter-spacing: -0.01em;
+  letter-spacing: 0.04em;
   color: var(--pg-ink);
 }
 
@@ -83,11 +85,11 @@
 .rmhc-root .dv-label,
 .rmhc-root .dv-app .site-section-label {
   margin: 0;
-  font-family: var(--dv-mono);
-  font-size: 12px;
-  font-weight: 500;
+  font-family: var(--dv-label);
+  font-size: 14px;
+  font-weight: 400;
   letter-spacing: 0.1em;
-  text-transform: uppercase;
+  text-transform: lowercase;
   color: var(--pg-muted);
 }
 
@@ -116,11 +118,11 @@
   gap: 12px;
   min-block-size: 48px;
   padding: 0 14px;
-  font-family: var(--dv-mono);
-  font-size: 13px;
-  font-weight: 500;
+  font-family: var(--dv-label);
+  font-size: 15px;
+  font-weight: 400;
   letter-spacing: 0.08em;
-  text-transform: uppercase;
+  text-transform: lowercase;
   color: var(--pg-ink);
   background: var(--pg-panel);
   border: 1px solid var(--pg-line);
@@ -189,11 +191,11 @@
 
 .rmhc-root .dv-duty-state {
   margin-inline-start: auto;
-  font-family: var(--dv-mono);
-  font-size: 13px;
-  font-weight: 500;
+  font-family: var(--dv-label);
+  font-size: 15px;
+  font-weight: 400;
   letter-spacing: 0.08em;
-  text-transform: uppercase;
+  text-transform: lowercase;
   color: var(--pg-ink);
 }
 
@@ -258,7 +260,7 @@
   display: flex;
   flex-direction: column;
   transform: translateY(calc(var(--d, 0) * var(--h) * -1));
-  transition: transform 720ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: transform var(--c-t-reveal) var(--c-ease);
 }
 
 .rmhc-root .dv-strip > span {
@@ -357,9 +359,10 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 10px;
-  font-family: var(--dv-mono);
-  font-size: 14px;
-  font-weight: 500;
+  font-family: var(--dv-label);
+  font-size: 16px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
 }
 
 .rmhc-root .dv-row-for {
@@ -429,23 +432,24 @@
   font-size: 22px;
   font-weight: 500;
   line-height: 1.1;
-  color: var(--pg-accent);
+  color: var(--pg-ink);
 }
 
 .rmhc-root .dv-pay-label {
-  font-family: var(--dv-mono);
-  font-size: 11px;
-  font-weight: 500;
+  font-family: var(--dv-label);
+  font-size: 13px;
+  font-weight: 400;
   letter-spacing: 0.08em;
-  text-transform: uppercase;
+  text-transform: lowercase;
   color: var(--pg-muted);
 }
 
 .rmhc-root .dv-accept {
   min-block-size: 44px;
   margin-block-start: 8px;
-  font-family: var(--dv-mono);
-  font-weight: 500;
+  font-family: var(--dv-label);
+  font-weight: 400;
+  letter-spacing: 0.06em;
 }
 
 /* ── the logbook drawer ── */
@@ -460,11 +464,11 @@
   gap: 12px;
   min-block-size: 52px;
   padding: 12px 14px;
-  font-family: var(--dv-mono);
-  font-size: 14px;
-  font-weight: 500;
+  font-family: var(--dv-label);
+  font-size: 16px;
+  font-weight: 400;
   letter-spacing: 0.08em;
-  text-transform: uppercase;
+  text-transform: lowercase;
   cursor: pointer;
   list-style: none;
 }
@@ -555,13 +559,13 @@
 
 .rmhc-root .dv-standby-word {
   margin: 0;
-  font-family: var(--dv-mono);
-  font-size: clamp(56px, 8vw, 112px);
-  font-weight: 500;
+  font-family: var(--dv-label);
+  font-size: clamp(52px, 7.5vw, 104px);
+  font-weight: 400;
   line-height: 1;
-  letter-spacing: -0.04em;
-  text-transform: uppercase;
-  color: var(--pg-accent);
+  letter-spacing: 0.06em;
+  text-transform: lowercase;
+  color: var(--pg-ink);
 }
 
 .rmhc-root .dv-standby-line {
@@ -581,11 +585,11 @@
 }
 
 .rmhc-root .dv-standby-figs dt {
-  font-family: var(--dv-mono);
-  font-size: 11px;
-  font-weight: 500;
+  font-family: var(--dv-label);
+  font-size: 13px;
+  font-weight: 400;
   letter-spacing: 0.1em;
-  text-transform: uppercase;
+  text-transform: lowercase;
   color: var(--pg-muted);
 }
 
@@ -620,7 +624,9 @@
 
 .rmhc-root .dv-form h2,
 .rmhc-root .dv-form h3 {
-  font-family: var(--dv-mono);
+  font-family: var(--dv-label);
+  font-weight: 400;
+  letter-spacing: 0.04em;
 }
 
 /* ── one column on a narrow screen: lamps and odometer first, then the trip pane ── */

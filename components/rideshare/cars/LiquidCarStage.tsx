@@ -274,21 +274,11 @@ export function LiquidCarStage({ spec, name, description }: LiquidCarStageProps)
     kick();
   }, [kick]);
 
-  // Three hints, because there are three things this stage can be: a live
-  // turntable, a live turntable that has been asked not to animate, and a flat
-  // drawing on a machine with no WebGL. Telling the third one to drag would be
-  // an instruction it cannot follow.
+  // A caption plate under the stage names the vehicle and how it is shown. It does not explain the controls: the
+  // canvas is draggable and the three labelled buttons beside the plate turn and reset it.
   const hint = failed
-    ? t('cars-hint-static', {
-        defaultValue: 'Your browser can’t show the 3D model, so here is the side elevation.',
-      })
-    : reduced
-      ? t('cars-hint-reduced', {
-          defaultValue: 'Drag the stage to turn it.',
-        })
-      : t('cars-hint', {
-          defaultValue: 'Drag to turn it · tap it to make it ripple',
-        });
+    ? t('cars-stage-plate-flat', { defaultValue: '{{name}}, in side elevation', name })
+    : t('cars-stage-plate', { defaultValue: '{{name}} on the turntable', name });
 
   return (
     <div className="flex flex-col gap-3">

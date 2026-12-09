@@ -10,13 +10,15 @@ Ideas and measurements only (SR2): no markup, styles, script, pictures, fonts or
   the door.
 - [Pyzhevsky](https://pyzhevsky.estate/): took the keylined, framed photograph (the arched gilt mount of the albumen
   pictures) and the house easing. Its 247 running transitions sit on `cubic-bezier(0.25, 0.74, 0.22, 0.99)` at 0.4 to
-  0.8 s for reveals and `cubic-bezier(0.7, 0, 0.4, 1)` for wipes; `--c-ease` (`0.22, 0.8, 0.24, 1`) is taken from the
-  first, and the door leaves use `0.7, 0, 0.2, 1` from the second, a hard start and a soft landing.
+  0.8 s for reveals and `cubic-bezier(0.7, 0, 0.4, 1)` for wipes. Both are the house curves as measured: `--c-ease`
+  for every reveal and settle (the fare unroll, the showroom rows, the route draw, the 520 ms `--c-t-reveal`) and
+  `--c-door` for every door leaf and wipe (the coach-door page change, the arrival, the index doors' swing, the
+  ownership stamps), a hard start and a soft landing.
 - [Celebrity Hotels](https://www.celebrity-hotels.com/): took the serif-led editorial head over a photograph (the page
   head recipe: small-caps kicker, display title, reading lede) and the short hover answer, 180 to 300 ms on transform
-  and colour, which the gilt underline and the livery chips follow.
+  and colour. `--c-t-hover` is its short end, 180 ms, for the gilt underline, the livery chips and every hover.
 - [Rivian](https://rivian.com/): took the rule that a vehicle state is shown by shape and word as well as colour, for
-  the Drive app's lamps (ring, disc, square, each with its word).
+  the Drive app's lamps (ring, disc, square, diamond, each with its word).
 
 Measured on 2026-12-08 with a computed-style census of each live page in Chromium at 1280 by 800 (the Awwwards MCP's
 `get_motion_dna` needs a browser this machine's MCP does not have, and its motion corpus was empty for these sites).

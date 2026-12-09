@@ -140,7 +140,7 @@ export function HeritagePage() {
           })}
         </p>
         <p className="hr-hint" aria-hidden="true">
-          {t('heritage-road-hint', { defaultValue: 'Seven milestones, 1600s to 1910s. Follow the road.' })}
+          {t('heritage-road-span', { defaultValue: 'Seven milestones, 1600s to 1910s.' })}
         </p>
       </header>
 
