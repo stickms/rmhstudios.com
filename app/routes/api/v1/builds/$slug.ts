@@ -13,11 +13,11 @@ export const Route = createFileRoute('/api/v1/builds/$slug')({
       GET: ({ request, params }) =>
         withDeveloperApi(
           request,
-          async ({ json, error }) => {
+          async ({ json, error, userId }) => {
             const build = await prisma.userBuild.findUnique({
               where: { slug: params.slug },
               select: {
-                slug: true, title: true, description: true, readme: true, repoUrl: true, demoUrl: true, thumbnailUrl: true, thumbnailAlt: true,
+                id: true, userId: true, slug: true, title: true, description: true, readme: true, repoUrl: true, demoUrl: true, thumbnailUrl: true, thumbnailAlt: true,
                 technologies: true, price: true, visibility: true, likeCount: true, commentCount: true, viewCount: true,
                 createdAt: true, publishedAt: true,
                 category: { select: { slug: true, name: true } },
@@ -29,13 +29,24 @@ export const Route = createFileRoute('/api/v1/builds/$slug')({
             });
             if (!build || build.visibility !== 'PUBLIC') return error('not_found', 'Build not found.', 404);
 
+            // The marketplace gate, as on the site (`projectBuildDetail`): a paid build's readme, repo and demo are
+            // what an unlock buys, so they are null unless the key's owner made the build or unlocked it.
+            let locked = (build.price ?? 0) > 0 && build.userId !== userId;
+            if (locked) {
+              const unlock = await prisma.buildUnlock.findUnique({
+                where: { userId_buildId: { userId, buildId: build.id } },
+                select: { id: true },
+              });
+              locked = !unlock;
+            }
+
             return json({
               slug: build.slug,
               title: build.title,
               description: build.description,
-              readme: build.readme,
-              repoUrl: build.repoUrl,
-              demoUrl: build.demoUrl,
+              readme: locked ? null : build.readme,
+              repoUrl: locked ? null : build.repoUrl,
+              demoUrl: locked ? null : build.demoUrl,
               thumbnailUrl: build.thumbnailUrl,
               thumbnailAlt: build.thumbnailAlt,
               screenshots: build.screenshots,

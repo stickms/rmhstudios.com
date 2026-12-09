@@ -14,7 +14,7 @@ import { installProcessGuards } from '../../lib/perf/process-guards';
 import { createServer, IncomingMessage, ServerResponse } from 'http';
 import { Server } from 'socket.io';
 import { config } from './config';
-import { authMiddleware } from './auth';
+import { authMiddleware, watchSession } from './auth';
 import { RoomManager } from './room-manager';
 import { SyncEngine } from './sync-engine';
 import { MediaQueue } from './media-queue';
@@ -22,6 +22,7 @@ import { ChatHandler } from './chat-handler';
 import { PartyHandler } from './party-handler';
 import { ReconnectionHandler } from './reconnection';
 import { cleanupRateLimits } from './rate-limit';
+import { forgetPasswordSocket } from './room-password';
 import { disconnectPrisma } from './prisma-client';
 import { logger } from './logger';
 import { protocolGuard, protocolLogger } from '../shared/protocol';
@@ -104,6 +105,9 @@ io.on('connection', (socket) => {
   const userName = socket.data.userName as string;
   logger.info({ event: 'connection', userId, userName, socketId: socket.id });
 
+  // A ban or a revoked session reaches an open socket too, not just the next handshake.
+  watchSession(socket);
+
   // Attempt reconnection to an existing room first
   reconnection.attemptReconnect(socket);
 
@@ -119,6 +123,7 @@ io.on('connection', (socket) => {
     roomManager.handleDisconnect(socket);
     reconnection.handleDisconnect(socket);
     cleanupRateLimits(socket.id);
+    forgetPasswordSocket(socket.id);
   });
 });
 

@@ -20,6 +20,11 @@ concurrency:
 
 jobs:
   senior-swe-review:
+    # Not on a pull request Dependabot opened: GitHub honours `permissions` below for its runs, so an action bump
+    # would run the new, unreviewed action code with pull-requests: write and an OIDC token. Those runs get no
+    # ANTHROPIC_API_KEY (only Dependabot secrets) and could not review anyway. Keyed on the author, not github.actor,
+    # which a re-run changes (lib/__tests__/ci-promotion.test.ts).
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     # A hung reviewer would otherwise sit on the required check for six hours.
     timeout-minutes: 30

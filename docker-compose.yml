@@ -662,7 +662,8 @@ services:
   # Apache proxies wiki.rmhstudios.com to the loopback port published below
   # (deploy/apache/wiki.rmhstudios.com.conf). It has no settings of its own: its
   # tables live in the `mediawiki` schema of the SITE's database (the same
-  # DATABASE_DIRECT_URL/DATABASE_URL), and its keys derive from BETTER_AUTH_SECRET.
+  # DATABASE_DIRECT_URL/DATABASE_URL), and its keys derive from BETTER_AUTH_SECRET
+  # (derived on the host; the container never holds the secret itself).
   # Uploads are off, so the container keeps no state and needs no volume.
   # Readers sign in with their rmhstudios.com account (GET /api/wiki/sso, the
   # RMHStudiosLogin extension); anyone signed in edits, site admins administer.
@@ -711,10 +712,15 @@ services:
       - '127.0.0.1:${PORT_WIKI:-7010}:80'
     # Only the site settings the wiki reads (deploy/mediawiki/env.php), not the
     # whole env_file: the wiki has no business holding Stripe or S3 keys.
+    # Nor BETTER_AUTH_SECRET itself: it signs every site session, so the wiki
+    # gets only the two keys derived from it (HMAC-SHA256 under the labels in
+    # env.php). deploy.sh derives and exports them before it starts the wiki
+    # (wiki_export_keys); by hand, see docs/wiki.md.
     environment:
       DATABASE_URL: ${DATABASE_URL:-}
       DATABASE_DIRECT_URL: ${DATABASE_DIRECT_URL:-}
-      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-}
+      WIKI_SECRET_KEY: ${WIKI_SECRET_KEY:-}
+      WIKI_LOGIN_KEY: ${WIKI_LOGIN_KEY:-}
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:-https://rmhstudios.com}
       WIKI_PUBLIC_URL: ${WIKI_PUBLIC_URL:-https://wiki.rmhstudios.com}
     healthcheck:

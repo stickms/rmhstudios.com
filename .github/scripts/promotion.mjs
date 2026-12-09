@@ -6,9 +6,13 @@
  * The evidence, in the order it is produced:
  *  - candidate-image.yml `build` builds the pull request's merge ref with the production build config and, for a
  *    same-repository pull request, pushes web, full and exchange as `<image>:candidate-<tree>`, and hands the three
- *    pushed digests to the next jobs as outputs.
- *  - `test` pulls those digests and runs the production smoke, the exchange check and the integration suite.
- *  - Only when `build` and `test` both succeeded does the final `candidate-image` job post three commit statuses on
+ *    pushed digests to the next jobs as outputs and as an artifact of the run. When every changed file is outside the
+ *    build contexts and the base commit's images were built from the same inputs, it hands over those images' digests
+ *    instead, copied to `candidate-<tree>` (scripts/ci/reuse-base-images.mjs); everything below treats them alike.
+ *  - `test` starts beside `build`, waits for that artifact, pulls those digests and runs the production smoke, the
+ *    exchange check and the integration suite, and reports what it tested.
+ *  - Only when `build` and `test` both succeeded, and `test` tested exactly the tree and digests `build` reported, does
+ *    the final `candidate-image` job post three commit statuses on
  *    the pull request's head commit: ci/candidate-web, ci/candidate-full and ci/candidate-exchange, each with the
  *    description `tree <tree> <digest>` and the run attempt as its target URL. The builds are not reproducible, so a
  *    re-run posts a new set with new digests; the newest status of each context counts, and the three must come
@@ -21,33 +25,44 @@
  *    compared below, so a merge that bypassed the ruleset still promotes only the tree that was tested.
  * Promotion ships the digests named in the three statuses, retagging `<image>@<digest>`. It fetches each digest's
  * manifest and config from GHCR and checks the bytes hash to that digest, so the image shipped is the image tested.
- * The `tree-<tree>` tags the final job also adds are for people reading the registry; nothing here reads them.
+ * The `tree-<tree>` tags a trailing job adds after the check are for people reading the registry; nothing here reads
+ * them.
  *
  * What the evidence proves, and who can write it:
  *  - A status counts only if github-actions[bot] posted it, which means a workflow job in this repository whose
  *    GITHUB_TOKEN had `statuses: write`. In pull_request workflows exactly two jobs hold that, and neither runs
  *    dependency code: candidate-image.yml `candidate-image` (no checkout, no repository code) and web-ci.yml
- *    `required-checks` (no checkout; an inline check of the needs). lib/__tests__/ci-promotion.test.ts pins both
- *    and fails if any other pull_request job asks for `statuses: write` or `packages: write`. On main,
+ *    `required-checks` (no checkout; an inline check of the needs). Two more can write packages: candidate-image.yml
+ *    `build` (below) and `tree-tags` (no checkout, no repository code). lib/__tests__/ci-promotion.test.ts pins all
+ *    four and fails if any other pull_request job asks for `statuses: write` or `packages: write`. On main,
  *    deploy.yml `release-completion` posts deploy/production.
  *  - Dependency code (pnpm install, postinstall, the integration suite) runs only in `test`, whose token can read
- *    packages and contents and write nothing. `build`, which can push packages, runs no dependency code on the
- *    runner: its host steps use node builtins and git only, and its registry login lives in a DOCKER_CONFIG under
- *    RUNNER_TEMP that only setup-buildx and the bake read and that is deleted right after. Dockerfile RUN steps run
- *    inside BuildKit containers, which never see the runner's credentials.
+ *    packages, contents and the run's actions and write nothing. `build`, which can push packages, runs no dependency
+ *    code on the runner: its host steps use node builtins and git only, and its registry login lives in a
+ *    DOCKER_CONFIG under RUNNER_TEMP that only setup-buildx, the login and the image step read and that is deleted
+ *    right after. Dockerfile RUN steps run inside BuildKit containers, which never see the runner's credentials.
+ *    `test` reads the digests to test from a run artifact, which a job running dependency code could also write; the
+ *    statuses always name `build`'s outputs, and the required check posts nothing unless `test` reports those very
+ *    digests, so a forged artifact can only fail the check.
  *  - No job that can write packages or statuses restores an Actions cache. Dependency code in any job of a pull
  *    request (web-ci, `test`) can save entries in that pull request's cache scope, and actions/cache extracts a tar
  *    that can write outside its path, so a restore there would run that code with the write token. The image-variant
  *    seed is restored by candidate-image `seed`, which holds no write token, and reaches `build` as an artifact
  *    (download-artifact refuses entries outside its directory); its files only reach the BuildKit context of the
- *    pull request's own image. The test pins this too.
+ *    pull request's own image. Since `test` runs beside `build`, its dependency code could upload a seed of its own
+ *    first; that still reaches only this pull request's image, whose build already runs the same dependencies'
+ *    install inside BuildKit, and `test` then tests that image. The test pins this too.
  *  - A dependency compromised in one pull request can therefore neither post a status nor push an image, and so
  *    cannot get another tree promoted.
  *  - Anyone who can write `packages` can move a tag, but not what a digest names, so the tags are not evidence.
  *  - A fork's token is read-only whatever a workflow asks for: a fork pushes nothing, posts nothing and never
- *    promotes.
+ *    promotes. A pull request Dependabot opened takes the same path (candidate-image `build-local`, read-only),
+ *    because GitHub does honour `packages: write` for its runs.
  *  - Same-repository writers are trusted as they are everywhere in this repository: they can already change the
- *    workflows a pull request runs. So are the third-party actions the write jobs use, each pinned to a commit.
+ *    workflows a pull request runs. So are the third-party actions the write jobs use, each pinned to a commit. An
+ *    action bump reaches a write job only once it is reviewed and merged: Dependabot's pull requests skip every
+ *    pull_request job that runs an action with a write token, and .github/dependabot.yml holds new releases back
+ *    for a cooldown first. lib/__tests__/ci-promotion.test.ts pins both.
  * The build also reads inputs that are not in the tree; each is compared here, and any difference rebuilds:
  *  - the production build variables (vars.PROD_*): the web image's `io.rmh.public-config-hash` label must equal
  *    the hash docker-bake.hcl computes from the variables main would build with;
@@ -117,20 +132,20 @@ export function candidateDigests(statuses, tree) {
   for (const name of IMAGE_NAMES) {
     const context = CANDIDATE_CONTEXTS[name];
     const mine = statuses.filter((status) => status.context === context);
-    if (!mine.length) return { reason: `no ${context} status` };
+    if (!mine.length) return { code: 'candidate-missing', reason: `no ${context} status` };
     const foreign = mine.find((status) => status.creator?.login !== STATUS_CREATOR);
-    if (foreign) return { reason: `${context} was posted by ${foreign.creator?.login || '(unknown)'}, not ${STATUS_CREATOR}` };
+    if (foreign) return { code: 'candidate-foreign', reason: `${context} was posted by ${foreign.creator?.login || '(unknown)'}, not ${STATUS_CREATOR}` };
     // A stable sort: statuses without an id keep the API's newest-first order.
     const [status] = [...mine].sort((a, b) => (Number.isInteger(b.id) ? b.id : 0) - (Number.isInteger(a.id) ? a.id : 0));
-    if (status.state !== 'success') return { reason: `${context} is ${status.state}` };
+    if (status.state !== 'success') return { code: 'candidate-state', reason: `${context} is ${status.state}` };
     const match = CANDIDATE_DESCRIPTION.exec(status.description ?? '');
-    if (!match) return { reason: `${context} has a malformed description` };
-    if (match[1] !== tree) return { reason: `${context} names tree ${match[1]}, not ${tree}` };
-    if (!status.target_url) return { reason: `${context} names no run` };
+    if (!match) return { code: 'candidate-malformed', reason: `${context} has a malformed description` };
+    if (match[1] !== tree) return { code: 'candidate-tree', reason: `${context} names tree ${match[1]}, not ${tree}` };
+    if (!status.target_url) return { code: 'candidate-no-run', reason: `${context} names no run` };
     runs.add(status.target_url);
     digests[name] = match[2];
   }
-  if (runs.size > 1) return { reason: `the newest candidate statuses come from different runs (${[...runs].join(', ')})` };
+  if (runs.size > 1) return { code: 'candidate-mixed-runs', reason: `the newest candidate statuses come from different runs (${[...runs].join(', ')})` };
   return { digests };
 }
 
@@ -161,15 +176,19 @@ export function vouchedFor(statuses, tree) {
  *   expectedConfigHash?: string | null,
  *   expectedCompression?: string | null,
  * }} evidence `images` is what the registry holds at the digests the candidate statuses name.
- * @returns {{ promoted: boolean, certain: boolean, reason: string, pull?: number, digests?: Record<string, string> }}
+ * @returns {{ promoted: boolean, certain: boolean, code: string, reason: string, pull?: number, digests?: Record<string, string> }}
+ * `code` names the rule that decided, stable for counting (the `code` output and the run annotation below, which
+ * dora-metrics.mjs tallies): `promoted`, or the first piece of evidence that was missing.
  * `certain` is true only for a no about the event, the ref, the commit or its pull request (see the header).
+ * `pull` is the one same-repository pull request merged as this commit, whatever the answer once it is known: the
+ * release drops that pull request's pre-merge prefetch from the host after it ships (deploy.yml release-completion),
+ * also when main rebuilt its images.
  */
 export function decidePromotion(evidence) {
-  const no = (reason) => ({ promoted: false, certain: true, reason });
-  const unsure = (reason) => ({ promoted: false, certain: false, reason });
-  if (evidence.eventName !== 'push') return no(`a ${evidence.eventName} run builds its own images`);
-  if (evidence.ref !== 'refs/heads/main') return no(`${evidence.ref} is not main`);
-  if (!SHA.test(evidence.sha) || !SHA.test(evidence.tree)) return no('the commit or its tree is unknown');
+  const no = (code, reason) => ({ promoted: false, certain: true, code, reason });
+  if (evidence.eventName !== 'push') return no('event', `a ${evidence.eventName} run builds its own images`);
+  if (evidence.ref !== 'refs/heads/main') return no('ref', `${evidence.ref} is not main`);
+  if (!SHA.test(evidence.sha) || !SHA.test(evidence.tree)) return no('tree-unknown', 'the commit or its tree is unknown');
   const pulls = evidence.pulls.filter(
     (pr) =>
       pr.merged_at &&
@@ -179,32 +198,33 @@ export function decidePromotion(evidence) {
       SHA.test(pr.head?.sha ?? ''),
   );
   if (pulls.length !== 1)
-    return no(pulls.length ? 'more than one pull request claims this commit' : 'no same-repository pull request merged as this commit');
+    return no(pulls.length ? 'many-pulls' : 'no-pull', pulls.length ? 'more than one pull request claims this commit' : 'no same-repository pull request merged as this commit');
   const pull = pulls[0];
+  const unsure = (code, reason) => ({ promoted: false, certain: false, code, reason, pull: pull.number });
   // From here on a no is uncertain: a status can still be posted after the push (see the header).
-  if (!vouchedFor(evidence.statuses, evidence.tree)) return unsure(`#${pull.number} has no ${STATUS_CONTEXT} success for tree ${evidence.tree}`);
+  if (!vouchedFor(evidence.statuses, evidence.tree)) return unsure('not-vouched', `#${pull.number} has no ${STATUS_CONTEXT} success for tree ${evidence.tree}`);
   const candidate = candidateDigests(evidence.statuses, evidence.tree);
-  if (!('digests' in candidate)) return unsure(`#${pull.number}: ${candidate.reason}`);
+  if (!('digests' in candidate)) return unsure(candidate.code, `#${pull.number}: ${candidate.reason}`);
   const { digests } = candidate;
   for (const name of IMAGE_NAMES) {
-    if (evidence.images[name]?.digest !== digests[name]) return unsure(`${name} ${digests[name]} is not in the registry`);
+    if (evidence.images[name]?.digest !== digests[name]) return unsure('not-in-registry', `${name} ${digests[name]} is not in the registry`);
   }
   const compression = evidence.expectedCompression;
-  if (!compression || !COMPRESSIONS.includes(compression)) return unsure(`the expected layer compression ${compression || '(unset)'} is not zstd or gzip`);
+  if (!compression || !COMPRESSIONS.includes(compression)) return unsure('compression-unknown', `the expected layer compression ${compression || '(unset)'} is not zstd or gzip`);
   for (const name of IMAGE_NAMES) {
     const built = evidence.images[name]?.compression;
-    if (built !== compression) return unsure(`${name} has ${built || 'unknown'} layers, main builds ${compression}`);
+    if (built !== compression) return unsure('compression', `${name} has ${built || 'unknown'} layers, main builds ${compression}`);
   }
-  if (!evidence.catalogsHead || !SHA.test(evidence.catalogsHead)) return unsure('the i18n/catalogs head is unknown');
+  if (!evidence.catalogsHead || !SHA.test(evidence.catalogsHead)) return unsure('catalogs-unknown', 'the i18n/catalogs head is unknown');
   for (const name of ['web', 'full']) {
     const catalogs = evidence.images[name]?.catalogs;
     if (catalogs !== evidence.catalogsHead)
-      return unsure(`${name} was built with catalogs ${catalogs || '(unrecorded)'}, i18n/catalogs is now ${evidence.catalogsHead}`);
+      return unsure('catalogs', `${name} was built with catalogs ${catalogs || '(unrecorded)'}, i18n/catalogs is now ${evidence.catalogsHead}`);
   }
   const built = evidence.images.web?.configHash;
   if (!built || !evidence.expectedConfigHash || built !== evidence.expectedConfigHash)
-    return unsure('the production build variables differ from the ones the candidate was built with');
-  return { promoted: true, certain: true, reason: `#${pull.number} tested tree ${evidence.tree}`, pull: pull.number, digests };
+    return unsure('config', 'the production build variables differ from the ones the candidate was built with');
+  return { promoted: true, certain: true, code: 'promoted', reason: `#${pull.number} tested tree ${evidence.tree}`, pull: pull.number, digests };
 }
 
 /* ------------------------------------------------------------------ I/O ------------------------------------------------------------------ */
@@ -245,19 +265,43 @@ async function json(fetchImpl, url, headers) {
   return { body: await response.json(), headers: response.headers };
 }
 
-/**
- * What the registry holds at `<image>@<digest>`: the digest itself once the manifest is fetched and hashes to it, and
- * from the arm64 platform manifest the catalogs annotation, the layers' compression and the config labels. `image`
- * is `ghcr.io/<owner>/<name>`. A digest the registry does not have answers `{}`.
- */
-export async function readImage(image, digest, token, fetchImpl = fetch) {
-  if (!DIGEST.test(digest ?? '')) return {};
+/** A pull token for `ghcr.io/<owner>/<name>`, and the host and repository name split out of `image`. */
+async function registryAccess(image, token, fetchImpl) {
   const [host, ...rest] = image.split('/');
   const name = rest.join('/');
   const auth = await json(fetchImpl, `https://${host}/token?service=${host}&scope=repository:${name}:pull`, {
     Authorization: `Basic ${Buffer.from(`x-access-token:${token}`).toString('base64')}`,
   });
-  const bearer = { Authorization: `Bearer ${auth.body.token}` };
+  return { host, name, bearer: { Authorization: `Bearer ${auth.body.token}` } };
+}
+
+/**
+ * The digest `<image>:<tag>` names now: the sha256 of the manifest bytes the registry answers, computed here rather
+ * than read from a header. A tag the registry does not have answers null. A tag is only a pointer (anyone who can
+ * write packages can move it), so a caller treats the answer as a digest to check, never as evidence. Used by
+ * scripts/ci/reuse-base-images.mjs, not by the promotion decision.
+ */
+export async function readTag(image, tag, token, fetchImpl = fetch) {
+  if (!/^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$/.test(tag ?? '')) return null;
+  const { host, name, bearer } = await registryAccess(image, token, fetchImpl);
+  const response = await fetchImpl(`https://${host}/v2/${name}/manifests/${tag}`, {
+    headers: { ...bearer, Accept: MANIFEST_TYPES },
+    signal: AbortSignal.timeout(20_000),
+  });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`${image}:${tag}: HTTP ${response.status}`);
+  return `sha256:${createHash('sha256').update(Buffer.from(await response.arrayBuffer())).digest('hex')}`;
+}
+
+/**
+ * What the registry holds at `<image>@<digest>`: the digest itself once the manifest is fetched and hashes to it, and
+ * from the arm64 platform manifest the catalogs annotation, the layers' compression, the config labels and the
+ * CHROMIUM_REFRESH month its RUN history records (docker-bake.hcl passes it to the web image only). `image` is
+ * `ghcr.io/<owner>/<name>`. A digest the registry does not have answers `{}`.
+ */
+export async function readImage(image, digest, token, fetchImpl = fetch) {
+  if (!DIGEST.test(digest ?? '')) return {};
+  const { host, name, bearer } = await registryAccess(image, token, fetchImpl);
   const manifestAt = (d) => fetchByDigest(fetchImpl, `https://${host}/v2/${name}/manifests/${d}`, d, { ...bearer, Accept: MANIFEST_TYPES });
   let manifest = await manifestAt(digest);
   if (!manifest) return {};
@@ -278,8 +322,24 @@ export async function readImage(image, digest, token, fetchImpl = fetch) {
     catalogs: manifest.annotations?.['io.rmh.catalogs-commit'],
     configHash: labels['io.rmh.public-config-hash'],
     staticAssetVersions: labels['io.rmh.static-asset-versions'],
+    chromiumRefresh: chromiumRefresh(config.history),
     compression: layerCompression(manifest.layers),
   };
+}
+
+/**
+ * The CHROMIUM_REFRESH value an image was built with, from its config history: BuildKit records the build arguments a
+ * RUN used in front of the command (`RUN |1 CHROMIUM_REFRESH=2026-12 /bin/sh -c …`). Undefined when no RUN names it
+ * (full and exchange take no such argument), or when two RUNs disagree.
+ */
+export function chromiumRefresh(history) {
+  if (!Array.isArray(history)) return undefined;
+  const months = new Set();
+  for (const entry of history) {
+    const match = /^RUN \|\d+ (?:\S+=\S* )*CHROMIUM_REFRESH=(\d{4}-\d{2}) /.exec(entry?.created_by ?? '');
+    if (match) months.add(match[1]);
+  }
+  return months.size === 1 ? [...months][0] : undefined;
 }
 
 /** PUBLIC_BUILD_CONFIG_HASH as docker-bake.hcl computes it from this job's environment (the production variables). */
@@ -404,10 +464,12 @@ export async function gatherAndDecide(env, io = {}) {
       /* unknown: decidePromotion refuses */
     }
   }
-  return {
-    tree: base.tree,
-    ...decidePromotion({ ...base, pulls, statuses, images, catalogsHead, expectedConfigHash: configHash }),
-  };
+  const decision = decidePromotion({ ...base, pulls, statuses, images, catalogsHead, expectedConfigHash: configHash });
+  // The promoted web image's asset versions (its io.rmh.static-asset-versions label, from the tested tree): deploy.yml
+  // checks those namespaces' completion markers on the CDN instead of syncing again.
+  return decision.promoted
+    ? { tree: base.tree, ...decision, staticAssetVersions: images.web?.staticAssetVersions ?? '' }
+    : { tree: base.tree, ...decision };
 }
 
 /**
@@ -424,20 +486,49 @@ export async function decideSafely(env, io = {}) {
     } catch {
       /* no tree */
     }
-    return { tree, promoted: false, certain: false, reason: `could not gather the evidence (${error instanceof Error ? error.message : error})` };
+    return { tree, promoted: false, certain: false, code: 'error', reason: `could not gather the evidence (${error instanceof Error ? error.message : error})` };
   }
 }
 
 /** The step outputs deploy.yml `changes` and ci-after-promotion.yml `decide` read. */
 export function outputLines(result) {
+  const line = (value) => String(value ?? '').replace(/[\r\n]+/g, ' ');
   const lines = [
     `promoted=${result.promoted}`,
     `certain=${result.certain}`,
+    `code=${line(result.code)}`,
     `tree=${result.tree}`,
-    `reason=${result.reason.replace(/[\r\n]+/g, ' ')}`,
+    `reason=${line(result.reason)}`,
   ];
   for (const name of IMAGE_NAMES) lines.push(`${name}=${result.digests?.[name] ?? ''}`);
+  lines.push(`static_asset_versions=${line(result.staticAssetVersions)}`);
+  lines.push(`pull_request=${Number.isSafeInteger(result.pull) && result.pull > 0 ? result.pull : ''}`);
   return lines;
+}
+
+/** The prefix of the notice reportLines writes; dora-metrics.mjs matches it. */
+export const REPORT_PREFIX = 'promotion promoted=';
+
+/**
+ * The decision as the run keeps it: a notice annotation on the job, which dora-metrics.mjs reads back through the
+ * check-run annotations API to count how often, and why, promotion said no; and a row in the step summary. The
+ * annotation's message is `promotion promoted=<bool> certain=<bool> code=<code> reason=<reason>`.
+ */
+export function reportLines(result) {
+  const sure = result.promoted || result.certain ? '' : ' (not certain)';
+  const escape = (value) => String(value).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+  const message = `${REPORT_PREFIX}${result.promoted} certain=${result.certain} code=${result.code} reason=${result.reason}`;
+  return {
+    annotation: `::notice title=Image promotion::${escape(message)}`,
+    summary: [
+      `Image promotion: **${result.promoted ? 'yes' : 'no'}**${sure}, ${result.reason}`,
+      '',
+      '| promoted | certain | code |',
+      '| --- | --- | --- |',
+      `| ${result.promoted} | ${result.certain} | \`${result.code}\` |`,
+      '',
+    ].join('\n'),
+  };
 }
 
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
@@ -445,7 +536,8 @@ if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.m
   const result = await decideSafely(env);
   const sure = result.promoted || result.certain ? '' : ' (not certain)';
   process.stdout.write(`Promotion: ${result.promoted ? 'yes' : 'no'}${sure} (${result.reason})\n`);
+  const report = reportLines(result);
+  process.stdout.write(`${report.annotation}\n`);
   if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, `${outputLines(result).join('\n')}\n`);
-  if (env.GITHUB_STEP_SUMMARY)
-    appendFileSync(env.GITHUB_STEP_SUMMARY, `Image promotion: **${result.promoted ? 'yes' : 'no'}**${sure}, ${result.reason}\n`);
+  if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, `${report.summary}\n`);
 }

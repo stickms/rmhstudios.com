@@ -19,14 +19,34 @@ function withCors(response: Response, request: Request): Response {
   return res;
 }
 
+/**
+ * Better Auth sets `no-store` on get-session alone: list-sessions (raw session
+ * tokens), list-accounts, the passkey list and the rest answer with no
+ * Cache-Control, and a response without one is stored by any CDN rule that makes
+ * its URL cache-eligible (web cache deception, security audit 2026-12). So every
+ * answer that names no policy is marked `private, no-store`; one that does keeps it.
+ */
+function withNoStore(response: Response): Response {
+  if (response.headers.has("cache-control")) return response;
+  try {
+    response.headers.set("Cache-Control", "private, no-store");
+    return response;
+  } catch {
+    // Immutable headers: rebuild around the same body.
+    const res = new Response(response.body, response);
+    res.headers.set("Cache-Control", "private, no-store");
+    return res;
+  }
+}
+
 export const Route = createFileRoute('/api/auth/$')({
   server: {
     handlers: {
       GET: async ({ request }) => {
-        return withCors(await auth.handler(request), request);
+        return withCors(withNoStore(await auth.handler(request)), request);
       },
       POST: async ({ request }) => {
-        return withCors(await auth.handler(request), request);
+        return withCors(withNoStore(await auth.handler(request)), request);
       },
       OPTIONS: async ({ request }) => {
         return withCors(await auth.handler(request), request);

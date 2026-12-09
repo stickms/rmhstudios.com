@@ -3,6 +3,7 @@ import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { uploadBuildImageApi } from '@/lib/builds/screenshots.contract';
 import { findScreenshotBuild, uploadBuildImage } from '@/lib/builds/screenshots.server';
+import { POLICIES } from '@/lib/media/ingest.server';
 
 /**
  * POST /api/user-builds/[id]/images  one cover or screenshot picture for a build (owner only; 20 a minute)
@@ -20,6 +21,8 @@ export const route = apiRoute('/api/user-builds/$id/images', {
         prefix: 'build-image',
         message: 'Too many uploads. Try again later.',
       },
+      // One picture at the `build` policy's ceiling plus the multipart envelope: never buffered past this.
+      maxBodyBytes: POLICIES.build.maxBytes + 1024 * 1024,
     },
     async ({ request, params, userId }) => {
       const form = await request.formData().catch(() => null);

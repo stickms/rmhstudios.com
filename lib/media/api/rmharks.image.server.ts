@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { uploadImagesApi } from '@/lib/media/upload.contract';
-import { ingest, IngestError } from '@/lib/media/ingest.server';
+import { ingest, IngestError, POLICIES } from '@/lib/media/ingest.server';
 
 /**
  * POST /api/rmharks/image — the site's image upload endpoint.
@@ -24,6 +24,8 @@ import { ingest, IngestError } from '@/lib/media/ingest.server';
  */
 
 const MAX_IMAGES = 4;
+/** Four images at the post policy's ceiling plus the multipart envelope: the body is never buffered past this. */
+const MAX_BODY_BYTES = MAX_IMAGES * POLICIES.post.maxBytes + 1024 * 1024;
 
 export const route = apiRoute('/api/rmharks/image', {
   POST: implement(
@@ -35,6 +37,7 @@ export const route = apiRoute('/api/rmharks/image', {
         prefix: 'rmhark-image-upload',
         message: 'Too many uploads. Try again later.',
       },
+      maxBodyBytes: MAX_BODY_BYTES,
     },
     async ({ request, userId }) => {
       const formData = await request.formData();

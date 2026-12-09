@@ -46,6 +46,8 @@ function makeWallet(balance: number, primary = 'u') {
   const tx = {
     // No play-limits row, so the ledger's spending-budget check finds no budget.
     userPlayLimits: { findUnique: vi.fn(async () => null) },
+    // No recovery on record, so the ledger's post-recovery hold does not apply.
+    adminAuditLog: { findFirst: vi.fn(async () => null) },
     userProfile: {
       upsert: vi.fn(async () => ({})),
       // Atomic conditional decrement: check + write in one indivisible step.

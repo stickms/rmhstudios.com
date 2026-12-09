@@ -1,5 +1,6 @@
 import { createFileRoute, notFound, redirect } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
+import { stringParam } from '@/lib/route/server-fn-input';
 import { getRequestSession } from '@/lib/auth-session.server';
 import { prisma } from '@/lib/prisma.server';
 import { userDisplaySelect, resolveUserDisplay } from '@/lib/user-display';
@@ -9,7 +10,7 @@ import { noindexHead } from '@/lib/seo';
 import { gamePagePending } from '@/components/steam/game-page-pending-route';
 
 const fetchComposer = createServerFn({ method: 'GET' })
-  .validator((id: string) => id)
+  .validator(stringParam)
   .handler(async ({ data: id }) => {
     const session = await getRequestSession();
     if (!session) return { signedOut: true as const };

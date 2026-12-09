@@ -91,9 +91,12 @@ export function canWithdrawClaim(state: ClaimState, userId: string): boolean {
   return !!state.claimedAt && !state.disputedAt && state.claimedById === userId;
 }
 
-/** The host or an admin may decide a claim or a dispute. */
-export function canDecide(isHost: boolean, isAdmin: boolean): boolean {
-  return isHost || isAdmin;
+/**
+ * The host or an admin may decide a claim or a dispute; a host who plays in the
+ * match may not judge it (an admin does).
+ */
+export function canDecide(isHost: boolean, isAdmin: boolean, isPlayer = false): boolean {
+  return isAdmin || (isHost && !isPlayer);
 }
 
 export interface CompletionInput {

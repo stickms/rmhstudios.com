@@ -110,6 +110,17 @@ const QUEUEABLE = [/^\/api\/rmharks$/, /^\/api\/rmharks\/[^/]+\/comment$/];
 /** Request headers worth carrying across a replay (auth rides the cookie). */
 const REPLAYED_HEADERS = ['content-type', 'idempotency-key'];
 
+/**
+ * The id of the member who wrote a queued write, sent by the page
+ * (`OUTBOX_AUTHOR_HEADER` in lib/offline/outbox.ts). Auth rides the cookie at
+ * REPLAY time, so without it a post member A queued (or one kept after a 401)
+ * would be published under member B's account once B signs in on the same
+ * browser. Stored on the entry, never replayed to the server.
+ */
+const OUTBOX_AUTHOR_HEADER = 'x-rmh-outbox-author';
+/** Better Auth's session read; the worker's own fetches never pass its fetch handler. */
+const SESSION_URL = '/api/auth/get-session';
+
 /* ─── App badge (OPT-65) ───────────────────────────────────────────────────
  *
  * The Badging API paints the unread count on the installed app's icon. The page
@@ -129,15 +140,43 @@ const BADGE_KEY = 'unread';
 /** Past this the number is illegible on every platform; the OS caps it anyway. */
 const BADGE_MAX = 999;
 
+/**
+ * The request the offline page is cached from: WITHOUT cookies.
+ *
+ * `/offline` is an ordinary SSR route under `__root`, whose loader serialises the
+ * signed-in member (id, email, handle, admin flag) into the page. The Cache API
+ * ignores the origin's `private, no-cache`, so a credentialed copy stayed on the
+ * device after sign-out and was served to whoever next went offline in that
+ * browser profile. Fetched without credentials, the stored page is always the
+ * signed-out render (still in the browser's Accept-Language).
+ */
+function offlinePageRequest() {
+  return new Request(OFFLINE_URL, { cache: 'reload', credentials: 'omit' });
+}
+
+/** Refresh the cached offline page from a credential-free fetch. Best effort. */
+async function refreshOfflinePage() {
+  try {
+    const response = await fetch(offlinePageRequest());
+    if (!response.ok) return;
+    const cache = await caches.open(STATIC_CACHE);
+    await cache.put(OFFLINE_URL, response);
+  } catch (_) {
+    /* keep whatever is cached */
+  }
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(STATIC_CACHE);
       // Precache the offline fallback (best-effort — don't fail install).
       try {
-        await cache.add(new Request(OFFLINE_URL, { cache: 'reload' }));
+        await cache.add(offlinePageRequest());
       } catch (_) {
-        /* offline page will be cached on first successful visit instead */
+        // An older worker cached a credentialed copy that may carry the previous
+        // member's identity (see offlinePageRequest): never leave that one behind.
+        await cache.delete(OFFLINE_URL).catch(() => {});
       }
       await self.skipWaiting();
     })()
@@ -376,11 +415,29 @@ async function enqueue(request) {
     headers,
     body: await request.clone().text(),
     idempotencyKey: headers['idempotency-key'] || null,
+    author: request.headers.get(OUTBOX_AUTHOR_HEADER) || null,
     createdAt: Date.now(),
     attempts: 0,
   };
   await outboxPut(entry);
   return entry;
+}
+
+/**
+ * Who is signed in right now: a user id, `null` for nobody, or `undefined` when
+ * it cannot be told (offline, an error). Only an id is ever acted on.
+ */
+async function currentViewerId() {
+  try {
+    const response = await fetch(SESSION_URL, { credentials: 'include', cache: 'no-store' });
+    if (!response.ok) return undefined;
+    const data = await response.json().catch(() => undefined);
+    if (data === undefined) return undefined;
+    const id = data && data.user && data.user.id;
+    return typeof id === 'string' && id ? id : null;
+  } catch (_) {
+    return undefined;
+  }
 }
 
 /**
@@ -398,6 +455,8 @@ async function enqueue(request) {
 async function replayOutbox() {
   const entries = (await outboxAll().catch(() => [])).sort((a, b) => a.createdAt - b.createdAt);
   let stalled = false;
+  // Asked once per drain, and only when an entry names its author.
+  const viewer = entries.some((e) => e.author) ? await currentViewerId() : undefined;
 
   for (const entry of entries) {
     if (Date.now() - entry.createdAt > OUTBOX_MAX_AGE_MS) {
@@ -406,6 +465,21 @@ async function replayOutbox() {
         type: 'RMH_OUTBOX_FAILED',
         key: entry.idempotencyKey,
         reason: 'expired',
+      });
+      continue;
+    }
+
+    // Written by another member than the one signed in now: never send it, or it
+    // would be published as them. Dropped, so the previous member's text does not
+    // stay on a shared device either. Signed out (`null`) falls through to the
+    // POST, whose 401 keeps the entry for its author's next sign-in.
+    if (entry.author && typeof viewer === 'string' && viewer !== entry.author) {
+      await outboxDelete(entry.id);
+      await notifyClients({
+        type: 'RMH_OUTBOX_FAILED',
+        key: entry.idempotencyKey,
+        reason: 'rejected',
+        status: 409,
       });
       continue;
     }
@@ -567,10 +641,11 @@ self.addEventListener('fetch', (event) => {
       (async () => {
         try {
           const response = (await event.preloadResponse) || (await fetch(request));
-          // Keep the offline page itself fresh whenever it loads normally.
+          // Keep the offline page itself fresh whenever it loads normally — from a
+          // second, credential-free fetch, never from this response, which was
+          // rendered for whoever is signed in (see offlinePageRequest).
           if (url.pathname === OFFLINE_URL && response.ok) {
-            const cache = await caches.open(STATIC_CACHE);
-            cache.put(OFFLINE_URL, response.clone());
+            event.waitUntil(refreshOfflinePage());
           }
           return response;
         } catch (_) {

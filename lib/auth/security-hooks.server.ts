@@ -40,8 +40,13 @@ export const AUTH_PATH_EVENTS: Readonly<Record<string, SecurityEventKind>> = {
   '/two-factor/generate-backup-codes': 'backup_codes_regenerated',
 };
 
-/** Events that also notify the account (in-app and by email), because they change how it is protected. */
-const NOTIFIED_EVENTS: Readonly<Partial<Record<SecurityEventKind, ProtectionChange['kind']>>> = {
+/**
+ * Events that also notify the account (in-app and by email), because they change how it is protected. A passkey
+ * is a way in that needs no password or code, so adding or removing one is announced like a connected provider.
+ */
+export const NOTIFIED_EVENTS: Readonly<Partial<Record<SecurityEventKind, ProtectionChange['kind']>>> = {
+  passkey_added: 'passkey_added',
+  passkey_removed: 'passkey_removed',
   password_changed: 'password_changed',
   two_factor_enabled: 'two_factor_enabled',
   two_factor_disabled: 'two_factor_disabled',

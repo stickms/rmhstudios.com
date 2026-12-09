@@ -47,23 +47,22 @@ export async function reportMatch(
   if (match.state === 'CANCELLED') throw matchCancelledError();
   if (t.status !== 'LIVE') throw new TournamentError('Tournament is not live', 'NOT_LIVE', 409);
 
-  // Authorization: host or admin may report any match; a participant may report
-  // only their own match.
-  const isHost = t.createdById === opts.reporterId || opts.isAdmin;
-  if (!isHost) {
-    const entrants = await db.tournamentEntrant.findMany({
-      where: {
-        id: {
-          in: [match.entrantAId, match.entrantBId].filter(Boolean) as string[],
-        },
+  // Authorization: an admin, or a host who does not play in this match, may report
+  // it; a participant may report only their own match. A host who plays in it is a
+  // participant for it, so their report is a claim like anyone's, not a settlement.
+  const entrants = await db.tournamentEntrant.findMany({
+    where: {
+      id: {
+        in: [match.entrantAId, match.entrantBId].filter(Boolean) as string[],
       },
-      select: {
-        userId: true,
-      },
-    });
-    const isParticipant = entrants.some((e) => e.userId === opts.reporterId);
-    if (!isParticipant) throw new TournamentError('Not your match', 'FORBIDDEN', 403);
-  }
+    },
+    select: {
+      userId: true,
+    },
+  });
+  const isParticipant = entrants.some((e) => e.userId === opts.reporterId);
+  const isHost = !!opts.isAdmin || (t.createdById === opts.reporterId && !isParticipant);
+  if (!isHost && !isParticipant) throw new TournamentError('Not your match', 'FORBIDDEN', 403);
   if (match.state !== 'READY' && match.state !== 'LIVE') {
     throw new TournamentError('Match is not ready', 'NOT_READY', 409);
   }

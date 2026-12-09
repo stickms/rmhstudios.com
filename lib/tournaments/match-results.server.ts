@@ -17,7 +17,7 @@ import { prisma } from '@/lib/prisma.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { createNotification } from '@/lib/notifications.server';
 import { logAdminAction } from '@/lib/admin-audit.server';
-import { TournamentError } from './tournament-error';
+import { TournamentError, hostIsPlayerError } from './tournament-error';
 import { settleMatch } from './tournament.server';
 import {
   autoSettleDecision,
@@ -499,7 +499,11 @@ export async function decideDispute(
     const l = await lockMatch(tx, opts.tournamentId, opts.matchId);
     assertOpen(l);
     const isHost = l.tournament.createdById === opts.byUserId;
-    if (!canDecide(isHost, !!opts.isAdmin)) throw new TournamentError('Only the host can decide', 'FORBIDDEN', 403);
+    const isPlayer = participants(l).includes(opts.byUserId);
+    if (!canDecide(isHost, !!opts.isAdmin, isPlayer)) {
+      if (isHost && isPlayer) throw hostIsPlayerError();
+      throw new TournamentError('Only the host can decide', 'FORBIDDEN', 403);
+    }
     const { match } = l;
     if (!match.claimedAt) throw new TournamentError('There is no claim to decide', 'NO_CLAIM', 409);
     if (![match.entrantAId, match.entrantBId].includes(opts.winnerEntrantId)) {

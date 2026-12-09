@@ -1,5 +1,6 @@
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
+import { stringParam } from '@/lib/route/server-fn-input';
 import { getRequestSession } from '@/lib/auth-session.server';
 import { games, apps } from '@/lib/catalog';
 import { hueFromString } from '@/lib/builds/curated';
@@ -68,7 +69,7 @@ export interface HubPayload {
 const NO_RATINGS: RatingAgg = { average: 0, count: 0 };
 
 const fetchHub = createServerFn({ method: 'GET' })
-  .validator((gameId: string) => gameId)
+  .validator(stringParam)
   .handler(async ({ data: gameId }): Promise<HubPayload> => {
     // Games first (an unlisted one is still reachable by direct link), then
     // apps; a hidden app is not a page.

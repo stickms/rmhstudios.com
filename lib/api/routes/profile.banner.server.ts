@@ -17,6 +17,8 @@ import {
 
 const BANNER_MAX_BYTES = PROFILE_BANNER_MAX_MB * 1024 * 1024; // per image
 const TOTAL_BANNER_STORAGE_LIMIT_BYTES = 10 * 1024 * 1024 * 1024; // 10 GB
+/** `banner` and `original` at the ceiling plus the multipart envelope: the body is never buffered past this. */
+const MAX_BODY_BYTES = 2 * BANNER_MAX_BYTES + 1024 * 1024;
 
 const tooLarge = `Banner too large. Maximum size is ${PROFILE_BANNER_MAX_MB} MB.`;
 const imagePart = z
@@ -47,6 +49,7 @@ export const route = apiRoute('/api/profile/banner', {
         prefix: 'banner-upload',
         message: 'Too many uploads. Try again later.',
       },
+      maxBodyBytes: MAX_BODY_BYTES,
     },
     async ({ request, session }) => {
       const formData = await request.formData();

@@ -43,20 +43,28 @@ None of its own. The wiki reuses what the site already has in `.env.production`:
   cannot run behind PgBouncer's transaction pooling, for the same reason `prisma migrate` cannot. A `localhost` in the
   URL means the host's Postgres, since inside the container localhost is the container.
 - `BETTER_AUTH_SECRET`: the wiki's secret key and the sign-in key are derived from it, each under its own label
-  (`env.php`). Rotating it signs everyone out of the wiki too, and nothing else.
+  (`env.php`): HMAC-SHA256 of the label, hex. Rotating it signs everyone out of the wiki too, and nothing else. The
+  container never holds the secret itself, because it signs every session on rmhstudios.com: `deploy.sh`
+  (`wiki_export_keys`) derives the two keys on the host and compose passes them as `WIKI_SECRET_KEY` and
+  `WIKI_LOGIN_KEY`.
 - `BETTER_AUTH_URL`: where **Log in** sends readers.
 
 Two optional settings: `WIKI_PUBLIC_URL` (default `https://wiki.rmhstudios.com`) and `PORT_WIKI` (default 7010).
 
 ## First-time setup (production)
 
-The deploy runs the wiki. After the site is up and healthy, every production deploy (`deploy.sh`, Step 5b) builds the
-wiki's image from `deploy/mediawiki/` on the host and starts it:
+The deploy runs the wiki. Every production deploy (`deploy.sh`, the best-effort tail) starts it beside the web bake
+from the image on the host, and builds that image from `deploy/mediawiki/` (after the release is validated) when
+`deploy/mediawiki/` changed since the last healthy build, that build is a week old (`DEPLOY_WIKI_REBUILD_DAYS`), the
+start from the image on disk failed, or `DEPLOY_WIKI_REBUILD=1`. Both give way to the site: a rollback or a newer
+deploy waiting for the deploy lock stops a build under way (the running wiki stays as it is, and the next deploy builds
+again) or the start's health wait.
 
 - On the first deploy, the container creates the `mediawiki` schema in the site's database, installs the wiki, imports
   the starter pages and the sidebar, and then serves.
-- On later deploys the rebuild comes from cache. The container is not even restarted unless something in
-  `deploy/mediawiki/` changed or MediaWiki published a new 1.43 point release.
+- On later deploys nothing is built while `deploy/mediawiki/` is unchanged, and a rebuild comes from cache. The
+  container is not even restarted unless something in `deploy/mediawiki/` changed or the weekly rebuild found a new
+  base image.
 - The step is best-effort. A wiki that fails to build or start logs the reason and its last log lines in the deploy
   output. It never fails or rolls back the site's deploy.
 
@@ -73,9 +81,14 @@ sudo apachectl configtest && sudo systemctl reload apache2
 Then `https://wiki.rmhstudios.com` shows the main page. **Log in** takes you through rmhstudios.com and back, signed in.
 As a site admin you also see **Delete** and **Protect** under the page's **More** menu.
 
-To do by hand what the deploy does (for example after editing `deploy/mediawiki/` on the host):
+To do by hand what the deploy does (for example after editing `deploy/mediawiki/` on the host), derive the two keys
+first (openssl takes the secret on its argv for the instant it runs):
 
 ```bash
+secret=$(grep -E '^BETTER_AUTH_SECRET=' .env.production | tail -n1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//')
+export WIKI_SECRET_KEY=$(printf %s 'rmhstudios wiki secret key v1' | openssl dgst -sha256 -hmac "$secret" -r | cut -d' ' -f1)
+export WIKI_LOGIN_KEY=$(printf %s 'rmhstudios wiki sign-in v1' | openssl dgst -sha256 -hmac "$secret" -r | cut -d' ' -f1)
+unset secret
 docker compose -p rmhstudios-prod --env-file .env.production --profile wiki up -d --build mediawiki
 docker logs -f rmhstudios-prod-mediawiki   # until "wiki: up to date"
 ```
@@ -92,7 +105,8 @@ docker logs -f rmhstudios-prod-mediawiki   # until "wiki: up to date"
 
 ## Local development
 
-With `DATABASE_URL` and `BETTER_AUTH_SECRET` in `.env` (as for `pnpm dev`):
+With `DATABASE_URL` and `BETTER_AUTH_SECRET` in `.env` (as for `pnpm dev`), export `WIKI_SECRET_KEY` and
+`WIKI_LOGIN_KEY` as in the production command above (reading `.env`), then:
 
 ```bash
 WIKI_PUBLIC_URL=http://localhost:7010 BETTER_AUTH_URL=http://localhost:7005 \
@@ -199,8 +213,9 @@ from the files in `deploy/mediawiki/` and are edited on the wiki after that, lik
 
 ## Operations
 
-- **Upgrades.** The image is pinned to the 1.43 long-term-support line. Every deploy rebuilds it with `--pull`, so
-  MediaWiki's point releases (mostly security fixes) arrive with the next deploy after they are published. Moving to the
+- **Upgrades.** The image is pinned to the 1.43 long-term-support line. The weekly rebuild runs `build --pull`, so a
+  republished `1.43.x` base image arrives within a week; a new point release (mostly security fixes) is an edit of the
+  pin in `deploy/mediawiki/Dockerfile`, which changes the tree and so rebuilds on the next deploy. Moving to the
   next LTS is a change to the `FROM` line (and the compose image tag); the next deploy builds it and the first start
   runs `update.php`. An upgrade signs everyone out once, because `update.php` clears the sessions.
 - **Backups.** The wiki is in the site's database, so the nightly `deploy/backup/pg-backup.sh` dump includes it. The

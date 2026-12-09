@@ -42,7 +42,7 @@ function sourceFiles(): string[] {
 }
 
 const CHECK_CALL = '(?:restrictionResponse|restrictionMessage|isRestricted|isRestrictedIn|isMemberRestricted)';
-const callNaming = (feature: string) => new RegExp(`\\b${CHECK_CALL}\\(([^;]{0,240}?)['"]${feature}['"]`);
+const callNaming = (feature: string) => new RegExp(`\\b${CHECK_CALL}\\s*\\(([^;]{0,240}?)['"]${feature}['"]`);
 
 describe('restriction enforcement paths', () => {
   const byPath = new Map(RESTRICTION_ENFORCEMENT_PATHS.map((e) => [e.path, e]));
@@ -87,7 +87,7 @@ describe('restriction enforcement paths', () => {
   });
 
   it('every file that calls a timeout check is listed', () => {
-    const calls = new RegExp(`\\b${CHECK_CALL}\\(`);
+    const calls = new RegExp(`\\b${CHECK_CALL}\\s*\\(`);
     const own = new Set([
       'lib/moderation/restrictions.server.ts',
       'lib/moderation/restrictions-core.ts',
@@ -101,7 +101,10 @@ describe('restriction enforcement paths', () => {
 });
 
 describe('writers of member text', () => {
-  const writes = (model: string) => new RegExp(`\\.${model}\\.(?:create|createMany|createManyAndReturn|upsert)\\(`);
+  // Whitespace (a line break) may sit between the model, the method and the paren: `prisma.groupCallMessage
+  // .create({` is a write too, and the strict form once let one go unlisted.
+  const writes = (model: string) =>
+    new RegExp(`\\.${model}\\s*\\.(?:create|createMany|createManyAndReturn|upsert)\\s*\\(`);
   const listed = new Map(RESTRICTION_WRITERS.map((w) => [w.path, w]));
   const enforced = new Set(RESTRICTION_ENFORCEMENT_PATHS.map((e) => e.path));
 

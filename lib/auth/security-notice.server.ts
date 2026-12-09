@@ -1,6 +1,6 @@
 /**
- * Tell an account that the ways into it changed: a sign-in method connected or
- * removed, another account's sign-in moved into it, the password changed, or
+ * Tell an account that the ways into it changed: a sign-in method or passkey
+ * added or removed, another account's sign-in moved into it, the password changed, or
  * two-step verification turned on or off (or its backup codes replaced). In-app at `critical`
  * urgency (it ignores quiet hours, as the new-device alert does) and by email to
  * the account's address when it has a real one.
@@ -33,7 +33,13 @@ export type SignInChange =
 
 /** A change to how the account is protected, rather than to which providers can sign in. */
 export interface ProtectionChange {
-  kind: 'password_changed' | 'two_factor_enabled' | 'two_factor_disabled' | 'backup_codes_regenerated';
+  kind:
+    | 'passkey_added'
+    | 'passkey_removed'
+    | 'password_changed'
+    | 'two_factor_enabled'
+    | 'two_factor_disabled'
+    | 'backup_codes_regenerated';
 }
 
 const SECURITY_PAGE = '/settings/security';
@@ -65,6 +71,16 @@ function describe(change: SignInChange): {
         line: `${names} from another, empty account can now be used to sign in to this account. The empty account was closed.`,
       };
     }
+    case 'passkey_added':
+      return {
+        subject: 'A passkey was added to your RMH Studios account',
+        line: 'A new passkey can now be used to sign in to your account without your password or a code.',
+      };
+    case 'passkey_removed':
+      return {
+        subject: 'A passkey was removed from your RMH Studios account',
+        line: 'One of your passkeys can no longer be used to sign in to your account.',
+      };
     case 'password_changed':
       return {
         subject: 'Your RMH Studios password was changed',

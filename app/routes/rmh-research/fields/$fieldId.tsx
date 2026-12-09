@@ -1,5 +1,6 @@
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
+import { stringParam } from '@/lib/route/server-fn-input';
 import FieldPage from '@/components/rmh-research/FieldPage';
 import { fieldMeta } from '@/lib/rmh-research/meta.server';
 import { researchCardPath } from '@/lib/rmh-research/og';
@@ -9,7 +10,7 @@ import fieldCss from '@/components/rmh-research/pages/field.css?url';
 // The field's name comes from the server: the field table would otherwise sit in
 // the client entry for every page (lib/rmh-research/meta.server.ts).
 const fetchFieldMeta = createServerFn({ method: 'GET' })
-  .validator((id: string) => id)
+  .validator(stringParam)
   .handler(({ data }) => {
     const meta = fieldMeta(data);
     if (!meta) throw notFound();

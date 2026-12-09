@@ -62,6 +62,8 @@ export const config = {
   SOCKET_RATE_LIMITS: {
     'rmhbox:lobby:create': { max: 5, windowMs: 60_000 },
     'rmhbox:lobby:join': { max: 10, windowMs: 60_000 },
+    // May cost a Discord lookup (voice-channel verification, server/rmhbox/discord-voice.ts).
+    'rmhbox:lobby:auto_join': { max: 10, windowMs: 60_000 },
     'rmhbox:lobby:chat': { max: 20, windowMs: 60_000 },
     'rmhbox:game:input': { max: 100, windowMs: 10_000 },
     'rmhbox:game:cast_vote': { max: 10, windowMs: 60_000 },
@@ -74,4 +76,13 @@ export const config = {
 
   // ─── Database ───
   DATABASE_URL: envString('DATABASE_URL', ''),
+
+  // ─── Discord Activity ───
+  // The Activity application a `discordToken` must have been issued for (the same id the web tier's
+  // `lib/api/routes/discord.token.server.ts` exchanges codes for). Unset: every Discord token is refused,
+  // because a token whose audience cannot be checked could have been minted for anybody's app.
+  DISCORD_ACTIVITY_CLIENT_ID: envString('DISCORD_ACTIVITY_CLIENT_ID', ''),
+  // That application's bot token, used only to ask Discord which voice channel an Activity instance runs
+  // in and who is in it (voice-channel auto-join). Unset: auto-join is off (players join by code).
+  DISCORD_ACTIVITY_BOT_TOKEN: envString('DISCORD_ACTIVITY_BOT_TOKEN', ''),
 } as const;

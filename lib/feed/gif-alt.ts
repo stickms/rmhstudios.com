@@ -102,7 +102,6 @@ export const GIF_ALT_READ_PATHS: readonly string[] = [
   'lib/messages/voice.server.ts',
   'lib/messages/scheduled.server.ts',
   'lib/messages/api/messages.server.ts',
-  'lib/messages/api/messages.$conversationId.server.ts',
   'lib/group-chat/serialize.server.ts',
   'lib/group-chat/api/group-chats.$id.messages.server.ts',
   'lib/chat-plus/post.server.ts',
@@ -132,7 +131,6 @@ export const GIF_ALT_READ_PATHS: readonly string[] = [
 export const GIF_ALT_EXEMPT_PATHS: Readonly<Record<string, string>> = {
   'lib/unfurl/oembed.contract.ts': 'resolves a Tenor share link to a media URL; not a posted GIF',
   'lib/api/routes/oembed.server.ts': 'resolves a Tenor share link to a media URL; not a posted GIF',
-  'app/routes/api/rmhtube/oembed.ts': 'resolves a Tenor share link to a media URL for RMHTube chat; not a posted GIF',
   'lib/rmhark-ai/gif.server.ts': 'finds a GIF for the AI composer; the picker flow supplies the description',
   'lib/ai/catch-up.server.ts': 'summarises a message as the text "[GIF]"; the image is not shown',
   'lib/communities/automod.ts': 'classifies a post kind from whether it has a GIF; no GIF is shown',

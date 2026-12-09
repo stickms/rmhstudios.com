@@ -1,4 +1,7 @@
 version: 2
+# Every entry holds a new release back for a cooldown (7 days) before proposing it: a hijacked action tag or a
+# malicious package release is usually caught and pulled within days, so it never reaches a pull request. Security
+# updates are not held back. lib/__tests__/ci-promotion.test.ts fails if an entry loses its cooldown.
 updates:
   # JS/TS dependencies (pnpm). Grouped so related bumps land in one PR and the
   # weekly cadence keeps noise down. Majors are separated so they can be reviewed
@@ -10,6 +13,8 @@ updates:
       day: monday
     open-pull-requests-limit: 8
     labels: ["dependencies"]
+    cooldown:
+      default-days: 7
     groups:
       # The SSR framework moves as ONE unit (redesign audit D7): Start, Router,
       # the router plugin/devtools and Nitro are released in lockstep and pinned
@@ -47,13 +52,16 @@ updates:
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
 
-  # GitHub Actions used by the workflows.
+  # GitHub Actions used by the workflows. Its pull requests run no action with a write token before they are reviewed
+  # and merged: candidate-image's write job and senior-review skip a pull request Dependabot opened.
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
       interval: weekly
       day: monday
     labels: ["dependencies", "ci"]
+    cooldown:
+      default-days: 7
 
   # Go microservices.
   - package-ecosystem: gomod
@@ -62,3 +70,20 @@ updates:
       interval: weekly
       day: monday
     labels: ["dependencies", "go"]
+    cooldown:
+      default-days: 7
+
+  # The production images' base images, pinned by tag and digest (Dockerfile, exchange/Dockerfile), so a re-pushed
+  # tag changes nothing until a reviewed pull request moves the digest.
+  - package-ecosystem: docker
+    directories: ["/", "/exchange"]
+    schedule:
+      interval: weekly
+      day: monday
+    labels: ["dependencies", "docker"]
+    cooldown:
+      default-days: 7
+    ignore:
+      # Node tracks .nvmrc and package.json engines (26): a major moves by hand with them.
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]

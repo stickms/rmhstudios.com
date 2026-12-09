@@ -48,6 +48,7 @@
     "lib/tf2-hud/__tests__/ai.server.test.ts",
     "lib/tf2-hud/__tests__/base-store.test.ts",
     "lib/tf2-hud/__tests__/blob-codec.test.ts",
+    "lib/tf2-hud/__tests__/hud-blob.server.test.ts",
     "lib/tf2-loadout/__tests__/ai.server.test.ts",
     "lib/tf2-loadout/__tests__/asset-codec.test.ts",
     "lib/tf2-loadout/__tests__/catalog.test.ts",

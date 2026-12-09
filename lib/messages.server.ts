@@ -178,8 +178,9 @@ export async function listConversations(
               lastMessage.read &&
               !(lastMessage.senderId === userId && (receiptsHidden.has(conv.id) || requestOut(conv.request, userId))),
             createdAt: lastMessage.createdAt.toISOString(),
-            gifUrl: lastMessage.gifUrl,
-            imageUrls: lastMessage.imageUrls,
+            // A tombstone keeps its media columns too; the preview drops them with the text.
+            gifUrl: lastMessage.deletedAt ? null : lastMessage.gifUrl,
+            imageUrls: lastMessage.deletedAt ? [] : lastMessage.imageUrls,
           }
         : null,
       unreadCount: unreadMap.get(conv.id) ?? 0,

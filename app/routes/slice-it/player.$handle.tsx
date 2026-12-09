@@ -1,5 +1,6 @@
 import { createFileRoute, Link, notFound } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
+import { stringParam } from '@/lib/route/server-fn-input';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, BadgeCheck, Music4, PenLine } from 'lucide-react';
 import { getRequestSession } from '@/lib/auth-session.server';
@@ -27,7 +28,7 @@ import { Handle } from '@/components/ui/handle';
  * moment two people pick the same display name.
  */
 const fetchPlayer = createServerFn({ method: 'GET' })
-  .validator((handle: string) => handle)
+  .validator(stringParam)
   .handler(async ({ data: handle }): Promise<PlayerProfile | null> => {
     const session = await getRequestSession();
     return playerProfile(handle, session?.user?.id ?? null);

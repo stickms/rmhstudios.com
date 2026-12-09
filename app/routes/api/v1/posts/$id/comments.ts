@@ -78,6 +78,7 @@ export const Route = createFileRoute('/api/v1/posts/$id/comments')({
             }
 
             const result = await createComment({ userId, postId: params.id, content: parsed.data.content, parentId: parsed.data.parent_id ?? null });
+            if (result.invalidParent) return error('invalid_request', 'parent_id is not a comment on this post.', 400);
             if (!result.found || !result.comment) return error('not_found', 'Post not found.', 404);
             const c = result.comment;
             return json({ id: c.id, content: c.content, createdAt: c.createdAt, parentId: c.parentId, author: serializeAuthor(c.user) }, 201);

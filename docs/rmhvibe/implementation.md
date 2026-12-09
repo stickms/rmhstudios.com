@@ -18,7 +18,10 @@ Replace the `ComingSoonGate` with a clean, minimal landing page.
 - **Title**: `RMH Studios` — large, bold, sparse
 - **Tagline**: `The everything platform.`
 - **Prompt input**: a single wide text input with placeholder `"Where do you want to go?"` and a Submit button (or Enter key)
-- On submit → navigate to `/v/new?prompt=<encoded>` which triggers generation
+- On submit → navigate to `/v/new?prompt=<encoded>` which triggers generation. The same build rides in router
+  history state (`vibeHandoff`, `lib/rmhvibe/vibe-handoff.ts`), and `/v/new` starts only on that hand-off: a bare link
+  to `/v/new?prompt=...` goes back to `/create`, so another site cannot spend a signed-in user's vibe budget or
+  publish a page under their name.
 
 ### Behavior
 

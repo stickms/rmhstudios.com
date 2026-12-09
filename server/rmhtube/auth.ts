@@ -7,7 +7,7 @@
  */
 
 import { config } from './config';
-import { createSessionAuth } from '../shared/session-auth';
+import { createSessionAuth, watchSocketSession } from '../shared/session-auth';
 import type { Socket } from 'socket.io';
 import type { ExtendedError } from 'socket.io';
 
@@ -41,6 +41,29 @@ export async function authMiddleware(socket: Socket, next: (err?: ExtendedError)
     );
     next(new Error('AUTH_FAILED'));
   }
+}
+
+// ─── Long-lived sockets ─────────────────────────────────────────
+
+/**
+ * Disconnect this socket once its session stops being valid (ban, sign-out
+ * everywhere, account deletion). Checked lazily on the socket's own events, at
+ * most once per auth-cache TTL: server/shared/session-auth.ts `watchSocketSession`.
+ */
+export function watchSession(socket: Socket): void {
+  watchSocketSession(socket, sessionAuth, (status) => {
+    console.warn(
+      JSON.stringify({
+        level: 'warn',
+        service: 'rmhtube',
+        timestamp: new Date().toISOString(),
+        event: 'session_revoked_disconnect',
+        userId: socket.data.userId,
+        status,
+      }),
+    );
+    socket.disconnect(true);
+  });
 }
 
 // ─── Cleanup ────────────────────────────────────────────────────

@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it, expect } from 'vitest';
@@ -144,5 +145,21 @@ describe('docker-compose.yml', () => {
   it.each(Object.entries(ENV_NAMES))('starts %s with the default the budget assumes', (key, envName) => {
     const fallback = DEFAULTS[key as keyof typeof DEFAULTS];
     expect(compose).toContain(`- ${key === 'jobs' ? 'DATABASE_POOL_SIZE' : envName}=\${${envName}:-${fallback}}`);
+  });
+});
+
+// deploy.sh pipes the release's copy into the live web container (`node --input-type=module -`), so it must run from stdin.
+describe('run from stdin', () => {
+  it('runs its main, as it does as a file', () => {
+    const script = join(__dirname, '../../scripts/db-connection-budget.mjs');
+    const env: NodeJS.ProcessEnv = { ...process.env };
+    delete env.DATABASE_URL;
+    const run = spawnSync(process.execPath, ['--input-type=module', '-'], {
+      input: readFileSync(script),
+      env,
+      encoding: 'utf8',
+    });
+    expect(run.status).toBe(0);
+    expect(run.stdout).toContain('db-budget: DATABASE_URL unset');
   });
 });

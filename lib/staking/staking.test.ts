@@ -18,14 +18,23 @@ interface Row {
 const state: {
   row: Row | null;
   credited: number[];
+  calls: string[];
 } = {
   row: null,
   credited: [],
+  calls: [],
 };
 
 const tx = {
+  $executeRaw: vi.fn(async (strings: TemplateStringsArray, ...values: unknown[]) => {
+    state.calls.push(`lock:${strings.join('?')}:${values.join(',')}`);
+    return 1;
+  }),
   coinStake: {
-    findUnique: vi.fn(async () => state.row),
+    findUnique: vi.fn(async () => {
+      state.calls.push('read');
+      return state.row;
+    }),
     update: vi.fn(async ({ data }: { data: Partial<Record<keyof Row, unknown>> }) => {
       state.row = {
         ...state.row!,
@@ -33,8 +42,20 @@ const tx = {
       } as Row;
       return state.row;
     }),
-    create: vi.fn(),
-    upsert: vi.fn(),
+    create: vi.fn(async ({ data }: { data: Row }) => {
+      state.row = { ...data, principal: BigInt(data.principal), accrued: BigInt(data.accrued) };
+      return state.row;
+    }),
+    // The deposit's create has no autoReinvest; the column defaults to false.
+    upsert: vi.fn(async ({ create }: { create: Omit<Row, 'autoReinvest'> }) => {
+      state.row = {
+        ...create,
+        autoReinvest: false,
+        principal: BigInt(create.principal),
+        accrued: BigInt(create.accrued),
+      };
+      return state.row;
+    }),
   },
 };
 
@@ -67,7 +88,14 @@ vi.mock('@/lib/economy/ledger.server', async () => {
   };
 });
 
-import { STAKING_APR, compoundedInterest, getStake, setAutoReinvest, withdraw } from '@/lib/staking/staking.server';
+import {
+  STAKING_APR,
+  compoundedInterest,
+  deposit,
+  getStake,
+  setAutoReinvest,
+  withdraw,
+} from '@/lib/staking/staking.server';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -85,6 +113,32 @@ function stake(principal: number, ageDays: number, extra: Partial<Row> = {}): vo
 beforeEach(() => {
   state.row = null;
   state.credited = [];
+  state.calls = [];
+});
+
+/*
+ * Parallel withdrawals once all read the same principal and each paid it out.
+ * Every vault write must take the member's advisory lock before it reads.
+ */
+describe('per-member lock', () => {
+  const LOCK = 'lock:SELECT pg_advisory_xact_lock(hashtext(?)):staking:u';
+
+  it('withdraw locks before it reads the stake', async () => {
+    stake(1_000, 0);
+    await withdraw('u', 1_000);
+    expect(state.calls.slice(0, 2)).toEqual([LOCK, 'read']);
+  });
+
+  it('deposit locks before it reads the stake', async () => {
+    await deposit('u', 1_000);
+    expect(state.calls.slice(0, 2)).toEqual([LOCK, 'read']);
+  });
+
+  it('setAutoReinvest locks before it reads the stake', async () => {
+    stake(1_000, 0);
+    await setAutoReinvest('u', true);
+    expect(state.calls.slice(0, 2)).toEqual([LOCK, 'read']);
+  });
 });
 
 describe('withdraw — large stakes', () => {

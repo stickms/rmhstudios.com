@@ -14,16 +14,8 @@ import { Spinner } from '@/components/ui/spinner';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/lib/contract/client';
 import { initiateRmhCodeAuthApi } from '@/lib/rmhcode/tokens.contract';
+import { cliCallbackProblem, parseCliCallback } from '@/lib/rmhcode/callback';
 import { ArrivalSuspense } from '@/components/ui/arrive';
-
-/** True only for a valid URL whose host is localhost (the CLI callback allowlist). */
-function isLocalhostCallback(cb: string): boolean {
-  try {
-    return /^(localhost|127\.0\.0\.1)$/.test(new URL(cb).hostname);
-  } catch {
-    return false;
-  }
-}
 
 function AuthContent() {
   const { t } = useTranslation("r-rmhcode");
@@ -36,31 +28,35 @@ function AuthContent() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
 
+  const callbackOk = parseCliCallback(callback) !== null;
+
+  // The callback is attacker-controllable (it is a query parameter) and ends up in
+  // `window.location.href`, so every use goes through parseCliCallback: loopback
+  // `http:` with an explicit port only. A `javascript://localhost/...` URL has
+  // hostname `localhost` too, so a hostname check alone would run it here.
   useEffect(() => {
-    if (callback) {
-      try {
-        const url = new URL(callback);
-        if (!url.hostname.match(/^(localhost|127\.0\.0\.1)$/)) {
-          setError(t("invalid-callback-url", { defaultValue: "Invalid callback URL. Only localhost is allowed." }));
-        }
-      } catch {
-        setError(t("invalid-callback-url-format", { defaultValue: "Invalid callback URL format." }));
-      }
+    const problem = callback ? cliCallbackProblem(callback) : null;
+    if (problem === 'not-loopback') {
+      setError(t("invalid-callback-url", { defaultValue: "Invalid callback URL. Only localhost is allowed." }));
+    } else if (problem === 'unparseable') {
+      setError(t("invalid-callback-url-format", { defaultValue: "Invalid callback URL format." }));
     }
   }, [callback]);
 
   async function handleAuthorize() {
     if (!callback || !sessionId) { setError(t("missing-params", { defaultValue: "Missing callback or session parameters." })); return; }
+    // Re-checked here, before a token is minted, not only in the effect above.
+    const callbackUrl = parseCliCallback(callback);
+    if (!callbackUrl) { setError(t("invalid-callback-url", { defaultValue: "Invalid callback URL. Only localhost is allowed." })); return; }
     setAuthorizing(true); setError(null);
     try {
       let result;
       try {
-        result = await api(initiateRmhCodeAuthApi, { body: { sessionId } });
+        result = await api(initiateRmhCodeAuthApi, { body: { sessionId, callback } });
       } catch (err) {
         throw new Error(refusalText.maybe(err) || t("failed-to-generate-token", { defaultValue: "Failed to generate token" }), { cause: err });
       }
       const { token, user } = result;
-      const callbackUrl = new URL(callback);
       callbackUrl.searchParams.set('token', token);
       callbackUrl.searchParams.set('session', sessionId);
       callbackUrl.searchParams.set('user', JSON.stringify({ id: user.id, name: user.name, username: user.username }));
@@ -73,8 +69,8 @@ function AuthContent() {
     // Only redirect back to a validated localhost callback (same allowlist as
     // authorize). Otherwise an attacker-supplied callback host would turn Deny
     // into an open redirect, so fall back to the in-app page.
-    if (callback && sessionId && isLocalhostCallback(callback)) {
-      const callbackUrl = new URL(callback);
+    const callbackUrl = sessionId ? parseCliCallback(callback) : null;
+    if (callbackUrl) {
       callbackUrl.searchParams.set('error', 'access_denied');
       callbackUrl.searchParams.set('session', sessionId);
       window.location.href = callbackUrl.toString();
@@ -155,7 +151,7 @@ function AuthContent() {
           {error && <Notice tone="danger" className="mb-6">{error}</Notice>}
           <div className="flex gap-3">
             <Button onClick={handleDeny} variant="default" className="flex-1" disabled={authorizing}>{t("deny", { defaultValue: "Deny" })}</Button>
-            <Button onClick={handleAuthorize} variant="default" className="flex-1" disabled={authorizing || !!error}>
+            <Button onClick={handleAuthorize} variant="default" className="flex-1" disabled={authorizing || !!error || !callbackOk}>
               {authorizing ? <Loader2 className="w-4 h-4 animate-spin" /> : t("authorize", { defaultValue: "Authorize" })}
             </Button>
           </div>

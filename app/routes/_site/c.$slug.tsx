@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { plural } from '@/lib/core/format';
 import { PageFrame } from '@/components/feed/PageLayout';
 import { createServerFn } from '@tanstack/react-start';
+import { stringParam } from '@/lib/route/server-fn-input';
 import { CommunityColumn } from '@/components/feed/CommunityColumn';
 import { LockedCommunityPreview } from '@/components/communities/LockedCommunity';
 import { getRequestSession } from '@/lib/auth-session.server';
@@ -22,7 +23,7 @@ import { orFallback } from '@/lib/errors/settle';
 // choking on FeedItem's recursive `original` type (which otherwise collapses the
 // inferred loader data to `undefined`).
 const fetchCommunityPage = createServerFn({ method: 'GET' })
-  .validator((slug: string) => slug)
+  .validator(stringParam)
   .handler(
     async ({
       data: slug,

@@ -2,7 +2,7 @@ import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { removeProfileAvatarApi, uploadAvatarApi } from '@/lib/profile.contract';
 import { prisma } from '@/lib/prisma.server';
-import { ingest, IngestError } from '@/lib/media/ingest.server';
+import { ingest, IngestError, POLICIES } from '@/lib/media/ingest.server';
 import { deleteObject, s3Configured } from '@/lib/storage/s3.server';
 import { userAvatarKey, userAvatarFilename } from '@/lib/storage/keys';
 import { purgeFromCdn } from '@/lib/storage/cdn.server';
@@ -21,6 +21,8 @@ import { invalidateUserDisplay } from '@/lib/user-display.server';
  */
 
 const TOTAL_AVATAR_STORAGE_LIMIT_BYTES = 10 * 1024 * 1024 * 1024; // 10 GB
+/** One avatar at the policy's ceiling plus the multipart envelope: the body is never buffered past this. */
+const MAX_BODY_BYTES = POLICIES.avatar.maxBytes + 1024 * 1024;
 
 /** Best-effort removal of an avatar object from storage + CDN edge, by stored URL. */
 async function removeStoredAvatar(url: string | null | undefined): Promise<void> {
@@ -46,6 +48,7 @@ export const route = apiRoute('/api/profile/avatar', {
         prefix: 'avatar-upload',
         message: 'Too many uploads. Try again later.',
       },
+      maxBodyBytes: MAX_BODY_BYTES,
     },
     async ({ request, session }) => {
       const formData = await request.formData();

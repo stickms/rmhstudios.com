@@ -14,6 +14,7 @@ go_library(
         "//go-services/pkg/httpx",
         "//go-services/pkg/log",
         "//go-services/pkg/oncall",
+        "@com_github_jackc_pgx_v5//pgconn",
         "@com_github_jackc_pgx_v5//pgxpool",
     ],
 )
@@ -28,5 +29,8 @@ go_test(
     name = "status_test",
     srcs = ["main_test.go"],
     embed = [":status_lib"],
-    deps = ["//go-services/internal/status"],
+    deps = [
+        "//go-services/internal/status",
+        "@com_github_jackc_pgx_v5//pgconn",
+    ],
 )

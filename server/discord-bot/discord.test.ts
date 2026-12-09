@@ -154,3 +154,42 @@ describe('RestDiscordPort', () => {
     expect(rest.get).toHaveBeenCalledWith('/applications/app/commands');
   });
 });
+
+describe('RestDiscordPort mentions', () => {
+  const NO_PINGS = { parse: [], replied_user: true };
+  const bodyOf = (call: unknown[] | undefined) => (call![1] as { body: Record<string, unknown> }).body;
+
+  it('posts and edits with no pings unless the caller chose its own allowed_mentions', async () => {
+    const { p, rest } = port({});
+    await p.send('c', {
+      content: '@everyone <@&123> free nitro',
+      message_reference: { message_id: 'm' },
+    });
+    await p.editOriginal('tok', { content: '@here' });
+    await p.send('c', { content: 'hi <@42>', allowed_mentions: { parse: [], users: ['42'] } });
+    expect(bodyOf(rest.post.mock.calls[0]).allowed_mentions).toEqual(NO_PINGS);
+    expect(bodyOf(rest.post.mock.calls[0]).content).toBe('@everyone <@&123> free nitro');
+    expect(bodyOf(rest.patch.mock.calls[0] as unknown[]).allowed_mentions).toEqual(NO_PINGS);
+    expect(bodyOf(rest.post.mock.calls[1]).allowed_mentions).toEqual({ parse: [], users: ['42'] });
+  });
+
+  it('keeps the default in channel test mode too', async () => {
+    const { p, rest } = port(TEST);
+    await p.send('c', { content: '@everyone' });
+    expect(bodyOf(rest.post.mock.calls[0])).toMatchObject({ content: '[test] @everyone', allowed_mentions: NO_PINGS });
+  });
+
+  it('adds it to message interaction responses only', async () => {
+    const { p, rest } = port({});
+    const i = { id: 'i', token: 't' };
+    await p.respond(i, { type: 4, data: { content: '@everyone' } });
+    await p.respond(i, { type: 5 });
+    await p.respond(i, { type: 9, data: { custom_id: 'm', title: 't', components: [] } });
+    expect(bodyOf(rest.post.mock.calls[0])).toEqual({
+      type: 4,
+      data: { content: '@everyone', allowed_mentions: NO_PINGS },
+    });
+    expect(bodyOf(rest.post.mock.calls[1])).toEqual({ type: 5 });
+    expect(bodyOf(rest.post.mock.calls[2])).toEqual({ type: 9, data: { custom_id: 'm', title: 't', components: [] } });
+  });
+});

@@ -3,6 +3,7 @@ import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { uploadCardImageApi } from '@/lib/study/card-images.contract';
 import { uploadCardImage } from '@/lib/study/card-images.server';
+import { POLICIES } from '@/lib/media/ingest.server';
 
 /**
  * POST /api/study/card-images  one flashcard picture (signed in; 20 a minute)
@@ -20,6 +21,8 @@ export const route = apiRoute('/api/study/card-images', {
         prefix: 'card-image',
         message: 'Too many uploads. Try again later.',
       },
+      // One picture at the `flashcard` policy's ceiling plus the multipart envelope: never buffered past this.
+      maxBodyBytes: POLICIES.flashcard.maxBytes + 1024 * 1024,
     },
     async ({ request, userId }) => {
       const form = await request.formData().catch(() => null);

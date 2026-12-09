@@ -13,6 +13,7 @@
 
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
+import { objectInput, stringParam } from '@/lib/route/server-fn-input';
 import { getRequest, setResponseHeader } from '@tanstack/react-start/server';
 import { getRequestSession } from '@/lib/auth-session.server';
 import { useTranslation } from 'react-i18next';
@@ -44,7 +45,10 @@ import { buildCanonical, buildMeta, ogCardPath, SITE_URL } from '@/lib/seo';
 import { articleSchema, jsonLdScript } from '@/lib/schema';
 
 const fetchPost = createServerFn({ method: 'GET' })
-  .validator((input: { slug: string; p?: string }) => input)
+  .validator((input: { slug: string; p?: string }) => {
+    const fields = objectInput(input);
+    return { slug: stringParam(fields.slug as string), p: parsePassageSearch(fields.p) };
+  })
   .handler(async ({ data: { slug, p } }) => {
     // A draft or scheduled Log exists only for admins: everyone else gets the same 404 as a Log that was never
     // written, and an admin's view is never stored by a shared cache (s03-05, FR-2/FR-3). The session is read

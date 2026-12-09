@@ -16,11 +16,19 @@
  *    takes 0.13 ms idle took up to 2.4 s (results/ws-6.md). Encodes now go
  *    through {@link cpuGate}.
  *
- * Source loading (object-store GET / upstream fetch) happens **inside** the
- * gate, with the encode. The queue is what bounds how many source buffers (up
- * to 10 MB each) are alive at once; loading before queueing would let a flood
- * of distinct keys each pin a buffer while waiting for a slot. The cost is that
- * a slow load holds a slot, which is bounded by the loaders' own timeouts.
+ * By default source loading (an object-store GET) happens **inside** the gate,
+ * with the encode. The queue is what bounds how many source buffers (up to
+ * 10 MB each) are alive at once; loading before queueing would let a flood of
+ * distinct keys each pin a buffer while waiting for a slot. The cost is that a
+ * slow load holds a slot, so this is only for loads the site controls.
+ *
+ * A loader that fetches a URL someone else controls (the image proxy) passes
+ * its own `loadGate`: the load runs in that gate, and only the encode enters
+ * the CPU gate. The load keeps its slot until the encode finishes, so the
+ * loader's gate bounds the live source buffers instead, and a deliberately
+ * slow upstream can only hold the loader's own slots, never an encode slot the
+ * other image routes need. Such a loader must still bound its own fetch in
+ * time (the proxy's `safeFetch` deadline covers the body).
  */
 
 import {
@@ -30,7 +38,7 @@ import {
   type CachedImage,
   type ImageFormat,
 } from '@/lib/image-optimize';
-import { cpuGate, CpuGateFullError } from '@/lib/images/cpu-gate.server';
+import { cpuGate, CpuGateFullError, type CpuGate } from '@/lib/images/cpu-gate.server';
 
 export { CpuGateFullError };
 
@@ -53,6 +61,11 @@ export interface VariantRequest {
   format: ImageFormat;
   /** Read the source. Returning `null` means "not found". */
   load: () => Promise<VariantSource | null>;
+  /**
+   * Run `load` in this gate instead of the CPU gate (see the module comment). For a loader whose source is a URL
+   * the caller chose, so a slow upstream cannot occupy encode slots.
+   */
+  loadGate?: CpuGate;
 }
 
 /**
@@ -67,20 +80,35 @@ export async function getOrEncodeVariant(req: VariantRequest): Promise<VariantRe
   const running = inflight.get(req.cacheKey);
   if (running) return running;
 
+  const encode = async (bytes: Buffer): Promise<VariantResult> => {
+    const result = await optimizeImage(bytes, {
+      width: req.width,
+      height: req.height,
+      quality: req.quality,
+      format: req.format,
+    });
+    const image: CachedImage = { buffer: result.buffer, contentType: result.contentType };
+    setCachedVariant(req.cacheKey, image);
+    return { ok: true, image, hit: false };
+  };
+
   const p = (async (): Promise<VariantResult | null> => {
+    const loadGate = req.loadGate;
+    if (loadGate) {
+      // Load in the caller's gate; only the encode takes a CPU slot. The load slot is held through the encode so the
+      // caller's gate bounds the live source buffers.
+      return loadGate.run(async (): Promise<VariantResult | null> => {
+        const source = await req.load();
+        if (!source) return null;
+        if ('fail' in source) return { ok: false, ...source.fail };
+        return cpuGate.run(() => encode(source.bytes));
+      });
+    }
     return cpuGate.run(async (): Promise<VariantResult | null> => {
       const source = await req.load();
       if (!source) return null;
       if ('fail' in source) return { ok: false, ...source.fail };
-      const result = await optimizeImage(source.bytes, {
-        width: req.width,
-        height: req.height,
-        quality: req.quality,
-        format: req.format,
-      });
-      const image: CachedImage = { buffer: result.buffer, contentType: result.contentType };
-      setCachedVariant(req.cacheKey, image);
-      return { ok: true, image, hit: false };
+      return encode(source.bytes);
     });
   })();
 

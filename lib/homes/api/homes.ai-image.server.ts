@@ -27,6 +27,10 @@ export const route = apiRoute('/api/homes/ai-image', {
         limit: 10,
         windowMs: 60_000,
         prefix: 'homes-ai-image',
+        // Keyed by member + IP, so members behind one NAT do not share a
+        // bucket. This bounds a burst; the per-member daily allowance in
+        // generateListingImage bounds the day.
+        scope: 'user',
         message: 'Slow down — too many image generations.',
       },
       body: schema,
