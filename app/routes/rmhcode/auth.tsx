@@ -14,16 +14,8 @@ import { Spinner } from '@/components/ui/spinner';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/lib/contract/client';
 import { initiateRmhCodeAuthApi } from '@/lib/rmhcode/tokens.contract';
+import { parseCliCallback } from '@/lib/rmhcode/callback';
 import { ArrivalSuspense } from '@/components/ui/arrive';
-
-/** True only for a valid URL whose host is localhost (the CLI callback allowlist). */
-function isLocalhostCallback(cb: string): boolean {
-  try {
-    return /^(localhost|127\.0\.0\.1)$/.test(new URL(cb).hostname);
-  } catch {
-    return false;
-  }
-}
 
 function AuthContent() {
   const { t } = useTranslation("r-rmhcode");
@@ -38,19 +30,22 @@ function AuthContent() {
 
   useEffect(() => {
     if (callback) {
-      try {
-        const url = new URL(callback);
-        if (!url.hostname.match(/^(localhost|127\.0\.0\.1)$/)) {
-          setError(t("invalid-callback-url", { defaultValue: "Invalid callback URL. Only localhost is allowed." }));
-        }
-      } catch {
-        setError(t("invalid-callback-url-format", { defaultValue: "Invalid callback URL format." }));
+      // parseCliCallback checks the scheme too: `javascript://localhost/…` has hostname `localhost`.
+      if (!parseCliCallback(callback)) {
+        let parses = true;
+        try { new URL(callback); } catch { parses = false; }
+        setError(parses
+          ? t("invalid-callback-url", { defaultValue: "Invalid callback URL. Only localhost is allowed." })
+          : t("invalid-callback-url-format", { defaultValue: "Invalid callback URL format." }));
       }
     }
   }, [callback]);
 
   async function handleAuthorize() {
     if (!callback || !sessionId) { setError(t("missing-params", { defaultValue: "Missing callback or session parameters." })); return; }
+    // Validate before minting a token, not only through the disabled button: the redirect below goes to this URL.
+    const cliCallback = parseCliCallback(callback);
+    if (!cliCallback) { setError(t("invalid-callback-url", { defaultValue: "Invalid callback URL. Only localhost is allowed." })); return; }
     setAuthorizing(true); setError(null);
     try {
       let result;
@@ -60,21 +55,21 @@ function AuthContent() {
         throw new Error(refusalText.maybe(err) || t("failed-to-generate-token", { defaultValue: "Failed to generate token" }), { cause: err });
       }
       const { token, user } = result;
-      const callbackUrl = new URL(callback);
-      callbackUrl.searchParams.set('token', token);
-      callbackUrl.searchParams.set('session', sessionId);
-      callbackUrl.searchParams.set('user', JSON.stringify({ id: user.id, name: user.name, username: user.username }));
+      cliCallback.searchParams.set('token', token);
+      cliCallback.searchParams.set('session', sessionId);
+      cliCallback.searchParams.set('user', JSON.stringify({ id: user.id, name: user.name, username: user.username }));
       setSuccess(true);
-      setTimeout(() => { window.location.href = callbackUrl.toString(); }, 1000);
+      setTimeout(() => { window.location.href = cliCallback.toString(); }, 1000);
     } catch (e) { setError(e instanceof Error ? e.message : t("authorization-failed", { defaultValue: "Authorization failed" })); setAuthorizing(false); }
   }
 
   function handleDeny() {
-    // Only redirect back to a validated localhost callback (same allowlist as
-    // authorize). Otherwise an attacker-supplied callback host would turn Deny
-    // into an open redirect, so fall back to the in-app page.
-    if (callback && sessionId && isLocalhostCallback(callback)) {
-      const callbackUrl = new URL(callback);
+    // Only redirect back to a validated http loopback callback (same check as
+    // authorize). Otherwise an attacker-supplied callback (another host, or a
+    // javascript: URL) would turn Deny into an open redirect or script
+    // execution, so fall back to the in-app page.
+    const callbackUrl = callback && sessionId ? parseCliCallback(callback) : null;
+    if (callbackUrl) {
       callbackUrl.searchParams.set('error', 'access_denied');
       callbackUrl.searchParams.set('session', sessionId);
       window.location.href = callbackUrl.toString();
