@@ -34,7 +34,7 @@ export function OpeningChapter() {
   const largest = getDeal(t, 'nvidiamd').tomb.amount;
   const figures = [
     { id: 'businesses', value: '6', amount: 6, label: t('ax-home-fig-businesses', { defaultValue: 'Businesses' }) },
-    { id: 'offices', value: '3', amount: 3, label: t('ax-home-fig-offices', { defaultValue: 'Offices' }) },
+    { id: 'offices', value: '12', amount: 12, label: t('ax-home-fig-offices', { defaultValue: 'Offices' }) },
     {
       id: 'largest',
       value: largest.value,
@@ -67,8 +67,8 @@ export function OpeningChapter() {
         </Ink>
         <div className="rc-home-text" data-rc-block="">
           <p className="rc-home-lede">
-            {t('ax-home-lede-r3', {
-              defaultValue: 'RMH Capital is an investment bank for founders, boards and investors.',
+            {t('ax-home-lede-r7', {
+              defaultValue: 'RMH Capital is an integrated advisory and financial services platform for founders, boards and investors.',
             })}
           </p>
           <div className="rc-actions rc-home-actions">

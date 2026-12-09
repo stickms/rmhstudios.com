@@ -97,7 +97,7 @@ What that does:
 | `tape/Panel`               | `id`, `tick`, `x`, `stop`, `tone 'paper'\|'tint'\|'deep'`, `size 'lead'\|'read'\|'col'\|'screen'\|'auto'`, `as` (incl. `footer`), `labelledBy`, `label`, `role`, `end`, `className`, `style` | `.rc-panel.rc-panel--{size}.rc-tone-{tone}` with `data-rc-panel`, `data-tick`, `data-x` and `data-stop`, then `.rc-tick`                            |
 | `tape/Stack`, `StackItem`  | Stack: `id`, `tick`, `x`, `variant 'column'\|'cards'\|'scenes'`, `labelledBy`, `aside`, `axis`, `tone`, `className`. StackItem: `id`, `tick`, `x`, `labelledBy`, `as`, `className` | `section.rc-stack[data-rc-stack]` > `.rc-stack-frame` > `.rc-stack-aside` (aside, `nav.rc-stack-index`), `.rc-stack-y`, `.rc-stack-window` > `.rc-stack-col` > `.rc-stack-item[data-rc-item]`. One stop per item |
 | `tape/Break`               | `label`, `from`, `to`, `tone`, `className`                                                                                                                  | `.rc-panel.rc-break[role=separator]`: a 0.3-screen panel with two slashes on an axis line; the readout runs `from` to `to` across it. Not a stop |
-| `chrome/EndPanel`          | none (`<Tape>` renders it; `footer={false}` leaves it out)                                                                                                   | `footer.rc-panel--screen.rc-endp[data-rc-end-panel]`: the 3D hexagon (`HexMark`) beside the wordmark in ink, then the motto and the site index in four equal columns, then the disclaimer, the satire notice (its only place), the copyright and "Back to RMH Studios" (the one hero glass control) |
+| `chrome/EndPanel`          | none (`<Tape>` renders it; `footer={false}` leaves it out)                                                                                                   | `footer.rc-panel--screen.rc-endp[data-rc-end-panel]`: the 3D hexagon (`HexMark`) beside the wordmark in ink, then the motto and the site index in four equal columns, then the disclaimer, the satire notice (its only place), the copyright and "Back to RMH Studios" (a secondary ledger line, not glass) |
 | `tape/store`               | `tapeStore.get()`, `.subscribe(fn)`, `useTapeState(select)`                                                                                                  | The tape's state for anything outside useTape: `pos`, `max`, `progress`, `viewport`, `moving`, `atEnd`, `stacks[id] {p, current, pinned}`, `map` (the tape's measured blocks and stops; the bar reads its `mark`), `readout` (what the bar reads), `stop` and `stopCount`, `ground` (`paper` or `deep`: under the middle of the screen), and on the journey `chapter` (the id under the marker) and `chapters[] {id, path, label, start, end}`. Written on every tape update; reset when the tape unmounts. `chapterTravel.to(path, hash?)` is the journey's travel, for links |
 | `ui/Plate`                 | `name` (`ui/plates.ts`), `alt`, `sizes`, `loading 'lazy'\|'eager'`, `className`                                                                              | `img.rc-plate` with its `srcset`: a picture of people at work from `public/rmh-capital/plates/`. No caption and no credit line, alt text only. Size the box in the page's CSS; the image covers it. Each picture once across the site |
 | `ui/ScaleNote`             | `usd`, `others?`, `className`                                                                                                                                | `span.rc-scale-note[aria-hidden]`: a small log strip from $1 to $10 trillion under a money figure, a tick per power of ten and the amount's dot (others hollow). The figure says the amount; the strip only places it |
@@ -221,9 +221,9 @@ export function DealsChapter() {
   axis, a ticket per transaction (date, name, figure, description, role and "Read the transaction" at every size) and
   the book ("All transactions", newest first). The first axis stretch starts at the smallest ticket (the empty $10
   to $50 part is gone) and the one wordless break after it is 0.45 decade, so on a desktop the RMH Studios, Bain
-  Capital and University of Minnesota tickets are whole on one stop. A desktop has four stops (Overview, the three
-  tickets read "$50 to $225 million", the largest ticket read "$955 billion", All transactions); a phone has one stop
-  per ticket and reads the client's name (a matchMedia hook chooses). The small RMH Studios $5 billion note is
+  Capital and University of Minnesota tickets are whole on one stop. A desktop has four stops (Overview, the four
+  tickets read "$50 to $300 million", the largest ticket read "$955 billion", All transactions); a phone has one stop
+  per ticket and reads the client's name (a matchMedia hook chooses). The small note carrying the combined equity value of AMD and Nvidia is
   `aria-hidden` on a desktop, where no rest shows it; it stays on a phone and on the transaction page. The decade
   labels are small muted axis labels just above the line. The tickets rest as whole boxes: on a phone the slip's left
   edge is the page padding from the screen's left. There are no coins, no compare tool and no line explaining the
@@ -232,7 +232,7 @@ export function DealsChapter() {
   desktop sets the six in three columns of two under the heading, rules aligned; a phone takes one stop for all six),
   and How the firm is run (each row has one short line and a link). Talk to us stands under the rows on a phone 800px
   tall and over; on a shorter phone (375x667) it has its own stop and takes the offices line with it (a
-  `min-height: 800px` matchMedia hook). On a desktop it shares the stop of the panel before and has its own tick. The
+  `min-height: 800px` matchMedia hook). The offices stop is one rest on every phone: the globe, then the twelve cities in three columns of four on 375x667. On a desktop it shares the stop of the panel before and has its own tick. The
   rows link to Team, Our platform, History and Insights. The journey is 13 stops on a desktop, 18 on a tall phone and
   19 on a short one.
 
@@ -254,7 +254,7 @@ export function DealsChapter() {
   blocks per screen on a desktop, and its end screen is the other three transactions across the top, then the
   quotation and the lead business ("Open <business>").
 - **Contact** (`ContactPage.tsx`). The one page whose type is set by the owner (a larger title and form heading than the
-  scale). On a phone the three offices are one stop each (the heading and the globe pinned above, the office whole above
+  scale). On a phone the twelve offices are one stop each (the heading and the globe pinned above, the office whole above
   the capsule, its readout the city), the picture is hidden, and the form is two stops on a short phone (the fields, then
   the message, Send and the note) and one on a tall one. A phone panel never takes a full-screen min-block-size.
 - **A business page on a phone.** In the Transactions half the tickets and the Contact card (a business with no
@@ -364,8 +364,7 @@ Panel text stays out of the bars' bands (`--rc-bt`, `--rc-bb`).
   `.rc-glass` alone is clear glass without a hairline. With no JS every control is finished frosted glass.
 - **Hook.** Call `useGlass(ref, preset)` once per control, from a client component: `'control'` (44 to 48px pills and
   circles), `'cta-hero'` (the one largest CTA per view), `'chip'`, `'flag'`, `'bar-top'`, `'bar-bottom'`, or `null`
-  (frost only). Or use `<Glass as variant preset>` and `glassClass(variant)` (glass/Glass.tsx); `<Cta variant hero>`
-  is already glass.
+  (frost only). Or use `<Glass as variant preset>` and `glassClass(variant)` (glass/Glass.tsx); `<Cta>` is no longer glass: it is a ledger line (see `ui/Cta.tsx`); glass solid and line are still read by the Menu button and the menu's close button (the end panel link is a ledger line).
 - **Rules.** Inline padding at least the bezel (14px on a 48px pill, 10px on a chip, 8px on the flag). Never on
   cards, tickets, list items or panels. At most 12 controls refract at once (bars first); `hero` on one CTA per view.
   Keep the alpha floors (0.55 on paper, 0.70 on deep, 0.72 solid, 0.86 pressed chip, 0.84 bars): raise them, never

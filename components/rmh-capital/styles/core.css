@@ -478,8 +478,27 @@ html[lang='ar'] .rmhc-root :is([class*='rc-t-'], .rc-menu-name, .rc-end-word, .r
 .rmhc-root .rc-actions {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
+  align-items: flex-end;
+  gap: 12px 28px;
+}
+/* A phone: two ledger buttons share a row when they fit; otherwise each stacks and its rule takes the full column. */
+@media (max-width: 819px) {
+  .rmhc-root .rc-actions {
+    row-gap: 8px;
+  }
+  .rmhc-root .rc-actions > :is(.rc-cta--solid, .rc-cta--line):not(.rc-glass) {
+    flex: 1 1 10.5rem;
+  }
+}
+/* A short phone (375x667): a stack of two would reach the bar, so the pair stays on one row. */
+@media (max-width: 819px) and (max-height: 720px) {
+  .rmhc-root .rc-actions:not(:has(> :nth-child(3))) {
+    flex-wrap: nowrap;
+  }
+  .rmhc-root .rc-actions:not(:has(> :nth-child(3))) > :is(.rc-cta--solid, .rc-cta--line):not(.rc-glass) {
+    flex: 1 1 0;
+    min-inline-size: 0;
+  }
 }
 /* Drops a block to the foot of its panel, just above the tick band: the way a tall screen (a phone held upright) is
    used from top to bottom instead of leaving its lower half empty. */

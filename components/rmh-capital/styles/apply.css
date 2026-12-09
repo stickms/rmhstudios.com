@@ -1,0 +1,230 @@
+/* RMH Capital: the application pages (ApplyPage.tsx). Two screens on the tape: the lead (the door's name, one sentence
+   and four facts) and the form. The field look and the validation message come from contact.css (`rc-field`); type
+   roles from core.css. A rule here only fits the heading, the facts and the grid to the screen. */
+
+/* ── 1. the lead ───────────────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-apply-lead {
+  container-type: inline-size;
+}
+.rmhc-root .rc-apply-h1 {
+  max-inline-size: 100%;
+  overflow-wrap: break-word;
+}
+.rmhc-root .rc-apply-lead-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(var(--rc-step) * 1.5);
+  margin-block-start: auto;
+  inline-size: 100%;
+}
+.rmhc-root .rc-apply-lede {
+  max-inline-size: 40rem;
+  color: var(--rc-ink-2);
+  font-size: clamp(1.125rem, 0.55rem + 0.75vw, 1.5rem);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+/* The facts stand in one row on a desktop, each a column under a hairline, and as a list on a phone. */
+.rmhc-root .rc-apply-facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--rc-gap);
+  inline-size: 100%;
+  margin: 0;
+}
+.rmhc-root .rc-apply-facts > div {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--rc-step) * 0.4);
+  padding-block-start: calc(var(--rc-step) * 0.7);
+  border-block-start: 1px solid var(--rc-line-strong);
+  min-inline-size: 0;
+}
+.rmhc-root .rc-apply-facts dt {
+  color: var(--rc-ink-2);
+}
+.rmhc-root .rc-apply-facts dd {
+  margin: 0;
+  overflow-wrap: break-word;
+}
+@media (min-width: 820px) {
+  .rmhc-root .rc-apply-h1 {
+    font-size: max(2.5rem, min(calc(var(--rc-h) * 0.15), 12cqi, 9.5rem));
+  }
+  .rmhc-root .rc-apply-facts dd {
+    font-size: clamp(1.0625rem, calc(var(--rc-h) * 0.026), 1.5rem);
+  }
+}
+@media (min-width: 820px) {
+  .rmhc-root .rc-tape[data-live] .rc-apply-lead {
+    padding-block-end: calc(var(--rc-bb) + var(--rc-foot) + 56px);
+  }
+}
+
+/* ── 2. the form: one screen, the opener on the start side, the fields in two columns ──────────────────────── */
+.rmhc-root .rc-apply-formpanel {
+  inline-size: 100vw;
+  container-type: inline-size;
+}
+.rmhc-root .rc-apply-form {
+  display: grid;
+  flex: 1 1 auto;
+  inline-size: 100%;
+  min-block-size: 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'intro intro intro'
+    'name email office'
+    'business x1 x2'
+    'why why why'
+    'submit status status';
+  gap: var(--rc-step) clamp(24px, 3vw, 64px);
+  align-items: start;
+  padding-block-start: 28px;
+  padding-block-end: 24px;
+}
+.rmhc-root .rc-apply-intro {
+  grid-area: intro;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: var(--rc-step);
+  min-inline-size: 0;
+}
+.rmhc-root .rc-apply-form-h {
+  overflow-wrap: break-word;
+}
+@media (min-width: 820px) {
+  .rmhc-root .rc-apply-intro {
+    padding-block-end: 12px;
+  }
+}
+.rmhc-root .rc-apply-f-name { grid-area: name; }
+.rmhc-root .rc-apply-f-email { grid-area: email; }
+.rmhc-root .rc-apply-f-office { grid-area: office; }
+.rmhc-root .rc-apply-f-business { grid-area: business; }
+.rmhc-root .rc-apply-f-x1 { grid-area: x1; }
+.rmhc-root .rc-apply-f-x2 { grid-area: x2; }
+.rmhc-root .rc-apply-f-why {
+  grid-area: why;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+}
+.rmhc-root .rc-apply-f-why textarea {
+  flex: 1 1 auto;
+}
+.rmhc-root .rc-apply-f-submit {
+  grid-area: submit;
+  align-self: center;
+}
+.rmhc-root .rc-apply-status {
+  grid-area: status;
+  align-self: center;
+  min-inline-size: 0;
+}
+.rmhc-root .rc-apply-status:empty {
+  display: none;
+}
+.rmhc-root .rc-apply-success {
+  margin: 0;
+  color: var(--rc-emerald);
+  font-weight: 560;
+}
+.rmhc-root .rc-apply-success:focus-visible {
+  outline: 2px solid var(--rc-ink);
+  outline-offset: 4px;
+}
+
+/* A laptop screen (under 760px tall): the fields take three columns so the form still fits one screen. */
+@media (min-width: 820px) and (max-height: 760px) {
+  .rmhc-root .rc-apply-form {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'intro intro intro intro'
+      'name email office business'
+      'x1 x2 . .'
+      'why why why why'
+      'submit status status status';
+    gap: 10px clamp(20px, 2.4vw, 40px);
+    padding-block-start: 8px;
+    padding-block-end: 0;
+  }
+  .rmhc-root .rc-apply-intro {
+    padding-block-end: 10px;
+  }
+  .rmhc-root .rc-apply-form .rc-field :is(input, select) {
+    min-block-size: 40px;
+  }
+}
+
+/* ── a phone: the lead is one screen; the form is two screens side by side, so two stops. The opener and the first
+   four fields stand on the first, the last two fields, the answer, the button and the thanks on the second. Every
+   field has room for its message. ──────────────────────────────────────────────────────────────────────────── */
+@media (max-width: 819px) {
+  .rmhc-root .rc-apply-lead {
+    inline-size: 100vw;
+  }
+  .rmhc-root .rc-apply-facts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .rmhc-root .rc-apply-facts > div {
+    gap: 0;
+    padding-block: calc(var(--rc-step) * 0.5);
+  }
+  .rmhc-root .rc-apply-facts > div:last-child {
+    border-block-end: 1px solid var(--rc-line-strong);
+  }
+  .rmhc-root .rc-apply-facts dd {
+    font-size: 1rem;
+  }
+  .rmhc-root .rc-apply-lede {
+    font-size: 1.25rem;
+  }
+  .rmhc-root .rc-apply-formpanel {
+    inline-size: 200vw;
+  }
+  .rmhc-root .rc-apply-form {
+    --rc-apply-col: calc(100vw - 2 * var(--rc-pad));
+    grid-template-columns: var(--rc-apply-col) var(--rc-apply-col);
+    grid-template-rows: none;
+    column-gap: calc(2 * var(--rc-pad));
+    row-gap: 8px;
+    grid-template-areas:
+      'intro x1'
+      'name x2'
+      'email why'
+      'office why'
+      'business submit'
+      '. status';
+    flex: 0 0 auto;
+    padding-block: 0 var(--rc-pad);
+  }
+  .rmhc-root .rc-apply-intro {
+    gap: 6px;
+    padding-block-end: 12px;
+  }
+  .rmhc-root .rc-apply-form-h {
+    font-size: min(clamp(1.75rem, calc(var(--rc-h) * 0.085), 4rem), 9.5vw);
+  }
+  .rmhc-root .rc-field {
+    gap: 4px;
+  }
+  .rmhc-root .rc-field :is(input, select, textarea) {
+    min-block-size: 44px;
+    padding-block: 8px;
+  }
+  .rmhc-root .rc-apply-f-why textarea {
+    min-block-size: 160px;
+  }
+  .rmhc-root .rc-apply-f-submit {
+    align-self: start;
+  }
+  .rmhc-root .rc-apply-status {
+    align-self: start;
+  }
+}

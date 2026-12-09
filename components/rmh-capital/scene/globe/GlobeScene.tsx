@@ -1,6 +1,6 @@
 /**
  * The globe, line-drawn on paper: meridians every 15 degrees (an hour of the clock apart) and parallels as fine
- * lines, the land as a field of dots, a pin at each office, and the route New York to London to Singapore as two
+ * lines, the land as a field of dots, a pin at each office, and the route through the offices, west to east, as
  * great-circle arcs inked emerald to cobalt. The night side is a soft deep-green shade from the real sun position
  * (the `time` prop), and the land dots in the dark turn from emerald to ink, so the reader sees which office is
  * awake.
@@ -74,7 +74,7 @@ export interface GlobeSceneProps extends SceneProps {
   lon?: number;
   /** A stack on the tape whose progress turns the globe through `stops`. */
   stackId?: string;
-  /** The meridians the stack's items stand at, in order. Default: the three offices, west to east. */
+  /** The meridians the stack's items stand at, in order. Default: the offices, west to east. */
   stops?: readonly number[];
   /** Now, in ms since 1970, for the night side; leave it out to draw no night. */
   time?: number;
@@ -123,7 +123,7 @@ const DOT_FRAG = /* glsl */ `
     #include <colorspace_fragment>
   }
 `;
-// The route: its vertex colours, drawn on from New York to Singapore as `uDraw` runs 0 to 1 (`aF` is each
+// The route: its vertex colours, drawn on from Los Angeles to Tokyo as `uDraw` runs 0 to 1 (`aF` is each
 // vertex's share of the route). The globe's body hides what passes behind it; near the outline the route fades
 // out (`uLimb` is the outline's angle from the camera), so it goes over the horizon instead of standing off the
 // edge in the air.
@@ -236,7 +236,7 @@ function useGlobeParts() {
       },
     });
 
-    // The route, inked from emerald at New York to cobalt at Singapore by its share of the whole length.
+    // The route, inked from emerald at Los Angeles to cobalt at Tokyo by its share of the whole length.
     const arcGeo = officeRoute(96).map((leg) => {
       const curve = new CatmullRomCurve3(leg.points.map((p) => new Vector3(...p)));
       const tube = new TubeGeometry(curve, 160, 0.0042, 6, false);
@@ -374,7 +374,7 @@ export default function GlobeScene({ office, lon, stackId, stops = DEFAULT_STOPS
   const turn = useRef<{ lon: number; lat: number } | null>(null);
   const lit = useRef<OfficeId | undefined>(undefined);
   const pins = useRef<(Group | null)[]>([]);
-  // The route draws on once, from New York to Singapore, as the globe arrives on screen. When the scene loads with
+  // The route draws on once, from Los Angeles to Tokyo, as the globe arrives on screen. When the scene loads with
   // the host already in view, the still has shown the whole route, so it stays whole.
   const drawT = useRef(0);
   useEffect(() => {

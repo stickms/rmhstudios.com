@@ -44,6 +44,18 @@ describe('the pictures', () => {
     }
   });
 
+  it('credits every picture once as a source and once in the table of where it goes', () => {
+    const credits = readFileSync(join(process.cwd(), 'public', 'rmh-capital', 'plates', 'CREDITS.md'), 'utf8');
+    const rows = credits.split(/\r?\n/).filter((l) => l.startsWith('| `'));
+    for (const name of names.filter((n) => !n.startsWith('history-'))) {
+      const own = rows.filter((l) => l.startsWith(`| \`${name}-*.webp\``));
+      expect(own, name).toHaveLength(2);
+      // The source row has a licence and a link; the slot row has the sizes.
+      if (!name.startsWith('gen-')) expect(own.some((l) => /https:\/\//.test(l)), name).toBe(true);
+      expect(own.some((l) => /\| \d+x\d+ \| \d+x\d+ \|/.test(l)), name).toBe(true);
+    }
+  });
+
   it('puts every picture that is not a business picture in one place', () => {
     for (const name of names.filter((n) => !n.startsWith('gen-'))) {
       const found = uses(name);

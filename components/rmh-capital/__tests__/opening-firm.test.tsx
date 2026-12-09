@@ -80,9 +80,13 @@ describe('the opening', () => {
     expect(opening).toMatch(/<img class="rc-plate"[^>]*src="\/rmh-capital\/plates\/photo-opening-1024.webp"/);
     expect(opening).toMatch(/alt="Two colleagues in silhouette at a tall office window[^"]*"[^>]*loading="eager"/);
     expect(opening).not.toMatch(/<figcaption/);
-    // Figures the site itself proves: six businesses, three offices, the largest transaction.
+    // Figures the site itself proves: six businesses, twelve offices, the largest transaction.
     expect(count(opening, /class="rc-home-fig"/g)).toBe(3);
     const s = text(opening);
+    expect(s).toContain(
+      'RMH Capital is an integrated advisory and financial services platform for founders, boards and investors.',
+    );
+    expect(s).not.toContain('investment bank');
     expect(s).not.toContain('20+');
     expect(s).toContain('$955');
     expect(s).toContain('Largest transaction advised');
@@ -121,7 +125,15 @@ describe('our firm', () => {
     expect(ticks(firm)).toEqual(['Who we are', 'Our principles', 'How the firm is run', 'Talk to us']);
     expect(firm).toMatch(/<img class="rc-plate"[^>]*src="\/rmh-capital\/plates\/photo-firm-1024.webp"/);
     expect(count(firm, /<img /g)).toBe(1);
-    expect(text(firm)).toContain('Offices in New York, London and Singapore.');
+    // The offices stand beside the globe: twelve cities, each a button with its local time; none is told in a sentence.
+    expect(text(firm)).not.toContain('Offices in New York');
+    const offices = firm.slice(firm.indexOf('class="rc-firm-offices"'), firm.indexOf('rc-firm-values'));
+    expect(offices).toMatch(/role="group" aria-label="Our offices"/);
+    expect(count(offices, /<button /g)).toBe(12);
+    for (const city of ['Los Angeles', 'Chicago', 'New York', 'London', 'Zurich', 'Tel Aviv', 'Riyadh', 'Dubai', 'Singapore', 'Hong Kong', 'Shanghai', 'Tokyo'])
+      expect(offices).toMatch(new RegExp(`rc-firm-city-name">${city}<`));
+    expect(count(offices, /aria-pressed="true"/g)).toBe(1);
+    expect(count(offices, /data-rc-scene="globe"/g)).toBe(1);
     expect(text(firm)).not.toMatch(/whole life|first funding/i);
     // The chapter neither lists nor counts the businesses; the one mention is the plain line under Our platform.
     expect(text(firm).match(/six businesses/gi)).toEqual(['six businesses']);
@@ -130,15 +142,13 @@ describe('our firm', () => {
     expect(text(firm)).not.toMatch(/Six centuries|One firm, every stage/);
   });
 
-  it('has the careers band on the first panel: a heading, one line and one button, no second picture', () => {
+  it('has no careers band and no link to Careers on the first panel', () => {
     const lead = firm.slice(0, firm.indexOf('rc-firm-values'));
-    const careers = lead.slice(lead.indexOf('class="rc-firm-careers"'));
     expect(count(firm, /data-rc-panel=""/g)).toBe(4);
-    expect(text(careers)).toContain('Start in one business. Move to another later.');
-    expect(count(careers, /<a /g)).toBe(1);
-    expect(careers).toMatch(/href="\/rmh-capital\/careers"[^>]*>(?:(?!<\/a>)[\s\S])*Explore careers/);
-    expect(careers).not.toContain('<img');
-    expect(text(careers)).toContain('Careers');
+    expect(lead).not.toContain('rc-firm-careers');
+    expect(text(lead)).not.toMatch(/Careers|Start in one business/);
+    expect(count(lead, /<a /g)).toBe(0);
+    expect(firm).not.toContain('href="/rmh-capital/careers"');
   });
 
   it('lists the six principles, each in fifteen words or fewer, with risk said once', () => {
@@ -180,7 +190,11 @@ describe('our firm', () => {
   });
 
   it('has none of the platform stack, its wires or its officers', () => {
-    for (const gone of ['rc-firm-wire', 'rc-stack', '<svg', 'One client record', 'One risk framework', 'One incentive'])
+    // The one drawing is the globe's still, in the offices on the first screen.
+    expect(count(firm, /<svg/g)).toBe(1);
+    expect(firm.indexOf('<svg')).toBeGreaterThan(firm.indexOf('class="rc-firm-offices"'));
+    expect(firm.indexOf('<svg')).toBeLessThan(firm.indexOf('rc-firm-values'));
+    for (const gone of ['rc-firm-wire', 'rc-stack', 'One client record', 'One risk framework', 'One incentive'])
       expect(firm).not.toContain(gone);
     for (const name of ['Yusuf Barakat', 'Hana Iwasaki', 'Farid Rahimi']) expect(text(firm)).not.toContain(name);
   });

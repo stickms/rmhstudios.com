@@ -29,6 +29,8 @@ export interface Deal {
   figures: Figure[];
   terms: Term[];
   steps?: { when: string; what: string; text?: string }[];
+  /** The valuation, as a sum of parts; for a transaction that is priced on its own business. */
+  valuation?: { heading: string; rows: Term[] };
   ownership?: { heading: string; a: { pct: number; who: string }; b: { pct: number; who: string } };
   roles?: { heading: string; intro: string; list: DealRole[] };
   quote?: { text: string; by: string };
@@ -44,6 +46,192 @@ export function getDeal(t: CapT, id: DealId): Deal {
     defaultValue: 'This announcement appears as a matter of record only.',
   });
   switch (id) {
+    case 'rmh-pmc':
+      return {
+        id,
+        iso: '2026-12-09',
+        tomb: {
+          record,
+          date: t('tomb-pmc-date', { ns: 'c-rmh-capital', defaultValue: 'December 9, 2026' }),
+          parties: t('tomb-pmc-parties', { ns: 'c-rmh-capital', defaultValue: 'RMH PMC' }),
+          amount: { value: '$300', unit: million, label: '' },
+          what: t('tomb-pmc-terms-r2', {
+            ns: 'c-rmh-capital',
+            defaultValue: 'Joint growth equity investment by RMHstone and Arasaka Corporation',
+          }),
+          firm: 'RMHstone',
+          role: t('tomb-pmc-role-r2', {
+            ns: 'c-rmh-capital',
+            defaultValue: 'Lead investor, with Arasaka Corporation',
+          }),
+        },
+        announced: t('deals-pmc-date', { ns: 'c-rmh-capital', defaultValue: 'Announced December 9, 2026' }),
+        heading: t('deals-pmc-heading-r2', {
+          ns: 'c-rmh-capital',
+          defaultValue: 'RMHstone and Arasaka Corporation invest in RMH PMC',
+        }),
+        lede: t('deals-pmc-lede-r2', {
+          ns: 'c-rmh-capital',
+          defaultValue:
+            'RMHstone and Arasaka Corporation invest $300 million in RMH PMC. RMHan Stanley is lead financial advisor to the company.',
+        }),
+        body: [
+          t('deals-pmc-body-r2', {
+            ns: 'c-rmh-capital',
+            defaultValue:
+              'RMHstone and Arasaka Corporation buy $300 million of new shares in RMH PMC, a private military company in Los Sueños with operations abroad that it does not disclose. The investment values RMH PMC at $1.2 billion. RMH PMC will spend the proceeds on its armoury.',
+          }),
+        ],
+        figures: [
+          {
+            value: '$300',
+            unit: million,
+            label: t('deals-pmc-fig-investment', {
+              ns: 'c-rmh-capital',
+              defaultValue: 'Joint investment in new shares',
+            }),
+          },
+          {
+            value: '$1.2',
+            unit: billion,
+            label: t('deals-pmc-fig-value', {
+              ns: 'c-rmh-capital',
+              defaultValue: 'Equity value after the investment',
+            }),
+          },
+          {
+            value: '25%',
+            label: t('deals-pmc-fig-stake', {
+              ns: 'c-rmh-capital',
+              defaultValue: 'Of RMH PMC owned by the two investors',
+            }),
+          },
+        ],
+        valuation: {
+          heading: t('deals-pmc-val-heading', { ns: 'c-rmh-capital', defaultValue: 'Valuation' }),
+          rows: [
+            {
+              k: t('deals-pmc-val-work', { ns: 'c-rmh-capital', defaultValue: 'Contracted work' }),
+              v: t('deals-pmc-val-work-v', {
+                ns: 'c-rmh-capital',
+                defaultValue: '$330 million. 11 times EBITDA of $30 million, on revenue of $240 million.',
+              }),
+            },
+            {
+              k: t('deals-pmc-val-abroad', { ns: 'c-rmh-capital', defaultValue: 'Operations abroad' }),
+              v: t('deals-pmc-val-abroad-v', {
+                ns: 'c-rmh-capital',
+                defaultValue:
+                  '$570 million. 10 times EBITDA of $57 million. RMH PMC does not disclose where, or the revenue.',
+              }),
+            },
+            {
+              k: t('deals-pmc-val-discount', { ns: 'c-rmh-capital', defaultValue: 'Discount' }),
+              v: t('deals-pmc-val-discount-v', {
+                ns: 'c-rmh-capital',
+                defaultValue: 'One turn on the operations abroad. Their accounts cannot be audited.',
+              }),
+            },
+            {
+              k: t('deals-pmc-val-before', { ns: 'c-rmh-capital', defaultValue: 'Before the investment' }),
+              v: t('deals-pmc-val-before-v', {
+                ns: 'c-rmh-capital',
+                defaultValue: '$900 million. RMH PMC has no debt.',
+              }),
+            },
+            {
+              k: t('deals-pmc-val-new', { ns: 'c-rmh-capital', defaultValue: 'New shares' }),
+              v: t('deals-pmc-val-new-v', { ns: 'c-rmh-capital', defaultValue: '$300 million' }),
+            },
+            {
+              k: t('deals-pmc-val-after', { ns: 'c-rmh-capital', defaultValue: 'After the investment' }),
+              v: t('deals-pmc-val-after-v', { ns: 'c-rmh-capital', defaultValue: '$1.2 billion' }),
+            },
+          ],
+        },
+        ownership: {
+          heading: t('deals-pmc-own-heading', { ns: 'c-rmh-capital', defaultValue: 'Ownership on completion' }),
+          a: { pct: 75, who: t('deals-pmc-own-existing', { ns: 'c-rmh-capital', defaultValue: 'Existing shareholders' }) },
+          b: { pct: 25, who: t('deals-pmc-own-investors-r2', {
+              ns: 'c-rmh-capital',
+              defaultValue: 'RMHstone and Arasaka Corporation',
+            }) },
+        },
+        terms: [
+          {
+            k: t('deals-pmc-term-structure', { ns: 'c-rmh-capital', defaultValue: 'Structure' }),
+            v: t('deals-pmc-term-structure-v', {
+              ns: 'c-rmh-capital',
+              defaultValue: 'New preferred shares, paid in full at signing',
+            }),
+          },
+          {
+            k: t('deals-pmc-term-investors', { ns: 'c-rmh-capital', defaultValue: 'Investors' }),
+            v: t('deals-pmc-term-investors-v-r3', {
+              ns: 'c-rmh-capital',
+              // Non-breaking spaces keep the investor's name, and its amount, on one line.
+              defaultValue: 'RMHstone $180 million, Arasaka\u00a0Corporation $120\u00a0million',
+            }),
+          },
+          {
+            k: t('deals-pmc-term-use', { ns: 'c-rmh-capital', defaultValue: 'Use of proceeds' }),
+            v: t('deals-pmc-term-use-v', {
+              ns: 'c-rmh-capital',
+              defaultValue: 'Light machine guns and muskets, under the Armoury Modernisation Programme',
+            }),
+          },
+          {
+            k: t('deals-pmc-term-board', { ns: 'c-rmh-capital', defaultValue: 'Board' }),
+            v: t('deals-pmc-term-board-v', {
+              ns: 'c-rmh-capital',
+              defaultValue: 'One seat for each investor. RMH PMC has no ethics board.',
+            }),
+          },
+        ],
+        roles: {
+          heading: t('deals-pmc-role-heading', { ns: 'c-rmh-capital', defaultValue: 'RMH Capital’s role' }),
+          intro: t('deals-pmc-role-intro', {
+            ns: 'c-rmh-capital',
+            defaultValue: 'Three of the six businesses act on one investment.',
+          }),
+          list: [
+            {
+              name: t('deals-nv-role-pe', { ns: 'c-rmh-capital', defaultValue: 'Private Equity' }),
+              text: t('deals-pmc-role-pe-text', {
+                ns: 'c-rmh-capital',
+                defaultValue: 'RMHstone leads the investment and takes 15% of RMH PMC.',
+              }),
+            },
+            {
+              name: t('deals-nv-role-ib', { ns: 'c-rmh-capital', defaultValue: 'Investment Banking' }),
+              text: t('deals-pmc-role-ib-text-r2', {
+                ns: 'c-rmh-capital',
+                defaultValue:
+                  'RMHan Stanley is lead financial advisor to RMH PMC. It prepared the valuation and ran the sale of the new shares.',
+              }),
+            },
+            {
+              name: t('deals-nv-role-consulting', { ns: 'c-rmh-capital', defaultValue: 'Management Consulting' }),
+              text: t('deals-pmc-role-consulting-text-r2', {
+                ns: 'c-rmh-capital',
+                defaultValue:
+                  'RMHcKinsey ran commercial due diligence for the two investors, including the operations abroad. It confirmed that they exist. Its fee was not paid from the proceeds.',
+              }),
+            },
+          ],
+        },
+        quote: {
+          text: t('deals-pmc-quote', {
+            ns: 'c-rmh-capital',
+            defaultValue: 'We invest in companies we have known for years. We have known this one for a week.',
+          }),
+          by: t('deals-pmc-quote-by', {
+            ns: 'c-rmh-capital',
+            defaultValue: 'Marco Sandoval, Managing Partner, RMHstone',
+          }),
+        },
+        record: t('deals-pmc-record', { ns: 'c-rmh-capital', defaultValue: 'RMHstone. Buy and hold.' }),
+      };
     case 'rmh-studios':
       return {
         id,

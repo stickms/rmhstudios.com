@@ -520,7 +520,7 @@ html[lang='ar'] .rmhc-root .rc-endp {
   grid-column: 10 / -1;
   grid-row: 1 / span 2;
   justify-self: end;
-  padding-inline: 22px;
+  align-self: start;
 }
 /* 820 to 1199 wide: the notice and the copyright take the second half, the way back their row's end. */
 @media (min-width: 820px) and (max-width: 1199px) {

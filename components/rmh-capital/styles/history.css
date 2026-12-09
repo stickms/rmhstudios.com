@@ -205,6 +205,14 @@
     block-size: clamp(7rem, 27vh, 13rem);
   }
 }
+/* A short phone: the 2026 entry has three sentences now, so the mark gives up some height to keep the entry on one stop. */
+@media not all and (pointer: fine) and (min-width: 820px) and (min-height: 31.25em) {
+  @media (max-height: 700px) {
+    .rmhc-root .rc-hist-ours .rc-stack-aside .rc-hist-mark {
+      block-size: clamp(5.5rem, 22vh, 13rem);
+    }
+  }
+}
 .rmhc-root .rc-hist-mk-line {
   fill: none;
   stroke: var(--rc-ink);
