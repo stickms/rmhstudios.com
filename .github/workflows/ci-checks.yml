@@ -99,7 +99,9 @@ jobs:
           # The projects see each other through these declarations; an import in them that does not resolve is `any`.
           node .github/scripts/check-declaration-imports.mjs .cache/tsc
       # About 7 MB an entry. Only a passing run saves, so a run the memory guard stopped never leaves its partial
-      # build info for the next push.
+      # build info for the next push. A pull request keeps one entry at a time: web-ci's prune-typecheck-cache deletes
+      # the ones this save supersedes, and pr-cache-cleanup.yml deletes the last when the pull request closes, so pull
+      # requests hold about 7 MB per open pull request of the 10 GB repository cache.
       - name: Save typecheck cache
         if: success() && github.event_name != 'merge_group'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

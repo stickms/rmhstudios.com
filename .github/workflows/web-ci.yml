@@ -80,6 +80,34 @@ jobs:
     permissions:
       contents: read
 
+  # A passing pull-request push saves its typecheck build info (ci-checks.yml, "Save typecheck cache", ~7 MB) in the
+  # pull request's own cache scope, keyed on the merge SHA. Only the newest is ever restored, so this deletes the
+  # entries in that scope that are older than the one this run saved: a pull request holds one entry however often
+  # it is pushed, and pr-cache-cleanup.yml deletes it when the pull request closes. Main's entries are in another scope
+  # and never match. It checks out nothing and runs no repository code; a fork's token cannot delete, and any failure
+  # only leaves an entry for GitHub's 7-day expiry, so it never fails the run.
+  prune-typecheck-cache:
+    needs: checks
+    if: github.event_name == 'pull_request' && needs.checks.result == 'success' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      actions: write # delete this pull request's superseded caches
+    steps:
+      - name: Delete this pull request's older typecheck caches
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SCOPE: refs/pull/${{ github.event.pull_request.number }}/merge
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/caches?ref=$SCOPE&key=tsc-&per_page=100" \
+            | jq -rs --arg suffix "-$GITHUB_SHA" '[.[].actions_caches[]] as $all
+                | ([$all[] | select(.key | endswith($suffix)) | .created_at] | max) as $mine
+                | if $mine == null then empty else $all[] | select(.created_at < $mine) | .id end' \
+            | while read -r id; do
+                gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/caches/$id" && echo "Deleted superseded cache $id."
+              done
+
   # The still path: under the Still motion setting the site tier asks for no frame at rest on `/`, `/terms` and
   # `/settings`, and the phone globe opens and closes (testing/e2e/site-rest.mjs). Runs against the checked build, on
   # the nightly and manual runs, as the browser jobs it replaces did.

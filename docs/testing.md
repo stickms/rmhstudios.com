@@ -116,7 +116,10 @@ therefore runs under `.github/scripts/tsc-memory-guard.mjs`. It stops tsc while 
 1 GB free, which fails the job in minutes with an annotation, and it logs every run's peak memory. The job restores
 the newest build info (`.cache/tsc`, keyed on the lockfile, `.npmrc` and the tsconfigs) and every passing run saves its
 own: a pull request's first push starts from main's, and each later push from its own previous passing push, in the
-pull request's cache scope, which no other pull request reads.
+pull request's cache scope, which no other pull request reads. An entry is about 7 MB. A pull request holds one at a
+time (web-ci's `prune-typecheck-cache` job deletes the entries a passing push supersedes) and none once it closes
+(`pr-cache-cleanup.yml`), so the typecheck adds about 7 MB per open pull request to the 10 GB repository cache, beside
+the `setup-deps` entries that only main saves.
 
 **Since 2026-12-07 the typecheck is six projects (AR1 step 3).** `tsconfig.json` lists core, engine, lib (the shared
 logic and each feature's engine and contracts), backend (`server/`, every endpoint and the route table), site (the
