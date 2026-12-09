@@ -132,10 +132,11 @@
 }
 
 /* The desktop's "Who we are" is a pinned stack (journey/FirmChapter.tsx, tape/Stack.tsx, the model is Contact's offices).
-   The pinned side holds the picture, the name and the globe; the twelve offices scroll up in the window at the end,
-   each a ruled row of name, local time and role, and the globe turns to the row on the reading line. The stack's own
-   index repeats the names, so it is not shown. Unpinned (a touch screen at least 820px wide, before the script runs)
-   the stack is one column that scrolls down: the name, the globe, the rows. */
+   The pinned side holds the name and, under it, the current city's picture beside the globe; the twelve offices scroll
+   up in the window at the end, each a ruled row of name, local time and role. The globe turns to the current row and
+   the picture changes to its city. The stack's own index repeats the names, so it is not shown. Unpinned (a touch
+   screen at least 820px wide, before the script runs) the stack is one column that scrolls down: the name, the globe,
+   the rows. */
 .rmhc-root .rc-firm-stack .rc-stack-head {
   max-inline-size: none;
   align-items: stretch;
@@ -147,14 +148,26 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: none;
+  row-gap: var(--rc-step);
 }
 .rmhc-root .rc-firm-stack .rc-firm-pic {
   display: none;
-}
-.rmhc-root .rc-firm-stack .rc-firm-text {
   grid-area: auto;
-  padding-inline-start: 0;
-  gap: var(--rc-step);
+  overflow: hidden;
+  border-radius: 6px;
+}
+/* The twelve city pictures share the box. The current one fades in on top; the one before it stays whole under it
+   until the fade is done, so the paper never shows through between two cities. */
+.rmhc-root .rc-firm-city-plate {
+  z-index: 0;
+  opacity: 0;
+  border-radius: 0;
+  transition: opacity 0ms linear 640ms;
+}
+.rmhc-root .rc-firm-city-plate--on {
+  z-index: 1;
+  opacity: 1;
+  transition: opacity 640ms var(--rc-ease);
 }
 .rmhc-root .rc-firm-stack .rc-firm-globe {
   inline-size: min(100%, 22rem);
@@ -220,7 +233,7 @@
 }
 
 @media (pointer: fine) and (min-width: 820px) and (min-height: 31.25em) {
-  /* The aside (picture, name, globe) takes seven of twelve, the rows five. */
+  /* The aside (the name, then the picture beside the globe) takes seven of twelve, the rows five. */
   .rmhc-root .rc-tape[data-live] .rc-firm-stack .rc-stack-frame {
     grid-template-columns: minmax(0, 7fr) 1px minmax(0, 5fr);
   }
@@ -232,23 +245,22 @@
     min-block-size: 0;
   }
   .rmhc-root .rc-tape[data-live] .rc-firm-stack .rc-firm-grid {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
     column-gap: var(--rc-gap);
     flex: 1 1 auto;
     block-size: 100%;
     min-block-size: 0;
   }
+  .rmhc-root .rc-tape[data-live] .rc-firm-stack .rc-firm-grid > h2 {
+    grid-area: 1 / 1 / 2 / 3;
+  }
   .rmhc-root .rc-tape[data-live] .rc-firm-stack .rc-firm-pic {
     display: block;
-    grid-area: 1 / 1;
-  }
-  .rmhc-root .rc-tape[data-live] .rc-firm-stack .rc-firm-text {
-    grid-area: 1 / 2;
-    min-inline-size: 0;
+    grid-area: 2 / 1;
   }
   .rmhc-root .rc-tape[data-live] .rc-firm-stack .rc-firm-globe {
-    flex: 1 1 0;
+    grid-area: 2 / 2;
     min-block-size: 0;
     inline-size: 100%;
     aspect-ratio: auto;

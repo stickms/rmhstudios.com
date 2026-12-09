@@ -141,8 +141,15 @@ describe('our firm', () => {
       'How the firm is run',
       'Talk to us',
     ]);
-    expect(firm).toMatch(/<img class="rc-plate"[^>]*src="\/rmh-capital\/plates\/photo-firm-1024.webp"/);
-    expect(count(firm, /<img /g)).toBe(1);
+    // The pinned side shows the current city's picture: the twelve stand in one box, the first one on (the phone's
+    // picture of people at work is not on a desktop).
+    expect(firm).not.toContain('photo-firm');
+    expect(count(firm, /<img /g)).toBe(12);
+    expect(count(firm, /rc-firm-city-plate--on/g)).toBe(1);
+    expect(firm).toMatch(
+      /<img class="rc-plate rc-firm-city-plate rc-firm-city-plate--on"[^>]*src="\/rmh-capital\/plates\/office-los-angeles-960.webp"[^>]*alt="Downtown Los Angeles at dusk, seen across the city"/,
+    );
+    expect(firm).toMatch(/<img class="rc-plate rc-firm-city-plate"[^>]*office-tokyo-960.webp"[^>]*alt=""/);
     // On a desktop (what the server renders) "Who we are" is a pinned stack of the twelve offices, west to east, each a
     // row with its name, local time and role; none is told in a sentence, and the globe stands in the stack's head.
     expect(text(firm)).not.toContain('Offices in New York');

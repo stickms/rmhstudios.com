@@ -2,10 +2,12 @@
  * The journey's last chapter (Journey.tsx), at /rmh-capital/firm: who the firm is, on paper ground. Three screens, each
  * composed on the content box's 12 columns.
  *
- * 1. Who we are: on a desktop a pinned stack (tape/Stack.tsx, the model is Contact's offices): the picture of people at
- *    work, the section's plain name and the globe stay while the twelve offices, west to east, scroll up in the window
- *    beside them, each a row of name, local time and role; the globe turns to the current row. On a phone the picture
- *    has a screen, and the offices (FirmOffices.tsx: the globe and twelve buttons) a screen of their own, "Our offices".
+ * 1. Who we are: on a desktop a pinned stack (tape/Stack.tsx, the model is Contact's offices): the section's plain name
+ *    and, under it, the current city's picture beside the globe stay while the twelve offices, west to east, scroll up
+ *    in the window beside them, each a row of name, local time and role; the globe turns to the current row and the
+ *    picture changes to its city (Contact's office pictures, shown here too at the owner's request). On a phone a
+ *    picture of people at work has a screen, and the offices (FirmOffices.tsx: the globe and twelve buttons) a screen
+ *    of their own, "Our offices".
  * 2. Our principles: the name at the top left, the six under it in three columns of two across the whole width (a
  *    phone: one column on one screen).
  * 3. How the firm is run: one sentence and the links to Team, Our platform, History and Insights on the left, each row
@@ -190,22 +192,25 @@ export function FirmChapter() {
           x={OFFICE_AXIS[0].lon}
           aside={
             <div className="rc-firm-grid">
+              <Ink as="h2" id="rc-firm-title" className="rc-t-section">
+                {whoName}
+              </Ink>
+              {/* The twelve city pictures stand in one box; the current row's shows, the others wait under it. */}
               <div className="rc-firm-pic">
-                {whoPicture}
-              </div>
-              <div className="rc-firm-text">
-                <Ink as="h2" id="rc-firm-title" className="rc-t-section">
-                  {whoName}
-                </Ink>
-                <div className="rc-firm-globe">
-                  {/* The globe faces the current row's meridian (not the run's progress: the last rows share one
-                      column place, so progress alone would leave the globe ahead of the row). */}
-                  <Globe
-                    office={OFFICE_IDS[current]}
-                    lon={OFFICE_AXIS[current]?.lon}
-                    className="rc-scene--fill"
+                {offices.map((o, i) => (
+                  <Plate
+                    key={o.id}
+                    name={o.plate}
+                    alt={i === current ? o.alt : ''}
+                    sizes="(min-width: 820px) 28vw, 80vw"
+                    className={i === current ? 'rc-firm-city-plate rc-firm-city-plate--on' : 'rc-firm-city-plate'}
                   />
-                </div>
+                ))}
+              </div>
+              <div className="rc-firm-globe">
+                {/* The globe faces the current row's meridian (not the run's progress: the last rows share one
+                    column place, so progress alone would leave the globe ahead of the row). */}
+                <Globe office={OFFICE_IDS[current]} lon={OFFICE_AXIS[current]?.lon} className="rc-scene--fill" />
               </div>
             </div>
           }
