@@ -640,7 +640,7 @@ cleanup() {
     if [ -n "${BG_HEALTH_PID:-}" ]; then kill "$BG_HEALTH_PID" 2>/dev/null || true; wait "$BG_HEALTH_PID" 2>/dev/null || true; fi
     if [ -n "${POOL_PLAN_PID:-}" ]; then kill "$POOL_PLAN_PID" 2>/dev/null || true; wait "$POOL_PLAN_PID" 2>/dev/null || true; fi
     [ -z "${POOL_PLAN_FILE:-}" ] || rm -f "$POOL_PLAN_FILE" "${POOL_PLAN_FILE}.rc"
-    [ -z "${HEALTH_RESULT_FILE:-}" ] || rm -f "$HEALTH_RESULT_FILE" "${HEALTH_RESULT_FILE}.workers"
+    [ -z "${HEALTH_RESULT_FILE:-}" ] || rm -f "$HEALTH_RESULT_FILE" "${HEALTH_RESULT_FILE}.workers" "${HEALTH_RESULT_FILE}.second" "${HEALTH_RESULT_FILE}.second.tmp"
     # A deploy that announced itself but exits without a final status (an
     # unexpected `set -e` failure, a kill) would otherwise sit at "deploying"
     # forever with nobody told.
@@ -1626,6 +1626,10 @@ check_workers() {
                 fi ;;
             *) failed="$failed $svc" ;;
         esac
+        # Why a worker failed, in the log: "<running> <restartCount>" at the baseline and now. A baseline that is not
+        # "true N" (the container was not up yet when it was taken) fails the a-b test above as surely as a crash loop.
+        [[ " $failed " != *" $svc "* ]] || \
+            echo "[$(date '+%Y-%m-%d %H:%M:%S')] [$ENVIRONMENT] health: ${svc} failed: baseline '${before:-none}', now '${after}' (WORKER_RESTARTS_TOLERATED=${WORKER_RESTARTS_TOLERATED})" >&2
     done
     [ -z "$failed" ] || { echo "$failed"; return 1; }
 }
@@ -1665,8 +1669,32 @@ rollback_non_web() {
     [ -z "$still" ] || { log "Still unhealthy after rollback: $still"; return 1; }
 }
 
+# The health wave runs in the background while the web container swaps and bakes, and so does its second look.
+# Do not roll back on the first failed wave: the release has shipped and is passing its smoke gate and bake, and a
+# hub that was slow to answer, or a worker that restarted once under load, is far more often a busy host than a bad
+# release, while rolling the whole non-web fleet back is itself an outage-shaped event. So when the first wave fails,
+# this job takes a fresh worker baseline at once and watches HEALTH_RECHECK_SECONDS (90) more, so a worker that
+# flapped and then settled passes while one still restarting (a crash loop) or a hub still not answering does not.
+# That second look used to start only after the bake, and added its 90 s to every release whose first wave failed;
+# started here it ends inside the bake, and step 5 then only re-probes. Results: the first wave in HEALTH_RESULT_FILE,
+# the second look in HEALTH_RESULT_FILE.second (only when it ran). HEALTH_RECHECK_SECONDS=0 skips the second look.
+background_health_wave() {
+    local first second t0
+    t0=$(date +%s)
+    first=$(run_health_checks)
+    printf '%s\n' "$first" > "$HEALTH_RESULT_FILE"
+    journal_step health-first-wave $(( $(date +%s) - t0 ))
+    [ -n "$first" ] && [ "${HEALTH_RECHECK_SECONDS:-90}" -gt 0 ] || return 0
+    log "WARNING: health checks failed for: ${first}; watching ${HEALTH_RECHECK_SECONDS:-90}s more, during the web bake, before deciding on a rollback..."
+    rm -f "${HEALTH_RESULT_FILE}.workers"
+    t0=$(date +%s)
+    second=$(run_health_checks "${HEALTH_RECHECK_SECONDS:-90}")
+    printf '%s\n' "$second" > "${HEALTH_RESULT_FILE}.second.tmp" && mv -f "${HEALTH_RESULT_FILE}.second.tmp" "${HEALTH_RESULT_FILE}.second"
+    journal_step health-second-look $(( $(date +%s) - t0 ))
+    if [ -n "$second" ]; then log "Second look (during the bake): still failing: ${second}"; else log "Second look (during the bake): ${first} recovered."; fi
+}
 export HEALTH_RESULT_FILE=$(mktemp)
-(exec 200>&-; run_health_checks > "$HEALTH_RESULT_FILE") & BG_HEALTH_PID=$!
+(exec 200>&-; background_health_wave) < /dev/null & BG_HEALTH_PID=$!
 
 # ── Step 4b: Zero-downtime hotswap of the web container ─────────────────────
 # Runs the freshly built image as a second web container on the spare port,
@@ -1773,30 +1801,43 @@ step_done
 # with the supervisor, D3.)
 stage health
 step_start "Joining service health checks (observed during web bake)..." health-join
-wait "$BG_HEALTH_PID"
+wait "$BG_HEALTH_PID" || true
 BG_HEALTH_PID=''
-failed_services=$(cat "$HEALTH_RESULT_FILE")
-# Re-probe readiness and compare against the original worker snapshot after bake.
-# This catches failures anywhere in the observation window without another sleep.
+flush_deferred_steps
+first_wave=$(xargs < "$HEALTH_RESULT_FILE")
+# Re-probe readiness, and compare the workers against the newest baseline (the first wave's, or the second look's when
+# it ran): this catches a failure anywhere in the rest of the window without another sleep.
 late_failures=$(run_health_checks 0)
-failed_services=$(printf '%s %s' "$failed_services" "$late_failures" | xargs)
-# Do not roll back on the first failed wave. The release has already shipped and passed its smoke gate and bake;
-# a hub that was slow to answer, or a worker that restarted once under load, is far more often a busy host than
-# a bad release, and rolling the whole non-web fleet back is itself an outage-shaped event. So look again: a fresh
-# worker baseline taken NOW, then HEALTH_RECHECK_SECONDS of watching, so a worker that flapped and then settled
-# passes while one still restarting (a crash loop) or a hub still not answering does not. Set
-# HEALTH_RECHECK_SECONDS=0 to roll back on the first failure as before.
-if [ -n "$failed_services" ] && [ "${HEALTH_RECHECK_SECONDS:-90}" -gt 0 ]; then
-    log "WARNING: health checks failed for: ${failed_services}; watching ${HEALTH_RECHECK_SECONDS:-90}s more before deciding on a rollback..."
+failed_services=""
+# Failures no second look has watched yet.
+pending=""
+if [ -f "${HEALTH_RESULT_FILE}.second" ]; then
+    still_failed=$(xargs < "${HEALTH_RESULT_FILE}.second")
+    if [ -n "$still_failed" ]; then
+        log "Still failing after the second look: ${still_failed}"
+        failed_services=$(printf '%s %s' "$still_failed" "$late_failures" | xargs -n1 | sort -u | xargs)
+    else
+        log "Recovered: ${first_wave} answered the second look (workers stable for ${HEALTH_RECHECK_SECONDS:-90}s, during the bake). Not rolling back."
+        pending="$late_failures"
+    fi
+else
+    pending=$(printf '%s %s' "$first_wave" "$late_failures" | xargs -n1 | sort -u | xargs)
+fi
+# A failure first seen after the bake (or one whose second look could not run) still gets the second look the
+# background job gives the first wave, here, before the rollback: a fresh worker baseline taken NOW, then
+# HEALTH_RECHECK_SECONDS of watching. Set HEALTH_RECHECK_SECONDS=0 to roll back on the first failure as before.
+if [ -n "$pending" ] && [ "${HEALTH_RECHECK_SECONDS:-90}" -gt 0 ]; then
+    log "WARNING: health checks failed for: ${pending}; watching ${HEALTH_RECHECK_SECONDS:-90}s more before deciding on a rollback..."
     rm -f "${HEALTH_RESULT_FILE}.workers"
     still_failed=$(run_health_checks "${HEALTH_RECHECK_SECONDS:-90}")
     if [ -z "$still_failed" ]; then
-        log "Recovered: ${failed_services} answered the second look (workers stable for ${HEALTH_RECHECK_SECONDS:-90}s). Not rolling back."
-        failed_services=""
+        log "Recovered: ${pending} answered the second look (workers stable for ${HEALTH_RECHECK_SECONDS:-90}s). Not rolling back."
     else
         log "Still failing after the second look: ${still_failed}"
-        failed_services="$still_failed"
+        failed_services=$(printf '%s %s' "$failed_services" "$still_failed" | xargs -n1 | sort -u | xargs)
     fi
+elif [ -n "$pending" ]; then
+    failed_services=$(printf '%s %s' "$failed_services" "$pending" | xargs -n1 | sort -u | xargs)
 fi
 if [ -n "$failed_services" ]; then
     log "ERROR: health checks failed for: ${failed_services}"

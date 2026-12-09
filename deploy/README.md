@@ -258,6 +258,11 @@ have been its bake.
 and watches the workers for a crash loop. A failed wave is not final: it watches `HEALTH_RECHECK_SECONDS` (90) more
 with a fresh worker baseline and only then restores the non-web services to the previous release, so a hub that was slow
 or a worker that flapped and settled is not rolled back. `HEALTH_RECHECK_SECONDS=0` restores the old first-failure rule.
+The first wave runs in the background from the start of the swap, and when it fails its second look starts at once, in
+the same job, so it ends inside the web bake; after the bake only a 0 s re-probe runs (against the second look's
+baseline) and the decision is made. A failure first seen in that re-probe still gets its own second look before any
+rollback, as before. Each failing worker's baseline and current `<running> <restarts>` are logged
+(`health: jobs failed: baseline 'true 0', now 'true 3'`), so the cause of a failed wave is in the deploy log.
 
 **Manual:** `deploy.sh` keeps the previous SHA-tagged images (one per env). To roll back,
 re-run `./deploy.sh <env> <previous-sha>` on the VPS — it pulls (or reuses) that

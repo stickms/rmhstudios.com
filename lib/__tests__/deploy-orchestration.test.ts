@@ -88,6 +88,11 @@ if [ "\${MOCK_LATE_FAILURE:-0}" = 1 ]; then
   while [ ! -s "$HEALTH_RESULT_FILE" ]; do sleep 0.02; done
   echo "\${MOCK_LATE_RESTARTS:-2}" > "$MOCK_ROOT/late-failure"
 fi
+# MOCK_BAKE_UNTIL_SECOND_LOOK=1: the bake lasts until the health job's second look has answered (at most 15 s).
+if [ "\${MOCK_BAKE_UNTIL_SECOND_LOOK:-0}" = 1 ]; then
+  for _ in $(seq 1 750); do [ -f "$HEALTH_RESULT_FILE.second" ] && break; sleep 0.02; done
+  [ ! -f "$HEALTH_RESULT_FILE.second" ] || touch "$MOCK_ROOT/second-look-in-bake"
+fi
 echo swap >> "$MOCK_ROOT/swaps"
 printf '%s|%s|%s\\n' "\${DEPLOY_QUEUE_FILE:-}" "\${DEPLOY_PID:-}" "\${DEPLOY_HOLDER_SHA:-}" > "$MOCK_ROOT/hotswap-env"
 # MOCK_NEWER_QUEUED: a newer request finds the lock held while this deploy swaps, and writes the queue file.
@@ -200,12 +205,20 @@ case "$*" in
   *'--profile exchange up'*)
     if [ "\${MOCK_EXCHANGE_UP_FAIL:-0}" = 1 ]; then echo 'no such image: rmhstudios-prod-exchange:latest' >&2; exit 1; fi ;;
   *'{{.State.Running}} {{.RestartCount}}'*)
-    if [ -f "$MOCK_ROOT/late-failure" ] && [ ! -f "$MOCK_ROOT/restored" ]; then
+    # MOCK_FLAP_UNTIL=k: the workers restart from the first look on, one restart per look, until k restarts (then
+    # they are stable). With k >= 6 the first wave (3 baseline looks, 3 more after) fails every worker.
+    if [ -n "\${MOCK_FLAP_UNTIL:-}" ] && [ ! -f "$MOCK_ROOT/restored" ]; then
+      n=$(( $(cat "$MOCK_ROOT/flaps" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$MOCK_ROOT/flaps"
+      echo "true $(( n < MOCK_FLAP_UNTIL ? n : MOCK_FLAP_UNTIL ))"
+    elif [ -f "$MOCK_ROOT/late-failure" ] && [ ! -f "$MOCK_ROOT/restored" ]; then
       n=$(cat "$MOCK_ROOT/late-failure"); echo "true $n"
       # A crash loop keeps restarting: every look at the container sees one more restart.
       [ "\${MOCK_LATE_GROWS:-0}" != 1 ] || echo $((n + 1)) > "$MOCK_ROOT/late-failure"
     else echo 'true 0'; fi ;;
-  *' up -d '*) [ ! -f "$MOCK_ROOT/late-failure" ] || touch "$MOCK_ROOT/restored" ;;
+  *' up -d '*)
+    [ ! -f "$MOCK_ROOT/late-failure" ] || touch "$MOCK_ROOT/restored"
+    # The non-web rollback's bring-up (the fleet's, after the flapping started) restores stable workers.
+    case "$*" in *'--scale web=0'*) [ ! -f "$MOCK_ROOT/flaps" ] || touch "$MOCK_ROOT/restored" ;; esac ;;
   *' ps -q '*) echo fixture-worker ;;
   *'{{.State.Status}} {{.RestartCount}}'*) echo "\${MOCK_WIKI_STATE:-running 0}" ;;
   *'{{.RestartCount}}'*) echo 0 ;;
@@ -710,6 +723,38 @@ describe('production deploy orchestration', () => {
     expect(result.stdout).toContain('Recovered:');
     expect(result.stdout).not.toContain('Rolling back non-web services');
     expect(readState(stateDir, 'live')?.sha).toBe(shaB);
+  }, 25_000);
+  // The second look used to start after the bake and add its 90 s to the release. It now starts as soon as the first
+  // wave fails, in the background job, and is over before the bake ends; after the bake only the re-probe runs.
+  it('gives a first wave that failed its second look during the bake, and forgives what settled', () => {
+    const { dir, result, stateDir } = fixture({
+      MOCK_FLAP_UNTIL: '6',
+      MOCK_BAKE_UNTIL_SECOND_LOOK: '1',
+      HEALTH_RECHECK_SECONDS: '1',
+    });
+    expect(result.status, result.error?.message || result.stdout + result.stderr).toBe(0);
+    expect(existsSync(join(dir, 'second-look-in-bake'))).toBe(true);
+    expect(result.stdout).toContain('watching 1s more, during the web bake, before deciding on a rollback');
+    // Why each worker failed the first wave: its baseline and what it is now.
+    expect(result.stdout + result.stderr).toContain("health: jobs failed: baseline 'true 1', now 'true 4'");
+    expect(result.stdout).toContain('Recovered: jobs ladder-worker medschools-worker answered the second look');
+    // No second look of its own after the bake.
+    expect(result.stdout).not.toContain('watching 1s more before deciding');
+    expect(result.stdout).not.toContain('Rolling back non-web services');
+    const steps = (readState(stateDir, 'release-candidate')?.steps ?? []).map((s: { name: string }) => s.name);
+    expect(steps).toEqual(expect.arrayContaining(['health-first-wave', 'health-second-look', 'health-join']));
+  }, 25_000);
+  it('rolls back after the bake, without looking again, when the second look during the bake still fails', () => {
+    const { result, stateDir } = fixture({
+      MOCK_FLAP_UNTIL: '1000',
+      MOCK_BAKE_UNTIL_SECOND_LOOK: '1',
+      HEALTH_RECHECK_SECONDS: '1',
+    });
+    expect(result.status, result.error?.message || result.stdout + result.stderr).toBe(1);
+    expect(result.stdout).toContain('Still failing after the second look: jobs ladder-worker medschools-worker');
+    expect(result.stdout).not.toContain('watching 1s more before deciding');
+    expect(result.stdout).toContain('Rolling back non-web services');
+    expect(readState(stateDir, 'release-candidate')?.phase).toBe('rolledback');
   }, 25_000);
   it('HEALTH_RECHECK_SECONDS=0 rolls back on the first failed wave, as before', () => {
     const { result, stateDir } = fixture({
