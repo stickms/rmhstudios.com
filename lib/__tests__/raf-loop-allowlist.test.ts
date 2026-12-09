@@ -277,6 +277,9 @@ const ALLOW = new Set<string>([
   'components/rmh-cars/HeritagePage.tsx',
   'components/rmh-cars/SafetyPage.tsx',
   'components/rmh-cars/motion/useWall.ts',
+  // The page wipe: two one-shot frames after the new page commits, so the doors open on its first painted frame (no
+  // loop; cancelled on cleanup).
+  'components/rmh-cars/shared.tsx',
   // Rebar & Rutabaga (2026-12-07): the course page's bath dial repaints from ONE coalesced frame per scroll event (no
   // successor frame is requested; listeners exist only while the dial intersects the viewport; cleanup cancels).
   'components/rebar-rutabaga/CoursePage.tsx',

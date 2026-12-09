@@ -66,14 +66,29 @@ export function Cta({ to, children, variant = 'gilt' }: { to: CarsTo; children: 
 
 /**
  * Two coach-door leaves in the chrome colour close over the page and open on the
- * next (240ms, transform only). Under Still or reduced motion it never renders: the page just changes.
- * Nothing renders on first load, so server HTML and a no-script visit are never
- * covered; it removes itself when its animation ends and again on a timer.
+ * next (transform only). Under Still or reduced motion it never renders: the page just changes.
+ *
+ * The wipe runs in two halves so it always hides the swap. The doors close (110ms) the moment the
+ * URL moves, then stay shut until the new page has committed (the router's resolved location
+ * reaches the new path) and painted (two animation frames later), and only then open (130ms). A
+ * single 240ms keyframe ran on the compositor ahead of the route commit, so on a busy main thread
+ * the doors opened on the old page and the new one arrived as a cut after them. If the page takes
+ * longer than `WIPE_HOLD_MAX_MS` the doors open anyway, so a slow load never leaves them shut. The open
+ * removes the wipe when it ends (with a 600ms backstop counted from the open, not from the close).
+ *
+ * Nothing renders on first load, so server HTML and a no-script visit are never covered; it
+ * removes itself when the open ends and again on a timer.
  */
+export const WIPE_HOLD_MAX_MS = 2500;
+
 export function PageWipe() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const rendered = useRouterState({ select: (s) => (s.resolvedLocation ?? s.location).pathname });
   const first = useRef(true);
   const [key, setKey] = useState(0);
+  const [shut, setShut] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [target, setTarget] = useState<string | null>(null);
 
   useEffect(() => {
     if (first.current) {
@@ -82,13 +97,41 @@ export function PageWipe() {
     }
     if (motionStill() || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     setKey((k) => k + 1);
-    const timer = window.setTimeout(() => setKey(0), 600);
-    return () => window.clearTimeout(timer);
+    setShut(false);
+    setOpen(false);
+    setTarget(pathname);
+    const force = window.setTimeout(() => setOpen(true), WIPE_HOLD_MAX_MS);
+    return () => window.clearTimeout(force);
   }, [pathname]);
+
+  // The open removes the wipe when it ends; this is the backstop if its animationend never comes.
+  useEffect(() => {
+    if (!open) return;
+    const done = window.setTimeout(() => setKey(0), 600);
+    return () => window.clearTimeout(done);
+  }, [open, key]);
+
+  // Open only once the doors are shut and the new page has committed and painted.
+  useEffect(() => {
+    if (!key || !shut || open || rendered !== target) return;
+    let raf = requestAnimationFrame(() => {
+      raf = requestAnimationFrame(() => setOpen(true));
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [key, shut, open, rendered, target]);
 
   if (key === 0) return null;
   return (
-    <div key={key} className="rmhc-wipe" aria-hidden="true" onAnimationEnd={(e) => e.target === e.currentTarget && setKey(0)}>
+    <div
+      key={key}
+      className="rmhc-wipe"
+      data-phase={open ? 'open' : 'close'}
+      aria-hidden="true"
+      onAnimationEnd={(e) => {
+        if (e.animationName === 'rmhc-wipe-close') setShut(true);
+        else if (e.animationName === 'rmhc-wipe-open') setKey(0);
+      }}
+    >
       <span className="rmhc-wipe-door rmhc-wipe-door-s" />
       <span className="rmhc-wipe-door rmhc-wipe-door-e" />
     </div>

@@ -430,16 +430,17 @@
   margin-block-start: 28px;
 }
 
-/* ── page wipe: two door leaves in the chrome colour, 240ms; none under reduced motion or Still ──
-   Each leaf is half the window wide from the start and slides in from its own edge and back (transform only, so the
-   wipe never relays out the page under it; it used to grow `inline-size`). `--door-out` is the leaf's off-screen
-   offset: toward its own edge, mirrored in RTL. */
+/* ── page wipe: two door leaves in the chrome colour; none under reduced motion or Still ──
+   Each leaf is half the window wide and slides in from its own edge and back (transform only, so the wipe never
+   relays out the page under it). `--door-out` is the leaf's off-screen offset: toward its own edge, mirrored in RTL.
+   Two halves, driven by PageWipe (shared.tsx): `data-phase="close"` shuts the doors in 110ms and holds them shut;
+   PageWipe switches to `open` only after the new page has committed and painted, and the doors part in 130ms. One
+   240ms keyframe ran on the compositor ahead of a busy route commit and opened on the old page. */
 .rmhc-root .rmhc-wipe {
   position: fixed;
   inset: 0;
   z-index: 250;
   pointer-events: none;
-  animation: rmhc-wipe-hold 240ms linear both;
 }
 
 .rmhc-root .rmhc-wipe-door {
@@ -448,7 +449,15 @@
   inline-size: 50.5%;
   background: var(--chrome-bg);
   transform: translateX(var(--door-out));
-  animation: rmhc-wipe-door 240ms cubic-bezier(0.7, 0, 0.2, 1) both;
+}
+
+.rmhc-root .rmhc-wipe[data-phase='close'] .rmhc-wipe-door {
+  animation: rmhc-wipe-close 110ms cubic-bezier(0.7, 0, 0.84, 0) forwards;
+}
+
+.rmhc-root .rmhc-wipe[data-phase='open'] .rmhc-wipe-door {
+  transform: none;
+  animation: rmhc-wipe-open 130ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .rmhc-root .rmhc-wipe-door-s {
@@ -473,23 +482,21 @@
   --door-out: -100%;
 }
 
-@keyframes rmhc-wipe-hold  {
+@keyframes rmhc-wipe-close  {
   from {
-    opacity: 1;
+    transform: translateX(var(--door-out));
   }
   to {
-    opacity: 1;
+    transform: none;
   }
 }
 
-@keyframes rmhc-wipe-door  {
-  0%,
-  100% {
-    transform: translateX(var(--door-out));
-  }
-  45%,
-  55% {
+@keyframes rmhc-wipe-open  {
+  from {
     transform: none;
+  }
+  to {
+    transform: translateX(var(--door-out));
   }
 }
 
