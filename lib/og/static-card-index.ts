@@ -47,9 +47,16 @@ export const POST_CARD_VERSION = 'post-1';
  */
 export const DEEPLINK_CARD_VERSION = 'dl-1';
 
+/**
+ * The RMH Calculator card, 2026-12-09 (docs/superpowers/specs/2026-12-09-rmhcalculator-redesign.md section 8): the
+ * catalog art and the new line, "Answers with the working shown.", in the shared frame.
+ */
+export const CALC_CARD_VERSION = 'calc-1';
+
 /** By section card file or dynamic card kind; everything else is `OG_CARD_VERSION`. */
 const CARD_VERSIONS: Readonly<Record<string, string>> = {
   post: POST_CARD_VERSION,
+  rmhcalculator: CALC_CARD_VERSION,
   deeplink: DEEPLINK_CARD_VERSION,
   med: MED_CARD_VERSION,
   'med-live': MED_CARD_VERSION,

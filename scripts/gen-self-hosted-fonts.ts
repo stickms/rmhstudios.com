@@ -70,9 +70,18 @@ interface Group {
   sources: Source[];
   /**
    * A metric-matched local stand-in for a `swap` face, appended after the faces: the family's CSS lists it second,
-   * so a late swap changes the letterforms and nothing else. Numbers from scripts/gen-font-metrics.ts against Arial.
+   * so a late swap changes the letterforms and nothing else. Numbers from scripts/gen-font-metrics.ts against Arial,
+   * or against the face named in `against` (Liberation Mono for a monospaced face).
    */
-  fallback?: { family: string; local: string[]; sizeAdjust: string; ascent: string; descent: string; lineGap: string };
+  fallback?: {
+    family: string;
+    local: string[];
+    sizeAdjust: string;
+    ascent: string;
+    descent: string;
+    lineGap: string;
+    against?: string;
+  };
 }
 
 const GROUPS: Group[] = [
@@ -199,6 +208,25 @@ const GROUPS: Group[] = [
       ascent: '106.40%',
       descent: '31.24%',
       lineGap: '0.00%',
+    },
+  },
+  {
+    out: 'app/fonts/rmhcalculator.css',
+    usedBy:
+      'app/routes/rmhcalculator.tsx (Geist Mono, the weight axis: the instrument, every figure, key and label; STIX Two Math, the one face with an OpenType MATH table: the typeset echo, the exact form and the axis letters; the Latin Geist Mono file is preloaded)',
+    // swap: the answer and the keys are figures read at once. The fallback keeps the swap from moving the layout.
+    sources: [
+      { pkg: '@fontsource-variable/geist-mono', css: ['wght.css'], family: 'Geist Mono', display: 'swap' },
+      { pkg: 'upstream/stix-two-math', css: ['400.css'], family: 'STIX Two Math', display: 'swap' },
+    ],
+    fallback: {
+      family: 'Geist Mono Fallback',
+      local: ['Courier New', 'Liberation Mono', 'Cousine'],
+      sizeAdjust: '99.98%',
+      ascent: '100.52%',
+      descent: '29.50%',
+      lineGap: '0.00%',
+      against: 'Liberation Mono',
     },
   },
   {
@@ -393,7 +421,7 @@ function render(group: Group): string {
     const f = group.fallback;
     faces.push(
       [
-        `/* ${f.family}: metric-matched local fallback (scripts/gen-font-metrics.ts against Arial) */`,
+        `/* ${f.family}: metric-matched local fallback (scripts/gen-font-metrics.ts against ${f.against ?? 'Arial'}) */`,
         '@font-face {',
         `  font-family: '${f.family}';`,
         `  src: ${f.local.map((l) => `local('${l}')`).join(', ')};`,

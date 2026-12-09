@@ -1,0 +1,312 @@
+/* RMH Calculator: the Notebook panel (NotebookTab.tsx, NotebookFallback.tsx), docs/superpowers/specs/2026-12-09-
+   rmhcalculator-redesign.md section 5.8.
+
+   One sheet ruled on the Notebook's own pitch: a 1.5rem line (its line height) with a major rule every fifth line, so
+   each line of text sits between two rules. The body is three columns, left to right in every language: the line
+   numbers, the editor and the results tape, every row exactly one line high so each result sits on its line. Colours,
+   type and motion come from the scheme in styles/base.css; every animation and transition is in the gate at the end. */
+
+.rmhcalc-nb {
+  --nb-line: 1.5rem;
+  --nb-pad: 0.75rem;
+  --nb-inset: clamp(0.75rem, 2vw, 1.25rem);
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+/* ─── The header strip ─────────────────────────────────────────────────────────────────────────────────────────── */
+
+.rmhcalc-nb__head {
+  display: grid;
+  grid-template-columns: minmax(10rem, 15rem) minmax(0, 1fr) auto;
+  grid-template-areas: 'pick name actions';
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem var(--nb-inset);
+  border-block-end: 1px solid var(--calc-edge);
+}
+.rmhcalc-nb__pick-box,
+.rmhcalc-nb__head > .rmhcalc-nb__pick {
+  grid-area: pick;
+  min-inline-size: 0;
+}
+.rmhcalc-nb__name {
+  grid-area: name;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-inline-size: 0;
+}
+.rmhcalc-nb__title {
+  flex: 1;
+  min-inline-size: 0;
+}
+.rmhcalc-nb__unsaved {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  flex-shrink: 0;
+  color: var(--calc-ink-2);
+  white-space: nowrap;
+}
+.rmhcalc-nb__dot {
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  corner-shape: round;
+}
+/* The actions wrap rather than run past the sheet: at 320px "On this device" takes its own line. */
+.rmhcalc-nb__actions {
+  grid-area: actions;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-inline-size: 0;
+}
+/* "On this device": an ink outline chip at the inline end, with no live state. */
+.rmhcalc-nb__local {
+  display: inline-flex;
+  align-items: center;
+  block-size: 1.5rem;
+  margin-inline-start: 0.5rem;
+  padding-inline: 0.5rem;
+  border: 1px solid var(--calc-ink);
+  border-radius: var(--calc-radius-key);
+  color: var(--calc-ink);
+  white-space: nowrap;
+}
+@media (max-width: 767.98px) {
+  .rmhcalc-nb__head {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'pick'
+      'name'
+      'actions';
+  }
+  .rmhcalc-nb__name {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.375rem;
+  }
+  .rmhcalc-nb__title {
+    flex: none;
+  }
+  .rmhcalc-nb__unsaved {
+    align-self: flex-start;
+  }
+  .rmhcalc-nb__local {
+    margin-inline-start: auto;
+  }
+}
+
+/* The list did not load: the editor stays usable under the notice. */
+.rmhcalc-nb__notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-inline: var(--nb-inset);
+}
+.rmhcalc-nb__notice > p {
+  margin: 0;
+  color: var(--calc-ink);
+}
+
+/* ─── The body: line numbers, editor, results ──────────────────────────────────────────────────────────────────── */
+
+.rmhcalc-nb__body {
+  display: grid;
+  grid-template-columns: 3.5ch minmax(0, 1fr) minmax(14rem, 32%);
+  min-inline-size: 0;
+  font-family: var(--calc-font-mono);
+  font-size: var(--calc-type-data);
+  line-height: var(--nb-line);
+  /* The rules: majors listed first, so a crossing is one tone; the first rule is the top of line 1. */
+  background-image:
+    linear-gradient(var(--calc-grid-major) 1px, transparent 1px),
+    linear-gradient(var(--calc-grid-minor) 1px, transparent 1px);
+  background-size:
+    100% calc(5 * var(--nb-line)),
+    100% var(--nb-line);
+  background-position: 0 var(--nb-pad);
+}
+@media (max-width: 767.98px) {
+  .rmhcalc-nb__body {
+    grid-template-columns: 2.5ch minmax(0, 1fr) minmax(7.5rem, 38%);
+  }
+}
+
+.rmhcalc-nb__gutter {
+  margin: 0;
+  padding-block: var(--nb-pad);
+  padding-inline: 0 0.375rem;
+  border-inline-end: 1px solid var(--calc-edge);
+  color: var(--calc-ink-2);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  list-style: none;
+}
+.rmhcalc-nb__gutter > li {
+  block-size: var(--nb-line);
+}
+
+/* The editor grows by its rows and never scrolls up or down; a long line scrolls it sideways. The extra room at its
+   foot holds a horizontal scroll bar without clipping the last line. */
+.rmhcalc-nb__editor {
+  display: flex;
+  min-inline-size: 0;
+}
+.rmhcalc-nb__input {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 0;
+  padding-block: var(--nb-pad) calc(var(--nb-pad) + 0.5rem);
+  padding-inline: 0.75rem;
+  background-color: transparent;
+  border: 0;
+  border-radius: 0;
+  color: var(--calc-ink);
+  font-family: var(--calc-font-mono);
+  font-size: var(--calc-type-data);
+  line-height: var(--nb-line);
+  overflow-x: auto;
+  overflow-y: hidden;
+  resize: none;
+}
+/* A touch keyboard zooms the page into any field set under 16px: the site's floor (16px on a touch screen, 0
+   elsewhere) lifts the editor on the same line. */
+.rmhcalc-nb__input {
+  font-size: max(var(--calc-type-data), var(--site-field-font-floor));
+}
+.rmhcalc-nb__lines {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  block-size: calc(3 * var(--nb-line));
+  inline-size: 100%;
+  margin-block-start: var(--nb-pad);
+  padding-inline: 0.75rem;
+}
+
+/* The results tape: its own paper, a sprocket margin at the inline start that feeds one pitch per print. */
+.rmhcalc-nb__results {
+  position: relative;
+  min-inline-size: 0;
+  margin: 0;
+  overflow: hidden;
+  padding-block: var(--nb-pad);
+  padding-inline: calc(var(--calc-tape-margin) + 0.625rem) 0.75rem;
+  background-color: var(--calc-tape);
+  border-inline-start: 1px solid var(--calc-edge);
+  list-style: none;
+}
+.rmhcalc-nb__results::before {
+  content: '';
+  position: absolute;
+  inset-block: 0 calc(-1 * var(--calc-sprocket-pitch));
+  inset-inline-start: 0;
+  inline-size: var(--calc-tape-margin);
+  background-image: var(--calc-sprocket);
+  background-size: var(--calc-tape-margin) var(--calc-sprocket-pitch);
+  background-position: center calc(var(--tape-feed, 0) * -1 * var(--calc-sprocket-pitch));
+  border-inline-end: 1px dashed var(--calc-rule);
+  pointer-events: none;
+}
+.rmhcalc-nb__row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.375rem;
+  block-size: var(--nb-line);
+  min-inline-size: 0;
+  color: var(--calc-ink);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.rmhcalc-nb__value {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* An error keeps the column's one edge: it ends where the values end. */
+.rmhcalc-nb__row[data-error] {
+  color: var(--calc-ink-2);
+  font-weight: 400;
+}
+.rmhcalc-nb__row svg {
+  flex-shrink: 0;
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+  color: var(--calc-danger);
+}
+.rmhcalc-nb__msg {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ─── The status line ──────────────────────────────────────────────────────────────────────────────────────────── */
+
+.rmhcalc-nb__status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  min-block-size: 2.75rem;
+  margin: 0;
+  padding: 0.625rem var(--nb-inset);
+  border-block-start: 1px solid var(--calc-edge);
+  color: var(--calc-ink-2);
+}
+.rmhcalc-nb__status[data-error] {
+  color: var(--calc-ink);
+}
+.rmhcalc-nb__status svg {
+  flex-shrink: 0;
+  inline-size: 1rem;
+  block-size: 1rem;
+  color: var(--calc-danger);
+}
+.rmhcalc-nb__status-text {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  /* It sets its own direction (dir="auto"); the page's Arabic body aligns right, so align to the text's own start. */
+  text-align: start;
+}
+
+/* From 1024px the sheet reaches the foot of the window, as the Scientific tape does, so the bench under it is not
+   left bare: the body takes the room and its rules and the results tape run on to the status line. */
+@media (min-width: 1024px) {
+  .rmhcalc-nb {
+    min-block-size: max(28rem, calc(100dvh - var(--calc-rail-h) - 4.5rem));
+  }
+  .rmhcalc-nb__body {
+    flex: 1;
+  }
+}
+
+/* The loading frame: the editor's twelve lines, so the notebook lands in the space it fills. */
+.rmhcalc-nb[data-fallback] .rmhcalc-nb__body {
+  min-block-size: calc(12 * var(--nb-line) + 2 * var(--nb-pad) + 0.5rem);
+}
+
+/* ─── Motion (6.5, 6.7): nothing below exists under Still or the system's reduce-motion setting ────────────────── */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* A changed result prints in: a 4px land under the wash. */
+  html:not([data-jelly-motion='still']) .rmhcalc-nb__row[data-printed] {
+    --land-x: 0;
+    --land-y: 4px;
+    --land-o: 1;
+    animation:
+      rmhcalc-land var(--calc-t-land) var(--calc-ease) both,
+      rmhcalc-wash var(--calc-t-wash) var(--calc-ease) both;
+  }
+  html:not([data-jelly-motion='still']) .rmhcalc-nb__results::before {
+    transition: background-position var(--calc-t-answer) var(--calc-ease);
+  }
+}

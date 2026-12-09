@@ -1,0 +1,115 @@
+/* Keycap (components/ui/keycap.tsx): a key on an instrument's keypad, with travel.
+
+   Colours, the skirt and the press clock are custom properties, so a page with its own scheme re-skins the key per
+   tone without forking it. The defaults hold on any site ground: the edge is the ink 60% into the ground (3:1 or more
+   against the ground and the surface of Day, Night and every official theme), an `op` key is an inverse ink fill, and
+   a `signal` key is the accent with its own ink.
+
+   Unlayered on purpose, like choice-group.css: it sits above the utility classes a caller adds. */
+
+[data-slot='keycap'] {
+  --keycap-fill: var(--site-surface);
+  --keycap-ink: var(--site-text);
+  --keycap-press: color-mix(in oklab, var(--site-text) 10%, var(--site-surface));
+  --keycap-edge: color-mix(in oklab, var(--site-text) 60%, var(--site-bg));
+  /* The 2px skirt under a raised key at rest; pressed, the key moves down onto it. */
+  --keycap-skirt: var(--keycap-edge);
+  --keycap-hover-edge: var(--site-text);
+  --keycap-radius: var(--site-radius-sm);
+  --keycap-t-press: var(--m1, 90ms);
+  --keycap-t-release: var(--m2, 140ms);
+  --keycap-t-hover: var(--m1, 90ms);
+  --keycap-ease: var(--ease-smooth);
+
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.125rem;
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+  margin: 0;
+  padding-block: 0;
+  padding-inline: 0.375rem;
+  background-color: var(--keycap-fill);
+  color: var(--keycap-ink);
+  border: 1px solid var(--keycap-edge);
+  border-radius: var(--keycap-radius);
+  box-shadow: 0 2px 0 0 var(--keycap-skirt);
+  font: inherit;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* A membrane key lies flush on the ground: the ground's fill, an edge, no skirt. */
+.keycap--membrane {
+  --keycap-fill: var(--site-bg);
+  --keycap-press: color-mix(in oklab, var(--site-text) 8%, var(--site-bg));
+  --keycap-skirt: transparent;
+}
+.keycap--op {
+  --keycap-fill: var(--site-text);
+  --keycap-ink: var(--site-bg);
+  --keycap-press: color-mix(in oklab, var(--site-text) 82%, var(--site-bg));
+  --keycap-edge: var(--site-text);
+  --keycap-hover-edge: color-mix(in oklab, var(--site-text) 60%, var(--site-bg));
+}
+.keycap--signal {
+  --keycap-fill: var(--site-accent);
+  --keycap-ink: var(--site-accent-fg);
+  --keycap-press: color-mix(in oklab, var(--site-accent) 85%, var(--site-text));
+  --keycap-edge: color-mix(in oklab, var(--site-accent) 70%, var(--site-text));
+  --keycap-skirt: var(--keycap-edge);
+}
+.keycap--span-2 {
+  grid-column: span 2;
+}
+
+/* Pressed: the tone's own pressed fill, its legend unchanged. The travel is added in the motion gate below, so under
+   Still or reduce-motion a press shows by its fill and the key stays where it is. */
+[data-slot='keycap']:active:not(:disabled),
+[data-slot='keycap'][data-pressed],
+[data-slot='keycap'][aria-pressed='true'] {
+  background-color: var(--keycap-press);
+}
+[data-slot='keycap']:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+@media (hover: hover) {
+  [data-slot='keycap']:hover:not(:disabled) {
+    border-color: var(--keycap-hover-edge);
+  }
+}
+
+/* SVG legends (a backspace glyph) take the legend's size. */
+[data-slot='keycap'] svg {
+  inline-size: 1.125em;
+  block-size: 1.125em;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-jelly-motion='still']) [data-slot='keycap'] {
+    transition:
+      background-color var(--keycap-t-release) var(--keycap-ease),
+      box-shadow var(--keycap-t-release) var(--keycap-ease),
+      translate var(--keycap-t-release) var(--keycap-ease),
+      border-color var(--keycap-t-hover) var(--keycap-ease);
+  }
+  html:not([data-jelly-motion='still']) [data-slot='keycap']:active:not(:disabled),
+  html:not([data-jelly-motion='still']) [data-slot='keycap'][data-pressed],
+  html:not([data-jelly-motion='still']) [data-slot='keycap'][aria-pressed='true'] {
+    translate: 0 2px;
+    box-shadow: 0 0 0 0 var(--keycap-skirt);
+    transition-duration: var(--keycap-t-press);
+    transition-timing-function: linear;
+  }
+}

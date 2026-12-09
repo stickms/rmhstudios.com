@@ -501,10 +501,6 @@ const CSS_DEBT: Record<
     hex: 0,
     radius: 4,
   },
-  'components/rmhcalculator/rmhcalculator.css': {
-    hex: 0,
-    radius: 3,
-  },
   'components/library/book-3d.css': {
     hex: 1,
     radius: 2,

@@ -316,7 +316,7 @@ export const USER_TEXT_RENDERERS: readonly UserTextRenderer[] = [
   // s15-08 calc-graphs (the calculator folder's exemption came out: these are the files in it that show member text)
   { file: 'components/rmhcalculator/SavedGraphs.tsx', kind: 'inline' },
   { file: 'components/rmhcalculator/NotebookTab.tsx', kind: 'input' },
-  { file: 'components/rmhcalculator/ScientificCalculator.tsx', kind: 'input' },
+  { file: 'components/rmhcalculator/Readout.tsx', kind: 'input' },
 ];
 
 /**
@@ -358,6 +358,7 @@ export const USER_TEXT_EXEMPT: Readonly<Record<string, string>> = {
     '`body` is a layout fragment; the member text in it already carries dir="auto"',
   'components/ui/Tooltip.tsx': 'content is the label passed in by the caller',
   'components/ui/empty-state.tsx': 'description is site copy passed in by the caller',
+  'components/ui/choice-group.tsx': 'description is a translated hint passed in by the caller',
   'components/ui/menu.tsx': '`body` is a layout fragment of menu items',
   'components/feed/ProgressColumn.tsx': 'quest descriptions are written by the site',
   'components/feed/AchievementsColumn.tsx': 'achievement descriptions are written by the site',

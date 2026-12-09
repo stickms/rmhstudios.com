@@ -110,6 +110,19 @@ gates:
 - **Icon buttons** (built to K8). Utility actions in toolbars, headers and rows with an unmistakable glyph use
   `IconButton`, which requires a `label` and shows a tooltip. An icon-only ghost `Button` on a text size fails the gate.
 - **Tabs** (`design-consistency.test.ts`). One tab-strip grammar: `Tabs` from `components/ui/tabs.tsx`.
+- **ChoiceGroup** (`components/ui/choice-group.tsx`, `choice-group.test.tsx`; added 2026-12-09 for RMH Calculator). A
+  value sent with a request (an angle mode, a model), not a view: a `radiogroup` of kit Buttons with one tab stop,
+  arrows and Home and End choose, equal options on a track with a 3:1 edge, the chosen option on a sliding inverse thumb
+  with weight 600 and a check glyph, 44px under a coarse pointer (32px with a 44px hit area on a fine one), its hint
+  joined by `aria-describedby`. Colours are `--choice-*` custom properties a scheme may set. A view switch stays on
+  `Tabs`.
+- **Keycap** (`components/ui/keycap.tsx`, `keycap.css`; added 2026-12-09 for RMH Calculator). One key of a keypad or
+  on-screen keyboard: a kit button at least 44px each way with a 3:1 edge and a 2px skirt below it, in four tones
+  (`membrane` quiet, `digit` the default, `op` inverse, `signal` accent), `span={2}` for a double-width key. Pressed
+  (`:active`, `pressed` for a key the keyboard echoed, or `toggle` with `pressed` for a latch such as 2nd, which sets
+  `aria-pressed`) changes the fill, and with motion on the cap sinks onto its skirt; under Still only the fill changes.
+  Colours are `--keycap-*` custom properties a scheme may set. The grid, roving focus and names belong to the keypad
+  that uses it.
 
 The spine is `components/ui/spine.tsx` (`Spine`, `SpineItem`, `SpineStation`) and `spine.css`: pure CSS, a dot per
 discrete item, a hollow dot per section heading, dotless items for prose and forms.

@@ -93,6 +93,26 @@ describe('pre-paint steps', () => {
     expect(runPrepaint({ path: '/' }).runBody().style.backgroundColor).toBe('');
   });
 
+  it('user theme: marks an official theme apart from a community one, and sets nothing without one', () => {
+    const vars = { '--site-bg': '#101418', '--site-text': '#e8eef4' };
+    const official = runPrepaint({
+      storage: { 'rmh-user-theme': JSON.stringify({ id: 'official:fjord', bg: '#101418', vars }) },
+    });
+    expect(official.attrs.get('data-user-theme')).toBe('official');
+    const community = runPrepaint({
+      storage: { 'rmh-user-theme': JSON.stringify({ id: 'cm1abc', bg: '#f4efe6', vars }) },
+    });
+    expect(community.attrs.get('data-user-theme')).toBe('community');
+    expect(runPrepaint().attrs.has('data-user-theme')).toBe(false);
+    // An app route owns its palette: no theme, no mark.
+    expect(
+      runPrepaint({
+        path: '/slice-it',
+        storage: { 'rmh-user-theme': JSON.stringify({ id: 'cm1abc', bg: '#f4efe6', vars }) },
+      }).attrs.has('data-user-theme'),
+    ).toBe(false);
+  });
+
   it('one failing step never blocks the others', () => {
     // No config block: theme/seed skip themselves, the rest still run.
     const noCfg = runPrepaint({ noConfigBlock: true, cookie: 'rmh-lang=ja' });

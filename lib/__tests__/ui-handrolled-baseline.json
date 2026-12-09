@@ -363,22 +363,6 @@
   "components/rideshare/TipPrompt.tsx": {
     "button": 1
   },
-  "components/rmhcalculator/GraphingCalculator.tsx": {
-    "button": 2
-  },
-  "components/rmhcalculator/NotebookTab.tsx": {
-    "textarea": 1
-  },
-  "components/rmhcalculator/ReasoningStream.tsx": {
-    "button": 1
-  },
-  "components/rmhcalculator/SavedGraphs.tsx": {
-    "button": 1
-  },
-  "components/rmhcalculator/ScientificCalculator.tsx": {
-    "button": 5,
-    "textarea": 1
-  },
   "components/rmhcode/TokenGenerator.tsx": {
     "input": 1
   },

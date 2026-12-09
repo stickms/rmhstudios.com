@@ -1,5 +1,10 @@
 /**
- * SavedGraphs — the member's saved graphs, as rows on rules (s15-08).
+ * SavedGraphs: the member's saved graphs, as rows on rules (s15-08; spec docs/superpowers/specs/2026-12-09-
+ * rmhcalculator-redesign.md section 5.4).
+ *
+ * Each row is one kit `ListRow`: a square at its start (filled for the graph on the sheet, hollow for the rest, with
+ * weight and `aria-current` too), the title in the reader's face and the functions in the mono face, isolated left to
+ * right so `1/x` never reads `x/1` in Arabic. Rename and Delete are icon buttons beside it.
  *
  * Opening a row fetches its stored result and hands it to the Graphing tab, which draws it at once: no model call.
  * Rename and delete act on the row; a delete asks first. The list is a React Query read (`useCalcGraphs`), so this
@@ -7,8 +12,11 @@
  */
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pencil, Trash2 } from 'lucide-react';
+import { Pencil, RotateCcw, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
+import { ListRow } from '@/components/ui/list-row';
+import { Notice } from '@/components/ui/rules';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { usePrompt } from '@/components/ui/prompt-dialog';
 import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
@@ -18,6 +26,7 @@ import { isolateText } from '@/lib/i18n/user-text';
 import { useCalcGraphActions, useSavedGraphs } from '@/components/rmhcalculator/useCalcGraphs';
 import type { CalcGraphFull, CalcGraphSummary } from '@/lib/rmhcalculator/graphs-schema';
 import { toast } from '@/lib/toast';
+import { Caps } from '@/components/rmhcalculator/Caps';
 
 interface SavedGraphsProps {
   /** The saved graph the Graphing tab currently shows, if any. */
@@ -92,16 +101,16 @@ export function SavedGraphs({ activeId, onOpen, onDeleted }: SavedGraphsProps) {
 
   return (
     <section className="rmhcalc-saved" aria-labelledby="rmhcalc-saved-heading">
-      <h2 id="rmhcalc-saved-heading" className="t-label">
-        {t('saved-heading', { defaultValue: 'Saved graphs' })}
+      <h2 id="rmhcalc-saved-heading" className="rmhcalc-saved__heading rmhcalc-t-label">
+        <Caps>{t('saved-heading', { defaultValue: 'Saved graphs' })}</Caps>
       </h2>
 
       {list.isPending ? (
-        // Two rows in the saved row's shape (title and functions lines, the rename and delete buttons) on its rule.
+        // Two rows in the saved row's shape (the mark, the title and functions lines, Rename and Delete) on its rule.
         <ul className="rmhcalc-saved__list" aria-hidden="true">
           {[0, 1].map((i) => (
             <li key={i} className="rmhcalc-saved__row">
-              <div className="rmhcalc-saved__open">
+              <div className="rmhcalc-saved__skeleton">
                 <SkeletonText variant="t-body" widths={[i ? '6rem' : '8rem']} />
                 <SkeletonText variant="t-meta" widths={['10rem']} />
               </div>
@@ -111,55 +120,56 @@ export function SavedGraphs({ activeId, onOpen, onDeleted }: SavedGraphsProps) {
           ))}
         </ul>
       ) : list.isError ? (
-        <div className="rmhcalc-saved__notice" role="alert">
-          <p className="t-body">{t('load-failed', { defaultValue: 'Could not load your saved graphs.' })}</p>
-          <Button variant="default" size="sm" onClick={() => void list.refetch()}>
+        <Notice tone="danger" className="rmhcalc-saved__notice">
+          <p className="rmhcalc-t-prose">{t('load-failed', { defaultValue: 'Could not load your saved graphs.' })}</p>
+          <Button variant="default" onClick={() => void list.refetch()}>
+            <RotateCcw aria-hidden="true" />
             {t('retry', { defaultValue: 'Try again' })}
           </Button>
-        </div>
+        </Notice>
       ) : graphs.length === 0 ? (
-        <p className={`t-body rmhcalc-saved__empty ${arrive ?? ''}`}>
+        <p className={`rmhcalc-saved__empty rmhcalc-t-prose ${arrive ?? ''}`}>
           {t('empty', { defaultValue: 'No saved graphs yet. Plot a graph, then press Save graph to keep it.' })}
         </p>
       ) : (
         <ul className={`rmhcalc-saved__list ${arrive ?? ''}`}>
-          {graphs.map((row) => (
-            <li key={row.id} className="rmhcalc-saved__row" data-active={row.id === activeId || undefined}>
-              <button
-                type="button"
-                className="rmhcalc-saved__open"
-                disabled={openingId !== null}
-                aria-current={row.id === activeId ? 'true' : undefined}
-                aria-label={t('open-aria', { defaultValue: 'Open {{title}}', title: row.title })}
-                onClick={() => void openRow(row)}
-              >
-                <span className="rmhcalc-saved__title t-body" dir="auto">
-                  {row.title}
-                </span>
-                <span className="rmhcalc-saved__fns t-meta" dir="auto">
-                  {row.functions.join(', ')}
-                </span>
-              </button>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label={t('rename-aria', { defaultValue: 'Rename {{title}}', title: row.title })}
-                disabled={update.isPending}
-                onClick={() => void renameRow(row)}
-              >
-                <Pencil />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label={t('delete-aria', { defaultValue: 'Delete {{title}}', title: row.title })}
-                disabled={remove.isPending}
-                onClick={() => void deleteRow(row)}
-              >
-                <Trash2 />
-              </Button>
-            </li>
-          ))}
+          {graphs.map((row) => {
+            const active = row.id === activeId;
+            return (
+              <li key={row.id} className="rmhcalc-saved__row" data-active={active || undefined}>
+                <ListRow
+                  className="rmhcalc-saved__open"
+                  selected={active}
+                  disabled={openingId !== null}
+                  aria-label={t('open-aria', { defaultValue: 'Open {{title}}', title: row.title })}
+                  onClick={() => void openRow(row)}
+                >
+                  {/* The open graph's square is filled, the others hollow: the row says it by weight and mark too. */}
+                  <span className="rmhcalc-saved__mark" aria-hidden="true" />
+                  <span className="rmhcalc-saved__text">
+                    <span className="rmhcalc-saved__title rmhcalc-t-prose" dir="auto">
+                      {row.title}
+                    </span>
+                    <bdi className="rmhcalc-saved__fns rmhcalc-t-data" dir="ltr">
+                      {row.functions.join(', ')}
+                    </bdi>
+                  </span>
+                </ListRow>
+                <IconButton
+                  icon={Pencil}
+                  label={t('rename-aria', { defaultValue: 'Rename {{title}}', title: row.title })}
+                  disabled={update.isPending}
+                  onClick={() => void renameRow(row)}
+                />
+                <IconButton
+                  icon={Trash2}
+                  label={t('delete-aria', { defaultValue: 'Delete {{title}}', title: row.title })}
+                  disabled={remove.isPending}
+                  onClick={() => void deleteRow(row)}
+                />
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>

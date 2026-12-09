@@ -77,16 +77,23 @@ import { resolve } from 'node:path';
 /**
  * The faces the site downloads with `font-display: swap` (see globals.css's
  * `@import`s), each with the fallback family its metric face is published
- * under. `--font geist` picks one (Geist is the only entry and the default).
+ * under. `--font <key>` picks one (Geist is the default). A monospaced face is measured against a monospaced
+ * fallback (`mono: true`): Liberation Mono, the metric clone of Courier New, with a mono `local()` list.
  *
- *   pnpm exec tsx scripts/gen-font-metrics.ts               # Geist Fallback
+ *   pnpm exec tsx scripts/gen-font-metrics.ts                     # Geist Fallback
+ *   pnpm exec tsx scripts/gen-font-metrics.ts --font geist-mono   # Geist Mono Fallback (app/fonts/rmhcalculator.css)
  */
-const REAL_FONTS = {
+const REAL_FONTS: Record<string, { path: string; fallbackFamily: string; mono?: boolean }> = {
   geist: {
     path: 'app/fonts/vendor/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2',
     fallbackFamily: 'Geist Fallback',
   },
-} as const;
+  'geist-mono': {
+    path: 'app/fonts/vendor/@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2',
+    fallbackFamily: 'Geist Mono Fallback',
+    mono: true,
+  },
+};
 
 /**
  * The fallback's METRIC SOURCE. Liberation Sans is a metric-compatible clone of
@@ -104,6 +111,19 @@ const FALLBACK_CANDIDATES = [
 
 /** `src: local(...)` list, in resolution order. All metric-compatible. */
 const LOCAL_SOURCES = ['Arial', 'Helvetica Neue', 'Helvetica', 'Liberation Sans', 'Roboto'];
+
+/**
+ * The monospaced fallback's metric source and `local()` list. Liberation Mono and Cousine are metric clones of Courier
+ * New (every advance 1229 of 2048 units), so one set of overrides serves all three.
+ */
+const MONO_FALLBACK_CANDIDATES = [
+  '/usr/share/fonts/truetype/liberation/LiberationMono-Regular.ttf',
+  '/usr/share/fonts/liberation-mono/LiberationMono-Regular.ttf',
+  '/Library/Fonts/Courier New.ttf',
+  '/System/Library/Fonts/Supplemental/Courier New.ttf',
+  'C:/Windows/Fonts/cour.ttf',
+];
+const MONO_LOCAL_SOURCES = ['Courier New', 'Liberation Mono', 'Cousine'];
 
 /**
  * Relative frequency of each character in English prose, including the space —
@@ -459,16 +479,19 @@ function main(): void {
   const override = flagIndex >= 0 ? argv[flagIndex + 1] : undefined;
   const fontIndex = argv.indexOf('--font');
   const fontKey = fontIndex >= 0 ? argv[fontIndex + 1] : 'geist';
-  if (!(fontKey in REAL_FONTS)) {
+  const entry = REAL_FONTS[fontKey];
+  if (!entry) {
     throw new Error(`--font must be one of: ${Object.keys(REAL_FONTS).join(', ')}`);
   }
-  const { path: REAL_FONT, fallbackFamily: FALLBACK_FAMILY } = REAL_FONTS[fontKey as keyof typeof REAL_FONTS];
+  const { path: REAL_FONT, fallbackFamily: FALLBACK_FAMILY, mono } = entry;
+  const candidates = mono ? MONO_FALLBACK_CANDIDATES : FALLBACK_CANDIDATES;
+  const localSources = mono ? MONO_LOCAL_SOURCES : LOCAL_SOURCES;
 
   const realPath = resolve(process.cwd(), REAL_FONT);
   if (!existsSync(realPath)) {
     throw new Error(`${REAL_FONT} not found — run \`pnpm install\` first.`);
   }
-  const fallbackPath = override ?? FALLBACK_CANDIDATES.find((p) => existsSync(p));
+  const fallbackPath = override ?? candidates.find((p) => existsSync(p));
   if (!fallbackPath) {
     throw new Error(
       'No fallback font found. Install `fonts-liberation` (Debian/Ubuntu) or pass ' +
@@ -499,7 +522,7 @@ function main(): void {
       '',
       '@font-face {',
       `  font-family: '${FALLBACK_FAMILY}';`,
-      `  src: ${LOCAL_SOURCES.map((f) => `local('${f}')`).join(', ')};`,
+      `  src: ${localSources.map((f) => `local('${f}')`).join(', ')};`,
       `  size-adjust: ${pct(sizeAdjust)};`,
       `  ascent-override: ${pct(ascentOverride)};`,
       `  descent-override: ${pct(descentOverride)};`,
