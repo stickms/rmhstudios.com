@@ -169,7 +169,7 @@ describe('server HTML', () => {
     // then the end panel: 24 stops in all on the server (a desktop: "Who we are" is a stack with a stop for each of the
     // twelve offices, eleven more than one panel; a phone has one panel for it and one for the offices, 19 or 20 in all).
     ['businesses', 'Venture Capital', '4 / 24'],
-    ['deals', 'Overview', '6 / 24'],
+    ['deals', 'Notable transactions', '6 / 24'],
     ['firm', 'Who we are', '10 / 24'],
   ] as const)('opens the journey at the %s chapter: its readout, the count so far', (id, readout, count) => {
     pathname.value = `/rmh-capital/${id}`;

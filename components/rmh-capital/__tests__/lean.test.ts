@@ -67,6 +67,15 @@ describe('useLean source', () => {
     expect(src).toContain('gsap.ticker.add');
     expect(src).toContain('gsap.ticker.remove');
   });
+  it('writes --rc-lean on each slip of the chapter and never on the chapter, and lets go at 0.004 and 0.02', () => {
+    expect(src).toContain("querySelectorAll<HTMLElement>('.rc-deals-slip')");
+    expect(src).toContain("slip.style.setProperty('--rc-lean', value)");
+    expect(src).toContain("slip.style.removeProperty('--rc-lean')");
+    expect(src).not.toMatch(/[^.]el!?\.style/);
+    expect(src).toContain('const SETTLED_X = 0.004;');
+    expect(src).toContain('const SETTLED_V = 0.02;');
+    expect(src).toContain('const QUIET_MS = 120;');
+  });
   it('runs only for a fine pointer and finds the scroller by its attribute', () => {
     expect(src).toContain('(pointer: fine)');
     expect(src).toContain('[data-rc-scroller]');

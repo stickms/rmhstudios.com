@@ -77,23 +77,34 @@ const text = (s: string) =>
     .replace(/\s+/g, ' ');
 const count = (s: string, re: RegExp) => s.match(re)?.length ?? 0;
 
+const NOTABLE = ['nvidiamd', 'rmh-pmc', 'tibetan-buddhism'];
 const IDS = ['rmh-pmc', 'rmh-studios', 'nvidiamd', 'tibetan-buddhism', 'university-of-minnesota'];
 
 describe('the transactions chapter', () => {
-  it('opens with its word at the page title size in ink, no line explaining the figures, and the five amounts as links to their tickets', () => {
-    expect(deals).toMatch(/<h2 id="rc-deals-title" class="rc-shift rc-ink[^"]*rc-t-display[^"]*"[^>]*>Transactions/);
+  it('opens with "Notable transactions" at the page title size in ink, no line explaining the figures, and the three notable amounts as links to their tickets', () => {
+    expect(deals).toMatch(/<h2 id="rc-deals-title" class="rc-shift rc-ink[^"]*rc-t-display[^"]*"[^>]*>Notable transactions/);
     expect(text(deals)).not.toMatch(/Four transactions announced|from \$50 to/);
-    for (const id of IDS) {
-      expect(deals).toContain(`href="#${id}"`);
-      expect(deals).toMatch(new RegExp(`<div id="${id}" class="rc-deals-pin"`));
-    }
+    const lead = deals.slice(0, deals.indexOf('rc-deals-decade'));
+    for (const id of NOTABLE) expect(lead).toContain(`href="#${id}"`);
+    for (const id of IDS) expect(deals).toMatch(new RegExp(`<div id="${id}" class="rc-deals-pin"`));
   });
 
-  it('lists the five amounts largest first, in the DOM as well as on screen', () => {
+  it('keeps the chapter named Transactions in the bars, and labels the lead and its list as notable', () => {
+    expect(deals).toContain('data-label="Transactions"');
+    expect(deals).toContain('aria-label="Notable transactions by size"');
+    expect(deals).not.toContain('aria-label="Transactions by size"');
+    expect(deals).toMatch(/data-tick="Notable transactions"/);
+  });
+
+  it('lists the three notable amounts largest first, in the DOM as well as on screen, and leaves the other two off the lead', () => {
     const lead = deals.slice(0, deals.indexOf('rc-deals-decade'));
-    const order = ['nvidiamd', 'rmh-pmc', 'university-of-minnesota', 'tibetan-buddhism', 'rmh-studios'].map((id) => lead.indexOf(`href="#${id}"`));
+    expect(count(lead, /class="rc-deals-jump-link"/g)).toBe(3);
+    const order = NOTABLE.map((id) => lead.indexOf(`href="#${id}"`));
+    expect(NOTABLE).toEqual(['nvidiamd', 'rmh-pmc', 'tibetan-buddhism']);
     expect(order.every((i) => i > 0)).toBe(true);
     expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(lead).not.toContain('href="#university-of-minnesota"');
+    expect(lead).not.toContain('href="#rmh-studios"');
   });
 
   it('collapses the empty decades into one break with no words, and keeps the others', () => {
@@ -166,9 +177,11 @@ describe('the transactions chapter', () => {
     expect(deals).toMatch(/<h2 id="rc-deals-book-title" class="rc-shift rc-ink[^"]*rc-t-section/);
   });
 
-  it('has the book, newest first, each row a link to its page', () => {
+  it('has the book, largest first, each row a link to its page', () => {
     const book = deals.slice(deals.indexOf('id="rc-deals-book-title"'));
-    const order = ['December 9, 2026', 'November 19, 2026', 'November 13, 2026', 'November 7, 2026', 'September 24, 2026'].map((d) => book.indexOf(d));
+    const bySize = ['nvidiamd', 'rmh-pmc', 'university-of-minnesota', 'tibetan-buddhism', 'rmh-studios'];
+    const order = bySize.map((id) => book.indexOf(`href="/rmh-capital/deals/${id}"`));
+    expect(order.every((i) => i > 0)).toBe(true);
     expect(order).toEqual([...order].sort((a, b) => a - b));
     for (const id of IDS) expect(book).toContain(`href="/rmh-capital/deals/${id}"`);
   });
@@ -185,11 +198,11 @@ describe('the transactions chapter, in motion', () => {
   const bare = (s: string) => s.replace(/<[^>]+>/g, '');
 
   it('stages every entrance from the server HTML: what it watches, its order, and its rolling figures', () => {
-    // The lead: each of the five amounts is watched, in its rank (largest first), and rolls.
+    // The lead: each of the three notable amounts is watched, in its rank (largest first), and rolls.
     const lead = deals.slice(0, deals.indexOf('rc-deals-decade'));
-    expect(count(lead, /class="rc-deals-jump-link" data-rc-watch=""/g)).toBe(5);
-    expect(count(lead, /--rank:[0-4]/g)).toBe(5);
-    expect(count(lead, /class="rc-fig-roll"/g)).toBe(5);
+    expect(count(lead, /class="rc-deals-jump-link" data-rc-watch=""/g)).toBe(3);
+    expect(count(lead, /--rank:[0-2]/g)).toBe(3);
+    expect(count(lead, /class="rc-fig-roll"/g)).toBe(3);
     // The axis: one ruler per stretch, one watched pin per transaction, staggered 0 to 3 for the four that share a
     // stop and 0 for the largest, which has a stop of its own.
     expect(count(deals, /class="rc-deals-ruler" data-rc-watch="edge"/g)).toBe(1 + 6); // the end stretch has no ticks
@@ -203,12 +216,30 @@ describe('the transactions chapter, in motion', () => {
     expect(deals).toMatch(/<table class="rc-deals-table"[^>]*data-rc-watch=""/);
     expect(count(deals, /<tr style="--i:[0-4]"/g)).toBe(5);
     const at = [...deals.matchAll(/class="rc-deals-at" style="--at:([0-9.]+)"/g)].map((m) => Number(m[1]));
-    // The book's order, newest first: $300 million, $50, $955 billion, $35 million, $225 million.
-    const usd = [300e6, 50, 955e9, 35e6, 225e6];
+    // The book's order, largest first: $955 billion, $300 million, $225 million, $35 million, $50.
+    const usd = [955e9, 300e6, 225e6, 35e6, 50];
     expect(at).toHaveLength(5);
     at.forEach((got, i) => expect(got).toBeCloseTo((Math.log10(usd[i]!) - 1) / 12, 3));
     expect(count(deals, /class="rc-deals-run"/g)).toBe(5);
     expect(count(deals, /class="rc-deals-dot"/g)).toBe(5);
+  });
+
+  it('shows the same four things on every flag, in order, and hides the date and the way in on the axis only', async () => {
+    const { readFileSync } = await import('node:fs');
+    const css = readFileSync(new URL('../styles/deals.css', import.meta.url), 'utf8');
+    // The DOM keeps all six lines (the link's description is unchanged); the CSS shows name, amount, what, role.
+    for (const id of IDS) {
+      const from = deals.indexOf(`<div id="${id}" class="rc-deals-pin"`);
+      const pinHtml = deals.slice(from, deals.indexOf('class="rc-tick ', from));
+      const order = ['rc-ticket-parties', 'rc-ticket-amount', 'rc-ticket-what', 'rc-ticket-role'].map((c) => pinHtml.indexOf(c));
+      expect(order.every((i) => i > 0)).toBe(true);
+      expect(order).toEqual([...order].sort((a, b) => a - b));
+    }
+    expect(css).toMatch(/\.rc-deals-ticket :is\(\.rc-ticket-date, \.rc-ticket-go\) \{\s*display: none;/);
+    expect(css).not.toMatch(/data-tier\][^{]*:is\(\.rc-ticket-what, \.rc-ticket-role\) \{\s*display: none/);
+    expect(css).not.toMatch(/--ln: (4|5);/);
+    // The firm's role on RMH PMC's flag names Arasaka Corporation.
+    expect(text(deals.slice(deals.indexOf('<div id="rmh-pmc" class="rc-deals-pin"'))).split('rc-tick')[0]).toContain('with Arasaka Corporation');
   });
 
   it('keeps every amount readable once, as text, whatever rolls', () => {
@@ -230,11 +261,16 @@ describe('the transactions chapter, in motion', () => {
     expect(motion).toContain('.rc-deals-pin[data-rc-seen]');
     expect(motion).toContain('@keyframes rc-deals-unfurl');
     expect(motion).toContain('@keyframes rc-deals-ring');
-    // Nothing is left promoted at rest, nothing is scrubbed to the scroll position, and no layout property moves.
-    expect(motion).not.toMatch(/will-change|animation-timeline|scroll-timeline/);
+    // Nothing is scrubbed to the scroll position, and no layout property moves. The slips alone keep one layer, on a
+    // fine pointer, so the tape's start and stop do not promote and demote them.
+    expect(motion).not.toMatch(/animation-timeline|scroll-timeline/);
+    expect(count(css, /will-change/g)).toBe(1);
+    expect(css).toMatch(/@media \(pointer: fine\) \{\s*\.rmhc-root \.rc-deals-slip \{\s*will-change: transform;/);
     expect(motion).not.toMatch(/transition:[^;]*\b(width|height|inline-size|block-size|margin|padding|top|left|inset)\b/);
-    // The lean is a transform on the slip only while the hook has set its property, and flips with the direction.
-    expect(motion).toContain("[style*='--rc-lean'] .rc-deals-slip");
+    // The lean is a transform on the slip only while the hook has set its property on that slip (not on the chapter),
+    // takes no pointer while it is set, and flips with the direction.
+    expect(motion).toMatch(/\.rmhc-root \.rc-deals-slip\[style\*='--rc-lean'\] \{[^}]*pointer-events: none/);
+    expect(motion).not.toContain("[style*='--rc-lean'] .rc-deals-slip");
     expect(motion).toContain('rotateY(calc(var(--rc-lean, 0) * -14deg * var(--rc-dir, 1)))');
     expect(src).toContain('useLean(chapterRef)');
     expect(src).toContain("from './deals/useLean'");

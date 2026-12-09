@@ -2,8 +2,9 @@
  * The journey's Transactions chapter (Journey.tsx), at /rmh-capital/deals, in its own design: the deep log axis. x is
  * US dollars on a log scale: every transaction sits at its announced amount, to scale.
  *
- * 1. The lead: the chapter's word at page-title size and the five amounts, largest first (the largest on its own line,
- *    the other four in a row under it), each a link travelling to its ticket on the axis. No axis shows on it.
+ * 1. The lead: "Notable transactions" at page-title size and the three amounts of NOTABLE, largest first (the largest
+ *    on its own line, the other two in a row under it), each a link travelling to its ticket on the axis. No axis
+ *    shows on it. The chapter's own name, in the top bar and the capsule, stays "Transactions".
  * 2. The axis: one stretch per decade, every decade the same width (`--rc-dec`). Each carries its decade as a small
  *    axis label just above the line at its tick, the minor log ticks along it, and whatever the site has published in
  *    that range: a transaction as a ticket on a short staff planted at log10(amount), or a published figure of that
@@ -14,8 +15,10 @@
  *    On a desktop the stops are the overview, the four smaller tickets together (read as "$50 to $300 million"), the
  *    largest ticket (its amount) and the book; on a phone each ticket is a stop and
  *    its client is the readout. A ticket and its staff show only once the ticket is wholly on the screen, so the first
- *    stop never shows the next ticket cut at its edge (styles/deals.css).
- * 3. All transactions, newest first.
+ *    stop never shows the next ticket cut at its edge (styles/deals.css). Every flag carries the same four things, in
+ *    this order: the name, the amount, what it was, and the RMH business with its role. The date and the way in stay in
+ *    the DOM (the link's description) and are not shown on the axis (styles/deals.css).
+ * 3. All transactions, largest first: each row's rule runs to its amount, so the book is a ranking.
  *
  * The decade stretches carry no background of their own (the chapter is the deep ground), so a ticket that runs past
  * its decade into the next one is never painted over.
@@ -63,6 +66,10 @@ const isDesktop = () =>
   typeof window === 'undefined' || typeof window.matchMedia !== 'function' || window.matchMedia(DESKTOP).matches;
 const always = () => true;
 
+/** The transactions the first screen shows, largest first. A chosen list, not a rule (it is not "the three largest"):
+ *  the other two are on the axis and in the book. */
+const NOTABLE: readonly Deal['id'][] = ['nvidiamd', 'rmh-pmc', 'tibetan-buddhism'];
+
 /** How many transactions (the smallest first) one desktop stop shows together. */
 const TOGETHER = 4;
 
@@ -80,7 +87,7 @@ const placeOf = (usd: number) => Math.round(((Math.log10(usd) - 1) / 12) * 10000
 export function DealsChapter() {
   const { t, i18n } = useTranslation('c-rmh-capital');
   const axes = useAxes();
-  // The flags lean with the tape's speed (journey/deals/useLean.ts writes `--rc-lean` on the chapter). The chapter is
+  // The flags lean with the tape's speed (journey/deals/useLean.ts writes `--rc-lean` on each slip). The chapter is
   // found from its own heading: `Chapter` does not hand out its element, and this effect is declared first so the
   // hook's effect finds it.
   const chapterRef = useRef<HTMLElement | null>(null);
@@ -107,9 +114,11 @@ export function DealsChapter() {
     });
   };
 
-  // The book's order (newest first) and the axis's order (smallest first). The lead reads the other way, largest first.
+  // The axis's order (smallest first). The book and the lead read the other way, largest first.
   const book = DEAL_IDS.map((id) => getDeal(t, id));
   const bySize = [...book].sort((a, b) => DEAL_AMOUNT_USD[a.id] - DEAL_AMOUNT_USD[b.id]);
+  const largestFirst = [...bySize].reverse();
+  const notable = NOTABLE.map((id) => book.find((d) => d.id === id)!);
   const logOf = (d: Deal) => Math.log10(DEAL_AMOUNT_USD[d.id]);
 
   /** Two tickets whose staffs stand closer than this (in decades) would lie over each other, so the smaller one is set
@@ -303,19 +312,19 @@ export function DealsChapter() {
       tone="deep"
       className="rc-deals"
     >
-      {/* 1. The lead: the chapter's word and the five amounts */}
+      {/* 1. The lead: Notable transactions and their three amounts */}
       <Panel
         size="lead"
         tone="deep"
         className="rc-deals-lead"
         labelledBy="rc-deals-title"
-        tick={t('ax-deals-tick-lead', { defaultValue: 'Overview' })}
+        tick={t('ax-deals-tick-notable', { defaultValue: 'Notable transactions' })}
       >
         <Ink as="h2" id="rc-deals-title" tone="deep" className="rc-t-display rc-deals-h1">
-          {t('deals-title', { defaultValue: 'Transactions' })}
+          {t('deals-title-notable', { defaultValue: 'Notable transactions' })}
         </Ink>
-        <Columns as="ol" className="rc-deals-jump" label={t('ax-deals-jump-label-r3', { defaultValue: 'Transactions by size' })}>
-          {[...bySize].reverse().map((d, k) => (
+        <Columns as="ol" className="rc-deals-jump" label={t('ax-deals-jump-label-notable', { defaultValue: 'Notable transactions by size' })}>
+          {notable.map((d, k) => (
             <Column as="li" size="narrow" key={d.id} style={{ '--rank': k } as CSSProperties}>
               <a href={`#${d.id}`} className="rc-deals-jump-link" data-rc-watch="">
                 <Figure value={d.tomb.amount.value} unit={d.tomb.amount.unit} amount={DEAL_AMOUNT_USD[d.id]} size="large" roll />
@@ -334,7 +343,7 @@ export function DealsChapter() {
         </span>
       </Panel>
 
-      {/* 3. All transactions */}
+      {/* 3. All transactions, largest first */}
       <Panel tone="deep" size="screen" rest="edge" className="rc-deals-book" labelledBy="rc-deals-book-title" tick={t('ax-deals-tick-book-r3', { defaultValue: 'All transactions' })}>
         <Ink as="h2" id="rc-deals-book-title" tone="deep" className="rc-t-section rc-deals-book-h">
           {t('ax-deals-book-title-r3', { defaultValue: 'All transactions' })}
@@ -351,7 +360,7 @@ export function DealsChapter() {
             </tr>
           </thead>
           <tbody>
-            {book.map((d, i) => (
+            {largestFirst.map((d, i) => (
               <tr key={d.id} style={{ '--i': i } as CSSProperties}>
                 <td className="rc-t-axis rc-deals-when">
                   <time dateTime={d.iso}>{d.tomb.date}</time>
