@@ -651,17 +651,7 @@ html[data-jelly-motion='still'] [data-motion='pop']:not([data-state='closed']) {
    node for Radix all stand down, so Radix unmounts on close at once (no animation to wait for), and `usePopPresence`
    drops a menu in the same render. Unlayered, and `html[…] :is(…)` outranks each rule it stands down. */
 html[data-jelly-motion='still']
-  :is(
-    [data-slot='dialog-overlay'],
-    [data-slot='dialog-content'],
-    [data-slot='sheet-content'],
-    [data-motion='pop'],
-    [data-motion='rise'],
-    [data-motion='fade'],
-    .glass-scrim,
-    .surface-overlay,
-    .anchored-menu
-  ) {
+  :is([data-slot^='dialog-'], [data-slot^='sheet-'], [data-motion], .glass-scrim, .surface-overlay, .anchored-menu) {
   transition: none;
   animation: none;
 }

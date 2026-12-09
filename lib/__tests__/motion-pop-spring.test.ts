@@ -44,11 +44,10 @@ describe('reversible floating surfaces', () => {
     const rule = /html\[data-jelly-motion='still'\]\s*:is\(([^)]*(?:\([^)]*\)[^)]*)*)\)\s*\{\s*transition: none;\s*animation: none;\s*\}/.exec(CSS);
     expect(rule).not.toBeNull();
     for (const sel of [
-      "[data-slot='dialog-overlay']",
-      "[data-slot='dialog-content']",
-      "[data-motion='pop']",
-      "[data-motion='rise']",
-      "[data-motion='fade']",
+      // Every dialog and sheet slot (overlay and content), and every [data-motion] value (pop, rise, fade).
+      "[data-slot^='dialog-']",
+      "[data-slot^='sheet-']",
+      '[data-motion]',
       '.glass-scrim',
       '.surface-overlay',
       '.anchored-menu',

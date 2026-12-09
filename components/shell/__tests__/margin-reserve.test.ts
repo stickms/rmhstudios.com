@@ -37,10 +37,10 @@ describe('margin lists: a reserve of the rows this device last saw, from the fir
     expect(css).toMatch(/\.site-margin__reserve \{\s*display: none;/);
     expect(css).toMatch(/html\[data-margin-tags\] \.site-margin__reserve \{\s*display: contents;/);
     for (let n = 1; n < 5; n++)
-      expect(css).toContain(`html[data-margin-tags='${n}'] .site-margin__reserve [data-reserve='tags'] li:nth-child(n + ${n + 1})`);
+      expect(css).toContain(`html[data-margin-tags='${n}'] [data-reserve='tags'] li:nth-child(n + ${n + 1})`);
     for (let n = 1; n < 3; n++)
       expect(css).toContain(
-        `html[data-margin-people='${n}'] .site-margin__reserve [data-reserve='people'] li:nth-child(n + ${n + 1})`,
+        `html[data-margin-people='${n}'] [data-reserve='people'] li:nth-child(n + ${n + 1})`,
       );
   });
 
