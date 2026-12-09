@@ -45,6 +45,12 @@
   /* The blue as a ground for white words (the notice, a hovered button): #1a9fff under white is 2.82:1, this is 6.57:1
      (design.md section 1). */
   --stm-blue-ink: #0b5fa5;
+  /* The blue button's gradient, cyan to blue but dark enough for its white words: 5.31:1 at the start and 6.4:1 at the
+     end (the brighter --stm-blue-cyan to --stm-blue-deep it used was 2.12:1 to 4.19:1); 6.57:1 and 7.17:1 on hover. */
+  --stm-blue-btn-start: #0a6fb5;
+  --stm-blue-btn-end: #2457c9;
+  --stm-blue-btn-hover-start: #0b5fa5;
+  --stm-blue-btn-hover-end: #1f4fbf;
   /* A count beside a heading, on the raised shelf rows as well as the pane: --stm-muted is 3.82:1 on --stm-raised, this
      is 5.61:1 there and 4.58:1 on --stm-hover. */
   --stm-count-ink: #acb2b8;
@@ -730,14 +736,14 @@ html.ios-webkit .steam {
   background: rgba(255, 255, 255, 0.22);
 }
 .stm-btn-blue {
-  background: linear-gradient(90deg, var(--stm-blue-cyan) 0%, var(--stm-blue-deep) 100%);
+  background: linear-gradient(90deg, var(--stm-blue-btn-start) 0%, var(--stm-blue-btn-end) 100%);
   color: var(--stm-bright);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
+/* Hover darkens rather than brightens, so the white words keep their contrast. */
 .stm-btn-blue:hover {
-  filter: brightness(1.12);
-  background: linear-gradient(90deg, var(--stm-blue-cyan) 0%, var(--stm-blue-deep) 100%);
+  background: linear-gradient(90deg, var(--stm-blue-btn-hover-start) 0%, var(--stm-blue-btn-hover-end) 100%);
 }
 .stm-btn-play {
   min-height: 46px;

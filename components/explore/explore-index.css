@@ -186,9 +186,14 @@
    `min-block-size` in container units.
 
    A node is a 32px box centred on its point by `left`/`top` (--xi-half), not by `translate`, and carries no z-index:
-   so it is no stacking context of its own, and its mark and label stack in the map's (`contain: paint`) above every
-   node's hit area (::before, z 0). A mark always takes its own tap, wherever a neighbour's hit area reaches. The
-   web's stage (web/stage.ts) writes a `translate` only while the simulation moves the nodes. */
+   so it is no stacking context of its own, and its mark and label stack in the map's (`contain: paint`). The web's
+   stage (web/stage.ts) writes a `translate` only while the simulation moves the nodes.
+
+   The 32px box takes no pointer: only the mark (with its hit area, below) and a hub's name do. Neighbouring boxes
+   overlap on a phone, and Chromium's touch adjustment, which picks among every tappable box under the finger, chose a
+   neighbour's whole box over the small mark under the finger (a tap on a mark's centre opened its own node 27 times in
+   49 at 390px). With only the marks to choose from it picks the nearest mark: 49 in 49 at 390px, 48 at 360px (the one
+   left is a leaf under a hub's name, which takes the tap the reader sees). */
 .xi-node {
   --k: calc((100cqi - 2 * var(--xi-safe)) / 1000);
   --xi-half: 16px;
@@ -197,30 +202,34 @@
   top: calc(50% + (var(--ty) - var(--h) / 2) * var(--k) - var(--xi-half));
   display: grid;
   place-items: center;
-  /* A 32px box around a small mark, so the focus ring sits close to it; on a touch screen the hit area below takes
-     the touch target to 44px (design.md section 1) without making the ring or the look any larger. */
+  /* A 32px box around a small mark, so the focus ring sits close to it. */
   width: calc(2 * var(--xi-half));
   height: calc(2 * var(--xi-half));
   color: var(--xw-label);
   text-decoration: none;
   outline-offset: 2px;
+  pointer-events: none;
 }
-/* The touch target's hit area, centred on the mark, on a coarse pointer only (as `.hit-slop`). It sits under every
-   mark and label (z 0 against their 1 to 3), so where two areas overlap only the empty pool between the marks is
-   shared, never a mark. Where leaves sit closer than the target on a phone, the index and the sections under the map
-   list every item with a full-size row. */
-@media (pointer: coarse) {
-  .xi-node::before {
-    content: '';
-    position: absolute;
-    z-index: 0;
-    left: calc(50% - var(--site-touch-target) / 2);
-    top: calc(50% - var(--site-touch-target) / 2);
-    width: var(--site-touch-target);
-    height: var(--site-touch-target);
-    border-radius: 50%;
-    corner-shape: round;
-  }
+.xi-hub__mark,
+.xi-hub__label,
+.xi-leaf__dot,
+.xi-leaf__box {
+  pointer-events: auto;
+}
+/* Each mark's hit area: a 24px circle on its centre (the WCAG 2.2 target minimum). Not the 44px of design.md section 1:
+   circles that large cover the neighbours' marks on a phone, so a tap lands on the wrong node. Every node on the map is
+   also a full-size row in the index and the sections under it, which is the 44px path to each. */
+.xi-hub__mark::after,
+.xi-leaf__dot::after,
+.xi-leaf__box::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - 12px);
+  top: calc(50% - 12px);
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  corner-shape: round;
 }
 
 /* A hub's mark and name over the leaves', and a leaf's over every hit area; the leaf pointed at or focused over all. */
@@ -525,17 +534,18 @@
 }
 
 /* Explore's eight tabs in the reading column (520 to 640px from 1024, 640px from 1280: the one frame, owner
-   2026-12-08). From 1024px the capsule takes the column's width and each segment keeps 8px either side of its words
-   rather than 16, so the whole row fits on one line (it measured 694px with 16), and the spare room is shared out. A
-   longer translation that still does not fit scrolls with the edge fade, as every tab row does (components/ui/tabs.tsx).
-   Phones keep the shared scrolling row. */
+   2026-12-08). From 1024px the capsule takes the column's width and each segment keeps 4px either side of its words
+   rather than 16, and the spare room is shared out, so the English row fits on one line at 1024px (about 512px in the
+   520px column; 694px with 16, 567px with 8). A longer translation that still does not fit scrolls with the edge fade,
+   as every tab row does (components/ui/tabs.tsx). Each segment keeps its 44px floor. Phones keep the shared scrolling
+   row. */
 @media (min-width: 1024px) {
   .site-shell .explore-column [data-slot='liquid-tabs'][data-tab-appearance='rule'] {
     inline-size: 100%;
   }
   .site-shell .explore-column [data-slot='liquid-tabs'][data-tab-appearance='rule'] > * {
     flex: 1 0 auto;
-    padding-inline: 8px;
+    padding-inline: 4px;
   }
 }
 

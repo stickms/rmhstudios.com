@@ -1,4 +1,4 @@
-import { lazy, useId, type FormEvent } from 'react';
+import { lazy, Suspense, useId, type FormEvent } from 'react';
 import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { Search } from 'lucide-react';
@@ -9,7 +9,7 @@ import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { MarginActions } from './MarginActions';
 import { MarginFooter } from './MarginFooter';
 import { ShellAccount } from './ShellAccount';
-import { takeoverFor } from './margin-takeover';
+import { TakeoverRail, takeoverFor } from './margin-takeover';
 import { trackNotesMore } from './notes-more';
 import { useMarginSlotRef } from './margin-slot';
 
@@ -73,9 +73,11 @@ export function MarginColumn() {
   };
 
   if (takeover) {
-    // A section's own rail replaces the search and the lists; it is not rendered (or fetched) below 1280px. The account
-    // stays at the top, as on every page: the stem hides its own from 1280px, where the margin carries it.
-    const { Rail } = takeover;
+    // A section's own rail replaces the search and the lists. The account stays at the top, as on every page: the stem
+    // hides its own from 1280px, where the margin carries it. The rail is drawn on the server at every width (the
+    // margin is not displayed below 1280px), from the code its page has already loaded (`TakeoverRail`): gating it on
+    // the media query, or waiting for a lazy chunk, would leave the server's page or the hydrated one without it for a
+    // moment, so the column or the margin's dock would move when it arrived (and stay without it with scripting off).
     return (
       <>
         {sentinel}
@@ -87,11 +89,9 @@ export function MarginColumn() {
             <div className="site-margin__top site-margin__top--account">
               <ShellAccount />
             </div>
-            {displayed && (
-              <ArrivalSuspense>
-                <Rail />
-              </ArrivalSuspense>
-            )}
+            <Suspense>
+              <TakeoverRail takeover={takeover} />
+            </Suspense>
             <div ref={setSlot} className="site-margin__page" />
           </div>
           <MarginDock past={past} />

@@ -161,7 +161,9 @@ button.settings-row {
     inset-inline-start: calc(100% + var(--shell-gap, 24px));
     inline-size: 200px;
   }
-  /* The list says where you are, so the Back pill gives way to it. */
+}
+/* From 1024px the list (in the end track, then in the margin) says where you are, so the Back pill gives way to it. */
+@media (min-width: 1024px) {
   .site-main [data-slot='site-main-column']:has(.settings-nav) .page-heading__meta {
     display: none;
   }
@@ -174,16 +176,13 @@ button.settings-row {
 /* From 1280px a settings page keeps the one frame (owner, 2026-12-08: no page "wider than normal"): the stem where it
    always is, the 640px reading column where the feed's is, and the list of pages in the margin (a takeover,
    components/shell/margin-takeover.ts, SettingsMarginRail), under the account. The copy in the column stands down. The
-   margin's list arrives once the page has hydrated, so the Back pill gives way only once it is there. */
+   server draws the margin's list, so it is there in the first paint and nothing moves on hydration. */
 @media (min-width: 1280px) {
   .site-main .settings-nav {
     display: none;
   }
   .site-margin .settings-nav {
     display: block;
-  }
-  .site-shell__frame:has(.site-margin .settings-nav) .site-main [data-slot='site-main-column'] .page-heading__meta {
-    display: none;
   }
   /* In the margin the list scrolls with the margin's notes, which already keep it clear of the dock and reach 16px past
      the track (site-shell.css), so the rows' pools and focus rings stay whole. */

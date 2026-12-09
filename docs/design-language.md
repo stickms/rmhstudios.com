@@ -278,39 +278,41 @@ and each has its own document.
   (owner, 2026-12-08: catalogue pages read as wider than normal; their grids auto-fill to the column). On Explore the
   margin is quiet, the account and its dock only (`QUIET_MARGIN_PATHS`), as the column has its own search and Trending;
   the hero stacks, its square map across the column with the numbers under it, and its eight tabs share the column's
-  width with 8px either side of each label, so the row fits from 1024px. On a touch screen each map node's 44px hit area
-  sits under every mark, so a mark always takes its own tap. Explore's page title shows; its sections head at 21.25/600
-  with a muted count and a quiet "See all"; games and apps run as a sideways row of 4:5 art tiles that fades at the
-  inline end until it is scrolled there, with Previous and Next pills beside "See all" on a fine pointer from 1024px; on
-  the desktop the stem's sidebar carries the page's index under Explore (`ExploreSidebarIndex`; the current section a
-  pool droplet with `aria-current`) and the hero's own index hides, so the index is met once; the web map is a pool
-  whose `--xw-*` palette now derives from the theme (pool, ink, accent), which supersedes the navy panel of the
-  2026-12-05 edition spec. The store's eight kinds wrap from 1024px as a row of pool chips, the chosen one the pearl
-  droplet, rather than scroll half out of the column. Search is a 56px capsule; a hit is a title, a kind chip and a
-  muted line. Notifications group by day (Today, Yesterday, then the weekday and date) under a plain toolbar (filter,
-  Unread, a quiet "Mark all read"); each row is the actor's face with a 20px glyph badge for the kind, and an unread row
-  is a pool tint plus an accent dot and the words "Unread" for a screen reader; a run of unread rows joins into one pool
-  parted by hairlines. Messages is one row: search, an Unread switch (folder tabs instead when the reader has folders)
-  and a `…` for New chat, Mark all read, Away message and Manage folders. On a phone a conversation's head keeps the
-  call button and folds pin, mute, group call and chat options into a `…`; the thread scrolls inside its column and
-  never moves the page. A conversation's bubbles are 20px with a 6px tail at the speaker's corner, yours in ink and
-  theirs in pool; the composer is a pearl sheet. Sections is two pool lists of 56px rows with a 20px glyph and
-  hairlines; a tag page's title is a muted "#" and the tag.
+  width with 4px either side of each label, so the English row fits from 1024px (a longer translation scrolls with the
+  edge fade). On the map only the marks (each with a 24px hit area) and the hubs' names take a pointer, never a node's
+  32px box, so Chromium's touch adjustment picks the mark nearest the finger; every node is also a full-size row in the
+  index and the sections, the 44px path to it. Explore's page title shows; its sections head at 21.25/600 with a muted
+  count and a quiet "See all"; games and apps run as a sideways row of 4:5 art tiles that fades at the inline end until
+  it is scrolled there, with Previous and Next pills beside "See all" on a fine pointer from 1024px; on the desktop the
+  stem's sidebar carries the page's index under Explore (`ExploreSidebarIndex`; the current section a pool droplet with
+  `aria-current`) and the hero's own index hides, so the index is met once; the web map is a pool whose `--xw-*` palette
+  now derives from the theme (pool, ink, accent), which supersedes the navy panel of the 2026-12-05 edition spec. The
+  store's eight kinds wrap from 1024px as a row of pool chips, the chosen one the pearl droplet, rather than scroll half
+  out of the column. Search is a 56px capsule; a hit is a title, a kind chip and a muted line. Notifications group by
+  day (Today, Yesterday, then the weekday and date) under a plain toolbar (filter, Unread, a quiet "Mark all read");
+  each row is the actor's face with a 20px glyph badge for the kind, and an unread row is a pool tint plus an accent dot
+  and the words "Unread" for a screen reader; a run of unread rows joins into one pool parted by hairlines. Messages is
+  one row: search, an Unread switch (folder tabs instead when the reader has folders) and a `…` for New chat, Mark all
+  read, Away message and Manage folders. On a phone a conversation's head keeps the call button and folds pin, mute,
+  group call and chat options into a `…`; the thread scrolls inside its column and never moves the page. A
+  conversation's bubbles are 20px with a 6px tail at the speaker's corner, yours in ink and theirs in pool; the composer
+  is a pearl sheet. Sections is two pool lists of 56px rows with a 20px glyph and hairlines; a tag page's title is a
+  muted "#" and the tag.
 - **Meniscus pages B (owner, 2026-12-08; chunk 4).** Settings reads in the one column like every page, and its list of
   settings pages (`SettingsNav`, grouped as the index groups them; the current page a pool droplet with `aria-current`)
   stands in the frame's end track: from 1280px it is the margin (a margin takeover, `SettingsMarginRail`, under the
-  account), and from 1024px to 1279px, where that track is empty, it is a sticky list there. The hub, which is that
-  list, keeps the default margin; under 1024px the index page is the way in. Each settings group is a 15/600 title with
-  a muted line over one pool of 56px rows parted by hairlines, the control at the row's inline end; fields and selects
-  are 44px. The theme picker's cards are 20px with a hairline edge, and the chosen one has a 3.5px ink ring. The
-  Editions numbering of stations ("01 Look" and its hairline) is gone. A `t-meta` line is the body face at 13.6/20; DM
-  Mono is for code. An empty state is a ripple: a 64px ring round a 12px ink droplet over the title and a balanced line.
-  A tag (`Badge`) is a 12px pill on pool-2, and a status tag keeps its rim and glyph. Directory rows (communities,
-  rings, packs) lead with a squircle tile on pool-2 holding the icon or the first letter; a community's head puts Join
-  (the ink droplet until joined) and Members first, its announcements are one pool, and its composer is the feed's row
-  composer. Lists, feeds, follows and history are rows on hairlines with 32px faces and 15/600 names; history names its
-  kinds in words (Videos, Songs, Games, Reading, News). Quotes and the roadmap lost their mono counters and numbered
-  gutter.
+  account; drawn by the server so nothing moves on hydration, and scrolled so the current page's row is in sight), and
+  from 1024px to 1279px, where that track is empty, it is a sticky list there. The hub, which is that list, keeps the
+  default margin; under 1024px the index page is the way in. Each settings group is a 15/600 title with a muted line
+  over one pool of 56px rows parted by hairlines, the control at the row's inline end; fields and selects are 44px. The
+  theme picker's cards are 20px with a hairline edge, and the chosen one has a 3.5px ink ring. The Editions numbering of
+  stations ("01 Look" and its hairline) is gone. A `t-meta` line is the body face at 13.6/20; DM Mono is for code. An
+  empty state is a ripple: a 64px ring round a 12px ink droplet over the title and a balanced line. A tag (`Badge`) is a
+  12px pill on pool-2, and a status tag keeps its rim and glyph. Directory rows (communities, rings, packs) lead with a
+  squircle tile on pool-2 holding the icon or the first letter; a community's head puts Join (the ink droplet until
+  joined) and Members first, its announcements are one pool, and its composer is the feed's row composer. Lists, feeds,
+  follows and history are rows on hairlines with 32px faces and 15/600 names; history names its kinds in words (Videos,
+  Songs, Games, Reading, News). Quotes and the roadmap lost their mono counters and numbered gutter.
 - **MJify** (`docs/superpowers/specs/2026-12-06-mjify-design.md`, `features/mjify/`). After 10 s without input (the page
   is prepared from 8 s) the centre of the screen morphs; any input reverses it within 700 ms. It does not run under
   Still or reduced motion, Data Saver, low-end hardware or an automated browser.

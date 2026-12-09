@@ -1,9 +1,10 @@
-import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
+import { createElement, lazy, type ComponentType, type LazyExoticComponent } from 'react';
 
 /**
  * A section that owns the shell's margin column (Steel L6) instead of the default search and lists. The margin is
  * still the shell's one grid track; only what is inside it changes, chosen by the route's path so the server HTML and
- * the first client render agree. The rail is its own lazy chunk, fetched only where the margin is displayed.
+ * the first client render agree. The rail is its own lazy chunk, drawn on the server at every width so the page never
+ * moves when it arrives (the section's page has already loaded its code; the margin is not displayed below 1280px).
  *
  * Add a section here, not a branch in `MarginColumn`.
  */
@@ -29,6 +30,24 @@ export const MARGIN_TAKEOVERS: readonly MarginTakeover[] = [
     Rail: lazy(() => import('@/components/settings/SettingsMarginRail')),
   },
 ];
+
+/**
+ * The rails the section's own page module has already loaded, by prefix. The section registers its rail when its page
+ * module is evaluated, which the router does before the server renders and before the client hydrates, so the margin
+ * draws it at once in both and never suspends: a lazy rail that suspended on the client fell back to nothing for a
+ * moment after hydration, and the margin's dock jumped up and back. The lazy `Rail` is the fallback for a navigation
+ * that renders the margin before the page's module has loaded.
+ */
+const loadedRails = new Map<string, ComponentType>();
+
+export function registerTakeoverRail(prefix: string, Rail: ComponentType) {
+  loadedRails.set(prefix, Rail);
+}
+
+/** The takeover's rail: the loaded one if its section has registered it, else the lazy chunk. */
+export function TakeoverRail({ takeover }: { takeover: MarginTakeover }) {
+  return createElement(loadedRails.get(takeover.prefix) ?? takeover.Rail);
+}
 
 export function takeoverFor(pathname: string): MarginTakeover | null {
   const path = pathname.replace(/\/$/, '') || '/';

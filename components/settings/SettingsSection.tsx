@@ -1,7 +1,9 @@
 import './settings.css';
+import { useEffect, useRef } from 'react';
 import { Link, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { useSession } from '@/components/Providers';
+import { registerTakeoverRail } from '@/components/shell/margin-takeover';
 import { Spine } from '@/components/ui/spine';
 import { SETTINGS_DESTINATIONS, type SettingsGroup } from '@/lib/settings-nav';
 import { cn } from '@/lib/utils';
@@ -58,10 +60,18 @@ export function SettingsNav() {
   const signedIn = !!session?.user;
   const text = settingsNavText(t);
   const visible = SETTINGS_DESTINATIONS.filter((d) => signedIn || !d.requiresAuth);
+  const navRef = useRef<HTMLElement>(null);
+  // The list is taller than the margin's notes (or the end track's own scroller) on a short window, so the current page
+  // can sit below the fold. Bring its row into view whenever the page changes, inside whichever box scrolls it.
+  useEffect(() => {
+    const row = navRef.current?.querySelector<HTMLElement>('.site-sidebar__link[aria-current="page"]');
+    if (row) revealInScroller(row);
+  }, [pathname, signedIn]);
   return (
-    <nav className="settings-nav" aria-label={t('settings-nav-label', { defaultValue: 'Settings pages' })}>
+    <nav ref={navRef} className="settings-nav" aria-label={t('settings-nav-label', { defaultValue: 'Settings pages' })}>
       <div className="settings-nav__pool">
-        <Link to="/settings" className="settings-nav__home">
+        {/* Exact, so the home link is not a second `aria-current="page"` on every settings page. */}
+        <Link to="/settings" activeOptions={{ exact: true }} className="settings-nav__home">
           {t('settings-title', { defaultValue: 'Settings' })}
         </Link>
         <ul className="site-sidebar__list">
@@ -85,6 +95,28 @@ export function SettingsNav() {
       </div>
     </nav>
   );
+}
+
+// Every settings page imports this module, so the margin's takeover (components/shell/margin-takeover.ts) has the list
+// before the server renders and before the client hydrates, and draws it without suspending.
+registerTakeoverRail('/settings', SettingsNav);
+
+/**
+ * Scroll the nearest box that scrolls `row` (never the window) so the row stands whole in it, in the middle when it was
+ * out of sight; a row already in sight does not move. Instant, so it is still under reduced motion.
+ */
+function revealInScroller(row: HTMLElement) {
+  // The copy that is not displayed at this width has no box.
+  if (!row.getClientRects().length) return;
+  for (let box = row.parentElement; box && box !== document.body; box = box.parentElement) {
+    const overflow = getComputedStyle(box).overflowY;
+    if ((overflow !== 'auto' && overflow !== 'scroll') || box.scrollHeight <= box.clientHeight) continue;
+    const r = row.getBoundingClientRect();
+    const b = box.getBoundingClientRect();
+    if (r.top >= b.top && r.bottom <= b.bottom) return;
+    box.scrollTop += r.top - b.top - (b.height - r.height) / 2;
+    return;
+  }
 }
 
 export function SettingsSection({
