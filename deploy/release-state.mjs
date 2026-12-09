@@ -102,7 +102,9 @@ export function recordSteps(dir, id, sha, lines, now = Date.now()) {
   if (state.sha !== sha) throw new Error('Release SHA cannot change');
   if (TERMINAL_PHASES.has(state.phase)) throw new Error(`Release already ended (${state.phase}); refusing ${steps.length} steps`);
   if (steps.length === 0) return state;
-  state.steps = [...(state.steps ?? []), ...steps];
+  // Background jobs (the niced best-effort tail among them) append to the batch file as they end, and one can be
+  // descheduled between reading the clock and writing its line: keep the journal in the order the steps ended.
+  state.steps = [...(state.steps ?? []), ...steps].sort((a, b) => a.at - b.at);
   atomicWrite(dir, id, state);
   return state;
 }

@@ -155,6 +155,15 @@ describe('durable release fencing', () => {
       { name: 'fetch-code', seconds: 2, at: 3000 },
       { name: 'migration-check', seconds: 4, at: 9000 },
     ]);
+    // A niced background job can append its line after a later step's: the journal keeps them by end time.
+    recordSteps(dir, 'release-a', first, ['health-join 1 9800', 'best-effort-tail 6 9500', 'vhost-sync 1 9900']);
+    expect(readState(dir, 'release-a')?.steps.map((s: { name: string }) => s.name)).toEqual([
+      'fetch-code',
+      'migration-check',
+      'best-effort-tail',
+      'health-join',
+      'vhost-sync',
+    ]);
     expect(() => recordSteps(dir, 'release-a', second, ['x 1 1'])).toThrow('SHA cannot change');
     expect(() => recordSteps(dir, 'release-missing', first, ['x 1 1'])).toThrow('Unknown release');
     recordRelease(dir, 'release-a', first, 'fail');
