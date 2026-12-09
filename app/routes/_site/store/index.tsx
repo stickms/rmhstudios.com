@@ -14,8 +14,8 @@
  * Anatomy (the same on every tab): the page title with the viewer's coin
  * balance beside it as a quiet fact and a link to the wallet, the four sections
  * as `PageTabs`, then the section. It sits in the shell's one reading column with
- * the margin beside it, like the feed; the product grid fills the column with as
- * many cards as fit.
+ * the margin beside it, like the feed (owner, 2026-12-08: no catalogue page "wider
+ * than normal"); the product grid auto-fills, so it re-flows to the column.
  * The balance is the loader's: every purchase invalidates the route, so the
  * header, the grid and the dialogs read one number.
  *

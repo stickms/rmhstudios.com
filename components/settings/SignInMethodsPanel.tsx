@@ -399,8 +399,8 @@ export function SignInMethodsPanel({ linkError }: { linkError?: string | undefin
         </div>
       ) : (
         <div className={cn(arrival)}>
-          {/* The account's email. */}
-          <div className="settings-row">
+          {/* The account's email. Its words are an address, so the buttons move under them before it would break. */}
+          <div className="settings-row settings-row--long-text">
             <div className="settings-row__text">
               <p className="settings-row__name">
                 {t('signin-methods-email', {
