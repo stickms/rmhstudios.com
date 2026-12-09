@@ -1035,22 +1035,24 @@ describe('the deploy gate', () => {
  * plays the loser of that race.
  */
 describe('the candidate smoke test’s database start', () => {
-  function startPostgres(behaviour: 'ok' | 'taken' | 'broken') {
+  /** `late`: the winner's container becomes inspectable only on the third try (run 48197479893 failed on that). */
+  function startPostgres(behaviour: 'ok' | 'taken' | 'late' | 'broken') {
     const dir = mkdtempSync(resolve(tmpdir(), 'rmh-smoke-pg-'));
     writeFileSync(
       resolve(dir, 'docker'),
       `#!/bin/bash
 case "$1:${behaviour}" in
   run:ok) echo 0123abcd ;;
-  run:taken|run:broken) echo 'docker: Error response from daemon: Conflict. The container name "/x" is already in use.' >&2; exit 125 ;;
+  run:taken|run:late|run:broken) echo 'docker: Error response from daemon: Conflict. The container name "/x" is already in use.' >&2; exit 125 ;;
   inspect:taken) echo '[{}]' ;;
+  inspect:late) n=$(cat "${dir}/n" 2>/dev/null || echo 0); echo $((n + 1)) > "${dir}/n"; [ "$n" -ge 2 ] ;;
   inspect:*) exit 1 ;;
 esac
 `,
       { mode: 0o755 },
     );
     return spawnSync('bash', [resolve(root, 'scripts/ci/candidate-smoke.sh'), 'prepare'], {
-      env: { PATH: `${dir}:/usr/bin:/bin`, IMAGE_WEB: 'ghcr.io/o/app', IMAGE_FULL: 'ghcr.io/o/app-full', GIT_SHA: 'candidate-0123456789ab' },
+      env: { PATH: `${dir}:/usr/bin:/bin`, PG_CONTAINER_WAIT_SECONDS: '4', IMAGE_WEB: 'ghcr.io/o/app', IMAGE_FULL: 'ghcr.io/o/app-full', GIT_SHA: 'candidate-0123456789ab' },
       encoding: 'utf8',
     });
   }
@@ -1061,6 +1063,12 @@ esac
 
   it('takes the container a concurrent start created as the one wanted', () => {
     const result = startPostgres('taken');
+    expect(result.status).toBe(0);
+    expect(result.stderr).toBe('');
+  });
+
+  it('waits for the winner’s container to become inspectable', () => {
+    const result = startPostgres('late');
     expect(result.status).toBe(0);
     expect(result.stderr).toBe('');
   });
