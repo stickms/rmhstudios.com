@@ -7,8 +7,10 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 )
@@ -98,20 +100,20 @@ func (w *WebhookNotifier) Run(ctx context.Context) {
 }
 
 // deliver POSTs one notification to one URL, retrying once on failure.
-func (w *WebhookNotifier) deliver(ctx context.Context, url string, n Notification) {
-	body, err := w.payload(url, n)
+func (w *WebhookNotifier) deliver(ctx context.Context, target string, n Notification) {
+	body, err := w.payload(target, n)
 	if err != nil {
 		return
 	}
 	for attempt := 0; attempt < 2; attempt++ {
-		req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, target, bytes.NewReader(body))
 		if err != nil {
 			return
 		}
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("User-Agent", "rmh-status-webhook/1.0")
 		req.Header.Set("X-Status-Event", n.Event)
-		if w.Secret != "" && webhookFlavor(url) == "generic" {
+		if w.Secret != "" && webhookFlavor(target) == "generic" {
 			req.Header.Set("X-Status-Signature", "sha256="+SignPayload(w.Secret, body))
 		}
 		resp, err := w.Client.Do(req)
@@ -131,9 +133,25 @@ func (w *WebhookNotifier) deliver(ctx context.Context, url string, n Notificatio
 			continue
 		}
 		if w.Logger != nil {
-			w.Logger.Warn("status: webhook delivery failed", "event", n.Event, "error", err)
+			// A transport error (*url.Error) quotes the whole request URL, and a Discord or Slack
+			// webhook URL carries its secret token in the path: log the cause and the host only.
+			var ue *url.Error
+			if errors.As(err, &ue) {
+				err = ue.Err
+			}
+			w.Logger.Warn("status: webhook delivery failed", "event", n.Event, "webhook", webhookLabel(target), "error", err)
 		}
 	}
+}
+
+// webhookLabel names a webhook for logs without its secret: the flavour and the
+// host, never the path, query or userinfo.
+func webhookLabel(raw string) string {
+	host := "?"
+	if u, err := url.Parse(raw); err == nil && u.Hostname() != "" {
+		host = u.Hostname()
+	}
+	return webhookFlavor(raw) + ":" + host
 }
 
 // SignPayload is the hex HMAC-SHA256 of body under secret.

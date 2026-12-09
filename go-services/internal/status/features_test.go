@@ -3,6 +3,8 @@ package status
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -524,6 +526,39 @@ func TestWebhookPayloads(t *testing.T) {
 	slack, _ := n.payload("https://hooks.slack.com/services/x", Notification{Event: "incident.resolved", Incident: inc})
 	if !strings.Contains(string(slack), `"text":"*Resolved: API down*`) {
 		t.Errorf("slack payload wrong: %s", slack)
+	}
+}
+
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+type capturingWarner struct{ lines []string }
+
+func (c *capturingWarner) Info(string, ...any) {}
+func (c *capturingWarner) Warn(msg string, args ...any) {
+	c.lines = append(c.lines, fmt.Sprint(append([]any{msg}, args...)...))
+}
+
+// A transport failure must not write the webhook URL to the logs: a Discord or
+// Slack webhook URL carries its token in the path.
+func TestWebhookFailureLogOmitsTheURL(t *testing.T) {
+	const hook = "https://discord.com/api/webhooks/1234/SECRETTOKEN"
+	log := &capturingWarner{}
+	n := NewWebhookNotifier([]string{hook}, "", "https://status.example", log)
+	n.Client = &http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
+		return nil, errors.New("connection reset")
+	})}
+	n.deliver(context.Background(), hook, Notification{Event: "incident.created", Incident: &Incident{ID: "a", Title: "x"}})
+	if len(log.lines) != 1 {
+		t.Fatalf("want one warning, got %q", log.lines)
+	}
+	got := log.lines[0]
+	if strings.Contains(got, "SECRETTOKEN") || strings.Contains(got, "/api/webhooks") {
+		t.Fatalf("warning leaks the webhook URL: %s", got)
+	}
+	if !strings.Contains(got, "discord:discord.com") || !strings.Contains(got, "connection reset") {
+		t.Fatalf("warning lost the host or cause: %s", got)
 	}
 }
 
