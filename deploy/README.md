@@ -176,8 +176,10 @@ time. It is contained as follows, and it is still a wider exposure than before:
   builtins only. No job that runs dependency code sees either secret;
 - forks get no secrets, so a fork's pull request sends nothing; the job also checks the pull request is from this
   repository;
-- the step only ever builds an `action: 'prefetch'` body. The listener lets a prefetch name digests only (the
-  repositories are its own), pulls and tags, never deploys, never touches a container or a release tag;
+- the step only ever builds an `action: 'prefetch-pr'` body. The listener lets a prefetch name digests only (the
+  repositories are its own), pulls and tags, never deploys, never touches a container or a release tag. The action is
+  separate from a merge's `prefetch` so that a listener not yet restarted after this change ignores it (an unknown
+  push, `200 Ignored`) instead of running it as a merge prefetch with no cap and no giving way to a deploy;
 - what remains: anyone who can change `candidate-image.yml` in a same-repository pull request (people with write
   access) could make that job sign any request, including a release trigger, before review. That was already true:
   `WEBHOOK_SECRET` is a repository secret, not an environment secret, so any workflow a same-repository branch adds

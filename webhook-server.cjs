@@ -148,17 +148,26 @@ http
          Best effort and fire-and-forget: the script waits its turn behind another prefetch, skips when disk is short,
          never touches a container or a release tag, and records nothing in the release journal. Only the digests
          come from the request (strictly validated); the repositories are this listener's own (PREFETCH_IMAGES).
-         Two kinds of request, told apart by the release id:
+         Two kinds of request, told apart by the action and the release id:
+           action=prefetch
            release-prefetch-<run>-<attempt>          a merge's release (deploy.yml);
+           action=prefetch-pr
            release-prefetch-pr<n>-<run>-<attempt>    a pull request's tested candidate, before it merges
                                                      (candidate-image.yml), tagged in that pull request's own namespace;
            release-prefetch-pr<n>-drop-<run>-<attempt> with `drop: true`: the pull request closed unmerged
                                                      (candidate-prefetch-drop.yml), or merged and its release ran
                                                      (deploy.yml release-completion), so remove its prefetch tags.
-                                                     It removes nothing else and pulls nothing. */
-      if (payload.action === 'prefetch') {
+                                                     It removes nothing else and pulls nothing.
+         A pull request's requests use their own action so that a listener from before them (this file is updated by
+         hand, deploy/README.md) ignores them as an unknown push instead of running them as a merge's prefetch, with
+         no cap and no giving way to a deploy. */
+      if (payload.action === 'prefetch' || payload.action === 'prefetch-pr') {
         const prMatch = /^release-prefetch-pr(\d{1,10})-(drop-)?(\d{1,18})-\d{1,6}$/.exec(releaseId);
         const runMatch = /^release-prefetch-(\d{1,18})-\d{1,6}$/.exec(releaseId);
+        if ((payload.action === 'prefetch-pr') !== Boolean(prMatch)) {
+          res.writeHead(400);
+          return res.end('A pull request prefetch (release-prefetch-pr<n>-…) uses action=prefetch-pr, and only it does');
+        }
         const drop = payload.drop === true;
         if (drop !== Boolean(prMatch && prMatch[2])) {
           res.writeHead(400);

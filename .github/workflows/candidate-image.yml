@@ -552,7 +552,9 @@ jobs:
               # The digests the statuses will name are build's: test must have tested exactly those, on this tree.
               [[ "$TREE" =~ ^[0-9a-f]{40}$ ]] || fail "unexpected tree '${TREE}'"
               [ "$TESTED_TREE" = "$TREE" ] || fail "test tested tree '${TESTED_TREE}', build built ${TREE}"
-              same() { [ -n "$2" ] && [ "$2" = "$3" ] || fail "test tested $1 '$3', build pushed '$2'"; }
+              # Different digests: build ran again without test (a re-run of build alone, or a build that ran out of
+              # time after its upload). "Re-run failed jobs" would re-run only this job, so say what does work.
+              same() { [ -n "$2" ] && [ "$2" = "$3" ] || fail "test tested $1 '$3', build pushed '$2' (build ran again without test; re-run all jobs)"; }
               same web "$WEB" "$TESTED_WEB"
               same full "$FULL" "$TESTED_FULL"
               same exchange "$EXCHANGE" "$TESTED_EXCHANGE" ;;
@@ -594,7 +596,7 @@ jobs:
       # sets, and drops them when it closes unmerged (candidate-prefetch-drop.yml) or when a release ships them.
       # Signed with the release webhook's own secret (the owner chose one key, 2026-12-09), so this is the only job
       # in a pull_request workflow that gets WEBHOOK_SECRET and DEPLOY_WEBHOOK_URL: it checks out nothing and runs no
-      # repository code, and it only ever sends action=prefetch. The trade-off: a same-repository pull request that
+      # repository code, and it only ever sends action=prefetch-pr. The trade-off: a same-repository pull request that
       # edits this workflow could read the secret and sign a deploy request, as it could already read any repository
       # secret; forks get no secrets and send nothing (deploy/README.md, "Pre-merge prefetch"). Best effort: no
       # secret, no approval, a moved head or any error is a quiet skip, and the step never fails the check.
@@ -641,7 +643,7 @@ jobs:
             }
             if (!ready) return say('neither auto-merge nor an approval yet; skipped (the merge prefetches instead).');
             const body = JSON.stringify({
-              action: 'prefetch',
+              action: 'prefetch-pr',
               release_id: `release-prefetch-pr${e.PR_NUMBER}-${e.GITHUB_RUN_ID}-${Number(e.GITHUB_RUN_ATTEMPT) || 1}`,
               web_digest: e.WEB,
               full_digest: e.FULL,

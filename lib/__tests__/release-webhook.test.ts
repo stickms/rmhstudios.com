@@ -312,7 +312,10 @@ describe('image prefetch', () => {
   });
 
   it('tags a pull request’s prefetch in its own namespace, by the pull request the release id names', async () => {
-    expect((await post(body('release-prefetch-pr12-555-1', { exchange_digest: exchange }))).status).toBe(202);
+    // A pull request's prefetch is its own action, so a listener from before it ignores it; the two never mix.
+    expect((await post(body('release-prefetch-pr12-554-1', { exchange_digest: exchange }))).status).toBe(400);
+    expect((await post(body('release-prefetch-556-1', { action: 'prefetch-pr' }))).status).toBe(400);
+    expect((await post(body('release-prefetch-pr12-555-1', { action: 'prefetch-pr', exchange_digest: exchange }))).status).toBe(202);
     const lines = await prefetches('555|');
     expect(lines.filter((line) => line.startsWith('555|'))).toEqual([
       `555|registry.test/own/web@${web} registry.test/own/full@${full} registry.test/own/exchange@${exchange}|pr=12`,
@@ -322,11 +325,12 @@ describe('image prefetch', () => {
   });
 
   it('drops a pull request’s prefetch only on a drop request, which pulls nothing', async () => {
-    const drop = (id: string, extra: Record<string, unknown> = {}) => ({ action: 'prefetch', drop: true, release_id: id, ...extra });
+    const drop = (id: string, extra: Record<string, unknown> = {}) => ({ action: 'prefetch-pr', drop: true, release_id: id, ...extra });
     // A drop must name a pull request in the drop form, and only a drop may use that form.
     expect((await post(drop('release-prefetch-600-1'))).status).toBe(400);
     expect((await post(drop('release-prefetch-pr13-601-1'))).status).toBe(400);
-    expect((await post(body('release-prefetch-pr13-drop-602-1'))).status).toBe(400);
+    expect((await post(body('release-prefetch-pr13-drop-602-1', { action: 'prefetch-pr' }))).status).toBe(400);
+    expect((await post(drop('release-prefetch-pr13-drop-606-1', { action: 'prefetch' }))).status).toBe(400);
     expect((await post(drop('release-prefetch-pr13-drop-603-1', { drop: 'yes' }))).status).toBe(400);
     expect((await post(drop('release-prefetch-pr13-drop-604-1'), false)).status).toBe(401);
     // Digests in a drop are ignored: it never pulls.
@@ -406,7 +410,7 @@ describe('image prefetch', () => {
       for (const script of [prefetchStep.run!, dropStep.run!]) {
         expect(script).not.toContain('${{');
         expect(script).not.toMatch(/require\('(?!node:)/);
-        expect(script.match(/action: '[a-z]+'/g)).toEqual(["action: 'prefetch'"]);
+        expect(script.match(/action: '[a-z-]+'/g)).toEqual(["action: 'prefetch-pr'"]);
       }
     });
 
@@ -484,8 +488,8 @@ describe('image prefetch', () => {
       await gh.close();
       await new Promise((done) => capture.close(done));
       expect(bodies.map(({ body: text }) => JSON.parse(text))).toEqual([
-        { action: 'prefetch', release_id: 'release-prefetch-pr21-7300-2', web_digest: web, full_digest: full, exchange_digest: exchange },
-        { action: 'prefetch', drop: true, release_id: 'release-prefetch-pr21-drop-7301-1' },
+        { action: 'prefetch-pr', release_id: 'release-prefetch-pr21-7300-2', web_digest: web, full_digest: full, exchange_digest: exchange },
+        { action: 'prefetch-pr', drop: true, release_id: 'release-prefetch-pr21-drop-7301-1' },
       ]);
       for (const { body: text, signature } of bodies) expect(signature).toBe(`sha256=${createHmac('sha256', secret).update(text).digest('hex')}`);
     });
@@ -576,7 +580,7 @@ describe('image prefetch', () => {
       expect((await prefetches('--drop-pr 88')).filter((line) => line.includes('--drop-pr 88'))).toHaveLength(1);
       const sent: unknown[] = [];
       await requestPrefetchDrop(env(), async (payload: unknown) => (sent.push(payload), { status: 202, text: 'Dropping' }), () => {});
-      expect(sent).toEqual([{ action: 'prefetch', drop: true, release_id: 'release-prefetch-pr88-drop-9100-2' }]);
+      expect(sent).toEqual([{ action: 'prefetch-pr', drop: true, release_id: 'release-prefetch-pr88-drop-9100-2' }]);
     });
 
     it('is a quiet no-op without a pull request or the secrets, and never throws', async () => {

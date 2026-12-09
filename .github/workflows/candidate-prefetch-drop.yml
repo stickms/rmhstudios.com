@@ -6,7 +6,7 @@
 # pull requests' sets are kept, and every prefetch tag expires after two hours.
 #
 # Same trust as candidate-image's final job (deploy/README.md, "Pre-merge prefetch"): this job checks out nothing and
-# runs no repository code, it holds no write permission, and it only ever sends action=prefetch with `drop: true`,
+# runs no repository code, it holds no write permission, and it only ever sends action=prefetch-pr with `drop: true`,
 # which the listener turns into removing that pull request's prefetch tags and nothing else. A missing secret, a
 # listener that cannot be reached or any error is a quiet skip.
 name: candidate-prefetch-drop
@@ -37,7 +37,7 @@ jobs:
             if (!e.DEPLOY_WEBHOOK_URL || !e.WEBHOOK_SECRET) return say('the webhook secrets are not available here; skipped.');
             if (!/^[0-9]{1,10}$/.test(e.PR_NUMBER || '') || !/^[0-9]{1,18}$/.test(e.GITHUB_RUN_ID || '')) return say('unexpected inputs; skipped.');
             const body = JSON.stringify({
-              action: 'prefetch',
+              action: 'prefetch-pr',
               drop: true,
               release_id: `release-prefetch-pr${e.PR_NUMBER}-drop-${e.GITHUB_RUN_ID}-${Number(e.GITHUB_RUN_ATTEMPT) || 1}`,
             });

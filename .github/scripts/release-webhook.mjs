@@ -115,7 +115,7 @@ export async function requestPrefetch(env = process.env, request = webhookReques
  * After the release ships, asks the host to drop the prefetch candidate-image.yml made for the pull request merged as
  * this commit (`prefetch-images.sh --drop-pr`): when main rebuilt its images (promotion said no), deploy.sh's
  * `consumed` rule never matches that pull request's digests, and the set would hold a slot of the host's few until it
- * expired. A promoted release consumed it already, and this finds nothing. It only ever sends action=prefetch with
+ * expired. A promoted release consumed it already, and this finds nothing. It only ever sends action=prefetch-pr with
  * `drop: true`, which removes that pull request's prefetch tags and nothing else, never while a deploy holds its lock.
  * Best effort like requestPrefetch: it never throws. Returns accepted, skipped, refused or error.
  */
@@ -131,7 +131,7 @@ export async function requestPrefetchDrop(env = process.env, request = webhookRe
       return 'skipped';
     }
     const id = `release-prefetch-pr${env.PR_NUMBER}-drop-${env.GITHUB_RUN_ID}-${env.GITHUB_RUN_ATTEMPT}`;
-    const result = await request({ action: 'prefetch', drop: true, release_id: id }, env, { anyStatus: true, timeoutMs: 15_000 });
+    const result = await request({ action: 'prefetch-pr', drop: true, release_id: id }, env, { anyStatus: true, timeoutMs: 15_000 });
     say(`HTTP ${result.status} ${result.text.slice(0, 120)}`);
     return result.status === 202 ? 'accepted' : 'refused';
   } catch (error) {
