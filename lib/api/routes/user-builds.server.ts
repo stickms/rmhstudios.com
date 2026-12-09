@@ -18,6 +18,8 @@ import { createBuildSchema } from '@/lib/user-builds-schema';
 import { buildCardSelect } from '@/lib/user-builds-list';
 import { userDisplaySelect, resolveUser } from '@/lib/user-display';
 import { getAuthenticatedUser } from '@/lib/rmhcode-auth';
+import { getActiveBan } from '@/lib/admin-audit.server';
+import { refusalBody } from '@/lib/errors/codes';
 import { isTrackableTitle } from '@/lib/games/route-match';
 import { buildEngagement } from '@/lib/ranking/best';
 import { inIdOrder, rankPage, RANK_CANDIDATE_CAP } from '@/lib/ranking/rank-page';
@@ -242,6 +244,11 @@ export const route = apiRoute('/api/user-builds', {
 
     if (!userId) {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    // `auth: 'none'` (the CLI token path) means the wrapper's site-ban gate never sees
+    // this caller, so a banned account is refused here before it can publish.
+    if (await getActiveBan(userId)) {
+      return Response.json(refusalBody('ACCOUNT_SUSPENDED'), { status: 403 });
     }
 
     // Rate limit: 5 builds per hour

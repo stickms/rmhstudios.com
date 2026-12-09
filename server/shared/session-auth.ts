@@ -108,6 +108,12 @@ export type SessionLookup =
   | { status: 'no_token' }
   | { status: 'not_found' }
   | { status: 'expired' }
+  /**
+   * The session is live but its user is under a site ban. A ban deletes the user's sessions,
+   * but signing in again is allowed (standing, appeal), so the hubs check it here: socket-server
+   * treats it as anonymous, rmhbox/rmhtube refuse it like any other non-`ok` result.
+   */
+  | { status: 'banned' }
   /** No DATABASE_URL (and no injected pool): nothing can be validated. */
   | { status: 'unavailable' };
 
@@ -167,7 +173,7 @@ export function createSessionAuth(opts: SessionAuthOptions): SessionAuth {
       if (!db) return { status: 'unavailable' };
 
       const result = await db.query(
-        `SELECT s."userId", s."expiresAt", u."name", u."image"
+        `SELECT s."userId", s."expiresAt", u."name", u."image", u."bannedUntil"
          FROM "session" s
          JOIN "user" u ON u."id" = s."userId"
          WHERE s."token" = $1
@@ -179,6 +185,8 @@ export function createSessionAuth(opts: SessionAuthOptions): SessionAuth {
       const row = result.rows[0];
       const expiresAt = new Date(row.expiresAt).getTime();
       if (expiresAt <= Date.now()) return { status: 'expired' };
+      // Not cached: a lifted ban takes effect on the next connect.
+      if (row.bannedUntil && new Date(row.bannedUntil).getTime() > Date.now()) return { status: 'banned' };
 
       const session: ResolvedSession = {
         userId: row.userId,

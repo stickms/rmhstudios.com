@@ -187,6 +187,42 @@ describe('resolveSocketSession', () => {
     expect(query).toHaveBeenCalledTimes(2);
   });
 
+  it('banned when the user is under a site ban, and is not cached', async () => {
+    const { auth, query } = makeAuth([
+      {
+        userId: 'u',
+        expiresAt: FUTURE(),
+        name: 'n',
+        image: null,
+        bannedUntil: FUTURE(),
+      },
+    ]);
+    const hs = {
+      auth: {
+        token: 'banned',
+      },
+    };
+    expect(await auth.resolveSocketSession(hs)).toEqual({
+      status: 'banned',
+    });
+    await auth.resolveSocketSession(hs);
+    expect(query).toHaveBeenCalledTimes(2);
+  });
+
+  it('ok once a ban has expired', async () => {
+    const { auth } = makeAuth([
+      {
+        userId: 'u',
+        expiresAt: FUTURE(),
+        name: 'n',
+        image: null,
+        bannedUntil: new Date(Date.now() - 1000),
+      },
+    ]);
+    const result = await auth.resolveSocketSession({ auth: { token: 'was-banned' } });
+    expect(result.status).toBe('ok');
+  });
+
   it('re-queries after the cache TTL', async () => {
     const { auth, query } = makeAuth([
       {

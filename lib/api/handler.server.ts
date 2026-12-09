@@ -56,7 +56,7 @@ import {
 import type { RateLimitPolicy, WithRateLimitOptions } from '@/lib/rate-limit';
 import { withRateLimitAsync } from '@/lib/rate-limit.server';
 import { canUse, upgradeRequiredBody, type MemberFeature } from '@/lib/entitlements/features';
-import { isAppError } from '@/lib/errors/codes';
+import { isAppError, refusalBody } from '@/lib/errors/codes';
 import { currentTraceId } from '@/lib/otel/trace';
 import { recordCounter, recordError } from '@/lib/perf/process-metrics';
 import { normalizeRoute } from '@/lib/perf/route-label';
@@ -76,7 +76,28 @@ export type ApiSession = Awaited<ReturnType<typeof auth.api.getSession>>;
 export type ApiUser = NonNullable<ApiSession>['user'] & {
   isAdmin?: boolean;
   username?: string | null;
+  /** A Date from the row; an ISO string when the session came from the cookie cache. */
+  bannedUntil?: Date | string | null;
 };
+
+/**
+ * True while a site ban set by a moderator is in force. Pure, so the gate below and its
+ * test read the same rule. Accepts the Date a database read gives and the string the
+ * cookie-cached session carries.
+ */
+export function isBanActive(bannedUntil: unknown, now: number = Date.now()): boolean {
+  if (bannedUntil == null || bannedUntil === '') return false;
+  const until =
+    bannedUntil instanceof Date
+      ? bannedUntil.getTime()
+      : typeof bannedUntil === 'string' || typeof bannedUntil === 'number'
+        ? new Date(bannedUntil).getTime()
+        : Number.NaN;
+  return Number.isFinite(until) && until > now;
+}
+
+/** Methods that only read; the site-ban gate never refuses them. */
+const READ_METHODS: ReadonlySet<string> = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 /** How a route treats an unauthenticated caller. */
 export type AuthMode =
@@ -398,6 +419,16 @@ export interface HandlerOptions<
    * the wrapper only consults it for `'optional'`, so it would otherwise be silently ignored.
    */
   alternateAuth?: A extends 'optional' ? AlternateAuth : never;
+  /**
+   * Let a site-banned account call this write anyway. By default every non-GET request from a
+   * signed-in user whose `bannedUntil` is in the future is refused with a 403
+   * `ACCOUNT_SUSPENDED`, whatever the route: a ban ends the user's sessions, but signing in
+   * again is allowed (so they can read their standing and appeal), and before this gate each
+   * feature had to remember its own `getActiveBan` check. Set it only on what a banned member
+   * still needs: appealing a strike, deleting the account, withdrawing their own report,
+   * turning notifications off. Default false.
+   */
+  allowBanned?: boolean;
   /** Zod schema for the JSON request body. Invalid/absent body → 400. */
   body?: B;
   /**
@@ -671,6 +702,21 @@ export function defineHandler<
 
       if ((mode === 'required' || mode === 'admin') && !userId) return unauthorized();
       if (mode === 'admin' && !isAdmin) return forbidden();
+
+      /* 1a. Site ban ----------------------------------------------------- */
+      // A banned member may sign in again (standing, appeal), so the ban is enforced on
+      // writes here rather than by each feature remembering to. A write's getSession
+      // skips the cookie cache (lib/auth.ts), so `bannedUntil` is the row's current value.
+      // Admins cannot be banned; `allowBanned` opts a route out (see its doc).
+      if (
+        user &&
+        !isAdmin &&
+        !options.allowBanned &&
+        !READ_METHODS.has(request.method.toUpperCase()) &&
+        isBanActive(user.bannedUntil)
+      ) {
+        return Response.json(refusalBody('ACCOUNT_SUSPENDED'), { status: 403 });
+      }
 
       /* 1b. Membership gate ---------------------------------------------- */
       if (options.feature) {

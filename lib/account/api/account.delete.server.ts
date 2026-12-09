@@ -38,6 +38,8 @@ export const route = apiRoute('/api/account/delete', {
       },
       body: schema,
       allowEmptyBody: true,
+      // Deleting the account stays open to a banned member.
+      allowBanned: true,
     },
     async ({ session, body }) => {
       const userId = session.user.id;

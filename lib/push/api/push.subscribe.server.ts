@@ -63,7 +63,8 @@ export const route = apiRoute('/api/push/subscribe', {
 
   DELETE: implement(
     unsubscribePushApi,
-    { body: unsubscribePushBody },
+    // Turning notifications off stays open to a banned member.
+    { body: unsubscribePushBody, allowBanned: true },
     async ({ session, body }) => {
       await prisma.pushSubscription.deleteMany({
         where: { endpoint: body.endpoint, userId: session.user.id },

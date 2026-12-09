@@ -69,7 +69,6 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/admin/context-notes/:id` | `PATCH` | `lib/context-notes/api/admin.context-notes.$id.server.ts` |
 | `/api/admin/curated-builds/image` | `POST` | `lib/admin/api/admin.curated-builds.image.server.ts` |
 | `/api/admin/curated-builds/image/:filename` | `GET` | `lib/admin/api/admin.curated-builds.image.$filename.server.ts` |
-| `/api/admin/curated-builds/image/proxy` | `GET` | `lib/admin/api/admin.curated-builds.image.proxy.server.ts` |
 | `/api/admin/daily-puzzles` | `GET` | `lib/admin/api/admin.daily-puzzles.server.ts` |
 | `/api/admin/daily-puzzles/generate` | `POST` | `lib/admin/api/admin.daily-puzzles.generate.server.ts` |
 | `/api/admin/daily-puzzles/replace` | `POST` | `lib/admin/api/admin.daily-puzzles.replace.server.ts` |
