@@ -17,15 +17,21 @@ forms.
   ms overshooting hop `(0.3, 1.6, 0.5, 1)` for the committed letter, and the glyph as a fill over a line, so an error is
   a shape (a wavy underline) as well as a colour. Its needle pulse, slowed to a quarter tempo, became the idle caret.
   Left its craft theme, its faces, its colour loops and the drop-shadow filters inside its animation.
-- [M-MODE](https://m-mode.cam): took the instrument grammar (small numbered keys over large values, a hairline frame on
-  a four-column grid with 5.6% outer margins, a readout band across it), labels typed in once with a 0.55 em block
-  caret, the 700 ms expo-out panels, rule draws at 520, 700 and 900 ms on `(0.3, 0, 0.2, 1)`, and one view splitting
-  into the next, which became the end of a run. Left its film grain and canvases (75 frame callbacks a second at rest),
-  its all-caps running text, its face and its orange.
+- [M-MODE](https://m-mode.cam): took the instrument grammar (small numbered keys over large values, a hairline frame,
+  a readout band across it), labels typed in once, the 700 ms expo-out panels, and one view splitting into the next,
+  which became the end of a run. Left its proportions: its four-column grid with 5.6% outer margins became a frame of
+  three tracks counted in the passage's own character cell and line (a key track, the 44-character measure and a margin
+  track), and its band is one passage line tall. Left its 0.55 em block caret (labels are typed behind the passage's
+  own 2 px caret) and its smooth rule draws at 520, 700 and 900 ms (rules here advance one character cell a step, so a
+  rule's length sets its duration). Also left its film grain and canvases (75 frame callbacks a second at rest), its
+  all-caps running text, its face and its orange.
 - [FieldRank](https://www.fieldrank.run): took the standings row (52 px pitch, 40 px head, tabular figures, a 28 px
   initials chip, movement as an arrow plus a figure) and mono column heads over names in the reader's face, for the
   landing board, the daily board and race results, and its row hover of 150 ms on `(0.4, 0, 0.2, 1)`. Left its layout
   and its hover-only motion.
+
+Not from a reference: the landing's line that can be typed in place, and the result as a proofreader's proof, with
+each error marked in the line and its correction written in the margin beside it.
 
 Runners-up, not used: ARS Type (a 6 s stepped counter loop and 8 frame callbacks a second at rest) and Setform (60 frame
 callbacks a second from eight canvases).

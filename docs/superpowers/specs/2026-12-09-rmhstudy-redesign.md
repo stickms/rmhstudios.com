@@ -1,8 +1,9 @@
 # RMH Study: the lamp (2026-12-09)
 
 The owner asked for "a full UI and visual redesign overhaul" of RMH Study, using the shelf and the Awwwards MCP, with
-the direction "design forward company" and "motion leads". This file is the design and the build plan. It binds the
-three chunks in section 10.
+the direction "design forward company" and "motion leads". This file is the design and the build plan. It binds the four
+chunks in section 10. It was revised on 2026-12-09 after an adversarial review; the review's issues and what was done
+with each are in "Review notes" at the end.
 
 Sources:
 
@@ -14,16 +15,29 @@ Sources:
 - The map of the product before this redesign (every screen, state, contract, gate entry and weakness), the reference
   dossier, and 81 before shots, all outside the repository in the session scratchpad (`design/rmhstudy/map.md`,
   `design/rmhstudy/refs.md`, `shots/before/rmhstudy/`).
-- Ratios are WCAG 2.x, computed with the scratch script `design/rmhstudy/spec/palette.mjs` (alpha colours composited
-  over their ground first, then measured). Every number in 3.4 is its output.
+- Ratios are WCAG 2.x, computed with the scratch scripts `design/rmhstudy/spec/palette.mjs` (the scheme), `revision.mjs`
+  (controls, retints and marks added by the review) and `flashcards.mjs` (the site-tier pairs of chunk 4), alpha colours
+  composited over their ground first, then measured. Every number in 3.4 and 5.17 is their output.
 - Builders read design.md themselves. This file names the sections; it does not summarise them.
 
-What does not change: the auth gate on `/rmhstudy` and its children; every socket event and payload in
-`lib/rmhstudy/events.ts` (room create, join with a code, `?bd=<matchId>` body-double join, browse every 10 s, timer
-start, pause, resume, skip and reset, tasks, chat and reactions, kick, ban, unban, settings, quiz); host-only power
-(timer, settings while idle, public or private, kick, ban, unban, quiz); the server's timer and its 1 s tick; the
+What does not change: the auth gate on `/rmhstudy` and its children; every socket event in `lib/rmhstudy/events.ts`
+(room create, join with a code, `?bd=<matchId>` body-double join, browse every 10 s, timer start, pause, resume, skip
+and reset, tasks, chat and reactions, kick, ban, unban, status, settings, quiz) and every payload but one; host-only
+power (timer, settings while idle, public or private, kick, ban, unban, quiz); the server's timer and its 1 s tick; the
 history, goal, sessions, study-plan, study-buddy and deck contracts; `useStudyActivityNotification`; the 20-member cap;
-the flashcards product at `/study`, which stays out of this unit.
+the flashcards scheduler, its API and its review keys' behaviour.
+
+What changes outside the screens: the browse result (`PublicStudyRoomInfo`) gains `remainingMs`, `totalMs` and
+`isPaused`, so a row in "Rooms open now" can draw its lamp (5.11, chunk 1, with a handler test); the status handler
+returns early on an unchanged status and is rate limited (5.10, chunk 2).
+
+Scope: RMH Study is the app at `/rmhstudy` and the flashcards at `/study`. The site names them as one product ("RMHStudy
+for studying together on synced Pomodoro timers, which later gained spaced-repetition flashcards and an AI tutor" in the
+site history; the `/study` card's eyebrow is "RMHStudy"; the psychology page's "Open RMHStudy" opens `/study`), so the
+overhaul covers both. `/study` is a site page in the shell, so its part (5.17, chunk 4) takes the lamp's form and motion
+on the site's tokens, not the app palette. Inside `/study`, the browse page, the deck editors (DeckEditor, CardForm,
+OcclusionEditor, ImportPanel), the folder list and the stats page keep their look (design.md section 1: a page that has
+not been redesigned keeps its look); chunk 4's pull request names that boundary for the owner.
 
 ---
 
@@ -71,6 +85,8 @@ How it reads, screen by screen:
 - **History**: the week as seven vessels filled to their minutes, today outlined, a dashed line at the goal's daily
   pace; the year as a band that wipes in.
 - **Planner**: a ledger of days, each block a bar as long as its minutes, one play button to start it in a room.
+- **Flashcards**: one review stage for every review, a card on a sheet with the session's ring burning down a step per
+  graded card, the answer arriving under the question, and the keys shown on the buttons they press.
 
 Working name in code and comments: "the lamp". Token prefix `--rms-`, class prefix `rms-`, keyframe prefix `rmhstudy-`.
 
@@ -186,30 +202,39 @@ Inter and JetBrains Mono as a set, the FAQ.
   `components/rmhstudy/useStudyLook.ts` (`useSyncExternalStore` over the key and the `storage` event, the pattern of
   `components/rmhmusic/useRmhMusicMode.ts`). On a change it calls `paintDocumentGround(ground, dark)` from
   `stores/themeStore.ts`, which also rewrites `html[data-app-dark]`, so the Day selector follows a choice made during
-  the session (High contrast paints `#000000`); on leaving the app it hands the ground back as `useRmhMusicModeRoot`
-  does.
+  the session. The ground comes from the map, never a literal: `const entry = APP_ROUTE_THEME_BG['/rmhstudy']`, then
+  `entry.light` for Day and `entry.dark` for Night and High contrast (the fouc-contract test "every page that paints the
+  document ground reads its colours from APP_ROUTE_THEME_BG" fails a hex literal here). High contrast keeps Night's
+  document ground (`#14110d`, seen only in overscroll and behind the phone's bars); its black is painted by the app
+  root, whose `background-color` is `--app-bg` (3.3), which is `--rms-ground`, `#000000` in that look. So there is no
+  second colour source and no flash: the pre-paint ground and the runtime ground are the same entry. On leaving the app
+  it hands the ground back as `useRmhMusicModeRoot` does.
 - **First paint.** `stores/themeStore.ts` `APP_ROUTE_THEME_BG` gains, with a comment naming this spec:
 
   ```ts
   '/rmhstudy': {
     key: 'rmhstudy-look',
     darkFlag: 'dark',
+    // A first visit is Night, as `rmhstudy-settings` defaulted to `'dark'` (lib/rmhstudy/look.ts).
+    defaultDark: true,
     dark: '#14110d',
     light: '#f5efe3',
   },
   ```
 
-  `defaultDark` is left out (true), so a first visit paints Night; a stored `false` paints paper and stamps
-  `html[data-app-dark='0']` before the first frame, which the Day selector above reads, so Day never flashes Night. No
-  change to `lib/prepaint/`. High contrast paints Night's ground first and turns black when the shell mounts (one
-  near-black to black step).
+  `defaultDark: true` is written out: the fouc-contract test "every APP_ROUTE_THEME_BG entry declares how its page
+  opens" fails an entry with neither `defaultDark` nor `system: true`. A first visit paints Night; a stored `false`
+  paints paper and stamps `html[data-app-dark='0']` before the first frame, which the Day selector above reads, so Day
+  never flashes Night. No change to `lib/prepaint/`. High contrast pre-paints Night's ground, which stays the document
+  ground (above). The key test ("names a storage key the page actually persists") passes because `lib/rmhstudy/look.ts`
+  writes `rmhstudy-look`.
 
 - **Migration, once.** `migrateLegacyLook()` runs in `useStudyLook` on first read: if `rmhstudy-look` is absent and the
   old store (`rmhstudy-settings`, `state.settings.theme`) says `'light'`, it writes `{"dark":false}`. The `theme` field
   then leaves `RmhStudyUserSettings`, with `showChat`, `soundEffects`, `ambientSound` and `ambientVolume`, none of which
   any screen reads. Two device settings join it: `chime: boolean` (default false) and `lampOnFocus: boolean` (default
-  false). The store's `persist` gains a `merge` that spreads `DEFAULT_SETTINGS` under the stored `settings`, so a stored
-  object without the new fields still gets their defaults.
+  false). The store's `persist` keeps its `merge` (`lib/rmhstudy/store.ts`, which already spreads `DEFAULT_SETTINGS`
+  under the stored `settings`), so a stored object without the new fields still gets their defaults.
 - **The shell.** `RmhStudyShell` passes `theme={toAppearance(look)}` to `AppShell` and `className="rms-shell"`.
 
 ### 3.2 Colours
@@ -240,37 +265,153 @@ Inter and JetBrains Mono as a set, the FAQ.
 | `--rms-danger`      | errors, Ban, Delete                                                      | `#ff8f80`              | `#b3261e`              | `#ff8a80`              |
 | `--rms-success`     | saved, goal reached, the right quiz answer                               | `#8fd4a8`              | `#26683f`              | `#6dffa8`              |
 | `--rms-chat-accent` | ChatPanel's host name, reaction chip and send button (white glyph on it) | `#c98432`              | `#874800`              | `#c07000`              |
+| `--rms-notify`      | the unread dot (re-points `--site-notify`, 5.4)                          | `#ff5c7a`              | `#c2185b`              | `#ff5c7a`              |
 | `--rms-pool`        | alpha of the phase pool on the ground behind the lamp, at its centre     | `0.16`                 | `0.10`                 | `0` (no pool)          |
 | `--rms-scrim`       | dialog scrim                                                             | `rgb(8 6 4 / 0.64)`    | `rgb(31 24 16 / 0.36)` | `rgb(0 0 0 / 0.8)`     |
 
 Phase indirection: the room root carries `data-phase="idle|working|short_break|long_break"` and sets `--rms-phase`,
 `--rms-phase-fill` and `--rms-phase-glow` from the three phase tokens (idle points them at `--rms-edge`,
 `--rms-surface-2` and transparent). `--rms-phase-glow` is the line at 55% alpha in Night, transparent in Day and High
-contrast. Nothing outside the lamp, the pips, the primary pill and the phase glyph reads `--rms-phase`.
+contrast. Nothing outside the lamp, the pips, the primary pill and the phase glyph reads `--rms-phase`. The room root
+only sets these (no transition there: a transition on an inherited property restyles the whole room every frame for 1.4
+s). Each part that shows the phase reads it through its own registered copy, `--rms-phase-now` (and
+`--rms-phase-glow-now`), declared with `@property { syntax: '<color>'; inherits: false; }` and set on the part as
+`--rms-phase-now: var(--rms-phase)`; the cross-fade (6.5) is a transition of that copy on the part alone: the ring arc,
+the glow, the pool, the primary pill and the pips' rings.
 
 Day fills sit at 1.48 to 1.62:1 on paper, so every Day fill carries a 1px edge in its phase line (4.41 to 5.30:1 on the
 ground). The fill is the shape; the line is its boundary.
 
 ### 3.3 Re-pointed contracts
 
-On `.rmhstudy-theme` in `base.css`, after the scheme, for each look (the same declarations read the per-look tokens):
+**Where the block sits, and why its selector is a list.** `components/shared/app-theme.css` declares literal `--app-*`
+ramps at specificity 0,2,0 (`.app-theme.app-light`, its `@supports` twin
+`.app-theme.app-light:where([data-tier='app'])`, and `.app-theme.app-high-contrast`). A contract written on
+`.rmhstudy-theme` alone (0,1,0) would lose to them: in Day `--app-border` would be `#d4d4da` (1.29:1 on paper) and
+`--app-text-dim` `#9a9ba4` (2.41:1); in High contrast `--app-border` would be `#555555` (2.82:1 on black) and
+`--app-focus-ring` the accent. So the contract is one block in `base.css`, after the scheme (and so after the
+`app-theme.css` import), with the selector list
 
-- **Kit controls (`--site-*`)**: `--site-bg: var(--rms-ground)`, `--site-surface: var(--rms-surface)`,
-  `--site-surface-hover: var(--rms-surface-2)`, `--site-border: var(--rms-edge)`, `--site-text: var(--rms-ink)`,
-  `--site-text-muted: var(--rms-muted)`, `--site-accent: var(--rms-act)`, `--site-accent-fg: var(--rms-act-ink)`,
-  `--site-danger: var(--rms-danger)`, `--site-success: var(--rms-success)`, `--site-radius: var(--rms-radius-control)`.
+```css
+.rmhstudy-theme,
+.rmhstudy-theme.app-light,
+:root[data-app-dark='0'] .rmhstudy-theme:not(.app-high-contrast),
+.rmhstudy-theme.app-high-contrast { … }
+```
+
+Each selector matches at its own specificity: 0,1,0 for Night (later than, and equal to, the tier's `@supports`
+`.app-theme:where([data-tier='app'])` ramp), 0,2,0 for `.app-light` and `.app-high-contrast` (equal to app-theme.css's
+literal ramps, and later), 0,4,0 for Day before hydration. The declarations are the same in every look; they read the
+per-look tokens.
+
+- **Kit controls (`--site-*`)**: `--site-bg: var(--rms-ground)`, `--site-bg-subtle: var(--rms-desk)` (the kit `Kbd`'s
+  ground, 5.14), `--site-surface: var(--rms-surface)`, `--site-surface-hover: var(--rms-surface-2)`,
+  `--site-border: var(--rms-edge)`, `--site-text: var(--rms-ink)`, `--site-text-muted: var(--rms-muted)`,
+  `--site-accent: var(--rms-act)`, `--site-accent-fg: var(--rms-act-ink)`, `--site-danger: var(--rms-danger)`,
+  `--site-success: var(--rms-success)`, `--site-notify: var(--rms-notify)`, `--site-radius: var(--rms-radius-control)`.
   This is what turns the blue `#2997ff` primary and the cool `#1c1c1e` default (history, goal, quiz start) into the
-  room's ink. The surface-role and switch adapters in `app-theme.css` follow, because they read `--site-*`.
+  room's ink.
+- **Inside the surface roles, the accent again.** The app-tier adapter re-declares `--site-accent: var(--app-accent)`
+  and `--site-accent-fg: var(--app-accent-fg)` on `.surface-card`, `.surface-panel`, `.surface-chrome`,
+  `.surface-overlay`, `.surface-field`, `[data-slot='switch']` and `[data-slot='resizable-handle']` (in
+  `@layer components`). Without a repeat, every primary inside a dialog (Start quiz, Save, Open a room in a sheet) and
+  every Switch "on" would be the amber accent, not the ink act. So `base.css` repeats the two, unlayered, under
+  `.rmhstudy-theme :is(.surface-card, .surface-panel, .surface-chrome, .surface-overlay, .surface-field, [data-slot='switch'], [data-slot='resizable-handle'])`
+  (0,2,0 unlayered beats the adapter's layered 0,2,0): `--site-accent: var(--rms-act)`,
+  `--site-accent-fg: var(--rms-act-ink)`. The adapter's other re-declarations already resolve to the same rms tokens
+  through `--app-*`.
 - **The app contract (`--app-*`)**: `--app-bg` ground, `--app-bg-subtle` desk, `--app-surface` surface,
   `--app-surface-hover` surface-2, `--app-surface-active` surface-2, `--app-border` and `--app-border-bright` edge,
   `--app-text` ink, `--app-text-muted` muted, `--app-text-dim` muted (so every placeholder and dim line holds 4.5:1),
   `--app-accent` accent, `--app-accent-fg` accent-ink, `--app-accent-hover` accent, `--app-success`, `--app-danger`,
   `--app-warning: var(--rms-work)`, `--app-info: var(--rms-ink-2)`, `--app-focus-ring: var(--rms-ink)`,
-  `--app-radius: var(--rms-radius-sheet)`, `--app-font-display: var(--rms-font-serif)`.
-- **The gel is flattened.** `--app-gel-body` and `--app-gel-depth` are the desk, `--app-jelly-haze-pane` and
-  `--app-jelly-haze-fill` are transparent, `--app-gel-fresnel` and `--app-gel-edge-r/g/b` resolve to nothing. Any
-  `app-glass`, `bg-app-surface` or `[data-liquid-surface]` box the chunks have not yet replaced reads as a flat sheet.
-  Chunks 2 and 3 remove every `app-glass` from the unit.
+  `--app-radius: var(--rms-radius-control)` (fields and controls), `--app-radius-sm: var(--rms-radius-control)`,
+  `--app-radius-lg: var(--rms-radius-sheet)` (the surface roles: sheets and dialogs),
+  `--app-font-display: var(--rms-font-serif)`. The kit dialog's own radius follows the sheet:
+  `.rmhstudy-theme [data-slot='dialog-content'] { --site-radius: var(--rms-radius-sheet); }` after the import (it ties
+  app-theme.css's rule and comes later).
+- **Material, opaque in every look.** `--app-glass-bg: var(--rms-surface)` (the surface roles paint it: today it is
+  `color-mix(in srgb, var(--app-surface) 85%, transparent)` in Night and white at 85% in Day, so every dialog, card and
+  panel was 15% see-through), `--app-scrim: var(--rms-scrim)`, `--app-toast-bg: var(--rms-surface)`.
+- **The gel and the jelly are off.** `--app-gel-body` and `--app-gel-depth` are the desk; `--app-gel-fresnel`,
+  `--app-gel-edge-r/g/b`, `--app-jelly-haze` and `--app-jelly-plasma-a/b` are `transparent`; `--app-jelly-haze-pane`,
+  `--app-jelly-haze-fill` and `--app-jelly-plasma` are `0` (numbers: they sit inside `calc()`, where `transparent` would
+  make the whole background invalid rather than flat). That removes the amber inset plasma glow the jelly adapter paints
+  on `AppHeader` (it carries `data-liquid-surface`) and on `bg-app-surface` cards. For the rest of the adapter (the lit
+  top line, the gel coat), one unlayered rule after the import,
+  `.rmhstudy-theme :is([class~='bg-app-surface'], [data-liquid-surface]) { background-image: none; box-shadow: none; }`
+  (0,2,0, later than the adapter's equal selector), leaves every such box a flat sheet. Chunks 2 and 3 remove every
+  `app-glass` from the unit.
+- **High contrast, the kit's state fills put back.** `app-theme.css` repaints every button in High contrast onto
+  `--app-surface` with `--app-text` ink and an inset `--app-border-bright` edge (unlayered:
+  `.app-high-contrast :is([class~='bg-app-surface'], [data-liquid-surface], button)` at 0,2,0 for the fill and
+  `.app-theme.app-high-contrast :is(button, [role='button']):not([data-liquid-material='off'])` at 0,4,0 for the ink and
+  edge). Unlayered rules beat the kit's Tailwind utilities, which sit in a layer, so without a fix the kit Switch's
+  track (the `<button>` itself) turns `#141414` under a black thumb (1.14:1; on and off look the same), every kit
+  primary loses its act fill, and the ChoiceGroup's chosen label ties at 0,4,0 with its own rule and can render white on
+  the white thumb, depending on stylesheet order. `base.css` adds, unlayered, scoped to
+  `.rmhstudy-theme.app-high-contrast` and at 0,4,1 or more:
+  - Switch, off: `button[data-slot='switch'][role='switch']` gets `background-color: var(--rms-surface-2)` and
+    `box-shadow: inset 0 0 0 1px var(--rms-ink)`; its thumb (`> span`) `background-color: var(--rms-ink)`. On
+    (`[aria-checked='true']`): track `var(--rms-act)`, thumb `var(--rms-act-ink)`, no inset edge.
+  - ChoiceGroup: `[data-slot='choice-group'] > button[role='radio']` gets `background-color: transparent`,
+    `box-shadow: none`, `color: var(--rms-ink)`; with `[aria-checked='true']`, `color: var(--choice-thumb-ink)`.
+  - Kit primary: `button[data-slot='button'][data-variant='primary']` gets `background-color: var(--rms-act)`,
+    `color: var(--rms-act-ink)`, `box-shadow: none`. The room's phase pill (`button.rms-pill[data-variant='primary']`,
+    same specificity, declared after it) keeps its phase fill and `--rms-on-fill` ink.
+  - Kit danger: `button[data-slot='button'][data-variant='danger']` gets `color: var(--rms-danger)` and
+    `box-shadow: inset 0 0 0 1px var(--rms-danger)`, so Ban and Delete keep their danger ink.
+
+  These are local on purpose: the shared repaint is what keeps RMH Tube's High contrast Create and Join legible, and the
+  RMH Type spec gives its own unit the same kind of scoped rules; changing the shared rule would change both. Every pair
+  is measured in 3.4 (controls table). Chunk 1's shots include High contrast with the settings dialog open and the
+  landing's rhythm choice; chunk 3 shoots the landing in High contrast again with the real StartRoom.
+
+- **Colour-vision modes.** The site retints `--site-success` and `--site-danger` with
+  `html[data-color-vision=…] :where(.app-theme[data-tier='app']:not(.app-light))` (0,1,1, on the Night and High contrast
+  roots) and `html[data-color-vision=…]` on the document (inherited, so Day's own `--site-success: var(--rms-success)`
+  overrides it). Neither reaches `--app-success` or `--app-danger`, which point at the rms tokens, and before hydration
+  a Day page with a mode set gets the dark retint on paper (`#56b4e9`, 2.02:1). So `base.css` retints the rms tokens
+  themselves, which `--site-*` and `--app-*` both follow:
+
+  ```css
+  /* Night, 0,2,1: beats the site's 0,1,1 on the root, so --site-* are re-pointed here too. */
+  html[data-color-vision='deuteranopia'] .rmhstudy-theme,
+  html[data-color-vision='protanopia'] .rmhstudy-theme {
+    --rms-success: #56b4e9;
+    --rms-danger: #ff9a6b;
+    --site-success: var(--rms-success);
+    --site-danger: var(--rms-danger);
+  }
+  /* Day, after hydration (0,3,1) and before it (0,4,1). */
+  html[data-color-vision='deuteranopia'] .rmhstudy-theme.app-light,
+  html[data-color-vision='protanopia'] .rmhstudy-theme.app-light,
+  html[data-color-vision='deuteranopia'][data-app-dark='0'] .rmhstudy-theme:not(.app-high-contrast),
+  html[data-color-vision='protanopia'][data-app-dark='0'] .rmhstudy-theme:not(.app-high-contrast) {
+    --rms-success: #005f9e;
+    --rms-danger: #b03000;
+  }
+  /* High contrast, 0,3,1. */
+  html[data-color-vision='deuteranopia'] .rmhstudy-theme.app-high-contrast,
+  html[data-color-vision='protanopia'] .rmhstudy-theme.app-high-contrast {
+    --rms-success: #7ccbff;
+    --rms-danger: #ff9a6b;
+  }
+  /* Tritanopia sees red and green: the scheme's own pair stands; only the site's tritan retint is undone on the root. */
+  html[data-color-vision='tritanopia'] .rmhstudy-theme {
+    --site-success: var(--rms-success);
+    --site-danger: var(--rms-danger);
+  }
+  ```
+
+  The values are the site's Okabe-Ito retints (`app/globals/tokens-themes.css`), with High contrast's blue lifted for
+  black; every pair is in 3.4 (retints table). Chunk 1 owns the blocks.
+
+- **Proof in the harness.** Chunk 1 adds a computed-style probe to the shot run
+  (`design/rmhstudy/scripts/probe-contract.mjs` in the scratchpad): on the shell root and inside an open kit dialog's
+  `[data-slot='dialog-content']`, in Night, Day (after hydration and before it) and High contrast, `--app-border`,
+  `--app-text-dim`, `--app-focus-ring`, `--app-glass-bg`, `--site-accent` and `--site-notify` must resolve to the rms
+  values of that look, and the dialog's `background-color` must be opaque. A mismatch fails the chunk.
 - **ChatPanel aliases** (`components/shared/ChatPanel.tsx` reads `var(--rmhstudy-*)`, all undefined today, which is why
   its send button vanishes in Day): `--rmhstudy-text: var(--rms-ink)`, `--rmhstudy-text-dim: var(--rms-muted)`,
   `--rmhstudy-text-muted: var(--rms-muted)`, `--rmhstudy-accent: var(--rms-chat-accent)`,
@@ -364,6 +505,54 @@ the pool's centre, where it is strongest. Every value is the output of `palette.
 
 Pool centres: Night `#382915` (focus), `#283026` (break), `#2c2b34` (long); Day `#ede0cc`, `#e1e2d3`, `#e4e0e0`.
 
+Controls, retints and marks (`revision.mjs`). The dialog sits on the opaque surface (3.3); a field inside it is
+`.surface-field`, ink at 3% over the surface. Switch and ChoiceGroup values are as built after 3.3 (High contrast with
+its scoped rules).
+
+| Pair                                                                       | Need | Night | Day   | High contrast |
+| -------------------------------------------------------------------------- | ---- | ----- | ----- | ------------- |
+| ink on a field in a dialog                                                 | 4.5  | 12.69 | 16.00 | 17.22         |
+| muted placeholder on a field in a dialog                                   | 4.5  | 5.67  | 6.28  | 12.80         |
+| field edge vs the field's fill                                             | 3    | 3.51  | 3.79  | 17.22         |
+| field edge vs the dialog surface                                           | 3    | 3.78  | 4.03  | 18.42         |
+| Switch off: track (Night, Day edge; HC its 1px ink edge) vs dialog surface | 3    | 3.78  | 4.03  | 18.42         |
+| Switch off: thumb vs track (ground on edge; HC ink on surface-2)           | 3    | 4.47  | 3.64  | 15.13         |
+| Switch on: act track vs dialog surface                                     | 3    | 13.69 | 17.01 | 18.42         |
+| Switch on: thumb vs act track (ground; HC act-ink)                         | 3    | 16.19 | 15.33 | 21.00         |
+| ChoiceGroup edge vs its track (ground)                                     | 3    | 4.47  | 3.64  | 21.00         |
+| ChoiceGroup edge vs a desk sheet                                           | 3    | 4.20  | 3.24  | 21.00         |
+| ChoiceGroup edge vs a dialog surface                                       | 3    | 3.78  | 4.03  | 18.42         |
+| ChoiceGroup option (ink) on the track                                      | 4.5  | 16.19 | 15.33 | 21.00         |
+| ChoiceGroup chosen option (act-ink) on the thumb (act)                     | 4.5  | 16.19 | 15.33 | 21.00         |
+| kit primary (act fill) vs dialog surface                                   | 3    | 13.69 | 17.01 | 18.42         |
+| deuteranopia, protanopia: success on ground                                | 4.5  | 8.16  | 5.86  | 11.84         |
+| deuteranopia, protanopia: success on desk                                  | 4.5  | 7.65  | 5.21  | 11.84         |
+| deuteranopia, protanopia: success on surface                               | 4.5  | 6.90  | 6.50  | 10.39         |
+| deuteranopia, protanopia: danger on ground                                 | 4.5  | 9.04  | 5.61  | 10.09         |
+| deuteranopia, protanopia: danger on desk                                   | 4.5  | 8.48  | 4.99  | 10.09         |
+| deuteranopia, protanopia: danger on surface                                | 4.5  | 7.65  | 6.22  | 8.85          |
+| tritanopia: the scheme's success and danger (as the main table)            | 4.5  | 7.20+ | 5.08+ | 8.07+         |
+| unread dot (`--rms-notify`) vs desk (the tab bar)                          | 3    | 5.94  | 4.56  | 7.06          |
+| unread dot vs ground                                                       | 3    | 6.33  | 5.13  | 7.06          |
+| presence pip, studying (solid 2px work ring) vs its 2px ground halo        | 3    | 9.21  | 4.41  | 12.22         |
+| presence pip, studying ring vs the initials' surface-2 inside              | 3    | 6.92  | 4.07  | 8.80          |
+| presence pip, break (double break ring) vs its halo                        | 3    | 10.89 | 5.30  | 16.52         |
+| presence pip, break ring vs surface-2 inside                               | 3    | 8.19  | 4.90  | 11.90         |
+| presence pip, idle, away, offline (edge ring) vs its halo                  | 3    | 4.47  | 3.64  | 21.00         |
+| presence pip, edge ring vs surface-2 inside                                | 3    | 3.36  | 3.36  | 15.13         |
+| the ring's track (full edge) vs the disc                                   | 3    | 4.67  | 4.03  | 21.00         |
+| the roll's offline row: name (ink) on desk                                 | 4.5  | 15.18 | 13.64 | 21.00         |
+| the roll's offline row: "Offline" (muted) on desk                          | 4.5  | 6.78  | 5.35  | 15.61         |
+| a kit `Kbd` key cap in the room: muted on the desk (5.14)                  | 4.5  | 6.78  | 5.35  | 15.61         |
+| today's outline at the dip of its two breaths (accent 30% into the desk)   | none | 1.91  | 1.55  | 1.87          |
+
+For the record, what these replace: the Day unread dot was `#ff5c7a` at 2.31:1 on the desk; the ring's track was the
+edge at 35% (1.54 / 1.51 / 3.00 against the disc); a pip inside the Night glow measured 2.59:1 at the glow's strongest;
+an offline roll row dimmed to 40% measured 3.44 / 2.42 / 3.66. Under the red-green modes success and danger sit within
+1.04 to 1.17:1 of each other in luminance, so they part by hue (blue against vermillion) and, as everywhere in the unit,
+by glyph and word. Today's outline dips under 3:1 for a moment twice on arrival (SevenGrid's breath), then rests at the
+accent (8.64 / 5.52 / 12.22 on the desk); the word "Today" carries the state throughout.
+
 Two rules fall out of the table and bind the builders:
 
 - **Phase colour is never text.** Phase words are ink, set beside a phase glyph or pip; the phase line is for graphics
@@ -376,28 +565,28 @@ are replaced.
 
 ### 3.5 State, never by colour alone
 
-| State                                  | Colour                                   | And                                                                                        |
-| -------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------ |
-| Phase: Focus                           | work line on the ring, work fill on pill | `BookOpen` glyph and the word "Focus" under the lamp; the document title says minutes left |
-| Phase: Short break                     | break line and fill                      | `Coffee` glyph and "Short break"                                                           |
-| Phase: Long break                      | long line and fill                       | `Sunset` glyph and "Long break"                                                            |
-| Ready (idle)                           | the ring's track only, no arc            | `Clock` glyph and "Ready"; the numeral shows the focus length with "min"                   |
-| Paused                                 | the arc stays, the glow stops            | `Pause` glyph and "Paused" replace the phase word; the pill says "Resume"                  |
-| Member studying                        | a filled pip in the work line            | the roll says "Studying" with `BookOpen`                                                   |
-| Member on a break                      | a ring in the break line                 | "On a break" with `Coffee`                                                                 |
-| Member idle                            | a hollow edge ring                       | "Idle" with `Circle`                                                                       |
-| Member away                            | a dashed edge ring                       | "Away" with `Moon`                                                                         |
-| Member offline (`isConnected: false`)  | 40% opacity                              | "Offline" with `WifiOff`; the pip is dashed too                                            |
-| Host                                   | none                                     | `Crown` glyph and the word "Host" in the roll                                              |
-| Quiz option, your pick (before reveal) | act edge                                 | a filled dot glyph and "Your pick"; `aria-pressed` on the option                           |
-| Quiz option, the answer (reveal)       | success edge and glyph                   | `Check` glyph and "Answer"                                                                 |
-| Quiz option, your wrong pick (reveal)  | danger edge and glyph                    | `X` glyph and "Your pick"                                                                  |
-| Task done                              | none                                     | the native checkbox's check, and the text struck through                                   |
-| Selected choice (rhythm, appearance)   | act thumb                                | weight 600, a `Check` glyph, `aria-checked`                                                |
-| Today (history, planner)               | accent outline                           | the word "Today" under the vessel or on the day row                                        |
-| Goal reached                           | success                                  | `CircleCheck` and the sentence "Goal reached for this week."                               |
-| Error, refusal                         | danger                                   | `CircleAlert` and a sentence                                                               |
-| Connection                             | the shared banner and header dot         | words from `ConnectionBanner` and the dot's label (shared, unchanged)                      |
+| State                                  | Colour                                   | And                                                                                                                                                     |
+| -------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Phase: Focus                           | work line on the ring, work fill on pill | `BookOpen` glyph and the word "Focus" under the lamp; the document title says minutes left                                                              |
+| Phase: Short break                     | break line and fill                      | `Coffee` glyph and "Short break"                                                                                                                        |
+| Phase: Long break                      | long line and fill                       | `Sunset` glyph and "Long break"                                                                                                                         |
+| Ready (idle)                           | the ring's track only, no arc            | `Clock` glyph and "Ready"; the numeral shows the focus length with "min"                                                                                |
+| Paused                                 | the arc stays, the glow stops            | `Pause` glyph and "Paused" replace the phase word; the pill says "Resume"                                                                               |
+| Member studying                        | the pip's ring in the work line          | a solid 2px ring and a `BookOpen` badge on the pip; the roll says "Studying" with `BookOpen`                                                            |
+| Member on a break                      | the pip's ring in the break line         | a double ring (two 1px rings, 1px apart) and a `Coffee` badge; "On a break" with `Coffee`                                                               |
+| Member idle                            | an edge ring                             | a solid 1px ring, no badge; "Idle" with `Circle`                                                                                                        |
+| Member away                            | an edge ring                             | a dashed 1px ring; "Away" with `Moon`                                                                                                                   |
+| Member offline (`isConnected: false`)  | an edge ring                             | a dotted 1px ring, the orbit pip alone at 40% opacity (decorative); the roll row keeps full ink for the name and says "Offline" with `WifiOff` in muted |
+| Host                                   | none                                     | `Crown` glyph and the word "Host" in the roll                                                                                                           |
+| Quiz option, your pick (before reveal) | act edge                                 | a filled dot glyph and "Your pick"; `aria-pressed` on the option                                                                                        |
+| Quiz option, the answer (reveal)       | success edge and glyph                   | `Check` glyph and "Answer"                                                                                                                              |
+| Quiz option, your wrong pick (reveal)  | danger edge and glyph                    | `X` glyph and "Your pick"                                                                                                                               |
+| Task done                              | none                                     | the native checkbox's check, and the text struck through                                                                                                |
+| Selected choice (rhythm, appearance)   | act thumb                                | weight 600, a `Check` glyph, `aria-checked`                                                                                                             |
+| Today (history, planner)               | accent outline                           | the word "Today" under the vessel or on the day row                                                                                                     |
+| Goal reached                           | success                                  | `CircleCheck` and the sentence "Goal reached for this week."                                                                                            |
+| Error, refusal                         | danger                                   | `CircleAlert` and a sentence                                                                                                                            |
+| Connection                             | the shared banner and header dot         | words from `ConnectionBanner` and the dot's label (shared, unchanged)                                                                                   |
 
 ### 3.6 Radii, depth and materials
 
@@ -522,24 +711,52 @@ viewport. Numerals anywhere in the unit (counts, minutes, shelf, tables) carry `
 ## 5. Layout
 
 Every screen at 390 and 1280. Logical properties only (`margin-inline-start`, `inset-inline-end`, `padding-block`), so
-Arabic mirrors without extra rules. Every pointer target is at least 44 by 44 px (kit sizes, or a `::before` hit area on
-a smaller visual), every icon-only control is a kit `IconButton` with a label and tooltip, every focus ring is the app's
-(`--app-focus-ring` = ink, 2 px, 2 px offset; 13.64:1 or more on every ground). Breakpoints: phone below 768 px, two
-columns from 768, three from 1200.
+Arabic mirrors without extra rules. Every touch target is at least 44 by 44 px under a coarse pointer: the kit's own
+sizes do it (a kit `Button` or `IconButton` is 36 px on a fine pointer and 44 px on touch), and a smaller visual takes a
+`::before` hit area. The unit's own controls are 44 px or more on every pointer (the phase pill 56, Reset and Skip
+`size-11`, the edge readout 44 wide, a task row 44 tall). Every icon-only control is a kit `IconButton` with a label and
+tooltip; every focus ring is the app's (`--app-focus-ring` = ink, 2 px, 2 px offset; 13.64:1 or more on every ground).
+The shared parts the room keeps (AppHeader, ChatPanel) are brought to the same rule in 5.14. Breakpoints: phone below
+768 px, two columns from 768, three from 1200.
 
 The room is an app viewport (`.app-viewport`: it does not scroll; its columns do). The landing, history and planner are
 documents (`.app-page`: the document scrolls, so Safari's bars collapse).
 
 ### 5.1 Shell and header (every screen)
 
-- `RmhStudyShell` (chunk 1): `AppShell` with the look (3.1), `className="rms-shell"`. In the room the shell root is a
-  flex column of `100dvh` (`.rms-shell:has(> .rms-room)`), so the shared `ConnectionBanner` takes a row and shortens the
-  body instead of pushing the tab bar and the chat field off the screen (both were clipped before).
+- `RmhStudyShell` (chunk 1): `AppShell` with the look (3.1), `className="rms-shell"`, and `data-low-end` when
+  `isLowEndCapability()` (`lib/low-end.ts`) is true (6.2 reads it). In the room the shell root is a flex column
+  (`.rms-shell:has(> .rms-room)`) sized like `.app-viewport`, so the software keyboard still ends the shell where it
+  begins (`useKeyboardInset`, which AppShell mounts, publishes `--kb-inset`):
+
+  ```css
+  .rms-shell:has(> .rms-room) {
+    display: flex;
+    flex-direction: column;
+    height: 100vh; /* the vh line first: game-viewport Rule 3 */
+    height: calc(100dvh - var(--kb-inset, 0px));
+    min-height: 0;
+    overflow: hidden;
+  }
+  .rms-room {
+    flex: 1 1 auto;
+    min-block-size: 0;
+    block-size: auto;
+  }
+  ```
+
+  The shared `ConnectionBanner` takes a row and shortens the room instead of pushing the tab bar and the chat field off
+  the screen (both were clipped before). Chunk 2 checks chat typing in the 390 touch emulation with the keyboard inset
+  set.
+
 - `RmhStudyHeader` (chunk 1) wraps the shared `AppHeader`: back, title "RMH Study" (the room passes its own), and on the
-  inline end a Settings `IconButton` (`Settings` glyph) that opens the settings dialog (5.8) on every screen. The
-  realtime status dot shows only where a socket is open (landing and room); history and planner pass no `status`, so the
-  grey "Not connected" dot is gone from pages that never connect. The history link icon moves into the landing's desk
-  links (5.11). The header sits on the ground with a rule under it; no gel, no rim shadow.
+  inline end a Settings `IconButton` (`Settings` glyph) that opens the settings dialog (5.8) on every screen. It passes
+  through `leftActions` and `rightActions` slots (rendered before Settings), so chunk 2 adds Lamp view and the phone's
+  readout chip without editing it, and it takes an optional `inviteCode` that it renders as the copy chip (5.14) instead
+  of handing `roomCode` to AppHeader. The realtime status dot shows only where a socket is open (landing and room);
+  history and planner pass no `status`, so the grey "Not connected" dot is gone from pages that never connect. The
+  history link icon moves into the landing's desk links (5.11). The header sits on the ground with a rule under it; no
+  gel, no rim shadow, no plasma glow (3.3).
 
 ### 5.2 The lamp (chunk 1, `components/rmhstudy/Lamp.tsx`)
 
@@ -547,42 +764,58 @@ One component draws every lamp: the room's, lamp view's, the edge readout's mini
 
 - **Props:** `phase`, `remainingMs`, `totalMs`, `isPaused`, `size: 'stage' | 'view' | 'mini'`, `idleMinutes`,
   `showNumeral`.
-- **Geometry:** `--lamp-d` is `clamp(240px, 42vmin, 440px)` on the stage, `clamp(280px, 72vmin, 760px)` in lamp view,
-  `28px` for mini. The disc is a circle of `--lamp-d`, `--rms-disc` with `--rms-disc-shadow`.
-- **The ring** is one inline SVG (`viewBox="0 0 100 100"`, `aria-hidden`): a track circle (`r=47`, stroke edge at 35%, 1
-  unit) and the arc (`r=47`, stroke `--rms-phase`, 1.8 units, round caps, `pathLength="1"`), rotated so it starts at 12
-  o'clock. `stroke-dashoffset` is `1 - remaining / total`: the light burns down clockwise as the session runs. Mini
-  rings scale the stroke to 3 units so the arc stays at least 1.5 px wide.
+- **Geometry:** `--lamp-d` is `clamp(240px, min(42vmin, 100cqi - 80px), 440px)` on the stage (the stage is an
+  `inline-size` container; the orbit and its halo add 36 px a side, so the lamp and its orbit never overflow a narrow
+  stage column), `clamp(200px, min(72vmin, 100dvh - 140px), 760px)` in lamp view (the room name above and the phase line
+  and Leave control below need about 140 px, so a landscape phone at 844 by 390 gets a 250 px lamp rather than one
+  taller than the window; the view centres with `items-center-safe`), and `28px` for mini. The disc is a circle of
+  `--lamp-d`, `--rms-disc` with `--rms-disc-shadow`.
+- **The ring** is one inline SVG (`viewBox="0 0 100 100"`, `aria-hidden`): a track circle (`r=47`, stroke `--rms-edge`
+  at full strength, 1 unit: 4.67 / 4.03 / 21.00 against the disc, so the unlit lamp of Joining and Ready is a real
+  boundary, not a decoration) and the arc (`r=47`, stroke `--rms-phase-now`, 1.8 units, round caps, `pathLength="1"`,
+  `stroke-dasharray: 1 1`), rotated so the path starts at 12 o'clock. `stroke-dashoffset` is
+  `calc(-1 * (1 - remaining / total))`: the negative offset keeps the lit arc's end fixed at 12 o'clock and moves its
+  start clockwise, so the light is eaten clockwise from 12 o'clock as the session runs, like a hand sweeping a dial (a
+  positive offset would hold the 12 o'clock end and pull the far end back counter-clockwise). Mini rings draw at `r=44`
+  with the track at 6 units and the arc at 7 (1.68 and 1.96 px at 28 px), so neither falls under 1.5 px.
+- **`view-transition-name: rms-lamp`** is set on the stage lamp only (`size` `'stage'` or `'view'`), never on a mini
+  lamp (the edge readout, the rooms-open rows), because two elements with one name abort a view transition (6.5).
 - **The glow** (Night only): a layer behind the disc, a radial gradient of `--rms-phase-glow` from the rim to 18% past
   it, its own compositing layer. **The pool** (Night and Day): a radial gradient of the phase line at `--rms-pool` on
   the ground behind the whole stage, fading to nothing at 1.3 times the lamp's radius. High contrast has neither.
 - **The numeral** (`role="timer"`, `aria-live="off"`): minutes in `--rms-type-timer`, then the seconds as ":38" in
   `--rms-type-timer-unit`, muted, on the same baseline, inside `<bdi dir="ltr">`. Idle shows the focus length and "min".
-  A visually hidden sibling (`aria-live="polite"`) says "Focus. 24 minutes left." once a minute and at every phase
-  change, not every second.
-- **Presence orbit** (room only, 5.10): up to 20 pips on a circle `--lamp-d / 2 + 22px` from the centre.
+  A visually hidden sibling (`aria-live="polite"`) says "Focus. 24 minutes left." at every phase change and when 5
+  minutes and 1 minute are left, not every minute (a minute-by-minute line through a 50-minute focus is chatter), never
+  every second. The visible numeral is always there to read.
+- **Presence orbit** (room only, 5.10): up to 20 pips on a circle `--lamp-d / 2 + 22px` from the centre, inside the
+  Night glow. Every pip carries a 2 px halo in `--rms-ground` (a `box-shadow: 0 0 0 2px var(--rms-ground)`), so its ring
+  is measured against the halo, not the glow (3.4: 4.41:1 at the lowest).
 
 ### 5.3 Room at 1280 (chunk 2)
 
 ```
-┌ header: ← Leave │ Maya's room · ABC123 [copy] · ● │ [lamp view] [settings] ┐
+┌ header: ← Leave │ Maya's room · [ABC123 ⧉] · ● │ [lamp view] [settings] ┐
 ├────────────────┬───────────────────────────────────────┬──────────────────────┤
 │ YOUR TASKS     │                                       │ IN THE ROOM · 4      │
 │ [field][+]     │            ·  ·    ·                  │ ● Maya  Host  Study… │
-│ ☐ Ch. 4 notes  │         ·  ╭─────────╮  ·             │ ○ Sam   On a break   │
+│ ☐ Ch. 4 notes  │         ·  ╭─────────╮  ·             │ ◎ Sam   On a break   │
 │ ☑ 20 cards  🗑 │        ·  │   24:38  │   ·            │ ◌ Ana   Away      ⋯  │
 │                │         ·  ╰─────────╯  ·             ├──────────────────────┤
 │                │   📖 Focus · SESSION 2 OF 4           │ chat                 │
 │                │   3 studying                          │                      │
 │                │   [↺]   [ ❚❚ Pause ]   [⏭]            │                      │
-│ Open flashcards│   Quiz the room                       │ [message      ][➤]   │
+│ Open flashcards│   Quiz the room                       │ [message    ][☺][➤]  │
 └────────────────┴───────────────────────────────────────┴──────────────────────┘
 ```
 
-- **Header** (`AppHeader`): Leave (back glyph, label "Leave room", emits leave and returns to the landing), the title
-  "{{host}}'s room" in `--rms-type-heading` serif, the room code chip with copy (`AppHeader roomCode`/`onCopyCode`; the
-  code appears once, here, and the copy writes the invite link), the status dot. Inline end: Lamp view (`LampDesk`
-  glyph, label "Lamp view", key `F`), Settings.
+- **Header** (`RmhStudyHeader`, 5.1): Leave (back glyph, the label "Leave room", 44 px under a coarse pointer, 5.14; it
+  emits leave and returns to the landing), the title "{{host}}'s room" in `--rms-type-heading` serif, the invite chip
+  (`inviteCode`: a kit `Button`, ghost, the code in mono with a `Copy` glyph, named "Copy invite link, {{code}}"; the
+  code appears once, here, and the copy writes the invite link from `useLobbyLink`), the status dot. At the inline end,
+  through `rightActions`: Lamp view (kit `IconButton`, `LampDesk` glyph, label "Lamp view"; its tooltip and
+  `aria-keyshortcuts` carry the reader's own key for it from `useEffectiveKeys('rmhstudy.room.lamp-view')`, and nothing
+  when single-key shortcuts are off, 5.16), then Settings.
 - **Body**, three columns from 1200 px: `minmax(16rem, 20rem) minmax(0, 1fr) minmax(18rem, 22rem)`, column gap 24 px,
   padding 24 px. The side columns sit on the desk (`--rms-desk`, radius sheet); the stage is the ground with the pool.
   From 768 to 1199 px: two columns, the stage column scrolls with the tasks under the controls, the right column stays.
@@ -591,22 +824,25 @@ One component draws every lamp: the room's, lamp view's, the edge readout's mini
   line ("3 studying", `--rms-type-meta`); the controls; the quiz button.
 - **Host controls:** a three-slot grid `[Reset] [primary] [Skip]` that never wraps. The primary is a pill 56 px tall, at
   least 10rem wide, filled with `--rms-phase-fill`, ink `--rms-on-fill`, glyph and word: "Start" (`Play`), "Pause"
-  (`Pause`), "Resume" (`Play`); idle uses `--rms-act`. Reset (`RotateCcw`) and Skip (`SkipForward`) are 44 px kit
-  `IconButton`s with labels. "Quiz the room" is a ghost kit `Button` on its own line, shown when no focus is running and
-  no quiz is open (as today).
+  (`Pause`), "Resume" (`Play`); idle uses `--rms-act`. While a phase runs its `aria-keyshortcuts` names the pause key
+  (5.16). Reset (`RotateCcw`) and Skip (`SkipForward`) are kit `IconButton`s with labels, `size-11` on every pointer
+  (the kit's 36 px fine-pointer size is raised here, beside a 56 px pill). "Quiz the room" is a ghost kit `Button` on
+  its own line, shown when no focus is running and no quiz is open (as today).
 - **Guest view:** no controls; one line in their place, "{{host}} runs the timer." in `--rms-type-meta`.
 - **Tasks** (left column): heading "Your tasks", a kit `Input` (label "New task", max 200) with an "Add task"
-  `IconButton` (`Plus`); rows of kit `Checkbox` (native, 44 px hit) with the task text (`dir="auto"`) and a Delete
-  `IconButton` (`Trash2`, label "Delete {{task}}") that is always visible in muted and turns danger on hover and focus.
-  Empty: "No tasks yet. Add what you plan to finish." The "Open flashcards" link row sits at the column's foot (kit
-  `ListRow` as a link, external glyph, new tab, as today).
+  `IconButton` (`Plus`). Each task is a row at least 44 px tall: a `<label>` filling the row holds the kit `Checkbox`
+  (16 px on a fine pointer and 20 px on touch; the label is its 44 px hit area) and the task text (`dir="auto"`), and a
+  Delete `IconButton` (`Trash2`, label "Delete {{task}}") sits outside the label at the inline end, always visible in
+  muted, danger on hover and focus. Empty: "No tasks yet. Add what you plan to finish." At the column's foot, "Open
+  flashcards" is a kit `ListRow` with `asChild` (5.14) around a real `<a href="/study" target="_blank" rel="noopener">`
+  with the `ExternalLink` glyph: a link (middle-click, the link menu), opening a new tab as today.
 - **People and chat** (right column): the roll (5.10) on top, at most 40% of the column, scrolling; `ChatPanel` under it
   on the desk, filling the rest.
 
 ### 5.4 Room at 390 (chunk 2)
 
 ```
-┌ ← │ ABC123 [copy] ● │ [24 min] [⚙] ┐   header 56 px; the readout chip shows off the Session tab
+┌ ← │ ABC123 ⧉ ● │ [24 min] [⚙] ┐   header 56 px; the readout chip shows off the Session tab
 ├──────────────────────────────────────┤
 │        ·   ╭───────╮   ·             │   lamp 240 px, orbit pips 20 px
 │       ·   │ 24:38  │   ·             │
@@ -618,53 +854,69 @@ One component draws every lamp: the room's, lamp view's, the edge readout's mini
 │   YOUR TASKS …                       │
 │   Open flashcards                    │
 ├──────────────────────────────────────┤
-│  Session  │  People  │  Chat (2)     │   kit Tabs, 56 px + safe area
+│  Session  │  People  │  Chat ● 2     │   kit Tabs, 56 px + safe area
 └──────────────────────────────────────┘
 ```
 
-- **Header:** Leave, the code chip and copy (the title hides below `sm` as `AppHeader` does today), the dot, the edge
-  readout as a horizontal chip ("24 min" with a mini ring) when the Session tab is not shown, Settings.
+- **Header:** Leave, the invite chip (the title hides below `sm` as `AppHeader` does today), the dot, then through
+  `rightActions` the edge readout as a horizontal chip ("24 min" with a mini ring) when the Session tab is not shown,
+  and Settings.
 - **Tabs** (kit `Tabs`, at the bottom of the room's flex column, not `position: fixed`; padding block-end
   `var(--safe-bottom)`, inline `var(--safe-left)`/`var(--safe-right)`): Session, People, Chat. Chat carries the kit
-  `NotificationBadge` with the unread count and a label "{{count}} unread". The old "Cards" tab (an external link
-  dressed as a tab) is gone; the link lives at the foot of the Session tab.
+  `NotificationBadge` dot in `--site-notify`, which the room re-points to `--rms-notify` (3.2: Day's `#c2185b` is 4.56:1
+  on the desk, where the site's pink measured 2.31), and beside the dot the count as visible text in `--rms-type-data`,
+  so the number shows and not only a dot. The visible count is `aria-hidden`; the badge's own hidden text (the kit's
+  `notification-badge-unread`, "2 unread") names it once. The old "Cards" tab (an external link dressed as a tab) is
+  gone; the link lives at the foot of the Session tab.
 - **Session tab** scrolls inside its panel: the lamp, the phase line, the presence line with the Lamp view `Button`
-  (ghost, `LampDesk`) at its inline end, the controls (the same three-slot grid, which fits in 358 px: 44 + 12 + 160 +
-  12 + 44 = 272), the quiz button on its own line, tasks, the flashcards link.
-- **People tab:** the roll, full height. **Chat tab:** `ChatPanel`, the field above the tab bar.
+  (ghost, `LampDesk`, the word "Lamp view") at its inline end, the controls (the same three-slot grid, which fits in 358
+  px: 44 + 12 + 160 + 12 + 44 = 272), the quiz button on its own line, tasks, the flashcards link.
+- **People tab:** the roll, full height. **Chat tab:** `ChatPanel`, the field above the tab bar, and above the software
+  keyboard while typing (the shell's `--kb-inset`, 5.1).
 - The break-time overflow (Quiz wrapping to three lines, Reset clipped) cannot recur: the quiz button never shares the
   controls row.
 
 ### 5.5 Room states (chunk 2)
 
-| State                      | What shows                                                                                                                                                                       |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Joining                    | the header, an unlit lamp (track only, no numeral), "Joining the room…" under it in `role="status"`                                                                              |
-| Not found, removed, banned | `RoomGone` replaces the body: an unlit mini lamp, a heading and one sentence (7), a primary "Back to rooms". Driven by the store (5.15), not toasts                              |
-| Ready (idle)               | unlit ring (track only), numeral = focus length + "min", "Ready", "Session 1 of 4" (not "0 of 4"); host sees Start                                                               |
-| Focus running              | arc in work, glow breathing (Night), pool, "Focus"                                                                                                                               |
-| Paused                     | arc held, glow still and at 50%, "Paused" with `Pause`, primary says Resume                                                                                                      |
-| Short break, long break    | arc in break or long, "Short break" or "Long break"; the glow does not breathe on breaks (rest is still)                                                                         |
-| Phase end                  | the exhale (6.6), and a line for 5 s under the controls in a polite live region: "Focus done. Break for 5 minutes." (from `lastPhaseComplete`, which was stored and never shown) |
-| Alone                      | the orbit holds one pip; the presence line says "Just you so far" with a Copy invite `Button` (ghost)                                                                            |
-| Guest                      | no controls, "{{host}} runs the timer."                                                                                                                                          |
-| Reconnecting, lost         | the shared banner (now a row, 5.1); the lamp keeps its last state, the glow stops                                                                                                |
-| Peer wait                  | the shared overlay with the heading "Room paused" (5.14)                                                                                                                         |
-| Quiz open                  | 5.9                                                                                                                                                                              |
-| Lamp view                  | 5.6                                                                                                                                                                              |
+| State                      | What shows                                                                                                                                                                                                                                                                                                                                                    |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Joining                    | the header, an unlit lamp (the ring's track at full edge, 4.67 / 4.03 / 21.00 against the disc; no arc, no numeral), "Joining the room…" under it in `role="status"`                                                                                                                                                                                          |
+| Not found, removed, banned | `RoomGone` replaces the body: an unlit mini lamp, a heading and one sentence (7), a primary "Back to rooms". Driven by the store (5.15), not toasts                                                                                                                                                                                                           |
+| Ready (idle)               | the unlit ring (track only), numeral = focus length + "min", "Ready", "Session 1 of 4" (not "0 of 4"); host sees Start                                                                                                                                                                                                                                        |
+| Focus running              | arc in work, glow breathing (Night), pool, "Focus"                                                                                                                                                                                                                                                                                                            |
+| Paused                     | arc held, glow still and at 50%, "Paused" with `Pause`, primary says Resume                                                                                                                                                                                                                                                                                   |
+| Short break, long break    | arc in break or long, "Short break" or "Long break"; the glow does not breathe on breaks (rest is still)                                                                                                                                                                                                                                                      |
+| Phase end                  | the exhale (6.6), and for 5 s a line under the controls in a polite live region, from `lastPhaseComplete` (stored and never shown before), worded by what comes next (7): "Focus done. Break for 5 minutes." when the break starts by itself, "Focus done. Start the break when you're ready." for the host, "Focus done. Maya starts the break." for a guest |
+| Alone                      | the orbit holds one pip; the presence line says "Just you so far" with a Copy invite `Button` (ghost)                                                                                                                                                                                                                                                         |
+| Guest                      | no controls, "{{host}} runs the timer."                                                                                                                                                                                                                                                                                                                       |
+| Reconnecting, lost         | the shared banner (now a row, 5.1); the lamp keeps its last state, the glow stops                                                                                                                                                                                                                                                                             |
+| Peer wait                  | the shared overlay with the heading "Room paused" (5.14)                                                                                                                                                                                                                                                                                                      |
+| Quiz open                  | 5.9; the edge readout is plain text (5.7)                                                                                                                                                                                                                                                                                                                     |
+| Lamp view                  | 5.6                                                                                                                                                                                                                                                                                                                                                           |
 
 ### 5.6 Lamp view (chunk 2)
 
 A way to put the room away and keep only the light, for an hour of reading.
 
-- **Enter:** the Lamp view control, the key `F` anywhere in the room outside a text field, or automatically when focus
-  starts if "Lamp view on focus" is on (5.8).
+- **Enter:** the Lamp view control; the shortcut `rmhstudy.room.lamp-view` (default `F`, 5.16); or by itself when a
+  focus phase starts and "Lamp view on focus" is on (5.8). The automatic entry is skipped when focus is in a text field
+  (`isTypingTarget(document.activeElement)`), when a dialog or menu is open, or when the reader already left lamp view
+  in this phase: a guest typing in chat as the host presses Start keeps typing, and the room stays as it is until they
+  ask for the view.
 - **What it is:** a layout state on the room (`data-view="lamp"`), not an overlay: the header, side columns and tab bar
-  get `inert` and fade out; the stage takes the whole viewport; the lamp grows to the view size; the room name sits
-  above it in `--rms-type-title` and the phase line under it; only "Leave lamp view" (ghost `Button`, `X` glyph)
-  remains, at the block-end of the stage. Host controls are hidden (the host leaves the view to act); the key Space
-  still pauses and resumes for the host, announced by the live region.
-- **Leave:** the button, `Escape`, or `F`. Focus returns to the control that entered.
+  get `inert` and fade out; the stage takes the whole viewport; the lamp grows to the view size (5.2); the room name
+  sits above it in `--rms-type-title` and the phase line under it; only "Leave lamp view" (ghost `Button`, `X` glyph)
+  remains, at the block-end of the stage. Host controls are hidden: the host pauses and resumes with the pause shortcut
+  (default `K`, 5.16), which the live region announces, or leaves the view to act.
+- **Focus and announcement:** on entering, focus moves to "Leave lamp view" (the only control left, so focus is never
+  stranded on an element that just became inert) and the polite region says "Lamp view on."; on leaving, focus returns
+  to the control that entered, or to the header's Lamp view control when the view was entered by key or by itself, and
+  the region says "Lamp view off."
+- **Leave:** the button, `Escape` (a key handler on the view itself: `Escape` belongs to the browser and the registry
+  never remaps it), or the lamp view shortcut again.
+- **The switch** runs through `runViewTransition` in `lib/view-transition.ts`, which already takes any DOM update, keeps
+  WebKit on the plain path (`nativeViewTransitionsAllowed`: snapshots freeze iOS Safari) and recovers a wedged
+  transition. Under `isStill()` the state is set directly (6.5).
 - **Wake lock:** while in lamp view and a phase is running, `requestScreenWakeLock()` from `lib/shared/platform.ts`
   keeps the screen on; it is released on leave, pause or unmount (it re-acquires on visibility as that helper does).
 - **No browser fullscreen.** The view lives inside the page; the reader can still use the browser's own fullscreen.
@@ -676,9 +928,11 @@ When the lamp is out of view the time is still one glance away.
 - **Desktop:** when the stage's lamp is not visible (`useOnScreen` false: the quiz has taken the stage, or a short
   window scrolled the stage), a pill fixed to the inline-end edge of the stage column, vertically centred: a 28 px mini
   ring above the minutes ("24" in `--rms-type-data`, "min" under it), 1 px edge rim, desk ground, radius pill, 44 px
-  wide. It is a button: pressing it scrolls the lamp into view (or, during a quiz, does nothing but name itself). No
+  wide. While the lamp is only scrolled away it is a button whose name is its text ("24 min left") with the description
+  "Show the timer"; pressing it scrolls the lamp into view (instantly under Still). While a quiz holds the stage there
+  is nothing to scroll to, so it renders as plain text with the same look: not focusable, no hover, no button role. No
   rotated text.
-- **Phone:** the header chip described in 5.4.
+- **Phone:** the header chip described in 5.4, by the same rule.
 - **The document title** reads "24 min left · RMH Study" while a phase runs, updated once a minute, and returns to the
   route's title when idle, paused or on leave.
 - Each new value swaps with a 400 ms fade (6.1); under Still it swaps at once.
@@ -687,13 +941,14 @@ When the lamp is out of view the time is still one glance away.
 
 One kit `Dialog` with `container` from `useDialogHost('.rmhstudy-theme')` (so it renders inside the theme and takes its
 palette; the old hand-rolled modal had no dialog role, no focus trap and no Escape). Title "Settings". Width 32rem at
-1280; a full-width sheet from the bottom at 390 (the kit's small-screen dialog).
+1280; a full-width sheet from the bottom at 390 (the kit's small-screen dialog). Its surface is opaque (3.3).
 
 - **This room** (only inside a room, `roomSection` slot, chunk 2):
-  - Host and idle: "Rhythm" `ChoiceGroup` (Classic, Deep work, Long haul, Custom; 5.11 has the numbers), and under
-    Custom four kit `Slider`s with their values as text beside them: "Focus length" 5 to 120 min step 5, "Short break" 1
-    to 30, "Long break" 5 to 60 step 5, "Sessions per long break" 1 to 12. Two kit `Switch`es: "Start breaks
-    automatically", "Start focus automatically". A `Switch` "Public room" with the hint "Anyone can find and join it."
+  - Host and idle: the rhythm fields (`RhythmFields`, chunk 1, shared with the landing, 5.11): the "Rhythm"
+    `ChoiceGroup` (Classic, Deep work, Long haul, Custom), the line of numbers, and under Custom four kit `Slider`s with
+    their values as text beside them: "Focus length" 5 to 120 min step 5, "Short break" 1 to 30, "Long break" 5 to 60
+    step 5, "Sessions per long break" 1 to 12. Two kit `Switch`es: "Start breaks automatically", "Start focus
+    automatically". A `Switch` "Public room" with the hint "Anyone can find and join it."
   - Not host, or the timer is running: the same controls, disabled, with the reason first in `--rms-type-meta` and a
     `Lock` glyph: "Only {{host}} can change these." or "Change these when the timer is stopped." (the old read-only list
     is gone). "Public room" stays live for the host while the timer runs, as the old public chip was.
@@ -701,8 +956,13 @@ palette; the old hand-rolled modal had no dialog role, no focus trap and no Esca
     banned." The shared `BanListModal` is no longer used by RMH Study.
 - **On this device** (always):
   - "Appearance" `ChoiceGroup`: Night, Day, High contrast. It writes `rmhstudy-look` (3.1) and repaints at once.
-  - `Switch` "Chime at phase end" (default off, 6.10).
+  - `Switch` "Chime at phase end" (default off). Turning it on calls `resumeAudioContext()` inside that press, so the
+    first chime is not lost to the autoplay policy (6.10).
   - `Switch` "Lamp view on focus" (default off).
+- **No keyboard switch here.** The room's two shortcuts are in the site's shortcut registry, so the site's Keyboard
+  settings (single-key shortcuts on, off or behind Alt, and remapping) govern them with every other shortcut (5.16).
+- Every `ChoiceGroup` takes the room's colours through the kit's own `--choice-*` properties (5.14). In High contrast
+  the scoped rules in 3.3 keep a chosen label apart from its thumb and a Switch's on apart from its off (pairs in 3.4).
 - Values are sent as today (`ROOM_SETTINGS` for the room section); device settings are local.
 
 ### 5.9 Quiz (chunk 2)
@@ -710,40 +970,59 @@ palette; the old hand-rolled modal had no dialog role, no focus trap and no Esca
 - **Start dialog** (`QuizStartDialog`): kit `Dialog` with the same `container`, so it is no longer a white dialog with a
   blue button in Night. The deck `Select`, a "Questions" `ChoiceGroup` (5, 10, 15; replaces the radio pills), the
   private-deck `Checkbox`, Cancel and "Start quiz". States: loading (skeleton rows), no decks, error with retry.
+- **Opening:** the polite region says "Quiz started. Question 1 of 10." to everyone in the room, guests included, since
+  the stage changes under them. Focus moves to the quiz panel's heading (`tabindex="-1"`) for the host who started it
+  (their "Quiz the room" control is gone) and for anyone whose focus was on the stage; focus anywhere else (chat, tasks)
+  stays where it is.
 - **During a quiz** the quiz panel takes the stage (in place of the lamp, not above it, so nothing is pushed below the
-  fold); the lamp's time moves to the edge readout (5.7). The panel: "Question 2 of 10" in `--rms-type-label`, a seconds
-  ring (a mini lamp in the accent, drawn from the question's 20 s) with "12 seconds left" as visible text in
-  `--rms-type-meta` (announced at 10 and 5 s as today), the prompt in `--rms-type-heading` (`dir="auto"`), four option
-  buttons (kit `Button`, outline, full width, 56 px, with `aria-pressed`) whose states carry glyph and word (3.5).
+  fold); the lamp's time moves to the edge readout, as plain text (5.7). The panel: "Question 2 of 10" in
+  `--rms-type-label`, a seconds ring (a mini lamp in the accent, drawn from the question's 20 s) with "12 seconds left"
+  as visible text in `--rms-type-meta` (announced at 10 and 5 s as today), the prompt in `--rms-type-heading`
+  (`dir="auto"`), four option buttons (kit `Button`, `default` variant, `h-14 w-full`: 56 px on every pointer, with
+  `aria-pressed`) whose states carry glyph and word (3.5).
 - **Reveal:** each option shows "{{count}} chose this" in `--rms-type-data`, the answer gets `Check` and "Answer", a
   wrong pick gets `X` and "Your pick", and one sentence ("You got it right.", "Not this time.", "You did not answer.").
   Standings as an ordered list with scores in mono.
-- **Ended:** "Final standings", the list, the host's "Close the quiz". The lamp returns to the stage with the scene
-  cross-fade (6.5).
+- **Ended:** "Final standings", the list, the host's "Close the quiz". When it closes, focus that was inside the panel
+  moves to the stage: the host's primary control, or for a guest the phase line (`tabindex="-1"`). The lamp returns to
+  the stage with the scene cross-fade (6.5).
 - The 1 s question countdown stays a `setInterval`, text only, cleared when the question closes or the tab hides.
 
 ### 5.10 Presence: making studying together visible (chunk 2)
 
-- **The client now sends status.** A new hook `room/useRoomStatus.ts` emits `ROOM_STATUS` (the event exists and was
-  never sent, which is why every dot was grey): `studying` while the phase is `working`, not paused and the tab is
-  visible; `break` during either break; `idle` when idle or paused; `away` when the tab has been hidden for 60 s. It
-  emits on change only, at most once every 2 s (trailing), and once on join. No new event.
-- **The server limits it.** `server/socket-server/config.ts` gains
-  `'rmhstudy:room:status': { max: 30, windowMs: 60_000 }` beside the chat rule, and the handler in
-  `server/socket-server/handlers/rmhstudy.ts` checks it with the same `checkRateLimit` call the other handlers use,
-  dropping (not erroring) a status over the limit. It still broadcasts only when the status changes.
+- **Three of the four statuses are derived, not sent.** Every client already holds the room's phase and pause flag, so
+  `PeopleRoll` and `PresenceOrbit` derive each connected member's status as they render: studying while the phase is
+  `working` and not paused, on a break during either break, idle when idle or paused. A phase change sends no status
+  message at all (6.9).
+- **Only "away" is sent.** A new hook `room/useAwayStatus.ts` emits the existing `ROOM_STATUS` event (which nothing sent
+  before, the reason every dot was grey) with `away` when the tab has been hidden for 60 s while the room is idle or
+  paused, and `idle` when the tab comes back; on join it sends `idle` once, to clear an away left from an earlier visit.
+  While a focus or a break runs it sends nothing: a member reading notes or a PDF in another tab is still studying,
+  which is what sitting with other people is for. A member's `away` shows while the room is idle or paused; when a phase
+  runs, the derived status wins. `offline` comes from the member's `isConnected` (the server's 15 s grace), as today.
+- **The server drops repeats and limits the rest.** The handler in `server/socket-server/handlers/rmhstudy.ts` returns
+  before broadcasting when the status equals the member's current one (today it calls `broadcastRoomState` for every
+  status, changed or not), and `server/socket-server/config.ts` gains
+  `'rmhstudy:room:status': { max: 30, windowMs: 60_000 }` beside the chat rule, checked with the same `checkRateLimit`
+  call the other handlers use, dropping (not erroring) a status over the limit.
 - **The orbit** (`room/PresenceOrbit.tsx`, `aria-hidden`): one pip per member on the lamp's orbit, evenly spaced from 12
   o'clock in join order, 24 px at 1280 and 20 px at 390: the avatar (`UserAvatar`, `useFreshUser` data) or initials on
-  surface-2, inside a 2 px ring that carries the status (3.5). A pip arriving pops (6.3); a member leaving fades. The
-  orbit is decoration: everything it says is in the roll.
+  surface-2. The ring around it says the status without colour alone (3.5): studying is a solid 2 px ring in the work
+  line with a 10 px `BookOpen` badge; on a break, a double ring (two 1 px rings, 1 px apart) in the break line with a
+  `Coffee` badge; idle, a solid 1 px edge ring; away, dashed; offline, dotted, and the pip alone at 40%. The badge sits
+  on the ring at the inline-end foot, an ink glyph on a surface-2 disc. Every pip carries a 2 px `--rms-ground` halo
+  (`box-shadow: 0 0 0 2px var(--rms-ground)`), so its ring is read against the halo and not the Night glow it sits in
+  (3.4: 4.41:1 at the lowest for a status ring, 3.64 for the edge ring). A pip arriving pops (6.3); a member leaving
+  fades. The orbit is decoration: everything it says is in the roll.
 - **The roll** (`room/PeopleRoll.tsx`): heading "In the room" with the count in `--rms-type-data`; one row per member:
   avatar 32 px, name (`dir="auto"`, truncates), `Crown` and "Host" for the host, the status word with its glyph in
   `--rms-type-label`, tasks "3 of 5" in `--rms-type-data` right-aligned in a fixed-width column so every row lines up
-  (they did not). For the host, each other member's row ends in a 44 px "More for {{name}}" `IconButton` (`Ellipsis`)
-  opening the kit `Menu` with "Remove from room" and "Ban" (danger): always visible, reachable by keyboard and touch
-  (the old kick and ban were hover-only, 16 px, invisible on a phone).
-- **Ban confirm:** kit `Dialog` (same host), title "Ban {{userName}}?", the existing description, an optional reason
-  `Input`, Cancel and a danger "Ban" `Button`.
+  (they did not). An offline member's row keeps the name in full ink and says "Offline" with `WifiOff` in muted (6.78 /
+  5.35 / 15.61 on the desk); only the orbit's decorative pip dims. For the host, each other member's row ends in a 44 px
+  "More for {{name}}" `IconButton` (`Ellipsis`) opening the kit `Menu` with "Remove from room" and "Ban" (danger):
+  always visible, reachable by keyboard and touch (the old kick and ban were hover-only, 16 px, invisible on a phone).
+- **Ban confirm:** kit `Dialog` (same host), title "Ban {{userName}}?", the existing description, a kit `Input` labelled
+  "Reason (optional)", Cancel and a danger "Ban" `Button`.
 - **The presence line** under the lamp: "3 studying" when anyone studies, otherwise "4 in the room".
 
 ### 5.11 Landing (chunk 3)
@@ -777,28 +1056,35 @@ palette; the old hand-rolled modal had no dialog role, no focus trap and no Esca
     1280, each focus round an arc in the work line, each short break a gap arc in the break line, the long break in the
     long line, lengths in proportion to minutes, 2 px gaps between segments; the centre shows the cycle's length ("2 h
     10 min" in serif, "a cycle" in `--rms-type-label`). It re-proportions when the rhythm changes (6.4).
-  - **Rhythm** `ChoiceGroup`: Classic (25 min focus, 5 short, 15 long, 4 sessions), Deep work (50, 10, 30, 3), Long haul
-    (90, 20, 30, 2), Custom. One line under it says the numbers ("25 min focus, 5 min breaks, 15 min long break after
-    4"). Custom opens the four kit `Slider`s in place (the native range inputs with dark tracks in Day are gone), each
-    with its value as text. One table of limits and presets, `lib/rmhstudy/rhythm.ts` (pure, chunk 1), serves the
-    landing and the room settings: focus 5 to 120 step 5, short 1 to 30, long 5 to 60 step 5, sessions 1 to 12, all
-    inside the server's clamps.
+  - **Rhythm fields** (`components/rmhstudy/RhythmFields.tsx`, chunk 1, also the room settings' fields, 5.8): the
+    `ChoiceGroup` Classic (25 min focus, 5 short, 15 long, 4 sessions), Deep work (50, 10, 30, 3), Long haul (90, 20,
+    30, 2), Custom. One line under it says the numbers ("25 min focus, 5 min breaks, 15 min long break after 4"). Custom
+    opens the four kit `Slider`s in place (the native range inputs with dark tracks in Day are gone), each with its
+    value as text. One table of limits and presets, `lib/rmhstudy/rhythm.ts` (pure, chunk 1), serves both: focus 5 to
+    120 step 5, short 1 to 30, long 5 to 60 step 5, sessions 1 to 12, all inside the server's clamps. Chunk 1 already
+    swaps the old landing's preset buttons and range inputs for `RhythmFields`, so its keys have a caller from chunk 1.
   - **Open a room**: kit primary `Button`, full width at 390, disabled until connected with the connection line beside
-    it ("Connecting…" with the kit `Spinner`, static under Still) instead of dimming the whole form to 50%. The payload
-    is unchanged (`autoStartBreaks: true`, `autoStartWork: false`).
+    it ("Connecting…" with the kit `Spinner`, which stops under Still and reduced motion, 6.7) instead of dimming the
+    whole form to 50%. The payload is unchanged (`autoStartBreaks: true`, `autoStartWork: false`).
 - **Join with a code:** one kit `Input` (label "Room code", 6 characters, mono, uppercased, `autocomplete="off"`,
   `enterkeyhint="go"`) and "Join". Errors under the field with `CircleAlert`.
-- **Rooms open now:** heading with a Refresh `IconButton`; rows as kit `ListRow` (one control each): a 28 px mini lamp
-  showing the room's phase and time left, "{{host}}'s room" in `--rms-type-heading`, a meta line "Focus · 12 min left ·
-  3 people" with the phase word, and a chevron. Empty: an unlit mini lamp and "No open rooms right now. Open one and
-  others can find it." The 10 s browse stays, paused while the tab is hidden.
+- **Rooms open now:** heading with a Refresh `IconButton`; one kit `ListRow` per room (a `<button>`: joining is an
+  action, emitted as today): a 28 px mini lamp showing the room's phase and time left, "{{host}}'s room" in
+  `--rms-type-heading`, a meta line, and a chevron that mirrors. The browse result carries what the lamp needs:
+  `PublicStudyRoomInfo` gains `remainingMs`, `totalMs` and `isPaused` (chunk 1: `lib/rmhstudy/types.ts` and the browse
+  handler in `server/socket-server/handlers/rmhstudy.ts`, read from the room's timer as the room state reads it, with a
+  handler test; the names match `TimerState`). A running room's line is "Focus · 12 min left · 3 people"; a paused
+  room's is "Paused · 12 min left · 3 people" with the arc held; an idle room's lamp is unlit and its line is "Ready ·
+  25 min focus · 3 people". Empty: an unlit mini lamp and "No open rooms right now. Open one and others can find it."
+  The 10 s browse stays, paused while the tab is hidden.
 - **Study with a buddy** (`BodyDoublePanel`): a desk sheet, no glass. The eight subject chips become the kit
   `FilterChips` row (the same `aria-pressed` semantics, 44 px, scrolling sideways at 390), the custom subject a kit
   `Input`, the 25 or 50 minute choice a `ChoiceGroup`, "When" a kit `Select`. Waiting rows with Cancel as ghost
-  `Button`s; matched rows as `ListRow` links. The POST, DELETE, polling and match toast behave as today; the toast moves
-  to the app toaster.
-- **Desk links:** three kit `ListRow` links in a three-column grid at 1280, stacked at 390: Flashcards ("Drill solo with
-  spaced repetition and an AI tutor."), Exam planner, Focus history, each with its glyph and a chevron that mirrors.
+  `Button`s; matched rows as kit `ListRow`s with `asChild` around the existing `<a href="/rmhstudy/{code}?bd={id}">`
+  (5.14). The POST, DELETE, polling and match toast behave as today; the toast moves to the app toaster.
+- **Desk links:** three kit `ListRow`s with `asChild` around router `Link`s (they were buttons calling `navigate`), in a
+  three-column grid at 1280, stacked at 390: Flashcards ("Drill solo with spaced repetition and an AI tutor."), Exam
+  planner, Focus history, each with its glyph and a chevron that mirrors.
 
 ### 5.12 History (chunk 3)
 
@@ -833,12 +1119,15 @@ palette; the old hand-rolled modal had no dialog role, no focus trap and no Esca
 ### 5.13 Planner (chunk 3)
 
 - **Title row:** "Exam planner" in `--rms-type-title`, the plan `Select`, "New plan" (`Button`), Delete plan
-  (`IconButton`, `Trash2`, with the shared confirm through a kit `Dialog` in the host).
+  (`IconButton`, `Trash2`). Deleting now asks first (today it deletes at once): `planner/DeletePlanDialog.tsx`, a kit
+  `Dialog` with `container` from `useDialogHost('.rmhstudy-theme')`, title "Delete {{name}}?", one sentence, Cancel and
+  a danger "Delete plan". Not the shared `useConfirm`: its provider sits at the app root outside the theme, so it would
+  paint in the site palette, the bug the old quiz dialog had.
 - **1280:** two columns, 5fr form and 7fr ledger. **390:** kit `Tabs` "Plan" and "Edit" (a switcher is a tab strip),
   opening on Plan when a saved plan exists and on Edit for a new one.
 - **Form** (a desk sheet): Plan name, Exam date (kit `Input type="date"`), Topics as rows that wrap at 390 (name on its
   own line; hours `Input` and the confidence kit `Slider` with its value as a word, "Shaky" to "Solid", on the next;
-  Remove `IconButton`), "Add topic" ghost; "Hours you can study per weekday" as seven number fields labelled with
+  Remove `IconButton`), "Add topic" ghost; "Hours per weekday" as seven number fields labelled with
   `Intl.DateTimeFormat(locale, { weekday: 'short' })` (seven across at 1280, four and three at 390; the hardcoded
   English `WEEKDAYS` are gone); Save plan. The 491 px overflow at 390 cannot recur: no fixed grid columns.
 - **Ledger:** the countdown "12 days to the exam" in `--rms-type-title`; the shortfall as a notice with `CircleAlert`
@@ -852,24 +1141,66 @@ palette; the old hand-rolled modal had no dialog role, no focus trap and no Esca
 
 ### 5.14 Kit additions and shared edits
 
-- **`ChoiceGroup` joins the kit** (`components/ui/choice-group.tsx`, chunk 1). The RMH Calculator spec defines it as a
-  feature-local part "until a second product needs it"; RMH Study is the second. API and behaviour exactly as that
-  spec's 5.6 (a `role="radiogroup"` of kit `Button`s with `role="radio"` and `aria-checked`, one tab stop, arrows and
-  `Home`/`End`, equal widths, the thumb moved by `translateX(calc(var(--choice-index) * 100%))` and negated under
-  `:dir(rtl)`, weight 600 and a `Check` glyph on the chosen option, 44 px under a coarse pointer and 32 px with a 44 px
-  `::before` hit on a fine one), plus `data-slot="choice-group"` and two custom properties a host may point:
-  `--choice-thumb` (default `var(--site-text)`) and `--choice-thumb-ink` (default `var(--site-bg)`); the track is
-  `--site-bg` with a `--site-border` edge. If the calculator's chunk 1 has merged first, study chunk 1 moves its file
-  with `git mv` to the kit, re-points `ModelToggle`'s import and keeps
-  `components/ui/__tests__/group-conversions.test.tsx` passing; if not, the calculator's chunk imports the kit one.
-  Either way one file. Its line goes in `docs/design-language.md` section 5.
+Chunk 1 owns every item here except `ChatPanel` and `PeerWaitOverlay` (chunk 2), so chunks 2, 3 and 4 find them in
+place.
+
+- **`ChoiceGroup`** (`components/ui/choice-group.tsx`, `choice-group.css` and
+  `components/ui/__tests__/choice-group.test.tsx`) is the RMH Calculator spec's kit primitive (its 5.6), already written
+  in the working tree by the calculator's chunk 1. RMH Study adopts it exactly: its API, its `--choice-*` properties and
+  their defaults, its test. Whichever unit merges first creates the file; the other imports it, and neither changes its
+  contract. The room re-skins it once, in `base.css` (0,2,0 against the kit's 0,1,0; the pairs are in 3.4):
+
+  ```css
+  .rmhstudy-theme [data-slot='choice-group'] {
+    --choice-track: var(--rms-ground);
+    --choice-edge: var(--rms-edge);
+    --choice-ink: var(--rms-ink);
+    --choice-thumb: var(--rms-act);
+    --choice-thumb-ink: var(--rms-act-ink);
+    --choice-radius: var(--rms-radius-control);
+    --choice-t: var(--rms-t-ui);
+    --choice-ease: var(--rms-ease-ui);
+  }
+  ```
+
+  Its line in `docs/design-language.md` section 5 is the calculator's.
+
 - **`useOnScreen`** (an `IntersectionObserver` boolean that follows the element in and out, unlike
-  `hooks/useNearViewport`, which latches) goes in `hooks/useOnScreen.ts` by the same rule (the calculator spec names it
-  too).
-- **`ChatPanel`** (shared; also used by RMH Type and Altair): the send button gets `aria-label` from an existing "Send"
-  key in ChatPanel's namespace (or a new one there). Nothing else in it changes; the colour fix is the aliases in 3.3.
-- **`PeerWaitOverlay`** (shared): an optional `heading` prop through `AppShell`'s `realtime` props, default unchanged
-  ("Game paused"); RMH Study passes "Room paused".
+  `hooks/useNearViewport`, which latches) lives in `hooks/useOnScreen.ts`. The calculator's chunk wrote it as
+  `components/rmhcalculator/useOnScreen.ts`; study chunk 1 moves it there with `git mv` and re-points the calculator's
+  imports, or creates it there if the calculator has not merged, and the calculator imports it. One file in one place;
+  the calculator spec is told.
+- **`ListRow` gains `asChild`** (Radix `Slot`, as the kit `Button` has it): the same `min-h-11`, padding, hover and
+  focus grammar on a real `<a>` or router `Link`, so a row that goes somewhere is a link (middle-click, a new tab, the
+  link menu) and a row that acts stays a `<button>`. `components/ui/__tests__/list-row.test.tsx` (new) renders both and
+  checks the element and its classes. Used by the room's "Open flashcards" (5.3), the landing's desk links and matched
+  buddy rows (5.11) and Flashcards' "Review all" (5.17).
+- **`Kbd`** (`components/ui/kbd.tsx`, `data-slot="kbd"`): the key cap `components/site/KeyboardShortcuts.tsx` draws
+  locally, lifted to the kit with the same classes (muted text on `--site-bg-subtle` with a `--site-border` edge);
+  KeyboardShortcuts imports it. Used by the room's key hints (5.16) and Flashcards (5.17). Inside the room
+  `--site-bg-subtle` is the desk (3.3).
+- **`AppHeader`** (shared; RMH Type, Tube and the other apps render it): the back control gains
+  `pointer-coarse:min-h-11 pointer-coarse:min-w-11` (a text link with a 16 px glyph, about 20 px tall, before). Nothing
+  else changes for other units. RMH Study stops handing it `roomCode` and renders its own invite chip (5.1), so the old
+  28 px chip, whose action lived only in a `title`, is not used here. The RMH Type spec renders `AppHeader` too:
+  whichever merges second rebases on the one line.
+- **`--site-notify`** is re-pointed for the room by `--rms-notify` (3.2, 3.3); the kit badge itself does not change.
+- **`ChatPanel`** (shared; RMH Type and Altair use it too), chunk 2:
+  - Send becomes a kit `IconButton` (`Send`, label "Send", a new `send` key in the `shared` namespace) that keeps its
+    `--{prefix}-accent` fill and white glyph through `style`, at the kit's sizes (36 px, 44 px under a coarse pointer).
+  - Reaction chips gain `pointer-coarse:min-h-11`, `aria-pressed` and, when the reader has reacted, weight 600 and a 12
+    px `Check` before the count, so reacted and not differ by more than the accent edge.
+  - React becomes a kit `IconButton` (`SmilePlus`, the existing `react` key) in each message row's own flow, in place of
+    the portal that followed `mouseenter`: always shown under a coarse pointer, shown on hover and on `focus-within` for
+    a fine one (by opacity, not `display`, so it stays in the tab order). The reaction picker it opens keeps its portal
+    but mounts in the panel's closest `.app-theme` (`closest('.app-theme') ?? document.body`), so its
+    `var(--{prefix}-*)` colours resolve; in `document.body` they were undefined for every unit.
+  - The emoji button gains `pointer-coarse:size-11`, and the field loses `outline-none`, so the kit focus ring shows.
+
+  Chunk 2 shoots RMH Type and Altair once each to see the change land there too, and the RMH Type spec is told.
+
+- **`PeerWaitOverlay`** (shared), chunk 2: an optional `heading` prop through `AppShell`'s `realtime` props, default
+  unchanged ("Game paused"); RMH Study passes "Room paused".
 - **`BanListModal`** (shared): RMH Study stops using it (5.8); RMH Tube and RMH Type keep it unchanged.
 
 ### 5.15 Socket notices (chunk 2)
@@ -880,19 +1211,89 @@ palette; the old hand-rolled modal had no dialog role, no focus trap and no Esca
 `roomGone: 'not-found' | 'kicked' | 'banned' | null`. A component, `room/RoomNotices.tsx`, renders them through `t()`:
 `ROOM_NOT_FOUND` and `BANNED` set `roomGone` (5.5), `ROOM_KICKED` sets `kicked`, `ROOM_FULL`, `NOT_HOST`,
 `TIMER_ACTIVE`, `RATE_LIMITED`, `INVALID_PAYLOAD`, `AUTH_REQUIRED` and `QUIZ_REFUSED` become app toasts with their own
-keys (7). Phase-end toasts are replaced by the phase-end line (5.5) and `useStudyActivityNotification` (unchanged).
+keys (7; `NOT_HOST` names the host). Phase-end toasts are replaced by the phase-end line (5.5) and
+`useStudyActivityNotification` (unchanged).
 
 ### 5.16 Keyboard and screen reader, room
 
-| Key                       | Does                                                                     |
-| ------------------------- | ------------------------------------------------------------------------ |
-| `F`                       | lamp view in and out (outside text fields)                               |
-| `Escape`                  | leaves lamp view; closes a dialog or menu (kit)                          |
-| `Space` (host, lamp view) | pause or resume                                                          |
-| Tab order                 | header, tasks, stage (controls), roll, chat; on a phone the tab bar last |
+The room's two keys are declared in the site's shortcut registry (`lib/shortcuts`), scope `'app'`, `ns: 'c-rmhstudy'`,
+and bound with `useShortcuts(effectiveBindings(list, prefs))`, `prefs` from `useKeyboardPrefsStore`. So the site's
+Keyboard settings govern them like every other shortcut: single-key shortcuts on, off, or moved behind Alt, and any
+remap (WCAG 2.1.4). Each `when` is false while a kit dialog or menu is open (`OPEN_OVERLAY_SELECTOR` in
+`lib/shortcuts/feed-nav.ts`), and the dispatcher already ignores keys typed into a field (`isTypingTarget`). Hints show
+the reader's current keys (`useEffectiveKeys`, a kit `Kbd` or the control's tooltip and `aria-keyshortcuts`), and none
+when a key is off.
 
-Landmarks: `main` holds the stage; the tasks and the roll are `section`s with headings; the timer's minute summary and
-the phase-end line are polite live regions; nothing announces every second.
+| Key                                | Does                                                                             |
+| ---------------------------------- | -------------------------------------------------------------------------------- |
+| `rmhstudy.room.lamp-view`, `F`     | lamp view in and out                                                             |
+| `rmhstudy.room.pause`, `K`         | pause or resume (host only: `when` is false for a guest and while no phase runs) |
+| `Escape` (not a registry shortcut) | leaves lamp view (a handler on the view); closes a dialog or menu (kit)          |
+| Tab order                          | header, tasks, stage (controls), roll, chat; on a phone the tab bar last         |
+
+`K`, not `Space`: `Space` presses whichever button has focus, and in lamp view that is "Leave lamp view". `K` is the
+video players' pause key, and no `global` or `app` shortcut uses it, so `findShortcutConflicts` stays empty (the feed's
+`J` and `K` are scope `feed`, which never overlaps `app`).
+
+Landmarks: `main` holds the stage; the tasks and the roll are `section`s with headings; one polite region carries the
+timer's summaries (5.2), the phase-end line, lamp view on and off, and the quiz's start; nothing announces every second.
+
+### 5.17 Flashcards (chunk 4, `/study`)
+
+`/study` is a site page in `SiteShell` and `PageLayout`, so this part keeps the site's tokens, faces and page frame
+(design.md section 1: colours and radii from `--site-*`, checked in Day and Night and every theme, not in the room's
+three looks). From the lamp it takes the form and the motion: a ring that is the session, one sheet that is the card,
+and the reveal and the step from the same references (REFERENCES.md). It changes the review, the one screen a reader
+spends minutes on, in both places it is drawn, and the practice test's frame. Contrast pairs are from `flashcards.mjs`,
+Day then Night.
+
+- **One review stage.** The review is written twice today, in `components/study/ReviewAll.tsx` (`/study/review`) and in
+  the review half of `components/feed/DeckStudyColumn.tsx` (a deck's own study, `/study/$deckId`), with different grade
+  buttons (the column colours each grade's word danger, warning, accent and success; Review all does not). Chunk 4 draws
+  both through one `components/study/review/ReviewStage.tsx` with `review.css` beside it. The callers keep their data,
+  queue and grading; the stage takes the card, the side showing, the position, the busy flag and the callbacks.
+- **Header:** the deck title (`t-meta`, `dir="auto"`) at the inline start; at the inline end a 28 px session ring and "3
+  / 11" (`t-meta`, `dir="ltr"`, as today). The ring (an SVG, `aria-hidden`) has a track in the kit's edge mix,
+  `color-mix(in oklab, var(--site-text) 60%, var(--site-bg))` (6.02 and 5.76 against the page, 6.29 and 5.46 against a
+  surface), and an arc in `--site-text` (18.64 and 17.16). The arc is the share of the batch graded, drawn from 12
+  o'clock clockwise with the lamp's dash rule (5.2), and grows one step per graded card over 320 ms on `--ease-morph`.
+- **The card** is one sheet, `.study-card` in `review.css` (design.md: a boxed surface is built once in the feature's
+  own stylesheet): `--site-surface` with a 1 px `--site-border` hairline, `--site-radius`, at least 16rem tall, padding
+  32 px (24 px at 390), its content centred. The front in `t-heading`, the back in `t-prose`, in the reader's own faces
+  (no Literata on `/study`), both in ink (19.46 and 16.29 on the sheet): the answer moves from muted to ink, since it is
+  what the reader came to read. Occlusion, cloze, pictures and sounds render inside the sheet as today.
+- **Show answer:** the kit primary `Button`, full width, with a `Kbd` of the reveal key at its inline end and
+  `aria-keyshortcuts`.
+- **The reveal:** a 64 px rule draws between front and back (`scale` 0 to 1 on the inline axis from the inline start,
+  240 ms, `--ease-morph`); the answer rises 8 px and unblurs from 4 px over 320 ms on the reveal curve
+  (`cubic-bezier(0.16, 0.84, 0.24, 1)`, `EASE.reveal` in `lib/motion.ts`, chunk 1). Both end within 320 ms: a reader
+  passes the reveal a hundred times a session, so it is TYSHA's reveal shortened, not its 1100 ms.
+- **Grades:** four kit `default` `Button`s in a row (two by two at 390), each its word ("Again", "Hard", "Good", "Easy")
+  with a `Kbd` of its key (1 to 4) and `aria-keyshortcuts`. No colour per grade (the column's `g.cls` goes): four equal
+  choices, told apart by word and key. The kit's sizes, 36 px on a fine pointer and 44 px on touch. The `Kbd` reads 5.02
+  and 5.68 (muted on `--site-bg-subtle`).
+- **The next card** steps in from 24 px along the reading direction (mirrored under `dir="rtl"`) over 240 ms on
+  `--ease-morph`, TYSHA's step. The first card of a session renders in place, so the page's largest text never waits.
+- **Keys.** The review's keys join the site registry beside the existing `study.review.card-info` (`I`), scope `'app'`:
+  `study.review.reveal` (`space`) and `study.review.reveal-enter` (`enter`; one sequence per id, so the two keys that
+  show the answer today are two entries), `study.review.grade-1` to `study.review.grade-4` (`1` to `4`),
+  `study.review.play-sound` (`P`), `study.review.say-again` (`A`), bound through `effectiveBindings`, so the Keyboard
+  settings turn them off, move them behind Alt or remap them; the hints come from `useEffectiveKeys`. Their behaviour is
+  kept: reveal acts only when focus is not on a button or link (its `when` reads `document.activeElement`, because the
+  dispatcher prevents the default before `run`); `I`, `P` and `A` keep the `g` chord guard (their `when` reads the same
+  last-key-was-`g` flag) and yield while card info is open; grades act only once the answer shows and nothing is busy.
+  `useReviewKeys` is retired when both callers use the stage.
+- **Practice test** (`PracticeTest.tsx`, `/study/$deckId/practice`): the same header and ring (questions answered over
+  the total), each question on a `.study-card` sheet, the next stepping in as cards do. `Verdict` keeps its glyph and
+  word. Setup and results keep their look.
+- **"Review all"** (`ReviewAllLink` in `DueCount.tsx`, shown on the study home and the flashcards column): today a
+  `Button` inside a `Link`, two nested controls. It becomes one kit `ListRow` with `asChild` around the `Link`:
+  `GraduationCap`, "Review all", the due count in mono at the inline end, and a chevron that mirrors.
+- **Still and reduced motion:** the rule, the rise, the step and the ring's step sit under
+  `@media (prefers-reduced-motion: no-preference) { html:not([data-jelly-motion='still']) … }` (6.2); otherwise
+  everything is in place at once.
+- **Out of chunk 4:** browse, the deck editors (DeckEditor, CardForm, OcclusionEditor, ImportPanel), the folder list and
+  stats keep their look; the pull request names that boundary for the owner.
 
 ---
 
@@ -933,28 +1334,50 @@ CSS custom properties on `.rmhstudy-theme` in `styles/base.css`. Curves reuse si
 | `--rms-depth-far`   | `4.3px`                                 | Trío de Eclipses' far layer                                   | the pool's pointer drift                                     |
 
 The JS side (`components/rmhstudy/motion.ts`, chunk 1) exports the numbers script needs (`SWAP_MS`, `SCENE_MS`,
-`STATUS_DEBOUNCE_MS`, `AWAY_AFTER_MS`) and `isStill()` (re-exporting `motionStill()` from `lib/appearance/prefs.ts`).
-`lib/motion.ts` gains `EASE.reveal = [0.16, 0.84, 0.24, 1]` beside `EASE.globe`, so the new curve has one number in CSS
-and one in JS.
+`AWAY_AFTER_MS`) and re-exports `isStill()` and `useStill()`. `isStill()` is true under the site's Globe motion setting
+Still (`motionStill()`, `html[data-jelly-motion='still']`) or the OS's `prefers-reduced-motion: reduce`; `useStill()`
+follows both (a `MutationObserver` on the attribute and the media query's `change` event). RMH Cars wrote exactly these
+two in `components/rmh-cars/motion/still.ts`; chunk 1 moves them to `lib/appearance/still.ts`, beside `motionStill()`,
+and leaves the Cars file as a re-export, so there is one copy. `lib/motion.ts` gains
+`EASE.reveal = [0.16, 0.84, 0.24, 1]` beside `EASE.globe`, so the new curve has one number in CSS and one in JS.
 
-### 6.2 Keyframes (ten, each registered)
+### 6.2 Keyframes (ten in the room, three in Flashcards, each registered)
 
-Each is declared inside `html:not([data-jelly-motion='still']) .rmhstudy-theme { ... }` blocks, so under Still none
-exists and nothing needs `!important` to stop it. `lib/__tests__/keyframes-sanctioned.test.ts` gains each row in the
-chunk that adds it:
+Every `@keyframes` is declared at the top level of its sheet (`base.css`, `room.css`, `desk.css`, and chunk 4's
+`review.css`): CSS Nesting allows only conditional group rules inside a style rule, so a `@keyframes` written inside a
+selector block would be dropped and no mode would animate. What is gated is the use. Every `animation`, `transition` and
+`view-transition-name` declaration in the unit sits inside
 
-| Name              | Chunk | What                                                                                      | Reason line for the register                                                                                         |
-| ----------------- | ----- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `rmhstudy-breath` | 1     | `scale` 1 to 1.035, 6 s ease-in-out, alternate, infinite                                  | RMH Study lamp glow breathes while focus runs; stops when paused, on a break, hidden, offscreen and under Still      |
-| `rmhstudy-exhale` | 1     | glow `scale` 1 to 1.08 to 1 and opacity 1 to 0.4 to 1, 1400 ms                            | RMH Study lamp flares once when a phase ends; one-shot; off under Still                                              |
-| `rmhstudy-draw`   | 1     | `stroke-dashoffset` from `var(--draw-from, 1)` to `var(--draw-to)`, reveal curve          | RMH Study ring and rhythm ring draw from 12 o'clock on arrival and phase change; one-shot; drawn at once under Still |
-| `rmhstudy-step`   | 1     | from `translate: 0 var(--step, 24px)` and opacity 0, 400 ms ease                          | RMH Study minute numeral and edge readout value arrive when the minute changes; one-shot; off under Still            |
-| `rmhstudy-rise`   | 1     | from `translate: 0 16px`, `filter: blur(6px)` and opacity 0; transform 1300, rest 1100 ms | RMH Study arrival of titles, sheets and rows (TYSHA's reveal); one-shot; off under Still                             |
-| `rmhstudy-scene`  | 2     | from `filter: blur(8px)` and opacity 0, 1400 ms scene curve                               | RMH Study lamp view cross-fade in and out; one-shot; off under Still                                                 |
-| `rmhstudy-pip`    | 2     | from `scale: 0.78` and opacity 0, 420 ms pop curve                                        | RMH Study presence pip arrives on the lamp's orbit; one-shot; off under Still                                        |
-| `rmhstudy-fill`   | 3     | from `scale: 1 0` (origin block-end), 520 ms press curve, delay by column                 | RMH Study week shelf vessels and planner bars fill to their level; one-shot; drawn full under Still                  |
-| `rmhstudy-today`  | 3     | `outline-color` accent to a 30% mix and back, 2.4 s ease-in-out, 2 iterations             | RMH Study today's vessel breathes twice then stops (SevenGrid); bounded; off under Still                             |
-| `rmhstudy-wipe`   | 3     | `clip-path: inset(0 100% 0 0)` to `inset(0)`, 1100 ms ui curve (mirrored under rtl)       | RMH Study year band wipes in; one-shot; off under Still                                                              |
+```css
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-jelly-motion='still']) .rmhstudy-theme … { … }
+}
+```
+
+(Flashcards: the same with its own root in place of `.rmhstudy-theme`), so under the Still setting or the OS's reduced
+motion nothing runs and nothing needs `!important` to stop it. `lib/__tests__/keyframes-sanctioned.test.ts` gains each
+row in the chunk that adds it:
+
+| Name              | Chunk | What                                                                                                                   | Reason line for the register                                                                                         |
+| ----------------- | ----- | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `rmhstudy-breath` | 1     | `scale` 1 to 1.035, 6 s ease-in-out, alternate, infinite                                                               | RMH Study lamp glow breathes while focus runs; stops when paused, on a break, hidden, offscreen and under Still      |
+| `rmhstudy-exhale` | 1     | glow `scale` 1 to 1.08 to 1 and opacity 1 to 0.4 to 1, 1400 ms                                                         | RMH Study lamp flares once when a phase ends; one-shot; off under Still                                              |
+| `rmhstudy-draw`   | 1     | `stroke-dashoffset` from `var(--draw-from, -1)` to `var(--draw-to)`, reveal curve                                      | RMH Study ring and rhythm ring draw from 12 o'clock on arrival and phase change; one-shot; drawn at once under Still |
+| `rmhstudy-step`   | 1     | from `translate: 0 var(--step, 24px)` and opacity 0, 400 ms ease                                                       | RMH Study minute numeral and edge readout value arrive when the minute changes; one-shot; off under Still            |
+| `rmhstudy-rise`   | 1     | from `translate: 0 16px`, `filter: var(--rms-rise-filter)`, `opacity: var(--rms-rise-o, 0)`; transform 1300, rest 1100 | RMH Study arrival of titles, sheets and rows (TYSHA's reveal); one-shot; off under Still                             |
+| `rmhstudy-scene`  | 2     | from `filter: var(--rms-scene-filter)` and opacity 0, 1400 ms scene curve                                              | RMH Study lamp view cross-fade in and out; one-shot; off under Still                                                 |
+| `rmhstudy-pip`    | 2     | from `scale: 0.78` and opacity 0, 420 ms pop curve                                                                     | RMH Study presence pip arrives on the lamp's orbit; one-shot; off under Still                                        |
+| `rmhstudy-fill`   | 3     | from `scale: 1 0` (origin block-end), 520 ms press curve, delay by column                                              | RMH Study week shelf vessels and planner bars fill to their level; one-shot; drawn full under Still                  |
+| `rmhstudy-today`  | 3     | `outline-color` accent to a 30% mix and back, 2.4 s ease-in-out, 2 iterations                                          | RMH Study today's vessel breathes twice then stops (SevenGrid); bounded; off under Still                             |
+| `rmhstudy-wipe`   | 3     | `clip-path: inset(0 100% 0 0)` to `inset(0)`, 1100 ms ui curve (mirrored under rtl)                                    | RMH Study year band wipes in; one-shot; off under Still                                                              |
+| `study-rule`      | 4     | `scale: 0 1` to `1 1` from the inline start, 240 ms `--ease-morph`                                                     | Flashcards rule draws between question and answer on reveal; one-shot; off under Still                               |
+| `study-answer`    | 4     | from `translate: 0 8px`, `filter: blur(4px)` and opacity 0, 320 ms reveal curve                                        | Flashcards answer rises into place on reveal; one-shot; off under Still                                              |
+| `study-step`      | 4     | from `translate: var(--step-x, 24px) 0` and opacity 0, 240 ms `--ease-morph`                                           | Flashcards next card or question steps in (mirrored under rtl); one-shot; off under Still                            |
+
+Two custom properties keep `rmhstudy-rise` to one keyframe. Titles set `--rms-rise-o: 1`, so they rise by transform and
+blur only and never start from opacity 0 (6.3). `--rms-rise-filter` is `blur(6px)` and `--rms-scene-filter` `blur(8px)`,
+and both are `none` under `.rms-shell[data-low-end]` (5.1), where a blur on a sheet-sized layer costs more than it
+gives.
 
 ### 6.3 Arrival
 
@@ -962,9 +1385,10 @@ chunk that adds it:
   arrive on the orbit 90 ms apart with the pop; the side columns rise (16 px, unblur) 90 ms after the stage. The numeral
   never waits: it renders at once (it is the page's largest content), so arrival never delays LCP.
 - **Landing:** title, lede, and each sheet rise 90 ms apart; the rhythm ring draws; open-room rows step 36 ms. Titles
-  rise by transform and blur only, never from opacity 0 (so they still count as painted).
+  rise by transform and blur only (`--rms-rise-o: 1`), never from opacity 0, so they still count as painted.
 - **History:** the shelf fills column by column (62 ms each on a 520 ms base), then today breathes twice; the band wipes
   1100 ms; the figures rise. **Planner:** day rows step 36 ms; bars fill.
+- **Flashcards:** nothing arrives but the next card (5.17); the first card renders in place.
 - Data that arrives later (rooms open now, history query) arrives with `useArrival`/`useArrivingKeys` as today, and the
   skeletons hold their shape so nothing shifts (`arrival-coverage` keeps passing).
 
@@ -973,22 +1397,28 @@ chunk that adds it:
 - Kit controls keep their own press and hover. Unit rows: hover fill on surface over 200 ms on the ui curve; pressed
   fill 140 ms.
 - **Pointer depth on the lamp:** under `(pointer: fine)` only, a `pointermove` listener on the stage (passive, no rAF)
-  writes `--px` and `--py` (−1 to 1) on the stage; the glow translates by `--rms-depth-near` times those, the pool by
-  `--rms-depth-far`, both opposite to the pointer, over 200 ms. The disc, ring and numeral never move. Off under Still
-  and while paused.
+  writes `--px` and `--py` (−1 to 1) on the glow and the pool only. Both are registered with `@property` (`<number>`,
+  `inherits: false`, initial 0), so a move restyles those two elements and not the stage's subtree. The glow translates
+  by `--rms-depth-near` times them, the pool by `--rms-depth-far`, both opposite to the pointer, through a 200 ms
+  transition on `translate`. The disc, ring and numeral never move. Off under Still and while paused.
 - **The rhythm ring** re-proportions over 320 ms on the press curve when the choice or a slider changes (each arc's
   `stroke-dasharray` and rotation transition).
-- **The choice thumb** slides 240 ms on the ui curve.
+- **The choice thumb** slides 240 ms on the ui curve (the kit's `--choice-t` and `--choice-ease`, re-pointed in 5.14).
 
 ### 6.5 How one view becomes the next
 
-- **Phase change:** the ring's colour, the pool and the glow cross-fade to the new phase over 1400 ms on the scene curve
-  (custom properties registered with `@property` as `<color>` so they interpolate); the arc refills by drawing from 12
-  o'clock (1100 ms reveal), after the exhale.
+- **Phase change:** the ring's colour, the pool and the glow cross-fade to the new phase over 1400 ms on the scene
+  curve. The room root sets `--rms-phase`; each lamp part (the arc, the glow, the pool, the phase pill) sets its own
+  registered `--rms-phase-now` and `--rms-phase-glow-now` (`@property`, `<color>`, `inherits: false`) from it and
+  carries its own transition, so a phase change restyles those four elements for 1.4 s, not the room (3.2). The arc
+  refills by drawing from 12 o'clock (1100 ms reveal), after the exhale.
 - **Lamp view in and out:** the side columns and header fade and blur out, the stage's lamp scales to its new size, the
-  room name and leave control rise in, all on the scene curve over 1400 ms. Where supported, a same-document
-  `document.startViewTransition` carries the lamp between its two sizes (the lamp has `view-transition-name: rms-lamp`);
-  without it the keyframes above do the same.
+  room name and leave control rise in, all on the scene curve over 1400 ms. The state change is
+  `runViewTransition(() => flushSync(() => setView(next)))` from `lib/view-transition.ts`: no new helper, since it takes
+  any update, holds WebKit to the plain path and recovers a wedged transition. Its `prefersReducedMotion()` returns
+  false by design, so the unit checks `isStill()` first and, when still, sets the state directly. Only the stage lamp
+  carries `view-transition-name: rms-lamp` (5.2), and only inside the motion gate (6.2); without view transitions the
+  keyframes do the same.
 - **Quiz in and out:** the lamp and the quiz panel cross-fade on the stage (`rmhstudy-scene`), and the edge readout
   steps in.
 - **Phone tabs:** the kit `Tabs` panel change (no extra motion).
@@ -999,51 +1429,70 @@ chunk that adds it:
 
 The room's light is its clock.
 
-1. **Burn.** While a phase runs, the arc shortens from 12 o'clock clockwise as the server's tick arrives. Each tick sets
-   `stroke-dashoffset` with no transition: at 440 px a 25-minute focus moves the arc 0.92 px a second, under the eye's
-   notice and one paint of the ring a second. A jump (skip, reset, settings change, join mid-phase) eases over 600 ms on
-   the press curve instead.
+1. **Burn.** While a phase runs, the lit arc is eaten clockwise from 12 o'clock as the server's tick arrives. Each tick
+   sets the negative `stroke-dashoffset` (5.2) with no transition: at 440 px a 25-minute focus moves the arc's end 0.87
+   px a second (a 1299 px circumference over 1500 s), under the eye's notice and one paint of the ring a second. A jump
+   (skip, reset, settings change, join mid-phase) eases over 600 ms on the press curve instead.
 2. **Breath.** While focus runs and is not paused, the Night glow (and in Day the pool) breathes, scale 1 to 1.035, a 6
    s half-cycle: five breaths a minute, a resting rate you can breathe with. Breaks do not breathe; rest is still.
 3. **Minute.** When the minutes change, the new numeral steps in 24 px and fades in over 400 ms; the seconds change in
    place (tabular, no motion).
 4. **Exhale.** When a phase ends the glow flares once (1400 ms), the colour cross-fades to the next phase, the arc draws
    itself full from 12 o'clock, and the phase-end line appears. If the chime is on, it sounds once (6.10).
-5. **The people.** Pips settle onto the orbit as people arrive; a pip's ring takes its status colour over 200 ms when
-   someone starts or stops.
+5. **The people.** Pips settle onto the orbit as people arrive; a pip's ring takes its status over 200 ms when someone
+   starts or stops.
 
-### 6.7 The still path (Globe motion: Still)
+### 6.7 The still path (Globe motion Still, or the OS's reduced motion)
 
 Nothing is lost:
 
-| Moving                     | Under Still                                                              |
-| -------------------------- | ------------------------------------------------------------------------ |
-| Arrival (rise, pips, draw) | none; everything in place, the ring at its current fraction              |
-| Burn                       | unchanged (one step a second is not motion; it is the timer); jumps snap |
-| Breath                     | none; the glow is drawn at rest                                          |
-| Minute step                | the numeral changes in place                                             |
-| Exhale and colour fade     | the new phase's colour at once; the phase-end line still shows for 5 s   |
-| Pointer depth              | off                                                                      |
-| Lamp view                  | the layout switches at once; no blur, no view transition                 |
-| Edge readout swap          | at once                                                                  |
-| Rhythm ring, choice thumb  | jump                                                                     |
-| Shelf fills, bars          | drawn full                                                               |
-| Today's two breaths        | none; the outline and the word "Today" carry it                          |
-| Year band wipe             | none                                                                     |
-| Spinner while connecting   | the kit `Spinner`'s still form; the word "Connecting…" carries it        |
+| Moving                                                                         | Under Still or reduced motion                                            |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| Arrival (rise, pips, draw)                                                     | none; everything in place, the ring at its current fraction              |
+| Burn                                                                           | unchanged (one step a second is not motion; it is the timer); jumps snap |
+| Breath                                                                         | none; the glow is drawn at rest                                          |
+| Minute step                                                                    | the numeral changes in place                                             |
+| Exhale and colour fade                                                         | the new phase's colour at once; the phase-end line still shows for 5 s   |
+| Pointer depth                                                                  | off                                                                      |
+| Lamp view                                                                      | the layout switches at once; no blur, no view transition                 |
+| Edge readout swap                                                              | at once                                                                  |
+| Rhythm ring, choice thumb                                                      | jump                                                                     |
+| Shelf fills, bars                                                              | drawn full                                                               |
+| Today's two breaths                                                            | none; the outline and the word "Today" carry it                          |
+| Year band wipe                                                                 | none                                                                     |
+| The kit `Spinner` while connecting (`animate-spin`)                            | stopped; the word "Connecting…" carries the state                        |
+| `ConnectionBanner`'s spinner while reconnecting (`app-spin`, 800 ms, infinite) | stopped; the word "Reconnecting…" carries the state                      |
+| Flashcards: rule, answer rise, card step, ring step                            | none; the answer and the next card are in place at once                  |
 
-CSS is gated by the selector (6.2). JS reads `isStill()` before `startViewTransition`, before attaching the pointer
-listener, and for scroll behaviour (`'auto'`).
+The two spinners stop in the unit with one rule each, unlayered in `base.css`, since the kit's `RadialLoader` stops only
+under the OS preference (`motion-reduce:animate-none`) and `ConnectionBanner` under neither:
+
+```css
+html[data-jelly-motion='still'] .rmhstudy-theme :is(.animate-spin, .app-spin) {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rmhstudy-theme :is(.animate-spin, .app-spin) {
+    animation: none;
+  }
+}
+```
+
+(A site-wide fix in `RadialLoader` and `ConnectionBanner` is the owner's call and is noted in the pull request.) CSS is
+gated by the media query and the selector (6.2). JS reads `isStill()`, which covers both, before `runViewTransition`,
+before attaching the pointer listener, and for scroll behaviour (`'auto'`).
 
 ### 6.8 Loops and when they stop
 
-| Loop                                       | Runs while                      | Stops                                                                                                                                                                          |
-| ------------------------------------------ | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| The breath                                 | focus is running and not paused | pause, a break, idle; the lamp off screen (`useOnScreen` sets `data-offscreen`, `animation-play-state: paused`); the tab hidden; Still (not declared); High contrast (no glow) |
-| Today's breath                             | two iterations after arrival    | by itself after 4.8 s                                                                                                                                                          |
-| Browse rooms (`setInterval` 10 s, network) | the landing is open             | the tab hidden (skips while hidden); unmount                                                                                                                                   |
-| Quiz countdown (`setInterval` 1 s, text)   | a question is open              | the question closes; unmount                                                                                                                                                   |
-| Status debounce (timer, 2 s)               | a status change is pending      | sent; unmount                                                                                                                                                                  |
+| Loop                                       | Runs while                                         | Stops                                                                                                                                                                                            |
+| ------------------------------------------ | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The breath                                 | focus is running and not paused                    | pause, a break, idle; the lamp off screen (`useOnScreen` sets `data-offscreen`, `animation-play-state: paused`); the tab hidden; Still or reduced motion (not declared); High contrast (no glow) |
+| Today's breath                             | two iterations after arrival                       | by itself after 4.8 s                                                                                                                                                                            |
+| The kit `Spinner` (`animate-spin`)         | the landing is connecting                          | connected; Still or reduced motion (6.7)                                                                                                                                                         |
+| `ConnectionBanner`'s `app-spin`            | the room is reconnecting                           | reconnected or lost; Still or reduced motion (6.7)                                                                                                                                               |
+| Browse rooms (`setInterval` 10 s, network) | the landing is open                                | the tab hidden (skips while hidden); unmount                                                                                                                                                     |
+| Quiz countdown (`setInterval` 1 s, text)   | a question is open                                 | the question closes; unmount                                                                                                                                                                     |
+| Away timer (one `setTimeout`, 60 s)        | the tab is hidden while the room is idle or paused | the tab returns; a phase starts; unmount                                                                                                                                                         |
 
 There is no `requestAnimationFrame` in the unit, no canvas and no WebGL. The server's 1 s tick re-renders the lamp only:
 chunk 2 moves the tick's subscribers so the tick updates the lamp and the edge readout, not the whole room (the room
@@ -1054,14 +1503,26 @@ page re-rendered every second before).
 - **Dependencies:** none added. CSS animations, `@property`, `IntersectionObserver`, view transitions (progressive) and
   the Screen Wake Lock (through `lib/shared/platform.ts`) are native. No framer-motion added to the unit.
 - **Bytes:** Literata Latin 52,496 B, preloaded; other Literata subsets fetched only for their glyphs. New JS (Lamp,
-  ChoiceGroup, PhaseGlyph, PresenceOrbit, RhythmRing, WeekShelf, the room parts): budget +14 KB gzip across the route's
-  chunks, measured from `pnpm build` in each chunk's pull request against `scripts/check-bundle-budget.ts`.
+  PhaseGlyph, PresenceOrbit, RhythmRing, RhythmFields, WeekShelf, the room parts): budget +14 KB gzip across the route's
+  chunks, measured from `pnpm build` in each chunk's pull request against `scripts/check-bundle-budget.ts`. Chunk 4's
+  stage replaces two copies of the review with one and adds no family.
 - **Frame time, measured in each chunk's pull request** with a Chrome performance trace of the 1280 room at 4x CPU
-  slowdown over 30 s of focus: the breath is a transform on one composited layer (no main-thread work per frame); the
-  burn repaints the ring's box once a second; the minute step and the exhale are one-shots on small layers; a tick costs
-  under 2 ms of scripting (it re-renders the lamp only). Lamp view's blur cross-fade paints for at most 1.4 s per
-  toggle. The pointer depth writes two custom properties per `pointermove` and repaints nothing (transforms).
-- **Network:** status emits at most one every 2 s and 30 a minute per member (5.10).
+  slowdown over 30 s of focus, then one phase change and one lamp view toggle:
+  - the breath is a transform on one composited layer, and so is the Day pool's (`will-change: scale` on the pool, so a
+    stage-sized gradient is scaled by the compositor and never repainted for the length of a focus);
+  - the burn repaints the ring's box once a second; a tick costs under 2 ms of scripting (it re-renders the lamp only);
+  - the minute step and the exhale are one-shots on small layers;
+  - a phase change restyles the four lamp parts for 1.4 s (6.5), not the room;
+  - the pointer depth restyles the glow and the pool per `pointermove` (registered, non-inherited `--px` and `--py`) and
+    repaints neither (their change is a `translate` on composited layers);
+  - lamp view's blur cross-fade paints for at most 1.4 s per toggle; arrival's blur runs once per element for 1.1 s; on
+    `lib/low-end.ts` devices neither blurs (6.2).
+- **Network:** a phase change sends no status (5.10: three statuses are derived on each client). A member going away
+  sends one status, which the server broadcasts as the room state to the N members (N at most 20; each message carries
+  the whole room state, chat history of up to 50 lines included, as every room broadcast does); coming back sends one
+  more: two broadcasts per absence, never a burst. A repeated status broadcasts nothing; a client past 30 a minute is
+  dropped. (Had every client sent its status at a host's Start, as first drafted, a 20-member room would have taken up
+  to 20 broadcasts of 20 messages each, 400 full-state messages in a second.)
 
 ### 6.10 Sound
 
@@ -1069,7 +1530,10 @@ The chime (off by default, "Chime at phase end" in Settings) is one short synthe
 in `lib/shared/platform.ts` (no audio file, no new `AudioContext`): a soft two-partial bell, 600 ms, gain 0.12, a lower
 pitch for a break starting than for focus starting. It plays only on a phase end the reader saw happen in this tab, at
 most once per phase, never while the tab is hidden (the system notification from `useStudyActivityNotification` covers
-that). It is not motion and plays under Still.
+that). Browsers start an audio context suspended until a gesture, and a phase end is not one, so turning the chime on
+calls `resumeAudioContext()` inside that press, and while it is on each `pointerdown` in the room calls it again (a
+no-op once running), which covers a reload. If the context is still suspended when a phase ends, the chime is skipped
+without a sound or an error. It is not motion and plays under Still.
 
 ---
 
@@ -1081,11 +1545,10 @@ state two short sentences, an error two sentences. None uses an em dash, an excl
 hype, "not X but Y" or interface-explaining text. Headings and labels in sentence case (the old "Create Study Room",
 "Public Study Rooms", "My Tasks", "Room Settings", "MEMBERS (n)" go). Existing keys are reused where their words still
 fit (`start`, `pause`, `resume`, `skip`, `reset`, `join`, `cancel`, `hosts-room`, `session-counter`, `phase-ready`,
-`ban-confirm-title`, `ban-confirm-desc`, `field-ban-reason`, `field-new-task`, `field-room-code`, `unban`,
-`open-flashcards`, `refresh`, `n-minutes`, the whole of `rmhstudy-focus` except where listed, the whole of `room-quiz`
-except where listed).
+`ban-confirm-title`, `ban-confirm-desc`, `field-new-task`, `field-room-code`, `unban`, `open-flashcards`, `refresh`,
+`n-minutes`, the whole of `rmhstudy-focus` except where listed, the whole of `room-quiz` except where listed).
 
-**`c-rmhstudy`, chunk 1** (shell, lamp, settings device section, phase words)
+**`c-rmhstudy`, chunk 1** (shell and header, lamp, rhythm fields, settings device section, phase words)
 
 | Key                   | English                                                                               |
 | --------------------- | ------------------------------------------------------------------------------------- |
@@ -1104,8 +1567,8 @@ except where listed).
 | `unit-min`            | min                                                                                   |
 | `lamp-left_one`       | {{phase}}. {{count}} minute left.                                                     |
 | `lamp-left_other`     | {{phase}}. {{count}} minutes left.                                                    |
-| `doc-title_one`       | {{count}} min left · RMH Study                                                        |
-| `doc-title_other`     | {{count}} min left · RMH Study                                                        |
+| `copy-invite-code`    | Copy invite link, {{code}}                                                            |
+| `invite-copied`       | Invite link copied.                                                                   |
 | `rhythm`              | Rhythm                                                                                |
 | `preset-classic`      | Classic                                                                               |
 | `preset-deep`         | Deep work                                                                             |
@@ -1121,87 +1584,110 @@ except where listed).
 
 **`c-rmhstudy`, chunk 2** (room)
 
-| Key                    | English                                                          |
-| ---------------------- | ---------------------------------------------------------------- |
-| `leave-room`           | Leave room                                                       |
-| `lamp-view`            | Lamp view                                                        |
-| `lamp-view-leave`      | Leave lamp view                                                  |
-| `settings-room`        | This room                                                        |
-| `settings-host-only`   | Only {{host}} can change these.                                  |
-| `settings-stop-first`  | Change these when the timer is stopped.                          |
-| `auto-breaks`          | Start breaks automatically                                       |
-| `auto-focus`           | Start focus automatically                                        |
-| `public-room`          | Public room                                                      |
-| `public-room-hint`     | Anyone can find and join it.                                     |
-| `banned-heading`       | Banned                                                           |
-| `banned-empty`         | Nobody is banned.                                                |
-| `guest-line`           | {{host}} runs the timer.                                         |
-| `studying_one`         | {{count}} studying                                               |
-| `studying_other`       | {{count}} studying                                               |
-| `in-room_one`          | {{count}} in the room                                            |
-| `in-room_other`        | {{count}} in the room                                            |
-| `just-you`             | Just you so far                                                  |
-| `copy-invite`          | Copy invite                                                      |
-| `invite-copied`        | Invite link copied.                                              |
-| `people`               | People                                                           |
-| `in-room-heading`      | In the room                                                      |
-| `host`                 | Host                                                             |
-| `status-studying`      | Studying                                                         |
-| `status-break`         | On a break                                                       |
-| `status-idle`          | Idle                                                             |
-| `status-away`          | Away                                                             |
-| `status-offline`       | Offline                                                          |
-| `tasks-of`             | {{done}} of {{total}}                                            |
-| `member-more`          | More for {{name}}                                                |
-| `remove-member`        | Remove from room                                                 |
-| `ban-member`           | Ban                                                              |
-| `tasks-heading`        | Your tasks                                                       |
-| `task-add`             | Add task                                                         |
-| `task-delete`          | Delete {{task}}                                                  |
-| `tasks-empty`          | No tasks yet. Add what you plan to finish.                       |
-| `unread_one`           | {{count}} unread                                                 |
-| `unread_other`         | {{count}} unread                                                 |
-| `joining`              | Joining the room…                                                |
-| `gone-not-found-title` | This room has closed                                             |
-| `gone-not-found-body`  | The host left or the code is wrong. Open a room or join another. |
-| `gone-kicked-title`    | You were removed from this room                                  |
-| `gone-kicked-body`     | You can join another room or open your own.                      |
-| `gone-banned-title`    | You can't rejoin this room                                       |
-| `gone-banned-body`     | The host banned you from it. Other rooms are open to you.        |
-| `back-to-rooms`        | Back to rooms                                                    |
-| `done-focus_one`       | Focus done. Break for {{count}} minute.                          |
-| `done-focus_other`     | Focus done. Break for {{count}} minutes.                         |
-| `done-break`           | Break over. Focus when you're ready.                             |
-| `done-long`            | Long break over. A new cycle starts.                             |
-| `room-paused`          | Room paused                                                      |
-| `error-room-full`      | This room is full. It holds 20 people.                           |
-| `error-not-host`       | Only the host can do that.                                       |
-| `error-timer-active`   | Stop the timer first.                                            |
-| `error-rate-limited`   | That was too fast. Try again in a moment.                        |
-| `error-invalid`        | That did not go through. Try again.                              |
-| `error-auth`           | Sign in again to keep studying.                                  |
-| `error-quiz-refused`   | The quiz could not start. Try another deck.                      |
-| `readout-left_one`     | {{count}} min left                                               |
-| `readout-left_other`   | {{count}} min left                                               |
+| Key                     | English                                                          |
+| ----------------------- | ---------------------------------------------------------------- |
+| `leave-room`            | Leave room                                                       |
+| `lamp-view`             | Lamp view                                                        |
+| `lamp-view-leave`       | Leave lamp view                                                  |
+| `settings-room`         | This room                                                        |
+| `settings-host-only`    | Only {{host}} can change these.                                  |
+| `settings-stop-first`   | Change these when the timer is stopped.                          |
+| `auto-breaks`           | Start breaks automatically                                       |
+| `auto-focus`            | Start focus automatically                                        |
+| `public-room`           | Public room                                                      |
+| `public-room-hint`      | Anyone can find and join it.                                     |
+| `banned-heading`        | Banned                                                           |
+| `banned-empty`          | Nobody is banned.                                                |
+| `guest-line`            | {{host}} runs the timer.                                         |
+| `studying_one`          | {{count}} studying                                               |
+| `studying_other`        | {{count}} studying                                               |
+| `in-room_one`           | {{count}} in the room                                            |
+| `in-room_other`         | {{count}} in the room                                            |
+| `just-you`              | Just you so far                                                  |
+| `copy-invite`           | Copy invite                                                      |
+| `people`                | People                                                           |
+| `in-room-heading`       | In the room                                                      |
+| `host`                  | Host                                                             |
+| `status-studying`       | Studying                                                         |
+| `status-break`          | On a break                                                       |
+| `status-idle`           | Idle                                                             |
+| `status-away`           | Away                                                             |
+| `status-offline`        | Offline                                                          |
+| `tasks-of`              | {{done}} of {{total}}                                            |
+| `member-more`           | More for {{name}}                                                |
+| `remove-member`         | Remove from room                                                 |
+| `ban-member`            | Ban                                                              |
+| `tasks-heading`         | Your tasks                                                       |
+| `task-add`              | Add task                                                         |
+| `task-delete`           | Delete {{task}}                                                  |
+| `tasks-empty`           | No tasks yet. Add what you plan to finish.                       |
+| `joining`               | Joining the room…                                                |
+| `gone-not-found-title`  | No room with this code                                           |
+| `gone-not-found-body`   | The host left or the code is wrong. Open a room or join another. |
+| `gone-kicked-title`     | You were removed from this room                                  |
+| `gone-kicked-body`      | You can join another room or open your own.                      |
+| `gone-banned-title`     | You can't rejoin this room                                       |
+| `gone-banned-body`      | The host banned you from it. Other rooms are open to you.        |
+| `back-to-rooms`         | Back to rooms                                                    |
+| `done-focus-auto_one`   | Focus done. Break for {{count}} minute.                          |
+| `done-focus-auto_other` | Focus done. Break for {{count}} minutes.                         |
+| `done-focus-host`       | Focus done. Start the break when you're ready.                   |
+| `done-focus-guest`      | Focus done. {{host}} starts the break.                           |
+| `done-break-auto_one`   | Break over. Focus for {{count}} minute.                          |
+| `done-break-auto_other` | Break over. Focus for {{count}} minutes.                         |
+| `done-break-host`       | Break over. Start the next focus when you're ready.              |
+| `done-break-guest`      | Break over. {{host}} starts the next focus.                      |
+| `done-long-auto`        | Long break over. A new cycle starts.                             |
+| `done-long-host`        | Long break over. Start a new cycle when you're ready.            |
+| `done-long-guest`       | Long break over. {{host}} starts the next cycle.                 |
+| `room-paused`           | Room paused                                                      |
+| `error-room-full`       | This room is full. It holds 20 people.                           |
+| `error-not-host`        | Only the host can do that. Ask {{host}}.                         |
+| `error-timer-active`    | Stop the timer first.                                            |
+| `error-rate-limited`    | That was too fast. Try again in a moment.                        |
+| `error-invalid`         | That did not go through. Try again.                              |
+| `error-auth`            | Sign in again to keep studying.                                  |
+| `error-quiz-refused`    | The quiz could not start. Try another deck.                      |
+| `readout-left_one`      | {{count}} min left                                               |
+| `readout-left_other`    | {{count}} min left                                               |
+| `readout-show`          | Show the timer                                                   |
+| `doc-title_one`         | {{count}} min left · RMH Study                                   |
+| `doc-title_other`       | {{count}} min left · RMH Study                                   |
+| `ban-reason`            | Reason (optional)                                                |
+| `lamp-view-on`          | Lamp view on.                                                    |
+| `lamp-view-off`         | Lamp view off.                                                   |
+| `shortcut-lamp-view`    | Lamp view                                                        |
+| `shortcut-pause`        | Pause or resume                                                  |
 
 **`room-quiz`, chunk 2:** `option-yours` "Your pick", `option-answer` "Answer", `questions-choice` "Questions" (reuses
-`questions` if equal; the extractor keeps one).
+`questions` if equal; the extractor keeps one), `quiz-started` "Quiz started. Question {{index}} of {{total}}."
+
+**`shared`, chunk 2:** `send` "Send" (ChatPanel's send button, which had no name).
+
+The nine phase-end lines are picked by the phase that ended (`lastPhaseComplete.completedPhase`), the room's
+`autoStartBreaks` (after a focus) or `autoStartWork` (after a break), and whether the reader is the host: `-auto` when
+the next phase starts by itself, `-host` and `-guest` when it waits for the host, so a guest is never told to start what
+only the host can.
 
 **`c-rmhstudy`, chunk 3** (landing)
 
-| Key                | English                                                           |
-| ------------------ | ----------------------------------------------------------------- |
-| `landing-title`    | Study together                                                    |
-| `landing-lede`     | Open a room, share the code, and keep time with the people in it. |
-| `start-heading`    | Start a room                                                      |
-| `open-room`        | Open a room                                                       |
-| `cycle`            | a cycle                                                           |
-| `join-heading`     | Join with a code                                                  |
-| `rooms-open`       | Rooms open now                                                    |
-| `rooms-open-empty` | No open rooms right now. Open one and others can find it.         |
-| `room-meta_one`    | {{phase}} · {{minutes}} min left · {{count}} person               |
-| `room-meta_other`  | {{phase}} · {{minutes}} min left · {{count}} people               |
-| `flashcards-line`  | Drill solo with spaced repetition and an AI tutor.                |
+| Key                      | English                                                           |
+| ------------------------ | ----------------------------------------------------------------- |
+| `landing-title`          | Study together                                                    |
+| `landing-lede`           | Open a room, share the code, and keep time with the people in it. |
+| `start-heading`          | Start a room                                                      |
+| `open-room`              | Open a room                                                       |
+| `cycle`                  | a cycle                                                           |
+| `join-heading`           | Join with a code                                                  |
+| `rooms-open`             | Rooms open now                                                    |
+| `rooms-open-empty`       | No open rooms right now. Open one and others can find it.         |
+| `room-meta_one`          | {{phase}} · {{minutes}} min left · {{count}} person               |
+| `room-meta_other`        | {{phase}} · {{minutes}} min left · {{count}} people               |
+| `room-meta-paused_one`   | Paused · {{minutes}} min left · {{count}} person                  |
+| `room-meta-paused_other` | Paused · {{minutes}} min left · {{count}} people                  |
+| `room-meta-ready_one`    | Ready · {{focus}} min focus · {{count}} person                    |
+| `room-meta-ready_other`  | Ready · {{focus}} min focus · {{count}} people                    |
+| `flashcards-line`        | Drill solo with spaced repetition and an AI tutor.                |
 
 Retired by chunk 3 (no longer called; the extractor drops them): `how-it-works`, `how-step-1` to `how-step-5`,
 `flashcards-subtitle`, `no-public-rooms`, `create-study-room`, `join-study-room`, `public-study-rooms`, the
@@ -1217,7 +1703,17 @@ Retired by chunk 3 (no longer called; the extractor drops them): `how-it-works`,
 to the exam", `plan-days-left_other` "{{count}} days to the exam", `plan-day-total` "{{duration}} planned",
 `plan-start-block` "Start {{topic}}, {{minutes}} min", `plan-duration-hm` "{{hours}} h {{minutes}} min",
 `plan-duration-m` "{{minutes}} min", `plan-tab-plan` "Plan", `plan-tab-edit` "Edit", `plan-confidence-shaky` "Shaky",
-`plan-confidence-solid` "Solid".
+`plan-confidence-solid` "Solid", `plan-hours-weekday` "Hours per weekday" (replaces `plan-hours`, whose six words were
+over the label budget), `plan-delete-title` "Delete {{name}}?", `plan-delete-body` "Its topics and planned days go with
+it." (the confirm's danger button reuses `plan-delete`, "Delete plan").
+
+**`study-queue`, chunk 4** (the review stage, Flashcards): `review-all` "Review all" and `due-count_one` /
+`due-count_other` "{{count}} due" (replace `review-all-due`, whose count moves into the row's mono figure),
+`shortcut-reveal` "Show answer" (both reveal entries), `shortcut-grade-again` "Grade as Again", `shortcut-grade-hard`
+"Grade as Hard", `shortcut-grade-good` "Grade as Good", `shortcut-grade-easy` "Grade as Easy", `shortcut-play-sound`
+"Play the sound", `shortcut-say-again` "Say it again". The stage's other words are the existing `study-queue` keys
+(`show-answer`, `grade-again` to `grade-easy`, `suspend-card`) and `card-history`'s `card-info`; the `feed` keys that
+only the column's old review called are dropped by the extract.
 
 The words baseline entries for `flashcards-subtitle`, `invite-link-copied`, `no-public-rooms`, `request-matched` and
 `plan-shortfall`, `_one`, `_other` are deleted in the chunk that retires each key (9).
@@ -1243,107 +1739,143 @@ The words baseline entries for `flashcards-subtitle`, `invite-link-copied`, `no-
 
 ## 9. Gates and baselines
 
-| Gate                                                   | Entry today                                                                                                                                                                      | Change, and the chunk                                                                                                                                                               |
-| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `lib/__tests__/design-references-baseline.json`        | `"rmhstudy"`                                                                                                                                                                     | Deleted, with `components/rmhstudy/REFERENCES.md` written (done with this spec; `design-references.test.ts` passes).                                                                |
-| `lib/__tests__/type-ratchet.test.ts`                   | no entry                                                                                                                                                                         | Counts 1 family (`Literata`), 0 widths. No baseline entry. Chunk 1.                                                                                                                 |
-| `lib/__tests__/words-ratchet-baseline.json`            | `c-rmhstudy` em dash `flashcards-subtitle`, exclamation `invite-link-copied` and `no-public-rooms`; `f-calendar` `request-matched`; `f-tools` `plan-shortfall`, `_one`, `_other` | Chunk 2 deletes `invite-link-copied`; chunk 3 deletes the other six, each with the key it retires. No new entry.                                                                    |
-| `lib/__tests__/keyframes-sanctioned.test.ts`           | no `rmhstudy-` row                                                                                                                                                               | Five rows in chunk 1, two in chunk 2, three in chunk 3 (6.2).                                                                                                                       |
-| `lib/__tests__/css-split-contract.test.ts`             | `rmhstudy.css` 71 lines                                                                                                                                                          | Every new sheet under 1500 lines. `rmhstudy.css` becomes an entry of imports; add it to `ENTRIES` only if its imports follow that test's partial-directory shape.                   |
-| `lib/__tests__/important-ratchet.test.ts`              | none                                                                                                                                                                             | Stays none: the High contrast primary pill wins by specificity, not `!important`.                                                                                                   |
-| `lib/__tests__/raf-loop-allowlist.test.ts`             | none                                                                                                                                                                             | Stays none (no rAF anywhere).                                                                                                                                                       |
-| `lib/__tests__/fouc-contract` and `lib/prepaint` tests | no `/rmhstudy` entry                                                                                                                                                             | Chunk 1 adds the `APP_ROUTE_THEME_BG` entry (3.1); the theme tests that list entries are run and updated if they enumerate them.                                                    |
-| `lib/__tests__/persist-ratchet.test.ts`                |                                                                                                                                                                                  | `look.ts` uses `lib/core/persist.ts`; no raw `localStorage` plus `JSON.parse`.                                                                                                      |
-| `lib/__tests__/audio-context-ratchet.test.ts`          |                                                                                                                                                                                  | The chime uses `getAudioContext()` (chunk 2).                                                                                                                                       |
-| `lib/__tests__/catalog-contract.test.ts` snapshot      | the old description and longDescription                                                                                                                                          | Updated with 8 (chunk 1).                                                                                                                                                           |
-| `lib/__tests__/arrival-coverage.test.ts`               | rmhstudy files that draw a `Skeleton`                                                                                                                                            | Every new file that draws a `Skeleton` uses an arrival tool (chunks 2, 3).                                                                                                          |
-| `lib/__tests__/game-viewport-consistency.test.ts`      | `rmhstudy` in `FULLSCREEN_DIRS`                                                                                                                                                  | Holds: `100dvh` only, no `aspect-ratio` beside a clamp (the lamp uses `inline-size` and `block-size` from `--lamp-d`), `items-center-safe` on the stage, which centres and scrolls. |
-| `lib/__tests__/stacking-consistency.test.ts`           | `rmhstudy` in `NON_SITE_DIRS`                                                                                                                                                    | No new z-index layer: lamp view is a layout state, dialogs and menus are the kit's.                                                                                                 |
-| `ios-edge-contract.test.ts`                            |                                                                                                                                                                                  | Nothing new is fixed flush to an edge: the tab bar is in the flex column with safe-area padding; the edge readout is fixed to the stage column's inline end, mid-height.            |
-| `lib/__tests__/design-consistency.test.ts`             | tablist, underline and accent-bar rules scan the unit                                                                                                                            | The phone tab bar and the planner's switcher are kit `Tabs`; `ChoiceGroup` is a sanctioned radiogroup of Buttons (`group-conversions.test.tsx`).                                    |
-| `components/ui/__tests__/group-conversions.test.tsx`   | ModelToggle case                                                                                                                                                                 | Passes with `ChoiceGroup` in the kit (chunk 1).                                                                                                                                     |
-| `server/socket-server/handlers/__tests__/`             | chat-restricted, quiz, streak, window                                                                                                                                            | Chunk 2 adds `rmhstudy-status.test.ts`: a status outside the four is ignored, and a 31st status in a minute is dropped. The existing four pass.                                     |
-| `realtime-auth.test.ts`, `scheduler-ratchet.test.ts`   | `lib/rmhstudy/socket.ts`; the handler's row                                                                                                                                      | Unchanged: no new socket, no new server interval.                                                                                                                                   |
-| i18n gates (`i18n-default-drift`, catalog integrity)   |                                                                                                                                                                                  | Every chunk extracts and runs them.                                                                                                                                                 |
-| `pnpm fonts:check`                                     |                                                                                                                                                                                  | Chunk 1 regenerates `app/fonts/rmhstudy.css`.                                                                                                                                       |
-| Tests pinning old markup                               | none in `components/rmhstudy`                                                                                                                                                    | None to update.                                                                                                                                                                     |
+| Gate                                                                          | Entry today                                                                                                                                                                      | Change, and the chunk                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lib/__tests__/design-references-baseline.json`                               | `"rmhstudy"`                                                                                                                                                                     | Deleted, with `components/rmhstudy/REFERENCES.md` written (done with this spec; `design-references.test.ts` passes).                                                                                                                                                                                                                                                                                                                                                                                           |
+| `lib/__tests__/type-ratchet.test.ts`                                          | no entry                                                                                                                                                                         | Counts 1 family (`Literata`), 0 widths. No baseline entry. Chunk 1. Chunk 4 adds no family.                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `lib/__tests__/words-ratchet-baseline.json`                                   | `c-rmhstudy` em dash `flashcards-subtitle`, exclamation `invite-link-copied` and `no-public-rooms`; `f-calendar` `request-matched`; `f-tools` `plan-shortfall`, `_one`, `_other` | Chunk 2 deletes `invite-link-copied`; chunk 3 deletes the other six, each with the key it retires. No new entry.                                                                                                                                                                                                                                                                                                                                                                                               |
+| `lib/__tests__/keyframes-sanctioned.test.ts`                                  | no `rmhstudy-` or `study-` row                                                                                                                                                   | Five rows in chunk 1, two in chunk 2, three in chunk 3, three in chunk 4 (6.2).                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `lib/__tests__/css-split-contract.test.ts`                                    | `rmhstudy.css` 71 lines                                                                                                                                                          | Every new sheet under 1500 lines. `rmhstudy.css` becomes an entry of imports; add it to `ENTRIES` only if its imports follow that test's partial-directory shape.                                                                                                                                                                                                                                                                                                                                              |
+| `lib/__tests__/important-ratchet.test.ts`                                     | none                                                                                                                                                                             | Stays none: the High contrast rules (3.3), the colour-vision blocks and the spinner rules (6.7) win by specificity and order, not `!important`.                                                                                                                                                                                                                                                                                                                                                                |
+| `lib/__tests__/raf-loop-allowlist.test.ts`                                    | none                                                                                                                                                                             | Stays none (no rAF anywhere).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `lib/__tests__/fouc-contract.test.ts` and the `lib/prepaint` tests            | no `/rmhstudy` entry                                                                                                                                                             | Chunk 1 adds `APP_ROUTE_THEME_BG['/rmhstudy']` with `defaultDark: true` ("every APP_ROUTE_THEME_BG entry declares how its page opens" fails an entry with neither `defaultDark` nor `system`), and `useStudyLook` takes both grounds from that entry ("every page that paints the document ground reads its colours from APP_ROUTE_THEME_BG"); High contrast keeps the Night entry's document ground and paints black on the app root only (3.1). Chunk 1 runs `fouc-contract.test.ts` and the prepaint tests. |
+| `lib/__tests__/persist-ratchet.test.ts`                                       |                                                                                                                                                                                  | `look.ts` uses `lib/core/persist.ts`; no raw `localStorage` plus `JSON.parse`.                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `lib/__tests__/audio-context-ratchet.test.ts`                                 |                                                                                                                                                                                  | The chime uses `getAudioContext()` and `resumeAudioContext()` (chunk 2).                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `lib/__tests__/catalog-contract.test.ts` snapshot                             | the old description and longDescription                                                                                                                                          | Updated with 8 (chunk 1).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `lib/__tests__/arrival-coverage.test.ts`                                      | rmhstudy and study files that draw a `Skeleton`                                                                                                                                  | Every new file that draws a `Skeleton` uses an arrival tool (chunks 2, 3, 4).                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `lib/__tests__/ui-handrolled-ratchet.test.ts` and its baseline                | `ChatPanel`, the study review and others                                                                                                                                         | Only falls: ChatPanel's send becomes a kit `IconButton` (chunk 2); `ReviewAllLink` stops nesting a `Button` in a `Link`, and the stage adds no raw control (chunk 4). `.study-card` lives in the feature's stylesheet, not a call site's class list.                                                                                                                                                                                                                                                           |
+| `lib/__tests__/game-viewport-consistency.test.ts`                             | `rmhstudy` in `FULLSCREEN_DIRS`                                                                                                                                                  | Holds: the shell's `100vh` line comes before its `100dvh` line (Rule 3, 5.1), no `aspect-ratio` beside a clamp (the lamp uses `inline-size` and `block-size` from `--lamp-d`), `items-center-safe` on the stage and on lamp view, which centre and scroll.                                                                                                                                                                                                                                                     |
+| `lib/__tests__/stacking-consistency.test.ts`                                  | `rmhstudy` in `NON_SITE_DIRS`                                                                                                                                                    | No new z-index layer: lamp view is a layout state, dialogs and menus are the kit's, the reaction picker keeps its portal.                                                                                                                                                                                                                                                                                                                                                                                      |
+| `ios-edge-contract.test.ts`                                                   |                                                                                                                                                                                  | Nothing new is fixed flush to an edge: the tab bar is in the flex column with safe-area padding; the edge readout is fixed to the stage column's inline end, mid-height.                                                                                                                                                                                                                                                                                                                                       |
+| `lib/__tests__/design-consistency.test.ts`                                    | tablist, underline and accent-bar rules scan the unit                                                                                                                            | The phone tab bar and the planner's switcher are kit `Tabs`; `ChoiceGroup` is the kit's sanctioned radiogroup of Buttons.                                                                                                                                                                                                                                                                                                                                                                                      |
+| `components/ui/__tests__/choice-group.test.tsx`, `group-conversions.test.tsx` | the calculator's                                                                                                                                                                 | Pass untouched: RMH Study adopts the primitive and does not edit it (chunk 1).                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `components/ui/__tests__/list-row.test.tsx`                                   | none                                                                                                                                                                             | New in chunk 1: `asChild` renders the child element with the row's classes; without it, a `<button>`.                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `lib/__tests__/shortcut-registry.test.ts`                                     | the site's shortcuts; `study.review.card-info` registers at mount                                                                                                                | Chunk 2 adds a case that registers the room's two shortcuts and expects `findShortcutConflicts()` to return none for them; chunk 4 adds the same for the review's eight new ones. Each declares a label and namespace.                                                                                                                                                                                                                                                                                         |
+| `server/socket-server/handlers/__tests__/`                                    | chat-restricted, quiz, streak, window                                                                                                                                            | Chunk 1 adds `rmhstudy-browse.test.ts`: the browse result carries `remainingMs`, `totalMs` and `isPaused` from each room's timer, a paused room included. Chunk 2 adds `rmhstudy-status.test.ts`: a status outside the four is ignored, a repeat of the member's current status broadcasts nothing, and a 31st status in a minute is dropped. The existing four pass.                                                                                                                                          |
+| `realtime-auth.test.ts`, `scheduler-ratchet.test.ts`                          | `lib/rmhstudy/socket.ts`; the handler's row                                                                                                                                      | Unchanged: no new socket, no new server interval.                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| i18n gates (`i18n-default-drift`, catalog integrity)                          |                                                                                                                                                                                  | Every chunk extracts and runs them.                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `pnpm fonts:check`                                                            |                                                                                                                                                                                  | Chunk 1 regenerates `app/fonts/rmhstudy.css`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Tests pinning old markup                                                      | `components/study/__tests__/occlusion-review.product.test.tsx`                                                                                                                   | Chunk 4 runs it; the occlusion view renders inside the sheet unchanged. None in `components/rmhstudy`.                                                                                                                                                                                                                                                                                                                                                                                                         |
 
 ---
 
 ## 10. Implementation plan
 
-Three chunks, each its own pull request. Chunk 1 lands first; chunks 2 and 3 depend only on chunk 1 and may be built in
-parallel. They share three files at different lines (`lib/rmhstudy/store.ts`: chunk 1 the settings, chunk 2 the notices;
-`locales/en/c-rmhstudy.json`; `lib/__tests__/keyframes-sanctioned.test.ts`): whichever merges second rebases and
-re-extracts. Builders read design.md sections 1, 3, 6, 8 and 9 themselves. Nobody starts a second dev server; shots go
-to the scratchpad only, with `shoot.mjs` for the documents and the map's harness (`design/rmhstudy/scripts/room.mjs` for
-two-user rooms, `inject.mjs` to draw reconnecting, peer-wait, quiz and not-found states through the store; the shared
-socket server needs `--disable-web-security` from `127.0.0.1`, as those scripts do).
+Four chunks, each its own pull request. Chunk 1 lands first and owns everything the others share (the kit additions in
+5.14 but ChatPanel and the overlay heading, the High contrast and colour-vision rules, the notify re-point, the still
+rules, the browse payload, `RhythmFields`). Chunks 2, 3 and 4 depend only on chunk 1 and may be built in parallel. They
+share files at different lines (`locales/en/c-rmhstudy.json` for 2 and 3; `lib/rmhstudy/store.ts`, chunk 1 the settings
+and chunk 2 the notices; `lib/__tests__/keyframes-sanctioned.test.ts` for all four;
+`lib/__tests__/ui-handrolled-baseline.json` for 2 and 4): whichever merges later rebases and re-extracts. Each key is
+listed in 7 under the chunk whose component calls it, so every extract keeps it. Builders read design.md sections 1, 3,
+6, 8 and 9 themselves. Nobody starts a second dev server; shots go to the scratchpad only, with `shoot.mjs` for the
+documents and the map's harness (`design/rmhstudy/scripts/room.mjs` for two-user rooms, `inject.mjs` to draw
+reconnecting, peer-wait, quiz and not-found states through the store; the shared socket server needs
+`--disable-web-security` from `127.0.0.1`, as those scripts do).
 
 ### Chunk 1: foundation (scheme, look, type, shell, lamp, kit)
 
 Files owned:
 
 - `components/rmhstudy/rmhstudy.css` (becomes the entry, 3.1), `components/rmhstudy/styles/base.css` (new: the scheme in
-  three looks, re-pointed contracts, type steps, motion tokens, the Still gating, the lamp, `:lang(ar)` rules),
-  `styles/room.css` and `styles/desk.css` (new, header comments only; chunks 2 and 3 fill them).
+  three looks, the re-pointed contracts with their selector list, the surface-role accent repeat, the flattening rule,
+  the High contrast control rules, the colour-vision blocks, the ChoiceGroup re-skin, type steps, motion tokens, the
+  motion gate, the spinner still rules, the lamp, `:lang(ar)` rules), `styles/room.css` and `styles/desk.css` (new,
+  header comments only; chunks 2 and 3 fill them).
 - `scripts/gen-self-hosted-fonts.ts` (the group in 4.2), `app/fonts/rmhstudy.css` (generated), `app/fonts/CREDITS.md`.
 - `app/routes/rmhstudy.tsx` (font sheet and preload).
-- `lib/rmhstudy/look.ts` (new), `components/rmhstudy/useStudyLook.ts` (new), `components/rmhstudy/RmhStudyShell.tsx`,
-  `stores/themeStore.ts` (the entry), `lib/rmhstudy/store.ts` (settings: `theme` and the unused fields out, `chime` and
-  `lampOnFocus` in, the `merge`), `lib/rmhstudy/rhythm.ts` (new: limits and presets).
-- `components/ui/choice-group.tsx` (new or moved, 5.14), its line in `docs/design-language.md` section 5,
-  `hooks/useOnScreen.ts` (new or moved).
-- `components/rmhstudy/Lamp.tsx`, `PhaseGlyph.tsx`, `SettingsDialog.tsx` (device section and a `roomSection` slot),
-  `motion.ts` (all new), `RmhStudyHeader.tsx` (Settings button, status only where a socket is open, history icon
-  removed), `lib/motion.ts` (`EASE.reveal`).
+- `lib/rmhstudy/look.ts` (new), `components/rmhstudy/useStudyLook.ts` (new), `components/rmhstudy/RmhStudyShell.tsx`
+  (the room's flex column with `--kb-inset`, `data-low-end`), `stores/themeStore.ts` (the entry with
+  `defaultDark: true`), `lib/rmhstudy/store.ts` (settings: `theme` and the unused fields out, `chime` and `lampOnFocus`
+  in; it keeps its `merge`), `lib/rmhstudy/rhythm.ts` (new: limits and presets).
+- `lib/rmhstudy/types.ts` and `server/socket-server/handlers/rmhstudy.ts` (the browse result's three fields only),
+  `server/socket-server/handlers/__tests__/rmhstudy-browse.test.ts` (new).
+- `components/ui/choice-group.tsx` (adopted as the calculator wrote it, 5.14), `hooks/useOnScreen.ts` (moved, with the
+  calculator's imports), `components/ui/list-row.tsx` (`asChild`) and `components/ui/__tests__/list-row.test.tsx` (new),
+  `components/ui/kbd.tsx` (new) and `components/site/KeyboardShortcuts.tsx` (imports it),
+  `components/shared/AppHeader.tsx` (the back control's coarse-pointer size).
+- `lib/appearance/still.ts` (new: `isStill`, `useStill`) and `components/rmh-cars/motion/still.ts` (re-exports them).
+- `components/rmhstudy/Lamp.tsx`, `PhaseGlyph.tsx`, `RhythmFields.tsx`, `SettingsDialog.tsx` (device section and a
+  `roomSection` slot), `motion.ts` (all new), `RmhStudyHeader.tsx` (Settings button, `leftActions` and `rightActions`,
+  `inviteCode` and its chip, status only where a socket is open, history icon removed), `lib/motion.ts` (`EASE.reveal`).
+- `components/rmhstudy/RmhStudyRoomPage.tsx` (only the timer swapped for `Lamp` at stage size in its current card, and
+  `inviteCode` passed to the header; chunk 2 rebuilds the page) and `components/rmhstudy/RmhStudyLanding.tsx` (only the
+  presets and range inputs swapped for `RhythmFields`; chunk 3 rebuilds the page).
 - `lib/catalog/apps/rmhstudy.ts` and the catalog-contract snapshot.
 - `locales/en/c-rmhstudy.json` (extracted).
 - Gate edits: `keyframes-sanctioned.test.ts` (five rows).
+- In the scratchpad, not the repository: `design/rmhstudy/scripts/probe-contract.mjs` (3.3).
 
 Screens: the shell and header on every screen in the three looks; the existing room, landing, history and planner
-re-paletted by the scheme alone (flat sheets, ink controls, the chat send button visible in Day); the old room's timer
-replaced by `Lamp` at stage size in its current card (chunk 2 builds the stage around it); the settings dialog with the
-device section from every header.
+re-paletted by the scheme alone (flat opaque sheets, ink controls, the chat send button visible in Day); the old room's
+timer replaced by `Lamp`; the landing's rhythm fields; the settings dialog with the device section from every header.
 
 Verification: `shoot.mjs` for `/rmhstudy`, `/rmhstudy/history`, `/rmhstudy/planner` at
 `--themes day,night --widths 390,1280`, with `--ls rmhstudy-look={"dark":true,"contrast":true}` for High contrast,
-`--lang ar`, and `--still`; `room.mjs` for a working room in the three looks (the lamp burns, breathes in Night, the
+`--lang ar`, `--still`, and once with the OS's reduced motion emulated (Playwright `reducedMotion: 'reduce'`, the
+setting left on Full: nothing breathes or rises); High contrast shots of the settings dialog open (each Switch on and
+off, the Appearance choice) and of the landing's rhythm choice; Day and Night with the colour-vision setting on
+deuteranopia (the success and danger retints, 3.3); `probe-contract.mjs` in Night, Day before and after hydration and
+High contrast, which must pass; `room.mjs` for a working room in the three looks (the lamp burns, breathes in Night, the
 send button shows in Day); a throttled load showing the Literata preload and swap without a jump (the fallback metrics);
 a Day reload showing no Night flash; the design gates line from the agent environment notes plus `keyframes-sanctioned`,
-`game-viewport-consistency`, `css-split-contract`, `persist-ratchet`, `catalog-contract`, `i18n-default-drift`, the
-theme and prepaint tests; `pnpm test components/ui/__tests__/group-conversions.test.tsx`; `pnpm fonts:check`; oxlint on
-the changed files; `flock <lock> pnpm typecheck`; `pnpm check:consistency --working --fast`.
+`game-viewport-consistency`, `css-split-contract`, `persist-ratchet`, `catalog-contract`, `i18n-default-drift`,
+`pnpm test lib/__tests__/fouc-contract.test.ts` and the prepaint tests;
+`pnpm test components/ui/__tests__/choice-group.test.tsx components/ui/__tests__/group-conversions.test.tsx components/ui/__tests__/list-row.test.tsx`;
+`pnpm test server/socket-server/handlers/__tests__/rmhstudy-browse.test.ts`; the calculator's shots once (its
+`useOnScreen` import moved); `pnpm fonts:check`; oxlint on the changed files; `flock <lock> pnpm typecheck`;
+`pnpm check:consistency --working --fast`.
 
 ### Chunk 2: the room
 
 Files owned: `components/rmhstudy/RmhStudyRoomPage.tsx` (becomes the composition), `components/rmhstudy/room/` (new:
 `RoomLayout.tsx`, `LampStage.tsx`, `HostControls.tsx`, `TaskList.tsx`, `PeopleRoll.tsx`, `PresenceOrbit.tsx`,
-`EdgeReadout.tsx`, `useLampView.ts`, `RoomSettingsSection.tsx`, `BanDialog.tsx`, `RoomGone.tsx`, `PhaseEndLine.tsx`,
-`RoomNotices.tsx`, `useRoomStatus.ts`, `usePhaseChime.ts`, `useDocumentTitle.ts`), `RoomQuizPanel.tsx`,
-`QuizStartDialog.tsx`, `app/routes/rmhstudy/$roomId.tsx` (stale comments), `styles/room.css`, `lib/rmhstudy/socket.ts`
-and `lib/rmhstudy/store.ts` (notices, `roomGone`), `server/socket-server/config.ts` (the rule),
-`server/socket-server/handlers/rmhstudy.ts` (the check),
-`server/socket-server/handlers/__tests__/rmhstudy-status.test.ts` (new), `components/shared/ChatPanel.tsx` (the send
-label), `components/shared/ConnectionStatus.tsx` and `components/shared/AppShell.tsx` (the optional heading),
-`locales/en/c-rmhstudy.json`, `locales/en/room-quiz.json`, and the gate lines: `keyframes-sanctioned.test.ts` (two
-rows), `words-ratchet-baseline.json` (`invite-link-copied`). The `--rmhstudy-work/break/long-break` aliases are removed
-once nothing reads them.
+`EdgeReadout.tsx`, `useLampView.ts`, `useRoomShortcuts.ts`, `RoomSettingsSection.tsx`, `BanDialog.tsx`, `RoomGone.tsx`,
+`PhaseEndLine.tsx`, `RoomNotices.tsx`, `useAwayStatus.ts`, `usePhaseChime.ts`, `useDocumentTitle.ts`),
+`RoomQuizPanel.tsx`, `QuizStartDialog.tsx`, `app/routes/rmhstudy/$roomId.tsx` (stale comments), `styles/room.css`,
+`lib/rmhstudy/socket.ts` and `lib/rmhstudy/store.ts` (notices, `roomGone`), `server/socket-server/config.ts` (the rule),
+`server/socket-server/handlers/rmhstudy.ts` (the status handler's early return and limit),
+`server/socket-server/handlers/__tests__/rmhstudy-status.test.ts` (new), `components/shared/ChatPanel.tsx` (5.14),
+`components/shared/ConnectionStatus.tsx` and `components/shared/AppShell.tsx` (the optional heading),
+`locales/en/c-rmhstudy.json`, `locales/en/room-quiz.json`, `locales/en/shared.json` (`send`), and the gate lines:
+`keyframes-sanctioned.test.ts` (two rows), `words-ratchet-baseline.json` (`invite-link-copied`),
+`ui-handrolled-baseline.json` (ChatPanel's send), `lib/__tests__/shortcut-registry.test.ts` (one case). The
+`--rmhstudy-work/break/long-break` aliases are removed once nothing reads them.
 
 Screens: every room state in 5.5 at 390 and 1280 (joining, gone in its three forms, ready, focus, paused, short break,
-long break, phase end, alone, guest, reconnecting, peer wait), the three phone tabs, lamp view, the edge readout
-(desktop pill and phone chip), the settings dialog with the room section (host idle, host running, guest), ban confirm,
-the member menu, the quiz (start dialog, question, reveal, ended).
+long break, phase end as host and as guest, alone, guest, reconnecting, peer wait), the three phone tabs with unread
+chat, lamp view, the edge readout (desktop pill, phone chip, and as text during a quiz), the settings dialog with the
+room section (host idle, host running, guest), ban confirm, the member menu, the quiz (start dialog, question, reveal,
+ended).
 
 Verification: `room.mjs` with two users for every state above at the four theme and width combinations, plus High
-contrast at 1280, `--lang ar` for focus, people and quiz reveal, and `--still` for focus, phase end and lamp view;
-keyboard only (Tab through header, tasks, controls, roll, chat; `F`, `Escape`, the member menu, the dialogs) and a
-screen-reader pass of the minute summary and phase-end line; on a phone-sized touch emulation, every control at 44 px;
-the guest's pips change as the host starts, pauses and breaks (statuses reach the server); the design gates;
-`keyframes-sanctioned`, `game-viewport-consistency`, `stacking-consistency`, `audio-context-ratchet`,
-`arrival-coverage`, `words-ratchet`, i18n gates; `pnpm test server/socket-server/handlers/__tests__/rmhstudy`; the
-ChatPanel users (RMH Type, Altair) shot once each to see nothing changed; oxlint; typecheck;
-`check:consistency --working --fast`; a performance trace of 30 s of focus at 1280 (numbers in the pull request).
+contrast at 1280, `--lang ar` for focus, people and quiz reveal, and `--still` and reduced motion for focus, phase end
+and lamp view. Keyboard only: Tab through header, tasks, controls, roll, chat; `F` into lamp view (focus lands on "Leave
+lamp view") and out (focus returns), `K` pauses and resumes for the host and does nothing for a guest, `Escape`; with
+single-key shortcuts set to Off in the site's Keyboard settings `F` and `K` do nothing, and set to Alt `Alt+F` and
+`Alt+K` work; a key pressed with the ban dialog or the member menu open does nothing; with "Lamp view on focus" on, a
+guest typing in chat as the host starts focus keeps the field and stays out of lamp view. A screen-reader pass of the
+minute summaries, the phase-end line, lamp view on and off, and the quiz's start. On a 390 touch emulation: every
+control at 44 px (the header's back control, the invite chip, Reset and Skip, task rows, chat send, reaction chips,
+React and the emoji button among them), and with the keyboard inset set, the chat field stays above the keyboard while
+typing. Presence: the host starts focus and the socket frames show no status message; the guest hides the tab for 60 s
+while idle and shows as Away on the host's roll, then Idle on return; the guest's pips change as the host starts, pauses
+and breaks. The design gates; `keyframes-sanctioned`, `game-viewport-consistency`, `stacking-consistency`,
+`audio-context-ratchet`, `arrival-coverage`, `words-ratchet`, `ui-handrolled-ratchet`, i18n gates;
+`pnpm test server/socket-server/handlers/__tests__/rmhstudy`; `pnpm test lib/__tests__/shortcut-registry.test.ts`; the
+ChatPanel users (RMH Type, Altair) shot once each with a reacted message, and the RMH Type owner told; oxlint;
+typecheck; `check:consistency --working --fast`; a performance trace of 30 s of focus at 1280, one phase change and one
+lamp view toggle (numbers in the pull request).
 
 ### Chunk 3: landing, history, planner
 
@@ -1351,18 +1883,91 @@ Files owned: `components/rmhstudy/RmhStudyLanding.tsx` (becomes the composition)
 `StartRoom.tsx`, `RhythmRing.tsx`, `JoinRoom.tsx`, `OpenRooms.tsx`, `DeskLinks.tsx`), `BodyDoublePanel.tsx`,
 `StudyStreakPrompt.tsx`, `HistoryLink.tsx`, `PlannerLink.tsx`, `FocusHistory.tsx`, `components/rmhstudy/history/` (new:
 `WeekShelf.tsx`, `HistoryFigures.tsx`), `FocusGoal.tsx`, `FocusSessions.tsx`, `StudyPlanner.tsx`,
-`components/rmhstudy/planner/` (new: `PlanForm.tsx`, `PlanLedger.tsx`), `styles/desk.css`, `locales/en/c-rmhstudy.json`,
-`locales/en/rmhstudy-focus.json`, `locales/en/rmhstudy-streaks.json`, the planner keys of `locales/en/f-tools.json`, the
-study keys of `locales/en/f-calendar.json`, and the gate lines: `keyframes-sanctioned.test.ts` (three rows),
-`words-ratchet-baseline.json` (six entries).
+`components/rmhstudy/planner/` (new: `PlanForm.tsx`, `PlanLedger.tsx`, `DeletePlanDialog.tsx`), `styles/desk.css`,
+`locales/en/c-rmhstudy.json`, `locales/en/rmhstudy-focus.json`, `locales/en/rmhstudy-streaks.json`, the planner keys of
+`locales/en/f-tools.json`, the study keys of `locales/en/f-calendar.json`, and the gate lines:
+`keyframes-sanctioned.test.ts` (three rows), `words-ratchet-baseline.json` (six entries).
 
-Screens: the landing (connecting, connected, rooms open empty and filled, Custom rhythm open, streak prompt shown, a
-buddy request waiting and matched), history (loading, empty, error, filled; this week and a past week; goal set,
-reached, editing), planner (no plans, a new plan in Edit, a saved plan in Plan, shortfall).
+Screens: the landing (connecting, connected, rooms open empty and filled with a running, a paused and an idle room,
+Custom rhythm open, streak prompt shown, a buddy request waiting and matched), history (loading, empty, error, filled;
+this week and a past week; goal set, reached, editing), planner (no plans, a new plan in Edit, a saved plan in Plan,
+shortfall, the delete confirm).
 
-Verification: `shoot.mjs` for each screen and state at the four combinations, High contrast at 390, `--lang ar` for the
-landing, history filled and the planner (weekday labels and durations translated through `Intl` and `t()`, the shelf and
-band mirrored), `--still` for history filled (vessels full, no wipe); at 390 no page is wider than the viewport
-(`document.documentElement.scrollWidth` is 390 on every screen, the planner included); the design gates;
-`keyframes-sanctioned`, `words-ratchet`, `arrival-coverage`, i18n gates; `pnpm test:product lib/rmhstudy` and the
-`calendar-core` study-buddy tests; oxlint; typecheck; `check:consistency --working --fast`.
+Verification: `shoot.mjs` for each screen and state at the four combinations, High contrast at 390 (the real `StartRoom`
+rhythm choice and the delete confirm), `--lang ar` for the landing, history filled and the planner (weekday labels and
+durations translated through `Intl` and `t()`, the shelf and band mirrored), `--still` and reduced motion for history
+filled (vessels full, no wipe) and the landing while connecting (the spinner still); at 390 no page is wider than the
+viewport (`document.documentElement.scrollWidth` is 390 on every screen, the planner included); the desk links and
+matched buddy rows open in a new tab on middle-click; the design gates; `keyframes-sanctioned`, `words-ratchet`,
+`arrival-coverage`, i18n gates; `pnpm test:product lib/rmhstudy` and the `calendar-core` study-buddy tests; oxlint;
+typecheck; `check:consistency --working --fast`.
+
+### Chunk 4: Flashcards review and practice test
+
+Depends on chunk 1 (`Kbd`, `ListRow` `asChild`, `EASE.reveal`); parallel with chunks 2 and 3.
+
+Files owned: `components/study/review/ReviewStage.tsx`, `components/study/review/review.css` and
+`components/study/review/SessionRing.tsx` (new), `components/study/ReviewAll.tsx` and
+`components/feed/DeckStudyColumn.tsx` (their review halves draw `ReviewStage`; their data, queues and grading stay),
+`components/study/useReviewKeys.ts` (deleted once unused), `components/study/PracticeTest.tsx` (the frame only),
+`components/study/DueCount.tsx` (`ReviewAllLink`), `locales/en/study-queue.json`, `locales/en/study-tests.json` if a key
+changes, the `feed` keys the old column review called (dropped by the extract), and the gate lines:
+`keyframes-sanctioned.test.ts` (three rows), `ui-handrolled-baseline.json` (the entries that fall),
+`lib/__tests__/shortcut-registry.test.ts` (one case). `components/rmhstudy/REFERENCES.md` already carries the Flashcards
+paragraph (written with this spec).
+
+Screens: `/study/review` and `/study/$deckId` with a front showing, the answer revealed, between two cards, a cloze, an
+occlusion and a card with sound; the practice test (a question, a verdict); the study home with "Review all" (and the
+flashcards column, where it also shows). Day and Night at 390 and 1280, Arabic, `--still` and reduced motion.
+
+Verification: keyboard only through a batch: `Space` and `Enter` reveal (and do not when focus is on a button or link),
+`1` to `4` grade, `I`, `P` and `A` act and stay quiet straight after `g`; with single-key shortcuts Off none fires, and
+with Alt each works behind Alt; the hints show the reader's keys. The ring grows one step per graded card. "Review all"
+is one link in the tab order. `pnpm test components/study` (the occlusion product test with `pnpm test:product`),
+`pnpm test lib/__tests__/shortcut-registry.test.ts`; the design gates; `keyframes-sanctioned`, `ui-handrolled-ratchet`,
+`arrival-coverage`, i18n gates; oxlint; typecheck; `check:consistency --working --fast`.
+
+---
+
+## Review notes
+
+An adversarial review of the first draft raised 26 issues. Every valid one is fixed in the sections above. Where the
+spec took a different route from the reviewer's suggested fix, or the reviewer's premise was partly wrong, the reason is
+here.
+
+- **High contrast controls (3.3).** Partly wrong in one detail: the ChoiceGroup's options do not get opaque fills over
+  the thumb, because the kit's own unlayered option rule
+  (`[data-slot='choice-group'] > [data-slot='button'][role='radio']`, 0,3,0) already beats the shared High contrast fill
+  (0,2,0). The chosen option's ink does tie at 0,4,0 and then depends on stylesheet order, and the Switch and primary
+  findings stand, so all three get scoped rules. Those rules are local to RMH Study rather than an exemption in the
+  shared repaint: RMH Tube relies on that repaint for its High contrast Create and Join, and the RMH Type spec writes
+  its own scoped rules; changing the shared rule would change both.
+- **Lamp view transition (6.5).** No new helper in `lib/view-transition.ts`: `runViewTransition(update)` already takes
+  any update, same-document, and does the WebKit guard and the recovery the reviewer asked for. The unit checks
+  `isStill()` itself because that module's `prefersReducedMotion()` returns false by design.
+- **Keyboard (5.16).** No local "Keyboard shortcuts" switch. The site already has the registry and Keyboard settings
+  that make single-character shortcuts turnable off, movable behind Alt and remappable (WCAG 2.1.4); a second, local
+  switch would disagree with the site's. The room's keys and the flashcards' review keys join that registry.
+- **Presence (5.10).** Studying, break and idle are derived on each client rather than on the server: every client
+  already holds the phase and pause flag, so deriving them costs no message at all, where a server-side derivation would
+  still broadcast. Only `away` (sent only while the room is idle or paused) and offline remain member state.
+- **Browse payload (5.11).** In chunk 1, not chunk 2, so that chunks 2 and 3 stay parallel (the reviewer's chunk
+  separability issue asks for the same). The new field is `totalMs`, as in `TimerState`, rather than `phaseDurationMs`.
+- **ChoiceGroup and useOnScreen (5.14).** The line quoted from the calculator spec ("feature-local until a second
+  product needs it") is not in it; it is removed. The calculator's ChoiceGroup is already a kit file in the working
+  tree, so this spec adopts it as written. The calculator spec still names `components/rmhcalculator/useOnScreen.ts`; it
+  is outside this unit and was not edited here, and its owner should note the move to `hooks/useOnScreen.ts`.
+- **OS reduced motion (6.2, 6.7).** The repository guide's "do not add reduced-motion preference branches" is about
+  framer-motion's global `MotionConfig`; for CSS and the still path, the shipped precedent is RMH Cars, which honours
+  both the setting and the OS preference. The unit follows RMH Cars, and lifts its two functions into
+  `lib/appearance/still.ts` rather than writing a second copy.
+- **First paint (3.1).** Of the two options offered for High contrast, the document ground stays at the Night entry and
+  black is painted on the app root only; no second named constant is added beside the map.
+- **The invite chip (5.1, 5.14).** Rather than enlarging AppHeader's own code chip for every app, RMH Study renders its
+  own chip (a kit `Button` named "Copy invite link, {{code}}") and AppHeader changes only its back control.
+- **Flashcards scope (5.17).** Included as chunk 4, scoped to the review in both its places, the practice test's frame
+  and "Review all". Browse, the editors, the folder list and stats keep their look, because they are forms and lists the
+  lamp's language has nothing to add to, and redesigning them would double the unit; the pull request names the boundary
+  for the owner.
+- **Today's outline (3.4).** The dip under 3:1 at the low point of each of the two breaths is kept and recorded: it
+  lasts a moment twice on arrival, and the word "Today" carries the state throughout.

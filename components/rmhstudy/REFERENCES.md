@@ -35,6 +35,14 @@ measurements only (SR2): no markup, styles, script, pictures, fonts or copy came
   small pops only, taken for a presence pip arriving. Its accent appears in two places a view at most, which is the rule
   for phase colour here.
 
+Flashcards (`/study`, the spec's chunk 4) takes from the same three, on the site's own tokens and faces rather than the
+room's palette. From Trío de Eclipses, the ring that is the session: a 28 px ring beside the card count whose arc is the
+share of the batch graded, drawn from 12 o'clock. From TYSHA, the reveal, shortened for a screen a reader passes a
+hundred times in a session (the answer rises 8 px and unblurs from 4 px over 320 ms on its
+`cubic-bezier(0.16, 0.84, 0.24, 1)`, after a 64 px rule draws), and its 24 px step for the next card, here 240 ms. From
+SevenGrid, the UI timing (`--ease-morph` at 240 and 320 ms) and its habit of letting colour mark one thing a view at
+most, which is why the four grade buttons lose their per-grade colours and are told apart by word and key.
+
 Runners-up, measured and set aside: [Casa Momo](https://www.casamomo.at/) (the warm cream-on-lamplit-brown relation; 183
 animation frames a second at rest and no CSS transitions, and TYSHA covers the relation without a constant loop) and
 [The Way Meditation](https://thewayapp.com/) (a blurred 600 to 800 ms reveal; the page is gated behind "click anywhere
