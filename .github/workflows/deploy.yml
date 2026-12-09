@@ -35,7 +35,7 @@ jobs:
   # variables, layer compression and catalogs are the ones the candidate used), `ci` and `integration` are skipped
   # and the build job retags those digests instead of building. Auto-merge waits only for required-checks, so the
   # candidate run is often still going when the commit lands: then this job waits for it (repository variable
-  # DEPLOY_PROMOTION_WAIT_SECONDS, 1200 when unset, 0 never waits), since it has less left to run than a fresh build
+  # DEPLOY_PROMOTION_WAIT_SECONDS, 1200 when unset, 0 never waits, 1500 at most), since it has less left to run than a fresh build
   # plus the integration suite. The full suite still runs on main after a promoted
   # push, in ci-after-promotion.yml: a workflow of its own, so this workflow's cancel-in-progress cannot stop it and
   # its result does not colour the deploy run.

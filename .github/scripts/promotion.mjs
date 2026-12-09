@@ -61,16 +61,18 @@
  * the push, while candidate-image's build, smoke and integration take about twice as long, so auto-merge (or a quick
  * click) lands the commit before the candidate statuses exist. Building again from scratch takes as long as the
  * candidate has left to run, so when the head commit's candidate-image run is still queued or running, this waits
- * for it (polling, up to PROMOTION_WAIT_SECONDS, 1200 by default, 0 to never wait) and decides on the statuses it
- * posts. Whether a run is still going only decides whether to wait; it is never evidence. A wait that runs out is an
- * uncertain no (see below), and so is any no reached while that run was still going.
+ * for it (polling, up to PROMOTION_WAIT_SECONDS: 1200 by default, 0 to never wait, at most MAX_WAIT_SECONDS so the
+ * job's 30-minute timeout never ends it) and decides on the statuses it posts. Only runs from this repository count:
+ * a fork's run can post nothing. Whether a run exists or is still going only decides whether to wait and how sure a
+ * no is; it is never evidence. A failed request during the wait is retried until the deadline.
  *
  * Any doubt, error or missing piece answers `promoted=false`, which is the full path: build, smoke and check on
  * main. This script never fails the job. Each answer also says whether it is `certain`: a no that rests only on
  * evidence that does not change after the push (the event, the pull request, its statuses, the tree) is certain; a
  * no from an error, the registry, the catalogs or the variables is not, because deploy.yml may have read them
- * differently a moment earlier; nor is a no about the candidate statuses while the head commit's candidate run was
- * still going, because the two workflows' waits end at different moments. ci-after-promotion.yml runs the full suite unless the answer is a certain no.
+ * differently a moment earlier; nor is a no about the candidate statuses once the head commit has a candidate run:
+ * the two workflows' waits end at different moments, and a re-run of that run (by hand, after a failure) can post a
+ * set one of them sees and the other does not. A promoted tree therefore never skips the suite on main. ci-after-promotion.yml runs the full suite unless the answer is a certain no.
  */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -88,6 +90,8 @@ export const COMPRESSIONS = ['zstd', 'gzip'];
 export const CANDIDATE_WORKFLOW = 'candidate-image.yml';
 const RUNNING = new Set(['queued', 'in_progress', 'waiting', 'pending', 'requested']);
 export const DEFAULT_WAIT_SECONDS = 1200;
+/** The longest wait: the decision jobs' 30-minute timeout less five minutes for everything else they do. */
+export const MAX_WAIT_SECONDS = 1500;
 export const POLL_SECONDS = 20;
 const DIGEST = /^sha256:[0-9a-f]{64}$/;
 const SHA = /^[0-9a-f]{40}$/;
@@ -154,9 +158,9 @@ export function vouchedFor(statuses, tree) {
  *   catalogsHead?: string | null,
  *   expectedConfigHash?: string | null,
  *   expectedCompression?: string | null,
- *   candidatePending?: boolean,
- * }} evidence `images` is what the registry holds at the digests the candidate statuses name. `candidatePending`:
- * the head commit's candidate-image run was still queued or running when the statuses were last read.
+ *   candidateRun?: boolean,
+ * }} evidence `images` is what the registry holds at the digests the candidate statuses name. `candidateRun`: the
+ * head commit has a candidate-image run from this repository (running or finished), which a re-run can make post.
  * @returns {{ promoted: boolean, certain: boolean, reason: string, pull?: number, digests?: Record<string, string> }}
  * `certain` is false for a no that rests on evidence read from the registry, the catalogs branch or the variables,
  * which may have read differently in deploy.yml's run (see the header).
@@ -181,8 +185,8 @@ export function decidePromotion(evidence) {
   if (!vouchedFor(evidence.statuses, evidence.tree)) return no(`#${pull.number} has no ${STATUS_CONTEXT} success for tree ${evidence.tree}`);
   const candidate = candidateDigests(evidence.statuses, evidence.tree);
   if (!('digests' in candidate)) {
-    // A run still going may post the statuses after this answer, so a no here is not certain.
-    if (evidence.candidatePending) return unsure(`#${pull.number}: ${candidate.reason}, and its candidate run had not finished`);
+    // A run still going, or a re-run of a finished one, may post statuses after this answer: not certain.
+    if (evidence.candidateRun) return unsure(`#${pull.number}: ${candidate.reason} (the head commit has a candidate run)`);
     return no(`#${pull.number}: ${candidate.reason}`);
   }
   const { digests } = candidate;
@@ -294,11 +298,11 @@ export function expectedConfigHash(staticAssetVersions, run = execFileSync) {
 
 /**
  * PROMOTION_WAIT_SECONDS as a whole number of seconds: unset or empty is the default, anything else unreadable or
- * negative is 0 (never wait).
+ * negative is 0 (never wait), and nothing is longer than MAX_WAIT_SECONDS.
  */
 export function waitSeconds(value) {
   if (value === undefined || value === '') return DEFAULT_WAIT_SECONDS;
-  return /^[0-9]+$/.test(value) ? Number(value) : 0;
+  return /^[0-9]+$/.test(value) ? Math.min(Number(value), MAX_WAIT_SECONDS) : 0;
 }
 
 /**
@@ -342,16 +346,18 @@ export async function gatherAndDecide(env, io = {}) {
     }
     return all;
   };
-  // Whether a candidate-image run for the head commit is still queued or running: only ever a reason to wait.
-  const candidateRunning = async () => {
-    const { workflow_runs: runs = [] } = await api(
+  // The head commit's candidate-image runs from this repository (a fork's run posts nothing): whether there is one,
+  // and whether one is still queued or running. Only ever a reason to wait, or to be unsure of a no.
+  const candidateRuns = async () => {
+    const { workflow_runs: all = [] } = await api(
       `actions/workflows/${CANDIDATE_WORKFLOW}/runs?head_sha=${head}&event=pull_request&per_page=100`,
     );
-    return runs.some((run) => RUNNING.has(run.status));
+    const runs = all.filter((run) => run.head_repository?.full_name === base.repository);
+    return { exists: runs.length > 0, running: runs.some((run) => RUNNING.has(run.status)) };
   };
   let statuses = await readStatuses();
   let candidate = candidateDigests(statuses, base.tree);
-  let candidatePending = false;
+  let candidateRun = false;
   // Waiting is for a tree web-ci vouched for: without ci/verified-tree the answer is a certain no whatever the
   // candidate posts (a merge that bypassed the required checks), so the deploy does not stall for it.
   if (!('digests' in candidate) && vouchedFor(statuses, base.tree)) {
@@ -360,12 +366,21 @@ export async function gatherAndDecide(env, io = {}) {
     const log = io.log ?? ((line) => process.stdout.write(`${line}\n`));
     const deadline = now() + waitSeconds(env.PROMOTION_WAIT_SECONDS) * 1000;
     for (;;) {
-      // Whether the run is going is read before the statuses: a run seen finished posted everything it will post
-      // before that read, so the statuses read after it are final.
-      candidatePending = await candidateRunning();
-      statuses = await readStatuses();
-      candidate = candidateDigests(statuses, base.tree);
-      if ('digests' in candidate || !candidatePending) break;
+      let running = true;
+      try {
+        // Whether the run is going is read before the statuses: a run attempt seen finished posted everything it
+        // will post before that read, so the statuses read after it are that attempt's final set.
+        const runs = await candidateRuns();
+        candidateRun ||= runs.exists;
+        running = runs.running;
+        statuses = await readStatuses();
+        candidate = candidateDigests(statuses, base.tree);
+      } catch (error) {
+        // One failed request does not throw the wait away; at the deadline it is an uncertain no.
+        if (now() >= deadline) throw error;
+        log(`Promotion: a request failed while waiting (${error instanceof Error ? error.message : error}); retrying`);
+      }
+      if ('digests' in candidate || !running) break;
       if (now() >= deadline) {
         log(`Promotion: stopped waiting for ${head}'s candidate run (${candidate.reason})`);
         break;
@@ -373,7 +388,6 @@ export async function gatherAndDecide(env, io = {}) {
       log(`Promotion: ${head}'s candidate run is still going (${candidate.reason}); checking again in ${POLL_SECONDS} s`);
       await sleep(Math.min(POLL_SECONDS * 1000, Math.max(0, deadline - now())));
     }
-    if ('digests' in candidate) candidatePending = false;
   }
   const images = {};
   if ('digests' in candidate) {
@@ -396,7 +410,7 @@ export async function gatherAndDecide(env, io = {}) {
   }
   return {
     tree: base.tree,
-    ...decidePromotion({ ...base, pulls, statuses, images, catalogsHead, expectedConfigHash: configHash, candidatePending }),
+    ...decidePromotion({ ...base, pulls, statuses, images, catalogsHead, expectedConfigHash: configHash, candidateRun }),
   };
 }
 

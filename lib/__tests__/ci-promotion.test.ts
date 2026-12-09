@@ -25,6 +25,7 @@ import {
   STATUS_CONTEXT,
   STATUS_CREATOR,
   DEFAULT_WAIT_SECONDS,
+  MAX_WAIT_SECONDS,
   POLL_SECONDS,
   waitSeconds,
 } from '../../.github/scripts/promotion.mjs';
@@ -92,13 +93,13 @@ function evidence(overrides: Record<string, unknown> = {}) {
 }
 
 describe('the promotion decision', () => {
-  it('calls a no about the candidate statuses uncertain only while the candidate run was going', () => {
+  it('calls a no about the candidate statuses uncertain once the head commit has a candidate run', () => {
     const missing = statuses().slice(0, 3);
     expect(decidePromotion(evidence({ statuses: missing }))).toMatchObject({ promoted: false, certain: true });
-    expect(decidePromotion(evidence({ statuses: missing, candidatePending: true }))).toMatchObject({ promoted: false, certain: false });
-    // Pending never outweighs a missing ci/verified-tree, nor turns a full set into a no.
-    expect(decidePromotion(evidence({ statuses: statuses().slice(1), candidatePending: true }))).toMatchObject({ certain: true, promoted: false });
-    expect(decidePromotion(evidence({ candidatePending: true }))).toMatchObject({ promoted: true });
+    expect(decidePromotion(evidence({ statuses: missing, candidateRun: true }))).toMatchObject({ promoted: false, certain: false });
+    // A run never outweighs a missing ci/verified-tree, nor turns a full set into a no.
+    expect(decidePromotion(evidence({ statuses: statuses().slice(1), candidateRun: true }))).toMatchObject({ certain: true, promoted: false });
+    expect(decidePromotion(evidence({ candidateRun: true }))).toMatchObject({ promoted: true });
   });
 
   it('promotes when every piece of evidence names this tree, and hands over the digests the statuses name', () => {
@@ -356,7 +357,17 @@ describe('gathering the evidence', () => {
    * `unvouched`: required-checks never posted ci/verified-tree.
    */
   function world(
-    opts: { compression?: 'zstd' | 'gzip'; forge?: boolean; finishAt?: number; noRun?: boolean; unvouched?: boolean } = {},
+    opts: {
+      compression?: 'zstd' | 'gzip';
+      forge?: boolean;
+      finishAt?: number;
+      noRun?: boolean;
+      unvouched?: boolean;
+      /** The head's only candidate run comes from a fork (it never finishes). */
+      forkRun?: boolean;
+      /** The candidate finished without posting (its test failed). */
+      failed?: boolean;
+    } = {},
   ) {
     const { objects, image } = registry();
     const layers = [{ mediaType: `application/vnd.oci.image.layer.v1.tar+${opts.compression ?? 'zstd'}`, digest: digest('5') }];
@@ -372,7 +383,7 @@ describe('gathering the evidence', () => {
     const finished = () => clock.t >= (opts.finishAt ?? 0);
     const list = () => [
       ...(opts.unvouched ? [] : [{ context: STATUS_CONTEXT, state: 'success', description: `tree ${tree}`, creator: bot }]),
-      ...(finished() ? [status('web'), status('full'), status('exchange')] : []),
+      ...(finished() && !opts.failed && !opts.forkRun ? [status('web'), status('full'), status('exchange')] : []),
       ...(opts.forge ? [candidateStatus('web', tagged, { creator: { login: 'mallory' } })] : []),
     ];
     const urls: string[] = [];
@@ -383,7 +394,19 @@ describe('gathering the evidence', () => {
       if (url === `https://api.github.com/repos/${repository}/commits/${sha}/pulls`) return json(evidence().pulls);
       if (url === `https://api.github.com/repos/${repository}/commits/${head}/statuses?per_page=100&page=1`) return json(list());
       if (url === runsUrl)
-        return json({ workflow_runs: opts.noRun ? [] : [{ status: finished() ? 'completed' : 'in_progress', conclusion: finished() ? 'success' : null }] });
+        return json({
+          workflow_runs: opts.noRun
+            ? []
+            : opts.forkRun
+              ? [{ status: 'in_progress', conclusion: null, head_repository: { full_name: 'mallory/repo' } }]
+              : [
+                  {
+                    status: finished() ? 'completed' : 'in_progress',
+                    conclusion: finished() ? (opts.failed ? 'failure' : 'success') : null,
+                    head_repository: { full_name: repository },
+                  },
+                ],
+        });
       if (url === `https://api.github.com/repos/${repository}/git/ref/heads/i18n/catalogs`) return json({ object: { sha: catalogs } });
       if (url.includes('/token?')) return json({ token: 't' });
       if (url.includes(`/manifests/tree-`)) return json(objects.get(tagged)!);
@@ -489,7 +512,7 @@ describe('gathering the evidence', () => {
     const { io, clock } = world({ finishAt: 60 * 60_000 });
     const result = await decideSafely({ ...env(), PROMOTION_WAIT_SECONDS: '300' }, io);
     expect(result).toMatchObject({ promoted: false, certain: false });
-    expect(result.reason).toContain('had not finished');
+    expect(result.reason).toContain('the head commit has a candidate run');
     expect(clock.t).toBe(300_000);
     expect(outputLines(result)).toContain('certain=false');
   });
@@ -506,6 +529,32 @@ describe('gathering the evidence', () => {
     const result = await gatherAndDecide({ ...env(), PROMOTION_WAIT_SECONDS: '0' }, io);
     expect(result).toMatchObject({ promoted: false, certain: false });
     expect(clock.sleeps).toEqual([]);
+  });
+
+  it('calls a no uncertain when the candidate finished without posting, since a re-run may still post', async () => {
+    const { io, clock } = world({ finishAt: 5 * 60_000, failed: true });
+    const result = await gatherAndDecide(env(), io);
+    expect(result).toMatchObject({ promoted: false, certain: false });
+    expect(clock.t).toBe(5 * 60_000);
+  });
+
+  it('ignores a fork’s candidate run: no wait, a certain no', async () => {
+    const { io, clock } = world({ finishAt: 60_000, forkRun: true });
+    const result = await gatherAndDecide(env(), io);
+    expect(result).toMatchObject({ promoted: false, certain: true });
+    expect(clock.sleeps).toEqual([]);
+  });
+
+  it('keeps waiting through a failed request and still promotes', async () => {
+    const { io, clock, runsUrl, named } = world({ finishAt: 2 * 60_000 });
+    let failures = 2;
+    const flaky = (async (url: string) => {
+      if (url === runsUrl && failures-- > 0) return new Response('{}', { status: 502 });
+      return io.fetch(url);
+    }) as typeof fetch;
+    const result = await gatherAndDecide(env(), { ...io, fetch: flaky });
+    expect(result).toMatchObject({ promoted: true, digests: named });
+    expect(clock.t).toBeGreaterThanOrEqual(2 * 60_000);
   });
 
   it('answers a certain no at once when the head has no candidate run', async () => {
@@ -525,20 +574,23 @@ describe('gathering the evidence', () => {
     expect(urls.some((url) => url.includes('/actions/'))).toBe(false);
   });
 
-  it('answers an uncertain no when asking about the run fails', async () => {
-    const { io } = world({ finishAt: 60_000 });
+  it('answers an uncertain no when asking about the run keeps failing until the deadline', async () => {
+    const { io, clock } = world({ finishAt: 60 * 60_000 });
     const failing = (async (url: string) => {
       if (url.includes('/actions/')) return new Response('{}', { status: 403 });
       return io.fetch(url);
     }) as typeof fetch;
-    const result = await decideSafely(env(), { ...io, fetch: failing });
+    const result = await decideSafely({ ...env(), PROMOTION_WAIT_SECONDS: '120' }, { ...io, fetch: failing });
     expect(result).toMatchObject({ promoted: false, certain: false });
+    expect(result.reason).toContain('HTTP 403');
+    expect(clock.t).toBe(120_000);
   });
 
   it.each([
     [undefined, DEFAULT_WAIT_SECONDS],
     ['', DEFAULT_WAIT_SECONDS],
     ['600', 600],
+    ['99999', MAX_WAIT_SECONDS],
     ['0', 0],
     ['-5', 0],
     ['ten', 0],
@@ -897,8 +949,9 @@ describe('ci-after-promotion.yml runs the whole suite after a promoted push', ()
     const changes = deploy.jobs.changes!;
     expect(decide.permissions).toEqual(changes.permissions);
     expect(changes.permissions).toMatchObject({ actions: 'read' });
-    // The wait (DEFAULT_WAIT_SECONDS) plus the rest of the job fits in both jobs' timeouts.
-    for (const job of [decide, changes]) expect(job['timeout-minutes']! * 60).toBeGreaterThanOrEqual(DEFAULT_WAIT_SECONDS + 300);
+    // The longest wait the variable can ask for, plus the rest of the job, fits in both jobs' timeouts.
+    expect(MAX_WAIT_SECONDS).toBeGreaterThanOrEqual(DEFAULT_WAIT_SECONDS);
+    for (const job of [decide, changes]) expect(job['timeout-minutes']! * 60).toBeGreaterThanOrEqual(MAX_WAIT_SECONDS + 300);
     expect(changes.steps!.find((s) => s.id === 'promotion')!.env?.PROMOTION_WAIT_SECONDS).toBe('${{ vars.DEPLOY_PROMOTION_WAIT_SECONDS }}');
     for (const id of ['classify', 'promotion']) {
       const mine = decide.steps!.find((s) => s.id === id)!;
