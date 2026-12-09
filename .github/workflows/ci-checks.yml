@@ -69,10 +69,13 @@ jobs:
       # single-threaded under a Go memory limit, and .github/scripts/tsc-memory-guard.mjs stops tsc while the runner
       # still has 1 GB free, so a run that outgrows the runner fails in minutes with an annotation, and every run logs
       # its peak memory. A normal incremental run is far smaller and faster than that.
-      # Pull requests only RESTORE the cache. Saving is left to main (and the nightly), so a PR push does not add
-      # an entry, and the newest entry any PR can find is always a main build. The key carries the lockfile, .npmrc and
-      # the project configs: a build info records how each import resolved, and one from another dependency layout can
-      # keep a resolution that no longer holds (a type that is `any` with no error), so those changes start cold.
+      # A pull request's first push restores main's newest entry; every later push restores the entry its own last
+      # passing push saved, so it rechecks only what changed since then and not the whole diff against main again. An
+      # entry a pull request saves lives in its own cache scope (refs/pull/N/merge), which no other pull request and
+      # not main can read. tsc rechecks by file hash, so build info is correct whichever commit wrote it. The key
+      # carries the lockfile, .npmrc and the project configs: a build info records how each import resolved, and one
+      # from another dependency layout can keep a resolution that no longer holds (a type that is `any` with no error),
+      # so those changes start cold.
       - name: Restore typecheck cache
         id: tsc-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -95,8 +98,10 @@ jobs:
             node node_modules/typescript/bin/tsc -b --singleThreaded
           # The projects see each other through these declarations; an import in them that does not resolve is `any`.
           node .github/scripts/check-declaration-imports.mjs .cache/tsc
+      # About 7 MB an entry. Only a passing run saves, so a run the memory guard stopped never leaves its partial
+      # build info for the next push.
       - name: Save typecheck cache
-        if: success() && github.event_name != 'pull_request' && github.event_name != 'merge_group'
+        if: success() && github.event_name != 'merge_group'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/tsc
