@@ -46,6 +46,11 @@ import {
   noteTwoFactorVerifier,
 } from '@/lib/auth/two-factor.server';
 import { clearSignInFailures, releaseSignInAttempt, reserveSignInAttempt } from '@/lib/auth/sign-in-throttle.server';
+import {
+  assertCodeMayConfirm,
+  onVerificationCodeRequested,
+  refuseCodeForAccount,
+} from '@/lib/auth/verification-code.server';
 import { TURNSTILE_ENDPOINTS } from '@/lib/auth/turnstile';
 import { turnstileSecretKey } from '@/lib/auth/turnstile.server';
 import { CREDENTIAL_PROVIDER_ID } from '@/lib/auth/providers';
@@ -146,7 +151,9 @@ function onSignedIn(session: { id: string; userId: string }, request: Request): 
 export const auth = betterAuth({
   // The email-OTP plugin brings passwordless sign-in, its own password reset and email change along with the
   // verification code. Only the code is wanted (verification by code, owner 2026-11-19): the rest would be a second
-  // way in that the recent-sign-in rule and the account-linking policy below were never written for.
+  // way in that the recent-sign-in rule and the account-linking policy below were never written for. The two code
+  // endpoints left only confirm the unconfirmed address of an account with a password and no second factor; any other
+  // account is mailed no code and refused by `/email-otp/verify-email` (lib/auth/verification-code.server.ts).
   disabledPaths: [
     '/sign-in/email-otp',
     '/email-otp/request-password-reset',
@@ -296,6 +303,9 @@ export const auth = betterAuth({
     // expired), and the login page asks for it. Rate-limited with /sign-in/email.
     sendOnSignIn: emailConfigured,
     autoSignInAfterVerification: true,
+    // A code never confirms (or opens) an account whose address is already confirmed, that has a second factor or that
+    // has no password (lib/auth/verification-code.server.ts), so this signs in only someone who just gave the password.
+    beforeEmailVerification: async (user) => assertCodeMayConfirm(user),
     // Confirming the account's own address is a six-digit code (owner, 2026-11-19), sent through the emailOTP plugin
     // below. The one link left is the email-change one: Better Auth sends it to the NEW address, which no account
     // holds yet, so a code typed for it could never be matched; that message keeps its link.
@@ -385,6 +395,8 @@ export const auth = betterAuth({
       // Per-address limit on wrong passwords, whatever the number of IPs guessing. Reserves the attempt before the
       // password is checked (hooks.after settles it), so it stays the last step that can throw for this path.
       if (ctx.path === '/sign-in/email') await reserveSignInAttempt((ctx.body as { email?: unknown } | undefined)?.email);
+      // A code confirms the address of a password account; it never signs in to any other account.
+      await refuseCodeForAccount(ctx);
       // Only a name and a site avatar path through Better Auth's own endpoints (lib/auth/user-writes.server.ts).
       assertAuthUserInput(ctx.path, ctx.body);
       if (ctx.path !== '/sign-up/email' && ctx.path !== '/change-email') return;
@@ -506,16 +518,16 @@ export const auth = betterAuth({
   plugins: [
     // Email verification by six-digit code instead of a link (owner, 2026-11-19). Hashed at rest, ten minutes, five
     // tries; a code is only ever sent for verification (the other kinds are disabled in `disabledPaths`, and this
-    // refuses them too). Not awaited, for the same timing reason as the reset email above.
+    // refuses them too), only to an account it can confirm, and at most `VERIFY_CODES_PER_HOUR` to one account.
+    // Not awaited, for the same timing reason as the reset email above.
     emailOTP({
       otpLength: 6,
       expiresIn: 600,
       allowedAttempts: 5,
       storeOTP: 'hashed',
       disableSignUp: true,
-      sendVerificationOTP: async ({ email, otp, type }) => {
-        if (type !== 'email-verification') return;
-        void sendEmail({ to: email, ...codeEmail(otp) });
+      sendVerificationOTP: async (data) => {
+        onVerificationCodeRequested(data, codeEmail);
       },
     }),
     // Steam sign-in (OpenID 2.0, so a plugin rather than a socialProviders

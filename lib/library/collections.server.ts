@@ -21,6 +21,7 @@ import {
   type CollectionView,
 } from './collections';
 import { timedAiFetch } from '../ai/timed-fetch.server';
+import { tryConsumeImageBudget } from '@/lib/rmhark-ai/image-budget.server';
 
 export type Viewer = { id: string; isAdmin: boolean } | null;
 
@@ -367,6 +368,12 @@ export async function generateCollectionCover(
     select: { title: true, description: true },
   });
   if (!row) return { ok: false, status: 404, error: 'Collection not found.' };
+
+  // Reserve a slot from the site-wide daily image budget right before the paid call, as every other xAI image path
+  // does (homes, personas, bot avatars, post images). Not refunded on failure: a hard spend ceiling.
+  if (!(await tryConsumeImageBudget())) {
+    return { ok: false, status: 429, error: 'The daily AI-image limit has been reached. Try again later.' };
+  }
 
   try {
     const res = await xaiClient().images.generate({
