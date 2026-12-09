@@ -14,6 +14,9 @@ import { gsap } from '../tape/gsap';
 import { tapeStore } from '../tape/store';
 import { DEFAULT_PALETTE, readPalette } from './palette';
 import type { InkPalette } from './palette';
+import { pointerSettling, reachPx, stepPointer } from './pointer';
+import type { PointerState } from './pointer';
+import { stillLeave, stillMove, stillOff } from './still';
 import {
   anyVisible,
   armedStore,
@@ -30,7 +33,7 @@ import {
   setLive,
 } from './registry';
 import type { CopyOp, FieldLayout, HeroOp, InkEntry } from './registry';
-import type { FieldHandle, FieldStats, HeroInput } from './types';
+import type { FieldHandle, FieldStats, HeroInput, PointerInput } from './types';
 
 /** Phase units per second at rest and while the tape moves; phase units per screen of travel. */
 const IDLE_RATE = 0.09;
@@ -58,7 +61,9 @@ let wake = false;
 let busyAt = 0;
 
 let layout: FieldLayout | null = null;
-const pointer = { x: -1, y: -1, at: 0, tiltX: 0, tiltY: 0, glow: 0, gx: 0.5, gy: 0.5 };
+const pointer = { x: -1, y: -1, at: 0, gone: false, tiltX: 0, tiltY: 0, glow: 0, gx: 0.5, gy: 0.5 };
+/** The eased pointer the colour mix gathers toward (pointer.ts): position and strength. */
+let follow: PointerState = { x: 0, y: 0, pull: 0 };
 let pointerOn = false;
 
 const costs: number[] = [];
@@ -87,23 +92,42 @@ function setHtmlLive(on: boolean) {
   document.documentElement.classList.toggle('rc-ink-live', on);
 }
 
+/** True while some ink element still shows the CSS gradient (so the still follower has something to move). */
+function stillShown(): boolean {
+  for (const e of registered()) if (e.visible && !e.live) return true;
+  return false;
+}
+
+/** The one pointer listener: passive, reads nothing from layout. A touch has no cursor, so it is ignored. */
 function onPointer(e: PointerEvent) {
+  if (e.pointerType === 'touch') return;
   pointer.x = e.clientX;
   pointer.y = e.clientY;
   pointer.at = performance.now();
+  pointer.gone = false;
+  if (stillShown()) stillMove(e.clientX, e.clientY);
 }
 
-function heroEntry(): InkEntry | null {
-  for (const e of registered()) if (e.hero && e.visible) return e;
-  return null;
+function onLeave(e: MouseEvent) {
+  if (e.relatedTarget) return;
+  pointer.gone = true;
+  stillLeave();
 }
 
+/** Listens while there is ink on the page and the device has a cursor (a fine pointer): never on a touch screen. */
 function syncPointer() {
-  const want = heroEntry() !== null;
+  const want = registered().size > 0 && mq('(pointer: fine)');
   if (want === pointerOn) return;
   pointerOn = want;
-  if (want) window.addEventListener('pointermove', onPointer, { passive: true });
-  else window.removeEventListener('pointermove', onPointer);
+  if (want) {
+    window.addEventListener('pointermove', onPointer, { passive: true });
+    document.addEventListener('mouseout', onLeave, { passive: true });
+  } else {
+    window.removeEventListener('pointermove', onPointer);
+    document.removeEventListener('mouseout', onLeave);
+    stillOff();
+    follow = { x: 0, y: 0, pull: 0 };
+  }
 }
 
 /** Turns the ticker on or off and the canvases on or off to match the current state. */
@@ -223,7 +247,9 @@ function tick() {
   const target = screens * POS_GAIN;
   const settling = posPhase !== null && Math.abs(target - posPhase) > 0.002;
   const hot = pointerOn && t0 - pointer.at < 1200;
-  const fast = s.moving || wake || settling || hot || rate > IDLE_RATE + 0.005;
+  const sample = { x: pointer.x, y: pointer.y, at: pointer.at, gone: pointer.gone };
+  const leaning = pointerOn && pointerSettling(follow, sample, t0);
+  const fast = s.moving || wake || settling || hot || leaning || rate > IDLE_RATE + 0.005;
   if (fast || !busyAt) busyAt = t0;
   const fps = t0 - busyAt > SLEEP_AFTER ? SLEEP_FPS : REST_FPS;
   if (!fast && lastFrame && t0 - lastFrame < 1000 / fps - 1.5) return;
@@ -234,6 +260,7 @@ function tick() {
   rate = ease(rate, s.moving ? FLOW_RATE : IDLE_RATE, dt, s.moving ? 0.25 : 0.9);
   drift += rate * dt;
   posPhase = posPhase === null ? target : ease(posPhase, target, dt, 0.18);
+  follow = pointerOn ? stepPointer(follow, sample, t0, dt) : follow;
   const phase = drift + posPhase;
 
   const vw = document.documentElement.clientWidth || window.innerWidth;
@@ -272,7 +299,8 @@ function tick() {
           else paper = true;
         }
       }
-      const st = f.frame({ phase, layout: L, paper, deep, hero }, statsWanted);
+      const ptr: PointerInput = { x: follow.x, y: follow.y, radius: reachPx(vw), pull: follow.pull };
+      const st = f.frame({ phase, layout: L, paper, deep, hero, pointer: ptr }, statsWanted);
       if (st) {
         lastStats = st;
         statsWanted = false;
@@ -320,7 +348,7 @@ export function startInk(): () => void {
       fail,
       canvases: () => document.querySelectorAll('canvas').length,
       tape: () => tapeStore.get(),
-      why: () => ({ wake, posPhase, rate, pointerOn, lastFrame }),
+      why: () => ({ wake, posPhase, rate, pointerOn, lastFrame, follow }),
     };
   }
   update();
@@ -331,6 +359,10 @@ export function startInk(): () => void {
     mo.disconnect();
     document.removeEventListener('visibilitychange', update);
     window.removeEventListener('resize', onResize);
+    window.removeEventListener('pointermove', onPointer);
+    document.removeEventListener('mouseout', onLeave);
+    pointerOn = false;
+    stillOff();
     if (ticking) gsap.ticker.remove(tick);
     ticking = false;
     started = false;

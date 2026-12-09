@@ -28,7 +28,7 @@ const Stage = lazy(() => import('./Stage')) as unknown as <P>(props: StageProps<
 export type SceneModule<P> = { default: ComponentType<P & BaseSceneProps> };
 
 export interface SceneHostProps<P extends object = Record<string, unknown>> {
-  /** A short id: `arc`, `hex`, `coins`, `globe`, `tombstone`. Printed as `data-rc-scene`. */
+  /** A short id: `arc`, `hex`, `globe`, `tombstone`. Printed as `data-rc-scene`. */
   name: string;
   /** Sizing helpers from styles/scene.css (`rc-scene--square`, `rc-scene--wide`, ...) or the page's own. */
   className?: string;

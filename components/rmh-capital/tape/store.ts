@@ -1,6 +1,6 @@
 /**
  * The tape's state, for everything that follows it without being inside `useTape`: the shader ink's phase, the 3D
- * scenes' cameras, the rail's minimap and the crosshair. A plain module store, written by `useTape` on every tape
+ * scenes' cameras, the bottom bar. A plain module store, written by `useTape` on every tape
  * update (a native scroll event, a resize) and read through `get()` inside a frame callback or through
  * `useTapeState` in a component. Client only: on the server it holds its initial values and nothing writes it.
  */
@@ -27,7 +27,7 @@ export interface ChapterState {
   end: number;
 }
 
-/** One panel of the tape as the rail's minimap draws it (logical px). */
+/** One panel of the tape (logical px). */
 export interface MapBlock {
   start: number;
   width: number;
@@ -37,7 +37,7 @@ export interface MapBlock {
   kind: 'panel' | 'stack' | 'break';
 }
 
-/** The whole tape to scale, for the rail's minimap: re-measured with the engine, a new object only when it changes. */
+/** The whole tape measured: re-measured with the engine, a new object only when it changes. */
 export interface TapeMap {
   /** The track's length (the farthest position plus one screen), logical px. */
   length: number;
@@ -72,13 +72,20 @@ export interface TapeState {
   chapter?: string;
   /** The tape's chapters in order; empty on a tape without chapters (every page but the journey). */
   chapters?: ChapterState[];
-  /** The tape to scale (the minimap's silhouette); undefined until the tape is measured. */
+  /** The tape to scale (blocks and stops); undefined until the tape is measured. */
   map?: TapeMap;
   /** What the rail's flag reads at the marker. */
   readout?: string;
   /** The stop the tape is at, counted from 1, and how many there are (0 before the tape is measured). */
   stop?: number;
   stopCount?: number;
+  /**
+   * Every place the tape rests at, in logical px from the start, sorted: the places Forward visits one after the other
+   * (`stop` counts them from 1 and `stopCount` is its length). A press on the bar's track or the release of a drag
+   * settles at the one nearest to where it landed (`nearestStop(rests, at)` from tape-math, or `controls.nearest`).
+   * A new array only when the tape is measured again.
+   */
+  rests?: number[];
   /** The ground under the middle of the screen: the bars take its tone. */
   ground?: 'paper' | 'deep';
 }
@@ -97,6 +104,7 @@ const INITIAL: TapeState = {
   readout: '',
   stop: 1,
   stopCount: 0,
+  rests: [],
   ground: 'paper',
 };
 

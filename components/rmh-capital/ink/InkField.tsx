@@ -12,7 +12,7 @@ import { useLayoutEffect } from 'react';
 import * as THREE from 'three';
 import { advance, createRoot, useFrame } from '@react-three/fiber';
 import type { RootState } from '@react-three/fiber';
-import { composite, contrast, toUnit } from './palette';
+import { PULL, composite, contrast, toUnit } from './palette';
 import type { InkPalette, Rgb, Trio } from './palette';
 import { FIELD_LOOK, HALO, HERO_LOOK, INK_FRAGMENT, INK_VERTEX } from './shaders';
 import type { InkLook } from './shaders';
@@ -39,6 +39,10 @@ function makeMaterial(trio: Trio, look: InkLook) {
       uGlow: { value: 0 },
       uGlowAt: { value: new THREE.Vector2(0.5, 0.5) },
       uRegion: { value: new THREE.Vector4(0, 0, 1, 1) },
+      uPtr: { value: new THREE.Vector2(0.5, 0.5) },
+      uPtrK: { value: new THREE.Vector2(1, 1) },
+      uPull: { value: 0 },
+      uLift: { value: 0 },
     },
   });
 }
@@ -63,6 +67,23 @@ function makeCamera() {
 function middle(trio: Trio): THREE.Color {
   const c = trio[1];
   return new THREE.Color().setRGB(c[0] / 255, c[1] / 255, c[2] / 255, THREE.LinearSRGBColorSpace);
+}
+
+/**
+ * Aims a material's pointer pull at a region: `box` is the viewport rectangle the region shows (px, top-left origin),
+ * `w` x `h` its size in px. The falloff runs in radii, so the pull is round on screen whatever the region's shape.
+ */
+function aim(
+  mat: THREE.ShaderMaterial,
+  box: { left: number; top: number; width: number; height: number },
+  p: { x: number; y: number; radius: number; pull: number },
+  lift: number,
+) {
+  const u = mat.uniforms;
+  (u.uPtr.value as THREE.Vector2).set((p.x - box.left) / box.width, 1 - (p.y - box.top) / box.height);
+  (u.uPtrK.value as THREE.Vector2).set(box.width / p.radius, box.height / p.radius);
+  u.uPull.value = p.pull;
+  u.uLift.value = lift;
 }
 
 function Driver({ draw, onReady }: { draw: (state: RootState) => void; onReady: () => void }) {
@@ -133,6 +154,8 @@ export async function createField({ palette, onLost }: FieldOptionsIn): Promise<
       const s = tone === 'paper' ? paper : deep;
       s.material.uniforms.uTime.value = input.phase;
       const y = TH - L.rows[tone] - L.H;
+      (s.material.uniforms.uRegion.value as THREE.Vector4).set(0, y, L.W, L.H);
+      aim(s.material, { left: -L.mx, top: -L.my, width: L.vw + 2 * L.mx, height: L.vh + 2 * L.my }, input.pointer, tone === 'deep' ? PULL.lift : 0);
       gl.setViewport(0, y, L.W, L.H);
       gl.setScissor(0, y, L.W, L.H);
       gl.setClearColor(clear[tone], 1);
@@ -153,6 +176,7 @@ export async function createField({ palette, onLost }: FieldOptionsIn): Promise<
       (u.uGlowAt.value as THREE.Vector2).set(h.glowX, h.glowY);
       const y = TH - op.sy - op.ch;
       (u.uRegion.value as THREE.Vector4).set(0, y, op.cw, op.ch);
+      aim(s.material, { left: op.view.left - L.mx, top: op.view.top - L.my, width: op.view.width, height: op.view.height }, input.pointer, h.tone === 'deep' ? PULL.lift : 0);
       gl.setViewport(0, y, op.cw, op.ch);
       gl.setScissor(0, y, op.cw, op.ch);
       gl.setClearColor(clear[h.tone], 1);

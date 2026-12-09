@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import type { ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
@@ -67,15 +68,25 @@ describe('ScaleNote', () => {
 });
 
 describe('Figure', () => {
-  it('carries its width in em, wider for a longer or larger figure', () => {
-    expect(figureEm('$955', 'billion', 1)).toBeGreaterThan(figureEm('$50', undefined, 1));
-    expect(figureEm('$955', 'billion', 1)).toBeGreaterThan(figureEm('$955', 'billion', 0));
-    // Measured: "$955 billion" at full width is about 4.5em of the figure face.
-    expect(figureEm('$955', 'billion', 1)).toBeGreaterThan(4.3);
-    expect(figureEm('$955', 'billion', 1)).toBeLessThan(5.2);
+  it('carries its width in em, wider for a longer figure', () => {
+    expect(figureEm('$955', 'billion')).toBeGreaterThan(figureEm('$50', undefined));
+    // Measured: "$955 billion" at the one figure width (112.5%) is about 3.9em of the figure face.
+    expect(figureEm('$955', 'billion')).toBeGreaterThan(3.9);
+    expect(figureEm('$955', 'billion')).toBeLessThan(4.5);
+  });
+  it('sets every figure at one width, whatever its amount', () => {
+    const small = renderToString(createElement(Figure, { value: '$50', amount: 50 }));
+    const big = renderToString(createElement(Figure, { value: '$955', unit: 'billion', amount: 955e9 }));
+    expect(small).not.toContain('--rc-mag');
+    expect(big).not.toContain('--rc-mag');
+    const css = readFileSync(new URL('../styles/core.css', import.meta.url), 'utf8');
+    const rule = css.slice(css.indexOf('.rc-t-figure {'), css.indexOf('}', css.indexOf('.rc-t-figure {')));
+    expect(rule).toContain('font-stretch: var(--rc-wdth-figure)');
+    expect(rule).not.toMatch(/--rc-mag|calc\(/);
+    expect(css).toMatch(/--rc-wdth-figure: 112\.5%/);
   });
   it('counts only the longest word of a figure that is a word, and lets it wrap', () => {
-    expect(figureEm('Strategic advisor', undefined, 0.5)).toBe(figureEm('Strategic', undefined, 0.5));
+    expect(figureEm('Strategic advisor', undefined)).toBe(figureEm('Strategic', undefined));
     const out = renderToString(createElement(Figure, { value: 'Strategic advisor', size: 'medium' }));
     expect(out).toContain('data-text=""');
     expect(renderToString(createElement(Figure, { value: '0.000001%' }))).not.toContain('data-text');

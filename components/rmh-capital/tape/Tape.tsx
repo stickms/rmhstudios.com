@@ -1,7 +1,7 @@
 /**
  * The page as one sideways sheet: the scroller (the only scroll container on the page, the full height of the screen,
  * under the top bar and the rail), its track of panels and stacks, the end panel as the track's last panel (the tape
- * ends exactly on it), the rail (the x-axis along the bottom over the scroller, with the minimap) and the crosshair.
+ * ends exactly on it) and the bottom bar (a glass capsule over the scroller: Back, the place and a progress track, Forward).
  *
  * ```tsx
  * <Tape axis={{ label: axes.deals, readout: (x) => usdInWords(t, 10 ** x, i18n.language) }}>
@@ -25,12 +25,11 @@ import { useTranslation } from 'react-i18next';
 import { ChapterContext, ChapterRegistry, panelsOf, savedPosition, useChapterAddress } from './Chapter';
 import { useTape } from './useTape';
 import { chapterStopIndex } from './tape-math';
-import { Crosshair } from '../chrome/Crosshair';
 import { Rail } from '../chrome/Rail';
 import { EndPanel, END_STOPS } from '../chrome/EndPanel';
 
 export interface TapeAxis {
-  /** What x is on this page ("US dollars, log scale"). Printed on the rail after "x". */
+  /** What x is on this page ("US dollars"). Printed on the rail after "x". */
   label: string;
   /** The readout for panels with an `x`. Without it, the readout is the tick of the panel under the marker. */
   readout?: (x: number) => string;
@@ -111,7 +110,6 @@ export function Tape({
           {footer ? <EndPanel /> : null}
         </div>
       </div>
-      <Crosshair controls={controls} />
       {registry ? (
         <ChapterRail registry={registry} footer={footer} count={count} controls={controls} fallback={axis.label} />
       ) : (

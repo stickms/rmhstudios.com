@@ -4,15 +4,17 @@
  *
  * - the name: the hexagon mark in 3D (scene/hex/HexMark, the flat mark as its still) beside the full wordmark in the
  *   shader ink, the largest thing on the screen;
- * - the index, four equal columns of three grid columns each: the line "Capital at every scale." then Firm, Record
- *   and Connect, set at one size that follows the screen's height;
+ * - the index, four equal columns of three grid columns each: the line "Capital at every scale." then three lists of
+ *   links (Firm, Record, Connect: named for assistive tech, printed with no heading), set at one size that follows the
+ *   screen's height;
  * - the foot: the disclaimer, the satire notice (this is the only place it appears), the copyright line and "Back to
  *   RMH Studios", the screen's one hero glass control.
  *
  * `<Tape>` renders it as the track's last panel. It is exactly one screen wide, so the tape's farthest position is
  * its start: End lands on it, Forward is then disabled and the count reads n / n. Once the rail's marker is over it,
  * useTape sets `data-rc-end` on the tape and the top bar and rail take the deep tokens (styles/chrome.css). On a
- * phone it scrolls down inside itself for the legal lines.
+ * phone it is one screen with nothing to scroll: the name, the motto with the satire notice under it, the links, the
+ * copyright and the way back (the disclaimer too where the screen is tall enough).
  */
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -77,8 +79,7 @@ export function EndPanel() {
         <p className="rc-endp-motto">{t('ax-chrome-motto', { defaultValue: 'Capital at every scale.' })}</p>
         <nav className="rc-endp-nav" aria-label={t('ax-chrome-footer-nav', { defaultValue: 'Site' })}>
           <div className="rc-endp-group rc-endp-firm">
-            <h2 className="rc-endp-h rc-t-small">{t('footer-firm-heading', { defaultValue: 'Firm' })}</h2>
-            <ul>
+            <ul aria-label={t('footer-firm-heading', { defaultValue: 'Firm' })}>
               <li>
                 <CapLink to="/rmh-capital/firm">{t('ax-chrome-nav-firm', { defaultValue: 'Our firm' })}</CapLink>
               </li>
@@ -86,13 +87,13 @@ export function EndPanel() {
                 <CapLink to="/rmh-capital/businesses">{t('nav-businesses', { defaultValue: 'Businesses' })}</CapLink>
               </li>
               <li>
-                <CapLink to="/rmh-capital/strategy">{t('nav-strategy', { defaultValue: 'Strategy' })}</CapLink>
+                <CapLink to="/rmh-capital/platform">{t('nav-platform', { defaultValue: 'Our platform' })}</CapLink>
+              </li>
+              <li>
+                <CapLink to="/rmh-capital/team">{t('nav-team', { defaultValue: 'Team' })}</CapLink>
               </li>
               <li>
                 <CapLink to="/rmh-capital/history">{t('nav-history', { defaultValue: 'History' })}</CapLink>
-              </li>
-              <li>
-                <CapLink to="/rmh-capital/governance">{t('nav-governance', { defaultValue: 'Governance' })}</CapLink>
               </li>
               <li>
                 <CapLink to="/rmh-capital/careers">{t('nav-careers', { defaultValue: 'Careers' })}</CapLink>
@@ -100,22 +101,20 @@ export function EndPanel() {
             </ul>
           </div>
           <div className="rc-endp-group">
-            <h2 className="rc-endp-h rc-t-small">{t('hb-footer-record', { defaultValue: 'Record' })}</h2>
-            <ul>
+            <ul aria-label={t('hb-footer-record', { defaultValue: 'Record' })}>
               <li>
-                <CapLink to="/rmh-capital/deals">{t('nav-deals', { defaultValue: 'Deals' })}</CapLink>
+                <CapLink to="/rmh-capital/deals">{t('nav-deals-r3', { defaultValue: 'Transactions' })}</CapLink>
               </li>
               <li>
                 <CapLink to="/rmh-capital/insights">{t('nav-insights', { defaultValue: 'Insights' })}</CapLink>
               </li>
               <li>
-                <a href="/rmh-capital-board-book.html">{t('operating-atlas', { defaultValue: 'Operating Atlas' })}</a>
+                <a href="/rmh-capital-board-book.html">{t('ax-chrome-board-book-r4', { defaultValue: 'Board book' })}</a>
               </li>
             </ul>
           </div>
           <div className="rc-endp-group">
-            <h2 className="rc-endp-h rc-t-small">{t('footer-connect-heading', { defaultValue: 'Connect' })}</h2>
-            <ul>
+            <ul aria-label={t('footer-connect-heading', { defaultValue: 'Connect' })}>
               <li>
                 <CapLink to="/rmh-capital/contact" search={{ type: 'Media' }}>
                   {t('media-inquiries', { defaultValue: 'Media inquiries' })}
@@ -132,9 +131,9 @@ export function EndPanel() {
       </div>
       <div className="rc-endp-foot rc-t-small">
         <p className="rc-endp-legal">
-          {t('disclaimer', {
+          {t('ax-chrome-disclaimer-r5', {
             defaultValue:
-              'This website is for informational purposes only and does not constitute an offer to sell or a solicitation to buy securities. RMH Capital and its businesses provide services subject to applicable law and regulation; nothing herein is investment, legal, or tax advice. Certain content is illustrative. RMH Capital, RMHCombinator, and the RMH geometric mark are trademarks of RMH Capital LLC.',
+              'This website is for informational purposes only and does not constitute an offer to sell or a solicitation to buy securities. RMH Capital and its businesses provide services subject to applicable law and regulation. Nothing herein is investment, legal, or tax advice. Certain content is illustrative. RMH Capital, RMHCombinator, and the RMH geometric mark are trademarks of RMH Capital LLC.',
           })}
         </p>
         <SatireNotice className="rc-endp-notice" />

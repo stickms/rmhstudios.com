@@ -1,0 +1,316 @@
+/* RMH Capital: Our platform (PlatformPage.tsx). The lead, a company's life as one line with six stations, what makes
+   the firm one firm, what we believe, and where to go next. Type roles come from core.css (rc-t-display for the page
+   title, rc-t-section for the two section openers, rc-t-title for every item); a rule here only makes a heading fit. */
+
+/* ── 1. the name and sentence over the line (one h1 and one sentence at every width) ────────────────────────── */
+.rmhc-root .rc-pl-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rc-step);
+}
+.rmhc-root .rc-pl-lede {
+  max-inline-size: 24ch;
+  color: var(--rc-ink-2);
+}
+
+/* ── 2. a company's life: one line, six stations ─────────────────────────────────────────────────────────── */
+.rmhc-root .rc-pl-life {
+  justify-content: center;
+}
+.rmhc-root .rc-pl-seq {
+  position: relative;
+  inline-size: 100%;
+  margin-block-start: calc(var(--rc-step) * 4);
+}
+/* The line runs from the first station to the end of the content box. */
+.rmhc-root .rc-pl-line {
+  position: absolute;
+  inset-block-start: 6px;
+  inset-inline: 6px 0;
+  block-size: 1px;
+  background: var(--rc-line-strong);
+}
+.rmhc-root .rc-pl-stations {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rmhc-root .rc-pl-station {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding-block-start: calc(var(--rc-step) * 2.5);
+  padding-inline-end: var(--rc-gap);
+}
+.rmhc-root .rc-pl-station::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inline-size: 13px;
+  block-size: 13px;
+  border-radius: 50%;
+  background: var(--rc-ink);
+  box-shadow: 0 0 0 4px var(--rc-paper);
+}
+/* A stage name is an item name (rc-t-title), held to its column so "Operations" never runs into the next station. */
+.rmhc-root .rc-pl-stage {
+  font-size: min(clamp(1.5rem, calc(var(--rc-h) * 0.06), 2.5rem), 2.4vw);
+  white-space: nowrap;
+}
+.rmhc-root .rc-pl-what {
+  flex: 1;
+  color: var(--rc-ink-2);
+  font-size: 1rem;
+  line-height: 1.4;
+}
+.rmhc-root .rc-pl-biz {
+  font-size: 1.0625rem;
+  font-weight: 560;
+  line-height: 1.3;
+}
+/* A laptop's column is as wide as the longest business name at this size: the six links share one line. */
+@media (min-width: 1200px) {
+  .rmhc-root .rc-pl-biz {
+    font-size: clamp(0.9375rem, 1.15vw, 1.0625rem);
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 819px) {
+  .rmhc-root .rc-pl-lede {
+    max-inline-size: none;
+  }
+  .rmhc-root .rc-pl-head {
+    gap: calc(0.5 * var(--rc-step));
+  }
+  .rmhc-root .rc-pl-life {
+    justify-content: flex-start;
+  }
+  .rmhc-root .rc-pl-seq {
+    margin-block: calc(1.5 * var(--rc-step)) 0;
+  }
+  .rmhc-root .rc-pl-line {
+    inset-block: 6px 0;
+    inset-inline: 6px auto;
+    inline-size: 1px;
+    block-size: auto;
+  }
+  .rmhc-root .rc-pl-stations {
+    display: flex;
+    flex-direction: column;
+    gap: calc(0.9 * var(--rc-step));
+  }
+  .rmhc-root .rc-pl-station {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 12px;
+    row-gap: 2px;
+    align-items: baseline;
+    padding-block-start: 0;
+    padding-inline: 32px 0;
+  }
+  .rmhc-root .rc-pl-station::before {
+    inset-block-start: 4px;
+  }
+  .rmhc-root .rc-pl-stage {
+    grid-column: 1;
+    font-size: min(clamp(1.5rem, calc(var(--rc-h) * 0.06), 2.5rem), 5.6vw);
+  }
+  .rmhc-root .rc-pl-biz {
+    grid-column: 2;
+    grid-row: 1;
+    font-size: 0.9375rem;
+  }
+  .rmhc-root .rc-pl-what {
+    grid-column: 1 / -1;
+    max-inline-size: none;
+    font-size: 0.9375rem;
+    line-height: 1.35;
+  }
+}
+/* A short phone (375x667): the lines stay, a size down, with the rows closer, so all six stations fit the screen. */
+@media (max-width: 819px) and (max-height: 720px) {
+  .rmhc-root .rc-pl-life {
+    padding-block-start: calc(var(--rc-bt) + 16px);
+  }
+  .rmhc-root .rc-pl-seq {
+    margin-block-start: 12px;
+  }
+  .rmhc-root .rc-pl-stations {
+    gap: 8px;
+  }
+  .rmhc-root .rc-pl-stage {
+    font-size: min(clamp(1.5rem, calc(var(--rc-h) * 0.06), 2.5rem), 5vw);
+  }
+  .rmhc-root .rc-pl-biz {
+    font-size: 0.875rem;
+  }
+  .rmhc-root .rc-pl-what {
+    font-size: 0.8125rem;
+    line-height: 1.3;
+  }
+}
+
+/* ── 3. what makes it one firm, 4. what we believe and where next ───────────────────────────────────────── */
+/* On a desktop the two panels share one screen (45vw and 55vw), headings on one line, and the three buttons sit on
+   one row in the second. The panels' own bottom padding keeps everything above the bar. */
+@media (min-width: 820px) {
+  .rmhc-root .rc-pl-one {
+    inline-size: 45vw;
+  }
+  .rmhc-root .rc-pl-believe {
+    inline-size: 55vw;
+  }
+  .rmhc-root .rc-pl-one,
+  .rmhc-root .rc-pl-believe {
+    justify-content: flex-start;
+  }
+  .rmhc-root .rc-pl-block .rc-t-body {
+    font-size: clamp(1.0625rem, calc(var(--rc-h) * 0.03), 1.5rem);
+  }
+
+  .rmhc-root .rc-pl-actions {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  /* Both openers take two lines of room, so the two columns' first rules sit level. */
+  .rmhc-root .rc-pl-h2 {
+    box-sizing: content-box;
+    min-block-size: 2em;
+  }
+}
+.rmhc-root .rc-pl-h2 {
+  max-inline-size: none;
+}
+.rmhc-root .rc-pl-blocks {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--rc-step) * 1.5);
+  margin-block-start: calc(var(--rc-step) * 2);
+}
+.rmhc-root .rc-pl-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-inline-size: 30rem;
+  padding-block-start: var(--rc-step);
+  border-block-start: 1px solid var(--rc-line-strong);
+}
+.rmhc-root .rc-pl-beliefs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rc-step);
+  margin: calc(var(--rc-step) * 2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.rmhc-root .rc-pl-belief {
+  max-inline-size: 26ch;
+  padding-block-start: var(--rc-step);
+  border-block-start: 1px solid var(--rc-line-strong);
+}
+.rmhc-root .rc-pl-actions {
+  margin-block-start: calc(var(--rc-step) * 2.5);
+}
+
+@media (max-width: 819px) {
+  .rmhc-root .rc-pl-one,
+  .rmhc-root .rc-pl-believe {
+    inline-size: 100vw;
+  }
+  /* The section opener fits the phone's width; the item names stay under it. */
+  .rmhc-root .rc-pl-h2 {
+    font-size: min(clamp(1.875rem, calc(var(--rc-h) * 0.085), 4rem), 9.5vw);
+  }
+  .rmhc-root .rc-pl-blocks {
+    gap: calc(var(--rc-step) * 3);
+    margin-block-start: calc(var(--rc-step) * 3);
+  }
+  .rmhc-root .rc-pl-block {
+    gap: 12px;
+    padding-block-start: calc(var(--rc-step) * 1.5);
+  }
+  .rmhc-root .rc-pl-block .rc-t-body {
+    font-size: 1.1875rem;
+    line-height: 1.45;
+  }
+  .rmhc-root .rc-pl-beliefs {
+    gap: calc(var(--rc-step) * 1.5);
+  }
+  .rmhc-root .rc-pl-actions {
+    margin-block-start: calc(var(--rc-step) * 2);
+  }
+  .rmhc-root .rc-pl-block,
+  .rmhc-root .rc-pl-belief {
+    inline-size: auto;
+    max-inline-size: none;
+  }
+}
+
+@media (min-width: 820px) {
+  /* Both columns take the screen's height: the rows sit apart in proportion to it, so the foot is not left empty. */
+  .rmhc-root .rc-pl-blocks {
+    gap: calc(var(--rc-step) * 3);
+    margin-block-start: calc(var(--rc-step) * 3);
+  }
+  .rmhc-root .rc-pl-block {
+    padding-block-start: calc(var(--rc-step) * 2);
+  }
+  .rmhc-root .rc-pl-beliefs {
+    gap: calc(var(--rc-step) * 2);
+    margin-block-start: calc(var(--rc-step) * 3);
+  }
+  .rmhc-root .rc-pl-belief {
+    padding-block-start: calc(var(--rc-step) * 2);
+  }
+  .rmhc-root .rc-pl-actions {
+    margin-block-start: calc(var(--rc-step) * 3.5);
+  }
+}
+
+/* A laptop's 800px screen: the believe column (heading, three lines, the button row) runs to the bar, so the rows sit
+   closer and the buttons end above it. */
+@media (min-width: 820px) and (max-height: 860px) {
+  .rmhc-root .rc-pl-blocks {
+    gap: calc(var(--rc-step) * 2.5);
+    margin-block-start: calc(var(--rc-step) * 2.2);
+  }
+  .rmhc-root .rc-pl-block {
+    padding-block-start: calc(var(--rc-step) * 1.6);
+  }
+  .rmhc-root .rc-pl-belief {
+    padding-block-start: calc(var(--rc-step) * 1.4);
+  }
+  .rmhc-root .rc-pl-beliefs {
+    gap: calc(var(--rc-step) * 1.4);
+    margin-block-start: calc(var(--rc-step) * 2.2);
+  }
+  .rmhc-root .rc-pl-actions {
+    margin-block-start: calc(var(--rc-step) * 2.4);
+  }
+}
+
+/* A laptop's short screen: less air between the rows, so the buttons stay clear of the bar. */
+@media (min-width: 820px) and (max-height: 700px) {
+  .rmhc-root .rc-pl-blocks {
+    gap: calc(var(--rc-step) * 2);
+    margin-block-start: calc(var(--rc-step) * 2);
+  }
+  .rmhc-root .rc-pl-block,
+  .rmhc-root .rc-pl-belief {
+    padding-block-start: calc(var(--rc-step) * 1.4);
+  }
+  .rmhc-root .rc-pl-beliefs {
+    gap: calc(var(--rc-step) * 1.4);
+    margin-block-start: calc(var(--rc-step) * 2);
+  }
+  .rmhc-root .rc-pl-actions {
+    margin-block-start: calc(var(--rc-step) * 2.5);
+  }
+}

@@ -5,7 +5,7 @@ import { buildMeta, buildCanonical } from '@/lib/seo';
 const PATH = '/rmh-capital/contact';
 const TITLE = 'Contact — RMH Capital';
 const DESC =
-  'Contact RMH Capital. Route your inquiry to investment banking, markets, corporate banking, venture capital, careers, media, or general inquiries.';
+  'One call reaches all six businesses of RMH Capital, from offices in New York, London and Singapore.';
 
 export const Route = createFileRoute('/rmh-capital/contact')({
   validateSearch: (search: Record<string, unknown>): { type?: string } => ({

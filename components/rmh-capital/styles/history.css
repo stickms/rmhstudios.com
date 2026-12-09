@@ -10,17 +10,22 @@
   --rc-hist-axis: calc(var(--rc-bb) + 28px);
 }
 
-/* ── the lead: the name at the top, the lede at the foot ───────────────────────────────────────────────────── */
+/* ── the lead: the name at the top, the lede directly under it ────────────────────────────────────────────── */
 .rmhc-root .rc-hist-lead {
   inline-size: 50vw;
+  gap: calc(1.5 * var(--rc-step));
 }
-.rmhc-root .rc-hist-h1 {
-  font-size: min(clamp(4rem, calc(var(--rc-h) * 0.26), 13rem), 12vw);
+/* On a desktop the lede stands at the foot of the lead, level with the dates' text, so the first screen holds the name
+   at the top and the sentence below. On a phone it follows the name. */
+@media (min-width: 820px) {
+  .rmhc-root .rc-hist-lede {
+    margin-block-start: auto;
+  }
 }
 .rmhc-root .rc-hist-lede {
   max-inline-size: 34rem;
   color: var(--rc-ink-2);
-  font-size: clamp(1.0625rem, calc(var(--rc-h) * 0.026), 1.375rem);
+  font-size: clamp(1.0625rem, calc(var(--rc-h) * 0.03), 1.75rem);
   line-height: 1.45;
   text-wrap: pretty;
 }
@@ -29,6 +34,13 @@
 .rmhc-root .rc-hist-ev {
   inline-size: calc(var(--rc-hist-yrs) * var(--rc-hist-yr));
   gap: var(--rc-step);
+}
+/* 1999 and 2010 (eleven and thirteen years) rest together: the room that remains of a screen after them is left empty,
+   so the next block does not start under the right edge and the stop can put 1999 at the content edge. */
+@media (min-width: 820px) {
+  .rmhc-root #y2010 {
+    margin-inline-end: max(0px, calc(100vw - 24 * var(--rc-hist-yr)));
+  }
 }
 /* The date itself: a hairline at the panel's start, from the top offset down to the axis. */
 .rmhc-root .rc-hist-ev::before {
@@ -46,20 +58,40 @@
 /* The picture is one fixed height, the full width of the text, so every panel's heading sits on the same line. A tall
    page (a title page, an act) fills the same frame, cropped to its upper part. */
 .rmhc-root .rc-hist-pic {
+  position: relative;
   display: flex;
   flex: none;
-  align-self: stretch;
+  align-self: flex-start;
+  /* Every picture is as wide as an eleven-year panel's text column, the 2010 panel's too (it is wider only to show
+     the thirteen years to the next date). */
+  inline-size: calc(11 * var(--rc-hist-yr) - 2 * var(--rc-pad));
+  max-inline-size: 100%;
   block-size: calc(var(--rc-h) * 0.42);
+  overflow: hidden;
+  border-radius: 6px;
+}
+/* A hairline round the picture, so a pale plate (a sky to its corners) still has a clean edge. */
+.rmhc-root .rc-hist-pic::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rc-ink) 14%, transparent);
+  pointer-events: none;
 }
 .rmhc-root .rc-hist-pic .rc-plate {
   display: block;
-  border-radius: 6px;
-}
-.rmhc-root .rc-hist-pic .rc-plate {
   inline-size: 100%;
   block-size: 100%;
+  border-radius: 0;
   object-fit: cover;
   object-position: center 30%;
+}
+/* The Basel tower's plate has a pale sky across its top: crop to the building. */
+.rmhc-root #y2010 .rc-hist-pic .rc-plate {
+  object-position: center 100%;
+  scale: 1.12;
+  transform-origin: 50% 90%;
 }
 .rmhc-root .rc-hist-text {
   display: flex;
@@ -70,14 +102,8 @@
   /* The text ends a pad above the ruler's labels. */
   padding-block-end: var(--rc-pad);
 }
-.rmhc-root .rc-hist-h {
-  font-size: clamp(1.125rem, calc(var(--rc-h) * 0.031), 1.75rem);
-}
 .rmhc-root .rc-hist-body {
   color: var(--rc-ink-2);
-  font-size: clamp(0.9375rem, calc(var(--rc-h) * 0.022), 1.3125rem);
-  line-height: 1.5;
-  text-wrap: pretty;
 }
 
 /* The ruler on the axis line: a tick a year, taller at the decade, which is named. */
@@ -113,6 +139,13 @@
 .rmhc-root .rc-hist .rc-hist-gap {
   inline-size: max(140px, 12vw);
 }
+/* The label stands at the break's start, above the line before the slashes: where a rest shows only the first part of a
+   break (the one after its second date), the words are whole and not cut by the screen's edge. */
+.rmhc-root .rc-hist .rc-hist-gap .rc-break-label {
+  inset-inline: 0 auto;
+  padding-inline-start: 10px;
+  text-align: start;
+}
 
 /* ── our four years: one pinned column, the firm's mark building itself in the aside ──────────────────────── */
 /* The years in the column are the index: the stack's generated list of the same four years is not shown. */
@@ -147,6 +180,30 @@
     min-block-size: 0;
   }
 }
+/* An entry's own small mark, as built that year: shown only where the column is not pinned (below), and then the
+   aside's own mark, which would stay at its first stage, is left out. */
+.rmhc-root .rc-hist-mark--item {
+  display: none;
+  block-size: 72px;
+  inline-size: 72px;
+  align-self: start;
+  justify-self: end;
+}
+.rmhc-root .rc-hist-mark--item svg {
+  block-size: 100%;
+}
+.rmhc-root .rc-hist-mark[data-stage='0'] :is(.rc-hist-mk-s1, .rc-hist-mk-s2, .rc-hist-mk-s3),
+.rmhc-root .rc-hist-mark[data-stage='1'] :is(.rc-hist-mk-s2, .rc-hist-mk-s3),
+.rmhc-root .rc-hist-mark[data-stage='2'] .rc-hist-mk-s3 {
+  display: none;
+}
+/* Where the column is not pinned (a phone), the stack's own stage pins the aside's drawing under the heading and the
+   items change under it, so the per-entry marks stay hidden. */
+@media not all and (pointer: fine) and (min-width: 820px) and (min-height: 31.25em) {
+  .rmhc-root .rc-hist-ours .rc-stack-aside .rc-hist-mark {
+    block-size: clamp(7rem, 27vh, 13rem);
+  }
+}
 .rmhc-root .rc-hist-mk-line {
   fill: none;
   stroke: var(--rc-ink);
@@ -166,7 +223,7 @@
 }
 /* While pinned, the mark shows what stood by the year on the reading line: a later corner, side or spoke waits
    undrawn, then draws on when its year arrives. */
-@media (pointer: fine) and (min-width: 820px) and (min-height: 31.25em) and (prefers-reduced-motion: no-preference) {
+@media (prefers-reduced-motion: no-preference) {
   html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-hist-mk-line {
     transition: stroke-dashoffset 700ms var(--rc-ease);
   }
@@ -216,14 +273,10 @@
   line-height: 0.9;
 }
 .rmhc-root .rc-hist-own-text {
-  font-size: clamp(1.0625rem, calc(var(--rc-h) * 0.03), 1.875rem);
-  line-height: 1.45;
-  text-wrap: pretty;
+  max-inline-size: none;
 }
 .rmhc-root .rc-hist-next {
   grid-column: 2;
-  display: flex;
-  flex-direction: column;
   margin-block-start: calc(1.5 * var(--rc-step));
 }
 
@@ -231,9 +284,6 @@
 @media (max-height: 760px) {
   .rmhc-root .rc-hist-ev .rc-hist-year {
     font-size: clamp(2rem, calc(var(--rc-h) * 0.1), 4rem);
-  }
-  .rmhc-root .rc-hist-body {
-    line-height: 1.42;
   }
   /* The last two years and their links fit one window together, so the stack ends on both rather than one alone. */
   .rmhc-root .rc-hist-own {
@@ -246,39 +296,74 @@
 
 /* ── a phone: each event is a screen, read top to bottom ───────────────────────────────────────────────────── */
 @media (max-width: 819px) {
+  .rmhc-root .rc-hist {
+    --rc-hist-h1: min(clamp(2rem, calc(var(--rc-h) * 0.13), 6rem), 11.5vw);
+    /* The room the heading and its lede take at the top of the first screen: three lines of lede. */
+    --rc-hist-intro: calc(var(--rc-hist-h1) * 0.95 + 1.5 * var(--rc-step) + 3 * 1.45 * 1.0625rem);
+  }
   .rmhc-root .rc-hist-lead,
   .rmhc-root .rc-hist-ev {
     inline-size: 100vw;
   }
-  .rmhc-root .rc-hist-lead {
-    justify-content: center;
+  .rmhc-root .rc-hist-lede {
+    font-size: 1.0625rem;
   }
-  .rmhc-root .rc-hist-lead .rc-hist-h1 {
-    font-size: clamp(3.5rem, 18vw, 5rem);
+  /* No vertical line at a screen's start edge. */
+  .rmhc-root .rc-hist-ev::before {
+    display: none;
   }
-  .rmhc-root .rc-hist-lead .rc-hist-lede.rc-end {
-    margin-block-start: calc(2 * var(--rc-step));
+
+  /* The first entry begins on the first screen, under the heading and its lede: its panel lies over the lead's, so
+     both are one stop. */
+  .rmhc-root .rc-hist-ev--first {
+    margin-inline-start: -100vw;
+    background: transparent;
+    padding-block-start: calc(var(--rc-bt) + var(--rc-pt) + var(--rc-hist-intro) + 28px);
   }
-  /* One event to a screen: the picture takes the room the text leaves, so a long text never runs past the ruler. */
+  .rmhc-root .rc-hist-ev {
+    gap: 0;
+  }
+  /* The year's gradient box has its own margins, so the room under it is the picture's (see the picture below). */
+  /* One fixed picture height, then a fixed 32px to the title: the text never drifts to the foot of the screen. */
   .rmhc-root .rc-hist-pic {
-    flex: 1 1 0;
-    align-items: flex-start;
-    block-size: auto;
-    min-block-size: 0;
-    container-type: size;
+    inline-size: 100%;
+    block-size: calc(var(--rc-h) * 0.34);
+    margin-block: 20px 32px;
   }
-  .rmhc-root .rc-hist-pic .rc-plate {
-    block-size: min(100cqb, 80cqi, calc(var(--rc-h) * 0.42));
+  .rmhc-root .rc-hist-ev--first .rc-hist-pic {
+    block-size: calc(var(--rc-h) * 0.26);
   }
   /* The year labels would sit under the rail's flag, so the ruler keeps its ticks and the flag names the year. */
   .rmhc-root .rc-hist-tk-n {
     display: none;
   }
   .rmhc-root .rc-hist-own {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto;
     row-gap: 8px;
   }
-  .rmhc-root .rc-hist-next {
+  .rmhc-root .rc-hist-own-year {
     grid-column: 1;
+    grid-row: 1;
+  }
+  .rmhc-root .rc-hist-mark--item {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .rmhc-root .rc-hist-own-text {
+    grid-column: 1 / -1;
+  }
+  .rmhc-root .rc-hist-next {
+    grid-column: 1 / -1;
+  }
+}
+
+/* A short phone: the first entry's picture shrinks so its text still ends above the rail. */
+@media (max-width: 819px) and (max-height: 720px) {
+  .rmhc-root .rc-hist-ev--first .rc-hist-pic {
+    block-size: calc(var(--rc-h) * 0.17);
+    margin-block: 12px 20px;
+  }
+  .rmhc-root .rc-hist-ev--first {
+    padding-block-start: calc(var(--rc-bt) + var(--rc-pt) + var(--rc-hist-intro) + 8px);
   }
 }

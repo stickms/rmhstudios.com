@@ -13,8 +13,12 @@
  *
  * - The frame holds the `aside` (heading, lede, a figure or a scene), an index of the items generated from their
  *   ticks (the current one marked), a y-axis with a fill and a tick per item, and the window the column moves in.
- * - Every item is a stop for Back, Forward, PageUp, PageDown and Space; the rail's readout names the item on the
- *   reading line (or interpolates the items' `x`), and the rail says y with the stack's `axis` label while pinned.
+ * - The window pages through the items: each stop heads the first item the one before it did not show whole (an item
+ *   that is whole already has no stop of its own, so no press moves the column by one row), for Back, Forward, PageUp,
+ *   PageDown and Space. The run is the column's travel plus half a screen of hold, where the current item moves on one
+ *   after another; it never reserves a screen per item. A stack with a stage (a drawing in the aside) keeps a stop per
+ *   item. The rail's readout names the item on the reading line (or interpolates the items' `x`), and the rail says y
+ *   with the stack's `axis` label while pinned.
  * - `variant`: `column` (default; the column moves one pixel per tape pixel), `cards` (one item at a time, swapped at
  *   the midpoints), `scenes` (a column, and the aside's visual follows `data-rc-current` on the stack).
  * - Pinned only for a fine pointer on a screen at least 820px wide and 31.25em tall, once the tape is live.
@@ -22,7 +26,8 @@
  *   natively, every item visible. CSS decides (styles/stack.css); useTape reads the frame's position.
  * - useTape writes `--rc-run` and `--rc-over` (px) and `--rc-sp` (0 to 1) on the stack, `data-rc-current` on the
  *   stack (an index) and on the current item, `aria-current="step"` on its index link, and `data-rc-seen` on items
- *   that have shown.
+ *   that have shown. In CSS the current item is in full ink and the others at 45% (`rc-stack-item--plain` opts an item
+ *   out).
  */
 import { Children, Fragment, isValidElement } from 'react';
 import type { CSSProperties, ReactElement, ReactNode } from 'react';

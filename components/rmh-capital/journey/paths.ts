@@ -4,14 +4,14 @@
  */
 import type { CapStaticTo } from '../ui/CapLink';
 
-export type JourneyChapter = 'opening' | 'firm' | 'businesses' | 'deals';
+export type JourneyChapter = 'opening' | 'businesses' | 'deals' | 'firm';
 
 /** The chapters in order, each with its address. */
 export const JOURNEY: readonly { id: JourneyChapter; path: CapStaticTo }[] = [
   { id: 'opening', path: '/rmh-capital' },
-  { id: 'firm', path: '/rmh-capital/firm' },
   { id: 'businesses', path: '/rmh-capital/businesses' },
   { id: 'deals', path: '/rmh-capital/deals' },
+  { id: 'firm', path: '/rmh-capital/firm' },
 ];
 
 /** The route ids (app/routes/rmh-capital/) that show the journey, and the chapter each opens at. */

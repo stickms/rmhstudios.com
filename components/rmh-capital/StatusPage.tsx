@@ -3,15 +3,15 @@
  * microsite (its top bar, rail, footer and voice) instead of dropping them onto the main site's fallback. Both are
  * a tape like every other page: one opening panel, then the end panel.
  *
- * Both pages are one screen on the same grid: the heading and one line at the top of the start side with the actions at
- * its foot, and on the end side the company arc with the six businesses named under it, so a reader who lands here
- * has somewhere to go. Pointing at (or focusing) a name raises its station and turns the camera to it. The firm's mark
- * is left to the end panel that follows, so the screen holds one drawing.
+ * Both pages are one screen on the same grid: the heading, one line and the two buttons directly under it at the top
+ * of the start side, and on the end side the six businesses as plain links in the order of the company arc, so a
+ * reader who lands here has somewhere to go. The screen draws nothing: the end panel that follows holds the firm's
+ * mark.
  *
  * "Try again" reloads the route before resetting the boundary: a loader error stays on the match, so a bare reset
  * would only re-throw it.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -19,53 +19,43 @@ import { reportClientError } from '@/lib/client-errors';
 import { orFallback } from '@/lib/errors/settle';
 import { isStaleBuildError, reloadForStaleBuild } from '@/lib/stale-build';
 import { useAxes } from './chrome/axes';
-import { BUSINESS_IDS, businessName } from './content/businesses';
-import { ArcRibbon } from './scene/arc/ArcRibbon';
+import { businessName } from './content/businesses';
+import type { BusinessId } from './content/businesses';
 import { Ink } from './ink/Ink';
 import { Panel } from './tape/Panel';
 import { Tape } from './tape/Tape';
 import { CapLink } from './ui/CapLink';
 import { Cta } from './ui/Cta';
 
-/** The six businesses on the company arc, named in a row under it. Pointing at a name raises its station. */
+/** The six businesses in the order of the company arc, as the Businesses chapter shows them. */
+const ARC_ORDER: BusinessId[] = [
+  'venture-capital',
+  'corporate-banking',
+  'investment-banking',
+  'markets',
+  'management-consulting',
+  'private-equity',
+];
+
+/** The six businesses as plain links, so a reader who lands here has somewhere to go. */
 function Businesses() {
   const { t } = useTranslation('c-rmh-capital');
-  const [at, setAt] = useState<number | undefined>(undefined);
-  const leave = () => setAt(undefined);
   return (
-    <section className="rc-status-where" aria-labelledby="rc-status-where-title">
-      <h2 className="rc-t-head rc-status-where-title" id="rc-status-where-title">
-        {t('ax-status-404-businesses', { defaultValue: 'Our businesses' })}
-      </h2>
-      <div className="rc-status-ribbon">
-        <ArcRibbon
-          className="rc-scene--fill"
-          current={at}
-          p={at === undefined ? 0.5 : at / (BUSINESS_IDS.length - 1)}
-          distance={2.4}
-        />
-      </div>
-      <ol className="rc-status-stations">
-        {BUSINESS_IDS.map((id, i) => (
-          <li key={id} className="rc-status-station" data-on={at === i ? '' : undefined}>
-            <CapLink
-              to={`/rmh-capital/businesses/${id}`}
-              className="rc-status-station-link rc-t-small"
-              onPointerEnter={() => setAt(i)}
-              onPointerLeave={leave}
-              onFocus={() => setAt(i)}
-              onBlur={leave}
-            >
+    <nav className="rc-status-where" aria-label={t('ax-status-404-businesses', { defaultValue: 'Our businesses' })}>
+      <ul className="rc-status-links">
+        {ARC_ORDER.map((id) => (
+          <li key={id}>
+            <CapLink to={`/rmh-capital/businesses/${id}`} className="rc-status-link rc-link">
               {businessName(t, id)}
             </CapLink>
           </li>
         ))}
-      </ol>
-    </section>
+      </ul>
+    </nav>
   );
 }
 
-/** The one screen both pages share: the heading block on the start side, the businesses on the arc on the end side. */
+/** The one screen both pages share: the heading, its line and the buttons, then the six businesses. */
 function StatusScreen({ tick, alert, children }: { tick: string; alert?: boolean; children: ReactNode }) {
   return (
     <Panel size="screen" className="rc-status" labelledBy="rc-status-title" tick={tick}>

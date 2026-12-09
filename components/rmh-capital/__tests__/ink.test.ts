@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_PALETTE, composite, contrast, parseColor, worstContrast } from '../ink/palette';
+import {
+  DEFAULT_PALETTE,
+  PULL,
+  composite,
+  contrast,
+  falloff,
+  parseColor,
+  pulledMix,
+  reactedColor,
+  worstContrast,
+  worstReactedContrast,
+} from '../ink/palette';
+import { HOLD, REACH_MIN, easeTo, pointerSettling, pointerWants, reachPx, stepPointer } from '../ink/pointer';
 import {
   BLEED_EM,
   blendSafe,
@@ -11,7 +23,7 @@ import {
   paintsGround,
   runFrame,
 } from '../ink/registry';
-import { FIELD_LOOK, HERO_LOOK } from '../ink/shaders';
+import { FIELD_LOOK, HERO_LOOK, INK_FRAGMENT } from '../ink/shaders';
 
 describe('ink palette parsing', () => {
   it('reads hex in every length', () => {
@@ -158,5 +170,106 @@ describe('ink blend safety', () => {
     expect(blendSafe([{ ...plain, position: 'sticky' }, panel])).toBe(false);
     expect(blendSafe([{ ...plain, transform: 'matrix(1, 0, 0, 1, 0, 4)' }, panel])).toBe(false);
     expect(blendSafe([plain, plain])).toBe(true);
+  });
+});
+
+describe('ink pointer pull', () => {
+  const { paper, deep, grounds } = DEFAULT_PALETTE;
+  it('falls off smoothly: all at the pointer, nothing from one radius out', () => {
+    expect(falloff(0)).toBe(1);
+    expect(falloff(1)).toBe(0);
+    expect(falloff(3)).toBe(0);
+    expect(falloff(0.5)).toBeCloseTo(0.5, 6);
+    let prev = 1;
+    for (let d = 0.05; d <= 1; d += 0.05) {
+      const f = falloff(d);
+      expect(f).toBeLessThanOrEqual(prev);
+      prev = f;
+    }
+  });
+  it('moves the mix toward the palette point and leaves it alone at zero pull', () => {
+    expect(pulledMix(0.2, 0.1, 0)).toEqual([0.2, 0.1]);
+    expect(pulledMix(0.2, 0.1, 1)).toEqual([PULL.x, PULL.z]);
+    const [x, z] = pulledMix(0.6, 0.4, 0.5);
+    expect(Math.abs(x - PULL.x)).toBeLessThan(0.6);
+    expect(Math.abs(z - PULL.z)).toBeLessThan(0.4);
+    expect(x).toBeCloseTo((0.6 + PULL.x) / 2, 6);
+    // never leaves 0..1, whatever k is
+    for (const k of [-1, 2]) for (const v of pulledMix(0.9, 0.9, k)) expect(v >= 0 && v <= 1).toBe(true);
+  });
+  it('writes the same point into the shader', () => {
+    expect(INK_FRAGMENT).toContain(PULL.x.toFixed(3));
+    expect(INK_FRAGMENT).toContain(PULL.z.toFixed(3));
+  });
+  it('keeps 4.5:1 on paper and the tint for every pull strength: a shift inside the palette, never toward white', () => {
+    for (const look of [FIELD_LOOK, HERO_LOOK]) {
+      expect(worstReactedContrast(paper, grounds.paper, 'multiply', look.light).min).toBeGreaterThanOrEqual(4.5);
+      expect(worstReactedContrast(paper, grounds.tint, 'multiply', look.light).min).toBeGreaterThanOrEqual(4.5);
+      expect(worstReactedContrast(deep, grounds.deep, 'screen', look.light).min).toBeGreaterThanOrEqual(4.5);
+    }
+    // On paper the reacted colour is never lighter than the palette's lightest mix.
+    for (const k of [0, 0.5, 1]) {
+      const c = reactedColor(paper, 0.5, 0.5, FIELD_LOOK.light, k, false);
+      expect(contrast(composite([Math.round(c[0]), Math.round(c[1]), Math.round(c[2])], grounds.paper, 'multiply'), grounds.paper)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+  it('may brighten on deep: more contrast, never less', () => {
+    const base = worstContrast(deep, grounds.deep, 'screen', FIELD_LOOK.light).min;
+    expect(worstReactedContrast(deep, grounds.deep, 'screen', FIELD_LOOK.light).min).toBeGreaterThanOrEqual(base - 1e-9);
+  });
+});
+
+describe('ink pointer follow', () => {
+  const rest = { x: 0, y: 0, pull: 0 };
+  it('reaches a third of the width, never less than the floor', () => {
+    expect(reachPx(1600)).toBeCloseTo(528, 6);
+    expect(reachPx(390)).toBe(REACH_MIN);
+  });
+  it('pulls only while the pointer is in the window and has moved lately', () => {
+    const s = { x: 400, y: 300, at: 1000, gone: false };
+    expect(pointerWants(s, 1000 + HOLD - 1)).toBe(true);
+    expect(pointerWants(s, 1000 + HOLD + 1)).toBe(false);
+    expect(pointerWants({ ...s, gone: true }, 1100)).toBe(false);
+    expect(pointerWants({ x: -1, y: -1, at: 0, gone: false }, 100)).toBe(false);
+  });
+  it('starts at the pointer, then eases after it', () => {
+    const s = { x: 400, y: 300, at: 1000, gone: false };
+    const a = stepPointer(rest, s, 1010, 1 / 60);
+    expect([a.x, a.y]).toEqual([400, 300]);
+    expect(a.pull).toBeGreaterThan(0);
+    const moved = { ...s, x: 1000, at: 1100 };
+    const b = stepPointer(a, moved, 1110, 1 / 60);
+    expect(b.x).toBeGreaterThan(400);
+    expect(b.x).toBeLessThan(1000);
+    let c = b;
+    for (let i = 0; i < 120; i++) c = stepPointer(c, { ...moved, at: 1100 + i * 16 }, 1110 + i * 16, 1 / 60);
+    expect(c.x).toBeCloseTo(1000, 0);
+    expect(c.pull).toBeGreaterThan(0.99);
+  });
+  it('lets go after the hold and settles at nothing', () => {
+    const s = { x: 400, y: 300, at: 1000, gone: false };
+    let st = stepPointer(rest, s, 1010, 1 / 60);
+    for (let i = 0; i < 60; i++) st = stepPointer(st, s, 1010 + i * 16, 1 / 60);
+    expect(st.pull).toBeGreaterThan(0.9);
+    const later = 1000 + HOLD + 50;
+    expect(pointerSettling(st, s, later)).toBe(true);
+    for (let i = 0; i < 400; i++) st = stepPointer(st, s, later + i * 16, 1 / 60);
+    expect(st.pull).toBe(0);
+    expect(pointerSettling(st, s, later + 9000)).toBe(false);
+  });
+  it('lets go at once when the pointer leaves, and a fresh move does not sweep in from the old place', () => {
+    const s = { x: 400, y: 300, at: 1000, gone: false };
+    let st = stepPointer(rest, s, 1010, 1 / 60);
+    for (let i = 0; i < 40; i++) st = stepPointer(st, s, 1010 + i * 16, 1 / 60);
+    const off = { ...s, gone: true };
+    expect(pointerSettling(st, off, 1700)).toBe(true);
+    for (let i = 0; i < 400; i++) st = stepPointer(st, off, 1700 + i * 16, 1 / 60);
+    expect(st.pull).toBe(0);
+    const back = stepPointer(st, { x: 1500, y: 800, at: 9000, gone: false }, 9010, 1 / 60);
+    expect([back.x, back.y]).toEqual([1500, 800]);
+  });
+  it('eases toward a target at the rate of its time constant', () => {
+    expect(easeTo(0, 1, 0.1, 0.1)).toBeCloseTo(1 - Math.exp(-1), 6);
+    expect(easeTo(5, 5, 0.1, 0.1)).toBe(5);
   });
 });

@@ -29,6 +29,8 @@ export const INQUIRY_TYPES = [
   'Markets',
   'Corporate Banking',
   'Venture Capital',
+  'Management Consulting',
+  'Private Equity',
   'Careers',
   'Media',
   'General Inquiry',
@@ -50,6 +52,10 @@ export function inquiryLabel(t: CapT, x: InquiryType): string {
       return t('inquiry-corporate-banking', { ns: 'c-rmh-capital', defaultValue: 'Corporate Banking' });
     case 'Venture Capital':
       return t('inquiry-venture-capital', { ns: 'c-rmh-capital', defaultValue: 'Venture Capital' });
+    case 'Management Consulting':
+      return t('inquiry-management-consulting', { ns: 'c-rmh-capital', defaultValue: 'Management Consulting' });
+    case 'Private Equity':
+      return t('inquiry-private-equity', { ns: 'c-rmh-capital', defaultValue: 'Private Equity' });
     case 'Careers':
       return t('inquiry-careers', { ns: 'c-rmh-capital', defaultValue: 'Careers' });
     case 'Media':
@@ -68,6 +74,9 @@ const OFFICE_AXIS = [
   { id: 'sg', lon: 104, zone: 'Asia/Singapore', plate: 'office-singapore' },
 ] as const satisfies readonly { id: OfficeId; lon: number; zone: string; plate: PlateName }[];
 const OFFICE_IDS: readonly OfficeId[] = OFFICE_AXIS.map((o) => o.id);
+/** The form's place on the axis on a short phone, where it is two screens wide and the rail names each (east of every office). */
+const FORM_X = 180;
+const SHORT_PHONE = '(max-width: 819px) and (max-height: 700px)';
 
 /** The time in a zone, formatted for the reader's language; empty until the page has mounted. */
 function useClocks() {
@@ -100,6 +109,17 @@ export default function ContactPage({ initialType }: { initialType?: string }) {
   const [sent, setSent] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   const clock = useClocks();
+  // A short phone shows the form in two stops (styles/contact.css); only there does the panel take an axis value, so the
+  // rail can name the second stop. Everywhere else the panel is exactly what it was.
+  const [shortPhone, setShortPhone] = useState(false);
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia(SHORT_PHONE);
+    const on = () => setShortPhone(mq.matches);
+    on();
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
   const successRef = useRef<HTMLParagraphElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -189,6 +209,7 @@ export default function ContactPage({ initialType }: { initialType?: string }) {
     ) : null;
   };
 
+  const officesName = t('ax-contact-offices', { defaultValue: 'Our offices' });
   const offices = [
     {
       ...OFFICE_AXIS[0],
@@ -216,10 +237,24 @@ export default function ContactPage({ initialType }: { initialType?: string }) {
     },
   ];
   /** The rail prints the nearest office to the marker: west of New York and London's midpoint, and so on. */
-  const nearest = (x: number) => offices[x < -37 ? 0 : x < 52 ? 1 : 2]!.city;
+  const nearest = (x: number) => {
+    if (x >= FORM_X - 30) {
+      // The form on a short phone: its second screen holds the message and the button.
+      const panel = document.querySelector<HTMLElement>('.rc-contact-formpanel');
+      const sc = panel?.closest<HTMLElement>('[data-rc-scroller]');
+      if (panel && sc) {
+        const pr = panel.getBoundingClientRect();
+        const sr = sc.getBoundingClientRect();
+        const into = getComputedStyle(sc).direction === 'rtl' ? pr.right - sr.right : sr.left - pr.left;
+        if (into > sr.width * 0.5) return messageName;
+      }
+      return writeName;
+    }
+    return offices[x < -37 ? 0 : x < 52 ? 1 : 2]!.city;
+  };
   const current = useTapeState((s) => s.stacks[OFFICES_STACK_ID]?.current ?? 0);
-  const officesName = t('ax-contact-offices', { defaultValue: 'Our offices' });
   const writeName = t('ax-contact-write', { defaultValue: 'Write to us' });
+  const messageName = t('ax-contact-message-r5', { defaultValue: 'Your message' });
 
   return (
     <Tape axis={{ label: axes.contact, readout: nearest }}>
@@ -234,8 +269,8 @@ export default function ContactPage({ initialType }: { initialType?: string }) {
         </Ink>
         <div className="rc-contact-lead-foot">
           <p className="rc-contact-lede">
-            {t('ax-contact-lede-b', {
-              defaultValue: 'Tell us what you are working on and we will send your message to the people who can help.',
+            {t('ax-contact-lede-b-r3', {
+              defaultValue: 'One call reaches all six businesses.',
             })}
           </p>
           <dl className="rc-contact-mail">
@@ -318,7 +353,12 @@ export default function ContactPage({ initialType }: { initialType?: string }) {
       </Stack>
 
       {/* 3. The inquiry form */}
-      <Panel className="rc-contact-formpanel" labelledBy="rc-contact-form-title" tick={writeName}>
+      <Panel
+        className="rc-contact-formpanel"
+        labelledBy="rc-contact-form-title"
+        tick={writeName}
+        x={shortPhone ? FORM_X : undefined}
+      >
         <form
           className="rc-contact-form"
           id="inquiry-form"

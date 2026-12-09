@@ -34,7 +34,7 @@
  *   run position that shows the target;
  * - the tape carries `data-rc-pinned` while any stack is mid-run and `data-rc-end` once the marker is over the end
  *   panel (logical positions, so RTL is right), and `data-moving` while a move eases;
- * - every update writes `tapeStore` (tape/store.ts) for the ink, scenes, minimap and crosshair; unmount resets it;
+ * - every update writes `tapeStore` (tape/store.ts) for the ink, scenes and the bottom bar; unmount resets it;
  * - the company arc and anything with `.rc-draw` get `data-rc-seen` once 30% in view, so their drawing is a timed
  *   transition (styles/motion.css), never a scrub that can rest half-drawn;
  * - on a tape of chapters (tape/Chapter.tsx) it measures each chapter, finds the one under the marker, reads that
@@ -85,6 +85,17 @@ import {
   skipsBlocks,
   stackShifts,
   stackHeld,
+  stackTail,
+  groundEdges,
+  endSettle,
+  groundSnaps,
+  stackHold,
+  stackKeeps,
+  mergeStops,
+  restPadding,
+  nearestStop,
+  itemStops,
+  stackTravel,
   footCut,
   ITEM_LEAD,
   currentAt,
@@ -135,11 +146,16 @@ export interface TapeControls {
   jump: (scrollLeft: number) => void;
   /**
    * Moves the tape to a logical position: eased like a wheel move, or at once with `instant` (a drag on the
-   * minimap, which then follows the pointer exactly).
+   * bar's dot, which then follows the pointer exactly).
    */
   to: (pos: number, instant?: boolean) => void;
-  /** One stop on or back, or to an end, as the rail's buttons and the keys do (the minimap's keys). */
+  /** One stop on or back, or to an end, as the bar's buttons and the keys do. */
   step: (kind: 'next' | 'previous' | 'start' | 'end') => void;
+  /**
+   * The rest nearest to a logical position (the places Forward visits, the same list `tapeStore.get().rests` holds):
+   * where a press or the release of a drag on the bar's track settles.
+   */
+  nearest: (pos: number) => number;
   /**
    * What the rail would read if the marker stood `offset` px from the screen's inline start: the axis value there, or
    * the name of the panel there (the crosshair).
@@ -169,18 +185,22 @@ const COARSE = '(pointer: coarse)';
 const PANEL_STEP = 64;
 /** Room kept between a focused element and the screen's sides. */
 const FOCUS_MARGIN = 32;
-/** Room kept between a focused element and a stack window's edges: past its 56px foot fade. */
+/** Room kept between a focused element and a stack window's edges: past its 32px foot fade. */
 const STACK_FOCUS_MARGIN = 72;
 /** Tape px per px of column movement in a `column` or `scenes` stack: one wheel pixel moves the text one pixel. */
 const STACK_K = 1;
 /** Run per card in a `cards` stack: at least 480px, or half a screen. */
 const CARD_RUN = (viewport: number) => Math.max(480, viewport * 0.5);
 /** The fade at the foot of a pinned stack's window, px (styles/stack.css: the column's foot padding). */
-const STACK_FOOT = 56;
+const STACK_FOOT = 32;
+/** How long without a wheel event counts as the reader having stopped, ms. */
+const WHEEL_IDLE = 150;
 /** Text the reading-edge rule skips: hidden from everyone, or a tick label the live tape does not print. */
 const NOT_READ = '[aria-hidden="true"], .rc-tick, .rc-visually-hidden, script, style';
 /** Things kept whole as one box: pictures, figures, 3D scenes, tickets, and anything a page marks `data-rc-block`. */
 const READING_BOXES = ':is(img, figure, [data-rc-scene], [data-rc-block], .rc-deals-slip)';
+/** A transaction's ticket: kept whole with the page's padding to spare. */
+const TICKET = '.rc-deals-slip';
 /** Lines closer than this along the tape belong to one block (the same column). */
 const BLOCK_JOIN = 12;
 
@@ -217,12 +237,16 @@ interface StackRef {
   current: number;
   /** The window-relative top of the item the window's foot cuts (hidden whole), or -1 for none. */
   cut: number;
+  /** Native mode: where the box is masked from at a rest (above the item's top rule), or -1 for none. */
+  headCut: number;
 }
 
 /** Native mode: a rest of a stack's own box (its scroll) and the item read there. */
 interface NativeRest {
   top: number;
   item: number;
+  /** The first item after the ones this rest shows (the next rest's head): the box hides it, so no item shows twice. */
+  until?: number;
 }
 
 /**
@@ -342,17 +366,31 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
         let over = 0;
         let run = 0;
         let shifts: number[] | undefined;
+        let tail = 0;
+        let hold = 0;
+        let gap = 0;
+        let keep: boolean[] | undefined;
         const winH = win?.clientHeight ?? 0;
+        // A drawing or scene in the aside follows the current item: each trailing item keeps a stop of its own.
+        const stage = el.dataset.rcStack === 'scenes' || !!el.querySelector('.rc-stack-head :is(svg, canvas, img, picture, [data-rc-scene])');
         if (pinned && col && win) {
           if (cards) {
-            run = items.length > 1 ? Math.round((items.length - 1) * CARD_RUN(viewport)) : 0;
-            over = run;
+            over = items.length > 1 ? Math.round((items.length - 1) * CARD_RUN(viewport)) : 0;
+            run = over;
           } else {
             // Every item heads the window at its stop, the last ones read together once they fit it (tape-math).
             const geo = items.map((it) => ({ top: it.offsetTop, h: it.offsetHeight }));
             shifts = stackShifts(geo, col.offsetHeight, winH, STACK_FOOT);
             over = stackOver(col.offsetHeight, winH, shifts[shifts.length - 1] ?? 0, stackHeld(shifts));
             run = Math.round(over * STACK_K);
+            tail = stackTail(shifts);
+            // A stage (a drawing that follows the item) shows each item in turn: every item keeps its stop.
+            if (!stage) keep = stackKeeps(geo, shifts, winH, STACK_FOOT);
+          }
+          // The frame stays pinned after the last item is current, so its stage finishes before the page moves on.
+          if (run > 0) {
+            ({ hold, gap } = stackHold(tail, viewport, stage));
+            run += hold;
           }
         }
         const runPx = `${run}px`;
@@ -379,6 +417,11 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
           win: winH,
           cards,
           shifts,
+          hold,
+          tail,
+          gap,
+          stage,
+          keep,
           items: items.map((it, i) => {
             const xs = it.dataset.x;
             return {
@@ -399,9 +442,13 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
         const frameTop = frame?.offsetTop ?? 0;
         const ntops = pinned ? [] : items.map((it) => frameTop + it.offsetTop);
         const fcs = pinned || !frame ? null : getComputedStyle(frame);
-        const npad = fcs ? parseFloat(fcs.paddingBlockStart) || 0 : 0;
+        // A stage stays pinned at the top of the box while the items change under it (styles/stack.css): every item
+        // then rests where the first one sits at the box's start, directly under the stage.
+        const stuck =
+          !!fcs && stage && items.length > 1 && getComputedStyle(el.querySelector('.rc-stack-aside') ?? el).position === 'sticky';
+        const npad = stuck ? (ntops[0] ?? 0) : fcs ? parseFloat(fcs.paddingBlockStart) || 0 : 0;
         // The box's clear view: below the top bar's fade, above the foot's (the rail and its flag; styles/stack.css).
-        const nslack = fcs ? Math.max(0, npad - (parseFloat(fcs.getPropertyValue('--rc-bt')) || 0) - 24) : 0;
+        const nslack = fcs && !stuck ? Math.max(0, npad - (parseFloat(fcs.getPropertyValue('--rc-bt')) || 0) - 24) : 0;
         const nroom = fcs ? el.clientHeight - (parseFloat(fcs.paddingBlockEnd) || 0) - 20 : 0;
         const nparts = pinned
           ? []
@@ -435,6 +482,7 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
           sp: old?.sp ?? -1,
           current: old?.current ?? -1,
           cut: old?.cut ?? -1,
+          headCut: old?.headCut ?? -1,
         };
       });
       // Native mode: tail room under the column (styles/stack.css) so the last rests can head the box too, rather than
@@ -450,6 +498,8 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
         if (tail > 0) s.el.style.setProperty('--rc-tail', `${tail}px`);
         else s.el.style.removeProperty('--rc-tail');
       }
+      // W7DEBUG
+      (window as unknown as Record<string, unknown>).__rcn = stacks.map((s) => ({ id: s.id, pinned: s.pinned, ntops: s.ntops, heights: s.heights, nroom: s.nroom, npad: s.npad, nslack: s.nslack, max: nativeMax(s), rests: nativeRests(s) }));
       return changed;
     };
 
@@ -471,6 +521,10 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
     let pages: Pages[] = [];
     /** The reading blocks (logical px), for the reading-edge rule on stops and on page moves. */
     let blocks: Block[] = [];
+    /** Of those, the boxes (pictures, tickets): a merge of two stops never loses one that was whole. */
+    const boxes: Block[] = [];
+    /** Of those, the tickets, each with the page's inline padding beside it: [start, end, padding]. */
+    let tickets: [number, number, number][] = [];
     /** A page move cut short by the reach lands where no text is cut (tape-math `cleanStop`). */
     const settle: Settle = (at, lo, hi, far) => {
       const near = cleanStop(at, lo, hi, viewport, blocks);
@@ -512,7 +566,13 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
         if (!s) return null;
         const item = Math.min(place.item, s.items.length - 1);
         if (s.pinned && place.pinned && s.mark.over > 0)
-          return s.mark.start + clampTravel((itemTranslate(s.mark, item) + place.d) / s.mark.over, 0, 1) * s.mark.run;
+        {
+          const to =
+            s.mark.start +
+            clampTravel((itemTranslate(s.mark, item) + place.d) / s.mark.over, 0, 1) * stackTravel(s.mark);
+          // An item that stops in the hold keeps its own stop rather than the travel's end.
+          return item > 0 && itemStop(s.mark, item) > to + 0.5 && place.d <= 0.5 ? itemStop(s.mark, item) : to;
+        }
         // Across the pinned/native threshold: the item itself, at its stop or at the top of the stack's own scroll.
         if (s.pinned) return itemStop(s.mark, item);
         // Native before and after: the stack's own scroll already holds the place.
@@ -545,36 +605,90 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
     /** Native mode: what the stack's own box can scroll. */
     const nativeMax = (s: StackRef): number => Math.max(0, s.el.scrollHeight - s.el.clientHeight);
     /**
-     * Native mode: every rest of the stack's own box, in order, from its start (the aside heads it, item 0 read).
-     * Each item rests at the top; an item still too tall for the room rests again where its first block the foot would
-     * cut heads the box, so all of it is read; the first item has a rest of its own where its end is under the foot at
-     * the start. Rests that meet (at the end of what the box can scroll) are one, read as the last item. `cap`
-     * (Infinity) gives the rests the box would need, for its tail room.
+     * Native mode: every rest of the stack's own box, in order, from its start (the aside heads it, item 0 read). The
+     * box pages through its items: each rest after the first heads the first item the rest before it did not show
+     * whole, with its top rule under the top bar and nothing of the item before it above it; items that are whole
+     * already have no rest of their own, so no press moves the box by one row. An item still too tall for the room
+     * rests again where its first block the foot would cut heads the box, so all of it is read. The last rest shows two
+     * items where the last two fit together, never one short item over an empty box. `cap` (Infinity) gives the rests
+     * the box would need, for its tail room.
      */
     const nativeRests = (s: StackRef, cap = nativeMax(s)): NativeRest[] => {
       const out: NativeRest[] = [{ top: 0, item: 0 }];
       const clear = Math.max(0, s.npad - s.nslack);
+      const n = s.ntops.length;
       const add = (to: number, item: number) => {
         const top = clampTravel(to, 0, cap);
         const last = out[out.length - 1]!;
         if (Math.abs(top - last.top) < 2) last.item = Math.max(last.item, item);
         else if (top > last.top) out.push({ top, item });
       };
-      for (let i = 0; i < s.ntops.length; i += 1) {
-        const start = s.ntops[i]!;
-        const h = s.heights[i] ?? 0;
-        if (i > 0 || start + h > s.nroom + 1) add(nativeRest(s, i, cap), i);
-        let at = nativeRest(s, i, Infinity);
-        // The item's blocks, item-relative: the first one the foot cuts at this rest heads the next one.
-        // (An end a few px into the foot's fade, a control's edge, is not worth a rest.)
-        for (let n = 0; n < 8 && start + h - at > s.nroom + 8; n += 1) {
-          // It heads the box's clear view, so the block before it is under the top bar's fade, not cut by it.
-          const part = (s.nparts[i] ?? []).find(([t, b]) => start + t - at > clear + 1 && start + b - at > s.nroom + 1);
-          if (!part) break;
-          at = start + part[0] - clear;
-          add(at, i);
+      const end = (i: number) => s.ntops[i]! + (s.heights[i] ?? 0);
+      if (s.mark.stage) {
+        // A drawing that follows the current item (History's years): every item rests at the top in turn.
+        for (let i = 0; i < n; i += 1) {
+          const start = s.ntops[i]!;
+          const h = s.heights[i] ?? 0;
+          if (i > 0 || start + h > s.nroom + 1) add(nativeRest(s, i, cap), i);
+          let at = nativeRest(s, i, Infinity);
+          for (let k = 0; k < 8 && start + h - at > s.nroom + 8; k += 1) {
+            const part = (s.nparts[i] ?? []).find(([t, b]) => start + t - at > clear + 1 && start + b - at > s.nroom + 1);
+            if (!part) break;
+            at = start + part[0] - clear;
+            add(at, i);
+          }
         }
+        return out;
       }
+      let head = 0;
+      let at = 0;
+      // Whether the box has been moved to put `head` at its top (the first item is read from the box's start).
+      let headed = false;
+      for (let guard = 0; guard < n * 8 && head < n; guard += 1) {
+        // The first item from the head on that the box at `at` does not show whole.
+        let u = -1;
+        for (let i = head; i < n; i += 1)
+          if (end(i) - at > s.nroom + 8) {
+            u = i;
+            break;
+          }
+        if (u < 0) break;
+        if (u === head && headed) {
+          // The head itself runs past the foot (taller than the room): its first block the foot cuts heads the box.
+          const start = s.ntops[u]!;
+          const part = (s.nparts[u] ?? []).find(([t, b]) => start + t - at > clear + 1 && start + b - at > s.nroom + 1);
+          if (part) {
+            at = start + part[0] - clear;
+            add(at, u);
+          } else {
+            head = u + 1;
+            headed = false;
+          }
+          continue;
+        }
+        at = nativeRest(s, u, Infinity);
+        add(at, u);
+        head = u;
+        headed = true;
+      }
+      // The last rest alone would leave the box mostly empty: the items the rest before it ends with move to it while
+      // both fill more (an item shows once, so the rest before hides them: `until`).
+      const room = s.nroom - clear;
+      const fill = (b: number, at: number) => (end(b) - at - clear) / room;
+      for (let guard = 0; guard < n && out.length > 1; guard += 1) {
+        const L = out[out.length - 1]!;
+        const P = out[out.length - 2]!;
+        const hd = L.item - 1;
+        if (hd <= P.item || L.item === P.item) break;
+        const atL = nativeRest(s, hd, Infinity);
+        if (end(n - 1) - atL > s.nroom + 8 || atL <= P.top + 2) break;
+        const before = Math.min(fill(L.item - 1, P.top), fill(n - 1, nativeRest(s, L.item, Infinity)));
+        const after = Math.min(fill(hd - 1, P.top), fill(n - 1, atL));
+        if (after <= before + 0.02) break;
+        L.item = hd;
+        L.top = clampTravel(atL, 0, cap);
+      }
+      for (let k = 0; k + 1 < out.length; k += 1) if (out[k + 1]!.item > out[k]!.item) out[k]!.until = out[k + 1]!.item;
       return out;
     };
     /**
@@ -585,7 +699,10 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
       for (const c of Array.from(el.children)) {
         const r = c.getBoundingClientRect();
         if (r.height < 1 || r.bottom - boxTop <= limit + 1) continue;
-        const inner = c.children.length ? firstCut(c, boxTop, limit) : -1;
+        // Into a block that holds blocks (a row, a list), never into the inline runs of one paragraph: a paragraph the
+        // foot cuts is hidden from its first line, not from a span in its middle.
+        const holdsBlocks = Array.from(c.children).some((k) => !/^inline/.test(getComputedStyle(k).display));
+        const inner = holdsBlocks ? firstCut(c, boxTop, limit) : -1;
         return inner >= 0 ? inner : r.top - boxTop;
       }
       return -1;
@@ -598,8 +715,20 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
      */
     const nativeCut = (s: StackRef) => {
       let c = -1;
+      let hc = -1;
       const top = s.el.scrollTop;
       const atWant = s.want >= 0 && Math.abs(s.wantTop - top) < 2;
+      // At a rest that heads an item, nothing of the item before it shows above its top rule (not a sliced last line
+      // under the top bar): the box is masked down to the rule.
+      if (atWant && s.want > 0 && top >= 1 && !s.mark.stage) {
+        const t = s.ntops[s.want]! - top;
+        if (t >= Math.max(0, s.npad - s.nslack) - 1) hc = Math.round(t) - 8;
+      }
+      if (hc !== s.headCut) {
+        s.headCut = hc;
+        if (hc < 0) s.el.style.removeProperty('--rc-head');
+        else s.el.style.setProperty('--rc-head', `${hc}px`);
+      }
       if (atWant || top < 1) {
         // At the box's start the first item is the one read (the aside heads the box above it).
         const read = atWant ? s.want : 0;
@@ -609,7 +738,7 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
           const t = s.ntops[i]! - top;
           const h = s.heights[i] ?? 0;
           if (t >= s.el.clientHeight) break;
-          if (t + h <= s.nroom + 1) continue;
+          if (t + h <= s.nroom + 8) continue;
           // The item a rest sent the box to heads it: never cut into it (one taller than the room reads on by hand).
           if (atWant && i <= read) break;
           if (i > read && h <= s.nroom - clear) c = Math.round(t);
@@ -619,6 +748,15 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
             if (at > Math.max(t, clear) + 1) c = Math.round(at);
           }
           break;
+        }
+      }
+      // An item that belongs to the next rest is not shown at this one, even where it would fit (it shows once).
+      if (atWant || top < 1) {
+        const own = nativeRests(s);
+        const r = own.find((x) => Math.abs(x.top - top) < 2);
+        if (r?.until !== undefined) {
+          const t = Math.round(s.ntops[r.until]! - top);
+          if (t > 0 && t < s.el.clientHeight && (c < 0 || t < c)) c = t;
         }
       }
       if (c === s.cut) return;
@@ -653,7 +791,11 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
         const f0 = frame ? logicalStart(frame.getBoundingClientRect()) : s.mark.start;
         const o = s.mark.start - f0;
         out.push([a + o, b + o]);
-        if (s.mark.run > 0) out.push([a + o + s.mark.run, b + o + s.mark.run]);
+        // The frame is as whole at every stop it rests at: the column's travel end (the last item's stop), and the
+        // run's end where an item stops there (a stage's last item). Not at a run's end that no stop is at (the hold after the last item).
+        const t = stackTravel(s.mark);
+        if (s.mark.run > 0 && ((s.mark.hold ?? 0) === 0 || ((s.mark.tail ?? 0) > 0 && s.mark.stage))) out.push([a + o + s.mark.run, b + o + s.mark.run]);
+        if ((s.mark.hold ?? 0) > 0 && t > 0) out.push([a + o + t, b + o + t]);
       };
       // A box that scrolls sideways inside a panel (a row of tickets) shows only its own width: what it clips is read
       // by scrolling it, not the tape, so a block is held to the part its nearest such box shows.
@@ -681,13 +823,22 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
         const hi = Math.min(b, c[1]);
         return hi - lo >= 2 ? [lo, hi] : null;
       };
+      tickets = [];
       for (const el of track.querySelectorAll<HTMLElement>(READING_BOXES)) {
         if (el.closest('[aria-hidden="true"], .rc-tick')) continue;
         const r = el.getBoundingClientRect();
         if (r.width < 2 || r.height < 2) continue;
         const a = logicalStart(r);
         const h = held(el, a, a + r.width);
-        if (h) place(el, h[0], h[1]);
+        if (h) {
+          const before = out.length;
+          place(el, h[0], h[1]);
+          // A ticket also rests the page's inline padding from the screen's inline start (tape-math `restPadding`).
+          if (el.matches(TICKET)) {
+            const pad = parseFloat(getComputedStyle(el.closest('[data-rc-panel]') ?? el).paddingInlineStart) || 0;
+            for (const b of out.slice(before)) tickets.push([b[0], b[1], pad]);
+          }
+        }
       }
       // Every run of visible text, line by line; its lines joined into columns, so a paragraph in a multi-column
       // article is one block per column.
@@ -813,7 +964,9 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
       // Stacks first, then the panels: writing --rc-run changed every later panel's start.
       max = maxScroll(scroller.scrollWidth, viewport);
       trackRect = track.getBoundingClientRect();
-      panelEls = Array.from(track.querySelectorAll<HTMLElement>('[data-rc-panel]'));
+      // A panel with no width is a layer laid over the tape (a drawing that follows the screen), not a place on it: its
+      // start moves with the scroll, so counting it would reorder every stop after it.
+      panelEls = Array.from(track.querySelectorAll<HTMLElement>('[data-rc-panel]')).filter((el) => el.offsetWidth >= 1);
       endEl = track.querySelector<HTMLElement>('[data-rc-end-panel]');
       const stackIndex = new Map(stacks.map((s, i) => [s.el, i]));
       panels = panelEls.map((el) => {
@@ -958,6 +1111,20 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
       panels.forEach((p, i) => {
         if (p.stop && p.stack !== undefined) panelStops[i] = clampTravel(p.start, 0, max);
       });
+      // Stops a quarter of a screen apart or less are one place (Forward must always change the screen). A stack's are
+      // never merged away; a panel whose stop is given up rests at the one kept.
+      const fixed = [
+        ...panels.flatMap((p) => (p.stop && p.stack !== undefined ? [clampTravel(p.start, 0, max)] : [])),
+        ...liveStacks().flatMap((m) => itemStops(m).map((x) => clampTravel(x, 0, max))),
+      ];
+      const merged = mergeStops(stops, fixed, viewport, blocks, boxes);
+      // A ticket at a rest sits the page's padding from the screen's inline start, not a gutter's width.
+      const kept = restPadding(merged, fixed, viewport, blocks, boxes, tickets);
+      if (merged.length !== stops.length || kept.some((x, i) => x !== merged[i])) {
+        // A panel whose stop was merged into another's, or moved, rests at the place that stop went to.
+        panelStops = panelStops.map((x) => (Number.isFinite(x) ? kept[merged.indexOf(nearestStop(merged, x))]! : x));
+        stops = kept;
+      }
       // Touch snaps to the stops themselves: a stop moved off its panel's start moves the panel's snap point with it.
       panelEls.forEach((el, i) => {
         const st = panelStops[i]!;
@@ -971,14 +1138,50 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
         for (const el of track.querySelectorAll<HTMLElement>('[data-rc-panel] *')) {
           const cs = getComputedStyle(el);
           if (cs.scrollSnapAlign === 'none' || !cs.scrollSnapAlign || el.closest('[data-rc-stack]')) continue;
+          // A row that scrolls sideways inside a panel (a row of tickets) snaps its own items, not the tape.
+          let inRow = false;
+          for (let a = el.parentElement; a && a !== track && !inRow; a = a.parentElement) {
+            if (a.hasAttribute('data-rc-panel')) break;
+            const ox = getComputedStyle(a).overflowX;
+            inRow = ox === 'auto' || ox === 'scroll';
+          }
+          if (inRow) continue;
           const r = el.getBoundingClientRect();
           if (r.width < 1) continue;
           const at = logicalStart(r) - (parseFloat(cs.scrollMarginInlineStart) || 0);
           // One a hair from a stop is that stop.
           if (at > 0 && at < max && !stops.some((st) => Math.abs(st - at) < minHop)) innerSnaps.push(at);
         }
+      // Touch: a native panel wider than the screen rests at each of its screenfuls, whatever its page wrote (a page
+      // that sets no snap point of its own inside a wide panel must not have Forward skip its second half). A rest
+      // moves back to a clean place where the plain screenful would cut a block, never more than a third of a screen.
+      if (coarse)
+        panels.forEach((p, i) => {
+          const el = panelEls[i];
+          if (!el || p.stack !== undefined || el.hasAttribute('data-rc-end-panel') || p.width <= viewport * 1.2) return;
+          const end = p.start + p.width;
+          const own = innerSnaps.filter((x) => x > p.start && x < end);
+          let from = p.start;
+          for (let guard = 0; guard < 12; guard += 1) {
+            // The next screenful: a whole screen on, or the panel's last screen where less than a screen is left.
+            const known = own.find((x) => x > from + viewport * 0.25 && x <= from + viewport + 1);
+            let at = known ?? Math.min(from + viewport, end - viewport);
+            if (known === undefined) {
+              if (edgeCost(at, viewport, blocks) !== 0) {
+                const clean = cleanStop(at, Math.max(from + viewport * 0.4, at - viewport / 3), at, viewport, blocks);
+                if (edgeCost(clean, viewport, blocks) === 0) at = clean;
+              }
+              at = clampTravel(at, 0, max);
+              if (at <= from + viewport * 0.25) break;
+              if (!stops.some((st) => Math.abs(st - at) < minHop) && !innerSnaps.some((x) => Math.abs(x - at) < minHop))
+                innerSnaps.push(at);
+            }
+            from = at;
+            if (from + viewport >= end - 1) break;
+          }
+        });
       innerSnaps.sort((a, b) => a - b);
-      counted = innerSnaps.length ? [...stops, ...innerSnaps].sort((a, b) => a - b) : stops;
+      counted =innerSnaps.length ? [...stops, ...innerSnaps].sort((a, b) => a - b) : stops;
       rests = null;
       // Paginated columns: where column 0 rests at the panel's padding, and the distance between two columns.
       pages = [];
@@ -1122,8 +1325,11 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
       if (onScreen && !m.cards && s.win) {
         // The foot cut: an item the window's foot would cut mid-line is hidden whole (styles/stack.css masks the
         // window from its top), so a stop never rests on half a line of the next item.
+        // Only where the tape rests at a stop: between stops (a wheel move, or still easing) an item entering at the
+        // foot shows under the fade as it does anywhere else, instead of the window going empty until it fits.
+        const rest = !tween && stops.some((x) => Math.abs(x - p) <= STOP_EPS);
         const geo = m.items.map((it, i) => ({ top: it.top, h: s.heights[i] ?? 0 }));
-        const c = footCut(geo, sp * m.over, m.win, STACK_FOOT) ?? -1;
+        const c = (rest ? footCut(geo, sp * m.over, m.win, STACK_FOOT) : null) ?? -1;
         if (c !== s.cut) {
           s.cut = c;
           if (c < 0) s.win.style.removeProperty('--rc-cut');
@@ -1138,7 +1344,8 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
           if (top < m.win - 8 && top + (s.heights[i] ?? 0) > 0) it.setAttribute('data-rc-seen', '');
         });
       }
-      return { p: sp, current: cur, pinned: sp > 0.0005 && sp < 0.9995 };
+      const heldRun = p > m.start + 0.5 && p < m.start + m.run - 0.5;
+      return { p: sp, current: cur, pinned: heldRun };
     };
 
     /**
@@ -1168,6 +1375,13 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
       let at = stopIndex(rests, p);
       let total = rests.length;
       for (const s of stacks) {
+        // Halfway between two stops that share a column place, the later item is current: the count says so with the rail.
+        const m = s.mark;
+        if (s.pinned && m.stage && (m.tail ?? 0) > 0)
+          for (let k = s.items.length - (m.tail ?? 0); k < s.items.length; k += 1) {
+            const b = itemStop(m, k);
+            if (p >= (itemStop(m, k - 1) + b) / 2 - 0.5 && p < b - STOP_EPS) at += 1;
+          }
         if (s.pinned || s.items.length < 2) continue;
         // Each rest of its own box after its start is counted (the start is the tape's stop).
         const own = nativeRests(s);
@@ -1272,11 +1486,30 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
         readout: text,
         stop: at,
         stopCount: total,
+        rests: rests ?? [],
         ground,
       });
     };
 
+    /** Wheel idle: the timer that eases the tape onto a paper/deep boundary left near a screen edge. */
+    let wheelIdle: ReturnType<typeof setTimeout> | undefined;
+    const clearIdle = () => {
+      if (wheelIdle !== undefined) clearTimeout(wheelIdle);
+      wheelIdle = undefined;
+    };
+
+    /**
+     * Touch: the scroller's CSS scroll snapping pulls every scroll write back to the nearest snap point, so a travel
+     * that writes the position frame by frame never gets anywhere. It is off for the length of the travel.
+     */
+    const snapOff = (off: boolean) => {
+      if (off) scroller.style.scrollSnapType = 'none';
+      else scroller.style.removeProperty('scroll-snap-type');
+    };
+
     const stopTween = () => {
+      clearIdle();
+      snapOff(false);
       hold = null;
       tween?.kill();
       tween = null;
@@ -1285,6 +1518,7 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
     };
 
     const go = (to: number) => {
+      clearIdle();
       // Any other move takes over from a link's travel (which then never changes the address itself).
       travelling = false;
       hold = null;
@@ -1345,6 +1579,29 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
       update();
     };
 
+    /** The way the last wheel move went along the tape (1 toward its end), logical. */
+    let wheelDir: 1 | -1 = 1;
+    const settleGround = () => {
+      wheelIdle = undefined;
+      if (travelling || max <= 0) return;
+      const at = base();
+      // A rest stop (the end panel's, say) is meant to be as it is; so is the tape's end.
+      if (at >= max - 1 || stops.some((x) => Math.abs(x - at) <= STOP_EPS)) return;
+      // The end panel on screen, in part: whole or not at all, after any flick either way (a rest, not the nearest ground).
+      const finish = endSettle(at, viewport, endStart, stops, wheelDir);
+      if (finish !== null) {
+        go(finish);
+        return;
+      }
+      const deep = tones.map((t) => t === 'deep');
+      // The place that carries the reader on, else the other whole one; never at the price of more cut text.
+      const cost = edgeCost(at, viewport, blocks);
+      const to = groundSnaps(at, viewport, groundEdges(panels.map((q) => q.start), deep), max, wheelDir).find(
+        (c) => edgeCost(c, viewport, blocks) <= cost,
+      );
+      if (to !== undefined) go(to);
+    };
+
     const onWheel = (e: WheelEvent) => {
       if (e.defaultPrevented || e.ctrlKey) return;
       const el = e.target instanceof Element ? e.target : null;
@@ -1358,6 +1615,10 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
       if (max <= 0) return;
       e.preventDefault();
       go(base() + dy);
+      wheelDir = dy < 0 ? -1 : 1;
+      // No wheel event for a moment: a strip of the ground the tape left, at a screen edge, is eased away (the rest
+      // stops already put such boundaries on the edge). Keyboard, rail and touch moves never come through here.
+      if (!coarse) wheelIdle = setTimeout(settleGround, WHEEL_IDLE);
     };
 
     /** Walk Forward once over the tape (stacks' own items aside, counted apart) and keep every place it rests at. */
@@ -1401,12 +1662,20 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
         if (hop !== null && (hop - plain) * dir < -STOP_EPS) return hop;
         if (pg) return plain;
       }
+      // On touch the rests are the stops and the inner snap points (every screen of a wide panel is one): a move goes
+      // from one to the next, forward and back alike, with no capped rest between two adjacent ones.
       const reach =
-        (kind === 'next' || kind === 'previous') && skipsBlocks(blocks, b, plain, viewport) ? pageReach(viewport) : Infinity;
+        !coarse && (kind === 'next' || kind === 'previous') && skipsBlocks(blocks, b, plain, viewport)
+          ? pageReach(viewport)
+          : Infinity;
       let to = keyTarget({ kind }, b, stops, max, reach, settle);
       // A move cut short never leaves the end panel part on screen: it stops just short of it, or goes on to it.
       const cap = endStart - viewport;
-      if (to > cap + STOP_EPS && to < endStart - STOP_EPS)
+      // Not where a pinned stack's run ends there: that screen is its held frame (the last item's stop is before it).
+      const heldCap = stacks.some(
+        (st) => st.pinned && Math.abs(st.mark.start + st.mark.run - cap) <= STOP_EPS && b >= st.mark.start - STOP_EPS,
+      );
+      if (!heldCap && to > cap + STOP_EPS && to < endStart - STOP_EPS)
         to = kind === 'next' ? (b < cap - STOP_EPS ? cap : endStart) : b > endStart + STOP_EPS ? endStart : Math.max(0, cap);
       return to;
     };
@@ -1436,7 +1705,21 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
         }
       }
       if (max <= 0) return;
-      go(tapeTarget(kind, base()));
+      const from = base();
+      const to = tapeTarget(kind, from);
+      // Arriving at a native stack's start, its own box is set where the move leaves it: Back from after comes in at its
+      // last rest and steps up through them all, Forward from before at its first. The count then runs in sequence.
+      if ((kind === 'next' || kind === 'previous') && Math.abs(to - from) > STOP_EPS) {
+        const arrive = stacks.find(
+          (st) => !st.pinned && st.ntops.length > 1 && Math.abs(clampTravel(st.mark.start, 0, max) - to) <= STOP_EPS,
+        );
+        if (arrive) {
+          const own = nativeRests(arrive);
+          const r = kind === 'previous' ? own[own.length - 1]! : own[0]!;
+          scrollNativeTo(arrive, r.item, r.top, true);
+        }
+      }
+      go(to);
     };
 
     const onKey = (e: KeyboardEvent) => {
@@ -1508,7 +1791,7 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
         }
         const cr = sref.col.getBoundingClientRect();
         const r = el.getBoundingClientRect();
-        // Clear of the window's soft edges (28px top, 56px foot).
+        // Clear of the window's soft edges (28px top, 32px foot).
         aim(revealInStack(r.top - cr.top, r.bottom - cr.top, sref.mark, pos(), STACK_FOCUS_MARGIN));
         return;
       }
@@ -1630,13 +1913,16 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
       const from = pos();
       const seconds = prefersReducedMotion() ? 0 : travelDuration(dest - from, viewport);
       if (!seconds) {
+        snapOff(true);
         put(toPhysical(dest, sign));
+        snapOff(false);
         update();
         done?.();
         return;
       }
       proxy.pos = from;
       travelling = true;
+      snapOff(true);
       tape.dataset.moving = '';
       tween = gsap.to(proxy, {
         pos: dest,
@@ -1650,6 +1936,7 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
           tween = null;
           travelling = false;
           delete tape.dataset.moving;
+          snapOff(false);
           update();
           done?.();
         },
@@ -1682,6 +1969,10 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
         target = pos();
       },
       step: (kind) => stepTo(kind),
+      nearest: (at) => {
+        rests ??= forwardRests();
+        return rests.length ? nearestStop(rests, clampTravel(at, 0, max)) : clampTravel(at, 0, max);
+      },
       valueAt: (offset) => {
         const m = pos() + offset;
         const ch = chapters.length ? chapters[chapterAt(entries, m)] : undefined;
@@ -1792,6 +2083,7 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
       track.removeEventListener('focusin', onFocusIn);
       track.removeEventListener('click', onClick);
       root.removeEventListener('wheel', onWheel);
+      clearIdle();
       document.removeEventListener('keydown', onKey);
       delete tape.dataset.live;
       tape.removeAttribute('data-rc-entrance');

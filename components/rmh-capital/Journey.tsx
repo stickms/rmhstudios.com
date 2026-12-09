@@ -1,5 +1,5 @@
 /**
- * The journey: RMH Capital's one continuous tape, Opening, The firm, Businesses, Deals, then the end panel. It is
+ * The journey: RMH Capital's one continuous tape, Opening, Businesses, Transactions, Our firm, then the end panel. It is
  * shown at four addresses (journey/paths.ts) and stays mounted across them: `Layout.tsx` renders it whenever the
  * matched route is one of them, so moving between those addresses never remounts it.
  *
@@ -32,9 +32,9 @@ export default function Journey({ chapter = 'opening' }: { chapter?: JourneyChap
       className="rc-journey"
     >
       <OpeningChapter />
-      <FirmChapter />
       <BusinessesChapter />
       <DealsChapter />
+      <FirmChapter />
     </Tape>
   );
 }

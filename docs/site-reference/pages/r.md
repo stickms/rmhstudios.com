@@ -53,11 +53,13 @@ Games, apps and standalone pages that intentionally render without the site shel
 | `/rmh-capital/deals` | — | public | `app/routes/rmh-capital/deals/index.tsx` |
 | `/rmh-capital/deals/:id` | — | public | `app/routes/rmh-capital/deals/$id.tsx` |
 | `/rmh-capital/firm` | — | public | `app/routes/rmh-capital/firm.tsx` |
-| `/rmh-capital/governance` | — | public | `app/routes/rmh-capital/governance.tsx` |
+| `/rmh-capital/governance` | redirects to `/rmh-capital/team` | public | `app/routes/rmh-capital/governance.tsx` |
 | `/rmh-capital/history` | — | public | `app/routes/rmh-capital/history.tsx` |
 | `/rmh-capital/insights` | — | public | `app/routes/rmh-capital/insights/index.tsx` |
 | `/rmh-capital/insights/:slug` | — | public | `app/routes/rmh-capital/insights/$slug.tsx` |
-| `/rmh-capital/strategy` | — | public | `app/routes/rmh-capital/strategy.tsx` |
+| `/rmh-capital/platform` | — | public | `app/routes/rmh-capital/platform.tsx` |
+| `/rmh-capital/strategy` | redirects to `/rmh-capital/platform` | public | `app/routes/rmh-capital/strategy.tsx` |
+| `/rmh-capital/team` | — | public | `app/routes/rmh-capital/team.tsx` |
 | `/rmh-cars` | RMH Cars: the Royal Mews | public | `app/routes/rmh-cars/index.tsx` |
 | `/rmh-cars/:page` | — | public | `app/routes/rmh-cars/$page.tsx` |
 | `/rmh-cars/drive` | Drive with RMH \| RMH Cars | public | `app/routes/rmh-cars/drive.tsx` |

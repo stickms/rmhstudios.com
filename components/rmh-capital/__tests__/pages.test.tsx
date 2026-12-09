@@ -51,9 +51,9 @@ vi.mock('../tape/gsap', () => ({ gsap: { context: vi.fn() } }));
 
 const { default: Layout } = await import('../Layout');
 const { default: Journey } = await import('../Journey');
-const { default: StrategyPage } = await import('../StrategyPage');
+const { default: PlatformPage } = await import('../PlatformPage');
 const { default: HistoryPage } = await import('../HistoryPage');
-const { default: GovernancePage } = await import('../GovernancePage');
+const { default: TeamPage } = await import('../TeamPage');
 const { BusinessPage } = await import('../BusinessPage');
 const { DealPage } = await import('../DealPage');
 const { default: InsightsPage } = await import('../InsightsPage');
@@ -65,7 +65,7 @@ const { BUSINESS_IDS, DEAL_IDS, INSIGHT_SLUGS } = await import('@/lib/rmh-capita
 
 const html = (node: ReactNode) => renderToString(createElement(Layout, null, node));
 /** The journey opened at a chapter, inside the layout. */
-const journey = (chapter?: 'opening' | 'firm' | 'businesses' | 'deals') => html(createElement(Journey, { chapter }));
+const journey = (chapter?: 'opening' | 'businesses' | 'deals' | 'firm') => html(createElement(Journey, { chapter }));
 /** The layout with no page of its own, as the router renders it at `path`. */
 const layoutAt = (path: string) => {
   pathname.value = path;
@@ -80,14 +80,14 @@ const text = (s: string) =>
     .replace(/&quot;/g, '"')
     .replace(/\s+/g, ' ');
 
-function expectReadable(out: string) {
+function expectReadable(out: string, h1s = 1) {
   // Server HTML hides nothing: no inline hiding, no inert, no pinned state.
   expect(out).not.toMatch(/visibility:\s*hidden|opacity:\s*0[;"]/);
   expect(out).not.toContain('inert');
   expect(out).not.toContain('is-pinned');
   expect(out).toContain('class="rmhc-root"');
   expect(out).toContain('<main id="main" tabindex="-1">');
-  expect(out.match(/<h1[\s>]/g)?.length).toBe(1);
+  expect(out.match(/<h1[\s>]/g)?.length).toBe(h1s);
 }
 
 describe('server HTML', () => {
@@ -99,7 +99,7 @@ describe('server HTML', () => {
     expect(out.match(/data-rc-scroller=""/g)?.length).toBe(1);
     // One restoration id for the journey, whatever the address.
     expect(out).toContain('data-scroll-restoration-id="rc-journey"');
-    const order = ['opening', 'firm', 'businesses', 'deals'].map((id) => out.indexOf(`data-rc-chapter="${id}"`));
+    const order = ['opening', 'businesses', 'deals', 'firm'].map((id) => out.indexOf(`data-rc-chapter="${id}"`));
     for (const i of order) expect(i).toBeGreaterThan(-1);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(out.match(/data-rc-chapter="/g)?.length).toBe(4);
@@ -113,23 +113,23 @@ describe('server HTML', () => {
     const s = text(out);
     // Opening
     expect(s).toContain('Capital, advisory, and intelligence across the full company arc');
-    expect(out).toContain('href="/rmh-capital/strategy"');
+    expect(out).toContain('href="/rmh-capital/platform"');
     expect(out).toContain('href="/rmh-capital/history"');
-    expect(out).toContain('href="/rmh-capital/governance"');
+    expect(out).toContain('href="/rmh-capital/team"');
+    expect(out).not.toMatch(/href="\/rmh-capital\/(strategy|governance)"/);
     // Firm
-    expect(s).toContain('A firm built around the client.');
-    expect(s).toContain('The platform');
-    expect(s).toContain('One client record');
+    expect(s).toContain('Who we are');
     expect(s).toContain('Our principles');
+    expect(s).toContain('How the firm is run');
     // Businesses: each station keeps the id the old in-page links used
-    expect(s).toContain('Six businesses, from the first cheque to the last sale.');
+    expect(out).toMatch(/<h2 id="rc-bizs-title"/);
     for (const id of BUSINESS_IDS) {
       expect(out).toContain(`id="${id}"`);
       expect(out).toContain(`href="/rmh-capital/businesses/${id}"`);
     }
-    // Deals: the axis, every tombstone at its id, the deal book
+    // Transactions: the axis, every tombstone at its id, the book of all transactions
     expect(s).toContain('Transactions');
-    expect(s).toContain('The deal book');
+    expect(s).toContain('All transactions');
     for (const id of DEAL_IDS) {
       expect(out).toContain(`id="${id}"`);
       expect(out).toContain(`href="/rmh-capital/deals/${id}"`);
@@ -142,14 +142,18 @@ describe('server HTML', () => {
   it('prints the axis rail and the first readout in the server HTML of the journey', () => {
     pathname.value = '/rmh-capital';
     const out = journey();
-    expect(out).toContain('class="rc-rail rc-glass rc-glass--bar"');
+    expect(out).toContain('class="rc-rail"');
+    expect(out).toContain('rc-cap rc-glass rc-glass--capsule');
+    expect(out).toContain('role="slider"');
     // The readout is the first panel's tick, so nothing flashes on hydration; the count starts at the first stop.
     expect(out).toMatch(/data-rc-readout="">Overview</);
-    expect(out).toMatch(/data-rc-count="" aria-hidden="true">1 \/ 23</);
-    expect(out).toMatch(/<span class="rc-rail-label">Home<\/span>/);
+    expect(out).toMatch(/data-rc-count="" aria-hidden="true">1 \/ 13</);
+    // The capsule prints no axis name; the slider carries the readout and the count for assistive tech.
+    // The server's count is a guess the client changes (a phone has more stops): the slider prints none of it.
+    expect(out).not.toContain('aria-valuemax');
     // The end panel is the track's last panel, before the rail, and nothing follows it in the track.
     const end = out.indexOf('data-rc-end-panel=""');
-    expect(end).toBeGreaterThan(out.indexOf('data-rc-chapter="deals"'));
+    expect(end).toBeGreaterThan(out.indexOf('data-rc-chapter="firm"'));
     expect(end).toBeLessThan(out.indexOf('class="rc-rail'));
     expect(out.slice(end, out.indexOf('class="rc-rail')).match(/data-rc-panel=""/g)).toBeNull();
     // The end panel holds the wordmark in ink, the hexagon mark (its still), the site index and the only satire notice.
@@ -161,16 +165,16 @@ describe('server HTML', () => {
   });
 
   it.each([
-    // [chapter, rail label, first readout, stop count]: the opening is 1 stop, the firm 7 (four screens and the
-    // four-item stack), businesses 7, deals 7 (a decade stretch rests only where a transaction stands, and its close is a stop of its own), the end panel 1: 23 in all.
-    ['firm', 'Our firm', 'The firm', '2 / 23'],
-    ['businesses', 'Stage of a company', 'Businesses', '9 / 23'],
-    ['deals', 'US dollars, log scale', 'Overview', '16 / 23'],
-  ] as const)('opens the journey at the %s chapter: its axis, its readout, the count so far', (id, label, readout, count) => {
+    // [chapter, first readout, stop count]: the journey runs Opening, Businesses, Transactions, Our firm,
+    // then the end panel: 13 stops in all on the server (a desktop; a phone has more).
+    ['businesses', 'Venture Capital', '4 / 13'],
+    ['deals', 'Overview', '6 / 13'],
+    ['firm', 'Who we are', '10 / 13'],
+  ] as const)('opens the journey at the %s chapter: its readout, the count so far', (id, readout, count) => {
     pathname.value = `/rmh-capital/${id}`;
     const out = journey(id);
     expectReadable(out);
-    expect(out).toContain(`<span class="rc-rail-label">${label}</span>`);
+    expect(out).not.toContain('rc-rail-label');
     expect(out).toContain(`data-rc-readout="">${readout}<`);
     expect(out).toContain(`data-rc-count="" aria-hidden="true">${count}<`);
     // The browser opens the tape at the chapter on its first layout, before any script (scroll-initial-target).
@@ -181,9 +185,9 @@ describe('server HTML', () => {
   it('renders the journey in the layout at its four addresses, and the page itself everywhere else', () => {
     for (const [path, id] of [
       ['/rmh-capital', 'opening'],
-      ['/rmh-capital/firm', 'firm'],
       ['/rmh-capital/businesses/', 'businesses'],
       ['/rmh-capital/deals', 'deals'],
+      ['/rmh-capital/firm', 'firm'],
     ] as const) {
       const out = layoutAt(path);
       expectReadable(out);
@@ -202,25 +206,23 @@ describe('server HTML', () => {
   });
 
   it('renders a stack with every item in order, an index of links and no inline motion', () => {
-    pathname.value = '/rmh-capital/firm';
-    const out = journey('firm');
-    expect(out).toMatch(/<section id="platform" class="rc-panel rc-stack rc-stack--column[^"]*"[^>]*data-rc-stack="column"/);
-    const ids = ['connector-record', 'connector-risk', 'connector-incentive', 'connector-sum'];
+    pathname.value = '/rmh-capital/history';
+    const out = html(createElement(HistoryPage));
+    expect(out).toMatch(/<section [^>]*class="rc-panel rc-stack rc-stack--column[^"]*"[^>]*data-rc-stack="column"/);
     let at = out.indexOf('class="rc-stack-col"');
-    for (const id of ids) {
+    for (const id of ['y2023', 'y2024', 'y2025', 'y2026']) {
       const i = out.indexOf(`id="${id}"`);
       expect(i).toBeGreaterThan(at);
       at = i;
-      expect(out).toContain(`href="#${id}"`);
     }
     expect(out).not.toMatch(/style="[^"]*translate/);
     expect(out).not.toContain('data-rc-seen');
   });
 
   it.each([
-    ['strategy', StrategyPage],
+    ['platform', PlatformPage],
     ['history', HistoryPage],
-    ['governance', GovernancePage],
+    ['team', TeamPage],
     ['insights', InsightsPage],
     ['careers', CareersPage],
   ])('renders /rmh-capital/%s complete and readable', (name, Page) => {
@@ -234,7 +236,9 @@ describe('server HTML', () => {
   it.each(BUSINESS_IDS)('renders the business page %s', (id) => {
     const out = html(createElement(BusinessPage, { id }));
     expectReadable(out);
-    expect(out).toContain('rel="prev"');
+    // Previous and Next do not wrap: the first business has no Previous, the last no Next.
+    expect(out.includes('rel="prev"')).toBe(id !== 'venture-capital');
+    expect(out.includes('rel="next"')).toBe(id !== 'private-equity');
   });
 
   it.each(DEAL_IDS)('renders the transaction page %s', (id) => {
@@ -262,10 +266,13 @@ describe('server HTML', () => {
     const out = html(createElement(CapitalNotFoundPage));
     expect(text(out)).toContain('Page not found');
     expect(out).toContain('href="/rmh-capital"');
-    // The arc ribbon, with the six businesses named under it, each a link to its page.
-    expect(out).toContain('rc-status-ribbon');
+    // No 3D ribbon: the six businesses are plain links in the arc's order, directly under the line.
+    expect(out).not.toContain('rc-status-ribbon');
     for (const id of BUSINESS_IDS) expect(out).toContain(`href="/rmh-capital/businesses/${id}"`);
-    expect(out.match(/class="rc-status-station-link/g)?.length).toBe(BUSINESS_IDS.length);
+    expect(out.match(/class="rc-status-link rc-link/g)?.length).toBe(BUSINESS_IDS.length);
+    const arc = ['venture-capital', 'corporate-banking', 'investment-banking', 'markets', 'management-consulting', 'private-equity'];
+    const at = arc.map((id) => out.indexOf(`href="/rmh-capital/businesses/${id}"`));
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
     expect(out.match(/work of satire/g)?.length).toBe(1);
   });
 
@@ -275,15 +282,15 @@ describe('server HTML', () => {
     // The wordmark links home from every page: it is never current, whatever the router thinks.
     expect(out).toMatch(/<a [^>]*class="rc-brand"[^>]*>/);
     expect(out.match(/<a [^>]*class="rc-brand"[^>]*>/)![0]).not.toContain('aria-current');
-    // Deals is the section the reader is in, not the page; nothing else in the page says current.
-    expect(out).toMatch(/<a [^>]*aria-current="true"[^>]*>Deals<\/a>/);
+    // Transactions is the section the reader is in, not the page; nothing else in the page says current.
+    expect(out).toMatch(/<a [^>]*aria-current="true"[^>]*>Transactions<\/a>/);
     expect(out.match(/aria-current="page"/g)).toBeNull();
     expect(out).not.toContain('data-status');
     // One site footer, a landmark of its own; ticks are an echo of the panels, hidden from assistive tech.
     expect(out.match(/role="contentinfo"/g)?.length).toBe(1);
     expect(out).not.toMatch(/<span class="rc-tick rc-t-axis">/);
     pathname.value = '/rmh-capital/deals';
-    expect(journey('deals')).toMatch(/<a [^>]*aria-current="page"[^>]*>Deals<\/a>/);
+    expect(journey('deals')).toMatch(/<a [^>]*aria-current="page"[^>]*>Transactions<\/a>/);
   });
 
   it('names each transaction slip by its parties and dates it with <time>', () => {

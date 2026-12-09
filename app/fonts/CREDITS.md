@@ -42,3 +42,9 @@ italic) is the text face, the 600 capitals and the tabular figures. Removed from
 Sans, Prata, Yeseva One, Rufina, Lustria, Urbanist and DM Mono. No other route used Italiana, Tenor Sans, Prata, Yeseva
 One, Rufina, Lustria or Urbanist, so their vendor folders were deleted; Great Vibes (`covid.css`) and Archivo
 (`rmh-pmc.css`) stay. Newsreader has `tnum` and `pnum` and no `lnum` (its default figures are lining).
+
+## RMH Capital (one family for the whole microsite, `/rmh-capital` and every page under it)
+
+| Family    | Package                          | Version | Licence                                                       | Used by (loaded only there, `app/fonts/rmh-capital.css`)                                                                  | Subset shipped                                 | Taken on   | Note                                                                                                                                             |
+| --------- | -------------------------------- | ------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Mona Sans | `@fontsource-variable/mona-sans` | 5.3.1   | OFL-1.1 with Reserved Font Name "Mona" (`LICENSE` beside the files) | every `/rmh-capital` route: all text and figures, `wght` 200-900 and `wdth` at three steps (100%, 112.5%, 125%); Latin file preloaded by `app/routes/rmh-capital.tsx` | Latin, Latin-ext, Vietnamese by `unicode-range` | 2026-12-08 | Vendored before this record; licence read in the package on 2026-12-08. Used unmodified, so the reserved name stands. Never subset or edit it here without a rename. |

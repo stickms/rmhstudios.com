@@ -2,9 +2,9 @@ import { createFileRoute } from '@tanstack/react-router';
 import { buildMeta, buildCanonical } from '@/lib/seo';
 
 const PATH = '/rmh-capital';
-const TITLE = 'RMH Capital — Capital, Advisory, and Intelligence Across the Full Company Arc';
+const TITLE = 'RMH Capital';
 const DESC =
-  'RMH Capital is an integrated investment bank and financial platform partnering with founders, corporations, and institutions across investment banking, markets, corporate banking, venture, consulting, and private equity.';
+  'RMH Capital is an investment bank for founders, boards and investors, with offices in New York, London and Singapore.';
 
 export const Route = createFileRoute('/rmh-capital/')({
   head: () => ({

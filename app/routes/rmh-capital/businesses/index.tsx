@@ -2,9 +2,9 @@ import { createFileRoute } from '@tanstack/react-router';
 import { buildMeta, buildCanonical } from '@/lib/seo';
 
 const PATH = '/rmh-capital/businesses';
-const TITLE = 'Our Businesses — RMH Capital';
+const TITLE = 'Businesses — RMH Capital';
 const DESC =
-  'Six integrated businesses — investment banking, markets, corporate banking, venture capital, management consulting, and private equity — on one platform.';
+  'Venture Capital, Corporate Banking, Investment Banking, Markets, Management Consulting and Private Equity at RMH Capital.';
 
 export const Route = createFileRoute('/rmh-capital/businesses/')({
   head: () => ({
