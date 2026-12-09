@@ -282,35 +282,23 @@ func cssBlock(css, opener string) string {
 // A token edit that regresses a pair fails here, not in review.
 func TestContrastTokens(t *testing.T) {
 	root := parseTokens(cssBlock(dashboardStyle, ":root {"))
-	station := parseTokens(cssBlock(dashboardStyle, "body[data-surface='station'] {"))
-	if len(root) < 15 || len(station) < 3 {
-		t.Fatalf("could not read the palette: %d root tokens, %d station tokens", len(root), len(station))
+	if len(root) < 15 {
+		t.Fatalf("could not read the palette: %d root tokens", len(root))
 	}
-	surfaces := map[string]map[string][2]string{"home": root, "station": station}
-	for _, name := range []string{"history", "incident", "report"} {
-		surfaces[name] = parseTokens(cssBlock(dashboardStyle, "body[data-surface='"+name+"'] {"))
-		if len(surfaces[name]) < 3 {
-			t.Fatalf("no ground for the %s surface", name)
-		}
+	// The site scheme: one ground for every surface (Day is the blue bulletin paper).
+	if root["bg"][0] != "#E3ECF6" || root["bg"][1] != "#0C171E" || root["surface"][0] != "#FFFFFF" || root["accent"][0] != "#0B5A91" {
+		t.Errorf("palette drifted from the scheme: bg %v surface %v accent %v", root["bg"], root["surface"], root["accent"])
 	}
-	for surf, over := range surfaces {
-		for scheme := 0; scheme < 2; scheme++ {
-			tok := func(n string) string {
-				if v, ok := over[n]; ok {
-					return v[scheme]
+	for scheme := 0; scheme < 2; scheme++ {
+		label := []string{"day", "night"}[scheme]
+		for _, ground := range []string{"bg", "surface"} {
+			for _, text := range []string{"ink", "muted", "accent", "ok", "warn", "down", "maint", "unk"} {
+				if c := contrast(root[text][scheme], root[ground][scheme]); c < 4.5 {
+					t.Errorf("%s: %s on %s is %.2f:1, need 4.5", label, text, ground, c)
 				}
-				return root[n][scheme]
 			}
-			label := fmt.Sprintf("%s/%s", surf, []string{"day", "night"}[scheme])
-			for _, ground := range []string{"bg", "surface"} {
-				for _, text := range []string{"ink", "muted", "accent", "ok", "warn", "down", "maint", "unk"} {
-					if c := contrast(tok(text), tok(ground)); c < 4.5 {
-						t.Errorf("%s: %s on %s is %.2f:1, need 4.5", label, text, ground, c)
-					}
-				}
-				if c := contrast(tok("ctrl"), tok(ground)); c < 3 {
-					t.Errorf("%s: control edge on %s is %.2f:1, need 3", label, ground, c)
-				}
+			if c := contrast(root["ctrl"][scheme], root[ground][scheme]); c < 3 {
+				t.Errorf("%s: control edge on %s is %.2f:1, need 3", label, ground, c)
 			}
 		}
 	}
@@ -328,8 +316,8 @@ func TestContrastTokens(t *testing.T) {
 	}
 }
 
-// TestSurfaceGrounds: each surface emits its own data-surface, and the
-// stylesheet scopes a ground for it.
+// TestSurfaceGrounds: each surface emits its own data-surface for layout, and
+// no surface block sets a colour token: the paper is the same on every page.
 func TestSurfaceGrounds(t *testing.T) {
 	h := richService(t).Handler()
 	for path, surf := range map[string]string{"/": "home", "/services/website": "station", "/history": "history", "/report": "report"} {
@@ -339,16 +327,28 @@ func TestSurfaceGrounds(t *testing.T) {
 			t.Errorf("%s does not declare data-surface=%q", path, surf)
 		}
 	}
-	for _, surf := range []string{"station", "history", "incident", "report"} {
-		if !strings.Contains(dashboardStyle, "body[data-surface='"+surf+"']") {
-			t.Errorf("the stylesheet has no ground for %s", surf)
-		}
+	tok := regexp.MustCompile(`body\[data-surface='[a-z]+'\][^{]*\{[^}]*--(bg|surface|accent|rule)\s*:`)
+	if m := tok.FindString(dashboardStyle); m != "" {
+		t.Errorf("a surface block sets a colour token: %q", m)
 	}
 	svc := richService(t)
 	rec := httptest.NewRecorder()
 	svc.Handler().ServeHTTP(rec, httptest.NewRequest("GET", "/incidents/"+svc.store.Incidents()[0].ID, nil))
 	if !strings.Contains(rec.Body.String(), `<body data-surface="incident"`) {
 		t.Error("an incident does not declare data-surface=incident")
+	}
+}
+
+// TestOneNotFound: page, service and incident not-found share one surface.
+func TestOneNotFound(t *testing.T) {
+	h := richService(t).Handler()
+	for _, path := range []string{"/nope", "/services/nope", "/incidents/nope"} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest("GET", path, nil))
+		body := rec.Body.String()
+		if rec.Code != 404 || !strings.Contains(body, `<body data-surface="error"`) || !strings.Contains(body, `<div class="errpage">`) {
+			t.Errorf("%s: status %d, not the shared not-found surface", path, rec.Code)
+		}
 	}
 }
 
@@ -664,5 +664,62 @@ func TestVerdictHeadline(t *testing.T) {
 	_, out := get(t, richService(t).Handler(), "/")
 	if !strings.Contains(out, `data-status="down"`) || !strings.Contains(out, "Partial outage") {
 		t.Error("a partial outage lost the down band")
+	}
+}
+
+// TestIncidentRuleReadsImpact: the thin severity rule under the topbar follows
+// the incident's impact, not the state of its last update, so a resolved minor
+// incident still draws the warning colour.
+func TestIncidentRuleReadsImpact(t *testing.T) {
+	svc := richService(t)
+	now := time.Now()
+	title, body, impact, state := "Slow sign-in", "Sign-in was slow.", ImpactMinor, StateResolved
+	comps := []string{"Website"}
+	inc, err := svc.store.CreateIncident(IncidentInput{Title: &title, Body: &body, Impact: &impact, State: &state, Components: &comps}, now.Add(-time.Hour))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec := httptest.NewRecorder()
+	svc.Handler().ServeHTTP(rec, httptest.NewRequest("GET", "/incidents/"+inc.ID, nil))
+	if !strings.Contains(rec.Body.String(), `<div class="ib" data-impact="minor"`) {
+		t.Error("a resolved minor incident does not draw the minor severity rule")
+	}
+	if !strings.Contains(dashboardStyle, ".ib[data-impact='minor'] { block-size: 4px; background: var(--warn); }") {
+		t.Error("the minor severity rule is not drawn in --warn")
+	}
+}
+
+// TestReviewFixes pins the second review's findings: the shared parts every
+// page needs live in the core sheet, the help lists only what works on the
+// page, the H1 has one recipe, Still is wired, and no em dash reaches a body.
+func TestReviewFixes(t *testing.T) {
+	for _, rule := range []string{".legend .keybar {", ".btn {", ".pg__lede a, a.svc__flag, .errpage .more a {", "--h1: clamp(2.75rem, 1.2rem + 6vw, 5.25rem);"} {
+		if !strings.Contains(styleCore, rule) {
+			t.Errorf("styleCore lacks %q (every page needs it)", rule)
+		}
+	}
+	for _, gone := range []string{"pg__h1--rp", ".hx__head .pg__h1 {", "prefers-reduced-motion: reduce) {\n  *,"} {
+		if strings.Contains(dashboardStyle, gone) {
+			t.Errorf("stylesheet still has %q", gone)
+		}
+	}
+	if !strings.Contains(styleCore, "html[data-motion='still'] *") || !strings.Contains(themeBootJS, "data-motion") || !strings.Contains(enhanceJS, "data-still") {
+		t.Error("the Still setting is not wired from boot to the stylesheet and the Display menu")
+	}
+	if strings.Contains(enhanceJS, "matchMedia('(prefers-reduced-motion") {
+		t.Error("the script reads the OS setting instead of Still")
+	}
+	home, hist := helpDialog("home"), helpDialog("history")
+	if !strings.Contains(home, "<kbd>/</kbd>") || strings.Contains(hist, "<kbd>/</kbd>") || strings.Contains(hist, "<kbd>r</kbd>") || strings.Contains(hist, "<kbd>c</kbd>") {
+		t.Error("the help dialog lists shortcuts that do nothing on the page")
+	}
+	if !strings.Contains(hist, "<kbd>m</kbd>") {
+		t.Error("the help dialog does not list the Still shortcut")
+	}
+	if b := T("inc.auto.body", "RMHbox", autoCause(CatRefused, "dial tcp: connect: connection refused", StatusDown), "00:41 UTC"); strings.Contains(b, "—") || strings.Contains(b, "dial tcp") {
+		t.Errorf("automatic incident body reads %q", b)
+	}
+	if got := autoCause("", "dial tcp 10.0.0.1:80: connect: connection refused", StatusDown); got != "down" {
+		t.Errorf("a raw Go error reached the body: %q", got)
 	}
 }

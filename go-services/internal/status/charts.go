@@ -49,7 +49,17 @@ func renderHistogram(hourly []Bucket, step time.Duration, now time.Time) string 
 			last = i
 		}
 	}
+	used, only := 0, 0
+	for i, n := range b.LatHist {
+		if n > 0 {
+			used, only = used+1, i
+		}
+	}
 	var sb strings.Builder
+	if used == 1 && only < len(latencyBounds) {
+		// One bin is not a distribution: say it as a sentence.
+		return `<p class="dist__title">Latency distribution · 24h</p><p>` + esc(T("histo.one", fmtCount(b.LatN), shortMs(float64(latencyBounds[only])))) + `</p>`
+	}
 	sb.WriteString(`<p class="dist__title">Latency distribution · 24h</p><ol class="histo" role="img" aria-label="Latency distribution over 24 hours">`)
 	for i := 0; i <= last && i < len(b.LatHist); i++ {
 		label := "> " + shortMs(float64(latencyBounds[len(latencyBounds)-1]))
