@@ -93,14 +93,6 @@ function evidence(overrides: Record<string, unknown> = {}) {
 }
 
 describe('the promotion decision', () => {
-  it('calls a no about the candidate statuses uncertain once the head commit has a candidate run', () => {
-    const missing = statuses().slice(0, 3);
-    expect(decidePromotion(evidence({ statuses: missing }))).toMatchObject({ promoted: false, certain: true });
-    expect(decidePromotion(evidence({ statuses: missing, candidateRun: true }))).toMatchObject({ promoted: false, certain: false });
-    // A run never outweighs a missing ci/verified-tree, nor turns a full set into a no.
-    expect(decidePromotion(evidence({ statuses: statuses().slice(1), candidateRun: true }))).toMatchObject({ certain: true, promoted: false });
-    expect(decidePromotion(evidence({ candidateRun: true }))).toMatchObject({ promoted: true });
-  });
 
   it('promotes when every piece of evidence names this tree, and hands over the digests the statuses name', () => {
     expect(decidePromotion(evidence())).toEqual({
@@ -112,6 +104,15 @@ describe('the promotion decision', () => {
     });
   });
 
+  const CERTAIN_NOS = new Set([
+    'a manual run',
+    'another branch',
+    'an unreadable tree',
+    'a direct push',
+    'a fork',
+    'an open pull request that contains the commit',
+    'a pull request merged as another commit',
+  ]);
   const replaceStatus = (index: number, value: unknown) => statuses().map((s, i) => (i === index ? value : s));
   it.each([
     ['a manual run', { eventName: 'workflow_dispatch' }, 'workflow_dispatch run builds its own images'],
@@ -180,10 +181,13 @@ describe('the promotion decision', () => {
     ['catalogs that are unknown', { catalogsHead: null }, 'i18n/catalogs head is unknown'],
     ['changed production variables', { expectedConfigHash: 'other' }, 'production build variables differ'],
     ['an unknown config hash', { expectedConfigHash: null }, 'production build variables differ'],
-  ])('refuses %s', (_label, overrides, reason) => {
+  ])('refuses %s', (label, overrides, reason) => {
     const decision = decidePromotion(evidence(overrides));
     expect(decision.promoted).toBe(false);
     expect(decision.reason).toContain(reason);
+    // Certain only where nothing can change after the push: a status can still be posted (a candidate run finishing
+    // or re-run, a required-checks re-run), and the registry, the catalogs and the variables are read separately.
+    expect(decision.certain, label).toBe(CERTAIN_NOS.has(label));
   });
 
   it('ships the newest complete set when a re-run posted new digests', () => {
@@ -226,9 +230,9 @@ describe('the promotion decision', () => {
 
   it.each([
     ['a direct push', { pulls: [] }, true],
-    ['no web-ci status', { statuses: statuses().slice(1) }, true],
-    ['a missing candidate status', { statuses: statuses().filter((s) => s.context !== CANDIDATE_CONTEXTS.full) }, true],
-    ['a candidate status naming another tree', { tree: 'f'.repeat(40) }, true],
+    ['no web-ci status', { statuses: statuses().slice(1) },false],
+    ['a missing candidate status', { statuses: statuses().filter((s) => s.context !== CANDIDATE_CONTEXTS.full) },false],
+    ['a candidate status naming another tree', { tree: 'f'.repeat(40) },false],
     ['a digest the registry does not have', { images: { ...evidence().images, exchange: {} } }, false],
     ['catalogs that moved since the build', { catalogsHead: 'e'.repeat(40) }, false],
     ['catalogs that are unknown', { catalogsHead: null }, false],
@@ -512,7 +516,7 @@ describe('gathering the evidence', () => {
     const { io, clock } = world({ finishAt: 60 * 60_000 });
     const result = await decideSafely({ ...env(), PROMOTION_WAIT_SECONDS: '300' }, io);
     expect(result).toMatchObject({ promoted: false, certain: false });
-    expect(result.reason).toContain('the head commit has a candidate run');
+    expect(result.reason).toContain('no ci/candidate-web status');
     expect(clock.t).toBe(300_000);
     expect(outputLines(result)).toContain('certain=false');
   });
@@ -538,11 +542,27 @@ describe('gathering the evidence', () => {
     expect(clock.t).toBe(5 * 60_000);
   });
 
-  it('ignores a fork’s candidate run: no wait, a certain no', async () => {
+  it('does not wait for a fork’s candidate run', async () => {
     const { io, clock } = world({ finishAt: 60_000, forkRun: true });
     const result = await gatherAndDecide(env(), io);
-    expect(result).toMatchObject({ promoted: false, certain: true });
+    expect(result).toMatchObject({ promoted: false, certain: false });
     expect(clock.sleeps).toEqual([]);
+  });
+
+  it('polls again when the statuses read fails on the round that sees the run finished', async () => {
+    const finishAt = 2 * 60_000;
+    const { io, clock, named } = world({ finishAt });
+    let failed = false;
+    const flaky = (async (url: string) => {
+      if (url.includes(`/commits/${head}/statuses`) && clock.t >= finishAt && !failed) {
+        failed = true;
+        return new Response('{}', { status: 502 });
+      }
+      return io.fetch(url);
+    }) as typeof fetch;
+    const result = await gatherAndDecide(env(), { ...io, fetch: flaky });
+    expect(failed).toBe(true);
+    expect(result).toMatchObject({ promoted: true, digests: named });
   });
 
   it('keeps waiting through a failed request and still promotes', async () => {
@@ -557,10 +577,10 @@ describe('gathering the evidence', () => {
     expect(clock.t).toBeGreaterThanOrEqual(2 * 60_000);
   });
 
-  it('answers a certain no at once when the head has no candidate run', async () => {
+  it('answers at once when the head has no candidate run, uncertain since a status may still come', async () => {
     const { io, clock } = world({ finishAt: 60_000, noRun: true });
     const result = await gatherAndDecide(env(), io);
-    expect(result).toMatchObject({ promoted: false, certain: true });
+    expect(result).toMatchObject({ promoted: false, certain: false });
     expect(result.reason).toContain('no ci/candidate-web status');
     expect(clock.sleeps).toEqual([]);
   });
@@ -568,7 +588,8 @@ describe('gathering the evidence', () => {
   it('does not wait for a tree web-ci never vouched for', async () => {
     const { io, clock, urls } = world({ finishAt: 60_000, unvouched: true });
     const result = await gatherAndDecide(env(), io);
-    expect(result).toMatchObject({ promoted: false, certain: true });
+    // Uncertain: required-checks can still post ci/verified-tree (a re-run after a bypass merge).
+    expect(result).toMatchObject({ promoted: false, certain: false });
     expect(result.reason).toContain(`no ${STATUS_CONTEXT} success`);
     expect(clock.sleeps).toEqual([]);
     expect(urls.some((url) => url.includes('/actions/'))).toBe(false);

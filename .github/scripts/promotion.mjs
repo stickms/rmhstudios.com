@@ -63,16 +63,18 @@
  * candidate has left to run, so when the head commit's candidate-image run is still queued or running, this waits
  * for it (polling, up to PROMOTION_WAIT_SECONDS: 1200 by default, 0 to never wait, at most MAX_WAIT_SECONDS so the
  * job's 30-minute timeout never ends it) and decides on the statuses it posts. Only runs from this repository count:
- * a fork's run can post nothing. Whether a run exists or is still going only decides whether to wait and how sure a
- * no is; it is never evidence. A failed request during the wait is retried until the deadline.
+ * a fork's run can post nothing. Whether a run is still going only decides whether to wait; it is never evidence. A
+ * round whose requests fail is retried until the deadline.
  *
  * Any doubt, error or missing piece answers `promoted=false`, which is the full path: build, smoke and check on
  * main. This script never fails the job. Each answer also says whether it is `certain`: a no that rests only on
- * evidence that does not change after the push (the event, the pull request, its statuses, the tree) is certain; a
- * no from an error, the registry, the catalogs or the variables is not, because deploy.yml may have read them
- * differently a moment earlier; nor is a no about the candidate statuses once the head commit has a candidate run:
- * the two workflows' waits end at different moments, and a re-run of that run (by hand, after a failure) can post a
- * set one of them sees and the other does not. A promoted tree therefore never skips the suite on main. ci-after-promotion.yml runs the full suite unless the answer is a certain no.
+ * what cannot change after the push (the event, the ref, the commit and its tree, the pull request merged as it) is
+ * certain. Every other no is not, because deploy.yml's `changes` and ci-after-promotion.yml's `decide` read the
+ * evidence separately, at moments that can be minutes apart: a status can still be posted after the push (a
+ * candidate run finishing or re-run by hand, a required-checks re-run after a bypass merge), and a request, the
+ * registry, the catalogs or the variables may answer differently. ci-after-promotion.yml runs the full suite unless
+ * the answer is a certain no, so a promoted tree never skips the suite on main; the price is a second suite run
+ * after the rare merge that has a pull request and is still not promoted.
  */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -158,12 +160,9 @@ export function vouchedFor(statuses, tree) {
  *   catalogsHead?: string | null,
  *   expectedConfigHash?: string | null,
  *   expectedCompression?: string | null,
- *   candidateRun?: boolean,
- * }} evidence `images` is what the registry holds at the digests the candidate statuses name. `candidateRun`: the
- * head commit has a candidate-image run from this repository (running or finished), which a re-run can make post.
+ * }} evidence `images` is what the registry holds at the digests the candidate statuses name.
  * @returns {{ promoted: boolean, certain: boolean, reason: string, pull?: number, digests?: Record<string, string> }}
- * `certain` is false for a no that rests on evidence read from the registry, the catalogs branch or the variables,
- * which may have read differently in deploy.yml's run (see the header).
+ * `certain` is true only for a no about the event, the ref, the commit or its pull request (see the header).
  */
 export function decidePromotion(evidence) {
   const no = (reason) => ({ promoted: false, certain: true, reason });
@@ -182,13 +181,10 @@ export function decidePromotion(evidence) {
   if (pulls.length !== 1)
     return no(pulls.length ? 'more than one pull request claims this commit' : 'no same-repository pull request merged as this commit');
   const pull = pulls[0];
-  if (!vouchedFor(evidence.statuses, evidence.tree)) return no(`#${pull.number} has no ${STATUS_CONTEXT} success for tree ${evidence.tree}`);
+  // From here on a no is uncertain: a status can still be posted after the push (see the header).
+  if (!vouchedFor(evidence.statuses, evidence.tree)) return unsure(`#${pull.number} has no ${STATUS_CONTEXT} success for tree ${evidence.tree}`);
   const candidate = candidateDigests(evidence.statuses, evidence.tree);
-  if (!('digests' in candidate)) {
-    // A run still going, or a re-run of a finished one, may post statuses after this answer: not certain.
-    if (evidence.candidateRun) return unsure(`#${pull.number}: ${candidate.reason} (the head commit has a candidate run)`);
-    return no(`#${pull.number}: ${candidate.reason}`);
-  }
+  if (!('digests' in candidate)) return unsure(`#${pull.number}: ${candidate.reason}`);
   const { digests } = candidate;
   for (const name of IMAGE_NAMES) {
     if (evidence.images[name]?.digest !== digests[name]) return unsure(`${name} ${digests[name]} is not in the registry`);
@@ -346,18 +342,16 @@ export async function gatherAndDecide(env, io = {}) {
     }
     return all;
   };
-  // The head commit's candidate-image runs from this repository (a fork's run posts nothing): whether there is one,
-  // and whether one is still queued or running. Only ever a reason to wait, or to be unsure of a no.
-  const candidateRuns = async () => {
+  // Whether one of the head commit's candidate-image runs from this repository (a fork's run posts nothing) is still
+  // queued or running. Only ever a reason to wait.
+  const candidateRunning = async () => {
     const { workflow_runs: all = [] } = await api(
       `actions/workflows/${CANDIDATE_WORKFLOW}/runs?head_sha=${head}&event=pull_request&per_page=100`,
     );
-    const runs = all.filter((run) => run.head_repository?.full_name === base.repository);
-    return { exists: runs.length > 0, running: runs.some((run) => RUNNING.has(run.status)) };
+    return all.some((run) => run.head_repository?.full_name === base.repository && RUNNING.has(run.status));
   };
   let statuses = await readStatuses();
   let candidate = candidateDigests(statuses, base.tree);
-  let candidateRun = false;
   // Waiting is for a tree web-ci vouched for: without ci/verified-tree the answer is a certain no whatever the
   // candidate posts (a merge that bypassed the required checks), so the deploy does not stall for it.
   if (!('digests' in candidate) && vouchedFor(statuses, base.tree)) {
@@ -366,21 +360,23 @@ export async function gatherAndDecide(env, io = {}) {
     const log = io.log ?? ((line) => process.stdout.write(`${line}\n`));
     const deadline = now() + waitSeconds(env.PROMOTION_WAIT_SECONDS) * 1000;
     for (;;) {
-      let running = true;
+      // A round counts only when both its reads succeed. Whether the run is going is read before the statuses: a run
+      // attempt seen finished posted everything it will post before that read, so the statuses read after it are
+      // that attempt's final set.
+      let round = null;
       try {
-        // Whether the run is going is read before the statuses: a run attempt seen finished posted everything it
-        // will post before that read, so the statuses read after it are that attempt's final set.
-        const runs = await candidateRuns();
-        candidateRun ||= runs.exists;
-        running = runs.running;
-        statuses = await readStatuses();
-        candidate = candidateDigests(statuses, base.tree);
+        const running = await candidateRunning();
+        round = { running, statuses: await readStatuses() };
       } catch (error) {
-        // One failed request does not throw the wait away; at the deadline it is an uncertain no.
+        // A failed round does not throw the wait away: it polls again, and at the deadline it is an uncertain no.
         if (now() >= deadline) throw error;
         log(`Promotion: a request failed while waiting (${error instanceof Error ? error.message : error}); retrying`);
       }
-      if ('digests' in candidate || !running) break;
+      if (round) {
+        statuses = round.statuses;
+        candidate = candidateDigests(statuses, base.tree);
+        if ('digests' in candidate || !round.running) break;
+      }
       if (now() >= deadline) {
         log(`Promotion: stopped waiting for ${head}'s candidate run (${candidate.reason})`);
         break;
@@ -410,7 +406,7 @@ export async function gatherAndDecide(env, io = {}) {
   }
   return {
     tree: base.tree,
-    ...decidePromotion({ ...base, pulls, statuses, images, catalogsHead, expectedConfigHash: configHash, candidateRun }),
+    ...decidePromotion({ ...base, pulls, statuses, images, catalogsHead, expectedConfigHash: configHash }),
   };
 }
 

@@ -554,10 +554,11 @@ create`, registry side), the deploy gate, assets, Go tests and release completio
 `ci-after-promotion.yml` runs the whole check set beside the release. That is a workflow of its own, with one
 concurrency group per commit and no cancelling, so a later push cannot stop it and its result does not fail the deploy
 run (which the asset syncs and the delivery metrics read). Its `decide` job reads the evidence again a little after
-`deploy.yml` did, so it fails toward testing: it skips the suite only on a certain no from `promotion.mjs` (no pull
-request, missing or mismatched statuses, another tree), and runs it after a request error, a catalogs, registry or
-variable mismatch, or a no about the candidate statuses when the head commit has a candidate run (a re-run of that
-run can post a set one of the two workflows sees and the other does not). Strict up-to-date branches make the tested tree the landed
+`deploy.yml` did, so it fails toward testing: it skips the suite only on a certain no from `promotion.mjs`, one that
+rests on what cannot change after the push (a manual run, another ref, no pull request merged as the commit). Any no
+about the statuses is uncertain, because a status can still be posted after the push (a candidate run finishing or
+re-run, a required-checks re-run) and the two workflows read them minutes apart; so is a request error or a catalogs,
+registry or variable mismatch. Strict up-to-date branches make the tested tree the landed
 tree; a fork's read-only token can neither push an image nor post a status, so a fork never promotes; any missing piece
 takes the full build path. The trust model, including which jobs can write the evidence, is in the header of
 `promotion.mjs`.
