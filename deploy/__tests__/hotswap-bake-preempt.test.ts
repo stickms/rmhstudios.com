@@ -48,21 +48,7 @@ const { parent: PARENT, child: CHILD } = (() => {
   }
 })();
 
-function harness(env: Record<string, string>, smoke = '#!/bin/bash\nexit "${MOCK_SMOKE_RC:-0}"\n') {
-  const dir = mkdtempSync(join(tmpdir(), 'rmh-hotswap-bake-'));
-  dirs.push(dir);
-  commits(dir);
-  mkdirSync(join(dir, 'deploy'));
-  mkdirSync(join(dir, 'bin'));
-  copyFileSync(resolve('deploy/hotswap-web.sh'), join(dir, 'deploy/hotswap-web.sh'));
-  copyFileSync(resolve('deploy/bake-policy.sh'), join(dir, 'deploy/bake-policy.sh'));
-  writeFileSync(join(dir, 'deploy/smoke-test.sh'), smoke, { mode: 0o755 });
-  writeFileSync(join(dir, 'bin/curl'), '#!/bin/bash\nexit 0\n', { mode: 0o755 });
-  // Reload mode `root` runs apachectl itself, so the flip costs no wait for the reload unit.
-  writeFileSync(join(dir, 'bin/apachectl'), '#!/bin/bash\nexit 0\n', { mode: 0o755 });
-  writeFileSync(
-    join(dir, 'bin/docker'),
-    `#!/bin/bash
+const DOCKER_STUB = `#!/bin/bash
 case "$*" in
   *'{{.State.Running}} {{.RestartCount}}'*) echo 'true 0' ;;
   *'{{.RestartCount}}'*) echo 0 ;;
@@ -71,9 +57,25 @@ case "$*" in
   *'{{.Id}}'*) echo sha256:new ;;
 esac
 exit 0
-`,
-    { mode: 0o755 },
-  );
+`;
+
+function harness(
+  env: Record<string, string>,
+  smoke = '#!/bin/bash\nexit "${MOCK_SMOKE_RC:-0}"\n',
+  stubs: { curl?: string; docker?: string } = {},
+) {
+  const dir = mkdtempSync(join(tmpdir(), 'rmh-hotswap-bake-'));
+  dirs.push(dir);
+  commits(dir);
+  mkdirSync(join(dir, 'deploy'));
+  mkdirSync(join(dir, 'bin'));
+  copyFileSync(resolve('deploy/hotswap-web.sh'), join(dir, 'deploy/hotswap-web.sh'));
+  copyFileSync(resolve('deploy/bake-policy.sh'), join(dir, 'deploy/bake-policy.sh'));
+  writeFileSync(join(dir, 'deploy/smoke-test.sh'), smoke, { mode: 0o755 });
+  writeFileSync(join(dir, 'bin/curl'), stubs.curl ?? '#!/bin/bash\nexit 0\n', { mode: 0o755 });
+  // Reload mode `root` runs apachectl itself, so the flip costs no wait for the reload unit.
+  writeFileSync(join(dir, 'bin/apachectl'), '#!/bin/bash\nexit 0\n', { mode: 0o755 });
+  writeFileSync(join(dir, 'bin/docker'), stubs.docker ?? DOCKER_STUB, { mode: 0o755 });
   const result = spawnSync('/bin/bash', [join(dir, 'deploy/hotswap-web.sh')], {
     env: {
       PATH: `${join(dir, 'bin')}:/usr/bin:/bin`,
@@ -179,4 +181,84 @@ describe.skipIf(process.platform !== 'linux')('hotswap bake: a newer release cut
     expect(off.out).toContain('Bake passed.');
     expect(off.out).not.toContain('bake-cut-short');
   }, 45_000);
+});
+
+/**
+ * What the rollback does with the KIND of evidence (BAKE_REASON_KIND). The old release is blue on 7005, the new one green
+ * on 7015. A rollback called only by slow or unreachable answers flips back only to an old container whose own
+ * /api/ready answers; one called by broken answers needs only the old container's `/`, as before.
+ */
+describe.skipIf(process.platform !== 'linux')('hotswap rollback: slow answers and a dependency both releases share', () => {
+  // The old container renders `/` but its /api/ready fails, as both releases' would in a Redis outage.
+  const oldNotReady = '#!/bin/bash\ncase "$*" in *:7005/api/ready*) exit 22 ;; esac\nexit 0\n';
+  const quick = { GATE_BUDGET_SECONDS: '0', ROLLBACK_READY_SECONDS: '1', BAKE_SECONDS: '3' };
+
+  it('keeps the new release live when the gate saw only slow answers and the old /api/ready fails too', () => {
+    const r = harness(quick, '#!/bin/bash\nexit 2\n', { curl: oldNotReady });
+    expect(r.result.status, r.out).toBe(4);
+    expect(r.out).toContain("web-blue's /api/ready fails too");
+    expect(r.out).toContain('NOT flipping back; green stays live');
+  }, 45_000);
+
+  it('flips back on slow answers when the old /api/ready answers', () => {
+    const r = harness(quick, '#!/bin/bash\nexit 2\n');
+    expect(r.result.status, r.out).toBe(3);
+    expect(r.out).toContain('Rolled back: blue live again on 7005');
+  }, 45_000);
+
+  it('flips back on broken answers without asking the old /api/ready', () => {
+    const r = harness(quick, '#!/bin/bash\nexit 1\n', { curl: oldNotReady });
+    expect(r.result.status, r.out).toBe(3);
+    expect(r.out).toContain('Rolled back: blue live again on 7005');
+  }, 45_000);
+
+  it('applies the same check to a bake that rolls back on slow rounds', () => {
+    // Call 1 is the smoke gate; every bake round after it is slow.
+    const smoke =
+      '#!/bin/bash\nn=$(( $(cat "$REPO_DIR/smoke-calls" 2>/dev/null || echo 0) + 1 ))\necho "$n" > "$REPO_DIR/smoke-calls"\n[ "$n" = 1 ] && exit 0\nexit 2\n';
+    const r = harness({ ...quick, BAKE_SECONDS: '10', BAKE_SOFT_FAIL_THRESHOLD: '2' }, smoke, { curl: oldNotReady });
+    expect(r.result.status, r.out).toBe(4);
+    expect(r.out).toContain('ROLLBACK: 2 consecutive failed rounds (slow or unreachable) during the bake');
+    expect(r.out).toContain('NOT flipping back; green stays live');
+  }, 45_000);
+});
+
+/**
+ * A restart the policy tolerates lengthens the bake (bake_policy_restart_watch), so a crash loop slower than the bake
+ * still shows its second restart before the old container is removed.
+ */
+describe.skipIf(process.platform !== 'linux')('hotswap bake: a restart lengthens it', () => {
+  // The new container's restart count, by bake round (one inspect per round): 0 in round 1, 1 from round 2, and 2 from
+  // round `second` (never, when 0).
+  const restarting = (second: number) => `#!/bin/bash
+case "$*" in
+  *'{{.State.Running}} {{.RestartCount}}'*)
+    n=$(( $(cat "$REPO_DIR/inspects" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$REPO_DIR/inspects"
+    if [ ${second} -gt 0 ] && [ "$n" -ge ${second} ]; then echo 'true 2'; elif [ "$n" -ge 2 ]; then echo 'true 1'; else echo 'true 0'; fi ;;
+  *'{{.RestartCount}}'*) echo 0 ;;
+  *'{{.State.Running}}'*) echo true ;;
+  *'{{.Image}}'*) echo sha256:old ;;
+  *'{{.Id}}'*) echo sha256:new ;;
+esac
+exit 0
+`;
+
+  it('watches BAKE_RESTART_WATCH_SECONDS past a tolerated restart, then passes', () => {
+    const r = harness({ BAKE_SECONDS: '2', BAKE_RESTART_WATCH_SECONDS: '4' }, undefined, { docker: restarting(0) });
+    expect(r.result.status, r.out).toBe(0);
+    expect(r.out).toMatch(/restarted during the bake: watching it 4s more \(bake now \d+s\)/);
+    expect(r.out).toContain('Bake passed.');
+    // Said once, though every later round still sees the one restart.
+    expect(r.out.split('watching it').length - 1).toBe(1);
+  }, 45_000);
+
+  it('rolls back a crash loop whose second restart comes after the bake would have ended', () => {
+    // Round 1 sees no restart, round 2 sees one (the bake would end after it), round 5 sees the second.
+    const r = harness({ BAKE_SECONDS: '2', BAKE_RESTART_WATCH_SECONDS: '10' }, undefined, { docker: restarting(5) });
+    expect(r.result.status, r.out).toBe(3);
+    expect(r.out).toContain('restarted 2x during the bake');
+    // Without the watch the same release passes: the 2 s bake ends before the second restart.
+    const off = harness({ BAKE_SECONDS: '2', BAKE_RESTART_WATCH_SECONDS: '0' }, undefined, { docker: restarting(5) });
+    expect(off.result.status, off.out).toBe(0);
+  }, 60_000);
 });
