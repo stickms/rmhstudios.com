@@ -241,6 +241,15 @@ interaction-driven and keeps its still path:
 Nothing moves at rest. The Index lantern follows the pointer only, throttled, stopped off screen; its cost is
 already stated in `designs/cars.md` section 8.
 
+**Measured, and still under Still (2026-12-08).** The timings come from three live references, recorded in
+`components/rmh-cars/REFERENCES.md`: the door's 240ms sits one beat under Coachman's 250-300ms menu and page
+transitions, `--c-ease` is Pyzhevsky's reveal curve and the door leaves its wipe curve (`0.7, 0, 0.2, 1`). The still
+path follows the Globe motion setting Still (`html[data-jelly-motion='still']`) as well as the OS preference
+(`components/rmh-cars/motion/still.ts`): no wipe, no pinned wall, no gantry camera, no road, no roll, no stamp, no
+route draw, and the turntable stands. Frame cost: 0 frame callbacks a second at rest on every Cars page except the
+wide index with motion on, where ScrollTrigger's own loop runs (60 a second, a no-op callback) while the pinned wall
+is mounted; GSAP is imported only there.
+
 ### 2.9 What a page may vary
 
 - Its layout grammar.

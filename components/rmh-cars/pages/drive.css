@@ -150,6 +150,16 @@
   box-shadow: 0 0 10px var(--lamp);
 }
 
+/* A fault: a red diamond, the one lamp turned on its point, so it reads apart from the square that wants you. */
+.rmhc-root .dv-lamp[data-shape='diamond'] .dv-lamp-glyph {
+  inline-size: 12px;
+  block-size: 12px;
+  margin-inline: 2px;
+  background: var(--lamp);
+  box-shadow: 0 0 10px var(--lamp);
+  transform: rotate(45deg);
+}
+
 .rmhc-root .dv-lamp[data-tone='idle'] {
   --lamp: var(--pg-muted);
 }

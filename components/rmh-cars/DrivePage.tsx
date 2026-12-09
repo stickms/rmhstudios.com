@@ -315,7 +315,7 @@ function ApplicationForm({
   );
 }
 
-type LampShape = 'ring' | 'disc' | 'square';
+type LampShape = 'ring' | 'disc' | 'square' | 'diamond';
 type LampTone = 'idle' | 'ok' | 'amber' | 'alert';
 
 /** One annunciator lamp: a shape and a word, so state never rests on the colour. A live region, read when it changes. */
@@ -442,7 +442,7 @@ function DriverDashboard({
           <h1 className="dv-title">{title}</h1>
         </header>
 
-        {/* Annunciators: ring is quiet, disc is good, square wants you. Each says it in a word. */}
+        {/* Annunciators: ring is quiet, disc is good, square wants you, diamond is a fault. Each says it in a word. */}
         <div className="dv-lamps" role="group" aria-label={t('lamps-label', { defaultValue: 'Status lamps' })}>
           <Lamp
             shape={online ? 'disc' : 'ring'}
@@ -460,7 +460,7 @@ function DriverDashboard({
             word={focusRideId ? t('lamp-on-trip', { defaultValue: 'On trip' }) : t('lamp-no-trip', { defaultValue: 'No trip' })}
           />
           <Lamp
-            shape={linkOk ? 'disc' : 'square'}
+            shape={linkOk ? 'disc' : 'diamond'}
             tone={linkOk ? 'ok' : 'alert'}
             word={linkOk ? t('lamp-link-ok', { defaultValue: 'Link ok' }) : t('lamp-link-lost', { defaultValue: 'Link lost' })}
           />
