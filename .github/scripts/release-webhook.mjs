@@ -106,9 +106,14 @@ export async function awaitBake(
     await new Promise((done) => setTimeout(done, pollMs));
   }
 }
-/** Exposes the phase the host ended in as a step output, so the workflow can tell a success from a superseded release. */
+/**
+ * Exposes the phase the host ended in as a step output, so the workflow can tell a success from a superseded release,
+ * and the journal's `bake` field (`running` while the web bake outlives the success), so it posts `Deployed` only once
+ * that bake has ended.
+ */
 export function publishPhase(state, outputFile = process.env.GITHUB_OUTPUT) {
-  if (outputFile) appendFileSync(outputFile, `phase=${state.phase}\n`);
+  const bake = typeof state.bake === 'string' && /^[a-z-]{1,32}$/.test(state.bake) ? state.bake : '';
+  if (outputFile) appendFileSync(outputFile, `phase=${state.phase}\nbake=${bake}\n`);
 }
 /**
  * Asks the host to pull this run's images now (webhook-server.cjs `prefetch`, deploy/prefetch-images.sh), as soon as
@@ -271,8 +276,9 @@ async function main(action) {
     return;
   }
   if (action === 'bake') {
-    // After `wait` returned success (and the workflow set Deployed): the bake that went on after validation. A rollback
-    // in it fails this step, and the workflow corrects the deploy status from its phase output.
+    // After `wait` returned success with the bake still running (the workflow posted "Validated; web bake running"):
+    // the bake that went on after validation. A rollback in it fails this step; the workflow sets the deploy status
+    // from its outcome and phase output.
     const state = await awaitBake(id);
     publishPhase(state);
     if (BAKE_ROLLBACK_PHASES.has(state.phase)) throw new Error(`Host release ended after validation: ${state.phase}`);

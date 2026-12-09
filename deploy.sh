@@ -1574,7 +1574,11 @@ step_done
 # a container that is missing, stopped, from another image or another release. A prepare that FAILS fails the release at step 4b exactly as a failed hotswap did (exit 1, old
 # web live, no traffic moved). A deploy that ends before its flip stops the prepare and removes its container
 # (discard_web_prepare, from cleanup). DEPLOY_WEB_PREPARE_EARLY=0 turns it off: step 4b then prepares and flips in one go.
+# run_hotswap [--exec] <mode>: --exec replaces the calling (sub)shell with hotswap-web.sh, so a background job's PID is
+# the script itself (start_web_prepare, for discard_web_prepare's TERM).
 run_hotswap() {
+    local launch=()
+    if [ "${1:-}" = --exec ]; then launch=(exec); shift; fi
     PROJECT_NAME="$PROJECT_NAME" \
      ENV_FILE="$ENV_FILE" \
      IMAGE_NAME="$IMAGE_NAME" \
@@ -1587,7 +1591,7 @@ run_hotswap() {
      DEPLOY_PID="$$" \
      DEPLOY_HOLDER_SHA="$GIT_SHA_FULL" \
      GIT_BIN="$GIT_BIN" \
-     bash "${REPO_DIR}/deploy/hotswap-web.sh" "$@"
+     "${launch[@]}" bash "${REPO_DIR}/deploy/hotswap-web.sh" "$@"
 }
 WEB_PREP_PID=""
 WEB_PREP_LOG=""
@@ -1595,8 +1599,9 @@ WEB_FLIP_STARTED=0
 start_web_prepare() {
     [ "${DEPLOY_WEB_PREPARE_EARLY:-1}" != 0 ] || return 0
     WEB_PREP_LOG=$(mktemp /tmp/deploy-web-prepare.XXXXXX) || { WEB_PREP_LOG=""; return 0; }
-    # fd 200 closed for the flock (see the log tee). Its output is printed where step 4b joins it.
-    ( exec 200>&-; run_hotswap prepare ) < /dev/null > "$WEB_PREP_LOG" 2>&1 &
+    # fd 200 closed for the flock (see the log tee). Its output is printed where step 4b joins it. The job is
+    # hotswap-web.sh itself (--exec), so WEB_PREP_PID is the process discard_web_prepare stops.
+    ( exec 200>&-; run_hotswap --exec prepare ) < /dev/null > "$WEB_PREP_LOG" 2>&1 &
     WEB_PREP_PID=$!
     log "Preparing the new web container in the background (hotswap-web.sh prepare), beside the services stage."
 }
@@ -1614,14 +1619,28 @@ join_web_prepare() {
     return "$rc"
 }
 # discard_web_prepare <reason>: stops a prepare still running and removes the container it started for this release
-# (hotswap-web.sh discard: never the live colour). A container the daemon finishes creating after the discard is
-# removed by the next deploy's prepare, which starts by removing the spare colour.
+# (hotswap-web.sh discard: never the live colour). TERM goes to hotswap-web.sh alone, never to its children: a
+# `compose run` already under way would otherwise go on to create and start the container after the discard found
+# nothing to remove. The script lets that command return, removes the container itself (its TERM trap) and exits; this
+# waits for that, up to DISCARD_PREPARE_WAIT_SECONDS (the longest command in a prepare is a 20 s warm-up request),
+# and only then discards. A prepare still running after that is killed with its children, and the discard removes
+# what it had created; one the daemon finishes creating even later is removed by the next deploy's prepare, which
+# starts by removing the spare colour.
 discard_web_prepare() {
+    local _i
     [ -n "$WEB_PREP_PID" ] || [ -n "$WEB_PREP_LOG" ] || return 0
     log "Discarding the prepared web container: $1."
     if [ -n "$WEB_PREP_PID" ] && kill -0 "$WEB_PREP_PID" 2>/dev/null; then
-        pkill -TERM -P "$WEB_PREP_PID" 2>/dev/null || true
         kill -TERM "$WEB_PREP_PID" 2>/dev/null || true
+        for _i in $(seq 1 $(( ${DISCARD_PREPARE_WAIT_SECONDS:-60} * 5 ))); do
+            kill -0 "$WEB_PREP_PID" 2>/dev/null || break
+            sleep 0.2
+        done
+        if kill -0 "$WEB_PREP_PID" 2>/dev/null; then
+            log "WARNING: the web prepare did not stop within ${DISCARD_PREPARE_WAIT_SECONDS:-60}s of TERM; killing it."
+            pkill -KILL -P "$WEB_PREP_PID" 2>/dev/null || true
+            kill -KILL "$WEB_PREP_PID" 2>/dev/null || true
+        fi
     fi
     join_web_prepare > /dev/null 2>&1 || true
     run_hotswap discard 2>&1 || true
@@ -2247,6 +2266,8 @@ HOTSWAP_DONE=0
 HOTSWAP_BAKING=0
 # hotswap-web.sh said `rollback-started`: its outcome is a rollback (or a failed one) once it ends.
 HOTSWAP_ROLLING_BACK=0
+# hotswap-web.sh said `flip-revert-unproven`: its exit 4 is a flip that did not land, not a failed bake rollback.
+HOTSWAP_REVERT_UNPROVEN=0
 # The post-validated phase is recorded once, from the rolledback event or the exit code, whichever comes first.
 LATE_BAKE_PHASE_RECORDED=0
 # finish_late_bake runs once: at the end of this script, or from cleanup when the script stopped during the bake.
@@ -2296,6 +2317,10 @@ pump_hotswap() {
                 [ "$mode" != gate ] || return 0 ;;
             ::deploy-event::rollback-started)
                 HOTSWAP_ROLLING_BACK=1 ;;
+            # A flip that did not land, whose revert Apache did not confirm either: both web containers are left
+            # running (hotswap-web.sh exits 4), and report_hotswap_outcome says so.
+            ::deploy-event::flip-revert-unproven)
+                HOTSWAP_REVERT_UNPROVEN=1 ;;
             ::deploy-event::bake-cut-short)
                 if [ "$DEPLOY_REPORTED" = 1 ]; then
                     # The journal takes no phase after `success`: the bake's end (record_bake_end) says it.
@@ -2348,6 +2373,11 @@ report_hotswap_outcome() {
             exit 1
             ;;
         4)
+            if [ "$HOTSWAP_REVERT_UNPROVEN" = 1 ]; then
+                log "ERROR: the web flip did not land, and Apache did not confirm the revert to the previous container — both web containers left running. Investigate now."
+                update_deploy_status fail "web flip did not land and Apache did not confirm the revert (ROLLBACK FAILED) — both web containers left running; needs a human"
+                exit 1
+            fi
             log "ERROR: new web failed its smoke test / bake and the rollback could not complete — NEW release still live. Investigate now."
             update_deploy_status fail "web failed smoke/bake and ROLLBACK FAILED — needs a human"
             exit 1

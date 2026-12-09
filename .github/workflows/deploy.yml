@@ -912,8 +912,9 @@ jobs:
   # holds no GitHub token (deploy.sh used to set it with a personal access token; when that expired every deploy lost 31 s
   # twice to the failing call). The job also waits for the host's validated outcome, so a release that fails or rolls
   # back fails this run. The host validates a release while its web bake still runs (deploy.sh DEPLOY_ASYNC_BAKE), so
-  # after `Deployed` the job waits for that bake too, and a rollback in it turns the status to failure. Set the
-  # repository variable DEPLOY_WAIT_FOR_RELEASE to 'false' to turn it off.
+  # the job posts `Validated; web bake running` then, waits for that bake, and posts `Deployed` once it ends cleanly; a
+  # rollback in it turns the status to failure, and a run cancelled before the bake ended says its outcome is unknown.
+  # Set the repository variable DEPLOY_WAIT_FOR_RELEASE to 'false' to turn it off.
   # Either path triggers the host, deploy-gate (built images) or release-promoted (the pull request's); the release id
   # is per run, so the wait reads the same journal entry either way.
   release-completion:
@@ -946,16 +947,21 @@ jobs:
           WEBHOOK_SECRET: ${{ secrets.WEBHOOK_SECRET }}
         run: node .github/scripts/release-webhook.mjs wait
       # Runs whatever happened above, including when a newer push cancels this run (the workflow's concurrency group
-      # cancels in progress): without it the commit would read "deploying" forever.
+      # cancels in progress): without it the commit would read "deploying" forever. A release the host validated while
+      # its web bake still runs reads "Validated; web bake running" until the bake step below has seen the bake end.
+      # The state is already success then: the release is live and validated, and no ruleset requires this context
+      # (.github/release-checks-ruleset.json names required-checks and candidate-image only).
       - name: Set the final deploy status
         if: always()
         env:
           OUTCOME: ${{ steps.wait.outcome }}
           PHASE: ${{ steps.wait.outputs.phase }}
+          WAIT_BAKE: ${{ steps.wait.outputs.bake }}
         run: |
           case "$OUTCOME:$PHASE" in
             success:superseded) state=success; description='Skipped: a newer release was already live' ;;
-            success:*)          state=success; description='Deployed' ;;
+            success:*)          state=success; description='Deployed'
+                                [ "$WAIT_BAKE" != running ] || description='Validated; web bake running' ;;
             failure:rolledback) state=failure; description='Rolled back to the previous release' ;;
             failure:fail)       state=failure; description='Deploy failed on the host' ;;
             failure:bake-rolledback)      state=failure; description='Rolled back during the bake, after validation' ;;
@@ -967,7 +973,8 @@ jobs:
           gh api "repos/${GITHUB_REPOSITORY}/statuses/${GITHUB_SHA}" \
             -f state="$state" -f context=deploy/production -f description="$description" -f target_url="$STATUS_URL" \
             > /dev/null || echo "::warning::Could not set the final deploy status"
-      # The bake that runs on after the host validated the release: `Deployed` stands only if it ends without a rollback.
+      # The bake that runs on after the host validated the release: `Deployed` is posted only once it ends without a
+      # rollback.
       - name: Wait for the web bake to end
         id: bake
         if: steps.wait.outputs.phase == 'success'
@@ -975,25 +982,42 @@ jobs:
           DEPLOY_WEBHOOK_URL: ${{ secrets.DEPLOY_WEBHOOK_URL }}
           WEBHOOK_SECRET: ${{ secrets.WEBHOOK_SECRET }}
         run: node .github/scripts/release-webhook.mjs bake
-      - name: Correct the deploy status after a rollback during the bake
-        if: always() && (steps.bake.outputs.phase == 'bake-rolledback' || steps.bake.outputs.phase == 'bake-rollback-failed')
+      # Replaces "Validated; web bake running" with how the bake ended: `Deployed`, a rollback, or, when this run was
+      # cancelled by a newer push (the concurrency group) or the wait failed before the bake ended, that its outcome is
+      # unknown here and where to read it. Runs on a cancel too (always()), so the status never keeps the running
+      # wording. A rollback phase is posted whatever the wait read before.
+      - name: Set the deploy status after the bake
+        if: always() && steps.wait.outputs.phase == 'success'
         env:
+          OUTCOME: ${{ steps.bake.outcome }}
           PHASE: ${{ steps.bake.outputs.phase }}
+          WAIT_BAKE: ${{ steps.wait.outputs.bake }}
         run: |
-          case "$PHASE" in
-            bake-rolledback) description='Rolled back during the bake, after validation' ;;
-            *)               description='Bake failed after validation; rollback failed' ;;
+          case "$OUTCOME:$PHASE" in
+            *:bake-rolledback)      state=failure; description='Rolled back during the bake, after validation' ;;
+            *:bake-rollback-failed) state=failure; description='Bake failed after validation; rollback failed' ;;
+            *)
+              # `Deployed` was posted at validation when no bake was running then.
+              [ "$WAIT_BAKE" = running ] || exit 0
+              state=success
+              case "$OUTCOME" in
+                success)              description='Deployed' ;;
+                cancelled|skipped)    description='Validated; bake outcome unknown (run superseded): see the Discord deploy card or release-status' ;;
+                *)                    description='Validated; bake outcome unknown (the wait failed): see the Discord deploy card or release-status' ;;
+              esac ;;
           esac
-          echo "deploy/production -> failure ($description)"
+          echo "deploy/production -> $state ($description)"
           gh api "repos/${GITHUB_REPOSITORY}/statuses/${GITHUB_SHA}" \
-            -f state=failure -f context=deploy/production -f description="$description" -f target_url="$STATUS_URL" \
-            > /dev/null || echo "::warning::Could not correct the deploy status"
+            -f state="$state" -f context=deploy/production -f description="$description" -f target_url="$STATUS_URL" \
+            > /dev/null || echo "::warning::Could not set the deploy status after the bake"
       # The release has run: the merged pull request's pre-merge prefetch (candidate-image.yml) is done with. A
       # promoted release consumed it already (deploy.sh); one main rebuilt never matches its digests, so without
       # this it held one of the host's few slots until it expired. Only removes that pull request's prefetch tags,
-      # never while a deploy holds its lock (deploy/prefetch-images.sh --drop-pr); best effort, never fails.
+      # never while a deploy holds its lock (deploy/prefetch-images.sh --drop-pr), so it runs after the bake, which
+      # holds that lock; always(), so a run a newer push cancelled still asks (refused while that deploy holds the
+      # lock, then left to the next prefetch, the deploy or the expiry). Best effort, never fails.
       - name: Drop the merged pull request's prefetch from the host
-        if: ${{ !cancelled() && steps.wait.outcome != 'skipped' && needs.changes.outputs.pull_request != '' }}
+        if: ${{ always() && steps.wait.outcome != 'skipped' && needs.changes.outputs.pull_request != '' }}
         continue-on-error: true
         timeout-minutes: 1
         env:

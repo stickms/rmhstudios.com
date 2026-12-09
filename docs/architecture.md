@@ -295,14 +295,15 @@ build-time WebAssembly kernels and their `scripts/build-wasm.mjs` step were remo
      post-validated terminal phase `bake-rolledback` in the release journal (`deploy/release-state.mjs`, which restores
      the previous `last-successful` record), sets the deploy status to `rolledback`, pages as D02 does and exits 1; a
      failed rollback records `bake-rollback-failed` and pages as D01. A bake that passes is journaled as ended
-     (`bake: passed`), which CI waits for before `Deployed` stands.
+     (`bake: passed`), which CI waits for before it posts `Deployed` (until then the status reads `Validated; web bake
+     running`; a CI run cancelled before the bake ended says its outcome is unknown there).
    - Only after the bake: the wiki rebuild when `deploy/mediawiki` changed (or weekly) and the prunes of stale +
      rollback images (which would remove the bake's stopped rollback target), all of which give way to the post-deploy
      guard's rollback or a newer deploy as soon as one waits for the lock.
 3. **Rollback:** _web_ rolls back automatically during the bake (above), even after the release was validated, and the
    deploy reports "auto-rolled back" to Discord. The commit status shows `failure`, set by Actions from the host's
    outcome; after a rollback that came once the release was validated, the `release-completion` job, which waits for the
-   bake, turns its `Deployed` into `failure`. The rollback is web-only and runs after migrations, so a release must keep the old web
+   bake, turns its `Validated; web bake running` into `failure`. The rollback is web-only and runs after migrations, so a release must keep the old web
    compatible with its schema (expand/contract). Beyond the bake, previous SHA-tagged images are kept (one per env);
    replaced Node workers can be revived by restoring their compose command blocks (see
    `docs/runbooks/2026-06-22-go-runtime-cutover.md`).

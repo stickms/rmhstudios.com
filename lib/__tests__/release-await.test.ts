@@ -93,7 +93,19 @@ describe('publishPhase (the workflow reads the host\'s final phase)', () => {
       const output = join(dir, 'output');
       publishPhase({ phase: 'superseded' }, output);
       publishPhase({ phase: 'rolledback' }, output);
-      expect(readFileSync(output, 'utf8')).toBe('phase=superseded\nphase=rolledback\n');
+      expect(readFileSync(output, 'utf8')).toBe('phase=superseded\nbake=\nphase=rolledback\nbake=\n');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('writes the bake field too, so the workflow can say the bake is still running, and only a plain word of it', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'phase-'));
+    try {
+      const output = join(dir, 'output');
+      publishPhase({ phase: 'success', bake: 'running' }, output);
+      publishPhase({ phase: 'success', bake: 'passed\nphase=fail' }, output);
+      expect(readFileSync(output, 'utf8')).toBe('phase=success\nbake=running\nphase=success\nbake=\n');
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

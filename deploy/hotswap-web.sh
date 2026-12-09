@@ -38,6 +38,8 @@
 #                          does not hold, so a stale or missing container costs time, never correctness.
 #   hotswap-web.sh discard remove the container prepare started for this release (DEPLOY_RELEASE_ID),
 #                          for a deploy that ends before its flip. Never touches the live colour.
+#                          A prepare stopped with TERM removes its own container too, once a `compose run`
+#                          under way has returned (deploy.sh discard_web_prepare waits for that, then discards).
 #
 # Idempotent and safe to re-run.
 set -euo pipefail
@@ -118,7 +120,9 @@ DEPLOY_HOLDER_SHA="${DEPLOY_HOLDER_SHA:-}"
 # Exit codes deploy.sh tells apart: 1 = failed before traffic moved (old still
 # live), 3 = shipped, failed the smoke gate/bake, rolled back to the old
 # container, 4 = failed the bake AND the old container could not be brought back
-# (new one left serving — needs a human).
+# (new one left serving — needs a human). A flip that did not land exits 4 too when
+# Apache does not name the old port again after the revert (both containers left
+# running; the `flip-revert-unproven` event tells deploy.sh which it was).
 EXIT_ROLLED_BACK=3
 EXIT_ROLLBACK_FAILED=4
 
@@ -408,6 +412,23 @@ prepared_usable() {
 }
 
 if [ "$MODE" = prepare ]; then
+    # deploy.sh's discard_web_prepare stops a prepare with TERM, sent to this process alone. Bash runs a trap only once
+    # the command in the foreground has returned, so a `compose run` already under way finishes creating and starting
+    # the container, and the trap then removes it (labelled for this release; the target colour is never the live
+    # one) before this script exits. Killing the `compose run` instead could leave the daemon finishing a container
+    # after the discard found nothing to remove.
+    # shellcheck disable=SC2329 # invoked by the trap below
+    prepare_stopped() {
+        local label
+        trap - TERM INT
+        label=$("$DOCKER_BIN" inspect -f '{{index .Config.Labels "io.rmh.release-id"}}' "$new_container" 2>/dev/null || true)
+        if [ "$label" = "$release_label" ]; then
+            "$DOCKER_BIN" rm -f "$new_container" >/dev/null 2>&1 || true
+            log "Stopped before the flip: removed ${new_container}; ${old_color} stays live."
+        fi
+        exit 143
+    }
+    trap prepare_stopped TERM INT
     if web_unchanged; then
         log "Live ${old_color} container already runs ${image} — nothing to prepare (the flip skips the swap)."
         exit 0
@@ -520,6 +541,16 @@ if [ "$header_proof" = 1 ]; then
         log "  Reverting ${ACTIVE_CONF} → ${current_port}; ${old_container} never stopped."
         write_active_conf "$current_port" || true
         reload_apache "$current_port"
+        # The revert is proven as the flip is: by Apache naming the live port again. A reload of the flip that lands
+        # late (the path unit, after the timeout above) can leave Apache routing to the new container, and "Apache
+        # serves" alone would pass against it, so the new container is removed only once Apache names the old port.
+        # Otherwise both stay running and a human is paged (EXIT_ROLLBACK_FAILED, as rollback() when it cannot prove
+        # Apache is back): removing the new one could leave Apache routing to nothing.
+        if ! wait_for_upstream "$current_port" "$FLIP_RELOAD_TIMEOUT"; then
+            log "  WARNING: Apache names upstream ${LAST_UPSTREAM:-nothing}, not ${current_port}, after the revert — leaving ${old_container} and ${new_container} both running; manual intervention needed."
+            echo '::deploy-event::flip-revert-unproven'
+            exit "$EXIT_ROLLBACK_FAILED"
+        fi
         verify_apache_flip || log "  WARNING: site not responding after the revert — manual intervention needed."
         "$DOCKER_BIN" rm -f "$new_container" >/dev/null 2>&1 || true
         die "flip did not land — ${old_color} still live (port ${current_port}). Check that the systemd path-unit (rmhstudios-apache-reload.path) reloads Apache, and that Apache's WEB_UPSTREAM_PORT include path matches ACTIVE_CONF (${ACTIVE_CONF})."

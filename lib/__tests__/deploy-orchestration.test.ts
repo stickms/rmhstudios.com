@@ -89,13 +89,20 @@ exit 0
     `#!/bin/bash
 # The two halves deploy.sh runs: \`prepare\` in the background from the migration step, then \`flip\` (the rest of this
 # mock). MOCK_PREPARE_EXIT: prepare's exit code; MOCK_PREPARE_HOLD=1: prepare waits until it is killed.
+# MOCK_PREPARE_INFLIGHT=1: prepare is in a 3 s command (its \`compose run\`) and, as the real script, handles TERM
+# only once that has returned, recording when (prepare-stopped).
 case "\${1:-}" in
   prepare)
     echo "prepare $(date +%s%3N) \${DATABASE_POOL_SIZE:-unset}" >> "$MOCK_ROOT/prepares"
     echo '[hotswap] Prepared rmhstudios-prod-web-green on 7015 (mock).'
+    if [ "\${MOCK_PREPARE_INFLIGHT:-0}" = 1 ]; then
+      trap 'date +%s%3N > "$MOCK_ROOT/prepare-stopped"; exit 143' TERM
+      sleep 3
+      sleep 30 & wait
+    fi
     if [ "\${MOCK_PREPARE_HOLD:-0}" = 1 ]; then exec sleep 30; fi
     exit "\${MOCK_PREPARE_EXIT:-0}" ;;
-  discard) echo discard >> "$MOCK_ROOT/discards"; exit 0 ;;
+  discard) echo discard >> "$MOCK_ROOT/discards"; date +%s%3N > "$MOCK_ROOT/discard-at"; exit 0 ;;
   flip|'') echo "\${1:-all}" >> "$MOCK_ROOT/flips" ;;
 esac
 if [ "\${MOCK_LATE_FAILURE:-0}" = 1 ]; then
@@ -114,6 +121,8 @@ if [ "\${MOCK_BAKE_UNTIL_TAIL:-0}" = 1 ]; then
   ! grep -q 'up -d --no-build mediawiki' "$MOCK_ROOT/docker.log" 2>/dev/null || touch "$MOCK_ROOT/tail-in-bake"
 fi
 echo swap >> "$MOCK_ROOT/swaps"
+# MOCK_FLIP_UNPROVEN=1: the flip did not land and Apache did not confirm the revert either (both containers kept).
+if [ "\${MOCK_FLIP_UNPROVEN:-0}" = 1 ]; then echo '::deploy-event::flip-revert-unproven'; exit 4; fi
 printf '%s|%s|%s\\n' "\${DEPLOY_QUEUE_FILE:-}" "\${DEPLOY_PID:-}" "\${DEPLOY_HOLDER_SHA:-}" > "$MOCK_ROOT/hotswap-env"
 # MOCK_NEWER_QUEUED: a newer request finds the lock held while this deploy swaps, and writes the queue file.
 if [ -n "\${MOCK_NEWER_QUEUED:-}" ]; then printf '%s' "$MOCK_NEWER_QUEUED" > "$DEPLOY_QUEUE_FILE"; fi
@@ -1626,6 +1635,25 @@ echo "$1 $2 $3 $lock $when" >> "$MOCK_ROOT/oncall.log"
       expect(lines(dir, 'flips')).toEqual([]);
       expect(readState(stateDir, 'release-candidate')?.phase).toBe('fail');
       expect(readState(stateDir, 'live')?.sha).toBe(shaA);
+    }, 25_000);
+
+    it('waits for a prepare stopped in the middle of a command to end before it discards', () => {
+      const { dir, result } = fixture({ MOCK_PREPARE_INFLIGHT: '1', MOCK_UP_FAIL: '1' });
+      expect(result.status).not.toBe(0);
+      expect(lines(dir, 'discards')).toEqual(['discard']);
+      // The prepare handled the TERM (after its command returned, as a \`compose run\` would) before the discard ran.
+      expect(existsSync(join(dir, 'prepare-stopped')), result.stdout).toBe(true);
+      const stopped = Number(readFileSync(join(dir, 'prepare-stopped'), 'utf8'));
+      expect(stopped).toBeLessThanOrEqual(Number(readFileSync(join(dir, 'discard-at'), 'utf8')));
+    }, 25_000);
+
+    it('reports a flip whose revert Apache did not confirm as a failed rollback, paging D01', () => {
+      const { dir, result, stateDir } = fixture({ MOCK_FLIP_UNPROVEN: '1' }, { beforeRun: oncallLog });
+      expect(result.status, result.stdout + result.stderr).toBe(1);
+      expect(result.stdout).toContain('the web flip did not land, and Apache did not confirm the revert');
+      expect(result.stdout).not.toContain('failed its smoke test / bake');
+      expect(lines(dir, 'oncall.log')).toContain('alert firing D01');
+      expect(readState(stateDir, 'release-candidate')?.phase).toBe('fail');
     }, 25_000);
 
     it('removes the prepared container when the deploy ends before its flip', () => {

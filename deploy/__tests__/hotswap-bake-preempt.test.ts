@@ -60,12 +60,21 @@ esac
 exit 0
 `;
 
+type Stubs = { curl?: string; docker?: string; ss?: string };
+
 function harness(
   env: Record<string, string>,
   smoke = '#!/bin/bash\nexit "${MOCK_SMOKE_RC:-0}"\n',
-  stubs: { curl?: string; docker?: string; ss?: string } = {},
+  stubs: Stubs = {},
   args: string[] = [],
 ) {
+  const { dir, command, options } = harnessCommand(env, smoke, stubs, args);
+  const result = spawnSync(command[0]!, command.slice(1), { ...options, encoding: 'utf8', timeout: 40_000 });
+  return { dir, result, out: result.stdout + result.stderr };
+}
+
+// The host harness() runs the script on, and how to start it there.
+function harnessCommand(env: Record<string, string>, smoke: string, stubs: Stubs, args: string[]) {
   const dir = mkdtempSync(join(tmpdir(), 'rmh-hotswap-bake-'));
   dirs.push(dir);
   commits(dir);
@@ -80,7 +89,8 @@ function harness(
   writeFileSync(join(dir, 'bin/docker'), stubs.docker ?? DOCKER_STUB, { mode: 0o755 });
   // No connections to drain unless a test says otherwise (the host's own ss would count real sockets).
   writeFileSync(join(dir, 'bin/ss'), stubs.ss ?? '#!/bin/bash\nexit 0\n', { mode: 0o755 });
-  const result = spawnSync('/bin/bash', [join(dir, 'deploy/hotswap-web.sh'), ...args], {
+  const command = ['/bin/bash', join(dir, 'deploy/hotswap-web.sh'), ...args];
+  const options = {
     env: {
       PATH: `${join(dir, 'bin')}:/usr/bin:/bin`,
       REPO_DIR: dir,
@@ -92,10 +102,8 @@ function harness(
       DOCKER_BIN: join(dir, 'bin/docker'),
       ...env,
     },
-    encoding: 'utf8',
-    timeout: 40_000,
-  });
-  return { dir, result, out: result.stdout + result.stderr };
+  };
+  return { dir, command, options };
 }
 
 // A stand-in for the deploy waiting on the lock: deploy.sh writes its PID, target commit, kind and lock deadline (epoch
@@ -280,13 +288,19 @@ const dockerLog = (dir: string) => (existsSync(join(dir, 'docker.log')) ? readFi
  */
 describe.skipIf(process.platform !== 'linux')('hotswap flip: proven by the X-RMH-Upstream header', () => {
   // MOCK_UPSTREAM_STUCK: Apache never reloads and keeps naming that port. MOCK_UPSTREAM_STICKY=1: once Apache has named
-  // the new port it keeps naming it (a flip back that never lands).
+  // the new port it keeps naming it (a flip back that never lands). MOCK_UPSTREAM_LATE=1: the reload of the flip lands
+  // late: Apache names the old port while the include says the new one, and the new one only once the include has been
+  // put back (the revert's reload never lands).
   const apache = `#!/bin/bash
 probe=0
 for a in "$@"; do [ "$a" != 'X-RMH-Probe: 1' ] || probe=1; done
 [ "$probe" = 1 ] || exit 0
 port=$(grep -oE '[0-9]+' "$ACTIVE_CONF" 2>/dev/null || echo 7005)
 [ -z "\${MOCK_UPSTREAM_STUCK:-}" ] || port=$MOCK_UPSTREAM_STUCK
+if [ "\${MOCK_UPSTREAM_LATE:-0}" = 1 ]; then
+  if [ "$port" = 7015 ]; then touch "$REPO_DIR/flipped"; port=7005
+  elif [ -f "$REPO_DIR/flipped" ]; then port=7015; fi
+fi
 if [ "\${MOCK_UPSTREAM_STICKY:-0}" = 1 ]; then
   [ "$port" != 7015 ] || touch "$REPO_DIR/sticky"
   [ ! -f "$REPO_DIR/sticky" ] || port=7015
@@ -320,6 +334,22 @@ exit 0
     expect(r.out).not.toContain('traffic-moved');
     expect(dockerLog(r.dir)).not.toContain('stop rmhstudios-prod-web-blue');
     expect(dockerLog(r.dir)).toContain('rm -f rmhstudios-prod-web-green');
+    expect(readFileSync(join(r.dir, 'active.conf'), 'utf8')).toContain('WEB_UPSTREAM_PORT 7005');
+  }, 45_000);
+
+  it('keeps both containers and pages a human when Apache does not name the old port again after the revert', () => {
+    // The reload unit (external mode) lands the flip only after the wait for it gave up, and not the revert.
+    const env = { BAKE_SECONDS: '0', FLIP_RELOAD_TIMEOUT: '1', MOCK_UPSTREAM_LATE: '1', HOTSWAP_RELOADER: 'external' };
+    const r = harness(env, undefined, { curl: apache, docker });
+    expect(r.result.status, r.out).toBe(4);
+    expect(r.out).toContain('Apache names upstream 7015, not 7005, after the revert');
+    expect(r.out).toMatch(/^::deploy-event::flip-revert-unproven$/m);
+    expect(r.out).not.toContain('traffic-moved');
+    // Apache may still route to the new container: it is not removed, and the old one never stopped.
+    const calls = dockerLog(r.dir);
+    expect(calls).toContain('update --restart unless-stopped rmhstudios-prod-web-green');
+    expect(calls.slice(calls.indexOf('update --restart'))).not.toContain('rm -f rmhstudios-prod-web-green');
+    expect(calls).not.toContain('stop rmhstudios-prod-web-blue');
     expect(readFileSync(join(r.dir, 'active.conf'), 'utf8')).toContain('WEB_UPSTREAM_PORT 7005');
   }, 45_000);
 
@@ -458,6 +488,38 @@ esac`);
       expect(dockerLog(r.dir)).toContain('run -d --no-deps --name rmhstudios-prod-web-green');
     }
   }, 60_000);
+
+  it('prepare stopped with TERM during its compose run lets the run finish, then removes the container it started', async () => {
+    // `compose run` takes a moment; once it has returned, the container exists and carries this release's label.
+    const slowRun = dockerStubWith(`echo "$*" >> "$REPO_DIR/docker.log"
+case "$*" in
+  *'compose '*' run -d '*) touch "$REPO_DIR/run-started"; sleep 1.5; touch "$REPO_DIR/created"; exit 0 ;;
+  *io.rmh.release-id*) [ ! -f "$REPO_DIR/created" ] || echo release-1; exit 0 ;;
+esac`);
+    const { dir, command, options } = harnessCommand(
+      { DEPLOY_RELEASE_ID: 'release-1' },
+      '#!/bin/bash\nexit 0\n',
+      { docker: slowRun },
+      ['prepare'],
+    );
+    const child = spawn(command[0]!, command.slice(1), { ...options, stdio: ['ignore', 'pipe', 'pipe'] });
+    children.push(child);
+    let out = '';
+    child.stdout!.on('data', (d) => (out += d));
+    child.stderr!.on('data', (d) => (out += d));
+    const ended = new Promise<number | null>((done) => child.on('exit', (code) => done(code)));
+    for (let i = 0; i < 200 && !existsSync(join(dir, 'run-started')); i++) await new Promise((r) => setTimeout(r, 25));
+    expect(existsSync(join(dir, 'run-started')), out).toBe(true);
+    child.kill('SIGTERM');
+    expect(await ended, out).toBe(143);
+    expect(existsSync(join(dir, 'created'))).toBe(true);
+    const calls = dockerLog(dir).trim().split('\n');
+    expect(calls.at(-1)).toBe('rm -f rmhstudios-prod-web-green');
+    expect(calls.findIndex((c) => c.includes(' run -d '))).toBeLessThan(calls.length - 1);
+    expect(dockerLog(dir)).not.toMatch(/(rm -f|stop) rmhstudios-prod-web-blue/);
+    expect(out).toContain('Stopped before the flip: removed rmhstudios-prod-web-green; blue stays live.');
+    expect(out).not.toContain('is healthy');
+  }, 45_000);
 
   it('discard removes only the container prepared for this release', () => {
     const env = { DEPLOY_RELEASE_ID: 'release-1' };

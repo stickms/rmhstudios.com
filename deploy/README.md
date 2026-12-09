@@ -71,7 +71,9 @@ Terraform DNS config.
   four pool variables the web service interpolates), answering `/api/ready`. When any of that fails it prepares again inline, which costs only the time saved.
   A prepare that fails fails the release as a failed hotswap did (exit 1, the old web live, no traffic moved), and a
   deploy that ends before its flip removes the prepared container (`hotswap-web.sh discard`, only a container labelled
-  with its own release, never the live colour). The prepared container keeps compose's `restart: no` until the flip, so
+  with its own release, never the live colour). It stops a prepare still running with TERM to `hotswap-web.sh` alone
+  and waits for it (up to `DISCARD_PREPARE_WAIT_SECONDS`, 60 s): the script lets a `compose run` under way return,
+  removes the container that run started, and exits, so no container is created after the discard looked. The prepared container keeps compose's `restart: no` until the flip, so
   a reboot never brings back an unrouted copy. The new web, the restarting hubs and an extraction compete for the four
   cores meanwhile (web has `cpu_shares` 4096); the peak of two web containers was already in the pool budget.
   `DEPLOY_WEB_PREPARE_EARLY=0` prepares and flips in one go at step 4b, as before.
@@ -83,7 +85,9 @@ Terraform DNS config.
   stopping the old container to see whether the site still answers. The old container then drains (the swap waits
   until nothing is connected to its port, polled with `ss`, at most `DRAIN_SECONDS`, 8 s, instead of a fixed 8 s) and
   is stopped beside the smoke gate; a rollback waits for that stop first. If Apache never names the new port, the
-  include is put back and the old container was never stopped. A flip back is proven by the header too: with the new
+  include is put back and the old container was never stopped; the new one is removed only once Apache names the old
+  port again. If it does not (a reload of the flip that landed late, after the wait gave up), both containers are left
+  running and the hotswap exits 4, as a failed rollback: the deploy fails "ROLLBACK FAILED" and pages D01. A flip back is proven by the header too: with the new
   container still running, "Apache answers" alone would pass while it still routes to the new one. A vhost without the
   header (not synced yet), or one naming a port ACTIVE_CONF does not hold, gets the older proof: wait for the reload,
   stop the old container, probe Apache, restart the old one if the site stopped answering. `HOTSWAP_HEADER_PROOF=0`
@@ -107,11 +111,15 @@ Terraform DNS config.
   in its exit trap and reports its outcome the same way. A health failure before `validated` waits for the bake to end
   first, so the web and non-web outcomes are decided in the same order as before. A success whose bake still runs is
   journaled with `bake: running`; the bake's end sets `bake: passed` (or `cut-short`, `release-state.mjs bake-end`) or
-  comes as the post-validated phase. CI's `release-completion` job sets `deploy/production` to `Deployed` at the
-  success, then waits for the bake (`release-webhook.mjs bake`, up to 10 minutes) and turns the status to `failure`
-  ("Rolled back during the bake, after validation") if it rolls back; a poll that sees the post-validated phase first
-  reports that directly. A run cancelled by a newer push before the bake ends leaves `Deployed`: the journal, the card
-  and the page are then the record. `DEPLOY_ASYNC_BAKE=0` restores the bake before `validated`.
+  comes as the post-validated phase. CI's `release-completion` job sets `deploy/production` to `success` at the
+  success, described `Validated; web bake running` while the journal says `bake: running` (nothing requires that
+  context, so its state matters to no merge), then waits for the bake (`release-webhook.mjs bake`, up to 10 minutes)
+  and posts `Deployed` once it ends cleanly, or `failure` ("Rolled back during the bake, after validation") if it rolls
+  back; a poll that sees the post-validated phase first reports that directly. A run cancelled by a newer push (or
+  whose wait failed) before the bake ends says `Validated; bake outcome unknown`, pointing at the Discord card and the
+  `release-status` workflow, which are then the record. The merged pull request's prefetch drop runs after the bake (it
+  is refused while a deploy holds the lock) and on a cancelled run too. `DEPLOY_ASYNC_BAKE=0` restores the bake before
+  `validated`.
 
 ### Faster releases: prefetch, the migration skip and a shorter bake
 
