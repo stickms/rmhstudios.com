@@ -114,7 +114,9 @@ export const WIPE_HOLD_MAX_MS = 2500;
 export function PageWipe() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const rendered = useRouterState({ select: (s) => (s.resolvedLocation ?? s.location).pathname });
-  const first = useRef(true);
+  // The path the doors last answered: compared, not a first-run flag, so a re-run of the effect on the same path
+  // (React's development double mount) never plays a wipe on load.
+  const shown = useRef(pathname);
   const [arrive, setArrive] = useState(true);
   const [key, setKey] = useState(0);
   const [shut, setShut] = useState(false);
@@ -131,10 +133,8 @@ export function PageWipe() {
   }, []);
 
   useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
+    if (shown.current === pathname) return;
+    shown.current = pathname;
     setArrive(false);
     if (isStill()) return;
     setKey((k) => k + 1);
