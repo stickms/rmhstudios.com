@@ -725,6 +725,18 @@ html {
   --foreground: #eef1f4;
 }
 
+/* RMH Calculator, the plotting bench (docs/superpowers/specs/2026-12-09-rmhcalculator-redesign.md section 3.1): the
+   four colours that hold in every theme. Everything else the calculator paints is mixed from `--site-*` in
+   components/rmhcalculator/styles/base.css. `light-dark()` keys on each theme's own `color-scheme` (Day `light`,
+   `.style-graphite` `dark`; the pre-paint sets it from a bought theme's ground), so pens 2 and 3 take their Night value
+   wherever the Night formulas apply. components/rmhcalculator/__tests__/scheme-contrast.test.ts reads these. */
+:root {
+  --calc-signal: #ff7a2e;
+  --calc-signal-fg: #0b0d10;
+  --calc-pen-2: light-dark(#b02a73, #f28cc4);
+  --calc-pen-3: light-dark(#00786a, #45c9a8);
+}
+
 /* ══════════════════════════════════════════════════════════════════════════
    COLOUR-VISION MODES
    Retints the three SEMANTIC tokens for viewers with a colour-vision

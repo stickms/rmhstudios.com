@@ -1,0 +1,921 @@
+/* RMH Calculator, the plotting bench: the scheme, the type, the motion and the shared parts.
+
+   The design and its numbers are docs/superpowers/specs/2026-12-09-rmhcalculator-redesign.md (sections 3 to 6). The
+   page ground is the bench; on it lie square sheets of graph paper (the readout, the plot, the notebook) and a printing
+   tape (the reasoning and the ledger). One hot signal is kept for "live" and for `=`, and for nothing else. Everything
+   moves on one curve, and nothing moves at rest.
+
+   Colours are mixed from the site's `--site-*` tokens in three formula sets, so Day, Night, every bought theme and the
+   colour-vision modes reach the calculator:
+     - the Day set on `.rmhcalc` (Day, and every bought theme with a light ground);
+     - the Night set on `.style-graphite .rmhcalc` (Night, and every bought theme with a dark ground: the pre-paint adds
+       `.style-graphite` itself when a theme's ground is dark);
+     - the plain set on `html[data-user-theme='community'] .rmhcalc`, because a community theme only promises its text.
+   The four fixed colours (`--calc-signal`, `--calc-signal-fg`, `--calc-pen-2`, `--calc-pen-3`) are in
+   app/globals/tokens-themes.css. components/rmhcalculator/__tests__/scheme-contrast.test.ts resolves these formulas over
+   Day, Night, every official theme and the colour-vision retints and holds every pair of section 3.3: change a share
+   here and that test says whether the page is still readable. No hex and no colour in a class string.
+
+   Motion: every `animation` and `transition` in the calculator is declared only inside the gate at the end of this
+   file (and of its sibling sheets), under `prefers-reduced-motion: no-preference` and outside the Globe motion setting
+   Still, so under either no animation exists. The `@keyframes` are top level (they cannot nest); all eight are here.
+   The durations are pinned to components/rmhcalculator/motion.ts by __tests__/motion-tokens.test.ts. */
+
+/* ─── The scheme: the Day set ─────────────────────────────────────────────────────────────────────────────────── */
+
+.rmhcalc {
+  --calc-bench: color-mix(in oklab, var(--site-accent) 5%, var(--site-bg));
+  --calc-sheet: color-mix(in oklab, var(--site-accent) 2%, var(--site-surface));
+  --calc-tape: color-mix(in oklab, var(--calc-signal) 5%, var(--site-surface));
+  --calc-ink: var(--site-text);
+  --calc-ink-2: color-mix(in oklab, var(--site-text) 80%, var(--site-surface));
+  --calc-edge: color-mix(in oklab, var(--site-text) 60%, var(--site-bg));
+  --calc-rule: color-mix(in oklab, var(--site-text) 14%, transparent);
+  --calc-grid-minor: color-mix(in oklab, var(--site-accent) 8%, var(--calc-sheet));
+  --calc-grid-major: color-mix(in oklab, var(--site-accent) 16%, var(--calc-sheet));
+  --calc-axis: color-mix(in oklab, var(--site-text) 74%, var(--site-surface));
+  --calc-pen-1: var(--site-accent);
+  --calc-pen-4: var(--site-text);
+  --calc-signal-line: color-mix(in oklab, var(--calc-signal) 70%, var(--site-text));
+  --calc-signal-press: color-mix(in oklab, var(--calc-signal) 85%, var(--site-text));
+  --calc-wash: color-mix(in oklab, var(--calc-signal) 14%, transparent);
+  --calc-key: var(--site-surface);
+  --calc-key-press: color-mix(in oklab, var(--site-text) 10%, var(--site-surface));
+  --calc-key-fn-press: color-mix(in oklab, var(--site-text) 8%, var(--calc-bench));
+  --calc-key-op: var(--site-text);
+  --calc-key-op-fg: var(--site-bg);
+  --calc-key-op-press: color-mix(in oklab, var(--site-text) 82%, var(--site-bg));
+  --calc-danger: var(--site-danger);
+  --calc-success: var(--site-success);
+
+  /* Radii, depth and materials (3.5). Paper has square corners; keys, chips and choice groups have crisp ones. */
+  --calc-radius-key: var(--site-radius-sm);
+  --calc-radius-paper: 0;
+  --calc-lift: 0 1px 0 var(--calc-rule), 0 18px 32px -24px color-mix(in oklab, var(--site-text) 28%, transparent);
+  --calc-key-skirt: 0 2px 0 0 var(--calc-edge);
+  /* Graph paper. The tones are opaque and the major layers are listed first, so a crossing is one tone (3.3 rule 2). */
+  --calc-grid-pitch: 8px;
+  --calc-grid-major-pitch: 40px;
+  --calc-grid:
+    linear-gradient(var(--calc-grid-major) 1px, transparent 1px),
+    linear-gradient(90deg, var(--calc-grid-major) 1px, transparent 1px),
+    linear-gradient(var(--calc-grid-minor) 1px, transparent 1px),
+    linear-gradient(90deg, var(--calc-grid-minor) 1px, transparent 1px);
+  /* The tape's tractor-feed margin: holes of the bench punched at a 16px pitch. */
+  --calc-sprocket: radial-gradient(circle, var(--calc-bench) 3px, transparent 3.5px);
+  --calc-sprocket-pitch: 16px;
+  --calc-tape-margin: 14px;
+
+  /* The kit inside the unit (3.1): every kit control that draws `border-site-border` gets a 3:1 boundary on the bench,
+     the sheet and the tape, and every kit placeholder and inactive tab label is ink-2. Neither token is derived from
+     the one it replaces, so there is no cycle. Dialogs and toasts portal outside and keep the site's tokens. */
+  --site-border: var(--calc-edge);
+  --site-text-muted: var(--calc-ink-2);
+
+  /* Type (4.1, 4.3): Geist Mono is the instrument, STIX Two Math sets the maths, the reader's own face sets sentences.
+     Sizes are named steps read by the calculator's sheets, never typed into a class string. */
+  --calc-font-mono: 'Geist Mono', 'Geist Mono Fallback', ui-monospace, monospace;
+  --calc-font-math: 'STIX Two Math', math;
+  --calc-font-label: var(--calc-font-mono);
+  --calc-type-answer: clamp(1.375rem, calc(100cqi / (var(--answer-len, 12) * 0.6)), 4rem);
+  --calc-type-expr: clamp(1.25rem, 1.1rem + 0.6vw, 1.625rem);
+  --calc-type-math: 1.15em;
+  --calc-type-key: 1.125rem;
+  --calc-type-key-fn: 0.9375rem;
+  --calc-type-label: 0.6875rem;
+  --calc-type-data: 0.8125rem;
+  --calc-type-prose: 0.9375rem;
+  --calc-type-brand: 0.9375rem;
+
+  /* Motion (6.1). Every curve is a site token; the durations are pinned to motion.ts. */
+  --calc-ease: var(--ease-out-expo);
+  --calc-ease-exit: var(--ease-exit-in);
+  --calc-ease-sweep: var(--ease-in-out, var(--ease-smooth));
+  --calc-t-press: 70ms;
+  --calc-t-exit: 140ms;
+  --calc-t-hover: 200ms;
+  --calc-t-answer: 240ms;
+  --calc-t-wash: 300ms;
+  --calc-t-land: 400ms;
+  --calc-t-wipe: 450ms;
+  --calc-t-arrive: 600ms;
+  --calc-t-draw: 2400ms;
+  --calc-t-draw-runs: 1600ms;
+  --calc-stagger-line: 120ms;
+  --calc-stagger-row: 40ms;
+  --calc-stagger-pen: 200ms;
+  --calc-t-live: 1.6s;
+  --calc-t-caret: 1.1s;
+  --calc-t-dots: 1.1s;
+  --calc-t-travel: 4s;
+
+  /* The frame (5). */
+  --calc-gutter: clamp(0.75rem, 2vw, 2rem);
+  --calc-rail-h: 3.5rem;
+}
+
+/* ─── The Night set: the sheet is a blueprint (the accent 11% into the ground) on a near-neutral bench ────────────── */
+
+.style-graphite .rmhcalc {
+  --calc-bench: color-mix(in oklab, var(--site-accent) 4%, var(--site-bg));
+  --calc-sheet: color-mix(in oklab, var(--site-accent) 11%, var(--site-bg));
+  --calc-tape: color-mix(in oklab, var(--site-text) 8%, var(--site-bg));
+  --calc-ink-2: color-mix(in oklab, var(--site-text) 84%, var(--site-bg));
+  --calc-edge: color-mix(in oklab, var(--site-text) 62%, var(--site-bg));
+  --calc-grid-minor: color-mix(in oklab, var(--site-text) 7%, var(--calc-sheet));
+  --calc-grid-major: color-mix(in oklab, var(--site-text) 13%, var(--calc-sheet));
+  --calc-axis: color-mix(in oklab, var(--site-text) 76%, var(--site-bg));
+  --calc-signal-line: color-mix(in oklab, var(--calc-signal) 82%, var(--site-text));
+  --calc-wash: color-mix(in oklab, var(--calc-signal) 18%, transparent);
+  --calc-key: color-mix(in oklab, var(--site-text) 10%, var(--site-surface));
+  --calc-key-press: color-mix(in oklab, var(--site-text) 20%, var(--site-surface));
+  --calc-key-fn-press: color-mix(in oklab, var(--site-text) 10%, var(--calc-bench));
+  /* Paper lifts by value in Night (it is lighter than the bench), so the shadow becomes a hairline. */
+  --calc-lift: 0 0 0 1px var(--calc-rule);
+}
+
+/* ─── The plain set: a community theme promises only its text (3.3 rule 7) ───────────────────────────────────────── */
+
+html[data-user-theme='community'] .rmhcalc {
+  --calc-bench: var(--site-bg);
+  --calc-tape: var(--site-bg);
+  --calc-sheet: var(--site-surface);
+  --calc-ink-2: var(--site-text);
+  --calc-edge: var(--site-text);
+  --calc-axis: var(--site-text);
+  --calc-signal-line: var(--site-text);
+  --calc-pen-1: var(--site-text);
+  --calc-pen-2: var(--site-text);
+  --calc-pen-3: var(--site-text);
+  --calc-pen-4: var(--site-text);
+  --calc-grid-minor: var(--calc-sheet);
+  --calc-grid-major: var(--calc-sheet);
+  --calc-grid: none;
+  --calc-wash: transparent;
+  --calc-key: var(--site-surface);
+  --calc-key-press: var(--site-surface);
+  --calc-key-fn-press: var(--site-bg);
+  --calc-key-op-press: var(--site-text);
+  --calc-lift: none;
+  /* The kit's primary Button (Plot, Save) fills with the accent, which a community theme does not hold against its
+     accent ink (white on one theme's accent measured 4.36). Inside the calculator the accent is the ink and its ink
+     the ground: the one pair such a theme promises. */
+  --site-accent: var(--site-text);
+  --site-accent-fg: var(--site-bg);
+  --site-accent-fill: none;
+}
+
+/* Readable font (4.1): labels are the only small mono text read as words, so they follow the reader's body face and
+   drop their capitals and tracking. Figures stay in Geist Mono, which keeps answers and columns from jittering. */
+html.readable-font .rmhcalc {
+  --calc-font-label: var(--site-font-body);
+}
+
+/* The kit's choice groups take the scheme: the bench as the track, the edge, and the inverse ink thumb. */
+.rmhcalc [data-slot='choice-group'] {
+  --choice-track: var(--calc-bench);
+  --choice-edge: var(--calc-edge);
+  --choice-ink: var(--calc-ink);
+  --choice-thumb: var(--calc-key-op);
+  --choice-thumb-ink: var(--calc-key-op-fg);
+  --choice-radius: var(--calc-radius-key);
+  --choice-t: var(--calc-t-answer);
+  --choice-ease: var(--calc-ease);
+}
+.rmhcalc [data-slot='choice-group'] > [data-slot='button'][role='radio'] {
+  font-family: var(--calc-font-label);
+  font-size: var(--calc-type-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.rmhcalc [data-slot='choice-description'] {
+  margin-block-start: 0.375rem;
+  text-align: start;
+  font-size: var(--calc-type-data);
+  line-height: 1.45;
+  color: var(--calc-ink-2);
+}
+/* Touch (section 1): the kit's fields are 40px; under a coarse pointer the calculator's are 44px. */
+@media (pointer: coarse) {
+  .rmhcalc :is([data-slot='input'], [data-slot='select']) {
+    block-size: 2.75rem;
+  }
+}
+/* A disabled button is drawn, not dimmed. The kit fades it to 45%, which put "Saved", "Copy link" and an idle Save
+   under 3:1, and section 1 holds every text pair to 4.5:1 with no exemption. Here a disabled button has no fill, a
+   dashed edge and ink-2 words (a word-only ghost loses its underline instead), so it reads as unavailable by its
+   shape and is still read. A busy button (`data-loading`) keeps its full look: its word ("Plotting…") is the state. */
+.rmhcalc [data-slot='button']:disabled {
+  opacity: 1;
+}
+.rmhcalc [data-slot='button']:disabled:not([data-loading]) {
+  color: var(--calc-ink-2);
+}
+.rmhcalc [data-slot='button']:disabled:not([data-loading], [data-variant='ghost'], [role='radio']) {
+  background-color: transparent;
+  background-image: none;
+  border: 1px dashed var(--calc-edge);
+}
+.rmhcalc [data-slot='button'][data-variant='ghost']:disabled:not([data-loading]) {
+  text-decoration-line: none;
+}
+/* "Saved" is the confirmation itself: full ink beside a success check, on the dashed edge of a done button. */
+.rmhcalc [data-slot='button'][data-saved]:disabled {
+  color: var(--calc-ink);
+}
+.rmhcalc [data-slot='button'][data-saved] svg {
+  color: var(--calc-success);
+}
+
+html.readable-font .rmhcalc [data-slot='choice-group'] > [data-slot='button'][role='radio'],
+.rmhcalc [data-slot='choice-group'] > [data-slot='button'][role='radio']:lang(ar) {
+  letter-spacing: 0;
+  text-transform: none;
+}
+/* On a phone the angle and model groups share the sheet's one top strip (5.2), so their options are a little tighter. */
+@media (max-width: 639.98px) {
+  .rmhcalc [data-slot='choice-group'] > [data-slot='button'][role='radio'] {
+    padding-inline: 0.5rem;
+  }
+}
+/* At 320px the two groups and their gap are a few pixels wider than the strip: tighter options, not a sideways
+   scroll (section 1's 320px floor). */
+@media (max-width: 359.98px) {
+  .rmhcalc [data-slot='choice-group'] > [data-slot='button'][role='radio'] {
+    padding-inline: 0.3125rem;
+  }
+}
+
+/* ─── Type classes ─────────────────────────────────────────────────────────────────────────────────────────────── */
+
+.rmhcalc-t-label {
+  font-family: var(--calc-font-label);
+  font-size: var(--calc-type-label);
+  line-height: 1.2;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+/* Tracking breaks Arabic joining and Arabic has no case (4.3); the reader's readable face reads labels as words. */
+.rmhcalc-t-label:lang(ar),
+html.readable-font .rmhcalc-t-label {
+  letter-spacing: 0;
+  text-transform: none;
+}
+.rmhcalc-t-data {
+  font-family: var(--calc-font-mono);
+  font-size: var(--calc-type-data);
+  line-height: 1.45;
+  font-weight: 400;
+}
+.rmhcalc-t-prose {
+  font-family: var(--site-font-body);
+  font-size: var(--calc-type-prose);
+  line-height: 1.55;
+  font-weight: 400;
+}
+/* Model text, steps and notes set their own direction (`dir="auto"`); they align to it, not to the page's (an English
+   paragraph in an Arabic page reads ragged on its own right edge otherwise). */
+.rmhcalc [dir='auto'] {
+  text-align: start;
+}
+/* The read twin of a label set in capitals (Caps.tsx): a screen reader gets the words in their own case (Chrome
+   exposes CSS capitals, and some readers spell a word in capitals letter by letter). Visually hidden. */
+.rmhcalc-sr {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* Typeset maths (MathEcho.tsx): STIX Two Math; the plain fallback in the mono face. */
+.rmhcalc-echo {
+  font-family: var(--calc-font-math);
+  font-size: var(--calc-type-math);
+  line-height: 1.4;
+}
+.rmhcalc-echo--plain {
+  font-family: var(--calc-font-mono);
+  font-size: inherit;
+}
+
+/* ─── The frame and the rail (5, 5.1) ──────────────────────────────────────────────────────────────────────────── */
+
+.rmhcalc {
+  min-block-size: 100dvh;
+  background-color: var(--calc-bench);
+  color: var(--calc-ink);
+  font-family: var(--site-font-body);
+  /* The device insets are physical, so the padding is too: each side adds its own inset to the frame's gutter. */
+  padding: calc(var(--calc-gutter) + var(--safe-top)) calc(var(--calc-gutter) + var(--safe-right))
+    calc(var(--calc-gutter) + var(--safe-bottom)) calc(var(--calc-gutter) + var(--safe-left));
+}
+.rmhcalc__frame {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  inline-size: 100%;
+  max-inline-size: 76rem;
+  margin-inline: auto;
+}
+
+.rmhcalc-rail {
+  display: flex;
+  align-items: stretch;
+  gap: 1.25rem;
+  min-block-size: var(--calc-rail-h);
+  border-block-end: 1px solid var(--calc-rule);
+}
+.rmhcalc-rail__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  flex-shrink: 0;
+}
+.rmhcalc-rail__mark {
+  display: block;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  flex-shrink: 0;
+}
+.rmhcalc-rail__mark-paper {
+  fill: var(--calc-sheet);
+  stroke: var(--calc-edge);
+}
+.rmhcalc-rail__mark-grid {
+  stroke: var(--calc-grid-major);
+}
+.rmhcalc-rail__mark-curve {
+  stroke: var(--calc-pen-1);
+}
+.rmhcalc-rail__name {
+  margin: 0;
+  font-family: var(--calc-font-mono);
+  font-size: var(--calc-type-brand);
+  line-height: 1;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.rmhcalc-rail__tabs {
+  display: flex;
+  align-items: stretch;
+  min-inline-size: 0;
+}
+/* The site's words-on-a-rule strip, set into the rail: the rail's own rule carries the active tab's underline. */
+.rmhcalc-rail__tabs [data-slot='liquid-tabs'][data-tab-appearance='rule'] {
+  gap: 1.25rem;
+  border-block-end: 0;
+}
+.rmhcalc-rail__tabs [role='tab'] {
+  min-block-size: var(--calc-rail-h);
+}
+/* A tab fills the rail's height and the kit's tablist clips its overflow, so the ring is drawn inside the tab's box,
+   where neither can cut it. */
+.rmhcalc-rail__tabs [role='tab']:focus-visible {
+  outline-offset: -2px;
+}
+.rmhcalc-rail__back {
+  display: flex;
+  align-items: center;
+  margin-inline-start: auto;
+  flex-shrink: 0;
+}
+.rmhcalc-rail__back svg:dir(rtl) {
+  scale: -1 1;
+}
+.rmhcalc-rail__back-icon {
+  display: none;
+}
+@media (max-width: 639.98px) {
+  .rmhcalc {
+    --calc-rail-h: 2.75rem;
+  }
+  .rmhcalc__frame {
+    gap: 0.5rem;
+  }
+  .rmhcalc-rail {
+    gap: 0.75rem;
+  }
+  .rmhcalc-rail__name {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .rmhcalc-rail__back-text {
+    display: none;
+  }
+  .rmhcalc-rail__back-icon {
+    display: flex;
+  }
+}
+
+.rmhcalc__main {
+  min-inline-size: 0;
+}
+/* The skip link's target: focused by the link (tabindex -1, as in SiteShell) to move the reading point, never a
+   control, so it draws no ring. */
+.rmhcalc__main:focus {
+  outline: none;
+}
+.rmhcalc__panel[hidden] {
+  display: none;
+}
+
+/* ─── Paper: a sheet lying on the bench (Paper.tsx) ────────────────────────────────────────────────────────────── */
+
+.rmhcalc-paper {
+  position: relative;
+  /* Its own stack, so the marks (z-index -1) lie on the paper and under whatever is written on it. */
+  isolation: isolate;
+  background-color: var(--calc-sheet);
+  border: 1px solid var(--calc-edge);
+  border-radius: var(--calc-radius-paper);
+  box-shadow: var(--calc-lift);
+}
+.rmhcalc-paper[data-grid] {
+  background-image: var(--calc-grid);
+  background-size:
+    var(--calc-grid-major-pitch) var(--calc-grid-major-pitch),
+    var(--calc-grid-major-pitch) var(--calc-grid-major-pitch),
+    var(--calc-grid-pitch) var(--calc-grid-pitch),
+    var(--calc-grid-pitch) var(--calc-grid-pitch);
+  background-position: -1px -1px;
+}
+.rmhcalc-paper__marks {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: -1;
+}
+.rmhcalc-paper__mark {
+  fill: none;
+  stroke: var(--calc-edge);
+  stroke-width: 1;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+/* On a phone a sheet's padding is 12px or less and its corners hold controls (the choices, the run chip, Save), so
+   the marks are drawn at half size, 3px in with 6px arms, clear of them. Each mark's origin is its corner. */
+@media (max-width: 639.98px) {
+  .rmhcalc-paper__mark {
+    scale: 0.5;
+    transform-origin: 0 0;
+    vector-effect: non-scaling-stroke;
+  }
+}
+
+/* ─── The run chip (LiveMark.tsx) ──────────────────────────────────────────────────────────────────────────────── */
+
+.rmhcalc-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  block-size: 1.5rem;
+  padding-inline: 0.5rem;
+  border: 1px solid transparent;
+  border-radius: var(--calc-radius-key);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.rmhcalc-live[data-state='working'],
+.rmhcalc-live[data-state='live'] {
+  background-color: var(--calc-signal);
+  color: var(--calc-signal-fg);
+}
+.rmhcalc-live[data-state='done'] {
+  border-color: var(--calc-ink);
+  color: var(--calc-ink);
+}
+.rmhcalc-live[data-state='stopped'] {
+  border-color: var(--calc-edge);
+  color: var(--calc-ink-2);
+}
+.rmhcalc-live__glyph {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.rmhcalc-live__glyph svg {
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+}
+.rmhcalc-live__dot {
+  display: block;
+  inline-size: 0.4375rem;
+  block-size: 0.4375rem;
+  background-color: currentColor;
+}
+.rmhcalc-live__dots {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  block-size: 0.5rem;
+}
+.rmhcalc-live__dots > span {
+  display: block;
+  inline-size: 3px;
+  block-size: 3px;
+  background-color: currentColor;
+}
+.rmhcalc-live__secs {
+  font-family: var(--calc-font-mono);
+  letter-spacing: 0;
+}
+
+/* ─── The tape (ReasoningStream.tsx, 5.5) ──────────────────────────────────────────────────────────────────────── */
+
+.rmhcalc-tape {
+  --tape-closed: calc(2 * 1.55 * var(--calc-type-prose));
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  overflow: hidden;
+  padding-inline: calc(var(--calc-tape-margin) + 0.875rem) 0.875rem;
+  background-color: var(--calc-tape);
+  border: 1px solid var(--calc-edge);
+  border-radius: var(--calc-radius-paper);
+  box-shadow: var(--calc-lift);
+}
+/* The tractor-feed margin at the inline start, with a dashed perforation beside it. It runs one pitch past the tape
+   so the arrival feed has holes to show. */
+.rmhcalc-tape::before {
+  content: '';
+  position: absolute;
+  inset-block: 0 calc(-1 * var(--calc-sprocket-pitch));
+  inset-inline-start: 0;
+  inline-size: var(--calc-tape-margin);
+  background-image: var(--calc-sprocket);
+  background-size: var(--calc-tape-margin) var(--calc-sprocket-pitch);
+  background-position: center calc(var(--tape-feed, 0) * -1 * var(--calc-sprocket-pitch));
+  border-inline-end: 1px dashed var(--calc-rule);
+  pointer-events: none;
+}
+.rmhcalc-tape__head {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-block-size: 2.75rem;
+  border-block-end: 1px dashed var(--calc-rule);
+}
+.rmhcalc-tape__title {
+  margin: 0;
+  color: var(--calc-ink);
+}
+/* The chevron sits at the inline end. IconButton wraps it in its tooltip's span, and that span is the flex item. */
+.rmhcalc-tape__head > :has(> .rmhcalc-tape__toggle) {
+  margin-inline-start: auto;
+}
+.rmhcalc-tape__toggle svg {
+  rotate: 0deg;
+}
+.rmhcalc-tape[data-open] .rmhcalc-tape__toggle svg {
+  rotate: 180deg;
+}
+/* Strip: the block size is fixed until it is opened (two lines of the newest writing), then it grows to half the
+   window and scrolls inside. The rows track is 0fr (the scroller's minimum, two lines) or 1fr. */
+.rmhcalc-tape__body {
+  display: grid;
+  grid-template-rows: 0fr;
+  padding-block: 0.5rem;
+  min-block-size: 0;
+}
+.rmhcalc-tape[data-open] .rmhcalc-tape__body {
+  grid-template-rows: 1fr;
+}
+.rmhcalc-tape__scroll {
+  min-block-size: var(--tape-closed);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+.rmhcalc-tape[data-open] .rmhcalc-tape__scroll {
+  max-block-size: 50dvh;
+  overflow-y: auto;
+}
+/* Closed, the strip shows one whole row, the newest: its index and its first two lines, cut with an ellipsis. A row
+   is a paragraph, so the strip reads as a ledger line, never a fragment from the middle of one; the open tape (and on
+   a phone the readout's ticker) has the newest words. The rows drop their spacing while closed, so the two lines
+   fill the strip's two-line body. (The column variant, which is never closed from 1024px, puts all of it back.) */
+.rmhcalc-tape:not([data-open]) .rmhcalc-tape__row:not(:last-child) {
+  display: none;
+}
+.rmhcalc-tape:not([data-open]) .rmhcalc-tape__row {
+  padding-block: 0;
+}
+.rmhcalc-tape:not([data-open]) .rmhcalc-tape__text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+.rmhcalc-tape__rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rmhcalc-tape__row {
+  display: grid;
+  grid-template-columns: 3ch minmax(0, 1fr);
+  gap: 0.5rem;
+  padding-block: 0.25rem;
+  padding-inline-end: 0.25rem;
+}
+.rmhcalc-tape__index {
+  padding-block-start: 0.3em;
+  color: var(--calc-ink-2);
+}
+.rmhcalc-tape__text {
+  margin: 0;
+  color: var(--calc-ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* The write head: a block at the end of the newest row while the model writes. */
+.rmhcalc-tape__row[data-writing] .rmhcalc-tape__text::after {
+  content: '';
+  display: inline-block;
+  inline-size: 0.55em;
+  block-size: 1.1em;
+  margin-inline-start: 0.15em;
+  vertical-align: text-bottom;
+  background-color: var(--calc-signal-line);
+}
+.rmhcalc-tape__idle {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin: 0;
+  color: var(--calc-ink-2);
+}
+.rmhcalc-tape__ledger {
+  display: none;
+}
+
+/* Column (Scientific from 1024px): full height beside the sheet, the ledger under a tear line, each its own scroller.
+   It fills what the viewport leaves under the rail (the frame's two gutters, the rail and its gap), so the bench does
+   not scroll at a laptop's height; past 46rem it stops growing, and under 28rem the page scrolls instead. */
+@media (min-width: 1024px) {
+  /* The column ends on the keypad's line: it takes the grid row's height (the readout and the keys) and gives the row
+     none of its own (`contain: size`), up to the window less 2rem, where it sticks while opened steps scroll by. */
+  .rmhcalc-tape[data-variant='column'] {
+    position: sticky;
+    inset-block-start: 1rem;
+    align-self: stretch;
+    display: grid;
+    grid-template-rows: auto minmax(6rem, 1fr) auto minmax(6rem, 0.8fr);
+    contain: size;
+    min-block-size: 28rem;
+    max-block-size: calc(100dvh - 2rem);
+  }
+  .rmhcalc-tape[data-variant='column'] .rmhcalc-tape__toggle {
+    display: none;
+  }
+  .rmhcalc-tape[data-variant='column'] .rmhcalc-tape__body {
+    display: block;
+    min-block-size: 0;
+    padding-block: 0;
+  }
+  .rmhcalc-tape[data-variant='column'] .rmhcalc-tape__scroll,
+  .rmhcalc-tape[data-variant='column']:not([data-open]) .rmhcalc-tape__scroll:has(.rmhcalc-tape__rows) {
+    display: block;
+    block-size: 100%;
+    max-block-size: none;
+    padding-block: 0.625rem;
+    overflow-y: auto;
+  }
+  .rmhcalc-tape[data-variant='column']:not([data-open]) .rmhcalc-tape__row {
+    padding-block: 0.25rem;
+  }
+  .rmhcalc-tape[data-variant='column']:not([data-open]) .rmhcalc-tape__row:not(:last-child) {
+    display: grid;
+  }
+  .rmhcalc-tape[data-variant='column']:not([data-open]) .rmhcalc-tape__text {
+    display: block;
+    -webkit-line-clamp: none;
+    line-clamp: none;
+    overflow: visible;
+  }
+  /* A row scrolled to a scroller's edge fades out over the padding, so no line is cut flush on the tear. The fade is
+     static, so Still is untouched. */
+  .rmhcalc-tape[data-variant='column'] .rmhcalc-tape__scroll,
+  .rmhcalc-tape[data-variant='column'] .rmhcalc-tape__ledger-scroll {
+    mask-image: linear-gradient(
+      to bottom,
+      transparent,
+      currentColor 0.625rem,
+      currentColor calc(100% - 0.625rem),
+      transparent
+    );
+    scroll-padding-block: 0.75rem;
+  }
+  .rmhcalc-tape[data-variant='column'] .rmhcalc-tape__ledger {
+    display: contents;
+  }
+}
+.rmhcalc-tape__tear {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-block-size: 2.75rem;
+  border-block-start: 1px dashed var(--calc-edge);
+  color: var(--calc-ink);
+}
+.rmhcalc-tape__ledger-scroll {
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-block: 0.625rem 0.75rem;
+}
+
+/* A visually hidden status region per panel (5.5): "Working", then "Done" or "Stopped". */
+.rmhcalc-status {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ─── Keyframes (6.2): the eight, registered in lib/__tests__/keyframes-sanctioned.test.ts ─────────────────────── */
+
+@keyframes rmhcalc-land {
+  from {
+    translate: var(--land-x, 0) var(--land-y, 8px);
+    opacity: var(--land-o, 0);
+  }
+}
+@keyframes rmhcalc-leave {
+  to {
+    translate: 0 -8px;
+    opacity: 0;
+  }
+}
+@keyframes rmhcalc-draw {
+  from {
+    stroke-dashoffset: var(--draw-from, 1);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes rmhcalc-wipe {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes rmhcalc-wash {
+  from {
+    background-color: var(--calc-wash);
+  }
+  to {
+    background-color: transparent;
+  }
+}
+@keyframes rmhcalc-blink {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: var(--blink-floor, 0);
+  }
+}
+@keyframes rmhcalc-travel {
+  from {
+    stroke-dashoffset: 3.6px;
+  }
+  to {
+    stroke-dashoffset: -96.4px;
+  }
+}
+@keyframes rmhcalc-dots {
+  0%,
+  100% {
+    opacity: 0.4;
+    translate: 0 0;
+  }
+  50% {
+    opacity: 1;
+    translate: 0 -1px;
+  }
+}
+
+/* A loop pauses while its host is off screen (useOnScreen sets `data-offscreen`, 6.8). */
+/* A loop pauses while its host is off screen (useOnScreen sets `data-offscreen`, 6.8). Each loop's `animation`
+   shorthand ends in `var(--calc-play, running)`: a shorthand resets `animation-play-state`, so a separate longhand
+   rule loses to the more specific loop rules in the gate. The custom property inherits instead, into the host's
+   children and their pseudo-elements (the caret is an `::after`). */
+.rmhcalc [data-offscreen] {
+  --calc-play: paused;
+}
+
+/* ─── The motion gate (6.2): nothing below exists under Still or the system's reduce-motion setting ───────────── */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Arrival, once per load: a sheet's registration marks sweep in after 150ms (Paper sets `data-arrive` until it has
+     arrived, so a panel shown again does not replay it). */
+  html:not([data-jelly-motion='still']) .rmhcalc-paper[data-arrive] .rmhcalc-paper__mark {
+    animation: rmhcalc-draw var(--calc-t-wipe) var(--calc-ease-sweep) 150ms both;
+  }
+  /* The tape's sprocket margin feeds one pitch on arrival. */
+  html:not([data-jelly-motion='still']) .rmhcalc[data-arrival] .rmhcalc-tape::before {
+    --land-x: 0;
+    --land-y: var(--calc-sprocket-pitch);
+    --land-o: 1;
+    animation: rmhcalc-land var(--calc-t-arrive) var(--calc-ease) both;
+  }
+  /* A row lands with the wash; the margin advances one pitch per row. */
+  html:not([data-jelly-motion='still']) .rmhcalc-tape::before {
+    transition: background-position var(--calc-t-answer) var(--calc-ease);
+  }
+  html:not([data-jelly-motion='still']) .rmhcalc-tape__row:last-child {
+    animation: rmhcalc-wash var(--calc-t-wash) var(--calc-ease) both;
+  }
+  html:not([data-jelly-motion='still']) .rmhcalc-tape__row[data-writing] .rmhcalc-tape__text::after {
+    --blink-floor: 0.15;
+    animation: rmhcalc-blink var(--calc-t-caret) steps(2, jump-none) infinite var(--calc-play, running);
+  }
+  html:not([data-jelly-motion='still']) .rmhcalc-tape__body {
+    transition: grid-template-rows var(--calc-t-answer) var(--calc-ease);
+  }
+  html:not([data-jelly-motion='still']) .rmhcalc-tape__toggle svg {
+    transition: rotate var(--calc-t-answer) var(--calc-ease);
+  }
+  /* The run chip: the live dot blinks hard, the working dots rise in turn. */
+  html:not([data-jelly-motion='still']) .rmhcalc-live[data-state='live'] .rmhcalc-live__dot {
+    animation: rmhcalc-blink var(--calc-t-live) steps(2, jump-none) infinite var(--calc-play, running);
+  }
+  html:not([data-jelly-motion='still']) .rmhcalc-live__dots > span {
+    animation: rmhcalc-dots var(--calc-t-dots) var(--calc-ease-sweep) infinite var(--calc-play, running);
+  }
+  html:not([data-jelly-motion='still']) .rmhcalc-live__dots > span:nth-child(2) {
+    animation-delay: 150ms;
+  }
+  html:not([data-jelly-motion='still']) .rmhcalc-live__dots > span:nth-child(3) {
+    animation-delay: 300ms;
+  }
+  /* A tab's panel lands from 8px along the inline direction toward the tab chosen (6.5). No exit is played. */
+  html:not([data-jelly-motion='still']) .rmhcalc__main[data-land] > .rmhcalc__panel {
+    --land-y: 0;
+    animation: rmhcalc-land var(--calc-t-land) var(--calc-ease) both;
+  }
+}
+.rmhcalc__main[data-land='next'] {
+  --land-x: 8px;
+}
+.rmhcalc__main[data-land='prev'] {
+  --land-x: -8px;
+}
+.rmhcalc__main[data-land='next']:dir(rtl) {
+  --land-x: -8px;
+}
+.rmhcalc__main[data-land='prev']:dir(rtl) {
+  --land-x: 8px;
+}
+
+/* ─── The still path's guard (6.7) ─────────────────────────────────────────────────────────────────────────────── */
+
+/* The calculator declares its own motion only inside the gates above, so under Still or the system's reduce-motion
+   setting none of it exists. This stops what reaches the calculator from outside: the kit Button's loading spinner
+   (Plot's "Plotting…" keeps a still glyph and its word), the kit's 160ms `.arrive` fade, and the site's default 150ms
+   colour transition on every control (app/globals/base-interaction.css). Under either, nothing in the unit moves. */
+html[data-jelly-motion='still'] .rmhcalc *,
+html[data-jelly-motion='still'] .rmhcalc *::before,
+html[data-jelly-motion='still'] .rmhcalc *::after {
+  animation: none;
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root .rmhcalc *,
+  :root .rmhcalc *::before,
+  :root .rmhcalc *::after {
+    animation: none;
+    transition: none;
+  }
+}
+/* The kit's ghost button draws its 90ms hover fill on `::before` at (0,4,2) (app/styles/steel-surfaces.css), above the
+   guard; the class is named twice to reach past it. */
+html[data-jelly-motion='still'] .rmhcalc.rmhcalc [data-slot='button'][data-variant='ghost']::before {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root .rmhcalc.rmhcalc [data-slot='button'][data-variant='ghost']::before {
+    transition: none;
+  }
+}

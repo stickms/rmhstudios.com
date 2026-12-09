@@ -597,7 +597,11 @@ describe('FOUC contract: fonts', () => {
     // 2026-11-23): lib/__tests__/font-choice-assets.test.ts holds that contract.
     // `rmh-capital.css` is `swap` behind a metric-matched 'Mona Sans Fallback' (owner decision, 2026-12-07: `optional`
     // dropped the brand face for the whole visit on a slow first load); the next test holds that contract.
-    const exempt = new Set(['choice-rules.css', 'rmh-capital.css']);
+    // `rmhcalculator.css` is `swap` too, Geist Mono behind a metric-matched 'Geist Mono Fallback' and STIX Two Math
+    // behind a reserved line (docs/superpowers/specs/2026-12-09-rmhcalculator-redesign.md section 4.2, design.md
+    // section 3: a calculator's digits are its content, and `optional` would set them in another face for the visit);
+    // the test after RMH Capital's holds that contract.
+    const exempt = new Set(['choice-rules.css', 'rmh-capital.css', 'rmhcalculator.css']);
     for (const file of readdirSync(dir).filter((f) => f.endsWith('.css') && !exempt.has(f))) {
       const css = readFileSync(join(dir, file), 'utf8');
       const faces = css.match(/@font-face\s*\{[^}]*\}/g) ?? [];
@@ -618,6 +622,23 @@ describe('FOUC contract: RMH Capital swaps behind a metric-matched fallback', ()
     for (const face of mona) expect(face).toMatch(/font-display:\s*swap;/);
     const fallback = faces.find((f) => /font-family:\s*'Mona Sans Fallback';/.test(f));
     expect(fallback, 'missing the Mona Sans Fallback face').toBeDefined();
+    expect(fallback).toMatch(/size-adjust:/);
+    expect(fallback).toMatch(/ascent-override:/);
+    expect(fallback).toMatch(/descent-override:/);
+  });
+});
+
+describe('FOUC contract: RMH Calculator swaps behind a metric-matched fallback', () => {
+  it('Geist Mono and STIX Two Math are swap, and a Geist Mono Fallback face carries size and metric overrides', () => {
+    const css = readFileSync(join(REPO, 'app/fonts/rmhcalculator.css'), 'utf8');
+    const faces = css.match(/@font-face\s*\{[^}]*\}/g) ?? [];
+    const mono = faces.filter((f) => /font-family:\s*'Geist Mono';/.test(f));
+    const math = faces.filter((f) => /font-family:\s*'STIX Two Math';/.test(f));
+    expect(mono.length).toBeGreaterThan(0);
+    expect(math.length).toBeGreaterThan(0);
+    for (const face of [...mono, ...math]) expect(face).toMatch(/font-display:\s*swap;/);
+    const fallback = faces.find((f) => /font-family:\s*'Geist Mono Fallback';/.test(f));
+    expect(fallback, 'missing the Geist Mono Fallback face').toBeDefined();
     expect(fallback).toMatch(/size-adjust:/);
     expect(fallback).toMatch(/ascent-override:/);
     expect(fallback).toMatch(/descent-override:/);

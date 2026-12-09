@@ -1,0 +1,706 @@
+/* RMH Calculator: the Scientific panel (ScientificCalculator.tsx, Readout.tsx, Keypad.tsx, HistoryLedger.tsx).
+
+   Colours, type and motion come from the scheme in styles/base.css; nothing here names a colour of its own. The
+   readout is a sheet of graph paper (Paper.tsx), the keys sit on the bench (the kit Keycap, skinned per tone from the
+   scheme), and the tape stands beside them from 1024px (a column holding the reasoning and the ledger) or below them
+   (a strip, then the ledger as its own tape). The layout, the rows and their block sizes are
+   docs/superpowers/specs/2026-12-09-rmhcalculator-redesign.md sections 5.2 and 5.3: every row but the field and the
+   steps keeps its size in every state, so a result never moves the keypad, and on a 390 by 664 phone the field, the
+   answer line and the whole keypad are on screen together. */
+
+.rmhcalc-sci {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'main'
+    'tape'
+    'ledger';
+  gap: 0.75rem;
+  align-items: start;
+}
+.rmhcalc-sci__main {
+  grid-area: main;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-inline-size: 0;
+}
+.rmhcalc-sci__tape {
+  grid-area: tape;
+}
+.rmhcalc-sci__ledger {
+  grid-area: ledger;
+}
+@media (min-width: 640px) {
+  .rmhcalc-sci,
+  .rmhcalc-sci__main {
+    gap: 1rem;
+  }
+}
+@media (min-width: 1024px) {
+  .rmhcalc-sci {
+    grid-template-columns: minmax(0, 1fr) minmax(22rem, 26rem);
+    grid-template-areas: 'main tape';
+    gap: 1.5rem;
+  }
+  .rmhcalc-sci__main {
+    gap: 1.5rem;
+  }
+  .rmhcalc-sci__ledger {
+    display: none;
+  }
+}
+
+/* ─── The readout sheet ────────────────────────────────────────────────────────────────────────────────────────── */
+
+/* The phone budget (spec 5.2, 390 by 664): the strip is the ChoiceGroup's 50px under a coarse pointer (44px options in
+   a 2px track and a 1px edge), the field is a 44px target and the echo a fixed 40px line that holds a typeset
+   fraction; the sheet's padding, the field's top margin and the rule's margins give that back, so the keypad's last
+   row stays on screen with a one-line expression, and typing a fraction never moves a key. */
+.rmhcalc-readout {
+  display: flex;
+  flex-direction: column;
+  padding-block: 0.25rem;
+  padding-inline: 0.75rem;
+}
+@media (min-width: 640px) {
+  .rmhcalc-readout {
+    padding-block: 1rem;
+    padding-inline: 1.25rem;
+  }
+}
+@media (min-width: 1024px) {
+  .rmhcalc-readout {
+    padding-block: 1.25rem;
+    padding-inline: 1.5rem;
+  }
+}
+
+/* The top strip: the two choices at the inline start, the answer's model and seconds at the inline end. */
+.rmhcalc-readout__strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-block-size: 2.75rem;
+}
+.rmhcalc-readout__choices {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-inline-size: 0;
+}
+.rmhcalc-readout__tag {
+  margin: 0;
+  color: var(--calc-ink-2);
+  white-space: nowrap;
+}
+.rmhcalc-readout__secs {
+  font-family: var(--calc-font-mono);
+  letter-spacing: 0;
+}
+@media (min-width: 640px) {
+  .rmhcalc-readout__strip {
+    min-block-size: 2rem;
+  }
+}
+/* On a phone the tag moves to the ledger row (spec 5.2): the strip is the two choices. */
+@media (max-width: 639.98px) {
+  .rmhcalc-readout__tag {
+    display: none;
+  }
+}
+
+/* The expression field: the kit Textarea, transparent over the grid, with a writing line along its block end. Its
+   focus ring is the kit's (the 2px ink outline on the field's box, app/globals/base-interaction.css). The box reaches
+   0.5rem past the text on both sides, so the ring stands clear of the words while the text and the writing line keep
+   the sheet's edges; the line is drawn inside that padding (a border would run under it too), and is a real border
+   again under forced colours, where backgrounds are dropped. */
+.rmhcalc-readout__field {
+  /* A 44px target at one line (section 1): the top padding takes what one line of text leaves, so the words sit on the
+     writing line, and each further line adds its own height. */
+  --field-pad-end: 0.25rem;
+  --field-pad-start: max(0.25rem, calc(2.75rem - 1.35em - var(--field-pad-end)));
+  display: block;
+  inline-size: calc(100% + 1rem);
+  min-block-size: 0;
+  margin: 0;
+  margin-block-start: 0.25rem;
+  margin-inline: -0.5rem;
+  padding-block: var(--field-pad-start) var(--field-pad-end);
+  padding-inline: 0.5rem;
+  background: linear-gradient(var(--calc-edge), var(--calc-edge)) no-repeat 50% 100% / calc(100% - 1rem) 1px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  color: var(--calc-ink);
+  font-family: var(--calc-font-mono);
+  font-size: var(--calc-type-expr);
+  line-height: 1.35;
+  font-weight: 400;
+  /* The height follows the content, so the drag handle is gone. Five lines, then it scrolls. */
+  resize: none;
+  max-block-size: calc(1.35em * 5 + var(--field-pad-start) + var(--field-pad-end) + 1px);
+  overflow-y: auto;
+}
+/* Auto-grow, natively. `field-sizing: content` sizes the box inside the layout pass the browser is already running;
+   the script fallback in Readout.tsx (a height write and a scrollHeight read) runs only where this is unsupported, so
+   it never writes an inline height that this rule would have to beat. See
+   docs/archive/2026/performance-audit-2026-08-12.md section 1.7. */
+@supports (field-sizing: content) {
+  .rmhcalc-readout__field {
+    field-sizing: content;
+  }
+}
+@media (min-width: 640px) {
+  .rmhcalc-readout__field {
+    margin-block-start: 0.375rem;
+  }
+}
+@media (forced-colors: active) {
+  .rmhcalc-readout__field {
+    border-block-end: 1px solid CanvasText;
+  }
+}
+.rmhcalc-readout__field::placeholder {
+  color: var(--calc-ink-2);
+  opacity: 1;
+}
+
+/* The typeset echo: a line of one fixed size, empty or not, so neither STIX arriving nor a fraction being typed can
+   move the keypad under the reader's thumb. The line is tall enough for a fraction (a compact one on a phone); a
+   taller nest of fractions, or a long line, is clipped. It is a picture of the field's text, which holds all of it. */
+.rmhcalc-readout__echo {
+  display: flex;
+  align-items: center;
+  block-size: 2.5rem;
+  overflow: clip;
+  color: var(--calc-ink-2);
+  font-size: var(--calc-type-expr);
+  white-space: nowrap;
+}
+.rmhcalc-readout__echo math {
+  math-style: compact;
+}
+@media (min-width: 640px) {
+  .rmhcalc-readout__echo {
+    block-size: calc(2.2em * 1.15);
+  }
+  .rmhcalc-readout__echo math {
+    math-style: normal;
+  }
+}
+
+/* The perforated rule. Its own layer, so arrival draws it from the inline start without moving the answer; under RTL
+   it is mirrored, which leaves a dashed line looking the same and starts the draw at the right. */
+.rmhcalc-readout__rule {
+  block-size: 0;
+  margin-block: 0.125rem;
+  border-block-start: 1px dashed var(--calc-rule);
+}
+.rmhcalc-readout__rule:dir(rtl) {
+  scale: -1 1;
+}
+@media (min-width: 640px) {
+  .rmhcalc-readout__rule {
+    margin-block: 0.5rem;
+  }
+}
+
+/* The answer and the meta line. A request error draws a 2px danger rule at the inline start of both. */
+.rmhcalc-readout__out {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+.rmhcalc-readout__out[data-state='error'] {
+  padding-inline-start: 0.75rem;
+  border-inline-start: 2px solid var(--calc-danger);
+}
+
+/* The answer line: one line of the answer's top size (64px from 640px; 40px on a phone, where the line is 44px). */
+.rmhcalc-readout__answer {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 2.75rem;
+}
+@media (min-width: 640px) {
+  .rmhcalc-readout__answer {
+    min-block-size: calc(4rem * 1.05);
+  }
+}
+
+/* The answer's slot is a size container, and the answer is set to fill its line (spec 4.3): Geist Mono's advance is
+   0.6em, so `= ` and a value of n characters are 0.6(n + 2) em wide, and the size that fills the slot is the slot over
+   that, between 22px and the line's top size. The step is declared here, where `--answer-len` is set (a custom
+   property substitutes its `var()` where it is declared, so the copy on `.rmhcalc` cannot see a descendant's length),
+   and `100cqi` resolves against this slot where the size is used. A longer value sets at the floor and wraps. */
+.rmhcalc-readout__slot {
+  --calc-type-answer: clamp(1.375rem, calc(100cqi / (var(--answer-len, 3) * 0.6)), 2.5rem);
+  container-type: inline-size;
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  align-self: stretch;
+  min-inline-size: 0;
+}
+@media (min-width: 640px) {
+  .rmhcalc-readout__slot {
+    --calc-type-answer: clamp(1.375rem, calc(100cqi / (var(--answer-len, 3) * 0.6)), 4rem);
+  }
+}
+.rmhcalc-readout__output {
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+}
+.rmhcalc-readout__output:empty {
+  display: none;
+}
+.rmhcalc-readout__value {
+  /* `=` hangs in its own column and the value wraps beside it, so a long value never leaves the `=` alone on a line.
+     The column is one advance wider than the `=` (its space), which keeps the 0.6(n + 2) em sum of the sizing. */
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  color: var(--calc-ink);
+  font-family: var(--calc-font-mono);
+  font-size: var(--calc-type-answer);
+  line-height: 1.05;
+  font-weight: 300;
+  user-select: text;
+}
+.rmhcalc-readout__value > .rmhcalc-readout__eq {
+  padding-inline-end: 0.6em;
+}
+.rmhcalc-readout__num {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.rmhcalc-readout__eq {
+  color: var(--calc-ink-2);
+}
+/* While a run waits: the `=` the answer will follow, at the answer's size, and the run chip. */
+.rmhcalc-readout__wait {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.875rem;
+  min-inline-size: 0;
+}
+.rmhcalc-readout__wait > .rmhcalc-readout__eq {
+  font-family: var(--calc-font-mono);
+  font-size: var(--calc-type-answer);
+  line-height: 1.05;
+  font-weight: 300;
+}
+/* Typing: the one-line hint where the answer will land. */
+.rmhcalc-readout__hint {
+  color: var(--calc-ink-2);
+  font-family: var(--calc-font-mono);
+  font-size: var(--calc-type-data);
+  line-height: 1.45;
+}
+/* No answer, Not computed: a glyph and the words at the expression's size. */
+.rmhcalc-readout__flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-inline-size: 0;
+  color: var(--calc-ink);
+  font-family: var(--calc-font-mono);
+  font-size: var(--calc-type-expr);
+  line-height: 1.2;
+}
+.rmhcalc-readout__glyph {
+  inline-size: 1.15em;
+  block-size: 1.15em;
+  flex-shrink: 0;
+  color: var(--calc-ink-2);
+}
+.rmhcalc-readout__glyph[data-danger] {
+  color: var(--calc-danger);
+}
+.rmhcalc-readout__copy[data-copied] svg {
+  color: var(--calc-success);
+}
+.rmhcalc-readout__copy,
+.rmhcalc-readout__retry {
+  flex-shrink: 0;
+}
+
+/* Empty: "Try" and four examples in one row, scrolling when they do not fit. A chip fills the field, never computes. */
+.rmhcalc-readout__try {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+.rmhcalc-readout__try-label {
+  flex-shrink: 0;
+  color: var(--calc-ink-2);
+}
+.rmhcalc-readout__chips {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+.rmhcalc-readout__chips .horizontal-scroller__viewport {
+  scrollbar-width: none;
+}
+.rmhcalc-readout__chip {
+  flex-shrink: 0;
+}
+
+/* The meta line: the exact form and Show steps, an error's sentence, or the phone's ticker. Never empty of size. */
+.rmhcalc-readout__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-block-size: 1.5rem;
+  min-inline-size: 0;
+}
+.rmhcalc-readout__exact {
+  display: flex;
+  align-items: baseline;
+  gap: 0.625rem;
+  min-inline-size: 0;
+  margin: 0;
+  color: var(--calc-ink-2);
+}
+.rmhcalc-readout__exact-value {
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--calc-ink);
+  font-family: var(--calc-font-mono);
+  font-size: var(--calc-type-data);
+  line-height: 1.45;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.rmhcalc-readout__steps-toggle {
+  flex-shrink: 0;
+  margin-inline-start: auto;
+}
+/* Copy answer keeps its own 44px column on touch: the meta line stops short of it, so Show steps' 44px target (which
+   overhangs its 20px box) sits under the value, never over the lower part of Copy answer. */
+@media (pointer: coarse) {
+  .rmhcalc-readout__out[data-state='result'] .rmhcalc-readout__meta {
+    padding-inline-end: calc(2.75rem + 0.5rem);
+  }
+}
+.rmhcalc-readout__sentence {
+  margin: 0;
+  color: var(--calc-ink);
+  overflow-wrap: anywhere;
+}
+/* The ticker: a one-line box set on its foot, so the newest wrapped line is the one in view. A phone only: from
+   640px the tape is in view beside or under the keys. */
+.rmhcalc-readout__ticker {
+  display: none;
+}
+/* It is a tape line, not a second answer: the row's index, then its newest line in the reader's face, ink-2. */
+@media (max-width: 639.98px) {
+  .rmhcalc-readout__ticker {
+    display: grid;
+    grid-template-columns: 3ch minmax(0, 1fr);
+    align-items: end;
+    gap: 0.5rem;
+    inline-size: 100%;
+    min-inline-size: 0;
+    margin: 0;
+    color: var(--calc-ink-2);
+  }
+  .rmhcalc-readout__ticker-n {
+    padding-block-end: 0.3em;
+  }
+  .rmhcalc-readout__ticker-line {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    block-size: 1.5rem;
+    min-inline-size: 0;
+    overflow: hidden;
+  }
+}
+
+/* The steps: only while opened. Each is numbered in visible text (the list already gives the position). */
+.rmhcalc-readout__steps {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  margin: 0;
+  margin-block-start: 0.5rem;
+  padding: 0;
+  padding-block-start: 0.625rem;
+  border-block-start: 1px dashed var(--calc-rule);
+  list-style: none;
+}
+.rmhcalc-readout__steps[hidden] {
+  display: none;
+}
+.rmhcalc-readout__step {
+  display: grid;
+  grid-template-columns: 3ch minmax(0, 1fr);
+  gap: 0.5rem;
+  align-items: baseline;
+}
+.rmhcalc-readout__step-n {
+  color: var(--calc-ink-2);
+}
+.rmhcalc-readout__step-text {
+  margin: 0;
+  color: var(--calc-ink);
+  overflow-wrap: anywhere;
+}
+
+/* ─── The keys ─────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+/* The kit Keycap in the scheme: three tones (membrane, digit, operator) and the one signal key (3.2, 5.3). Each keeps
+   its own legend colour when pressed (3.3 rule 5). */
+.rmhcalc [data-slot='keycap'] {
+  --keycap-edge: var(--calc-edge);
+  --keycap-skirt: var(--calc-edge);
+  --keycap-hover-edge: var(--calc-ink);
+  --keycap-radius: var(--calc-radius-key);
+  --keycap-t-press: var(--calc-t-press);
+  --keycap-t-release: var(--calc-t-answer);
+  --keycap-t-hover: var(--calc-t-hover);
+  --keycap-ease: var(--calc-ease);
+}
+.rmhcalc .keycap--membrane {
+  --keycap-fill: var(--calc-bench);
+  --keycap-ink: var(--calc-ink);
+  --keycap-press: var(--calc-key-fn-press);
+  --keycap-skirt: transparent;
+}
+.rmhcalc .keycap--digit {
+  --keycap-fill: var(--calc-key);
+  --keycap-ink: var(--calc-ink);
+  --keycap-press: var(--calc-key-press);
+}
+.rmhcalc .keycap--op {
+  --keycap-fill: var(--calc-key-op);
+  --keycap-ink: var(--calc-key-op-fg);
+  --keycap-press: var(--calc-key-op-press);
+  --keycap-edge: var(--calc-key-op);
+  --keycap-hover-edge: var(--calc-edge);
+}
+.rmhcalc .keycap--signal {
+  --keycap-fill: var(--calc-signal);
+  --keycap-ink: var(--calc-signal-fg);
+  --keycap-press: var(--calc-signal-press);
+  --keycap-edge: var(--calc-signal-line);
+  --keycap-skirt: var(--calc-signal-line);
+}
+/* `2nd` on: pressed in, on the digit press fill (3.4); the four keys it changes show their second legends. */
+.rmhcalc .rmhcalc-key[data-key='second'][aria-pressed='true'] {
+  background-color: var(--calc-key-press);
+}
+
+.rmhcalc-keys {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+/* Each block is placed by its matrix (keys.ts): the toolbar's `grid-template-areas` is the same table the arrow keys
+   walk. Below 720px the functions are 6 by 2 (44px keys) above the main block (48px keys), 6px apart. */
+.rmhcalc-keys__fn,
+.rmhcalc-keys__main {
+  display: grid;
+  gap: 0.375rem;
+}
+.rmhcalc-keys__fn {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-areas: var(--areas-narrow);
+  grid-auto-rows: 2.75rem;
+}
+.rmhcalc-keys__main {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-areas: var(--areas);
+  grid-auto-rows: 3rem;
+}
+.rmhcalc-key[data-only='wide'] {
+  display: none;
+}
+/* From 720px: one 7 by 5 block, the functions 3 wide beside the main 4, every key 56px, 8px apart, the two blocks a
+   gap further apart. With 3fr and 4fr the two blocks' keys differ in width by a twelfth of a gap. */
+@media (min-width: 720px) {
+  .rmhcalc-keys {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 4fr);
+    column-gap: 1rem;
+  }
+  .rmhcalc-keys__fn,
+  .rmhcalc-keys__main {
+    gap: 0.5rem;
+    grid-auto-rows: 3.5rem;
+  }
+  .rmhcalc-keys__fn {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-areas: var(--areas-wide);
+  }
+  .rmhcalc-key[data-only='wide'] {
+    display: inline-flex;
+  }
+  .rmhcalc-key[data-only='narrow'] {
+    display: none;
+  }
+}
+
+/* Under `.rmhcalc` so the legend face outranks the kit's `font: inherit` (keycap.css is unlayered, like this file). */
+.rmhcalc .rmhcalc-key {
+  min-inline-size: 0;
+  font-family: var(--calc-font-mono);
+  font-size: var(--calc-type-key);
+  line-height: 1;
+  font-weight: 500;
+}
+.rmhcalc .rmhcalc-key[data-fn] {
+  font-size: var(--calc-type-key-fn);
+}
+.rmhcalc .rmhcalc-key[data-strong] {
+  font-weight: 600;
+}
+.rmhcalc-key__legend {
+  display: inline-flex;
+  align-items: baseline;
+}
+/* Real superscripts (spec 4.3): 0.68em, raised 0.45em of the legend (0.66em of their own size). */
+.rmhcalc-key__sup {
+  font-size: 0.68em;
+  line-height: 1;
+  vertical-align: 0.66em;
+}
+
+/* ─── The ledger (HistoryLedger.tsx) ───────────────────────────────────────────────────────────────────────────── */
+
+.rmhcalc-ledger {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rmhcalc-ledger__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'expr tag'
+    'res res';
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  min-block-size: 2.75rem;
+  padding-block: 0.625rem;
+  padding-inline: 0.25rem;
+  background-color: transparent;
+  border-block-end: 1px dashed var(--calc-rule);
+  color: var(--calc-ink);
+}
+/* The ledger scrolls inside the tape, so the ring is drawn inside the row where the scroller cannot clip it. */
+.rmhcalc-ledger__row:focus-visible {
+  outline-offset: -2px;
+}
+@media (hover: hover) {
+  .rmhcalc-ledger__row:hover {
+    background-color: color-mix(in oklab, var(--calc-ink) 5%, transparent);
+  }
+  .rmhcalc-ledger__row:hover .rmhcalc-ledger__res {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+}
+.rmhcalc-ledger__expr {
+  grid-area: expr;
+  min-inline-size: 0;
+  color: var(--calc-ink-2);
+  font-family: var(--calc-font-mono);
+  font-size: var(--calc-type-data);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.rmhcalc-ledger__res {
+  grid-area: res;
+  min-inline-size: 0;
+  color: var(--calc-ink);
+  font-family: var(--calc-font-mono);
+  font-size: var(--calc-type-key);
+  line-height: 1.25;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.rmhcalc-ledger__tag {
+  grid-area: tag;
+  color: var(--calc-ink-2);
+  white-space: nowrap;
+}
+.rmhcalc-ledger__tag bdi {
+  font-family: var(--calc-font-mono);
+  letter-spacing: 0;
+}
+.rmhcalc-ledger__empty {
+  margin: 0;
+  padding-block: 0.75rem;
+  color: var(--calc-ink-2);
+}
+/* The ledger as its own tape below 1024px. */
+.rmhcalc-ledger-tape .rmhcalc-ledger,
+.rmhcalc-ledger-tape .rmhcalc-ledger__empty {
+  padding-block-end: 0.25rem;
+}
+
+/* ─── Motion (gated as in styles/base.css: nothing here exists under Still or reduce-motion) ─────────────────────── */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Arrival, once per load (6.3). Text is on screen from the first frame: the rule draws and the keys rise, nothing
+     fades in. The perforated rule draws from the inline start after 270ms. */
+  html:not([data-jelly-motion='still']) .rmhcalc[data-arrival] .rmhcalc-readout__rule {
+    animation: rmhcalc-wipe var(--calc-t-arrive) var(--calc-ease) 270ms both;
+  }
+  /* The keypad rows rise 6px, a row every 40ms (0 to 160ms); the two blocks rise together. */
+  html:not([data-jelly-motion='still']) .rmhcalc[data-arrival] .rmhcalc-key {
+    --land-x: 0;
+    --land-y: 6px;
+    --land-o: 1;
+    animation: rmhcalc-land var(--calc-t-wipe) var(--calc-ease) both;
+    animation-delay: calc(var(--key-row-n, 0) * var(--calc-stagger-row));
+  }
+
+  /* A new answer (6.5): the old value leaves fast, the new one wipes in a stagger later, the meta line lands a
+     stagger after that. Opened steps land a stagger apart. The ledger's new row lands with the wash. */
+  html:not([data-jelly-motion='still']) .rmhcalc-readout__leaving {
+    animation: rmhcalc-leave var(--calc-t-exit) var(--calc-ease-exit) both;
+  }
+  html:not([data-jelly-motion='still']) .rmhcalc-readout__value[data-fresh] {
+    animation: rmhcalc-wipe var(--calc-t-wipe) var(--calc-ease) var(--calc-stagger-line) both;
+  }
+  html:not([data-jelly-motion='still']) .rmhcalc-readout__flag[data-fresh],
+  html:not([data-jelly-motion='still']) .rmhcalc-readout__meta[data-fresh] > *,
+  html:not([data-jelly-motion='still']) .rmhcalc-readout__steps[data-fresh] > .rmhcalc-readout__step,
+  html:not([data-jelly-motion='still']) .rmhcalc-ledger__row[data-fresh] {
+    --land-x: 0;
+    --land-y: 8px;
+    --land-o: 0;
+  }
+  html:not([data-jelly-motion='still']) .rmhcalc-readout__flag[data-fresh] {
+    animation: rmhcalc-land var(--calc-t-land) var(--calc-ease) var(--calc-stagger-line) both;
+  }
+  html:not([data-jelly-motion='still']) .rmhcalc-readout__meta[data-fresh] > * {
+    animation: rmhcalc-land var(--calc-t-land) var(--calc-ease) calc(2 * var(--calc-stagger-line)) both;
+  }
+  html:not([data-jelly-motion='still']) .rmhcalc-readout__steps[data-fresh] > .rmhcalc-readout__step {
+    animation: rmhcalc-land var(--calc-t-land) var(--calc-ease) calc(var(--i, 0) * var(--calc-stagger-line)) both;
+  }
+  html:not([data-jelly-motion='still']) .rmhcalc-ledger__row[data-fresh] {
+    animation:
+      rmhcalc-land var(--calc-t-land) var(--calc-ease) var(--calc-stagger-line) both,
+      rmhcalc-wash var(--calc-t-wash) var(--calc-ease) var(--calc-stagger-line) both;
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (min-width: 720px) {
+  html:not([data-jelly-motion='still']) .rmhcalc[data-arrival] .rmhcalc-key {
+    animation-delay: calc(var(--key-row, 0) * var(--calc-stagger-row));
+  }
+}

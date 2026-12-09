@@ -11,6 +11,13 @@ import { getRequestSession } from '@/lib/auth-session.server';
 import { buildMeta, buildCanonical } from '@/lib/seo';
 import { RmhCalculatorApp } from '@/components/rmhcalculator/RmhCalculatorApp';
 import rmhcalculatorCss from '@/components/rmhcalculator/rmhcalculator.css?url';
+// The plotting bench sets its figures, keys and labels in Geist Mono and its maths in STIX Two Math, self-hosted
+// (app/fonts/rmhcalculator.css) with `font-display: swap` over a metric-matched local fallback ('Geist Mono Fallback'),
+// so a late arrival changes the letterforms and nothing else; the Geist Mono Latin file is preloaded. STIX Two Math is
+// not: it is fetched the first time an echo is typeset, and the echo line reserves its block size.
+import fontsCss from '@/app/fonts/rmhcalculator.css?url';
+import geistMonoLatin from '@/app/fonts/vendor/@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2?url';
+import { preloadFont } from '@/lib/fonts/self-hosted';
 
 const checkAuth = createServerFn({ method: 'GET' }).handler(async () => {
   const session = await getRequestSession();
@@ -24,10 +31,15 @@ export const Route = createFileRoute('/rmhcalculator')({
     meta: buildMeta({
       title: 'RMHCalculator',
       description:
-        'A graphing and scientific calculator with live reasoning, graphs included.',
+        'A scientific and graphing calculator. A reasoning model computes every answer and plots every curve, with its working shown as it goes.',
       path: '/rmhcalculator',
     }),
-    links: [buildCanonical('/rmhcalculator'), { rel: 'stylesheet', href: rmhcalculatorCss }],
+    links: [
+      buildCanonical('/rmhcalculator'),
+      { rel: 'stylesheet', href: fontsCss },
+      preloadFont(geistMonoLatin),
+      { rel: 'stylesheet', href: rmhcalculatorCss },
+    ],
   }),
   component: RmhCalculatorApp,
 });

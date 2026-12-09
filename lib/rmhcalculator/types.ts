@@ -17,27 +17,8 @@ import { z } from 'zod';
 export const CALC_MODELS = ['reasoner', 'chat'] as const;
 export type CalcModel = (typeof CALC_MODELS)[number];
 
-export interface CalcModelMeta {
-  /** Display name. */
-  label: string;
-  /** One-line tradeoff hint. */
-  hint: string;
-}
-
-/**
- * UI copy for the model switcher. `reasoner` shows its full chain-of-thought and
- * is the most accurate (default); `chat` skips deep reasoning for faster replies.
- */
-export const CALC_MODEL_META: Record<CalcModel, CalcModelMeta> = {
-  reasoner: {
-    label: 'Reasoner',
-    hint: 'Most accurate · shows its work',
-  },
-  chat: {
-    label: 'Chat',
-    hint: 'Faster · lighter reasoning',
-  },
-};
+/* The models' names and hints are the interface's words, translated in components/rmhcalculator/ModelToggle.tsx
+   (`model-reasoner`, `model-chat` and their `-hint` keys). Nothing here is shown. */
 
 /** Angle interpretation for trig functions. */
 export const ANGLE_MODES = ['rad', 'deg'] as const;
@@ -135,8 +116,22 @@ export type CalcStreamEvent =
     };
 
 /**
- * A stable, colour-blind-safe palette for graph series, assigned client-side
- * (index-based) so the look stays consistent and theme-agnostic rather than
- * depending on colours the model might invent.
+ * The four pens of the plotting bench, assigned client-side by index so the look never depends on colours the model
+ * might invent. Each is a token of the calculator's scheme (components/rmhcalculator/styles/base.css and
+ * app/globals/tokens-themes.css): pen 1 is the theme's accent, pens 2 and 3 are fixed light-dark pairs, pen 4 is ink,
+ * and every one holds 3:1 against the plot sheet in Day, Night and every official theme
+ * (components/rmhcalculator/__tests__/scheme-contrast.test.ts).
  */
-export const GRAPH_SERIES_COLORS = ['#6366f1', '#ec4899', '#10b981', '#f59e0b'] as const;
+export const GRAPH_SERIES_COLORS = [
+  'var(--calc-pen-1)',
+  'var(--calc-pen-2)',
+  'var(--calc-pen-3)',
+  'var(--calc-pen-4)',
+] as const;
+
+/**
+ * The four pens' dash patterns, in pixels, by series index (spec section 3.4): solid, `8 5`, `2 4`, `10 4 2 4`. Series
+ * are told apart by the dash and their index number as well as the hue, so no theme or colour-vision mode depends on
+ * telling two pens apart by colour; in a community theme every pen is the theme's text and the dash is what remains.
+ */
+export const GRAPH_SERIES_DASH = ['none', '8 5', '2 4', '10 4 2 4'] as const;

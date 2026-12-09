@@ -58,7 +58,22 @@ export const SANCTIONED: Record<string, string> = {
   'kd-sweep-1': 'kaikai-debt sweep',
   'kd-sweep-2': 'kaikai-debt sweep',
   'kd-flash-in': 'kaikai-debt flash',
-  'rmhcalc-pulse': 'RMHCalculator live indicator',
+  // RMH Calculator, the plotting bench (docs/superpowers/specs/2026-12-09-rmhcalculator-redesign.md section 6.2). All
+  // eight are in components/rmhcalculator/styles/base.css; every use is gated off under Still and reduce-motion.
+  'rmhcalc-land':
+    'RMHCalculator: a new answer line, ledger row, tab panel or (transform only) keypad row lands; one-shot; off under Still',
+  'rmhcalc-leave': 'RMHCalculator: the old answer leaves before the new one lands; one-shot; off under Still',
+  'rmhcalc-draw':
+    'RMHCalculator: the plotter pen draws a returned curve, an axis, a registration mark; one-shot; drawn at once under Still',
+  'rmhcalc-wipe': "RMHCalculator: the answer's value is revealed left to right; one-shot; off under Still",
+  'rmhcalc-wash':
+    'RMHCalculator: the newest tape row and a changed notebook result light, then cool; one-shot; off under Still',
+  'rmhcalc-blink':
+    'RMHCalculator: the live dot (floor 0, 1.6s) and the caret (floor 0.15, 1.1s) while a run streams; stops with the run, offscreen and under Still',
+  'rmhcalc-travel':
+    "RMHCalculator: a pulse travels along the plot's guides or previous curves while a graph is computed; stops with the run, offscreen and under Still",
+  'rmhcalc-dots':
+    'RMHCalculator: the three-dot working mark before the first token and for Chat; stops with the run, offscreen and under Still',
 
   // --- app tier ---------------------------------------------------------------------------------
   'app-toast-in': 'app tier toast enter',

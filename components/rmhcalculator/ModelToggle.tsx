@@ -1,71 +1,59 @@
 /**
- * ModelToggle — segmented switch between DeepSeek Reasoner and DeepSeek Chat.
+ * ModelToggle: the choice between DeepSeek Reasoner and DeepSeek Chat, a kit `ChoiceGroup`.
  *
- * Reasoner is the accurate default (streams its working); Chat trades depth for
- * speed. Purely presentational — the parent owns the value and persistence.
+ * Reasoner is the accurate default (it streams its working); Chat trades depth for speed. The current model's hint is
+ * the group's description (`aria-describedby`); `descriptionClassName` decides whether it is also shown (a phone's top
+ * strip has no room, and the tape says the same thing in a sentence). Presentational: the parent owns the value.
  */
-
-import { Brain, Zap } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { CALC_MODELS, CALC_MODEL_META, type CalcModel } from '@/lib/rmhcalculator/types';
-import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
-
-const ICONS: Record<CalcModel, typeof Brain> = {
-  reasoner: Brain,
-  chat: Zap,
-};
+import { CALC_MODELS, type CalcModel } from '@/lib/rmhcalculator/types';
+import { ChoiceGroup } from '@/components/ui/choice-group';
 
 export function ModelToggle({
   value,
   onChange,
   disabled,
   className,
+  descriptionClassName,
 }: {
   value: CalcModel;
   onChange: (model: CalcModel) => void;
   disabled?: boolean;
   className?: string;
+  descriptionClassName?: string;
 }) {
   const { t } = useTranslation('c-rmhcalculator');
 
+  const label = (model: CalcModel) =>
+    model === 'reasoner'
+      ? t('model-reasoner', {
+          defaultValue: 'Reasoner',
+        })
+      : t('model-chat', {
+          defaultValue: 'Chat',
+        });
+
   return (
-    <div
-      role="radiogroup"
+    <ChoiceGroup
+      value={value}
+      onChange={onChange}
+      disabled={disabled}
+      className={className}
+      descriptionClassName={descriptionClassName}
       aria-label={t('model-label', {
         defaultValue: 'Calculation model',
       })}
-      className={cn('inline-flex items-center gap-1', className)}
-    >
-      {CALC_MODELS.map((model) => {
-        const Icon = ICONS[model];
-        const active = model === value;
-        const meta = CALC_MODEL_META[model];
-        return (
-          <Button
-            key={model}
-            role="radio"
-            aria-checked={active}
-            size="sm"
-            variant="default"
-            disabled={disabled}
-            title={meta.hint}
-            onClick={() => onChange(model)}
-            className={active ? 'border-site-text font-semibold' : 'text-site-text-muted'}
-          >
-            <Icon size={14} aria-hidden="true" />
-            <span>
-              {model === 'reasoner'
-                ? t('model-reasoner', {
-                    defaultValue: 'Reasoner',
-                  })
-                : t('model-chat', {
-                    defaultValue: 'Chat',
-                  })}
-            </span>
-          </Button>
-        );
-      })}
-    </div>
+      // Named by the word in its own case: the calculator paints the options in capitals (styles/base.css).
+      options={CALC_MODELS.map((model) => ({ value: model, label: label(model), name: label(model) }))}
+      description={
+        value === 'reasoner'
+          ? t('model-reasoner-hint', {
+              defaultValue: 'Most accurate. Shows its working.',
+            })
+          : t('model-chat-hint', {
+              defaultValue: 'Faster. Shows no working.',
+            })
+      }
+    />
   );
 }

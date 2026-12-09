@@ -32,7 +32,6 @@ const BASELINE: Record<string, number> = {
   'components/elections/elections.css': 2,
   'components/kowloon-knockout/kk-menu.css': 1,
   'components/library/album-viewer.css': 1,
-  'components/rmhcalculator/rmhcalculator.css': 3,
   'components/shell/site-shell.css': 1,
   'components/steam/steam.css': 1,
   'components/tf2-game/tf2-game.css': 1,

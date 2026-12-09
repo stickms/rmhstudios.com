@@ -427,8 +427,12 @@ export function Providers({
     // block so they still win.
     if (userThemeOn && activeUserTheme) {
       for (const [k, v] of Object.entries(activeUserTheme.vars)) html.style.setProperty(k, v);
+      // Official or community: what the pre-paint script set (lib/prepaint/theme.ts), kept in step. The prefix is
+      // `OFFICIAL_ID_PREFIX` (lib/themes/official.ts), written out so the shell does not load the official themes.
+      html.setAttribute('data-user-theme', activeUserTheme.id.startsWith('official:') ? 'official' : 'community');
     } else {
       clearThemeTokens(html);
+      html.removeAttribute('data-user-theme');
     }
     // Persist only the COMMITTED theme (not a transient preview) for the no-flash script.
     if (userTheme) writeString(USER_THEME_KEY, JSON.stringify(userTheme));

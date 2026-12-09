@@ -613,8 +613,9 @@ export const STATIC_CARDS: StaticCard[] = [
     path: '/rmhcalculator',
     file: 'rmhcalculator',
     eyebrow: 'RMHCalculator',
-    title: 'Graphs, computed by AI.',
-    subtitle: 'A graphing and scientific calculator.',
+    title: 'Answers with the working shown.',
+    subtitle: 'A scientific and graphing calculator.',
+    art: '/images/games/rmhcalculator.webp',
   },
   {
     path: '/dunesday',

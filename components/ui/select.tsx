@@ -456,14 +456,14 @@ const Select = ({
           // The same row metrics as `MenuItem` (components/ui/menu.tsx), because a select's list and an overflow
           // menu are the same object to whoever is looking at them: same gap, same padding, same `min-h-9` with the
           // `pointer-coarse:min-h-11` touch floor.
-          'relative flex w-full min-h-9 pointer-coarse:min-h-11 cursor-pointer select-none items-center gap-2.5 py-2 pl-4 pr-9 outline-none',
+          'relative flex w-full min-h-9 pointer-coarse:min-h-11 cursor-pointer select-none items-center gap-2.5 py-2 ps-4 pe-9 outline-none',
           'data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
           styles.item,
         )}
       >
         <span>{option.label}</span>
         {isSelected && (
-          <span className="absolute right-2.5 flex items-center">
+          <span className="absolute end-2.5 flex items-center">
             <Check className="h-3.5 w-3.5" aria-hidden />
           </span>
         )}
@@ -488,11 +488,12 @@ const Select = ({
         data-slot="select"
         className={cn(
           'flex w-full cursor-pointer appearance-none items-center justify-between gap-2 transition-colors duration-(--m1) ease-[ease]',
-          // Full-size selects match Input (K4, 40px); compact ones are 36px.
-          controlSize === 'sm' ? 'h-9 px-3 py-1 pr-9' : 'h-10 px-3 py-2 pr-9',
+          // Full-size selects match Input (K4, 40px); compact ones are 36px. The chevron's room and the chevron are at
+          // the inline end, so a right-to-left page has them on the left, away from the value.
+          controlSize === 'sm' ? 'h-9 px-3 py-1 pe-9' : 'h-10 px-3 py-2 pe-9',
           'disabled:cursor-not-allowed disabled:opacity-50',
           // The value can be longer than the control: clip it rather than let it push the chevron out of the box.
-          '[&>span:first-child]:min-w-0 [&>span:first-child]:truncate [&>span:first-child]:text-left',
+          '[&>span:first-child]:min-w-0 [&>span:first-child]:truncate [&>span:first-child]:text-start',
           styles.trigger,
           className,
         )}
@@ -515,7 +516,7 @@ const Select = ({
         <span>{selected ? selected.label : placeholder}</span>
         <ChevronDown
           aria-hidden
-          className={cn('pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2', styles.chevron)}
+          className={cn('pointer-events-none absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2', styles.chevron)}
         />
       </button>
 

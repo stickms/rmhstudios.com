@@ -43,23 +43,6 @@
   background-image: var(--site-accent-fill, none);
 }
 
-.site-skip {
-  position: absolute;
-  inset-inline-start: 12px;
-  inset-block-start: 12px;
-  z-index: var(--z-skip);
-  padding: 10px 16px;
-  border-radius: var(--site-radius-pill);
-  background: var(--site-text);
-  color: var(--site-bg);
-  font-size: 14px;
-  font-weight: 600;
-  transform: translateY(-200%);
-}
-.site-skip:focus {
-  transform: none;
-}
-
 .site-shell__frame {
   display: block;
 }

@@ -33,6 +33,8 @@ const PLACEHOLDER_ONLY: Record<string, string> = {
   'components/rmhladder/ui/skeleton.tsx':
     "RMH Ladder's own copy of the primitive (its site uses no main-UI components); each caller owns the swap",
   'components/feed/FeedRowSkeleton.tsx': 'a home-feed row placeholder; components/feed/HomeFeed.tsx swaps it',
+  'components/rmhcalculator/NotebookFallback.tsx':
+    "the notebook's frame while its chunk loads; RmhCalculatorApp's ArrivalSuspense owns the swap",
   'components/ui/chart-skeleton.tsx': 'the bar chart and day heatmap placeholders; each caller owns the swap',
   'components/reading/admin/AdminListSkeleton.tsx':
     'reading admin list placeholders; the panels and their Suspense own the swap',

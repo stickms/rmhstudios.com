@@ -138,6 +138,13 @@ export function themeStep({ html, doc, win, path, cfg }: PrepaintCtx): void {
       if (utj && utj.vars) {
         const uts = html.style;
         for (const uk in utj.vars) uts.setProperty(uk, utj.vars[uk]);
+        // Whose theme it is: an official one (`official:<id>`) promises every token's contrast, a community one only
+        // its text, so a page with its own scheme (RMH Calculator's plain set) can tell them apart before paint.
+        // Providers keeps the attribute in step after hydration.
+        html.setAttribute(
+          'data-user-theme',
+          typeof utj.id === 'string' && utj.id.indexOf('official:') === 0 ? 'official' : 'community',
+        );
         if (typeof utj.bg === 'string') {
           bg = utj.bg;
           utOn = true;

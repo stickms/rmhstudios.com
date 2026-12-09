@@ -9,10 +9,10 @@
  *  - **accessibility / degradation contracts** (`eversion.css`; the jelly sheets that carried most of
  *    them were deleted in Steel phase 1): "these outrank theme, material and utility layers" is the point, and WCAG 2.2.2 / 2.3.1 depend
  *    on it;
- *  - **beating an inline style** that script writes (`balatro` canvas size, `rmhcalculator` field-sizing fallback),
- *    a third-party stylesheet (`tf2-hud` CodeMirror) or a competing rule at higher specificity that a layer move
- *    cannot reorder (`page-motion` `animation: none` on the page root, the scrollbar reveal in `base-interaction`,
- *    the sticky reset in the radial shell).
+ *  - **beating an inline style** that script writes (`balatro` canvas size), a third-party stylesheet (`tf2-hud`
+ *    CodeMirror) or a competing rule at higher specificity that a layer move cannot reorder (`page-motion`
+ *    `animation: none` on the page root, the scrollbar reveal in `base-interaction`, the sticky reset in the radial
+ *    shell).
  *
  * The map is per file and one-directional: a file may not gain one, and when a file loses one the number here must
  * come down in the same commit (so the list cannot quietly become permission). Counted outside comments.
@@ -30,7 +30,6 @@ const BASELINE: Record<string, number> = {
   'app/globals/loader-print-access.css': 20,
   'app/globals/page-motion.css': 1,
   'features/balatro/ui/balatro.css': 2,
-  'components/rmhcalculator/rmhcalculator.css': 1,
   'components/tf2-hud/tf2-hud.css': 1,
 };
 

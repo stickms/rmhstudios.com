@@ -334,8 +334,14 @@ Rules that fall out of the table:
    (`--calc-grid: none`, and the plot skips its grid lines); the key fills are `--site-surface` (digit) and `--site-bg`
    (function), each pressed key shows by its 2px travel alone, the operator key stays ink with `--site-bg` on it, and
    the signal pair and danger and success are unchanged (they always sit beside a glyph and a word). Series are told
-   apart by dash pattern and index alone, which 3.4 already requires. Hierarchy is carried by size, weight and case.
-   Official themes are measured above and keep the Day or Night set.
+   apart by dash pattern and index alone, which 3.4 already requires. Hierarchy is carried by size, weight and case. The
+   kit's accent inside the unit (Plot and every primary button) is `--site-text` with `--site-bg` on it, for the same
+   reason: a community accent with white on it measured just under 4.5:1. Official themes are measured above and keep
+   the Day or Night set.
+8. **Rows are named by their words, not their rules.** A History ledger row, a saved graph's row and the Points table's
+   scroll box are text-identified: each is a line of words (an expression and its answer, a title, a caption), the row's
+   rule between them is a reading aid, and the 3:1 boundary need is not asked of it. Their focus ring (ink, 15.23 or
+   more) is their drawn edge when focused.
 
 ### 3.4 State, never by colour alone
 
@@ -565,7 +571,8 @@ DOM order: the skip link, the rail, one `<main id="main-content">` holding three
 - Left column, top: the **readout sheet** (`Paper`, grid on, marks on). Its rows, in order, each of a fixed block size
   unless said:
   - the top strip (32px; 44px under a coarse pointer): the angle choice (RAD, DEG) and the model choice (Reasoner,
-    Chat), two `ChoiceGroup`s (5.6) at the inline start, the model's hint as that group's description; at the inline end
+    Chat), two `ChoiceGroup`s (5.6) at the inline start, the model's hint as that group's description (read, not
+    painted: the strip is one line, and the tape says the same in a sentence; Graphing does the same); at the inline end
     the model tag and the seconds of the shown answer ("REASONER 12.4 S", `--calc-type-label`, ink-2), empty until a
     result;
   - the expression field: the kit `Textarea` with `rows={1}` and the unit's own growth rule (`field-sizing: content` in
@@ -575,8 +582,9 @@ DOM order: the skip link, the rail, one `<main id="main-content">` holding three
     `--calc-edge` writing line along its block end (6.13 against the sheet), the kit's other three borders set to 0.
     `--calc-type-expr`. Its focus ring is the kit's 2px ink outline (15.23 or more on the sheet). This row grows as the
     reader types more lines, and only then;
-  - the typeset echo (`MathEcho`, 5.6), `--calc-type-math`, ink-2, in a line that keeps its block size (`1.9em`) when
-    empty;
+  - the typeset echo (`MathEcho`, 5.6), `--calc-type-math`, ink-2, in a line of one fixed block size (`2.2em` at
+    `--calc-type-expr`, 64px; 40px on a phone with `math-style: compact`), empty or holding a built-up fraction, so
+    typing a fraction never moves the keypad (a deeper nest is clipped: the field holds the text);
   - a perforated rule (a `--calc-rule` dashed line, 1px);
   - the answer line (`<output>` with the label "Answer"), one line of the answer's top size: `= ` then the value in
     `--calc-type-answer` (container-fit, 4.3), ink, selectable, in `<bdi dir="ltr">`, with a kit `IconButton` "Copy
@@ -585,14 +593,14 @@ DOM order: the skip link, the rail, one `<main id="main-content">` holding three
     `--calc-type-data`); at the inline end a kit ghost `Button` "Show steps" or "Hide steps" (`aria-expanded`,
     `aria-controls`) when the result has steps. Before the first result it is empty and keeps its block size;
   - the steps, only while opened: an `<ol>` of up to eight in `--calc-type-prose`, each `dir="auto"`, its number shown
-    as visible text in `--calc-type-label`. Closed by default; the reader's choice holds for the session (component
-    state). Opening them is the reader's act, so it is the one time a result moves the keypad down.
+    as visible text in `--calc-type-label`. Closed by default, and closed again when a new result lands (6.5), so a
+    result never moves the keypad; opening them is the reader's act, the one time the keypad moves down.
 - Left column, below the sheet: the **keypad** (5.3) as one 7 by 5 block, keys 56px tall, 8px gaps.
 - Right column: the **tape** (5.5, column variant), `position: sticky` at `inset-block-start: 1rem` with
   `max-block-size: calc(100dvh - 2rem)`, holding the reasoning above a tear line and the **ledger** (history) below it,
   each its own scroller with `overscroll-behavior: contain`.
-- **It fits 1280 by 800 with a result.** Frame padding 26, rail 56, gap 24, sheet 293 (padding 40, strip 32, field 42
-  for one line, echo 55, rule 17, answer 67, meta 24, gaps 16), gap 24, keypad 312, padding 26: 761px. The steps are
+- **It fits 1280 by 800 with a result.** Frame padding 26, rail 56, gap 24, sheet 304 (padding 40, strip 32, field 44
+  for one line, echo 64, rule 17, answer 67, meta 24, gaps 16), gap 24, keypad 312, padding 26: 772px. The steps are
   closed and the answer fits its line, so a result changes no row's size.
 
 **390.** One column, in this order: the readout sheet, the keypad (the function block, then the main block), the tape
@@ -600,18 +608,18 @@ strip (5.5), the ledger. The angle and model choices are in the sheet's top stri
 the keypad.
 
 The sheet's rows on a phone: the top strip (44px, the two choice groups; the model tag moves to the ledger row), the
-field (one line, 36px), the echo (`1.6em` with `math-style: compact`, about 30px), the rule, the answer line (44px: the
-value fits it by 4.3, and the Copy button is 44px), the meta line (1.5rem). In the Empty state the answer line holds
-"Try" and the four example chips in one row (the kit `HorizontalScroller`, chips 44px), so the line is 44px in every
-state. While a run waits or streams, the answer line shows `LiveMark` and the meta line shows a ticker: the last line of
-the newest tape row, `--calc-type-prose` in ink-2, `aria-hidden` (the tape is the record), in a one-line box whose
-content is aligned to its block end, so the newest wrapped line is the one in view.
+field (one line, 44px, a touch target), the echo (40px, fixed, with `math-style: compact`), the rule, the answer line
+(44px: the value fits it by 4.3, and the Copy button is 44px), the meta line (1.5rem). In the Empty state the answer
+line holds "Try" and the four example chips in one row (the kit `HorizontalScroller`, chips 44px), so the line is 44px
+in every state. While a run waits or streams, the answer line shows `LiveMark` and the meta line shows a ticker: the
+last line of the newest tape row, `--calc-type-prose` in ink-2, `aria-hidden` (the tape is the record), in a one-line
+box whose content is aligned to its block end, so the newest wrapped line is the one in view.
 
-**The phone budget (390 by 664, Safari's bars out).** Padding 12, rail 44, gap 8, sheet 217 (padding 20, strip 44, field
-36, echo 30, rule 9, answer 44, meta 24, gaps 10), gap 8, function block 94 (two rows of 44 and a 6px gap, 5.3), gap 6,
-main block 264 (five rows of 48 and 6px gaps): 653px. The field, the answer line and the whole keypad, `=` included, are
-on screen in every state of a one-line expression, with 11px to spare. A second line in the field, or opened steps,
-scroll the document, as the reader expects.
+**The phone budget (390 by 664, Safari's bars out).** Padding 12, rail 44, gap 8, sheet 222 (padding 8, strip 44, field
+44, echo 40, rule 9, answer 44, meta 24, gaps 9), gap 8, function block 94 (two rows of 44 and a 6px gap, 5.3), gap 6,
+main block 264 (five rows of 48 and 6px gaps): 658px, measured. The field, the answer line and the whole keypad, `=`
+included, are on screen in every state of a one-line expression, with 6px to spare, and no keystroke moves a key. A
+second line in the field, or opened steps, scroll the document, as the reader expects.
 
 **Tablet.** One column; the two key blocks sit side by side as the 7 by 5 block from 720px up; the tape strip and the
 ledger under the keypad, as on a phone.
@@ -681,8 +689,9 @@ name contains what a voice-control user reads off the screen); activating one fi
   - "Add function", a kit `Button variant="ghost"` with a `Plus` glyph (replaces the raw underlined button);
   - "Try" and the eight example chips as kit `Button size="sm"`, each in `<bdi dir="ltr">`, wrapping;
   - the domain: the kit `Checkbox` "Auto domain" and, when unticked, the x min and x max kit `Input`s (`dir="ltr"`);
-  - the model choice (`ChoiceGroup`, Reasoner and Chat, with the model's hint as its description), bound to the same
-    state as the Scientific copy (5.1);
+  - the model choice (`ChoiceGroup`, Reasoner and Chat, with the model's hint as its description, read and not painted,
+    as in Scientific: the tape under the plot says the same in a sentence), bound to the same state as the Scientific
+    copy (5.1);
   - Plot, a kit `Button variant="primary"`, full width, with its loading state;
   - Copy link, a kit `Button variant="ghost"` (it works from the form, before any plot); after a copy its glyph is a
     Check and its label "Copied" for 2s (existing `calc-graphs` keys), with the toast "Link copied";
@@ -1119,8 +1128,8 @@ changes `c-rmhcalculator.json`. Whichever of chunks 2 and 3 merges second re-run
 | `tape-show`           | Show reasoning                                            |
 | `tape-hide`           | Hide reasoning                                            |
 
-The English hints in `CALC_MODEL_META` (`lib/rmhcalculator/types.ts`) stop being read; their `hint` field is removed in
-chunk 1.
+`CALC_MODEL_META` (`lib/rmhcalculator/types.ts`) stops being read, and is deleted with its type: the names and hints are
+the keys above.
 
 **`c-rmhcalculator`, chunk 2**
 
@@ -1292,7 +1301,7 @@ Files owned:
 - If the production check in 5.1 finds the skip link unstyled: `app/globals/base-interaction.css` gains the two
   `.site-skip` rules and `components/shell/site-shell.css` loses them.
 - `lib/rmhcalculator/typeset.ts` (new), `lib/rmhcalculator/__tests__/typeset.product.test.ts` (new),
-  `lib/rmhcalculator/types.ts` (drop `hint`), `lib/motion.ts` (`EASE.outExpo`).
+  `lib/rmhcalculator/types.ts` (drop `CALC_MODEL_META`), `lib/motion.ts` (`EASE.outExpo`).
 - `lib/og/static-cards.ts`, `lib/og/static-card-index.ts`.
 - `locales/en/c-rmhcalculator.json` (extracted).
 - Gate edits: `design-consistency.test.ts` (entry deleted), `bare-field-focus-ring.test.ts` (entry deleted),

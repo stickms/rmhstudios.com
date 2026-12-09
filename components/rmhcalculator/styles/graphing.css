@@ -1,0 +1,841 @@
+/* RMH Calculator: the Graphing panel (GraphingCalculator.tsx, GraphPlot.tsx, PlotReticle.tsx, PointsTable.tsx,
+   GraphActions.tsx, SavedGraphs.tsx), docs/superpowers/specs/2026-12-09-rmhcalculator-redesign.md sections 5.4 and 6.6.
+
+   Colours, type and motion come from the scheme in styles/base.css. The controls lie on the bench; the plot is drawn on
+   a sheet (Paper.tsx) with the notes and the tape under it. From 1024px the controls and the saved graphs stand in a
+   column beside the sheet; below it everything is one column in reading order, the sheet directly under Plot. Every
+   animation and transition is in the motion gate at the end. */
+
+.rmhcalc-graph {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'controls'
+    'stage'
+    'aside';
+  gap: 1.25rem;
+  align-items: start;
+}
+@media (min-width: 1024px) {
+  .rmhcalc-graph {
+    grid-template-columns: minmax(20rem, 24rem) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      'controls stage'
+      'aside stage';
+    gap: 1.5rem;
+  }
+}
+
+.rmhcalc-graph__controls {
+  grid-area: controls;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-inline-size: 0;
+}
+.rmhcalc-graph__stage {
+  grid-area: stage;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-inline-size: 0;
+}
+.rmhcalc-graph__aside {
+  grid-area: aside;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+  min-inline-size: 0;
+}
+
+/* ─── The function rows ────────────────────────────────────────────────────────────────────────────────────────── */
+
+.rmhcalc-graph__fns {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+/* A row: the pen's sample, `y =`, the field, and Remove when there are two or more. 44px high. */
+.rmhcalc-fnrow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 2.75rem;
+}
+.rmhcalc-fnrow__prefix {
+  flex-shrink: 0;
+  color: var(--calc-ink-2);
+  font-family: var(--calc-font-math);
+  font-size: var(--calc-type-math);
+}
+.rmhcalc-fnrow__input {
+  flex: 1;
+  min-inline-size: 0;
+  font-family: var(--calc-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A series' sample: its index, then 24 by 12 of its pen and dash (the legend, the rows, the points table). */
+.rmhcalc-pen {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3125rem;
+  flex-shrink: 0;
+  color: var(--calc-ink-2);
+}
+.rmhcalc-pen__n {
+  min-inline-size: 1ch;
+  font-family: var(--calc-font-mono);
+  letter-spacing: 0;
+  text-align: center;
+}
+.rmhcalc-pen__line {
+  display: block;
+  inline-size: 24px;
+  block-size: 12px;
+  overflow: visible;
+}
+.rmhcalc-pen__line line {
+  stroke-width: 2;
+  stroke-linecap: butt;
+}
+
+/* Its 44px touch target overhangs its 20px box by 12px each way (the kit's coarse-pointer slop); the margin keeps that
+   slop off the last function's field, so a tap on the field never adds a function. */
+.rmhcalc-graph__add {
+  align-self: flex-start;
+  margin-block-start: 0.75rem;
+}
+
+/* ─── The examples ─────────────────────────────────────────────────────────────────────────────────────────────── */
+
+.rmhcalc-graph__examples {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  min-inline-size: 0;
+}
+.rmhcalc-graph__try {
+  color: var(--calc-ink-2);
+}
+/* One row that scrolls on a phone, wrapping from 1024px. The 4px of room keeps a chip's focus ring unclipped. */
+.rmhcalc-graph__chips {
+  max-inline-size: none;
+  margin: -4px;
+  padding: 4px;
+}
+.rmhcalc-graph__chip {
+  border-radius: var(--calc-radius-key);
+  font-family: var(--calc-font-mono);
+  font-size: var(--calc-type-data);
+}
+@media (min-width: 1024px) {
+  .rmhcalc-graph__chips {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+}
+
+/* ─── The domain: a disclosure below 1024px, always open from 1024px ───────────────────────────────────────────── */
+
+.rmhcalc-domain {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.rmhcalc-domain__toggle {
+  justify-content: flex-start;
+  align-self: stretch;
+}
+.rmhcalc-domain__value {
+  margin-inline-start: auto;
+  color: var(--calc-ink-2);
+  font-family: var(--calc-font-mono);
+  font-size: var(--calc-type-data);
+}
+.rmhcalc-domain[data-open] .rmhcalc-domain__chevron {
+  rotate: 180deg;
+}
+.rmhcalc-domain__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.rmhcalc-domain:not([data-open]) .rmhcalc-domain__body {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .rmhcalc-domain__toggle {
+    display: none;
+  }
+  .rmhcalc-domain:not([data-open]) .rmhcalc-domain__body {
+    display: flex;
+  }
+}
+.rmhcalc-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  align-self: flex-start;
+  min-block-size: 2.75rem;
+  color: var(--calc-ink);
+  font-size: var(--calc-type-prose);
+  cursor: pointer;
+}
+.rmhcalc-graph__range {
+  display: grid;
+  /* minmax(0, …): a number field's intrinsic width would otherwise push the pair past a 390px screen. */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.rmhcalc-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-inline-size: 0;
+}
+.rmhcalc-field__label {
+  color: var(--calc-ink-2);
+  font-size: var(--calc-type-prose);
+}
+.rmhcalc-field input {
+  font-family: var(--calc-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+/* A refused domain: the kit draws the fields' danger border; the sentence and its glyph sit under them. */
+.rmhcalc-domain__error {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.375rem;
+  margin: 0;
+  color: var(--calc-ink);
+}
+.rmhcalc-domain__error svg {
+  flex-shrink: 0;
+  inline-size: 1rem;
+  block-size: 1rem;
+  margin-block-start: 0.2em;
+  color: var(--calc-danger);
+}
+
+.rmhcalc-graph__plot {
+  min-block-size: 2.75rem;
+}
+
+/* ─── The plot sheet ───────────────────────────────────────────────────────────────────────────────────────────── */
+
+/* The sheet is the size container the plot's height reads (`cqi`), so no aspect-ratio sits beside a clamp. */
+.rmhcalc-graph__sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-inline-size: 0;
+  padding: clamp(0.75rem, 2vw, 1.25rem);
+  container-type: inline-size;
+}
+.rmhcalc-graph__strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  min-block-size: 1.5rem;
+}
+.rmhcalc-graph__window {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  min-inline-size: 0;
+  margin: 0;
+  color: var(--calc-ink-2);
+}
+.rmhcalc-graph__previous {
+  color: var(--calc-ink);
+}
+.rmhcalc-graph__view {
+  font-variant-numeric: tabular-nums;
+}
+.rmhcalc-graph__chip-run {
+  margin-inline-start: auto;
+}
+
+/* Every state of the sheet holds the plot's height, so the page does not jump when a graph lands. */
+.rmhcalc-graph__field {
+  --field-h: clamp(18rem, 58cqi, 34rem);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  block-size: var(--field-h);
+  min-inline-size: 0;
+}
+
+/* Empty and plotting: the parked pen at the centre on its two guides, the sentence below it on the paper. */
+.rmhcalc-parked {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.rmhcalc-parked__guide {
+  stroke: var(--calc-grid-major);
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+}
+.rmhcalc-parked__ring,
+.rmhcalc-parked__cross {
+  fill: none;
+  stroke: var(--calc-edge);
+  stroke-width: 1.5;
+}
+/* The sentence (and a shared graph's functions) hangs from a line 1.5rem under the pen's cross (14px from the centre),
+   whatever its height: its top margin is half the field's height plus that, and the auto end margin takes the rest.
+   A reading measure, not a column: up to 40 characters. */
+.rmhcalc-graph__hint {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.625rem;
+  max-inline-size: min(40ch, 100%);
+  margin-block: calc(var(--field-h) / 2 + 14px + 1.5rem - 0.5rem) auto;
+  padding: 0.5rem 0.875rem;
+  background-color: var(--calc-sheet);
+  color: var(--calc-ink-2);
+  text-align: center;
+}
+.rmhcalc-graph__hint > p {
+  margin: 0;
+  text-wrap: balance;
+}
+/* A shared graph waiting for Plot: its functions, typeset, in the plot's order, side by side while they fit. */
+.rmhcalc-graph__shared {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  color: var(--calc-ink);
+  list-style: none;
+}
+.rmhcalc-graph__shared > li {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+/* An error is the flag Scientific's answer line raises (spec 5.2): the glyph and "Not computed" in the answer's face,
+   the sentence under it, then Try again, beside the same 2px danger rule. The words and the glyph carry it, not the
+   colour. */
+.rmhcalc-graph__error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  max-inline-size: 28rem;
+  padding-inline-start: 0.75rem;
+  border-inline-start: 2px solid var(--calc-danger);
+}
+.rmhcalc-graph__error-head {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin: 0;
+  color: var(--calc-ink);
+  font-family: var(--calc-font-mono);
+  font-size: var(--calc-type-expr);
+  line-height: 1.2;
+}
+.rmhcalc-graph__error-head svg {
+  inline-size: 1.15em;
+  block-size: 1.15em;
+  flex-shrink: 0;
+  color: var(--calc-danger);
+}
+.rmhcalc-graph__error-text {
+  margin: 0;
+  color: var(--calc-ink);
+  overflow-wrap: anywhere;
+}
+
+/* A saved graph that has to be plotted again. */
+.rmhcalc-graph__notice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  max-inline-size: 26rem;
+}
+.rmhcalc-graph__notice > p {
+  margin: 0;
+  color: var(--calc-ink);
+}
+
+/* ─── The plot (GraphPlot.tsx) ─────────────────────────────────────────────────────────────────────────────────── */
+
+.rmhcalc-plot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-inline-size: 0;
+  margin: 0;
+}
+.rmhcalc-plot__frame {
+  position: relative;
+}
+/* The plot's wrapper: named, focusable, read by pointer, finger or keys. A vertical swipe scrolls the page. */
+.rmhcalc-plot__area {
+  position: relative;
+  block-size: clamp(18rem, 58cqi, 34rem);
+  touch-action: pan-y;
+  cursor: crosshair;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.rmhcalc-plot__svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+  /* `-6` never reads `6-` in Arabic. */
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+/* The paper: opaque tones of the sheet, so a crossing is one tone (3.3). */
+.rmhcalc-plot__minor,
+.rmhcalc-plot__major,
+.rmhcalc-plot__edge {
+  fill: none;
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+}
+.rmhcalc-plot__minor {
+  stroke: var(--calc-grid-minor);
+}
+.rmhcalc-plot__major,
+.rmhcalc-plot__edge {
+  stroke: var(--calc-grid-major);
+}
+.rmhcalc-plot__axis {
+  fill: none;
+  stroke: var(--calc-axis);
+  stroke-width: 1.5;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+/* The group carries the size too: GraphPlot reads it to size the margins the labels sit in. */
+.rmhcalc-plot__ticks {
+  font-size: var(--calc-type-data);
+}
+.rmhcalc-plot__ticks text {
+  fill: var(--calc-ink-2);
+  font-family: var(--calc-font-mono);
+  font-size: var(--calc-type-data);
+  font-variant-numeric: tabular-nums;
+}
+.rmhcalc-plot__letter {
+  fill: var(--calc-ink-2);
+  font-family: var(--calc-font-math);
+  font-size: var(--calc-type-prose);
+}
+/* The curves: 2px in their pen. A dashed curve has square-cut ends, or round caps would close its gaps. */
+.rmhcalc-plot__line {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.rmhcalc-plot__series[data-dashed] .rmhcalc-plot__line {
+  stroke-linecap: butt;
+}
+/* The draw mask's copy of a run (alpha, so any opaque ink works). Drawn at once outside the motion gate. */
+.rmhcalc-plot__svg mask {
+  mask-type: alpha;
+}
+.rmhcalc-plot__ink {
+  fill: none;
+  stroke: var(--calc-ink);
+  stroke-width: 10;
+  stroke-linecap: butt;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+/* The pen head exists only while the pen draws, and only in motion. */
+.rmhcalc-plot__head {
+  fill: var(--calc-signal-line);
+  visibility: hidden;
+}
+/* A series' index tag at its last point in view. */
+.rmhcalc-plot__tag rect {
+  fill: var(--calc-sheet);
+  stroke-width: 1.5;
+}
+.rmhcalc-plot__tag text {
+  fill: var(--calc-ink);
+  font-family: var(--calc-font-mono);
+  font-size: var(--calc-type-label);
+  font-weight: 600;
+}
+
+/* The pulse while a graph is computed: a short signal dash travelling the guides or the previous curves. The dash
+   repeats every 100px, the length `rmhcalc-travel` moves it, so the loop has no seam. */
+.rmhcalc-pulse {
+  fill: none;
+  stroke: var(--calc-signal-line);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 3.6 96.4;
+  stroke-dashoffset: 3.6px;
+}
+
+/* The legend, in the plot's order whatever the page's direction. */
+.rmhcalc-plot__keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rmhcalc-plot__key {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-inline-size: 0;
+  color: var(--calc-ink);
+}
+.rmhcalc-plot__fn {
+  overflow-wrap: anywhere;
+}
+
+/* ─── The reticle (PlotReticle.tsx): a hairline, a ring on the point, a readout on a leader ────────────────────── */
+
+.rmhcalc-reticle {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+.rmhcalc-reticle[data-shown] {
+  opacity: 1;
+}
+.rmhcalc-reticle__hair {
+  position: absolute;
+  inset-inline-start: 0;
+  inline-size: 1px;
+  background-color: var(--calc-edge);
+}
+.rmhcalc-reticle__ring {
+  position: absolute;
+  inset-block-start: -6px;
+  inset-inline-start: -6px;
+  inline-size: 12px;
+  block-size: 12px;
+  border: 2px solid var(--calc-ink);
+  border-radius: 50%;
+  corner-shape: round;
+  box-shadow: 0 0 0 2px var(--calc-sheet);
+}
+/* The ring takes the pen of the series it is on (PlotReticle sets `data-pen`), as the readout's sample does. */
+.rmhcalc-reticle__ring[data-pen='1'] {
+  border-color: var(--calc-pen-1);
+}
+.rmhcalc-reticle__ring[data-pen='2'] {
+  border-color: var(--calc-pen-2);
+}
+.rmhcalc-reticle__ring[data-pen='3'] {
+  border-color: var(--calc-pen-3);
+}
+.rmhcalc-reticle__ring[data-pen='4'] {
+  border-color: var(--calc-pen-4);
+}
+.rmhcalc-reticle__readout {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  display: block;
+  /* The widest readout (spec 5.4, from The Exponential Edition's tooltip); PlotReticle measures the real one. */
+  max-inline-size: 268px;
+  padding: 0.25rem 0.5rem;
+  background-color: var(--calc-sheet);
+  border: 1px solid var(--calc-edge);
+  color: var(--calc-ink);
+  white-space: nowrap;
+}
+.rmhcalc-reticle__text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+/* The leader runs from the ring's edge to the readout, at the ring's height. */
+.rmhcalc-reticle__leader {
+  position: absolute;
+  inset-block-start: calc(50% + var(--lead, 0px));
+  inset-inline-end: 100%;
+  inline-size: 8px;
+  block-size: 1px;
+  background-color: var(--calc-ink);
+}
+.rmhcalc-reticle__readout[data-place='before'] .rmhcalc-reticle__leader {
+  inset-inline-start: 100%;
+  inset-inline-end: auto;
+}
+/* Over or under the ring on a narrow plot: the leader drops from the readout to the ring at the ring's x. */
+.rmhcalc-reticle__readout:is([data-place='above'], [data-place='below']) .rmhcalc-reticle__leader {
+  inset-inline-start: calc(var(--lead-x, 0px) - 1px);
+  inset-inline-end: auto;
+  inline-size: 1px;
+  block-size: 8px;
+}
+.rmhcalc-reticle__readout[data-place='above'] .rmhcalc-reticle__leader {
+  inset-block-start: 100%;
+}
+.rmhcalc-reticle__readout[data-place='below'] .rmhcalc-reticle__leader {
+  inset-block-start: auto;
+  inset-block-end: 100%;
+}
+
+/* ─── The sheet's foot: Show points, then Save graph at the end; the table opens across it ─────────────────────── */
+
+.rmhcalc-graph__foot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding-block-start: 0.75rem;
+  border-block-start: 1px solid var(--calc-rule);
+}
+.rmhcalc-graph__foot > .rmhcalc-points {
+  display: contents;
+}
+.rmhcalc-points__toggle {
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: start;
+}
+.rmhcalc-graph__save {
+  grid-column: 2;
+  grid-row: 1;
+}
+.rmhcalc-points__body {
+  grid-column: 1 / -1;
+  min-inline-size: 0;
+}
+.rmhcalc-points[data-open] .rmhcalc-points__toggle svg {
+  rotate: 180deg;
+}
+.rmhcalc-points__scroll {
+  max-block-size: 20rem;
+  overflow: auto;
+  border-block: 1px solid var(--calc-rule);
+}
+.rmhcalc-points__table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  color: var(--calc-ink);
+  font-family: var(--calc-font-mono);
+  font-size: var(--calc-type-data);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
+}
+.rmhcalc-points__caption {
+  padding-block: 0.5rem;
+  color: var(--calc-ink-2);
+  text-align: start;
+}
+.rmhcalc-points__table th,
+.rmhcalc-points__table td {
+  padding-block: 0.25rem;
+  padding-inline: 0.75rem;
+  border-block-end: 1px solid var(--calc-rule);
+  text-align: end;
+  white-space: nowrap;
+}
+/* The head scrolls with the rows (a sticky head would be a layer pinned flush to an edge; the caption and the pens
+   name the columns). */
+.rmhcalc-points__table thead th {
+  color: var(--calc-ink-2);
+  font-weight: 500;
+}
+.rmhcalc-points__table tbody th {
+  font-weight: 400;
+}
+.rmhcalc-points__head {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+/* ─── Under the sheet: the notes, then the tape (the tape first on one column) ─────────────────────────────────── */
+
+.rmhcalc-graph__notes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding-inline: 0.25rem;
+}
+.rmhcalc-graph__notes > h2 {
+  margin: 0;
+  color: var(--calc-ink-2);
+}
+.rmhcalc-graph__notes > p {
+  max-inline-size: 70ch;
+  margin: 0;
+  color: var(--calc-ink);
+  /* The model's notes set their own direction (dir="auto"), and align to it. */
+  text-align: start;
+}
+@media (max-width: 1023.98px) {
+  .rmhcalc-graph__notes {
+    order: 1;
+  }
+}
+
+/* ─── Copy link and the saved graphs ───────────────────────────────────────────────────────────────────────────── */
+
+/* Copied: the glyph turns to a check in the success tone, and the word says it (3.4). */
+.rmhcalc-graph__link[data-copied] svg {
+  color: var(--calc-success);
+}
+
+.rmhcalc-saved {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+.rmhcalc-saved__heading {
+  margin: 0;
+  color: var(--calc-ink-2);
+}
+.rmhcalc-saved__list {
+  margin: 0;
+  padding: 0;
+  border-block-start: 1px solid var(--calc-rule);
+  list-style: none;
+}
+.rmhcalc-saved__row {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-inline-size: 0;
+  border-block-end: 1px solid var(--calc-rule);
+}
+.rmhcalc-saved__open {
+  flex: 1;
+  gap: 0.75rem;
+  min-inline-size: 0;
+  min-block-size: 3.25rem;
+  color: var(--calc-ink);
+}
+/* The open graph's square is filled, the others hollow (3.4: never colour alone; the row is also weight 600). */
+.rmhcalc-saved__mark {
+  flex-shrink: 0;
+  inline-size: 0.625rem;
+  block-size: 0.625rem;
+  border: 1.5px solid var(--calc-edge);
+}
+.rmhcalc-saved__row[data-active] .rmhcalc-saved__mark {
+  background-color: var(--calc-ink);
+  border-color: var(--calc-ink);
+}
+.rmhcalc-saved__text {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+.rmhcalc-saved__title,
+.rmhcalc-saved__fns {
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rmhcalc-saved__fns {
+  color: var(--calc-ink-2);
+  font-weight: 400;
+}
+.rmhcalc-saved__skeleton {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.375rem;
+  min-inline-size: 0;
+  padding-block: 0.625rem;
+}
+.rmhcalc-saved__notice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+.rmhcalc-saved__notice > p {
+  margin: 0;
+}
+.rmhcalc-saved__empty {
+  margin: 0;
+  color: var(--calc-ink-2);
+}
+
+/* ─── Motion (6.6): nothing below exists under Still or the system's reduce-motion setting ─────────────────────── */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* A new graph: the grid and its labels fade in, the axes draw. */
+  html:not([data-jelly-motion='still']) .rmhcalc-plot[data-draw] .rmhcalc-plot__grid,
+  html:not([data-jelly-motion='still']) .rmhcalc-plot[data-draw] .rmhcalc-plot__ticks {
+    --land-y: 0;
+    animation: rmhcalc-land var(--calc-t-answer) var(--calc-ease) both;
+  }
+  html:not([data-jelly-motion='still']) .rmhcalc-plot[data-draw] .rmhcalc-plot__axis {
+    animation: rmhcalc-draw var(--calc-t-arrive) var(--calc-ease) both;
+  }
+  /* Each run is drawn through its mask copy: on a linear clock across x, or the whole series on the expo curve. */
+  html:not([data-jelly-motion='still']) .rmhcalc-plot[data-draw] .rmhcalc-plot__ink {
+    animation: rmhcalc-draw var(--dur) linear var(--delay) both;
+  }
+  html:not([data-jelly-motion='still']) .rmhcalc-plot[data-draw] .rmhcalc-plot__ink[data-eased] {
+    animation-timing-function: var(--calc-ease);
+  }
+  /* The pen head rides the run (SMIL): transparent until its run starts, then it fades as the pen lifts. */
+  html:not([data-jelly-motion='still']) .rmhcalc-plot[data-draw] .rmhcalc-plot__head {
+    --land-x: 0;
+    --land-y: 0;
+    --land-o: 0;
+    visibility: visible;
+    animation:
+      rmhcalc-land 1ms linear var(--at) backwards,
+      rmhcalc-land var(--calc-t-exit) var(--calc-ease-exit) var(--fade-at) reverse forwards;
+  }
+  /* A series' tag lands when its pen reaches the end. */
+  html:not([data-jelly-motion='still']) .rmhcalc-plot[data-draw] .rmhcalc-plot__tag {
+    --land-y: 0;
+    animation: rmhcalc-land var(--calc-t-land) var(--calc-ease) var(--tag-at) both;
+  }
+  html:not([data-jelly-motion='still']) .rmhcalc-pulse {
+    animation: rmhcalc-travel var(--calc-t-travel) linear infinite var(--calc-play, running);
+  }
+  html:not([data-jelly-motion='still']) .rmhcalc-pulse[data-phase='b'] {
+    animation-delay: -2s;
+  }
+  /* The reticle follows the pointer directly; it only fades in and out. */
+  html:not([data-jelly-motion='still']) .rmhcalc-reticle {
+    transition: opacity var(--calc-t-hover) var(--calc-ease);
+  }
+  html:not([data-jelly-motion='still']) .rmhcalc-domain__chevron,
+  html:not([data-jelly-motion='still']) .rmhcalc-points__toggle svg {
+    transition: rotate var(--calc-t-answer) var(--calc-ease);
+  }
+}

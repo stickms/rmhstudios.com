@@ -469,6 +469,27 @@ summary:focus-visible,
   outline: 2px solid var(--site-text);
   outline-offset: 2px;
 }
+/* The skip link (components/shell/SkipLink.tsx), off screen until it has focus. It lives here, in the sheet every
+   tier loads, because full-screen routes render it too (RMH Calculator): in a production build a hard load of such a
+   route never loads site-shell.css, which only the site shell's chunk imports, and the link showed as plain text
+   above the app (docs/superpowers/specs/2026-12-09-rmhcalculator-redesign.md section 5.1). */
+.site-skip {
+  position: absolute;
+  inset-inline-start: 12px;
+  inset-block-start: 12px;
+  z-index: var(--z-skip);
+  padding: 10px 16px;
+  border-radius: var(--site-radius-pill);
+  background: var(--site-text);
+  color: var(--site-bg);
+  font-size: 14px;
+  font-weight: 600;
+  transform: translateY(-200%);
+}
+.site-skip:focus {
+  transform: none;
+}
+
 /* A text field already has a box, 12px of side padding and a 1px border. A ring standing 2px OUTSIDE that reads as a
    second, heavier box round the text (owner, 2026-11-12: "the outline on selected text elements seems to be too thick
    or the internal horizontal padding too small"). So on a text field the ring sits ON the border: the border becomes

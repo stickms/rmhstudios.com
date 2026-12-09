@@ -43,6 +43,11 @@ export const EASE = {
   standard: EASE_CSS,
   /** M4: the globe. */
   globe: [0.2, 0, 0, 1] as Bezier,
+  /**
+   * `--ease-out-expo` in app/globals/tokens-themes.css: leaves fast and creeps to rest. RMH Calculator's one curve
+   * (its SMIL pen head reads it as `keySplines`; components/rmhcalculator/motion.ts, pinned by motion-tokens.test.ts).
+   */
+  outExpo: [0.16, 1, 0.3, 1] as Bezier,
 } as const;
 
 /** M5: an overlay enters and leaves by opacity alone, in 160 ms. */
