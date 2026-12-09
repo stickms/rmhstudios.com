@@ -22,6 +22,8 @@ const h = vi.hoisted(() => ({
   locks: new Map<string, Promise<void>>(),
   notify: vi.fn(async (_n: { userId: string; entityType?: string; entityId?: string; preview?: string }) => {}),
   role: vi.fn(async (_c: string, _u: string): Promise<string | null> => 'MEMBER'),
+  /** `communityId:userId` pairs with an active community ban or timeout. */
+  sanctions: new Set<string>(),
 }));
 
 const tick = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
@@ -112,12 +114,21 @@ vi.mock('@/lib/prisma.server', () => {
       return [];
     },
   };
+  const communityBan = {
+    async findFirst({ where: w }: { where: { communityId: string; userId: string } }) {
+      await tick();
+      return h.sanctions.has(`${w.communityId}:${w.userId}`)
+        ? { id: 'ban1', kind: 'timeout', endsAt: null, ruleId: null }
+        : null;
+    },
+  };
   const db = {
     eventCohost,
     event,
     user,
     userBlock,
     rsvp,
+    communityBan,
     async $executeRaw(strings: TemplateStringsArray, ...values: unknown[]) {
       if (!strings.join('?').includes('pg_advisory_xact_lock')) return 0;
       return 1 + 0 * values.length;
@@ -231,6 +242,7 @@ beforeEach(() => {
   h.notify.mockClear();
   h.role.mockReset();
   h.role.mockResolvedValue('MEMBER');
+  h.sanctions.clear();
   setupEvent();
   for (const id of ['host', 'a', 'b', 'c', 'd', 'e', 'f', 'stranger']) user(id);
 });
@@ -427,6 +439,47 @@ describe('what a role may do', () => {
     await expect(updateEvent({ ...edit, hostId: 'a' })).rejects.toMatchObject({ code: 'FORBIDDEN' });
     await expect(listWaitlist('e1', 'a', false)).rejects.toBeInstanceOf(EventError);
     expect(h.notify).not.toHaveBeenCalled();
+  });
+});
+
+describe("a co-host the event's community sent away", () => {
+  const edit = { id: 'e1', title: 'Renamed' };
+  const communityEvent = { id: 'e1', hostId: 'host', communityId: 'c1' };
+
+  beforeEach(() => {
+    setupEvent({ owner: 'COMMUNITY', communityId: 'c1' });
+    addRow('a', 'accepted');
+  });
+
+  it('manages while still a member in good standing', async () => {
+    expect(await canManageEvent(communityEvent, 'a')).toBe('cohost');
+    expect((await listWaitlist('e1', 'a', false)).waitlist).toEqual([]);
+  });
+
+  it('removed from (or banned out of) the community: no edit, no waitlist, no co-host list', async () => {
+    h.role.mockImplementation(async (_c, u) => (u === 'a' ? null : 'MEMBER'));
+    expect(await canManageEvent(communityEvent, 'a')).toBeNull();
+    await expect(updateEvent({ ...edit, hostId: 'a' })).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    await expect(listWaitlist('e1', 'a', false)).rejects.toBeInstanceOf(EventError);
+    expect(await listCohosts('e1', 'a')).toEqual({ ok: false, code: 'not-found' });
+    expect(h.event!.title).toBe('Game night');
+    // The host keeps every right.
+    expect(await canManageEvent(communityEvent, 'host')).toBe('host');
+  });
+
+  it('timed out (still a member): no rights until the timeout ends', async () => {
+    h.sanctions.add('c1:a');
+    expect(await canManageEvent(communityEvent, 'a')).toBeNull();
+    await expect(updateEvent({ ...edit, hostId: 'a' })).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    await expect(listWaitlist('e1', 'a', false)).rejects.toBeInstanceOf(EventError);
+    h.sanctions.clear();
+    expect(await canManageEvent(communityEvent, 'a')).toBe('cohost');
+  });
+
+  it('reads the community itself when the caller did not pass it', async () => {
+    h.role.mockImplementation(async (_c, u) => (u === 'a' ? null : 'MEMBER'));
+    expect(await canManageEvent({ id: 'e1', hostId: 'host' }, 'a')).toBeNull();
+    expect(h.role).toHaveBeenCalledWith('c1', 'a');
   });
 });
 

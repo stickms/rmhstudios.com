@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { z } from 'zod';
 import { auth } from '@/lib/auth';
+import { refuseIfBanned } from '@/lib/api/handler.server';
 import { prisma } from '@/lib/prisma.server';
 import { ownerOrCatalogJobWhere } from '@/lib/rmhladder/own-jobs';
 import { getClientIp, rateLimit } from '@/lib/rate-limit';
@@ -60,6 +61,8 @@ export const Route = createFileRoute('/api/rmhladder/events')({
         // The client beacon remains best-effort; signed-in events are the only
         // rows retained for product analytics.
         if (!session?.user) return new Response(null, { status: 204 });
+        const suspended = refuseIfBanned(request, session.user);
+        if (suspended) return suspended;
 
         if (parsed.data.jobId) {
           // An event may name a catalogue job or the caller's own job, never another member's.

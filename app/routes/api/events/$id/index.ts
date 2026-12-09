@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { defineHandler } from '@/lib/api/handler.server';
+import { defineHandler, refuseIfBanned } from '@/lib/api/handler.server';
 import { z } from 'zod';
 import { auth } from '@/lib/auth';
 import { rateLimit, getClientIp } from '@/lib/rate-limit';
@@ -69,6 +69,8 @@ export const Route = createFileRoute('/api/events/$id/')({
         try {
           const session = await auth.api.getSession({ headers: request.headers });
           if (!session) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+          const suspended = refuseIfBanned(request, session.user);
+          if (suspended) return suspended;
 
           const { allowed } = rateLimit(getClientIp(request), {
             limit: 20,
@@ -105,6 +107,8 @@ export const Route = createFileRoute('/api/events/$id/')({
         try {
           const session = await auth.api.getSession({ headers: request.headers });
           if (!session) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+          const suspended = refuseIfBanned(request, session.user);
+          if (suspended) return suspended;
 
           const event = await cancelEvent(params.id, session.user.id);
           return Response.json({ event });

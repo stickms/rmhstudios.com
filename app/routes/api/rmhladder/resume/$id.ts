@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { auth } from '@/lib/auth';
+import { refuseIfBanned } from '@/lib/api/handler.server';
 import { prisma } from '@/lib/prisma.server';
 import { getClientIp, rateLimit } from '@/lib/rate-limit';
 import {
@@ -49,6 +50,8 @@ export const Route = createFileRoute('/api/rmhladder/resume/$id')({
         try {
           const session = await auth.api.getSession({ headers: request.headers });
           if (!session?.user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+          const suspended = refuseIfBanned(request, session.user);
+          if (suspended) return suspended;
           const { allowed, retryAfter } = rateLimit(`${session.user.id}:${getClientIp(request)}`, {
             limit: 10,
             windowMs: 60 * 60_000,

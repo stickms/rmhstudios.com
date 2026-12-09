@@ -15,7 +15,7 @@ vi.mock('@/lib/admin-audit.server', () => ({
   getActiveBan: (...a: unknown[]) => getActiveBan(...a),
 }));
 
-import { bannedWriteRefusal, defineHandler, isBanActive } from '@/lib/api/handler.server';
+import { defineHandler, isBanActive, refuseIfBanned } from '@/lib/api/handler.server';
 
 const HOUR = 3_600_000;
 const userWith = (bannedUntil: unknown, isAdmin = false) => ({
@@ -146,14 +146,3 @@ describe('site-ban gate for a caller identified by alternateAuth', () => {
   });
 });
 
-describe('bannedWriteRefusal (route files that read the session themselves)', () => {
-  it('is the wrapper refusal for a banned member, null otherwise', async () => {
-    const refused = bannedWriteRefusal({ bannedUntil: new Date(Date.now() + HOUR) });
-    expect(refused?.status).toBe(403);
-    expect(await refused?.json()).toMatchObject({ code: 'ACCOUNT_SUSPENDED' });
-    expect(bannedWriteRefusal({ bannedUntil: new Date(Date.now() - HOUR) })).toBeNull();
-    expect(bannedWriteRefusal({ bannedUntil: null })).toBeNull();
-    expect(bannedWriteRefusal({ bannedUntil: new Date(Date.now() + HOUR), isAdmin: true })).toBeNull();
-    expect(bannedWriteRefusal(null)).toBeNull();
-  });
-});

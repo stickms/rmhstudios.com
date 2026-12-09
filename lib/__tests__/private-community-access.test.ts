@@ -22,6 +22,7 @@ const h = vi.hoisted(() => ({
   getSession: vi.fn(),
   transaction: vi.fn(),
   watch: { deleteMany: vi.fn() },
+  cohostDelete: vi.fn(),
 }));
 
 vi.mock('@/lib/prisma.server', () => ({
@@ -36,8 +37,8 @@ vi.mock('@/lib/prisma.server', () => ({
     event: h.event,
     rsvp: h.rsvp,
     closeFriend: { findMany: async () => [] },
-    // s05-05: the event summary reads its accepted co-hosts.
-    eventCohost: { findMany: async () => [] },
+    // s05-05: the event summary reads its accepted co-hosts; leaving drops the member's co-host rows.
+    eventCohost: { findMany: async () => [], deleteMany: h.cohostDelete },
     // s06-01: join checks for an active community ban or timeout first.
     communityBan: { findFirst: async () => null },
     // Leaving a private community drops the member's watch of it in the same transaction.
@@ -243,6 +244,7 @@ describe('members / announcements / join / pages routes', () => {
     expect(h.watch.deleteMany).toHaveBeenCalledWith({
       where: { userId: 'me', kind: 'community', targetId: expect.any(String) },
     });
+    expect(h.cohostDelete).toHaveBeenCalledWith({ where: { userId: 'me', event: { communityId: expect.any(String) } } });
   });
 
   it('pages index + revisions: 404 for a non-member of a private community', async () => {

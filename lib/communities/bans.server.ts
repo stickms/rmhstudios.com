@@ -201,6 +201,10 @@ export async function sanction(input: SanctionInput): Promise<SanctionResult> {
       await tx.watch.deleteMany({
         where: { userId: targetUserId, kind: 'community', targetId: community.id },
       });
+      // A banned member co-hosts none of the community's events (canManageEvent also refuses a timed-out one).
+      await tx.eventCohost.deleteMany({
+        where: { userId: targetUserId, event: { communityId: community.id } },
+      });
     }
     await logModAction(tx, {
       communityId: community.id,

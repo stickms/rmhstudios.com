@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { auth } from '@/lib/auth';
-import { bannedWriteRefusal } from '@/lib/api/handler.server';
+import { refuseIfBanned } from '@/lib/api/handler.server';
 import { isAppError } from '@/lib/errors/codes';
 import { rateLimit, getClientIp } from '@/lib/rate-limit';
 import { acceptWager, WagerError } from '@/lib/wager/wager.server';
@@ -14,9 +14,8 @@ export const Route = createFileRoute('/api/wager/$id/accept')({
           if (!session?.user?.id) {
             return Response.json({ error: 'Unauthorized' }, { status: 401 });
           }
-          // A site ban refuses this write, as the API wrapper's gate does (403 ACCOUNT_SUSPENDED).
-          const banned = bannedWriteRefusal(session.user);
-          if (banned) return banned;
+          const suspended = refuseIfBanned(request, session.user);
+          if (suspended) return suspended;
           const { allowed } = rateLimit(getClientIp(request), {
             limit: 30,
             windowMs: 60_000,

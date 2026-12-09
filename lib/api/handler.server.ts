@@ -102,15 +102,19 @@ export function isBanActive(bannedUntil: unknown, now: number = Date.now()): boo
 const READ_METHODS: ReadonlySet<string> = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 /**
- * The site-ban gate for a write handler that reads the session itself instead of going through the wrapper (a
- * route file still on the adoption backlog). Returns the same 403 `ACCOUNT_SUSPENDED` the wrapper gives, or null
- * to proceed. `user` is the session's user: a write's getSession skips the cookie cache (lib/auth.ts), so its
- * `bannedUntil` is the row's current value (the session type does not name the custom user fields, so they are
- * read as {@link ApiUser} reads them). Admins are never refused.
+ * The site-ban gate (step 1a of `defineHandler`) as one call: the 403 `ACCOUNT_SUSPENDED` for a
+ * write from a signed-in, non-admin member whose ban is in force, else null. For a handler that
+ * reads the session itself (a legacy route file, or `auth: 'none'` with its own `getSession`), which
+ * the wrapper's gate never sees: call it right after the session check.
+ * `lib/__tests__/api-ban-gate.test.ts` fails a write handler that reads the session and skips it.
  */
-export function bannedWriteRefusal(user: object | null | undefined): Response | null {
-  const fields = user as Pick<ApiUser, 'bannedUntil' | 'isAdmin'> | null | undefined;
-  if (!fields || fields.isAdmin || !isBanActive(fields.bannedUntil)) return null;
+export function refuseIfBanned(
+  request: Request,
+  user: { id: string; isAdmin?: unknown; bannedUntil?: unknown } | null | undefined,
+): Response | null {
+  if (!user || Boolean(user.isAdmin)) return null;
+  if (READ_METHODS.has(request.method.toUpperCase())) return null;
+  if (!isBanActive(user.bannedUntil)) return null;
   return Response.json(refusalBody('ACCOUNT_SUSPENDED'), { status: 403 });
 }
 
@@ -785,14 +789,9 @@ export function defineHandler<
       // writes here rather than by each feature remembering to. A write's getSession
       // skips the cookie cache (lib/auth.ts), so `bannedUntil` is the row's current value.
       // Admins cannot be banned; `allowBanned` opts a route out (see its doc).
-      if (
-        user &&
-        !isAdmin &&
-        !options.allowBanned &&
-        !READ_METHODS.has(request.method.toUpperCase()) &&
-        isBanActive(user.bannedUntil)
-      ) {
-        return Response.json(refusalBody('ACCOUNT_SUSPENDED'), { status: 403 });
+      if (!options.allowBanned) {
+        const suspended = refuseIfBanned(request, user);
+        if (suspended) return suspended;
       }
       // The same for a caller `alternateAuth` identified (an rmhcode CLI token, a Discord Activity token): there is
       // no session user to read `bannedUntil` from, so the row is read. Imported lazily for the reason given at the

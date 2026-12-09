@@ -162,7 +162,7 @@ export async function assertHostOrAdmin(
 ) {
   const event = await prisma.event.findUnique({
     where: { id: eventId },
-    select: { id: true, hostId: true, startsAt: true, recurrence: true },
+    select: { id: true, hostId: true, communityId: true, startsAt: true, recurrence: true },
   });
   if (!event || !!event.recurrence !== !!opts.recurring) throw new EventError('NOT_FOUND');
   if (!isAdmin && !(await canManageEvent(event, actorId))) throw new EventError(opts.denyWith ?? 'NOT_FOUND');

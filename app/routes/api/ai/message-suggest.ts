@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { auth } from '@/lib/auth';
-import { bannedWriteRefusal } from '@/lib/api/handler.server';
+import { refuseIfBanned } from '@/lib/api/handler.server';
 import { rateLimit, getClientIp } from '@/lib/rate-limit';
 import { isAITextConfigured, suggestMessageCompletion } from '@/lib/ai/text.server';
 
@@ -18,9 +18,8 @@ export const Route = createFileRoute('/api/ai/message-suggest')({
         try {
           const session = await auth.api.getSession({ headers: request.headers });
           if (!session) return Response.json({ error: 'Unauthorized' }, { status: 401 });
-          // A site ban refuses this write, as the API wrapper's gate does (403 ACCOUNT_SUSPENDED).
-          const banned = bannedWriteRefusal(session.user);
-          if (banned) return banned;
+          const suspended = refuseIfBanned(request, session.user);
+          if (suspended) return suspended;
 
           if (!isAITextConfigured()) return Response.json({ suggestion: '' });
 
