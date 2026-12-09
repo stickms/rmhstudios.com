@@ -1,8 +1,17 @@
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { awaitBake, awaitRelease, publishPhase, RELEASE_POLL_MS, releaseSummary } from '../../.github/scripts/release-webhook.mjs';
+
+// awaitRelease and awaitBake default summaryFile to GITHUB_STEP_SUMMARY. Clear it so a CI run of this suite
+// never appends to the test job's own step summary; tests that check the summary pass a temp file.
+beforeEach(() => {
+  vi.stubEnv('GITHUB_STEP_SUMMARY', '');
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 describe('awaitRelease (post-deploy verification waits for the host)', () => {
   it('asks the host every 3 s by default, so the run ends within seconds of the release', async () => {
@@ -193,7 +202,7 @@ describe('what the release wait prints and leaves in the step summary', () => {
     const lines: string[] = [];
     await awaitRelease('release-1-1', {
       pollMs: 1,
-      summaryFile: undefined,
+      summaryFile: '',
       log: (line: string) => lines.push(line),
       request: async () => ({ status: 200, text: JSON.stringify({ phase: phases.shift(), events: [] }) }),
     });
