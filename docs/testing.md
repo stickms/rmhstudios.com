@@ -532,7 +532,11 @@ compression); its `test` job pulls them by digest and runs `scripts/ci/candidate
 (`scripts/ci/candidate-smoke.sh`, on its own Postgres and ports, 5433 and 7006, in the background), the exchange image's
 refusal without its secret, and the integration suite against the web image (`scripts/ci/integration-against-image.sh`:
 the integration job's Postgres, migration, environment and fake DeepSeek, with the app as the image's own process), side
-by side, each with its own log and verdict. Both test paths share `.github/actions/candidate-test`; a fork's or
+by side, each with its own log and verdict. While `build` builds, `test` migrates the suite's Postgres with main's
+`latest` web image (`integration-against-image.sh prepare`), so the candidate's own `migrate deploy` applies only the pull
+request's new migrations, as on the production database; only when every file of main's `prisma/migrations` is in the
+checkout byte for byte, and a prepare that failed or never finished means a fresh database. The from-scratch migration
+still runs nightly in ci-checks' `integration` job. Both test paths share `.github/actions/candidate-test`; a fork's or
 Dependabot's images, which are never pushed, are tested inside `build-local`: the same steps as `build` (a YAML anchor)
 with a token that can only read, so a Dependabot action bump never runs new action code with `packages: write`
 (`.github/dependabot.yml` also holds every bump back for a 7-day cooldown). `build` can push packages, so it runs no

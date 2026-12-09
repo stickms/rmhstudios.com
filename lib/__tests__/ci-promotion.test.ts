@@ -1947,3 +1947,116 @@ describe('the candidate checks, side by side', () => {
     for (const step of smokes) expect(step.env?.SMOKE_PG_PORT ?? step.env?.SMOKE_PORT).toBeUndefined();
   });
 });
+
+/**
+ * scripts/ci/integration-against-image.sh prepare migrates the suite's database with main's image while build builds,
+ * so the candidate applies only its own migrations. It may do so only when main's migrations are all this checkout's,
+ * byte for byte, and the run must fall back to a fresh database whenever the prepare did not finish cleanly. A fake
+ * docker, curl and pnpm stand in for the images, Postgres and the suite.
+ */
+describe('the integration database migrated ahead with main’s image', () => {
+  const script = resolve(root, 'scripts/ci/integration-against-image.sh');
+  const sum = (text: string) => createHash('sha256').update(text).digest('hex');
+  const local = { 'a/migration.sql': 'create table a();\n', 'b/migration.sql': 'create table b();\n', 'migration_lock.toml': 'provider = "postgresql"\n' };
+
+  function setup(image: Record<string, string>) {
+    const dir = mkdtempSync(resolve(tmpdir(), 'rmh-integration-prepare-'));
+    for (const [name, text] of Object.entries(local)) {
+      mkdirSync(resolve(dir, 'migrations', posix.dirname(name)), { recursive: true });
+      writeFileSync(resolve(dir, 'migrations', name), text);
+    }
+    writeFileSync(
+      resolve(dir, 'image-sums'),
+      Object.entries(image)
+        .sort(([a], [b]) => (a < b ? -1 : 1))
+        .map(([name, text]) => `${sum(text)}  ./${name}\n`)
+        .join(''),
+    );
+    writeFileSync(
+      resolve(dir, 'docker'),
+      [
+        '#!/bin/bash',
+        `echo "$*" >> "${dir}/calls"`,
+        'case "$1" in',
+        `  run) if [[ "$*" == *sha256sum* ]]; then cat "${dir}/image-sums"; elif [[ "$*" != *"migrate deploy"* ]]; then echo 0123abcd; fi ;;`,
+        '  inspect) echo true ;;',
+        'esac',
+        '',
+      ].join('\n'),
+      { mode: 0o755 },
+    );
+    writeFileSync(resolve(dir, 'curl'), '#!/bin/bash\nexit 0\n', { mode: 0o755 });
+    writeFileSync(resolve(dir, 'pnpm'), `#!/bin/bash\necho "suite ran $*" >> "${dir}/calls"\n`, { mode: 0o755 });
+    const run = (args: string[], env: Record<string, string> = {}) => {
+      const result = spawnSync('bash', [script, ...args], {
+        env: { PATH: `${dir}:/usr/bin:/bin`, RUNNER_TEMP: dir, INTEGRATION_STATE_DIR: dir, MIGRATIONS_DIR: resolve(dir, 'migrations'), ...env },
+        encoding: 'utf8',
+      });
+      const calls = existsSync(resolve(dir, 'calls')) ? readFileSync(resolve(dir, 'calls'), 'utf8').trim().split('\n') : [];
+      writeFileSync(resolve(dir, 'calls'), '');
+      const state = existsSync(resolve(dir, 'integration-pg.state')) ? readFileSync(resolve(dir, 'integration-pg.state'), 'utf8').trim() : null;
+      return { ...result, calls, state };
+    };
+    return { dir, run };
+  }
+  const main = 'ghcr.io/o/app:latest';
+  const candidate = { WEB_REF: 'ghcr.io/o/app@sha256:c' };
+  const startsPostgres = (calls: string[]) => calls.some((call) => call.startsWith('run -d --name integration-pg '));
+  const migratesWith = (calls: string[], ref: string) => calls.some((call) => call.startsWith('run --rm') && call.includes(`${ref} node_modules/prisma/build/index.js migrate deploy`));
+
+  it('migrates with main’s image when its migrations are a subset of the checkout’s, and the run reuses that database', () => {
+    const { run } = setup({ 'a/migration.sql': local['a/migration.sql'], 'migration_lock.toml': local['migration_lock.toml'] });
+    const prepared = run(['prepare', main]);
+    expect(prepared.status).toBe(0);
+    expect(startsPostgres(prepared.calls)).toBe(true);
+    expect(migratesWith(prepared.calls, main)).toBe(true);
+    expect(prepared.state).toBe(`migrated with ${main}`);
+
+    const tested = run([], candidate);
+    expect(tested.status).toBe(0);
+    expect(tested.stdout).toContain(`prepared database: migrated with ${main}`);
+    expect(startsPostgres(tested.calls)).toBe(false);
+    // The candidate still runs its own migrate deploy (the rest of its migrations), then the suite; the database is
+    // removed only once the suite is done.
+    expect(migratesWith(tested.calls, candidate.WEB_REF)).toBe(true);
+    const suite = tested.calls.findIndex((call) => call.startsWith('suite ran'));
+    expect(suite).toBeGreaterThan(0);
+    expect(tested.calls.indexOf('rm -f integration-web integration-pg integration-prepare-migrate')).toBeGreaterThan(suite);
+    // Nothing is left for a later run.
+    expect(tested.state).toBeNull();
+  });
+
+  it.each([
+    ['has a migration the checkout does not', { ...local, 'c/migration.sql': 'create table c();\n' }],
+    ['has an old migration the pull request edited', { ...local, 'a/migration.sql': 'create table a(id int);\n' }],
+  ])('leaves the database empty when main’s image %s, and the candidate migrates it from scratch', (_, image) => {
+    const { run } = setup(image);
+    const prepared = run(['prepare', main]);
+    expect(prepared.status).toBe(0);
+    expect(migratesWith(prepared.calls, main)).toBe(false);
+    expect(prepared.state).toMatch(/^empty/);
+    const tested = run([], candidate);
+    expect(tested.status).toBe(0);
+    expect(startsPostgres(tested.calls)).toBe(false);
+    expect(migratesWith(tested.calls, candidate.WEB_REF)).toBe(true);
+  });
+
+  it.each([
+    ['without a prepare', null],
+    ['after a failed prepare', 'failed (exit 1)'],
+    ['after a prepare that is still running', 'running'],
+  ])('starts a fresh database %s', (_, state) => {
+    const { dir, run } = setup(local);
+    if (state) writeFileSync(resolve(dir, 'integration-pg.state'), `${state}\n`);
+    const tested = run([], { ...candidate, PREPARE_WAIT_SECONDS: '1' });
+    expect(tested.status).toBe(0);
+    expect(tested.calls).toContain('rm -f integration-web integration-pg integration-prepare-migrate');
+    expect(startsPostgres(tested.calls)).toBe(true);
+    expect(migratesWith(tested.calls, candidate.WEB_REF)).toBe(true);
+  });
+
+  it('is started by the test job while build builds, with main’s web image', () => {
+    const ready = workflow('.github/workflows/candidate-image.yml').jobs.test!.steps!.find((s) => s.name === "Get the smoke test's database and main's images ready")!;
+    expect(ready.run).toContain('nohup bash scripts/ci/integration-against-image.sh prepare "${IMAGE_WEB}:latest"');
+  });
+});

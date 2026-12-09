@@ -448,8 +448,10 @@ jobs:
           GHCR_TOKEN: ${{ github.token }}
           ACTOR: ${{ github.actor }}
         run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
-      # While build builds: the smoke test's Postgres, and main's images, whose layers the candidate mostly shares, so
-      # the pulls by digest later fetch only what changed. Best effort: a failed pull only means a colder one later.
+      # While build builds: the smoke test's Postgres, the integration suite's Postgres migrated with main's web image
+      # (scripts/ci/integration-against-image.sh prepare: the candidate then applies only its own new migrations), and
+      # main's images, whose layers the candidate mostly shares, so the pulls by digest later fetch only what changed.
+      # Best effort: a failed pull only means a colder one later, a failed prepare a fresh database.
       # Not when seed said no image can change: build then almost always hands over nothing, and the candidate-test
       # action does both itself in the rare run where it does.
       - name: Get the smoke test's database and main's images ready
@@ -458,6 +460,8 @@ jobs:
           GIT_SHA: candidate-${{ steps.tree.outputs.tree }}
         run: |
           nohup bash scripts/ci/candidate-tests.sh prepare > "$RUNNER_TEMP/candidate-pg.log" 2>&1 &
+          nohup bash scripts/ci/integration-against-image.sh prepare "${IMAGE_WEB}:latest" \
+            > "$RUNNER_TEMP/integration-prepare.log" 2>&1 &
           for ref in "${IMAGE_WEB}:latest" "${IMAGE_FULL}:latest" "${IMAGE_EXCHANGE}:latest"; do
             nohup docker pull -q "$ref" > /dev/null 2>&1 &
           done
