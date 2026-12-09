@@ -230,6 +230,19 @@
   color: var(--rc-ink);
 }
 
+/* A program's name is the link to its application page: underlined at rest like the doors' names. */
+.rmhc-root .rc-careers-prog-link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.1em;
+  transition: text-decoration-thickness 0.15s;
+}
+.rmhc-root .rc-careers-prog-link:hover,
+.rmhc-root .rc-careers-prog-link:focus-visible {
+  text-decoration-thickness: 3px;
+}
+
 /* ── 4. what to expect: four steps, one row each: the number, the name, the line, how long ───────────────── */
 .rmhc-root .rc-careers-steps {
   display: grid;

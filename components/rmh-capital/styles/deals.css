@@ -5,12 +5,15 @@
 
 .rmhc-root .rc-deals {
   /* One decade of the axis. Every decade is the same width, so the track is the log scale itself. */
-  --rc-dec: clamp(22rem, 31vw, 44rem);
-  /* The axis break, in decades of track: short enough that the three smaller tickets ($50, $35 million, $225 million)
-     stand whole on one screen at every desktop size (their span is 1.65 decades plus the break, plus a ticket). */
-  --rc-brk: 0.45;
-  /* A transaction's ticket. The two nearest tickets stand 0.808 of a decade apart and must clear each other. */
-  --rc-tw: min(clamp(15rem, 23vw, 24rem), calc(0.8 * var(--rc-dec) - 32px));
+  --rc-dec: clamp(22rem, 32vw, 44rem);
+  /* The axis break, in decades of track: short enough that the four smaller tickets ($50, $35 million, $225 million,
+     $300 million) stand whole on one screen at every desktop size (their span is 1.78 decades plus the break, plus a ticket). */
+  --rc-brk: 0.34;
+  /* A transaction's ticket. The two nearest tickets stand 0.808 of a decade apart (the $35 million and the $225
+     million), then 0.13 (the $225 million and RMH PMC's $300 million, which stand one high and one low, see the tiers
+     below). A ticket's slip runs the page's padding further out on its staff's side (below), so the slips of two
+     neighbours clear each other. */
+  --rc-tw: min(clamp(15rem, 23vw, 24rem), calc(0.8 * var(--rc-dec) - var(--rc-pad) - 24px));
   /* Where the axis line runs, measured up from the screen's foot. */
   --rc-axis: calc(var(--rc-bb) + var(--rc-foot));
 }
@@ -40,32 +43,41 @@
   align-items: flex-end;
 }
 @media (min-width: 820px) {
-  /* The four amounts fill the band under the word, at the Opening's figure size (its third rest): two rows of two,
-     the largest first, each on a hairline like the Opening's figures. Two columns, the second ending at the padding.
-     Four in one row would need the numerals at under half that size. */
+  /* The five amounts fill the band under the word, the largest first: it stands alone on the first line at the
+     Opening's figure size (its third rest) and the other four share the line under it, each on a hairline like the
+     Opening's figures. The four are a quarter of the width each. */
   .rmhc-root .rc-deals-jump {
     display: grid;
-    grid-template-columns: repeat(2, max-content);
-    justify-content: space-between;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    justify-content: stretch;
     align-items: start;
     column-gap: var(--rc-gap);
-    row-gap: clamp(16px, calc(var(--rc-h) * 0.05), 48px);
+    row-gap: clamp(12px, calc(var(--rc-h) * 0.03), 36px);
     inline-size: 100%;
   }
   .rmhc-root .rc-deals-jump > .rc-col {
     inline-size: auto;
     padding-inline: 0;
-    padding-block-start: clamp(16px, calc(var(--rc-h) * 0.04), 36px);
+    padding-block-start: clamp(12px, calc(var(--rc-h) * 0.025), 28px);
     border-inline-start: 0;
     border-block-start: 1px solid var(--rc-line);
   }
+  .rmhc-root .rc-deals-jump > .rc-col:first-child {
+    grid-column: 1 / -1;
+  }
   .rmhc-root .rc-deals-jump .rc-figure--large {
-    gap: 16px;
+    gap: 12px;
   }
   .rmhc-root .rc-deals-jump .rc-figure--large .rc-figure-n {
     font-size: min(
+      calc(var(--rc-h) * 0.15),
+      calc((100vw - 2 * var(--rc-pad) - 3 * var(--rc-gap)) / 17)
+    );
+  }
+  .rmhc-root .rc-deals-jump > .rc-col:first-child .rc-figure--large .rc-figure-n {
+    font-size: min(
       calc(var(--rc-h) * 0.27),
-      calc((100vw - 2 * var(--rc-pad) - var(--rc-gap)) / 7.4),
+      calc((100vw - 2 * var(--rc-pad)) / 7.4),
       calc((var(--rc-h) - 2 * var(--rc-pad)) * 0.2)
     );
   }
@@ -132,6 +144,20 @@
   /* Long enough that the book after it starts beyond the screen at the stop of the last transaction (that stop shows
      this decade, the next and this one), so nothing of it peeks in from the edge. */
   inline-size: max(calc(3 * var(--rc-pad) + 9rem), calc(100vw - 2 * var(--rc-dec)));
+}
+/* The first stretch rests a page's padding before its own start (a ticket rests the padding in from the edge), so the
+   band beyond it is the lead's last padding: it is painted over in the deep ground, so nothing of the overview shows. */
+@media (min-width: 820px) {
+  .rmhc-root .rc-deals-lead + .rc-deals-decade::before {
+    content: '';
+    position: absolute;
+    z-index: 3;
+    inset-block: 0;
+    inset-inline-end: 100%;
+    inline-size: var(--rc-pad);
+    background: var(--rc-deep);
+    pointer-events: none;
+  }
 }
 @media (max-width: 819px) {
   /* The last stretch is at least one screen wide, so its stop shows a whole screen of axis and nothing is left cut. */
@@ -278,6 +304,27 @@
     margin-inline-start: calc(var(--rc-pad) * -1);
   }
 }
+/* Two staffs closer than the width of a ticket (the $225 million and the $300 million, 0.13 of a decade apart): one
+   ticket is set high and the other low, so neither lies over the other. Each shows its date, parties, amount and the
+   way in; what it was and the firm's role are on its own page. On a phone the pair shares one screen, and each ticket
+   is as much narrower than the screen's column as the staffs are far apart, so the later one is whole as well. */
+.rmhc-root .rc-deals-pin[data-tier='high'] {
+  grid-template-rows: 0 auto auto minmax(0, 1fr);
+}
+.rmhc-root .rc-deals-pin[data-tier='low'] {
+  grid-template-rows: minmax(0, 1fr) auto auto 0;
+}
+.rmhc-root .rc-deals-pin[data-tier='high'] .rc-deals-slip {
+  margin-block-start: 16px;
+}
+.rmhc-root .rc-deals-pin[data-tier] .rc-deals-ticket :is(.rc-ticket-what, .rc-ticket-role) {
+  display: none;
+}
+@media (max-width: 819px) {
+  .rmhc-root .rc-deals .rc-deals-pin[data-tier] .rc-deals-ticket {
+    inline-size: calc(var(--rc-tw) - var(--pair) * var(--rc-dec));
+  }
+}
 /* The staff, from the ticket down to the axis. */
 .rmhc-root .rc-deals-pin::after {
   content: '';
@@ -315,7 +362,7 @@
 .rmhc-root .rc-deals .rc-ticket-amount .rc-figure-n {
   /* One size on every ticket, so $50, $35 million and $225 million match: the widest amount ("$955 billion", about
      3.9em) fits the slip's content box (100cqi). */
-  font-size: min(clamp(2.5rem, calc(var(--rc-h) * 0.105), 6.25rem), calc(100cqi / 4.05));
+  font-size: min(clamp(2.5rem, calc(var(--rc-h) * 0.105), 6.25rem), calc(100cqi / 4.7));
 }
 .rmhc-root .rc-deals .rc-deals-ticket :is(.rc-ticket-what, .rc-ticket-role, .rc-ticket-go) {
   font-size: clamp(0.875rem, calc(var(--rc-h) * 0.0175), 1rem);
@@ -423,7 +470,7 @@
   table-layout: auto;
 }
 .rmhc-root .rc-deals-table :is(th, td) {
-  padding-block: clamp(12px, calc(var(--rc-h) * 0.04), 48px);
+  padding-block: clamp(12px, calc(var(--rc-h) * 0.032), 40px);
   padding-inline: 0 24px;
   border-block-end: 1px solid var(--rc-line);
   text-align: start;
@@ -498,7 +545,7 @@ html[dir='rtl'] .rmhc-root .rc-deals-table :is(th, td) {
       'role role';
     align-items: end;
     column-gap: 16px;
-    padding-block: 6px 8px;
+    padding-block: 4px 6px;
     border-block-end: 1px solid var(--rc-line);
   }
   .rmhc-root .rc-deals-table :is(th, td) {
@@ -520,7 +567,7 @@ html[dir='rtl'] .rmhc-root .rc-deals-table :is(th, td) {
     inline-size: auto;
   }
   .rmhc-root .rc-deals-table .rc-deals-num .rc-figure-n {
-    font-size: min(clamp(1.75rem, calc(var(--rc-h) * 0.05), 2.5rem), var(--rc-fig-cap));
+    font-size: min(clamp(1.5rem, calc(var(--rc-h) * 0.04), 2.5rem), var(--rc-fig-cap));
   }
   .rmhc-root .rc-deals-table .rc-deals-role {
     grid-area: role;

@@ -7,10 +7,11 @@
  *    six pages: the name has two lines' room whether it uses them or not.
  * 2. "What we do": one column stack. The aside holds the heading, level with the list's first rule; the items are
  *    the capabilities, one line each.
- * 3. "With the rest of the firm": one 12-column grid for all six. The hand-offs take columns 1 to 7; columns 8 to 12
- *    hold "Transactions" over one or two tickets, or, for a business with none, a block of the same shell and size
- *    as a ticket with "Contact us" where a ticket's link sits. The businesses before and after it sit in the grid's
- *    last row across all twelve columns (none past either end). On a phone the same pieces run in one order over
+ * 3. "With the rest of the firm": on a desktop, one 12-column grid on a screen of its own: the title across the top,
+ *    the three hand-off sentences as ruled rows in columns 1 to 7 and the business before and after it as two large
+ *    blocks in columns 8 to 12 (none past either end). "What we do" before it holds the services in columns 1 to 7 and
+ *    "Transactions" over one to three tickets, or, for a business with none, a block of the same shell and size as a
+ *    ticket with "Contact us" where a ticket's link sits. On a phone the same pieces run in one order over
  *    two screens: the words, then the transactions with Previous and Next.
  *
  * The page has no scene and no figures: the stack's lines draw on as each item arrives (CSS only,
@@ -47,16 +48,33 @@ const STAGES: readonly BusinessId[] = [
 
 /**
  * The transactions each business is named on in the deal records: the tombstone's own firm (RMHCombinator,
- * RMHcKinsey) or a role of the same name on the NvidiAMD mandate. Corporate Banking is named on none.
+ * RMHcKinsey) or a role of the same name on the NvidiAMD mandate. Corporate Banking is named on none. A business page
+ * shows one to three tickets (three use the compact form). All three of Private Equity, Investment Banking and
+ * Management Consulting act on RMH PMC (its roles list); each shows it, with its own role line (`pmcRole`).
  */
 const DEALS_OF: Record<BusinessId, DealId[]> = {
   'venture-capital': ['rmh-studios'],
   'corporate-banking': [],
-  'investment-banking': ['tibetan-buddhism', 'nvidiamd'],
+  'investment-banking': ['tibetan-buddhism', 'nvidiamd', 'rmh-pmc'],
   markets: ['nvidiamd'],
-  'management-consulting': ['university-of-minnesota', 'nvidiamd'],
-  'private-equity': ['nvidiamd'],
+  'management-consulting': ['university-of-minnesota', 'nvidiamd', 'rmh-pmc'],
+  'private-equity': ['rmh-pmc', 'nvidiamd'],
 };
+
+/** On RMH PMC's ticket, the business's own firm and role (Private Equity keeps the tombstone's own). */
+function pmcRole(t: CapT, id: BusinessId): { firm: string; role: string } | null {
+  if (id === 'investment-banking')
+    return {
+      firm: 'RMHan Stanley',
+      role: t('ax-business-pmc-role-ib', { defaultValue: 'Lead financial advisor', ns: 'c-rmh-capital' }),
+    };
+  if (id === 'management-consulting')
+    return {
+      firm: 'RMHcKinsey',
+      role: t('ax-business-pmc-role-mc', { defaultValue: 'Commercial due diligence', ns: 'c-rmh-capital' }),
+    };
+  return null;
+}
 
 /** What each business's picture shows (public/rmh-capital/plates/CREDITS.md). */
 function plateAlt(t: CapT, id: BusinessId): string {
@@ -120,7 +138,11 @@ export function BusinessPage({ id }: { id: BusinessId }) {
   // The row does not wrap: the first business has no Previous and the last no Next.
   const prev = stages[i - 1];
   const next = stages[i + 1];
-  const deals = DEALS_OF[id].map((d) => getDeal(t, d)).sort((a, c) => DEAL_AMOUNT_USD[a.id] - DEAL_AMOUNT_USD[c.id]);
+  const own = pmcRole(t, id);
+  const deals = DEALS_OF[id]
+    .map((d) => getDeal(t, d))
+    .map((d) => (d.id === 'rmh-pmc' && own ? { ...d, tomb: { ...d.tomb, ...own } } : d))
+    .sort((a, c) => DEAL_AMOUNT_USD[a.id] - DEAL_AMOUNT_USD[c.id]);
   const howName = t('ax-business-how-title-r3', { defaultValue: 'What we do' });
   const handName = t('ax-business-hand-title-r3', { defaultValue: 'With the rest of the firm' });
 
@@ -142,12 +164,14 @@ export function BusinessPage({ id }: { id: BusinessId }) {
   const handList = (
     <ul className="rc-biz-hand" aria-labelledby="rc-biz-around-title">
       {b.handoffs.map((h) => (
-        <li key={h}>{h}</li>
+        <li key={h} className={phone ? undefined : 'rc-t-title'}>
+          {h}
+        </li>
       ))}
     </ul>
   );
   const dealsList = (
-    <ul className="rc-biz-deals" aria-labelledby="rc-biz-deals-h">
+    <ul className={`rc-biz-deals${deals.length > 2 ? ' rc-biz-deals--three' : ''}`} aria-labelledby="rc-biz-deals-h">
       {deals.length > 0 ? (
         deals.map((d) => (
           <li key={d.id}>
@@ -233,38 +257,39 @@ export function BusinessPage({ id }: { id: BusinessId }) {
         </div>
       </Panel>
 
-      {/* 2. What we do: the heading in the aside, one capability to an item */}
-      <Stack
-        id="rc-biz-how"
-        className="rc-biz-how"
-        labelledBy="rc-biz-how-title"
-        tick={howName}
-        aside={
-          <Ink as="h2" id="rc-biz-how-title" className="rc-t-section">
-            {howName}
-          </Ink>
-        }
-      >
-        {b.capabilities.map((c, k) => (
-          <StackItem
-            key={c.name}
-            id={`rc-biz-cap-${k}`}
-            tick={c.name}
-            labelledBy={`rc-biz-cap-${k}-h`}
-            className="rc-biz-cap rc-stack-item--plain"
-          >
-            <h3 id={`rc-biz-cap-${k}-h`} className="rc-t-title">
-              {c.name}
-            </h3>
-            <p className="rc-biz-cap-line">{c.line}</p>
-          </StackItem>
-        ))}
-      </Stack>
-
-      {/* 3. With the rest of the firm: one grid for all six on a desktop; on a phone two panels, so each screenful rests.
-          A business with no transactions shows a Contact block in the shell of a ticket. */}
+      {/* 2. What we do. A phone keeps one stack that scrolls natively (the heading in the aside, one capability to an
+          item). A desktop has no stack here: the services stand under their title on the left and the business's
+          transactions on the right, one screen; then "With the rest of the firm" with its sentences under its title
+          and the neighbours at the foot. A business with no transactions shows a Contact block in the shell of a
+          ticket. */}
       {phone ? (
         <>
+          <Stack
+            id="rc-biz-how"
+            className="rc-biz-how"
+            labelledBy="rc-biz-how-title"
+            tick={howName}
+            aside={
+              <Ink as="h2" id="rc-biz-how-title" className="rc-t-section">
+                {howName}
+              </Ink>
+            }
+          >
+            {b.capabilities.map((c, k) => (
+              <StackItem
+                key={c.name}
+                id={`rc-biz-cap-${k}`}
+                tick={c.name}
+                labelledBy={`rc-biz-cap-${k}-h`}
+                className="rc-biz-cap rc-stack-item--plain"
+              >
+                <h3 id={`rc-biz-cap-${k}-h`} className="rc-t-title">
+                  {c.name}
+                </h3>
+                <p className="rc-biz-cap-line">{c.line}</p>
+              </StackItem>
+            ))}
+          </Stack>
           <Panel size="screen" className="rc-biz-hand-panel" labelledBy="rc-biz-around-title" tick={handName}>
             {handTitle}
             {handList}
@@ -276,13 +301,28 @@ export function BusinessPage({ id }: { id: BusinessId }) {
           </Panel>
         </>
       ) : (
-        <Panel size="screen" className="rc-biz-around" labelledBy="rc-biz-around-title" tick={handName}>
-          {handTitle}
-          {dealsHeadEl}
-          {handList}
-          {dealsList}
-          {neigh}
-        </Panel>
+        <>
+          <Panel size="screen" className="rc-biz-do" labelledBy="rc-biz-how-title" tick={howName}>
+            <Ink as="h2" id="rc-biz-how-title" className="rc-t-section rc-biz-do-title">
+              {howName}
+            </Ink>
+            {dealsHeadEl}
+            <ul className="rc-biz-caps" aria-labelledby="rc-biz-how-title">
+              {b.capabilities.map((c) => (
+                <li key={c.name} className="rc-biz-cap">
+                  <h3 className="rc-t-title">{c.name}</h3>
+                  <p className="rc-biz-cap-line">{c.line}</p>
+                </li>
+              ))}
+            </ul>
+            {dealsList}
+          </Panel>
+          <Panel size="screen" className="rc-biz-around" labelledBy="rc-biz-around-title" tick={handName}>
+            {handTitle}
+            {handList}
+            {neigh}
+          </Panel>
+        </>
       )}
     </Tape>
   );

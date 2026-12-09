@@ -1,40 +1,85 @@
 /* RMH Capital primitives (components/rmh-capital/ui/). */
 
-/* ── Cta ────────────────────────────────────────────────────────────────────────────────────────────────────── */
+/* ── Cta: the ledger line ───────────────────────────────────────────────────────────────────────────────────── */
+/* No box, fill, radius, shadow or glass: the label sits on a rule the width of the button. `solid` is the primary (a
+   2px ink rule), `line` the secondary (a 1px rule). On hover and keyboard focus a 2px gradient rule (the Ink
+   headings' emerald to cobalt, mint to sky on the deep ground) draws over it from the inline start. The label's type
+   is rc-t-head, set where the label is written. A hand-written chrome link that still carries `rc-glass` is left as
+   glass. */
 .rmhc-root .rc-cta {
   display: inline-flex;
   align-items: center;
   min-block-size: 48px;
-  padding-inline: 20px;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  corner-shape: round;
+  border: 0;
   background: none;
   color: var(--rc-ink);
-  font-size: 0.9375rem;
-  font-stretch: var(--rc-wdth-text);
-  font-weight: 560;
-  line-height: 1.2;
-  letter-spacing: -0.005em;
   white-space: nowrap;
 }
-/* Cta renders solid and line as glass (`rc-glass rc-glass--solid|line`, styles/glass.css), which sets their tint, text
-   and rim. These two rules are only the look of the bare class written by hand. The 20px inline padding is more than
-   the 14px bezel, so a label never sits in the bending rim. */
-.rmhc-root .rc-cta--solid {
+.rmhc-root .rc-cta:is(.rc-cta--solid, .rc-cta--line):not(.rc-glass) {
+  position: relative;
+  align-items: flex-start;
+  min-inline-size: 10.5rem;
+  padding: 12px 0 13px;
+  border-radius: 0;
+  box-shadow: none;
+  text-align: start;
+  cursor: pointer;
+}
+.rmhc-root .rc-cta:is(.rc-cta--solid, .rc-cta--line):not(.rc-glass) .rc-cta-label {
+  font-weight: 500;
+  white-space: nowrap;
+}
+.rmhc-root .rc-cta:is(.rc-cta--solid, .rc-cta--line):not(.rc-glass)::before,
+.rmhc-root .rc-cta:is(.rc-cta--solid, .rc-cta--line):not(.rc-glass)::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  pointer-events: none;
+}
+.rmhc-root .rc-cta--solid:not(.rc-glass)::before {
+  block-size: 2px;
   background: var(--rc-ink);
-  color: var(--rc-on-ink);
 }
-.rmhc-root .rc-cta--line {
-  border-color: var(--rc-line-strong);
+.rmhc-root .rc-cta--line:not(.rc-glass)::before {
+  block-size: 1px;
+  background: var(--rc-line-strong);
 }
-.rmhc-root .rc-cta--line:hover {
-  border-color: var(--rc-ink);
+.rmhc-root .rc-cta:is(.rc-cta--solid, .rc-cta--line):not(.rc-glass)::after {
+  block-size: 2px;
+  background-image: linear-gradient(calc(90deg * var(--rc-dir)), var(--rc-emerald), var(--rc-cobalt));
+  transform: scaleX(0);
+  transform-origin: calc(50% - 50% * var(--rc-dir)) 50%;
+  transition: transform 350ms var(--rc-ease);
+}
+.rmhc-root .rc-cta:is(.rc-cta--solid, .rc-cta--line):not(.rc-glass, [aria-disabled='true'], :disabled):is(:hover, :focus-visible)::after {
+  transform: scaleX(1);
+}
+.rmhc-root .rc-cta:is(.rc-cta--solid, .rc-cta--line):not(.rc-glass, [aria-disabled='true'], :disabled):active::after {
+  transform: scaleX(1);
+  transition: none;
+}
+.rmhc-root .rc-cta:is(.rc-cta--solid, .rc-cta--line):not(.rc-glass):is([aria-disabled='true'], :disabled) {
+  color: var(--rc-ink-3);
+  cursor: default;
+}
+.rmhc-root .rc-cta:is(.rc-cta--solid, .rc-cta--line):not(.rc-glass):is([aria-disabled='true'], :disabled)::before {
+  block-size: 1px;
+  background: var(--rc-line);
+}
+/* The ledger line's focus ring stands clear of the label and of the rule. */
+.rmhc-root .rc-cta:is(.rc-cta--solid, .rc-cta--line):not(.rc-glass):focus-visible {
+  outline-offset: 6px;
 }
 .rmhc-root .rc-cta--text {
   min-block-size: 44px;
   padding-inline: 0;
   border-radius: 0;
+  font-size: 0.9375rem;
+  font-stretch: var(--rc-wdth-text);
+  font-weight: 560;
+  line-height: 1.2;
+  letter-spacing: -0.005em;
 }
 .rmhc-root .rc-cta--text:hover .rc-cta-label {
   text-decoration: underline;

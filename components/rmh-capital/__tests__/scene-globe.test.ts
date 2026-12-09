@@ -79,10 +79,25 @@ describe('the sphere and the view', () => {
     expect(toView(toVec(0, 10), 0, 0)[1]).toBeGreaterThan(0);
   });
 
+  it('holds the twelve offices west to east', () => {
+    expect(GLOBE_OFFICES.map((o) => o.id)).toEqual(['la', 'chicago', 'ny', 'london', 'zurich', 'telaviv', 'riyadh', 'dubai', 'sg', 'hk', 'shanghai', 'tokyo']);
+    const lons = GLOBE_OFFICES.map((o) => o.lon);
+    expect([...lons].sort((a, b) => a - b)).toEqual(lons);
+  });
+
   it('faces each office by its meridian on the page axis', () => {
+    expect(officeFace('la')).toBe(-118);
+    expect(officeFace('chicago')).toBe(-88);
     expect(officeFace('ny')).toBe(-74);
     expect(officeFace('london')).toBe(0);
+    expect(officeFace('zurich')).toBe(9);
+    expect(officeFace('telaviv')).toBe(35);
+    expect(officeFace('riyadh')).toBe(47);
+    expect(officeFace('dubai')).toBe(55);
     expect(officeFace('sg')).toBe(104);
+    expect(officeFace('hk')).toBe(114);
+    expect(officeFace('shanghai')).toBe(121);
+    expect(officeFace('tokyo')).toBe(140);
     expect(officeFace(undefined)).toBe(0);
   });
 
@@ -227,12 +242,19 @@ describe('the sun', () => {
   it('says which office is in the dark', () => {
     const at = (iso: string) =>
       Object.fromEntries(GLOBE_OFFICES.map((o) => [o.id, isNight(o.lon, o.lat, new Date(iso))]));
-    // 7:00 in New York before a winter sunrise, noon in London, 20:00 in Singapore.
-    expect(at('2026-12-21T12:00:00Z')).toEqual({ ny: true, london: false, sg: true });
-    // 8:00 in New York in June, 13:00 in London, 20:00 in Singapore.
-    expect(at('2026-06-21T12:00:00Z')).toEqual({ ny: false, london: false, sg: true });
-    // 3:00 in London, 11:00 in Singapore, 22:00 in New York.
-    expect(at('2026-12-07T03:00:00Z')).toEqual({ ny: true, london: true, sg: false });
+    // Before a winter sunrise in the three American offices (4:00 in Los Angeles, 7:00 in New York), noon in London, midday
+    // across Europe and the Middle East, night in Asia (20:00 in Singapore, 21:00 in Tokyo).
+    expect(at('2026-12-21T12:00:00Z')).toEqual({
+      la: true, chicago: true, ny: true, london: false, zurich: false, telaviv: false, riyadh: false, dubai: false, sg: true, hk: true, shanghai: true, tokyo: true,
+    });
+    // In June: 5:00 in Los Angeles still dark, 7:00 in Chicago light, the rest of the west and middle light, Asia dark.
+    expect(at('2026-06-21T12:00:00Z')).toEqual({
+      la: true, chicago: false, ny: false, london: false, zurich: false, telaviv: false, riyadh: false, dubai: false, sg: true, hk: true, shanghai: true, tokyo: true,
+    });
+    // 3:00 in London: the Americas and Riyadh dark, Dubai just after its sunrise, Asia in daylight (11:00 in Singapore, 12:00 in Tokyo).
+    expect(at('2026-12-07T03:00:00Z')).toEqual({
+      la: true, chicago: true, ny: true, london: true, zurich: true, telaviv: true, riyadh: true, dubai: false, sg: false, hk: false, shanghai: false, tokyo: false,
+    });
   });
 });
 
@@ -302,18 +324,22 @@ describe('the route', () => {
   });
 
   it('flies the longer leg higher', () => {
-    const [ny, ldn, sg] = GLOBE_OFFICES.map((o) => toVec(o.lon, o.lat));
+    const at = (id: string) => {
+      const o = GLOBE_OFFICES.find((x) => x.id === id)!;
+      return toVec(o.lon, o.lat);
+    };
+    const [ny, ldn, sg] = [at('ny'), at('london'), at('sg')];
     expect(arcLift(ldn!, sg!)).toBeGreaterThan(arcLift(ny!, ldn!));
   });
 
-  it('inks New York to Singapore in one run from 0 to 1', () => {
+  it('inks New York to Tokyo in one run from 0 to 1, a leg between each pair of offices', () => {
     const legs = officeRoute(16);
-    expect(legs).toHaveLength(2);
-    const f = [...legs[0]!.f, ...legs[1]!.f];
+    expect(legs).toHaveLength(GLOBE_OFFICES.length - 1);
+    const f = legs.flatMap((leg) => leg.f);
     expect(f[0]).toBe(0);
     close(f[f.length - 1]!, 1);
     for (let i = 1; i < f.length; i++) expect(f[i]!).toBeGreaterThanOrEqual(f[i - 1]!);
-    close(legs[0]!.f[legs[0]!.f.length - 1]!, legs[1]!.f[0]!);
+    for (let i = 1; i < legs.length; i++) close(legs[i - 1]!.f[legs[i - 1]!.f.length - 1]!, legs[i]!.f[0]!);
   });
 });
 
@@ -356,8 +382,8 @@ describe('server render', () => {
       createElement(GlobeStill, { lon: 104, office: 'sg', time: Date.parse('2026-12-07T12:00:00Z') }),
     );
     expect(html).toContain('rc-globe-still-night');
-    // Facing Singapore, New York is on the far side and London at the outline: only Singapore's pin, lit.
-    expect(html.match(/<g class="rc-globe-still-pin[ "]/g)?.length).toBe(1);
+    // Facing Singapore, New York is on the far side and London at the outline: the six offices of the Gulf and Asia show, Singapore's lit.
+    expect(html.match(/<g class="rc-globe-still-pin[ "]/g)?.length).toBe(6);
     expect(html).toContain('rc-globe-still-pin--on');
   });
 

@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { BUSINESS_IDS, DEAL_IDS, INSIGHT_SLUGS, isBusinessId, isDealId, isInsightSlug } from '@/lib/rmh-capital/ids';
+import { APPLY_TRACKS, BUSINESS_IDS, DEAL_IDS, INSIGHT_SLUGS, isBusinessId, isDealId, isInsightSlug } from '@/lib/rmh-capital/ids';
 import { capitalHead } from '@/lib/rmh-capital/meta';
 import { capitalSitemapRoutes } from '@/lib/rmh-capital/sitemap';
 import { getBusiness, businessName } from '../content/businesses';
@@ -148,7 +148,7 @@ describe('route params', () => {
   it('lists every $param page in the sitemap once', () => {
     const locs = capitalSitemapRoutes().map((r) => r.loc);
     expect(new Set(locs).size).toBe(locs.length);
-    expect(locs.length).toBe(BUSINESS_IDS.length + DEAL_IDS.length + INSIGHT_SLUGS.length);
+    expect(locs.length).toBe(BUSINESS_IDS.length + DEAL_IDS.length + INSIGHT_SLUGS.length + APPLY_TRACKS.length);
   });
 
   it('preselects only a known inquiry type from ?type=', () => {

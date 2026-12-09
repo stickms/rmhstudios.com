@@ -192,6 +192,12 @@
     align-items: flex-start;
     gap: 16px;
   }
+  /* A short phone: the longer sentence takes three lines, and the two buttons share a row, so the figures keep their room above the bar. */
+  @media (max-height: 720px) {
+    .rmhc-root .rc-home-lede {
+      font-size: 1.125rem;
+    }
+  }
   .rmhc-root .rc-home-fig:nth-child(n) {
     inline-size: auto;
     padding-block-start: 0;

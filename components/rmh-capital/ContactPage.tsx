@@ -1,7 +1,7 @@
 /**
  * RMH Capital, Contact. x is longitude, west to east. The lead (the heading, one sentence, the mail addresses),
  * then "Our offices": one `scenes` stack whose pinned side holds the 3D globe turning to each office's meridian
- * and whose three items hold the city with its local time, the role, the address and the office's picture. Then
+ * and whose twelve items hold the city with its local time, the role, the address and the office's picture. Then
  * the inquiry form. `?type=` preselects the inquiry type (the footer and the business pages link with it, and a
  * later `?type=` moves the select too). The form sends nothing over the network: it acknowledges the message and
  * resets, as it always has. It checks name, email and message first: each empty or malformed field gets its own
@@ -12,17 +12,16 @@ import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAxes } from './chrome/axes';
-import { Glass } from './glass/Glass';
 import { Ink } from './ink/Ink';
 import { Globe } from './scene/globe/Globe';
-import type { OfficeId } from './scene/globe/Globe';
 import { Panel } from './tape/Panel';
 import { Stack, StackItem } from './tape/Stack';
 import { useTapeState } from './tape/store';
 import { Tape } from './tape/Tape';
 import type { CapT } from './content/t';
+import type { OfficeId } from './scene/globe/globe-math';
 import { Plate } from './ui/Plate';
-import type { PlateName } from './ui/plates';
+import { nearestOfficeIndex, OFFICE_AXIS, OFFICE_IDS, useClocks } from './ui/offices';
 
 export const INQUIRY_TYPES = [
   'Investment Banking',
@@ -67,36 +66,9 @@ export function inquiryLabel(t: CapT, x: InquiryType): string {
 
 export const OFFICES_STACK_ID = 'contact-offices';
 
-/** The offices, west to east: their longitude in whole degrees (west is negative), their time zone and picture. */
-const OFFICE_AXIS = [
-  { id: 'ny', lon: -74, zone: 'America/New_York', plate: 'office-new-york' },
-  { id: 'london', lon: 0, zone: 'Europe/London', plate: 'office-london' },
-  { id: 'sg', lon: 104, zone: 'Asia/Singapore', plate: 'office-singapore' },
-] as const satisfies readonly { id: OfficeId; lon: number; zone: string; plate: PlateName }[];
-const OFFICE_IDS: readonly OfficeId[] = OFFICE_AXIS.map((o) => o.id);
 /** The form's place on the axis on a short phone, where it is two screens wide and the rail names each (east of every office). */
 const FORM_X = 180;
 const SHORT_PHONE = '(max-width: 819px) and (max-height: 700px)';
-
-/** The time in a zone, formatted for the reader's language; empty until the page has mounted. */
-function useClocks() {
-  const [now, setNow] = useState<number | null>(null);
-  useEffect(() => {
-    setNow(Date.now());
-    const id = window.setInterval(() => setNow(Date.now()), 30_000);
-    return () => window.clearInterval(id);
-  }, []);
-  return (zone: string): string => {
-    if (now === null) return '';
-    try {
-      return new Intl.DateTimeFormat(document.documentElement.lang || undefined, { hour: 'numeric', minute: '2-digit', timeZone: zone }).format(
-        now,
-      );
-    } catch {
-      return '';
-    }
-  };
-}
 
 type FieldName = 'name' | 'email' | 'message';
 type FieldErrors = Partial<Record<FieldName, 'missing' | 'invalid'>>;
@@ -210,33 +182,94 @@ export default function ContactPage({ initialType }: { initialType?: string }) {
   };
 
   const officesName = t('ax-contact-offices', { defaultValue: 'Our offices' });
-  const offices = [
-    {
-      ...OFFICE_AXIS[0],
+  const text: Record<OfficeId, { city: string; role: string; address: string; zoneName: string; alt: string }> = {
+    la: {
+      city: t('ax-office-la', { defaultValue: 'Los Angeles' }),
+      role: t('ax-office-la-role', { defaultValue: 'West Coast' }),
+      address: t('ax-office-la-addr', { defaultValue: 'Bunker Hill Platform Tower, Downtown, Los Angeles, CA' }),
+      zoneName: t('ax-contact-tz-la', { defaultValue: 'Pacific time' }),
+      alt: t('ax-contact-plate-la', { defaultValue: 'Downtown Los Angeles at dusk, seen across the city' }),
+    },
+    chicago: {
+      city: t('ax-office-chicago', { defaultValue: 'Chicago' }),
+      role: t('ax-office-chicago-role', { defaultValue: 'Midwest' }),
+      address: t('ax-office-chicago-addr', { defaultValue: 'LaSalle Platform Center, The Loop, Chicago, IL' }),
+      zoneName: t('ax-contact-tz-chicago', { defaultValue: 'Central time' }),
+      alt: t('ax-contact-plate-chicago', { defaultValue: 'The Chicago skyline at sunset above the rooftops' }),
+    },
+    ny: {
       city: t('hb-office-ny', { defaultValue: 'New York' }),
       role: t('ny-desc', { defaultValue: 'Global headquarters' }),
       address: t('hb-office-ny-addr', { defaultValue: 'One Platform Plaza, New York, NY' }),
       zoneName: t('ax-contact-tz-ny', { defaultValue: 'Eastern time' }),
       alt: t('ax-contact-plate-ny-v2', { defaultValue: 'The Manhattan skyline at dusk' }),
     },
-    {
-      ...OFFICE_AXIS[1],
+    london: {
       city: t('hb-office-london', { defaultValue: 'London' }),
-      role: t('london-desc', { defaultValue: 'EMEA' }),
+      role: t('ax-office-london-role-r2', { defaultValue: 'United Kingdom' }),
       address: t('hb-office-london-addr', { defaultValue: 'Threadneedle Court, London EC2' }),
       zoneName: t('ax-contact-tz-london', { defaultValue: 'UK time' }),
       alt: t('ax-contact-plate-london-v2', { defaultValue: 'Office towers in the City of London' }),
     },
-    {
-      ...OFFICE_AXIS[2],
+    zurich: {
+      city: t('ax-office-zurich', { defaultValue: 'Zurich' }),
+      role: t('ax-office-zurich-role', { defaultValue: 'Switzerland' }),
+      address: t('ax-office-zurich-addr', { defaultValue: 'Limmatquai Exchange House, Altstadt, Zurich' }),
+      zoneName: t('ax-contact-tz-zurich', { defaultValue: 'Central European time' }),
+      alt: t('ax-contact-plate-zurich', { defaultValue: 'The old town of Zurich along the Limmat river' }),
+    },
+    telaviv: {
+      city: t('ax-office-telaviv', { defaultValue: 'Tel Aviv' }),
+      role: t('ax-office-telaviv-role', { defaultValue: 'Israel' }),
+      address: t('ax-office-telaviv-addr', { defaultValue: 'Rothschild Platform House, Tel Aviv' }),
+      zoneName: t('ax-contact-tz-telaviv', { defaultValue: 'Israel time' }),
+      alt: t('ax-contact-plate-telaviv', { defaultValue: 'Towers on the Tel Aviv waterfront, seen from the sea' }),
+    },
+    riyadh: {
+      city: t('ax-office-riyadh', { defaultValue: 'Riyadh' }),
+      role: t('ax-office-riyadh-role', { defaultValue: 'Saudi Arabia' }),
+      address: t('ax-office-riyadh-addr', { defaultValue: 'Olaya Platform Tower, Al Olaya, Riyadh' }),
+      zoneName: t('ax-contact-tz-riyadh', { defaultValue: 'Arabia time' }),
+      alt: t('ax-contact-plate-riyadh', { defaultValue: 'The Kingdom Centre tower in Riyadh at dusk' }),
+    },
+    dubai: {
+      city: t('ax-office-dubai', { defaultValue: 'Dubai' }),
+      role: t('ax-office-dubai-role', { defaultValue: 'Gulf' }),
+      address: t('ax-office-dubai-addr', { defaultValue: 'Marasi Platform Tower, Business Bay, Dubai' }),
+      zoneName: t('ax-contact-tz-dubai', { defaultValue: 'Gulf time' }),
+      alt: t('ax-contact-plate-dubai', { defaultValue: 'The Dubai skyline across the water at night' }),
+    },
+    sg: {
       city: t('hb-office-sg', { defaultValue: 'Singapore' }),
-      role: t('singapore-desc', { defaultValue: 'APAC' }),
+      role: t('ax-office-sg-role-r2', { defaultValue: 'Southeast Asia' }),
       address: t('hb-office-sg-addr', { defaultValue: 'Marina Financial Centre, Singapore' }),
       zoneName: t('ax-contact-tz-sg', { defaultValue: 'Singapore time' }),
       alt: t('ax-contact-plate-sg-v2', { defaultValue: "Singapore's business district across Marina Bay at night" }),
     },
-  ];
-  /** The rail prints the nearest office to the marker: west of New York and London's midpoint, and so on. */
+    hk: {
+      city: t('ax-office-hk', { defaultValue: 'Hong Kong' }),
+      role: t('ax-office-hk-role', { defaultValue: 'Greater China' }),
+      address: t('ax-office-hk-addr', { defaultValue: 'Harbour Exchange Tower, Central, Hong Kong' }),
+      zoneName: t('ax-contact-tz-hk', { defaultValue: 'Hong Kong time' }),
+      alt: t('ax-contact-plate-hk', { defaultValue: 'The towers of Central, Hong Kong, across Victoria Harbour at night' }),
+    },
+    shanghai: {
+      city: t('ax-office-shanghai', { defaultValue: 'Shanghai' }),
+      role: t('ax-office-shanghai-role', { defaultValue: 'Mainland China' }),
+      address: t('ax-office-shanghai-addr', { defaultValue: 'Lujiazui Ring Tower, Pudong, Shanghai' }),
+      zoneName: t('ax-contact-tz-shanghai', { defaultValue: 'China time' }),
+      alt: t('ax-contact-plate-shanghai', { defaultValue: 'The Lujiazui skyline in Shanghai across the Huangpu River' }),
+    },
+    tokyo: {
+      city: t('ax-office-tokyo', { defaultValue: 'Tokyo' }),
+      role: t('ax-office-tokyo-role', { defaultValue: 'Japan' }),
+      address: t('ax-office-tokyo-addr', { defaultValue: 'Marunouchi Platform Building, Chiyoda, Tokyo' }),
+      zoneName: t('ax-contact-tz-tokyo', { defaultValue: 'Japan time' }),
+      alt: t('ax-contact-plate-tokyo', { defaultValue: 'Office towers in Marunouchi, Tokyo, over a line of pines' }),
+    },
+  };
+  const offices = OFFICE_AXIS.map((o) => ({ ...o, ...text[o.id] }));
+  /** The rail prints the office whose meridian is nearest the marker. */
   const nearest = (x: number) => {
     if (x >= FORM_X - 30) {
       // The form on a short phone: its second screen holds the message and the button.
@@ -250,7 +283,7 @@ export default function ContactPage({ initialType }: { initialType?: string }) {
       }
       return writeName;
     }
-    return offices[x < -37 ? 0 : x < 52 ? 1 : 2]!.city;
+    return offices[nearestOfficeIndex(x)]!.city;
   };
   const current = useTapeState((s) => s.stacks[OFFICES_STACK_ID]?.current ?? 0);
   const writeName = t('ax-contact-write', { defaultValue: 'Write to us' });
@@ -459,9 +492,9 @@ export default function ContactPage({ initialType }: { initialType?: string }) {
             {fieldError('message')}
           </div>
           <div className="rc-contact-f-submit">
-            <Glass as="button" type="submit" variant="solid" className="rc-cta rc-cta--solid">
-              <span className="rc-cta-label">{t('send-message', { defaultValue: 'Send message' })}</span>
-            </Glass>
+            <button type="submit" className="rc-cta rc-cta--solid">
+              <span className="rc-cta-label rc-t-head">{t('send-message', { defaultValue: 'Send message' })}</span>
+            </button>
           </div>
           <p className="rc-t-small rc-contact-note rc-contact-f-note">
             {t('form-note', {

@@ -2,10 +2,10 @@
 
    Three screens on the content box's 12 columns. The headings are the shared section opener (rc-t-section) and the
    names the shared item name (rc-t-title); this sheet sets only the paragraph size, the grids and the rows. The first
-   screen carries the Careers band along its foot; the second the name at the top left and the six principles under it
-   in three columns of two, across the whole width; the third the run of the firm on the left and the close on the right
-   across a hairline. A phone (or a short screen) gives the first screen its picture and band, the principles one screen
-   in one column, and the run of the firm the close under its rows. */
+   screen carries the picture and, beside it, the globe and the twelve offices; the second the name at the top left and
+   the six principles under it in three columns of two, across the whole width; the third the run of the firm on the
+   left and the close on the right across a hairline. A phone (or a short screen) gives the picture one screen and the
+   offices the next, the principles one screen in one column, and the run of the firm the close under its rows. */
 
 .rmhc-root .rc-firm {
   --rc-firm-para: clamp(1.0625rem, calc(var(--rc-h) * 0.028), 1.75rem);
@@ -18,8 +18,7 @@
   text-wrap: pretty;
 }
 
-/* ── 1. Who we are: the picture on the left six columns, the name and the sentence on the right six, the Careers band
-   along the foot ───────────────────────────────────────────────────────────────────────────────────────────── */
+/* ── 1. Who we are: the picture on the left four columns; the name, the globe and the offices on the right eight ── */
 .rmhc-root .rc-firm-grid {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -29,13 +28,9 @@
   inline-size: 100%;
   min-block-size: 0;
 }
-.rmhc-root .rc-firm-lead .rc-firm-grid {
-  grid-template-rows: minmax(0, 1fr) auto;
-  row-gap: calc(var(--rc-step) * 1.6);
-}
 .rmhc-root .rc-firm-pic {
   position: relative;
-  grid-area: 1 / 1 / 2 / 7;
+  grid-area: 1 / 1 / 2 / 5;
   min-block-size: 0;
 }
 .rmhc-root .rc-firm-pic .rc-plate {
@@ -49,28 +44,91 @@
   align-items: flex-start;
   gap: calc(var(--rc-step) * 1.6);
   min-block-size: 0;
-  grid-area: 1 / 7 / 2 / 13;
-  align-self: center;
+  grid-area: 1 / 5 / 2 / 13;
+  align-self: stretch;
+  padding-inline-start: var(--rc-gap);
 }
-.rmhc-root .rc-firm-careers {
-  grid-area: 2 / 1 / 3 / 13;
-  display: flex;
-  flex-wrap: wrap;
+/* The offices: the globe takes the room, the twelve cities stand beside it in two columns (west to east down the first,
+   then the second), each a button with its local time under its name. */
+.rmhc-root .rc-firm-offices {
+  flex: 1 1 auto;
+  align-self: stretch;
+  min-block-size: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(20rem, 22rem);
+  grid-template-rows: minmax(0, 1fr);
+  column-gap: var(--rc-gap);
   align-items: center;
-  gap: calc(var(--rc-step) * 0.8) calc(var(--rc-gap) * 2);
-  padding-block: calc(var(--rc-step) * 1.2);
+}
+.rmhc-root .rc-firm-globe {
+  position: relative;
+  align-self: stretch;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+.rmhc-root .rc-firm-cities {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(6, auto);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: calc(var(--rc-gap) * 0.75);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rmhc-root .rc-firm-cities > li {
   border-block-start: 1px solid var(--rc-line);
 }
-.rmhc-root .rc-firm-careers-h {
-  flex: 0 0 auto;
+.rmhc-root .rc-firm-cities > li:is(:nth-child(6), :nth-child(12)) {
+  border-block-end: 1px solid var(--rc-line);
 }
-.rmhc-root .rc-firm-careers-line {
-  flex: 1 1 18rem;
-  max-inline-size: calc(var(--rc-firm-para) * 24);
+.rmhc-root .rc-firm-city {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  inline-size: 100%;
+  min-block-size: 52px;
+  padding-block: 6px;
+  padding-inline: 0;
+  border: 0;
+  background: none;
+  color: var(--rc-ink-2);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
 }
-.rmhc-root .rc-firm-careers .rc-cta {
-  flex: 0 0 auto;
-  margin-inline-start: auto;
+.rmhc-root .rc-firm-city-name {
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+}
+/* The city the globe faces: ink, with the lit pin's dot before its name. */
+.rmhc-root .rc-firm-city-name::before {
+  content: '';
+  flex: none;
+  align-self: center;
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--rc-signal);
+  opacity: 0;
+}
+.rmhc-root .rc-firm-city[aria-pressed='true'] {
+  color: var(--rc-ink);
+}
+.rmhc-root .rc-firm-city[aria-pressed='true'] .rc-firm-city-name::before {
+  opacity: 1;
+}
+.rmhc-root .rc-firm-city-time {
+  flex: none;
+  padding-inline-start: 18px;
+  font-size: 1rem;
+  font-variant-numeric: lining-nums tabular-nums;
+  white-space: nowrap;
 }
 
 /* ── 2. Our principles: the name at the top left, the six under it in three columns of two across the whole width,
@@ -217,32 +275,42 @@
   .rmhc-root .rc-firm-text {
     grid-area: 1 / 1;
   }
-  /* The first screen holds the text, the picture and the careers band, one column. */
+  /* The first screen holds the name and the picture, one column. */
   .rmhc-root .rc-firm-lead .rc-firm-grid {
     grid-template-columns: calc(100vw - 2 * var(--rc-pad));
-    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr);
     row-gap: calc(var(--rc-step) * 1.2);
   }
   .rmhc-root .rc-firm-lead .rc-firm-text {
     grid-area: 1 / 1;
     align-self: start;
+    padding-inline-start: 0;
   }
   .rmhc-root .rc-firm-lead .rc-firm-pic {
     grid-area: 2 / 1;
     align-self: stretch;
   }
-  .rmhc-root .rc-firm-careers {
-    grid-area: 3 / 1;
-    gap: calc(var(--rc-step) * 0.6);
+  /* Our offices, a screen of its own: the name, the globe in the room that is left, the twelve cities in two columns. */
+  .rmhc-root .rc-firm-officesp {
+    inline-size: 100vw;
   }
-  .rmhc-root .rc-firm-careers-h,
-  .rmhc-root .rc-firm-careers-line {
-    flex: 1 1 100%;
+  .rmhc-root .rc-firm-offices-col {
+    flex: 1 1 auto;
+    inline-size: 100%;
+    min-block-size: 0;
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--rc-step) * 1.2);
   }
-  .rmhc-root .rc-firm-careers .rc-cta {
-    margin-inline-start: 0;
+  .rmhc-root .rc-firm-offices {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    row-gap: calc(var(--rc-step) * 1.2);
   }
-
+  .rmhc-root .rc-firm-city {
+    min-block-size: 48px;
+    padding-block: 4px;
+  }
   /* Our principles: the name, then the six in one column on one screen. Each is a head, one line, on a hairline. */
   .rmhc-root .rc-firm-values {
     inline-size: 100vw;
@@ -292,16 +360,10 @@
     padding-inline: 0;
     text-align: start;
   }
-  /* A short phone's close has a screen of its own: the offices line under a hairline, below the button. */
+  /* A short phone's close has a screen of its own. */
   .rmhc-root .rc-firm-closep .rc-firm-close {
     flex: 1 1 auto;
     gap: clamp(12px, calc(var(--rc-h) * 0.03), 24px);
-  }
-  .rmhc-root .rc-firm-close .rc-firm-offices {
-    align-self: stretch;
-    margin-block-start: clamp(12px, calc(var(--rc-h) * 0.04), 32px);
-    padding-block-start: clamp(12px, calc(var(--rc-h) * 0.03), 24px);
-    border-block-start: 1px solid var(--rc-line);
   }
 }
 /* Each snap target's content fits one screen less the pad on both sides, so no word or box of it is cut at its stop. */
@@ -310,7 +372,7 @@
     :is(
       .rc-firm-text,
       .rc-firm-pic,
-      .rc-firm-careers,
+      .rc-firm-offices-col,
       .rc-firm-people-text,
       .rc-firm-close,
       .rc-firm-vgrid
@@ -319,5 +381,41 @@
     min-inline-size: 0;
     max-inline-size: calc(100vw - 2 * var(--rc-pad));
     overflow-wrap: break-word;
+  }
+}
+
+/* A short phone: the name, the globe and the twelve cities on one screen. The cities stand under the globe in three
+   columns of four, each a button at least 44px tall, so the globe, the pressed city and the lit pin are seen together. */
+@media (max-width: 819px) and (max-height: 760px) {
+  .rmhc-root .rc-firm-officesp .rc-firm-offices {
+    row-gap: calc(var(--rc-step) * 0.8);
+  }
+  .rmhc-root .rc-firm-officesp .rc-firm-cities {
+    grid-template-rows: repeat(4, auto);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: calc(var(--rc-gap) * 0.5);
+  }
+  .rmhc-root .rc-firm-officesp .rc-firm-cities > li:is(:nth-child(6), :nth-child(12)) {
+    border-block-end: 0;
+  }
+  .rmhc-root .rc-firm-officesp .rc-firm-cities > li:is(:nth-child(4), :nth-child(8), :nth-child(12)) {
+    border-block-end: 1px solid var(--rc-line);
+  }
+  .rmhc-root .rc-firm-officesp .rc-firm-city {
+    position: relative;
+    min-block-size: 44px;
+    padding-block: 2px;
+    gap: 0;
+  }
+  .rmhc-root .rc-firm-officesp .rc-firm-city-name {
+    font-size: min(clamp(1.25rem, calc(var(--rc-h) * 0.03), 1.625rem), 4.6vw);
+  }
+  /* Three narrow columns leave no room for the dot beside a name: the pressed city is its ink name, and the pin on
+     the globe above carries the orange. */
+  .rmhc-root .rc-firm-officesp .rc-firm-city-name::before {
+    display: none;
+  }
+  .rmhc-root .rc-firm-officesp .rc-firm-city-time {
+    padding-inline-start: 0;
   }
 }
