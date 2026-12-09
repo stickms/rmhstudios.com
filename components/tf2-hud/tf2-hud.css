@@ -89,9 +89,20 @@
   transition: none;
 }
 
-/* The active tab's orange underline (an inset line, so tabs never change size). */
-.tf2hud-tab[aria-selected='true'] {
+/* The active tab's orange underline (an inset line, so tabs never change size). Doubled class: `.app-theme`'s
+   button reset (`box-shadow: none`, three classes' worth) had been wiping it, so the active tab showed no line. */
+.tf2hud-tabs > .tf2hud-tab.tf2hud-tab[aria-selected='true'] {
   box-shadow: inset 0 -2px 0 var(--app-accent);
+}
+/* While the selection changes the underline glides to the new tab (components/ui/use-tab-glide.tsx) as one orange
+   line, the same 2px inside the tab's box; the tabs themselves still switch at once, as the game's menus do. */
+.tf2hud-tabs {
+  --tab-glide-ink: var(--app-accent);
+  --tab-glide-thickness: 2px;
+  --tab-glide-overhang: 0;
+}
+.tf2hud-tabs[data-tab-gliding] > .tf2hud-tab.tf2hud-tab[aria-selected='true'] {
+  box-shadow: none;
 }
 
 /* The menu tick-box: a square with an orange check, no pill, no slide. */

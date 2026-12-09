@@ -339,13 +339,13 @@
 }
 /* Every segment is a 44px target, under a mouse too (design.md section 1); the track is 52 with its 4px inset. The
    16px of inline room belongs to the tab or link itself (tabs.tsx), so the whole pill is its hit area. */
-.site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] > * {
+.site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] > :not([data-tab-indicator]) {
   border: 1px solid transparent;
   border-radius: var(--site-radius-pill);
   min-block-size: 44px;
   transition: background-color 140ms ease;
 }
-.site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] > *::after {
+.site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] > :not([data-tab-indicator])::after {
   display: none;
 }
 .site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] > [data-tab-active='true'] {
@@ -356,6 +356,67 @@
 }
 .site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] > [data-tab-active='true'] * {
   font-weight: 600;
+}
+/* The droplet glides (M8, components/ui/tab-glide.ts): while the selection changes, the selected tab gives up its own
+   droplet and the strip's indicator, drawn here from the same thumb, rim and 1px border, travels to it. Three slices so
+   the round ends never squash: two half-round caps that only translate and a straight middle that scales on x (the rim
+   is a vertical gradient, so the scale leaves it as it is). When it lands the tab takes the droplet back; the two are
+   the same pixels, so the hand-back cannot be seen. */
+.site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'][data-tab-gliding] > [data-tab-active='true'] {
+  background: none;
+}
+.site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] [data-tab-indicator] > [data-tab-indicator-slice] {
+  display: block;
+  border: 1px solid transparent;
+  background:
+    linear-gradient(var(--lq-thumb), var(--lq-thumb)) padding-box,
+    var(--lq-rim) border-box;
+}
+/* The middle tucks 1px under each cap (tab-glide.ts), so each cap leaves the rim off its inner 1px column: the rim is
+   drawn once there, by the middle, and never doubles into a dark notch. */
+.site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] [data-tab-indicator] > [data-tab-indicator-slice='start'] {
+  border-right-width: 0;
+  border-radius: var(--site-radius-pill) 0 0 var(--site-radius-pill);
+  background:
+    linear-gradient(var(--lq-thumb), var(--lq-thumb)) padding-box,
+    var(--lq-rim) left top / calc(100% - 1px) 100% no-repeat border-box;
+}
+.site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] [data-tab-indicator] > [data-tab-indicator-slice='mid'] {
+  border-inline-width: 0;
+}
+.site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] [data-tab-indicator] > [data-tab-indicator-slice='end'] {
+  border-left-width: 0;
+  border-radius: 0 var(--site-radius-pill) var(--site-radius-pill) 0;
+  background:
+    linear-gradient(var(--lq-thumb), var(--lq-thumb)) padding-box,
+    var(--lq-rim) right top / calc(100% - 1px) 100% no-repeat border-box;
+}
+
+/* Filter chips (components/ui/filter-chips.tsx): the chosen chip's pool-2 droplet glides the same way, borderless. The
+   travelling droplet is the pool-2 tint made opaque over the ground, so the middle slice tucking under the caps
+   cannot darken into a seam; the chip takes its own translucent droplet back when it lands. */
+/* The chips are not positioned, so the row is a stacking context and the droplet sits under their words. */
+[data-slot='filter-chips'] {
+  isolation: isolate;
+}
+[data-slot='filter-chips'] > [data-tab-indicator] {
+  z-index: -1;
+}
+[data-slot='filter-chips'][data-tab-gliding] > [aria-pressed='true'] {
+  background: none;
+}
+[data-slot='filter-chips'] > [data-tab-indicator] > [data-tab-indicator-slice] {
+  display: block;
+  background: color-mix(in oklab, var(--site-text) 6.5%, var(--site-bg));
+}
+.style-graphite [data-slot='filter-chips'] > [data-tab-indicator] > [data-tab-indicator-slice] {
+  background: color-mix(in oklab, var(--site-text) 10%, var(--site-bg));
+}
+[data-slot='filter-chips'] > [data-tab-indicator] > [data-tab-indicator-slice='start'] {
+  border-radius: var(--site-radius-pill) 0 0 var(--site-radius-pill);
+}
+[data-slot='filter-chips'] > [data-tab-indicator] > [data-tab-indicator-slice='end'] {
+  border-radius: 0 var(--site-radius-pill) var(--site-radius-pill) 0;
 }
 
 /* Menus, popovers and dialogs: a sheet with the pearl rim, on the 20px curve. No shadow (one boundary each). */

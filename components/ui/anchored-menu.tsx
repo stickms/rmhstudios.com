@@ -167,6 +167,10 @@ export function AnchoredMenu({
     if (!panel || !anchor) return;
 
     const rect = anchor.getBoundingClientRect();
+    // A trigger with no box (it unmounted for a remount, or a rule hid it while focus moved into the panel) has no
+    // position to anchor to: its rect reads 0x0 at the viewport's corner. Keep the last placement rather than send
+    // the open panel to that corner; the next real measure places it.
+    if (rect.width === 0 && rect.height === 0) return;
     const rootStyle = getComputedStyle(document.documentElement);
     const safe = (name: string) => parseFloat(rootStyle.getPropertyValue(name)) || 0;
     const bounds = {

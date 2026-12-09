@@ -24,6 +24,7 @@
   --m4: 360ms; /* globe open and close */
   --m5: 160ms; /* overlay in and out */
   --m4-curve: cubic-bezier(0.2, 0, 0, 1);
+  --m8: 240ms; /* tab marker glide (lib/motion.ts DURATION.glide), on --m4-curve */
 }
 
 @layer components {

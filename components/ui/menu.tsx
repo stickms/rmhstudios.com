@@ -87,7 +87,7 @@ export const MENU_ITEM_ATTR = 'data-menu-item';
 
 const ROW_BASE = cn(
   'relative flex w-full min-h-9 pointer-coarse:min-h-11 cursor-pointer select-none items-center gap-2.5',
-  'rounded-none px-3 py-2 text-left text-sm outline-none',
+  'rounded-none px-3 py-2 text-start text-sm outline-none',
   'transition-colors duration-(--m1) ease-[ease] hover:bg-site-bg-subtle focus-visible:bg-site-bg-subtle',
   'disabled:pointer-events-none disabled:opacity-50',
   // A disabled <a> is not a thing, so links opt out through the attribute the
@@ -137,8 +137,11 @@ export const MenuItem = function MenuItem({
     <>
       {Icon ? <Icon className={cn('h-4 w-4 shrink-0', ICON_TONE[tone], iconClassName)} aria-hidden /> : null}
       {/* `min-w-0` + `truncate`: a menu is a fixed-width panel and a label can be
-          a username or a filename. Without this the row grows the panel instead. */}
-      <span className="min-w-0 flex-1 truncate">{children}</span>
+          a username or a filename. Without this the row grows the panel instead. `unicode-bidi: plaintext` takes the
+          label's direction from its own text, so the ellipsis lands at the end of its script (a Latin name in an
+          Arabic menu loses its tail, not its head). Plaintext would also align a Latin label to the left, so an RTL
+          menu pins it to its start side, the right. */}
+      <span className="min-w-0 flex-1 truncate [unicode-bidi:plaintext] rtl:text-right">{children}</span>
       {hint ? <span className="shrink-0 text-xs tabular-nums text-site-text-muted">{hint}</span> : null}
       {checked ? <Check className="h-4 w-4 shrink-0 text-site-accent" aria-hidden /> : null}
     </>

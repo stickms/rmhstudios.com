@@ -10,7 +10,7 @@ import { preloadable } from '@/components/ui/preloadable';
 import { LoadingStatus } from '@/components/ui/skeletons/LoadingStatus';
 import { cn } from '@/lib/utils';
 import { useResolvedUser, useSession } from '@/components/Providers';
-import { COMPOSER_FIELD_CLASS, ComposerRow, ComposerTool } from './compose/ComposerRow';
+import { COMPOSER_FIELD_CLASS, COMPOSER_WIDE_TOOL_CLASS, ComposerRow, ComposerTool } from './compose/ComposerRow';
 import { takeServerComposerRow } from './home-composer-server-row';
 
 /**
@@ -38,8 +38,8 @@ export function ComposerRowPlaceholder() {
   const { resolved } = useResolvedUser();
   const name = resolved?.name || session?.user.name || null;
   const image = resolved?.image || session?.user.image || null;
-  const tool = (icon: typeof ImagePlus, label: string) => (
-    <ComposerTool icon={icon} label={label} tabIndex={-1} aria-hidden />
+  const tool = (icon: typeof ImagePlus, label: string, className?: string) => (
+    <ComposerTool icon={icon} label={label} tabIndex={-1} aria-hidden className={className} />
   );
   return (
     <SpineItem dot={false} className="home-composer" data-slot="home-composer">
@@ -58,8 +58,8 @@ export function ComposerRowPlaceholder() {
         tools={
           <>
             {tool(ImagePlus, t('menu-add-image', { defaultValue: 'Add Image' }))}
-            {tool(GifIcon, t('menu-add-gif', { defaultValue: 'Add GIF' }))}
-            {tool(BarChart3, t('menu-create-poll', { defaultValue: 'Create Poll' }))}
+            {tool(GifIcon, t('menu-add-gif', { defaultValue: 'Add GIF' }), COMPOSER_WIDE_TOOL_CLASS)}
+            {tool(BarChart3, t('menu-create-poll', { defaultValue: 'Create Poll' }), COMPOSER_WIDE_TOOL_CLASS)}
             {tool(Sparkles, t('compose-ai-tools', { defaultValue: 'AI tools' }))}
             {tool(MoreHorizontal, t('compose-post-options', { defaultValue: 'Post options' }))}
           </>

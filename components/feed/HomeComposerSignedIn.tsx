@@ -1,19 +1,33 @@
-import { Suspense, lazy, startTransition, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import {
+  Suspense,
+  startTransition,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type RefObject,
+} from 'react';
 import { BarChart3, ImagePlus, MoreHorizontal, Sparkles } from 'lucide-react';
 import { GifIcon } from '@/components/ui/gif-icon';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { SpineItem } from '@/components/ui/spine';
 import { useSuspenseArrival } from '@/components/ui/arrive';
+import { preloadable } from '@/components/ui/preloadable';
+import { shouldSpeculate } from '@/lib/network-quality';
+import { whenIdle } from '@/lib/shared/platform';
 import { cn } from '@/lib/utils';
 import { useResolvedUser, useSession } from '@/components/Providers';
 import { PostsPlusChips, usePostsPlusCompose } from '@/components/posts-plus/PostsPlusCompose';
 import { MAX_RMHARK_LENGTH } from '@/lib/rmhark-limits';
 import { clearComposeDraft, readComposeDraft } from '@/hooks/useComposeDraft';
 import { HOME_COMPOSER_INPUT_ID } from './home-composer-id';
+import type { ComposeBox as ComposeBoxComponent } from './ComposeBox';
 import { useComposeSubmit } from './compose/useComposeSubmit';
 import {
   COMPOSER_FIELD_CLASS,
+  COMPOSER_WIDE_TOOL_CLASS,
   ComposerRow,
   ComposerTool,
   useComposerFieldGrow,
@@ -32,15 +46,17 @@ import {
 
 /**
  * Pictures, a GIF, a poll, the AI tools, audience, a schedule: the full composer. It stays off the home page's
- * critical path: the chunk is requested when the composer is first touched (hovered, focused or pressed), so it is
- * usually there by the time a quick action asks for it.
+ * critical path: the chunk is requested once the page is idle (unless the visitor asked for less data or is on a slow
+ * connection), and in any case when the composer is first touched (hovered, focused or pressed), so it is there by
+ * the time a quick action asks for it and the three dots open their menu on the press. `preloadable`, not `lazy`:
+ * once the chunk is in, the full composer mounts in the same update as the press (components/ui/preloadable.tsx).
  */
-const loadComposeBox = () => import('./ComposeBox');
-const ComposeBox = lazy(() =>
-  loadComposeBox().then((m) => ({
+const ComposeBox = preloadable<NonNullable<ComponentProps<typeof ComposeBoxComponent>>>(() =>
+  import('./ComposeBox').then((m) => ({
     default: m.ComposeBox,
   })),
 );
+const loadComposeBox = () => void ComposeBox.preload();
 
 /**
  * The light row's field. It is its own component for its cleanup: when the full composer replaces the row, this
@@ -121,17 +137,27 @@ export default function HomeComposerSignedIn({ arrival }: { arrival?: string }) 
     open?: ComposerOpen;
     files?: File[];
   } | null>(null);
+  // With the chunk in, the swap is an urgent update, so the menu or picker that was asked for opens on the next
+  // frame; without it, a transition keeps the light row on screen until the chunk arrives.
   const expand = (what: { open?: ComposerOpen; files?: File[] }) => {
-    void loadComposeBox();
+    if (ComposeBox.isLoaded()) {
+      setExpanded(what);
+      return;
+    }
+    loadComposeBox();
     startTransition(() => setExpanded(what));
   };
+  useEffect(() => {
+    if (!shouldSpeculate()) return;
+    return whenIdle(loadComposeBox, 4000);
+  }, []);
   // An unsent draft is offered back from the start, not the first time a quick action happens to mount the full
   // composer (owner, 2026-11-14: "i dont like how opening the three dots menu suddenly shows recent drafts, always
   // have the drafts be shown there"). The full composer owns the offer and the restore, so a waiting draft mounts it.
   const signedIn = !!session;
   useEffect(() => {
     if (!signedIn || !readComposeDraft()) return;
-    void loadComposeBox();
+    loadComposeBox();
     startTransition(() => setExpanded((current) => current ?? {}));
   }, [signedIn]);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -226,8 +252,9 @@ export default function HomeComposerSignedIn({ arrival }: { arrival?: string }) 
       suppressHydrationWarning
       data-slot="home-composer"
 
-      onPointerEnter={() => void loadComposeBox()}
-      onFocus={() => void loadComposeBox()}
+      onPointerEnter={loadComposeBox}
+      onPointerDown={loadComposeBox}
+      onFocus={loadComposeBox}
     >
       <Suspense fallback={null}>
         {expanded ? (
@@ -288,6 +315,7 @@ export default function HomeComposerSignedIn({ arrival }: { arrival?: string }) 
                 />
                 <ComposerTool
                   icon={GifIcon}
+                  className={COMPOSER_WIDE_TOOL_CLASS}
                   label={t('menu-add-gif', {
                     defaultValue: 'Add GIF',
                   })}
@@ -301,6 +329,7 @@ export default function HomeComposerSignedIn({ arrival }: { arrival?: string }) 
                 />
                 <ComposerTool
                   icon={BarChart3}
+                  className={COMPOSER_WIDE_TOOL_CLASS}
                   label={t('menu-create-poll', {
                     defaultValue: 'Create Poll',
                   })}
