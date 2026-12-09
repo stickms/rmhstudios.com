@@ -16,7 +16,8 @@ import { installProcessGuards } from '../../lib/perf/process-guards';
 import { createServer, IncomingMessage, ServerResponse } from 'http';
 import { Server } from 'socket.io';
 import { config } from './config';
-import { authMiddleware } from './auth';
+import { authMiddleware, watchSession } from './auth';
+import { initDiscordVoiceCheck } from './discord-voice';
 import { LobbyManager } from './lobby-manager';
 import { GameCoordinator } from './game-coordinator';
 import { ReconnectionHandler } from './reconnection';
@@ -125,6 +126,9 @@ io.on('connection', (socket) => {
   const userName = socket.data.userName as string;
   logger.info({ event: 'connection', userId, userName, socketId: socket.id });
 
+  // A ban or a revoked session reaches an open socket too, not just the next handshake.
+  watchSession(socket);
+
   // Attempt reconnection to an existing lobby first
   reconnection.attemptReconnect(socket);
   gameCoordinator.handleReconnect(socket);
@@ -208,6 +212,16 @@ function shutdown(signal: string): void {
 
 process.on('SIGINT', () => shutdown('SIGINT'));
 process.on('SIGTERM', () => shutdown('SIGTERM'));
+
+// ─── Discord Activity checks (logged once at boot when off) ─────
+
+if (!config.DISCORD_ACTIVITY_CLIENT_ID) {
+  logger.warn({
+    event: 'discord_activity_auth_disabled',
+    message: 'DISCORD_ACTIVITY_CLIENT_ID is not set: every Discord Activity token is refused',
+  });
+}
+initDiscordVoiceCheck();
 
 // ─── Start listening ────────────────────────────────────────────
 

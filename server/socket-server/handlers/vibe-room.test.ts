@@ -7,7 +7,7 @@ import {
   resetVibeRoomsForTests,
   setInstanceVerifierForTests,
 } from './vibe-room';
-import { createInstanceVerifier } from '../discord-instance';
+import { createInstanceVerifier } from '../../shared/discord-instance';
 
 const mocks = vi.hoisted(() => ({
   findUnique: vi.fn(),

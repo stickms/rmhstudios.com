@@ -261,20 +261,11 @@ export function registerCallHandlers(io: Server, socket: Socket): void {
         reason,
       });
 
-    // Busy on either side. Checked before the DB round trip. Asked of the
-    // shared registry rather than `byUser` so a person standing in a group
-    // voice room counts as busy here too — one microphone, one call.
+    // The caller's own busy state is theirs to know: checked before the DB
+    // round trip. Asked of the shared registry rather than `byUser` so a person
+    // standing in a group voice room counts as busy here too — one microphone,
+    // one call.
     if (getBusy(callerId)) return reject('busy');
-    if (getBusy(calleeId)) {
-      // The web tier decides whether this callee wants a reply and whether this
-      // caller may have one; the hub only reports that the call could not ring.
-      requestCallAutoReply({
-        callerId,
-        calleeId,
-        trigger: 'busy',
-      });
-      return reject('busy');
-    }
 
     let permission;
     try {
@@ -287,9 +278,25 @@ export function registerCallHandlers(io: Server, socket: Socket): void {
       return reject('offline');
     }
     if (!permission.allowed) {
-      // 'blocked' and 'privacy' are reported to the caller identically as a
-      // refusal by the client, so a block cannot be probed for.
+      // The client renders 'blocked' and 'privacy' as the same refusal, but the
+      // reason is on the wire, so a block is NOT hidden from a caller who reads
+      // the frame (it is not hidden by POST /api/messages either). What this
+      // ordering does hide: whether the callee is in a call. A caller who may
+      // not ring them never reaches the busy check below.
       return reject(permission.reason);
+    }
+
+    // The callee's busy state, only for a caller allowed to ring them. Checked
+    // before the answer mode so the busy auto-reply still comes first.
+    if (getBusy(calleeId)) {
+      // The web tier decides whether this callee wants a reply and whether this
+      // caller may have one; the hub only reports that the call could not ring.
+      requestCallAutoReply({
+        callerId,
+        calleeId,
+        trigger: 'busy',
+      });
+      return reject('busy');
     }
 
     // "Don't ring me, message them instead." Checked after permission so a person

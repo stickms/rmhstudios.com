@@ -1843,8 +1843,21 @@ export function registerRmhTypeHandlers(io: Server, socket: Socket): void {
         if (!socket.connected) return;
       }
 
-      if (topic) {
-        if (!checkRateLimit(socket.id, 'rmhtype:solo:ai')) {
+      // A topic costs a paid DeepSeek call. The hub lets anonymous sockets in, and a
+      // per-socket bucket resets on every reconnect, so: signed-in players only, a
+      // bucket per ACCOUNT (outlives the socket), and one ceiling for the process.
+      // An anonymous request still gets its run, on the curated passage.
+      const aiUserId = typeof socket.data.userId === 'string' ? socket.data.userId : '';
+      if (topic && !aiUserId) {
+        socket.emit('rmhtype:solo:aiUnavailable', {});
+      } else if (topic) {
+        if (!checkRateLimit(`user:${aiUserId}`, 'rmhtype:solo:ai')) {
+          socket.emit('rmhtype:error', {
+            message: 'Too many AI passages — try again in a minute',
+          });
+          return;
+        }
+        if (!checkRateLimit('global', 'rmhtype:solo:ai:global')) {
           socket.emit('rmhtype:error', {
             message: 'Too many AI passages — try again in a minute',
           });

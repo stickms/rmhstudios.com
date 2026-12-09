@@ -19,9 +19,10 @@
  * the fallback display name when `user.name` is empty ('Player' vs 'Viewer'),
  * is the `defaultName` option.
  *
- * Discord Activity OAuth is a different credential and stays in the hubs; they
- * reuse {@link SessionAuth.getPool} for the linked-account lookup and
- * {@link createAuthCache} for their cache so the TTL/bound live in one place.
+ * Discord Activity OAuth is a different credential, verified in
+ * `discord-activity-auth.ts`; the hubs pass {@link SessionAuth.getPool} for the
+ * linked-account lookup and it uses {@link createAuthCache} so the TTL/bound
+ * live in one place.
  */
 
 import { Pool } from 'pg';
@@ -172,11 +173,14 @@ export function createSessionAuth(opts: SessionAuthOptions): SessionAuth {
       const db = getPool();
       if (!db) return { status: 'unavailable' };
 
+      // A banned account's session does not authenticate, even if deleting its
+      // sessions at ban time failed (that delete is best effort).
       const result = await db.query(
         `SELECT s."userId", s."expiresAt", u."name", u."image", u."bannedUntil"
          FROM "session" s
          JOIN "user" u ON u."id" = s."userId"
          WHERE s."token" = $1
+           AND (u."bannedUntil" IS NULL OR u."bannedUntil" <= now())
          LIMIT 1`,
         [token],
       );
@@ -207,4 +211,81 @@ export function createSessionAuth(opts: SessionAuthOptions): SessionAuth {
       }
     },
   };
+}
+
+// ─── Re-checking a long-lived socket ────────────────────────────
+
+/** The part of a socket.io socket the session watch needs. */
+export interface WatchedSocket {
+  data: Record<string, unknown>;
+  use(fn: (packet: unknown[], next: (err?: Error) => void) => void): unknown;
+}
+
+/**
+ * Keep re-checking the session a socket authenticated with, so a ban, a sign-out
+ * everywhere or an account deletion reaches sockets that are already open.
+ *
+ * The handshake is the only other place a session is checked, and a socket can
+ * stay connected for hours. This hooks the socket's inbound packets: at most once
+ * per {@link AUTH_CACHE_TTL_MS} (the documented revocation lag), an event from the
+ * socket triggers a fresh {@link SessionAuth.resolveSocketSession} for its token in
+ * the background (the event itself is never delayed). When the session is gone,
+ * expired or its account banned, `onRevoked` runs (the hubs disconnect the socket).
+ * A read that fails, or a hub with no database, says nothing about the session and
+ * is retried in the next window. Sockets with no session token (anonymous, Discord
+ * Activity) are not watched.
+ *
+ * No timer: an idle socket is checked on its next event, which is the first moment
+ * a revoked session could do anything with it.
+ */
+export function watchSocketSession(
+  socket: WatchedSocket,
+  auth: Pick<SessionAuth, 'resolveSocketSession'>,
+  onRevoked: (status: 'not_found' | 'expired') => void,
+): void {
+  const token = socket.data.sessionToken;
+  if (typeof token !== 'string' || !token) return;
+  let checkedAt = Date.now();
+  let checking = false;
+  let revoked = false;
+  socket.use((_packet, next) => {
+    next();
+    if (revoked || checking || Date.now() - checkedAt < AUTH_CACHE_TTL_MS) return;
+    checking = true;
+    auth
+      .resolveSocketSession({ auth: { token } })
+      .then((result) => {
+        if (result.status === 'not_found' || result.status === 'expired') {
+          revoked = true;
+          onRevoked(result.status);
+        }
+      })
+      .catch(() => {
+        // Transient (database unreachable): retried in the next window.
+      })
+      .finally(() => {
+        checkedAt = Date.now();
+        checking = false;
+      });
+  });
+}
+
+/**
+ * Every `socket.data` field a hub's auth middleware attaches. A socket recovered through socket.io's
+ * connection-state recovery arrives with its previous `socket.data` restored BEFORE the middleware runs, so
+ * a soft-auth hub (which lets a socket in with no identity) must clear these first: otherwise a recovered
+ * socket whose session was revoked keeps the identity it had.
+ */
+export const SOCKET_IDENTITY_KEYS = [
+  'userId',
+  'userName',
+  'avatarUrl',
+  'sessionToken',
+  'discordId',
+  'discordGuest',
+] as const;
+
+/** Drop any identity a recovered socket carried in, so only a credential checked now can attach one. */
+export function clearSocketIdentity(data: Record<string, unknown>): void {
+  for (const key of SOCKET_IDENTITY_KEYS) delete data[key];
 }

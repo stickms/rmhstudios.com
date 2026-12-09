@@ -37,6 +37,7 @@ import { sanitizeString } from '../utils';
 import { SPACE_C2S, SPACE_S2C } from '../../../lib/spaces/events';
 import { parseSpacePinned, type SpacePinned } from '../../../lib/spaces/types';
 import { RoomSlowMode } from '../../shared/room-slow-mode';
+import { isMemberRestricted, restrictedChatError } from '../../shared/member-restrictions';
 import { slowModeEvents } from '../../../lib/safety/slow-mode-events';
 import { closeAdoptedRoom } from './group-call';
 
@@ -251,6 +252,17 @@ export function registerSpacesHandlers(io: Server, socket: Socket, _ctx?: unknow
     const space = spaces.get(spaceId);
     if (!space || space.status !== 'LIVE') return;
     if (!space.members.has(userId)) return; // must have joined
+
+    // s14-17: a member a moderator timed out of "Messages and chats" cannot
+    // write here either (the line is broadcast and, with recordChat, saved to
+    // the public transcript). Before slow mode, so a refused line costs no cooldown.
+    const restricted = await isMemberRestricted(getPrismaClient(), userId, 'message', (err) =>
+      logger.error({ event: 'restriction_check_failed', userId, error: String(err) }),
+    );
+    if (restricted) {
+      socket.emit(SPACE_S2C.ERROR, restrictedChatError());
+      return;
+    }
 
     const verdict = await slowMode.check(spaceId, userId, space.hostId === userId);
     if (!verdict.ok) {

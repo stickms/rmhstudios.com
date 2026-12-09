@@ -4,8 +4,10 @@
  *
  * Two surfaces read this and they have deliberately different scopes:
  *
- *  - {@link getOnlineFriends} — everyone the viewer **follows**, with the public
- *    RMHTube room they're in (the "Friends online" sidebar widget).
+ *  - {@link getOnlineFriends} — the people the viewer **follows** whose presence
+ *    audience includes the viewer (`followers`, or `mutuals` when they follow
+ *    back), with the public RMHTube room they're in (the "Friends online"
+ *    sidebar widget).
  *  - {@link getActiveFriends} — the viewer's **mutuals** only, with rich §9
  *    activity and a one-tap join target (the Friends rail/sheet).
  *
@@ -87,15 +89,14 @@ async function onlineFollowIds(viewerId: string): Promise<OnlineFollows> {
 }
 
 /**
- * Row-level presence gate.
+ * Row-level presence gate for a set the caller has ALREADY narrowed to the
+ * viewer's mutuals (`getActiveFriends`): there, `followers` and `mutuals` (and
+ * no profile row, whose default is `mutuals`) all admit the viewer, so only the
+ * explicit `nobody` opt-out needs filtering.
  *
- * `nobody` is an explicit opt-out of every presence surface, so it is honoured
- * here rather than in one caller: both surfaces show presence, and a filter that
- * lived in only one of them would be a trap for the next reader. `mutuals` and
- * `followers` both admit a viewer who follows the target, and every caller has
- * already narrowed to people the viewer follows, so nothing further is needed.
- *
- * A user with no profile row has no setting and takes the visible default.
+ * It is NOT enough for a follows-only set: `mutuals` there needs the owner to
+ * follow the viewer back, and following needs no approval. That surface uses
+ * {@link presenceAudienceWhere}.
  */
 function visibilityFilter(): Prisma.UserWhereInput {
   return {
@@ -103,12 +104,35 @@ function visibilityFilter(): Prisma.UserWhereInput {
   };
 }
 
-/** Shared where-clause for "these ids, online, visible, not a bot". */
-function onlineRowsWhere(follows: OnlineFollows, ids: string[]): Prisma.UserWhereInput {
+/**
+ * Row-level presence gate for people the viewer follows, given which of them
+ * follow the viewer back (`mutualIds`). The same rule as `inPresenceAudience`
+ * (lib/profile/audience.ts): `followers` admits any follower; `mutuals`, and a
+ * user with no profile row (the default is `mutuals`), admit only a mutual;
+ * `nobody`, and any value this list does not know, admit no one.
+ */
+export function presenceAudienceWhere(mutualIds: string[]): Prisma.UserWhereInput {
+  return {
+    OR: [
+      { profile: { presenceVisibility: 'followers' } },
+      {
+        id: { in: mutualIds },
+        OR: [{ profile: null }, { profile: { presenceVisibility: 'mutuals' } }],
+      },
+    ],
+  };
+}
+
+/** Shared where-clause for "these ids, online, visible to the viewer, not a bot". */
+function onlineRowsWhere(
+  follows: OnlineFollows,
+  ids: string[],
+  audience: Prisma.UserWhereInput = visibilityFilter(),
+): Prisma.UserWhereInput {
   return {
     id: { in: ids },
     isBot: false,
-    ...visibilityFilter(),
+    AND: [audience],
     // Only on the fallback path: when the Redis set answered, `ids` is already the
     // online subset, and re-filtering on the throttled column would drop most of
     // them (lastSeenAt reaches Postgres about once every 5 minutes).
@@ -117,16 +141,30 @@ function onlineRowsWhere(follows: OnlineFollows, ids: string[]): Prisma.UserWher
 }
 
 /**
- * Followed users who are online, each with the public room they're in. Excludes
- * anyone who set presence visibility to `nobody`.
+ * Followed users who are online and whose presence audience includes the viewer
+ * ({@link presenceAudienceWhere}: `followers`, or `mutuals` when they follow the
+ * viewer back), each with the public room they're in unless they turned
+ * presence detail off.
  */
 export async function getOnlineFriends(viewerId: string, limit = 12): Promise<OnlineFriend[]> {
   const follows = await onlineFollowIds(viewerId);
   if (follows.ids.length === 0) return [];
 
+  // Which of them follow the viewer back: `mutuals` (the default) needs it.
+  // Applied in the query, before `take`, so dropped rows never eat the cap.
+  const backEdges = await prisma.follow.findMany({
+    where: { followerId: { in: follows.ids }, followingId: viewerId },
+    select: { followerId: true },
+  });
+  const mutualIds = backEdges.map((f) => f.followerId);
+
   const online = await prisma.user.findMany({
-    where: onlineRowsWhere(follows, follows.ids),
-    select: { ...userDisplaySelect, lastSeenAt: true },
+    where: onlineRowsWhere(follows, follows.ids, presenceAudienceWhere(mutualIds)),
+    select: {
+      ...userDisplaySelect,
+      lastSeenAt: true,
+      profile: { select: { ...userDisplaySelect.profile.select, presenceDetail: true } },
+    },
     orderBy: { lastSeenAt: 'desc' },
     take: limit,
   });
@@ -148,7 +186,8 @@ export async function getOnlineFriends(viewerId: string, limit = 12): Promise<On
   const tubeByUser = new Map(tubeMembers.map((m) => [m.userId, m.roomId]));
 
   return online.map((u) => {
-    const tubeRoom = tubeByUser.get(u.id);
+    // "Show what I'm doing" off: online, but not where.
+    const tubeRoom = u.profile?.presenceDetail === false ? undefined : tubeByUser.get(u.id);
     const activity: OnlineFriend['activity'] = tubeRoom
       ? { kind: 'rmhtube', label: 'Watching together', href: `/rmhtube/${tubeRoom}` }
       : null;

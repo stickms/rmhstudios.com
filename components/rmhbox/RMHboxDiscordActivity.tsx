@@ -192,6 +192,7 @@ export function RMHboxDiscordActivity({ discord }: Props) {
                 const socket = await connectToRMHbox(discord.accessToken, {
                     channelId: discord.channelId,
                     guildId: discord.guildId,
+                    instanceId: discord.sdk.instanceId,
                 });
                 if (cancelled) return;
 
@@ -279,7 +280,7 @@ export function RMHboxDiscordActivity({ discord }: Props) {
             mountedRef.current = false;
             cleanup?.();
         };
-    }, [discord.accessToken, discord.channelId, discord.guildId]);
+    }, [discord.accessToken, discord.channelId, discord.guildId, discord.sdk.instanceId]);
 
     // ─── Clear stale round results on new game ─────────────────
     useEffect(() => {

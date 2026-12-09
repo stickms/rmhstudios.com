@@ -98,12 +98,15 @@ export const RESTRICTION_ENFORCEMENT_PATHS: readonly RestrictionPath[] = [
     via: { guard: 'requireChatText', definedIn: 'lib/chat-plus/route-helpers.server.ts' },
   },
   { path: 'lib/chat-plus/api/chats.forward.server.ts', feature: 'message' },
-  // A Space's chat (`postSpaceMessage`; checked where it writes, so any route that calls it inherits the check).
+  // A Space's chat over HTTP (`postSpaceMessage`; checked where it writes, so any route that calls it inherits the
+  // check). Nothing calls it today: the live path is the socket hub's `space:chat`, listed below.
   { path: 'lib/spaces.server.ts', feature: 'message' },
   // The socket hubs read the timeout through `isRestrictedIn` (`lib/moderation/restrictions-core.ts`).
   { path: 'server/rmhtube/chat-handler.ts', feature: 'message' },
   { path: 'server/rmhbox/chat.ts', feature: 'message' },
   { path: 'server/socket-server/handlers/rmhstudy.ts', feature: 'message' },
+  // A live Space's chat (`space:chat`), broadcast and saved to the transcript when the host records chat.
+  { path: 'server/socket-server/handlers/spaces.ts', feature: 'message' },
   { path: 'server/rmhbox/restrictions.ts', feature: 'message' },
   {
     path: 'server/rmhbox/minigames/identity-crisis/handler.ts',
@@ -258,6 +261,11 @@ export const RESTRICTION_WRITERS: readonly RestrictionWriter[] = [
     path: 'server/rmhtube/chat-handler.ts',
     models: ['rmhTubeChatMessage'],
     enforcedBy: { paths: ['server/rmhtube/chat-handler.ts'] },
+  },
+  {
+    path: 'server/socket-server/handlers/spaces.ts',
+    models: ['groupCallMessage'],
+    enforcedBy: { paths: ['server/socket-server/handlers/spaces.ts'] },
   },
   {
     path: 'lib/rmhark-ai/bot-queue.server.ts',

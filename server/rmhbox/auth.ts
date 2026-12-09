@@ -1,6 +1,9 @@
 import { config } from './config';
+import { logger } from './logger';
+import { readVoiceClaim } from './discord-voice';
 import { TRANSIENT_DISCORD_ID_PREFIX } from '../../lib/rmhbox/utils';
-import { createAuthCache, createSessionAuth } from '../shared/session-auth';
+import { createSessionAuth, watchSocketSession } from '../shared/session-auth';
+import { createDiscordTokenResolver, type DiscordActivityDeps } from '../shared/discord-activity-auth';
 import type { Socket } from 'socket.io';
 import type { ExtendedError } from 'socket.io';
 
@@ -13,127 +16,78 @@ const sessionAuth = createSessionAuth({
   defaultName: 'Player',
 });
 
-// ─── Identity resolution ─────────────────────────────────────────
+// ─── Discord Activity identity ───────────────────────────────────
+//
+// The token is verified by the shared hub verifier (server/shared/discord-activity-auth.ts):
+// Discord's `/oauth2/@me`, the token must have been issued for OUR Activity application
+// (DISCORD_ACTIVITY_CLIENT_ID, fail closed when unset) and must not have expired. This hub used
+// to call `/users/@me`, which any Discord OAuth token in the world passes, and then seated the
+// holder as the RMH account linked to that Discord user. Refused tokens are remembered 60 s by
+// sha256 (never the raw bearer), unseen tokens are limited per handshake IP, and a positive
+// verdict never outlives the token's own expiry.
 
-interface ValidatedIdentity {
-  userId: string;
-  userName: string;
-  avatarUrl: string | null;
-}
-
-/**
- * Validates a Discord OAuth2 access token by calling Discord's API,
- * then resolves to a linked site account if one exists, otherwise
- * falls back to a transient Discord identity (userId = "discord:<id>").
- */
 /**
  * A failure that says nothing about the credential (Discord rate-limited us or
- * is down, the request timed out, the database is unreachable). It is reported
- * as SERVICE_UNAVAILABLE, not AUTH_FAILED: the shared realtime client stops
- * reconnecting for good on anything that looks like an auth error, so one
- * Discord 429 used to leave an Activity player disconnected until they found
- * the Retry button.
+ * is down, the request timed out, the database is unreachable, or this IP is
+ * over the verification budget). It is reported as SERVICE_UNAVAILABLE, not
+ * AUTH_FAILED: the shared realtime client stops reconnecting for good on
+ * anything that looks like an auth error, so one Discord 429 used to leave an
+ * Activity player disconnected until they found the Retry button.
  */
 class TransientAuthError extends Error {}
 
-async function validateDiscordToken(discordToken: string): Promise<ValidatedIdentity | null> {
-  let userRes: Response;
-  try {
-    userRes = await fetch('https://discord.com/api/v10/users/@me', {
-      headers: {
-        Authorization: `Bearer ${discordToken}`,
-      },
-      signal: AbortSignal.timeout(8_000),
-    });
-  } catch (err) {
-    throw new TransientAuthError(`discord_fetch_failed: ${String(err)}`);
-  }
+const discordResolver = createDiscordTokenResolver();
 
-  // Only Discord rejecting the token is an auth failure.
-  if (userRes.status === 401 || userRes.status === 403) return null;
-  if (!userRes.ok) throw new TransientAuthError(`discord_status_${userRes.status}`);
-
-  const discordUser = await userRes.json();
-  const discordId: string = discordUser.id;
-  const discordName: string = discordUser.global_name || discordUser.username;
-  const discordAvatar: string | null = discordUser.avatar
-    ? `https://cdn.discordapp.com/avatars/${discordId}/${discordUser.avatar}.png`
-    : null;
-
-  // Check if this Discord account is linked to a site user
-  const db = sessionAuth.getPool();
-  if (!db) throw new Error('DATABASE_URL is not configured');
-  const result = await db
-    .query(
-      `SELECT a."userId", u."name", u."image"
-     FROM "account" a
-     JOIN "user" u ON u."id" = a."userId"
-     WHERE a."providerId" = 'discord' AND a."accountId" = $1
-     LIMIT 1`,
-      [discordId],
-    )
-    .catch((err: unknown) => {
-      throw new TransientAuthError(`account_lookup_failed: ${String(err)}`);
-    });
-
-  if (result.rows.length > 0) {
-    const row = result.rows[0];
-    return {
-      userId: row.userId,
-      userName: row.name || discordName,
-      avatarUrl: row.image || discordAvatar,
-    };
-  }
-
-  // No linked account — use the Discord identity directly. This ID has no row
-  // in `user`, so anything persisting per-user data must skip it
-  // (`isTransientDiscordIdentity` in lib/rmhbox/utils).
-  return {
-    userId: `${TRANSIENT_DISCORD_ID_PREFIX}${discordId}`,
-    userName: discordName,
-    avatarUrl: discordAvatar,
-  };
-}
-
-// ─── Discord identity cache ──────────────────────────────────────
-//
-// The Discord path makes an outbound Discord API call plus an `account` lookup
-// per socket; cache positive validations for the shared short TTL. Keyed "d:"
-// (the session cache lives in sessionAuth). Only successes are cached; the
-// entry never expires on its own (POSITIVE_INFINITY) — the TTL alone bounds it.
-const discordCache = createAuthCache<ValidatedIdentity>();
+const discordDeps: DiscordActivityDeps = {
+  appId: config.DISCORD_ACTIVITY_CLIENT_ID,
+  getPool: () => {
+    const db = sessionAuth.getPool();
+    if (!db) throw new TransientAuthError('DATABASE_URL is not configured');
+    return db;
+  },
+  logger,
+};
 
 /**
- * Test-only: clear the in-process auth cache. The cache is a module-level
- * singleton, so unit tests that exercise the DB path must reset it between
+ * Test-only: clear the in-process auth caches. They are module-level
+ * singletons, so unit tests that exercise the DB path must reset them between
  * cases (otherwise a prior test's cached success short-circuits the DB call).
  */
 export function __resetAuthCache(): void {
-  discordCache.clear();
+  discordResolver.reset();
   sessionAuth.resetCache();
 }
 
 // ─── Socket.io middleware ────────────────────────────────────────
 
 export async function authMiddleware(socket: Socket, next: (err?: ExtendedError) => void): Promise<void> {
-  const { discordToken, channelId, guildId } = socket.handshake.auth ?? {};
+  const { discordToken } = socket.handshake.auth ?? {};
 
   try {
     // Discord Activity path: validate the OAuth2 access token from the Discord SDK
     if (discordToken && typeof discordToken === 'string') {
-      let identity = discordCache.get(`d:${discordToken}`);
-      if (!identity) {
-        identity = await validateDiscordToken(discordToken);
-        if (!identity) return next(new Error('AUTH_FAILED'));
-        discordCache.set(`d:${discordToken}`, identity, Number.POSITIVE_INFINITY);
+      let verdict;
+      try {
+        verdict = await discordResolver.resolve(socket, discordToken, discordDeps);
+      } catch (err) {
+        throw new TransientAuthError(`discord_verify_failed: ${String(err)}`);
       }
+      if (verdict.kind === 'rate_limited') throw new TransientAuthError('discord_verify_rate_limited');
+      if (verdict.kind !== 'ok') return next(new Error('AUTH_FAILED'));
 
-      socket.data.userId = identity.userId;
-      socket.data.userName = identity.userName;
+      const identity = verdict.identity;
+      // No linked account — use the Discord identity directly. This ID has no row
+      // in `user`, so anything persisting per-user data must skip it
+      // (`isTransientDiscordIdentity` in lib/rmhbox/utils).
+      socket.data.userId = identity.userId ?? `${TRANSIENT_DISCORD_ID_PREFIX}${identity.discordId}`;
+      socket.data.userName = identity.name;
       socket.data.avatarUrl = identity.avatarUrl;
-      // Voice-channel context for auto-connecting players in the same voice chat.
-      socket.data.discordChannelId = typeof channelId === 'string' ? channelId : null;
-      socket.data.discordGuildId = typeof guildId === 'string' ? guildId : null;
+      // Verified by Discord, never client-supplied.
+      socket.data.discordId = identity.discordId;
+      // Voice-channel auto-join: only the Activity instance id is taken from the
+      // client, and `verifiedVoiceChannel` asks Discord where it runs and whether
+      // this user is in it. The handshake's channelId/guildId are not trusted.
+      socket.data.discordVoiceClaim = readVoiceClaim(socket.handshake.auth);
       return next();
     }
 
@@ -159,6 +113,29 @@ export async function authMiddleware(socket: Socket, next: (err?: ExtendedError)
     );
     next(new Error(err instanceof TransientAuthError ? 'SERVICE_UNAVAILABLE' : 'AUTH_FAILED'));
   }
+}
+
+// ─── Long-lived sockets ─────────────────────────────────────────
+
+/**
+ * Disconnect this socket once its session stops being valid (ban, sign-out
+ * everywhere, account deletion). Checked lazily on the socket's own events, at
+ * most once per auth-cache TTL: server/shared/session-auth.ts `watchSocketSession`.
+ */
+export function watchSession(socket: Socket): void {
+  watchSocketSession(socket, sessionAuth, (status) => {
+    console.warn(
+      JSON.stringify({
+        level: 'warn',
+        service: 'rmhbox',
+        timestamp: new Date().toISOString(),
+        event: 'session_revoked_disconnect',
+        userId: socket.data.userId,
+        status,
+      }),
+    );
+    socket.disconnect(true);
+  });
 }
 
 // ─── Cleanup ─────────────────────────────────────────────────────
