@@ -1,6 +1,6 @@
 /**
  * The globe, ready to place: `<Scene name="globe">` with its SVG still, the clock that moves the night side, and
- * the pointer drag that nudges it. Three-free: the scene loads lazily when the host nears the screen.
+ * the pointer that takes hold of it, pokes it and presses on it (the liquid globe's behaviour, in GlobeScene.tsx). Three-free: the scene loads lazily when the host nears the screen.
  *
  * ```tsx
  * <Globe office="london" className="rc-scene--square" />                  // faces London, London's pin lit
@@ -9,13 +9,13 @@
  *
  * The office names and their times are not drawn: they stay in the page.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { Scene } from '../Scene';
 import { GlobeStill } from './GlobeStill';
-import { dragNudge, officeFace } from './globe-math';
-import type { OfficeId } from './globe-math';
-import type { GlobeNudge, GlobeSceneProps } from './GlobeScene';
+import { createGlobeInput, officeFace } from './globe-math';
+import type { OfficeId, PointerAt } from './globe-math';
+import type { GlobeSceneProps } from './GlobeScene';
 
 const loadGlobe = () => import('./GlobeScene');
 
@@ -47,36 +47,55 @@ function useMinute(): number | undefined {
   return now;
 }
 
+/** The pointer in pixels from the centre of `el`, x right, y up. */
+function pointAt(e: ReactPointerEvent<HTMLDivElement>): PointerAt {
+  const rect = e.currentTarget.getBoundingClientRect();
+  return {
+    ox: e.clientX - (rect.left + rect.width / 2),
+    oy: -(e.clientY - (rect.top + rect.height / 2)),
+    w: rect.width,
+    h: rect.height,
+  };
+}
+
 export function Globe({ office, lon, stackId, stops, className = '', label }: GlobeProps) {
   const time = useMinute();
-  // Written by the drag, read by the scene every frame (one object for the component's life).
-  const nudge = useRef<GlobeNudge>({ lon: 0, lat: 0 }).current;
-  const drag = useRef<{ id: number; x: number; y: number; size: number } | null>(null);
+  // Written by the pointer, read by the scene every frame (one object for the component's life).
+  const input = useMemo(() => createGlobeInput(), []);
+  const grab = useRef<number | null>(null);
 
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    // Mouse and pen only: a finger on the tape moves the tape.
-    if (e.pointerType === 'touch' || e.button !== 0) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, size: Math.min(rect.width, rect.height) };
+    // Only the live scene listens (it sets `wake`): over the still there is nothing to poke.
+    if (!input.wake) return;
+    // A finger's tap sends a wave, nothing more: no capture, nothing prevented, so the tape keeps the scroll.
+    if (e.pointerType === 'touch') {
+      input.pokes.push(pointAt(e));
+      input.wake?.();
+      return;
+    }
+    if (e.button !== 0) return;
+    const at = pointAt(e);
+    grab.current = e.pointerId;
+    input.pokes.push(at);
+    input.held = { start: at, now: at };
     e.currentTarget.setPointerCapture(e.pointerId);
     e.currentTarget.dataset.dragging = '';
+    input.wake?.();
   };
   const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
-    const d = drag.current;
-    if (!d || d.id !== e.pointerId) return;
-    const n = dragNudge(e.clientX - d.x, e.clientY - d.y, d.size);
-    nudge.lon = n.lon;
-    nudge.lat = n.lat;
+    if (grab.current !== e.pointerId || !input.held) return;
+    input.held.now = pointAt(e);
+    input.wake?.();
   };
   const onPointerEnd = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (!drag.current || drag.current.id !== e.pointerId) return;
-    drag.current = null;
-    nudge.lon = 0;
-    nudge.lat = 0;
+    if (grab.current !== e.pointerId) return;
+    grab.current = null;
+    input.held = null;
     delete e.currentTarget.dataset.dragging;
+    input.wake?.();
   };
 
-  const sceneProps: GlobeSceneProps = { office, lon, stackId, stops, time, nudge };
+  const sceneProps: GlobeSceneProps = { office, lon, stackId, stops, time, input };
   return (
     <div
       className={`rc-globe ${className}`.trim()}

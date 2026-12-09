@@ -20,7 +20,7 @@
  * The decade stretches carry no background of their own (the chapter is the deep ground), so a ticket that runs past
  * its decade into the next one is never painted over.
  */
-import { useSyncExternalStore } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAxes } from '../chrome/axes';
@@ -37,6 +37,7 @@ import { Figure } from '../ui/Figure';
 import { DECADES } from '../ui/magnitude';
 import { Ticket } from '../ui/Ticket';
 import { BREAK_FROM, BREAK_TO, SEEN_AHEAD, SEEN_BEHIND, seenAt } from './deals/axis';
+import { useLean } from './deals/useLean';
 
 /** The minor ticks inside a decade, at log10(2) ... log10(9). */
 const MINOR = [2, 3, 4, 5, 6, 7, 8, 9].map((m) => Math.log10(m));
@@ -72,9 +73,21 @@ const GROUP_BEHIND = 0.5;
 /** A position along a decade stretch: `--f` decades from the stretch's tick. */
 const at = (f: number) => ({ '--f': Math.round(f * 10000) / 10000 }) as CSSProperties;
 
+/** Where an amount stands on the chapter's own scale, 0 at $10 and 1 at $10 trillion (the axis runs twelve decades):
+ *  the length of the run on its row's rule in the book. */
+const placeOf = (usd: number) => Math.round(((Math.log10(usd) - 1) / 12) * 10000) / 10000;
+
 export function DealsChapter() {
   const { t, i18n } = useTranslation('c-rmh-capital');
   const axes = useAxes();
+  // The flags lean with the tape's speed (journey/deals/useLean.ts writes `--rc-lean` on the chapter). The chapter is
+  // found from its own heading: `Chapter` does not hand out its element, and this effect is declared first so the
+  // hook's effect finds it.
+  const chapterRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    chapterRef.current = document.getElementById('rc-deals-title')?.closest<HTMLElement>('[data-rc-chapter]') ?? null;
+  }, []);
+  useLean(chapterRef);
   const desktop = useSyncExternalStore(subscribe, isDesktop, always);
   const money = (v: number) => usdInWords(t, v, i18n.language);
   /** The same text split for a figure: the number with its dollar sign, then the unit word if there is one. */
@@ -155,7 +168,8 @@ export function DealsChapter() {
   /** What lives in each decade (by its floor): tickets and notes. */
   const inDecade = (d: number) => bySize.filter((deal) => Math.floor(logOf(deal)) === d);
 
-  /** One decade stretch: its label at its tick and its minor ticks. */
+  /** One decade stretch: its label at its tick and its minor ticks. The ticks are one ruler over the stretch's own
+   *  box: it is what the tape watches, so they grow in a ripple along it the first time the stretch is seen. */
   const decadeMarks = (from: number, lead: number) => [
     // The labels repeat every decade, so no place on the axis keeps them all whole: they are not reading blocks (the
     // tape keeps the tickets and notes whole), and a label the screen's edge would cut is hidden (styles/deals.css).
@@ -165,18 +179,14 @@ export function DealsChapter() {
           <span key={`n${from}`} className="rc-deals-decade-n" aria-hidden="true">
             <Figure {...moneyParts(10 ** from)} size="small" />
           </span>,
-          <span key={`t${from}`} className="rc-deals-minor" data-major="" style={at(0)} aria-hidden="true" />,
         ]
       : []),
-    ...MINOR.filter((m) => m >= lead - 1e-6).map((m) => (
-      <span
-        key={`m${from}-${m}`}
-        className="rc-deals-minor"
-        data-mid={m === MINOR[3] ? '' : undefined}
-        style={at(m - lead)}
-        aria-hidden="true"
-      />
-    )),
+    <span key={`r${from}`} className="rc-deals-ruler" data-rc-watch="edge" aria-hidden="true">
+      {lead === 0 ? <span className="rc-deals-minor" data-major="" style={at(0)} /> : null}
+      {MINOR.filter((m) => m >= lead - 1e-6).map((m) => (
+        <span key={m} className="rc-deals-minor" data-mid={m === MINOR[3] ? '' : undefined} style={at(m - lead)} />
+      ))}
+    </span>,
   ];
 
   /** A published figure rides on the staff of the transaction nearest to it on the axis (its place on the axis is
@@ -193,7 +203,7 @@ export function DealsChapter() {
       node: (
         <div key="combined" className="rc-deals-note" style={apart(6.4e12, to)}>
           <span className="rc-t-axis rc-deals-note-who">{nv.tomb.parties}</span>
-          <Figure value={combined.value} unit={combined.unit} label={combined.label} amount={6.4e12} size="small" />
+          <Figure value={combined.value} unit={combined.unit} label={combined.label} amount={6.4e12} size="small" roll />
         </div>
       ),
     });
@@ -203,16 +213,26 @@ export function DealsChapter() {
    *  transaction's id (not the focusable ticket), so `#<id>` lands the staff on the marker. */
   const pin = (deal: Deal, decade: number) => {
     const pair = tierOf(deal);
+    // `--n`: its place among the pins one desktop stop shows together, which staggers its entrance (the largest has a
+    // stop of its own).
+    const n = Math.max(0, bySize.indexOf(deal));
     return (
     <div
       key={deal.id}
       id={deal.id}
       className="rc-deals-pin"
       data-tier={pair?.tier}
-      style={{ ...at(logOf(deal) - decade), ...(pair ? { '--pair': Math.round(pair.gap * 10000) / 10000 } : null) } as CSSProperties}
+      data-rc-watch="edge"
+      style={
+        {
+          ...at(logOf(deal) - decade),
+          '--n': n < TOGETHER ? n : 0,
+          ...(pair ? { '--pair': Math.round(pair.gap * 10000) / 10000 } : null),
+        } as CSSProperties
+      }
     >
       <div className="rc-deals-slip">
-        <Ticket deal={deal} heading="h3" className="rc-deals-ticket" />
+        <Ticket deal={deal} heading="h3" className="rc-deals-ticket" roll />
       </div>
       {notes.filter((n) => n.to === deal.id).map((n) => n.node)}
     </div>
@@ -263,7 +283,7 @@ export function DealsChapter() {
           <Break
             key="break"
             tone="deep"
-            className="rc-deals-break"
+            className="rc-deals-break rc-draw"
             from={BREAK_FROM}
             to={BREAK_TO}
             label=""
@@ -295,10 +315,10 @@ export function DealsChapter() {
           {t('deals-title', { defaultValue: 'Transactions' })}
         </Ink>
         <Columns as="ol" className="rc-deals-jump" label={t('ax-deals-jump-label-r3', { defaultValue: 'Transactions by size' })}>
-          {[...bySize].reverse().map((d) => (
-            <Column as="li" size="narrow" key={d.id}>
-              <a href={`#${d.id}`} className="rc-deals-jump-link">
-                <Figure value={d.tomb.amount.value} unit={d.tomb.amount.unit} amount={DEAL_AMOUNT_USD[d.id]} size="large" />
+          {[...bySize].reverse().map((d, k) => (
+            <Column as="li" size="narrow" key={d.id} style={{ '--rank': k } as CSSProperties}>
+              <a href={`#${d.id}`} className="rc-deals-jump-link" data-rc-watch="">
+                <Figure value={d.tomb.amount.value} unit={d.tomb.amount.unit} amount={DEAL_AMOUNT_USD[d.id]} size="large" roll />
                 <span className="rc-t-small rc-deals-jump-who">{d.tomb.parties}</span>
               </a>
             </Column>
@@ -319,7 +339,7 @@ export function DealsChapter() {
         <Ink as="h2" id="rc-deals-book-title" tone="deep" className="rc-t-section rc-deals-book-h">
           {t('ax-deals-book-title-r3', { defaultValue: 'All transactions' })}
         </Ink>
-        <table className="rc-deals-table" aria-labelledby="rc-deals-book-title">
+        <table className="rc-deals-table" aria-labelledby="rc-deals-book-title" data-rc-watch="">
           <thead>
             <tr className="rc-t-axis">
               <th scope="col">{t('hb-deals-col-date', { defaultValue: 'Announced' })}</th>
@@ -331,8 +351,8 @@ export function DealsChapter() {
             </tr>
           </thead>
           <tbody>
-            {book.map((d) => (
-              <tr key={d.id}>
+            {book.map((d, i) => (
+              <tr key={d.id} style={{ '--i': i } as CSSProperties}>
                 <td className="rc-t-axis rc-deals-when">
                   <time dateTime={d.iso}>{d.tomb.date}</time>
                 </td>
@@ -342,7 +362,15 @@ export function DealsChapter() {
                   </CapLink>
                 </th>
                 <td className="rc-deals-num">
-                  <Figure value={d.tomb.amount.value} unit={d.tomb.amount.unit} amount={DEAL_AMOUNT_USD[d.id]} size="medium" />
+                  <Figure value={d.tomb.amount.value} unit={d.tomb.amount.unit} amount={DEAL_AMOUNT_USD[d.id]} size="medium" roll />
+                  {/* The row's rule, and on it the row's amount on the chapter's own scale: a run to its place, ending in a dot. */}
+                  <span className="rc-deals-rules" aria-hidden="true">
+                    <span className="rc-deals-rule" />
+                    <span className="rc-deals-at" style={{ '--at': placeOf(DEAL_AMOUNT_USD[d.id]) } as CSSProperties}>
+                      <span className="rc-deals-run" />
+                      <span className="rc-deals-dot" />
+                    </span>
+                  </span>
                 </td>
                 <td className="rc-t-small rc-deals-role">
                   {d.tomb.firm}, {d.tomb.role}

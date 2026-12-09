@@ -2036,7 +2036,25 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
             { root: scroller, threshold: 0.3 },
           )
         : null;
-    if (io) for (const el of track.querySelectorAll('.rc-draw')) io.observe(el);
+    // `data-rc-watch="edge"`: seen as soon as any part of it is in view. A ruler a decade wide or a ticket's pin can
+    // rest with less than 30% of its box on the screen, and would then stay unseen (its ticks or staff hidden) for as
+    // long as the reader stays there.
+    const edge =
+      typeof IntersectionObserver === 'function'
+        ? new IntersectionObserver(
+            (entries) => {
+              for (const en of entries)
+                if (en.isIntersecting) {
+                  en.target.setAttribute('data-rc-seen', '');
+                  edge?.unobserve(en.target);
+                }
+            },
+            { root: scroller, threshold: 0 },
+          )
+        : null;
+    if (io)
+      for (const el of track.querySelectorAll('.rc-draw, [data-rc-watch]'))
+        (el.getAttribute('data-rc-watch') === 'edge' && edge ? edge : io).observe(el);
     // The writing direction can change without a resize (a language switch): re-measure, positions are logical.
     const mo = new MutationObserver(() => {
       measure();
@@ -2080,6 +2098,7 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
       nativeListened.clear();
       ro.disconnect();
       io?.disconnect();
+      edge?.disconnect();
       mo.disconnect();
       stopMo.disconnect();
       scroller.removeEventListener('scroll', onScroll);

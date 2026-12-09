@@ -22,9 +22,11 @@ export interface TicketProps {
   /** Carry `rc-deal-<id>` on the amount so it travels to the deal's page. Default true; once per page. */
   travel?: boolean;
   className?: string;
+  /** Roll the amount in the first time it is seen (Figure `roll`); a page that stages its slips sets it. */
+  roll?: boolean;
 }
 
-export function Ticket({ deal, id, heading: H = 'h3', travel = true, className = '' }: TicketProps) {
+export function Ticket({ deal, id, heading: H = 'h3', travel = true, className = '', roll = false }: TicketProps) {
   const { t } = useTranslation('c-rmh-capital');
   const tb = deal.tomb;
   const uid = `rc-tk-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
@@ -46,6 +48,7 @@ export function Ticket({ deal, id, heading: H = 'h3', travel = true, className =
         id={`${uid}-amount`}
         className="rc-ticket-amount"
         size="medium"
+        roll={roll}
         value={tb.amount.value}
         unit={tb.amount.unit}
         amount={DEAL_AMOUNT_USD[deal.id]}
