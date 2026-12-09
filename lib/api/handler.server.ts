@@ -42,12 +42,12 @@
  */
 
 import { isInternalRequest } from '@/lib/api/internal-request.server';
-import { limitRequestBody, RequestBodyTooLargeError } from '@/lib/http-body.server';
 import { createHash } from 'node:crypto';
 import type { z } from 'zod';
 import { auth } from '@/lib/auth';
 import { measure } from '@/lib/otel/timing';
 import { hasSessionCookie } from '@/lib/session-cookie';
+import { isCrossSiteCookieMutation } from '@/lib/api/cross-site';
 import {
   responseCacheKey,
   responseCacheTtlMs,
@@ -60,6 +60,8 @@ import { isAppError, refusalBody } from '@/lib/errors/codes';
 import { currentTraceId } from '@/lib/otel/trace';
 import { recordCounter, recordError } from '@/lib/perf/process-metrics';
 import { normalizeRoute } from '@/lib/perf/route-label';
+import { limitRequestBody, readTextBodyLimited, RequestBodyTooLargeError } from '@/lib/http-body.server';
+import { DEFAULT_JSON_LIMIT } from '@/lib/request-limits';
 
 /* -------------------------------------------------------------------------- */
 /* Session                                                                    */
@@ -429,17 +431,26 @@ export interface HandlerOptions<
    * turning notifications off. Default false.
    */
   allowBanned?: boolean;
+  /**
+   * Other origins whose pages may call this route with the member's session cookie (a credentialed
+   * cross-origin request, e.g. the wiki's "Edit with AI"). Every other cross-origin mutation that carries the
+   * cookie is refused with a 403 (`'optional'`: served as anonymous) before the session is read; see
+   * `lib/api/cross-site.ts`. Read per request, so it may follow configuration.
+   */
+  trustedOrigins?: () => readonly string[];
   /** Zod schema for the JSON request body. Invalid/absent body → 400. */
   body?: B;
   /**
-   * Refuse a body larger than this many bytes with a 413. A declared `content-length`
-   * over the cap is refused before the body is read at all; a chunked body (no length)
-   * stops being read at the cap. That holds for the JSON `body` read here and for a
-   * handler that parses the body itself (`request.formData()` on a multipart upload,
-   * which otherwise buffers the whole body before any per-file size check can run):
-   * its `request` is a copy whose body errors past the cap, and the route answers 413
-   * whatever the handler made of the error. Set it where the schema cannot bound the
-   * payload (`z.unknown()`) and on every upload route.
+   * Refuse a body larger than this many bytes with a 413. Defaults to
+   * {@link DEFAULT_MAX_BODY_BYTES} (1 MB) for every body the wrapper reads itself (the JSON
+   * `body`, an idempotent route's body); set it to override that default, lower where the
+   * schema cannot bound the payload (`z.unknown()`), higher for a route whose JSON is
+   * legitimately larger. A declared `content-length` over the cap is refused before the body
+   * is read at all, and a chunked body (no length) is read as a stream that stops at the cap.
+   * An explicit cap also holds for a handler that parses the body itself (`request.formData()`
+   * on a multipart upload, which otherwise buffers the whole body before any per-file size
+   * check can run): its `request` is a copy whose body errors past the cap, and the route
+   * answers 413 whatever the handler made of the error. Set it on every upload route.
    */
   maxBodyBytes?: number;
   /** Zod schema for `?query=params`, parsed from a flat string record. */
@@ -585,6 +596,13 @@ export const notFound = (message = 'Not found') => apiError(message, 404);
 export const badRequest = (message = 'Invalid input') => apiError(message, 400);
 
 /**
+ * The body cap for a route that sets no `maxBodyBytes`: the JSON limit the hand-written
+ * readers already use (`lib/request-limits.ts`). Without a default, any route with a body
+ * schema buffered and `JSON.parse`d whatever it was sent, anonymous callers included.
+ */
+export const DEFAULT_MAX_BODY_BYTES = DEFAULT_JSON_LIMIT;
+
+/**
  * SHA-256 of the raw request body, for idempotency conflict detection.
  *
  * Kept here rather than imported from `idempotency.server` so the wrapper's
@@ -672,13 +690,24 @@ export function defineHandler<
     // Set when a `maxBodyBytes` cap stops a body mid-read; see step 3.
     let bodyOverflow = false;
     try {
+      /* 0. Cross-site cookie mutations ------------------------------------ */
+      // SameSite=Lax lets any *.rmhstudios.com page send the session cookie, and a
+      // text/plain body needs no preflight, so a cookie on a mutation is believed
+      // only from this origin (or one the route names). 'optional' routes serve
+      // such a request as anonymous instead of refusing it.
+      const crossSite =
+        mode !== 'none' &&
+        !isInternalRequest(request) &&
+        isCrossSiteCookieMutation(request, options.trustedOrigins?.() ?? []);
+      if (crossSite && mode !== 'optional') return forbidden();
+
       /* 1. Session ------------------------------------------------------- */
       let session: ApiSession = null;
       // perf: no session cookie (and Better Auth reads no other credential — see
       // lib/session-cookie.ts) means definitely signed out, so skip the session +
       // user lookup and customSession tier resolution. 'required'/'admin' then fall
       // through to the same 401 below; 'optional' gets null as before.
-      if (mode !== 'none' && hasSessionCookie(request.headers)) {
+      if (mode !== 'none' && !crossSite && hasSessionCookie(request.headers)) {
         // A transport/DB hiccup in the session lookup must not 500 a route that
         // tolerates anonymous callers — it degrades to "signed out" instead.
         // Timed as the `sess` Server-Timing phase.
@@ -757,6 +786,7 @@ export function defineHandler<
       // read would throw, and re-serializing the parsed object would hash a
       // different string than the client sent (key order, number formatting).
       let rawBodyText: string | null = null;
+      // An explicit cap also guards a route that reads its own body (a declared length only).
       if (
         options.maxBodyBytes &&
         Number(request.headers.get('content-length')) > options.maxBodyBytes
@@ -774,10 +804,14 @@ export function defineHandler<
           : request;
       const needsBody = Boolean(options.body) || (options.idempotent && userId);
       if (needsBody) {
-        rawBodyText = await bodyRequest.text().catch(() => null);
-        if (bodyOverflow) return apiError('Request body too large', 413);
-        if (options.maxBodyBytes && rawBodyText && Buffer.byteLength(rawBodyText, 'utf8') > options.maxBodyBytes) {
-          return apiError('Request body too large', 413);
+        // Streamed with a running byte count: a chunked body has no length to check up
+        // front, and `request.text()` would buffer all of it before any check ran. The
+        // default cap applies only here, to the bodies the wrapper itself reads.
+        try {
+          rawBodyText = await readTextBodyLimited(bodyRequest, options.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES);
+        } catch (err) {
+          if (bodyOverflow || err instanceof RequestBodyTooLargeError) return apiError('Request body too large', 413);
+          rawBodyText = null;
         }
       }
 

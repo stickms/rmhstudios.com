@@ -20,7 +20,9 @@ export async function readRequestBodyLimited(request: Request, maxBytes: number)
       if (done) break;
       total += value.byteLength;
       if (total > maxBytes) {
-        await reader.cancel('request body too large');
+        // Not awaited: on one branch of a tee (a cloned request) the cancel settles only once the other branch is
+        // cancelled too, so awaiting it would hang the refusal. The source is told at once either way.
+        reader.cancel('request body too large').catch(() => {});
         throw new RequestBodyTooLargeError(maxBytes);
       }
       chunks.push(value);
@@ -80,4 +82,23 @@ export function limitRequestBody(request: Request, maxBytes: number, onOverflow?
 
 export async function readTextBodyLimited(request: Request, maxBytes: number): Promise<string> {
   return new TextDecoder().decode(await readRequestBodyLimited(request, maxBytes));
+}
+
+/**
+ * Read a request's body through a clone, under the same ceiling, and leave the request itself readable. For a
+ * wrapper that must bound a body its handler reads later (`request.json()` in a route file): the clone stops at the
+ * ceiling, so the bytes the original keeps for its reader are bounded by it too. Throws `RequestBodyTooLargeError`
+ * past the ceiling; `''` for a request with no body.
+ */
+export async function peekTextBodyLimited(request: Request, maxBytes: number): Promise<string> {
+  const declared = Number(request.headers.get('content-length') ?? 0);
+  if (Number.isFinite(declared) && declared > maxBytes) throw new RequestBodyTooLargeError(maxBytes);
+  if (!request.body) return '';
+  try {
+    return await readTextBodyLimited(request.clone(), maxBytes);
+  } catch (err) {
+    // Over the cap the request is refused unread: cancel its branch as well, so the tee stops pulling the source.
+    if (err instanceof RequestBodyTooLargeError) request.body?.cancel().catch(() => {});
+    throw err;
+  }
 }

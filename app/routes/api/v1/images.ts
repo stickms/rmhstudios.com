@@ -147,7 +147,8 @@ export const Route = createFileRoute('/api/v1/images')({
           },
           // Image upload is heavy (decode + WebP re-encode + object store), so
           // it draws down the per-key daily quota faster than a cheap read.
-          { scope: 'write:media', cost: 8 },
+          // The wrapper's 1 MB body default is for JSON; an image is up to MEDIA_MAX_BYTES plus its multipart frame.
+          { scope: 'write:media', cost: 8, maxBodyBytes: MEDIA_MAX_BYTES + 64 * 1024 },
         ),
     },
   },

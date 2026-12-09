@@ -192,6 +192,158 @@ describe('validation', () => {
   });
 });
 
+describe('body size', () => {
+  const schema = z.object({ q: z.array(z.number()) });
+
+  /** A chunked body (no Content-Length) streamed in 64 KB pieces, recording how much was pulled. */
+  function streamed(totalBytes: number) {
+    const chunk = new TextEncoder().encode('0,'.repeat(32 * 1024));
+    let sent = 0;
+    let cancelled = false;
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('{"q":['));
+      },
+      pull(controller) {
+        if (sent >= totalBytes) {
+          controller.enqueue(new TextEncoder().encode('0]}'));
+          controller.close();
+          return;
+        }
+        sent += chunk.byteLength;
+        controller.enqueue(chunk);
+      },
+      cancel() {
+        cancelled = true;
+      },
+    });
+    const request = new Request('https://rmhstudios.com/api/test', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'cf-connecting-ip': `${Math.random()}`, cookie: COOKIE },
+      body,
+      duplex: 'half',
+    } as RequestInit);
+    return { request, pulled: () => sent, cancelled: () => cancelled };
+  }
+
+  it('refuses a chunked body past the 1 MB default with a 413, without reading the rest', async () => {
+    const run = vi.fn(async () => Response.json({ ok: true }));
+    const h = defineHandler({ auth: 'none', body: schema }, run);
+    const s = streamed(20 * 1024 * 1024);
+    const res = await h({ params: {}, request: s.request });
+    expect(res.status).toBe(413);
+    await expect(res.json()).resolves.toEqual({ error: 'Request body too large' });
+    expect(run).not.toHaveBeenCalled();
+    expect(s.pulled()).toBeLessThan(2 * 1024 * 1024);
+    expect(s.cancelled()).toBe(true);
+  });
+
+  it('refuses a declared Content-Length past the default before reading', async () => {
+    const h = defineHandler({ auth: 'none', body: schema }, async () => Response.json({ ok: true }));
+    const res = await h({
+      params: {},
+      request: new Request('https://rmhstudios.com/api/test', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'content-length': String(5_000_000) },
+        body: '{"q":[1]}',
+      }),
+    });
+    expect(res.status).toBe(413);
+  });
+
+  it('honours a larger maxBodyBytes and a smaller one', async () => {
+    const big = defineHandler({ auth: 'none', body: schema, maxBodyBytes: 4 * 1024 * 1024 }, async ({ body }) =>
+      Response.json({ n: body.q.length }),
+    );
+    const ok = await big({ params: {}, request: streamed(1_500_000).request });
+    expect(ok.status).toBe(200);
+
+    const small = defineHandler({ auth: 'none', body: schema, maxBodyBytes: 1024 }, async () =>
+      Response.json({ ok: true }),
+    );
+    expect((await small({ params: {}, request: streamed(4096).request })).status).toBe(413);
+  });
+
+  it('leaves a route that reads its own body alone (no body schema, no explicit cap)', async () => {
+    const h = defineHandler({ auth: 'none' }, async ({ request }) =>
+      Response.json({ bytes: (await request.arrayBuffer()).byteLength }),
+    );
+    const res = await h({ params: {}, request: streamed(1_500_000).request });
+    expect(res.status).toBe(200);
+    expect((await res.json()).bytes).toBeGreaterThan(1_500_000);
+  });
+});
+
+describe('cross-site cookie mutations', () => {
+  const send = (headers: Record<string, string>, method = 'POST') =>
+    new Request('https://rmhstudios.com/api/test', {
+      method,
+      headers: { 'cf-connecting-ip': `${Math.random()}`, cookie: COOKIE, ...headers },
+      ...(method === 'GET' ? {} : { body: '{"name":"x"}' }),
+    });
+  const schema = z.object({ name: z.string() });
+
+  it('refuses a cookie-carrying POST from another site or a sibling subdomain, before the session is read', async () => {
+    const run = vi.fn(async () => Response.json({ ok: true }));
+    const h = defineHandler({ body: schema }, run);
+    for (const headers of [
+      { 'sec-fetch-site': 'same-site', origin: 'https://cdn.rmhstudios.com', 'content-type': 'text/plain' },
+      { 'sec-fetch-site': 'cross-site', origin: 'https://evil.example' },
+      { origin: 'https://evil.example' },
+      { origin: 'null' },
+    ]) {
+      const res = await h({ params: {}, request: send(headers) });
+      expect(res.status).toBe(403);
+    }
+    expect(run).not.toHaveBeenCalled();
+    expect(getSession).not.toHaveBeenCalled();
+  });
+
+  it('serves the site itself, a user-initiated request and a non-browser caller as before', async () => {
+    const h = defineHandler({ body: schema }, async ({ userId }) => Response.json({ userId }));
+    for (const headers of [
+      { 'sec-fetch-site': 'same-origin', origin: 'https://rmhstudios.com' },
+      { 'sec-fetch-site': 'none' },
+      { 'sec-fetch-site': 'same-site', origin: 'https://www.rmhstudios.com' },
+      { origin: 'https://rmhstudios.com' },
+      {},
+    ]) {
+      const res = await h({ params: {}, request: send(headers) });
+      expect(res.status).toBe(200);
+    }
+  });
+
+  it('lets a route name another origin it serves with the session', async () => {
+    const h = defineHandler(
+      { body: schema, trustedOrigins: () => ['https://wiki.rmhstudios.com'] },
+      async () => Response.json({ ok: true }),
+    );
+    const ok = await h({ params: {}, request: send({ 'sec-fetch-site': 'same-site', origin: 'https://wiki.rmhstudios.com' }) });
+    expect(ok.status).toBe(200);
+    const other = await h({ params: {}, request: send({ 'sec-fetch-site': 'same-site', origin: 'https://cdn.rmhstudios.com' }) });
+    expect(other.status).toBe(403);
+  });
+
+  it('serves an optional route anonymously instead, and leaves GET and cookie-less requests alone', async () => {
+    const optional = defineHandler({ auth: 'optional' }, async ({ userId }) => Response.json({ userId }));
+    const res = await optional({ params: {}, request: send({ 'sec-fetch-site': 'cross-site', origin: 'https://evil.example' }) });
+    expect(res.status).toBe(200);
+    await expect(res.json()).resolves.toEqual({ userId: null });
+
+    const read = defineHandler({}, async ({ userId }) => Response.json({ userId }));
+    const get = await read({ params: {}, request: send({ 'sec-fetch-site': 'cross-site' }, 'GET') });
+    expect(get.status).toBe(200);
+
+    const anon = defineHandler({ auth: 'none' }, async () => Response.json({ ok: true }));
+    const noCookie = new Request('https://rmhstudios.com/api/test', {
+      method: 'POST',
+      headers: { 'sec-fetch-site': 'cross-site', origin: 'https://evil.example' },
+      body: '{}',
+    });
+    expect((await anon({ params: {}, request: noCookie })).status).toBe(200);
+  });
+});
+
 describe('rate limiting', () => {
   it('429s past the limit with a Retry-After header', async () => {
     const h = defineHandler(

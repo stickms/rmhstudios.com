@@ -26,9 +26,11 @@ import { prisma } from '@/lib/prisma.server';
 import { recordUsage } from '@/lib/api/usage.server';
 import type { Tier } from '@/lib/entitlements';
 import { sandboxResponse } from '@/lib/api/test-mode';
-import { ipAllowed } from '@/lib/api/ip-allowlist';
+import { ipAllowed, rateLimitAddress } from '@/lib/api/ip-allowlist';
 import { recordKeyRefusal } from '@/lib/api/key-refusals.server';
 import { effectiveRateLimit } from '@/lib/admin/api-keys';
+import { peekTextBodyLimited, RequestBodyTooLargeError } from '@/lib/http-body.server';
+import { DEFAULT_JSON_LIMIT } from '@/lib/request-limits';
 
 interface LimitResult {
   allowed: boolean;
@@ -103,6 +105,12 @@ export interface ApiHandlerOptions {
    * counts one request. Integer ≥ 1.
    */
   cost?: number;
+  /**
+   * Largest request body this endpoint accepts, in bytes (default `DEFAULT_JSON_LIMIT`, 1 MB). Checked as a
+   * stream before the handler runs, so a chunked body is cut off at the cap instead of being buffered whole by
+   * the handler's own `request.json()`. Raise it only for an upload route.
+   */
+  maxBodyBytes?: number;
 }
 
 // Per-key DAILY quota (request units). Programmatic clients get a firm ceiling —
@@ -172,7 +180,8 @@ export async function withDeveloperApi(
 
   // 1. Coarse IP gate *before* auth, so invalid-key floods / credential stuffing
   // can't hammer the DB. Valid traffic is governed by the per-key limit below.
-  const ipGate = await limit(`dev-api-ip:${getClientIp(request)}`, 300, 60_000);
+  // Keyed on the address's /64 for IPv6, so rotating addresses inside one allocation does not reset the gate.
+  const ipGate = await limit(`dev-api-ip:${rateLimitAddress(getClientIp(request))}`, 300, 60_000);
   if (!ipGate.allowed) {
     return pre.error('rate_limited', 'Too many requests from this address.', 429, {
       'Retry-After': String(ipGate.retryAfter),
@@ -264,6 +273,23 @@ export async function withDeveloperApi(
     );
   }
 
+  // 4a. Body size. Read through a clone, so the handler still reads the request itself; the clone stops at the
+  // cap, which bounds what the request holds for that later read too. The text is reused below (test mode, the
+  // idempotency hash) instead of a second, unbounded `request.clone()` read.
+  let bodyText = '';
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    const cap = options.maxBodyBytes ?? DEFAULT_JSON_LIMIT;
+    try {
+      bodyText = await peekTextBodyLimited(request, cap);
+    } catch (err) {
+      if (err instanceof RequestBodyTooLargeError) {
+        recordUsage(auth.keyId, cost, 413);
+        return res.error('payload_too_large', `Request body is larger than ${cap} bytes.`, 413);
+      }
+      // An aborted upload: the handler's own read fails the same way it always did.
+    }
+  }
+
   const ctx: ApiContext = {
     userId: auth.userId,
     tier: auth.tier,
@@ -280,8 +306,12 @@ export async function withDeveloperApi(
   // for writes. Same auth, scope, and rate limits as a live key.
   if (auth.testMode) {
     let reqBody: unknown = null;
-    if (request.method !== 'GET' && request.method !== 'HEAD') {
-      reqBody = await request.clone().json().catch(() => null);
+    if (bodyText) {
+      try {
+        reqBody = JSON.parse(bodyText);
+      } catch {
+        reqBody = null;
+      }
     }
     const sandbox = sandboxResponse(request.method, new URL(request.url).pathname, reqBody, () =>
       randomBytes(8).toString('hex'),
@@ -301,7 +331,6 @@ export async function withDeveloperApi(
     if (idemKey.length > 255) {
       return res.error('invalid_request', 'Idempotency-Key must be at most 255 characters.', 400);
     }
-    const bodyText = await request.clone().text();
     requestHash = createHash('sha256')
       .update(`${request.method}:${new URL(request.url).pathname}:${bodyText}`)
       .digest('hex');

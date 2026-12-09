@@ -185,7 +185,7 @@ Conventions:
   `withRateLimit(request, policy)` from `@/lib/rate-limit`, which derives the
   key via `getClientIp` internally so no route can key on the wrong request
   field. Named policies: `read`/`write`/`ai`/`upload`/`auth`; pass
-  `{ scope: 'user' }` for a per-user+IP bucket, or
+  `{ scope: 'user' }` for a per-user bucket (keyed on the member, not the address), or
   `{ limit, windowMs, prefix }` for a bespoke one.
 - **Rate limiter caveat:** `lib/rate-limit.ts` is in-memory and per-process,
   and every limit is multiplied by `RATE_LIMIT_MULTIPLIER` (default 4). It

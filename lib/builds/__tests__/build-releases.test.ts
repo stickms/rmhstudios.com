@@ -109,6 +109,7 @@ vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: (...a: unknown[]) => g
 vi.mock('@/lib/rmhcode-auth', () => ({
   getAuthenticatedUser: async (request: Request) => {
     const token = request.headers.get('X-RMHCode-Token');
+    if (token === 'pace-token') return { id: 'pace' };
     return token === 'owner-token' ? { id: 'owner' } : token === 'other-token' ? { id: 'other' } : null;
   },
 }));
@@ -230,18 +231,20 @@ describe('publishing a release', () => {
   });
 
   it('rate-limits a member to 10 publishes an hour (before the site-wide multiplier)', async () => {
+    // Its own member and build, so the other tests' owner keeps a fresh bucket.
+    addBuild('pb', 'PUBLIC', 'pace');
     const allowed = 10 * RATE_LIMIT_MULTIPLIER;
     let last = 0;
     for (let i = 0; i <= allowed; i++) {
-      // The bucket is per member and address: keep the address fixed.
+      // The bucket is per member: a new address on every request does not open a new one.
       const res = await collection.handlers.POST!({
-        params: { id: 'b1' },
-        request: new Request('https://rmhstudios.com/api/user-builds/b1/releases', {
+        params: { id: 'pb' },
+        request: new Request('https://rmhstudios.com/api/user-builds/pb/releases', {
           method: 'POST',
           headers: {
             'content-type': 'application/json',
-            'cf-connecting-ip': '203.0.113.9',
-            'X-RMHCode-Token': 'owner-token',
+            'cf-connecting-ip': `203.0.113.${i % 250}`,
+            'X-RMHCode-Token': 'pace-token',
           },
           body: JSON.stringify({ version: `r${i}` }),
         }),
@@ -250,6 +253,16 @@ describe('publishing a release', () => {
     }
     expect(last).toBe(429);
     expect(db.versions).toHaveLength(allowed);
+    // Another member is not held by it.
+    expect(
+      (
+        await call(
+          collection.handlers.POST!,
+          { id: 'b1' },
+          { method: 'POST', token: 'owner-token', body: { version: 'x1' } },
+        )
+      ).status,
+    ).toBe(201);
   });
 
   it('answers 404 for an unknown build, and 404 (not 403) to a stranger on a private build', async () => {
