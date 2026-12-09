@@ -341,6 +341,7 @@ export const USER_TEXT_EXEMPT: Readonly<Record<string, string>> = {
     'a Log is written by the studio, not by members; the markup moved out of the blog route unchanged, which this scan never reached',
   'components/creator/TierEditor.tsx': '`description` here is the site-written preset copy for a tier template',
   'components/feed/HubLinkRow.tsx': 'description is the site-written hub row copy',
+  'components/rmh-cars/StatusPage.tsx': '`description` is the translated sign-in or error copy the Cars pages pass in',
   'components/feed/PageLayout.tsx': 'description is the page subtitle passed in by site pages',
   'components/feed/compose/ComposerRow.tsx': 'layout wrapper; its text field is MentionTextarea (listed)',
   'components/feed/group-chat/GroupNotificationSetting.tsx': 'description is the site-written setting hint',
