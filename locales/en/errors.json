@@ -177,6 +177,7 @@
   "postUnlockToDraft": "Unlock this post to draft a reply.",
   "predictionNotEnoughShares": "You do not hold that many shares",
   "predictionPriceMoved": "The price moved while you were trading. Check the new quote and try again",
+  "priceChanged": "The price changed. Check the new price and try again",
   "puzzleAlreadyStarted": "Players have already played this puzzle, so it cannot be replaced",
   "puzzleChanged": "This puzzle changed since you opened it. Reload to see it",
   "puzzleReportNotPlayed": "Finish this puzzle before reporting it",

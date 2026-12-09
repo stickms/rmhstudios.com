@@ -13,7 +13,8 @@ import { deriveAppliedTheme, type ThemeTokens, type UserThemeView } from '@/lib/
 import { ThemeEditor } from './ThemeEditor';
 import { ThemeMiniShell } from './ThemeMiniShell';
 import { SettingsPageBody, SettingsSection } from '@/components/settings/SettingsSection';
-import { api } from '@/lib/contract/client';
+import { api, errorField } from '@/lib/contract/client';
+import { useRefusalText } from '@/components/errors/useRefusalText';
 import { buyThemeApi, listMyThemesApi, themeShopApi } from '@/lib/themes/themes.contract';
 
 function PriceChip({ coins }: { coins: number | null }) {
@@ -40,6 +41,7 @@ export function ThemeStudio({
   isMember: boolean;
 }) {
   const { t } = useTranslation('theme-studio');
+  const refusalText = useRefusalText();
   const [mine, setMine] = useState(initialMine);
   const [shop, setShop] = useState(initialShop);
   const [owned, setOwned] = useState(initialOwned);
@@ -76,7 +78,8 @@ export function ThemeStudio({
 
   async function buy(theme: UserThemeView) {
     try {
-      await api(buyThemeApi, { params: { id: theme.id } });
+      // The price on the card: the server charges it or nothing (409 PRICE_CHANGED with the current price).
+      await api(buyThemeApi, { params: { id: theme.id }, body: { expectedPrice: theme.priceCoins ?? 0 } });
       setShop((prev) =>
         prev.map((s) => (s.id === theme.id ? { ...s, owned: true, sales: s.sales + 1 } : s)),
       );
@@ -85,6 +88,13 @@ export function ThemeStudio({
       );
       toast.success(t('bought', { defaultValue: 'Theme purchased — it is in your inventory' }));
     } catch (e) {
+      // The author changed the price: show the new one on the card, nothing was charged.
+      const current = errorField<number | null>(e, 'price');
+      if (errorField<string>(e, 'code') === 'PRICE_CHANGED') {
+        setShop((prev) => prev.map((s) => (s.id === theme.id ? { ...s, priceCoins: current ?? null } : s)));
+        toast.error(refusalText(e));
+        return;
+      }
       toast.error(
         e instanceof Error && e.message === 'INSUFFICIENT_COINS'
           ? t('insufficient', { defaultValue: "You don't have enough coins" })

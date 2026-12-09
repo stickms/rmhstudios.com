@@ -306,6 +306,12 @@ function sentence(t: Translate, code: ErrorCode, p: Record<string, string | numb
       return t('tipRecipientNotFound', { ns: 'errors', defaultValue: 'Recipient not found', ...p });
     case 'COINS_NOT_ENOUGH':
       return t('coinsNotEnough', { ns: 'errors', defaultValue: 'Not enough coins', ...p });
+    case 'PRICE_CHANGED':
+      return t('priceChanged', {
+        ns: 'errors',
+        defaultValue: 'The price changed. Check the new price and try again',
+        ...p,
+      });
     case 'BUILD_NOT_FOUND':
       return t('buildNotFound', { ns: 'errors', defaultValue: 'Build not found', ...p });
     case 'BUILD_RELEASE_OWNER_ONLY':

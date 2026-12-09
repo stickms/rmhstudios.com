@@ -25,7 +25,13 @@ interface Row {
 const h = vi.hoisted(() => ({
   rows: [] as Row[],
   findManyArgs: [] as unknown[],
-  posts: [] as { id: string; content: string }[],
+  posts: [] as {
+    id: string;
+    content: string;
+    userId?: string;
+    unlockPrice?: number | null;
+    unlocks?: { id: string }[];
+  }[],
   created: [] as Record<string, unknown>[],
 }));
 
@@ -167,6 +173,23 @@ describe('listMyReports', () => {
       canWithdraw: true,
       target: { kind: 'rmhark', available: true, name: 'buy cheap watches now', href: '/thread/p1' },
     });
+  });
+
+  it('never shows the start of a paid post the reporter has not unlocked, but keeps its link', async () => {
+    h.posts = [{ id: 'p1', content: 'the paid secret', userId: 'bob', unlockPrice: 50, unlocks: [] }];
+    h.rows = [row({})];
+    const [item] = (await listMyReports('alice', { now: NOW })).items;
+    expect(item!.target).toEqual({ kind: 'rmhark', available: true, name: null, href: '/thread/p1' });
+    expect(JSON.stringify(item)).not.toContain('paid secret');
+  });
+
+  it('shows a paid post’s text to a reporter who unlocked it, and to its author', async () => {
+    h.posts = [{ id: 'p1', content: 'the paid secret', userId: 'bob', unlockPrice: 50, unlocks: [{ id: 'u1' }] }];
+    h.rows = [row({})];
+    expect((await listMyReports('alice', { now: NOW })).items[0]!.target.name).toBe('the paid secret');
+
+    h.posts = [{ id: 'p1', content: 'the paid secret', userId: 'alice', unlockPrice: 50, unlocks: [] }];
+    expect((await listMyReports('alice', { now: NOW })).items[0]!.target.name).toBe('the paid secret');
   });
 
   it('labels a post the reporter can no longer see as unavailable, with no text or link', async () => {

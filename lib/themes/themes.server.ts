@@ -20,6 +20,13 @@ const FEE_RATE = 0.1; // 10% burned, mirrors storefront
 
 export class ThemeError extends Error {}
 
+/** The theme's price is not the one the buyer was shown; nothing was charged. Carries the current price. */
+export class ThemePriceChanged extends ThemeError {
+  constructor(readonly price: number | null) {
+    super('PRICE_CHANGED');
+  }
+}
+
 const inventoryItemId = (themeId: string) => `user:${themeId}`;
 
 /**
@@ -175,20 +182,33 @@ export interface BuyResult {
   balance: number;
 }
 
-export async function buyTheme(buyerId: string, id: string): Promise<BuyResult> {
+/**
+ * Buy a published theme. `expectedPrice` is the price the buyer was shown: an author can republish a theme at a new
+ * price (and the shop is cached publicly), so the price is read again under a row lock inside the transaction and a
+ * different one charges nothing ({@link ThemePriceChanged}).
+ */
+export async function buyTheme(buyerId: string, id: string, expectedPrice: number): Promise<BuyResult> {
   const theme = await prisma.userTheme.findUnique({
     where: { id },
     select: { authorId: true, status: true, priceCoins: true, name: true },
   });
   if (!theme || theme.status !== 'PUBLISHED' || theme.priceCoins == null) throw new ThemeError('NOT_FOR_SALE');
   if (theme.authorId === buyerId) throw new ThemeError('OWN_THEME');
+  if (theme.priceCoins !== expectedPrice) throw new ThemePriceChanged(theme.priceCoins);
   if (await isOwned(buyerId, id)) throw new ThemeError('ALREADY_OWNED');
 
-  const price = theme.priceCoins;
+  const price = expectedPrice;
   const payout = price - Math.floor(price * FEE_RATE);
 
   try {
     return await prisma.$transaction(async (tx) => {
+      // Read again under a row lock, so a republish racing this buy waits for it: the charge is the price the buyer
+      // was shown or nothing.
+      const [row] = await tx.$queryRaw<{ priceCoins: number | null; status: string }[]>`
+        SELECT "priceCoins", "status"::text AS "status" FROM "user_theme" WHERE "id" = ${id} FOR UPDATE`;
+      if (!row || row.status !== 'PUBLISHED' || row.priceCoins == null) throw new ThemeError('NOT_FOR_SALE');
+      if (row.priceCoins !== expectedPrice) throw new ThemePriceChanged(row.priceCoins);
+
       // One transfer replaces the debit/credit pair AND the two ledger rows it
       // used to write. Those rows double-counted the buyer: they recorded the
       // buyer as sender of `payout` *and* as recipient of `-price`, so summing

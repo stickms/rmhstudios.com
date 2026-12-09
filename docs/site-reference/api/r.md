@@ -149,7 +149,7 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/rmharks/:id/quotes` | `GET` | `lib/feed/api/rmharks.$id.quotes.server.ts` |
 | `/api/rmharks/:id/react` | `POST` | `lib/feed/api/rmharks.$id.react.server.ts` |
 | `/api/rmharks/:id/repost` | `GET` `POST` | `lib/feed/api/rmharks.$id.repost.server.ts` |
-| `/api/rmharks/:id/similar` | `GET` | `app/routes/api/rmharks/$id/similar.ts` |
+| `/api/rmharks/:id/similar` | `GET` | `lib/feed/api/rmharks.$id.similar.server.ts` |
 | `/api/rmharks/:id/summary` | `GET` | `lib/feed/api/rmharks.$id.summary.server.ts` |
 | `/api/rmharks/:id/take` | `GET` `POST` | `lib/feed/api/rmharks.$id.take.server.ts` |
 | `/api/rmharks/:id/trade` | `GET` | `lib/feed/api/rmharks.$id.trade.server.ts` |

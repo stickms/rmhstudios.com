@@ -5,6 +5,9 @@
  *      blocked by them) still got their posts here. It now answers empty.
  *  11. The profile's copy of the quote-card mapper returned the quoted post's text
  *      for any original, and ignored `deletedAt`. It uses the shared rule now.
+ *
+ * And an account in its deletion grace period is hidden at once, as its profile
+ * is: its posts tab answers empty to everyone but the member themselves.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -12,6 +15,8 @@ const h = vi.hoisted(() => ({
   blocked: [] as string[],
   original: null as Record<string, unknown> | null,
   userFindCalls: 0,
+  viewer: 'viewer',
+  deletionScheduledAt: null as Date | null,
 }));
 
 vi.mock('@/lib/auth', () => ({
@@ -19,7 +24,7 @@ vi.mock('@/lib/auth', () => ({
     api: {
       getSession: async () => ({
         user: {
-          id: 'viewer',
+          id: h.viewer,
         },
         session: {},
       }),
@@ -77,6 +82,7 @@ vi.mock('@/lib/prisma.server', () => {
           h.userFindCalls += 1;
           return {
             id: 'author',
+            deletionScheduledAt: h.deletionScheduledAt,
           };
         },
       },
@@ -154,6 +160,8 @@ const original = (over: Record<string, unknown> = {}) => ({
 beforeEach(() => {
   h.blocked = [];
   h.original = null;
+  h.viewer = 'viewer';
+  h.deletionScheduledAt = null;
 });
 
 describe('profile own posts: blocks (item 13)', () => {
@@ -163,6 +171,18 @@ describe('profile own posts: blocks (item 13)', () => {
   it('answers empty when the viewer and the author have a block between them', async () => {
     h.blocked = ['author'];
     expect((await load()).items).toEqual([]);
+  });
+});
+
+describe('profile own posts: deletion grace period', () => {
+  it('answers empty to another viewer while the author’s deletion is scheduled', async () => {
+    h.deletionScheduledAt = new Date();
+    expect((await load()).items).toEqual([]);
+  });
+  it('still serves the member their own posts', async () => {
+    h.deletionScheduledAt = new Date();
+    h.viewer = 'author';
+    expect((await load()).items).toHaveLength(1);
   });
 });
 

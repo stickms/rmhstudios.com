@@ -53,6 +53,8 @@ const db = vi.hoisted(() => ({
     fee: number;
   }[],
   seq: 0,
+  /** Members inside the post-recovery hold (an `account.recovery.completed` audit row in the last 72 hours). */
+  recovered: new Set<string>(),
 }));
 
 const key = (u: string, g: string, i: number, f: boolean) => `${u}|${g}|${i}|${f}`;
@@ -363,6 +365,12 @@ const prismaMock = vi.hoisted(() => {
         };
       },
     },
+    adminAuditLog: {
+      findFirst: async ({ where }: { where: { action: string; targetId: string } }) =>
+        where.action === 'account.recovery.completed' && db.recovered.has(where.targetId)
+          ? { createdAt: new Date() }
+          : null,
+    },
     $executeRaw: async () => 0,
   };
   // Serialised, with rollback: restore the snapshot if the callback throws.
@@ -435,6 +443,7 @@ vi.mock('@/lib/economy/ledger.server', async () => {
 });
 
 import { buyCard, cancelBuyOrder, cancelCard, listCard, MarketError, placeBuyOrder } from '@/lib/listings/card.server';
+import { isAppError } from '@/lib/errors/codes';
 
 const SELLER = 'seller';
 const BUYER = 'buyer';
@@ -459,6 +468,7 @@ beforeEach(() => {
   db.balances.clear();
   db.ledger.length = 0;
   db.seq = 0;
+  db.recovered.clear();
   db.users.set(SELLER, {
     createdAt: OLD,
     xp: 100 * 9,
@@ -570,6 +580,19 @@ describe('listCard', () => {
         ),
       ),
     ).toBe('NOT_TRADABLE');
+  });
+});
+
+describe('listCard and the post-recovery hold', () => {
+  it('refuses a held seller with RECOVERY_HOLD, and the card stays in the stack', async () => {
+    db.recovered.add(SELLER);
+    const err = await listCard(input()).then(
+      () => null,
+      (e: unknown) => e,
+    );
+    expect(isAppError(err) && err.code).toBe('RECOVERY_HOLD');
+    expect(stack(SELLER)).toBe(2);
+    expect(db.listings.size).toBe(0);
   });
 });
 

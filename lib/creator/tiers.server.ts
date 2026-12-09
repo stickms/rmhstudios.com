@@ -54,7 +54,9 @@ export interface TierInput {
 export class TierError extends Error {
   constructor(
     message: string,
-    public readonly code: 'INVALID' | 'NOT_FOUND' | 'SELF' | 'INSUFFICIENT_COINS',
+    public readonly code: 'INVALID' | 'NOT_FOUND' | 'SELF' | 'INSUFFICIENT_COINS' | 'PRICE_CHANGED',
+    /** For `PRICE_CHANGED`: the tier's current price. */
+    public readonly price?: number,
   ) {
     super(message);
     this.name = 'TierError';
@@ -214,11 +216,16 @@ export async function saveTiers(creatorId: string, tiers: TierInput[]): Promise<
  *
  * Throws {@link TierError} on self-join, unknown/inactive tier, or insufficient
  * coins.
+ *
+ * `expectedPrice` is the price the supporter was shown. `saveTiers` reprices a
+ * tier in place, so the price is read again under a row lock inside the
+ * transaction and a different one charges nothing (`PRICE_CHANGED`).
  */
 export async function joinTier(
   supporterId: string,
   creatorId: string,
   tierId: string,
+  expectedPrice: number,
 ): Promise<{ expiresAt: Date; priceCoins: number; tierName: string }> {
   if (supporterId === creatorId) {
     throw new TierError('You cannot support yourself', 'SELF');
@@ -228,11 +235,23 @@ export async function joinTier(
     where: { id: tierId, creatorId, active: true },
   });
   if (!tier) throw new TierError('That tier is not available', 'NOT_FOUND');
-  const price = tier.priceCoins;
+  if (tier.priceCoins !== expectedPrice) {
+    throw new TierError('The price changed', 'PRICE_CHANGED', tier.priceCoins);
+  }
+  const price = expectedPrice;
 
   const now = new Date();
   try {
     const expiresAt = await prisma.$transaction(async (tx) => {
+      // Read again under a row lock, so a reprice racing this join waits for it: the charge is the price the
+      // supporter was shown or nothing.
+      const [row] = await tx.$queryRaw<{ priceCoins: number; active: boolean; creatorId: string }[]>`
+        SELECT "priceCoins", "active", "creatorId" FROM "creator_tier" WHERE "id" = ${tierId} FOR UPDATE`;
+      if (!row || !row.active || row.creatorId !== creatorId) {
+        throw new TierError('That tier is not available', 'NOT_FOUND');
+      }
+      if (row.priceCoins !== expectedPrice) throw new TierError('The price changed', 'PRICE_CHANGED', row.priceCoins);
+
       await transferCoins(supporterId, creatorId, price, {
         tx,
         type: 'MEMBERSHIP',

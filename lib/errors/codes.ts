@@ -566,6 +566,11 @@ export const ERROR_CODES = {
     i18n: 'errors:coinsNotEnough',
     text: 'Not enough coins',
   },
+  PRICE_CHANGED: {
+    http: 409,
+    i18n: 'errors:priceChanged',
+    text: 'The price changed. Check the new price and try again',
+  },
 
   // --- builds ---------------------------------------------------
   BUILD_NOT_FOUND: {

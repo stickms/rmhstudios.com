@@ -7,7 +7,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { useSession } from '@/components/Providers';
 import { useOptimisticAction } from '@/hooks/useOptimisticAction';
 import type { ProfileData } from '@/components/profile/profile-types';
-import { api } from '@/lib/contract/client';
+import { api, errorField } from '@/lib/contract/client';
 import { notifyFollowChanged } from '@/lib/discovery/margin-query';
 import { toggleFollowApi } from '@/lib/profile/follow.contract';
 import { sendMessageApi } from '@/lib/messages/messages.contract';
@@ -71,6 +71,10 @@ export function useProfileActions(
         params: {
           id: profile.id,
         },
+        // The price on the card: the server charges it or nothing (409 PRICE_CHANGED with the current price).
+        body: {
+          expectedPrice: profile.membershipPriceCoins ?? 0,
+        },
       });
       setProfile(applyMembershipJoined);
       toast.success(
@@ -79,6 +83,11 @@ export function useProfileActions(
         }),
       );
     } catch (e) {
+      // The creator changed the price: show the new one on the card, nothing was charged.
+      const current = errorField<number>(e, 'price');
+      if (errorField<string>(e, 'code') === 'PRICE_CHANGED' && typeof current === 'number') {
+        setProfile((prev) => (prev ? { ...prev, membershipPriceCoins: current } : prev));
+      }
       toast.error(
         refusalText.maybe(e) ||
           t('membership-failed', {

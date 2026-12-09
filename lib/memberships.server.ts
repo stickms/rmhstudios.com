@@ -43,17 +43,32 @@ export async function getMembershipStatus(
 
 export type JoinResult =
   | { ok: true; expiresAt: string; newBalance: number }
-  | { ok: false; error: string; status: number };
+  | { ok: false; error: string; status: number }
+  /** The creator's price is not the one the supporter was shown: nothing was charged. */
+  | { ok: false; priceChanged: true; price: number; status: 409 };
+
+/** Thrown inside the transaction when the stored price is not the one the supporter saw; it rolls the charge back. */
+class PriceChanged extends Error {
+  constructor(readonly price: number) {
+    super('PRICE_CHANGED');
+  }
+}
 
 /**
  * Join or renew a coin-funded membership: debit the supporter, credit the
  * creator, record the ledger entry, and extend the membership by 30 days. The
  * debit uses a conditional atomic decrement (WHERE coins >= price) so
  * concurrent joins can't overdraft — mirrors the tip flow.
+ *
+ * `expectedPrice` is the price the supporter was shown. The creator can change
+ * their price at any time, so the charge is taken only at that price: the price
+ * is read again under a row lock inside the transaction, and a different one
+ * charges nothing and answers `priceChanged` with the current price.
  */
 export async function joinOrRenewMembership(
   creatorId: string,
   supporterId: string,
+  expectedPrice: number,
 ): Promise<JoinResult> {
   if (creatorId === supporterId) {
     return { ok: false, error: 'You cannot become a member of yourself', status: 400 };
@@ -63,14 +78,23 @@ export async function joinOrRenewMembership(
     where: { userId: creatorId },
     select: { membershipPriceCoins: true },
   });
-  const price = creator?.membershipPriceCoins ?? 0;
-  if (!price || price <= 0) {
+  const shown = creator?.membershipPriceCoins ?? 0;
+  if (!shown || shown <= 0) {
     return { ok: false, error: 'This creator is not offering memberships', status: 400 };
   }
+  if (shown !== expectedPrice) return { ok: false, priceChanged: true, price: shown, status: 409 };
 
   try {
     const now = new Date();
     const expiresAt = await prisma.$transaction(async (tx) => {
+      // Read again under a row lock, so a price change racing this join waits for it, and the charge is the price the
+      // supporter was shown or nothing.
+      const [row] = await tx.$queryRaw<{ membershipPriceCoins: number | null }[]>`
+        SELECT "membershipPriceCoins" FROM "user_profile" WHERE "userId" = ${creatorId} FOR UPDATE`;
+      const current = row?.membershipPriceCoins ?? 0;
+      if (current !== expectedPrice) throw new PriceChanged(current);
+      const price = current;
+
       await transferCoins(supporterId, creatorId, price, {
         tx,
         type: 'MEMBERSHIP',
@@ -100,6 +124,7 @@ export async function joinOrRenewMembership(
     });
     return { ok: true, expiresAt: expiresAt.toISOString(), newBalance: Number(profile?.coins ?? 0) };
   } catch (error) {
+    if (error instanceof PriceChanged) return { ok: false, priceChanged: true, price: error.price, status: 409 };
     if (error instanceof Error && error.message === 'INSUFFICIENT_COINS') {
       return { ok: false, error: 'Not enough coins', status: 400 };
     }

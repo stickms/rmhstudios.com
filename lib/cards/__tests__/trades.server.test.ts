@@ -34,6 +34,8 @@ const db = vi.hoisted(() => ({
     followingId: string;
   }[],
   seq: 0,
+  /** Members inside the post-recovery hold (an `account.recovery.completed` audit row in the last 72 hours). */
+  recovered: new Set<string>(),
 }));
 
 const key = (u: string, g: string, i: number, f: boolean) => `${u}|${g}|${i}|${f}`;
@@ -228,6 +230,12 @@ const prismaMock = vi.hoisted(() => {
         };
       },
     },
+    adminAuditLog: {
+      findFirst: async ({ where }: { where: { action: string; targetId: string } }) =>
+        where.action === 'account.recovery.completed' && db.recovered.has(where.targetId)
+          ? { createdAt: new Date() }
+          : null,
+    },
     $executeRaw: async () => 0,
   };
   let chain: Promise<unknown> = Promise.resolve();
@@ -270,6 +278,7 @@ vi.mock('@/lib/cards/notify.server', () => ({
 }));
 
 import { acceptTrade, cancelTrade, declineTrade, proposeTrade, TradeError } from '@/lib/cards/trades.server';
+import { isAppError } from '@/lib/errors/codes';
 
 const A = 'alice';
 const B = 'bob';
@@ -285,7 +294,7 @@ const total = () => [...db.cards.values()].reduce((n, c) => n + c, 0);
 const code = (p: Promise<unknown>) =>
   p.then(
     () => null,
-    (e) => (e instanceof TradeError ? e.code : `other:${(e as Error).message}`),
+    (e) => (e instanceof TradeError ? e.code : isAppError(e) ? e.code : `other:${(e as Error).message}`),
   );
 
 beforeEach(() => {
@@ -299,6 +308,7 @@ beforeEach(() => {
     },
   ];
   db.seq = 0;
+  db.recovered.clear();
   db.cards.set(key(A, G, 0, false), 2);
   db.cards.set(key(B, G, 1, false), 1);
 });
@@ -407,6 +417,44 @@ describe('proposeTrade', () => {
   it('caps pending offers per proposer', async () => {
     for (let i = 0; i < 20; i++) await proposeTrade(offer());
     expect(await code(proposeTrade(offer()))).toBe('TOO_MANY_PENDING');
+  });
+});
+
+describe('the post-recovery hold', () => {
+  it('refuses a held proposer who would give cards, and creates no offer', async () => {
+    db.recovered.add(A);
+    expect(await code(proposeTrade(offer({ ask: [] })))).toBe('RECOVERY_HOLD');
+    expect(await code(proposeTrade(offer()))).toBe('RECOVERY_HOLD');
+    expect(db.trades.size).toBe(0);
+  });
+
+  it('still lets a held member ask for cards without giving any', async () => {
+    db.recovered.add(A);
+    expect(await code(proposeTrade(offer({ give: [] })))).toBeNull();
+  });
+
+  it('refuses to accept a give-only offer made before the reset, and moves nothing', async () => {
+    const t = await proposeTrade(offer({ ask: [] }));
+    db.recovered.add(A);
+    const before = new Map(db.cards);
+    expect(await code(acceptTrade({ userId: B, tradeId: t.id }))).toBe('RECOVERY_HOLD');
+    expect(db.cards).toEqual(before);
+    expect(db.trades.get(t.id)?.status).toBe('PENDING');
+  });
+
+  it('refuses a held recipient accepting an offer that asks for their cards', async () => {
+    const t = await proposeTrade(offer({ give: [], ask: [item(1)] }));
+    db.recovered.add(B);
+    expect(await code(acceptTrade({ userId: B, tradeId: t.id }))).toBe('RECOVERY_HOLD');
+    expect(held(B, 1)).toBe(1);
+    expect(db.trades.get(t.id)?.status).toBe('PENDING');
+  });
+
+  it('lets a held recipient accept an offer that only gives them cards', async () => {
+    const t = await proposeTrade(offer({ ask: [] }));
+    db.recovered.add(B);
+    expect(await code(acceptTrade({ userId: B, tradeId: t.id }))).toBeNull();
+    expect(held(B, 0)).toBe(1);
   });
 });
 

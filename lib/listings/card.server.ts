@@ -26,6 +26,7 @@ import { isTrackableTitle } from '@/lib/games/route-match';
 import { levelFromXp } from '@/lib/xp/levels';
 import { SET_SIZE, cardName } from '@/lib/cards/cards';
 import { lockCards } from '@/lib/cards/cards.server';
+import { assertNoRecoveryHoldOn } from '@/lib/economy/recovery-hold-core';
 import { notifyBuyOrderFilled, notifyCardSold } from '@/lib/cards/notify.server';
 import {
   CARD_MAX_PRICE,
@@ -129,6 +130,9 @@ export async function listCard(input: CardRef & { sellerId: string; priceCoins: 
 
   const listing = await prisma.$transaction(async (tx) => {
     await lockCards(tx, sellerId);
+    // The post-recovery hold covers cards: a held account listing a card cheaply into an alt's buy order is a transfer
+    // of value like a gift. Throws AppError('RECOVERY_HOLD') before the card leaves the stack.
+    await assertNoRecoveryHoldOn(tx, sellerId);
     const stack = await tx.userCard.findUnique({
       where: stackKey(sellerId, input),
       select: { count: true },

@@ -150,7 +150,6 @@ const KNOWN_UNWRAPPED: readonly string[] = [
   'app/routes/api/profile/banner/$filename.ts',
   'app/routes/api/pulse.ts',
   'app/routes/api/ready.ts',
-  'app/routes/api/rmharks/$id/similar.ts',
   'app/routes/api/rmharks/$id/unlock.ts',
   'app/routes/api/rmharks/$id/view.ts',
   'app/routes/api/rmhbox/leaderboard.ts',

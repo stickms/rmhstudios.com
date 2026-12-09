@@ -41,15 +41,17 @@ export function SupportTierPicker({ creatorId, tiers, creatorName, trigger, onJo
   const perkMeta = perkOptions(t);
   const perkLabel = (key: string) => perkMeta.find((p) => p.key === key)?.label ?? key;
 
-  const join = async (tierId: string) => {
+  const join = async (tierId: string, expectedPrice: number) => {
     setJoining(tierId);
     try {
       const data = await api(joinCreatorTierApi, {
         params: {
           id: creatorId,
         },
+        // The price on the tier card: the server charges it or nothing (409 PRICE_CHANGED).
         body: {
           tierId,
+          expectedPrice,
         },
       });
       toast.success(
@@ -140,7 +142,7 @@ export function SupportTierPicker({ creatorId, tiers, creatorName, trigger, onJo
                 )}
                 <Button
                   className="w-full"
-                  onClick={() => join(tier.id)}
+                  onClick={() => join(tier.id, tier.priceCoins)}
                   loading={joining === tier.id}
                   disabled={joining !== null}
                 >
