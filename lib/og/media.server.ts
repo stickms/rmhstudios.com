@@ -45,7 +45,7 @@ import {
   userAvatarFilename,
   userAvatarKey,
 } from '@/lib/storage/keys';
-import { safeFetch } from '@/lib/ssrf-guard.server';
+import { readBytesCapped, safeFetch } from '@/lib/ssrf-guard.server';
 
 /** A picture ready for satori: a `data:` URI at exactly the size it will draw. */
 export interface OgImage {
@@ -137,14 +137,16 @@ async function readPublicAsset(assetPath: string): Promise<Buffer | null> {
 
 async function readRemote(url: string): Promise<Buffer | null> {
   try {
+    // safeFetch's timeout covers the body as well as the headers.
     const res = await safeFetch(url, { timeoutMs: REMOTE_TIMEOUT_MS });
-    if (!res.ok) return null;
-    // Trust the header when it is present (cheap rejection), and check the
-    // real length afterwards regardless (a lying or absent header is normal).
-    const declared = Number(res.headers.get('content-length') ?? '');
-    if (Number.isFinite(declared) && declared > MAX_SOURCE_BYTES) return null;
-    const buf = Buffer.from(await res.arrayBuffer());
-    return buf.byteLength > MAX_SOURCE_BYTES ? null : buf;
+    if (!res.ok) {
+      await res.body?.cancel().catch(() => {});
+      return null;
+    }
+    // Streamed with a byte cap: an oversized Content-Length is refused before a
+    // byte is read, and a body without one (chunked, or a lying header) is cut
+    // off the moment it passes the cap instead of being buffered whole first.
+    return await readBytesCapped(res, MAX_SOURCE_BYTES);
   } catch {
     return null;
   }

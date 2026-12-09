@@ -1088,6 +1088,8 @@ function RaceGame({ discord, onBack }: { discord: DiscordContext; onBack: () => 
                     guildId: discord.guildId ?? null,
                     action: 'race_completed',
                     dateKey: new Date().toISOString().slice(0, 10),
+                    // The server posts race results only for a verified Discord identity.
+                    accessToken: discord.accessToken,
                     user: {
                         id: discord.user.id,
                         username: discord.user.global_name || discord.user.username,

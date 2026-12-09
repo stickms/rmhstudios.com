@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
+import { z } from 'zod';
 import { defineHandler } from '@/lib/api/handler.server';
 import { prisma } from '@/lib/prisma.server';
 import { getDateSeed } from '@/lib/lights-out/seed';
@@ -20,6 +21,83 @@ import { stripTrailingSlash } from '@/lib/url';
 const MAX_MSG_CACHE = 500;
 const MSG_TTL_MS = 24 * 60 * 60 * 1000;
 const messageCache = new Map<string, { messageId: string; updatedAt: number }>();
+
+/** Every write to `messageCache` goes through here, so no path can grow it past MAX_MSG_CACHE. */
+function rememberMessage(key: string, entry: { messageId: string; updatedAt: number }): void {
+  if (!messageCache.has(key) && messageCache.size >= MAX_MSG_CACHE) {
+    const oldest = messageCache.keys().next().value;
+    if (oldest !== undefined) messageCache.delete(oldest);
+  }
+  messageCache.set(key, entry);
+}
+
+/** Discord snowflake ids (users, guilds, channels, messages). */
+const SNOWFLAKE = /^\d{17,20}$/;
+const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
+const ACTIONS = new Set(['started', 'completed', 'race_completed']);
+
+/**
+ * A snowflake from the request body. Stray quote characters are stripped (some SDK versions wrap the ids in them);
+ * absent is `null`; anything that is still not a snowflake is `undefined`, which the caller refuses. These ids are
+ * interpolated into Discord API paths sent with the bot token, so `../` or `?` in one would move the request to a
+ * different endpoint.
+ */
+function snowflakeField(value: unknown): string | null | undefined {
+  if (value === null || value === undefined || value === '') return null;
+  if (typeof value !== 'string') return undefined;
+  const id = value.replace(/"/g, '');
+  return SNOWFLAKE.test(id) ? id : undefined;
+}
+
+/** A short display string from the client (a label or emoji), or null when it is not one. */
+function shortText(value: unknown, max: number): string | null {
+  return typeof value === 'string' && value.length > 0 ? value.slice(0, max) : null;
+}
+
+/**
+ * Text from players (names, rating labels) rendered in an embed as plain text: control characters become spaces and
+ * Discord markdown is backslash-escaped, so a name cannot add masked links, headings, mentions or auto-linked URLs.
+ */
+function escapeDiscordMarkdown(text: string): string {
+  // eslint-disable-next-line no-control-regex
+  return text.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/[\\*_~`|>[\]()#:<@-]/g, '\\$&');
+}
+
+/** Race results as the Activity reports them. Bounded, so an embed and its image URL stay small. */
+const raceResultsSchema = z.object({
+  roundNumber: z.number().int().min(0).max(100_000),
+  raceMode: z.enum(['time', 'moves']),
+  raceStartedAt: z
+    .number()
+    .int()
+    .nonnegative()
+    .nullish()
+    .transform((v) => v ?? null),
+  participants: z
+    .array(
+      z.object({
+        username: z
+          .string()
+          .max(256)
+          .transform((v) => v.trim().slice(0, 64) || 'Unknown'),
+        userId: z.string().regex(SNOWFLAKE),
+        // An avatar hash goes into a CDN URL: anything that is not one is dropped (the default avatar is drawn).
+        avatar: z
+          .string()
+          .nullish()
+          .transform((v) => (v && /^(a_)?[0-9a-f]{32}$/.test(v) ? v : null)),
+        status: z.enum(['idle', 'solving', 'solved', 'dnf']),
+        moves: z.number().int().min(0).max(1_000_000),
+        finishedAt: z
+          .number()
+          .int()
+          .nonnegative()
+          .nullish()
+          .transform((v) => v ?? null),
+      }),
+    )
+    .max(25),
+});
 
 // Track channels where the bot is known to lack access (avoid repeated 403s)
 const blockedChannels = new Set<string>();
@@ -95,19 +173,22 @@ function buildEmbed(dateKey: string, guildId: string, participants: ParticipantR
 
   const lines: string[] = [];
 
+  // Names, emoji and labels were supplied by players: escaped so they render as text, never as markdown.
   for (const p of completed) {
+    const emoji = p.ratingEmoji ? escapeDiscordMarkdown(p.ratingEmoji) : '\u{1F4A1}';
+    const label = p.ratingLabel ? ` (${escapeDiscordMarkdown(p.ratingLabel)})` : '';
     lines.push(
-      `${p.ratingEmoji ?? '\u{1F4A1}'} **${p.username}** \u2014 ${p.moves} move${p.moves !== 1 ? 's' : ''}${p.ratingLabel ? ` (${p.ratingLabel})` : ''}`,
+      `${emoji} **${escapeDiscordMarkdown(p.username)}** \u2014 ${p.moves} move${p.moves !== 1 ? 's' : ''}${label}`,
     );
   }
 
   if (playing.length > 0) {
-    const names = playing.map((p) => p.username).join(', ');
+    const names = playing.map((p) => escapeDiscordMarkdown(p.username)).join(', ');
     lines.push(`\u{1F3AE} ${names} ${playing.length === 1 ? 'is' : 'are'} playing...`);
   }
 
   // Cache-bust the image so Discord re-fetches on updates
-  const imgUrl = `${SITE_URL}/api/discord/activity-image?type=leaderboard&guildId=${guildId}&dateKey=${dateKey}&_t=${Date.now()}`;
+  const imgUrl = `${SITE_URL}/api/discord/activity-image?type=leaderboard&guildId=${encodeURIComponent(guildId)}&dateKey=${encodeURIComponent(dateKey)}&_t=${Date.now()}`;
 
   return {
     embeds: [
@@ -154,14 +235,14 @@ function buildRaceEmbed(raceResults: {
   for (let i = 0; i < sorted.length; i++) {
     const p = sorted[i];
     const medal = i < 3 ? medals[i] : `**#${i + 1}**`;
-    lines.push(`${medal} **${p.username}** \u2014 ${p.moves} move${p.moves !== 1 ? 's' : ''}`);
+    lines.push(`${medal} **${escapeDiscordMarkdown(p.username)}** \u2014 ${p.moves} move${p.moves !== 1 ? 's' : ''}`);
   }
 
   for (const p of dnf) {
-    lines.push(`\u{274C} **${p.username}** \u2014 DNF`);
+    lines.push(`\u{274C} **${escapeDiscordMarkdown(p.username)}** \u2014 DNF`);
   }
 
-  const imgUrl = `${SITE_URL}/api/discord/activity-image?type=race&players=${encodeURIComponent(JSON.stringify(participants))}&phase=results&round=${roundNumber}&raceMode=${raceMode}&raceStartedAt=${raceResults.raceStartedAt ?? 0}&_t=${Date.now()}`;
+  const imgUrl = `${SITE_URL}/api/discord/activity-image?type=race&players=${encodeURIComponent(JSON.stringify(participants))}&phase=results&round=${encodeURIComponent(roundNumber)}&raceMode=${encodeURIComponent(raceMode)}&raceStartedAt=${encodeURIComponent(raceResults.raceStartedAt ?? 0)}&_t=${Date.now()}`;
 
   return {
     embeds: [
@@ -181,11 +262,20 @@ function buildRaceEmbed(raceResults: {
   };
 }
 
+/** The only Discord endpoints this route calls with the bot token: post to a channel, or edit one of its messages. */
+const MESSAGES_PATH = /^\/channels\/\d{17,20}\/messages(?:\/\d{17,20})?$/;
+
 /**
  * Call Discord API. Returns null on any failure (missing token, 403, 404, etc.)
  * Marks channels as blocked on 403 (Missing Access) to avoid spamming Discord.
  */
 async function discordApi(path: string, method: string, body?: object): Promise<any> {
+  // The request carries the bot's credentials, so refuse any path outside the messages endpoints, whatever a caller
+  // built it from: a traversal in an id would otherwise reach other bot-authorised endpoints.
+  if (!MESSAGES_PATH.test(path)) {
+    console.warn(`[embed] Refusing Discord API call to unexpected path ${JSON.stringify(path.slice(0, 120))}`);
+    return null;
+  }
   const token = process.env.DISCORD_ACTIVITY_BOT_TOKEN ?? process.env.DISCORD_BOT_TOKEN;
   if (!token) {
     console.warn(
@@ -202,6 +292,7 @@ async function discordApi(path: string, method: string, body?: object): Promise<
         'Content-Type': 'application/json',
       },
       body: body ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(10_000),
     });
 
     if (!res.ok) {
@@ -305,7 +396,7 @@ async function postOrEditEmbed(
       const msg = await discordApi(`/channels/${channelId}/messages`, 'POST', replyBody);
       if (msg?.id) {
         console.log(`[embed] Replied with message ${msg.id} to channel ${channelId}`);
-        messageCache.set(cacheKey, { messageId: msg.id, updatedAt: Date.now() });
+        rememberMessage(cacheKey, { messageId: msg.id, updatedAt: Date.now() });
         return;
       }
       // Reply failed (original deleted?) — clear cache, fall through to fresh POST
@@ -321,11 +412,7 @@ async function postOrEditEmbed(
   const msg = await discordApi(`/channels/${channelId}/messages`, 'POST', embed);
   if (msg?.id) {
     console.log(`[embed] Posted message ${msg.id} to channel ${channelId}`);
-    if (messageCache.size >= MAX_MSG_CACHE) {
-      const oldest = messageCache.keys().next().value;
-      if (oldest !== undefined) messageCache.delete(oldest);
-    }
-    messageCache.set(cacheKey, { messageId: msg.id, updatedAt: Date.now() });
+    rememberMessage(cacheKey, { messageId: msg.id, updatedAt: Date.now() });
   } else {
     console.log(`[embed] Failed to post to channel ${channelId} — discordApi returned null`);
   }
@@ -399,41 +486,62 @@ export const Route = createFileRoute('/api/discord/embed')({
         async ({ request }) => {
           try {
             const body = await request.json();
-            const { action, dateKey, user, result, accessToken } = body;
-            // Strip any stray quote characters from snowflake IDs (some SDK versions wrap them)
-            const channelId =
-              typeof body.channelId === 'string'
-                ? body.channelId.replace(/"/g, '')
-                : body.channelId;
-            const guildId =
-              typeof body.guildId === 'string' ? body.guildId.replace(/"/g, '') : body.guildId;
+            const { action, dateKey, user, accessToken } = body ?? {};
+            // Snowflakes go into bot-token API paths: quotes stripped (some SDK versions
+            // wrap them), and anything else that is not a snowflake is refused below.
+            const channelId = snowflakeField(body?.channelId);
+            const guildId = snowflakeField(body?.guildId);
 
-            console.log(
-              `[embed] action=${action} guild=${guildId} channel=${channelId} user=${user?.id} dateKey=${dateKey}`,
-            );
+            if (typeof action !== 'string' || !ACTIONS.has(action)) {
+              return Response.json({ error: 'Unknown action' }, { status: 400 });
+            }
 
             // Minimum required: dateKey and user ID (for any tracking)
             if (!dateKey || !user?.id) {
               console.log('[embed] Skipped: missing dateKey or user');
               return Response.json({ error: 'Missing dateKey or user' }, { status: 400 });
             }
+            if (typeof dateKey !== 'string' || !DATE_KEY.test(dateKey)) {
+              return Response.json({ error: 'Invalid dateKey' }, { status: 400 });
+            }
 
             // Verify the caller's Discord identity from their access token
             // rather than trusting the client-supplied `user` object, which
             // could otherwise forge participation records for any account.
-            // (The race_completed path below is display-only and not gated.)
-            if (action === 'started' || action === 'completed') {
-              if (!accessToken || typeof accessToken !== 'string') {
-                return Response.json({ error: 'Missing access token' }, { status: 401 });
-              }
-              const verified = await verifyDiscordIdentity(accessToken);
-              if (!verified) {
-                return Response.json({ error: 'Invalid Discord token' }, { status: 401 });
-              }
-              // Override any client-claimed identity with the verified one.
-              user.id = verified.id;
-              if (verified.username) user.username = verified.username;
+            // Every action is gated, race results included: they post with the
+            // bot's credentials, so an anonymous caller must not reach them.
+            if (!accessToken || typeof accessToken !== 'string') {
+              return Response.json({ error: 'Missing access token' }, { status: 401 });
             }
+            const verified = await verifyDiscordIdentity(accessToken);
+            if (!verified) {
+              return Response.json({ error: 'Invalid Discord token' }, { status: 401 });
+            }
+            // Override any client-claimed identity with the verified one.
+            user.id = verified.id;
+            user.username = verified.username ?? shortText(user.username, 64) ?? undefined;
+
+            if (channelId === undefined || guildId === undefined) {
+              return Response.json({ error: 'Invalid channelId or guildId' }, { status: 400 });
+            }
+
+            // Client-reported result fields are stored and shown in embeds: keep them to
+            // short strings and a whole move count.
+            const result =
+              body.result && typeof body.result === 'object'
+                ? {
+                    moves:
+                      Number.isInteger(body.result.moves) && body.result.moves >= 0
+                        ? (body.result.moves as number)
+                        : null,
+                    ratingEmoji: shortText(body.result.ratingEmoji, 16),
+                    ratingLabel: shortText(body.result.ratingLabel, 64),
+                  }
+                : null;
+
+            console.log(
+              `[embed] action=${action} guild=${guildId} channel=${channelId} user=${user.id} dateKey=${dateKey}`,
+            );
 
             // No guild context (DM or user-app without guild) — nothing to track or post
             if (!guildId) {
@@ -453,12 +561,16 @@ export const Route = createFileRoute('/api/discord/embed')({
             // the session (ignoring the 5-min freshness limit) and deduplicate
             // so only the first player's request per round is processed.
             if (action === 'race_completed') {
-              const { raceResults } = body;
-              if (!raceResults || !channelId) {
+              if (!body.raceResults || !channelId) {
                 return Response.json({ success: true, skipped: 'no-race-data-or-channel' });
               }
+              const parsedRace = raceResultsSchema.safeParse(body.raceResults);
+              if (!parsedRace.success) {
+                return Response.json({ error: 'Invalid race results' }, { status: 400 });
+              }
+              const raceResults = parsedRace.data;
 
-              const roundNumber = raceResults.roundNumber ?? 0;
+              const roundNumber = raceResults.roundNumber;
               const roundDedupKey = `${channelId}:race-round:${roundNumber}`;
 
               // Deduplicate: if we already processed this round, skip
@@ -469,7 +581,7 @@ export const Route = createFileRoute('/api/discord/embed')({
               }
 
               // Mark this round as processed immediately to prevent races
-              messageCache.set(roundDedupKey, { messageId: '', updatedAt: Date.now() });
+              rememberMessage(roundDedupKey, { messageId: '', updatedAt: Date.now() });
 
               const raceEmbed = buildRaceEmbed(raceResults);
               if (!blockedChannels.has(channelId)) {
@@ -502,7 +614,7 @@ export const Route = createFileRoute('/api/discord/embed')({
                         console.log(
                           `[embed] Posted fresh race results (round ${roundNumber}) as message ${msg.id}`,
                         );
-                        messageCache.set(sessionCacheKey, {
+                        rememberMessage(sessionCacheKey, {
                           messageId: msg.id,
                           updatedAt: Date.now(),
                         });
@@ -520,7 +632,7 @@ export const Route = createFileRoute('/api/discord/embed')({
                     console.log(
                       `[embed] Posted race results (round ${roundNumber}) as message ${msg.id}`,
                     );
-                    messageCache.set(sessionCacheKey, { messageId: msg.id, updatedAt: Date.now() });
+                    rememberMessage(sessionCacheKey, { messageId: msg.id, updatedAt: Date.now() });
                   }
                 }
               }

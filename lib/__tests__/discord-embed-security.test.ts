@@ -1,0 +1,209 @@
+/**
+ * The Lights Out Discord routes post with the bot's token and fetch from Discord's CDN, so their inputs are checked:
+ *
+ * - POST /api/discord/embed needs a verified Discord identity for every action (race results included), refuses a
+ *   channel or guild id that is not a snowflake (a `../` in one used to move the bot-token request to another
+ *   endpoint), and escapes player names before they reach an embed.
+ * - GET /api/discord/activity-image is rate limited and refuses a malformed `players` list.
+ */
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { handlersOfModule, type TestHandler } from '@/lib/__tests__/api-handlers-of';
+
+const h = vi.hoisted(() => ({
+  fetch: vi.fn(),
+  generateRaceImage: vi.fn(),
+}));
+
+vi.mock('@tanstack/react-router', () => ({
+  createFileRoute: () => (config: unknown) => ({ options: config }),
+}));
+vi.mock('@/lib/prisma.server', () => ({ prisma: {} }));
+vi.mock('@/lib/discord-activity-image', () => ({
+  generateDailyImage: vi.fn(async () => Buffer.from('png')),
+  generateRaceImage: h.generateRaceImage,
+  generateLeaderboardImage: vi.fn(async () => Buffer.from('png')),
+  generateCaretakersImage: vi.fn(async () => Buffer.from('png')),
+}));
+
+const USER_ID = '123456789012345678';
+const CHANNEL_ID = '234567890123456789';
+const GUILD_ID = '345678901234567890';
+
+let ipCounter = 0;
+const nextIp = () => `198.51.100.${(ipCounter++ % 250) + 1}`;
+
+beforeAll(() => {
+  vi.stubGlobal('fetch', h.fetch);
+  process.env.DISCORD_BOT_TOKEN = 'bot-token';
+});
+afterAll(() => {
+  vi.unstubAllGlobals();
+});
+
+beforeEach(() => {
+  h.fetch.mockReset();
+  h.fetch.mockImplementation(async (url: string, init?: RequestInit) => {
+    if (url === 'https://discord.com/api/v10/users/@me') {
+      const auth = new Headers(init?.headers).get('authorization');
+      if (auth === 'Bearer good-token') return Response.json({ id: USER_ID, username: 'racer' });
+      return new Response('unauthorized', { status: 401 });
+    }
+    if (url.startsWith('https://discord.com/api/v10/channels/')) return Response.json({ id: '456789012345678901' });
+    return new Response('not found', { status: 404 });
+  });
+  h.generateRaceImage.mockReset().mockResolvedValue(Buffer.from('png'));
+});
+
+async function postEmbed(body: unknown): Promise<Response> {
+  const handlers = handlersOfModule<TestHandler>(await import('@/app/routes/api/discord/embed'));
+  return handlers.POST!({
+    request: new Request('https://rmhstudios.com/api/discord/embed', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'cf-connecting-ip': nextIp() },
+      body: JSON.stringify(body),
+    }),
+    params: {},
+  });
+}
+
+const raceResults = (username = 'racer', roundNumber = 1) => ({
+  roundNumber,
+  raceMode: 'moves',
+  raceStartedAt: 1_700_000_000_000,
+  participants: [
+    { username, userId: USER_ID, avatar: null, status: 'solved', moves: 3, finishedAt: 1_700_000_005_000 },
+  ],
+});
+
+const botCalls = () =>
+  h.fetch.mock.calls.filter(
+    ([url]) => typeof url === 'string' && url.startsWith('https://discord.com/api/v10/channels'),
+  );
+
+describe('POST /api/discord/embed', () => {
+  it('refuses race results without a Discord access token', async () => {
+    const res = await postEmbed({
+      action: 'race_completed',
+      dateKey: '2026-12-09',
+      user: { id: USER_ID },
+      guildId: GUILD_ID,
+      channelId: CHANNEL_ID,
+      raceResults: raceResults(),
+    });
+    expect(res.status).toBe(401);
+    expect(botCalls()).toEqual([]);
+  });
+
+  it('refuses race results with a token Discord rejects', async () => {
+    const res = await postEmbed({
+      action: 'race_completed',
+      dateKey: '2026-12-09',
+      user: { id: USER_ID },
+      accessToken: 'bad-token',
+      guildId: GUILD_ID,
+      channelId: CHANNEL_ID,
+      raceResults: raceResults(),
+    });
+    expect(res.status).toBe(401);
+    expect(botCalls()).toEqual([]);
+  });
+
+  it('refuses an unknown action instead of treating it as an unverified start', async () => {
+    const res = await postEmbed({ action: 'anything', dateKey: '2026-12-09', user: { id: USER_ID } });
+    expect(res.status).toBe(400);
+  });
+
+  it('refuses a channel id that is not a snowflake, so no bot-token request is made', async () => {
+    for (const channelId of ['../guilds/1/roles?', `${CHANNEL_ID}/../../guilds/${GUILD_ID}/prune?`, 'abc']) {
+      const res = await postEmbed({
+        action: 'race_completed',
+        dateKey: '2026-12-09',
+        user: { id: USER_ID },
+        accessToken: 'good-token',
+        guildId: GUILD_ID,
+        channelId,
+        raceResults: raceResults(),
+      });
+      expect(res.status, channelId).toBe(400);
+    }
+    expect(botCalls()).toEqual([]);
+  });
+
+  it('refuses malformed race results', async () => {
+    const res = await postEmbed({
+      action: 'race_completed',
+      dateKey: '2026-12-09',
+      user: { id: USER_ID },
+      accessToken: 'good-token',
+      guildId: GUILD_ID,
+      channelId: CHANNEL_ID,
+      raceResults: { roundNumber: 'x', raceMode: 'moves', participants: [] },
+    });
+    expect(res.status).toBe(400);
+    expect(botCalls()).toEqual([]);
+  });
+
+  it('posts verified race results with player names escaped', async () => {
+    const res = await postEmbed({
+      action: 'race_completed',
+      dateKey: '2026-12-09',
+      user: { id: USER_ID },
+      accessToken: 'good-token',
+      // Quote-wrapped ids from older SDK versions still work.
+      guildId: `"${GUILD_ID}"`,
+      channelId: `"${CHANNEL_ID}"`,
+      raceResults: raceResults('Claim → [here](https://evil.example)', 4242),
+    });
+    expect(res.status).toBe(200);
+    const calls = botCalls();
+    expect(calls).toHaveLength(1);
+    const [url, init] = calls[0]!;
+    expect(url).toBe(`https://discord.com/api/v10/channels/${CHANNEL_ID}/messages`);
+    const description = JSON.parse(String(init.body)).embeds[0].description as string;
+    expect(description).toContain('Claim → \\[here\\]\\(https\\://evil.example\\)');
+    expect(description).not.toContain('[here](https://evil.example)');
+  });
+});
+
+describe('GET /api/discord/activity-image', () => {
+  const get = async (query: string) => {
+    const handlers = handlersOfModule<TestHandler>(await import('@/app/routes/api/discord/activity-image'));
+    return handlers.GET!({
+      request: new Request(`https://rmhstudios.com/api/discord/activity-image?${query}`, {
+        headers: { 'cf-connecting-ip': nextIp() },
+      }),
+      params: {},
+    });
+  };
+
+  it('refuses a players list that is not JSON, not an array of players, or too long', async () => {
+    const tooMany = JSON.stringify(
+      Array.from({ length: 80 }, (_, i) => ({
+        username: `p${i}`,
+        userId: USER_ID,
+        avatar: null,
+        status: 'idle',
+        moves: 0,
+      })),
+    );
+    for (const players of ['{nope', JSON.stringify({ a: 1 }), JSON.stringify([{ userId: 5 }]), tooMany]) {
+      const res = await get(`type=race&players=${encodeURIComponent(players)}`);
+      expect(res.status, players.slice(0, 40)).toBe(400);
+    }
+    expect(h.generateRaceImage).not.toHaveBeenCalled();
+  });
+
+  it('renders a valid race image with bounded parameters', async () => {
+    const players = JSON.stringify([
+      { username: 'a'.repeat(200), userId: USER_ID, avatar: null, status: 'solved', moves: 3, finishedAt: 5 },
+    ]);
+    const res = await get(`type=race&players=${encodeURIComponent(players)}&phase=bogus&round=99999999&raceMode=weird`);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toBe('image/png');
+    const [renderedPlayers, phase, round, raceMode] = h.generateRaceImage.mock.calls[0]!;
+    expect(renderedPlayers[0].username).toHaveLength(64);
+    expect(phase).toBe('waiting');
+    expect(round).toBe(100_000);
+    expect(raceMode).toBe('time');
+  });
+});
