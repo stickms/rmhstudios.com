@@ -674,6 +674,17 @@ cleanup() {
     if [ -n "${BG_HEALTH_PID:-}" ]; then kill "$BG_HEALTH_PID" 2>/dev/null || true; wait "$BG_HEALTH_PID" 2>/dev/null || true; fi
     if [ -n "${POOL_PLAN_PID:-}" ]; then kill "$POOL_PLAN_PID" 2>/dev/null || true; wait "$POOL_PLAN_PID" 2>/dev/null || true; fi
     [ -z "${POOL_PLAN_FILE:-}" ] || rm -f "$POOL_PLAN_FILE" "${POOL_PLAN_FILE}.rc"
+    # A deploy that announced itself but exits without a final status (an
+    # unexpected `set -e` failure, a kill) would otherwise sit at "deploying"
+    # forever with nobody told. Sent before the tail is joined, which can wait for a
+    # `compose up` already under way.
+    if [ "$DEPLOY_IN_PROGRESS" = 1 ] && [ "$DEPLOY_REPORTED" = 0 ] && [ -f "${REPO_DIR}/deploy/oncall-send.sh" ]; then
+        bash "${REPO_DIR}/deploy/oncall-send.sh" alert firing D04 2 "Deploy died without reporting a result" \
+            "Commit ${DEPLOY_SHORT_HASH:-unknown} on ${ENVIRONMENT}: deploy.sh exited $rc before a final status. Check webhook.log." || true
+    fi
+    if [ "$DEPLOY_IN_PROGRESS" = 1 ] && [ "$DEPLOY_REPORTED" = 0 ]; then
+        discord_close 16711680 "deploy died (exit $rc) without a result — check webhook.log" || true
+    fi
     # A deploy that ends early (a failed or rolled-back hotswap, any error) asks the best-effort tail to stop rather
     # than waiting out a model download or a health wait while it holds the lock: the tail finishes only a
     # `compose up` already under way (its own timeout bounds it) and skips the rest (join_best_effort_tail).
@@ -687,16 +698,6 @@ cleanup() {
         [ "${SUCCESS_CARD_SENT:-0}" = 1 ] || STAGE_NOW="$SUCCESS_AT" notify_deploy_card success "" || true
     fi
     [ -z "${HEALTH_RESULT_FILE:-}" ] || rm -f "$HEALTH_RESULT_FILE" "${HEALTH_RESULT_FILE}.workers" "${HEALTH_RESULT_FILE}.second" "${HEALTH_RESULT_FILE}.second.tmp"
-    # A deploy that announced itself but exits without a final status (an
-    # unexpected `set -e` failure, a kill) would otherwise sit at "deploying"
-    # forever with nobody told.
-    if [ "$DEPLOY_IN_PROGRESS" = 1 ] && [ "$DEPLOY_REPORTED" = 0 ] && [ -f "${REPO_DIR}/deploy/oncall-send.sh" ]; then
-        bash "${REPO_DIR}/deploy/oncall-send.sh" alert firing D04 2 "Deploy died without reporting a result" \
-            "Commit ${DEPLOY_SHORT_HASH:-unknown} on ${ENVIRONMENT}: deploy.sh exited $rc before a final status. Check webhook.log." || true
-    fi
-    if [ "$DEPLOY_IN_PROGRESS" = 1 ] && [ "$DEPLOY_REPORTED" = 0 ]; then
-        discord_close 16711680 "deploy died (exit $rc) without a result — check webhook.log" || true
-    fi
     [ -z "$STEP_DEFER_FILE" ] || rm -f "$STEP_DEFER_FILE"
     rm -f "$DEPLOY_LOG"
 }
@@ -1470,7 +1471,9 @@ run_migration_check() {
             exit 1
         fi
         if [ "$i" -eq "$retries" ]; then
-            prisma_err=$(printf '%s\n' "$output" | grep -v '^npm notice' | grep -v '^$' | tail -5)
+            # sed, not grep -v: a container killed before it printed anything leaves no line to select, and a
+            # failing grep would end the script here under pipefail before the report.
+            prisma_err=$(printf '%s\n' "$output" | sed -e '/^npm notice/d' -e '/^$/d' | tail -5)
             if [ "$kind" = no-prisma ]; then
                 log "ERROR: The migration container did not start after ${retries} attempts (no output from Prisma)."
                 log "  Its output:"
@@ -1489,7 +1492,7 @@ run_migration_check() {
         fi
         if [ "$kind" = no-prisma ]; then
             log "The migration container did not start (no output from Prisma), retrying in ${delay}s... ($i/$retries)"
-            printf '%s\n' "$output" | grep -v '^$' | tail -3 | sed 's/^/    /'
+            printf '%s\n' "$output" | sed -e '/^$/d' -e 's/^/    /' | tail -3
         else
             log "Database not reachable yet, retrying in ${delay}s... ($i/$retries)"
         fi

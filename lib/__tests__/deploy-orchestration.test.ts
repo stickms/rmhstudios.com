@@ -209,6 +209,8 @@ case "$*" in
     if [ -n "\${MOCK_MIGRATE_NOSTART:-}" ]; then
       n=$(( $(cat "$MOCK_ROOT/migrate-nostart" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$MOCK_ROOT/migrate-nostart"
       if [ "$MOCK_MIGRATE_NOSTART" = always ] || [ "$n" -le "$MOCK_MIGRATE_NOSTART" ]; then
+        # MOCK_MIGRATE_SILENT=1: killed before it printed anything (an OOM kill while the pull extracts).
+        [ "\${MOCK_MIGRATE_SILENT:-0}" != 1 ] || exit 137
         echo 'Error response from daemon: failed to create task for container: context deadline exceeded' >&2; exit 1
       fi
     fi
@@ -1172,6 +1174,28 @@ echo "$1 $2 $3 $lock $when" >> "$MOCK_ROOT/oncall.log"
     expect(result.stdout).toContain('The migration container did not start (no output from Prisma), retrying in 0s... (1/10)');
     expect(result.stdout).toContain('context deadline exceeded');
     expect(result.stdout).not.toContain('Database migration failed');
+  }, 25_000);
+  // Empty output is `no-prisma` too; the retry and the final report must survive it under `set -euo pipefail`.
+  it('retries a migrate container killed before it printed anything, then migrates', () => {
+    const { result, docker } = fixture({
+      MOCK_MIGRATE_NOSTART: '2',
+      MOCK_MIGRATE_SILENT: '1',
+      MIGRATION_RETRY_DELAY_SECONDS: '0',
+    });
+    expect(result.status, result.stdout + result.stderr).toBe(0);
+    expect(docker.split('\n').filter((l) => l.includes('migrate deploy'))).toHaveLength(3);
+    expect(result.stdout).toContain('The migration container did not start (no output from Prisma), retrying in 0s... (2/10)');
+  }, 25_000);
+  it('reports a migrate container that never printed anything as "did not start"', () => {
+    const { result, stateDir } = fixture({
+      MOCK_MIGRATE_NOSTART: 'always',
+      MOCK_MIGRATE_SILENT: '1',
+      MIGRATION_RETRIES: '2',
+      MIGRATION_RETRY_DELAY_SECONDS: '0',
+    });
+    expect(result.status).not.toBe(0);
+    expect(result.stdout).toContain('ERROR: The migration container did not start after 2 attempts');
+    expect(readState(stateDir, 'release-candidate')?.phase).toBe('fail');
   }, 25_000);
   it('fails the release as "migration container did not start" when it never starts', () => {
     const { dir, result, stateDir } = fixture({
