@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -131,5 +131,20 @@ describe('Tabs (Steel K5)', () => {
     expect(html.match(/aria-current="page"/g)).toHaveLength(1);
     expect(html.match(/after:opacity-100/g)).toHaveLength(1);
     expect(html).not.toContain('data-fluid-press');
+  });
+
+  it('lets the label lead with the marker: the led tab takes the active ink at once while the strip glides (M8)', () => {
+    const src = readFileSync(join(__dirname, '..', 'tabs.tsx'), 'utf8');
+    expect(src).toContain("setAttribute('data-tab-led', '')");
+    const css = readFileSync(join(__dirname, '..', '..', '..', 'app', 'globals', 'loader-print-access.css'), 'utf8');
+    const start = css.indexOf('/* The label follows the marker (M8)');
+    expect(start).toBeGreaterThan(-1);
+    const block = css.slice(start, css.indexOf('/* The edge fade', start));
+    for (const tier of ['rule', 'thumb']) {
+      expect(block).toContain(`[data-tab-appearance='${tier}'][data-tab-gliding] > [data-tab-led]`);
+      expect(block).toContain(`[data-tab-appearance='${tier}'][data-tab-gliding]:has(> [data-tab-led])`);
+    }
+    // A colour transition is main-thread work the commit would hold at its first frame.
+    expect(block.match(/transition: none;/g)).toHaveLength(4);
   });
 });

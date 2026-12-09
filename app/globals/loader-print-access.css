@@ -102,6 +102,40 @@
   opacity: 0;
 }
 
+/* The label follows the marker (M8). A glide that leads the selection (`leadGlide` in components/ui/tabs.tsx: it sets
+   off at the press, a paint or a heavy commit before the selection changes) marks its tab `data-tab-led`. While it
+   runs, the led tab takes the active label ink and the tab still selected takes the muted one, so the marker and its
+   label land together rather than in two steps. The mark is cleared when the selection commits; from then on the tab's
+   own active ink holds. Link mode puts the label on the link one level down. The ink changes in the glide's first frame,
+   with no colour transition: a colour transition runs on the main thread, which the commit is about to hold, so it
+   stalled at its first frame and the label still trailed the marker (filmed at 4x CPU). */
+[data-slot='liquid-tabs'][data-tab-appearance='rule'][data-tab-gliding]:has(> [data-tab-led])
+  > [data-tab-active='true']:not([data-tab-led]),
+[data-slot='liquid-tabs'][data-tab-appearance='rule'][data-tab-gliding]:has(> [data-tab-led])
+  > [data-tab-active='true']:not([data-tab-led])
+  > :where(a, button) {
+  color: var(--site-text-muted);
+  transition: none;
+}
+[data-slot='liquid-tabs'][data-tab-appearance='rule'][data-tab-gliding] > [data-tab-led],
+[data-slot='liquid-tabs'][data-tab-appearance='rule'][data-tab-gliding] > [data-tab-led] > :where(a, button) {
+  color: var(--site-text);
+  transition: none;
+}
+[data-slot='liquid-tabs'][data-tab-appearance='thumb'][data-tab-gliding]:has(> [data-tab-led])
+  > [data-tab-active='true']:not([data-tab-led]),
+[data-slot='liquid-tabs'][data-tab-appearance='thumb'][data-tab-gliding]:has(> [data-tab-led])
+  > [data-tab-active='true']:not([data-tab-led])
+  > :where(a, button) {
+  color: var(--app-text-muted, var(--site-text-muted));
+  transition: none;
+}
+[data-slot='liquid-tabs'][data-tab-appearance='thumb'][data-tab-gliding] > [data-tab-led],
+[data-slot='liquid-tabs'][data-tab-appearance='thumb'][data-tab-gliding] > [data-tab-led] > :where(a, button) {
+  color: var(--app-text, var(--site-text));
+  transition: none;
+}
+
 /* The edge fade — only on a side that actually has more tabs past it. Set by
    `tabs.tsx` on the strip's own scroll; the mask is on the scroller, so
    it fades the viewport edge, not a particular tab. */

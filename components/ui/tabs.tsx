@@ -77,6 +77,18 @@ function itemOf(strip: HTMLElement, node: Element | null): HTMLElement | null {
   return el instanceof HTMLElement ? el : null;
 }
 
+/**
+ * Mark the tab a glide is leading to (`data-tab-led`), or clear the mark with `null`. While the strip glides, the
+ * stylesheet gives the led tab the active label ink and the still-selected tab the muted one, so the label changes
+ * with the marker at the press and not a commit later (app/globals/loader-print-access.css).
+ */
+function markLed(strip: HTMLElement, item: HTMLElement | null) {
+  for (const el of Array.from(strip.querySelectorAll(':scope > [data-tab-led]'))) {
+    if (el !== item) el.removeAttribute('data-tab-led');
+  }
+  item?.setAttribute('data-tab-led', '');
+}
+
 /** Run `fn` once the next frame has painted: after the frame's rAF callbacks and its paint, not before them. */
 function afterNextPaint(fn: () => void) {
   requestAnimationFrame(() => setTimeout(fn, 0));
@@ -253,7 +265,8 @@ export function Tabs({
     );
   const steelItem = (active: boolean) =>
     cn(
-      // The label's ink cross-fades in step with the glide: the same 240 ms on the same curve (M8).
+      // The label's ink cross-fades on the glide's timing (M8) when the selection changes with nothing leading it; a glide
+      // that leads the press switches the ink at once (`data-tab-led`, app/globals/loader-print-access.css).
       'flex min-h-9 items-center gap-1.5 py-2.5 text-sm font-medium whitespace-nowrap transition-colors duration-(--m8) ease-(--m4-curve) pointer-coarse:min-h-11 disabled:cursor-not-allowed disabled:opacity-40 in-[.site-shell]:min-w-11 in-[.site-shell]:justify-center in-[.site-shell]:px-4',
       active ? 'text-site-text' : 'text-site-text-muted hover:text-site-text',
     );
@@ -554,12 +567,14 @@ export function Tabs({
       if (!moving) return false;
       holdGlide(ind);
       leadRef.current = id;
+      markLed(strip, tab);
       revealTab(tab, true);
       clearTimeout(leadTimerRef.current);
       // The selection never came (a change the caller turned down, a navigation that was blocked): hand back.
       leadTimerRef.current = setTimeout(() => {
         if (leadRef.current !== id) return;
         leadRef.current = null;
+        markLed(strip, null);
         settleGlide();
       }, LEAD_TIMEOUT_MS);
       return true;
@@ -605,6 +620,8 @@ export function Tabs({
       leadRef.current = null;
       clearTimeout(leadTimerRef.current);
     }
+    // The selection has caught up with the marker: the tab's own active ink takes over from the led mark.
+    if (strip) markLed(strip, null);
     const still = motionStill();
     let from: TabGeometry | null = null;
     if (strip && ind) {
