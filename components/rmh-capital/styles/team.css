@@ -146,10 +146,11 @@
     margin-block-start: var(--rc-step);
     inline-size: 100%;
     flex-wrap: nowrap;
-    gap: 0.5rem;
+    column-gap: 28px;
   }
-  .rmhc-root .rc-team-links .rc-cta {
-    padding-inline: 1.125rem;
+  /* Three short labels share one row at the full 28px gap; a stack of three would reach the bar. */
+  .rmhc-root .rc-team-links > .rc-cta:is(.rc-cta--solid, .rc-cta--line):not(.rc-glass) {
+    flex: 0 1 auto;
     min-inline-size: 0;
   }
 }

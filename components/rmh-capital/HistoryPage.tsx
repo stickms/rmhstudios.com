@@ -244,9 +244,9 @@ export default function HistoryPage() {
     },
     {
       year: 2026,
-      text: t('hb-hi-2026-r3', {
+      text: t('ax-history-2026-r6', {
         defaultValue:
-          'RMHstone raises its first fund. All six businesses work on one transaction, NvidiAMD.',
+          'RMHstone raises its first fund. All six businesses work on one transaction, NvidiAMD. Nine new offices open, from Los Angeles to Tokyo.',
       }),
     },
   ];

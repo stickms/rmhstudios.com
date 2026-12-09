@@ -914,7 +914,8 @@ export const DYNAMIC_ROUTES: Record<string, SitemapSectionName | null> = {
   '/rmh-cars/$page': 'pages', // the five editorial pages, from PAGE_SLUGS (lib/rmh-cars/sitemap.ts)
   '/rmh-pmc/newsroom/$slug': null, // a PMC-styled copy of a blog post; its canonical is /blog/$slug, which the content section lists
   '/rmh-capital/businesses/$id': 'pages', // the six businesses, from BUSINESS_IDS (lib/rmh-capital/sitemap.ts)
-  '/rmh-capital/deals/$id': 'pages', // the four transactions, from DEAL_IDS
+  '/rmh-capital/deals/$id': 'pages', // the transactions, from DEAL_IDS
+  '/rmh-capital/careers/apply/$track': 'pages', // the two application pages, from APPLY_TRACKS
   '/rmh-capital/insights/$slug': 'pages', // the letters and insights, from INSIGHT_SLUGS
   '/rmh-datacenter/facilities/$campus': 'pages', // the six campuses, from CAMPUS_IDS (lib/datacenter/sitemap.ts)
   '/adaptive-intelligence/models/$model': 'pages', // the five neuron models, from MODEL_IDS (lib/adaptive-intelligence/sitemap.ts)

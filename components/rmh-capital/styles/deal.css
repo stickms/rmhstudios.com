@@ -152,6 +152,16 @@
   text-wrap: pretty;
 }
 
+/* The valuation is a terms ledger whose last row is the result: a full-ink rule above it, and its value set as a figure. */
+.rmhc-root .rc-deal-terms > .rc-deal-val-result {
+  border-block-start: 2px solid var(--rc-ink);
+}
+.rmhc-root .rc-deal-terms .rc-deal-val-result dd {
+  color: var(--rc-ink);
+  font-size: clamp(1.625rem, calc(var(--rc-h) * 0.05), 2.5rem);
+  line-height: 1;
+}
+
 /* On a phone the terms follow the ownership inside one block, under a rule of their own. */
 .rmhc-root .rc-deal-sub {
   display: flex;
@@ -261,7 +271,7 @@
   text-wrap: pretty;
 }
 
-/* RMH Capital's role: the heading, then the four businesses as a 2x2 (a column on a phone). A name is a plain head
+/* RMH Capital's role: the heading with the first two businesses, then the next two (a column on a phone). A name is a plain head
    (rc-t-title, wrapping at its spaces) with one text link under its line. */
 /* Where the stack is not pinned the heading travels with the first business, so no stop ends on a heading alone. */
 .rmhc-root .rc-deal-roles-inline {
@@ -279,7 +289,31 @@
 .rmhc-root .rc-deal-role-text {
   max-inline-size: 30rem;
 }
-.rmhc-root .rc-deal-role-item .rc-link {
+/* On the pinned stack the businesses stand two to a row, the heading over the first row. */
+.rmhc-root .rc-deal-role-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: calc(var(--rc-gap) * 1.5);
+  align-items: start;
+}
+.rmhc-root .rc-deal-role-row {
+  gap: calc(var(--rc-step) * 1.5);
+}
+/* The heading stands over a hairline, so it does not read as one name with the first business under it. */
+.rmhc-root .rc-deal-role-row > h3 + .rc-deal-role-pair {
+  margin-block-start: var(--rc-step);
+  padding-block-start: var(--rc-step);
+  border-block-start: 1px solid var(--rc-line);
+}
+.rmhc-root .rc-deal-role-block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(var(--rc-step) * 0.5);
+  min-inline-size: 0;
+}
+.rmhc-root .rc-deal-role-item .rc-link,
+.rmhc-root .rc-deal-role-block .rc-link {
   display: inline-flex;
   align-items: center;
   min-block-size: 32px;
@@ -395,11 +429,11 @@
 }
 
 /* ── 3. the other transactions, the quotation and the lead business ────────────────────────────────────────── */
-/* One layout on all four: the heading and the three cards across the top; under them the quotation on the left and
-   the lead business on the right. A transaction with no quotation leaves the left slot empty. */
+/* One layout on all four: the heading and the four cards across the top (every other transaction); under them the quotation on the left and
+   the lead business on the right, in the last column. A transaction with no quotation leaves the left slot empty. */
 .rmhc-root .rc-deal-end {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   grid-template-rows: auto auto;
   align-content: start;
   align-items: start;
@@ -417,7 +451,7 @@
 }
 .rmhc-root .rc-deal-others ul {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   align-items: stretch;
   gap: var(--rc-gap);
 }
@@ -430,7 +464,7 @@
   max-inline-size: none;
 }
 .rmhc-root .rc-deal-said {
-  grid-column: 1 / span 2;
+  grid-column: 1 / span 3;
   grid-row: 2;
   min-inline-size: 0;
 }
@@ -445,7 +479,7 @@
   font-size: clamp(0.875rem, calc(var(--rc-h) * 0.019), 1.0625rem);
 }
 .rmhc-root .rc-deal-biz {
-  grid-column: 3;
+  grid-column: 4;
   grid-row: 2;
   display: flex;
   flex-direction: column;
@@ -643,8 +677,8 @@
   }
 }
 
-/* A short phone (375x667): the rows lose their second line so the lead business clears the bar. */
-@media (max-width: 819px) and (max-height: 760px) {
+/* A phone no taller than 860px (390x844, 375x667): the rows lose their second line so the lead business clears the bar. */
+@media (max-width: 819px) and (max-height: 860px) {
   .rmhc-root .rc-deal-others .rc-ticket-what {
     display: none;
   }

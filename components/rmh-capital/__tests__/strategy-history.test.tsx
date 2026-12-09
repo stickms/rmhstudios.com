@@ -66,6 +66,7 @@ describe('the history page', () => {
     const last = body(out).slice(out.indexOf('id="y2026"'));
     expect(last).toContain('href="/rmh-capital/platform"');
     expect(last.match(/<a /g)?.length ?? 0).toBe(1);
+    expect(text(last)).toContain('Nine new offices open, from Los Angeles to Tokyo.');
     const tx = text(body(out));
     expect(tx).toContain('Our four years');
     expect(tx).not.toContain('written down');
