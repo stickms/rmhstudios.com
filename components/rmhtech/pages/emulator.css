@@ -294,9 +294,22 @@
   font-weight: 500;
 }
 .em-val {
-  font-weight: 700;
+  font-weight: 500;
   font-size: 12.5px;
   fill: var(--p-accent);
+}
+/* On a phone the 480-unit pen chart is drawn at about 300px, so its type is set larger in chart units to stay at
+   11px or more on screen. */
+@media (max-width: 640px) {
+  .em-pen .em-num,
+  .em-pen .em-lab,
+  .em-pen .em-val {
+    font-size: 18px;
+  }
+  /* the value moves under its lane, so the label above keeps the row to itself */
+  .em-pen .em-val {
+    transform: translateY(32px);
+  }
 }
 .em-ax line,
 .em-lane {

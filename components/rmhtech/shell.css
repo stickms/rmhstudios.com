@@ -49,7 +49,7 @@
   --ai-fs-label: 12px;
 }
 
-.ai-skip {
+.tmc-root .ai-skip {
   position: absolute;
   inset-block-start: 8px;
   inset-inline-start: 8px;
@@ -64,7 +64,7 @@
   font: 500 14px/1 var(--ai-mono);
   transform: translateY(-200%);
 }
-.ai-skip:focus-visible {
+.tmc-root .ai-skip:focus-visible {
   transform: none;
   outline: 2px solid var(--ai-phosphor);
   outline-offset: 2px;
@@ -281,6 +281,24 @@
   }
 }
 
+/* Still, the Globe motion setting (design.md section 1, `motionStill()`): the page is still and complete. The spike rule
+   rests, every figure shows its end state, and nothing transitions. The flags are a degradation contract: they must
+   outrank every page's own animation rule, whatever its specificity. Scripted motion checks `motionStill()` itself. */
+html[data-jelly-motion='still'] .tmc-root .ai-spike-run {
+  display: none;
+}
+html[data-jelly-motion='still'] .tmc-root *,
+html[data-jelly-motion='still'] .tmc-root *::before,
+html[data-jelly-motion='still'] .tmc-root *::after {
+  animation-duration: 1ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  animation-timeline: auto !important;
+  transition-duration: 0s !important;
+  transition-delay: 0s !important;
+  scroll-behavior: auto !important;
+}
+
 /* ── scale ticks: the recipe the decade ruler, the recorder margin and every framed picture share ── */
 .ai-ticks-x,
 .ai-ticks-y {
@@ -367,6 +385,17 @@
 .tmc-root .ai-page .ai-btn:hover {
   background: transparent;
   color: var(--p-accent);
+}
+/* How the site answers the pointer: a pen lifting off the paper. Fills and inks change over 400ms on the curve measured
+   on aifordevs.org's controls (Awwwards MCP hover census: 400ms, cubic-bezier(0.22, 1, 0.36, 1)); nothing moves. */
+.tmc-root .ai-page .ai-btn,
+.ai-bar-link,
+.ai-bar-btn,
+.ai-index-name,
+.ai-foot-link {
+  transition-property: background-color, color, border-color, text-decoration-color;
+  transition-duration: 400ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* ── the bar ───────────────────────────────────────────────────────────── */

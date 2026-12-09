@@ -84,7 +84,7 @@ picture recipe. A model, study or problem is told apart by its number and name, 
 
 ## 4. Chunk plan and ledger
 
-Chunk 1 (this commit): `shell.css` (tokens, grounds, grid, head recipe, spike rule, ticks, framed figure, buttons, bar,
+Chunk 1: `shell.css` (tokens, grounds, grid, head recipe, spike rule, ticks, framed figure, buttons, bar,
 Index, footer), `Shell.tsx`, `Layout.tsx`, `registry.ts` (no `accent` or `face`; `ground` is `paper | sheet | screen`
 and `figure` names the instrument), `SpikeRule.tsx` (rule and `PlateFigure`), the 404, and the pages Index, Models,
 Model (x5), Simulations, Simulation (x5), Emulator, Ledger and Compute. DM Mono joins `app/fonts/fraunces.css`; IBM
@@ -94,4 +94,48 @@ after `git grep` found no other importer. `cajal-purkinje.webp` is re-made throu
 (`public/images/adaptive-intelligence/images.recipes.json`). The Atkins plate is re-taken at its own colour (crop,
 resize and levels only), the stated exception.
 
-Chunk 2: Method, Neuromorphic, Ethics, Open problems, Careers, Contact and the remaining six font entries and families.
+Chunk 2: Method, Neuromorphic, Ethics, Open problems, Careers and Contact drawn in the scheme, each keeping its
+grammar and metaphor:
+
+- **Method**: paper; "agree?" in Fraunces 900 at opsz 144; the bench is a sheet; SAME is verdigris with "=", DIFFERS
+  indigo with "≠" and an underline; the unmatched ticks in the re-run raster are indigo and dashed (the key's wording
+  is a new key, `method.bench.key-2`, since red is gone).
+- **Neuromorphic**: screen; chip names Fraunces 800 caps at opsz 144, +0.02em; floorplans in the control-edge colour;
+  the marked core periwinkle; the SpiNNaker field and the event bus phosphor.
+- **Ethics**: screen; statements Fraunces 300 italic at opsz 144, struck through in periwinkle with their "not claimed"
+  label; the rewrite in Fraunces 400 upright; the line counter periwinkle.
+- **Open problems**: paper; the Atkins plate in the site's tick frame (`PlateFigure`) with a FIG label and one source
+  line; numerals Fraunces 900 outlined in ink, the selected one indigo with the word "selected"; "what would count as
+  solved" on a sheet.
+- **Careers**: paper (the dusty pink goes, by the owner's newer instruction); arbor in ink, terminals verdigris discs
+  numbered in DM Mono, the chosen terminal indigo with a dashed ring and a heavier, underlined label; role notes sheets;
+  the hiring link is the site button.
+- **Contact**: paper; slip and envelope are sheets; labels and typed values DM Mono; the window is chart paper at 0.72;
+  the submit button is the site button, the stamp ring verdigris.
+
+The six route sheets (`ai-method` ... `ai-contact`) and the vendored Hanken Grotesk, Krona One, Faustina, Chonburi, Red
+Hat Display and Xanh Mono are deleted after `git grep` found no other importer. The unit is now three families
+(Fraunces, Literata, DM Mono; IBM Plex Sans Arabic stands in for headings under `:lang(ar)` only) and no width axis.
+
+## 5. Motion (design.md section 1, "Motion leads")
+
+Measured with the Awwwards MCP on 2026-12-09 (`components/rmhtech/REFERENCES.md` lists the numbers):
+
+- **How a page arrives**: the spike fires. The rule is in the server HTML; one action potential runs along it once,
+  560ms on `cubic-bezier(0.2, 0.7, 0.1, 1)` (the curve family Never Just a Building uses 31 times, shortened because it
+  runs on every navigation). One transform on one element.
+- **How it answers the pointer**: a pen lifting off the paper. Buttons, bar links, Index rows and footer links change
+  fill and ink over 400ms on `cubic-bezier(0.22, 1, 0.36, 1)` (AI for Devs' controls, hover census). Nothing moves.
+- **How it changes with scroll**: each page's own figure, once: the index odometer and ruler, the Models rack's
+  traces, the Emulator's typed log lines, the HR plate's discs, the Ethics strike (a CSS `view()` timeline), the
+  Neuromorphic strip carried sideways while pinned, the chips powering on in four steps. IntersectionObserver arms
+  them; nothing loops at rest and nothing runs off screen.
+- **How one view becomes the next**: the spike fires again on the next page; the Models rack reorders with a FLIP and a
+  polite announcement; the Open problems bibliography slides works to the top in 240ms.
+- **Still** (the Globe motion setting, `html[data-jelly-motion='still']`): `shell.css` ends every animation at its last
+  frame and makes transitions instant (flags kept as a degradation contract), the spike rests at the inline start, and
+  `useStill()` (`components/rmhtech/motion/prefers.ts`) follows the attribute with a MutationObserver, so the reveals,
+  the Neuromorphic pin and the chips' power-on never arm, even when the setting arrives after hydration. Checked on
+  every page at 1280: no running animation, every figure at its end state.
+- **Cost**: the spike is one composited transform for 0.68s per navigation; the hover transitions are colour only. No
+  frame loop runs at rest; the two scroll handlers (index ruler, Neuromorphic strip) take one rAF per scroll event.

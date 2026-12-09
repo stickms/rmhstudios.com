@@ -12,7 +12,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
-import { motionStill } from '@/lib/appearance/prefs';
 import { RUNGS, formatSi, rungEstimate } from '@/lib/adaptive-intelligence/compute';
 import { BRUNEL_MINI, brunelRaster, hhRun } from '@/lib/adaptive-intelligence/neuro';
 import type { Raster } from '@/lib/adaptive-intelligence/neuro';
@@ -21,7 +20,7 @@ import { PlateFigure, SpikeRule } from '../SpikeRule';
 import { Odometer, ODO_WHEELS, setOdometer } from '../Odometer';
 import { Plot } from '../plot';
 import { useReveal } from '../motion/useReveal';
-import { prefersReducedMotion } from '../motion/prefers';
+import { useStill } from '../motion/prefers';
 import { useRungText } from '../rungs';
 import { useSimulations } from '../simulations';
 import './home.css';
@@ -515,11 +514,7 @@ function Close() {
 
 export default function HomePage() {
   const ref = useRef<HTMLDivElement>(null);
-  const [still, setStill] = useState(false);
-
-  useEffect(() => {
-    setStill(prefersReducedMotion() || motionStill());
-  }, []);
+  const still = useStill();
 
   useReveal(ref);
 
