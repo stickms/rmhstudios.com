@@ -5,7 +5,7 @@
  * promotion that skips the checks on main is only sound while the pull-request side keeps producing the evidence
  * in that order, and only the jobs that run no dependency code can write it.
  */
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -807,16 +807,36 @@ describe('candidate-image.yml: build, test, then the required check', () => {
     expect(fetchSeed.with).toEqual({ name: 'variants-seed', path: '.cache/variants-seed' });
     expect(fetchSeed.if).toBe("steps.classify.outputs.candidate == 'true' && steps.seed-wait.outputs.found == 'true'");
     expect(fetchSeed['continue-on-error' as keyof Step]).toBe(true);
-    // Fetched before any credential exists on the runner: the private config is empty, and setup-buildx boots the
-    // builder without one, until the login.
+    // Fetched before any credential exists on the runner: the private config is empty, and the builder boots
+    // without one, until the login.
     const steps = build.steps!;
     expect(steps.indexOf(wait)).toBeLessThan(steps.indexOf(fetchSeed));
     expect(steps.indexOf(fetchSeed)).toBeLessThan(steps.indexOf(buildStep('Log in to GHCR')));
     expect(buildStep('images').env?.VARIANTS_SEED).toBe("${{ steps.variants-seed.outcome == 'success' && '.cache/variants-seed' || '' }}");
-    const buildx = steps.find((s) => s.uses?.startsWith('docker/setup-buildx-action@'))!;
-    expect(buildx.with?.['cache-binary']).toBe(false);
-    // The builder boots while the seed and the catalogs arrive.
-    expect(steps.indexOf(buildx)).toBeLessThan(steps.indexOf(wait));
+  });
+
+  /** setup-buildx took 7-12 s after the checkout; the builder needs neither the repository nor the credentials. */
+  it('boots the BuildKit builder in the background before the checkout, with the runner’s own buildx', () => {
+    const steps = build.steps!;
+    const start = buildStep('Make a private Docker config and start the BuildKit builder');
+    const collect = buildStep('Wait for the BuildKit builder');
+    expect(steps.indexOf(start)).toBe(0);
+    expect(start.if).toBeUndefined();
+    expect(start.run).toContain('install -d -m 700 "$DOCKER_CONFIG"');
+    expect(start.run).toMatch(/nohup bash -c 'docker buildx create --name candidate --driver docker-container --use --bootstrap/);
+    expect(steps.filter((s) => s.uses?.startsWith('docker/setup-buildx-action@'))).toEqual([]);
+    expect(start.run).toContain('echo "$!" > "$RUNNER_TEMP/buildx.pid"');
+    // Collected before the seed's wait and the login, with a foreground create only once the background one has
+    // ended without success: never a deadline, after which both would race for the same builder container.
+    expect(collect.if).toBe("steps.classify.outputs.candidate == 'true'");
+    expect(collect.run).toContain('kill -0 "$pid"');
+    expect(collect.run).not.toMatch(/\bseq 1 \d+/);
+    expect(steps.indexOf(collect)).toBeLessThan(steps.indexOf(buildStep('seed-wait')));
+    expect(steps.indexOf(collect)).toBeLessThan(steps.indexOf(buildStep('Log in to GHCR')));
+    expect(collect.run).toContain('[ "$(cat "$RUNNER_TEMP/buildx.status" 2>/dev/null)" != 0 ]');
+    expect(collect.run).toContain('docker buildx create --name candidate --driver docker-container --use --bootstrap');
+    // No entitlement beyond the defaults: the Dockerfiles need neither network.host nor security.insecure.
+    expect(`${start.run}${collect.run}`).not.toContain('allow-insecure-entitlement');
   });
 
   it('fetches the catalogs in the background and waits for them before anything reads locales/', () => {
@@ -825,7 +845,7 @@ describe('candidate-image.yml: build, test, then the required check', () => {
     const collect = buildStep('Wait for the translation catalogs');
     expect(start.run).toContain('bash scripts/i18n-pull.sh');
     expect(steps.indexOf(buildStep('Fetch the base commit'))).toBeLessThan(steps.indexOf(start));
-    expect(steps.indexOf(start)).toBeLessThan(steps.indexOf(buildStep('Make a private Docker config for the build')));
+    expect(steps.indexOf(start)).toBeLessThan(steps.indexOf(buildStep('seed-wait')));
     expect(steps.indexOf(collect)).toBeLessThan(steps.indexOf(buildStep('reuse')));
     expect(steps.indexOf(collect)).toBeLessThan(steps.indexOf(buildStep('images')));
     expect(collect.run).toContain('[ "$status" = 0 ] ||');
@@ -884,8 +904,8 @@ describe('candidate-image.yml: build, test, then the required check', () => {
     const scoped = build.steps!.filter((s) => s.env?.DOCKER_CONFIG);
     for (const step of scoped) expect(step.env!.DOCKER_CONFIG).toBe('${{ runner.temp }}/candidate-docker-config');
     expect(scoped.map((s) => s.name ?? s.uses?.split('@')[0])).toEqual([
-      'Make a private Docker config for the build',
-      'docker/setup-buildx-action',
+      'Make a private Docker config and start the BuildKit builder',
+      'Wait for the BuildKit builder',
       'Log in to GHCR',
       'Build the production images',
       'Remove the registry credentials',
@@ -1003,7 +1023,10 @@ describe('candidate-image.yml: build, test, then the required check', () => {
     const steps = test.steps!;
     const deps = steps.findIndex((s) => s.uses === './.github/actions/setup-deps');
     const wait = testStep('wait');
-    expect(wait.run).toBe('node scripts/ci/await-run-artifact.mjs --job build --artifact candidate-digests --timeout 2700 --poll 30 --job-timeout 3000 --fresh');
+    // At --poll's pace outside the window where build's upload usually lands, so the shared API budget holds.
+    expect(wait.run).toBe(
+      'node scripts/ci/await-run-artifact.mjs --job build --artifact candidate-digests --timeout 2700 --poll 30 --fast-after 90 --fast-until 330 --fast-poll 10 --job-timeout 3000 --fresh',
+    );
     // Everything that does not need the digests happens first: the database, main's images, the install; unless seed
     // said no image can change, when the candidate-test action does them itself if build pushed images after all.
     const ready = testStep("Get the smoke test's database and main's images ready");
@@ -1580,16 +1603,23 @@ describe('the Discord checklist on a promoted push', () => {
   });
   it.skipIf(spawnSync('jq', ['--version']).error !== undefined)('shows the Images row red when release-promoted blocked the push', () => {
     const blocked = checklist([
-      job('go-test', 'failure', [['build + test (bazel)', 'failure']]),
+      job('go-test / go-test', 'failure', [['build + test (bazel)', 'failure']]),
       job('release-promoted', 'failure', [['Decide whether this push ships', 'failure']]),
     ]);
     expect(blocked.fields[0]!.value).toContain('❌ Images promoted (tested on the pull request)');
     expect(blocked.state).toBe('failure');
     const shipped = checklist([
-      job('go-test', 'success', [['build + test (bazel)', 'success']]),
+      job('go-test / go-test', 'success', [['build + test (bazel)', 'success']]),
       job('release-promoted', 'success', [['Decide whether this push ships', 'success']]),
     ]);
     expect(shipped.fields[0]!.value).toContain('✅ Images promoted (tested on the pull request)');
+  });
+  // go-test is a reusable-workflow call (go-test.yml), so its check run is named "<caller> / <job>".
+  it.skipIf(spawnSync('jq', ['--version']).error !== undefined)('finds the Go tests under their reusable-workflow name', () => {
+    const skipped = checklist([job('go-test / go-test', 'success', [['build + test (bazel)', 'skipped']])]);
+    expect(skipped.fields[0]!.value).toContain('✅ Go tests (no changes)');
+    const failed = checklist([job('go-test / go-test', 'failure', [['build + test (bazel)', 'failure']])]);
+    expect(failed.fields[0]!.value).toContain('❌ Go tests');
   });
 });
 
@@ -1613,7 +1643,7 @@ describe('release-promoted’s gate', () => {
 });
 
 describe('go-test on a push that touches no Go', () => {
-  const job = workflow('.github/workflows/deploy.yml').jobs['go-test']!;
+  const job = workflow('.github/workflows/go-test.yml').jobs['go-test']!;
   const steps = job.steps!;
   const changed = steps.find((s) => s.id === 'changed')!;
   const repo = mkdtempSync(resolve(tmpdir(), 'go-diff-'));
@@ -1701,12 +1731,13 @@ describe('go-test on a push that touches no Go', () => {
       '.bazelignore',
       'tools/bazel',
       'scripts/preflight.sh',
-      '.github/workflows/deploy.yml',
+      '.github/workflows/go-test.yml',
       'public/BUILD',
       'some/where/rules.bzl',
     ])
       expect(goRelevant(path), path).toBe(true);
-    for (const path of ['README.md', 'package.json', 'pnpm-lock.yaml', 'app/routes/index.tsx', 'docs/bazel.md', 'scripts/frontend-build.sh', 'lib/bazelish.ts'])
+    // deploy.yml only calls go-test.yml: a push that edits its other jobs does not wait for Bazel.
+    for (const path of ['README.md', 'package.json', 'pnpm-lock.yaml', 'app/routes/index.tsx', 'docs/bazel.md', 'scripts/frontend-build.sh', 'lib/bazelish.ts', '.github/workflows/deploy.yml'])
       expect(goRelevant(path), path).toBe(false);
     expect(goAnswer(null)).toBe(true);
     expect(goAnswer([])).toBe(false);
@@ -1733,6 +1764,20 @@ describe('go-test on a push that touches no Go', () => {
         const inside = pkg === 'go-services' || pkg === 'bazel' || pkg!.startsWith('go-services/') || pkg!.startsWith('bazel/');
         expect(inside && goRelevant(`${pkg}/BUILD.bazel`), `${file} names //${pkg}`).toBe(true);
       }
+  });
+
+  it('is defined in go-test.yml, which deploy.yml calls with the remote-cache secret', () => {
+    const go = workflow('.github/workflows/go-test.yml');
+    expect(go.on).toEqual({ workflow_call: { secrets: { BAZEL_REMOTE_CACHE: { required: false } } } });
+    expect(go.permissions).toEqual({ contents: 'read' });
+    expect(Object.keys(go.jobs)).toEqual(['go-test']);
+    const caller = workflow('.github/workflows/deploy.yml').jobs['go-test']! as Job & { secrets?: unknown };
+    expect(caller.uses).toBe('./.github/workflows/go-test.yml');
+    expect(caller.needs).toBeUndefined();
+    expect(caller.if).toBeUndefined();
+    expect(caller.permissions).toEqual({ contents: 'read' });
+    expect(caller.secrets).toEqual({ BAZEL_REMOTE_CACHE: '${{ secrets.BAZEL_REMOTE_CACHE }}' });
+    expect(changed.env).toEqual({ BEFORE: '${{ github.event.before }}' });
   });
 
   it('skips the checkout, the cache and Bazel only on go=false, and the job still succeeds either way', () => {
@@ -1942,5 +1987,162 @@ describe('the candidate checks, side by side', () => {
     const smokes = deploy.filter((s) => s.run?.includes('candidate-smoke.sh'));
     expect(smokes.length).toBeGreaterThan(0);
     for (const step of smokes) expect(step.env?.SMOKE_PG_PORT ?? step.env?.SMOKE_PORT).toBeUndefined();
+  });
+});
+
+/**
+ * scripts/ci/integration-against-image.sh prepare migrates the suite's database with main's image while build builds,
+ * so the candidate applies only its own migrations. It may do so only when main's migrations are all this checkout's,
+ * byte for byte, and the run must fall back to a fresh database whenever the prepare did not finish cleanly. A fake
+ * docker, curl and pnpm stand in for the images, Postgres and the suite.
+ */
+describe('the integration database migrated ahead with main’s image', () => {
+  const script = resolve(root, 'scripts/ci/integration-against-image.sh');
+  const sum = (text: string) => createHash('sha256').update(text).digest('hex');
+  const local = { 'a/migration.sql': 'create table a();\n', 'b/migration.sql': 'create table b();\n', 'migration_lock.toml': 'provider = "postgresql"\n' };
+
+  function setup(image: Record<string, string>) {
+    const dir = mkdtempSync(resolve(tmpdir(), 'rmh-integration-prepare-'));
+    for (const [name, text] of Object.entries(local)) {
+      mkdirSync(resolve(dir, 'migrations', posix.dirname(name)), { recursive: true });
+      writeFileSync(resolve(dir, 'migrations', name), text);
+    }
+    writeFileSync(
+      resolve(dir, 'image-sums'),
+      Object.entries(image)
+        .sort(([a], [b]) => (a < b ? -1 : 1))
+        .map(([name, text]) => `${sum(text)}  ./${name}\n`)
+        .join(''),
+    );
+    writeFileSync(
+      resolve(dir, 'docker'),
+      [
+        '#!/bin/bash',
+        `echo "$*" >> "${dir}/calls"`,
+        // A prepare stopped while its database's docker run waits on the pgvector pull, and that run creating the
+        // container first, as candidate-smoke.sh's start_postgres has also met.
+        'if [[ "$*" == "run -d --name integration-pg "* ]]; then',
+        `  if [ -n "$FAKE_PG_HANG" ]; then echo $$ > "${dir}/hung-docker.tmp"; mv "${dir}/hung-docker.tmp" "${dir}/hung-docker"; exec sleep 30; fi`,
+        `  if [ -n "$FAKE_PG_FAIL_ONCE" ] && [ ! -e "${dir}/failed-once" ]; then touch "${dir}/failed-once"; echo "Conflict. The container name is already in use" >&2; exit 1; fi`,
+        'fi',
+        'case "$1" in',
+        `  run) if [[ "$*" == *sha256sum* ]]; then cat "${dir}/image-sums"; elif [[ "$*" != *"migrate deploy"* ]]; then echo 0123abcd; fi ;;`,
+        '  inspect) echo true ;;',
+        'esac',
+        '',
+      ].join('\n'),
+      { mode: 0o755 },
+    );
+    writeFileSync(resolve(dir, 'curl'), '#!/bin/bash\nexit 0\n', { mode: 0o755 });
+    writeFileSync(resolve(dir, 'pnpm'), `#!/bin/bash\necho "suite ran $*" >> "${dir}/calls"\n`, { mode: 0o755 });
+    const baseEnv = { PATH: `${dir}:/usr/bin:/bin`, RUNNER_TEMP: dir, INTEGRATION_STATE_DIR: dir, MIGRATIONS_DIR: resolve(dir, 'migrations') };
+    const run = (args: string[], env: Record<string, string> = {}) => {
+      const result = spawnSync('bash', [script, ...args], { env: { ...baseEnv, ...env }, encoding: 'utf8' });
+      const calls = existsSync(resolve(dir, 'calls')) ? readFileSync(resolve(dir, 'calls'), 'utf8').trim().split('\n') : [];
+      writeFileSync(resolve(dir, 'calls'), '');
+      const state = existsSync(resolve(dir, 'integration-pg.state')) ? readFileSync(resolve(dir, 'integration-pg.state'), 'utf8').trim() : null;
+      return { ...result, calls, state };
+    };
+    return { dir, run, baseEnv };
+  }
+  const main = 'ghcr.io/o/app:latest';
+  const candidate = { WEB_REF: 'ghcr.io/o/app@sha256:c' };
+  const startsPostgres = (calls: string[]) => calls.some((call) => call.startsWith('run -d --name integration-pg '));
+  const migratesWith = (calls: string[], ref: string) => calls.some((call) => call.startsWith('run --rm') && call.includes(`${ref} node_modules/prisma/build/index.js migrate deploy`));
+
+  it('migrates with main’s image when its migrations are a subset of the checkout’s, and the run reuses that database', () => {
+    const { run } = setup({ 'a/migration.sql': local['a/migration.sql'], 'migration_lock.toml': local['migration_lock.toml'] });
+    const prepared = run(['prepare', main]);
+    expect(prepared.status).toBe(0);
+    expect(startsPostgres(prepared.calls)).toBe(true);
+    expect(migratesWith(prepared.calls, main)).toBe(true);
+    expect(prepared.state).toBe(`migrated with ${main}`);
+
+    const tested = run([], candidate);
+    expect(tested.status).toBe(0);
+    expect(tested.stdout).toContain(`prepared database: migrated with ${main}`);
+    expect(startsPostgres(tested.calls)).toBe(false);
+    // The candidate still runs its own migrate deploy (the rest of its migrations), then the suite; the database is
+    // removed only once the suite is done.
+    expect(migratesWith(tested.calls, candidate.WEB_REF)).toBe(true);
+    const suite = tested.calls.findIndex((call) => call.startsWith('suite ran'));
+    expect(suite).toBeGreaterThan(0);
+    expect(tested.calls.indexOf('rm -f integration-web integration-pg integration-prepare-migrate')).toBeGreaterThan(suite);
+    // Nothing is left for a later run.
+    expect(tested.state).toBeNull();
+  });
+
+  it.each([
+    ['has a migration the checkout does not', { ...local, 'c/migration.sql': 'create table c();\n' }],
+    ['has an old migration the pull request edited', { ...local, 'a/migration.sql': 'create table a(id int);\n' }],
+  ])('leaves the database empty when main’s image %s, and the candidate migrates it from scratch', (_, image) => {
+    const { run } = setup(image);
+    const prepared = run(['prepare', main]);
+    expect(prepared.status).toBe(0);
+    expect(migratesWith(prepared.calls, main)).toBe(false);
+    expect(prepared.state).toMatch(/^empty/);
+    const tested = run([], candidate);
+    expect(tested.status).toBe(0);
+    expect(startsPostgres(tested.calls)).toBe(false);
+    expect(migratesWith(tested.calls, candidate.WEB_REF)).toBe(true);
+  });
+
+  it.each([
+    ['without a prepare', null],
+    ['after a failed prepare', 'failed (exit 1)'],
+    ['after a prepare that is still running', 'running'],
+  ])('starts a fresh database %s', (_, state) => {
+    const { dir, run } = setup(local);
+    if (state) writeFileSync(resolve(dir, 'integration-pg.state'), `${state}\n`);
+    const tested = run([], { ...candidate, PREPARE_WAIT_SECONDS: '1' });
+    expect(tested.status).toBe(0);
+    expect(tested.calls).toContain('rm -f integration-web integration-pg integration-prepare-migrate');
+    expect(startsPostgres(tested.calls)).toBe(true);
+    expect(migratesWith(tested.calls, candidate.WEB_REF)).toBe(true);
+  });
+
+  /** A bash killed while it waits on a foreground command leaves that command running, and its EXIT trap never runs. */
+  it('stops a prepare still running together with the docker run it was waiting on', async () => {
+    const { dir, run, baseEnv } = setup(local);
+    const prepare = spawn('bash', [script, 'prepare', main], { env: { ...baseEnv, FAKE_PG_HANG: '1' }, stdio: 'ignore' });
+    const exited = new Promise<NodeJS.Signals | null>((done) => prepare.on('exit', (_code, signal) => done(signal)));
+    const pause = () => new Promise((done) => setTimeout(done, 50));
+    const hung = resolve(dir, 'hung-docker');
+    for (let i = 0; i < 200 && !existsSync(hung); i++) await pause();
+    const docker = Number(readFileSync(hung, 'utf8'));
+    expect(docker).toBeGreaterThan(0);
+    // A zombie still answers kill(pid, 0): read its state instead.
+    const alive = (pid: number) => existsSync(`/proc/${pid}`) && !/^\d+ \(.*\) Z/.test(readFileSync(`/proc/${pid}/stat`, 'utf8'));
+    expect(alive(docker)).toBe(true);
+
+    try {
+      const tested = run([], { ...candidate, PREPARE_WAIT_SECONDS: '1' });
+      expect(tested.status).toBe(0);
+      expect(tested.stdout).toContain('prepared database: running');
+      expect(await exited).toBe('SIGTERM');
+      for (let i = 0; i < 40 && alive(docker); i++) await pause();
+      expect(alive(docker)).toBe(false);
+      expect(startsPostgres(tested.calls)).toBe(true);
+      expect(tested.state).toBeNull();
+    } finally {
+      // Nothing outlives a failure here either.
+      prepare.kill();
+      if (alive(docker)) process.kill(docker);
+    }
+  });
+
+  it('creates the database once more when another docker run took its name first', () => {
+    const { run } = setup(local);
+    const tested = run([], { ...candidate, FAKE_PG_FAIL_ONCE: '1' });
+    expect(tested.status).toBe(0);
+    const creates = tested.calls.flatMap((call, i) => (call.startsWith('run -d --name integration-pg ') ? [i] : []));
+    expect(creates).toHaveLength(2);
+    expect(tested.calls.slice(creates[0], creates[1])).toContain('rm -f integration-pg');
+    expect(migratesWith(tested.calls, candidate.WEB_REF)).toBe(true);
+  });
+
+  it('is started by the test job while build builds, with main’s web image', () => {
+    const ready = workflow('.github/workflows/candidate-image.yml').jobs.test!.steps!.find((s) => s.name === "Get the smoke test's database and main's images ready")!;
+    expect(ready.run).toContain('nohup bash scripts/ci/integration-against-image.sh prepare "${IMAGE_WEB}:latest"');
   });
 });

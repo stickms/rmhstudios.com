@@ -39,8 +39,9 @@
  *  - Dependency code (pnpm install, postinstall, the integration suite) runs only in `test`, whose token can read
  *    packages, contents and the run's actions and write nothing. `build`, which can push packages, runs no dependency
  *    code on the runner: its host steps use node builtins and git only, and its registry login lives in a
- *    DOCKER_CONFIG under RUNNER_TEMP that only setup-buildx, the login and the image step read and that is deleted
- *    right after. Dockerfile RUN steps run inside BuildKit containers, which never see the runner's credentials.
+ *    DOCKER_CONFIG under RUNNER_TEMP that only the BuildKit builder, the login and the image step read and that is
+ *    deleted right after. Dockerfile RUN steps run inside BuildKit containers, which never see the runner's
+ *    credentials.
  *    `test` reads the digests to test from a run artifact, which a job running dependency code could also write; the
  *    statuses always name `build`'s outputs, and the required check posts nothing unless `test` reports those very
  *    digests, so a forged artifact can only fail the check.

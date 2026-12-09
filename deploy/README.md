@@ -187,6 +187,9 @@ Three things keep merge-to-live short without weakening a gate:
   `pool-sizing` make up the migrate stage, `health-join` and friends the health stage. The timings (this script's and
   its background jobs') collect in a file and are journaled in one write (`deploy/release-state.mjs steps`, one node
   start) just before the result: before `validated`, or before the failure. Nothing is written after the result.
+  deploy.yml's `release-completion` reads them back through the listener's `status` action and writes them as a table
+  to the run's step summary, beside the phases, once the release ends (`.github/scripts/release-webhook.mjs`
+  `releaseSummary`); its log prints a line per phase change, not per poll.
 - **The best-effort tail runs beside the bake, and the cleanup after `validated`.** The wiki start, the Demucs model
   check and the exchange's health wait cannot fail a release, so they no longer stand before `validated`: one
   background job, under `nice`/`ionice` (dockerd's own work is not niced), starts when the bake starts (or after the

@@ -195,10 +195,14 @@ target "exchange" {
   cache-to   = ["type=inline"]
 }
 
+# The stage caches build-cache.yml exports after every main deploy. `:buildcache`, the mode=max export deploy.yml's
+# build used to write (docs/archive/2026/build-deploy-audit-2026-08-08.md), is not read any more: nothing writes it,
+# so its records are for inputs long gone, and every build still fetched its manifest and merged it into the graph.
+# A PR build's prisma-generate stage sometimes misses although its inputs match main's (bake-timing.mjs reports it).
+# Removing this ref is the first step of that investigation; the summary of later runs says whether it was enough.
 function "reusable_caches" {
   params = []
   result = [
-    "type=registry,ref=${IMAGE_WEB}:buildcache",
     "type=registry,ref=${IMAGE_WEB}:cache-deps",
     "type=registry,ref=${IMAGE_WEB}:cache-prisma",
     "type=registry,ref=${IMAGE_WEB}:cache-prod",

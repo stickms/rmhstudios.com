@@ -14,7 +14,9 @@ import {
   outputLines,
   parseArgs,
   POLL_SECONDS,
+  pollPause,
   rateLimitWait,
+  SLOW_AFTER_SECONDS,
   SLOW_POLL_SECONDS,
   waitDeadline,
 } from '../../scripts/ci/await-run-artifact.mjs';
@@ -94,8 +96,22 @@ describe('the arguments', () => {
     });
   });
 
+  it('reads the fast window, which ends at the slow switch unless told otherwise', () => {
+    const base = ['--job', 'build', '--artifact', 'candidate-digests', '--poll', '30'];
+    expect(parseArgs([...base, '--fast-after', '90', '--fast-until', '330', '--fast-poll', '5'])).toMatchObject({ poll: 30, fastAfter: 90, fastUntil: 330, fastPoll: 5 });
+    expect(parseArgs([...base, '--fast-after', '90', '--fast-poll', '5'])).toMatchObject({ fastUntil: SLOW_AFTER_SECONDS });
+    expect(parseArgs(base)).not.toHaveProperty('fastPoll');
+  });
+
   it.each([
     [['--artifact', 'a']],
+    [['--job', 'j', '--artifact', 'a', '--fast-poll', '5']],
+    [['--job', 'j', '--artifact', 'a', '--fast-after', '90']],
+    [['--job', 'j', '--artifact', 'a', '--fast-after', '90', '--fast-poll', '0']],
+    [['--job', 'j', '--artifact', 'a', '--fast-after', '90', '--fast-poll', String(SLOW_POLL_SECONDS + 1)]],
+    [['--job', 'j', '--artifact', 'a', '--fast-after', '-1', '--fast-poll', '5']],
+    [['--job', 'j', '--artifact', 'a', '--fast-after', '90', '--fast-poll', '5', '--fast-until', '90']],
+    [['--job', 'j', '--artifact', 'a', '--fast-after', '90', '--fast-poll', '5', '--fast-until', String(SLOW_AFTER_SECONDS + 1)]],
     [['--job', 'j', '--artifact', 'a', '--timeout', '-1']],
     [['--job', 'j', '--artifact', 'a', '--poll', '0']],
     [['--job', 'j', '--artifact', 'a', '--poll', String(SLOW_POLL_SECONDS + 1)]],
@@ -188,6 +204,29 @@ describe('waiting', () => {
     expect(run.urls.length).toBeLessThan(90);
   });
 
+  /** `test`'s wait for build's digests: the upload usually lands 1.5 to 3.5 minutes in, seen within a fast poll. */
+  it('polls fast inside the fast window, starting it on time, and at --poll on either side', async () => {
+    const run = fakeRun([{ job: running }]);
+    await awaitArtifact({ ...args, poll: 30, timeout: 900, fastAfter: 90, fastUntil: 330, fastPoll: 5 }, env, run.io);
+    const at: number[] = [];
+    run.sleeps.reduce((clock, s) => (at.push(clock), clock + s), 0);
+    const pauseAt = (t: number) => run.sleeps[at.indexOf(t)];
+    expect(run.sleeps.slice(0, 3)).toEqual([30, 30, 30]);
+    expect(at.filter((t) => t >= 90 && t < 330).every((t) => pauseAt(t) === 5)).toBe(true);
+    expect(at.filter((t) => t >= 90 && t < 330)).toHaveLength((330 - 90) / 5);
+    expect(pauseAt(330)).toBe(30);
+    expect(at.filter((t) => t >= SLOW_AFTER_SECONDS).every((t) => pauseAt(t) === SLOW_POLL_SECONDS)).toBe(true);
+    expect(run.sleeps.reduce((a, b) => a + b, 0)).toBe(900);
+  });
+
+  it('finds an upload inside the fast window within one fast poll', async () => {
+    const run = fakeRun([...Array.from({ length: 30 }, () => ({ job: running })), { job: running, artifacts: [artifact(4, '1970-01-01T00:02:30Z')] }]);
+    const result = await awaitArtifact({ ...args, poll: 30, fastAfter: 90, fastUntil: 330, fastPoll: 5 }, env, run.io);
+    expect(result).toMatchObject({ found: true, id: 4 });
+    // Three 30 s rounds to the window, then 5 s rounds: the 31st round reads at 90 + 27 * 5 = 225 s.
+    expect(run.sleeps.reduce((a, b) => a + b, 0)).toBe(90 + 27 * 5);
+  });
+
   it('reads the jobs every round until the job is seen running, and finishes only on a fresh job read', async () => {
     const done = { status: 'completed', conclusion: 'success', started_at: '1970-01-01T00:00:00Z' };
     const run = fakeRun([{ job: null }, { job: { status: 'queued' } }, { job: running }, { job: running }, { job: running }, { job: running }, { job: done }]);
@@ -250,6 +289,28 @@ describe('waiting', () => {
       'reason=r',
     ]);
     expect(outputLines({ found: false, finished: true, conclusion: 'success', expired: true, reason: 'r' })).toContain('expired=true');
+  });
+});
+
+describe('the pause between rounds', () => {
+  const window = { poll: 30, fastAfter: 90, fastUntil: 330, fastPoll: 5 };
+  it.each([
+    [0, 30],
+    [75, 15],
+    [90, 5],
+    [200, 5],
+    [328, 2],
+    [330, 30],
+    [599, 30],
+    [SLOW_AFTER_SECONDS, SLOW_POLL_SECONDS],
+  ])('%s s in, pauses %s s', (waited, pause) => {
+    expect(pollPause(window, waited)).toBe(pause);
+  });
+
+  it('without a fast window, pauses --poll and then SLOW_POLL_SECONDS', () => {
+    expect(pollPause({ poll: 30 }, 75)).toBe(30);
+    expect(pollPause({}, 0)).toBe(POLL_SECONDS);
+    expect(pollPause({ poll: 30 }, SLOW_AFTER_SECONDS)).toBe(SLOW_POLL_SECONDS);
   });
 });
 

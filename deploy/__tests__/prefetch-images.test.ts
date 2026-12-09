@@ -16,6 +16,15 @@ const dirs: string[] = [];
 afterEach(() => {
   for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
 });
+/**
+ * Waits until `ok()` holds, polling. The tests that run the script in the background wait for what it writes, never for
+ * a fixed time: on a loaded machine a child can take seconds to reach its lock.
+ */
+async function until(what: string, ok: () => boolean, ms = 15_000) {
+  for (const t0 = Date.now(); !ok(); await new Promise((r) => setTimeout(r, 20))) {
+    if (Date.now() - t0 > ms) throw new Error(`timed out waiting until ${what}`);
+  }
+}
 
 function setup() {
   const dir = mkdtempSync(join(tmpdir(), 'rmh-prefetch-'));
@@ -31,7 +40,10 @@ case "$1" in
   info) echo "${dir}" ;;
   image) [ "$2" = inspect ] && grep -qxF "$3" "${dir}/present" 2>/dev/null ;;
   pull)
-    [ "\${MOCK_PULL_SLEEP:-0}" = 0 ] || sleep "$MOCK_PULL_SLEEP"
+    # MOCK_PULL_GATE: the pull lasts while that file exists (at most 20 s), so a test decides when it ends.
+    if [ -n "\${MOCK_PULL_GATE:-}" ]; then
+      for _ in $(seq 400); do [ -e "$MOCK_PULL_GATE" ] || break; sleep 0.05; done
+    fi
     [ "\${MOCK_PULL_FAIL:-0}" = 1 ] && exit 1
     echo "$3" >> "${dir}/present" ;;
   tag) grep -qxF "$2" "${dir}/present" 2>/dev/null ;;
@@ -135,24 +147,37 @@ describe.skipIf(process.platform === 'win32')('prefetch-images.sh', () => {
     async () => {
       const { dir, bin } = setup();
       const env = { PATH: `${bin}:/usr/bin:/bin`, PREFETCH_LOCKFILE: join(dir, 'lock'), PREFETCH_RUN_ID: '1' };
+      // Resolves on 'close', once the child's stdout is drained: 'exit' can come before its last lines.
       const start = (refs: string[], extra: Record<string, string> = {}) => {
         const child = spawn('/bin/bash', [SCRIPT, ...refs], { env: { ...env, ...extra } });
         let out = '';
         child.stdout.on('data', (d) => (out += d));
         const done = new Promise<{ code: number | null; out: string }>((ok) =>
-          child.on('exit', (code) => ok({ code, out })),
+          child.on('close', (code) => ok({ code, out })),
         );
-        return done;
+        return { pid: String(child.pid), done };
       };
-      const wait = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
-      const first = start([WEB], { MOCK_PULL_SLEEP: '2' });
-      await wait(400);
-      const skip = await start([FULL], { PREFETCH_LOCK_WAIT_SECONDS: '0' });
-      expect(skip.out).toContain('another prefetch is running; skipping');
-      const older = start([`ghcr.io/stickms/rmhstudios-app@sha256:${'c'.repeat(64)}`]);
-      await wait(300);
-      const newer = start([FULL]);
-      const [a, b, c] = await Promise.all([first, older, newer]);
+      const read = (name: string) => (existsSync(join(dir, name)) ? readFileSync(join(dir, name), 'utf8') : '');
+      // The first prefetch holds the lock, in a pull that lasts until the gate file is removed.
+      const gate = join(dir, 'gate');
+      writeFileSync(gate, '');
+      const first = start([WEB], { MOCK_PULL_GATE: gate }).done;
+      const [a, b, c] = await (async () => {
+        try {
+          await until('the first prefetch pulls', () => read('calls').includes(`pull -q ${WEB}`));
+          const skip = await start([FULL], { PREFETCH_LOCK_WAIT_SECONDS: '0' }).done;
+          expect(skip.out).toContain('another prefetch is running; skipping');
+          // Two waiters queue in turn: each names itself in the queue file before it waits on the lock.
+          const older = start([`ghcr.io/stickms/rmhstudios-app@sha256:${'c'.repeat(64)}`]);
+          await until('the older waiter queues', () => read('lock.queue') === `${older.pid}\n`);
+          const newer = start([FULL]);
+          await until('the newer waiter queues', () => read('lock.queue') === `${newer.pid}\n`);
+          rmSync(gate);
+          return Promise.all([first, older.done, newer.done]);
+        } finally {
+          rmSync(gate, { force: true });
+        }
+      })();
       expect(a.out).toContain('pulled');
       expect(b.out).toContain('superseded by a newer prefetch');
       expect(c.out).toContain(`pulled ${FULL}`);
@@ -186,7 +211,8 @@ case "$1" in
   info) echo "${dir}" ;;
   pull)
     echo "$$" >> "${dir}/pull-pids"
-    echo "start $3" >> "${dir}/events"; sleep "\${MOCK_PULL_SLEEP:-0}"; echo "end $3" >> "${dir}/events"
+    # The sleep holds no output: once the script and this pull are gone, nothing keeps the script's stdout open.
+    echo "start $3" >> "${dir}/events"; sleep "\${MOCK_PULL_SLEEP:-0}" >/dev/null 2>&1; echo "end $3" >> "${dir}/events"
     echo "$3" >> "${dir}/present" ;;
   image)
     if [ "$3" = -f ]; then
@@ -222,13 +248,13 @@ esac
   };
   const run = (args: string[], env: Record<string, string> = {}) =>
     spawnSync('/bin/bash', [SCRIPT, ...args], { env: { ...baseEnv, ...env }, encoding: 'utf8', timeout: 20_000 });
-  /** Starts the script in the background: its pid, and its exit code and output once it ends. */
+  /** Starts the script in the background: its pid, and its exit code and output once it ends and its output drains. */
   const start = (args: string[], env: Record<string, string> = {}) => {
     const child = spawn('/bin/bash', [SCRIPT, ...args], { env: { ...baseEnv, ...env } });
     let out = '';
     child.stdout.on('data', (d) => (out += d));
     const done = new Promise<{ code: number | null; signal: NodeJS.Signals | null; out: string }>((ok) =>
-      child.on('exit', (code, signal) => ok({ code, signal, out })),
+      child.on('close', (code, signal) => ok({ code, signal, out })),
     );
     return { pid: child.pid!, done };
   };
@@ -255,7 +281,7 @@ async function holdLock(lock: string) {
   writeFileSync(lock, '');
   // Its own process group, so the release ends `sleep` too (it inherits the locked descriptor).
   const holder = spawn('flock', [lock, 'sleep', '30'], { detached: true, stdio: 'ignore' });
-  await sleep(300);
+  await until('the deploy lock is held', () => spawnSync('flock', ['-n', lock, 'true']).status !== 0);
   return () => {
     try {
       process.kill(-holder.pid!, 'SIGKILL');
@@ -383,8 +409,7 @@ describe.skipIf(process.platform === 'win32' || spawnSync('flock', ['-V']).error
   it('stops its pulls and exits when a deploy takes its lock mid-pull', async () => {
     const { dir, start, tags, events, livePulls } = store();
     const prefetch = start([ref('app', '1'), ref('full', '2')], { PREFETCH_PR: '41', MOCK_PULL_SLEEP: '20' });
-    await sleep(700);
-    expect(events()).toContain('start ');
+    await until('a pull starts', () => events().includes('start '));
     const release = await holdLock(join(dir, 'autodeploy-production.lock'));
     try {
       const r = await prefetch.done;
@@ -402,7 +427,7 @@ describe.skipIf(process.platform === 'win32' || spawnSync('flock', ['-V']).error
   it('gives way to a merge’s prefetch that queues behind it', async () => {
     const { start, events, tags } = store();
     const pr = start([ref('app', '1')], { PREFETCH_PR: '41', MOCK_PULL_SLEEP: '20' });
-    await sleep(700);
+    await until("the pull request's pull starts", () => events().includes('start '));
     const merge = start([ref('full', '2')], { PREFETCH_RUN_ID: '9' });
     const [p, m] = await Promise.all([pr.done, merge.done]);
     expect(p.out).toContain("a merge's prefetch is waiting; stopped pull request #41's speculative pulls");
@@ -413,9 +438,9 @@ describe.skipIf(process.platform === 'win32' || spawnSync('flock', ['-V']).error
   }, 20_000);
 
   it('makes a deploy-side call that would skip wait for a pull request’s prefetch to step aside', async () => {
-    const { dir, start, tags } = store();
+    const { dir, start, tags, events } = store();
     const pr = start([ref('app', '1')], { PREFETCH_PR: '41', MOCK_PULL_SLEEP: '20' });
-    await sleep(700);
+    await until("the pull request's pull starts", () => events().includes('start '));
     expect(existsSync(join(dir, 'lock.pr-holder'))).toBe(true);
     const deploySide = start([ref('full', '2')], { PREFETCH_RUN_ID: '9', PREFETCH_LOCK_WAIT_SECONDS: '0' });
     const [p, d] = await Promise.all([pr.done, deploySide.done]);
@@ -428,8 +453,7 @@ describe.skipIf(process.platform === 'win32' || spawnSync('flock', ['-V']).error
   it('stops the pulls it started when it is stopped (deploy.sh’s stop_queued_prefetch)', async () => {
     const { start, events, livePulls, tags } = store();
     const prefetch = start([ref('app', '1'), ref('full', '2')], { PREFETCH_RUN_ID: '9', MOCK_PULL_SLEEP: '20' });
-    await sleep(700);
-    expect(events().match(/^start /gm)).toHaveLength(2);
+    await until('both pulls start', () => events().match(/^start /gm)?.length === 2);
     // What stop_queued_prefetch sends: TERM to the script's children, then to the script.
     spawnSync('pkill', ['-TERM', '-P', String(prefetch.pid)]);
     process.kill(prefetch.pid, 'SIGTERM');
@@ -442,9 +466,9 @@ describe.skipIf(process.platform === 'win32' || spawnSync('flock', ['-V']).error
   }, 20_000);
 
   it('stops its pulls on a TERM to the script alone', async () => {
-    const { start, livePulls } = store();
+    const { start, livePulls, events } = store();
     const prefetch = start([ref('app', '1')], { PREFETCH_RUN_ID: '9', MOCK_PULL_SLEEP: '20' });
-    await sleep(700);
+    await until('the pull starts', () => events().includes('start '));
     process.kill(prefetch.pid, 'SIGTERM');
     const r = await prefetch.done;
     expect(r.out).toContain('stopped; its pulls were stopped with it');
